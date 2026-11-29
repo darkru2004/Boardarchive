@@ -531,7 +531,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         } catch { PITCH = 1; }
       },
       // 목소리: 재생이 끝나면 풀리는 Promise. 파일이 없거나 목소리를 껐으면 바로 풀린다. {line}은 자막용 대사.
-      say(id) { if (fast || !SoundHook.say) return Promise.resolve({ line: null }); try { return SoundHook.say(game, id); } catch { return Promise.resolve({ line: null }); } },
+      say(id, opts) { if (fast || !SoundHook.say) return Promise.resolve({ line: null }); try { return SoundHook.say(game, id, opts); } catch { return Promise.resolve({ line: null }); } },
       buzz(ms = 12) { if (fast || !fxPrefs.haptic) return; try { navigator.vibrate && navigator.vibrate(ms); } catch {} },
       wait: ms => (off() ? Promise.resolve() : sleep(D(ms))),
       rect: rectOf,

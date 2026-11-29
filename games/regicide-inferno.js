@@ -16,6 +16,7 @@ export const isFace = id => !isJ(id) && rk(id) >= 11;
 export const isMageEnemy = id => !isJ(id) && cl(id) === 0 && rk(id) >= 11;
 export const hpOf = id => (isMageEnemy(id) ? { 11: 30, 12: 40, 13: 50 } : { 11: 20, 12: 30, 13: 40 })[rk(id)];
 export const rankLabel = id => (isJ(id) ? '★' : ({ 1: 'A', 11: 'J', 12: 'Q', 13: 'K' })[rk(id)] || String(rk(id)));
+const CLS_EN = ['mage', 'cleric', 'bard', 'warrior', 'paladin'], MAGE_VO = { 11: 'kalannar', 12: 'malis', 13: 'tachaer' };
 export const enemyName = id => (isMageEnemy(id) ? MAGE_NAME[rk(id)] : `${CLS_KO[cl(id)]} ${TITLE[rk(id)]}`);
 export const cardName = id => (isJ(id) ? '어릿광대' : `${CLS_KO[cl(id)]} ${rankLabel(id)}`);
 const sum = a => a.reduce((x, y) => x + y, 0);
@@ -538,17 +539,38 @@ function mountInferno(self, container, ctx) {
       }
     });
   }
+  // 사건 → 소리 칸 id (games/index.json의 인페르노 sound.slots, 파일이 없으면 칸의 합성음)
+  function sfxOf(e) {
+    switch (e.k) {
+      case 'play': { if (e.j) return 'jester.use'; const cs = [...new Set(e.c.filter(id => !isJ(id)).map(cl))]; return cs.length > 1 ? 'atk.multi' : cs.length ? 'atk.' + CLS_EN[cs[0]] : 'ui.confirm'; }
+      case 'dmg': return e.x2 ? 'hit.crit' : e.v >= 15 ? 'hit.heavy' : 'hit.light';
+      case 'hit': return e.need > 0 ? 'enemy.counter' : 'enemy.block';
+      case 'kill': return e.exact ? 'enemy.exact' : 'enemy.kill';
+      case 'next': return isMageEnemy(e.id) ? 'enemy.enter.mage' : 'enemy.enter';
+      case 'zone': return 'enemy.zone';
+      case 'shield': return 'pow.shield';
+      case 'cleric': return 'pow.heal';
+      case 'bard': return 'pow.draw';
+      case 'look': return 'mage.peek';
+      case 'pick': return 'ui.select';
+      case 'disc': return 'card.discard';
+      case 'fake': return 'fake.dead';
+      case 'yield': return 'card.yield';
+      case 'win': return 'win';
+      case 'lose': return 'lose';
+    }
+    return null;
+  }
+  const BY_CHOREO = new Set(['kill', 'next', 'cleric', 'hit', 'disc', 'zone']);   // 연출이 켜져 있으면 이 소리들은 연출 순간에 맞춰 choreo가 낸다
   function anim(rich) {
     (s.ev || []).forEach(e => safe(() => {
-      if (e.k === 'play') fx.sfx('card');
-      else if (e.k === 'dmg') { if (rich) setTimeout(() => safe(() => fx.sfx('slam')), 330); else { fx.sfx('slam'); const t = q('.ri-card.en'); if (t) fx.shake(t, 4); } }
-      else if (rich) { if (e.k === 'win') fx.sfx('win'); else if (e.k === 'lose') fx.sfx('lose'); }
-      else if (e.k === 'hit') { fx.sfx('bad'); fx.buzz(20); }
-      else if (e.k === 'kill') { fx.sfx('gain'); const t = q('.ri-card.en'); if (t) fx.slam(t); }
-      else if (e.k === 'win') fx.sfx('win');
-      else if (e.k === 'lose') fx.sfx('lose');
-      else if (e.k === 'disc' || e.k === 'pick') fx.sfx('tap');
+      const id = sfxOf(e); if (!id || (rich && BY_CHOREO.has(e.k))) return;
+      if (e.k === 'dmg') { if (rich) setTimeout(() => safe(() => fx.sfx(id)), 330); else { fx.sfx(id); const t = q('.ri-card.en'); if (t) fx.shake(t, 4); } return; }
+      fx.sfx(id);
+      if (!rich && e.k === 'hit' && e.need > 0) fx.buzz(20);
+      if (!rich && e.k === 'kill') { const t = q('.ri-card.en'); if (t) fx.slam(t); }
     }));
+    const evs = (s.ev || []).slice(); later(() => voices(evs), rich ? 650 : 0);   // 연출이 있으면 타격이 닿은 뒤에 말한다
   }
   function save() { safe(() => { if (!ctx.autosave) return; if (s.over) { if (ctx.clearAutosave) ctx.clearAutosave(); } else ctx.autosave(JSON.parse(JSON.stringify(s))); }); }
   // ===== 연출: 카드가 날아가고 공격 이펙트가 터진다 (화면은 먼저 새로 그리고, 위에 '유령' 카드만 날린다) =====
@@ -620,7 +642,7 @@ function mountInferno(self, container, ctx) {
       const kill = K('kill')[0];
       if (kill && sn.enemyR) {
         const tgt = stk(kill.exact ? 'tavern' : 'disc');
-        if (tgt) { fx.sfx('gain'); fx.burst(mid(sn.enemyR), { color: ['#ffd36b', '#fff3c4', '#ffb84a'], n: 22, spread: sn.enemyR.w * 1.1 }); fx.burst(mid(sn.enemyR), { kind: 'star', n: 10, spread: sn.enemyR.w }); fx.float(mid(sn.enemyR), '격파!', { color: '#ffd36b', size: 34, dy: -70 }); if (bossG) fx.ring(bossG.firstElementChild, { color: '#ffd36b', power: 1.5 }); }
+        if (tgt) { fx.sfx(kill.exact ? 'enemy.exact' : 'enemy.kill'); fx.burst(mid(sn.enemyR), { color: ['#ffd36b', '#fff3c4', '#ffb84a'], n: 22, spread: sn.enemyR.w * 1.1 }); fx.burst(mid(sn.enemyR), { kind: 'star', n: 10, spread: sn.enemyR.w }); fx.float(mid(sn.enemyR), '격파!', { color: '#ffd36b', size: 34, dy: -70 }); if (bossG) fx.ring(bossG.firstElementChild, { color: '#ffd36b', power: 1.5 }); }
         if (kill.exact && !K('win').length) fx.banner('정확히 격파!', { sub: '쓰러진 적 → 여관 덱 맨 위', color: '#ffe08a', hold: 500 });
         if (bossG) bossG.remove();
         if (sn.enemyHTML && tgt) await fx.fly({ from: sn.enemyR, to: tgt, node: sn.enemyHTML.replace('class="ri-card', 'class="ri-card fxg'), size: { w: sn.enemyR.w, h: sn.enemyR.h }, dur: 420, arc: 0.2, spin: 12, scale: 0.35, fade: true });
@@ -630,7 +652,7 @@ function mountInferno(self, container, ctx) {
         if (nb > 0 && stk('ban')) { fx.flyMany(Math.min(nb, 5), { from: mid(pr), node: backHTML(' fxg'), size: { w: 40, h: 56 }, to: stk('ban'), dur: 420, arc: .2 }, 40).then(() => { if (!dead) safe(() => fx.burst(stk('ban'), { kind: 'ember', n: 12, spread: 50 })); }); }
         const nxt = K('next')[0], ne = en();
         if (nxt && ne && stk('castle')) {
-          const r = R(ne); fx.sfx('deal');
+          const r = R(ne); fx.sfx(isMageEnemy(nxt.id) ? 'enemy.enter.mage' : 'enemy.enter');
           const cr = R(stk('castle')); await fx.fly({ from: cr, to: mid(r), node: backHTML(' fxg'), size: { w: cr.w, h: cr.h }, dur: 460, arc: .15, spin: 0, scale: r.w / cr.w, fade: false });
           reveal(ne); fx.flip(ne);
           if (isMageEnemy(nxt.id)) { fx.burst(ne, { kind: 'ember', n: 24, spread: r.w * 1.2 }); fx.glow(ne, '#ff8a3a'); fx.banner(enemyName(nxt.id), { sub: '마법사 적 · 적 구역 카드의 직업에도 면역', color: '#ff9a4a', hold: 800 }); }
@@ -640,10 +662,10 @@ function mountInferno(self, container, ctx) {
       const sh = K('shield')[0], ne2 = en();
       if (sh && ne2 && !kill) { fx.glow(ne2, '#8fb3e8'); fx.ring(ne2, { color: '#8fb3e8' }); fx.float(ne2, `🛡 −${sh.v}`, { color: '#9cc3ff', size: 26, dy: -50 }); }
       const cle = K('cleric')[0];
-      if (cle && stk('disc') && stk('tavern')) { fx.sfx('gain'); const f = fx.flyMany(Math.min(cle.n, 6), { from: stk('disc'), to: stk('tavern'), node: backHTML(' fxg'), size: { w: 38, h: 53 }, dur: 380, arc: .2 }, 70); fx.float(stk('tavern'), `+${cle.n}`, { color: '#ffe9a8', size: 22 }); await f; }
+      if (cle && stk('disc') && stk('tavern')) { fx.sfx('pow.heal'); const f = fx.flyMany(Math.min(cle.n, 6), { from: stk('disc'), to: stk('tavern'), node: backHTML(' fxg'), size: { w: 38, h: 53 }, dur: 380, arc: .2 }, 70); fx.float(stk('tavern'), `+${cle.n}`, { color: '#ffe9a8', size: 22 }); await f; }
       const drawn = s.hand.filter(id => !sn.hand.includes(id));
       if (drawn.length && stk('tavern')) {
-        fx.sfx('deal');
+        fx.sfx('card.draw');
         await Promise.all(drawn.slice(0, 8).map((id, i) => {
           const n = root.querySelector(`.ri-hand .ri-card[data-id="${id}"]`); if (!n) return null; const r = R(n), pr = R(stk('tavern')), p = fx.fly({ from: pr, to: r, node: backHTML(' fxg'), size: { w: pr.w, h: pr.h }, dur: 400, arc: .2, scale: r.w / pr.w, delay: i * 90 });
           return p.then(() => reveal(n));
@@ -651,12 +673,12 @@ function mountInferno(self, container, ctx) {
       }
       // 4) 반격 / 버림
       const hit = K('hit')[0];
-      if (hit) { const e2 = en(); if (hit.need > 0) { fx.sfx('bad'); fx.buzz(25); flash('#d11a1a', .55, 420); fx.shakeScreen(hit.need >= 20 ? 9 : 6, 320); if (e2) { fx.slam(e2); fx.float(e2, `반격 ${hit.need}`, { color: '#ff6a55', size: 30, dy: -60 }); } } else if (e2) fx.float(e2, '막아냄!', { color: '#9cc3ff', size: 30, dy: -60 }); }
-      for (const d of K('disc')) { const r = sn.cardR[d.id], t = stk('disc'); if (r && t) { ghost(d.id, r, { to: t, dur: 330, arc: .12, spin: 18, scale: 0.5, fade: true }); fx.sfx('tap'); } }
+      if (hit) { const e2 = en(); if (hit.need > 0) { fx.sfx('enemy.counter'); fx.buzz(25); flash('#d11a1a', .55, 420); fx.shakeScreen(hit.need >= 20 ? 9 : 6, 320); if (e2) { fx.slam(e2); fx.float(e2, `반격 ${hit.need}`, { color: '#ff6a55', size: 30, dy: -60 }); } } else { fx.sfx('enemy.block'); if (e2) fx.float(e2, '막아냄!', { color: '#9cc3ff', size: 30, dy: -60 }); } }
+      for (const d of K('disc')) { const r = sn.cardR[d.id], t = stk('disc'); if (r && t) { ghost(d.id, r, { to: t, dur: 330, arc: .12, spin: 18, scale: 0.5, fade: true }); fx.sfx('card.discard'); } }
       const fake = K('fake')[0];
       if (fake && stk('disc')) { sn.hand.forEach((id, i) => { const r = sn.cardR[id]; if (r) ghost(id, r, { to: stk('disc'), dur: 380, arc: .15, spin: (i % 2 ? 1 : -1) * 20, scale: .4, fade: true, delay: i * 45 }); }); flash('#d11a1a', .4, 500); }
       const zn = K('zone')[0];
-      if (zn && stk('disc')) { const zc = [...root.querySelectorAll('.ri-fl:first-child .ri-card')].pop(); if (zc) { hide(zc); const r = R(zc); await ghost(zn.id, R(stk('disc')), { to: r, dur: 420, arc: .2, scale: r.w / R(stk('disc')).w }); reveal(zc); fx.slam(zc, { power: .7 }); fx.burst(zc, { kind: 'smoke', n: 8, spread: 40 }); const e4 = en(); if (e4 && val(zn.id) > 0) { fx.float(e4, `공격 +${val(zn.id)}`, { color: '#ff6a55', size: 24, dy: -40 }); fx.glow(e4, '#e0553b'); } } }
+      if (zn && stk('disc')) { const zc = [...root.querySelectorAll('.ri-fl:first-child .ri-card')].pop(); if (zc) { hide(zc); const r = R(zc); await ghost(zn.id, R(stk('disc')), { to: r, dur: 420, arc: .2, scale: r.w / R(stk('disc')).w }); reveal(zc); fx.sfx('enemy.zone'); fx.slam(zc, { power: .7 }); fx.burst(zc, { kind: 'smoke', n: 8, spread: 40 }); const e4 = en(); if (e4 && val(zn.id) > 0) { fx.float(e4, `공격 +${val(zn.id)}`, { color: '#ff6a55', size: 24, dy: -40 }); fx.glow(e4, '#e0553b'); } } }
       if (K('win')[0]) { const e3 = sn.enemyR; if (e3) fx.burst(mid(e3), { color: ['#ffd36b', '#fff', '#ff8a3a', '#9cc3ff'], n: 40, spread: 260, dur: 1100 }); flash('#ffd36b', .35, 900); fx.burst(mid(e3 || R(root)), { kind: 'confetti', n: 60, spread: 320 }); fx.banner('승리!', { sub: '타차에르를 쓰러뜨렸습니다', color: '#ffd36b', hold: 1200 }); }
       if (K('lose')[0]) { flash('#8a0f0f', .7, 900); fx.shakeScreen(6, 400); fx.banner('패배', { sub: s.why || '', color: '#ff6a55', hold: 1000 }); }
     } catch (e) { /* 연출 실패는 무시 */ } finally { hideNew.splice(0).forEach(reveal); if (bossG) bossG.remove(); if (after) after(); }
@@ -665,7 +687,7 @@ function mountInferno(self, container, ctx) {
     if (dead || s.over) return false;
     const sn = fx.on ? safe2(snap) : null;
     const list = Array.isArray(m) ? m : [m], allEv = [];
-    try { for (const x of list) { if (s.over) break; game.applyMove(s, x); allEv.push(...(s.ev || [])); } } catch (e) { safe(() => fx.sfx('bad')); s.ev = allEv; selD = []; narrate(); draw(); save(); return false; }
+    try { for (const x of list) { if (s.over) break; game.applyMove(s, x); allEv.push(...(s.ev || [])); } } catch (e) { safe(() => fx.sfx('ui.error')); s.ev = allEv; selD = []; narrate(); draw(); save(); return false; }
     s.ev = allEv;
     selC = []; selP = null; hint = null; selD = [];
     narrate(); draw(); save();
@@ -685,11 +707,58 @@ function mountInferno(self, container, ctx) {
     return true;
   }
   const safe2 = fn => { try { return fn(); } catch (e) { return null; } };
+
+  // ----- 목소리(대사) + 자막 · BGM -----
+  let vq = Promise.resolve(), vqN = 0, bgmNow = 'main';
+  const ctrSeen = new Set();
+  function say(id, who) {   // 한 줄씩 차례로(끊지 않음). 밀리면 덜 중요한 줄은 버린다.
+    if (dead || vqN >= 3) return; vqN++;
+    vq = vq.then(async () => {
+      let sub = null;
+      try {
+        if (dead) return;
+        const done = Promise.resolve(fx.say(id, { onLine: line => { if (line && !dead) sub = subtitle(who, line); } })).catch(() => null);
+        const t0 = Date.now(), r = await done;
+        if (sub && !(r && r.played)) await new Promise(res => later(res, Math.max(0, 1700 - (Date.now() - t0))));   // 파일이 없거나 목소리를 꺼 두면 자막만 잠깐
+        else if (sub) await new Promise(res => later(res, 250));
+      } catch (e) { /* 목소리 실패는 무시 */ } finally { if (sub) sub.remove(); vqN--; }
+    });
+  }
+  function subtitle(who, line) {
+    const d = document.createElement('div'); d.className = 'ri-vo';
+    d.innerHTML = `${who ? `<b>${esc(who)}</b>` : ''}<span>“${esc(line)}”</span>`;
+    const r = el.enemy && el.enemy.getBoundingClientRect();   // 보스 패널 아래쪽 안에 띄운다(가운데 띠와 겹치지 않게)
+    if (r && r.width) Object.assign(d.style, { left: r.x + r.width / 2 + 'px', top: r.bottom - 6 + 'px', maxWidth: Math.max(220, r.width - 12) + 'px' });
+    root.append(d); return d;
+  }
+  const voKey = id => (isMageEnemy(id) ? MAGE_VO[rk(id)] : rk(id) === 13 ? CLS_EN[cl(id)] : null);   // 대사가 있는 적: 마법사 적 3명 + 왕 4명
+  function voices(evs) {
+    const K = k => evs.find(e => e.k === k);
+    const play = K('play'), dmg = K('dmg'), kill = K('kill'), next = K('next'), hit = K('hit');
+    if (play && play.j) say('vo.jester.use', '어릿광대');
+    if (kill) { const v = voKey(kill.id); if (v) say(`vo.${v}.down`, enemyName(kill.id)); }
+    else if (dmg && s.enemy && isMageEnemy(s.enemy.id) && (dmg.x2 || dmg.v >= 15)) say(`vo.${voKey(s.enemy.id)}.hurt`, enemyName(s.enemy.id));
+    if (K('win')) say('vo.narr.win', '');
+    else if (next) { const v = voKey(next.id); if (v) say(`vo.${v}.enter`, enemyName(next.id)); }
+    if (hit && hit.need > 0 && s.enemy && isMageEnemy(s.enemy.id) && !K('lose')) {   // 마법사 적 반격: 처음엔 꼭, 그다음엔 가끔
+      if (!ctrSeen.has(s.enemy.id) || Math.random() < 0.35) { ctrSeen.add(s.enemy.id); say(`vo.${voKey(s.enemy.id)}.counter`, enemyName(s.enemy.id)); }
+    }
+    if (K('lose')) say('vo.narr.lose', '');
+    syncBgm();
+  }
+  function syncBgm() {   // 일반 적 → main, 마법사 적 → mage, 타차에르 → final (칸이 비어 있으면 지금 곡 유지)
+    if (dead || !ctx.bgm || !ctx.bgm.play || !s || s.over || !s.enemy) return;
+    const want = isMageEnemy(s.enemy.id) ? (rk(s.enemy.id) === 13 ? 'final' : 'mage') : 'main';
+    if (want === bgmNow) return;
+    bgmNow = want; safe(() => Promise.resolve(ctx.bgm.play(want)).catch(() => {}));
+  }
   function begin(state) {
     s = state || game.newGame({ rng });
     s.ev = []; selC = []; selD = []; selP = null; hint = null;
     log(state ? '이어서 진행합니다.' : '여정 시작! 15명의 왕족을 쓰러뜨리세요. 첫 적: ' + enemyName(s.enemy.id));
     draw();
+    if (!state) later(() => say('vo.narr.start', ''), 600);
+    later(syncBgm, 900);   // 실행기가 main을 튼 뒤에 이어하기 적에 맞춰 바꾼다
   }
 
   // ----- 시트 -----
@@ -735,15 +804,15 @@ function mountInferno(self, container, ctx) {
         hint = null;
         if (selD.includes(id)) selD = selD.filter(x => x !== id);
         else if (s.paid + selSum() < s.need && s.hand.includes(id)) selD = selD.concat(id);
-        else { safe(() => fx.sfx('bad')); return; }
-        safe(() => fx.sfx('tap')); drawDock(); drawHand(); return;
+        else { safe(() => fx.sfx('ui.error')); return; }
+        safe(() => fx.sfx('ui.select')); drawDock(); drawHand(); return;
       }
       if (s.phase !== 'play') return;
       hint = null;
       if (selC.includes(id)) selC = selC.filter(x => x !== id);
-      else if (extendable(id)) selC = selC.concat(id).sort((x, y) => x - y); else { safe(() => fx.sfx('bad')); return; }
+      else if (extendable(id)) selC = selC.concat(id).sort((x, y) => x - y); else { safe(() => fx.sfx('ui.error')); return; }
       if (selP != null && !ms().some(m => m.t === 'play' && m.p === selP && selC.every(c => m.c.includes(c)))) selP = null;
-      safe(() => fx.sfx('tap')); drawDock(); drawAux(); drawHand(); return;
+      safe(() => fx.sfx('ui.select')); drawDock(); drawAux(); drawHand(); return;
     }
     if (k === 'partner') {
       if (s.phase !== 'play') return; const p = +a.dataset.id; hint = null;
@@ -789,6 +858,11 @@ const RI_CSS = `
  background:radial-gradient(120% 60% at 50% 0%,#ff9a3a18,transparent 70%),repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 4px),linear-gradient(180deg,var(--bg1),var(--bg2));
  box-shadow:inset 0 0 0 1.5px #ffffff22,inset 0 0 60px #000a,0 8px 22px #0007;-webkit-user-select:none;user-select:none}
 .g-regicide-inferno *{box-sizing:border-box}
+.g-regicide-inferno .ri-vo{position:fixed;left:50%;top:30%;transform:translate(-50%,-100%);z-index:60;max-width:min(92vw,560px);padding:8px 16px;border-radius:12px;
+ background:linear-gradient(180deg,#1a0d0add,#0b0605ee);box-shadow:0 0 0 1px #ff9a3a55,0 8px 24px #000a;text-align:center;pointer-events:none;animation:riVo .25s ease-out}
+.g-regicide-inferno .ri-vo b{display:block;font-size:12px;color:#ffb36b;letter-spacing:.08em;margin-bottom:2px}
+.g-regicide-inferno .ri-vo span{font-size:17px;line-height:1.35;color:#fff3dc;text-shadow:0 2px 6px #000}
+@keyframes riVo{from{opacity:0;transform:translate(-50%,calc(-100% + 8px))}to{opacity:1;transform:translate(-50%,-100%)}}
 .g-regicide-inferno button{font-family:inherit;color:inherit}
 .g-regicide-inferno h4{margin:0 0 4px;font-size:12px;color:#e9c98a;font-weight:700}
 .g-regicide-inferno em{font-size:12px;color:#ffffff66;font-style:normal;padding:4px}

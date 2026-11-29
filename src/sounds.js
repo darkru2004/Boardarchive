@@ -49,9 +49,10 @@ function playSfx(e, pitch) {
   src.start(bus.AC.currentTime + 0.005); return true;
 }
 const lineOf = (def, i) => (Array.isArray(def.line) ? (def.line[i] ?? def.line[0]) : def.line) || null;
-function say(scope, id, { force = false } = {}) {
+function say(scope, id, { force = false, onLine = null } = {}) {
   const def = findSlot(listOf(scope), id); if (!def) return Promise.resolve({ line: null, played: false });
   const e = entryOf(scope, def.id), idx = e ? pickIdx(e) : Math.floor(Math.random() * [].concat(def.line || []).length || 0), line = lineOf(def, idx);
+  if (onLine) { try { onLine(line, !!e && (force || fxPrefs.voice)); } catch { /* 자막 콜백 실패는 무시 */ } }   // 재생 시작 때 자막을 띄울 수 있게
   if (!e || (!force && !fxPrefs.voice)) return Promise.resolve({ line, played: false });
   const bus = audioBus(); if (!bus) return Promise.resolve({ line, played: false });
   if (bus.AC.state === 'suspended') bus.AC.resume();
@@ -74,7 +75,7 @@ SoundHook.play = (game, name, pitch) => {
   if (e) return playSfx(e, pitch);
   return def.synth ? { synth: def.synth, pitch: def.pitch } : null;   // 파일이 없으면 칸에 적힌 합성음
 };
-SoundHook.say = (game, id) => say(game, id);
+SoundHook.say = (game, id, opts) => say(game, id, opts || {});
 SoundHook.voiceChanged = () => { if (S.vg) S.vg.gain.value = fxPrefs.voiceVol; };
 
 // ---------- 설정 화면 ----------
