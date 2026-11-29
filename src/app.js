@@ -79,7 +79,31 @@ async function boot() {
   window.__ba = app;                          // 자동 테스트·점검용
   await app.render();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('sw.js').catch(() => { /* 미리보기 환경 등에서는 실패해도 앱은 동작 */ });
+    navigator.serviceWorker.register('sw.js').then(reg => { app.swReg = reg; reg.update().catch(() => {}); }).catch(() => { /* 미리보기 환경 등에서는 실패해도 앱은 동작 */ });
   }
+  watchUpdates(app);
+}
+// 새 버전 알림: 시작할 때의 build 지문을 기억해 두고, 앱으로 돌아올 때(폰에서 다시 열 때)마다 서버 것과 비교한다.
+// 폰 앱(홈 화면 설치)은 닫지 않고 뒤로 보내 두면 옛 화면이 그대로 남아 있어서, 바뀌었으면 위에 "새로고침" 띠를 띄운다.
+async function readBuild() {
+  try { const r = await fetch('precache.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; const j = await r.json(); return j.build ? { build: j.build, at: j.at } : null; } catch { return null; }
+}
+function watchUpdates(app) {
+  let busy = false, shown = false;
+  readBuild().then(b => { app.build = b; });
+  const check = async () => {
+    if (busy || shown || document.hidden || !app.build) return; busy = true;
+    const b = await readBuild(); busy = false;
+    if (!b || b.build === app.build.build) return;
+    shown = true; if (app.swReg) app.swReg.update().catch(() => {});
+    const bar = h('div', { id: 'updBar', style: 'position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;background:#2b2118;color:#fff6e0;padding:10px 16px;border-radius:12px;box-shadow:0 4px 18px #0006;font-size:14px;display:flex;gap:10px;align-items:center;max-width:92vw' },
+      h('span', {}, `새 버전이 올라왔어요 (${b.at || b.build})`),
+      h('button', { class: 'btn small go', onclick: () => location.reload() }, '새로고침'),
+      h('button', { class: 'btn small', onclick: () => bar.remove() }, '나중에'));
+    document.body.append(bar);
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  window.addEventListener('focus', check);
+  setInterval(check, 5 * 60 * 1000);
 }
 boot();
