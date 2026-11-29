@@ -50,6 +50,10 @@ function playSfx(e, pitch) {
 }
 const lineOf = (def, i) => (Array.isArray(def.line) ? (def.line[i] ?? def.line[0]) : def.line) || null;
 function say(scope, id, { force = false, onLine = null } = {}) {
+  if (Array.isArray(id)) {   // 후보 여러 개: 파일이 들어 있는 첫 칸, 없으면 첫 칸(대사 자막용)
+    const L = listOf(scope), defs = id.map(x => findSlot(L, x)).filter(Boolean);
+    id = ((defs.find(d => entryOf(scope, d.id)) || defs[0]) || {}).id; if (!id) return Promise.resolve({ line: null, played: false });
+  }
   const def = findSlot(listOf(scope), id); if (!def) return Promise.resolve({ line: null, played: false });
   const e = entryOf(scope, def.id), idx = e ? pickIdx(e) : Math.floor(Math.random() * [].concat(def.line || []).length || 0), line = lineOf(def, idx);
   if (onLine) { try { onLine(line, !!e && (force || fxPrefs.voice)); } catch { /* 자막 콜백 실패는 무시 */ } }   // 재생 시작 때 자막을 띄울 수 있게
