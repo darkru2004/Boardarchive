@@ -175,6 +175,21 @@ export async function importSoundFiles(storage, files, ctx) {
     const bl = f instanceof Blob ? f : f.blob || (f.data ? new Blob([f.data]) : null);
     let head = []; try { head = bl ? new Uint8Array(await bl.slice(0, 4).arrayBuffer()) : []; } catch { /* 못 읽으면 확장자로만 판단 */ }
     const magicZip = head[0] === 0x50 && head[1] === 0x4b && head[2] === 3 && head[3] === 4;   // 이름에 .zip이 없어도(다운로드 임시 이름 등) zip이면 푼다
+    const isJson = !magicZip && (head[0] === 0x7b || /\.json$/i.test(f.name || '') || f.type === 'application/json');
+    if (isJson) {   // JSON 소리 팩: {format:'boardarchive-sound-pack', files:[{name, dataUrl}], slots?} — 이미지 JSON처럼 파일 하나로 옮기기
+      try {
+        const m = JSON.parse(await bl.text());
+        if (!m || m.format !== 'boardarchive-sound-pack' || !Array.isArray(m.files)) throw new Error('소리 팩 JSON이 아니에요');
+        if (m.slots) gains = { ...gains, ...m.slots };
+        for (const e of m.files) {
+          const mm = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(String(e && e.dataUrl || ''));
+          if (!e || !e.name || !mm || !mm[2]) { failed.push({ name: (e && e.name) || f.name, why: '소리 데이터가 없어요' }); continue; }
+          const bin = atob(mm[3]), data = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) data[i] = bin.charCodeAt(i);
+          flat.push({ name: e.name, size: data.length, type: mm[1] || mimeOf(e.name, ''), data });
+        }
+      } catch (e) { failed.push({ name: f.name, why: e.message }); }
+      continue;
+    }
     if (magicZip || /\.zip$/i.test(f.name) || f.type === 'application/zip') {
       try {
         for (const z of await readZip(await (f instanceof Blob ? f : f.blob || new Blob([f.data])).arrayBuffer())) {

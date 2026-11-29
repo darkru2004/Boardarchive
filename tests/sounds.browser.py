@@ -133,6 +133,20 @@ with sync_playwright() as pw:
         bad = os.path.join(tempfile.mkdtemp(), "bad.txt"); open(bad, "w").write("hi")
         page.set_input_files("#packFile", bad); page.wait_for_selector("#soundFailed")
     check("소리 팩: zip으로 내보내기(이름=칸 id) → 지우고 가져오면 변형까지 복구, 이상한 파일은 거부", pack)
+    def pack_json():   # 이미지 JSON처럼 파일 하나(JSON)로 소리 넣기
+        import base64
+        V64 = base64.b64encode(open(V, "rb").read()).decode()
+        jp = os.path.join(tempfile.mkdtemp(), "voice.json")
+        json.dump({"format": "boardarchive-sound-pack", "schemaVersion": 1, "files": [
+            {"name": "regicide-inferno.vo.malis.enter.wav", "dataUrl": "data:audio/wav;base64," + V64},
+            {"name": "regicide-inferno.vo.jester.use-01.wav", "dataUrl": "data:audio/wav;base64," + V64},
+            {"name": "regicide-inferno.vo.jester.use-02.wav", "dataUrl": "data:audio/wav;base64," + V64},
+            {"name": "regicide-inferno.vo.nobody.wav", "dataUrl": "data:audio/wav;base64," + V64}]}, open(jp, "w"))
+        page.evaluate("Promise.all(['vo.malis.enter','vo.jester.use'].map(s => window.__ba.storage.del('settings','snd:regicide-inferno:' + s)))")
+        page.set_input_files("#packFile", jp)
+        page.wait_for_function("Promise.all([window.__ba.storage.get('settings','snd:regicide-inferno:vo.malis.enter'), window.__ba.storage.get('settings','snd:regicide-inferno:vo.jester.use')]).then(([a, b]) => !!a && a.files.length === 1 && a.files[0].size > 1000 && !!b && b.files.length === 2)", timeout=15000)
+        page.wait_for_selector("#soundFailed"); assert "nobody" in page.inner_text("#soundFailed")
+    check("소리 팩: JSON 하나로 가져오기(변형 포함, 없는 칸은 알려 줌)", pack_json)
     br.close()
 srv.terminate()
 bad = [r for r in results if not r[1]]

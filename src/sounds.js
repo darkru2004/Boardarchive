@@ -78,7 +78,7 @@ SoundHook.say = (game, id) => say(game, id);
 SoundHook.voiceChanged = () => { if (S.vg) S.vg.gain.value = fxPrefs.voiceVol; };
 
 // ---------- 설정 화면 ----------
-const ACCEPT = 'audio/*,.mp3,.ogg,.wav,.m4a,.aac,.opus,.flac,.zip,application/zip';
+const ACCEPT = 'audio/*,.mp3,.ogg,.wav,.m4a,.aac,.opus,.flac,.zip,application/zip,.json,application/json';
 const mkCtx = (app, defaultScope = 'all') => ({
   gameIds: app.allGames.map(g => g.id), defaultScope,
   slotsOf: sc => new Set(listOf(sc).slots.map(s => s.id)),
@@ -113,7 +113,7 @@ export function openSoundManager(app, scope, title) {
       const slots = list.slots.filter(s => s.group === g.id);
       const rows = slots.map(def => {
         const rec = own.get(def.id), via = !rec && scope !== 'all' ? inh.get(def.id) : null, shown = rec || via, bgm = isBgmKind(def.kind);
-        const inp = h('input', { type: 'file', multiple: !bgm, accept: ACCEPT.replace(',.zip,application/zip', ''), style: 'display:none', onchange: async e => {
+        const inp = h('input', { type: 'file', multiple: !bgm, accept: ACCEPT.replace(',.zip,application/zip,.json,application/json', ''), style: 'display:none', onchange: async e => {
           const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; stopPrev();
           try { await putSlotFiles(app.storage, scope, def.id, fs, { append: !bgm, kind: def.kind }); await reload(); toast('저장했어요'); } catch (err) { toast(err.message); }
           redraw();
