@@ -711,8 +711,8 @@ function mountInferno(self, container, ctx) {
   // ----- 목소리(대사) + 자막 · BGM -----
   let vq = Promise.resolve(), vqN = 0, bgmNow = 'main';
   const ctrSeen = new Set();
-  function say(id, who) {   // 한 줄씩 차례로(끊지 않음). 밀리면 덜 중요한 줄은 버린다.
-    if (dead || vqN >= 3) return; vqN++;
+  function say(id, who, low) {   // 한 줄씩 차례로(끊지 않음). 밀리면 덜 중요한 줄(피격·반격·광대)부터 버린다.
+    if (dead || vqN >= (low ? 1 : 4)) return; vqN++;
     vq = vq.then(async () => {
       let sub = null;
       try {
@@ -731,17 +731,17 @@ function mountInferno(self, container, ctx) {
     if (r && r.width) Object.assign(d.style, { left: r.x + r.width / 2 + 'px', top: r.bottom - 6 + 'px', maxWidth: Math.max(220, r.width - 12) + 'px' });
     root.append(d); return d;
   }
-  const voKey = id => (isMageEnemy(id) ? MAGE_VO[rk(id)] : rk(id) === 13 ? CLS_EN[cl(id)] : null);   // 대사가 있는 적: 마법사 적 3명 + 왕 4명
+  const voKey = id => (isMageEnemy(id) ? MAGE_VO[rk(id)] : CLS_EN[cl(id)]);   // 마법사 적 3명은 각자, 나머지 왕족(시종·여왕·왕)은 직업 대사를 함께 쓴다
   function voices(evs) {
     const K = k => evs.find(e => e.k === k);
     const play = K('play'), dmg = K('dmg'), kill = K('kill'), next = K('next'), hit = K('hit');
-    if (play && play.j) say('vo.jester.use', '어릿광대');
+    if (play && play.j) say('vo.jester.use', '어릿광대', true);
     if (kill) { const v = voKey(kill.id); if (v) say(`vo.${v}.down`, enemyName(kill.id)); }
-    else if (dmg && s.enemy && isMageEnemy(s.enemy.id) && (dmg.x2 || dmg.v >= 15)) say(`vo.${voKey(s.enemy.id)}.hurt`, enemyName(s.enemy.id));
+    else if (dmg && s.enemy && isMageEnemy(s.enemy.id) && (dmg.x2 || dmg.v >= 15)) say(`vo.${voKey(s.enemy.id)}.hurt`, enemyName(s.enemy.id), true);
     if (K('win')) say('vo.narr.win', '');
     else if (next) { const v = voKey(next.id); if (v) say(`vo.${v}.enter`, enemyName(next.id)); }
     if (hit && hit.need > 0 && s.enemy && isMageEnemy(s.enemy.id) && !K('lose')) {   // 마법사 적 반격: 처음엔 꼭, 그다음엔 가끔
-      if (!ctrSeen.has(s.enemy.id) || Math.random() < 0.35) { ctrSeen.add(s.enemy.id); say(`vo.${voKey(s.enemy.id)}.counter`, enemyName(s.enemy.id)); }
+      if (!ctrSeen.has(s.enemy.id) || Math.random() < 0.35) { ctrSeen.add(s.enemy.id); say(`vo.${voKey(s.enemy.id)}.counter`, enemyName(s.enemy.id), true); }
     }
     if (K('lose')) say('vo.narr.lose', '');
     syncBgm();
@@ -757,7 +757,7 @@ function mountInferno(self, container, ctx) {
     s.ev = []; selC = []; selD = []; selP = null; hint = null;
     log(state ? '이어서 진행합니다.' : '여정 시작! 15명의 왕족을 쓰러뜨리세요. 첫 적: ' + enemyName(s.enemy.id));
     draw();
-    if (!state) later(() => say('vo.narr.start', ''), 600);
+    if (!state) later(() => { say('vo.narr.start', ''); if (s.enemy) say(`vo.${voKey(s.enemy.id)}.enter`, enemyName(s.enemy.id)); }, 600);   // 시작 내레이션 → 첫 적 등장
     later(syncBgm, 900);   // 실행기가 main을 튼 뒤에 이어하기 적에 맞춰 바꾼다
   }
 
