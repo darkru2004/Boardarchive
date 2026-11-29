@@ -732,8 +732,8 @@ function mountInferno(self, container, ctx) {
     root.append(d); return d;
   }
   const voKey = id => (isMageEnemy(id) ? MAGE_VO[rk(id)] : CLS_EN[cl(id)]);   // 마법사 적 3명은 각자, 나머지 왕족은 직업 대사
-  // 여왕(12)·왕(13)은 자기 칸(vo.<직업>.q|k.<때>)이 채워져 있으면 그것, 비어 있으면 직업 공통 칸(시종과 같은 목소리)
-  const voIds = (id, when) => { const v = voKey(id); if (!v) return null; const r = rk(id); return !isMageEnemy(id) && (r === 12 || r === 13) ? [`vo.${v}.${r === 12 ? 'q' : 'k'}.${when}`, `vo.${v}.${when}`] : `vo.${v}.${when}`; };
+  // 시종(11)·여왕(12)은 자기 칸(vo.<직업>-j|q.<때>)이 채워져 있으면 그것, 비어 있으면 직업 공통 칸(왕 목소리). 반격(counter)은 자기 칸만.
+  const voIds = (id, when) => { const v = voKey(id); if (!v) return null; const r = rk(id); if (isMageEnemy(id)) return `vo.${v}.${when}`; const x = r === 11 ? 'j' : r === 12 ? 'q' : 'k'; return [`vo.${v}-${x}.${when}`, `vo.${v}.${when}`]; };
   function voices(evs) {
     const K = k => evs.find(e => e.k === k);
     const play = K('play'), dmg = K('dmg'), kill = K('kill'), next = K('next'), hit = K('hit');
@@ -742,8 +742,8 @@ function mountInferno(self, container, ctx) {
     else if (dmg && s.enemy && isMageEnemy(s.enemy.id) && (dmg.x2 || dmg.v >= 15)) say(`vo.${voKey(s.enemy.id)}.hurt`, enemyName(s.enemy.id), true);
     if (K('win')) say('vo.narr.win', '');
     else if (next) { const v = voIds(next.id, 'enter'); if (v) say(v, enemyName(next.id)); }
-    if (hit && hit.need > 0 && s.enemy && isMageEnemy(s.enemy.id) && !K('lose')) {   // 마법사 적 반격: 처음엔 꼭, 그다음엔 가끔
-      if (!ctrSeen.has(s.enemy.id) || Math.random() < 0.35) { ctrSeen.add(s.enemy.id); say(`vo.${voKey(s.enemy.id)}.counter`, enemyName(s.enemy.id), true); }
+    if (hit && hit.need > 0 && s.enemy && !K('lose')) {   // 적 반격 대사: 처음엔 꼭, 그다음엔 가끔
+      if (!ctrSeen.has(s.enemy.id) || Math.random() < 0.35) { ctrSeen.add(s.enemy.id); say(voIds(s.enemy.id, 'counter'), enemyName(s.enemy.id), true); }
     }
     if (K('lose')) say('vo.narr.lose', '');
     syncBgm();

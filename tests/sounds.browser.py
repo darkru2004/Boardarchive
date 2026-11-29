@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     def ui():
         assert page.is_visible("#bgmOn") and page.is_visible("#voiceOn") and page.is_visible("#voiceVol")
         n = page.eval_on_selector_all("#soundCard [data-bg]", "e => e.length"); assert n >= 5, n
-        txt = page.inner_text("#soundCard [data-bg=regicide-inferno]"); assert "전용 칸 0/75" in txt, txt
+        txt = page.inner_text("#soundCard [data-bg=regicide-inferno]"); assert "전용 칸 0/83" in txt, txt
     check("설정 소리 카드: BGM·목소리 조절, 게임별 줄에 전용 칸 수", ui)
     def common_file():
         open_mgr(); page.click("details[data-g=ui] summary")
@@ -90,16 +90,15 @@ with sync_playwright() as pw:
         page.evaluate("window.__spy.length = 0; window.__fx.sfx('vo.kalannar.enter')"); page.wait_for_timeout(200); assert 0.9 not in page.evaluate("window.__spy"), "끈 목소리가 sfx로 샘"
         page.evaluate("localStorage.removeItem('ba_voice')")
         # 여왕 칸: 비어 있으면 시종(직업) 목소리, 채우면 여왕 것
-        open_mgr("#soundCard [data-bg=regicide-inferno] button"); page.click("details[data-g='g:목소리: 직업 시종 (여왕·왕 칸이 비면 이것)'] summary")
+        open_mgr("#soundCard [data-bg=regicide-inferno] button"); page.click("details[data-g='g:목소리: 직업 왕 (시종·여왕 칸이 비면 이것)'] summary")
         page.set_input_files(slot_input("vo.cleric.enter"), V); page.wait_for_selector(".snd-slot[data-s='vo.cleric.enter'][data-n='1']")
-        assert page.query_selector(".snd-slot[data-s='vo.cleric.q.enter']") and page.query_selector(".snd-slot[data-s='vo.paladin.k.down']"), "여왕·왕 칸"
         close_mgr(); page.evaluate(FX, {"game": "regicide-inferno"}); page.wait_for_timeout(600)
-        r = page.evaluate("window.__fx.say(['vo.cleric.q.enter','vo.cleric.enter'])"); assert r["played"] and r["line"] == "빛이 너희의 죄를 심판하리라.", ("빈 여왕 칸 → 시종 목소리", r)
+        r = page.evaluate("window.__fx.say(['vo.cleric-q.enter','vo.cleric.enter'])"); assert r["played"] and r["line"] == "빛이 너희의 죄를 심판하리라.", ("빈 여왕 칸 → 왕 목소리", r)
         open_mgr("#soundCard [data-bg=regicide-inferno] button"); page.click("details[data-g='g:목소리: 직업 여왕'] summary")
-        page.set_input_files(slot_input("vo.cleric.q.enter"), V); page.wait_for_selector(".snd-slot[data-s='vo.cleric.q.enter'][data-n='1']")
+        page.set_input_files(slot_input("vo.cleric-q.enter"), V); page.wait_for_selector(".snd-slot[data-s='vo.cleric-q.enter'][data-n='1']")
         close_mgr(); page.evaluate(FX, {"game": "regicide-inferno"}); page.wait_for_timeout(600)
-        r = page.evaluate("window.__fx.say(['vo.cleric.q.enter','vo.cleric.enter'])"); assert r["played"] and not r["line"], ("채운 여왕 칸이 먼저", r)
-    check("목소리: 대사(자막) 전달, 파일 없어도 자막, 설정에서 끄면 무음, 여왕 칸 비면 시종 목소리", voice)
+        r = page.evaluate("window.__fx.say(['vo.cleric-q.enter','vo.cleric.enter'])"); assert r["played"] and r["line"] == "두려워 마라. 죽음 또한 축복이니.", ("채운 여왕 칸이 먼저", r)
+    check("목소리: 대사(자막) 전달, 파일 없어도 자막, 설정에서 끄면 무음, 여왕 칸 비면 왕 목소리", voice)
     def bgm_switch():
         page.goto(BASE + "#/settings"); page.wait_for_selector("#soundCard")
         open_mgr("#soundCard [data-bg=regicide-inferno] button"); page.click("details[data-g='g:BGM'] summary")
