@@ -17,6 +17,7 @@ import { makeFx, fxPrefs } from './fx.js';
 import { fxControls } from './fxlab.js';
 import { loadCampaign, deleteCampaign } from '../core/storage.js';
 import { ekCard, openEkPanel } from './ek-package.js';
+import { unoCard, openUnoPanel } from './uno-package.js';
 
 export const BACKUP_NUDGE_EVERY = 10;
 const top = (title, sub, recHtml) => {
@@ -68,15 +69,16 @@ export async function homeView(app, root) {
   const gc = (o, compact) => gameCard(app, o.g, o.i, st(o.g), compact, resumes.has(o.g.id));
   // 개인용 패키지 게임(폭발 고양이): 엔진 게임이 아니라 외부 패키지라 전용 카드로 같은 목록에 넣는다
   const ek = () => ekCard(h, app.games.length + 1, () => openEkPanel(document.getElementById('setupHolder'), 'host'));
+  const uno = () => unoCard(h, app.games.length + 2, () => openUnoPanel(document.getElementById('setupHolder'), 'host'));
   if (hf !== 'all') {
     const fn = FILTERS.find(f => f[0] === hf)[2], list = order.filter(o => fn(o.g));
     wrap.append(h('h2', { class: 'secH' }, FILTERS.find(f => f[0] === hf)[1], h('small', {}, `${list.length}개 게임`)),
-      h('div', { class: 'ggrid', id: 'allGrid' }, ...list.map(o => gc(o, false)), hf === 'vs' ? ek() : null));
+      h('div', { class: 'ggrid', id: 'allGrid' }, ...list.map(o => gc(o, false)), hf === 'vs' ? ek() : null, hf === 'vs' ? uno() : null));
   } else {
     if (favs.length) wrap.append(h('h2', { class: 'secH' }, 'Favorites', h('small', {}, prefs.mode === 'pin' ? '고정한 게임' : '자주 하는 게임')),
       h('div', { class: 'ggrid compact', id: 'favGrid' }, ...favs.map(o => gc(o, true))));
     wrap.append(rest.length ? h('h2', { class: 'secH' }, 'All Games', h('small', {}, '전체 게임')) : null,
-      h('div', { class: 'ggrid' + (rest.length ? '' : ' compact'), id: 'allGrid' }, ...rest.map(o => gc(o, false)), ek(), lock));
+      h('div', { class: 'ggrid' + (rest.length ? '' : ' compact'), id: 'allGrid' }, ...rest.map(o => gc(o, false)), ek(), uno(), lock));
   }
   wrap.append(ornament(92, 'left:-12px;top:205px;transform:rotate(-8deg)'), ornament(84, 'right:-6px;top:250px;transform:scaleX(-1) rotate(-6deg)'),
     ...bubbles([['46%', '20px', 14], ['49%', '6px', 8], ['8%', '62%', 10], ['88%', '4px', 11]]));
