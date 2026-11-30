@@ -7,6 +7,7 @@ import { loadSkins } from './skin.js';
 import { h, toast } from './ui.js';
 import { applyAlbumFonts } from './fontkit.js';
 import { fxLabView } from './fxlab.js';
+import { mountEkPackage } from './ek-package.js';
 import { homeView, dexView, recordsView, gameRecordsView, settingsView, setupPanel } from './views.js';
 
 const app = {
@@ -38,6 +39,7 @@ const app = {
       else if (app.tab === 'records' && sub) await gameRecordsView(app, root, decodeURIComponent(sub));
       else await { home: homeView, dex: dexView, records: recordsView, settings: settingsView }[app.tab](app, root);
     } catch (e) { root.append(h('div', { class: 'banner' }, '화면 오류: ' + e.message)); console.error(e); }
+    if (app.tab === 'home' && tab !== 'fxlab') { const slot = document.createElement('div'); root.prepend(slot); mountEkPackage(slot, 'host'); }
     app.view.replaceChildren(root);
     renderNav();
     window.scrollTo(0, 0);
