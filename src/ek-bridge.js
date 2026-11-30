@@ -3,6 +3,7 @@
 //   scan  → 카메라로 QR을 읽어 'EK1:' 연결 코드 한 줄만 돌려준다(다른 내용은 돌려주지 않음)
 //   share → 보낼 연결 코드를 공유창(없으면 복사)으로 내보낸다
 //   paste → 클립보드의 글자를 돌려준다
+import { createRelay } from './ek-relay.js';
 const PREFIX = 'EK1:';
 
 export async function scanQr(doc) {
@@ -34,7 +35,10 @@ export async function scanQr(doc) {
 
 // frame: 게임 iframe 요소. 돌려주는 함수를 부르면 연결을 끊는다.
 export function attachBridge(frame, doc) {
-  const win = doc.defaultView;
+  const win = doc.defaultView, relay = createRelay(win);
+  let ctl = null;
+  const stopWait = () => { if (ctl) { ctl.abort(); ctl = null; } };
+  const okCode = c => typeof c === 'string' && c.startsWith(PREFIX) && c.length <= 4000;
   const reply = (id, o) => { try { frame.contentWindow && frame.contentWindow.postMessage({ ekBridgeReply: id, ...o }, '*'); } catch {} };
   const on = async e => {
     if (!frame.contentWindow || e.source !== frame.contentWindow) return;      // 이 게임 iframe이 보낸 것만
@@ -46,9 +50,24 @@ export function attachBridge(frame, doc) {
         const text = String(d.payload || ''); if (!text.startsWith(PREFIX) || text.length > 20000) throw Error('보낼 수 없는 내용이에요.');
         if (win.navigator.share) { try { await win.navigator.share({ title: '폭발 고양이 연결 코드', text }); reply(d.id, { value: 'shared' }); } catch (err) { if (err && err.name === 'AbortError') reply(d.id, { value: 'cancel' }); else throw err; } }
         else { await win.navigator.clipboard.writeText(text); reply(d.id, { value: 'copied' }); }
+      } else if (d.ekBridge === 'relayPut') {
+        if (!okCode(d.payload)) throw Error('보낼 수 없는 내용이에요.');
+        const room = relay.newRoom(); await relay.post(room, 'o', d.payload); reply(d.id, { value: room });
+      } else if (d.ekBridge === 'relayWait') {
+        if (!relay.okRoom(d.payload)) throw Error('방 번호가 올바르지 않아요.');
+        stopWait(); ctl = new win.AbortController(); const mine = ctl;
+        try { reply(d.id, { value: await relay.wait(d.payload, 'a', 600000, mine.signal) }); } finally { if (ctl === mine) ctl = null; }
+      } else if (d.ekBridge === 'relayGet') {
+        if (!relay.okRoom(d.payload)) throw Error('방 번호는 숫자 6자리예요.');
+        stopWait(); ctl = new win.AbortController(); const mine = ctl;
+        try { reply(d.id, { value: await relay.wait(d.payload, 'o', 25000, mine.signal) }); } finally { if (ctl === mine) ctl = null; }
+      } else if (d.ekBridge === 'relayAnswer') {
+        const p = d.payload || {}; if (!relay.okRoom(p.room) || !okCode(p.code)) throw Error('보낼 수 없는 내용이에요.');
+        await relay.post(p.room, 'a', p.code); reply(d.id, { value: 'ok' });
+      } else if (d.ekBridge === 'relayStop') { stopWait(); reply(d.id, { value: 'ok' });
       } else return;
     } catch (err) { reply(d.id, { error: String((err && err.message) || err) }); }
   };
   win.addEventListener('message', on);
-  return () => { win.removeEventListener('message', on); doc.getElementById('ekScan')?.remove(); };
+  return () => { stopWait(); win.removeEventListener('message', on); doc.getElementById('ekScan')?.remove(); };
 }
