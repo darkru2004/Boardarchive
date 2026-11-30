@@ -19,10 +19,21 @@ writeFileSync(join(out, 'example.html'), `<!DOCTYPE html><html lang="ko"><head><
 <div class="row" id="hand"><div class="c">1</div><div class="c">2</div><div class="c">3</div></div>
 <div class="row" id="btns"></div></div>
 <script type="module">
-import { makeFx } from './fx.js'; import { playScene, SCENE_NAMES } from './fxscenes.js';
+import { makeFx } from './fx.js';
 const $ = id => document.getElementById(id), fx = makeFx().scope($('board'));
-const t = () => ({ hand: [...$('hand').children], deck: $('deck'), play: $('play'), me: $('hand'), score: $('score'), opp: [...$('opp').children], pot: $('deck'), tile: $('play'), board: $('board') });
-for (const n of SCENE_NAMES) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => playScene(fx, n, t()); $('btns').append(b); }
+const hand = () => [...$('hand').children], opp = () => [...$('opp').children], any = a => a[Math.floor(Math.random() * a.length)];
+const O = {   // 장면마다 넘길 옵션 (실제 게임에서는 자기 요소를 넘긴다)
+  deal: () => ({ from: $('deck'), els: hand() }), draw: () => ({ from: $('deck'), to: any(hand()) }), play: () => ({ from: any(hand()), to: $('play') }),
+  place: () => ({ from: $('deck'), to: $('play') }), move: () => ({ from: $('deck'), to: $('score') }), discard: () => ({ from: any(hand()) }),
+  shuffle: () => ({ el: $('deck') }), reveal: () => ({ els: opp() }), gain: () => ({ from: $('deck'), el: $('score'), amount: 3 }),
+  loss: () => ({ el: $('score'), amount: 2 }), score: () => ({ el: $('score'), amount: 10, power: 3 }), heal: () => ({ el: any(opp()), amount: 2 }),
+  powerUp: () => ({ el: $('play'), text: '+2' }), combo: () => ({ el: $('play'), count: 4 }), hit: () => ({ from: $('play'), to: any(opp()), amount: 3 }),
+  crit: () => ({ from: $('play'), to: any(opp()), amount: 9 }), block: () => ({ from: $('play'), to: any(opp()) }), eliminate: () => ({ el: any(opp()) }),
+  alert: () => ({ el: $('deck'), text: '주의' }), impact: () => ({ el: $('play') }), turnStart: () => ({ el: $('hand') }), roundEnd: () => ({ text: '라운드 2' }),
+  win: () => ({ el: $('hand') }), lose: () => ({ el: $('hand'), board: $('board') }), cutscene: () => ({ card: $('play'), title: '필살기', style: 'fire', targets: opp(), amount: '-6' })
+};
+for (const n of fx.scenes) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => fx.play(n, O[n] ? O[n]() : {}); $('btns').append(b); }
+const mb = document.createElement('button'); mb.textContent = '홀로 재질'; mb.onclick = () => fx.material(hand(), { kind: 'holo' }); $('btns').append(mb);
 </script></body></html>`);
 execFileSync('zip', ['-qr', out + '.zip', '.'], { cwd: out });
 console.log('만들었어요:', out, '+', out + '.zip');

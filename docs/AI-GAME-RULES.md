@@ -154,24 +154,25 @@ export default {
 - 게임판 배경 이미지도 사용자가 직접 올릴 수 있게.
 - UI 틀(테두리 스킨): 요소에 `data-skin="panel|button|card|bar"` 속성만 달면 된다(CSS 수정 불필요). 카드에는 `position:relative`.
 
-## 9. 연출(이펙트) — `ctx.fx` (엔진 v2)
-- 목표 수준: **마블스냅급**(모으기 → 터뜨리기 → 가라앉히기, 히트스톱, 화면 흔들림, 컷씬).
-- 게임 파일에서 `fx.js`를 **import하지 않는다.** 항상 이 한 줄로 받는다:
+## 9. 연출(이펙트) — `fx.play` 장면 한 줄 (**상세 규격: `docs/FX-GUIDE.md`**)
+- 목표 수준: **마블스냅급**(모으기 → 터뜨리기 → 가라앉히기, 히트스톱, 화면 흔들림, 컷씬, 카드 재질, 빛 효과).
+- 게임은 **"무슨 일이 일어났는지"만** 말한다: `fx.play('hit', { from, to: 적, amount: 3 })`. 움직임·입자·WebGL 빛·소리(공용 소리 칸 id)·진동은 아카이브가 붙인다. 장면 25종: `deal draw play place move discard shuffle reveal gain loss score heal powerUp combo hit crit block eliminate alert impact turnStart roundEnd win lose cutscene`.
+- 게임 파일에서 `fx.js`를 **import하지 않는다.** 항상 이 한 줄로 받는다(제작방·자동 대전에서도 죽지 않게):
   ```js
-  const fx = ctx.fx ? ctx.fx.scope(rootEl) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'rect' || k === 'union' ? () => null : k === 'lock' ? () => () => {} : () => Promise.resolve()) });
+  const fx = ctx.fx ? ctx.fx.scope(rootEl) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'scenes' ? [] : k === 'rect' || k === 'union' ? () => null : k === 'lock' || k === 'material' ? () => () => {} : () => Promise.resolve()) });
   ```
-- **규칙·상태·봇은 즉시 처리**, 연출은 화면 위에 얹기만 한다. 봇 행동 속도를 늦추지 않는다.
-- 날리기 패턴: ① 옮기기 전 `fx.rect()`로 위치 잡기 → ② 규칙 적용·다시 그리기 → ③ `fx.fly()`.
-- 완료 조건: **자원이 오가는 순간·가져가는 순간·피격·탈락·턴·승패**에 연출이 있어야 한다.
-- 컷씬: `fx.cutscene({card, title, line, voice, targets, amount, style})` (스타일: fire ice light dark nature blood).
-- 게임 루트를 직접 흔들지 말고 `fx.shakeScreen()`. `hitstop`은 150ms 이하. 나갈 때 `.fx-layer` 제거.
-- 아카이브 밖(단독 프로젝트)에서는 `node tools/build-fxkit.mjs`로 만든 `fx-kit`을 가져다 쓴다.
+- 패턴: ① 옮기기 전 `fx.rect(요소)`로 위치 잡기 → ② 규칙 적용·다시 그리기 → ③ `fx.play(...)`. 숫자를 이미 새 값으로 그렸으면 `value`(최종 값)도 준다.
+- **규칙·상태·봇은 즉시 처리**, 연출은 화면 위에 얹기만. 봇 차례에는 짧은 장면만(`turnStart`에 `mine:false`).
+- 완료 조건: 자원 이동·가져가기·피해/방어·탈락·턴/라운드·승패에 장면이 있어야 한다.
+- 카드에는 `fx.material(카드들, { kind: 'glare'|'holo'|'foil' })`(손가락 따라 3D 기울기·광택). 다시 그리면 다시 붙인다.
+- 장면으로 안 되는 특별한 순간만 부품(`fly`, `burst`, `shockwave` …)을 직접 쓴다. 게임 루트를 직접 흔들지 말고 `fx.shakeScreen()`. 나갈 때 `.fx-layer` 제거.
+- 아카이브 밖(단독 프로젝트)에서는 `node tools/build-fxkit.mjs`로 만든 `fx-kit`을 쓴다(같은 `fx.play`).
 
 ## 10. 소리
 - **소리 파일은 사용자가 구한다**(공용 효과음 팩은 ElevenLabs로 하나 만들어 모든 게임에서 돌려씀). AI는 **칸과 주문서**만 만든다.
 - 칸이 비면 합성음이 대신 나거나 조용하다.
 - 게임 전용 칸: `games/index.json`의 `sound.slots[{id, group, kind(sfx|voice|loop|oneshot), label, desc, synth, pitch, variants, pri, line}]`. id는 `[a-z0-9._-]`, 대사 40자 이내.
-- 코드: `fx.sfx('칸id')`, `await fx.say('vo.…', {onLine})`(자막), `ctx.bgm.play('이름')`.
+- 코드: 장면이 공용 칸을 알아서 부른다. 게임 전용은 `fx.sfx('칸id')`, 목소리 `await fx.say('vo.…', {onLine})`(자막), BGM `ctx.bgm.play('이름')`.
 - 파일 이름 규칙: `칸id[-NN].mp3` 또는 `게임id.칸id[-NN].mp3` → 자동 분류.
 
 ## 11. 협력 게임
@@ -210,7 +211,7 @@ export default {
 - **UI 손질 필요**: 프라이데이 / **아트 준비**: 킹도미노 · 스프롤로폴리스(현재 코드 그림뿐 → 지형 그림 칸 예정)
 - **개발 중단(숨김, 코드 보관)**: 노땡스 · 레지사이드 · 러브레터 · 퀘스트 오버 커피
 - **단독 프로젝트**: 검과 패(궨트 RPG, 저장소 `darkru2004/Gwent`) · 언매치드 · 재의 문(Ashgate)
-- 연출 엔진 v2 · 소리 체계 · 컷씬(`fx.cutscene`) 완료. 장면 한 줄 호출 `fx.play`는 아직(완성되면 게임은 장면 이름 한 줄만 쓰면 됨).
+- 연출 엔진 v2 4단계 완료: 소리 체계 · 컷씬 · **장면 묶음 `fx.play`(25종)** · 카드 재질 · WebGL 빛 효과. 규격은 `docs/FX-GUIDE.md`.
 - **개인용 패키지**: 폭발 고양이 v0.8 · 우노 v1.0(방 번호 Wi-Fi 대전).
 - **앞으로(2026-12-01 결정)**: 코드는 GitHub, 그림·소리·원작 문구는 게임별 자산 JSON(2장). 리본은 빌드 때 Boardarchive 코드를 가져다 씀. 우노·폭발 고양이는 공통 구조 완성 후 이식. 진행 상황은 `docs/HANDOFF.md`.
 - 아카이브 자체(업적 등)는 나중에 크게 개편 예정.

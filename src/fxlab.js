@@ -4,6 +4,7 @@
 // v1/v2 스위치: v1은 보존한 옛 엔진(fx1.js)으로 run, v2는 새 엔진(fx.js)으로 run2(없으면 run). v2only 장면은 v2에서만.
 import { h, toast } from './ui.js';
 import { makeFx, fxPrefs } from './fx.js';
+import { SCENE_DOC } from './fxscenes.js';
 import { makeFx as makeFx1 } from './fx1.js';
 
 const LS = k => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -12,6 +13,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const GOLD = ['#ffd76a', '#ffb347', '#fff3b0'], RED = ['#ff5a4e', '#ff8a5c', '#b3261e'], BLUE = ['#7ec8ff', '#b9e3ff', '#4a90e2'];
 
 function scoreOf(b) { return parseInt(b.myScore.firstChild.data, 10) || 0; }
+const nextScore = (b, d) => { const v = scoreOf(b) + d; return v > 99 || v < 0 ? 12 : v; };
 const bump = (fx, b, d) => fx.countTo(b.myScore, Math.max(0, scoreOf(b) + d > 99 ? 12 : scoreOf(b) + d));
 
 // ---------- 장면 목록 ----------
@@ -92,10 +94,54 @@ export const SCENES = [
       run: ({ fx, b }) => fx.cutscene({ card: b.play, title, sub, style: st, amount: amt, key: 'lab:' + st + ':' + Date.now(), targets: tg === 'all' ? b.opp : tg === 'me' ? [b.myScore] : [b.opp[tg]] }) })),
   { group: '컷씬', v2only: true, cut: true, id: 'c.line', label: '자막 대사 + 화면 전체', desc: '대상 없이 터짐 · 대사 자막(목소리 칸이 있으면 목소리)', run: ({ fx, b }) => fx.cutscene({ card: b.hand[2], title: '왕의 분노', sub: 'BOSS SKILL', line: '감히 내 앞에서 무릎 꿇지 않는 것이냐!', style: 'fire', power: 1.3, key: 'lab:line:' + Date.now() }) },
 
+  // 6) 4단계: 공용 장면 묶음 — 게임이 실제로 쓰는 한 줄 호출 fx.play(이름, 옵션)
+  ...[
+    ['deal', b => ({ from: b.deck, els: b.hand, el: b.me })],
+    ['draw', b => ({ from: b.deck, to: pick(b.hand) })],
+    ['play', b => ({ from: pick(b.hand), to: b.play })],
+    ['play', b => ({ from: pick(b.hand), to: b.play, power: 3 }), 'play.strong', '카드 내기 (강)'],
+    ['place', b => ({ from: b.deck, to: b.tile, node: '<div class="ltile"></div>' })],
+    ['move', b => ({ from: b.tile, to: b.pot, node: '<div class="ltile"></div>' })],
+    ['discard', b => ({ from: pick(b.hand) })],
+    ['shuffle', b => ({ el: b.deck })],
+    ['reveal', b => ({ els: b.opp.map(o => o.querySelector('.lmini')) })],
+    ['gain', b => ({ from: b.pot, el: b.myScore, amount: 5, value: nextScore(b, 5) })],
+    ['gain', b => ({ el: b.myScore, amount: 3, value: nextScore(b, 3) }), 'gain.plain', '이득 (칩 없이)'],
+    ['loss', b => ({ el: b.myScore, amount: 2, value: nextScore(b, -2) })],
+    ['score', b => ({ el: b.myScore, amount: 10, value: nextScore(b, 10), power: 3 })],
+    ['heal', b => ({ el: b.opp[1], amount: 3 })],
+    ['powerUp', b => ({ el: b.play, text: '+2 힘' })],
+    ['combo', b => ({ el: b.play, count: 2 + Math.floor(Math.random() * 4) })],
+    ['hit', b => ({ from: b.play, to: pick(b.opp), amount: 3 })],
+    ['hit', b => ({ from: b.play, to: pick(b.opp), amount: 6, power: 3 }), 'hit.strong', '피격 (강)'],
+    ['crit', b => ({ from: b.play, to: pick(b.opp), amount: 9 })],
+    ['block', b => ({ from: b.play, to: b.opp[0], amount: 2 })],
+    ['eliminate', b => ({ el: b.opp[2] })],
+    ['alert', b => ({ el: b.deck, text: '덱 3장 남음' })],
+    ['impact', b => ({ el: b.play })],
+    ['turnStart', b => ({ el: b.me })],
+    ['turnStart', b => ({ el: b.opp[0], mine: false }), 'turnStart.bot', '턴 시작 (봇 차례 — 조용히)'],
+    ['roundEnd', () => ({ text: '라운드 2', sub: 'ROUND 2' })],
+    ['win', b => ({ el: b.me })],
+    ['lose', b => ({ el: b.me })],
+    ['cutscene', b => ({ card: b.play, title: '화염의 일격', sub: 'SKILL', style: 'fire', targets: b.opp, amount: '-6', key: 'lab:play:' + Date.now() })]
+  ].map(([name, opt, id, label]) => ({ group: '장면 묶음 fx.play', v2only: true, cut: name === 'cutscene', id: 'play.' + (id || name), label: label || `${name} — ${SCENE_DOC[name][0]}`,
+    desc: `fx.play('${name}', { ${SCENE_DOC[name][1]} })`, run: ({ fx, b }) => fx.play(name, opt(b)) })),
+
+  // 7) 4단계: 카드 재질 — 손패 카드를 누른 채 끌거나(폰) 마우스를 올려(PC) 보세요
+  ...[['glare', '광택'], ['holo', '홀로그램'], ['foil', '금박']].map(([k, ko]) => ({ group: '카드 재질', v2only: true, id: 'mat.' + k, label: `${ko} 붙이기`, desc: `fx.material(손패, { kind: '${k}' }) — 손패 카드를 누른 채 끌어 보세요`,
+    run: ({ fx, b }) => { if (b.matOff) b.matOff(); b.matOff = fx.material([...b.hand, b.play], { kind: k, gyro: true }); toast(`${ko}: 손패 카드를 누른 채 끌어 보세요`); } })),
+  { group: '카드 재질', v2only: true, id: 'mat.off', label: '재질 떼기', desc: '붙인 재질을 뗌', run: ({ b }) => { if (b.matOff) b.matOff(); b.matOff = null; } },
+
+  // 8) 4단계: WebGL 빛 효과 (세기 '화려'에서. 안 되는 기기는 캔버스 효과로 대신)
+  { group: 'WebGL 빛', v2only: true, id: 'gl.shock', label: '충격파', desc: 'fx.shockwave(el) — 색이 갈라지는 고리', run: ({ fx, b }) => { fx.sfx('hit.heavy'); return fx.shockwave(b.play, { color: '#ff7a2f', power: 1.2 }); } },
+  { group: 'WebGL 빛', v2only: true, id: 'gl.aura', label: '기운', desc: 'fx.aura(el) — 카드 둘레에 일렁이는 불꽃', run: ({ fx, b }) => { fx.sfx('power.up'); return fx.aura(b.play, { color: '#7ec8ff', power: 1.2, dur: 1800 }); } },
+  { group: 'WebGL 빛', v2only: true, id: 'gl.rays', label: '빛살', desc: 'fx.rays(el) — 뒤에서 도는 빛줄기', run: ({ fx, b }) => { fx.sfx('win.sting'); return fx.rays(b.me, { color: '#ffd76a', power: 1, dur: 2000 }); } },
+
   // 3) 효과음 14종 (합성음)
   ...[['tap', '딸깍'], ['chip', '짤깍'], ['chips', '촤르륵'], ['card', '슥 (카드)'], ['deal', '척 (나눠 주기)'], ['slam', '탁!'], ['place', '톡 (타일)'], ['pick', '집기'], ['flip', '파락 (뒤집기)'], ['gain', '띠리링 (이득)'], ['bad', '손해'], ['out', '탈락'], ['win', '승리'], ['lose', '패배']]
     .map(([n, ko]) => ({ group: '효과음', id: 'snd.' + n, label: ko, desc: `fx.sfx('${n}')`, sound: true, run: ({ fx }) => { fx.sfx(n); } })),
-  ...[['whoosh', '휙 (날아감)'], ['impact', '쿵! (강타)'], ['sparkle', '반짝'], ['rise', '차오름'], ['coin', '동전'], ['tick', '똑']]
+  ...[['whoosh', '휙 (날아감)'], ['impact', '쿵! (강타)'], ['sparkle', '반짝'], ['rise', '차오름'], ['coin', '동전'], ['tick', '똑'], ['clang', '쨍 (방패)'], ['chime', '회복'], ['power', '강화']]
     .map(([n, ko]) => ({ group: '효과음', v2only: true, id: 'snd.' + n, label: ko, desc: `fx.sfx('${n}') · v2 추가`, sound: true, run: ({ fx }) => { fx.sfx(n); } }))
 ];
 

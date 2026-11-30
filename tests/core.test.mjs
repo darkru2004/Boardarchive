@@ -585,7 +585,7 @@ await test('노땡스', '게임별 대사(gameTweaks)를 추가해도 공통 대
 
 // ============ 배포 파일 점검 ============
 await test('배포 파일', 'precache.json이 최신이다 (파일을 추가했다면 node tools/build.mjs 재실행 필요)', () => {
-  const listed = new Set(readJson('precache.json').files); const SKIP = new Set(['tests', 'tools', 'node_modules', 'precache.json', 'sw.js']);
+  const listed = new Set(readJson('precache.json').files); const SKIP = new Set(['tests', 'tools', 'docs', 'node_modules', 'precache.json', 'sw.js']);
   const actual = [];
   (function walk(d) { for (const n of readdirSync(d)) { if (SKIP.has(n) || n.startsWith('.')) continue; const p = join(d, n); statSync(p).isDirectory() ? walk(p) : actual.push(relative(ROOT, p).split('\\').join('/')); } })(ROOT);
   const missing = actual.filter(f => !listed.has(f)); assert(!missing.length, '목록에 빠짐: ' + missing.join(', '));

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(fileURLToPath(import.meta.url), '..', '..');
-const SKIP = new Set(['tests', 'tools', 'node_modules', 'precache.json', 'sw.js', '.git']);
+const SKIP = new Set(['tests', 'tools', 'docs', 'node_modules', 'precache.json', 'sw.js', '.git']);
 const out = [];
 (function walk(d) {
   for (const n of readdirSync(d)) {

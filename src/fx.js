@@ -1,3 +1,4 @@
+import { SCENES, SCENE_ALIAS, SCENE_NAMES } from './fxscenes.js';
 // 공통 연출 엔진 v2 (모든 게임 공용) — 움직임 · 입자 · 화면 연출 · 소리 · 진동
 // 게임은 ctx.fx로 받는다: const fx = ctx.fx.scope(게임루트)
 // v1 호출(fly/flyMany/pop/slam/shake/flip/glow/float/burst/sfx/buzz/wait/rect/union)은 이름·옵션 그대로 받고 속만 새것이다.
@@ -11,6 +12,12 @@
 // fx.countTo(el, 숫자, {from}) 숫자 굴러 올라가기 · fx.banner('내 턴', {sub, color}) 가운데 띠
 // fx.seq([함수, 대기ms, ...]) 순서 잇기 · fx.lock() 입력 잠금(누르면 건너뛰기) → 돌려받은 함수로 풀기 · fx.skip() 진행 중 연출 즉시 끝내기
 // fx.level 0 끔 · 1 줄임 · 2 보통 · 3 화려 / fx.speed 속도 배율
+//
+// ── 4단계 ──
+// fx.play('hit', { from, to, amount }) 공용 장면 묶음(src/fxscenes.js) — 게임은 장면 이름 한 줄만 쓴다
+// fx.material(카드, { kind: 'glare'|'holo'|'foil', tilt }) 카드 재질(3D 기울기·광택·홀로그램) → 돌려받은 함수로 떼기
+// fx.shockwave(el) · fx.aura(el) · fx.rays(el) WebGL 빛 효과(안 되는 기기·세기 3 미만은 캔버스 효과로 대신)
+// fx.anim(el, keyframes, {duration}) 요소에 움직임 한 번(게임 위에 얹힘)
 //
 // 설정(localStorage): ba_fx(움직임) ba_sfx(효과음) ba_haptic(진동) '0'이면 끔 · ba_fxlv(세기 0~3, 기본 3) · ba_fxspd(속도 0.8/1/1.3)
 //                     ba_shake(화면 흔들림 '0'이면 끔) · ba_sfxvol(효과음 음량 0~100, 기본 80). 테스트(?fast=1)에서는 전부 꺼짐.
@@ -115,10 +122,22 @@ const SOUNDS = {
   sparkle: t => { for (let i = 0; i < 5; i++) bell(t + i * 0.045, rnd(1800, 3600), 0.05, 0.4, 0.5); },
   rise: t => { tone(t, { f: 180, f2: 900, dur: 0.45, type: 'sawtooth', vol: 0.07, lp: 2400, attack: 0.2, rev: 0.3 }); noise(t, { dur: 0.45, vol: 0.12, f: 600, f2: 4000, attack: 0.3 }); },
   coin: t => { bell(t, 1976, 0.1, 0.35, 0.2); bell(t + 0.07, 2637, 0.1, 0.5, 0.3); },
-  tick: t => { noise(t, { dur: 0.01, vol: 0.25, type: 'highpass', f: 4000 }); tone(t, { f: 2200, dur: 0.02, vol: 0.06 }); }
+  tick: t => { noise(t, { dur: 0.01, vol: 0.25, type: 'highpass', f: 4000 }); tone(t, { f: 2200, dur: 0.02, vol: 0.06 }); },
+  // 4단계 추가
+  clang: t => { noise(t, { dur: 0.03, vol: 0.45, f: 3200, q: 1.5 }); [523, 1187, 1793, 2470, 3150].forEach((f, i) => tone(t, { f, dur: 0.38 - i * 0.05, vol: 0.12 - i * 0.017, type: i ? 'sine' : 'triangle', rev: 0.35 })); tone(t, { f: 180, f2: 110, dur: 0.08, vol: 0.25 }); },   // 쨍(방패)
+  chime: t => { [880, 1109, 1319, 1760].forEach((f, i) => bell(t + i * 0.07, f, 0.09, 0.7, 0.55)); noise(t, { dur: 0.5, vol: 0.04, type: 'highpass', f: 6000, attack: 0.15, rev: 0.5 }); },   // 회복
+  power: t => { tone(t, { f: 220, f2: 880, dur: 0.5, type: 'triangle', vol: 0.12, attack: 0.25, rev: 0.4 }); tone(t + 0.05, { f: 330, f2: 1320, dur: 0.45, vol: 0.08, attack: 0.2, rev: 0.4 }); noise(t, { dur: 0.5, vol: 0.1, f: 800, f2: 5000, attack: 0.35, rev: 0.3 }); bell(t + 0.45, 1760, 0.08, 0.6, 0.5); }   // 강화
 };
 // 소리 칸 이름 → 합성음 (소리 파일 체계가 없는 곳(fx-kit 단독)에서도 칸 이름으로 부르면 소리가 나게)
-const SYNTH_ALIAS = { 'cut.charge': ['rise', 0.7], 'cut.release': ['whoosh', 0.8], 'cut.impact': ['impact', 0.8] };
+// core/sounds.json의 공용 칸과 같아야 한다(테스트가 검사). 앱에서는 소리 체계가 칸을 처리하므로 이 표는 쓰이지 않는다.
+export const SYNTH_ALIAS = {
+  'ui.tap': ['tap', 1], 'ui.confirm': ['tap', 1.35], 'ui.back': ['tap', 0.8], 'ui.error': ['tap', 0.6],
+  'card.draw': ['pick', 1], 'card.play': ['card', 1], 'card.slam': ['slam', 1], 'card.flip': ['flip', 1], 'card.shuffle': ['chips', 1.4], 'card.deal': ['deal', 1], 'card.slide': ['whoosh', 1],
+  'tile.place': ['place', 1], 'chip.one': ['chip', 1], 'chip.many': ['chips', 1], 'coin': ['coin', 1], 'res.gain': ['gain', 1], 'res.loss': ['bad', 1],
+  'hit.light': ['slam', 1.15], 'hit.heavy': ['impact', 1], 'block': ['clang', 1], 'heal': ['chime', 1], 'power.up': ['power', 1],
+  'turn.mine': ['rise', 1], 'turn.other': ['tick', 0.8], 'reveal': ['flip', 1.2], 'round.end': ['tick', 1], 'alert': ['bad', 1.5], 'fx.sparkle': ['sparkle', 1],
+  'eliminate': ['out', 1], 'win.sting': ['win', 1], 'lose.sting': ['lose', 1], 'cut.charge': ['rise', 0.7], 'cut.release': ['whoosh', 0.8], 'cut.impact': ['impact', 0.8]
+};
 
 // ---------- 컷씬 스타일 ----------
 // c: 입자·빛줄기 색, bg: 배경에 번지는 색, flash: 착탄 번쩍임, kind: 모으기 뒤 카드 둘레에 피어나는 입자
@@ -167,6 +186,16 @@ const CSS = `
   padding:8px 12px;border-radius:8px;background:#000a;text-shadow:0 2px 0 #000}
 .fx-cut-beam{position:absolute;left:0;top:0;z-index:3;height:12px;margin-top:-6px;border-radius:6px;transform-origin:0 50%;mix-blend-mode:screen}
 .fx-cut-hint{position:absolute;right:10px;bottom:10px;z-index:4;font:500 11px var(--fk,system-ui);color:#fff9;letter-spacing:.1em}
+.fx-gl{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
+.fx-cut .fx-gl{z-index:3}
+.fx-mat{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:5;overflow:hidden;opacity:var(--mo,0);transition:opacity .2s}
+.fx-mat::before{content:"";position:absolute;inset:0;background:radial-gradient(farthest-corner circle at var(--mx,50%) var(--my,50%),#ffffffd0 0%,#ffffff55 20%,#fff0 58%);mix-blend-mode:soft-light}
+.fx-mat[data-k=holo]::after{content:"";position:absolute;inset:-2px;mix-blend-mode:color-dodge;opacity:.75;
+  background:repeating-linear-gradient(115deg,#ff0084 0%,#fca400 7%,#ffff00 14%,#00ff8a 21%,#00cfff 28%,#cc4cfa 35%,#ff0084 42%);background-size:300% 300%;background-position:var(--mx,50%) var(--my,50%);
+  -webkit-mask:radial-gradient(farthest-corner circle at var(--mx,50%) var(--my,50%),#000a 0%,#0006 45%,#0002 100%);mask:radial-gradient(farthest-corner circle at var(--mx,50%) var(--my,50%),#000a 0%,#0006 45%,#0002 100%)}
+.fx-mat[data-k=foil]::after{content:"";position:absolute;inset:0;mix-blend-mode:color-dodge;opacity:.85;
+  background:radial-gradient(circle at 30% 30%,#fff 0 .8px,#fff0 1.4px) 0 0/9px 9px,radial-gradient(circle at 70% 60%,#fffbe0 0 .7px,#fff0 1.2px) 3px 4px/7px 7px,
+  linear-gradient(115deg,#fff0 0%,#ffd76a55 calc(var(--mx,50%) - 18%),#fff3b0aa var(--mx,50%),#ffd76a55 calc(var(--mx,50%) + 18%),#fff0 100%)}
 `;
 function ensureCss() {
   if (document.getElementById('fx-css')) return;
@@ -247,6 +276,115 @@ const HIDDEN = new WeakMap(), CLIPS = new WeakMap();
 function hideEl(el) { const s = HIDDEN.get(el); if (s) s.n++; else { HIDDEN.set(el, { n: 1, v: el.style.visibility }); el.style.visibility = 'hidden'; } }
 function showEl(el) { const s = HIDDEN.get(el); if (!s) return; if (--s.n <= 0) { el.style.visibility = s.v; HIDDEN.delete(el); } }
 
+// ---------- WebGL 층: 셰이더로 그리는 빛 효과 (충격파 · 기운 · 빛살) ----------
+// 게임판 위 투명 캔버스 1장에 효과 최대 8개를 한 번에 그린다. 안 되는 기기(또는 문맥 잃음)면 캔버스 효과로 대신한다.
+let GL_BROKEN = false, GLC = null;   // WebGL 문맥은 페이지에 하나만(브라우저가 문맥 수를 제한한다) — 쓰는 게임판으로 캔버스를 옮겨 붙인다
+const GL_VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+const GL_FS = `precision mediump float;
+uniform vec2 uRes;uniform float uDpr;uniform float uTime;uniform int uN;
+uniform vec4 uA[8];uniform vec4 uB[8];uniform vec4 uC[8];
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p*=2.03;a*=.5;}return v;}
+float sdBox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+void main(){
+  vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uDpr;
+  vec3 col=vec3(0.);float al=0.;
+  for(int i=0;i<8;i++){
+    if(i>=uN)break;
+    vec4 A=uA[i];vec4 B=uB[i];vec4 C=uC[i];
+    vec2 d=px-A.xy;float t=B.w;float pw=C.y;vec3 k=B.rgb;vec3 c3=vec3(0.);
+    if(C.x<1.5){
+      float R=max(A.z,A.w)*.5;float e=1.-pow(1.-t,3.);float r=mix(R*.5,R*(1.7+1.4*pw),e);
+      float w=(9.+13.*pw)*(1.-.55*t);float L=length(d);float fade=(1.-t)*(1.-t);
+      vec3 ring=vec3(exp(-pow((L-r-w*.3)/w,2.)),exp(-pow((L-r)/w,2.)),exp(-pow((L-r+w*.3)/w,2.)));
+      float core=exp(-pow((L-r)/(w*.3),2.));
+      c3=(ring*mix(k,vec3(1.),.25)*1.5+vec3(core)*.9)*fade+k*exp(-L/(R*.8))*max(0.,1.-t*3.)*.9;
+    }else if(C.x<2.5){
+      vec2 hb=A.zw*.5;float sd=sdBox(d,hb,min(hb.x,hb.y)*.18);float ang=atan(d.y,d.x);
+      float n=fbm(vec2(ang*3.1+C.z,sd*.06-uTime*3.));
+      float reach=(8.+20.*pw)*(.2+1.7*n*n);
+      float g=sd>0.?exp(-sd/reach):exp(sd/4.)*.45;
+      g*=.45+.75*smoothstep(hb.y*1.3,-hb.y*.4,d.y);
+      g*=smoothstep(-2.,10.,sd)*.6+.4;
+      float env=smoothstep(0.,.15,t)*(1.-smoothstep(.72,1.,t));
+      c3=mix(k,vec3(1.),pow(g,4.)*.55)*g*env*(.85+.15*sin(uTime*23.+C.z*10.))*1.05;
+    }else{
+      float L=length(d);float ang=atan(d.y,d.x);float R=max(A.z,A.w);float rot=uTime*.35+C.z;
+      float rays=pow(abs(sin(ang*7.+rot)),10.)+pow(abs(sin(ang*11.-rot*1.3)),14.)*.6;
+      float env=smoothstep(0.,.15,t)*(1.-smoothstep(.62,1.,t));
+      float g=rays*exp(-L/(R*(.9+pw*.7)))*env*.8+exp(-L/(R*.3))*env*.4;
+      c3=mix(k,vec3(1.),.3)*g;
+    }
+    col+=c3;al+=max(max(c3.r,c3.g),c3.b);
+  }
+  gl_FragColor=vec4(min(col,vec3(1.)),clamp(al,0.,1.));
+}`;
+function makeGL() {
+  if (GL_BROKEN) return null;
+  const cv = document.createElement('canvas'); cv.className = 'fx-gl'; cv.style.display = 'none';
+  let gl = null;
+  try { gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false, depth: false, stencil: false }); } catch { gl = null; }
+  if (!gl) { GL_BROKEN = true; return null; }
+  let prog;
+  try {
+    const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+    prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, GL_VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, GL_FS)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  } catch (e) { console.warn('fx: WebGL 효과를 쓸 수 없어 캔버스 효과로 대신합니다', e); GL_BROKEN = true; return null; }
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = n => gl.getUniformLocation(prog, n);
+  const u = { res: U('uRes'), dpr: U('uDpr'), time: U('uTime'), n: U('uN'), a: U('uA'), b: U('uB'), c: U('uC') };
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
+  const A = new Float32Array(32), B = new Float32Array(32), C = new Float32Array(32);
+  const g = { cv, layer: null, pin: null, fx: [], raf: 0, last: 0, frames: 0 };
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); GL_BROKEN = true; GLC = null; g.fx.length = 0; cv.remove(); });
+  const frame = now => {
+    g.raf = 0;
+    if (!cv.isConnected || GL_BROKEN) { g.fx.length = 0; g.last = 0; return; }
+    const dt = Math.min(0.05, (now - (g.last || now)) / 1000); g.last = now;
+    if (now >= frozenUntil) g.fx.forEach(e => { e.age += dt; });
+    g.fx = g.fx.filter(e => e.age < e.life);
+    if (!g.fx.length) { gl.clear(gl.COLOR_BUFFER_BIT); cv.style.display = 'none'; g.last = 0; return; }
+    const r = (g.layer && g.layer.isConnected ? g.layer : cv).getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT);
+    g.fx.forEach((e, i) => {
+      if (e.el && e.el.isConnected) { const q = rectOf(e.el); if (q && q.w) e.r = q; }   // 움직이는 요소를 따라간다
+      A.set([e.r.cx - r.left, e.r.cy - r.top, e.r.w, e.r.h], i * 4);
+      B.set([e.c[0], e.c[1], e.c[2], clamp(e.age / e.life, 0, 1)], i * 4);
+      C.set([e.type, e.power, e.seed, 0], i * 4);
+    });
+    gl.uniform2f(u.res, W, H); gl.uniform1f(u.dpr, dpr); gl.uniform1f(u.time, (now / 1000) % 600); gl.uniform1i(u.n, g.fx.length);
+    gl.uniform4fv(u.a, A); gl.uniform4fv(u.b, B); gl.uniform4fv(u.c, C);
+    gl.drawArrays(gl.TRIANGLES, 0, 6); g.frames++;
+    g.raf = requestAnimationFrame(frame);
+  };
+  g.add = e => { g.fx.push(e); if (g.fx.length > 8) g.fx.shift(); cv.style.display = ''; if (!g.raf) g.raf = requestAnimationFrame(frame); };
+  return g;
+}
+export const glInfo = () => ({ broken: GL_BROKEN });
+const rgb = c => { const h = hex(c); return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); };
+
+// ---------- 카드 재질 (3D 기울기 · 광택 · 홀로그램) ----------
+const MATS = new WeakMap();
+const WARNED = new Set();
+let GYRO = null;   // 폰 기울기(선택): 처음 켤 때 한 번만 듣는다
+function gyroOn() {
+  if (GYRO || typeof window === 'undefined') return;
+  GYRO = { x: 0, y: 0, b0: null, g0: null, subs: new Set() };
+  window.addEventListener('deviceorientation', e => {
+    if (e.beta == null || e.gamma == null) return;
+    if (GYRO.b0 == null) { GYRO.b0 = e.beta; GYRO.g0 = e.gamma; }
+    GYRO.b0 += (e.beta - GYRO.b0) * 0.02; GYRO.g0 += (e.gamma - GYRO.g0) * 0.02;   // 기준 자세는 천천히 따라온다(들고 있는 각도가 바뀌어도 가운데로 돌아옴)
+    GYRO.x = clamp((e.gamma - GYRO.g0) / 18, -1, 1); GYRO.y = clamp((e.beta - GYRO.b0) / 18, -1, 1);
+    GYRO.subs.forEach(f => f());
+  });
+}
+
 // ---------- 엔진 ----------
 export function makeFx({ fast = false, game = null } = {}) {
   const reduced = () => typeof window !== 'undefined' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -276,6 +414,59 @@ export function makeFx({ fast = false, game = null } = {}) {
     const emit = list => { if (!list.length) return; const s = cutSys && cutSys.cv.isConnected ? cutSys : parts(); s.parts.push(...list); kick(); };
     const colors = (c, def) => (Array.isArray(c) ? c : c ? [c] : def).map(hex);
     const lifeWait = sec => sleep(D(sec * 1000));
+    // WebGL 캔버스(이 게임판 전용, 처음 쓸 때 만든다). 세기 '화려'(3)에서만 쓴다.
+    const getGL = () => {
+      if (GL_BROKEN || LV() < 3) return null;
+      if (!GLC) GLC = makeGL(); if (!GLC) return null;
+      const L = getLayer();
+      if (GLC.pin && GLC.pin.isConnected) return GLC;   // 컷씬 막 안에 붙어 있는 동안은 옮기지 않는다
+      GLC.pin = null;
+      if (GLC.cv.parentNode !== L) { if (GLC.layer !== L) GLC.fx.length = 0; L.append(GLC.cv); }   // 다른 게임판의 남은 효과는 버린다
+      GLC.layer = L;
+      return GLC;
+    };
+    const glFx = (type, el, { color, power, dur }) => {
+      const g = getGL(), r = rectOf(el); if (!g || !r || !r.w) return false;
+      g.add({ type, el: isEl(el) ? el : null, r, c: rgb(color), power, seed: Math.random() * 6.28, age: 0, life: D(dur) / 1000 });
+      return true;
+    };
+    // 카드 재질 붙이기 (요소 하나)
+    function attachMat(el, { tilt = 12, kind = 'glare', lift = true, gyro = false } = {}) {
+      if (off() || LV() < 2 || !el.animate) return () => {};
+      const old = MATS.get(el);
+      if (old && old.ov.isConnected) { old.set({ tilt, kind, lift, gyro }); return old.detach; }
+      ensureCss();
+      const pos0 = el.style.position; if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      const ov = document.createElement('div'); ov.className = 'fx-mat'; el.append(ov);
+      let cfg, tx = 0, ty = 0, cx = 0, cy = 0, hov = 0, ch = 0, raf = 0, a = null, ptr = false;
+      const base = () => (cfg.kind === 'glare' ? 0 : 0.35);
+      const apply = () => {
+        const T = `perspective(800px) rotateX(${(-cy * cfg.tilt).toFixed(2)}deg) rotateY(${(cx * cfg.tilt).toFixed(2)}deg) scale(${(1 + (cfg.lift ? 0.045 * ch : 0)).toFixed(4)})`;
+        const F = cfg.lift && ch > 0.01 ? `drop-shadow(${(-cx * 6).toFixed(1)}px ${(5 + 9 * ch).toFixed(1)}px ${(6 + 10 * ch).toFixed(1)}px rgba(0,0,0,${(0.38 * ch).toFixed(3)}))` : 'drop-shadow(0 0 0 #0000)';
+        const kf = [{ transform: T, filter: F }, { transform: T, filter: F }];
+        try { if (!a) a = el.animate(kf, { duration: 1, fill: 'forwards', composite: 'add' }); else a.effect.setKeyframes(kf); } catch {}
+        ov.style.setProperty('--mx', (50 + cx * 46).toFixed(1) + '%'); ov.style.setProperty('--my', (50 + cy * 46).toFixed(1) + '%');
+        ov.style.setProperty('--mo', Math.min(1, base() + (1 - base()) * Math.max(ch, Math.hypot(cx, cy))).toFixed(3));
+      };
+      const step = () => { raf = 0; const k = 0.2; cx += (tx - cx) * k; cy += (ty - cy) * k; ch += (hov - ch) * k; apply(); if (Math.abs(tx - cx) + Math.abs(ty - cy) + Math.abs(hov - ch) > 0.002) raf = requestAnimationFrame(step); };
+      const go = () => { if (!raf) raf = requestAnimationFrame(step); };
+      const onMove = e => { if (off()) return; const r = el.getBoundingClientRect(); if (!r.width) return; tx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); ty = clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1); hov = 1; ptr = true; go(); };
+      const onLeave = () => { tx = ty = 0; hov = 0; ptr = false; go(); };
+      const onUp = e => { if (e.pointerType !== 'mouse') onLeave(); };
+      const onGyro = () => { if (ptr || !cfg.gyro || off()) return; tx = GYRO.x; ty = GYRO.y; hov = 0; go(); };
+      el.addEventListener('pointermove', onMove, { passive: true }); el.addEventListener('pointerdown', onMove, { passive: true });
+      el.addEventListener('pointerleave', onLeave); el.addEventListener('pointerup', onUp); el.addEventListener('pointercancel', onLeave);
+      const set = o => { cfg = { ...o }; ov.dataset.k = cfg.kind; if (cfg.gyro) { gyroOn(); GYRO.subs.add(onGyro); } else if (GYRO) GYRO.subs.delete(onGyro); apply(); };
+      const detach = () => {
+        if (raf) cancelAnimationFrame(raf); raf = 0; try { a && a.cancel(); } catch {}
+        el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerdown', onMove);
+        el.removeEventListener('pointerleave', onLeave); el.removeEventListener('pointerup', onUp); el.removeEventListener('pointercancel', onLeave);
+        if (GYRO) GYRO.subs.delete(onGyro); ov.remove(); el.style.position = pos0; MATS.delete(el);
+      };
+      set({ tilt, kind, lift, gyro });
+      MATS.set(el, { ov, set, detach });
+      return detach;
+    }
 
     const api = {
       get on() { return !off(); },
@@ -565,6 +756,42 @@ export function makeFx({ fast = false, game = null } = {}) {
         L.append(d); return () => d.remove();
       },
 
+      // ── 4단계: 장면 묶음 · 재질 · WebGL ──
+      // 공용 장면 실행. 모르는 이름이면 false. 장면 안에서 오류가 나도 게임으로 던지지 않는다.
+      play(name, o = {}) {
+        const key = SCENE_ALIAS[name] || name, sc = SCENES[key];
+        if (!sc) { if (!WARNED.has(name)) { WARNED.add(name); console.warn('fx.play: 모르는 장면 이름', name, '— 쓸 수 있는 이름:', SCENE_NAMES.join(' ')); } return Promise.resolve(false); }
+        let p; try { p = sc(api, o || {}); } catch (e) { console.warn('fx.play', key, e); return Promise.resolve(false); }
+        return Promise.resolve(p).then(() => true, e => { console.warn('fx.play', key, e); return false; });
+      },
+      get scenes() { return SCENE_NAMES.slice(); },
+      // 요소에 움직임 한 번(게임이 준 모양 위에 얹힘). 움직임을 껐으면 아무것도 안 함
+      anim: (el, frames, opts = {}) => anim(el, frames, opts),
+      // 카드 재질: 손가락·마우스를 따라 3D로 기울고 빛이 미끄러진다. kind: glare(광택) · holo(무지개 홀로그램) · foil(금박 반짝이)
+      //   tilt: 최대 기울기(도, 기본 12) · lift: 올렸을 때 떠오름(기본 켬) · gyro: 폰 기울기로도 움직임(기본 끔)
+      //   여러 장(배열·NodeList)도 된다. 돌려받은 함수를 부르면 뗀다. 같은 카드에 다시 부르면 설정만 바뀐다.
+      //   게임이 카드를 다시 그리면(새 요소) 다시 붙인다. 세기 '줄임' 이하·움직임 끔이면 아무것도 안 함.
+      material(target, o = {}) {
+        const els = isEl(target) ? [target] : [...(target || [])].filter(isEl);
+        const offs = els.map(el => attachMat(el, o)); return () => offs.forEach(f => f());
+      },
+      // WebGL 빛 효과 (세기 '화려'에서. 안 되면 캔버스 효과로 대신)
+      shockwave(el, { color = '#ffffff', power = 1, dur = 720 } = {}) {   // 색이 갈라지는 충격파 고리
+        if (off()) return Promise.resolve();
+        if (!glFx(1, el, { color, power, dur })) { api.ring(el, { color, power: 1.4 * power }); api.flash(color, 0.08 * power, 200); }
+        return lifeWait(dur / 2000);
+      },
+      aura(el, { color = '#ffb347', power = 1, dur = 1300 } = {}) {   // 요소 둘레에 일렁이는 기운(불꽃처럼)
+        if (off()) return Promise.resolve();
+        if (!glFx(2, el, { color, power, dur })) { api.glow(el, color); api.burst(el, { kind: 'ember', color: [color, '#ffffff'], n: 10, dur: Math.min(1200, dur) }); }
+        return lifeWait(dur / 1000);
+      },
+      rays(el, { color = '#ffd76a', power = 1, dur = 1800 } = {}) {   // 뒤에서 도는 빛살(승리·전설)
+        if (off()) return Promise.resolve();
+        if (!glFx(3, el, { color, power, dur })) { api.ring(el, { color, power: 2 }); api.burst(el, { kind: 'star', color: [color, '#ffffff'], n: 12, spread: 100 }); }
+        return lifeWait(dur / 1000);
+      },
+
       // ── 소리·진동 ──
       sfx(name, { pitch = null } = {}) {
         if (fast || !fxPrefs.sound) return;
@@ -660,6 +887,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       const A = (el, fr, op) => (skipped ? Promise.resolve() : track(el.animate(fr, { fill: 'forwards', ...op, duration: D(op.duration) })).finished.catch(() => {}));
 
       L.append(ov); cutSys = mySys; if (src) hideEl(src);
+      const g3 = lv >= 3 ? getGL() : null; if (g3) { ov.append(g3.cv); g3.pin = ov; }   // 빛 효과도 어두운 막 위에
       let impacted = false;
       try {
         // ① 어두워짐 + 카드가 가운데로
@@ -685,6 +913,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         // ② 모으기: 빛 알갱이가 카드로 빨려 들어가고 카드가 떨며 빛난다
         api.sfx('cut.charge');
         const chargeMs = Math.max(800, talkMin);
+        if (g3) api.aura(ghost, { color: st.c[0], power: 1.3 * pw, dur: chargeMs + 650 });
         A(ghost, springFrames(t => ({ transform: center(1 + 0.06 * t, Math.sin(t * 40) * 2 * t, Math.sin(t * 57) * 1.2 * t), filter: `brightness(${1 + 0.5 * t}) drop-shadow(0 0 ${6 + 28 * t}px ${st.c[0]})` }), 30), { duration: chargeMs, easing: 'linear' });
         const rr = Math.max(cw, ch);
         const waves = Math.max(3, Math.round(chargeMs / 160));
@@ -703,6 +932,7 @@ export function makeFx({ fast = false, game = null } = {}) {
 
         // ③ 발사: 카드가 앞으로 튀고, 배경이 걷히며 빛줄기가 대상으로
         api.sfx('cut.release'); api.buzz(25);
+        if (g3 && !skipped) api.shockwave(ghost, { color: st.c[0], power: 0.9, dur: 600 });
         A(ghost, [{ transform: center(1.06), filter: `brightness(1.5) drop-shadow(0 0 30px ${st.c[0]})` }, { transform: center(1.2), filter: `brightness(2) drop-shadow(0 0 40px ${st.c[0]})`, offset: 0.35 }, { transform: center(1), filter: 'brightness(1)' }], { duration: 360, easing: 'ease-out' });
         A(bg, [{ opacity: 1 }, { opacity: 0.35 }], { duration: 260, easing: 'ease-out' });
         A(lines, [{ opacity: 0.6 }, { opacity: 0 }], { duration: 260 });
@@ -736,6 +966,7 @@ export function makeFx({ fast = false, game = null } = {}) {
           api.sfx('cut.impact'); api.buzz([30, 20, 60]);
           api.flash(st.flash, 0.5 * Math.min(1.4, pw), 320);
           const amt = o.amount != null && o.amount !== '' ? String(o.amount) : null;
+          if (g3) { if (tgs.length) tgs.forEach(t => api.shockwave(t, { color: st.c[0], power: 1.3 * pw })); else api.shockwave(ghost, { color: st.c[0], power: 2.2 * pw, dur: 900 }); }
           tgs.forEach(t => { api.ring(t, { color: st.c[0], power: 1.6 * pw }); api.burst(t, { color: st.c, n: 18, spread: 80 }); if (st.kind !== 'star') api.burst(t, { kind: st.kind, color: st.kind === 'smoke' ? st.c[1] : st.c, n: 8 }); if (amt) api.float(t, amt, { size: 34 }); });
           await api.hitstop(Math.round(110 * Math.min(1.3, pw)));
           api.shakeScreen(9 * pw, 420);
@@ -749,6 +980,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       } finally {
         ov.removeEventListener('pointerdown', doSkip, { capture: true });
         if (cutSys === mySys) cutSys = null;
+        if (g3) { g3.pin = null; if (g3.cv.parentNode === ov) L.append(g3.cv); }
         ov.remove(); SYSTEMS.delete(mySys);
         if (src) showEl(src);
       }
@@ -764,7 +996,7 @@ export const SFX_NAMES = Object.keys(SOUNDS);
 // 게임이 ctx.fx 없이 돌 때(자동 대전 등)를 위한 빈 도구
 export const NOFX = (() => {
   const nop = () => Promise.resolve();
-  const api = { on: false, level: 0, speed: 1, union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, lock: () => () => {}, cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
-  for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait']) api[k] = nop;
+  const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
+  for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait', 'anim', 'shockwave', 'aura', 'rays']) api[k] = nop;
   api.scope = () => api; return api;
 })();

@@ -7,7 +7,7 @@
 - **개인용 패키지 게임(Wi-Fi 대전)**: 폭발 고양이 v0.8 · 우노 v1.0. 통짜 HTML을 sandbox iframe에서 실행. 방 번호(6자리) 연결은 무료 중계 ntfy.sh에 암호화한 연결 정보만 잠깐 맡기고, 실제 연결은 폰끼리 WebRTC. 폰에서 연결 확인됨.
 - **패키지 UI 통일**: `src/pkg-ui.js`(카드·설치 패널·실행 막대 공유).
 - **리본(게스트 앱, 저장소 `darkru2004/Ribbon`)**: 아카이브 패키지 코드를 **복사**해서 들고 있음. APK 1.6(카메라 권한)은 아직 빌드 안 됨 → GitHub Actions "Build signed Ribbon APK" 실행 필요.
-- **연출 v2 4단계**: ✅ 컷씬 `fx.cutscene`(e729ba2). ❌ 남은 것: 장면 한 줄 호출 `fx.play`(장면 묶음 `src/fxscenes.js`는 있지만 `ctx.fx`에 아직 연결 안 됨), 카드 재질(3D 기울기·홀로그램), WebGL.
+- **연출 v2 4단계 완료**(2026-12-01): 컷씬 `fx.cutscene` · **장면 묶음 `fx.play`(25종)** · **카드 재질 `fx.material`** · **WebGL 빛 효과**(충격파·기운·빛살). 규격 `docs/FX-GUIDE.md`. 아래 5장.
 - **소리 체계**: 완료(칸·JSON 소리 팩·목소리·BGM).
 - 테스트: 코어 · 브라우저 100/100 · ek-package 8/8 · ek-patch · ek-relay 통과.
 
@@ -24,7 +24,7 @@
 - 아카이브에 넣는 게임은 우리 형식(UI) 유지(`AI-GAME-RULES.md` 7-1장). 통째로 새로 만들지 않고 단계별로, 단계마다 테스트 + 폰 확인.
 
 ## 3. 다음 할 일 (순서대로)
-1. **연출 4단계 마무리**(이 방에서 진행): `fx.play` 장면 묶음 + 사용 규격 문서(`fx-guide`), 카드 재질(3D 기울기·홀로그램), WebGL. → 결과는 아래 5장.
+1. ~~연출 4단계 마무리~~ ✅ 완료(아래 5장). 남은 연출 일: 폰에서 사용자 확인 → 튜닝, 기존 게임 7종을 `fx.play`로 바꿔 끼우기(A묶음부터, 게임 방에서), 화면 전환 연출(6단계).
 2. **구조 지도**: 무엇이 어디 있는지, 중복(중계 코드 EK·UNO·리본 3~4벌, 패키지 실행 코드 2벌, `views.js`·`app.js`의 게임별 예외 처리) 정리.
 3. **자산 JSON 통합 형식**: 지금 따로 있는 이미지 JSON·소리 팩 가져오기를 `boardarchive-assets` 하나로(옛 형식도 계속 읽기). 칸 id 영구 규칙을 테스트로 검사(이전 버전 목록에 있던 칸이 사라지면 실패).
 4. **리본이 Boardarchive를 가져다 쓰게**: 빌드 스크립트가 고정 커밋의 `core/`·`src/`·`games/`를 받아 APK에 넣음, 중계 코드 하나로, 대전 버전 호환 검사.
@@ -37,3 +37,14 @@
 - APK WebView에서 QR 스캔(BarcodeDetector) 지원은 미확인 → 안 되면 방 번호/코드 붙여넣기.
 - 남은 후보(급하지 않음): 끊김 후 재연결, 예비 중계 서버, 3~4인 방, 리본 패널 UI 통일.
 - 프로젝트 문서 정리 대기: `claude/fx-cutscene-e729ba2.patch`(이미 반영돼 불필요), `claude/fx-v2-plan.md` 0장의 "푸시 대기" 표기는 오래됨.
+
+## 5. 연출 4단계 결과 (2026-12-01)
+- **`fx.play(이름, 옵션)`** — `src/fxscenes.js`(장면 25종: deal draw play place move discard shuffle reveal gain loss score heal powerUp combo hit crit block eliminate alert impact turnStart roundEnd win lose cutscene)를 엔진이 직접 부른다. 옵션은 `from/to/el/els/node/amount/value/power/text/color/mine`. 소리는 모두 **공용 소리 칸 id**(사용자 파일이 자동으로 붙음). 대상이 없거나 화면 밖이어도 예외 없이 끝남, 모르는 이름은 `false`. 옛 이름(chips/out/turn/round)과 옛 호출 `playScene(fx, 이름, {hand,deck,…})`도 동작.
+- **`fx.material(카드들, {kind:'glare'|'holo'|'foil', tilt, gyro})`** — 손가락·마우스를 따라 3D 기울기 + 광택/무지개 홀로그램/금박. 게임 레이아웃·클릭 그대로(composite add 애니메이션 + 덮개 `.fx-mat`). 세기 '보통' 이상에서만. 떼기 함수 반환.
+- **WebGL 빛 효과** `fx.shockwave` · `fx.aura` · `fx.rays` — 페이지에 WebGL 문맥 1개만 공유(문맥 수 제한 대비), 효과 최대 8개를 셰이더 하나로. 세기 '화려'에서만, 안 되면 캔버스 효과로 대신. 히트스톱 동안 멈춤. 컷씬: 모으기에 기운, 발사·착탄에 충격파(캔버스를 컷씬 막 안으로 옮겨 그림).
+- **새 합성음** clang(막기)·chime(회복)·power(강화) → `core/sounds.json`의 block·heal·power.up 칸 기본 합성음으로. `fx.js`의 `SYNTH_ALIAS`(칸 → 합성음 표, fx-kit 단독용)는 sounds.json과 같아야 함(테스트가 검사).
+- 시험장: 묶음 "장면 묶음 fx.play"(29) · "카드 재질"(4) · "WebGL 빛"(3) 추가. fx-kit 예제도 `fx.play`로.
+- 배포 목록에서 `docs/` 제외(`tools/build.mjs`).
+- 테스트: 장면 규격 `tests/fxscenes.test.mjs` 6/6(신규) · 시험장 브라우저 23/23(신규 6: 25장면 무대상·화면 밖, 소리 칸 id, 숫자 굴림, 재질 붙이기·떼기, 재질 낮은 세기, WebGL 켜짐·꺼짐·캔버스 1장) · 코어 73/73 · 브라우저 100/100 · 소리 10 + 소리 브라우저 · BGM · 인페르노 25 + 브라우저 · 스플렌더 16 · 킹도미노 18 · 프라이데이 28 + 브라우저 · 에이전트 데커·마키 브라우저 · 폭발 고양이 패키지 8/8 · fx-kit 단독 예제 26개 버튼 전부 통과.
+- 시험장 홈 목록 테스트가 패키지 카드(폭발 고양이·우노) 때문에 깨져 있던 것을 함께 고침.
+- 다음: 사용자가 폰(설정 > Effects > 연출 시험장)에서 새 묶음 3개를 보고 "약함" 표시 → 튜닝. 게임에 적용은 각 게임 방에서 `fx.play`로 교체.

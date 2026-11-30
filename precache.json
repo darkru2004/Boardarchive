@@ -1,6 +1,6 @@
 {
- "build": "cb03280715",
- "at": "2026-11-30 14:58",
+ "build": "63252b5834",
+ "at": "2026-11-30 15:54",
  "files": [
   "./",
   "README.md",
@@ -20,7 +20,6 @@
   "core/storage.js",
   "data/achievements.json",
   "data/characters.json",
-  "docs/AI-GAME-RULES.md",
   "games/agentdecker.js",
   "games/friday.js",
   "games/index.json",

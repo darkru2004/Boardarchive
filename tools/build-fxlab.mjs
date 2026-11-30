@@ -1,4 +1,4 @@
-// 연출 시험장을 HTML 파일 하나로 뽑는다 (앱 없이 바로 열어 보기용). 앱 안 시험장과 같은 코드(src/fx.js + src/fxlab.js)를 쓴다.
+// 연출 시험장을 HTML 파일 하나로 뽑는다 (앱 없이 바로 열어 보기용). 앱 안 시험장과 같은 코드(src/fxscenes.js + src/fx.js + src/fxlab.js)를 쓴다.
 // node tools/build-fxlab.mjs <출력 경로>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -36,6 +36,10 @@ const html = `<!DOCTYPE html>
 <body><main id="view"></main><div id="toast"></div>
 <script>
 ${ui}
+const { SCENES, SCENE_ALIAS, SCENE_NAMES, SCENE_DOC } = (() => {
+${strip(read('src/fxscenes.js'))}
+return { SCENES, SCENE_ALIAS, SCENE_NAMES, SCENE_DOC };
+})();
 const { makeFx, fxPrefs } = (() => {
 ${strip(read('src/fx.js'))}
 return { makeFx, fxPrefs };

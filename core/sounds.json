@@ -241,8 +241,8 @@
       "kind": "sfx",
       "label": "막기",
       "desc": "피해를 막아 냄",
-      "synth": "tick",
-      "pitch": 0.6
+      "synth": "clang", "legacy": ["clang"],
+      "pitch": 1
     },
     {
       "id": "heal",
@@ -250,8 +250,8 @@
       "kind": "sfx",
       "label": "회복",
       "desc": "따뜻하게 차오름",
-      "synth": "sparkle",
-      "pitch": 1.1
+      "synth": "chime", "legacy": ["chime"],
+      "pitch": 1
     },
     {
       "id": "power.up",
@@ -259,8 +259,8 @@
       "kind": "sfx",
       "label": "강화",
       "desc": "능력이 올라감",
-      "synth": "rise",
-      "pitch": 1.15
+      "synth": "power", "legacy": ["power"],
+      "pitch": 1
     },
     {
       "id": "turn.mine",
