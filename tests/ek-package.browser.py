@@ -40,7 +40,7 @@ try:
             fr = [x for x in p.frames if x != p.main_frame][0]; fr.wait_for_selector("#r")
             assert fr.inner_text("#r") == "role:host rtc:function", fr.inner_text("#r")
             assert p.get_attribute("#ekOverlay iframe", "sandbox") == "allow-scripts"
-            assert "web-share" in p.get_attribute("#ekOverlay iframe", "allow")
+            assert "camera" not in p.get_attribute("#ekOverlay iframe", "allow")   # 카메라·공유는 앱(부모)이 대신 처리
         check("실행하면 sandbox iframe에 방장 역할이 들어가고 WebRTC를 쓸 수 있다(<head lang> 형태도)", d)
         def e():
             p.on("dialog", lambda dlg: dlg.accept()); p.get_by_text("게임 나가기").click(); p.wait_for_timeout(300)

@@ -1,4 +1,5 @@
 // Personal local package launcher. No game images/audio in public source.
+import { attachBridge } from "./ek-bridge.js";
 const EXPECTED_HASH="7e8eeca2516c324fb39221ff60325158a84d6cf9f9dbc52fa4c5e7fa1b4d4caf";
 // <head> 뒤에 보안 정책·역할을 끼워 넣는다. <head lang="ko"> 처럼 속성이 있어도, <head>가 아예 없어도 동작해야 한다.
 function injectHead(html,extra){
@@ -7,6 +8,17 @@ function injectHead(html,extra){
  const h=/<html(\s[^>]*)?>/i.exec(html);
  if(h)return html.slice(0,h.index+h[0].length)+"<head>"+extra+"</head>"+html.slice(h.index+h[0].length);
  return "<!doctype html><head>"+extra+"</head>"+html;
+}
+// 연결 보강 패치(src/ek-patch.js): 게임 파일은 그대로 두고 실행할 때 iframe 끝에 덧붙인다. 못 불러오면 패치 없이(예전 긴 코드 방식으로) 그대로 실행한다.
+let patchText=null;
+async function loadPatch(){
+ if(patchText!==null)return patchText;
+ try{const r=await fetch(new URL("./ek-patch.js",import.meta.url));if(!r.ok)throw 0;const t=await r.text();patchText=t.includes("</script")?"":t;}catch{patchText="";}
+ return patchText;
+}
+function injectTail(html,extra){
+ const i=html.toLowerCase().lastIndexOf("</body>");
+ return i<0?html+extra:html.slice(0,i)+extra+html.slice(i);
 }
 const DBS=new Map();   // 홈을 다시 그릴 때마다 DB 연결이 새로 열리지 않게 역할별로 하나만 쓴다
 const META={id:"exploding-kittens",name:"폭발 고양이",version:"0.8",players:{min:1,max:2},mode:"wifi",theme:{accent:"#f0b36a",table:"#5a2e24",table2:"#2e1612",glyph:"🐱"}};
@@ -55,18 +67,19 @@ function mountEkPackage(root,role){
  const ready=(p,persistent=true)=>{pack=p;play.disabled=false;status.textContent=persistent?"v0.8 설치됨 · 이 기기에 저장 완료":"v0.8 준비됨 · 저장 실패로 이번 실행만 사용 가능";};
  load.onclick=()=>input.click();
  input.onchange=async()=>{const f=input.files?.[0];input.value="";if(!f)return;load.disabled=true;status.textContent="파일 확인 중…";try{if(f.size>8500000)throw Error("파일이 너무 큽니다.");const p=await validate(JSON.parse(await f.text()));let persisted=true;try{await save(p);}catch{persisted=false;}ready(p,persisted);}catch(e){status.textContent=String(e?.message||e);if(!pack)play.disabled=true;}finally{load.disabled=false;}};
- function close(){if(overlay){overlay.remove();overlay=null;}doc.body.style.overflow=oldOverflow;}
+ let detach=null;
+ function close(){if(detach){detach();detach=null;}if(overlay){overlay.remove();overlay=null;}doc.body.style.overflow=oldOverflow;}
  let oldOverflow="";
- play.onclick=()=>{if(!pack||overlay||doc.getElementById('ekOverlay'))return;oldOverflow=doc.body.style.overflow;doc.body.style.overflow="hidden";
+ play.onclick=async()=>{if(!pack||overlay||doc.getElementById('ekOverlay'))return;play.disabled=true;const patch=await loadPatch();play.disabled=!pack;if(overlay||doc.getElementById('ekOverlay'))return;oldOverflow=doc.body.style.overflow;doc.body.style.overflow="hidden";
   overlay=$("div");overlay.id="ekOverlay";overlay.style.cssText="position:fixed;inset:0;z-index:2147483000;display:grid;grid-template-rows:auto minmax(0,1fr);background:#171b26;color:#fff4df;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
   const bar=$("div");bar.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;background:#242937";const label=$("strong",role==="host"?"BOARDARCHIVE · 폭발 고양이":"RIBBON ATELIER · 폭발 고양이");label.style.fontSize="12px";
   const out=btn("게임 나가기");out.onclick=()=>{if(confirm("게임을 종료할까요? 연결 중인 방도 종료됩니다."))close();};bar.append(label,out);
-  const frame=$("iframe");frame.title="폭발 고양이";frame.setAttribute("sandbox","allow-scripts");frame.setAttribute("allow","fullscreen; clipboard-write; clipboard-read; web-share");frame.style.cssText="border:0;width:100%;height:100%;min-height:0;background:#171b26";
+  const frame=$("iframe");frame.title="폭발 고양이";frame.setAttribute("sandbox","allow-scripts");frame.setAttribute("allow","fullscreen; clipboard-write");frame.style.cssText="border:0;width:100%;height:100%;min-height:0;background:#171b26";
   // opaque origin isolates parent storage. The fixed digest limits imports to the supplied package.
   const policy="<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src data: blob:; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'\">";
   const tag="<scr"+"ipt>window.EK_PLATFORM_ROLE="+JSON.stringify(role)+";</scr"+"ipt>";
-  frame.srcdoc=injectHead(pack.html,policy+tag);
-  overlay.append(bar,frame);doc.body.append(overlay);
+  frame.srcdoc=injectTail(injectHead(pack.html,policy+tag),patch?"<scr"+"ipt>"+patch+"</scr"+"ipt>":"");
+  overlay.append(bar,frame);doc.body.append(overlay);detach=attachBridge(frame,doc);
  };
  stored().then(async p=>{if(disposed||pack)return;if(p){try{ready(await validate(p));}catch{status.textContent="저장된 패키지가 이전 버전입니다. 새 JSON을 가져오세요.";}}else status.textContent="아직 설치되지 않았습니다.";}).catch(()=>{if(!pack)status.textContent="게임 패키지를 가져오세요. 이 기기에서 저장이 제한될 수 있습니다.";});
  return {close,destroy(){disposed=true;if(overlay)close();box.remove();}};
