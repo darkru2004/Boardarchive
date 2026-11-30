@@ -4,3 +4,7 @@
 - 배포 전: `node tools/build.mjs` (오프라인 파일 목록 갱신)
 - 테스트: `node tests/core.test.mjs` / `python3 tests/browser.test.py`
 - 규격서: 프로젝트 문서 claude/archive-spec-v0.2.md
+
+## 폭발 고양이 v0.8 개인용 패키지
+
+공개 저장소에 카드·음원을 넣지 않고, 제공된 `Exploding-Kittens-v0.8-package.json`을 각 기기에 처음 한 번 가져온다. 고정 SHA-256 검증 후 별도 IndexedDB에 저장하며 기존 저장소에는 접근하지 않는다. 게임은 sandbox iframe에서 실행한다. 아카이브는 방장, 리본은 참가자 역할이며 두 기기는 동일 Wi-Fi에서 초대/응답 코드를 교환한다. 기존 아카이브 캐릭터·전적·업적 API와 코인 보상은 연결하지 않은 독립 실행 어댑터다. 실제 Android WebView 직접 연결 및 전체 빌드 회귀 테스트는 필요하다. PWA 배포 시 기존 `node tools/build.mjs`를 실행해 precache 목록을 갱신한다(아카이브만 해당).
