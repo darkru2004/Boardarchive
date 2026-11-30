@@ -26,6 +26,7 @@ export const fxPrefs = {
   get voice() { return LS('ba_voice') !== '0'; },
   get voiceVol() { const v = LS('ba_voicevol'); return v == null ? 0.9 : Math.max(0, Math.min(1, (+v || 0) / 100)); },
   get volume() { const v = LS('ba_sfxvol'); return v == null ? 0.8 : Math.max(0, Math.min(1, (+v || 0) / 100)); },
+  get cutscene() { const v = LS('ba_cut'); return v === 'first' || v === 'off' ? v : 'all'; },   // 컷씬: all 항상 · first 처음만 · off 끔
   set(k, on) { try { localStorage.setItem(k, on ? '1' : '0'); } catch {} },
   setVal(k, v) { try { localStorage.setItem(k, String(v)); } catch {} if (k === 'ba_sfxvol') applyVolume(); if (k === 'ba_voicevol' && SoundHook.voiceChanged) SoundHook.voiceChanged(); }
 };
@@ -116,6 +117,22 @@ const SOUNDS = {
   coin: t => { bell(t, 1976, 0.1, 0.35, 0.2); bell(t + 0.07, 2637, 0.1, 0.5, 0.3); },
   tick: t => { noise(t, { dur: 0.01, vol: 0.25, type: 'highpass', f: 4000 }); tone(t, { f: 2200, dur: 0.02, vol: 0.06 }); }
 };
+// 소리 칸 이름 → 합성음 (소리 파일 체계가 없는 곳(fx-kit 단독)에서도 칸 이름으로 부르면 소리가 나게)
+const SYNTH_ALIAS = { 'cut.charge': ['rise', 0.7], 'cut.release': ['whoosh', 0.8], 'cut.impact': ['impact', 0.8] };
+
+// ---------- 컷씬 스타일 ----------
+// c: 입자·빛줄기 색, bg: 배경에 번지는 색, flash: 착탄 번쩍임, kind: 모으기 뒤 카드 둘레에 피어나는 입자
+export const CUT_STYLES = {
+  fire:   { name: '불',   c: ['#ff7a2f', '#ffb347', '#ffd76a'], bg: '#ff4a12', flash: '#ff9a4a', kind: 'ember' },
+  ice:    { name: '얼음', c: ['#9be7ff', '#d8f6ff', '#5ab4ff'], bg: '#2f8fff', flash: '#d8f6ff', kind: 'star' },
+  light:  { name: '빛',   c: ['#fff3b0', '#ffd76a', '#ffffff'], bg: '#ffcf4a', flash: '#ffffff', kind: 'star' },
+  dark:   { name: '어둠', c: ['#b58bff', '#6b34c9', '#e6d4ff'], bg: '#4a1a9e', flash: '#8a5cff', kind: 'smoke' },
+  nature: { name: '자연', c: ['#8bdc6a', '#d7f5a0', '#3f9a4a'], bg: '#2f8a3a', flash: '#c8f5a0', kind: 'ember' },
+  blood:  { name: '피',   c: ['#ff3b3b', '#b3121e', '#ff8a8a'], bg: '#8a0010', flash: '#ff2a1a', kind: 'ember' }
+};
+const cutSeen = key => { try { return (JSON.parse(LS('ba_cut_seen') || '[]')).includes(key); } catch { return false; } };
+const cutMark = key => { try { const a = JSON.parse(LS('ba_cut_seen') || '[]').filter(k => k !== key); a.push(key); localStorage.setItem('ba_cut_seen', JSON.stringify(a.slice(-300))); } catch {} };
+let CUT_Q = Promise.resolve();   // 컷씬은 한 번에 하나씩 (겹치면 줄 세움)
 
 // ---------- 화면에 띄우는 것들 ----------
 const CSS = `
@@ -132,6 +149,24 @@ const CSS = `
 .fx-banner b{font:800 34px/1.05 var(--fd,system-ui);letter-spacing:.04em;text-shadow:0 0 18px currentColor,0 3px 0 #000}
 .fx-banner small{font:500 13px var(--fk,system-ui);color:#f3ead2;opacity:.9;margin-top:4px;letter-spacing:.2em}
 .fx-lock{position:absolute;inset:0;pointer-events:auto;background:transparent}
+.fx-cut{position:absolute;inset:0;pointer-events:auto;overflow:hidden;touch-action:none;cursor:pointer}
+.fx-cut-bg{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,var(--cb) 0%,#000000d0 46%,#000000f0 100%)}
+.fx-cut-lines{position:absolute;left:50%;top:42%;width:240vmax;height:240vmax;margin:-120vmax 0 0 -120vmax;opacity:0;mix-blend-mode:screen;
+  background:repeating-conic-gradient(from 0deg,#fff0 0deg 5deg,var(--cl) 5.6deg 6.2deg,#fff0 6.8deg 13deg);
+  -webkit-mask:radial-gradient(circle,#0000 0 9%,#000 26%,#000 100%);mask:radial-gradient(circle,#0000 0 9%,#000 26%,#000 100%)}
+.fx-cut .fx-canvas{z-index:3}
+.fx-cut-card{position:absolute;left:0;top:0;margin:0;z-index:2;transform-origin:50% 50%;border-radius:10px;overflow:hidden;box-sizing:border-box}
+.fx-cut-card>img{display:block;width:100%;height:100%;object-fit:cover}
+.fx-cut-card>.fx-cut-ph{width:100%;height:100%;display:grid;place-items:center;text-align:center;padding:10px;box-sizing:border-box;
+  background:linear-gradient(160deg,#3a2f24,#16110c);color:#ffe9a8;font:800 22px/1.2 var(--fd,system-ui);border:3px solid #e8d7a6}
+.fx-cut-band{position:absolute;left:0;right:0;z-index:4;display:flex;flex-direction:column;align-items:center;padding:8px 0;
+  background:linear-gradient(90deg,#0000,#000d 20%,#000d 80%,#0000);color:var(--ct,#ffe9a8);text-align:center}
+.fx-cut-band b{font:900 30px/1.05 var(--fd,system-ui);letter-spacing:.06em;text-shadow:0 0 16px currentColor,0 3px 0 #000}
+.fx-cut-band small{font:600 12px var(--fk,system-ui);color:#f3ead2;letter-spacing:.24em;margin-top:4px;opacity:.9}
+.fx-cut-subt{position:absolute;left:6%;right:6%;bottom:13%;z-index:4;text-align:center;color:#fff;font:700 17px/1.45 var(--fk,system-ui);
+  padding:8px 12px;border-radius:8px;background:#000a;text-shadow:0 2px 0 #000}
+.fx-cut-beam{position:absolute;left:0;top:0;z-index:3;height:12px;margin-top:-6px;border-radius:6px;transform-origin:0 50%;mix-blend-mode:screen}
+.fx-cut-hint{position:absolute;right:10px;bottom:10px;z-index:4;font:500 11px var(--fk,system-ui);color:#fff9;letter-spacing:.1em}
 `;
 function ensureCss() {
   if (document.getElementById('fx-css')) return;
@@ -237,7 +272,8 @@ export function makeFx({ fast = false, game = null } = {}) {
       return layer;
     };
     const parts = () => { getLayer(); if (!sys || !sys.cv.isConnected) sys = makeSystem(layer); return sys; };
-    const emit = list => { if (!list.length) return; const s = parts(); s.parts.push(...list); kick(); };
+    let cutSys = null;   // 컷씬 중에는 입자를 어두운 막 위(컷씬 전용 캔버스)에 그린다
+    const emit = list => { if (!list.length) return; const s = cutSys && cutSys.cv.isConnected ? cutSys : parts(); s.parts.push(...list); kick(); };
     const colors = (c, def) => (Array.isArray(c) ? c : c ? [c] : def).map(hex);
     const lifeWait = sec => sleep(D(sec * 1000));
 
@@ -494,6 +530,20 @@ export function makeFx({ fast = false, game = null } = {}) {
         return track(b.animate([{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'scaleY(1)', opacity: 1, offset: h1 * 0.6 }, { transform: 'scaleY(1)', opacity: 1, offset: h2 }, { transform: 'scaleY(0)', opacity: 0 }], { duration: T, easing: 'ease-out' })).finished.catch(() => {}).then(() => b.remove());
       },
 
+      // ── 컷씬 ──
+      // fx.cutscene({ card, img, title, sub, line, voice, targets, amount, style, key, power })
+      //   card: 주인공 카드 요소(복제해서 가운데로 키움) · img: 대신 쓸 그림 주소 · title/sub: 이름 띠 · line: 자막 · voice: 목소리 칸 id(자막은 칸의 대사)
+      //   targets: 맞는 요소들(없으면 화면 전체로 터짐) · amount: 맞은 자리에 띄울 글자('-5', '+3') · style: fire ice light dark nature blood
+      //   key: '처음만' 설정에서 이미 본 것인지 가리는 이름(없으면 게임+제목)
+      // 순서: 어두워짐 → 카드가 가운데로 커짐 + 이름 띠 → 모으기(cut.charge) → 빛줄기(cut.release) → 착탄(cut.impact) → 원래 자리로.
+      // 화면을 누르면 건너뛴다(착탄 숫자는 그래도 띄운다). 설정이 '끔'·'처음만(이미 봄)'·세기 '줄임'이면 착탄만 짧게.
+      // 돌려줌: { shown, skipped }
+      cutscene(o = {}) {
+        const run = CUT_Q.then(() => playCut(o));
+        CUT_Q = run.catch(() => {});
+        return run;
+      },
+
       // ── 감독 ──
       // 순서 잇기: 함수는 실행하고(돌려준 Promise를 기다림), 숫자는 그만큼 기다린다. 배열 안 배열은 동시에.
       async seq(steps) {
@@ -524,6 +574,7 @@ export function makeFx({ fast = false, game = null } = {}) {
           if (r === true) return;
           if (r && r.synth) { fn = SOUNDS[r.synth]; base = r.pitch || 1; } else if (r === 'mute') return;
         }
+        if (!fn && SYNTH_ALIAS[name]) { fn = SOUNDS[SYNTH_ALIAS[name][0]]; base = SYNTH_ALIAS[name][1]; }
         if (!fn) return;
         try {
           const a = audio(); if (!a) return; if (a.state === 'suspended') a.resume();
@@ -541,6 +592,169 @@ export function makeFx({ fast = false, game = null } = {}) {
         return rectOf({ x, y, w: x2 - x, h: y2 - y });
       }
     };
+
+    // 착탄만 짧게 (컷씬을 안 보여 줄 때, 건너뛰었을 때)
+    const cutImpact = (o, st, tgs, { sound = true } = {}) => {
+      if (off()) return Promise.resolve();
+      if (sound) { api.sfx('cut.impact'); api.buzz(40); }
+      const amt = o.amount != null && o.amount !== '' ? String(o.amount) : null;
+      tgs.forEach(t => { api.ring(t, { color: st.c[0], power: 1.4 }); api.burst(t, { color: st.c, n: 14, spread: 70 }); if (amt) api.float(t, amt, { size: 30 }); });
+      return sleep(D(450));
+    };
+
+    async function playCut(o) {
+      const st = CUT_STYLES[o.style] || CUT_STYLES.light;
+      const tgs = [].concat(o.targets || []).filter(t => t && (isEl(t) ? t.isConnected : true));
+      if (off()) return { shown: false, skipped: false };
+      const mode = fxPrefs.cutscene, key = o.key || `${game || ''}:${o.title || ''}`;
+      if (LV() < 2 || mode === 'off' || (mode === 'first' && cutSeen(key))) { await cutImpact(o, st, tgs); return { shown: false, skipped: false }; }
+      cutMark(key);
+
+      const L = getLayer(), vw = window.innerWidth, vh = window.innerHeight, lv = LV(), pw = o.power || 1;
+      const div = (cls, txt) => { const d = document.createElement('div'); d.className = cls; if (txt != null) d.textContent = txt; return d; };
+      const ov = div('fx-cut'); ov.style.setProperty('--cb', st.bg + '88'); ov.style.setProperty('--cl', st.c[0] + '66'); ov.style.setProperty('--ct', st.c[2] === '#ffffff' ? st.c[1] : st.c[0]);
+      const bg = div('fx-cut-bg'), lines = div('fx-cut-lines');
+      ov.append(bg, lines);
+      // 이 막 위에 그리는 캔버스 (입자가 어두운 배경에 가리지 않게)
+      const cv = document.createElement('canvas'); cv.className = 'fx-canvas'; ov.append(cv);
+      const mySys = { cv, ctx: cv.getContext('2d'), parts: [], layer: L }; SYSTEMS.add(mySys);
+
+      // 주인공 카드
+      const src = isEl(o.card) && o.card.isConnected ? o.card : null, sr = src ? rectOf(src) : null;
+      const ratio = sr && sr.w > 4 && sr.h > 4 ? sr.h / sr.w : 1.4;
+      const cw = Math.min(vw * 0.52, 270, (vh * 0.42) / ratio), ch = cw * ratio;
+      // 카드는 처음부터 '큰 크기'로 만든다(작은 것을 키우면 흐려진다). 복제한 카드는 안쪽에서 한 번만 키워 둔다.
+      const ghost = div('fx-cut-card'); Object.assign(ghost.style, { width: cw + 'px', height: ch + 'px' });
+      if (o.img) { const im = new Image(); im.src = o.img; im.alt = ''; ghost.append(im); }
+      else if (src) {
+        const k = cw / sr.w, c = src.cloneNode(true); c.removeAttribute('id');
+        Object.assign(c.style, { width: sr.w + 'px', height: sr.h + 'px', margin: '0', transform: `scale(${k})`, transformOrigin: '0 0', visibility: 'visible', position: 'absolute', left: '0', top: '0', rotate: 'none', translate: 'none', scale: 'none' });
+        ghost.style.overflow = 'visible'; ghost.append(c);
+      } else ghost.append(div('fx-cut-ph', o.title || ''));
+      ov.append(ghost);
+      const cx = vw / 2, cy = vh * 0.42, X = cx - cw / 2, Y = cy - ch / 2;
+      const at = (x, y, s, ry = 0, rz = 0) => `translate(${x}px,${y}px) perspective(900px) rotateY(${ry}deg) rotate(${rz}deg) scale(${s})`;
+      const home = sr && sr.w > 4 ? at(sr.cx - cw / 2, sr.cy - ch / 2, sr.w / cw) : at(X, Y, 0.2);
+      const center = (s = 1, ry = 0, rz = 0) => at(X, Y, s, ry, rz);
+
+      // 이름 띠 · 자막 · 건너뛰기 안내
+      let band = null;
+      if (o.title || o.sub) {
+        band = div('fx-cut-band'); band.style.top = Math.min(vh - 90, cy + ch / 2 + 16) + 'px';
+        if (o.title) band.append(Object.assign(document.createElement('b'), { textContent: o.title }));
+        if (o.sub) band.append(Object.assign(document.createElement('small'), { textContent: o.sub }));
+        band.style.opacity = '0'; ov.append(band);
+      }
+      let subt = null;
+      const showLine = txt => {
+        if (!txt) return; if (!subt) { subt = div('fx-cut-subt'); ov.append(subt); }
+        subt.textContent = txt; if (!skipped) track(subt.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: D(200), fill: 'forwards' }));
+      };
+      ov.append(div('fx-cut-hint', '누르면 건너뜀'));
+
+      // 건너뛰기
+      let skipped = false, skipRes; const skipP = new Promise(r => { skipRes = r; });
+      const doSkip = e => { if (e) { e.preventDefault(); e.stopPropagation(); } if (skipped) return; skipped = true; skipRes(); api.skip(); };
+      ov.addEventListener('pointerdown', doSkip, { capture: true });
+      const w = ms => (skipped ? Promise.resolve() : Promise.race([sleep(D(ms)), skipP]));
+      const A = (el, fr, op) => (skipped ? Promise.resolve() : track(el.animate(fr, { fill: 'forwards', ...op, duration: D(op.duration) })).finished.catch(() => {}));
+
+      L.append(ov); cutSys = mySys; if (src) hideEl(src);
+      let impacted = false;
+      try {
+        // ① 어두워짐 + 카드가 가운데로
+        api.sfx('whoosh'); api.buzz(15);
+        A(bg, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+        if (lv >= 3) A(lines, [{ opacity: 0, transform: 'rotate(0deg) scale(1.3)' }, { opacity: 0.85, transform: 'rotate(8deg) scale(1)', offset: 0.3 }, { opacity: 0.5, transform: 'rotate(30deg) scale(.96)' }], { duration: 2600, easing: 'linear' });
+        await A(ghost, [
+          { transform: home, filter: 'brightness(1)', opacity: sr ? 1 : 0 },
+          { transform: center(1.1, -18, -3), filter: 'brightness(1.4)', opacity: 1, offset: 0.7 },
+          { transform: center(0.97, 6, 1), filter: 'brightness(1.1)', offset: 0.86 },
+          { transform: center(1, 0, 0), filter: 'brightness(1)' }
+        ], { duration: 480, easing: 'cubic-bezier(.2,.8,.25,1)' });
+        api.sfx('slam'); api.ring(ghost, { color: st.c[0], power: 1.2 });
+        if (band) A(band, [{ opacity: 0, transform: 'scaleY(0) translateX(-30%)', letterSpacing: '.4em' }, { opacity: 1, transform: 'scaleY(1) translateX(0)', letterSpacing: 'normal' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' });
+        if (!skipped) api.glint(ghost);
+
+        // 대사: 목소리가 있으면 재생(자막은 칸의 대사), 없으면 글자 자막만
+        let talk = Promise.resolve();
+        if (o.voice) talk = Promise.resolve(api.say(o.voice, { onLine: line => showLine(line || o.line) })).catch(() => null);
+        else if (o.line) showLine(o.line);
+        const talkMin = o.line ? clamp(String(o.line).length * 55, 700, 2200) : 0;
+
+        // ② 모으기: 빛 알갱이가 카드로 빨려 들어가고 카드가 떨며 빛난다
+        api.sfx('cut.charge');
+        const chargeMs = Math.max(800, talkMin);
+        A(ghost, springFrames(t => ({ transform: center(1 + 0.06 * t, Math.sin(t * 40) * 2 * t, Math.sin(t * 57) * 1.2 * t), filter: `brightness(${1 + 0.5 * t}) drop-shadow(0 0 ${6 + 28 * t}px ${st.c[0]})` }), 30), { duration: chargeMs, easing: 'linear' });
+        const rr = Math.max(cw, ch);
+        const waves = Math.max(3, Math.round(chargeMs / 160));
+        for (let i = 0; i < waves && !skipped; i++) {
+          const n = lv >= 3 ? 16 : 9, list = [];
+          for (let k = 0; k < n; k++) {
+            const an = rnd(0, Math.PI * 2), R = rr * rnd(0.8, 1.5), life = rnd(0.32, 0.5);
+            const x = cx + Math.cos(an) * R, y = cy + Math.sin(an) * R;
+            list.push(P({ x, y, vx: (cx - x) / life, vy: (cy - y) / life, drag: 0, life, size: rnd(1.6, 3), color: st.c[k % 3], type: 'spark', fadeIn: true, fadePow: 0.6 }));
+          }
+          if (i % 2 === 0) list.push(P({ x: cx, y: cy, size: rr * 0.3, size2: rr * (0.5 + i / waves), life: 0.35, color: st.c[0], type: 'flare', alpha: 0.5 }));
+          emit(list); await w(chargeMs / waves);
+        }
+        if (!skipped) api.burst(ghost, { kind: st.kind, color: st.kind === 'smoke' ? st.c[1] : st.c, n: 10, dur: 700 });
+        await Promise.race([talk, sleep(D(o.voice ? 3500 : 0)), skipP]);   // 목소리는 길어도 3.5초까지만 기다린다
+
+        // ③ 발사: 카드가 앞으로 튀고, 배경이 걷히며 빛줄기가 대상으로
+        api.sfx('cut.release'); api.buzz(25);
+        A(ghost, [{ transform: center(1.06), filter: `brightness(1.5) drop-shadow(0 0 30px ${st.c[0]})` }, { transform: center(1.2), filter: `brightness(2) drop-shadow(0 0 40px ${st.c[0]})`, offset: 0.35 }, { transform: center(1), filter: 'brightness(1)' }], { duration: 360, easing: 'ease-out' });
+        A(bg, [{ opacity: 1 }, { opacity: 0.35 }], { duration: 260, easing: 'ease-out' });
+        A(lines, [{ opacity: 0.6 }, { opacity: 0 }], { duration: 260 });
+        if (band) A(band, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 });
+        if (subt) A(subt, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 });
+        const travel = 300;
+        if (tgs.length) {
+          for (const t of tgs) {
+            const r = rectOf(t); if (!r) continue;
+            const dx = r.cx - cx, dy = r.cy - cy, dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+            const beam = div('fx-cut-beam');
+            Object.assign(beam.style, { width: dist + 'px', background: `linear-gradient(90deg,${st.c[0]}00,${st.c[0]} 18%,#ffffff 55%,${st.c[1]})`, boxShadow: `0 0 18px 4px ${st.c[0]}aa` });
+            beam.style.transform = `translate(${cx}px,${cy}px) rotate(${ang}rad) scaleX(0)`; ov.append(beam);
+            A(beam, [{ transform: `translate(${cx}px,${cy}px) rotate(${ang}rad) scaleX(0)`, opacity: 1 }, { transform: `translate(${cx}px,${cy}px) rotate(${ang}rad) scaleX(1)`, opacity: 1, offset: 0.55 }, { transform: `translate(${cx}px,${cy}px) rotate(${ang}rad) scaleX(1) scaleY(.2)`, opacity: 0 }], { duration: travel + 260, easing: 'ease-out' });
+            const life = travel / 1000, list = [];
+            for (let k = 0; k < (lv >= 3 ? 22 : 12); k++) {
+              const j = rnd(0.85, 1.15), sx = cx + rnd(-8, 8), sy = cy + rnd(-8, 8);
+              list.push(P({ x: sx, y: sy, vx: (r.cx - sx) / life * j, vy: (r.cy - sy) / life * j, drag: 0, life: life * rnd(0.9, 1.1), size: rnd(2, 3.6), color: st.c[k % 3], type: 'spark', fadePow: 0.4 }));
+            }
+            emit(list);
+          }
+        } else {   // 대상이 없으면 카드에서 화면 전체로 퍼진다
+          emit([P({ x: cx, y: cy, size: rr * 0.5, size2: Math.max(vw, vh) * 0.9, life: 0.45, color: st.c[0], type: 'ring', width: 14, alpha: 0.9, fadePow: 1 })]);
+          api.burst(ghost, { color: st.c, n: 26, spread: 160, dur: 800 });
+        }
+        await w(travel);
+
+        // ④ 착탄: 번쩍 → 잠깐 멈춤 → 흔들림
+        if (!skipped) {
+          impacted = true;
+          api.sfx('cut.impact'); api.buzz([30, 20, 60]);
+          api.flash(st.flash, 0.5 * Math.min(1.4, pw), 320);
+          const amt = o.amount != null && o.amount !== '' ? String(o.amount) : null;
+          tgs.forEach(t => { api.ring(t, { color: st.c[0], power: 1.6 * pw }); api.burst(t, { color: st.c, n: 18, spread: 80 }); if (st.kind !== 'star') api.burst(t, { kind: st.kind, color: st.kind === 'smoke' ? st.c[1] : st.c, n: 8 }); if (amt) api.float(t, amt, { size: 34 }); });
+          await api.hitstop(Math.round(110 * Math.min(1.3, pw)));
+          api.shakeScreen(9 * pw, 420);
+          tgs.forEach(t => api.shake(t, 12));
+        }
+
+        // ⑤ 가라앉힘: 카드가 원래 자리로 돌아가고 막이 걷힌다
+        await w(380);
+        A(bg, [{ opacity: 0.35 }, { opacity: 0 }], { duration: 320, easing: 'ease-in' });
+        await A(ghost, [{ transform: center(1), opacity: 1 }, { transform: home, opacity: sr ? 1 : 0 }], { duration: 360, easing: 'cubic-bezier(.5,0,.6,1)' });
+      } finally {
+        ov.removeEventListener('pointerdown', doSkip, { capture: true });
+        if (cutSys === mySys) cutSys = null;
+        ov.remove(); SYSTEMS.delete(mySys);
+        if (src) showEl(src);
+      }
+      if (skipped && !impacted) await cutImpact(o, st, tgs, { sound: true });
+      return { shown: true, skipped };
+    }
     return api;
   }
   return build(null);
@@ -550,7 +764,7 @@ export const SFX_NAMES = Object.keys(SOUNDS);
 // 게임이 ctx.fx 없이 돌 때(자동 대전 등)를 위한 빈 도구
 export const NOFX = (() => {
   const nop = () => Promise.resolve();
-  const api = { on: false, level: 0, speed: 1, union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, lock: () => () => {} };
+  const api = { on: false, level: 0, speed: 1, union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, lock: () => () => {}, cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
   for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait']) api[k] = nop;
   api.scope = () => api; return api;
 })();

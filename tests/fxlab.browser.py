@@ -63,7 +63,7 @@ try:
             n = page.evaluate("window.__fxlab.scenes.length")
             assert page.locator("[data-run]").count() == n == page.locator("[data-weak]").count(), "장면 목록과 버튼 수가 다름"
             groups = page.eval_on_selector_all("#fxlList [data-g]", "els => els.map(e => e.dataset.g)")
-            assert groups == ["부품", "장면", "v2 신규", "효과음"], groups
+            assert groups == ["부품", "장면", "v2 신규", "컷씬", "효과음"], groups
             assert page.locator("[data-run^='snd.']").count() == 20
             assert page.evaluate("window.__fxlab.ver") == "v2", "기본은 새 엔진(v2)"
         check("버튼이 장면 목록에서 자동으로 만들어진다 (부품·장면·v2 신규·효과음 20)", lab_buttons)
@@ -75,8 +75,8 @@ try:
                 if i == 0 or sid in ("s.win", "s.hit", "s.deal"):
                     page.wait_for_timeout(180); page.screenshot(path=f"{SHOTS}/fxlab_{sid}.png")
                 page.wait_for_timeout(2000)
-                page.wait_for_timeout(900)
-                left = page.evaluate("[document.querySelectorAll('.fx-ghost,.fx-float,.fx-spark,.fx-glint,.fx-banner,.fx-flash,.fx-lock').length, [...document.querySelectorAll('#fxlBoard *')].filter(e => e.style.visibility === 'hidden').length]")
+                page.wait_for_timeout(900 if not sid.startswith("c.") else 3600)
+                left = page.evaluate("[document.querySelectorAll('.fx-ghost,.fx-float,.fx-spark,.fx-glint,.fx-banner,.fx-flash,.fx-lock,.fx-cut').length, [...document.querySelectorAll('#fxlBoard *')].filter(e => e.style.visibility === 'hidden').length]")
                 if left != [0, 0]: bad.append(f"{sid}:{left}")
             assert not bad, "연출이 끝나도 남은 조각/숨은 자리: " + ", ".join(bad)
         check("v2: 모든 장면을 하나씩 실제로 재생해도 조각이 남지 않고 숨긴 자리도 돌아온다", lab_run_each)
@@ -106,6 +106,35 @@ try:
             page.evaluate("['ba_fxlv','ba_fxspd','ba_shake','ba_sfxvol'].forEach(k => localStorage.removeItem(k))")
             page.reload(); page.wait_for_selector("#fxlCtl [data-lv='3'].on")
         check("연출 조절판: 세기·속도·흔들림·음량이 저장되고 '끔'이면 움직임이 멈춘다", lab_controls)
+        def lab_cut_flow():
+            page.evaluate("localStorage.removeItem('ba_cut')")
+            page.click("[data-run='c.fire']"); page.wait_for_timeout(250)
+            assert page.locator(".fx-cut").count() == 1, "컷씬 막이 안 나옴"
+            assert page.evaluate("getComputedStyle(document.getElementById('fxlPlay')).visibility") == "hidden", "컷씬 동안 원래 카드가 숨지 않음"
+            assert page.locator(".fx-cut-band b").inner_text() == "화염의 일격"
+            page.wait_for_timeout(3800)
+            assert page.locator(".fx-cut").count() == 0 and page.evaluate("getComputedStyle(document.getElementById('fxlPlay')).visibility") == "visible"
+        check("컷씬: 막이 깔리고 이름 띠가 나오며, 끝나면 막이 걷히고 카드가 돌아온다", lab_cut_flow)
+        def lab_cut_skip():
+            page.click("[data-run='c.line']"); page.wait_for_timeout(700)
+            assert page.locator(".fx-cut-subt").count() == 1 and "무릎" in page.inner_text(".fx-cut-subt"), "자막이 안 나옴"
+            t0 = time.time(); page.mouse.click(200, 420); page.wait_for_function("document.querySelectorAll('.fx-cut').length === 0", timeout=1500)
+            assert time.time() - t0 < 1.2, "누른 뒤 컷씬이 바로 끝나지 않음"
+            page.wait_for_timeout(900)
+            left = page.evaluate("[document.querySelectorAll('.fx-cut,.fx-ghost,.fx-float').length, [...document.querySelectorAll('#fxlBoard *')].filter(e => e.style.visibility === 'hidden').length]")
+            assert left == [0, 0], left
+        check("컷씬: 화면을 누르면 바로 건너뛰고 남는 것이 없다", lab_cut_skip)
+        def lab_cut_modes():
+            page.click("#fxlCtl [data-cut='off']"); assert page.evaluate("localStorage.getItem('ba_cut')") == "off"
+            page.click("[data-run='c.ice']"); page.wait_for_timeout(200)
+            assert page.locator(".fx-cut").count() == 0, "컷씬 '끔'인데 막이 나옴"
+            page.wait_for_timeout(900)
+            page.click("#fxlCtl [data-cut='first']")
+            r = page.evaluate("async () => { const fx = window.__fxlab.board && (await import('/src/fx.js')).makeFx().scope(window.__fxlab.board); const p1 = fx.cutscene({ title: '한 번만', key: 't:once' }); await new Promise(r => setTimeout(r, 200)); const n1 = document.querySelectorAll('.fx-cut').length; document.querySelector('.fx-cut').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true})); const a = await p1; const b = await fx.cutscene({ title: '한 번만', key: 't:once' }); return [n1, a.shown, a.skipped, b.shown]; }")
+            assert r == [1, True, True, False], f"'처음만'이 한 번만 보이지 않음: {r}"
+            page.click("#fxlCtl [data-cut='all']"); assert page.evaluate("localStorage.getItem('ba_cut_seen')") == "[]"
+            page.evaluate("localStorage.removeItem('ba_cut')")
+        check("컷씬 설정: 끔이면 착탄만, 처음만이면 한 번 본 뒤로 착탄만", lab_cut_modes)
         def lab_run_all_fast():
             page.goto(BASE + "?fast=1#/fxlab"); page.wait_for_selector("#fxlBoard")
             page.evaluate("window.__fxlab.runAll(window.__fxlab.scenes)")

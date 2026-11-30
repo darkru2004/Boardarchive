@@ -7,6 +7,7 @@
 //   opp: [요소…] 상대들   pot: 칩 더미   tile: 타일 놓는 자리   board: 판 전체(흔들림·패배 어둡게에 쓴다. 없으면 me의 부모)
 //   chip / tileNode: 날려 보낼 조각의 HTML(없으면 기본 모양)
 // o(옵션): amount(점수 증감·피해량), color, target(상대 중 누구를 칠지 번호)
+// cutscene 장면은 o를 fx.cutscene에 그대로 넘긴다(title, sub, line, voice, amount, style, img, key).
 const GOLD = ['#ffd76a', '#ffb347', '#fff3b0'], RED = ['#ff5a4e', '#ff8a5c', '#b3261e'];
 const CHIP = '<span style="display:block;width:22px;height:22px;border-radius:50%;background:#d9b25a;border:2px solid #fff3b0;box-sizing:border-box"></span>';
 const TILE = '<div style="width:46px;height:46px;border-radius:6px;background:#8a6a3a;border:2px solid #d9b25a;box-sizing:border-box"></div>';
@@ -103,7 +104,9 @@ export const SCENES = {
   // 화면 연출 단품
   turn(fx, t, o = {}) { fx.sfx('rise'); return fx.banner(o.text || '내 턴', { sub: o.sub || 'YOUR TURN' }); },
   round(fx, t, o = {}) { fx.sfx('tick'); return fx.banner(o.text || '라운드', { sub: o.sub || 'ROUND', color: '#b9e3ff' }); },
-  impact(fx) { fx.sfx('impact'); fx.buzz(40); return fx.shakeScreen(10, 420); }
+  impact(fx) { fx.sfx('impact'); fx.buzz(40); return fx.shakeScreen(10, 420); },
+  // 스킬 컷씬: 카드가 가운데로 커짐 → 모으기 → 빛줄기 → 착탄. o: { title, sub, line, voice, amount, style, img, key }
+  cutscene(fx, t, o = {}) { return fx.cutscene({ ...o, card: o.card || t.play, targets: o.targets || t.opp || [] }); }
 };
 export const SCENE_NAMES = Object.keys(SCENES);
 

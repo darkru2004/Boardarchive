@@ -86,6 +86,12 @@ export const SCENES = [
   { group: 'v2 신규', v2only: true, id: 'n.smoke', label: '연기', desc: 'burst kind: smoke', run: ({ fx, b }) => { fx.sfx('out'); return fx.burst(b.opp[1], { kind: 'smoke', n: 10 }); } },
   { group: 'v2 신규', v2only: true, id: 'n.star', label: '별', desc: 'burst kind: star', run: ({ fx, b }) => { fx.sfx('sparkle'); return fx.burst(b.myScore, { kind: 'star', color: ['#ffd76a', '#ffffff'], n: 10 }); } },
 
+  // 5) 스킬 컷씬 (4단계) — 스타일 6종 + 자막
+  ...[['fire', '불', '화염의 일격', '마법사 · 불', '-6', 'all'], ['ice', '얼음', '서리 감옥', '마법사 · 얼음', '얼음', 0], ['light', '빛', '성스러운 빛', '사제 · 회복', '+4', 'me'], ['dark', '어둠', '그림자 낫', '암살자 · 어둠', '-4', 1], ['nature', '자연', '가시덩굴', '드루이드 · 자연', '-2', 'all'], ['blood', '피', '피의 계약', '흑마법사 · 피', '-8', 2]]
+    .map(([st, ko, title, sub, amt, tg]) => ({ group: '컷씬', v2only: true, cut: true, id: 'c.' + st, label: `${ko} — ${title}`, desc: `fx.cutscene style '${st}' · 대상 ${tg === 'all' ? '상대 전부' : tg === 'me' ? '내 자리' : '상대 ' + (tg + 1)}`,
+      run: ({ fx, b }) => fx.cutscene({ card: b.play, title, sub, style: st, amount: amt, key: 'lab:' + st + ':' + Date.now(), targets: tg === 'all' ? b.opp : tg === 'me' ? [b.myScore] : [b.opp[tg]] }) })),
+  { group: '컷씬', v2only: true, cut: true, id: 'c.line', label: '자막 대사 + 화면 전체', desc: '대상 없이 터짐 · 대사 자막(목소리 칸이 있으면 목소리)', run: ({ fx, b }) => fx.cutscene({ card: b.hand[2], title: '왕의 분노', sub: 'BOSS SKILL', line: '감히 내 앞에서 무릎 꿇지 않는 것이냐!', style: 'fire', power: 1.3, key: 'lab:line:' + Date.now() }) },
+
   // 3) 효과음 14종 (합성음)
   ...[['tap', '딸깍'], ['chip', '짤깍'], ['chips', '촤르륵'], ['card', '슥 (카드)'], ['deal', '척 (나눠 주기)'], ['slam', '탁!'], ['place', '톡 (타일)'], ['pick', '집기'], ['flip', '파락 (뒤집기)'], ['gain', '띠리링 (이득)'], ['bad', '손해'], ['out', '탈락'], ['win', '승리'], ['lose', '패배']]
     .map(([n, ko]) => ({ group: '효과음', id: 'snd.' + n, label: ko, desc: `fx.sfx('${n}')`, sound: true, run: ({ fx }) => { fx.sfx(n); } })),
@@ -198,6 +204,7 @@ export function fxControls(onChange = () => {}) {
   const box = h('div', { class: 'fxc', id: 'fxControls' },
     seg('연출 세기', ['끔', '줄임', '보통', '화려'].map((t, i) => h('button', { class: 'btn small' + (lv === i ? ' on' : ''), 'data-lv': i, onclick: () => { fxPrefs.setVal('ba_fxlv', i); re(); } }, t))),
     seg('연출 속도', [['느긋', 0.8], ['보통', 1], ['빠름', 1.3]].map(([t, v]) => h('button', { class: 'btn small' + (Math.abs(spd - v) < 0.01 ? ' on' : ''), 'data-spd': v, onclick: () => { fxPrefs.setVal('ba_fxspd', v); re(); } }, t))),
+    seg('컷씬', [['항상', 'all'], ['처음만', 'first'], ['끔', 'off']].map(([t, v]) => h('button', { class: 'btn small' + (fxPrefs.cutscene === v ? ' on' : ''), 'data-cut': v, onclick: () => { fxPrefs.setVal('ba_cut', v); if (v !== 'first') fxPrefs.setVal('ba_cut_seen', '[]'); re(); } }, t))),
     seg('화면 흔들림', [h('button', { class: 'btn small' + (fxPrefs.screenShake ? ' on' : ''), 'data-shake': '1', onclick: () => { fxPrefs.set('ba_shake', !fxPrefs.screenShake); re(); } }, fxPrefs.screenShake ? '켜짐' : '꺼짐')]),
     seg('효과음 음량', [h('input', { type: 'range', min: 0, max: 100, step: 5, id: 'sfxVol', value: Math.round(fxPrefs.volume * 100), style: 'flex:1;min-width:120px',
       onchange: e => { fxPrefs.setVal('ba_sfxvol', e.target.value); makeFx().sfx('chip'); } })]));
