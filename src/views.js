@@ -45,15 +45,12 @@ export async function homeView(app, root) {
   const prefs = await homePrefs(app);
   const count = (id) => recs.filter(r => r.gameId === id).length;
   const order = app.games.map((g, i) => ({ g, i }));
-  let favs;
-  if (prefs.mode === 'pin') {
-    const pinned = prefs.pins.map(id => order.find(o => o.g.id === id)).filter(Boolean);
-    favs = pinned.slice(0, prefs.count);
-  } else {
-    favs = order.filter(o => count(o.g.id) > 0).sort((a, b) => count(b.g.id) - count(a.g.id) || a.i - b.i).slice(0, prefs.count);
+  function getFavorites() {
+    if (prefs.mode === 'pin') return [...new Set(prefs.pins)].map(id => order.find(o => o.g.id === id)).filter(Boolean).slice(0,prefs.count);
+    const ranked = order.filter(o => count(o.g.id) > 0).sort((a,b) => count(b.g.id)-count(a.g.id) || a.i-b.i);
+    return ranked.concat(order.filter(o => !ranked.includes(o))).slice(0,prefs.count);
   }
-  if (favs.length < Math.min(prefs.count, order.length) && prefs.mode !== 'pin') favs = favs.concat(order.filter(o => !favs.includes(o)).slice(0, prefs.count - favs.length));
-  const rest = order.filter(o => !favs.includes(o));
+  let favs=getFavorites();
   // 이어하기: 저장된 판이 있는 게임(AUTO_SLOT) 모으기
   const resumes = new Map();
   for (const g of app.games) { try { const r = await loadCampaign(app.storage, g.id, AUTO_SLOT); if (r && r.data && Array.isArray(r.data.seats)) resumes.set(g.id, r); } catch {} }
@@ -79,6 +76,26 @@ export async function homeView(app, root) {
       h('div',{class:'archive-sheet-head'},h('b',{},'게임 준비'),h('button',{class:'btn small',id:'closeSetup',onclick:closeSetup,'aria-label':'게임 준비 닫기'},'닫기 ×')),holder));
   const prepare=fn=>{returnFocus=document.activeElement;clearLegacy();fn();layer.querySelector('#closeSetup').focus({preventScroll:true});};
   const gc=(o,compact)=>gameCard(app,o.g,o.i,st(o.g),compact,resumes.has(o.g.id)&&canResume(resumes.get(o.g.id),o.g).ok,()=>prepare(()=>app.startSetup(o.g,o.g.players.min,holder)));
+  // The full catalog is always complete; the shortcut shelf is independent.
+  let pinBusy=false;
+  const selected=id=>prefs.mode==='pin'?prefs.pins.includes(id):favs.some(o=>o.g.id===id);
+  async function togglePin(id){
+    if(pinBusy)return;
+    pinBusy=true;
+    const next={...prefs,pins:prefs.mode==='pin'?[...prefs.pins]:favs.map(o=>o.g.id)};
+    const wasSelected=next.pins.includes(id);
+    next.mode='pin';
+    next.pins=wasSelected?next.pins.filter(x=>x!==id):[id,...next.pins];
+    try{
+      await app.storage.put('settings','homePrefs',next);
+      Object.assign(prefs,next);favs=getFavorites();drawCatalog();
+      const b=catalog.querySelector('[data-pin="'+id+'"]');if(b)b.focus({preventScroll:true});
+      toast(wasSelected?'즐겨찾기에서 해제했어요':'즐겨찾기에 고정했어요');
+    }catch(e){toast('즐겨찾기 저장 실패: '+e.message);}
+    finally{pinBusy=false;}
+  }
+  const catalogCard=o=>h('div',{class:'archive-game-slot'},
+    gc(o,false),h('button',{class:'archive-pin'+(selected(o.g.id)?' on':''),'data-pin':o.g.id,'aria-pressed':String(selected(o.g.id)),'aria-label':o.g.name+' 즐겨찾기 '+(selected(o.g.id)?'해제':'고정'),title:prefs.mode==='auto'?'직접 고정 모드로 전환':'즐겨찾기 고정/해제',onclick:()=>togglePin(o.g.id)},selected(o.g.id)?'★':'☆'));
   const heading=(title,sub)=>h('h2',{class:'secH'},title,h('small',{},sub));
   function drawCatalog(){
     for(const b of chips.querySelectorAll('button')){const on=b.dataset.hf===hf;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}
@@ -87,12 +104,11 @@ export async function homeView(app, root) {
     const fn=FILTERS.find(f=>f[0]===hf)[2];
     const normal=order.filter(o=>fn(o.g)&&match(o.g));
     const showFav=hf==='all'&&!query;
-    const shown=showFav?rest:normal;
     catalog.replaceChildren(
       showFav&&favs.length?heading('즐겨찾기',prefs.mode==='pin'?'고정한 게임':'자주 하는 게임'):null,
       showFav&&favs.length?h('div',{class:'ggrid compact',id:'favGrid'},...favs.map(o=>gc(o,true))):null,
       heading(hf==='all'?'전체 게임':FILTERS.find(f=>f[0]===hf)[1],`${normal.length}개 게임`),
-      h('div',{class:'ggrid',id:'allGrid'},...shown.map(o=>gc(o,false))),
+      h('div',{class:'ggrid',id:'allGrid'},...normal.map(catalogCard)),
       !normal.length?h('p',{class:'archive-empty'},'검색 조건에 맞는 게임이 없어요.'):null);
   }
   if(resumes.size)wrap.append(heading('이어서 하기',`${resumes.size}개 저장된 게임`),
