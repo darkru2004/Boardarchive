@@ -42,7 +42,13 @@ try:
         page.goto(BASE + "?fast=1"); page.wait_for_selector("#nav a")
         check("시작 화면", "앱이 열리고 하단 탭 4개(게임·도감·기록·설정)가 보인다", lambda: (
             (_ for _ in ()).throw(AssertionError("탭 수 " + str(page.locator('#nav a').count()))) if page.locator('#nav a').count() != 4 else None))
-        check("시작 화면", "게임 목록에 스톱!(시험용)은 없고 정식 게임이 목록 수만큼 있다", lambda: (page.wait_for_selector(".gcard[data-id=nothanks]"), None if page.locator(".gcard:not([data-id=exploding-kittens]):not([data-id=uno])").count() == GAMES_N and page.locator(".gcard[data-id=stop-test]").count() == 0 else (_ for _ in ()).throw(AssertionError("게임 카드 수 " + str(page.locator(".gcard:not([data-id=exploding-kittens]):not([data-id=uno])").count())))))
+        def complete_catalog():
+            page.wait_for_selector("#allGrid .gcard[data-id=nothanks]")
+            ids = page.eval_on_selector_all("#allGrid .gcard", "els => els.map(e => e.dataset.id)")
+            assert ids == page.evaluate("window.__ba.games.map(g => g.id)"), ids
+            assert "stop-test" not in ids
+            assert set(page.eval_on_selector_all("#favGrid .gcard", "els => els.map(e => e.dataset.id)")).issubset(ids)
+        check("시작 화면", "전체 게임 목록은 즐겨찾기를 포함한 모든 정식 게임을 순서대로 표시한다", complete_catalog)
         page.screenshot(path=f"{SHOTS}/1-home.png")
 
         # ---------- 게임 한 판 ----------
@@ -585,9 +591,10 @@ try:
             p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#favGrid .gcard")
             ids = p4.eval_on_selector_all("#favGrid .gcard", "els => els.map(e => e.dataset.id)")
             assert ids == ["loveletter"], ids
+            assert p4.locator("#allGrid .gcard[data-id=loveletter]").count() == 1, "고정한 게임도 전체 게임에 있어야 함"
             assert p4.locator("#allGrid .gcard[data-id=nothanks]").count() == 1, "고정 안 한 게임이 전체 게임에 없음"
             p4.click("#nav a[data-tab=settings]"); p4.click("#settabs [data-st=home]"); p4.click("#homePrefs [data-hm=auto]")
-        check("홈 화면", "직접 고정 모드에서는 고정한 게임만 위에, 나머지는 '전체 게임'에 나온다", home_pin)
+        check("홈 화면", "직접 고정 모드에서는 고정한 게임만 위에, 전체 게임은 그대로 유지된다", home_pin)
         def home_filter():
             p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#homeFilter")
             total = p4.locator(".gcard").count()
@@ -601,7 +608,7 @@ try:
         def home_resume():
             p4.evaluate("window.__ba.storage.put('campaigns','nothanks:auto',{gameId:'nothanks',slot:'auto',data:{seats:[{human:true,seat:0},{seat:1,characterId:'rapi'}],difficulty:null},updatedAt:new Date().toISOString()})")
             p4.click("#nav a[data-tab=settings]"); p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#resumeList .rsrow[data-g=nothanks]")
-            assert p4.locator(".gcard[data-id=nothanks] .tag.resume").count() == 1
+            assert p4.locator("#allGrid .gcard[data-id=nothanks] .tag.resume").count() == 1
             p4.evaluate("window.__ba.storage.del('campaigns','nothanks:auto')")
             p4.click("#nav a[data-tab=settings]"); p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#homeFilter")
             assert p4.locator("#resumeList").count() == 0
