@@ -22,7 +22,7 @@ try:
         ctx = br.new_context(viewport={"width": 390, "height": 844})
         ctx.route(re.compile(r"https://fonts\..*"), lambda r: r.fulfill(status=200, body="", content_type="text/css"))
         p = ctx.new_page(); p.on("pageerror", lambda e: errs.append(str(e))); p.goto(f"http://localhost:{PORT}/?fast=1"); p.wait_for_selector("#allGrid")
-        K = "#allGrid [data-id=exploding-kittens]"
+        K = "#allGrid [data-id=exploding-kittens-wifi]"
         def a():
             assert p.locator(K).count() == 1, "카드 없음"
             assert not p.evaluate("!!document.querySelector('#view > div > div:first-child section')"), "홈 맨 위에 패널이 박혀 있음"

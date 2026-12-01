@@ -7,7 +7,7 @@ PORT = 8131; BASE = f"http://localhost:{PORT}/"
 SHOTS = os.environ.get("SHOTS", "/tmp/shots"); os.makedirs(SHOTS, exist_ok=True)
 IDX = json.load(open(os.path.join(ROOT, "games", "index.json"), encoding="utf-8"))["games"]
 RETIRED = [g["id"] for g in IDX if g.get("retired")]; ACTIVE = [g["id"] for g in IDX if not g.get("retired")]
-PACKAGES = {"exploding-kittens", "uno"}   # 개인용 패키지 게임 카드(games/index.json 밖)
+PACKAGES = {"exploding-kittens-wifi", "uno-wifi"}   # 개인용 Wi-Fi 패키지 카드(games/index.json 밖, 정식 게임과 id 구분)
 results = []
 def check(name, fn):
     try: fn(); results.append((name, True, ""))

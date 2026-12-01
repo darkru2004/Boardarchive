@@ -99,6 +99,7 @@
 | 백업 형식 | `core/backup.js`의 `format`·`schemaVersion` | `core.test.mjs`(백업 왕복) |
 
 ## 5. 우노·폭발 고양이 (옛 방식) — 정식 게임과 다른 점
+> **2026-12-01**: 혼자 + 봇 판은 정식 게임 `games/exploding-kittens.js`·`games/uno.js`로 옮겼다(인계 10장). 아래 옛 방식은 **Wi-Fi 대전 전용**으로 남아 있고(홈 카드 `<id>-wifi`), 정식 게임에 Wi-Fi가 붙으면 지운다.
 - 통짜 HTML을 사용자가 JSON 패키지로 가져오고, 고정 SHA-256으로 검증해 **sandbox iframe**에서 실행. 정식 게임 규격(`ctx`·캐릭터·기록·업적·`fx`)과 **연결 안 됨**.
 - `views.js` 72–81줄이 목록에 두 카드를 **직접 끼워 넣는다**(`index.json` 밖). 정식 이식 후 이 예외가 사라져야 한다.
 - 연결: 방 번호(6자리) → ntfy.sh 중계에 암호화한 연결 정보(+ 첫 인사 h/g) → WebRTC. 중계 코드는 **`src/pkg-link.js` 1벌**(2026-12-01, 예전 4벌을 합침). 리본도 `ba/src/pkg-link.js`를 씀.
@@ -113,7 +114,7 @@
 | ② **자산 JSON 통합** `boardarchive-assets` ✅ 2026-12-01 | `core/backup.js`(이미지) · `core/sounds.js`(소리 팩) · `src/art.js` · `src/sounds.js` · `src/views.js`(가져오기 UI) · 원작 문구 키(신규) | 기존 사용자 데이터 가져오기 실패 | **옛 형식 3종을 계속 읽는 테스트**(`boardarchive-images`·`boardarchive-sound-pack`·`boardarchive-bgm`) + **칸 id가 사라지면 실패하는 테스트** |
 | ③ ✅ **게임 `compatVersion` 도입**(2026-12-01) | `games/index.json`(7개에 필드 추가) · `host.js` · `core/multiplayer.js` | 기록·이어하기(autosave)와 버전 충돌 | `compatVersion`은 없으면 1로 간주(옛 저장·옛 게임이 그대로 열림) |
 | ④ **리본이 Boardarchive를 가져다 쓰기** | 리본 `build.py`·Actions·`board-guest.js`·`ek-/uno-package.js` | **리본은 모듈이 아니라 단일 HTML**(위험 ①), 옷장·코인·영어 기능 회귀, APK 서명 흐름 | 고정 커밋만 받기 · 첫 빌드는 기능 추가 없이 "지금과 같은 동작"만 확인 · 코인/영어 회귀 체크리스트 |
-| ⑤ **우노·폭발 고양이 이식** | `games/uno.js`·`games/exploding-kittens.js`(신규) · `index.json` · `views.js`(예외 두 줄 삭제) · 자산 JSON | 판 규칙 재현 오류, Wi-Fi 대전 회귀 | 옛 패키지 판과 **같은 규칙 시나리오 대조** · 대전은 ④의 호환 검사 위에서 |
+| ⑤ **우노·폭발 고양이 이식** (1단계 혼자+봇 ✅ 2026-12-01, 2단계 Wi-Fi 남음) | `games/uno.js`·`games/exploding-kittens.js`(신규) · `index.json` · `views.js`(예외 두 줄 삭제 — 2단계에서) · 자산 JSON | 판 규칙 재현 오류, Wi-Fi 대전 회귀 | 옛 패키지 판과 **같은 규칙 시나리오 대조** · 대전은 ④의 호환 검사 위에서 |
 | ⑥ 기존 7개 `fx.play` 교체 | 각 게임 파일 | 연출 타이밍·잠금(`fx.lock`) 어긋남 | 게임 방에서 하나씩, A묶음부터 · 게임 테스트 + 폰 확인 |
 
 ### 위험 ① — 리본이 모듈이 아니다 → 해소(2026-12-01): APK는 `https://darkru2004.github.io/Ribbon/`을 여는 웹 껍데기라 같은 출처 ES 모듈이 그대로 동작. 고정 커밋 파일을 `ba/`에 복사해 불러오는 시험 성공(`HANDOFF.md` 8장). 아래는 조사 당시 기록

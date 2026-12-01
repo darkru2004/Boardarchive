@@ -1,6 +1,6 @@
 {
- "build": "67fc66345f",
- "at": "2026-12-01 07:01",
+ "build": "fd1aa7f771",
+ "at": "2026-12-01 08:35",
  "files": [
   "./",
   "README.md",
@@ -23,6 +23,7 @@
   "data/achievements.json",
   "data/characters.json",
   "games/agentdecker.js",
+  "games/exploding-kittens.js",
   "games/friday.js",
   "games/index.json",
   "games/kingdomino.js",
@@ -34,6 +35,7 @@
   "games/regicide.js",
   "games/splendor.js",
   "games/sprawlopolis.js",
+  "games/uno.js",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/icon-maskable-512.png",

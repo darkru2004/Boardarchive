@@ -165,4 +165,17 @@ await test('통합 형식', '그림 하나·소리 하나만 있는 작은 자�
   eq(r.art, 1); eq(r.sound, 0); eq(r.warnings, []);
 });
 
+// 옛 폭발 고양이 패키지(v0.8) → 정식 게임 그림 칸. 패키지 안 코드는 실행하지 않고 그림 표 두 개만 읽는다.
+await test('옛 패키지', '폭발 고양이 패키지 JSON을 넣으면 카드 그림이 정식 게임 그림 칸(card-<종류>·back)으로 들어간다', async () => {
+  const html = `<html><script>alert(1)</script><script id="assets">const EK_ART={"26":"${PNG}","84":"${PNG}","50":"${PNG}","140":"${PNG}"};const EK_MAP={"exploding_kitten_01":"26","attack_01":"84","taco_cat_01":"140","taco_cat_02":"140"};const EK_SAMPLES={}</script></html>`;
+  const pkg = { schema: 'boardarchive-ek-package-v1', version: '0.8', gameId: 'exploding-kittens', html };
+  const st = createMemoryStorage(), r = await importAssetFiles(st, [Object.assign(new Blob([JSON.stringify(pkg)]), { name: 'ek.json' })], ctx());
+  eq(r.failed, []); eq(r.portraits, 5);
+  for (const k of ['art:exploding-kittens:card-exploding-kitten:01', 'art:exploding-kittens:card-attack:01', 'art:exploding-kittens:card-taco-cat:02', 'art:exploding-kittens:back:01'])
+    assert((await st.get('portraits', k)), k + ' 없음');
+  const uno = { schema: 'boardarchive-uno-package-v1', version: '1.0', gameId: 'uno', html: '<html></html>' };
+  const r2 = await importAssetFiles(createMemoryStorage(), [Object.assign(new Blob([JSON.stringify(uno)]), { name: 'uno.json' })], ctx());
+  eq(r2.failed.length, 1); assert(/우노/.test(r2.failed[0].why));
+});
+
 process.exit(report('자산 JSON 통합') ? 1 : 0);

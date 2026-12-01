@@ -60,6 +60,27 @@ function audioFromUrl(u) {
 function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
 const extFor = type => (Object.entries(BGM_MIME).find(([, m]) => m === type) || ['mp3'])[0];
 
+// ---------- 옛 개인용 패키지(폭발 고양이 v0.8)에서 카드 그림만 꺼내기 ----------
+// 패키지 안의 게임 코드는 실행하지 않는다. html 글자 속 EK_ART(그림 번호 → 데이터 주소)·EK_MAP(카드 id → 그림 번호) 두 표만 읽어
+// 정식 게임(exploding-kittens)의 그림 그룹(card-<종류>, back)으로 옮긴다. 카드 id 'attack_02' → 그룹 card-attack의 2번.
+export const EK_PACKAGE = 'boardarchive-ek-package-v1', UNO_PACKAGE = 'boardarchive-uno-package-v1';
+export function ekPackageToAssets(o) {
+  const html = o && typeof o.html === 'string' ? o.html : '';
+  const m = /const EK_ART=(\{[^]*?\});const EK_MAP=(\{[^]*?\});/.exec(html);
+  if (!m) throw new Error('폭발 고양이 패키지에서 카드 그림을 찾지 못했어요');
+  let pics, map;
+  try { pics = JSON.parse(m[1]); map = JSON.parse(m[2]); } catch { throw new Error('폭발 고양이 패키지의 그림 표를 읽을 수 없어요'); }
+  const art = {};
+  for (const [id, k] of Object.entries(map)) {
+    const mm = /^([a-z_]+)_(\d{2})$/.exec(id), u = pics[k];
+    if (!mm || typeof u !== 'string') continue;
+    const g = 'card-' + mm[1].replace(/_/g, '-'); (art[g] ||= [])[+mm[2] - 1] = u;
+  }
+  if (typeof pics['50'] === 'string') art.back = [pics['50']];   // 패키지의 카드 뒷면
+  for (const g of Object.keys(art)) art[g] = Array.from(art[g], u => u || null);
+  return { format: ASSETS_FORMAT, schemaVersion: ASSETS_SCHEMA, gameId: 'exploding-kittens', assetVersion: 'ek-package-' + (o.version || '?'), art };
+}
+
 // ---------- 통합 형식 가져오기 ----------
 export async function importAssets(storage, input, ctx) {
   const o = parseAssets(input), gid = o.gameId, isAll = gid === 'all', entry = isAll ? null : ctx.games.get(gid);
@@ -191,6 +212,12 @@ export async function importAssetFiles(storage, files, ctx, { defaultScope = 'al
         const n = await migrateBgm(storage); out.sound += n;
         for (const k of Object.keys(p.data.bgm)) { const m = /^bgm:([a-z0-9_-]+):/.exec(k); if (m) scopes.add(m[1]); }
         out.items.push({ name, kind: 'bgm' });
+      } else if (o && o.schema === EK_PACKAGE) {
+        const r = await importAssets(storage, ekPackageToAssets(o), ctx);
+        out.portraits += r.art; out.warnings.push(...r.warnings.map(w => `${name}: ${w}`));
+        out.items.push({ name, kind: 'assets', gameId: r.gameId });
+      } else if (o && o.schema === UNO_PACKAGE) {
+        out.failed.push({ name, why: '우노 패키지에는 그림이 없어요 — 정식 우노는 따로 넣을 것이 없어요' });
       } else if (fmt === BACKUP_FORMAT) {
         out.failed.push({ name, why: '전체 백업 파일이에요 — 데이터 탭의 "백업 가져오기"를 쓰세요' });
       } else out.failed.push({ name, why: '이 앱의 자산·이미지·소리 파일이 아니에요' });

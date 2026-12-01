@@ -26,7 +26,8 @@ const DBS=new Map();   // 홈을 다시 그릴 때마다 DB 연결이 새로 열
 const META={id:"exploding-kittens",name:"폭발 고양이",version:"0.8",compatVersion:1,players:{min:1,max:2},mode:"wifi",theme:{accent:"#f0b36a",table:"#5a2e24",table2:"#2e1612",glyph:"🐱"}};
 let current=null;   // 지금 떠 있는 설치 패널(하나만)
 // 게임 목록에 들어가는 정식 카드. 누르면 패널(가져오기·실행)이 holder에 열린다.
-function ekCard(h,no,onOpen){return pkgCard(h,no,META,onOpen);}
+// 정식 게임(같은 id)이 생겨서 Wi-Fi 패키지 카드는 '<id>-wifi'로 구분한다(대전 호환 검사는 META 그대로).
+function ekCard(h,no,onOpen){return pkgCard(h,no,{...META,id:META.id+"-wifi",name:META.name+" Wi-Fi"},onOpen);}
 function openEkPanel(holder,role="host"){
  if(current){current.destroy();current=null;}
  holder.replaceChildren();
