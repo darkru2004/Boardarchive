@@ -116,7 +116,7 @@
 | ⑤ **우노·폭발 고양이 이식** | `games/uno.js`·`games/exploding-kittens.js`(신규) · `index.json` · `views.js`(예외 두 줄 삭제) · 자산 JSON | 판 규칙 재현 오류, Wi-Fi 대전 회귀 | 옛 패키지 판과 **같은 규칙 시나리오 대조** · 대전은 ④의 호환 검사 위에서 |
 | ⑥ 기존 7개 `fx.play` 교체 | 각 게임 파일 | 연출 타이밍·잠금(`fx.lock`) 어긋남 | 게임 방에서 하나씩, A묶음부터 · 게임 테스트 + 폰 확인 |
 
-### 위험 ① — 리본이 모듈이 아니다 (가장 큼)
+### 위험 ① — 리본이 모듈이 아니다 → 해소(2026-12-01): APK는 `https://darkru2004.github.io/Ribbon/`을 여는 웹 껍데기라 같은 출처 ES 모듈이 그대로 동작. 고정 커밋 파일을 `ba/`에 복사해 불러오는 시험 성공(`HANDOFF.md` 8장). 아래는 조사 당시 기록
 - 지금 리본은 `build.py`가 파일 내용을 HTML에 문자열로 붙여 넣는 구조다. Boardarchive의 `fx.js`(`import './fxscenes.js'`)·`core/*.js`는 모듈이라 그대로 붙이면 안 된다.
 - 선택지: (a) 빌드 때 `esbuild` 같은 번들러로 모듈 하나로 묶어 인라인 · (b) 리본 HTML에 `<script type="module">`을 쓰고 APK 안에 파일째 넣기. **(b)가 단순**하지만 APK WebView의 `file://`에서 모듈 로딩 제한을 폰에서 확인해야 한다. 4단계 첫 작업은 "작은 모듈 하나를 리본 APK에서 불러오기" 시험이다.
 
