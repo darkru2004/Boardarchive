@@ -6,7 +6,8 @@
       "retired": false,
       "file": "nothanks-revival.js",
       "name": "노땡스!",
-      "version": "2.1.0",
+      "version": "2.2.0",
+      "net": { "guests": 1 },
       "compatVersion": 2,
       "players": {
         "min": 3,
