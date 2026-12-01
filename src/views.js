@@ -14,6 +14,7 @@ import { soundCard, soundPackCard, runAssetImport } from './sounds.js';
 import { assetCard } from './assets.js';
 export { recordsView, gameRecordsView } from './recviews.js';
 import { launchGame, achCtx, AUTO_SLOT } from './host.js';
+import { canResume } from '../core/compat.js';
 import { makeFx, fxPrefs } from './fx.js';
 import { fxControls } from './fxlab.js';
 import { loadCampaign, deleteCampaign } from '../core/storage.js';
@@ -62,12 +63,13 @@ export async function homeView(app, root) {
   wrap.append(chips);
   if (resumes.size) wrap.append(h('h2', { class: 'secH' }, 'Continue', h('small', {}, '이어서 하기')),
     h('div', { class: 'paper resumebox', id: 'resumeList', style: '--r:-.4deg' }, ...[...resumes].map(([id, r]) => {
-      const g = app.games.find(x => x.id === id), d = r.data;
+      const g = app.games.find(x => x.id === id), d = r.data, rc = canResume(r, g);
       return h('div', { class: 'row rsrow', 'data-g': id, style: 'gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed #00000020' },
-        h('div', { class: 'grow' }, h('b', {}, plainName(g.name)), h('div', { class: 'muted', style: 'font-size:11px' }, `${d.seats.length}인${d.state && d.state.round ? ` · ${d.state.round}라운드` : ''} · ${fmtDate(r.updatedAt)}`)),
-        h('button', { class: 'btn small go', onclick: () => launchGame(app, g, d.seats, d.difficulty || null, r).catch(e => toast('실행 오류: ' + e.message)) }, '이어하기'));
+        h('div', { class: 'grow' }, h('b', {}, plainName(g.name)), h('div', { class: 'muted', style: 'font-size:11px' }, rc.ok ? `${d.seats.length}인${d.state && d.state.round ? ` · ${d.state.round}라운드` : ''} · ${fmtDate(r.updatedAt)}` : '규칙이 바뀌어 이어할 수 없어요')),
+        rc.ok ? h('button', { class: 'btn small go', onclick: () => launchGame(app, g, d.seats, d.difficulty || null, r).catch(e => toast('실행 오류: ' + e.message)) }, '이어하기')
+          : h('button', { class: 'btn small', onclick: async () => { await deleteCampaign(app.storage, id, AUTO_SLOT); toast('저장된 판을 지웠어요'); app.render(); } }, '지우기'));
     })));
-  const gc = (o, compact) => gameCard(app, o.g, o.i, st(o.g), compact, resumes.has(o.g.id));
+  const gc = (o, compact) => gameCard(app, o.g, o.i, st(o.g), compact, resumes.has(o.g.id) && canResume(resumes.get(o.g.id), o.g).ok);
   // 개인용 패키지 게임(폭발 고양이): 엔진 게임이 아니라 외부 패키지라 전용 카드로 같은 목록에 넣는다
   const ek = () => ekCard(h, app.games.length + 1, () => openEkPanel(document.getElementById('setupHolder'), 'host'));
   const uno = () => unoCard(h, app.games.length + 2, () => openUnoPanel(document.getElementById('setupHolder'), 'host'));
@@ -144,6 +146,13 @@ async function resumeNote(app, entry, holder) {
   try { rec = await loadCampaign(app.storage, entry.id, AUTO_SLOT); } catch { rec = null; }
   if (!rec || !rec.data || !Array.isArray(rec.data.seats) || !holder.isConnected) return;
   const d = rec.data, names = d.seats.filter(x => !x.human).map(x => app.lookup(x.characterId).name.split(' ').pop()).join(' · ');
+  const rc = canResume(rec, entry);
+  if (!rc.ok) {   // 규칙(대전 호환 버전)이 바뀐 옛 저장: 이어하기 대신 지우기만
+    const box = h('div', { class: 'paper taped', id: 'resume', style: '--r:-.6deg;margin-bottom:14px' },
+      h('h3', {}, '저장된 판'), h('div', { class: 'muted', style: 'margin-bottom:10px' }, rc.message),
+      h('button', { class: 'btn', onclick: async () => { await deleteCampaign(app.storage, entry.id, AUTO_SLOT); box.remove(); toast('저장된 판을 지웠어요'); } }, '지우기', h('small', {}, 'DELETE')));
+    holder.prepend(box); return;
+  }
   const box = h('div', { class: 'paper taped', id: 'resume', style: '--r:-.6deg;margin-bottom:14px' },
     h('h3', {}, '이어서 하기'),
     h('div', { class: 'muted', style: 'margin-bottom:10px' }, `${d.seats.length}인 · ${names}${d.state && d.state.round ? ` · ${d.state.round}라운드` : ''} · ${fmtDate(rec.updatedAt)} 저장`),

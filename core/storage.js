@@ -81,8 +81,10 @@ export async function ensureDataSchema(storage, { current = SCHEMA.data, migrati
 
 // 캠페인(레거시)형 게임용 저장 슬롯. 게임 모듈은 자기 저장 형식(saveSchema)을 스스로 관리한다.
 export const campaignKey = (gameId, slot) => `${gameId}:${slot}`;
-export async function saveCampaign(storage, { gameId, slot, gameVersion, saveSchema = 1, data }) {
+// compatVersion(대전 호환 버전)도 같이 적어 두면, 규칙이 바뀐 뒤 옛 저장을 여는 일을 막을 수 있다(core/compat.js canResume).
+export async function saveCampaign(storage, { gameId, slot, gameVersion, compatVersion, saveSchema = 1, data }) {
   const rec = { gameId, slot, gameVersion, saveSchema, data, updatedAt: new Date().toISOString() };
+  if (compatVersion != null) rec.compatVersion = compatVersion;
   await storage.put('campaigns', campaignKey(gameId, slot), rec);
   return rec;
 }

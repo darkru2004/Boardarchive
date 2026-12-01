@@ -1,6 +1,6 @@
 {
- "build": "289825381e",
- "at": "2026-12-01 02:05",
+ "build": "3b9a0cb0ae",
+ "at": "2026-12-01 06:24",
  "files": [
   "./",
   "README.md",
@@ -8,6 +8,7 @@
   "core/backup.js",
   "core/bgm.js",
   "core/characters.js",
+  "core/compat.js",
   "core/fonts.js",
   "core/multiplayer.js",
   "core/records.js",

@@ -41,7 +41,8 @@
 | `storage.js` · `backup.js` | IndexedDB 저장, 전체 백업·이미지 백업(`boardarchive-backup` / `boardarchive-images` / `boardarchive-bgm` 형식) |
 | `sounds.js` · `sounds.json` · `bgm.js` | 소리 칸 정의(칸 id)·소리 팩(`boardarchive-sound-pack`)·BGM |
 | `fonts.js` | 글꼴 저장 |
-| `multiplayer.js` | Wi-Fi 연결(WebRTC) v1. **정식 게임은 아직 안 씀**, 리본 `board-guest.js`가 옛 복사본 |
+| `multiplayer.js` | Wi-Fi 연결(WebRTC) v1 + 첫 인사(`hello`) 호환 검사. **정식 게임은 아직 안 씀**, 리본 `board-guest.js`가 옛 복사본(hello 없음) |
+| `compat.js` | 버전 4종 규칙·`checkCompat`·`canResume`·목록 검사. 화면 없음 |
 
 ### 2-2. `src/` — 화면·연출·소리
 | 영역 | 파일 | 비고 |
@@ -66,7 +67,7 @@
 
 - 게임 모듈 약속(`meta`·`newGame`·`legalMoves`·`applyMove`·`botChoose`·`result`·`mount`)은 `AI-GAME-RULES.md` 4장.
 - 게임이 `ctx`에서 쓰는 것(많은 순): `players` · `fx` · `delay` · `resumeState`/`autosave`/`clearAutosave` · `art` · `rng` · `finish` · `theme` · `avatar` · `say` · `readMs` · `immersive` · `bgm`.
-- **`index.json`에는 `compatVersion`·`protocolVersion`이 아직 없다**(규칙은 확정, 코드는 미구현).
+- **`compatVersion`**(대전 호환 버전)은 `index.json` 모든 게임에 있다(2026-12-01, 전부 1). `protocolVersion`은 게임별이 아니라 `core/compat.js`의 `PROTOCOL_VERSION`(=1). 판정·첫 인사·이어하기 보호는 `core/compat.js`.
 
 ### 2-4. 정식 게임이 한 판 도는 길
 `views.js`(목록·좌석 설정) → `host.launchGame(app, entry, seats)` → `import games/<file>` → `mod.meta.id`와 목록 id 대조 → `core/runner.buildPlayers`(봇·캐릭터) → `ctx` 구성(`makeFx`·`artList`·소리·BGM·저장) → `mod.mount(container, ctx)` → 종료 시 `ctx.finish` → `core/records` 저장·`core/stats` 업적.
@@ -87,6 +88,7 @@
 | 영구 대상 | 어디 있나 | 검사 |
 |---|---|---|
 | 게임 ID | `games/index.json`의 `id` + 파일의 `meta.id` | `host.launchGame`이 둘을 대조 |
+| 대전 호환 버전 | `games/index.json`의 `compatVersion`(올리기만) | `tests/compat.test.mjs` + 영구 목록 `compat` |
 | 캐릭터 ID | `data/characters.json` | `tests/assets.test.mjs` 영구 ID 검사(사라지면 실패) |
 | 소리 칸 id | `core/sounds.json` (`fx.js`의 `SYNTH_ALIAS`와 같아야 함) | `tests/sounds.test.mjs`, `tests/fxscenes.test.mjs` |
 | 그림 칸 id | 게임의 `art.groups` → 저장 키 `art:<게임>:<그룹>:<번호>` | `tests/assets.test.mjs`(그룹이 사라지거나 장수가 줄면 실패) |
@@ -109,7 +111,7 @@
 |---|---|---|---|
 | ① **구조 지도**(이 문서) | `docs/` | 없음 | — |
 | ② **자산 JSON 통합** `boardarchive-assets` ✅ 2026-12-01 | `core/backup.js`(이미지) · `core/sounds.js`(소리 팩) · `src/art.js` · `src/sounds.js` · `src/views.js`(가져오기 UI) · 원작 문구 키(신규) | 기존 사용자 데이터 가져오기 실패 | **옛 형식 3종을 계속 읽는 테스트**(`boardarchive-images`·`boardarchive-sound-pack`·`boardarchive-bgm`) + **칸 id가 사라지면 실패하는 테스트** |
-| ③ **게임 `compatVersion` 도입** | `games/index.json`(7개에 필드 추가) · `host.js` · `core/multiplayer.js` | 기록·이어하기(autosave)와 버전 충돌 | `compatVersion`은 없으면 1로 간주(옛 저장·옛 게임이 그대로 열림) |
+| ③ ✅ **게임 `compatVersion` 도입**(2026-12-01) | `games/index.json`(7개에 필드 추가) · `host.js` · `core/multiplayer.js` | 기록·이어하기(autosave)와 버전 충돌 | `compatVersion`은 없으면 1로 간주(옛 저장·옛 게임이 그대로 열림) |
 | ④ **리본이 Boardarchive를 가져다 쓰기** | 리본 `build.py`·Actions·`board-guest.js`·`ek-/uno-package.js` | **리본은 모듈이 아니라 단일 HTML**(위험 ①), 옷장·코인·영어 기능 회귀, APK 서명 흐름 | 고정 커밋만 받기 · 첫 빌드는 기능 추가 없이 "지금과 같은 동작"만 확인 · 코인/영어 회귀 체크리스트 |
 | ⑤ **우노·폭발 고양이 이식** | `games/uno.js`·`games/exploding-kittens.js`(신규) · `index.json` · `views.js`(예외 두 줄 삭제) · 자산 JSON | 판 규칙 재현 오류, Wi-Fi 대전 회귀 | 옛 패키지 판과 **같은 규칙 시나리오 대조** · 대전은 ④의 호환 검사 위에서 |
 | ⑥ 기존 7개 `fx.play` 교체 | 각 게임 파일 | 연출 타이밍·잠금(`fx.lock`) 어긋남 | 게임 방에서 하나씩, A묶음부터 · 게임 테스트 + 폰 확인 |
@@ -135,8 +137,9 @@
 | 게임 규칙 | `tests/{splendor,kingdomino,friday,loveletter,regicide,regicide-inferno,sprawlopolis}.test.mjs` · `agentdecker.rules.mjs` · `maquis.rules.mjs` · `qoc.rules.mjs` |
 | 게임 화면 | `tests/{inferno,friday,agentdecker,maquis,qoc}.browser.py` |
 | 옛 패키지·연결 | `tests/ek-package.browser.py` · `ek-patch.test.mjs` · `ek-relay.test.mjs` · `multiplayer.test.mjs` |
+| 대전 호환·첫 인사·이어하기 보호 | `tests/compat.test.mjs`(18) · 브라우저 "홈 화면" 이어하기 막힘 1 |
 - 브라우저 테스트는 한 번에 하나씩 돌린다(Playwright + `/usr/bin/google-chrome`).
-- **없는 것**: 그림 칸 id 영구 검사 · 옛 가져오기 형식 3종 호환 검사 · `compatVersion` 검사 · 리본 쪽 자동 테스트 전부 → 각 단계에서 먼저 만든다.
+- **없는 것**: 리본 쪽 자동 테스트 전부 → ④에서 먼저 만든다. (그림 칸 영구 검사·옛 형식 3종·`compatVersion`은 ②·③에서 추가됨)
 
 ## 8. 찾기표 (뭔가 바꾸고 싶을 때)
 | 하고 싶은 일 | 여기 |

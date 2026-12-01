@@ -10,7 +10,8 @@
 - **연출 v2 4단계 완료**(2026-12-01): 컷씬 `fx.cutscene` · **장면 묶음 `fx.play`(25종)** · **카드 재질 `fx.material`** · **WebGL 빛 효과**(충격파·기운·빛살). 규격 `docs/FX-GUIDE.md`. 아래 5장.
 - **소리 체계**: 완료(칸·JSON 소리 팩·목소리·BGM).
 - **자산 JSON 통합 완료**(2026-12-01): `boardarchive-assets` 형식 + 어떤 자산 파일이든 한 입구로 가져오기(옛 형식 3종 포함). 아래 6장.
-- 테스트: 코어 73/73 · 자산 23/23 · 브라우저 101/101 · 소리 브라우저 12/12 · ek-package 8/8 · ek-patch · ek-relay 통과.
+- **대전 호환 버전 완료**(2026-12-01): `compatVersion`·첫 인사(`hello`)·이어하기 보호. 아래 7장.
+- 테스트: 코어 73/73 · 자산 23/23 · 호환 18/18 · 브라우저 102/102 · 소리 브라우저 12/12 · ek-package 8/8 · ek-patch · ek-relay 통과.
 
 ## 2. 사용자 결정 (2026-12-01 확정) — 상세 규칙은 `AI-GAME-RULES.md` 2장
 1. **게임 코드는 Boardarchive GitHub에 직접 저장.** 패키지 JSON에 게임 코드를 넣는 방식은 쓰지 않는다.
@@ -28,7 +29,7 @@
 1. ~~연출 4단계 마무리~~ ✅ 완료(아래 5장). 남은 연출 일: 폰에서 사용자 확인 → 튜닝, 기존 게임 7종을 `fx.play`로 바꿔 끼우기(A묶음부터, 게임 방에서), 화면 전환 연출(6단계).
 2. ~~구조 지도~~ ✅ 완료 → `docs/STRUCTURE-MAP.md`. 조사로 새로 안 것: **리본은 옷장·일정·영어 앱이고 보드게임은 손님 탭**, 단일 HTML 인라인 빌드(모듈 아님)라 4번의 첫 걸림돌, 리본이 가진 Boardarchive 복사본은 `ek-patch.js`만 동일하고 `ek-package.js`·`uno-package.js`·`board-guest.js`(옛 커밋 368d5cb)는 이미 어긋남, 중계 코드 4벌, `views.js` 72~81줄 우노·폭발 고양이 직접 삽입.
 3. ~~**자산 JSON 통합 형식**~~ ✅ 완료(아래 6장). 남은 것: 폰에서 옛 이미지 JSON·소리 팩을 새 "④ 자산 JSON"으로 가져와 보기. (원래 메모: 순서: 옛 형식 3종 가져오기 테스트·칸 id/캐릭터 id/업적 id 영구 검사 테스트 먼저 → 통합 형식): 지금 따로 있는 이미지 JSON·소리 팩 가져오기를 `boardarchive-assets` 하나로(옛 형식도 계속 읽기). 칸 id 영구 규칙을 테스트로 검사(이전 버전 목록에 있던 칸이 사라지면 실패).)
-4. **리본이 Boardarchive를 가져다 쓰게** ← **다음 방 첫 일**(첫 작업은 "작은 ES 모듈 하나를 리본 APK 안에서 불러오기" 시험 — `file://` WebView 제약 확인. `compatVersion`을 `games/index.json`에 넣는 일도 여기서): 빌드 스크립트가 고정 커밋의 `core/`·`src/`·`games/`를 받아 APK에 넣음, 중계 코드 하나로, 대전 버전 호환 검사.
+4. **리본이 Boardarchive를 가져다 쓰게** ← **다음 방 첫 일**(첫 작업은 "작은 ES 모듈 하나를 리본 APK 안에서 불러오기" 시험 — `file://` WebView 제약 확인. `compatVersion`·첫 인사는 ✅ 완료(7장) — 리본 손님이 `compat`을 넘기기만 하면 됨): 빌드 스크립트가 고정 커밋의 `core/`·`src/`·`games/`를 받아 APK에 넣음, 중계 코드 하나로, 대전 버전 호환 검사.
 5. **우노·폭발 고양이 이식**: 정식 게임 + 자산 JSON으로.
 6. 그다음부터 다른 AI에게 새 게임을 맡긴다.
 
@@ -60,4 +61,13 @@
 - 테스트: `tests/assets.test.mjs` 23/23(신규: 옛 형식 9 · 영구 ID 5 · 통합 형식 9) · 브라우저 101/101(신규 "자산 JSON" 1, 이미지 가져오기 오류 문구 갱신) · 소리 브라우저 12/12 · 코어 73/73 · fxscenes·게임별 테스트 통과.
 - 알아 둘 것: 우노·폭발 고양이 게임 id는 아직 `index.json`에 없어 영구 목록에 없음(5번 이식 때 `--add`). 자산 JSON 안 소리는 base64라 원본보다 약 1.33배 커짐.
 - **폰 확인 1번**(사용자): 설정 > 데이터 > ④ 자산 JSON > "자산 가져오기"에 예전 이미지 JSON과 소리 팩 zip을 넣어 그림·소리가 그대로 나오는지.
+
+## 7. 대전 호환 버전 결과 (2026-12-01, 구조 지도 ③)
+- **`core/compat.js`**(신규, 화면 없음): 버전 4종 규칙(머리 주석), `PROTOCOL_VERSION`=1(앱 전체 하나), `compatInfo(게임)` → `{app, gameId, version, compatVersion, protocolVersion}`, `checkCompat(나, 상대)` → `{ok, code(game|protocol|compat|bad-hello), update(me|them|both), message, note}`(통신 규격을 먼저 봄, `version`만 다르면 허용 + 안내), `canResume(저장, 게임)`, `validateCompatFields(목록)`.
+- **`games/index.json`**: 11개 게임 모두 `compatVersion: 1`. 영구 목록(`permanent-ids.json`)에 `compat`으로 기록 → **내리면 테스트 실패, 올리기만**. 올릴 때 `node tools/permanent-ids.mjs --add`.
+- **첫 인사**: `core/multiplayer.js` 세션에 `compat`을 주면 연결 직후 `hello` 교환 → 맞을 때만 스냅샷·행동을 주고받음. 방장은 손님 `hello`마다 답장(손님이 늦게 붙어도 됨). `LanLink`는 `hello`만은 `v`가 달라도 받음(모양 영구) → 통신 규격이 다른 상대에게도 "업데이트하세요". `compat`을 안 주면 예전과 같음(옛 리본 손님).
+- **이어하기**: 자동 저장에 `compatVersion` 기록(`core/storage.js saveCampaign`). 다르면 홈 "이어서 하기" 줄은 "규칙이 바뀌어 이어할 수 없어요" + 지우기, 게임 시작 화면도 지우기만, `launchGame`도 거절. 값 없는 옛 저장은 1로 봄 → 지금 저장은 모두 그대로 열림.
+- **`ctx.compat`**: 게임이 Wi-Fi 대전 세션에 그대로 넘길 정보.
+- 테스트: `tests/compat.test.mjs` 18/18(신규: 목록 3 · 판정 6 · 이어하기 1 · 첫 인사 8 — 실제 `LanLink` 걸러 내기 포함) · 브라우저 102/102(신규 "홈 화면" 이어하기 막힘 1) · 코어 73 · 자산 23 · multiplayer · 게임별 규칙·브라우저 테스트 전부 통과.
+- 화면에 보이는 변화는 없음(규칙이 바뀐 저장이 생길 때만). 폰 확인 불필요.
 

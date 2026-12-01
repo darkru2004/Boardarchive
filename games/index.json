@@ -7,6 +7,7 @@
       "file": "nothanks.js",
       "name": "노땡스!",
       "version": "1.9.0",
+      "compatVersion": 1,
       "players": {
         "min": 3,
         "max": 7
@@ -26,6 +27,7 @@
       "file": "loveletter.js",
       "name": "러브레터",
       "version": "1.2.0",
+      "compatVersion": 1,
       "players": {
         "min": 2,
         "max": 6
@@ -44,6 +46,7 @@
       "file": "kingdomino.js",
       "name": "킹도미노",
       "version": "1.1.0",
+      "compatVersion": 1,
       "players": {
         "min": 2,
         "max": 4
@@ -62,6 +65,7 @@
       "file": "splendor.js",
       "name": "스플렌더",
       "version": "1.0.0",
+      "compatVersion": 1,
       "players": {
         "min": 2,
         "max": 4
@@ -223,6 +227,7 @@
       "file": "regicide.js",
       "name": "레지사이드",
       "version": "1.0.0",
+      "compatVersion": 1,
       "mode": "coop",
       "players": {
         "min": 2,
@@ -242,6 +247,7 @@
       "file": "regicide-inferno.js",
       "name": "레지사이드 인페르노",
       "version": "1.0.0",
+      "compatVersion": 1,
       "mode": "coop",
       "players": {
         "min": 1,
@@ -1085,6 +1091,7 @@
       "file": "sprawlopolis.js",
       "name": "스프롤로폴리스",
       "version": "2.0.0",
+      "compatVersion": 1,
       "mode": "coop",
       "players": {
         "min": 1,
@@ -1104,6 +1111,7 @@
       "file": "friday.js",
       "name": "프라이데이",
       "version": "1.0.0",
+      "compatVersion": 1,
       "mode": "coop",
       "players": {
         "min": 1,
@@ -1183,6 +1191,7 @@
       "file": "agentdecker.js",
       "name": "에이전트 데커",
       "version": "1.0.0",
+      "compatVersion": 1,
       "mode": "coop",
       "players": {
         "min": 1,
@@ -1224,6 +1233,7 @@
       "file": "maquis.js",
       "name": "마키 (Maquis)",
       "version": "1.0.0",
+      "compatVersion": 1,
       "mode": "coop",
       "players": {
         "min": 1,
@@ -1330,6 +1340,7 @@
       "file": "qoc.js",
       "name": "Quests Over Coffee",
       "version": "1.0.0",
+      "compatVersion": 1,
       "mode": "coop",
       "players": {
         "min": 1,

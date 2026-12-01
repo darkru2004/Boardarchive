@@ -1,5 +1,9 @@
 // Boardarchive LAN multiplayer v1. No third-party signaling or relay by default.
-const VERSION=1, LIMIT=60000;
+// 대전 호환 검사: 세션에 compat(= core/compat.js compatInfo(게임))을 주면 연결되자마자 서로 hello를 보내고,
+// 게임 ID·대전 호환 버전·통신 규격 버전이 모두 같을 때만 판을 시작한다(다르면 onCompat으로 이유를 알려 주고 막음).
+// compat을 안 주면 예전과 똑같이 동작한다(옛 리본 손님 등).
+import {PROTOCOL_VERSION, checkCompat} from "./compat.js";
+const VERSION=PROTOCOL_VERSION, LIMIT=60000;
 function clone(x){return JSON.parse(JSON.stringify(x));}
 
 function decodeSignal(raw, type){
@@ -27,7 +31,9 @@ class LanLink {
     ch.onmessage=e=>{
       if(this.closed||typeof e.data!=="string"||e.data.length>LIMIT)return;
       let m;try{m=JSON.parse(e.data);}catch{return;}
-      if(m&&m.v===VERSION&&typeof m.kind==="string"&&!Array.isArray(m))this.emit("message",m);
+      if(!m||typeof m!=="object"||Array.isArray(m)||typeof m.kind!=="string")return;
+      // hello는 모양이 영구라서 통신 규격 버전(v)이 달라도 받는다 → 상대에게 "업데이트하세요"를 알려 줄 수 있다
+      if(m.v===VERSION||(m.kind==="hello"&&Number.isSafeInteger(m.v)))this.emit("message",m);
     };
   }
   async localCode(desc){
@@ -68,14 +74,15 @@ class LanLink {
   close(){if(this.closed)return;this.closed=true;this.channel?.close();this.pc.close();this.emit("status","closed");this.listeners.clear();}
 }
 
-function makeHostSession({link,initial,project,reduce,onView=()=>{},onError=()=>{}}){
+function makeHostSession({link,initial,project,reduce,compat=null,onCompat=()=>{},onView=()=>{},onError=()=>{}}){
   // reduce must return a NEW state or throw; it must not mutate the original state.
   // project is an explicit allowlist. Never return the full state to a remote seat.
-  let state=clone(initial),rev=0,active=true;
+  let state=clone(initial),rev=0,active=true,allowed=!compat,peer=null;
   const view=seat=>clone(project(clone(state),seat));
+  const hello=()=>{if(compat&&link.ready){try{link.send("hello",compat);}catch(e){onError(e);}}};
   function publish(){
     const local=view(0),remote=view(1);
-    if(link.ready){try{link.send("snapshot",{rev,view:remote});}catch(e){onError(e);}}
+    if(allowed&&link.ready){try{link.send("snapshot",{rev,view:remote});}catch(e){onError(e);}}
     onView(local,rev);
   }
   function apply(seat,action,expected){
@@ -87,6 +94,15 @@ function makeHostSession({link,initial,project,reduce,onView=()=>{},onError=()=>
   }
   const offMessage=link.on("message",m=>{
     if(!active)return;
+    if(m.kind==="hello"){
+      if(!compat)return;
+      peer=checkCompat(compat,m.payload);allowed=peer.ok;
+      hello();                               // 손님이 내 첫 hello를 놓쳤을 수 있으니 받을 때마다 답한다(손님은 답하지 않음 → 반복 없음)
+      onCompat(peer,m.payload);
+      if(allowed)publish();
+      return;
+    }
+    if(!allowed)return;                      // 호환 확인 전·불일치면 손님의 요청을 받지 않는다
     if(m.kind==="sync"){publish();return;}
     if(m.kind!=="action")return;
     const p=m.payload;
@@ -94,21 +110,30 @@ function makeHostSession({link,initial,project,reduce,onView=()=>{},onError=()=>
       if(link.ready){try{link.send("reject",{rev});}catch(e){onError(e);}}publish();
     }
   });
-  const offStatus=link.on("status",s=>{if(s==="open"&&active)publish();});
-  return {local:action=>apply(0,action,rev),refresh:publish,close(){active=false;offMessage();offStatus();}};
+  const offStatus=link.on("status",s=>{if(s==="open"&&active){hello();publish();}});
+  hello();
+  return {local:action=>apply(0,action,rev),refresh:publish,get compat(){return peer;},close(){active=false;offMessage();offStatus();}};
 }
 
-function makeGuestSession({link,onView=()=>{},onReject=()=>{},onError=()=>{}}){
-  let rev=-1,active=true;
+function makeGuestSession({link,compat=null,onCompat=()=>{},onView=()=>{},onReject=()=>{},onError=()=>{}}){
+  let rev=-1,active=true,allowed=!compat,peer=null;
   const offMessage=link.on("message",m=>{
     if(!active)return;
     const p=m.payload;
+    if(m.kind==="hello"){
+      if(!compat)return;
+      peer=checkCompat(compat,p);allowed=peer.ok;onCompat(peer,p);
+      if(allowed)sync();
+      return;
+    }
+    if(!allowed)return;
     if(m.kind==="snapshot"&&p&&Number.isSafeInteger(p.rev)&&p.rev>=0&&p.rev>=rev){rev=p.rev;onView(clone(p.view),rev);}
     else if(m.kind==="reject")onReject();
   });
   const sync=()=>{try{link.send("sync",null);}catch(e){onError(e);}};
-  const offStatus=link.on("status",s=>{if(s==="open"&&active)sync();});
-  if(link.ready)sync();
-  return {act(action){if(!active||rev<0||!link.ready)return false;try{link.send("action",{rev,action});return true;}catch(e){onError(e);return false;}},close(){active=false;offMessage();offStatus();}};
+  const start=()=>{if(compat){try{link.send("hello",compat);}catch(e){onError(e);}}if(allowed)sync();};   // 호환 검사를 쓰면 상대 hello가 맞을 때 sync
+  const offStatus=link.on("status",s=>{if(s==="open"&&active)start();});
+  if(link.ready)start();
+  return {act(action){if(!active||!allowed||rev<0||!link.ready)return false;try{link.send("action",{rev,action});return true;}catch(e){onError(e);return false;}},get compat(){return peer;},close(){active=false;offMessage();offStatus();}};
 }
 export {LanLink, makeHostSession, makeGuestSession};

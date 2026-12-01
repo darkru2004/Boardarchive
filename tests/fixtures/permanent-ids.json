@@ -285,5 +285,18 @@
    "back": 3
   }
  },
- "text": {}
+ "text": {},
+ "compat": {
+  "nothanks": 1,
+  "loveletter": 1,
+  "kingdomino": 1,
+  "splendor": 1,
+  "regicide": 1,
+  "regicide-inferno": 1,
+  "sprawlopolis": 1,
+  "friday": 1,
+  "agentdecker": 1,
+  "maquis": 1,
+  "qoc": 1
+ }
 }

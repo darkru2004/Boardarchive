@@ -52,7 +52,8 @@
    - Boardarchive의 **특정 버전(커밋/태그)을 고정**해서 가져온다(같은 APK가 항상 똑같이 만들어지게).
    - 오프라인 실행 지원(APK 안에 코드 포함).
    - 아카이브 웹과 리본의 배포 시점이 다를 수 있으므로, 대전 시작 전에 양쪽의 호환성을 확인한다. 게임 ID가 같고 대전 호환 버전 및 통신 규격 버전이 일치할 때만 대전을 허용한다. 서로 다르면 필요한 쪽에 업데이트 안내를 표시하고 시작을 막는다.
-   - **게임 버전(`version`) / 대전 호환 버전(`compatVersion`) / 통신 규격 버전(`protocolVersion`) / 자산 규격 버전(`schemaVersion`)을 독립 관리**한다. 전체 게임 버전도 교환해 진단에 활용하되 UI·그래픽·사운드·연출 등 상태·합법 수·동기화에 영향 없는 수정만으로 대전을 차단하지 않는다. 규칙·행동·동기화 상태의 비호환 변경은 `compatVersion`, 메시지 형식의 비호환 변경은 `protocolVersion`을 올린다. 게임 버전과 호환 버전을 분리하는 필드 및 핸드셰이크는 공통 실행부 구현 시 적용할 확정 설계이며, 현재 구현 완료를 뜻하지 않는다.
+   - **게임 버전(`version`) / 대전 호환 버전(`compatVersion`) / 통신 규격 버전(`protocolVersion`) / 자산 규격 버전(`schemaVersion`)을 독립 관리**한다. 전체 게임 버전도 교환해 진단에 활용하되 UI·그래픽·사운드·연출 등 상태·합법 수·동기화에 영향 없는 수정만으로 대전을 차단하지 않는다. 규칙·행동·동기화 상태의 비호환 변경은 `compatVersion`, 메시지 형식의 비호환 변경은 `protocolVersion`을 올린다. **구현됨(2026-12-01, `core/compat.js`)**: `compatVersion`은 `games/index.json`의 모든 게임에 필수(정수 ≥1, 올리기만 가능 — 영구 목록이 검사), `protocolVersion`은 앱 전체에 하나(`PROTOCOL_VERSION`, 게임별로 두지 않음). Wi-Fi 세션(`core/multiplayer.js`)에 `compat: ctx.compat`을 주면 연결 직후 서로 `hello`를 보내 확인하고, 맞을 때만 상태를 보낸다. `hello` 모양은 영구(`{v, kind:"hello", payload:{app, gameId, version, compatVersion, protocolVersion}}`, 필드 추가만)라서 통신 규격이 달라도 읽혀 "누가 업데이트할지"를 알려 준다. 이어하기 저장에도 `compatVersion`을 적어 두고, 다르면 이어하기 대신 "지우고 새로 시작"을 안내한다.
+   - **언제 `compatVersion`을 올리나**: 규칙·합법 수·`state` 모양·`applyMove`에 들어가는 행동 모양이 예전 판과 맞지 않게 바뀔 때(옛 이어하기 저장도 못 열게 됨). 그림·소리·연출·문구·봇 말투만 바꿨으면 `version`만 올린다. 올렸으면 `node tools/permanent-ids.mjs --add`.
 7. **원작 보호**: 공개 저장소에 원작 이미지·음원·보호되는 원작 데이터를 올리지 않는다.
    - 코드에 둬도 되는 것: 규칙 동작, 숫자(비용·점수·장수), 효과를 계산하는 로직, 우리가 새로 쓴 짧은 설명.
    - 자산 JSON으로 빼는 것: 원작 카드 문구·플레이버 텍스트와 그 번역, 원작 그림·로고·음원, 룰북 원문.
@@ -90,7 +91,7 @@ export default {
 - **무작위는 `rng`만**(규칙과 무관한 대사 고르기 등은 예외). 같은 시드 = 같은 결과.
 - **state는 JSON으로 저장 가능**해야 한다(함수·Map·Set 금지, 좌석별 값은 배열).
 - `games/index.json` 항목은 meta와 **정확히 일치**해야 한다(검사기가 확인).
-  - 항목 필드: `id, file, name, version, players, minutes, desc, theme{accent,table,table2,glyph}` + 선택 `mode:"coop"`, `art`, `sound`, `text`(원작 문구 키 목록), `wide`(화면 전체 폭), `immersive`(제목줄 숨김, ☰만), `retired`(숨김).
+  - 항목 필드: `id, file, name, version, compatVersion(정수 ≥1, 새 게임은 1), players, minutes, desc, theme{accent,table,table2,glyph}` + 선택 `mode:"coop"`, `art`, `sound`, `text`(원작 문구 키 목록), `wide`(화면 전체 폭), `immersive`(제목줄 숨김, ☰만), `retired`(숨김).
 - **영구 ID 검사**: 게임 id·캐릭터 id·업적 id·소리 칸·그림 그룹(장수)·원작 문구 키를 새로 만들면 `node tools/permanent-ids.mjs --add`로 목록(`tests/fixtures/permanent-ids.json`)에 올린다. 예전 id가 사라지거나 그림 장수가 줄면 `tests/assets.test.mjs`가 실패한다(이름 변경 = 삭제로 잡힘).
 - **CSS 격리**: 게임 CSS는 `mount()` 안에서 `<style>`로 넣고 모든 선택자를 `.g-<id>` 안에 가둔다. 클래스 이름은 게임 접두사(`kd-`, `ad-` 등)를 붙인다. 앨범 전역 클래스(`.top .st .nm .info .cards .row .btn`)와 겹치면 레이아웃이 깨진다(실제 사고).
 - **글꼴은 반드시 `var(--fk)`(본문)/`var(--fd)`(제목·숫자)**. Georgia 등 직접 지정 금지(사용자 폰트 기능이 안 먹음).
@@ -187,13 +188,13 @@ export default {
 - `core/multiplayer.js`: 게임 데이터는 WebRTC 직접 연결로 교환한다. 기존 우노·폭발 고양이는 6자리 방 번호로 연결 정보만 ntfy 중계에 암호화하여 교환하며(인터넷 필요), 게임 상태·손패 등 게임 데이터는 중계하지 않는다. QR/짧은 코드는 대체 연결 방식으로 유지한다.
 - **방장(host)이 상태와 rng를 소유**, 참가자는 "행동"만 보낸다. 방장은 보낸 사람 좌석·합법 수를 검증.
 - 참가자에게는 **그 좌석에서 보이는 화면 정보만** 보낸다(전체 state·rng·덱 전송 금지).
-- 신규 공통 대전 실행부는 2장의 게임 ID·대전 호환 버전·통신 규격 버전 검사를 연결 후 게임 시작 전에 수행한다. 호환되지 않으면 업데이트 안내 후 종료한다. UI·사운드만 바뀐 버전 차이는 허용한다. (공통 규격 구현 예정)
+- 대전 호환 검사(**구현됨**): `makeHostSession({..., compat: ctx.compat, onCompat})` / `makeGuestSession({..., compat: ctx.compat, onCompat})`. 연결되면 서로 `hello` → 게임 ID·`compatVersion`·`protocolVersion`이 같을 때만 시작, 다르면 `onCompat({ok:false, code, update:'me'|'them'|'both', message})`로 업데이트 안내(상태는 한 번도 안 넘어감). `version`만 다르면 시작 + `note` 안내. `compat`을 안 주면 예전 동작(옛 리본 손님 호환).
 - 현재 아카이브 좌석 시스템은 사람 1명 기준이라, 기존 게임은 자동으로 대전에 들어가지 않는다.
 
 ---
 
 ## 13. 테스트·배포 체크리스트
-1. `node tests/core.test.mjs` + `node tests/assets.test.mjs`(옛 자산 형식·영구 ID) + 게임별 `node tests/<id>.test.mjs` + 브라우저 테스트(`python3 tests/browser.test.py`, 한 판 끝까지).
+1. `node tests/core.test.mjs` + `node tests/assets.test.mjs`(옛 자산 형식·영구 ID) + `node tests/compat.test.mjs`(대전 호환·첫 인사·이어하기) + 게임별 `node tests/<id>.test.mjs` + 브라우저 테스트(`python3 tests/browser.test.py`, 한 판 끝까지).
    - 브라우저 테스트는 **한 번에 하나만** 돌린다(동시에 돌리면 서로 망가짐).
    - `/tmp/portrait-test.png`, `/tmp/frame-test.png`(아무 PNG)가 필요. 소리 브라우저 테스트는 `/tmp/snd_a.wav`(0.31초)·`snd_b.wav`(0.43초)·`snd_v.wav`·`snd_mage.wav`·`test_bgm.wav`(아무 길이, ffmpeg sine으로 만들면 됨).
 2. `node tools/build.mjs` (오프라인 파일 목록 `precache.json` 갱신).

@@ -606,6 +606,16 @@ try:
             p4.click("#nav a[data-tab=settings]"); p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#homeFilter")
             assert p4.locator("#resumeList").count() == 0
         check("홈 화면", "저장된 판이 있으면 '이어서 하기' 줄과 카드 배지가 나오고, 지우면 사라진다", home_resume)
+        def home_resume_compat():
+            # 규칙(대전 호환 버전)이 바뀐 옛 저장: 이어하기 버튼·배지 대신 안내 + 지우기
+            p4.evaluate("window.__ba.storage.put('campaigns','nothanks:auto',{gameId:'nothanks',slot:'auto',compatVersion:99,data:{seats:[{human:true,seat:0},{seat:1,characterId:'rapi'}],difficulty:null},updatedAt:new Date().toISOString()})")
+            p4.click("#nav a[data-tab=settings]"); p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#resumeList .rsrow[data-g=nothanks]")
+            row = p4.locator("#resumeList .rsrow[data-g=nothanks]")
+            assert "이어할 수 없어요" in row.inner_text() and row.locator(".btn.go").count() == 0, row.inner_text()
+            assert p4.locator(".gcard[data-id=nothanks] .tag.resume").count() == 0
+            row.locator(".btn").click(); p4.wait_for_function("window.__ba.storage.get('campaigns','nothanks:auto').then(c => !c)")
+            p4.wait_for_selector("#resumeList", state="detached", timeout=5000)
+        check("홈 화면", "규칙이 바뀐(대전 호환 버전이 다른) 옛 저장은 이어하기 대신 '이어할 수 없어요'와 지우기만 보인다", home_resume_compat)
         def cover_img():
             p4.click("#nav a[data-tab=settings]"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#gameImages")
             with p4.expect_file_chooser() as fc:

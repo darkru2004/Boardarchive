@@ -2,6 +2,7 @@
 import { makeRng } from '../core/rng.js';
 import { artList } from './art.js';
 import { loadText, textFor } from '../core/assets.js';
+import { compatInfo, compatOf, canResume } from '../core/compat.js';
 import { applyFonts } from './fontkit.js';
 import { applySkins } from './skin.js';
 import { buildPlayers } from '../core/runner.js';
@@ -34,6 +35,8 @@ export async function unlockNew(app) {
 export async function launchGame(app, entry, seats, difficulty = null, resume = null) {
   const mod = (await import(`../games/${entry.file}`)).default;
   if (mod.meta.id !== entry.id) throw new Error('게임 파일의 id가 목록과 다릅니다');
+  if (resume) { const rc = canResume(resume, entry); if (!rc.ok) throw new Error(rc.message || '이 저장은 이어할 수 없어요'); }   // 규칙이 바뀐 옛 저장은 열지 않는다
+  const compatVersion = compatOf(entry);
   const players = buildPlayers(seats, app.characters, entry.id).map(p => {
     const c = p.human ? { color: '#2a7de1', initial: '나' } : app.lookup(p.characterId);
     return { ...p, color: c.color, initial: c.initial };
@@ -56,6 +59,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   let strings = {}; try { strings = await loadText(app.storage, entry.id); } catch { /* 없으면 대체 문장 */ }
   const ctx = {
     gameId: entry.id,
+    compat: compatInfo(entry),                // 대전 호환 정보 {gameId, version, compatVersion, protocolVersion} — Wi-Fi 대전 세션에 그대로 넘긴다
     players,
     delay: ms => (app.fast ? 5 : ms),         // 자동 테스트(?fast=1)에서만 빠르게
     // 대사를 읽을 시간: 글자 수에 비례(짧은 대사 약 3.5초, 긴 대사 최대 7.5초). 진행 속도와는 별개.
@@ -79,11 +83,11 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     },
     // 이어하기: 게임이 수를 둘 때마다 상태를 저장하고(autosave), 다음에 '이어하기'로 열면 resumeState로 돌려준다
     resumeState: resume && resume.data ? resume.data.state : null,
-    autosave: auto ? (state => { if (!finished) saveCampaign(app.storage, { gameId: entry.id, slot: AUTO_SLOT, gameVersion: mod.meta.version, saveSchema: mod.meta.autosave.schema || 1, data: { state, seats, difficulty } }).catch(() => {}); }) : null,
+    autosave: auto ? (state => { if (!finished) saveCampaign(app.storage, { gameId: entry.id, slot: AUTO_SLOT, gameVersion: mod.meta.version, compatVersion, saveSchema: mod.meta.autosave.schema || 1, data: { state, seats, difficulty } }).catch(() => {}); }) : null,
     clearAutosave: auto ? (() => deleteCampaign(app.storage, entry.id, AUTO_SLOT).catch(() => {})) : null,
     campaign: {
       load: slot => loadCampaign(app.storage, entry.id, slot),
-      save: (slot, data, saveSchema = 1) => saveCampaign(app.storage, { gameId: entry.id, slot, gameVersion: mod.meta.version, saveSchema, data })
+      save: (slot, data, saveSchema = 1) => saveCampaign(app.storage, { gameId: entry.id, slot, gameVersion: mod.meta.version, compatVersion, saveSchema, data })
     },
     async finish(result) {
       if (finished) return; finished = true;

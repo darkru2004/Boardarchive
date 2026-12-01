@@ -1,5 +1,6 @@
 // 영구 ID 목록(tests/fixtures/permanent-ids.json) 관리.
 // 게임 ID · 캐릭터 ID · 업적 ID · 소리 칸 id · 그림 그룹 id(+장수) · 원작 문구 키는 한 번 생기면 영구다(추가만, 변경·재사용 금지).
+// 게임별 대전 호환 버전(compatVersion)도 여기 기록한다 — 올리기만 가능(내려가면 실패).
 // 사용: node tools/permanent-ids.mjs          → 지금 목록과 비교만 (사라진 것·새로 생긴 것 출력)
 //       node tools/permanent-ids.mjs --add    → 새로 생긴 id를 목록에 추가(사라진 id는 절대 지우지 않음)
 // 테스트(tests/assets.test.mjs)가 이 목록을 읽어 "예전에 있던 id가 사라지면 실패"를 검사한다.
@@ -14,12 +15,13 @@ const readJson = p => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
 // 지금 저장소에 있는 영구 ID 전부 → { games:[], characters:[], achievements:[], sound:{all:[], <게임>:[]}, art:{<게임>:{<그룹>:장수}}, text:{<게임>:[]} }
 export function currentIds(root = ROOT) {
   const rj = p => JSON.parse(readFileSync(join(root, p), 'utf8'));
-  const games = rj('games/index.json').games, out = { games: [], characters: [], achievements: [], sound: { all: [] }, art: {}, text: {} };
+  const games = rj('games/index.json').games, out = { games: [], characters: [], achievements: [], sound: { all: [] }, art: {}, text: {}, compat: {} };
   out.characters = rj('data/characters.json').characters.map(c => c.id);
   out.achievements = rj('data/achievements.json').achievements.map(a => a.id);
   out.sound.all = rj('core/sounds.json').slots.map(s => s.id);
   for (const g of games) {
     out.games.push(g.id);
+    out.compat[g.id] = g.compatVersion != null ? g.compatVersion : 1;
     const ss = ((g.sound && g.sound.slots) || []).map(s => s.id); if (ss.length) out.sound[g.id] = ss;
     const ag = (g.art && g.art.groups) || []; if (ag.length) out.art[g.id] = Object.fromEntries(ag.map(x => [x.id, x.max]));
     const tk = (g.text && g.text.keys) || []; if (tk.length) out.text[g.id] = tk.map(k => typeof k === 'string' ? k : k.id);
@@ -46,6 +48,11 @@ export function diffIds(old, cur) {
     }
     for (const grp of Object.keys(c)) if (!(grp in o)) added.push(`그림 그룹(${g}): ${grp}`);
   }
+  for (const [g, v] of Object.entries(old.compat || {})) {
+    const c = (cur.compat || {})[g];
+    if (c != null && c < v) shrunk.push(`대전 호환 버전(${g}): ${v} → ${c} (올리기만 가능)`);
+  }
+  for (const [g, v] of Object.entries(cur.compat || {})) if ((old.compat || {})[g] !== v && !((old.compat || {})[g] > v)) added.push(`대전 호환 버전(${g}): ${(old.compat || {})[g] ?? '없음'} → ${v}`);
   return { missing, shrunk, added };
 }
 
@@ -60,13 +67,15 @@ export function mergeIds(old, cur) {
     for (const [grp, max] of Object.entries(c)) m[grp] = Math.max(m[grp] || 0, max);
     out.art[g] = m;
   }
+  out.compat = { ...(old.compat || {}) };
+  for (const [g, v] of Object.entries(cur.compat || {})) out.compat[g] = Math.max(out.compat[g] || 0, v);
   return out;
 }
 
 export const readSnapshot = () => existsSync(SNAPSHOT) ? JSON.parse(readFileSync(SNAPSHOT, 'utf8')) : null;
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const old = readSnapshot() || { games: [], characters: [], achievements: [], sound: {}, art: {}, text: {} };
+  const old = readSnapshot() || { games: [], characters: [], achievements: [], sound: {}, art: {}, text: {}, compat: {} };
   const cur = currentIds(), d = diffIds(old, cur);
   for (const x of d.missing) console.log('❌ 사라짐  ' + x);
   for (const x of d.shrunk) console.log('❌ 줄어듦  ' + x);
