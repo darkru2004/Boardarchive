@@ -418,11 +418,11 @@ function mount(container, ctx) {
 
   // ----- 시작 -----
   if (guest) {
-    V = net.view; lastSeq = Math.max(0, ...(V.events || []).map(x => x.seq));
+    V = net.view; lastSeq = Math.max(0, ...(V?.events || []).map(x => x.seq));
     offs.push(net.on('view', onView), net.on('reject', () => { if (resend) resend.retry = true; }), net.on('lost', () => { resend = null; guestPend = null; if (!dead) draw(V); }),
       net.on('end', r => { if (!finished && !dead) { finished = true; draw(V); later(() => ctx.finish(r), 900); } }));
-    busy = false; if (V) draw(V);
-    scene('deal', { from: q('.sn-deck .sn-card'), els: [...board.querySelectorAll('.sn-card'), ...hand.children], flip: true });
+    busy = false; if (V) draw(V); else status.textContent = '방장 화면을 기다리는 중…';
+    if (V) scene('deal', { from: q('.sn-deck .sn-card'), els: [...board.querySelectorAll('.sn-card'), ...hand.children], flip: true });
   } else {
     s = self.newGame({ players, rng: ctx.rng });
     if (host) {
