@@ -181,7 +181,8 @@
       "id": "splendor",
       "file": "splendor.js",
       "name": "스플렌더",
-      "version": "1.0.0",
+      "version": "1.1.0",
+      "net": { "guests": 1 },
       "compatVersion": 1,
       "players": {
         "min": 2,
