@@ -2716,7 +2716,7 @@
       "id": "point-salad",
       "file": "point-salad.js",
       "name": "포인트 샐러드",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "compatVersion": 1,
       "players": {
         "min": 2,
