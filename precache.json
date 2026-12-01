@@ -1,6 +1,6 @@
 {
- "build": "ed3688e042",
- "at": "2026-12-02",
+ "build": "pl04-3ec92c9eee",
+ "at": "2026-12-02 00:00",
  "files": [
   "./",
   "README.md",
@@ -36,6 +36,7 @@
   "games/nothanks-revival.js",
   "games/nothanks.js",
   "games/point-salad.js",
+  "games/project-l.js",
   "games/qoc.js",
   "games/regicide-inferno.js",
   "games/regicide.js",
