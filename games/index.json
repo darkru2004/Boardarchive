@@ -1696,7 +1696,9 @@
       "name": "더 게임",
       "version": "0.4.0",
       "compatVersion": 1,
-   "net": { "guests": 1 },
+      "net": {
+        "guests": 1
+      },
       "mode": "coop",
       "players": {
         "min": 1,
@@ -2058,7 +2060,7 @@
       "id": "flip7",
       "file": "flip7.js",
       "name": "플립 7",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "compatVersion": 1,
       "players": {
         "min": 3,
@@ -2325,7 +2327,10 @@
         ]
       },
       "wide": true,
-      "immersive": true
+      "immersive": true,
+      "net": {
+        "guests": 1
+      }
     },
     {
       "id": "skyjo",
