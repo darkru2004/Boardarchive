@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import game,{validate,restore,themeFor,artRef,artURL} from '../games/sealed.js';
+import game,{validate,restore,themeFor,artRef,artURL,EXTRA_CASES,initial as makeState,createAdultLock,verifyAdultLock,validAdultLock} from '../games/sealed.js';
 const initial=game.newGame();
 const checked=validate(initial.scenario);
 assert.equal(checked.ok,true);assert.equal(checked.states,49);assert.equal(checked.reachedCards,40);assert.equal(checked.dead,0);
@@ -10,3 +10,28 @@ const data='data:image/png;base64,AAAA';const ctx={artAt:g=>g==='key-circle-02'?
 assert.equal(artURL(ctx,initial.scenario,'key-circle-02'),data);
 assert.equal(artURL(ctx,{artTheme:'noir'},'key-circle-02'),null);
 console.log('SEALED 200 clears; 49 states; theme isolation OK');
+
+import {webcrypto} from 'node:crypto';
+if(!globalThis.crypto?.subtle)Object.defineProperty(globalThis,'crypto',{value:webcrypto,configurable:true});
+for(const [i,sc] of EXTRA_CASES.entries()){
+ const checked=validate(sc);
+ assert.equal(checked.ok,true,JSON.stringify(checked.errors));
+ assert.equal(checked.dead,0);assert.equal(checked.reachedCards,[50,61,77][i]);
+ assert.equal(checked.recipes,[9,11,13][i]);assert(checked.maxActive<=16);
+ for(let seed=1;seed<=200;seed++){
+  let x=seed,s=makeState(sc),steps=0;
+  while(!game.isOver(s)){
+   const ms=game.legalMoves(s);assert(ms.length);
+   x=(x*1664525+1013904223)>>>0;
+   assert(game.applyMove(s,ms[x%ms.length]));assert(++steps<100);
+  }
+  assert.deepEqual(restore(JSON.parse(JSON.stringify(s))),s);
+ }
+}
+const lock=await createAdultLock('test-92381');
+assert(validAdultLock(lock));assert(!JSON.stringify(lock).includes('test-92381'));
+assert(await verifyAdultLock(lock,'test-92381'));assert.equal(await verifyAdultLock(lock,'wrong-92381'),false);
+assert.equal(await verifyAdultLock(null,'test-92381'),false);
+await assert.rejects(()=>createAdultLock('123'));
+const second=await createAdultLock('test-92381');assert.notEqual(second.salt,lock.salt);assert.notEqual(second.hash,lock.hash);
+console.log('SEALED v0.9: three cases, 600 extra simulated clears, adult lock test passed');
