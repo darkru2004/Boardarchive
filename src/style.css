@@ -333,3 +333,105 @@ body:not(.playing) #nav a.on:before{display:none}
 .archive-shell .archive-pin:focus-visible{outline:2px solid #f1c97c;outline-offset:2px}
 .archive-shell .archive-list .archive-game-slot .gcard .ttl{padding-right:54px}
 .archive-shell .archive-list .archive-game-slot .gcard .meta{padding-right:54px}
+
+
+/* Desktop library shell: use the monitor, not a stretched phone column.
+   No rules apply to the active game or portrait/mobile navigation. */
+@media (min-width:1000px) and (orientation:landscape) {
+  body:not(.playing){
+    --archive-sidebar:clamp(164px,11.5vw,248px);
+    --archive-gutter:clamp(18px,1.6vw,44px);
+  }
+  body:not(.playing) #app{
+    width:100%;max-width:none;margin:0;
+    padding:20px var(--archive-gutter) 28px calc(var(--archive-sidebar) + var(--archive-gutter));
+  }
+  body:not(.playing) #view{min-width:0;width:100%}
+  body:not(.playing) #nav{
+    inset:0 auto 0 0;width:var(--archive-sidebar);max-width:none;margin:0;
+    flex-direction:column;align-items:stretch;justify-content:flex-start;gap:7px;
+    padding:26px 12px 18px;border:0;border-right:1px solid #a88b5666;
+    box-shadow:6px 0 24px #0003;overflow-y:auto;
+  }
+  body:not(.playing) #nav:before{
+    content:"BOARD ARCHIVE";display:block;padding:10px 10px 24px;
+    font:700 14px/1.4 Georgia,serif;letter-spacing:.08em;color:#e3c281;
+    border-bottom:1px solid #a88b5638;margin-bottom:10px;
+  }
+  body:not(.playing) #nav a{
+    display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto;
+    align-items:center;justify-items:start;gap:3px 10px;
+    padding:12px 10px;text-align:left;border:1px solid transparent;border-radius:10px;
+    font-size:15px;min-height:56px;flex:0 0 auto;
+  }
+  body:not(.playing) #nav a .nav-symbol{grid-row:1/3;grid-column:1;justify-self:center;font-size:24px}
+  body:not(.playing) #nav a small{grid-column:2;grid-row:2;font-size:10px;opacity:.85}
+  body:not(.playing) #nav a.on{background:#304052;border-color:#b9995c88}
+  body:not(.playing) #nav a:hover{background:#25384c}
+  body:not(.playing) #toast{left:calc(50% + var(--archive-sidebar)/2);bottom:24px}
+  .archive-shell .archive-hero{
+    grid-template-columns:minmax(0,1fr) auto auto;
+    gap:clamp(18px,3vw,72px);padding:clamp(18px,1.8vw,40px);
+  }
+  .archive-shell .archive-hero h1{font-size:clamp(34px,2.8vw,60px)}
+  .archive-shell .archive-join{grid-column:auto;justify-self:end;min-width:0;gap:16px;padding:13px 18px}
+  .archive-shell .hero-score strong{font-size:clamp(30px,2.6vw,48px)}
+  .archive-shell .archive-library{margin-top:16px}
+  .archive-shell .archive-tools{
+    position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;gap:12px;
+    background:#101c2af5;padding:10px 0;margin:10px 0 14px;
+    border-bottom:1px solid #53627466;
+  }
+  .archive-shell .archive-search-row{flex:1 1 300px;min-width:0;max-width:560px}
+  .archive-shell .homechips{flex:0 1 auto}
+  .archive-shell h2{font-size:clamp(19px,1.3vw,26px);margin:18px 0 12px}
+  .archive-shell .archive-gallery .ggrid{
+    grid-template-columns:repeat(auto-fill,minmax(clamp(148px,10.1vw,250px),1fr));
+    gap:clamp(12px,1vw,24px);
+  }
+  .archive-shell .archive-gallery #favGrid{
+    grid-template-columns:repeat(auto-fill,minmax(clamp(142px,9.7vw,220px),1fr));
+    gap:clamp(10px,.8vw,18px);
+  }
+  .archive-shell .archive-gallery #favGrid .gcard{max-width:100%}
+  .archive-shell .archive-gallery #favGrid .gcard .pic{aspect-ratio:5/3}
+  .archive-shell .archive-gallery #favGrid .gcard .meta{padding:3px 10px 5px}
+  .archive-shell .archive-gallery #favGrid .gcard .st{padding-bottom:7px}
+  .archive-shell .archive-gallery .gcard .ttl{font-size:clamp(14px,.9vw,19px)}
+  .archive-shell .archive-gallery .gcard .meta{font-size:clamp(12px,.75vw,15px)}
+  .archive-shell .archive-gallery .gcard .st{font-size:clamp(10px,.65vw,13px)}
+  .archive-shell .archive-gallery .gcard .tag{font-size:inherit}
+  .archive-shell .archive-list .ggrid,.archive-shell .archive-list .ggrid.compact{
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;
+  }
+  .archive-shell .resumebox{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px 20px}
+  .archive-shell #setupLayer{align-items:center}
+  .archive-shell .archive-setup-sheet{width:min(720px,90vw)}
+  body:not(.playing) .modal{align-items:center}
+  body:not(.playing) .modal .sheetm{max-width:min(740px,90vw);border-radius:14px}
+  /* Character collection: profile left, selectable collection right. */
+  .archive-dex{display:grid;grid-template-columns:minmax(360px,1fr) minmax(0,1fr);gap:16px 24px;align-items:start}
+  .archive-dex>.top{grid-column:1/-1;margin-bottom:0}
+  .archive-dex>.dexstage{grid-column:1;grid-row:2;max-width:none;width:100%;margin:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .archive-dex>.thumbs{grid-column:2;grid-row:2/4;display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));align-content:start;gap:12px;padding:16px!important}
+  .archive-dex>.row{grid-column:1;grid-row:3}
+  .archive-dex>p{grid-column:1/-1}
+  .archive-dex .thumbs .th{display:flex;flex-direction:column;align-items:center;padding:10px 4px;background:#243548;border-radius:10px;min-width:0}
+  .archive-dex .thumbs .th .av{width:clamp(62px,5vw,100px)!important;height:clamp(62px,5vw,100px)!important}
+  .archive-dex .sheet{padding:18px}
+  .archive-dex .stat{font-size:12px;margin:9px 0}
+  .archive-dex .stat b{width:48px}
+  .archive-dex .stat div{height:8px}
+  .archive-shell .recgames{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+  .archive-shell .spane:not([hidden]){max-width:none;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;align-items:start}
+  .archive-shell .spane>h2{grid-column:1/-1;margin-bottom:0}
+  .archive-shell .spane>.paper{margin:0;min-width:0}
+  .archive-shell .spane>#appBuild,.archive-shell .spane>#gameImages,.archive-shell .spane>#homePrefs{grid-column:1/-1}
+  .archive-shell .settabs{max-width:720px}
+}
+@media (min-width:1000px) and (max-width:1199px) and (orientation:landscape) {
+  .archive-dex{grid-template-columns:minmax(300px,1fr) minmax(0,1fr)}
+  .archive-shell .spane:not([hidden]){grid-template-columns:minmax(0,1fr)}
+  .archive-shell .archive-hero{gap:12px}
+  .archive-shell .archive-join{flex-direction:column;align-items:flex-start;gap:3px}
+}
