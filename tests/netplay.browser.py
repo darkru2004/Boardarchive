@@ -141,6 +141,22 @@ with sync_playwright() as pw:
         host.screenshot(path=f"{SHOTS}/host-compat.png")
         host.click("#netCancel")
     check("규칙 버전이 다르면 연결 전에 막힘(양쪽에 이유)", t_compat)
+    def t_missing():
+        room = make_room(host, 2)
+        guest.evaluate("""async () => {
+          const m = await import('./src/netroom.js');
+          const games = await (await fetch('games/index.json')).json();
+          try { await m.joinRoom({ win: window, room: '%s', games: Array.isArray(games) ? games : games.games, app: 'ribbon', has: g => g.id !== 'uno' }); window.__joinErr = 'joined'; } catch (e) { window.__joinErr = e.message; }
+        }""" % room)
+        err = guest.evaluate("window.__joinErr"); assert "아직 할 수 없는" in (err or ""), err
+        m = ""
+        for _ in range(200):
+            m = host.inner_text("#netMsg") if host.locator("#netMsg").count() else ""
+            if "업데이트" in m: break
+            host.wait_for_timeout(50)
+        assert "업데이트" in m, "방장에게도 이유: " + m
+        host.click("#netCancel")
+    check("손님 앱에 그 게임이 없으면 막힘(리본이 아직 못 받은 게임) — 양쪽에 업데이트 안내", t_missing)
     br.close()
 srv.terminate(); relay.terminate()
 fails = [r for r in results if not r[1]]

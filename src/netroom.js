@@ -47,7 +47,8 @@ export async function hostRoom({ win = globalThis, entry, app = 'boardarchive', 
 }
 
 // 손님. games: 내 앱의 게임 목록(games/index.json). 돌려주는 값: { link, entry, compat, hostHello }
-export async function joinRoom({ win = globalThis, room, games, app = 'boardarchive', onStatus = () => {}, signal = null, Peer, iceServers = [] }) {
+// has(entry): 이 앱이 그 게임 파일을 가졌는지(리본은 받아 둔 게임만). 기본은 목록에 있으면 가짐.
+export async function joinRoom({ win = globalThis, room, games, app = 'boardarchive', has = () => true, onStatus = () => {}, signal = null, Peer, iceServers = [] }) {
   const relay = createRelay(win, LINK);
   room = String(room || '').trim();
   if (!relay.okRoom(room)) throw Error('방 번호는 숫자 6자리예요.');
@@ -56,8 +57,8 @@ export async function joinRoom({ win = globalThis, room, games, app = 'boardarch
   const onHello = t => {
     let h = null; try { h = JSON.parse(t); } catch {}
     hostHello = h;
-    entry = h && (games || []).find(g => g.id === h.gameId && !g.test) || null;
-    if (!entry) { bad = Error('이 앱에 없는 게임의 방이에요. 앱을 업데이트해 주세요.'); compat = h && h.gameId ? { app, gameId: h.gameId, version: '', compatVersion: 1, protocolVersion: h.protocolVersion || 1 } : null; throw bad; }
+    entry = h && (games || []).find(g => g.id === h.gameId && !g.test && has(g)) || null;
+    if (!entry) { bad = Error(`이 앱에서는 아직 할 수 없는 게임의 방이에요${h && h.gameId ? `(${h.gameId})` : ''}. 앱을 업데이트해 주세요.`); compat = { app, gameId: '-', version: '', compatVersion: 0, protocolVersion: 0 }; throw bad; }   // 읽을 수 없는 인사 → 방장에게 '업데이트해 주세요'
     compat = compatInfo(entry, app);
     const c = checkCompat(compat, h);
     if (!c.ok) { bad = Error(c.message); throw bad; }
