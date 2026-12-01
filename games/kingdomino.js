@@ -334,9 +334,24 @@ function choosePick(s, seat, traits, rng, info) {
   return { move: { t: 'pick', i: free[bi] }, reason };
 }
 
+// Wi-Fi: 공개 왕국과 공개 타일만 보낸다. 남은 덱은 장수만 유지한다.
+function viewFor(s, seat) {
+  if (s.setup) return { setup: true, humanSeat: seat, n: s.n };
+  const v = JSON.parse(JSON.stringify(s));
+  v.humanSeat = seat;
+  v.deck = Array(s.deck.length).fill(null);
+  return v;
+}
+function remoteMoveOK(s, seat, m) {
+  if (!s || s.setup || s.over || seatNow(s) !== seat || !m || typeof m !== 'object') return false;
+  return game.legalMoves(s).some(q => q.t === m.t &&
+    (q.t === 'pick' ? q.i === m.i : q.t === 'place' ? q.x === m.x && q.y === m.y && q.d === m.d : q.t === 'discard'));
+}
+
 const game = {
-  meta: { id: 'kingdomino', name: '킹도미노', version: '1.1.0', players: { min: 2, max: 4 }, minutes: 15, campaign: null },
-  _t: { TILES, TNAME, placements, applyPlace, scoreBoard, evalBoard, makeEnv, mkBoard, cloneBoard, code, bestPlace },
+  meta: { id: 'kingdomino', name: '킹도미노', version: '1.2.0', players: { min: 2, max: 4 }, minutes: 15, campaign: null, net: { guests: 1 } },
+  viewFor,
+  _t: { TILES, TNAME, placements, applyPlace, scoreBoard, evalBoard, makeEnv, mkBoard, cloneBoard, code, bestPlace, remoteMoveOK },
 
   // options: { duel(2인 7×7 대결전, 기본 켬) · mk(중앙 왕국 +10) · harmony(조화 +5) }
   newGame({ players, options, rng }) {
@@ -455,7 +470,10 @@ const game = {
   mount(container, ctx) {
     const self = this, rng = ctx.rng, th = ctx.theme || {};
     const n = ctx.players.length, timers = new Set(), speech = {};
+    const net = ctx.net || null, host = net?.role === 'host', guest = net?.role === 'guest';
+    const offs = [], remote = seat => host && net.isRemote(seat);
     let s = null, dead = false, finished = false, humanSeat = -1;
+    let waiting = false, lost = !!(guest && net.lost), botTimer = null, lastRev = -1, endRes = null;
     let ui = { cell: -1, opts: [], k: 0, pick: -1 };
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem('kd-options') || '{}') || {}; } catch { saved = {}; }
@@ -497,8 +515,8 @@ const game = {
     // 공통 이펙트(아카이브가 ctx.fx로 줌). 없으면 아무것도 안 하는 대역.
     const fx = ctx.fx ? ctx.fx.scope(root) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'rect' || k === 'union' ? () => null : () => Promise.resolve()) });
     const GOLD = ['#ffd76a', '#fff3c4', '#e3b341'];
-    const seatBox = i => (ctx.players[i].human ? q('.kd-mine') : oppBox.querySelector(`.kd-opp[data-seat="${i}"]`));
-    const boardOf = i => (ctx.players[i].human ? boardBox : oppBox.querySelector(`.kd-opp[data-seat="${i}"] .kd-mini`));
+    const seatBox = i => (i === humanSeat ? q('.kd-mine') : oppBox.querySelector(`.kd-opp[data-seat="${i}"]`));
+    const boardOf = i => (i === humanSeat ? boardBox : oppBox.querySelector(`.kd-opp[data-seat="${i}"] .kd-mini`));
     // 고르기: 그 사람의 말(아바타)이 타일 위로 '톡'
     function animPick(seat, i, fromR) {
       const t = nextBox.children[i]; if (!t) return;
@@ -523,7 +541,7 @@ const game = {
     // 새 줄이 깔릴 때: 타일이 한 장씩 뒤집혀 '파라락'
     function animDeal() { [...nextBox.children].forEach((t, k) => { t.style.opacity = fx.on ? '0' : ''; later(() => { t.style.opacity = ''; fx.flip(t); fx.sfx('flip'); }, 120 + k * 110); }); }
     const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ms); timers.add(id); return id; };
-    const nameOf = seat => (ctx.players[seat].human ? '나' : ctx.players[seat].name.split(' ').pop());
+    const nameOf = seat => (seat === humanSeat ? '나' : ctx.players[seat].name.split(' ').pop());
     const colorOf = seat => ctx.players[seat].color || '#888';
 
     function log(text, cls) {
@@ -531,9 +549,10 @@ const game = {
       while (logBox.childNodes.length > 80) logBox.removeChild(logBox.firstChild);
       logBox.scrollTop = logBox.scrollHeight;
     }
-    function say(seat, key) {
-      if (ctx.players[seat].human || speech[seat]) return;
-      const t = ctx.say(seat, key); if (!t) return;
+    function say(seat, key, relayed = null) {
+      if (seat === humanSeat || ctx.players[seat].human || ctx.players[seat].remote || speech[seat]) return;
+      const t = relayed || (!guest && ctx.say(seat, key)); if (!t) return;
+      if (host) net.note('say', { seat, t });
       speech[seat] = { t, fresh: true };
       log(`「${nameOf(seat)}」 ${t}`, 'sp');
       drawOpps();
@@ -552,6 +571,7 @@ const game = {
         <button class="kd-go kd-start">왕국 건설 시작</button>`;
     }
     setupBox.onclick = e => {
+      if (guest) return;
       const o = e.target.closest('[data-o]'), d = e.target.closest('[data-d]');
       if (o) { opt[o.dataset.o] = !opt[o.dataset.o]; drawSetup(); }
       else if (d) { opt.duel = d.dataset.d === '1'; drawSetup(); }
@@ -559,18 +579,23 @@ const game = {
     };
 
     function start() {
+      if (guest || s) return;
       try { localStorage.setItem('kd-options', JSON.stringify(opt)); } catch { /* 저장 못 해도 진행 */ }
       s = self.newGame({ players: ctx.players, options: opt, rng });
       humanSeat = s.humanSeat;
+      startScreen();
+      if (host) net.publish(s);
+      animDeal();
+      ctx.players.forEach((p, i) => { if (!p.human && !p.remote) later(() => say(i, 'start'), ctx.delay(300 + i * 450)); });
+      loop(true);
+    }
+    function startScreen() {
       setupBox.hidden = true; gameBox.hidden = false;
       root.classList.toggle('kd-big', s.size === 7);
       q('.kd-sz').textContent = `${s.size}×${s.size}`;
       q('.kd-vr').textContent = '변형 규칙: ' + ([s.opts.mk ? '중앙 왕국(성이 한가운데면 +10)' : '', s.opts.harmony ? '조화(버린 타일 없이 꽉 채우면 +5)' : ''].filter(Boolean).join(' · ') || '없음');
-      log(`새 게임! ${s.size}×${s.size} 왕국, 타일 ${s.rounds * 4}장. 첫 줄은 ${s.init.map(nameOf).join(' → ')} 순서로 고릅니다.`);
+      log(`새 게임! ${s.size}×${s.size} 왕국, 타일 ${s.rounds * 4}장.` + (s.init ? ` 첫 줄은 ${s.init.map(nameOf).join(' → ')} 순서로 고릅니다.` : ''));
       draw();
-      animDeal();
-      ctx.players.forEach((p, i) => { if (!p.human) later(() => say(i, 'start'), ctx.delay(300 + i * 450)); });
-      loop(true);
     }
 
     // ----- 그리기 -----
@@ -643,7 +668,7 @@ const game = {
       const sc = quickScores(s);
       const turn = s.over ? -1 : seatNow(s);
       oppBox.className = 'kd-opps n' + (n - 1);
-      oppBox.replaceChildren(...ctx.players.filter(p => !p.human).map(p => {
+      oppBox.replaceChildren(...ctx.players.filter(p => p.seat !== humanSeat).map(p => {
         const i = p.seat, card = el('div', 'kd-opp' + (turn === i ? ' turn' : ''));
         card.dataset.seat = i;
         const head = el('div', 'kd-oh'), av = el('span', 'kd-av'); av.style.setProperty('--pc', colorOf(i)); av.append(ctx.avatar(i, 'css'));
@@ -656,12 +681,12 @@ const game = {
         return card;
       }));
     }
-    function myLegal() { return s.phase === 'place' && !s.over && seatNow(s) === humanSeat ? placements(s.boards[humanSeat], s.size, s.prev[s.step].id) : []; }
+    function myLegal() { return !waiting && !lost && s.phase === 'place' && !s.over && seatNow(s) === humanSeat ? placements(s.boards[humanSeat], s.size, s.prev[s.step].id) : []; }
     const cellsOf = m => { const W = 2 * s.size - 1; return [m.y * W + m.x, (m.y + DY[m.d]) * W + m.x + DX[m.d]]; };
 
     function draw() {
       if (!s) return;
-      const turn = s.over ? -1 : seatNow(s), mine = turn === humanSeat, b = s.boards[humanSeat];
+      const turn = s.over ? -1 : seatNow(s), mine = turn === humanSeat && !waiting && !lost, b = s.boards[humanSeat];
       const now = scoreBoard(b, s.size, s.opts);
       q('.kd-round').textContent = s.over ? '게임 종료' : `라운드 ${s.round} / ${s.rounds} · 남은 타일 ${s.deck.length}장`;
       q('.kd-badges').textContent = [s.opts.mk ? '중앙 왕국' : '', s.opts.harmony ? '조화' : ''].filter(Boolean).join(' · ');
@@ -693,6 +718,7 @@ const game = {
       dock.replaceChildren();
       dock.className = 'kd-dock' + (mine ? ' mine' : '');
       if (s.over) { dock.append(el('div', 'kd-dmsg', '게임이 끝났어요.')); return; }
+      if (lost || waiting) { dock.append(el('div', 'kd-dmsg', lost ? '방장과 연결이 끊겼어요.' : '방장 응답 대기 중…')); return; }
       if (!mine) { dock.append(el('div', 'kd-dmsg', `${nameOf(turn)} ${s.phase === 'pick' ? '타일 고르는 중…' : '타일 놓는 중…'}`)); return; }
       if (s.phase === 'place') {
         const id = s.prev[s.step].id, m = ui.opts[ui.k];
@@ -727,12 +753,22 @@ const game = {
 
     // ----- 진행 -----
     function step(seat, move, reason) {
+      if (dead || !s || s.over || seatNow(s) !== seat) return;
+      if (guest) {
+        if (!waiting && !lost && seat === humanSeat && remoteMoveOK(s, seat, move)) {
+          waiting = true;
+          if (!net.move(move)) { waiting = false; log('행동을 보내지 못했어요.', 'bad'); }
+          draw();
+        }
+        return;
+      }
       const before = quickScores(s), wasLeader = before.indexOf(Math.max(...before));
       const phase = s.phase, id = phase === 'pick' ? s.line[move.i].id : s.prev[s.step].id;
       const srcEl = phase === 'place' ? prevBox.children[s.step] : null, srcR = srcEl && fx.rect(srcEl), srcNode = srcEl && srcEl.cloneNode(true);
       if (srcNode) srcNode.classList.remove('now', 'done');
       const roundBefore = s.round;
       self.applyMove(s, move);
+      if (host) net.publish(s);
       ui = { cell: -1, opts: [], k: 0, pick: -1 };
       const after = quickScores(s), gain = after[seat] - before[seat];
       if (phase === 'pick') {
@@ -755,14 +791,70 @@ const game = {
       loop();
     }
     function loop(first) {
-      if (dead || s.over) return;
+      if (guest || dead || !s || s.over || botTimer != null) return;
       const seat = seatNow(s), p = ctx.players[seat];
-      if (p.human) return;
-      later(() => {
+      if (p.human || remote(seat)) return;
+      botTimer = later(() => {
+        botTimer = null;
+        if (dead || s.over || seatNow(s) !== seat || remote(seat)) return;
         const ch = self.botChoose(s, p.traits, rng, { seat, rivalSeats: p.rivalSeats, allySeats: p.allySeats });
         step(seat, ch.move, ch.reason);
       }, ctx.delay(first ? 2200 : s.phase === 'pick' ? 750 : 950));
     }
+
+    // 손님은 방장 상태로만 화면을 갱신한다. 같은 rev의 재전송은 다시 연출하지 않는다.
+    function receiveView(v, rev) {
+      if (dead || !v || rev <= lastRev) return;
+      const consecutive = rev === lastRev + 1;
+      lastRev = rev; waiting = false;
+      if (v.setup) {
+        setupBox.innerHTML = '<h3>킹도미노 Wi-Fi</h3><p class="kd-sub">방장이 게임 규칙을 고르는 중이에요.</p>';
+        return;
+      }
+      const old = s, oldScores = old && quickScores(old);
+      const oldTile = old && !old.over && old.phase === 'place' ? prevBox.children[old.step] : null;
+      const srcR = oldTile && fx.rect(oldTile), srcNode = oldTile && oldTile.cloneNode(true);
+      s = v; humanSeat = net.seat;
+      ui = { cell: -1, opts: [], k: 0, pick: -1 };
+      if (!old) { startScreen(); if (!s.over) animDeal(); }
+      else {
+        draw();
+        const a = s.last;
+        if (a && consecutive) {
+          const gain = quickScores(s)[a.seat] - oldScores[a.seat];
+          if (a.kind === 'pick') {
+            log(`${nameOf(a.seat)}: ${a.id}번 타일 선택`);
+            const i = s.line?.findIndex(e => e.id === a.id && e.seat === a.seat) ?? -1;
+            if (i >= 0) animPick(a.seat, i);
+          } else if (a.kind === 'discard') {
+            log(`${nameOf(a.seat)}: ${a.id}번 타일을 놓을 곳이 없어 버림`, 'bad');
+            animPlace(a.seat, srcR, srcNode, gain, true);
+          } else {
+            log(`${nameOf(a.seat)}: ${a.id}번 타일 배치 (${gain >= 0 ? '+' : ''}${gain}점)`);
+            animPlace(a.seat, srcR, srcNode, gain, false);
+          }
+          if (s.round !== old.round && s.line) animDeal();
+        }
+      }
+      if (s.over) finish();
+    }
+    if (host) offs.push(net.onMove((seat, move) => {
+      if (!remote(seat) || !remoteMoveOK(s, seat, move)) return false;
+      step(seat, move, 'remote'); return true;
+    }), net.on('lost', () => loop()));
+    if (guest) offs.push(net.on('view', receiveView),
+      net.on('reject', () => { waiting = false; if (s) draw(); }),
+      net.on('note', (type, d) => {
+        if (s && type === 'say' && d && Number.isInteger(d.seat) && ctx.players[d.seat]) {
+          delete speech[d.seat]; say(d.seat, null, String(d.t || '').slice(0, 200));
+        }
+      }),
+      net.on('end', r => { endRes = r; if (s?.over) finish(); }),
+      net.on('lost', () => {
+        lost = true; waiting = false;
+        if (s && !s.over) { log('방장과 연결이 끊겼어요.', 'bad'); draw(); }
+        else if (!s) setupBox.textContent = '방장과 연결이 끊겼어요. 나가기를 눌러 주세요.';
+      }));
 
     function kingdomPanel(seat, title) {
       const d = scoreBoard(s.boards[seat], s.size, s.opts), box = el('div', 'kd-kp');
@@ -786,14 +878,15 @@ const game = {
     }
     function finish() {
       if (finished) return; finished = true;
-      const res = self.result(s), best = res.ranking[0].score, last = res.ranking[res.ranking.length - 1];
-      res.ranking.forEach(r => { if (ctx.players[r.seat].human) return; if (r.rank === 1) say(r.seat, 'win'); else if (r.seat === last.seat) say(r.seat, 'lose'); });
+      const res = guest && endRes ? endRes : self.result(s), best = res.ranking[0].score, last = res.ranking[res.ranking.length - 1];
+      if (host) net.end(res);
+      res.ranking.forEach(r => { if (guest || ctx.players[r.seat].human || ctx.players[r.seat].remote) return; if (r.rank === 1) say(r.seat, 'win'); else if (r.seat === last.seat) say(r.seat, 'lose'); });
       log(res.ranking[0].seat === humanSeat ? `당신의 승리! ${best}점` : `${nameOf(res.ranking[0].seat)} 승리 · ${best}점`);
       later(() => { res.ranking.filter(r => r.rank === 1).forEach(r => { const b = seatBox(r.seat); fx.burst(b, { n: 18, color: GOLD, spread: 90 }); fx.glow(b); }); fx.sfx(res.ranking.find(r => r.seat === humanSeat).rank === 1 ? 'win' : 'lose'); }, 500);
       later(() => {
         const title = el('h3', 'kd-ft', res.ranking.find(r => r.seat === humanSeat).rank === 1 ? '왕국 완성 — 승리!' : '왕국 완성');
         const rows = res.ranking.map(r => { const w = el('div', 'kd-fr' + (r.rank === 1 ? ' first' : '')); w.append(el('i', '', `${r.rank}위`), kingdomPanel(r.seat, r.seat === humanSeat ? '내 왕국' : null)); return w; });
-        const done = el('button', 'kd-go kd-finish', '기록 저장하고 마치기'); done.dataset.a = 'finish';
+        const done = el('button', 'kd-go kd-finish', guest ? '마치기' : '기록 저장하고 마치기'); done.dataset.a = 'finish';
         openOv(title, ...rows, done);
         ov._res = res;
       }, ctx.delay(1400));
@@ -812,13 +905,13 @@ const game = {
       ui.cell = i; ui.opts = here.map(h => h.m); ui.k = 0; draw();
     };
     nextBox.onclick = e => {
-      const t = e.target.closest('.kd-tile.free'); if (!t || !s || s.over || seatNow(s) !== humanSeat || s.phase !== 'pick') return;
+      const t = e.target.closest('.kd-tile.free'); if (!t || !s || s.over || waiting || lost || seatNow(s) !== humanSeat || s.phase !== 'pick') return;
       const i = +t.dataset.i;
       if (ui.pick === i) return step(humanSeat, { t: 'pick', i }, 'human');     // 같은 타일을 한 번 더 누르면 확정
       ui.pick = i; draw();
     };
     dock.onclick = e => {
-      const a = e.target.closest('[data-a]'); if (!a || a.disabled || !s || s.over || seatNow(s) !== humanSeat) return;
+      const a = e.target.closest('[data-a]'); if (!a || a.disabled || !s || s.over || waiting || lost || seatNow(s) !== humanSeat) return;
       const k = a.dataset.a;
       if (k === 'rot' && ui.opts.length > 1) { ui.k = (ui.k + 1) % ui.opts.length; draw(); }
       else if (k === 'place' && ui.opts[ui.k]) step(humanSeat, ui.opts[ui.k], 'human');
@@ -833,8 +926,15 @@ const game = {
       else if ((a && a.dataset.a === 'close') || (e.target === ov && !finished)) { ov.hidden = true; ov.replaceChildren(); }
     };
 
-    drawSetup();
-    return { destroy() { dead = true; timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(x => x.remove()); } };
+    if (guest) {
+      if (lost) setupBox.textContent = '방장과 연결이 끊겼어요. 나가기를 눌러 주세요.';
+      else receiveView(net.view, net.rev);
+    } else {
+      drawSetup();
+      // 손님 연결의 첫 화면 제한 시간 전에 규칙 선택 대기 상태부터 보낸다.
+      if (host) net.publish({ setup: true, n });
+    }
+    return { destroy() { dead = true; offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(x => x.remove()); } };
   }
 };
 export default game;
