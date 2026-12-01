@@ -260,9 +260,25 @@ function chooseNoble(s, seat) {
   return { move: { t: 'noble', k: best }, reason: 'pick' };
 }
 
+// Wi-Fi: 덱 순서와 상대의 비공개 예약 카드 ID를 보내지 않는다.
+function viewFor(s, seat) {
+  const v = JSON.parse(JSON.stringify(s));
+  v.humanSeat = seat;
+  v.decks = s.decks.map(d => Array(d.length).fill(null));
+  v.players.forEach((p, i) => {
+    if (i !== seat) p.res = p.res.map(r => r.open ? r : { id: null, open: false, lv: CARDS[r.id].lv });
+  });
+  if (v.last?.t === 'res' && !v.last.open && v.last.seat !== seat) v.last.id = null;
+  return v;
+}
+function remoteMoveOK(s, seat, m) {
+  return !!s && !s.over && s.turn === seat && !!m && game.legalMoves(s).some(x => same(x, m));
+}
+
 const game = {
-  meta: { id: 'splendor', name: '스플렌더', version: '1.0.0', players: { min: 2, max: 4 }, minutes: 25, campaign: null, autosave: { schema: 1 } },
-  _t: { CARDS, NOBLES, bonusOf, pointsOf, tokTotal, shortOf, canAfford, actMoves, botParams },
+  meta: { id: 'splendor', name: '스플렌더', version: '1.1.0', players: { min: 2, max: 4 }, minutes: 25, campaign: null, autosave: { schema: 1 }, net: { guests: 1 } },
+  viewFor,
+  _t: { CARDS, NOBLES, bonusOf, pointsOf, tokTotal, shortOf, canAfford, actMoves, botParams, remoteMoveOK },
 
   newGame({ players, rng }) {
     const n = players.length, g = GEMS_BY_N[n];
@@ -340,10 +356,13 @@ function validState(st, n) {
 function mountSplendor(self, container, ctx) {
   const rng = ctx.rng, th = ctx.theme || {}, n = ctx.players.length;
   const timers = new Set(), speech = {}, logs = [];
-  let dead = false, finished = false, lock = false;
-  const resumed = validState(ctx.resumeState, n) && ctx.players[ctx.resumeState.humanSeat] && ctx.players[ctx.resumeState.humanSeat].human;
-  const s = resumed ? ctx.resumeState : self.newGame({ players: ctx.players, rng });
-  const hs = s.humanSeat;
+  const net = ctx.net || null, host = net?.role === 'host', guest = net?.role === 'guest';
+  const offs = [], remote = seat => host && net.isRemote(seat);
+  let dead = false, finished = false, lock = false, waiting = false, lost = !!(guest && net.lost), botTimer = null;
+  let lastRev = guest ? net.rev : -1, endRes = null;
+  const resumed = !net && validState(ctx.resumeState, n) && ctx.players[ctx.resumeState.humanSeat] && ctx.players[ctx.resumeState.humanSeat].human;
+  let s = guest ? net.view : resumed ? ctx.resumeState : self.newGame({ players: ctx.players, rng });
+  const hs = guest ? net.seat : s.humanSeat;
   let sel = { gems: [], card: null };
   let prevTable = new Set(s.table.flat());
 
@@ -371,7 +390,7 @@ function mountSplendor(self, container, ctx) {
   // PC(큰 화면): 카드·패널·글자를 화면 크기에 비례해 함께 키운다(--k)
   const fit = () => { const k = Math.max(0.85, Math.min(3, Math.min(innerHeight / 780, innerWidth / 1300))); root.style.setProperty('--k', k.toFixed(3)); };
   fit(); window.addEventListener('resize', fit);
-  const myTurn = () => !s.over && s.turn === hs;
+  const myTurn = () => !s.over && s.turn === hs && !waiting && !lost;
   const P = seat => s.players[seat];
 
   // ----- 연출: 앱 공통 이펙트 도구(ctx.fx) — 설정의 움직임·효과음·진동 켜기/끄기를 그대로 따른다 -----
@@ -426,7 +445,7 @@ function mountSplendor(self, container, ctx) {
     }).join('');
   }
   function drawOpps() {
-    const opp = ctx.players.filter(p => !p.human);
+    const opp = ctx.players.filter(p => p.seat !== hs);
     oppBox.className = 'sp-opps n' + opp.length;
     oppBox.innerHTML = opp.map(pl => {
       const i = pl.seat, p = P(i), sp = speech[i];
@@ -487,6 +506,7 @@ function mountSplendor(self, container, ctx) {
     const msg = (b, sm) => `<div data-skin="panel" class="sp-msg"><b>${b}</b>${sm ? `<small>${sm}</small>` : ''}</div>`;
     const btn = (a, label, on = true, cls = '') => `<button data-skin="button" class="sp-btn ${cls}" data-a="${a}"${on ? '' : ' disabled'}>${label}</button>`;
     if (s.over) parts.push(msg('게임이 끝났어요'));
+    else if (lost || waiting) parts.push(msg(lost ? '방장과 연결이 끊겼어요.' : '방장 응답 대기 중…'));
     else if (!myTurn()) parts.push(msg(`${nameOf(s.turn)} ${s.phase === 'discard' ? '보석 반납 중…' : '생각 중…'}`, s.last && s.last.seat !== hs ? lastText(s.last) : ''));
     else if (s.phase === 'discard') parts.push(msg(`보석이 10개를 넘었어요 · ${tokTotal(P(hs)) - 10}개 반납`, '아래 내 보석을 눌러 돌려주세요'));
     else if (s.phase === 'noble') parts.push(msg('귀족 둘 이상이 방문하려 해요'), btn('noble', '귀족 고르기', true, 'go'));
@@ -565,9 +585,10 @@ function mountSplendor(self, container, ctx) {
     return '';
   }
   function log(t, cls = '') { logs.push({ t, cls }); if (logs.length > 120) logs.shift(); }
-  function say(seat, key) {
-    if (ctx.players[seat].human || speech[seat]) return;
-    const t = ctx.say(seat, key); if (!t) return;
+  function say(seat, key, relayed = null) {
+    if (seat === hs || ctx.players[seat].human || ctx.players[seat].remote || speech[seat]) return;
+    const t = relayed || (!guest && ctx.say(seat, key)); if (!t) return;
+    if (host) net.note('say', { seat, t });
     speech[seat] = { t, fresh: true };
     log(`「${nameOf(seat)}」 ${t}`, 'sp');
     drawOpps();
@@ -577,7 +598,13 @@ function mountSplendor(self, container, ctx) {
   // ----- 진행 -----
   function rectSel(sel2) { for (const e of root.querySelectorAll(sel2)) { const r = e.getBoundingClientRect(); if (r.width > 0) return r; } return null; }   // 모바일/PC에서 서로 다른 덱 표시 중 보이는 쪽
   function step(seat, move, reason) {
-    if (s.over) return;
+    if (dead || s.over || s.turn !== seat) return;
+    if (guest) {
+      if (!myTurn() || seat !== hs || !isLegal(move)) return;
+      waiting = true; ov.hidden = true;
+      if (!net.move(move)) { waiting = false; toast('행동을 보내지 못했어요'); }
+      draw(); return;
+    }
     // 연출용: 수를 두기 전 위치를 기억
     let from = null, html = '', gemRects = [];
     if (move.t === 'take' || move.t === 'take2') gemRects = (move.t === 'take' ? move.g : [move.c, move.c]).map(c => rectSel(`.sp-tok[data-g="${c}"]`));
@@ -588,6 +615,7 @@ function mountSplendor(self, container, ctx) {
     const before = s.players.map(pointsOf), leader = before.indexOf(Math.max(...before));
     const phase = s.phase, wasEnding = s.ending;
     self.applyMove(s, move);
+    if (host) net.publish(s);
     sel = { gems: [], card: null };
     const after = s.players.map(pointsOf);
     if (!s.over && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
@@ -615,20 +643,75 @@ function mountSplendor(self, container, ctx) {
     loop();
   }
   function loop(first) {
-    if (dead || s.over) return;
+    if (dead || s.over || botTimer != null) return;
     const seat = s.turn, p = ctx.players[seat];
-    if (p.human) { if (s.phase === 'noble') openNoble(); else if (s.phase === 'act' && fx) fx.buzz(12); return; }
+    if (seat === hs) { if (!myTurn()) return; if (s.phase === 'noble') openNoble(); else if (s.phase === 'act' && fx) fx.buzz(12); return; }
+    if (guest || remote(seat)) return;
     const wait = first ? 1800 : s.phase === 'act' ? 950 : 380;
-    later(() => {
+    botTimer = later(() => {
+      botTimer = null;
+      if (dead || s.over || s.turn !== seat || remote(seat)) return;
       const ch = self.botChoose(s, p.traits, rng, { seat, rivalSeats: p.rivalSeats, allySeats: p.allySeats });
       step(seat, ch.move, ch.reason);
     }, ctx.delay(wait));
   }
+
+  // 손님: 이전 공개 뷰와 새 뷰로 연출한다. 비공개 덱의 예약은 뒷면만 그린다.
+  function receiveView(v, rev) {
+    if (dead || !v || rev <= lastRev) return;
+    const old = s, consecutive = rev === lastRev + 1 && v.moves === old.moves + 1;
+    lastRev = rev; waiting = false;
+    const L = v.last;
+    let from = null, html = '', gemRects = [], goldRect = null;
+    if (consecutive && old.phase === 'act' && L) {
+      if (L.t === 'take') gemRects = L.g.map(c => rectSel(`.sp-tok[data-g="${c}"]`));
+      if (L.t === 'buy' || L.t === 'res') {
+        if (L.t === 'res' && !L.open) {
+          from = rectSel(`[data-d="${L.lv}"]`); html = backHTML(L.lv);
+        } else if (L.t === 'buy' && L.from === 'res') {
+          const r = old.players[L.seat].res.findIndex(x => x.id === L.id);
+          from = L.seat === hs && r >= 0 ? rectSel(`[data-r="${r}"]`) : rectSel(`.sp-opp[data-seat="${L.seat}"]`);
+          html = cardHTML(L.id);
+        } else {
+          from = rectSel(`[data-id="${L.id}"]`); html = cardHTML(L.id);
+        }
+        if (L.t === 'res' && L.gold) goldRect = rectSel('.sp-tok[data-g="5"]');
+      }
+    }
+    s = v; sel = { gems: [], card: null }; ov.hidden = true; ov.innerHTML = '';
+    draw();
+    if (consecutive) {
+      if (old.phase === 'act' && L) {
+        log(`${nameOf(L.seat)}: ${lastText(L)}`);
+        if (L.t === 'take') { SFX.take(); gemRects.forEach((r, k) => fly(r, gem(L.g[k], 'sp-flygem'), L.seat, k * 90, true)); }
+        if (L.t === 'buy') { SFX.buy(); fly(from, html, L.seat); if (CARDS[L.id].pts) later(() => floatText(L.seat, '+' + CARDS[L.id].pts), ctx.delay(500)); }
+        if (L.t === 'res') { SFX.res(); fly(from, html, L.seat); if (L.gold) fly(goldRect, gem(5, 'sp-flygem'), L.seat, 150, true); }
+      }
+      for (const f of s.fx) {
+        if (f.t === 'discard') log(`${nameOf(f.seat)}: ${GNAME[f.c]} 반납`, 'dim');
+        if (f.t === 'noble') { log(`${nameOf(f.seat)}: 귀족 방문 (+3점)`, 'good'); SFX.noble(); floatText(f.seat, '+3 귀족'); }
+        if (f.t === 'ending') { log('15점 도달 — 마지막 라운드!', 'good'); toast('15점 도달 — 마지막 라운드!', 'red'); }
+      }
+    }
+    if (s.over) finish(); else loop();
+  }
+  if (host) offs.push(net.onMove((seat, move) => {
+    if (!remote(seat) || !remoteMoveOK(s, seat, move)) return false;
+    step(seat, move, 'remote'); return true;
+  }), net.on('lost', () => loop()));
+  if (guest) offs.push(net.on('view', receiveView),
+    net.on('reject', () => { waiting = false; sel = { gems: [], card: null }; draw(); loop(); }),
+    net.on('note', (type, d) => {
+      if (type === 'say' && d && Number.isInteger(d.seat) && ctx.players[d.seat]) { delete speech[d.seat]; say(d.seat, null, String(d.t || '').slice(0, 200)); }
+    }),
+    net.on('end', r => { endRes = r; if (s.over) finish(); }),
+    net.on('lost', () => { lost = true; waiting = false; if (!s.over) { sel = { gems: [], card: null }; ov.hidden = true; draw(); } }));
   function finish() {
     if (finished) return; finished = true;
     if (ctx.clearAutosave) ctx.clearAutosave();
-    const res = self.result(s), meRank = res.ranking.find(r => r.seat === hs).rank, last = res.ranking[res.ranking.length - 1];
-    res.ranking.forEach(r => { if (ctx.players[r.seat].human) return; if (r.rank === 1) say(r.seat, 'win'); else if (r.seat === last.seat) say(r.seat, 'lose'); });
+    const res = guest && endRes ? endRes : self.result(s), meRank = res.ranking.find(r => r.seat === hs).rank, last = res.ranking[res.ranking.length - 1];
+    if (host) net.end(res);
+    res.ranking.forEach(r => { if (guest || ctx.players[r.seat].human || ctx.players[r.seat].remote) return; if (r.rank === 1) say(r.seat, 'win'); else if (r.seat === last.seat) say(r.seat, 'lose'); });
     log(meRank === 1 ? '당신의 승리!' : `${nameOf(res.ranking[0].seat)} 승리`, 'good');
     later(() => {
       if (meRank === 1) { SFX.win(); confetti(); } else SFX.lose();
@@ -637,7 +720,7 @@ function mountSplendor(self, container, ctx) {
         return `<div class="sp-fr${r.rank === 1 ? ' first' : ''}" style="--pc:${colorOf(r.seat)}"><i>${r.rank}위</i><span class="sp-av" data-av="${r.seat}"></span>
           <div class="sp-fi"><b>${r.seat === hs ? '나' : nameOf(r.seat)}</b><small>카드 ${p.cards.length} · 귀족 ${p.nobles.length} · 보너스 ${b.map((v, i) => `<em class="sp-k${i}">${v}</em>`).join('')}</small></div><span class="sp-fp">${r.score}<small>점</small></span></div>`;
       }).join('');
-      openOv(`<h3 class="sp-ft">${meRank === 1 ? '승리!' : `${meRank}위`}</h3><p class="sp-fs">${s.round}라운드 · 점수가 같으면 카드가 적은 쪽이 앞</p>${rows}<button data-skin="button" class="sp-btn go wide" data-a="finish">기록 저장하고 마치기</button>`, true);
+      openOv(`<h3 class="sp-ft">${meRank === 1 ? '승리!' : `${meRank}위`}</h3><p class="sp-fs">${s.round}라운드 · 점수가 같으면 카드가 적은 쪽이 앞</p>${rows}<button data-skin="button" class="sp-btn go wide" data-a="finish">${guest ? '마치기' : '기록 저장하고 마치기'}</button>`, true);
       ov._res = res;
     }, ctx.delay(1500));
   }
@@ -649,7 +732,7 @@ function mountSplendor(self, container, ctx) {
   }
   function openOpp(seat) {
     const p = P(seat), mine = seat === hs;
-    const res = p.res.map(x => (x.open || mine ? cardHTML(x.id) : backHTML(CARDS[x.id].lv, null))).join('') || '<span class="sp-dim">없음</span>';
+    const res = p.res.map(x => (x.open || mine ? cardHTML(x.id) : backHTML(x.lv ?? CARDS[x.id].lv, null))).join('') || '<span class="sp-dim">없음</span>';
     const cards = [0, 1, 2, 3, 4].map(c => { const ids = p.cards.filter(id => CARDS[id].col === c); return ids.length ? `<div class="sp-stack">${ids.map(id => cardHTML(id, { cls: ' sp-tiny' })).join('')}</div>` : ''; }).join('') || '<span class="sp-dim">아직 없음</span>';
     openOv(`<div class="sp-dh" style="--pc:${colorOf(seat)}"><span class="sp-av" data-av="${seat}"></span><b>${mine ? '나' : nameOf(seat)}</b><span class="sp-fp">${pointsOf(p)}<small>점</small></span></div>
       <div class="sp-cols big">${cellsHTML(seat)}</div>
@@ -697,7 +780,7 @@ function mountSplendor(self, container, ctx) {
       if (k === 'rules') return openRules();
       if (k === 'close') { ov.hidden = true; ov.innerHTML = ''; return; }
       if (k === 'finish') { a.disabled = true; ov.hidden = true; ctx.finish(ov._res); return; }
-      if (k === 'noble') return openNoble();
+      if (k === 'noble' && myTurn() && s.phase === 'noble') return openNoble();
       if (k === 'zoom' && sel.card && sel.card.k !== 'd') return openOv(`<div class="sp-zoom">${cardHTML(srcCard(sel.card), { bonus: bonusOf(P(hs)) })}</div>`);
       if (k === 'cancel') { sel = { gems: [], card: null }; return draw(); }
       if (k === 'take') return humanMove(gemsMove());
@@ -733,10 +816,11 @@ function mountSplendor(self, container, ctx) {
   // ----- 시작 -----
   log(resumed ? `이어서 하기 · 라운드 ${s.round}` : `새 게임! ${n}인 · 보석 ${GEMS_BY_N[n]}개씩 · 귀족 ${n + 1}명. ${nameOf(0)}부터 시작합니다.`);
   draw();
-  if (!resumed) ctx.players.forEach((p, i) => { if (!p.human) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
-  if (!resumed && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
-  loop(true);
-  return { destroy() { dead = true; window.removeEventListener('resize', fit); timers.forEach(clearTimeout); timers.clear(); } };
+  if (host) net.publish(s);
+  if (!resumed && !guest) ctx.players.forEach((p, i) => { if (!p.human && !p.remote) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
+  if (!resumed && !guest && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
+  if (s.over) finish(); else loop(true);
+  return { destroy() { dead = true; offs.forEach(f => { try { f(); } catch {} }); window.removeEventListener('resize', fit); timers.forEach(clearTimeout); timers.clear(); } };
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
