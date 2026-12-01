@@ -83,7 +83,9 @@ SoundHook.say = (game, id, opts) => say(game, id, opts || {});
 SoundHook.voiceChanged = () => { if (S.vg) S.vg.gain.value = fxPrefs.voiceVol; };
 
 // ---------- 설정 화면 ----------
-const ACCEPT = 'audio/*,.mp3,.ogg,.wav,.m4a,.aac,.opus,.flac,.zip,application/zip,.json,application/json';
+// 파일 고르기 칸에 종류 거르기(accept)를 걸지 않는다: 안드로이드는 .json·.zip·소리 파일을 '알 수 없는 파일'로 적어 두는 경우가 많아
+// 거르면 회색으로 막히거나 아예 안 보인다(58MB 자산 JSON이 안 보이던 문제). 고른 뒤 내용으로 형식을 판단한다.
+const ACCEPT = '';
 const mkCtx = (app, defaultScope = 'all') => ({
   gameIds: app.allGames.map(g => g.id), defaultScope,
   slotsOf: sc => new Set(listOf(sc).slots.map(s => s.id)),
@@ -113,12 +115,12 @@ export function openSoundManager(app, scope, title) {
     const own = await listScope(app.storage, scope), inh = scope === 'all' ? new Map() : await listScope(app.storage, 'all');
     const filled = def => own.has(def.id) || (!def.own && inh.has(def.id));
     const total = list.slots.length, got = list.slots.filter(filled).length;
-    const bulk = h('input', { type: 'file', multiple: true, accept: ACCEPT, style: 'display:none', id: 'soundBulk', onchange: async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; stopPrev(); try { await runImport(app, fs, scope); } catch (err) { toast(err.message); } redraw(); } });
+    const bulk = h('input', { type: 'file', multiple: true, style: 'display:none', id: 'soundBulk', onchange: async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; stopPrev(); try { await runImport(app, fs, scope); } catch (err) { toast(err.message); } redraw(); } });
     const groups = list.groups.map(g => {
       const slots = list.slots.filter(s => s.group === g.id);
       const rows = slots.map(def => {
         const rec = own.get(def.id), via = !rec && scope !== 'all' ? inh.get(def.id) : null, shown = rec || via, bgm = isBgmKind(def.kind);
-        const inp = h('input', { type: 'file', multiple: !bgm, accept: ACCEPT.replace(',.zip,application/zip,.json,application/json', ''), style: 'display:none', onchange: async e => {
+        const inp = h('input', { type: 'file', multiple: !bgm, style: 'display:none', onchange: async e => {
           const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; stopPrev();
           try { await putSlotFiles(app.storage, scope, def.id, fs, { append: !bgm, kind: def.kind }); await reload(); toast('저장했어요'); } catch (err) { toast(err.message); }
           redraw();
@@ -216,11 +218,11 @@ export async function runAssetImport(app, files, defaultScope = 'all') {
 export async function soundPackCard(app) {
   const all = await listAll(app.storage);
   const files = all.reduce((a, x) => a + x.rec.files.length, 0), bytes = all.reduce((a, x) => a + x.rec.files.reduce((b, f) => b + (f.size || 0), 0), 0);
-  const pin = h('input', { type: 'file', multiple: true, accept: ACCEPT, style: 'display:none', id: 'packFile', onchange: async e => {
+  const pin = h('input', { type: 'file', multiple: true, style: 'display:none', id: 'packFile', onchange: async e => {
     const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
     try { await runAssetImport(app, fs, 'all'); app.render(); } catch (err) { toast(err.message); }
   } });
-  const old = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none', id: 'bgmFile', onchange: async e => {
+  const old = h('input', { type: 'file', style: 'display:none', id: 'bgmFile', onchange: async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try { await runAssetImport(app, [f], 'all'); app.render(); } catch (err) { toast(err.message); }
   } });

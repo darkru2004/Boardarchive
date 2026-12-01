@@ -17,7 +17,7 @@ export function pkgShell(doc, { title, note }) {
   const h3 = $('h3', '', title);
   const n = $('div', 'muted', note); n.style.margin = '6px 0';
   const status = $('small', 'muted', '게임 패키지 확인 중…'); status.setAttribute('role', 'status'); status.style.display = 'block'; status.style.margin = '6px 0 10px';
-  const input = $('input'); input.type = 'file'; input.accept = 'application/json,.json'; input.hidden = true;
+  const input = $('input'); input.type = 'file'; input.hidden = true;
   const row = $('div', 'row');
   const btn = (cls, text, sub) => { const b = $('button', cls); b.type = 'button'; b.append(text); if (sub) b.append($('small', '', sub)); return b; };
   const load = btn('btn', '게임 패키지 가져오기');

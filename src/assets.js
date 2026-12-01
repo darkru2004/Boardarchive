@@ -8,7 +8,7 @@ const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0');
 
 export function assetCard(app, plainName) {
   const fin = h('input', { type: 'file', multiple: true, id: 'assetFile', style: 'display:none',
-    accept: '.json,application/json,.zip,application/zip,audio/*,.mp3,.ogg,.wav,.m4a,.aac,.opus,.flac', onchange: async e => {
+    onchange: async e => {
       const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
       try { await runAssetImport(app, fs, 'all'); app.render(); } catch (err) { toast(err.message); }
     } });

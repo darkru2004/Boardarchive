@@ -266,7 +266,7 @@ export async function settingsView(app, root) {
   try { const e = await navigator.storage.estimate(); usage = `${(e.usage / 1024).toFixed(0)}KB 사용`; } catch { usage = '확인 불가'; }
 
   const importBox = h('div', { id: 'importBox' });
-  const fileIn = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none', id: 'importFile', onchange: async e => {
+  const fileIn = h('input', { type: 'file', style: 'display:none', id: 'importFile', onchange: async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try {
       const obj = migrateBackup(parseBackup(await f.text()));
@@ -313,7 +313,7 @@ export async function settingsView(app, root) {
   const fonts = await listFonts(app.storage), fprefs = await loadPrefs(app.storage);
   await Promise.all(fonts.map(f => ensureFace(app, f.id)));   // 목록 미리보기용
   const b64 = buf => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
-  const fontIn = h('input', { type: 'file', accept: '.ttf,.otf,.woff,.woff2', multiple: true, style: 'display:none', id: 'fontFile', onchange: async e => {
+  const fontIn = h('input', { type: 'file', multiple: true, style: 'display:none', id: 'fontFile', onchange: async e => {
     const files = [...e.target.files]; e.target.value = ''; let ok = 0;
     for (const f of files) {
       const ext = (f.name.split('.').pop() || '').toLowerCase();
@@ -344,7 +344,7 @@ export async function settingsView(app, root) {
     fontIn));
   P.deco.append(h('h2', {}, 'Frames', h('small', {}, 'UI 틀')), skinCard(app, app.games, plainName));
   // 이미지만 백업(초상화·게임 타이틀·카드 그림)
-  const imgIn = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none', id: 'imagesFile', onchange: async e => {
+  const imgIn = h('input', { type: 'file', style: 'display:none', id: 'imagesFile', onchange: async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try { await runAssetImport(app, [f], 'all'); app.render(); } catch (err) { toast(err.message); }   // 예전 이미지 JSON·자산 JSON 모두
   } });
