@@ -435,3 +435,40 @@ body:not(.playing) #nav a.on:before{display:none}
   .archive-shell .archive-hero{gap:12px}
   .archive-shell .archive-join{flex-direction:column;align-items:flex-start;gap:3px}
 }
+
+
+/* Private imported archive artwork. Missing slots retain the CSS-only UI. */
+html.aa-bg-main body:not(.playing):not(.immersive){background:linear-gradient(#101c2a44,#101c2a66),var(--aa-bg-main) center/1024px repeat;background-attachment:fixed}
+html.aa-texture-panel body:not(.playing) #nav{background:linear-gradient(#14223355,#14223366),var(--aa-texture-panel) center/512px repeat}
+html.aa-texture-panel .archive-shell .archive-setup-sheet{background:linear-gradient(#18293b44,#18293b55),var(--aa-texture-panel) center/512px repeat}
+html.aa-banner-mobile .archive-hero{background:linear-gradient(90deg,#0b1727bb,#0b17274d 65%,#0b172780),var(--aa-banner-mobile) center/cover no-repeat;min-height:142px}
+html.aa-logo-wide .archive-hero h1{background:var(--aa-logo-wide) left center/contain no-repeat;color:transparent;font-size:0;width:min(100%,380px);aspect-ratio:3/1;margin:4px 0}
+html.aa-logo-wide .archive-hero .archive-kicker{display:none}
+html.aa-logo-wide .archive-hero p{text-shadow:0 1px 5px #000;color:#fff1d5}
+html.aa-icon-play #nav a[data-tab=home] .nav-symbol{background-image:var(--aa-icon-play)}
+html.aa-icon-album #nav a[data-tab=dex] .nav-symbol{background-image:var(--aa-icon-album)}
+html.aa-icon-record #nav a[data-tab=records] .nav-symbol{background-image:var(--aa-icon-record)}
+html.aa-icon-settings #nav a[data-tab=settings] .nav-symbol{background-image:var(--aa-icon-settings)}
+html.aa-icon-play #nav a[data-tab=home] .nav-symbol,
+html.aa-icon-album #nav a[data-tab=dex] .nav-symbol,
+html.aa-icon-record #nav a[data-tab=records] .nav-symbol,
+html.aa-icon-settings #nav a[data-tab=settings] .nav-symbol{width:29px;height:29px;background-size:contain;background-repeat:no-repeat;background-position:center;color:transparent;font-size:0}
+html.aa-frame-game .archive-shell #allGrid .gcard .pic:after,
+html.aa-frame-favorite .archive-shell #favGrid .gcard .pic:after{content:"";position:absolute;inset:0;background:var(--aa-frame-game,none) center/100% 100% no-repeat;pointer-events:none}
+html.aa-frame-favorite .archive-shell #favGrid .gcard .pic:after{background-image:var(--aa-frame-favorite)}
+.archive-shell .archive-list .gcard .pic:after{display:none}
+html.aa-medal-bronze .archive-medal[data-medal=bronze]{background-image:var(--aa-medal-bronze)}
+html.aa-medal-silver .archive-medal[data-medal=silver]{background-image:var(--aa-medal-silver)}
+html.aa-medal-gold .archive-medal[data-medal=gold]{background-image:var(--aa-medal-gold)}
+html.aa-medal-locked .archive-medal[data-medal=locked]{background-image:var(--aa-medal-locked)}
+html.aa-medal-bronze .archive-medal[data-medal=bronze],
+html.aa-medal-silver .archive-medal[data-medal=silver],
+html.aa-medal-gold .archive-medal[data-medal=gold],
+html.aa-medal-locked .archive-medal[data-medal=locked]{width:48px;height:48px;background-color:transparent;background-size:contain;background-position:center;background-repeat:no-repeat;color:transparent;border:0;box-shadow:none;transform:none}
+#archiveLoading{position:fixed;inset:0;z-index:300;background:#101c2a var(--aa-loading-mobile,var(--aa-loading-pc,none)) center/contain no-repeat;pointer-events:auto}
+@media(min-width:1000px) and (orientation:landscape){
+  html.aa-banner-pc .archive-hero{background:linear-gradient(90deg,#09132299,#09132288 45%,#09132233),var(--aa-banner-pc) center/cover no-repeat;min-height:180px}
+  html.aa-logo-wide .archive-hero h1{width:min(100%,440px)}
+  html.aa-logo-emblem body:not(.playing) #nav:before{content:"";height:clamp(104px,9vw,172px);background:var(--aa-logo-emblem) center/contain no-repeat;padding:0;border:0}
+  #archiveLoading{background-image:var(--aa-loading-pc,var(--aa-loading-mobile,none))}
+}
