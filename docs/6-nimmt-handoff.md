@@ -7,3 +7,10 @@
 - 검증: 실제 브랜치의 모듈 및 core/rng.js를 JS 런타임에서 불러 6개 규칙·비공개 테스트, 2~10인 200판씩 1,800판 (시드 재현, 합법 수, 줄 불변식, JSON 상태) 통과. 이후 UI 연출 수정은 파싱 확인. tests/6-nimmt.test.mjs에 재현 코드 포함.
 - 남은 일: 최신 main과 rebase, node tests/6-nimmt.test.mjs 및 core/runner 계약 검사, 전체 코어/브라우저 테스트, 390x844·1080p·UHD 직접 검수, 공용 SFX 실제 재생 검수, node tools/build.mjs로 precache 갱신. 자산 JSON 통합/리본 공통 실행부는 최신 HANDOFF 담당 브랜치와 합류 후 확인. 사용자 실기 검수 전 main 배포 금지.
 - 룰 출처: AMIGO 영문 기본 규칙 v2.10 https://blog.amigo-spiele.de/content/ap/rule/04910-GB-AmigoRule.pdf (원문 및 그림 미포함).
+
+## v0.2.0 AI 고도화
+- 실력별 샘플링, 공개 정보 기반 상대 손패 추정, 전체 공개 카드 배치 예측, 위험도·남은 손패·66점 종료 순위 고려, 제한된 라이벌/동료 보정. 아카이브의 ctx.players, traits, rivalSeats, allySeats 그대로 사용. bluff는 비슷한 후보의 미세한 선택 다양성으로 반영(직접 블러핑 규칙 없음).
+- 새 AI 1명 대 이전 AI 나머지, 같은 기본 성향(skill 7), 좌석 교대, 각 100판: 2인 88.5%, 4인 42.5%, 6인 21.5%, 10인 23.5% (공동 승리 분할). 전체 승률 보장 아님.
+- v0.2.0 규칙 고정 검사 6개 및 2~10인 각 30판 재검증. v0.1의 1800판과 구분. 독립 HTML은 실제 12명 명단/성향/관계 스냅샷 및 기존 SFX/FX 포함, 390×844 브라우저 첫 턴 확인.
+- **출시 전 ID 정정:** 기록 스키마 ID_RE는 영문 소문자 시작 필수이므로 main 미등록 상태에서 6-nimmt → six-nimmt. 파일명은 6-nimmt.js 그대로, 자산 그룹 ID 유지. 정식 출시 이후 ID 변경 금지. 인계 본문 위의 옛 ID는 v0.1 기록으로만 참고.
+- main/Ribbon 미변경. 전체 계약 검사·브라우저 통합·precache 갱신은 병합 전 진행.
