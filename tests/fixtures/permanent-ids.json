@@ -472,6 +472,18 @@
    "weapon": 10,
    "back": 1,
    "bg": 1
+  },
+  "kingdomino": {
+   "terrain-wheat": 3,
+   "terrain-forest": 3,
+   "terrain-lake": 3,
+   "terrain-grass": 3,
+   "terrain-swamp": 3,
+   "terrain-mine": 3,
+   "castle": 1,
+   "crown": 1,
+   "back": 1,
+   "bg": 1
   }
  },
  "text": {},
