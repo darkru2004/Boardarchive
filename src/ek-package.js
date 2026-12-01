@@ -38,7 +38,7 @@ function openEkPanel(holder,role="host"){
 function mountEkPackage(root,role,opts={}){
  if(!root)return;
  const doc=root.ownerDocument,$=(tag,text)=>{const e=doc.createElement(tag);if(text!=null)e.textContent=text;return e;};
- const {box,status,input,load,play}=pkgShell(doc,{title:META.name+" · v0.8",note:role==="host"?"혼자 또는 리본과 Wi-Fi로 함께 플레이해요. 처음 한 번 게임 패키지 JSON을 가져오세요.":"아빠가 만든 Wi-Fi 방에 참가하거나 혼자 연습해요. 처음 한 번 게임 패키지 JSON을 가져오세요."});
+ const {box,status,input,load,play}=pkgShell(doc,{title:META.name+" · v0.8",note:role==="host"?"혼자 또는 다른 아카이브와 Wi-Fi로 함께 플레이해요(상대는 같은 게임에서 \"Wi-Fi 방 참가\"). 처음 한 번 게임 패키지 JSON을 가져오세요.":"다른 아카이브가 만든 Wi-Fi 방에 참가해요. 이 칸에도 처음 한 번 게임 패키지 JSON을 가져오세요."});
  play.firstChild.textContent=role==="host"?"게임 실행 · 방 만들기":"게임 실행 · 방 참가";root.append(box);
  let pack=null,overlay=null,disposed=false;
  const DB="ek-platform-package-v1-"+role,STORE="packages",KEY="ek08";
@@ -60,13 +60,13 @@ function mountEkPackage(root,role,opts={}){
  let oldOverflow="";
  play.onclick=async()=>{if(!pack||overlay||doc.getElementById('ekOverlay'))return;play.disabled=true;const patch=await loadPatch();play.disabled=!pack;if(overlay||doc.getElementById('ekOverlay'))return;oldOverflow=doc.body.style.overflow;doc.body.style.overflow="hidden";
   overlay=$("div");overlay.id="ekOverlay";overlay.style.cssText="position:fixed;inset:0;z-index:2147483000;display:grid;grid-template-rows:auto minmax(0,1fr);background:#171b26;color:#fff4df;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
-  const bar=pkgBar(doc,{label:(role==="host"?"BOARDARCHIVE":"RIBBON ATELIER")+" · "+META.name,onExit:close});
+  const bar=pkgBar(doc,{label:"BOARDARCHIVE · "+META.name+(role==="host"?" · 방장":" · 참가"),onExit:close});
   const frame=$("iframe");frame.title="폭발 고양이";frame.setAttribute("sandbox","allow-scripts");frame.setAttribute("allow","fullscreen; clipboard-write");frame.style.cssText="border:0;width:100%;height:100%;min-height:0;background:#171b26";
   // opaque origin isolates parent storage. The fixed digest limits imports to the supplied package.
   const policy="<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src data: blob:; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'\">";
   const tag="<scr"+"ipt>window.EK_PLATFORM_ROLE="+JSON.stringify(role)+";</scr"+"ipt>";
   frame.srcdoc=injectTail(injectHead(pack.html,policy+tag),patch?"<scr"+"ipt>"+patch+"</scr"+"ipt>":"");
-  overlay.append(bar,frame);doc.body.append(overlay);detach=attachBridge(frame,doc,LINKS.ek,{compat:compatInfo(META,opts.app||(role==="host"?"boardarchive":"ribbon"))});
+  overlay.append(bar,frame);doc.body.append(overlay);detach=attachBridge(frame,doc,LINKS.ek,{compat:compatInfo(META,opts.app||"boardarchive")});
  };
  stored().then(async p=>{if(disposed||pack)return;if(p){try{ready(await validate(p));}catch{status.textContent="저장된 패키지가 이전 버전입니다. 새 JSON을 가져오세요.";}}else status.textContent="아직 설치되지 않았습니다.";}).catch(()=>{if(!pack)status.textContent="게임 패키지를 가져오세요. 이 기기에서 저장이 제한될 수 있습니다.";});
  return {close,destroy(){disposed=true;if(overlay)close();box.remove();}};

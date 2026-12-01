@@ -44,7 +44,8 @@ def open_pair(br):
         pages.append(p)
     return pages
 def make_room(host, n=3):
-    host.click(".gcard[data-id=uno]"); host.wait_for_selector("#setup .seat"); host.click(f"button[data-n='{n}']")
+    if not host.locator("#allGrid").count() or host.locator("#setup").count(): host.goto(BASE + "?fast=1"); host.wait_for_selector("#allGrid")
+    host.click("#allGrid [data-id=uno]"); host.wait_for_selector("#setup .seat"); host.click(f"button[data-n='{n}']")
     host.click("#btnHostNet"); host.wait_for_selector("#netRoom", timeout=20000)
     return host.inner_text("#netRoom").strip()
 def join(guest, room):
@@ -56,12 +57,13 @@ with sync_playwright() as pw:
     state = {}
     def t_buttons():
         assert host.locator("#btnJoin").count() == 1, "홈에 Wi-Fi 참가"
-        host.click(".gcard[data-id=uno]"); host.wait_for_selector("#setup .seat")
+        host.click("#allGrid [data-id=uno]"); host.wait_for_selector("#setup .seat")
         assert host.locator("#btnHostNet").count() == 1, "우노 자리 뽑기에 Wi-Fi 방 만들기"
-        host.click(".gcard[data-id=splendor]"); host.wait_for_selector("#setup .seat")
+        host.goto(BASE + "?fast=1"); host.wait_for_selector("#allGrid")
+        host.click("#allGrid [data-id=splendor]"); host.wait_for_selector("#setup .seat")
         assert host.locator("#btnHostNet").count() == 0, "아직 Wi-Fi가 없는 게임엔 버튼 없음"
         host.goto(BASE + "?fast=1"); host.wait_for_selector("#nav a")
-    check("홈 'Wi-Fi 참가' · 우노에만 'Wi-Fi 방 만들기'", t_buttons)
+    check("홈 'Wi-Fi 참가' · 우노엔 'Wi-Fi 방 만들기', 아직 Wi-Fi가 없는 게임(스플렌더)엔 없음", t_buttons)
     def t_connect():
         room = make_room(host); assert re.fullmatch(r"\d{6}", room), room
         host.screenshot(path=f"{SHOTS}/host-room.png")
@@ -156,7 +158,7 @@ with sync_playwright() as pw:
             host.wait_for_timeout(50)
         assert "업데이트" in m, "방장에게도 이유: " + m
         host.click("#netCancel")
-    check("손님 앱에 그 게임이 없으면 막힘(리본이 아직 못 받은 게임) — 양쪽에 업데이트 안내", t_missing)
+    check("손님 앱에 그 게임이 없으면 막힘(옛 버전 앱) — 양쪽에 업데이트 안내", t_missing)
     br.close()
 srv.terminate(); relay.terminate()
 fails = [r for r in results if not r[1]]

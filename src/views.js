@@ -171,7 +171,10 @@ export function setupPanel(app, entry, count, holder) {
         h('button', { class: 'btn', onclick: () => { seats = draw(); render(); } }, '다시 뽑기', h('small', {}, 'SHUFFLE')),
         h('button', { class: 'btn go grow', id: 'btnStart', onclick: () => launchGame(app, entry, seats, entry.mode === 'coop' ? null : diff).catch(e => toast('실행 오류: ' + e.message)) }, '시작', h('small', {}, 'START'))),
       netGame(entry) && count >= 2 ? h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn grow', id: 'btnHostNet', onclick: () => openHostRoom(app, entry, count, diff) }, 'Wi-Fi 방 만들기', h('small', {}, `사람 2명 + 봇 ${count - 2}`))) : null,
-      entry.id === 'exploding-kittens' && !netGame(entry) ? h('div', {class:'row',style:'margin-top:8px'}, h('button',{class:'btn grow',id:'btnLegacyEk',onclick:()=>{holder.archiveLegacy=openEkPanel(holder,'host');}}, 'Wi-Fi 방 만들기',h('small',{},'구형 패키지 · 정식 Wi-Fi 이식 전까지'))) : null);
+      // 리본을 뗀 뒤(2026-12-01) 손님도 아카이브 → 구형 패키지에 '방 참가'(손님 역할)를 같이 둔다. 패키지는 역할마다 따로 저장돼 처음 한 번 가져와야 함
+      entry.id === 'exploding-kittens' && !netGame(entry) ? h('div', {class:'row',style:'margin-top:8px;gap:8px'},
+        h('button',{class:'btn grow',id:'btnLegacyEk',onclick:()=>{holder.archiveLegacy=openEkPanel(holder,'host');}}, 'Wi-Fi 방 만들기',h('small',{},'구형 패키지 · 정식 Wi-Fi 이식 전까지')),
+        h('button',{class:'btn grow',id:'btnLegacyEkJoin',onclick:()=>{holder.archiveLegacy=openEkPanel(holder,'guest');}}, 'Wi-Fi 방 참가',h('small',{},'구형 패키지 · 방 번호로'))) : null);
   };
   render();
   holder.replaceChildren(box);

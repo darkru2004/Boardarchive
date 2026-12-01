@@ -36,13 +36,13 @@ def run(viewport, tag):
         page.goto(BASE + "?fast=1"); page.wait_for_selector("#nav a")
         def start():
             assert page.locator(".gcard[data-id=exploding-kittens]").count() == 1, "정식 카드가 한 장이어야 함"
-            assert page.locator(".gcard[data-id=exploding-kittens-wifi]").count() == 1, "Wi-Fi 패키지 카드도 남아 있어야 함"
+            assert page.locator(".gcard[data-id=exploding-kittens-wifi]").count() == 0, "옛 Wi-Fi 패키지 카드는 없음(구형 패키지는 자리 뽑기 안의 버튼)"
             page.click(".gcard[data-id=exploding-kittens]"); page.wait_for_selector("#setup .seat"); page.click("button[data-n='4']"); page.click("#btnStart")
             page.wait_for_selector(f"{G} .ek-hand .ek-hc"); page.screenshot(path=f"{SHOTS}/{tag}-start.png")
             assert page.locator(f"{G} .ek-opp").count() == 3, "상대 3명"
             assert page.locator(f"{G} .ek-hand .ek-hc").count() == 8, "손패 8장"
             assert page.locator(f"{G} .ek-hand [data-type=defuse]").count() >= 1, "해체 카드"
-        check(f"[{tag}] 홈(정식·Wi-Fi 카드 구분) → 4인 시작 → 상대 3 · 손패 8장(해체 포함)", start)
+        check(f"[{tag}] 홈(정식 카드 한 장) → 4인 시작 → 상대 3 · 손패 8장(해체 포함)", start)
         def detail():
             for _ in range(200):
                 if answer(page): continue

@@ -40,7 +40,7 @@ def run(viewport, tag):
         page.goto(BASE + "?fast=1"); page.wait_for_selector("#nav a")
         def start():
             assert page.locator(".gcard[data-id=uno]").count() == 1, "정식 카드가 한 장이어야 함"
-            assert page.locator(".gcard[data-id=uno-wifi]").count() == 1, "Wi-Fi 패키지 카드도 남아 있어야 함"
+            assert page.locator(".gcard[data-id=uno-wifi]").count() == 0, "옛 우노 Wi-Fi 패키지 카드는 없음(정식 우노가 Wi-Fi 지원)"
             page.click(".gcard[data-id=uno]"); page.wait_for_selector("#setup .seat"); page.click("button[data-n='4']"); page.click("#btnStart")
             page.wait_for_selector(f"{G} .un-hand button"); page.screenshot(path=f"{SHOTS}/{tag}-start.png")
             assert page.locator(f"{G} .un-opp").count() == 3, "상대 3명"

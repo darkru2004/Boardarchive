@@ -1,4 +1,5 @@
-# 폭발 고양이 패키지 카드: 목록 안의 카드 → 패널 → 가져오기 → 실행(역할 주입·sandbox) → 나가기 → 새로고침 뒤에도 설치 유지
+# 폭발 고양이 구형 패키지(정식 Wi-Fi 이식 전까지): 자리 뽑기의 "Wi-Fi 방 만들기"/"Wi-Fi 방 참가" → 패널 → 가져오기 → 실행(역할 주입·sandbox)
+# → 나가기 → 새로고침 뒤에도 설치 유지 → 아카이브 두 대가 방장·참가로 방 번호 연결(리본을 뗀 뒤 손님도 아카이브)
 # 실제 패키지 JSON은 비공개라서, 시험용 가짜 패키지를 만들고 임시 복사본의 고정 해시만 그 해시로 바꿔 돌린다.
 import subprocess, sys, time, re, os, json, hashlib, shutil, tempfile
 from playwright.sync_api import sync_playwright
@@ -22,13 +23,16 @@ try:
         ctx = br.new_context(viewport={"width": 390, "height": 844})
         ctx.route(re.compile(r"https://fonts\..*"), lambda r: r.fulfill(status=200, body="", content_type="text/css"))
         p = ctx.new_page(); p.on("pageerror", lambda e: errs.append(str(e))); p.goto(f"http://localhost:{PORT}/?fast=1"); p.wait_for_selector("#allGrid")
-        K = "#allGrid [data-id=exploding-kittens-wifi]"
+        K = "#allGrid [data-id=exploding-kittens]"
+        def open_pkg(page, btn="#btnLegacyEk"):
+            page.click(K); page.wait_for_selector(btn); page.click(btn); page.wait_for_selector("#setupHolder section input[type=file]", state="attached")
         def a():
-            assert p.locator(K).count() == 1, "카드 없음"
-            assert not p.evaluate("!!document.querySelector('#view > div > div:first-child section')"), "홈 맨 위에 패널이 박혀 있음"
-        check("폭발 고양이는 게임 목록(All Games) 안의 카드로 있고 홈 맨 위에는 없다", a)
+            assert p.locator("#allGrid [data-id=exploding-kittens-wifi]").count() == 0, "옛 패키지 카드는 없음"
+            p.click(K); p.wait_for_selector("#setup .seat")
+            assert p.locator("#btnLegacyEk").count() == 1 and p.locator("#btnLegacyEkJoin").count() == 1, "자리 뽑기에 구형 패키지 방 만들기·참가"
+        check("폭발 고양이 자리 뽑기 안에 구형 패키지 'Wi-Fi 방 만들기'·'Wi-Fi 방 참가'가 있다", a)
         def b():
-            p.click(K); p.wait_for_selector("#setupHolder section")
+            p.click("#btnLegacyEk"); p.wait_for_selector("#setupHolder section input[type=file]", state="attached")
             p.set_input_files("#setupHolder input[type=file]", bad); p.wait_for_function("document.querySelector('#setupHolder small').textContent.includes('다릅니다')", timeout=5000)
             assert p.is_disabled("#setupHolder button:has-text('게임 실행')")
         check("카드를 누르면 패널이 열리고, 내용이 다른 JSON은 거부된다", b)
@@ -47,12 +51,19 @@ try:
             assert p.locator("#ekOverlay").count() == 0
         check("게임 나가기로 닫힌다", e)
         def g():
-            p.reload(); p.wait_for_selector("#allGrid"); p.click(K); p.wait_for_function("document.querySelector('#setupHolder small').textContent.includes('저장 완료')", timeout=8000)
+            p.reload(); p.wait_for_selector("#allGrid"); open_pkg(p); p.wait_for_function("document.querySelector('#setupHolder small').textContent.includes('저장 완료')", timeout=8000)
         check("새로고침해도 설치가 유지된다", g)
         def h():
-            p.click("[data-hf=solo]"); p.wait_for_timeout(700); assert p.locator(K).count() == 0
-            p.click("[data-hf=vs]"); p.wait_for_timeout(700); assert p.locator(K).count() == 1
-        check("분류 칩: 1인에는 없고 경쟁에는 보인다", h)
+            q = ctx.new_page(); q.on("pageerror", lambda e: errs.append(str(e))); q.goto(f"http://localhost:{PORT}/?fast=1"); q.wait_for_selector("#allGrid")
+            open_pkg(q, "#btnLegacyEkJoin")
+            assert q.get_by_text("게임 실행 · 방 참가").count() == 1, "참가 패널"
+            q.set_input_files("#setupHolder input[type=file]", fake); q.wait_for_function("document.querySelector('#setupHolder small').textContent.includes('저장 완료')", timeout=8000)
+            q.get_by_text("게임 실행 · 방 참가").click(); q.wait_for_selector("#ekOverlay iframe")
+            fr = [x for x in q.frames if x != q.main_frame][0]; fr.wait_for_selector("#r")
+            assert fr.inner_text("#r") == "role:guest rtc:function", fr.inner_text("#r")
+            assert "참가" in q.inner_text("#ekOverlay"), "막대에 참가 표시"
+            q.on("dialog", lambda dlg: dlg.accept()); q.get_by_text("게임 나가기").click(); q.wait_for_timeout(300); q.close()
+        check("다른 아카이브는 'Wi-Fi 방 참가'로 같은 패키지를 손님 역할로 연다(리본 대신)", h)
         check("화면 오류 없음", lambda: (_ for _ in ()).throw(AssertionError(errs[:3])) if errs else None)
         br.close()
 finally:
