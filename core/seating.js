@@ -18,29 +18,35 @@ export function difficultyPool(pool, difficulty, botsNeeded, gameId, rng) {
 // 판마다 캐릭터를 랜덤으로 앉힌다. 사람 자리도 랜덤. 퇴역(retired) 캐릭터는 뽑지 않는다.
 // pinned: 꼭 앉힐 캐릭터 id (선택), excludeIds: 제외할 id (선택)
 // difficulty: 'easy'|'normal'|'hard'|'random' (기본 random), gameId: 실력 보정(gameTweaks) 기준 게임
-export function drawSeats({ characters, count, rng, pinned = [], excludeIds = [], difficulty = 'random', gameId = null }) {
-  const botsNeeded = count - 1;
+// guests: Wi-Fi 손님 수(기본 0). 손님 자리는 {human:false, remote:true, guest:<번호>, name, characterId:null} — 봇도 '나'도 아님.
+export function drawSeats({ characters, count, rng, pinned = [], excludeIds = [], difficulty = 'random', gameId = null, guests = 0, guestNames = [] }) {
+  const botsNeeded = count - 1 - guests;
   const all = characters.filter(c => c.status !== 'retired' && !excludeIds.includes(c.id));
   const pool = all.filter(c => pinned.includes(c.id)).concat(difficultyPool(all.filter(c => !pinned.includes(c.id)), difficulty, Math.max(0, botsNeeded - pinned.length), gameId, rng));
-  if (botsNeeded < 0) throw new Error('인원은 1명 이상');
+  if (botsNeeded < 0) throw new Error(guests ? '손님이 너무 많아요' : '인원은 1명 이상');
   if (pool.length < botsNeeded) throw new Error(`캐릭터가 부족합니다 (필요 ${botsNeeded}, 보유 ${pool.length})`);
   const pins = pinned.filter(id => pool.some(c => c.id === id)).slice(0, botsNeeded);
   const rest = rng.shuffle(pool.filter(c => !pins.includes(c.id)));
   const ids = rng.shuffle([...pins, ...rest.slice(0, botsNeeded - pins.length).map(c => c.id)]);
   const humanAt = rng.int(count);
+  const guestAt = guests ? rng.shuffle(Array.from({ length: count }, (_, i) => i).filter(i => i !== humanAt)).slice(0, guests) : [];
   let k = 0;
-  return Array.from({ length: count }, (_, seat) =>
-    seat === humanAt ? { seat, human: true, characterId: null } : { seat, human: false, characterId: ids[k++] });
+  return Array.from({ length: count }, (_, seat) => {
+    if (seat === humanAt) return { seat, human: true, characterId: null };
+    const g = guestAt.indexOf(seat);
+    if (g >= 0) return { seat, human: false, remote: true, guest: g, name: String(guestNames[g] || (guests > 1 ? `손님 ${g + 1}` : '손님')).slice(0, 12), characterId: null };
+    return { seat, human: false, characterId: ids[k++] };
+  });
 }
 
 // 같은 판에 앉은 라이벌 좌석 계산 (targetMode 'rival'용). 캐릭터 상성 relations 사용.
 export function rivalSeatsFor(card, seats) {
   const rivals = new Set((card.relations || []).filter(r => r.type === 'rival').map(r => r.id));
-  return seats.filter(s => !s.human && rivals.has(s.characterId)).map(s => s.seat);
+  return seats.filter(s => !s.human && !s.remote && rivals.has(s.characterId)).map(s => s.seat);
 }
 
 // 같은 판에 앉은, 이 캐릭터가 돕는 자리 [{seat, strength}] (relations의 type 'ally')
 export function allySeatsFor(card, seats) {
   const m = new Map((card.relations || []).filter(r => r.type === 'ally').map(r => [r.id, r.strength || 1]));
-  return seats.filter(s => !s.human && m.has(s.characterId) && s.characterId !== card.id).map(s => ({ seat: s.seat, strength: m.get(s.characterId) }));
+  return seats.filter(s => !s.human && !s.remote && m.has(s.characterId) && s.characterId !== card.id).map(s => ({ seat: s.seat, strength: m.get(s.characterId) }));
 }

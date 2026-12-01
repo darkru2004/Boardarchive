@@ -17,6 +17,8 @@ import { h, avatar, modal, toast, dieSvg, ornament, bubbles } from './ui.js';
 import { makeFx } from './fx.js';
 import { makeBgm, bgmPrefs } from './bgm.js';
 import { loadScope } from './sounds.js';
+import { makeNetHost } from '../core/netplay.js';
+import { guestCtx, guestPlayers, REMOTE_COLOR } from './netguest.js';
 
 export const achCtx = app => ({ activeIds: activeOnly(app.characters).map(c => c.id), gameIds: app.games.filter(g => !g.test && g.mode !== 'coop').map(g => g.id) });
 
@@ -32,20 +34,32 @@ export async function unlockNew(app) {
   return fresh;
 }
 
-export async function launchGame(app, entry, seats, difficulty = null, resume = null) {
+// Wi-Fi 손님 자리가 있는 판인지
+export const hasRemote = seats => Array.isArray(seats) && seats.some(s => s.remote);
+// 게임 모듈이 Wi-Fi 대전을 지원하는지(meta.net + viewFor)
+export const netReady = mod => !!(mod && mod.meta && mod.meta.net && typeof mod.viewFor === 'function');
+
+// net: Wi-Fi 방장일 때 { guests:[{seat, link}] } (src/netroom.js가 연결해서 넘긴다)
+export async function launchGame(app, entry, seats, difficulty = null, resume = null, net = null) {
   const mod = (await import(`../games/${entry.file}`)).default;
   if (mod.meta.id !== entry.id) throw new Error('게임 파일의 id가 목록과 다릅니다');
   if (resume) { const rc = canResume(resume, entry); if (!rc.ok) throw new Error(rc.message || '이 저장은 이어할 수 없어요'); }   // 규칙이 바뀐 옛 저장은 열지 않는다
   const compatVersion = compatOf(entry);
   randomAware(mod);   // 무작위 캐릭터(윤서 등)는 모든 게임에서 합법 수 중 아무거나
+  if (net && !netReady(mod)) throw new Error('이 게임은 아직 Wi-Fi 대전을 지원하지 않아요');
+  if (hasRemote(seats) && !net) throw new Error('Wi-Fi 손님이 연결되지 않았어요');
   const players = buildPlayers(seats, app.characters, entry.id).map(p => {
-    const c = p.human ? { color: '#2a7de1', initial: '나' } : app.lookup(p.characterId);
+    const c = p.human ? { color: '#2a7de1', initial: '나' } : p.remote ? { color: REMOTE_COLOR, initial: String(p.name || '손').slice(0, 1) } : app.lookup(p.characterId);
     return { ...p, color: c.color, initial: c.initial };
   });
+  // Wi-Fi 방장 세션: 손님에게는 그 자리에서 보이는 것만(viewFor) 보낸다. 방장 자신은 손님 화면에 '방장'으로 보인다.
+  const netHost = net ? makeNetHost({ guests: net.guests, viewFor: (st, seat) => mod.viewFor(st, seat), compat: compatInfo(entry),
+    players: players.map(p => ({ seat: p.seat, name: p.human ? '방장' : p.name, color: p.human ? REMOTE_COLOR : p.color, initial: p.human ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
+  if (netHost) netHost.on('lost', seat => { if (!finished) toast(`${players[seat].name} 연결이 끊겼어요. 이제 봇이 대신 둬요.`); });
   const root = h('div', {});
   const gameRoot = h('div', {});
   let instance = null, finished = false, confirmExit = false;
-  const auto = !!mod.meta.autosave;
+  const auto = !!mod.meta.autosave && !netHost;   // Wi-Fi 판은 이어하기 저장 안 함(손님이 다시 없을 수 있음)
   const exitBtn = h('button', { class: 'btn small', onclick: () => {
     if (!confirmExit) { confirmExit = true; exitBtn.textContent = auto ? '정말 나갈까요? (이어하기 가능)' : '정말 나갈까요? (기록 안 남음)'; setTimeout(() => { confirmExit = false; exitBtn.textContent = '나가기'; }, 3000); return; }
     leave();
@@ -55,7 +69,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
 
   const bgm = makeBgm(app, entry.id);
   loadScope(app, entry.id).catch(() => {});   // 이 게임의 소리 파일을 미리 풀어 둔다(공용은 앱 시작 때 풀어 둠)
-  const leave = () => { bgm.destroy(); if (instance && instance.destroy) instance.destroy(); document.body.classList.remove('playing'); return app.goHome(); };
+  const leave = () => { bgm.destroy(); if (netHost) netHost.close(); if (instance && instance.destroy) instance.destroy(); document.body.classList.remove('playing'); return app.goHome(); };
 
   let strings = {}; try { strings = await loadText(app.storage, entry.id); } catch { /* 없으면 대체 문장 */ }
   const ctx = {
@@ -70,14 +84,15 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     bgm,                                      // BGM 재생기(실행기가 알아서 틀어 주므로 게임은 보통 쓰지 않는다)
     fx: makeFx({ fast: app.fast, game: entry.id }),           // 공통 이펙트(움직임·소리·진동). 게임에서 ctx.fx.scope(게임루트)로 사용
     rng: makeRng(),
-    avatar: (seat, size) => avatar(app, players[seat].characterId, size),
+    avatar: (seat, size) => (players[seat].remote ? avatar(app, null, size, players[seat]) : avatar(app, players[seat].characterId, size)),
+    net: netHost,                             // Wi-Fi 방장일 때만(core/netplay.js makeNetHost). 혼자 하는 판은 null
     art: group => artList(app, entry.id, group),   // 사용자가 올린 일러스트 주소 배열(없으면 [])
     text: textFor(strings),                   // 원작 문구(자산 JSON): ctx.text('키', '직접 쓴 요약') — 없으면 요약을 그대로
     say: (seat, key) => {
       const p = players[seat];
-      if (p.human) return null;
+      if (p.human || p.remote) return null;
       const card = app.lookup(p.characterId);
-      const pair = pairLinesFor(card, players.filter(q => q.seat !== seat && !q.human).map(q => q.characterId), key);   // 같은 판의 특정 캐릭터에게 하는 대사
+      const pair = pairLinesFor(card, players.filter(q => q.seat !== seat && !q.human && !q.remote).map(q => q.characterId), key);   // 같은 판의 특정 캐릭터에게 하는 대사
       const own = linesFor(card, entry.id, key);
       const arr = pair.length && (!own.length || Math.random() < 0.5) ? pair : own;
       return arr.length ? arr[Math.floor(Math.random() * arr.length)] : null;
@@ -92,6 +107,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     },
     async finish(result) {
       if (finished) return; finished = true;
+      if (netHost) netHost.end(result);         // 손님도 결과 화면으로(게임이 먼저 보냈으면 그대로)
       if (auto) await deleteCampaign(app.storage, entry.id, AUTO_SLOT).catch(() => {});
       const rec = buildRecord({ game: mod.meta, seats, result, difficulty });
       await saveRecord(app.storage, rec);
@@ -130,8 +146,8 @@ function showResult(app, entry, seats, rec, fresh, { again, home }) {
       ? h('div', { class: 'brand', style: 'font-size:34px' }, won ? 'Cleared' : 'Defeat', h('small', {}, `${won ? '함께 클리어했습니다' : '이번엔 쓰러졌어요'}${rec.score != null ? ` · ${rec.score}점` : ''}${rec.summary ? ` · ${rec.summary}` : ''}`))
       : h('div', { class: 'brand', style: 'font-size:34px' }, me.rank === 1 ? 'Victory' : `Rank ${me.rank}`, h('small', {}, me.rank === 1 ? '승리했습니다' : `${me.rank}위로 마무리 · ${rec.summary}`)),
     ...sorted.map(p => h('div', { class: 'rank-row' + (coop ? (won ? ' first' : '') : p.rank === 1 ? ' first' : '') },
-      h('div', { class: 'r' }, coop ? '·' : p.rank), avatar(app, p.characterId, 38),
-      h('div', { class: 'grow' }, p.human ? '나' : app.lookup(p.characterId).name),
+      h('div', { class: 'r' }, coop ? '·' : p.rank), p.remote ? avatar(app, null, 38, { color: REMOTE_COLOR, initial: String(p.name || '손').slice(0, 1) }) : avatar(app, p.characterId, 38),
+      h('div', { class: 'grow' }, p.human ? '나' : p.remote ? `${p.name || '손님'} (Wi-Fi)` : app.lookup(p.characterId).name),
       h('div', { style: 'font-family:var(--fd);font-size:18px' }, !coop && p.score != null ? `${p.score}` : ''))),
     fresh.length ? h('div', { class: 'paper taped', style: 'margin-top:16px;--r:-1deg;background:#efece4' }, '업적 달성 · ' + fresh.map(a => app.achievementDefs.find(d => d.id === a.id).name).join(', ')) : null,
     h('div', { class: 'row', style: 'margin-top:16px' },
@@ -141,4 +157,59 @@ function showResult(app, entry, seats, rec, fresh, { again, home }) {
   const m = modal(body);
   if (entry.theme && entry.theme.accent) m.el.firstChild.style.borderTop = `5px solid ${entry.theme.accent}`;
   toast('기록이 저장되었습니다');
+}
+
+// Wi-Fi 손님으로 게임 열기(아카이브 쪽). session: makeNetGuest(시작 정보 받은 뒤), link: 연결(나갈 때 닫음).
+// 손님은 기록·업적을 남기지 않는다(방장 쪽에 남음). 결과는 방장이 보낸 순위로 보여 준다.
+export async function launchGuestGame(app, entry, session, link = null) {
+  const mod = (await import(`../games/${entry.file}`)).default;
+  if (mod.meta.id !== entry.id) throw new Error('게임 파일의 id가 목록과 다릅니다');
+  if (!netReady(mod)) throw new Error('이 앱의 게임 파일은 Wi-Fi 대전을 지원하지 않아요. 앱을 업데이트해 주세요.');
+  const players = guestPlayers(session.start);
+  const root = h('div', {}), gameRoot = h('div', {});
+  let instance = null, done = false, confirmExit = false;
+  const leave = () => { done = true; try { session.close(); } catch {} try { link && link.close(); } catch {} if (instance && instance.destroy) instance.destroy(); document.body.classList.remove('playing'); return app.goHome(); };
+  const exitBtn = h('button', { class: 'btn small', onclick: () => {
+    if (!confirmExit) { confirmExit = true; exitBtn.textContent = '정말 나갈까요?'; setTimeout(() => { confirmExit = false; exitBtn.textContent = '나가기'; }, 3000); return; }
+    leave();
+  } }, '나가기');
+  root.append(h('div', { class: 'gamebar' }, h('div', { class: 'brand', style: 'font-size:28px' }, entry.name.replace(/\s*\(.*\)\s*$/, ''), h('small', {}, `${players.length}인 · Wi-Fi 손님`)), h('div', { class: 'row', style: 'gap:6px' }, exitBtn)), gameRoot);
+  const ctx = guestCtx({
+    session, entry, players, fast: app.fast,
+    fx: makeFx({ fast: app.fast, game: entry.id }),
+    avatar: (seat, size) => { const p = players[seat]; return p.characterId ? avatar(app, p.characterId, size) : avatar(app, null, size, p.human ? null : p); },
+    art: group => artList(app, entry.id, group),
+    onFinish: result => showGuestResult(app, entry, players, result, leave)
+  });
+  ctx.immersive = !!entry.immersive;
+  session.on('lost', () => { if (!done && !ctx._ended) toast('방장과 연결이 끊겼어요. 나가기를 눌러 주세요.'); });
+  session.on('end', () => { ctx._ended = true; });
+  loadScope(app, entry.id).catch(() => {});
+  app.view.replaceChildren(root);
+  document.body.classList.add('playing');
+  if (entry.wide) document.body.classList.add('wide');
+  if (entry.immersive) {
+    document.body.classList.add('immersive');
+    const outBtn = h('button', { onclick: () => { exitBtn.click(); outBtn.textContent = exitBtn.textContent; } }, '나가기');
+    const menu = h('div', { class: 'gmenu' }, h('button', { class: 'gm', 'aria-label': '메뉴', onclick: () => menu.classList.toggle('open') }, '☰'), h('div', { class: 'gp' }, outBtn));
+    document.body.append(menu);
+  }
+  applySkins(app, entry.id, gameRoot);
+  await applyFonts(app, entry.id, gameRoot);
+  instance = mod.mount(gameRoot, ctx);
+  return instance;
+}
+
+function showGuestResult(app, entry, players, result, home) {
+  const rows = (result && Array.isArray(result.ranking) ? result.ranking : []).slice().sort((a, b) => a.rank - b.rank || a.seat - b.seat);
+  const me = rows.find(r => players[r.seat] && players[r.seat].human);
+  const m = modal([
+    h('div', { class: 'brand', style: 'font-size:34px' }, me && me.rank === 1 ? 'Victory' : me ? `Rank ${me.rank}` : 'Finish', h('small', {}, `${me && me.rank === 1 ? '승리했습니다' : me ? `${me.rank}위` : '판이 끝났어요'}${result && result.summary ? ' · ' + result.summary : ''}`)),
+    ...rows.map(r => { const p = players[r.seat] || { name: '?' }; return h('div', { class: 'rank-row' + (r.rank === 1 ? ' first' : '') },
+      h('div', { class: 'r' }, r.rank), p.characterId ? avatar(app, p.characterId, 38) : avatar(app, null, 38, p.human ? null : p),
+      h('div', { class: 'grow' }, p.human ? '나' : p.name), h('div', { style: 'font-family:var(--fd);font-size:18px' }, r.score != null ? `${r.score}` : '')); }),
+    h('div', { class: 'muted', style: 'margin-top:10px' }, '기록은 방장 기기에 남아요.'),
+    h('div', { class: 'row', style: 'margin-top:16px' }, h('button', { class: 'btn go grow', id: 'btnGuestHome', onclick: () => { m.close(); home(); } }, '홈으로', h('small', {}, 'HOME')))
+  ]);
+  if (entry.theme && entry.theme.accent) m.el.firstChild.style.borderTop = `5px solid ${entry.theme.accent}`;
 }

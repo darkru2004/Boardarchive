@@ -14,7 +14,9 @@
   "qoc",
   "exploding-kittens",
   "uno",
-  "the-game"
+  "the-game",
+  "sushigo",
+  "flip7"
  ],
  "characters": [
   "rapi",
@@ -338,11 +340,76 @@
    "icon-onedraw": 1,
    "icon-fire": 1,
    "bg": 1
+  },
+  "nothanks": {
+   "frame": 1,
+   "back": 1,
+   "bg": 1,
+   "chip": 1,
+   "digit-0": 1,
+   "digit-1": 1,
+   "digit-2": 1,
+   "digit-3": 1,
+   "digit-4": 1,
+   "digit-5": 1,
+   "digit-6": 1,
+   "digit-7": 1,
+   "digit-8": 1,
+   "digit-9": 1
+  },
+  "sushigo": {
+   "card-tempura": 1,
+   "card-sashimi": 1,
+   "card-dumpling": 1,
+   "card-maki1": 1,
+   "card-maki2": 1,
+   "card-maki3": 1,
+   "card-egg": 1,
+   "card-salmon": 1,
+   "card-squid": 1,
+   "card-wasabi": 1,
+   "card-chop": 1,
+   "card-pudding": 1,
+   "back": 1,
+   "bg": 1
+  },
+  "flip7": {
+   "frame": 1,
+   "frame-vengeance": 1,
+   "back": 1,
+   "back-vengeance": 1,
+   "bg": 1,
+   "bg-vengeance": 1,
+   "digit-0": 1,
+   "digit-1": 1,
+   "digit-2": 1,
+   "digit-3": 1,
+   "digit-4": 1,
+   "digit-5": 1,
+   "digit-6": 1,
+   "digit-7": 1,
+   "digit-8": 1,
+   "digit-9": 1,
+   "op-plus": 1,
+   "op-minus": 1,
+   "op-multiply": 1,
+   "op-divide": 1,
+   "icon-freeze": 1,
+   "icon-three": 1,
+   "icon-chance": 1,
+   "icon-one": 1,
+   "icon-four": 1,
+   "icon-swap": 1,
+   "icon-steal": 1,
+   "icon-discard": 1,
+   "icon-zero": 1,
+   "icon-unlucky": 1,
+   "icon-lucky": 1
   }
  },
  "text": {},
  "compat": {
-  "nothanks": 1,
+  "nothanks": 2,
   "loveletter": 1,
   "kingdomino": 1,
   "splendor": 1,
@@ -355,6 +422,8 @@
   "qoc": 1,
   "exploding-kittens": 1,
   "uno": 1,
-  "the-game": 1
+  "the-game": 1,
+  "sushigo": 1,
+  "flip7": 1
  }
 }

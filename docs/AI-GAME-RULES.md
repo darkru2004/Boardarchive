@@ -190,7 +190,13 @@ export default {
 - **방장(host)이 상태와 rng를 소유**, 참가자는 "행동"만 보낸다. 방장은 보낸 사람 좌석·합법 수를 검증.
 - 참가자에게는 **그 좌석에서 보이는 화면 정보만** 보낸다(전체 state·rng·덱 전송 금지).
 - 대전 호환 검사(**구현됨**): `makeHostSession({..., compat: ctx.compat, onCompat})` / `makeGuestSession({..., compat: ctx.compat, onCompat})`. 연결되면 서로 `hello` → 게임 ID·`compatVersion`·`protocolVersion`이 같을 때만 시작, 다르면 `onCompat({ok:false, code, update:'me'|'them'|'both', message})`로 업데이트 안내(상태는 한 번도 안 넘어감). `version`만 다르면 시작 + `note` 안내. `compat`을 안 주면 예전 동작(옛 리본 손님 호환).
-- 현재 아카이브 좌석 시스템은 사람 1명 기준이라, 기존 게임은 자동으로 대전에 들어가지 않는다.
+- **정식 게임 Wi-Fi 대전(2026-12-01, `core/netplay.js`)** — 게임이 대전을 하려면 세 가지만 한다:
+  1. `meta.net = { guests: 1 }` + `games/index.json` 같은 줄에 `"net": { "guests": 1 }` (둘 다 있어야 홈·자리 뽑기에 버튼이 생김).
+  2. `viewFor(state, seat)` — 그 자리에서 보이는 것만 남긴 상태. 남의 손패·덱 순서·숨은 판정·남에게만 공개된 정보는 가린다(장수는 남겨도 됨). `ev`(연출용 사건)도 같이 가린다. 손님 화면은 이 상태로 **같은 mount**를 돌리므로 내 자리 수를 고르는 데 필요한 것은 남긴다. `humanSeat`류 필드는 그 자리로 바꿔 준다.
+  3. mount에서 `ctx.net`이 있으면 — **방장**(`role:'host'`): 상태가 바뀔 때마다 `ctx.net.publish(state)`, 손님 자리(`ctx.net.isRemote(seat)`) 차례에는 봇을 돌리지 않고 `ctx.net.onMove((seat, move) => 검증 후 적용하고 true / 아니면 false)`로 받음(연출 중이면 줄 세웠다가), 판 끝에 `ctx.net.end(result)`, 말풍선은 `ctx.net.note('say', {seat, t})`, `ctx.net.on('lost', …)`이면 그 자리는 봇으로 이어 감. **손님**(`role:'guest'`): 시작 상태 = `ctx.net.view`, 내 자리 = `ctx.net.seat`, 수는 `ctx.net.move(m)` 후 새 화면을 기다림, `ctx.net.on('view'|'reject'|'note'|'end'|'lost')`. 손님은 봇·rng 진행·자동 저장을 하지 않는다.
+- 자리: `drawSeats({…, guests:1})` → 손님 자리 `{human:false, remote:true, name:'손님', characterId:null}`. 게임 코드에서 `!p.human`을 "봇"으로 쓰던 곳은 `!p.human && !p.remote`로. 손님 자리는 대사(`ctx.say`)가 없고, 기록에는 `remote:true`로 남으며(`rec.net = true`) 캐릭터 통계·업적에 들어가지 않는다.
+- 지금 Wi-Fi가 되는 정식 게임: **우노**(시범). 한 방에 손님 1명(나머지는 봇). 기록·업적은 방장 기기에만.
+- 시험: 새 게임에 Wi-Fi를 붙이면 `tests/netplay.test.mjs`처럼 "viewFor가 가리는지" + "화면만 보고 둔 수가 진짜 판에서 합법인지(인원별 200판)"를 넣는다.
 
 ---
 

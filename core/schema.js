@@ -101,6 +101,7 @@ export function validateRecord(r) {
       if (!Number.isInteger(p.seat) || !Number.isInteger(p.rank) || p.rank < 1) e.push('player seat/rank 오류');
       if (p.score != null && typeof p.score !== 'number') e.push('player score 오류');
       if (p.human) { humans++; if (p.characterId != null) e.push('사람 플레이어는 characterId가 null'); }
+      else if (p.remote) { if (p.characterId != null || (p.name != null && (typeof p.name !== 'string' || p.name.length > 12))) e.push('Wi-Fi 손님 형식 오류'); }
       else if (typeof p.characterId !== 'string' || !ID_RE.test(p.characterId)) e.push('봇 characterId 오류');
     }
     if (humans !== 1) e.push('사람 플레이어는 정확히 1명');

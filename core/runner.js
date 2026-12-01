@@ -32,7 +32,7 @@ export const ALLY_SKILL_PER_STRENGTH = 0.7;
 function allyBoost(seat, seats, look) {
   let best = 0;
   for (const o of seats) {
-    if (o.human || o.seat === seat.seat || o.characterId === seat.characterId) continue;
+    if (o.human || o.remote || o.seat === seat.seat || o.characterId === seat.characterId) continue;
     const r = (look(o.characterId).relations || []).find(x => x.type === 'ally' && x.id === seat.characterId);
     if (r) best = Math.max(best, r.strength || 1);
   }
@@ -43,6 +43,7 @@ export function buildPlayers(seats, characters, gameId) {
   const look = makeLookup(characters);
   return seats.map(s => {
     if (s.human) return { seat: s.seat, human: true, characterId: null, name: '나', traits: BASELINE, rivalSeats: [], allySeats: [] };
+    if (s.remote) return { seat: s.seat, human: false, remote: true, characterId: null, name: s.name || '손님', traits: BASELINE, rivalSeats: [], allySeats: [] };   // Wi-Fi 손님 자리
     const c = look(s.characterId);
     return { seat: s.seat, human: false, characterId: c.id, name: c.name, traits: (b => { const t = traitsFor(c, gameId); return b ? { ...t, skill: Math.min(10, t.skill + b) } : t; })(allyBoost(s, seats, look)), rivalSeats: rivalSeatsFor(c, seats), allySeats: allySeatsFor(c, seats) };
   });

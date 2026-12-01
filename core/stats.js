@@ -34,7 +34,7 @@ export function characterStats(records, { gameId } = {}) {
     if (gameId && r.gameId !== gameId) continue;
     const h = humanOf(r);
     for (const p of r.players) {
-      if (p.human) continue;
+      if (p.human || p.remote) continue;
       const c = (out[p.characterId] ||= { met: 0, myWins: 0, myLosses: 0, ties: 0, theirWins: 0 });
       c.met++;
       if (h.rank < p.rank) c.myWins++; else if (h.rank > p.rank) c.myLosses++; else c.ties++;
@@ -53,7 +53,7 @@ export function botStats(records, { gameId } = {}) {
   for (const r of records) {
     if (gameId && r.gameId !== gameId) continue;
     for (const p of r.players) {
-      if (p.human) continue;
+      if (p.human || p.remote) continue;
       const c = (out[p.characterId] ||= { played: 0, wins: 0, rankSum: 0, expSum: 0, byGame: {}, lastAt: null });
       const g = (c.byGame[r.gameId] ||= { played: 0, wins: 0, rankSum: 0, expSum: 0 });
       for (const x of [c, g]) { x.played++; x.rankSum += p.rank; x.expSum += 1 / r.players.length; if (p.rank === 1) x.wins++; }
@@ -78,7 +78,7 @@ export function coopStats(records, { gameId } = {}) {
   for (const r of list) {
     add(total, r); add(byGame[r.gameId] ||= mk(), r); add(byPlayers[r.players.length] ||= mk(), r);
     if (r.difficulty) add(byDiff[r.difficulty] ||= mk(), r);
-    for (const p of r.players) if (!p.human) add(byChar[p.characterId] ||= mk(), r);
+    for (const p of r.players) if (!p.human && !p.remote) add(byChar[p.characterId] ||= mk(), r);
     cur = r.outcome === 'win' ? cur + 1 : 0; bestStreak = Math.max(bestStreak, cur);
   }
   const rate = o => { for (const v of Object.values(o)) v.clearRate = v.played ? v.wins / v.played : 0; };
@@ -145,7 +145,7 @@ const TYPES = {
     init: () => new Set(),
     step: (a, r, d) => {
       if (!byGame(d, r)) return a;
-      const h = humanOf(r); r.players.forEach(p => { if (!p.human && h.rank < p.rank) a.add(p.characterId); }); return a;
+      const h = humanOf(r); r.players.forEach(p => { if (!p.human && !p.remote && h.rank < p.rank) a.add(p.characterId); }); return a;
     },
     value: (a, ctx) => (ctx.activeIds && ctx.activeIds.length ? ctx.activeIds.filter(id => a.has(id)).length : a.size),
     target: (d, ctx) => (d.all ? ctx.activeIds.length : d.n)
@@ -164,7 +164,7 @@ const TYPES = {
     init: () => 0,
     step: (a, r, d) => {
       const h = humanOf(r);
-      return r.players.some(p => !p.human && p.characterId === d.characterId && h.rank < p.rank) ? a + 1 : a;
+      return r.players.some(p => !p.human && !p.remote && p.characterId === d.characterId && h.rank < p.rank) ? a + 1 : a;
     },
     value: a => a, target: d => d.n
   },

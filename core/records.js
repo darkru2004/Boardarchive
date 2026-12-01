@@ -6,14 +6,17 @@ import { SCHEMA, uuid, validateRecord } from './schema.js';
 export function buildRecord({ game, seats, result, at = new Date(), slot = null, difficulty = null }) {
   const coop = result.coop ? { won: !!result.coop.won, score: result.coop.score ?? null } : null;
   const players = seats.map(s => {
-    if (coop) return { seat: s.seat, human: !!s.human, characterId: s.human ? null : s.characterId, rank: coop.won ? 1 : 2, score: null };
+    const who = s.remote ? { seat: s.seat, human: false, remote: true, characterId: null, name: String(s.name || '손님').slice(0, 12) }   // Wi-Fi 손님(캐릭터 아님)
+      : { seat: s.seat, human: !!s.human, characterId: s.human ? null : s.characterId };
+    if (coop) return { ...who, rank: coop.won ? 1 : 2, score: null };
     const r = result.ranking.find(x => x.seat === s.seat);
     if (!r) throw new Error(`결과에 ${s.seat}번 자리가 없음`);
-    return { seat: s.seat, human: !!s.human, characterId: s.human ? null : s.characterId, rank: r.rank, score: r.score ?? null };
+    return { ...who, rank: r.rank, score: r.score ?? null };
   });
   const rec = { v: SCHEMA.record, id: uuid(), at: at.toISOString(), gameId: game.id, gameVersion: game.version,
     mode: coop ? 'coop' : 'solo', slot, players, summary: result.summary || '' };
   if (coop) { rec.outcome = coop.won ? 'win' : 'lose'; if (coop.score != null) rec.score = coop.score; }
+  if (seats.some(s => s.remote)) rec.net = true;   // Wi-Fi 대전 판(선택 필드)
   if (difficulty) rec.difficulty = difficulty;   // 선택 필드(옛 기록엔 없음)
   if (result.detail) rec.detail = result.detail;  // 선택 필드: 게임 전용 기록 보드용 요약(result().detail)
   const errs = validateRecord(rec);

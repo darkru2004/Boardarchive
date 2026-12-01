@@ -16,8 +16,10 @@ export function h(tag, attrs, ...kids) {
   return e;
 }
 
-export function avatar(app, characterId, size = 44) {
-  const c = characterId ? app.lookup(characterId) : { color: '#2a7de1', initial: '나' };
+// who: 캐릭터가 아닌 자리(Wi-Fi 손님 등)의 {color, initial}. 주면 characterId 대신 이걸로 그린다.
+export function avatar(app, characterId, size = 44, who = null) {
+  if (who) characterId = null;
+  const c = who ? { color: who.color || '#e0563a', initial: who.initial || '손' } : characterId ? app.lookup(characterId) : { color: '#2a7de1', initial: '나' };
   const img = characterId ? app.portraits.get(characterId) : null;
   const dim = typeof size === 'number' ? `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px;` : '';
   const e = h('div', { class: 'av', style: `${dim}--c:${c.color}` }, img ? null : c.initial);

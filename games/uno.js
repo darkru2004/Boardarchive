@@ -174,8 +174,28 @@ function result(s) {
   return { ranking, summary: `+${s.gain}점 · 남은 카드 ${s.hands.reduce((a, h) => a + h.length, 0)}장`, detail: { gain: s.gain, left: v } };
 }
 
+// ---------- Wi-Fi 대전: 그 자리에서 보이는 것만 ----------
+// 남의 손패·덱은 장수만(-1로 채움), 남이 뽑은 카드 id도 가림. +4가 반칙이었는지는 이의 제기 전까지 비밀.
+// 이의 제기 때 공개되는 손패는 이의를 제기한 사람에게만.
+const HID = -1;
+function viewFor(s, seat) {
+  const v = JSON.parse(JSON.stringify(s));
+  v.view = true; v.humanSeat = seat;
+  v.hands = v.hands.map((h, i) => (i === seat ? h : h.map(() => HID)));
+  v.deck = v.deck.map(() => HID);
+  if (v.drawn != null && v.turn !== seat) v.drawn = HID;
+  if (v.pending) v.pending = { p: v.pending.p, target: v.pending.target, empty: v.pending.empty, old: v.pending.old };
+  v.ev = (v.ev || []).map(e => {
+    if (e.k === 'draw' && e.seat !== seat) return { ...e, ids: e.ids.map(() => HID) };
+    if (e.k === 'challenge' && e.seat !== seat) return { ...e, hand: null };
+    return e;
+  });
+  return v;
+}
+
 const game = {
-  meta: { id: 'uno', name: '우노', version: '1.0.0', players: { min: 2, max: 4 }, minutes: 10, campaign: null, autosave: { schema: 1 } },
+  meta: { id: 'uno', name: '우노', version: '1.1.0', players: { min: 2, max: 4 }, minutes: 10, campaign: null, autosave: { schema: 1 }, net: { guests: 1 } },
+  viewFor,
   _t: { CARDS, honest, canCatch, levelOf, check, valueOf },
   newGame,
   currentSeat: s => s.turn,
@@ -208,9 +228,15 @@ function mountUno(self, container, ctx) {
   const rng = ctx.rng, th = ctx.theme || {}, n = ctx.players.length;
   const timers = new Set(), speech = {}, logs = [];
   let dead = false, finished = false, busy = false, armed = false, sorted = true;
-  const resumed = validState(ctx.resumeState, n) && ctx.players[ctx.resumeState.humanSeat] && ctx.players[ctx.resumeState.humanSeat].human;
-  const s = resumed ? ctx.resumeState : self.newGame({ players: ctx.players, rng });
-  const hs = s.humanSeat;
+  // Wi-Fi: 방장(host)은 손님 자리 차례에 봇 대신 손님의 수를 기다리고, 상태가 바뀔 때마다 손님에게 보낸다.
+  //        손님(guest)은 방장이 보낸 화면(viewFor)으로 그리고, 수는 방장에게 보낸다.
+  const net = ctx.net || null, guest = !!net && net.role === 'guest', host = !!net && net.role === 'host';
+  const remote = seat => host && net.isRemote(seat);
+  const offs = [];
+  let waiting = false, endRes = null, wantFinish = false, queued = null;
+  const resumed = !net && validState(ctx.resumeState, n) && ctx.players[ctx.resumeState.humanSeat] && ctx.players[ctx.resumeState.humanSeat].human;
+  const s = guest ? net.view : resumed ? ctx.resumeState : self.newGame({ players: ctx.players.map(p => ({ ...p, human: !!p.human })), rng });
+  const hs = guest ? net.seat : s.humanSeat;
   const bg = ctx.art ? ctx.art('bg') : [];
   container.innerHTML = `<style>${CSS}${bg.length ? `.g-uno.has-bg{background-image:linear-gradient(#0008,#0008),url("${bg[0]}")}` : ''}</style>
     <div class="g-uno${bg.length ? ' has-bg' : ''}" style="--acc:${th.accent || '#ffd451'};--tb:${th.table || '#245840'};--tb2:${th.table2 || '#112b20'}">
@@ -230,11 +256,12 @@ function mountUno(self, container, ctx) {
   const seatEl = seat => (seat === hs ? handBox : oppBox.querySelector(`.un-opp[data-seat="${seat}"]`));
   const deckEl = () => table.querySelector('.un-deck');
   const discEl = () => table.querySelector('.un-disc');
-  const myTurn = () => !busy && !finished && s.phase !== 'over' && s.turn === hs;
+  const myTurn = () => !busy && !waiting && !finished && s.phase !== 'over' && s.turn === hs;
   function log(t, cls = '') { logs.push({ t, cls }); if (logs.length > 150) logs.shift(); }
-  function say(seat, key) {
-    if (seat === hs || ctx.players[seat].human || speech[seat]) return;
-    const t = ctx.say(seat, key); if (!t) return;
+  function say(seat, key, text) {
+    if (seat === hs || ctx.players[seat].human || ctx.players[seat].remote || speech[seat]) return;
+    const t = text || ctx.say(seat, key); if (!t) return;
+    if (host) net.note('say', { seat, t });   // 손님 화면에도 같은 말풍선
     speech[seat] = t; log(`「${nameOf(seat)}」 ${t}`, 'say'); drawOpps();
     later(() => { delete speech[seat]; drawOpps(); }, ctx.readMs(t));
   }
@@ -354,23 +381,64 @@ function mountUno(self, container, ctx) {
   let lastTurn = -1;
   async function step(move, fromEl) {
     if (s.phase === 'over' || dead) return;
+    if (guest) { if (!waiting && net.move(move)) { waiting = true; closeOv(); draw(); } return; }   // 손님: 방장에게 보내고 새 화면을 기다린다
     const from = fromEl ? fx.rect(fromEl) : null;
     busy = true; closeOv();
     self.applyMove(s, move, rng);
+    if (host) net.publish(s);
     if (s.phase !== 'over' && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
     draw();
     try { await present(s.ev.slice(), from); } catch (e) { console.error(e); }
     busy = false;
     if (dead) return;
+    after();
+  }
+  function after() {
     draw();
     if (s.phase === 'over') return finish();
     if (s.turn !== lastTurn) { lastTurn = s.turn; fx.play('turnStart', { el: seatEl(s.turn), mine: s.turn === hs, text: s.turn === hs ? '내 차례' : null, power: 1 }); }
+    if (queued) { const m = queued; queued = null; if (okRemote(m.seat, m.move)) return step(m.move); }
     loop();
   }
+  // 방장: 손님 수 검증(적발은 아무 때나, 나머지는 손님 차례의 합법 수만)
+  function okRemote(seat, m) {
+    if (s.phase === 'over' || !remote(seat) || !m || typeof m.t !== 'string') return false;
+    if (m.t === 'catch') return m.by === seat && canCatch(s, seat);
+    return s.turn === seat && legalMoves(s).some(x => same(x, m));
+  }
+  if (host) offs.push(net.onMove((seat, m) => {
+    if (!okRemote(seat, m)) return false;
+    if (busy) { queued = { seat, move: m }; return true; }   // 연출 중이면 끝난 뒤에 둔다
+    step(m); return true;
+  }), net.on('lost', () => { if (!busy) loop(); }));      // 손님이 나가면 그 자리는 봇이 이어서
+  // 손님: 방장이 보낸 새 화면을 차례로 적용하고 그 사이 일어난 일을 연출한다
+  const inbox = [];
+  let pumping = false;
+  async function pump() {
+    if (pumping) return; pumping = true;
+    while (inbox.length && !dead) {
+      const v = inbox.shift();
+      busy = true; waiting = false; closeOv();
+      for (const k of Object.keys(s)) delete s[k];
+      Object.assign(s, v);
+      draw();
+      try { await present((s.ev || []).slice(), null); } catch (e) { console.error(e); }
+      busy = false;
+      if (dead) break;
+      after();
+    }
+    pumping = false;
+  }
+  if (guest) offs.push(net.on('view', v => { inbox.push(v); pump(); }),
+    net.on('reject', () => { waiting = false; draw(); }),
+    net.on('note', (type, d) => { if (type === 'say' && d && Number.isInteger(d.seat) && d.seat !== hs && ctx.players[d.seat]) { delete speech[d.seat]; say(d.seat, null, String(d.t || '').slice(0, 200)); } }),
+    net.on('end', r => { endRes = r; if (wantFinish) finish(); }),
+    net.on('lost', () => { if (!finished && !endRes) { log('방장과 연결이 끊겼어요', 'bad'); draw(); } }));
   function loop(first) {
     if (dead || busy || s.phase === 'over') return;
     const seat = s.turn, p = ctx.players[seat];
     if (seat === hs) { fx.buzz(12); return; }
+    if (guest || remote(seat)) return;            // 손님 화면은 봇을 돌리지 않음 / 방장은 손님의 수를 기다림
     later(() => {
       if (busy || dead || s.turn !== seat || s.phase === 'over') return;
       const ch = self.botChoose(s, p.traits, rng, { seat, rivalSeats: p.rivalSeats, allySeats: p.allySeats });
@@ -378,9 +446,12 @@ function mountUno(self, container, ctx) {
     }, ctx.delay(first ? 1400 : s.phase === 'challenge' ? 700 : 760));
   }
   function finish() {
-    if (finished) return; finished = true;
+    if (finished) return;
+    if (guest && !endRes) { wantFinish = true; return; }   // 손님: 방장의 결과(순위)를 받은 뒤에
+    finished = true;
     if (ctx.clearAutosave) ctx.clearAutosave();
-    const res = self.result(s), me = res.ranking.find(r => r.seat === hs);
+    const res = guest ? endRes : self.result(s), me = res.ranking.find(r => r.seat === hs);
+    if (host) net.end(res);
     log(`${josa(nameOf(s.winner), '이', '가')} 이겼다! +${s.gain}점`, 'good');
     res.ranking.forEach(r => { if (r.seat === hs) return; if (r.rank === 1) say(r.seat, 'win'); else if (r.rank === n) say(r.seat, 'lose'); });
     fx.play(s.winner === hs ? 'win' : 'lose', { el: s.winner === hs ? handBox : seatEl(s.winner), text: s.winner === hs ? 'UNO 승리!' : null });
@@ -440,14 +511,15 @@ function mountUno(self, container, ctx) {
   const first = s.dis[0];
   log(resumed ? '이어서 하기' : `첫 카드: ${nameCard(first)} · ${josa(nameOf(s.turn), '이', '가')} 먼저`);
   draw();
+  if (host) net.publish(s);
   if (!resumed) {
     fx.play('deal', { from: deckEl(), els: [...handBox.querySelectorAll('.un-hand .un-card')] });
-    ctx.players.forEach((p, i) => { if (!p.human) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
+    if (!guest) ctx.players.forEach((p, i) => { if (!p.human && !p.remote) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
     if (ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
-    const evs = s.ev.filter(e => e.k !== 'start'); if (evs.length) { busy = true; present(evs).finally(() => { busy = false; draw(); loop(true); }); } else loop(true);
+    const evs = (s.ev || []).filter(e => e.k !== 'start'); if (evs.length) { busy = true; present(evs).finally(() => { busy = false; draw(); loop(true); }); } else loop(true);
   } else loop(true);
   lastTurn = s.turn;
-  return { destroy() { dead = true; timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  return { destroy() { dead = true; offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
 const CSS = `

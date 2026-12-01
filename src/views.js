@@ -20,6 +20,7 @@ import { fxControls } from './fxlab.js';
 import { loadCampaign, deleteCampaign } from '../core/storage.js';
 import { ekCard, openEkPanel } from './ek-package.js';
 import { unoCard, openUnoPanel } from './uno-package.js';
+import { netGame, openHostRoom, openJoin } from './netui.js';
 
 export const BACKUP_NUDGE_EVERY = 10;
 const top = (title, sub, recHtml) => {
@@ -61,6 +62,7 @@ export async function homeView(app, root) {
   const chips = h('div', { class: 'homechips', id: 'homeFilter' }, ...FILTERS.map(([k, n, fn]) => h('button', { class: 'btn small' + (hf === k ? ' on' : ''), 'data-hf': k,
     onclick: () => { try { localStorage.setItem('ba_homefilter', k); } catch {} app.render(); } }, n, h('small', {}, String(app.games.filter(fn).length)))));
   wrap.append(chips);
+  if (app.games.some(netGame)) wrap.append(h('div', { class: 'row', style: 'justify-content:flex-end;margin:-4px 0 8px' }, h('button', { class: 'btn small', id: 'btnJoin', onclick: () => openJoin(app) }, 'Wi-Fi 참가', h('small', {}, 'JOIN'))));
   if (resumes.size) wrap.append(h('h2', { class: 'secH' }, 'Continue', h('small', {}, '이어서 하기')),
     h('div', { class: 'paper resumebox', id: 'resumeList', style: '--r:-.4deg' }, ...[...resumes].map(([id, r]) => {
       const g = app.games.find(x => x.id === id), d = r.data, rc = canResume(r, g);
@@ -132,7 +134,8 @@ export function setupPanel(app, entry, count, holder) {
       h('div', { class: 'row' },
         h('button', { class: 'btn small', id: 'btnRec', onclick: () => { location.hash = '#/records/' + entry.id; } }, '기록', h('small', {}, 'RECORD')),
         h('button', { class: 'btn', onclick: () => { seats = draw(); render(); } }, '다시 뽑기', h('small', {}, 'SHUFFLE')),
-        h('button', { class: 'btn go grow', id: 'btnStart', onclick: () => launchGame(app, entry, seats, entry.mode === 'coop' ? null : diff).catch(e => toast('실행 오류: ' + e.message)) }, '시작', h('small', {}, 'START'))));
+        h('button', { class: 'btn go grow', id: 'btnStart', onclick: () => launchGame(app, entry, seats, entry.mode === 'coop' ? null : diff).catch(e => toast('실행 오류: ' + e.message)) }, '시작', h('small', {}, 'START'))),
+      netGame(entry) ? h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn grow', id: 'btnHostNet', onclick: () => openHostRoom(app, entry, count, diff) }, 'Wi-Fi 방 만들기', h('small', {}, `사람 2명 + 봇 ${count - 2}`))) : null);
   };
   render();
   holder.replaceChildren(box);

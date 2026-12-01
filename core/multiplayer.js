@@ -38,12 +38,14 @@ class LanLink {
   }
   async localCode(desc){
     await this.pc.setLocalDescription(desc);
+    // 수집이 'complete'가 될 때까지 기다리되, 일부 망·기기는 끝 신호가 늦거나 안 온다 → 후보가 하나라도 모이고 1.5초 조용하면 그걸로 간다.
     await new Promise((resolve,reject)=>{
-      let timer;
-      const done=(err)=>{clearTimeout(timer);this.pc.removeEventListener("icegatheringstatechange",check);err?reject(err):resolve();};
+      let timer,idle=null,got=0;
+      const done=(err)=>{clearTimeout(timer);clearTimeout(idle);this.pc.removeEventListener("icegatheringstatechange",check);this.pc.removeEventListener("icecandidate",cand);err?reject(err):resolve();};
       const check=()=>{if(this.pc.iceGatheringState==="complete")done();};
-      timer=setTimeout(()=>done(Error("연결 정보 수집 시간 초과. 다시 시작하세요.")),15000);
-      this.pc.addEventListener("icegatheringstatechange",check);check();
+      const cand=e=>{if(e&&e.candidate){got++;clearTimeout(idle);idle=setTimeout(()=>done(),1500);}};
+      timer=setTimeout(()=>done(got?null:Error("연결 정보 수집 시간 초과. 다시 시작하세요.")),15000);
+      this.pc.addEventListener("icegatheringstatechange",check);this.pc.addEventListener("icecandidate",cand);check();
     });
     if(this.closed)throw Error("연결이 닫혔습니다.");
     const d=this.pc.localDescription,code=JSON.stringify({v:VERSION,type:d.type,sdp:d.sdp});

@@ -41,7 +41,8 @@
 | `storage.js` · `backup.js` | IndexedDB 저장, 전체 백업·이미지 백업(`boardarchive-backup` / `boardarchive-images` / `boardarchive-bgm` 형식) |
 | `sounds.js` · `sounds.json` · `bgm.js` | 소리 칸 정의(칸 id)·소리 팩(`boardarchive-sound-pack`)·BGM |
 | `fonts.js` | 글꼴 저장 |
-| `multiplayer.js` | Wi-Fi 연결(WebRTC) v1 + 첫 인사(`hello`) 호환 검사. **정식 게임은 아직 안 씀**, 실험실과 리본 손님 탭(`ba/`로 받음)이 `compat`으로 씀 |
+| `multiplayer.js` | Wi-Fi 연결(WebRTC `LanLink`) v1 + 첫 인사(`hello`) 호환 검사. 실험실·리본 손님 탭·**정식 게임 Wi-Fi(`netplay.js` 아래 연결)**가 씀 |
+| `netplay.js` | **정식 게임 Wi-Fi 대전 공통 엔진**(2026-12-01): 방장 `makeNetHost`(손님 자리마다 `viewFor` 화면만 보냄, 손님 수 받기, 결과·끊김) · 손님 `makeNetGuest` · 시험용 `memoryLinkPair`. 메시지 hello/start/view/move/reject/note/end/bye |
 | `compat.js` | 버전 4종 규칙·`checkCompat`·`canResume`·목록 검사. 화면 없음 |
 
 ### 2-2. `src/` — 화면·연출·소리
@@ -51,6 +52,7 @@
 | 연출 | `fx.js`(1002) · `fxscenes.js`(288) · `fx1.js` · `fxlab.js` | `fx.js`는 `fxscenes.js`만 import(의존 0) → **복사 이식 가능** |
 | 소리 | `sounds.js` · `bgm.js` | 소리 파일 재생·가져오기, `fx.js`의 `SoundHook`으로 연결 |
 | 그림·꾸미기 | `art.js` · `skin.js` · `fontkit.js` | 그림 칸 `art:<게임>:<그룹>:<번호>`, UI 틀(`data-skin`), 글꼴 |
+| Wi-Fi 대전(정식) | `netroom.js`(방 번호 중계 + WebRTC 방 만들기·참가, 화면 없음) · `netui.js`(자리 뽑기 'Wi-Fi 방 만들기', 홈 'Wi-Fi 참가') · `netguest.js`(손님 ctx — 앱 없이도 돎, 리본도 쓸 것) · `host.js` `launchGame(…, net)`·`launchGuestGame` | 중계 이름표 `LINKS.ba`(`pkg-link.js`, 모든 정식 게임 공용) |
 | 패키지 게임 | `ek-package.js` · `ek-patch.js` · `uno-package.js` · `pkg-ui.js` · **`pkg-link.js`(중계·QR·iframe 대행 원본 1개)** · `ek-bridge.js`/`ek-relay.js`(옛 이름 껍데기) | 옛 통짜 HTML 방식(5장). 리본도 같은 파일을 씀 |
 
 ### 2-3. `games/` — 정식 게임 (index.json 기준)
@@ -138,6 +140,7 @@
 | 소리 | `tests/sounds.test.mjs` · `tests/sounds.browser.py` · `tests/bgm.browser.py` |
 | 게임 규칙 | `tests/{splendor,kingdomino,friday,loveletter,regicide,regicide-inferno,sprawlopolis}.test.mjs` · `agentdecker.rules.mjs` · `maquis.rules.mjs` · `qoc.rules.mjs` |
 | 게임 화면 | `tests/{inferno,friday,agentdecker,maquis,qoc}.browser.py` |
+| Wi-Fi 대전(정식) | `netplay.test.mjs`(손님 자리·기록·세션·우노 숨은 정보·화면만 보고 둔 수 합법 200판) · `netplay.browser.py`(아카이브 두 개 + 가짜 중계 + 실제 WebRTC: 방 만들기→참가→끝까지→기록, 손님 나가면 봇, 규칙 버전 다르면 막힘) |
 | 옛 패키지·연결 | `tests/ek-package.browser.py` · `ek-patch.test.mjs` · `ek-relay.test.mjs` · `pkg-link.test.mjs`(우노·폭발 고양이 중계 + 첫 인사) · `multiplayer.test.mjs` |
 | 리본 ↔ 아카이브 | 리본 저장소 `tests/board.browser.py <Boardarchive 폴더>`(두 앱 실제 페이지 + 가짜 중계) |
 | 대전 호환·첫 인사·이어하기 보호 | `tests/compat.test.mjs`(18) · 브라우저 "홈 화면" 이어하기 막힘 1 |

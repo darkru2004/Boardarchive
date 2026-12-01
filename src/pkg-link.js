@@ -15,7 +15,9 @@ import { checkCompat } from '../core/compat.js';
 // 게임별 이름표. 값은 이미 배포된 앱과 맞물려 있으므로 바꾸지 않는다(새 게임은 줄을 추가).
 export const LINKS = {
   ek:  { id: 'ek',  prefix: 'EK1:',  topic: 'ba-ek1-',  key: 'ek:',  salt: 'boardarchive-ek-relay-v1',  relayVar: '__EK_RELAY',  msg: 'ekBridge',  reply: 'ekBridgeReply',  scanId: 'ekScan',  shareTitle: '폭발 고양이 연결 코드', strictPaste: false },
-  uno: { id: 'uno', prefix: 'UNO1:', topic: 'ba-uno1-', key: 'uno:', salt: 'boardarchive-uno-relay-v1', relayVar: '__UNO_RELAY', msg: 'unoBridge', reply: 'unoBridgeReply', scanId: 'unoScan', shareTitle: '우노 연결 코드',     strictPaste: true }
+  uno: { id: 'uno', prefix: 'UNO1:', topic: 'ba-uno1-', key: 'uno:', salt: 'boardarchive-uno-relay-v1', relayVar: '__UNO_RELAY', msg: 'unoBridge', reply: 'unoBridgeReply', scanId: 'unoScan', shareTitle: '우노 연결 코드',     strictPaste: true },
+  // 정식 게임 Wi-Fi 대전(src/netroom.js) — 모든 정식 게임이 이 이름표 하나를 같이 쓴다. 어떤 게임인지는 첫 인사(h)의 gameId로 안다.
+  ba:  { id: 'ba',  prefix: 'BA1:',  topic: 'ba-net1-', key: 'ba:',  salt: 'boardarchive-net-relay-v1', relayVar: '__BA_RELAY',  msg: 'baBridge',  reply: 'baBridgeReply',  scanId: 'baScan',  shareTitle: '보드 아카이브 연결 코드', strictPaste: true }
 };
 
 const DEFAULT_BASE = 'https://ntfy.sh';

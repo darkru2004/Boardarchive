@@ -1,0 +1,173 @@
+// 정식 게임 Wi-Fi 대전 — 게임과 무관한 공통 엔진 (화면 없음 → Node 테스트 가능).
+// 연결(link)은 core/multiplayer.js의 LanLink 또는 같은 모양(on/send/ready/close)의 시험용 연결.
+//
+// 역할
+//   방장(host) = 아카이브. 게임 상태·rng를 혼자 가진다. 손님이 보낸 "수"를 게임이 검증해서 적용한다.
+//   손님(guest) = 다른 아카이브 또는 리본. 그 자리에서 보이는 화면 정보(viewFor)만 받는다.
+//
+// 메시지 (LanLink.send(kind, payload), 통신 규격 v1에 추가된 종류 — 옛 손님은 모르는 종류라 무시한다)
+//   hello   양쪽  호환 정보(core/compat.js compatInfo) — 모양 영구
+//   start   방장→  { seat, players:[{seat,name,color,initial,remote,characterId}], options }  손님 자리·앉은 사람
+//   view    방장→  { rev, view }        그 손님 자리에서 보이는 상태(게임의 viewFor). rev는 1씩 오른다
+//   move    손님→  { rev, move }        손님이 둔 수. 방장 게임이 받아들이지 않으면 reject
+//   reject  방장→  { rev }               받지 않은 수 → 손님은 다음 view로 다시 맞춘다
+//   note    방장→  { type, data }        말풍선 등 화면용 알림(게임이 정한 type)
+//   end     방장→  { result }            판 끝(순위 등) → 손님은 결과 화면
+//   bye     양쪽  { reason }             나가기
+//
+// 게임이 Wi-Fi 대전을 하려면(게임 모듈 규격, docs/AI-GAME-RULES.md 12장):
+//   meta.net = { guests: <최대 손님 수> }      표시만 있으면 홈·자리 뽑기에 "Wi-Fi 방 만들기"가 생긴다
+//   viewFor(state, seat) → 그 자리에서 보이는 정보만 남긴 상태(남의 손패·덱 순서 등은 가린다). JSON 그대로 보낼 수 있어야 함
+//   mount에서 ctx.net이 있으면: 방장은 손님 자리 차례에 봇 대신 ctx.net.onMove로 받은 수를 두고, 상태가 바뀔 때마다 ctx.net.publish(state)
+//                              손님은 ctx.net.view로 화면을 그리고, 수는 ctx.net.move(m), 새 화면은 ctx.net.onView
+import { checkCompat } from './compat.js';
+
+const MAX_MOVE = 4000;
+const clone = x => JSON.parse(JSON.stringify(x));
+const okObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+function sizeOk(x, max) { try { return JSON.stringify(x).length <= max; } catch { return false; } }
+
+function emitter() {
+  const m = new Map();
+  return {
+    on(k, fn) { if (!m.has(k)) m.set(k, new Set()); m.get(k).add(fn); return () => m.get(k).delete(fn); },
+    emit(k, ...a) { for (const fn of [...(m.get(k) || [])]) { try { fn(...a); } catch (e) { console.error(e); } } }
+  };
+}
+
+// 방장 세션. guests: [{ seat, link }] (손님마다 연결 하나), viewFor: (state, seat) => 보이는 상태
+// players: 손님에게 알려 줄 자리 정보(이름·색·머리글자), compat: 내 호환 정보
+export function makeNetHost({ guests, viewFor, players, compat, options = null }) {
+  if (!Array.isArray(guests) || !guests.length) throw Error('손님이 없어요');
+  if (typeof viewFor !== 'function') throw Error('이 게임은 Wi-Fi 대전을 지원하지 않아요(viewFor 없음)');
+  const ev = emitter(), seats = new Map();   // seat → {link, ok, lost, off[]}
+  ev.handlers = { move: new Set() };
+  let rev = 0, last = null, active = true, ended = null;
+  const pub = (players || []).map(p => ({ seat: p.seat, name: String(p.name || ''), color: p.color || null, initial: p.initial || null, remote: !!p.remote, characterId: p.characterId || null }));
+  const send = (g, kind, payload) => { if (g.link.ready) { try { g.link.send(kind, payload); return true; } catch (e) { ev.emit('error', e); } } return false; };
+  const viewOf = seat => clone(viewFor(clone(last), seat));
+  function push(seat) {
+    const g = seats.get(seat); if (!g || !g.ok || g.lost) return;
+    if (!g.started) { g.started = true; send(g, 'start', { seat, players: pub, options }); }
+    if (last) send(g, 'view', { rev, view: viewOf(seat) });
+    if (ended) send(g, 'end', { result: ended });
+  }
+  for (const { seat, link } of guests) {
+    const g = { link, ok: !compat, lost: false, started: false, off: [] };
+    seats.set(seat, g);
+    g.off.push(link.on('message', m => {
+      if (!active || g.lost) return;
+      const p = m.payload;
+      if (m.kind === 'hello') {
+        if (!compat) return;
+        const c = checkCompat(compat, p); g.ok = c.ok;
+        send(g, 'hello', compat);
+        ev.emit('compat', seat, c);
+        if (c.ok) push(seat);
+        return;
+      }
+      if (!g.ok) return;
+      if (m.kind === 'sync') return push(seat);
+      if (m.kind === 'bye') { lose(seat, 'bye'); return; }
+      if (m.kind !== 'move') return;
+      if (!okObj(p) || !Number.isSafeInteger(p.rev) || !okObj(p.move) || !sizeOk(p.move, MAX_MOVE)) { send(g, 'reject', { rev }); return push(seat); }
+      if (p.rev !== rev || ended) { send(g, 'reject', { rev }); return push(seat); }
+      let accepted = false;
+      for (const fn of [...(ev.handlers?.move || [])]) { try { if (fn(seat, clone(p.move)) === true) accepted = true; } catch (e) { console.error(e); } }
+      if (!accepted) { send(g, 'reject', { rev }); push(seat); }
+    }));
+    g.off.push(link.on('status', s => {
+      if (!active) return;
+      if (s === 'open') { if (compat) send(g, 'hello', compat); else push(seat); }
+      else if (s === 'closed' || s === 'failed' || s === 'disconnected' || s === 'error') lose(seat, s);
+    }));
+    if (link.ready && compat) send(g, 'hello', compat);
+  }
+  function lose(seat, why) {
+    const g = seats.get(seat); if (!g || g.lost) return;
+    g.lost = true; ev.emit('lost', seat, why);
+  }
+  const api = {
+    role: 'host',
+    remoteSeats: [...seats.keys()],
+    isRemote: seat => { const g = seats.get(seat); return !!g && !g.lost; },   // 끊긴 자리는 더 이상 손님이 아님(게임은 봇으로 이어 가도 됨)
+    isLost: seat => !!seats.get(seat)?.lost,
+    connected: seat => { const g = seats.get(seat); return !!g && g.ok && !g.lost && g.link.ready; },
+    get rev() { return rev; },
+    // 상태가 바뀔 때마다(수를 적용한 직후) 부른다 → 손님마다 자기 자리 화면을 보낸다
+    publish(state) { if (!active) return; last = clone(state); rev++; for (const seat of seats.keys()) push(seat); },
+    // 손님이 둔 수: fn(seat, move) → 받아들이면 true(게임이 직접 적용하고 publish), 아니면 false(손님에게 reject)
+    onMove(fn) { ev.handlers.move.add(fn); return () => ev.handlers.move.delete(fn); },
+    note(type, data) { for (const g of seats.values()) if (g.ok && !g.lost) send(g, 'note', { type: String(type), data: data ?? null }); },
+    end(result) { ended = clone(result); for (const seat of seats.keys()) push(seat); },
+    on: ev.on,                                   // 'lost'(seat, why) · 'compat'(seat, check) · 'error'(e)
+    close(reason = 'leave') { if (!active) return; for (const g of seats.values()) { send(g, 'bye', { reason }); g.off.forEach(f => f()); } active = false; }
+  };
+  return api;
+}
+
+// 손님 세션. link 하나. 화면 정보가 오면 onView. move(m)로 수를 보낸다.
+export function makeNetGuest({ link, compat }) {
+  const ev = emitter();
+  let rev = -1, view = null, start = null, active = true, ok = !compat, peer = null, result = null, lost = false, answered = false;
+  const send = (kind, payload) => { if (!link.ready) return false; try { link.send(kind, payload); return true; } catch (e) { ev.emit('error', e); return false; } };
+  const off = [
+    link.on('message', m => {
+      if (!active) return;
+      const p = m.payload;
+      if (m.kind === 'hello') {
+        if (!compat) return;
+        peer = checkCompat(compat, p); ok = peer.ok; ev.emit('compat', peer);
+        // 방장 화면이 늦게 열려 내 첫 인사를 놓쳤을 수 있다 → 방장 인사를 처음 들으면 한 번 더 인사(방장은 답만 하므로 주고받기가 끝없이 돌지 않음)
+        if (!answered) { answered = true; send('hello', compat); }
+        if (ok) send('sync', null);
+        return;
+      }
+      if (!ok) return;
+      if (m.kind === 'start' && okObj(p) && Number.isInteger(p.seat) && Array.isArray(p.players)) { if (!start) { start = clone(p); ev.emit('start', clone(start)); } }
+      else if (m.kind === 'view' && okObj(p) && Number.isSafeInteger(p.rev) && p.rev >= rev && p.view != null) { rev = p.rev; view = p.view; ev.emit('view', clone(view), rev); }
+      else if (m.kind === 'reject') ev.emit('reject');
+      else if (m.kind === 'note' && okObj(p) && typeof p.type === 'string') ev.emit('note', p.type, p.data);
+      else if (m.kind === 'end' && okObj(p) && okObj(p.result)) { if (!result) { result = clone(p.result); ev.emit('end', clone(result)); } }
+      else if (m.kind === 'bye') { if (!lost) { lost = true; ev.emit('lost', 'bye'); } }
+    }),
+    link.on('status', s => {
+      if (!active) return;
+      if (s === 'open') { if (compat) send('hello', compat); else send('sync', null); }
+      else if ((s === 'closed' || s === 'failed' || s === 'disconnected' || s === 'error') && !lost) { lost = true; ev.emit('lost', s); }
+    })
+  ];
+  if (link.ready) { if (compat) send('hello', compat); else send('sync', null); }
+  return {
+    role: 'guest',
+    get seat() { return start ? start.seat : null; },
+    get start() { return start ? clone(start) : null; },
+    get view() { return view == null ? null : clone(view); },
+    get rev() { return rev; },
+    get compat() { return peer; },
+    get lost() { return lost; },
+    move(m) { if (!active || !ok || lost || rev < 0 || result || !okObj(m) || !sizeOk(m, MAX_MOVE)) return false; return send('move', { rev, move: m }); },
+    sync() { return send('sync', null); },
+    on: ev.on,                                   // 'start' · 'view'(view, rev) · 'reject' · 'note'(type, data) · 'end'(result) · 'lost'(why) · 'compat'(check)
+    close(reason = 'leave') { if (!active) return; send('bye', { reason }); active = false; off.forEach(f => f()); }
+  };
+}
+
+// 시험·같은 기기 연습용: 메모리 안에서 서로 이어진 연결 두 개(LanLink와 같은 모양).
+export function memoryLinkPair({ async = true } = {}) {
+  const mk = () => { const l = new Map(); return { l, on(k, f) { if (!l.has(k)) l.set(k, new Set()); l.get(k).add(f); return () => l.get(k).delete(f); }, emit(k, v) { for (const f of [...(l.get(k) || [])]) f(v); } }; };
+  const A = mk(), B = mk();
+  let open = true;
+  const wire = (me, other) => ({
+    on: me.on,
+    get ready() { return open; },
+    send(kind, payload) {
+      if (!open) throw Error('상대와 연결되지 않았습니다.');
+      const s = JSON.stringify({ v: 1, kind, payload });
+      const go = () => { if (open) other.emit('message', JSON.parse(s)); };
+      async ? queueMicrotask(go) : go();
+    },
+    close() { if (!open) return; open = false; me.emit('status', 'closed'); other.emit('status', 'closed'); }
+  });
+  return [wire(A, B), wire(B, A)];
+}
