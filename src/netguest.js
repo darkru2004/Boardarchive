@@ -18,8 +18,8 @@ export function guestPlayers(start) {
 }
 
 // 손님 ctx. session: core/netplay.js makeNetGuest(시작 정보와 첫 화면을 받은 뒤). entry: games/index.json 한 줄.
-// 고를 수 있는 것: fx(공용 연출, 없으면 조용한 대역), avatar(seat,size), art(group), fast, onFinish(result).
-export function guestCtx({ session, entry, players, fx = null, avatar = null, art = null, fast = false, onFinish = () => {}, app = 'boardarchive' }) {
+// 고를 수 있는 것: fx(공용 연출, 없으면 조용한 대역), avatar(seat,size), art(group), artAt(group), fast, onFinish(result).
+export function guestCtx({ session, entry, players, fx = null, avatar = null, art = null, artAt = null, fast = false, onFinish = () => {}, app = 'boardarchive' }) {
   if (!session || session.role !== 'guest' || !session.start) throw Error('방장 정보를 아직 받지 못했어요');
   let finished = false;
   return {
@@ -36,6 +36,7 @@ export function guestCtx({ session, entry, players, fx = null, avatar = null, ar
     rng: makeRng(),                            // 화면 연출용(규칙 진행은 방장 rng)
     avatar: avatar || ((seat) => { const d = document.createElement('div'); const p = players[seat]; d.className = 'av'; d.style.setProperty('--c', p.color); d.textContent = p.initial; return d; }),
     art: art || (() => []),
+    artAt: artAt || (() => []),               // 번호 그대로의 그림 칸(빈 칸 null) — 없으면 기본 그래픽
     text: (k, d) => d,
     say: () => null,                           // 캐릭터 대사는 방장 쪽에서 정해 note('say')로 온다
     resumeState: null, autosave: null, clearAutosave: null, campaign: null,

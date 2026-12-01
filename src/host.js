@@ -1,6 +1,6 @@
 // 게임 실행기: 게임 모듈을 불러와 ctx를 만들어 주고, 끝나면 기록 저장·업적 판정·결과 화면을 처리한다.
 import { makeRng } from '../core/rng.js';
-import { artList } from './art.js';
+import { artList, artSlots } from './art.js';
 import { loadText, textFor } from '../core/assets.js';
 import { compatInfo, compatOf, canResume } from '../core/compat.js';
 import { applyFonts } from './fontkit.js';
@@ -87,6 +87,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     avatar: (seat, size) => (players[seat].remote ? avatar(app, null, size, players[seat]) : avatar(app, players[seat].characterId, size)),
     net: netHost,                             // Wi-Fi 방장일 때만(core/netplay.js makeNetHost). 혼자 하는 판은 null
     art: group => artList(app, entry.id, group),   // 사용자가 올린 일러스트 주소 배열(없으면 [])
+    artAt: group => artSlots(app, entry.id, group),   // 번호 그대로(빈 칸 null): artAt('cards')[n-1] = n번 그림. 100장 넘는 그룹·일부만 넣은 경우용
     text: textFor(strings),                   // 원작 문구(자산 JSON): ctx.text('키', '직접 쓴 요약') — 없으면 요약을 그대로
     say: (seat, key) => {
       const p = players[seat];
@@ -179,6 +180,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
     fx: makeFx({ fast: app.fast, game: entry.id }),
     avatar: (seat, size) => { const p = players[seat]; return p.characterId ? avatar(app, p.characterId, size) : avatar(app, null, size, p.human ? null : p); },
     art: group => artList(app, entry.id, group),
+    artAt: group => artSlots(app, entry.id, group),
     onFinish: result => showGuestResult(app, entry, players, result, leave)
   });
   ctx.immersive = !!entry.immersive;

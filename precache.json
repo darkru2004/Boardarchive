@@ -1,6 +1,6 @@
 {
- "build": "277531a843",
- "at": "2026-12-01 11:35",
+ "build": "715a59dd02",
+ "at": "2026-12-01 11:41",
  "files": [
   "./",
   "README.md",
@@ -23,6 +23,7 @@
   "core/storage.js",
   "data/achievements.json",
   "data/characters.json",
+  "games/6-nimmt.js",
   "games/agentdecker.js",
   "games/exploding-kittens.js",
   "games/flip7.js",

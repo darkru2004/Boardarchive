@@ -18,7 +18,8 @@
   "sushigo",
   "flip7",
   "skyjo",
-  "lama"
+  "lama",
+  "six-nimmt"
  ],
  "characters": [
   "rapi",
@@ -444,6 +445,11 @@
    "chip-1": 1,
    "chip-10": 1,
    "table": 1
+  },
+  "six-nimmt": {
+   "cards": 104,
+   "back": 1,
+   "bg": 1
   }
  },
  "text": {},
@@ -465,6 +471,7 @@
   "sushigo": 1,
   "flip7": 1,
   "skyjo": 1,
-  "lama": 1
+  "lama": 1,
+  "six-nimmt": 1
  }
 }

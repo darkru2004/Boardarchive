@@ -18,7 +18,11 @@ const app = {
     for (const { key, value } of await app.storage.all('portraits')) if (value && isSafePortrait(value.dataUrl)) app.portraits.set(key, value.dataUrl);
     await loadSkins(app);
   },
-  goHome() { location.hash = '#/'; return app.render(); },
+  // 주소에 #/가 없을 때(처음 연 직후) hash를 바꾸면 hashchange가 한 번 더 그려 직후에 연 자리 뽑기 패널을 지웠다 → 그 그리기가 끝날 때까지 기다린다
+  goHome() {
+    if (location.hash === '#/') return app.render();
+    return new Promise(res => { addEventListener('hashchange', () => setTimeout(res, 0), { once: true }); location.hash = '#/'; }).then(() => app.lastRender);
+  },
   startSetup(entry, count, holder) {
     if (app.tab !== 'home') return;
     holder = holder || document.getElementById('setupHolder');
@@ -75,7 +79,7 @@ async function boot() {
     app.view.replaceChildren(h('div', { class: 'banner' }, '앱을 시작하지 못했습니다: ' + e.message));
     console.error(e); return;
   }
-  window.addEventListener('hashchange', () => app.render());
+  window.addEventListener('hashchange', () => { app.lastRender = app.render(); });
   window.__ba = app;                          // 자동 테스트·점검용
   await app.render();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
