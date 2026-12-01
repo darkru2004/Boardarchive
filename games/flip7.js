@@ -38,18 +38,18 @@ function bustRisk(s,p){let pool=s.pool;if(!pool.length||has(p,'chance'))return 0
 function decide(s,r,style){let q=s.pending,ms=legal(s);if(!ms.length)throw Error('no legal');let i=q.i,p=s.players[i],me=score(p,s.mode),tr=traits(p),info=race(s,i);if(ms.length===1)return{move:ms[0],reason:q.t==='turn'?'forced':'action',info};if(q.t==='turn'){let safe=objective(s,i,me,info),hit=estimate(s,i,s.pool,p,tr.skill>=6?2:1),bias=((tr.risk-5)*.006-(tr.patience-5)*.003)+(typeof style==='number'?style*.08:0);let risk=bustRisk(s,p),projected=p.total+me,urgent=info.urgent;let move=hit+.009+bias+(urgent?.025:0)>safe?'hit':'stay';// If a banked opponent can end the game, staying behind cannot win.
 if(info.locked>=200&&projected<=info.locked&&s.pool.length)move='hit';else if(urgent&&info.gap>10&&count(p)<=4&&risk<.65)move='hit';else if(projected>=200&&info.gap<-Math.max(8,(10-tr.skill)*2)&&s.mode==='base')move='stay';else if(me<=7&&count(p)<=2)move='hit';return{move:ms.find(m=>m.t===move),reason:move==='hit'?(urgent?'chase':'hit'):'stay',info:{...info,risk,safe,hit,projected}}}
 if(q.t==='bonus'){let best=-Infinity,bm=ms[0];for(let m of ms){let mine=p.total+me+(m.j===i?15:0),opp=Math.max(...s.players.map((o,j)=>j===i?-Infinity:o.total+score(o,s.mode)-(m.j===j?15:0))),v=(mine>=200&&mine>opp?1000:0)+(mine-opp)*2+mine*.15;if(v>best){best=v;bm=m}}return{move:bm,reason:'action',info}}
-let best=-Infinity,bm=ms[0];for(let m of ms){let val=0;if(q.t==='effect'){let j=m.j,o=s.players[j],th=forecast(s,j),v=score(o,s.mode),risk=bustRisk(s,o),relationship=affinity(p,o),targetBias=(j===0&&tr.targetMode==='human'?8:0)+(tr.targetMode==='leader'&&th>=info.opp-1?8:0)+relationship*3;let harmful=true;if(q.c.t==='chance'){harmful=false;val=j===i?120: -th;}else if(q.c.k==='m')val=j===i?-120:th+v*.6;else if(q.c.t==='freeze')val=j===i?(info.gap<0&&me>24?100:-50):th+Math.max(0,35-v)*2-(th>=200?90:0);else if(['three','four','one'].includes(q.c.t)){let k=q.c.t==='three'?3:q.c.t==='four'?4:1,br=1-Math.pow(1-risk,k);val=j===i?(info.urgent||me<12?70:25)-br*(40+me):th*.65+br*(70+v)-Math.max(0,5-count(o))*7;}else if(q.c.t==='steal'){let others=targets(s).filter(k=>k!==j).flatMap(k=>s.players[k].cards);let possible=others.filter(c=>!num(c)||!o.cards.some(x=>num(x)&&x.v===c.v));val=j===i? (possible.length?150:-150):possible.length? -th:th+100}else {harmful=false;val=j===i?150:-th}if(j!==i)val+=(harmful?1:-1)*targetBias+(harmful?(tr.aggression-5)*1.2:0)}else{let x=clone(s);try{apply(x,m);let ownAfter=x.over||x.between?x.players[i].total-p.total:score(x.players[i],s.mode);let mine=ownAfter-me;let damage=s.players.reduce((a,o,j)=>j===i?a:a+(score(o,s.mode)-(x.over||x.between?x.players[j].total-o.total:score(x.players[j],s.mode)))*(.4+forecast(s,j)/200),0);val=mine*1.4+damage+(x.flip===i?100:0)-(x.players[i].status==='bust'&&p.status!=='bust'?110:0)}catch(e){val=-1e9}}val+=r()*.001;if(val>best){best=val;bm=m}}return{move:bm,reason:q.t==='effect'&&q.c.t==='chance'&&bm.j!==i?'assist':'attack',info}}
+let best=-Infinity,bm=ms[0];for(let m of ms){let val=0;if(q.t==='effect'){let j=m.j,o=s.players[j],th=forecast(s,j),v=score(o,s.mode),risk=bustRisk(s,o),relationship=affinity(p,o),targetBias=((o.human||o.remote)&&tr.targetMode==='human'?8:0)+(tr.targetMode==='leader'&&th>=info.opp-1?8:0)+relationship*3;let harmful=true;if(q.c.t==='chance'){harmful=false;val=j===i?120: -th;}else if(q.c.k==='m')val=j===i?-120:th+v*.6;else if(q.c.t==='freeze')val=j===i?(info.gap<0&&me>24?100:-50):th+Math.max(0,35-v)*2-(th>=200?90:0);else if(['three','four','one'].includes(q.c.t)){let k=q.c.t==='three'?3:q.c.t==='four'?4:1,br=1-Math.pow(1-risk,k);val=j===i?(info.urgent||me<12?70:25)-br*(40+me):th*.65+br*(70+v)-Math.max(0,5-count(o))*7;}else if(q.c.t==='steal'){let others=targets(s).filter(k=>k!==j).flatMap(k=>s.players[k].cards);let possible=others.filter(c=>!num(c)||!o.cards.some(x=>num(x)&&x.v===c.v));val=j===i? (possible.length?150:-150):possible.length? -th:th+100}else {harmful=false;val=j===i?150:-th}if(j!==i)val+=(harmful?1:-1)*targetBias+(harmful?(tr.aggression-5)*1.2:0)}else{let x=clone(s);try{apply(x,m);let ownAfter=x.over||x.between?x.players[i].total-p.total:score(x.players[i],s.mode);let mine=ownAfter-me;let damage=s.players.reduce((a,o,j)=>j===i?a:a+(score(o,s.mode)-(x.over||x.between?x.players[j].total-o.total:score(x.players[j],s.mode)))*(.4+forecast(s,j)/200),0);val=mine*1.4+damage+(x.flip===i?100:0)-(x.players[i].status==='bust'&&p.status!=='bust'?110:0)}catch(e){val=-1e9}}val+=r()*.001;if(val>best){best=val;bm=m}}return{move:bm,reason:q.t==='effect'&&q.c.t==='chance'&&bm.j!==i?'assist':'attack',info}}
 return{create,start,pump,apply,legal,decide,score,count,label,deck,rng,forecast,objective,estimate,clone,duplicate,check,race,bustRisk};})();
 
 const MODES={base:"기본판",vengeance:"WITH A VENGEANCE",brutal:"BRUTAL"};
-const meta={id:"flip7",name:"플립 7",version:"0.3.0",players:{min:3,max:6},minutes:20,campaign:null,autosave:{schema:1}};
+const meta={id:"flip7",name:"플립 7",version:"0.4.0",net:{guests:1},players:{min:3,max:6},minutes:20,campaign:null,autosave:{schema:1}};
 function newGame({players,options={},rng}){
   const mode=Object.hasOwn(MODES,options.mode)?options.mode:"base";
   const s=F7.create(mode,players.length,()=>rng.next(),players.slice(1).map(p=>({id:p.characterId,name:p.name||p.characterId,color:p.color,initial:p.initial})));
-  s.players.forEach((p,i)=>Object.assign(p,{seat:i,human:!!players[i].human,characterId:players[i].characterId||null,name:players[i].name||(players[i].human?"나":players[i].characterId||"AI "+i)}));
+  s.players.forEach((p,i)=>Object.assign(p,{seat:i,human:!!players[i].human,remote:!!players[i].remote,characterId:players[i].characterId||null,name:players[i].name||(players[i].human?"나":players[i].characterId||"AI "+i)}));
   s.lastCard=null;s.stats={flips:s.players.map(()=>0),busts:s.players.map(()=>0)};return s;
 }
-function currentSeat(s){return s.pending?.i??(s.between?0:s.queue[0]?.i??s.turn)}
+function currentSeat(s){return s.pending?.i??(s.between?(s.players.find(p=>p.human)?.seat??0):s.queue?.[0]?.i??s.turn)}
 function isOver(s){return s.over}
 function legalMoves(s){if(s.over)return [];if(s.between)return [{t:"next"}];return s.pending?F7.legal(s):[{t:"advance"}]}
 function applyMove(s,m,rng){
@@ -67,20 +67,40 @@ function result(s){const totals=s.players.map(p=>p.total);return {ranking:s.play
 
 const CSS7="\n.g-flip7{--f7-gold:#eaca7e;--f7-panel:#142d2b;--f7-border:#547267;color:#f7ecd9;background:radial-gradient(ellipse at 50% 35%,#174739,#101d1e 90%);background-size:cover;background-position:center;box-sizing:border-box;min-height:calc(100dvh - 65px);padding:10px;font:14px var(--fk,sans-serif);width:100%}\n.g-flip7.f7-vengeance{--f7-panel:#382428;--f7-border:#83545a;background:radial-gradient(ellipse at 50% 35%,#542e33,#1b161c 90%);background-size:cover;background-position:center}\n.g-flip7 *{box-sizing:border-box}.g-flip7 .f7-panel{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:1500px;margin:auto}.g-flip7 button{color:inherit;font:inherit;font-weight:700;min-height:44px;border:1px solid #687d75;background:#253e3d;border-radius:9px;padding:8px;cursor:pointer;touch-action:manipulation}.g-flip7 button:disabled{opacity:.4;cursor:default}.g-flip7 .f7-primary{background:var(--f7-gold);color:#292517;border-color:#f1d999}.g-flip7 .f7-top{display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:12px}.g-flip7 .f7-top b{color:var(--f7-gold);font-family:var(--fd,sans-serif)}.g-flip7 .f7-opponents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.g-flip7 .f7-seat{background:var(--f7-panel);border:1px solid var(--f7-border);border-radius:11px;padding:6px;min-width:0;position:relative}.g-flip7 .f7-seat.f7-active{border-color:var(--f7-gold);box-shadow:0 0 0 1px var(--f7-gold),0 0 14px #d6b96035}.g-flip7 .f7-bust .f7-cards{opacity:.45;filter:saturate(.4)}.g-flip7 .f7-head{display:flex;gap:5px;align-items:center;min-width:0}.g-flip7 .f7-avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none}.g-flip7 .f7-who{flex:1;min-width:0;line-height:1.2;font-size:11px;overflow-wrap:anywhere}.g-flip7 .f7-who small{display:block;font-size:9px;color:#c1c9bf}.g-flip7 .f7-total{font:800 14px var(--fd,sans-serif);color:var(--f7-gold);white-space:nowrap}.g-flip7 .f7-progress{height:4px;background:#0005;border-radius:4px;overflow:hidden;margin:5px 0}.g-flip7 .f7-progress i{display:block;background:var(--f7-gold);height:100%}.g-flip7 .f7-cards{display:flex;flex-wrap:wrap;align-items:center;gap:3px;min-height:36px}.g-flip7 .f7-card,.g-flip7 .f7-pile{display:inline-flex;position:relative;isolation:isolate;width:26px;aspect-ratio:5/7;flex:none;align-items:center;justify-content:center;border:1px solid #f7e9bd;border-radius:4px;background:#f9e9c2;color:#222b39;overflow:hidden;font:900 16px var(--fd,sans-serif)}.g-flip7 .f7-card:not(.f7-has-frame)[data-v=\"2\"],.g-flip7 .f7-card:not(.f7-has-frame)[data-v=\"6\"],.g-flip7 .f7-card:not(.f7-has-frame)[data-v=\"10\"]{background:#b9dce4}.g-flip7 .f7-card:not(.f7-has-frame)[data-v=\"3\"],.g-flip7 .f7-card:not(.f7-has-frame)[data-v=\"7\"],.g-flip7 .f7-card:not(.f7-has-frame)[data-v=\"11\"]{background:#e9b5a9}.g-flip7 .f7-card:not(.f7-has-frame)[data-v=\"4\"],.g-flip7 .f7-card:not(.f7-has-frame)[data-v=\"8\"],.g-flip7 .f7-card:not(.f7-has-frame)[data-v=\"12\"]{background:#c6e4ca}.g-flip7 .f7-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:-1}.g-flip7 .f7-digits{display:flex;justify-content:center;align-items:center;max-width:90%;height:62%;line-height:1}.g-flip7 .f7-glyph{min-width:0;max-width:80%;height:100%;object-fit:contain;flex:1 1 0}.g-flip7 .f7-card.f7-special{flex-direction:column;font-size:8px;text-align:center;line-height:1.1;padding:2px}.g-flip7 .f7-special .f7-digits{height:40%;font-size:14px}.g-flip7 .f7-icon{width:78%;max-height:58%;object-fit:contain}.g-flip7 .f7-special small{font-size:6px}.g-flip7 .f7-mod{font-size:12px}.g-flip7 .f7-stat{font-size:10px;color:#e5d7ae;margin-top:5px}.g-flip7 .f7-speech{margin-top:5px;padding:5px;border-radius:6px;background:#f4e4c2;color:#312f2a;font-size:11px;overflow-wrap:anywhere;line-height:1.3}.g-flip7 .f7-middle{display:flex;align-items:center;gap:9px;min-height:88px;padding:7px;border-radius:12px;background:#10272585;text-align:center}.g-flip7 .f7-middle>div:first-child,.g-flip7 .f7-middle>div:nth-child(2){flex:none}.g-flip7 .f7-middle small{font-size:10px;color:#c1c9bf}.g-flip7 .f7-pile,.g-flip7 .f7-latest{width:48px;font-size:25px}.g-flip7 .f7-pile{background:#183a48;color:#f7db8c;border:2px solid #ad966a}.g-flip7 .f7-empty{opacity:.35}.g-flip7 .f7-message{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;font-size:12px;line-height:1.3}.g-flip7 .f7-speaker{color:var(--f7-gold)}.g-flip7 .f7-reaction{font-size:10px;color:#e3c27f}.g-flip7 .f7-mine .f7-card{width:39px;font-size:24px}.g-flip7 .f7-mine .f7-special{font-size:9px}.g-flip7 .f7-mine .f7-mod{font-size:15px}.g-flip7 .f7-actionwrap{padding:7px;border:1px solid var(--f7-border);background:#102725f0;border-radius:10px;position:sticky;bottom:0;z-index:4}.g-flip7 .f7-actionwrap>button{width:100%}.g-flip7 .f7-actions{display:flex;flex-wrap:wrap;gap:6px}.g-flip7 .f7-actions button{flex:1 1 43%;min-width:0;font-size:13px}.g-flip7 .f7-prompt,.g-flip7 .f7-banner{text-align:center;color:var(--f7-gold);font-weight:700;padding:6px}.g-flip7 .f7-endtable div{display:flex;justify-content:space-between;padding:4px;border-bottom:1px solid #fff2}.g-flip7 .f7-log{font-size:11px;max-height:65px;overflow:auto;line-height:1.45;background:#11232190;padding:6px;border-radius:7px}.g-flip7 .f7-setup{display:grid;gap:10px;width:min(100%,460px);margin:6vh auto;padding:18px;background:var(--f7-panel);border-radius:12px}.g-flip7 .f7-setup h2{font-family:var(--fd,sans-serif);margin:0;color:var(--f7-gold)}.g-flip7 .f7-setup p{line-height:1.5}\n@media(min-width:760px){.g-flip7{padding:18px}.g-flip7 .f7-panel{gap:14px}.g-flip7 .f7-opponents{grid-template-columns:repeat(3,minmax(0,1fr))}.g-flip7 .f7-seat{padding:12px}.g-flip7 .f7-card{width:43px;font-size:27px}.g-flip7 .f7-special{font-size:12px}.g-flip7 .f7-special small{font-size:8px}.g-flip7 .f7-mine,.g-flip7 .f7-actionwrap{width:min(100%,800px);margin:auto}.g-flip7 .f7-mine .f7-card{width:58px;font-size:34px}.g-flip7 .f7-mine .f7-special{font-size:13px}.g-flip7 .f7-pile,.g-flip7 .f7-latest{width:75px}.g-flip7 .f7-middle{min-height:150px;justify-content:center}.g-flip7 .f7-message{max-width:440px;font-size:16px}.g-flip7 .f7-who{font-size:15px}.g-flip7 .f7-total{font-size:22px}.g-flip7 .f7-stat,.g-flip7 .f7-speech{font-size:13px}}\n@media(max-width:390px){.g-flip7{padding:6px}.g-flip7 .f7-seat{padding:5px}.g-flip7 .f7-avatar{width:25px;height:25px}.g-flip7 .f7-total{font-size:12px}.g-flip7 .f7-who{font-size:10px}.g-flip7 .f7-card{width:23px}.g-flip7 .f7-mine .f7-card{width:37px}}\n";
 
+// Public projection: dealt cards are face-up, but deck, pool, queue and internal traits never leave the host.
+function viewFor(s,seat){
+ if(!s||s.lobby)return {lobby:true};
+ const card=c=>c?{id:c.id,k:c.k,t:c.t,v:c.v}:null;
+ const q=s.pending;
+ return {mode:s.mode,round:s.round,dealer:s.dealer,turn:s.turn,between:s.between,over:s.over,flip:s.flip,
+  deckCount:s.deck.length,lastCard:card(s.lastCard),netStep:s.netStep||0,netBusy:!!s.netBusy,disconnected:s.disconnected??null,
+  players:s.players.map(p=>({seat:p.seat,name:p.name,characterId:p.characterId,human:p.seat===seat,remote:!!p.remote,total:p.total,cards:p.cards.map(card),status:p.status,bonus:p.bonus,bustIds:(p.bustIds||[]).slice(),last:p.last??0})),
+  pending:q?{t:q.t,i:q.i,...(q.c?{c:card(q.c)}:{}),...(q.source!==undefined?{source:q.source}:{})}:null,
+  events:s.events.map(e=>({type:e.type,seat:e.seat,msg:e.msg,card:card(e.card),target:e.target??null})),
+  log:s.log.slice(0,30),stats:F7.clone(s.stats)};
+}
+function validNetMove(s,seat,m){
+ if(!s||s.lobby||s.over||s.between||s.netBusy||!s.pending||s.pending.i!==seat||!s.players[seat]?.remote||!m||typeof m!=="object")return false;
+ return legalMoves(s).some(x=>JSON.stringify(x)===JSON.stringify(m));
+}
 function mount(container,ctx){
  const root=document.createElement("section");root.className="g-flip7";container.append(root);
  const style=document.createElement("style");style.textContent=CSS7;root.append(style);
  const panel=document.createElement("div");panel.className="f7-panel";root.append(panel);
  const fx=ctx.fx?ctx.fx.scope(root):new Proxy({}, {get:(_,k)=>k==="rect"?()=>null:k==="material"||k==="lock"?()=>()=>{}:()=>Promise.resolve()});
- const players=ctx.players,human=players.find(p=>p.human)?.seat??0;
- let s=ctx.resumeState||null,busy=false,dead=false,done=false,tick=null,first=null,latestKey="",actionsKey="",speech={},lastSpeech={},speechTimers={},speechLog=[],decision="",speaker="딜러",line="",reaction="",materialOff=()=>{};
+ const net=ctx.net||null,host=net?.role==="host",guest=net?.role==="guest",offs=[];
+ const players=ctx.players,human=guest?net.seat:(players.find(p=>p.human)?.seat??0);
+ const remote=i=>host&&net.isRemote(i),person=i=>i===human||remote(i)||(guest&&players[i]?.remote);
+ let waiting=false,lost=false,guestRev=-1,guestStep=-1,guestEnd=null,guestPlaying=false,guestEvents=[],notice="";
+
+ let s=guest?null:ctx.resumeState||null,busy=false,dead=false,done=false,tick=null,first=null,latestKey="",actionsKey="",speech={},lastSpeech={},speechTimers={},speechLog=[],decision="",speaker="딜러",line="",reaction="",materialOff=()=>{};
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const el=q=>panel.querySelector(q), delay=ms=>ctx.delay?.(ms)??ms;
  const artCache=new Map();function art(k){if(!artCache.has(k))artCache.set(k,ctx.art?.(k)?.[0]||"");return artCache.get(k)}
  const url=k=>art(k), image=(k,cls)=>url(k)?'<img class="'+cls+'" src="'+esc(url(k))+'" alt="" draggable="false">':"";
  const modeKey=(k)=>s.mode==="base"?k:k+"-vengeance";
  const name=i=>players[i]?.name||s?.players[i]?.name||"딜러";
- function save(){if(s&&!s.over)ctx.autosave?.(s)}
+ function save(){if(!s||guest)return;if(host){s.netBusy=busy;net.publish(s)}else if(!s.over)ctx.autosave?.(s)}
  function setText(q,t){const e=el(q);if(e&&e.textContent!==String(t))e.textContent=t}
  function card(c,big=false){
   if(!c)return '<span class="f7-card f7-latest f7-empty">?</span>';
@@ -91,17 +111,21 @@ function mount(container,ctx){
   const digits=val.split("").map(d=>image(op[d]?"op-"+op[d]:"digit-"+d,"f7-glyph")||esc(d)).join("");
   return '<span class="f7-card '+(big?'f7-latest ':'')+(special?'f7-special ':'')+(c.k==="m"?'f7-mod ':'')+(frame?'f7-has-frame ':'')+'" data-id="'+c.id+'" data-v="'+c.v+'" title="'+esc(text)+'" data-skin="card">'+(frame?'<img class="f7-frame" src="'+esc(frame)+'" alt="" draggable="false">':"")+(c.k==="a"?ic||'<b>'+esc(text)+'</b>':'<span class="f7-digits">'+digits+'</span>'+ (special?(ic||'<small>'+esc(text)+'</small>'):""))+'</span>';
  }
- function seatShell(i){const p=players[i];return '<section class="f7-seat '+(p.human?'f7-mine':'')+'" data-seat="'+i+'" data-skin="panel"><div class="f7-head"><span class="f7-avatar" data-avatar="'+i+'"></span><div class="f7-who"><b>'+esc(name(i))+'</b><small class="f7-status"></small></div><strong class="f7-total"></strong></div><div class="f7-progress"><i></i></div><div class="f7-cards"></div><div class="f7-stat"></div><div class="f7-speech" hidden></div></section>'}
+ function seatShell(i){const p=players[i];return '<section class="f7-seat '+(i===human?'f7-mine':'')+'" data-seat="'+i+'" data-skin="panel"><div class="f7-head"><span class="f7-avatar" data-avatar="'+i+'"></span><div class="f7-who"><b>'+esc(name(i))+'</b><small class="f7-status"></small></div><strong class="f7-total"></strong></div><div class="f7-progress"><i></i></div><div class="f7-cards"></div><div class="f7-stat"></div><div class="f7-speech" hidden></div></section>'}
  function initBoard(){
   root.classList.toggle("f7-vengeance",s.mode!=="base");
   const bg=art(modeKey("bg"))||art("bg");if(bg)root.style.backgroundImage='linear-gradient(#101c1c65,#101c1cba),url("'+bg.replace(/["\\\n\r]/g,"")+'")';
   const back=art(modeKey("back"))||art("back");
-  panel.innerHTML='<div class="f7-top"><b>'+esc(MODES[s.mode])+'</b><span class="f7-round"></span><span class="f7-remain"></span></div><div class="f7-opponents">'+players.filter(p=>!p.human).map(p=>seatShell(p.seat)).join("")+'</div><div class="f7-middle"><div><div class="f7-pile" data-skin="card">'+(back?'<img class="f7-frame" src="'+esc(back)+'" alt="" draggable="false">':"F7")+'</div><small>DRAW</small></div><div><div class="f7-last"></div><small>최근 카드</small></div><div class="f7-message"><b class="f7-speaker"></b><div class="f7-line"></div><small class="f7-decision"></small><div class="f7-reaction"></div></div></div>'+seatShell(human)+'<div class="f7-actionwrap"></div><div class="f7-log" data-skin="panel"></div>';
+  panel.innerHTML='<div class="f7-top"><b>'+esc(MODES[s.mode])+'</b><span class="f7-round"></span><span class="f7-remain"></span></div><div class="f7-opponents">'+players.filter(p=>p.seat!==human).map(p=>seatShell(p.seat)).join("")+'</div><div class="f7-middle"><div><div class="f7-pile" data-skin="card">'+(back?'<img class="f7-frame" src="'+esc(back)+'" alt="" draggable="false">':"F7")+'</div><small>DRAW</small></div><div><div class="f7-last"></div><small>최근 카드</small></div><div class="f7-message"><b class="f7-speaker"></b><div class="f7-line"></div><small class="f7-decision"></small><div class="f7-reaction"></div></div></div>'+seatShell(human)+'<div class="f7-actionwrap"></div><div class="f7-log" data-skin="panel"></div>';
   for(const x of panel.querySelectorAll("[data-avatar]")){const i=+x.dataset.avatar,a=ctx.avatar?.(i,30);if(a)x.append(a);else{x.textContent=players[i]?.initial||"AI";x.style.background=players[i]?.color||"#536f62"}}
   latestKey="";actionsKey="";
  }
  function desc(m){const q=s.pending;if(m.t==="target")return name(m.j)+" · "+F7.score(s.players[m.j],s.mode)+"점";if(m.t==="bonus")return m.j===q.i?"내게 +15점":name(m.j)+" −15점";if(m.t==="card")return name(m.j)+" · "+F7.label(s.players[m.j].cards.find(c=>c.id===m.id));if(m.t==="swap")return name(m.j)+" "+F7.label(s.players[m.j].cards.find(c=>c.id===m.id))+" ↔ "+name(m.k)+" "+F7.label(s.players[m.k].cards.find(c=>c.id===m.id2));return m.t}
  function actionHTML(){
+  if(lost)return '<div class="f7-prompt">방장과 연결이 끊겼어.</div>';
+  if(waiting)return '<div class="f7-prompt">방장 응답 기다리는 중…</div>';
+  if(guest&&(s.netBusy||guestPlaying))return '<div class="f7-prompt">카드 처리 중…</div>';
+  if(s.between&&guest)return '<div class="f7-banner">라운드 종료 · 방장이 다음 라운드를 시작해</div><div class="f7-endtable">'+s.players.slice().sort((a,b)=>b.total-a.total).map(p=>'<div>'+esc(name(p.seat))+' · '+(p.last>=0?"+":"")+p.last+'<b>'+p.total+'점</b></div>').join("")+'</div>';
   if(s.over||s.between)return '<div class="f7-banner">'+(s.over?"게임 종료":"라운드 종료")+'</div><div class="f7-endtable">'+s.players.slice().sort((a,b)=>b.total-a.total).map(p=>'<div>'+esc(name(p.seat))+' · '+(p.last>=0?"+":"")+p.last+'<b>'+p.total+'점</b></div>').join("")+'</div>'+(s.over?"":'<button class="f7-primary" data-m="0" data-skin="button" '+(busy?"disabled":"")+'>다음 라운드</button>');
   const q=s.pending;if(!q||q.i!==human||busy)return '<div class="f7-prompt">'+(q&&q.i!==human?esc(name(q.i))+" 생각 중…":"카드 처리 중…")+'</div>';
   const ms=legalMoves(s);if(q.t==="turn")return '<div class="f7-actions"><button class="f7-primary" data-m="0" data-skin="button">HIT · 한 장 더</button><button data-m="1" data-skin="button" '+(ms.length<2?"disabled":"")+'>STAY · 멈춤</button></div>'+(ms.length<2?'<small>THE ZERO · 반드시 HIT</small>':"");
@@ -110,29 +134,29 @@ function mount(container,ctx){
  }
  function render(){
   if(!s||dead)return;if(!el(".f7-round"))initBoard();
-  setText(".f7-round","ROUND "+s.round+" · 200점");setText(".f7-remain",s.deck.length+"장 남음");
+  setText(".f7-round","ROUND "+s.round+" · 200점");setText(".f7-remain",(guest?s.deckCount:s.deck.length)+"장 남음");
   for(let i=0;i<s.players.length;i++){const p=s.players[i],x=el('[data-seat="'+i+'"]'),v=F7.score(p,s.mode),n=F7.count(p);
    x.classList.toggle("f7-active",s.pending?.i===i);x.classList.toggle("f7-bust",p.status==="bust");
-   x.querySelector(".f7-status").textContent=(i===s.dealer?"D · ":"")+({active:"진행 중",stay:s.mode==="base"?"점수 확보":"멈춤 · 공격 가능",bust:"BUST"}[p.status]);
+   x.querySelector(".f7-status").textContent=(i===s.dealer?"D · ":"")+({active:"진행 중",stay:s.mode==="base"?"점수 확보":"멈춤 · 공격 가능",bust:"BUST"}[p.status])+(s.disconnected===i?" · AI 인계":person(i)&&i!==human?" · Wi-Fi":"");
    x.querySelector(".f7-total").textContent=p.total+" / 200";x.querySelector(".f7-progress i").style.width=Math.max(0,Math.min(100,p.total/2))+"%";
    const cards=x.querySelector(".f7-cards"),key=p.cards.map(c=>c.id).join(",");if(cards.dataset.key!==key){cards.dataset.key=key;cards.innerHTML=p.cards.map(c=>card(c)).join("")||'<small>카드 없음</small>'}
    x.querySelector(".f7-stat").textContent="이번 판 "+(s.between||s.over?p.last:v)+"점 · "+n+"/7"+(s.between||s.over?"":" · 예상 "+(p.total+v)+"점");
    const b=x.querySelector(".f7-speech");b.hidden=!speech[i];b.textContent=speech[i]||"";
   }
   const k=s.lastCard?.id??"-";if(k!==latestKey){latestKey=k;el(".f7-last").innerHTML=card(s.lastCard,true)}
-  setText(".f7-speaker",speaker);setText(".f7-line",line);setText(".f7-decision",decision||s.log[0]||"");setText(".f7-reaction",reaction);
+  setText(".f7-speaker",speaker);setText(".f7-line",line);setText(".f7-decision",notice||decision||s.log[0]||"");setText(".f7-reaction",reaction);
   const a=actionHTML();if(a!==actionsKey){actionsKey=a;el(".f7-actionwrap").innerHTML=a}
   const log=[...speechLog.slice(0,4),...s.log.slice(0,12)].slice(0,12).map(t=>'<div>'+esc(t)+'</div>').join("");if(el(".f7-log").innerHTML!==log)el(".f7-log").innerHTML=log;
  }
  const fallback={hit:"good",stay:"good",secure:"good",nearflip:"good",chase:"overtaken",bust:"bad",flip:"good",watch:"overtaken",bustOther:"bad",attack:"block",assist:"good",forced:"good"};
  function say(i,key,target=null,force=false){
-  if(players[i]?.human||!players[i])return false;let other=target===null?null:players[target]?.characterId;
+  if(guest||person(i)||players[i]?.remote||!players[i])return false;let other=target===null?null:players[target]?.characterId;
   let t=(other?ctx.say?.(i,"flip7."+key+"."+other):null)||ctx.say?.(i,key)||(fallback[key]?ctx.say?.(i,fallback[key]):null);
   if(!t)return false;const now=Date.now();if(!force&&lastSpeech[i]&&now-lastSpeech[i].time<1800)return false;if(!force&&lastSpeech[i]?.text===t&&now-lastSpeech[i].time<8500)return false;
   lastSpeech[i]={text:t,time:now};speech[i]=t;speaker=name(i);line=t;speechLog.unshift(speaker+" : "+t);speechLog=speechLog.slice(0,35);
-  clearTimeout(speechTimers[i]);speechTimers[i]=setTimeout(()=>{delete speech[i];render()},ctx.readMs?.(t)||3500);return true;
+  clearTimeout(speechTimers[i]);speechTimers[i]=setTimeout(()=>{delete speech[i];render()},ctx.readMs?.(t)||3500);if(host)net.note("say",{seat:i,t});return true;
  }
- function observe(i,key){const others=players.filter(p=>!p.human&&p.seat!==i),target=players[i]?.characterId;
+ function observe(i,key){if(guest)return;const others=players.filter(p=>!person(p.seat)&&!p.remote&&p.seat!==i),target=players[i]?.characterId;
   const related=others.filter(p=>target&&((p.allySeats||[]).some(a=>a.seat===i)||(p.rivalSeats||[]).includes(i)));
   const pool=related.length?related:others.filter(p=>(key==="watch"?p.traits?.bluff:p.traits?.aggression)>=5);if(!pool.length||!related.length&&Math.random()>.25)return;
   const p=pool[Math.floor(Math.random()*pool.length)],old=[speaker,line];if(say(p.seat,key,i)){reaction=speaker+" : "+line;[speaker,line]=old}
@@ -142,7 +166,7 @@ function mount(container,ctx){
   if(e.type==="bust"){voiced=say(i,"bust",null,true);observe(i,"bustOther")}
   if(e.type==="flip")voiced=say(i,"flip",null,true);
   if(e.type==="block")voiced=say(i,"good",null,true);
-  if(e.type==="draw"&&i!==human&&F7.count(s.players[i])>=5&&s.players[i].status!=="bust")observe(i,"watch");
+  if(e.type==="draw"&&i!==human&&s.players[i]&&F7.count(s.players[i])>=5&&s.players[i].status!=="bust")observe(i,"watch");
   if(!voiced&&!speech[i]){speaker=i>=0?name(i):"딜러";line=e.msg}render();
   const seat=el('[data-seat="'+i+'"]')||root,to=el('[data-seat="'+e.target+'"]')||seat;
   if(e.type==="draw")await scene("draw",{from:el(".f7-pile"),to:seat.querySelector('[data-id="'+e.card.id+'"]')||el(".f7-last"),power:1});
@@ -157,25 +181,36 @@ function mount(container,ctx){
   else if(e.type==="round")await scene("roundEnd",{text:e.msg});
   else if(e.type==="score")await scene("roundEnd",{text:"라운드 정산"});
  }
- async function complete(){if(done||dead)return;done=true;const win=result(s).ranking.find(p=>p.rank===1)?.seat;for(const p of players)if(!p.human)say(p.seat,p.seat===win?"win":"lose",null,true);render();await scene(win===human?"win":"lose",{el:root,text:name(win)+" 승리"});if(!dead)ctx.finish(result(s))}
- async function perform(m){if(dead||busy)return;busy=true;first=null;reaction="";applyMove(s,m,ctx.rng);save();render();for(const e of s.events.slice()){if(dead)return;await animate(e)}if(dead)return;busy=false;render();if(s.over)complete();else schedule()}
- function schedule(){clearTimeout(tick);if(dead||busy||!s||s.over||s.between)return;const ms=legalMoves(s),i=currentSeat(s);if(s.pending&&players[i]?.human)return;tick=setTimeout(()=>{
-  if(dead||busy)return;const p=players[i];const c=ms.length===1?{move:ms[0],reason:"forced"}:botChoose(s,p?.traits,ctx.rng,{seat:i,rivalSeats:p?.rivalSeats,allySeats:p?.allySeats});
-  if(s.pending&&!p?.human){let k=c.reason;if(k==="stay"&&s.players[i].total+F7.score(s.players[i],s.mode)>=200)k="secure";if(k==="hit"&&F7.count(s.players[i])===6)k="nearflip";if(k==="attack"&&c.move.j===i)k="good";
+ async function complete(){if(done||dead||!s||guest&&(!guestEnd||guestPlaying))return;done=true;const res=guest?guestEnd:result(s),win=res.ranking.find(p=>p.rank===1)?.seat;if(!guest){for(const p of players)if(!person(p.seat)&&!p.remote)say(p.seat,p.seat===win?"win":"lose",null,true);if(host)net.end(res)}render();await scene(win===human?"win":"lose",{el:root,text:name(win)+" 승리"});if(!dead)ctx.finish(res)}
+ async function perform(m){
+  if(dead||busy||lost||!s)return;
+  if(guest){if(waiting||guestPlaying||s.netBusy||s.pending?.i!==human)return;waiting=true;notice="";first=null;if(!net.move(m)){waiting=false;notice="전송 실패 · 다시 눌러 줘."}render();return}
+  busy=true;first=null;reaction="";notice="";applyMove(s,m,ctx.rng);s.netStep=(s.netStep||0)+1;save();render();
+  for(const e of s.events.slice()){if(dead)return;await animate(e)}if(dead)return;busy=false;if(host)save();render();if(s.over)complete();else schedule()
+ }
+ function schedule(){clearTimeout(tick);if(guest||dead||busy||!s||s.over||s.between)return;const ms=legalMoves(s),i=currentSeat(s);if(s.pending&&person(i))return;tick=setTimeout(()=>{
+  if(guest||dead||busy||s.pending&&person(i))return;const p=players[i];const c=ms.length===1?{move:ms[0],reason:"forced"}:botChoose(s,p?.traits,ctx.rng,{seat:i,rivalSeats:p?.rivalSeats,allySeats:p?.allySeats});
+  if(s.pending&&!person(i)){let k=c.reason;if(k==="stay"&&s.players[i].total+F7.score(s.players[i],s.mode)>=200)k="secure";if(k==="hit"&&F7.count(s.players[i])===6)k="nearflip";if(k==="attack"&&c.move.j===i)k="good";
    const target=c.move.j!==undefined&&c.move.j!==i?c.move.j:null;
    if(s.pending.t!=="turn"||k==="chase"||c.move.t==="stay"||F7.count(s.players[i])>=4||Math.random()<.15)say(i,k,target);
    decision=s.pending.t==="turn"?(c.move.t==="hit"?"HIT · 한 장 더":"STAY · 멈춤")+(c.info?.urgent?" · 역전 필요":""):"특수 카드 선택";if(s.pending.t==="turn"&&c.move.t==="hit"&&F7.count(s.players[i])>=5)observe(i,"watch");render();
    tick=setTimeout(()=>perform(c.move),delay(250));
   }else perform(c.move);
  },delay(s.pending?220:65))}
- panel.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled||busy||dead)return;
-  if(b.dataset.mode){startGame(b.dataset.mode);return}if(!s)return;
+ panel.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled||busy||dead||lost||waiting||guest&&(guestPlaying||s?.netBusy))return;
+  if(b.dataset.mode){if(!guest)startGame(b.dataset.mode);return}if(!s)return;
   if(b.hasAttribute("data-back")){first=null;render();return}if(b.dataset.first!==undefined){first=+b.dataset.first;render();return}
-  if(b.dataset.m!==undefined&&(s.between||s.pending?.i===human)){const m=legalMoves(s)[+b.dataset.m];if(m)perform(m)}
+  if(b.dataset.m!==undefined&&((s.between&&!guest)||s.pending?.i===human)){const m=legalMoves(s)[+b.dataset.m];if(m)perform(m)}
  });
- function startGame(mode){s=newGame({players,options:{mode},rng:ctx.rng});initBoard();for(const p of players)if(!p.human)say(p.seat,"start",null,true);save();render();schedule()}
- if(s){initBoard();render();if(s.over)complete();else schedule()}else panel.innerHTML='<div class="f7-setup" data-skin="panel"><h2>FLIP 7</h2><p>모드를 선택하세요. 먼저 200점에 도달한 라운드의 최고 점수가 승리합니다.</p>'+Object.entries(MODES).map(([k,v])=>'<button data-mode="'+k+'" data-skin="button">'+v+'</button>').join("")+'</div>';
- return {destroy(){dead=true;clearTimeout(tick);Object.values(speechTimers).forEach(clearTimeout);materialOff();root.querySelectorAll(".fx-layer").forEach(x=>x.remove());root.remove()}}
+ function startGame(mode){if(guest||s)return;s=newGame({players:players.map(p=>({...p,remote:host?remote(p.seat):!!p.remote})),options:{mode},rng:ctx.rng});if(host){s.netStep=0;const p=players.find(p=>p.remote&&!remote(p.seat));if(p)s.disconnected=p.seat}initBoard();save();for(const p of players)if(!person(p.seat)&&!p.remote)say(p.seat,"start",null,true);render();schedule()}
+ function guestSpeech(d){if(!d||!Number.isInteger(d.seat)||!players[d.seat]||typeof d.t!=="string")return;const i=d.seat,t=d.t.slice(0,200);speech[i]=t;speaker=name(i);line=t;speechLog.unshift(speaker+" : "+t);speechLog=speechLog.slice(0,35);clearTimeout(speechTimers[i]);speechTimers[i]=setTimeout(()=>{delete speech[i];render()},ctx.readMs?.(t)||3500);render()}
+ async function drainGuest(){if(guestPlaying||dead)return;guestPlaying=true;render();try{while(guestEvents.length&&!dead){const events=guestEvents.shift();for(const e of events){if(dead)return;await animate(e)}}}finally{guestPlaying=false;if(!dead){render();if(guestEnd)complete()}}}
+ function guestView(v,rev){if(dead||lost||!v||rev<guestRev)return;if(rev>guestRev){waiting=false;notice="";}guestRev=rev;if(v.lobby){if(!s)panel.textContent="방장이 게임 모드를 고르는 중…";return}const old=s;s=v;if(!old||old.mode!==v.mode)initBoard();if(!old||old.pending?.t!==v.pending?.t||old.pending?.i!==v.pending?.i||old.netStep!==v.netStep)first=null;if(v.netStep>guestStep){guestStep=v.netStep;if(v.events?.length)guestEvents.push(v.events.slice());}render();drainGuest()}
+ if(host){offs.push(net.onMove((seat,m)=>{if(dead||busy||!remote(seat)||!validNetMove(s,seat,m))return false;perform(m);return true}),net.on("lost",seat=>{if(dead||!s||s.over)return;s.players[seat].remote=false;s.disconnected=seat;s.log.unshift(name(seat)+" · 연결 끊김, AI 인계");save();render();schedule()}));if(!s)net.publish({lobby:true})}
+ if(guest){panel.textContent="방장이 게임 모드를 고르는 중…";offs.push(net.on("view",guestView),net.on("reject",()=>{waiting=false;first=null;notice="상태가 바뀌었어. 다시 눌러 줘.";render()}),net.on("note",(kind,d)=>{if(kind==="say")guestSpeech(d)}),net.on("end",r=>{guestEnd=r;if(s)complete()}),net.on("lost",()=>{lost=true;waiting=false;guestEvents=[];if(s)render();else panel.textContent="방장과 연결이 끊겼어."}));if(net.view)guestView(net.view,net.rev)}
+
+ if(!guest&&s){initBoard();render();if(s.over)complete();else schedule()}else if(!guest)panel.innerHTML='<div class="f7-setup" data-skin="panel"><h2>FLIP 7</h2><p>모드를 선택하세요. 먼저 200점에 도달한 라운드의 최고 점수가 승리합니다.</p>'+Object.entries(MODES).map(([k,v])=>'<button data-mode="'+k+'" data-skin="button">'+v+'</button>').join("")+'</div>';
+ return {destroy(){dead=true;offs.forEach(off=>off());guestEvents=[];clearTimeout(tick);Object.values(speechTimers).forEach(clearTimeout);materialOff();root.querySelectorAll(".fx-layer").forEach(x=>x.remove());root.remove()}}
 }
 
-export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount};
+export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,validNetMove};
