@@ -5,6 +5,7 @@ import { makeRng } from '../core/rng.js';
 import { contractCheck, simulate } from '../core/runner.js';
 import { test, assert, eq, throws, report } from './harness.mjs';
 const CH = JSON.parse(fs.readFileSync(new URL('../data/characters.json', import.meta.url), 'utf8')).characters;
+const STD = CH.filter(c => !(c.tags || []).includes('쉬움'));   // 쏠림 검사는 '쉬움' 캐릭터를 뺀 명단으로
 const entry = JSON.parse(fs.readFileSync(new URL('../games/index.json', import.meta.url), 'utf8')).games.find(g => g.id === 'splendor');
 const { CARDS, NOBLES, bonusOf, pointsOf, tokTotal } = sp._t;
 const T = (o = {}) => ({ skill: 9, aggression: 5, risk: 5, patience: 5, bluff: 3, targetMode: 'none', ...o });
@@ -172,7 +173,7 @@ await test(G, '봇 실력: 실력 9가 실력 3을 2인전에서 65% 이상 이�
 });
 await test(G, '실제 캐릭터 2~4인 각 1500판: 오류·불법 수 0, 승률 쏠림·자리 편향 경고 없음', () => {
   for (const n of [2, 3, 4]) {
-    const r = simulate(sp, CH, { games: 1500, count: n, seed: 40 + n });
+    const r = simulate(sp, STD, { games: 1500, count: n, seed: 40 + n });
     assert(!r.errors && !r.illegal, `${n}인 오류 ${r.errors} 불법 ${r.illegal} ${r.firstError || ''}`);
     assert(!r.warnings.length, `${n}인 ${r.warnings.join(', ')}`);
   }

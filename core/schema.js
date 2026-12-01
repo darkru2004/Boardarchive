@@ -24,7 +24,8 @@ export function normTraits(t) {
     risk: clampN(t.risk, 0, 10, 5),
     patience: clampN(t.patience, 0, 10, 5),
     bluff: clampN(t.bluff, 0, 10, 5),
-    targetMode: TARGET_MODES.includes(t.targetMode) ? t.targetMode : 'none'
+    targetMode: TARGET_MODES.includes(t.targetMode) ? t.targetMode : 'none',
+    ...(t.random === true ? { random: true } : {})   // 무작위 캐릭터(예: 윤서): 합법 수 중 아무거나 고른다(core/runner.js randomAware)
   };
 }
 

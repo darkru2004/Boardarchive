@@ -7,6 +7,7 @@ import { drawSeats } from '../core/seating.js';
 import { test, assert, eq, report } from './harness.mjs';
 const raw = JSON.parse(fs.readFileSync(new URL('../data/characters.json', import.meta.url), 'utf8'));
 const CH = raw.characters || raw;
+const STD = CH.filter(c => !(c.tags || []).includes('쉬움'));   // 쏠림 검사는 일부러 약한 '쉬움' 캐릭터(짱구·치이카와 3인·윤서)를 뺀 명단으로
 const entry = JSON.parse(fs.readFileSync(new URL('../games/index.json', import.meta.url), 'utf8')).games.find(g => g.id === 'loveletter');
 const T = (o = {}) => ({ skill: 7, aggression: 5, risk: 5, patience: 5, bluff: 3, targetMode: 'none', ...o });
 const P = n => Array.from({ length: n }, (_, i) => ({ seat: i, human: i === n - 1, characterId: null }));
@@ -56,5 +57,5 @@ await test(G, '공주+시녀면 시녀로 보호 / 마지막 차례엔 높은 �
   assert(rate(k => pick(scene(k, [8, 2], [5, 6, 3], 0), T(), k).move.i === 1) >= 0.95);
   assert(rate(k => pick(scene(k, [0, 7], [3, 3, 3], 12), T(), k).move.i === 0) >= 0.9);
 });
-await test(G, '실제 캐릭터 2~6인 각 3000판: 오류 0, 쏠림 경고 없음', () => { for (const n of [2, 3, 4, 5, 6]) { const r = simulate(ll, CH, { games: 3000, count: n, seed: 21 }); eq([r.errors, r.illegal], [0, 0]); eq(r.warnings, [], r.warnings.join(',')); } });
+await test(G, '실제 캐릭터 2~6인 각 3000판: 오류 0, 쏠림 경고 없음', () => { for (const n of [2, 3, 4, 5, 6]) { const r = simulate(ll, STD, { games: 3000, count: n, seed: 21 }); eq([r.errors, r.illegal], [0, 0]); eq(r.warnings, [], r.warnings.join(',')); } });
 process.exit(report('러브레터 테스트') ? 1 : 0);

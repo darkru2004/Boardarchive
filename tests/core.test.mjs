@@ -19,6 +19,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = p => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
 const charsJson = readJson('data/characters.json');
 const { characters: REAL, errors: realErrs } = parseCharacters(charsJson);
+const STD = REAL.filter(c => !(c.tags || []).includes('쉬움'));   // 봇 행동·쏠림 검사용: 일부러 약한 '쉬움' 캐릭터(짱구·치이카와 3인·윤서)는 뺀다
 const achDefs = readJson('data/achievements.json').achievements;
 const gamesIndex = readJson('games/index.json');
 
@@ -36,7 +37,20 @@ function rec(game, seats, ranks, at, gv = '0.1.0') {
 const SEATS = [{ seat: 0, human: true, characterId: null }, { seat: 1, human: false, characterId: 'rapi' }, { seat: 2, human: false, characterId: 'edel' }];
 
 // ============ 캐릭터 데이터 ============
-await test('캐릭터 데이터', 'characters.json이 오류 없이 읽히고 12명이 있다(기존 3명 + 사용자 지정 5명 + 진격의 거인 4명, id 중복 없음)', () => { eq(realErrs, []); eq(REAL.map(c => c.id), ['rapi', 'edel', 'yuno', 'yukiteru', 'scarlet', 'frieren', 'fern', 'stark', 'levi', 'eren', 'mikasa', 'erwin']); });
+await test('캐릭터 데이터', 'characters.json이 오류 없이 읽히고 17명이 있다(기존 3명 + 사용자 지정 5명 + 진격의 거인 4명 + 쉬움 5명, id 중복 없음)', () => { eq(realErrs, []); eq(REAL.map(c => c.id), ['rapi', 'edel', 'yuno', 'yukiteru', 'scarlet', 'frieren', 'fern', 'stark', 'levi', 'eren', 'mikasa', 'erwin', 'shinchan', 'chiikawa', 'hachiware', 'usagi', 'yunseo']); });
+await test('캐릭터 데이터', '쉬움 캐릭터 5명: 실력 1~3 · 윤서만 무작위(random) — 윤서는 게임의 봇 두뇌 대신 합법 수 중 아무거나 고르고, 다른 캐릭터는 그대로', () => {
+  const L = makeLookup(REAL); const easy = ['shinchan', 'chiikawa', 'hachiware', 'usagi', 'yunseo'];
+  for (const id of easy) { const t = L(id).traits; assert(t.skill <= 3, `${id} 실력 ${t.skill}`); eq(!!t.random, id === 'yunseo', id); }
+  assert(REAL.every(c => c.id === 'yunseo' || !c.traits.random), '윤서 외에 무작위 캐릭터가 있음');
+  const rng = makeRng(5); const seats = [{ seat: 0, human: false, characterId: 'yunseo' }, { seat: 1, human: false, characterId: 'rapi' }, { seat: 2, human: true, characterId: null }];
+  const pl = buildPlayers(seats, REAL, 'nothanks'); const seen = new Set(); let reasons = { random: 0, other: 0 };
+  for (let g = 0; g < 60; g++) { const r = runBotGame(nothanks, pl, rng); eq(r.illegal, 0); }
+  for (let k = 0; k < 200; k++) { const s = nothanks.newGame({ players: seats, rng }); s.turn = 0; s.pot = rng.int(6); const ch = nothanks.botChoose(s, pl[0].traits, rng, { seat: 0, rivalSeats: [] }); seen.add(ch.move); reasons.random += ch.reason === 'random'; const o = nothanks.botChoose(s, pl[1].traits, rng, { seat: 1, rivalSeats: [] }); reasons.other += o.reason === 'random'; }
+  eq(reasons.random, 200, '윤서는 항상 무작위'); eq(reasons.other, 0, '라피는 무작위가 아님'); assert(seen.size >= 2, '윤서가 한 가지 수만 고름');
+  const counts = {}; for (let g = 0; g < 300; g++) for (const s of drawSeats({ characters: REAL, count: 4, rng, difficulty: 'easy', gameId: 'splendor' })) if (!s.human) counts[s.characterId] = (counts[s.characterId] || 0) + 1;
+  const easyShare = easy.reduce((a, id) => a + (counts[id] || 0), 0) / Object.values(counts).reduce((a, b) => a + b, 0);
+  assert(easyShare >= 0.75, `쉬움 난이도에서 쉬움 캐릭터 비율 ${(easyShare * 100).toFixed(0)}%`);
+});
 await test('캐릭터 데이터', '지정한 성향 수치가 그대로 들어 있다 (라피 8/4/2/9/2, 에델 9/8/6/5/7, 유노 6/9/9/3/5)', () => {
   const t = id => REAL.find(c => c.id === id).traits;
   eq([t('rapi').skill, t('rapi').aggression, t('rapi').risk, t('rapi').patience, t('rapi').bluff, t('rapi').targetMode], [8, 4, 2, 9, 2, 'none']);
@@ -356,7 +370,7 @@ await test('캐릭터 데이터', '관계 상대가 명단에 있고, 노땡스 
     for (const r of c.relations || []) assert(ids.has(r.id), `${c.id}: 관계 상대 ${r.id} 없음`);
     if (c.traits.targetMode === 'rival') assert((c.relations || []).some(r => r.type === 'rival'), `${c.id}: rival형인데 라이벌 없음`);
     const nt = (c.gameTweaks && c.gameTweaks.nothanks && c.gameTweaks.nothanks.lines) || {};
-    if (!['yuno', 'rapi'].includes(c.id) || nt.wait) for (const k of ['wait', 'forced']) assert(Array.isArray(nt[k]) && nt[k].length >= 2, `${c.id}: 노땡스 ${k} 대사 2줄 이상 필요`);
+    if ((!['yuno', 'rapi'].includes(c.id) && !(c.tags || []).includes('쉬움')) || nt.wait) for (const k of ['wait', 'forced']) assert(Array.isArray(nt[k]) && nt[k].length >= 2, `${c.id}: 노땡스 ${k} 대사 2줄 이상 필요`);
     for (const k of ['start', 'good', 'bad', 'overtaken', 'block', 'win', 'lose']) assert((c.lines[k] || []).length >= 2, `${c.id}: ${k} 대사 2줄 이상`);
     for (const r of (c.relations || []).filter(x => x.type === 'ally')) assert(((c.withLines || {})[r.id] || {}).assist?.length || c.id === 'yuno', `${c.id}→${r.id}: withLines.assist 대사 없음`);
   }
@@ -445,7 +459,7 @@ await test('노땡스', '규격 검사 통과 (3~7인 × 300판: 오류 0, 불�
   eq(r.sims.map(s => s.count), [3, 4, 5, 6, 7]);
 });
 await test('노땡스', '실제 캐릭터 12명 3·4인 6000판: 오류 0, 자리 편향·승률 쏠림 경고 없음', () => {
-  for (const n of [3, 4]) { const r = simulate(nothanks, REAL, { games: 6000, count: n, seed: 11 }); eq([r.errors, r.illegal], [0, 0]); eq(r.warnings, []); }
+  for (const n of [3, 4]) { const r = simulate(nothanks, STD, { games: 6000, count: n, seed: 11 }); eq([r.errors, r.illegal], [0, 0]); eq(r.warnings, []); }
 });
 await test('노땡스', '시작 칩 규칙: 3~5인 11개, 6인 9개, 7인 7개 / 카드 24장(3~35 중 9장 제외)', () => {
   for (const [n, chips] of [[3, 11], [4, 11], [5, 11], [6, 9], [7, 7]]) {
@@ -540,14 +554,14 @@ await test('노땡스', '내 칩이 1개뿐이면 17(판 위 칩 3)을 대부분
   assert(rate(6, 0) <= 0.1 && rate(6, 1) <= 0.1, '칩 6개인데 먹음');
 });
 await test('노땡스', '인원수 반영: 같은 고숫자(29)를 3인은 7인보다 일찍 먹는다 (판 위 칩이 3인<7인)', () => {
-  const avgPot = n => { const rng = makeRng(30 + n); let sum = 0; const T = 400; const ids = REAL.filter(c => c.status !== 'retired').map(c => c.id);
+  const avgPot = n => { const rng = makeRng(30 + n); let sum = 0; const T = 400; const ids = STD.filter(c => c.status !== 'retired').map(c => c.id);
     for (let t = 0; t < T; t++) { const seats = rng.shuffle(ids).slice(0, n).map((id, i) => ({ seat: i, human: false, characterId: id })); const pl = buildPlayers(seats, REAL, 'nothanks');
       const s = nothanks.newGame({ players: seats, rng }); s.deck = s.deck.filter(x => x !== 29); s.card = 29; s.turn = 0;
       for (let k = 0; k < 200; k++) { const q = s.turn; if (nothanks.botChoose(s, pl[q].traits, rng, { seat: q, rivalSeats: [] }).move === 'take') break; nothanks.applyMove(s, 'pass'); } sum += s.pot; } return sum / T; };
   const a = avgPot(3), b = avgPot(7); assert(a + 1.5 < b, `3인 ${a.toFixed(1)} / 7인 ${b.toFixed(1)}`);
 });
 // v1.8.0: 뒤 사람 읽기 · 판세
-const ntRate = (seed, n, setup, N = 800) => { const rng = makeRng(seed); const ids = REAL.filter(c => c.status !== 'retired').map(c => c.id); let k = 0;
+const ntRate = (seed, n, setup, N = 800) => { const rng = makeRng(seed); const ids = STD.filter(c => c.status !== 'retired').map(c => c.id); let k = 0;
   for (let t = 0; t < N; t++) { const seats = rng.shuffle(ids).slice(0, n).map((id, i) => ({ seat: i, human: false, characterId: id })); const pl = buildPlayers(seats, REAL, 'nothanks');
     const s = nothanks.newGame({ players: seats, rng }); setup(s); if (nothanks.botChoose(s, pl[s.turn].traits, rng, { seat: s.turn, rivalSeats: [], allySeats: [] }).move === 'take') k++; } return k / N; };
 await test('노땡스', '뒤 사람 읽기: 다음 사람이 공짜로 먹을 카드(14, 판 위 4)는 먼저 먹고, 아무도 안 노리면 한 바퀴 돌린다', () => {

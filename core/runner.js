@@ -9,6 +9,25 @@ const BASELINE = normTraits({ skill: 5, aggression: 5, risk: 5, patience: 5, blu
 
 // 동료 지원(ally): 같은 판에 나를 돕는 캐릭터가 앉아 있으면 내 실력이 조금 오른다 (강도 1당 +0.7, 가장 큰 쪽 하나만).
 // 규칙을 바꾸지 않고 '조언·보조'를 수치로 옮긴 것. 도움을 주는 쪽의 양보·방패 행동은 게임 모듈이 따로 처리한다.
+// 무작위 캐릭터(traits.random): 게임의 봇 두뇌 대신 합법 수 중 하나를 그냥 고른다.
+// 게임 모듈 객체의 botChoose를 한 번만 감싸므로, 게임이 self.botChoose(...)로 부르든 실행기가 부르든 모든 게임에 똑같이 적용된다.
+export function randomAware(mod) {
+  if (!mod || mod.__randomAware || typeof mod.botChoose !== 'function') return mod;
+  const orig = mod.botChoose;
+  mod.botChoose = function (state, traits, rng, opts) {
+    if (traits && traits.random) {
+      const moves = mod.legalMoves(state);
+      if (Array.isArray(moves) && moves.length) {
+        const r = rng && typeof rng.pick === 'function' ? rng.pick(moves) : moves[Math.floor(Math.random() * moves.length)];
+        return { move: r, reason: 'random' };
+      }
+    }
+    return orig.call(this, state, traits, rng, opts);
+  };
+  Object.defineProperty(mod, '__randomAware', { value: true });
+  return mod;
+}
+
 export const ALLY_SKILL_PER_STRENGTH = 0.7;
 function allyBoost(seat, seats, look) {
   let best = 0;
@@ -30,6 +49,7 @@ export function buildPlayers(seats, characters, gameId) {
 }
 
 export function runBotGame(mod, players, rng, { maxSteps = 5000 } = {}) {
+  randomAware(mod);
   const state = mod.newGame({ players: players.map(p => ({ seat: p.seat, human: p.human, characterId: p.characterId })), options: {}, rng });
   let steps = 0, illegal = 0;
   const reasons = {};

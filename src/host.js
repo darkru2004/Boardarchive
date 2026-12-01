@@ -5,7 +5,7 @@ import { loadText, textFor } from '../core/assets.js';
 import { compatInfo, compatOf, canResume } from '../core/compat.js';
 import { applyFonts } from './fontkit.js';
 import { applySkins } from './skin.js';
-import { buildPlayers } from '../core/runner.js';
+import { buildPlayers, randomAware } from '../core/runner.js';
 import { buildRecord, saveRecord, listRecords } from '../core/records.js';
 import { computeAchievements } from '../core/stats.js';
 import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core/storage.js';
@@ -37,6 +37,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   if (mod.meta.id !== entry.id) throw new Error('게임 파일의 id가 목록과 다릅니다');
   if (resume) { const rc = canResume(resume, entry); if (!rc.ok) throw new Error(rc.message || '이 저장은 이어할 수 없어요'); }   // 규칙이 바뀐 옛 저장은 열지 않는다
   const compatVersion = compatOf(entry);
+  randomAware(mod);   // 무작위 캐릭터(윤서 등)는 모든 게임에서 합법 수 중 아무거나
   const players = buildPlayers(seats, app.characters, entry.id).map(p => {
     const c = p.human ? { color: '#2a7de1', initial: '나' } : app.lookup(p.characterId);
     return { ...p, color: c.color, initial: c.initial };
