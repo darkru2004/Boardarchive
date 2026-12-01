@@ -1,1938 +1,2211 @@
 {
- "schemaVersion": 1,
- "games": [
-  {
-   "id": "nothanks",
-   "retired": true,
-   "file": "nothanks.js",
-   "name": "노땡스!",
-   "version": "1.9.0",
-   "compatVersion": 1,
-   "players": {
-    "min": 3,
-    "max": 7
-   },
-   "minutes": 10,
-   "desc": "카드를 받을지, 칩 1개를 내고 넘길지. 연속된 숫자는 가장 낮은 카드만 점수로 세고, 낮은 점수가 승리.",
-   "theme": {
-    "accent": "#d9b25a",
-    "table": "#1f4d3a",
-    "table2": "#153a2b",
-    "glyph": "No!"
-   }
-  },
-  {
-   "id": "loveletter",
-   "retired": true,
-   "file": "loveletter.js",
-   "name": "러브레터",
-   "version": "1.2.0",
-   "compatVersion": 1,
-   "players": {
-    "min": 2,
-    "max": 6
-   },
-   "minutes": 15,
-   "desc": "손에 카드 1장. 뽑고, 하나를 내고, 추리하고, 속이세요. 마지막까지 살아남거나 가장 높은 카드로 공주의 마음을 얻으면 호감 토큰.",
-   "theme": {
-    "accent": "#d8a657",
-    "table": "#5a1e2c",
-    "table2": "#33101a",
-    "glyph": "♥"
-   }
-  },
-  {
-   "id": "kingdomino",
-   "file": "kingdomino.js",
-   "name": "킹도미노",
-   "version": "1.1.0",
-   "compatVersion": 1,
-   "players": {
-    "min": 2,
-    "max": 4
-   },
-   "minutes": 15,
-   "desc": "지형 타일을 골라 내 왕국에 이어 붙이세요. 같은 지형으로 이어진 땅의 칸 수 × 왕관 수가 점수. 좋은 타일을 고르면 다음 순서가 밀립니다.",
-   "theme": {
-    "accent": "#e3b341",
-    "table": "#2f5d7c",
-    "table2": "#1a3447",
-    "glyph": "♛"
-   }
-  },
-  {
-   "id": "splendor",
-   "file": "splendor.js",
-   "name": "스플렌더",
-   "version": "1.0.0",
-   "compatVersion": 1,
-   "players": {
-    "min": 2,
-    "max": 4
-   },
-   "minutes": 25,
-   "desc": "보석을 모아 카드를 사고, 카드 보너스로 더 비싼 카드를 사세요. 귀족이 방문하면 +3점. 먼저 15점에 닿은 라운드가 끝나면 점수가 가장 높은 사람이 승리.",
-   "theme": {
-    "accent": "#e7c15d",
-    "table": "#1b2547",
-    "table2": "#0b1026",
-    "glyph": "◆"
-   },
-   "art": {
-    "groups": [
-     {
-      "id": "card-w",
-      "label": "카드 · 흰(다이아몬드)",
-      "w": 400,
-      "h": 520,
-      "max": 18,
-      "hint": "글자·숫자·보석 아이콘 없이 풍경 그림만. 아래 25%는 단순하게"
-     },
-     {
-      "id": "card-u",
-      "label": "카드 · 파랑(사파이어)",
-      "w": 400,
-      "h": 520,
-      "max": 18,
-      "hint": "글자·숫자·보석 아이콘 없이 풍경 그림만. 아래 25%는 단순하게"
-     },
-     {
-      "id": "card-g",
-      "label": "카드 · 초록(에메랄드)",
-      "w": 400,
-      "h": 520,
-      "max": 18,
-      "hint": "글자·숫자·보석 아이콘 없이 풍경 그림만. 아래 25%는 단순하게"
-     },
-     {
-      "id": "card-r",
-      "label": "카드 · 빨강(루비)",
-      "w": 400,
-      "h": 520,
-      "max": 18,
-      "hint": "글자·숫자·보석 아이콘 없이 풍경 그림만. 아래 25%는 단순하게"
-     },
-     {
-      "id": "card-k",
-      "label": "카드 · 검정(오닉스)",
-      "w": 400,
-      "h": 520,
-      "max": 18,
-      "hint": "글자·숫자·보석 아이콘 없이 풍경 그림만. 아래 25%는 단순하게"
-     },
-     {
-      "id": "back-1",
-      "label": "카드 뒷면 · 레벨 1",
-      "w": 240,
-      "h": 520,
-      "max": 1,
-      "hint": "세로로 긴 모양(6:13)"
-     },
-     {
-      "id": "back-2",
-      "label": "카드 뒷면 · 레벨 2",
-      "w": 240,
-      "h": 520,
-      "max": 1,
-      "hint": "세로로 긴 모양(6:13)"
-     },
-     {
-      "id": "back-3",
-      "label": "카드 뒷면 · 레벨 3",
-      "w": 240,
-      "h": 520,
-      "max": 1,
-      "hint": "세로로 긴 모양(6:13)"
-     },
-     {
-      "id": "noble",
-      "label": "귀족 (1번부터 10번 순)",
-      "w": 300,
-      "h": 300,
-      "max": 10,
-      "hint": "정사각. 적게 올리면 돌려 씀"
-     },
-     {
-      "id": "token-w",
-      "label": "보석 토큰 · 흰(다이아몬드)",
-      "w": 256,
-      "h": 256,
-      "max": 1,
-      "hint": "정사각(동그랗게 잘려 보임)"
-     },
-     {
-      "id": "token-u",
-      "label": "보석 토큰 · 파랑(사파이어)",
-      "w": 256,
-      "h": 256,
-      "max": 1,
-      "hint": "정사각(동그랗게 잘려 보임)"
-     },
-     {
-      "id": "token-g",
-      "label": "보석 토큰 · 초록(에메랄드)",
-      "w": 256,
-      "h": 256,
-      "max": 1,
-      "hint": "정사각(동그랗게 잘려 보임)"
-     },
-     {
-      "id": "token-r",
-      "label": "보석 토큰 · 빨강(루비)",
-      "w": 256,
-      "h": 256,
-      "max": 1,
-      "hint": "정사각(동그랗게 잘려 보임)"
-     },
-     {
-      "id": "token-k",
-      "label": "보석 토큰 · 검정(오닉스)",
-      "w": 256,
-      "h": 256,
-      "max": 1,
-      "hint": "정사각(동그랗게 잘려 보임)"
-     },
-     {
-      "id": "token-y",
-      "label": "보석 토큰 · 금(조커)",
-      "w": 256,
-      "h": 256,
-      "max": 1,
-      "hint": "정사각(동그랗게 잘려 보임)"
-     },
-     {
-      "id": "skin",
-      "label": "스킨 표식 (점수·비용이 그림에 들어 있을 때)",
-      "w": 8,
-      "h": 8,
-      "max": 1,
-      "hint": "스킨 JSON을 가져오면 자동으로 생겨요. 지우면 앱이 점수·비용을 다시 그려요"
-     },
-     {
-      "id": "bg",
-      "label": "게임판 배경 그림",
-      "w": 1280,
-      "h": 1280,
-      "max": 1,
-      "hint": "정사각 그림 1장(폰·PC 모두 가운데를 기준으로 맞춰 잘려요). 글자 없는 그림이 좋아요. 위에 어둡게 깔려서 카드가 잘 보여요. 없으면 기본 배경"
-     }
-    ]
-   },
-   "wide": true,
-   "immersive": true
-  },
-  {
-   "id": "regicide",
-   "retired": true,
-   "file": "regicide.js",
-   "name": "레지사이드",
-   "version": "1.0.0",
-   "compatVersion": 1,
-   "mode": "coop",
-   "players": {
-    "min": 2,
-    "max": 4
-   },
-   "minutes": 25,
-   "desc": "모두 한 편! 카드 무늬의 힘으로 성의 왕족 12명(J·Q·K)을 쓰러뜨리세요. 반격을 막지 못하면 모두 패배, 하나라도 남기면 성은 되찾지 못해요.",
-   "theme": {
-    "accent": "#e7c15d",
-    "table": "#3a1830",
-    "table2": "#180a16",
-    "glyph": "♛"
-   }
-  },
-  {
-   "id": "regicide-inferno",
-   "file": "regicide-inferno.js",
-   "name": "레지사이드 인페르노",
-   "version": "1.0.0",
-   "compatVersion": 1,
-   "mode": "coop",
-   "players": {
-    "min": 1,
-    "max": 1
-   },
-   "minutes": 20,
-   "desc": "혼자서 불꽃 마법사까지 15명의 왕족을 쓰러뜨리세요. 마법사는 여관 덱에서 카드를 골라 결합하지만 쓴 카드는 영원히 추방. 반격은 쌓일수록 커져요.",
-   "theme": {
-    "accent": "#f0b24a",
-    "table": "#2b1812",
-    "table2": "#110908",
-    "glyph": "🔥"
-   },
-   "art": {
-    "groups": [
-     {
-      "id": "card-m",
-      "label": "카드 · 마법사",
-      "w": 300,
-      "h": 420,
-      "max": 13,
-      "hint": "A, 2~10, J, Q, K 순서로 13장(01=A … 13=K). 숫자는 게임이 크게 얹어요"
-     },
-     {
-      "id": "card-c",
-      "label": "카드 · 성직자",
-      "w": 300,
-      "h": 420,
-      "max": 13,
-      "hint": "A, 2~10, J, Q, K 순서로 13장(01=A … 13=K). 숫자는 게임이 크게 얹어요"
-     },
-     {
-      "id": "card-b",
-      "label": "카드 · 음유시인",
-      "w": 300,
-      "h": 420,
-      "max": 13,
-      "hint": "A, 2~10, J, Q, K 순서로 13장(01=A … 13=K). 숫자는 게임이 크게 얹어요"
-     },
-     {
-      "id": "card-w",
-      "label": "카드 · 전사",
-      "w": 300,
-      "h": 420,
-      "max": 13,
-      "hint": "A, 2~10, J, Q, K 순서로 13장(01=A … 13=K). 숫자는 게임이 크게 얹어요"
-     },
-     {
-      "id": "card-p",
-      "label": "카드 · 성기사",
-      "w": 300,
-      "h": 420,
-      "max": 13,
-      "hint": "A, 2~10, J, Q, K 순서로 13장(01=A … 13=K). 숫자는 게임이 크게 얹어요"
-     },
-     {
-      "id": "back",
-      "label": "카드 뒷면",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "세로 5:7"
-     },
-     {
-      "id": "joker",
-      "label": "어릿광대",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "세로 5:7. 1인 규칙에서 2번 쓸 수 있어요"
-     },
-     {
-      "id": "bg",
-      "label": "배경",
-      "w": 1280,
-      "h": 1280,
-      "max": 1,
-      "hint": "게임판 배경. 가운데가 어두워도 좋아요"
-     }
-    ]
-   },
-   "wide": true,
-   "immersive": true,
-   "sound": {
-    "slots": [
-     {
-      "id": "bgm.mage",
-      "group": "BGM",
-      "kind": "loop",
-      "label": "마법사 적 전투",
-      "desc": "칼란나르·말리스와 싸우는 동안 반복",
-      "pri": 1
-     },
-     {
-      "id": "bgm.final",
-      "group": "BGM",
-      "kind": "loop",
-      "label": "최종 적 타차에르",
-      "desc": "타차에르와 싸우는 동안 반복",
-      "pri": 1
-     },
-     {
-      "id": "ui.select",
-      "group": "손·카드 조작",
-      "kind": "sfx",
-      "label": "손패 고르기·풀기",
-      "desc": "손패 카드를 눌러 고르거나 풀 때",
-      "synth": "tap",
-      "variants": 2,
-      "pri": 1
-     },
-     {
-      "id": "ui.confirm",
-      "group": "손·카드 조작",
-      "kind": "sfx",
-      "label": "공격·버리기 확인",
-      "desc": "공격·버리기 확인 버튼",
-      "synth": "tap",
-      "pitch": 1.35,
-      "pri": 1
-     },
-     {
-      "id": "ui.error",
-      "group": "손·카드 조작",
-      "kind": "sfx",
-      "label": "낼 수 없는 카드",
-      "desc": "낼 수 없는 카드를 눌렀을 때",
-      "synth": "tap",
-      "pitch": 0.6
-     },
-     {
-      "id": "card.draw",
-      "group": "손·카드 조작",
-      "kind": "sfx",
-      "label": "여관에서 뽑기",
-      "desc": "여관 덱에서 뽑기(음유시인 포함)",
-      "synth": "pick",
-      "variants": 3,
-      "pri": 1
-     },
-     {
-      "id": "card.shuffle",
-      "group": "손·카드 조작",
-      "kind": "sfx",
-      "label": "섞어 되돌리기",
-      "desc": "성직자: 버림 더미를 섞어 되돌림",
-      "synth": "chips",
-      "pitch": 1.4
-     },
-     {
-      "id": "card.discard",
-      "group": "손·카드 조작",
-      "kind": "sfx",
-      "label": "손패 버리기",
-      "desc": "반격 때 손패를 버림",
-      "synth": "card",
-      "pitch": 0.85,
-      "variants": 2,
-      "pri": 1
-     },
-     {
-      "id": "card.yield",
-      "group": "손·카드 조작",
-      "kind": "sfx",
-      "label": "양보",
-      "desc": "양보를 선택",
-      "synth": "whoosh",
-      "pitch": 0.8
-     },
-     {
-      "id": "atk.mage",
-      "group": "직업별 공격",
-      "kind": "sfx",
-      "label": "마법사 (불꽃)",
-      "desc": "마법사 공격",
-      "synth": "impact",
-      "pitch": 1.25,
-      "variants": 2,
-      "pri": 1
-     },
-     {
-      "id": "atk.cleric",
-      "group": "직업별 공격",
-      "kind": "sfx",
-      "label": "성직자",
-      "desc": "성직자 공격",
-      "synth": "sparkle",
-      "variants": 2,
-      "pri": 1
-     },
-     {
-      "id": "atk.bard",
-      "group": "직업별 공격",
-      "kind": "sfx",
-      "label": "음유시인",
-      "desc": "음유시인 공격",
-      "synth": "coin",
-      "variants": 2,
-      "pri": 1
-     },
-     {
-      "id": "atk.warrior",
-      "group": "직업별 공격",
-      "kind": "sfx",
-      "label": "전사",
-      "desc": "전사 공격",
-      "synth": "slam",
-      "pitch": 0.9,
-      "variants": 2,
-      "pri": 1
-     },
-     {
-      "id": "atk.paladin",
-      "group": "직업별 공격",
-      "kind": "sfx",
-      "label": "성기사",
-      "desc": "성기사 공격",
-      "synth": "slam",
-      "pitch": 0.75,
-      "variants": 2,
-      "pri": 1
-     },
-     {
-      "id": "atk.multi",
-      "group": "직업별 공격",
-      "kind": "sfx",
-      "label": "여러 직업 섞임 (선택)",
-      "desc": "여러 직업 카드를 섞은 공격",
-      "synth": "impact"
-     },
-     {
-      "id": "hit.light",
-      "group": "피해·능력",
-      "kind": "sfx",
-      "label": "보통 피해",
-      "desc": "보통 피해",
-      "synth": "slam",
-      "pitch": 1.15,
-      "variants": 2,
-      "pri": 1
-     },
-     {
-      "id": "hit.heavy",
-      "group": "피해·능력",
-      "kind": "sfx",
-      "label": "큰 한 방",
-      "desc": "피해 15 이상, 히트스톱과 함께",
-      "synth": "impact",
-      "variants": 2,
-      "pri": 1
-     },
-     {
-      "id": "hit.crit",
-      "group": "피해·능력",
-      "kind": "sfx",
-      "label": "전사 ×2",
-      "desc": "전사 치명타",
-      "synth": "impact",
-      "pitch": 1.1,
-      "pri": 1
-     },
-     {
-      "id": "pow.shield",
-      "group": "피해·능력",
-      "kind": "sfx",
-      "label": "성기사 방어 누적",
-      "desc": "방어가 쌓임",
-      "synth": "tick",
-      "pitch": 0.6
-     },
-     {
-      "id": "pow.heal",
-      "group": "피해·능력",
-      "kind": "sfx",
-      "label": "성직자 회복",
-      "desc": "카드가 여관으로 돌아감",
-      "synth": "sparkle",
-      "pitch": 1.1
-     },
-     {
-      "id": "pow.draw",
-      "group": "피해·능력",
-      "kind": "sfx",
-      "label": "음유시인 뽑기 시작",
-      "desc": "음유시인 능력으로 뽑기",
-      "synth": "coin",
-      "pitch": 1.2
-     },
-     {
-      "id": "mage.peek",
-      "group": "피해·능력",
-      "kind": "sfx",
-      "label": "마법사: 여관 몰래 보기",
-      "desc": "여관 덱을 몰래 보는 창이 열림",
-      "synth": "flip",
-      "pitch": 1.2,
-      "pri": 1
-     },
-     {
-      "id": "mage.chain",
-      "group": "피해·능력",
-      "kind": "sfx",
-      "label": "마법사 연쇄",
-      "desc": "또 마법사 카드를 이어 냄",
-      "synth": "rise",
-      "pitch": 1.2
-     },
-     {
-      "id": "enemy.counter",
-      "group": "적의 행동",
-      "kind": "sfx",
-      "label": "적의 반격",
-      "desc": "적의 반격 공격",
-      "synth": "impact",
-      "pitch": 0.85,
-      "variants": 2,
-      "pri": 1
-     },
-     {
-      "id": "enemy.block",
-      "group": "적의 행동",
-      "kind": "sfx",
-      "label": "막아냄! (피해 0)",
-      "desc": "반격 피해가 0",
-      "synth": "tick",
-      "pitch": 0.6,
-      "pri": 1
-     },
-     {
-      "id": "enemy.zone",
-      "group": "적의 행동",
-      "kind": "sfx",
-      "label": "적 구역에 카드 올라감",
-      "desc": "공격력이 올라가는 순간",
-      "synth": "rise",
-      "pitch": 0.7,
-      "pri": 1
-     },
-     {
-      "id": "enemy.immune",
-      "group": "적의 행동",
-      "kind": "sfx",
-      "label": "면역 (능력 무효)",
-      "desc": "면역으로 능력이 무효",
-      "synth": "tick",
-      "pitch": 0.5
-     },
-     {
-      "id": "enemy.kill",
-      "group": "적의 행동",
-      "kind": "sfx",
-      "label": "적 격파",
-      "desc": "적을 쓰러뜨림",
-      "synth": "out",
-      "variants": 2,
-      "pri": 1
-     },
-     {
-      "id": "enemy.exact",
-      "group": "적의 행동",
-      "kind": "sfx",
-      "label": "정확히 격파",
-      "desc": "여관 맨 위로 보내는 정확 격파",
-      "synth": "sparkle",
-      "pri": 1
-     },
-     {
-      "id": "enemy.banish",
-      "group": "적의 행동",
-      "kind": "sfx",
-      "label": "마법사 카드 추방",
-      "desc": "마법사 공격 카드가 추방됨",
-      "synth": "out",
-      "pitch": 1.3
-     },
-     {
-      "id": "enemy.enter",
-      "group": "적의 행동",
-      "kind": "sfx",
-      "label": "다음 적 등장",
-      "desc": "일반 적 등장",
-      "synth": "flip",
-      "pitch": 0.8,
-      "pri": 1
-     },
-     {
-      "id": "enemy.enter.mage",
-      "group": "적의 행동",
-      "kind": "sfx",
-      "label": "마법사 적 등장",
-      "desc": "마법사 적 등장",
-      "synth": "impact",
-      "pitch": 0.8,
-      "pri": 1
-     },
-     {
-      "id": "jester.use",
-      "group": "특수",
-      "kind": "sfx",
-      "label": "어릿광대 사용",
-      "desc": "어릿광대를 냄",
-      "synth": "coin",
-      "pitch": 1.3,
-      "pri": 1
-     },
-     {
-      "id": "jester.pick",
-      "group": "특수",
-      "kind": "sfx",
-      "label": "광대 직업 고르기",
-      "desc": "광대의 직업을 고름",
-      "synth": "coin",
-      "pitch": 1.5
-     },
-     {
-      "id": "fake.dead",
-      "group": "특수",
-      "kind": "sfx",
-      "label": "죽은 척하기",
-      "desc": "죽은 척을 선택",
-      "synth": "slam",
-      "pitch": 0.6
-     },
-     {
-      "id": "vo.kalannar.enter",
-      "group": "목소리: 마법사 적 (1순위)",
-      "kind": "voice",
-      "label": "칼란나르 · 등장",
-      "desc": "칼란나르의 등장 대사",
-      "variants": 2,
-      "pri": 1,
-      "line": "불꽃 앞에서 무릎 꿇어라."
-     },
-     {
-      "id": "vo.kalannar.hurt",
-      "group": "목소리: 마법사 적 (1순위)",
-      "kind": "voice",
-      "label": "칼란나르 · 큰 피해",
-      "desc": "칼란나르의 큰 피해 대사",
-      "variants": 2,
-      "pri": 1,
-      "line": "건방진 것들이…!"
-     },
-     {
-      "id": "vo.kalannar.counter",
-      "group": "목소리: 마법사 적 (1순위)",
-      "kind": "voice",
-      "label": "칼란나르 · 반격",
-      "desc": "칼란나르의 반격 대사",
-      "variants": 2,
-      "pri": 1,
-      "line": "타 버려라!"
-     },
-     {
-      "id": "vo.kalannar.down",
-      "group": "목소리: 마법사 적 (1순위)",
-      "kind": "voice",
-      "label": "칼란나르 · 격파당함",
-      "desc": "칼란나르의 격파당함 대사",
-      "variants": 2,
-      "pri": 1,
-      "line": "이 불길이… 꺼지다니…"
-     },
-     {
-      "id": "vo.malis.enter",
-      "group": "목소리: 마법사 적 (1순위)",
-      "kind": "voice",
-      "label": "말리스 · 등장",
-      "desc": "말리스의 등장 대사",
-      "variants": 2,
-      "pri": 1,
-      "line": "재가 되기 전에, 이름이나 남기렴."
-     },
-     {
-      "id": "vo.malis.hurt",
-      "group": "목소리: 마법사 적 (1순위)",
-      "kind": "voice",
-      "label": "말리스 · 큰 피해",
-      "desc": "말리스의 큰 피해 대사",
-      "variants": 2,
-      "pri": 1,
-      "line": "흥… 제법이구나."
-     },
-     {
-      "id": "vo.malis.counter",
-      "group": "목소리: 마법사 적 (1순위)",
-      "kind": "voice",
-      "label": "말리스 · 반격",
-      "desc": "말리스의 반격 대사",
-      "variants": 2,
-      "pri": 1,
-      "line": "얼어붙을 만큼 뜨겁게 해 주지."
-     },
-     {
-      "id": "vo.malis.down",
-      "group": "목소리: 마법사 적 (1순위)",
-      "kind": "voice",
-      "label": "말리스 · 격파당함",
-      "desc": "말리스의 격파당함 대사",
-      "variants": 2,
-      "pri": 1,
-      "line": "기억해 둬… 내 저주를…"
-     },
-     {
-      "id": "vo.tachaer.enter",
-      "group": "목소리: 마법사 적 (1순위)",
-      "kind": "voice",
-      "label": "타차에르 · 등장",
-      "desc": "타차에르의 등장 대사",
-      "variants": 2,
-      "pri": 1,
-      "line": "천 년의 불꽃이 너희를 부른다."
-     },
-     {
-      "id": "vo.tachaer.hurt",
-      "group": "목소리: 마법사 적 (1순위)",
-      "kind": "voice",
-      "label": "타차에르 · 큰 피해",
-      "desc": "타차에르의 큰 피해 대사",
-      "variants": 2,
-      "pri": 1,
-      "line": "하찮은 불씨가… 감히!"
-     },
-     {
-      "id": "vo.tachaer.counter",
-      "group": "목소리: 마법사 적 (1순위)",
-      "kind": "voice",
-      "label": "타차에르 · 반격",
-      "desc": "타차에르의 반격 대사",
-      "variants": 2,
-      "pri": 1,
-      "line": "모두 잿더미로 돌아가라!"
-     },
-     {
-      "id": "vo.tachaer.down",
-      "group": "목소리: 마법사 적 (1순위)",
-      "kind": "voice",
-      "label": "타차에르 · 격파당함",
-      "desc": "타차에르의 격파당함 대사",
-      "variants": 2,
-      "pri": 1,
-      "line": "불꽃은… 다시… 타오른다…"
-     },
-     {
-      "id": "vo.cleric.enter",
-      "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
-      "kind": "voice",
-      "label": "성직자 왕 · 등장",
-      "desc": "성직자 왕이 등장할 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
-      "line": "빛이 너희의 죄를 심판하리라."
-     },
-     {
-      "id": "vo.cleric.down",
-      "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
-      "kind": "voice",
-      "label": "성직자 왕 · 격파당함",
-      "desc": "성직자 왕이 쓰러질 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
-      "line": "빛이… 꺼져 가는구나…"
-     },
-     {
-      "id": "vo.bard.enter",
-      "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
-      "kind": "voice",
-      "label": "음유시인 왕 · 등장",
-      "desc": "음유시인 왕이 등장할 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
-      "line": "마지막 노래를 들려주지."
-     },
-     {
-      "id": "vo.bard.down",
-      "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
-      "kind": "voice",
-      "label": "음유시인 왕 · 격파당함",
-      "desc": "음유시인 왕이 쓰러질 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
-      "line": "노래가… 끝났군."
-     },
-     {
-      "id": "vo.warrior.enter",
-      "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
-      "kind": "voice",
-      "label": "전사 왕 · 등장",
-      "desc": "전사 왕이 등장할 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
-      "line": "검을 들어라. 끝을 보자!"
-     },
-     {
-      "id": "vo.warrior.down",
-      "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
-      "kind": "voice",
-      "label": "전사 왕 · 격파당함",
-      "desc": "전사 왕이 쓰러질 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
-      "line": "훌륭한… 싸움이었다…"
-     },
-     {
-      "id": "vo.paladin.enter",
-      "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
-      "kind": "voice",
-      "label": "성기사 왕 · 등장",
-      "desc": "성기사 왕이 등장할 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
-      "line": "내 방패는 무너지지 않는다."
-     },
-     {
-      "id": "vo.paladin.down",
-      "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
-      "kind": "voice",
-      "label": "성기사 왕 · 격파당함",
-      "desc": "성기사 왕이 쓰러질 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
-      "line": "맹세가… 깨졌구나…"
-     },
-     {
-      "id": "vo.cleric-j.enter",
-      "group": "목소리: 직업 시종",
-      "kind": "voice",
-      "label": "성직자 시종 · 등장",
-      "desc": "성직자 시종이 등장할 때 (비어 있으면 왕 목소리)",
-      "line": "고통 속에서 구원을 찾으리라."
-     },
-     {
-      "id": "vo.cleric-j.counter",
-      "group": "목소리: 직업 시종",
-      "kind": "voice",
-      "label": "성직자 시종 · 반격",
-      "desc": "성직자 시종이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
-      "line": "회개하라, 이단자여!"
-     },
-     {
-      "id": "vo.cleric-j.down",
-      "group": "목소리: 직업 시종",
-      "kind": "voice",
-      "label": "성직자 시종 · 격파당함",
-      "desc": "성직자 시종이 쓰러질 때 (비어 있으면 왕 목소리)",
-      "line": "어째서… 응답하지 않으십니까…"
-     },
-     {
-      "id": "vo.bard-j.enter",
-      "group": "목소리: 직업 시종",
-      "kind": "voice",
-      "label": "음유시인 시종 · 등장",
-      "desc": "음유시인 시종이 등장할 때 (비어 있으면 왕 목소리)",
-      "line": "자, 비명의 합주를 시작하지."
-     },
-     {
-      "id": "vo.bard-j.counter",
-      "group": "목소리: 직업 시종",
-      "kind": "voice",
-      "label": "음유시인 시종 · 반격",
-      "desc": "음유시인 시종이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
-      "line": "박자가 틀렸잖아!"
-     },
-     {
-      "id": "vo.bard-j.down",
-      "group": "목소리: 직업 시종",
-      "kind": "voice",
-      "label": "음유시인 시종 · 격파당함",
-      "desc": "음유시인 시종이 쓰러질 때 (비어 있으면 왕 목소리)",
-      "line": "이런… 앙코르는 없나 보군…"
-     },
-     {
-      "id": "vo.warrior-j.enter",
-      "group": "목소리: 직업 시종",
-      "kind": "voice",
-      "label": "전사 시종 · 등장",
-      "desc": "전사 시종이 등장할 때 (비어 있으면 왕 목소리)",
-      "line": "네놈의 뼈는 얼마나 단단할까?"
-     },
-     {
-      "id": "vo.warrior-j.counter",
-      "group": "목소리: 직업 시종",
-      "kind": "voice",
-      "label": "전사 시종 · 반격",
-      "desc": "전사 시종이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
-      "line": "겨우 그 정도냐!"
-     },
-     {
-      "id": "vo.warrior-j.down",
-      "group": "목소리: 직업 시종",
-      "kind": "voice",
-      "label": "전사 시종 · 격파당함",
-      "desc": "전사 시종이 쓰러질 때 (비어 있으면 왕 목소리)",
-      "line": "아직… 더 싸울 수 있다…"
-     },
-     {
-      "id": "vo.paladin-j.enter",
-      "group": "목소리: 직업 시종",
-      "kind": "voice",
-      "label": "성기사 시종 · 등장",
-      "desc": "성기사 시종이 등장할 때 (비어 있으면 왕 목소리)",
-      "line": "맹세에 따라 너희를 처단한다."
-     },
-     {
-      "id": "vo.paladin-j.counter",
-      "group": "목소리: 직업 시종",
-      "kind": "voice",
-      "label": "성기사 시종 · 반격",
-      "desc": "성기사 시종이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
-      "line": "물러서는 법은 없다!"
-     },
-     {
-      "id": "vo.paladin-j.down",
-      "group": "목소리: 직업 시종",
-      "kind": "voice",
-      "label": "성기사 시종 · 격파당함",
-      "desc": "성기사 시종이 쓰러질 때 (비어 있으면 왕 목소리)",
-      "line": "저의 맹세를… 용서하소서…"
-     },
-     {
-      "id": "vo.cleric-q.enter",
-      "group": "목소리: 직업 여왕",
-      "kind": "voice",
-      "label": "성직자 여왕 · 등장",
-      "desc": "성직자 여왕이 등장할 때 (비어 있으면 왕 목소리)",
-      "line": "두려워 마라. 죽음 또한 축복이니."
-     },
-     {
-      "id": "vo.cleric-q.counter",
-      "group": "목소리: 직업 여왕",
-      "kind": "voice",
-      "label": "성직자 여왕 · 반격",
-      "desc": "성직자 여왕이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
-      "line": "축복을 거부하지 마라!"
-     },
-     {
-      "id": "vo.cleric-q.down",
-      "group": "목소리: 직업 여왕",
-      "kind": "voice",
-      "label": "성직자 여왕 · 격파당함",
-      "desc": "성직자 여왕이 쓰러질 때 (비어 있으면 왕 목소리)",
-      "line": "빛이여… 저를 거두소서…"
-     },
-     {
-      "id": "vo.bard-q.enter",
-      "group": "목소리: 직업 여왕",
-      "kind": "voice",
-      "label": "음유시인 여왕 · 등장",
-      "desc": "음유시인 여왕이 등장할 때 (비어 있으면 왕 목소리)",
-      "line": "너희를 위한 장송곡을 준비했단다."
-     },
-     {
-      "id": "vo.bard-q.counter",
-      "group": "목소리: 직업 여왕",
-      "kind": "voice",
-      "label": "음유시인 여왕 · 반격",
-      "desc": "음유시인 여왕이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
-      "line": "아직 마지막 음이 남았어!"
-     },
-     {
-      "id": "vo.bard-q.down",
-      "group": "목소리: 직업 여왕",
-      "kind": "voice",
-      "label": "음유시인 여왕 · 격파당함",
-      "desc": "음유시인 여왕이 쓰러질 때 (비어 있으면 왕 목소리)",
-      "line": "아름다운… 마지막 선율이구나…"
-     },
-     {
-      "id": "vo.warrior-q.enter",
-      "group": "목소리: 직업 여왕",
-      "kind": "voice",
-      "label": "전사 여왕 · 등장",
-      "desc": "전사 여왕이 등장할 때 (비어 있으면 왕 목소리)",
-      "line": "네 피로 내 검을 물들이겠다."
-     },
-     {
-      "id": "vo.warrior-q.counter",
-      "group": "목소리: 직업 여왕",
-      "kind": "voice",
-      "label": "전사 여왕 · 반격",
-      "desc": "전사 여왕이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
-      "line": "무릎 꿇어라!"
-     },
-     {
-      "id": "vo.warrior-q.down",
-      "group": "목소리: 직업 여왕",
-      "kind": "voice",
-      "label": "전사 여왕 · 격파당함",
-      "desc": "전사 여왕이 쓰러질 때 (비어 있으면 왕 목소리)",
-      "line": "내 검이… 부러지다니…"
-     },
-     {
-      "id": "vo.paladin-q.enter",
-      "group": "목소리: 직업 여왕",
-      "kind": "voice",
-      "label": "성기사 여왕 · 등장",
-      "desc": "성기사 여왕이 등장할 때 (비어 있으면 왕 목소리)",
-      "line": "이곳은 누구도 지나갈 수 없다."
-     },
-     {
-      "id": "vo.paladin-q.counter",
-      "group": "목소리: 직업 여왕",
-      "kind": "voice",
-      "label": "성기사 여왕 · 반격",
-      "desc": "성기사 여왕이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
-      "line": "감히 내 방패를 넘보느냐!"
-     },
-     {
-      "id": "vo.paladin-q.down",
-      "group": "목소리: 직업 여왕",
-      "kind": "voice",
-      "label": "성기사 여왕 · 격파당함",
-      "desc": "성기사 여왕이 쓰러질 때 (비어 있으면 왕 목소리)",
-      "line": "끝내… 지켜내지 못했군…"
-     },
-     {
-      "id": "vo.jester.use",
-      "group": "목소리: 광대·진행 (3순위)",
-      "kind": "voice",
-      "label": "어릿광대 · 사용",
-      "desc": "광대를 낼 때 (대사 2가지 중 하나)",
-      "variants": 2,
-      "line": [
-       "하하! 판을 뒤집어 볼까?",
-       "깜짝 놀랐지?"
-      ]
-     },
-     {
-      "id": "vo.narr.start",
-      "group": "목소리: 광대·진행 (3순위)",
-      "kind": "voice",
-      "label": "내레이터 · 시작",
-      "desc": "판이 시작될 때",
-      "line": "열다섯 왕좌가 불타오른다."
-     },
-     {
-      "id": "vo.narr.win",
-      "group": "목소리: 광대·진행 (3순위)",
-      "kind": "voice",
-      "label": "내레이터 · 승리",
-      "desc": "이겼을 때",
-      "line": "불꽃의 왕좌가 무너졌다."
-     },
-     {
-      "id": "vo.narr.lose",
-      "group": "목소리: 광대·진행 (3순위)",
-      "kind": "voice",
-      "label": "내레이터 · 패배",
-      "desc": "졌을 때",
-      "line": "모든 것이… 재가 되었다."
-     }
-    ]
-   }
-  },
-  {
-   "id": "sprawlopolis",
-   "file": "sprawlopolis.js",
-   "name": "스프롤로폴리스",
-   "version": "2.0.0",
-   "compatVersion": 1,
-   "mode": "coop",
-   "players": {
-    "min": 1,
-    "max": 4
-   },
-   "minutes": 15,
-   "desc": "카드 15장으로 도시를 지어요. 같은 구역은 크게 모으고 도로는 줄이고, 점수 조건 3장을 맞추면 승리. 혼자서도, 봇 동료와 카드를 넘기며 함께도.",
-   "theme": {
-    "accent": "#e8a33d",
-    "table": "#2c3a4a",
-    "table2": "#141c26",
-    "glyph": "▦"
-   }
-  },
-  {
-   "id": "friday",
-   "file": "friday.js",
-   "name": "프라이데이",
-   "version": "1.0.0",
-   "compatVersion": 1,
-   "mode": "coop",
-   "players": {
-    "min": 1,
-    "max": 1
-   },
-   "minutes": 25,
-   "desc": "무인도에서 로빈슨을 단련시켜 해적 2명을 이기고 탈출하세요. 위험을 이겨 카드를 얻거나, 일부러 져서 생명으로 나쁜 카드를 없애는 1인용 덱 빌딩.",
-   "theme": {
-    "accent": "#f0b24a",
-    "table": "#14566b",
-    "table2": "#0a2f3d",
-    "glyph": "☠"
-   },
-   "art": {
-    "groups": [
-     {
-      "id": "start",
-      "label": "시작 카드 5종(Weak·Eating·Distracted·Bazooka·Bullet)",
-      "w": 400,
-      "h": 280,
-      "max": 5,
-      "hint": "카드 앞면(윗부분)만. 번호는 이 순서"
-     },
-     {
-      "id": "aging",
-      "label": "노화 카드 11장",
-      "w": 400,
-      "h": 280,
-      "max": 11,
-      "hint": "앞면(윗부분)"
-     },
-     {
-      "id": "haz",
-      "label": "위험 카드 30장 · 위험 면",
-      "w": 400,
-      "h": 280,
-      "max": 30,
-      "hint": "카드 앞면(윗부분), 30장 순서대로"
-     },
-     {
-      "id": "know",
-      "label": "위험 카드 30장 · 지식 면",
-      "w": 400,
-      "h": 280,
-      "max": 30,
-      "hint": "같은 카드의 아랫면을 바로 세운 것"
-     },
-     {
-      "id": "pirate",
-      "label": "해적 카드 10장",
-      "w": 520,
-      "h": 370,
-      "max": 10,
-      "hint": "가로로 눕힌 카드"
-     },
-     {
-      "id": "step",
-      "label": "단계 카드(초록·노랑·빨강)",
-      "w": 400,
-      "h": 560,
-      "max": 3,
-      "hint": "수배서 3장"
-     },
-     {
-      "id": "back",
-      "label": "카드 뒷면",
-      "w": 400,
-      "h": 560,
-      "max": 1,
-      "hint": "한 장"
-     }
-    ]
-   }
-  },
-  {
-   "id": "agentdecker",
-   "file": "agentdecker.js",
-   "name": "에이전트 데커",
-   "version": "1.0.0",
-   "compatVersion": 1,
-   "mode": "coop",
-   "players": {
-    "min": 1,
-    "max": 1
-   },
-   "minutes": 60,
-   "desc": "스파이가 되어 경비 사이로 잠입하세요. 은신·전투 자원으로 장애물을 처리하고, 경보 50이 되기 전에 미션 5개를 완수하는 1인용 덱 빌딩.",
-   "theme": {
-    "accent": "#4aa3ff",
-    "table": "#10294a",
-    "table2": "#060f1a",
-    "glyph": "🕶"
-   },
-   "art": {
-    "groups": [
-     {
-      "id": "card",
-      "label": "카드 원본 그림 38장",
-      "w": 360,
-      "h": 509,
-      "max": 38,
-      "hint": "파일 이름 card-01 ~ card-38 (번호 순서가 중요해요). 38장을 모두 올려야 적용돼요"
-     },
-     {
-      "id": "bg",
-      "label": "게임판 배경 그림",
-      "w": 720,
-      "h": 1280,
-      "max": 1,
-      "hint": "세로로 긴 그림 1장. 글자 없는 그림이 좋아요. 위에 어둡게 깔려서 카드가 잘 보여요. 없으면 기본 배경"
-     }
-    ]
-   },
-   "wide": true,
-   "immersive": true
-  },
-  {
-   "id": "maquis",
-   "file": "maquis.js",
-   "name": "마키 (Maquis)",
-   "version": "1.0.0",
-   "compatVersion": 1,
-   "mode": "coop",
-   "players": {
-    "min": 1,
-    "max": 1
-   },
-   "minutes": 25,
-   "desc": "점령된 프랑스 마을에서 순찰을 피해 일꾼을 놓고 15일 안에 목표 2개를 달성하는 1인용 일꾼 놓기 게임. 난이도 6단계.",
-   "theme": {
-    "accent": "#3d63b4",
-    "table": "#2c3526",
-    "table2": "#12150f",
-    "glyph": "⚜"
-   },
-   "art": {
-    "groups": [
-     {
-      "id": "board",
-      "label": "게임판 그림",
-      "w": 2000,
-      "h": 1413,
-      "max": 1,
-      "hint": "가로로 긴 마을 지도 1장. 없으면 기본 도형 지도"
-     },
-     {
-      "id": "res",
-      "label": "저항군 말 5개",
-      "w": 150,
-      "h": 224,
-      "max": 5,
-      "hint": "투명 PNG 권장. 파일 이름 res-01 ~ res-05"
-     },
-     {
-      "id": "pol",
-      "label": "경찰 말 5개",
-      "w": 150,
-      "h": 224,
-      "max": 5,
-      "hint": "투명 PNG 권장. 파일 이름 pol-01 ~ pol-05"
-     },
-     {
-      "id": "sol",
-      "label": "군인 말 5개",
-      "w": 93,
-      "h": 220,
-      "max": 5,
-      "hint": "투명 PNG 권장. 파일 이름 sol-01 ~ sol-05"
-     },
-     {
-      "id": "tok",
-      "label": "자원 토큰 6개",
-      "w": 112,
-      "h": 112,
-      "max": 6,
-      "hint": "순서: 식량, 의약품, 정보, 자금, 무기, 폭약"
-     },
-     {
-      "id": "room",
-      "label": "빈 방 타일 6개",
-      "w": 326,
-      "h": 146,
-      "max": 6,
-      "hint": "순서: 위조범, 밀수업자, 정보원, 선전가, 화학자, 안가"
-     },
-     {
-      "id": "goal",
-      "label": "목표 카드 6장",
-      "w": 440,
-      "h": 537,
-      "max": 6,
-      "hint": "순서: 지하 신문, 열차 폭파, 스파이 지원, 파괴 공작, 마을 해방, 암살"
-     },
-     {
-      "id": "gtile",
-      "label": "목표 장소 판 2장",
-      "w": 364,
-      "h": 135,
-      "max": 2,
-      "hint": "순서: 지하 신문, 열차 폭파"
-     },
-     {
-      "id": "mk",
-      "label": "트랙 표시 말 3개",
-      "w": 103,
-      "h": 96,
-      "max": 3,
-      "hint": "순서: 사기, 군인, 날짜"
-     },
-     {
-      "id": "star",
-      "label": "성공 별 1개",
-      "w": 88,
-      "h": 88,
-      "max": 1,
-      "hint": "성공 칸을 채울 별 1장"
-     }
-    ]
-   },
-   "wide": true,
-   "immersive": true
-  },
-  {
-   "id": "qoc",
-   "retired": true,
-   "file": "qoc.js",
-   "name": "Quests Over Coffee",
-   "version": "1.0.0",
-   "compatVersion": 1,
-   "mode": "coop",
-   "players": {
-    "min": 1,
-    "max": 1
-   },
-   "minutes": 15,
-   "desc": "커피 한 잔 마실 시간에 즐기는 1인용 주사위 퀘스트. 퀘스트 5장을 골라 3개의 주사위를 굴리고, 돈·행운·아이템으로 결과를 다듬어 별을 모으세요.",
-   "theme": {
-    "accent": "#e0a53a",
-    "table": "#4a3426",
-    "table2": "#2a1d15",
-    "glyph": "☕"
-   },
-   "art": {
-    "groups": [
-     {
-      "id": "c-base",
-      "label": "기본 카드 20장",
-      "w": 360,
-      "h": 504,
-      "max": 20,
-      "hint": "이미지 JSON으로 불러오기. 퀘스트 10·아이템 6·상점 2·플레이어 2 (순서 중요, 20장 모두 필요)"
-     },
-     {
-      "id": "c-sci",
-      "label": "03 Science Shmience 카드 28장",
-      "w": 360,
-      "h": 504,
-      "max": 28,
-      "hint": "퀘스트 11·아이템 6·상점 2·환경 9 (28장 모두 필요)"
-     },
-     {
-      "id": "c-nc",
-      "label": "01 Night Carnival 카드 9장",
-      "w": 360,
-      "h": 504,
-      "max": 9,
-      "hint": "퀘스트 5·아이템 4 (9장 모두 필요)"
-     },
-     {
-      "id": "back",
-      "label": "카드 뒷면 3장",
-      "w": 360,
-      "h": 504,
-      "max": 3,
-      "hint": "선택 사항"
-     }
-    ]
-   },
-   "wide": true,
-   "immersive": true
-  },
-  {
-   "id": "exploding-kittens",
-   "file": "exploding-kittens.js",
-   "name": "폭발 고양이",
-   "version": "1.0.0",
-   "compatVersion": 1,
-   "players": {
-    "min": 2,
-    "max": 4
-   },
-   "minutes": 15,
-   "desc": "뽑으면 터지는 폭발 고양이를 피해 끝까지 살아남으세요. 공격·건너뛰기·미래 보기로 위기를 넘기고, 해체 카드로 폭탄을 몰래 다시 넣어 상대에게 떠넘기세요.",
-   "theme": {
-    "accent": "#f0b36a",
-    "table": "#5a2e24",
-    "table2": "#2e1612",
-    "glyph": "💣"
-   },
-   "art": {
-    "groups": [
-     {
-      "id": "card-exploding-kitten",
-      "label": "카드 · 폭발 고양이",
-      "w": 300,
-      "h": 450,
-      "max": 4,
-      "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
-     },
-     {
-      "id": "card-defuse",
-      "label": "카드 · 폭탄 해체",
-      "w": 300,
-      "h": 450,
-      "max": 6,
-      "hint": "세로 2:3. 6장까지(01~06). 1장만 넣으면 같은 종류에 모두 써요"
-     },
-     {
-      "id": "card-attack",
-      "label": "카드 · 공격",
-      "w": 300,
-      "h": 450,
-      "max": 4,
-      "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
-     },
-     {
-      "id": "card-skip",
-      "label": "카드 · 건너뛰기",
-      "w": 300,
-      "h": 450,
-      "max": 4,
-      "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
-     },
-     {
-      "id": "card-shuffle",
-      "label": "카드 · 섞기",
-      "w": 300,
-      "h": 450,
-      "max": 4,
-      "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
-     },
-     {
-      "id": "card-see-future",
-      "label": "카드 · 미래 보기",
-      "w": 300,
-      "h": 450,
-      "max": 5,
-      "hint": "세로 2:3. 5장까지(01~05). 1장만 넣으면 같은 종류에 모두 써요"
-     },
-     {
-      "id": "card-nope",
-      "label": "카드 · 무효화",
-      "w": 300,
-      "h": 450,
-      "max": 5,
-      "hint": "세로 2:3. 5장까지(01~05). 1장만 넣으면 같은 종류에 모두 써요"
-     },
-     {
-      "id": "card-favor",
-      "label": "카드 · 부탁",
-      "w": 300,
-      "h": 450,
-      "max": 4,
-      "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
-     },
-     {
-      "id": "card-taco-cat",
-      "label": "카드 · 타코 고양이",
-      "w": 300,
-      "h": 450,
-      "max": 4,
-      "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
-     },
-     {
-      "id": "card-watermelon-cat",
-      "label": "카드 · 수박 고양이",
-      "w": 300,
-      "h": 450,
-      "max": 4,
-      "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
-     },
-     {
-      "id": "card-potato-cat",
-      "label": "카드 · 감자 고양이",
-      "w": 300,
-      "h": 450,
-      "max": 4,
-      "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
-     },
-     {
-      "id": "card-rainbow-cat",
-      "label": "카드 · 무지개 고양이",
-      "w": 300,
-      "h": 450,
-      "max": 4,
-      "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
-     },
-     {
-      "id": "card-beard-cat",
-      "label": "카드 · 수염 고양이",
-      "w": 300,
-      "h": 450,
-      "max": 4,
-      "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
-     },
-     {
-      "id": "back",
-      "label": "카드 뒷면",
-      "w": 300,
-      "h": 450,
-      "max": 1,
-      "hint": "세로 2:3"
-     },
-     {
-      "id": "bg",
-      "label": "배경",
-      "w": 1280,
-      "h": 1280,
-      "max": 1,
-      "hint": "게임판 배경. 위에 어두운 막이 덮여요"
-     }
-    ]
-   },
-   "wide": true,
-   "immersive": true
-  },
-  {
-   "id": "uno",
-   "file": "uno.js",
-   "name": "우노",
-   "version": "1.0.0",
-   "compatVersion": 1,
-   "players": {
-    "min": 2,
-    "max": 4
-   },
-   "minutes": 10,
-   "desc": "색이나 숫자가 같은 카드를 내서 손패를 먼저 비우세요. 스킵·리버스·+2·와일드로 흐름을 끊고, 한 장 남으면 UNO!를 외치세요. 와일드 +4는 이의 제기 조심.",
-   "theme": {
-    "accent": "#ffd451",
-    "table": "#245840",
-    "table2": "#112b20",
-    "glyph": "🃏"
-   },
-   "art": {
-    "groups": [
-     {
-      "id": "bg",
-      "label": "배경",
-      "w": 1280,
-      "h": 1280,
-      "max": 1,
-      "hint": "게임판 배경. 위에 어두운 막이 덮여요"
-     }
-    ]
-   },
-   "wide": true,
-   "immersive": true
-  },
-  {
-   "id": "the-game",
-   "file": "the-game.js",
-   "name": "더 게임",
-   "version": "0.3.1",
-   "compatVersion": 1,
-   "mode": "coop",
-   "players": {
-    "min": 1,
-    "max": 5
-   },
-   "minutes": 20,
-   "desc": "숫자 카드 98장을 네 더미에 모두 놓는 협력 게임. 기본판, ON FIRE, 전문가, EXTREME 시험판.",
-   "theme": {
-    "accent": "#d5bfa1",
-    "table": "#343a37",
-    "table2": "#191c1c",
-    "glyph": "98"
-   },
-   "art": {
-    "groups": [
-     {
-      "id": "frame",
-      "label": "일반 프레임",
-      "w": 1000,
-      "h": 1400,
-      "max": 1,
-      "hint": "5:7 카드 이미지. 숫자와 특수 심볼은 게임이 별도 합성."
-     },
-     {
-      "id": "frame-fire",
-      "label": "불꽃 프레임",
-      "w": 1000,
-      "h": 1400,
-      "max": 1,
-      "hint": "5:7 카드 이미지. 숫자와 특수 심볼은 게임이 별도 합성."
-     },
-     {
-      "id": "frame-extreme",
-      "label": "EXTREME 프레임",
-      "w": 1000,
-      "h": 1400,
-      "max": 1,
-      "hint": "5:7 카드 이미지. 숫자와 특수 심볼은 게임이 별도 합성."
-     },
-     {
-      "id": "back",
-      "label": "뒷면",
-      "w": 1000,
-      "h": 1400,
-      "max": 1,
-      "hint": "5:7 카드 이미지. 숫자와 특수 심볼은 게임이 별도 합성."
-     },
-     {
-      "id": "start-up",
-      "label": "상승 시작 카드",
-      "w": 1000,
-      "h": 1400,
-      "max": 1,
-      "hint": "5:7 카드 이미지. 숫자와 특수 심볼은 게임이 별도 합성."
-     },
-     {
-      "id": "start-down",
-      "label": "하강 시작 카드",
-      "w": 1000,
-      "h": 1400,
-      "max": 1,
-      "hint": "5:7 카드 이미지. 숫자와 특수 심볼은 게임이 별도 합성."
-     },
-     {
-      "id": "digit-0",
-      "label": "숫자 0",
-      "w": 300,
-      "h": 450,
-      "max": 1,
-      "hint": "투명 PNG, 동일 캔버스·정렬 기준"
-     },
-     {
-      "id": "digit-1",
-      "label": "숫자 1",
-      "w": 300,
-      "h": 450,
-      "max": 1,
-      "hint": "투명 PNG, 동일 캔버스·정렬 기준"
-     },
-     {
-      "id": "digit-2",
-      "label": "숫자 2",
-      "w": 300,
-      "h": 450,
-      "max": 1,
-      "hint": "투명 PNG, 동일 캔버스·정렬 기준"
-     },
-     {
-      "id": "digit-3",
-      "label": "숫자 3",
-      "w": 300,
-      "h": 450,
-      "max": 1,
-      "hint": "투명 PNG, 동일 캔버스·정렬 기준"
-     },
-     {
-      "id": "digit-4",
-      "label": "숫자 4",
-      "w": 300,
-      "h": 450,
-      "max": 1,
-      "hint": "투명 PNG, 동일 캔버스·정렬 기준"
-     },
-     {
-      "id": "digit-5",
-      "label": "숫자 5",
-      "w": 300,
-      "h": 450,
-      "max": 1,
-      "hint": "투명 PNG, 동일 캔버스·정렬 기준"
-     },
-     {
-      "id": "digit-6",
-      "label": "숫자 6",
-      "w": 300,
-      "h": 450,
-      "max": 1,
-      "hint": "투명 PNG, 동일 캔버스·정렬 기준"
-     },
-     {
-      "id": "digit-7",
-      "label": "숫자 7",
-      "w": 300,
-      "h": 450,
-      "max": 1,
-      "hint": "투명 PNG, 동일 캔버스·정렬 기준"
-     },
-     {
-      "id": "digit-8",
-      "label": "숫자 8",
-      "w": 300,
-      "h": 450,
-      "max": 1,
-      "hint": "투명 PNG, 동일 캔버스·정렬 기준"
-     },
-     {
-      "id": "digit-9",
-      "label": "숫자 9",
-      "w": 300,
-      "h": 450,
-      "max": 1,
-      "hint": "투명 PNG, 동일 캔버스·정렬 기준"
-     },
-     {
-      "id": "icon-stop",
-      "label": "특수 심볼 · stop",
-      "w": 256,
-      "h": 256,
-      "max": 1,
-      "hint": "투명 PNG"
-     },
-     {
-      "id": "icon-skull",
-      "label": "특수 심볼 · skull",
-      "w": 256,
-      "h": 256,
-      "max": 1,
-      "hint": "투명 PNG"
-     },
-     {
-      "id": "icon-three",
-      "label": "특수 심볼 · three",
-      "w": 256,
-      "h": 256,
-      "max": 1,
-      "hint": "투명 PNG"
-     },
-     {
-      "id": "icon-silent",
-      "label": "특수 심볼 · silent",
-      "w": 256,
-      "h": 256,
-      "max": 1,
-      "hint": "투명 PNG"
-     },
-     {
-      "id": "icon-noback",
-      "label": "특수 심볼 · noback",
-      "w": 256,
-      "h": 256,
-      "max": 1,
-      "hint": "투명 PNG"
-     },
-     {
-      "id": "icon-onepile",
-      "label": "특수 심볼 · onepile",
-      "w": 256,
-      "h": 256,
-      "max": 1,
-      "hint": "투명 PNG"
-     },
-     {
-      "id": "icon-onedraw",
-      "label": "특수 심볼 · onedraw",
-      "w": 256,
-      "h": 256,
-      "max": 1,
-      "hint": "투명 PNG"
-     },
-     {
-      "id": "icon-fire",
-      "label": "특수 심볼 · fire",
-      "w": 256,
-      "h": 256,
-      "max": 1,
-      "hint": "투명 PNG"
-     },
-     {
-      "id": "bg",
-      "label": "테이블 배경",
-      "w": 1280,
-      "h": 1280,
-      "max": 1,
-      "hint": "중앙 기준으로 화면에 맞춰 잘림"
-     }
-    ]
-   },
-   "wide": true,
-   "immersive": true
-  },
-  {
-   "id": "sushigo",
-   "file": "sushigo.js",
-   "name": "스시고!",
-   "version": "0.3.0",
-   "compatVersion": 1,
-   "players": {
-    "min": 2,
-    "max": 5
-   },
-   "minutes": 15,
-   "desc": "초밥을 한 장씩 고르고 남은 손패를 옆으로 전달하세요. 세트와 마키 경쟁, 푸딩 정산으로 3라운드 최고점을 노립니다.",
-   "theme": {
-    "accent": "#a24736",
-    "table": "#f6e4c3",
-    "table2": "#b78b62",
-    "glyph": "🍣"
-   },
-   "art": {
-    "groups": [
-     {
-      "id": "card-tempura",
-      "label": "튀김",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
-     },
-     {
-      "id": "card-sashimi",
-      "label": "사시미",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
-     },
-     {
-      "id": "card-dumpling",
-      "label": "만두",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
-     },
-     {
-      "id": "card-maki1",
-      "label": "마키 1개",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
-     },
-     {
-      "id": "card-maki2",
-      "label": "마키 2개",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
-     },
-     {
-      "id": "card-maki3",
-      "label": "마키 3개",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
-     },
-     {
-      "id": "card-egg",
-      "label": "계란 초밥",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
-     },
-     {
-      "id": "card-salmon",
-      "label": "연어 초밥",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
-     },
-     {
-      "id": "card-squid",
-      "label": "오징어 초밥",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
-     },
-     {
-      "id": "card-wasabi",
-      "label": "와사비",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
-     },
-     {
-      "id": "card-chop",
-      "label": "젓가락",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
-     },
-     {
-      "id": "card-pudding",
-      "label": "푸딩",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
-     },
-     {
-      "id": "back",
-      "label": "카드 뒷면",
-      "w": 300,
-      "h": 420,
-      "max": 1,
-      "hint": "5:7"
-     },
-     {
-      "id": "bg",
-      "label": "회전초밥 테이블 배경",
-      "w": 1280,
-      "h": 1280,
-      "max": 1,
-      "hint": "가운데 기준 화면에 맞게 잘림"
-     }
-    ]
-   },
-   "wide": true,
-   "immersive": true
-  }
- ]
+  "schemaVersion": 1,
+  "games": [
+    {
+      "id": "nothanks",
+      "retired": true,
+      "file": "nothanks.js",
+      "name": "노땡스!",
+      "version": "1.9.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 3,
+        "max": 7
+      },
+      "minutes": 10,
+      "desc": "카드를 받을지, 칩 1개를 내고 넘길지. 연속된 숫자는 가장 낮은 카드만 점수로 세고, 낮은 점수가 승리.",
+      "theme": {
+        "accent": "#d9b25a",
+        "table": "#1f4d3a",
+        "table2": "#153a2b",
+        "glyph": "No!"
+      }
+    },
+    {
+      "id": "loveletter",
+      "retired": true,
+      "file": "loveletter.js",
+      "name": "러브레터",
+      "version": "1.2.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 6
+      },
+      "minutes": 15,
+      "desc": "손에 카드 1장. 뽑고, 하나를 내고, 추리하고, 속이세요. 마지막까지 살아남거나 가장 높은 카드로 공주의 마음을 얻으면 호감 토큰.",
+      "theme": {
+        "accent": "#d8a657",
+        "table": "#5a1e2c",
+        "table2": "#33101a",
+        "glyph": "♥"
+      }
+    },
+    {
+      "id": "kingdomino",
+      "file": "kingdomino.js",
+      "name": "킹도미노",
+      "version": "1.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 4
+      },
+      "minutes": 15,
+      "desc": "지형 타일을 골라 내 왕국에 이어 붙이세요. 같은 지형으로 이어진 땅의 칸 수 × 왕관 수가 점수. 좋은 타일을 고르면 다음 순서가 밀립니다.",
+      "theme": {
+        "accent": "#e3b341",
+        "table": "#2f5d7c",
+        "table2": "#1a3447",
+        "glyph": "♛"
+      }
+    },
+    {
+      "id": "splendor",
+      "file": "splendor.js",
+      "name": "스플렌더",
+      "version": "1.0.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 4
+      },
+      "minutes": 25,
+      "desc": "보석을 모아 카드를 사고, 카드 보너스로 더 비싼 카드를 사세요. 귀족이 방문하면 +3점. 먼저 15점에 닿은 라운드가 끝나면 점수가 가장 높은 사람이 승리.",
+      "theme": {
+        "accent": "#e7c15d",
+        "table": "#1b2547",
+        "table2": "#0b1026",
+        "glyph": "◆"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "card-w",
+            "label": "카드 · 흰(다이아몬드)",
+            "w": 400,
+            "h": 520,
+            "max": 18,
+            "hint": "글자·숫자·보석 아이콘 없이 풍경 그림만. 아래 25%는 단순하게"
+          },
+          {
+            "id": "card-u",
+            "label": "카드 · 파랑(사파이어)",
+            "w": 400,
+            "h": 520,
+            "max": 18,
+            "hint": "글자·숫자·보석 아이콘 없이 풍경 그림만. 아래 25%는 단순하게"
+          },
+          {
+            "id": "card-g",
+            "label": "카드 · 초록(에메랄드)",
+            "w": 400,
+            "h": 520,
+            "max": 18,
+            "hint": "글자·숫자·보석 아이콘 없이 풍경 그림만. 아래 25%는 단순하게"
+          },
+          {
+            "id": "card-r",
+            "label": "카드 · 빨강(루비)",
+            "w": 400,
+            "h": 520,
+            "max": 18,
+            "hint": "글자·숫자·보석 아이콘 없이 풍경 그림만. 아래 25%는 단순하게"
+          },
+          {
+            "id": "card-k",
+            "label": "카드 · 검정(오닉스)",
+            "w": 400,
+            "h": 520,
+            "max": 18,
+            "hint": "글자·숫자·보석 아이콘 없이 풍경 그림만. 아래 25%는 단순하게"
+          },
+          {
+            "id": "back-1",
+            "label": "카드 뒷면 · 레벨 1",
+            "w": 240,
+            "h": 520,
+            "max": 1,
+            "hint": "세로로 긴 모양(6:13)"
+          },
+          {
+            "id": "back-2",
+            "label": "카드 뒷면 · 레벨 2",
+            "w": 240,
+            "h": 520,
+            "max": 1,
+            "hint": "세로로 긴 모양(6:13)"
+          },
+          {
+            "id": "back-3",
+            "label": "카드 뒷면 · 레벨 3",
+            "w": 240,
+            "h": 520,
+            "max": 1,
+            "hint": "세로로 긴 모양(6:13)"
+          },
+          {
+            "id": "noble",
+            "label": "귀족 (1번부터 10번 순)",
+            "w": 300,
+            "h": 300,
+            "max": 10,
+            "hint": "정사각. 적게 올리면 돌려 씀"
+          },
+          {
+            "id": "token-w",
+            "label": "보석 토큰 · 흰(다이아몬드)",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "정사각(동그랗게 잘려 보임)"
+          },
+          {
+            "id": "token-u",
+            "label": "보석 토큰 · 파랑(사파이어)",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "정사각(동그랗게 잘려 보임)"
+          },
+          {
+            "id": "token-g",
+            "label": "보석 토큰 · 초록(에메랄드)",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "정사각(동그랗게 잘려 보임)"
+          },
+          {
+            "id": "token-r",
+            "label": "보석 토큰 · 빨강(루비)",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "정사각(동그랗게 잘려 보임)"
+          },
+          {
+            "id": "token-k",
+            "label": "보석 토큰 · 검정(오닉스)",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "정사각(동그랗게 잘려 보임)"
+          },
+          {
+            "id": "token-y",
+            "label": "보석 토큰 · 금(조커)",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "정사각(동그랗게 잘려 보임)"
+          },
+          {
+            "id": "skin",
+            "label": "스킨 표식 (점수·비용이 그림에 들어 있을 때)",
+            "w": 8,
+            "h": 8,
+            "max": 1,
+            "hint": "스킨 JSON을 가져오면 자동으로 생겨요. 지우면 앱이 점수·비용을 다시 그려요"
+          },
+          {
+            "id": "bg",
+            "label": "게임판 배경 그림",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "정사각 그림 1장(폰·PC 모두 가운데를 기준으로 맞춰 잘려요). 글자 없는 그림이 좋아요. 위에 어둡게 깔려서 카드가 잘 보여요. 없으면 기본 배경"
+          }
+        ]
+      },
+      "wide": true,
+      "immersive": true
+    },
+    {
+      "id": "regicide",
+      "retired": true,
+      "file": "regicide.js",
+      "name": "레지사이드",
+      "version": "1.0.0",
+      "compatVersion": 1,
+      "mode": "coop",
+      "players": {
+        "min": 2,
+        "max": 4
+      },
+      "minutes": 25,
+      "desc": "모두 한 편! 카드 무늬의 힘으로 성의 왕족 12명(J·Q·K)을 쓰러뜨리세요. 반격을 막지 못하면 모두 패배, 하나라도 남기면 성은 되찾지 못해요.",
+      "theme": {
+        "accent": "#e7c15d",
+        "table": "#3a1830",
+        "table2": "#180a16",
+        "glyph": "♛"
+      }
+    },
+    {
+      "id": "regicide-inferno",
+      "file": "regicide-inferno.js",
+      "name": "레지사이드 인페르노",
+      "version": "1.0.0",
+      "compatVersion": 1,
+      "mode": "coop",
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 20,
+      "desc": "혼자서 불꽃 마법사까지 15명의 왕족을 쓰러뜨리세요. 마법사는 여관 덱에서 카드를 골라 결합하지만 쓴 카드는 영원히 추방. 반격은 쌓일수록 커져요.",
+      "theme": {
+        "accent": "#f0b24a",
+        "table": "#2b1812",
+        "table2": "#110908",
+        "glyph": "🔥"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "card-m",
+            "label": "카드 · 마법사",
+            "w": 300,
+            "h": 420,
+            "max": 13,
+            "hint": "A, 2~10, J, Q, K 순서로 13장(01=A … 13=K). 숫자는 게임이 크게 얹어요"
+          },
+          {
+            "id": "card-c",
+            "label": "카드 · 성직자",
+            "w": 300,
+            "h": 420,
+            "max": 13,
+            "hint": "A, 2~10, J, Q, K 순서로 13장(01=A … 13=K). 숫자는 게임이 크게 얹어요"
+          },
+          {
+            "id": "card-b",
+            "label": "카드 · 음유시인",
+            "w": 300,
+            "h": 420,
+            "max": 13,
+            "hint": "A, 2~10, J, Q, K 순서로 13장(01=A … 13=K). 숫자는 게임이 크게 얹어요"
+          },
+          {
+            "id": "card-w",
+            "label": "카드 · 전사",
+            "w": 300,
+            "h": 420,
+            "max": 13,
+            "hint": "A, 2~10, J, Q, K 순서로 13장(01=A … 13=K). 숫자는 게임이 크게 얹어요"
+          },
+          {
+            "id": "card-p",
+            "label": "카드 · 성기사",
+            "w": 300,
+            "h": 420,
+            "max": 13,
+            "hint": "A, 2~10, J, Q, K 순서로 13장(01=A … 13=K). 숫자는 게임이 크게 얹어요"
+          },
+          {
+            "id": "back",
+            "label": "카드 뒷면",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "세로 5:7"
+          },
+          {
+            "id": "joker",
+            "label": "어릿광대",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "세로 5:7. 1인 규칙에서 2번 쓸 수 있어요"
+          },
+          {
+            "id": "bg",
+            "label": "배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "게임판 배경. 가운데가 어두워도 좋아요"
+          }
+        ]
+      },
+      "wide": true,
+      "immersive": true,
+      "sound": {
+        "slots": [
+          {
+            "id": "bgm.mage",
+            "group": "BGM",
+            "kind": "loop",
+            "label": "마법사 적 전투",
+            "desc": "칼란나르·말리스와 싸우는 동안 반복",
+            "pri": 1
+          },
+          {
+            "id": "bgm.final",
+            "group": "BGM",
+            "kind": "loop",
+            "label": "최종 적 타차에르",
+            "desc": "타차에르와 싸우는 동안 반복",
+            "pri": 1
+          },
+          {
+            "id": "ui.select",
+            "group": "손·카드 조작",
+            "kind": "sfx",
+            "label": "손패 고르기·풀기",
+            "desc": "손패 카드를 눌러 고르거나 풀 때",
+            "synth": "tap",
+            "variants": 2,
+            "pri": 1
+          },
+          {
+            "id": "ui.confirm",
+            "group": "손·카드 조작",
+            "kind": "sfx",
+            "label": "공격·버리기 확인",
+            "desc": "공격·버리기 확인 버튼",
+            "synth": "tap",
+            "pitch": 1.35,
+            "pri": 1
+          },
+          {
+            "id": "ui.error",
+            "group": "손·카드 조작",
+            "kind": "sfx",
+            "label": "낼 수 없는 카드",
+            "desc": "낼 수 없는 카드를 눌렀을 때",
+            "synth": "tap",
+            "pitch": 0.6
+          },
+          {
+            "id": "card.draw",
+            "group": "손·카드 조작",
+            "kind": "sfx",
+            "label": "여관에서 뽑기",
+            "desc": "여관 덱에서 뽑기(음유시인 포함)",
+            "synth": "pick",
+            "variants": 3,
+            "pri": 1
+          },
+          {
+            "id": "card.shuffle",
+            "group": "손·카드 조작",
+            "kind": "sfx",
+            "label": "섞어 되돌리기",
+            "desc": "성직자: 버림 더미를 섞어 되돌림",
+            "synth": "chips",
+            "pitch": 1.4
+          },
+          {
+            "id": "card.discard",
+            "group": "손·카드 조작",
+            "kind": "sfx",
+            "label": "손패 버리기",
+            "desc": "반격 때 손패를 버림",
+            "synth": "card",
+            "pitch": 0.85,
+            "variants": 2,
+            "pri": 1
+          },
+          {
+            "id": "card.yield",
+            "group": "손·카드 조작",
+            "kind": "sfx",
+            "label": "양보",
+            "desc": "양보를 선택",
+            "synth": "whoosh",
+            "pitch": 0.8
+          },
+          {
+            "id": "atk.mage",
+            "group": "직업별 공격",
+            "kind": "sfx",
+            "label": "마법사 (불꽃)",
+            "desc": "마법사 공격",
+            "synth": "impact",
+            "pitch": 1.25,
+            "variants": 2,
+            "pri": 1
+          },
+          {
+            "id": "atk.cleric",
+            "group": "직업별 공격",
+            "kind": "sfx",
+            "label": "성직자",
+            "desc": "성직자 공격",
+            "synth": "sparkle",
+            "variants": 2,
+            "pri": 1
+          },
+          {
+            "id": "atk.bard",
+            "group": "직업별 공격",
+            "kind": "sfx",
+            "label": "음유시인",
+            "desc": "음유시인 공격",
+            "synth": "coin",
+            "variants": 2,
+            "pri": 1
+          },
+          {
+            "id": "atk.warrior",
+            "group": "직업별 공격",
+            "kind": "sfx",
+            "label": "전사",
+            "desc": "전사 공격",
+            "synth": "slam",
+            "pitch": 0.9,
+            "variants": 2,
+            "pri": 1
+          },
+          {
+            "id": "atk.paladin",
+            "group": "직업별 공격",
+            "kind": "sfx",
+            "label": "성기사",
+            "desc": "성기사 공격",
+            "synth": "slam",
+            "pitch": 0.75,
+            "variants": 2,
+            "pri": 1
+          },
+          {
+            "id": "atk.multi",
+            "group": "직업별 공격",
+            "kind": "sfx",
+            "label": "여러 직업 섞임 (선택)",
+            "desc": "여러 직업 카드를 섞은 공격",
+            "synth": "impact"
+          },
+          {
+            "id": "hit.light",
+            "group": "피해·능력",
+            "kind": "sfx",
+            "label": "보통 피해",
+            "desc": "보통 피해",
+            "synth": "slam",
+            "pitch": 1.15,
+            "variants": 2,
+            "pri": 1
+          },
+          {
+            "id": "hit.heavy",
+            "group": "피해·능력",
+            "kind": "sfx",
+            "label": "큰 한 방",
+            "desc": "피해 15 이상, 히트스톱과 함께",
+            "synth": "impact",
+            "variants": 2,
+            "pri": 1
+          },
+          {
+            "id": "hit.crit",
+            "group": "피해·능력",
+            "kind": "sfx",
+            "label": "전사 ×2",
+            "desc": "전사 치명타",
+            "synth": "impact",
+            "pitch": 1.1,
+            "pri": 1
+          },
+          {
+            "id": "pow.shield",
+            "group": "피해·능력",
+            "kind": "sfx",
+            "label": "성기사 방어 누적",
+            "desc": "방어가 쌓임",
+            "synth": "tick",
+            "pitch": 0.6
+          },
+          {
+            "id": "pow.heal",
+            "group": "피해·능력",
+            "kind": "sfx",
+            "label": "성직자 회복",
+            "desc": "카드가 여관으로 돌아감",
+            "synth": "sparkle",
+            "pitch": 1.1
+          },
+          {
+            "id": "pow.draw",
+            "group": "피해·능력",
+            "kind": "sfx",
+            "label": "음유시인 뽑기 시작",
+            "desc": "음유시인 능력으로 뽑기",
+            "synth": "coin",
+            "pitch": 1.2
+          },
+          {
+            "id": "mage.peek",
+            "group": "피해·능력",
+            "kind": "sfx",
+            "label": "마법사: 여관 몰래 보기",
+            "desc": "여관 덱을 몰래 보는 창이 열림",
+            "synth": "flip",
+            "pitch": 1.2,
+            "pri": 1
+          },
+          {
+            "id": "mage.chain",
+            "group": "피해·능력",
+            "kind": "sfx",
+            "label": "마법사 연쇄",
+            "desc": "또 마법사 카드를 이어 냄",
+            "synth": "rise",
+            "pitch": 1.2
+          },
+          {
+            "id": "enemy.counter",
+            "group": "적의 행동",
+            "kind": "sfx",
+            "label": "적의 반격",
+            "desc": "적의 반격 공격",
+            "synth": "impact",
+            "pitch": 0.85,
+            "variants": 2,
+            "pri": 1
+          },
+          {
+            "id": "enemy.block",
+            "group": "적의 행동",
+            "kind": "sfx",
+            "label": "막아냄! (피해 0)",
+            "desc": "반격 피해가 0",
+            "synth": "tick",
+            "pitch": 0.6,
+            "pri": 1
+          },
+          {
+            "id": "enemy.zone",
+            "group": "적의 행동",
+            "kind": "sfx",
+            "label": "적 구역에 카드 올라감",
+            "desc": "공격력이 올라가는 순간",
+            "synth": "rise",
+            "pitch": 0.7,
+            "pri": 1
+          },
+          {
+            "id": "enemy.immune",
+            "group": "적의 행동",
+            "kind": "sfx",
+            "label": "면역 (능력 무효)",
+            "desc": "면역으로 능력이 무효",
+            "synth": "tick",
+            "pitch": 0.5
+          },
+          {
+            "id": "enemy.kill",
+            "group": "적의 행동",
+            "kind": "sfx",
+            "label": "적 격파",
+            "desc": "적을 쓰러뜨림",
+            "synth": "out",
+            "variants": 2,
+            "pri": 1
+          },
+          {
+            "id": "enemy.exact",
+            "group": "적의 행동",
+            "kind": "sfx",
+            "label": "정확히 격파",
+            "desc": "여관 맨 위로 보내는 정확 격파",
+            "synth": "sparkle",
+            "pri": 1
+          },
+          {
+            "id": "enemy.banish",
+            "group": "적의 행동",
+            "kind": "sfx",
+            "label": "마법사 카드 추방",
+            "desc": "마법사 공격 카드가 추방됨",
+            "synth": "out",
+            "pitch": 1.3
+          },
+          {
+            "id": "enemy.enter",
+            "group": "적의 행동",
+            "kind": "sfx",
+            "label": "다음 적 등장",
+            "desc": "일반 적 등장",
+            "synth": "flip",
+            "pitch": 0.8,
+            "pri": 1
+          },
+          {
+            "id": "enemy.enter.mage",
+            "group": "적의 행동",
+            "kind": "sfx",
+            "label": "마법사 적 등장",
+            "desc": "마법사 적 등장",
+            "synth": "impact",
+            "pitch": 0.8,
+            "pri": 1
+          },
+          {
+            "id": "jester.use",
+            "group": "특수",
+            "kind": "sfx",
+            "label": "어릿광대 사용",
+            "desc": "어릿광대를 냄",
+            "synth": "coin",
+            "pitch": 1.3,
+            "pri": 1
+          },
+          {
+            "id": "jester.pick",
+            "group": "특수",
+            "kind": "sfx",
+            "label": "광대 직업 고르기",
+            "desc": "광대의 직업을 고름",
+            "synth": "coin",
+            "pitch": 1.5
+          },
+          {
+            "id": "fake.dead",
+            "group": "특수",
+            "kind": "sfx",
+            "label": "죽은 척하기",
+            "desc": "죽은 척을 선택",
+            "synth": "slam",
+            "pitch": 0.6
+          },
+          {
+            "id": "vo.kalannar.enter",
+            "group": "목소리: 마법사 적 (1순위)",
+            "kind": "voice",
+            "label": "칼란나르 · 등장",
+            "desc": "칼란나르의 등장 대사",
+            "variants": 2,
+            "pri": 1,
+            "line": "불꽃 앞에서 무릎 꿇어라."
+          },
+          {
+            "id": "vo.kalannar.hurt",
+            "group": "목소리: 마법사 적 (1순위)",
+            "kind": "voice",
+            "label": "칼란나르 · 큰 피해",
+            "desc": "칼란나르의 큰 피해 대사",
+            "variants": 2,
+            "pri": 1,
+            "line": "건방진 것들이…!"
+          },
+          {
+            "id": "vo.kalannar.counter",
+            "group": "목소리: 마법사 적 (1순위)",
+            "kind": "voice",
+            "label": "칼란나르 · 반격",
+            "desc": "칼란나르의 반격 대사",
+            "variants": 2,
+            "pri": 1,
+            "line": "타 버려라!"
+          },
+          {
+            "id": "vo.kalannar.down",
+            "group": "목소리: 마법사 적 (1순위)",
+            "kind": "voice",
+            "label": "칼란나르 · 격파당함",
+            "desc": "칼란나르의 격파당함 대사",
+            "variants": 2,
+            "pri": 1,
+            "line": "이 불길이… 꺼지다니…"
+          },
+          {
+            "id": "vo.malis.enter",
+            "group": "목소리: 마법사 적 (1순위)",
+            "kind": "voice",
+            "label": "말리스 · 등장",
+            "desc": "말리스의 등장 대사",
+            "variants": 2,
+            "pri": 1,
+            "line": "재가 되기 전에, 이름이나 남기렴."
+          },
+          {
+            "id": "vo.malis.hurt",
+            "group": "목소리: 마법사 적 (1순위)",
+            "kind": "voice",
+            "label": "말리스 · 큰 피해",
+            "desc": "말리스의 큰 피해 대사",
+            "variants": 2,
+            "pri": 1,
+            "line": "흥… 제법이구나."
+          },
+          {
+            "id": "vo.malis.counter",
+            "group": "목소리: 마법사 적 (1순위)",
+            "kind": "voice",
+            "label": "말리스 · 반격",
+            "desc": "말리스의 반격 대사",
+            "variants": 2,
+            "pri": 1,
+            "line": "얼어붙을 만큼 뜨겁게 해 주지."
+          },
+          {
+            "id": "vo.malis.down",
+            "group": "목소리: 마법사 적 (1순위)",
+            "kind": "voice",
+            "label": "말리스 · 격파당함",
+            "desc": "말리스의 격파당함 대사",
+            "variants": 2,
+            "pri": 1,
+            "line": "기억해 둬… 내 저주를…"
+          },
+          {
+            "id": "vo.tachaer.enter",
+            "group": "목소리: 마법사 적 (1순위)",
+            "kind": "voice",
+            "label": "타차에르 · 등장",
+            "desc": "타차에르의 등장 대사",
+            "variants": 2,
+            "pri": 1,
+            "line": "천 년의 불꽃이 너희를 부른다."
+          },
+          {
+            "id": "vo.tachaer.hurt",
+            "group": "목소리: 마법사 적 (1순위)",
+            "kind": "voice",
+            "label": "타차에르 · 큰 피해",
+            "desc": "타차에르의 큰 피해 대사",
+            "variants": 2,
+            "pri": 1,
+            "line": "하찮은 불씨가… 감히!"
+          },
+          {
+            "id": "vo.tachaer.counter",
+            "group": "목소리: 마법사 적 (1순위)",
+            "kind": "voice",
+            "label": "타차에르 · 반격",
+            "desc": "타차에르의 반격 대사",
+            "variants": 2,
+            "pri": 1,
+            "line": "모두 잿더미로 돌아가라!"
+          },
+          {
+            "id": "vo.tachaer.down",
+            "group": "목소리: 마법사 적 (1순위)",
+            "kind": "voice",
+            "label": "타차에르 · 격파당함",
+            "desc": "타차에르의 격파당함 대사",
+            "variants": 2,
+            "pri": 1,
+            "line": "불꽃은… 다시… 타오른다…"
+          },
+          {
+            "id": "vo.cleric.enter",
+            "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
+            "kind": "voice",
+            "label": "성직자 왕 · 등장",
+            "desc": "성직자 왕이 등장할 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
+            "line": "빛이 너희의 죄를 심판하리라."
+          },
+          {
+            "id": "vo.cleric.down",
+            "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
+            "kind": "voice",
+            "label": "성직자 왕 · 격파당함",
+            "desc": "성직자 왕이 쓰러질 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
+            "line": "빛이… 꺼져 가는구나…"
+          },
+          {
+            "id": "vo.bard.enter",
+            "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
+            "kind": "voice",
+            "label": "음유시인 왕 · 등장",
+            "desc": "음유시인 왕이 등장할 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
+            "line": "마지막 노래를 들려주지."
+          },
+          {
+            "id": "vo.bard.down",
+            "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
+            "kind": "voice",
+            "label": "음유시인 왕 · 격파당함",
+            "desc": "음유시인 왕이 쓰러질 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
+            "line": "노래가… 끝났군."
+          },
+          {
+            "id": "vo.warrior.enter",
+            "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
+            "kind": "voice",
+            "label": "전사 왕 · 등장",
+            "desc": "전사 왕이 등장할 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
+            "line": "검을 들어라. 끝을 보자!"
+          },
+          {
+            "id": "vo.warrior.down",
+            "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
+            "kind": "voice",
+            "label": "전사 왕 · 격파당함",
+            "desc": "전사 왕이 쓰러질 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
+            "line": "훌륭한… 싸움이었다…"
+          },
+          {
+            "id": "vo.paladin.enter",
+            "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
+            "kind": "voice",
+            "label": "성기사 왕 · 등장",
+            "desc": "성기사 왕이 등장할 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
+            "line": "내 방패는 무너지지 않는다."
+          },
+          {
+            "id": "vo.paladin.down",
+            "group": "목소리: 직업 왕 (시종·여왕 칸이 비면 이것)",
+            "kind": "voice",
+            "label": "성기사 왕 · 격파당함",
+            "desc": "성기사 왕이 쓰러질 때. 시종·여왕 칸이 비어 있으면 그들도 이 목소리",
+            "line": "맹세가… 깨졌구나…"
+          },
+          {
+            "id": "vo.cleric-j.enter",
+            "group": "목소리: 직업 시종",
+            "kind": "voice",
+            "label": "성직자 시종 · 등장",
+            "desc": "성직자 시종이 등장할 때 (비어 있으면 왕 목소리)",
+            "line": "고통 속에서 구원을 찾으리라."
+          },
+          {
+            "id": "vo.cleric-j.counter",
+            "group": "목소리: 직업 시종",
+            "kind": "voice",
+            "label": "성직자 시종 · 반격",
+            "desc": "성직자 시종이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
+            "line": "회개하라, 이단자여!"
+          },
+          {
+            "id": "vo.cleric-j.down",
+            "group": "목소리: 직업 시종",
+            "kind": "voice",
+            "label": "성직자 시종 · 격파당함",
+            "desc": "성직자 시종이 쓰러질 때 (비어 있으면 왕 목소리)",
+            "line": "어째서… 응답하지 않으십니까…"
+          },
+          {
+            "id": "vo.bard-j.enter",
+            "group": "목소리: 직업 시종",
+            "kind": "voice",
+            "label": "음유시인 시종 · 등장",
+            "desc": "음유시인 시종이 등장할 때 (비어 있으면 왕 목소리)",
+            "line": "자, 비명의 합주를 시작하지."
+          },
+          {
+            "id": "vo.bard-j.counter",
+            "group": "목소리: 직업 시종",
+            "kind": "voice",
+            "label": "음유시인 시종 · 반격",
+            "desc": "음유시인 시종이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
+            "line": "박자가 틀렸잖아!"
+          },
+          {
+            "id": "vo.bard-j.down",
+            "group": "목소리: 직업 시종",
+            "kind": "voice",
+            "label": "음유시인 시종 · 격파당함",
+            "desc": "음유시인 시종이 쓰러질 때 (비어 있으면 왕 목소리)",
+            "line": "이런… 앙코르는 없나 보군…"
+          },
+          {
+            "id": "vo.warrior-j.enter",
+            "group": "목소리: 직업 시종",
+            "kind": "voice",
+            "label": "전사 시종 · 등장",
+            "desc": "전사 시종이 등장할 때 (비어 있으면 왕 목소리)",
+            "line": "네놈의 뼈는 얼마나 단단할까?"
+          },
+          {
+            "id": "vo.warrior-j.counter",
+            "group": "목소리: 직업 시종",
+            "kind": "voice",
+            "label": "전사 시종 · 반격",
+            "desc": "전사 시종이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
+            "line": "겨우 그 정도냐!"
+          },
+          {
+            "id": "vo.warrior-j.down",
+            "group": "목소리: 직업 시종",
+            "kind": "voice",
+            "label": "전사 시종 · 격파당함",
+            "desc": "전사 시종이 쓰러질 때 (비어 있으면 왕 목소리)",
+            "line": "아직… 더 싸울 수 있다…"
+          },
+          {
+            "id": "vo.paladin-j.enter",
+            "group": "목소리: 직업 시종",
+            "kind": "voice",
+            "label": "성기사 시종 · 등장",
+            "desc": "성기사 시종이 등장할 때 (비어 있으면 왕 목소리)",
+            "line": "맹세에 따라 너희를 처단한다."
+          },
+          {
+            "id": "vo.paladin-j.counter",
+            "group": "목소리: 직업 시종",
+            "kind": "voice",
+            "label": "성기사 시종 · 반격",
+            "desc": "성기사 시종이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
+            "line": "물러서는 법은 없다!"
+          },
+          {
+            "id": "vo.paladin-j.down",
+            "group": "목소리: 직업 시종",
+            "kind": "voice",
+            "label": "성기사 시종 · 격파당함",
+            "desc": "성기사 시종이 쓰러질 때 (비어 있으면 왕 목소리)",
+            "line": "저의 맹세를… 용서하소서…"
+          },
+          {
+            "id": "vo.cleric-q.enter",
+            "group": "목소리: 직업 여왕",
+            "kind": "voice",
+            "label": "성직자 여왕 · 등장",
+            "desc": "성직자 여왕이 등장할 때 (비어 있으면 왕 목소리)",
+            "line": "두려워 마라. 죽음 또한 축복이니."
+          },
+          {
+            "id": "vo.cleric-q.counter",
+            "group": "목소리: 직업 여왕",
+            "kind": "voice",
+            "label": "성직자 여왕 · 반격",
+            "desc": "성직자 여왕이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
+            "line": "축복을 거부하지 마라!"
+          },
+          {
+            "id": "vo.cleric-q.down",
+            "group": "목소리: 직업 여왕",
+            "kind": "voice",
+            "label": "성직자 여왕 · 격파당함",
+            "desc": "성직자 여왕이 쓰러질 때 (비어 있으면 왕 목소리)",
+            "line": "빛이여… 저를 거두소서…"
+          },
+          {
+            "id": "vo.bard-q.enter",
+            "group": "목소리: 직업 여왕",
+            "kind": "voice",
+            "label": "음유시인 여왕 · 등장",
+            "desc": "음유시인 여왕이 등장할 때 (비어 있으면 왕 목소리)",
+            "line": "너희를 위한 장송곡을 준비했단다."
+          },
+          {
+            "id": "vo.bard-q.counter",
+            "group": "목소리: 직업 여왕",
+            "kind": "voice",
+            "label": "음유시인 여왕 · 반격",
+            "desc": "음유시인 여왕이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
+            "line": "아직 마지막 음이 남았어!"
+          },
+          {
+            "id": "vo.bard-q.down",
+            "group": "목소리: 직업 여왕",
+            "kind": "voice",
+            "label": "음유시인 여왕 · 격파당함",
+            "desc": "음유시인 여왕이 쓰러질 때 (비어 있으면 왕 목소리)",
+            "line": "아름다운… 마지막 선율이구나…"
+          },
+          {
+            "id": "vo.warrior-q.enter",
+            "group": "목소리: 직업 여왕",
+            "kind": "voice",
+            "label": "전사 여왕 · 등장",
+            "desc": "전사 여왕이 등장할 때 (비어 있으면 왕 목소리)",
+            "line": "네 피로 내 검을 물들이겠다."
+          },
+          {
+            "id": "vo.warrior-q.counter",
+            "group": "목소리: 직업 여왕",
+            "kind": "voice",
+            "label": "전사 여왕 · 반격",
+            "desc": "전사 여왕이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
+            "line": "무릎 꿇어라!"
+          },
+          {
+            "id": "vo.warrior-q.down",
+            "group": "목소리: 직업 여왕",
+            "kind": "voice",
+            "label": "전사 여왕 · 격파당함",
+            "desc": "전사 여왕이 쓰러질 때 (비어 있으면 왕 목소리)",
+            "line": "내 검이… 부러지다니…"
+          },
+          {
+            "id": "vo.paladin-q.enter",
+            "group": "목소리: 직업 여왕",
+            "kind": "voice",
+            "label": "성기사 여왕 · 등장",
+            "desc": "성기사 여왕이 등장할 때 (비어 있으면 왕 목소리)",
+            "line": "이곳은 누구도 지나갈 수 없다."
+          },
+          {
+            "id": "vo.paladin-q.counter",
+            "group": "목소리: 직업 여왕",
+            "kind": "voice",
+            "label": "성기사 여왕 · 반격",
+            "desc": "성기사 여왕이 반격할 때 (처음엔 꼭, 그다음엔 가끔)",
+            "line": "감히 내 방패를 넘보느냐!"
+          },
+          {
+            "id": "vo.paladin-q.down",
+            "group": "목소리: 직업 여왕",
+            "kind": "voice",
+            "label": "성기사 여왕 · 격파당함",
+            "desc": "성기사 여왕이 쓰러질 때 (비어 있으면 왕 목소리)",
+            "line": "끝내… 지켜내지 못했군…"
+          },
+          {
+            "id": "vo.jester.use",
+            "group": "목소리: 광대·진행 (3순위)",
+            "kind": "voice",
+            "label": "어릿광대 · 사용",
+            "desc": "광대를 낼 때 (대사 2가지 중 하나)",
+            "variants": 2,
+            "line": [
+              "하하! 판을 뒤집어 볼까?",
+              "깜짝 놀랐지?"
+            ]
+          },
+          {
+            "id": "vo.narr.start",
+            "group": "목소리: 광대·진행 (3순위)",
+            "kind": "voice",
+            "label": "내레이터 · 시작",
+            "desc": "판이 시작될 때",
+            "line": "열다섯 왕좌가 불타오른다."
+          },
+          {
+            "id": "vo.narr.win",
+            "group": "목소리: 광대·진행 (3순위)",
+            "kind": "voice",
+            "label": "내레이터 · 승리",
+            "desc": "이겼을 때",
+            "line": "불꽃의 왕좌가 무너졌다."
+          },
+          {
+            "id": "vo.narr.lose",
+            "group": "목소리: 광대·진행 (3순위)",
+            "kind": "voice",
+            "label": "내레이터 · 패배",
+            "desc": "졌을 때",
+            "line": "모든 것이… 재가 되었다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sprawlopolis",
+      "file": "sprawlopolis.js",
+      "name": "스프롤로폴리스",
+      "version": "2.0.0",
+      "compatVersion": 1,
+      "mode": "coop",
+      "players": {
+        "min": 1,
+        "max": 4
+      },
+      "minutes": 15,
+      "desc": "카드 15장으로 도시를 지어요. 같은 구역은 크게 모으고 도로는 줄이고, 점수 조건 3장을 맞추면 승리. 혼자서도, 봇 동료와 카드를 넘기며 함께도.",
+      "theme": {
+        "accent": "#e8a33d",
+        "table": "#2c3a4a",
+        "table2": "#141c26",
+        "glyph": "▦"
+      }
+    },
+    {
+      "id": "friday",
+      "file": "friday.js",
+      "name": "프라이데이",
+      "version": "1.0.0",
+      "compatVersion": 1,
+      "mode": "coop",
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 25,
+      "desc": "무인도에서 로빈슨을 단련시켜 해적 2명을 이기고 탈출하세요. 위험을 이겨 카드를 얻거나, 일부러 져서 생명으로 나쁜 카드를 없애는 1인용 덱 빌딩.",
+      "theme": {
+        "accent": "#f0b24a",
+        "table": "#14566b",
+        "table2": "#0a2f3d",
+        "glyph": "☠"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "start",
+            "label": "시작 카드 5종(Weak·Eating·Distracted·Bazooka·Bullet)",
+            "w": 400,
+            "h": 280,
+            "max": 5,
+            "hint": "카드 앞면(윗부분)만. 번호는 이 순서"
+          },
+          {
+            "id": "aging",
+            "label": "노화 카드 11장",
+            "w": 400,
+            "h": 280,
+            "max": 11,
+            "hint": "앞면(윗부분)"
+          },
+          {
+            "id": "haz",
+            "label": "위험 카드 30장 · 위험 면",
+            "w": 400,
+            "h": 280,
+            "max": 30,
+            "hint": "카드 앞면(윗부분), 30장 순서대로"
+          },
+          {
+            "id": "know",
+            "label": "위험 카드 30장 · 지식 면",
+            "w": 400,
+            "h": 280,
+            "max": 30,
+            "hint": "같은 카드의 아랫면을 바로 세운 것"
+          },
+          {
+            "id": "pirate",
+            "label": "해적 카드 10장",
+            "w": 520,
+            "h": 370,
+            "max": 10,
+            "hint": "가로로 눕힌 카드"
+          },
+          {
+            "id": "step",
+            "label": "단계 카드(초록·노랑·빨강)",
+            "w": 400,
+            "h": 560,
+            "max": 3,
+            "hint": "수배서 3장"
+          },
+          {
+            "id": "back",
+            "label": "카드 뒷면",
+            "w": 400,
+            "h": 560,
+            "max": 1,
+            "hint": "한 장"
+          }
+        ]
+      }
+    },
+    {
+      "id": "agentdecker",
+      "file": "agentdecker.js",
+      "name": "에이전트 데커",
+      "version": "1.0.0",
+      "compatVersion": 1,
+      "mode": "coop",
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 60,
+      "desc": "스파이가 되어 경비 사이로 잠입하세요. 은신·전투 자원으로 장애물을 처리하고, 경보 50이 되기 전에 미션 5개를 완수하는 1인용 덱 빌딩.",
+      "theme": {
+        "accent": "#4aa3ff",
+        "table": "#10294a",
+        "table2": "#060f1a",
+        "glyph": "🕶"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "card",
+            "label": "카드 원본 그림 38장",
+            "w": 360,
+            "h": 509,
+            "max": 38,
+            "hint": "파일 이름 card-01 ~ card-38 (번호 순서가 중요해요). 38장을 모두 올려야 적용돼요"
+          },
+          {
+            "id": "bg",
+            "label": "게임판 배경 그림",
+            "w": 720,
+            "h": 1280,
+            "max": 1,
+            "hint": "세로로 긴 그림 1장. 글자 없는 그림이 좋아요. 위에 어둡게 깔려서 카드가 잘 보여요. 없으면 기본 배경"
+          }
+        ]
+      },
+      "wide": true,
+      "immersive": true
+    },
+    {
+      "id": "maquis",
+      "file": "maquis.js",
+      "name": "마키 (Maquis)",
+      "version": "1.0.0",
+      "compatVersion": 1,
+      "mode": "coop",
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 25,
+      "desc": "점령된 프랑스 마을에서 순찰을 피해 일꾼을 놓고 15일 안에 목표 2개를 달성하는 1인용 일꾼 놓기 게임. 난이도 6단계.",
+      "theme": {
+        "accent": "#3d63b4",
+        "table": "#2c3526",
+        "table2": "#12150f",
+        "glyph": "⚜"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "board",
+            "label": "게임판 그림",
+            "w": 2000,
+            "h": 1413,
+            "max": 1,
+            "hint": "가로로 긴 마을 지도 1장. 없으면 기본 도형 지도"
+          },
+          {
+            "id": "res",
+            "label": "저항군 말 5개",
+            "w": 150,
+            "h": 224,
+            "max": 5,
+            "hint": "투명 PNG 권장. 파일 이름 res-01 ~ res-05"
+          },
+          {
+            "id": "pol",
+            "label": "경찰 말 5개",
+            "w": 150,
+            "h": 224,
+            "max": 5,
+            "hint": "투명 PNG 권장. 파일 이름 pol-01 ~ pol-05"
+          },
+          {
+            "id": "sol",
+            "label": "군인 말 5개",
+            "w": 93,
+            "h": 220,
+            "max": 5,
+            "hint": "투명 PNG 권장. 파일 이름 sol-01 ~ sol-05"
+          },
+          {
+            "id": "tok",
+            "label": "자원 토큰 6개",
+            "w": 112,
+            "h": 112,
+            "max": 6,
+            "hint": "순서: 식량, 의약품, 정보, 자금, 무기, 폭약"
+          },
+          {
+            "id": "room",
+            "label": "빈 방 타일 6개",
+            "w": 326,
+            "h": 146,
+            "max": 6,
+            "hint": "순서: 위조범, 밀수업자, 정보원, 선전가, 화학자, 안가"
+          },
+          {
+            "id": "goal",
+            "label": "목표 카드 6장",
+            "w": 440,
+            "h": 537,
+            "max": 6,
+            "hint": "순서: 지하 신문, 열차 폭파, 스파이 지원, 파괴 공작, 마을 해방, 암살"
+          },
+          {
+            "id": "gtile",
+            "label": "목표 장소 판 2장",
+            "w": 364,
+            "h": 135,
+            "max": 2,
+            "hint": "순서: 지하 신문, 열차 폭파"
+          },
+          {
+            "id": "mk",
+            "label": "트랙 표시 말 3개",
+            "w": 103,
+            "h": 96,
+            "max": 3,
+            "hint": "순서: 사기, 군인, 날짜"
+          },
+          {
+            "id": "star",
+            "label": "성공 별 1개",
+            "w": 88,
+            "h": 88,
+            "max": 1,
+            "hint": "성공 칸을 채울 별 1장"
+          }
+        ]
+      },
+      "wide": true,
+      "immersive": true
+    },
+    {
+      "id": "qoc",
+      "retired": true,
+      "file": "qoc.js",
+      "name": "Quests Over Coffee",
+      "version": "1.0.0",
+      "compatVersion": 1,
+      "mode": "coop",
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 15,
+      "desc": "커피 한 잔 마실 시간에 즐기는 1인용 주사위 퀘스트. 퀘스트 5장을 골라 3개의 주사위를 굴리고, 돈·행운·아이템으로 결과를 다듬어 별을 모으세요.",
+      "theme": {
+        "accent": "#e0a53a",
+        "table": "#4a3426",
+        "table2": "#2a1d15",
+        "glyph": "☕"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "c-base",
+            "label": "기본 카드 20장",
+            "w": 360,
+            "h": 504,
+            "max": 20,
+            "hint": "이미지 JSON으로 불러오기. 퀘스트 10·아이템 6·상점 2·플레이어 2 (순서 중요, 20장 모두 필요)"
+          },
+          {
+            "id": "c-sci",
+            "label": "03 Science Shmience 카드 28장",
+            "w": 360,
+            "h": 504,
+            "max": 28,
+            "hint": "퀘스트 11·아이템 6·상점 2·환경 9 (28장 모두 필요)"
+          },
+          {
+            "id": "c-nc",
+            "label": "01 Night Carnival 카드 9장",
+            "w": 360,
+            "h": 504,
+            "max": 9,
+            "hint": "퀘스트 5·아이템 4 (9장 모두 필요)"
+          },
+          {
+            "id": "back",
+            "label": "카드 뒷면 3장",
+            "w": 360,
+            "h": 504,
+            "max": 3,
+            "hint": "선택 사항"
+          }
+        ]
+      },
+      "wide": true,
+      "immersive": true
+    },
+    {
+      "id": "exploding-kittens",
+      "file": "exploding-kittens.js",
+      "name": "폭발 고양이",
+      "version": "1.0.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 4
+      },
+      "minutes": 15,
+      "desc": "뽑으면 터지는 폭발 고양이를 피해 끝까지 살아남으세요. 공격·건너뛰기·미래 보기로 위기를 넘기고, 해체 카드로 폭탄을 몰래 다시 넣어 상대에게 떠넘기세요.",
+      "theme": {
+        "accent": "#f0b36a",
+        "table": "#5a2e24",
+        "table2": "#2e1612",
+        "glyph": "💣"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "card-exploding-kitten",
+            "label": "카드 · 폭발 고양이",
+            "w": 300,
+            "h": 450,
+            "max": 4,
+            "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
+          },
+          {
+            "id": "card-defuse",
+            "label": "카드 · 폭탄 해체",
+            "w": 300,
+            "h": 450,
+            "max": 6,
+            "hint": "세로 2:3. 6장까지(01~06). 1장만 넣으면 같은 종류에 모두 써요"
+          },
+          {
+            "id": "card-attack",
+            "label": "카드 · 공격",
+            "w": 300,
+            "h": 450,
+            "max": 4,
+            "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
+          },
+          {
+            "id": "card-skip",
+            "label": "카드 · 건너뛰기",
+            "w": 300,
+            "h": 450,
+            "max": 4,
+            "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
+          },
+          {
+            "id": "card-shuffle",
+            "label": "카드 · 섞기",
+            "w": 300,
+            "h": 450,
+            "max": 4,
+            "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
+          },
+          {
+            "id": "card-see-future",
+            "label": "카드 · 미래 보기",
+            "w": 300,
+            "h": 450,
+            "max": 5,
+            "hint": "세로 2:3. 5장까지(01~05). 1장만 넣으면 같은 종류에 모두 써요"
+          },
+          {
+            "id": "card-nope",
+            "label": "카드 · 무효화",
+            "w": 300,
+            "h": 450,
+            "max": 5,
+            "hint": "세로 2:3. 5장까지(01~05). 1장만 넣으면 같은 종류에 모두 써요"
+          },
+          {
+            "id": "card-favor",
+            "label": "카드 · 부탁",
+            "w": 300,
+            "h": 450,
+            "max": 4,
+            "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
+          },
+          {
+            "id": "card-taco-cat",
+            "label": "카드 · 타코 고양이",
+            "w": 300,
+            "h": 450,
+            "max": 4,
+            "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
+          },
+          {
+            "id": "card-watermelon-cat",
+            "label": "카드 · 수박 고양이",
+            "w": 300,
+            "h": 450,
+            "max": 4,
+            "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
+          },
+          {
+            "id": "card-potato-cat",
+            "label": "카드 · 감자 고양이",
+            "w": 300,
+            "h": 450,
+            "max": 4,
+            "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
+          },
+          {
+            "id": "card-rainbow-cat",
+            "label": "카드 · 무지개 고양이",
+            "w": 300,
+            "h": 450,
+            "max": 4,
+            "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
+          },
+          {
+            "id": "card-beard-cat",
+            "label": "카드 · 수염 고양이",
+            "w": 300,
+            "h": 450,
+            "max": 4,
+            "hint": "세로 2:3. 4장까지(01~04). 1장만 넣으면 같은 종류에 모두 써요"
+          },
+          {
+            "id": "back",
+            "label": "카드 뒷면",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "세로 2:3"
+          },
+          {
+            "id": "bg",
+            "label": "배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "게임판 배경. 위에 어두운 막이 덮여요"
+          }
+        ]
+      },
+      "wide": true,
+      "immersive": true
+    },
+    {
+      "id": "uno",
+      "file": "uno.js",
+      "name": "우노",
+      "version": "1.0.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 4
+      },
+      "minutes": 10,
+      "desc": "색이나 숫자가 같은 카드를 내서 손패를 먼저 비우세요. 스킵·리버스·+2·와일드로 흐름을 끊고, 한 장 남으면 UNO!를 외치세요. 와일드 +4는 이의 제기 조심.",
+      "theme": {
+        "accent": "#ffd451",
+        "table": "#245840",
+        "table2": "#112b20",
+        "glyph": "🃏"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "bg",
+            "label": "배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "게임판 배경. 위에 어두운 막이 덮여요"
+          }
+        ]
+      },
+      "wide": true,
+      "immersive": true
+    },
+    {
+      "id": "the-game",
+      "file": "the-game.js",
+      "name": "더 게임",
+      "version": "0.3.1",
+      "compatVersion": 1,
+      "mode": "coop",
+      "players": {
+        "min": 1,
+        "max": 5
+      },
+      "minutes": 20,
+      "desc": "숫자 카드 98장을 네 더미에 모두 놓는 협력 게임. 기본판, ON FIRE, 전문가, EXTREME 시험판.",
+      "theme": {
+        "accent": "#d5bfa1",
+        "table": "#343a37",
+        "table2": "#191c1c",
+        "glyph": "98"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "frame",
+            "label": "일반 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 카드 이미지. 숫자와 특수 심볼은 게임이 별도 합성."
+          },
+          {
+            "id": "frame-fire",
+            "label": "불꽃 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 카드 이미지. 숫자와 특수 심볼은 게임이 별도 합성."
+          },
+          {
+            "id": "frame-extreme",
+            "label": "EXTREME 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 카드 이미지. 숫자와 특수 심볼은 게임이 별도 합성."
+          },
+          {
+            "id": "back",
+            "label": "뒷면",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 카드 이미지. 숫자와 특수 심볼은 게임이 별도 합성."
+          },
+          {
+            "id": "start-up",
+            "label": "상승 시작 카드",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 카드 이미지. 숫자와 특수 심볼은 게임이 별도 합성."
+          },
+          {
+            "id": "start-down",
+            "label": "하강 시작 카드",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 카드 이미지. 숫자와 특수 심볼은 게임이 별도 합성."
+          },
+          {
+            "id": "digit-0",
+            "label": "숫자 0",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG, 동일 캔버스·정렬 기준"
+          },
+          {
+            "id": "digit-1",
+            "label": "숫자 1",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG, 동일 캔버스·정렬 기준"
+          },
+          {
+            "id": "digit-2",
+            "label": "숫자 2",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG, 동일 캔버스·정렬 기준"
+          },
+          {
+            "id": "digit-3",
+            "label": "숫자 3",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG, 동일 캔버스·정렬 기준"
+          },
+          {
+            "id": "digit-4",
+            "label": "숫자 4",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG, 동일 캔버스·정렬 기준"
+          },
+          {
+            "id": "digit-5",
+            "label": "숫자 5",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG, 동일 캔버스·정렬 기준"
+          },
+          {
+            "id": "digit-6",
+            "label": "숫자 6",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG, 동일 캔버스·정렬 기준"
+          },
+          {
+            "id": "digit-7",
+            "label": "숫자 7",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG, 동일 캔버스·정렬 기준"
+          },
+          {
+            "id": "digit-8",
+            "label": "숫자 8",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG, 동일 캔버스·정렬 기준"
+          },
+          {
+            "id": "digit-9",
+            "label": "숫자 9",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG, 동일 캔버스·정렬 기준"
+          },
+          {
+            "id": "icon-stop",
+            "label": "특수 심볼 · stop",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 PNG"
+          },
+          {
+            "id": "icon-skull",
+            "label": "특수 심볼 · skull",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 PNG"
+          },
+          {
+            "id": "icon-three",
+            "label": "특수 심볼 · three",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 PNG"
+          },
+          {
+            "id": "icon-silent",
+            "label": "특수 심볼 · silent",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 PNG"
+          },
+          {
+            "id": "icon-noback",
+            "label": "특수 심볼 · noback",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 PNG"
+          },
+          {
+            "id": "icon-onepile",
+            "label": "특수 심볼 · onepile",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 PNG"
+          },
+          {
+            "id": "icon-onedraw",
+            "label": "특수 심볼 · onedraw",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 PNG"
+          },
+          {
+            "id": "icon-fire",
+            "label": "특수 심볼 · fire",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 PNG"
+          },
+          {
+            "id": "bg",
+            "label": "테이블 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "중앙 기준으로 화면에 맞춰 잘림"
+          }
+        ]
+      },
+      "wide": true,
+      "immersive": true
+    },
+    {
+      "id": "sushigo",
+      "file": "sushigo.js",
+      "name": "스시고!",
+      "version": "0.3.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 5
+      },
+      "minutes": 15,
+      "desc": "초밥을 한 장씩 고르고 남은 손패를 옆으로 전달하세요. 세트와 마키 경쟁, 푸딩 정산으로 3라운드 최고점을 노립니다.",
+      "theme": {
+        "accent": "#a24736",
+        "table": "#f6e4c3",
+        "table2": "#b78b62",
+        "glyph": "🍣"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "card-tempura",
+            "label": "튀김",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
+          },
+          {
+            "id": "card-sashimi",
+            "label": "사시미",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
+          },
+          {
+            "id": "card-dumpling",
+            "label": "만두",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
+          },
+          {
+            "id": "card-maki1",
+            "label": "마키 1개",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
+          },
+          {
+            "id": "card-maki2",
+            "label": "마키 2개",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
+          },
+          {
+            "id": "card-maki3",
+            "label": "마키 3개",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
+          },
+          {
+            "id": "card-egg",
+            "label": "계란 초밥",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
+          },
+          {
+            "id": "card-salmon",
+            "label": "연어 초밥",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
+          },
+          {
+            "id": "card-squid",
+            "label": "오징어 초밥",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
+          },
+          {
+            "id": "card-wasabi",
+            "label": "와사비",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
+          },
+          {
+            "id": "card-chop",
+            "label": "젓가락",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
+          },
+          {
+            "id": "card-pudding",
+            "label": "푸딩",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "5:7 카드 앞면. 이름과 효과는 코드에서 표시."
+          },
+          {
+            "id": "back",
+            "label": "카드 뒷면",
+            "w": 300,
+            "h": 420,
+            "max": 1,
+            "hint": "5:7"
+          },
+          {
+            "id": "bg",
+            "label": "회전초밥 테이블 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "가운데 기준 화면에 맞게 잘림"
+          }
+        ]
+      },
+      "wide": true,
+      "immersive": true
+    },
+    {
+      "id": "flip7",
+      "file": "flip7.js",
+      "name": "플립 7",
+      "version": "0.3.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 3,
+        "max": 6
+      },
+      "minutes": 20,
+      "desc": "서로 다른 숫자 7장을 모으거나 적절한 순간에 멈춰 점수를 확보하세요. 200점 경쟁, 기본판·WITH A VENGEANCE·BRUTAL.",
+      "theme": {
+        "accent": "#eaca7e",
+        "table": "#174739",
+        "table2": "#101d1e",
+        "glyph": "7"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "frame",
+            "label": "기본판 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 카드 이미지 1장"
+          },
+          {
+            "id": "frame-vengeance",
+            "label": "매운맛 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 카드 이미지 1장"
+          },
+          {
+            "id": "back",
+            "label": "기본판 뒷면",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 카드 이미지 1장"
+          },
+          {
+            "id": "back-vengeance",
+            "label": "매운맛 뒷면",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 카드 이미지 1장"
+          },
+          {
+            "id": "bg",
+            "label": "기본판 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "테이블 배경"
+          },
+          {
+            "id": "bg-vengeance",
+            "label": "매운맛 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "테이블 배경"
+          },
+          {
+            "id": "digit-0",
+            "label": "숫자 0",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG · 숫자 정렬 통일"
+          },
+          {
+            "id": "digit-1",
+            "label": "숫자 1",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG · 숫자 정렬 통일"
+          },
+          {
+            "id": "digit-2",
+            "label": "숫자 2",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG · 숫자 정렬 통일"
+          },
+          {
+            "id": "digit-3",
+            "label": "숫자 3",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG · 숫자 정렬 통일"
+          },
+          {
+            "id": "digit-4",
+            "label": "숫자 4",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG · 숫자 정렬 통일"
+          },
+          {
+            "id": "digit-5",
+            "label": "숫자 5",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG · 숫자 정렬 통일"
+          },
+          {
+            "id": "digit-6",
+            "label": "숫자 6",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG · 숫자 정렬 통일"
+          },
+          {
+            "id": "digit-7",
+            "label": "숫자 7",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG · 숫자 정렬 통일"
+          },
+          {
+            "id": "digit-8",
+            "label": "숫자 8",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG · 숫자 정렬 통일"
+          },
+          {
+            "id": "digit-9",
+            "label": "숫자 9",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG · 숫자 정렬 통일"
+          },
+          {
+            "id": "op-plus",
+            "label": "덧셈 +",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG · 숫자와 정렬 통일"
+          },
+          {
+            "id": "op-minus",
+            "label": "뺄셈 −",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG · 숫자와 정렬 통일"
+          },
+          {
+            "id": "op-multiply",
+            "label": "곱셈 ×",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG · 숫자와 정렬 통일"
+          },
+          {
+            "id": "op-divide",
+            "label": "나눗셈 ÷",
+            "w": 300,
+            "h": 450,
+            "max": 1,
+            "hint": "투명 PNG · 숫자와 정렬 통일"
+          },
+          {
+            "id": "icon-freeze",
+            "label": "동결",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 심볼 PNG"
+          },
+          {
+            "id": "icon-three",
+            "label": "3장 강제",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 심볼 PNG"
+          },
+          {
+            "id": "icon-chance",
+            "label": "두 번째 기회",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 심볼 PNG"
+          },
+          {
+            "id": "icon-one",
+            "label": "마지막 한 장",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 심볼 PNG"
+          },
+          {
+            "id": "icon-four",
+            "label": "4장 강제",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 심볼 PNG"
+          },
+          {
+            "id": "icon-swap",
+            "label": "교환",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 심볼 PNG"
+          },
+          {
+            "id": "icon-steal",
+            "label": "훔치기",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 심볼 PNG"
+          },
+          {
+            "id": "icon-discard",
+            "label": "제거",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 심볼 PNG"
+          },
+          {
+            "id": "icon-zero",
+            "label": "THE ZERO",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 심볼 PNG"
+          },
+          {
+            "id": "icon-unlucky",
+            "label": "UNLUCKY 7",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 심볼 PNG"
+          },
+          {
+            "id": "icon-lucky",
+            "label": "LUCKY 13",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 심볼 PNG"
+          }
+        ]
+      },
+      "wide": true,
+      "immersive": true
+    }
+  ]
 }
