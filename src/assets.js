@@ -12,10 +12,11 @@ export function assetCard(app, plainName) {
       const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
       try { await runAssetImport(app, fs, 'all'); app.render(); } catch (err) { toast(err.message); }
     } });
-  const sel = h('select', { id: 'assetGame' }, h('option', { value: 'all' }, '공용 (공용 소리·캐릭터 초상화·UI 틀·폰트)'),
+  const sel = h('select', { id: 'assetGame' }, h('option', { value: 'all' }, '공용 (본체 아트·소리·초상화·UI 틀·폰트)'),
     ...app.games.map(g => h('option', { value: g.id }, plainName(g.name))));
   return h('div', { class: 'paper taped', id: 'assetCard', style: '--r:.3deg' },
     h('h3', {}, '④ 자산 JSON', h('small', { style: 'margin-left:8px' }, '그림·소리·원작 문구')),
+    h('div',{class:'muted',id:'archiveArtStatus',style:'margin-bottom:8px'},`본체 아트 ${[...app.portraits.keys()].filter(k=>k.startsWith('archive:')).length}/18 · boardarchive-ui-assets.json을 가져오면 적용됩니다.`),
     h('div', { class: 'muted', style: 'margin-bottom:10px' }, '게임 하나의 그림·소리·원작 문구를 JSON 파일 하나로 옮겨요. 게임이 업데이트돼도 다시 넣을 필요 없어요. 가져오기는 예전 이미지 JSON·소리 팩·BGM 백업 파일도 그대로 받아요.'),
     h('div', { class: 'row wrap', style: 'gap:6px;align-items:center' }, sel,
       h('button', { class: 'btn go', id: 'btnExportAssets', onclick: async ev => {
