@@ -87,9 +87,9 @@
 | 영구 대상 | 어디 있나 | 검사 |
 |---|---|---|
 | 게임 ID | `games/index.json`의 `id` + 파일의 `meta.id` | `host.launchGame`이 둘을 대조 |
-| 캐릭터 ID | `data/characters.json` | `core.test.mjs`가 읽기만 함(**사라짐 검사는 없음 → 3단계에서 추가**) |
+| 캐릭터 ID | `data/characters.json` | `core.test.mjs`가 읽기만 함(**사라짐 검사는 없음 → 아래 6장 ②에서 추가**) |
 | 소리 칸 id | `core/sounds.json` (`fx.js`의 `SYNTH_ALIAS`와 같아야 함) | `tests/sounds.test.mjs`, `tests/fxscenes.test.mjs` |
-| 그림 칸 id | 게임의 `art.groups` → 저장 키 `art:<게임>:<그룹>:<번호>` | **전용 테스트 없음 → 3단계에서 추가** |
+| 그림 칸 id | 게임의 `art.groups` → 저장 키 `art:<게임>:<그룹>:<번호>` | **전용 테스트 없음 → 아래 6장 ②에서 추가** |
 | 업적 ID | `data/achievements.json` | `core.test.mjs`가 계산만 검사(**사라짐 검사는 없음**) |
 | 백업 형식 | `core/backup.js`의 `format`·`schemaVersion` | `core.test.mjs`(백업 왕복) |
 
@@ -100,6 +100,7 @@
 - 공용 부분: `pkg-ui.js`(카드·설치 패널·실행 막대)만 공유.
 
 ## 6. 앞으로의 일 × 건드리는 곳 × 위험
+> 번호는 이 표 안에서만 쓴다(인계 노트 3장과 다름: 아래 ②=인계 3번, ③·④=인계 4번, ⑤=인계 5번). `compatVersion`은 리본 연결과 한 묶음이라 인계 노트에서는 4번에 들어 있다.
 | 단계 | 건드리는 파일 | 무엇이 깨질 수 있나 | 먼저 할 안전장치 |
 |---|---|---|---|
 | ① **구조 지도**(이 문서) | `docs/` | 없음 | — |
