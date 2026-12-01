@@ -33,7 +33,7 @@ export function charDetail(app, id, bs, cs, gname) {
 // Appearance only: existing achievement rules and permanent unlocks stay unchanged.
 const medalTier = a => {
   const target=Number(a.target)||1;
-  if(a.all || target>=30 || (a.type==='win_streak'&&target>=8))return 'gold';
+  if(target>=30)return 'gold';
   if(target>=5)return 'silver';
   return 'bronze';
 };
