@@ -26,6 +26,16 @@ try:
         K = "#allGrid [data-id=exploding-kittens]"
         def open_pkg(page, btn="#btnLegacyEk"):
             page.click(K); page.wait_for_selector(btn); page.click(btn); page.wait_for_selector("#setupHolder section input[type=file]", state="attached")
+        idx = json.load(open(os.path.join(ROOT, "games/index.json"))); idx = idx if isinstance(idx, list) else idx["games"]
+        if any(g["id"] == "exploding-kittens" and g.get("net") for g in idx):
+            # 정식 폭발 고양이가 Wi-Fi를 갖춘 뒤(1.1.0)에는 구형 패키지 버튼이 숨는다 → 숨었는지만 본다
+            def hidden():
+                p.click(K); p.wait_for_selector("#setup .seat")
+                assert p.locator("#btnLegacyEk").count() == 0 and p.locator("#btnLegacyEkJoin").count() == 0, "정식 Wi-Fi가 있으면 구형 패키지 버튼은 숨김"
+                assert p.locator("#btnHostNet").count() == 1, "대신 정식 'Wi-Fi 방 만들기'"
+            check("정식 폭발 고양이 Wi-Fi가 있으면 구형 패키지 버튼은 숨고 정식 'Wi-Fi 방 만들기'만 보인다", hidden)
+            check("화면 오류 없음", lambda: (_ for _ in ()).throw(AssertionError(errs[:3])) if errs else None)
+            br.close(); raise SystemExit
         def a():
             assert p.locator("#allGrid [data-id=exploding-kittens-wifi]").count() == 0, "옛 패키지 카드는 없음"
             p.click(K); p.wait_for_selector("#setup .seat")
@@ -66,6 +76,8 @@ try:
         check("다른 아카이브는 'Wi-Fi 방 참가'로 같은 패키지를 손님 역할로 연다(리본 대신)", h)
         check("화면 오류 없음", lambda: (_ for _ in ()).throw(AssertionError(errs[:3])) if errs else None)
         br.close()
+except SystemExit:
+    pass
 finally:
     srv.terminate(); shutil.rmtree(tmp, ignore_errors=True)
 print(f"폭발 고양이 패키지: {sum(res)}/{len(res)}"); sys.exit(0 if all(res) else 1)

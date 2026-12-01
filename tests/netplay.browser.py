@@ -60,10 +60,14 @@ with sync_playwright() as pw:
         host.click("#allGrid [data-id=uno]"); host.wait_for_selector("#setup .seat")
         assert host.locator("#btnHostNet").count() == 1, "우노 자리 뽑기에 Wi-Fi 방 만들기"
         host.goto(BASE + "?fast=1"); host.wait_for_selector("#allGrid")
-        host.click("#allGrid [data-id=splendor]"); host.wait_for_selector("#setup .seat")
-        assert host.locator("#btnHostNet").count() == 0, "아직 Wi-Fi가 없는 게임엔 버튼 없음"
+        idx = json.load(open(os.path.join(ROOT, "games/index.json"))); idx = idx if isinstance(idx, list) else idx["games"]
+        ids = host.eval_on_selector_all("#allGrid .gcard", "els => els.map(e => e.dataset.id)")
+        plain = [g["id"] for g in idx if not g.get("net") and g["id"] in ids and g.get("mode") != "coop" and g["players"]["max"] > 1]
+        if plain:   # 다른 방들이 게임마다 Wi-Fi를 붙이는 중 → 아직 없는 게임 아무거나 하나
+            host.click(f"#allGrid [data-id={plain[0]}]"); host.wait_for_selector("#setup .seat")
+            assert host.locator("#btnHostNet").count() == 0, f"아직 Wi-Fi가 없는 게임({plain[0]})엔 버튼 없음"
         host.goto(BASE + "?fast=1"); host.wait_for_selector("#nav a")
-    check("홈 'Wi-Fi 참가' · 우노엔 'Wi-Fi 방 만들기', 아직 Wi-Fi가 없는 게임(스플렌더)엔 없음", t_buttons)
+    check("홈 'Wi-Fi 참가' · 우노엔 'Wi-Fi 방 만들기', 아직 Wi-Fi가 없는 게임엔 없음", t_buttons)
     def t_connect():
         room = make_room(host); assert re.fullmatch(r"\d{6}", room), room
         host.screenshot(path=f"{SHOTS}/host-room.png")
