@@ -323,3 +323,13 @@ body:not(.playing) #nav a.on:before{display:none}
 }
 @media(max-width:380px){.archive-shell .archive-search-row{flex-wrap:wrap}.archive-modes{width:100%}.archive-modes .btn{flex:1}.archive-shell .gcard .ttl{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.archive-shell .gcard{transition:none}}
+
+
+/* Favorite shelf is a shortcut; full catalog cards get independent pin controls. */
+.archive-shell .archive-game-slot{position:relative;min-width:0;display:flex}
+.archive-shell .archive-game-slot>.gcard{width:100%;height:100%}
+.archive-shell .archive-pin{position:absolute;z-index:2;right:6px;top:6px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:1px solid #c9b785aa;border-radius:10px;background:#101c2ae8;color:#e3dac8;font:25px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 6px #0004}
+.archive-shell .archive-pin.on{color:#ffdb85;border-color:#e3c281}
+.archive-shell .archive-pin:focus-visible{outline:2px solid #f1c97c;outline-offset:2px}
+.archive-shell .archive-list .archive-game-slot .gcard .ttl{padding-right:54px}
+.archive-shell .archive-list .archive-game-slot .gcard .meta{padding-right:54px}
