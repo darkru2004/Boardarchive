@@ -18,8 +18,7 @@ import { canResume } from '../core/compat.js';
 import { makeFx, fxPrefs } from './fx.js';
 import { fxControls } from './fxlab.js';
 import { loadCampaign, deleteCampaign } from '../core/storage.js';
-import { ekCard, openEkPanel } from './ek-package.js';
-import { unoCard, openUnoPanel } from './uno-package.js';
+import { openEkPanel } from './ek-package.js';
 import { netGame, openHostRoom, openJoin } from './netui.js';
 
 export const BACKUP_NUDGE_EVERY = 10;
@@ -72,18 +71,14 @@ export async function homeView(app, root) {
   const chips=h('div',{class:'homechips',id:'homeFilter'},...FILTERS.map(([k,n,fn])=>h('button',{class:'btn small'+(hf===k?' on':''),'data-hf':k,'aria-pressed':String(hf===k),onclick:()=>{hf=k;write('ba_homefilter',k);drawCatalog();}},n,h('small',{},String(app.games.filter(fn).length)))));
   const modeButtons=h('div',{class:'archive-modes',role:'group','aria-label':'게임 목록 표시 방식'},...['gallery','list'].map(k=>h('button',{class:'btn small'+(layout===k?' on':''),'data-layout':k,'aria-pressed':String(layout===k),onclick:()=>{layout=k;write('ba_homelayout',k);drawCatalog();}},k==='gallery'?'갤러리':'목록')));
   const holder=h('div',{id:'setupHolder'});
-  let legacy=null, returnFocus=null;
-  const closeSetup=()=>{if(legacy){legacy.destroy();legacy=null;}holder.replaceChildren();if(returnFocus?.isConnected)returnFocus.focus();};
+  let returnFocus=null;
+  const clearLegacy=()=>{if(holder.archiveLegacy){holder.archiveLegacy.destroy();holder.archiveLegacy=null;}};
+  const closeSetup=()=>{clearLegacy();holder.replaceChildren();if(returnFocus?.isConnected)returnFocus.focus();};
   const layer=h('div',{id:'setupLayer',onclick:e=>{if(e.target===layer)closeSetup();},onkeydown:e=>{if(e.key==='Escape'&&!document.getElementById('netSheet')){e.preventDefault();closeSetup();}}},
     h('section',{class:'archive-setup-sheet',role:'dialog','aria-modal':'true','aria-label':'게임 준비'},
       h('div',{class:'archive-sheet-head'},h('b',{},'게임 준비'),h('button',{class:'btn small',id:'closeSetup',onclick:closeSetup,'aria-label':'게임 준비 닫기'},'닫기 ×')),holder));
-  const prepare=fn=>{returnFocus=document.activeElement;if(legacy){legacy.destroy();legacy=null;}fn();layer.querySelector('#closeSetup').focus({preventScroll:true});};
+  const prepare=fn=>{returnFocus=document.activeElement;clearLegacy();fn();layer.querySelector('#closeSetup').focus({preventScroll:true});};
   const gc=(o,compact)=>gameCard(app,o.g,o.i,st(o.g),compact,resumes.has(o.g.id)&&canResume(resumes.get(o.g.id),o.g).ok,()=>prepare(()=>app.startSetup(o.g,o.g.players.min,holder)));
-  const legacyEntries=[
-    {name:'폭발 고양이 Wi-Fi',id:'exploding-kittens-wifi',make:()=>ekCard(h,app.games.length+1,()=>prepare(()=>{legacy=openEkPanel(holder,'host');}))},
-    {name:'우노 Wi-Fi',id:'uno-wifi',make:()=>unoCard(h,app.games.length+2,()=>prepare(()=>{legacy=openUnoPanel(holder,'host');}))}
-  ];
-  const legacyCards=()=>['all','vs','wifi'].includes(hf)?legacyEntries.filter(match).map(o=>o.make()):[];
   const heading=(title,sub)=>h('h2',{class:'secH'},title,h('small',{},sub));
   function drawCatalog(){
     for(const b of chips.querySelectorAll('button')){const on=b.dataset.hf===hf;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}
@@ -93,13 +88,12 @@ export async function homeView(app, root) {
     const normal=order.filter(o=>fn(o.g)&&match(o.g));
     const showFav=hf==='all'&&!query;
     const shown=showFav?rest:normal;
-    const pkg=legacyCards();
     catalog.replaceChildren(
       showFav&&favs.length?heading('즐겨찾기',prefs.mode==='pin'?'고정한 게임':'자주 하는 게임'):null,
       showFav&&favs.length?h('div',{class:'ggrid compact',id:'favGrid'},...favs.map(o=>gc(o,true))):null,
       heading(hf==='all'?'전체 게임':FILTERS.find(f=>f[0]===hf)[1],`${normal.length}개 게임`),
-      h('div',{class:'ggrid',id:'allGrid'},...shown.map(o=>gc(o,false)),...pkg),
-      !normal.length&&!pkg.length?h('p',{class:'archive-empty'},'검색 조건에 맞는 게임이 없어요.'):null);
+      h('div',{class:'ggrid',id:'allGrid'},...shown.map(o=>gc(o,false))),
+      !normal.length?h('p',{class:'archive-empty'},'검색 조건에 맞는 게임이 없어요.'):null);
   }
   if(resumes.size)wrap.append(heading('이어서 하기',`${resumes.size}개 저장된 게임`),
     h('div',{class:'paper resumebox',id:'resumeList'},...[...resumes].map(([id,r])=>{
@@ -160,19 +154,20 @@ export function setupPanel(app, entry, count, holder) {
         h('button', { class: 'btn small', id: 'btnRec', onclick: () => { location.hash = '#/records/' + entry.id; } }, '기록', h('small', {}, 'RECORD')),
         h('button', { class: 'btn', onclick: () => { seats = draw(); render(); } }, '다시 뽑기', h('small', {}, 'SHUFFLE')),
         h('button', { class: 'btn go grow', id: 'btnStart', onclick: () => launchGame(app, entry, seats, entry.mode === 'coop' ? null : diff).catch(e => toast('실행 오류: ' + e.message)) }, '시작', h('small', {}, 'START'))),
-      netGame(entry) && count >= 2 ? h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn grow', id: 'btnHostNet', onclick: () => openHostRoom(app, entry, count, diff) }, 'Wi-Fi 방 만들기', h('small', {}, `사람 2명 + 봇 ${count - 2}`))) : null);
+      netGame(entry) && count >= 2 ? h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn grow', id: 'btnHostNet', onclick: () => openHostRoom(app, entry, count, diff) }, 'Wi-Fi 방 만들기', h('small', {}, `사람 2명 + 봇 ${count - 2}`))) : null,
+      entry.id === 'exploding-kittens' && !netGame(entry) ? h('div', {class:'row',style:'margin-top:8px'}, h('button',{class:'btn grow',id:'btnLegacyEk',onclick:()=>{holder.archiveLegacy=openEkPanel(holder,'host');}}, 'Wi-Fi 방 만들기',h('small',{},'구형 패키지 · 정식 Wi-Fi 이식 전까지'))) : null);
   };
   render();
   holder.replaceChildren(box);
   box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  resumeNote(app, entry, holder);
+  resumeNote(app, entry, holder, box);
 }
 
 // 이어하기: 끝나지 않은 판이 저장되어 있으면 자리 뽑기 위에 쪽지로 보여 준다(새로 시작하면 덮어씀)
-async function resumeNote(app, entry, holder) {
+async function resumeNote(app, entry, holder, setupBox) {
   let rec = null;
   try { rec = await loadCampaign(app.storage, entry.id, AUTO_SLOT); } catch { rec = null; }
-  if (!rec || !rec.data || !Array.isArray(rec.data.seats) || !holder.isConnected) return;
+  if (!rec || !rec.data || !Array.isArray(rec.data.seats) || !holder.isConnected || !holder.contains(setupBox)) return;
   const d = rec.data, names = d.seats.filter(x => !x.human).map(x => app.lookup(x.characterId).name.split(' ').pop()).join(' · ');
   const rc = canResume(rec, entry);
   if (!rc.ok) {   // 규칙(대전 호환 버전)이 바뀐 옛 저장: 이어하기 대신 지우기만
