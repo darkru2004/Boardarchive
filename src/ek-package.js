@@ -1,6 +1,7 @@
 // Personal local package launcher. No game images/audio in public source.
 import { pkgCard, pkgShell, pkgBar } from "./pkg-ui.js";
-import { attachBridge } from "./ek-bridge.js";
+import { attachBridge, LINKS } from "./pkg-link.js";
+import { compatInfo } from "../core/compat.js";
 const EXPECTED_HASH="7e8eeca2516c324fb39221ff60325158a84d6cf9f9dbc52fa4c5e7fa1b4d4caf";
 // <head> 뒤에 보안 정책·역할을 끼워 넣는다. <head lang="ko"> 처럼 속성이 있어도, <head>가 아예 없어도 동작해야 한다.
 function injectHead(html,extra){
@@ -22,7 +23,7 @@ function injectTail(html,extra){
  return i<0?html+extra:html.slice(0,i)+extra+html.slice(i);
 }
 const DBS=new Map();   // 홈을 다시 그릴 때마다 DB 연결이 새로 열리지 않게 역할별로 하나만 쓴다
-const META={id:"exploding-kittens",name:"폭발 고양이",version:"0.8",players:{min:1,max:2},mode:"wifi",theme:{accent:"#f0b36a",table:"#5a2e24",table2:"#2e1612",glyph:"🐱"}};
+const META={id:"exploding-kittens",name:"폭발 고양이",version:"0.8",compatVersion:1,players:{min:1,max:2},mode:"wifi",theme:{accent:"#f0b36a",table:"#5a2e24",table2:"#2e1612",glyph:"🐱"}};
 let current=null;   // 지금 떠 있는 설치 패널(하나만)
 // 게임 목록에 들어가는 정식 카드. 누르면 패널(가져오기·실행)이 holder에 열린다.
 function ekCard(h,no,onOpen){return pkgCard(h,no,META,onOpen);}
@@ -33,7 +34,7 @@ function openEkPanel(holder,role="host"){
  holder.scrollIntoView?.({behavior:"smooth",block:"center"});
  return current;
 }
-function mountEkPackage(root,role){
+function mountEkPackage(root,role,opts={}){
  if(!root)return;
  const doc=root.ownerDocument,$=(tag,text)=>{const e=doc.createElement(tag);if(text!=null)e.textContent=text;return e;};
  const {box,status,input,load,play}=pkgShell(doc,{title:META.name+" · v0.8",note:role==="host"?"혼자 또는 리본과 Wi-Fi로 함께 플레이해요. 처음 한 번 게임 패키지 JSON을 가져오세요.":"아빠가 만든 Wi-Fi 방에 참가하거나 혼자 연습해요. 처음 한 번 게임 패키지 JSON을 가져오세요."});
@@ -64,7 +65,7 @@ function mountEkPackage(root,role){
   const policy="<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src data: blob:; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'\">";
   const tag="<scr"+"ipt>window.EK_PLATFORM_ROLE="+JSON.stringify(role)+";</scr"+"ipt>";
   frame.srcdoc=injectTail(injectHead(pack.html,policy+tag),patch?"<scr"+"ipt>"+patch+"</scr"+"ipt>":"");
-  overlay.append(bar,frame);doc.body.append(overlay);detach=attachBridge(frame,doc);
+  overlay.append(bar,frame);doc.body.append(overlay);detach=attachBridge(frame,doc,LINKS.ek,{compat:compatInfo(META,opts.app||(role==="host"?"boardarchive":"ribbon"))});
  };
  stored().then(async p=>{if(disposed||pack)return;if(p){try{ready(await validate(p));}catch{status.textContent="저장된 패키지가 이전 버전입니다. 새 JSON을 가져오세요.";}}else status.textContent="아직 설치되지 않았습니다.";}).catch(()=>{if(!pack)status.textContent="게임 패키지를 가져오세요. 이 기기에서 저장이 제한될 수 있습니다.";});
  return {close,destroy(){disposed=true;if(overlay)close();box.remove();}};

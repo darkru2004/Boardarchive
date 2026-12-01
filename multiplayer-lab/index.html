@@ -9,6 +9,10 @@
 <p class="muted">연결이 끊기면 게임 진행을 멈춥니다. 자동 재연결, 방 목록, 외부 중계, 기존 게임 연동은 이 실험판에 포함하지 않습니다. 일부 공유기 또는 브라우저는 직접 연결을 막을 수 있습니다.</p></main>
 <script type="module">
 import {LanLink,makeHostSession,makeGuestSession} from "../core/multiplayer.js";
+import {compatInfo} from "../core/compat.js";
+// 카드 뽑기 연결 시험(리본 손님 탭과 같은 판). 판 규칙이 바뀌면 compatVersion을 올린다 → 다른 버전끼리는 첫 인사에서 막힌다.
+const LAB=compatInfo({id:"lab-draw",version:"1.0",compatVersion:1},"boardarchive");
+const compatMsg=c=>{if(!c.ok)error(c.message);};
 const $=id=>document.getElementById(id);let link=null,session=null,role=null,epoch=0,busy=false;
 const status=t=>$("status").textContent=t, error=e=>$("error").textContent=String(e?.message||e||"");
 function controls(){for(const id of ["host","guest"])$(id).disabled=!!link||busy;$("reset").disabled=!link;$("apply").disabled=busy||!link||link.ready;$("copy").disabled=!$("outgoing").value;$("share").disabled=!$("outgoing").value||!navigator.share;}
@@ -18,7 +22,7 @@ const project=(s,seat)=>({turn:s.turn,hand:s.hands[seat],otherCount:s.hands[1-se
 function reduce(s,seat,action){if(action?.type!=="draw"||s.turn!==seat||!s.deck.length)throw Error("invalid");s.hands[seat].push(s.deck.pop());s.turn=1-seat;return s;}
 function reset(){epoch++;session?.close();session=null;link?.close();link=null;role=null;busy=false;for(const id of ["incoming","outgoing"])$(id).value="";$("pair").hidden=true;$("game").hidden=true;status("대기 중");error("");controls();}
 function start(seat){role=seat;const token=++epoch;link=new LanLink();const own=link;own.on("status",s=>{if(token!==epoch)return;const labels={new:"연결 준비",connecting:"연결 중…",connected:"데이터 연결 준비",open:"연결 완료",disconnected:"연결 끊김",failed:"연결 실패",closed:"연결 종료",error:"전송 오류"};if(s==="connected"&&own.ready)return;status(labels[s]||s);if(s==="open"){$("pair").hidden=true;}else if(["disconnected","failed","closed","error"].includes(s)){$("draw").disabled=true;error("연결 상태를 확인하세요. 실패하면 초기화 후 다시 연결하세요.");}controls();});
-session=seat===0?makeHostSession({link:own,initial:initial(),project,reduce,onView:render,onError:error}):makeGuestSession({link:own,onView:render,onReject:()=>error("현재 차례가 아니거나 이미 처리된 행동입니다."),onError:error});
+session=seat===0?makeHostSession({link:own,initial:initial(),project,reduce,compat:LAB,onCompat:compatMsg,onView:render,onError:error}):makeGuestSession({link:own,compat:LAB,onCompat:compatMsg,onView:render,onReject:()=>error("현재 차례가 아니거나 이미 처리된 행동입니다."),onError:error});
 $("pair").hidden=false;$("step").textContent=seat===0?"1. 초대 코드 공유 → 2. 응답 코드 입력":"1. 초대 코드 입력 → 2. 응답 코드 공유";$("inlabel").textContent=seat===0?"참가자가 보내준 응답 코드":"방장이 보내준 초대 코드";$("outlabel").textContent=seat===0?"참가자에게 보낼 초대 코드":"방장에게 보낼 응답 코드";controls();return token;}
 async function work(fn){const token=epoch;busy=true;error("");controls();try{await fn(token)}catch(e){if(token===epoch)error(e)}finally{if(token===epoch){busy=false;controls()}}}
 $("host").onclick=()=>{try{start(0);work(async token=>{const code=await link.offer();if(token===epoch){$("outgoing").value=code;status("응답 코드 대기 중");}})}catch(e){error(e)}};

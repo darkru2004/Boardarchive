@@ -1,6 +1,6 @@
 {
- "build": "6f72fa24b2",
- "at": "2026-12-01 06:51",
+ "build": "67fc66345f",
+ "at": "2026-12-01 07:01",
  "files": [
   "./",
   "README.md",
@@ -55,6 +55,7 @@
   "src/fxlab.js",
   "src/fxscenes.js",
   "src/host.js",
+  "src/pkg-link.js",
   "src/pkg-ui.js",
   "src/recviews.js",
   "src/skin.js",
