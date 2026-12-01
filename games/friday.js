@@ -495,7 +495,7 @@ function mountFriday(self, container, ctx) {
   // ----- 그림: 번호를 보존하고 비어 있는 슬롯만 기본 카드로 대체 -----
   const ART = {}; for (const g of Object.keys(ART_N)) { const a = ctx.artAt ? ctx.artAt(g) : ctx.art ? ctx.art(g) : []; ART[g] = Array.isArray(a) ? a : []; }
   const made = new Set(); let styleArt = null;
-  const imgCls = (g, i) => { const k = `fr-im-${g}-${i}`; if (!made.has(k)) { made.add(k); styleArt.append(`.${k}{background-image:url("${ART[g][i]}")}`); } return k; };
+  const imgCls = (g, i) => { const k = `fr-im-${g}-${i}`; if (!made.has(k)) { made.add(k); styleArt.append(`.g-friday .${k},.g-friday .fr-stack.${k}{background-image:url("${ART[g][i]}")}`); } return k; };
 
   container.innerHTML = `<style>${CSS}</style><style class="fr-art"></style>
     <div class="g-friday" style="--acc:${th.accent || '#f0b24a'};--tb:${th.table || '#14566b'};--tb2:${th.table2 || '#0a2f3d'}">
