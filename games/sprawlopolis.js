@@ -432,13 +432,12 @@ function diaSVG(d) {
 }
 const goalCardHTML = (id, o = {}) => { const g = goalOf(id); return `<div class="sr-gc${o.on ? ' on' : ''}"><i class="sr-gn">${g.num}</i><b class="sr-gen">${esc(g.en)}</b><b class="sr-gko">${esc(g.name)}</b><p>${esc(g.desc)}</p>${g.dia ? `${diaSVG(g.dia)}<small>${esc(g.dia.c)}</small>` : ''}${o.pts != null ? `<span class="sr-gnow${o.pts < 0 ? ' neg' : ''}">지금 ${o.pts >= 0 ? '+' : ''}${o.pts}점</span>` : ''}</div>`; };
 
-function boardSVG(s, ghost, hint) {
+function boardSVG(s, hint) {
   const keys = Object.keys(s.cells).map(k => k.split(',').map(Number));
   let minx = Math.min(...keys.map(k => k[0])), maxx = Math.max(...keys.map(k => k[0])), miny = Math.min(...keys.map(k => k[1])), maxy = Math.max(...keys.map(k => k[1]));
-  if (ghost) { minx = Math.min(minx, ghost.x); maxx = Math.max(maxx, ghost.x + 1); miny = Math.min(miny, ghost.y); maxy = Math.max(maxy, ghost.y + 1); }
   minx -= 2; maxx += 2; miny -= 2; maxy += 2;
   const need = (lo, hi, min) => { const w = hi - lo + 1; if (w >= min) return [lo, hi]; const add = min - w; return [lo - Math.floor(add / 2), hi + Math.ceil(add / 2)]; };
-  [minx, maxx] = need(minx, maxx, 9); [miny, maxy] = need(miny, maxy, 7);
+  [minx, maxx] = need(minx, maxx, 7); [miny, maxy] = need(miny, maxy, 6);
   const W = (maxx - minx + 1) * BW, H = (maxy - miny + 1) * BH;
   let out = `<svg class="sr-bsvg" viewBox="${minx * BW} ${miny * BH} ${W} ${H}" data-minx="${minx}" data-miny="${miny}" preserveAspectRatio="xMidYMid meet">`;
   const grid = []; for (let x = minx; x <= maxx + 1; x++) grid.push(`M${x * BW} ${miny * BH}V${(maxy + 1) * BH}`); for (let y = miny; y <= maxy + 1; y++) grid.push(`M${minx * BW} ${y * BH}H${(maxx + 1) * BW}`);
@@ -446,9 +445,7 @@ function boardSVG(s, ghost, hint) {
   if (hint) for (const k of hint) { const [x, y] = k.split(',').map(Number); out += `<rect class="sr-hint" x="${x * BW + 2}" y="${y * BH + 2}" width="${BW - 4}" height="${BH - 4}" rx="3"/>`; }
   for (const [k, v] of Object.entries(s.cells)) { const [x, y] = k.split(',').map(Number); out += cellSVG(v >> 4, v & 15, x * BW, y * BH); }
   if (s.last) out += `<rect class="sr-last" x="${s.last.x * BW}" y="${s.last.y * BH}" width="${2 * BW}" height="${2 * BH}" fill="none" stroke="#ffd34d" stroke-width="2.4" rx="3"/>`;
-  if (ghost) {
-    out += `<g class="sr-ghost" opacity=".86">${cellsOf(cardOf(ghost.c), ghost.rot).map(c => cellSVG(c.z, c.m, (ghost.x + c.dx) * BW, (ghost.y + c.dy) * BH)).join('')}</g><rect x="${ghost.x * BW}" y="${ghost.y * BH}" width="${2 * BW}" height="${2 * BH}" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="5 3" rx="3"/>`;
-  }
+  out += '<g class="sr-preview" pointer-events="none" visibility="hidden"></g>';
   return out + '</svg>';
 }
 
@@ -461,6 +458,7 @@ function mountSprawl(self, container, ctx) {
   const timers = new Set(), speech = {}, logs = [];
   let dead = false, finished = false, lock = false, started = false;
   let sel = null, rot = 0, anchor = null, hintCache = null, drag = null, noClickUntil = 0;
+  let boardKey = '', previewKey = '', dragFrame = 0, previewScores = new Map();
   const resumed = validState(ctx.resumeState, n) && ctx.players[ctx.resumeState.humanSeat] && ctx.players[ctx.resumeState.humanSeat].human;
   const s = resumed ? ctx.resumeState : self.newGame({ players: ctx.players, options: { mode: 'normal' }, rng });
   const hs = s.humanSeat;
@@ -520,12 +518,27 @@ function mountSprawl(self, container, ctx) {
     if (hintCache && hintCache.moves === s.moves) return hintCache;
     const g = gridOf(s), anc = legalAnchors(g.G, g.L, g.n), cells = new Set();
     anc.forEach(([x, y]) => { for (let dx = 0; dx < 2; dx++) for (let dy = 0; dy < 2; dy++) cells.add(`${x + dx},${y + dy}`); });
+    previewScores.clear();
     hintCache = { moves: s.moves, anc, ancSet: new Set(anc.map(a => a.join(','))), cells, g };
     return hintCache;
   }
   function drawBoard() {
-    const ghostC = sel != null && anchor ? { c: sel, rot, x: anchor.x, y: anchor.y } : null;
-    boardBox.innerHTML = boardSVG(s, ghostC, sel != null && myTurn() ? legalInfo().cells : null);
+    const hints = sel != null && myTurn();
+    const key = s.moves + ':' + hints;
+    if (boardKey !== key || !boardBox.querySelector('.sr-bsvg')) {
+      boardBox.innerHTML = boardSVG(s, hints ? legalInfo().cells : null);
+      boardKey = key; previewKey = '';
+    }
+    const g = boardBox.querySelector('.sr-preview');
+    if (sel == null || !anchor) { g.setAttribute('visibility', 'hidden'); return; }
+    const pk = sel + ':' + rot;
+    if (previewKey !== pk) {
+      g.innerHTML = cellsOf(cardOf(sel), rot).map(c => cellSVG(c.z, c.m, c.dx * BW, c.dy * BH)).join('') +
+        '<rect x="0" y="0" width="' + 2 * BW + '" height="' + 2 * BH + '" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="5 3" rx="3"/>';
+      previewKey = pk;
+    }
+    g.setAttribute('transform', 'translate(' + anchor.x * BW + ' ' + anchor.y * BH + ')');
+    g.setAttribute('visibility', 'visible');
   }
   function drawMeter() {
     const sc = scoreOf(s), pct = Math.max(0, Math.min(100, (sc.total / target) * 100)), ok = sc.total >= target;
@@ -539,7 +552,15 @@ function mountSprawl(self, container, ctx) {
     const h = s.hands[hs], act = myTurn() && !lock;
     handBox.style.setProperty('--n', Math.max(2, h.length));
     handBox.className = 'sr-hand' + (myTurn() ? ' turn' : '');
-    handBox.innerHTML = h.length ? h.map((c, k) => cardHTML(c, { cls: (sel === c ? ' sel' : '') + (!seenHand.has(c) ? ' deal' : '') + (act ? ' live' : ''), attr: ` data-c="${c}" style="--k:${k}"`, rot: sel === c ? rot : 0 })).join('') : '<div class="sr-nohand">지금은 손패가 없어요</div>';
+    const existing = [...handBox.querySelectorAll('[data-c]')];
+    if (existing.length !== h.length || h.some((c, k) => +existing[k]?.dataset.c !== c) || !handBox.firstElementChild) {
+      handBox.innerHTML = h.length ? h.map((c, k) => cardHTML(c, { cls: (!seenHand.has(c) ? ' deal' : ''), attr: ` data-c="${c}" style="--k:${k}"` })).join('') : '<div class="sr-nohand">지금은 손패가 없어요</div>';
+    }
+    handBox.querySelectorAll('[data-c]').forEach(el => {
+      const selected = +el.dataset.c === sel;
+      el.classList.toggle('sel', selected); el.classList.toggle('live', act);
+      el.classList.toggle('turned', selected && !!rot);
+    });
     seenHand = new Set(h);
   }
   function drawDock() {
@@ -551,7 +572,9 @@ function mountSprawl(self, container, ctx) {
     else if (sel == null) parts.push(msg('내 차례 — 카드를 끌어다 도시에 놓으세요', s.n > 1 ? '카드를 눌러 고른 뒤 칸을 눌러도 돼요. 남은 카드는 왼쪽 동료에게 넘어가요' : '카드를 눌러 고른 뒤 칸을 눌러도 돼요. 한 장을 놓으면 새 카드를 뽑아요'));
     else if (!anchor) parts.push(msg('도시 위로 끌어다 놓거나 칸을 눌러 보세요', '고른 카드를 한 번 더 누르면 180° 돌아가요'), btn('rot', '↻ 돌리기', true, 'ghost'), btn('cancel', '취소', true, 'ghost'));
     else {
-      const g = legalInfo().g, p = evalPlace(g.G, g.L, g.n, cardOf(sel), rot, anchor.x, anchor.y, s.goals, s.mode), cur = scoreOf(s).total, d = p.total - cur;
+      const g = legalInfo().g, key = sel + ':' + rot + ':' + anchor.x + ':' + anchor.y + ':' + s.mode;
+      if (!previewScores.has(key)) previewScores.set(key, evalPlace(g.G, g.L, g.n, cardOf(sel), rot, anchor.x, anchor.y, s.goals, s.mode).total - scoreOf(s).total);
+      const cur = scoreOf(s).total, d = previewScores.get(key), p = { total: cur + d };
       parts.push(msg(`놓으면 점수 ${p.total} <em class="${d >= 0 ? 'up' : 'down'}">(${d >= 0 ? '+' : ''}${d})</em>`, `목표까지 ${Math.max(0, target - p.total)}점`), btn('rot', '↻', true, 'ghost'), btn('cancel', '취소', true, 'ghost'), btn('place', '여기에 놓기', true, 'go'));
     }
     dock.className = 'sr-dock' + (myTurn() ? ' mine' : '');
@@ -592,7 +615,7 @@ function mountSprawl(self, container, ctx) {
   }
 
   // ----- 진행 -----
-  function step(seat, move, reason) {
+  function step(seat, move, reason, fromDrag = false) {
     if (s.over) return;
     const src = seat === hs ? rectOf(handBox.querySelector(`[data-c="${move.c}"]`)) : rectOf(panelOf(seat));
     const deckRect = rectOf(deckRow.querySelector('.sr-dtop'));
@@ -607,17 +630,18 @@ function mountSprawl(self, container, ctx) {
     const tgt = boardBox.querySelector('.sr-last');
     snd('card');
     const cw = Math.min(96, Math.max(60, wOf(boardBox.getBoundingClientRect ? fx.rect(boardBox) : null) / 5));
-    ghost(cardHTML(move.c, { rot: move.rot, cls: ' sr-gh' }), src, tgt, { w: cw, dur: 420, scale: 1, spin: seat === hs ? 0 : -6 });
+    if (!fromDrag) ghost(cardHTML(move.c, { rot: move.rot, cls: ' sr-gh' }), src, tgt, { w: cw, dur: 420, scale: 1, spin: seat === hs ? 0 : -6 });
+    else if (tgt) tgt.classList.add('sr-settle');
     const who = nameOf(seat);
     log(`${who}: 카드 ${move.c}번을 놓음 (${L.gain >= 0 ? '+' : ''}${L.gain}점${L.covered ? ` · ${L.covered}칸 덮음` : ''})`, L.gain < 0 ? 'bad' : 'good');
     later(() => {
-      const svg = boardBox.querySelector('.sr-bsvg'); snd('slam'); if (svg) fx.shake(svg, 3);
+      const svg = boardBox.querySelector('.sr-bsvg'); snd('slam'); if (svg && !fromDrag) fx.shake(svg, 3);
       fx.buzz(12);
       if (L.gain !== 0) fx.float(boardBox, `${L.gain > 0 ? '+' : ''}${L.gain}`, { color: L.gain > 0 ? '#ffe08a' : '#ff9aa4', size: 34 });
       if (L.gain >= 4) { snd('gain'); fx.burst(boardBox, { color: ['#ffd34d', '#fff', '#e8913a'], n: 16 }); }
       if (L.gain < 0) snd('bad');
       const mt = meter.querySelector('b'); if (mt) fx.pop(mt, 1.3);
-    }, D(430));
+    }, D(fromDrag ? 100 : 430));
     // 남은 카드 넘기기 · 새 카드 뽑기
     let t = 520;
     for (const f of E) {
@@ -715,7 +739,7 @@ function mountSprawl(self, container, ctx) {
     return { fx: p.x / BW, fy: p.y / BH };
   };
   root.addEventListener('click', e => {
-    if (dead) return;
+    if (dead || drag?.on) return;
     const t = e.target;
     const sayEl = t.closest('[data-say]');
     if (sayEl) { delete speech[+sayEl.dataset.say]; drawMates(); return; }
@@ -771,49 +795,62 @@ function mountSprawl(self, container, ctx) {
     }
     return bd <= 1.6 ? best : null;
   }
-  function dragEnd(cancel) {
+  function paintDrag(d) {
+    if (!d || !d.on) return;
+    // One transform and at most one preview change per animation frame.
+    const x = d.x, y = d.y - d.lift;
+    const rr = root.getBoundingClientRect();
+    d.node.style.transform = `translate3d(${x - rr.left - root.clientLeft - d.w / 2}px,${y - rr.top - root.clientTop - d.w * 5 / 14}px,0)`;
+    const br = boardBox.querySelector('.sr-bsvg').getBoundingClientRect();
+    const p = toBoard(x, y);
+    const inside = p && x >= br.left && x <= br.right && y >= br.top && y <= br.bottom;
+    const next = inside ? nearestAnchor(p.fx, p.fy) : null;
+    d.node.classList.toggle('over', !!next);
+    if ((next && (!anchor || next.x !== anchor.x || next.y !== anchor.y)) || (!next && anchor)) {
+      anchor = next; drawBoard(); drawDock();
+    }
+  }
+  function dragEnd(cancel, event) {
     if (!drag) return;
-    const d = drag; drag = null;
-    try { d.el.releasePointerCapture(d.id); } catch { /* 이미 풀림 */ }
+    const d = drag;
+    if (dragFrame) cancelAnimationFrame(dragFrame); dragFrame = 0;
+    if (d.on && !cancel && event) { d.x = event.clientX; d.y = event.clientY; paintDrag(d); }
+    drag = null;
+    try { d.el.releasePointerCapture(d.id); } catch { /* already released */ }
     if (!d.on) return;
-    noClickUntil = performance.now() + 400;
-    if (d.node) d.node.remove();
-    d.el.classList.remove('lifted');
-    if (!cancel && anchor && myTurn() && !lock && sel != null) { if (fx.buzz) fx.buzz(8); const mvv = mv(sel, anchor.x, anchor.y, rot); rot = 0; step(hs, mvv, 'human'); return; }
+    noClickUntil = performance.now() + 350;
+    d.node?.remove(); d.el.classList.remove('lifted');
+    if (!cancel && anchor && myTurn() && !lock && sel != null) {
+      if (fx.buzz) fx.buzz(8);
+      const mvv = mv(sel, anchor.x, anchor.y, rot); rot = 0; step(hs, mvv, 'human', true); return;
+    }
     anchor = null; drawBoard(); drawDock(); drawHand();
   }
   handBox.addEventListener('pointerdown', e => {
-    if (dead || !myTurn() || lock || (e.button != null && e.button > 0)) return;
+    if (dead || drag || !e.isPrimary || !myTurn() || lock || (e.button != null && e.button > 0)) return;
     const el = e.target.closest('.sr-card[data-c]'); if (!el) return;
-    drag = { c: +el.dataset.c, id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, el, node: null };
-    try { el.setPointerCapture(e.pointerId); } catch { /* 지원 안 함 */ }
+    drag = { c: +el.dataset.c, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, lift: e.pointerType === 'mouse' ? 0 : LIFT, on: false, el, node: null };
+    try { el.setPointerCapture(e.pointerId); } catch { /* unsupported */ }
   });
   handBox.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.on) {
-      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 9) return;
+      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 7) return;
       drag.on = true;
       if (sel !== drag.c) { sel = drag.c; rot = 0; }
       anchor = null;
       const w = drag.el.getBoundingClientRect().width, node = document.createElement('div');
       node.className = 'sr-drag'; node.style.width = w + 'px'; node.innerHTML = cardSVG(cardOf(drag.c), rot);
       root.append(node); drag.node = node; drag.w = w;
-      handBox.querySelectorAll('.sr-card').forEach(x => x.classList.toggle('sel', +x.dataset.c === sel));
-      drag.el.classList.add('lifted');
+      drawHand(); drag.el.classList.add('lifted');
       drawBoard(); drawDock(); snd('tap');
     }
-    const rr = root.getBoundingClientRect();
-    drag.node.style.transform = `translate(${e.clientX - rr.left - drag.w / 2}px,${e.clientY - rr.top - LIFT - drag.w * 5 / 14}px)`;
-    const p = toBoard(e.clientX, e.clientY - LIFT), br = boardBox.getBoundingClientRect();
-    const inside = p && e.clientX >= br.left - 6 && e.clientX <= br.right + 6 && e.clientY - LIFT >= br.top - 6 && e.clientY - LIFT <= br.bottom + 6;
-    const next = inside ? nearestAnchor(p.fx, p.fy) : null;
-    drag.node.classList.toggle('over', !!next);
-    if ((next && (!anchor || next.x !== anchor.x || next.y !== anchor.y)) || (!next && anchor)) {
-      anchor = next; drawBoard(); drawDock(); if (next) snd('place');
-    }
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (!dragFrame) dragFrame = requestAnimationFrame(() => { dragFrame = 0; if (drag) paintDrag(drag); });
   });
-  handBox.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) dragEnd(false); });
+  handBox.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) dragEnd(false, e); });
   handBox.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) dragEnd(true); });
+  handBox.addEventListener('lostpointercapture', e => { if (drag && e.pointerId === drag.id) dragEnd(true); });
 
   // ----- 시작 -----
   log(resumed ? `이어서 하기 · ${placedCount()}/${totalCards}장` : `새 게임! ${n}인 · 목표 ${target}점`);
@@ -824,12 +861,12 @@ function mountSprawl(self, container, ctx) {
     ctx.players.forEach((p, i) => { if (!p.human) later(() => say(i, 'start'), D(500 + i * 500)); });
     openModePick();
   }
-  return { destroy() { dead = true; timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  return { destroy() { dead = true; if (dragFrame) cancelAnimationFrame(dragFrame); dragFrame = 0; if (drag) { const d = drag; drag = null; d.node?.remove(); try { d.el.releasePointerCapture(d.id); } catch {} } timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
 const CSS = `
 .g-sprawlopolis{position:relative;container-type:inline-size;padding:7px 6px 9px;border-radius:18px;color:#eaf1f8;font-family:var(--fk);user-select:none;-webkit-user-select:none;overflow:hidden;
- --hw:min(31cqw,124px,calc((100dvh - 470px) / 0.95));
+ --hw:clamp(68px,28cqw,150px);
  background:linear-gradient(#9fc4e60d 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,#9fc4e60d 1px,transparent 1px) 0 0/22px 22px,radial-gradient(120% 90% at 50% 30%,var(--tb),var(--tb2));
  box-shadow:inset 0 0 0 3px #0b1018,inset 0 0 0 5px #4d6580,inset 0 0 54px #000a,0 10px 24px #0006}
 .g-sprawlopolis *{box-sizing:border-box}
@@ -867,7 +904,10 @@ const CSS = `
 .g-sprawlopolis .sr-say.pop{animation:srpop .25s ease-out}
 @keyframes srpop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
 .g-sprawlopolis .sr-board{background:#0b1620aa;border:1.5px solid #9fc4e655;border-radius:12px;padding:4px;margin-bottom:5px;display:grid;place-items:center;min-height:150px}
-.g-sprawlopolis .sr-bsvg{display:block;width:100%;height:auto;max-height:min(44dvh,340px);touch-action:manipulation}
+.g-sprawlopolis .sr-bsvg{display:block;width:100%;height:100%;min-height:0;touch-action:manipulation}
+.g-sprawlopolis .sr-preview{opacity:.90}
+.g-sprawlopolis .sr-settle{animation:srsettle .22s ease-out}
+@keyframes srsettle{from{stroke-width:5;stroke-opacity:.5}to{stroke-width:2.4;stroke-opacity:1}}
 .g-sprawlopolis .sr-hint{fill:#ffffff14;stroke:#fff;stroke-opacity:.35;stroke-width:1;stroke-dasharray:3 3}
 .g-sprawlopolis .sr-meter{padding:4px 7px 6px;border-radius:10px;background:#0004;border:1px solid #ffffff1c;margin-bottom:5px;cursor:pointer}
 .g-sprawlopolis .sr-mrow{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:13px}
@@ -901,7 +941,10 @@ const CSS = `
 .g-sprawlopolis .sr-hand .sr-card.deal{animation:srdeal .38s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--k) * 70ms)}
 @keyframes srdeal{from{opacity:0;transform:translateY(-40px) scale(.7) rotate(-8deg)}to{opacity:1;transform:none}}
 .g-sprawlopolis .sr-drag{position:absolute;left:0;top:0;z-index:60;pointer-events:none;aspect-ratio:7/5;opacity:.78;filter:drop-shadow(0 8px 10px #000c) drop-shadow(0 0 6px var(--acc));will-change:transform}
-.g-sprawlopolis .sr-drag.over{opacity:.35}
+.g-sprawlopolis .sr-drag.over{opacity:0}
+.g-sprawlopolis .sr-drag{transition:opacity .10s ease;filter:drop-shadow(0 5px 6px #0009)}
+.g-sprawlopolis .sr-hand .sr-cardsvg{transition:transform .2s ease-out;transform-origin:center}
+.g-sprawlopolis .sr-hand .sr-card.turned .sr-cardsvg{transform:rotate(180deg)}
 .g-sprawlopolis .sr-drag svg{display:block;width:100%;height:100%}
 .g-sprawlopolis .sr-nohand{opacity:.6;font-size:13px;padding:18px 0}
 .g-sprawlopolis .sr-ov{position:absolute;inset:0;background:#000b;z-index:40;display:grid;place-items:center;padding:14px;backdrop-filter:blur(2px)}
@@ -933,4 +976,42 @@ const CSS = `
 .g-sprawlopolis .sr-conf{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:45}
 .g-sprawlopolis .sr-conf i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:srfall linear forwards}
 @keyframes srfall{to{transform:translateY(780px) rotate(720deg);opacity:.9}}
+
+/* Stable board geometry: no reflow as drag controls or preview change. */
+.g-sprawlopolis .sr-board{height:clamp(240px,43dvh,540px);min-width:0;min-height:0;overflow:hidden}
+.g-sprawlopolis .sr-dock{min-height:86px;align-content:center}
+.g-sprawlopolis .sr-dock .sr-msg{flex:1 1 100%;min-width:0}
+.g-sprawlopolis .sr-dock .sr-btn{min-height:36px;flex:1;padding:5px 8px}
+.g-sprawlopolis .sr-hand{gap:6px;min-width:0}
+.g-sprawlopolis .sr-goal small{font-size:11px}
+.g-sprawlopolis .sr-tb button{min-height:28px}
+.g-sprawlopolis .sr-sheet{max-width:680px}
+@media(max-width:599px) and (orientation:portrait){
+ .g-sprawlopolis{padding:6px 5px;--hw:clamp(68px,28cqw,140px)}
+ .g-sprawlopolis .sr-board{height:clamp(210px,38dvh,420px)}
+ .g-sprawlopolis .sr-goal{min-height:70px;padding:5px 5px 17px}
+ .g-sprawlopolis .sr-goal small{font-size:10px}
+ .g-sprawlopolis .sr-dock{margin-bottom:2px;min-height:86px}
+ .g-sprawlopolis .sr-hand{padding-top:12px;min-height:calc(var(--hw)*.714 + 20px)}
+}
+@media(min-width:800px) and (orientation:landscape){
+ .g-sprawlopolis{display:grid;grid-template-columns:minmax(205px,24%) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto;gap:8px;padding:12px;min-height:calc(100dvh - 85px);--hw:clamp(105px,15cqw,240px)}
+ .g-sprawlopolis .sr-top{grid-column:1/-1;grid-row:1}
+ .g-sprawlopolis .sr-goals{grid-column:1;grid-row:2;grid-template-columns:1fr;gap:7px;margin:0}
+ .g-sprawlopolis .sr-goal{min-height:80px;padding:10px 12px 16px}
+ .g-sprawlopolis .sr-goal b{font-size:15px}.g-sprawlopolis .sr-goal small{font-size:12px}
+ .g-sprawlopolis .sr-mates{grid-column:1;grid-row:3;grid-template-columns:1fr;margin:0}
+ .g-sprawlopolis .sr-meter{grid-column:1;grid-row:4;align-self:start;margin:0}
+ .g-sprawlopolis .sr-mrow{flex-wrap:wrap}
+ .g-sprawlopolis .sr-deckrow{grid-column:1;grid-row:5/7;align-self:start;flex-wrap:wrap;padding:8px;margin:0}
+ .g-sprawlopolis .sr-dk{flex-wrap:wrap}.g-sprawlopolis .sr-mini{--cw:88px}
+ .g-sprawlopolis .sr-board{grid-column:2;grid-row:2/5;height:100%;min-height:clamp(300px,53dvh,760px);margin:0}
+ .g-sprawlopolis .sr-dock{grid-column:2;grid-row:5;min-height:50px;margin:0;flex-wrap:nowrap}
+ .g-sprawlopolis .sr-dock .sr-msg{flex:1 1 auto}
+ .g-sprawlopolis .sr-dock .sr-btn{flex:0 0 auto;padding:7px 14px}
+ .g-sprawlopolis .sr-hand{grid-column:2;grid-row:6;gap:16px;padding:15px 8px 5px}
+}
+@media(prefers-reduced-motion:reduce){
+ .g-sprawlopolis .sr-hand .sr-card,.g-sprawlopolis .sr-hand .sr-cardsvg,.g-sprawlopolis .sr-drag{transition:none;animation:none}
+}
 `;
