@@ -1,0 +1,79 @@
+name: Build Board Archive APK
+
+# android/ 이 바뀌면(또는 Actions에서 직접 실행하면) APK를 만들어 Releases에 올린다.
+# 폰에서 받기: https://github.com/darkru2004/Boardarchive/releases/latest/download/BoardArchive.apk
+# 서명 키는 저장소 Settings > Secrets and variables > Actions 의 BA_KEYSTORE_BASE64 · BA_KEYSTORE_PASSWORD (공개 저장소에 넣지 않음).
+# 같은 키로 서명해야 다음 APK가 기존 앱 위에 덮어 설치된다(키가 바뀌면 지우고 다시 깔아야 하고 앱 안 기록도 지워짐).
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check signing secrets
+        id: keys
+        env:
+          BA_KEYSTORE_BASE64: ${{ secrets.BA_KEYSTORE_BASE64 }}
+          BA_KEYSTORE_PASSWORD: ${{ secrets.BA_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -z "$BA_KEYSTORE_BASE64" || -z "$BA_KEYSTORE_PASSWORD" ]]; then
+            echo "::warning::서명 키(Secrets: BA_KEYSTORE_BASE64, BA_KEYSTORE_PASSWORD)가 없어서 APK를 만들지 않았어요."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: steps.keys.outputs.ok == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        if: steps.keys.outputs.ok == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android build packages
+        if: steps.keys.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
+          sdkmanager_path="$(command -v sdkmanager || find "$sdk_root/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
+          if [[ -z "$sdkmanager_path" ]]; then
+            work="$(mktemp -d)"
+            curl --fail --location --retry 3 https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$work/tools.zip"
+            unzip -q "$work/tools.zip" -d "$work"; mkdir -p "$sdk_root/cmdline-tools/latest"; cp -a "$work/cmdline-tools/." "$sdk_root/cmdline-tools/latest/"
+            sdkmanager_path="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          set +o pipefail; yes | "$sdkmanager_path" --sdk_root="$sdk_root" --licenses > /dev/null; set -o pipefail
+          "$sdkmanager_path" --sdk_root="$sdk_root" 'platforms;android-35' 'build-tools;35.0.0'
+          command -v convert || { sudo apt-get update && sudo apt-get install -y imagemagick; }
+      - name: Build APK
+        if: steps.keys.outputs.ok == 'true'
+        env:
+          BA_KEYSTORE_BASE64: ${{ secrets.BA_KEYSTORE_BASE64 }}
+          BA_KEYSTORE_PASSWORD: ${{ secrets.BA_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; umask 077
+          printf '%s' "$BA_KEYSTORE_BASE64" | base64 --decode > "$work/signing.p12"
+          mkdir -p dist
+          printf '%s\n' "$BA_KEYSTORE_PASSWORD" | android/build-apk.sh icons/icon-512.png "$work/signing.p12" dist/BoardArchive.apk
+      - name: Publish to Releases
+        if: steps.keys.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ver=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' android/AndroidManifest.xml)
+          tag="apk-v$ver"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/BoardArchive.apk --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" dist/BoardArchive.apk -R "$GITHUB_REPOSITORY" --title "보드 아카이브 앱 $ver" \
+              --notes "보드 아카이브 안드로이드 앱 $ver (웹 껍데기 — 게임 내용은 웹에서 바로 반영). 폰에서 BoardArchive.apk를 받아 설치하세요." --latest
+          fi

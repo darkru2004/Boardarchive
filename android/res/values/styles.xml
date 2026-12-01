@@ -1,0 +1,8 @@
+<resources>
+    <style name="ArchiveTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#1B1712</item>
+        <item name="android:statusBarColor">#1B1712</item>
+        <item name="android:navigationBarColor">#1B1712</item>
+        <item name="android:colorAccent">#E8B54A</item>
+    </style>
+</resources>
