@@ -340,7 +340,10 @@ await test('게임 모듈 규격', '실제 캐릭터 3명으로 3·4인 1000판:
 await test('게임 모듈 규격', 'games/index.json의 모든 게임 파일이 존재하고 메타 정보가 모듈과 일치한다', async () => {
   for (const g of gamesIndex.games) {
     assert(existsSync(join(ROOT, 'games', g.file)), `${g.file} 없음`);
-    const m = (await import(`../games/${g.file}`)).default; const r = contractCheck(m, g, SYN, { games: g.mode === 'coop' ? 10 : 50 }); assert(r.ok, `${g.id}: ${r.problems.join(' / ')}`);
+    const m = (await import(`../games/${g.file}`)).default;
+    // Full paired search is covered by nothanks-revival.test.mjs. Contract smoke uses the same rules with a small sample budget.
+    const checked = g.id === 'nothanks' ? { ...m, botChoose: (state, t, rng, info) => m.botChoose(state, t, rng, { ...info, samples: 2 }) } : m;
+    const r = contractCheck(checked, g, SYN, { games: g.mode === 'coop' ? 10 : 50 }); assert(r.ok, `${g.id}: ${r.problems.join(' / ')}`);
   }
 });
 await test('게임 모듈 규격', '[검사기 자체 점검] 봇이 불법 수를 고르는 게임은 잡아낸다', () => {
@@ -362,7 +365,8 @@ await test('게임 모듈 규격', '인원 범위: 캐릭터 수가 모자라면
 
 
 // ============ 노땡스 ============
-const ntEntry = gamesIndex.games.find(g => g.id === 'nothanks');
+// The retired 1.9 bot remains a regression baseline; the active 2.1 bot has its own tests.
+const ntEntry = { ...gamesIndex.games.find(g => g.id === 'nothanks'), file: 'nothanks.js', version: nothanks.meta.version };
 const ntPlayers = n => Array.from({ length: n }, (_, i) => ({ seat: i, human: i === 0, characterId: i ? 'rapi' : null }));
 await test('캐릭터 데이터', '관계 상대가 명단에 있고, 노땡스 전용 대사(기다리기·강제 받기)가 있다(유노 제외 — 기존 구성). 동료 지원(ally)이 있으면 withLines에 assist 대사가 있다', () => {
   const ids = new Set(REAL.map(c => c.id));
