@@ -16,7 +16,9 @@
   "uno",
   "the-game",
   "sushigo",
-  "flip7"
+  "flip7",
+  "skyjo",
+  "lama"
  ],
  "characters": [
   "rapi",
@@ -405,6 +407,43 @@
    "icon-zero": 1,
    "icon-unlucky": 1,
    "icon-lucky": 1
+  },
+  "skyjo": {
+   "frame-negative": 1,
+   "frame-zero": 1,
+   "frame-low": 1,
+   "frame-mid": 1,
+   "frame-high": 1,
+   "number-m2": 1,
+   "number-m1": 1,
+   "number-0": 1,
+   "number-1": 1,
+   "number-2": 1,
+   "number-3": 1,
+   "number-4": 1,
+   "number-5": 1,
+   "number-6": 1,
+   "number-7": 1,
+   "number-8": 1,
+   "number-9": 1,
+   "number-10": 1,
+   "number-11": 1,
+   "number-12": 1,
+   "back": 1,
+   "bg": 1
+  },
+  "lama": {
+   "face-1": 1,
+   "face-2": 1,
+   "face-3": 1,
+   "face-4": 1,
+   "face-5": 1,
+   "face-6": 1,
+   "face-7": 1,
+   "back": 1,
+   "chip-1": 1,
+   "chip-10": 1,
+   "table": 1
   }
  },
  "text": {},
@@ -424,6 +463,8 @@
   "uno": 1,
   "the-game": 1,
   "sushigo": 1,
-  "flip7": 1
+  "flip7": 1,
+  "skyjo": 1,
+  "lama": 1
  }
 }
