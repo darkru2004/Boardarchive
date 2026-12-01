@@ -309,9 +309,31 @@ function result(s) {
   return { ranking, summary: `${s.turn}턴 · ${s.out.length}명 폭발`, detail: { turns: s.turn, out: s.out.slice() } };
 }
 
+// Wi-Fi: 각 좌석의 손패/미래 보기/기억만 공개. 비공개 카드 이동 사건도 마스킹.
+function viewFor(s, seat) {
+  const v = JSON.parse(JSON.stringify(s));
+  v.humanSeat = seat;
+  v.deck = Array(s.deck.length).fill(null);
+  v.removed = Array(s.removed.length).fill(null);
+  v.players.forEach((p, i) => { if (i !== seat) p.hand = Array(p.hand.length).fill(null); });
+  v.memory = v.memory.map((m, i) => i === seat ? m : []);
+  if (s.current !== seat) v.peek = null;
+  v.ev = v.ev.map(e => {
+    if ((e.k === 'draw' && e.seat !== seat) ||
+        (e.k === 'give' && e.seat !== seat && e.to !== seat) ||
+        (e.k === 'steal' && e.seat !== seat && e.from !== seat)) return { ...e, id: null };
+    return e;
+  });
+  return v;
+}
+function remoteMoveOK(s, seat, m) {
+  return !!s && s.phase !== 'over' && currentSeat(s) === seat && !!m && legalMoves(s).some(x => same(x, m));
+}
+
 const game = {
-  meta: { id: 'exploding-kittens', name: '폭발 고양이', version: '1.0.0', players: { min: 2, max: 4 }, minutes: 15, campaign: null, autosave: { schema: 1 } },
-  _t: { TYPES, fullDeck, typeOf, profileOf, targetsOf, check },
+  meta: { id: 'exploding-kittens', name: '폭발 고양이', version: '1.1.0', players: { min: 2, max: 4 }, minutes: 15, campaign: null, autosave: { schema: 1 }, net: { guests: 1 } },
+  viewFor,
+  _t: { TYPES, fullDeck, typeOf, profileOf, targetsOf, check, remoteMoveOK },
   newGame,
   currentSeat,
   isOver: s => s.phase === 'over',
@@ -333,10 +355,14 @@ function validState(st, n) {
 function mountEK(self, container, ctx) {
   const rng = ctx.rng, th = ctx.theme || {}, n = ctx.players.length;
   const timers = new Set(), speech = {}, logs = [];
-  let dead = false, finished = false, busy = false, token = 0;
-  const resumed = validState(ctx.resumeState, n) && ctx.players[ctx.resumeState.humanSeat] && ctx.players[ctx.resumeState.humanSeat].human;
-  const s = resumed ? ctx.resumeState : self.newGame({ players: ctx.players, rng });
-  const hs = s.humanSeat;
+  const net = ctx.net || null, host = net?.role === 'host', guest = net?.role === 'guest';
+  const offs = [], remote = seat => host && net.isRemote(seat);
+  let dead = false, finished = false, busy = false, token = 0, waiting = false, lost = !!(guest && net.lost), botTimer = null;
+  let queued = null, endRes = null, lastRev = guest ? net.rev : -1, pumping = false;
+  const inbox = [];
+  const resumed = !net && validState(ctx.resumeState, n) && ctx.players[ctx.resumeState.humanSeat] && ctx.players[ctx.resumeState.humanSeat].human;
+  let s = guest ? net.view : resumed ? ctx.resumeState : self.newGame({ players: ctx.players, rng });
+  const hs = guest ? net.seat : s.humanSeat;
   let sel = [], insertPos = 0, lastDraw = null;
 
   // 사용자 그림(자산 JSON): 그림마다 CSS 클래스 하나 — 카드 HTML에 데이터 주소를 반복해서 넣지 않는다
@@ -368,7 +394,7 @@ function mountEK(self, container, ctx) {
   const seatEl = seat => (seat === hs ? handBox : oppBox.querySelector(`.ek-opp[data-seat="${seat}"]`));
   const deckEl = () => table.querySelector('.ek-deck');
   const discEl = () => table.querySelector('.ek-disc');
-  const myTurn = () => !busy && !finished && s.phase !== 'over' && currentSeat(s) === hs;
+  const myTurn = () => !busy && !waiting && !lost && !finished && s.phase !== 'over' && currentSeat(s) === hs;
 
   function cardHTML(id, cls = '') {
     const t = typeOf(id), d = TYPES[t];
@@ -377,9 +403,10 @@ function mountEK(self, container, ctx) {
   const backHTML = (cls = '') => `<div class="ek-card ek-back${art.back ? ' has-art ek-a-back-0' : ''}${cls}" data-skin="card"><i class="ek-ci">🐾</i><small>CAT / BOOM</small></div>`;
 
   function log(t, cls = '') { logs.push({ t, cls }); if (logs.length > 150) logs.shift(); }
-  function say(seat, key) {
-    if (seat === hs || ctx.players[seat].human || speech[seat]) return;
-    const t = ctx.say(seat, key); if (!t) return;
+  function say(seat, key, relayed = null) {
+    if (seat === hs || ctx.players[seat].human || ctx.players[seat].remote || speech[seat]) return;
+    const t = relayed || (!guest && ctx.say(seat, key)); if (!t) return;
+    if (host) net.note('say', { seat, t });
     speech[seat] = t; log(`「${nameOf(seat)}」 ${t}`, 'say'); drawOpps();
     later(() => { delete speech[seat]; drawOpps(); }, ctx.readMs(t));
   }
@@ -402,7 +429,7 @@ function mountEK(self, container, ctx) {
     const top = s.discard[s.discard.length - 1], can = myTurn() && s.phase === 'turn';
     const mem = s.memory[hs] || [], knows = mem.slice(0, 3).some(x => x);
     const cur = s.phase === 'over' ? s.winner : s.current;
-    const msg = s.phase === 'over' ? '마지막까지 살아남았다!' : s.phase === 'react' ? `${actionName(s.action.type)} · 무효화 확인 중` : s.phase === 'insert' ? '폭탄 해체 · 다시 넣는 중' : s.phase === 'peek' ? '미래 보기 · 비공개 확인' : s.phase === 'gift' ? '부탁 · 카드 전달 중'
+    const msg = lost && s.phase !== 'over' ? '방장과 연결이 끊겼어요.' : waiting ? '방장 응답 대기 중…' : s.phase === 'over' ? '마지막까지 살아남았다!' : s.phase === 'react' ? `${actionName(s.action.type)} · 무효화 확인 중` : s.phase === 'insert' ? '폭탄 해체 · 다시 넣는 중' : s.phase === 'peek' ? '미래 보기 · 비공개 확인' : s.phase === 'gift' ? '부탁 · 카드 전달 중'
       : s.current === hs ? (s.turnsLeft > 1 ? `카드를 쓰거나 뽑아. 남은 ${s.turnsLeft}턴` : '카드를 쓰거나 한 장 뽑아 차례를 마쳐.') : `${josa(nameOf(s.current), '이', '가')} 차례를 진행 중…`;
     table.innerHTML = `
       <button class="ek-pile ek-deck" data-a="draw"${can ? '' : ' disabled'} aria-label="카드 1장 뽑기">${backHTML()}<b>뽑기 ${s.deck.length}장</b>
@@ -441,7 +468,7 @@ function mountEK(self, container, ctx) {
   function openOv(html, keep) { ov.innerHTML = `<div class="ek-sheet" data-skin="panel">${html}${keep ? '' : '<button data-skin="button" class="ek-btn wide" data-a="close">닫기</button>'}</div>`; ov.hidden = false; ov.dataset.keep = keep ? '1' : ''; }
   function closeOv() { ov.hidden = true; ov.innerHTML = ''; ov.dataset.keep = ''; }
   function prompt() {
-    if (busy || finished || s.phase === 'over' || currentSeat(s) !== hs) { if (ov.dataset.keep === 'p') closeOv(); return; }
+    if (busy || waiting || lost || finished || s.phase === 'over' || currentSeat(s) !== hs) { if (ov.dataset.keep === 'p') closeOv(); return; }
     const me = s.players[hs];
     if (s.phase === 'react') {
       if (!countType(me.hand, 'nope')) return;
@@ -533,7 +560,7 @@ function mountEK(self, container, ctx) {
         case 'peek': log(`${who}: 미래를 비밀리에 확인`); if (!mine) await showAct(who, '미래 확인', '위에서 3장을 비밀리에 확인해.', [], 850); break;
         case 'steal': case 'give': {
           const to = e.k === 'steal' ? e.seat : e.to, fromSeat = e.k === 'steal' ? e.from : e.seat;
-          const see = to === hs || fromSeat === hs, nm = TYPES[typeOf(e.id)].name;
+          const see = (to === hs || fromSeat === hs) && !!e.id, nm = see ? TYPES[typeOf(e.id)].name : '';
           log(`${nameOf(fromSeat)} → ${nameOf(to)}: 카드 1장${see ? ` (${nm})` : ''}`, 'ev');
           fx.play('gain', { el: seatEl(to), from: seatEl(fromSeat), amount: 1 });
           if (fromSeat !== hs && e.k === 'steal') say(fromSeat, 'bad');
@@ -555,10 +582,17 @@ function mountEK(self, container, ctx) {
     }
   }
   async function step(move, fromEl) {
-    if (s.phase === 'over' || dead) return;
+    if (s.phase === 'over' || dead || busy) return;
+    if (guest) {
+      if (!myTurn() || !remoteMoveOK(s, hs, move)) return;
+      waiting = true; closeOv();
+      if (!net.move(move)) { waiting = false; log('행동을 보내지 못했어요.', 'bad'); }
+      draw(); return;
+    }
     const from = fromEl ? fx.rect(fromEl) : null;
     busy = true; closeOv(); lastDraw = null;
     self.applyMove(s, move, rng);
+    if (host) net.publish(s);
     sel = [];
     if (s.phase !== 'over' && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
     draw();
@@ -568,32 +602,70 @@ function mountEK(self, container, ctx) {
     if (dead) return;
     draw();
     if (s.phase === 'over') return finish();
+    if (queued) {
+      const q = queued; queued = null;
+      if (remote(q.seat) && remoteMoveOK(s, q.seat, q.move)) return step(q.move);
+    }
     loop();
   }
   function loop(first) {
-    if (dead || busy || s.phase === 'over') return;
+    if (dead || busy || waiting || lost || botTimer != null || s.phase === 'over') return;
     const seat = currentSeat(s), p = ctx.players[seat];
-    if (seat === hs && p.human) {
-      if (s.phase === 'react' && !countType(s.players[hs].hand, 'nope')) later(() => { if (!busy && currentSeat(s) === hs && s.phase === 'react') step({ t: 'react', nope: false }); }, ctx.delay(90));
-      else if (s.phase === 'turn') fx.buzz(12);
+    if (seat === hs) {
+      if (s.phase === 'react' && !countType(s.players[hs].hand, 'nope')) {
+        botTimer = later(() => { botTimer = null; if (myTurn() && s.phase === 'react') step({ t: 'react', nope: false }); }, ctx.delay(90));
+      } else if (s.phase === 'turn') fx.buzz(12);
       return;
     }
+    if (guest || remote(seat)) return;
     const ms = first ? 1500 : s.phase === 'react' ? 160 : s.phase === 'turn' ? 650 : 500;
-    later(() => {
-      if (busy || dead || currentSeat(s) !== seat) return;
+    botTimer = later(() => {
+      botTimer = null;
+      if (busy || dead || s.phase === 'over' || currentSeat(s) !== seat || remote(seat)) return;
       const ch = self.botChoose(s, p.traits, rng, { seat, rivalSeats: p.rivalSeats, allySeats: p.allySeats });
       step(ch.move);
     }, ctx.delay(humanOut() ? 120 : ms));
   }
+  // 방장 연출 중 먼저 도착한 손님의 수는 한 개만 보관한다.
+  if (host) offs.push(net.onMove((seat, move) => {
+    if (!remote(seat) || !remoteMoveOK(s, seat, move) || queued) return false;
+    if (busy) { queued = { seat, move }; return true; }
+    step(move); return true;
+  }), net.on('lost', seat => { if (queued?.seat === seat) queued = null; if (!busy) loop(); }));
+
+  // 손님은 공개 뷰를 rev 순서대로 연출하고, 자신의 차례만 조작한다.
+  async function pump() {
+    if (pumping || dead) return;
+    pumping = true;
+    while (inbox.length && !dead) {
+      const {v, rev} = inbox.shift();
+      if (rev <= lastRev) continue;
+      const consecutive = rev === lastRev + 1 && v.moves === s.moves + 1;
+      lastRev = rev; waiting = false; busy = true;
+      closeOv(); lastDraw = null; sel = []; ov._then = null;
+      s = v; draw();
+      try { if (consecutive) await present(s.ev.slice(), null); } catch (e) { console.error(e); }
+    }
+    pumping = false; busy = false;
+    if (dead) return;
+    draw();
+    if (s.phase === 'over') finish(); else loop();
+  }
+  if (guest) offs.push(net.on('view', (v, rev) => { if (rev > lastRev) { inbox.push({v, rev}); pump(); } }),
+    net.on('reject', () => { waiting = false; if (!busy) { draw(); loop(); } }),
+    net.on('note', (type, d) => { if (type === 'say' && d && Number.isInteger(d.seat) && ctx.players[d.seat]) { delete speech[d.seat]; say(d.seat, null, String(d.t || '').slice(0, 200)); } }),
+    net.on('end', r => { endRes = r; if (!busy && s.phase === 'over') finish(); }),
+    net.on('lost', () => { waiting = false; lost = true; if (s.phase !== 'over') { closeOv(); draw(); } }));
   function finish() {
     if (finished) return; finished = true;
     if (ctx.clearAutosave) ctx.clearAutosave();
-    const res = self.result(s), me = res.ranking.find(r => r.seat === hs);
+    const res = guest && endRes ? endRes : self.result(s), me = res.ranking.find(r => r.seat === hs);
+    if (host) net.end(res);
     res.ranking.forEach(r => { if (r.seat !== hs && r.rank === 1) say(r.seat, 'win'); });
     fx.play(me.rank === 1 ? 'win' : 'lose', { el: me.rank === 1 ? handBox : seatEl(s.winner), text: me.rank === 1 ? '살아남았다!' : null });
     later(() => {
       const rows = res.ranking.map(r => `<div class="ek-fr${r.rank === 1 ? ' first' : ''}"><i>${r.rank}위</i><span class="ek-av" data-av="${r.seat}"></span><b>${esc(nameOf(r.seat))}</b><small>${r.rank === 1 ? '생존' : '폭발'}</small></div>`).join('');
-      openOv(`<h3 class="ek-ft">${me.rank === 1 ? '살아남았다!' : `${me.rank}위`}</h3><p>${s.turn}턴 · 늦게 폭발할수록 순위가 높아요</p>${rows}<button data-skin="button" class="ek-btn go wide" data-a="finish">기록 저장하고 마치기</button>`, true);
+      openOv(`<h3 class="ek-ft">${me.rank === 1 ? '살아남았다!' : `${me.rank}위`}</h3><p>${s.turn}턴 · 늦게 폭발할수록 순위가 높아요</p>${rows}<button data-skin="button" class="ek-btn go wide" data-a="finish">${guest ? '마치기' : '기록 저장하고 마치기'}</button>`, true);
       ov.querySelectorAll('[data-av]').forEach(e => e.append(ctx.avatar(+e.dataset.av, 'css')));
       ov._res = res;
     }, ctx.delay(1600));
@@ -639,9 +711,9 @@ function mountEK(self, container, ctx) {
     const tg = t.closest('[data-tg]'); if (tg) { const f = ov._then; ov._then = null; closeOv(); if (f) f(+tg.dataset.tg); return; }
     const wt = t.closest('[data-want]'); if (wt) { const f = ov._then; ov._then = null; closeOv(); if (f) f(wt.dataset.want); return; }
     const ps = t.closest('[data-pos]'); if (ps) { insertPos = +ps.dataset.pos; prompt(); return; }
-    const gv = t.closest('[data-give]'); if (gv) { if (myTurn()) step({ t: 'give', type: gv.dataset.give }); return; }
+    const gv = t.closest('[data-give]'); if (gv) { if (myTurn()) humanMove({ t: 'give', type: gv.dataset.give }); return; }
     const mv = t.closest('[data-m]');
-    if (mv && myTurn()) { const k = mv.dataset.m; return step(k === 'nope' ? { t: 'react', nope: true } : k === 'pass' ? { t: 'react', nope: false } : k === 'insert' ? { t: 'insert', pos: insertPos } : { t: 'peekDone' }); }
+    if (mv && myTurn()) { const k = mv.dataset.m; return humanMove(k === 'nope' ? { t: 'react', nope: true } : k === 'pass' ? { t: 'react', nope: false } : k === 'insert' ? { t: 'insert', pos: insertPos } : { t: 'peekDone' }); }
     const a = t.closest('[data-a]');
     if (a && !a.disabled) {
       const k = a.dataset.a;
@@ -672,13 +744,14 @@ function mountEK(self, container, ctx) {
   // ----- 시작 -----
   log(resumed ? `이어서 하기 · ${s.turn}턴` : `${n}인 게임 시작 · 각자 8장 · ${josa(nameOf(s.current), '이', '가')} 먼저`, 'ev');
   draw();
+  if (host) net.publish(s);
   if (!resumed) {
     fx.play('deal', { from: deckEl(), els: [...handBox.querySelectorAll('.ek-hc .ek-card')] });
-    ctx.players.forEach((p, i) => { if (!p.human) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
-    if (ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
+    if (!guest) ctx.players.forEach((p, i) => { if (!p.human && !p.remote) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
+    if (!guest && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
   }
-  loop(true);
-  return { destroy() { dead = true; timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  if (s.phase === 'over') finish(); else loop(true);
+  return { destroy() { dead = true; offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
 const CSS = `
