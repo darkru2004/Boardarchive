@@ -1,6 +1,6 @@
 {
- "build": "a137b574ee",
- "at": "2026-12-01 09:52",
+ "build": "8687e97c4c",
+ "at": "2026-12-01 10:44",
  "files": [
   "./",
   "README.md",
@@ -30,6 +30,7 @@
   "games/kingdomino.js",
   "games/loveletter.js",
   "games/maquis.js",
+  "games/nothanks-revival.js",
   "games/nothanks.js",
   "games/qoc.js",
   "games/regicide-inferno.js",
