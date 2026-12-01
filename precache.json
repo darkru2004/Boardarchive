@@ -1,6 +1,6 @@
 {
- "build": "8687e97c4c",
- "at": "2026-12-01 10:44",
+ "build": "dc822a1841",
+ "at": "2026-12-01 11:10",
  "files": [
   "./",
   "README.md",
@@ -35,6 +35,7 @@
   "games/qoc.js",
   "games/regicide-inferno.js",
   "games/regicide.js",
+  "games/skyjo.js",
   "games/splendor.js",
   "games/sprawlopolis.js",
   "games/sushigo.js",
