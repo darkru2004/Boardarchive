@@ -1317,7 +1317,7 @@
       "id": "friday",
       "file": "friday.js",
       "name": "프라이데이",
-      "version": "1.0.0",
+      "version": "1.1.0", "wide": true, "immersive": true,
       "compatVersion": 1,
       "mode": "coop",
       "players": {

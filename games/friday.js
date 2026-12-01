@@ -452,7 +452,7 @@ function abScore(ab) { return { life1: 1, life2: 2, card1: 3, card2: 4, destroy:
 
 // ───────────────────────── 모듈 ─────────────────────────
 const game = {
-  meta: { id: 'friday', name: '프라이데이', version: '1.0.0', players: { min: 1, max: 1 }, minutes: 25, campaign: null, autosave: { schema: 1 } },
+  meta: { id: 'friday', name: '프라이데이', version: '1.1.0', players: { min: 1, max: 1 }, minutes: 25, campaign: null, autosave: { schema: 1 } },
   newGame,
   currentSeat: s => s.humanSeat,
   isOver: s => s.over,
@@ -492,8 +492,8 @@ function mountFriday(self, container, ctx) {
   const fx = ctx.fx ? ctx.fx.scope(container) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'rect' || k === 'union' ? () => null : () => Promise.resolve()) });
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ms); timers.add(id); return id; };
 
-  // ----- 그림: 그룹이 다 채워졌을 때만 쓰고, 아니면 CSS 기본 카드 -----
-  const ART = {}; for (const g of Object.keys(ART_N)) { const a = ctx.art ? ctx.art(g) : []; ART[g] = Array.isArray(a) && a.length >= ART_N[g] ? a : null; }
+  // ----- 그림: 번호를 보존하고 비어 있는 슬롯만 기본 카드로 대체 -----
+  const ART = {}; for (const g of Object.keys(ART_N)) { const a = ctx.artAt ? ctx.artAt(g) : ctx.art ? ctx.art(g) : []; ART[g] = Array.isArray(a) ? a : []; }
   const made = new Set(); let styleArt = null;
   const imgCls = (g, i) => { const k = `fr-im-${g}-${i}`; if (!made.has(k)) { made.add(k); styleArt.append(`.${k}{background-image:url("${ART[g][i]}")}`); } return k; };
 
@@ -511,31 +511,35 @@ function mountFriday(self, container, ctx) {
   function faceHTML(c, cls = '', attrs = '') {      // 싸움 카드(시작·노화·지식)
     const g = c.t === 'S' ? 'start' : c.t === 'A' ? 'aging' : 'know', i = c.d;
     const f = s && s.fight, st = f ? ` ${f.down[c.u] ? 'down' : ''} ${f.used[c.u] ? 'used' : ''} ${f.dbl[c.u] ? 'dbl' : ''}` : '';
-    if (ART[g]) return `<div class="fr-c fr-img ${imgCls(g, i)} k${c.t}${st} ${cls}" data-u="${c.u}" ${attrs}>${st.includes('dbl') ? '<i class="fr-x2">×2</i>' : ''}</div>`;
+    if (ART[g][i]) return `<div class="fr-c fr-img ${imgCls(g, i)} k${c.t}${st} ${cls}" data-u="${c.u}" ${attrs}>${st.includes('dbl') ? '<i class="fr-x2">×2</i>' : ''}</div>`;
     const ab = abOf(c);
     return `<div class="fr-c fr-css k${c.t}${st} ${cls}" data-u="${c.u}" ${attrs}><b class="fr-v">${valTxt(valOf(c))}</b><span class="fr-n">${esc(nameOf(c))}</span>${ab ? `<em class="fr-ab">${AB_KO[ab]}</em>` : ''}${st.includes('dbl') ? '<i class="fr-x2">×2</i>' : ''}</div>`;
   }
   function hazHTML(i, cls = '', attrs = '') {
     const h = HAZARDS[i];
-    if (ART.haz) return `<div class="fr-c fr-img ${imgCls('haz', i)} kH ${cls}" ${attrs}></div>`;
+    if (ART.haz[i]) return `<div class="fr-c fr-img ${imgCls('haz', i)} kH ${cls}" ${attrs}></div>`;
     return `<div class="fr-c fr-css kH ${cls}" ${attrs}><span class="fr-n">${esc(h.n)}</span><span class="fr-free">${h.f}</span><span class="fr-dots">${[h.g, h.y, h.r].map((v, k) => `<b class="fr-dot" style="background:${SC[k]}">${v}</b>`).join('')}</span></div>`;
   }
   function pirHTML(i, cls = '', attrs = '') {
     const p = PIRATES[i], info = hazardInfo(s || { hazDisc: [], agingStart: 0, aging: [] }, { type: 'p', i });
     const chip = (p.sp === 'aging2' || p.sp === 'rest') && s ? `<i class="fr-pchip">필요 ${info.vals[0]} · 무료 ${info.free}</i>` : '';
-    if (ART.pirate) return `<div class="fr-c fr-img fr-pir ${imgCls('pirate', i)} ${cls}" ${attrs}>${chip}</div>`;
+    if (ART.pirate[i]) return `<div class="fr-c fr-img fr-pir ${imgCls('pirate', i)} ${cls}" ${attrs}>${chip}</div>`;
     return `<div class="fr-c fr-css fr-pir kP ${cls}" ${attrs}><span class="fr-n">MARINE</span><b class="fr-v">${p.v == null ? '＊' : p.v}</b><span class="fr-free">${p.f == null ? '＊' : p.f}</span>${p.sp ? `<em class="fr-ab">${esc(PIRATE_HELP[p.sp])}</em>` : ''}${chip}</div>`;
   }
-  const backHTML = (cls = '') => (ART.back ? `<div class="fr-c fr-img ${imgCls('back', 0)} ${cls}"></div>` : `<div class="fr-c fr-css kB ${cls}"><span class="fr-n">FRIDAY</span></div>`);
+  const backHTML = (cls = '') => (ART.back[0] ? `<div class="fr-c fr-img ${imgCls('back', 0)} ${cls}"></div>` : `<div class="fr-c fr-css kB ${cls}"><span class="fr-n">FRIDAY</span></div>`);
 
   // ----- 화면 -----
+  function pileHTML(label, count, kind) {
+    const back = kind === 'rob' && count > 0 && ART.back[0] ? ' ' + imgCls('back', 0) : '';
+    return `<span class="fr-pile fr-pile-${kind} ${count ? '' : 'empty'}" title="${label} ${count}장"><i class="fr-stack${back}" aria-hidden="true"></i><span class="fr-plabel">${label}<b>${count}</b></span></span>`;
+  }
   const stepTxt = () => (s.pirateNo >= 0 || s.phase === 'pchoose' ? '해적전' : STEP_KO[s.step] + ' 단계');
   function drawHud() {
     if (!s) { hud.innerHTML = ''; return; }
     const sc = s.pirateNo >= 0 || s.phase === 'pchoose' ? '#8ecdf5' : SC[s.step];
     hud.innerHTML = `<span class="fr-step" style="--sc:${sc}"><i></i>${stepTxt()}<small>Lv${s.level}</small></span>
       <span class="fr-life" data-a="life"><b>♥ ${s.life}</b><small>예비 ${s.reserve}</small></span>
-      <span class="fr-piles"><span title="카드 더미 / 버린 더미">🂠 ${s.rob.length}/${s.robDisc.length}</span><span title="위험 더미 / 버린 더미">☠ ${s.hazDeck.length}/${s.hazDisc.length}</span><span title="노화 더미">⌛ ${s.aging.length}</span></span>
+      <span class="fr-piles">${pileHTML("뽑기", s.rob.length, "rob")}${pileHTML("버림", s.robDisc.length, "disc")}${pileHTML("위험", s.hazDeck.length, "haz")}${pileHTML("위험 버림", s.hazDisc.length, "hdisc")}${pileHTML("노화", s.aging.length, "aging")}</span>
       <span class="fr-tb"><button data-a="rules">규칙</button><button data-a="log">기록</button></span>`;
   }
   function gaugeHTML() {
@@ -553,6 +557,7 @@ function mountFriday(self, container, ctx) {
     const ph = s.phase, f = s.fight, legal = s.over ? [] : self.legalMoves(s);
     const tgt = new Set(legal.filter(m => m.t === 'tgt' || m.t === 'dest').map(m => m.u));
     let h = '';
+    main.dataset.phase = ph;
     if (ph === 'choose') {
       h += `<div class="fr-tt">위험 카드 2장 중 싸울 한 장을 고르세요 <small>(남은 한 장은 버려져요)</small></div><div class="fr-offer">${s.offer.map((i, k) => `<div class="fr-opt ${sel === k ? 'sel' : ''}" data-opt="${k}">${hazHTML(i)}<span class="fr-need">${HAZARDS[i].f} <i>무료</i> · 지금 <b style="color:${SC[s.step]}">${[HAZARDS[i].g, HAZARDS[i].y, HAZARDS[i].r][s.step]}</b></span><span class="fr-kn">얻는 카드 ▸ ${esc(HAZARDS[i].k)} ${valTxt(HAZARDS[i].kv)}${HAZARDS[i].ab ? ' · ' + AB_KO[HAZARDS[i].ab] : ''}</span></div>`).join('')}</div>`;
     } else if (ph === 'single') {
@@ -561,12 +566,12 @@ function mountFriday(self, container, ctx) {
       h += `<div class="fr-tt">최후의 대결! 먼저 맞설 해적을 고르세요 <small>(둘 다 이겨야 탈출)</small></div><div class="fr-offer pir">${s.pirates.map((i, k) => `<div class="fr-opt ${sel === k ? 'sel' : ''}" data-opt="${k}">${pirHTML(i)}${PIRATES[i].sp ? `<span class="fr-kn">${esc(PIRATE_HELP[PIRATES[i].sp])}</span>` : ''}</div>`).join('')}</div>`;
     } else if (f) {
       const href = f.ref;
-      h += `<div class="fr-hz" data-a="hz">${href.type === 'h' ? hazHTML(href.i, 'big') : pirHTML(href.i, 'big')}</div>${gaugeHTML()}`;
+      h += `<div class="fr-field"><section class="fr-encounter"><div class="fr-section-title">${f.pirate ? "해적" : "현재 위험"} <small>카드를 눌러 상세 보기</small></div><div class="fr-hz" data-a="hz">${href.type === 'h' ? hazHTML(href.i, 'big') : pirHTML(href.i, 'big')}</div>${gaugeHTML()}</section><section class="fr-hand">`;
       if (s.phase === 'lose') h += `<div class="fr-tt lose">일부러 졌어요 — 낸 생명으로 없앨 카드를 고르세요 <small>(남은 ${f.lose.budget}점 · 시작·지식 1점, 노화 2점)</small></div>`;
       else if (f.pend) h += `<div class="fr-tt pend">${pendPrompt(f.pend)}</div>`;
       const row = (label, arr, cls) => `<div class="fr-row ${cls}"><div class="fr-rl">${label}</div><div class="fr-cards">${arr.map(c => faceHTML(c, `${tgt.has(c.u) ? 'tgt' : ''} ${detail === c.u ? 'sel' : ''}`)).join('') || '<span class="fr-empty">없음</span>'}</div></div>`;
       const fl = freeLeftNow();
-      h += row(`무료 칸 <small>${f.left.length}/${f.free}${fl === 0 && f.left.length < f.free ? ' · 멈춤!' : ''}</small>`, f.left, 'left') + row(`생명으로 뽑은 카드 <small>${f.right.length}장</small>`, f.right, 'right');
+      h += row(`무료 칸 <small>${f.left.length}/${f.free}${fl === 0 && f.left.length < f.free ? ' · 멈춤!' : ''}</small>`, f.left, 'left') + row(`생명으로 뽑은 카드 <small>${f.right.length}장</small>`, f.right, 'right') + '</section></div>';
     }
     main.innerHTML = h;
   }
@@ -642,7 +647,7 @@ function mountFriday(self, container, ctx) {
   const rectOf = sel2 => { const e = container.querySelector(sel2); return e ? fx.rect(e) : null; };
   function step(m) {
     if (lock || s.over) return;
-    const deckRect = rectOf('.fr-piles span');
+    const deckRect = rectOf('.fr-pile-rob .fr-stack');
     const wasFight = s.fight ? { hz: s.fight.ref } : null; void wasFight;
     self.applyMove(s, m, rng); sel = null; detail = null; sortSel = []; ov._sort = null;
     const E = s.ev.slice(); save();
@@ -801,4 +806,103 @@ const CSS = `
 .g-friday .fr-log div{padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px}.g-friday .fr-log .good{color:#8de7a0}.g-friday .fr-log .bad{color:#ff9c8f}
 .g-friday .fr-toast{position:absolute;left:50%;top:54px;transform:translateX(-50%);max-width:90%;padding:7px 14px;border-radius:18px;background:rgba(0,0,0,.78);font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:8;text-align:center}
 .g-friday .fr-toast.show{opacity:1}.g-friday .fr-toast.good{border:1px solid #6fe08a}.g-friday .fr-toast.bad{border:1px solid #ff9c8f}
+
+/* v1.1 — 가로 카드 원본 비율을 보존하는 반응형 테이블 */
+.g-friday{height:calc(100vh - 12px);height:calc(100dvh - 12px - env(safe-area-inset-bottom));min-height:0;border-radius:12px;container-type:inline-size}
+.g-friday .fr-hud{flex:none;gap:8px 12px;padding:8px 46px 8px 12px;min-width:0}
+.g-friday .fr-tb button{min-height:44px;padding:5px 10px}
+.g-friday .fr-life{min-height:34px;align-items:center;white-space:nowrap}
+.g-friday .fr-piles{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;margin:0;min-width:0;opacity:1}
+.g-friday .fr-pile{display:flex;align-items:center;gap:6px;min-width:0}
+.g-friday .fr-stack{position:relative;display:block;flex:none;width:32px;aspect-ratio:5/7;border:1px solid #c4cddd88;border-radius:4px;background:repeating-linear-gradient(135deg,#344d59 0 4px,#1b303d 4px 8px);background-size:100% 100%;box-shadow:2px 2px 0 #c4cddd77,4px 4px 0 #16242e,5px 5px 0 #c4cddd44}
+.g-friday .fr-pile-haz .fr-stack,.g-friday .fr-pile-hdisc .fr-stack{background-color:#6a682c;background-image:repeating-linear-gradient(135deg,#7b753e 0 4px,#414223 4px 8px)}
+.g-friday .fr-pile-aging .fr-stack{background-image:repeating-linear-gradient(135deg,#694d79 0 4px,#422b52 4px 8px)}
+.g-friday .fr-pile.empty .fr-stack{opacity:.3;box-shadow:none;border-style:dashed;background-image:none;background-color:transparent}
+.g-friday .fr-plabel{display:grid;gap:2px;font-size:11px;line-height:1.1;white-space:nowrap;color:#c0d3d7}
+.g-friday .fr-plabel b{font:700 18px/1 var(--fd,system-ui);color:#fff}
+.g-friday .fr-main{min-height:0;min-width:0;padding:12px;overflow-x:hidden;overscroll-behavior:contain}
+.g-friday .fr-dock{flex:none;gap:10px;padding:8px 12px;min-width:0}
+.g-friday .fr-btn{min-width:0;font-size:15px;min-height:50px}
+.g-friday .fr-tt{text-align:center;line-height:1.4;font-size:15px}
+.g-friday .fr-offer{justify-content:center;align-items:stretch;gap:12px;margin:12px auto 0;width:100%}
+.g-friday .fr-offer .fr-opt{max-width:560px;padding:8px;cursor:pointer;display:flex;flex-direction:column;gap:5px;border-color:#ffffff16}
+.g-friday .fr-offer.one .fr-opt{width:min(100%,560px);max-width:100%}
+.g-friday .fr-need,.g-friday .fr-kn{line-height:1.35;overflow-wrap:anywhere}
+.g-friday .fr-need{font-size:14px}.g-friday .fr-kn{font-size:12px}
+.g-friday .fr-field{display:grid;gap:12px;min-width:0}
+.g-friday .fr-encounter,.g-friday .fr-hand{min-width:0}
+.g-friday .fr-encounter{display:grid;gap:8px;align-content:start}
+.g-friday .fr-section-title{font-size:15px;font-weight:700}
+.g-friday .fr-section-title small{font-size:11px;font-weight:400;opacity:.72}
+.g-friday .fr-hz{margin:0;cursor:pointer}
+.g-friday .fr-hz .fr-c{width:100%;max-width:420px}
+.g-friday .fr-gauge{margin:0;padding:9px 12px}
+.g-friday .fr-gnum b{font-family:var(--fd,system-ui);font-size:28px}
+.g-friday .fr-row{padding:10px;border:1px solid #ffffff20;border-radius:12px;background:#061a2480;margin-bottom:10px}
+.g-friday .fr-rl{font-size:14px;margin-bottom:8px}
+.g-friday .fr-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-height:60px;align-items:start}
+.g-friday .fr-empty{grid-column:1/-1;display:grid;place-items:center;min-height:52px;border:1px dashed #ffffff30;border-radius:8px}
+.g-friday .fr-c{min-width:0}
+.g-friday .fr-c[data-u]{cursor:pointer}
+.g-friday .fr-c.used{transform:none;filter:brightness(.65)}
+.g-friday .fr-c.used:not(.down)::after{content:'사용 완료';position:absolute;bottom:3px;right:3px;padding:3px 5px;border-radius:4px;background:#000c;color:white;font-size:11px;font-weight:700}
+.g-friday .fr-c.tgt{animation:none;outline-offset:-2px}
+.g-friday .fr-sheet{max-width:680px}
+.g-friday .fr-toast{top:auto;bottom:72px;width:max-content;max-width:90%}
+@container (min-width: 760px){
+  .g-friday .fr-hud{padding:12px 52px 12px 18px;font-size:15px;gap:16px}
+  .g-friday .fr-life b{font-size:23px}
+  .g-friday .fr-piles{gap:clamp(10px,2cqw,34px)}
+  .g-friday .fr-stack{width:clamp(32px,3.6cqw,58px)}
+  .g-friday .fr-plabel{font-size:13px}.g-friday .fr-plabel b{font-size:25px}
+  .g-friday .fr-main{padding:clamp(14px,1.6cqw,32px)}
+  .g-friday .fr-main[data-phase="choose"],.g-friday .fr-main[data-phase="single"],.g-friday .fr-main[data-phase="pchoose"]{display:flex;flex-direction:column;justify-content:safe center}
+  .g-friday .fr-tt{font-size:clamp(16px,1.4cqw,25px)}
+  .g-friday .fr-offer{gap:clamp(16px,2.2cqw,40px)}
+  .g-friday .fr-offer .fr-opt{max-width:min(42cqw,700px);padding:12px}
+  .g-friday .fr-offer.one .fr-opt{max-width:min(52cqw,760px)}
+  .g-friday .fr-need{font-size:clamp(16px,1.2cqw,22px)}.g-friday .fr-kn{font-size:clamp(14px,1cqw,19px)}
+  .g-friday .fr-field{grid-template-columns:minmax(0,30fr) minmax(0,70fr);gap:clamp(14px,1.6cqw,32px);min-height:100%;align-items:start}
+  .g-friday .fr-encounter{position:sticky;top:0;padding:14px;border:1px solid #ffffff22;border-radius:14px;background:#061a2480}
+  .g-friday .fr-hz .fr-c{max-width:none}
+  .g-friday .fr-hand{display:grid;align-content:start;gap:12px;min-height:100%}
+  .g-friday .fr-row{padding:clamp(12px,1.1cqw,24px);margin:0;min-height:clamp(160px,16cqw,340px)}
+  .g-friday .fr-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(130px,13cqw,300px)),1fr));gap:clamp(10px,1cqw,20px)}
+  .g-friday .fr-rl{font-size:clamp(15px,1.2cqw,22px)}
+  .g-friday .fr-c .fr-v{font-size:clamp(18px,1.5cqw,30px);width:clamp(34px,3cqw,54px);height:clamp(34px,3cqw,54px)}
+  .g-friday .fr-css .fr-n{font-size:clamp(12px,1cqw,18px);left:clamp(46px,3.8cqw,70px)}
+  .g-friday .fr-css .fr-ab{font-size:clamp(12px,1cqw,18px)}
+  .g-friday .fr-dock{justify-content:center;padding:12px 18px}
+  .g-friday .fr-dock .fr-btn{max-width:600px;min-height:60px;font-size:clamp(16px,1.3cqw,23px)}
+  .g-friday .fr-btn small{font-size:13px}
+  .g-friday .fr-ov{align-items:center;padding:16px}
+  .g-friday .fr-sheet{border:1px solid #ffffff40;border-top:2px solid var(--acc);border-radius:16px;padding:24px}
+  .g-friday .fr-dcard .fr-c{width:min(85%,480px)}
+}
+@container (max-width: 759px){
+  .g-friday .fr-hud{display:grid;grid-template-columns:1fr auto auto;gap:4px 7px;padding:6px 42px 7px 8px}
+  .g-friday .fr-piles{grid-row:2;grid-column:1/-1;justify-content:space-between;padding:3px 0;gap:4px}
+  .g-friday .fr-tb{gap:3px}.g-friday .fr-tb button{font-size:11px;padding:2px 6px}
+  .g-friday .fr-stack{width:19px}
+  .g-friday .fr-pile{gap:4px}.g-friday .fr-plabel{font-size:9px}.g-friday .fr-plabel b{font-size:15px}
+  .g-friday .fr-main{padding:8px}
+  .g-friday .fr-offer{gap:8px;margin-top:8px}
+  .g-friday .fr-offer .fr-opt{padding:4px}
+  .g-friday .fr-hz .fr-c{width:min(66%,280px)}
+  .g-friday .fr-section-title{font-size:13px}
+  .g-friday .fr-gauge{padding:6px 10px}
+  .g-friday .fr-gnum b{font-size:23px}
+  .g-friday .fr-row{padding:7px;margin-bottom:7px}
+  .g-friday .fr-cards{gap:7px}
+  .g-friday .fr-btn{font-size:14px}
+  .g-friday .fr-dock{padding:6px 8px}
+}
+@container (max-width: 340px){
+  .g-friday .fr-hud{grid-template-columns:1fr auto; padding-right:40px}
+  .g-friday .fr-piles{grid-row:3}
+  .g-friday .fr-tb{grid-row:2;grid-column:1/-1}
+  .g-friday .fr-pile{flex-direction:column;gap:3px}
+  .g-friday .fr-plabel{text-align:center}
+}
+@media (prefers-reduced-motion:reduce){.g-friday .fr-c,.g-friday .fr-bar i{transition:none}}
 `;
