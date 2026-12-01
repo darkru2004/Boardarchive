@@ -109,5 +109,7 @@
 - **알려진 깨짐(내 변경 아님)**: `tests/browser.test.py`가 노땡스 부활(1.9.0 → 2.1) 이후 73줄에서 멈춤(옛 노땡스 화면·버전 기준). 노땡스 방에서 고칠 일.
 - 테스트: `tests/netplay.test.mjs` 11/11(신규) · `tests/netplay.browser.py` 7/7(신규: 아카이브 두 개 + 가짜 중계 + 실제 WebRTC, 크롬 옵션 `--allow-loopback-in-peer-connection --disable-features=WebRtcHideLocalIpsWithMdns`) · 우노 12/12 + 브라우저 10/10 · 폭발 고양이 13/13 + 브라우저 10/10 · 코어 · 호환 18/18 · 자산 24/24 · pkg-link 10/10 · multiplayer 통과.
 - **폰 확인**(사용자): 아카이브가 깔린 기기 두 대(같은 Wi-Fi) → 한 대에서 우노 > 3인 > "Wi-Fi 방 만들기" → 다른 기기 홈 > "Wi-Fi 참가"에 번호 → 한 판 끝까지.
-- **다음**: ① 리본에서 참가(리본 lock 커밋 올리고 `files`에 `core/netplay.js`·`src/netroom.js`·`src/netguest.js`·`games/uno.js`·`core/rng.js` 등 추가, 손님 탭에 "Wi-Fi 참가" 붙이기 — `netguest.js`로 같은 우노 화면) ② 폭발 고양이에 `viewFor`·`ctx.net`(무효화 창이 남의 차례에도 뜨므로 우노보다 할 일 많음) ③ 그다음 패키지 카드·`ek-/uno-package.js` 정리 ④ 손님 2~3명 방, 끊김 후 다시 붙기.
+- **리본 참가 ✅**(리본 `55b967b`): lock → `4dc7dd3`, files에 `core/rng.js`·`core/netplay.js`·`src/netroom.js`·`src/netguest.js`·`games/index.json`·`games/uno.js` 추가. 보드게임 탭 맨 위 "아빠 방에 들어가기 (Wi-Fi)"(6자리 → 같은 우노 화면을 전체 화면으로, 방장은 "아빠"로 보임, 끝나면 순위 창). 리본에 파일이 없는 게임의 방이면 양쪽에 업데이트 안내(`joinRoom`의 `has`). 리본 시험 `tests/board.browser.py` 9/9(신규: 아카이브 방장 ↔ 리본 손님 실제 WebRTC로 우노 끝까지, 패키지 카드 id `-wifi` 반영). **새 게임에 Wi-Fi를 붙이면 리본 lock의 commit을 올리고 `files`에 `games/<파일>`을 추가해야 리본에서 할 수 있음.**
+- **폰 확인 2**(사용자): 리본 앱을 완전히 닫았다 열기 → 보드게임 탭 "아빠 방에 들어가기" → 아빠 아카이브 우노 Wi-Fi 방 번호.
+- **다음**: ① ~~리본에서 참가~~ ✅ ② 폭발 고양이에 `viewFor`·`ctx.net`(무효화 창이 남의 차례에도 뜨므로 우노보다 할 일 많음) ③ 그다음 패키지 카드·`ek-/uno-package.js` 정리 ④ 손님 2~3명 방, 끊김 후 다시 붙기.
 
