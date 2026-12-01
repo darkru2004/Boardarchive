@@ -113,6 +113,12 @@ function view(s, seat, x = {}) {
 
 // Wi-Fi 공용 규격: viewFor(방장이 publish한 것, 자리). 방장은 { s: 상태, x: 화면용 덧붙임 }을 publish한다(맨 상태를 줘도 됨).
 function viewFor(st, seat) { const w = st && st.s && st.s.rows ? st : { s: st, x: {} }; return view(w.s, seat, w.x || {}); }
+// A round/trick token prevents a late input from being applied to the next trick.
+function remoteMoveOK(s, seat, a, pending, pendPlace) {
+  if (!a || !Number.isInteger(seat) || seat < 0 || seat >= s.n || a.round !== s.round || a.trick !== s.trick) return false;
+  if (a.type === 'choose') return s.phase === 'choose' && Number.isInteger(a.card) && s.chosen[seat] == null && pending[seat] == null && s.hands[seat].includes(a.card);
+  return a.type === 'place' && s.phase === 'resolve' && s.queue[0]?.seat === seat && a.card === s.queue[0].card && pendPlace[seat] == null && Number.isInteger(a.row) && legalMoves(s).some(x => x.row === a.row);
+}
 
 // ---------- 화면 ----------
 // 혼자(봇과) · Wi-Fi 방장 · Wi-Fi 손님 세 가지가 같은 그리기 코드를 쓴다.
@@ -120,7 +126,7 @@ function viewFor(st, seat) { const w = st && st.s && st.s.rows ? st : { s: st, x
 //  - 손님: 방장이 보낸 view(ctx.net.view / on('view'))만 그리고, 수는 ctx.net.move()로 보낸다.
 function mount(container, ctx) {
   const self = this, net = ctx.net || null, guest = !!net && net.role === 'guest', host = !!net && net.role === 'host';
-  const players = ctx.players, me = players.findIndex(p => p.human), th = ctx.theme || {};
+  const players = ctx.players, me = guest ? net.seat : players.findIndex(p => p.human), th = ctx.theme || {};
   const timers = new Set();
   let dead = false, finished = false, busy = true, selected = null, material = () => {}, tick = false;
   const offs = [];
@@ -143,7 +149,7 @@ function mount(container, ctx) {
   const events = [], speech = {}, logs = [];
   const remote = host ? net.remoteSeats[0] : -1;
   const isBot = i => !players[i].human && !(players[i].remote && !(host && !net.isRemote(i)));   // 방장 쪽: 끊긴 손님 자리는 봇이 대신 둔다
-  let resend = null;   // 손님: 방장이 받지 않은 수(그 사이 판이 바뀜) → 다음 화면에서 다시 보낸다
+  let resend = null;   // 손님: 전송 시점 rev와 라운드/트릭을 함께 기록한다.
   const log = t => { logs.push(t); if (logs.length > 40) logs.shift(); };
   const ev = o => { events.push({ seq: ++seq, ...o }); if (events.length > 12) events.shift(); };
   const extras = () => ({ pending, events: events.slice(), speech: { ...speech }, log: logs.slice(-16), gone });
@@ -220,7 +226,7 @@ function mount(container, ctx) {
     }
 
     reveal.scrollLeft = revealScroll;
-    const canTake = low && head.seat === v.you && (guest || !busy);
+    const canTake = low && head.seat === v.you && (guest ? !net.lost && !resend : !busy);
     board.replaceChildren(...v.rows.map((r, i) => {
       const row = e('div', 'sn-row' + (r.length === 5 ? ' sn-full' : '') + (canTake ? ' sn-pickable' : '')); row.dataset.row = i;
       const info = e('div', 'sn-rowinfo'); info.append(e('b', '', `${i + 1}열`), e('small', '', `+${penalty(r)}`)); row.append(info);
@@ -229,7 +235,7 @@ function mount(container, ctx) {
       return row;
     }));
 
-    const canPick = v.phase === 'choose' && myPick == null && !finished;
+    const canPick = v.phase === 'choose' && myPick == null && !finished && !(guest && net.lost);
     if (selected != null && !v.hand.includes(selected)) selected = null;
     const handScroll = hand.scrollLeft;
     hand.replaceChildren(...v.hand.map(n => {
@@ -241,7 +247,7 @@ function mount(container, ctx) {
     material = fx.material([...hand.children], { kind: 'glare' });
 
     const waitHuman = v.phase === 'choose' ? players.map((x, i) => i).filter(i => i !== v.you && !v.chose[i] && players[i] && (players[i].remote || players[i].human) && !(host && !net.isRemote(i) && players[i].remote)) : [];
-    status.textContent = v.phase === 'over' ? '게임 종료'
+    status.textContent = guest && net.lost && !v.over ? '방장과 연결이 끊겼어요.' : v.phase === 'over' ? '게임 종료'
       : v.phase === 'round' ? (guest ? `ROUND ${v.round} 정산 · 방장이 다음 라운드를 시작해요` : `ROUND ${v.round} 정산 — 다음 라운드를 시작하세요`)
       : low && head.seat === v.you ? `${head.card}번이 모든 줄보다 작아요. 가져갈 줄을 고르세요.`
       : low ? `${name(head.seat)}이(가) 가져갈 줄을 고르는 중…`
@@ -270,7 +276,10 @@ function mount(container, ctx) {
     if (guest) {
       if (!V || V.phase !== 'choose' || V.myChoice != null || guestPend != null || !V.hand.includes(card)) return;
       const from = fx.rect(q(`.sn-hand [data-card="${card}"]`));
-      if (net.move({ type: 'choose', card })) { guestPend = card; resend = { type: 'choose', card }; draw(V); scene('play', { from, to: q(`.sn-revealitem[data-seat="${V.you}"] .sn-card`), power: 1, mine: true }); }
+      if (net.lost) return;
+      guestPend = card;
+      sendGuest({ type: 'choose', card, round: V.round, trick: V.trick });
+      draw(V); scene('play', { from, to: q(`.sn-revealitem[data-seat="${V.you}"] .sn-card`), power: 1, mine: true });
       return;
     }
     if (s.phase !== 'choose' || s.chosen[me] != null || pending[me] != null || !s.hands[me].includes(card)) return;
@@ -281,7 +290,10 @@ function mount(container, ctx) {
   }
   function place(row) {
     if (dead || finished) return;
-    if (guest) { resend = { type: 'place', row }; net.move(resend); return; }
+    if (guest) {
+      if (net.lost || resend || V?.phase !== 'resolve' || V.queue[0]?.seat !== V.you || target(V.rows,V.queue[0].card)>=0 || !Number.isInteger(row) || row<0 || row>3) return;
+      sendGuest({ type: 'place', row, card: V.queue[0].card, round: V.round, trick: V.trick }); draw(V); return;
+    }
     act({ type: 'place', row });
   }
 
@@ -354,7 +366,7 @@ function mount(container, ctx) {
     if (finished) return; finished = true;
     const r = self.result(s), won = r.ranking.find(x => x.seat === me)?.rank === 1;
     const top = r.ranking.find(x => x.rank === 1 && !players[x.seat].human && !players[x.seat].remote); if (top) say(top.seat, 'win', null);
-    publish(); draw(localView());
+    publish(); if (host) net.end(r); draw(localView());
     scene('roundEnd', { text: `ROUND ${s.round} 정산` });
     later(() => { scene(won ? 'win' : 'lose', { el: q(`.sn-seat[data-seat="${me}"]`) }); later(() => ctx.finish(r), 1300); }, 700);
   }
@@ -373,16 +385,24 @@ function mount(container, ctx) {
     } else if (x.t === 'next') scene('deal', { from: q('.sn-deck .sn-card'), els: [...board.querySelectorAll('.sn-card'), ...hand.children], flip: true });
     if (v.phase === 'round' && x.t === 'place') scene('roundEnd', { text: `ROUND ${v.round} 정산` });
   }
-  function onView(v) {
-    if (dead) return;
+  function sendGuest(m) {
+    resend = { m, rev: net.rev, retry: false };
+    if (!net.move(m)) { resend = null; guestPend = null; }
+  }
+  function onView(v, rev) {
+    if (dead || !v) return;
     const prev = V; V = v;
-    if (!v) return;
-    if (resend && resend.retry) {   // 받지 않은 수: 아직 둘 수 있으면 새 화면 기준으로 다시
-      const { retry, ...r } = resend; resend = null;
-      if (r.type === 'choose' && v.phase === 'choose' && v.myChoice == null && v.hand.includes(r.card)) { resend = r; net.move(r); }
-      else if (r.type === 'place' && v.phase === 'resolve' && v.queue[0] && v.queue[0].seat === v.you) { resend = r; net.move(r); }
-      else if (r.type === 'choose') guestPend = null;
-    } else if (resend && ((resend.type === 'choose' && v.myChoice != null) || (resend.type === 'place' && !(v.queue[0] && v.queue[0].seat === v.you)))) resend = null;
+    if (resend) {
+      const {m, rev: sent, retry} = resend;
+      const sameTrick = m.round === v.round && m.trick === v.trick;
+      const legal = sameTrick && (m.type === 'choose' ? v.phase === 'choose' && v.myChoice == null && v.hand.includes(m.card) : v.phase === 'resolve' && v.queue[0]?.seat === v.you && v.queue[0]?.card === m.card);
+      if (!legal) { resend = null; guestPend = null; }
+      else if (retry) {
+        resend = null;
+        if (rev > sent && !net.lost) { sendGuest(m); return; }
+        guestPend = null;
+      }
+    }
     if (guestPend != null && (v.myChoice != null || v.phase !== 'choose' || (prev && (v.trick !== prev.trick || v.round !== prev.round)))) guestPend = null;
     if (!prev) { draw(V); return; }
     draw(V); playEvents(V, prev);
@@ -398,19 +418,19 @@ function mount(container, ctx) {
 
   // ----- 시작 -----
   if (guest) {
-    V = net.view; lastSeq = Math.max(0, ...(V.events || []).map(x => x.seq));
-    offs.push(net.on('view', onView), net.on('reject', () => { if (resend) resend.retry = true; }), net.on('lost', () => { if (!dead) draw(V); }),
+    V = net.view; lastSeq = Math.max(0, ...(V?.events || []).map(x => x.seq));
+    offs.push(net.on('view', onView), net.on('reject', () => { if (resend) resend.retry = true; }), net.on('lost', () => { resend = null; guestPend = null; if (!dead) draw(V); }),
       net.on('end', r => { if (!finished && !dead) { finished = true; draw(V); later(() => ctx.finish(r), 900); } }));
-    busy = false; if (V) draw(V);
-    scene('deal', { from: q('.sn-deck .sn-card'), els: [...board.querySelectorAll('.sn-card'), ...hand.children], flip: true });
+    busy = false; if (V) draw(V); else status.textContent = '방장 화면을 기다리는 중…';
+    if (V) scene('deal', { from: q('.sn-deck .sn-card'), els: [...board.querySelectorAll('.sn-card'), ...hand.children], flip: true });
   } else {
     s = self.newGame({ players, rng: ctx.rng });
     if (host) {
       // 손님 행동: 방장 게임이 합법 여부를 검사한다(자리 = 손님 자리로 고정, 다른 자리 행동은 받지 않는다)
       offs.push(net.onMove((seat, a) => {
-        if (dead || finished || !a || !players[seat] || !players[seat].remote) return false;
-        if (a.type === 'choose' && s.phase === 'choose' && Number.isInteger(a.card) && s.chosen[seat] == null && pending[seat] == null && s.hands[seat].includes(a.card)) { pending[seat] = a.card; refresh(); pump(); return true; }
-        if (a.type === 'place' && s.phase === 'resolve' && s.queue[0] && s.queue[0].seat === seat && Number.isInteger(a.row) && legalMoves(s).some(x => x.row === a.row)) { pendPlace[seat] = a.row; pump(); return true; }
+        if (dead || finished || !net.isRemote(seat) || !remoteMoveOK(s, seat, a, pending, pendPlace)) return false;
+        if (a.type === 'choose') { pending[seat] = a.card; refresh(); pump(); return true; }
+        if (a.type === 'place') { pendPlace[seat] = a.row; pump(); return true; }
         return false;   // 맞지 않는 수(늦게 온 것 등) → 손님에게 reject + 최신 화면
       }), net.on('lost', () => { if (dead) return; gone = true; refresh(); pump(); }));
       log(`Wi-Fi 대전 · ${name(remote)} 참가`);
@@ -431,4 +451,4 @@ function mount(container, ctx) {
 
 const CSS=".g-six-nimmt{box-sizing:border-box;color:#f7ead1;font-family:var(--fk);background:radial-gradient(ellipse at top,var(--sn-table),var(--sn-table2));background-size:cover;background-position:center;border-radius:14px;padding:clamp(8px,1.4vw,24px);min-height:calc(100dvh - 36px);display:flex;flex-direction:column;gap:10px;align-items:stretch}.g-six-nimmt *{box-sizing:border-box}.g-six-nimmt .sn-header{display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:4px 0 4px 38px;color:#e6c68e}.g-six-nimmt .sn-deck{display:flex;align-items:center;gap:5px}.g-six-nimmt .sn-deck .sn-card{width:26px;height:36px;font-size:14px}.g-six-nimmt .sn-header strong{font:700 20px var(--fd);color:var(--sn-accent)}.g-six-nimmt .sn-seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px}.g-six-nimmt .sn-seat{position:relative;display:flex;gap:6px;align-items:center;padding:7px;border:1px solid #ffffff25;background:#081a17aa;border-radius:9px;min-width:0}.g-six-nimmt .sn-seat.sn-me,.g-six-nimmt .sn-seat.sn-active{border-color:var(--sn-accent)}.g-six-nimmt .sn-seattext{display:flex;flex-direction:column;min-width:0;flex:1}.g-six-nimmt .sn-seattext b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.g-six-nimmt small{font-size:10px;color:#dfd0b4}.g-six-nimmt .sn-pile{font-size:10px;color:#e7c68e;white-space:nowrap}.g-six-nimmt .sn-score{font:700 23px var(--fd);color:#f4b66e}.g-six-nimmt .sn-speech{position:absolute;top:100%;left:0;z-index:6;background:#f7e5b7;color:#30271a;padding:6px;border-radius:7px;font-size:12px;max-width:160px;box-shadow:0 3px 12px #0007}.g-six-nimmt .sn-reveal{display:flex;justify-content:center;gap:8px;overflow-x:auto;padding:4px 0;min-height:78px}.g-six-nimmt .sn-revealitem{display:flex;flex-direction:column;align-items:center;flex:0 0 43px;gap:2px;min-width:0}.g-six-nimmt .sn-revealitem small{white-space:nowrap;max-width:54px;overflow:hidden;text-overflow:ellipsis}.g-six-nimmt .sn-revealitem .sn-card,.g-six-nimmt .sn-wait{width:42px;aspect-ratio:5/7}.g-six-nimmt .sn-wait{display:grid;place-items:center;border:1px dashed #b7c4ab55;border-radius:6px}.g-six-nimmt .sn-done{opacity:.45}.g-six-nimmt .sn-board{display:grid;gap:clamp(4px,1vh,12px);width:min(100%,850px);margin:auto;flex:1;align-content:center}.g-six-nimmt .sn-row{position:relative;display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid #d8c69a35;background:#071e194f;border-radius:10px}.g-six-nimmt .sn-row.sn-full{border-color:#e99854;background:#77412b55}.g-six-nimmt .sn-rowinfo{display:flex;flex-direction:column;align-items:center;flex:0 0 34px}.g-six-nimmt .sn-rowinfo b{font:700 16px var(--fd)}.g-six-nimmt .sn-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1vw,12px);flex:1;max-width:650px}.g-six-nimmt .sn-card,.g-six-nimmt .sn-empty{position:relative;aspect-ratio:5/7;width:100%;min-width:0;max-height:clamp(52px,12vh,145px);border-radius:7px}.g-six-nimmt .sn-card{display:flex;flex-direction:column;justify-content:center;align-items:center;background:linear-gradient(145deg,#fff8e1,#e7d4a7);border:2px solid #a99a76;color:#242c31;box-shadow:0 3px 6px #0006;overflow:hidden;padding:2px;container-type:inline-size;line-height:1}.g-six-nimmt .sn-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.g-six-nimmt .sn-num{font:900 clamp(14px,42cqw,48px) var(--fd)}.g-six-nimmt .sn-corner{position:absolute;left:4px;top:4px;font:700 clamp(8px,18cqw,15px) var(--fd)}.g-six-nimmt .sn-bulls{color:#86452c;font-size:clamp(6px,10cqw,12px);letter-spacing:-1px;margin-top:5px}.g-six-nimmt .sn-tone-2{background:#d4eaf0;border-color:#70a5b0}.g-six-nimmt .sn-tone-3{background:#e6efd0;border-color:#87a65f}.g-six-nimmt .sn-tone-5{background:#f5d0c3;border-color:#cb7253}.g-six-nimmt .sn-tone-7{background:#f5cd75;border-color:#e58a37}.g-six-nimmt .sn-back{background:repeating-linear-gradient(45deg,#802c2b,#802c2b 5px,#542c35 5px,#542c35 10px);color:#fff1ca;font:900 22px var(--fd)}.g-six-nimmt .sn-empty{display:grid;place-items:center;border:1px dashed #ddd0a73b;color:#e8dbb944;font:700 20px var(--fd)}.g-six-nimmt button{font-family:var(--fk);cursor:pointer}.g-six-nimmt button:disabled{cursor:default}.g-six-nimmt .sn-rowtake,.g-six-nimmt .sn-confirm{min-height:44px;border:1px solid #f2cb78;background:#f4c877;color:#322315;font-weight:800;border-radius:8px;padding:7px 12px}.g-six-nimmt .sn-rowtake{position:absolute;right:8px;z-index:2}.g-six-nimmt .sn-rowtake[hidden]{display:none}.g-six-nimmt .sn-status{text-align:center;font-weight:700;font-size:14px;min-height:20px;color:var(--sn-accent)}.g-six-nimmt .sn-hand{display:flex;justify-content:center;gap:clamp(3px,.7vw,10px);overflow-x:auto;padding:6px 2px;min-height:50px}.g-six-nimmt .sn-hand .sn-card{flex:0 0 clamp(48px,7vw,100px);width:clamp(48px,7vw,100px);min-height:44px}.g-six-nimmt .sn-hand .sn-selected{border-color:#fff5a7;outline:3px solid var(--sn-accent);box-shadow:0 0 12px #ffca64}.g-six-nimmt .sn-actions{display:flex;justify-content:center}.g-six-nimmt .sn-confirm{min-width:160px}.g-six-nimmt .sn-confirm:disabled{opacity:.45}.g-six-nimmt .sn-log{font-size:12px;background:#122b24aa;padding:6px 9px;border-radius:8px;color:#e4d5b9}.g-six-nimmt .sn-logline{padding:2px 0}.g-six-nimmt .sn-log summary{cursor:pointer}.g-six-nimmt .sn-art{background:#f7ead1}.g-six-nimmt .sn-reveal:has(.sn-revealitem:nth-child(7)),.g-six-nimmt .sn-hand:has(.sn-card:nth-child(8)){justify-content:safe center}.g-six-nimmt .sn-hdrinfo{display:flex;gap:6px;align-items:center}.g-six-nimmt .sn-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:#2f7d63;color:#eafff6;font-weight:800}.g-six-nimmt .sn-tag.sn-off{background:#8a3b2b}.g-six-nimmt .sn-wifi{font-style:normal;font-size:9px;color:#9fe3c6;margin-left:3px}.g-six-nimmt .sn-seat.sn-waiting{animation:snWait 1.4s ease-in-out infinite}@keyframes snWait{50%{box-shadow:0 0 0 2px #9fe3c6aa,0 0 14px #9fe3c655}}.g-six-nimmt .sn-mine{outline:2px solid var(--sn-accent)}.g-six-nimmt .sn-row.sn-pickable{border-color:var(--sn-accent);box-shadow:0 0 12px #f0bc6555}.g-six-nimmt .sn-status.sn-alert{color:#ffd38a;text-shadow:0 0 8px #f0bc6588}.g-six-nimmt .sn-hand .sn-card:not(:disabled):hover{border-color:#fff5a7}@media(min-width:1600px){.g-six-nimmt .sn-hand .sn-card{flex-basis:clamp(80px,6vw,140px);width:clamp(80px,6vw,140px)}.g-six-nimmt .sn-board{width:min(100%,1100px)}.g-six-nimmt .sn-cards{max-width:900px}.g-six-nimmt .sn-revealitem{flex-basis:64px}.g-six-nimmt .sn-revealitem .sn-card,.g-six-nimmt .sn-wait{width:62px}}@media(max-width:600px){.g-six-nimmt{gap:6px;min-height:calc(100dvh - 24px);padding:8px}.g-six-nimmt .sn-seats{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.g-six-nimmt .sn-seat{padding:4px;gap:3px}.g-six-nimmt .sn-seat img{max-width:24px}.g-six-nimmt .sn-seattext b{font-size:10px}.g-six-nimmt .sn-seattext small{font-size:9px}.g-six-nimmt .sn-pile{display:none}.g-six-nimmt .sn-score{font-size:17px}.g-six-nimmt .sn-row{padding:4px;gap:4px}.g-six-nimmt .sn-rowinfo{flex-basis:25px}.g-six-nimmt .sn-cards{gap:4px}.g-six-nimmt .sn-card,.g-six-nimmt .sn-empty{max-height:76px}.g-six-nimmt .sn-hand{justify-content:safe center}.g-six-nimmt .sn-hand .sn-card{flex-basis:48px;width:48px}.g-six-nimmt .sn-reveal{justify-content:safe center}.g-six-nimmt .sn-deck small{display:none}}.g-six-nimmt .sn-seat.sn-remote{border-left:3px solid #d0703a}@media(max-width:600px){.g-six-nimmt .sn-card,.g-six-nimmt .sn-empty{max-height:62px}.g-six-nimmt .sn-reveal{min-height:64px}.g-six-nimmt .sn-revealitem .sn-card,.g-six-nimmt .sn-wait{width:36px}.g-six-nimmt .sn-revealitem{flex-basis:38px}.g-six-nimmt .sn-empty{font-size:14px}.g-six-nimmt .sn-log{order:9}}@media(min-width:1000px) and (min-height:600px){.g-six-nimmt{display:grid;grid-template-columns:minmax(230px,17vw) 1fr auto;grid-template-rows:auto auto 1fr auto auto;grid-template-areas:'head head head' 'seats reveal reveal' 'seats board board' 'seats status actions' 'log hand hand';column-gap:clamp(12px,1.6vw,40px);row-gap:clamp(4px,.8vh,16px);min-height:calc(100dvh - 76px)}.g-six-nimmt .sn-header{grid-area:head;font-size:clamp(12px,.75vw,22px)}.g-six-nimmt .sn-header strong{font-size:clamp(20px,1.4vw,40px)}.g-six-nimmt .sn-seats{grid-area:seats;grid-template-columns:1fr;align-content:start;gap:clamp(5px,.6vh,12px)}.g-six-nimmt .sn-seat{padding:clamp(6px,.6vw,14px)}.g-six-nimmt .sn-seattext b{font-size:clamp(13px,.8vw,24px)}.g-six-nimmt .sn-seattext small{font-size:clamp(10px,.6vw,18px)}.g-six-nimmt .sn-score{font-size:clamp(23px,1.5vw,44px)}.g-six-nimmt .sn-speech{left:auto;right:-8px;top:50%;transform:translate(100%,-50%);max-width:240px;font-size:clamp(12px,.75vw,20px)}.g-six-nimmt .sn-reveal{grid-area:reveal;min-height:calc(min(8vh,170px) + 20px)}.g-six-nimmt .sn-revealitem{flex-basis:auto}.g-six-nimmt .sn-revealitem .sn-card,.g-six-nimmt .sn-wait{width:auto;height:min(8vh,170px);max-height:none}.g-six-nimmt .sn-revealitem small{max-width:9em;font-size:clamp(10px,.6vw,18px)}.g-six-nimmt .sn-board{grid-area:board;width:auto;margin:0;justify-content:center;align-content:center}.g-six-nimmt .sn-row{padding:clamp(4px,.4vw,12px) clamp(8px,.7vw,18px)}.g-six-nimmt .sn-rowinfo{flex-basis:clamp(34px,2.6vw,80px)}.g-six-nimmt .sn-rowinfo b{font-size:clamp(16px,1vw,30px)}.g-six-nimmt .sn-cards{display:flex;max-width:none;gap:clamp(6px,.6vw,16px)}.g-six-nimmt .sn-cards .sn-card,.g-six-nimmt .sn-cards .sn-empty{width:auto;height:min(10.5vh,230px);max-height:none}.g-six-nimmt .sn-rowtake{font-size:clamp(14px,.8vw,24px)}.g-six-nimmt .sn-status{grid-area:status;font-size:clamp(14px,.9vw,26px);align-self:center;text-align:right}.g-six-nimmt .sn-hand{grid-area:hand;min-height:auto}.g-six-nimmt .sn-hand .sn-card{flex:0 0 auto;width:auto;height:min(13vh,290px);max-height:none}.g-six-nimmt .sn-actions{grid-area:actions;min-width:clamp(160px,10vw,320px)}.g-six-nimmt .sn-confirm{font-size:clamp(14px,.8vw,24px);min-width:clamp(160px,10vw,320px)}.g-six-nimmt .sn-log{grid-area:log;align-self:end;max-height:30vh;overflow:auto}}";
 const UI_CSS = "\n/* Card artwork is 300x420. Never independently cap width and height. */\n.g-six-nimmt .sn-seatcompact{display:none}\n.g-six-nimmt .sn-card,.g-six-nimmt .sn-empty{max-height:none;min-height:0;min-width:0}\n.g-six-nimmt .sn-card.sn-art,.g-six-nimmt .sn-card.sn-back:has(img){padding:0;border-width:1px;background:transparent}\n.g-six-nimmt .sn-card img{display:block;object-fit:contain;pointer-events:none}\n.g-six-nimmt .sn-cards{align-items:start;min-width:0}\n.g-six-nimmt .sn-cards>.sn-card,.g-six-nimmt .sn-cards>.sn-empty{align-self:start;aspect-ratio:5/7}\n.g-six-nimmt .sn-hand{align-items:flex-start;min-width:0}\n.g-six-nimmt .sn-reveal{align-items:flex-start;min-width:0}\n.g-six-nimmt .sn-deck .sn-card{width:26px;height:auto;aspect-ratio:5/7;flex-shrink:0}\n@media(max-width:999px), (max-height:599px){\n  .g-six-nimmt .sn-cards{max-width:min(650px,64vh)}\n  .g-six-nimmt .sn-cards>.sn-card,.g-six-nimmt .sn-cards>.sn-empty{width:100%;height:auto}\n  .g-six-nimmt .sn-hand .sn-card{height:auto;min-height:0}\n}\n@media(max-width:600px){\n  .g-six-nimmt{gap:5px;padding:6px;min-height:calc(100dvh - 24px)}\n  .g-six-nimmt .sn-header{padding:2px 0 2px 30px;gap:4px;font-size:10px}\n  .g-six-nimmt .sn-header strong{font-size:17px;white-space:nowrap}\n  .g-six-nimmt .sn-hdrinfo{flex-wrap:wrap;justify-content:center;gap:3px}\n  .g-six-nimmt .sn-deck .sn-card{width:24px}\n  .g-six-nimmt .sn-seats{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}\n  .g-six-nimmt .sn-seats:has(.sn-seat:nth-child(7)){grid-template-columns:repeat(5,minmax(0,1fr))}\n  .g-six-nimmt .sn-seat{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'avatar score' 'text text';padding:3px 4px;gap:1px;align-items:center;min-height:0}\n  .g-six-nimmt .sn-seat>.av{grid-area:avatar;width:21px!important;height:21px!important;font-size:10px!important;max-width:100%;border-radius:4px}\n  .g-six-nimmt .sn-seattext{grid-area:text;min-width:0}\n  .g-six-nimmt .sn-seattext b{font-size:10px;line-height:1.25}\n  .g-six-nimmt .sn-seattext .sn-seatdetail{display:none}\n  .g-six-nimmt .sn-seattext .sn-seatcompact{display:block;font-size:9px;line-height:1.15;white-space:nowrap}\n  .g-six-nimmt .sn-score{grid-area:score;font-size:18px;line-height:1}\n  .g-six-nimmt .sn-speech{max-width:min(160px,40vw);width:max-content;z-index:10}\n  .g-six-nimmt .sn-seat:nth-child(5n) .sn-speech{left:auto;right:0}\n  .g-six-nimmt .sn-reveal{min-height:0;gap:3px;padding:2px 0;justify-content:center}\n  .g-six-nimmt .sn-reveal:has(.sn-revealitem:nth-child(7)){justify-content:center}\n  .g-six-nimmt .sn-revealitem{flex:1 1 0;min-width:0;max-width:43px}\n  .g-six-nimmt .sn-revealitem .sn-card,.g-six-nimmt .sn-wait{width:100%;height:auto;aspect-ratio:5/7;max-height:none}\n  .g-six-nimmt .sn-revealitem small{font-size:9px;width:100%;max-width:100%;text-align:center}\n  .g-six-nimmt .sn-board{width:100%;margin:0;flex:none;gap:4px;align-content:start}\n  .g-six-nimmt .sn-row{gap:3px;padding:3px;min-width:0}\n  .g-six-nimmt .sn-rowinfo{flex:0 0 24px}\n  .g-six-nimmt .sn-rowinfo b{font-size:13px}\n  .g-six-nimmt .sn-rowinfo small{font-size:10px}\n  .g-six-nimmt .sn-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex:1;gap:3px;max-width:none;min-width:0}\n  .g-six-nimmt .sn-cards>.sn-card,.g-six-nimmt .sn-cards>.sn-empty{width:100%;height:auto;aspect-ratio:5/7;max-height:none;min-height:0}\n  .g-six-nimmt .sn-status{font-size:12px;min-height:16px}\n  .g-six-nimmt .sn-hand{gap:4px;padding:4px 3px;min-height:0;justify-content:safe center;overflow-x:auto}\n  .g-six-nimmt .sn-hand .sn-card{flex:0 0 clamp(49px,14vw,66px);width:clamp(49px,14vw,66px);height:auto;aspect-ratio:5/7;max-height:none;min-height:0}\n  .g-six-nimmt .sn-confirm{min-height:40px;padding:5px 12px}\n}\n@media(min-width:1000px) and (min-height:600px){\n  .g-six-nimmt .sn-cards>.sn-card,.g-six-nimmt .sn-cards>.sn-empty{flex:0 0 auto;width:auto;height:min(10.5vh,230px);max-height:none}\n}\n";
-export default { meta: { id: "six-nimmt", name: "젝스님트", version: "1.0.1", players: { min: 2, max: 10 }, minutes: 45, campaign: null }, newGame, currentSeat, isOver, legalMoves, applyMove, botChoose, result, mount, viewFor };
+export default { meta: { id: "six-nimmt", name: "젝스님트", version: "1.1.0", net: { guests: 1 }, players: { min: 2, max: 10 }, minutes: 45, campaign: null }, newGame, currentSeat, isOver, legalMoves, applyMove, botChoose, result, mount, viewFor, _t: { remoteMoveOK, target, penalty } };
