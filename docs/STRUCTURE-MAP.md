@@ -63,7 +63,8 @@
 | friday 프라이데이 | 정식(UI 손질) | 1.0.0 | 1 | 804 | 0 | 16 |
 | kingdomino 킹도미노 | 정식(아트 준비) | 1.1.0 | 2–4 | 1023 | 0 | 13 |
 | sprawlopolis 스프롤로폴리스 | 정식(아트 준비) | 2.0.0 | 1–4 | 936 | 0 | 21 |
-| nothanks · loveletter · regicide · qoc | **개발 중단(숨김, `retired:true`)** | — | — | — | 0 | 20·19·31·17 |
+| nothanks | **부활 v2.1.0** (`nothanks-revival.js`, 구 `nothanks.js` 비교용) | 최신 `fx.play` | 카드·칩·턴·승패 | 선택적 진단 | 14 | 공용 |
+| loveletter · regicide · qoc | **개발 중단(숨김, `retired:true`)** | — | — | — | 0 | 19·31·17 |
 
 - 게임 모듈 약속(`meta`·`newGame`·`legalMoves`·`applyMove`·`botChoose`·`result`·`mount`)은 `AI-GAME-RULES.md` 4장.
 - 게임이 `ctx`에서 쓰는 것(많은 순): `players` · `fx` · `delay` · `resumeState`/`autosave`/`clearAutosave` · `art` · `rng` · `finish` · `theme` · `avatar` · `say` · `readMs` · `immersive` · `bgm`.
