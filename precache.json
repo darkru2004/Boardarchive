@@ -1,5 +1,5 @@
 {
- "build": "95684dfcd6",
+ "build": "75feba937e",
  "at": "2026-12-02",
  "files": [
   "./",
@@ -39,6 +39,7 @@
   "games/qoc.js",
   "games/regicide-inferno.js",
   "games/regicide.js",
+  "games/sealed.js",
   "games/skyjo.js",
   "games/splendor.js",
   "games/sprawlopolis.js",
