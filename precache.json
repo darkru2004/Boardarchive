@@ -1,6 +1,6 @@
 {
- "build": "dc822a1841",
- "at": "2026-12-01 11:10",
+ "build": "d6b5253b37",
+ "at": "2026-12-01 11:00",
  "files": [
   "./",
   "README.md",
@@ -28,6 +28,7 @@
   "games/friday.js",
   "games/index.json",
   "games/kingdomino.js",
+  "games/lama.js",
   "games/loveletter.js",
   "games/maquis.js",
   "games/nothanks-revival.js",
