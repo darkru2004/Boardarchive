@@ -11,3 +11,5 @@
 
 - 문서: AI로 게임 만들 때 지켜야 할 점 → [docs/AI-GAME-RULES.md](docs/AI-GAME-RULES.md)
 - 최신 인계 노트 → [docs/HANDOFF.md](docs/HANDOFF.md)
+- 구조 지도(파일 위치·의존·테스트) → [docs/STRUCTURE-MAP.md](docs/STRUCTURE-MAP.md)
+- 연출 사용 규격 → [docs/FX-GUIDE.md](docs/FX-GUIDE.md) · 연출 가져다 쓰는 법(공지) → [docs/FX-ANNOUNCE.md](docs/FX-ANNOUNCE.md)
