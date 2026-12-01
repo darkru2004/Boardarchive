@@ -7,7 +7,7 @@ import { h, modal, toast } from './ui.js';
 import { SoundHook, audioBus, fxPrefs, makeFx } from './fx.js';
 import { bgmPrefs, duckBgm } from './bgm.js';
 import { slotsFor, findSlot, listScope, listAll, putSlotFiles, delSlot, setSlotGain, importSoundFiles, exportPack, isBgmKind, migrateBgm, SND_MAX_FILES } from '../core/sounds.js';
-import { parseBgm, importBgm } from '../core/backup.js';
+import { importAssetFiles, makeAssetCtx } from '../core/assets.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const S = { app: null, bufs: new Map(), active: 0, voice: null, vg: null };
@@ -194,17 +194,35 @@ export function soundCard(app, games, plainName) {
     h('div', { class: 'muted', style: 'margin-top:6px' }, '효과음·BGM·목소리 파일을 넣을 수 있어요. 칸이 비어 있으면 합성음이 나거나 조용해요. 효과음 음량은 위 연출 조절판에 있어요. 폰으로 옮길 때는 데이터 탭의 소리 팩을 쓰세요.'));
 }
 
+// 자산 가져오기 하나의 입구: 자산 JSON(boardarchive-assets) · 예전 이미지 JSON · 소리 팩(zip/JSON) · 예전 BGM JSON · 소리 파일. 형식은 알아서 판별.
+export const assetCtx = app => makeAssetCtx(app.allGames, app.soundCatalog);
+export async function runAssetImport(app, files, defaultScope = 'all') {
+  const r = await importAssetFiles(app.storage, files, assetCtx(app), { defaultScope });
+  for (const sc of r.scopes) { forget(sc); loadScope(app, sc).catch(() => {}); }
+  if (r.portraits) await app.loadPortraits();
+  const done = [r.portraits && `그림 ${r.portraits}개`, r.sound && `소리 ${r.sound}칸`, r.text && `문구 ${r.text}개`].filter(Boolean);
+  toast(`${done.length ? done.join(' · ') + '을 넣었어요' : '새로 넣은 것이 없어요'}${r.failed.length ? ` · 못 넣은 것 ${r.failed.length}개` : ''}${r.warnings.length ? ` · 건너뜀 ${r.warnings.length}` : ''}`);
+  if (r.failed.length || r.warnings.length) {
+    const m = modal(h('div', { class: 'artm', id: 'soundFailed' }, h('h3', { style: 'margin:0 0 6px' }, '가져오지 못한 것'),
+      h('div', { class: 'muted', style: 'margin-bottom:8px' }, '소리 파일은 이름이 칸 id와 같아야 해요. 예: hit.heavy-01.mp3 (게임 전용은 게임id.칸id-01.mp3). 나머지는 그대로 들어갔어요.'),
+      ...r.failed.slice(0, 40).map(f => h('div', { style: 'font-size:12px;padding:2px 0' }, h('b', {}, f.name), ' — ', f.why)),
+      ...r.warnings.slice(0, 40).map(w => h('div', { class: 'muted', style: 'font-size:12px;padding:2px 0' }, w)),
+      h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn go grow', onclick: () => m.close() }, '닫기'))));
+  }
+  return r;
+}
+
 // 설정 > 데이터: 소리 팩(zip) 내보내기·가져오기 (+ 예전 BGM 백업 가져오기)
 export async function soundPackCard(app) {
   const all = await listAll(app.storage);
   const files = all.reduce((a, x) => a + x.rec.files.length, 0), bytes = all.reduce((a, x) => a + x.rec.files.reduce((b, f) => b + (f.size || 0), 0), 0);
   const pin = h('input', { type: 'file', multiple: true, accept: ACCEPT, style: 'display:none', id: 'packFile', onchange: async e => {
     const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
-    try { await runImport(app, fs, 'all'); app.render(); } catch (err) { toast(err.message); }
+    try { await runAssetImport(app, fs, 'all'); app.render(); } catch (err) { toast(err.message); }
   } });
   const old = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none', id: 'bgmFile', onchange: async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try { const o = parseBgm(await f.text()), r = await importBgm(app.storage, o), n = await migrateBgm(app.storage); toast(`예전 BGM ${Object.keys(o.data.bgm).length}개 중 ${n}칸을 옮겼어요`); app.render(); } catch (err) { toast(err.message); }
+    try { await runAssetImport(app, [f], 'all'); app.render(); } catch (err) { toast(err.message); }
   } });
   return h('div', { class: 'paper taped', id: 'soundPackCard', style: '--r:-.4deg' },
     h('h3', {}, '③ 소리 팩', h('small', { style: 'margin-left:8px' }, 'zip')),

@@ -1,9 +1,10 @@
 {
- "build": "4fa7f67fc7",
- "at": "2026-12-01 01:08",
+ "build": "289825381e",
+ "at": "2026-12-01 02:05",
  "files": [
   "./",
   "README.md",
+  "core/assets.js",
   "core/backup.js",
   "core/bgm.js",
   "core/characters.js",
@@ -41,6 +42,7 @@
   "multiplayer-lab/index.html",
   "src/app.js",
   "src/art.js",
+  "src/assets.js",
   "src/bgm.js",
   "src/ek-bridge.js",
   "src/ek-package.js",

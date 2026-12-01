@@ -721,8 +721,25 @@ try:
             p4.set_input_files("#imagesFile", path); p4.wait_for_function("window.__ba.portraits.size >= %d" % n0, timeout=8000)
             assert p4.evaluate("window.__ba.storage.all('records').then(a => a.length)") == nrec, "이미지 가져오기가 기록을 건드림"
             bad = os.path.join(tempfile.mkdtemp(), "bad.json"); open(bad, "w").write('{"format":"boardarchive-backup"}')
-            p4.set_input_files("#imagesFile", bad); p4.wait_for_selector("text=이미지 백업 파일이 아닙니다")
+            p4.set_input_files("#imagesFile", bad); p4.wait_for_selector("#soundFailed:has-text('전체 백업 파일')")
+            p4.evaluate("document.querySelectorAll('.modal').forEach(m => m.remove())")
         check("이미지 백업", "이미지만 내보내고(기록 미포함) 비운 뒤 가져오면 복구되고, 기록은 그대로이며, 다른 파일은 거부된다", img_backup)
+        def asset_json():   # ④ 자산 JSON: 게임별 내보내기 → 비우고 가져오기 → 복구, 예전 이미지 JSON도 같은 버튼으로
+            p4.click("#nav a[data-tab=settings]"); p4.click("#settabs [data-st=data]"); p4.wait_for_selector("#assetCard")
+            png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+            p4.evaluate("(u) => Promise.all([window.__ba.storage.put('portraits','art:splendor:card-r:02',{dataUrl:u,updatedAt:'x'}), window.__ba.storage.put('settings','snd:splendor:card.draw',{files:[{name:'d.wav',size:4,type:'audio/wav',blob:new Blob([new Uint8Array([9,8,7,6])],{type:'audio/wav'})}],gain:0.6,updatedAt:'x'})]).then(() => window.__ba.loadPortraits())", png)
+            p4.select_option("#assetGame", "splendor")
+            with p4.expect_download() as dl: p4.click("#btnExportAssets")
+            path = dl.value.path(); o = json.load(open(path, encoding="utf-8"))
+            assert o["format"] == "boardarchive-assets" and o["gameId"] == "splendor" and o["art"]["card-r"][1] == png and o["art"]["card-r"][0] is None, list(o.keys())
+            assert o["sound"]["card.draw"]["gain"] == 0.6 and re.match(r"boardarchive-assets-splendor-\d{8}-\d{4}\.json", dl.value.suggested_filename), dl.value.suggested_filename
+            p4.evaluate("Promise.all([window.__ba.storage.del('portraits','art:splendor:card-r:02'), window.__ba.storage.del('settings','snd:splendor:card.draw')]).then(() => window.__ba.loadPortraits())")
+            p4.set_input_files("#assetFile", path)
+            p4.wait_for_function("window.__ba.portraits.has('art:splendor:card-r:02')", timeout=8000)
+            p4.wait_for_function("window.__ba.storage.get('settings','snd:splendor:card.draw').then(v => !!v && v.gain === 0.6 && v.files[0].size === 4)", timeout=8000)
+            legacy = os.path.join(ROOT, "tests", "fixtures", "legacy-images.json")
+            p4.set_input_files("#assetFile", legacy); p4.wait_for_function("window.__ba.portraits.has('art:friday:haz:12')", timeout=8000)
+        check("자산 JSON", "게임 자산을 JSON 하나로 내보내고 비운 뒤 가져오면 그림(번호 그대로)·소리(음량 포함)가 돌아오고, 예전 이미지 JSON도 같은 버튼으로 들어간다", asset_json)
         def sound_pack():
             import zipfile
             p4.click("#nav a[data-tab=settings]"); p4.click("#settabs [data-st=data]"); p4.wait_for_selector("#soundPackCard")

@@ -1,0 +1,22 @@
+{
+ "format": "boardarchive-bgm",
+ "schemaVersion": 1,
+ "appVersion": "0.0.0",
+ "exportedAt": "2026-11-20T10:00:00.000Z",
+ "data": {
+  "bgm": {
+   "bgm:all:main": {
+    "name": "main.wav",
+    "size": 80,
+    "dataUrl": "data:audio/wav;base64,UklGRkgAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSQAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ=",
+    "updatedAt": "2026-11-20T10:00:00.000Z"
+   },
+   "bgm:splendor:win": {
+    "name": "win.wav",
+    "size": 80,
+    "dataUrl": "data:audio/wav;base64,UklGRkkAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSUAAAAFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUF",
+    "updatedAt": "2026-11-20T10:00:00.000Z"
+   }
+  }
+ }
+}

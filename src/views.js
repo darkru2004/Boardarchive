@@ -4,13 +4,14 @@ import { drawSeats, DIFFICULTIES, DIFF_LABEL } from '../core/seating.js';
 import { makeRng } from '../core/rng.js';
 import { listRecords } from '../core/records.js';
 import { filterByDifficulty, overall, gameStats, characterStats, botStats, coopStats, isCoop, computeAchievements } from '../core/stats.js';
-import { exportBackup, parseBackup, importBackup, migrateBackup, exportImages, parseImages, importImages } from '../core/backup.js';
+import { exportBackup, parseBackup, importBackup, migrateBackup, exportImages } from '../core/backup.js';
 import { activeOnly } from '../core/characters.js';
 import { openArtManager } from './art.js';
 import { skinCard } from './skin.js';
 import { listFonts, saveFont, deleteFont, loadPrefs, savePref, isSafeFont, ALBUM_ID, FONT_MAX_BYTES, FONT_EXT } from '../core/fonts.js';
 import { applyAlbumFonts, forgetFace, ensureFace } from './fontkit.js';
-import { soundCard, soundPackCard } from './sounds.js';
+import { soundCard, soundPackCard, runAssetImport } from './sounds.js';
+import { assetCard } from './assets.js';
 export { recordsView, gameRecordsView } from './recviews.js';
 import { launchGame, achCtx, AUTO_SLOT } from './host.js';
 import { makeFx, fxPrefs } from './fx.js';
@@ -333,11 +334,7 @@ export async function settingsView(app, root) {
   // 이미지만 백업(초상화·게임 타이틀·카드 그림)
   const imgIn = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none', id: 'imagesFile', onchange: async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try {
-      const o = parseImages(await f.text()), n = Object.keys(o.data.portraits).length;
-      const r = await importImages(app.storage, o); await app.loadPortraits();
-      toast(`이미지 ${n}개 중 새로 ${r.added} · 갱신 ${r.updated} · 그대로 ${r.kept}${r.invalid ? ` · 건너뜀 ${r.invalid}` : ''}`); app.render();
-    } catch (err) { toast(err.message); }
+    try { await runAssetImport(app, [f], 'all'); app.render(); } catch (err) { toast(err.message); }   // 예전 이미지 JSON·자산 JSON 모두
   } });
   P.data.append(h('div', { class: 'paper taped', id: 'imagesCard', style: '--r:.5deg' },
     h('h3', {}, '② 이미지 백업', h('small', { style: 'margin-left:8px' }, '그림·폰트·UI 틀')),
@@ -353,6 +350,7 @@ export async function settingsView(app, root) {
 
   // 소리 팩(소리 파일만 zip으로)
   P.data.append(await soundPackCard(app));
+  P.data.append(assetCard(app, plainName));   // 자산 JSON(게임별·공용) — 어떤 자산 파일이든 가져오기
 
   P.data.append(h('div', { class: 'paper', id: 'storageCard', style: '--r:.5deg' },
     h('h3', {}, '저장 상태'),

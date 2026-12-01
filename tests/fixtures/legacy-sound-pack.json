@@ -1,0 +1,28 @@
+{
+ "format": "boardarchive-sound-pack",
+ "schemaVersion": 1,
+ "exportedAt": "2026-11-20T10:00:00.000Z",
+ "slots": {
+  "all:hit.heavy": {
+   "gain": 1.5,
+   "files": [
+    "hit.heavy-01.wav",
+    "hit.heavy-02.wav"
+   ]
+  }
+ },
+ "files": [
+  {
+   "name": "hit.heavy-01.wav",
+   "dataUrl": "data:audio/wav;base64,UklGRkwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSgAAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB"
+  },
+  {
+   "name": "hit.heavy-02.wav",
+   "dataUrl": "data:audio/wav;base64,UklGRk0AAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSkAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg=="
+  },
+  {
+   "name": "regicide-inferno.ui.select-01.wav",
+   "dataUrl": "data:audio/wav;base64,UklGRk4AAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSoAAAADAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM="
+  }
+ ]
+}

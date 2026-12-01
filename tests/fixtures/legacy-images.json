@@ -1,0 +1,32 @@
+{
+ "format": "boardarchive-images",
+ "schemaVersion": 1,
+ "appVersion": "0.0.0",
+ "exportedAt": "2026-11-20T10:00:00.000Z",
+ "data": {
+  "portraits": {
+   "rapi": {
+    "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "updatedAt": "2026-11-20T10:00:00.000Z"
+   },
+   "game:splendor": {
+    "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "updatedAt": "2026-11-20T10:00:00.000Z"
+   },
+   "art:splendor:card-r:01": {
+    "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "updatedAt": "2026-11-20T10:00:00.000Z"
+   },
+   "art:friday:haz:12": {
+    "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "updatedAt": "2026-11-20T10:00:00.000Z"
+   },
+   "skin:panel": {
+    "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "updatedAt": "2026-11-20T10:00:00.000Z",
+    "slice": 20,
+    "d": 12
+   }
+  }
+ }
+}

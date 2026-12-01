@@ -1,6 +1,7 @@
 // 게임 실행기: 게임 모듈을 불러와 ctx를 만들어 주고, 끝나면 기록 저장·업적 판정·결과 화면을 처리한다.
 import { makeRng } from '../core/rng.js';
 import { artList } from './art.js';
+import { loadText, textFor } from '../core/assets.js';
 import { applyFonts } from './fontkit.js';
 import { applySkins } from './skin.js';
 import { buildPlayers } from '../core/runner.js';
@@ -52,6 +53,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   loadScope(app, entry.id).catch(() => {});   // 이 게임의 소리 파일을 미리 풀어 둔다(공용은 앱 시작 때 풀어 둠)
   const leave = () => { bgm.destroy(); if (instance && instance.destroy) instance.destroy(); document.body.classList.remove('playing'); return app.goHome(); };
 
+  let strings = {}; try { strings = await loadText(app.storage, entry.id); } catch { /* 없으면 대체 문장 */ }
   const ctx = {
     gameId: entry.id,
     players,
@@ -65,6 +67,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     rng: makeRng(),
     avatar: (seat, size) => avatar(app, players[seat].characterId, size),
     art: group => artList(app, entry.id, group),   // 사용자가 올린 일러스트 주소 배열(없으면 [])
+    text: textFor(strings),                   // 원작 문구(자산 JSON): ctx.text('키', '직접 쓴 요약') — 없으면 요약을 그대로
     say: (seat, key) => {
       const p = players[seat];
       if (p.human) return null;

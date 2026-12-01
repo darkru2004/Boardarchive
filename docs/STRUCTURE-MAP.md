@@ -87,10 +87,13 @@
 | 영구 대상 | 어디 있나 | 검사 |
 |---|---|---|
 | 게임 ID | `games/index.json`의 `id` + 파일의 `meta.id` | `host.launchGame`이 둘을 대조 |
-| 캐릭터 ID | `data/characters.json` | `core.test.mjs`가 읽기만 함(**사라짐 검사는 없음 → 아래 6장 ②에서 추가**) |
+| 캐릭터 ID | `data/characters.json` | `tests/assets.test.mjs` 영구 ID 검사(사라지면 실패) |
 | 소리 칸 id | `core/sounds.json` (`fx.js`의 `SYNTH_ALIAS`와 같아야 함) | `tests/sounds.test.mjs`, `tests/fxscenes.test.mjs` |
-| 그림 칸 id | 게임의 `art.groups` → 저장 키 `art:<게임>:<그룹>:<번호>` | **전용 테스트 없음 → 아래 6장 ②에서 추가** |
-| 업적 ID | `data/achievements.json` | `core.test.mjs`가 계산만 검사(**사라짐 검사는 없음**) |
+| 그림 칸 id | 게임의 `art.groups` → 저장 키 `art:<게임>:<그룹>:<번호>` | `tests/assets.test.mjs`(그룹이 사라지거나 장수가 줄면 실패) |
+| 원작 문구 키 | 게임의 `text.keys` → 저장 `settings['txt:<게임>']` | `tests/assets.test.mjs`(아직 선언한 게임 없음) |
+| 영구 ID 목록 | `tests/fixtures/permanent-ids.json`(추가만, `node tools/permanent-ids.mjs --add`) | 소리 칸·게임 ID 포함 전체 |
+| 업적 ID | `data/achievements.json` | `tests/assets.test.mjs` 영구 ID 검사 |
+| 자산 JSON 형식 | `core/assets.js`의 `ASSETS_FORMAT`·`ASSETS_SCHEMA` | `tests/assets.test.mjs`(옛 형식 3종 고정 표본 `tests/fixtures/legacy-*`) |
 | 백업 형식 | `core/backup.js`의 `format`·`schemaVersion` | `core.test.mjs`(백업 왕복) |
 
 ## 5. 우노·폭발 고양이 (옛 방식) — 정식 게임과 다른 점
@@ -105,7 +108,7 @@
 | 단계 | 건드리는 파일 | 무엇이 깨질 수 있나 | 먼저 할 안전장치 |
 |---|---|---|---|
 | ① **구조 지도**(이 문서) | `docs/` | 없음 | — |
-| ② **자산 JSON 통합** `boardarchive-assets` | `core/backup.js`(이미지) · `core/sounds.js`(소리 팩) · `src/art.js` · `src/sounds.js` · `src/views.js`(가져오기 UI) · 원작 문구 키(신규) | 기존 사용자 데이터 가져오기 실패 | **옛 형식 3종을 계속 읽는 테스트**(`boardarchive-images`·`boardarchive-sound-pack`·`boardarchive-bgm`) + **칸 id가 사라지면 실패하는 테스트** |
+| ② **자산 JSON 통합** `boardarchive-assets` ✅ 2026-12-01 | `core/backup.js`(이미지) · `core/sounds.js`(소리 팩) · `src/art.js` · `src/sounds.js` · `src/views.js`(가져오기 UI) · 원작 문구 키(신규) | 기존 사용자 데이터 가져오기 실패 | **옛 형식 3종을 계속 읽는 테스트**(`boardarchive-images`·`boardarchive-sound-pack`·`boardarchive-bgm`) + **칸 id가 사라지면 실패하는 테스트** |
 | ③ **게임 `compatVersion` 도입** | `games/index.json`(7개에 필드 추가) · `host.js` · `core/multiplayer.js` | 기록·이어하기(autosave)와 버전 충돌 | `compatVersion`은 없으면 1로 간주(옛 저장·옛 게임이 그대로 열림) |
 | ④ **리본이 Boardarchive를 가져다 쓰기** | 리본 `build.py`·Actions·`board-guest.js`·`ek-/uno-package.js` | **리본은 모듈이 아니라 단일 HTML**(위험 ①), 옷장·코인·영어 기능 회귀, APK 서명 흐름 | 고정 커밋만 받기 · 첫 빌드는 기능 추가 없이 "지금과 같은 동작"만 확인 · 코인/영어 회귀 체크리스트 |
 | ⑤ **우노·폭발 고양이 이식** | `games/uno.js`·`games/exploding-kittens.js`(신규) · `index.json` · `views.js`(예외 두 줄 삭제) · 자산 JSON | 판 규칙 재현 오류, Wi-Fi 대전 회귀 | 옛 패키지 판과 **같은 규칙 시나리오 대조** · 대전은 ④의 호환 검사 위에서 |
@@ -127,6 +130,7 @@
 | 코어 로직·precache·형식 | `tests/core.test.mjs`(73) |
 | 앱 화면 전체 | `tests/browser.test.py`(100, Playwright) |
 | 연출 장면 규격 | `tests/fxscenes.test.mjs`(6) · `tests/fxlab.browser.py`(23) |
+| 자산 JSON·옛 형식 3종·영구 ID | `tests/assets.test.mjs`(23) · `browser.test.py` "자산 JSON" |
 | 소리 | `tests/sounds.test.mjs` · `tests/sounds.browser.py` · `tests/bgm.browser.py` |
 | 게임 규칙 | `tests/{splendor,kingdomino,friday,loveletter,regicide,regicide-inferno,sprawlopolis}.test.mjs` · `agentdecker.rules.mjs` · `maquis.rules.mjs` · `qoc.rules.mjs` |
 | 게임 화면 | `tests/{inferno,friday,agentdecker,maquis,qoc}.browser.py` |

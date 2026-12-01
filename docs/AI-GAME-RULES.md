@@ -38,7 +38,9 @@
 1. **게임 코드는 JSON에 넣지 않는다.** 코드는 항상 GitHub에 직접 저장한다(테스트·수정·되돌리기).
 2. **자산 JSON에는 순수 자산만**: 이미지·음원·원작 카드 문구(번역 포함). 실행 코드 금지.
    - 나누는 단위: **게임별 자산 JSON 1개 + 공용 소리 팩 1개**(한 파일로 몰지 않는다 — 폰에서 너무 커짐).
-   - 형식 예: `{ format:"boardarchive-assets", schemaVersion:1, gameId, assetVersion, art:{ "<그룹>":[dataUrl…] }, sound:{ "<칸id>":[dataUrl…] }, text?:{…} }` (기존 이미지 JSON·소리 팩 가져오기를 이 형식으로 통합해 간다).
+   - 형식(**구현됨 2026-12-01, `core/assets.js`**): `{ format:"boardarchive-assets", schemaVersion:1, gameId:"<게임 id>"|"all", assetVersion, art:{ "<그룹>":[dataUrl|null…] }, sound:{ "<칸id>":[dataUrl…] | {gain, files:[{name, dataUrl}]} }, text?:{ "<키>":"문구" }, images?:{ "game:<id>"|초상화·UI 틀 키: dataUrl } }`. `art` 배열 순서 = 그림 번호(1, 2, 3…, `null`은 빈 칸). 공용 파일(`gameId:"all"`)은 공용 소리 칸·캐릭터 초상화·UI 틀·폰트.
+   - 가져오기는 설정 > 데이터 > **④ 자산 JSON**(또는 이미지·소리 팩 가져오기 버튼). 옛 형식 3종(이미지 JSON·소리 팩 zip/JSON·예전 BGM JSON)도 같은 입구로 계속 읽는다.
+   - 원작 문구: 게임이 `games/index.json`에 `text:{ keys:["card.m.01", …] }`로 키를 선언하고, 화면에서는 `ctx.text('card.m.01', '우리가 쓴 요약')` — 자산이 없으면 요약이 나온다.
 3. **자산 JSON이 없어도 모든 게임이 기본 그래픽(SVG/CSS)·합성음으로 정상 실행**되어야 한다. 원작 문구가 없으면 규칙 요약(오리지널 문장)이나 숫자만 보여 준다.
 4. **게임 코드를 고쳐도 자산 JSON을 다시 설치할 필요가 없어야 한다.** 그래서:
    - **게임 ID·캐릭터 ID·자산 ID(그림 그룹, 소리 칸, 원작 문구 키)는 영구**다. 한 번 정하면 이름 변경·재사용 금지, **추가만** 가능. 더 이상 쓰지 않는 ID도 폐기 표시로 남겨 두며 다른 용도로 재사용하지 않는다.
@@ -88,7 +90,8 @@ export default {
 - **무작위는 `rng`만**(규칙과 무관한 대사 고르기 등은 예외). 같은 시드 = 같은 결과.
 - **state는 JSON으로 저장 가능**해야 한다(함수·Map·Set 금지, 좌석별 값은 배열).
 - `games/index.json` 항목은 meta와 **정확히 일치**해야 한다(검사기가 확인).
-  - 항목 필드: `id, file, name, version, players, minutes, desc, theme{accent,table,table2,glyph}` + 선택 `mode:"coop"`, `art`, `sound`, `wide`(화면 전체 폭), `immersive`(제목줄 숨김, ☰만), `retired`(숨김).
+  - 항목 필드: `id, file, name, version, players, minutes, desc, theme{accent,table,table2,glyph}` + 선택 `mode:"coop"`, `art`, `sound`, `text`(원작 문구 키 목록), `wide`(화면 전체 폭), `immersive`(제목줄 숨김, ☰만), `retired`(숨김).
+- **영구 ID 검사**: 게임 id·캐릭터 id·업적 id·소리 칸·그림 그룹(장수)·원작 문구 키를 새로 만들면 `node tools/permanent-ids.mjs --add`로 목록(`tests/fixtures/permanent-ids.json`)에 올린다. 예전 id가 사라지거나 그림 장수가 줄면 `tests/assets.test.mjs`가 실패한다(이름 변경 = 삭제로 잡힘).
 - **CSS 격리**: 게임 CSS는 `mount()` 안에서 `<style>`로 넣고 모든 선택자를 `.g-<id>` 안에 가둔다. 클래스 이름은 게임 접두사(`kd-`, `ad-` 등)를 붙인다. 앨범 전역 클래스(`.top .st .nm .info .cards .row .btn`)와 겹치면 레이아웃이 깨진다(실제 사고).
 - **글꼴은 반드시 `var(--fk)`(본문)/`var(--fd)`(제목·숫자)**. Georgia 등 직접 지정 금지(사용자 폰트 기능이 안 먹음).
 - 이어하기: `meta.autosave`가 있으면 수를 둘 때마다 자동 저장된다.
@@ -150,7 +153,7 @@ export default {
 - **그림이 없으면 기본 모양(SVG/CSS)으로 정상 동작**해야 한다.
 - **규칙 숫자·비용·글자는 그림에 굽지 않는다.** 앱이 그림 위에 그린다.
 - 그림 칸: `games/index.json`의 `art.groups[{id,label,w,h,max,hint}]` → 게임은 `ctx.art(그룹)`으로 주소 배열을 받음(없으면 `[]`).
-- 이미지 넣기는 **낱장 업로드가 아니라 JSON 파일 하나로 한 번에** 가져오는 방식(설정 > "이미지만 가져오기"). 소리도 마찬가지(JSON 소리 팩).
+- 이미지 넣기는 **낱장 업로드가 아니라 JSON 파일 하나로 한 번에** 가져오는 방식. 새 게임은 **게임별 자산 JSON**(2장 형식, 설정 > 데이터 > ④ 자산 JSON)으로 그림·소리·원작 문구를 함께 넣는다.
 - 게임판 배경 이미지도 사용자가 직접 올릴 수 있게.
 - UI 틀(테두리 스킨): 요소에 `data-skin="panel|button|card|bar"` 속성만 달면 된다(CSS 수정 불필요). 카드에는 `position:relative`.
 
@@ -190,9 +193,9 @@ export default {
 ---
 
 ## 13. 테스트·배포 체크리스트
-1. `node tests/core.test.mjs` + 게임별 `node tests/<id>.test.mjs` + 브라우저 테스트(`python3 tests/browser.test.py`, 한 판 끝까지).
+1. `node tests/core.test.mjs` + `node tests/assets.test.mjs`(옛 자산 형식·영구 ID) + 게임별 `node tests/<id>.test.mjs` + 브라우저 테스트(`python3 tests/browser.test.py`, 한 판 끝까지).
    - 브라우저 테스트는 **한 번에 하나만** 돌린다(동시에 돌리면 서로 망가짐).
-   - `/tmp/portrait-test.png`, `/tmp/frame-test.png`(아무 PNG)가 필요.
+   - `/tmp/portrait-test.png`, `/tmp/frame-test.png`(아무 PNG)가 필요. 소리 브라우저 테스트는 `/tmp/snd_a.wav`(0.31초)·`snd_b.wav`(0.43초)·`snd_v.wav`·`snd_mage.wav`·`test_bgm.wav`(아무 길이, ffmpeg sine으로 만들면 됨).
 2. `node tools/build.mjs` (오프라인 파일 목록 `precache.json` 갱신).
 3. **여러 AI·여러 방이 같은 저장소에 push한다** → push 전에 최신을 받아서 rebase. 충돌 난 `precache.json`은 `node tools/build.mjs`로 다시 만든다.
 4. 커밋 메시지는 한국어로 무엇이 바뀌었는지.
