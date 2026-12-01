@@ -9,6 +9,20 @@ import { applyAlbumFonts } from './fontkit.js';
 import { fxLabView } from './fxlab.js';
 import { homeView, dexView, recordsView, gameRecordsView, settingsView, setupPanel } from './views.js';
 
+const ARCHIVE_ART = ['logo-wide','logo-emblem','banner-pc','banner-mobile','bg-main','texture-panel','icon-play','icon-album','icon-record','icon-settings','medal-bronze','medal-silver','medal-gold','medal-locked','frame-game','frame-favorite','loading-pc','loading-mobile'];
+function applyArchiveArt(app) {
+  const root=document.documentElement;
+  for(const id of ARCHIVE_ART){
+    const url=app.portraits.get('archive:'+id);
+    if(isSafePortrait(url)){root.style.setProperty('--aa-'+id,'url("'+url+'")');root.classList.add('aa-'+id);}
+    else{root.style.removeProperty('--aa-'+id);root.classList.remove('aa-'+id);}
+  }
+}
+function showArchiveLoading(){
+  if(!document.documentElement.classList.contains('aa-loading-pc')&&!document.documentElement.classList.contains('aa-loading-mobile'))return;
+  const cover=h('div',{id:'archiveLoading',role:'status','aria-label':'아카이브 불러오는 중'});
+  document.body.append(cover);return cover;
+}
 const app = {
   fast: new URLSearchParams(location.search).has('fast'),
   storage: null, characters: [], lookup: null, charErrors: [], charactersVersion: null,
@@ -16,6 +30,7 @@ const app = {
   async loadPortraits() {
     app.portraits.clear();
     for (const { key, value } of await app.storage.all('portraits')) if (value && isSafePortrait(value.dataUrl)) app.portraits.set(key, value.dataUrl);
+    applyArchiveArt(app);
     await loadSkins(app);
   },
   // 주소에 #/가 없을 때(처음 연 직후) hash를 바꾸면 hashchange가 한 번 더 그려 직후에 연 자리 뽑기 패널을 지웠다 → 그 그리기가 끝날 때까지 기다린다
@@ -58,9 +73,12 @@ function renderNav() {
 
 async function boot() {
   app.view = document.getElementById('view');
+  let loading;
   try {
     app.storage = createIdbStorage();
     await ensureDataSchema(app.storage);
+    await app.loadPortraits();
+    loading=showArchiveLoading();
     const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(`${u} 불러오기 실패`); return r.json(); });
     const [chars, ach, games, sounds] = await Promise.all([get('data/characters.json'), get('data/achievements.json'), get('games/index.json'), get('core/sounds.json')]);
     const parsed = parseCharacters(chars);
@@ -74,16 +92,15 @@ async function boot() {
     app.soundCatalog = sounds; initSounds(app);
     try { await migrateBgm(app.storage); } catch { /* 옛 BGM 이전 실패는 무시(다음 시작에 다시 시도) */ }
     loadScope(app, 'all').catch(() => {});
-    await app.loadPortraits();
     try { await applyAlbumFonts(app); } catch { /* 폰트 실패는 기본 서체로 */ }
     if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch { /* 무시 */ } }
   } catch (e) {
     app.view.replaceChildren(h('div', { class: 'banner' }, '앱을 시작하지 못했습니다: ' + e.message));
-    console.error(e); return;
+    loading?.remove(); console.error(e); return;
   }
   window.addEventListener('hashchange', () => { app.lastRender = app.render(); });
   window.__ba = app;                          // 자동 테스트·점검용
-  await app.render();
+  try { await app.render(); } finally { loading?.remove(); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').then(reg => { app.swReg = reg; reg.update().catch(() => {}); }).catch(() => { /* 미리보기 환경 등에서는 실패해도 앱은 동작 */ });
   }
