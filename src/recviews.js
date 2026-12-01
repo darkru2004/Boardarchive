@@ -30,9 +30,16 @@ export function charDetail(app, id, bs, cs, gname) {
     h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn go grow', onclick: () => m.close() }, '닫기'))));
 }
 
-const achList = (comp, sticky, id) => comp.map(a => {
+// Appearance only: existing achievement rules and permanent unlocks stay unchanged.
+const medalTier = a => {
+  const target=Number(a.target)||1;
+  if(a.all || target>=30 || (a.type==='win_streak'&&target>=8))return 'gold';
+  if(target>=5)return 'silver';
+  return 'bronze';
+};
+const achList = (comp, sticky) => comp.map(a => {
   const done = a.unlocked || a.id in sticky;
-  return h('div', { class: 'ach ' + (done ? 'done' : 'lock'), 'data-id': a.id }, h('div', { class: 'ic' }, done ? '✓' : ''),
+  return h('div', { class: 'ach ' + (done ? 'done' : 'lock'), 'data-id': a.id }, h('div', { class: 'ic archive-medal', 'data-medal': done?medalTier(a):'locked', 'aria-hidden':'true' }, done ? '✓' : ''),
     h('div', { class: 'grow' }, h('b', {}, a.name), h('div', { class: 'muted' }, a.desc + (done ? '' : `  (${a.progress}/${a.target})`))),
     done ? h('div', { class: 'muted' }, fmtDate(sticky[a.id] || a.at)) : null);
 });
