@@ -13,7 +13,8 @@
   "maquis",
   "qoc",
   "exploding-kittens",
-  "uno"
+  "uno",
+  "the-game"
  ],
  "characters": [
   "rapi",
@@ -310,6 +311,33 @@
   },
   "uno": {
    "bg": 1
+  },
+  "the-game": {
+   "frame": 1,
+   "frame-fire": 1,
+   "frame-extreme": 1,
+   "back": 1,
+   "start-up": 1,
+   "start-down": 1,
+   "digit-0": 1,
+   "digit-1": 1,
+   "digit-2": 1,
+   "digit-3": 1,
+   "digit-4": 1,
+   "digit-5": 1,
+   "digit-6": 1,
+   "digit-7": 1,
+   "digit-8": 1,
+   "digit-9": 1,
+   "icon-stop": 1,
+   "icon-skull": 1,
+   "icon-three": 1,
+   "icon-silent": 1,
+   "icon-noback": 1,
+   "icon-onepile": 1,
+   "icon-onedraw": 1,
+   "icon-fire": 1,
+   "bg": 1
   }
  },
  "text": {},
@@ -326,6 +354,7 @@
   "maquis": 1,
   "qoc": 1,
   "exploding-kittens": 1,
-  "uno": 1
+  "uno": 1,
+  "the-game": 1
  }
 }
