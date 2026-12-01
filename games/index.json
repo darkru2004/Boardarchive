@@ -2351,7 +2351,7 @@
       "id": "skyjo",
       "file": "skyjo.js",
       "name": "스카이조",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "compatVersion": 1,
       "players": {
         "min": 2,
