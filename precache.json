@@ -1,6 +1,6 @@
 {
- "build": "8eb090f8bd",
- "at": "2026-12-01",
+ "build": "6aa91c03f9",
+ "at": "2026-12-01 14:34",
  "files": [
   "./",
   "README.md",
@@ -44,6 +44,7 @@
   "games/sprawlopolis.js",
   "games/sushigo.js",
   "games/the-game.js",
+  "games/thirteen-clues.js",
   "games/uno.js",
   "icons/icon-192.png",
   "icons/icon-512.png",

@@ -20,7 +20,8 @@
   "skyjo",
   "lama",
   "six-nimmt",
-  "point-salad"
+  "point-salad",
+  "thirteen-clues"
  ],
  "characters": [
   "rapi",
@@ -464,6 +465,13 @@
    "digits": 10,
    "operators": 4,
    "bg": 1
+  },
+  "thirteen-clues": {
+   "person": 10,
+   "location": 10,
+   "weapon": 10,
+   "back": 1,
+   "bg": 1
   }
  },
  "text": {},
@@ -487,6 +495,7 @@
   "skyjo": 1,
   "lama": 1,
   "six-nimmt": 1,
-  "point-salad": 1
+  "point-salad": 1,
+  "thirteen-clues": 1
  }
 }
