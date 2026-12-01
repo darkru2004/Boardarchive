@@ -349,7 +349,7 @@ function remoteMoveOK(s, seat, m) {
 }
 
 const game = {
-  meta: { id: 'kingdomino', name: '킹도미노', version: '1.2.0', players: { min: 2, max: 4 }, minutes: 15, campaign: null, net: { guests: 1 } },
+  meta: { id: 'kingdomino', name: '킹도미노', version: '1.3.0', players: { min: 2, max: 4 }, minutes: 15, campaign: null, net: { guests: 1 } },
   viewFor,
   _t: { TILES, TNAME, placements, applyPlace, scoreBoard, evalBoard, makeEnv, mkBoard, cloneBoard, code, bestPlace, remoteMoveOK },
 
@@ -479,12 +479,29 @@ const game = {
     try { saved = JSON.parse(localStorage.getItem('kd-options') || '{}') || {}; } catch { saved = {}; }
     const opt = { duel: saved.duel !== false, mk: !!saved.mk, harmony: !!saved.harmony };
 
+
+    // Indexed art: keep data URLs in shared SVG symbols, never repeat them per cell.
+    const artAt = group => (ctx.artAt ? ctx.artAt(group) : ctx.art ? ctx.art(group) : []) || [];
+    const safeImage = u => typeof u === 'string' && /^data:image\/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(u) ? u : '';
+    const terrainGroups = ['', 'terrain-wheat', 'terrain-forest', 'terrain-lake', 'terrain-grass', 'terrain-swamp', 'terrain-mine'];
+    const imageSymbol = (body, u) => u ? '<image href="' + u + '" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>' : body;
+    let defs = DEFS.replace(/(<symbol id="kd-c([1-6])([0-2])"[^>]*>)([\s\S]*?)(<\/symbol>)/g, (_, open, t, v, body, close) =>
+      open + imageSymbol(body, safeImage(artAt(terrainGroups[+t])[+v])) + close);
+    const castleArt = safeImage(artAt('castle')[0]), crownArt = safeImage(artAt('crown')[0]);
+    if (castleArt) defs = defs.replace(/(<symbol id="kd-castle"[^>]*>)([\s\S]*?)(<\/symbol>)/, (_, open, body, close) => open + imageSymbol(body, castleArt) + '<rect x="3" y="3" width="94" height="94" rx="5" fill="none" stroke="currentColor" stroke-width="6"/>' + close);
+    if (crownArt) defs = defs.replace('</defs>', '<symbol id="kd-art-crown" viewBox="0 0 100 100"><image href="' + crownArt + '" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></symbol></defs>');
+    const renderCrowns = (c, x, y) => {
+      if (!crownArt || !c) return crownG(c, x, y);
+      let out = '<g transform="translate(' + (x+5) + ',' + (y+5) + ')"><rect width="' + (8+c*27) + '" height="31" rx="7" fill="#1d1508" opacity=".88"/>';
+      for(let i=0;i<c;i++) out += '<use href="#kd-art-crown" x="' + (4+i*27) + '" y="2" width="27" height="27"/>';
+      return out + '</g>';
+    };
     container.innerHTML = `<style>${CSS}</style>
       <div class="g-kd" style="--acc:${th.accent || '#e3b341'};--tb:${th.table || '#2f5d7c'};--tb2:${th.table2 || '#1a3447'}">
-        ${DEFS}
+        ${defs}
         <div class="kd-setup"></div>
         <div class="kd-game" hidden>
-          <div class="kd-top"><span class="kd-round"></span><span class="kd-badges"></span></div>
+          <div class="kd-top"><span class="kd-round"></span><span class="kd-badges"></span><span class="kd-deck"><span class="kd-deck-art" aria-hidden="true"></span><b class="kd-deck-n"></b></span></div>
           <div class="kd-opps"></div>
           <div class="kd-draft">
             <div class="kd-lbl kd-lbl1"></div><div class="kd-line kd-prev"></div>
@@ -510,6 +527,9 @@ const game = {
       </div>`;
     const q = sel => container.querySelector(sel);
     const root = q('.g-kd'), setupBox = q('.kd-setup'), gameBox = q('.kd-game'), ov = q('.kd-ov');
+    const bgArt = safeImage(artAt('bg')[0]), backArt = safeImage(artAt('back')[0]);
+    if (bgArt) root.style.setProperty('--kd-board-bg', 'url("' + bgArt + '")');
+    if (backArt) root.style.setProperty('--kd-back', 'url("' + backArt + '")');
     const oppBox = q('.kd-opps'), prevBox = q('.kd-prev'), nextBox = q('.kd-next'), boardBox = q('.kd-board'), dock = q('.kd-dock'), logBox = q('.kd-log');
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     // 공통 이펙트(아카이브가 ctx.fx로 줌). 없으면 아무것도 안 하는 대역.
@@ -623,25 +643,25 @@ const game = {
         } else {
           const t = k & 7;
           cells += t === CASTLE ? `<use href="#kd-castle" x="${px}" y="${py}" width="100" height="100" style="color:${colorOf(seat)}"/>`
-            : `<use href="#kd-c${t}${k >> 5}" x="${px}" y="${py}" width="100" height="100"${o.fresh && o.fresh.includes(i) ? ' class="kd-new"' : ''}/>${crownG((k >> 3) & 3, px, py)}`;
+            : `<use href="#kd-c${t}${k >> 5}" x="${px}" y="${py}" width="100" height="100"${o.fresh && o.fresh.includes(i) ? ' class="kd-new"' : ''}/>${renderCrowns((k >> 3) & 3, px, py)}`;
           const kr = x + 1 < W ? g[i + 1] : 0, kd = y + 1 < W ? g[i + W] : 0, kl = x > 0 ? g[i - 1] : 0, ku = y > 0 ? g[i - W] : 0;
           if (!kr || (kr & 7) !== t) edges += `M${px + 100} ${py}v100`;
           if (!kd || (kd & 7) !== t) edges += `M${px} ${py + 100}h100`;
           if (!kl) edges += `M${px} ${py}v100`;
           if (!ku) edges += `M${px} ${py}h100`;
         }
-        if (ghostAt[i] != null) { const gk = ghostAt[i]; ghost += `<g class="kd-ghost"><use href="#kd-c${gk & 7}${gk >> 5}" x="${px}" y="${py}" width="100" height="100"/>${crownG((gk >> 3) & 3, px, py)}<rect x="${px + 3}" y="${py + 3}" width="94" height="94" rx="6" class="kd-gr"/></g>`; }
+        if (ghostAt[i] != null) { const gk = ghostAt[i]; ghost += `<g class="kd-ghost"><use href="#kd-c${gk & 7}${gk >> 5}" x="${px}" y="${py}" width="100" height="100"/>${renderCrowns((gk >> 3) & 3, px, py)}<rect x="${px + 3}" y="${py + 3}" width="94" height="94" rx="6" class="kd-gr"/></g>`; }
         if (o.tap && feas) taps += `<rect x="${px}" y="${py}" width="100" height="100" fill="transparent" data-i="${i}"/>`;
       }
-      return `<svg viewBox="-4 -4 ${v.cols * 100 + 8} ${v.rows * 100 + 8}" class="kd-svg" style="max-width:${o.play ? v.cols * Math.min(58, Math.floor(324 / v.rows)) : 9999}px">${slots}${cells}<path d="${edges}" class="kd-edge"/>${hl}${ghost}${taps}</svg>`;
+      return `<svg viewBox="-4 -4 ${v.cols * 100 + 8} ${v.rows * 100 + 8}" class="kd-svg" ${o.play ? `style="--kd-ratio:${(v.cols*100+8)/(v.rows*100+8)}"` : ''}>${slots}${cells}<path d="${edges}" class="kd-edge"/>${hl}${ghost}${taps}</svg>`;
     }
     const tileSvg = id => {
       const [ta, ca, tb, cb] = TILES[id];
-      return `<svg viewBox="0 0 200 100"><use href="#kd-c${ta}${variantOf(id, 0)}" width="100" height="100"/><use href="#kd-c${tb}${variantOf(id, 1)}" x="100" width="100" height="100"/>${crownG(ca, 0, 0)}${crownG(cb, 100, 0)}${ta !== tb ? '<path d="M100 3v94" stroke="#1d150855" stroke-width="2.5"/>' : ''}<rect x="2" y="2" width="196" height="96" rx="7" fill="none" stroke="#1d1508" stroke-width="4"/></svg>`;
+      return `<svg viewBox="0 0 200 100"><use href="#kd-c${ta}${variantOf(id, 0)}" width="100" height="100"/><use href="#kd-c${tb}${variantOf(id, 1)}" x="100" width="100" height="100"/>${renderCrowns(ca, 0, 0)}${renderCrowns(cb, 100, 0)}${ta !== tb ? '<path d="M100 3v94" stroke="#1d150855" stroke-width="2.5"/>' : ''}<rect x="2" y="2" width="196" height="96" rx="7" fill="none" stroke="#1d1508" stroke-width="4"/></svg>`;
     };
     const pairSvg = (id, d) => {
       const [ta, ca, tb, cb] = TILES[id], pa = [[0, 0], [0, 0], [100, 0], [0, 100]][d], pb = [[100, 0], [0, 100], [0, 0], [0, 0]][d], hz = d % 2 === 0;
-      return `<svg viewBox="0 0 ${hz ? 200 : 100} ${hz ? 100 : 200}" class="${hz ? 'hz' : 'vt'}"><use href="#kd-c${ta}${variantOf(id, 0)}" x="${pa[0]}" y="${pa[1]}" width="100" height="100"/><use href="#kd-c${tb}${variantOf(id, 1)}" x="${pb[0]}" y="${pb[1]}" width="100" height="100"/>${crownG(ca, pa[0], pa[1])}${crownG(cb, pb[0], pb[1])}<rect x="2" y="2" width="${hz ? 196 : 96}" height="${hz ? 96 : 196}" rx="7" fill="none" stroke="#1d1508" stroke-width="4"/></svg>`;
+      return `<svg viewBox="0 0 ${hz ? 200 : 100} ${hz ? 100 : 200}" class="${hz ? 'hz' : 'vt'}"><use href="#kd-c${ta}${variantOf(id, 0)}" x="${pa[0]}" y="${pa[1]}" width="100" height="100"/><use href="#kd-c${tb}${variantOf(id, 1)}" x="${pb[0]}" y="${pb[1]}" width="100" height="100"/>${renderCrowns(ca, pa[0], pa[1])}${renderCrowns(cb, pb[0], pb[1])}<rect x="2" y="2" width="${hz ? 196 : 96}" height="${hz ? 96 : 196}" rx="7" fill="none" stroke="#1d1508" stroke-width="4"/></svg>`;
     };
 
     function tileEl(e, i, kind) {
@@ -689,6 +709,7 @@ const game = {
       const turn = s.over ? -1 : seatNow(s), mine = turn === humanSeat && !waiting && !lost, b = s.boards[humanSeat];
       const now = scoreBoard(b, s.size, s.opts);
       q('.kd-round').textContent = s.over ? '게임 종료' : `라운드 ${s.round} / ${s.rounds} · 남은 타일 ${s.deck.length}장`;
+      q('.kd-deck-n').textContent = `${s.deck.length}장`;
       q('.kd-badges').textContent = [s.opts.mk ? '중앙 왕국' : '', s.opts.harmony ? '조화' : ''].filter(Boolean).join(' · ');
       drawOpps();
       // 타일 줄
@@ -1120,4 +1141,83 @@ const CSS = `
 .g-kd .kd-fr.first{border-color:var(--acc);box-shadow:0 0 14px #ffd96a44}
 .g-kd .kd-fr>i{position:absolute;right:12px;top:-9px;font-style:normal;font-family:var(--fd);font-weight:700;font-size:13px;background:var(--acc);color:#2a2010;border-radius:8px;padding:1px 8px}
 .g-kd .kd-fr .kd-kb{max-width:230px}
+
+/* Responsive kingdom table — same game state and input handlers. */
+.g-kd{width:100%;min-width:0;container-type:inline-size}
+.g-kd .kd-setup{max-width:560px;margin:auto}
+.g-kd .kd-game{min-width:0}
+.g-kd .kd-top{align-items:center;flex-wrap:wrap;min-height:32px}
+.g-kd .kd-round{flex:1;min-width:0}
+.g-kd .kd-deck{display:flex;align-items:center;gap:6px;color:#ffe9a8;white-space:nowrap}
+.g-kd .kd-deck-art{display:block;width:30px;height:30px;border:1px solid #e3b341;border-radius:4px;background:var(--kd-back,linear-gradient(135deg,#274d7f,#15253d)) center/cover;box-shadow:2px 2px 0 #826027,4px 4px 0 #36280f}
+.g-kd .kd-board{display:grid;place-items:center;min-width:0;background-image:linear-gradient(#e9dfc4b8,#e9dfc4b8),var(--kd-board-bg,none);background-size:cover;background-position:center}
+.g-kd .kd-board .kd-svg{width:min(100%,calc(var(--kd-board-h,400px) * var(--kd-ratio,1)));height:auto;max-width:100%}
+.g-kd .kd-dtxt b{white-space:normal;overflow-wrap:anywhere}
+.g-kd .kd-line{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g-kd .kd-tile{min-width:0}
+.g-kd .kd-dock button{min-height:44px}
+.g-kd .kd-opp{min-width:0}
+.g-kd .kd-fold{min-width:0}
+@container (max-width:759px){
+ .g-kd .kd-top{margin:0 2px 5px;font-size:12px}
+ .g-kd .kd-opps{gap:5px;margin-bottom:5px}
+ .g-kd .kd-opp{padding:4px}
+ .g-kd .kd-oh{gap:5px;margin-bottom:3px}
+ .g-kd .kd-av{width:25px;height:25px}
+ .g-kd .kd-oi b{font-size:12px}
+ .g-kd .kd-oi span{font-size:13px}
+ .g-kd .kd-mini{max-width:88px;margin:auto}
+ .g-kd .kd-opps.n1 .kd-mini{width:88px}
+ .g-kd .kd-opps.n1 .kd-oh{flex-direction:row;align-items:center}
+ .g-kd .kd-opps.n1 .kd-av{width:36px;height:36px}
+ .g-kd .kd-draft{padding:5px;margin-bottom:6px}
+ .g-kd .kd-line{gap:5px}
+ .g-kd .kd-prev{margin-bottom:11px}
+ .g-kd .kd-next{margin-bottom:7px}
+ .g-kd .kd-mine{padding:5px}
+ .g-kd .kd-board{--kd-board-h: min(48dvh,480px);padding:3px}
+ .g-kd .kd-dock{bottom:max(4px,env(safe-area-inset-bottom));gap:6px;padding:6px;margin-top:5px;flex-wrap:wrap}
+ .g-kd .kd-hand{width:52px;height:52px}
+ .g-kd .kd-hand svg.hz{width:52px;height:26px}
+ .g-kd .kd-hand svg.vt{width:26px;height:52px}
+ .g-kd .kd-dock .kd-go{padding:10px 12px}
+ .g-kd .kd-dock .kd-dtxt{flex:1 1 120px}
+ .g-kd .kd-dtxt b{font-size:12.5px}
+ .g-kd .kd-rot{padding:9px 7px}
+}
+@container (min-width:760px){
+ .g-kd .kd-game{display:grid;grid-template-columns:minmax(160px,18fr) minmax(0,55fr) minmax(205px,27fr);grid-template-areas:"top top top" "opps mine draft" "opps dock draft" "log log rules";gap:12px;align-items:start;min-height:calc(100dvh - 110px)}
+ .g-kd .kd-top{grid-area:top;margin:0;padding:4px 8px;font-size:16px}
+ .g-kd .kd-opps{grid-area:opps;margin:0;gap:9px;grid-template-columns:minmax(0,1fr)!important}
+ .g-kd .kd-opp{padding:8px}
+ .g-kd .kd-opps.n1 .kd-opp{display:block}
+ .g-kd .kd-opps.n1 .kd-oh{flex-direction:row;align-items:center}
+ .g-kd .kd-opps.n1 .kd-mini,.g-kd .kd-mini{width:min(100%,calc((100dvh - 220px)/3));max-width:235px;margin:auto}
+ .g-kd .kd-av{width:38px;height:38px}
+ .g-kd .kd-oi b{font-size:15px}
+ .g-kd .kd-oi span{font-size:18px}
+ .g-kd .kd-mine{grid-area:mine;padding:10px;min-width:0}
+ .g-kd .kd-mhead{min-height:42px}
+ .g-kd .kd-mname{font-size:18px}
+ .g-kd .kd-mscore{font-size:27px}
+ .g-kd .kd-board{--kd-board-h:clamp(240px,calc(100dvh - 230px),1000px);min-height:clamp(240px,calc(100dvh - 230px),1000px);padding:8px}
+ .g-kd .kd-draft{grid-area:draft;margin:0;padding:10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"phead nhead" "prev next";gap:8px;align-items:start;min-width:0}
+ .g-kd .kd-lbl1{grid-area:phead}
+ .g-kd .kd-lbl2{grid-area:nhead}
+ .g-kd .kd-lbl{font-size:13px;min-height:32px;line-height:1.3;margin:0}
+ .g-kd .kd-prev{grid-area:prev}
+ .g-kd .kd-next{grid-area:next}
+ .g-kd .kd-line{grid-template-columns:minmax(0,1fr);gap:14px;margin:0}
+ .g-kd .kd-draft:has(.kd-prev[hidden]){grid-template-columns:minmax(0,1fr);grid-template-areas:"nhead" "next"}
+ .g-kd .kd-draft:has(.kd-prev[hidden]) .kd-next{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .g-kd .kd-tile svg{max-height:calc((100dvh - 235px)/4);object-fit:contain}
+ .g-kd .kd-own{width:30px;height:30px;margin-left:-15px}
+ .g-kd .kd-num{font-size:14px;min-width:24px;height:20px;line-height:20px}
+ .g-kd .kd-dock{grid-area:dock;position:static;margin:0;padding:9px;min-height:78px}
+ .g-kd .kd-dock .kd-go{min-width:88px}
+ .g-kd .kd-logbox{grid-area:log;margin:0}
+ .g-kd .kd-fold:not(.kd-logbox){grid-area:rules;margin:0}
+ .g-kd .kd-sheet{align-self:center;border-radius:18px}
+}
+@media (prefers-reduced-motion:reduce){.g-kd .kd-hl,.g-kd .kd-next.can .kd-tile.free,.g-kd .kd-new{animation:none}}
 `;
