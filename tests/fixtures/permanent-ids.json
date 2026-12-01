@@ -19,7 +19,8 @@
   "flip7",
   "skyjo",
   "lama",
-  "six-nimmt"
+  "six-nimmt",
+  "point-salad"
  ],
  "characters": [
   "rapi",
@@ -450,6 +451,19 @@
    "cards": 104,
    "back": 1,
    "bg": 1
+  },
+  "point-salad": {
+   "frame-veg": 1,
+   "frame-score": 1,
+   "veg-pepper": 1,
+   "veg-lettuce": 1,
+   "veg-carrot": 1,
+   "veg-cabbage": 1,
+   "veg-onion": 1,
+   "veg-tomato": 1,
+   "digits": 10,
+   "operators": 4,
+   "bg": 1
   }
  },
  "text": {},
@@ -472,6 +486,7 @@
   "flip7": 1,
   "skyjo": 1,
   "lama": 1,
-  "six-nimmt": 1
+  "six-nimmt": 1,
+  "point-salad": 1
  }
 }
