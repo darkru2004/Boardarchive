@@ -690,7 +690,7 @@ export const EXTRA_CASES=[
         "icon": "⌂",
         "art": {
           "group": "places",
-          "index": 5
+          "index": 3
         },
         "opens": [
           "46",
@@ -1488,7 +1488,7 @@ export const EXTRA_CASES=[
         "icon": "⌂",
         "art": {
           "group": "places",
-          "index": 5
+          "index": 4
         },
         "opens": [
           "46",
@@ -1633,7 +1633,7 @@ export const EXTRA_CASES=[
         "icon": "⌂",
         "art": {
           "group": "places",
-          "index": 6
+          "index": 5
         },
         "opens": [
           "57",
@@ -1901,7 +1901,7 @@ export const EXTRA_CASES=[
         "icon": "⌂",
         "art": {
           "group": "places",
-          "index": 7
+          "index": 6
         },
         "opens": [
           "02",
@@ -2030,7 +2030,7 @@ export const EXTRA_CASES=[
         "icon": "⌂",
         "art": {
           "group": "places",
-          "index": 8
+          "index": 7
         },
         "opens": [
           "13",
@@ -2189,7 +2189,7 @@ export const EXTRA_CASES=[
         "icon": "⌂",
         "art": {
           "group": "places",
-          "index": 9
+          "index": 6
         },
         "opens": [
           "25",
@@ -2348,7 +2348,7 @@ export const EXTRA_CASES=[
         "icon": "⌂",
         "art": {
           "group": "places",
-          "index": 10
+          "index": 8
         },
         "opens": [
           "37",
@@ -2495,7 +2495,7 @@ export const EXTRA_CASES=[
         "icon": "⌂",
         "art": {
           "group": "places",
-          "index": 11
+          "index": 8
         },
         "opens": [
           "48",
@@ -2653,7 +2653,7 @@ export const EXTRA_CASES=[
         "icon": "⌂",
         "art": {
           "group": "places",
-          "index": 12
+          "index": 7
         },
         "opens": [
           "60",
@@ -2826,7 +2826,7 @@ export const EXTRA_CASES=[
         "icon": "⌂",
         "art": {
           "group": "places",
-          "index": 13
+          "index": 5
         },
         "opens": [
           "73",
@@ -3667,4 +3667,4 @@ const DEFAULT={
   "minutes": 30,
   "description": "할머니의 집에 숨겨진 보물을 찾아보자."
 };
-export default {meta,newGame:()=>initial(DEFAULT),currentSeat:()=>0,isOver:s=>s.finished,legalMoves:moves,applyMove:apply,botChoose:s=>({move:moves(s)[0],reason:"QA only"}),result:s=>({ranking:[{seat:0,rank:1,score:s.resolved.length}],summary:s.finished?s.scenario.title+" 해결":"진행 중",detail:{caseId:s.scenario.id,hints:Object.values(s.hints).reduce((a,b)=>a+b,0)}}),mount:(container,ctx)=>mountShelf(container,ctx,DEFAULT,{read:async()=>{const v=await ctx.campaign?.load?.("sealed-library-v3");return v?.data||null},write:v=>ctx.campaign?.save?.("sealed-library-v3",v,3)})};
+export default {meta,newGame:()=>initial(DEFAULT),currentSeat:()=>0,isOver:s=>s.finished,legalMoves:moves,applyMove:apply,botChoose:s=>({move:moves(s)[0],reason:"QA only"}),result:s=>({ranking:[{seat:0,rank:1,score:s.resolved.length}],summary:s.finished?s.scenario.title+" 해결":"진행 중",detail:{caseId:s.scenario.id,hints:Object.values(s.hints).reduce((a,b)=>a+b,0)}}),mount:(container,ctx)=>mountShelf(container,ctx,DEFAULT,{read:async()=>{if(!ctx.campaign?.load)throw Error('캠페인 저장소 없음');const v=await ctx.campaign.load("sealed-library-v3");return v?.data||null},write:async v=>{if(!ctx.campaign?.save)throw Error('캠페인 저장소 없음');return ctx.campaign.save("sealed-library-v3",v,3)}})};
