@@ -49,13 +49,19 @@ await test('캐릭터 데이터', '쉬움 캐릭터 5명: 실력 1~3 · 윤서�
   eq(reasons.random, 200, '윤서는 항상 무작위'); eq(reasons.other, 0, '라피는 무작위가 아님'); assert(seen.size >= 2, '윤서가 한 가지 수만 고름');
   const counts = {}; for (let g = 0; g < 300; g++) for (const s of drawSeats({ characters: REAL, count: 4, rng, difficulty: 'easy', gameId: 'splendor' })) if (!s.human) counts[s.characterId] = (counts[s.characterId] || 0) + 1;
   const easyShare = easy.reduce((a, id) => a + (counts[id] || 0), 0) / Object.values(counts).reduce((a, b) => a + b, 0);
-  assert(easyShare >= 0.75, `쉬움 난이도에서 쉬움 캐릭터 비율 ${(easyShare * 100).toFixed(0)}%`);
+  // 20명에서 하위 1/3은 7자리: 전용 쉬움 5명이 균등 추첨되는 기대 비율은 5/7.
+  const expectedEasyShare = easy.length / Math.max(easy.length, Math.ceil(REAL.length / 3), 3);
+  assert(Math.abs(easyShare - expectedEasyShare) <= 0.08, `쉬움 캐릭터 비율 ${(easyShare * 100).toFixed(0)}% (기대 ${(expectedEasyShare * 100).toFixed(0)}%)`);
 });
 await test('캐릭터 데이터', '지정한 성향 수치가 그대로 들어 있다 (라피 8/4/2/9/2, 에델 9/8/6/5/7, 유노 6/9/9/3/5)', () => {
   const t = id => REAL.find(c => c.id === id).traits;
   eq([t('rapi').skill, t('rapi').aggression, t('rapi').risk, t('rapi').patience, t('rapi').bluff, t('rapi').targetMode], [8, 4, 2, 9, 2, 'none']);
   eq([t('edel').skill, t('edel').aggression, t('edel').risk, t('edel').patience, t('edel').bluff, t('edel').targetMode], [9, 8, 6, 5, 7, 'leader']);
   eq([t('yuno').skill, t('yuno').aggression, t('yuno').risk, t('yuno').patience, t('yuno').bluff, t('yuno').targetMode], [6, 9, 9, 3, 5, 'human']);
+});
+await test('캐릭터 데이터', '20명 기본 실력이 1~10 전 구간에 분포하고 기존 쉬움 5명은 그대로 유지된다', () => {
+  const counts = Array.from({ length: 10 }, (_, i) => REAL.filter(c => c.traits.skill === i + 1).length);
+  eq(counts, [1, 2, 2, 2, 2, 2, 2, 3, 2, 2]);
 });
 await test('캐릭터 데이터', '모든 캐릭터에 대사집 7종(시작·칭찬·실수·추월·견제·승리·패배)이 있다', () => {
   for (const c of REAL) for (const k of ['start', 'good', 'bad', 'overtaken', 'block', 'win', 'lose']) assert(c.lines[k] && c.lines[k].length >= 1, `${c.id}.${k} 없음`);
