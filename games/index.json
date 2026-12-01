@@ -1298,6 +1298,7 @@
       "file": "sprawlopolis.js",
       "name": "스프롤로폴리스",
       "version": "2.0.0",
+      "wide": true,
       "compatVersion": 1,
       "mode": "coop",
       "players": {
