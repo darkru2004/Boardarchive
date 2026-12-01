@@ -74,14 +74,3044 @@ export function mountTable(container,ctx,scenario){let state=ctx.resumeState?res
 
 // Scenario shelf; metadata only is shown until a case is opened. Imported files contain data, not code.
 export function mountShelf(container,ctx,base,storage){
- const root=document.createElement('div');root.className='g-sealed';container.replaceChildren(root);let instance=null,closed=false,busy=false,notice='',library={cases:[],records:{},saves:{}};const tag=s=>s.id+'@'+s.revision;const all=()=>[base,...library.cases];
+ const root=document.createElement('div');root.className='g-sealed';container.replaceChildren(root);let instance=null,closed=false,busy=false,notice='',library={cases:[],records:{},saves:{}};const tag=s=>s.id+'@'+s.revision;const builtins=[base,...EXTRA_CASES];const all=()=>[...builtins,...library.cases];
  let queue=Promise.resolve();const persist=()=>{const data=clone(library);queue=queue.catch(()=>{}).then(()=>storage.write(data));queue.catch(()=>{notice='저장 실패 · 현재 세션에만 유지';if(!instance)show();});return queue;};
- function show(){if(closed)return;instance?.destroy();instance=null;root.innerHTML=`<style>${CSS}.g-sealed .sl-shelf{max-width:920px;margin:0 auto}.g-sealed .sl-case{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border:1px solid #9cac88;border-radius:10px;margin:12px 0;padding:14px;background:#142c22}.g-sealed .sl-case h2{font-size:19px;margin:0 0 6px}.g-sealed .sl-case p{font-size:13px;line-height:1.5}.g-sealed .sl-case-actions{display:flex;flex-wrap:wrap;gap:5px}.g-sealed .sl-import{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.g-sealed .sl-import input{max-width:100%;color:inherit}@media(max-width:600px){.g-sealed .sl-case{grid-template-columns:1fr}}</style><div class="sl-shelf"><header class="sl-head"><div><h1>SEALED</h1><p class="sl-note">사건 보관소 · v0.8</p></div><div class="sl-note">완료 ${Object.keys(library.records).length}건</div></header><h2>사건 선택</h2>${all().map((s,i)=>{const k=tag(s),rec=library.records[k],saved=library.saves[k];return `<article class="sl-case" data-skin="panel"><div><div class="sl-note">${esc(s.id.toUpperCase().replaceAll('-',' '))} · ${themeFor(s)==='noir'?'NOIR':'STORYBOOK'} · ${s.difficulty}/5 · ${s.minutes}분 · r${s.revision}</div><h2>${esc(s.title)}</h2><p>${esc(s.description||'새로운 사건을 탐험해 보자.')}</p><div class="sl-note">${rec?'완료 · 힌트 '+rec.hints+'회':saved?'진행 중':'미해결'}</div></div><div class="sl-case-actions"><button class="sl-btn" data-start="${i}">${saved?'이어하기':'시작'}</button>${saved?`<button class="sl-btn" data-new="${i}">새 게임</button>`:''}${i?`<button class="sl-btn" data-delete="${i}">제거</button>`:''}</div></article>`}).join('')}<section class="sl-panel"><h2>새 사건 가져오기</h2><div class="sl-import"><input type="file" id="sl-import" accept=".json,application/json" aria-label="시나리오 JSON"><button class="sl-btn" data-import>검증 후 등록</button></div><p class="sl-note">시나리오 스키마 v3 · 실행 코드 없이 데이터만 등록 · 기존 공용 아트 슬롯 재사용</p><p role="status" class="sl-msg">${esc(notice)}</p></section></div>`;}
+ function show(){if(closed)return;instance?.destroy();instance=null;root.innerHTML=`<style>${CSS}.g-sealed .sl-shelf{max-width:920px;margin:0 auto}.g-sealed .sl-case{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border:1px solid #9cac88;border-radius:10px;margin:12px 0;padding:14px;background:#142c22}.g-sealed .sl-case h2{font-size:19px;margin:0 0 6px}.g-sealed .sl-case p{font-size:13px;line-height:1.5}.g-sealed .sl-case-actions{display:flex;flex-wrap:wrap;gap:5px}.g-sealed .sl-import{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.g-sealed .sl-import input{max-width:100%;color:inherit}@media(max-width:600px){.g-sealed .sl-case{grid-template-columns:1fr}}</style><div class="sl-shelf"><header class="sl-head"><div><h1>SEALED</h1><p class="sl-note">사건 보관소 · v0.8</p></div><div class="sl-note">완료 ${Object.keys(library.records).length}건</div></header><h2>사건 선택</h2>${all().map((s,i)=>{const k=tag(s),rec=library.records[k],saved=library.saves[k];return `<article class="sl-case" data-skin="panel"><div><div class="sl-note">${esc(s.id.toUpperCase().replaceAll('-',' '))} · ${themeFor(s)==='noir'?'NOIR':'STORYBOOK'} · ${s.difficulty}/5 · ${s.minutes}분 · r${s.revision}</div><h2>${esc(s.title)}</h2><p>${esc(s.description||'새로운 사건을 탐험해 보자.')}</p><div class="sl-note">${rec?'완료 · 힌트 '+rec.hints+'회':saved?'진행 중':'미해결'}</div></div><div class="sl-case-actions"><button class="sl-btn" data-start="${i}">${saved?'이어하기':'시작'}</button>${saved?`<button class="sl-btn" data-new="${i}">새 게임</button>`:''}${i>=builtins.length?`<button class="sl-btn" data-delete="${i}">제거</button>`:''}</div></article>`}).join('')}<section class="sl-panel"><h2>새 사건 가져오기</h2><div class="sl-import"><input type="file" id="sl-import" accept=".json,application/json" aria-label="시나리오 JSON"><button class="sl-btn" data-import>검증 후 등록</button></div><p class="sl-note">시나리오 스키마 v3 · 실행 코드 없이 데이터만 등록 · 기존 공용 아트 슬롯 재사용</p><p role="status" class="sl-msg">${esc(notice)}</p></section></div>`;}
  function launch(s,reset=false){const k=tag(s);if(reset)delete library.saves[k];let saved=library.saves[k];try{if(saved){saved=restore(saved);if(JSON.stringify(saved.scenario)!==JSON.stringify(s))throw Error('revision mismatch');}}catch{saved=null;delete library.saves[k];notice='저장 복원 실패';}root.innerHTML='<div class="sl-actions" style="margin:0 0 8px"><button class="sl-btn" data-back>사건 목록</button><span class="sl-note" id="sl-save-state"></span></div><div class="sl-play"></div>';const saveState=st=>{library.saves[k]=clone(st);persist();const el=root.querySelector('#sl-save-state');if(el)el.textContent='진행 저장';};instance=mountTable(root.querySelector('.sl-play'),{...ctx,resumeState:saved,autosave:saveState,finish:async res=>{library.records[k]={caseId:s.id,revision:s.revision,hints:res.detail.hints,finishedAt:new Date().toISOString()};delete library.saves[k];try{await persist();}catch{}if(ctx.finish)ctx.finish(res);else show();}},s);saveState(instance.getState());}
- root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||busy)return;const d=b.dataset;if(d.back!==undefined){show();return;}if(d.start!==undefined){launch(all()[Number(d.start)]);return;}if(d.new!==undefined){const s=all()[Number(d.new)];notice='새 게임은 기존 진행을 덮어써.';b.textContent='한 번 더 누르면 초기화';if(b.dataset.confirm==='yes')launch(s,true);else b.dataset.confirm='yes';return;}if(d.delete!==undefined){const s=all()[Number(d.delete)];if(b.dataset.confirm!=='yes'){b.dataset.confirm='yes';b.textContent='제거 확인';return;}library.cases=library.cases.filter(c=>tag(c)!==tag(s));delete library.saves[tag(s)];persist();show();return;}if(d.import!==undefined){busy=true;try{const file=root.querySelector('#sl-import').files[0];if(!file||file.size>2_000_000)throw Error('2MB 이하 JSON 파일을 선택해.');const sc=JSON.parse(await file.text());const check=validate(sc);if(!check.ok)throw Error('시나리오 검증 실패 ('+check.errors.length+'개 오류)');if(all().some(c=>tag(c)===tag(sc)))throw Error('같은 사건과 버전이 이미 등록되어 있어.');if(library.cases.length>=50)throw Error('보관소 최대 50개');library.cases.push(sc);persist();notice='등록 완료 · '+sc.title;}catch(err){notice=err.message;}finally{busy=false;show();}}});
+ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||busy)return;const d=b.dataset;if(d.back!==undefined){show();return;}if(d.start!==undefined){launch(all()[Number(d.start)]);return;}if(d.new!==undefined){const s=all()[Number(d.new)];notice='새 게임은 기존 진행을 덮어써.';b.textContent='한 번 더 누르면 초기화';if(b.dataset.confirm==='yes')launch(s,true);else b.dataset.confirm='yes';return;}if(d.delete!==undefined){if(Number(d.delete)<builtins.length)return;const s=all()[Number(d.delete)];if(b.dataset.confirm!=='yes'){b.dataset.confirm='yes';b.textContent='제거 확인';return;}library.cases=library.cases.filter(c=>tag(c)!==tag(s));delete library.saves[tag(s)];persist();show();return;}if(d.import!==undefined){busy=true;try{const file=root.querySelector('#sl-import').files[0];if(!file||file.size>2_000_000)throw Error('2MB 이하 JSON 파일을 선택해.');const sc=JSON.parse(await file.text());const check=validate(sc);if(!check.ok)throw Error('시나리오 검증 실패 ('+check.errors.length+'개 오류)');if(all().some(c=>tag(c)===tag(sc)))throw Error('같은 사건과 버전이 이미 등록되어 있어.');if(library.cases.length>=50)throw Error('보관소 최대 50개');library.cases.push(sc);persist();notice='등록 완료 · '+sc.title;}catch(err){notice=err.message;}finally{busy=false;show();}}});
  // Keep library and case save state distinct from host autosave; storage is scoped to this game.
- Promise.resolve().then(()=>storage.read()).then(raw=>{if(closed)return;if(raw&&Array.isArray(raw.cases)){library={cases:raw.cases.filter(c=>validate(c).ok&&tag(c)!==tag(base)),records:raw.records||{},saves:raw.saves||{}};}show();}).catch(()=>{notice='저장소 접근 실패 · 현재 세션만 사용';show();});root.innerHTML='<p>사건 보관소 여는 중…</p>';return {destroy(){closed=true;instance?.destroy();root.remove();}};
+ Promise.resolve().then(()=>storage.read()).then(raw=>{if(closed)return;if(raw&&Array.isArray(raw.cases)){library={cases:raw.cases.filter(c=>validate(c).ok&&!builtins.some(b=>tag(b)===tag(c))),records:raw.records||{},saves:raw.saves||{}};}show();}).catch(()=>{notice='저장소 접근 실패 · 현재 세션만 사용';show();});root.innerHTML='<p>사건 보관소 여는 중…</p>';return {destroy(){closed=true;instance?.destroy();root.remove();}};
 }
+
+const EXTRA_CASES=[
+  {
+    "format": "sealed-table-scenario",
+    "schemaVersion": 3,
+    "id": "case-002",
+    "revision": 1,
+    "title": "비밀의 도서관",
+    "artTheme": "storybook",
+    "start": [
+      "01"
+    ],
+    "cards": [
+      {
+        "id": "01",
+        "kind": "place",
+        "room": "안내 데스크",
+        "title": "안내 데스크",
+        "body": "폐관 종이 울리기 전, 사서가 떨어뜨린 반납표가 눈에 들어왔다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 1
+        },
+        "opens": [
+          "02",
+          "03",
+          "04",
+          "05",
+          "07",
+          "08",
+          "09",
+          "10",
+          "12"
+        ]
+      },
+      {
+        "id": "02",
+        "kind": "device",
+        "room": "안내 데스크",
+        "title": "반납함 분류",
+        "body": "반납 기록과 책갈피를 비교해 오늘 도착했지만 장부에서 누락된 책을 고르자.",
+        "icon": "▣",
+        "slots": 1
+      },
+      {
+        "id": "03",
+        "kind": "clue",
+        "room": "안내 데스크",
+        "title": "오늘의 반납 기록",
+        "body": "해의 책 14:10, 별의 책 14:30. 달의 책은 아직 대출 중.",
+        "icon": "✉",
+        "art": {
+          "group": "paper-note",
+          "index": 1
+        }
+      },
+      {
+        "id": "04",
+        "kind": "item",
+        "room": "안내 데스크",
+        "title": "달의 책",
+        "body": "책갈피에 오늘 날짜와 '14:20 반납' 도장이 찍혀 있다.",
+        "icon": "◆",
+        "art": {
+          "group": "book-moon",
+          "index": 1
+        }
+      },
+      {
+        "id": "05",
+        "kind": "item",
+        "room": "안내 데스크",
+        "title": "별의 책",
+        "body": "책갈피에 오늘 날짜와 '14:30 반납' 도장이 찍혀 있다.",
+        "icon": "◆",
+        "art": {
+          "group": "book-star",
+          "index": 1
+        }
+      },
+      {
+        "id": "06",
+        "kind": "event",
+        "room": "안내 데스크",
+        "title": "사라진 대출 기록",
+        "body": "사서가 달의 책을 펼치자 안에서 '이 책은 이름 없는 독자에게'라는 쪽지가 나왔다. 책 번호가 지워져 있다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "02",
+          "03",
+          "05"
+        ]
+      },
+      {
+        "id": "07",
+        "kind": "device",
+        "room": "안내 데스크",
+        "title": "서가 안내판",
+        "body": "책에 적힌 표식에 맞는 서가 위치를 찾자. 표식의 뜻은 안내표로 확인해.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "08",
+        "kind": "clue",
+        "room": "안내 데스크",
+        "title": "책 등 표식",
+        "body": "별 아래에 작은 잎사귀가 있다. 숫자나 글자는 없다.",
+        "icon": "✉",
+        "art": {
+          "group": "paper-bookmark",
+          "index": 1
+        }
+      },
+      {
+        "id": "09",
+        "kind": "clue",
+        "room": "안내 데스크",
+        "title": "서가 기호표",
+        "body": "별=이야기, 해=과학, 달=역사. 잎=아래칸, 꽃=위칸.",
+        "icon": "✉",
+        "art": {
+          "group": "paper-note",
+          "index": 1
+        }
+      },
+      {
+        "id": "10",
+        "kind": "clue",
+        "room": "안내 데스크",
+        "title": "서가 배치 카드",
+        "body": "이야기 아래칸(창가), 과학 위칸(복도), 역사 아래칸(중앙).",
+        "icon": "✉",
+        "art": {
+          "group": "paper-note",
+          "index": 1
+        }
+      },
+      {
+        "id": "11",
+        "kind": "event",
+        "room": "안내 데스크",
+        "title": "창가의 빈자리",
+        "body": "별·잎은 창가 이야기 서가 아래칸이다. 거기에는 책 한 권만큼 빈자리가 있다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "07",
+          "10"
+        ]
+      },
+      {
+        "id": "12",
+        "kind": "place",
+        "room": "이야기 서가",
+        "title": "이야기 서가",
+        "body": "책이 빠진 자리 아래에 작은 반달 모양 자국이 있다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 2
+        },
+        "opens": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "18",
+          "19",
+          "20",
+          "21",
+          "23"
+        ],
+        "needs": [
+          "06",
+          "11"
+        ]
+      },
+      {
+        "id": "13",
+        "kind": "device",
+        "room": "이야기 서가",
+        "title": "빈자리의 주인",
+        "body": "빈자리의 표시와 실제 책의 모양을 맞춰 보자.",
+        "icon": "▣",
+        "slots": 1
+      },
+      {
+        "id": "14",
+        "kind": "clue",
+        "room": "이야기 서가",
+        "title": "서가의 자국",
+        "body": "책 등에는 반달 표시, 아래에는 둥근 모서리가 찍혀 있다.",
+        "icon": "✉",
+        "art": {
+          "group": "paper-note",
+          "index": 1
+        }
+      },
+      {
+        "id": "15",
+        "kind": "item",
+        "room": "이야기 서가",
+        "title": "낡은 초록 책",
+        "body": "반달 표시. 모서리가 둥글다. 첫 장이 비어 있다.",
+        "icon": "◆",
+        "art": {
+          "group": "items",
+          "index": 1
+        }
+      },
+      {
+        "id": "16",
+        "kind": "item",
+        "room": "이야기 서가",
+        "title": "낡은 갈색 책",
+        "body": "반달 표시. 모서리가 각져 있다.",
+        "icon": "◆",
+        "art": {
+          "group": "items",
+          "index": 2
+        }
+      },
+      {
+        "id": "17",
+        "kind": "event",
+        "room": "이야기 서가",
+        "title": "빈 첫 장",
+        "body": "첫 장은 비어 있지만 마지막 장에 '아무도 읽지 않으면 이야기는 잠든다'라고 적혀 있다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "13",
+          "14",
+          "16"
+        ]
+      },
+      {
+        "id": "18",
+        "kind": "device",
+        "room": "이야기 서가",
+        "title": "도서관 약속",
+        "body": "세 장 중 도서관이 책을 숨긴 이유를 알려주는 기록을 골라라.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "19",
+        "kind": "clue",
+        "room": "이야기 서가",
+        "title": "오래된 이용 규칙",
+        "body": "빌리는 사람은 이름을 쓴다. 하지만 이름을 쓸 수 없는 사람의 책은 비밀 서가에 보관한다.",
+        "icon": "✉",
+        "art": {
+          "group": "paper-letter",
+          "index": 1
+        }
+      },
+      {
+        "id": "20",
+        "kind": "clue",
+        "room": "이야기 서가",
+        "title": "새 안내문",
+        "body": "다음 달부터 모든 책은 회원증으로만 빌릴 수 있다.",
+        "icon": "✉",
+        "art": {
+          "group": "paper-note",
+          "index": 1
+        }
+      },
+      {
+        "id": "21",
+        "kind": "clue",
+        "room": "이야기 서가",
+        "title": "기증 안내",
+        "body": "기증 책은 상태를 검사한 뒤 일반 서가에 놓는다.",
+        "icon": "✉",
+        "art": {
+          "group": "paper-note",
+          "index": 1
+        }
+      },
+      {
+        "id": "22",
+        "kind": "event",
+        "room": "이야기 서가",
+        "title": "이름 없는 독자의 약속",
+        "body": "빈 페이지는 실수가 아니었다. 이름을 남기지 못하는 아이들도 읽을 수 있도록 만든 책이었다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "18",
+          "20",
+          "21"
+        ]
+      },
+      {
+        "id": "23",
+        "kind": "place",
+        "room": "열람실",
+        "title": "열람실",
+        "body": "낡은 열람대에 접힌 종이 세 장과 작은 상자가 있다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 3
+        },
+        "opens": [
+          "24",
+          "25",
+          "26",
+          "27",
+          "29",
+          "30",
+          "31",
+          "32",
+          "34"
+        ],
+        "needs": [
+          "17",
+          "22"
+        ]
+      },
+      {
+        "id": "24",
+        "kind": "device",
+        "room": "열람실",
+        "title": "이어지는 길",
+        "body": "세 방향 기록을 입구에서 출구로 이어 놓자.",
+        "icon": "▣",
+        "slots": 3
+      },
+      {
+        "id": "25",
+        "kind": "item",
+        "room": "열람실",
+        "title": "방향 조각 B",
+        "body": "분수에서 오른쪽으로 걸으면 창문에 닿는다.",
+        "icon": "◆",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "26",
+        "kind": "item",
+        "room": "열람실",
+        "title": "방향 조각 A",
+        "body": "입구에서 왼쪽으로 걸으면 분수에 닿는다.",
+        "icon": "◆",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "27",
+        "kind": "item",
+        "room": "열람실",
+        "title": "방향 조각 C",
+        "body": "창문에서 책 그림이 붙은 문으로 간다.",
+        "icon": "◆",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "28",
+        "kind": "event",
+        "room": "열람실",
+        "title": "책 그림의 문",
+        "body": "길은 사서 전용 문 뒤가 아니라 열람실 가장자리의 낮은 문으로 이어진다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "24"
+        ]
+      },
+      {
+        "id": "29",
+        "kind": "device",
+        "room": "열람실",
+        "title": "낮은 문 표식",
+        "body": "문에 맞는 표식을 찾아라. 책과 잎이 같이 표시되어 있고 금속이 아닌 것이다.",
+        "icon": "▣",
+        "slots": 1
+      },
+      {
+        "id": "30",
+        "kind": "item",
+        "room": "열람실",
+        "title": "금속 잎",
+        "body": "초록 잎 하나가 새겨진 금속 표식.",
+        "icon": "◆",
+        "art": {
+          "group": "token-leaf",
+          "index": 1
+        }
+      },
+      {
+        "id": "31",
+        "kind": "item",
+        "room": "열람실",
+        "title": "종이 책갈피",
+        "body": "책을 펼친 그림 아래에 잎이 그려져 있다. 종이 재질이다.",
+        "icon": "◆",
+        "art": {
+          "group": "items",
+          "index": 3
+        }
+      },
+      {
+        "id": "32",
+        "kind": "item",
+        "room": "열람실",
+        "title": "나무 책 장식",
+        "body": "닫힌 책 모양의 나무 장식.",
+        "icon": "◆",
+        "art": {
+          "group": "items",
+          "index": 4
+        }
+      },
+      {
+        "id": "33",
+        "kind": "event",
+        "room": "열람실",
+        "title": "낮은 문이 열렸다",
+        "body": "문 뒤로 어린이 키에 맞춘 작은 계단이 이어진다. 벽에 손때 묻은 독서 기록들이 있다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "29",
+          "30",
+          "32"
+        ]
+      },
+      {
+        "id": "34",
+        "kind": "place",
+        "room": "비밀 서가",
+        "title": "비밀 서가",
+        "body": "서가에는 책보다 빈 봉투가 더 많다. 봉투마다 날짜와 작은 그림이 있다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 4
+        },
+        "opens": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "40",
+          "41",
+          "42",
+          "43",
+          "45"
+        ],
+        "needs": [
+          "28",
+          "33"
+        ]
+      },
+      {
+        "id": "35",
+        "kind": "device",
+        "room": "비밀 서가",
+        "title": "세 독자의 순서",
+        "body": "기록을 날짜가 아닌 이야기의 순서로 배열하자.",
+        "icon": "▣",
+        "slots": 3
+      },
+      {
+        "id": "36",
+        "kind": "item",
+        "room": "비밀 서가",
+        "title": "꽃 봉투",
+        "body": "'나는 읽고 나서 다음 사람에게 책을 건넸어.'",
+        "icon": "◆",
+        "art": {
+          "group": "paper-envelope",
+          "index": 1
+        }
+      },
+      {
+        "id": "37",
+        "kind": "item",
+        "room": "비밀 서가",
+        "title": "씨앗 봉투",
+        "body": "'나는 글을 읽지 못했어. 누군가 책을 읽어 줬지.'",
+        "icon": "◆",
+        "art": {
+          "group": "paper-envelope",
+          "index": 1
+        }
+      },
+      {
+        "id": "38",
+        "kind": "item",
+        "room": "비밀 서가",
+        "title": "잎 봉투",
+        "body": "'이제 혼자 읽을 수 있게 되었어. 다음 장을 펼쳤지.'",
+        "icon": "◆",
+        "art": {
+          "group": "paper-envelope",
+          "index": 1
+        }
+      },
+      {
+        "id": "39",
+        "kind": "event",
+        "room": "비밀 서가",
+        "title": "세 사람의 목소리",
+        "body": "이름 없는 독자들은 서로를 도왔다. 처음에는 책을 듣고, 그다음 읽고, 마지막에는 다른 아이에게 건넸다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "35"
+        ]
+      },
+      {
+        "id": "40",
+        "kind": "device",
+        "room": "비밀 서가",
+        "title": "비밀 보관함",
+        "body": "옛 약속을 계속 지키려는 사람의 기록을 찾고, 그 약속과 함께 놓자.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "41",
+        "kind": "clue",
+        "room": "비밀 서가",
+        "title": "정리 공고",
+        "body": "회원이 없는 책은 폐기. 오늘 폐관 후 비밀 서가도 정리한다.",
+        "icon": "✉",
+        "art": {
+          "group": "paper-note",
+          "index": 1
+        }
+      },
+      {
+        "id": "42",
+        "kind": "clue",
+        "room": "비밀 서가",
+        "title": "사서의 편지",
+        "body": "이름을 남기지 않아도 모든 아이가 책을 읽을 수 있게 하고 싶다. 하지만 혼자서는 서가를 지킬 수 없다.",
+        "icon": "✉",
+        "art": {
+          "group": "paper-letter",
+          "index": 1
+        }
+      },
+      {
+        "id": "43",
+        "kind": "clue",
+        "room": "비밀 서가",
+        "title": "기증 영수증",
+        "body": "새 책 열 권을 받았다. 회원증이 있는 사람만 대출 가능.",
+        "icon": "✉",
+        "art": {
+          "group": "paper-note",
+          "index": 1
+        }
+      },
+      {
+        "id": "44",
+        "kind": "event",
+        "room": "비밀 서가",
+        "title": "사서의 부탁",
+        "body": "사서는 일부러 책을 숨긴 것이 아니라 비밀 서가를 발견할 누군가를 기다리고 있었다. 마지막 문에는 새 이용 규칙을 만드는 자리만 남아 있다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "40",
+          "41",
+          "43"
+        ]
+      },
+      {
+        "id": "45",
+        "kind": "place",
+        "room": "마지막 열람대",
+        "title": "마지막 열람대",
+        "body": "마지막 책을 여는 것은 자물쇠가 아니라 새로 쓰는 약속이다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 5
+        },
+        "opens": [
+          "46",
+          "47",
+          "48",
+          "49"
+        ],
+        "needs": [
+          "39",
+          "44"
+        ]
+      },
+      {
+        "id": "46",
+        "kind": "device",
+        "room": "마지막 열람대",
+        "title": "새로운 이용 규칙",
+        "body": "모든 독자가 읽고, 배운 것을 나누고, 다음 독자에게 기회를 주는 규칙을 세우자. 발견한 두 증거와 알맞은 새 규칙을 순서대로 놓아라.",
+        "icon": "▣",
+        "slots": 3
+      },
+      {
+        "id": "47",
+        "kind": "clue",
+        "room": "마지막 열람대",
+        "title": "규칙 A",
+        "body": "이름을 쓴 사람에게만 책을 빌려 준다.",
+        "icon": "✉",
+        "art": {
+          "group": "paper-note",
+          "index": 1
+        }
+      },
+      {
+        "id": "48",
+        "kind": "clue",
+        "room": "마지막 열람대",
+        "title": "규칙 B",
+        "body": "누구나 읽을 수 있다. 읽은 책은 다음 독자에게 돌려준다.",
+        "icon": "✉",
+        "art": {
+          "group": "paper-note",
+          "index": 1
+        }
+      },
+      {
+        "id": "49",
+        "kind": "clue",
+        "room": "마지막 열람대",
+        "title": "규칙 C",
+        "body": "비밀 서가의 책을 아무도 가져갈 수 없게 잠근다.",
+        "icon": "✉",
+        "art": {
+          "group": "paper-note",
+          "index": 1
+        }
+      },
+      {
+        "id": "50",
+        "kind": "goal",
+        "room": "마지막 열람대",
+        "title": "비밀은 문이 아니라 약속이었다",
+        "body": "폐관 종이 울렸다. 사서는 네가 만든 규칙을 입구에 붙였다. 내일 아침, 비밀 서가의 문이 처음으로 모두에게 열린다. 빈 첫 장에는 이름 대신 '다음 독자에게'라는 문장이 적혔다.",
+        "icon": "★",
+        "retireOnReveal": [
+          "01",
+          "04",
+          "06",
+          "08",
+          "09",
+          "11",
+          "12",
+          "15",
+          "17",
+          "19",
+          "22",
+          "23",
+          "25",
+          "26",
+          "27",
+          "28",
+          "31",
+          "33",
+          "34",
+          "36",
+          "37",
+          "38",
+          "39",
+          "42",
+          "44",
+          "45",
+          "46",
+          "47",
+          "48",
+          "49"
+        ]
+      }
+    ],
+    "recipes": [
+      {
+        "target": "02",
+        "inputs": [
+          "04"
+        ],
+        "reveal": "06"
+      },
+      {
+        "target": "07",
+        "inputs": [
+          "08",
+          "09"
+        ],
+        "reveal": "11"
+      },
+      {
+        "target": "13",
+        "inputs": [
+          "15"
+        ],
+        "reveal": "17"
+      },
+      {
+        "target": "18",
+        "inputs": [
+          "17",
+          "19"
+        ],
+        "reveal": "22"
+      },
+      {
+        "target": "24",
+        "inputs": [
+          "26",
+          "25",
+          "27"
+        ],
+        "reveal": "28"
+      },
+      {
+        "target": "29",
+        "inputs": [
+          "31"
+        ],
+        "reveal": "33"
+      },
+      {
+        "target": "35",
+        "inputs": [
+          "37",
+          "38",
+          "36"
+        ],
+        "reveal": "39"
+      },
+      {
+        "target": "40",
+        "inputs": [
+          "22",
+          "42"
+        ],
+        "reveal": "44"
+      },
+      {
+        "target": "46",
+        "inputs": [
+          "22",
+          "39",
+          "48"
+        ],
+        "reveal": "50"
+      }
+    ],
+    "hints": {
+      "13": [
+        "문양만 같으면 충분하지 않아.",
+        "모서리 모양까지 비교하자.",
+        "낡은 초록 책."
+      ],
+      "18": [
+        "빈 첫 장에 담긴 의미를 찾아.",
+        "앞에서 발견한 첫 장과 옛 이용 규칙을 비교하자.",
+        "빈 첫 장, 오래된 이용 규칙."
+      ],
+      "24": [
+        "입구에서 출발해.",
+        "앞 카드의 도착지와 다음 카드의 출발지가 같아야 해.",
+        "A, B, C 순서."
+      ],
+      "29": [
+        "책과 잎이 모두 있어야 해.",
+        "재질도 확인해.",
+        "종이 책갈피."
+      ],
+      "35": [
+        "처음 읽기 전부터 생각해.",
+        "듣기, 혼자 읽기, 나누기의 순서야.",
+        "씨앗, 잎, 꽃."
+      ],
+      "40": [
+        "처음 발견한 약속을 기억하자.",
+        "그 약속을 지금도 지키고 싶은 사람이 누구일까?",
+        "이름 없는 독자의 약속, 사서의 편지."
+      ],
+      "46": [
+        "처음의 약속과 독자들의 이야기를 떠올려.",
+        "모두 읽고 다시 나눌 수 있어야 해.",
+        "이름 없는 독자의 약속, 세 사람의 목소리, 규칙 B."
+      ],
+      "02": [
+        "장부에 있는 책과 없는 책을 구별하자.",
+        "반납 도장은 오늘인데 장부에 없는 책을 찾아.",
+        "달의 책을 골라."
+      ],
+      "07": [
+        "큰 문양은 분야, 작은 문양은 높이야.",
+        "표식과 그것을 읽는 안내표를 순서대로 놓자.",
+        "책 등 표식, 서가 기호표."
+      ]
+    },
+    "goal": "50",
+    "difficulty": 2,
+    "minutes": 35,
+    "description": "문을 닫기 직전의 도서관. 아무도 빌리지 않았다는 책 한 권에서 모험이 시작된다."
+  },
+  {
+    "format": "sealed-table-scenario",
+    "schemaVersion": 3,
+    "id": "case-003",
+    "revision": 1,
+    "title": "307호",
+    "artTheme": "noir",
+    "start": [
+      "01"
+    ],
+    "cards": [
+      {
+        "id": "01",
+        "kind": "place",
+        "room": "호텔 프런트",
+        "title": "호텔 프런트",
+        "body": "새벽 01:20. 기자 한서진의 실종 신고가 접수되었다. 307호에서 유서가 발견됐지만 호텔은 그런 손님이 없었다고 주장한다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 1
+        },
+        "opens": [
+          "02",
+          "03",
+          "04",
+          "05",
+          "07",
+          "08",
+          "09",
+          "10",
+          "12"
+        ]
+      },
+      {
+        "id": "02",
+        "kind": "device",
+        "room": "호텔 프런트",
+        "title": "등록 기록 대조",
+        "body": "동일한 객실을 가리키면서 서로 모순되는 원본 기록 두 장을 대조하라.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "03",
+        "kind": "clue",
+        "room": "호텔 프런트",
+        "title": "투숙 장부",
+        "body": "306호 김민수 20:10 입실. 308호 정유라 20:40 입실. 307호: 공란.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "04",
+        "kind": "clue",
+        "room": "호텔 프런트",
+        "title": "현금 결제 전표",
+        "body": "22:05, 307호, 'S. HAN', 1박. 승인자 박기현. 거래번호 612.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "05",
+        "kind": "clue",
+        "room": "호텔 프런트",
+        "title": "객실 점검표",
+        "body": "308호 수건 교체 21:00. 306호 미니바 점검 21:30.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "06",
+        "kind": "event",
+        "room": "호텔 프런트",
+        "title": "기록되지 않은 손님",
+        "body": "현금 거래 612는 장부에 없다. 단순 누락인지 의도적 삭제인지는 아직 확정할 수 없다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "02",
+          "05"
+        ]
+      },
+      {
+        "id": "07",
+        "kind": "device",
+        "room": "호텔 프런트",
+        "title": "실종자 확인",
+        "body": "신고서와 유류품을 대조해 객실의 물건 중 한서진 소유임을 확정할 수 있는 것을 고르라.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "08",
+        "kind": "clue",
+        "room": "호텔 프런트",
+        "title": "실종 신고서",
+        "body": "한서진, 기자. 취재용 녹음기 일련번호 H-482. 21:55 이후 연락 두절.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "09",
+        "kind": "item",
+        "room": "호텔 프런트",
+        "title": "녹음기",
+        "body": "일련번호 H-482. 배터리가 빠져 있다.",
+        "icon": "◆",
+        "art": {
+          "group": "items",
+          "index": 1
+        }
+      },
+      {
+        "id": "10",
+        "kind": "item",
+        "room": "호텔 프런트",
+        "title": "카메라 가방",
+        "body": "이름표 S. HAN. 소유자 일련번호는 없다.",
+        "icon": "◆",
+        "art": {
+          "group": "items",
+          "index": 2
+        }
+      },
+      {
+        "id": "11",
+        "kind": "event",
+        "room": "호텔 프런트",
+        "title": "확실한 소유물",
+        "body": "녹음기는 한서진의 물건이다. 그러나 물건이 발견됐다는 사실만으로 그가 이 방에 있었다고 볼 수는 없다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "07",
+          "10"
+        ]
+      },
+      {
+        "id": "12",
+        "kind": "place",
+        "room": "307호",
+        "title": "307호",
+        "body": "창문은 봉인돼 있고 문에는 안쪽 걸쇠가 걸려 있었다고 한다. 침대 위에는 유서가 있다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 2
+        },
+        "opens": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "18",
+          "19",
+          "20",
+          "21",
+          "23"
+        ],
+        "needs": [
+          "06",
+          "11"
+        ]
+      },
+      {
+        "id": "13",
+        "kind": "device",
+        "room": "307호",
+        "title": "유서의 출처",
+        "body": "문장 내용이 아니라 물리적 인쇄 흔적으로 유서의 출처를 확인하라.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "14",
+        "kind": "clue",
+        "room": "307호",
+        "title": "유서",
+        "body": "'내가 사라져도 찾지 말아 줘.' 출력물 오른쪽 아래에 가는 세로 줄 세 개가 남아 있다.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "15",
+        "kind": "clue",
+        "room": "307호",
+        "title": "프런트 출력 시험지",
+        "body": "프린터 결함으로 오른쪽 아래에 가는 세로 줄 세 개가 반복된다.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "16",
+        "kind": "clue",
+        "room": "307호",
+        "title": "객실 팩스 시험지",
+        "body": "왼쪽 가장자리에 검은 가로 얼룩 하나가 남는다.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "17",
+        "kind": "event",
+        "room": "307호",
+        "title": "호텔에서 출력된 유서",
+        "body": "유서는 프런트 프린터에서 출력된 것으로 판단된다. 작성자 자체는 아직 알 수 없다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "13",
+          "16"
+        ]
+      },
+      {
+        "id": "18",
+        "kind": "device",
+        "room": "307호",
+        "title": "객실 동선",
+        "body": "방의 배치와 정비 기록을 대조해 신고 당시 잠금 상태가 외부 출입을 배제하지 못하는 통로를 찾으라.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "19",
+        "kind": "clue",
+        "room": "307호",
+        "title": "구형 객실 도면",
+        "body": "307호 욕실 벽 뒤는 린넨실로 이어진 점검 구역이다. 나머지 벽은 콘크리트.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 2
+        }
+      },
+      {
+        "id": "20",
+        "kind": "clue",
+        "room": "307호",
+        "title": "정비 기록",
+        "body": "307호 점검 구역의 폐쇄 공사가 연기되었다. 린넨실과 연결 상태 유지.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "21",
+        "kind": "clue",
+        "room": "307호",
+        "title": "창문 검사표",
+        "body": "창문 개폐 장치 제거. 봉인 훼손 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "22",
+        "kind": "event",
+        "room": "307호",
+        "title": "두 번째 동선",
+        "body": "정면 문 잠금만으로 밀실을 입증할 수 없다. 객실에서 린넨실로 이어지는 연결 구역이 남아 있다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "18",
+          "21"
+        ]
+      },
+      {
+        "id": "23",
+        "kind": "place",
+        "room": "보안실",
+        "title": "보안실",
+        "body": "보안 책임자 박기현은 22시 이후 아무도 해당 층에 들어가지 않았다고 진술한다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 3
+        },
+        "opens": [
+          "24",
+          "25",
+          "26",
+          "27",
+          "29",
+          "30",
+          "31",
+          "32",
+          "34"
+        ],
+        "needs": [
+          "17",
+          "22"
+        ]
+      },
+      {
+        "id": "24",
+        "kind": "device",
+        "room": "보안실",
+        "title": "기록 시간 보정",
+        "body": "카메라 시간이 실제 시간보다 12분 빠르다. 실제 시각 순서대로 세 기록을 배열하라.",
+        "icon": "▣",
+        "slots": 3
+      },
+      {
+        "id": "25",
+        "kind": "clue",
+        "room": "보안실",
+        "title": "카메라 화면 기록",
+        "body": "22:17. 린넨실 복도에 회색 코트 인물. 카메라 시계는 실제보다 12분 빠름.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "26",
+        "kind": "clue",
+        "room": "보안실",
+        "title": "출입 기록",
+        "body": "22:09. 린넨실 출입증 M-04 사용. 서버 실제 시간.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "27",
+        "kind": "clue",
+        "room": "보안실",
+        "title": "전화 기록",
+        "body": "22:07. 프런트에서 보안실로 통화. 통신사 실제 시간.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "28",
+        "kind": "event",
+        "room": "보안실",
+        "title": "보정된 4분",
+        "body": "회색 코트 인물은 실제 22:05에 등장했다. 통화는 22:07, 출입증 사용은 22:09. 박기현의 진술과 어긋난다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "24"
+        ]
+      },
+      {
+        "id": "29",
+        "kind": "device",
+        "room": "보안실",
+        "title": "출입증 사용자",
+        "body": "카드 번호가 아니라 사용 시각에 실제로 그 카드를 맡고 있었던 사람을 특정하라.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "30",
+        "kind": "clue",
+        "room": "보안실",
+        "title": "출입증 배정표",
+        "body": "M-04는 야간 지배인 최도현 명의. 보안 책임자 카드는 S-01.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "31",
+        "kind": "clue",
+        "room": "보안실",
+        "title": "인수인계 기록",
+        "body": "21:50 최도현 → 박기현에게 M-04 임시 인계. 반환 23:00. 양쪽 서명.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "32",
+        "kind": "clue",
+        "room": "보안실",
+        "title": "출입증 사용 원본",
+        "body": "M-04, 22:09, 린넨실. 생체 확인 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "33",
+        "kind": "event",
+        "room": "보안실",
+        "title": "명의와 소지자는 다르다",
+        "body": "22:09에는 박기현이 M-04를 맡고 있었다. 출입증 기록만으로 사용자의 얼굴을 확정할 수는 없지만 최도현 명의라는 이유로 그를 범인으로 볼 수 없다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "29",
+          "30"
+        ]
+      },
+      {
+        "id": "34",
+        "kind": "place",
+        "room": "직원 휴게실",
+        "title": "직원 휴게실",
+        "body": "야간 직원의 사물함에서 익명의 제보와 두 개의 객실 번호표가 발견됐다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 4
+        },
+        "opens": [
+          "35",
+          "36",
+          "37",
+          "38",
+          "40",
+          "41",
+          "42",
+          "43",
+          "45"
+        ],
+        "needs": [
+          "28",
+          "33"
+        ]
+      },
+      {
+        "id": "35",
+        "kind": "device",
+        "room": "직원 휴게실",
+        "title": "취재 목적 복원",
+        "body": "한서진이 마지막으로 추적하던 거래를 확인하라. 이전에 발견한 장부 모순과 일치하는 문서를 선택해.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "36",
+        "kind": "clue",
+        "room": "직원 휴게실",
+        "title": "기사 초고",
+        "body": "호텔의 현금 객실을 이용한 불법 거래 의혹. 핵심 증거는 거래번호 612.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "37",
+        "kind": "clue",
+        "room": "직원 휴게실",
+        "title": "개인 메모",
+        "body": "다음 휴가에는 바닷가로. 호텔 예약 취소 예정.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "38",
+        "kind": "clue",
+        "room": "직원 휴게실",
+        "title": "시설 보고서",
+        "body": "린넨실 습도 문제. 소모품 발주번호 621.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "39",
+        "kind": "event",
+        "room": "직원 휴게실",
+        "title": "기자의 취재",
+        "body": "한서진은 호텔의 비공식 현금 거래를 추적했다. 612는 그가 미끼로 남긴 거래였다. 누군가 거래 기록을 지웠다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "35",
+          "37",
+          "38"
+        ]
+      },
+      {
+        "id": "40",
+        "kind": "device",
+        "room": "직원 휴게실",
+        "title": "사라진 통화",
+        "body": "발신기록과 녹취 조각을 대조해 기자의 마지막 연락 상대를 확인하라.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "41",
+        "kind": "clue",
+        "room": "직원 휴게실",
+        "title": "전화 발신 목록",
+        "body": "21:55 내선 17. 22:01 내선 12. 마지막 연결 성공은 21:55.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "42",
+        "kind": "clue",
+        "room": "직원 휴게실",
+        "title": "내선 전화표",
+        "body": "12 프런트, 17 야간 지배인실, 19 보안실.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "43",
+        "kind": "clue",
+        "room": "직원 휴게실",
+        "title": "교환기 메모",
+        "body": "22:01 내선 12 연결 실패. 21:55 통화 36초.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "44",
+        "kind": "event",
+        "room": "직원 휴게실",
+        "title": "마지막 연락 상대",
+        "body": "한서진은 최도현의 내선으로 마지막 통화를 했다. 이후 프런트 연결은 실패했다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "40",
+          "43"
+        ]
+      },
+      {
+        "id": "45",
+        "kind": "place",
+        "room": "야간 지배인실",
+        "title": "야간 지배인실",
+        "body": "최도현은 기자를 본 적 없다고 했다. 책상 서랍에는 비상 연락망과 보관 서류가 있다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 5
+        },
+        "opens": [
+          "46",
+          "47",
+          "48",
+          "49",
+          "51",
+          "52",
+          "53",
+          "54",
+          "56"
+        ],
+        "needs": [
+          "39",
+          "44"
+        ]
+      },
+      {
+        "id": "46",
+        "kind": "device",
+        "room": "야간 지배인실",
+        "title": "진술의 모순",
+        "body": "최도현의 진술과 서로 독립된 증거를 대조해 그가 기자와 실제로 접촉했음을 확인하라.",
+        "icon": "▣",
+        "slots": 3
+      },
+      {
+        "id": "47",
+        "kind": "clue",
+        "room": "야간 지배인실",
+        "title": "최도현의 진술",
+        "body": "'한서진과는 통화도, 만남도 없었다. 오늘 처음 이름을 들었다.'",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "48",
+        "kind": "clue",
+        "room": "야간 지배인실",
+        "title": "통화 녹취 사본",
+        "body": "21:55. 남성: '서진 씨, 오늘 612번 기록을 직접 드리겠습니다.' 서명된 내선 녹취.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "49",
+        "kind": "clue",
+        "room": "야간 지배인실",
+        "title": "직원 소문",
+        "body": "지배인이 누구와 말다툼했다는 이야기를 들었다. 시각과 이름은 모른다.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "50",
+        "kind": "event",
+        "room": "야간 지배인실",
+        "title": "거짓말한 제보자",
+        "body": "최도현은 기자와 접촉한 사실을 숨겼다. 그러나 녹취 내용은 그가 거래 기록을 넘기려던 제보자였다는 점을 시사한다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "46",
+          "49"
+        ]
+      },
+      {
+        "id": "51",
+        "kind": "device",
+        "room": "야간 지배인실",
+        "title": "긴급 보관 위치",
+        "body": "기자가 미리 남긴 위치 표식을 해석하라. 출입 기록이 삭제돼도 남는 독립된 기록이 기준이다.",
+        "icon": "▣",
+        "slots": 3
+      },
+      {
+        "id": "52",
+        "kind": "clue",
+        "room": "야간 지배인실",
+        "title": "수하물 보관 전표",
+        "body": "보관 번호 307, 접수 21:40. 인수 암호는 '거래번호 역순'. 객실 번호가 아니라 수하물 번호.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "53",
+        "kind": "clue",
+        "room": "야간 지배인실",
+        "title": "보관실 목록",
+        "body": "216: 작은 서류 가방. 621: 녹음 테이프 봉투. 612: 빈 서류철.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "54",
+        "kind": "clue",
+        "room": "야간 지배인실",
+        "title": "객실 열쇠 목록",
+        "body": "307호 키는 정비용. 수하물 보관함과 번호 체계가 다르다.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "55",
+        "kind": "event",
+        "room": "야간 지배인실",
+        "title": "621번 봉투",
+        "body": "거래 612의 자리 순서를 뒤집으면 216이다. 216번 서류 가방 안에 기자가 남긴 원본 거래 기록과 별도의 봉인 음성 기록이 있다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "51",
+          "54"
+        ]
+      },
+      {
+        "id": "56",
+        "kind": "place",
+        "room": "최종 조사실",
+        "title": "최종 조사실",
+        "body": "봉인 음성을 재생할 수 있다. 지금까지의 증거를 한 번 더 검토해야 한다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 6
+        },
+        "opens": [
+          "57",
+          "58",
+          "59",
+          "60"
+        ],
+        "needs": [
+          "50",
+          "55"
+        ]
+      },
+      {
+        "id": "57",
+        "kind": "device",
+        "room": "최종 조사실",
+        "title": "사건의 재구성",
+        "body": "밀실이 가능했던 동선, 출입증의 실제 소지, 취재를 끝내려는 의도가 드러나는 기록을 연결하라.",
+        "icon": "▣",
+        "slots": 4
+      },
+      {
+        "id": "58",
+        "kind": "clue",
+        "room": "최종 조사실",
+        "title": "봉인 음성 원본",
+        "body": "22:05. 한서진: '기현 씨, 장부를 되돌려 놓으세요.' 박기현: '기록을 내놔. 아무도 이 방에 온 걸 몰라.' 이후 최도현의 목소리: '서진 씨, 연결 구역으로 나오세요.'",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "59",
+        "kind": "clue",
+        "room": "최종 조사실",
+        "title": "수사 메모",
+        "body": "최도현 명의 카드가 사용됐으니 지배인이 기자를 살해했다고 가정. 사망을 입증하는 자료는 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "60",
+        "kind": "clue",
+        "room": "최종 조사실",
+        "title": "구조 요청 기록",
+        "body": "00:48, 외부 병원 이송 요청. 신원 비공개, 의식 있음. 요청자 최도현.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "61",
+        "kind": "goal",
+        "room": "최종 조사실",
+        "title": "307호에는 죽은 사람이 없었다",
+        "body": "유서는 기자를 사라진 사람으로 만들려던 연출이었다. 박기현은 거래를 은폐하려 했고 최도현은 기자를 빼돌린 뒤 보호를 위해 연락 사실을 숨겼다. 기자는 살아 있었다. 문제는 호텔 장부에 남은 빈칸이 단순한 누락이 아니라, 같은 방식으로 사라진 수많은 기록의 시작이라는 것이다.",
+        "icon": "★",
+        "retireOnReveal": [
+          "01",
+          "03",
+          "04",
+          "06",
+          "08",
+          "09",
+          "11",
+          "12",
+          "14",
+          "15",
+          "17",
+          "19",
+          "20",
+          "22",
+          "23",
+          "25",
+          "26",
+          "27",
+          "28",
+          "31",
+          "32",
+          "33",
+          "34",
+          "36",
+          "39",
+          "41",
+          "42",
+          "44",
+          "45",
+          "47",
+          "48",
+          "50",
+          "52",
+          "53",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60"
+        ]
+      }
+    ],
+    "recipes": [
+      {
+        "target": "02",
+        "inputs": [
+          "03",
+          "04"
+        ],
+        "reveal": "06"
+      },
+      {
+        "target": "07",
+        "inputs": [
+          "08",
+          "09"
+        ],
+        "reveal": "11"
+      },
+      {
+        "target": "13",
+        "inputs": [
+          "14",
+          "15"
+        ],
+        "reveal": "17"
+      },
+      {
+        "target": "18",
+        "inputs": [
+          "19",
+          "20"
+        ],
+        "reveal": "22"
+      },
+      {
+        "target": "24",
+        "inputs": [
+          "25",
+          "27",
+          "26"
+        ],
+        "reveal": "28"
+      },
+      {
+        "target": "29",
+        "inputs": [
+          "32",
+          "31"
+        ],
+        "reveal": "33"
+      },
+      {
+        "target": "35",
+        "inputs": [
+          "06",
+          "36"
+        ],
+        "reveal": "39"
+      },
+      {
+        "target": "40",
+        "inputs": [
+          "41",
+          "42"
+        ],
+        "reveal": "44"
+      },
+      {
+        "target": "46",
+        "inputs": [
+          "44",
+          "47",
+          "48"
+        ],
+        "reveal": "50"
+      },
+      {
+        "target": "51",
+        "inputs": [
+          "39",
+          "52",
+          "53"
+        ],
+        "reveal": "55"
+      },
+      {
+        "target": "57",
+        "inputs": [
+          "22",
+          "33",
+          "58",
+          "60"
+        ],
+        "reveal": "61"
+      }
+    ],
+    "hints": {
+      "13": [
+        "글의 내용은 누구나 쓸 수 있다.",
+        "출력 장비에 남는 고유한 결함을 대조해.",
+        "유서, 프런트 출력 시험지."
+      ],
+      "18": [
+        "창문만 조사하면 놓치는 것이 있다.",
+        "도면의 통로가 실제로 아직 존재하는지 확인해.",
+        "구형 객실 도면, 정비 기록."
+      ],
+      "24": [
+        "카메라 시간부터 보정해.",
+        "22:17에서 12분을 빼면 22:05야.",
+        "카메라 화면, 전화 기록, 출입 기록."
+      ],
+      "29": [
+        "등록 명의와 실제 소지자를 구별해.",
+        "22:09에 누가 맡고 있었는지 인수인계 기록을 봐.",
+        "출입증 사용 원본, 인수인계 기록."
+      ],
+      "35": [
+        "초기에 확인한 거래번호를 기억해.",
+        "612와 621은 다른 번호다.",
+        "기록되지 않은 손님, 기사 초고."
+      ],
+      "40": [
+        "마지막 발신과 마지막 연결은 다르다.",
+        "21:55에 연결된 내선의 위치를 찾아.",
+        "전화 발신 목록, 내선 전화표."
+      ],
+      "46": [
+        "소문은 독립적인 확증이 아니다.",
+        "이전 통화 기록과 진술, 실제 녹취를 연결해.",
+        "마지막 연락 상대, 최도현의 진술, 통화 녹취 사본."
+      ],
+      "51": [
+        "보관함 번호와 객실 번호를 혼동하지 마.",
+        "거래번호 612의 자리 순서를 뒤집어.",
+        "기자의 취재, 수하물 보관 전표, 보관실 목록."
+      ],
+      "57": [
+        "사망은 증명된 적이 없다.",
+        "밀실 동선, 출입증 소지, 원본 음성, 구조 기록을 구분해.",
+        "두 번째 동선, 명의와 소지자는 다르다, 봉인 음성 원본, 구조 요청 기록."
+      ],
+      "02": [
+        "같은 방의 기록부터 비교해.",
+        "한 기록에는 307호가 없고 다른 기록에는 결제가 있어.",
+        "투숙 장부, 현금 결제 전표."
+      ],
+      "07": [
+        "이름표는 옮길 수 있다.",
+        "고유 번호가 일치하는 증거가 필요하다.",
+        "실종 신고서, 녹음기."
+      ]
+    },
+    "goal": "61",
+    "difficulty": 3,
+    "minutes": 45,
+    "description": "투숙 기록에 존재하지 않는 손님. 폐쇄된 객실에서 발견된 유서와 사라진 기자."
+  },
+  {
+    "format": "sealed-table-scenario",
+    "schemaVersion": 3,
+    "id": "case-004",
+    "revision": 1,
+    "title": "자정의 유언장",
+    "artTheme": "noir",
+    "start": [
+      "01"
+    ],
+    "cards": [
+      {
+        "id": "01",
+        "kind": "place",
+        "room": "저택 홀",
+        "title": "저택 홀",
+        "body": "재단 설립자 윤태석이 서재에서 사망했다. 00:00에 유언장이 낭독되었다는 증언이 있지만 의사는 그보다 앞선 사망을 의심한다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 7
+        },
+        "opens": [
+          "02",
+          "03",
+          "04",
+          "05",
+          "07",
+          "08",
+          "09",
+          "10",
+          "12"
+        ]
+      },
+      {
+        "id": "02",
+        "kind": "device",
+        "room": "저택 홀",
+        "title": "유언장 두 장",
+        "body": "같은 서명이라도 작성일과 효력 조건이 다른 문서를 구별하라. 서로 충돌하는 두 원본을 대조해.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "03",
+        "kind": "clue",
+        "room": "저택 홀",
+        "title": "11월 2일 유언장",
+        "body": "재산 대부분을 세 자녀에게 균등 분배한다. 서명 및 증인 두 명.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "04",
+        "kind": "clue",
+        "room": "저택 홀",
+        "title": "11월 30일 유언장",
+        "body": "재산을 피해자 보상 신탁에 편입한다. 기존 유언을 철회. 서명 및 증인 두 명.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "05",
+        "kind": "clue",
+        "room": "저택 홀",
+        "title": "초안",
+        "body": "재단에 일부 기부한다. 서명·증인 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "06",
+        "kind": "event",
+        "room": "저택 홀",
+        "title": "상속의 충돌",
+        "body": "두 문서는 내용이 충돌하지만 둘 다 겉보기에는 완성된 원본이다. 어느 것이 유효한지 작성 시각과 보관 경위를 밝혀야 한다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "02",
+          "05"
+        ]
+      },
+      {
+        "id": "07",
+        "kind": "device",
+        "room": "저택 홀",
+        "title": "상속인 명단",
+        "body": "상속인이 아닌데 새 문서의 효력에 가장 직접적인 이해관계를 갖는 기록을 찾아라.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "08",
+        "kind": "clue",
+        "room": "저택 홀",
+        "title": "가족 관계표",
+        "body": "장남 윤재호, 차녀 윤서희, 막내 윤민석. 세 사람은 옛 유언의 상속인.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "09",
+        "kind": "clue",
+        "room": "저택 홀",
+        "title": "보상 신탁 설립서",
+        "body": "수익자: 1998년 공장 사고 피해자 및 유족. 관리인 변호사 이도윤. 가족 배분 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "10",
+        "kind": "clue",
+        "room": "저택 홀",
+        "title": "방문객 명단",
+        "body": "가족 세 명, 변호사 이도윤, 가정부 오정임, 주치의.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "11",
+        "kind": "event",
+        "room": "저택 홀",
+        "title": "새 문서의 수익자",
+        "body": "새 유언장이 효력을 얻으면 가족 대신 사고 피해자들이 재산을 받는다. 변호사는 관리인일 뿐 수익자가 아니다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "07",
+          "08",
+          "10"
+        ]
+      },
+      {
+        "id": "12",
+        "kind": "place",
+        "room": "서재",
+        "title": "서재",
+        "body": "책상 위에는 멈춘 탁상시계, 검게 식은 차, 접힌 진료 기록이 남아 있다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 8
+        },
+        "opens": [
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "19",
+          "20",
+          "21",
+          "22",
+          "24"
+        ],
+        "needs": [
+          "06",
+          "11"
+        ]
+      },
+      {
+        "id": "13",
+        "kind": "device",
+        "room": "서재",
+        "title": "시계의 신뢰도",
+        "body": "시계가 멈춘 시각을 사망 시각으로 사용할 수 없는 근거를 두 장의 물증으로 입증하라.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "14",
+        "kind": "item",
+        "room": "서재",
+        "title": "탁상시계",
+        "body": "바늘 00:00. 전원 케이블이 빠져 있다. 내부 배터리 없음.",
+        "icon": "◆",
+        "art": {
+          "group": "items",
+          "index": 3
+        }
+      },
+      {
+        "id": "15",
+        "kind": "clue",
+        "room": "서재",
+        "title": "전력 기록",
+        "body": "23:31 정전, 23:44 복구. 탁상시계는 전원 연결 전까지 동작하지 않는다.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "16",
+        "kind": "clue",
+        "room": "서재",
+        "title": "창문 검사",
+        "body": "창문은 안쪽에서 잠겨 있다. 빗물이 창턱에 묻어 있다.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "17",
+        "kind": "clue",
+        "room": "서재",
+        "title": "기기 설명서",
+        "body": "전원 재연결 시 표시가 00:00으로 초기화되는 모형.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "18",
+        "kind": "event",
+        "room": "서재",
+        "title": "자정의 함정",
+        "body": "이 시계의 00:00은 실제 시각을 증명하지 못한다. 누군가 전원을 재연결했다가 분리했을 가능성이 있다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "13",
+          "15",
+          "16"
+        ]
+      },
+      {
+        "id": "19",
+        "kind": "device",
+        "room": "서재",
+        "title": "독립된 사망 시각",
+        "body": "의학적 추정과 독립된 시간 기록으로 고인의 마지막 생존과 최초 사망 확인 사이를 좁혀라.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "20",
+        "kind": "clue",
+        "room": "서재",
+        "title": "주치의 기록",
+        "body": "23:18 통화 중 태석이 직접 증상을 말했다. 23:49 확인 시 사망 상태. 정확한 시각 단정 불가.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "21",
+        "kind": "clue",
+        "room": "서재",
+        "title": "의료 모니터 로그",
+        "body": "23:36 마지막 정상 신호, 23:38 신호 소실. 서버 배터리 유지.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "22",
+        "kind": "clue",
+        "room": "서재",
+        "title": "홀 시계 사진",
+        "body": "00:00에 촬영됐다고 적힌 사진. 촬영 원본 메타데이터 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "23",
+        "kind": "event",
+        "room": "서재",
+        "title": "사망 가능 시간대",
+        "body": "23:36 이후 23:49 이전이 핵심 구간이다. 자정에 본인의 새 발언이나 서명이 있었다는 주장은 사실일 수 없다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "19",
+          "22"
+        ]
+      },
+      {
+        "id": "24",
+        "kind": "place",
+        "room": "응접실",
+        "title": "응접실",
+        "body": "세 자녀가 한 명씩 증언한다. 누구의 말도 온전히 믿을 수 없다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 9
+        },
+        "opens": [
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "31",
+          "32",
+          "33",
+          "34",
+          "36"
+        ],
+        "needs": [
+          "18",
+          "23"
+        ]
+      },
+      {
+        "id": "25",
+        "kind": "device",
+        "room": "응접실",
+        "title": "정전 중 증언",
+        "body": "정전이 실제로 일어난 시각에 실행 불가능했던 행동을 주장한 증언을 골라 전력 자료와 대조하라.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "26",
+        "kind": "clue",
+        "room": "응접실",
+        "title": "윤재호의 진술",
+        "body": "23:37 서재 복도 전기 벽시계를 봤다. 정상 표시였다. 그때 아버지의 목소리를 들었다.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "27",
+        "kind": "clue",
+        "room": "응접실",
+        "title": "윤서희의 진술",
+        "body": "23:40 홀에서 촛불을 켰다. 서재에는 가지 않았다.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "28",
+        "kind": "clue",
+        "room": "응접실",
+        "title": "윤민석의 진술",
+        "body": "23:42 정전 중 휴대전화로 변호사에게 메시지를 보냈다.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "29",
+        "kind": "clue",
+        "room": "응접실",
+        "title": "정전 설비 확인",
+        "body": "23:31~23:44 해당 복도 벽시계는 전원 공급 없음. 표시창 꺼짐, 예비 전원 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "30",
+        "kind": "event",
+        "room": "응접실",
+        "title": "장남의 거짓 시간",
+        "body": "재호가 제시한 벽시계 확인 방법은 불가능했다. 그렇다고 곧바로 살인 여부까지 확정할 수는 없다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "25",
+          "27",
+          "28"
+        ]
+      },
+      {
+        "id": "31",
+        "kind": "device",
+        "room": "응접실",
+        "title": "실제 접촉 기록",
+        "body": "세 사람의 행적 중 독립적으로 확인되는 접촉을 가려내라. 서명된 접수와 전송 기록을 대조해.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "32",
+        "kind": "clue",
+        "room": "응접실",
+        "title": "통신사 메시지 원본",
+        "body": "23:42 윤민석 → 이도윤: '정전입니다. 낭독은 예정대로인가요?'",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "33",
+        "kind": "clue",
+        "room": "응접실",
+        "title": "변호사 수신 기록",
+        "body": "23:42:11 메시지 수신. 23:43 답장. 서버 서명 일치.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "34",
+        "kind": "clue",
+        "room": "응접실",
+        "title": "가족 메모",
+        "body": "민석은 거짓말을 자주 한다. 날짜나 구체적 행동 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "35",
+        "kind": "event",
+        "room": "응접실",
+        "title": "확인된 연락",
+        "body": "민석의 메시지 전송은 확인됐다. 그가 23:42 어디 있었는지는 이 자료만으로 확정할 수 없다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "31",
+          "34"
+        ]
+      },
+      {
+        "id": "36",
+        "kind": "place",
+        "room": "문서 보관실",
+        "title": "문서 보관실",
+        "body": "변호사가 제출한 봉인 사본과 저택의 출력 기록이 남아 있다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 10
+        },
+        "opens": [
+          "37",
+          "38",
+          "39",
+          "40",
+          "42",
+          "43",
+          "44",
+          "45",
+          "47"
+        ],
+        "needs": [
+          "30",
+          "35"
+        ]
+      },
+      {
+        "id": "37",
+        "kind": "device",
+        "room": "문서 보관실",
+        "title": "서명과 출력",
+        "body": "새 유언장 작성이 자정에 이뤄졌다는 주장을 반박할 독립된 자료를 찾아라.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "38",
+        "kind": "clue",
+        "room": "문서 보관실",
+        "title": "공증 접수 영수증",
+        "body": "11월 30일 18:12. 유언장 사본 해시 K-47. 증인 서명 확인.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "39",
+        "kind": "clue",
+        "room": "문서 보관실",
+        "title": "새 유언장 대조표",
+        "body": "원본과 접수 사본의 문서 해시 K-47 일치. 변경 흔적 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "40",
+        "kind": "clue",
+        "room": "문서 보관실",
+        "title": "저택 출력 기록",
+        "body": "23:58 유언장 표지 1장만 출력. 본문은 출력되지 않음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "41",
+        "kind": "event",
+        "room": "문서 보관실",
+        "title": "먼저 작성된 유언",
+        "body": "새 유언장은 18:12 이전에 이미 작성·접수되었다. 자정에 새로 서명됐다는 주장은 문서 원본의 존재를 설명하지 못한다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "37",
+          "40"
+        ]
+      },
+      {
+        "id": "42",
+        "kind": "device",
+        "room": "문서 보관실",
+        "title": "낭독자의 정체",
+        "body": "자정에 들린 발언이 그 순간의 실제 발언인지 검증하라. 대사와 사전 녹음의 고유한 흔적을 대조해.",
+        "icon": "▣",
+        "slots": 3
+      },
+      {
+        "id": "43",
+        "kind": "clue",
+        "room": "문서 보관실",
+        "title": "홀 낭독 증언",
+        "body": "00:00 스피커에서 태석 목소리. '나의 마지막 뜻이다.' 뒤에 기침 두 번, 의자 긁힘 한 번.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "44",
+        "kind": "clue",
+        "room": "문서 보관실",
+        "title": "녹음 파일 대조",
+        "body": "19:05 리허설 파일. 같은 문장, 같은 간격의 기침 두 번과 의자 긁힘. 파형 일치.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "45",
+        "kind": "clue",
+        "room": "문서 보관실",
+        "title": "행사 일정",
+        "body": "00:00 유언 발표 예정. 실제 생방송 여부 기재 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "46",
+        "kind": "event",
+        "room": "문서 보관실",
+        "title": "죽은 사람의 목소리",
+        "body": "자정의 목소리는 19:05 녹음의 재생이었다. 사망 뒤에도 목소리가 들린 이유가 밝혀졌다. 누가 재생했는지는 아직 알 수 없다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "42",
+          "45"
+        ]
+      },
+      {
+        "id": "47",
+        "kind": "place",
+        "room": "옛 기록 창고",
+        "title": "옛 기록 창고",
+        "body": "가정부 오정임이 열쇠를 건넨다. 먼지 쌓인 공장 사고 자료가 나왔다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 11
+        },
+        "opens": [
+          "48",
+          "49",
+          "50",
+          "51",
+          "52",
+          "54",
+          "55",
+          "56",
+          "57",
+          "59"
+        ],
+        "needs": [
+          "41",
+          "46"
+        ]
+      },
+      {
+        "id": "48",
+        "kind": "device",
+        "room": "옛 기록 창고",
+        "title": "사고의 책임",
+        "body": "공식 보고와 원본 지시의 차이를 찾아라. 당시 사고가 단순한 기계 결함이었다는 설명을 검증해.",
+        "icon": "▣",
+        "slots": 2
+      },
+      {
+        "id": "49",
+        "kind": "clue",
+        "room": "옛 기록 창고",
+        "title": "1998년 공식 사고 보고",
+        "body": "노후 장비의 예기치 못한 정지. 경영진 안전 책임 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "50",
+        "kind": "clue",
+        "room": "옛 기록 창고",
+        "title": "생산 지시서 원본",
+        "body": "윤태석 결재. 안전 점검 중단 및 생산량 우선. 현장 책임자의 반대 서명.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "51",
+        "kind": "clue",
+        "room": "옛 기록 창고",
+        "title": "장비 구매 내역",
+        "body": "신규 안전 설비 견적 접수. 구매는 보류.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "52",
+        "kind": "clue",
+        "room": "옛 기록 창고",
+        "title": "당시 신문 기사",
+        "body": "공장 사고 발생. 공식 원인 조사 중.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "53",
+        "kind": "event",
+        "room": "옛 기록 창고",
+        "title": "숨겨진 책임",
+        "body": "태석의 지시가 사고 위험을 높였고 공식 보고는 경영진 책임을 숨겼다. 새 유언의 보상 신탁은 그 책임에 대한 뒤늦은 대응이었다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "48",
+          "51",
+          "52"
+        ]
+      },
+      {
+        "id": "54",
+        "kind": "device",
+        "room": "옛 기록 창고",
+        "title": "오정임의 서류",
+        "body": "가정부의 진술과 독립적인 신원 자료를 연결해 그녀가 왜 이 사건을 지켜봤는지 확인하라.",
+        "icon": "▣",
+        "slots": 3
+      },
+      {
+        "id": "55",
+        "kind": "clue",
+        "room": "옛 기록 창고",
+        "title": "오정임의 진술",
+        "body": "'그날 이후 우리 가족은 다시 돌아오지 못했습니다. 이 집에 들어온 건 보상 약속을 확인하려고였어요.'",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "56",
+        "kind": "clue",
+        "room": "옛 기록 창고",
+        "title": "피해자 명부",
+        "body": "오정임의 배우자 고 박준석. 보상 미지급. 신원 확인 번호 98-17.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "57",
+        "kind": "clue",
+        "room": "옛 기록 창고",
+        "title": "고용계약서",
+        "body": "오정임, 저택 근무 2001년 시작. 이전 주소 및 가족 항목 일치.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "58",
+        "kind": "event",
+        "room": "옛 기록 창고",
+        "title": "오래 기다린 목격자",
+        "body": "오정임은 사고 유족이었다. 고인을 오랫동안 지켜봤으며 보상 신탁의 수익자 중 한 명이다. 이해관계는 있지만 그것만으로 범행을 증명하지 못한다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "54"
+        ]
+      },
+      {
+        "id": "59",
+        "kind": "place",
+        "room": "개인 금고",
+        "title": "개인 금고",
+        "body": "금고에서 가족의 비밀과 서재의 응급 기록이 발견됐다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 12
+        },
+        "opens": [
+          "60",
+          "61",
+          "62",
+          "63",
+          "64",
+          "66",
+          "67",
+          "68",
+          "69",
+          "70",
+          "72"
+        ],
+        "needs": [
+          "53",
+          "58"
+        ]
+      },
+      {
+        "id": "60",
+        "kind": "device",
+        "room": "개인 금고",
+        "title": "사건의 직접 원인",
+        "body": "추측이 아닌 의료 자료를 대조해 사망 원인에 관한 기존 가정을 재검토하라.",
+        "icon": "▣",
+        "slots": 3
+      },
+      {
+        "id": "61",
+        "kind": "clue",
+        "room": "개인 금고",
+        "title": "부검 예비 소견",
+        "body": "심장 질환 악화에 따른 급성 심정지 소견. 현재 검사에서 독성물질이나 외상 근거 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "62",
+        "kind": "clue",
+        "room": "개인 금고",
+        "title": "기존 진료 자료",
+        "body": "최근 수차례 심장 질환 악화. 주치의가 응급 증상 발생 시 즉시 신고하도록 권고.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "63",
+        "kind": "clue",
+        "room": "개인 금고",
+        "title": "차 성분 검사",
+        "body": "일반 홍차 성분. 검사 범위 내 독성물질 검출되지 않음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "64",
+        "kind": "clue",
+        "room": "개인 금고",
+        "title": "가족의 추측",
+        "body": "누군가 차에 무엇을 넣었을 것이라고 주장. 관찰 사실 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "65",
+        "kind": "event",
+        "room": "개인 금고",
+        "title": "살인이라는 가정의 붕괴",
+        "body": "현재 자료상 직접적인 독살이나 외상의 증거는 없다. 급성 질환이 가장 타당하다. 다만 응급 조치 지연 여부는 별도의 문제다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "60",
+          "64"
+        ]
+      },
+      {
+        "id": "66",
+        "kind": "device",
+        "room": "개인 금고",
+        "title": "지연된 신고",
+        "body": "최초 경보와 응급 통화 기록, 가족이 숨긴 행동을 대조해 누가 도움을 늦췄는지 확인하라.",
+        "icon": "▣",
+        "slots": 3
+      },
+      {
+        "id": "67",
+        "kind": "clue",
+        "room": "개인 금고",
+        "title": "비상 호출 로그",
+        "body": "23:38 서재 응급 호출. 23:39 홀 단말에서 재호 계정으로 확인 처리. 외부 신고 전송 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "68",
+        "kind": "clue",
+        "room": "개인 금고",
+        "title": "응급 통화 원본",
+        "body": "23:47 오정임이 외부 응급센터에 신고. 이전 외부 신고 기록 없음.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "69",
+        "kind": "clue",
+        "room": "개인 금고",
+        "title": "재호의 메시지",
+        "body": "23:40 서희에게 '아버지가 쓰러졌어. 발표 전에는 사람 부르지 마. 문서부터 확인해야 해.'",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "70",
+        "kind": "clue",
+        "room": "개인 금고",
+        "title": "재호의 추가 진술",
+        "body": "자신은 자정까지 아버지의 상태를 전혀 몰랐다고 주장.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "71",
+        "kind": "event",
+        "room": "개인 금고",
+        "title": "살릴 수 있었던 시간",
+        "body": "재호는 쓰러진 아버지의 경보를 확인하고도 문서를 먼저 확인하려 했다. 8분 뒤 오정임이 신고했다. 지연과 사망의 인과관계는 의료·법적 판단이 필요하지만 그 선택은 명확히 기록돼 있다.",
+        "icon": "✉",
+        "retireOnReveal": [
+          "66",
+          "70"
+        ]
+      },
+      {
+        "id": "72",
+        "kind": "place",
+        "room": "최종 심리",
+        "title": "최종 심리",
+        "body": "유언의 효력과 사망 사건에 관한 결론을 별개로 제출해야 한다.",
+        "icon": "⌂",
+        "art": {
+          "group": "places",
+          "index": 13
+        },
+        "opens": [
+          "73",
+          "74",
+          "75",
+          "76"
+        ],
+        "needs": [
+          "65",
+          "71"
+        ]
+      },
+      {
+        "id": "73",
+        "kind": "device",
+        "room": "최종 심리",
+        "title": "최종 판단",
+        "body": "유효한 문서의 작성 시점, 자정의 목소리의 정체, 사망 원인 및 신고 지연을 각각 입증하는 네 가지 결론을 연결해라.",
+        "icon": "▣",
+        "slots": 4
+      },
+      {
+        "id": "74",
+        "kind": "clue",
+        "room": "최종 심리",
+        "title": "성급한 결론 A",
+        "body": "새 유언장은 사후 위조이며 오정임이 독살했다고 단정한다.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "75",
+        "kind": "clue",
+        "room": "최종 심리",
+        "title": "성급한 결론 B",
+        "body": "자정에 목소리가 들렸으니 태석은 자정까지 살아 있었다.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "76",
+        "kind": "clue",
+        "room": "최종 심리",
+        "title": "성급한 결론 C",
+        "body": "질병으로 사망했다면 신고를 지연한 행동은 조사할 필요가 없다.",
+        "icon": "✉",
+        "art": {
+          "group": "documents",
+          "index": 1
+        }
+      },
+      {
+        "id": "77",
+        "kind": "goal",
+        "room": "최종 심리",
+        "title": "상속받지 못한 것은 재산만이 아니었다",
+        "body": "새 유언장은 살아 있을 때 작성된 원본이었다. 자정의 낭독은 미리 녹음된 목소리였다. 재호는 재산을 잃을까 두려워 구조를 늦췄고, 그 선택의 책임은 별도 조사로 넘어간다. 사고 피해자들은 오랫동안 빼앗겼던 보상 절차를 시작한다. 오정임은 빈 의자를 바라보며 말한다. '이 집에서 가장 비싼 것은 늘 시간이었어요. 우리는 그걸 가장 많이 빼앗겼죠.'",
+        "icon": "★",
+        "retireOnReveal": [
+          "01",
+          "03",
+          "04",
+          "06",
+          "09",
+          "11",
+          "12",
+          "14",
+          "17",
+          "18",
+          "20",
+          "21",
+          "23",
+          "24",
+          "26",
+          "29",
+          "30",
+          "32",
+          "33",
+          "35",
+          "36",
+          "38",
+          "39",
+          "41",
+          "43",
+          "44",
+          "46",
+          "47",
+          "49",
+          "50",
+          "53",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "61",
+          "62",
+          "63",
+          "65",
+          "67",
+          "68",
+          "69",
+          "71",
+          "72",
+          "73",
+          "74",
+          "75",
+          "76"
+        ]
+      }
+    ],
+    "recipes": [
+      {
+        "target": "02",
+        "inputs": [
+          "03",
+          "04"
+        ],
+        "reveal": "06"
+      },
+      {
+        "target": "07",
+        "inputs": [
+          "04",
+          "09"
+        ],
+        "reveal": "11"
+      },
+      {
+        "target": "13",
+        "inputs": [
+          "14",
+          "17"
+        ],
+        "reveal": "18"
+      },
+      {
+        "target": "19",
+        "inputs": [
+          "20",
+          "21"
+        ],
+        "reveal": "23"
+      },
+      {
+        "target": "25",
+        "inputs": [
+          "26",
+          "29"
+        ],
+        "reveal": "30"
+      },
+      {
+        "target": "31",
+        "inputs": [
+          "32",
+          "33"
+        ],
+        "reveal": "35"
+      },
+      {
+        "target": "37",
+        "inputs": [
+          "38",
+          "39"
+        ],
+        "reveal": "41"
+      },
+      {
+        "target": "42",
+        "inputs": [
+          "23",
+          "43",
+          "44"
+        ],
+        "reveal": "46"
+      },
+      {
+        "target": "48",
+        "inputs": [
+          "49",
+          "50"
+        ],
+        "reveal": "53"
+      },
+      {
+        "target": "54",
+        "inputs": [
+          "55",
+          "56",
+          "57"
+        ],
+        "reveal": "58"
+      },
+      {
+        "target": "60",
+        "inputs": [
+          "61",
+          "62",
+          "63"
+        ],
+        "reveal": "65"
+      },
+      {
+        "target": "66",
+        "inputs": [
+          "67",
+          "69",
+          "68"
+        ],
+        "reveal": "71"
+      },
+      {
+        "target": "73",
+        "inputs": [
+          "41",
+          "46",
+          "65",
+          "71"
+        ],
+        "reveal": "77"
+      }
+    ],
+    "hints": {
+      "13": [
+        "바늘이 가리키는 숫자는 곧 시간이 아니다.",
+        "전원과 초기화 기능을 확인해.",
+        "탁상시계, 기기 설명서."
+      ],
+      "19": [
+        "시계 대신 독립적으로 기록된 자료를 써.",
+        "마지막 정상 신호와 의사의 최초 사망 확인을 비교해.",
+        "주치의 기록, 의료 모니터 로그."
+      ],
+      "25": [
+        "촛불이나 휴대전화는 정전 중 사용 가능하다.",
+        "벽시계에 예비 전원이 있었는지 봐.",
+        "윤재호의 진술, 정전 설비 확인."
+      ],
+      "31": [
+        "평판이 아니라 독립 기록을 사용해.",
+        "발신과 수신의 시각이 맞는지 보자.",
+        "통신사 메시지 원본, 변호사 수신 기록."
+      ],
+      "37": [
+        "날짜보다 확실한 접수 기록을 찾아.",
+        "공증 사본과 원본이 같은 문서인지 확인해.",
+        "공증 접수 영수증, 새 유언장 대조표."
+      ],
+      "42": [
+        "사망 시간과 낭독 시각을 비교해.",
+        "녹음과 증언의 고유한 소리 순서를 대조해.",
+        "사망 가능 시간대, 홀 낭독 증언, 녹음 파일 대조."
+      ],
+      "48": [
+        "사고 보고와 그 전의 지시를 구별해.",
+        "공식 설명과 결재 원본이 서로 충돌한다.",
+        "1998년 공식 사고 보고, 생산 지시서 원본."
+      ],
+      "54": [
+        "진술만으로 가족 관계를 단정하지 마.",
+        "피해자 명부와 고용계약의 신원 정보까지 대조해.",
+        "오정임의 진술, 피해자 명부, 고용계약서."
+      ],
+      "60": [
+        "범인을 정해 놓고 증거를 끼워 맞추지 마.",
+        "부검·기존 질환·차 검사 자료를 함께 비교해.",
+        "부검 예비 소견, 기존 진료 자료, 차 성분 검사."
+      ],
+      "66": [
+        "경보를 확인한 것과 구조를 요청한 것은 다르다.",
+        "경보, 메시지, 실제 신고 시각을 이어 봐.",
+        "비상 호출 로그, 재호의 메시지, 응급 통화 원본."
+      ],
+      "73": [
+        "네 결론은 서로 다른 사실을 증명해야 한다.",
+        "문서 작성, 녹음 재생, 의학적 원인, 응급 조치 지연을 구별해.",
+        "먼저 작성된 유언, 죽은 사람의 목소리, 살인이라는 가정의 붕괴, 살릴 수 있었던 시간."
+      ],
+      "02": [
+        "초안은 원본과 다르다.",
+        "두 완성 문서의 날짜와 배분 내용을 비교해.",
+        "11월 2일 유언장, 11월 30일 유언장."
+      ],
+      "07": [
+        "상속인과 관리인은 다른 역할이다.",
+        "새 유언에서 누구에게 재산이 돌아가는지 확인해.",
+        "11월 30일 유언장, 보상 신탁 설립서."
+      ]
+    },
+    "goal": "77",
+    "difficulty": 4,
+    "minutes": 65,
+    "description": "폭풍우로 고립된 저택. 두 장의 유언장과 자정에 멈춘 시계. 상속인들의 증언은 모두 어딘가 어긋난다."
+  }
+];
 
 const DEFAULT={
   "format": "sealed-table-scenario",
