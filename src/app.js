@@ -31,12 +31,14 @@ const app = {
     setupPanel(app, entry, count, holder);
   },
   async render() {
-    const root = h('div', {});
+    const root = h('div', {class:'archive-shell'});
     document.body.classList.remove('playing', 'wide', 'immersive');
     document.querySelectorAll('.gmenu').forEach(e => e.remove());
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     const [tab, sub] = (location.hash.replace('#/', '') || 'home').split('/');
     app.tab = tab === 'fxlab' ? 'settings' : ['home', 'dex', 'records', 'settings'].includes(tab) ? tab : 'home';   // 연출 시험장은 설정 아래 화면
+    root.classList.add('archive-'+app.tab);
+    if(tab==='fxlab')root.classList.add('archive-fxlab');
     try {
       if (tab === 'fxlab') await fxLabView(app, root);
       else if (app.tab === 'records' && sub) await gameRecordsView(app, root, decodeURIComponent(sub));
@@ -51,7 +53,7 @@ const app = {
 function renderNav() {
   const items = [['home', 'PLAY', '게임'], ['dex', 'ALBUM', '도감'], ['records', 'RECORD', '기록'], ['settings', 'OPTION', '설정']];
   document.getElementById('nav').replaceChildren(...items.map(([k, en, ko]) =>
-    h('a', { href: k === 'home' ? '#/' : `#/${k}`, class: app.tab === k ? 'on' : '', 'data-tab': k }, en, h('small', {}, ko))));
+    h('a', { href: k === 'home' ? '#/' : `#/${k}`, class: app.tab === k ? 'on' : '', 'data-tab': k }, h('span',{class:'nav-symbol','aria-hidden':'true'}, ({home:'▦',dex:'♙',records:'▤',settings:'⚙'})[k]), ko, h('small', {}, en))));
 }
 
 async function boot() {

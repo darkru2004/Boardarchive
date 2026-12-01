@@ -43,7 +43,7 @@ export async function recordsView(app, root) {
   const fdiff = getDiff(), frecs = filterByDifficulty(recs, fdiff);
   const ALL = app.allGames || app.games;
   const gname = id => plainName((ALL.find(g => g.id === id) || { name: `(없는 게임 ${id})` }).name);
-  root.append(top('Record', '기록', `총 <b>${recs.length}</b>판`));
+  root.append(top('플레이 기록', 'RECORD & ACHIEVEMENTS', `총 <b>${recs.length}</b>판`));
 
   // 게임별 기록으로 가는 길
   const gs = gameStats(recs), cs0 = coopStats(recs).byGame;
