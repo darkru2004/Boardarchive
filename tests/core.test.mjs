@@ -37,7 +37,7 @@ function rec(game, seats, ranks, at, gv = '0.1.0') {
 const SEATS = [{ seat: 0, human: true, characterId: null }, { seat: 1, human: false, characterId: 'rapi' }, { seat: 2, human: false, characterId: 'edel' }];
 
 // ============ 캐릭터 데이터 ============
-await test('캐릭터 데이터', 'characters.json이 오류 없이 읽히고 17명이 있다(기존 3명 + 사용자 지정 5명 + 진격의 거인 4명 + 쉬움 5명, id 중복 없음)', () => { eq(realErrs, []); eq(REAL.map(c => c.id), ['rapi', 'edel', 'yuno', 'yukiteru', 'scarlet', 'frieren', 'fern', 'stark', 'levi', 'eren', 'mikasa', 'erwin', 'shinchan', 'chiikawa', 'hachiware', 'usagi', 'yunseo']); });
+await test('캐릭터 데이터', 'characters.json이 오류 없이 읽히고 20명이 있다(기존 17명 + 결속 밴드 3명, id 중복 없음)', () => { eq(realErrs, []); eq(REAL.map(c => c.id), ['rapi', 'edel', 'yuno', 'yukiteru', 'scarlet', 'frieren', 'fern', 'stark', 'levi', 'eren', 'mikasa', 'erwin', 'shinchan', 'chiikawa', 'hachiware', 'usagi', 'yunseo', 'hitori', 'ryo', 'kita']); });
 await test('캐릭터 데이터', '쉬움 캐릭터 5명: 실력 1~3 · 윤서만 무작위(random) — 윤서는 게임의 봇 두뇌 대신 합법 수 중 아무거나 고르고, 다른 캐릭터는 그대로', () => {
   const L = makeLookup(REAL); const easy = ['shinchan', 'chiikawa', 'hachiware', 'usagi', 'yunseo'];
   for (const id of easy) { const t = L(id).traits; assert(t.skill <= 3, `${id} 실력 ${t.skill}`); eq(!!t.random, id === 'yunseo', id); }
