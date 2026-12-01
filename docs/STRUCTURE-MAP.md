@@ -12,8 +12,8 @@
 ## 1. 층 구조
 ```
 ┌─ Ribbon (darkru2004/Ribbon) ── 단일 HTML(build.py가 인라인) → APK
-│    옷장·코디·일정·상점·영어 받아쓰기  +  보드게임 "손님" 탭(board-guest · ek-package · uno-package)
-│    └─ Boardarchive 코드를 복사해 둠 (커밋 368d5cb, 통신 규격 v1)   ← 지금 어긋남
+│    옷장·코디·일정·상점·영어 받아쓰기  +  보드게임 "손님" 탭(board-loader · board-guest 화면)
+│    └─ 고정 커밋의 Boardarchive 파일을 ba/로 받아 그대로 import (boardarchive.lock.json, 2026-12-01~)
 │
 └─ Boardarchive (darkru2004/Boardarchive) ── GitHub Pages PWA, 프레임워크 없음, ES 모듈
      index.html · sw.js · manifest · precache.json(오프라인 목록, tools/build.mjs가 생성)
@@ -41,7 +41,7 @@
 | `storage.js` · `backup.js` | IndexedDB 저장, 전체 백업·이미지 백업(`boardarchive-backup` / `boardarchive-images` / `boardarchive-bgm` 형식) |
 | `sounds.js` · `sounds.json` · `bgm.js` | 소리 칸 정의(칸 id)·소리 팩(`boardarchive-sound-pack`)·BGM |
 | `fonts.js` | 글꼴 저장 |
-| `multiplayer.js` | Wi-Fi 연결(WebRTC) v1 + 첫 인사(`hello`) 호환 검사. **정식 게임은 아직 안 씀**, 리본 `board-guest.js`가 옛 복사본(hello 없음) |
+| `multiplayer.js` | Wi-Fi 연결(WebRTC) v1 + 첫 인사(`hello`) 호환 검사. **정식 게임은 아직 안 씀**, 실험실과 리본 손님 탭(`ba/`로 받음)이 `compat`으로 씀 |
 | `compat.js` | 버전 4종 규칙·`checkCompat`·`canResume`·목록 검사. 화면 없음 |
 
 ### 2-2. `src/` — 화면·연출·소리
@@ -51,7 +51,7 @@
 | 연출 | `fx.js`(1002) · `fxscenes.js`(288) · `fx1.js` · `fxlab.js` | `fx.js`는 `fxscenes.js`만 import(의존 0) → **복사 이식 가능** |
 | 소리 | `sounds.js` · `bgm.js` | 소리 파일 재생·가져오기, `fx.js`의 `SoundHook`으로 연결 |
 | 그림·꾸미기 | `art.js` · `skin.js` · `fontkit.js` | 그림 칸 `art:<게임>:<그룹>:<번호>`, UI 틀(`data-skin`), 글꼴 |
-| 패키지 게임 | `ek-package.js` · `ek-patch.js` · `ek-bridge.js` · `ek-relay.js` · `uno-package.js` · `pkg-ui.js` | 옛 통짜 HTML 방식(5장) |
+| 패키지 게임 | `ek-package.js` · `ek-patch.js` · `uno-package.js` · `pkg-ui.js` · **`pkg-link.js`(중계·QR·iframe 대행 원본 1개)** · `ek-bridge.js`/`ek-relay.js`(옛 이름 껍데기) | 옛 통짜 HTML 방식(5장). 리본도 같은 파일을 씀 |
 
 ### 2-3. `games/` — 정식 게임 (index.json 기준)
 | id | 상태 | 버전 | 인원 | 줄 수 | `fx.play` | 옛 `fx.` 호출 |
@@ -101,7 +101,7 @@
 ## 5. 우노·폭발 고양이 (옛 방식) — 정식 게임과 다른 점
 - 통짜 HTML을 사용자가 JSON 패키지로 가져오고, 고정 SHA-256으로 검증해 **sandbox iframe**에서 실행. 정식 게임 규격(`ctx`·캐릭터·기록·업적·`fx`)과 **연결 안 됨**.
 - `views.js` 72–81줄이 목록에 두 카드를 **직접 끼워 넣는다**(`index.json` 밖). 정식 이식 후 이 예외가 사라져야 한다.
-- 연결: 방 번호(6자리) → ntfy.sh 중계에 암호화한 연결 정보 → WebRTC. 중계 코드가 **4벌**: `src/ek-relay.js` · `src/uno-package.js`(안에 내장) · 리본 `ek-package.js` · 리본 `uno-package.js`.
+- 연결: 방 번호(6자리) → ntfy.sh 중계에 암호화한 연결 정보(+ 첫 인사 h/g) → WebRTC. 중계 코드는 **`src/pkg-link.js` 1벌**(2026-12-01, 예전 4벌을 합침). 리본도 `ba/src/pkg-link.js`를 씀.
 - 공용 부분: `pkg-ui.js`(카드·설치 패널·실행 막대)만 공유.
 
 ## 6. 앞으로의 일 × 건드리는 곳 × 위험
@@ -120,7 +120,7 @@
 - 지금 리본은 `build.py`가 파일 내용을 HTML에 문자열로 붙여 넣는 구조다. Boardarchive의 `fx.js`(`import './fxscenes.js'`)·`core/*.js`는 모듈이라 그대로 붙이면 안 된다.
 - 선택지: (a) 빌드 때 `esbuild` 같은 번들러로 모듈 하나로 묶어 인라인 · (b) 리본 HTML에 `<script type="module">`을 쓰고 APK 안에 파일째 넣기. **(b)가 단순**하지만 APK WebView의 `file://`에서 모듈 로딩 제한을 폰에서 확인해야 한다. 4단계 첫 작업은 "작은 모듈 하나를 리본 APK에서 불러오기" 시험이다.
 
-### 위험 ② — 중계·연결 코드 4벌
+### 위험 ② — 중계·연결 코드 4벌 → 해소(2026-12-01): `src/pkg-link.js` 하나, 시험 `tests/pkg-link.test.mjs`. 아래는 조사 당시 기록
 - 한 곳(`core/`에 중계 모듈 1개)으로 모으고 우노·폭발 고양이·리본이 같은 걸 쓰게 한다. 모으기 전에 **중계 테스트**(`tests/ek-relay.test.mjs`, `tests/fixtures/fake-ntfy.mjs`)를 우노 쪽에도 붙여야 한다.
 
 ### 위험 ③ — 공개 저장소
@@ -136,10 +136,11 @@
 | 소리 | `tests/sounds.test.mjs` · `tests/sounds.browser.py` · `tests/bgm.browser.py` |
 | 게임 규칙 | `tests/{splendor,kingdomino,friday,loveletter,regicide,regicide-inferno,sprawlopolis}.test.mjs` · `agentdecker.rules.mjs` · `maquis.rules.mjs` · `qoc.rules.mjs` |
 | 게임 화면 | `tests/{inferno,friday,agentdecker,maquis,qoc}.browser.py` |
-| 옛 패키지·연결 | `tests/ek-package.browser.py` · `ek-patch.test.mjs` · `ek-relay.test.mjs` · `multiplayer.test.mjs` |
+| 옛 패키지·연결 | `tests/ek-package.browser.py` · `ek-patch.test.mjs` · `ek-relay.test.mjs` · `pkg-link.test.mjs`(우노·폭발 고양이 중계 + 첫 인사) · `multiplayer.test.mjs` |
+| 리본 ↔ 아카이브 | 리본 저장소 `tests/board.browser.py <Boardarchive 폴더>`(두 앱 실제 페이지 + 가짜 중계) |
 | 대전 호환·첫 인사·이어하기 보호 | `tests/compat.test.mjs`(18) · 브라우저 "홈 화면" 이어하기 막힘 1 |
 - 브라우저 테스트는 한 번에 하나씩 돌린다(Playwright + `/usr/bin/google-chrome`).
-- **없는 것**: 리본 쪽 자동 테스트 전부 → ④에서 먼저 만든다. (그림 칸 영구 검사·옛 형식 3종·`compatVersion`은 ②·③에서 추가됨)
+- 리본 쪽 자동 테스트는 보드게임 탭만 있음(`tests/board.browser.py`). 옷장·코인·영어는 아직 없음. (그림 칸 영구 검사·옛 형식 3종·`compatVersion`은 ②·③에서 추가됨)
 
 ## 8. 찾기표 (뭔가 바꾸고 싶을 때)
 | 하고 싶은 일 | 여기 |

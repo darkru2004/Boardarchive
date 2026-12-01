@@ -1,4 +1,4 @@
-# 최신 인계 노트 — 2026-12-01 (다음 방: 리본이 Boardarchive를 가져다 쓰기)
+# 최신 인계 노트 — 2026-12-01 (다음 방: 우노·폭발 고양이 정식 이식)
 
 > 새 방에서는 이 문서 → `docs/STRUCTURE-MAP.md`(어디에 뭐가 있나) → `docs/AI-GAME-RULES.md` 순서로 읽는다. 연출을 다른 곳에서 쓰려면 `docs/FX-ANNOUNCE.md`. 이 문서가 **유일한 최신 인계 노트**다(프로젝트 문서 `claude/handoff-2026-12-01-final.md`와 같은 내용).
 
@@ -6,12 +6,12 @@
 - **정식 게임**: 스플렌더 · 레지사이드 인페르노 · 에이전트 데커 · 마키(완성) / 프라이데이(UI 손질) / 킹도미노 · 스프롤로폴리스(아트 준비). 개발 중단 4종(노땡스·레지사이드·러브레터·QoC)은 숨김.
 - **개인용 패키지 게임(Wi-Fi 대전)**: 폭발 고양이 v0.8 · 우노 v1.0. 통짜 HTML을 sandbox iframe에서 실행. 방 번호(6자리) 연결은 무료 중계 ntfy.sh에 암호화한 연결 정보만 잠깐 맡기고, 실제 연결은 폰끼리 WebRTC. 폰에서 연결 확인됨.
 - **패키지 UI 통일**: `src/pkg-ui.js`(카드·설치 패널·실행 막대 공유).
-- **리본(게스트 앱, 저장소 `darkru2004/Ribbon`)**: 아카이브 패키지 코드를 **복사**해서 들고 있음. APK 1.6(카메라 권한)은 아직 빌드 안 됨 → GitHub Actions "Build signed Ribbon APK" 실행 필요.
+- **리본(게스트 앱, 저장소 `darkru2004/Ribbon`)**: 복사본을 버리고 **고정 커밋의 Boardarchive 코드(`ba/`)를 그대로 불러 씀**(2026-12-01, 아래 9장). 중계·연결 코드는 `src/pkg-link.js` 하나. APK 1.6(카메라 권한)은 아직 빌드 안 됨 → GitHub Actions "Build signed Ribbon APK" 실행 필요(웹 껍데기라 보드게임 변경에는 APK 재빌드 불필요).
 - **연출 v2 4단계 완료**(2026-12-01): 컷씬 `fx.cutscene` · **장면 묶음 `fx.play`(25종)** · **카드 재질 `fx.material`** · **WebGL 빛 효과**(충격파·기운·빛살). 규격 `docs/FX-GUIDE.md`. 아래 5장.
 - **소리 체계**: 완료(칸·JSON 소리 팩·목소리·BGM).
 - **자산 JSON 통합 완료**(2026-12-01): `boardarchive-assets` 형식 + 어떤 자산 파일이든 한 입구로 가져오기(옛 형식 3종 포함). 아래 6장.
-- **대전 호환 버전 완료**(2026-12-01): `compatVersion`·첫 인사(`hello`)·이어하기 보호. 아래 7장.
-- 테스트: 코어 73/73 · 자산 23/23 · 호환 18/18 · 브라우저 102/102 · 소리 브라우저 12/12 · ek-package 8/8 · ek-patch · ek-relay 통과.
+- **대전 호환 버전 완료**(2026-12-01): `compatVersion`·첫 인사(`hello`)·이어하기 보호. 아래 7장. 방 번호 연결(우노·폭발 고양이)에도 첫 인사 붙음(9장).
+- 테스트: 코어 74/74 · 자산 23/23 · 호환 18/18 · **pkg-link 10/10** · 브라우저 102/102 · 소리 브라우저 12/12 · ek-package 8/8 · ek-patch · ek-relay 통과. 리본 쪽 `tests/board.browser.py` 7/7(신규).
 
 ## 2. 사용자 결정 (2026-12-01 확정) — 상세 규칙은 `AI-GAME-RULES.md` 2장
 1. **게임 코드는 Boardarchive GitHub에 직접 저장.** 패키지 JSON에 게임 코드를 넣는 방식은 쓰지 않는다.
@@ -29,15 +29,16 @@
 1. ~~연출 4단계 마무리~~ ✅ 완료(아래 5장). 남은 연출 일: 폰에서 사용자 확인 → 튜닝, 기존 게임 7종을 `fx.play`로 바꿔 끼우기(A묶음부터, 게임 방에서), 화면 전환 연출(6단계).
 2. ~~구조 지도~~ ✅ 완료 → `docs/STRUCTURE-MAP.md`. 조사로 새로 안 것: **리본은 옷장·일정·영어 앱이고 보드게임은 손님 탭**, 단일 HTML 인라인 빌드(모듈 아님)라 4번의 첫 걸림돌, 리본이 가진 Boardarchive 복사본은 `ek-patch.js`만 동일하고 `ek-package.js`·`uno-package.js`·`board-guest.js`(옛 커밋 368d5cb)는 이미 어긋남, 중계 코드 4벌, `views.js` 72~81줄 우노·폭발 고양이 직접 삽입.
 3. ~~**자산 JSON 통합 형식**~~ ✅ 완료(아래 6장). 남은 것: 폰에서 옛 이미지 JSON·소리 팩을 새 "④ 자산 JSON"으로 가져와 보기. (원래 메모: 순서: 옛 형식 3종 가져오기 테스트·칸 id/캐릭터 id/업적 id 영구 검사 테스트 먼저 → 통합 형식): 지금 따로 있는 이미지 JSON·소리 팩 가져오기를 `boardarchive-assets` 하나로(옛 형식도 계속 읽기). 칸 id 영구 규칙을 테스트로 검사(이전 버전 목록에 있던 칸이 사라지면 실패).)
-4. **리본이 Boardarchive를 가져다 쓰게** ← **다음 방 첫 일**(연결 시험 ✅ 완료 — 아래 8장, APK는 웹 껍데기라 `file://` 문제 없음. `compatVersion`·첫 인사는 ✅ 완료(7장) — 리본 손님이 `compat`을 넘기기만 하면 됨): 빌드 스크립트가 고정 커밋의 `core/`·`src/`·`games/`를 받아 APK에 넣음, 중계 코드 하나로, 대전 버전 호환 검사.
-5. **우노·폭발 고양이 이식**: 정식 게임 + 자산 JSON으로.
+4. ~~**리본이 Boardarchive를 가져다 쓰게**~~ ✅ 완료(연결 시험 8장 + 본 연결 9장). 남은 것: 폰 확인(9장), 오프라인(서비스 워커) 여부는 사용자 결정 대기.
+5. **우노·폭발 고양이 이식** ← **다음 방 첫 일**: 정식 게임(`games/`) + 자산 JSON으로. 이식하면 리본 lock의 `files`에 그 게임 파일과 `ctx`가 쓰는 실행부를 추가(빠지면 리본 빌드가 멈춤).
 6. 그다음부터 다른 AI에게 새 게임을 맡긴다.
 
 ## 4. 주의
 - 저장소는 **공개**. 패키지 JSON·그림·소리 커밋 금지.
 - 여러 방·여러 AI가 같은 저장소에 push → push 전 최신 받아 rebase, `precache.json`은 `node tools/build.mjs`로 다시 생성.
 - APK WebView에서 QR 스캔(BarcodeDetector) 지원은 미확인 → 안 되면 방 번호/코드 붙여넣기.
-- 남은 후보(급하지 않음): 끊김 후 재연결, 예비 중계 서버, 3~4인 방, 리본 패널 UI 통일.
+- 남은 후보(급하지 않음): 끊김 후 재연결, 예비 중계 서버, 3~4인 방. (리본 패널 UI는 9장에서 `pkg-ui.js` 모양 + 리본 색으로 통일됨)
+- **Boardarchive의 `core/compat.js`·`core/multiplayer.js`·`src/pkg-*.js`·`src/ek-*.js`·`src/uno-package.js`를 고치면 리본은 lock 커밋을 올릴 때까지 옛 코드를 쓴다.** 연결 규칙이 바뀌면 리본 `boardarchive.lock.json`의 `commit`도 같이 올리고 리본 `tests/board.browser.py`를 돌린다.
 - 공지 문서 `docs/FX-ANNOUNCE.md`(연출 가져다 쓰는 세 가지 길)와 `docs/STRUCTURE-MAP.md`(구조 지도, 테스트 지도 포함)가 추가됨. 다른 AI에게 줄 때는 `FX-ANNOUNCE.md` 4장 붙여넣기 문구를 쓴다.
 - 프로젝트 문서 정리 대기: `claude/fx-cutscene-e729ba2.patch`(이미 반영돼 불필요), `claude/fx-v2-plan.md` 0장의 "푸시 대기" 표기는 오래됨.
 
@@ -77,3 +78,12 @@
 - 확인: 로컬 Chrome에서 성공/없음 두 경우 모두 확인, 다른 커밋을 주면 빌드 거절 확인, GitHub Pages 배포 성공.
 - **폰 확인**(사용자): 리본 앱을 완전히 닫았다 열고 제목 아래 버전 줄에 "아카이브 연결 ✓ caae5a2"가 보이는지.
 - 다음(4번 본 연결): lock의 `files`를 `core/`·`src/`·`games/` 필요한 만큼 늘리기(같은 출처라 그대로 import 가능) · 리본 손님 탭의 `board-guest.js`·`ek-/uno-package.js` 복사본을 `ba/`에서 불러오도록 바꾸기 · 중계 코드 하나로 · 세션에 `compat` 넘기기 · 오프라인(서비스 워커) 여부 결정.
+
+## 9. 리본 본 연결 결과 (2026-12-01, 인계 4번)
+- **중계·연결 코드 하나로**: `src/pkg-link.js`(신규) = 방 번호 중계(`createRelay`) + QR 읽기(`scanQr`) + iframe 대행(`attachBridge`). 게임별 이름표 `LINKS.ek`/`LINKS.uno`(접두 `EK1:`/`UNO1:`, 중계 주제·열쇠·메시지 이름 — 배포된 앱과 맞물려 **바꾸지 않음**, 새 게임은 줄 추가). 중계 메시지 모양은 그대로라 옛 앱과도 연결됨. `src/ek-relay.js`·`src/ek-bridge.js`는 옛 이름 유지용 껍데기, `uno-package.js` 안의 복사본은 삭제. 우노에만 있던 "10분 지난 방 무시"를 폭발 고양이에도 적용, 게임 나가기 때 QR 카메라도 확실히 끔.
+- **방 번호 연결 전 호환 검사**: 중계에 첫 인사 종류 2개 추가 — 방장 `h`(코드 `o` 앞), 참가자 `g`(응답 `a` 앞). 내용은 `compatInfo(META, app)`(패키지 META에 `compatVersion:1`). 참가자는 방장 인사가 안 맞으면 코드를 받지 않고 이유를 보이며 자기 인사만 남김 → 방장도 바로 "상대 앱을 업데이트해 주세요". 인사가 없는 옛 앱은 예전처럼 허용. QR·코드 붙여넣기 길은 검사 없음(같은 해시 패키지만 실행되므로 게임 본체는 같음). **패키지 규칙이 바뀌는 새 패키지를 받으면 META `compatVersion`을 올린다.**
+- **카드 뽑기 실험실**(`multiplayer-lab/`)도 `compat`(`lab-draw`)을 넘김 → 리본 손님과 `hello` 검사. 리본 손님은 6초 안에 인사가 안 오면 "아빠 앱을 새로고침해 줘".
+- **리본** `boardarchive.lock.json` → 고정 커밋 `9c6002d`, files 7개(`core/compat.js`·`core/multiplayer.js`·`src/pkg-link.js`·`src/pkg-ui.js`·`src/ek-package.js`·`src/ek-patch.js`·`src/uno-package.js`). `build.py`가 받은 파일의 상대 import를 훑어 **목록에 빠진 파일이 있으면 빌드를 멈춤**. 리본의 `ek-package.js`·`uno-package.js`·`ek-patch.js` 복사본 삭제, `board-guest.js`는 화면만 남기고 연결 코드는 `ba/core/multiplayer.js`에서 받음, 새 `board-loader.js`(인라인 모듈)가 `ba/`를 불러 패널을 붙임(실패 시 탭에 "보드게임 코드를 불러오지 못했어" + 버전 줄 "아카이브 코드 없음"). 패널 모양은 `pkg-ui.js` 그대로 + 리본 색 CSS(`style.css` 끝). 설치된 패키지 저장소 이름은 예전과 같아 **다시 가져올 필요 없음**.
+- 시험: Boardarchive `tests/pkg-link.test.mjs` 10/10(신규: 같은 버전 연결·규칙 버전 다름 양쪽 안내·옛 앱 허용 × 우노/폭발 고양이, 두 게임 방 분리) · 리본 `tests/board.browser.py <Boardarchive 폴더>` 7/7(신규: 실제 두 앱 페이지 + 가짜 중계로 폭발 고양이·우노 연결, 규칙 버전 다르면 막힘, 다른 탭 정상, 실험실 손님). 실제 WebRTC 주소 수집은 이 시험 환경에서 안 돼서 폰에서 본다. `tests/fixtures/fake-ntfy.mjs`에 `time`·`nosniff` 추가(진짜 ntfy와 같게).
+- **폰 확인**(사용자): ① 리본 앱을 완전히 닫았다 열고 버전 줄 "아카이브 연결 ✓ 9c6002d" ② 보드게임 탭 패널 두 개가 "설치됨"으로 보이는지(예전에 가져온 패키지 그대로) ③ 아카이브(방장)에서 우노·폭발 고양이 방 번호 만들고 리본에서 번호로 참가 → 예전처럼 연결되는지. 아카이브가 옛 화면이면 새로고침 먼저.
+- 결정 대기: **오프라인 실행**(리본은 웹 껍데기라 지금도 인터넷이 있어야 열림. 서비스 워커를 넣으면 한 번 연 뒤 오프라인으로 열림 — 방 번호 연결은 어차피 인터넷 필요).

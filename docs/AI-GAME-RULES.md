@@ -219,5 +219,5 @@ export default {
 - 연출 엔진 v2 4단계 완료: 소리 체계 · 컷씬 · **장면 묶음 `fx.play`(25종)** · 카드 재질 · WebGL 빛 효과. 규격은 `docs/FX-GUIDE.md`.
 - **개인용 패키지**: 폭발 고양이 v0.8 · 우노 v1.0(방 번호 Wi-Fi 대전).
 - **앞으로(2026-12-01 결정)**: 코드는 GitHub, 그림·소리·원작 문구는 게임별 자산 JSON(2장). 리본은 빌드 때 Boardarchive 코드를 가져다 씀. 우노·폭발 고양이는 공통 구조 완성 후 이식. 진행 상황은 `docs/HANDOFF.md`, 파일 위치·의존 관계는 `docs/STRUCTURE-MAP.md`, 연출 가져다 쓰는 법은 `docs/FX-ANNOUNCE.md`.
-- **알려진 어긋남**: 리본은 Boardarchive 코드를 옛 커밋(368d5cb, 통신 규격 v1)에서 복사해 들고 있고, 기존 게임 11개는 아직 `fx.play`를 쓰지 않는다(새 게임은 처음부터 `fx.play`). 자세한 표는 `docs/STRUCTURE-MAP.md`.
+- **알려진 어긋남**: 기존 게임 11개는 아직 `fx.play`를 쓰지 않는다(새 게임은 처음부터 `fx.play`). (리본은 2026-12-01부터 복사본 대신 고정 커밋의 Boardarchive 파일을 그대로 씀 — 리본 `boardarchive.lock.json`.) 자세한 표는 `docs/STRUCTURE-MAP.md`.
 - 아카이브 자체(업적 등)는 나중에 크게 개편 예정.
