@@ -2979,6 +2979,535 @@
           }
         ]
       }
+    },
+    {
+      "id": "sealed",
+      "file": "sealed.js",
+      "name": "SEALED",
+      "version": "0.8.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 30,
+      "desc": "카드를 탐색·배치·조합해 봉인을 풀고 사건을 해결하는 오리지널 추리 보드게임. 어린이용과 성인용 사건을 지원합니다.",
+      "theme": {
+        "accent": "#c7a068",
+        "table": "#44634e",
+        "table2": "#243c32",
+        "glyph": "🔐"
+      },
+      "wide": true,
+      "immersive": true,
+      "art": {
+        "groups": [
+          {
+            "id": "frame-place",
+            "label": "STORYBOOK · place 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 · 문자 없는 프레임"
+          },
+          {
+            "id": "frame-item",
+            "label": "STORYBOOK · item 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 · 문자 없는 프레임"
+          },
+          {
+            "id": "frame-clue",
+            "label": "STORYBOOK · clue 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 · 문자 없는 프레임"
+          },
+          {
+            "id": "frame-device",
+            "label": "STORYBOOK · device 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 · 문자 없는 프레임"
+          },
+          {
+            "id": "frame-event",
+            "label": "STORYBOOK · event 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 · 문자 없는 프레임"
+          },
+          {
+            "id": "frame-goal",
+            "label": "STORYBOOK · goal 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 · 문자 없는 프레임"
+          },
+          {
+            "id": "back",
+            "label": "STORYBOOK · 카드 뒷면",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "bg",
+            "label": "STORYBOOK · 테이블 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "logo",
+            "label": "STORYBOOK · 로고",
+            "w": 1536,
+            "h": 512,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "key-circle-02",
+            "label": "STORYBOOK · key-circle-02",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "key-square-01",
+            "label": "STORYBOOK · key-square-01",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "key-triangle-02",
+            "label": "STORYBOOK · key-triangle-02",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "token-leaf",
+            "label": "STORYBOOK · token-leaf",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "seal-moon",
+            "label": "STORYBOOK · seal-moon",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "seal-sun",
+            "label": "STORYBOOK · seal-sun",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "book-sun",
+            "label": "STORYBOOK · book-sun",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "book-moon",
+            "label": "STORYBOOK · book-moon",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "book-star",
+            "label": "STORYBOOK · book-star",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "paper-note",
+            "label": "STORYBOOK · paper-note",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "paper-letter",
+            "label": "STORYBOOK · paper-letter",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "paper-envelope",
+            "label": "STORYBOOK · paper-envelope",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "paper-bookmark",
+            "label": "STORYBOOK · paper-bookmark",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "room-entrance",
+            "label": "STORYBOOK · room-entrance",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "room-living",
+            "label": "STORYBOOK · room-living",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "room-study",
+            "label": "STORYBOOK · room-study",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "room-attic",
+            "label": "STORYBOOK · room-attic",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "device-drawer",
+            "label": "STORYBOOK · device-drawer",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "device-bookshelf",
+            "label": "STORYBOOK · device-bookshelf",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "device-pictureframe",
+            "label": "STORYBOOK · device-pictureframe",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "device-mapboard",
+            "label": "STORYBOOK · device-mapboard",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "device-leafbox",
+            "label": "STORYBOOK · device-leafbox",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "device-sealedchest",
+            "label": "STORYBOOK · device-sealedchest",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "device-openchest",
+            "label": "STORYBOOK · device-openchest",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "map-start",
+            "label": "STORYBOOK · map-start",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "map-middle",
+            "label": "STORYBOOK · map-middle",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "map-end",
+            "label": "STORYBOOK · map-end",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "picture-left",
+            "label": "STORYBOOK · picture-left",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "picture-right",
+            "label": "STORYBOOK · picture-right",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "treasure-memories",
+            "label": "STORYBOOK · treasure-memories",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "ending-treasure",
+            "label": "STORYBOOK · ending-treasure",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "items",
+            "label": "STORYBOOK · 확장 items",
+            "w": 1024,
+            "h": 1024,
+            "max": 100,
+            "hint": "슬롯 번호 영구 · 시나리오 art.group / art.index로 참조"
+          },
+          {
+            "id": "places",
+            "label": "STORYBOOK · 확장 places",
+            "w": 1024,
+            "h": 1024,
+            "max": 100,
+            "hint": "슬롯 번호 영구 · 시나리오 art.group / art.index로 참조"
+          },
+          {
+            "id": "devices",
+            "label": "STORYBOOK · 확장 devices",
+            "w": 1024,
+            "h": 1024,
+            "max": 100,
+            "hint": "슬롯 번호 영구 · 시나리오 art.group / art.index로 참조"
+          },
+          {
+            "id": "documents",
+            "label": "STORYBOOK · 확장 documents",
+            "w": 1024,
+            "h": 1024,
+            "max": 100,
+            "hint": "슬롯 번호 영구 · 시나리오 art.group / art.index로 참조"
+          },
+          {
+            "id": "symbols",
+            "label": "STORYBOOK · 확장 symbols",
+            "w": 1024,
+            "h": 1024,
+            "max": 100,
+            "hint": "슬롯 번호 영구 · 시나리오 art.group / art.index로 참조"
+          },
+          {
+            "id": "pieces",
+            "label": "STORYBOOK · 확장 pieces",
+            "w": 1024,
+            "h": 1024,
+            "max": 100,
+            "hint": "슬롯 번호 영구 · 시나리오 art.group / art.index로 참조"
+          },
+          {
+            "id": "events",
+            "label": "STORYBOOK · 확장 events",
+            "w": 1024,
+            "h": 1024,
+            "max": 100,
+            "hint": "슬롯 번호 영구 · 시나리오 art.group / art.index로 참조"
+          },
+          {
+            "id": "noir-frame-place",
+            "label": "NOIR · place 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 · 문자 없는 프레임"
+          },
+          {
+            "id": "noir-frame-item",
+            "label": "NOIR · item 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 · 문자 없는 프레임"
+          },
+          {
+            "id": "noir-frame-clue",
+            "label": "NOIR · clue 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 · 문자 없는 프레임"
+          },
+          {
+            "id": "noir-frame-device",
+            "label": "NOIR · device 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 · 문자 없는 프레임"
+          },
+          {
+            "id": "noir-frame-event",
+            "label": "NOIR · event 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 · 문자 없는 프레임"
+          },
+          {
+            "id": "noir-frame-goal",
+            "label": "NOIR · goal 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "5:7 · 문자 없는 프레임"
+          },
+          {
+            "id": "noir-back",
+            "label": "NOIR · 카드 뒷면",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "noir-bg",
+            "label": "NOIR · 테이블 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "noir-logo",
+            "label": "NOIR · 로고",
+            "w": 1536,
+            "h": 512,
+            "max": 1,
+            "hint": "그림만 · 없는 칸은 기본 그래픽"
+          },
+          {
+            "id": "noir-items",
+            "label": "NOIR · 확장 items",
+            "w": 1024,
+            "h": 1024,
+            "max": 100,
+            "hint": "슬롯 번호 영구 · 시나리오 art.group / art.index로 참조"
+          },
+          {
+            "id": "noir-places",
+            "label": "NOIR · 확장 places",
+            "w": 1024,
+            "h": 1024,
+            "max": 100,
+            "hint": "슬롯 번호 영구 · 시나리오 art.group / art.index로 참조"
+          },
+          {
+            "id": "noir-devices",
+            "label": "NOIR · 확장 devices",
+            "w": 1024,
+            "h": 1024,
+            "max": 100,
+            "hint": "슬롯 번호 영구 · 시나리오 art.group / art.index로 참조"
+          },
+          {
+            "id": "noir-documents",
+            "label": "NOIR · 확장 documents",
+            "w": 1024,
+            "h": 1024,
+            "max": 100,
+            "hint": "슬롯 번호 영구 · 시나리오 art.group / art.index로 참조"
+          },
+          {
+            "id": "noir-symbols",
+            "label": "NOIR · 확장 symbols",
+            "w": 1024,
+            "h": 1024,
+            "max": 100,
+            "hint": "슬롯 번호 영구 · 시나리오 art.group / art.index로 참조"
+          },
+          {
+            "id": "noir-pieces",
+            "label": "NOIR · 확장 pieces",
+            "w": 1024,
+            "h": 1024,
+            "max": 100,
+            "hint": "슬롯 번호 영구 · 시나리오 art.group / art.index로 참조"
+          },
+          {
+            "id": "noir-events",
+            "label": "NOIR · 확장 events",
+            "w": 1024,
+            "h": 1024,
+            "max": 100,
+            "hint": "슬롯 번호 영구 · 시나리오 art.group / art.index로 참조"
+          }
+        ]
+      }
     }
   ]
 }
