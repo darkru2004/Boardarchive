@@ -135,7 +135,7 @@ export function setupPanel(app, entry, count, holder) {
         h('button', { class: 'btn small', id: 'btnRec', onclick: () => { location.hash = '#/records/' + entry.id; } }, '기록', h('small', {}, 'RECORD')),
         h('button', { class: 'btn', onclick: () => { seats = draw(); render(); } }, '다시 뽑기', h('small', {}, 'SHUFFLE')),
         h('button', { class: 'btn go grow', id: 'btnStart', onclick: () => launchGame(app, entry, seats, entry.mode === 'coop' ? null : diff).catch(e => toast('실행 오류: ' + e.message)) }, '시작', h('small', {}, 'START'))),
-      netGame(entry) ? h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn grow', id: 'btnHostNet', onclick: () => openHostRoom(app, entry, count, diff) }, 'Wi-Fi 방 만들기', h('small', {}, `사람 2명 + 봇 ${count - 2}`))) : null);
+      netGame(entry) && count >= 2 ? h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn grow', id: 'btnHostNet', onclick: () => openHostRoom(app, entry, count, diff) }, 'Wi-Fi 방 만들기', h('small', {}, `사람 2명 + 봇 ${count - 2}`))) : null);
   };
   render();
   holder.replaceChildren(box);

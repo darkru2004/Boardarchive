@@ -203,12 +203,13 @@ export async function launchGuestGame(app, entry, session, link = null) {
 }
 
 function showGuestResult(app, entry, players, result, home) {
-  const rows = (result && Array.isArray(result.ranking) ? result.ranking : []).slice().sort((a, b) => a.rank - b.rank || a.seat - b.seat);
+  const coop = result?.coop || null;
+  const rows = (coop ? players.map(p => ({ seat: p.seat, rank: coop.won ? 1 : 2, score: null })) : result && Array.isArray(result.ranking) ? result.ranking : []).slice().sort((a, b) => a.rank - b.rank || a.seat - b.seat);
   const me = rows.find(r => players[r.seat] && players[r.seat].human);
   const m = modal([
-    h('div', { class: 'brand', style: 'font-size:34px' }, me && me.rank === 1 ? 'Victory' : me ? `Rank ${me.rank}` : 'Finish', h('small', {}, `${me && me.rank === 1 ? '승리했습니다' : me ? `${me.rank}위` : '판이 끝났어요'}${result && result.summary ? ' · ' + result.summary : ''}`)),
+    h('div', { class: 'brand', style: 'font-size:34px' }, coop ? (coop.won ? 'Cleared' : 'Defeat') : me && me.rank === 1 ? 'Victory' : me ? `Rank ${me.rank}` : 'Finish', h('small', {}, `${coop ? (coop.won ? '함께 클리어했습니다' : '함께 도전했어요') : me && me.rank === 1 ? '승리했습니다' : me ? `${me.rank}위` : '판이 끝났어요'}${result && result.summary ? ' · ' + result.summary : ''}`)),
     ...rows.map(r => { const p = players[r.seat] || { name: '?' }; return h('div', { class: 'rank-row' + (r.rank === 1 ? ' first' : '') },
-      h('div', { class: 'r' }, r.rank), p.characterId ? avatar(app, p.characterId, 38) : avatar(app, null, 38, p.human ? null : p),
+      h('div', { class: 'r' }, coop ? '·' : r.rank), p.characterId ? avatar(app, p.characterId, 38) : avatar(app, null, 38, p.human ? null : p),
       h('div', { class: 'grow' }, p.human ? '나' : p.name), h('div', { style: 'font-family:var(--fd);font-size:18px' }, r.score != null ? `${r.score}` : '')); }),
     h('div', { class: 'muted', style: 'margin-top:10px' }, '기록은 방장 기기에 남아요.'),
     h('div', { class: 'row', style: 'margin-top:16px' }, h('button', { class: 'btn go grow', id: 'btnGuestHome', onclick: () => { m.close(); home(); } }, '홈으로', h('small', {}, 'HOME')))

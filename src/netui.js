@@ -7,7 +7,7 @@ import { makeRng } from '../core/rng.js';
 import { launchGame, launchGuestGame } from './host.js';
 
 // games/index.json에 net이 있는 게임만 Wi-Fi 방을 만들 수 있다(게임 모듈의 meta.net·viewFor와 함께).
-export const netGame = entry => !!(entry && entry.net && entry.mode !== 'coop');
+export const netGame = entry => !!(entry && entry.net && entry.net.guests >= 1);
 
 function sheet(title, sub) {
   const msg = h('div', { class: 'muted', id: 'netMsg', style: 'margin:8px 0;min-height:20px' }, sub || '');
@@ -20,6 +20,7 @@ function sheet(title, sub) {
 
 // 방장: 자리(손님 1명 포함)를 뽑고 방 번호를 띄운다 → 손님이 들어오면 바로 시작.
 export function openHostRoom(app, entry, count, difficulty) {
+  if (!netGame(entry) || count < 2) return toast('Wi-Fi는 2인 이상부터 가능해요.');
   const ctl = new AbortController();
   const seats = drawSeats({ characters: app.characters, count, rng: makeRng(), difficulty: difficulty || 'random', gameId: entry.id, guests: 1 });
   const s = sheet('방 만들기', '방을 준비하고 있어요…');
