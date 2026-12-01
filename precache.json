@@ -1,6 +1,6 @@
 {
- "build": "2c023c3203",
- "at": "2026-12-01 09:30",
+ "build": "a137b574ee",
+ "at": "2026-12-01 09:52",
  "files": [
   "./",
   "README.md",
@@ -24,6 +24,7 @@
   "data/characters.json",
   "games/agentdecker.js",
   "games/exploding-kittens.js",
+  "games/flip7.js",
   "games/friday.js",
   "games/index.json",
   "games/kingdomino.js",
