@@ -280,7 +280,10 @@
       "know": 30,
       "pirate": 10,
       "step": 3,
-      "back": 1
+      "back": 1,
+      "start-full": 5,
+      "aging-full": 11,
+      "haz-full": 30
     },
     "agentdecker": {
       "card": 38,

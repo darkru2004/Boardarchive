@@ -452,7 +452,7 @@ function abScore(ab) { return { life1: 1, life2: 2, card1: 3, card2: 4, destroy:
 
 // ───────────────────────── 모듈 ─────────────────────────
 const game = {
-  meta: { id: 'friday', name: '프라이데이', version: '1.1.0', players: { min: 1, max: 1 }, minutes: 25, campaign: null, autosave: { schema: 1 } },
+  meta: { id: 'friday', name: '프라이데이', version: '1.2.0', players: { min: 1, max: 1 }, minutes: 25, campaign: null, autosave: { schema: 1 } },
   newGame,
   currentSeat: s => s.humanSeat,
   isOver: s => s.over,
@@ -470,7 +470,7 @@ const game = {
 export default game;
 
 // ───────────────────────── 화면 ─────────────────────────
-const ART_N = { start: 5, aging: 11, haz: 30, know: 30, pirate: 10, step: 3, back: 1 };
+const ART_N = { start: 5, aging: 11, haz: 30, know: 30, pirate: 10, step: 3, back: 1, 'start-full': 5, 'aging-full': 11, 'haz-full': 30 };
 const LEVEL_INFO = [
   ['레벨 1', '기본 규칙. 처음이라면 여기서. (생명 20+예비 2, 노화 카드 10장)'],
   ['레벨 2', '시작 더미에 노화 카드 1장이 섞여 있어요.'],
@@ -508,17 +508,39 @@ function mountFriday(self, container, ctx) {
   // ----- 카드 그리기 -----
   const cardOf = u => (s.fight ? cardsOf(s.fight).find(c => c.u === u) : null);
   function valTxt(v) { return v > 0 ? '+' + v : String(v); }
-  function faceHTML(c, cls = '', attrs = '') {      // 싸움 카드(시작·노화·지식)
+  // Legacy packs contain upright halves. The opposite half is printed upside down on the physical card.
+  // Optional full-card slots preserve the original without re-encoding or cropping.
+  function halfHTML(g, i, fallback, opposite = false) {
+    return `<div class="fr-half ${opposite ? 'fr-opposite' : ''} ${ART[g][i] ? 'fr-half-art '+imgCls(g,i) : 'fr-half-css'}">${ART[g][i] ? '' : fallback}</div>`;
+  }
+  function hazardHalf(i) {
+    const h = HAZARDS[i];
+    return `<span class="fr-half-name">${esc(h.n)}</span><span class="fr-half-free">무료 ${h.f}</span><span class="fr-half-dots">${[h.g,h.y,h.r].map((v,k)=>`<b style="background:${SC[k]}">${v}</b>`).join('')}</span>`;
+  }
+  function fightHalf(c) {
+    const ab = abOf(c);
+    return `<b class="fr-half-value">${valTxt(valOf(c))}</b><span class="fr-half-name">${esc(nameOf(c))}</span>${ab ? `<em class="fr-half-ability">${AB_KO[ab]}</em>` : ''}`;
+  }
+  function fullBody(g, i, reverse = false) {
+    return `<div class="fr-full-art ${imgCls(g,i)} ${reverse ? 'fr-reverse' : ''}"></div>`;
+  }
+  function dualBody(i, knowledge) {
+    if (ART['haz-full'][i]) return fullBody('haz-full',i,knowledge);
+    const h = halfHTML('haz',i,hazardHalf(i),knowledge);
+    const k = halfHTML('know',i,fightHalf({t:'K',d:i}),!knowledge);
+    return knowledge ? k+h : h+k;
+  }
+  function faceHTML(c, cls = '', attrs = '') {
     const g = c.t === 'S' ? 'start' : c.t === 'A' ? 'aging' : 'know', i = c.d;
     const f = s && s.fight, st = f ? ` ${f.down[c.u] ? 'down' : ''} ${f.used[c.u] ? 'used' : ''} ${f.dbl[c.u] ? 'dbl' : ''}` : '';
-    if (ART[g][i]) return `<div class="fr-c fr-img ${imgCls(g, i)} k${c.t}${st} ${cls}" data-u="${c.u}" ${attrs}>${st.includes('dbl') ? '<i class="fr-x2">×2</i>' : ''}</div>`;
-    const ab = abOf(c);
-    return `<div class="fr-c fr-css k${c.t}${st} ${cls}" data-u="${c.u}" ${attrs}><b class="fr-v">${valTxt(valOf(c))}</b><span class="fr-n">${esc(nameOf(c))}</span>${ab ? `<em class="fr-ab">${AB_KO[ab]}</em>` : ''}${st.includes('dbl') ? '<i class="fr-x2">×2</i>' : ''}</div>`;
+    let body;
+    if (c.t === 'K') body = dualBody(i,true);
+    else if (ART[g+'-full'][i]) body = fullBody(g+'-full',i);
+    else body = halfHTML(g,i,fightHalf(c)) + `<div class="fr-half fr-legacy-panel"><span>${c.t === 'A' ? '노화 카드' : '시작 카드'}</span><b>${esc(nameOf(c))}</b><small>${c.t === 'A' ? '제거 비용 2' : '제거 비용 1'}</small></div>`;
+    return `<div class="fr-c fr-portrait k${c.t}${st} ${cls}" data-u="${c.u}" aria-label="${esc(nameOf(c))} ${valTxt(valOf(c))}" ${attrs}>${body}${st.includes('dbl') ? '<i class="fr-x2">×2</i>' : ''}</div>`;
   }
   function hazHTML(i, cls = '', attrs = '') {
-    const h = HAZARDS[i];
-    if (ART.haz[i]) return `<div class="fr-c fr-img ${imgCls('haz', i)} kH ${cls}" ${attrs}></div>`;
-    return `<div class="fr-c fr-css kH ${cls}" ${attrs}><span class="fr-n">${esc(h.n)}</span><span class="fr-free">${h.f}</span><span class="fr-dots">${[h.g, h.y, h.r].map((v, k) => `<b class="fr-dot" style="background:${SC[k]}">${v}</b>`).join('')}</span></div>`;
+    return `<div class="fr-c fr-portrait kH ${cls}" aria-label="${esc(HAZARDS[i].n)}" ${attrs}>${dualBody(i,false)}</div>`;
   }
   function pirHTML(i, cls = '', attrs = '') {
     const p = PIRATES[i], info = hazardInfo(s || { hazDisc: [], agingStart: 0, aging: [] }, { type: 'p', i });
@@ -526,18 +548,19 @@ function mountFriday(self, container, ctx) {
     if (ART.pirate[i]) return `<div class="fr-c fr-img fr-pir ${imgCls('pirate', i)} ${cls}" ${attrs}>${chip}</div>`;
     return `<div class="fr-c fr-css fr-pir kP ${cls}" ${attrs}><span class="fr-n">MARINE</span><b class="fr-v">${p.v == null ? '＊' : p.v}</b><span class="fr-free">${p.f == null ? '＊' : p.f}</span>${p.sp ? `<em class="fr-ab">${esc(PIRATE_HELP[p.sp])}</em>` : ''}${chip}</div>`;
   }
-  const backHTML = (cls = '') => (ART.back[0] ? `<div class="fr-c fr-img ${imgCls('back', 0)} ${cls}"></div>` : `<div class="fr-c fr-css kB ${cls}"><span class="fr-n">FRIDAY</span></div>`);
+  const backHTML = (cls = '') => (ART.back[0] ? `<div class="fr-c fr-img fr-back ${imgCls('back', 0)} ${cls}"></div>` : `<div class="fr-c fr-css fr-back kB ${cls}"><span class="fr-n">FRIDAY</span></div>`);
 
   // ----- 화면 -----
   function pileHTML(label, count, kind) {
     const back = kind === 'rob' && count > 0 && ART.back[0] ? ' ' + imgCls('back', 0) : '';
     return `<span class="fr-pile fr-pile-${kind} ${count ? '' : 'empty'}" title="${label} ${count}장"><i class="fr-stack${back}" aria-hidden="true"></i><span class="fr-plabel">${label}<b>${count}</b></span></span>`;
   }
+  const stepArtHTML = () => ART.step[s.step] && s.pirateNo < 0 && s.phase !== 'pchoose' ? `<i class="fr-step-art ${imgCls('step',s.step)}" aria-hidden="true"></i>` : '<i class="fr-step-dot"></i>';
   const stepTxt = () => (s.pirateNo >= 0 || s.phase === 'pchoose' ? '해적전' : STEP_KO[s.step] + ' 단계');
   function drawHud() {
     if (!s) { hud.innerHTML = ''; return; }
     const sc = s.pirateNo >= 0 || s.phase === 'pchoose' ? '#8ecdf5' : SC[s.step];
-    hud.innerHTML = `<span class="fr-step" style="--sc:${sc}"><i></i>${stepTxt()}<small>Lv${s.level}</small></span>
+    hud.innerHTML = `<button class="fr-step" data-a="stage" style="--sc:${sc}" title="단계 카드 보기">${stepArtHTML()}${stepTxt()}<small>Lv${s.level}</small></button>
       <span class="fr-life" data-a="life"><b>♥ ${s.life}</b><small>예비 ${s.reserve}</small></span>
       <span class="fr-piles">${pileHTML("뽑기", s.rob.length, "rob")}${pileHTML("버림", s.robDisc.length, "disc")}${pileHTML("위험", s.hazDeck.length, "haz")}${pileHTML("위험 버림", s.hazDisc.length, "hdisc")}${pileHTML("노화", s.aging.length, "aging")}</span>
       <span class="fr-tb"><button data-a="rules">규칙</button><button data-a="log">기록</button></span>`;
@@ -699,6 +722,7 @@ function mountFriday(self, container, ctx) {
       const k = a.dataset.a; fx.sfx('tap');
       if (k === 'close') return closeOv();
       if (k === 'rules') return openRules();
+      if (k === 'stage' && s) { const show = s.pirateNo < 0 && s.phase !== 'pchoose' && ART.step[s.step]; return openOv(`<h3 class="fr-ft">${stepTxt()}</h3>${show ? `<div class="fr-stage-detail ${imgCls('step',s.step)}"></div>` : ''}<p class="fr-fs">${s.pirateNo >= 0 || s.phase === 'pchoose' ? '해적 2명을 이기면 탈출합니다.' : '현재 단계의 색에 해당하는 위험값을 적용합니다.'}</p>`); }
       if (k === 'log') return openLog();
       if (k === 'life') return say(`생명 ${s.life} · 예비 ${s.reserve} (+생명 능력은 예비에서 가져와요)`, 'info');
       if (k === 'finish') { a.disabled = true; closeOv(); ctx.finish(ov._res || self.result(s)); return; }
@@ -905,4 +929,50 @@ const CSS = `
   .g-friday .fr-plabel{text-align:center}
 }
 @media (prefers-reduced-motion:reduce){.g-friday .fr-c,.g-friday .fr-bar i{transition:none}}
+
+/* v1.2 — physical card faces; full asset takes precedence over legacy halves */
+.g-friday .fr-c.fr-portrait,.g-friday .fr-c.fr-back{aspect-ratio:5/7;background:#172830;display:flex;flex-direction:column;isolation:isolate}
+.g-friday .fr-c.fr-back{background-size:contain;background-position:center;background-repeat:no-repeat}
+.g-friday .fr-full-art{position:absolute;inset:0;background-size:contain;background-position:center;background-repeat:no-repeat}
+.g-friday .fr-full-art.fr-reverse{transform:rotate(180deg)}
+.g-friday .fr-half{position:relative;flex:1 1 50%;min-height:0;width:100%;background-position:center;background-size:contain;background-repeat:no-repeat;overflow:hidden}
+.g-friday .fr-half.fr-opposite{transform:rotate(180deg)}
+.g-friday .fr-half-css{background:linear-gradient(130deg,#32647b,#1c4257);color:white;padding:5px}
+.g-friday .kH .fr-half-css:not(.fr-opposite),.g-friday .kK .fr-half-css.fr-opposite{background:linear-gradient(135deg,#386b62,#1d4541)}
+.g-friday .kA .fr-half-css{background:linear-gradient(135deg,#684478,#3f2b50)}
+.g-friday .fr-half-name{position:absolute;left:5px;right:5px;top:5px;font-size:clamp(9px,1cqw,14px);font-weight:700;overflow-wrap:anywhere;text-shadow:0 1px 2px #000}
+.g-friday .fr-half-value{position:absolute;left:5px;bottom:5px;border-radius:50%;background:#f8f3df;color:#142732;display:grid;place-items:center;width:clamp(22px,2.2cqw,39px);aspect-ratio:1;font:700 clamp(13px,1.5cqw,23px)/1 var(--fd,system-ui)}
+.g-friday .fr-half-ability{position:absolute;bottom:5px;right:4px;left:30%;text-align:right;font-size:clamp(9px,.9cqw,14px);font-style:normal;color:#fff0b5;font-weight:700}
+.g-friday .fr-half-free{position:absolute;bottom:5px;left:5px;font-size:clamp(9px,.9cqw,14px);font-weight:700}
+.g-friday .fr-half-dots{position:absolute;right:5px;bottom:5px;display:flex;gap:3px}
+.g-friday .fr-half-dots b{width:clamp(15px,1.6cqw,24px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;font:700 clamp(9px,1cqw,14px)/1 var(--fd,system-ui);color:#152022}
+.g-friday .fr-legacy-panel{background:radial-gradient(ellipse at center,#394d52,#182b34);border-top:1px solid #ffffff25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#d5dedf;text-align:center;padding:4px;font-size:clamp(10px,.9cqw,14px)}
+.g-friday .fr-legacy-panel b{font:700 clamp(11px,1.1cqw,17px)/1.15 var(--fk,system-ui);overflow-wrap:anywhere;max-width:100%}
+.g-friday .fr-legacy-panel small{font-size:10px;opacity:.7}
+.g-friday .fr-step{border:0;background:none;padding:0;min-height:44px;white-space:nowrap}
+.g-friday .fr-step .fr-step-art{width:24px;height:34px;border-radius:3px;background-position:center;background-size:contain;background-repeat:no-repeat;box-shadow:none}
+.g-friday .fr-stage-detail{height:min(54dvh,480px);background-size:contain;background-position:center;background-repeat:no-repeat}
+.g-friday .fr-offer .fr-opt{align-items:center}
+.g-friday .fr-offer .fr-c{width:100%;max-width:260px}
+.g-friday .fr-offer .fr-c.fr-portrait{width:min(100%,calc(45dvh * 5 / 7))}
+.g-friday .fr-offer .fr-kn,.g-friday .fr-offer .fr-need{width:100%}
+.g-friday .fr-hz .fr-c.fr-portrait{width:min(100%,clamp(150px,15cqw,300px));max-height:52dvh}
+.g-friday .fr-dcard .fr-portrait{width:min(80%,calc(50dvh * 5 / 7));max-width:420px}
+.g-friday .fr-sortrow .fr-portrait{width:100%;max-width:calc(38dvh * 5 / 7);margin:auto}
+@container (min-width:760px){
+  .g-friday .fr-offer .fr-opt{max-width:min(36cqw,440px)}
+  .g-friday .fr-offer .fr-c.fr-portrait{width:min(100%,calc(55dvh * 5 / 7))}
+  .g-friday .fr-offer .fr-c.fr-pir{max-width:min(35cqw,520px)}
+  .g-friday .fr-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(108px,10.5cqw,220px)),1fr))}
+  .g-friday .fr-row{min-height:clamp(150px,15cqw,300px)}
+}
+@container (max-width:759px){
+  .g-friday .fr-encounter{grid-template-columns:minmax(0,42fr) minmax(0,58fr);align-items:center;gap:6px}
+  .g-friday .fr-section-title{grid-column:1/-1}
+  .g-friday .fr-hz .fr-c.fr-portrait{width:min(100%,145px);max-height:none}
+  .g-friday .fr-hz .fr-c.fr-pir{width:100%}
+  .g-friday .fr-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g-friday .fr-legacy-panel small{font-size:9px}
+  .g-friday .fr-step .fr-step-art{width:18px;height:25px}
+}
 `;

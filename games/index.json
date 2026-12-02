@@ -1318,7 +1318,7 @@
       "id": "friday",
       "file": "friday.js",
       "name": "프라이데이",
-      "version": "1.1.0", "wide": true, "immersive": true,
+      "version": "1.2.0", "wide": true, "immersive": true,
       "compatVersion": 1,
       "mode": "coop",
       "players": {
@@ -1390,6 +1390,30 @@
             "h": 560,
             "max": 1,
             "hint": "한 장"
+          },
+          {
+            "id": "start-full",
+            "label": "시작 카드 전체 원본 5종",
+            "w": 400,
+            "h": 560,
+            "max": 5,
+            "hint": "잘라내지 않은 세로 카드. 기존 start 번호와 일치. 등록하면 우선 사용."
+          },
+          {
+            "id": "aging-full",
+            "label": "노화 카드 전체 원본 11종",
+            "w": 400,
+            "h": 560,
+            "max": 11,
+            "hint": "잘라내지 않은 세로 카드. 기존 aging 번호와 일치."
+          },
+          {
+            "id": "haz-full",
+            "label": "위험·지식 전체 원본 30장",
+            "w": 400,
+            "h": 560,
+            "max": 30,
+            "hint": "위험이 위쪽에 오도록 등록. 획득하면 카드 전체를 180도 회전. 기존 haz/know 번호와 일치."
           }
         ]
       }
