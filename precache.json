@@ -1,5 +1,5 @@
 {
- "build": "bc9d2b6b8f",
+ "build": "27608f8b87",
  "at": "2026-12-02",
  "files": [
   "./",
@@ -24,6 +24,7 @@
   "core/storage.js",
   "data/achievements.json",
   "data/characters.json",
+  "data/dialogue/games/flip7.json",
   "data/dialogue/profiles.json",
   "games/6-nimmt.js",
   "games/agentdecker.js",
