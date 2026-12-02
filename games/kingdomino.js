@@ -349,7 +349,7 @@ function remoteMoveOK(s, seat, m) {
 }
 
 const game = {
-  meta: { id: 'kingdomino', name: '킹도미노', version: '1.3.0', players: { min: 2, max: 4 }, minutes: 15, campaign: null, net: { guests: 1 } },
+  meta: { id: 'kingdomino', name: '킹도미노', version: '1.3.1', players: { min: 2, max: 4 }, minutes: 15, campaign: null, net: { guests: 1 } },
   viewFor,
   _t: { TILES, TNAME, placements, applyPlace, scoreBoard, evalBoard, makeEnv, mkBoard, cloneBoard, code, bestPlace, remoteMoveOK },
 
@@ -484,9 +484,10 @@ const game = {
     const artAt = group => (ctx.artAt ? ctx.artAt(group) : ctx.art ? ctx.art(group) : []) || [];
     const safeImage = u => typeof u === 'string' && /^data:image\/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(u) ? u : '';
     const terrainGroups = ['', 'terrain-wheat', 'terrain-forest', 'terrain-lake', 'terrain-grass', 'terrain-swamp', 'terrain-mine'];
-    const imageSymbol = (body, u) => u ? '<image href="' + u + '" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>' : body;
+    // Forest alone shifts from yellow-green toward deeper green; crowns remain unfiltered.
+    const imageSymbol = (body, u, forest = false) => u ? '<image href="' + u + '" width="100" height="100" preserveAspectRatio="xMidYMid slice"' + (forest ? ' style="filter:hue-rotate(25deg) saturate(1.15) brightness(0.92)"' : '') + '/>' : body;
     let defs = DEFS.replace(/(<symbol id="kd-c([1-6])([0-2])"[^>]*>)([\s\S]*?)(<\/symbol>)/g, (_, open, t, v, body, close) =>
-      open + imageSymbol(body, safeImage(artAt(terrainGroups[+t])[+v])) + close);
+      open + imageSymbol(body, safeImage(artAt(terrainGroups[+t])[+v]), +t === 2) + close);
     const castleArt = safeImage(artAt('castle')[0]), crownArt = safeImage(artAt('crown')[0]);
     if (castleArt) defs = defs.replace(/(<symbol id="kd-castle"[^>]*>)([\s\S]*?)(<\/symbol>)/, (_, open, body, close) => open + imageSymbol(body, castleArt) + '<rect x="3" y="3" width="94" height="94" rx="5" fill="none" stroke="currentColor" stroke-width="6"/>' + close);
     if (crownArt) defs = defs.replace('</defs>', '<symbol id="kd-art-crown" viewBox="0 0 100 100"><image href="' + crownArt + '" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></symbol></defs>');
