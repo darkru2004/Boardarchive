@@ -2,7 +2,8 @@
 
 ## 상태
 `core/dialogue.js` 및 방장/손님 ctx 연결 완료. 기존 게임 호출은 호환 유지.
-첫 시범 팩: 플립 7 v0.4.1 (`data/dialogue/games/flip7.json`). 20명 × 29개 상황, 일반 대사 752개 + 관계형 96개. 기본판·WITH A VENGEANCE·BRUTAL 공용. 실제 카드 효과의 자기/상대 대상 구분, 실제 HIT/STAY 선택, 주요 결과 이벤트에 연결. 노땡스 및 나머지 게임은 순차 전환 예정.
+첫 시범 팩: 플립 7 v0.4.1 (`data/dialogue/games/flip7.json`). 20명 × 29개 상황, 일반 대사 752개 + 관계형 96개. 기본판·WITH A VENGEANCE·BRUTAL 공용. 실제 카드 효과의 자기/상대 대상 구분, 실제 HIT/STAY 선택, 주요 결과 이벤트에 연결. 나머지 게임은 순차 전환 예정.
+두 번째 시범 팩: 노땡스! v2.2.1 (`data/dialogue/games/nothanks.json`, 활성 모듈 `games/nothanks-revival.js`). 20명 × 14개 상황, 일반 대사 586개 + 관계형 66개. 실제 수와 획득 조건으로 분류. 상대 특정 양보는 실제 다음 자리의 동료가 유리한 카드인 경우만. 강제 획득 대사에는 숨겨진 보유 칩 수를 명시하지 않음. 시작·승패 및 방장 대사 전달 유지. compatVersion 2 유지.
 원본: `data/characters.json` (실력·성향·관계·공용/기존 대사), `data/dialogue/profiles.json` (연기 지침).
 대사 작성 전에 두 파일을 함께 읽는다.
 
