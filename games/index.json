@@ -3850,6 +3850,102 @@
         "checked": "2026-12-02",
         "basis": "original"
       }
+    },
+    {
+      "id": "flash-point",
+      "file": "flash-point.js",
+      "name": "플래시 포인트",
+      "version": "0.9.1",
+      "compatVersion": 1,
+      "players": {
+        "min": 1,
+        "max": 6
+      },
+      "minutes": 45,
+      "desc": "소방관 팀을 지휘해 화재를 진압하고 구조 대상 7명을 구출한다. 가족·숙련자 모드, 2~6명 대원 솔로 조작 및 협동 AI.",
+      "mode": "coop",
+      "theme": {
+        "accent": "#ffbc72",
+        "table": "#344149",
+        "table2": "#171f24",
+        "glyph": "🚒"
+      },
+      "wide": true,
+      "art": {
+        "groups": [
+          {
+            "id": "board",
+            "label": "양면 건물판 2종",
+            "w": 2000,
+            "h": 1600,
+            "max": 2,
+            "hint": "Beach House → Ranch House. 10×8 격자에 정확히 맞춘 탑뷰 바닥·가구만. 벽·문·주차 차량·토큰은 코드가 그린다."
+          },
+          {
+            "id": "crew",
+            "label": "소방관 말 6종",
+            "w": 256,
+            "h": 256,
+            "max": 6,
+            "hint": "빨강·파랑·초록·노랑·보라·흰색. 투명 PNG."
+          },
+          {
+            "id": "role",
+            "label": "전문직 일러스트 8종",
+            "w": 1000,
+            "h": 1400,
+            "max": 8,
+            "hint": "일반·대장·구조·구급·CAFS·열화상·위험물·차량 순서. 글자 없이."
+          },
+          {
+            "id": "fire",
+            "label": "화재·연기 토큰",
+            "w": 512,
+            "h": 512,
+            "max": 2,
+            "hint": "불꽃→연기. 투명 PNG."
+          },
+          {
+            "id": "poi",
+            "label": "미확인 신고·환자 토큰",
+            "w": 512,
+            "h": 512,
+            "max": 2,
+            "hint": "미확인→환자. 투명 PNG."
+          },
+          {
+            "id": "vehicle",
+            "label": "소방차·구급차",
+            "w": 512,
+            "h": 256,
+            "max": 2,
+            "hint": "소방차→구급차. 투명 PNG, 가로형."
+          },
+          {
+            "id": "status",
+            "label": "핫스팟·위험물 토큰",
+            "w": 256,
+            "h": 256,
+            "max": 2,
+            "hint": "핫스팟→위험물. 투명 PNG."
+          },
+          {
+            "id": "bg",
+            "label": "테이블 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "심플한 소방 구조 테마 배경."
+          }
+        ]
+      },
+      "bgg": {
+        "id": 100901,
+        "rating": 7.139,
+        "weight": 2.2,
+        "checked": "2026-12-02",
+        "basis": "original"
+      }
     }
   ]
 }
