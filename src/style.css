@@ -472,3 +472,19 @@ html.aa-medal-locked .archive-medal[data-medal=locked]{width:48px;height:48px;ba
   html.aa-logo-emblem body:not(.playing) #nav:before{content:"";height:clamp(104px,9vw,172px);background:var(--aa-logo-emblem) center/contain no-repeat;padding:0;border:0}
   #archiveLoading{background-image:var(--aa-loading-pc,var(--aa-loading-mobile,none))}
 }
+
+
+/* BGG snapshot metadata, independent from AI difficulty. */
+.archive-shell .archive-bgg-controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.archive-shell .archive-bgg-select{flex:1 1 125px;min-width:0;max-width:100%;min-height:38px;border:1px solid #46566a;border-radius:8px;padding:6px 8px;background:#223449;color:#f3e7d0;font:12px system-ui,sans-serif}
+.archive-shell .archive-tools{flex-wrap:wrap}
+.archive-shell .bgg-metrics{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px;font-variant-numeric:tabular-nums;font-size:11px;font-weight:700;line-height:1.3}
+.archive-shell .bgg-rating{color:#8a641d;white-space:nowrap}
+.archive-shell .bgg-weight{color:#315b70;white-space:nowrap}
+.archive-shell .bgg-weight.estimated,.archive-shell .bgg-unrated{color:#746b5b}
+.archive-shell .archive-bgg-detail{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 12px}
+.archive-shell .archive-bgg-detail .bgg-metrics{margin:0;font-size:13px}
+.archive-shell .archive-bgg-detail a{color:#315b70;font-size:12px}
+.archive-shell .archive-bgg-detail small{font-size:11px;color:inherit;opacity:.75}
+.archive-shell .archive-list .archive-game-slot .gcard .meta{padding-right:8px}
+@media(min-width:1000px) and (orientation:landscape){.archive-shell .archive-bgg-controls{flex:0 1 auto}.archive-shell .bgg-metrics{font-size:12px}}
