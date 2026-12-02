@@ -1,0 +1,110 @@
+// Dialogue v2: text selection only; never changes game state, RNG, rules or network traffic.
+// Legacy ctx.say remains compatible. New games opt into ctx.dialogue.say for frequency/target controls.
+import { linesFor, pairLinesFor } from './characters.js';
+const ID = /^[a-z][a-z0-9-]{1,31}$/;
+const EVENT = /^[a-z][a-z0-9._-]{0,79}$/;
+const PRIORITIES = new Set(['ambient','normal','high']);
+const TARGETS = new Set(['none','optional','required']);
+const own = (o,k) => o && Object.prototype.hasOwnProperty.call(o,k) ? o[k] : undefined;
+const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+const strings = x => Array.isArray(x) ? [...new Set(x.filter(s=>typeof s==='string'&&s.trim()))] : [];
+const validLines = x => Array.isArray(x)&&x.length>0&&x.every(s=>typeof s==='string'&&s.trim()&&s.length<=80);
+const bounded = (n,lo,hi,def) => typeof n==='number'&&Number.isFinite(n)?Math.min(hi,Math.max(lo,n)):def;
+
+// Pack format: per-event policies + character lines + explicit directed pair lines.
+// Reject malformed packs as a unit; the legacy dialogue remains available.
+export function validateDialoguePack(pack, gameId, characterIds) {
+  const errors=[], ids=new Set(characterIds);
+  if(!obj(pack)||pack.schemaVersion!==1||pack.gameId!==gameId||!obj(pack.events)||!ID.test(gameId))return ['invalid dialogue pack header'];
+  for(const [key,e] of Object.entries(pack.events)){
+    if(!EVENT.test(key)||!obj(e)){errors.push('invalid event '+key);continue;}
+    if(e.priority!==undefined&&!PRIORITIES.has(e.priority))errors.push(key+': priority');
+    if(e.target!==undefined&&!TARGETS.has(e.target))errors.push(key+': target');
+    for(const [k,max] of [['chance',1],['cooldownMs',60000]])if(e[k]!==undefined&&!(typeof e[k]==='number'&&Number.isFinite(e[k])&&e[k]>=0&&e[k]<=max))errors.push(key+': '+k);
+    if(e.fallback!==undefined&&(!Array.isArray(e.fallback)||e.fallback.some(k=>typeof k!=='string'||!EVENT.test(k))))errors.push(key+': fallback');
+    if(e.lines!==undefined&&!obj(e.lines))errors.push(key+': lines');
+    else for(const [id,a] of Object.entries(e.lines||{}))if(!ids.has(id)||!validLines(a))errors.push(key+': lines '+id);
+    if(e.pairs!==undefined&&!obj(e.pairs))errors.push(key+': pairs');
+    else for(const [id,m] of Object.entries(e.pairs||{})){
+      if(!ids.has(id)||!obj(m)){errors.push(key+': pair speaker '+id);continue;}
+      for(const [target,a] of Object.entries(m))if(!ids.has(target)||id===target||!validLines(a))errors.push(key+': pair '+id+'/'+target);
+    }
+    if(e.target==='none'&&Object.keys(e.pairs||{}).length)errors.push(key+': pairs need target');
+  }
+  return errors;
+}
+export async function loadDialoguePack(entry, characterIds, fetcher=globalThis.fetch){
+  if(entry?.dialoguePack!==true||!ID.test(entry.id)||typeof fetcher!=='function')return null;
+  try{
+    const r=await fetcher('data/dialogue/games/'+entry.id+'.json');
+    if(!r.ok)return null;
+    const pack=await r.json();
+    return validateDialoguePack(pack,entry.id,characterIds).length?null:pack;
+  }catch{return null;}
+}
+export function makeDialogue({gameId,players,lookup,pack=null,random=Math.random,now=Date.now}){
+  const history=new Map(), spokenAt=new Map(), seen=new Set();
+  let lastNormal=-Infinity;
+  const player=seat=>players.find(p=>p.seat===seat);
+  const isBot=p=>!!(p&&!p.human&&!p.remote&&p.characterId);
+  const choose=(seat,arr)=>{
+    const all=strings(arr);if(!all.length)return null;
+    const recent=history.get(seat)||[];
+    let pool=all.filter(s=>!recent.includes(s));
+    if(!pool.length)pool=all.filter(s=>s!==recent[0]);
+    if(!pool.length)pool=all;
+    const idx=Math.min(pool.length-1,Math.max(0,Math.floor(random()*pool.length)||0));
+    const text=pool[idx];
+    history.set(seat,[text,...recent.filter(s=>s!==text)].slice(0,4));
+    return text;
+  };
+  // Existing games control timing themselves. Preserve old fallback/null behavior and
+  // pair probability, but avoid repeating a line when alternatives exist.
+  function legacy(seat,key){
+    const p=player(seat);if(!isBot(p)||typeof key!=='string')return null;
+    const card=lookup(p.characterId);if(!card)return null;
+    const others=players.filter(q=>q.seat!==seat&&isBot(q)).map(q=>q.characterId);
+    // Old flip7 passes a namespaced target key. Reject a target not seated.
+    if(key.startsWith(gameId+'.')&&key.split('.').length>=3){
+      const target=key.split('.').at(-1);
+      if(!others.includes(target))return null;
+      return choose(seat,own(own(card.withLines,target),key));
+    }
+    const pair=strings(pairLinesFor(card,others,key)), regular=strings(linesFor(card,gameId,key));
+    return choose(seat,pair.length&&(!regular.length||random()<.5)?pair:regular);
+  }
+  // Explicit public event. No implicit fallback by sentiment, no invented opponent.
+  // Game supplies targetSeat, optionally eventId (unique per event, per speaker).
+  function say(seat,key,options={}){
+    const p=player(seat);if(!isBot(p)||typeof key!=='string'||!EVENT.test(key)||!obj(options))return null;
+    const card=lookup(p.characterId);if(!card)return null;
+    const e=own(pack?.events,key);
+    const target=options.targetSeat===undefined?null:player(options.targetSeat);
+    if(options.targetSeat!==undefined&&(!target||target.seat===seat))return null;
+    if(e?.target==='required'&&!target||e?.target==='none'&&target)return null;
+    const targetId=isBot(target)?target.characterId:null;
+    const pair=(k)=>targetId?strings(own(own(card.withLines,targetId),gameId+'.'+k+'.'+targetId)).concat(strings(own(own(card.withLines,targetId),k))):[];
+    const fallback=[...new Set([key,...(Array.isArray(e?.fallback)?e.fallback:[]),...(typeof options.fallback==='string'?[options.fallback]:[])])];
+    let arr=targetId?strings(own(own(e?.pairs,p.characterId),targetId)):[];
+    if(!arr.length)arr=pair(key);
+    if(!arr.length)arr=strings(own(e?.lines,p.characterId));
+    if(!arr.length)for(const k of fallback){
+      arr=pair(k);if(!arr.length)arr=strings(linesFor(card,gameId,k));
+      if(arr.length)break;
+    }
+    if(!arr.length)return null;
+    const priority=PRIORITIES.has(e?.priority)?e.priority:'normal';
+    const time=now(), last=spokenAt.get(seat)??-Infinity;
+    const cooldown=bounded(e?.cooldownMs,0,60000,priority==='high'?0:priority==='ambient'?4500:2000);
+    const eventId=typeof options.eventId==='string'||typeof options.eventId==='number'?seat+'|'+key+'|'+String(options.eventId):null;
+    if(eventId&&seen.has(eventId))return null;
+    if(time-last<cooldown||priority!=='high'&&time-lastNormal<(priority==='ambient'?1800:650))return null;
+    const chance=bounded(e?.chance,0,1,priority==='ambient'?.35:1);
+    if(chance<1&&random()>=chance)return null;
+    const text=choose(seat,arr);if(!text)return null;
+    spokenAt.set(seat,time);if(priority!=='high')lastNormal=time;
+    if(eventId){seen.add(eventId);if(seen.size>512)seen.delete(seen.values().next().value);}
+    return text;
+  }
+  return {legacy,say};
+}
