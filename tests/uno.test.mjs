@@ -1,6 +1,6 @@
 // 우노 고정 테스트: 카드 108장(v1.0 패키지와 같음) · 규칙(색/숫자, 행동 카드, 뽑은 카드, +4 이의 제기, UNO 적발) · 숨은 정보 · 봇 장면 · 200판 규격.
 import fs from 'fs';
-import uno from '../games/uno.js';
+import uno, { cardSVG, cardWithArt } from '../games/uno.js';
 import { makeRng } from '../core/rng.js';
 import { contractCheck } from '../core/runner.js';
 import { test, assert, eq, throws, report } from './harness.mjs';
@@ -117,4 +117,19 @@ await test(G, '봇은 남의 손패·덱 순서를 보지 않는다(같은 공�
   }
 });
 await test(G, '실력 → 두뇌: 2~3 쉬움 · 4~7 보통 · 8 이상 어려움', () => { eq([2, 3, 5, 7, 8, 10].map(k => levelOf({ skill: k })), ['easy', 'easy', 'normal', 'normal', 'hard', 'hard']); });
+await test(G, '레트로 자산 슬롯 22개 · 그림 없는 경우 기본 SVG · 일부 자산과 54종 카드 합성', () => {
+  const u = 'data:image/png;base64,AA==';
+  const slots = entry.art.groups.map(g => g.id);
+  eq(slots.length, 22); eq(new Set(slots).size, 22);
+  const art = Object.fromEntries(slots.map(k => [k, u]));
+  for (const c of CARDS) {
+    eq(cardWithArt(c.id), cardSVG(c.id));
+    const full = cardWithArt(c.id, art);
+    assert(full.includes('aria-label=') && (full.match(/<image /g) || []).length >= 2);
+    assert(cardWithArt(c.id, { ['frame-' + (c.color || 'wild')]: u }).includes('<image '));
+    assert(cardWithArt(c.id, { [(isNaN(+c.kind) ? 'icon-' : 'num-') + c.kind]: u }).includes('<image '));
+  }
+  eq(cardWithArt(null), cardSVG(null));
+  assert(cardWithArt(null, art).includes('<image '));
+});
 process.exit(report('우노 테스트') ? 1 : 0);
