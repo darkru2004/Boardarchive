@@ -1,5 +1,5 @@
 {
- "build": "62fedfa380",
+ "build": "71a5e9419c",
  "at": "2026-12-02",
  "files": [
   "./",
@@ -9,6 +9,7 @@
   "core/bgm.js",
   "core/characters.js",
   "core/compat.js",
+  "core/dialogue.js",
   "core/fonts.js",
   "core/multiplayer.js",
   "core/netplay.js",
@@ -23,6 +24,7 @@
   "core/storage.js",
   "data/achievements.json",
   "data/characters.json",
+  "data/dialogue/profiles.json",
   "games/6-nimmt.js",
   "games/agentdecker.js",
   "games/exploding-kittens.js",
