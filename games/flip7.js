@@ -178,7 +178,8 @@ function mount(container,ctx){
  function actionSpeech(e,eventId){
   if(e.type!=="action"||!e.card||!Number.isInteger(e.target))return false;
   const t=e.card.t, key=e.card.k==="m"?"effect.modifier":t==="chance"?(e.target===e.seat?"effect.chance":"assist"):["one","three","four"].includes(t)?"effect.draw":["freeze","swap","steal","discard"].includes(t)?"effect."+t:null;
-  return key?say(e.seat,key,e.target===e.seat?null:e.target,false,eventId):false;
+  const self=e.target===e.seat, eventKey=self&&["effect.freeze","effect.draw"].includes(key)?key+".self":key;
+  return eventKey?say(e.seat,eventKey,self?null:e.target,false,eventId):false;
  }
  async function scene(n,o){try{await fx.play(n,o)}catch{}}
  async function animate(e){const i=e.seat;decision=e.msg;let voiced=false;const eventId=++speechSeq;
