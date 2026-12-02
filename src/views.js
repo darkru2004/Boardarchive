@@ -61,12 +61,17 @@ export async function homeView(app, root) {
   let hf=read('ba_homefilter','all'), layout=read('ba_homelayout','gallery');
   if(!FILTERS.some(f=>f[0]===hf))hf='all';
   if(layout!=='list')layout='gallery';
-  let query='';
+  let query='', sort=read('ba_bggsort','default'), wf=read('ba_bggweight','all');
+  if(!BGG_SORTS.some(x=>x[0]===sort))sort='default';
+  if(!BGG_FILTERS.some(x=>x[0]===wf))wf='all';
   const catalog=h('div',{id:'archiveCatalog'});
   const search=h('input',{id:'archiveSearch',type:'search',placeholder:'게임 이름 검색','aria-label':'게임 이름 검색',autocomplete:'off',oninput:e=>{query=e.currentTarget.value.trim().toLowerCase();drawCatalog();}});
   const match=g=>!query || (g.name+' '+g.id).toLowerCase().includes(query);
   const chips=h('div',{class:'homechips',id:'homeFilter'},...FILTERS.map(([k,n,fn])=>h('button',{class:'btn small'+(hf===k?' on':''),'data-hf':k,'aria-pressed':String(hf===k),onclick:()=>{hf=k;write('ba_homefilter',k);drawCatalog();}},n,h('small',{},String(app.games.filter(fn).length)))));
   const modeButtons=h('div',{class:'archive-modes',role:'group','aria-label':'게임 목록 표시 방식'},...['gallery','list'].map(k=>h('button',{class:'btn small'+(layout===k?' on':''),'data-layout':k,'aria-pressed':String(layout===k),onclick:()=>{layout=k;write('ba_homelayout',k);drawCatalog();}},k==='gallery'?'갤러리':'목록')));
+  const makeSelect=(id,label,items,value,change)=>{const el=h('select',{id,class:'archive-bgg-select','aria-label':label,onchange:e=>change(e.currentTarget.value)},...items.map(([v,t])=>h('option',{value:v},t)));el.value=value;return el;};
+  const sorting=makeSelect('archiveSort','게임 정렬',BGG_SORTS,sort,k=>{sort=k;write('ba_bggsort',k);drawCatalog();});
+  const weightFilter=makeSelect('archiveWeight','웨이트 필터',BGG_FILTERS,wf,k=>{wf=k;write('ba_bggweight',k);drawCatalog();});
   const holder=h('div',{id:'setupHolder'});
   let returnFocus=null;
   const clearLegacy=()=>{if(holder.archiveLegacy){holder.archiveLegacy.destroy();holder.archiveLegacy=null;}};
@@ -102,8 +107,8 @@ export async function homeView(app, root) {
     for(const b of modeButtons.querySelectorAll('button')){const on=b.dataset.layout===layout;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}
     catalog.className='archive-catalog '+(layout==='list'?'archive-list':'archive-gallery');
     const fn=FILTERS.find(f=>f[0]===hf)[2];
-    const normal=order.filter(o=>fn(o.g)&&match(o.g));
-    const showFav=hf==='all'&&!query;
+    const normal=order.filter(o=>fn(o.g)&&match(o.g)&&matchesWeight(o.g,wf)).sort((a,b)=>compareBgg(a,b,sort));
+    const showFav=hf==='all'&&!query&&wf==='all';
     catalog.replaceChildren(
       showFav&&favs.length?heading('즐겨찾기',prefs.mode==='pin'?'고정한 게임':'자주 하는 게임'):null,
       showFav&&favs.length?h('div',{class:'ggrid compact',id:'favGrid'},...favs.map(o=>gc(o,true))):null,
@@ -119,7 +124,7 @@ export async function homeView(app, root) {
         rc.ok?h('button',{class:'btn small go',onclick:()=>launchGame(app,g,d.seats,d.difficulty||null,r).catch(e=>toast('실행 오류: '+e.message))},'이어하기'):
         h('button',{class:'btn small',onclick:async()=>{await deleteCampaign(app.storage,id,AUTO_SLOT);toast('저장된 판을 지웠어요');app.render();}},'지우기'));
     })));
-  wrap.append(h('div',{class:'archive-tools'},h('div',{class:'archive-search-row'},search,modeButtons),chips),catalog);
+  wrap.append(h('div',{class:'archive-tools'},h('div',{class:'archive-search-row'},search,modeButtons),chips,h('div',{class:'archive-bgg-controls'},sorting,weightFilter)),catalog);
   drawCatalog();
   root.append(wrap,layer);
 
@@ -131,6 +136,22 @@ export async function homePrefs(app) {
   return { mode: p.mode === 'pin' ? 'pin' : 'auto', count: p.count === 8 ? 8 : 6, pins: Array.isArray(p.pins) ? p.pins : [] };
 }
 const coverKey = id => 'game:' + id;
+const bggWeight = g => {const w=g.bgg?.weight ?? g.bgg?.estimatedWeight;return typeof w==='number'&&w>=1&&w<=5?w:null;};
+const bggRating = g => {const r=g.bgg?.rating;return typeof r==='number'&&r>=1&&r<=10?r:null;};
+const BGG_SORTS=[['default','등록순'],['weight-asc','웨이트 낮은 순'],['weight-desc','웨이트 높은 순'],['rating-desc','BGG 평점 높은 순']];
+const BGG_FILTERS=[['all','전체 웨이트'],['light','1.00~1.49'],['medium','1.50~1.99'],['two','2.00~2.49'],['heavy','2.50 이상'],['unknown','미확인']];
+function matchesWeight(g,k){const w=bggWeight(g);return k==='all'||(k==='unknown'?w===null:w!==null&&(k==='light'?w<1.5:k==='medium'?w>=1.5&&w<2:k==='two'?w>=2&&w<2.5:k==='heavy'?w>=2.5:false));}
+function compareBgg(a,b,k){
+  if(k==='default')return a.i-b.i;
+  const rating=k==='rating-desc', x=rating?bggRating(a.g):bggWeight(a.g),y=rating?bggRating(b.g):bggWeight(b.g);
+  if(x===null||y===null)return x===null&&y===null?a.i-b.i:x===null?1:-1;
+  return (k==='weight-asc'?x-y:y-x)||a.i-b.i;
+}
+function bggLabel(g){const r=bggRating(g),w=bggWeight(g),est=g.bgg?.original===true;
+  return h('span',{class:'bgg-metrics',title:est?'자체 제작 · 내부 웨이트 추정':g.bgg?.checked?'BGG 사용자 평균 / 웨이트 · '+g.bgg.checked:'BGG 미확인'},
+    r!==null?h('span',{class:'bgg-rating'},'★ '+r.toFixed(1)):h('span',{class:'bgg-unrated'},est?'자체 제작':'BGG —'),
+    w!==null?h('span',{class:'bgg-weight'+(est?' estimated':''),'data-weight':String(w)},(est?'추정 ':'W ')+w.toFixed(2)):null);
+}
 
 function gameCard(app, g, i, st, compact = false, resume = false, onOpen = null) {
   const maxN = Math.min(g.players.max, activeOnly(app.characters).length + 1);
@@ -146,7 +167,7 @@ function gameCard(app, g, i, st, compact = false, resume = false, onOpen = null)
     h('div', { class: 'st' }, status, g.test ? h('span', { class: 'tag test' }, 'TEST') : null, g.mode === 'coop' ? h('span', { class: 'tag test' }, '협력') : null, netGame(g) ? h('span',{class:'tag wifi'},'Wi-Fi') : null, resume ? h('span', { class: 'tag resume' }, '이어하기') : null),
     h('div', { class: 'pic', style: cover ? `background:#111 url(${cover}) center/cover no-repeat` : th && th.table ? `background:radial-gradient(80% 70% at 40% 35%,${th.table},${th.table2 || th.table})` : '' }, cover ? null : pic),
     h('div', { class: 'ttl' }, plainName(g.name)),
-    h('div', { class: 'meta' }, can ? (g.players.min === g.players.max ? `${g.players.min}인` : `${g.players.min}~${g.players.max}인`) : '캐릭터 부족'));
+    h('div', { class: 'meta' }, can ? (g.players.min === g.players.max ? `${g.players.min}인` : `${g.players.min}~${g.players.max}인`) : '캐릭터 부족',bggLabel(g)));
 }
 
 export function setupPanel(app, entry, count, holder) {
@@ -159,6 +180,7 @@ export function setupPanel(app, entry, count, holder) {
   const render = () => {
     box.replaceChildren(
       h('h3', {}, `${plainName(entry.name)} · 자리 뽑기`),
+      h('div',{class:'archive-bgg-detail'},bggLabel(entry),entry.bgg?.id?h('a',{href:entry.bgg.url||'https://boardgamegeek.com/boardgame/'+entry.bgg.id,target:'_blank',rel:'noopener noreferrer'},'BGG 원작 ↗'):null,entry.bgg?.basis==='base'||entry.bgg?.basis==='original-solo-adaptation'?h('small',{},'원작 기본판 기준'):entry.bgg?.original?h('small',{},'웨이트는 내부 추정치'):null),
       h('div', { class: 'cnt' }, ...Array.from({ length: maxN - entry.players.min + 1 }, (_, i) => entry.players.min + i).map(n =>
         h('button', { class: 'btn small' + (n === count ? ' on' : ''), 'data-n': n, onclick: () => { count = n; seats = draw(); render(); } }, `${n}인`))),
       entry.mode === 'coop' ? h('div', { class: 'muted', style: 'margin:6px 0' }, '협력 게임: 캐릭터들이 한 팀이에요. 난이도는 게임 안에서 고릅니다.') : h('div', { class: 'cnt diff' }, h('small', { style: 'margin-right:6px' }, '난이도'), ...DIFFICULTIES.map(d =>
