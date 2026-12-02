@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "gameId": "uno",
+  "status": "planned",
+  "note": "기존 present 이벤트 기반. 신규 이벤트 ID 및 호출 위치는 구현 시 실제 카드 type과 대상 계산을 확인한다. 관계형 대사는 공개 이벤트 대상 확인 후 추가 승인.",
+  "events": {
+    "start": {
+      "meaning": "시작 인사",
+      "trigger": "mount 시작, 실제 동석한 캐릭터만 상대 지정 가능",
+      "priority": "high",
+      "target": "optional",
+      "minLines": 2,
+      "publicFacts": [
+        "시작 인사",
+        "실제로 대상이 확인된 경우만 상대 호칭"
+      ],
+      "forbidden": [
+        "상대 손패나 덱 순서 단정",
+        "실제 결과 전 성공·실패 단정",
+        "이의 제기 판정 전 불법 +4 단정"
+      ],
+      "pairs": []
+    },
+    "play.skip": {
+      "meaning": "스킵 카드 사용",
+      "trigger": "present: play 카드 종류 skip, 적용 후",
+      "priority": "normal",
+      "target": "optional",
+      "minLines": 2,
+      "publicFacts": [
+        "스킵 카드 사용",
+        "실제로 대상이 확인된 경우만 상대 호칭"
+      ],
+      "forbidden": [
+        "상대 손패나 덱 순서 단정",
+        "실제 결과 전 성공·실패 단정",
+        "이의 제기 판정 전 불법 +4 단정"
+      ],
+      "pairs": []
+    },
+    "play.reverse": {
+      "meaning": "진행 방향 전환 카드 사용",
+      "trigger": "present: play 카드 종류 reverse",
+      "priority": "ambient",
+      "target": "none",
+      "minLines": 2,
+      "publicFacts": [
+        "진행 방향 전환 카드 사용"
+      ],
+      "forbidden": [
+        "상대 손패나 덱 순서 단정",
+        "실제 결과 전 성공·실패 단정",
+        "이의 제기 판정 전 불법 +4 단정"
+      ],
+      "pairs": []
+    },
+    "play.draw2": {
+      "meaning": "+2 카드 사용",
+      "trigger": "present: play 카드 종류 draw2, 실제 대상 확인",
+      "priority": "normal",
+      "target": "optional",
+      "minLines": 2,
+      "publicFacts": [
+        "+2 카드 사용",
+        "실제로 대상이 확인된 경우만 상대 호칭"
+      ],
+      "forbidden": [
+        "상대 손패나 덱 순서 단정",
+        "실제 결과 전 성공·실패 단정",
+        "이의 제기 판정 전 불법 +4 단정"
+      ],
+      "pairs": []
+    },
+    "play.draw4": {
+      "meaning": "와일드 +4 사용",
+      "trigger": "present: play 와일드 +4, 실제 공격 대상 확인",
+      "priority": "high",
+      "target": "optional",
+      "minLines": 2,
+      "publicFacts": [
+        "와일드 +4 사용",
+        "실제로 대상이 확인된 경우만 상대 호칭"
+      ],
+      "forbidden": [
+        "상대 손패나 덱 순서 단정",
+        "실제 결과 전 성공·실패 단정",
+        "이의 제기 판정 전 불법 +4 단정"
+      ],
+      "pairs": []
+    },
+    "draw.penalty": {
+      "meaning": "복수 카드 벌칙 드로우",
+      "trigger": "present: draw ids.length>1, 카드 종류는 공개하지 않음",
+      "priority": "normal",
+      "target": "none",
+      "minLines": 2,
+      "publicFacts": [
+        "복수 카드 벌칙 드로우"
+      ],
+      "forbidden": [
+        "상대 손패나 덱 순서 단정",
+        "실제 결과 전 성공·실패 단정",
+        "이의 제기 판정 전 불법 +4 단정"
+      ],
+      "pairs": []
+    },
+    "uno": {
+      "meaning": "UNO 선언",
+      "trigger": "present: uno",
+      "priority": "high",
+      "target": "none",
+      "minLines": 3,
+      "publicFacts": [
+        "UNO 선언"
+      ],
+      "forbidden": [
+        "상대 손패나 덱 순서 단정",
+        "실제 결과 전 성공·실패 단정",
+        "이의 제기 판정 전 불법 +4 단정"
+      ],
+      "pairs": []
+    },
+    "catch.self": {
+      "meaning": "UNO 미선언 적발당함",
+      "trigger": "present: catch 대상",
+      "priority": "high",
+      "target": "none",
+      "minLines": 2,
+      "publicFacts": [
+        "UNO 미선언 적발당함"
+      ],
+      "forbidden": [
+        "상대 손패나 덱 순서 단정",
+        "실제 결과 전 성공·실패 단정",
+        "이의 제기 판정 전 불법 +4 단정"
+      ],
+      "pairs": []
+    },
+    "catch.other": {
+      "meaning": "다른 플레이어의 미선언을 적발",
+      "trigger": "present: catch 발언자 및 실제 e.target",
+      "priority": "normal",
+      "target": "required",
+      "minLines": 2,
+      "publicFacts": [
+        "다른 플레이어의 미선언을 적발",
+        "실제로 대상이 확인된 경우만 상대 호칭"
+      ],
+      "forbidden": [
+        "상대 손패나 덱 순서 단정",
+        "실제 결과 전 성공·실패 단정",
+        "이의 제기 판정 전 불법 +4 단정"
+      ],
+      "pairs": []
+    },
+    "challenge.win": {
+      "meaning": "+4 이의 제기 성공",
+      "trigger": "present: challenge e.yes && e.guilty, e.target",
+      "priority": "high",
+      "target": "required",
+      "minLines": 2,
+      "publicFacts": [
+        "+4 이의 제기 성공",
+        "실제로 대상이 확인된 경우만 상대 호칭"
+      ],
+      "forbidden": [
+        "상대 손패나 덱 순서 단정",
+        "실제 결과 전 성공·실패 단정",
+        "이의 제기 판정 전 불법 +4 단정"
+      ],
+      "pairs": []
+    },
+    "challenge.lose": {
+      "meaning": "+4 이의 제기 실패",
+      "trigger": "present: challenge e.yes && !e.guilty",
+      "priority": "high",
+      "target": "none",
+      "minLines": 2,
+      "publicFacts": [
+        "+4 이의 제기 실패"
+      ],
+      "forbidden": [
+        "상대 손패나 덱 순서 단정",
+        "실제 결과 전 성공·실패 단정",
+        "이의 제기 판정 전 불법 +4 단정"
+      ],
+      "pairs": []
+    },
+    "challenge.accept": {
+      "meaning": "+4 공격 수락",
+      "trigger": "present: challenge !e.yes",
+      "priority": "normal",
+      "target": "none",
+      "minLines": 1,
+      "publicFacts": [
+        "+4 공격 수락"
+      ],
+      "forbidden": [
+        "상대 손패나 덱 순서 단정",
+        "실제 결과 전 성공·실패 단정",
+        "이의 제기 판정 전 불법 +4 단정"
+      ],
+      "pairs": []
+    },
+    "win": {
+      "meaning": "최종 승리",
+      "trigger": "finish rank===1",
+      "priority": "high",
+      "target": "none",
+      "minLines": 2,
+      "publicFacts": [
+        "최종 승리"
+      ],
+      "forbidden": [
+        "상대 손패나 덱 순서 단정",
+        "실제 결과 전 성공·실패 단정",
+        "이의 제기 판정 전 불법 +4 단정"
+      ],
+      "pairs": []
+    },
+    "lose": {
+      "meaning": "최종 최하위",
+      "trigger": "finish rank===n",
+      "priority": "high",
+      "target": "none",
+      "minLines": 2,
+      "publicFacts": [
+        "최종 최하위"
+      ],
+      "forbidden": [
+        "상대 손패나 덱 순서 단정",
+        "실제 결과 전 성공·실패 단정",
+        "이의 제기 판정 전 불법 +4 단정"
+      ],
+      "pairs": []
+    }
+  }
+}
