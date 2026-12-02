@@ -452,7 +452,7 @@ function abScore(ab) { return { life1: 1, life2: 2, card1: 3, card2: 4, destroy:
 
 // ───────────────────────── 모듈 ─────────────────────────
 const game = {
-  meta: { id: 'friday', name: '프라이데이', version: '1.3.0', players: { min: 1, max: 1 }, minutes: 25, campaign: null, autosave: { schema: 1 } },
+  meta: { id: 'friday', name: '프라이데이', version: '1.4.0', players: { min: 1, max: 1 }, minutes: 25, campaign: null, autosave: { schema: 1 } },
   newGame,
   currentSeat: s => s.humanSeat,
   isOver: s => s.over,
@@ -470,7 +470,7 @@ const game = {
 export default game;
 
 // ───────────────────────── 화면 ─────────────────────────
-const ART_N = { start: 5, aging: 11, haz: 30, know: 30, pirate: 10, step: 3, back: 1, 'start-full': 5, 'aging-full': 11, 'haz-full': 30, 'haz-back': 1, 'aging-back': 1 };
+const ART_N = { start: 5, aging: 11, haz: 30, know: 30, pirate: 10, step: 3, back: 1, 'start-full': 5, 'aging-full': 11, 'haz-full': 30, 'haz-back': 1, 'aging-back': 1, bg: 1 };
 const LEVEL_INFO = [
   ['레벨 1', '기본 규칙. 처음이라면 여기서. (생명 20+예비 2, 노화 카드 10장)'],
   ['레벨 2', '시작 더미에 노화 카드 1장이 섞여 있어요.'],
@@ -485,7 +485,7 @@ function mountFriday(self, container, ctx) {
   const rng = ctx.rng, th = ctx.theme || {};
   const timers = new Set(), logs = [];
   let dead = false, finished = false, lock = false;
-  let sel = null, detail = null, sortSel = [], showRules = false;
+  let sel = null, detail = null, sortSel = [], toastSeq = 0;
   const resumed = !!(ctx.resumeState && ctx.resumeState.v === 1 && Array.isArray(ctx.resumeState.rob) && !ctx.resumeState.over);
   let s = resumed ? ctx.resumeState : null;
   const D = ms => (ctx.delay ? ctx.delay(ms) : ms);
@@ -504,6 +504,8 @@ function mountFriday(self, container, ctx) {
   styleArt = container.querySelector('style.fr-art');
   const q = x => container.querySelector(x);
   const root = q('.g-friday'), hud = q('.fr-hud'), main = q('.fr-main'), dock = q('.fr-dock'), ov = q('.fr-ov'), toast = q('.fr-toast');
+
+  if (ART.bg[0]) root.classList.add('fr-has-bg', imgCls('bg',0));
 
   // ----- 카드 그리기 -----
   const cardOf = u => (s.fight ? cardsOf(s.fight).find(c => c.u === u) : null);
@@ -591,13 +593,15 @@ function mountFriday(self, container, ctx) {
     if (e.ageLife) notes.push(`노화 생명 −${e.ageLife}`);
     if (f.sp) notes.push(PIRATE_HELP[f.sp]);
     const ok = e.total >= e.need;
-    return `<div class="fr-gauge ${ok ? 'ok' : ''}"><div class="fr-gnum"><span>필요 <b style="color:${f.pirate ? '#8ecdf5' : SC[e.stepEff]}">${e.need}</b></span><span>현재 <b>${e.total}</b></span></div><div class="fr-bar"><i style="width:${pct}%"></i></div>${notes.length ? `<div class="fr-gnote">${notes.map(esc).join(' · ')}</div>` : ''}</div>`;
+    const delta = e.total-e.need;
+    return `<div class="fr-gauge ${ok ? 'ok' : ''}"><div class="fr-gnum"><span>필요 <b style="color:${f.pirate ? '#8ecdf5' : SC[e.stepEff]}">${e.need}</b></span><span>현재 <b>${e.total}</b></span></div><div class="fr-bar"><i style="width:${pct}%"></i></div><div class="fr-fight-status ${ok ? 'good' : 'bad'}">${ok ? `목표 달성${delta ? ' · +'+delta : ''}` : `부족 ${-delta}`}</div>${notes.length ? `<div class="fr-gnote">${notes.map(esc).join(' · ')}</div>` : ''}</div>`;
   }
   const pendPrompt = p => (p.k === 'tgt' ? { destroy: '뒤집어 없앨 카드를 고르세요', double: '2배로 칠 카드를 고르세요', copy: '능력을 복사할 카드를 고르세요', ex1: '바꿀 카드를 고르세요', ex2: `바꿀 카드를 고르세요 (${p.n}회 남음)`, below: '더미 맨 아래로 보낼 카드를 고르세요' }[p.ab] : p.k === 'draw' ? `무료로 ${p.n}장 더 뽑을 수 있어요` : '더미 위 카드를 확인하세요');
   function drawMain() {
     if (!s) { main.innerHTML = ''; return; }
     const ph = s.phase, f = s.fight, legal = s.over ? [] : self.legalMoves(s);
     const tgt = new Set(legal.filter(m => m.t === 'tgt' || m.t === 'dest').map(m => m.u));
+    const usable = new Set(legal.filter(m => m.t === 'ab').map(m => m.u));
     let h = '';
     main.dataset.phase = ph;
     if (ph === 'choose') {
@@ -611,15 +615,28 @@ function mountFriday(self, container, ctx) {
       h += `<div class="fr-field"><section class="fr-encounter"><div class="fr-section-title">${f.pirate ? "해적" : "현재 위험"} <small>카드를 눌러 상세 보기</small></div><div class="fr-hz" data-a="hz">${href.type === 'h' ? hazHTML(href.i, 'big') : pirHTML(href.i, 'big')}</div>${gaugeHTML()}</section><section class="fr-hand">`;
       if (s.phase === 'lose') h += `<div class="fr-tt lose">일부러 졌어요 — 낸 생명으로 없앨 카드를 고르세요 <small>(남은 ${f.lose.budget}점 · 시작·지식 1점, 노화 2점)</small></div>`;
       else if (f.pend) h += `<div class="fr-tt pend">${pendPrompt(f.pend)}</div>`;
-      const row = (label, arr, cls) => `<div class="fr-row ${cls}"><div class="fr-rl">${label}</div><div class="fr-cards">${arr.map(c => faceHTML(c, `${tgt.has(c.u) ? 'tgt' : ''} ${detail === c.u ? 'sel' : ''}`)).join('') || '<span class="fr-empty">없음</span>'}</div></div>`;
+      const eff = evalFight(s).eff;
+      const row = (label, arr, cls) => {
+        const cards = arr.map(c => {
+          const removed = s.phase === 'lose' && f.lose.picked.includes(c.u);
+          const ab = abOf(c), value = eff[c.u] ?? valOf(c);
+          const status = removed ? '제거 예약' : f.down[c.u] ? '파괴됨' : f.used[c.u] ? '사용 완료' : usable.has(c.u) ? AB_KO[ab] : ab ? AB_KO[ab] : '기본';
+          return `<div class="fr-handcard ${removed ? 'fr-removed' : ''} ${tgt.has(c.u) ? 'fr-target' : ''}">${faceHTML(c, `${tgt.has(c.u) ? 'tgt' : ''} ${detail === c.u ? 'sel' : ''}`)}<div class="fr-cardinfo"><b class="${value < 0 ? 'negative' : value > 0 ? 'positive' : ''}">${valTxt(value)}</b>${usable.has(c.u) ? `<button data-a="ability" data-id="${c.u}" class="fr-ability">${esc(status)}</button>` : `<span>${esc(status)}</span>`}</div></div>`;
+        }).join('');
+        const empty = cls === 'left' ? Math.min(3,Math.max(0, f.free-arr.length)) : 0;
+        const slots = Array.from({length:empty},()=>'<span class="fr-slot" aria-hidden="true">무료</span>').join('');
+        return `<div class="fr-row ${cls}"><div class="fr-rl">${label}</div><div class="fr-cards">${cards+slots || '<span class="fr-empty">아직 카드가 없습니다</span>'}</div></div>`;
+      };
       const fl = freeLeftNow();
-      h += row(`무료 칸 <small>${f.left.length}/${f.free}${fl === 0 && f.left.length < f.free ? ' · 멈춤!' : ''}</small>`, f.left, 'left') + row(`생명으로 뽑은 카드 <small>${f.right.length}장</small>`, f.right, 'right') + '</section></div>';
+      h += row(`무료 칸 <small>${f.left.length}/${f.free}${fl === 0 && f.left.length < f.free ? ' · 멈춤!' : ''}</small>`, f.left, 'left') + row(`추가 전투 카드 <small>${f.right.length}장</small>`, f.right, 'right') + '</section></div>';
     }
     // The selected pirate pair is already public at setup; show the table's future opponents during the hazard selection.
     if (ph === 'choose' || ph === 'single') {
-      h += `<div class="fr-preview"><div class="fr-preview-stage" data-a="stage"><div class="fr-preview-label">현재 단계</div><div class="fr-stage-tile ${ART.step[s.step] ? imgCls('step',s.step) : 'fr-stage-fallback'}" style="--sc:${SC[s.step]}">${ART.step[s.step] ? '' : `<b>${STEP_KO[s.step]}</b><small>${s.step+1} / 3</small>`}</div></div><div class="fr-preview-pirates"><div class="fr-preview-label">최후의 상대 · ${s.beaten}/2</div><div class="fr-preview-pair">${s.pirates.map(i=>pirHTML(i,'fr-preview-card')).join('')}</div></div></div>`;
+      h += `<div class="fr-preview"><div class="fr-preview-stage" data-a="stage"><div class="fr-preview-label">현재 단계</div><div class="fr-stage-tile ${ART.step[s.step] ? imgCls('step',s.step) : 'fr-stage-fallback'}" style="--sc:${SC[s.step]}">${ART.step[s.step] ? '' : `<b>${STEP_KO[s.step]}</b><small>${s.step+1} / 3</small>`}</div></div><div class="fr-preview-pirates"><div class="fr-preview-label">최후의 상대 · ${s.beaten}/2</div><div class="fr-preview-pair">${s.pirates.map(i=>`<button class="fr-preview-hit" data-a="pirinfo" data-id="${i}" aria-label="해적 카드 상세">${pirHTML(i,'fr-preview-card')}</button>`).join('')}</div></div></div>`;
     }
+    const oldTop = main.scrollTop || 0;
     main.innerHTML = h;
+    main.scrollTop = oldTop;
   }
   const freeLeftNow = () => (s.fight ? self._t.freeLeft(s.fight) : 0);
   function drawDock() {
@@ -646,7 +663,7 @@ function mountFriday(self, container, ctx) {
       else if (win) endLbl = `이기고 끝내기${e.ageLife ? ` <small>(노화 생명 −${e.ageLife})</small>` : ''}`;
       else if (f.pirate) endLbl = `이길 수 없어요 <small>(필요 ${e.need})</small>`;
       else endLbl = `일부러 지기 <small>(생명 −${e.need - e.total + e.ageLife})</small>`;
-      h = btn('draw', drawLbl, fl > 0 ? 'go' : 'warn') + btn('end', endLbl, win ? 'go' : '', !endLegal);
+      h = btn('draw', drawLbl, fl > 0 ? 'go' : 'warn', !has('draw')) + btn('end', endLbl, win ? 'go' : '', !endLegal);
     }
     dock.innerHTML = h;
   }
@@ -686,27 +703,37 @@ function mountFriday(self, container, ctx) {
   function openLevel() {
     openOv(`<h3 class="fr-ft">난이도를 고르세요</h3><p class="fr-fs">처음이면 레벨 1부터. 이기면 올려 보세요.</p>${LEVEL_INFO.map((l, i) => `<button class="fr-btn lvl" data-lv="${i + 1}"><b>${l[0]}</b><small>${l[1]}</small></button>`).join('')}`, true);
   }
-  const say = (t, cls = '') => { logs.push({ t, cls }); toast.textContent = t; toast.className = 'fr-toast show ' + cls; later(() => { toast.className = 'fr-toast'; }, D(1800)); };
+  const say = (t, cls = '') => { const seq=++toastSeq; logs.push({ t, cls }); toast.textContent = t; toast.className = 'fr-toast show ' + cls; later(() => { if(seq===toastSeq) toast.className = 'fr-toast'; }, D(1800)); };
 
   // ----- 진행 -----
   const save = () => { if (!s.over && ctx.autosave) ctx.autosave(clone2(s)); };
   const rectOf = sel2 => { const e = container.querySelector(sel2); return e ? fx.rect(e) : null; };
   function step(m) {
-    if (lock || s.over) return;
+    if (lock || !s || s.over || !self.legalMoves(s).some(x=>JSON.stringify(x)===JSON.stringify(m))) return;
+    const oldPhase=s.phase, oldRef=s.fight ? JSON.stringify(s.fight.ref) : '';
     const deckRect = rectOf('.fr-pile-rob .fr-stack');
-    const wasFight = s.fight ? { hz: s.fight.ref } : null; void wasFight;
     self.applyMove(s, m, rng); sel = null; detail = null; sortSel = []; ov._sort = null;
     const E = s.ev.slice(); save();
     if (!(s.fight && s.fight.pend && s.fight.pend.k === 'sort')) closeOv();
-    draw(); animate(E, deckRect);
+    draw();
+    if (s.phase!==oldPhase || (s.fight ? JSON.stringify(s.fight.ref) : '')!==oldRef) main.scrollTop=0;
+    else {
+      const last=E.filter(e=>e.k==='draw').pop(), node=last && container.querySelector(`.fr-hand [data-u="${last.u}"]`);
+      if (node && node.getBoundingClientRect && main.getBoundingClientRect) {
+        const a=node.getBoundingClientRect(), b=main.getBoundingClientRect();
+        if (a.bottom>b.bottom) main.scrollTop+=a.bottom-b.bottom+34;
+        else if(a.top<b.top) main.scrollTop-=b.top-a.top+12;
+      }
+    }
+    animate(E, deckRect);
     if (s.over) finish();
   }
   function animate(E, deckRect) {
     let delay = 0;
     for (const e of E) {
       if (e.k === 'draw') {
-        const el = container.querySelector(`[data-u="${e.u}"]`); if (!el) continue; el.style.visibility = 'hidden';
-        later(() => { fx.sfx('deal'); if (deckRect) fx.fly({ from: deckRect, to: el, node: backHTML('mini'), dur: 330, arc: 0.18 }).then(() => { el.style.visibility = ''; fx.pop(el); }); else { el.style.visibility = ''; } }, D(delay)); delay += 90;
+        const el = container.querySelector(`.fr-hand [data-u="${e.u}"]`); if (!el) continue;
+        later(() => { fx.sfx('deal'); if (!el.isConnected) return; if (deckRect) { el.style.visibility='hidden'; const reveal=()=>{el.style.visibility='';}; later(reveal,D(500)); Promise.resolve(fx.fly({ from: deckRect,to:el,node:backHTML('mini'),dur:260,arc:.15 })).then(()=>{reveal(); if(el.isConnected) fx.pop(el);},reveal); } else fx.pop(el); }, D(delay)); delay += 70;
       } else if (e.k === 'life') { const el = q('.fr-life'); later(() => { fx.float(el, e.d > 0 ? '+' + e.d : String(e.d), { color: e.d > 0 ? '#6fe08a' : '#ff8a7a' }); fx.sfx(e.d > 0 ? 'gain' : 'chip'); }, D(80)); }
       else if (e.k === 'destroy' || e.k === 'gone') { const el = container.querySelector(`[data-u="${e.u}"]`); if (el) later(() => { fx.shake(el, 6); fx.sfx('bad'); }, D(60)); }
       else if (e.k === 'win') { later(() => { fx.sfx('gain'); fx.burst(main, { color: ['#ffd34d', '#fff', '#6fe08a'], n: e.pirate ? 36 : 18, spread: 120 }); fx.buzz(14); }, D(40)); say(e.pirate ? '해적을 쓰러뜨렸다!' : '위험을 이겼다! 새 카드를 얻었어요', 'good'); }
@@ -746,6 +773,8 @@ function mountFriday(self, container, ctx) {
       if (k === 'close') return closeOv();
       if (k === 'rules') return openRules();
       if (k === 'pile' && s) return openPile(a.dataset.pile);
+      if (k === 'pirinfo' && s) { const i=+a.dataset.id,p=PIRATES[i]; if(!p || !s.pirates.includes(i)) return; return openOv(`<div class="fr-dcard">${pirHTML(i,'big')}</div><h3 class="fr-ft">최후의 상대</h3><p class="fr-fs">${p.v==null ? '전투 시작 시 필요 수치가 결정됩니다.' : '필요 '+p.v+' · 무료 '+p.f+'장'}<br>${p.sp ? esc(PIRATE_HELP[p.sp]) : '특수 능력 없음.'}</p>`); }
+      if (k === 'ability' && s && !s.over) return openDetail(+a.dataset.id);
       if (k === 'stage' && s) { const show = s.pirateNo < 0 && s.phase !== 'pchoose' && ART.step[s.step]; return openOv(`<h3 class="fr-ft">${stepTxt()}</h3>${show ? `<div class="fr-stage-detail ${imgCls('step',s.step)}"></div>` : ''}<p class="fr-fs">${s.pirateNo >= 0 || s.phase === 'pchoose' ? '해적 2명을 이기면 탈출합니다.' : '현재 단계의 색에 해당하는 위험값을 적용합니다.'}</p>`); }
       if (k === 'log') return openLog();
       if (k === 'life') return say(`생명 ${s.life} · 예비 ${s.reserve} (+생명 능력은 예비에서 가져와요)`, 'info');
@@ -1066,5 +1095,46 @@ const CSS = `
   .g-friday .fr-stack{width:min(100%,42px)}
   .g-friday .fr-piles{padding:4px 8px}
   .g-friday .fr-main[data-phase="choose"],.g-friday .fr-main[data-phase="single"]{justify-content:flex-start}
+}
+
+/* v1.4 — final layout pass before art; existing asset IDs remain intact. */
+.g-friday.fr-has-bg{background-color:var(--tb2);background-size:cover;background-position:center;background-repeat:no-repeat;background-blend-mode:soft-light}
+.g-friday .fr-status{background:#09212ac9}
+.g-friday .fr-piles{background-color:#0a2832aa}
+.g-friday .fr-main{scrollbar-width:thin;scrollbar-color:#a4bcb66b transparent;overflow-anchor:none}
+.g-friday .fr-opt{position:relative;transition:border-color .13s,box-shadow .13s}
+.g-friday .fr-opt.sel::after{content:'선택';position:absolute;top:6px;right:6px;background:#e5bd63;color:#252019;padding:4px 8px;border-radius:6px;font-weight:800;font-size:12px;box-shadow:0 2px 5px #0007}
+.g-friday .fr-fight-status{font-size:12px;font-weight:700;text-align:center;margin-top:6px}
+.g-friday .fr-fight-status.good{color:#a1efac}
+.g-friday .fr-fight-status.bad{color:#ffb4a8}
+.g-friday .fr-handcard{min-width:0;position:relative}
+.g-friday .fr-cardinfo{display:flex;align-items:center;gap:5px;min-height:30px;margin-top:3px;border:1px solid #ffffff20;border-radius:6px;background:#081d27d9;padding:2px 4px}
+.g-friday .fr-cardinfo>b{font:800 15px/1 var(--fd,system-ui);min-width:22px;text-align:center}
+.g-friday .fr-cardinfo>b.positive{color:#a3e9a5}
+.g-friday .fr-cardinfo>b.negative{color:#ffb3a4}
+.g-friday .fr-cardinfo>span{font-size:10px;line-height:1.2;color:#d1dee0;overflow-wrap:anywhere}
+.g-friday .fr-ability{flex:1;min-width:0;min-height:38px;font-size:11px;line-height:1.15;padding:3px;border:1px solid #b9a15d;border-radius:4px;background:#6f592b;color:#fff3c6;font-weight:700}
+.g-friday .fr-target .fr-cardinfo{border-color:var(--acc)}
+.g-friday .fr-removed .fr-c{filter:grayscale(1) brightness(.5)}
+.g-friday .fr-removed::after{content:'✕';position:absolute;top:30%;left:40%;font-size:28px;color:#ff998c;pointer-events:none}
+.g-friday .fr-slot{aspect-ratio:5/7;display:grid;place-items:center;border:1px dashed #8cafa866;border-radius:7px;background:#091f2866;color:#9eb4b5;font-size:12px}
+.g-friday .fr-preview-hit{display:block;min-width:0;width:100%;border:0;background:none;padding:0;cursor:pointer}
+.g-friday .fr-preview-hit .fr-c{width:100%;max-width:none}
+.g-friday .fr-pile:focus-visible,.g-friday button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.g-friday .fr-dock{background:#081d28f0}
+.g-friday .fr-toast{max-width:92%;box-shadow:0 2px 8px #0005}
+.g-friday .fr-hand .fr-c.used:not(.down)::after{content:none}
+@container (min-width:760px){
+ .g-friday .fr-cardinfo{min-height:38px}
+ .g-friday .fr-cardinfo>b{font-size:20px}
+ .g-friday .fr-cardinfo>span,.g-friday .fr-ability{font-size:13px}
+ .g-friday .fr-ability{min-height:44px}
+}
+@container (max-width:759px){
+ .g-friday .fr-hand .fr-row{margin-bottom:0}
+ .g-friday .fr-hand .fr-cards{align-items:start}
+ .g-friday .fr-ability{min-height:44px}
+ .g-friday .fr-preview-label{font-size:11px}
+ .g-friday .fr-dcard .fr-c.fr-pir{width:min(100%,420px)}
 }
 `;

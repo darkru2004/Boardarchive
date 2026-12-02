@@ -285,7 +285,8 @@
       "aging-full": 11,
       "haz-full": 30,
       "haz-back": 1,
-      "aging-back": 1
+      "aging-back": 1,
+      "bg": 1
     },
     "agentdecker": {
       "card": 38,
