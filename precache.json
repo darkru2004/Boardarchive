@@ -1,5 +1,5 @@
 {
- "build": "b0645a4ceb",
+ "build": "fe51ea8c00",
  "at": "2026-12-02 16:05",
  "files": [
   "./",
@@ -36,7 +36,9 @@
   "games/exploding-kittens.js",
   "games/flash-point.js",
   "games/flip7.js",
+  "games/forage.js",
   "games/friday.js",
+  "games/grove.js",
   "games/index.json",
   "games/kingdomino.js",
   "games/lama.js",
@@ -45,6 +47,7 @@
   "games/nothanks-revival.js",
   "games/nothanks.js",
   "games/onirim.js",
+  "games/orchard.js",
   "games/patchwork.js",
   "games/point-salad.js",
   "games/project-l.js",
