@@ -4348,6 +4348,153 @@
         "checked": "2026-12-03",
         "basis": "original"
       }
+    },
+    {
+      "id": "orchard",
+      "name": "오차드",
+      "version": "0.2.0",
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 10,
+      "file": "orchard.js",
+      "compatVersion": 1,
+      "wide": true,
+      "immersive": true,
+      "desc": "같은 과일나무를 겹쳐 수확하는 9장 솔로 퍼즐.",
+      "theme": {
+        "accent": "#dda65a",
+        "table": "#365337",
+        "table2": "#172a20",
+        "glyph": "🍎"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "tile",
+            "label": "지형 타일",
+            "w": 512,
+            "h": 512,
+            "max": 3,
+            "hint": "순서: A, Y, P. 글자·주사위 금지. 정사각형."
+          },
+          {
+            "id": "token",
+            "label": "특수 토큰",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "투명 PNG 순서: rot"
+          },
+          {
+            "id": "bg",
+            "label": "테이블 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "게임판 없는 배경"
+          }
+        ]
+      }
+    },
+    {
+      "id": "grove",
+      "name": "그로브",
+      "version": "0.2.0",
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 10,
+      "file": "grove.js",
+      "compatVersion": 1,
+      "wide": true,
+      "immersive": true,
+      "desc": "공터와 감귤 수확, 손수레와 레시피에 도전하는 솔로 퍼즐.",
+      "theme": {
+        "accent": "#b8d75e",
+        "table": "#365334",
+        "table2": "#16291b",
+        "glyph": "🍊"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "tile",
+            "label": "지형 타일",
+            "w": 512,
+            "h": 512,
+            "max": 7,
+            "hint": "순서: O1, O2, L1, L2, G1, G2, X. 글자·주사위 금지. 정사각형."
+          },
+          {
+            "id": "token",
+            "label": "특수 토큰",
+            "w": 256,
+            "h": 256,
+            "max": 2,
+            "hint": "투명 PNG 순서: squirrel, wheel"
+          },
+          {
+            "id": "bg",
+            "label": "테이블 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "게임판 없는 배경"
+          }
+        ]
+      }
+    },
+    {
+      "id": "forage",
+      "name": "포리지",
+      "version": "0.2.0",
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 10,
+      "file": "forage.js",
+      "compatVersion": 1,
+      "wide": true,
+      "immersive": true,
+      "desc": "숲 지형을 겹쳐 채집하고 생쥐와 레시피 조건을 관리하는 솔로 퍼즐.",
+      "theme": {
+        "accent": "#d9ab77",
+        "table": "#463d32",
+        "table2": "#211d17",
+        "glyph": "🍄"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "tile",
+            "label": "지형 타일",
+            "w": 512,
+            "h": 512,
+            "max": 6,
+            "hint": "순서: B, C, M, BC, CM, MB. 글자·주사위 금지. 정사각형."
+          },
+          {
+            "id": "token",
+            "label": "특수 토큰",
+            "w": 256,
+            "h": 256,
+            "max": 2,
+            "hint": "투명 PNG 순서: mouse, edwood"
+          },
+          {
+            "id": "bg",
+            "label": "테이블 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "게임판 없는 배경"
+          }
+        ]
+      }
     }
   ]
 }
