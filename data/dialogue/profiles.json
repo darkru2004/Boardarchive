@@ -600,5 +600,6 @@
         "relationships": "data/characters.json#characters/kita/relations"
       }
     }
-  }
+  },
+  "runtimeStatus": "authoring-only"
 }
