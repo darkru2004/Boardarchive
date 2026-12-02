@@ -1,6 +1,6 @@
 {
- "build": "7eac534349",
- "at": "2026-12-02 14:43",
+ "build": "9bd85431cf",
+ "at": "2026-12-02",
  "files": [
   "./",
   "README.md",
@@ -24,6 +24,7 @@
   "core/storage.js",
   "data/achievements.json",
   "data/characters.json",
+  "data/dialogue/games/embalming-girl.json",
   "data/dialogue/games/flash-point.json",
   "data/dialogue/games/flip7.json",
   "data/dialogue/games/nothanks.json",
