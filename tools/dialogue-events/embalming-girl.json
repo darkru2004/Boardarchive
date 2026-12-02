@@ -1,0 +1,491 @@
+{
+  "schemaVersion": 1,
+  "gameId": "embalming-girl",
+  "status": "adopted",
+  "events": {
+    "intro": {
+      "target": "none",
+      "priority": "normal",
+      "chance": 1,
+      "cooldownMs": 0,
+      "meaning": "새 판 인사",
+      "trigger": "새 판 시작",
+      "publicFacts": [
+        "게임 시작"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "emb": {
+      "target": "none",
+      "priority": "normal",
+      "chance": 0.82,
+      "cooldownMs": 1500,
+      "meaning": "조합 제출",
+      "trigger": "public.kind=emb",
+      "publicFacts": [
+        "자신의 뒷면 제출, MP 비공개"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "accuse": {
+      "target": "required",
+      "priority": "normal",
+      "chance": 0.9,
+      "cooldownMs": 1200,
+      "meaning": "일반 의혹",
+      "trigger": "public.kind=sus",
+      "publicFacts": [
+        "실제 의혹 대상"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 2,
+      "pairs": [
+        {
+          "speaker": "edel",
+          "target": "yuno",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "yuno",
+          "target": "edel",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "yuno",
+          "target": "yukiteru",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "fern",
+          "target": "stark",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "mikasa",
+          "target": "eren",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        }
+      ]
+    },
+    "counter": {
+      "target": "required",
+      "priority": "normal",
+      "chance": 1,
+      "cooldownMs": 1200,
+      "meaning": "이전 공격자에게 반격",
+      "trigger": "public.kind=sus + 이전 target→actor",
+      "publicFacts": [
+        "이전 의혹과 이번 반격"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 2,
+      "pairs": [
+        {
+          "speaker": "edel",
+          "target": "yuno",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "yuno",
+          "target": "edel",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "levi",
+          "target": "eren",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        }
+      ]
+    },
+    "defend": {
+      "target": "required",
+      "priority": "normal",
+      "chance": 0.9,
+      "cooldownMs": 1000,
+      "meaning": "의혹에 반문",
+      "trigger": "public.kind=sus, speaker=target",
+      "publicFacts": [
+        "방금 의혹을 받은 사실"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 2,
+      "pairs": [
+        {
+          "speaker": "edel",
+          "target": "yuno",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "yuno",
+          "target": "edel",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "yukiteru",
+          "target": "yuno",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "yuno",
+          "target": "yukiteru",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "frieren",
+          "target": "fern",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "fern",
+          "target": "frieren",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "stark",
+          "target": "fern",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "stark",
+          "target": "frieren",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "eren",
+          "target": "levi",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "mikasa",
+          "target": "eren",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "levi",
+          "target": "erwin",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "chiikawa",
+          "target": "hachiware",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "hachiware",
+          "target": "chiikawa",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "hachiware",
+          "target": "usagi",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "hitori",
+          "target": "ryo",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "hitori",
+          "target": "kita",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "ryo",
+          "target": "hitori",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "kita",
+          "target": "ryo",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        }
+      ]
+    },
+    "defend.contrib": {
+      "target": "required",
+      "priority": "normal",
+      "chance": 1,
+      "cooldownMs": 1000,
+      "meaning": "조합 참여를 근거로 항변",
+      "trigger": "public.kind=sus + 이전 target의 emb",
+      "publicFacts": [
+        "과거 조합 제출, MP 불명"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "defend.pile": {
+      "target": "required",
+      "priority": "normal",
+      "chance": 1,
+      "cooldownMs": 1000,
+      "meaning": "여러 사람의 의혹에 항변",
+      "trigger": "public.kind=sus + distinct attackers>=2",
+      "publicFacts": [
+        "서로 다른 두 명 이상에게 받은 의혹 이력"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "investigate": {
+      "target": "none",
+      "priority": "normal",
+      "chance": 0.9,
+      "cooldownMs": 1500,
+      "meaning": "공개 조사 특기 사용",
+      "trigger": "public.kind=skill, talent/discipline/library",
+      "publicFacts": [
+        "조사 특기 사용; 결과 비공개"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "skill": {
+      "target": "none",
+      "priority": "ambient",
+      "chance": 0.55,
+      "cooldownMs": 1800,
+      "meaning": "기타 특기 사용",
+      "trigger": "public.kind=skill",
+      "publicFacts": [
+        "특기 사용; 효과 성공 미확정"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "exchange": {
+      "target": "required",
+      "priority": "normal",
+      "chance": 0.85,
+      "cooldownMs": 1500,
+      "meaning": "카드 교환 완료",
+      "trigger": "public.kind=exchange",
+      "publicFacts": [
+        "교환 당사자와 완료 사실, 패 비공개"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 1,
+      "pairs": [
+        {
+          "speaker": "yuno",
+          "target": "yukiteru",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "yukiteru",
+          "target": "yuno",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "frieren",
+          "target": "stark",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "mikasa",
+          "target": "eren",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "erwin",
+          "target": "levi",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "levi",
+          "target": "erwin",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "hachiware",
+          "target": "chiikawa",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "ryo",
+          "target": "kita",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        },
+        {
+          "speaker": "kita",
+          "target": "hitori",
+          "reason": "마스터의 기존 관계와 공개 사건의 실제 상대",
+          "minLines": 1
+        }
+      ]
+    },
+    "emb.change": {
+      "target": "none",
+      "priority": "normal",
+      "chance": 0.9,
+      "cooldownMs": 1500,
+      "meaning": "조합 변화",
+      "trigger": "public.kind=emb_remove/emb_swap",
+      "publicFacts": [
+        "공개된 조합 변화, 내용 비공개"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "locked": {
+      "target": "none",
+      "priority": "ambient",
+      "chance": 0.7,
+      "cooldownMs": 1800,
+      "meaning": "정체 확정",
+      "trigger": "public.kind=locked",
+      "publicFacts": [
+        "확정 사실, 정체 비공개"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "win": {
+      "target": "none",
+      "priority": "high",
+      "chance": 1,
+      "cooldownMs": 0,
+      "meaning": "일반 승리",
+      "trigger": "공개 최종 result.winners, priority>2",
+      "publicFacts": [
+        "승리 공개"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "twist": {
+      "target": "none",
+      "priority": "high",
+      "chance": 1,
+      "cooldownMs": 0,
+      "meaning": "외계인·감염자 승리",
+      "trigger": "공개 최종 result.winners, priority<=2",
+      "publicFacts": [
+        "승리와 우선순위 공개"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "lose": {
+      "target": "none",
+      "priority": "high",
+      "chance": 1,
+      "cooldownMs": 0,
+      "meaning": "패배",
+      "trigger": "공개 최종 result, not winner",
+      "publicFacts": [
+        "패배 공개"
+      ],
+      "forbidden": [
+        "미공개 손패·정체·조사 결과·MP 단정",
+        "관측되지 않은 효과 성공·승률·의도 단정",
+        "윤서 무작위 선택의 전략 이유"
+      ],
+      "minLines": 1,
+      "pairs": []
+    }
+  }
+}
