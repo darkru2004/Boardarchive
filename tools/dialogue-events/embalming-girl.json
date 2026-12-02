@@ -486,6 +486,25 @@
       ],
       "minLines": 1,
       "pairs": []
+    },
+    "defend.bait": {
+      "target": "required",
+      "priority": "normal",
+      "chance": 1,
+      "cooldownMs": 1000,
+      "meaning": "의혹이 쌓인 참가자의 도발·의혹 유도성 발언",
+      "trigger": "public.kind=sus, distinct attackers>=2, 공개 캐릭터 성향(bluff/risk)과 공개 사건 번호",
+      "publicFacts": [
+        "두 명 이상에게 의혹을 받은 과거 이력",
+        "이번 의혹의 실제 상대"
+      ],
+      "forbidden": [
+        "숨은 정체에 따른 확정적 발언 또는 수재 비공개 신호",
+        "실제 승리 확률이나 비공개 MP 주장",
+        "발언을 진실·거짓으로 표시"
+      ],
+      "minLines": 2,
+      "pairs": []
     }
   }
 }
