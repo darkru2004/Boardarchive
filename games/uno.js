@@ -194,7 +194,7 @@ function viewFor(s, seat) {
 }
 
 const game = {
-  meta: { id: 'uno', name: '우노', version: '1.1.0', players: { min: 2, max: 4 }, minutes: 10, campaign: null, autosave: { schema: 1 }, net: { guests: 1 } },
+  meta: { id: 'uno', name: '우노', version: '1.1.1', players: { min: 2, max: 4 }, minutes: 10, campaign: null, autosave: { schema: 1 }, net: { guests: 1 } },
   viewFor,
   _t: { CARDS, honest, canCatch, levelOf, check, valueOf },
   newGame,
@@ -222,6 +222,45 @@ export function cardSVG(id, cls = '') {
     : `<g transform="rotate(26 50 70)"><ellipse cx="50" cy="70" rx="32" ry="49" fill="#fff"/><path d="M50 24 A29 46 0 0 0 21 70 H50Z" fill="${PAL.red}"/><path d="M50 24 A29 46 0 0 1 79 70 H50Z" fill="${PAL.yellow}"/><path d="M21 70 A29 46 0 0 0 50 116 V70Z" fill="${PAL.green}"/><path d="M79 70 A29 46 0 0 1 50 116 V70Z" fill="${PAL.blue}"/></g><text x="50" y="84" text-anchor="middle" font-size="37" font-weight="950" fill="white" stroke="#20242b" stroke-width="3" paint-order="stroke">${sy}</text>`;
   return `<span class="un-card${cls}" role="img" aria-label="${nameCard(id)}"><svg viewBox="0 0 100 140"><rect width="100" height="140" rx="9" fill="#fffdf7"/><rect x="5" y="5" width="90" height="130" rx="6" fill="${clr}"/>${mid}<g fill="#fff" font-size="19" font-weight="900"><text x="11" y="26">${sy}</text><text x="11" y="26" transform="rotate(180 50 70)">${sy}</text></g></svg></span>`;
 }
+// 자산팩 v1: 슬롯 이름은 영구 유지. 없는 그림은 기존 SVG 또는 기본 심볼로 표시.
+const ART_KEYS = [...COLORS.map(c => 'frame-' + c), 'frame-wild', ...Array.from({ length: 10 }, (_, i) => 'num-' + i), ...Object.keys(SYM).map(k => 'icon-' + k), 'back'];
+export function cardWithArt(id, art = {}, cls = '') {
+  const image = (u, x, y, w, h) => '<image href="' + esc(u) + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" preserveAspectRatio="xMidYMid meet"/>';
+  if (id == null) {
+    if (!art.back) return cardSVG(id, cls);
+    return '<span class="un-card back' + cls + '" role="img" aria-label="뒷면"><svg viewBox="0 0 100 140">' + image(art.back, 0, 0, 100, 140) + '</svg></span>';
+  }
+  const c = CARDS[id], k = c.kind, frame = art['frame-' + (c.color || 'wild')];
+  const icon = art[(Object.hasOwn(SYM, k) ? 'icon-' : 'num-') + k];
+  if (!frame && !icon) return cardSVG(id, cls);
+  const clr = PAL[c.color] || '#171b20', sy = SYM[k] ?? k;
+  const base = frame ? image(frame, 0, 0, 100, 140)
+    : '<rect width="100" height="140" rx="9" fill="#fffdf7"/><rect x="5" y="5" width="90" height="130" rx="6" fill="' + clr + '"/><ellipse cx="50" cy="70" rx="32" ry="49" fill="#fffaf1" transform="rotate(26 50 70)"/>';
+  const center = icon ? image(icon, 5, 25, 90, 90)
+    : '<text x="50" y="85" text-anchor="middle" font-size="' + (sy.length > 1 ? 38 : 56) + '" font-weight="950" fill="' + clr + '" stroke="#211b17" stroke-width="1.4" paint-order="stroke">' + sy + '</text>';
+  // +4 중앙은 4색 카드 그림, 코너에는 작아도 읽을 수 있는 +4 표시.
+  const corner = k === 'wild4' || k === 'draw2' || !icon
+    ? '<text x="10" y="25" font-size="18" font-weight="950" fill="#fff2cf" stroke="#211b17" stroke-width="1.8" paint-order="stroke">' + sy + '</text>'
+    : image(icon, 4, 4, 30, 30);
+  return '<span class="un-card' + cls + '" role="img" aria-label="' + esc(nameCard(id)) + '"><svg viewBox="0 0 100 140">' + base + center + corner + '<g transform="rotate(180 50 70)">' + corner + '</g></svg></span>';
+}
+// base64를 매번 DOM에 복제하지 않도록 게임 진입 시 자산당 한 번만 Blob URL 생성.
+function loadUnoArt(ctx) {
+  const art = {}, urls = [];
+  for (const key of ART_KEYS) {
+    const u = ctx.art?.(key)?.[0];
+    if (typeof u !== 'string') continue;
+    const m = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(u);
+    if (!m) continue;
+    try {
+      const bin = atob(m[2]), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: m[1] }));
+      urls.push(url); art[key] = url;
+    } catch { art[key] = u; }
+  }
+  return { art, release() { urls.forEach(u => URL.revokeObjectURL(u)); } };
+}
 function validState(st, n) { try { return !!st && st.v === 1 && st.n === n && Array.isArray(st.hands) && st.hands.length === n && (check(st), true); } catch { return false; } }
 
 function mountUno(self, container, ctx) {
@@ -238,7 +277,9 @@ function mountUno(self, container, ctx) {
   const s = guest ? net.view : resumed ? ctx.resumeState : self.newGame({ players: ctx.players.map(p => ({ ...p, human: !!p.human })), rng });
   const hs = guest ? net.seat : s.humanSeat;
   const bg = ctx.art ? ctx.art('bg') : [];
-  container.innerHTML = `<style>${CSS}${bg.length ? `.g-uno.has-bg{background-image:linear-gradient(#0008,#0008),url("${bg[0]}")}` : ''}</style>
+  const skin = loadUnoArt(ctx);
+  const renderCard = (id, cls = '') => cardWithArt(id, skin.art, cls);
+  container.innerHTML = `<style>${CSS}${skin.art.back ? `.g-uno .un-fan i{background:url("${skin.art.back}") center/cover;box-shadow:none}` : ''}${bg.length ? `.g-uno.has-bg{background-image:linear-gradient(#0008,#0008),url("${bg[0]}")}` : ''}</style>
     <div class="g-uno${bg.length ? ' has-bg' : ''}" style="--acc:${th.accent || '#ffd451'};--tb:${th.table || '#245840'};--tb2:${th.table2 || '#112b20'}">
       <div class="un-top"><span class="un-pill"></span><span class="un-tb"><button data-skin="button" data-a="log">기록</button><button data-skin="button" data-a="rules">규칙</button></span></div>
       <div class="un-opps"></div>
@@ -293,9 +334,9 @@ function mountUno(self, container, ctx) {
     const L = logs.filter(l => l.cls !== 'say').slice(-1)[0];
     table.innerHTML = `<div class="un-ring" data-skin="panel">
       <div class="un-piles">
-        <button class="un-deck" data-a="draw"${can ? '' : ' disabled'} aria-label="카드 뽑기">${cardSVG(null)}<small>덱 ${s.deck.length}장</small></button>
+        <button class="un-deck" data-a="draw"${can ? '' : ' disabled'} aria-label="카드 뽑기">${renderCard(null)}<small>덱 ${s.deck.length}장</small></button>
         <div class="un-dir${s.dir === 1 ? '' : ' ccw'}" title="진행 방향">${s.dir === 1 ? '↻' : '↺'}</div>
-        <div class="un-disc">${cardSVG(s.dis[s.dis.length - 1])}<small class="un-color"><i style="background:${PAL[s.color] || '#999'}"></i>${CN[s.color] || '색 선택 전'}</small></div>
+        <div class="un-disc">${renderCard(s.dis[s.dis.length - 1])}<small class="un-color"><i style="background:${PAL[s.color] || '#999'}"></i>${CN[s.color] || '색 선택 전'}</small></div>
       </div>
       <div class="un-status">${esc(statusText())}</div><div class="un-last">${L ? esc(L.t) : '&nbsp;'}</div></div>`;
   }
@@ -312,7 +353,7 @@ function mountUno(self, container, ctx) {
       <button data-skin="button" class="un-btn uno${armed ? ' on' : ''}" data-a="uno"${act && me.length === 2 ? '' : ' disabled'}>${armed ? 'UNO ✓' : 'UNO!'}</button>
       <button data-skin="button" class="un-btn" data-a="pass"${act && s.phase === 'drawn' ? '' : ' disabled'}>턴 종료</button>
       <button data-skin="button" class="un-btn" data-a="sort">${sorted ? '정렬 ✓' : '정렬'}</button></div></div>
-      <div class="un-hand${me.length > 9 ? ' tight' : ''}">${list.map(id => `<button data-id="${id}"${can.has(id) ? '' : ' disabled'} class="${can.has(id) ? 'ok' : ''}${can.has(id) && !honest(s, hs, id) ? ' risky' : ''}" aria-label="${nameCard(id)}">${cardSVG(id)}</button>`).join('')}</div>`;
+      <div class="un-hand${me.length > 9 ? ' tight' : ''}">${list.map(id => `<button data-id="${id}"${can.has(id) ? '' : ' disabled'} class="${can.has(id) ? 'ok' : ''}${can.has(id) && !honest(s, hs, id) ? ' risky' : ''}" aria-label="${nameCard(id)}">${renderCard(id)}</button>`).join('')}</div>`;
     handBox.querySelector('[data-av]').append(ctx.avatar(hs, 'css'));
     handBox.classList.toggle('on', act);
     const h = handBox.querySelector('.un-hand'); if (h) h.scrollLeft = left;
@@ -349,14 +390,14 @@ function mountUno(self, container, ctx) {
           const c = CARDS[e.id];
           log(`${who} · ${nameCard(e.id)}${c.color ? '' : ' → ' + CN[e.color]}`);
           drawTable();
-          fx.play('play', { from: from || seatEl(e.seat), to: discEl().querySelector('.un-card'), node: cardSVG(e.id), power: c.color ? 1 : 2 });
+          fx.play('play', { from: from || seatEl(e.seat), to: discEl().querySelector('.un-card'), node: renderCard(e.id), power: c.color ? 1 : 2 });
           if (!c.color) fx.play('powerUp', { el: discEl().querySelector('.un-color'), text: CN[e.color], color: PAL[e.color] });
           await wait(mine ? 380 : 620); break;
         }
         case 'draw': {
           log(`${who} · ${e.ids.length}장 뽑기`, e.ids.length > 1 ? 'bad' : '');
-          if (mine) { const els = e.ids.map(id => handBox.querySelector(`.un-hand [data-id="${id}"] .un-card`)).filter(Boolean); els.forEach((el, i) => later(() => fx.play('draw', { from: deckEl(), to: el }), ctx.delay(i * 90))); }
-          else fx.play('draw', { from: deckEl(), to: seatEl(e.seat) });
+          if (mine) { const els = e.ids.map(id => handBox.querySelector(`.un-hand [data-id="${id}"] .un-card`)).filter(Boolean); els.forEach((el, i) => later(() => fx.play('draw', { from: deckEl(), to: el, node: renderCard(null) }), ctx.delay(i * 90))); }
+          else fx.play('draw', { from: deckEl(), to: seatEl(e.seat), node: renderCard(null) });
           if (e.ids.length > 1) { fx.play('loss', { el: seatEl(e.seat), amount: e.ids.length }); if (!mine) say(e.seat, 'bad'); }
           await wait(e.ids.length > 1 ? 650 : 300); break;
         }
@@ -368,7 +409,7 @@ function mountUno(self, container, ctx) {
           const txt = !e.yes ? '+4 수락' : e.guilty ? '이의 제기 성공 · 상대 +4' : '이의 제기 실패 · +6';
           log(`${who} · ${txt}`, 'ev');
           fx.play(e.yes && e.guilty ? 'block' : 'crit', { to: seatEl(e.yes && e.guilty ? e.target : e.seat), amount: !e.yes ? 4 : e.guilty ? 4 : 6 });
-          if (e.yes && e.seat === hs) { await new Promise(res => { openOv(`<h3>${e.guilty ? '이의 제기 성공!' : '이의 제기 실패'}</h3><p>${esc(josa(nameOf(e.target), '이', '가'))} +4를 낸 직후의 손패</p><div class="un-reveal">${e.hand.map(id => cardSVG(id)).join('') || '남은 카드 없음'}</div><button data-skin="button" class="un-btn go wide" data-a="close">계속</button>`, 'r'); ov._done = res; }); }
+          if (e.yes && e.seat === hs) { await new Promise(res => { openOv(`<h3>${e.guilty ? '이의 제기 성공!' : '이의 제기 실패'}</h3><p>${esc(josa(nameOf(e.target), '이', '가'))} +4를 낸 직후의 손패</p><div class="un-reveal">${e.hand.map(id => renderCard(id)).join('') || '남은 카드 없음'}</div><button data-skin="button" class="un-btn go wide" data-a="close">계속</button>`, 'r'); ov._done = res; }); }
           else await wait(700);
           break;
         }
@@ -513,13 +554,13 @@ function mountUno(self, container, ctx) {
   draw();
   if (host) net.publish(s);
   if (!resumed) {
-    fx.play('deal', { from: deckEl(), els: [...handBox.querySelectorAll('.un-hand .un-card')] });
+    fx.play('deal', { from: deckEl(), els: [...handBox.querySelectorAll('.un-hand .un-card')], node: renderCard(null) });
     if (!guest) ctx.players.forEach((p, i) => { if (!p.human && !p.remote) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
     if (ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
     const evs = (s.ev || []).filter(e => e.k !== 'start'); if (evs.length) { busy = true; present(evs).finally(() => { busy = false; draw(); loop(true); }); } else loop(true);
   } else loop(true);
   lastTurn = s.turn;
-  return { destroy() { dead = true; offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  return { destroy() { dead = true; offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); skin.release(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
 const CSS = `
