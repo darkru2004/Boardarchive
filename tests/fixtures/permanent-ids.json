@@ -28,7 +28,10 @@
     "embalming-girl",
     "onirim",
     "qwixx",
-    "patchwork"
+    "patchwork",
+    "orchard",
+    "grove",
+    "forage"
   ],
   "characters": [
     "rapi",
@@ -605,6 +608,21 @@
       "fabric": 12,
       "leather": 1,
       "bg": 1
+    },
+    "orchard": {
+      "tile": 3,
+      "token": 1,
+      "bg": 1
+    },
+    "grove": {
+      "tile": 7,
+      "token": 2,
+      "bg": 1
+    },
+    "forage": {
+      "tile": 6,
+      "token": 2,
+      "bg": 1
     }
   },
   "text": {
@@ -692,6 +710,9 @@
     "embalming-girl": 1,
     "onirim": 1,
     "qwixx": 3,
-    "patchwork": 1
+    "patchwork": 1,
+    "orchard": 1,
+    "grove": 1,
+    "forage": 1
   }
 }
