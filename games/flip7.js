@@ -42,7 +42,7 @@ let best=-Infinity,bm=ms[0];for(let m of ms){let val=0;if(q.t==='effect'){let j=
 return{create,start,pump,apply,legal,decide,score,count,label,deck,rng,forecast,objective,estimate,clone,duplicate,check,race,bustRisk};})();
 
 const MODES={base:"기본판",vengeance:"WITH A VENGEANCE",brutal:"BRUTAL"};
-const meta={id:"flip7",name:"플립 7",version:"0.4.0",net:{guests:1},players:{min:3,max:6},minutes:20,campaign:null,autosave:{schema:1}};
+const meta={id:"flip7",name:"플립 7",version:"0.4.1",net:{guests:1},players:{min:3,max:6},minutes:20,campaign:null,autosave:{schema:1}};
 function newGame({players,options={},rng}){
   const mode=Object.hasOwn(MODES,options.mode)?options.mode:"base";
   const s=F7.create(mode,players.length,()=>rng.next(),players.slice(1).map(p=>({id:p.characterId,name:p.name||p.characterId,color:p.color,initial:p.initial})));
@@ -148,25 +148,47 @@ function mount(container,ctx){
   const a=actionHTML();if(a!==actionsKey){actionsKey=a;el(".f7-actionwrap").innerHTML=a}
   const log=[...speechLog.slice(0,4),...s.log.slice(0,12)].slice(0,12).map(t=>'<div>'+esc(t)+'</div>').join("");if(el(".f7-log").innerHTML!==log)el(".f7-log").innerHTML=log;
  }
- const fallback={hit:"good",stay:"good",secure:"good",nearflip:"good",chase:"overtaken",bust:"bad",flip:"good",watch:"overtaken",bustOther:"bad",attack:"block",assist:"good",forced:"good"};
- function say(i,key,target=null,force=false){
-  if(guest||person(i)||players[i]?.remote||!players[i])return false;let other=target===null?null:players[target]?.characterId;
-  let t=(other?ctx.say?.(i,"flip7."+key+"."+other):null)||ctx.say?.(i,key)||(fallback[key]?ctx.say?.(i,fallback[key]):null);
-  if(!t)return false;const now=Date.now();if(!force&&lastSpeech[i]&&now-lastSpeech[i].time<1800)return false;if(!force&&lastSpeech[i]?.text===t&&now-lastSpeech[i].time<8500)return false;
+ // Dialogue v2 only selects text. Existing bubbles, logs and network note path remain unchanged.
+ const fallback={hit:"good",stay:"good",secure:"good",nearflip:"hit",chase:"hit",bust:"bad",flip:"good",rescue:"good",unlucky:"bad","bust.other":"bustOther",watch:"watch",attack:"block",assist:"assist",forced:"hit","forced.stay":"stay"};
+ const legacyKey={"bust.other":"bustOther"};
+ let speechSeq=0;
+ function say(i,key,target=null,force=false,eventId=null){
+  if(guest||!players[i]||person(i)||players[i].remote)return false;
+  const other=target===null?null:players[target]?.characterId,oldKey=legacyKey[key]||key;
+  const opts={eventId:eventId??++speechSeq,...(target!==null&&target!==i?{targetSeat:target}:{}),...(fallback[key]?{fallback:fallback[key]}:{})};
+  const now=Date.now();
+  if(!ctx.dialogue?.say&&!force&&lastSpeech[i]&&now-lastSpeech[i].time<1800)return false;
+  // Never bypass v2 suppression with a second legacy call.
+  const t=ctx.dialogue?.say?ctx.dialogue.say(i,key,opts):((other&&target!==i?ctx.say?.(i,"flip7."+oldKey+"."+other):null)||ctx.say?.(i,oldKey)||(fallback[key]&&fallback[key]!==oldKey?ctx.say?.(i,fallback[key]):null));
+  if(!t)return false;
+  if(!ctx.dialogue?.say&&!force&&lastSpeech[i]?.text===t&&now-lastSpeech[i].time<8500)return false;
   lastSpeech[i]={text:t,time:now};speech[i]=t;speaker=name(i);line=t;speechLog.unshift(speaker+" : "+t);speechLog=speechLog.slice(0,35);
   clearTimeout(speechTimers[i]);speechTimers[i]=setTimeout(()=>{delete speech[i];render()},ctx.readMs?.(t)||3500);if(host)net.note("say",{seat:i,t});return true;
  }
- function observe(i,key){if(guest)return;const others=players.filter(p=>!person(p.seat)&&!p.remote&&p.seat!==i),target=players[i]?.characterId;
+ function observe(i,key,eventId){if(guest)return;const others=players.filter(p=>!person(p.seat)&&!p.remote&&p.seat!==i),target=players[i]?.characterId;
   const related=others.filter(p=>target&&((p.allySeats||[]).some(a=>a.seat===i)||(p.rivalSeats||[]).includes(i)));
-  const pool=related.length?related:others.filter(p=>(key==="watch"?p.traits?.bluff:p.traits?.aggression)>=5);if(!pool.length||!related.length&&Math.random()>.25)return;
-  const p=pool[Math.floor(Math.random()*pool.length)],old=[speaker,line];if(say(p.seat,key,i)){reaction=speaker+" : "+line;[speaker,line]=old}
+  const rest=others.filter(p=>!related.includes(p)),pool=related.length?related:rest;
+  if(!pool.length)return;
+  const p=pool[Math.floor(Math.random()*pool.length)],old=[speaker,line];if(say(p.seat,key,i,false,eventId)){reaction=speaker+" : "+line;[speaker,line]=old}
+ }
+ function greetingTarget(i){
+  const p=players[i];const related=players.filter(o=>o.seat!==i&&!person(o.seat)&&!o.remote&&((p.allySeats||[]).some(a=>a.seat===o.seat)||(p.rivalSeats||[]).includes(o.seat)||["fern:frieren","fern:stark","stark:fern","hitori:ryo","hitori:kita","ryo:hitori","ryo:kita","kita:hitori","yukiteru:yuno","shinchan:yunseo","yunseo:shinchan","usagi:chiikawa","usagi:hachiware","hachiware:usagi","chiikawa:usagi","eren:levi","eren:mikasa"].includes(p.characterId+":"+o.characterId)));
+  return related.length?related[Math.floor(Math.random()*related.length)].seat:null;
+ }
+ function actionSpeech(e,eventId){
+  if(e.type!=="action"||!e.card||!Number.isInteger(e.target))return false;
+  const t=e.card.t, key=e.card.k==="m"?"effect.modifier":t==="chance"?(e.target===e.seat?"effect.chance":"assist"):["one","three","four"].includes(t)?"effect.draw":["freeze","swap","steal","discard"].includes(t)?"effect."+t:null;
+  return key?say(e.seat,key,e.target===e.seat?null:e.target,false,eventId):false;
  }
  async function scene(n,o){try{await fx.play(n,o)}catch{}}
- async function animate(e){const i=e.seat;decision=e.msg;let voiced=false;
-  if(e.type==="bust"){voiced=say(i,"bust",null,true);observe(i,"bustOther")}
-  if(e.type==="flip")voiced=say(i,"flip",null,true);
-  if(e.type==="block")voiced=say(i,"good",null,true);
-  if(e.type==="draw"&&i!==human&&s.players[i]&&F7.count(s.players[i])>=5&&s.players[i].status!=="bust")observe(i,"watch");
+ async function animate(e){const i=e.seat;decision=e.msg;let voiced=false;const eventId=++speechSeq;
+  if(e.type==="bust"){voiced=say(i,"bust",null,true,eventId);observe(i,"bust.other",eventId)}
+  else if(e.type==="flip")voiced=say(i,"flip",null,true,eventId);
+  else if(e.type==="block")voiced=say(i,"rescue",null,true,eventId);
+  else if(e.type==="loss")voiced=say(i,"unlucky",null,true,eventId);
+  else if(e.type==="action")voiced=actionSpeech(e,eventId);
+  else if(e.type==="stay"&&e.msg.includes("강제 종료"))voiced=say(i,"forced.stay",null,false,eventId);
+  else if(e.type==="draw"&&s.players[i]?.status!=="bust"&&["zero","lucky"].includes(e.card?.t))voiced=say(i,e.card.t,null,false,eventId);
   if(!voiced&&!speech[i]){speaker=i>=0?name(i):"딜러";line=e.msg}render();
   const seat=el('[data-seat="'+i+'"]')||root,to=el('[data-seat="'+e.target+'"]')||seat;
   if(e.type==="draw")await scene("draw",{from:el(".f7-pile"),to:seat.querySelector('[data-id="'+e.card.id+'"]')||el(".f7-last"),power:1});
@@ -190,10 +212,14 @@ function mount(container,ctx){
  }
  function schedule(){clearTimeout(tick);if(guest||dead||busy||!s||s.over||s.between)return;const ms=legalMoves(s),i=currentSeat(s);if(s.pending&&person(i))return;tick=setTimeout(()=>{
   if(guest||dead||busy||s.pending&&person(i))return;const p=players[i];const c=ms.length===1?{move:ms[0],reason:"forced"}:botChoose(s,p?.traits,ctx.rng,{seat:i,rivalSeats:p?.rivalSeats,allySeats:p?.allySeats});
-  if(s.pending&&!person(i)){let k=c.reason;if(k==="stay"&&s.players[i].total+F7.score(s.players[i],s.mode)>=200)k="secure";if(k==="hit"&&F7.count(s.players[i])===6)k="nearflip";if(k==="attack"&&c.move.j===i)k="good";
-   const target=c.move.j!==undefined&&c.move.j!==i?c.move.j:null;
-   if(s.pending.t!=="turn"||k==="chase"||c.move.t==="stay"||F7.count(s.players[i])>=4||Math.random()<.15)say(i,k,target);
-   decision=s.pending.t==="turn"?(c.move.t==="hit"?"HIT · 한 장 더":"STAY · 멈춤")+(c.info?.urgent?" · 역전 필요":""):"특수 카드 선택";if(s.pending.t==="turn"&&c.move.t==="hit"&&F7.count(s.players[i])>=5)observe(i,"watch");render();
+  if(s.pending&&!person(i)){const turn=s.pending.t==="turn",eid=++speechSeq;
+   // Use the actual move, not the AI's reason (e.g. random, forced, attack).
+   if(turn){
+    const k=c.move.t==="stay"?(s.players[i].total+F7.score(s.players[i],s.mode)>=200?"secure":"stay"):ms.length===1?"forced":F7.count(s.players[i])===6?"nearflip":c.info?.urgent?"chase":"hit";
+    if(k!=="hit"||F7.count(s.players[i])>=4||Math.random()<.35)say(i,k,null,false,eid);
+    if(c.move.t==="hit"&&F7.count(s.players[i])>=5)observe(i,"watch",eid);
+   }else if(s.pending.t==="bonus"&&c.move.j!==i)say(i,"attack",c.move.j,false,eid);
+   decision=turn?(c.move.t==="hit"?"HIT · 한 장 더":"STAY · 멈춤")+(c.info?.urgent?" · 역전 필요":""):"특수 카드 선택";render();
    tick=setTimeout(()=>perform(c.move),delay(250));
   }else perform(c.move);
  },delay(s.pending?220:65))}
@@ -202,7 +228,7 @@ function mount(container,ctx){
   if(b.hasAttribute("data-back")){first=null;render();return}if(b.dataset.first!==undefined){first=+b.dataset.first;render();return}
   if(b.dataset.m!==undefined&&((s.between&&!guest)||s.pending?.i===human)){const m=legalMoves(s)[+b.dataset.m];if(m)perform(m)}
  });
- function startGame(mode){if(guest||s)return;s=newGame({players:players.map(p=>({...p,remote:host?remote(p.seat):!!p.remote})),options:{mode},rng:ctx.rng});if(host){s.netStep=0;const p=players.find(p=>p.remote&&!remote(p.seat));if(p)s.disconnected=p.seat}initBoard();save();for(const p of players)if(!person(p.seat)&&!p.remote)say(p.seat,"start",null,true);render();schedule()}
+ function startGame(mode){if(guest||s)return;s=newGame({players:players.map(p=>({...p,remote:host?remote(p.seat):!!p.remote})),options:{mode},rng:ctx.rng});if(host){s.netStep=0;const p=players.find(p=>p.remote&&!remote(p.seat));if(p)s.disconnected=p.seat}initBoard();save();for(const p of players)if(!person(p.seat)&&!p.remote)say(p.seat,"start",greetingTarget(p.seat),true);render();schedule()}
  function guestSpeech(d){if(!d||!Number.isInteger(d.seat)||!players[d.seat]||typeof d.t!=="string")return;const i=d.seat,t=d.t.slice(0,200);speech[i]=t;speaker=name(i);line=t;speechLog.unshift(speaker+" : "+t);speechLog=speechLog.slice(0,35);clearTimeout(speechTimers[i]);speechTimers[i]=setTimeout(()=>{delete speech[i];render()},ctx.readMs?.(t)||3500);render()}
  async function drainGuest(){if(guestPlaying||dead)return;guestPlaying=true;render();try{while(guestEvents.length&&!dead){const events=guestEvents.shift();for(const e of events){if(dead)return;await animate(e)}}}finally{guestPlaying=false;if(!dead){render();if(guestEnd)complete()}}}
  function guestView(v,rev){if(dead||lost||!v||rev<guestRev)return;if(rev>guestRev){waiting=false;notice="";}guestRev=rev;if(v.lobby){if(!s)panel.textContent="방장이 게임 모드를 고르는 중…";return}const old=s;s=v;if(!old||old.mode!==v.mode)initBoard();if(!old||old.pending?.t!==v.pending?.t||old.pending?.i!==v.pending?.i||old.netStep!==v.netStep)first=null;if(v.netStep>guestStep){guestStep=v.netStep;if(v.events?.length)guestEvents.push(v.events.slice());}render();drainGuest()}
