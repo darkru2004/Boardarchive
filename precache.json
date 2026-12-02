@@ -1,5 +1,5 @@
 {
- "build": "5e401b8718",
+ "build": "639b4464bf",
  "at": "2026-12-02",
  "files": [
   "./",
@@ -24,6 +24,7 @@
   "core/storage.js",
   "data/achievements.json",
   "data/characters.json",
+  "data/dialogue/games/flash-point.json",
   "data/dialogue/games/flip7.json",
   "data/dialogue/games/nothanks.json",
   "data/dialogue/profiles.json",
