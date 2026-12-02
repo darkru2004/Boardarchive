@@ -25,7 +25,8 @@
   "sealed",
   "project-l",
   "flash-point",
-  "embalming-girl"
+  "embalming-girl",
+  "onirim"
  ],
  "characters": [
   "rapi",
@@ -587,6 +588,16 @@
    "back": 1,
    "corpse": 1,
    "bg": 1
+  },
+  "onirim": {
+   "frame": 1,
+   "location": 5,
+   "door": 5,
+   "special": 4,
+   "tower": 4,
+   "denizen": 8,
+   "back": 1,
+   "bg": 1
   }
  },
  "text": {
@@ -671,6 +682,7 @@
   "sealed": 1,
   "project-l": 1,
   "flash-point": 1,
-  "embalming-girl": 1
+  "embalming-girl": 1,
+  "onirim": 1
  }
 }
