@@ -671,7 +671,7 @@ function result(s){const r=engine(s).result;if(!r)throw Error('not finished');re
 const roles=Object.keys(EG.DATA);
 const labels={action:'카드를 고르고 사용 방법을 선택해.',target:'대상을 선택해.',exchange:'교환할 카드 선택',alien_signal:'조사에 어떤 신호를 보낼까?',recover_used:'회수할 특기 선택',lady_return:'반환할 카드 선택',news_pass:'전달할 카드 선택',home_give:'조합에 넣을 카드 선택',emb_slot:'조합 카드 위치 선택',sus_from:'의혹을 가져올 대상',sus_slot:'옮길 의혹 위치',sus_to:'의혹을 보낼 대상'};
 // Public-only dramatic events. No private hand, observation, score or AI intent.
-function publicDialogueEvents(log,from=0){
+function publicDialogueEvents(log,from=0,profiles=[]){
  const out=[];
  const add=(seat,key,eventId,targetSeat,reply=false)=>out.push({seat,key,eventId,...(targetSeat===undefined?{}:{targetSeat}),reply});
  for(let i=from;i<log.length;i++){
@@ -682,7 +682,10 @@ function publicDialogueEvents(log,from=0){
    add(e.actor,counter?'counter':'accuse',id,e.target);
    const attackers=new Set(past.filter(x=>x.kind==='sus'&&x.target===e.target).map(x=>x.actor));attackers.add(e.actor);
    const contributed=past.some(x=>x.kind==='emb'&&x.actor===e.target);
-   add(e.target,attackers.size>=2?'defend.pile':contributed?'defend.contrib':'defend',id,e.actor,true);
+   const tr=profiles[e.target]?.traits;
+   // A public, character-driven taunt. It is intentionally NOT linked to owning the alien.
+   const bait=attackers.size>=2&&tr&&!tr.random&&((tr.bluff??0)>=6||(tr.risk??0)>=8)&&((i+e.target)%3!==0);
+   add(e.target,bait?'defend.bait':attackers.size>=2?'defend.pile':contributed?'defend.contrib':'defend',id,e.actor,true);
   }else if(e.kind==='skill')add(e.actor,['talent','discipline','library'].includes(e.type)?'investigate':'skill',id);
   else if(e.kind==='exchange')add(e.actor,'exchange',id,e.target);
   else if(e.kind==='emb_remove'||e.kind==='emb_swap')add(e.player,'emb.change',id);
@@ -711,8 +714,8 @@ function mount(container,ctx){
  const content=document.createElement('div');content.className='eg-content';root.append(content);
  const fx=ctx.fx?.scope?.(root);let s=ctx.resumeState?clone(ctx.resumeState):newGame({players:ctx.players,rng:ctx.rng});
  // Seat relationships are supplied by the archive; keep master skill boosts as provided.
- s.cast=castFor(ctx.players); const human=ctx.players.findIndex(p=>p.human);let timer=null,replyTimer=null,dead=false,paused=false,selected=null,finished=false,revealStage=0,fastSpeech=false;
- let speech=Array.isArray(s.speechHistory)?s.speechHistory.filter(x=>x&&typeof x.text==='string'&&Number.isInteger(x.seat)).slice(-80):[];s.speechHistory=speech;const bubbles=new Map();
+ s.cast=castFor(ctx.players); const human=ctx.players.findIndex(p=>p.human);let timer=null,replyTimer=null,dead=false,paused=false,selected=null,finished=false,revealStage=engine(s).result?Math.max(0,Math.min(2,Number(s.revealStage)||0)):0,fastSpeech=false;
+ let speech=Array.isArray(s.speechHistory)?s.speechHistory.filter(x=>x&&typeof x.text==='string'&&Number.isInteger(x.seat)).slice(-80):[];if(revealStage<2)speech=speech.filter(x=>!String(x.eventId).startsWith('result:'));s.speechHistory=speech;const bubbles=new Map();
  const el=(tag,cl='',txt)=>{let e=document.createElement(tag);if(cl)e.className=cl;if(txt!==undefined)e.textContent=txt;return e;};
  const button=(txt,fn,cl='')=>{let e=el('button','eg-btn '+cl,txt);e.type='button';e.onclick=fn;return e;};
  const panel=(title)=>{let e=el('section','eg-panel');if(title)e.append(el('h3','',title));return e;};
@@ -745,12 +748,12 @@ function mount(container,ctx){
    if(node){node.replaceChildren();if(b&&b.until>Date.now())node.append(utterance(b.row,'eg-bubble'));}
   }
   const stage=root.querySelector('.eg-talk-feed');
-  if(stage){stage.replaceChildren();for(const row of speech.slice(-8).reverse())stage.append(utterance(row));if(!speech.length)stage.append(el('p','eg-muted','아직 공개 발언이 없습니다.'));}
+  if(stage){stage.replaceChildren();for(const row of speech.slice(-80).reverse())stage.append(utterance(row));if(!speech.length)stage.append(el('p','eg-muted','아직 공개 발언이 없습니다.'));}
  }
  function save(){if(!dead&&!finished)ctx.autosave?.(clone(s));}
  function publicTalk(from){
   clearTimeout(replyTimer);replyTimer=null;
-  const g=engine(s),events=publicDialogueEvents(g.public,from);
+  const g=engine(s),events=publicDialogueEvents(g.public,from,s.cast);
   const order={counter:0,accuse:0,exchange:1,'emb.change':1,investigate:2,emb:3,locked:4,skill:5};
   const primary=events.filter(x=>!x.reply).sort((a,b)=>(order[a.key]??9)-(order[b.key]??9));
   let spoken=false;for(const e of primary){if(say(e)){spoken=true;break;}}
@@ -763,7 +766,7 @@ function mount(container,ctx){
  function finalTalk(){const r=engine(s).result;for(const e of resultDialogueEvents(r,s.n).sort((a,b)=>Number(r.winners.includes(b.seat))-Number(r.winners.includes(a.seat))))say(e);}
  function advanceReveal(){
   if(dead||finished||!engine(s).result||revealStage>=2)return;
-  revealStage++;if(revealStage===2){clearTimeout(replyTimer);finalTalk();}
+  revealStage++;s.revealStage=revealStage;if(revealStage===2){clearTimeout(replyTimer);finalTalk();}
   draw();save();
   if(revealStage===1)fx?.play('reveal',{els:[...root.querySelectorAll('.eg-seat')],text:'감금 판정'});
   else{fx?.play('reveal',{els:[...root.querySelectorAll('.eg-result-role')],text:'최종 정체 공개'});const won=engine(s).result.winners.includes(human);fx?.play(won?'win':'lose',{el:root.querySelector('.eg-handpanel'),text:won?'승리':'패배'});}
