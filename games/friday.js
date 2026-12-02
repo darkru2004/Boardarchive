@@ -495,7 +495,7 @@ function mountFriday(self, container, ctx) {
   // ----- 그림: 번호를 보존하고 비어 있는 슬롯만 기본 카드로 대체 -----
   const ART = {}; for (const g of Object.keys(ART_N)) { const a = ctx.artAt ? ctx.artAt(g) : ctx.art ? ctx.art(g) : []; ART[g] = Array.isArray(a) ? a : []; }
   const made = new Set(); let styleArt = null;
-  const imgCls = (g, i) => { const k = `fr-im-${g}-${i}`; if (!made.has(k)) { made.add(k); styleArt.append(`.g-friday .${k},.g-friday .fr-stack.${k}{background-image:url("${ART[g][i]}")}`); } return k; };
+  const imgCls = (g, i) => { const k = `fr-im-${g}-${i}`; if (!made.has(k)) { made.add(k); styleArt.append(`.g-friday.${k},.g-friday .${k},.g-friday .fr-stack.${k}{background-image:url("${ART[g][i]}")}`); } return k; };
 
   container.innerHTML = `<style>${CSS}</style><style class="fr-art"></style>
     <div class="g-friday" style="--acc:${th.accent || '#f0b24a'};--tb:${th.table || '#14566b'};--tb2:${th.table2 || '#0a2f3d'}">
@@ -623,7 +623,7 @@ function mountFriday(self, container, ctx) {
           const status = removed ? '제거 예약' : f.down[c.u] ? '파괴됨' : f.used[c.u] ? '사용 완료' : usable.has(c.u) ? AB_KO[ab] : ab ? AB_KO[ab] : '기본';
           return `<div class="fr-handcard ${removed ? 'fr-removed' : ''} ${tgt.has(c.u) ? 'fr-target' : ''}">${faceHTML(c, `${tgt.has(c.u) ? 'tgt' : ''} ${detail === c.u ? 'sel' : ''}`)}<div class="fr-cardinfo"><b class="${value < 0 ? 'negative' : value > 0 ? 'positive' : ''}">${valTxt(value)}</b>${usable.has(c.u) ? `<button data-a="ability" data-id="${c.u}" class="fr-ability">${esc(status)}</button>` : `<span>${esc(status)}</span>`}</div></div>`;
         }).join('');
-        const empty = cls === 'left' ? Math.min(3,Math.max(0, f.free-arr.length)) : 0;
+        const empty = cls === 'left' && s.phase === 'fight' ? Math.min(3,freeLeftNow()) : 0;
         const slots = Array.from({length:empty},()=>'<span class="fr-slot" aria-hidden="true">무료</span>').join('');
         return `<div class="fr-row ${cls}"><div class="fr-rl">${label}</div><div class="fr-cards">${cards+slots || '<span class="fr-empty">아직 카드가 없습니다</span>'}</div></div>`;
       };
