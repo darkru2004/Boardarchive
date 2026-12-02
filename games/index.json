@@ -4275,14 +4275,14 @@
       "id": "qwixx",
       "file": "qwixx.js",
       "name": "퀵스",
-      "version": "0.5.0",
-      "compatVersion": 2,
+      "version": "0.6.0",
+      "compatVersion": 3,
       "players": {
         "min": 2,
         "max": 5
       },
       "minutes": 15,
-      "desc": "기본판 · Mixx 색상/숫자 · Big Points. 흰색 주사위 합으로 모두 체크하고 내 차례에는 유색 조합을 추가 선택.",
+      "desc": "기본판 · Mixx 색상/숫자 · Big Points · Double A/B. 주사위 합으로 점수판을 채우세요.",
       "theme": {
         "accent": "#e9bb42",
         "table": "#213949",
