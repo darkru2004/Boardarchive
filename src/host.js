@@ -12,7 +12,8 @@ import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core
 
 // 이어하기(자동 저장) 슬롯 이름. meta.autosave가 있는 게임만 쓴다. 판이 끝나면 지운다.
 export const AUTO_SLOT = 'auto';
-import { linesFor, activeOnly, pairLinesFor } from '../core/characters.js';
+import { activeOnly } from '../core/characters.js';
+import { makeDialogue, loadDialoguePack } from '../core/dialogue.js';
 import { h, avatar, modal, toast, dieSvg, ornament, bubbles } from './ui.js';
 import { makeFx } from './fx.js';
 import { makeBgm, bgmPrefs } from './bgm.js';
@@ -72,6 +73,8 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   const leave = () => { bgm.destroy(); if (netHost) netHost.close(); if (instance && instance.destroy) instance.destroy(); document.body.classList.remove('playing'); return app.goHome(); };
 
   let strings = {}; try { strings = await loadText(app.storage, entry.id); } catch { /* 없으면 대체 문장 */ }
+  const dialoguePack = await loadDialoguePack(entry, app.characters.map(c => c.id));
+  const dialogue = makeDialogue({ gameId: entry.id, players, lookup: id => app.lookup(id), pack: dialoguePack });
   const ctx = {
     gameId: entry.id,
     compat: compatInfo(entry),                // 대전 호환 정보 {gameId, version, compatVersion, protocolVersion} — Wi-Fi 대전 세션에 그대로 넘긴다
@@ -89,15 +92,8 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     art: group => artList(app, entry.id, group),   // 사용자가 올린 일러스트 주소 배열(없으면 [])
     artAt: group => artSlots(app, entry.id, group),   // 번호 그대로(빈 칸 null): artAt('cards')[n-1] = n번 그림. 100장 넘는 그룹·일부만 넣은 경우용
     text: textFor(strings),                   // 원작 문구(자산 JSON): ctx.text('키', '직접 쓴 요약') — 없으면 요약을 그대로
-    say: (seat, key) => {
-      const p = players[seat];
-      if (p.human || p.remote) return null;
-      const card = app.lookup(p.characterId);
-      const pair = pairLinesFor(card, players.filter(q => q.seat !== seat && !q.human && !q.remote).map(q => q.characterId), key);   // 같은 판의 특정 캐릭터에게 하는 대사
-      const own = linesFor(card, entry.id, key);
-      const arr = pair.length && (!own.length || Math.random() < 0.5) ? pair : own;
-      return arr.length ? arr[Math.floor(Math.random() * arr.length)] : null;
-    },
+    say: dialogue.legacy,                      // 기존 게임의 호출 방식 유지
+    dialogue: { say: dialogue.say },           // v2: 공개 이벤트 + 대상 + 발언 정책
     // 이어하기: 게임이 수를 둘 때마다 상태를 저장하고(autosave), 다음에 '이어하기'로 열면 resumeState로 돌려준다
     resumeState: resume && resume.data ? resume.data.state : null,
     autosave: auto ? (state => { if (!finished) saveCampaign(app.storage, { gameId: entry.id, slot: AUTO_SLOT, gameVersion: mod.meta.version, compatVersion, saveSchema: mod.meta.autosave.schema || 1, data: { state, seats, difficulty } }).catch(() => {}); }) : null,
