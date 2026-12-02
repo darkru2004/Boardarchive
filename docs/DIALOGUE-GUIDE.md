@@ -7,6 +7,32 @@
 원본: `data/characters.json` (실력·성향·관계·공용/기존 대사), `data/dialogue/profiles.json` (연기 지침).
 대사 작성 전에 두 파일을 함께 읽는다.
 
+## 제작 파이프라인 (2026-12-02)
+대사 작성 자체는 개발방 AI가 수행한다. 도구는 API 없이 이벤트 명세, 분량 계획, 주문서, 추가 병합, 자동 검수를 처리한다. 실행 중 게임은 기존 JSON 선택 엔진만 사용한다.
+
+- 명세: `tools/dialogue-events/<gameId>.json` (현재 플립 7·노땡스·플래시 포인트의 기존 팩 기준, 우노는 신규 제작 예정).
+- 게임 실제 규칙/코드에서 이벤트와 공개 사실을 확인해 `meaning`, `trigger`, `publicFacts`, `forbidden`, `target`, `priority`, `minLines`, `pairs`를 작성. 관계형 항목은 실제 사건의 상대 및 기존 관계/대사로 근거를 남긴다. 빈 pairs 허용. 순수 솔로·중단 게임은 제외.
+- 희귀 사건은 1~2개, 자주 보이는 핵심 사건은 2~4개/인 권장. 모든 게임 1,000개 강제 금지. 기존 팩의 minLines는 현재 보유량을 보존하는 기준이며 품질 보완 시 상향 가능하다.
+- 작업 중 기존 대사를 삭제하거나 기존 정책/관계를 변경하지 않는다. 중간 JSON은 tools/dialogue-work 아래에 보관하고 앱에서 읽지 않는다.
+
+```sh
+node tools/dialogue.mjs status
+node tools/dialogue.mjs plan uno
+# tools/dialogue-work/uno/orders.json: 인물 4명 단위 작성 요청
+# AI가 orders.json의 requests와 outputContract에 맞춰 batch-1.json 등을 작성
+node tools/dialogue.mjs merge uno tools/dialogue-work/uno/draft.json tools/dialogue-work/uno/batch-1.json
+# 중단 후 plan 재실행: 이미 채운 문장을 제외하고 남은 요청만 재생성
+node tools/dialogue.mjs plan uno
+node tools/dialogue.mjs check uno tools/dialogue-work/uno/draft.json
+node tools/dialogue.mjs audit flip7
+node tests/dialogue-authoring.test.mjs
+```
+
+- 자동 검사: 런타임 스키마, 전체 활성 명단, 이벤트 정책 및 최소 문장 수, 승인된 상대, 같은 칸 내 구두점만 다른 중복, 초과/중복 병합, 버전 불일치. 3인 이상 같은 사건에서 유사 문장(구두점/공백 정규화)과 40자 초과는 경고이며, 일부 감탄사는 합리적 예외다.
+- **출시 게이트(수동)**: 자동 검사 통과 후 실제 문장 의미·캐릭터성·비공개 정보·호칭·반복을 읽고 검수한다. 실제 게임 호출 매핑과 Wi-Fi 표시, 게임 시뮬레이션 검증 후에만 draft를 런타임 경로로 복사하고 index 등록/버전 갱신 및 build를 실행한다. 도구는 자동 게시하지 않는다. 합성 검사 문장이나 주문서 자체를 런타임에 넣지 않는다.
+- 병렬 개발방은 각 게임의 독립 명세/팩만 수정한다. 공용 index와 precache 수정 직전 최신 파일을 다시 읽고 해당 게임 항목만 변경한다.
+- 순수 Node 실행이 불가능한 환경에서는 동일한 authoring 모듈 함수를 실행해 검사할 수 있지만 CLI·파일 입출력 미실행 여부를 명시한다.
+
 ## 게임 등록
 1. 게임의 공개 이벤트를 정의한다. 사건 ID는 게임 내에서 고정하며 기존 ID를 재사용하지 않는다.
 2. `data/dialogue/games/<gameId>.json`에 아래 규격의 팩을 만들고, `games/index.json` 해당 게임에 `"dialoguePack": true`를 추가한다.
