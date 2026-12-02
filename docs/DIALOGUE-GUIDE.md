@@ -2,7 +2,7 @@
 
 ## 상태
 `core/dialogue.js` 및 방장/손님 ctx 연결 완료. 기존 게임 호출은 호환 유지.
-이 단계는 엔진만 제공하며 아직 게임별 v2 대사 팩은 등록하지 않는다.
+첫 시범 팩: 플립 7 v0.4.1 (`data/dialogue/games/flip7.json`). 20명 × 29개 상황, 일반 대사 752개 + 관계형 96개. 기본판·WITH A VENGEANCE·BRUTAL 공용. 실제 카드 효과의 자기/상대 대상 구분, 실제 HIT/STAY 선택, 주요 결과 이벤트에 연결. 노땡스 및 나머지 게임은 순차 전환 예정.
 원본: `data/characters.json` (실력·성향·관계·공용/기존 대사), `data/dialogue/profiles.json` (연기 지침).
 대사 작성 전에 두 파일을 함께 읽는다.
 
