@@ -38,6 +38,7 @@ export function guestCtx({ session, entry, players, fx = null, avatar = null, ar
     art: art || (() => []),
     artAt: artAt || (() => []),               // 번호 그대로의 그림 칸(빈 칸 null) — 없으면 기본 그래픽
     text: (k, d) => d,
+    dialogue: { say: () => null },             // v2 역시 방장의 note('say')만 표시
     say: () => null,                           // 캐릭터 대사는 방장 쪽에서 정해 note('say')로 온다
     resumeState: null, autosave: null, clearAutosave: null, campaign: null,
     net: session,
