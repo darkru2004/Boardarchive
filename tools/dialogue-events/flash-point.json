@@ -1,0 +1,381 @@
+{
+  "schemaVersion": 1,
+  "gameId": "flash-point",
+  "status": "adopted",
+  "events": {
+    "dispatch": {
+      "target": "none",
+      "priority": "normal",
+      "fallback": [
+        "start"
+      ],
+      "meaning": "구조팀 출동",
+      "trigger": "dispatch",
+      "publicFacts": [
+        "구조팀 출동"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "rescue": {
+      "target": "none",
+      "priority": "high",
+      "fallback": [
+        "good"
+      ],
+      "meaning": "구조된 피해자 수 증가",
+      "trigger": "react: after.rescued>before.rescued",
+      "publicFacts": [
+        "구조된 피해자 수 증가"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "extinguish": {
+      "target": "none",
+      "priority": "ambient",
+      "fallback": [
+        "good"
+      ],
+      "meaning": "불길과 화재 칸 감소",
+      "trigger": "react: ext/gun/fire 및 flames,fireCells 감소",
+      "publicFacts": [
+        "불길과 화재 칸 감소"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "discover": {
+      "target": "none",
+      "priority": "normal",
+      "fallback": [
+        "good"
+      ],
+      "meaning": "공개된 피해자 정보 증가",
+      "trigger": "react: known 증가",
+      "publicFacts": [
+        "공개된 피해자 정보 증가"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "falsealarm": {
+      "target": "none",
+      "priority": "ambient",
+      "fallback": [
+        "bad"
+      ],
+      "meaning": "오인 신고 확인",
+      "trigger": "react: falseCount 증가",
+      "publicFacts": [
+        "오인 신고 확인"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "heal": {
+      "target": "none",
+      "priority": "normal",
+      "fallback": [
+        "good"
+      ],
+      "meaning": "치료 완료",
+      "trigger": "react: heal 및 healed 증가",
+      "publicFacts": [
+        "치료 완료"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "hazard": {
+      "target": "none",
+      "priority": "normal",
+      "fallback": [
+        "good"
+      ],
+      "meaning": "위험물 제거",
+      "trigger": "react: dispose 및 haz 감소",
+      "publicFacts": [
+        "위험물 제거"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "command": {
+      "target": "required",
+      "priority": "ambient",
+      "fallback": [
+        "good"
+      ],
+      "meaning": "실제 팀원에게 이동·운반 지시",
+      "trigger": "react: command 및 허용 sub.k, 대상 crew seat",
+      "publicFacts": [
+        "실제 팀원에게 이동·운반 지시",
+        "실제 사건 대상 또는 시작 시 동석자만"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정"
+      ],
+      "minLines": 1,
+      "pairs": [
+        {
+          "speaker": "yuno",
+          "target": "yukiteru",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "yukiteru",
+          "target": "yuno",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "frieren",
+          "target": "fern",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "frieren",
+          "target": "stark",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "fern",
+          "target": "frieren",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "fern",
+          "target": "stark",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "stark",
+          "target": "frieren",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "stark",
+          "target": "fern",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "levi",
+          "target": "erwin",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "levi",
+          "target": "eren",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "levi",
+          "target": "mikasa",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "eren",
+          "target": "levi",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "eren",
+          "target": "mikasa",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "mikasa",
+          "target": "eren",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "mikasa",
+          "target": "levi",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "erwin",
+          "target": "levi",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "shinchan",
+          "target": "yunseo",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "hachiware",
+          "target": "chiikawa",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "hachiware",
+          "target": "usagi",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "yunseo",
+          "target": "shinchan",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "hitori",
+          "target": "ryo",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "hitori",
+          "target": "kita",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "ryo",
+          "target": "hitori",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "ryo",
+          "target": "kita",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "kita",
+          "target": "hitori",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "kita",
+          "target": "ryo",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        }
+      ]
+    },
+    "damage": {
+      "target": "none",
+      "priority": "normal",
+      "fallback": [
+        "bad"
+      ],
+      "meaning": "건물 피해 증가",
+      "trigger": "react: end 및 damage 증가",
+      "publicFacts": [
+        "건물 피해 증가"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "loss": {
+      "target": "none",
+      "priority": "high",
+      "fallback": [
+        "bad"
+      ],
+      "meaning": "피해자 손실",
+      "trigger": "react: lost 증가",
+      "publicFacts": [
+        "피해자 손실"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "win": {
+      "target": "none",
+      "priority": "high",
+      "fallback": [
+        "win"
+      ],
+      "meaning": "팀 구조 성공",
+      "trigger": "react: result 구조 성공",
+      "publicFacts": [
+        "팀 구조 성공"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "lose": {
+      "target": "none",
+      "priority": "high",
+      "fallback": [
+        "lose"
+      ],
+      "meaning": "팀 구조 실패",
+      "trigger": "react: 그 외 result",
+      "publicFacts": [
+        "팀 구조 실패"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    }
+  }
+}
