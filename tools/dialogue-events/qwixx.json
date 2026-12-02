@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "gameId": "qwixx",
+  "status": "adopted",
+  "events": {
+    "mark": {
+      "target": "none",
+      "priority": "ambient",
+      "meaning": "실제 체크 반영",
+      "trigger": "act() after public resolution: mark",
+      "publicFacts": [
+        "실제 체크 반영"
+      ],
+      "forbidden": [
+        "미반영 선택",
+        "숨은 정보·미래 결과 단정"
+      ],
+      "minLines": 2,
+      "pairs": [],
+      "fallback": [
+        "good"
+      ]
+    },
+    "pass": {
+      "target": "none",
+      "priority": "ambient",
+      "meaning": "공용 또는 유색 행동 패스 반영",
+      "trigger": "act() after public resolution: pass",
+      "publicFacts": [
+        "공용 또는 유색 행동 패스 반영"
+      ],
+      "forbidden": [
+        "미반영 선택",
+        "숨은 정보·미래 결과 단정"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "lock": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "자신의 마지막 숫자 체크 및 잠금 반영",
+      "trigger": "act() after public resolution: lock",
+      "publicFacts": [
+        "자신의 마지막 숫자 체크 및 잠금 반영"
+      ],
+      "forbidden": [
+        "미반영 선택",
+        "숨은 정보·미래 결과 단정"
+      ],
+      "minLines": 1,
+      "pairs": [],
+      "fallback": [
+        "good"
+      ]
+    },
+    "penalty": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "자신의 벌점 1회 증가",
+      "trigger": "act() after public resolution: penalty",
+      "publicFacts": [
+        "자신의 벌점 1회 증가"
+      ],
+      "forbidden": [
+        "미반영 선택",
+        "숨은 정보·미래 결과 단정"
+      ],
+      "minLines": 1,
+      "pairs": [],
+      "fallback": [
+        "bad"
+      ]
+    },
+    "win": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "최종 공동 또는 단독 1위",
+      "trigger": "act() after public resolution: win",
+      "publicFacts": [
+        "최종 공동 또는 단독 1위"
+      ],
+      "forbidden": [
+        "미반영 선택",
+        "숨은 정보·미래 결과 단정"
+      ],
+      "minLines": 1,
+      "pairs": [],
+      "fallback": [
+        "win"
+      ]
+    },
+    "lose": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "최종 1위 아님",
+      "trigger": "act() after public resolution: lose",
+      "publicFacts": [
+        "최종 1위 아님"
+      ],
+      "forbidden": [
+        "미반영 선택",
+        "숨은 정보·미래 결과 단정"
+      ],
+      "minLines": 1,
+      "pairs": [],
+      "fallback": [
+        "lose"
+      ]
+    }
+  }
+}

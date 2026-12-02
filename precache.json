@@ -1,6 +1,6 @@
 {
- "build": "cf397380bb",
- "at": "2026-12-03",
+ "build": "8bfd57eb49",
+ "at": "2026-12-02 15:50",
  "files": [
   "./",
   "README.md",
@@ -28,6 +28,7 @@
   "data/dialogue/games/flash-point.json",
   "data/dialogue/games/flip7.json",
   "data/dialogue/games/nothanks.json",
+  "data/dialogue/games/qwixx.json",
   "data/dialogue/profiles.json",
   "games/6-nimmt.js",
   "games/agentdecker.js",
@@ -47,6 +48,7 @@
   "games/point-salad.js",
   "games/project-l.js",
   "games/qoc.js",
+  "games/qwixx.js",
   "games/regicide-inferno.js",
   "games/regicide.js",
   "games/sealed.js",

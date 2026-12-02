@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import game,{score,pop} from '../games/qwixx.js';
+import {contractCheck} from '../core/runner.js';
+import {parseCharacters} from '../core/characters.js';
+import {makeRng} from '../core/rng.js';
+import {validateDialoguePack} from '../core/dialogue.js';
+const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
+const cs=parseCharacters(read('data/characters.json')).characters;
+const entry=read('games/index.json').games.find(x=>x.id==='qwixx');
+assert.deepEqual(validateDialoguePack(read('data/dialogue/games/qwixx.json'),'qwixx',cs.map(x=>x.id)),[]);
+let rng=makeRng(1),s=game.newGame({players:[{seat:0,human:true},{seat:1}],rng});s.active=0;s.phase='white';s.dice=[6,6,1,1,1,1];s.players.forEach(p=>p.rows[0]=31);game.applyMove(s,{type:'mark',r:0,i:10},rng);assert.equal(s.locked,0);assert.equal(s.players[0].rows[0],31);game.applyMove(s,{type:'mark',r:0,i:10},rng);assert.equal(s.locked,1);assert.equal(score(s.players[0]),28);assert.equal(score(s.players[1]),28);
+const r=contractCheck(game,entry,cs,{games:200,seed:122});console.log(JSON.stringify(r,null,2));assert.equal(r.ok,true);
