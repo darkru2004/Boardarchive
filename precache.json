@@ -1,6 +1,6 @@
 {
- "build": "244075111a",
- "at": "2026-12-02 13:20",
+ "build": "7eac534349",
+ "at": "2026-12-02 14:43",
  "files": [
   "./",
   "README.md",
@@ -30,6 +30,7 @@
   "data/dialogue/profiles.json",
   "games/6-nimmt.js",
   "games/agentdecker.js",
+  "games/embalming-girl.js",
   "games/exploding-kittens.js",
   "games/flash-point.js",
   "games/flip7.js",
