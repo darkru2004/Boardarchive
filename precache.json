@@ -1,5 +1,5 @@
 {
- "build": "71a5e9419c",
+ "build": "bc9d2b6b8f",
  "at": "2026-12-02",
  "files": [
   "./",
@@ -28,6 +28,7 @@
   "games/6-nimmt.js",
   "games/agentdecker.js",
   "games/exploding-kittens.js",
+  "games/flash-point.js",
   "games/flip7.js",
   "games/friday.js",
   "games/index.json",
