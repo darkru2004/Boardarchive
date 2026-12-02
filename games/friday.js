@@ -452,7 +452,7 @@ function abScore(ab) { return { life1: 1, life2: 2, card1: 3, card2: 4, destroy:
 
 // ───────────────────────── 모듈 ─────────────────────────
 const game = {
-  meta: { id: 'friday', name: '프라이데이', version: '1.2.0', players: { min: 1, max: 1 }, minutes: 25, campaign: null, autosave: { schema: 1 } },
+  meta: { id: 'friday', name: '프라이데이', version: '1.3.0', players: { min: 1, max: 1 }, minutes: 25, campaign: null, autosave: { schema: 1 } },
   newGame,
   currentSeat: s => s.humanSeat,
   isOver: s => s.over,
@@ -470,7 +470,7 @@ const game = {
 export default game;
 
 // ───────────────────────── 화면 ─────────────────────────
-const ART_N = { start: 5, aging: 11, haz: 30, know: 30, pirate: 10, step: 3, back: 1, 'start-full': 5, 'aging-full': 11, 'haz-full': 30 };
+const ART_N = { start: 5, aging: 11, haz: 30, know: 30, pirate: 10, step: 3, back: 1, 'start-full': 5, 'aging-full': 11, 'haz-full': 30, 'haz-back': 1, 'aging-back': 1 };
 const LEVEL_INFO = [
   ['레벨 1', '기본 규칙. 처음이라면 여기서. (생명 20+예비 2, 노화 카드 10장)'],
   ['레벨 2', '시작 더미에 노화 카드 1장이 섞여 있어요.'],
@@ -530,14 +530,14 @@ function mountFriday(self, container, ctx) {
     const k = halfHTML('know',i,fightHalf({t:'K',d:i}),!knowledge);
     return knowledge ? k+h : h+k;
   }
-  function faceHTML(c, cls = '', attrs = '') {
+  function faceHTML(c, cls = '', attrs = '', preview = false) {
     const g = c.t === 'S' ? 'start' : c.t === 'A' ? 'aging' : 'know', i = c.d;
-    const f = s && s.fight, st = f ? ` ${f.down[c.u] ? 'down' : ''} ${f.used[c.u] ? 'used' : ''} ${f.dbl[c.u] ? 'dbl' : ''}` : '';
+    const f = !preview && s && s.fight, st = f ? ` ${f.down[c.u] ? 'down' : ''} ${f.used[c.u] ? 'used' : ''} ${f.dbl[c.u] ? 'dbl' : ''}` : '';
     let body;
     if (c.t === 'K') body = dualBody(i,true);
     else if (ART[g+'-full'][i]) body = fullBody(g+'-full',i);
     else body = halfHTML(g,i,fightHalf(c)) + `<div class="fr-half fr-legacy-panel"><span>${c.t === 'A' ? '노화 카드' : '시작 카드'}</span><b>${esc(nameOf(c))}</b><small>${c.t === 'A' ? '제거 비용 2' : '제거 비용 1'}</small></div>`;
-    return `<div class="fr-c fr-portrait k${c.t}${st} ${cls}" data-u="${c.u}" aria-label="${esc(nameOf(c))} ${valTxt(valOf(c))}" ${attrs}>${body}${st.includes('dbl') ? '<i class="fr-x2">×2</i>' : ''}</div>`;
+    return `<div class="fr-c fr-portrait k${c.t}${st} ${cls}" ${preview ? '' : `data-u="${c.u}"`} aria-label="${esc(nameOf(c))} ${valTxt(valOf(c))}" ${attrs}>${body}${st.includes('dbl') ? '<i class="fr-x2">×2</i>' : ''}</div>`;
   }
   function hazHTML(i, cls = '', attrs = '') {
     return `<div class="fr-c fr-portrait kH ${cls}" aria-label="${esc(HAZARDS[i].n)}" ${attrs}>${dualBody(i,false)}</div>`;
@@ -552,18 +552,37 @@ function mountFriday(self, container, ctx) {
 
   // ----- 화면 -----
   function pileHTML(label, count, kind) {
-    const back = kind === 'rob' && count > 0 && ART.back[0] ? ' ' + imgCls('back', 0) : '';
-    return `<span class="fr-pile fr-pile-${kind} ${count ? '' : 'empty'}" title="${label} ${count}장"><i class="fr-stack${back}" aria-hidden="true"></i><span class="fr-plabel">${label}<b>${count}</b></span></span>`;
+    const g = kind === 'haz' && ART['haz-back'][0] ? 'haz-back' : kind === 'aging' && ART['aging-back'][0] ? 'aging-back' : 'back';
+    let face = '';
+    if (count > 0) {
+      if (kind === 'disc') face = faceHTML(s.robDisc[s.robDisc.length-1], 'fr-pile-face', '', true);
+      else if (kind === 'hdisc') face = hazHTML(s.hazDisc[s.hazDisc.length-1], 'fr-pile-face');
+      else if (ART[g][0]) face = `<div class="fr-pile-back ${imgCls(g,0)}"></div>`;
+      else face = `<div class="fr-pile-back fr-fallback-back"><span>${kind === 'rob' ? 'ROBINSON' : kind === 'haz' ? 'DANGER' : 'AGING'}</span></div>`;
+    }
+    return `<button type="button" class="fr-pile fr-pile-${kind} ${count ? 'has-cards' : 'empty'}" data-a="pile" data-pile="${kind}" aria-label="${label} ${count}장"><span class="fr-stack">${face}<b class="fr-count">${count}</b></span><span class="fr-plabel">${label}</span></button>`;
+  }
+  function rackHTML() {
+    return `<div class="fr-piles">${pileHTML('뽑기',s.rob.length,'rob')}${pileHTML('버림',s.robDisc.length,'disc')}${pileHTML('위험',s.hazDeck.length,'haz')}${pileHTML('위험 버림',s.hazDisc.length,'hdisc')}${pileHTML('노화',s.aging.length,'aging')}</div>`;
+  }
+  function openPile(kind) {
+    const piles = {rob:['뽑기 더미',s.rob],disc:['버림 더미',s.robDisc],haz:['위험 더미',s.hazDeck],hdisc:['위험 버림 더미',s.hazDisc],aging:['노화 더미',s.aging]};
+    const row = piles[kind]; if (!row) return;
+    const [label,arr] = row, top = arr[arr.length-1];
+    const face = !arr.length ? '' : kind === 'disc' ? faceHTML(top,'big','',true) : kind === 'hdisc' ? hazHTML(top,'big') : '';
+    const g = kind === 'haz' && ART['haz-back'][0] ? 'haz-back' : kind === 'aging' && ART['aging-back'][0] ? 'aging-back' : 'back';
+    const back = arr.length && !face ? `<div class="fr-c fr-img fr-back big ${ART[g][0] ? imgCls(g,0) : 'fr-fallback-back'}"></div>` : '';
+    openOv(`<h3 class="fr-ft">${label} · ${arr.length}장</h3>${face || back ? `<div class="fr-dcard">${face || back}</div>` : ''}<p class="fr-fs">${!arr.length ? '비어 있습니다.' : face ? '맨 위에 공개된 버림 카드입니다.' : '뒤집힌 카드의 내용은 공개하지 않습니다.'}</p>`);
   }
   const stepArtHTML = () => ART.step[s.step] && s.pirateNo < 0 && s.phase !== 'pchoose' ? `<i class="fr-step-art ${imgCls('step',s.step)}" aria-hidden="true"></i>` : '<i class="fr-step-dot"></i>';
   const stepTxt = () => (s.pirateNo >= 0 || s.phase === 'pchoose' ? '해적전' : STEP_KO[s.step] + ' 단계');
   function drawHud() {
     if (!s) { hud.innerHTML = ''; return; }
     const sc = s.pirateNo >= 0 || s.phase === 'pchoose' ? '#8ecdf5' : SC[s.step];
-    hud.innerHTML = `<button class="fr-step" data-a="stage" style="--sc:${sc}" title="단계 카드 보기">${stepArtHTML()}${stepTxt()}<small>Lv${s.level}</small></button>
+    root.dataset.phase = s.phase;
+    hud.innerHTML = `<div class="fr-status"><button class="fr-step" data-a="stage" style="--sc:${sc}" title="단계 카드 보기">${stepArtHTML()}${stepTxt()}<small>Lv${s.level}</small></button>
       <span class="fr-life" data-a="life"><b>♥ ${s.life}</b><small>예비 ${s.reserve}</small></span>
-      <span class="fr-piles">${pileHTML("뽑기", s.rob.length, "rob")}${pileHTML("버림", s.robDisc.length, "disc")}${pileHTML("위험", s.hazDeck.length, "haz")}${pileHTML("위험 버림", s.hazDisc.length, "hdisc")}${pileHTML("노화", s.aging.length, "aging")}</span>
-      <span class="fr-tb"><button data-a="rules">규칙</button><button data-a="log">기록</button></span>`;
+      <span class="fr-tb"><button data-a="rules">규칙</button><button data-a="log">기록</button></span></div>${rackHTML()}`;
   }
   function gaugeHTML() {
     const f = s.fight, e = evalFight(s), pct = Math.max(0, Math.min(100, e.need > 0 ? (e.total / e.need) * 100 : 100));
@@ -595,6 +614,10 @@ function mountFriday(self, container, ctx) {
       const row = (label, arr, cls) => `<div class="fr-row ${cls}"><div class="fr-rl">${label}</div><div class="fr-cards">${arr.map(c => faceHTML(c, `${tgt.has(c.u) ? 'tgt' : ''} ${detail === c.u ? 'sel' : ''}`)).join('') || '<span class="fr-empty">없음</span>'}</div></div>`;
       const fl = freeLeftNow();
       h += row(`무료 칸 <small>${f.left.length}/${f.free}${fl === 0 && f.left.length < f.free ? ' · 멈춤!' : ''}</small>`, f.left, 'left') + row(`생명으로 뽑은 카드 <small>${f.right.length}장</small>`, f.right, 'right') + '</section></div>';
+    }
+    // The selected pirate pair is already public at setup; show the table's future opponents during the hazard selection.
+    if (ph === 'choose' || ph === 'single') {
+      h += `<div class="fr-preview"><div class="fr-preview-stage" data-a="stage"><div class="fr-preview-label">현재 단계</div><div class="fr-stage-tile ${ART.step[s.step] ? imgCls('step',s.step) : 'fr-stage-fallback'}" style="--sc:${SC[s.step]}">${ART.step[s.step] ? '' : `<b>${STEP_KO[s.step]}</b><small>${s.step+1} / 3</small>`}</div></div><div class="fr-preview-pirates"><div class="fr-preview-label">최후의 상대 · ${s.beaten}/2</div><div class="fr-preview-pair">${s.pirates.map(i=>pirHTML(i,'fr-preview-card')).join('')}</div></div></div>`;
     }
     main.innerHTML = h;
   }
@@ -722,6 +745,7 @@ function mountFriday(self, container, ctx) {
       const k = a.dataset.a; fx.sfx('tap');
       if (k === 'close') return closeOv();
       if (k === 'rules') return openRules();
+      if (k === 'pile' && s) return openPile(a.dataset.pile);
       if (k === 'stage' && s) { const show = s.pirateNo < 0 && s.phase !== 'pchoose' && ART.step[s.step]; return openOv(`<h3 class="fr-ft">${stepTxt()}</h3>${show ? `<div class="fr-stage-detail ${imgCls('step',s.step)}"></div>` : ''}<p class="fr-fs">${s.pirateNo >= 0 || s.phase === 'pchoose' ? '해적 2명을 이기면 탈출합니다.' : '현재 단계의 색에 해당하는 위험값을 적용합니다.'}</p>`); }
       if (k === 'log') return openLog();
       if (k === 'life') return say(`생명 ${s.life} · 예비 ${s.reserve} (+생명 능력은 예비에서 가져와요)`, 'info');
@@ -974,5 +998,73 @@ const CSS = `
   .g-friday .fr-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
   .g-friday .fr-legacy-panel small{font-size:9px}
   .g-friday .fr-step .fr-step-art{width:18px;height:25px}
+}
+
+/* v1.3 — tabletop rack instead of tiny HUD icons */
+.g-friday .fr-hud{display:flex;flex-direction:column;align-items:stretch;padding:0;gap:0;overflow:visible}
+.g-friday .fr-status{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 46px 6px 10px;min-width:0}
+.g-friday .fr-status .fr-step{min-width:0}
+.g-friday .fr-status .fr-life{flex-shrink:0}
+.g-friday .fr-status .fr-tb{flex-shrink:0}
+.g-friday .fr-piles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;justify-items:center;gap:8px;padding:10px 10px 8px;width:100%;border-top:1px solid #ffffff18;background:linear-gradient(180deg,#081f2b50,#102f3d80)}
+.g-friday .fr-pile{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;min-width:0;border:0;padding:0;background:transparent;cursor:pointer}
+.g-friday .fr-stack{width:min(100%,clamp(46px,14.6cqw,112px));aspect-ratio:5/7;position:relative;display:block;border:1px solid #afc0c677;border-radius:5px;background:#0b2029!important;box-shadow:2px 2px 0 #b2c1c5,4px 4px 0 #253945,5px 5px 0 #788b92;overflow:visible}
+.g-friday .fr-pile.empty .fr-stack{opacity:1;box-shadow:none;border:1px dashed #9eb2bb70;background:#071e2860!important}
+.g-friday .fr-pile-back,.g-friday .fr-stack .fr-pile-face{position:absolute;inset:0;width:100%;height:100%;border-radius:4px;overflow:hidden;aspect-ratio:auto;background-size:contain;background-position:center;background-repeat:no-repeat;box-shadow:none}
+.g-friday .fr-stack .fr-pile-face{pointer-events:none}
+.g-friday .fr-fallback-back{background:repeating-linear-gradient(135deg,#304c5c 0 7px,#20343e 7px 14px);display:grid;place-items:center;text-align:center}
+.g-friday .fr-pile-haz .fr-fallback-back{background:repeating-linear-gradient(135deg,#7c7542 0 7px,#434523 7px 14px)}
+.g-friday .fr-pile-aging .fr-fallback-back{background:repeating-linear-gradient(135deg,#674977 0 7px,#3c2b4b 7px 14px)}
+.g-friday .fr-fallback-back span{font-size:clamp(7px,1.8cqw,12px);font-weight:700;color:#fff;overflow-wrap:anywhere}
+.g-friday .fr-count{position:absolute;right:-4px;bottom:-4px;z-index:2;min-width:24px;height:24px;padding:0 4px;display:grid;place-items:center;border:1px solid #dce5e6aa;border-radius:7px;background:#10242f;color:#fff;font:700 15px/1 var(--fd,system-ui);box-shadow:0 2px 4px #0008}
+.g-friday .fr-plabel{display:block;font-size:clamp(10px,2.8cqw,15px);text-align:center;line-height:1.2;color:#d9e5e7;white-space:nowrap}
+.g-friday .fr-pile.empty .fr-count{color:#b1bfc1;background:#263d46}
+.g-friday .fr-stack .fr-half-name,.g-friday .fr-stack .fr-half-ability,.g-friday .fr-stack .fr-half-free,.g-friday .fr-stack .fr-half-dots,.g-friday .fr-stack .fr-legacy-panel small{display:none}
+.g-friday .fr-stack .fr-half-value{width:17px;font-size:11px;left:3px;bottom:3px}
+.g-friday .fr-stack .fr-legacy-panel{font-size:8px;gap:1px;padding:2px}
+.g-friday .fr-stack .fr-legacy-panel b{font-size:8px}
+.g-friday .fr-preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:12px;align-items:end;margin:14px auto 0;width:100%;padding:10px;border:1px solid #ffffff20;border-radius:10px;background:#061a2440}
+.g-friday .fr-preview-stage{display:grid;justify-items:center;gap:6px;cursor:pointer}
+.g-friday .fr-preview-label{font-size:12px;line-height:1.25;color:#c8d7dc;font-weight:700;text-align:center;margin-bottom:5px}
+.g-friday .fr-stage-tile{width:min(100%,72px);aspect-ratio:5/7;border-radius:5px;background-size:contain;background-position:center;background-repeat:no-repeat;box-shadow:0 2px 4px #0008}
+.g-friday .fr-stage-fallback{background:linear-gradient(145deg,#17303d,#0a1e28);border:2px solid var(--sc);display:grid;align-content:center;justify-items:center;gap:3px;color:#fff}
+.g-friday .fr-stage-fallback b{color:var(--sc);font-size:14px}
+.g-friday .fr-stage-fallback small{font-size:10px}
+.g-friday .fr-preview-pirates{min-width:0}
+.g-friday .fr-preview-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center}
+.g-friday .fr-preview-pair .fr-c{width:100%;max-width:220px}
+.g-friday .fr-preview-pair .fr-css .fr-ab{font-size:9px;padding:1px 3px}
+.g-friday .fr-preview-pair .fr-pchip{display:none}
+.g-friday .fr-main[data-phase="choose"],.g-friday .fr-main[data-phase="single"]{display:flex;flex-direction:column;justify-content:safe center}
+.g-friday .fr-main[data-phase="choose"] .fr-offer,.g-friday .fr-main[data-phase="single"] .fr-offer{flex-shrink:0}
+.g-friday .fr-main[data-phase="choose"] .fr-preview,.g-friday .fr-main[data-phase="single"] .fr-preview{flex-shrink:0}
+.g-friday .fr-main[data-phase="choose"] .fr-opt,.g-friday .fr-main[data-phase="single"] .fr-opt{min-width:0}
+.g-friday[data-phase="fight"] .fr-stack,.g-friday[data-phase="lose"] .fr-stack{width:min(100%,clamp(38px,11cqw,83px))}
+.g-friday[data-phase="fight"] .fr-piles,.g-friday[data-phase="lose"] .fr-piles{padding-top:6px;padding-bottom:6px}
+@container (min-width:760px){
+  .g-friday .fr-status{padding:7px 52px 7px 18px}
+  .g-friday .fr-piles{grid-template-columns:repeat(5,minmax(0,1fr));max-width:1050px;align-self:center;padding:12px 24px;gap:22px;border:1px solid #ffffff14;border-radius:12px;margin-bottom:8px}
+  .g-friday .fr-stack{width:min(100%,clamp(64px,8.5cqw,140px))}
+  .g-friday .fr-count{min-width:30px;height:30px;font-size:20px}
+  .g-friday .fr-preview{max-width:720px}
+  .g-friday .fr-stage-tile{width:min(100%,100px)}
+  .g-friday .fr-preview-pair{justify-items:center}
+  .g-friday .fr-main[data-phase="choose"] .fr-offer .fr-c.fr-portrait,.g-friday .fr-main[data-phase="single"] .fr-offer .fr-c.fr-portrait{width:min(100%,calc(38dvh * 5 / 7))}
+}
+@container (max-width:759px){
+  .g-friday .fr-status{padding:5px 42px 5px 8px;gap:5px}
+  .g-friday .fr-piles{gap:6px;padding:8px 9px 7px}
+  .g-friday .fr-stack{width:min(100%,clamp(43px,15.8cqw,90px))}
+  .g-friday .fr-count{font-size:14px;min-width:22px;height:22px}
+  .g-friday .fr-preview{padding:7px;gap:8px;margin-top:10px}
+  .g-friday .fr-stage-tile{width:min(100%,57px)}
+  .g-friday .fr-preview-label{font-size:11px}
+  .g-friday .fr-main[data-phase="choose"] .fr-offer .fr-c.fr-portrait,.g-friday .fr-main[data-phase="single"] .fr-offer .fr-c.fr-portrait{width:min(100%,calc(36dvh * 5 / 7))}
+}
+@media (max-height:650px){
+  .g-friday .fr-preview{display:none}
+  .g-friday .fr-stack{width:min(100%,42px)}
+  .g-friday .fr-piles{padding:4px 8px}
+  .g-friday .fr-main[data-phase="choose"],.g-friday .fr-main[data-phase="single"]{justify-content:flex-start}
 }
 `;
