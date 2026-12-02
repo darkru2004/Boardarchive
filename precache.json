@@ -1,6 +1,6 @@
 {
- "build": "8bfd57eb49",
- "at": "2026-12-02 15:50",
+ "build": "0883921290",
+ "at": "2026-12-02 15:58",
  "files": [
   "./",
   "README.md",
@@ -45,6 +45,7 @@
   "games/nothanks-revival.js",
   "games/nothanks.js",
   "games/onirim.js",
+  "games/patchwork.js",
   "games/point-salad.js",
   "games/project-l.js",
   "games/qoc.js",
