@@ -1,0 +1,490 @@
+{
+  "schemaVersion": 1,
+  "gameId": "nothanks",
+  "status": "adopted",
+  "events": {
+    "pass": {
+      "target": "none",
+      "priority": "ambient",
+      "chance": 0.24,
+      "meaning": "칩 하나를 지불해 거부",
+      "trigger": "dialogueEvent: pass 기본",
+      "publicFacts": [
+        "칩 하나를 지불해 거부"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정",
+        "비공개 보유 칩 수"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "wait": {
+      "target": "none",
+      "priority": "ambient",
+      "chance": 0.55,
+      "meaning": "카드를 넘기며 기다림",
+      "trigger": "dialogueEvent: pass, reason wait",
+      "publicFacts": [
+        "카드를 넘기며 기다림"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정",
+        "비공개 보유 칩 수"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "assist": {
+      "target": "optional",
+      "priority": "normal",
+      "meaning": "다음 자리 동료에게 유리한 카드를 넘김",
+      "trigger": "dialogueEvent: pass, 실제 다음 자리 동료 및 marginal<=0",
+      "publicFacts": [
+        "다음 자리 동료에게 유리한 카드를 넘김",
+        "실제 사건 대상 또는 시작 시 동석자만"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정",
+        "비공개 보유 칩 수"
+      ],
+      "minLines": 2,
+      "pairs": [
+        {
+          "speaker": "yuno",
+          "target": "yukiteru",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "frieren",
+          "target": "fern",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "frieren",
+          "target": "stark",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "fern",
+          "target": "frieren",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "fern",
+          "target": "stark",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "stark",
+          "target": "fern",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "stark",
+          "target": "frieren",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "levi",
+          "target": "erwin",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "levi",
+          "target": "eren",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "mikasa",
+          "target": "eren",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "erwin",
+          "target": "levi",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "chiikawa",
+          "target": "hachiware",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "hachiware",
+          "target": "chiikawa",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        },
+        {
+          "speaker": "kita",
+          "target": "ryo",
+          "minLines": 1,
+          "reason": "실제 사건 대상에 대한 기존 관계형 반응"
+        }
+      ]
+    },
+    "free": {
+      "target": "none",
+      "priority": "normal",
+      "meaning": "카드 자체 벌점 증가 없는 연속 획득",
+      "trigger": "dialogueEvent: take, marginal=0",
+      "publicFacts": [
+        "카드 자체 벌점 증가 없는 연속 획득"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정",
+        "비공개 보유 칩 수"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "bridge": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "연속 구간 연결 또는 확장으로 벌점 감소",
+      "trigger": "dialogueEvent: take, marginal<0",
+      "publicFacts": [
+        "연속 구간 연결 또는 확장으로 벌점 감소"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정",
+        "비공개 보유 칩 수"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "deal": {
+      "target": "none",
+      "priority": "normal",
+      "meaning": "칩이 붙어 받을 만한 조건",
+      "trigger": "dialogueEvent: take, pot>0 및 d-pot<=0 또는 card<=7,pot>=2,d-pot<=4",
+      "publicFacts": [
+        "칩이 붙어 받을 만한 조건"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정",
+        "비공개 보유 칩 수"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "reserve": {
+      "target": "none",
+      "priority": "normal",
+      "meaning": "칩을 확보하는 획득",
+      "trigger": "dialogueEvent: take, reason reserve 및 pot>0",
+      "publicFacts": [
+        "칩을 확보하는 획득"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정",
+        "비공개 보유 칩 수"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "block": {
+      "target": "none",
+      "priority": "normal",
+      "meaning": "다른 사람에게 넘기지 않으려 획득",
+      "trigger": "dialogueEvent: take, reason block",
+      "publicFacts": [
+        "다른 사람에게 넘기지 않으려 획득"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정",
+        "비공개 보유 칩 수"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "take": {
+      "target": "none",
+      "priority": "ambient",
+      "chance": 0.24,
+      "meaning": "일반 카드 획득",
+      "trigger": "dialogueEvent: take 기본",
+      "publicFacts": [
+        "일반 카드 획득"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정",
+        "비공개 보유 칩 수"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "bad": {
+      "target": "none",
+      "priority": "normal",
+      "meaning": "카드-칩 기준 14점 이상 손해",
+      "trigger": "dialogueEvent: take, d-pot>=14",
+      "publicFacts": [
+        "카드-칩 기준 14점 이상 손해"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정",
+        "비공개 보유 칩 수"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "start": {
+      "target": "optional",
+      "priority": "high",
+      "meaning": "게임 시작 인사",
+      "trigger": "mount 초기",
+      "publicFacts": [
+        "게임 시작 인사",
+        "실제 사건 대상 또는 시작 시 동석자만"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정",
+        "비공개 보유 칩 수"
+      ],
+      "minLines": 2,
+      "pairs": [
+        {
+          "speaker": "yuno",
+          "target": "yukiteru",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "yukiteru",
+          "target": "yuno",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "frieren",
+          "target": "fern",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "frieren",
+          "target": "stark",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "fern",
+          "target": "frieren",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "fern",
+          "target": "stark",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "stark",
+          "target": "fern",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "stark",
+          "target": "frieren",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "levi",
+          "target": "erwin",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "levi",
+          "target": "eren",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "eren",
+          "target": "mikasa",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "eren",
+          "target": "levi",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "mikasa",
+          "target": "eren",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "erwin",
+          "target": "levi",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "shinchan",
+          "target": "yunseo",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "chiikawa",
+          "target": "hachiware",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "chiikawa",
+          "target": "usagi",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "hachiware",
+          "target": "chiikawa",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "hachiware",
+          "target": "usagi",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "usagi",
+          "target": "chiikawa",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "usagi",
+          "target": "hachiware",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "yunseo",
+          "target": "shinchan",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "hitori",
+          "target": "ryo",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "hitori",
+          "target": "kita",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "ryo",
+          "target": "hitori",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "ryo",
+          "target": "kita",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "kita",
+          "target": "hitori",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        },
+        {
+          "speaker": "kita",
+          "target": "ryo",
+          "minLines": 1,
+          "reason": "실제 동석 인사"
+        }
+      ]
+    },
+    "win": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "최종 1위",
+      "trigger": "finish rank=1",
+      "publicFacts": [
+        "최종 1위"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정",
+        "비공개 보유 칩 수"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "lose": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "최종 최하위",
+      "trigger": "finish lastRank",
+      "publicFacts": [
+        "최종 최하위"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정",
+        "비공개 보유 칩 수"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "take.forced": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "칩 없이 강제 획득, 사적 사유는 숨김",
+      "trigger": "dialogueEvent: take, chips=0",
+      "publicFacts": [
+        "칩 없이 강제 획득, 사적 사유는 숨김"
+      ],
+      "forbidden": [
+        "숨은 덱·손패·개인 정보",
+        "실행되지 않은 결과나 확률 단정",
+        "비공개 보유 칩 수"
+      ],
+      "minLines": 2,
+      "pairs": []
+    }
+  }
+}
