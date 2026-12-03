@@ -38,7 +38,8 @@ function emitter() {
 // 방장 세션. guests: [{ seat, link }] (손님마다 연결 하나), viewFor: (state, seat) => 보이는 상태
 // players: 손님에게 알려 줄 자리 정보(이름·색·머리글자), compat: 내 호환 정보
 export function makeNetHost({ guests, viewFor, players, compat, options = null }) {
-  if (!Array.isArray(guests) || !guests.length) throw Error('손님이 없어요');
+  if (!Array.isArray(guests) || !guests.length || guests.length > 3) throw Error('손님은 1~3명까지예요.');
+  if (guests.some(g => !Number.isInteger(g.seat) || g.seat < 0 || !g.link) || new Set(guests.map(g => g.seat)).size !== guests.length || new Set(guests.map(g => g.link)).size !== guests.length) throw Error('손님 좌석 또는 연결이 중복되었어요.');
   if (typeof viewFor !== 'function') throw Error('이 게임은 Wi-Fi 대전을 지원하지 않아요(viewFor 없음)');
   const ev = emitter(), seats = new Map();   // seat → {link, ok, lost, off[]}
   ev.handlers = { move: new Set() };
@@ -48,7 +49,7 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
   const viewOf = seat => clone(viewFor(clone(last), seat));
   function push(seat) {
     const g = seats.get(seat); if (!g || !g.ok || g.lost) return;
-    if (!g.started) { g.started = true; send(g, 'start', { seat, players: pub, options }); }
+    if (!g.started) { if (!send(g, 'start', { seat, players: pub, options })) return; g.started = true; }
     if (last) send(g, 'view', { rev, view: viewOf(seat) });
     if (ended) send(g, 'end', { result: ended });
   }
@@ -101,7 +102,7 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
     note(type, data) { for (const g of seats.values()) if (g.ok && !g.lost) send(g, 'note', { type: String(type), data: data ?? null }); },
     end(result) { ended = clone(result); for (const seat of seats.keys()) push(seat); },
     on: ev.on,                                   // 'lost'(seat, why) · 'compat'(seat, check) · 'error'(e)
-    close(reason = 'leave') { if (!active) return; for (const g of seats.values()) { send(g, 'bye', { reason }); g.off.forEach(f => f()); } active = false; }
+    close(reason = 'leave') { if (!active) return; active = false; for (const g of seats.values()) { send(g, 'bye', { reason }); g.off.forEach(f => f()); g.link.close(); } }
   };
   return api;
 }
