@@ -76,3 +76,11 @@ export function kitManifest(theme) {
  if(!isTheme(theme))throw Error('invalid theme');
  return [...ROLE_IDS.map(id=>({id,key:themeKey(theme,id),type:ROLES[id].type})),...ICONS.map(id=>({id,key:iconKey(id),type:'icon'}))];
 }
+
+// Optional old pressed/off artwork is valid only for the exact legacy base scope.
+export function resolveKitButtonState(records,asset,id,state){
+ if(!asset?.legacy||!id.startsWith('button-')||!['down','off'].includes(state))return null;
+ const key=asset.key+'-'+state;
+ const rec=normalizeKitRecord(records?.get(key),id,{legacy:true});
+ return rec?{...rec,slices:asset.slices,d:asset.d,key,legacy:true}:null;
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { THEMES, ROLE_IDS, ICONS, kitManifest, isKitKey, parseKitKey, normalizeKitRecord, resolveKitAsset, themeFor, setThemePref, MAX_IMAGE_CHARS } from '../core/ui-kit.js';
+import { THEMES, ROLE_IDS, ICONS, kitManifest, isKitKey, parseKitKey, normalizeKitRecord, resolveKitAsset, resolveKitButtonState, themeFor, setThemePref, MAX_IMAGE_CHARS } from '../core/ui-kit.js';
 const png='data:image/png;base64,AAAA';
 const img=(n)=>({dataUrl:'data:image/png;base64,'+n});
 test('stable role counts and unique keys',()=>{assert.equal(ROLE_IDS.length,24);assert.equal(ICONS.length,24);assert.equal(new Set(THEMES.flatMap(t=>kitManifest(t).map(r=>r.key))).size,144)});
@@ -10,3 +10,5 @@ test('override precedence and partial fallback',()=>{const r=new Map([['skin:the
 test('actual card skin not reused for empty slots',()=>{const r=new Map([['skin:all:card',img('AAAA')]]);assert.equal(resolveKitAsset(r,'uno','classic','slot-card'),null)});
 test('common icons shared across all themes',()=>{const r=new Map([['skin:ui-common:icon-home',img('AAAA')]]);for(const t of THEMES)assert.equal(resolveKitAsset(r,'uno',t,'icon-home').key,'skin:ui-common:icon-home')});
 test('preferences are opt-in, scoped, and resettable',()=>{assert.equal(themeFor({},'uno'),null);let p=setThemePref({},'all','classic');assert.equal(themeFor(p,'uno'),'classic');p=setThemePref(p,'uno','off');assert.equal(themeFor(p,'uno'),null);assert.equal(themeFor(p,'skyjo'),'classic');p=setThemePref(p,'uno','mystic');assert.equal(themeFor(p,'uno'),'mystic');p=setThemePref(p,'uno','inherit');assert.equal(themeFor(p,'uno'),'classic')});
+
+test('legacy button states never cross scope or override new role artwork',()=>{const r=new Map([['skin:uno:button',img('AAAA')],['skin:all:button-down',img('BBBB')]]);const a=resolveKitAsset(r,'uno','classic','button-primary');assert.equal(resolveKitButtonState(r,a,'button-primary','down'),null);r.set('skin:uno:button-down',img('CCCC'));assert.equal(resolveKitButtonState(r,a,'button-primary','down').key,'skin:uno:button-down');r.set('skin:uno:button-primary',img('DDDD'));const b=resolveKitAsset(r,'uno','classic','button-primary');assert.equal(resolveKitButtonState(r,b,'button-primary','down'),null)});

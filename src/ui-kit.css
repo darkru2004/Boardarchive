@@ -96,3 +96,11 @@
 [data-ui-theme][data-ui-assets~="icon-eye"] [data-ui-icon="icon-eye"]{background-image:var(--uik-icon-eye-img);color:transparent}
 [data-ui-theme][data-ui-assets~="icon-log"] [data-ui-icon="icon-log"]{background-image:var(--uik-icon-log-img);color:transparent}
 [data-ui-theme][data-ui-assets~="icon-menu"] [data-ui-icon="icon-menu"]{background-image:var(--uik-icon-menu-img);color:transparent}
+[data-ui-theme][data-ui-assets~="button-normal-down"] [data-ui-role="button-normal"]:active:not(:disabled):not([aria-disabled="true"]):not(#_):not(#_){border-image-source:var(--uik-button-normal-down);filter:none}
+[data-ui-theme][data-ui-assets~="button-normal-off"] [data-ui-role="button-normal"]:is(:disabled,[aria-disabled="true"]):not(#_):not(#_){border-image-source:var(--uik-button-normal-off);filter:none}
+[data-ui-theme][data-ui-assets~="button-primary-down"] [data-ui-role="button-primary"]:active:not(:disabled):not([aria-disabled="true"]):not(#_):not(#_){border-image-source:var(--uik-button-primary-down);filter:none}
+[data-ui-theme][data-ui-assets~="button-primary-off"] [data-ui-role="button-primary"]:is(:disabled,[aria-disabled="true"]):not(#_):not(#_){border-image-source:var(--uik-button-primary-off);filter:none}
+[data-ui-theme][data-ui-assets~="button-secondary-down"] [data-ui-role="button-secondary"]:active:not(:disabled):not([aria-disabled="true"]):not(#_):not(#_){border-image-source:var(--uik-button-secondary-down);filter:none}
+[data-ui-theme][data-ui-assets~="button-secondary-off"] [data-ui-role="button-secondary"]:is(:disabled,[aria-disabled="true"]):not(#_):not(#_){border-image-source:var(--uik-button-secondary-off);filter:none}
+[data-ui-theme][data-ui-assets~="button-danger-down"] [data-ui-role="button-danger"]:active:not(:disabled):not([aria-disabled="true"]):not(#_):not(#_){border-image-source:var(--uik-button-danger-down);filter:none}
+[data-ui-theme][data-ui-assets~="button-danger-off"] [data-ui-role="button-danger"]:is(:disabled,[aria-disabled="true"]):not(#_):not(#_){border-image-source:var(--uik-button-danger-off);filter:none}

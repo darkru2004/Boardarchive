@@ -24,6 +24,16 @@ export async function uiLabView(app,root){
  }});
  controls.append(h('label',{},'게임 ',gameSel),h('label',{},'테마 ',themeSel),h('label',{},'폭 ',widthSel),h('label',{},over,'기존 사용자 스킨 우선'),
    h('button',{class:'btn small',onclick:()=>file.click()},'자산 JSON 설치'),file);
+ const decodeStatus=h('small',{'aria-live':'polite'});
+ const decode=h('button',{class:'btn small',onclick:async()=>{
+   const assets=lastKit?.assets;if(!assets?.size){decodeStatus.textContent='설치된 이미지가 없어요.';return;}
+   const checked=new Map();let ok=0,bad=[];
+   for(const [id,r] of assets){if(!checked.has(r.key)){try{const im=new Image();im.src=r.dataUrl;await im.decode();checked.set(r.key,im.naturalWidth>0&&im.naturalHeight>0);}catch{checked.set(r.key,false);}}
+     if(checked.get(r.key))ok++;else bad.push(id);}
+   decodeStatus.textContent='디코딩 '+ok+'/'+assets.size+(bad.length?' · 실패: '+bad.join(', '):' 통과');
+ }},'이미지 디코딩 검사');
+ let lastKit;
+ controls.append(decode,decodeStatus);
  const settings=h('div',{class:'uik-lab-tools'},h('label',{},'실제 게임 적용 ',prefSel),h('button',{class:'btn small go',onclick:async()=>{
    try{await saveUiKitPref(app,scope(),prefSel.value);draw();toast('저장했어요. 게임을 다시 열면 적용돼요.');}catch(err){toast(err.message);}
  }},'저장'));
@@ -35,7 +45,7 @@ export async function uiLabView(app,root){
    const saved=game==='all'?(prefs.default||'off'):(prefs.games?.[game]||'inherit');
    prefSel.replaceChildren(...(game==='all'?[]:[opt('inherit','공용 설정 따름',saved==='inherit')]),opt('off','기존 UI 유지',saved==='off'),...THEMES.map(t=>opt(t,t.toUpperCase(),saved===t)));
    preview.style.width=width+'px';preview.replaceChildren();
-   const kit=createUiKit(app,game,preview,{theme,overrides});
+   const kit=createUiKit(app,game,preview,{theme,overrides});lastKit=kit;decodeStatus.textContent='';
    const assetCount=kit.assets.size;
    info.textContent='합성 '+assetCount+'/48 · 미설치 CSS '+(48-assetCount)+' · 실제 설정 '+(themeFor(prefs,game)||'기존 UI')+' · 폭 '+width+'px';
    const row=(...nodes)=>h('div',{class:'uik-sample-row'},...nodes);

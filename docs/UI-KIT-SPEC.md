@@ -111,3 +111,10 @@ PART 1 제한: 전체 모듈 정적 검사 완료, 브라우저 실행 및 사�
 - Agent Decker의 기존 스킨, 게임별 테두리 두께, 경보 게이지, 팝업, 버튼 상태를 보존하고 새 UI KIT 전환 전후를 비교한다. 사용자 설치 이미지 자체는 저장소에 없을 수 있으므로 실기 또는 기존 JSON으로 확인한다. 기존 자산 우선 재활용, 불필요한 재제작 금지.
 - Flash Point는 레이아웃/정보 위계 기준으로 유지한다. Agent Decker는 이미지 프레임/버튼/재질/합성 기준, 두 게임을 상호 보완 기준으로 삼는다.
 - PART 2 호환성 파일럿 Agent Decker → PART 3 CLASSIC 아트 제작 → PART 4 킹도미노/패치워크/스플렌더는 유지. TACTICAL 신규 아트 제작 때 Agent Decker/Flash Point 비교 검수.
+
+## 7. PART 2 구현 및 품질 상향
+- 에이전트 데커는 최소 합격 기준, 최종 목표는 명확한 상위 품질. 신규 아트는 기존 에이전트 데커 복제가 아닌 5개 독자 테마. 아트 25, 통일성 20, 재질 15, 조화 15, 가독성/조작 15, 반응 10: 90/100 이상 + 비교 우위 + 회귀 통과. 실제 아트/실기 검수 이전에 점수 부여 금지.
+- 기본 비활성(opt-in): 설정 > 꾸미기 > UI LAB에서 공용/게임별 선택 저장. 미설치시 임시 CSS, 기존 UI 유지(off) 선택 가능. 신규 게임 ctx.ui 제공. Agent Decker는 기존 data-skin과 이벤트 그대로 유지하고 data-ui-role만 추가.
+- 신규 파일 core/ui-kit.js, src/ui-kit.js, src/ui-kit.css, src/ui-lab.js, tests/ui-kit.test.mjs. 기존 src/skin.js는 신규 자산 자동 트림 제외. 자산 JSON은 기존 gameId all 사용. skin:theme-<theme>:<role>, skin:ui-common:<icon>, skin:<game/all>:<role>. 9-slice metadata slices:[top,right,bottom,left] 단위 %, d CSS px. PNG/WebP, 입력 길이 상한 4MiB 문자열. legacy key 및 실제 카드 스킨 보존. 사용자 선택은 기기 설정, 기존 백업 정책 유지.
+- UI LAB에서 48종 역할/아이콘, 6개 가상 폭, 5개 테마, 사용자 오버라이드 전후, 버튼 상태, 모달 및 이미지 디코딩 검사. 실제 이미지 설치와 이미지 품질 검수는 PART 3 이후. UI LAB의 임시 CSS는 최종 아트가 아니다.
+- 게임 UI 및 WiFi 접속 창 scope 분리, 네트워크 로직 미변경. 초기 테마는 자동 적용하지 않음. 기존 게임들의 역할 태그 마이그레이션은 PART 4/8, 전체 브라우저/실기 회귀는 PART 5. 

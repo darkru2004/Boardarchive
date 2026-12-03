@@ -1,5 +1,6 @@
 // 아카이브 화면: Wi-Fi 방 만들기(자리 뽑기 안) · Wi-Fi 참가(홈). 연결은 src/netroom.js, 판 진행은 src/host.js.
 import { h, modal, toast } from './ui.js';
+import { applyUiKit, uiRole } from './ui-kit.js';
 import { hostRoom, joinRoom } from './netroom.js';
 import { makeNetGuest } from '../core/netplay.js';
 import { drawSeats } from '../core/seating.js';
@@ -9,12 +10,15 @@ import { launchGame, launchGuestGame } from './host.js';
 // games/index.json에 net이 있는 게임만 Wi-Fi 방을 만들 수 있다(게임 모듈의 meta.net·viewFor와 함께).
 export const netGame = entry => !!(entry && entry.net && entry.net.guests >= 1);
 
-function sheet(title, sub) {
+function sheet(app, gameId, title, sub) {
   const msg = h('div', { class: 'muted', id: 'netMsg', style: 'margin:8px 0;min-height:20px' }, sub || '');
   const body = h('div', { id: 'netBody' });
   const cancel = h('button', { class: 'btn grow', id: 'netCancel' }, '취소', h('small', {}, 'CANCEL'));
   const m = modal([h('div', { class: 'brand', style: 'font-size:28px' }, title, h('small', {}, 'Wi-Fi')), body, msg, h('div', { class: 'row', style: 'margin-top:12px' }, cancel)]);
   m.el.id = 'netSheet';
+  applyUiKit(app,gameId,m.el);
+  uiRole(m.el.querySelector('.sheetm'),'panel-modal');
+  uiRole(cancel,'button-secondary');
   return { m, msg, body, cancel };
 }
 
@@ -23,7 +27,7 @@ export function openHostRoom(app, entry, count, difficulty) {
   if (!netGame(entry) || count < 2) return toast('Wi-Fi는 2인 이상부터 가능해요.');
   const ctl = new AbortController();
   const seats = drawSeats({ characters: app.characters, count, rng: makeRng(), difficulty: difficulty || 'random', gameId: entry.id, guests: 1 });
-  const s = sheet('방 만들기', '방을 준비하고 있어요…');
+  const s = sheet(app,entry.id,'방 만들기', '방을 준비하고 있어요…');
   let closed = false;
   const stop = () => { if (closed) return; closed = true; ctl.abort(); s.m.close(); };
   s.cancel.onclick = stop;
@@ -43,9 +47,10 @@ export function openHostRoom(app, entry, count, difficulty) {
 // 손님: 방 번호 → 연결 → 방장이 보낸 자리·첫 화면을 받으면 게임 화면.
 export function openJoin(app) {
   const ctl = new AbortController();
-  const s = sheet('Wi-Fi 참가', '방장 기기에 보이는 6자리 번호를 넣어요.');
+  const s = sheet(app,'all','Wi-Fi 참가', '방장 기기에 보이는 6자리 번호를 넣어요.');
   const input = h('input', { id: 'netRoomInput', inputmode: 'numeric', maxlength: 6, placeholder: '000000', style: 'font-family:var(--fd);font-size:36px;letter-spacing:6px;text-align:center;width:100%;box-sizing:border-box;padding:8px' });
   const go = h('button', { class: 'btn go grow', id: 'netJoinGo' }, '참가', h('small', {}, 'JOIN'));
+  uiRole(go,'button-primary');
   s.body.replaceChildren(input, h('div', { class: 'row', style: 'margin-top:10px' }, go));
   let closed = false, busy = false;
   const stop = () => { if (closed) return; closed = true; ctl.abort(); s.m.close(); };
