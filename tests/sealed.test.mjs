@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import game,{validate,restore,themeFor,artRef,artURL,EXTRA_CASES,initial as makeState,createAdultLock,verifyAdultLock,validAdultLock} from '../games/sealed.js';
+import game,{validate,restore,themeFor,artRef,artURL,EXTRA_CASES,initial as makeState,createAdultLock,verifyAdultLock,validAdultLock,isDocumentCard,mountTable} from '../games/sealed.js';
 const initial=game.newGame();
 const checked=validate(initial.scenario);
 assert.equal(checked.ok,true);assert.equal(checked.states,49);assert.equal(checked.reachedCards,40);assert.equal(checked.dead,0);
@@ -35,3 +35,28 @@ assert.equal(await verifyAdultLock(null,'test-92381'),false);
 await assert.rejects(()=>createAdultLock('123'));
 const second=await createAdultLock('test-92381');assert.notEqual(second.salt,lock.salt);assert.notEqual(second.hash,lock.hash);
 console.log('SEALED v0.9: three cases, 600 extra simulated clears, adult lock test passed');
+
+// DOM event contract test: not a pixel-level browser layout test.
+const previousDocument=globalThis.document;
+try{
+ for(const sc of [game.newGame().scenario,...EXTRA_CASES]){
+  const dialog={innerHTML:'',open:false,showModal(){this.open=true},close(){this.open=false}};
+  const list={scrollTop:0};
+  const root={dataset:{},style:{setProperty(){}},innerHTML:'',listeners:{},querySelector(k){return k==='.sl-dialog'?dialog:k==='.sl-cards'?list:null},querySelectorAll(){return []},addEventListener(k,f){this.listeners[k]=f},remove(){}};
+  globalThis.document={createElement(){return root}};
+  const play=mountTable({replaceChildren(){}},{},sc),click=dataset=>root.listeners.click({target:{closest:()=>({dataset,disabled:false})}});
+  assert(root.innerHTML.includes(sc.artTheme==='noir'?'증거 테이블':'탐험 테이블'));
+  click({read:sc.cards.find(c=>!play.getState().revealed.includes(c.id)).id});assert.equal(dialog.open,false);
+  while(!play.getState().finished){
+   const before=play.getState(),move=game.legalMoves(before)[0];assert(move);
+   click({board:move.id});click({read:move.id});assert(dialog.open);assert(dialog.innerHTML.includes('sl-reader-body'));click({closeReader:''});assert.deepEqual(play.getState(),before);
+   if(move.type==='open')click({act:'open'});else{for(const id of move.inputs)click({board:id});click({act:'combine'});}
+   const after=play.getState();assert.equal(after.history.length,before.history.length+1);
+   if(sc.cards.some(c=>after.revealed.includes(c.id)&&!after.retired.includes(c.id)&&isDocumentCard(sc,c)))assert(root.innerHTML.includes('sl-doc-thumb'));
+  }
+  assert.equal(play.getState().revealed.length,sc.cards.length);play.destroy();
+ }
+}finally{if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;}
+console.log('SEALED v0.9.2 UI event contract and read-only enlargement OK');
+
+for(const sc of [game.newGame().scenario,...EXTRA_CASES]){let s=makeState(sc);while(!game.isOver(s)){const move=game.legalMoves(s)[0];if(move.type==='combine'){const before=JSON.stringify(s);assert.equal(game.applyMove(s,{...move,inputs:move.inputs.map(()=>move.id)}),false);assert.equal(JSON.stringify(s),before);}assert(game.applyMove(s,move));}}
