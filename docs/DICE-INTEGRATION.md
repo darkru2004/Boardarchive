@@ -6,3 +6,6 @@
 - Presenter is optional and falls back to old DOM on renderer errors. Rules engine files changed only in mount/presentation sections. No gameplay RNG calls in presenter.
 - Check: 500 displayed dice via V8, seven board score values, five game syntax checks. Full existing test suite and real browser/actual WiFi still required before merging.
 - Use createDicePresenter in mount, attach after committed state/render, pass stable key and authoritative values; call destroy at unmount. Use diceSnapshot/DiceReplica for games needing explicit serialized roll snapshots. Qwixx uses existing authoritative state path instead, not a second transport.
+
+## Additional regression checks
+Rule source prefixes before mount verified byte-for-byte identical (five games). Executed existing Orchard/Grove/Forage module smoke tests, Qwixx network/variant test with 3 runs per seat count and variant (132 games), and Flash Point test with 1 run per player count plus two deterministic repeats (8 games), via equivalent V8 assert shim. All passed. Existing Flash Point tests updated to import actual ES module files rather than data: URLs, which cannot resolve relative imports. Full Node and integrated browser run still pending. No actual WebRTC/phone test performed.

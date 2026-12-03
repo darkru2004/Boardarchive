@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 const path=(repo,local)=>{let r=new URL(repo,import.meta.url);return existsSync(r)?r:new URL(local,import.meta.url)};
-const {default:game,characterTactics}=await import('data:text/javascript;base64,'+Buffer.from(readFileSync(path('../games/flash-point.js','./flash-point.js'),'utf8')).toString('base64'));
+const {default:game,characterTactics}=await import(path('../games/flash-point.js','./flash-point.js'));
 const fixture=[['rapi',8,4,2,9],['edel',9,8,6,5],['yuno',6,9,9,3],['yukiteru',4,2,3,5],['scarlet',7,5,7,6],['frieren',9,3,4,10],['fern',8,4,3,7],['stark',4,3,5,4],['levi',10,7,4,6],['eren',5,8,9,2],['mikasa',8,5,3,7],['erwin',10,4,9,6],['shinchan',2,6,9,1],['chiikawa',2,1,2,6],['hachiware',3,3,6,4],['usagi',3,8,10,0],['yunseo',1,5,5,5],['hitori',6,1,2,8],['ryo',7,5,6,7],['kita',5,4,5,5]].map(([id,skill,aggression,risk,patience])=>({id,traits:{skill,aggression,risk,patience,random:id==='yunseo'}}));
 const charsURL=new URL('../data/characters.json',import.meta.url),chars=existsSync(charsURL)?JSON.parse(readFileSync(charsURL,'utf8')).characters.filter(c=>c.status!=='retired'):fixture;
 const pack=JSON.parse(readFileSync(path('../data/dialogue/games/flash-point.json','./flash-point.json'),'utf8'));
