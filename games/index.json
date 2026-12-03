@@ -4069,7 +4069,7 @@
       "id": "flash-point",
       "file": "flash-point.js",
       "name": "플래시 포인트",
-      "version": "0.9.3",
+      "version": "0.9.4",
       "compatVersion": 1,
       "players": {
         "min": 1,
