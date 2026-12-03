@@ -500,21 +500,21 @@ const game = {
     container.innerHTML = `<style>${CSS}</style>
       <div class="g-kd" style="--acc:${th.accent || '#e3b341'};--tb:${th.table || '#2f5d7c'};--tb2:${th.table2 || '#1a3447'}">
         ${defs}
-        <div class="kd-setup"></div>
+        <div class="kd-setup" data-ui-role="panel-modal"></div>
         <div class="kd-game" hidden>
-          <div class="kd-top"><span class="kd-round"></span><span class="kd-badges"></span><span class="kd-deck"><span class="kd-deck-art" aria-hidden="true"></span><b class="kd-deck-n"></b></span></div>
+          <div class="kd-top" data-ui-role="panel-standard"><span class="kd-round"></span><span class="kd-badges"></span><span class="kd-deck" data-ui-role="counter-resource"><span class="kd-deck-art" aria-hidden="true"></span><b class="kd-deck-n"></b></span></div>
           <div class="kd-opps"></div>
-          <div class="kd-draft">
+          <div class="kd-draft" data-ui-role="panel-standard">
             <div class="kd-lbl kd-lbl1"></div><div class="kd-line kd-prev"></div>
             <div class="kd-lbl kd-lbl2"></div><div class="kd-line kd-next"></div>
           </div>
-          <div class="kd-mine">
-            <div class="kd-mhead"><span class="kd-mname">내 왕국</span><span class="kd-mscore"></span><button class="kd-sbtn" data-a="detail">점수 내역</button></div>
+          <div class="kd-mine" data-ui-role="panel-player">
+            <div class="kd-mhead"><span class="kd-mname">내 왕국</span><span class="kd-mscore" data-ui-role="counter-score"></span><button class="kd-sbtn" data-ui-role="button-secondary" data-a="detail">점수 내역</button></div>
             <div class="kd-board"></div>
           </div>
-          <div class="kd-dock"></div>
-          <details class="kd-fold kd-logbox"><summary>진행 기록</summary><div class="kd-log"></div></details>
-          <details class="kd-fold"><summary>규칙 보기</summary><ul class="kd-rules">
+          <div class="kd-dock" data-ui-role="panel-standard"></div>
+          <details class="kd-fold kd-logbox" data-ui-role="panel-log"><summary>진행 기록</summary><div class="kd-log"></div></details>
+          <details class="kd-fold" data-ui-role="panel-standard"><summary>규칙 보기</summary><ul class="kd-rules">
             <li>내 차례에는 <b>①고른 타일을 왕국에 놓고 → ②다음 줄에서 타일 하나를 고릅니다.</b></li>
             <li>타일은 <b>성 옆</b>(성은 모든 지형과 이어짐)이나, <b>같은 지형이 한 칸 이상 맞닿게</b> 놓습니다.</li>
             <li>왕국은 <b class="kd-sz"></b> 크기를 넘을 수 없습니다. 놓을 곳이 없는 타일은 버립니다(놓을 수 있으면 꼭 놓아야 해요).</li>
@@ -532,7 +532,17 @@ const game = {
     if (bgArt) root.style.setProperty('--kd-board-bg', 'url("' + bgArt + '")');
     if (backArt) root.style.setProperty('--kd-back', 'url("' + backArt + '")');
     const oppBox = q('.kd-opps'), prevBox = q('.kd-prev'), nextBox = q('.kd-next'), boardBox = q('.kd-board'), dock = q('.kd-dock'), logBox = q('.kd-log');
-    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text;
+      // Visual role only: all original class names, data-action and input handlers are preserved.
+      const classes = (cls || '').split(/\s+/);
+      const role = tag === 'button' ? (classes.includes('warn') ? 'button-danger' : classes.includes('kd-go') ? 'button-primary' : 'button-secondary')
+        : classes.includes('kd-opp') || classes.includes('kd-kp') ? 'panel-player'
+        : classes.includes('kd-sheet') ? 'panel-modal'
+        : classes.includes('kd-say') ? 'bubble-speech'
+        : classes.includes('kd-kt') ? 'counter-score'
+        : classes.includes('kd-av') ? 'avatar-frame' : null;
+      if (role) e.dataset.uiRole = role;
+      return e; };
     // 공통 이펙트(아카이브가 ctx.fx로 줌). 없으면 아무것도 안 하는 대역.
     const fx = ctx.fx ? ctx.fx.scope(root) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'rect' || k === 'union' ? () => null : () => Promise.resolve()) });
     const GOLD = ['#ffd76a', '#fff3c4', '#e3b341'];
@@ -582,14 +592,14 @@ const game = {
 
     // ----- 시작 전: 규칙 선택 -----
     function drawSetup() {
-      const tog = (key, title, desc) => `<button class="kd-opt${opt[key] ? ' on' : ''}" data-o="${key}"><i></i><span><b>${title}</b><small>${desc}</small></span></button>`;
+      const tog = (key, title, desc) => `<button class="kd-opt${opt[key] ? ' on' : ''}" data-ui-role="button-secondary" data-o="${key}"><i></i><span><b>${title}</b><small>${desc}</small></span></button>`;
       setupBox.innerHTML = `<div class="kd-crest"><svg viewBox="-3 -2 24 19">${crownPath(0, 0, 1)}</svg></div>
         <h3>킹도미노</h3><p class="kd-sub">${n}인 · ${n === 2 ? '왕 2개씩' : n === 3 ? '매 라운드 타일 1장은 버려짐' : '타일 48장 전부 사용'}</p>
-        ${n === 2 ? `<div class="kd-seg"><button class="${opt.duel ? 'on' : ''}" data-d="1"><b>7×7 대결전</b><small>타일 48장 · 12라운드</small></button><button class="${opt.duel ? '' : 'on'}" data-d="0"><b>5×5 기본</b><small>타일 24장 · 6라운드</small></button></div>` : ''}
+        ${n === 2 ? `<div class="kd-seg"><button class="${opt.duel ? 'on' : ''}" data-ui-role="button-secondary" data-d="1"><b>7×7 대결전</b><small>타일 48장 · 12라운드</small></button><button class="${opt.duel ? '' : 'on'}" data-ui-role="button-secondary" data-d="0"><b>5×5 기본</b><small>타일 24장 · 6라운드</small></button></div>` : ''}
         <div class="kd-optl">변형 규칙 (선택)</div>
         ${tog('mk', '중앙 왕국 +10점', '성이 왕국 한가운데에 있으면 보너스')}
         ${tog('harmony', '조화 +5점', '타일을 하나도 버리지 않고 왕국을 꽉 채우면 보너스')}
-        <button class="kd-go kd-start">왕국 건설 시작</button>`;
+        <button class="kd-go kd-start" data-ui-role="button-primary">왕국 건설 시작</button>`;
     }
     setupBox.onclick = e => {
       if (guest) return;
@@ -694,6 +704,7 @@ const game = {
         card.dataset.seat = i;
         const head = el('div', 'kd-oh'), av = el('span', 'kd-av'); av.style.setProperty('--pc', colorOf(i)); av.append(ctx.avatar(i, 'css'));
         const info = el('div', 'kd-oi'); info.append(el('b', '', nameOf(i)), el('span', '', `${sc[i]}점`));
+        av.dataset.uiRole = turn === i ? 'avatar-active' : 'avatar-inactive';
         head.append(av, info);
         const mb = el('div', 'kd-mini'); mb.innerHTML = boardSvg(s.boards[i], i, { fresh: s.last && s.last.seat === i && s.last.kind === 'place' ? s.last.cells : null });
         card.append(head, mb);
@@ -1221,4 +1232,28 @@ const CSS = `
  .g-kd .kd-sheet{align-self:center;border-radius:18px}
 }
 @media (prefers-reduced-motion:reduce){.g-kd .kd-hl,.g-kd .kd-next.can .kd-tile.free,.g-kd .kd-new{animation:none}}
+
+/* CLASSIC pilot: retain the board's geometry, responsive grid and event targets. */
+[data-ui-theme="classic"] .g-kd .kd-dock[data-ui-role]:not(#_):not(#_){position:sticky;bottom:max(4px,env(safe-area-inset-bottom));padding:6px;isolation:auto}
+[data-ui-theme="classic"] .g-kd .kd-opp[data-ui-role]:not(#_):not(#_){padding:5px;isolation:auto}
+[data-ui-theme="classic"] .g-kd .kd-opp.turn[data-ui-role]:not(#_):not(#_){z-index:9;outline:2px solid var(--acc);outline-offset:-2px}
+[data-ui-theme="classic"] .g-kd .kd-say[data-ui-role]:not(#_):not(#_){position:absolute;display:block;padding:4px 6px;line-height:1.4;color:#2a2016;z-index:10}
+[data-ui-theme="classic"] .g-kd .kd-say[data-ui-role]:after{border-bottom-color:#ead9b6}
+[data-ui-theme="classic"] .g-kd .kd-mscore[data-ui-role]:not(#_):not(#_),
+[data-ui-theme="classic"] .g-kd .kd-deck[data-ui-role]:not(#_):not(#_),
+[data-ui-theme="classic"] .g-kd .kd-kt[data-ui-role]:not(#_):not(#_){flex:0 1 auto;padding:2px 6px;white-space:nowrap;color:#fff0d4;min-height:30px}
+[data-ui-theme="classic"] .g-kd .kd-mname{flex:1;min-width:0}
+[data-ui-theme="classic"] .g-kd .kd-av[data-ui-role]{padding:2px;overflow:visible;border:0}
+[data-ui-theme="classic"] .g-kd .kd-opt[data-ui-role]:not(#_):not(#_){justify-content:flex-start;text-align:left}
+[data-ui-theme="classic"] .g-kd .kd-seg button[data-ui-role]:not(#_):not(#_){display:block}
+[data-ui-theme="classic"] .g-kd .kd-sheet[data-ui-role]:not(#_):not(#_){padding:12px;max-height:92dvh}
+[data-ui-theme="classic"] .g-kd .kd-sbtn[data-ui-role]:not(#_):not(#_){font-size:12px;padding:3px 7px}
+[data-ui-theme="classic"] .g-kd .kd-draft[data-ui-role]:not(#_):not(#_),
+[data-ui-theme="classic"] .g-kd .kd-mine[data-ui-role]:not(#_):not(#_){padding:5px}
+@container (min-width:760px){
+ [data-ui-theme="classic"] .g-kd .kd-dock[data-ui-role]:not(#_):not(#_){position:static;padding:9px}
+ [data-ui-theme="classic"] .g-kd .kd-opp[data-ui-role]:not(#_):not(#_){padding:8px}
+ [data-ui-theme="classic"] .g-kd .kd-draft[data-ui-role]:not(#_):not(#_),
+ [data-ui-theme="classic"] .g-kd .kd-mine[data-ui-role]:not(#_):not(#_){padding:10px}
+}
 `;
