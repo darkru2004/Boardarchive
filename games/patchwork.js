@@ -82,7 +82,7 @@ function mount(container,ctx){let root=document.createElement('div');root.classN
 .g-patchwork .pw-shape-cell:after{content:"";position:absolute;inset:12%;border:1px dashed #fff9;pointer-events:none}
 .g-patchwork .pw-patch{--pw-shape-limit:84px}.g-patchwork .pw-mini{--pw-shape-limit:32px;display:grid;justify-items:center;gap:2px}
 .g-patchwork .pw-cell.pw-filled{background-image:var(--pw-tex,none);background-size:cover}
-.g-patchwork .pw-cell.pw-ghost,.g-patchwork .pw-cell.pw-bad{opacity:1;outline:0}
+.g-patchwork .pw-cell.pw-ghost,.g-patchwork .pw-cell.pw-bad{opacity:1;outline:0;background-color:#f1e6d3;background-image:none}.g-patchwork .pw-cell.pw-filled.pw-ghost,.g-patchwork .pw-cell.pw-filled.pw-bad{background-color:var(--pw-c);background-image:var(--pw-tex,none);background-size:cover}
 .g-patchwork .pw-cell.pw-ghost:before,.g-patchwork .pw-cell.pw-bad:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background-color:var(--pw-preview-color);background-image:var(--pw-preview-tex,none);background-size:cover;opacity:.78;box-shadow:inset 0 0 0 2px #18845e}
 .g-patchwork .pw-cell.pw-bad:before{background-image:linear-gradient(#c72c3e88,#c72c3e88),var(--pw-preview-tex,none);box-shadow:inset 0 0 0 2px #b92736}
 .g-patchwork .pw-drag{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;will-change:transform;opacity:.84;filter:drop-shadow(0 5px 7px #39261c66);transform-origin:0 0}
