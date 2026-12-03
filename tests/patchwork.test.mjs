@@ -12,3 +12,17 @@ for(let i=0;i<200;i++){const a=chars[i%chars.length].traits,b=chars[(i+7)%chars.
 assert.deepEqual(play(123,[chars[0].traits,chars[1].traits]),play(123,[chars[0].traits,chars[1].traits]));
 let s=mod.newGame({players,rng:makeRng(1)});let old=JSON.stringify(s);assert.equal(mod.applyMove(s,{kind:'buy',id:99,o:0,x:0,y:0}),false);assert.equal(JSON.stringify(s),old);
 console.log('Patchwork: 200 games, JSON roundtrip, deterministic seed, illegal move atomicity OK');
+
+// Drag snap regression: all rectangular orientations from 1x1 to 5x5 on a 9x9 board.
+for(let w=1;w<=5;w++)for(let h=1;h<=5;h++)for(let x=0;x<=9-w;x++)for(let y=0;y<=9-h;y++){
+  assert.deepEqual(mod.snapAnchor(12+(x+w/2)*37,40+(y+h/2)*37,12,40,37,37,w,h),{x,y});
+}
+assert.equal(mod.snapAnchor(11,100,12,40,37,37,2,2),null);
+assert.equal(mod.snapAnchor(100,100,12,40,0,37,2,2),null);
+// Invalid overlap (leather) must not spend a tile or alter state.
+const overlap=mod.newGame({players,rng:makeRng(2)});
+overlap.pending=1;overlap.players[overlap.turn].grid[0]=0;overlap.players[overlap.turn].area=1;overlap.players[overlap.turn].mask='1';
+const snapshot=JSON.stringify(overlap);
+assert.equal(mod.applyMove(overlap,{kind:'leather',x:0,y:0}),false);
+assert.equal(JSON.stringify(overlap),snapshot);
+console.log('Patchwork: 1225 snap coordinates and invalid drop atomicity OK');
