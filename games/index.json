@@ -3354,7 +3354,7 @@
       "id": "sealed",
       "file": "sealed.js",
       "name": "SEALED",
-      "version": "0.9.3",
+      "version": "0.9.4",
       "compatVersion": 1,
       "players": {
         "min": 1,
