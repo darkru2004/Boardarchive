@@ -70,7 +70,7 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
         return;
       }
       if (!g.ok) return;
-      if (m.kind === 'sync') return push(seat);
+      if (m.kind === 'sync') { g.started=false; return push(seat); }
       if (m.kind === 'bye') { lose(seat, 'bye'); return; }
       if (m.kind !== 'move') return;
       if (!okObj(p) || !Number.isSafeInteger(p.rev) || !okObj(p.move) || !sizeOk(p.move, MAX_MOVE)) { send(g, 'reject', { rev }); return push(seat); }
