@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const src=await readFile(new URL('../src/number-kit.js',import.meta.url),'utf8');
+const k=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+let passed=0;
+const check=(value,label)=>{assert.ok(value,label);passed++;};
+check(k.GLYPHS.length===20&&new Set(k.GLYPHS).size===20,'glyphs');
+check(k.glyphPosition(',').x===100&&k.glyphPosition(',').y===100,'position');
+check(k.glyphIndex('-')===k.glyphIndex('−'),'alias');
+check(k.canUseAtlas('-12.5/30'),'ratio');
+check(!k.canUseAtlas('12점')&&!k.canUseAtlas('1'.repeat(25)),'unsupported');
+check(k.formatNumber(-2.34,{precision:1})==='-2.3','precision');
+check(k.formatNumber(Infinity)==='—','nonfinite');
+check(k.themeFor('flip7')==='casino'&&k.themeFor('flip7','modern')==='modern','theme');
+check(k.themeFor('__proto__')==='classic','unknown');
+check(Object.keys(k.GAME_THEMES).length===31,'map');
+check(k.validAtlasSize(800,960)&&!k.validAtlasSize(960,800),'dimensions');
+check(!k.safeAtlas('https://example.com/a.png'),'remote');
+class N {
+ constructor(){this.attributes={};this.style={setProperty(k,v){this[k]=v},removeProperty(k){delete this[k]}};this.children=[];this.textContent=''}
+ setAttribute(k,v){this.attributes[k]=v}
+ removeAttribute(k){delete this.attributes[k]}
+ replaceChildren(...p){this.children=p}
+}
+class I{set src(v){this.naturalWidth=800;this.naturalHeight=960;this.onload?.()}}
+class Bad{set src(v){this.naturalWidth=960;this.naturalHeight=800;this.onload?.()}}
+class Pending{set src(v){}}
+const doc={createElement:()=>new N()},app={portraits:new Map([['number:casino:atlas','data:image/png;base64,AAAA']])};
+let kit=k.createNumberKit(app,'flip7',{document:doc,ImageClass:I});
+check(await kit.ready(),'loaded');
+let n=kit.render(-123,{tier:'hero'});
+check(n.children.length===4&&n.attributes['aria-label']==='-123','atlas');
+kit.update(n,42,{tier:'standard'});
+check(n.textContent==='42'&&!n.attributes.role&&!n.style['--ba-number-atlas'],'fallback cleanup');
+check(kit.render(55,{tier:'hero',color:'red'}).attributes['data-number-mode']==='text','color');
+kit.dispose();check(!await kit.ready(),'dispose');
+let missing=k.createNumberKit({portraits:new Map()},'azul',{document:doc,ImageClass:I});
+check(missing.render(0,{tier:'hero'}).textContent==='0'&&!await missing.ready(),'missing');
+let bad=k.createNumberKit(app,'flip7',{document:doc,ImageClass:Bad});
+check(!await bad.ready()&&bad.render(9,{tier:'hero'}).textContent==='9','bad size');
+let pending=k.createNumberKit(app,'flip7',{document:doc,ImageClass:Pending});
+let p=pending.ready();pending.dispose();check(!await p,'pending disposal');
+console.log('Number Kit: '+passed+' checks passed');
