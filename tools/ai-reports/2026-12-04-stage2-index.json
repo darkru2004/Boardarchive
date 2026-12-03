@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-04",
+  "seed": 20261204,
+  "policy": "Latest selected reports only; superseded reports not added again. Role and negotiation pilots remain separate from normal competitive aptitude. No trait changes.",
+  "summary": {
+    "games": 18,
+    "planned": 2521,
+    "completed": 2521,
+    "steps": 244934,
+    "measured": 2,
+    "pilot": 13,
+    "specialPilot": 2,
+    "smokeOnly": 1
+  },
+  "games": [
+    {
+      "gameId": "uno",
+      "count": 4,
+      "blocks": 50,
+      "planned": 1000,
+      "completed": 1000,
+      "steps": 52964,
+      "status": "measured",
+      "path": "tools/ai-reports/uno-4p-20261204-50b.json"
+    },
+    {
+      "gameId": "lama",
+      "count": 4,
+      "blocks": 2,
+      "planned": 40,
+      "completed": 40,
+      "steps": 6180,
+      "status": "pilot",
+      "path": "tools/ai-reports/lama-4p-20261204-2b.json"
+    },
+    {
+      "gameId": "skyjo",
+      "count": 4,
+      "blocks": 2,
+      "planned": 40,
+      "completed": 40,
+      "steps": 21342,
+      "status": "pilot",
+      "path": "tools/ai-reports/skyjo-4p-20261204-2b.json"
+    },
+    {
+      "gameId": "sushigo",
+      "count": 4,
+      "blocks": 50,
+      "planned": 1000,
+      "completed": 1000,
+      "steps": 96000,
+      "status": "measured",
+      "path": "tools/ai-reports/sushigo-4p-20261205-50b.json",
+      "note": "200 appearances per character; 50 per seat."
+    },
+    {
+      "gameId": "point-salad",
+      "count": 4,
+      "blocks": 2,
+      "planned": 40,
+      "completed": 40,
+      "steps": 4397,
+      "status": "pilot",
+      "path": "tools/ai-reports/point-salad-4p-20261204-2b.json"
+    },
+    {
+      "gameId": "flip7",
+      "count": 4,
+      "blocks": 2,
+      "planned": 40,
+      "completed": 40,
+      "steps": 15478,
+      "status": "pilot",
+      "path": "tools/ai-reports/flip7-4p-20261204-2b.json"
+    },
+    {
+      "gameId": "six-nimmt",
+      "count": 4,
+      "blocks": 2,
+      "planned": 40,
+      "completed": 40,
+      "steps": 13325,
+      "status": "pilot",
+      "path": "tools/ai-reports/six-nimmt-4p-20261204-2b.json"
+    },
+    {
+      "gameId": "exploding-kittens",
+      "count": 4,
+      "blocks": 2,
+      "planned": 40,
+      "completed": 40,
+      "steps": 4598,
+      "status": "pilot",
+      "path": "tools/ai-reports/exploding-kittens-4p-20261204-2b.json"
+    },
+    {
+      "gameId": "qwixx",
+      "count": 4,
+      "blocks": 2,
+      "planned": 40,
+      "completed": 40,
+      "steps": 5608,
+      "status": "pilot",
+      "path": "tools/ai-reports/qwixx-4p-20261204-2b.json"
+    },
+    {
+      "gameId": "splendor",
+      "count": 4,
+      "blocks": 1,
+      "planned": 20,
+      "completed": 20,
+      "steps": 2414,
+      "status": "pilot",
+      "path": "tools/ai-reports/splendor-4p-20261204-1b.json"
+    },
+    {
+      "gameId": "patchwork",
+      "count": 2,
+      "blocks": 1,
+      "planned": 20,
+      "completed": 20,
+      "steps": 861,
+      "status": "pilot",
+      "path": "tools/ai-reports/patchwork-2p-20261204-1b.json"
+    },
+    {
+      "gameId": "azul",
+      "count": 4,
+      "blocks": 1,
+      "planned": 20,
+      "completed": 20,
+      "steps": 3084,
+      "status": "pilot",
+      "path": "tools/ai-reports/azul-4p-20261204-1b.json"
+    },
+    {
+      "gameId": "project-l",
+      "count": 4,
+      "blocks": 1,
+      "planned": 20,
+      "completed": 20,
+      "steps": 1585,
+      "status": "pilot",
+      "path": "tools/ai-reports/project-l-4p-20261204-1b.json"
+    },
+    {
+      "gameId": "thirteen-clues",
+      "count": 4,
+      "blocks": 1,
+      "planned": 20,
+      "completed": 20,
+      "steps": 608,
+      "status": "pilot",
+      "path": "tools/ai-reports/thirteen-clues-4p-20261204-1b.json"
+    },
+    {
+      "gameId": "embalming-girl",
+      "count": 4,
+      "blocks": 5,
+      "planned": 100,
+      "completed": 100,
+      "steps": 3642,
+      "status": "role-pilot",
+      "path": "tools/ai-reports/embalming-girl-special-4p-20261205-5b.json",
+      "note": "16 joint-win games; role-specific wins only, no ordinary rank percentile."
+    },
+    {
+      "gameId": "kingdomino",
+      "count": 4,
+      "blocks": 1,
+      "planned": 20,
+      "completed": 20,
+      "steps": 1920,
+      "status": "pilot",
+      "path": "tools/ai-reports/kingdomino-4p-20261204-1b.json"
+    },
+    {
+      "gameId": "bohnanza",
+      "count": 3,
+      "blocks": 1,
+      "planned": 20,
+      "completed": 20,
+      "steps": 10786,
+      "status": "native-ai-pilot",
+      "path": "tools/ai-reports/bohnanza-special-3p-20261205-1b.json",
+      "note": "Native negotiation engine; randomAware and UI equivalence not verified."
+    },
+    {
+      "gameId": "nothanks",
+      "count": 3,
+      "blocks": 0,
+      "planned": 1,
+      "completed": 1,
+      "steps": 142,
+      "status": "smoke-only",
+      "path": "tools/ai-reports/nothanks-smoke-20261204.json",
+      "note": "Default search, single game; no balanced aptitude estimate."
+    }
+  ],
+  "stage": 2
+}
