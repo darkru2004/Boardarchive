@@ -575,7 +575,8 @@
       "back-white": 1,
       "back-black": 1,
       "pieces": 9,
-      "bg": 1
+      "bg": 1,
+      "digits": 10
     },
     "flash-point": {
       "board": 2,
