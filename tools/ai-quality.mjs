@@ -55,6 +55,7 @@ export function measure(mod,entry,chars,{count=entry.players.min,blocks=5,seed=1
  check(mod.meta.id===entry.id&&mod.meta.version===entry.version,'catalog/module mismatch');
  check(count>=entry.players.min&&count<=entry.players.max,'unsupported player count');
  const kind=gameKind(entry,count);
+ check(kind!=='solo','pure solo: use game-specific solver QA, not character aptitude');
  const roster=active(chars),r=makeRng(seed),schedule=balancedSeats(roster,count,blocks,seedOf(r));
  const stats=Object.fromEntries(roster.map(c=>[c.id,stat()])),seatWins=Array(count).fill(0),reasons={};
  let completed=0,steps=0,forced=0,teamWins=0;const failures=[];
@@ -77,10 +78,10 @@ export function measure(mod,entry,chars,{count=entry.players.min,blocks=5,seed=1
    for(const [k,v] of Object.entries(g.reasons))reasons[k]=(reasons[k]||0)+v;
   }catch(e){failures.push({game:i,seed:gameSeed,seats:seats.map(x=>x.characterId),error:String(e.message||e)});}
  }
- const perCharacter=kind==='competitive'?Object.fromEntries(Object.entries(stats).map(([id,s])=>[id,{played:s.played,wins:s.wins,winRate:mean(s.wins,s.played),expectedWinRate:1/count,winLift:s.played?s.wins/s.played*count:null,meanRank:mean(s.rankSum,s.played),rankPercentile:s.played?100*s.rankQuality/s.played:null,meanScore:mean(s.scoreSum,s.scored),scoreSamples:s.scored,seatCounts:Array.from({length:count},(_,i)=>s.seatCounts[i]||0),sampleStatus:s.played>=200&&!failures.length?'measured':'pilot'}])):null;
+ const perCharacter=kind==='competitive'?Object.fromEntries(Object.entries(stats).map(([id,s])=>[id,{played:s.played,wins:s.wins,winRate:mean(s.wins,s.played),expectedWinRate:1/count,winLift:s.played?s.wins/s.played*count:null,meanRank:mean(s.rankSum,s.played),rankPercentile:s.played?100*s.rankQuality/s.played:null,meanScore:mean(s.scoreSum,s.scored),scoreSamples:s.scored,seatCounts:Array.from({length:count},(_,i)=>s.seatCounts[i]||0),sampleStatus:s.played>=200&&blocks>=20&&!failures.length?'measured':'pilot'}])):null;
  return {schemaVersion:1,gameId:entry.id,gameVersion:entry.version,kind,count,seed,blocks,options:clone(options),planned:schedule.length,completed,failures,steps,forced,reasons,perCharacter,seatWinRate:kind==='competitive'?seatWins.map(w=>mean(w,completed)):null,teamClearRate:kind==='competitive'?null:mean(teamWins,completed),policy:'display-only; no trait changes; same-count comparisons only'};
 }
-// Independent, identical public-state/seed choice comparisons. Differences are
+// Independent, identical engine-state/seed choice comparisons. No hidden-information audit. Differences are
 // sensitivity, not quality or proof of human-like play. Game-specific evaluators needed.
 export function sensitivity(mod,entry,chars,{count=entry.players.min,seed=2,games=5,maxSamples=100,options={},maxSteps=5000}={}){
  check(mod.meta.id===entry.id&&mod.meta.version===entry.version,'catalog/module mismatch');
