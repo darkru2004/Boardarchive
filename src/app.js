@@ -25,6 +25,9 @@ function showArchiveLoading(){
   const cover=h('div',{id:'archiveLoading',role:'status','aria-label':'아카이브 불러오는 중'});
   document.body.append(cover);return cover;
 }
+import {openOnlineJoin} from './online-ui.js';
+import {parseInvite} from '../core/online-lobby.js';
+
 const app = {
   fast: new URLSearchParams(location.search).has('fast'),
   storage: null, characters: [], lookup: null, charErrors: [], charactersVersion: null,
@@ -106,6 +109,8 @@ async function boot() {
   window.addEventListener('hashchange', () => { app.lastRender = app.render(); });
   window.__ba = app;                          // 자동 테스트·점검용
   try { await app.render(); } finally { loading?.remove(); }
+  const invite=parseInvite(location.href);
+  if(invite){const u=new URL(location.href);u.searchParams.delete('online');u.searchParams.delete('game');history.replaceState(null,'',u.href);openOnlineJoin(app,invite);}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').then(reg => { app.swReg = reg; reg.update().catch(() => {}); }).catch(() => { /* 미리보기 환경 등에서는 실패해도 앱은 동작 */ });
   }

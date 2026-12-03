@@ -38,25 +38,28 @@ function emitter() {
 // 방장 세션. guests: [{ seat, link }] (손님마다 연결 하나), viewFor: (state, seat) => 보이는 상태
 // players: 손님에게 알려 줄 자리 정보(이름·색·머리글자), compat: 내 호환 정보
 export function makeNetHost({ guests, viewFor, players, compat, options = null }) {
-  if (!Array.isArray(guests) || !guests.length) throw Error('손님이 없어요');
+  if (!Array.isArray(guests) || !guests.length || guests.length > 3) throw Error('손님은 1~3명까지예요.');
+  if (guests.some(g => !Number.isInteger(g.seat) || g.seat < 0 || !g.link) || new Set(guests.map(g => g.seat)).size !== guests.length || new Set(guests.map(g => g.link)).size !== guests.length) throw Error('손님 좌석 또는 연결이 중복되었어요.');
   if (typeof viewFor !== 'function') throw Error('이 게임은 Wi-Fi 대전을 지원하지 않아요(viewFor 없음)');
   const ev = emitter(), seats = new Map();   // seat → {link, ok, lost, off[]}
   ev.handlers = { move: new Set() };
   let rev = 0, last = null, active = true, ended = null;
   const pub = (players || []).map(p => ({ seat: p.seat, name: String(p.name || ''), color: p.color || null, initial: p.initial || null, remote: !!p.remote, characterId: p.characterId || null }));
+  const original = new Map(pub.map(p=>[p.seat,{...p}]));
+  const tokens = new Map(guests.filter(g=>typeof g.resumeToken==='string'&&/^[a-f0-9]{32}$/.test(g.resumeToken)).map(g=>[g.seat,g.resumeToken]));
   const send = (g, kind, payload) => { if (g.link.ready) { try { g.link.send(kind, payload); return true; } catch (e) { ev.emit('error', e); } } return false; };
   const viewOf = seat => clone(viewFor(clone(last), seat));
   function push(seat) {
     const g = seats.get(seat); if (!g || !g.ok || g.lost) return;
-    if (!g.started) { g.started = true; send(g, 'start', { seat, players: pub, options }); }
+    if (!g.started) { if (!send(g, 'start', { seat, players: pub, options, ...(tokens.has(seat)?{resumeToken:tokens.get(seat)}:{}) })) return; g.started = true; }
     if (last) send(g, 'view', { rev, view: viewOf(seat) });
     if (ended) send(g, 'end', { result: ended });
   }
-  for (const { seat, link } of guests) {
-    const g = { link, ok: !compat, lost: false, started: false, off: [] };
+  function attach(seat, link, deferHello=false) {
+    const g = { link, ok: !compat, lost: false, started: false, off: [], generation:(seats.get(seat)?.generation||0)+1 };
     seats.set(seat, g);
     g.off.push(link.on('message', m => {
-      if (!active || g.lost) return;
+      if (!active || g.lost || seats.get(seat)!==g) return;
       const p = m.payload;
       if (m.kind === 'hello') {
         if (!compat) return;
@@ -67,7 +70,7 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
         return;
       }
       if (!g.ok) return;
-      if (m.kind === 'sync') return push(seat);
+      if (m.kind === 'sync') { g.started=false; return push(seat); }
       if (m.kind === 'bye') { lose(seat, 'bye'); return; }
       if (m.kind !== 'move') return;
       if (!okObj(p) || !Number.isSafeInteger(p.rev) || !okObj(p.move) || !sizeOk(p.move, MAX_MOVE)) { send(g, 'reject', { rev }); return push(seat); }
@@ -77,23 +80,53 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
       if (!accepted) { send(g, 'reject', { rev }); push(seat); }
     }));
     g.off.push(link.on('status', s => {
-      if (!active) return;
+      if (!active || g.lost || seats.get(seat)!==g) return;
       if (s === 'open') { if (compat) send(g, 'hello', compat); else push(seat); }
       else if (s === 'closed' || s === 'failed' || s === 'disconnected' || s === 'error') lose(seat, s);
     }));
-    if (link.ready && compat) send(g, 'hello', compat);
+    if (!deferHello && link.ready && compat) send(g, 'hello', compat);
+    return g;
   }
+  for(const {seat,link} of guests)attach(seat,link);
   function lose(seat, why) {
     const g = seats.get(seat); if (!g || g.lost) return;
-    g.lost = true; ev.emit('lost', seat, why);
+    g.lost = true;g.generation++; ev.emit('lost', seat, why); g.off.forEach(f=>f()); try { g.link.close(); } catch {}
   }
   const api = {
     role: 'host',
     remoteSeats: [...seats.keys()],
     isRemote: seat => { const g = seats.get(seat); return !!g && !g.lost; },   // 끊긴 자리는 더 이상 손님이 아님(게임은 봇으로 이어 가도 됨)
+    ownershipVersion: seat => seats.get(seat)?.generation||0,
     isLost: seat => !!seats.get(seat)?.lost,
     connected: seat => { const g = seats.get(seat); return !!g && g.ok && !g.lost && g.link.ready; },
     get rev() { return rev; },
+    get ended() { return ended !== null; },
+    get active() { return active; },
+    // Only a lost seat with the original private credential may bind a fresh link.
+    reattach(seat,link,token) {
+      if(!active||ended||!link?.ready||!seats.get(seat)?.lost||!tokens.has(seat)||tokens.get(seat)!==token||[...seats.values()].some(g=>g.link===link))return false;
+      const p=pub.find(x=>x.seat===seat),prev=original.get(seat);
+      if(!p||!prev)return false;
+      const g=attach(seat,link,true);
+      Object.assign(p,prev,{remote:true,takeover:false});delete p.originalName;
+      // Runtime owner and game metadata must be restored synchronously before a snapshot is sent.
+      ev.emit('restored',seat,clone(p));
+      for(const other of seats.values())if(other!==g&&other.ok&&!other.lost&&other.started)send(other,'restored',clone(p));
+      if(compat)send(g,'hello',compat);else push(seat);
+      return true;
+    },
+    // A restored seat may need current game metadata without invalidating outstanding moves.
+    refreshState(state) { if(active&&!ended)last=clone(state); },
+    // Caller uses only after the lobby has connected every guest. Covers a drop during module import.
+    checkLinks() { if (active) for (const [seat,g] of seats) if (!g.link.ready) lose(seat,'closed'); },
+    // Public identity update, separate from game snapshots/revisions (simultaneous drafts stay intact).
+    takeover(info) {
+      if (!active || ended || !okObj(info) || !seats.get(info.seat)?.lost) return false;
+      const p=pub.find(x=>x.seat===info.seat); if (!p || p.takeover) return false;
+      Object.assign(p,{name:String(info.name||'대타 AI').slice(0,40),characterId:typeof info.characterId==='string'?info.characterId:null,color:info.color||null,initial:info.initial||'AI',remote:false,takeover:true,originalName:String(info.originalName||p.name).slice(0,12)});
+      for(const g of seats.values())if(g.ok&&!g.lost&&g.started)send(g,'takeover',clone(p));
+      return true;
+    },
     // 상태가 바뀔 때마다(수를 적용한 직후) 부른다 → 손님마다 자기 자리 화면을 보낸다
     publish(state) { if (!active) return; last = clone(state); rev++; for (const seat of seats.keys()) push(seat); },
     // 손님이 둔 수: fn(seat, move) → 받아들이면 true(게임이 직접 적용하고 publish), 아니면 false(손님에게 reject)
@@ -101,7 +134,7 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
     note(type, data) { for (const g of seats.values()) if (g.ok && !g.lost) send(g, 'note', { type: String(type), data: data ?? null }); },
     end(result) { ended = clone(result); for (const seat of seats.keys()) push(seat); },
     on: ev.on,                                   // 'lost'(seat, why) · 'compat'(seat, check) · 'error'(e)
-    close(reason = 'leave') { if (!active) return; for (const g of seats.values()) { send(g, 'bye', { reason }); g.off.forEach(f => f()); } active = false; }
+    close(reason = 'leave') { if (!active) return; active = false; for (const g of seats.values()) { send(g, 'bye', { reason }); g.off.forEach(f => f()); g.link.close(); } }
   };
   return api;
 }
@@ -126,6 +159,20 @@ export function makeNetGuest({ link, compat }) {
       if (!ok) return;
       if (m.kind === 'start' && okObj(p) && Number.isInteger(p.seat) && Array.isArray(p.players)) { if (!start) { start = clone(p); ev.emit('start', clone(start)); } }
       else if (m.kind === 'view' && okObj(p) && Number.isSafeInteger(p.rev) && p.rev >= rev && p.view != null) { rev = p.rev; view = p.view; ev.emit('view', clone(view), rev); }
+      else if (m.kind === 'takeover' && start && !lost && okObj(p) && Number.isInteger(p.seat) && p.seat!==start.seat && p.remote===false && p.takeover===true && typeof p.name==='string') {
+        const old=start.players.find(x=>x.seat===p.seat);
+        if(old?.remote && !old.takeover){
+          Object.assign(old,{name:p.name.slice(0,40),characterId:typeof p.characterId==='string'?p.characterId:null,color:p.color||null,initial:p.initial||'AI',remote:false,takeover:true,originalName:String(p.originalName||old.name).slice(0,12)});
+          ev.emit('takeover',clone(old));
+        }
+      }
+      else if (m.kind === 'restored' && start && !lost && okObj(p) && Number.isInteger(p.seat) && p.seat!==start.seat && p.remote===true && typeof p.name==='string') {
+        const old=start.players.find(x=>x.seat===p.seat);
+        if(old?.takeover){
+          Object.assign(old,{name:p.name.slice(0,12),characterId:null,color:p.color||null,initial:p.initial||'손',remote:true,takeover:false});delete old.originalName;
+          ev.emit('restored',clone(old));
+        }
+      }
       else if (m.kind === 'reject') ev.emit('reject');
       else if (m.kind === 'note' && okObj(p) && typeof p.type === 'string') ev.emit('note', p.type, p.data);
       else if (m.kind === 'end' && okObj(p) && okObj(p.result)) { if (!result) { result = clone(p.result); ev.emit('end', clone(result)); } }
