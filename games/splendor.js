@@ -369,11 +369,11 @@ function mountSplendor(self, container, ctx) {
   container.innerHTML = `<style>${CSS}</style>
     <div class="g-splendor" style="--acc:${th.accent || '#e7c15d'};--tb:${th.table || '#1b2547'};--tb2:${th.table2 || '#0b1026'}">
       <svg class="sp-defs" width="0" height="0" aria-hidden="true">${DEFS}</svg>
-      <div class="sp-top"><span class="sp-rd"></span><span class="sp-flag" hidden>마지막 라운드</span>
-        <span class="sp-tb"><button data-skin="button" data-a="log" title="진행 기록">기록</button><button data-skin="button" data-a="rules" title="규칙">규칙</button></span></div>
-      <div class="sp-l"><div class="sp-opps"></div><div class="sp-nobles"></div></div>
-      <div class="sp-c"><div class="sp-board"></div><div class="sp-bank"></div></div>
-      <div class="sp-r"><div class="sp-dock"></div><div class="sp-me"></div></div>
+      <div data-ui-role="panel-standard" class="sp-top"><span class="sp-rd"></span><span class="sp-flag" hidden>마지막 라운드</span>
+        <span class="sp-tb"><button data-ui-role="button-secondary" data-skin="button" data-a="log" title="진행 기록">기록</button><button data-ui-role="button-secondary" data-skin="button" data-a="rules" title="규칙">규칙</button></span></div>
+      <div class="sp-l"><div class="sp-opps"></div><div data-ui-role="panel-standard" class="sp-nobles"></div></div>
+      <div class="sp-c"><div data-ui-role="panel-standard" class="sp-board"></div><div data-ui-role="panel-standard" class="sp-bank"></div></div>
+      <div class="sp-r"><div data-ui-role="panel-standard" class="sp-dock"></div><div data-ui-role="panel-player" class="sp-me"></div></div>
       <div class="sp-ov" hidden></div>
       <div class="sp-toasts"></div>
     </div>`;
@@ -449,11 +449,11 @@ function mountSplendor(self, container, ctx) {
     oppBox.className = 'sp-opps n' + opp.length;
     oppBox.innerHTML = opp.map(pl => {
       const i = pl.seat, p = P(i), sp = speech[i];
-      return `<div data-skin="panel" class="sp-opp${!s.over && s.turn === i ? ' turn' : ''}" data-seat="${i}" style="--pc:${colorOf(i)}">
-        <div class="sp-oh"><span class="sp-av" data-av="${i}"></span><b class="sp-on">${nameOf(i)}</b><span class="sp-op">${pointsOf(p)}</span></div>
+      return `<div data-skin="panel" data-ui-role="panel-player" class="sp-opp${!s.over && s.turn === i ? ' turn' : ''}" data-seat="${i}" style="--pc:${colorOf(i)}">
+        <div class="sp-oh"><span class="sp-av" data-av="${i}"></span><b class="sp-on">${nameOf(i)}</b><span data-ui-role="counter-score" class="sp-op">${pointsOf(p)}</span></div>
         <div class="sp-cols">${cellsHTML(i)}</div>
         <div class="sp-of"><span>카드 ${p.cards.length}</span><span>예약 ${p.res.length}</span><span>귀족 ${p.nobles.length}</span><span>보석 ${tokTotal(p)}</span></div>
-        ${sp ? `<div class="sp-say${sp.fresh ? ' pop' : ''}" data-say="${i}">${esc(sp.t)}</div>` : ''}
+        ${sp ? `<div data-ui-role="bubble-speech" class="sp-say${sp.fresh ? ' pop' : ''}" data-say="${i}">${esc(sp.t)}</div>` : ''}
       </div>`;
     }).join('');
     Object.values(speech).forEach(x => { x.fresh = false; });
@@ -503,8 +503,8 @@ function mountSplendor(self, container, ctx) {
   const isLegal = m => self.legalMoves(s).some(x => JSON.stringify(x) === JSON.stringify(m));
   function drawDock() {
     const parts = [];
-    const msg = (b, sm) => `<div data-skin="panel" class="sp-msg"><b>${b}</b>${sm ? `<small>${sm}</small>` : ''}</div>`;
-    const btn = (a, label, on = true, cls = '') => `<button data-skin="button" class="sp-btn ${cls}" data-a="${a}"${on ? '' : ' disabled'}>${label}</button>`;
+    const msg = (b, sm) => `<div data-skin="panel" data-ui-role="panel-standard" class="sp-msg"><b>${b}</b>${sm ? `<small>${sm}</small>` : ''}</div>`;
+    const btn = (a, label, on = true, cls = '') => `<button data-ui-role="${cls==='go'?'button-primary':'button-secondary'}" data-skin="button" class="sp-btn ${cls}" data-a="${a}"${on ? '' : ' disabled'}>${label}</button>`;
     if (s.over) parts.push(msg('게임이 끝났어요'));
     else if (lost || waiting) parts.push(msg(lost ? '방장과 연결이 끊겼어요.' : '방장 응답 대기 중…'));
     else if (!myTurn()) parts.push(msg(`${nameOf(s.turn)} ${s.phase === 'discard' ? '보석 반납 중…' : '생각 중…'}`, s.last && s.last.seat !== hs ? lastText(s.last) : ''));
@@ -547,7 +547,7 @@ function mountSplendor(self, container, ctx) {
     }).join('');
     meBox.className = 'sp-me' + (myTurn() ? ' turn' : '');
     meBox.setAttribute("data-skin", "panel");
-    meBox.innerHTML = `<div class="sp-mh"><span class="sp-av" data-av="${hs}"></span><b>나</b><span class="sp-mp">${pointsOf(p)}<small>점</small></span>
+    meBox.innerHTML = `<div class="sp-mh"><span class="sp-av" data-av="${hs}"></span><b>나</b><span data-ui-role="counter-score" class="sp-mp">${pointsOf(p)}<small>점</small></span>
         <span class="sp-mi">${p.nobles.length ? `귀족 ${p.nobles.length}` : ''}</span><span class="sp-mi">카드 ${p.cards.length}</span><span class="sp-mi${tokTotal(p) > 10 ? ' bad' : ''}">보석 ${tokTotal(p)}/10</span></div>
       <div class="sp-mrow"><div class="sp-cols big">${cellsHTML(hs, true)}</div><div class="sp-mres">${res}</div></div>`;
     fillAv(meBox);
@@ -726,7 +726,7 @@ function mountSplendor(self, container, ctx) {
   }
 
   // ----- 겹쳐 뜨는 창 -----
-  function openOv(html, keep) { ov.innerHTML = `<div data-skin="panel" class="sp-sheet">${html}${keep ? '' : '<button data-skin="button" class="sp-btn wide" data-a="close">닫기</button>'}</div>`; ov.hidden = false; fillAv(ov); }
+  function openOv(html, keep) { ov.innerHTML = `<div data-skin="panel" data-ui-role="panel-modal" class="sp-sheet">${html}${keep ? '' : '<button data-ui-role="button-secondary" data-skin="button" class="sp-btn wide" data-a="close">닫기</button>'}</div>`; ov.hidden = false; fillAv(ov); }
   function openNoble() {
     openOv(`<h3 class="sp-ft">귀족 고르기</h3><p class="sp-fs">조건을 채운 귀족 중 한 명만 이번 차례에 방문해요.</p><div class="sp-nbpick">${s.pend.map(k => `<button data-nk="${k}">${nobleHTML(k, ' big')}</button>`).join('')}</div>`, true);
   }
@@ -883,6 +883,18 @@ const PC_BODY = `
 `;
 const PC_CSS = `@media (min-width:1000px) and (min-height:560px){${PC_BODY.replace(/(-?\d+(?:\.\d+)?)px/g, 'calc(var(--k)*$1px)')}}`;
 const CSS = `
+/* CLASSIC shared UI: preserve game art, token hit targets and market geometry. */
+[data-ui-theme] .g-splendor :is(.sp-top,.sp-nobles,.sp-board,.sp-bank,.sp-dock,.sp-me,.sp-opp)[data-ui-role]:not(#_):not(#_){padding:5px;min-width:0;isolation:auto;border-width:6px}
+[data-ui-theme] .g-splendor .sp-board[data-ui-role]:not(#_):not(#_){padding:3px;border-width:3px}
+[data-ui-theme] .g-splendor .sp-nobles[data-ui-role]:not(#_):not(#_){padding:3px;border-width:3px}
+[data-ui-theme] .g-splendor .sp-opp.turn[data-ui-role], [data-ui-theme] .g-splendor .sp-me.turn[data-ui-role]{outline:2px solid var(--acc);outline-offset:-2px}
+[data-ui-theme] .g-splendor :is(.sp-op,.sp-mp)[data-ui-role]:not(#_):not(#_){padding:2px 5px;min-height:24px;border-width:4px;flex:none}
+[data-ui-theme] .g-splendor .sp-say[data-ui-role]:not(#_):not(#_){position:absolute;color:#2a2016;background:#ead9b6;padding:5px;z-index:10}
+[data-ui-theme] .g-splendor .sp-msg[data-ui-role]:not(#_):not(#_){padding:4px;border-width:4px}
+[data-ui-theme] .g-splendor button[data-ui-role]:not(#_):not(#_){padding:4px 7px;border-width:5px;min-height:44px}
+[data-ui-theme] .g-splendor .sp-sheet[data-ui-role]:not(#_):not(#_){max-height:90dvh;overflow:auto}
+@media(max-width:600px){[data-ui-theme] .g-splendor :is(.sp-board,.sp-nobles,.sp-bank)[data-ui-role]:not(#_):not(#_){border-width:2px;padding:1px}[data-ui-theme] .g-splendor .sp-opp[data-ui-role]:not(#_):not(#_){padding:2px;border-width:3px}}
+
 .g-splendor{position:relative;container-type:inline-size;padding:5px 3px 9px;border-radius:18px;color:#f3ecda;font-family:var(--fk);user-select:none;-webkit-user-select:none;
  --cw:min(calc(25cqw - 3px),150px,calc((100dvh - 410px) / 4.8));
  background:radial-gradient(90% 40% at 50% 0%,#ffffff18,transparent 70%),repeating-linear-gradient(45deg,#ffffff05 0 2px,#0000 2px 6px),radial-gradient(130% 90% at 50% 35%,var(--tb),var(--tb2));
