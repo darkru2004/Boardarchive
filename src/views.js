@@ -22,6 +22,7 @@ import { openEkPanel } from './ek-package.js';
 import { netGame, maxNetGuests, openHostRoom, openJoin } from './netui.js';
 import {openOnlineHost,openOnlineJoin} from './online-ui.js';
 import {onlineGuestLimit} from '../core/online-lobby.js';
+import {getAptitude, aptitudePanel} from './aptitudeview.js';
 
 export const BACKUP_NUDGE_EVERY = 10;
 const top = (title, sub, recHtml) => {
@@ -238,7 +239,7 @@ async function resumeNote(app, entry, holder, setupBox) {
 
 // ================= 도감: 캐릭터 셀렉트 =================
 export async function dexView(app, root) {
-  const recs = await listRecords(app.storage);
+  const [recs, aptitude] = await Promise.all([listRecords(app.storage), getAptitude(app)]);
   const cs = characterStats(recs);
   const met = app.characters.filter(c => cs[c.id]).length;
   root.append(top('캐릭터 도감', 'BOARD GAME CLUB', `<b>${met}</b> / ${app.characters.length}<br>MET`));
@@ -273,6 +274,7 @@ export async function dexView(app, root) {
   root.append(h('div', { class: 'thumbs', style: 'background:#00000026;padding:14px 8px 10px' }, ...app.characters.map(c =>
     h('button', { class: 'th dex' + (c.id === sel.id ? ' on' : ''), 'data-id': c.id, onclick: () => { app.dexSel = c.id; app.render(); } },
       avatar(app, c.id, 62), c.name.split(' ').pop(), h('small', {}, c.status === 'retired' ? '퇴역' : cs[c.id] ? `${cs[c.id].met}판` : '미대면')))));
+  root.append(aptitudePanel(app, sel.id, aptitude));
   root.append(h('p', { class: 'muted', style: 'margin:12px 4px' }, '초상화는 이 기기에 저장되고 백업 파일에 함께 담깁니다.'));
 }
 
