@@ -125,16 +125,16 @@ export function mount(container,ctx){
  function finish(){if(finished)return;finished=true;let r=guest&&endRes?endRes:result(s),f=q('.nt2-final');if(!guest){const lastRank=Math.max(...r.ranking.map(x=>x.rank));for(const x of r.ranking)if(x.rank===1||x.rank===lastRank){say(x.seat,x.rank===1?'win':'lose',null,{eventId:'end'});renderSeat(x.seat);}}if(host)net.end(r);f.replaceChildren(el('h3','',r.ranking.some(x=>x.seat===human&&x.rank===1)?'승리!':'최종 순위'),...r.ranking.map(x=>{const a=el('div','nt2-finalrow'+(x.rank===1?' win':''));a.append(el('b','',x.rank+'위 '+name(x.seat)),el('span','',cardScore(s.cards[x.seat])+' − '+s.chips[x.seat]+' = '+x.score));return a}));f.classList.add('open');play(r.ranking.some(x=>x.seat===human&&x.rank===1)?'win':'lose',{el:me,board:root,text:'게임 종료'});later(()=>ctx.finish?.(r),delay(3500))}
  function loop(){
  if(dead||guest||s.over||s.turn===human||botBusy||(host&&net.isRemote(s.turn)))return;
- const i=s.turn,p=players[i],token=++pending;botBusy=true;
+ const i=s.turn,p=players[i],token=++pending,generation=host?net.ownershipVersion?.(i):null;botBusy=true;
  later(async()=>{if(dead||token!==pending||i!==s.turn){botBusy=false;return}let ch;
  try{ch=await decide(s,p.traits,{seat:i,rivalSeats:p.rivalSeats,allySeats:p.allySeats})}
  catch(e){if(dead)return;ch={move:legalMoves(s)[0],reason:'fallback'}}
- botBusy=false;if(!dead&&token===pending&&i===s.turn&&!(host&&net.isRemote(i)))step(ch.move,ch);
+ botBusy=false;if(!dead&&token===pending&&i===s.turn&&!(host&&net.isRemote(i))&&(!host||generation===net.ownershipVersion?.(i)))step(ch.move,ch);else if(!dead)loop();
  },delay(440));
  }
  if(host)offs.push(net.onMove((seat,m)=>{
  if(dead||!net.isRemote(seat)||!remoteMoveOK(s,seat,m))return false;step(m.action);return true;
- }),net.on('lost',()=>loop()));
+ }),net.on('lost',()=>{s.profiles=players.map(profile);render();loop()}),net.on('restored',()=>{s.profiles=players.map(profile);net.refreshState(s);render();loop()}));
  if(guest)offs.push(net.on('view',(v,rev)=>{
  if(dead||!v||rev<=lastRev)return;
  const old=s,last=v.last,consecutive=v.seq===(old.seq||0)+1;
