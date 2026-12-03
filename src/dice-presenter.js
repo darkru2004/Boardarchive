@@ -10,7 +10,7 @@ export function createDicePresenter({ctx={},fx=null,surface='felt',height='clamp
  let canvas=null,wrap=null,summary=null,renderer=null,key=null,failed=false,closed=false,gen=0,currentFallback=null;
  const impact=makeDiceImpact({fx,surface:()=>surface});
  function fail(){failed=true;renderer?.dispose();wrap?.remove();if(currentFallback)currentFallback.style.display=''}
- function attach(fallback,specs,{key:nextKey,animate=false,heldIds=[],label=''}={}){
+ function attach(fallback,specs,{key:nextKey,animate=false,heldIds=[],label='',onSettled=()=>{}}={}){
   if(closed||failed||!fallback?.parentNode)return false;currentFallback=fallback;
   if(!specs.length){gen++;renderer?.cancel();key=null;wrap?.remove();return false}
   try{
@@ -18,7 +18,7 @@ export function createDicePresenter({ctx={},fx=null,surface='felt',height='clamp
    fallback.parentNode.insertBefore(wrap,fallback);summary.textContent=label||name+' '+specs.map(s=>s.result).join(' · ');wrap.setAttribute('aria-label',summary.textContent);
    if(nextKey!==key){key=nextKey;const id=++gen;renderer.cancel();const canAnimate=animate&&!ctx.fast&&fx?.on!==false;const old=renderer.world?.dice||[],held=heldIds.map(id=>old.find(d=>d.id===id)).filter(Boolean);const validHeld=held.every(d=>specs.some(s=>s.id===d.id&&d.labels[d.target]===s.result))&&held.length===heldIds.length;
     const restore=()=>{if(closed||id!==gen)return;try{renderer.show(specs)}catch{fail()}};
-    if(canAnimate)renderer.roll(specs,{seed:presentationSeed(nextKey),held:validHeld?held:[],onImpact:impact}).then(out=>{if(out.status!=='settled')restore()}).catch(restore);
+    if(canAnimate)renderer.roll(specs,{seed:presentationSeed(nextKey),held:validHeld?held:[],onImpact:impact}).then(out=>{if(out.status!=='settled')restore()}).catch(restore).finally(()=>{if(!closed&&id===gen)onSettled()});
     else renderer.show(specs);
    }else renderer.draw();
    fallback.style.display='none';return true;

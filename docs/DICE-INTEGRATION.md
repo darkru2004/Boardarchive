@@ -9,3 +9,5 @@
 
 ## Additional regression checks
 Rule source prefixes before mount verified byte-for-byte identical (five games). Executed existing Orchard/Grove/Forage module smoke tests, Qwixx network/variant test with 3 runs per seat count and variant (132 games), and Flash Point test with 1 run per player count plus two deterministic repeats (8 games), via equivalent V8 assert shim. All passed. Existing Flash Point tests updated to import actual ES module files rather than data: URLs, which cannot resolve relative imports. Full Node and integrated browser run still pending. No actual WebRTC/phone test performed.
+
+Qwixx final release adjustment: local human inputs and bot scheduling are blocked during rolling; animation settlement redraws and resumes scheduling. Remote authoritative moves remain valid during the local presentation (do not reject legal network moves based on device animation). Existing fast/reduced-motion preferences honored. Legacy reveal FX only used when 3D presenter is unavailable.
