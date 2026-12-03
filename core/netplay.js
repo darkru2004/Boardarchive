@@ -45,19 +45,21 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
   ev.handlers = { move: new Set() };
   let rev = 0, last = null, active = true, ended = null;
   const pub = (players || []).map(p => ({ seat: p.seat, name: String(p.name || ''), color: p.color || null, initial: p.initial || null, remote: !!p.remote, characterId: p.characterId || null }));
+  const original = new Map(pub.map(p=>[p.seat,{...p}]));
+  const tokens = new Map(guests.filter(g=>typeof g.resumeToken==='string'&&/^[a-f0-9]{32}$/.test(g.resumeToken)).map(g=>[g.seat,g.resumeToken]));
   const send = (g, kind, payload) => { if (g.link.ready) { try { g.link.send(kind, payload); return true; } catch (e) { ev.emit('error', e); } } return false; };
   const viewOf = seat => clone(viewFor(clone(last), seat));
   function push(seat) {
     const g = seats.get(seat); if (!g || !g.ok || g.lost) return;
-    if (!g.started) { if (!send(g, 'start', { seat, players: pub, options })) return; g.started = true; }
+    if (!g.started) { if (!send(g, 'start', { seat, players: pub, options, ...(tokens.has(seat)?{resumeToken:tokens.get(seat)}:{}) })) return; g.started = true; }
     if (last) send(g, 'view', { rev, view: viewOf(seat) });
     if (ended) send(g, 'end', { result: ended });
   }
-  for (const { seat, link } of guests) {
+  function attach(seat, link) {
     const g = { link, ok: !compat, lost: false, started: false, off: [] };
     seats.set(seat, g);
     g.off.push(link.on('message', m => {
-      if (!active || g.lost) return;
+      if (!active || g.lost || seats.get(seat)!==g) return;
       const p = m.payload;
       if (m.kind === 'hello') {
         if (!compat) return;
@@ -78,12 +80,14 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
       if (!accepted) { send(g, 'reject', { rev }); push(seat); }
     }));
     g.off.push(link.on('status', s => {
-      if (!active) return;
+      if (!active || g.lost || seats.get(seat)!==g) return;
       if (s === 'open') { if (compat) send(g, 'hello', compat); else push(seat); }
       else if (s === 'closed' || s === 'failed' || s === 'disconnected' || s === 'error') lose(seat, s);
     }));
     if (link.ready && compat) send(g, 'hello', compat);
+    return g;
   }
+  for(const {seat,link} of guests)attach(seat,link);
   function lose(seat, why) {
     const g = seats.get(seat); if (!g || g.lost) return;
     g.lost = true; ev.emit('lost', seat, why); g.off.forEach(f=>f()); try { g.link.close(); } catch {}
@@ -96,6 +100,22 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
     connected: seat => { const g = seats.get(seat); return !!g && g.ok && !g.lost && g.link.ready; },
     get rev() { return rev; },
     get ended() { return ended !== null; },
+    get active() { return active; },
+    // Only a lost seat with the original private credential may bind a fresh link.
+    reattach(seat,link,token) {
+      if(!active||ended||!link?.ready||!seats.get(seat)?.lost||!tokens.has(seat)||tokens.get(seat)!==token||[...seats.values()].some(g=>g.link===link))return false;
+      const p=pub.find(x=>x.seat===seat),prev=original.get(seat);
+      if(!p||!prev)return false;
+      const g=attach(seat,link);
+      Object.assign(p,prev,{remote:true,takeover:false});delete p.originalName;
+      // Runtime owner and game metadata must be restored synchronously before a snapshot is sent.
+      ev.emit('restored',seat,clone(p));
+      for(const other of seats.values())if(other!==g&&other.ok&&!other.lost&&other.started)send(other,'restored',clone(p));
+      if(!compat)push(seat);
+      return true;
+    },
+    // A restored seat may need current game metadata without invalidating outstanding moves.
+    refreshState(state) { if(active&&!ended)last=clone(state); },
     // Caller uses only after the lobby has connected every guest. Covers a drop during module import.
     checkLinks() { if (active) for (const [seat,g] of seats) if (!g.link.ready) lose(seat,'closed'); },
     // Public identity update, separate from game snapshots/revisions (simultaneous drafts stay intact).
@@ -143,6 +163,13 @@ export function makeNetGuest({ link, compat }) {
         if(old?.remote && !old.takeover){
           Object.assign(old,{name:p.name.slice(0,40),characterId:typeof p.characterId==='string'?p.characterId:null,color:p.color||null,initial:p.initial||'AI',remote:false,takeover:true,originalName:String(p.originalName||old.name).slice(0,12)});
           ev.emit('takeover',clone(old));
+        }
+      }
+      else if (m.kind === 'restored' && start && !lost && okObj(p) && Number.isInteger(p.seat) && p.seat!==start.seat && p.remote===true && typeof p.name==='string') {
+        const old=start.players.find(x=>x.seat===p.seat);
+        if(old?.takeover){
+          Object.assign(old,{name:p.name.slice(0,12),characterId:null,color:p.color||null,initial:p.initial||'손',remote:true,takeover:false});delete old.originalName;
+          ev.emit('restored',clone(old));
         }
       }
       else if (m.kind === 'reject') ev.emit('reject');

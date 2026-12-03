@@ -53,9 +53,10 @@ export function buildPlayers(seats, characters, gameId) {
 // Keep object identity (mounts cache ctx.players or individual player references).
 export function createTakeoverManager({ players, seats, characters, gameId, rng }) {
   const lineup = seats.map(s => ({...s}));
-  const history = new Map();
+  const history = new Map(), active = new Set();
+  const originals=new Map(players.map(p=>[p.seat,{...p}]));
   function take(seat) {
-    if (history.has(seat)) return null;
+    if (active.has(seat)) return null;
     const pos = lineup.findIndex(s=>s.seat===seat), player = players.find(p=>p.seat===seat);
     if (pos<0 || !lineup[pos].remote || !player || player.human) return null;
     const original = lineup[pos].name || '손님';
@@ -75,10 +76,23 @@ export function createTakeoverManager({ players, seats, characters, gameId, rng 
     } else Object.assign(player,{remote:false,characterId:null,name:'대타 AI',color:'#687d75',initial:'AI',traits:{...BASELINE},rivalSeats:[],allySeats:[]});
     player.takeover = true;
     const info = {seat, originalName:original, name:player.name, characterId:player.characterId||null,color:player.color||'#687d75',initial:player.initial||'AI',remote:false,takeover:true};
-    history.set(seat,info);
+    active.add(seat);history.set(seat,info);
     return {...info};
   }
-  return {take, get history(){return [...history.values()].map(x=>({...x}));}};
+  function restore(seat){
+    if(!active.has(seat))return false;
+    const pos=lineup.findIndex(s=>s.seat===seat),player=players.find(p=>p.seat===seat);
+    if(pos<0||!player)return false;
+    lineup[pos]={...seats.find(s=>s.seat===seat)};
+    Object.assign(player,originals.get(seat),{remote:true,takeover:false});delete player.originalName;
+    active.delete(seat);
+    for(const next of buildPlayers(lineup,characters,gameId)){
+      const target=players.find(p=>p.seat===next.seat);
+      if(target&&!target.human&&!target.remote&&target.characterId)Object.assign(target,{rivalSeats:next.rivalSeats,allySeats:next.allySeats});
+    }
+    return true;
+  }
+  return {take,restore,get history(){return [...history.values()].map(x=>({...x}));}};
 }
 
 export function runBotGame(mod, players, rng, { maxSteps = 5000 } = {}) {

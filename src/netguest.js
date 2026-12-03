@@ -25,12 +25,19 @@ export function applyGuestTakeover(players, info) {
   return true;
 }
 
+export function applyGuestRestore(players,info){
+  const p=players.find(x=>x.seat===info?.seat);
+  if(!p||p.human||!p.takeover||info.remote!==true)return false;
+  Object.assign(p,{remote:true,takeover:false,characterId:null,name:String(info.name||'손님').slice(0,12),color:info.color||REMOTE_COLOR,initial:info.initial||'손'});delete p.originalName;return true;
+}
+
 // 손님 ctx. session: core/netplay.js makeNetGuest(시작 정보와 첫 화면을 받은 뒤). entry: games/index.json 한 줄.
 // 고를 수 있는 것: fx(공용 연출, 없으면 조용한 대역), avatar(seat,size), art(group), artAt(group), fast, onFinish(result).
 export function guestCtx({ session, entry, players, fx = null, avatar = null, art = null, artAt = null, fast = false, onFinish = () => {}, app = 'boardarchive' }) {
   if (!session || session.role !== 'guest' || !session.start) throw Error('방장 정보를 아직 받지 못했어요');
   let finished = false;
   session.on('takeover', info=>applyGuestTakeover(players,info));
+  session.on('restored', info=>applyGuestRestore(players,info));
   return {
     gameId: entry.id,
     compat: compatInfo(entry, app),

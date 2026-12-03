@@ -36,9 +36,9 @@ export function waitOpen(link, ms = 20000, signal = null) {
 
 // 방장. entry: games/index.json 한 줄. onRoom(번호): 번호가 정해지면 바로 불림(화면에 보여 주기).
 // 돌려주는 값: { link, room, guestHello }
-export async function hostRoom({ win = globalThis, entry, app = 'boardarchive', onRoom = () => {}, onStatus = () => {}, signal = null, Peer, iceServers = [], slot = 1, roomCode = null }) {
+export async function hostRoom({ win = globalThis, entry, app = 'boardarchive', onRoom = () => {}, onStatus = () => {}, signal = null, Peer, iceServers = [], slot = 1, roomCode = null, relaySpec = null, waitMs = ROOM_WAIT_MS }) {
   if (signal?.aborted) throw Error('취소했어요.');
-  const relay = createRelay(win, slotLink(slot)), compat = compatInfo(entry, app);
+  const relay = createRelay(win, relaySpec || slotLink(slot)), compat = compatInfo(entry, app);
   const link = new LanLink({ Peer: Peer || win.RTCPeerConnection, iceServers });
   const abort = () => link.close();
   signal && signal.addEventListener('abort', abort);
@@ -51,7 +51,7 @@ export async function hostRoom({ win = globalThis, entry, app = 'boardarchive', 
     await relay.post(room, 'o', offer);
     onRoom(room); onStatus('상대가 방 번호를 넣기를 기다리는 중…');
     let guestHello = null;
-    const answer = await relay.wait(room, 'a', ROOM_WAIT_MS, signal, { hello: 'g', onHello: t => { helloCheck(compat, t); guestHello = JSON.parse(t); } });
+    const answer = await relay.wait(room, 'a', waitMs, signal, { hello: 'g', onHello: t => { helloCheck(compat, t); guestHello = JSON.parse(t); } });
     onStatus('연결하는 중…');
     await link.accept(answer);
     await waitOpen(link, 20000, signal);
@@ -62,9 +62,9 @@ export async function hostRoom({ win = globalThis, entry, app = 'boardarchive', 
 
 // 손님. games: 내 앱의 게임 목록(games/index.json). 돌려주는 값: { link, entry, compat, hostHello }
 // has(entry): 이 앱이 그 게임 파일을 가졌는지(리본은 받아 둔 게임만). 기본은 목록에 있으면 가짐.
-export async function joinRoom({ win = globalThis, room, games, app = 'boardarchive', has = () => true, onStatus = () => {}, signal = null, Peer, iceServers = [], slot = 1 }) {
+export async function joinRoom({ win = globalThis, room, games, app = 'boardarchive', has = () => true, onStatus = () => {}, signal = null, Peer, iceServers = [], slot = 1, relaySpec = null }) {
   if (signal?.aborted) throw Error('취소했어요.');
-  const relay = createRelay(win, slotLink(slot));
+  const relay = createRelay(win, relaySpec || slotLink(slot));
   room = String(room || '').trim();
   if (!relay.okRoom(room)) throw Error('방 번호는 숫자 6자리예요.');
   onStatus('방을 찾는 중…');
@@ -141,4 +141,40 @@ export async function hostGroup({ win = globalThis, entry, guestCount, onRoom = 
     monitors.forEach(off => off());
     signal?.removeEventListener('abort', abort);
   }
+}
+
+
+// Reconnect signaling is separate from six-digit lobby discovery. Each seat
+// has a private 128-bit capability, each retry a fresh random attempt namespace.
+const REJOIN_ROOM='000000';
+const validSecret=s=>typeof s==='string'&&/^[a-f0-9]{32}$/.test(s);
+export function reconnectSecret(win=globalThis){return Array.from(win.crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');}
+async function privateRelay(win,token,attempt='request'){
+  if(!validSecret(token)||(attempt!=='request'&&!validSecret(attempt)))throw Error('재접속 인증 정보가 올바르지 않아요.');
+  const data=new TextEncoder().encode('ba-reconnect:'+token+':'+attempt);
+  const hash=Array.from(new Uint8Array(await win.crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');
+  return {...LINK,topic:'ba-r1-'+hash.slice(0,32)+'-',key:'ba-r1:'+token+':'+attempt+':',salt:'ba-reconnect-v1'};
+}
+export async function hostReconnect({win=globalThis,entry,token,signal,onLink,Peer,iceServers=[]}){
+  const relay=createRelay(win,await privateRelay(win,token)),seen=new Set();
+  while(!signal?.aborted){
+    let attempt;
+    try{attempt=await relay.wait(REJOIN_ROOM,'g',600000,signal,{accept:t=>validSecret(t)&&!seen.has(t)});}
+    catch(e){if(signal?.aborted)return;continue;}
+    seen.add(attempt);
+    let result;
+    try{
+      result=await hostRoom({win,entry,roomCode:REJOIN_ROOM,relaySpec:await privateRelay(win,token,attempt),signal,waitMs:45000,Peer,iceServers});
+      if(signal?.aborted){result.link.close();return;}
+      if(onLink(result.link,token))return;
+      result.link.close();
+    }catch(e){result?.link?.close();if(signal?.aborted)return;}
+  }
+}
+export async function joinReconnect({win=globalThis,entry,token,signal,onStatus=()=>{},Peer,iceServers=[]}){
+  const attempt=reconnectSecret(win),relay=createRelay(win,await privateRelay(win,token));
+  if(signal?.aborted)throw Error('취소했어요.');
+  onStatus('원래 좌석을 찾는 중…');
+  await relay.post(REJOIN_ROOM,'g',attempt);
+  return joinRoom({win,room:REJOIN_ROOM,games:[entry],relaySpec:await privateRelay(win,token,attempt),signal,onStatus,Peer,iceServers});
 }
