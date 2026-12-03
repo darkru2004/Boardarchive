@@ -1,0 +1,408 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "gameSha": "1ac438b6ff1a00056e0d21afd1b81e6a7caa2a22",
+    "charactersSha": "294cde3e9e3b2390b87efc05a979abf88d634638",
+    "qualitySha": "0d9c5769b9c8c70350d6a07d14de785ee4100824",
+    "dataVersion": 8
+  },
+  "report": {
+    "schemaVersion": 1,
+    "gameId": "splendor",
+    "gameVersion": "1.1.0",
+    "kind": "competitive",
+    "count": 4,
+    "seed": 20261204,
+    "blocks": 1,
+    "options": {},
+    "planned": 20,
+    "completed": 20,
+    "failures": [],
+    "steps": 2414,
+    "forced": 0,
+    "reasons": {
+      "take2": 142,
+      "reserve": 16,
+      "take": 646,
+      "buy": 1011,
+      "slip": 97,
+      "block": 80,
+      "noble": 46,
+      "pick": 3,
+      "discard": 48,
+      "win": 28,
+      "big": 46,
+      "random": 251
+    },
+    "perCharacter": {
+      "rapi": {
+        "played": 4,
+        "wins": 1,
+        "winRate": 0.25,
+        "expectedWinRate": 0.25,
+        "winLift": 1,
+        "meanRank": 2.75,
+        "rankPercentile": 41.666666666666664,
+        "meanScore": 14,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "edel": {
+        "played": 4,
+        "wins": 1,
+        "winRate": 0.25,
+        "expectedWinRate": 0.25,
+        "winLift": 1,
+        "meanRank": 2.25,
+        "rankPercentile": 58.33333333333333,
+        "meanScore": 13.5,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "yuno": {
+        "played": 4,
+        "wins": 1,
+        "winRate": 0.25,
+        "expectedWinRate": 0.25,
+        "winLift": 1,
+        "meanRank": 2.5,
+        "rankPercentile": 50,
+        "meanScore": 12,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "yukiteru": {
+        "played": 4,
+        "wins": 0,
+        "winRate": 0,
+        "expectedWinRate": 0.25,
+        "winLift": 0,
+        "meanRank": 3.25,
+        "rankPercentile": 25,
+        "meanScore": 8.75,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "scarlet": {
+        "played": 4,
+        "wins": 1,
+        "winRate": 0.25,
+        "expectedWinRate": 0.25,
+        "winLift": 1,
+        "meanRank": 2,
+        "rankPercentile": 66.66666666666666,
+        "meanScore": 15,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "frieren": {
+        "played": 4,
+        "wins": 1,
+        "winRate": 0.25,
+        "expectedWinRate": 0.25,
+        "winLift": 1,
+        "meanRank": 3,
+        "rankPercentile": 33.33333333333333,
+        "meanScore": 10.5,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "fern": {
+        "played": 4,
+        "wins": 0.5,
+        "winRate": 0.125,
+        "expectedWinRate": 0.25,
+        "winLift": 0.5,
+        "meanRank": 3.125,
+        "rankPercentile": 29.166666666666668,
+        "meanScore": 12.75,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "stark": {
+        "played": 4,
+        "wins": 0,
+        "winRate": 0,
+        "expectedWinRate": 0.25,
+        "winLift": 0,
+        "meanRank": 2.5,
+        "rankPercentile": 50,
+        "meanScore": 11.75,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "levi": {
+        "played": 4,
+        "wins": 1.5,
+        "winRate": 0.375,
+        "expectedWinRate": 0.25,
+        "winLift": 1.5,
+        "meanRank": 1.875,
+        "rankPercentile": 70.83333333333334,
+        "meanScore": 16.5,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "eren": {
+        "played": 4,
+        "wins": 1,
+        "winRate": 0.25,
+        "expectedWinRate": 0.25,
+        "winLift": 1,
+        "meanRank": 2.75,
+        "rankPercentile": 41.666666666666664,
+        "meanScore": 10.25,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "mikasa": {
+        "played": 4,
+        "wins": 1,
+        "winRate": 0.25,
+        "expectedWinRate": 0.25,
+        "winLift": 1,
+        "meanRank": 2.25,
+        "rankPercentile": 58.33333333333333,
+        "meanScore": 13,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "erwin": {
+        "played": 4,
+        "wins": 3,
+        "winRate": 0.75,
+        "expectedWinRate": 0.25,
+        "winLift": 3,
+        "meanRank": 1.75,
+        "rankPercentile": 75,
+        "meanScore": 15,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "shinchan": {
+        "played": 4,
+        "wins": 0,
+        "winRate": 0,
+        "expectedWinRate": 0.25,
+        "winLift": 0,
+        "meanRank": 2.75,
+        "rankPercentile": 41.666666666666664,
+        "meanScore": 8.25,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "chiikawa": {
+        "played": 4,
+        "wins": 1,
+        "winRate": 0.25,
+        "expectedWinRate": 0.25,
+        "winLift": 1,
+        "meanRank": 2.5,
+        "rankPercentile": 49.99999999999999,
+        "meanScore": 12,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "hachiware": {
+        "played": 4,
+        "wins": 1,
+        "winRate": 0.25,
+        "expectedWinRate": 0.25,
+        "winLift": 1,
+        "meanRank": 3,
+        "rankPercentile": 33.33333333333333,
+        "meanScore": 10.25,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "usagi": {
+        "played": 4,
+        "wins": 1,
+        "winRate": 0.25,
+        "expectedWinRate": 0.25,
+        "winLift": 1,
+        "meanRank": 2.5,
+        "rankPercentile": 49.99999999999999,
+        "meanScore": 12.25,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "yunseo": {
+        "played": 4,
+        "wins": 0,
+        "winRate": 0,
+        "expectedWinRate": 0.25,
+        "winLift": 0,
+        "meanRank": 4,
+        "rankPercentile": 0,
+        "meanScore": 1.75,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "hitori": {
+        "played": 4,
+        "wins": 1,
+        "winRate": 0.25,
+        "expectedWinRate": 0.25,
+        "winLift": 1,
+        "meanRank": 1.75,
+        "rankPercentile": 74.99999999999999,
+        "meanScore": 14.5,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "ryo": {
+        "played": 4,
+        "wins": 2,
+        "winRate": 0.5,
+        "expectedWinRate": 0.25,
+        "winLift": 2,
+        "meanRank": 1.75,
+        "rankPercentile": 75,
+        "meanScore": 12.75,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      },
+      "kita": {
+        "played": 4,
+        "wins": 2,
+        "winRate": 0.5,
+        "expectedWinRate": 0.25,
+        "winLift": 2,
+        "meanRank": 1.75,
+        "rankPercentile": 75,
+        "meanScore": 15,
+        "scoreSamples": 4,
+        "seatCounts": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "sampleStatus": "pilot"
+      }
+    },
+    "seatWinRate": [
+      0.3,
+      0.225,
+      0.275,
+      0.2
+    ],
+    "teamClearRate": null,
+    "policy": "display-only; no trait changes; same-count comparisons only"
+  }
+}
