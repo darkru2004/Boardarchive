@@ -205,3 +205,24 @@ try{for(const sc of [game.newGame().scenario,...EXTRA_CASES]){
  assert(root.innerHTML.includes('class="sl-end"'));assert(root.innerHTML.includes('sl-reader-body'));play.destroy();
 }}finally{if(auditDoc===undefined)delete globalThis.document;else globalThis.document=auditDoc;}
 console.log('SEALED v0.9.9 explicit reader actions: 4 full cases passed');
+
+// Wrong evidence and duplicate inputs must remain rejected after accepting unordered comparisons.
+let rejectedSubstitutions=0;
+for(const sc of [game.newGame().scenario,...EXTRA_CASES]){
+ let s=makeState(sc);
+ while(!game.isOver(s)){
+  const m=game.legalMoves(s)[0];
+  if(m.type==='combine'){
+   const r=sc.recipes.find(x=>x.target===m.id);
+   for(const bad of sc.cards.map(c=>c.id).filter(id=>!m.inputs.includes(id)&&id!==m.id)){
+    for(let i=0;i<m.inputs.length;i++){
+     const inputs=[...m.inputs];inputs[i]=bad;
+     assert.equal(recipeMatches(sc,r,m.id,inputs),false);
+     const candidate=JSON.parse(JSON.stringify(s));assert.equal(game.applyMove(candidate,{...m,inputs}),false);assert.deepEqual(candidate,s);rejectedSubstitutions++;
+    }
+   }
+  }
+  assert(game.applyMove(s,m));
+ }
+}
+console.log('SEALED v0.9.9 wrong-evidence substitutions rejected:',rejectedSubstitutions);
