@@ -55,14 +55,14 @@ export function setThemePref(prefs,gameId,value) {
  if(value==='inherit')delete games[gameId];else if(value==='off'||isTheme(value))games[gameId]=value;else throw Error('invalid theme');
  return {default:def,games};
 }
-export function resolveKitAsset(records,gameId,theme,id,{overrides=true}={}) {
+export function resolveKitAsset(records,gameId,theme,id,{overrides=true,legacyOverrides=true}={}) {
  if(!isTheme(theme)||!ALL_IDS.includes(id))return null;
  const def=ROLES[id], candidates=[];
  if(def&&overrides){
    for(const scope of [...new Set([gameId,'all'])]){
      if(!scope)continue;
      candidates.push([kitKey(scope,id),false]);
-     if(def.legacy)candidates.push([kitKey(scope,def.legacy),true]);
+     if(legacyOverrides&&def.legacy)candidates.push([kitKey(scope,def.legacy),true]);
    }
  }
  candidates.push([def?themeKey(theme,id):iconKey(id),false]);
