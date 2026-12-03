@@ -3409,7 +3409,7 @@
       "id": "sealed",
       "file": "sealed.js",
       "name": "SEALED",
-      "version": "0.9.9",
+      "version": "0.9.10",
       "compatVersion": 1,
       "players": {
         "min": 1,
@@ -3425,6 +3425,49 @@
       },
       "wide": true,
       "immersive": true,
+      "sound": {
+        "slots": [
+          {
+            "id": "bgm.main",
+            "group": "SEALED · 사건 BGM",
+            "kind": "loop",
+            "label": "사건 보관소 · 공통",
+            "desc": "사건 선택 화면 및 전용 음악 미등록 시 사용"
+          },
+          {
+            "id": "bgm.case001",
+            "group": "SEALED · 사건 BGM",
+            "kind": "loop",
+            "label": "CASE 001 · 사라진 보물",
+            "desc": "해당 사건에서만 반복 재생",
+            "pri": 1
+          },
+          {
+            "id": "bgm.case002",
+            "group": "SEALED · 사건 BGM",
+            "kind": "loop",
+            "label": "CASE 002 · 비밀의 도서관",
+            "desc": "해당 사건에서만 반복 재생",
+            "pri": 1
+          },
+          {
+            "id": "bgm.case003",
+            "group": "SEALED · 사건 BGM",
+            "kind": "loop",
+            "label": "CASE 003 · 307호",
+            "desc": "해당 사건에서만 반복 재생",
+            "pri": 1
+          },
+          {
+            "id": "bgm.case004",
+            "group": "SEALED · 사건 BGM",
+            "kind": "loop",
+            "label": "CASE 004 · 자정의 유언장",
+            "desc": "해당 사건에서만 반복 재생",
+            "pri": 1
+          }
+        ]
+      },
       "art": {
         "groups": [
           {
