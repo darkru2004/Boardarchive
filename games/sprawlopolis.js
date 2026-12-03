@@ -624,7 +624,10 @@ function mountSprawl(self, container, ctx) {
       el.classList.toggle('sel', selected); el.classList.toggle('live', act);
       const turn=selected?rot:0;
       if(el.dataset.rot!==String(turn)){
-        if(turn || el.dataset.rot==='1')el.innerHTML=cardSVG(cardOf(+el.dataset.c),turn);
+        if(turn || el.dataset.rot==='1'){
+          el.innerHTML=cardSVG(cardOf(+el.dataset.c),turn);
+          if(!drag?.on&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.firstElementChild.animate?.([{opacity:.55},{opacity:1}],{duration:150});
+        }
         el.dataset.rot=String(turn);
       }
     });
@@ -803,7 +806,8 @@ function mountSprawl(self, container, ctx) {
     const svg = boardBox.querySelector('.sr-bsvg'); if (!svg) return null;
     const m = svg.getScreenCTM(); if (!m) return null;
     const pt = svg.createSVGPoint(); pt.x = clientX; pt.y = clientY;
-    const p = pt.matrixTransform(m.inverse());
+    const p = pt.matrixTransform(m.inverse()),v=svg.viewBox.baseVal;
+    if(p.x<v.x||p.x>v.x+v.width||p.y<v.y||p.y>v.y+v.height)return null;
     return { fx: p.x / BW, fy: p.y / BH };
   };
   root.addEventListener('click', e => {
@@ -1119,7 +1123,7 @@ const CSS = `
 .g-sprawlopolis .sr-boardtools button{font-size:11px;min-height:29px;min-width:29px;padding:3px 6px;border:1px solid #b4d4d44d;border-radius:5px;background:#162f35;color:#f1f7f4}
 .g-sprawlopolis .sr-boardtools button[aria-pressed="true"]{background:#e5bc65;color:#17242a;font-weight:bold}
 .g-sprawlopolis .sr-boardtools button:disabled{opacity:.4;cursor:default}
-.g-sprawlopolis .sr-inspect-label{font-size:11px;color:#fff0ad;white-space:nowrap;min-height:0}
+.g-sprawlopolis .sr-inspect-label{font-size:11px;color:#fff0ad;white-space:nowrap;min-height:13px;min-width:88px;text-align:right}
 .g-sprawlopolis .sr-panning .sr-bsvg,.g-sprawlopolis.sr-panning .sr-bsvg{cursor:grab;touch-action:none}
 .g-sprawlopolis .sr-art,.g-sprawlopolis .sr-tint{display:none}
 .g-sprawlopolis .sr-zoneedge{opacity:.85}
@@ -1168,7 +1172,7 @@ const CSS = `
 @media(max-width:420px){
  .g-sprawlopolis .sr-boardtools{justify-content:center;gap:2px}
  .g-sprawlopolis .sr-boardtools button{min-height:31px;padding:3px 5px}
- .g-sprawlopolis .sr-inspect-label:not(:empty){width:100%;text-align:center}
+ .g-sprawlopolis .sr-inspect-label{width:100%;text-align:center}
  .g-sprawlopolis .sr-board{height:clamp(250px,44dvh,440px)}
 }
 `;
