@@ -110,3 +110,6 @@
 [data-ui-theme="classic"][data-ui-assets~="decor-badge"] [data-ui-role="decor-badge"]:not(#_):not(#_){background:var(--uik-decor-badge-img) center/contain no-repeat;border-color:transparent;color:#fff0d4}
 [data-ui-theme="classic"][data-ui-assets~="decor-badge"] [data-ui-role="decor-badge"]:not(#_):not(#_)::after{content:none}
 [data-ui-theme="classic"][data-ui-assets~="decor-divider"] [data-ui-role="decor-divider"]:not(#_):not(#_){background:var(--uik-decor-divider-img) center/contain no-repeat}
+
+/* Built-in assets use CSS fallback until the real image loads; parchment text stays legible. */
+[data-ui-theme="classic"] [data-ui-role="bubble-speech"]:not(#_):not(#_){background:#ead9b6;color:#2a2016}

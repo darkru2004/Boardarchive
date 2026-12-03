@@ -10,6 +10,8 @@ const out = [];
   for (const n of readdirSync(d)) {
     if (SKIP.has(n) || n.startsWith('.')) continue;
     const p = join(d, n);
+    // UI WebP is versioned and cached on first use, not preloaded at boot.
+    if (relative(root,p).split('\\').join('/')==='assets/ui') continue;
     if (statSync(p).isDirectory()) walk(p); else out.push(relative(root, p).split('\\').join('/'));
   }
 })(root);

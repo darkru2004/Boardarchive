@@ -39,7 +39,7 @@ export async function uiLabView(app,root){
  const decode=h('button',{class:'btn small',onclick:async()=>{
    const assets=lastKit?.assets;if(!assets?.size){decodeStatus.textContent='이미지 미리보기를 먼저 켜 주세요.';return;}
    const checked=new Map();let ok=0,bad=[];
-   for(const [id,r] of assets){if(!checked.has(r.key)){try{const im=new Image();im.src=r.dataUrl;await im.decode();checked.set(r.key,im.naturalWidth>0&&im.naturalHeight>0);}catch{checked.set(r.key,false);}}
+   for(const [id,r] of assets){if(!checked.has(r.key)){try{const im=new Image();im.src=r.url||r.dataUrl;await im.decode();checked.set(r.key,im.naturalWidth>0&&im.naturalHeight>0);}catch{checked.set(r.key,false);}}
      if(checked.get(r.key))ok++;else bad.push(id);}
    decodeStatus.textContent='디코딩 '+ok+'/'+assets.size+(bad.length?' · 실패: '+bad.join(', '):' 통과');
  }},'이미지 디코딩 검사');
@@ -48,13 +48,13 @@ export async function uiLabView(app,root){
  const settings=h('div',{class:'uik-lab-tools'},h('label',{},'실제 게임 적용 ',prefSel),h('button',{class:'btn small go',onclick:async()=>{
    try{await saveUiKitPref(app,scope(),prefSel.value);draw();toast('저장했어요. 게임을 다시 열면 적용돼요.');}catch(err){toast(err.message);}
  }},'저장'));
- page.append(h('h2',{},'UI LAB'),h('p',{class:'muted'},'공용 UI 전용 합성 시험장. 미리보기는 저장하기 전에는 실제 게임을 바꾸지 않아요. 이미지가 없는 요소는 임시 CSS로 표시합니다.'),
+ page.append(h('h2',{},'UI LAB'),h('p',{class:'muted'},'공용 UI 전용 합성 시험장. 미리보기는 저장하기 전에는 실제 게임을 바꾸지 않아요. CLASSIC은 기본 내장되어 있습니다. 사용자 JSON은 선택 사항이며 이미지가 없는 요소는 CSS로 표시합니다.'),
    h('a',{class:'btn small',href:'#/settings'},'설정으로'),controls,settings,info,scroller);
  root.append(page);
  function draw(){
    const prefs=app.uiKitPrefs||{};
-   const saved=game==='all'?(prefs.default||'off'):(prefs.games?.[game]||'inherit');
-   prefSel.replaceChildren(...(game==='all'?[]:[opt('inherit','공용 설정 따름',saved==='inherit')]),opt('off','기존 UI 유지',saved==='off'),...THEMES.map(t=>opt(t,t.toUpperCase(),saved===t)));
+   const saved=game==='all'?(prefs.default||'auto'):(prefs.games?.[game]||'inherit');
+   prefSel.replaceChildren(...(game==='all'?[opt('auto','게임 기본 디자인',saved==='auto')]:[opt('inherit','공용 설정 따름',saved==='inherit')]),opt('off','기존 UI 유지',saved==='off'),...THEMES.map(t=>opt(t,t.toUpperCase(),saved===t)));
    preview.style.width=width+'px';preview.replaceChildren();
    const kit=createUiKit(app,game,preview,{theme,overrides,ids:art?groups[group]:[]});lastKit=kit;decodeStatus.textContent='';
    const assetCount=kit.assets.size;
@@ -81,7 +81,7 @@ export async function uiLabView(app,root){
    else sample=section('공용 아이콘',h('div',{class:'uik-sample-icons'},...ICONS.map(id=>h('div',{},icon(id),id.slice(5)))));
    preview.append(sample);
    page.querySelector('#uikAssetList')?.remove();
-   const list=h('details',{id:'uikAssetList'},h('summary',{},'현재 분류 자산 상세 / 선택 출처'),...(groups[group].map(id=>h('div',{},h('b',{},id),' — ',kit.assets.get(id)?.key||'CSS fallback'))));
+   const list=h('details',{id:'uikAssetList'},h('summary',{},'현재 분류 자산 상세 / 선택 출처'),...(groups[group].map(id=>h('div',{},h('b',{},id),' — ',kit.assets.get(id)?.builtin?'기본 내장 · '+kit.assets.get(id).key:kit.assets.get(id)?.key||'CSS fallback'))));
    page.append(list);
  }
  draw();

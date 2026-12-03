@@ -22,7 +22,7 @@ function fakeRoot(){
 test('DOM scope isolation, asset dedup and cleanup on off',()=>{
  const a=fakeRoot(),b=fakeRoot();
  const app={uiKitPrefs:{default:'classic',games:{uno:'off'}},skinRecs:new Map([['skin:all:button',img('AAAA')],['skin:all:button-down',img('BBBB')]])};
- const x=applyUiKit(app,'skyjo',a);assert.equal(x.theme,'classic');assert.equal(x.assets.size,4);
+ const x=applyUiKit(app,'skyjo',a,{builtins:false});assert.equal(x.theme,'classic');assert.equal(x.assets.size,4);
  assert.equal([...a.props.keys()].filter(k=>k.startsWith('--uik-url-')).length,2);
  assert.equal(a.attrs.get('data-ui-assets').includes('button-primary-down'),true);
  assert.equal(applyUiKit(app,'uno',b).theme,null);assert.equal(b.attrs.has('data-ui-theme'),false);assert.equal(a.attrs.has('data-ui-theme'),true);
@@ -42,4 +42,13 @@ test('common asset import validates kit keys, strips metadata, and leaves legacy
  assert.deepEqual(records.get('skin:theme-classic:button-primary').slices,[12,34,12,34]);
  assert.equal(records.get('skin:theme-classic:button-primary').html,undefined);
  assert.equal(records.get('skin:all:button').slice,30);
+});
+
+test('pilot is automatic only when no explicit preference overrides it',()=>{
+ assert.equal(themeFor({},'kingdomino'),'classic');
+ assert.equal(themeFor({},'skyjo'),null);
+ assert.equal(themeFor({default:'off'},'kingdomino'),null);
+ assert.equal(themeFor({default:'auto',games:{kingdomino:'off'}},'kingdomino'),null);
+ assert.equal(themeFor(setThemePref({},'uno','classic'),'kingdomino'),'classic');
+ assert.equal(themeFor(setThemePref({default:'off'},'all','auto'),'kingdomino'),'classic');
 });

@@ -1,8 +1,9 @@
 import { h, modal } from './ui.js';
+import { BUILTIN_UI } from './ui-builtins.js';
 import { THEMES, ROLE_IDS, ICONS, ROLES, themeFor, resolveKitAsset, resolveKitButtonState, setThemePref } from '../core/ui-kit.js';
 
 export const UI_PREF_KEY='uiKitPrefs';
-export async function loadUiKitPrefs(app){app.uiKitPrefs=await app.storage.get('settings',UI_PREF_KEY)||{default:'off',games:{}};}
+export async function loadUiKitPrefs(app){app.uiKitPrefs=await app.storage.get('settings',UI_PREF_KEY)||{default:'auto',games:{}};}
 export async function saveUiKitPref(app,scope,value){
  const next=setThemePref(app.uiKitPrefs,scope,value);
  await app.storage.put('settings',UI_PREF_KEY,next); app.uiKitPrefs=next;
@@ -13,6 +14,42 @@ const activeProps=new WeakMap();
 // source, share between roots, and revoke when the last active scope releases.
 const pool=new Map(), scopes=new Map();
 let observer=null;
+// Built-in immutable URLs are fetched only when a corresponding role appears.
+// Keep user uploads on their existing Blob URL path; never write built-ins to IDB.
+const builtinLoads=new Map();
+export function resolveUiKitAsset(app,gameId,theme,id,{overrides=true,builtins=true}={}){
+ const custom=resolveKitAsset(app.skinRecs,gameId,theme,id,{overrides});
+ if(custom||!builtins||!THEMES.includes(theme))return custom;
+ const key=ICONS.includes(id)?'skin:ui-common:'+id:'skin:theme-'+theme+':'+id;
+ const rec=BUILTIN_UI[key];
+ return rec?{...rec,key,builtin:true}:null;
+}
+function loadBuiltin(url){
+ if(!builtinLoads.has(url)){
+   const promise=new Promise(resolve=>{
+     if(typeof Image==='undefined'){resolve(false);return;}
+     const image=new Image();
+     image.onload=()=>resolve(image.naturalWidth>0);
+     image.onerror=()=>resolve(false);
+     image.src=url;
+   });
+   builtinLoads.set(url,promise);
+   promise.then(ok=>{if(!ok&&builtinLoads.get(url)===promise)builtinLoads.delete(url);});
+ }
+ return builtinLoads.get(url);
+}
+function scanBuiltins(root,scope){
+ if(!scope.pending.size||!root.querySelector)return;
+ for(const [id,record] of scope.pending){
+   if(!root.querySelector('[data-ui-role="'+id+'"],[data-ui-icon="'+id+'"]'))continue;
+   scope.pending.delete(id);
+   loadBuiltin(record.url).then(ok=>{
+     if(!ok||scopes.get(root)!==scope)return;
+     scope.tokens.add(id);
+     root.setAttribute('data-ui-assets',[...scope.tokens].join(' '));
+   });
+ }
+}
 function retainImage(dataUrl){
  let entry=pool.get(dataUrl);
  if(!entry){
@@ -40,7 +77,7 @@ function watchScopes(){
  if(observer||typeof MutationObserver==='undefined'||typeof document==='undefined')return;
  observer=new MutationObserver(()=>{
    for(const [root,scope] of scopes){
-     if(root.isConnected)scope.connected=true;
+     if(root.isConnected){scope.connected=true;scanBuiltins(root,scope);}
      else if(scope.connected)releaseScope(root);
    }
    if(!scopes.size){observer.disconnect();observer=null;}
@@ -54,14 +91,14 @@ export function disposeUiKit(root){
  root.removeAttribute('data-ui-theme');root.removeAttribute('data-ui-assets');
 }
 export function uiKitCacheStats(){return {images:pool.size,scopes:scopes.size};}
-export function applyUiKit(app,gameId,root,{theme=themeFor(app.uiKitPrefs,gameId),overrides=true,ids=null}={}){
+export function applyUiKit(app,gameId,root,{theme=themeFor(app.uiKitPrefs,gameId),overrides=true,ids=null,builtins=true}={}){
  // Clear only the properties previously installed on this exact scope.
  root.removeAttribute('data-ui-theme');root.removeAttribute('data-ui-assets');
  for(const k of activeProps.get(root)||[])root.style.removeProperty(k);
  const written=new Set(); activeProps.set(root,written);
  const put=(k,v)=>{root.style.setProperty(k,v);written.add(k);};
  if(!THEMES.includes(theme)){releaseScope(root);return {theme:null,assets:new Map()};}
- const assets=new Map(),tokens=[],urls=new Map(),sources=new Set();
+ const assets=new Map(),tokens=new Set(),urls=new Map(),sources=new Set(),pending=new Map();
  const imageVar=rec=>{
    if(!urls.has(rec.dataUrl)){
      const k='--uik-url-'+urls.size;
@@ -71,20 +108,23 @@ export function applyUiKit(app,gameId,root,{theme=themeFor(app.uiKitPrefs,gameId
    return 'var('+urls.get(rec.dataUrl)+')';
  };
  for(const id of (ids?new Set(ids):[...ROLE_IDS,...ICONS])){
-   const rec=resolveKitAsset(app.skinRecs,gameId,theme,id,{overrides});
+   const rec=resolveUiKitAsset(app,gameId,theme,id,{overrides,builtins});
    if(!rec)continue;
-   assets.set(id,rec);tokens.push(id);
-   put(prop(id,'img'),imageVar(rec));
+   assets.set(id,rec);
+   if(rec.builtin){pending.set(id,rec);put(prop(id,'img'),'url("'+rec.url+'")');}
+   else {tokens.add(id);put(prop(id,'img'),imageVar(rec));}
    if(rec.slices){put(prop(id,'slice'),rec.slices.map(v=>v+'%').join(' '));put(prop(id,'d'),rec.d+'px');}
    if(id.startsWith('button-'))for(const state of ['down','off']){
      const alternate=resolveKitButtonState(app.skinRecs,rec,id,state);
-     if(alternate){put(prop(id,state),imageVar(alternate));tokens.push(id+'-'+state);}
+     if(alternate){put(prop(id,state),imageVar(alternate));tokens.add(id+'-'+state);}
    }
  }
  releaseScope(root);
- if(sources.size){scopes.set(root,{sources,connected:!!root.isConnected});watchScopes();}
+ const scope={sources,pending,tokens,connected:!!root.isConnected};
+ if(sources.size||pending.size){scopes.set(root,scope);watchScopes();}
  root.setAttribute('data-ui-theme',theme);
- root.setAttribute('data-ui-assets',tokens.join(' '));
+ root.setAttribute('data-ui-assets',[...tokens].join(' '));
+ scanBuiltins(root,scope);
  return {theme,assets};
 }
 

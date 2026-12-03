@@ -1,5 +1,5 @@
 {
- "build": "online-beta-c4d91cc-4334840",
+ "build": "classic-pilot-20261204d-8cd271e",
  "at": "2026-12-04",
  "files": [
   "./",
@@ -114,6 +114,10 @@
   "src/ui.js",
   "src/uno-package.js",
   "src/views.js",
-  "src/views.js?v=uilab-20261204b"
+  "src/views.js?v=uilab-20261204b",
+  "src/ui-builtins.js",
+  "src/app.js?v=classic-pilot-20261204d",
+  "src/ui-lab.js?v=classic-pilot-20261204d",
+  "src/ui-kit.css?v=classic-pilot-20261204d"
  ]
 }

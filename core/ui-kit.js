@@ -44,13 +44,13 @@ export function normalizeKitRecord(input,id,{legacy=false}={}) {
  return {dataUrl:o.dataUrl,slices,d:clamp(o.d,2,legacy?60:24,def.d),trimmed:true};
 }
 export function themeFor(prefs,gameId) {
- const v=own(prefs?.games,gameId)?prefs.games[gameId]:prefs?.default;
- return isTheme(v)?v:null;
+ const v=own(prefs?.games,gameId)?prefs.games[gameId]:(prefs?.default??'auto');
+ return isTheme(v)?v:v==='auto'&&gameId==='kingdomino'?'classic':null;
 }
 export function setThemePref(prefs,gameId,value) {
  const games=Object.fromEntries(Object.entries(prefs?.games||{}).filter(([k,v])=>/^[a-z0-9-]+$/.test(k)&&(v==='off'||isTheme(v))));
- const def=isTheme(prefs?.default)?prefs.default:'off';
- if(gameId==='all')return {default:isTheme(value)?value:'off',games};
+ const def=isTheme(prefs?.default)||prefs?.default==='off'?prefs.default:'auto';
+ if(gameId==='all')return {default:isTheme(value)||value==='auto'?value:'off',games};
  if(!/^[a-z0-9-]+$/.test(gameId)||gameId==='__proto__')throw Error('invalid game scope');
  if(value==='inherit')delete games[gameId];else if(value==='off'||isTheme(value))games[gameId]=value;else throw Error('invalid theme');
  return {default:def,games};

@@ -498,23 +498,23 @@ const game = {
       return out + '</g>';
     };
     container.innerHTML = `<style>${CSS}</style>
-      <div class="g-kd" style="--acc:${th.accent || '#e3b341'};--tb:${th.table || '#2f5d7c'};--tb2:${th.table2 || '#1a3447'}">
+      <div class="g-kd" data-ui-role="panel-screen" style="--acc:${th.accent || '#e3b341'};--tb:${th.table || '#2f5d7c'};--tb2:${th.table2 || '#1a3447'}">
         ${defs}
         <div class="kd-setup" data-ui-role="panel-modal"></div>
         <div class="kd-game" hidden>
-          <div class="kd-top" data-ui-role="panel-standard"><span class="kd-round"></span><span class="kd-badges"></span><span class="kd-deck" data-ui-role="counter-resource"><span class="kd-deck-art" aria-hidden="true"></span><b class="kd-deck-n"></b></span></div>
+          <div class="kd-top" data-ui-role="panel-standard"><span class="kd-round"></span><span class="kd-turn-state" aria-live="polite"></span><span class="kd-badges"></span><span class="kd-deck" data-ui-role="counter-resource"><span class="kd-deck-art" aria-hidden="true"></span><b class="kd-deck-n"></b></span></div>
           <div class="kd-opps"></div>
           <div class="kd-draft" data-ui-role="panel-standard">
             <div class="kd-lbl kd-lbl1"></div><div class="kd-line kd-prev"></div>
             <div class="kd-lbl kd-lbl2"></div><div class="kd-line kd-next"></div>
           </div>
           <div class="kd-mine" data-ui-role="panel-player">
-            <div class="kd-mhead"><span class="kd-mname">내 왕국</span><span class="kd-mscore" data-ui-role="counter-score"></span><button class="kd-sbtn" data-ui-role="button-secondary" data-a="detail">점수 내역</button></div>
+            <div class="kd-mhead"><span class="kd-self-av" aria-hidden="true"></span><span class="kd-mname">내 왕국</span><span class="kd-mscore" data-ui-role="counter-score"></span><button class="kd-sbtn" data-ui-role="button-secondary" data-a="detail">점수 내역</button></div>
             <div class="kd-board"></div>
           </div>
           <div class="kd-dock" data-ui-role="panel-standard"></div>
-          <details class="kd-fold kd-logbox" data-ui-role="panel-log"><summary>진행 기록</summary><div class="kd-log"></div></details>
-          <details class="kd-fold" data-ui-role="panel-standard"><summary>규칙 보기</summary><ul class="kd-rules">
+          <details class="kd-fold kd-logbox" data-ui-role="panel-log"><summary><span class="kd-sys-icon uik-icon" data-ui-icon="icon-log" aria-hidden="true">≡</span> 진행 기록</summary><div class="kd-log"></div></details>
+          <details class="kd-fold" data-ui-role="panel-standard"><summary><span class="kd-sys-icon uik-icon" data-ui-icon="icon-help" aria-hidden="true">?</span> 규칙 보기</summary><ul class="kd-rules">
             <li>내 차례에는 <b>①고른 타일을 왕국에 놓고 → ②다음 줄에서 타일 하나를 고릅니다.</b></li>
             <li>타일은 <b>성 옆</b>(성은 모든 지형과 이어짐)이나, <b>같은 지형이 한 칸 이상 맞닿게</b> 놓습니다.</li>
             <li>왕국은 <b class="kd-sz"></b> 크기를 넘을 수 없습니다. 놓을 곳이 없는 타일은 버립니다(놓을 수 있으면 꼭 놓아야 해요).</li>
@@ -543,6 +543,12 @@ const game = {
         : classes.includes('kd-av') ? 'avatar-frame' : null;
       if (role) e.dataset.uiRole = role;
       return e; };
+    const buttonIcon = (button,id) => { if(ctx.ui?.theme)button.prepend(ctx.ui.icon(id)); return button; };
+    let shownHuman=-1;
+    const drawSelf=(turn)=>{const av=q('.kd-self-av');if(!ctx.ui?.theme)return;
+      if(shownHuman!==humanSeat){shownHuman=humanSeat;av.replaceChildren(ctx.avatar(humanSeat,'css'));}
+      av.dataset.uiRole=turn===humanSeat?'avatar-active':'avatar-frame';
+    };
     // 공통 이펙트(아카이브가 ctx.fx로 줌). 없으면 아무것도 안 하는 대역.
     const fx = ctx.fx ? ctx.fx.scope(root) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'rect' || k === 'union' ? () => null : () => Promise.resolve()) });
     const GOLD = ['#ffd76a', '#fff3c4', '#e3b341'];
@@ -721,6 +727,9 @@ const game = {
       const turn = s.over ? -1 : seatNow(s), mine = turn === humanSeat && !waiting && !lost, b = s.boards[humanSeat];
       const now = scoreBoard(b, s.size, s.opts);
       q('.kd-round').textContent = s.over ? '게임 종료' : `라운드 ${s.round} / ${s.rounds} · 남은 타일 ${s.deck.length}장`;
+      q('.kd-turn-state').textContent=s.over?'정산':mine?'내 차례':waiting?'응답 대기':lost?'연결 끊김':nameOf(turn)+'의 차례';
+      q('.kd-turn-state').classList.toggle('active',mine);
+      drawSelf(turn);
       q('.kd-deck-n').textContent = `${s.deck.length}장`;
       q('.kd-badges').textContent = [s.opts.mk ? '중앙 왕국' : '', s.opts.harmony ? '조화' : ''].filter(Boolean).join(' · ');
       drawOpps();
@@ -759,7 +768,7 @@ const game = {
         const txt = el('div', 'kd-dtxt');
         if (!legal.length) {
           txt.append(el('b', '', '놓을 수 있는 곳이 없어요'), el('small', '', '이 타일은 버려야 합니다.'));
-          const bt = el('button', 'kd-go warn', '타일 버리기'); bt.dataset.a = 'discard';
+          const bt = el('button', 'kd-go warn', '타일 버리기'); bt.dataset.a = 'discard'; buttonIcon(bt,'icon-warning');
           dock.append(pv, txt, bt); return;
         }
         if (!m) txt.append(el('b', '', '빛나는 칸을 눌러 놓을 자리를 고르세요'), el('small', '', '같은 칸을 다시 누르면 방향이 바뀝니다.'));
@@ -767,8 +776,8 @@ const game = {
           const diff = after.total - now.total;
           txt.append(el('b', '', `${diff > 0 ? '+' + diff : diff === 0 ? '+0' : diff}점  →  합계 ${after.total}점`), el('small', '', ui.opts.length > 1 ? `방향 ${ui.k + 1} / ${ui.opts.length} · 회전으로 바꾸기` : '이 칸은 이 방향만 가능'));
         }
-        const rot = el('button', 'kd-sbtn kd-rot', '⟳ 회전'); rot.dataset.a = 'rot'; rot.disabled = !m || ui.opts.length < 2;
-        const ok = el('button', 'kd-go', '놓기'); ok.dataset.a = 'place'; ok.disabled = !m;
+        const rot = el('button', 'kd-sbtn kd-rot', ctx.ui?.theme?'회전':'⟳ 회전'); rot.dataset.a = 'rot'; buttonIcon(rot,'icon-restart'); rot.disabled = !m || ui.opts.length < 2;
+        const ok = el('button', 'kd-go', '놓기'); ok.dataset.a = 'place'; buttonIcon(ok,'icon-check'); ok.disabled = !m;
         dock.append(pv, txt, rot, ok);
       } else {
         const txt = el('div', 'kd-dtxt');
@@ -779,7 +788,7 @@ const game = {
         const pv = el('div', 'kd-hand'); pv.innerHTML = pairSvg(id, 0);
         txt.append(el('b', '', `${id}번 · ${ta === tb ? TNAME[ta] : TNAME[ta] + ' + ' + TNAME[tb]}`),
           el('small', ms.length ? '' : 'bad', ms.length ? `지금 왕국 기준 최대 +${best}점 · 다음 순서 ${ui.pick + 1}번째` : '⚠ 지금 왕국에는 놓을 자리가 없어요'));
-        const ok = el('button', 'kd-go', '이 타일 선택'); ok.dataset.a = 'pick';
+        const ok = el('button', 'kd-go', '이 타일 선택'); ok.dataset.a = 'pick'; buttonIcon(ok,'icon-check');
         dock.append(pv, txt, ok);
       }
     }
@@ -906,7 +915,7 @@ const game = {
     }
     function openOv(...nodes) { const sh = el('div', 'kd-sheet'); sh.append(...nodes); ov.replaceChildren(sh); ov.hidden = false; }
     function showKingdom(seat) {
-      const close = el('button', 'kd-go', '닫기'); close.dataset.a = 'close';
+      const close = el('button', 'kd-go', '닫기'); close.dataset.a = 'close'; buttonIcon(close,'icon-close');
       openOv(kingdomPanel(seat, seat === humanSeat ? '내 왕국' : null), close);
     }
     function finish() {
@@ -919,8 +928,9 @@ const game = {
       later(() => {
         const title = el('h3', 'kd-ft', res.ranking.find(r => r.seat === humanSeat).rank === 1 ? '왕국 완성 — 승리!' : '왕국 완성');
         const rows = res.ranking.map(r => { const w = el('div', 'kd-fr' + (r.rank === 1 ? ' first' : '')); w.append(el('i', '', `${r.rank}위`), kingdomPanel(r.seat, r.seat === humanSeat ? '내 왕국' : null)); return w; });
-        const done = el('button', 'kd-go kd-finish', guest ? '마치기' : '기록 저장하고 마치기'); done.dataset.a = 'finish';
-        openOv(title, ...rows, done);
+        const done = el('button', 'kd-go kd-finish', guest ? '마치기' : '기록 저장하고 마치기'); done.dataset.a = 'finish'; buttonIcon(done,'icon-check');
+        const resultGrid=el('div','kd-result-grid');resultGrid.append(...rows);
+        openOv(title, resultGrid, done);
         ov._res = res;
       }, ctx.delay(1400));
     }
@@ -1255,5 +1265,55 @@ const CSS = `
  [data-ui-theme="classic"] .g-kd .kd-opp[data-ui-role]:not(#_):not(#_){padding:8px}
  [data-ui-theme="classic"] .g-kd .kd-draft[data-ui-role]:not(#_):not(#_),
  [data-ui-theme="classic"] .g-kd .kd-mine[data-ui-role]:not(#_):not(#_){padding:10px}
+}
+
+/* CLASSIC full-table pilot. Off-mode retains the original geometry and controls. */
+.g-kd .kd-turn-state,.g-kd .kd-self-av,.g-kd .kd-sys-icon{display:none}
+.g-kd .kd-result-grid{display:grid;gap:12px}
+[data-ui-theme="classic"] .g-kd[data-ui-role="panel-screen"]:not(#_):not(#_){padding:clamp(7px,1.15vw,18px);border:0;border-radius:12px;background:radial-gradient(ellipse at 50% 30%,#3e5143,#172a25 75%,#14201d);box-shadow:inset 0 0 0 1px #725132,inset 0 0 45px #0007;color:#fff0d4;font-family:var(--fk,system-ui,sans-serif)}
+[data-ui-theme="classic"] .g-kd .kd-top[data-ui-role]:not(#_):not(#_){padding:4px 7px;gap:5px;line-height:1.2}
+[data-ui-theme="classic"] .g-kd .kd-turn-state{display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:5px 9px;border-radius:4px;background:#221a14;color:#eee0be;font:700 12px/1.2 var(--fk,system-ui,sans-serif);border:1px solid #9c875e}
+[data-ui-theme="classic"] .g-kd .kd-turn-state.active{background:#f1d28e;color:#302010;box-shadow:0 0 8px #f1d28e55}
+[data-ui-theme="classic"] .g-kd .kd-round{flex:1 1 130px;font-variant-numeric:tabular-nums}
+[data-ui-theme="classic"] .g-kd .kd-self-av{display:grid;place-items:center;position:relative;width:38px;height:38px;aspect-ratio:1;flex:0 0 38px;border-radius:50%;padding:3px;border:0}
+[data-ui-theme="classic"] .g-kd .kd-self-av>*{width:100%!important;height:100%!important;object-fit:cover;border-radius:50%}
+[data-ui-theme="classic"] .g-kd .kd-mhead{gap:5px;min-width:0;flex-wrap:wrap}
+[data-ui-theme="classic"] .g-kd .kd-mname{font-family:var(--fd,var(--fk));font-weight:800;white-space:nowrap}
+[data-ui-theme="classic"] .g-kd .kd-sys-icon{display:inline-grid;font-size:14px;vertical-align:-2px}
+[data-ui-theme="classic"] .g-kd .kd-opps{gap:5px}
+[data-ui-theme="classic"] .g-kd .kd-opp[data-ui-role]:not(#_):not(#_){padding:3px;border-width:6px;min-width:0}
+[data-ui-theme="classic"] .g-kd .kd-board{border-radius:5px;background-image:linear-gradient(#e9dfc488,#e9dfc488),var(--kd-board-bg,none);box-shadow:inset 0 0 0 2px #ad8d5b,inset 0 0 14px #49301744}
+[data-ui-theme="classic"] .g-kd .kd-dock[data-ui-role]:not(#_):not(#_){border-width:7px;gap:5px}
+[data-ui-theme="classic"] .g-kd .kd-dock button[data-ui-role]:not(#_):not(#_){border-width:7px;padding:4px 6px;min-height:44px;gap:3px;white-space:nowrap}
+[data-ui-theme="classic"] .g-kd .kd-dock .uik-icon{font-size:14px}
+[data-ui-theme="classic"] .g-kd .kd-say[data-ui-role]:not(#_):not(#_){background:#ead9b6;color:#2a2016;max-width:100%;overflow-wrap:anywhere}
+[data-ui-theme="classic"] .g-kd .kd-mine.turn[data-ui-role]{outline:2px solid #f1d28e;outline-offset:-2px}
+[data-ui-theme="classic"] .g-kd .kd-sheet[data-ui-role]:not(#_):not(#_){max-width:760px;width:min(100%,760px);box-shadow:0 12px 44px #000b;gap:10px}
+[data-ui-theme="classic"] .g-kd .kd-kp[data-ui-role]:not(#_):not(#_){padding:5px}
+[data-ui-theme="classic"] .g-kd .kd-fr{padding:5px;background:#251b13;border-color:#8f7045}
+[data-ui-theme="classic"] .g-kd .kd-fr.first{border-color:#e8c16b;box-shadow:0 0 10px #e8c16b55}
+[data-ui-theme="classic"] .g-kd .kd-ft{font-size:clamp(22px,3vw,34px)}
+@container (max-width:759px){
+ [data-ui-theme="classic"] .g-kd .kd-game{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+ [data-ui-theme="classic"] .g-kd .kd-top,[data-ui-theme="classic"] .g-kd .kd-opps,[data-ui-theme="classic"] .g-kd .kd-draft,[data-ui-theme="classic"] .g-kd .kd-fold{margin:0}
+ [data-ui-theme="classic"] .g-kd .kd-board{--kd-board-h:min(51dvh,520px);padding:2px}
+ [data-ui-theme="classic"] .g-kd .kd-mine[data-ui-role]:not(#_):not(#_){padding:3px;border-width:6px}
+ [data-ui-theme="classic"] .g-kd .kd-draft[data-ui-role]:not(#_):not(#_){padding:3px;border-width:6px}
+ [data-ui-theme="classic"] .g-kd .kd-deck[data-ui-role]:not(#_):not(#_){min-height:28px;padding:1px 4px;border-width:5px}
+ [data-ui-theme="classic"] .g-kd .kd-deck-art{width:22px;height:22px}
+ [data-ui-theme="classic"] .g-kd .kd-self-av{width:30px;height:30px;flex-basis:30px}
+ [data-ui-theme="classic"] .g-kd .kd-mscore[data-ui-role]:not(#_):not(#_){font-size:18px;border-width:5px}
+ [data-ui-theme="classic"] .g-kd .kd-dock .kd-dtxt{flex:1 1 95px}
+ [data-ui-theme="classic"] .g-kd .kd-dock .kd-hand{width:44px;height:44px}
+ [data-ui-theme="classic"] .g-kd .kd-dock .kd-hand svg.hz{width:44px;height:22px}
+ [data-ui-theme="classic"] .g-kd .kd-dock .kd-hand svg.vt{width:22px;height:44px}
+}
+@container (min-width:760px){
+ [data-ui-theme="classic"] .g-kd .kd-game{grid-template-columns:minmax(145px,17fr) minmax(0,60fr) minmax(190px,23fr);gap:8px;min-height:0}
+ [data-ui-theme="classic"] .g-kd .kd-board{--kd-board-h:clamp(260px,calc(100dvh - 220px),1050px);min-height:clamp(260px,calc(100dvh - 220px),1050px)}
+ [data-ui-theme="classic"] .g-kd .kd-draft[data-ui-role]:not(#_):not(#_){padding:5px;gap:5px}
+ [data-ui-theme="classic"] .g-kd .kd-mine[data-ui-role]:not(#_):not(#_){padding:5px}
+ [data-ui-theme="classic"] .g-kd .kd-opp[data-ui-role]:not(#_):not(#_){padding:5px}
+ [data-ui-theme="classic"] .g-kd .kd-result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 `;
