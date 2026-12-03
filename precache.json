@@ -1,5 +1,5 @@
 {
- "build": "uilab-20261204b-fd70f05",
+ "build": "uilab-fast-20261204c-cf477c1",
  "at": "2026-12-04",
  "files": [
   "./",
@@ -108,6 +108,8 @@
   "src/app.js?v=uilab-20261204b",
   "src/views.js?v=uilab-20261204b",
   "src/ui-lab.js?v=uilab-20261204b",
-  "src/ui-kit.css?v=uilab-20261204b"
+  "src/ui-kit.css?v=uilab-20261204b",
+  "src/app.js?v=uilab-fast-20261204c",
+  "src/ui-lab.js?v=uilab-fast-20261204c"
  ]
 }

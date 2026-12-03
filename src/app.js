@@ -7,7 +7,7 @@ import { loadSkins } from './skin.js';
 import { h, toast } from './ui.js';
 import { applyAlbumFonts } from './fontkit.js';
 import { fxLabView } from './fxlab.js';
-import { uiLabView } from './ui-lab.js?v=uilab-20261204b';
+import { uiLabView } from './ui-lab.js?v=uilab-fast-20261204c';
 import { loadUiKitPrefs } from './ui-kit.js';
 import { homeView, dexView, recordsView, gameRecordsView, settingsView, setupPanel } from './views.js?v=uilab-20261204b';
 
