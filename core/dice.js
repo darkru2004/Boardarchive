@@ -3,9 +3,9 @@ const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,k
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), len=a=>Math.hypot(...a), unit=a=>mul(a,1/(len(a)||1));
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const qm=(a,b)=>[a[0]*b[0]-dot(a.slice(1),b.slice(1)),...add(add(mul(b.slice(1),a[0]),mul(a.slice(1),b[0])),cross(a.slice(1),b.slice(1)))];
+const qm=([w,x,y,z],[a,b,c,d])=>[w*a-x*b-y*c-z*d,w*b+x*a+y*d-z*c,w*c-x*d+y*a+z*b,w*d+x*c-y*b+z*a];
 const axis=(a,t)=>[Math.cos(t/2),...mul(unit(a),Math.sin(t/2))];
-const rotate=(q,v)=>{const a=q.slice(1),t=mul(cross(a,v),2);return add(v,add(mul(t,q[0]),cross(a,t)))};
+const rotate=([w,x,y,z],[a,b,c])=>{const i=2*(y*c-z*b),j=2*(z*a-x*c),k=2*(x*b-y*a);return [a+w*i+y*k-z*j,b+w*j+z*i-x*k,c+w*k+x*j-y*i]};
 function align(a,b){const d=dot(a,b);if(d<-.999999)return axis(cross(a,Math.abs(a[0])<.8?[1,0,0]:[0,1,0]),Math.PI);return unit([1+d,...cross(a,b)])}
 function slerp(a,b,t){let d=dot(a,b);if(d<0){b=mul(b,-1);d=-d}if(d>.9995)return unit(add(mul(a,1-t),mul(b,t)));const x=Math.acos(clamp(d,-1,1));return add(mul(a,Math.sin((1-t)*x)/Math.sin(x)),mul(b,Math.sin(t*x)/Math.sin(x)))}
 function shape(vertices,faces){return {vertices,faces:faces.map(ids=>{let v=ids.map(i=>vertices[i]),n=unit(cross(sub(v[1],v[0]),sub(v[2],v[0])));if(dot(n,v[0])<0){ids=[...ids].reverse();n=mul(n,-1)}return {ids,n}})}}
@@ -15,7 +15,7 @@ const shapes={d6:cube,d8:oct};
 function prng(seed){let n=seed>>>0;return()=>{n=(n+0x6d2b79f5)>>>0;let t=Math.imul(n^(n>>>15),n|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
 function topFace(d){let best=0,z=-Infinity;d.shape.faces.forEach((f,i)=>{let a=rotate(d.q,f.n)[2];if(a>z){best=i;z=a}});return best}
 function facePose(d,index,yaw=0){return unit(qm(axis([0,0,1],yaw),align(d.shape.faces[index].n,[0,0,1])))}
-function support(d){return Math.max(...d.shape.vertices.map(v=>-rotate(d.q,mul(v,d.size))[2]))}
+function support(d){const [w,x,y,z]=d.q,a=Math.abs(2*(x*z-w*y)),b=Math.abs(2*(y*z+w*x)),c=Math.abs(1-2*(x*x+y*y));return d.size*(d.type==='d6'?a+b+c:Math.max(a,b,c))}
 function makeDie(spec){const type=spec.type??'d6',shape=shapes[type];if(!shape)throw Error('Unsupported die type');const labels=spec.labels??Array.from({length:shape.faces.length},(_,i)=>i+1);if(!Array.isArray(labels)||labels.length!==shape.faces.length)throw Error('Invalid labels');const target=spec.faceIndex??labels.indexOf(spec.result);if(!Number.isInteger(target)||target<0||target>=labels.length)throw Error('Invalid authoritative face');const size=spec.size??(type==='d8'?.66:.40);if(!Number.isFinite(size)||size<.15||size>(type==='d8'?.70:.43))throw Error('Invalid size');return {id:spec.id,type,shape,labels:[...labels],target,size,radius:size*(type==='d6'?Math.sqrt(3):1),color:spec.color??'#f4eee0',ink:spec.ink??'#242424',style:spec.style??'number',material:spec.material??'resin',held:false,p:[0,0,0],v:[0,0,0],w:[0,0,0],q:[1,0,0,0]}}
 function makeStatic(spec,yaw=0){const d=makeDie(spec);d.q=facePose(d,d.target,yaw);d.p[2]=support(d);return d}
 const DT=1/120, GRAV=13;
