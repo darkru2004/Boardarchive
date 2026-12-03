@@ -448,10 +448,10 @@ function mountUno(self, container, ctx) {
     return s.turn === seat && legalMoves(s).some(x => same(x, m));
   }
   if (host) offs.push(net.onMove((seat, m) => {
-    if (!okRemote(seat, m)) return false;
+    if (!okRemote(seat, m) || queued) return false;
     if (busy) { queued = { seat, move: m }; return true; }   // 연출 중이면 끝난 뒤에 둔다
     step(m); return true;
-  }), net.on('lost', () => { if (!busy) loop(); }));      // 손님이 나가면 그 자리는 봇이 이어서
+  }), net.on('lost', seat => { if (queued?.seat === seat) queued = null; if (!busy) loop(); }));      // 손님이 나가면 그 자리는 봇이 이어서
   // 손님: 방장이 보낸 새 화면을 차례로 적용하고 그 사이 일어난 일을 연출한다
   const inbox = [];
   let pumping = false;
