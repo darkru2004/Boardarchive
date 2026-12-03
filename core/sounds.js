@@ -37,6 +37,10 @@ export function findSlot(list, name) {
 export function parseSoundName(filename, ctx) {
   // ctx: { gameIds:[...], slotsOf: scope => 칸 id 목록(Set), defaultScope?: 이름에 게임이 없을 때 쓸 범위(기본 all) }
   const base0 = String(filename).split(/[\\/]/).pop().replace(/\.[A-Za-z0-9]{2,5}$/, '').trim().toLowerCase();
+  // Exact slot IDs take precedence over variant suffixes.
+  const exactScope=[...ctx.gameIds].sort((a,b)=>b.length-a.length).find(g=>base0.startsWith(g+'.'));
+  const exactSc=exactScope||ctx.defaultScope||'all', exact=exactScope?base0.slice(exactScope.length+1):base0;
+  if(ctx.slotsOf(exactSc).has(exact))return {scope:exactSc,slot:exact,n:1};
   const m = /^(.*?)[-_ ]?(\d{1,2})$/.exec(base0), base = m && m[1] ? m[1] : base0, n = m && m[1] ? +m[2] : 1;
   for (const g of [...ctx.gameIds].sort((a, b) => b.length - a.length)) {
     if (base.startsWith(g + '.')) {
