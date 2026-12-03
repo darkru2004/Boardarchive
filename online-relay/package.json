@@ -1,0 +1,12 @@
+{
+  "name": "boardarchive-online-relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node protocol.test.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.36.0"
+  }
+}
