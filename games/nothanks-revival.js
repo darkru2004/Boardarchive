@@ -133,7 +133,7 @@ export function mount(container,ctx){
  }
  if(host)offs.push(net.onMove((seat,m)=>{
  if(dead||!net.isRemote(seat)||!remoteMoveOK(s,seat,m))return false;step(m.action);return true;
- }),net.on('lost',()=>{s.profiles=players.map(profile);render();loop()}));
+ }),net.on('lost',()=>{s.profiles=players.map(profile);render();loop()}),net.on('restored',()=>{s.profiles=players.map(profile);net.refreshState(s);render();loop()}));
  if(guest)offs.push(net.on('view',(v,rev)=>{
  if(dead||!v||rev<=lastRev)return;
  const old=s,last=v.last,consecutive=v.seq===(old.seq||0)+1;

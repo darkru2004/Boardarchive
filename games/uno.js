@@ -481,7 +481,7 @@ function mountUno(self, container, ctx) {
     if (seat === hs) { fx.buzz(12); return; }
     if (guest || remote(seat)) return;            // 손님 화면은 봇을 돌리지 않음 / 방장은 손님의 수를 기다림
     later(() => {
-      if (busy || dead || s.turn !== seat || s.phase === 'over') return;
+      if (busy || dead || s.turn !== seat || s.phase === 'over' || remote(seat)) return;
       const ch = self.botChoose(s, p.traits, rng, { seat, rivalSeats: p.rivalSeats, allySeats: p.allySeats });
       step(ch.move);
     }, ctx.delay(first ? 1400 : s.phase === 'challenge' ? 700 : 760));

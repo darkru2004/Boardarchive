@@ -117,7 +117,7 @@ export function viewFor(s,seat){
  v.deck=Array(s.deck.length).fill(null);
  v.hands=s.hands.map((h,i)=>i===seat?h.slice():Array(h.length).fill(null));
  v.memory=s.memory.map((m,i)=>i===seat?cp(m):m.map(()=>null));
- v.pending=s.pending.map(()=>null);return v;
+ v.pending=s.pending.map(()=>null);v.netPicked=!!s.netPicked?.[seat];return v;
 }
 // Collect independent picks against the same pre-reveal state, then apply in engine seat order.
 export function makeDraft(s){
@@ -156,33 +156,35 @@ function say(seat,reason,relayed=null){let p=ctx.players[seat];if(p.human||p.rem
 function botStep(){let seat=currentSeat(state),p=ctx.players[seat],a=botChoose(state,p.traits,ctx.rng,{seat,rivalSeats:p.rivalSeats,allySeats:p.allySeats});return a;}
 // Precommit bots before humans reveal their choices. A lost guest becomes a bot.
 let draft=null,decisions={},from=null;
+function updatePicks(){if(host&&draft){state.netPicked=ctx.players.map(p=>draft.has(p.seat));net.refreshState(state);}}
 function chooseBot(p){let a=botChoose(state,p.traits,ctx.rng,{seat:p.seat,rivalSeats:p.rivalSeats,allySeats:p.allySeats});decisions[p.seat]=a;draft.submit(p.seat,a.move);}
 function precommit(){
  if(guest||state.over)return;
  draft=makeDraft(state);decisions={};
  for(const p of ctx.players){if(p.human||(host&&net.isRemote(p.seat)))continue;chooseBot(p);}
+ updatePicks();
 }
-precommit();
+precommit();if(guest&&state.netPicked)waiting=true;
 async function reveal(){
  if(dead)return;
- busy=true;waiting=false;shown=state.last.plays;selected=[];
+ busy=true;waiting=guest&&!!state.netPicked;shown=state.last.plays;selected=[];
  logs.push(`R${state.last.round} · ${state.last.turn+1}턴 | `+shown.map((a,i)=>`${ctx.players[i].name}: ${a.map(k=>C[k].name).join('+')}`).join(' / '));
  render();await play('reveal',{els:qa('.sg-last')});play('play',{from,to:q('.sg-me .sg-plate'),power:1});from=null;
  if(dead)return;
  timer=setTimeout(()=>{
   if(dead)return;
   if(state.last.settlement){review=state.last.settlement;render();play('roundEnd',{text:`ROUND ${state.last.round}`,sub:'점수 정산'});for(let p of ctx.players){let n=review.totals[p.seat];play('score',{el:q(`[data-seat="${p.seat}"] .sg-score`),amount:n,value:state.scores[p.seat]});}return;}
-  shown=[];busy=false;for(const k of Object.keys(speech))if(speech[k].until<Date.now())delete speech[k];render();play('move',{from:q('.sg-belt'),to:q('.sg-hand')});
+  shown=[];busy=false;for(const k of Object.keys(speech))if(speech[k].until<Date.now())delete speech[k];render();play('move',{from:q('.sg-belt'),to:q('.sg-hand')});if(host)tryReveal();
  },ctx.delay?.(750)??750);
 }
 function tryReveal(){
  if(guest||busy||dead||state.over||!draft?.ready())return;
  if(!draft.resolve())return;
  waiting=false;
- if(host)net.publish(state);
- for(const p of ctx.players)if(decisions[p.seat])say(p.seat,decisions[p.seat].reason);
+ const spoken=decisions;precommit();if(state.over)state.netPicked=[];if(host)net.publish(state);
+ for(const p of ctx.players)if(spoken[p.seat])say(p.seat,spoken[p.seat].reason);
  if(host&&state.over)net.end(result(state));
- precommit();reveal();
+ reveal();
 }
 function confirm(){
  if(busy||waiting||lost||dead||state.over||!selected.length)return;
@@ -190,24 +192,24 @@ function confirm(){
  from=fx.rect(q('.sg-sel'));waiting=true;
  if(guest){if(!net.move(move)){waiting=false;from=null;}render();return;}
  if(!draft.submit(me,move)){waiting=false;return;}
- render();tryReveal();
+ updatePicks();render();tryReveal();
 }
 if(host)offs.push(net.onMove((seat,move)=>{
  if(dead||state.over||!net.isRemote(seat)||!draft?.submit(seat,move))return false;
- tryReveal();return true;
+ updatePicks();tryReveal();return true;
 }),net.on('lost',seat=>{
  if(dead||state.over||!draft)return;
  state.players[seat].characterId=ctx.players[seat].characterId||null;
  if(!draft.has(seat))chooseBot(ctx.players[seat]);
- tryReveal();
-}));
+ updatePicks();tryReveal();
+}),net.on('restored',seat=>{if(dead||state.over)return;state.players[seat].characterId=null;updatePicks();render();tryReveal();}));
 if(guest)offs.push(net.on('view',(v,rev)=>{
  if(dead||!v||rev<=lastRev)return;
  lastRev=rev;state=v;waiting=false;review=null;reveal();
-}),net.on('reject',()=>{waiting=false;selected=[];from=null;render();}),
+}),net.on('reject',()=>{waiting=!!net.view?.netPicked;selected=[];from=null;render();}),
  net.on('note',(type,d)=>{if(type==='say'&&d&&Number.isInteger(d.seat)&&ctx.players[d.seat]){say(d.seat,null,String(d.t||'').slice(0,200));render();}}),
  net.on('end',r=>{endRes=r;}),
  net.on('lost',()=>{lost=true;waiting=false;selected=[];if(!state.over)render();}));
-root.addEventListener('click',e=>{let el=e.target.closest('button');if(!el)return;if(el.hasAttribute('data-next')&&review){let end=state.over;review=null;shown=[];if(end){busy=true;render();let res=guest&&endRes?endRes:result(state),won=res.ranking.some(x=>x.seat===me&&x.rank===1);play(won?'win':'lose',{el:q('.sg-me'),text:won?'승리!':'게임 종료'});ctx.finish(res);}else{busy=false;speech={};render();play('deal',{from:q('.sg-deck'),els:qa('.sg-pick')});}return;}if(busy||waiting||lost||state.over)return;if(el.hasAttribute('data-pick')){let i=+el.dataset.pick;if(selected.includes(i))selected=selected.filter(j=>j!==i);else if(state.plates[me].cards.includes('chop')&&state.hands[me].length>1){if(selected.length<2)selected.push(i);else selected=[selected[1],i];}else selected=[i];render();}else if(el.hasAttribute('data-clear')){selected=[];render();}else if(el.hasAttribute('data-confirm'))confirm();});
+root.addEventListener('click',e=>{let el=e.target.closest('button');if(!el)return;if(el.hasAttribute('data-next')&&review){let end=state.over;review=null;shown=[];if(end){busy=true;render();let res=guest&&endRes?endRes:result(state),won=res.ranking.some(x=>x.seat===me&&x.rank===1);play(won?'win':'lose',{el:q('.sg-me'),text:won?'승리!':'게임 종료'});ctx.finish(res);}else{busy=false;speech={};render();play('deal',{from:q('.sg-deck'),els:qa('.sg-pick')});if(host)tryReveal();}return;}if(busy||waiting||lost||state.over)return;if(el.hasAttribute('data-pick')){let i=+el.dataset.pick;if(selected.includes(i))selected=selected.filter(j=>j!==i);else if(state.plates[me].cards.includes('chop')&&state.hands[me].length>1){if(selected.length<2)selected.push(i);else selected=[selected[1],i];}else selected=[i];render();}else if(el.hasAttribute('data-clear')){selected=[];render();}else if(el.hasAttribute('data-confirm'))confirm();});
 render();if(host)net.publish(state);if(guest&&state.over&&state.last?.settlement){busy=true;review=state.last.settlement;render();}else play('deal',{from:q('.sg-deck'),els:qa('.sg-pick')});return {destroy(){dead=true;offs.forEach(f=>{try{f();}catch{}});clearTimeout(timer);material();root.remove();owned.forEach(url=>URL.revokeObjectURL(url));container.querySelectorAll('.fx-layer').forEach(e=>e.remove());}};}
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,makeDraft,movesFor};

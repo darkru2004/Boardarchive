@@ -155,8 +155,8 @@ async function privateRelay(win,token,attempt='request'){
   const hash=Array.from(new Uint8Array(await win.crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');
   return {...LINK,topic:'ba-r1-'+hash.slice(0,32)+'-',key:'ba-r1:'+token+':'+attempt+':',salt:'ba-reconnect-v1'};
 }
-export async function hostReconnect({win=globalThis,entry,token,signal,onLink,Peer,iceServers=[]}){
-  const relay=createRelay(win,await privateRelay(win,token)),seen=new Set();
+export async function hostReconnect({win=globalThis,entry,token,signal,onLink,Peer,iceServers=[],seen=new Set()}){
+  const relay=createRelay(win,await privateRelay(win,token));
   while(!signal?.aborted){
     let attempt;
     try{attempt=await relay.wait(REJOIN_ROOM,'g',600000,signal,{accept:t=>validSecret(t)&&!seen.has(t)});}

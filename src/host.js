@@ -18,8 +18,9 @@ import { h, avatar, modal, toast, dieSvg, ornament, bubbles } from './ui.js';
 import { makeFx } from './fx.js';
 import { makeBgm, bgmPrefs } from './bgm.js';
 import { loadScope } from './sounds.js';
-import { makeNetHost } from '../core/netplay.js';
-import { guestCtx, guestPlayers, applyGuestTakeover, REMOTE_COLOR } from './netguest.js';
+import { makeNetHost, makeNetGuest } from '../core/netplay.js';
+import { reconnectSecret, hostReconnect, joinReconnect } from './netroom.js';
+import { guestCtx, guestPlayers, applyGuestTakeover, applyGuestRestore, REMOTE_COLOR } from './netguest.js';
 
 export const achCtx = app => ({ activeIds: activeOnly(app.characters).map(c => c.id), gameIds: app.games.filter(g => !g.test && g.mode !== 'coop').map(g => g.id) });
 
@@ -67,12 +68,15 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     return { ...p, color: c.color, initial: c.initial };
   });
   // Wi-Fi 방장 세션: 손님에게는 그 자리에서 보이는 것만(viewFor) 보낸다. 방장 자신은 손님 화면에 '방장'으로 보인다.
-  const netHost = net ? makeNetHost({ guests: net.guests, viewFor: (st, seat) => mod.viewFor(st, seat), compat: compatInfo(entry),
+  const reconnectGuests=net?net.guests.map(g=>({...g,resumeToken:reconnectSecret()})):[];
+  const netHost = net ? makeNetHost({ guests: reconnectGuests, viewFor: (st, seat) => mod.viewFor(st, seat), compat: compatInfo(entry),
     players: players.map(p => ({ seat: p.seat, name: p.human ? '방장' : p.name, color: p.human ? REMOTE_COLOR : p.color, initial: p.human ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
   let instance = null, finished = false, confirmExit = false;
   const replacements=netHost?createTakeoverManager({players,seats,characters:app.characters,gameId:entry.id,rng:makeRng()}):null;
+  const reconnectJobs=new Map(),reconnectSeen=new Map();
+  const stopReconnect=()=>{for(const ctl of reconnectJobs.values())ctl.abort();reconnectJobs.clear();};
   if(netHost){
     netHost.on('lost',seat=>{
       if(finished||netHost.ended)return;
@@ -80,7 +84,12 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
       netHost.takeover(info);
       refreshPortraits(app,players,gameRoot,seat);
       toast(info.originalName+' 연결 끊김 · '+info.name+' 대타 참전');
+      const guest=reconnectGuests.find(g=>g.seat===seat);if(!guest||reconnectJobs.has(seat))return;
+      const ctl=new AbortController();reconnectJobs.set(seat,ctl);
+      if(!reconnectSeen.has(seat))reconnectSeen.set(seat,new Set());
+      hostReconnect({entry,token:guest.resumeToken,signal:ctl.signal,seen:reconnectSeen.get(seat),onLink:(link,token)=>!finished&&netHost.reattach(seat,link,token)}).catch(()=>{}).finally(()=>{if(reconnectJobs.get(seat)===ctl)reconnectJobs.delete(seat);});
     });
+    netHost.on('restored',seat=>{replacements.restore(seat);refreshPortraits(app,players,gameRoot,seat);toast(players[seat].name+' 재접속 · 조작권 반환');});
     netHost.checkLinks();
   }
   const auto = !!mod.meta.autosave && !netHost;   // Wi-Fi 판은 이어하기 저장 안 함(손님이 다시 없을 수 있음)
@@ -93,7 +102,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
 
   const bgm = makeBgm(app, entry.id);
   loadScope(app, entry.id).catch(() => {});   // 이 게임의 소리 파일을 미리 풀어 둔다(공용은 앱 시작 때 풀어 둠)
-  const leave = () => { bgm.destroy(); if (netHost) netHost.close(); if (instance && instance.destroy) instance.destroy(); document.body.classList.remove('playing'); return app.goHome(); };
+  const leave = () => { stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if (instance && instance.destroy) instance.destroy(); document.body.classList.remove('playing'); return app.goHome(); };
 
   let strings = {}; try { strings = await loadText(app.storage, entry.id); } catch { /* 없으면 대체 문장 */ }
   const dialoguePack = await loadDialoguePack(entry, app.characters.map(c => c.id));
@@ -126,7 +135,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
       save: (slot, data, saveSchema = 1) => saveCampaign(app.storage, { gameId: entry.id, slot, gameVersion: mod.meta.version, compatVersion, saveSchema, data })
     },
     async finish(result) {
-      if (finished) return; finished = true;
+      if (finished) return; finished = true;stopReconnect();
       if (netHost) netHost.end(result);         // 손님도 결과 화면으로(게임이 먼저 보냈으면 그대로)
       if (auto) await deleteCampaign(app.storage, entry.id, AUTO_SLOT).catch(() => {});
       const rec = buildRecord({ game: mod.meta, seats, result, difficulty, takeovers: replacements?.history||[] });
@@ -187,8 +196,8 @@ export async function launchGuestGame(app, entry, session, link = null) {
   if (!netReady(mod)) throw new Error('이 앱의 게임 파일은 Wi-Fi 대전을 지원하지 않아요. 앱을 업데이트해 주세요.');
   const players = guestPlayers(session.start);
   const root = h('div', {}), gameRoot = h('div', {});
-  let instance = null, done = false, confirmExit = false;
-  const leave = () => { done = true; try { session.close(); } catch {} try { link && link.close(); } catch {} if (instance && instance.destroy) instance.destroy(); document.body.classList.remove('playing'); return app.goHome(); };
+  let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null;
+  const leave = () => { done = true;reconnectCtl?.abort();guestMenu?.remove(); try { session.close(); } catch {} try { link && link.close(); } catch {} if (instance && instance.destroy) instance.destroy(); document.body.classList.remove('playing'); return app.goHome(); };
   const exitBtn = h('button', { class: 'btn small', onclick: () => {
     if (!confirmExit) { confirmExit = true; exitBtn.textContent = '정말 나갈까요?'; setTimeout(() => { confirmExit = false; exitBtn.textContent = '나가기'; }, 3000); return; }
     leave();
@@ -204,8 +213,36 @@ export async function launchGuestGame(app, entry, session, link = null) {
   });
   ctx.immersive = !!entry.immersive;
   session.on('takeover',info=>{if(done)return;applyGuestTakeover(players,info);refreshPortraits(app,players,gameRoot,info.seat);toast((info.originalName||'손님')+' 연결 끊김 · '+info.name+' 대타 참전');});
-  session.on('lost', () => { if (!done && !ctx._ended) toast('방장과 연결이 끊겼어요. 나가기를 눌러 주세요.'); });
-  session.on('end', () => { ctx._ended = true; });
+  session.on('restored',info=>{if(done)return;applyGuestRestore(players,info);refreshPortraits(app,players,gameRoot,info.seat);toast(info.name+' 재접속 · 조작권 반환');});
+  const reconnectBtn=h('button',{class:'btn go',hidden:true,style:'position:fixed;z-index:10000;top:8px;left:50%;transform:translateX(-50%);max-width:90vw;'},'재접속');
+  root.append(reconnectBtn);
+  reconnectBtn.onclick=async()=>{
+    if(done||reconnectCtl||!session.start?.resumeToken)return;
+    const ctl=new AbortController();reconnectCtl=ctl;reconnectBtn.disabled=true;let fresh=null,newLink=null;
+    try{
+      const joined=await joinReconnect({entry,token:session.start.resumeToken,signal:ctl.signal,onStatus:t=>{reconnectBtn.textContent=t;}});
+      newLink=joined.link;fresh=makeNetGuest({link:newLink,compat:joined.compat});
+      await new Promise((resolve,reject)=>{
+        const offs=[];let settled=false;
+        const finish=err=>{if(settled)return;settled=true;clearTimeout(timer);offs.forEach(f=>f());ctl.signal.removeEventListener('abort',abort);err?reject(err):resolve();};
+        const abort=()=>finish(Error('취소했어요.'));
+        const timer=setTimeout(()=>finish(Error('방장 상태를 받지 못했어요.')),20000);
+        const check=()=>{if(fresh.start&&fresh.view){if(fresh.seat!==session.seat||fresh.start.resumeToken!==session.start.resumeToken)finish(Error('원래 좌석이 아니에요.'));else finish();}};
+        offs.push(fresh.on('start',check),fresh.on('view',check),fresh.on('lost',()=>finish(Error('연결이 끊겼어요.'))),fresh.on('compat',c=>{if(!c.ok)finish(Error(c.message));}));
+        ctl.signal.addEventListener('abort',abort,{once:true});if(ctl.signal.aborted)abort();else check();
+      });
+      if(done||ctl.signal.aborted)throw Error('취소했어요.');
+      done=true;session.close('reconnect');try{link?.close();}catch{}instance?.destroy?.();guestMenu?.remove();
+      document.body.classList.remove('playing','wide','immersive');
+      await launchGuestGame(app,entry,fresh,newLink);
+      toast('원래 좌석으로 복귀했어요.');
+    }catch(e){fresh?.close();newLink?.close();if(!done){reconnectBtn.textContent='재접속 다시 시도';toast(e.message||'재접속 실패');}else app.goHome();}
+    finally{if(reconnectCtl===ctl)reconnectCtl=null;reconnectBtn.disabled=false;}
+  };
+  const showLost=why=>{if(done||ctx._ended)return;const can=why!=='bye'&&!!session.start?.resumeToken;reconnectBtn.hidden=!can;toast(can?'연결 끊김 · AI가 대신 진행 중. 재접속을 누르세요.':'방장과 연결이 끊겼어요.');};
+  session.on('lost',showLost);
+  if(session.lost)showLost('closed');
+  session.on('end', () => { ctx._ended = true;reconnectBtn.hidden=true;reconnectCtl?.abort(); });
   loadScope(app, entry.id).catch(() => {});
   app.view.replaceChildren(root);
   document.body.classList.add('playing');
@@ -214,7 +251,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
     document.body.classList.add('immersive');
     const outBtn = h('button', { onclick: () => { exitBtn.click(); outBtn.textContent = exitBtn.textContent; } }, '나가기');
     const menu = h('div', { class: 'gmenu' }, h('button', { class: 'gm', 'aria-label': '메뉴', onclick: () => menu.classList.toggle('open') }, '☰'), h('div', { class: 'gp' }, outBtn));
-    document.body.append(menu);
+    guestMenu=menu;document.body.append(menu);
   }
   applySkins(app, entry.id, gameRoot);
   await applyFonts(app, entry.id, gameRoot);

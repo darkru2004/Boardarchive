@@ -348,7 +348,7 @@ function mount(container, ctx) {
     if (s.phase === 'round') return;
     const seat = currentSeat(s), moves = legalMoves(s);
     const go = (fn, ms) => { tick = true; later(() => { tick = false; if (!busy && !finished) fn(); }, ms); };
-    const bot = () => { const p = players[seat]; const ch = self.botChoose(s, p.traits, ctx.rng, { seat, rivalSeats: p.rivalSeats, allySeats: p.allySeats }); act(ch.move); };
+    const bot = () => { if(currentSeat(s)!==seat||!isBot(seat)){pump();return;} const p = players[seat]; const ch = self.botChoose(s, p.traits, ctx.rng, { seat, rivalSeats: p.rivalSeats, allySeats: p.allySeats }); act(ch.move); };
     if (s.phase === 'choose') {
       if (pending[seat] != null) { const card = pending[seat]; pending[seat] = null; act({ type: 'choose', card }); return; }
       if (isBot(seat)) { go(bot, 230); return; }
@@ -432,7 +432,7 @@ function mount(container, ctx) {
         if (a.type === 'choose') { pending[seat] = a.card; refresh(); pump(); return true; }
         if (a.type === 'place') { pendPlace[seat] = a.row; pump(); return true; }
         return false;   // 맞지 않는 수(늦게 온 것 등) → 손님에게 reject + 최신 화면
-      }), net.on('lost', seat => { if (dead) return; gone = true; lostSeats.add(seat); refresh(); pump(); }));
+      }), net.on('lost', seat => { if (dead) return; gone = true; lostSeats.add(seat); refresh(); pump(); }),net.on('restored',seat=>{if(dead)return;lostSeats.delete(seat);gone=lostSeats.size>0;net.refreshState({s,x:extras()});draw(localView());pump();}));
       log(`Wi-Fi 대전 · ${net.remoteSeats.map(name).join(', ')} 참가`);
     }
     { const bots = players.filter(p => !p.human && !p.remote); if (bots.length) say(bots[Math.floor(Math.random() * bots.length)].seat, 'start', null); }   // 대사 고르기는 규칙과 무관(rng 아님)
