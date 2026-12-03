@@ -18,6 +18,7 @@ import { isSafePortrait, parseImages, importImages, parseBgm, importBgm, IMAGES_
 import { slotsFor, putSlotFiles, setSlotGain, listScope, importSoundFiles, migrateBgm, isBgmKind } from './sounds.js';
 import { exportFonts, importFonts } from './fonts.js';
 import { BGM_MIME } from './bgm.js';
+import { isKitKey, parseKitKey, normalizeKitRecord } from './ui-kit.js';
 
 export const ASSETS_FORMAT = 'boardarchive-assets';
 export const ASSETS_SCHEMA = 1;
@@ -106,6 +107,12 @@ export async function importAssets(storage, input, ctx) {
     const okKey = IMG_KEY.test(k) && !k.startsWith('art:') && (isAll ? !k.startsWith('game:') : k === `game:${gid}`);
     if (!okKey) { warn(`그림 키 '${k}'는 이 파일에 넣을 수 없어요`); continue; }
     if (!rec || !isSafePortrait(rec.dataUrl)) { warn(`그림 '${k}'이 이미지(png·jpg·webp)가 아니에요`); continue; }
+    if (isKitKey(k)) {
+      const def = parseKitKey(k, new Set(ctx.games.keys()));
+      const safe = def && normalizeKitRecord(rec, def.id);
+      if (!isAll || !safe) { warn(`UI KIT 자산 '${k}'의 키 또는 이미지 형식이 잘못됐어요`); continue; }
+      await storage.put('portraits', k, { ...safe, updatedAt: now }); sum.images++; continue;
+    }
     await storage.put('portraits', k, { ...rec, updatedAt: now }); sum.images++;
   }
   // 소리

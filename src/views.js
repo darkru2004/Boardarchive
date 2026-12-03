@@ -403,6 +403,7 @@ export async function settingsView(app, root) {
       ...[{ id: ALBUM_ID, name: '앨범 (홈·기록·설정)' }, ...app.games].map(g => h('div', { class: 'row', 'data-fg': g.id, style: 'gap:6px;align-items:center;padding:4px 0;border-bottom:1px dashed #00000020' },
         h('div', { class: 'grow' }, plainName(g.name)), h('div', { style: 'width:34%' }, fsel(g.id, 'body')), h('div', { style: 'width:34%' }, fsel(g.id, 'title'))))) : h('div', { class: 'muted', style: 'margin-top:8px' }, '폰트를 올리면 게임마다 본문·제목 폰트를 고를 수 있어요. 안 고르면 기본 서체 그대로예요.'),
     fontIn));
+  P.deco.append(h('h2', {}, 'UI KIT', h('small', {}, '공용 UI 시험장')), h('div', {class:'paper'},h('p',{},'5개 테마, 버튼·패널·캐릭터·카드 슬롯·아이콘의 합성을 검수합니다. 기본값은 기존 UI 유지.'),h('a',{class:'btn go',id:'uiLabLink',href:'#/uilab'},'UI LAB 열기')));
   P.deco.append(h('h2', {}, 'Frames', h('small', {}, 'UI 틀')), skinCard(app, app.games, plainName));
   // 이미지만 백업(초상화·게임 타이틀·카드 그림)
   const imgIn = h('input', { type: 'file', style: 'display:none', id: 'imagesFile', onchange: async e => {

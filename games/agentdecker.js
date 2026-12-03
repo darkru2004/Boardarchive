@@ -644,9 +644,9 @@ function mountAD(self, container, ctx) {
 
   container.innerHTML = `<style>${AD_CSS}</style>
   <div class="g-ad" style="--acc:${th.accent || '#4aa3ff'};--bg1:${th.table || '#10294a'};--bg2:${th.table2 || '#060f1a'}">
-    <div class="ad-l"><div class="ad-top"></div><div class="ad-goal"></div><div class="ad-equip"></div><div data-skin="panel" class="ad-log"></div></div>
+    <div class="ad-l"><div class="ad-top"></div><div class="ad-goal"></div><div class="ad-equip"></div><div data-skin="panel" data-ui-role="panel-log" class="ad-log"></div></div>
     <div class="ad-c"><div class="ad-linewrap"><div class="ad-line"></div></div><div class="ad-exit"></div><div class="ad-pool"></div><div class="ad-hand"></div><div class="ad-bar"></div></div>
-    <div class="ad-r"><div data-skin="panel" class="ad-info"></div></div>
+    <div class="ad-r"><div data-skin="panel" data-ui-role="panel-standard" class="ad-info"></div></div>
     <div class="ad-sheet" hidden></div>
     <div class="ad-over" hidden></div>
   </div>`;
@@ -698,18 +698,18 @@ function mountAD(self, container, ctx) {
     // 상단
     const pct = Math.min(100, s.alarm / MAX_ALARM * 100);
     const done = s.alarmLog.map((a, i) => `<i>M${i + 1} ${a}</i>`).join('');
-    el.top.innerHTML = `<div class="ad-mn"><b>미션 ${s.mission}/5</b><span>턴 ${s.turn}</span><button data-skin="button" class="ad-ib" data-act="rules">규칙</button><button data-skin="button" class="ad-ib" data-act="cards">내 카드</button></div>
-      <div data-skin="bar" class="ad-gauge"><div class="ad-gf ${pct > 70 ? 'hot' : ''}" style="width:${pct}%"></div><span>경보 ${s.alarm} / ${MAX_ALARM}</span></div>${done ? `<div class="ad-done">${done}</div>` : ''}`;
+    el.top.innerHTML = `<div class="ad-mn"><b>미션 ${s.mission}/5</b><span>턴 ${s.turn}</span><button data-skin="button" data-ui-role="button-normal" class="ad-ib" data-act="rules">규칙</button><button data-skin="button" data-ui-role="button-normal" class="ad-ib" data-act="cards">내 카드</button></div>
+      <div data-skin="bar" data-ui-role="decor-bar" class="ad-gauge"><div class="ad-gf ${pct > 70 ? 'hot' : ''}" style="width:${pct}%"></div><span>경보 ${s.alarm} / ${MAX_ALARM}</span></div>${done ? `<div class="ad-done">${done}</div>` : ''}`;
     // 미션 카드
     const gp = goalProgress(s), ok = goalMet(s);
-    el.goal.innerHTML = `<div data-skin="panel" class="ad-gm ${ok ? 'ok' : ''}"><div class="ad-gt"><b>${m.ko} 목표</b> ${esc(m.goalTx)}</div>
+    el.goal.innerHTML = `<div data-skin="panel" data-ui-role="panel-standard" class="ad-gm ${ok ? 'ok' : ''}"><div class="ad-gt"><b>${m.ko} 목표</b> ${esc(m.goalTx)}</div>
       <div class="ad-gp">${gp.map(([t, k]) => `<span class="${k ? 'y' : ''}">${k ? '✓' : '·'} ${esc(t)}</span>`).join('')}</div><div class="ad-gr">보상: ${esc(m.rewTx)}</div></div>`;
     // 줄
     el.line.innerHTML = s.line.map((e, l) => lineCard(e, l)).join('');
     const ex = s.line[5];
-    el.exit.innerHTML = `<div data-skin="panel" class="ad-ex">출구 ▶ ${ex ? (ex.down ? '기절한 카드가 나갑니다 (경보 +0)' : `${esc(on(ex.u))} 이(가) 나가면 <b>경보 +${D(ex.u).ob.alarm}</b>`) : '출구 칸이 비어 있어 이번 턴은 아무도 나가지 않습니다'}</div>`;
+    el.exit.innerHTML = `<div data-skin="panel" data-ui-role="panel-standard" class="ad-ex">출구 ▶ ${ex ? (ex.down ? '기절한 카드가 나갑니다 (경보 +0)' : `${esc(on(ex.u))} 이(가) 나가면 <b>경보 +${D(ex.u).ob.alarm}</b>`) : '출구 칸이 비어 있어 이번 턴은 아무도 나가지 않습니다'}</div>`;
     // 자원
-    el.pool.innerHTML = `<div data-skin="panel" class="ad-pl"><span class="ps">${symSvg('s', null, 'sm')}<b>${s.pool.s}</b></span><span class="pf">${symSvg('f', null, 'sm')}<b>${s.pool.f}</b></span>
+    el.pool.innerHTML = `<div data-skin="panel" data-ui-role="panel-standard" class="ad-pl"><span class="ps">${symSvg('s', null, 'sm')}<b>${s.pool.s}</b></span><span class="pf">${symSvg('f', null, 'sm')}<b>${s.pool.f}</b></span>
       <span class="pi">상호작용 <b>${s.used}/${s.maxInt}</b></span><span class="pd" data-act="cards">덱 ${s.deck.length} · 버림 ${s.discard.length}</span></div>`;
     // 장비
     el.equip.innerHTML = s.equip.length ? `<div class="ad-eq"><small>장비</small>${s.equip.map((en, i) => {
@@ -733,7 +733,7 @@ function mountAD(self, container, ctx) {
     if (!fan) { fanUnits = 4; fanGroups = 4; }
     el.hand.innerHTML = `<div class="ad-hl">손패 ${s.hand.length}장${s.saved.length ? ` · 남겨 둔 카드 ${s.saved.length}` : ''}${fan ? ' · 같은 카드는 겹쳐 놓았어요' : ''}</div><div class="ad-hs ${fan ? 'fan' : ''} ${lock ? 'lock' : ''}">${handHtml}</div>`;
     // 하단 버튼
-    el.bar.innerHTML = `<button data-skin="button" class="ad-end ${ok ? 'go' : ''}" data-act="end" ${s.pend || s.over ? 'disabled' : ''}>${ok ? '미션 완료하기 (턴 종료)' : '턴 종료'}</button>`;
+    el.bar.innerHTML = `<button data-skin="button" data-ui-role="button-primary" class="ad-end ${ok ? 'go' : ''}" data-act="end" ${s.pend || s.over ? 'disabled' : ''}>${ok ? '미션 완료하기 (턴 종료)' : '턴 종료'}</button>`;
     el.log.innerHTML = logLines.slice(-14).reverse().map(l => `<div class="${l.cls || ''}">${esc(l.t)}</div>`).join('');
     drawSheet();
     fit();
@@ -781,7 +781,7 @@ function mountAD(self, container, ctx) {
     const sh = ui.sheet; if (!sh) return '';
     if (sh.k === 'line') return lineSheet(sh);
     if (sh.k === 'hand') return handSheet(sh);
-    if (sh.k === 'equip') { const en = s.equip[sh.i]; if (!en) return ''; const t = en.m ? MISSIONS[en.m - 1].rewTx : D(en.u).rew.tx; const nmx = en.m ? MISSIONS[en.m - 1].ko + ' 보상' : nm(en.u); return `<div data-skin="panel" class="ad-sh"><b>${esc(nmx)}</b><p>${esc(t)}</p>${!en.m && D(en.u).rew.free ? `<p class="hint">${TYPE_KO[D(en.u).rew.free]} 장애물을 고르면 "${esc(nm(en.u))} 사용" 지불 방법이 나옵니다.</p>` : ''}<div class="ad-sb"><button data-skin="button" data-act="close">닫기</button></div></div>`; }
+    if (sh.k === 'equip') { const en = s.equip[sh.i]; if (!en) return ''; const t = en.m ? MISSIONS[en.m - 1].rewTx : D(en.u).rew.tx; const nmx = en.m ? MISSIONS[en.m - 1].ko + ' 보상' : nm(en.u); return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><b>${esc(nmx)}</b><p>${esc(t)}</p>${!en.m && D(en.u).rew.free ? `<p class="hint">${TYPE_KO[D(en.u).rew.free]} 장애물을 고르면 "${esc(nm(en.u))} 사용" 지불 방법이 나옵니다.</p>` : ''}<div class="ad-sb"><button data-skin="button" data-ui-role="button-normal" data-act="close">닫기</button></div></div>`; }
     if (sh.k === 'info') return infoHtml(sh.u);
     if (sh.k === 'rules') return rulesHtml();
     if (sh.k === 'cards') return cardsHtml(sh);
@@ -803,51 +803,51 @@ function mountAD(self, container, ctx) {
       sh.pay = best;
     }
     const pay = pays[sh.pay];
-    const payHtml = pays.length > 1 ? `<div class="ad-pays"><small>지불 방법</small>${pays.map((p, i) => `<button data-skin="button" class="${i === sh.pay ? 'on' : ''}" data-act="pay" data-i="${i}">${p.it >= 0 ? esc(nm(s.equip[p.it].u)) + ' 사용(공짜)' : costTx({ k: 'c', n: 0 }).slice(0, 0) + [p.s ? `은신 ${p.s}` : '', p.f ? `전투 ${p.f}` : ''].filter(Boolean).join(' + ')}</button>`).join('')}</div>` : (pay ? `<div class="ad-pays"><small>지불</small><span>${pay.it >= 0 ? esc(nm(s.equip[pay.it].u)) + ' 사용(공짜)' : [pay.s ? `은신 ${pay.s}` : '', pay.f ? `전투 ${pay.f}` : ''].filter(Boolean).join(' + ')}</span></div>` : '');
+    const payHtml = pays.length > 1 ? `<div class="ad-pays"><small>지불 방법</small>${pays.map((p, i) => `<button data-skin="button" data-ui-role="button-normal" class="${i === sh.pay ? 'on' : ''}" data-act="pay" data-i="${i}">${p.it >= 0 ? esc(nm(s.equip[p.it].u)) + ' 사용(공짜)' : costTx({ k: 'c', n: 0 }).slice(0, 0) + [p.s ? `은신 ${p.s}` : '', p.f ? `전투 ${p.f}` : ''].filter(Boolean).join(' + ')}</button>`).join('')}</div>` : (pay ? `<div class="ad-pays"><small>지불</small><span>${pay.it >= 0 ? esc(nm(s.equip[pay.it].u)) + ' 사용(공짜)' : [pay.s ? `은신 ${pay.s}` : '', pay.f ? `전투 ${pay.f}` : ''].filter(Boolean).join(' + ')}</span></div>` : '');
     const mvOf = (o, adj = -1) => cands.find(m => m.o === o && m.adj === adj && m.s === pay.s && m.f === pay.f && m.it === pay.it);
     let btns = '';
     if (pay) {
-      btns += `<button data-skin="button" class="go" data-act="int" data-o="d">무력화 — 카드를 내 것으로${r.keep ? ' (장비)' : ''}</button><button data-skin="button" data-act="int" data-o="k">기절 — 줄에 뒤집어 둠 (경보 없이 지나감)</button>`;
-      if (o.fx === 'clumsy') { const adj = [sh.l - 1, sh.l + 1].filter(j => s.line[j] && !s.line[j].down); adj.forEach(j => { btns += `<button data-skin="button" data-act="int" data-o="a" data-adj="${j}">대신 ${j < sh.l ? '왼쪽' : '오른쪽'} ${esc(on(s.line[j].u))} 기절</button>`; }); }
+      btns += `<button data-skin="button" data-ui-role="button-primary" class="go" data-act="int" data-o="d">무력화 — 카드를 내 것으로${r.keep ? ' (장비)' : ''}</button><button data-skin="button" data-ui-role="button-normal" data-act="int" data-o="k">기절 — 줄에 뒤집어 둠 (경보 없이 지나감)</button>`;
+      if (o.fx === 'clumsy') { const adj = [sh.l - 1, sh.l + 1].filter(j => s.line[j] && !s.line[j].down); adj.forEach(j => { btns += `<button data-skin="button" data-ui-role="button-normal" data-act="int" data-o="a" data-adj="${j}">대신 ${j < sh.l ? '왼쪽' : '오른쪽'} ${esc(on(s.line[j].u))} 기절</button>`; }); }
     }
     const why = blocked ? `<p class="warn">🔒 ${esc(blocked)}</p>` : (!cands.length ? `<p class="warn">자원이 모자랍니다 (필요: ${costTx(cost)}${cost.n !== o.cost.n ? ` · 감시탑 효과 +${cost.n - o.cost.n}` : ''})</p>` : '');
-    return `<div data-skin="panel" class="ad-sh"><div class="ad-shh"><b>${esc(o.ko)}</b> <em>${esc(o.en)}</em></div>
+    return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><div class="ad-shh"><b>${esc(o.ko)}</b> <em>${esc(o.en)}</em></div>
       <div class="ad-shrow">${TYPE_SVG[o.type]}<span>${TYPE_KO[o.type]}</span>${symSvg(o.cost.k, cost.n)}<span>${costTx(cost)}</span>${alarmSvg(o.alarm)}<span>경보 ${o.alarm}</span></div>
       ${o.tx ? `<p class="fxp">${esc(o.tx)}</p>` : ''}<p class="rwp">무력화하면 얻는 것: <b>${esc(r.ko)}</b> — ${esc(r.tx || '')}</p>
-      ${why}${s.used >= s.maxInt ? '<p class="warn">이번 턴 상호작용 횟수를 다 썼어요.</p>' : ''}${payHtml}<div class="ad-sb vert">${btns}<button data-skin="button" data-act="close">닫기</button></div></div>`;
+      ${why}${s.used >= s.maxInt ? '<p class="warn">이번 턴 상호작용 횟수를 다 썼어요.</p>' : ''}${payHtml}<div class="ad-sb vert">${btns}<button data-skin="button" data-ui-role="button-normal" data-act="close">닫기</button></div></div>`;
   }
   function handSheet(sh) {
     const uid = s.hand[sh.i]; if (uid == null) return '';
     const r = D(uid).rew, mv = legalMoves(s).filter(m => m.c === sh.i);
     const lab = m => (m.a === 'equip' ? '장비하기 (장비 칸에 두고 매 턴 사용)' : m.a === 'res' ? (r.draw && !r.or ? `사용: ${r.res ? resTx(r.res) : ''} + 카드 ${r.draw}장 뽑기` : r.calc ? '사용: 버린 더미 2장당 전투 1' : `사용: ${resTx(r.res)}`) : (r.draw ? `카드 ${r.draw}장 뽑기` : '효과 사용'));
-    return `<div data-skin="panel" class="ad-sh"><div class="ad-shh"><b>${esc(r.ko)}</b> <em>${esc(r.en)}</em></div><p class="fxp">${esc(r.tx || '')}</p>
-      <div class="ad-sb vert">${mv.map(m => `<button data-skin="button" class="go" data-act="hmove" data-a="${m.a}">${lab(m)}</button>`).join('')}<button data-skin="button" data-act="close">닫기</button></div></div>`;
+    return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><div class="ad-shh"><b>${esc(r.ko)}</b> <em>${esc(r.en)}</em></div><p class="fxp">${esc(r.tx || '')}</p>
+      <div class="ad-sb vert">${mv.map(m => `<button data-skin="button" data-ui-role="button-primary" class="go" data-act="hmove" data-a="${m.a}">${lab(m)}</button>`).join('')}<button data-skin="button" data-ui-role="button-normal" data-act="close">닫기</button></div></div>`;
   }
   // 선택 대기 창들
   function pendHtml(p) {
     const pk = (uid, i, on_, mode = 'rew') => `<span class="ad-pk ${on_ ? 'on' : ''}" data-act="tog" data-i="${i}">${faceMini(uid, mode)}</span>`;
     const sel = ui.sel || [];
     switch (p.k) {
-      case 'bin': return `<div data-skin="panel" class="ad-sh"><div class="ad-shh"><b>휴지통</b></div><p>게임에서 영구 제거할 손패를 고르세요(0장도 가능).</p><div class="ad-pks">${s.hand.map((u, i) => pk(u, i, sel.includes(i))).join('')}</div><div class="ad-sb"><button data-skin="button" class="go" data-act="pend" data-a="bin">${sel.length}장 제거</button></div></div>`;
-      case 'mis': return `<div data-skin="panel" class="ad-sh"><div class="ad-shh"><b>시선 돌리기</b></div><p>내려놓을 손패를 고르세요. 한 장마다 은신 2를 얻습니다.</p><div class="ad-pks">${s.hand.map((u, i) => pk(u, i, sel.includes(i))).join('')}</div><div class="ad-sb"><button data-skin="button" class="go" data-act="pend" data-a="mis">${sel.length}장 내려놓기 (은신 +${sel.length * 2})</button></div></div>`;
-      case 'burn': return `<div data-skin="panel" class="ad-sh"><div class="ad-shh"><b>소각</b></div><p>버린 더미에서 최대 2장을 게임에서 제거합니다.</p><div class="ad-pks">${s.discard.map((u, i) => pk(u, i, sel.includes(i))).join('')}</div><div class="ad-sb"><button data-skin="button" class="go" data-act="pend" data-a="burn">${sel.length}장 제거</button></div></div>`;
-      case 'rec': { const m = legalMoves(s); return `<div data-skin="panel" class="ad-sh"><div class="ad-shh"><b>회수</b></div><p>버린 더미에서 손으로 가져올 카드를 고르세요.</p><div class="ad-pks">${m.map(x => `<span class="ad-pk" data-act="pend" data-a="rec" data-i="${x.i}">${faceMini(s.discard[x.i])}</span>`).join('')}</div></div>`; }
-      case 'just': { const m = legalMoves(s); return `<div data-skin="panel" class="ad-sh"><div class="ad-shh"><b>딱 맞는 물건</b></div><p>덱에서 카드 1장을 찾습니다. 덱을 섞은 뒤 맨 위에 올립니다.</p><div class="ad-pks">${m.map(x => `<span class="ad-pk" data-act="pend" data-a="just" data-i="${x.i}">${faceMini(s.deck[x.i])}</span>`).join('')}</div></div>`; }
-      case 'dis': return `<div data-skin="panel" class="ad-sh"><div class="ad-shh"><b>교란</b></div><p>줄 맨 앞(출구 반대편)으로 끌어당길 카드를 고르세요.</p><div class="ad-pks">${legalMoves(s).map(x => `<span class="ad-pk" data-act="pend" data-a="dis" data-l="${x.l}">${faceMini(s.line[x.l].u, 'ob')}</span>`).join('')}</div></div>`;
-      case 'save': return `<div data-skin="panel" class="ad-sh"><div class="ad-shh"><b>탄약 아끼기</b></div><p>다음 턴을 위해 남겨 둘 카드를 고르세요.</p><div class="ad-pks">${legalMoves(s).filter(x => x.i >= 0).map(x => `<span class="ad-pk" data-act="pend" data-a="save" data-i="${x.i}">${faceMini(s.hand[x.i])}</span>`).join('')}</div><div class="ad-sb"><button data-skin="button" data-act="pend" data-a="save" data-i="-1">남기지 않음</button></div></div>`;
+      case 'bin': return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><div class="ad-shh"><b>휴지통</b></div><p>게임에서 영구 제거할 손패를 고르세요(0장도 가능).</p><div class="ad-pks">${s.hand.map((u, i) => pk(u, i, sel.includes(i))).join('')}</div><div class="ad-sb"><button data-skin="button" data-ui-role="button-primary" class="go" data-act="pend" data-a="bin">${sel.length}장 제거</button></div></div>`;
+      case 'mis': return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><div class="ad-shh"><b>시선 돌리기</b></div><p>내려놓을 손패를 고르세요. 한 장마다 은신 2를 얻습니다.</p><div class="ad-pks">${s.hand.map((u, i) => pk(u, i, sel.includes(i))).join('')}</div><div class="ad-sb"><button data-skin="button" data-ui-role="button-primary" class="go" data-act="pend" data-a="mis">${sel.length}장 내려놓기 (은신 +${sel.length * 2})</button></div></div>`;
+      case 'burn': return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><div class="ad-shh"><b>소각</b></div><p>버린 더미에서 최대 2장을 게임에서 제거합니다.</p><div class="ad-pks">${s.discard.map((u, i) => pk(u, i, sel.includes(i))).join('')}</div><div class="ad-sb"><button data-skin="button" data-ui-role="button-primary" class="go" data-act="pend" data-a="burn">${sel.length}장 제거</button></div></div>`;
+      case 'rec': { const m = legalMoves(s); return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><div class="ad-shh"><b>회수</b></div><p>버린 더미에서 손으로 가져올 카드를 고르세요.</p><div class="ad-pks">${m.map(x => `<span class="ad-pk" data-act="pend" data-a="rec" data-i="${x.i}">${faceMini(s.discard[x.i])}</span>`).join('')}</div></div>`; }
+      case 'just': { const m = legalMoves(s); return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><div class="ad-shh"><b>딱 맞는 물건</b></div><p>덱에서 카드 1장을 찾습니다. 덱을 섞은 뒤 맨 위에 올립니다.</p><div class="ad-pks">${m.map(x => `<span class="ad-pk" data-act="pend" data-a="just" data-i="${x.i}">${faceMini(s.deck[x.i])}</span>`).join('')}</div></div>`; }
+      case 'dis': return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><div class="ad-shh"><b>교란</b></div><p>줄 맨 앞(출구 반대편)으로 끌어당길 카드를 고르세요.</p><div class="ad-pks">${legalMoves(s).map(x => `<span class="ad-pk" data-act="pend" data-a="dis" data-l="${x.l}">${faceMini(s.line[x.l].u, 'ob')}</span>`).join('')}</div></div>`;
+      case 'save': return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><div class="ad-shh"><b>탄약 아끼기</b></div><p>다음 턴을 위해 남겨 둘 카드를 고르세요.</p><div class="ad-pks">${legalMoves(s).filter(x => x.i >= 0).map(x => `<span class="ad-pk" data-act="pend" data-a="save" data-i="${x.i}">${faceMini(s.hand[x.i])}</span>`).join('')}</div><div class="ad-sb"><button data-skin="button" data-ui-role="button-normal" data-act="pend" data-a="save" data-i="-1">남기지 않음</button></div></div>`;
       case 'plan': {
         const v = topOf(s, 3);
-        if (ui.keep == null) return `<div data-skin="panel" class="ad-sh"><div class="ad-shh"><b>계획</b></div><p>덱 맨 위 ${v.length}장입니다. <b>손에 넣을 1장</b>을 고르세요.</p><div class="ad-pks">${v.map((u, i) => `<span class="ad-pk" data-act="keep" data-i="${i}">${faceMini(u)}</span>`).join('')}</div></div>`;
+        if (ui.keep == null) return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><div class="ad-shh"><b>계획</b></div><p>덱 맨 위 ${v.length}장입니다. <b>손에 넣을 1장</b>을 고르세요.</p><div class="ad-pks">${v.map((u, i) => `<span class="ad-pk" data-act="keep" data-i="${i}">${faceMini(u)}</span>`).join('')}</div></div>`;
         const rest = v.map((_, i) => i).filter(i => i !== ui.keep);
-        if (rest.length === 2 && ui.top == null) return `<div data-skin="panel" class="ad-sh"><div class="ad-shh"><b>계획</b></div><p>남은 2장 중 <b>맨 위에 둘 카드</b>를 고르세요.</p><div class="ad-pks">${rest.map(i => `<span class="ad-pk" data-act="ptop" data-i="${i}">${faceMini(v[i])}</span>`).join('')}</div></div>`;
+        if (rest.length === 2 && ui.top == null) return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><div class="ad-shh"><b>계획</b></div><p>남은 2장 중 <b>맨 위에 둘 카드</b>를 고르세요.</p><div class="ad-pks">${rest.map(i => `<span class="ad-pk" data-act="ptop" data-i="${i}">${faceMini(v[i])}</span>`).join('')}</div></div>`;
         return '';
       }
       case 'fore': {
         const v = topOf(s, 5), ord = ui.ord || [];
         const left = v.map((_, i) => i).filter(i => !ord.includes(i));
-        return `<div data-skin="panel" class="ad-sh"><div class="ad-shh"><b>선견</b></div><p>덱 맨 위 ${v.length}장입니다. <b>위에서부터 놓을 순서</b>대로 눌러 주세요 (${ord.length}/${v.length}).</p>
+        return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><div class="ad-shh"><b>선견</b></div><p>덱 맨 위 ${v.length}장입니다. <b>위에서부터 놓을 순서</b>대로 눌러 주세요 (${ord.length}/${v.length}).</p>
           <div class="ad-ord">${ord.map((i, k) => `<span>${k + 1}. ${esc(nm(v[i]))}</span>`).join('')}</div><div class="ad-pks">${left.map(i => `<span class="ad-pk" data-act="ford" data-i="${i}">${faceMini(v[i])}</span>`).join('')}</div>
-          <div class="ad-sb"><button data-skin="button" data-act="fclr">순서 다시</button></div></div>`;
+          <div class="ad-sb"><button data-skin="button" data-ui-role="button-normal" data-act="fclr">순서 다시</button></div></div>`;
       }
     }
     return '';
@@ -855,21 +855,21 @@ function mountAD(self, container, ctx) {
   function infoHtml(u) {
     const d = D(u), r = d.rew, o = d.ob; if (!o) return '';
     const rtx = (r.res ? `얻는 자원: ${resTx(r.res)}` : '') + (r.calc ? '버린 더미 2장당 전투 1' : '') + (r.draw ? ` 카드 ${r.draw}장 뽑기` : '');
-    return `<div data-skin="panel" class="ad-sh"><div class="ad-shh"><b>${esc(o.ko)}</b> <em>${esc(o.en)}</em></div>
+    return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><div class="ad-shh"><b>${esc(o.ko)}</b> <em>${esc(o.en)}</em></div>
       <p class="rwp">${TYPE_KO[o.type]} · 비용 ${costTx(o.cost)} · 경보 ${o.alarm}</p>${o.tx ? `<p class="fxp">${esc(o.tx)}</p>` : ''}
       <div class="ad-shh" style="margin-top:10px"><b>${esc(r.ko)}</b> <em>${esc(r.en)}</em></div>
       <p class="rwp">${esc(rtx.trim())}${r.keep ? ' · KEEP(장비)' : ''}</p>${r.tx ? `<p class="fxp">${esc(r.tx)}</p>` : ''}
-      <div class="ad-sb"><button data-skin="button" class="go" data-act="close">닫기</button></div></div>`;
+      <div class="ad-sb"><button data-skin="button" data-ui-role="button-primary" class="go" data-act="close">닫기</button></div></div>`;
   }
   function rulesHtml() {
-    return `<div data-skin="panel" class="ad-sh rules"><div class="ad-shh"><b>규칙 요약</b></div><ul>
+    return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh rules"><div class="ad-shh"><b>규칙 요약</b></div><ul>
       <li>손패로 <b>은신 △ / 전투 ○</b> 자원을 만들어 줄의 장애물과 <b>상호작용</b>합니다. 한 턴에 하는 상호작용 수는 처음엔 1장(미션을 깨면 늘어요).</li>
       <li><b>무력화</b>: 카드가 내 것이 됩니다(내 덱에 들어와 다음에 쓸 수 있음). <b>기절</b>: 줄에 뒤집어 둡니다. 기절한 카드는 효과가 사라지고, 줄 밖으로 나가도 경보가 오르지 않아요.</li>
       <li>상호작용한 카드는 줄에서 빠지거나 기절하므로 <b>출구 칸(맨 오른쪽)</b> 카드를 처리하면 이번 턴 그 카드는 경보를 올리지 못합니다.</li>
       <li>턴 끝: ① 미션 목표를 채웠으면 미션 완료 ② 출구 칸 카드가 나가며 <b>경보 +</b> ③ 줄이 오른쪽으로 모이고 왼쪽에서 새 카드가 채워짐 ④ 손패 4장 새로 뽑기.</li>
       <li><b>패배</b>: 경보가 50이 되거나, 장애물이 모자라 줄을 6장으로 못 채울 때. <b>승리</b>: 미션 5개 완료. 경보 합계가 낮을수록 좋은 기록입니다.</li>
       <li>KEEP 카드: 무력화하면 장비 칸으로 갑니다. 장비한 자원은 매 턴 사용, 키카드·클로로포름·E.M.P.는 해당 유형 장애물을 공짜로 상대할 수 있는 대신 버린 더미로 돌아갑니다.</li>
-      <li>원작: Agent Decker — Manuel Correia (CC BY-NC 4.0). 이 화면은 규칙을 새로 그린 비공식 개인용 이식입니다.</li></ul><div class="ad-sb"><button data-skin="button" class="go" data-act="close">닫기</button></div></div>`;
+      <li>원작: Agent Decker — Manuel Correia (CC BY-NC 4.0). 이 화면은 규칙을 새로 그린 비공식 개인용 이식입니다.</li></ul><div class="ad-sb"><button data-skin="button" data-ui-role="button-primary" class="go" data-act="close">닫기</button></div></div>`;
   }
   function cardsHtml(sh) {
     const tab = sh.tab || 'deck';
@@ -877,7 +877,7 @@ function mountAD(self, container, ctx) {
     const known = [...s.deck, ...s.discard];
     const body = tab === 'deck' ? `<p class="hint">덱의 순서는 모르지만 구성은 압니다 (손패 제외, 버린 더미 포함 전체 ${known.length}장).</p><div class="ad-tls">${tally(s.deck)}</div>`
       : tab === 'disc' ? `<div class="ad-tls">${tally(s.discard)}</div>` : tab === 'oth' ? `<p class="hint">장애물 덱 ${s.oDeck.length}장 · 장애물 버린 더미 ${s.oDiscard.length}장</p><div class="ad-tls">${tally(s.oDiscard)}</div>` : `<div class="ad-tls">${tally(s.removed)}</div>`;
-    return `<div data-skin="panel" class="ad-sh"><div class="ad-tabs">${[['deck', `내 덱 ${s.deck.length}`], ['disc', `버린 더미 ${s.discard.length}`], ['oth', '장애물 더미'], ['rem', `제거됨 ${s.removed.length}`]].map(([k, t]) => `<button data-skin="button" class="${k === tab ? 'on' : ''}" data-act="tab" data-k="${k}">${t}</button>`).join('')}</div>${body}<div class="ad-sb"><button data-skin="button" data-act="close">닫기</button></div></div>`;
+    return `<div data-skin="panel" data-ui-role="panel-modal" class="ad-sh"><div class="ad-tabs">${[['deck', `내 덱 ${s.deck.length}`], ['disc', `버린 더미 ${s.discard.length}`], ['oth', '장애물 더미'], ['rem', `제거됨 ${s.removed.length}`]].map(([k, t]) => `<button data-skin="button" data-ui-role="button-normal" class="${k === tab ? 'on' : ''}" data-act="tab" data-k="${k}">${t}</button>`).join('')}</div>${body}<div class="ad-sb"><button data-skin="button" data-ui-role="button-normal" data-act="close">닫기</button></div></div>`;
   }
 
   // ----- 연출 -----
@@ -945,11 +945,11 @@ function mountAD(self, container, ctx) {
     const res = self.result(s);
     const total = res.coop.score;
     el.over.hidden = false;
-    el.over.innerHTML = `<div data-skin="panel" class="ad-ov ${s.won ? 'win' : 'lose'}"><h2>${s.won ? '임무 완수' : '작전 실패'}</h2>
+    el.over.innerHTML = `<div data-skin="panel" data-ui-role="panel-modal" class="ad-ov ${s.won ? 'win' : 'lose'}"><h2>${s.won ? '임무 완수' : '작전 실패'}</h2>
       <p class="sub">${esc(res.summary)}</p>
       <div class="ad-ovl">${MISSIONS.map((m, i) => `<span class="${i < s.alarmLog.length ? 'y' : ''}">미션 ${i + 1}: ${i < s.alarmLog.length ? '경보 ' + s.alarmLog[i] : (i === s.mission - 1 && !s.won ? '실패 (경보 ' + s.alarm + ')' : '—')}</span>`).join('')}</div>
       <p>경보 합계 <b>${total}</b> · 무력화 ${s.stat.disarm}장 · 기절 ${s.stat.ko}장 · ${s.turn}턴</p>
-      <button data-skin="button" class="ad-end go" data-act="finish">결과 저장하고 나가기</button></div>`;
+      <button data-skin="button" data-ui-role="button-primary" class="ad-end go" data-act="finish">결과 저장하고 나가기</button></div>`;
   }
 
   // ----- 입력 -----

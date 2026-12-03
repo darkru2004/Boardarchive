@@ -4,6 +4,7 @@
 //   · screen: 앱이 게임 화면 전체에 자동으로 씌운다(게임 수정 불필요).
 //   · panel / button / card: 게임이 해당 요소에 data-skin="panel" 등을 달면 적용(안 달린 게임은 그대로).
 import { h, toast } from './ui.js';
+import { isKitKey } from '../core/ui-kit.js';
 
 export const SKIN_SLOTS = [
   { id: 'screen', label: '게임 화면 전체', hint: '게임 화면 바깥을 두르는 큰 틀', d: 22, slice: 18 },
@@ -49,7 +50,7 @@ export async function loadSkins(app) {
   for (const { key, value } of await app.storage.all('portraits')) {
     if (!(key.startsWith('skin:') && value && value.dataUrl)) continue;
     let v = value;
-    if (!v.trimmed) {   // 예전에 올린 그림: 투명한 바깥 여백을 한 번 잘라 틀이 가장자리에 딱 붙게 한다
+    if (!v.trimmed && !isKitKey(key)) {   // 예전에 올린 그림: 투명한 바깥 여백을 한 번 잘라 틀이 가장자리에 딱 붙게 한다
       try { v = { ...v, dataUrl: await trimDataUrl(v.dataUrl), trimmed: true }; await app.storage.put('portraits', key, v); app.portraits.set(key, v.dataUrl); } catch { v = value; }
     }
     app.skinRecs.set(key, v);

@@ -1,5 +1,5 @@
 {
- "build": "cfd17d6432",
+ "build": "uikca27922",
  "at": "2026-12-03",
  "files": [
   "./",
@@ -22,6 +22,7 @@
   "core/sounds.json",
   "core/stats.js",
   "core/storage.js",
+  "core/ui-kit.js",
   "data/achievements.json",
   "data/characters.json",
   "data/dialogue/games/embalming-girl.json",
@@ -93,6 +94,9 @@
   "src/skin.js",
   "src/sounds.js",
   "src/style.css",
+  "src/ui-kit.css",
+  "src/ui-kit.js",
+  "src/ui-lab.js",
   "src/ui.js",
   "src/uno-package.js",
   "src/views.js"

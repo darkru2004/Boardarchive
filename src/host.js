@@ -5,6 +5,7 @@ import { loadText, textFor } from '../core/assets.js';
 import { compatInfo, compatOf, canResume } from '../core/compat.js';
 import { applyFonts } from './fontkit.js';
 import { applySkins } from './skin.js';
+import { createUiKit } from './ui-kit.js';
 import { buildPlayers, randomAware } from '../core/runner.js';
 import { buildRecord, saveRecord, listRecords } from '../core/records.js';
 import { computeAchievements } from '../core/stats.js';
@@ -129,6 +130,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   }
   applySkins(app, entry.id, gameRoot);   // 사용자 UI 틀(없으면 기본)
   await applyFonts(app, entry.id, gameRoot);   // 사용자가 고른 폰트(없으면 기본)
+  ctx.ui = createUiKit(app, entry.id, gameRoot);
   instance = mod.mount(gameRoot, ctx);
   bgm.has().then(has => { if (has && !entry.immersive) { bgmBtn.hidden = false; bgmBtn.textContent = bgmPrefs.on ? '♪ 켜짐' : '♪ 꺼짐'; } }).catch(() => {});
   bgm.play('main').catch(() => {});   // 'main' 칸에 파일이 있을 때만 반복 재생
@@ -194,6 +196,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
   }
   applySkins(app, entry.id, gameRoot);
   await applyFonts(app, entry.id, gameRoot);
+  ctx.ui = createUiKit(app, entry.id, gameRoot);
   instance = mod.mount(gameRoot, ctx);
   return instance;
 }

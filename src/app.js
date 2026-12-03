@@ -7,6 +7,8 @@ import { loadSkins } from './skin.js';
 import { h, toast } from './ui.js';
 import { applyAlbumFonts } from './fontkit.js';
 import { fxLabView } from './fxlab.js';
+import { uiLabView } from './ui-lab.js';
+import { loadUiKitPrefs } from './ui-kit.js';
 import { homeView, dexView, recordsView, gameRecordsView, settingsView, setupPanel } from './views.js';
 
 const ARCHIVE_ART = ['logo-wide','logo-emblem','banner-pc','banner-mobile','bg-main','texture-panel','icon-play','icon-album','icon-record','icon-settings','medal-bronze','medal-silver','medal-gold','medal-locked','frame-game','frame-favorite','loading-pc','loading-mobile'];
@@ -51,11 +53,12 @@ const app = {
     document.querySelectorAll('.gmenu').forEach(e => e.remove());
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     const [tab, sub] = (location.hash.replace('#/', '') || 'home').split('/');
-    app.tab = tab === 'fxlab' ? 'settings' : ['home', 'dex', 'records', 'settings'].includes(tab) ? tab : 'home';   // 연출 시험장은 설정 아래 화면
+    app.tab = ['fxlab','uilab'].includes(tab) ? 'settings' : ['home', 'dex', 'records', 'settings'].includes(tab) ? tab : 'home';   // 연출 시험장은 설정 아래 화면
     root.classList.add('archive-'+app.tab);
     if(tab==='fxlab')root.classList.add('archive-fxlab');
     try {
       if (tab === 'fxlab') await fxLabView(app, root);
+      else if (tab === 'uilab') await uiLabView(app, root);
       else if (app.tab === 'records' && sub) await gameRecordsView(app, root, decodeURIComponent(sub));
       else await { home: homeView, dex: dexView, records: recordsView, settings: settingsView }[app.tab](app, root);
     } catch (e) { root.append(h('div', { class: 'banner' }, '화면 오류: ' + e.message)); console.error(e); }
@@ -78,6 +81,7 @@ async function boot() {
     app.storage = createIdbStorage();
     await ensureDataSchema(app.storage);
     await app.loadPortraits();
+    await loadUiKitPrefs(app);
     loading=showArchiveLoading();
     const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(`${u} 불러오기 실패`); return r.json(); });
     const [chars, ach, games, sounds] = await Promise.all([get('data/characters.json'), get('data/achievements.json'), get('games/index.json'), get('core/sounds.json')]);
