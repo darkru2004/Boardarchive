@@ -22,9 +22,44 @@ function sheet(app, gameId, title, sub) {
   return { m, msg, body, cancel };
 }
 
+// 다인 방: 기존 1:1 신호 교환을 손님별로 재사용한다. 방 번호는 각 초대마다 별도 발급.
+function openMultiHostRoom(app,entry,count,difficulty){
+  const max=Math.min(count-1,entry.net.guests,3);
+  const s=sheet(app,entry.id,'Wi-Fi 방 만들기','연결할 손님 수를 선택하세요. 남는 자리는 캐릭터 AI가 맡아요.');
+  const ctl=new AbortController(),connected=[];let closed=false,busy=false;
+  const stop=()=>{if(closed)return;closed=true;ctl.abort();for(const g of connected)g.link.close();s.m.close();};
+  s.cancel.onclick=stop;
+  const setup=h('div',{class:'row',style:'flex-wrap:wrap;gap:8px'});
+  for(let n=1;n<=max;n++)setup.append(h('button',{class:'btn grow',onclick:()=>begin(n)},'사람 '+(n+1)+'명',h('small',{},'AI '+(count-1-n)+'명')));
+  s.body.replaceChildren(setup);
+  async function begin(n){
+    if(busy||closed)return;busy=true;
+    try{
+      const seats=drawSeats({characters:app.characters,count,rng:makeRng(),difficulty:difficulty||'random',gameId:entry.id,guests:n});
+      const guestSeats=seats.filter(x=>x.remote).sort((a,b)=>a.guest-b.guest);
+      const code=h('div',{id:'netRoom',style:'font-family:var(--fd);font-size:44px;letter-spacing:6px;text-align:center;margin:12px 0'});
+      const progress=h('div',{class:'muted',style:'text-align:center'});
+      const guide=h('div',{class:'muted'},'각 손님에게 표시되는 새 방 번호를 하나씩 전달하세요. 모든 손님이 연결되면 시작됩니다. 동일 Wi-Fi 필요.');
+      s.body.replaceChildren(progress,code,guide);
+      for(let i=0;i<n;i++){
+        if(closed)return;
+        progress.textContent='손님 '+(i+1)+' / '+n+' · 연결 완료 '+connected.length+'명';
+        code.textContent='······';
+        const result=await hostRoom({win:window,entry,signal:ctl.signal,onRoom:room=>{if(!closed)code.textContent=room;},onStatus:t=>{if(!closed)s.msg.textContent=t;}});
+        if(closed){result.link.close();return;}
+        connected.push({seat:guestSeats[i].seat,link:result.link});
+        if(connected.some(g=>!g.link.ready))throw Error('먼저 연결한 손님이 나갔어요. 다시 방을 만들어 주세요.');
+      }
+      closed=true;s.m.close();
+      try{await launchGame(app,entry,seats,entry.mode==='coop'?null:difficulty,null,{guests:connected});}
+      catch(e){for(const g of connected)g.link.close();toast('실행 오류: '+e.message);}
+    }catch(e){if(closed)return;ctl.abort();for(const g of connected)g.link.close();s.msg.textContent=e.message;s.cancel.textContent='닫기';}
+  }
+}
 // 방장: 자리(손님 1명 포함)를 뽑고 방 번호를 띄운다 → 손님이 들어오면 바로 시작.
 export function openHostRoom(app, entry, count, difficulty) {
   if (!netGame(entry) || count < 2) return toast('Wi-Fi는 2인 이상부터 가능해요.');
+  if(entry.net.guests>1&&count>2)return openMultiHostRoom(app,entry,count,difficulty);
   const ctl = new AbortController();
   const seats = drawSeats({ characters: app.characters, count, rng: makeRng(), difficulty: difficulty || 'random', gameId: entry.id, guests: 1 });
   const s = sheet(app,entry.id,'방 만들기', '방을 준비하고 있어요…');
@@ -62,13 +97,18 @@ export function openJoin(app) {
       const { link, entry, compat } = await joinRoom({ win: window, room: input.value, games: app.games, signal: ctl.signal, onStatus: t => { s.msg.textContent = t; } });
       s.msg.textContent = '방장 화면을 받는 중…';
       const session = makeNetGuest({ link, compat });
-      await new Promise((resolve, reject) => {
-        const to = setTimeout(() => reject(Error('방장 화면을 받지 못했어요. 다시 시도해 주세요.')), 15000);
-        const check = () => { if (session.start && session.view) { clearTimeout(to); resolve(); } };
-        session.on('start', check); session.on('view', check);
-        session.on('compat', c => { if (!c.ok) { clearTimeout(to); reject(Error(c.message)); } });
-        session.on('lost', () => { clearTimeout(to); reject(Error('방장과 연결이 끊겼어요.')); });
-      }).catch(e => { session.close(); link.close(); throw e; });
+      const multi=entry.net?.guests>1;
+      if(multi)s.msg.textContent='연결 완료 · 다른 손님과 방장의 게임 시작을 기다리는 중…';
+      await new Promise((resolve,reject)=>{
+        let done=false;const off=[];
+        const end=(err)=>{if(done)return;done=true;clearTimeout(to);off.forEach(f=>f());ctl.signal.removeEventListener('abort',abort);err?reject(err):resolve();};
+        const abort=()=>end(Error('참가를 취소했어요.'));
+        const to=setTimeout(()=>end(Error('방장 화면을 받지 못했어요. 다시 시도해 주세요.')),multi?1800000:15000);
+        const check=()=>{if(session.start&&session.view)end();};
+        off.push(session.on('start',check),session.on('view',check),session.on('compat',c=>{if(!c.ok)end(Error(c.message));}),session.on('lost',()=>end(Error('방장과 연결이 끊겼어요.'))));
+        ctl.signal.addEventListener('abort',abort,{once:true});
+        if(ctl.signal.aborted)abort();else if(session.lost)end(Error('방장과 연결이 끊겼어요.'));else check();
+      }).catch(e=>{session.close();link.close();throw e;});
       if (closed) { session.close(); link.close(); return; }
       closed = true; s.m.close();
       await launchGuestGame(app, entry, session, link);
