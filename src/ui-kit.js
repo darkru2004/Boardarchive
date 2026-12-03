@@ -18,7 +18,7 @@ let observer=null;
 // Keep user uploads on their existing Blob URL path; never write built-ins to IDB.
 const builtinLoads=new Map();
 export function resolveUiKitAsset(app,gameId,theme,id,{overrides=true,builtins=true}={}){
- const custom=resolveKitAsset(app.skinRecs,gameId,theme,id,{overrides});
+ const custom=resolveKitAsset(app.skinRecs,gameId,theme,id,{overrides,legacyOverrides:gameId!=='splendor'});
  if(custom||!builtins||!THEMES.includes(theme))return custom;
  const key=ICONS.includes(id)?'skin:ui-common:'+id:'skin:theme-'+theme+':'+id;
  const rec=BUILTIN_UI[key];
