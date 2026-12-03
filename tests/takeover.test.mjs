@@ -36,3 +36,17 @@ const pause=async()=>{for(let i=0;i<60;i++)await Promise.resolve()};
  assert.ok(manager.take(1).characterId!==characters[0].id);assert.equal(manager.take(2),null);
 }
 console.log('takeover common tests PASS');
+
+const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games.filter(g=>g.net);
+for(const g of games){
+ const m=(await import('../games/'+g.file)).default,n=g.players.max===2?2:4,seats=makeSeats(n),players=buildPlayers(seats,characters,g.id),rng=makeRng(713),manager=createTakeoverManager({players,seats,characters,gameId:g.id,rng:makeRng(714)});
+ const state=m.newGame({players,rng,options:{mode:'base'}});let guard=0;
+ while(!m.isOver(state)&&m.currentSeat(state)===0&&guard++<200){const legal=m.legalMoves(state);m.applyMove(state,legal.includes('pass')?'pass':legal[0],rng);}
+ assert.ok(!m.isOver(state),g.id+' ended before handoff');
+ const seat=m.currentSeat(state),before=JSON.stringify(state);assert.ok(seat>0,g.id);assert.ok(manager.take(seat));assert.equal(JSON.stringify(state),before,g.id+' state altered by handoff');
+ const p=players[seat];assert.equal(p.remote,false);assert.ok(p.characterId);
+ const choice=m.botChoose(state,p.traits,rng,{seat,rivalSeats:p.rivalSeats,allySeats:p.allySeats,samples:2});
+ assert.ok(m.legalMoves(state).some(x=>JSON.stringify(x)===JSON.stringify(choice.move)),g.id+' substitute chose illegal move');
+ assert.ok(m.applyMove(state,choice.move,rng)!==false,g.id+' rejected substitute move');
+ console.log(g.id+' takeover move PASS');
+}

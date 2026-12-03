@@ -136,7 +136,7 @@ function mount(container,ctx){
   if(!s||dead)return;if(!el(".f7-round"))initBoard();
   setText(".f7-round","ROUND "+s.round+" · 200점");setText(".f7-remain",(guest?s.deckCount:s.deck.length)+"장 남음");
   for(let i=0;i<s.players.length;i++){const p=s.players[i],x=el('[data-seat="'+i+'"]'),v=F7.score(p,s.mode),n=F7.count(p);
-   x.classList.toggle("f7-active",s.pending?.i===i);x.classList.toggle("f7-bust",p.status==="bust");
+   x.querySelector(".f7-who b").textContent=name(i);x.classList.toggle("f7-active",s.pending?.i===i);x.classList.toggle("f7-bust",p.status==="bust");
    x.querySelector(".f7-status").textContent=(i===s.dealer?"D · ":"")+({active:"진행 중",stay:s.mode==="base"?"점수 확보":"멈춤 · 공격 가능",bust:"BUST"}[p.status])+((s.disconnectedSeats?.includes(i)||s.disconnected===i)?" · AI 인계":person(i)&&i!==human?" · Wi-Fi":"");
    x.querySelector(".f7-total").textContent=p.total+" / 200";x.querySelector(".f7-progress i").style.width=Math.max(0,Math.min(100,p.total/2))+"%";
    const cards=x.querySelector(".f7-cards"),key=p.cards.map(c=>c.id).join(",");if(cards.dataset.key!==key){cards.dataset.key=key;cards.innerHTML=p.cards.map(c=>card(c)).join("")||'<small>카드 없음</small>'}

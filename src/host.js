@@ -40,7 +40,7 @@ export async function unlockNew(app) {
 function trackedAvatar(app,players,seat,size){
   const p=players[seat];
   const node=p?.characterId?avatar(app,p.characterId,size):avatar(app,null,size,p?.human?null:p);
-  node.dataset.baSeat=String(seat);node.dataset.baSize=String(size??44);
+  node.dataset.baSeat=String(seat);node.dataset.baSize=String(size??44);if(p?.takeover){node.title=p.name+' · 대타 AI';node.setAttribute('aria-label',node.title);}
   return node;
 }
 function refreshPortraits(app,players,root,seat){
