@@ -4300,7 +4300,7 @@
       "id": "patchwork",
       "file": "patchwork.js",
       "name": "패치워크",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -4347,6 +4347,9 @@
         "weight": 1.6,
         "checked": "2026-12-03",
         "basis": "original"
+      },
+      "net": {
+        "guests": 1
       }
     },
     {
