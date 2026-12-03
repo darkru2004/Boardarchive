@@ -12,3 +12,34 @@ test('common icons shared across all themes',()=>{const r=new Map([['skin:ui-com
 test('preferences are opt-in, scoped, and resettable',()=>{assert.equal(themeFor({},'uno'),null);let p=setThemePref({},'all','classic');assert.equal(themeFor(p,'uno'),'classic');p=setThemePref(p,'uno','off');assert.equal(themeFor(p,'uno'),null);assert.equal(themeFor(p,'skyjo'),'classic');p=setThemePref(p,'uno','mystic');assert.equal(themeFor(p,'uno'),'mystic');p=setThemePref(p,'uno','inherit');assert.equal(themeFor(p,'uno'),'classic')});
 
 test('legacy button states never cross scope or override new role artwork',()=>{const r=new Map([['skin:uno:button',img('AAAA')],['skin:all:button-down',img('BBBB')]]);const a=resolveKitAsset(r,'uno','classic','button-primary');assert.equal(resolveKitButtonState(r,a,'button-primary','down'),null);r.set('skin:uno:button-down',img('CCCC'));assert.equal(resolveKitButtonState(r,a,'button-primary','down').key,'skin:uno:button-down');r.set('skin:uno:button-primary',img('DDDD'));const b=resolveKitAsset(r,'uno','classic','button-primary');assert.equal(resolveKitButtonState(r,b,'button-primary','down'),null)});
+
+import { applyUiKit } from '../src/ui-kit.js';
+import { importAssets } from '../core/assets.js';
+function fakeRoot(){
+ const attrs=new Map(),props=new Map();
+ return {attrs,props,style:{setProperty:(k,v)=>props.set(k,v),removeProperty:k=>props.delete(k)},setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k)};
+}
+test('DOM scope isolation, asset dedup and cleanup on off',()=>{
+ const a=fakeRoot(),b=fakeRoot();
+ const app={uiKitPrefs:{default:'classic',games:{uno:'off'}},skinRecs:new Map([['skin:all:button',img('AAAA')],['skin:all:button-down',img('BBBB')]])};
+ const x=applyUiKit(app,'skyjo',a);assert.equal(x.theme,'classic');assert.equal(x.assets.size,4);
+ assert.equal([...a.props.keys()].filter(k=>k.startsWith('--uik-url-')).length,2);
+ assert.equal(a.attrs.get('data-ui-assets').includes('button-primary-down'),true);
+ assert.equal(applyUiKit(app,'uno',b).theme,null);assert.equal(b.attrs.has('data-ui-theme'),false);assert.equal(a.attrs.has('data-ui-theme'),true);
+ applyUiKit(app,'skyjo',a,{theme:null});assert.equal(a.props.size,0);assert.equal(a.attrs.size,0);
+});
+test('common asset import validates kit keys, strips metadata, and leaves legacy intact',async()=>{
+ const records=new Map(),storage={put:async(store,k,v)=>{records.set(k,v);}};
+ const ctx={games:new Map([['uno',{}]]),listOf:()=>({slots:[]})};
+ const pack={format:'boardarchive-assets',schemaVersion:1,gameId:'all',images:{
+  'skin:theme-classic:button-primary':{dataUrl:png,slices:[12,34,12,34],d:10,html:'no'},
+  'skin:ui-common:icon-home':png,
+  'skin:theme-wrong:button-primary':png,
+  'skin:theme-classic:icon-home':png,
+  'skin:all:button':{dataUrl:png,slice:30,d:10},
+  'skin:unknown:button-primary':png}};
+ const r=await importAssets(storage,pack,ctx);assert.equal(r.images,3);assert.equal(r.warnings.length,3);
+ assert.deepEqual(records.get('skin:theme-classic:button-primary').slices,[12,34,12,34]);
+ assert.equal(records.get('skin:theme-classic:button-primary').html,undefined);
+ assert.equal(records.get('skin:all:button').slice,30);
+});
