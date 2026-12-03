@@ -19,7 +19,9 @@ import { makeFx, fxPrefs } from './fx.js';
 import { fxControls } from './fxlab.js';
 import { loadCampaign, deleteCampaign } from '../core/storage.js';
 import { openEkPanel } from './ek-package.js';
-import { netGame, openHostRoom, openJoin } from './netui.js';
+import { netGame, maxNetGuests, openHostRoom, openJoin } from './netui.js';
+import {openOnlineHost,openOnlineJoin} from './online-ui.js';
+import {onlineGuestLimit} from '../core/online-lobby.js';
 
 export const BACKUP_NUDGE_EVERY = 10;
 const top = (title, sub, recHtml) => {
@@ -36,7 +38,7 @@ export async function homeView(app, root) {
     h('div', {class:'hero-copy'}, h('div',{class:'archive-kicker'},'THE BOARD GAME CLUB'),
       h('h1',{},'Board Archive'),h('p',{},'나만의 보드게임 컬렉션')),
     h('div',{class:'hero-score'},h('span',{},'누적 플레이'),h('strong',{},recs.length),h('small',{},`${ov.wins}승 · ${app.games.length}개 게임`)),
-    app.games.some(netGame) ? h('button',{class:'btn go archive-join',id:'btnJoin',onclick:()=>openJoin(app)},'Wi-Fi 참가',h('small',{},'방 번호로 연결')) : null));
+    app.games.some(netGame) ? h('div',{class:'row',style:'flex-wrap:wrap;gap:8px'},h('button',{class:'btn go archive-join',id:'btnJoin',onclick:()=>openJoin(app)},'Wi-Fi 참가',h('small',{},'로컬 연결')),h('button',{class:'btn archive-join',id:'btnJoinOnline',onclick:()=>openOnlineJoin(app)},'온라인 참가',h('small',{},'외부 연결'))) : null));
   const meta = (await app.storage.get('settings', 'backupMeta')) || { recordsAt: 0, lastAt: null };
   if (recs.length - meta.recordsAt >= BACKUP_NUDGE_EVERY) {
     root.append(h('div', { class: 'paper taped banner', style: '--r:-1deg' }, `마지막 백업 이후 ${recs.length - meta.recordsAt}판이 쌓였어요. 설정에서 백업 파일을 만들어 두세요.`));
@@ -194,7 +196,12 @@ export function setupPanel(app, entry, count, holder) {
         h('button', { class: 'btn small', id: 'btnRec', onclick: () => { location.hash = '#/records/' + entry.id; } }, '기록', h('small', {}, 'RECORD')),
         h('button', { class: 'btn', onclick: () => { seats = draw(); render(); } }, '다시 뽑기', h('small', {}, 'SHUFFLE')),
         h('button', { class: 'btn go grow', id: 'btnStart', onclick: () => launchGame(app, entry, seats, entry.mode === 'coop' ? null : diff).catch(e => toast('실행 오류: ' + e.message)) }, '시작', h('small', {}, 'START'))),
-      netGame(entry) && count >= 2 ? h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn grow', id: 'btnHostNet', onclick: () => openHostRoom(app, entry, count, diff) }, 'Wi-Fi 방 만들기', h('small', {}, entry.net.guests>1&&count>2?`사람 2~${Math.min(count,entry.net.guests+1)}명 선택`:`사람 2명 + 봇 ${count - 2}`))) : null,
+      netGame(entry) && count >= 2 ? (() => {
+        const max = maxNetGuests(entry, count);
+        const pick = h('select', { id: 'netGuestCount', class: 'btn' }, ...Array.from({length:max},(_,i)=>h('option',{value:String(i+1)}, '인간 ' + (i+2) + '명 / AI ' + (count-i-2) + '명')));
+        return h('div', { class: 'row', style: 'margin-top:8px' }, max > 1 ? pick : null, h('button', { class: 'btn grow', id: 'btnHostNet', onclick: () => openHostRoom(app, entry, count, diff, max > 1 ? Number(pick.value) : 1) }, 'Wi-Fi 방 만들기', h('small', {}, '인간 + AI')));
+      })() : null,
+      onlineGuestLimit(entry,count)>0 ? h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn grow',id:'btnHostOnline',onclick:()=>openOnlineHost(app,entry,count,diff)},'온라인 방 만들기',h('small',{},'다른 장소에서도 연결'))) : null,
       // 리본을 뗀 뒤(2026-12-01) 손님도 아카이브 → 구형 패키지에 '방 참가'(손님 역할)를 같이 둔다. 패키지는 역할마다 따로 저장돼 처음 한 번 가져와야 함
       entry.id === 'exploding-kittens' && !netGame(entry) ? h('div', {class:'row',style:'margin-top:8px;gap:8px'},
         h('button',{class:'btn grow',id:'btnLegacyEk',onclick:()=>{holder.archiveLegacy=openEkPanel(holder,'host');}}, 'Wi-Fi 방 만들기',h('small',{},'구형 패키지 · 정식 Wi-Fi 이식 전까지')),
