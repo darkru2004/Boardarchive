@@ -4801,6 +4801,28 @@
           }
         ]
       }
+    },
+    {
+      "id": "bohnanza",
+      "file": "bohnanza.js",
+      "name": "보난자",
+      "version": "0.5.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 3,
+        "max": 5
+      },
+      "minutes": 45,
+      "desc": "콩을 심고 수확하며, 기억과 성향을 갖춘 AI와 거래·기부·역제안을 협상한다.",
+      "theme": {
+        "accent": "#d4b578",
+        "table": "#344538",
+        "table2": "#182b23",
+        "glyph": "콩"
+      },
+      "wide": true,
+      "immersive": true,
+      "dialoguePack": true
     }
   ]
 }
