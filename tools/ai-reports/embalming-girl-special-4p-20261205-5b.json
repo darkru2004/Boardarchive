@@ -1,0 +1,905 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "gameSha": "f3444c7b11643d1e61d6d24d6c145a8052036d8c",
+    "charactersSha": "294cde3e9e3b2390b87efc05a979abf88d634638",
+    "adapterSha": "8c7fcc8659d7c1b169682a4c5ef633577d04fffc",
+    "dataVersion": 8
+  },
+  "report": {
+    "schemaVersion": 1,
+    "gameId": "embalming-girl",
+    "gameVersion": "0.5.0",
+    "kind": "role-outcome",
+    "count": 4,
+    "blocks": 5,
+    "seed": 20261205,
+    "planned": 100,
+    "completed": 100,
+    "steps": 3642,
+    "failures": [],
+    "reasons": {
+      "character-v04": 3502,
+      "random": 140
+    },
+    "noWinner": 0,
+    "multipleWinners": 16,
+    "observedSeatWinRate": 0.3025,
+    "perCharacter": {
+      "rapi": {
+        "played": 20,
+        "wins": 9,
+        "winRate": 0.45,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "home": {
+            "played": 4,
+            "wins": 1
+          },
+          "discipline": {
+            "played": 3,
+            "wins": 0
+          },
+          "infected": {
+            "played": 1,
+            "wins": 1
+          },
+          "accomplice": {
+            "played": 2,
+            "wins": 1
+          },
+          "news": {
+            "played": 3,
+            "wins": 2
+          },
+          "criminal": {
+            "played": 4,
+            "wins": 2
+          },
+          "health": {
+            "played": 1,
+            "wins": 1
+          },
+          "alien": {
+            "played": 2,
+            "wins": 1
+          }
+        }
+      },
+      "edel": {
+        "played": 20,
+        "wins": 4,
+        "winRate": 0.2,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "library": {
+            "played": 4,
+            "wins": 0
+          },
+          "criminal": {
+            "played": 6,
+            "wins": 0
+          },
+          "infected": {
+            "played": 3,
+            "wins": 3
+          },
+          "lady": {
+            "played": 2,
+            "wins": 0
+          },
+          "alien": {
+            "played": 2,
+            "wins": 1
+          },
+          "home": {
+            "played": 1,
+            "wins": 0
+          },
+          "news": {
+            "played": 1,
+            "wins": 0
+          },
+          "discipline": {
+            "played": 1,
+            "wins": 0
+          }
+        }
+      },
+      "yuno": {
+        "played": 20,
+        "wins": 7,
+        "winRate": 0.35,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "library": {
+            "played": 1,
+            "wins": 0
+          },
+          "criminal": {
+            "played": 8,
+            "wins": 1
+          },
+          "alien": {
+            "played": 3,
+            "wins": 3
+          },
+          "news": {
+            "played": 1,
+            "wins": 0
+          },
+          "infected": {
+            "played": 2,
+            "wins": 2
+          },
+          "discipline": {
+            "played": 3,
+            "wins": 0
+          },
+          "accomplice": {
+            "played": 1,
+            "wins": 1
+          },
+          "home": {
+            "played": 1,
+            "wins": 0
+          }
+        }
+      },
+      "yukiteru": {
+        "played": 20,
+        "wins": 3,
+        "winRate": 0.15,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "home": {
+            "played": 1,
+            "wins": 0
+          },
+          "criminal": {
+            "played": 8,
+            "wins": 2
+          },
+          "library": {
+            "played": 1,
+            "wins": 0
+          },
+          "alien": {
+            "played": 1,
+            "wins": 0
+          },
+          "news": {
+            "played": 3,
+            "wins": 0
+          },
+          "infected": {
+            "played": 1,
+            "wins": 1
+          },
+          "accomplice": {
+            "played": 2,
+            "wins": 0
+          },
+          "discipline": {
+            "played": 1,
+            "wins": 0
+          },
+          "health": {
+            "played": 1,
+            "wins": 0
+          },
+          "lady": {
+            "played": 1,
+            "wins": 0
+          }
+        }
+      },
+      "scarlet": {
+        "played": 20,
+        "wins": 6,
+        "winRate": 0.3,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "alien": {
+            "played": 1,
+            "wins": 0
+          },
+          "criminal": {
+            "played": 5,
+            "wins": 1
+          },
+          "infected": {
+            "played": 5,
+            "wins": 3
+          },
+          "home": {
+            "played": 4,
+            "wins": 0
+          },
+          "discipline": {
+            "played": 1,
+            "wins": 0
+          },
+          "library": {
+            "played": 1,
+            "wins": 0
+          },
+          "accomplice": {
+            "played": 2,
+            "wins": 2
+          },
+          "news": {
+            "played": 1,
+            "wins": 0
+          }
+        }
+      },
+      "frieren": {
+        "played": 20,
+        "wins": 6,
+        "winRate": 0.3,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "home": {
+            "played": 2,
+            "wins": 0
+          },
+          "criminal": {
+            "played": 4,
+            "wins": 0
+          },
+          "alien": {
+            "played": 3,
+            "wins": 3
+          },
+          "infected": {
+            "played": 1,
+            "wins": 0
+          },
+          "accomplice": {
+            "played": 5,
+            "wins": 1
+          },
+          "lady": {
+            "played": 3,
+            "wins": 2
+          },
+          "library": {
+            "played": 1,
+            "wins": 0
+          },
+          "discipline": {
+            "played": 1,
+            "wins": 0
+          }
+        }
+      },
+      "fern": {
+        "played": 20,
+        "wins": 8,
+        "winRate": 0.4,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "criminal": {
+            "played": 2,
+            "wins": 0
+          },
+          "accomplice": {
+            "played": 1,
+            "wins": 0
+          },
+          "alien": {
+            "played": 3,
+            "wins": 3
+          },
+          "news": {
+            "played": 5,
+            "wins": 1
+          },
+          "home": {
+            "played": 5,
+            "wins": 0
+          },
+          "infected": {
+            "played": 3,
+            "wins": 3
+          },
+          "discipline": {
+            "played": 1,
+            "wins": 1
+          }
+        }
+      },
+      "stark": {
+        "played": 20,
+        "wins": 5,
+        "winRate": 0.25,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "news": {
+            "played": 1,
+            "wins": 0
+          },
+          "alien": {
+            "played": 7,
+            "wins": 4
+          },
+          "home": {
+            "played": 3,
+            "wins": 0
+          },
+          "accomplice": {
+            "played": 2,
+            "wins": 0
+          },
+          "criminal": {
+            "played": 5,
+            "wins": 1
+          },
+          "library": {
+            "played": 1,
+            "wins": 0
+          },
+          "discipline": {
+            "played": 1,
+            "wins": 0
+          }
+        }
+      },
+      "levi": {
+        "played": 20,
+        "wins": 9,
+        "winRate": 0.45,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "criminal": {
+            "played": 3,
+            "wins": 1
+          },
+          "infected": {
+            "played": 7,
+            "wins": 5
+          },
+          "class": {
+            "played": 1,
+            "wins": 0
+          },
+          "home": {
+            "played": 2,
+            "wins": 0
+          },
+          "accomplice": {
+            "played": 2,
+            "wins": 0
+          },
+          "alien": {
+            "played": 4,
+            "wins": 3
+          },
+          "discipline": {
+            "played": 1,
+            "wins": 0
+          }
+        }
+      },
+      "eren": {
+        "played": 20,
+        "wins": 4,
+        "winRate": 0.2,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "news": {
+            "played": 2,
+            "wins": 0
+          },
+          "criminal": {
+            "played": 5,
+            "wins": 0
+          },
+          "accomplice": {
+            "played": 2,
+            "wins": 0
+          },
+          "infected": {
+            "played": 3,
+            "wins": 2
+          },
+          "alien": {
+            "played": 1,
+            "wins": 1
+          },
+          "home": {
+            "played": 6,
+            "wins": 0
+          },
+          "library": {
+            "played": 1,
+            "wins": 1
+          }
+        }
+      },
+      "mikasa": {
+        "played": 20,
+        "wins": 5,
+        "winRate": 0.25,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "news": {
+            "played": 1,
+            "wins": 0
+          },
+          "infected": {
+            "played": 4,
+            "wins": 2
+          },
+          "lady": {
+            "played": 2,
+            "wins": 1
+          },
+          "criminal": {
+            "played": 3,
+            "wins": 1
+          },
+          "home": {
+            "played": 2,
+            "wins": 0
+          },
+          "discipline": {
+            "played": 5,
+            "wins": 0
+          },
+          "library": {
+            "played": 1,
+            "wins": 0
+          },
+          "accomplice": {
+            "played": 2,
+            "wins": 1
+          }
+        }
+      },
+      "erwin": {
+        "played": 20,
+        "wins": 4,
+        "winRate": 0.2,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "criminal": {
+            "played": 6,
+            "wins": 2
+          },
+          "infected": {
+            "played": 6,
+            "wins": 2
+          },
+          "news": {
+            "played": 2,
+            "wins": 0
+          },
+          "home": {
+            "played": 2,
+            "wins": 0
+          },
+          "library": {
+            "played": 1,
+            "wins": 0
+          },
+          "alien": {
+            "played": 1,
+            "wins": 0
+          },
+          "lady": {
+            "played": 1,
+            "wins": 0
+          },
+          "accomplice": {
+            "played": 1,
+            "wins": 0
+          }
+        }
+      },
+      "shinchan": {
+        "played": 20,
+        "wins": 10,
+        "winRate": 0.5,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "infected": {
+            "played": 9,
+            "wins": 5
+          },
+          "criminal": {
+            "played": 3,
+            "wins": 2
+          },
+          "library": {
+            "played": 3,
+            "wins": 1
+          },
+          "accomplice": {
+            "played": 3,
+            "wins": 1
+          },
+          "discipline": {
+            "played": 2,
+            "wins": 1
+          }
+        }
+      },
+      "chiikawa": {
+        "played": 20,
+        "wins": 7,
+        "winRate": 0.35,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "infected": {
+            "played": 2,
+            "wins": 0
+          },
+          "home": {
+            "played": 3,
+            "wins": 0
+          },
+          "criminal": {
+            "played": 4,
+            "wins": 3
+          },
+          "lady": {
+            "played": 1,
+            "wins": 0
+          },
+          "alien": {
+            "played": 4,
+            "wins": 2
+          },
+          "talent": {
+            "played": 2,
+            "wins": 0
+          },
+          "discipline": {
+            "played": 2,
+            "wins": 1
+          },
+          "accomplice": {
+            "played": 1,
+            "wins": 1
+          },
+          "library": {
+            "played": 1,
+            "wins": 0
+          }
+        }
+      },
+      "hachiware": {
+        "played": 20,
+        "wins": 3,
+        "winRate": 0.15,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "alien": {
+            "played": 4,
+            "wins": 2
+          },
+          "discipline": {
+            "played": 1,
+            "wins": 0
+          },
+          "home": {
+            "played": 5,
+            "wins": 0
+          },
+          "library": {
+            "played": 2,
+            "wins": 0
+          },
+          "criminal": {
+            "played": 3,
+            "wins": 0
+          },
+          "accomplice": {
+            "played": 4,
+            "wins": 1
+          },
+          "lady": {
+            "played": 1,
+            "wins": 0
+          }
+        }
+      },
+      "usagi": {
+        "played": 20,
+        "wins": 6,
+        "winRate": 0.3,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "home": {
+            "played": 3,
+            "wins": 0
+          },
+          "infected": {
+            "played": 4,
+            "wins": 3
+          },
+          "accomplice": {
+            "played": 1,
+            "wins": 0
+          },
+          "alien": {
+            "played": 3,
+            "wins": 2
+          },
+          "criminal": {
+            "played": 4,
+            "wins": 0
+          },
+          "library": {
+            "played": 3,
+            "wins": 1
+          },
+          "news": {
+            "played": 2,
+            "wins": 0
+          }
+        }
+      },
+      "yunseo": {
+        "played": 20,
+        "wins": 3,
+        "winRate": 0.15,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "criminal": {
+            "played": 4,
+            "wins": 1
+          },
+          "talent": {
+            "played": 2,
+            "wins": 0
+          },
+          "lady": {
+            "played": 4,
+            "wins": 0
+          },
+          "library": {
+            "played": 4,
+            "wins": 0
+          },
+          "home": {
+            "played": 1,
+            "wins": 0
+          },
+          "alien": {
+            "played": 1,
+            "wins": 1
+          },
+          "news": {
+            "played": 3,
+            "wins": 0
+          },
+          "infected": {
+            "played": 1,
+            "wins": 1
+          }
+        }
+      },
+      "hitori": {
+        "played": 20,
+        "wins": 7,
+        "winRate": 0.35,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "lady": {
+            "played": 3,
+            "wins": 1
+          },
+          "criminal": {
+            "played": 5,
+            "wins": 3
+          },
+          "library": {
+            "played": 3,
+            "wins": 0
+          },
+          "accomplice": {
+            "played": 4,
+            "wins": 2
+          },
+          "infected": {
+            "played": 3,
+            "wins": 0
+          },
+          "talent": {
+            "played": 1,
+            "wins": 0
+          },
+          "alien": {
+            "played": 1,
+            "wins": 1
+          }
+        }
+      },
+      "ryo": {
+        "played": 20,
+        "wins": 9,
+        "winRate": 0.45,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "accomplice": {
+            "played": 3,
+            "wins": 0
+          },
+          "alien": {
+            "played": 3,
+            "wins": 3
+          },
+          "infected": {
+            "played": 5,
+            "wins": 4
+          },
+          "news": {
+            "played": 1,
+            "wins": 1
+          },
+          "home": {
+            "played": 2,
+            "wins": 0
+          },
+          "criminal": {
+            "played": 4,
+            "wins": 1
+          },
+          "discipline": {
+            "played": 1,
+            "wins": 0
+          },
+          "library": {
+            "played": 1,
+            "wins": 0
+          }
+        }
+      },
+      "kita": {
+        "played": 20,
+        "wins": 6,
+        "winRate": 0.3,
+        "seatCounts": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "roles": {
+          "accomplice": {
+            "played": 5,
+            "wins": 1
+          },
+          "news": {
+            "played": 1,
+            "wins": 0
+          },
+          "infected": {
+            "played": 3,
+            "wins": 2
+          },
+          "discipline": {
+            "played": 1,
+            "wins": 0
+          },
+          "criminal": {
+            "played": 6,
+            "wins": 1
+          },
+          "alien": {
+            "played": 2,
+            "wins": 2
+          },
+          "home": {
+            "played": 1,
+            "wins": 0
+          },
+          "library": {
+            "played": 1,
+            "wins": 0
+          }
+        }
+      }
+    },
+    "sampleStatus": "role-pilot",
+    "limitations": "Full win credit per winner; no winner is valid; compare within role only when sufficiently sampled. No standard rank aptitude."
+  }
+}
