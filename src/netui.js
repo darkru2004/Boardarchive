@@ -11,11 +11,11 @@ export const netGame = entry => !!(entry && entry.net && entry.net.guests >= 1);
 // Opt-in separately from the historical one-guest contract.
 export const maxNetGuests = (entry, count) => netGame(entry) && Number.isInteger(count) ? Math.max(0, Math.min(3, count - 1, entry.net.multiGuests || entry.net.guests)) : 0;
 
-function sheet(title, sub) {
+function sheet(title, sub, onClose) {
   const msg = h('div', { class: 'muted', id: 'netMsg', style: 'margin:8px 0;min-height:20px' }, sub || '');
   const body = h('div', { id: 'netBody' });
   const cancel = h('button', { class: 'btn grow', id: 'netCancel' }, '취소', h('small', {}, 'CANCEL'));
-  const m = modal([h('div', { class: 'brand', style: 'font-size:28px' }, title, h('small', {}, 'Wi-Fi')), body, msg, h('div', { class: 'row', style: 'margin-top:12px' }, cancel)]);
+  const m = modal([h('div', { class: 'brand', style: 'font-size:28px' }, title, h('small', {}, 'Wi-Fi')), body, msg, h('div', { class: 'row', style: 'margin-top:12px' }, cancel)], { onClose });
   m.el.id = 'netSheet';
   return { m, msg, body, cancel };
 }
@@ -25,7 +25,7 @@ export function openHostRoom(app, entry, count, difficulty, guestCount = 1) {
   if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > maxNetGuests(entry, count)) return toast('이 게임에서 지원하는 Wi-Fi 인원을 확인해 주세요.');
   const ctl = new AbortController();
   const seats = drawSeats({ characters: app.characters, count, rng: makeRng(), difficulty: difficulty || 'random', gameId: entry.id, guests: guestCount });
-  const s = sheet('방 만들기', '방을 준비하고 있어요…');
+  const s = sheet('방 만들기', '방을 준비하고 있어요…', () => stop());
   let closed = false, links = [];
   const stop = () => { if (closed) return; closed = true; ctl.abort(); links.forEach(l => l.close()); s.m.close(); };
   s.cancel.onclick = stop;
@@ -42,8 +42,9 @@ export function openHostRoom(app, entry, count, difficulty, guestCount = 1) {
       links = guests.map(g => g.link);
       if (closed || links.some(l => !l.ready)) { links.forEach(l => l.close()); if (!closed) throw Error('연결이 끊겼어요.'); return; }
       const mapping = guests.map(g => ({ seat: seats.find(x => x.remote && x.guest === g.slot - 1).seat, link: g.link }));
-      await launchGame(app, entry, seats, entry.mode === 'coop' ? null : difficulty, null, { guests: mapping });
       closed = true; s.m.close();
+      try { await launchGame(app, entry, seats, entry.mode === 'coop' ? null : difficulty, null, { guests: mapping }); }
+      catch (e) { links.forEach(l => l.close()); toast(e.message || '게임을 시작하지 못했어요.'); }
     })
     .catch(e => { links.forEach(l => l.close()); if (closed) return; s.msg.textContent = e.message; s.cancel.textContent = '닫기'; });
 }
@@ -51,7 +52,7 @@ export function openHostRoom(app, entry, count, difficulty, guestCount = 1) {
 // 손님: 방 번호 → 연결 → 방장이 보낸 자리·첫 화면을 받으면 게임 화면.
 export function openJoin(app) {
   const ctl = new AbortController();
-  const s = sheet('Wi-Fi 참가', '방장 기기에 보이는 6자리 번호를 넣어요.');
+  const s = sheet('Wi-Fi 참가', '방장 기기에 보이는 6자리 번호를 넣어요.', () => stop());
   const input = h('input', { id: 'netRoomInput', inputmode: 'numeric', maxlength: 6, placeholder: '000000', style: 'font-family:var(--fd);font-size:36px;letter-spacing:6px;text-align:center;width:100%;box-sizing:border-box;padding:8px' });
   const go = h('button', { class: 'btn go grow', id: 'netJoinGo' }, '참가', h('small', {}, 'JOIN'));
   const slot = h('select', { id: 'netJoinSlot', class: 'btn', style: 'width:100%;margin-top:8px' },
@@ -81,7 +82,7 @@ export function openJoin(app) {
       }).catch(e => { session.close(); link.close(); throw e; });
       if (closed) { session.close(); link.close(); return; }
       closed = true; s.m.close();
-      await launchGuestGame(app, entry, session, link);
+      try { await launchGuestGame(app, entry, session, link); } catch (e) { session.close(); link.close(); toast(e.message || '게임을 시작하지 못했어요.'); }
     } catch (e) {
       if (closed) return;
       s.msg.textContent = e.message; busy = false; go.disabled = false; slot.disabled = false;

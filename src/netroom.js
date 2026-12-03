@@ -37,6 +37,7 @@ export function waitOpen(link, ms = 20000, signal = null) {
 // 방장. entry: games/index.json 한 줄. onRoom(번호): 번호가 정해지면 바로 불림(화면에 보여 주기).
 // 돌려주는 값: { link, room, guestHello }
 export async function hostRoom({ win = globalThis, entry, app = 'boardarchive', onRoom = () => {}, onStatus = () => {}, signal = null, Peer, iceServers = [], slot = 1, roomCode = null }) {
+  if (signal?.aborted) throw Error('취소했어요.');
   const relay = createRelay(win, slotLink(slot)), compat = compatInfo(entry, app);
   const link = new LanLink({ Peer: Peer || win.RTCPeerConnection, iceServers });
   const abort = () => link.close();
@@ -44,6 +45,7 @@ export async function hostRoom({ win = globalThis, entry, app = 'boardarchive', 
   try {
     onStatus('방을 준비하고 있어요…');
     const offer = await link.offer();
+    if (signal?.aborted) throw Error('취소했어요.');
     const room = roomCode || relay.newRoom();
     await relay.post(room, 'h', JSON.stringify(compat));
     await relay.post(room, 'o', offer);
@@ -61,6 +63,7 @@ export async function hostRoom({ win = globalThis, entry, app = 'boardarchive', 
 // 손님. games: 내 앱의 게임 목록(games/index.json). 돌려주는 값: { link, entry, compat, hostHello }
 // has(entry): 이 앱이 그 게임 파일을 가졌는지(리본은 받아 둔 게임만). 기본은 목록에 있으면 가짐.
 export async function joinRoom({ win = globalThis, room, games, app = 'boardarchive', has = () => true, onStatus = () => {}, signal = null, Peer, iceServers = [], slot = 1 }) {
+  if (signal?.aborted) throw Error('취소했어요.');
   const relay = createRelay(win, slotLink(slot));
   room = String(room || '').trim();
   if (!relay.okRoom(room)) throw Error('방 번호는 숫자 6자리예요.');
@@ -85,6 +88,7 @@ export async function joinRoom({ win = globalThis, room, games, app = 'boardarch
   try {
     onStatus('연결하는 중…');
     const answer = await link.answer(offer);
+    if (signal?.aborted) throw Error('취소했어요.');
     await relay.post(room, 'g', JSON.stringify(compat));
     await relay.post(room, 'a', answer);
     await waitOpen(link, 20000, signal);
