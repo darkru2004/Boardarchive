@@ -4028,7 +4028,7 @@
             "w": 1050,
             "h": 1200,
             "max": 1,
-            "hint":"7:8 세로형 퍼즐 타일"
+            "hint": "7:8 세로형 퍼즐 타일"
           },
           {
             "id": "back-black",
@@ -4036,7 +4036,7 @@
             "w": 1050,
             "h": 1200,
             "max": 1,
-            "hint":"7:8 세로형 퍼즐 타일"
+            "hint": "7:8 세로형 퍼즐 타일"
           },
           {
             "id": "pieces",
@@ -4054,7 +4054,14 @@
             "max": 1,
             "hint": "심플한 테이블"
           },
-          {"id":"digits","label":"숫자 0~9","w":256,"h":256,"max":10,"hint":"배열 순서 0~9 · 투명 PNG · 점수 합성용"}
+          {
+            "id": "digits",
+            "label": "숫자 0~9",
+            "w": 256,
+            "h": 256,
+            "max": 10,
+            "hint": "배열 순서 0~9 · 투명 PNG · 점수 합성용"
+          }
         ]
       },
       "bgg": {
@@ -4319,7 +4326,7 @@
       "id": "qwixx",
       "file": "qwixx.js",
       "name": "퀵스",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "compatVersion": 4,
       "players": {
         "min": 2,
@@ -4338,6 +4345,258 @@
       "dialoguePack": true,
       "net": {
         "guests": 1
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "dice-white",
+            "label": "흰색 주사위",
+            "w": 512,
+            "h": 512,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "dice-red",
+            "label": "빨강 주사위",
+            "w": 512,
+            "h": 512,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "dice-yellow",
+            "label": "노랑 주사위",
+            "w": 512,
+            "h": 512,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "dice-green",
+            "label": "초록 주사위",
+            "w": 512,
+            "h": 512,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "dice-blue",
+            "label": "파랑 주사위",
+            "w": 512,
+            "h": 512,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "tile-red",
+            "label": "빨강 숫자 타일",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "tile-yellow",
+            "label": "노랑 숫자 타일",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "tile-green",
+            "label": "초록 숫자 타일",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "tile-blue",
+            "label": "파랑 숫자 타일",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "tile-neutral",
+            "label": "중립 숫자 타일",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "mark",
+            "label": "체크",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "mark-double",
+            "label": "더블 체크",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "skip",
+            "label": "건너뜀",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "lock-open",
+            "label": "열린 잠금",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "lock-closed",
+            "label": "닫힌 잠금",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "penalty",
+            "label": "벌점",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "bonus-star",
+            "label": "보너스",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "highlight",
+            "label": "선택 강조",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "mode-mixx-color",
+            "label": "Mixx 색상",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "mode-mixx-number",
+            "label": "Mixx 숫자",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "mode-big",
+            "label": "Big Points",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "mode-double-a",
+            "label": "Double A",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "mode-double-b",
+            "label": "Double B",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "mode-bonus-a",
+            "label": "Bonus A",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "mode-bonus-b",
+            "label": "Bonus B",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "mode-steps",
+            "label": "Steps",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "mode-chain",
+            "label": "Chain",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "mode-xchange",
+            "label": "X-Change",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "scoreboard-frame",
+            "label": "점수판",
+            "w": 1536,
+            "h": 1024,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "dice-tray",
+            "label": "주사위 트레이",
+            "w": 2048,
+            "h": 512,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          },
+          {
+            "id": "bg",
+            "label": "배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "Qwixx 공용 UI 아트"
+          }
+        ]
       }
     },
     {
