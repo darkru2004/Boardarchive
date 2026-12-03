@@ -73,3 +73,37 @@ try{for(const sc of [game.newGame().scenario,...EXTRA_CASES]){
  assert.equal(play.getState().revealed.length,sc.cards.length);play.destroy();
 }}finally{if(docBeforeResponsive===undefined)delete globalThis.document;else globalThis.document=docBeforeResponsive;}
 console.log('SEALED v0.9.3 responsive controls OK');
+
+// v0.9.5 composition contract: synthetic image URIs, not pixel/browser validation.
+const compositionDocument=globalThis.document;
+try{
+ for(const sc of [game.newGame().scenario,...EXTRA_CASES]){
+  for(const framed of [true,false]){
+   const root={dataset:{},style:{setProperty(){}},innerHTML:'',listeners:{},querySelector(){return null},querySelectorAll(){return []},addEventListener(k,f){this.listeners[k]=f},remove(){}};
+   globalThis.document={createElement:()=>root};
+   const ctx=framed?{artAt:()=>[data]}:{};
+   const play=mountTable({replaceChildren(){}},ctx,sc);
+   const click=dataset=>root.listeners.click({target:{closest:()=>({dataset,disabled:false})}});
+   const check=()=>{
+    assert(root.innerHTML.includes('v0.9.5: 5:7 card canvas'));
+    assert(root.innerHTML.includes('data-card-layout class="sl-card'));
+    assert(root.innerHTML.includes('class="sl-card-title"'));
+    assert(root.innerHTML.includes('class="sl-card-status"'));
+    assert(root.innerHTML.includes(framed?'data-frame style=':'data-unframed'));
+   };
+   check();
+   while(!play.getState().finished){
+    const move=game.legalMoves(play.getState())[0];assert(move);
+    click({board:move.id});check();
+    if(move.type==='open')click({act:'open'});
+    else{
+     for(const id of move.inputs){click({board:id});assert(root.innerHTML.includes('data-filled data-drop='));check();}
+     click({act:'combine'});
+    }
+   }
+   assert.equal(play.getState().revealed.length,sc.cards.length);
+   play.destroy();
+  }
+ }
+}finally{if(compositionDocument===undefined)delete globalThis.document;else globalThis.document=compositionDocument;}
+console.log('SEALED v0.9.5 composition contract: 8 full cases (framed and fallback) passed');
