@@ -1,0 +1,60 @@
+// Board Archive number kit v1. Presentation only; no game rules or state mutation.
+export const THEMES=Object.freeze({"classic":{"font":"Georgia,serif","weight":700},"casino":{"font":"Georgia,serif","weight":800},"retro":{"font":"\"Courier New\",monospace","weight":700},"casual":{"font":"\"Arial Rounded MT Bold\",Arial,sans-serif","weight":800},"mystery":{"font":"Georgia,serif","weight":700},"modern":{"font":"Arial,sans-serif","weight":700},"industrial":{"font":"\"Courier New\",monospace","weight":700},"fantasy":{"font":"Georgia,serif","weight":700},"nature":{"font":"Georgia,serif","weight":700},"vintage":{"font":"Georgia,serif","weight":700}});
+export const GAME_THEMES=Object.freeze({"nothanks":"casino","kingdomino":"classic","splendor":"classic","regicide-inferno":"fantasy","sprawlopolis":"industrial","friday":"vintage","agentdecker":"industrial","maquis":"vintage","exploding-kittens":"casual","uno":"retro","the-game":"mystery","sushigo":"casual","flip7":"casino","skyjo":"retro","lama":"casual","six-nimmt":"casual","point-salad":"nature","thirteen-clues":"mystery","sealed":"mystery","project-l":"modern","flash-point":"industrial","embalming-girl":"mystery","onirim":"fantasy","qwixx":"modern","patchwork":"classic","orchard":"nature","grove":"nature","forage":"nature","bohnanza":"nature","azul":"modern","mint-delivery":"industrial"});
+export const GLYPHS=Object.freeze(["0","1","2","3","4","5","6","7","8","9","+","−","×","÷","=","%",":","/",".",","]);
+export const COLS=5,ROWS=4,CELL_W=160,CELL_H=240,MAX_CHARS=24;
+export function themeFor(gameId,override){return Object.hasOwn(THEMES,override)?override:Object.hasOwn(GAME_THEMES,gameId)?GAME_THEMES[gameId]:'classic';}
+
+export function atlasKey(theme){return 'number:'+theme+':atlas';}
+
+export function formatNumber(value,{precision}={}){if(typeof value==='number'){if(!Number.isFinite(value))return '—';if(Number.isInteger(precision)&&precision>=0&&precision<=6)return value.toFixed(precision);return String(value);}if(typeof value==='bigint'||typeof value==='string')return String(value);return '—';}
+
+export function glyphIndex(ch){return GLYPHS.indexOf(ch==='-'?'−':ch);}
+
+export function glyphPosition(ch){const i=glyphIndex(ch);return i<0?null:{x:(i%COLS)*100/(COLS-1),y:Math.floor(i/COLS)*100/(ROWS-1)};}
+
+export function canUseAtlas(text){return text.length>0&&text.length<=MAX_CHARS&&Array.from(text).every(c=>glyphIndex(c)>=0);}
+
+export function validAtlasSize(w,h){return w===COLS*CELL_W&&h===ROWS*CELL_H;}
+
+export function safeAtlas(url){return typeof url==='string'&&url.length<=2*1024*1024&&/^data:image\/(?:png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(url);}
+
+export function createNumberKit(app,gameId,{theme:override,ImageClass=globalThis.Image,document:doc=globalThis.document}={}){
+ const theme=themeFor(gameId,override),def=THEMES[theme],key=atlasKey(theme);
+ let source=app?.portraits?.get(key),status='idle',promise=null,disposed=false,probe=null,finish=null;
+ const states=new WeakMap();
+ function ready(){
+   if(disposed)return Promise.resolve(false);
+   if(promise)return promise;
+   if(!safeAtlas(source)||typeof ImageClass!=='function'){status='missing';return promise=Promise.resolve(false);}
+   status='loading';
+   promise=new Promise(resolve=>{finish=resolve;});
+   const settle=ok=>{if(!finish)return;const resolve=finish;finish=null;if(probe){probe.onload=null;probe.onerror=null;probe=null;}status=ok&&!disposed?'ready':'missing';resolve(status==='ready');};
+   try{probe=new ImageClass();probe.onload=()=>settle(validAtlasSize(probe.naturalWidth,probe.naturalHeight));probe.onerror=()=>settle(false);probe.src=source;}catch{settle(false);}
+   return promise;
+ }
+ function update(node,value,options={}){
+   if(disposed)return node;
+   const tier=['hero','standard','text'].includes(options.tier)?options.tier:'standard';
+   const text=formatNumber(value,options);
+   const color=typeof options.color==='string'?options.color:'';
+   const fontSize=Number.isFinite(options.size)?Math.max(8,Math.min(160,options.size)):null;
+   const wants=tier==='hero'&&canUseAtlas(text)&&options.image!==false;
+   if(wants&&status==='idle')ready();
+   const image=wants&&status==='ready'&&!color;
+   const signature=JSON.stringify([text,tier,color,fontSize,image]);
+   if(states.get(node)===signature)return node;
+   states.set(node,signature);
+   node.setAttribute('data-number-tier',tier);node.setAttribute('data-number-theme',theme);
+   node.setAttribute('data-number-mode',image?'atlas':'text');
+   node.style.display='inline-flex';node.style.alignItems='baseline';node.style.verticalAlign='baseline';node.style.whiteSpace='nowrap';node.style.lineHeight='1';node.style.fontVariantNumeric='tabular-nums lining-nums';node.style.fontFamily=tier==='text'?'inherit':'var(--ufd,var(--fd,'+def.font+'))';node.style.fontWeight=tier==='text'?'inherit':String(def.weight);node.style.color=color||'inherit';node.style.fontSize=fontSize?fontSize+'px':'inherit';
+   if(!image){node.removeAttribute('role');node.removeAttribute('aria-label');node.textContent=text;return node;}
+   node.setAttribute('role','img');node.setAttribute('aria-label',text);
+   node.style.setProperty('--ba-number-atlas','url("'+source+'")');
+   const parts=Array.from(text,c=>{const g=doc.createElement('span'),p=glyphPosition(c);g.setAttribute('aria-hidden','true');g.style.display='inline-block';g.style.flex='0 0 auto';g.style.width='0.6666667em';g.style.height='1em';g.style.backgroundImage='var(--ba-number-atlas)';g.style.backgroundSize='500% 400%';g.style.backgroundPosition=p.x+'% '+p.y+'%';g.style.backgroundRepeat='no-repeat';return g;});
+   node.replaceChildren(...parts);return node;
+ }
+ function render(value,options={}){const node=doc.createElement('span');node.className='ba-number';return update(node,value,options);}
+ function dispose(){disposed=true;status='disposed';source=null;if(probe){probe.onload=null;probe.onerror=null;probe=null;}if(finish){const resolve=finish;finish=null;resolve(false);}}
+ return Object.freeze({theme,key,ready,render,update,dispose,get status(){return status;}});
+}
