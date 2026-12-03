@@ -1,5 +1,5 @@
 {
- "build": "classic-pilot-20261204d-8cd271e",
+ "build": "number-kit-v1-20261204",
  "at": "2026-12-04",
  "files": [
   "./",
@@ -98,6 +98,7 @@
   "src/netguest.js",
   "src/netroom.js",
   "src/netui.js",
+  "src/number-kit.js",
   "src/online-ui.js",
   "src/pkg-link.js",
   "src/pkg-ui.js",
