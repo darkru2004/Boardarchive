@@ -33,7 +33,8 @@ const short = s => norm(s).slice(4);
 
 export function makeBgm(app, gameId) {
   // tracks: 지금 떠 있는 곡들. {el, url, slot, f(0~1 페이드), to(목표 f), kill(다 사라지면 치움)}
-  let tracks = [], want = null, dead = false, token = 0, unlock = null;
+  let tracks = [], want = null, dead = false, token = 0, request = 0, unlock = null;
+  const clearUnlock=()=>{if(unlock){window.removeEventListener('pointerdown',unlock);unlock=null;}};
   const vol = t => bgmPrefs.vol * duckNow * t.f;
   const dispose = t => { try { t.el.pause(); } catch {} t.el.removeAttribute('src'); try { t.el.load(); } catch {} if (t.url) URL.revokeObjectURL(t.url); tracks = tracks.filter(x => x !== t); };
   const api = {
@@ -55,14 +56,20 @@ export function makeBgm(app, gameId) {
       return all && all.files && all.files.length ? all : null;
     },
     async has(slot = 'main') { return !app.fast && !!(await api.rec(slot)); },
+    async hasAny(){if(app.fast)return false;const slots=((app.soundLists&&app.soundLists[gameId])||{slots:[]}).slots.filter(s=>s.kind==='loop').map(s=>s.id);return (await Promise.all([...new Set(['main',...slots])].map(s=>api.has(s)))).some(Boolean);},
+    stop({fade=500}={}){request++;token++;want=null;clearUnlock();for(const t of [...tracks]){if(fade<=0)dispose(t);else{t.to=0;t.ms=fade;t.kill=true;}}if(tracks.length)wake();},
     // slot을 재생. 그 칸에 파일이 없으면 false(아무것도 바꾸지 않음). fade: 곡이 바뀌는 데 걸리는 ms
-    async play(slot = 'main', { fade = 1200 } = {}) {
-      if (app.fast || dead) return false;
-      const rec = await api.rec(slot); if (!rec || dead) return false;
+    async play(slot = 'main', { fade = 1200, fallback=null, stopIfMissing=false } = {}) {
+      if(app.fast||dead)return false;
+      const call=++request;let rec=await api.rec(slot);
+      if(dead||call!==request)return false;
+      if(!rec&&fallback&&norm(slot)!==norm(fallback)){slot=fallback;rec=await api.rec(slot);}
+      if(dead||call!==request)return false;
+      if(!rec){if(stopIfMissing)api.stop({fade});return false;}
       const id = norm(slot), def = ((app.soundLists && app.soundLists[gameId]) || { slots: [] }).slots.find(s => s.id === id);
       const once = def ? def.kind === 'oneshot' : /^bgm\.(win|lose)$/.test(id);
       if (want === short(slot) && tracks.some(t => !t.kill && t.slot === short(slot)) && !once) return true;
-      const my = ++token; want = short(slot);
+      clearUnlock(); const my = ++token; want = short(slot);
       for (const t of tracks) { t.to = 0; t.ms = once ? 350 : fade; t.kill = true; }   // 옛 곡은 서서히 사라진다
       if (!bgmPrefs.on) { for (const t of [...tracks]) dispose(t); return true; }
       const blob = rec.files[0].blob, url = URL.createObjectURL(blob), el = new Audio(url);
@@ -70,7 +77,7 @@ export function makeBgm(app, gameId) {
       const fresh = !tracks.length, t = { el, url, slot: short(slot), f: fresh || once ? 1 : 0, to: 1, ms: fade, kill: false };
       el.volume = Math.min(1, Math.max(0, vol(t))); tracks.push(t); wake();
       try { await el.play(); } catch {
-        if (my === token && !dead) { unlock = () => { if (my === token && tracks.includes(t) && bgmPrefs.on) el.play().catch(() => {}); window.removeEventListener('pointerdown', unlock); unlock = null; }; window.addEventListener('pointerdown', unlock); }
+        if (my === token && !dead) { const handler=()=>{if(my===token&&tracks.includes(t)&&bgmPrefs.on)el.play().catch(()=>{});window.removeEventListener('pointerdown',handler);if(unlock===handler)unlock=null;};unlock=handler;window.addEventListener('pointerdown',handler); }
       }
       return true;
     },
@@ -78,9 +85,9 @@ export function makeBgm(app, gameId) {
     get volume() { const t = tracks.find(x => !x.kill); return t ? t.el.volume : null; },   // 자동 테스트용
     get trackCount() { return tracks.length; },
     get slot() { const t = tracks.find(x => !x.kill); return t ? t.slot : null; },
-    toggle() { const on = !bgmPrefs.on; bgmPrefs.setOn(on); if (on) { if (want) { const w = want; want = null; api.play(w, { fade: 400 }); } } else { token++; for (const t of [...tracks]) dispose(t); } return on; },
+    toggle() { const on = !bgmPrefs.on; bgmPrefs.setOn(on); if (on) { if (want) { const w = want; want = null; api.play(w, { fade: 400 }); } } else { token++; clearUnlock(); for (const t of [...tracks]) dispose(t); } return on; },
     setVol(v) { bgmPrefs.setVol(v); },
-    destroy() { dead = true; token++; if (unlock) { window.removeEventListener('pointerdown', unlock); unlock = null; } for (const t of [...tracks]) dispose(t); live.delete(api); document.removeEventListener('visibilitychange', onVis); }
+    destroy() { dead = true; request++; token++; clearUnlock(); for (const t of [...tracks]) dispose(t); live.delete(api); document.removeEventListener('visibilitychange', onVis); }
   };
   const onVis = () => { for (const t of tracks) { if (document.hidden) t.el.pause(); else if (bgmPrefs.on && !t.kill) t.el.play().catch(() => {}); } };
   document.addEventListener('visibilitychange', onVis);
