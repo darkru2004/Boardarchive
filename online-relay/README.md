@@ -19,3 +19,5 @@ No host migration or game persistence; host refresh recovery requires separate c
 
 ## Cloudflare Git build
 Production branch: `feature/online-relay`; root directory: `online-relay`; build command: `npm test`; deploy command: `npx wrangler deploy`. Retry of a prior main build may retain its original ref; trigger a fresh build from the configured branch instead.
+
+Connection generation: presence.seats[].connection is a fresh public random ID on each accepted socket. Clients retire old virtual links when this changes, even if no offline presence is seen. Host sends {type:'lock',slots:[1,3]} to atomically seal exact online seats and remove other reservations; empty or invalid selections rejected. Existing bare lock remains supported. Live Cloudflare execution must be checked after auto-deploy.

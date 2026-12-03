@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createRoom,freeSeat,route,parseFrame,consumeRate,alive,ticketValid,validCode,validToken,TTL} from "./protocol.js";
+import {createRoom,freeSeat,route,parseFrame,consumeRate,alive,ticketValid,validCode,validToken,TTL,sealSlots} from "./protocol.js";
 export function runTests(assert){
   const now=1000,r=createRoom("uno",4,"host",now);
   assert.equal(r.capacity,4);assert.equal(r.seats.length,4);assert.equal(r.expires,now+TTL);
@@ -10,6 +10,8 @@ export function runTests(assert){
   assert.equal(parseFrame('{"type":"ping"}').type,"ping");assert.equal(parseFrame("[]"),null);assert.equal(parseFrame("{"),null);assert.equal(parseFrame("x".repeat(65537)),null);assert.equal(parseFrame('{"type":"'+ "가".repeat(23000)+'"}'),null);
   const a={window:now,count:0};for(let i=0;i<30;i++)assert.equal(consumeRate(a,now),true);assert.equal(consumeRate(a,now),false);assert.equal(consumeRate(a,now+1000),true);
   assert.equal(alive(r,now),true);assert.equal(alive(r,now+TTL),false);assert.equal(ticketValid({ticketHash:"a",ticketExpires:now+1},"a",now),true);assert.equal(ticketValid({ticketHash:"a",ticketExpires:now},"a",now),false);assert.equal(ticketValid(null,"a",now),false);assert.equal(ticketValid({ticketHash:"a",ticketExpires:now+1},"b",now),false);
+  const seal=createRoom("uno",4,"host",now);seal.seats[1]={hash:"1"};seal.seats[2]={hash:"2"};seal.seats[3]={hash:"3"};
+  assert.deepEqual(sealSlots(seal,[1,3],()=>true),[2]);assert.equal(sealSlots(seal,[1,1],()=>true),null);assert.equal(sealSlots(seal,[0],()=>true),null);assert.equal(sealSlots(seal,[2],()=>false),null);assert.equal(sealSlots(seal,[],()=>true),null);seal.locked=true;assert.equal(sealSlots(seal,[1],()=>true),null);
   assert.equal(validCode("001234"),true);assert.equal(validCode("12345"),false);assert.equal(validToken("a".repeat(64)),true);assert.equal(validToken("x".repeat(64)),false);
 }
 runTests(assert);

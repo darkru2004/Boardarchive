@@ -16,3 +16,6 @@ export function parseFrame(raw){if(typeof raw!=="string"||raw.length>MAX_FRAME||
 export function consumeRate(a,now){if(now-a.window>=1000){a.window=now;a.count=0;}return ++a.count<=30;}
 export function alive(room,now){return !!room&&room.expires>now;}
 export function ticketValid(seat,hash,now){return !!seat&&seat.ticketHash===hash&&seat.ticketExpires>now;}
+
+// Exact lobby seal: all selected slots must still be reserved and online.
+export function sealSlots(room,slots,online){if(!room||room.locked||!Array.isArray(slots)||!slots.length||new Set(slots).size!==slots.length||slots.some(s=>!validSeat(s)||s===0||s>=room.capacity||!room.seats[s]||!online(s)))return null;return room.seats.map((s,i)=>i>0&&s&&!slots.includes(i)?i:null).filter(i=>i!==null);}

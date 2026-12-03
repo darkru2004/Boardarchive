@@ -1,4 +1,4 @@
-import {TTL,TICKET_TTL,validCode,validToken,validSeat,randomToken,randomCode,digest,createRoom,freeSeat,route,parseFrame,consumeRate,alive,ticketValid} from "./protocol.js";
+import {TTL,TICKET_TTL,validCode,validToken,validSeat,randomToken,randomCode,digest,createRoom,freeSeat,route,parseFrame,consumeRate,alive,ticketValid,sealSlots} from "./protocol.js";
 const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const fail=(error,status=400)=>json({error},status);
 async function body(req){const reader=req.body?.getReader();if(!reader)throw Error("body");let n=0,parts=[];while(true){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>2048){await reader.cancel();throw Error("body");}parts.push(value);}const buf=new Uint8Array(n);let at=0;for(const p of parts){buf.set(p,at);at+=p.length;}const x=JSON.parse(new TextDecoder().decode(buf));if(!x||typeof x!=="object"||Array.isArray(x))throw Error("body");return x;}
@@ -33,7 +33,7 @@ export class Room {
   sockets(){return this.ctx.getWebSockets().filter(ws=>ws.readyState===1);}
   current(seat){return this.sockets().find(ws=>ws.deserializeAttachment()?.seat===seat);}
   send(ws,msg){if(ws)try{ws.send(JSON.stringify(msg));}catch{}}
-  presence(){return Array.from({length:this.room.capacity},(_,seat)=>({seat,reserved:!!this.room.seats[seat],online:!!this.current(seat)}));}
+  presence(){return Array.from({length:this.room.capacity},(_,seat)=>({seat,reserved:!!this.room.seats[seat],online:!!this.current(seat),connection:this.current(seat)?.deserializeAttachment()?.connection||null}));}
   announce(){if(!this.room)return;for(const ws of this.sockets())this.send(ws,{type:"presence",locked:this.room.locked,seats:this.presence()});}
   async destroy(){for(const ws of this.ctx.getWebSockets())try{ws.close(4000,"room_closed");}catch{}this.room=null;await this.ctx.storage.deleteAll();await this.ctx.storage.deleteAlarm();}
   async alarm(){if(this.room&&!alive(this.room,Date.now()))await this.destroy();else if(this.room)await this.ctx.storage.setAlarm(this.room.expires);}
@@ -67,7 +67,7 @@ export class Room {
       const s=this.room.seats[seat];delete s.ticketHash;delete s.ticketExpires;await this.save();
       const old=this.current(seat);if(old)old.close(4001,"replaced");
       const pair=new WebSocketPair(),client=pair[0],server=pair[1];
-      this.ctx.acceptWebSocket(server);server.serializeAttachment({seat,window:now,count:0});
+      this.ctx.acceptWebSocket(server);server.serializeAttachment({seat,connection:randomToken().slice(0,32),window:now,count:0});
       this.send(server,{type:"welcome",seat,game:this.room.game,capacity:this.room.capacity,expires:this.room.expires});
       this.announce();return new Response(null,{status:101,webSocket:client,headers:{"Sec-WebSocket-Protocol":"ba-v1"}});
     }
@@ -85,9 +85,9 @@ export class Room {
       this.send(target,{type:"data",from:a.seat,payload:m.payload});return;
     }
     if(a.seat!==0){this.send(ws,{type:"error",error:"host_only"});return;}
-    if(m.type==="lock"){await this.ctx.blockConcurrencyWhile(async()=>{if(this.room){this.room.locked=true;await this.save();this.announce();}});return;}
-    if(m.type==="kick"&&validSeat(m.seat)&&m.seat>0&&!this.room.locked){await this.ctx.blockConcurrencyWhile(async()=>{if(!this.room||this.room.locked||!this.room.seats[m.seat])return;this.current(m.seat)?.close(4002,"removed");this.room.seats[m.seat]=null;await this.save();this.announce();});return;}
-    if(m.type==="end"){await this.ctx.blockConcurrencyWhile(async()=>this.destroy());return;}
+    if(m.type==="lock"){await this.ctx.blockConcurrencyWhile(async()=>{if(!this.room||this.current(0)!==ws)return;if(m.slots!==undefined){const removed=sealSlots(this.room,m.slots,s=>!!this.current(s));if(!removed){this.send(ws,{type:"error",error:"seal_failed"});return;}for(const i of removed){this.current(i)?.close(4002,"removed");this.room.seats[i]=null;}}this.room.locked=true;await this.save();this.announce();});return;}
+    if(m.type==="kick"&&validSeat(m.seat)&&m.seat>0&&!this.room.locked){await this.ctx.blockConcurrencyWhile(async()=>{if(!this.room||this.current(0)!==ws||this.room.locked||!this.room.seats[m.seat])return;this.current(m.seat)?.close(4002,"removed");this.room.seats[m.seat]=null;await this.save();this.announce();});return;}
+    if(m.type==="end"){await this.ctx.blockConcurrencyWhile(async()=>{if(this.current(0)===ws)await this.destroy();});return;}
     this.send(ws,{type:"error",error:"command"});
   }
   webSocketClose(ws){this.announce();}
