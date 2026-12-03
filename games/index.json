@@ -4835,7 +4835,111 @@
       },
       "wide": true,
       "immersive": true,
-      "dialoguePack": true
+      "dialoguePack": true,
+      "art": {
+        "groups": [
+          {
+            "id": "frame",
+            "label": "공용 카드 앞면",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "중앙 투명·이름 및 수확표는 코드 합성"
+          },
+          {
+            "id": "back",
+            "label": "카드 뒷면",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "bean-blue",
+            "label": "파란콩",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "투명 캐릭터 삽화"
+          },
+          {
+            "id": "bean-chili",
+            "label": "고추콩",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "투명 캐릭터 삽화"
+          },
+          {
+            "id": "bean-stink",
+            "label": "악취콩",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "투명 캐릭터 삽화"
+          },
+          {
+            "id": "bean-green",
+            "label": "초록콩",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "투명 캐릭터 삽화"
+          },
+          {
+            "id": "bean-soy",
+            "label": "대두",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "투명 캐릭터 삽화"
+          },
+          {
+            "id": "bean-black",
+            "label": "검은눈콩",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "투명 캐릭터 삽화"
+          },
+          {
+            "id": "bean-red",
+            "label": "빨간콩",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "투명 캐릭터 삽화"
+          },
+          {
+            "id": "bean-garden",
+            "label": "정원콩",
+            "w": 1024,
+            "h": 1024,
+            "max": 1,
+            "hint": "투명 캐릭터 삽화"
+          },
+          {
+            "id": "field",
+            "label": "재배 밭",
+            "w": 1024,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "gold",
+            "label": "골드 토큰",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "bg",
+            "label": "게임 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1
+          }
+        ]
+      }
     },
     {
       "id": "azul",
