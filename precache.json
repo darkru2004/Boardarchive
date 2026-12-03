@@ -1,5 +1,5 @@
 {
- "build": "uikca27922",
+ "build": "dice03-8969fdf5",
  "at": "2026-12-03",
  "files": [
   "./",
@@ -99,6 +99,11 @@
   "src/ui-lab.js",
   "src/ui.js",
   "src/uno-package.js",
-  "src/views.js"
+  "src/views.js",
+  "core/dice.js",
+  "core/dice-sync.js",
+  "src/dice.js",
+  "src/dice-fx.js",
+  "src/dice-presenter.js"
  ]
 }

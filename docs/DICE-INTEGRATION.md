@@ -1,0 +1,13 @@
+# Dice system integration v0.3
+- Qwixx: persistent Canvas, six D6 colors, omitted locked colors, public authoritative values, deterministic presentation seed from turn and values. Host/guest reuse existing game state, no new transport or RNG calls. First/resumed view static; only new roll animates. Existing legal controls and game state do not wait for animation.
+- Flash Point: D6/D8, animate end/gun/reroll actions; non-rerolled die held when available. Only last fire spread roll is shown as before. No new WiFi capability.
+- Orchard/Grove/Forage: static SVG score dice, preserve special art, tokens and board placement rules.
+- Core v0.3 from standalone network lab, exported as ES modules; no CDN. Existing common SFX via tap/chip, obeys existing preferences. Service-worker precache includes new modules.
+- Presenter is optional and falls back to old DOM on renderer errors. Rules engine files changed only in mount/presentation sections. No gameplay RNG calls in presenter.
+- Check: 500 displayed dice via V8, seven board score values, five game syntax checks. Full existing test suite and real browser/actual WiFi still required before merging.
+- Use createDicePresenter in mount, attach after committed state/render, pass stable key and authoritative values; call destroy at unmount. Use diceSnapshot/DiceReplica for games needing explicit serialized roll snapshots. Qwixx uses existing authoritative state path instead, not a second transport.
+
+## Additional regression checks
+Rule source prefixes before mount verified byte-for-byte identical (five games). Executed existing Orchard/Grove/Forage module smoke tests, Qwixx network/variant test with 3 runs per seat count and variant (132 games), and Flash Point test with 1 run per player count plus two deterministic repeats (8 games), via equivalent V8 assert shim. All passed. Existing Flash Point tests updated to import actual ES module files rather than data: URLs, which cannot resolve relative imports. Full Node and integrated browser run still pending. No actual WebRTC/phone test performed.
+
+Qwixx final release adjustment: local human inputs and bot scheduling are blocked during rolling; animation settlement redraws and resumes scheduling. Remote authoritative moves remain valid during the local presentation (do not reject legal network moves based on device animation). Existing fast/reduced-motion preferences honored. Legacy reveal FX only used when 3D presenter is unavailable.
