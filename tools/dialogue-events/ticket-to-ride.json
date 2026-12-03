@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "gameId": "ticket-to-ride",
+  "status": "draft",
+  "events": {
+    "claim": {
+      "target": "none",
+      "priority": "ambient",
+      "fallback": [
+        "good"
+      ],
+      "meaning": "실제 노선 소유권 증가",
+      "trigger": "perform() after public resolution: claim",
+      "publicFacts": [
+        "실제 노선 소유권 증가"
+      ],
+      "forbidden": [
+        "미반영 선택",
+        "숨은 정보 및 미래 결과 단정"
+      ],
+      "minLines": 2,
+      "pairs": []
+    },
+    "tunnel.cancel": {
+      "target": "none",
+      "priority": "normal",
+      "fallback": [
+        "bad"
+      ],
+      "meaning": "터널 건설을 포기하고 턴 종료",
+      "trigger": "perform() after public resolution: tunnel.cancel",
+      "publicFacts": [
+        "터널 건설을 포기하고 턴 종료"
+      ],
+      "forbidden": [
+        "미반영 선택",
+        "숨은 정보 및 미래 결과 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "station": {
+      "target": "none",
+      "priority": "ambient",
+      "fallback": [
+        "good"
+      ],
+      "meaning": "실제 기차역 소유권 추가",
+      "trigger": "perform() after public resolution: station",
+      "publicFacts": [
+        "실제 기차역 소유권 추가"
+      ],
+      "forbidden": [
+        "미반영 선택",
+        "숨은 정보 및 미래 결과 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "win": {
+      "target": "none",
+      "priority": "high",
+      "fallback": [
+        "win"
+      ],
+      "meaning": "최종 1위",
+      "trigger": "perform() after public resolution: win",
+      "publicFacts": [
+        "최종 1위"
+      ],
+      "forbidden": [
+        "미반영 선택",
+        "숨은 정보 및 미래 결과 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "lose": {
+      "target": "none",
+      "priority": "high",
+      "fallback": [
+        "lose"
+      ],
+      "meaning": "최종 1위 아님",
+      "trigger": "perform() after public resolution: lose",
+      "publicFacts": [
+        "최종 1위 아님"
+      ],
+      "forbidden": [
+        "미반영 선택",
+        "숨은 정보 및 미래 결과 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    }
+  }
+}

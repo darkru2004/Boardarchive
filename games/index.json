@@ -4801,6 +4801,63 @@
           }
         ]
       }
+    },
+    {
+      "id": "ticket-to-ride",
+      "file": "ticket-to-ride.js",
+      "name": "티켓 투 라이드 컬렉션",
+      "version": "0.7.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 5
+      },
+      "minutes": 45,
+      "desc": "미국·유럽·북유럽·첫 여행. 열차 카드를 모아 목적지를 연결한다.",
+      "theme": {
+        "accent": "#d8b878",
+        "table": "#303a33",
+        "table2": "#202923",
+        "glyph": "TTR"
+      },
+      "wide": true,
+      "art": {
+        "groups": [
+          {
+            "id": "map-usa-2004",
+            "label": "미국 지도",
+            "w": 1740,
+            "h": 1130,
+            "max": 1,
+            "hint": "지도 배경 전용. 도시와 노선은 코드에서 표시."
+          },
+          {
+            "id": "map-europe-2005",
+            "label": "유럽 지도",
+            "w": 1740,
+            "h": 1130,
+            "max": 1,
+            "hint": "지도 배경 전용. 도시와 노선은 코드에서 표시."
+          },
+          {
+            "id": "map-nordic-2007",
+            "label": "북유럽 지도",
+            "w": 800,
+            "h": 1170,
+            "max": 1,
+            "hint": "지도 배경 전용. 도시와 노선은 코드에서 표시."
+          },
+          {
+            "id": "map-first-journey-us",
+            "label": "첫 여행 지도",
+            "w": 1840,
+            "h": 1160,
+            "max": 1,
+            "hint": "지도 배경 전용. 도시와 노선은 코드에서 표시."
+          }
+        ]
+      },
+      "dialoguePack": true
     }
   ]
 }
