@@ -211,7 +211,7 @@ function receiveView(v,rev){
 }
 if(host){
   offs.push(net.onMove((seat,m)=>{if(dead||finished||!remote(seat)||!remoteMoveOK(s,seat,m))return false;return act(m,false,true)}));
-  offs.push(net.on('lost',()=>{if(dead||finished)return;render();schedule()}));
+  offs.push(net.on('lost',()=>{if(dead||finished)return;cancelInteraction();render();schedule()}));
   net.publish(s);
 }
 if(guest){
