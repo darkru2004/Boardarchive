@@ -106,7 +106,7 @@ function view(s, seat, x = {}) {
     myChoice: mine,
     queue: s.phase === 'resolve' ? s.queue.slice() : [],
     scores: s.scores.slice(), pile: s.piles.map(p => [p.length, penalty(p)]),
-    last: s.last, events: x.events || [], speech: x.speech || {}, log: x.log || [], gone: !!x.gone,
+    last: s.last, events: x.events || [], speech: x.speech || {}, log: x.log || [], gone: !!x.gone, lostSeats: (x.lostSeats || []).slice(),
     over: s.phase === 'over', result: s.phase === 'over' ? result(s) : null
   };
 }
@@ -147,12 +147,12 @@ function mount(container, ctx) {
   let s = null, V = null, gone = false, seq = 0, lastSeq = 0, guestPend = null, turnShown = '';
   const pending = Array(players.length).fill(null), pendPlace = Array(players.length).fill(null);
   const events = [], speech = {}, logs = [];
-  const remote = host ? net.remoteSeats[0] : -1;
+  const lostSeats = new Set(host?net.remoteSeats.filter(i=>net.isLost(i)):[]); if(lostSeats.size)gone=true;
   const isBot = i => !players[i].human && !(players[i].remote && !(host && !net.isRemote(i)));   // 방장 쪽: 끊긴 손님 자리는 봇이 대신 둔다
   let resend = null;   // 손님: 전송 시점 rev와 라운드/트릭을 함께 기록한다.
   const log = t => { logs.push(t); if (logs.length > 40) logs.shift(); };
   const ev = o => { events.push({ seq: ++seq, ...o }); if (events.length > 12) events.shift(); };
-  const extras = () => ({ pending, events: events.slice(), speech: { ...speech }, log: logs.slice(-16), gone });
+  const extras = () => ({ pending, events: events.slice(), speech: { ...speech }, log: logs.slice(-16), gone, lostSeats: [...lostSeats] });
   const localView = () => (guest ? V : view(s, me, extras()));
   const publish = () => { if (host) net.publish({ s, x: extras() }); };
   const refresh = () => { if (dead) return; draw(localView()); publish(); };
@@ -200,7 +200,7 @@ function mount(container, ctx) {
       const compact = e('small', 'sn-seatcompact', `${rem ? 'W·' : ''}${v.handCounts[i]}장 · +${v.pile[i][1]}`);
       compact.title = `손패 ${v.handCounts[i]} · 회수 ${v.pile[i][0]}장 · 벌점 +${v.pile[i][1]}`;
       n.title = `${name(i)} · ${compact.title}`;
-      if (rem) info.prepend(e('i', 'sn-wifi', v.gone && host ? '봇 대신 · ' : 'Wi-Fi · '));
+      if (rem || v.lostSeats?.includes(i) || players[i]?.takeover) info.prepend(e('i', 'sn-wifi', v.lostSeats?.includes(i) || players[i]?.takeover ? '봇 대신 · ' : 'Wi-Fi · '));
       txt.append(nm, info, compact);
       const sc = e('strong', 'sn-score', String(v.scores[i] + (v.phase === 'round' || v.phase === 'over' ? 0 : v.pile[i][1])));
       n.append(txt, sc);
@@ -348,7 +348,8 @@ function mount(container, ctx) {
     if (s.phase === 'round') return;
     const seat = currentSeat(s), moves = legalMoves(s);
     const go = (fn, ms) => { tick = true; later(() => { tick = false; if (!busy && !finished) fn(); }, ms); };
-    const bot = () => { const p = players[seat]; const ch = self.botChoose(s, p.traits, ctx.rng, { seat, rivalSeats: p.rivalSeats, allySeats: p.allySeats }); act(ch.move); };
+    const generation=host?net.ownershipVersion?.(seat):null;
+    const bot = () => { if(currentSeat(s)!==seat||!isBot(seat)||(host&&generation!==net.ownershipVersion?.(seat))){pump();return;} const p = players[seat]; const ch = self.botChoose(s, p.traits, ctx.rng, { seat, rivalSeats: p.rivalSeats, allySeats: p.allySeats }); act(ch.move); };
     if (s.phase === 'choose') {
       if (pending[seat] != null) { const card = pending[seat]; pending[seat] = null; act({ type: 'choose', card }); return; }
       if (isBot(seat)) { go(bot, 230); return; }
@@ -419,7 +420,7 @@ function mount(container, ctx) {
   // ----- 시작 -----
   if (guest) {
     V = net.view; lastSeq = Math.max(0, ...(V?.events || []).map(x => x.seq));
-    offs.push(net.on('view', onView), net.on('reject', () => { if (resend) resend.retry = true; }), net.on('lost', () => { resend = null; guestPend = null; if (!dead) draw(V); }),
+    offs.push(net.on('view', onView), net.on('reject', () => { if (resend) resend.retry = true; }), net.on('lost', () => { resend = null; guestPend = null; if (!dead) draw(V); }),net.on('restored',info=>{if(dead||!V)return;V.lostSeats=(V.lostSeats||[]).filter(i=>i!==info.seat);V.gone=V.lostSeats.length>0;draw(V);}),
       net.on('end', r => { if (!finished && !dead) { finished = true; draw(V); later(() => ctx.finish(r), 900); } }));
     busy = false; if (V) draw(V); else status.textContent = '방장 화면을 기다리는 중…';
     if (V) scene('deal', { from: q('.sn-deck .sn-card'), els: [...board.querySelectorAll('.sn-card'), ...hand.children], flip: true });
@@ -432,8 +433,8 @@ function mount(container, ctx) {
         if (a.type === 'choose') { pending[seat] = a.card; refresh(); pump(); return true; }
         if (a.type === 'place') { pendPlace[seat] = a.row; pump(); return true; }
         return false;   // 맞지 않는 수(늦게 온 것 등) → 손님에게 reject + 최신 화면
-      }), net.on('lost', () => { if (dead) return; gone = true; refresh(); pump(); }));
-      log(`Wi-Fi 대전 · ${name(remote)} 참가`);
+      }), net.on('lost', seat => { if (dead) return; gone = true; lostSeats.add(seat); refresh(); pump(); }),net.on('restored',seat=>{if(dead)return;lostSeats.delete(seat);gone=lostSeats.size>0;net.refreshState({s,x:extras()});draw(localView());pump();}));
+      log(`Wi-Fi 대전 · ${net.remoteSeats.map(name).join(', ')} 참가`);
     }
     { const bots = players.filter(p => !p.human && !p.remote); if (bots.length) say(bots[Math.floor(Math.random() * bots.length)].seat, 'start', null); }   // 대사 고르기는 규칙과 무관(rng 아님)
     draw(localView()); publish();

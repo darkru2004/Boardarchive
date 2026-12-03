@@ -89,7 +89,7 @@ export function createRelay(win, link = LINKS.ek) {
                 if (Number.isFinite(ev.time) && (ev.time < since || ev.time > n + 60)) continue;   // 지난 방·이상한 시각
                 const o = await open(room, ev.message); if (!o || done) continue;
                 if (opts.hello && o.type === opts.hello) { try { opts.onHello && opts.onHello(o.text); } catch (e) { return end(reject, e); } continue; }
-                if (o.type === type) return end(resolve, o.text);
+                if (o.type === type && (!opts.accept || opts.accept(o.text))) return end(resolve, o.text);
               }
             }
           } catch { if (done) return; }

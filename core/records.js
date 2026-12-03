@@ -3,11 +3,13 @@ import { SCHEMA, uuid, validateRecord } from './schema.js';
 // 판 하나 = 기록 한 줄. 원본만 저장하고 통계는 stats.js에서 계산한다.
 // game: {id, version}, seats: [{seat, human, characterId}], result: {ranking:[{seat,rank,score}], summary}
 // 협력 게임(result.coop = {won, score?})은 mode:'coop' + outcome으로 따로 기록하고, 경쟁 통계와 섞이지 않는다.
-export function buildRecord({ game, seats, result, at = new Date(), slot = null, difficulty = null }) {
+export function buildRecord({ game, seats, result, at = new Date(), slot = null, difficulty = null, takeovers = [] }) {
   const coop = result.coop ? { won: !!result.coop.won, score: result.coop.score ?? null } : null;
   const players = seats.map(s => {
     const who = s.remote ? { seat: s.seat, human: false, remote: true, characterId: null, name: String(s.name || '손님').slice(0, 12) }   // Wi-Fi 손님(캐릭터 아님)
       : { seat: s.seat, human: !!s.human, characterId: s.human ? null : s.characterId };
+    const sub=s.remote&&takeovers.find(t=>t.seat===s.seat);
+    if(sub){who.substituteId=sub.characterId||null;who.substituteName=String(sub.name||'대타 AI').slice(0,40);}
     if (coop) return { ...who, rank: coop.won ? 1 : 2, score: null };
     const r = result.ranking.find(x => x.seat === s.seat);
     if (!r) throw new Error(`결과에 ${s.seat}번 자리가 없음`);

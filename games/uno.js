@@ -448,10 +448,10 @@ function mountUno(self, container, ctx) {
     return s.turn === seat && legalMoves(s).some(x => same(x, m));
   }
   if (host) offs.push(net.onMove((seat, m) => {
-    if (!okRemote(seat, m)) return false;
+    if (!okRemote(seat, m) || queued) return false;
     if (busy) { queued = { seat, move: m }; return true; }   // 연출 중이면 끝난 뒤에 둔다
     step(m); return true;
-  }), net.on('lost', () => { if (!busy) loop(); }));      // 손님이 나가면 그 자리는 봇이 이어서
+  }), net.on('lost', seat => { if (queued?.seat === seat) queued = null; if (!busy) loop(); }));      // 손님이 나가면 그 자리는 봇이 이어서
   // 손님: 방장이 보낸 새 화면을 차례로 적용하고 그 사이 일어난 일을 연출한다
   const inbox = [];
   let pumping = false;
@@ -480,8 +480,9 @@ function mountUno(self, container, ctx) {
     const seat = s.turn, p = ctx.players[seat];
     if (seat === hs) { fx.buzz(12); return; }
     if (guest || remote(seat)) return;            // 손님 화면은 봇을 돌리지 않음 / 방장은 손님의 수를 기다림
+    const generation=host?net.ownershipVersion?.(seat):null;
     later(() => {
-      if (busy || dead || s.turn !== seat || s.phase === 'over') return;
+      if (busy || dead || s.turn !== seat || s.phase === 'over' || remote(seat) || (host&&generation!==net.ownershipVersion?.(seat))) return;
       const ch = self.botChoose(s, p.traits, rng, { seat, rivalSeats: p.rivalSeats, allySeats: p.allySeats });
       step(ch.move);
     }, ctx.delay(first ? 1400 : s.phase === 'challenge' ? 700 : 760));

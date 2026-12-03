@@ -1,0 +1,7 @@
+# Guest reconnect
+- Active game page: loss triggers immediate existing AI substitute. Reconnect button negotiates a new WebRTC channel on a private per-seat signaling namespace. Host restores the original seat and current seat-filtered state; guest remounts rather than replaying stale animations.
+- 128-bit secret via Web Crypto, delivered only to original guest over initial channel. Per-attempt random namespace and AES-GCM relay encryption; consumed request IDs retained per seat. Room code alone cannot reclaim a seat. Existing initial six-digit lobby security unchanged.
+- Repeated losses, multiple lost guests, original stats, no takeover of active seat. Game revision unchanged during identity restoration. UNO/6 nimmt/No Thanks guard stale bot decisions; Flip 7/The Game/Point Salad/Sushi Go update cached identity and committed picks. Accepted AI selections are not rolled back.
+- 39 core assertions passed in V8 with memory links. 15 signaling orchestration assertions passed with mocked relay, connection and crypto (not real cryptographic verification or RTC); native Node test files added but not run in Node here.
+- Current scope: reconnect button in still-open game page; reload/app restart, host migration, Internet/TURN, real multi-device WebRTC and browser UI regression not verified. Host must remain active; no undo or grace period.
+- Main unchanged; run Node regression suite, build precache, and real device checks before merge.
