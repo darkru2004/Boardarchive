@@ -1,0 +1,374 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-04",
+  "dataVersion": 8,
+  "charactersSha": "294cde3e9e3b2390b87efc05a979abf88d634638",
+  "sourceIndex": "tools/ai-reports/2026-12-04-stage4-index.json",
+  "method": "rank-percentile",
+  "games": {
+    "nothanks": {
+      "status": "smoke-only",
+      "count": 3,
+      "games": 1,
+      "report": "tools/ai-reports/nothanks-smoke-20261204.json"
+    },
+    "kingdomino": {
+      "status": "pilot",
+      "count": 4,
+      "games": 60,
+      "report": "tools/ai-reports/kingdomino-4p-20261208-3b.json"
+    },
+    "splendor": {
+      "status": "pilot",
+      "count": 4,
+      "games": 100,
+      "report": "tools/ai-reports/splendor-4p-20261214-5b.json"
+    },
+    "exploding-kittens": {
+      "status": "measured",
+      "count": 4,
+      "games": 1000,
+      "report": "tools/ai-reports/exploding-kittens-4p-merged-50b.json",
+      "gameVersion": "1.1.0",
+      "gameSha": "6521585349dec3754e2dccabf81c180a6af97940",
+      "options": {},
+      "characters": {
+        "chiikawa": {
+          "played": 200,
+          "score": 42.8,
+          "winRate": 0.225,
+          "meanRank": 2.715
+        },
+        "edel": {
+          "played": 200,
+          "score": 54.3,
+          "winRate": 0.275,
+          "meanRank": 2.37
+        },
+        "eren": {
+          "played": 200,
+          "score": 52.8,
+          "winRate": 0.29,
+          "meanRank": 2.415
+        },
+        "erwin": {
+          "played": 200,
+          "score": 55,
+          "winRate": 0.3,
+          "meanRank": 2.35
+        },
+        "fern": {
+          "played": 200,
+          "score": 55.3,
+          "winRate": 0.275,
+          "meanRank": 2.34
+        },
+        "frieren": {
+          "played": 200,
+          "score": 55.7,
+          "winRate": 0.28,
+          "meanRank": 2.33
+        },
+        "hachiware": {
+          "played": 200,
+          "score": 43,
+          "winRate": 0.235,
+          "meanRank": 2.71
+        },
+        "hitori": {
+          "played": 200,
+          "score": 52.7,
+          "winRate": 0.27,
+          "meanRank": 2.42
+        },
+        "kita": {
+          "played": 200,
+          "score": 51.3,
+          "winRate": 0.265,
+          "meanRank": 2.46
+        },
+        "levi": {
+          "played": 200,
+          "score": 51.5,
+          "winRate": 0.25,
+          "meanRank": 2.455
+        },
+        "mikasa": {
+          "played": 200,
+          "score": 50,
+          "winRate": 0.21,
+          "meanRank": 2.5
+        },
+        "rapi": {
+          "played": 200,
+          "score": 59.5,
+          "winRate": 0.305,
+          "meanRank": 2.215
+        },
+        "ryo": {
+          "played": 200,
+          "score": 48.5,
+          "winRate": 0.255,
+          "meanRank": 2.545
+        },
+        "scarlet": {
+          "played": 200,
+          "score": 55,
+          "winRate": 0.255,
+          "meanRank": 2.35
+        },
+        "shinchan": {
+          "played": 200,
+          "score": 42.2,
+          "winRate": 0.225,
+          "meanRank": 2.735
+        },
+        "stark": {
+          "played": 200,
+          "score": 55.8,
+          "winRate": 0.3,
+          "meanRank": 2.325
+        },
+        "usagi": {
+          "played": 200,
+          "score": 43.7,
+          "winRate": 0.225,
+          "meanRank": 2.69
+        },
+        "yukiteru": {
+          "played": 200,
+          "score": 49.8,
+          "winRate": 0.225,
+          "meanRank": 2.505
+        },
+        "yuno": {
+          "played": 200,
+          "score": 52.3,
+          "winRate": 0.27,
+          "meanRank": 2.43
+        },
+        "yunseo": {
+          "played": 200,
+          "score": 28.7,
+          "winRate": 0.065,
+          "meanRank": 3.14
+        }
+      }
+    },
+    "uno": {
+      "status": "stale",
+      "count": 4,
+      "games": 1000,
+      "report": "tools/ai-reports/uno-4p-20261204-50b.json"
+    },
+    "sushigo": {
+      "status": "stale",
+      "count": 4,
+      "games": 1000,
+      "report": "tools/ai-reports/sushigo-4p-20261205-50b.json"
+    },
+    "flip7": {
+      "status": "pilot",
+      "count": 4,
+      "games": 40,
+      "report": "tools/ai-reports/flip7-4p-20261204-2b.json"
+    },
+    "skyjo": {
+      "status": "pilot",
+      "count": 4,
+      "games": 40,
+      "report": "tools/ai-reports/skyjo-4p-20261204-2b.json"
+    },
+    "lama": {
+      "status": "pilot",
+      "count": 4,
+      "games": 40,
+      "report": "tools/ai-reports/lama-4p-20261204-2b.json"
+    },
+    "six-nimmt": {
+      "status": "pilot",
+      "count": 4,
+      "games": 40,
+      "report": "tools/ai-reports/six-nimmt-4p-20261204-2b.json"
+    },
+    "point-salad": {
+      "status": "pilot",
+      "count": 4,
+      "games": 100,
+      "report": "tools/ai-reports/point-salad-4p-20261206-5b.json"
+    },
+    "thirteen-clues": {
+      "status": "pilot",
+      "count": 4,
+      "games": 100,
+      "report": "tools/ai-reports/thirteen-clues-4p-20261206-5b.json"
+    },
+    "project-l": {
+      "status": "pilot",
+      "count": 4,
+      "games": 100,
+      "report": "tools/ai-reports/project-l-4p-20261206-5b.json"
+    },
+    "embalming-girl": {
+      "status": "role-pilot",
+      "count": 4,
+      "games": 100,
+      "report": "tools/ai-reports/embalming-girl-special-4p-20261205-5b.json"
+    },
+    "qwixx": {
+      "status": "measured",
+      "count": 4,
+      "games": 1000,
+      "report": "tools/ai-reports/qwixx-4p-20261206-50b.json",
+      "gameVersion": "0.8.2",
+      "gameSha": "c1f3ca173bf7c0b82f304673d513ac13de05da84",
+      "options": {},
+      "characters": {
+        "rapi": {
+          "played": 200,
+          "score": 63.8,
+          "winRate": 0.3325,
+          "meanRank": 2.085
+        },
+        "edel": {
+          "played": 200,
+          "score": 67.8,
+          "winRate": 0.3925,
+          "meanRank": 1.965
+        },
+        "yuno": {
+          "played": 200,
+          "score": 17.7,
+          "winRate": 0.01,
+          "meanRank": 3.47
+        },
+        "yukiteru": {
+          "played": 200,
+          "score": 69.4,
+          "winRate": 0.4125,
+          "meanRank": 1.9175
+        },
+        "scarlet": {
+          "played": 200,
+          "score": 65.8,
+          "winRate": 0.3175,
+          "meanRank": 2.025
+        },
+        "frieren": {
+          "played": 200,
+          "score": 65.9,
+          "winRate": 0.375,
+          "meanRank": 2.0225
+        },
+        "fern": {
+          "played": 200,
+          "score": 66.2,
+          "winRate": 0.3925,
+          "meanRank": 2.0125
+        },
+        "stark": {
+          "played": 200,
+          "score": 58.1,
+          "winRate": 0.28,
+          "meanRank": 2.2575
+        },
+        "levi": {
+          "played": 200,
+          "score": 71.8,
+          "winRate": 0.4625,
+          "meanRank": 1.845
+        },
+        "eren": {
+          "played": 200,
+          "score": 12.2,
+          "winRate": 0,
+          "meanRank": 3.635
+        },
+        "mikasa": {
+          "played": 200,
+          "score": 65.9,
+          "winRate": 0.3625,
+          "meanRank": 2.0225
+        },
+        "erwin": {
+          "played": 200,
+          "score": 50.1,
+          "winRate": 0.2275,
+          "meanRank": 2.4975
+        },
+        "shinchan": {
+          "played": 200,
+          "score": 9.1,
+          "winRate": 0.005,
+          "meanRank": 3.7275
+        },
+        "chiikawa": {
+          "played": 200,
+          "score": 60.2,
+          "winRate": 0.2825,
+          "meanRank": 2.195
+        },
+        "hachiware": {
+          "played": 200,
+          "score": 43.4,
+          "winRate": 0.09,
+          "meanRank": 2.6975
+        },
+        "usagi": {
+          "played": 200,
+          "score": 8.6,
+          "winRate": 0,
+          "meanRank": 3.7425
+        },
+        "yunseo": {
+          "played": 200,
+          "score": 8.8,
+          "winRate": 0,
+          "meanRank": 3.735
+        },
+        "hitori": {
+          "played": 200,
+          "score": 63,
+          "winRate": 0.3425,
+          "meanRank": 2.11
+        },
+        "ryo": {
+          "played": 200,
+          "score": 65.3,
+          "winRate": 0.3525,
+          "meanRank": 2.04
+        },
+        "kita": {
+          "played": 200,
+          "score": 66.8,
+          "winRate": 0.3625,
+          "meanRank": 1.9975
+        }
+      }
+    },
+    "patchwork": {
+      "status": "stale",
+      "count": 2,
+      "games": 2000,
+      "report": "tools/ai-reports/patchwork-2p-stage4-merged-100b.json"
+    },
+    "bohnanza": {
+      "status": "native-ai-pilot",
+      "count": 3,
+      "games": 20,
+      "report": "tools/ai-reports/bohnanza-special-3p-20261205-1b.json"
+    },
+    "azul": {
+      "status": "pilot",
+      "count": 4,
+      "games": 200,
+      "report": "tools/ai-reports/azul-4p-stage4-merged-10b.json"
+    },
+    "mint-delivery": {
+      "status": "needs-headless-adapter",
+      "count": 4,
+      "games": 0,
+      "report": "tools/ai-reports/mint-delivery-4p-20261208-1b.json"
+    }
+  }
+}
