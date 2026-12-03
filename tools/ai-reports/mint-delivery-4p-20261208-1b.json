@@ -1,0 +1,616 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "gameSha": "d15c3253754adc89fe8a2e80834767f5e104c518",
+    "charactersSha": "294cde3e9e3b2390b87efc05a979abf88d634638",
+    "qualitySha": "0d9c5769b9c8c70350d6a07d14de785ee4100824",
+    "dataVersion": 8
+  },
+  "report": {
+    "schemaVersion": 1,
+    "gameId": "mint-delivery",
+    "gameVersion": "0.3.1",
+    "kind": "competitive",
+    "count": 4,
+    "seed": 20261208,
+    "blocks": 1,
+    "options": {},
+    "planned": 20,
+    "completed": 0,
+    "failures": [
+      {
+        "game": 0,
+        "seed": 2414174046,
+        "seats": [
+          "mikasa",
+          "usagi",
+          "yuno",
+          "hachiware"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 1,
+        "seed": 3358730473,
+        "seats": [
+          "usagi",
+          "yuno",
+          "hachiware",
+          "eren"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 2,
+        "seed": 2900471060,
+        "seats": [
+          "yuno",
+          "hachiware",
+          "eren",
+          "yukiteru"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 3,
+        "seed": 1758966673,
+        "seats": [
+          "hachiware",
+          "eren",
+          "yukiteru",
+          "stark"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 4,
+        "seed": 455524829,
+        "seats": [
+          "eren",
+          "yukiteru",
+          "stark",
+          "chiikawa"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 5,
+        "seed": 3240130002,
+        "seats": [
+          "yukiteru",
+          "stark",
+          "chiikawa",
+          "shinchan"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 6,
+        "seed": 3397567174,
+        "seats": [
+          "stark",
+          "chiikawa",
+          "shinchan",
+          "edel"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 7,
+        "seed": 3934483721,
+        "seats": [
+          "chiikawa",
+          "shinchan",
+          "edel",
+          "yunseo"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 8,
+        "seed": 692295714,
+        "seats": [
+          "shinchan",
+          "edel",
+          "yunseo",
+          "scarlet"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 9,
+        "seed": 3149405029,
+        "seats": [
+          "edel",
+          "yunseo",
+          "scarlet",
+          "levi"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 10,
+        "seed": 2847733361,
+        "seats": [
+          "yunseo",
+          "scarlet",
+          "levi",
+          "hitori"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 11,
+        "seed": 2347744902,
+        "seats": [
+          "scarlet",
+          "levi",
+          "hitori",
+          "fern"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 12,
+        "seed": 1054735271,
+        "seats": [
+          "levi",
+          "hitori",
+          "fern",
+          "rapi"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 13,
+        "seed": 797246951,
+        "seats": [
+          "hitori",
+          "fern",
+          "rapi",
+          "erwin"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 14,
+        "seed": 2919526169,
+        "seats": [
+          "fern",
+          "rapi",
+          "erwin",
+          "ryo"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 15,
+        "seed": 380836210,
+        "seats": [
+          "rapi",
+          "erwin",
+          "ryo",
+          "kita"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 16,
+        "seed": 660150521,
+        "seats": [
+          "erwin",
+          "ryo",
+          "kita",
+          "frieren"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 17,
+        "seed": 4168365273,
+        "seats": [
+          "ryo",
+          "kita",
+          "frieren",
+          "mikasa"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 18,
+        "seed": 2682615520,
+        "seats": [
+          "kita",
+          "frieren",
+          "mikasa",
+          "usagi"
+        ],
+        "error": "mod.newGame is not a function"
+      },
+      {
+        "game": 19,
+        "seed": 2354819134,
+        "seats": [
+          "frieren",
+          "mikasa",
+          "usagi",
+          "yuno"
+        ],
+        "error": "mod.newGame is not a function"
+      }
+    ],
+    "steps": 0,
+    "forced": 0,
+    "reasons": {},
+    "perCharacter": {
+      "rapi": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "edel": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "yuno": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "yukiteru": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "scarlet": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "frieren": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "fern": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "stark": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "levi": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "eren": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "mikasa": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "erwin": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "shinchan": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "chiikawa": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "hachiware": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "usagi": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "yunseo": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "hitori": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "ryo": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      },
+      "kita": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "expectedWinRate": 0.25,
+        "winLift": null,
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null,
+        "scoreSamples": 0,
+        "seatCounts": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sampleStatus": "pilot"
+      }
+    },
+    "seatWinRate": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "teamClearRate": null,
+    "policy": "display-only; no trait changes; same-count comparisons only"
+  }
+}
