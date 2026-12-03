@@ -406,16 +406,27 @@ const DEFS = `<symbol id="sr-z0" viewBox="0 0 30 30"><path d="M6 16 L15 7 L24 16
   <symbol id="sr-z1" viewBox="0 0 30 30"><rect x="6" y="9" width="8" height="15" fill="#fff"/><rect x="16" y="14" width="8" height="10" fill="#fff"/><g fill="#0006"><rect x="8" y="12" width="2" height="2"/><rect x="8" y="17" width="2" height="2"/><rect x="18" y="17" width="2" height="2"/></g></symbol>
   <symbol id="sr-z2" viewBox="0 0 30 30"><path d="M5 24 V14 L11 18 V14 L17 18 V9 H21 V18 L25 14 V24Z" fill="#fff"/><rect x="18" y="5" width="3" height="5" fill="#fff"/></symbol>
   <symbol id="sr-z3" viewBox="0 0 30 30"><circle cx="15" cy="12" r="7" fill="#fff"/><circle cx="10" cy="17" r="5" fill="#fff"/><circle cx="20" cy="17" r="5" fill="#fff"/><rect x="14" y="18" width="3" height="8" fill="#fff"/></symbol>`;
-const ROAD = '#2b303a';
-function roadSVG(m, cx, cy, bw, bh, rw) {   // 블록 한가운데에서 열린 방향의 가장자리까지
-  if (!m) return '';
-  let d = '';
-  BIT.forEach((b, k) => { if (m & b) d += `M${cx} ${cy}L${cx + [0, 1, 0, -1][k] * bw / 2} ${cy + [-1, 0, 1, 0][k] * bh / 2}`; });
-  return `<path d="${d}" stroke="${ROAD}" stroke-width="${rw}" fill="none"/><circle cx="${cx}" cy="${cy}" r="${rw / 2}" fill="${ROAD}"/><path d="${d}" stroke="#f4e9b5" stroke-width="1.1" stroke-dasharray="3 3" fill="none" opacity=".85"/>`;
+const ROAD = '#383e45';
+const ZONE_EDGE = ['#ffad45','#59b6ff','#c8cbd0','#79dc69'];
+const variantOf = id => Math.floor(Math.max(0,id-1)/6)%3;
+const safeArt = u => typeof u==='string' && /^(data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+|blob:[^\s"'<>]+)$/i.test(u) ? u : '';
+function roadSVG(m,cx,cy,bw,bh,rw) {
+  if(!m)return '';
+  const ends=[[cx,cy-bh/2],[cx+bw/2,cy],[cx,cy+bh/2],[cx-bw/2,cy]], dirs=[0,1,2,3].filter(k=>m&BIT[k]);
+  let d='';
+  if(dirs.length===2){
+    const [a,b]=dirs, [ax,ay]=ends[a], [bx,by]=ends[b], rad=Math.min(3,bw/4,bh/4);
+    if((a+2)%4===b)d='M'+ax+' '+ay+'L'+bx+' '+by;
+    else {const mid=([x,y])=>[cx+Math.sign(x-cx)*rad,cy+Math.sign(y-cy)*rad];const [p,q]=mid(ends[a]),[u,v]=mid(ends[b]);d='M'+ax+' '+ay+'L'+p+' '+q+'Q'+cx+' '+cy+' '+u+' '+v+'L'+bx+' '+by;}
+  }else dirs.forEach(k=>{d+='M'+cx+' '+cy+'L'+ends[k].join(' ');});
+  return '<path d="'+d+'" stroke="#c4bdb0" stroke-width="'+rw+'" fill="none"/><path d="'+d+'" stroke="'+ROAD+'" stroke-width="'+(rw-.85)+'" fill="none"/><path d="'+d+'" stroke="#f8e8b5" stroke-width=".38" stroke-dasharray="1.7 1.45" fill="none"/>';
 }
-const cellSVG = (z, m, px, py, extra = '') => `<g${extra}><rect x="${px}" y="${py}" width="${BW}" height="${BH}" fill="${ZONE_COLOR[z]}" stroke="#0007" stroke-width=".8"/><use href="#sr-z${z}" x="${px + (BW - 26) / 2}" y="${py + (BH - 26) / 2}" width="26" height="26" opacity=".42"/>${roadSVG(m, px + BW / 2, py + BH / 2, BW, BH, BH * 0.3)}</g>`;
-const cardSVG = (card, rot) => `<svg class="sr-cardsvg" viewBox="0 0 ${2 * BW} ${2 * BH}" aria-hidden="true">${cellsOf(card, rot).map(c => cellSVG(c.z, c.m, c.dx * BW, c.dy * BH)).join('')}<rect x=".8" y=".8" width="${2 * BW - 1.6}" height="${2 * BH - 1.6}" fill="none" stroke="#f1e6c3" stroke-width="1.6" rx="3"/></svg>`;
-const cardHTML = (id, o = {}) => `<div class="sr-card${o.cls || ''}"${o.attr || ''}>${cardSVG(cardOf(id), o.rot || 0)}</div>`;
+function cellSVG(z,m,px,py,variant=0,extra=''){
+  const box=' x="'+px+'" y="'+py+'" width="'+BW+'" height="'+BH+'"';
+  return '<g class="sr-tile sr-tile-'+z+'-'+variant+'"'+extra+'><rect'+box+' fill="'+ZONE_COLOR[z]+'"/><use class="sr-art" href="#sr-art-'+z+'-'+variant+'" x="'+px+'" y="'+py+'"/><use class="sr-zoneicon" href="#sr-z'+z+'" x="'+(px+(BW-26)/2)+'" y="'+(py+(BH-26)/2)+'" width="26" height="26" opacity=".6"/><rect class="sr-tint"'+box+' fill="'+ZONE_COLOR[z]+'"/><rect class="sr-zoneedge" x="'+(px+.6)+'" y="'+(py+.6)+'" width="'+(BW-1.2)+'" height="'+(BH-1.2)+'" fill="none" stroke="'+ZONE_EDGE[z]+'" stroke-width="1.2"/>'+roadSVG(m,px+BW/2,py+BH/2,BW,BH,5.5)+'</g>';
+}
+const cardSVG=(card,rot)=>'<svg class="sr-cardsvg" viewBox="0 0 '+2*BW+' '+2*BH+'" aria-hidden="true">'+cellsOf(card,rot).map(c=>cellSVG(c.z,c.m,c.dx*BW,c.dy*BH,variantOf(card.id))).join('')+'<rect x=".8" y=".8" width="'+(2*BW-1.6)+'" height="'+(2*BH-1.6)+'" fill="none" stroke="#f1e6c3" stroke-width="1.2" rx="2"/></svg>';
+const cardHTML=(id,o={})=>'<div class="sr-card'+(o.cls||'')+'"'+(o.attr||'')+'>'+cardSVG(cardOf(id),o.rot||0)+'</div>';
 const backHTML = (o = {}) => `<div class="sr-card sr-back${o.cls || ''}"${o.attr || ''}><svg class="sr-cardsvg" viewBox="0 0 84 60"><rect x="1" y="1" width="82" height="58" rx="4" fill="#1d2b3f" stroke="#e8a33d" stroke-width="1.6"/><path d="M8 8H76V52H8Z M8 30H76 M42 8V52" fill="none" stroke="#e8a33d" stroke-opacity=".5" stroke-width="1.2"/><circle cx="42" cy="30" r="8" fill="#1d2b3f" stroke="#e8a33d" stroke-width="1.4"/></svg></div>`;
 
 // 점수 조건 카드 뒷면 그림(설명용 작은 도시)
@@ -443,9 +454,20 @@ function boardSVG(s, hint) {
   const grid = []; for (let x = minx; x <= maxx + 1; x++) grid.push(`M${x * BW} ${miny * BH}V${(maxy + 1) * BH}`); for (let y = miny; y <= maxy + 1; y++) grid.push(`M${minx * BW} ${y * BH}H${(maxx + 1) * BW}`);
   out += `<path d="${grid.join('')}" stroke="#9fc4e6" stroke-opacity=".14" stroke-width=".8" fill="none"/>`;
   if (hint) for (const k of hint) { const [x, y] = k.split(',').map(Number); out += `<rect class="sr-hint" x="${x * BW + 2}" y="${y * BH + 2}" width="${BW - 4}" height="${BH - 4}" rx="3"/>`; }
-  for (const [k, v] of Object.entries(s.cells)) { const [x, y] = k.split(',').map(Number); out += cellSVG(v >> 4, v & 15, x * BW, y * BH); }
+  const owners=new Map();
+  for(const p of s.placed)for(const c of cellsOf(cardOf(p.c),p.rot))owners.set((p.x+c.dx)+','+(p.y+c.dy),variantOf(p.c));
+  for(const [k,v] of Object.entries(s.cells)){const [x,y]=k.split(',').map(Number);out+=cellSVG(v>>4,v&15,x*BW,y*BH,owners.get(k)||0);}
+  out+='<g class="sr-breaks" pointer-events="none">';
+  for(const [k,v] of Object.entries(s.cells)){
+    const [x,y]=k.split(',').map(Number);
+    for(const [dx,dy,bit,op] of [[1,0,2,8],[0,1,4,1]]){
+      const other=s.cells[(x+dx)+','+(y+dy)];if(other==null||!!(v&bit)===!!(other&op))continue;
+      out+='<circle cx="'+(x+.5+dx*.5)*BW+'" cy="'+(y+.5+dy*.5)*BH+'" r="2.2" fill="#ff674d" stroke="#fff" stroke-width=".65"/>';
+    }
+  }
+  out+='</g><g class="sr-inspect" pointer-events="none"></g>';
   if (s.last) out += `<rect class="sr-last" x="${s.last.x * BW}" y="${s.last.y * BH}" width="${2 * BW}" height="${2 * BH}" fill="none" stroke="#ffd34d" stroke-width="2.4" rx="3"/>`;
-  out += '<g class="sr-preview" pointer-events="none" visibility="hidden"></g>';
+  out += '<g class="sr-preview" pointer-events="none" visibility="hidden"><g class="sr-previewart"></g><g class="sr-covered"></g></g>';
   return out + '</svg>';
 }
 
@@ -458,7 +480,12 @@ function mountSprawl(self, container, ctx) {
   const timers = new Set(), speech = {}, logs = [];
   let dead = false, finished = false, lock = false, started = false;
   let sel = null, rot = 0, anchor = null, hintCache = null, drag = null, noClickUntil = 0;
-  let boardKey = '', previewKey = '', dragFrame = 0, previewScores = new Map();
+  let boardKey='', previewKey='', dragFrame=0, previewScores=new Map();
+  let zoom=1,camera=null,baseView=null,panMode=false,pan=null,noBoardClickUntil=0,inspected=null;
+  const artGroups=ZONES.map(z=>{const group=ctx.artAt?.('zone-'+z.toLowerCase())||ctx.art?.('zone-'+z.toLowerCase())||[];return Array.from({length:3},(_,i)=>safeArt(group[i]));});
+  const artDefs=artGroups.flatMap((list,z)=>list.map((u,i)=>u?'<image id="sr-art-'+z+'-'+i+'" width="'+BW+'" height="'+BH+'" preserveAspectRatio="none" href="'+u+'"/>':'')).join('');
+  const hasArt=artGroups.some(g=>g.some(Boolean));
+  let viewMode=hasArt?'board':'strategy';
   const resumed = validState(ctx.resumeState, n) && ctx.players[ctx.resumeState.humanSeat] && ctx.players[ctx.resumeState.humanSeat].human;
   const s = resumed ? ctx.resumeState : self.newGame({ players: ctx.players, options: { mode: 'normal' }, rng });
   const hs = s.humanSeat;
@@ -466,11 +493,15 @@ function mountSprawl(self, container, ctx) {
 
   container.innerHTML = `<style>${CSS}</style>
     <div class="g-sprawlopolis" style="--acc:${th.accent || '#e8a33d'};--tb:${th.table || '#2c3a4a'};--tb2:${th.table2 || '#141c26'}">
-      <svg class="sr-defs" width="0" height="0" aria-hidden="true">${DEFS}</svg>
+      <svg class="sr-defs" width="0" height="0" aria-hidden="true">${DEFS}${artDefs}</svg>
       <div class="sr-top"><span class="sr-prog"></span><span class="sr-tb"><button data-a="goals">조건 도감</button><button data-a="log">기록</button><button data-a="rules">규칙</button></span></div>
       <div class="sr-goals"></div>
       <div class="sr-mates"></div>
-      <div class="sr-board"></div>
+      <div class="sr-board"><div class="sr-boardtools">
+        <span class="sr-views"><button data-view="city">도시</button><button data-view="board">보드</button><button data-view="strategy">전략</button></span>
+        <span class="sr-zoom"><button data-a="zoom-out" aria-label="축소">−</button><button data-a="zoom-reset" aria-label="전체 보기">100%</button><button data-a="zoom-in" aria-label="확대">+</button><button data-a="pan" aria-pressed="false">이동</button><button data-a="breaks" aria-pressed="false" title="서로 맞지 않는 인접 도로">단절</button></span>
+        <span class="sr-inspect-label" aria-live="polite"></span>
+      </div><div class="sr-boardcanvas"></div></div>
       <div class="sr-meter" data-a="score"></div>
       <div class="sr-deckrow"></div>
       <div class="sr-dock"></div>
@@ -481,6 +512,11 @@ function mountSprawl(self, container, ctx) {
   const q = x => container.querySelector(x);
   const root = q('.g-sprawlopolis'), topBar = q('.sr-prog'), goalsBox = q('.sr-goals'), matesBox = q('.sr-mates'), boardBox = q('.sr-board'), meter = q('.sr-meter'),
     deckRow = q('.sr-deckrow'), dock = q('.sr-dock'), handBox = q('.sr-hand'), ov = q('.sr-ov'), toasts = q('.sr-toasts');
+  const boardCanvas=q('.sr-boardcanvas'),boardTools=q('.sr-boardtools'),inspectLabel=q('.sr-inspect-label');
+  root.dataset.view=viewMode;
+  const bg=safeArt((ctx.artAt?.('bg')||ctx.art?.('bg')||[])[0]);if(bg)root.style.setProperty('--sr-bg','url("'+bg+'")');
+  artGroups.forEach((list,z)=>list.forEach((u,i)=>{if(u)root.classList.add('sr-has-'+z+'-'+i);}));
+  boardTools.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===viewMode)));
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ms); timers.add(id); return id; };
   const nameOf = seat => (ctx.players[seat].human ? '나' : ctx.players[seat].name.split(' ').pop());
   const colorOf = seat => ctx.players[seat].color || '#888';
@@ -522,23 +558,50 @@ function mountSprawl(self, container, ctx) {
     hintCache = { moves: s.moves, anc, ancSet: new Set(anc.map(a => a.join(','))), cells, g };
     return hintCache;
   }
-  function drawBoard() {
-    const hints = sel != null && myTurn();
-    const key = s.moves + ':' + hints;
-    if (boardKey !== key || !boardBox.querySelector('.sr-bsvg')) {
-      boardBox.innerHTML = boardSVG(s, hints ? legalInfo().cells : null);
-      boardKey = key; previewKey = '';
+  function applyCamera(){
+    const svg=boardCanvas.querySelector('.sr-bsvg');if(!svg||!baseView)return;
+    const [x,y,w,h]=baseView,vw=w/zoom,vh=h/zoom;
+    const clamp=(v,l,u)=>Math.max(l,Math.min(u,v));camera=camera||[x+w/2,y+h/2];
+    camera=[clamp(camera[0],x+vw/2,x+w-vw/2),clamp(camera[1],y+vh/2,y+h-vh/2)];
+    svg.setAttribute('viewBox',[camera[0]-vw/2,camera[1]-vh/2,vw,vh].join(' '));
+    boardTools.querySelector('[data-a="zoom-reset"]').textContent=Math.round(zoom*100)+'%';
+    boardTools.querySelector('[data-a="zoom-out"]').disabled=zoom<=1.001;
+    boardTools.querySelector('[data-a="zoom-in"]').disabled=zoom>=4;
+  }
+  function setZoom(v){zoom=Math.max(1,Math.min(4,v));if(zoom===1)camera=null;applyCamera();}
+  function inspectAt(x,y){const k=x+','+y;inspected=s.cells[k]==null?null:k;drawInspection();}
+  function drawInspection(){
+    const el=boardCanvas.querySelector('.sr-inspect');if(!el)return;
+    el.innerHTML='';inspectLabel.textContent='';
+    if(!inspected||s.cells[inspected]==null||sel!=null)return;
+    const zone=s.cells[inspected]>>4,seen=new Set([inspected]),queue=[inspected];
+    for(let i=0;i<queue.length;i++){
+      const [x,y]=queue[i].split(',').map(Number);
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const k=(x+dx)+','+(y+dy),v=s.cells[k];
+        if(!seen.has(k)&&v!=null&&(v>>4)===zone){seen.add(k);queue.push(k);}
+      }
     }
-    const g = boardBox.querySelector('.sr-preview');
-    if (sel == null || !anchor) { g.setAttribute('visibility', 'hidden'); return; }
-    const pk = sel + ':' + rot;
-    if (previewKey !== pk) {
-      g.innerHTML = cellsOf(cardOf(sel), rot).map(c => cellSVG(c.z, c.m, c.dx * BW, c.dy * BH)).join('') +
-        '<rect x="0" y="0" width="' + 2 * BW + '" height="' + 2 * BH + '" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="5 3" rx="3"/>';
-      previewKey = pk;
+    el.innerHTML=queue.map(k=>{const [x,y]=k.split(',').map(Number);return '<rect x="'+(x*BW+1.4)+'" y="'+(y*BH+1.4)+'" width="'+(BW-2.8)+'" height="'+(BH-2.8)+'" rx="1" fill="none" stroke="#fff2a0" stroke-width="1.8" stroke-dasharray="3 1.4"/>';}).join('');
+    inspectLabel.textContent=ZONE_KO[zone]+' 연결 '+queue.length+'칸';
+  }
+  function drawBoard(){
+    const hints=sel!=null&&myTurn(),key=s.moves+':'+hints;
+    if(boardKey!==key||!boardCanvas.querySelector('.sr-bsvg')){
+      boardCanvas.innerHTML=boardSVG(s,hints?legalInfo().cells:null);
+      baseView=boardCanvas.querySelector('.sr-bsvg').getAttribute('viewBox').split(' ').map(Number);
+      if(zoom===1)camera=null;applyCamera();boardKey=key;previewKey='';
     }
-    g.setAttribute('transform', 'translate(' + anchor.x * BW + ' ' + anchor.y * BH + ')');
-    g.setAttribute('visibility', 'visible');
+    drawInspection();
+    const g=boardCanvas.querySelector('.sr-preview');
+    if(sel==null||!anchor){g.setAttribute('visibility','hidden');return;}
+    const pk=sel+':'+rot;
+    if(previewKey!==pk){
+      g.querySelector('.sr-previewart').innerHTML=cellsOf(cardOf(sel),rot).map(c=>cellSVG(c.z,c.m,c.dx*BW,c.dy*BH,variantOf(sel))).join('')+'<rect x="0" y="0" width="'+2*BW+'" height="'+2*BH+'" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="5 3" rx="2"/>';
+      previewKey=pk;
+    }
+    g.querySelector('.sr-covered').innerHTML=cellsOf(cardOf(sel),rot).filter(c=>s.cells[(anchor.x+c.dx)+','+(anchor.y+c.dy)]!=null).map(c=>'<rect x="'+(c.dx*BW+1.8)+'" y="'+(c.dy*BH+1.8)+'" width="'+(BW-3.6)+'" height="'+(BH-3.6)+'" fill="none" stroke="#ff704f" stroke-width="2.2" stroke-dasharray="3 1.5"/>').join('');
+    g.setAttribute('transform','translate('+anchor.x*BW+' '+anchor.y*BH+')');g.setAttribute('visibility','visible');
   }
   function drawMeter() {
     const sc = scoreOf(s), pct = Math.max(0, Math.min(100, (sc.total / target) * 100)), ok = sc.total >= target;
@@ -559,7 +622,11 @@ function mountSprawl(self, container, ctx) {
     handBox.querySelectorAll('[data-c]').forEach(el => {
       const selected = +el.dataset.c === sel;
       el.classList.toggle('sel', selected); el.classList.toggle('live', act);
-      el.classList.toggle('turned', selected && !!rot);
+      const turn=selected?rot:0;
+      if(el.dataset.rot!==String(turn)){
+        if(turn || el.dataset.rot==='1')el.innerHTML=cardSVG(cardOf(+el.dataset.c),turn);
+        el.dataset.rot=String(turn);
+      }
     });
     seenHand = new Set(h);
   }
@@ -579,6 +646,7 @@ function mountSprawl(self, container, ctx) {
     }
     dock.className = 'sr-dock' + (myTurn() ? ' mine' : '');
     dock.innerHTML = parts.join('');
+    if(sel!=null&&anchor&&myTurn()){const count=cellsOf(cardOf(sel),rot).filter(c=>s.cells[(anchor.x+c.dx)+','+(anchor.y+c.dy)]!=null).length;const sm=dock.querySelector('.sr-msg small');if(sm)sm.textContent+=' · 덮는 구역 '+count+'칸';}
   }
   function lastText(L) {
     if (!L || L.seat < 0) return '';
@@ -739,8 +807,10 @@ function mountSprawl(self, container, ctx) {
     return { fx: p.x / BW, fy: p.y / BH };
   };
   root.addEventListener('click', e => {
-    if (dead || drag?.on) return;
+    if (dead || drag?.on || pan) return;
     const t = e.target;
+    const view=t.closest('[data-view]');
+    if(view){viewMode=view.dataset.view;root.dataset.view=viewMode;boardTools.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===view)));return;}
     const sayEl = t.closest('[data-say]');
     if (sayEl) { delete speech[+sayEl.dataset.say]; drawMates(); return; }
     const md = t.closest('[data-mode]');
@@ -749,7 +819,10 @@ function mountSprawl(self, container, ctx) {
     if (gl) { snd('tap'); return openGoal(+gl.dataset.goal); }
     const a = t.closest('[data-a]');
     if (a && !a.disabled) {
-      const k = a.dataset.a;
+      const k=a.dataset.a;
+      if(k==='zoom-in'||k==='zoom-out'||k==='zoom-reset'){setZoom(k==='zoom-reset'?1:zoom*(k==='zoom-in'?1.35:1/1.35));return;}
+      if(k==='pan'){panMode=!panMode;root.classList.toggle('sr-panning',panMode);a.setAttribute('aria-pressed',String(panMode));return;}
+      if(k==='breaks'){const on=root.classList.toggle('sr-showbreaks');a.setAttribute('aria-pressed',String(on));return;}
       if (k === 'log') return openLog();
       if (k === 'rules') return openRules();
       if (k === 'goals') return openGoals();
@@ -772,7 +845,9 @@ function mountSprawl(self, container, ctx) {
       snd('tap'); if (fx.buzz) fx.buzz(6);
       drawBoard(); drawHand(); drawDock(); return;
     }
-    const svg = t.closest('.sr-bsvg');
+    const svg=t.closest('.sr-bsvg');
+    if(svg&&(panMode||performance.now()<noBoardClickUntil))return;
+    if(svg&&sel==null){const p=toBoard(e.clientX,e.clientY);if(p)inspectAt(Math.floor(p.fx),Math.floor(p.fy));return;}
     if (svg && sel != null && myTurn() && !lock) {
       const p = toBoard(e.clientX, e.clientY); if (!p) return;
       const next = pickAnchor(Math.floor(p.fx), Math.floor(p.fy));
@@ -781,6 +856,25 @@ function mountSprawl(self, container, ctx) {
       drawBoard(); drawDock();
     }
   });
+
+  // Camera gestures are separate from card dragging.
+  boardCanvas.addEventListener('wheel',e=>{
+    if(drag||pan||!ov.hidden)return;
+    e.preventDefault();setZoom(zoom*(e.deltaY<0?1.15:1/1.15));
+  },{passive:false});
+  boardCanvas.addEventListener('pointerdown',e=>{
+    if(!panMode||drag||pan||!e.isPrimary||e.button>0||!ov.hidden||!baseView)return;
+    const m=boardCanvas.querySelector('.sr-bsvg')?.getScreenCTM();if(!m)return;
+    pan={id:e.pointerId,x:e.clientX,y:e.clientY,c:camera.slice(),scale:Math.hypot(m.a,m.b)};
+    try{boardCanvas.setPointerCapture(e.pointerId);}catch{}
+    e.preventDefault();
+  });
+  boardCanvas.addEventListener('pointermove',e=>{
+    if(!pan||e.pointerId!==pan.id)return;
+    camera=[pan.c[0]-(e.clientX-pan.x)/pan.scale,pan.c[1]-(e.clientY-pan.y)/pan.scale];applyCamera();
+  });
+  function stopPan(e){if(!pan||e.pointerId!==pan.id)return;pan=null;noBoardClickUntil=performance.now()+250;try{boardCanvas.releasePointerCapture(e.pointerId);}catch{}}
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])boardCanvas.addEventListener(ev,stopPan);
 
   // ----- 끌어서 놓기 -----
   // 손패의 카드를 누른 채 움직이면 손가락 위로 카드가 떠오르고, 도시 위에서는 가장 가까운 놓을 수 있는 자리에 붙어 미리 보인다. 손을 떼면 그 자리에 놓는다.
@@ -803,7 +897,8 @@ function mountSprawl(self, container, ctx) {
     d.node.style.transform = `translate3d(${x - rr.left - root.clientLeft - d.w / 2}px,${y - rr.top - root.clientTop - d.w * 5 / 14}px,0)`;
     const br = boardBox.querySelector('.sr-bsvg').getBoundingClientRect();
     const p = toBoard(x, y);
-    const inside = p && x >= br.left && x <= br.right && y >= br.top && y <= br.bottom;
+    const vb=boardCanvas.querySelector('.sr-bsvg').viewBox.baseVal;
+    const inside=p&&x>=br.left&&x<=br.right&&y>=br.top&&y<=br.bottom&&p.fx*BW>=vb.x&&p.fx*BW<=vb.x+vb.width&&p.fy*BH>=vb.y&&p.fy*BH<=vb.y+vb.height;
     const next = inside ? nearestAnchor(p.fx, p.fy) : null;
     d.node.classList.toggle('over', !!next);
     if ((next && (!anchor || next.x !== anchor.x || next.y !== anchor.y)) || (!next && anchor)) {
@@ -827,7 +922,7 @@ function mountSprawl(self, container, ctx) {
     anchor = null; drawBoard(); drawDock(); drawHand();
   }
   handBox.addEventListener('pointerdown', e => {
-    if (dead || drag || !e.isPrimary || !myTurn() || lock || (e.button != null && e.button > 0)) return;
+    if (dead || drag || pan || !e.isPrimary || !myTurn() || lock || (e.button != null && e.button > 0)) return;
     const el = e.target.closest('.sr-card[data-c]'); if (!el) return;
     drag = { c: +el.dataset.c, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, lift: e.pointerType === 'mouse' ? 0 : LIFT, on: false, el, node: null };
     try { el.setPointerCapture(e.pointerId); } catch { /* unsupported */ }
@@ -861,7 +956,7 @@ function mountSprawl(self, container, ctx) {
     ctx.players.forEach((p, i) => { if (!p.human) later(() => say(i, 'start'), D(500 + i * 500)); });
     openModePick();
   }
-  return { destroy() { dead = true; if (dragFrame) cancelAnimationFrame(dragFrame); dragFrame = 0; if (drag) { const d = drag; drag = null; d.node?.remove(); try { d.el.releasePointerCapture(d.id); } catch {} } timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  return { destroy() { dead = true; if(pan){const id=pan.id;pan=null;try{boardCanvas.releasePointerCapture(id);}catch{}} if (dragFrame) cancelAnimationFrame(dragFrame); dragFrame = 0; if (drag) { const d = drag; drag = null; d.node?.remove(); try { d.el.releasePointerCapture(d.id); } catch {} } timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
 const CSS = `
@@ -1013,5 +1108,67 @@ const CSS = `
 }
 @media(prefers-reduced-motion:reduce){
  .g-sprawlopolis .sr-hand .sr-card,.g-sprawlopolis .sr-hand .sr-cardsvg,.g-sprawlopolis .sr-drag{transition:none;animation:none}
+}
+
+/* City art and readability layers. Road strokes remain above all zone markings. */
+.g-sprawlopolis .sr-board{display:grid;grid-template-rows:auto minmax(0,1fr);place-items:stretch;gap:3px;background:var(--sr-bg,linear-gradient(#152c30,#102024)) center/cover}
+.g-sprawlopolis .sr-boardcanvas{min-width:0;min-height:0;overflow:hidden}
+.g-sprawlopolis .sr-boardcanvas .sr-bsvg{width:100%;height:100%}
+.g-sprawlopolis .sr-boardtools{display:flex;align-items:center;justify-content:space-between;gap:3px;flex-wrap:wrap;padding:2px 3px;background:#102126dc;border-radius:7px}
+.g-sprawlopolis .sr-views,.g-sprawlopolis .sr-zoom{display:flex;align-items:center;gap:3px;flex-shrink:0}
+.g-sprawlopolis .sr-boardtools button{font-size:11px;min-height:29px;min-width:29px;padding:3px 6px;border:1px solid #b4d4d44d;border-radius:5px;background:#162f35;color:#f1f7f4}
+.g-sprawlopolis .sr-boardtools button[aria-pressed="true"]{background:#e5bc65;color:#17242a;font-weight:bold}
+.g-sprawlopolis .sr-boardtools button:disabled{opacity:.4;cursor:default}
+.g-sprawlopolis .sr-inspect-label{font-size:11px;color:#fff0ad;white-space:nowrap;min-height:0}
+.g-sprawlopolis .sr-panning .sr-bsvg,.g-sprawlopolis.sr-panning .sr-bsvg{cursor:grab;touch-action:none}
+.g-sprawlopolis .sr-art,.g-sprawlopolis .sr-tint{display:none}
+.g-sprawlopolis .sr-zoneedge{opacity:.85}
+.g-sprawlopolis .sr-breaks{display:none}
+.g-sprawlopolis.sr-showbreaks .sr-breaks{display:inline}
+.g-sprawlopolis .sr-covered{opacity:1}
+.g-sprawlopolis .sr-hand .sr-card.turned .sr-cardsvg{transform:none}
+.g-sprawlopolis.sr-has-0-0:not([data-view="strategy"]) .sr-tile-0-0 .sr-art{display:inline}
+.g-sprawlopolis.sr-has-0-0:not([data-view="strategy"]) .sr-tile-0-0 .sr-zoneicon{display:none}
+.g-sprawlopolis.sr-has-0-0[data-view="board"] .sr-tile-0-0 .sr-tint{display:inline;opacity:0.27}
+.g-sprawlopolis.sr-has-0-1:not([data-view="strategy"]) .sr-tile-0-1 .sr-art{display:inline}
+.g-sprawlopolis.sr-has-0-1:not([data-view="strategy"]) .sr-tile-0-1 .sr-zoneicon{display:none}
+.g-sprawlopolis.sr-has-0-1[data-view="board"] .sr-tile-0-1 .sr-tint{display:inline;opacity:0.27}
+.g-sprawlopolis.sr-has-0-2:not([data-view="strategy"]) .sr-tile-0-2 .sr-art{display:inline}
+.g-sprawlopolis.sr-has-0-2:not([data-view="strategy"]) .sr-tile-0-2 .sr-zoneicon{display:none}
+.g-sprawlopolis.sr-has-0-2[data-view="board"] .sr-tile-0-2 .sr-tint{display:inline;opacity:0.27}
+.g-sprawlopolis.sr-has-1-0:not([data-view="strategy"]) .sr-tile-1-0 .sr-art{display:inline}
+.g-sprawlopolis.sr-has-1-0:not([data-view="strategy"]) .sr-tile-1-0 .sr-zoneicon{display:none}
+.g-sprawlopolis.sr-has-1-0[data-view="board"] .sr-tile-1-0 .sr-tint{display:inline;opacity:0.3}
+.g-sprawlopolis.sr-has-1-1:not([data-view="strategy"]) .sr-tile-1-1 .sr-art{display:inline}
+.g-sprawlopolis.sr-has-1-1:not([data-view="strategy"]) .sr-tile-1-1 .sr-zoneicon{display:none}
+.g-sprawlopolis.sr-has-1-1[data-view="board"] .sr-tile-1-1 .sr-tint{display:inline;opacity:0.3}
+.g-sprawlopolis.sr-has-1-2:not([data-view="strategy"]) .sr-tile-1-2 .sr-art{display:inline}
+.g-sprawlopolis.sr-has-1-2:not([data-view="strategy"]) .sr-tile-1-2 .sr-zoneicon{display:none}
+.g-sprawlopolis.sr-has-1-2[data-view="board"] .sr-tile-1-2 .sr-tint{display:inline;opacity:0.3}
+.g-sprawlopolis.sr-has-2-0:not([data-view="strategy"]) .sr-tile-2-0 .sr-art{display:inline}
+.g-sprawlopolis.sr-has-2-0:not([data-view="strategy"]) .sr-tile-2-0 .sr-zoneicon{display:none}
+.g-sprawlopolis.sr-has-2-0[data-view="board"] .sr-tile-2-0 .sr-tint{display:inline;opacity:0.16}
+.g-sprawlopolis.sr-has-2-1:not([data-view="strategy"]) .sr-tile-2-1 .sr-art{display:inline}
+.g-sprawlopolis.sr-has-2-1:not([data-view="strategy"]) .sr-tile-2-1 .sr-zoneicon{display:none}
+.g-sprawlopolis.sr-has-2-1[data-view="board"] .sr-tile-2-1 .sr-tint{display:inline;opacity:0.16}
+.g-sprawlopolis.sr-has-2-2:not([data-view="strategy"]) .sr-tile-2-2 .sr-art{display:inline}
+.g-sprawlopolis.sr-has-2-2:not([data-view="strategy"]) .sr-tile-2-2 .sr-zoneicon{display:none}
+.g-sprawlopolis.sr-has-2-2[data-view="board"] .sr-tile-2-2 .sr-tint{display:inline;opacity:0.16}
+.g-sprawlopolis.sr-has-3-0:not([data-view="strategy"]) .sr-tile-3-0 .sr-art{display:inline}
+.g-sprawlopolis.sr-has-3-0:not([data-view="strategy"]) .sr-tile-3-0 .sr-zoneicon{display:none}
+.g-sprawlopolis.sr-has-3-0[data-view="board"] .sr-tile-3-0 .sr-tint{display:inline;opacity:0.12}
+.g-sprawlopolis.sr-has-3-1:not([data-view="strategy"]) .sr-tile-3-1 .sr-art{display:inline}
+.g-sprawlopolis.sr-has-3-1:not([data-view="strategy"]) .sr-tile-3-1 .sr-zoneicon{display:none}
+.g-sprawlopolis.sr-has-3-1[data-view="board"] .sr-tile-3-1 .sr-tint{display:inline;opacity:0.12}
+.g-sprawlopolis.sr-has-3-2:not([data-view="strategy"]) .sr-tile-3-2 .sr-art{display:inline}
+.g-sprawlopolis.sr-has-3-2:not([data-view="strategy"]) .sr-tile-3-2 .sr-zoneicon{display:none}
+.g-sprawlopolis.sr-has-3-2[data-view="board"] .sr-tile-3-2 .sr-tint{display:inline;opacity:0.12}
+.g-sprawlopolis[data-view="city"] .sr-zoneedge{opacity:0}
+.g-sprawlopolis[data-view="strategy"] .sr-zoneedge{stroke:#17252c;opacity:.8}
+@media(max-width:420px){
+ .g-sprawlopolis .sr-boardtools{justify-content:center;gap:2px}
+ .g-sprawlopolis .sr-boardtools button{min-height:31px;padding:3px 5px}
+ .g-sprawlopolis .sr-inspect-label:not(:empty){width:100%;text-align:center}
+ .g-sprawlopolis .sr-board{height:clamp(250px,44dvh,440px)}
 }
 `;
