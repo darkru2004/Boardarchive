@@ -163,15 +163,15 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     const outBtn = h('button', { onclick: () => { exitBtn.click(); outBtn.textContent = exitBtn.textContent; } }, '나가기');
     const mBgm = h('button', { id: 'menuBgm', hidden: true, onclick: () => { const on = bgm.toggle(); mBgm.textContent = on ? 'BGM 끄기' : 'BGM 켜기'; menu.classList.remove('open'); } }, 'BGM 끄기');
     const menu = h('div', { class: 'gmenu' }, h('button', { class: 'gm', 'aria-label': '메뉴', onclick: () => menu.classList.toggle('open') }, '☰'), h('div', { class: 'gp' }, ...(fsOk ? [fsBtn] : []), mBgm, outBtn));
-    bgm.has().then(has => { if (has) { mBgm.hidden = false; mBgm.textContent = bgmPrefs.on ? 'BGM 끄기' : 'BGM 켜기'; } });
+    (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has) { mBgm.hidden = false; mBgm.textContent = bgmPrefs.on ? 'BGM 끄기' : 'BGM 켜기'; } });
     document.body.append(menu);
   }
   applySkins(app, entry.id, gameRoot);   // 사용자 UI 틀(없으면 기본)
   await applyFonts(app, entry.id, gameRoot);   // 사용자가 고른 폰트(없으면 기본)
   ctx.ui = createUiKit(app, entry.id, gameRoot);
   instance = mod.mount(gameRoot, ctx);
-  bgm.has().then(has => { if (has && !entry.immersive) { bgmBtn.hidden = false; bgmBtn.textContent = bgmPrefs.on ? '♪ 켜짐' : '♪ 꺼짐'; } }).catch(() => {});
-  bgm.play('main').catch(() => {});   // 'main' 칸에 파일이 있을 때만 반복 재생
+  (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has && !entry.immersive) { bgmBtn.hidden = false; bgmBtn.textContent = bgmPrefs.on ? '♪ 켜짐' : '♪ 꺼짐'; } }).catch(() => {});
+  if(!mod.meta.managesBgm) bgm.play('main').catch(() => {});   // 'main' 칸에 파일이 있을 때만 반복 재생
 }
 
 function showResult(app, entry, seats, rec, fresh, { again, home }) {
