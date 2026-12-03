@@ -348,7 +348,8 @@ function mount(container, ctx) {
     if (s.phase === 'round') return;
     const seat = currentSeat(s), moves = legalMoves(s);
     const go = (fn, ms) => { tick = true; later(() => { tick = false; if (!busy && !finished) fn(); }, ms); };
-    const bot = () => { if(currentSeat(s)!==seat||!isBot(seat)){pump();return;} const p = players[seat]; const ch = self.botChoose(s, p.traits, ctx.rng, { seat, rivalSeats: p.rivalSeats, allySeats: p.allySeats }); act(ch.move); };
+    const generation=host?net.ownershipVersion?.(seat):null;
+    const bot = () => { if(currentSeat(s)!==seat||!isBot(seat)||(host&&generation!==net.ownershipVersion?.(seat))){pump();return;} const p = players[seat]; const ch = self.botChoose(s, p.traits, ctx.rng, { seat, rivalSeats: p.rivalSeats, allySeats: p.allySeats }); act(ch.move); };
     if (s.phase === 'choose') {
       if (pending[seat] != null) { const card = pending[seat]; pending[seat] = null; act({ type: 'choose', card }); return; }
       if (isBot(seat)) { go(bot, 230); return; }
@@ -419,7 +420,7 @@ function mount(container, ctx) {
   // ----- 시작 -----
   if (guest) {
     V = net.view; lastSeq = Math.max(0, ...(V?.events || []).map(x => x.seq));
-    offs.push(net.on('view', onView), net.on('reject', () => { if (resend) resend.retry = true; }), net.on('lost', () => { resend = null; guestPend = null; if (!dead) draw(V); }),
+    offs.push(net.on('view', onView), net.on('reject', () => { if (resend) resend.retry = true; }), net.on('lost', () => { resend = null; guestPend = null; if (!dead) draw(V); }),net.on('restored',info=>{if(dead||!V)return;V.lostSeats=(V.lostSeats||[]).filter(i=>i!==info.seat);V.gone=V.lostSeats.length>0;draw(V);}),
       net.on('end', r => { if (!finished && !dead) { finished = true; draw(V); later(() => ctx.finish(r), 900); } }));
     busy = false; if (V) draw(V); else status.textContent = '방장 화면을 기다리는 중…';
     if (V) scene('deal', { from: q('.sn-deck .sn-card'), els: [...board.querySelectorAll('.sn-card'), ...hand.children], flip: true });

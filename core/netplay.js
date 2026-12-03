@@ -55,8 +55,8 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
     if (last) send(g, 'view', { rev, view: viewOf(seat) });
     if (ended) send(g, 'end', { result: ended });
   }
-  function attach(seat, link) {
-    const g = { link, ok: !compat, lost: false, started: false, off: [] };
+  function attach(seat, link, deferHello=false) {
+    const g = { link, ok: !compat, lost: false, started: false, off: [], generation:(seats.get(seat)?.generation||0)+1 };
     seats.set(seat, g);
     g.off.push(link.on('message', m => {
       if (!active || g.lost || seats.get(seat)!==g) return;
@@ -84,18 +84,19 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
       if (s === 'open') { if (compat) send(g, 'hello', compat); else push(seat); }
       else if (s === 'closed' || s === 'failed' || s === 'disconnected' || s === 'error') lose(seat, s);
     }));
-    if (link.ready && compat) send(g, 'hello', compat);
+    if (!deferHello && link.ready && compat) send(g, 'hello', compat);
     return g;
   }
   for(const {seat,link} of guests)attach(seat,link);
   function lose(seat, why) {
     const g = seats.get(seat); if (!g || g.lost) return;
-    g.lost = true; ev.emit('lost', seat, why); g.off.forEach(f=>f()); try { g.link.close(); } catch {}
+    g.lost = true;g.generation++; ev.emit('lost', seat, why); g.off.forEach(f=>f()); try { g.link.close(); } catch {}
   }
   const api = {
     role: 'host',
     remoteSeats: [...seats.keys()],
     isRemote: seat => { const g = seats.get(seat); return !!g && !g.lost; },   // 끊긴 자리는 더 이상 손님이 아님(게임은 봇으로 이어 가도 됨)
+    ownershipVersion: seat => seats.get(seat)?.generation||0,
     isLost: seat => !!seats.get(seat)?.lost,
     connected: seat => { const g = seats.get(seat); return !!g && g.ok && !g.lost && g.link.ready; },
     get rev() { return rev; },
@@ -106,12 +107,12 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
       if(!active||ended||!link?.ready||!seats.get(seat)?.lost||!tokens.has(seat)||tokens.get(seat)!==token||[...seats.values()].some(g=>g.link===link))return false;
       const p=pub.find(x=>x.seat===seat),prev=original.get(seat);
       if(!p||!prev)return false;
-      const g=attach(seat,link);
+      const g=attach(seat,link,true);
       Object.assign(p,prev,{remote:true,takeover:false});delete p.originalName;
       // Runtime owner and game metadata must be restored synchronously before a snapshot is sent.
       ev.emit('restored',seat,clone(p));
       for(const other of seats.values())if(other!==g&&other.ok&&!other.lost&&other.started)send(other,'restored',clone(p));
-      if(!compat)push(seat);
+      if(compat)send(g,'hello',compat);else push(seat);
       return true;
     },
     // A restored seat may need current game metadata without invalidating outstanding moves.

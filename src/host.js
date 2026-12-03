@@ -87,7 +87,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
       const guest=reconnectGuests.find(g=>g.seat===seat);if(!guest||reconnectJobs.has(seat))return;
       const ctl=new AbortController();reconnectJobs.set(seat,ctl);
       if(!reconnectSeen.has(seat))reconnectSeen.set(seat,new Set());
-      hostReconnect({entry,token:guest.resumeToken,signal:ctl.signal,seen:reconnectSeen.get(seat),onLink:(link,token)=>!finished&&netHost.reattach(seat,link,token)}).catch(()=>{}).finally(()=>{if(reconnectJobs.get(seat)===ctl)reconnectJobs.delete(seat);});
+      hostReconnect({entry,token:guest.resumeToken,signal:ctl.signal,seen:reconnectSeen.get(seat),onLink:(link,token)=>{if(finished||!netHost.reattach(seat,link,token))return false;if(reconnectJobs.get(seat)===ctl)reconnectJobs.delete(seat);return true;}}).catch(()=>{}).finally(()=>{if(reconnectJobs.get(seat)===ctl)reconnectJobs.delete(seat);});
     });
     netHost.on('restored',seat=>{replacements.restore(seat);refreshPortraits(app,players,gameRoot,seat);toast(players[seat].name+' 재접속 · 조작권 반환');});
     netHost.checkLinks();

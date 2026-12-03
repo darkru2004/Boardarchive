@@ -480,8 +480,9 @@ function mountUno(self, container, ctx) {
     const seat = s.turn, p = ctx.players[seat];
     if (seat === hs) { fx.buzz(12); return; }
     if (guest || remote(seat)) return;            // 손님 화면은 봇을 돌리지 않음 / 방장은 손님의 수를 기다림
+    const generation=host?net.ownershipVersion?.(seat):null;
     later(() => {
-      if (busy || dead || s.turn !== seat || s.phase === 'over' || remote(seat)) return;
+      if (busy || dead || s.turn !== seat || s.phase === 'over' || remote(seat) || (host&&generation!==net.ownershipVersion?.(seat))) return;
       const ch = self.botChoose(s, p.traits, rng, { seat, rivalSeats: p.rivalSeats, allySeats: p.allySeats });
       step(ch.move);
     }, ctx.delay(first ? 1400 : s.phase === 'challenge' ? 700 : 760));

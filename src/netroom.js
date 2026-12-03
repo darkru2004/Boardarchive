@@ -155,8 +155,8 @@ async function privateRelay(win,token,attempt='request'){
   const hash=Array.from(new Uint8Array(await win.crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');
   return {...LINK,topic:'ba-r1-'+hash.slice(0,32)+'-',key:'ba-r1:'+token+':'+attempt+':',salt:'ba-reconnect-v1'};
 }
-export async function hostReconnect({win=globalThis,entry,token,signal,onLink,Peer,iceServers=[],seen=new Set()}){
-  const relay=createRelay(win,await privateRelay(win,token));
+export async function hostReconnect({win=globalThis,entry,token,signal,onLink,Peer,iceServers=[],seen=new Set(),relayFactory=createRelay,connect=hostRoom}){
+  const relay=relayFactory(win,await privateRelay(win,token));
   while(!signal?.aborted){
     let attempt;
     try{attempt=await relay.wait(REJOIN_ROOM,'g',600000,signal,{accept:t=>validSecret(t)&&!seen.has(t)});}
@@ -164,17 +164,17 @@ export async function hostReconnect({win=globalThis,entry,token,signal,onLink,Pe
     seen.add(attempt);
     let result;
     try{
-      result=await hostRoom({win,entry,roomCode:REJOIN_ROOM,relaySpec:await privateRelay(win,token,attempt),signal,waitMs:45000,Peer,iceServers});
+      result=await connect({win,entry,roomCode:REJOIN_ROOM,relaySpec:await privateRelay(win,token,attempt),signal,waitMs:45000,Peer,iceServers});
       if(signal?.aborted){result.link.close();return;}
       if(onLink(result.link,token))return;
       result.link.close();
     }catch(e){result?.link?.close();if(signal?.aborted)return;}
   }
 }
-export async function joinReconnect({win=globalThis,entry,token,signal,onStatus=()=>{},Peer,iceServers=[]}){
-  const attempt=reconnectSecret(win),relay=createRelay(win,await privateRelay(win,token));
+export async function joinReconnect({win=globalThis,entry,token,signal,onStatus=()=>{},Peer,iceServers=[],relayFactory=createRelay,join=joinRoom}){
+  const attempt=reconnectSecret(win),relay=relayFactory(win,await privateRelay(win,token));
   if(signal?.aborted)throw Error('취소했어요.');
   onStatus('원래 좌석을 찾는 중…');
   await relay.post(REJOIN_ROOM,'g',attempt);
-  return joinRoom({win,room:REJOIN_ROOM,games:[entry],relaySpec:await privateRelay(win,token,attempt),signal,onStatus,Peer,iceServers});
+  return join({win,room:REJOIN_ROOM,games:[entry],relaySpec:await privateRelay(win,token,attempt),signal,onStatus,Peer,iceServers});
 }
