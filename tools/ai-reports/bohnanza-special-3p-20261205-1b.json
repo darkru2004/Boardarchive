@@ -1,0 +1,491 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "gameSha": "1baadee23861ffe5b5b1bfc921c787582d1fb0b6",
+    "charactersSha": "294cde3e9e3b2390b87efc05a979abf88d634638",
+    "adapterSha": "8c7fcc8659d7c1b169682a4c5ef633577d04fffc",
+    "dataVersion": 8
+  },
+  "report": {
+    "schemaVersion": 1,
+    "gameId": "bohnanza",
+    "gameVersion": "0.5.1",
+    "kind": "negotiation",
+    "count": 3,
+    "blocks": 1,
+    "seed": 20261205,
+    "planned": 20,
+    "completed": 0,
+    "steps": 0,
+    "failures": [
+      {
+        "game": 0,
+        "seed": 217687562,
+        "seats": [
+          "hachiware",
+          "yunseo",
+          "shinchan"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 1,
+        "seed": 2069371163,
+        "seats": [
+          "yunseo",
+          "shinchan",
+          "usagi"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 2,
+        "seed": 1620980055,
+        "seats": [
+          "shinchan",
+          "usagi",
+          "yukiteru"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 3,
+        "seed": 93762745,
+        "seats": [
+          "usagi",
+          "yukiteru",
+          "scarlet"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 4,
+        "seed": 3668137126,
+        "seats": [
+          "yukiteru",
+          "scarlet",
+          "mikasa"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 5,
+        "seed": 1881155828,
+        "seats": [
+          "scarlet",
+          "mikasa",
+          "rapi"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 6,
+        "seed": 3755859906,
+        "seats": [
+          "mikasa",
+          "rapi",
+          "fern"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 7,
+        "seed": 3741542023,
+        "seats": [
+          "rapi",
+          "fern",
+          "frieren"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 8,
+        "seed": 2171563067,
+        "seats": [
+          "fern",
+          "frieren",
+          "yuno"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 9,
+        "seed": 1170548875,
+        "seats": [
+          "frieren",
+          "yuno",
+          "chiikawa"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 10,
+        "seed": 1895702551,
+        "seats": [
+          "yuno",
+          "chiikawa",
+          "erwin"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 11,
+        "seed": 4285661035,
+        "seats": [
+          "chiikawa",
+          "erwin",
+          "kita"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 12,
+        "seed": 1767993871,
+        "seats": [
+          "erwin",
+          "kita",
+          "hitori"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 13,
+        "seed": 527959698,
+        "seats": [
+          "kita",
+          "hitori",
+          "eren"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 14,
+        "seed": 1677941702,
+        "seats": [
+          "hitori",
+          "eren",
+          "levi"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 15,
+        "seed": 1311861756,
+        "seats": [
+          "eren",
+          "levi",
+          "ryo"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 16,
+        "seed": 2594076448,
+        "seats": [
+          "levi",
+          "ryo",
+          "stark"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 17,
+        "seed": 915871158,
+        "seats": [
+          "ryo",
+          "stark",
+          "edel"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 18,
+        "seed": 2407824728,
+        "seats": [
+          "stark",
+          "edel",
+          "hachiware"
+        ],
+        "error": "performance is not defined"
+      },
+      {
+        "game": 19,
+        "seed": 659749616,
+        "seats": [
+          "edel",
+          "hachiware",
+          "yunseo"
+        ],
+        "error": "performance is not defined"
+      }
+    ],
+    "reasons": {},
+    "noWinner": 0,
+    "multipleWinners": 0,
+    "observedSeatWinRate": null,
+    "perCharacter": {
+      "rapi": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "edel": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "yuno": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "yukiteru": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "scarlet": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "frieren": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "fern": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "stark": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "levi": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "eren": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "mikasa": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "erwin": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "shinchan": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "chiikawa": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "hachiware": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "usagi": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "yunseo": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "hitori": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "ryo": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      },
+      "kita": {
+        "played": 0,
+        "wins": 0,
+        "winRate": null,
+        "seatCounts": [
+          0,
+          0,
+          0
+        ],
+        "meanRank": null,
+        "rankPercentile": null,
+        "meanScore": null
+      }
+    },
+    "sampleStatus": "native-ai-pilot",
+    "limitations": "Native Exchange AI at all seats; no common randomAware override because negotiation is not exposed as legalMoves. Not comparable to standard aptitude until random policy and UI equivalence are verified."
+  }
+}
