@@ -1,5 +1,5 @@
 {
- "build": "uikca27922",
+ "build": "e12050732c",
  "at": "2026-12-03",
  "files": [
   "./",
@@ -30,6 +30,7 @@
   "data/dialogue/games/flip7.json",
   "data/dialogue/games/nothanks.json",
   "data/dialogue/games/qwixx.json",
+  "data/dialogue/games/ticket-to-ride.json",
   "data/dialogue/profiles.json",
   "games/6-nimmt.js",
   "games/agentdecker.js",
@@ -63,6 +64,7 @@
   "games/sushigo.js",
   "games/the-game.js",
   "games/thirteen-clues.js",
+  "games/ticket-to-ride.js",
   "games/uno.js",
   "icons/icon-192.png",
   "icons/icon-512.png",

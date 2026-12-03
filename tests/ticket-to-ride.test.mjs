@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import game,{TTRCore as C,TTR_MAPS as maps,validMaps} from '../games/ticket-to-ride.js';
+import fs from 'node:fs';
+function rng(seed){let x=seed>>>0;let next=()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);return {next,int:n=>Math.floor(next()*n),pick:a=>a[Math.floor(next()*a.length)]}}
+const traits=[[8,4,2,9],[9,8,6,5],[6,9,9,3],[4,2,3,5],[7,5,7,6],[9,3,4,10],[8,4,3,7],[4,3,5,4],[10,7,4,6],[5,8,9,2],[8,5,3,7],[10,4,9,6],[2,6,9,1],[2,1,2,6],[3,3,6,4],[3,8,10,0],[1,5,5,5],[6,1,2,8],[7,5,6,7],[5,4,5,5]].map(([skill,aggression,risk,patience],i)=>({skill,aggression,risk,patience,random:i===16}));
+let stats={games:0,actions:0,illegal:0,maps:{},characters:[]};const seen=new Set();
+function play(id,n,seed,verify=false){const random=rng(seed),ps=Array.from({length:n},(_,i)=>({seat:i,human:i===seed%n})),s=game.newGame({players:ps,options:{mapId:id},rng:random});let steps=0;while(!game.isOver(s)){assert(++steps<5000);let p=s.turn,i=(seed+p*7)%20,t=traits[i];seen.add(i);let legal=game.legalMoves(s),ch=game.botChoose(s,t,random,{seat:p});assert(legal.some(a=>JSON.stringify(a)===JSON.stringify(ch.move)),JSON.stringify(ch));game.applyMove(s,ch.move,random);if(verify&&steps%7===0)assert.deepEqual(JSON.parse(JSON.stringify(s)),s)}let r=game.result(s);assert.equal(r.ranking.length,n);assert.deepEqual(r.ranking.filter(p=>p.rank===1).map(p=>p.seat).sort(),s.result.winners.slice().sort());return {steps,r,s}}
+assert.deepEqual(validMaps(5),['usa-2004','europe-2005']);assert(!validMaps(4).includes('nordic-2007'));
+for(let m of Object.values(maps)){stats.maps[m.id]={};for(let n=2;n<=m.rules.maxPlayers;n++){let total=0;const N=Number(process.env.N||10);for(let i=0;i<N;i++){let r=play(m.id,n,1000+i*3+n*41,true);total+=r.steps;stats.games++;stats.actions+=r.steps}stats.maps[m.id][n]={games:N,actions:total}}}
+for(let id of Object.keys(maps)){let a=play(id,2,91),b=play(id,2,91);assert.deepEqual(a,b)}stats.characters=[...seen];console.log(JSON.stringify(stats,null,2));
