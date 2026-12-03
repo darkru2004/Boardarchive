@@ -134,3 +134,19 @@ try{
  }
 }finally{if(tableDocument===undefined)delete globalThis.document;else globalThis.document=tableDocument;}
 console.log('SEALED v0.9.6 contextual workspace and initial reader contract OK');
+
+// NOIR location aperture is scoped to framed place cards with actual images, not puzzle art.
+const apertureDocument=globalThis.document;
+try{
+ const sc=EXTRA_CASES.find(x=>themeFor(x)==='noir');
+ const root={dataset:{},style:{setProperty(){}},innerHTML:'',listeners:{},querySelector(){return null},querySelectorAll(){return []},addEventListener(k,v){this.listeners[k]=v},remove(){}};
+ globalThis.document={createElement:()=>root};
+ const play=mountTable({replaceChildren(){}},{artAt:()=>[data]},sc);
+ assert(root.innerHTML.includes('v0.9.7: NOIR place-frame aperture'));
+ assert(root.innerHTML.includes('[data-kind=place]>.sl-visual:has(>img.sl-art)'));
+ assert(root.innerHTML.includes('clip-path:polygon(5.4% 0%'));
+ assert(root.innerHTML.includes('data-kind="place"'));
+ assert(root.innerHTML.includes('object-fit:cover;object-position:center'));
+ play.destroy();
+}finally{if(apertureDocument===undefined)delete globalThis.document;else globalThis.document=apertureDocument;}
+console.log('SEALED v0.9.7 scoped aperture contract OK');
