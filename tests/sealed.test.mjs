@@ -107,3 +107,30 @@ try{
  }
 }finally{if(compositionDocument===undefined)delete globalThis.document;else globalThis.document=compositionDocument;}
 console.log('SEALED v0.9.5 composition contract: 8 full cases (framed and fallback) passed');
+
+// v0.9.6: opening table has contextual controls and direct read-only access to the first card.
+const tableDocument=globalThis.document;
+try{
+ for(const sc of [game.newGame().scenario,...EXTRA_CASES]){
+  const dialog={innerHTML:'',open:false,showModal(){this.open=true},close(){this.open=false}};
+  const work={scrollTop:0,scrollIntoView(){this.jumped=true}};
+  const root={dataset:{},style:{setProperty(){}},innerHTML:'',listeners:{},querySelector(k){return ({'.sl-dialog':dialog,'.sl-table':work})[k]||null},querySelectorAll(){return []},addEventListener(k,v){this.listeners[k]=v},remove(){}};
+  globalThis.document={createElement:()=>root};
+  const play=mountTable({replaceChildren(){}},{},sc);
+  const click=dataset=>root.listeners.click({target:{closest:()=>({dataset,disabled:false})}});
+  assert(root.innerHTML.includes('v0.9.6: the table is a play surface'));
+  assert(root.innerHTML.includes('class="sl-case-name"'));
+  assert(root.innerHTML.includes('class="sl-panel sl-table" data-idle'));
+  const before=JSON.stringify(play.getState());
+  if(sc.start.length===1){
+   assert(root.innerHTML.includes('data-single="true"'));
+   assert(root.innerHTML.includes('data-read="'+sc.start[0]+'">열람'));
+   click({read:sc.start[0]});assert(dialog.open);click({closeReader:''});
+  }
+  click({jump:'work'});assert(root.innerHTML.includes('data-show-idle'));assert(work.jumped);
+  click({board:sc.start[0]});assert(!root.innerHTML.includes('class="sl-panel sl-table" data-idle'));
+  assert.equal(JSON.stringify(play.getState()),before);
+  play.destroy();
+ }
+}finally{if(tableDocument===undefined)delete globalThis.document;else globalThis.document=tableDocument;}
+console.log('SEALED v0.9.6 contextual workspace and initial reader contract OK');
