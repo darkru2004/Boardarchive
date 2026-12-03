@@ -60,3 +60,16 @@ try{
 console.log('SEALED v0.9.2 UI event contract and read-only enlargement OK');
 
 for(const sc of [game.newGame().scenario,...EXTRA_CASES]){let s=makeState(sc);while(!game.isOver(s)){const move=game.legalMoves(s)[0];if(move.type==='combine'){const before=JSON.stringify(s);assert.equal(game.applyMove(s,{...move,inputs:move.inputs.map(()=>move.id)}),false);assert.equal(JSON.stringify(s),before);}assert(game.applyMove(s,move));}}
+
+// Responsive control contract: DOM mock, not a pixel-level browser measurement.
+const docBeforeResponsive=globalThis.document;
+try{for(const sc of [game.newGame().scenario,...EXTRA_CASES]){
+ const list={scrollTop:0},tabs={scrollLeft:0},work={scrollTop:0,scrollIntoView(){this.jumped=true}},board={scrollIntoView(){this.jumped=true}},dialog={innerHTML:'',open:false,showModal(){this.open=true},close(){this.open=false}};
+ const root={dataset:{},style:{setProperty(){}},innerHTML:'',listeners:{},querySelector(k){return ({'.sl-cards':list,'.sl-tabs':tabs,'.sl-table':work,'.sl-board-panel':board,'.sl-dialog':dialog})[k]||null},querySelectorAll(){return []},addEventListener(k,v){this.listeners[k]=v},remove(){}};
+ globalThis.document={createElement:()=>root};const play=mountTable({replaceChildren(){}},{},sc),click=d=>root.listeners.click({target:{closest:()=>({dataset:d,disabled:false})}});
+ const before=JSON.stringify(play.getState());for(const d of ['large','compact','normal']){list.scrollTop=34;tabs.scrollLeft=21;work.scrollTop=18;click({density:d});assert(root.innerHTML.includes('class="sl-cards" data-density="'+d+'"'));assert.equal(list.scrollTop,34);assert.equal(tabs.scrollLeft,21);assert.equal(work.scrollTop,18);}
+ click({jump:'work'});click({jump:'board'});assert(board.jumped&&work.jumped);assert.equal(JSON.stringify(play.getState()),before);
+ while(!play.getState().finished){const move=game.legalMoves(play.getState())[0];click({board:move.id});click({read:move.id});assert(dialog.open);click({closeReader:''});if(move.type==='open')click({act:'open'});else{for(const id of move.inputs)click({board:id});click({act:'combine'});}}
+ assert.equal(play.getState().revealed.length,sc.cards.length);play.destroy();
+}}finally{if(docBeforeResponsive===undefined)delete globalThis.document;else globalThis.document=docBeforeResponsive;}
+console.log('SEALED v0.9.3 responsive controls OK');
