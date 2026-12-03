@@ -105,7 +105,7 @@ function mount(container,ctx){
  if(host)offs.push(net.onMove((seat,m)=>{
  if(dead||!net.isRemote(seat)||queued)return false;const a=remoteMove(s,seat,m);if(!a)return false;
  if(busy){queued={seat,m};return true;}perform(a);return true;
- }),net.on('lost',seat=>{if(queued?.seat===seat)queued=null;schedule();}));
+ }),net.on('lost',seat=>{s.humanSeats=s.humanSeats.filter(i=>i!==seat);if(queued?.seat===seat)queued=null;render();schedule();}));
  async function pump(){
  if(pumping||dead)return;pumping=true;
  while(inbox.length&&!dead){const {v,rev}=inbox.shift();if(rev<=lastRev)continue;

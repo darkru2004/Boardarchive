@@ -49,6 +49,38 @@ export function buildPlayers(seats, characters, gameId) {
   });
 }
 
+// A replacement changes runtime identity only. Original seating is retained for records.
+// Keep object identity (mounts cache ctx.players or individual player references).
+export function createTakeoverManager({ players, seats, characters, gameId, rng }) {
+  const lineup = seats.map(s => ({...s}));
+  const history = new Map();
+  function take(seat) {
+    if (history.has(seat)) return null;
+    const pos = lineup.findIndex(s=>s.seat===seat), player = players.find(p=>p.seat===seat);
+    if (pos<0 || !lineup[pos].remote || !player || player.human) return null;
+    const original = lineup[pos].name || '손님';
+    const used = new Set(lineup.map(s=>s.characterId).filter(Boolean));
+    const pool = characters.filter(c=>c.status!=='retired'&&!used.has(c.id));
+    const card = pool.length ? rng.pick(pool) : null;
+    lineup[pos] = {...lineup[pos], remote:false, characterId:card?.id||null};
+    if (card) {
+      const updated = buildPlayers(lineup, characters, gameId);
+      for (const next of updated) {
+        const target = players.find(p=>p.seat===next.seat);
+        if (!target || target.human || next.remote || !next.characterId) continue;
+        // Only the new player changes identity; existing bots keep their skill/personality.
+        if (next.seat===seat) Object.assign(target,next,{remote:false,color:card.color,initial:card.initial});
+        else Object.assign(target,{rivalSeats:next.rivalSeats,allySeats:next.allySeats});
+      }
+    } else Object.assign(player,{remote:false,characterId:null,name:'대타 AI',color:'#687d75',initial:'AI',traits:{...BASELINE},rivalSeats:[],allySeats:[]});
+    player.takeover = true;
+    const info = {seat, originalName:original, name:player.name, characterId:player.characterId||null,color:player.color||'#687d75',initial:player.initial||'AI',remote:false,takeover:true};
+    history.set(seat,info);
+    return {...info};
+  }
+  return {take, get history(){return [...history.values()].map(x=>({...x}));}};
+}
+
 export function runBotGame(mod, players, rng, { maxSteps = 5000 } = {}) {
   randomAware(mod);
   const state = mod.newGame({ players: players.map(p => ({ seat: p.seat, human: p.human, characterId: p.characterId })), options: {}, rng });

@@ -13,8 +13,16 @@ export function guestPlayers(start) {
     const base = { seat: p.seat, color: p.color || REMOTE_COLOR, initial: p.initial || String(p.name || '?').slice(0, 1), traits: null, rivalSeats: [], allySeats: [] };
     if (p.seat === start.seat) return { ...base, human: true, remote: false, characterId: null, name: '나', ...GUEST_ME };
     if (p.remote) return { ...base, human: false, remote: true, characterId: null, name: String(p.name || '상대').slice(0, 12) };
-    return { ...base, human: false, remote: false, characterId: p.characterId || null, name: String(p.name || '봇').slice(0, 20) };
+    return { ...base, human: false, remote: false, characterId: p.characterId || null, name: String(p.name || '봇').slice(0, 40), ...(p.takeover?{takeover:true,originalName:p.originalName}: {}) };
   });
+}
+
+// Mutate existing runtime player so mounted games and cached references see the replacement.
+export function applyGuestTakeover(players, info) {
+  const p=players.find(x=>x.seat===info?.seat);
+  if(!p||p.human||!p.remote||p.takeover||!info.takeover||info.remote!==false)return false;
+  Object.assign(p,{remote:false,characterId:info.characterId||null,name:String(info.name||'대타 AI').slice(0,40),color:info.color||'#687d75',initial:info.initial||'AI',takeover:true,originalName:info.originalName||p.name});
+  return true;
 }
 
 // 손님 ctx. session: core/netplay.js makeNetGuest(시작 정보와 첫 화면을 받은 뒤). entry: games/index.json 한 줄.
@@ -22,6 +30,7 @@ export function guestPlayers(start) {
 export function guestCtx({ session, entry, players, fx = null, avatar = null, art = null, artAt = null, fast = false, onFinish = () => {}, app = 'boardarchive' }) {
   if (!session || session.role !== 'guest' || !session.start) throw Error('방장 정보를 아직 받지 못했어요');
   let finished = false;
+  session.on('takeover', info=>applyGuestTakeover(players,info));
   return {
     gameId: entry.id,
     compat: compatInfo(entry, app),

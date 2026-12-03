@@ -147,7 +147,7 @@ function mount(container, ctx) {
   let s = null, V = null, gone = false, seq = 0, lastSeq = 0, guestPend = null, turnShown = '';
   const pending = Array(players.length).fill(null), pendPlace = Array(players.length).fill(null);
   const events = [], speech = {}, logs = [];
-  const lostSeats = new Set();
+  const lostSeats = new Set(host?net.remoteSeats.filter(i=>net.isLost(i)):[]); if(lostSeats.size)gone=true;
   const isBot = i => !players[i].human && !(players[i].remote && !(host && !net.isRemote(i)));   // 방장 쪽: 끊긴 손님 자리는 봇이 대신 둔다
   let resend = null;   // 손님: 전송 시점 rev와 라운드/트릭을 함께 기록한다.
   const log = t => { logs.push(t); if (logs.length > 40) logs.shift(); };
@@ -200,7 +200,7 @@ function mount(container, ctx) {
       const compact = e('small', 'sn-seatcompact', `${rem ? 'W·' : ''}${v.handCounts[i]}장 · +${v.pile[i][1]}`);
       compact.title = `손패 ${v.handCounts[i]} · 회수 ${v.pile[i][0]}장 · 벌점 +${v.pile[i][1]}`;
       n.title = `${name(i)} · ${compact.title}`;
-      if (rem) info.prepend(e('i', 'sn-wifi', v.lostSeats?.includes(i) ? '봇 대신 · ' : 'Wi-Fi · '));
+      if (rem || v.lostSeats?.includes(i) || players[i]?.takeover) info.prepend(e('i', 'sn-wifi', v.lostSeats?.includes(i) || players[i]?.takeover ? '봇 대신 · ' : 'Wi-Fi · '));
       txt.append(nm, info, compact);
       const sc = e('strong', 'sn-score', String(v.scores[i] + (v.phase === 'round' || v.phase === 'over' ? 0 : v.pile[i][1])));
       n.append(txt, sc);

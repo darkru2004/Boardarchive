@@ -86,7 +86,7 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
   }
   function lose(seat, why) {
     const g = seats.get(seat); if (!g || g.lost) return;
-    g.lost = true; ev.emit('lost', seat, why);
+    g.lost = true; ev.emit('lost', seat, why); g.off.forEach(f=>f()); try { g.link.close(); } catch {}
   }
   const api = {
     role: 'host',
@@ -95,6 +95,17 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
     isLost: seat => !!seats.get(seat)?.lost,
     connected: seat => { const g = seats.get(seat); return !!g && g.ok && !g.lost && g.link.ready; },
     get rev() { return rev; },
+    get ended() { return ended !== null; },
+    // Caller uses only after the lobby has connected every guest. Covers a drop during module import.
+    checkLinks() { if (active) for (const [seat,g] of seats) if (!g.link.ready) lose(seat,'closed'); },
+    // Public identity update, separate from game snapshots/revisions (simultaneous drafts stay intact).
+    takeover(info) {
+      if (!active || ended || !okObj(info) || !seats.get(info.seat)?.lost) return false;
+      const p=pub.find(x=>x.seat===info.seat); if (!p || p.takeover) return false;
+      Object.assign(p,{name:String(info.name||'대타 AI').slice(0,40),characterId:typeof info.characterId==='string'?info.characterId:null,color:info.color||null,initial:info.initial||'AI',remote:false,takeover:true,originalName:String(info.originalName||p.name).slice(0,12)});
+      for(const g of seats.values())if(g.ok&&!g.lost&&g.started)send(g,'takeover',clone(p));
+      return true;
+    },
     // 상태가 바뀔 때마다(수를 적용한 직후) 부른다 → 손님마다 자기 자리 화면을 보낸다
     publish(state) { if (!active) return; last = clone(state); rev++; for (const seat of seats.keys()) push(seat); },
     // 손님이 둔 수: fn(seat, move) → 받아들이면 true(게임이 직접 적용하고 publish), 아니면 false(손님에게 reject)
@@ -127,6 +138,13 @@ export function makeNetGuest({ link, compat }) {
       if (!ok) return;
       if (m.kind === 'start' && okObj(p) && Number.isInteger(p.seat) && Array.isArray(p.players)) { if (!start) { start = clone(p); ev.emit('start', clone(start)); } }
       else if (m.kind === 'view' && okObj(p) && Number.isSafeInteger(p.rev) && p.rev >= rev && p.view != null) { rev = p.rev; view = p.view; ev.emit('view', clone(view), rev); }
+      else if (m.kind === 'takeover' && start && !lost && okObj(p) && Number.isInteger(p.seat) && p.seat!==start.seat && p.remote===false && p.takeover===true && typeof p.name==='string') {
+        const old=start.players.find(x=>x.seat===p.seat);
+        if(old?.remote && !old.takeover){
+          Object.assign(old,{name:p.name.slice(0,40),characterId:typeof p.characterId==='string'?p.characterId:null,color:p.color||null,initial:p.initial||'AI',remote:false,takeover:true,originalName:String(p.originalName||old.name).slice(0,12)});
+          ev.emit('takeover',clone(old));
+        }
+      }
       else if (m.kind === 'reject') ev.emit('reject');
       else if (m.kind === 'note' && okObj(p) && typeof p.type === 'string') ev.emit('note', p.type, p.data);
       else if (m.kind === 'end' && okObj(p) && okObj(p.result)) { if (!result) { result = clone(p.result); ev.emit('end', clone(result)); } }

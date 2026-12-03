@@ -197,6 +197,7 @@ if(host)offs.push(net.onMove((seat,move)=>{
  tryReveal();return true;
 }),net.on('lost',seat=>{
  if(dead||state.over||!draft)return;
+ state.players[seat].characterId=ctx.players[seat].characterId||null;
  if(!draft.has(seat))chooseBot(ctx.players[seat]);
  tryReveal();
 }));
