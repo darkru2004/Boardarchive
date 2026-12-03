@@ -116,14 +116,16 @@ export async function homeView(app, root) {
       h('div',{class:'ggrid',id:'allGrid'},...normal.map(catalogCard)),
       !normal.length?h('p',{class:'archive-empty'},'검색 조건에 맞는 게임이 없어요.'):null);
   }
-  if(resumes.size)wrap.append(heading('이어서 하기',`${resumes.size}개 저장된 게임`),
+  // Native details stays closed on every home render; saves are not modified.
+  if(resumes.size)wrap.append(h('details',{id:'resumeSection'},
+    h('summary',{class:'secH',style:'cursor:pointer'},h('h2',{style:'display:inline;margin:0'},'이어서 하기',h('small',{},`${resumes.size}개 저장된 게임`))),
     h('div',{class:'paper resumebox',id:'resumeList'},...[...resumes].map(([id,r])=>{
       const g=app.games.find(x=>x.id===id),d=r.data,rc=canResume(r,g);
       return h('div',{class:'row rsrow','data-g':id,style:'gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed #00000020'},
         h('div',{class:'grow'},h('b',{},plainName(g.name)),h('div',{class:'muted',style:'font-size:11px'},rc.ok?`${d.seats.length}인${d.state&&d.state.round?` · ${d.state.round}라운드`:''} · ${fmtDate(r.updatedAt)}`:'규칙이 바뀌어 이어할 수 없어요')),
         rc.ok?h('button',{class:'btn small go',onclick:()=>launchGame(app,g,d.seats,d.difficulty||null,r).catch(e=>toast('실행 오류: '+e.message))},'이어하기'):
         h('button',{class:'btn small',onclick:async()=>{await deleteCampaign(app.storage,id,AUTO_SLOT);toast('저장된 판을 지웠어요');app.render();}},'지우기'));
-    })));
+    }))));
   wrap.append(h('div',{class:'archive-tools'},h('div',{class:'archive-search-row'},search,modeButtons),chips,h('div',{class:'archive-bgg-controls'},sorting,weightFilter)),catalog);
   drawCatalog();
   root.append(wrap,layer);
