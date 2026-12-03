@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import game,{validate,restore,themeFor,artRef,artURL,EXTRA_CASES,initial as makeState,createAdultLock,verifyAdultLock,validAdultLock,isDocumentCard,mountTable,frameHole} from '../games/sealed.js';
+import game,{validate,restore,themeFor,artRef,artURL,EXTRA_CASES,initial as makeState,createAdultLock,verifyAdultLock,validAdultLock,isDocumentCard,mountTable,frameHole,recipeRequiresOrder,recipeMatches,taskText} from '../games/sealed.js';
 const initial=game.newGame();
 const checked=validate(initial.scenario);
 assert.equal(checked.ok,true);assert.equal(checked.states,49);assert.equal(checked.reachedCards,40);assert.equal(checked.dead,0);
@@ -158,3 +158,50 @@ assert(frameHole(syntheticAlpha,100,140));
 assert.equal(frameHole(new Uint8Array(100*140),100,140),null);
 assert.equal(frameHole(new Uint8Array(100*140).fill(255),100,140),null);
 console.log('SEALED v0.9.8 transparent aperture detection OK');
+
+// v0.9.9: actual player inputs, not just the canonical answer.
+function permutations(xs){return xs.length<2?[xs]:xs.flatMap((x,i)=>permutations(xs.filter((_,j)=>j!==i)).map(p=>[x,...p]));}
+let unordered=0,ordered=0,checkedPermutations=0;
+for(const sc of [game.newGame().scenario,...EXTRA_CASES]){
+ let s=makeState(sc);
+ while(!game.isOver(s)){
+  const m=game.legalMoves(s)[0];
+  if(m.type==='combine'){
+   const r=sc.recipes.find(x=>x.target===m.id),strict=recipeRequiresOrder(sc,r);
+   if(r.inputs.length>1){if(strict)ordered++;else unordered++;}
+   for(const inputs of permutations(m.inputs)){
+    const candidate=JSON.parse(JSON.stringify(s)),same=inputs.every((x,i)=>x===m.inputs[i]),expected=!strict||same;
+    assert.equal(game.applyMove(candidate,{...m,inputs}),expected,sc.id+'/'+m.id);
+    if(expected)assert.deepEqual(restore(JSON.parse(JSON.stringify(candidate))),candidate);
+    checkedPermutations++;
+   }
+   if(m.inputs.length>1){
+    const duplicate=JSON.parse(JSON.stringify(s));
+    assert.equal(game.applyMove(duplicate,{...m,inputs:m.inputs.map(()=>m.inputs[0])}),false);
+   }
+  }
+  assert(game.applyMove(s,m));
+ }
+}
+assert.equal(unordered,25);assert.equal(ordered,9);
+console.log('SEALED v0.9.9 unordered/ordered evidence:',unordered,ordered,'permutations:',checkedPermutations);
+// Reader actions are explicit: reading itself still does not mutate game state.
+const auditDoc=globalThis.document;
+try{for(const sc of [game.newGame().scenario,...EXTRA_CASES]){
+ const dialog={innerHTML:'',open:false,showModal(){this.open=true},close(){this.open=false}};
+ const root={dataset:{},style:{setProperty(){}},innerHTML:'',listeners:{},querySelector(k){return k==='.sl-dialog'?dialog:null},querySelectorAll(){return []},addEventListener(k,v){this.listeners[k]=v},remove(){}};
+ globalThis.document={createElement:()=>root};
+ const play=mountTable({replaceChildren(){}},{},sc);
+ const click=d=>root.listeners.click({target:{closest:()=>({dataset:d,disabled:false})}});
+ let before=play.getState(),id=sc.start[0];
+ click({act:'read-mode'});click({board:id});assert(dialog.open);assert(dialog.innerHTML.includes('data-reader-open="'+id+'"'));assert.deepEqual(play.getState(),before);
+ click({readerOpen:id});assert(!dialog.open);assert.equal(play.getState().history.length,before.history.length+1);
+ click({act:'read-mode'});
+ while(!play.getState().finished){
+  const m=game.legalMoves(play.getState())[0];
+  if(m.type==='open'){click({read:m.id});click({readerOpen:m.id});}
+  else{click({read:m.id});assert(dialog.innerHTML.includes('data-reader-select="'+m.id+'"'));click({readerSelect:m.id});const r=sc.recipes.find(x=>x.target===m.id);for(const id of (recipeRequiresOrder(sc,r)?m.inputs:[...m.inputs].reverse())){click({read:id});click({readerSelect:id});}click({act:'combine'});}
+ }
+ assert(root.innerHTML.includes('class="sl-end"'));assert(root.innerHTML.includes('sl-reader-body'));play.destroy();
+}}finally{if(auditDoc===undefined)delete globalThis.document;else globalThis.document=auditDoc;}
+console.log('SEALED v0.9.9 explicit reader actions: 4 full cases passed');
