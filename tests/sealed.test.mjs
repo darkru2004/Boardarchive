@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import game,{validate,restore,themeFor,artRef,artURL,EXTRA_CASES,initial as makeState,createAdultLock,verifyAdultLock,validAdultLock,isDocumentCard,mountTable} from '../games/sealed.js';
+import game,{validate,restore,themeFor,artRef,artURL,EXTRA_CASES,initial as makeState,createAdultLock,verifyAdultLock,validAdultLock,isDocumentCard,mountTable,frameHole} from '../games/sealed.js';
 const initial=game.newGame();
 const checked=validate(initial.scenario);
 assert.equal(checked.ok,true);assert.equal(checked.states,49);assert.equal(checked.reachedCards,40);assert.equal(checked.dead,0);
@@ -143,10 +143,18 @@ try{
  globalThis.document={createElement:()=>root};
  const play=mountTable({replaceChildren(){}},{artAt:()=>[data]},sc);
  assert(root.innerHTML.includes('v0.9.7: NOIR place-frame aperture'));
- assert(root.innerHTML.includes('[data-kind=place]>.sl-visual:has(>img.sl-art)'));
- assert(root.innerHTML.includes('clip-path:polygon(5.4% 0%'));
+ assert(root.innerHTML.includes('[data-kind=place]>.sl-visual>img'));
+ assert(root.innerHTML.includes('clip-path:var(--sl-window-mask,polygon(5.4% 0%'));
  assert(root.innerHTML.includes('data-kind="place"'));
- assert(root.innerHTML.includes('object-fit:cover;object-position:center'));
+ assert(root.innerHTML.includes('object-fit:cover'));
  play.destroy();
 }finally{if(apertureDocument===undefined)delete globalThis.document;else globalThis.document=apertureDocument;}
 console.log('SEALED v0.9.7 scoped aperture contract OK');
+
+// v0.9.8: transparent aperture must be separate from outer transparency.
+const syntheticAlpha=new Uint8Array(100*140).fill(255);
+for(let y=20;y<80;y++)for(let x=10;x<90;x++)syntheticAlpha[y*100+x]=0;
+assert(frameHole(syntheticAlpha,100,140));
+assert.equal(frameHole(new Uint8Array(100*140),100,140),null);
+assert.equal(frameHole(new Uint8Array(100*140).fill(255),100,140),null);
+console.log('SEALED v0.9.8 transparent aperture detection OK');
