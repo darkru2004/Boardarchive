@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {balancedSeats,measure,sensitivity,gameKind} from '../tools/ai-quality.mjs';
+const chars=Array.from({length:4},(_,i)=>({id:'bot'+i,name:'Bot '+i,traits:{skill:i+3},relations:[]}));
+const entry={id:'test',version:'1',players:{min:2,max:4}};
+const mod={meta:entry,newGame:()=>({done:false}),isOver:s=>s.done,currentSeat:()=>0,legalMoves:()=>['a','b'],botChoose:(s,t)=>({move:t.skill>=5?'a':'b'}),applyMove:s=>{s.done=true},result:()=>({ranking:[{seat:0,rank:1,score:8},{seat:1,rank:1,score:8}]})};
+const seats=balancedSeats(chars,2,3,1);
+assert.equal(seats.length,12);
+for(const c of chars)for(let i=0;i<2;i++)assert.equal(seats.filter(s=>s[i].characterId===c.id).length,3);
+assert.ok(seats.every(s=>new Set(s.map(p=>p.characterId)).size===2));
+const opts={count:2,blocks:3,seed:7};
+const a=measure(mod,entry,chars,opts);
+assert.deepEqual(a,measure(mod,entry,chars,opts));
+assert.equal(a.completed,12);assert.equal(a.failures.length,0);
+for(const s of Object.values(a.perCharacter)){assert.equal(s.played,6);assert.equal(s.winRate,.5);assert.equal(s.meanRank,1.5);assert.equal(s.rankPercentile,50);assert.equal(s.sampleStatus,'pilot');}
+const bad={...mod,botChoose:()=>({move:'illegal'})},b=measure(bad,entry,chars,opts);
+assert.equal(b.completed,0);assert.equal(b.failures.length,12);
+const coop={...entry,mode:'coop'},team=measure({...mod,result:()=>({coop:{won:true}})},coop,chars,opts);
+assert.equal(team.teamClearRate,1);assert.equal(team.perCharacter,null);
+assert.equal(gameKind(entry,1),'solo');
+const p=sensitivity(mod,entry,chars,{count:2,games:40,maxSamples:10,seed:8});
+assert.ok(p.sampled>0);assert.equal(p.comparisons.skill.rate,1);assert.equal(p.comparisons.risk.rate,0);
+console.log('AI quality: balanced seats, reproducibility, ties, failures, coop isolation and probes passed');
