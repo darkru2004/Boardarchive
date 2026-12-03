@@ -1,6 +1,6 @@
-// PATCHWORK · Boardarchive v0.2.1. Rules and numerical tile geometry; no original media.
+// PATCHWORK · Boardarchive v0.3.0. Rules and numerical tile geometry; no original media.
 function makePatchwork(){
-const meta={id:'patchwork',name:'패치워크',version:'0.2.1',players:{min:2,max:2},minutes:30,campaign:null,autosave:{schema:1}};
+const meta={id:'patchwork',name:'패치워크',version:'0.3.0',players:{min:2,max:2},minutes:30,campaign:null,autosave:{schema:1},net:{guests:1}};
 const costs=[2,1,3,2,3,2,1,0,6,4,2,1,3,7,3,7,3,2,4,5,2,5,10,5,10,1,4,7,10,1,2,7,8],times=[1,3,1,2,2,2,4,3,5,2,2,5,3,1,4,4,6,1,6,4,3,3,3,5,5,2,2,2,4,2,3,6,6],incomes=[0,0,0,0,1,0,1,1,2,0,0,1,1,1,1,2,2,0,2,2,0,1,2,2,3,0,1,2,3,0,1,3,3];
 const raw=['00 10','01 10 11','01 10 11','00 10 20','01 10 11 20','00 10 20 11 21','10 11 12 13 14 02 22','01 10 11 12 21 31','00 01 10 11','00 10 20 11 21 31','10 01 11 21','00 30 01 11 21 31','00 10 20 30','00 01 02 03 04','00 10 20 30 21','00 10 20 30 21 11','10 20 01 11 12 22','20 01 11 21 31 12','20 01 11 21','10 01 11 21 12','00 10 20 11 02 12 22','10 20 01 11 21 31 12 22','30 01 11 21 31','20 01 11 21 22','00 10 01 11 21 31','00 01 11 21 31 32','00 10 20 21','30 01 11 21 31 32','00 10 11 21 22','00 10 11 02 12','20 30 01 11 21','10 01 11 02','20 01 11 21 02 12'];
 const END=53,PAY=[5,11,17,23,29,35,41,47,53],LEATHER=[20,26,32,44,50],FULL=(1n<<81n)-1n;
@@ -50,6 +50,19 @@ function snapAnchor(px,py,left,top,stepX,stepY,w,h){
   if(px<left||px>left+9*stepX||py<top||py>top+9*stepY)return null;
   return {x:Math.round((px-left)/stepX-w/2),y:Math.round((py-top)/stepY-h/2)};
 }
+// All Patchwork information is public: both quilts, resources, market order, markers.
+function viewFor(s,seat){return copy(s)}
+function remoteMoveOK(s,seat,m){
+  if(!s||s.done||seat!==s.turn||!m||typeof m!=='object'||Array.isArray(m))return false;
+  const keys=m.kind==='pass'?['kind']:m.kind==='leather'?['kind','x','y']:m.kind==='buy'?['kind','id','o','x','y']:null;
+  if(!keys||Object.keys(m).length!==keys.length||!keys.every(k=>Object.hasOwn(m,k)))return false;
+  if(keys.some(k=>k!=='kind'&&!Number.isInteger(m[k])))return false;
+  if(m.kind==='pass')return !s.pending&&s.players[seat].time<END;
+  if(m.x<0||m.x>8||m.y<0||m.y>8)return false;
+  if(m.kind==='leather')return !!s.pending&&!(board(s.players[seat])&bit(m.x,m.y));
+  if(s.pending||m.id<0||m.id>=33||!s.market.slice(0,3).includes(m.id))return false;
+  const t=tiles[m.id],p=s.players[seat];return p.cash>=t.cost&&t.placements.some(q=>q.o===m.o&&q.x===m.x&&q.y===m.y&&!(q.mask&board(p)));
+}
 function mount(container,ctx){let root=document.createElement('div');root.className='g-patchwork';container.append(root);let style=document.createElement('style');style.textContent=`
 .g-patchwork{font-family:var(--fk),system-ui;color:#352c25;background:#e8dfcf;min-height:calc(100dvh - 75px);padding:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.85fr) minmax(0,1fr);grid-template-areas:"status status status" "me market other" "log log log";gap:12px;align-content:start;align-items:start}
 .g-patchwork *{box-sizing:border-box}.g-patchwork .pw-panel{background:#fff9ed;border:1px solid #c9bba8;border-radius:12px;padding:12px;min-width:0;box-shadow:0 2px 6px #432e1b18}
@@ -92,7 +105,8 @@ function mount(container,ctx){let root=document.createElement('div');root.classN
 @media(min-width:1000px){.g-patchwork .pw-patch{--pw-shape-limit:100px}}
 @media(max-width:760px){.g-patchwork .pw-patch{--pw-shape-limit:44px}.g-patchwork .pw-mini{--pw-shape-limit:32px}}
 `;root.append(style);root.insertAdjacentHTML('beforeend','<div class="pw-panel pw-status" data-pw="status"></div><section class="pw-panel pw-me" data-pw="me"></section><section class="pw-panel pw-market"><h3>시간 트랙</h3><div class="pw-track" data-pw="track"></div><div class="pw-small">● 청록: 내 말 · ● 갈색: 상대 · 초록: 수입 · 갈색: 가죽</div><h3 style="margin-top:8px">구매 가능 조각</h3><div class="pw-patches" data-pw="patches"></div><div class="pw-hint" data-pw="hint"></div><div class="pw-controls"><button class="pw-btn" data-act="rotate">↻ 회전</button><button class="pw-btn" data-act="flip">⇄ 반전</button><button class="pw-btn pw-primary" data-act="confirm">배치 확정</button></div><button class="pw-btn pw-pass" data-act="pass">전진</button><details data-pw="details"><summary>전체 시장</summary><div class="pw-all" data-pw="all"></div></details></section><section class="pw-panel pw-other" data-pw="other"></section><section class="pw-panel pw-log"><h3>게임 기록</h3><div class="pw-logs" data-pw="logs"></div><details><summary>규칙 요약</summary><p>시간이 뒤인 사람이 행동하며 같은 위치라면 방금 이동한 사람이 다시 행동한다. 조각 3개 중 구매하거나 상대보다 한 칸 앞까지 전진해 단추를 받는다. 수입 칸을 지나면 생산량만큼 단추를 받고, 가죽은 즉시 배치한다. 처음 7×7 완성은 +7점. 마지막에는 단추 − 빈칸×2 + 보너스로 계산한다.</p></details></section>');
-const controls=root.querySelector('.pw-controls');let s=ctx.resumeState||newGame({players:ctx.players,rng:ctx.rng}),me=ctx.players.find(p=>p.human)?.seat??0,sel=null,ori=0,pos=null,dead=false,finished=false,timer=null,line='',expanded=false;const $=x=>root.querySelector('[data-pw="'+x+'"]'),btn=x=>root.querySelector('[data-act="'+x+'"]'),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),name=i=>ctx.players[i]?.name||`${i+1}P`,human=()=>s.turn===me&&!s.done;
+const net=ctx.net||null,host=net?.role==='host',guest=net?.role==='guest',offs=[];let waiting=false,lost=!!(guest&&net.lost),lastRev=-1,endRes=null;const remote=seat=>host&&net.isRemote(seat);
+const controls=root.querySelector('.pw-controls');let s=guest?net.view:(ctx.resumeState||newGame({players:ctx.players,rng:ctx.rng})),me=guest?net.seat:(ctx.players.find(p=>p.human)?.seat??0),sel=null,ori=0,pos=null,dead=false,finished=false,timer=null,line='',expanded=false;const $=x=>root.querySelector('[data-pw="'+x+'"]'),btn=x=>root.querySelector('[data-act="'+x+'"]'),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),name=i=>ctx.players[i]?.name||`${i+1}P`,human=()=>!!s&&!dead&&!finished&&!waiting&&!lost&&s.turn===me&&!s.done;
 const art=(g,i=0)=>(ctx.artAt?.(g)||ctx.art?.(g)||[])[i],safeArt=u=>typeof u==='string'&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u)?u:'';
 // Store each texture once on the root rather than repeating large data URLs in every cell.
 const textureKey=id=>id===33?'--pw-leather':'--pw-fabric-'+(id%12);
@@ -111,18 +125,45 @@ function paintPreview(){const el=$('me').querySelector('.pw-board');if(!el)retur
 const ghost=new Set();if(active){el.style.setProperty('--pw-preview-color',color(sel));el.style.setProperty('--pw-preview-tex',textureVar(sel));for(const [x,y] of tiles[sel].variants[ori].cells){const X=pos.x+x,Y=pos.y+y;if(X>=0&&X<9&&Y>=0&&Y<9)ghost.add(Y*9+X)}}
 el.querySelectorAll('.pw-cell').forEach(cell=>{const has=ghost.has(+cell.dataset.cell);cell.classList.toggle('pw-ghost',has&&yes);cell.classList.toggle('pw-bad',has&&!yes)});
 btn('confirm').disabled=!yes;
-$('hint').textContent=!human()?'상대 행동 중':s.pending?(pos?(yes?'가죽 배치 가능':'빈칸에 놓아 줘.'):'가죽 조각을 끌거나 빈칸을 선택해.'):sel===null?'조각을 끌어 놓거나 선택 후 배치해.':pos?(yes?'배치 가능 · 확정':'겹치거나 보드 밖이야.'):'보드에 놓을 위치를 선택해.';
+$('hint').textContent=lost?'연결이 끊겼어. 나가기를 눌러 줘.':waiting?'방장 확인 대기 중…':!human()?'상대 행동 중':s.pending?(pos?(yes?'가죽 배치 가능':'빈칸에 놓아 줘.'):'가죽 조각을 끌거나 빈칸을 선택해.'):sel===null?'조각을 끌어 놓거나 선택 후 배치해.':pos?(yes?'배치 가능 · 확정':'겹치거나 보드 밖이야.'):'보드에 놓을 위치를 선택해.';
 }
-function render(){if(dead)return;if(human()&&s.pending&&sel!==33){sel=33;ori=0;pos=null}let p=s.players[s.turn];$('status').innerHTML=`<span>${s.done?'게임 종료':esc(name(s.turn))+' 차례'}${s.pending?' · 가죽 '+s.pending+'개':''}</span><span>${s.bonus<0?'7×7 보너스 미획득':esc(name(s.bonus))+' +7'}</span>`;drawBoard(me,$('me'));drawBoard(1-me,$('other'));
+function render(){if(dead||!s)return;if(human()&&s.pending&&sel!==33){sel=33;ori=0;pos=null}let p=s.players[s.turn];$('status').innerHTML=`<span>${s.done?'게임 종료':esc(name(s.turn))+' 차례'}${host&&remote(s.turn)?' · 손님 대기':''}${host&&net.isLost?.(1-me)?' · 연결 종료 / AI 인계':''}${guest&&waiting?' · 전송 중':''}${guest&&lost?' · 연결 종료':''}${s.pending?' · 가죽 '+s.pending+'개':''}</span><span>${s.bonus<0?'7×7 보너스 미획득':esc(name(s.bonus))+' +7'}</span>`;drawBoard(me,$('me'));drawBoard(1-me,$('other'));
 $('track').innerHTML=Array.from({length:54},(_,k)=>`<div class="pw-step ${PAY.includes(k)?'pw-pay':''} ${s.leather.includes(k)?'pw-leather':''}">${k}${s.players.map((a,i)=>a.time===k?`<i class="pw-marker pw-${i===me?0:1}"></i>`:'').join('')}</div>`).join('');
 $('patches').innerHTML=(human()&&s.pending)?`<button class="pw-btn pw-patch pw-selected" data-pick="33">${icon(tiles[33])}<small>가죽 ${s.pending}개</small><small>즉시 배치</small></button>`:s.market.slice(0,3).map(id=>{let t=tiles[id],ok=human()&&!s.pending&&p.cash>=t.cost&&t.placements.some(q=>!(q.mask&board(p)));return `<button class="pw-btn pw-patch ${sel===id?'pw-selected':''}" data-pick="${id}" ${ok?'':'disabled'}>${icon(t,sel===id?ori:0)}<small>단추 ${t.cost} · 시간 ${t.time}</small><small>수입 +${t.income}</small></button>`}).join('');
 paintPreview();
 btn('rotate').disabled=btn('flip').disabled=!human()||sel===null||sel===33;btn('confirm').disabled=!human()||!valid();btn('pass').disabled=!human()||!!s.pending;btn('pass').textContent=`전진 · 단추 +${Math.max(0,Math.min(53,s.players[1-s.turn].time+1)-p.time)}`;
 $('details').querySelector('summary').textContent=`전체 시장 (${s.market.length}개 · 순서대로)`;if($('details').open)$('all').innerHTML=s.market.map((id,j)=>`<div class="pw-mini">${j+1}. ${icon(tiles[id])}${tiles[id].cost}/${tiles[id].time}/+${tiles[id].income}</div>`).join('');
 $('logs').innerHTML=s.logs.slice(-12).reverse().map(l=>`<div>${esc(l)}</div>`).join('')}
-function save(){if(!s.done)ctx.autosave?.(copy(s))}
-function act(a,ai=false){if(dead||finished)return false;const seat=s.turn,oldBonus=s.bonus,oldCash=s.players[seat].cash;if(!applyMove(s,a))return false;if(ai&&s.bonus!==oldBonus&&s.bonus===seat){const l=ctx.say?.(seat,'good');if(typeof l==='string')line=l;}else if(ai&&a.kind==='pass'&&s.players[seat].cash-oldCash>=5){const l=ctx.say?.(seat,'good');if(typeof l==='string')line=l;}sel=null;ori=0;pos=null;effect(a.kind==='pass'?'gain':'place',{to:root.querySelector(ai?'.pw-other':'.pw-me'),mine:!ai});if(s.bonus!==oldBonus)effect('score',{mine:!ai});save();render();schedule();return true}
-function schedule(){clearTimeout(timer);if(dead||finished)return;if(s.done){finished=true;ctx.clearAutosave?.();effect(result(s).ranking.find(x=>x.seat===me).rank===1?'win':'lose');ctx.finish?.(result(s));return}if(human())return;timer=setTimeout(()=>{if(dead)return;let p=ctx.players[s.turn],ch=mod.botChoose(s,p.traits||{},ctx.rng,{seat:s.turn,rivalSeats:p.rivalSeats,allySeats:p.allySeats});if(!act(ch.move,true)){$('hint').textContent='AI 합법 수 오류';}},ctx.delay?.(330)??330)}
+function save(){if(!net&&!s.done)ctx.autosave?.(copy(s))}
+function resetSelection(){sel=null;ori=0;pos=null;}
+function finishGame(r){if(dead||finished||!r)return;finished=true;if(!net)ctx.clearAutosave?.();effect(r.ranking.find(x=>x.seat===me)?.rank===1?'win':'lose');if(host)net.end(r);ctx.finish?.(r);}
+function act(a,ai=false,fromRemote=false){
+  if(dead||finished||!s)return false;
+  if(guest){
+    if(!human()||!remoteMoveOK(s,me,a))return false;
+    waiting=true;resetSelection();render();
+    if(!net.move(a)){waiting=false;render();$('hint').textContent='행동을 보내지 못했어.';return false;}
+    return true;
+  }
+  const seat=s.turn;
+  if(fromRemote?(!remote(seat)||!remoteMoveOK(s,seat,a)):ai?(seat===me||remote(seat)):!human())return false;
+  const oldBonus=s.bonus,oldCash=s.players[seat].cash;
+  if(!applyMove(s,a))return false;
+  if(ai&&!ctx.players[seat]?.remote&&(s.bonus!==oldBonus&&s.bonus===seat||a.kind==='pass'&&s.players[seat].cash-oldCash>=5)){
+    const l=ctx.say?.(seat,'good');if(typeof l==='string'){line=l;if(host)net.note('say',{seat,t:l});}
+  }
+  resetSelection();const scene=a.kind==='pass'?'gain':'place';const mine=seat===me;
+  effect(scene,{to:root.querySelector(mine?'.pw-me':'.pw-other'),mine});if(s.bonus!==oldBonus)effect('score',{mine});
+  save();if(host){net.publish(s);net.note('action',{seat,kind:a.kind,bonus:s.bonus!==oldBonus});}
+  render();schedule();return true;
+}
+function schedule(){
+  clearTimeout(timer);timer=null;if(dead||finished||!s)return;
+  if(guest){if(endRes)finishGame(endRes);return}
+  if(s.done){finishGame(result(s));return}
+  if(human()||remote(s.turn))return;
+  const seat=s.turn;timer=setTimeout(()=>{timer=null;if(dead||finished||s.done||s.turn!==seat||remote(seat))return;const p=ctx.players[seat];const ch=mod.botChoose(s,p.traits||{},ctx.rng,{seat,rivalSeats:p.rivalSeats,allySeats:p.allySeats});if(!act(ch.move,true))$('hint').textContent='AI 합법 수 오류';},ctx.delay?.(330)??330);
+}
 // Stable root capture: never replace the market or board DOM during a drag.
 let drag=null,dragFrame=0,noClickUntil=0;
 const patchBox=$('patches');
@@ -162,7 +203,25 @@ const onUp=e=>dragEnd(false,e),onCancel=e=>dragEnd(true,e),onLost=e=>{if(e.targe
 patchBox.addEventListener('pointerdown',dragStart);
 window.addEventListener('pointermove',dragMove,{passive:false});window.addEventListener('pointerup',onUp);window.addEventListener('pointercancel',onCancel);window.addEventListener('blur',onBlur);root.addEventListener('lostpointercapture',onLost);
 root.addEventListener('click',e=>{if(drag?.on||performance.now()<noClickUntil)return;let el=e.target.closest('button');if(!el||el.disabled)return;let a=el.dataset.act;if(a==='expand'){expanded=!expanded;render();return}if(!human())return;if(el.dataset.pick!==undefined){const id=+el.dataset.pick;if(sel!==id){sel=id;ori=0;}pos=null;render();return}if(el.dataset.cell!==undefined&&+el.dataset.seat===me&&sel!==null){let k=+el.dataset.cell;pos={x:k%9,y:Math.floor(k/9)};render();return}if(a==='rotate'||a==='flip'){let t=tiles[sel],v=(a==='rotate'?rot:flip)(t.variants[ori].cells);ori=t.variants.findIndex(q=>String(q.cells)===String(v));render()}if(a==='confirm'&&valid())act(sel===33?{kind:'leather',...pos}:{kind:'buy',id:sel,o:ori,...pos});if(a==='pass')act({kind:'pass'})});
-$('details').addEventListener('toggle',()=>{if($('details').open&&!drag?.on)render()});save();render();schedule();return {destroy(){dead=true;clearTimeout(timer);if(dragFrame)cancelAnimationFrame(dragFrame);dragFrame=0;const d=drag;drag=null;if(d){try{if(root.hasPointerCapture(d.id))root.releasePointerCapture(d.id)}catch{}d.node?.remove()}window.removeEventListener('pointermove',dragMove);window.removeEventListener('pointerup',onUp);window.removeEventListener('pointercancel',onCancel);window.removeEventListener('blur',onBlur);root.remove()}}}
-const mod={meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,snapAnchor};return mod
+$('details').addEventListener('toggle',()=>{if($('details').open&&!drag?.on)render()});
+function cancelInteraction(){if(drag)dragEnd(true);resetSelection();}
+function receiveView(v,rev){
+  if(dead||finished||!v||!Number.isInteger(rev)||rev<=lastRev)return;
+  cancelInteraction();lastRev=rev;s=v;waiting=false;me=net.seat;render();schedule();
+}
+if(host){
+  offs.push(net.onMove((seat,m)=>{if(dead||finished||!remote(seat)||!remoteMoveOK(s,seat,m))return false;return act(m,false,true)}));
+  offs.push(net.on('lost',()=>{if(dead||finished)return;render();schedule()}));
+  net.publish(s);
+}
+if(guest){
+  offs.push(net.on('view',receiveView),net.on('reject',()=>{if(dead||finished)return;waiting=false;cancelInteraction();render();$('hint').textContent='행동이 거절됐어. 다시 선택해 줘.';}),
+    net.on('note',(type,d)=>{if(dead||finished||!d)return;if(type==='say'&&d.seat!==me&&typeof d.t==='string'){line=d.t;const speech=$('other').querySelector('.pw-speech');if(speech)speech.textContent=line;}
+      if(type==='action'&&Number.isInteger(d.seat)){const mine=d.seat===me;effect(d.kind==='pass'?'gain':'place',{to:root.querySelector(mine?'.pw-me':'.pw-other'),mine});if(d.bonus)effect('score',{mine});}}),
+    net.on('end',r=>{endRes=r;finishGame(r)}),net.on('lost',()=>{if(dead||finished)return;lost=true;waiting=false;cancelInteraction();render();if(!s)$('status').textContent='연결이 끊겼어.';}));
+  if(s)receiveView(s,net.rev);else $('status').textContent='방장 화면을 기다리는 중…';
+}else{save();render();schedule();}
+return {destroy(){dead=true;offs.forEach(off=>off());clearTimeout(timer);if(dragFrame)cancelAnimationFrame(dragFrame);dragFrame=0;const d=drag;drag=null;if(d){try{if(root.hasPointerCapture(d.id))root.releasePointerCapture(d.id)}catch{}d.node?.remove()}window.removeEventListener('pointermove',dragMove);window.removeEventListener('pointerup',onUp);window.removeEventListener('pointercancel',onCancel);window.removeEventListener('blur',onBlur);root.remove()}}}
+const mod={meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,snapAnchor,viewFor,remoteMoveOK};return mod
 }
 const mod=makePatchwork(); export default mod;
