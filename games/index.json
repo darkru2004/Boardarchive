@@ -4275,14 +4275,14 @@
       "id": "qwixx",
       "file": "qwixx.js",
       "name": "퀵스",
-      "version": "0.6.0",
-      "compatVersion": 3,
+      "version": "0.7.0",
+      "compatVersion": 4,
       "players": {
         "min": 2,
         "max": 5
       },
       "minutes": 15,
-      "desc": "기본판 · Mixx 색상/숫자 · Big Points · Double A/B. 주사위 합으로 점수판을 채우세요.",
+      "desc": "기본판 · Mixx · Big Points · Double · Bonus · X-Change · Connected 재구성. 11개 모드.",
       "theme": {
         "accent": "#e9bb42",
         "table": "#213949",
