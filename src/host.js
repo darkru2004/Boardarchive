@@ -71,7 +71,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
 
   const bgm = makeBgm(app, entry.id);
   loadScope(app, entry.id).catch(() => {});   // 이 게임의 소리 파일을 미리 풀어 둔다(공용은 앱 시작 때 풀어 둠)
-  const leave = () => { bgm.destroy(); if (netHost) netHost.close(); if (instance && instance.destroy) instance.destroy(); document.body.classList.remove('playing'); return app.goHome(); };
+  const leave = () => { bgm.destroy(); if (netHost) netHost.close(); if(net?.onlineRoom){try{if(net.onlineRoom.ready)net.onlineRoom.end();}catch{}net.onlineRoom.close();} if (instance && instance.destroy) instance.destroy(); document.body.classList.remove('playing'); return app.goHome(); };
 
   let strings = {}; try { strings = await loadText(app.storage, entry.id); } catch { /* 없으면 대체 문장 */ }
   const dialoguePack = await loadDialoguePack(entry, app.characters.map(c => c.id));
@@ -172,7 +172,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
     if (!confirmExit) { confirmExit = true; exitBtn.textContent = '정말 나갈까요?'; setTimeout(() => { confirmExit = false; exitBtn.textContent = '나가기'; }, 3000); return; }
     leave();
   } }, '나가기');
-  root.append(h('div', { class: 'gamebar' }, h('div', { class: 'brand', style: 'font-size:28px' }, entry.name.replace(/\s*\(.*\)\s*$/, ''), h('small', {}, `${players.length}인 · Wi-Fi 손님`)), h('div', { class: 'row', style: 'gap:6px' }, exitBtn)), gameRoot);
+  root.append(h('div', { class: 'gamebar' }, h('div', { class: 'brand', style: 'font-size:28px' }, entry.name.replace(/\s*\(.*\)\s*$/, ''), h('small', {}, `${players.length}인 · ${link?.transport==='online'?'온라인':'Wi-Fi'} 손님`)), h('div', { class: 'row', style: 'gap:6px' }, exitBtn)), gameRoot);
   const ctx = guestCtx({
     session, entry, players, fast: app.fast,
     fx: makeFx({ fast: app.fast, game: entry.id }),
