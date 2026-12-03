@@ -289,6 +289,7 @@ export async function settingsView(app, root) {
     h('div', { style: 'margin-top:8px' }, fxControls()),
     h('div', { class: 'muted', style: 'margin-top:6px' }, '카드·칩·타일이 날아가는 움직임, 효과음, 폰 진동. 진동은 안드로이드에서만 동작해요.'),
     h('div', { class: 'row', style: 'margin-top:8px' }, h('a', { class: 'btn small go', id: 'fxLabLink', href: '#/fxlab' }, '연출 시험장 열기'))));
+  P.general.append(h('h2', {}, 'UI LAB', h('small', {}, '공용 UI 시험장')), h('div', {class:'paper',id:'uiLabGeneral'}, h('p', {}, 'CLASSIC 등 공용 테마 미리보기, 이미지 설치 및 게임별 적용.'), h('a',{class:'btn go',id:'uiLabGeneralLink',href:'#/uilab'},'UI LAB 열기')));
   P.general.append(h('h2', {}, 'Sound', h('small', {}, '소리')), soundCard(app, app.games, plainName));
   P.general.append(h('div', { class: 'muted', id: 'appBuild', style: 'font-size:11px;margin:10px 4px;text-align:right' }, app.build ? `앱 버전 ${app.build.at || ''} · ${app.build.build}` : '앱 버전 확인 중(새로 열면 표시)'));
   // 홈 화면: 자주 하는 게임 + 게임 타이틀 이미지

@@ -7,9 +7,9 @@ import { loadSkins } from './skin.js';
 import { h, toast } from './ui.js';
 import { applyAlbumFonts } from './fontkit.js';
 import { fxLabView } from './fxlab.js';
-import { uiLabView } from './ui-lab.js';
+import { uiLabView } from './ui-lab.js?v=uilab-20261204b';
 import { loadUiKitPrefs } from './ui-kit.js';
-import { homeView, dexView, recordsView, gameRecordsView, settingsView, setupPanel } from './views.js';
+import { homeView, dexView, recordsView, gameRecordsView, settingsView, setupPanel } from './views.js?v=uilab-20261204b';
 
 const ARCHIVE_ART = ['logo-wide','logo-emblem','banner-pc','banner-mobile','bg-main','texture-panel','icon-play','icon-album','icon-record','icon-settings','medal-bronze','medal-silver','medal-gold','medal-locked','frame-game','frame-favorite','loading-pc','loading-mobile'];
 function applyArchiveArt(app) {
@@ -56,6 +56,7 @@ const app = {
     app.tab = ['fxlab','uilab'].includes(tab) ? 'settings' : ['home', 'dex', 'records', 'settings'].includes(tab) ? tab : 'home';   // 연출 시험장은 설정 아래 화면
     root.classList.add('archive-'+app.tab);
     if(tab==='fxlab')root.classList.add('archive-fxlab');
+    if(tab==='uilab')root.classList.add('archive-uilab');
     try {
       if (tab === 'fxlab') await fxLabView(app, root);
       else if (tab === 'uilab') await uiLabView(app, root);

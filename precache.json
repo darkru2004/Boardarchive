@@ -1,5 +1,5 @@
 {
- "build": "uik-classic-rc1-5c2de21",
+ "build": "uilab-20261204b-fd70f05",
  "at": "2026-12-04",
  "files": [
   "./",
@@ -104,6 +104,10 @@
   "core/dice-sync.js",
   "src/dice.js",
   "src/dice-fx.js",
-  "src/dice-presenter.js"
+  "src/dice-presenter.js",
+  "src/app.js?v=uilab-20261204b",
+  "src/views.js?v=uilab-20261204b",
+  "src/ui-lab.js?v=uilab-20261204b",
+  "src/ui-kit.css?v=uilab-20261204b"
  ]
 }

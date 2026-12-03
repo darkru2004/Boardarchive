@@ -25,7 +25,7 @@ self.addEventListener('fetch', e => {
     const c = await caches.open(CACHE);
     try {
       // no-cache: 브라우저 HTTP 캐시(최대 10분)를 건너뛰고 서버에 바뀌었는지 물어본다(안 바뀌었으면 304로 가볍게).
-      const res = await fetch(req, req.mode === 'navigate' ? undefined : { cache: 'no-cache' });
+      const res = await fetch(req, { cache: 'no-cache' });
       if (res.ok) c.put(req, res.clone());
       return res;
     } catch {
