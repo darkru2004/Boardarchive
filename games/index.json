@@ -8,7 +8,8 @@
       "name": "노땡스!",
       "version": "2.2.1",
       "net": {
-        "guests": 1
+        "guests": 1,
+        "multiGuests": 3
       },
       "compatVersion": 2,
       "players": {
