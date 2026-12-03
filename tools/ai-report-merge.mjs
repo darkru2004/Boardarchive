@@ -5,7 +5,7 @@ const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0);
 export function mergeReports(inputs){
  check(Array.isArray(inputs)&&inputs.length>=2,'at least two independent batches required');
  const first=inputs[0],r=first.report,source=first.source;
- check(source&&['gameSha','charactersSha','qualitySha','dataVersion'].every(k=>source[k]!=null),'missing source fingerprint');
+ check(source&&source.dataVersion!=null&&([ 'gameSha','charactersSha','qualitySha' ].every(k=>typeof source[k]==='string'&&source[k])||['gameHash','charactersHash','qualityHash','runnerHash'].every(k=>typeof source[k]==='string'&&source[k])),'missing source fingerprint');
  check(r?.kind==='competitive'&&r.perCharacter,'ordinary competitive reports only');
  const ids=Object.keys(r.perCharacter).sort(),seeds=new Set();
  for(const x of inputs){
