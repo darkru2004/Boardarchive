@@ -4943,6 +4943,779 @@
       "net": {
         "guests": 3
       }
+    },
+    {
+      "id": "mint-delivery",
+      "retired": false,
+      "file": "mint-delivery.js",
+      "name": "민트 딜리버리",
+      "version": "0.3.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 1,
+        "max": 5
+      },
+      "minutes": 25,
+      "desc": "민트 사탕을 상차하고 주문을 받아 배송하는 물류 경로 게임. 원작 공장 솔로와 일반 2~5인 모드.",
+      "theme": {
+        "accent": "#9fce9c",
+        "table": "#1f604d",
+        "table2": "#154838",
+        "glyph": "MINT"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "truck-blue",
+            "label": "truck-blue",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "truck-green",
+            "label": "truck-green",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "truck-purple",
+            "label": "truck-purple",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "truck-black",
+            "label": "truck-black",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "truck-red",
+            "label": "truck-red",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "mint-classic",
+            "label": "mint-classic",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "mint-sugarfree",
+            "label": "mint-sugarfree",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "mint-cinnamon",
+            "label": "mint-cinnamon",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "bg-standard",
+            "label": "bg-standard",
+            "w": 1280,
+            "h": 1280,
+            "max": 1
+          },
+          {
+            "id": "bg-solo",
+            "label": "bg-solo",
+            "w": 1280,
+            "h": 1280,
+            "max": 1
+          },
+          {
+            "id": "map-normal-b",
+            "label": "map-normal-B",
+            "w": 528,
+            "h": 321,
+            "max": 1
+          },
+          {
+            "id": "map-normal-s",
+            "label": "map-normal-S",
+            "w": 530,
+            "h": 321,
+            "max": 1
+          },
+          {
+            "id": "map-normal-r",
+            "label": "map-normal-R",
+            "w": 528,
+            "h": 321,
+            "max": 1
+          },
+          {
+            "id": "map-normal-n",
+            "label": "map-normal-N",
+            "w": 530,
+            "h": 321,
+            "max": 1
+          },
+          {
+            "id": "map-normal-o",
+            "label": "map-normal-O",
+            "w": 528,
+            "h": 319,
+            "max": 1
+          },
+          {
+            "id": "map-normal-e",
+            "label": "map-normal-E",
+            "w": 530,
+            "h": 319,
+            "max": 1
+          },
+          {
+            "id": "map-normal-g",
+            "label": "map-normal-G",
+            "w": 528,
+            "h": 308,
+            "max": 1
+          },
+          {
+            "id": "map-normal-w",
+            "label": "map-normal-W",
+            "w": 530,
+            "h": 308,
+            "max": 1
+          },
+          {
+            "id": "map-normal-m",
+            "label": "map-normal-M",
+            "w": 530,
+            "h": 321,
+            "max": 1
+          },
+          {
+            "id": "map-solo-a",
+            "label": "map-solo-A",
+            "w": 528,
+            "h": 321,
+            "max": 1
+          },
+          {
+            "id": "map-solo-bg",
+            "label": "map-solo-BG",
+            "w": 530,
+            "h": 321,
+            "max": 1
+          },
+          {
+            "id": "map-solo-d",
+            "label": "map-solo-D",
+            "w": 528,
+            "h": 321,
+            "max": 1
+          },
+          {
+            "id": "map-solo-ro",
+            "label": "map-solo-RO",
+            "w": 530,
+            "h": 321,
+            "max": 1
+          },
+          {
+            "id": "map-solo-jr-h",
+            "label": "map-solo-JR-H",
+            "w": 528,
+            "h": 319,
+            "max": 1
+          },
+          {
+            "id": "map-solo-east-belt",
+            "label": "map-solo-east-belt",
+            "w": 530,
+            "h": 319,
+            "max": 1
+          },
+          {
+            "id": "map-solo-jl-l",
+            "label": "map-solo-JL-L",
+            "w": 528,
+            "h": 308,
+            "max": 1
+          },
+          {
+            "id": "map-solo-west-belt",
+            "label": "map-solo-west-belt",
+            "w": 530,
+            "h": 308,
+            "max": 1
+          },
+          {
+            "id": "map-solo-j",
+            "label": "map-solo-J",
+            "w": 528,
+            "h": 321,
+            "max": 1
+          },
+          {
+            "id": "truck-card-blue",
+            "label": "truck-card-blue",
+            "w": 528,
+            "h": 321,
+            "max": 1
+          },
+          {
+            "id": "truck-card-green",
+            "label": "truck-card-green",
+            "w": 528,
+            "h": 321,
+            "max": 1
+          },
+          {
+            "id": "truck-card-purple",
+            "label": "truck-card-purple",
+            "w": 530,
+            "h": 321,
+            "max": 1
+          },
+          {
+            "id": "truck-card-black",
+            "label": "truck-card-black",
+            "w": 528,
+            "h": 319,
+            "max": 1
+          },
+          {
+            "id": "truck-card-red",
+            "label": "truck-card-red",
+            "w": 528,
+            "h": 308,
+            "max": 1
+          },
+          {
+            "id": "ai-derek",
+            "label": "ai-Derek",
+            "w": 321,
+            "h": 530,
+            "max": 1
+          },
+          {
+            "id": "ai-justin",
+            "label": "ai-Justin",
+            "w": 321,
+            "h": 530,
+            "max": 1
+          },
+          {
+            "id": "ai-auri",
+            "label": "ai-Auri",
+            "w": 319,
+            "h": 530,
+            "max": 1
+          },
+          {
+            "id": "ai-mel",
+            "label": "ai-Mel",
+            "w": 308,
+            "h": 530,
+            "max": 1
+          },
+          {
+            "id": "ai-sonic",
+            "label": "ai-Sonic",
+            "w": 321,
+            "h": 528,
+            "max": 1
+          },
+          {
+            "id": "order-g3",
+            "label": "order-G3",
+            "w": 320,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "order-g10",
+            "label": "order-G10",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-g5",
+            "label": "order-G5",
+            "w": 321,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-g4",
+            "label": "order-G4",
+            "w": 321,
+            "h": 278,
+            "max": 1
+          },
+          {
+            "id": "order-g7",
+            "label": "order-G7",
+            "w": 321,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "order-g9",
+            "label": "order-G9",
+            "w": 321,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-g2",
+            "label": "order-G2",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-g1",
+            "label": "order-G1",
+            "w": 320,
+            "h": 278,
+            "max": 1
+          },
+          {
+            "id": "order-g8",
+            "label": "order-G8",
+            "w": 320,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "order-g6",
+            "label": "order-G6",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-o1",
+            "label": "order-O1",
+            "w": 320,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "order-o4",
+            "label": "order-O4",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-o9",
+            "label": "order-O9",
+            "w": 321,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-o2",
+            "label": "order-O2",
+            "w": 321,
+            "h": 278,
+            "max": 1
+          },
+          {
+            "id": "order-o8",
+            "label": "order-O8",
+            "w": 321,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "order-o6",
+            "label": "order-O6",
+            "w": 321,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-o10",
+            "label": "order-O10",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-o5",
+            "label": "order-O5",
+            "w": 320,
+            "h": 278,
+            "max": 1
+          },
+          {
+            "id": "order-o3",
+            "label": "order-O3",
+            "w": 320,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "order-o7",
+            "label": "order-O7",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-b9",
+            "label": "order-B9",
+            "w": 320,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "order-b8",
+            "label": "order-B8",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-b2",
+            "label": "order-B2",
+            "w": 321,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-b10",
+            "label": "order-B10",
+            "w": 321,
+            "h": 278,
+            "max": 1
+          },
+          {
+            "id": "order-b7",
+            "label": "order-B7",
+            "w": 321,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "order-b4",
+            "label": "order-B4",
+            "w": 321,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-b5",
+            "label": "order-B5",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-b3",
+            "label": "order-B3",
+            "w": 320,
+            "h": 278,
+            "max": 1
+          },
+          {
+            "id": "order-b1",
+            "label": "order-B1",
+            "w": 320,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "order-b6",
+            "label": "order-B6",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-r7",
+            "label": "order-R7",
+            "w": 320,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "order-r3",
+            "label": "order-R3",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-r5",
+            "label": "order-R5",
+            "w": 321,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-r2",
+            "label": "order-R2",
+            "w": 321,
+            "h": 278,
+            "max": 1
+          },
+          {
+            "id": "order-r4",
+            "label": "order-R4",
+            "w": 321,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "order-r9",
+            "label": "order-R9",
+            "w": 321,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-r8",
+            "label": "order-R8",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "order-r6",
+            "label": "order-R6",
+            "w": 320,
+            "h": 278,
+            "max": 1
+          },
+          {
+            "id": "order-r1",
+            "label": "order-R1",
+            "w": 320,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "order-r10",
+            "label": "order-R10",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "ability-invasive",
+            "label": "ability-invasive",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "ability-extra",
+            "label": "ability-extra",
+            "w": 320,
+            "h": 278,
+            "max": 1
+          },
+          {
+            "id": "ability-kick",
+            "label": "ability-kick",
+            "w": 320,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "ability-plan",
+            "label": "ability-plan",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "ability-swap",
+            "label": "ability-swap",
+            "w": 321,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "ability-hurry",
+            "label": "ability-hurry",
+            "w": 321,
+            "h": 278,
+            "max": 1
+          },
+          {
+            "id": "ability-phone",
+            "label": "ability-phone",
+            "w": 321,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "ability-frills",
+            "label": "ability-frills",
+            "w": 321,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "ability-resource",
+            "label": "ability-resource",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "ability-upgrades",
+            "label": "ability-upgrades",
+            "w": 320,
+            "h": 278,
+            "max": 1
+          },
+          {
+            "id": "ability-packing",
+            "label": "ability-packing",
+            "w": 320,
+            "h": 280,
+            "max": 1
+          },
+          {
+            "id": "ability-network",
+            "label": "ability-network",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "ability-travel",
+            "label": "ability-travel",
+            "w": 320,
+            "h": 279,
+            "max": 1
+          },
+          {
+            "id": "back-order",
+            "label": "back-order",
+            "w": 321,
+            "h": 278,
+            "max": 1
+          },
+          {
+            "id": "back-ability",
+            "label": "back-ability",
+            "w": 321,
+            "h": 278,
+            "max": 1
+          },
+          {
+            "id": "road-tunnel",
+            "label": "road-tunnel",
+            "w": 168,
+            "h": 168,
+            "max": 1
+          },
+          {
+            "id": "road-loading",
+            "label": "road-loading",
+            "w": 168,
+            "h": 168,
+            "max": 1
+          },
+          {
+            "id": "road-toll",
+            "label": "road-toll",
+            "w": 168,
+            "h": 168,
+            "max": 1
+          },
+          {
+            "id": "road-speed",
+            "label": "road-speed",
+            "w": 168,
+            "h": 168,
+            "max": 1
+          },
+          {
+            "id": "road-jam",
+            "label": "road-jam",
+            "w": 169,
+            "h": 168,
+            "max": 1
+          },
+          {
+            "id": "road-closed",
+            "label": "road-closed",
+            "w": 169,
+            "h": 168,
+            "max": 1
+          },
+          {
+            "id": "ability-token-shield",
+            "label": "ability-token-shield",
+            "w": 128,
+            "h": 128,
+            "max": 1
+          },
+          {
+            "id": "ability-token-cross",
+            "label": "ability-token-cross",
+            "w": 128,
+            "h": 128,
+            "max": 1
+          },
+          {
+            "id": "ability-token-chevron",
+            "label": "ability-token-chevron",
+            "w": 128,
+            "h": 128,
+            "max": 1
+          },
+          {
+            "id": "symbol-peppermint",
+            "label": "symbol-peppermint",
+            "w": 70,
+            "h": 70,
+            "max": 1
+          },
+          {
+            "id": "symbol-cinnamon",
+            "label": "symbol-cinnamon",
+            "w": 70,
+            "h": 70,
+            "max": 1
+          },
+          {
+            "id": "symbol-freshness",
+            "label": "symbol-freshness",
+            "w": 70,
+            "h": 70,
+            "max": 1
+          },
+          {
+            "id": "symbol-spearmint",
+            "label": "symbol-spearmint",
+            "w": 70,
+            "h": 70,
+            "max": 1
+          },
+          {
+            "id": "symbol-mintopia",
+            "label": "symbol-mintopia",
+            "w": 84,
+            "h": 85,
+            "max": 1
+          }
+        ]
+      }
     }
   ]
 }
