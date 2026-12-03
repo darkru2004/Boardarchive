@@ -1,6 +1,6 @@
-// PATCHWORK · Boardarchive v0.2.0. Rules and numerical tile geometry; no original media.
+// PATCHWORK · Boardarchive v0.2.1. Rules and numerical tile geometry; no original media.
 function makePatchwork(){
-const meta={id:'patchwork',name:'패치워크',version:'0.2.0',players:{min:2,max:2},minutes:30,campaign:null,autosave:{schema:1}};
+const meta={id:'patchwork',name:'패치워크',version:'0.2.1',players:{min:2,max:2},minutes:30,campaign:null,autosave:{schema:1}};
 const costs=[2,1,3,2,3,2,1,0,6,4,2,1,3,7,3,7,3,2,4,5,2,5,10,5,10,1,4,7,10,1,2,7,8],times=[1,3,1,2,2,2,4,3,5,2,2,5,3,1,4,4,6,1,6,4,3,3,3,5,5,2,2,2,4,2,3,6,6],incomes=[0,0,0,0,1,0,1,1,2,0,0,1,1,1,1,2,2,0,2,2,0,1,2,2,3,0,1,2,3,0,1,3,3];
 const raw=['00 10','01 10 11','01 10 11','00 10 20','01 10 11 20','00 10 20 11 21','10 11 12 13 14 02 22','01 10 11 12 21 31','00 01 10 11','00 10 20 11 21 31','10 01 11 21','00 30 01 11 21 31','00 10 20 30','00 01 02 03 04','00 10 20 30 21','00 10 20 30 21 11','10 20 01 11 12 22','20 01 11 21 31 12','20 01 11 21','10 01 11 21 12','00 10 20 11 02 12 22','10 20 01 11 21 31 12 22','30 01 11 21 31','20 01 11 21 22','00 10 01 11 21 31','00 01 11 21 31 32','00 10 20 21','30 01 11 21 31 32','00 10 11 21 22','00 10 11 02 12','20 30 01 11 21','10 01 11 02','20 01 11 21 02 12'];
 const END=53,PAY=[5,11,17,23,29,35,41,47,53],LEATHER=[20,26,32,44,50],FULL=(1n<<81n)-1n;
@@ -44,6 +44,12 @@ for(let j=offset;j<options.length;j+=stride){let q=options[j],nb=b|q.mask, v=sp*
 rank(buy(id,bq),econ+bv,tile.income&&p.time<24?'income':tile.area>=5?'area':'fit')}
 return {move:chosen,reason}}
 const colors=['#b56f61','#c49c4e','#699e92','#788db4','#ad799a','#91a85c','#b48252','#687e9e','#d09e95','#817baf','#7e9b69','#c08b69'],color=i=>i===33?'#a16e44':colors[i%12];
+// UI-only snap helper. The pointer tracks the centre of the rotated bounding box.
+function snapAnchor(px,py,left,top,stepX,stepY,w,h){
+  if(![px,py,left,top,stepX,stepY,w,h].every(Number.isFinite)||stepX<=0||stepY<=0)return null;
+  if(px<left||px>left+9*stepX||py<top||py>top+9*stepY)return null;
+  return {x:Math.round((px-left)/stepX-w/2),y:Math.round((py-top)/stepY-h/2)};
+}
 function mount(container,ctx){let root=document.createElement('div');root.className='g-patchwork';container.append(root);let style=document.createElement('style');style.textContent=`
 .g-patchwork{font-family:var(--fk),system-ui;color:#352c25;background:#e8dfcf;min-height:calc(100dvh - 75px);padding:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.85fr) minmax(0,1fr);grid-template-areas:"status status status" "me market other" "log log log";gap:12px;align-content:start;align-items:start}
 .g-patchwork *{box-sizing:border-box}.g-patchwork .pw-panel{background:#fff9ed;border:1px solid #c9bba8;border-radius:12px;padding:12px;min-width:0;box-shadow:0 2px 6px #432e1b18}
@@ -68,30 +74,95 @@ function mount(container,ctx){let root=document.createElement('div');root.classN
 .g-patchwork details summary{cursor:pointer;padding:7px 0;font-weight:700}.g-patchwork .pw-logs{max-height:80px;overflow:auto;font-size:12px;line-height:1.5}.g-patchwork .pw-small{font-size:11px;color:#6d6051}.g-patchwork .pw-speech{min-height:1.5em;color:#705038;font-size:13px}
 @media(min-width:1000px){.g-patchwork .pw-board{max-width:min(100%,72vh)}.g-patchwork .pw-market .pw-patch{min-height:145px}.g-patchwork .pw-patch svg{height:100px}}
 @media(max-width:760px){.g-patchwork{grid-template-columns:minmax(0,1fr);grid-template-areas:"status" "other" "market" "me" "log";padding:6px;gap:6px}.g-patchwork .pw-panel{padding:7px}.g-patchwork .pw-other{display:grid;grid-template-columns:1fr 82px;gap:5px;align-items:center}.g-patchwork .pw-other .pw-board{width:82px;grid-column:2;grid-row:1/3}.g-patchwork .pw-other .pw-head,.g-patchwork .pw-other .pw-stats{grid-column:1;margin:0}.g-patchwork .pw-other .pw-speech{grid-column:1/-1;min-height:0}.g-patchwork .pw-other.pw-expanded .pw-board{width:100%;grid-column:1/-1;grid-row:auto;max-width:400px}.g-patchwork .pw-head{margin-bottom:4px}.g-patchwork .pw-head b{font-size:15px}.g-patchwork .pw-stats span{font-size:11px;padding:3px 5px}.g-patchwork .pw-track{grid-template-columns:repeat(27,minmax(0,1fr));gap:1px}.g-patchwork .pw-step{height:18px;font-size:8px}.g-patchwork .pw-marker{width:7px;height:7px}.g-patchwork .pw-patch{min-height:78px}.g-patchwork .pw-patch svg{height:44px}.g-patchwork .pw-status{font-size:13px}.g-patchwork .pw-hint{min-height:0}.g-patchwork .pw-board{max-width:440px}.g-patchwork .pw-controls{position:relative;background:#fff9ed;margin:7px 0 0}.g-patchwork .pw-btn{font-size:12px}.g-patchwork .pw-logs{max-height:62px}}
+
+.g-patchwork .pw-patch:not(:disabled){cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.g-patchwork .pw-patch.pw-lifted{opacity:.38}
+.g-patchwork .pw-shape{display:grid;grid-template-columns:repeat(var(--pw-w),minmax(0,1fr));grid-template-rows:repeat(var(--pw-h),minmax(0,1fr));aspect-ratio:var(--pw-w)/var(--pw-h);width:min(100%,var(--pw-shape-width));flex:none;pointer-events:none;gap:1px}
+.g-patchwork .pw-shape-cell{min-width:0;min-height:0;position:relative;background-color:var(--pw-tint);background-image:var(--pw-tex,none);background-size:cover;border-radius:2px;box-shadow:inset 0 0 0 1px #fff6}
+.g-patchwork .pw-shape-cell:after{content:"";position:absolute;inset:12%;border:1px dashed #fff9;pointer-events:none}
+.g-patchwork .pw-patch{--pw-shape-limit:84px}.g-patchwork .pw-mini{--pw-shape-limit:32px;display:grid;justify-items:center;gap:2px}
+.g-patchwork .pw-cell.pw-filled{background-image:var(--pw-tex,none);background-size:cover}
+.g-patchwork .pw-cell.pw-ghost,.g-patchwork .pw-cell.pw-bad{opacity:1;outline:0}
+.g-patchwork .pw-cell.pw-ghost:before,.g-patchwork .pw-cell.pw-bad:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background-color:var(--pw-preview-color);background-image:var(--pw-preview-tex,none);background-size:cover;opacity:.78;box-shadow:inset 0 0 0 2px #18845e}
+.g-patchwork .pw-cell.pw-bad:before{background-image:linear-gradient(#c72c3e88,#c72c3e88),var(--pw-preview-tex,none);box-shadow:inset 0 0 0 2px #b92736}
+.g-patchwork .pw-drag{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;will-change:transform;opacity:.84;filter:drop-shadow(0 5px 7px #39261c66);transform-origin:0 0}
+.g-patchwork .pw-drag .pw-shape{width:100%;height:100%;gap:1px}
+.g-patchwork .pw-drag.pw-over{opacity:.35;filter:none}
+.g-patchwork .pw-drag.pw-invalid{filter:drop-shadow(0 0 4px #b92736)}
+@media(min-width:1000px){.g-patchwork .pw-patch{--pw-shape-limit:100px}}
+@media(max-width:760px){.g-patchwork .pw-patch{--pw-shape-limit:44px}.g-patchwork .pw-mini{--pw-shape-limit:32px}}
 `;root.append(style);root.insertAdjacentHTML('beforeend','<div class="pw-panel pw-status" data-pw="status"></div><section class="pw-panel pw-me" data-pw="me"></section><section class="pw-panel pw-market"><h3>시간 트랙</h3><div class="pw-track" data-pw="track"></div><div class="pw-small">● 청록: 내 말 · ● 갈색: 상대 · 초록: 수입 · 갈색: 가죽</div><h3 style="margin-top:8px">구매 가능 조각</h3><div class="pw-patches" data-pw="patches"></div><div class="pw-hint" data-pw="hint"></div><div class="pw-controls"><button class="pw-btn" data-act="rotate">↻ 회전</button><button class="pw-btn" data-act="flip">⇄ 반전</button><button class="pw-btn pw-primary" data-act="confirm">배치 확정</button></div><button class="pw-btn pw-pass" data-act="pass">전진</button><details data-pw="details"><summary>전체 시장</summary><div class="pw-all" data-pw="all"></div></details></section><section class="pw-panel pw-other" data-pw="other"></section><section class="pw-panel pw-log"><h3>게임 기록</h3><div class="pw-logs" data-pw="logs"></div><details><summary>규칙 요약</summary><p>시간이 뒤인 사람이 행동하며 같은 위치라면 방금 이동한 사람이 다시 행동한다. 조각 3개 중 구매하거나 상대보다 한 칸 앞까지 전진해 단추를 받는다. 수입 칸을 지나면 생산량만큼 단추를 받고, 가죽은 즉시 배치한다. 처음 7×7 완성은 +7점. 마지막에는 단추 − 빈칸×2 + 보너스로 계산한다.</p></details></section>');
 const controls=root.querySelector('.pw-controls');let s=ctx.resumeState||newGame({players:ctx.players,rng:ctx.rng}),me=ctx.players.find(p=>p.human)?.seat??0,sel=null,ori=0,pos=null,dead=false,finished=false,timer=null,line='',expanded=false;const $=x=>root.querySelector('[data-pw="'+x+'"]'),btn=x=>root.querySelector('[data-act="'+x+'"]'),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),name=i=>ctx.players[i]?.name||`${i+1}P`,human=()=>s.turn===me&&!s.done;
 const art=(g,i=0)=>(ctx.artAt?.(g)||ctx.art?.(g)||[])[i],safeArt=u=>typeof u==='string'&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u)?u:'';
+// Store each texture once on the root rather than repeating large data URLs in every cell.
+const textureKey=id=>id===33?'--pw-leather':'--pw-fabric-'+(id%12);
+for(let i=0;i<12;i++){const u=safeArt(art('fabric',i));if(u)root.style.setProperty('--pw-fabric-'+i,'url("'+u+'")')}
+const leatherArt=safeArt(art('leather'));if(leatherArt)root.style.setProperty('--pw-leather','url("'+leatherArt+'")');
+const textureVar=id=>'var('+textureKey(id)+',none)';
 let bg=safeArt(art('bg'));if(bg){root.style.backgroundImage=`linear-gradient(#e8dfcf99,#e8dfcf99),url("${bg}")`;root.style.backgroundSize='cover'}
 const fx=ctx.fx?.scope?.(root);function effect(scene,opts={}){try{Promise.resolve(fx?.play?.(scene,opts)).catch(()=>{})}catch{}}
-function icon(t,o=0){let v=t.variants[o];return `<svg viewBox="0 0 ${v.w*15+4} ${v.h*15+4}" aria-hidden="true">${v.cells.map(([x,y])=>`<rect x="${2+x*15}" y="${2+y*15}" width="15" height="15" rx="1" fill="${color(t.id)}" stroke="#fff" stroke-opacity=".5"/><rect x="${4+x*15}" y="${4+y*15}" width="11" height="11" fill="none" stroke="#fff" stroke-opacity=".6" stroke-dasharray="2 2"/>`).join('')}</svg>`}
-function valid(){return sel!==null&&pos&&tiles[sel].placements.some(q=>q.o===ori&&q.x===pos.x&&q.y===pos.y&&!(q.mask&board(s.players[s.turn])))}
-function drawBoard(i,el){let p=s.players[i],ghost=new Set();if(i===me&&human()&&sel!==null&&pos)for(let [x,y] of tiles[sel].variants[ori].cells){let X=pos.x+x,Y=pos.y+y;if(X>=0&&X<9&&Y>=0&&Y<9)ghost.add(Y*9+X)}
-let yes=valid();el.classList.toggle('pw-active',s.turn===i&&!s.done);el.classList.toggle('pw-expanded',i!==me&&expanded);
-el.innerHTML=`<div class="pw-head"><span data-avatar="${i}"></span><b>${esc(name(i))}</b>${i!==me?'<button class="pw-btn" data-act="expand" aria-label="상대 보드 확대">확대/축소</button>':''}</div><div class="pw-stats"><span>단추 ${p.cash}</span><span>수입 +${p.income}</span><span>시간 ${p.time}/53</span><span>빈칸 ${81-p.area}</span><span>점수 ${score(s,i)}</span></div><div class="pw-board">${p.grid.map((id,k)=>`<button class="pw-cell ${id>=0?'pw-filled':''} ${ghost.has(k)?yes?'pw-ghost':'pw-bad':''}" style="--pw-c:${color(ghost.has(k)?sel:Math.max(0,id))}" data-cell="${k}" data-seat="${i}" aria-label="${k%9+1}열 ${Math.floor(k/9)+1}행" ${i!==me?'tabindex="-1"':''}></button>`).join('')}</div>${i!==me?`<div class="pw-speech">${esc(line)}</div>`:''}`;
+function icon(t,o=0){const v=t.variants[o];return `<span class="pw-shape" style="--pw-w:${v.w};--pw-h:${v.h};--pw-shape-width:calc(var(--pw-shape-limit,84px) * ${v.w/v.h});--pw-tint:${color(t.id)};--pw-tex:${textureVar(t.id)}" aria-hidden="true">${v.cells.map(([x,y])=>`<span class="pw-shape-cell" style="grid-column:${x+1};grid-row:${y+1}"></span>`).join('')}</span>`}
+function valid(){if(!human()||sel===null||!pos)return false;const p=s.players[me],t=tiles[sel];if(!t||!t.variants[ori])return false;if(s.pending?sel!==33:sel===33||!s.market.slice(0,3).includes(sel)||p.cash<t.cost)return false;return t.placements.some(q=>q.o===ori&&q.x===pos.x&&q.y===pos.y&&!(q.mask&board(p)))}
+function drawBoard(i,el){let p=s.players[i];el.classList.toggle('pw-active',s.turn===i&&!s.done);el.classList.toggle('pw-expanded',i!==me&&expanded);
+el.innerHTML=`<div class="pw-head"><span data-avatar="${i}"></span><b>${esc(name(i))}</b>${i!==me?'<button class="pw-btn" data-act="expand" aria-label="상대 보드 확대">확대/축소</button>':''}</div><div class="pw-stats"><span>단추 ${p.cash}</span><span>수입 +${p.income}</span><span>시간 ${p.time}/53</span><span>빈칸 ${81-p.area}</span><span>점수 ${score(s,i)}</span></div><div class="pw-board">${p.grid.map((id,k)=>`<button class="pw-cell ${id>=0?'pw-filled':''}" style="--pw-c:${color(Math.max(0,id))};--pw-tex:${id>=0?textureVar(id):'none'}" data-cell="${k}" data-seat="${i}" aria-label="${k%9+1}열 ${Math.floor(k/9)+1}행" ${i!==me?'tabindex="-1"':''}></button>`).join('')}</div>${i!==me?`<div class="pw-speech">${esc(line)}</div>`:''}`;
 try{let av=ctx.avatar?.(i,34);if(av?.nodeType)el.querySelector('[data-avatar]').append(av)}catch{}
-if(i===me)el.append(controls);el.querySelectorAll('.pw-cell.pw-filled').forEach(c=>{let id=p.grid[+c.dataset.cell],u=safeArt(id===33?art('leather'):art('fabric',id%12));if(u)c.style.backgroundImage=`url("${u}")`})}
+if(i===me)el.append(controls);}
+function paintPreview(){const el=$('me').querySelector('.pw-board');if(!el)return;const yes=valid(),active=human()&&sel!==null&&pos;
+const ghost=new Set();if(active){el.style.setProperty('--pw-preview-color',color(sel));el.style.setProperty('--pw-preview-tex',textureVar(sel));for(const [x,y] of tiles[sel].variants[ori].cells){const X=pos.x+x,Y=pos.y+y;if(X>=0&&X<9&&Y>=0&&Y<9)ghost.add(Y*9+X)}}
+el.querySelectorAll('.pw-cell').forEach(cell=>{const has=ghost.has(+cell.dataset.cell);cell.classList.toggle('pw-ghost',has&&yes);cell.classList.toggle('pw-bad',has&&!yes)});
+btn('confirm').disabled=!yes;
+$('hint').textContent=!human()?'상대 행동 중':s.pending?(pos?(yes?'가죽 배치 가능':'빈칸에 놓아 줘.'):'가죽 조각을 끌거나 빈칸을 선택해.'):sel===null?'조각을 끌어 놓거나 선택 후 배치해.':pos?(yes?'배치 가능 · 확정':'겹치거나 보드 밖이야.'):'보드에 놓을 위치를 선택해.';
+}
 function render(){if(dead)return;if(human()&&s.pending&&sel!==33){sel=33;ori=0;pos=null}let p=s.players[s.turn];$('status').innerHTML=`<span>${s.done?'게임 종료':esc(name(s.turn))+' 차례'}${s.pending?' · 가죽 '+s.pending+'개':''}</span><span>${s.bonus<0?'7×7 보너스 미획득':esc(name(s.bonus))+' +7'}</span>`;drawBoard(me,$('me'));drawBoard(1-me,$('other'));
 $('track').innerHTML=Array.from({length:54},(_,k)=>`<div class="pw-step ${PAY.includes(k)?'pw-pay':''} ${s.leather.includes(k)?'pw-leather':''}">${k}${s.players.map((a,i)=>a.time===k?`<i class="pw-marker pw-${i===me?0:1}"></i>`:'').join('')}</div>`).join('');
-$('patches').innerHTML=s.market.slice(0,3).map(id=>{let t=tiles[id],ok=human()&&!s.pending&&p.cash>=t.cost&&t.placements.some(q=>!(q.mask&board(p)));return `<button class="pw-btn pw-patch ${sel===id?'pw-selected':''}" data-pick="${id}" ${ok?'':'disabled'}>${icon(t,sel===id?ori:0)}<small>단추 ${t.cost} · 시간 ${t.time}</small><small>수입 +${t.income}</small></button>`}).join('');
-$('hint').textContent=!human()?'상대 행동 중':s.pending?'빈칸을 선택해 가죽을 배치해.':sel===null?'조각 선택 → 내 보드의 왼쪽 위 기준점 선택':pos?(valid()?'배치 가능 · 확정':'겹치거나 보드 밖이야.'):'보드에 놓을 위치를 선택해.';
+$('patches').innerHTML=(human()&&s.pending)?`<button class="pw-btn pw-patch pw-selected" data-pick="33">${icon(tiles[33])}<small>가죽 ${s.pending}개</small><small>즉시 배치</small></button>`:s.market.slice(0,3).map(id=>{let t=tiles[id],ok=human()&&!s.pending&&p.cash>=t.cost&&t.placements.some(q=>!(q.mask&board(p)));return `<button class="pw-btn pw-patch ${sel===id?'pw-selected':''}" data-pick="${id}" ${ok?'':'disabled'}>${icon(t,sel===id?ori:0)}<small>단추 ${t.cost} · 시간 ${t.time}</small><small>수입 +${t.income}</small></button>`}).join('');
+paintPreview();
 btn('rotate').disabled=btn('flip').disabled=!human()||sel===null||sel===33;btn('confirm').disabled=!human()||!valid();btn('pass').disabled=!human()||!!s.pending;btn('pass').textContent=`전진 · 단추 +${Math.max(0,Math.min(53,s.players[1-s.turn].time+1)-p.time)}`;
 $('details').querySelector('summary').textContent=`전체 시장 (${s.market.length}개 · 순서대로)`;if($('details').open)$('all').innerHTML=s.market.map((id,j)=>`<div class="pw-mini">${j+1}. ${icon(tiles[id])}${tiles[id].cost}/${tiles[id].time}/+${tiles[id].income}</div>`).join('');
 $('logs').innerHTML=s.logs.slice(-12).reverse().map(l=>`<div>${esc(l)}</div>`).join('')}
 function save(){if(!s.done)ctx.autosave?.(copy(s))}
 function act(a,ai=false){if(dead||finished)return false;const seat=s.turn,oldBonus=s.bonus,oldCash=s.players[seat].cash;if(!applyMove(s,a))return false;if(ai&&s.bonus!==oldBonus&&s.bonus===seat){const l=ctx.say?.(seat,'good');if(typeof l==='string')line=l;}else if(ai&&a.kind==='pass'&&s.players[seat].cash-oldCash>=5){const l=ctx.say?.(seat,'good');if(typeof l==='string')line=l;}sel=null;ori=0;pos=null;effect(a.kind==='pass'?'gain':'place',{to:root.querySelector(ai?'.pw-other':'.pw-me'),mine:!ai});if(s.bonus!==oldBonus)effect('score',{mine:!ai});save();render();schedule();return true}
 function schedule(){clearTimeout(timer);if(dead||finished)return;if(s.done){finished=true;ctx.clearAutosave?.();effect(result(s).ranking.find(x=>x.seat===me).rank===1?'win':'lose');ctx.finish?.(result(s));return}if(human())return;timer=setTimeout(()=>{if(dead)return;let p=ctx.players[s.turn],ch=mod.botChoose(s,p.traits||{},ctx.rng,{seat:s.turn,rivalSeats:p.rivalSeats,allySeats:p.allySeats});if(!act(ch.move,true)){$('hint').textContent='AI 합법 수 오류';}},ctx.delay?.(330)??330)}
-root.addEventListener('click',e=>{let el=e.target.closest('button');if(!el||el.disabled)return;let a=el.dataset.act;if(a==='expand'){expanded=!expanded;render();return}if(!human())return;if(el.dataset.pick!==undefined){sel=+el.dataset.pick;ori=0;pos=null;render();return}if(el.dataset.cell!==undefined&&+el.dataset.seat===me&&sel!==null){let k=+el.dataset.cell;pos={x:k%9,y:Math.floor(k/9)};render();return}if(a==='rotate'||a==='flip'){let t=tiles[sel],v=(a==='rotate'?rot:flip)(t.variants[ori].cells);ori=t.variants.findIndex(q=>String(q.cells)===String(v));render()}if(a==='confirm'&&valid())act(sel===33?{kind:'leather',...pos}:{kind:'buy',id:sel,o:ori,...pos});if(a==='pass')act({kind:'pass'})});
-$('details').addEventListener('toggle',()=>{if($('details').open)render()});save();render();schedule();return {destroy(){dead=true;clearTimeout(timer);root.remove()}}}
-const mod={meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount};return mod
+// Stable root capture: never replace the market or board DOM during a drag.
+let drag=null,dragFrame=0,noClickUntil=0;
+const patchBox=$('patches');
+function boardMetric(){const el=$('me').querySelector('.pw-board'),cells=el?.querySelectorAll('.pw-cell');if(!cells||cells.length!==81)return null;
+const a=cells[0].getBoundingClientRect(),b=cells[1].getBoundingClientRect(),d=cells[9].getBoundingClientRect();
+return {left:a.left,top:a.top,sx:b.left-a.left,sy:d.top-a.top};}
+function dragPaint(scroll=false){const d=drag;if(!d?.on)return;const v=tiles[d.tile].variants[ori],g=boardMetric();if(!g||g.sx<=0||g.sy<=0)return;
+const y=d.y-d.lift,w=v.w*g.sx,h=v.h*g.sy;
+d.node.style.width=w+'px';d.node.style.height=h+'px';d.node.style.transform=`translate3d(${d.x-w/2}px,${y-h/2}px,0)`;
+const next=snapAnchor(d.x,y,g.left,g.top,g.sx,g.sy,v.w,v.h);
+if((next?.x!==pos?.x)||(next?.y!==pos?.y)){pos=next;paintPreview();}
+const yes=valid();d.node.classList.toggle('pw-over',!!next&&yes);d.node.classList.toggle('pw-invalid',!!next&&!yes);
+if(scroll){const margin=62,dy=d.y<margin?-Math.ceil((margin-d.y)*.28):d.y>window.innerHeight-margin?Math.ceil((d.y-window.innerHeight+margin)*.28):0;if(dy){const old=window.scrollY;window.scrollBy(0,dy);if(window.scrollY!==old)queueDrag();}}
+}
+function queueDrag(){if(!dragFrame)dragFrame=requestAnimationFrame(()=>{dragFrame=0;dragPaint(true)})}
+function dragStart(e){if(dead||drag||!human()||e.isPrimary===false||e.button>0)return;const el=e.target.closest('[data-pick]');if(!el||el.disabled)return;
+const tile=+el.dataset.pick;if(s.pending?tile!==33:tile===33)return;
+drag={id:e.pointerId,tile,el,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,lift:e.pointerType==='touch'?32:0,on:false,oldSel:sel,oldOri:ori,oldPos:pos,node:null};}
+function dragMove(e){const d=drag;if(!d||e.pointerId!==d.id)return;d.x=e.clientX;d.y=e.clientY;
+if(!d.on){if(Math.hypot(d.x-d.x0,d.y-d.y0)<7)return;if(!human()){dragEnd(true);return}
+d.on=true;if(sel!==d.tile){sel=d.tile;ori=0;}pos=null;
+try{root.setPointerCapture(d.id)}catch{}
+d.node=document.createElement('div');d.node.className='pw-drag';d.node.innerHTML=icon(tiles[sel],ori);root.append(d.node);d.el.classList.add('pw-lifted');
+patchBox.querySelectorAll('[data-pick]').forEach(b=>b.classList.toggle('pw-selected',+b.dataset.pick===sel));
+btn('rotate').disabled=btn('flip').disabled=sel===33;paintPreview();}
+if(e.cancelable)e.preventDefault();queueDrag();}
+function dragEnd(cancel,e){const d=drag;if(!d||e&&e.pointerId!==d.id)return;
+if(dragFrame)cancelAnimationFrame(dragFrame);dragFrame=0;
+if(d.on&&!cancel&&e){d.x=e.clientX;d.y=e.clientY;dragPaint(false)}
+drag=null;
+if(!d.on)return;noClickUntil=performance.now()+350;
+try{if(root.hasPointerCapture(d.id))root.releasePointerCapture(d.id)}catch{}
+d.node?.remove();d.el.classList.remove('pw-lifted');
+if(!cancel&&valid()){const m=sel===33?{kind:'leather',...pos}:{kind:'buy',id:sel,o:ori,...pos};if(act(m))return}
+sel=d.oldSel;ori=d.oldOri;pos=d.oldPos;render();}
+const onUp=e=>dragEnd(false,e),onCancel=e=>dragEnd(true,e),onLost=e=>{if(e.target===root)dragEnd(true,e)},onBlur=()=>dragEnd(true);
+patchBox.addEventListener('pointerdown',dragStart);
+window.addEventListener('pointermove',dragMove,{passive:false});window.addEventListener('pointerup',onUp);window.addEventListener('pointercancel',onCancel);window.addEventListener('blur',onBlur);root.addEventListener('lostpointercapture',onLost);
+root.addEventListener('click',e=>{if(drag?.on||performance.now()<noClickUntil)return;let el=e.target.closest('button');if(!el||el.disabled)return;let a=el.dataset.act;if(a==='expand'){expanded=!expanded;render();return}if(!human())return;if(el.dataset.pick!==undefined){const id=+el.dataset.pick;if(sel!==id){sel=id;ori=0;}pos=null;render();return}if(el.dataset.cell!==undefined&&+el.dataset.seat===me&&sel!==null){let k=+el.dataset.cell;pos={x:k%9,y:Math.floor(k/9)};render();return}if(a==='rotate'||a==='flip'){let t=tiles[sel],v=(a==='rotate'?rot:flip)(t.variants[ori].cells);ori=t.variants.findIndex(q=>String(q.cells)===String(v));render()}if(a==='confirm'&&valid())act(sel===33?{kind:'leather',...pos}:{kind:'buy',id:sel,o:ori,...pos});if(a==='pass')act({kind:'pass'})});
+$('details').addEventListener('toggle',()=>{if($('details').open&&!drag?.on)render()});save();render();schedule();return {destroy(){dead=true;clearTimeout(timer);if(dragFrame)cancelAnimationFrame(dragFrame);dragFrame=0;const d=drag;drag=null;if(d){try{if(root.hasPointerCapture(d.id))root.releasePointerCapture(d.id)}catch{}d.node?.remove()}window.removeEventListener('pointermove',dragMove);window.removeEventListener('pointerup',onUp);window.removeEventListener('pointercancel',onCancel);window.removeEventListener('blur',onBlur);root.remove()}}}
+const mod={meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,snapAnchor};return mod
 }
 const mod=makePatchwork(); export default mod;
