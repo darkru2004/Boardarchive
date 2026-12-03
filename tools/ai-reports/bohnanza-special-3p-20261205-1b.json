@@ -6,6 +6,7 @@
     "adapterSha": "8c7fcc8659d7c1b169682a4c5ef633577d04fffc",
     "dataVersion": 8
   },
+  "environment": "JS isolate; performance.now stubbed for timing-only callback",
   "report": {
     "schemaVersion": 1,
     "gameId": "bohnanza",
@@ -15,474 +16,290 @@
     "blocks": 1,
     "seed": 20261205,
     "planned": 20,
-    "completed": 0,
-    "steps": 0,
-    "failures": [
-      {
-        "game": 0,
-        "seed": 217687562,
-        "seats": [
-          "hachiware",
-          "yunseo",
-          "shinchan"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 1,
-        "seed": 2069371163,
-        "seats": [
-          "yunseo",
-          "shinchan",
-          "usagi"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 2,
-        "seed": 1620980055,
-        "seats": [
-          "shinchan",
-          "usagi",
-          "yukiteru"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 3,
-        "seed": 93762745,
-        "seats": [
-          "usagi",
-          "yukiteru",
-          "scarlet"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 4,
-        "seed": 3668137126,
-        "seats": [
-          "yukiteru",
-          "scarlet",
-          "mikasa"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 5,
-        "seed": 1881155828,
-        "seats": [
-          "scarlet",
-          "mikasa",
-          "rapi"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 6,
-        "seed": 3755859906,
-        "seats": [
-          "mikasa",
-          "rapi",
-          "fern"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 7,
-        "seed": 3741542023,
-        "seats": [
-          "rapi",
-          "fern",
-          "frieren"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 8,
-        "seed": 2171563067,
-        "seats": [
-          "fern",
-          "frieren",
-          "yuno"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 9,
-        "seed": 1170548875,
-        "seats": [
-          "frieren",
-          "yuno",
-          "chiikawa"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 10,
-        "seed": 1895702551,
-        "seats": [
-          "yuno",
-          "chiikawa",
-          "erwin"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 11,
-        "seed": 4285661035,
-        "seats": [
-          "chiikawa",
-          "erwin",
-          "kita"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 12,
-        "seed": 1767993871,
-        "seats": [
-          "erwin",
-          "kita",
-          "hitori"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 13,
-        "seed": 527959698,
-        "seats": [
-          "kita",
-          "hitori",
-          "eren"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 14,
-        "seed": 1677941702,
-        "seats": [
-          "hitori",
-          "eren",
-          "levi"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 15,
-        "seed": 1311861756,
-        "seats": [
-          "eren",
-          "levi",
-          "ryo"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 16,
-        "seed": 2594076448,
-        "seats": [
-          "levi",
-          "ryo",
-          "stark"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 17,
-        "seed": 915871158,
-        "seats": [
-          "ryo",
-          "stark",
-          "edel"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 18,
-        "seed": 2407824728,
-        "seats": [
-          "stark",
-          "edel",
-          "hachiware"
-        ],
-        "error": "performance is not defined"
-      },
-      {
-        "game": 19,
-        "seed": 659749616,
-        "seats": [
-          "edel",
-          "hachiware",
-          "yunseo"
-        ],
-        "error": "performance is not defined"
-      }
-    ],
-    "reasons": {},
+    "completed": 20,
+    "steps": 10786,
+    "failures": [],
+    "reasons": {
+      "change": 2574,
+      "market": 612,
+      "bid": 887,
+      "competition": 261,
+      "improved": 74,
+      "chosen": 231,
+      "accept": 723,
+      "intercept": 51,
+      "miss": 335,
+      "propose": 518,
+      "draw": 604,
+      "reject": 342,
+      "harvest": 701,
+      "lead": 57,
+      "win": 20,
+      "lose": 40
+    },
     "noWinner": 0,
     "multipleWinners": 0,
-    "observedSeatWinRate": null,
+    "observedSeatWinRate": 0.3333333333333333,
     "perCharacter": {
       "rapi": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 2,
+        "winRate": 0.6666666666666666,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 1.3333333333333333,
+        "rankPercentile": 83.33333333333334,
+        "meanScore": 23
       },
       "edel": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 1,
+        "winRate": 0.3333333333333333,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2,
+        "rankPercentile": 50,
+        "meanScore": 23
       },
       "yuno": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 1,
+        "winRate": 0.3333333333333333,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2,
+        "rankPercentile": 50,
+        "meanScore": 22
       },
       "yukiteru": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 1,
+        "winRate": 0.3333333333333333,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2,
+        "rankPercentile": 50,
+        "meanScore": 22
       },
       "scarlet": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 1,
+        "winRate": 0.3333333333333333,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2,
+        "rankPercentile": 50,
+        "meanScore": 23.666666666666668
       },
       "frieren": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 1,
+        "winRate": 0.3333333333333333,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2,
+        "rankPercentile": 50,
+        "meanScore": 22.333333333333332
       },
       "fern": {
-        "played": 0,
+        "played": 3,
         "wins": 0,
-        "winRate": null,
+        "winRate": 0,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2.6666666666666665,
+        "rankPercentile": 16.666666666666675,
+        "meanScore": 20.666666666666668
       },
       "stark": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 1,
+        "winRate": 0.3333333333333333,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2,
+        "rankPercentile": 50,
+        "meanScore": 22.666666666666668
       },
       "levi": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 2,
+        "winRate": 0.6666666666666666,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 1.6666666666666667,
+        "rankPercentile": 66.66666666666666,
+        "meanScore": 21
       },
       "eren": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 1,
+        "winRate": 0.3333333333333333,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2,
+        "rankPercentile": 50,
+        "meanScore": 22.666666666666668
       },
       "mikasa": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 1,
+        "winRate": 0.3333333333333333,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2,
+        "rankPercentile": 50,
+        "meanScore": 21.666666666666668
       },
       "erwin": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 1,
+        "winRate": 0.3333333333333333,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2.3333333333333335,
+        "rankPercentile": 33.33333333333333,
+        "meanScore": 24.333333333333332
       },
       "shinchan": {
-        "played": 0,
+        "played": 3,
         "wins": 0,
-        "winRate": null,
+        "winRate": 0,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2.6666666666666665,
+        "rankPercentile": 16.666666666666675,
+        "meanScore": 20
       },
       "chiikawa": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 2,
+        "winRate": 0.6666666666666666,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 1.3333333333333333,
+        "rankPercentile": 83.33333333333334,
+        "meanScore": 24
       },
       "hachiware": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 1,
+        "winRate": 0.3333333333333333,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2.3333333333333335,
+        "rankPercentile": 33.33333333333333,
+        "meanScore": 21
       },
       "usagi": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 2,
+        "winRate": 0.6666666666666666,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 1.3333333333333333,
+        "rankPercentile": 83.33333333333334,
+        "meanScore": 23.333333333333332
       },
       "yunseo": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 1,
+        "winRate": 0.3333333333333333,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2,
+        "rankPercentile": 50,
+        "meanScore": 21.666666666666668
       },
       "hitori": {
-        "played": 0,
-        "wins": 0,
-        "winRate": null,
+        "played": 3,
+        "wins": 1,
+        "winRate": 0.3333333333333333,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2,
+        "rankPercentile": 50,
+        "meanScore": 20
       },
       "ryo": {
-        "played": 0,
+        "played": 3,
         "wins": 0,
-        "winRate": null,
+        "winRate": 0,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2.3333333333333335,
+        "rankPercentile": 33.33333333333333,
+        "meanScore": 21
       },
       "kita": {
-        "played": 0,
+        "played": 3,
         "wins": 0,
-        "winRate": null,
+        "winRate": 0,
         "seatCounts": [
-          0,
-          0,
-          0
+          1,
+          1,
+          1
         ],
-        "meanRank": null,
-        "rankPercentile": null,
-        "meanScore": null
+        "meanRank": 2,
+        "rankPercentile": 50,
+        "meanScore": 24.666666666666668
       }
     },
     "sampleStatus": "native-ai-pilot",
