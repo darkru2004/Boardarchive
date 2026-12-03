@@ -5,15 +5,15 @@
   "policy": "Latest selected reports, not necessarily freshly revalidated for earlier titles. No double counting. Fingerprint conflicts excluded. Fixed roster; no AI changes.",
   "summary": {
     "games": 19,
-    "planned": 6981,
-    "completed": 6961,
-    "steps": 640341,
-    "measured": 5,
-    "pilot": 9,
+    "planned": 6961,
+    "completed": 6941,
+    "steps": 638024,
+    "measured": 3,
+    "pilot": 10,
     "specialPilot": 2,
     "smokeOnly": 1,
     "blocked": 1,
-    "stale": 1
+    "stale": 2
   },
   "games": [
     {
@@ -23,8 +23,10 @@
       "planned": 1000,
       "completed": 1000,
       "steps": 52964,
-      "status": "measured",
-      "path": "tools/ai-reports/uno-4p-20261204-50b.json"
+      "status": "stale",
+      "path": "tools/ai-reports/uno-4p-20261204-50b.json",
+      "gameSha": "0968f4a99dcc02f4ad55e3a729adc7c599981d6d",
+      "note": "Source changed; retained as historical benchmark, not current aptitude."
     },
     {
       "gameId": "lama",
@@ -53,9 +55,10 @@
       "planned": 1000,
       "completed": 1000,
       "steps": 96000,
-      "status": "measured",
+      "status": "stale",
       "path": "tools/ai-reports/sushigo-4p-20261205-50b.json",
-      "note": "200 appearances per character; 50 per seat."
+      "note": "Source changed; retained as historical benchmark, not current aptitude.",
+      "gameSha": "9187eb93608f9f9d0e0ac7ce31f7b3cb0ca4c2a0"
     },
     {
       "gameId": "point-salad",
@@ -100,7 +103,8 @@
         20261206,
         20261207
       ],
-      "note": "Merged independent balanced batches; constituent reports not counted again."
+      "note": "Merged independent balanced batches; constituent reports not counted again.",
+      "gameSha": "6521585349dec3754e2dccabf81c180a6af97940"
     },
     {
       "gameId": "qwixx",
@@ -110,22 +114,20 @@
       "completed": 1000,
       "steps": 146418,
       "status": "measured",
-      "path": "tools/ai-reports/qwixx-4p-20261206-50b.json"
+      "path": "tools/ai-reports/qwixx-4p-20261206-50b.json",
+      "gameSha": "c1f3ca173bf7c0b82f304673d513ac13de05da84"
     },
     {
       "gameId": "splendor",
       "count": 4,
-      "blocks": 6,
-      "planned": 120,
-      "completed": 120,
-      "steps": 14381,
-      "status": "stale",
-      "path": "tools/ai-reports/splendor-4p-stage4-merged-6b.json",
-      "gameSha": "1ac438b6ff1a00056e0d21afd1b81e6a7caa2a22",
-      "seeds": [
-        20261204,
-        20261208
-      ]
+      "blocks": 5,
+      "planned": 100,
+      "completed": 100,
+      "steps": 12064,
+      "status": "pilot",
+      "path": "tools/ai-reports/splendor-4p-20261214-5b.json",
+      "gameSha": "b0fc0dafe7aa56cfaafec48b2c1e3552531c4c3c",
+      "note": "Fresh source; previous 120-game batch excluded."
     },
     {
       "gameId": "patchwork",
