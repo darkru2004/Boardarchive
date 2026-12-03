@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "gameId": "nothanks",
+  "gameVersion": "2.2.1",
+  "source": {
+    "gameSha": "188485f2d6c4dfc62d90507b62bd0a15d9576237",
+    "charactersSha": "294cde3e9e3b2390b87efc05a979abf88d634638",
+    "qualitySha": "0d9c5769b9c8c70350d6a07d14de785ee4100824",
+    "dataVersion": 8
+  },
+  "status": "smoke-only",
+  "seed": 20261204,
+  "seats": [
+    {
+      "seat": 0,
+      "human": false,
+      "characterId": "erwin"
+    },
+    {
+      "seat": 1,
+      "human": false,
+      "characterId": "mikasa"
+    },
+    {
+      "seat": 2,
+      "human": false,
+      "characterId": "rapi"
+    }
+  ],
+  "result": {
+    "result": {
+      "ranking": [
+        {
+          "seat": 0,
+          "score": 63,
+          "rank": 1
+        },
+        {
+          "seat": 1,
+          "score": 63,
+          "rank": 1
+        },
+        {
+          "seat": 2,
+          "score": 89,
+          "rank": 3
+        }
+      ],
+      "summary": "최저 63점"
+    },
+    "steps": 142,
+    "forced": 0,
+    "reasons": {
+      "wait": 64,
+      "normal": 62,
+      "free": 9,
+      "deal": 2,
+      "reserve": 3,
+      "block": 2
+    }
+  }
+}
