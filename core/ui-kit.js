@@ -45,7 +45,7 @@ export function normalizeKitRecord(input,id,{legacy=false}={}) {
 }
 export function themeFor(prefs,gameId) {
  const v=own(prefs?.games,gameId)?prefs.games[gameId]:(prefs?.default??'auto');
- return isTheme(v)?v:v==='auto'&&gameId==='kingdomino'?'classic':null;
+ return isTheme(v)?v:v==='auto'&&['kingdomino','splendor','patchwork'].includes(gameId)?'classic':null;
 }
 export function setThemePref(prefs,gameId,value) {
  const games=Object.fromEntries(Object.entries(prefs?.games||{}).filter(([k,v])=>/^[a-z0-9-]+$/.test(k)&&(v==='off'||isTheme(v))));
