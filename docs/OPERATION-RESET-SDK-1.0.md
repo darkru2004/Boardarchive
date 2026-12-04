@@ -46,3 +46,6 @@ Independent 5/5, retired game smoke and records shards pass. Splendor and Sprawl
 
 ## Run 7 checkpoint
 All functional browser tests except valid-resume fixture pass. Root cause of remaining HTTP errors: relative CSS URLs resolved under src instead of assets. Eighth repair fixes absolute built-in asset paths and valid-resume fixture compatibility version. Rerun, verify actual UI images and generated build hash before main merge.
+
+## Run 8 checkpoint
+All ten browser jobs passed, unit 129/130. Remaining failure caused by AI QA adapter referencing extracted Bohnanza factory without binding. Inject imported factory; focused negotiation AI replay passed. Commit CI-generated manifest c628c4e0d0. Await latest complete CI before merge; physical-device tests remain separate.
