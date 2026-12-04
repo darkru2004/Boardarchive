@@ -35,12 +35,14 @@ try:
      page.wait_for_timeout(180)
      data=page.evaluate("""()=>{
        const root=document.querySelector('#review-host');
-       const visible=[...root.querySelectorAll('button, [role=button], svg, canvas, section, article, input, select')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'});
+       const scopes=[root];for(let i=0;i<scopes.length;i++)for(const e of scopes[i].querySelectorAll('*'))if(e.shadowRoot)scopes.push(e.shadowRoot);
+       const visible=scopes.flatMap(scope=>[...scope.querySelectorAll('button, [role=button], svg, canvas, section, article, input, select')]).filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'});
        const buttons=visible.filter(e=>e.matches('button,[role=button]'));
-       const text=root.innerText.trim();
-       return {visible:visible.length,buttons:buttons.length,text:text.length,scrollX:Math.max(0,document.documentElement.scrollWidth-innerWidth),scrollY:Math.max(0,document.documentElement.scrollHeight-innerHeight),excerpt:text.slice(0,90)};
+       const text=scopes.flatMap(s=>s===root?[root.innerText]:[...s.querySelectorAll('header,main')].map(e=>e.innerText)).join(' ').trim();
+       return {shadowScopes:scopes.length-1,visible:visible.length,buttons:buttons.length,text:text.length,scrollX:Math.max(0,document.documentElement.scrollWidth-innerWidth),scrollY:Math.max(0,document.documentElement.scrollHeight-innerHeight),excerpt:text.slice(0,90)};
      }""")
      assert data["visible"]>0 and data["text"]>0,(game,w,h,data)
+     if game in ["orchard","grove","forage"]:assert data["shadowScopes"]==1 and data["buttons"]>=4,(game,w,h,data)
      if data["scrollX"]>2:overflows.append([game,w,h,data["scrollX"]])
      print("NATIVE DOM",game,w,h,json.dumps(data,ensure_ascii=False),flush=True)
     assert not page.evaluate("layoutNativeReview.getErrors()")
