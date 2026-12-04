@@ -83,3 +83,6 @@ Six targeted tests executed against actual module bodies in V8 (ESM imports adap
 - Four named independent engines (Orchard/Grove/Forage/Mint) have mount interfaces, not the shared turn-runner. Verify their actual interface; harvest dedicated rule tests remain mandatory. Add separate browser smoke for all four. Mint lacks dedicated pure engine tests; full game/record validation remains stage 3/11.
 - Update No Thanks browser selectors, current version from registry, use actual score hint, verify nonempty speech and dialogue log. Print actual page errors if first record missing. No change to No Thanks gameplay.
 - Full native and browser rerun required. Main remains untouched; no merge yet.
+
+### Second browser iteration
+- Run 47276234954 browser: first No Thanks game and record completed; independent-engine smoke passed all 4. Legacy harness stopped at missing /tmp PNG; outdated achievement 2.0 DOM and hard-coded roster 17 vs actual 20. Generate self-contained valid PNG fixtures, select achieved filter for first-game, verify all registry achievement IDs/group count, exact roster IDs and locate installed TTF. No production code change in this iteration; latest native job not yet complete. Continue actual browser failures, do not claim green.

@@ -1,5 +1,5 @@
 # 실제 크롬(헤드리스)으로 앱을 열어 사람이 하는 순서대로 점검한다: 게임 한 판 → 기록 → 초상화 → 백업 → "다른 기기"에서 복원 → 오프라인
-import json, re, subprocess, sys, time, os, tempfile
+import json, re, subprocess, sys, time, os, tempfile, struct, zlib, glob
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -7,6 +7,27 @@ PORT = 8123
 GAMES = json.load(open(os.path.join(ROOT, 'games', 'index.json'), encoding='utf-8'))['games']
 GAMES_N = len(GAMES)
 NT_VERSION = next(g['version'] for g in GAMES if g['id'] == 'nothanks')
+CHARACTERS = json.load(open(os.path.join(ROOT, 'data', 'characters.json'), encoding='utf-8'))['characters']
+ACHIEVEMENTS = json.load(open(os.path.join(ROOT, 'data', 'achievements.json'), encoding='utf-8'))['achievements']
+# Generate actual valid PNGs locally; CI must never depend on manual /tmp uploads.
+FIXTURES = tempfile.TemporaryDirectory(prefix='ba-browser-')
+PORTRAIT = os.path.join(FIXTURES.name,'portrait.png')
+FRAME = os.path.join(FIXTURES.name,'frame.png')
+def fixture_png(path, w, h, frame=False):
+    def chunk(tag, data):
+        return struct.pack('>I',len(data))+tag+data+struct.pack('>I',zlib.crc32(tag+data)&0xffffffff)
+    rows=[]
+    for y in range(h):
+        row=bytearray([0])
+        for x in range(w):
+            edge=min(x,y,w-1-x,h-1-y)
+            rgba=(170,112,42,255) if frame and edge<24 else (0,0,0,0) if frame else (70+x%120,95+y%100,140,255)
+            row.extend(rgba)
+        rows.append(row)
+    with open(path,'wb') as f:
+        f.write(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(rows)))+chunk(b'IEND',b''))
+fixture_png(PORTRAIT,320,256)
+fixture_png(FRAME,128,128)
 def leave(pg):
     """게임에서 나간다(몰입형 게임은 ☰ 메뉴의 '나가기', 아니면 위쪽 나가기 버튼. 두 번 눌러 확인)."""
     if pg.locator(".gmenu .gm").count():
@@ -89,8 +110,12 @@ try:
 
         # ---------- 기록 화면 ----------
         page.click("#nav a[data-tab=records]"); page.wait_for_selector("#overall")
-        check("기록 화면", "총 1판이 표시되고 '첫 판' 업적이 달성 상태다", lambda: (
-            None if "경쟁 1판" in page.inner_text("#overall") and page.locator(".ach.done[data-id='first-game']").count() == 1 else (_ for _ in ()).throw(AssertionError(page.inner_text("#overall")))))
+        def first_achievement():
+            assert '경쟁 1판' in page.inner_text('#overall'), page.inner_text('#overall')
+            page.locator('.archive-achievements .av2-filter').filter(has_text='상태').locator('select').select_option('done')
+            page.locator(".ach.done[data-id='first-game']").wait_for()
+            page.locator('.archive-achievements .av2-filter').filter(has_text='상태').locator('select').select_option('all')
+        check('기록 화면', "총 1판이 표시되고 '첫 판' 업적이 달성 상태다", first_achievement)
         def char_detail():
             assert page.locator("#charTable .crow").count() == 3, "캐릭터 전적 줄 수 " + str(page.locator("#charTable .crow").count())
             page.click("#charTable .crow >> nth=0"); page.wait_for_selector(".modal .charDetail")
@@ -98,7 +123,13 @@ try:
             assert "게임별" in txt and "노땡스" in txt and "승률" in txt, txt[:200]
             page.click(".modal .charDetail >> text=닫기"); page.wait_for_selector(".modal", state="detached")
         check("기록 화면", "캐릭터별 전적(승률·평균 순위)이 나오고, 누르면 게임별 전적 창이 열린다", char_detail)
-        check("기록 화면", "업적이 묶음별로 나뉘어 있고 30개 이상이다", lambda: (None if page.locator("#achs").count() >= 4 and page.locator(".ach").count() >= 30 else (_ for _ in ()).throw(AssertionError(f"묶음 {page.locator('#achs').count()} 업적 {page.locator('.ach').count()}"))))
+        def achievement_groups():
+            groups=page.locator('.archive-achievements .av2-group')
+            assert groups.count() == len({a['group'] for a in ACHIEVEMENTS}), groups.count()
+            groups.evaluate_all('(els)=>els.forEach(e=>e.open=true)')
+            page.wait_for_function('(n)=>document.querySelectorAll(".archive-achievements .ach").length===n',arg=len(ACHIEVEMENTS))
+            assert set(page.locator('.archive-achievements .ach').evaluate_all('(els)=>els.map(e=>e.dataset.id)'))=={a['id'] for a in ACHIEVEMENTS}
+        check('기록 화면','업적 2.0의 전체 그룹을 열면 등록된 모든 업적 ID가 표시된다',achievement_groups)
         page.screenshot(path=f"{SHOTS}/5-records.png", full_page=True)
 
         # ---------- 새로고침해도 유지 ----------
@@ -107,9 +138,11 @@ try:
 
         # ---------- 초상화 ----------
         page.click("#nav a[data-tab=dex]"); page.wait_for_selector(".dex")
-        check("도감·초상화", "캐릭터 17명이 도감 썸네일에 나온다 (이니셜 아바타 기본)", lambda: (_ for _ in ()).throw(AssertionError(str(page.locator('.dex').count()))) if page.locator(".dex").count() != 17 else None)
+        def dex_roster():
+            assert set(page.locator('.dex').evaluate_all('(els)=>els.map(e=>e.dataset.id)'))=={c['id'] for c in CHARACTERS}
+        check('도감·초상화','등록 캐릭터 전체가 도감 썸네일에 나온다',dex_roster)
         page.click(".dex[data-id=rapi]"); page.wait_for_selector(".dex[data-id=rapi].on"); page.wait_for_selector("#portraitFile", state="attached")
-        page.set_input_files("#portraitFile", "/tmp/portrait-test.png")
+        page.set_input_files("#portraitFile", PORTRAIT)
         page.wait_for_function("window.__ba.portraits.has('rapi')")
         check("도감·초상화", "이미지를 고르면 자동 축소되어 저장된다 (192px JPEG, 100KB 미만)", lambda: (
             None if page.evaluate("window.__ba.portraits.get('rapi')").startswith("data:image/jpeg;base64,") and len(page.evaluate("window.__ba.portraits.get('rapi')")) < 100_000 else (_ for _ in ()).throw(AssertionError("형식/크기"))))
@@ -635,7 +668,7 @@ try:
             p4.click("#nav a[data-tab=settings]"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#gameImages")
             with p4.expect_file_chooser() as fc:
                 p4.click("#gameImages [data-g=nothanks] .covb")
-            fc.value.set_files("/tmp/portrait-test.png")
+            fc.value.set_files(PORTRAIT)
             p4.wait_for_function("window.__ba.portraits.has('game:nothanks')")
             p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#favGrid .gcard[data-id=nothanks].hasimg")
             bg = p4.eval_on_selector("#favGrid .gcard[data-id=nothanks] .pic", "e => e.style.background")
@@ -672,7 +705,9 @@ try:
             p4.screenshot(path=f"{SHOTS}/17-kd-board.png", full_page=True)
         check("게임별 기록", "킹도미노 기록 페이지에 최고 점수 TOP10이 높은 순으로 나오고, 저장된 왕국은 그림으로 보이며 눌러서 크게 볼 수 있다", kd_board)
         def fonts_ui():
-            ttf = "/usr/share/fonts/truetype/dejavu/DejaVuSans-ExtraLight.ttf"
+            fonts=sorted(glob.glob("/usr/share/fonts/truetype/**/*.ttf",recursive=True))
+            assert fonts, "CI에 검수용 TTF 폰트 없음"
+            ttf=next((p for p in fonts if p.endswith("DejaVuSans.ttf")),fonts[0])
             p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#fontsCard")
             p4.set_input_files("#fontFile", ttf); p4.wait_for_selector("#fontsCard [data-f]", state="attached")
             badf = os.path.join(tempfile.mkdtemp(), "broken.ttf"); open(badf, "wb").write(b"not a font")
@@ -703,11 +738,11 @@ try:
         check("폰트", "폰트 파일을 올리면 저장되고(깨진 파일은 거부), 게임·앨범에 따로 적용되며 백업에 들어가고, 지우면 선택도 함께 풀린다", fonts_ui)
         def skin_ui():
             p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.click("#legacySkinSettings > summary"); p4.wait_for_selector("#skinCard")
-            p4.set_input_files("#skinCard [data-f=screen]", "/tmp/frame-test.png"); p4.wait_for_selector("#skinCard [data-slot=screen] .skprev")
-            p4.set_input_files("#skinCard [data-f=panel]", "/tmp/frame-test.png"); p4.wait_for_selector("#skinCard [data-slot=panel] .skprev")
+            p4.set_input_files("#skinCard [data-f=screen]", FRAME); p4.wait_for_selector("#skinCard [data-slot=screen] .skprev")
+            p4.set_input_files("#skinCard [data-f=panel]", FRAME); p4.wait_for_selector("#skinCard [data-slot=panel] .skprev")
             p4.fill("#skinCard [data-slot=screen] input[data-n=d]", "30"); p4.dispatch_event("#skinCard [data-slot=screen] input[data-n=d]", "change")
             p4.wait_for_function("window.__ba.skinRecs.get('skin:all:screen').d === 30")
-            p4.select_option("#skinScope", "splendor"); p4.set_input_files("#skinCard [data-f=button]", "/tmp/frame-test.png"); p4.wait_for_selector("#skinCard [data-slot=button] input[data-n=slice]")
+            p4.select_option("#skinScope", "splendor"); p4.set_input_files("#skinCard [data-f=button]", FRAME); p4.wait_for_selector("#skinCard [data-slot=button] input[data-n=slice]")
             p4.evaluate("window.__ba.storage.put('settings','uiKitPrefs',{default:'auto',games:{splendor:'off'}})")
             p4.goto(BASE + "?fast=1"); p4.wait_for_selector(".gcard[data-id=splendor]"); p4.click(".gcard[data-id=splendor]")
             p4.wait_for_selector("#setup .seat"); p4.click("#btnStart"); p4.wait_for_selector(".g-splendor .sp-dock.mine", timeout=30000)
@@ -726,7 +761,7 @@ try:
         def skin_ad():
             p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.click("#legacySkinSettings > summary"); p4.wait_for_selector("#skinCard")
             p4.select_option("#skinScope", "agentdecker")
-            for sl in ("panel", "button", "card", "bar", "button-down"): p4.set_input_files(f"#skinCard [data-f={sl}]", "/tmp/frame-test.png"); p4.wait_for_selector(f"#skinCard [data-slot={sl}] .skprev")
+            for sl in ("panel", "button", "card", "bar", "button-down"): p4.set_input_files(f"#skinCard [data-f={sl}]", FRAME); p4.wait_for_selector(f"#skinCard [data-slot={sl}] .skprev")
             p4.goto(BASE + "?fast=1"); p4.wait_for_selector(".gcard[data-id=agentdecker]"); p4.click(".gcard[data-id=agentdecker]")
             p4.wait_for_selector("#setup"); p4.click("#btnStart"); p4.wait_for_selector(".g-ad .ad-end", timeout=30000)
             r = p4.evaluate("(()=>{const q=s=>getComputedStyle(document.querySelector(s)).borderImageSource.startsWith('url(');const pq=s=>getComputedStyle(document.querySelector(s),'::after').borderImageSource.startsWith('url(');return [q('.g-ad .ad-end'),q('.g-ad .ad-gm'),pq('.g-ad .ad-hs .ad-card'),pq('.g-ad .ad-gauge')]})()")
@@ -786,7 +821,7 @@ try:
             import shutil
             d = tempfile.mkdtemp(); files = []
             for nm in ["card-w-01", "card-w-02", "card-u-01", "card-u-02", "card-g-01", "card-g-02", "card-r-01", "card-r-02", "card-k-01", "card-k-02", "back-1", "back-2", "back-3", "noble-01", "token-y", "unknown"]:
-                f = os.path.join(d, nm + ".png"); shutil.copy("/tmp/portrait-test.png", f); files.append(f)
+                f = os.path.join(d, nm + ".png"); shutil.copy(PORTRAIT, f); files.append(f)
             p4.click("#nav a[data-tab=settings]"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#gameImages")
             p4.click("#gameImages [data-g=splendor] .artb"); p4.wait_for_selector("#artManager")
             p4.set_input_files("#artBulkFile", files)
