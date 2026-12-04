@@ -1,7 +1,9 @@
 // Board Archive number kit v1. Presentation only; no game rules or state mutation.
 import {numberMode} from '../core/presentation-options.js';
+import {RECOMMENDED} from '../core/theme-spec.js';
 export const THEMES=Object.freeze({"classic":{"font":"Georgia,serif","weight":700},"casino":{"font":"Georgia,serif","weight":800},"retro":{"font":"\"Courier New\",monospace","weight":700},"casual":{"font":"\"Arial Rounded MT Bold\",Arial,sans-serif","weight":800},"mystery":{"font":"Georgia,serif","weight":700},"modern":{"font":"Arial,sans-serif","weight":700},"industrial":{"font":"\"Courier New\",monospace","weight":700},"fantasy":{"font":"Georgia,serif","weight":700},"nature":{"font":"Georgia,serif","weight":700},"vintage":{"font":"Georgia,serif","weight":700}});
-export const GAME_THEMES=Object.freeze({"nothanks":"casino","kingdomino":"classic","splendor":"classic","regicide-inferno":"fantasy","sprawlopolis":"industrial","friday":"vintage","agentdecker":"industrial","maquis":"vintage","exploding-kittens":"casual","uno":"retro","the-game":"mystery","sushigo":"casual","flip7":"casino","skyjo":"retro","lama":"casual","six-nimmt":"casual","point-salad":"nature","thirteen-clues":"mystery","sealed":"mystery","project-l":"modern","flash-point":"industrial","embalming-girl":"mystery","onirim":"fantasy","qwixx":"modern","patchwork":"classic","orchard":"nature","grove":"nature","forage":"nature","bohnanza":"nature","azul":"modern","mint-delivery":"industrial","ticket-to-ride":"vintage"});
+// Keep historical legacy-only defaults; V2/V3 explicitly resolve the selected theme.
+export const GAME_THEMES=Object.freeze({...RECOMMENDED,agentdecker:'industrial','ticket-to-ride':'vintage'});
 export const GLYPHS=Object.freeze(["0","1","2","3","4","5","6","7","8","9","+","−","×","÷","=","%",":","/",".",","]);
 export const COLS=5,ROWS=4,CELL_W=160,CELL_H=240,MAX_CHARS=24;
 export function themeFor(gameId,override){return Object.hasOwn(THEMES,override)?override:Object.hasOwn(GAME_THEMES,gameId)?GAME_THEMES[gameId]:'classic';}
