@@ -583,6 +583,1654 @@
       "group": "게임별",
       "n": 3,
       "gameId": "regicide-inferno"
+    },
+    {
+      "id": "club-all-30",
+      "name": "클럽의 일상",
+      "desc": "모든 유형의 게임을 합쳐 30판 완료",
+      "type": "v2-complete",
+      "n": 30,
+      "group": "클럽 여정",
+      "tier": "silver"
+    },
+    {
+      "id": "club-all-100",
+      "name": "클럽의 역사",
+      "desc": "모든 유형의 게임을 합쳐 100판 완료",
+      "type": "v2-complete",
+      "n": 100,
+      "group": "클럽 여정",
+      "tier": "gold"
+    },
+    {
+      "id": "club-all-300",
+      "name": "아카이브의 산증인",
+      "desc": "모든 유형의 게임을 합쳐 300판 완료",
+      "type": "v2-complete",
+      "n": 300,
+      "group": "클럽 여정",
+      "tier": "gold",
+      "rare": true
+    },
+    {
+      "id": "club-titles-5",
+      "name": "탐험가 5",
+      "desc": "서로 다른 게임 5종 완료",
+      "type": "v2-distinct",
+      "n": 5,
+      "group": "클럽 여정",
+      "tier": "bronze"
+    },
+    {
+      "id": "club-titles-10",
+      "name": "탐험가 10",
+      "desc": "서로 다른 게임 10종 완료",
+      "type": "v2-distinct",
+      "n": 10,
+      "group": "클럽 여정",
+      "tier": "silver"
+    },
+    {
+      "id": "club-titles-20",
+      "name": "탐험가 20",
+      "desc": "서로 다른 게임 20종 완료",
+      "type": "v2-distinct",
+      "n": 20,
+      "group": "클럽 여정",
+      "tier": "gold"
+    },
+    {
+      "id": "club-faces-10",
+      "name": "열 명의 지인",
+      "desc": "등록된 캐릭터 10명과 완료 게임 경험",
+      "type": "v2-char-count",
+      "n": 10,
+      "group": "캐릭터 성장",
+      "tier": "silver"
+    },
+    {
+      "id": "club-faces-20",
+      "name": "클럽 한 바퀴",
+      "desc": "등록된 캐릭터 20명과 완료 게임 경험",
+      "type": "v2-char-count",
+      "n": 20,
+      "group": "캐릭터 성장",
+      "tier": "gold"
+    },
+    {
+      "id": "club-master-15",
+      "name": "손에 익은 게임",
+      "desc": "한 캐릭터와 같은 게임 15판 완료",
+      "type": "v2-game-mastery",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver"
+    },
+    {
+      "id": "club-master-60",
+      "name": "전설의 단골",
+      "desc": "한 캐릭터와 같은 게임 60판 완료",
+      "type": "v2-game-mastery",
+      "n": 60,
+      "group": "캐릭터 성장",
+      "tier": "gold",
+      "rare": true
+    },
+    {
+      "id": "club-rival-2",
+      "name": "다시 한 판",
+      "desc": "어느 캐릭터와 라이벌 단계 도달",
+      "type": "v2-rival",
+      "n": 2,
+      "group": "관계 발전",
+      "tier": "silver"
+    },
+    {
+      "id": "club-rival-3",
+      "name": "끝나지 않는 승부",
+      "desc": "어느 캐릭터와 숙명의 라이벌 단계 도달",
+      "type": "v2-rival",
+      "n": 3,
+      "group": "관계 발전",
+      "tier": "gold",
+      "rare": true
+    },
+    {
+      "id": "club-partner-2",
+      "name": "믿고 맡기는 자리",
+      "desc": "어느 캐릭터와 믿음직한 동료 단계 도달",
+      "type": "v2-partner",
+      "n": 2,
+      "group": "관계 발전",
+      "tier": "silver"
+    },
+    {
+      "id": "club-partner-3",
+      "name": "최고의 호흡",
+      "desc": "어느 캐릭터와 베스트 파트너 단계 도달",
+      "type": "v2-partner",
+      "n": 3,
+      "group": "관계 발전",
+      "tier": "gold",
+      "rare": true
+    },
+    {
+      "id": "club-bond-100",
+      "name": "오랜 인연",
+      "desc": "어느 캐릭터와 친밀도 100점 달성",
+      "type": "v2-bond",
+      "n": 100,
+      "group": "관계 발전",
+      "tier": "gold",
+      "rare": true
+    },
+    {
+      "id": "club-hard-20",
+      "name": "강자들의 테이블",
+      "desc": "어려움 난이도에서 대전 승리 또는 클리어 20회",
+      "type": "v2-hard-win",
+      "n": 20,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "rare": true
+    },
+    {
+      "id": "club-sealed-nohint",
+      "name": "완벽한 추리",
+      "desc": "SEALED에서 힌트 없이 사건 해결 기록",
+      "type": "v2-no-hint",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "sealed",
+      "rare": true
+    },
+    {
+      "id": "club-exp-rapi-15",
+      "name": "라피와 익숙한 테이블",
+      "desc": "라피와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "rapi"
+    },
+    {
+      "id": "club-bond-rapi-50",
+      "name": "라피와 친숙한 사이",
+      "desc": "라피와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "rapi"
+    },
+    {
+      "id": "club-exp-edel-15",
+      "name": "에델가르트와 익숙한 테이블",
+      "desc": "에델가르트와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "edel"
+    },
+    {
+      "id": "club-bond-edel-50",
+      "name": "에델가르트와 친숙한 사이",
+      "desc": "에델가르트와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "edel"
+    },
+    {
+      "id": "club-exp-yuno-15",
+      "name": "가사이 유노와 익숙한 테이블",
+      "desc": "가사이 유노와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "yuno"
+    },
+    {
+      "id": "club-bond-yuno-50",
+      "name": "가사이 유노와 친숙한 사이",
+      "desc": "가사이 유노와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "yuno"
+    },
+    {
+      "id": "club-exp-yukiteru-15",
+      "name": "아마노 유키테루와 익숙한 테이블",
+      "desc": "아마노 유키테루와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "yukiteru"
+    },
+    {
+      "id": "club-bond-yukiteru-50",
+      "name": "아마노 유키테루와 친숙한 사이",
+      "desc": "아마노 유키테루와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "yukiteru"
+    },
+    {
+      "id": "club-exp-scarlet-15",
+      "name": "홍련와 익숙한 테이블",
+      "desc": "홍련와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "scarlet"
+    },
+    {
+      "id": "club-bond-scarlet-50",
+      "name": "홍련와 친숙한 사이",
+      "desc": "홍련와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "scarlet"
+    },
+    {
+      "id": "club-exp-frieren-15",
+      "name": "프리렌와 익숙한 테이블",
+      "desc": "프리렌와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "frieren"
+    },
+    {
+      "id": "club-bond-frieren-50",
+      "name": "프리렌와 친숙한 사이",
+      "desc": "프리렌와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "frieren"
+    },
+    {
+      "id": "club-exp-fern-15",
+      "name": "페른와 익숙한 테이블",
+      "desc": "페른와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "fern"
+    },
+    {
+      "id": "club-bond-fern-50",
+      "name": "페른와 친숙한 사이",
+      "desc": "페른와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "fern"
+    },
+    {
+      "id": "club-exp-stark-15",
+      "name": "슈타르크와 익숙한 테이블",
+      "desc": "슈타르크와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "stark"
+    },
+    {
+      "id": "club-bond-stark-50",
+      "name": "슈타르크와 친숙한 사이",
+      "desc": "슈타르크와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "stark"
+    },
+    {
+      "id": "club-exp-levi-15",
+      "name": "리바이 아커만와 익숙한 테이블",
+      "desc": "리바이 아커만와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "levi"
+    },
+    {
+      "id": "club-bond-levi-50",
+      "name": "리바이 아커만와 친숙한 사이",
+      "desc": "리바이 아커만와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "levi"
+    },
+    {
+      "id": "club-exp-eren-15",
+      "name": "에렌 예거와 익숙한 테이블",
+      "desc": "에렌 예거와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "eren"
+    },
+    {
+      "id": "club-bond-eren-50",
+      "name": "에렌 예거와 친숙한 사이",
+      "desc": "에렌 예거와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "eren"
+    },
+    {
+      "id": "club-exp-mikasa-15",
+      "name": "미카사 아커만와 익숙한 테이블",
+      "desc": "미카사 아커만와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "mikasa"
+    },
+    {
+      "id": "club-bond-mikasa-50",
+      "name": "미카사 아커만와 친숙한 사이",
+      "desc": "미카사 아커만와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "mikasa"
+    },
+    {
+      "id": "club-exp-erwin-15",
+      "name": "엘빈 스미스와 익숙한 테이블",
+      "desc": "엘빈 스미스와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "erwin"
+    },
+    {
+      "id": "club-bond-erwin-50",
+      "name": "엘빈 스미스와 친숙한 사이",
+      "desc": "엘빈 스미스와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "erwin"
+    },
+    {
+      "id": "club-exp-shinchan-15",
+      "name": "짱구와 익숙한 테이블",
+      "desc": "짱구와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "shinchan"
+    },
+    {
+      "id": "club-bond-shinchan-50",
+      "name": "짱구와 친숙한 사이",
+      "desc": "짱구와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "shinchan"
+    },
+    {
+      "id": "club-exp-chiikawa-15",
+      "name": "치이카와와 익숙한 테이블",
+      "desc": "치이카와와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "chiikawa"
+    },
+    {
+      "id": "club-bond-chiikawa-50",
+      "name": "치이카와와 친숙한 사이",
+      "desc": "치이카와와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "chiikawa"
+    },
+    {
+      "id": "club-exp-hachiware-15",
+      "name": "하치와레와 익숙한 테이블",
+      "desc": "하치와레와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "hachiware"
+    },
+    {
+      "id": "club-bond-hachiware-50",
+      "name": "하치와레와 친숙한 사이",
+      "desc": "하치와레와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "hachiware"
+    },
+    {
+      "id": "club-exp-usagi-15",
+      "name": "우사기와 익숙한 테이블",
+      "desc": "우사기와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "usagi"
+    },
+    {
+      "id": "club-bond-usagi-50",
+      "name": "우사기와 친숙한 사이",
+      "desc": "우사기와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "usagi"
+    },
+    {
+      "id": "club-exp-yunseo-15",
+      "name": "윤서와 익숙한 테이블",
+      "desc": "윤서와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "yunseo"
+    },
+    {
+      "id": "club-bond-yunseo-50",
+      "name": "윤서와 친숙한 사이",
+      "desc": "윤서와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "yunseo"
+    },
+    {
+      "id": "club-exp-hitori-15",
+      "name": "고토 히토리와 익숙한 테이블",
+      "desc": "고토 히토리와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "hitori"
+    },
+    {
+      "id": "club-bond-hitori-50",
+      "name": "고토 히토리와 친숙한 사이",
+      "desc": "고토 히토리와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "hitori"
+    },
+    {
+      "id": "club-exp-ryo-15",
+      "name": "야마다 료와 익숙한 테이블",
+      "desc": "야마다 료와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "ryo"
+    },
+    {
+      "id": "club-bond-ryo-50",
+      "name": "야마다 료와 친숙한 사이",
+      "desc": "야마다 료와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "ryo"
+    },
+    {
+      "id": "club-exp-kita-15",
+      "name": "키타 이쿠요와 익숙한 테이블",
+      "desc": "키타 이쿠요와 완료 게임 15판",
+      "type": "v2-char-games",
+      "n": 15,
+      "group": "캐릭터 성장",
+      "tier": "silver",
+      "characterId": "kita"
+    },
+    {
+      "id": "club-bond-kita-50",
+      "name": "키타 이쿠요와 친숙한 사이",
+      "desc": "키타 이쿠요와 친밀도 50점 달성",
+      "type": "v2-bond",
+      "n": 50,
+      "group": "관계 발전",
+      "tier": "silver",
+      "characterId": "kita"
+    },
+    {
+      "id": "club-nothanks-15",
+      "name": "노땡스! 단골",
+      "desc": "노땡스! 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "nothanks"
+    },
+    {
+      "id": "club-nothanks-comeback",
+      "name": "노땡스! 재도전의 결실",
+      "desc": "노땡스! 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "nothanks",
+      "rare": true
+    },
+    {
+      "id": "club-kingdomino-15",
+      "name": "킹도미노 단골",
+      "desc": "킹도미노 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "kingdomino"
+    },
+    {
+      "id": "club-kingdomino-comeback",
+      "name": "킹도미노 재도전의 결실",
+      "desc": "킹도미노 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "kingdomino",
+      "rare": true
+    },
+    {
+      "id": "club-splendor-first",
+      "name": "스플렌더 첫 기록",
+      "desc": "스플렌더 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "splendor"
+    },
+    {
+      "id": "club-splendor-15",
+      "name": "스플렌더 단골",
+      "desc": "스플렌더 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "splendor"
+    },
+    {
+      "id": "club-splendor-success5",
+      "name": "스플렌더의 승부사",
+      "desc": "스플렌더 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "splendor"
+    },
+    {
+      "id": "club-splendor-comeback",
+      "name": "스플렌더 재도전의 결실",
+      "desc": "스플렌더 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "splendor",
+      "rare": true
+    },
+    {
+      "id": "club-regicide-inferno-15",
+      "name": "레지사이드 인페르노 단골",
+      "desc": "레지사이드 인페르노 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "regicide-inferno"
+    },
+    {
+      "id": "club-regicide-inferno-comeback",
+      "name": "레지사이드 인페르노 재도전의 결실",
+      "desc": "레지사이드 인페르노 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "regicide-inferno",
+      "rare": true
+    },
+    {
+      "id": "club-sprawlopolis-15",
+      "name": "스프롤로폴리스 단골",
+      "desc": "스프롤로폴리스 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "sprawlopolis"
+    },
+    {
+      "id": "club-sprawlopolis-comeback",
+      "name": "스프롤로폴리스 재도전의 결실",
+      "desc": "스프롤로폴리스 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "sprawlopolis",
+      "rare": true
+    },
+    {
+      "id": "club-friday-15",
+      "name": "프라이데이 단골",
+      "desc": "프라이데이 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "friday"
+    },
+    {
+      "id": "club-friday-comeback",
+      "name": "프라이데이 재도전의 결실",
+      "desc": "프라이데이 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "friday",
+      "rare": true
+    },
+    {
+      "id": "club-agentdecker-first",
+      "name": "에이전트 데커 첫 기록",
+      "desc": "에이전트 데커 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "agentdecker"
+    },
+    {
+      "id": "club-agentdecker-15",
+      "name": "에이전트 데커 단골",
+      "desc": "에이전트 데커 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "agentdecker"
+    },
+    {
+      "id": "club-agentdecker-success5",
+      "name": "에이전트 데커의 승부사",
+      "desc": "에이전트 데커 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "agentdecker"
+    },
+    {
+      "id": "club-agentdecker-comeback",
+      "name": "에이전트 데커 재도전의 결실",
+      "desc": "에이전트 데커 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "agentdecker",
+      "rare": true
+    },
+    {
+      "id": "club-maquis-15",
+      "name": "마키 (Maquis) 단골",
+      "desc": "마키 (Maquis) 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "maquis"
+    },
+    {
+      "id": "club-maquis-comeback",
+      "name": "마키 (Maquis) 재도전의 결실",
+      "desc": "마키 (Maquis) 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "maquis",
+      "rare": true
+    },
+    {
+      "id": "club-exploding-kittens-first",
+      "name": "폭발 고양이 첫 기록",
+      "desc": "폭발 고양이 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "exploding-kittens"
+    },
+    {
+      "id": "club-exploding-kittens-15",
+      "name": "폭발 고양이 단골",
+      "desc": "폭발 고양이 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "exploding-kittens"
+    },
+    {
+      "id": "club-exploding-kittens-success5",
+      "name": "폭발 고양이의 승부사",
+      "desc": "폭발 고양이 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "exploding-kittens"
+    },
+    {
+      "id": "club-exploding-kittens-comeback",
+      "name": "폭발 고양이 재도전의 결실",
+      "desc": "폭발 고양이 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "exploding-kittens",
+      "rare": true
+    },
+    {
+      "id": "club-uno-first",
+      "name": "우노 첫 기록",
+      "desc": "우노 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "uno"
+    },
+    {
+      "id": "club-uno-15",
+      "name": "우노 단골",
+      "desc": "우노 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "uno"
+    },
+    {
+      "id": "club-uno-success5",
+      "name": "우노의 승부사",
+      "desc": "우노 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "uno"
+    },
+    {
+      "id": "club-uno-comeback",
+      "name": "우노 재도전의 결실",
+      "desc": "우노 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "uno",
+      "rare": true
+    },
+    {
+      "id": "club-the-game-first",
+      "name": "더 게임 첫 기록",
+      "desc": "더 게임 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "the-game"
+    },
+    {
+      "id": "club-the-game-15",
+      "name": "더 게임 단골",
+      "desc": "더 게임 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "the-game"
+    },
+    {
+      "id": "club-the-game-success5",
+      "name": "더 게임의 승부사",
+      "desc": "더 게임 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "the-game"
+    },
+    {
+      "id": "club-the-game-comeback",
+      "name": "더 게임 재도전의 결실",
+      "desc": "더 게임 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "the-game",
+      "rare": true
+    },
+    {
+      "id": "club-sushigo-first",
+      "name": "스시고! 첫 기록",
+      "desc": "스시고! 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "sushigo"
+    },
+    {
+      "id": "club-sushigo-15",
+      "name": "스시고! 단골",
+      "desc": "스시고! 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "sushigo"
+    },
+    {
+      "id": "club-sushigo-success5",
+      "name": "스시고!의 승부사",
+      "desc": "스시고! 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "sushigo"
+    },
+    {
+      "id": "club-sushigo-comeback",
+      "name": "스시고! 재도전의 결실",
+      "desc": "스시고! 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "sushigo",
+      "rare": true
+    },
+    {
+      "id": "club-flip7-first",
+      "name": "플립 7 첫 기록",
+      "desc": "플립 7 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "flip7"
+    },
+    {
+      "id": "club-flip7-15",
+      "name": "플립 7 단골",
+      "desc": "플립 7 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "flip7"
+    },
+    {
+      "id": "club-flip7-success5",
+      "name": "플립 7의 승부사",
+      "desc": "플립 7 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "flip7"
+    },
+    {
+      "id": "club-flip7-comeback",
+      "name": "플립 7 재도전의 결실",
+      "desc": "플립 7 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "flip7",
+      "rare": true
+    },
+    {
+      "id": "club-skyjo-first",
+      "name": "스카이조 첫 기록",
+      "desc": "스카이조 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "skyjo"
+    },
+    {
+      "id": "club-skyjo-15",
+      "name": "스카이조 단골",
+      "desc": "스카이조 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "skyjo"
+    },
+    {
+      "id": "club-skyjo-success5",
+      "name": "스카이조의 승부사",
+      "desc": "스카이조 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "skyjo"
+    },
+    {
+      "id": "club-skyjo-comeback",
+      "name": "스카이조 재도전의 결실",
+      "desc": "스카이조 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "skyjo",
+      "rare": true
+    },
+    {
+      "id": "club-lama-first",
+      "name": "라마 첫 기록",
+      "desc": "라마 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "lama"
+    },
+    {
+      "id": "club-lama-15",
+      "name": "라마 단골",
+      "desc": "라마 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "lama"
+    },
+    {
+      "id": "club-lama-success5",
+      "name": "라마의 승부사",
+      "desc": "라마 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "lama"
+    },
+    {
+      "id": "club-lama-comeback",
+      "name": "라마 재도전의 결실",
+      "desc": "라마 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "lama",
+      "rare": true
+    },
+    {
+      "id": "club-six-nimmt-first",
+      "name": "젝스님트 첫 기록",
+      "desc": "젝스님트 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "six-nimmt"
+    },
+    {
+      "id": "club-six-nimmt-15",
+      "name": "젝스님트 단골",
+      "desc": "젝스님트 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "six-nimmt"
+    },
+    {
+      "id": "club-six-nimmt-success5",
+      "name": "젝스님트의 승부사",
+      "desc": "젝스님트 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "six-nimmt"
+    },
+    {
+      "id": "club-six-nimmt-comeback",
+      "name": "젝스님트 재도전의 결실",
+      "desc": "젝스님트 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "six-nimmt",
+      "rare": true
+    },
+    {
+      "id": "club-point-salad-first",
+      "name": "포인트 샐러드 첫 기록",
+      "desc": "포인트 샐러드 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "point-salad"
+    },
+    {
+      "id": "club-point-salad-15",
+      "name": "포인트 샐러드 단골",
+      "desc": "포인트 샐러드 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "point-salad"
+    },
+    {
+      "id": "club-point-salad-success5",
+      "name": "포인트 샐러드의 승부사",
+      "desc": "포인트 샐러드 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "point-salad"
+    },
+    {
+      "id": "club-point-salad-comeback",
+      "name": "포인트 샐러드 재도전의 결실",
+      "desc": "포인트 샐러드 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "point-salad",
+      "rare": true
+    },
+    {
+      "id": "club-thirteen-clues-first",
+      "name": "13클루 첫 기록",
+      "desc": "13클루 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "thirteen-clues"
+    },
+    {
+      "id": "club-thirteen-clues-15",
+      "name": "13클루 단골",
+      "desc": "13클루 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "thirteen-clues"
+    },
+    {
+      "id": "club-thirteen-clues-success5",
+      "name": "13클루의 승부사",
+      "desc": "13클루 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "thirteen-clues"
+    },
+    {
+      "id": "club-thirteen-clues-comeback",
+      "name": "13클루 재도전의 결실",
+      "desc": "13클루 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "thirteen-clues",
+      "rare": true
+    },
+    {
+      "id": "club-sealed-first",
+      "name": "SEALED 첫 기록",
+      "desc": "SEALED 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "sealed"
+    },
+    {
+      "id": "club-sealed-15",
+      "name": "SEALED 단골",
+      "desc": "SEALED 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "sealed"
+    },
+    {
+      "id": "club-project-l-first",
+      "name": "프로젝트 L 첫 기록",
+      "desc": "프로젝트 L 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "project-l"
+    },
+    {
+      "id": "club-project-l-15",
+      "name": "프로젝트 L 단골",
+      "desc": "프로젝트 L 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "project-l"
+    },
+    {
+      "id": "club-project-l-success5",
+      "name": "프로젝트 L의 승부사",
+      "desc": "프로젝트 L 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "project-l"
+    },
+    {
+      "id": "club-project-l-comeback",
+      "name": "프로젝트 L 재도전의 결실",
+      "desc": "프로젝트 L 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "project-l",
+      "rare": true
+    },
+    {
+      "id": "club-flash-point-first",
+      "name": "플래시 포인트 첫 기록",
+      "desc": "플래시 포인트 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "flash-point"
+    },
+    {
+      "id": "club-flash-point-15",
+      "name": "플래시 포인트 단골",
+      "desc": "플래시 포인트 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "flash-point"
+    },
+    {
+      "id": "club-flash-point-success5",
+      "name": "플래시 포인트의 승부사",
+      "desc": "플래시 포인트 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "flash-point"
+    },
+    {
+      "id": "club-flash-point-comeback",
+      "name": "플래시 포인트 재도전의 결실",
+      "desc": "플래시 포인트 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "flash-point",
+      "rare": true
+    },
+    {
+      "id": "club-embalming-girl-first",
+      "name": "차가운 그녀가 눈을 뜨기 전에 첫 기록",
+      "desc": "차가운 그녀가 눈을 뜨기 전에 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "embalming-girl"
+    },
+    {
+      "id": "club-embalming-girl-15",
+      "name": "차가운 그녀가 눈을 뜨기 전에 단골",
+      "desc": "차가운 그녀가 눈을 뜨기 전에 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "embalming-girl"
+    },
+    {
+      "id": "club-embalming-girl-success5",
+      "name": "차가운 그녀가 눈을 뜨기 전에의 승부사",
+      "desc": "차가운 그녀가 눈을 뜨기 전에 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "embalming-girl"
+    },
+    {
+      "id": "club-embalming-girl-comeback",
+      "name": "차가운 그녀가 눈을 뜨기 전에 재도전의 결실",
+      "desc": "차가운 그녀가 눈을 뜨기 전에 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "embalming-girl",
+      "rare": true
+    },
+    {
+      "id": "club-onirim-first",
+      "name": "오니림 첫 기록",
+      "desc": "오니림 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "onirim"
+    },
+    {
+      "id": "club-onirim-15",
+      "name": "오니림 단골",
+      "desc": "오니림 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "onirim"
+    },
+    {
+      "id": "club-onirim-success5",
+      "name": "오니림의 승부사",
+      "desc": "오니림 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "onirim"
+    },
+    {
+      "id": "club-onirim-comeback",
+      "name": "오니림 재도전의 결실",
+      "desc": "오니림 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "onirim",
+      "rare": true
+    },
+    {
+      "id": "club-qwixx-first",
+      "name": "퀵스 첫 기록",
+      "desc": "퀵스 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "qwixx"
+    },
+    {
+      "id": "club-qwixx-15",
+      "name": "퀵스 단골",
+      "desc": "퀵스 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "qwixx"
+    },
+    {
+      "id": "club-qwixx-success5",
+      "name": "퀵스의 승부사",
+      "desc": "퀵스 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "qwixx"
+    },
+    {
+      "id": "club-qwixx-comeback",
+      "name": "퀵스 재도전의 결실",
+      "desc": "퀵스 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "qwixx",
+      "rare": true
+    },
+    {
+      "id": "club-patchwork-first",
+      "name": "패치워크 첫 기록",
+      "desc": "패치워크 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "patchwork"
+    },
+    {
+      "id": "club-patchwork-15",
+      "name": "패치워크 단골",
+      "desc": "패치워크 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "patchwork"
+    },
+    {
+      "id": "club-patchwork-success5",
+      "name": "패치워크의 승부사",
+      "desc": "패치워크 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "patchwork"
+    },
+    {
+      "id": "club-patchwork-comeback",
+      "name": "패치워크 재도전의 결실",
+      "desc": "패치워크 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "patchwork",
+      "rare": true
+    },
+    {
+      "id": "club-orchard-first",
+      "name": "오차드 첫 기록",
+      "desc": "오차드 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "orchard"
+    },
+    {
+      "id": "club-orchard-15",
+      "name": "오차드 단골",
+      "desc": "오차드 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "orchard"
+    },
+    {
+      "id": "club-grove-first",
+      "name": "그로브 첫 기록",
+      "desc": "그로브 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "grove"
+    },
+    {
+      "id": "club-grove-15",
+      "name": "그로브 단골",
+      "desc": "그로브 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "grove"
+    },
+    {
+      "id": "club-grove-recipe5",
+      "name": "그로브 레시피 전문가",
+      "desc": "그로브 레시피 목표 5회 달성",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "gold",
+      "gameId": "grove"
+    },
+    {
+      "id": "club-forage-first",
+      "name": "포리지 첫 기록",
+      "desc": "포리지 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "forage"
+    },
+    {
+      "id": "club-forage-15",
+      "name": "포리지 단골",
+      "desc": "포리지 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "forage"
+    },
+    {
+      "id": "club-forage-recipe5",
+      "name": "포리지 레시피 전문가",
+      "desc": "포리지 레시피 목표 5회 달성",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "gold",
+      "gameId": "forage"
+    },
+    {
+      "id": "club-bohnanza-first",
+      "name": "보난자 첫 기록",
+      "desc": "보난자 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "bohnanza"
+    },
+    {
+      "id": "club-bohnanza-15",
+      "name": "보난자 단골",
+      "desc": "보난자 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "bohnanza"
+    },
+    {
+      "id": "club-bohnanza-success5",
+      "name": "보난자의 승부사",
+      "desc": "보난자 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "bohnanza"
+    },
+    {
+      "id": "club-bohnanza-comeback",
+      "name": "보난자 재도전의 결실",
+      "desc": "보난자 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "bohnanza",
+      "rare": true
+    },
+    {
+      "id": "club-azul-first",
+      "name": "아줄 첫 기록",
+      "desc": "아줄 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "azul"
+    },
+    {
+      "id": "club-azul-15",
+      "name": "아줄 단골",
+      "desc": "아줄 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "azul"
+    },
+    {
+      "id": "club-azul-success5",
+      "name": "아줄의 승부사",
+      "desc": "아줄 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "azul"
+    },
+    {
+      "id": "club-azul-comeback",
+      "name": "아줄 재도전의 결실",
+      "desc": "아줄 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "azul",
+      "rare": true
+    },
+    {
+      "id": "club-mint-delivery-first",
+      "name": "민트 딜리버리 첫 기록",
+      "desc": "민트 딜리버리 1판 완료",
+      "type": "v2-complete",
+      "n": 1,
+      "group": "게임별 도전",
+      "tier": "bronze",
+      "gameId": "mint-delivery"
+    },
+    {
+      "id": "club-mint-delivery-15",
+      "name": "민트 딜리버리 단골",
+      "desc": "민트 딜리버리 15판 완료",
+      "type": "v2-complete",
+      "n": 15,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "mint-delivery"
+    },
+    {
+      "id": "club-mint-delivery-success5",
+      "name": "민트 딜리버리의 승부사",
+      "desc": "민트 딜리버리 승리 또는 클리어 5회(단순 점수 기록 제외)",
+      "type": "v2-success",
+      "n": 5,
+      "group": "게임별 도전",
+      "tier": "silver",
+      "gameId": "mint-delivery"
+    },
+    {
+      "id": "club-mint-delivery-comeback",
+      "name": "민트 딜리버리 재도전의 결실",
+      "desc": "민트 딜리버리 승패가 있는 기록에서 3연패 후 승리 또는 클리어",
+      "type": "v2-comeback",
+      "n": 1,
+      "group": "희귀 도전",
+      "tier": "gold",
+      "gameId": "mint-delivery",
+      "rare": true
     }
   ]
 }
