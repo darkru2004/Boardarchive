@@ -25,6 +25,8 @@ function runRendererTests(project,path,scene,svg,grid,free,router,assert){
  t('escape markup',()=>{const s=scene({routes:[route('a"><script>',{label:'<img onerror="x">'})]});const out=svg(s,{interactive:true});assert(!out.includes('<script>')&&!out.includes('<img')&&out.includes('&lt;img')&&out.includes('data-route-hit='))});
  t('invalid paint and duplicates',()=>{throws(()=>scene({routes:[route('a',{color:'url(evil)'})]}));throws(()=>scene({routes:[route(),route()]}));throws(()=>scene({routes:[route('a',{kind:'constructor'})]}))});
  t('deterministic detached',()=>{const routes=[route()];const before=JSON.stringify(routes),a=scene({routes}),b=scene({routes});assert(svg(a)===svg(b)&&JSON.stringify(routes)===before);a.routes[0].points[0][0]=99;assert(routes[0].points[0][0]===0)});
+ t('invalid entire plan stops flow',()=>{const s=scene({routes:[route('a',{amount:2})],report:{ok:false,issues:[{code:'ACTIVE_CYCLE'}]},motion:true});assert(s.animated===0&&!s.valid)});
+ t('label placement',()=>{const s=scene({routes:[route('a',{amount:1,labelAt:0,directed:true,arrowAt:1})]});assert(s.routes[0].label.point[0]===0&&s.routes[0].arrow.point[1]===40);throws(()=>scene({routes:[route('a',{labelAt:2})]}))});
  return count;
 }
 console.log('network-renderer: '+runRendererTests(projectNetworkRoute,networkPath,buildNetworkScene,networkSceneSVG,createGridRouting,createFreeRouting,createRouter,assert)+' tests passed');
