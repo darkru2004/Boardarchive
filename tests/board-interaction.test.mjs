@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {BoardSpace as S} from '../core/board-space.js';
+import {BoardSlide as L} from '../core/board-slide.js';
+import {BoardDrag as D} from '../src/board-drag.js';
+import {hitCandidates} from '../src/board-space-map.js';
+import {mountGrid} from '../src/board-space-grid.js';
+let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++},ok=x=>{assert.ok(x);n++},near=(a,b)=>ok(Math.abs(a-b)<1e-8);
+for(const [w,h] of [[360,410],[390,480],[1280,800],[1920,1080],[3840,2160]]){
+ const c=S.createCamera({bounds:{x:-480,y:-480,width:960,height:960},viewportWidth:w,viewportHeight:h,maxZoom:16});
+ for(const z of [1,2,4,8]){c.focus(0,0,z);let p=c.worldToScreen(-15,25),q=c.screenToWorld(p.x,p.y);near(q.x,-15);near(q.y,25)}
+ c.focus(0,0,4);let p=c.screenToWorld(w/2+5,h/2+10);c.zoomAt(5,w/2+15,h/2+20,w/2+5,h/2+10);let q=c.screenToWorld(w/2+15,h/2+20);near(p.x,q.x);near(p.y,q.y);let old=c.snapshot();
+ c.setBounds({x:-960,y:-960,width:1920,height:1920});near(c.snapshot().scale,old.scale);near(c.snapshot().x,old.x);near(c.snapshot().y,old.y);c.pan(1e6,1e6);ok(c.visible().x1>=-960-1e-8);c.reset();near(c.snapshot().zoom,1);
+}
+eq(S.cellAt({x:-.01,y:-48},{size:48}),{x:-1,y:-1});eq(S.cellAt({x:47.99,y:48},{size:48}),{x:0,y:1});eq(S.cellAt({x:11,y:21},{size:10,originX:10,originY:20}),{x:0,y:0});
+const shape=[{x:0,y:0,label:'a'},{x:0,y:1,label:'b'},{x:1,y:1,label:'c'}];eq(S.transformCells(shape,4),shape);eq(S.transformCells(S.transformCells(shape,0,true),0,true),shape);eq(S.transformCells(shape,1),[{x:1,y:0,label:'a'},{x:0,y:0,label:'b'},{x:0,y:1,label:'c'}]);eq(S.cellBounds([{x:-2,y:3},{x:5,y:1}],2),{x:-4,y:-1,width:12,height:7});eq(S.edgeVelocity({x:50,y:50},100,100),{x:0,y:0});ok(S.edgeVelocity({x:1,y:99},100,100).x>0);ok(S.edgeVelocity({x:1,y:99},100,100).y<0);
+let commits=0,allow=true,accepted=true;const p=S.createPlacement({validate:v=>allow&&v.cells.every(c=>c.x>=0),commit:()=>{commits++;return accepted}});p.select({id:'test',cells:shape,canFlip:false},{x:0,y:0});eq(p.flip().flip,false);p.move(-1,0);eq(p.confirm(),false);eq(commits,0);p.move(1,0);allow=false;eq(p.confirm(),false);eq(commits,0);allow=true;accepted=false;eq(p.confirm(),false);eq(commits,1);ok(p.preview()!=null);accepted=true;eq(p.confirm(),true);eq(p.preview(),null);eq(p.confirm(),false);eq(commits,2);p.select({id:'test',cells:shape,canFlip:true},{x:0,y:0});eq(p.flip().flip,true);p.cancel();eq(p.preview(),null);
+const r={left:0,top:0,right:100,bottom:100};eq(D.inside({x:0,y:100},r),true);eq(D.inside({x:-1,y:10},r),false);eq(D.edge({x:50,y:50},r),{x:0,y:0});eq(D.edge({x:0,y:100},r),{x:-480,y:480});eq(D.edge({x:-1,y:50},r),{x:0,y:0});eq(D.nearest({x:0,y:0},[],3),null);eq(D.nearest({x:0,y:0},[{x:5,y:0}],3),null);eq(D.nearest({x:0,y:0},[{x:3,y:0,id:1},{x:2,y:0,id:2}],3).id,2);eq(D.nearest({x:0,y:0},[{x:3,y:0,id:1},{x:0,y:3,id:2}],3).id,1);
+for(const [w,h] of [[7,7],[3,5],[1,1]]){
+ const b=Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>x+':'+y));const before=JSON.stringify(b);
+ for(const e of L.entries(b)){
+  const q=L.geometry(b,e),first=q.at(0),last=q.at(q.n-1),p=L.plan({board:b,spare:'new',entry:e,pieces:[{id:'x',...last},{id:'y',...first}]});
+  ok(p.ok);eq(p.board[first.y][first.x],'new');eq(p.spare,b[last.y][last.x]);eq(p.pieces[0],{id:'x',...first});eq(p.moves.length,q.n+1);eq(p.reverse,L.opposite(e));eq(JSON.stringify(b),before);
+  for(let i=1;i<q.n;i++){const a=q.at(i),z=q.at(i-1);eq(p.board[a.y][a.x],b[z.y][z.x]);}
+  const undo=L.plan({board:p.board,spare:p.spare,entry:p.reverse,pieces:p.pieces});eq(undo.board,b);eq(undo.spare,'new');eq(undo.pieces,[{id:'x',...last},{id:'y',...first}]);const c=L.plan({board:b,entry:e,mode:'cycle'});eq(c.board[first.y][first.x],b[last.y][last.x]);eq(c.spare,undefined);
+  eq(L.plan({board:b,spare:'new',entry:e,pieces:[{id:'x',...last}],piecePolicy:'block'}).ok,false);eq(L.plan({board:b,spare:'new',entry:e,pieces:[{id:'x',...last}],piecePolicy:'eject'}).pieces,[]);
+ }
+}
+for(let m=0;m<16;m++){eq(L.rotateMask(m,4),m);eq(L.rotateMask(L.rotateMask(m),-1),m);}
+eq(L.reachable([[{mask:2},{mask:8}]],{x:0,y:0}),[{x:0,y:0},{x:1,y:0}]);eq(L.reachable([[{mask:2},{mask:2}]],{x:0,y:0}),[{x:0,y:0}]);assert.throws(()=>L.plan({board:[[0]],spare:1,entry:{side:'left',index:1}}));n++;assert.throws(()=>L.plan({board:[[0],[0,1]],spare:1,entry:{side:'left',index:0}}));n++;
+let progress=[],done=0;L.animate({reduced:true,draw:t=>progress.push(t),done:()=>done++});eq(progress,[1]);eq(done,1);let callbacks=new Map(),id=0;const win={requestAnimationFrame(fn){callbacks.set(++id,fn);return id},cancelAnimationFrame(i){callbacks.delete(i)}};let a=L.animate({win,draw:t=>progress.push(t),done:()=>done++});a.cancel();eq(callbacks.size,0);eq(done,1);
+eq(hitCandidates([{id:'a',points:[{x:0,y:0},{x:10,y:0}]},{id:'b',x:5,y:0,disabled:true}],{x:5,y:1},2,4).map(x=>x.id),['a']);eq(typeof mountGrid,'function');
+console.log('Board Interaction SDK assertions:',n);
