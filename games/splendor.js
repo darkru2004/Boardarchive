@@ -260,7 +260,7 @@ function chooseNoble(s, seat) {
   return { move: { t: 'noble', k: best }, reason: 'pick' };
 }
 
-// Wi-Fi: 덱 순서와 상대의 비공개 예약 카드 ID를 보내지 않는다.
+// 멀티플레이: 덱 순서와 상대의 비공개 예약 카드 ID를 보내지 않는다.
 function viewFor(s, seat) {
   const v = JSON.parse(JSON.stringify(s));
   v.humanSeat = seat;

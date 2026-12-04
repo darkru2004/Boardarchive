@@ -309,7 +309,7 @@ function result(s) {
   return { ranking, summary: `${s.turn}턴 · ${s.out.length}명 폭발`, detail: { turns: s.turn, out: s.out.slice() } };
 }
 
-// Wi-Fi: 각 좌석의 손패/미래 보기/기억만 공개. 비공개 카드 이동 사건도 마스킹.
+// 멀티플레이: 각 좌석의 손패/미래 보기/기억만 공개. 비공개 카드 이동 사건도 마스킹.
 function viewFor(s, seat) {
   const v = JSON.parse(JSON.stringify(s));
   v.humanSeat = seat;

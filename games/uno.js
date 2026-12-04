@@ -174,7 +174,7 @@ function result(s) {
   return { ranking, summary: `+${s.gain}점 · 남은 카드 ${s.hands.reduce((a, h) => a + h.length, 0)}장`, detail: { gain: s.gain, left: v } };
 }
 
-// ---------- Wi-Fi 대전: 그 자리에서 보이는 것만 ----------
+// ---------- 멀티플레이 대전: 그 자리에서 보이는 것만 ----------
 // 남의 손패·덱은 장수만(-1로 채움), 남이 뽑은 카드 id도 가림. +4가 반칙이었는지는 이의 제기 전까지 비밀.
 // 이의 제기 때 공개되는 손패는 이의를 제기한 사람에게만.
 const HID = -1;
@@ -267,7 +267,7 @@ function mountUno(self, container, ctx) {
   const rng = ctx.rng, th = ctx.theme || {}, n = ctx.players.length;
   const timers = new Set(), speech = {}, logs = [];
   let dead = false, finished = false, busy = false, armed = false, sorted = true;
-  // Wi-Fi: 방장(host)은 손님 자리 차례에 봇 대신 손님의 수를 기다리고, 상태가 바뀔 때마다 손님에게 보낸다.
+  // 멀티플레이: 방장(host)은 손님 자리 차례에 봇 대신 손님의 수를 기다리고, 상태가 바뀔 때마다 손님에게 보낸다.
   //        손님(guest)은 방장이 보낸 화면(viewFor)으로 그리고, 수는 방장에게 보낸다.
   const net = ctx.net || null, guest = !!net && net.role === 'guest', host = !!net && net.role === 'host';
   const remote = seat => host && net.isRemote(seat);

@@ -334,7 +334,7 @@ function choosePick(s, seat, traits, rng, info) {
   return { move: { t: 'pick', i: free[bi] }, reason };
 }
 
-// Wi-Fi: 공개 왕국과 공개 타일만 보낸다. 남은 덱은 장수만 유지한다.
+// 멀티플레이: 공개 왕국과 공개 타일만 보낸다. 남은 덱은 장수만 유지한다.
 function viewFor(s, seat) {
   if (s.setup) return { setup: true, humanSeat: seat, n: s.n };
   const v = JSON.parse(JSON.stringify(s));
@@ -850,7 +850,7 @@ const game = {
       const consecutive = rev === lastRev + 1;
       lastRev = rev; waiting = false;
       if (v.setup) {
-        setupBox.innerHTML = '<h3>킹도미노 Wi-Fi</h3><p class="kd-sub">방장이 게임 규칙을 고르는 중이에요.</p>';
+        setupBox.innerHTML = '<h3>킹도미노 멀티플레이</h3><p class="kd-sub">방장이 게임 규칙을 고르는 중이에요.</p>';
         return;
       }
       const old = s, oldScores = old && quickScores(old);
