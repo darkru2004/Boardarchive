@@ -49,11 +49,11 @@ export function createFlip7V3View(root,panel,session){
  }
  function total(parent,i,value){
   const x=get(parent,()=>{const a=slot(),b=slot();parent.replaceChildren(a,label('/'),b);return {a,b}});
-  numbers.bind(x.a,'f7-score-'+i,'score-total',value);numbers.bind(x.b,'f7-target-'+i,'score-target',200);
+  numbers.bind(x.a,'f7-score-'+i,'score-total',value,{minDigits:3});numbers.bind(x.b,'f7-target-'+i,'score-target',200);
  }
  function stats(parent,i,value,count,projected){
   const x=get(parent,()=>{const make=(title)=>{const p=el('span','f7-v3-stat'),n=slot();p.append(label(title),n);return {p,n}};const a=make('이번 판'),b=make('수집'),c=make('예상');parent.replaceChildren(a.p,b.p,c.p);return {a,b,c}});
-  numbers.bind(x.a.n,'f7-round-'+i,'score-round',value);numbers.bind(x.b.n,'f7-count-'+i,'count',count+'/7');
+  numbers.bind(x.a.n,'f7-round-'+i,'score-round',value,{minDigits:2});numbers.bind(x.b.n,'f7-count-'+i,'count',count+'/7');
   x.c.p.hidden=projected===null;if(projected!==null)numbers.bind(x.c.n,'f7-projected-'+i,'score-projected',projected);
  }
  function tag(selector,role){for(const n of panel.querySelectorAll(selector))if(n.dataset.v3Type!==role)n.dataset.v3Type=role}
