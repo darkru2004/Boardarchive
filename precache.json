@@ -1,6 +1,6 @@
 {
- "build": "db7ca5840a",
- "at": "2026-12-04 12:32",
+ "build": "94d693ad2b",
+ "at": "2026-12-04 19:37",
  "files": [
   "./",
   "README.md",
@@ -53,6 +53,7 @@
   "core/theme-engine.js",
   "core/theme-migration.js",
   "core/theme-spec.js",
+  "core/token-model.js",
   "core/ui-kit.js",
   "data/achievements.json",
   "data/aptitude.json",
@@ -175,6 +176,11 @@
   "src/theme-host.css",
   "src/theme-host.js",
   "src/theme-media-adapter.js",
+  "src/token-adapters.js",
+  "src/token-art.js",
+  "src/token-engine.css",
+  "src/token-engine.js",
+  "src/token-host.js",
   "src/ui-builtins.js",
   "src/ui-kit.css",
   "src/ui-kit.js",
@@ -192,6 +198,10 @@
   "theme-lab-v2/media.html",
   "theme-lab-v2/media.js",
   "theme-lab-v2/preview.css",
-  "theme-lab-v2/preview.js"
+  "theme-lab-v2/preview.js",
+  "token-lab/index.html",
+  "token-lab/lab-model.js",
+  "token-lab/lab.css",
+  "token-lab/lab.js"
  ]
 }
