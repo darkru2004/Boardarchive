@@ -1416,7 +1416,7 @@
       "id": "friday",
       "file": "friday.js",
       "name": "프라이데이",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "wide": true,
       "immersive": true,
       "compatVersion": 1,
@@ -2149,7 +2149,7 @@
       "id": "the-game",
       "file": "the-game.js",
       "name": "더 게임",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "compatVersion": 1,
       "net": {
         "guests": 1,
@@ -4291,7 +4291,7 @@
       "id": "onirim",
       "file": "onirim.js",
       "name": "오니림",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "compatVersion": 1,
       "mode": "coop",
       "players": {

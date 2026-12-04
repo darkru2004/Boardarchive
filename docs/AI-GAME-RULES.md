@@ -242,3 +242,5 @@ export default {
 - CLASSIC 5단계(UNO·폭발고양이·스시고·플립7): [UI-CLASSIC-STAGE5.md](UI-CLASSIC-STAGE5.md). 4단계 안전 규격을 상속한다.
 
 - CLASSIC 6단계(노땡스·보난자·차그녀): [UI-CLASSIC-STAGE6.md](UI-CLASSIC-STAGE6.md). 4·5단계 안전 규격 상속, 비공개 정보 및 Shadow DOM 격리 준수.
+
+- CLASSIC 7단계(프라이데이·오니림·더 게임): [UI-CLASSIC-STAGE7.md](UI-CLASSIC-STAGE7.md). 4~6단계 안전 규격 상속, 원본 카드 합성 및 확장 규칙 유지.

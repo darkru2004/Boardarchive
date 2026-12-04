@@ -46,10 +46,11 @@ export function normalizeKitRecord(input,id,{legacy=false}={}) {
 export const CLASSIC_STAGE4 = Object.freeze(['lama','skyjo','point-salad','six-nimmt']);
 export const CLASSIC_STAGE5 = Object.freeze(['uno','exploding-kittens','sushigo','flip7']);
 export const CLASSIC_STAGE6 = Object.freeze(['nothanks','bohnanza','embalming-girl']);
-export const isolatedLegacySkin = gameId => gameId==='splendor'||CLASSIC_STAGE4.includes(gameId)||CLASSIC_STAGE5.includes(gameId)||CLASSIC_STAGE6.includes(gameId);
+export const CLASSIC_STAGE7 = Object.freeze(['friday','onirim','the-game']);
+export const isolatedLegacySkin = gameId => gameId==='splendor'||CLASSIC_STAGE4.includes(gameId)||CLASSIC_STAGE5.includes(gameId)||CLASSIC_STAGE6.includes(gameId)||CLASSIC_STAGE7.includes(gameId);
 export function themeFor(prefs,gameId) {
  const v=own(prefs?.games,gameId)?prefs.games[gameId]:(prefs?.default??'auto');
- return isTheme(v)?v:v==='auto'&&['kingdomino','splendor','patchwork',...CLASSIC_STAGE4,...CLASSIC_STAGE5,...CLASSIC_STAGE6].includes(gameId)?'classic':null;
+ return isTheme(v)?v:v==='auto'&&['kingdomino','splendor','patchwork',...CLASSIC_STAGE4,...CLASSIC_STAGE5,...CLASSIC_STAGE6,...CLASSIC_STAGE7].includes(gameId)?'classic':null;
 }
 export function setThemePref(prefs,gameId,value) {
  const games=Object.fromEntries(Object.entries(prefs?.games||{}).filter(([k,v])=>/^[a-z0-9-]+$/.test(k)&&(v==='off'||isTheme(v))));
