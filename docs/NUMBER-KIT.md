@@ -87,8 +87,12 @@ Use `ctx.numberMotion.bind(parent,key,value,options)` after parent is connected.
 | Azul | own score | rival scores | tiles, existing wall and floor effects |
 | Flash Point | rescued, lost, structure, active AP | duplicate sidebar AP | board SVG, dice, action pips |
 | Qwixx | own total | rival scores | 44-cell sheet, variant marks and dice |
-| Regicide Inferno | none (HP bar is compact) | current enemy HP and attack | HP maximum, attack and damage FX, card art |
+| Regicide Inferno | current enemy HP and attack, damage and healing popups | HP maximum | HP bar, nonnumeric combat FX, card art |
 
 All legacy counters still render if context is absent. Do not pass legacy FX a value where the new motion engine owns the counter. The generic archive final-results overlay is not changed. Full browser and mobile FPS checks remain stage 7. Ten deterministic redraw checks in tests/number-bind.test.mjs supplement the 44 foundation checks.
 
 Pilot v2 was ported onto main commit 9991f906b57cbdbe97ee082ae2e8d472f61f6b9a to avoid reverting concurrent UI/league work. Review against current main again before merging.
+
+## Release v3
+
+Regicide Inferno now separates the large HP readout from a thin progress bar. HERO current HP and attack use the fantasy atlas; damage and cleric recovery popups use the atlas with legacy FX fallback. The existing maximum HP, attack/damage arithmetic, card artwork and nonnumeric FX are preserved. Requires the common number-kit asset JSON imported on the local device for actual artwork. No automatic art download is implied. Ported all five pilot integrations to main snapshot 2f8ccb18733bd4d2601495d1660229e7b0b5dd82 without reverting later game changes.
