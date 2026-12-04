@@ -18,9 +18,9 @@ import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core
 // 이어하기(자동 저장) 슬롯 이름. meta.autosave가 있는 게임만 쓴다. 판이 끝나면 지운다.
 export const AUTO_SLOT = 'auto';
 // Presentation lifetimes are separate from the rule engine and network session.
-function disposePresentation(ctx){for(const item of [ctx?.numberMotion,ctx?.numbers,ctx?.ui]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
+function disposePresentation(ctx){for(const item of [ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
 import { activeOnly } from '../core/characters.js';
-import { makeDialogue, loadDialoguePack } from '../core/dialogue.js';
+import { makeDialogue, loadDialoguePack, dialogueReadMs } from '../core/dialogue.js';
 import { h, avatar, modal, toast, dieSvg, ornament, bubbles } from './ui.js';
 import { makeFx, fxPrefs } from './fx.js';
 import { makeBgm, bgmPrefs } from './bgm.js';
@@ -42,13 +42,17 @@ export async function unlockNew(app) {
 function trackedAvatar(app,players,seat,size){
   const p=players[seat];
   const node=p?.characterId?avatar(app,p.characterId,size):avatar(app,null,size,p?.human?null:p);
-  node.dataset.baSeat=String(seat);node.dataset.baSize=String(size??44);if(p?.takeover){node.title=p.name+' · 대타 AI';node.setAttribute('aria-label',node.title);}
+  node.dataset.baSeat=String(seat);node.dataset.baSize=String(size??44);node.dataset.baTakeover=p?.takeover?'1':'0';if(p?.takeover){node.title=p.name+' · 대타 AI';node.setAttribute('aria-label',node.title);}
   return node;
 }
 function refreshPortraits(app,players,root,seat){
   for(const node of root.querySelectorAll('[data-ba-seat="'+seat+'"]')){
     const size=node.dataset.baSize==='css'?'css':Number(node.dataset.baSize)||44;
-    node.replaceWith(trackedAvatar(app,players,seat,size));
+    const fresh=trackedAvatar(app,players,seat,size);
+    node.style.setProperty('--c',fresh.style.getPropertyValue('--c'));node.style.backgroundImage=fresh.style.backgroundImage;
+    node.textContent=fresh.textContent;
+    for(const key of ['title','aria-label']){if(fresh.hasAttribute(key))node.setAttribute(key,fresh.getAttribute(key));else if(node.dataset.baTakeover==='1')node.removeAttribute(key)}
+    node.dataset.baTakeover=players[seat]?.takeover?'1':'0';
   }
 }
 export const hasRemote = seats => Array.isArray(seats) && seats.some(s => s.remote);
@@ -126,7 +130,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     players,
     delay: ms => (app.fast ? 5 : ms),         // 자동 테스트(?fast=1)에서만 빠르게
     // 대사를 읽을 시간: 글자 수에 비례(짧은 대사 약 3.5초, 긴 대사 최대 7.5초). 진행 속도와는 별개.
-    readMs: text => (app.fast ? 5 : Math.min(7500, Math.max(3500, 2200 + String(text || '').length * 95))),
+    readMs: text => dialogueReadMs(text,{fast:app.fast,speed:fxPrefs.dialogueSpeed}),
     theme: entry.theme || null,               // games/index.json의 theme (포인트 색 등)
     kit: { dieSvg, ornament, bubbles },
     bgm,                                      // BGM 재생기(실행기가 알아서 틀어 주므로 게임은 보통 쓰지 않는다)
@@ -222,7 +226,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
   } }, '나가기');
   root.append(h('div', { class: 'gamebar' }, h('div', { class: 'brand', style: 'font-size:28px' }, entry.name.replace(/\s*\(.*\)\s*$/, ''), h('small', {}, `${players.length}인 · ${link?.transport==='online'?'온라인':'로컬'} 참가자`)), h('div', { class: 'row', style: 'gap:6px' }, exitBtn)), gameRoot);
   const ctx = guestCtx({
-    session, entry, players, fast: app.fast,
+    session, entry, players, fast: app.fast,dialogueSpeed:fxPrefs.dialogueSpeed,
     fx: makeFx({ fast: app.fast, game: entry.id }),
     avatar: (seat, size) => trackedAvatar(app,players,seat,size),
     art: group => artList(app, entry.id, group),

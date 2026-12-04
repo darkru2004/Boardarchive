@@ -72,7 +72,7 @@ function say(scope, id, { force = false, onLine = null } = {}) {
   return new Promise(res => {
     let done=false,timer=null;duckBgm(true);
     const fin=(played=true)=>{if(done)return;done=true;clearTimeout(timer);duckBgm(false);if(S.voice?.src===src)S.voice=null;try{g.disconnect()}catch{}res({line,played})};
-    src.onended=()=>fin();S.voice={src,stop:()=>{try{src.stop()}catch{}fin()}};
+    src.onended=()=>fin();S.voice={src,scope,stop:()=>{try{src.stop()}catch{}fin()}};
     timer=setTimeout(()=>fin(),src.buffer.duration*1000+600);
     try{src.start(bus.AC.currentTime+0.005)}catch{fin(false)}
   });
@@ -85,6 +85,7 @@ SoundHook.play = (game, name, pitch) => {
   return def.synth ? { synth: def.synth, pitch: def.pitch } : null;   // 파일이 없으면 칸에 적힌 합성음
 };
 SoundHook.say = (game, id, opts) => say(game, id, opts || {});
+SoundHook.stopVoice=game=>{if(game&&S.voice?.scope===game)S.voice.stop()};
 SoundHook.voiceChanged = () => { if (S.vg) S.vg.gain.value = fxPrefs.voiceVol; };
 
 // ---------- 설정 화면 ----------

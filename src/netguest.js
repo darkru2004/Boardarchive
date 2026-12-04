@@ -2,6 +2,7 @@
 // 손님은 방장이 보낸 화면 정보(ctx.net.view)로 같은 게임 화면(mount)을 그리고, 수는 ctx.net.move로 보낸다.
 // 기록·업적·이어하기는 방장 쪽에만 남는다.
 import { makeRng } from '../core/rng.js';
+import { dialogueReadMs } from '../core/dialogue.js';
 import { compatInfo } from '../core/compat.js';
 
 export const GUEST_ME = { color: '#2a7de1', initial: '나' };
@@ -33,7 +34,7 @@ export function applyGuestRestore(players,info){
 
 // 손님 ctx. session: core/netplay.js makeNetGuest(시작 정보와 첫 화면을 받은 뒤). entry: games/index.json 한 줄.
 // 고를 수 있는 것: fx(공용 연출, 없으면 조용한 대역), avatar(seat,size), art(group), artAt(group), fast, onFinish(result).
-export function guestCtx({ session, entry, players, fx = null, avatar = null, art = null, artAt = null, fast = false, onFinish = () => {}, app = 'boardarchive' }) {
+export function guestCtx({ session, entry, players, fx = null, avatar = null, art = null, artAt = null, fast = false, dialogueSpeed=1, onFinish = () => {}, app = 'boardarchive' }) {
   if (!session || session.role !== 'guest' || !session.start) throw Error('방장 정보를 아직 받지 못했어요');
   let finished = false;
   session.on('takeover', info=>applyGuestTakeover(players,info));
@@ -44,7 +45,7 @@ export function guestCtx({ session, entry, players, fx = null, avatar = null, ar
     players,
     guest: true,                               // 손님 화면(게임이 필요하면 확인)
     delay: ms => (fast ? 5 : ms),
-    readMs: t => (fast ? 5 : Math.min(7500, Math.max(3500, 2200 + String(t || '').length * 95))),
+    readMs: t => dialogueReadMs(t,{fast,speed:dialogueSpeed}),
     theme: entry.theme || null,
     kit: {},
     bgm: null,

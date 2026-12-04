@@ -108,3 +108,6 @@ export function makeDialogue({gameId,players,lookup,pack=null,random=Math.random
   }
   return {legacy,say};
 }
+
+// Reading time is shared by host and guest; does not change dialogue selection.
+export function dialogueReadMs(text,{fast=false,speed=1}={}){if(fast)return 5;const factor=Number.isFinite(speed)&&speed>0?Math.min(1.5,Math.max(.75,speed)):1;return Math.round(Math.min(7500,Math.max(3500,2200+String(text||'').length*95))/factor)}
