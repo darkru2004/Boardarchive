@@ -35,11 +35,11 @@ try:
             else:
                 assert page.locator('.sp-bank .ba-token-image').count()==0
             page.evaluate("window._spFirst=document.querySelector('[data-token-id=bank-0]')")
-            count=int(page.locator('[data-g=0]>b').inner_text())
-            page.click('[data-g=0]');assert int(page.locator('[data-g=0]>b').inner_text())==count-1
+            count=int(page.locator('[data-g="0"]>b').inner_text())
+            page.click('[data-g="0"]');assert int(page.locator('[data-g="0"]>b').inner_text())==count-1
             assert page.evaluate("window._spFirst===document.querySelector('[data-token-id=bank-0]')")
-            page.click('[data-a=cancel]');assert int(page.locator('[data-g=0]>b').inner_text())==count
-            page.click('[data-g=0]');page.click('[data-g=1]');page.click('[data-g=2]')
+            page.click('[data-a=cancel]');assert int(page.locator('[data-g="0"]>b').inner_text())==count
+            page.click('[data-g="0"]');page.click('[data-g="1"]');page.click('[data-g="2"]')
             assert page.locator('[data-a=take]').is_enabled()
             page.click('[data-a=take]')
             page.wait_for_function("document.querySelector('.sp-me [data-token-id^=seat-][data-token-id$=-0]')?.getAttribute('aria-label').includes('다이아몬드') && document.querySelector('.sp-me .sp-mh').textContent.includes('보석 3/10')")
