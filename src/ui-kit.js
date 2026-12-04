@@ -73,6 +73,7 @@ function releaseScope(root){
  scope.localObserver?.disconnect();
  for(const source of scope.sources)releaseImage(source);
  scopes.delete(root);
+ if(!scopes.size&&observer){observer.disconnect();observer=null;}
 }
 function watchScopes(){
  if(observer||typeof MutationObserver==='undefined'||typeof document==='undefined')return;
@@ -81,7 +82,7 @@ function watchScopes(){
      if(root.isConnected){scope.connected=true;scanBuiltins(root,scope);}
      else if(scope.connected)releaseScope(root);
    }
-   if(!scopes.size){observer.disconnect();observer=null;}
+   if(!scopes.size&&observer){observer.disconnect();observer=null;}
  });
  observer.observe(document.documentElement,{childList:true,subtree:true});
 }
@@ -140,7 +141,8 @@ export function uiIcon(id,label=''){
 }
 export function createUiKit(app,gameId,root,options={}){
  const scope=()=>applyUiKit(app,gameId,root,options);
- const state=scope(), shadowScopes=new Map();
+ const state=scope(), shadowScopes=new Map(), modalScopes=new Set();
+ let disposed=false;
  const attachShadowScope=(shadow,element)=>{
    if(!shadow||!element||element.getRootNode()!==shadow)throw Error('invalid shadow UI scope');
    if(shadowScopes.has(element))return shadowScopes.get(element).dispose;
@@ -171,7 +173,7 @@ export function createUiKit(app,gameId,root,options={}){
  };
  const role=(id,tag,attrs,...children)=>uiRole(h(tag,attrs,...children),id);
  return {
-   get theme(){return state.theme;}, get assets(){return state.assets;}, refresh:()=>{Object.assign(state,scope());for(const s of shadowScopes.values())s.refresh();return state;}, dispose:()=>{for(const s of [...shadowScopes.values()])s.dispose();disposeUiKit(root);}, attachShadowScope, frameTheme, role:uiRole, icon:uiIcon,
+   get theme(){return state.theme;}, get assets(){return state.assets;}, refresh:()=>{if(disposed)return state;Object.assign(state,scope());for(const s of shadowScopes.values())s.refresh();return state;}, dispose:()=>{if(disposed)return;disposed=true;for(const m of modalScopes){disposeUiKit(m);m.remove();}modalScopes.clear();for(const s of [...shadowScopes.values()])s.dispose();disposeUiKit(root);}, attachShadowScope, frameTheme, role:uiRole, icon:uiIcon,
    button:(kind,attrs,...children)=>role('button-'+kind,'button',{type:'button',...attrs},...children),
    panel:(kind,attrs,...children)=>role('panel-'+kind,'section',attrs,...children),
    avatar:(kind,node,attrs={})=>role('avatar-'+kind,'div',{...attrs,class:'uik-avatar '+(attrs.class||'')},node),
@@ -181,8 +183,10 @@ export function createUiKit(app,gameId,root,options={}){
    decor:(kind,attrs,...children)=>role('decor-'+kind,'span',attrs,...children),
    modal:(content,opts={})=>{
      const body=role('panel-modal','section',{class:'uik-modal-body'},content);
-     const m=modal(body,opts);
-     applyUiKit(app,gameId,m.el,options);
+     if(disposed)throw Error('UI kit disposed');
+     const m=modal(body,{...opts,onClose:()=>{modalScopes.delete(m.el);disposeUiKit(m.el);opts.onClose?.();}});
+     modalScopes.add(m.el);
+     try{applyUiKit(app,gameId,m.el,options);}catch(error){modalScopes.delete(m.el);disposeUiKit(m.el);m.el.remove();throw error;}
      for(const key of ['--fk','--fd','--ufk','--ufd']){const v=root.style.getPropertyValue(key);if(v)m.el.style.setProperty(key,v);}
      return m;
    }

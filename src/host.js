@@ -17,6 +17,8 @@ import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core
 
 // 이어하기(자동 저장) 슬롯 이름. meta.autosave가 있는 게임만 쓴다. 판이 끝나면 지운다.
 export const AUTO_SLOT = 'auto';
+// Presentation lifetimes are separate from the rule engine and network session.
+function disposePresentation(ctx){for(const item of [ctx?.numberMotion,ctx?.numbers,ctx?.ui]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
 import { activeOnly } from '../core/characters.js';
 import { makeDialogue, loadDialoguePack } from '../core/dialogue.js';
 import { h, avatar, modal, toast, dieSvg, ornament, bubbles } from './ui.js';
@@ -113,7 +115,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
 
   const bgm = makeBgm(app, entry.id);
   loadScope(app, entry.id).catch(() => {});   // 이 게임의 소리 파일을 미리 풀어 둔다(공용은 앱 시작 때 풀어 둠)
-  const leave = () => { stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { numberMotion?.dispose(); numbers?.dispose(); } document.body.classList.remove('playing'); return app.goHome(); };
+  const leave = () => { stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); return app.goHome(); };
 
   let strings = {}; try { strings = await loadText(app.storage, entry.id); } catch { /* 없으면 대체 문장 */ }
   const dialoguePack = await loadDialoguePack(entry, app.characters.map(c => c.id));
@@ -176,7 +178,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   ctx.ui = createUiKit(app, entry.id, gameRoot);
   ctx.numbers = numbers = createNumberKit(app, entry.id);
   ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
-  try { instance = mod.mount(gameRoot, ctx); } catch (error) { numberMotion.dispose(); numbers.dispose(); throw error; }
+  try { instance = mod.mount(gameRoot, ctx); } catch (error) { disposePresentation(ctx); throw error; }
   (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has && !entry.immersive) { bgmBtn.hidden = false; bgmBtn.textContent = bgmPrefs.on ? '♪ 켜짐' : '♪ 꺼짐'; } }).catch(() => {});
   if(!mod.meta.managesBgm) bgm.play('main').catch(() => {});   // 'main' 칸에 파일이 있을 때만 반복 재생
 }
@@ -213,7 +215,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
   const players = guestPlayers(session.start);
   const root = h('div', {}), gameRoot = h('div', {});
   let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null, numbers=null, numberMotion=null;
-  const leave = () => { done = true;reconnectCtl?.abort();guestMenu?.remove(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { numberMotion?.dispose(); numbers?.dispose(); } document.body.classList.remove('playing'); return app.goHome(); };
+  const leave = () => { done = true;reconnectCtl?.abort();guestMenu?.remove(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); return app.goHome(); };
   const exitBtn = h('button', { class: 'btn small', onclick: () => {
     if (!confirmExit) { confirmExit = true; exitBtn.textContent = '정말 나갈까요?'; setTimeout(() => { confirmExit = false; exitBtn.textContent = '나가기'; }, 3000); return; }
     leave();
@@ -248,7 +250,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
         ctl.signal.addEventListener('abort',abort,{once:true});if(ctl.signal.aborted)abort();else check();
       });
       if(done||ctl.signal.aborted)throw Error('취소했어요.');
-      done=true;session.close('reconnect');try{link?.close();}catch{}instance?.destroy?.();guestMenu?.remove();
+      done=true;session.close('reconnect');try{link?.close();}catch{}try{instance?.destroy?.();}finally{disposePresentation(ctx);guestMenu?.remove();}
       document.body.classList.remove('playing','wide','immersive');
       await launchGuestGame(app,entry,fresh,newLink);
       toast('원래 좌석으로 복귀했어요.');
@@ -274,7 +276,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
   ctx.ui = createUiKit(app, entry.id, gameRoot);
   ctx.numbers = numbers = createNumberKit(app, entry.id);
   ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
-  try { instance = mod.mount(gameRoot, ctx); } catch (error) { numberMotion.dispose(); numbers.dispose(); throw error; }
+  try { instance = mod.mount(gameRoot, ctx); } catch (error) { disposePresentation(ctx); throw error; }
   return instance;
 }
 

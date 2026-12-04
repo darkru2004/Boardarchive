@@ -1,0 +1,21 @@
+# Operation Reset — stage 2, 2026-12-04
+
+Baseline: f3023b3707c17a92f549cf77a14dbcc1a240b7dd. Existing open PRs #33, #27, #24, #20, #19 diverge from main by 60, 158, 291, 340, 343 commits respectively. Do not bulk merge or close without checking unique changes and ongoing jobs.
+
+## First stabilization batch
+- Host/guest: release UI kit, number atlas and motion on exit, mount failure, and guest reconnect. No game-state, AI, compatibility or transport changes.
+- UI kit: explicitly release owned modal/shadow/root scopes; cleanup is idempotent; closing a modal preserves its original callback, teardown does not trigger gameplay callbacks.
+- Dice: reduced motion directly displays authoritative result; slow rendering settles after configured duration + 0.5 s; draw errors reject without retaining active lock; cancellation always resolves; no-dice fallback restored.
+- PWA: cache identifier changed; file list unchanged. Native build hash regeneration required before main merge.
+
+## Verification
+Six targeted tests executed against actual module bodies in V8 (ESM imports adapted, mocked DOM/requestAnimationFrame/drawing): 6/6. Syntax checked for four JS changes. Native Node, real browser/phone, full integration suite and live multiplayer not run. Do not claim deployment or frame-rate improvement before tests. No game files, rules, asset IDs or player data modified.
+
+## Remaining gates
+1. Compare unique changes in stale PRs; preserve ongoing work.
+2. Browser UI regression: No Thanks fixed-seat CSS (already present), Patchwork avatar, Splendor legacy skin collision; AUTO/OFF/asset fallback at 390px and desktop.
+3. Number atlas: game-by-game HUD, text fallback, signed values and popup consistency.
+4. Dice: actual Qwixx six-die frame pacing, background/return, Flash Point, low-power phone.
+5. Character/FX/SFX: timers, portraits, dialogue and transitions; preserve existing profiles and records.
+6. Multiplayer: current main, 2/3/4 human seats, concurrent reconnect, hidden information, real external network.
+7. Full regression and cache build on reconciled main before release.
