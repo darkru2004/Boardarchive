@@ -180,10 +180,10 @@ const TYPES = {
 
 export function computeAchievements(records, defs, ctx = { activeIds: [] }) {
   const newer=defs.filter(d=>typeof d.type==='string'&&d.type.startsWith('v2-'));
-  const v2=new Map(computeAchievementsV2(records,newer,ctx).map(a=>[a.id,a]));
+  const v2=new Map((newer.length?computeAchievementsV2(records,newer,ctx):[]).map(a=>[a.id,a]));
   return defs.map(def => {
     if(v2.has(def.id))return v2.get(def.id);
-    const base = { group: def.group || '기타' };
+    const base = { group: def.group || '기타', ...(def.gameId ? {gameId:def.gameId} : {}), ...(def.characterId ? {characterId:def.characterId} : {}) };
     const T = TYPES[def.type];
     if (!T) return { ...base, id: def.id, name: def.name, desc: def.desc, unknownType: true, unlocked: false, progress: 0, target: 0, at: null };
     let acc = T.init(), at = null;
