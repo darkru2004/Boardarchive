@@ -51,7 +51,7 @@ function choose(s,traits={},rng){
 function result(s){const order=s.pieces.slice().sort((a,b)=>Number(b.id===s.winner)-Number(a.id===s.winner)||b.found.length-a.found.length);return {ranking:order.map((p,i)=>({seat:p.id,rank:i+1,score:p.found.length})),summary:s.winner===null?'진행 중':'보물을 찾고 출발점으로 귀환'};}
 function tileSVG(t){return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="5" fill="'+(t.fixed?'#39484a':'#52605e')+'"/><g stroke="#eee1b5" stroke-width="31" stroke-linecap="round">'+[[50,0],[100,50],[50,100],[0,50]].map(([x,y],i)=>t.mask&(1<<i)?'<path d="M50 50 L'+x+' '+y+'"/>':'').join('')+'</g><circle cx="50" cy="50" r="15" fill="#eee1b5"/>'+(t.treasure?'<circle cx="50" cy="50" r="18" fill="#b87628"/><text x="50" y="57" text-anchor="middle" fill="white" font-size="20" font-weight="bold">'+t.treasure+'</text>':'')+'</svg>';}
 function mount(container,ctx){
- let s=ctx.resumeState?.board?clone(ctx.resumeState):setup({players:ctx.players,options:ctx.options,rng:ctx.rng}),rot=0,dead=false,timer,finished=false;
+ let s=ctx.resumeState?.board?clone(ctx.resumeState):setup({players:ctx.players,options:ctx.options,rng:ctx.rng}),rot=0,dead=false,timer,finished=false,moving=false,animation=null;
  const root=document.createElement('section');root.className='g-labyrinth';container.append(root);
  const css=document.createElement('style');css.textContent='.g-labyrinth{font-family:var(--fk);color:#f8eaca;background:#182d30;border-radius:12px;padding:8px;max-width:740px;margin:auto}.g-labyrinth .lb-board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:1px;width:min(100%,68dvh);margin:auto}.g-labyrinth button{font:inherit;color:inherit;background:#34494a;border:1px solid #7b8b83;border-radius:5px;cursor:pointer}.g-labyrinth button:disabled{opacity:.35;cursor:default}.g-labyrinth .lb-cell{position:relative;padding:0;aspect-ratio:1;min-width:0;border:none;opacity:1}.g-labyrinth .lb-cell svg{display:block;width:100%}.g-labyrinth .lb-cell.lb-reach{outline:2px solid #8cec9c;outline-offset:-2px;z-index:1}.g-labyrinth .lb-pawn{position:absolute;width:25%;height:25%;border:1px solid white;border-radius:50%;top:2%;box-shadow:0 1px 4px #000}.g-labyrinth .lb-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}.g-labyrinth .lb-spare{width:58px}.g-labyrinth .lb-spare svg{display:block;width:100%}.g-labyrinth .lb-rotate{min-height:44px;padding:0 10px}.g-labyrinth .lb-arrow{min-width:0;padding:0;font-weight:bold}.g-labyrinth .lb-score{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;font-size:12px}';root.append(css);
  const panel=document.createElement('div');root.append(panel);
@@ -68,10 +68,19 @@ function mount(container,ctx){
  html+='<button class="lb-arrow" data-side="'+side+'" data-index="'+index+'" aria-label="'+side+' '+(index+1)+'" '+(!ok?'disabled':'')+'>'+({top:'▼',bottom:'▲',left:'▶',right:'◀'}[side])+'</button>';
  }panel.innerHTML=html+'</div><p style="font-size:12px">'+(s.phase==='slide'?'여분 타일을 회전하고 화살표를 누르세요.':'초록색 통로 칸을 누르세요. 현재 위치에 머물 수도 있어요.')+'</p>';
  }
- function step(m){if(dead||finished)return;apply(s,m);rot=0;ctx.autosave?.(s);render();schedule();}
+ function step(m){
+ if(dead||finished||moving)return;
+ const motion=m.type==='slide'?plan(s,m):null;
+ apply(s,m);rot=0;ctx.autosave?.(s);render();
+ if(!motion){schedule();return;}
+ moving=true;
+ const cells=motion.moves.filter(q=>q.kind!=='exit').map(q=>panel.querySelector('[data-x="'+q.to.x+'"][data-y="'+q.to.y+'"]')).filter(Boolean);
+ const dx=motion.step.x,dy=motion.step.y;
+ animation=BoardSlide.animate({duration:300,draw(t){for(const el of cells){el.style.zIndex='2';el.style.transform='translate('+(-dx*(1-t)*100)+'%,'+(-dy*(1-t)*100)+'%)';}},done(){for(const el of cells){el.style.transform='';el.style.zIndex='';}moving=false;if(!dead)schedule();}});
+ }
  function schedule(){clearTimeout(timer);if(dead||finished)return;if(s.winner!==null){finished=true;ctx.finish?.(result(s));return;}if(!human())timer=setTimeout(()=>{if(!dead)step(choose(s,ctx.players[s.seat]?.traits,ctx.rng).move);},450);}
- function click(e){const b=e.target.closest('button');if(!b||b.disabled||!human()||finished)return;if(b.dataset.rotate){rot=(rot+1)%4;render();return;}if(b.dataset.side){const mask=BoardSlide.rotateMask(s.spare.mask,rot);const m=moves(s).find(q=>q.side===b.dataset.side&&q.index===Number(b.dataset.index)&&BoardSlide.rotateMask(s.spare.mask,q.rotation)===mask);if(m)step(m);}else if(b.dataset.x!==undefined)step({type:'walk',x:Number(b.dataset.x),y:Number(b.dataset.y)});}
- panel.addEventListener('click',click);render();schedule();return {destroy(){dead=true;clearTimeout(timer);panel.removeEventListener('click',click);root.remove();}};
+ function click(e){const b=e.target.closest('button');if(!b||b.disabled||!human()||finished||moving)return;if(b.dataset.rotate){rot=(rot+1)%4;render();return;}if(b.dataset.side){const mask=BoardSlide.rotateMask(s.spare.mask,rot);const m=moves(s).find(q=>q.side===b.dataset.side&&q.index===Number(b.dataset.index)&&BoardSlide.rotateMask(s.spare.mask,q.rotation)===mask);if(m)step(m);}else if(b.dataset.x!==undefined)step({type:'walk',x:Number(b.dataset.x),y:Number(b.dataset.y)});}
+ panel.addEventListener('click',click);render();schedule();return {destroy(){dead=true;animation?.cancel();clearTimeout(timer);panel.removeEventListener('click',click);root.remove();}};
 }
 export default {meta:{id:'labyrinth',name:'라비린스',version:'0.1.0',players:{min:2,max:4},minutes:30,campaign:null,autosave:true},newGame:setup,currentSeat:s=>s.seat,isOver:s=>s.winner!==null,legalMoves:moves,applyMove:apply,botChoose:choose,result,mount};
 export {setup,moves,apply,choose,plan,HOME};
