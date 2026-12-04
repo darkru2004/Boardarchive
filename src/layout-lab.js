@@ -70,7 +70,8 @@ export function mountLayoutLab(doc=document){
  LAYOUT_PRESETS.forEach(id=>option(input.preset,id,presetNames[id]+' / '+id.toUpperCase()));
  input.device.value='4';input.preset.value='hand';
  let layout,menu,adapter,prefs,off,zoneSpecs,sections={},handPlan,seatPlan,selected=-1,speaker=null,turn=1,scale=1,dead=false;
- const cards=[],seats=new Map(),tiles=[],errors=[];
+ const cards=[],seats=new Map(),tiles=[],errors=[],cleanup=[];
+ const listen=(target,type,fn,options)=>{target.addEventListener(type,fn,options);cleanup.push(()=>target.removeEventListener(type,fn,options));};
  const viewport=createLabViewport(844,390,'coarse');
  let storage;try{storage=win.localStorage}catch{}
  const fail=e=>{errors.push(String(e));$('diagnostic').textContent='오류: '+String(e);};
@@ -154,17 +155,17 @@ export function mountLayoutLab(doc=document){
   menu=createLayoutMenu({layout,mount:$('menu'),fullscreenTarget:doc.documentElement,onError:fail});
   updateStatus();
  }
- input.device.addEventListener('change',()=>{const d=LAB_DEVICES[Number(input.device.value)];if(d)setSize(d[1],d[2],d[3]);});
- for(const k of ['width','height','pointer'])input[k].addEventListener('change',()=>{input.device.value='custom';setSize(input.width.value,input.height.value,input.pointer.value)});
- $('rotate').addEventListener('click',()=>{input.device.value='custom';setSize(input.height.value,input.width.value,input.pointer.value)});
- input.preset.addEventListener('change',rebuild);
- for(const k of ['players','cards','ratio','overlap'])input[k].addEventListener('input',()=>{$('players-out').value=input.players.value;$('cards-out').value=input.cards.value;render()});
- $('speak').addEventListener('click',()=>{speaker=speaker===null?1:null;renderBubble()});
- $('reset').addEventListener('click',()=>{prefs.resetGame();rebuild()});
- $('matrix').addEventListener('click',()=>{const rows=runLabMatrix(),bad=rows.filter(r=>r.faults.length);$('matrix-result').textContent=(rows.length-bad.length)+' / '+rows.length+' 조합 통과 · 세로 스크롤 '+rows.filter(r=>r.pageScroll).length+'조합'+(bad.length?' · '+bad.map(r=>r.preset+'/'+r.name+':'+r.faults.join(',')).join('; '):'');});
- viewportEl.addEventListener('scroll',renderBubble);game.addEventListener('scroll',renderBubble,true);win.addEventListener('resize',resizePreview);
+ listen(input.device,'change',()=>{const d=LAB_DEVICES[Number(input.device.value)];if(d)setSize(d[1],d[2],d[3]);});
+ for(const k of ['width','height','pointer'])listen(input[k],'change',()=>{input.device.value='custom';setSize(input.width.value,input.height.value,input.pointer.value)});
+ listen($('rotate'),'click',()=>{input.device.value='custom';setSize(input.height.value,input.width.value,input.pointer.value)});
+ listen(input.preset,'change',rebuild);
+ for(const k of ['players','cards','ratio','overlap'])listen(input[k],'input',()=>{$('players-out').value=input.players.value;$('cards-out').value=input.cards.value;render()});
+ listen($('speak'),'click',()=>{speaker=speaker===null?1:null;renderBubble()});
+ listen($('reset'),'click',()=>{prefs.resetGame();rebuild()});
+ listen($('matrix'),'click',()=>{const rows=runLabMatrix(),bad=rows.filter(r=>r.faults.length);$('matrix-result').textContent=(rows.length-bad.length)+' / '+rows.length+' 조합 통과 · 세로 스크롤 '+rows.filter(r=>r.pageScroll).length+'조합'+(bad.length?' · '+bad.map(r=>r.preset+'/'+r.name+':'+r.faults.join(',')).join('; '):'');});
+ listen(viewportEl,'scroll',renderBubble);listen(game,'scroll',renderBubble,true);listen(win,'resize',resizePreview);
  const ro=typeof win.ResizeObserver==='function'?new win.ResizeObserver(resizePreview):null;ro?.observe(preview);
  setSize(844,390,'coarse');rebuild();
- return Object.freeze({getSnapshot:()=>layout.getSnapshot(),getSelection:()=>selected,getTurn:()=>turn,dispose(){if(dead)return;dead=true;menu?.dispose();off?.();layout?.dispose();viewport.dispose();ro?.disconnect();win.removeEventListener('resize',resizePreview);viewportEl.removeEventListener('scroll',renderBubble);game.removeEventListener('scroll',renderBubble,true);}});
+ return Object.freeze({getSnapshot:()=>layout.getSnapshot(),getSelection:()=>selected,getTurn:()=>turn,dispose(){if(dead)return;dead=true;menu?.dispose();off?.();layout?.dispose();viewport.dispose();ro?.disconnect();for(const f of cleanup.splice(0))f();}});
 }
 if(typeof document!=='undefined'&&document.getElementById('game'))window.layoutLab=mountLayoutLab();
