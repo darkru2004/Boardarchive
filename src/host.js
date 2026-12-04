@@ -7,6 +7,7 @@ import { applyFonts } from './fontkit.js';
 import { applySkins } from './skin.js';
 import { createUiKit } from './ui-kit.js';
 import { createNumberKit } from './number-kit.js';
+import { createNumberMotion } from './number-motion.js';
 import { buildPlayers, randomAware, createTakeoverManager } from '../core/runner.js';
 import { buildRecord, saveRecord, listRecords } from '../core/records.js';
 import { computeAchievements } from '../core/stats.js';
@@ -17,7 +18,7 @@ export const AUTO_SLOT = 'auto';
 import { activeOnly } from '../core/characters.js';
 import { makeDialogue, loadDialoguePack } from '../core/dialogue.js';
 import { h, avatar, modal, toast, dieSvg, ornament, bubbles } from './ui.js';
-import { makeFx } from './fx.js';
+import { makeFx, fxPrefs } from './fx.js';
 import { makeBgm, bgmPrefs } from './bgm.js';
 import { loadScope } from './sounds.js';
 import { makeNetHost, makeNetGuest } from '../core/netplay.js';
@@ -75,7 +76,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     players: players.map(p => ({ seat: p.seat, name: p.human ? '방장' : p.name, color: p.human ? REMOTE_COLOR : p.color, initial: p.human ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
-  let instance = null, finished = false, confirmExit = false, numbers = null;
+  let instance = null, finished = false, confirmExit = false, numbers = null, numberMotion = null;
   const replacements=netHost?createTakeoverManager({players,seats,characters:app.characters,gameId:entry.id,rng:makeRng()}):null;
   const reconnectJobs=new Map(),reconnectSeen=new Map();
   const onlineRoom=net?.onlineRoom||null;let onlineOff=()=>{},onlineStatusOff=()=>{};
@@ -110,7 +111,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
 
   const bgm = makeBgm(app, entry.id);
   loadScope(app, entry.id).catch(() => {});   // 이 게임의 소리 파일을 미리 풀어 둔다(공용은 앱 시작 때 풀어 둠)
-  const leave = () => { stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { numbers?.dispose(); } document.body.classList.remove('playing'); return app.goHome(); };
+  const leave = () => { stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { numberMotion?.dispose(); numbers?.dispose(); } document.body.classList.remove('playing'); return app.goHome(); };
 
   let strings = {}; try { strings = await loadText(app.storage, entry.id); } catch { /* 없으면 대체 문장 */ }
   const dialoguePack = await loadDialoguePack(entry, app.characters.map(c => c.id));
@@ -171,7 +172,8 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   await applyFonts(app, entry.id, gameRoot);   // 사용자가 고른 폰트(없으면 기본)
   ctx.ui = createUiKit(app, entry.id, gameRoot);
   ctx.numbers = numbers = createNumberKit(app, entry.id);
-  try { instance = mod.mount(gameRoot, ctx); } catch (error) { numbers.dispose(); throw error; }
+  ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, speed:()=>fxPrefs.speed });
+  try { instance = mod.mount(gameRoot, ctx); } catch (error) { numberMotion.dispose(); numbers.dispose(); throw error; }
   (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has && !entry.immersive) { bgmBtn.hidden = false; bgmBtn.textContent = bgmPrefs.on ? '♪ 켜짐' : '♪ 꺼짐'; } }).catch(() => {});
   if(!mod.meta.managesBgm) bgm.play('main').catch(() => {});   // 'main' 칸에 파일이 있을 때만 반복 재생
 }
@@ -206,8 +208,8 @@ export async function launchGuestGame(app, entry, session, link = null) {
   if (!netReady(mod)) throw new Error('이 앱의 게임 파일은 Wi-Fi 대전을 지원하지 않아요. 앱을 업데이트해 주세요.');
   const players = guestPlayers(session.start);
   const root = h('div', {}), gameRoot = h('div', {});
-  let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null, numbers=null;
-  const leave = () => { done = true;reconnectCtl?.abort();guestMenu?.remove(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { numbers?.dispose(); } document.body.classList.remove('playing'); return app.goHome(); };
+  let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null, numbers=null, numberMotion=null;
+  const leave = () => { done = true;reconnectCtl?.abort();guestMenu?.remove(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { numberMotion?.dispose(); numbers?.dispose(); } document.body.classList.remove('playing'); return app.goHome(); };
   const exitBtn = h('button', { class: 'btn small', onclick: () => {
     if (!confirmExit) { confirmExit = true; exitBtn.textContent = '정말 나갈까요?'; setTimeout(() => { confirmExit = false; exitBtn.textContent = '나가기'; }, 3000); return; }
     leave();
@@ -267,7 +269,8 @@ export async function launchGuestGame(app, entry, session, link = null) {
   await applyFonts(app, entry.id, gameRoot);
   ctx.ui = createUiKit(app, entry.id, gameRoot);
   ctx.numbers = numbers = createNumberKit(app, entry.id);
-  try { instance = mod.mount(gameRoot, ctx); } catch (error) { numbers.dispose(); throw error; }
+  ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, speed:()=>fxPrefs.speed });
+  try { instance = mod.mount(gameRoot, ctx); } catch (error) { numberMotion.dispose(); numbers.dispose(); throw error; }
   return instance;
 }
 
