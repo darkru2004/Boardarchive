@@ -34,5 +34,5 @@ export function masteryPanel(app,profile){
    ...activeKinds.filter(([k])=>g[k].played).map(([k,label])=>h('div',{},h('div',{class:'dm-game-line'},h('span',{},label),h('span',{},g[k].wins+(k==='coop'?'회 클리어':'승')+' / '+g[k].played+'전 · '+pct(g[k].winRate))),k==='competitive'?h('div',{class:'dm-game-line'},h('span',{},'평균 '+g[k].meanRank.toFixed(2)+'위'),h('span',{},'내 전적 '+g[k].behind+'승 '+g[k].tied+'무 '+g[k].ahead+'패')):null,recent(g[k]))),
    h('small',{},'최근 '+fmtDate(g.lastAt)));
  }))):null,
- h('p',{class:'dm-note dm-footer'},'숙련도는 완료 판수에 따른 경험 등급이며 승률이나 능력 보정이 아닙니다. 중도 대타·Wi-Fi 손님은 제외. 기존 백업 기록으로 자동 복원.'));
+ h('p',{class:'dm-note dm-footer'},'숙련도는 완료 판수에 따른 경험 등급이며 승률이나 능력 보정이 아닙니다. 중도 대타·멀티플레이 손님은 제외. 기존 백업 기록으로 자동 복원.'));
 }

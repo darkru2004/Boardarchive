@@ -1,6 +1,6 @@
-// 젝스님트(6 nimmt!) — 기본 규칙 2~10인 + Wi-Fi 대전(사람 2명 + 봇).
+// 젝스님트(6 nimmt!) — 기본 규칙 2~10인 + 멀티플레이 대전(사람 2명 + 봇).
 // 규칙·봇은 엔진 함수(아래), 화면은 mount. 모든 규칙 난수는 전달받은 rng. 원작 그림·문구는 저장소에 없음(그림 칸 cards 1~104 · back · bg).
-// Wi-Fi(손님 1명): 공용 core/netplay.js 위에서 — 방장이 규칙을 돌리고 viewFor()로 자리별 화면 정보만 보내며, 손님은 수만 보낸다(AI-GAME-RULES 12장).
+// 멀티플레이(손님 1명): 공용 core/netplay.js 위에서 — 방장이 규칙을 돌리고 viewFor()로 자리별 화면 정보만 보내며, 손님은 수만 보낸다(AI-GAME-RULES 12장).
 function bulls(n){return n===55?7:n%11===0?5:n%10===0?3:n%10===5?2:1}
 
 function penalty(row){return row.reduce((a,n)=>a+bulls(n),0)}
@@ -90,7 +90,7 @@ function result(s){const order=s.scores.map((score,seat)=>({score,seat})).sort((
 
 
 // ---------- 좌석별 화면 정보 ----------
-// 내 화면과 Wi-Fi 손님 화면이 같은 모양을 쓴다(손님에게는 이것만 보낸다).
+// 내 화면과 멀티플레이 손님 화면이 같은 모양을 쓴다(손님에게는 이것만 보낸다).
 // 비공개로 지키는 것: 남의 손패, 선택 단계에서 남이 고른 카드(고른 여부만), 덱 순서·rng.
 // x: { pending(사람이 미리 고른 카드, 좌석별), events, speech, log, gone }
 function view(s, seat, x = {}) {
@@ -111,7 +111,7 @@ function view(s, seat, x = {}) {
   };
 }
 
-// Wi-Fi 공용 규격: viewFor(방장이 publish한 것, 자리). 방장은 { s: 상태, x: 화면용 덧붙임 }을 publish한다(맨 상태를 줘도 됨).
+// 멀티플레이 공용 규격: viewFor(방장이 publish한 것, 자리). 방장은 { s: 상태, x: 화면용 덧붙임 }을 publish한다(맨 상태를 줘도 됨).
 function viewFor(st, seat) { const w = st && st.s && st.s.rows ? st : { s: st, x: {} }; return view(w.s, seat, w.x || {}); }
 // A round/trick token prevents a late input from being applied to the next trick.
 function remoteMoveOK(s, seat, a, pending, pendPlace) {
@@ -121,7 +121,7 @@ function remoteMoveOK(s, seat, a, pending, pendPlace) {
 }
 
 // ---------- 화면 ----------
-// 혼자(봇과) · Wi-Fi 방장 · Wi-Fi 손님 세 가지가 같은 그리기 코드를 쓴다.
+// 혼자(봇과) · 멀티플레이 방장 · 멀티플레이 손님 세 가지가 같은 그리기 코드를 쓴다.
 //  - 혼자/방장: 이 기기가 규칙을 돌린다(state s). 사람(나·손님)은 선택 단계에서 언제든 카드를 "미리" 낼 수 있고, 차례가 오면 적용된다.
 //  - 손님: 방장이 보낸 view(ctx.net.view / on('view'))만 그리고, 수는 ctx.net.move()로 보낸다.
 function mount(container, ctx) {
@@ -186,7 +186,7 @@ function mount(container, ctx) {
     const myPick = guest ? (v.myChoice != null ? v.myChoice : guestPend) : v.myChoice;
     const deck = e('div', 'sn-deck'); deck.append(backCard(), e('small', '', '104장'));
     const tags = e('span', 'sn-hdrinfo', `턴 ${Math.min(v.trick, 10)}/10 · 66점 종료`);
-    if (net) tags.append(e('b', 'sn-tag' + (v.gone || (guest && net.lost) ? ' sn-off' : ''), guest ? (net.lost ? 'Wi-Fi 끊김' : 'Wi-Fi 손님') : v.gone ? 'Wi-Fi 끊김' : 'Wi-Fi 방장'));
+    if (net) tags.append(e('b', 'sn-tag' + (v.gone || (guest && net.lost) ? ' sn-off' : ''), guest ? (net.lost ? '멀티플레이 끊김' : '멀티플레이 손님') : v.gone ? '멀티플레이 끊김' : '멀티플레이 방장'));
     header.replaceChildren(e('strong', '', `ROUND ${v.round}`), tags, deck);
 
     seatBox.replaceChildren(...players.map((pl, i) => {
@@ -200,7 +200,7 @@ function mount(container, ctx) {
       const compact = e('small', 'sn-seatcompact', `${rem ? 'W·' : ''}${v.handCounts[i]}장 · +${v.pile[i][1]}`);
       compact.title = `손패 ${v.handCounts[i]} · 회수 ${v.pile[i][0]}장 · 벌점 +${v.pile[i][1]}`;
       n.title = `${name(i)} · ${compact.title}`;
-      if (rem || v.lostSeats?.includes(i) || players[i]?.takeover) info.prepend(e('i', 'sn-wifi', v.lostSeats?.includes(i) || players[i]?.takeover ? '봇 대신 · ' : 'Wi-Fi · '));
+      if (rem || v.lostSeats?.includes(i) || players[i]?.takeover) info.prepend(e('i', 'sn-wifi', v.lostSeats?.includes(i) || players[i]?.takeover ? '봇 대신 · ' : '멀티플레이 · '));
       txt.append(nm, info, compact);
       const sc = e('strong', 'sn-score', String(v.scores[i] + (v.phase === 'round' || v.phase === 'over' ? 0 : v.pile[i][1])));
       n.append(txt, sc);
@@ -434,7 +434,7 @@ function mount(container, ctx) {
         if (a.type === 'place') { pendPlace[seat] = a.row; pump(); return true; }
         return false;   // 맞지 않는 수(늦게 온 것 등) → 손님에게 reject + 최신 화면
       }), net.on('lost', seat => { if (dead) return; gone = true; lostSeats.add(seat); refresh(); pump(); }),net.on('restored',seat=>{if(dead)return;lostSeats.delete(seat);gone=lostSeats.size>0;net.refreshState({s,x:extras()});draw(localView());pump();}));
-      log(`Wi-Fi 대전 · ${net.remoteSeats.map(name).join(', ')} 참가`);
+      log(`멀티플레이 대전 · ${net.remoteSeats.map(name).join(', ')} 참가`);
     }
     { const bots = players.filter(p => !p.human && !p.remote); if (bots.length) say(bots[Math.floor(Math.random() * bots.length)].seat, 'start', null); }   // 대사 고르기는 규칙과 무관(rng 아님)
     draw(localView()); publish();
