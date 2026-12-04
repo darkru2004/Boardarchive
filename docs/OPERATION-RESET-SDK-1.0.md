@@ -12,8 +12,8 @@ Updated 2026-12-04. This is the integrated master plan, not a release certificat
 
 ## Stages and gates
 1. Combine existing census (baseline recorded).
-2. Stabilize existing common systems (current; draft PR #42, CI not green).
-3. Critical runtime/save/progression defects; prioritize reproducible errors; protect SEALED scenarios.
+2. Stabilize existing common systems (PR #42 merged; 11/11 CI and Pages deploy passed).
+3. Critical runtime/save/progression defects (current); prioritize reproducible errors; protect SEALED scenarios.
 4. Generic map/board viewport (map specialist prototype, independent until accepted).
 5. Input/drag system.
 6. Card system.
@@ -27,7 +27,7 @@ Updated 2026-12-04. This is the integrated master plan, not a release certificat
 14. SDK 1.0 API/asset/implementation/checklist MD and release gate.
 15. Resume mass production (solo/puzzle and grade-2 family titles first).
 
-## Immediate handoff
+## Historical stage 2 handoff (superseded)
 - Repository darkru2004/Boardarchive; integration branch maintenance/reset-stage2-presentation; PR #42 remains draft. Main last observed 4222f324; inspect current head/diff before merge. Do not overwrite independent work.
 - Original CI 47270335415: 123/128 native pass; 5 failing files; browser stale No Thanks selectors. Fixes in ea3d8bb: append-only 168 IDs, Flip7 null event target/metadata, offline manifest list from native build, named independent engine contract + dedicated browser smoke, current No Thanks selectors.
 - CI 47276234954: browser completed failure after first No Thanks game/record; independent Orchard/Grove/Forage/Mint smoke PASS 4/4. Legacy browser stopped at absent /tmp image and old achievement/roster assertions. Native still running when checked. Next revision generates PNG fixtures and validates current achievement groups/roster, no production code changes in that revision.
@@ -49,3 +49,9 @@ All functional browser tests except valid-resume fixture pass. Root cause of rem
 
 ## Run 8 checkpoint
 All ten browser jobs passed, unit 129/130. Remaining failure caused by AI QA adapter referencing extracted Bohnanza factory without binding. Inject imported factory; focused negotiation AI replay passed. Commit CI-generated manifest c628c4e0d0. Await latest complete CI before merge; physical-device tests remain separate.
+
+## Stage 3 checkpoint (2026-12-04)
+- Stage 2 final head 912a701: all 11 CI jobs passed, run 47291887283. PR #42 merged into main as c3a786d; Pages run 47296219157 completed successfully. Actual device update and live multiplayer are not certified.
+- Main contains additional theme files compared with the tested head, so the old 05ebd45b1e manifest must not be copied as-is. Build a fresh manifest on the stage 3 head, verify its exact source and commit the generated artifact before final merge.
+- Stage 3 branch maintenance/reset-stage3-runtime starts at c3a786d. Focus: preserve autosave until a result is durably stored, show storage errors and isolate achievement refresh failures. Keep the explicit rejected Onirim resume discard. Regression tests added; full CI and recovery tests pending.
+- No specialist engine intake, game additions, rule/ID/save-schema changes or edits to completed SEALED scenarios. Existing specialist branches remain isolated. Do not merge until CI and final manifest gate pass. Stage 3 completion is not yet certified.
