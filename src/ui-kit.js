@@ -70,6 +70,7 @@ function releaseImage(dataUrl){
 }
 function releaseScope(root){
  const scope=scopes.get(root);if(!scope)return;
+ scope.localObserver?.disconnect();
  for(const source of scope.sources)releaseImage(source);
  scopes.delete(root);
 }
@@ -121,7 +122,9 @@ export function applyUiKit(app,gameId,root,{theme=themeFor(app.uiKitPrefs,gameId
  }
  releaseScope(root);
  const scope={sources,pending,tokens,connected:!!root.isConnected};
- if(sources.size||pending.size){scopes.set(root,scope);watchScopes();}
+ if(sources.size||pending.size){scopes.set(root,scope);watchScopes();
+   if(typeof MutationObserver!=='undefined'&&root.getRootNode()?.host){scope.localObserver=new MutationObserver(()=>scanBuiltins(root,scope));scope.localObserver.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['data-ui-role','data-ui-icon']});}
+ }
  root.setAttribute('data-ui-theme',theme);
  root.setAttribute('data-ui-assets',[...tokens].join(' '));
  scanBuiltins(root,scope);
@@ -137,10 +140,18 @@ export function uiIcon(id,label=''){
 }
 export function createUiKit(app,gameId,root,options={}){
  const scope=()=>applyUiKit(app,gameId,root,options);
- const state=scope();
+ const state=scope(), shadowScopes=new Map();
+ const attachShadowScope=(shadow,element)=>{
+   if(!shadow||!element||element.getRootNode()!==shadow)throw Error('invalid shadow UI scope');
+   if(shadowScopes.has(element))return shadowScopes.get(element).dispose;
+   const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./ui-kit.css',import.meta.url).href;shadow.append(link);
+   const refresh=()=>{link.disabled=!state.theme;return applyUiKit(app,gameId,element,{...options,theme:state.theme});};
+   const dispose=()=>{disposeUiKit(element);link.remove();shadowScopes.delete(element);};
+   shadowScopes.set(element,{refresh,dispose});refresh();return dispose;
+ };
  const role=(id,tag,attrs,...children)=>uiRole(h(tag,attrs,...children),id);
  return {
-   get theme(){return state.theme;}, get assets(){return state.assets;}, refresh:()=>Object.assign(state,scope()), dispose:()=>disposeUiKit(root), role:uiRole, icon:uiIcon,
+   get theme(){return state.theme;}, get assets(){return state.assets;}, refresh:()=>{Object.assign(state,scope());for(const s of shadowScopes.values())s.refresh();return state;}, dispose:()=>{for(const s of [...shadowScopes.values()])s.dispose();disposeUiKit(root);}, attachShadowScope, role:uiRole, icon:uiIcon,
    button:(kind,attrs,...children)=>role('button-'+kind,'button',{type:'button',...attrs},...children),
    panel:(kind,attrs,...children)=>role('panel-'+kind,'section',attrs,...children),
    avatar:(kind,node,attrs={})=>role('avatar-'+kind,'div',{...attrs,class:'uik-avatar '+(attrs.class||'')},node),
