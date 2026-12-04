@@ -51,6 +51,19 @@ function runRendererTests(renderer,check){
  check('slot cap and stable group',layer.children.includes(group)&&group.attributes['data-token-pieces']==='4'&&nums.at(-1)===1000);
  inv.setView(slotSnap(2,[]));check('empty inventory stays',layer.children.length===1&&base.children.length===5);
  inv.destroy();check('inventory cleanup',root.children.length===1);
+ const interactions=[],cleanup=[];let hooks;
+ const drag=renderer.mountTokenEngine(root,{definitions:defs,onIntent:i=>interactions.push(i),adapters:{input:{ownsPointer:true,attach(h){hooks=h;return()=>cleanup.push('detach');},cancel(){cleanup.push('cancel');}}}});
+ drag.setView(snap(0,[t,mask]));
+ check('adapter target public only',!!hooks.getInteractionTarget('a')&&!hooks.getInteractionTarget('hidden'));
+ check('masked rect blocked',hooks.getAnchorRect('hidden')===null);
+ check('stale drop blocked',!hooks.requestIntent({kind:'drop',tokenId:'a',revision:1,target:{zoneId:'bank',slot:1}}));
+ check('valid drop forwarded',hooks.requestIntent({kind:'drop',tokenId:'a',revision:0,target:{zoneId:'bank',slot:1}})&&interactions.length===1&&interactions[0].target.slot===1);
+ check('drop leaves count unchanged',root.children.find(n=>n.attributes['data-token-id']==='a').attributes['aria-label'].includes('7개'));
+ check('invalid drop blocked',!hooks.requestIntent({kind:'drop',tokenId:'a',revision:0,target:{zoneId:'bad'}}));
+ const dr=root.children.find(n=>n.attributes['data-token-id']==='a');
+ dr.listeners.get('click')({detail:1,stopPropagation(){}});check('external pointer owns click',interactions.length===1);
+ drag.cancel();drag.destroy();check('adapter lifecycle cleanup',cleanup.includes('detach')&&!hooks.requestIntent({kind:'activate',tokenId:'a'}));
+
 }
 runRendererTests({mountTokenEngine,safeArt},(name,ok)=>assert.ok(ok,name));
 console.log('token renderer fake-DOM checks passed');

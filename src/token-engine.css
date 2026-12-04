@@ -41,3 +41,7 @@ svg .ba-token-fallback{display:inline;background:none;border:0;text-shadow:none}
 .ba-token[data-token-layout=grid]:not(g)::after,.ba-token[data-token-layout=slots]:not(g)::after,.ba-token[data-token-layout=fan]:not(g)::after,.ba-token[data-token-layout=vertical]:not(g)::after{border-radius:6px}
 
 .ba-token-slot--occupied{background:#8883}
+
+/* Token flight uses Archive FX; no private group DOM cloned. */
+.ba-token-fx-host{position:fixed;inset:0;width:0;height:0;pointer-events:none;overflow:visible}
+.ba-token-flight{display:grid;place-items:center;border-radius:50%;background:var(--ba-flight-color,#888);border:1px solid #fff9;color:white;font:700 14px system-ui;text-shadow:0 1px 2px #0008;pointer-events:none}

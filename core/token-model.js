@@ -129,3 +129,44 @@ export function planStacks(view,defs,budget=240){
  }
  return {plans,slots};
 }
+
+export function planTokenEvents(previous,next,events,limit=8){
+ if(!previous||next.revision!==previous.revision+1||!Array.isArray(events))return [];
+ const old=new Map(previous.tokens.map(t=>[t.id,t])),now=new Map(next.tokens.map(t=>[t.id,t]));
+ const seen=new Set(),spent=new Map(),received=new Map(),moves=new Set(),out=[];
+ const pub=t=>t?.visibility==='public', q=t=>pub(t)?t.quantity:0;
+ const locEq=(a,b)=>a&&b&&(a.zoneId!==undefined?b.zoneId===a.zoneId&&(a.slot??0)===(b.slot??0):b.boardId===a.boardId&&(a.anchorId??null)===(b.anchorId??null)&&(a.x??null)===(b.x??null)&&(a.y??null)===(b.y??null));
+ function endpoint(ref,table,type){
+  if(typeof ref==='string')return table.get(ref);
+  if(!ref||typeof ref!=='object')return null;
+  if(typeof ref.tokenId==='string')return table.get(ref.tokenId);
+  const matches=[...table.values()].filter(t=>pub(t)&&t.type===type&&t.quantity>0&&locEq(t.location,ref));
+  return matches.length===1?matches[0]:null;
+ }
+ const remaining=(map,id,max)=>Math.max(0,max-(map.get(id)||0));
+ let budget=Math.max(0,Math.min(8,Number.isSafeInteger(limit)?limit:8));
+ for(const e of events.slice(0,128)){
+  if(!budget)break;
+  if(!e||typeof e.id!=='string'||!e.id||e.id.length>160||seen.has(e.id)||!['move','transfer','gain','consume'].includes(e.kind)||typeof e.type!=='string'||!Number.isSafeInteger(e.quantity)||e.quantity<1)continue;
+  seen.add(e.id);
+  const a=endpoint(e.from,old,e.type),b=endpoint(e.to,now,e.type),n=e.quantity;
+  if((a&&(!pub(a)||a.type!==e.type))||(b&&(!pub(b)||b.type!==e.type)))continue;
+  // Never animate a transition involving an identity that is masked in either view.
+  if((a&&now.has(a.id)&&!pub(now.get(a.id)))||(b&&old.has(b.id)&&!pub(old.get(b.id))))continue;
+  if((a&&now.has(a.id)&&now.get(a.id).type!==a.type)||(b&&old.has(b.id)&&old.get(b.id).type!==b.type))continue;
+  if(e.kind==='move'){
+   if(!a||!b||a.id!==b.id||moves.has(a.id)||locEq(a.location,b.location)||a.quantity!==b.quantity||n!==a.quantity)continue;
+   moves.add(a.id);
+  }else{
+   if(e.kind==='gain'&&(a||e.from!=null||!b)||e.kind==='consume'&&(b||e.to!=null||!a)||e.kind==='transfer'&&(!a||!b||a.id===b.id))continue;
+   if(a&&n>remaining(spent,a.id,q(a)-q(now.get(a.id))))continue;
+   if(b&&n>remaining(received,b.id,q(b)-q(old.get(b.id))))continue;
+   if(a)spent.set(a.id,(spent.get(a.id)||0)+n);
+   if(b)received.set(b.id,(received.get(b.id)||0)+n);
+  }
+  const samples=Math.min(n,e.kind==='move'?1:6,budget);
+  budget-=samples;
+  out.push({id:e.id,kind:e.kind,type:e.type,quantity:n,samples,fromId:a?.id??null,toId:b?.id??null});
+ }
+ return out;
+}

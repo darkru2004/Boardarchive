@@ -1,4 +1,5 @@
-import {tokenModel,planStacks} from '../core/token-model.js';
+import {tokenModel,planStacks,planTokenEvents} from '../core/token-model.js';
+import {createTokenEffects} from './token-adapters.js';
 function createTokenRenderer(model){
  const NS='http://www.w3.org/2000/svg', colors=['#bb4b43','#397ec1','#378d57','#aa7b17','#9060b8','#157f84'];
  const safeArt=(raw,doc)=>{
@@ -12,7 +13,14 @@ function createTokenRenderer(model){
  function mountTokenEngine(root,options={}){
   if(!root?.ownerDocument||!root.appendChild)throw Error('TOKEN_ROOT');
   const doc=root.ownerDocument, defs=model.definitions(options.definitions||[]), entries=new Map(), inventories=new Map();
-  const selected=new Set();let view=null,dead=false, prefs={motion:true,speed:1,quality:'normal'};
+  const selected=new Set(), numberJobs=new Map();let view=null,dead=false, prefs={motion:true,speed:1,quality:'normal'};
+  const fx=createTokenEffects(root,{fx:options.adapters?.fx,resolveDefinition:type=>defs.get(type)});
+  const numbers=options.adapters?.numbers;
+  const input=options.adapters?.input;
+  const motion=()=>prefs.motion&&!doc.hidden&&!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  function stopNumbers(){for(const [n,v] of numberJobs){try{numbers?.set?.(n,v,{tier:'text',image:false});}catch{n.textContent=String(v);}}numberJobs.clear();}
+  function stopEffects(){fx.cancel();stopNumbers();}
+  const visibility=()=>{if(doc.hidden)stopEffects();};doc.addEventListener?.('visibilitychange',visibility);
   const node=(tag,svg=false)=>svg?doc.createElementNS(NS,tag):doc.createElement(tag);
   const attr=(n,k,v)=>{if(v===null||v===undefined)n.removeAttribute(k);else n.setAttribute(k,String(v));};
   const add=(p,tag,attrs={},svg=false)=>{let n=node(tag,svg);for(const [k,v] of Object.entries(attrs))attr(n,k,v);p.appendChild(n);return n;};
@@ -23,12 +31,20 @@ function createTokenRenderer(model){
    return a;
   }
   const allowed=e=>!dead&&entries.get(e.token.id)===e&&model.canInteract(e.token);
-  function intent(e,source){if(allowed(e))options.onIntent?.({kind:'activate',tokenId:e.token.id,source});}
+  function intent(e,source){if(allowed(e))requestIntent({kind:'activate',tokenId:e.token.id,source});}
+  function requestIntent(intent){
+   if(dead||!intent||!['select','activate','drop','cancel'].includes(intent.kind))return false;
+   const e=entries.get(intent.tokenId);if(!e||!allowed(e))return false;
+   if(intent.kind==='drop'&&(intent.revision!==view?.revision||!intent.target||typeof intent.target!=='object'))return false;
+   const clean={kind:intent.kind,tokenId:e.token.id,source:['pointer','keyboard','external'].includes(intent.source)?intent.source:'external'};
+   if(intent.kind==='drop'){const t=intent.target;if(typeof t.zoneId==='string'&&view.zones.some(z=>z.id===t.zoneId)&&Number.isSafeInteger(t.slot??0)&&(t.slot??0)>=0)clean.target={zoneId:t.zoneId,slot:t.slot??0};else if(typeof t.boardId==='string'&&t.boardId.length<=160&&((Number.isFinite(t.x)&&Number.isFinite(t.y))||typeof t.anchorId==='string')){clean.target={boardId:t.boardId};if(typeof t.anchorId==='string'&&t.anchorId.length<=160)clean.target.anchorId=t.anchorId;if(Number.isFinite(t.x)&&Number.isFinite(t.y)){clean.target.x=t.x;clean.target.y=t.y;}}else return false;clean.revision=view.revision;}
+   options.onIntent?.(clean);return true;
+  }
   function make(parent,t){
    const svg=parent.namespaceURI===NS;
    const n=node(svg?'g':'div',svg);attr(n,'class','ba-token');attr(n,'data-token-id',t.id);
    const e={n,svg,token:t,key:null,parent,artCleanup:null};
-   e.click=ev=>{if(!allowed(e))return;ev.stopPropagation();intent(e,ev.detail===0?'keyboard':'pointer');};
+   e.click=ev=>{if(!allowed(e)||input?.ownsPointer===true&&ev.detail!==0)return;ev.stopPropagation();intent(e,ev.detail===0?'keyboard':'pointer');};
    e.keydown=ev=>{if(!allowed(e)||!['Enter',' '].includes(ev.key)||ev.repeat)return;ev.preventDefault();ev.stopPropagation();intent(e,'keyboard');};
    n.addEventListener('click',e.click);n.addEventListener('keydown',e.keydown);
    parent.appendChild(n);return e;
@@ -39,6 +55,7 @@ function createTokenRenderer(model){
    const isSelected=t.visibility==='public'&&(selected.has(t.id)||t.states.includes('selected'));
    const key=JSON.stringify([t,z?.showEmpty,isSelected,layout]);
    e.token=t;if(e.key===key)return;
+   e.countNode=null;
    e.key=key;e.artCleanup?.();e.artCleanup=null;
    const n=e.n,svg=e.svg,s=layout.size, interactive=model.canInteract(t), masked=t.visibility==='masked';
    const classes=['ba-token','ba-token--'+d.kind,'ba-token--'+d.material,...t.states.map(x=>'ba-token--'+x)];
@@ -98,7 +115,7 @@ function createTokenRenderer(model){
     const image=url?add(visual,'img',{class:'ba-token-image',alt:'',hidden:'',draggable:'false'}):null;bindImage(image,fallback);
     }
     if(t.owner!==null)add(n,'span',{class:'ba-token-owner','aria-hidden':'true'}).textContent=String(t.owner+1);
-    if(t.quantity!==null&&t.quantity!==1){const badge=add(n,'span',{class:'ba-token-count','aria-hidden':'true'});const value=add(badge,'span',{});value.textContent=String(t.quantity);try{options.adapters?.numbers?.set?.(value,t.quantity,{tier:'text',image:false});}catch{value.textContent=String(t.quantity);}}
+    if(t.quantity!==null&&t.quantity!==1){const badge=add(n,'span',{class:'ba-token-count','aria-hidden':'true'});const value=add(badge,'span',{});value.textContent=String(t.quantity);e.countNode=value;try{numbers?.set?.(value,t.quantity,{tier:'text',image:false});}catch{value.textContent=String(t.quantity);}}
     if(t.states.includes('injured')||t.states.includes('locked')||t.states.includes('disabled')||t.states.includes('exhausted'))add(n,'span',{class:'ba-token-state','aria-hidden':'true'}).textContent=t.states.includes('injured')?'+':t.states.includes('locked')?'🔒':t.states.includes('exhausted')?'–':'×';
    }
    e.artCleanup=()=>{for(const fn of artClean)fn();};
@@ -118,6 +135,10 @@ function createTokenRenderer(model){
     }
     plan=next.tokens.filter(t=>stacks.plans.has(t.id)).map(t=>({t,z:zones.get(t.location.zoneId),layout:stacks.plans.get(t.id),parent:inventoryPlan.get(t.location.zoneId)?.parent||target(t,zones.get(t.location.zoneId))}));
    }catch{options.onDiagnostic?.('INVALID_TOKEN_VIEW');return {applied:false,reason:'invalid'};}
+   const previous=view, animate=opts.animate!==false&&motion()&&previous&&next.revision===previous.revision+1;
+   const effects=animate?planTokenEvents(previous,next,opts.events):[];
+   const before=new Map();for(const ev of effects)if(ev.fromId)before.set(ev.fromId,entries.get(ev.fromId)?.n.getBoundingClientRect?.());
+   stopEffects();try{input?.cancel?.();}catch{}
    const keys=new Set(plan.map(p=>p.t.id));
    for(const [id,rec] of inventories)if(!inventoryPlan.has(id)){rec.layer.remove();inventories.delete(id);}
    for(const [id,p] of inventoryPlan){
@@ -157,12 +178,28 @@ function createTokenRenderer(model){
    // Reorder only owned nodes, preserving the game's unrelated siblings.
    const byParent=new Map();for(const p of plan){const e=entries.get(p.t.id);if(!byParent.has(p.parent))byParent.set(p.parent,[]);byParent.get(p.parent).push(e.n);}
    for(const [p,desired] of byParent){const owned=new Set(desired),actual=Array.from(p.children).filter(n=>owned.has(n));if(actual.some((n,i)=>n!==desired[i]))for(const n of desired)p.appendChild(n);}
-   view=next;return {applied:true,revision:next.revision};
+   view=next;
+   if(animate){
+    const after=new Map();for(const ev of effects)if(ev.toId)after.set(ev.toId,entries.get(ev.toId)?.n.getBoundingClientRect?.());
+    fx.play(effects,before,after,prefs);
+    if(typeof numbers?.count==='function'){
+     const old=new Map(previous.tokens.map(t=>[t.id,t]));
+     for(const e of entries.values()){
+      const a=old.get(e.token.id),b=e.token,node=e.countNode;
+      if(numberJobs.size>=24)break;
+      if(!node||a?.visibility!=='public'||b.visibility!=='public'||a.type!==b.type||a.quantity===b.quantity)continue;
+      try{numbers.set?.(node,a.quantity,{tier:'text',image:false});numberJobs.set(node,b.quantity);Promise.resolve(numbers.count(node,b.quantity,{from:a.quantity,duration:240/prefs.speed,tier:'text',image:false})).catch(()=>{if(numberJobs.has(node)){try{numbers.set?.(node,b.quantity,{tier:'text',image:false});}catch{node.textContent=String(b.quantity);}}}).then(()=>{numberJobs.delete(node);});}catch{numberJobs.delete(node);node.textContent=String(b.quantity);}
+     }
+    }
+   }
+   return {applied:true,revision:next.revision};
   }
-  function setSelection(ids=[]){if(dead)return;selected.clear();for(const id of ids){const e=entries.get(id);if(e&&model.canInteract(e.token))selected.add(id);}for(const e of entries.values())paint(e,e.token,e.zone);}
-  function cancel(){setSelection([]);}
-  function destroy(){if(dead)return;dead=true;for(const e of entries.values())remove(e);entries.clear();for(const rec of inventories.values())rec.layer.remove();inventories.clear();selected.clear();view=null;}
-  return Object.freeze({setView,setSelection,cancel,destroy,getAnchorRect(id){return entries.get(id)?.n.getBoundingClientRect?.()??null;},setPreferences(p={}){if(!dead)prefs={...prefs,...p};return {...prefs};}});
+  function setSelection(ids=[]){if(dead)return;stopNumbers();selected.clear();for(const id of ids){const e=entries.get(id);if(e&&model.canInteract(e.token))selected.add(id);}for(const e of entries.values())paint(e,e.token,e.zone);}
+  function cancel(){if(dead)return;stopEffects();try{input?.cancel?.();}catch{}setSelection([]);}
+  function destroy(){if(dead)return;cancel();dead=true;fx.dispose();doc.removeEventListener?.('visibilitychange',visibility);try{detachInput?.();}catch{}for(const e of entries.values())remove(e);entries.clear();for(const rec of inventories.values())rec.layer.remove();inventories.clear();selected.clear();view=null;}
+  const api=Object.freeze({setView,setSelection,cancel,destroy,requestIntent,getRevision:()=>view?.revision??null,getAnchorRect(id){const e=entries.get(id);return e?.token.visibility==='public'?e.n.getBoundingClientRect?.()??null:null;},getInteractionTarget(id){const e=entries.get(id);return e&&allowed(e)?e.n:null;},stats:()=>({...fx.stats(),numberJobs:numberJobs.size}),setPreferences(p={}){if(!dead){prefs={motion:typeof p.motion==='boolean'?p.motion:prefs.motion,speed:Number.isFinite(p.speed)?Math.max(.5,Math.min(2,p.speed)):prefs.speed,quality:['normal','low'].includes(p.quality)?p.quality:prefs.quality};if(!motion())stopEffects();}return {...prefs};}});
+  let detachInput=null;try{detachInput=input?.attach?.({root,requestIntent,getRevision:api.getRevision,getInteractionTarget:api.getInteractionTarget,getAnchorRect:api.getAnchorRect});}catch{}
+  return api;
  }
  return {mountTokenEngine,safeArt};
 }
