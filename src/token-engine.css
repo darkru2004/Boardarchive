@@ -1,0 +1,64 @@
+
+/* TOKEN ENGINE stage 03. Load in the owning document. */
+.ba-token{box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:max(44px,var(--ba-token-size,40px));height:max(44px,var(--ba-token-size,40px));flex:none;isolation:isolate;user-select:none;touch-action:manipulation;color:#fff}
+svg .ba-token{display:inline;isolation:auto}
+.ba-token[role=button]{cursor:pointer}
+.ba-token[role=button]:focus-visible{outline:2px solid #70bcff;outline-offset:2px;border-radius:5px}
+.ba-token-visual{position:relative;display:grid;place-items:center;width:var(--ba-token-size,40px);height:var(--ba-token-size,40px);pointer-events:none}
+svg .ba-token-visual{display:inline;width:auto;height:auto}
+.ba-token-visual:not(g){transform:rotate(var(--ba-token-angle,0deg))}
+.ba-token-fallback,.ba-token-image{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;pointer-events:none}
+svg .ba-token-fallback{position:static;width:auto;height:auto}
+.ba-token-fallback{display:grid;place-items:center;background:var(--ba-token-color,#888);border:1px solid #2228;border-radius:50%;font:700 1em system-ui,sans-serif;text-shadow:0 1px 2px #0009}
+svg .ba-token-fallback{display:inline;background:none;border:0;text-shadow:none}
+.ba-token-shape--square{border-radius:15%}
+.ba-token-shape--hex{clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);border-radius:0}
+.ba-token-shape--pawn{clip-path:polygon(35% 0,65% 0,75% 20%,65% 42%,93% 95%,7% 95%,35% 42%,25% 20%);border-radius:0}
+.ba-token-image{object-fit:contain}
+.ba-token [hidden]{display:none!important}
+.ba-token--plastic .ba-token-fallback{box-shadow:inset 0 2px 3px #fff5,0 2px 2px #0004}
+.ba-token--wood .ba-token-fallback{box-shadow:inset 0 -3px 0 #0003}
+.ba-token--metal .ba-token-fallback{box-shadow:inset 0 0 0 3px #fff5,0 2px 2px #0005}
+.ba-token-owner,.ba-token-count,.ba-token-state{position:absolute;pointer-events:none;display:grid;place-items:center;font:700 11px/1 system-ui,sans-serif;min-width:14px;min-height:14px;border-radius:8px;padding:2px 4px;color:white;background:#292b2f;border:1px solid #fff9;z-index:1}
+.ba-token-owner{bottom:0;left:50%;transform:translateX(-50%);background:var(--ba-token-owner)}
+.ba-token-count{right:0;top:0}
+.ba-token-state{right:0;bottom:0;background:#943b36}
+.ba-token--selected:not(g)::after,.ba-token--active:not(g)::after,.ba-token--target:not(g)::after{content:'';position:absolute;inset:0;border:2px solid #e2bc57;border-radius:50%;pointer-events:none}
+.ba-token--selected:not(g)::after{border-color:#56b8ff}
+.ba-token--exhausted .ba-token-visual,.ba-token--disabled .ba-token-visual{opacity:.45}
+.ba-token--empty .ba-token-visual{opacity:.25}
+.ba-token--locked{cursor:default}
+
+/* Stage 04: fixed group footprint, shared capacity strip and bounded physical pieces. */
+.ba-token:not(g){width:var(--ba-token-width,44px);height:var(--ba-token-height,44px);display:inline-block}
+.ba-token-piece:not(g){position:absolute;left:var(--ba-token-piece-x,0px);top:var(--ba-token-piece-y,0px);width:var(--ba-token-size,40px);height:var(--ba-token-size,40px);pointer-events:none}
+.ba-token--empty .ba-token-piece{opacity:.35}
+.ba-token-inventory:not(g){position:relative;display:block;width:var(--ba-inventory-width);height:var(--ba-inventory-height);flex:none}
+.ba-token-inventory-base:not(g){position:absolute;inset:0;pointer-events:none}
+.ba-token-slot:not(rect){position:absolute;left:calc(var(--ba-token-slot-x,0px) + 2px);top:2px;width:44px;height:44px;box-sizing:border-box;border:1px dashed #999;border-radius:5px;pointer-events:none}
+.ba-token-inventory>.ba-token:not(g){position:absolute;left:var(--ba-token-slot-x);top:2px}
+.ba-token-capacity:not(text){position:absolute;left:0;top:50px;font-size:12px;white-space:nowrap;color:inherit}
+.ba-token[data-token-layout=grid]:not(g)::after,.ba-token[data-token-layout=slots]:not(g)::after,.ba-token[data-token-layout=fan]:not(g)::after,.ba-token[data-token-layout=vertical]:not(g)::after{border-radius:6px}
+
+.ba-token-slot--occupied{background:#8883}
+
+/* Token flight uses Archive FX; no private group DOM cloned. */
+.ba-token-fx-host{position:fixed;inset:0;width:0;height:0;pointer-events:none;overflow:visible}
+.ba-token-flight{display:grid;place-items:center;border-radius:50%;background:var(--ba-flight-color,#888);border:1px solid #fff9;color:white;font:700 14px system-ui;text-shadow:0 1px 2px #0008;pointer-events:none}
+
+/* Optional art composition. Physical footprint and hit areas stay unchanged. */
+.ba-token-base-fallback:not(g):not(circle):not(rect):not(polygon),.ba-token-base-image:not(image){position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-fit:contain}
+.ba-token-base-fallback:not(g):not(circle):not(rect):not(polygon){border:2px solid #3338;background:var(--ba-base-color,#888);border-radius:50%;box-shadow:inset 0 0 0 3px #fff3}
+.ba-token-base--square{border-radius:12%!important}
+.ba-token-base--hex{clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);border-radius:0!important}
+.ba-token--based .ba-token-visual:not(g){transform:rotate(var(--ba-token-angle,0deg)) scale(.72)}
+.ba-token-states{position:absolute;top:0;left:0;display:flex;gap:1px;pointer-events:none;z-index:2}
+.ba-token-state-art:not(g){display:grid;place-items:center;width:15px;height:15px;background:#32363a;border:1px solid #fff9;border-radius:50%;font:700 10px/1 system-ui;color:#fff;overflow:hidden}
+.ba-token-state-art:not(g)>img{width:12px;height:12px;object-fit:contain}
+.ba-token-tray{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:12px;max-width:100%;min-width:64px;min-height:64px;background-color:#343434;background-size:contain;background-repeat:no-repeat;background-position:center;border:2px solid #888;border-radius:12px;isolation:isolate}
+.ba-token-tray--round{width:min(100%,180px);aspect-ratio:1;border-radius:50%;padding:22px}
+.ba-token-tray--rect{width:min(100%,240px);aspect-ratio:2}
+.ba-token-tray--slot{width:64px;aspect-ratio:1}
+.ba-token-slot:not(rect){background-size:contain;background-position:center;background-repeat:no-repeat}
+
+.ba-token-base-fallback{box-sizing:border-box}
