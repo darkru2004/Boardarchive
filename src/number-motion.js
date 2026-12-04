@@ -4,7 +4,7 @@ const clamp=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):d;
 const numeric=v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=Number.MAX_SAFE_INTEGER;
 export function sampleCount(from,to,t,precision=0){
  if(t<=0)return from;if(t>=1)return to;
- const eased=1-Math.pow(1-t,3),scale=10**clamp(precision,0,6,0);
+ const eased=1-Math.pow(1-t,3),scale=10**Math.floor(clamp(precision,0,6,0));
  const x=from*(1-eased)+to*eased;
  return Math.max(Math.min(from,to),Math.min(Math.max(from,to),Math.round(x*scale)/scale));
 }
@@ -49,7 +49,7 @@ export function createNumberMotion(kit,{root,document:doc=globalThis.document,en
    if(previous)finish(node,previous,false);
    if(dead)return Promise.resolve({completed:false,value:values.get(node)});
    const from=values.has(node)?values.get(node):o.from;
-   const ms=duration(o.duration,480);
+   const ms=Math.min(duration(o.duration,480),6000/Math.max(1,targets.length));
    const safe=targets.length>0&&targets.length<=32&&targets.every(numeric)&&numeric(from);
    if(!safe||!active()||!ms||node.isConnected===false||jobs.size>=MOTION_LIMITS.counters||targets.every(v=>v===from)){
      paint(node,final,o);return Promise.resolve({completed:true,value:final});
@@ -91,7 +91,7 @@ export function createNumberMotion(kit,{root,document:doc=globalThis.document,en
    el.append(child);el.setAttribute('aria-hidden','true');
    Object.assign(el.style,{position:'fixed',left:(r.left+r.width/2)+'px',top:(r.top+r.height/2)+'px',pointerEvents:'none',zIndex:'11000',whiteSpace:'nowrap',textShadow:'0 1px 3px #000,0 0 2px #000',willChange:'transform,opacity',transform:'translate(-50%,-50%)',color});
    // Root-independent overlay for Shadow DOM/overflow containers. No pointer interception.
-   doc.body.append(el);
+   (doc.fullscreenElement||doc.body).append(el);
    const p={el,animation:null};popups.add(p);
    try{
      if(typeof el.animate!=='function'){removePopup(p);return null;}
