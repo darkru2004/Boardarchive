@@ -51,10 +51,12 @@ export const CLASSIC_STAGE8 = Object.freeze(['project-l','sprawlopolis','orchard
 export const CLASSIC_STAGE9 = Object.freeze(['qwixx','azul','mint-delivery']);
 export const CLASSIC_STAGE10 = Object.freeze(['flash-point','sealed','ticket-to-ride']);
 export const CLASSIC_STAGE11 = Object.freeze(['regicide-inferno','maquis','thirteen-clues']);
-export const isolatedLegacySkin = gameId => gameId==='splendor'||CLASSIC_STAGE4.includes(gameId)||CLASSIC_STAGE5.includes(gameId)||CLASSIC_STAGE6.includes(gameId)||CLASSIC_STAGE7.includes(gameId)||CLASSIC_STAGE8.includes(gameId)||CLASSIC_STAGE9.includes(gameId)||CLASSIC_STAGE10.includes(gameId)||CLASSIC_STAGE11.includes(gameId);
+const CLASSIC_MIGRATED_IDS = new Set(['splendor',...CLASSIC_STAGE4,...CLASSIC_STAGE5,...CLASSIC_STAGE6,...CLASSIC_STAGE7,...CLASSIC_STAGE8,...CLASSIC_STAGE9,...CLASSIC_STAGE10,...CLASSIC_STAGE11]);
+const CLASSIC_AUTO_IDS = new Set(['kingdomino','patchwork',...CLASSIC_MIGRATED_IDS]);
+export const isolatedLegacySkin = gameId => CLASSIC_MIGRATED_IDS.has(gameId);
 export function themeFor(prefs,gameId) {
  const v=own(prefs?.games,gameId)?prefs.games[gameId]:(prefs?.default??'auto');
- return isTheme(v)?v:v==='auto'&&['kingdomino','splendor','patchwork',...CLASSIC_STAGE4,...CLASSIC_STAGE5,...CLASSIC_STAGE6,...CLASSIC_STAGE7,...CLASSIC_STAGE8,...CLASSIC_STAGE9,...CLASSIC_STAGE10,...CLASSIC_STAGE11].includes(gameId)?'classic':null;
+ return isTheme(v)?v:v==='auto'&&CLASSIC_AUTO_IDS.has(gameId)?'classic':null;
 }
 export function setThemePref(prefs,gameId,value) {
  const games=Object.fromEntries(Object.entries(prefs?.games||{}).filter(([k,v])=>/^[a-z0-9-]+$/.test(k)&&(v==='off'||isTheme(v))));
