@@ -35,7 +35,7 @@ export const fxPrefs = {
   get voiceVol() { const v = LS('ba_voicevol'); return v == null ? 0.9 : Math.max(0, Math.min(1, (+v || 0) / 100)); },
   get volume() { const v = LS('ba_sfxvol'); return v == null ? 0.8 : Math.max(0, Math.min(1, (+v || 0) / 100)); },
   get cutscene() { const v = LS('ba_cut'); return v === 'first' || v === 'off' ? v : 'all'; },   // 컷씬: all 항상 · first 처음만 · off 끔
-  set(k, on) { try { localStorage.setItem(k, on ? '1' : '0'); } catch {} },
+  set(k, on) { try { localStorage.setItem(k, on ? '1' : '0'); } catch {} if(k==='ba_sfx'){applyVolume();if(!on){stopSynth();SoundHook.stopSfx?.()}}if(k==='ba_voice')SoundHook.voiceChanged?.();if(k==='ba_haptic'&&!on){try{globalThis.navigator?.vibrate?.(0)}catch{}} },
   setVal(k, v) { try { localStorage.setItem(k, String(v)); } catch {} if (k === 'ba_sfxvol') applyVolume(); if (k === 'ba_voicevol' && SoundHook.voiceChanged) SoundHook.voiceChanged(); }
 };
 
@@ -63,8 +63,11 @@ const EASE = {
 
 // ---------- 소리: 파일 없이 합성 (WebAudio) ----------
 // 바로 소리(dry) + 울림(reverb) 두 갈래 → 압축기 → 스피커. 재생할 때마다 음 높이를 살짝 바꿔 같은 소리 반복 느낌을 줄인다.
-export const SoundHook = { play: null, say: null, voiceChanged: null, stopVoice:null };   // 소리 파일 재생기(src/sounds.js)가 채워 넣는다. 비어 있으면 합성음만.
-let comp = null, AC = null, master = null, dry = null, verb = null, noiseBuf = null, PITCH = 1;
+export const SoundHook = { play: null, say: null, voiceChanged: null, stopVoice:null, stopSfx:null };   // 소리 파일 재생기(src/sounds.js)가 채워 넣는다. 비어 있으면 합성음만.
+let comp = null, AC = null, master = null, dry = null, verb = null, noiseBuf = null, PITCH = 1, synthOwner;
+const synthSources=new Set();
+function stopSynth(owner){for(const rec of [...synthSources])if(owner===undefined||rec.owner===owner)rec.stop()}
+function trackSynth(src,nodes){let done=false;const finish=()=>{if(done)return;done=true;synthSources.delete(rec);src.onended=null;for(const n of nodes)try{n.disconnect()}catch{}};const rec={owner:synthOwner,stop(){try{src.stop()}catch{}finish()}};synthSources.add(rec);src.onended=finish;return finish;}
 function audio() {
   if (AC) return AC;
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
@@ -81,25 +84,25 @@ function audio() {
 }
 // 소리 파일 재생기가 같은 압축기·음량 경로를 쓰도록 내어 준다
 export function audioBus() { const a = audio(); return a ? { AC: a, master, comp, dry, verb } : null; }
-function applyVolume() { if (master) master.gain.value = 0.9 * fxPrefs.volume; }
+function applyVolume() { if (master) master.gain.value = fxPrefs.sound ? 0.9 * fxPrefs.volume : 0; }
 if (typeof window !== 'undefined') {   // 폰은 첫 터치 이후에만 소리가 난다 → 첫 터치에 깨워 둔다
-  const wake = () => { const a = audio(); if (a && a.state === 'suspended') a.resume(); };
+  const wake = () => { if(!fxPrefs.sound&&!fxPrefs.voice)return;try{const a = audio(); if (a && a.state === 'suspended') a.resume().catch(()=>{});}catch{} };
   window.addEventListener('pointerdown', wake, { passive: true });
 }
-function out(g, rev) { g.connect(dry); if (rev) { const s = AC.createGain(); s.gain.value = rev; g.connect(s); s.connect(verb); } }
+function out(g, rev) { g.connect(dry); if (rev) { const s = AC.createGain(); s.gain.value = rev; g.connect(s); s.connect(verb);return [s]; }return []; }
 function tone(t0, { f = 440, f2 = null, dur = 0.12, type = 'sine', vol = 0.3, attack = 0.003, rev = 0, lp = 0 }) {
   const o = AC.createOscillator(), g = AC.createGain(); f *= PITCH; if (f2) f2 *= PITCH;
   o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   let n = o; if (lp) { const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); n = fl; }
-  n.connect(g); out(g, rev); o.start(t0); o.stop(t0 + dur + 0.03);
+  n.connect(g); const finish=trackSynth(o,[o,n,g,...out(g,rev)]);try{o.start(t0);o.stop(t0+dur+0.03)}catch{finish()}
 }
 function noise(t0, { dur = 0.08, vol = 0.3, type = 'bandpass', f = 2500, f2 = null, q = 1.2, attack = 0.001, rev = 0 }) {
   const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
   s.buffer = noiseBuf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
   fl.type = type; fl.frequency.setValueAtTime(f * PITCH, t0); if (f2) fl.frequency.exponentialRampToValueAtTime(f2 * PITCH, t0 + dur); fl.Q.value = q;
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  s.connect(fl); fl.connect(g); out(g, rev); s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.03);
+  s.connect(fl); fl.connect(g); const finish=trackSynth(s,[s,fl,g,...out(g,rev)]);try{s.start(t0,Math.random()*0.5);s.stop(t0+dur+0.03)}catch{finish()}
 }
 const bell = (t, f, vol = 0.12, dur = 0.5, rev = 0.3) => { tone(t, { f, dur, vol, rev }); tone(t, { f: f * 2.76, dur: dur * 0.45, vol: vol * 0.35, rev }); tone(t, { f: f * 5.4, dur: dur * 0.2, vol: vol * 0.15, rev }); };
 const SOUNDS = {
@@ -395,13 +398,13 @@ export function makeFx({ fast = false, game = null } = {}) {
   let disposed=false;
   const off = () => disposed || fast || !fxPrefs.motion || reduced();
   const waits=new Set(),timers=new Set(),cleanups=new Set(),ownedSystems=new Set(),layers=new Set(),locks=new Set(),materials=new Map(),cuts=new Set();
-  const scopes=new WeakMap();
+  const scopes=new WeakMap(),soundOwner={},seenEvents=new Map();
   const wait=ms=>disposed?Promise.resolve():new Promise(resolve=>{let id;const done=()=>{clearTimeout(id);waits.delete(done);resolve()};waits.add(done);id=setTimeout(done,Math.max(0,ms))});
   const later=(fn,ms)=>{if(disposed)return;const id=setTimeout(()=>{timers.delete(id);if(!disposed)fn()},ms);timers.add(id)};
   const safe=fn=>{try{fn()}catch{}};
   function clearParticles(){for(const s of ownedSystems){s.parts.length=0;safe(()=>s.ctx?.clearRect(0,0,s.cv.width,s.cv.height));}}
   function unlockAll(){for(const node of locks)node.remove();locks.clear();}
-  function dispose(){if(disposed)return;disposed=true;safe(()=>SoundHook.stopVoice?.(game));for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
+  function dispose(){if(disposed)return;disposed=true;safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
   function scopeFor(el){if(disposed)return NOFX;if(!el)return build(null);let api=scopes.get(el);if(!api){api=build(el);scopes.set(el,api)}return api;}
   const LV = () => (off() ? 0 : fxPrefs.level);
   const D = ms => ms / fxPrefs.speed;
@@ -709,6 +712,9 @@ export function makeFx({ fast = false, game = null } = {}) {
       // 숫자 굴러 올라가기: 요소 안의 첫 숫자 글자만 바꾼다(옆의 다른 글자는 그대로)
       countTo(el, to, { from = null, dur = 650, color = null } = {}) {
         if (disposed || !el) return Promise.resolve();
+        // Numeric slots own their glyphs and text; never rewrite an adjacent label or a newer score.
+        const managed='[data-number-role],[data-number-mode],[data-ba-major],[data-v3-number-role]';
+        if(el.closest?.(managed)||el.querySelector?.(managed))return Promise.resolve();
         const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let tn = null;
         while (walk.nextNode()) if (/-?\d/.test(walk.currentNode.data)) { tn = walk.currentNode; break; }
         if (!tn) return Promise.resolve();
@@ -787,10 +793,14 @@ export function makeFx({ fast = false, game = null } = {}) {
       // 공용 장면 실행. 모르는 이름이면 false. 장면 안에서 오류가 나도 게임으로 던지지 않는다.
       play(name, o = {}) {
         if(disposed)return Promise.resolve(false);
-        const key = SCENE_ALIAS[name] || name, sc = SCENES[key];
+        const key = Object.hasOwn(SCENE_ALIAS,name)?SCENE_ALIAS[name]:name, sc = Object.hasOwn(SCENES,key)?SCENES[key]:null;
         if (!sc) { if (!WARNED.has(name)) { WARNED.add(name); console.warn('fx.play: 모르는 장면 이름', name, '— 쓸 수 있는 이름:', SCENE_NAMES.join(' ')); } return Promise.resolve(false); }
-        let p; try { p = sc(api, o || {}); } catch (e) { console.warn('fx.play', key, e); return Promise.resolve(false); }
-        return Promise.resolve(p).then(() => true, e => { console.warn('fx.play', key, e); return false; });
+        // Optional stable event ID. Distinct intentional moves remain distinct; no time-window guessing.
+        const id=o?.eventId,tag=(typeof id==='string'&&id.length>0&&id.length<=160||typeof id==='number'&&Number.isFinite(id))?JSON.stringify([key,id]):null;
+        if(tag!==null&&seenEvents.has(tag))return seenEvents.get(tag);
+        const p=Promise.resolve().then(()=>disposed?false:Promise.resolve(sc(api,o||{})).then(()=>true)).catch(e=>{console.warn('fx.play',key,e);return false});
+        if(tag!==null){seenEvents.set(tag,p);if(seenEvents.size>256)seenEvents.delete(seenEvents.keys().next().value);p.then(ok=>{if(!ok&&seenEvents.get(tag)===p)seenEvents.delete(tag)})}
+        return p;
       },
       get scenes() { return SCENE_NAMES.slice(); },
       // 요소에 움직임 한 번(게임이 준 모양 위에 얹힘). 움직임을 껐으면 아무것도 안 함
@@ -825,21 +835,21 @@ export function makeFx({ fast = false, game = null } = {}) {
       // ── 소리·진동 ──
       sfx(name, { pitch = null } = {}) {
         if (disposed || fast || !fxPrefs.sound) return;
-        let fn = SOUNDS[name], base = 1;
+        let fn = Object.hasOwn(SOUNDS,name)?SOUNDS[name]:null, base = 1;
         if (SoundHook.play) {   // 사용자 소리 파일이 있으면 그것을, 칸이 합성음을 지정했으면 그 합성음을
-          let r = null; try { r = SoundHook.play(game, name, pitch); } catch { r = null; }
+          let r = null; try { r = SoundHook.play(game, name, pitch, soundOwner); } catch { r = null; }
           if (r === true) return;
           if (r && r.synth) { fn = SOUNDS[r.synth]; base = r.pitch || 1; } else if (r === 'mute') return;
         }
-        if (!fn && SYNTH_ALIAS[name]) { fn = SOUNDS[SYNTH_ALIAS[name][0]]; base = SYNTH_ALIAS[name][1]; }
+        if (!fn && Object.hasOwn(SYNTH_ALIAS,name)) { fn = SOUNDS[SYNTH_ALIAS[name][0]]; base = SYNTH_ALIAS[name][1]; }
         if (!fn) return;
         try {
           const a = audio(); if (!a) return; if (a.state === 'suspended') a.resume().catch(()=>{});
-          PITCH = (pitch ?? rnd(0.95, 1.05)) * base; fn(a.currentTime + 0.005); PITCH = 1;
-        } catch { PITCH = 1; }
+          synthOwner=soundOwner;PITCH = (pitch ?? rnd(0.95, 1.05)) * base; fn(a.currentTime + 0.005);
+        } catch {} finally { PITCH=1;synthOwner=undefined; }
       },
       // 목소리: 재생이 끝나면 풀리는 Promise. 파일이 없거나 목소리를 껐으면 바로 풀린다. {line}은 자막용 대사.
-      say(id, opts) { if (disposed || fast || !SoundHook.say) return Promise.resolve({ line: null }); try { return Promise.resolve(SoundHook.say(game,id,opts)).catch(()=>({line:null,played:false})); } catch { return Promise.resolve({ line: null }); } },
+      say(id, opts) { if (disposed || fast || !SoundHook.say) return Promise.resolve({ line: null }); try { return Promise.resolve(SoundHook.say(game,id,{...opts,owner:soundOwner})).catch(()=>({line:null,played:false})); } catch { return Promise.resolve({ line: null }); } },
       buzz(ms = 12) { if (disposed || fast || !fxPrefs.haptic) return; try { navigator.vibrate && navigator.vibrate(ms); } catch {} },
       wait: ms => (off() ? Promise.resolve() : wait(D(ms))),
       rect: rectOf,
