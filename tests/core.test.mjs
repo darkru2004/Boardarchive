@@ -189,7 +189,7 @@ await test('기록·통계', '업적(확장): 게임별 연승·어려움 승리
   eq(a.a.group, '기타');
 });
 await test('기록·통계', '업적 정의(data/achievements.json): id 중복 없음, 종류·필수 값이 올바르고 게임/캐릭터 id가 실제로 있다', () => {
-  const ids = new Set(), types = new Set(['games_played', 'wins', 'win_streak', 'last_streak', 'wins_with_players', 'wins_difficulty', 'wins_distinct_games', 'beat_character', 'beat_distinct', 'games_tried', 'met_all_characters', 'play_days', 'day_games', 'coop_played', 'coop_wins', 'coop_streak', 'coop_wins_difficulty', 'coop_with_character', 'coop_distinct_mates']);
+  const ids = new Set(), types = new Set(['games_played', 'wins', 'win_streak', 'last_streak', 'wins_with_players', 'wins_difficulty', 'wins_distinct_games', 'beat_character', 'beat_distinct', 'games_tried', 'met_all_characters', 'play_days', 'day_games', 'coop_played', 'coop_wins', 'coop_streak', 'coop_wins_difficulty', 'coop_with_character', 'coop_distinct_mates', 'v2-complete', 'v2-success', 'v2-streak', 'v2-distinct', 'v2-char-count', 'v2-char-games', 'v2-bond', 'v2-rival', 'v2-partner', 'v2-game-mastery', 'v2-comeback', 'v2-hard-win', 'v2-no-hint']);
   const gids = gamesIndex.games.map(g => g.id), cids = REAL.map(c => c.id);
   for (const d of achDefs) {
     assert(!ids.has(d.id), `id 중복 ${d.id}`); ids.add(d.id); assert(types.has(d.type), `${d.id}: 모르는 종류 ${d.type}`);
