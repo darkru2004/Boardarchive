@@ -37,7 +37,7 @@ const COL={red:'#a84a56',blue:'#416caa',green:'#418267',brown:'#9b7747',wild:'#7
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function mount(container,ctx){
 let state=null,dead=false,finished=false,locked=false;
-container.innerHTML='<style>'+CSS+"[data-ui-theme] .g-onirim .on-panel[data-ui-role]:not(#_):not(#_){min-width:0;padding:9px}[data-ui-theme] .g-onirim .on-setup[data-ui-role]:not(#_):not(#_){min-width:0}[data-ui-theme] .g-onirim .on-cardactions button[data-ui-role]:not(#_):not(#_){min-height:40px;min-width:0;padding:3px 1px;white-space:normal;font-size:12px;line-height:1.15}[data-ui-theme] .g-onirim .on-options button[data-ui-role]:not(#_):not(#_){min-height:44px;padding:5px 8px;overflow-wrap:anywhere}[data-ui-theme] .g-onirim .on-piles[data-ui-role]:not(#_):not(#_){padding:5px;min-width:0}[data-ui-theme] .g-onirim .on-pile{min-width:0}[data-ui-theme] .g-onirim .on-doorpanel h3 b[data-ui-role]:not(#_):not(#_){padding:2px 6px;min-height:24px}[data-ui-theme] .g-onirim .on-card{aspect-ratio:5/7}[data-ui-theme] .g-onirim .on-action small{color:inherit}@media(max-width:700px){[data-ui-theme] .g-onirim .on-doors{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}[data-ui-theme] .g-onirim .on-doors .on-name{font-size:11px}[data-ui-theme] .g-onirim .on-doors .on-symbol{font-size:20px}[data-ui-theme] .g-onirim .on-ghost small{display:block}[data-ui-theme] .g-onirim .on-hand{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}[data-ui-theme] .g-onirim .on-panel[data-ui-role]:not(#_):not(#_){padding:5px}}"+'</style><div class="g-onirim"></div>';
+container.innerHTML='<style>'+CSS+"[data-ui-theme] .g-onirim .on-panel[data-ui-role]:not(#_):not(#_){min-width:0;padding:9px}[data-ui-theme] .g-onirim .on-setup[data-ui-role]:not(#_):not(#_){min-width:0}[data-ui-theme] .g-onirim .on-cardactions button[data-ui-role]:not(#_):not(#_){min-height:40px;min-width:0;padding:3px 1px;white-space:normal;font-size:12px;line-height:1.15}[data-ui-theme] .g-onirim .on-options button[data-ui-role]:not(#_):not(#_){min-height:44px;padding:5px 8px;overflow-wrap:anywhere}[data-ui-theme] .g-onirim .on-piles[data-ui-role]:not(#_):not(#_){padding:5px;min-width:0}[data-ui-theme] .g-onirim .on-pile{min-width:0}[data-ui-theme] .g-onirim .on-doorpanel h3 b[data-ui-role]:not(#_):not(#_){padding:2px 6px;min-height:24px}[data-ui-theme] .g-onirim .on-card{aspect-ratio:5/7}[data-ui-theme] .g-onirim .on-action small{color:inherit}@media(max-width:700px){[data-ui-theme] .g-onirim .on-doors{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}[data-ui-theme] .g-onirim .on-doors .on-name{font-size:11px}[data-ui-theme] .g-onirim .on-doors .on-symbol{font-size:20px}[data-ui-theme] .g-onirim .on-ghost small{display:block}[data-ui-theme] .g-onirim .on-hand{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}[data-ui-theme] .g-onirim .on-panel[data-ui-role]:not(#_):not(#_){padding:5px}}"+MOBILE_PORTRAIT_CSS+'</style><div class="g-onirim"></div>';
 const root=container.querySelector('.g-onirim');
 const fx=ctx.fx?.scope?.(root)||ctx.fx;
 const play=(n,o={})=>{try{return Promise.resolve(fx?.play?.(n,o)).catch(()=>{});}catch{return Promise.resolve();}};
@@ -98,3 +98,35 @@ const CSS=String.raw`
 `;
 export {newGame,legalMoves,applyMove,result,game};
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount};
+
+// MOBILE UI RESET stage 5: native portrait only.
+const MOBILE_PORTRAIT_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.g-onirim.g-onirim{box-sizing:border-box;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:4px}
+.g-onirim.g-onirim .on-board{grid-template-columns:minmax(0,1fr);gap:4px;min-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));align-content:start}
+.g-onirim.g-onirim :is(.on-main,.on-side){display:contents}
+.g-onirim.g-onirim .on-head{padding-right:43px;min-height:34px;justify-content:flex-end}
+.g-onirim.g-onirim .on-head>div:first-child{display:none}
+.g-onirim.g-onirim .on-panel{padding:4px!important;min-width:0}
+.g-onirim.g-onirim .on-panel h3{margin:0 0 3px;font-size:12px;line-height:1.25}
+.g-onirim.g-onirim .on-piles{gap:3px;padding:3px!important}
+.g-onirim.g-onirim .on-pile{min-height:44px;flex-direction:row;gap:4px}
+.g-onirim.g-onirim .on-pile b{font-size:19px}
+.g-onirim.g-onirim .on-doors{grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
+.g-onirim.g-onirim .on-doors .on-card{padding:1px;font-size:10px}
+.g-onirim.g-onirim .on-doors .on-name{font-size:8px}
+.g-onirim.g-onirim .on-doors .on-symbol{font-size:14px}
+.g-onirim.g-onirim .on-ghost small{display:none}
+.g-onirim.g-onirim .on-lab{min-height:0}
+.g-onirim.g-onirim .on-strip{min-height:0;gap:3px;padding:2px 0;overflow-x:auto}
+.g-onirim.g-onirim .on-strip .on-card{flex:0 0 clamp(43px,14vw,62px)}
+.g-onirim.g-onirim .on-hand{display:flex;gap:3px;overflow-x:auto;padding:2px 0;justify-content:safe center}
+.g-onirim.g-onirim .on-handitem{flex:0 0 clamp(59px,calc((100vw - 42px)/5),84px);min-width:0}
+.g-onirim.g-onirim .on-cardactions{gap:2px;margin-top:3px}
+.g-onirim.g-onirim .on-cardactions button{min-height:44px!important;padding:2px!important;font-size:11px!important}
+.g-onirim.g-onirim .on-options{gap:3px}
+.g-onirim.g-onirim .on-options button{min-height:44px}
+.g-onirim.g-onirim .on-log{max-height:42px;overflow:auto}
+.g-onirim.g-onirim details{margin-top:2px}
+}
+`;
