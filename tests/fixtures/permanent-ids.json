@@ -1043,6 +1043,21 @@
       "symbol-freshness": 1,
       "symbol-spearmint": 1,
       "symbol-mintopia": 1
+    },
+    "qwirkle": {
+      "tile-base": 1,
+      "tile-back": 1,
+      "symbol-01": 1,
+      "symbol-02": 1,
+      "symbol-03": 1,
+      "symbol-04": 1,
+      "symbol-05": 1,
+      "symbol-06": 1,
+      "bag": 1,
+      "rack": 1,
+      "bg": 1,
+      "cover": 1,
+      "logo": 1
     }
   },
   "text": {
