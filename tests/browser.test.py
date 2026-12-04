@@ -29,6 +29,13 @@ def fixture_png(path, w, h, frame=False):
         f.write(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(rows)))+chunk(b'IEND',b''))
 fixture_png(PORTRAIT,320,256)
 fixture_png(FRAME,128,128)
+def open_details(pg,selector):
+    panel=pg.locator(selector)
+    panel.wait_for(state="visible")
+    if not panel.evaluate("e=>e.open"):
+        panel.locator(":scope > summary").click()
+    assert panel.evaluate("e=>e.open"), "details did not open"
+
 def leave(pg):
     """게임에서 나간다(몰입형 게임은 ☰ 메뉴의 '나가기', 아니면 위쪽 나가기 버튼. 두 번 눌러 확인)."""
     if pg.locator(".gmenu .gm").count():
@@ -53,13 +60,26 @@ try:
         br = pw.chromium.launch(executable_path="/usr/bin/google-chrome", headless=True, args=["--no-sandbox"])
         # 테스트 환경은 외부 인터넷이 막혀 있어 글꼴(구글 폰트)은 빈 응답으로 대체 (실제 기기에서는 정상 로드)
         FONT_STUB = lambda r: r.fulfill(status=200, body="", content_type="text/css")
+        def watch_page(pg):
+            def on_console(msg):
+                if msg.type=="error":
+                    line="console.error: "+msg.text+" @ "+str(msg.location)
+                    errors.append(line)
+                    print(line,flush=True)
+            def on_response(res):
+                if res.status>=400:
+                    line=f"HTTP {res.status} {res.url} ({res.request.resource_type})"
+                    errors.append(line)
+                    print(line,flush=True)
+            pg.on("pageerror",lambda e:errors.append("pageerror: "+str(e)))
+            pg.on("console",on_console)
+            pg.on("response",on_response)
         def shard_base():
             ctx = br.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True)
             ctx.add_init_script("try{localStorage.setItem('ba_showretired','1')}catch(e){}")   # 개발 중단 게임도 보이게 (테스트용)
             ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), FONT_STUB)
             page = ctx.new_page()
-            page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
-            page.on("console", lambda m: errors.append("console.error: " + m.text) if m.type == "error" else None)
+            watch_page(page)
     
             def count_records(pg): return pg.evaluate("window.__ba.storage.all('records').then(a => a.length)")
     
@@ -169,7 +189,7 @@ try:
             # 완전히 새 브라우저 = "모바일 기기"
             ctx2 = br.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True); ctx2.add_init_script("try{localStorage.setItem('ba_showretired','1')}catch(e){}")
             ctx2.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), FONT_STUB)
-            p2 = ctx2.new_page(); p2.on("pageerror", lambda e: errors.append("pageerror(기기2): " + str(e)))
+            p2 = ctx2.new_page(); watch_page(p2)
             p2.goto(BASE); p2.wait_for_selector("#nav a")
             check("백업·복원", "새 기기(빈 저장소)에서는 기록 0건, 초상화 없음으로 시작한다", lambda: (None if count_records(p2) == 0 and not p2.evaluate("window.__ba.portraits.has('rapi')") else (_ for _ in ()).throw(AssertionError("비어있지 않음"))))
             p2.click("#nav a[data-tab=settings]"); p2.click("#settabs [data-st=data]"); p2.wait_for_selector("#importFile", state="attached")
@@ -233,8 +253,7 @@ try:
             ctx2 = br.new_context(viewport={"width": 390, "height": 844}); ctx2.add_init_script("try{localStorage.setItem('ba_showretired','1')}catch(e){}")
             ctx2.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), FONT_STUB)
             p2 = ctx2.new_page()
-            p2.on("pageerror", lambda e: errors.append("pageerror(nt): " + str(e)))
-            p2.on("console", lambda m: errors.append("console.error(nt): " + m.text) if m.type == "error" else None)
+            watch_page(p2)
             p2.goto(BASE); p2.wait_for_selector("#nav a")
             check("노땡스", "게임 목록에 노땡스 표지(게임 전용 색)가 나온다", lambda: p2.wait_for_selector(".gcard[data-id=nothanks] .cover"))
             p2.click(".gcard[data-id=nothanks]"); p2.wait_for_selector("#setup .seat"); p2.click("button[data-n='4']"); p2.click("#btnStart"); p2.wait_for_selector(".g-nt2")
@@ -307,8 +326,7 @@ try:
             ctx2.add_init_script("try{localStorage.setItem('ba_showretired','1')}catch(e){}")
             ctx2.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"),FONT_STUB)
             p2=ctx2.new_page()
-            p2.on("pageerror",lambda e:errors.append("pageerror: "+str(e)))
-            p2.on("console",lambda m:errors.append("console.error: "+m.text) if m.type=="error" else None)
+            watch_page(p2)
             # ---------- 러브레터: 실제 화면에서 2인 한 판 끝까지 ----------
             p2.goto(BASE + "?fast=1"); p2.wait_for_selector("#nav a")
             p2.click(".gcard[data-id=loveletter]"); p2.wait_for_selector("#setup .seat"); p2.click("button[data-n='2']"); p2.click("#btnStart"); p2.wait_for_selector(".g-ll")
@@ -345,8 +363,8 @@ try:
             ctx2.add_init_script("try{localStorage.setItem('ba_showretired','1')}catch(e){}")
             ctx2.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"),FONT_STUB)
             p2=ctx2.new_page()
-            p2.on("pageerror",lambda e:errors.append("pageerror: "+str(e)))
-            p2.on("console",lambda m:errors.append("console.error: "+m.text) if m.type=="error" else None)
+            p2.emulate_media(reduced_motion="reduce")
+            watch_page(p2)
             # ---------- 킹도미노: 규칙 선택 → 실제 화면에서 4인 한 판 끝까지 ----------
             p2.goto(BASE + "?fast=1"); p2.wait_for_selector("#nav a")
             p2.click(".gcard[data-id=kingdomino]"); p2.wait_for_selector("#setup .seat"); p2.click("button[data-n='4']"); p2.click("#btnStart"); p2.wait_for_selector(".g-kd .kd-start")
@@ -393,8 +411,7 @@ try:
             ctx2.add_init_script("try{localStorage.setItem('ba_showretired','1')}catch(e){}")
             ctx2.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"),FONT_STUB)
             p2=ctx2.new_page()
-            p2.on("pageerror",lambda e:errors.append("pageerror: "+str(e)))
-            p2.on("console",lambda m:errors.append("console.error: "+m.text) if m.type=="error" else None)
+            watch_page(p2)
             # ---------- 스플렌더: 폰 한 화면 · 이어하기 · 4인 한 판 끝까지 ----------
             p2.set_viewport_size({"width": 412, "height": 780})
             p2.goto(BASE + "?fast=1"); p2.wait_for_selector("#nav a")
@@ -461,8 +478,7 @@ try:
             ctx2.add_init_script("try{localStorage.setItem('ba_showretired','1')}catch(e){}")
             ctx2.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"),FONT_STUB)
             p2=ctx2.new_page()
-            p2.on("pageerror",lambda e:errors.append("pageerror: "+str(e)))
-            p2.on("console",lambda m:errors.append("console.error: "+m.text) if m.type=="error" else None)
+            watch_page(p2)
             # ---------- 레지사이드(협력): 폰 한 화면 · 카드 고르기 · 이어하기 · 한 판 끝까지 · 협력 기록 ----------
             p2.set_viewport_size({"width": 412, "height": 780})
             p2.goto(BASE + "?fast=1"); p2.wait_for_selector("#nav a")
@@ -531,8 +547,7 @@ try:
             ctx2.add_init_script("try{localStorage.setItem('ba_showretired','1')}catch(e){}")
             ctx2.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"),FONT_STUB)
             p2=ctx2.new_page()
-            p2.on("pageerror",lambda e:errors.append("pageerror: "+str(e)))
-            p2.on("console",lambda m:errors.append("console.error: "+m.text) if m.type=="error" else None)
+            watch_page(p2)
             # ---------- 스프롤로폴리스(협력·솔로): 도시 짓기 · 카드 놓기 · 이어하기 · 한 판 끝까지 · 협력 기록 ----------
             p2.set_viewport_size({"width": 390, "height": 844})
             p2.goto(BASE + "?fast=1"); p2.wait_for_selector("#nav a")
@@ -648,7 +663,7 @@ try:
 
         def shard_records():
             # ---------- 협력 게임 기록: 경쟁 기록과 따로 보이는지 (새 저장공간) ----------
-            ctx3 = br.new_context(viewport={"width": 390, "height": 844}); ctx3.add_init_script("try{localStorage.setItem('ba_showretired','1')}catch(e){}"); p3 = ctx3.new_page(); p3.on("pageerror", lambda e: errors.append("pageerror(coop): " + str(e)))
+            ctx3 = br.new_context(viewport={"width": 390, "height": 844}); ctx3.add_init_script("try{localStorage.setItem('ba_showretired','1')}catch(e){}"); p3 = ctx3.new_page(); watch_page(p3)
             p3.goto(BASE + "?fast=1"); p3.wait_for_selector("#nav a")
             p3.evaluate("""import('./core/records.js').then(async m => { const st = window.__ba.storage;
               for (const [won, sc] of [[true, 12], [false, 3], [true, 15]]) await m.saveRecord(st, m.buildRecord({ game: { id: 'nothanks', version: '1.9.0' }, at: new Date(), result: { coop: { won, score: sc }, summary: '시험' },
@@ -667,7 +682,7 @@ try:
 
         def shard_home():
             # ---------- 난이도 필터 / 홈 자주 하는 게임 / 타이틀 이미지 ----------
-            ctx4 = br.new_context(viewport={"width": 390, "height": 844}); ctx4.add_init_script("try{localStorage.setItem('ba_showretired','1')}catch(e){}"); p4 = ctx4.new_page(); p4.on("pageerror", lambda e: errors.append("pageerror(home): " + str(e)))
+            ctx4 = br.new_context(viewport={"width": 390, "height": 844}); ctx4.add_init_script("try{localStorage.setItem('ba_showretired','1')}catch(e){}"); p4 = ctx4.new_page(); watch_page(p4)
             p4.goto(BASE + "?fast=1"); p4.wait_for_selector("#nav a")
             p4.evaluate("""import('./core/records.js').then(async m => { const st = window.__ba.storage;
               for (const [d, rk] of [['easy', 1], ['easy', 1], ['hard', 2]]) await m.saveRecord(st, m.buildRecord({ game: { id: 'nothanks', version: '1.9.0' }, at: new Date(), difficulty: d,
@@ -714,7 +729,7 @@ try:
             check("홈 화면", "분류 칩(경쟁·협력·1인)을 누르면 그 종류의 게임만 보이고 '전체'로 돌아온다", home_filter)
             def home_resume():
                 p4.evaluate("window.__ba.storage.put('campaigns','nothanks:auto',{gameId:'nothanks',slot:'auto',data:{seats:[{human:true,seat:0},{seat:1,characterId:'rapi'}],difficulty:null},updatedAt:new Date().toISOString()})")
-                p4.click("#nav a[data-tab=settings]"); p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#resumeList .rsrow[data-g=nothanks]")
+                p4.click("#nav a[data-tab=settings]"); p4.click("#nav a[data-tab=home]"); p4.locator("#resumeSection:not([open]) > summary").click(); p4.wait_for_selector("#resumeList .rsrow[data-g=nothanks]")
                 assert p4.locator("#allGrid .gcard[data-id=nothanks] .tag.resume").count() == 1
                 p4.evaluate("window.__ba.storage.del('campaigns','nothanks:auto')")
                 p4.click("#nav a[data-tab=settings]"); p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#homeFilter")
@@ -723,7 +738,7 @@ try:
             def home_resume_compat():
                 # 규칙(대전 호환 버전)이 바뀐 옛 저장: 이어하기 버튼·배지 대신 안내 + 지우기
                 p4.evaluate("window.__ba.storage.put('campaigns','nothanks:auto',{gameId:'nothanks',slot:'auto',compatVersion:99,data:{seats:[{human:true,seat:0},{seat:1,characterId:'rapi'}],difficulty:null},updatedAt:new Date().toISOString()})")
-                p4.click("#nav a[data-tab=settings]"); p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#resumeList .rsrow[data-g=nothanks]")
+                p4.click("#nav a[data-tab=settings]"); p4.click("#nav a[data-tab=home]"); p4.locator("#resumeSection:not([open]) > summary").click(); p4.wait_for_selector("#resumeList .rsrow[data-g=nothanks]")
                 row = p4.locator("#resumeList .rsrow[data-g=nothanks]")
                 assert "이어할 수 없어요" in row.inner_text() and row.locator(".btn.go").count() == 0, row.inner_text()
                 assert p4.locator(".gcard[data-id=nothanks] .tag.resume").count() == 0
@@ -777,14 +792,19 @@ try:
                 p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#fontsCard")
                 p4.set_input_files("#fontFile", ttf); p4.wait_for_selector("#fontsCard [data-f]", state="attached")
                 badf = os.path.join(tempfile.mkdtemp(), "broken.ttf"); open(badf, "wb").write(b"not a font")
+                old_input=p4.locator("#fontFile").element_handle()
                 p4.set_input_files("#fontFile", badf); p4.wait_for_selector("text=읽을 수 없는 폰트")
+                p4.wait_for_function("el=>!el.isConnected",arg=old_input)
+                p4.wait_for_selector("#fontsCard")
                 assert p4.locator("#fontsCard [data-f]").count() == 1, "깨진 폰트가 저장됨"
                 fid = p4.get_attribute("#fontsCard [data-f]", "data-f")
                 p4.select_option("#fontScope", "splendor")
                 p4.select_option("#fontsCard select[data-slot=body]", fid)
-                p4.wait_for_function("(async()=> (await window.__ba.storage.get('settings','fontPrefs'))?.splendor?.body === document.querySelector('#fontsCard select[data-slot=body]').value)()")
+                p4.wait_for_function("async id=> (await window.__ba.storage.get('settings','fontPrefs'))?.splendor?.body === id",arg=fid)
+                p4.wait_for_function("id=>document.querySelector('#fontsCard select[data-slot=body][data-g=splendor]')?.value===id",arg=fid)
                 p4.select_option("#fontScope", "_album")
                 p4.select_option("#fontsCard select[data-slot=title]", fid)
+                p4.wait_for_function("async id=> (await window.__ba.storage.get('settings','fontPrefs'))?._album?.title===id",arg=fid)
                 p4.wait_for_function("getComputedStyle(document.documentElement).getPropertyValue('--fd').includes('baf-')")
                 p4.goto(BASE + "?fast=1"); p4.wait_for_selector(".gcard[data-id=splendor]"); p4.click(".gcard[data-id=splendor]")
                 p4.wait_for_selector("#setup .seat"); p4.click("#btnStart"); p4.wait_for_selector(".g-splendor .sp-dock.mine", timeout=30000)
@@ -798,12 +818,12 @@ try:
                 with p4.expect_download() as dl: p4.click("#btnExportImages")
                 o = json.loads(open(dl.value.path(), encoding="utf-8").read()); assert fid in o["data"]["fonts"]["fonts"] and o["data"]["fonts"]["prefs"]["splendor"]["body"] == fid
                 p4.click("#settabs [data-st=deco]")
-                p4.click("#fontsCard details summary"); p4.click("#fontsCard [data-f] .btn"); p4.wait_for_function("!document.querySelector('#fontsCard [data-f]')")
+                open_details(p4,"#fontsCard details"); p4.click("#fontsCard [data-f] .btn"); p4.wait_for_function("!document.querySelector('#fontsCard [data-f]')")
                 prefs = p4.evaluate("window.__ba.storage.get('settings','fontPrefs')"); assert not prefs or not prefs.get("splendor"), prefs
                 assert not p4.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--fd').includes('baf-')"), "앨범 폰트가 안 풀림"
             check("폰트", "폰트 파일을 올리면 저장되고(깨진 파일은 거부), 게임·앨범에 따로 적용되며 백업에 들어가고, 지우면 선택도 함께 풀린다", fonts_ui)
             def skin_ui():
-                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.click("#legacySkinSettings > summary"); p4.wait_for_selector("#skinCard")
+                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard")
                 p4.set_input_files("#skinCard [data-f=screen]", FRAME); p4.wait_for_selector("#skinCard [data-slot=screen] .skprev")
                 p4.set_input_files("#skinCard [data-f=panel]", FRAME); p4.wait_for_selector("#skinCard [data-slot=panel] .skprev")
                 p4.fill("#skinCard [data-slot=screen] input[data-n=d]", "30"); p4.dispatch_event("#skinCard [data-slot=screen] input[data-n=d]", "change")
@@ -815,7 +835,7 @@ try:
                 r = p4.evaluate("(()=>{const e=document.querySelector('.g-splendor').parentElement;const c=getComputedStyle(e);return [e.getAttribute('data-skin'),c.borderImageSource.slice(0,20),c.borderTopWidth,e.style.getPropertyValue('--sk-button')?'btn':'no',e.style.getPropertyValue('--sk-panel')?'panel':'no']})()")
                 assert r[0] == "screen" and r[1].startswith("url(") and r[2] == "30px" and r[3] == "btn" and r[4] == "panel", r
                 p4.click(".gmenu .gm"); p4.click(".gmenu .gp button:last-child"); p4.click(".gmenu .gp button:last-child"); p4.wait_for_selector(".gcard[data-id=splendor]")
-                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.click("#legacySkinSettings > summary"); p4.wait_for_selector("#skinCard")
+                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard")
                 p4.click("#settabs [data-st=data]")
                 with p4.expect_download() as dl: p4.click("#btnExportImages")
                 o = json.loads(open(dl.value.path(), encoding="utf-8").read()); assert "skin:all:screen" in o["data"]["portraits"] and o["data"]["portraits"]["skin:all:screen"]["d"] == 30
@@ -825,7 +845,7 @@ try:
                 p4.evaluate("window.__ba.storage.put('settings','uiKitPrefs',{default:'auto',games:{}})")
             check("UI 틀", "틀 그림을 올리면 공용·게임별로 저장되고 게임 화면에 씌워지며 백업에 들어가고, 지우면 원래 모양으로 돌아간다", skin_ui)
             def skin_ad():
-                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.click("#legacySkinSettings > summary"); p4.wait_for_selector("#skinCard")
+                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard")
                 p4.select_option("#skinScope", "agentdecker")
                 for sl in ("panel", "button", "card", "bar", "button-down"): p4.set_input_files(f"#skinCard [data-f={sl}]", FRAME); p4.wait_for_selector(f"#skinCard [data-slot={sl}] .skprev")
                 p4.goto(BASE + "?fast=1"); p4.wait_for_selector(".gcard[data-id=agentdecker]"); p4.click(".gcard[data-id=agentdecker]")
@@ -834,7 +854,7 @@ try:
                 assert all(r), r
                 assert 'button-down' in p4.evaluate("document.querySelector('.g-ad').parentElement.getAttribute('data-skins')") and p4.evaluate("getComputedStyle(document.querySelector('.g-ad .ad-end')).backgroundColor") == 'rgba(0, 0, 0, 0)', '버튼 배경이 안 꺼짐'
                 leave(p4); p4.wait_for_selector(".gcard[data-id=agentdecker]")
-                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.click("#legacySkinSettings > summary"); p4.wait_for_selector("#skinCard"); p4.select_option("#skinScope", "agentdecker")
+                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard"); p4.select_option("#skinScope", "agentdecker")
                 for sl in ("button-down", "panel", "button", "card", "bar"): p4.click(f"#skinCard [data-slot={sl}] .btn:has-text('지우기')"); p4.wait_for_selector(f"#skinCard [data-slot={sl}] .skprev", state="detached")
                 p4.goto(BASE + "?fast=1"); p4.click(".gcard[data-id=agentdecker]"); p4.wait_for_selector("#setup"); p4.click("#btnStart"); p4.wait_for_selector(".g-ad .ad-end", timeout=30000)
                 assert not p4.evaluate("getComputedStyle(document.querySelector('.g-ad .ad-gm')).borderImageSource.startsWith('url(')"), "지웠는데 틀이 남음"
@@ -923,7 +943,7 @@ try:
             finally:
                 for context in list(br.contexts): context.close()
             print("END SHARD",name,flush=True)
-        check("전체", "테스트 내내 화면 오류(콘솔 에러·예외)가 0건이다", lambda: (None if not errors else (_ for _ in ()).throw(AssertionError("; ".join(errors[:3])))))
+        check("전체", "테스트 내내 화면 오류(콘솔 에러·예외)가 0건이다", lambda: (None if not errors else (_ for _ in ()).throw(AssertionError("; ".join(dict.fromkeys(errors))[:4000]))))
         br.close()
 finally:
     srv.terminate()

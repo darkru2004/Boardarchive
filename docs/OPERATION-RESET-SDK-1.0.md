@@ -40,3 +40,6 @@ CI 47276544353: unit 127/128, browser failed at Sprawlopolis, independent smoke 
 
 ## Sharded CI checkpoint
 Run 47279910858 stopped at Kingdomino disabled place after raw coordinate click; Bohnanza smoke invalid CSS numeric selector. Browser regression now split into ten parallel independent groups; preserve every test and use per-game results, not one early-aborting monolith. No main merge yet. Independent SDK design and specialist isolated branches may continue while CI runs; do not integrate into main until stage 2 gate.
+
+## Run 6 checkpoint
+Independent 5/5, retired game smoke and records shards pass. Splendor and Sprawlopolis functional checks pass; unresolved common console 404 and Kingdomino/home test harness failures remain. Follow latest CI; no main merge yet.
