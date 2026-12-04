@@ -1,0 +1,33 @@
+name: Card Engine isolated regression
+on:
+  push:
+    branches: ['feature/card-engine-v1']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pure card engine regressions
+        run: |
+          node tests/card-engine.test.mjs
+          node tests/card-layout.test.mjs
+          node tests/card-zones.test.mjs
+          node tests/card-adapters.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Chromium test dependency
+        run: python -m pip install playwright
+      - name: Renderer, hand, zone, lab browser regressions
+        run: |
+          python tests/card-renderer.browser.py
+          python tests/card-hand.browser.py
+          python tests/card-zones.browser.py
+          python tests/card-lab.browser.py
