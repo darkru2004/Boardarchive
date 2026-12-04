@@ -1,5 +1,5 @@
 import {cardDefinition,cardBack,cardView,cardGeometry,safeCardArt,indexCards} from '../core/card-engine.js';
-export function createCardRenderer({document:doc=globalThis.document,definitions=[],backs=[],resolveArt=()=>null,numbers=null,factories={},onError=()=>{}}={}){
+export function createCardRenderer({document:doc=globalThis.document,definitions=[],backs=[],resolveArt=()=>null,acquireArt=null,numbers=null,factories={},onError=()=>{}}={}){
  if(!doc?.createElement)throw new TypeError('document required');
  const defs=indexCards(definitions,cardDefinition),backDefs=indexCards(backs,cardBack),live=new Set();let dead=false;
  const generic=cardBack({id:'common'});const report=e=>{try{onError(e);}catch{}};
@@ -7,14 +7,14 @@ export function createCardRenderer({document:doc=globalThis.document,definitions
  function validateView(input){const {g}=describe(input);if(g.aspect<.01||g.aspect>100)throw new TypeError('invalid layout card aspect');return g.aspect;}
  function render(input){
   const {v,front,def,back,g}=describe(input);
-  const root=doc.createElement('div');root.className='ba-card';root.dataset.cardId=v.id;root.dataset.face=v.face;root.style.setProperty('--ba-card-ratio',String(g.aspect));
+  const root=doc.createElement('div');root.className='ba-card';root.dataset.cardId=v.id;root.dataset.face=v.face;if(front&&def.material!=='none')root.dataset.material=def.material;root.style.setProperty('--ba-card-ratio',String(g.aspect));
   root.setAttribute('role','img');root.setAttribute('aria-label',front?def.label:back.label);
   const body=doc.createElement('div');body.className='ba-card-body';body.style.setProperty('--ba-card-inner-w',g.innerWidth+'%');body.style.setProperty('--ba-card-inner-h',g.innerHeight+'%');body.style.setProperty('--ba-card-rotation',g.rotation+'deg');body.setAttribute('aria-hidden','true');root.append(body);
   const fallback=doc.createElement('span');fallback.className='ba-card-fallback';fallback.textContent=front?def.fallback.label:back.label;body.append(fallback);
   const color=front?def.fallback.color:back.color;if(color)body.style.setProperty('--ba-card-color',color);
   const clean=[];let disposed=false;
   function image(ref,holder,fit,onLoad){
-   if(!ref)return false;let url=null;try{url=safeCardArt(resolveArt(ref),doc.baseURI);}catch(e){report(e);}if(!url)return false;
+   if(!ref)return false;let url=null,lease=null;try{if(acquireArt){lease=acquireArt(ref);url=lease?.url;}else url=safeCardArt(resolveArt(ref),doc.baseURI);}catch(e){report(e);}if(!url){lease?.release();return false;}if(lease)clean.push(()=>lease.release());
    const im=doc.createElement('img');im.alt='';im.draggable=false;im.decoding='async';im.style.objectFit=fit;im.className='ba-card-image';
    const load=()=>{if(!disposed)onLoad?.();},error=()=>{if(!disposed)im.remove();};
    im.addEventListener('load',load);im.addEventListener('error',error);clean.push(()=>{im.removeEventListener('load',load);im.removeEventListener('error',error);im.removeAttribute('src');});
