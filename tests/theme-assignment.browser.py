@@ -30,8 +30,10 @@ try:
             page.wait_for_selector('.gcard[data-id=nothanks]')
         settings()
         expect(page.locator('#themeV2PilotStatus')).to_contain_text('자동 배정 시험 ON')
-        expect(page.locator('#themeV2Assignment summary')).to_contain_text('31/35')
-        assert page.locator('[data-theme-assignment]').count()==35
+        registry=page.evaluate('(__ba.allGames||__ba.games).map(g=>({id:g.id,retired:!!g.retired,test:!!g.test}))')
+        expected=len([g for g in registry if g['id'] not in ['loveletter','regicide','qoc','agentdecker']])
+        expect(page.locator('#themeV2Assignment summary')).to_contain_text(f'{expected}/{len(registry)}')
+        assert page.locator('[data-theme-assignment]').count()==len(registry)
         assert page.locator('#themeV2PilotCard #presentationCard #designNumberMode').count()==1
         assert page.locator('#legacyUiCompatibility').evaluate('e=>!e.open')
         before=page.evaluate("Promise.all(['uiKitPrefs','fontPrefs','presentationPrefs','themeEnginePrefs','themeEngineMigrationBackup'].map(k=>window.__ba.storage.get('settings',k)))")
