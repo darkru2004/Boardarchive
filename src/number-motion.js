@@ -84,12 +84,13 @@ export function createNumberMotion(kit,{root,document:doc=globalThis.document,en
    const r=anchor.getBoundingClientRect();
    if(!r.width&&!r.height)return null;
    const el=doc.createElement('span'),negative=delta<0,kind=o.kind||'score';
-   const text=(delta>0?'+':'')+(Number.isInteger(o.precision)?delta.toFixed(clamp(o.precision,0,6,0)):String(delta));
+   const text=(o.glyphPrefix==='×'?'×':'')+(delta>0&&o.signed!==false?'+':'')+(Number.isInteger(o.precision)?delta.toFixed(clamp(o.precision,0,6,0)):String(delta));
    const color=o.color||(negative?'#ff8175':kind==='health'?'#8ce3ab':'#ffdc83');
    // Semantic color uses text; neutral themed atlas is opt-in.
    const child=kit.render(text,{tier:o.art?'hero':'standard',size:clamp(o.size,16,72,30),color:o.art?undefined:color});
-   el.append(child);el.setAttribute('aria-hidden','true');
-   Object.assign(el.style,{position:'fixed',left:(r.left+r.width/2)+'px',top:(r.top+r.height/2)+'px',pointerEvents:'none',zIndex:'11000',whiteSpace:'nowrap',textShadow:'0 1px 3px #000,0 0 2px #000',willChange:'transform,opacity',transform:'translate(-50%,-50%)',color});
+   if(typeof o.prefix==='string'&&o.prefix)el.append(doc.createTextNode(o.prefix));el.append(child);if(typeof o.suffix==='string'&&o.suffix)el.append(doc.createTextNode(o.suffix));el.setAttribute('aria-hidden','true');
+   if(o.art)kit.ready().then(ok=>{if(ok&&!dead&&el.isConnected&&popups.has(p))kit.update(child,text,{tier:'hero',size:clamp(o.size,16,72,30)});});
+   Object.assign(el.style,{position:'fixed',left:(r.left+r.width/2)+'px',top:(r.top+r.height/2+clamp(o.offsetY,-100,100,0))+'px',pointerEvents:'none',zIndex:'11000',whiteSpace:'nowrap',fontSize:clamp(o.size,16,72,30)+'px',fontWeight:'bold',textShadow:'0 1px 3px #000,0 0 2px #000',willChange:'transform,opacity',transform:'translate(-50%,-50%)',color});
    // Root-independent overlay for Shadow DOM/overflow containers. No pointer interception.
    (doc.fullscreenElement||doc.body).append(el);
    const p={el,animation:null};popups.add(p);
