@@ -46,3 +46,26 @@ Six targeted tests executed against actual module bodies in V8 (ESM imports adap
 ## 2-8 multiplayer core
 - Isolate seat projection failures without falling back to full state; preserve healthy peer delivery. Freeze first end result and prevent late state/note publication. Ignore lost-session messages, prevent sync on lost sessions, clean up listeners/tokens on close, and isolate transport close failures. One accepted move handled once; reject moves before initial state. Host/guest mount failures release session and FX resources. No changes to protocol version, server or game modules.
 - Six focused netplay tests passed in V8 against actual client modules (queueMicrotask adapted to Promise). Existing online integration: not verified in this run. Real server/browser/device tests not performed. Per-game view/engine regression remains separate.
+
+### Follow-up verification (same game module versions)
+- All 16 registered network game modules completed 3 seeded legal-move games each (48 total, 7499 moves, 29908 seat-specific view checks). Four seats except Patchwork (two). Default/base game options only; no browser mount or actual human interaction. Selected hidden-information assertions used existing four-player test patterns plus TTR own/opponent hand and ticket checks. This is not exhaustive privacy certification or a test of every map/expansion.
+- Existing online integration test rerun successfully against actual netplay/online-link source with mocked relay and V8 adapters for queueMicrotask, URL subset and UTF-8 byte count. Earlier unverified result was caused by missing runtime APIs, not a demonstrated browser defect. Native Node, WebRTC, actual Cloudflare and real-device regression still pending.
+
+| Game | Completed | Moves | Seat views |
+|---|---:|---:|---:|
+| nothanks | 3 | 140 | 572 |
+| kingdomino | 3 | 288 | 1164 |
+| splendor | 3 | 613 | 2464 |
+| exploding-kittens | 3 | 445 | 1792 |
+| uno | 3 | 732 | 2940 |
+| the-game | 3 | 60 | 252 |
+| sushigo | 3 | 288 | 1164 |
+| flip7 | 3 | 1089 | 4368 |
+| skyjo | 3 | 675 | 2712 |
+| lama | 3 | 82 | 340 |
+| six-nimmt | 3 | 969 | 3888 |
+| point-salad | 3 | 258 | 1044 |
+| qwixx | 3 | 444 | 1788 |
+| patchwork | 3 | 137 | 280 |
+| azul | 3 | 438 | 1764 |
+| ticket-to-ride | 3 | 841 | 3376 |
