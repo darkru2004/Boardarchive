@@ -248,3 +248,5 @@ export default {
 - CLASSIC 8단계(프로젝트 L·스파로폴리스·오차드·그로브·포리지): [UI-CLASSIC-STAGE8.md](UI-CLASSIC-STAGE8.md). 배치 좌표·타일·드래그·주사위 표현 유지.
 
 - CLASSIC 9단계(퀵스·아줄·민트딜리버리): [UI-CLASSIC-STAGE9.md](UI-CLASSIC-STAGE9.md). 주사위·타일·지도 좌표 유지, iframe은 sandbox 및 메시지 검증 유지.
+
+- CLASSIC 10단계(플래시포인트·SEALED·티켓투라이드): [UI-CLASSIC-STAGE10.md](UI-CLASSIC-STAGE10.md). 지도·셀·카드 합성 보존, 티켓투라이드는 개발 브랜치에서 별도 UI 적용.
