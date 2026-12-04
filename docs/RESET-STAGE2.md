@@ -109,3 +109,7 @@ Six targeted tests executed against actual module bodies in V8 (ESM imports adap
 ### Run 8 / QA adapter repair
 - Run 47284659115: all 10 browser shards passed; unit 129/130, sole failure ai-special.test.mjs ReferenceError createBohnanzaRules after the earlier extraction. Fix tools/ai-special.mjs to inject the real imported rules factory into the existing trusted-source negotiation QA adapter. No game source or runtime rules changed. Focused V8 negotiation AI: 6 full games (including deterministic repeats), 3874 steps, all complete; performance.now instrumentation shim only. Native Node rerun remains required.
 - Commit exact generated production manifest c628c4e0d0 from successful build step, 127 files plus './'. Tools/tests/docs/precache excluded from build fingerprint. Main merge still subject to latest checks and main comparison.
+
+## Final CI and merge checkpoint
+- Run 47287370549: 10/11 jobs succeeded. Home failed four backup/art tests due to unstable or detached settings tabs. The route-generation guard in src/app.js prevents stale asynchronous renders from replacing the latest route. Run 47291887283 on 912a701 passed all 11 jobs, home 17/17; generated manifest 05ebd45b1e (127 files).
+- PR #42 merged as c3a786d at 17:17 KST on 2026-12-04. Pages deploy run 47296219157 passed build, report and deploy. Main additionally contains theme files; rebuild manifest on current head rather than applying the earlier artifact. Actual installed-app cache update and device/network verification remain pending.
