@@ -135,7 +135,10 @@ try:
         page.wait_for_selector('.f7-floating-speech',state='hidden',timeout=5000)
         after=page.evaluate(snap)
         assert before==after,(before,after)
-        assert page.locator('.f7-history').inner_text().count('긴 인사말입니다.')>0
+        details=page.locator('details.f7-dialogue-log')
+        if details.count() and not details.evaluate('e=>e.open'):
+            details.locator('summary').click()
+        assert '긴 인사말입니다.' in page.locator('.f7-history').text_content()
         page.evaluate('window.fixture.destroy()')
         report.append({'mode':'actual-speech-expiry','speechDrift':0})
         assert not errors,errors

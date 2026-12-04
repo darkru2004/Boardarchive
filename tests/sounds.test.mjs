@@ -33,6 +33,8 @@ await test('소리', '게임 전용 칸이 공용 같은 id를 덮어씀 · 게�
   const l = slotsFor(common, entry);
   eq(l.slots[0].id, 'atk.mage'); assert(l.slots[0].own); eq(l.slots.filter(s => s.id === 'hit.heavy').length, 1); assert(findSlot(l, 'hit.heavy').own);
   assert(l.groups[0].own && l.groups[0].label === '직업별 공격');
+  eq(findSlot(l,'impact').id,'hit.heavy'); assert(findSlot(l,'impact').own);
+  for(const game of games)for(const n of SFX_NAMES)assert(findSlot(slotsFor(common,game),n),game.id+' alias '+n);
 });
 await test('소리', '모든 게임의 sound.slots 검증 (id 형식·중복·kind·대사 길이)', () => {
   for (const g of games) {
