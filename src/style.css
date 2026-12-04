@@ -205,6 +205,16 @@ body.immersive .gamebar{display:none}
 .gmenu.open .gp{display:flex}
 .gmenu .gp button{border:0;border-radius:8px;padding:9px 10px;background:#26396a;color:#e8eefc;font:inherit;font-size:13px;cursor:pointer}
 
+/* MOBILE UI RESET stage 2: common floating menu; no forced game layout. */
+body.playing:not(.immersive) .archive-play-menu{display:none}
+.archive-play-menu{right:max(6px,env(safe-area-inset-right))}
+.archive-play-menu .gp button:disabled{opacity:.55;cursor:default}
+@media(max-width:700px) and (orientation:portrait){
+  body.playing:not(.immersive) .gamebar{display:none}
+  body.playing:not(.immersive) .archive-play-menu{display:block}
+  body.playing .g-thirteen-clues [data-act="full"]{display:none!important}
+}
+
 .settabs{display:flex;gap:6px;margin:10px 0 4px;position:sticky;top:0;z-index:5;padding:6px 0;background:var(--paper)}
 .settabs .btn{flex:1}
 .spane[hidden]{display:none}

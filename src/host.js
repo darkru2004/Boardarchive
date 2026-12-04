@@ -23,6 +23,43 @@ import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core
 export const AUTO_SLOT = 'auto';
 // Presentation lifetimes are separate from the rule engine and network session.
 function disposePresentation(ctx){for(const item of [ctx?.tokens,ctx?.layout,ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui,ctx?.themeV3]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
+
+// Mobile UI Reset: one fullscreen target and menu for local, host and guest play.
+// Keep game-specific immersive/layout flags independent of the browser fullscreen state.
+function mountArchivePlayMenu({exitBtn,bgmBtn=null}) {
+  const doc=document, target=doc.documentElement;
+  let disposed=false;
+  const supported=()=>typeof target.requestFullscreen==='function' && doc.fullscreenEnabled!==false;
+  const toggleFullscreen=async()=>{
+    try {
+      if(doc.fullscreenElement) await doc.exitFullscreen();
+      else if(supported()) await target.requestFullscreen();
+      else if(!disposed) toast('이 브라우저는 전체화면을 지원하지 않아요.');
+    }catch(error){if(!disposed)toast('전체화면 전환 실패 · 브라우저 설정을 확인해 주세요.');}
+  };
+  const fsBtn=h('button',{onclick:()=>{menu.classList.remove('open');trigger.setAttribute('aria-expanded','false');void toggleFullscreen();}},'전체화면');
+  const outBtn=h('button',{onclick:()=>{exitBtn.click();reflect();}},'나가기');
+  const music=bgmBtn?h('button',{hidden:true,onclick:()=>{bgmBtn.click();reflect();}},'BGM'):null;
+  const trigger=h('button',{class:'gm','aria-label':'게임 메뉴','aria-expanded':'false',onclick:()=>{const open=menu.classList.toggle('open');trigger.setAttribute('aria-expanded',String(open));reflect();}},'☰');
+  const panel=h('div',{class:'gp'},fsBtn,...(music?[music]:[]),outBtn);
+  const menu=h('div',{class:'gmenu archive-play-menu'},trigger,panel);
+  function reflect(){
+    if(disposed)return;
+    const active=!!doc.fullscreenElement;
+    fsBtn.disabled=!active&&!supported();
+    fsBtn.textContent=active?'전체화면 종료':supported()?'전체화면 시작':'전체화면 미지원';
+    fsBtn.setAttribute('aria-pressed',String(active));
+    outBtn.textContent=exitBtn.textContent;
+    if(music){music.hidden=bgmBtn.hidden;music.textContent=bgmBtn.textContent;}
+  }
+  const observer=new MutationObserver(reflect);
+  observer.observe(exitBtn,{childList:true,characterData:true,subtree:true});
+  if(bgmBtn)observer.observe(bgmBtn,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+  doc.addEventListener('fullscreenchange',reflect);
+  doc.body.append(menu);reflect();
+  return {panel,toggleFullscreen,dispose(){if(disposed)return;disposed=true;observer.disconnect();doc.removeEventListener('fullscreenchange',reflect);menu.remove();}};
+}
+
 import { activeOnly } from '../core/characters.js';
 import { makeDialogue, loadDialoguePack, dialogueReadMs } from '../core/dialogue.js';
 import { h, avatar, modal, toast, dieSvg, ornament, bubbles } from './ui.js';
@@ -88,7 +125,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     players: players.map(p => ({ seat: p.seat, name: p.human ? '방장' : p.name, color: p.human ? REMOTE_COLOR : p.color, initial: p.human ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
-  let instance = null, finished = false, leaving=false, confirmExit = false, numbers=null, numberMotion=null, layoutMenuMount=null;
+  let instance = null, finished = false, leaving=false, confirmExit = false, numbers=null, numberMotion=null, layoutMenuMount=null, playMenu=null;
   const replacements=netHost?createTakeoverManager({players,seats,characters:app.characters,gameId:entry.id,rng:makeRng()}):null;
   const reconnectJobs=new Map(),reconnectSeen=new Map();
   const onlineRoom=net?.onlineRoom||null;let onlineOff=()=>{},onlineStatusOff=()=>{};
@@ -124,7 +161,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   layoutMenuMount=root.querySelector('.gamebar .row');
   const bgm = makeBgm(app, entry.id);
   loadScope(app, entry.id).catch(() => {});   // 이 게임의 소리 파일을 미리 풀어 둔다(공용은 앱 시작 때 풀어 둠)
-  const cleanup = () => { if(leaving)return;leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
+  const cleanup = () => { if(leaving)return;leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;playMenu?.dispose();stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
   const leave=()=>{cleanup();return app.goHome()};
 
   let strings = {}; try { strings = await loadText(app.storage, entry.id); } catch { /* 없으면 대체 문장 */ }
@@ -185,16 +222,10 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   document.body.classList.add('playing');
   if (entry.wide) document.body.classList.add('wide');            // games/index.json의 wide:true — 앱 폭 제한(600px)을 풀고 화면 전체를 쓴다
   ctx.immersive = !!entry.immersive;
-  if (entry.immersive) {                                          // immersive:true — 제목줄·나가기를 숨기고, 작은 ☰ 버튼(전체화면·나가기)만 남긴다
-    document.body.classList.add('immersive');
-    const fsOk = !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
-    const fsBtn = h('button', { onclick: () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); menu.classList.remove('open'); } }, '전체화면 켜기/끄기');
-    const outBtn = h('button', { onclick: () => { exitBtn.click(); outBtn.textContent = exitBtn.textContent; } }, '나가기');
-    const mBgm = h('button', { id: 'menuBgm', hidden: true, onclick: () => { const on = bgm.toggle(); mBgm.textContent = on ? 'BGM 끄기' : 'BGM 켜기'; menu.classList.remove('open'); } }, 'BGM 끄기');
-    const menu = h('div', { class: 'gmenu' }, h('button', { class: 'gm', 'aria-label': '메뉴', onclick: () => menu.classList.toggle('open') }, '☰'), h('div', { class: 'gp' }, ...(fsOk ? [fsBtn] : []), mBgm, outBtn));
-    (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has) { mBgm.hidden = false; mBgm.textContent = bgmPrefs.on ? 'BGM 끄기' : 'BGM 켜기'; } });
-    document.body.append(menu);layoutMenuMount=menu.querySelector('.gp');
-  }
+  if (entry.immersive) document.body.classList.add('immersive');
+  playMenu=mountArchivePlayMenu({exitBtn,bgmBtn});
+  ctx.toggleFullscreen=playMenu.toggleFullscreen;
+  if(entry.immersive)layoutMenuMount=playMenu.panel;
   // Stage 5: mutually exclusive, offline-only Flip7 trial (default AUTO, URL off escape).
   const pilotV3 = !netHost && !cup && await attachFlip7V3Pilot({app,entry,root:gameRoot,ctx,isCurrent:()=>!leaving&&app.activeGameCleanup===cleanup,
     motionOptions:{enabled:()=>!app.fast&&fxPrefs.motion&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,speed:()=>fxPrefs.speed}});
@@ -211,9 +242,9 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
   }
   ctx.tokens = createTokenHost({app,ctx,root:gameRoot,preferences:()=>({motion:!app.fast&&fxPrefs.motion,quality:fxPrefs.level<2?'low':'normal',speed:1})});
-  try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;stopReconnect();bgm.destroy();netHost?.close('mount-failed');if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close()}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
+  try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;playMenu?.dispose();stopReconnect();bgm.destroy();netHost?.close('mount-failed');if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close()}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   if(!leaving&&!finished&&app.activeGameCleanup===cleanup){try{ctx.layout=attachArchiveLayout({entry,host:gameRoot,menuMount:layoutMenuMount,network:!!netHost});}catch(error){console.warn('Layout integration skipped',error)}}
-  (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has && !entry.immersive) { bgmBtn.hidden = false; bgmBtn.textContent = bgmPrefs.on ? '♪ 켜짐' : '♪ 꺼짐'; } }).catch(() => {});
+  (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has) { bgmBtn.hidden = false; bgmBtn.textContent = bgmPrefs.on ? '♪ 켜짐' : '♪ 꺼짐'; } }).catch(() => {});
   if(!mod.meta.managesBgm) bgm.play('main').catch(() => {});   // 'main' 칸에 파일이 있을 때만 반복 재생
 }
 
@@ -249,7 +280,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
   const players = guestPlayers(session.start);
   const root = h('div', {}), gameRoot = h('div', {});
   let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null, numbers=null, numberMotion=null;
-  const cleanup = () => { if(done)return;done = true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.remove(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
+  const cleanup = () => { if(done)return;done = true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.dispose(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
   const leave=()=>{cleanup();return app.goHome()};
   const exitBtn = h('button', { class: 'btn small', onclick: () => {
     if (!confirmExit) { confirmExit = true; exitBtn.textContent = '정말 나갈까요?'; setTimeout(() => { confirmExit = false; exitBtn.textContent = '나가기'; }, 3000); return; }
@@ -285,7 +316,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
         ctl.signal.addEventListener('abort',abort,{once:true});if(ctl.signal.aborted)abort();else check();
       });
       if(done||ctl.signal.aborted)throw Error('취소했어요.');
-      done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;session.close('reconnect');try{link?.close();}catch{}try{instance?.destroy?.();}finally{disposePresentation(ctx);guestMenu?.remove();}
+      done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;session.close('reconnect');try{link?.close();}catch{}try{instance?.destroy?.();}finally{disposePresentation(ctx);guestMenu?.dispose();}
       document.body.classList.remove('playing','wide','immersive');
       await launchGuestGame(app,entry,fresh,newLink);
       toast('원래 좌석으로 복귀했어요.');
@@ -301,12 +332,9 @@ export async function launchGuestGame(app, entry, session, link = null) {
   app.view.replaceChildren(root);
   document.body.classList.add('playing');
   if (entry.wide) document.body.classList.add('wide');
-  if (entry.immersive) {
-    document.body.classList.add('immersive');
-    const outBtn = h('button', { onclick: () => { exitBtn.click(); outBtn.textContent = exitBtn.textContent; } }, '나가기');
-    const menu = h('div', { class: 'gmenu' }, h('button', { class: 'gm', 'aria-label': '메뉴', onclick: () => menu.classList.toggle('open') }, '☰'), h('div', { class: 'gp' }, outBtn));
-    guestMenu=menu;document.body.append(menu);
-  }
+  if(entry.immersive)document.body.classList.add('immersive');
+  guestMenu=mountArchivePlayMenu({exitBtn});
+  ctx.toggleFullscreen=guestMenu.toggleFullscreen;
   applySkins(app, entry.id, gameRoot);
   await applyFonts(app, entry.id, gameRoot);
   if(done||app.activeGameCleanup!==cleanup)return;
@@ -317,7 +345,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
   numbers=ctx.numbers;
   ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
   ctx.tokens = createTokenHost({app,ctx,root:gameRoot,preferences:()=>({motion:!app.fast&&fxPrefs.motion,quality:fxPrefs.level<2?'low':'normal',speed:1})});
-  try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.remove();try{session.close('mount-failed')}catch{}try{link?.close()}catch{}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
+  try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.dispose();try{session.close('mount-failed')}catch{}try{link?.close()}catch{}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   return instance;
 }
 
