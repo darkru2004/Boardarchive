@@ -3409,7 +3409,7 @@
       "id": "sealed",
       "file": "sealed.js",
       "name": "SEALED",
-      "version": "0.9.11",
+      "version": "0.10.0",
       "compatVersion": 1,
       "players": {
         "min": 1,
