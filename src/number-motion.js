@@ -13,7 +13,7 @@ export function createNumberMotion(kit,{root,document:doc=globalThis.document,en
  let frame=null,dead=false,lastTick=-Infinity;
  const active=()=>!dead&&!!request&&enabled()&&!doc?.hidden;
  const duration=(ms,def=480)=>clamp(ms,0,3000,def)/clamp(speed(),.5,2,1);
- const optionsOf=o=>({tier:o.tier||'hero',size:o.size,color:o.color,precision:o.precision,image:o.image});
+ const optionsOf=o=>({tier:o.tier||'hero',size:o.size,color:o.color,precision:o.precision,image:o.image,...(o.semanticRole?{semanticRole:o.semanticRole}:{})});
  function paint(node,value,o){kit.update(node,value,optionsOf(o));values.set(node,value);}
  function stopFrame(){if(frame!==null){cancel?.(frame);frame=null;}}
  function ensureFrame(){if(frame===null&&jobs.size&&!dead)frame=request(tick);}
@@ -87,9 +87,9 @@ export function createNumberMotion(kit,{root,document:doc=globalThis.document,en
    const text=(o.glyphPrefix==='×'?'×':'')+(delta>0&&o.signed!==false?'+':'')+(Number.isInteger(o.precision)?delta.toFixed(clamp(o.precision,0,6,0)):String(delta));
    const color=o.color||(negative?'#ff8175':kind==='health'?'#8ce3ab':'#ffdc83');
    // Semantic color uses text; neutral themed atlas is opt-in.
-   const child=kit.render(text,{tier:o.art?'hero':'standard',size:clamp(o.size,16,72,30),color:o.art?undefined:color});
+   const child=kit.render(text,{tier:o.art?'hero':'standard',size:clamp(o.size,16,72,30),color:o.art?undefined:color,semanticRole:'delta'});
    if(typeof o.prefix==='string'&&o.prefix)el.append(doc.createTextNode(o.prefix));el.append(child);if(typeof o.suffix==='string'&&o.suffix)el.append(doc.createTextNode(o.suffix));el.setAttribute('aria-hidden','true');
-   if(o.art)kit.ready().then(ok=>{if(ok&&!dead&&el.isConnected&&popups.has(p))kit.update(child,text,{tier:'hero',size:clamp(o.size,16,72,30)});});
+   if(o.art)kit.ready().then(ok=>{if(ok&&!dead&&el.isConnected&&popups.has(p))kit.update(child,text,{tier:'hero',size:clamp(o.size,16,72,30),semanticRole:'delta'});});
    Object.assign(el.style,{position:'fixed',left:(r.left+r.width/2)+'px',top:(r.top+r.height/2+clamp(o.offsetY,-100,100,0))+'px',pointerEvents:'none',zIndex:'11000',whiteSpace:'nowrap',fontSize:clamp(o.size,16,72,30)+'px',fontWeight:'bold',textShadow:'0 1px 3px #000,0 0 2px #000',willChange:'transform,opacity',transform:'translate(-50%,-50%)',color});
    // Root-independent overlay for Shadow DOM/overflow containers. No pointer interception.
    (doc.fullscreenElement||doc.body).append(el);

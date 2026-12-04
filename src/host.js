@@ -7,6 +7,7 @@ import { applyFonts } from './fontkit.js';
 import { applySkins } from './skin.js';
 import { createUiKit } from './ui-kit.js';
 import { attachThemePilot } from './theme-host.js';
+import { attachFlip7V3Pilot } from './theme-v3-flip7-host.js';
 import { attachArchiveLayout } from './layout-host.js';
 import { createNumberKit } from './number-kit.js';
 import { createNumberMotion } from './number-motion.js';
@@ -21,7 +22,7 @@ import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core
 // 이어하기(자동 저장) 슬롯 이름. meta.autosave가 있는 게임만 쓴다. 판이 끝나면 지운다.
 export const AUTO_SLOT = 'auto';
 // Presentation lifetimes are separate from the rule engine and network session.
-function disposePresentation(ctx){for(const item of [ctx?.tokens,ctx?.layout,ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
+function disposePresentation(ctx){for(const item of [ctx?.tokens,ctx?.layout,ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui,ctx?.themeV3]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
 import { activeOnly } from '../core/characters.js';
 import { makeDialogue, loadDialoguePack, dialogueReadMs } from '../core/dialogue.js';
 import { h, avatar, modal, toast, dieSvg, ornament, bubbles } from './ui.js';
@@ -194,15 +195,21 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has) { mBgm.hidden = false; mBgm.textContent = bgmPrefs.on ? 'BGM 끄기' : 'BGM 켜기'; } });
     document.body.append(menu);layoutMenuMount=menu.querySelector('.gp');
   }
-  applySkins(app, entry.id, gameRoot);   // 사용자 UI 틀(없으면 기본)
-  await applyFonts(app, entry.id, gameRoot);   // 사용자가 고른 폰트(없으면 기본)
+  // Stage 5: mutually exclusive, offline-only Flip7 trial (default AUTO, URL off escape).
+  const pilotV3 = !netHost && !cup && await attachFlip7V3Pilot({app,entry,root:gameRoot,ctx,isCurrent:()=>!leaving&&app.activeGameCleanup===cleanup,
+    motionOptions:{enabled:()=>!app.fast&&fxPrefs.motion&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,speed:()=>fxPrefs.speed}});
   if(leaving||app.activeGameCleanup!==cleanup)return;
-  ctx.ui = createUiKit(app, entry.id, gameRoot);
-  ctx.numbers = numbers = createNumberKit(app, entry.id);
-  await attachThemePilot({app,entry,root:gameRoot,ctx,isCurrent:()=>!leaving&&app.activeGameCleanup===cleanup});
-  if(leaving||app.activeGameCleanup!==cleanup)return;
-  numbers=ctx.numbers;
-  ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
+  if(!pilotV3){
+    applySkins(app, entry.id, gameRoot);   // 사용자 UI 틀(없으면 기본)
+    await applyFonts(app, entry.id, gameRoot);   // 사용자가 고른 폰트(없으면 기본)
+    if(leaving||app.activeGameCleanup!==cleanup)return;
+    ctx.ui = createUiKit(app, entry.id, gameRoot);
+    ctx.numbers = numbers = createNumberKit(app, entry.id);
+    await attachThemePilot({app,entry,root:gameRoot,ctx,isCurrent:()=>!leaving&&app.activeGameCleanup===cleanup});
+    if(leaving||app.activeGameCleanup!==cleanup)return;
+    numbers=ctx.numbers;
+    ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
+  }
   ctx.tokens = createTokenHost({app,ctx,root:gameRoot,preferences:()=>({motion:!app.fast&&fxPrefs.motion,quality:fxPrefs.level<2?'low':'normal',speed:1})});
   try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;stopReconnect();bgm.destroy();netHost?.close('mount-failed');if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close()}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   if(!leaving&&!finished&&app.activeGameCleanup===cleanup){try{ctx.layout=attachArchiveLayout({entry,host:gameRoot,menuMount:layoutMenuMount,network:!!netHost});}catch(error){console.warn('Layout integration skipped',error)}}
