@@ -132,11 +132,12 @@ export function themePilotCard(app){
  game.addEventListener('change',selectRecommended);selectRecommended();
  if(current&&ids.some(g=>g.id===current.gameId)){game.value=current.gameId;theme.value=current.themeId}
  const status=h('p',{class:'muted',id:'themeV2PilotStatus'});
- const plan=automaticThemePlan(app.games,app.uiKitPrefs);
+ const registry=app.allGames||app.games;
+ const plan=automaticThemePlan(registry,app.uiKitPrefs);
  const refresh=()=>{const p=readPilot();status.textContent=p?.mode==='auto'?'자동 배정 시험 ON · 최대 '+plan.eligible+'종 · 다음 입장부터 적용':p?'시험 ON · '+p.gameId+' / '+p.themeId.toUpperCase()+' · 다음 입장부터 적용':'시험 OFF · 기존 디자인 사용'};
  const auto=h('button',{type:'button',class:'btn small go',id:'themeV2AutoEnable',disabled:!plan.eligible,onclick:()=>{try{writePilot({version:1,mode:'auto'});refresh()}catch(e){status.textContent=e.message}}},'자동 배정 시험 적용');
  const reasons={recommended:'시험 가능',excluded:'자동 제외',inactive:'비활성', 'user-off':'사용자 OFF','user-choice':'사용자 지정 유지','invalid-choice':'설정 확인 필요','renderer-hold':'iframe 검수 대기','legacy-layout-hold':'레이아웃 검수 대기',unregistered:'미배정'};
- const names=new Map(app.games.map(g=>[g.id,g.name]));
+ const names=new Map(registry.map(g=>[g.id,g.name]));
  const preview=h('details',{id:'themeV2Assignment'},h('summary',{},'자동 배정표 · '+plan.recommended+'/'+plan.total+'종 추천 · '+plan.eligible+'종 시험 가능'),...plan.rows.map(r=>h('div',{class:'row wrap','data-theme-assignment':r.gameId,style:'gap:8px;padding:4px 0;border-bottom:1px dashed #0002'},h('span',{class:'grow'},names.get(r.gameId)),h('small',{},(r.recommended?.toUpperCase()||'OFF')+' · '+reasons[r.reason]))));
  const enable=h('button',{type:'button',class:'btn small go',id:'themeV2PilotEnable',disabled:!ids.length,onclick:()=>{try{writePilot({version:1,gameId:game.value,themeId:theme.value});refresh()}catch(e){status.textContent=e.message}}},'선택 게임 시험 적용');
  const off=h('button',{type:'button',class:'btn small',id:'themeV2PilotOff',onclick:()=>{try{writePilot(null);refresh()}catch(e){status.textContent=e.message}}},'OFF · 기존 디자인');
