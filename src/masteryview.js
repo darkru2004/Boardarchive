@@ -12,7 +12,7 @@ function recent(b){
 }
 function detail(kind,b){
  if(!b.played)return null;
- const common=[stat(kind==='coop'?'클리어율':'승률',pct(b.winRate),b.wins+'승 / '+b.played+'전'),stat('최고 연속 '+(kind==='coop'?'클리어':'승리'),b.bestStreak+'회','현재 '+b.currentStreak+'회')];
+ const common=[stat(kind==='coop'?'클리어율':'승률',pct(b.winRate),b.wins+(kind==='coop'?'회 클리어':'승')+' / '+b.played+'전'),stat('최고 연속 '+(kind==='coop'?'클리어':'승리'),b.bestStreak+'회','현재 '+b.currentStreak+'회')];
  if(kind==='competitive')common.push(stat('평균 순위',b.meanRank.toFixed(2)+'위','기대 승률 '+pct(b.expected)),stat('나와의 상대 전적',b.behind+'승 '+b.tied+'무 '+b.ahead+'패','내 순위 기준'));
  if(kind==='role')common.push(stat('역할별 성과',Object.keys(b.roles).length+'종','공동 승리 포함'));
  return h('div',{class:'dm-kind','data-kind':kind},h('h4',{},activeKinds.find(x=>x[0]===kind)[1]),h('div',{class:'dm-grid'},...common),recent(b),
@@ -31,7 +31,7 @@ export function masteryPanel(app,profile){
   const e=catalog.find(x=>x.id===id);
   return h('article',{class:'dm-game','data-game':id},h('div',{class:'dm-game-head'},h('b',{},e?.name||id),h('span',{},g.experience.label+' · '+g.played+'전'+(e?.retired?' · 개발 중단':''))),
    tierBar(g.experience,g.played),
-   ...activeKinds.filter(([k])=>g[k].played).map(([k,label])=>h('div',{class:'dm-game-line'},h('span',{},label),h('span',{},g[k].wins+'승 / '+g[k].played+'전 · '+pct(g[k].winRate)))),
+   ...activeKinds.filter(([k])=>g[k].played).map(([k,label])=>h('div',{},h('div',{class:'dm-game-line'},h('span',{},label),h('span',{},g[k].wins+(k==='coop'?'회 클리어':'승')+' / '+g[k].played+'전 · '+pct(g[k].winRate))),k==='competitive'?h('div',{class:'dm-game-line'},h('span',{},'평균 '+g[k].meanRank.toFixed(2)+'위'),h('span',{},'내 전적 '+g[k].behind+'승 '+g[k].tied+'무 '+g[k].ahead+'패')):null,recent(g[k]))),
    h('small',{},'최근 '+fmtDate(g.lastAt)));
  }))):null,
  h('p',{class:'dm-note dm-footer'},'숙련도는 완료 판수에 따른 경험 등급이며 승률이나 능력 보정이 아닙니다. 중도 대타·Wi-Fi 손님은 제외. 기존 백업 기록으로 자동 복원.'));
