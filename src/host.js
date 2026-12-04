@@ -6,6 +6,7 @@ import { compatInfo, compatOf, canResume } from '../core/compat.js';
 import { applyFonts } from './fontkit.js';
 import { applySkins } from './skin.js';
 import { createUiKit } from './ui-kit.js';
+import { attachThemePilot } from './theme-host.js';
 import { createNumberKit } from './number-kit.js';
 import { createNumberMotion } from './number-motion.js';
 import { buildPlayers, randomAware, createTakeoverManager } from '../core/runner.js';
@@ -194,8 +195,11 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   if(leaving||app.activeGameCleanup!==cleanup)return;
   ctx.ui = createUiKit(app, entry.id, gameRoot);
   ctx.numbers = numbers = createNumberKit(app, entry.id);
+  await attachThemePilot({app,entry,root:gameRoot,ctx,isCurrent:()=>!leaving&&app.activeGameCleanup===cleanup});
+  if(leaving||app.activeGameCleanup!==cleanup)return;
+  numbers=ctx.numbers;
   ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
-  try { instance = mod.mount(gameRoot, ctx); } catch (error) { leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;stopReconnect();bgm.destroy();netHost?.close('mount-failed');if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close()}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
+  try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;stopReconnect();bgm.destroy();netHost?.close('mount-failed');if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close()}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has && !entry.immersive) { bgmBtn.hidden = false; bgmBtn.textContent = bgmPrefs.on ? '♪ 켜짐' : '♪ 꺼짐'; } }).catch(() => {});
   if(!mod.meta.managesBgm) bgm.play('main').catch(() => {});   // 'main' 칸에 파일이 있을 때만 반복 재생
 }
@@ -295,8 +299,11 @@ export async function launchGuestGame(app, entry, session, link = null) {
   if(done||app.activeGameCleanup!==cleanup)return;
   ctx.ui = createUiKit(app, entry.id, gameRoot);
   ctx.numbers = numbers = createNumberKit(app, entry.id);
+  await attachThemePilot({app,entry,root:gameRoot,ctx,isCurrent:()=>!done&&app.activeGameCleanup===cleanup});
+  if(done||app.activeGameCleanup!==cleanup)return;
+  numbers=ctx.numbers;
   ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
-  try { instance = mod.mount(gameRoot, ctx); } catch (error) { done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.remove();try{session.close('mount-failed')}catch{}try{link?.close()}catch{}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
+  try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.remove();try{session.close('mount-failed')}catch{}try{link?.close()}catch{}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   return instance;
 }
 

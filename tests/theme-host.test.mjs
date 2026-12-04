@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {normalizePilot,readPilot,writePilot,pilotEligible,pilotPrefs,hasLegacyUserSkin,PILOT_KEY} from '../src/theme-host.js';
+import {resolveDesign} from '../core/theme-engine.js';
+const app={games:['nothanks','qwixx','ticket-to-ride','mint-delivery','loveletter'].map(id=>({id})),uiKitPrefs:{default:'auto',games:{}},skinRecs:new Map(),portraits:new Map()};
+const select={version:1,gameId:'nothanks',themeId:'casino'};
+const records=new Map(),storage={getItem:k=>records.get(k),setItem:(k,v)=>records.set(k,v),removeItem:k=>records.delete(k)};
+assert.equal(readPilot(storage),null);assert.deepEqual(writePilot(select,storage),select);assert.deepEqual(readPilot(storage),select);assert.equal(records.size,1);assert.ok(records.has(PILOT_KEY));writePilot(null,storage);assert.equal(readPilot(storage),null);
+for(const raw of [null,{}, {...select,version:2},{...select,gameId:'constructor'},{...select,themeId:'bogus'}])assert.equal(normalizePilot(raw),null);
+assert.throws(()=>writePilot({},storage));assert.equal(pilotEligible(app,'nothanks'),true);assert.equal(pilotEligible(app,'mint-delivery'),false);assert.equal(pilotEligible(app,'loveletter'),false);assert.equal(pilotEligible(app,'unknown'),false);
+assert.equal(pilotPrefs(app,'qwixx',select),null);
+let p=pilotPrefs(app,'nothanks',select),d=resolveDesign(p,'nothanks');for(const c of Object.values(d.components))assert.equal(c.themeId,'casino');
+app.skinRecs.set('skin:all:button-off',{dataUrl:'example'});assert.equal(hasLegacyUserSkin(app,'nothanks'),true);p=pilotPrefs(app,'nothanks',select);d=resolveDesign(p,'nothanks');for(const c of ['ui','icon','avatar','bubble'])assert.equal(d.components[c].enabled,false);assert.equal(d.components.dice.themeId,'casino');
+app.skinRecs.clear();app.portraits.set('number:vintage:atlas','data:image/png;base64,AAAA');
+p=pilotPrefs(app,'ticket-to-ride',{...select,gameId:'ticket-to-ride',themeId:'industrial'},{'_theme:vintage':{body:'abc'}});d=resolveDesign(p,'ticket-to-ride');assert.equal(d.components.number.themeId,'vintage');assert.equal(d.components.font.themeId,'vintage');assert.equal(d.components.ui.themeId,'industrial');
+app.uiKitPrefs.games.nothanks='off';assert.equal(pilotEligible(app,'nothanks'),false);assert.equal(pilotPrefs(app,'nothanks',select),null);
+console.log('Theme host pilot contract passed');
