@@ -1,0 +1,28 @@
+name: UNO preview standalone
+on:
+  push:
+    branches: ['preview/uno-card-engine']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node card-lab/build-uno-preview.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - name: Playtest standalone file
+        run: python tests/uno-card-preview.browser.py
+      - name: Downloadable offline UNO preview
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uno-card-engine-preview
+          path: card-lab/uno-card-engine-preview.html
+          retention-days: 7
