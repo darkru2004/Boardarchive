@@ -52,4 +52,13 @@ for(const id of ICONS){const icon=createThemeIcon(doc,id,'label');eq(icon.getAtt
  for(const Bad of [WrongImage,BrokenImage]){const bad=createThemeNumberAdapter(realDesign,atlasApp,{document:doc,ImageClass:Bad});ok(!(await bad.ready()),'real kit invalid atlas fallback');eq(bad.render(24,{tier:'hero'}).getAttribute('data-number-mode'),'text','real fallback text');bad.dispose()}
  const textMode=createThemeNumberAdapter(realDesign,{...atlasApp,presentationPrefs:{numberDefault:'text'}},{document:doc,ImageClass:ValidImage});ok(!(await textMode.ready()),'real text mode no atlas');eq(textMode.render(24,{tier:'hero'}).getAttribute('data-number-mode'),'text','real forced text');textMode.dispose();
 
+
+ const imageRoot=new Node(),button=new Node('button-normal'),icon=new Node(null,'icon-home');imageRoot.append(button);imageRoot.append(icon);
+ const manifest={'skin:theme-classic:button-normal':{url:'assets/ui/rc1/classic/button-normal.webp',slices:[25,15,25,15],d:10},'skin:ui-common:icon-home':{url:'assets/ui/rc1/common/icon-home.webp'}};
+ const imgAdapter=createThemeAdapter({app,gameId:'nothanks',prefs:pref('classic'),root:imageRoot,builtins:manifest,observe:false,pool:makePool(),fontPrefs:{},face,numberFactory:factory,assetUrl:p=>'https://example.invalid/'+p});
+ const probes=imgs.slice(-2);probes[0].fail();probes[1].succeed();await tick();eq(button.getAttribute('data-te-paint'),'procedural','builtin failure fallback');eq(icon.getAttribute('data-te-paint'),'image','builtin icon loaded');ok(icon.style.getPropertyValue('--te-art').includes('icon-home.webp'),'builtin local asset');await imgAdapter.ready;imgAdapter.dispose();eq(icon.getAttribute('data-te-paint'),null,'builtin cleanup');
+ const pendingRoot=new Node(),pendingNode=new Node('button-normal');pendingRoot.append(pendingNode);
+ const pendingAdapter=createThemeAdapter({app,gameId:'nothanks',prefs:pref('classic'),root:pendingRoot,builtins:manifest,observe:false,pool:makePool(),fontPrefs:{},face,numberFactory:factory,assetUrl:p=>'https://example.invalid/'+p});
+ const pendingProbe=imgs.at(-1);pendingAdapter.dispose();pendingProbe.succeed();await pendingAdapter.ready;await tick();eq(pendingNode.getAttribute('data-te-role'),null,'late load cannot repaint disposed scope');eq(pendingAdapter.stats(),{scopes:0,images:0,refs:0},'cancelled scope clean');
+
 console.log('theme-adapter: '+count+' checks passed');
