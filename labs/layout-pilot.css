@@ -41,3 +41,9 @@
 #pilot-host[data-layout-pilot-grid=maquis]>.g-maquis{position:relative!important;inset:auto!important;width:100%!important;height:100%!important;z-index:0!important}
 #pilot-host[data-layout-pilot-grid=mint-delivery]>section{width:100%!important;height:100%!important;min-height:0}
 #pilot-host[data-layout-pilot-grid=mint-delivery] iframe{width:100%;height:100%}
+
+/* Real Chromium regressions: legacy display:contents and fixed fullscreen. */
+#pilot-host [data-layout-pilot-grid=splendor]>.sp-l,#pilot-host [data-layout-pilot-grid=splendor]>.sp-c,#pilot-host [data-layout-pilot-grid=splendor]>.sp-r{display:flex!important;flex-direction:column!important;align-items:stretch;min-width:0;min-height:0;overflow:auto}
+#pilot-header{position:relative;z-index:150}
+#pilot-host>.g-maquis{position:relative!important;inset:auto!important;width:100%!important;height:var(--pilot-maquis-height,calc(100dvh - 130px))!important;min-height:180px;overflow:hidden!important;z-index:0!important}
+#pilot-host[data-layout-pilot-grid=maquis]>.g-maquis{height:100%!important;min-height:0;overflow:hidden!important;contain:layout paint}
