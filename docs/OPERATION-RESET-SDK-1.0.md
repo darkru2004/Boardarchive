@@ -43,3 +43,6 @@ Run 47279910858 stopped at Kingdomino disabled place after raw coordinate click;
 
 ## Run 6 checkpoint
 Independent 5/5, retired game smoke and records shards pass. Splendor and Sprawlopolis functional checks pass; unresolved common console 404 and Kingdomino/home test harness failures remain. Follow latest CI; no main merge yet.
+
+## Run 7 checkpoint
+All functional browser tests except valid-resume fixture pass. Root cause of remaining HTTP errors: relative CSS URLs resolved under src instead of assets. Eighth repair fixes absolute built-in asset paths and valid-resume fixture compatibility version. Rerun, verify actual UI images and generated build hash before main merge.

@@ -8,6 +8,7 @@ GAMES = json.load(open(os.path.join(ROOT, 'games', 'index.json'), encoding='utf-
 GAMES_N = len(GAMES)
 GAME_VERSIONS = {g['id']:g['version'] for g in GAMES}
 NT_VERSION = GAME_VERSIONS['nothanks']
+NT_COMPAT = next(g.get('compatVersion',1) for g in GAMES if g['id']=='nothanks')
 CHARACTERS = json.load(open(os.path.join(ROOT, 'data', 'characters.json'), encoding='utf-8'))['characters']
 ACHIEVEMENTS = json.load(open(os.path.join(ROOT, 'data', 'achievements.json'), encoding='utf-8'))['achievements']
 # Generate actual valid PNGs locally; CI must never depend on manual /tmp uploads.
@@ -728,9 +729,10 @@ try:
                 p4.click("#homeFilter [data-hf=all]"); p4.wait_for_selector("#homeFilter [data-hf=all].on"); assert p4.locator(".gcard").count() == total
             check("홈 화면", "분류 칩(경쟁·협력·1인)을 누르면 그 종류의 게임만 보이고 '전체'로 돌아온다", home_filter)
             def home_resume():
-                p4.evaluate("window.__ba.storage.put('campaigns','nothanks:auto',{gameId:'nothanks',slot:'auto',data:{seats:[{human:true,seat:0},{seat:1,characterId:'rapi'}],difficulty:null},updatedAt:new Date().toISOString()})")
+                p4.evaluate("cv=>window.__ba.storage.put('campaigns','nothanks:auto',{gameId:'nothanks',slot:'auto',compatVersion:cv,data:{seats:[{human:true,seat:0},{seat:1,characterId:'rapi'}],difficulty:null},updatedAt:new Date().toISOString()})", NT_COMPAT)
                 p4.click("#nav a[data-tab=settings]"); p4.click("#nav a[data-tab=home]"); p4.locator("#resumeSection:not([open]) > summary").click(); p4.wait_for_selector("#resumeList .rsrow[data-g=nothanks]")
-                assert p4.locator("#allGrid .gcard[data-id=nothanks] .tag.resume").count() == 1
+                assert p4.locator("#allGrid .gcard[data-id=nothanks] .tag.resume").count() == 1, "호환 저장의 이어하기 배지 없음"
+                assert p4.locator("#resumeList .rsrow[data-g=nothanks] .btn.go").count()==1, "호환 저장의 이어하기 버튼 없음"
                 p4.evaluate("window.__ba.storage.del('campaigns','nothanks:auto')")
                 p4.click("#nav a[data-tab=settings]"); p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#homeFilter")
                 assert p4.locator("#resumeList").count() == 0

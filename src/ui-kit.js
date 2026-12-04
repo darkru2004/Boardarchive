@@ -17,6 +17,9 @@ let observer=null;
 // Built-in immutable URLs are fetched only when a corresponding role appears.
 // Keep user uploads on their existing Blob URL path; never write built-ins to IDB.
 const builtinLoads=new Map();
+// CSS custom-property url() is resolved against the consuming stylesheet, not the document.
+// Resolve once relative to this module, preserving GitHub Pages repository subpaths.
+export const builtinUiUrl=path=>new URL('../'+path,import.meta.url).href;
 export function resolveUiKitAsset(app,gameId,theme,id,{overrides=true,builtins=true}={}){
  const custom=resolveKitAsset(app.skinRecs,gameId,theme,id,{overrides,legacyOverrides:!isolatedLegacySkin(gameId)});
  if(custom||!builtins||!THEMES.includes(theme))return custom;
@@ -113,7 +116,7 @@ export function applyUiKit(app,gameId,root,{theme=themeFor(app.uiKitPrefs,gameId
    const rec=resolveUiKitAsset(app,gameId,theme,id,{overrides,builtins});
    if(!rec)continue;
    assets.set(id,rec);
-   if(rec.builtin){pending.set(id,rec);put(prop(id,'img'),'url("'+rec.url+'")');}
+   if(rec.builtin){const url=builtinUiUrl(rec.url);pending.set(id,{...rec,url});put(prop(id,'img'),'url("'+url+'")');}
    else {tokens.add(id);put(prop(id,'img'),imageVar(rec));}
    if(rec.slices){put(prop(id,'slice'),rec.slices.map(v=>v+'%').join(' '));put(prop(id,'d'),rec.d+'px');}
    if(id.startsWith('button-'))for(const state of ['down','off']){
@@ -161,7 +164,7 @@ export function createUiKit(app,gameId,root,options={}){
      if(!ROLE_IDS.includes(id))continue;
      const rec=resolveUiKitAsset(app,gameId,state.theme,id,options);
      if(!rec)continue;
-     const url=rec.builtin?new URL(rec.url,document.baseURI).href:rec.dataUrl;
+     const url=rec.builtin?builtinUiUrl(rec.url):rec.dataUrl;
      if(!url)continue;
      const item={id,url,slices:rec.slices,d:rec.d};
      if(id.startsWith('button-'))for(const key of ['down','off']){

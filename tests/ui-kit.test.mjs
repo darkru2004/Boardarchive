@@ -13,7 +13,7 @@ test('preferences are opt-in, scoped, and resettable',()=>{assert.equal(themeFor
 
 test('legacy button states never cross scope or override new role artwork',()=>{const r=new Map([['skin:uno:button',img('AAAA')],['skin:all:button-down',img('BBBB')]]);const a=resolveKitAsset(r,'uno','classic','button-primary');assert.equal(resolveKitButtonState(r,a,'button-primary','down'),null);r.set('skin:uno:button-down',img('CCCC'));assert.equal(resolveKitButtonState(r,a,'button-primary','down').key,'skin:uno:button-down');r.set('skin:uno:button-primary',img('DDDD'));const b=resolveKitAsset(r,'uno','classic','button-primary');assert.equal(resolveKitButtonState(r,b,'button-primary','down'),null)});
 
-import { applyUiKit } from '../src/ui-kit.js';
+import { applyUiKit, builtinUiUrl, disposeUiKit } from '../src/ui-kit.js';
 import { importAssets } from '../core/assets.js';
 function fakeRoot(){
  const attrs=new Map(),props=new Map();
@@ -55,3 +55,12 @@ test('pilot is automatic only when no explicit preference overrides it',()=>{
 });
 
 test('migrated games do not double apply legacy UI skins',()=>{const a=fakeRoot(),app={uiKitPrefs:{default:'auto'},skinRecs:new Map([['skin:all:button',img('AAAA')]])};const x=applyUiKit(app,'skyjo',a,{builtins:false});assert.equal(x.theme,'classic');assert.equal(x.assets.size,0);applyUiKit(app,'skyjo',a,{theme:null})});
+
+test('built-in CSS image URLs are absolute and rooted outside src, including repository subpaths',()=>{
+ const root=fakeRoot(),app={uiKitPrefs:{default:'classic'},skinRecs:new Map()};
+ const path='assets/ui/rc1/classic/button-primary.webp';
+ const expected=new URL('../'+path, new URL('../src/ui-kit.js',import.meta.url)).href;
+ assert.equal(builtinUiUrl(path),expected);
+ assert.ok(!expected.includes('/src/assets/'));
+ try {applyUiKit(app,'kingdomino',root,{ids:['button-primary']});assert.equal(root.props.get('--uik-button-primary-img'),'url("'+expected+'")');} finally {disposeUiKit(root)}
+});
