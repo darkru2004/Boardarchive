@@ -1,7 +1,7 @@
 name: Layout SDK integration check
 on:
   push:
-    branches: [layout-sdk-v1]
+    branches: [layout-sdk-v1, layout-native-default-fix]
   workflow_dispatch:
 permissions:
   contents: read
