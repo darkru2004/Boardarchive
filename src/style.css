@@ -668,3 +668,24 @@ html.aa-medal-locked .archive-medal[data-medal=locked]{width:48px;height:48px;ba
 .archive-multi-setup{margin-top:12px;padding-top:12px;border-top:1px solid #9d865b66}
 #multiSheet .sheetm,#netSheet .sheetm,#onlineSheet .sheetm{box-sizing:border-box;width:min(100%,600px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 24px);overflow:auto;border-radius:14px;padding:20px 16px;margin:8px}
 .multi-options{display:grid;gap:10px;margin:16px 0}.multi-option{display:flex;flex-direction:column;text-align:left;align-items:flex-start;gap:5px;min-height:62px;white-space:normal;width:100%;box-sizing:border-box}.multi-option small{white-space:normal;line-height:1.4}.multi-seat{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #9d865b44;min-width:0}.multi-seat>*{min-width:0;overflow-wrap:anywhere}.multi-seat-state{font-size:12px}.multi-seat button{flex-shrink:0}
+
+
+/* MOBILE UI RESET stage 1: mobile portrait title suppression only.
+   Do not enable immersive or change game-owned layout/controls. */
+@media (max-width:700px) and (orientation:portrait) {
+  body.playing:not(.immersive) .gamebar > .brand { display:none !important; }
+  body.playing:not(.immersive) .gamebar { justify-content:flex-end; margin-bottom:4px; }
+  /* Confirmed play-header labels; setup, modal, card and case titles are untouched. */
+  body.playing .g-nt2 .nt2-top .nt2-kicker,
+  body.playing .g-skyjo .sk-header > .sk-title,
+  body.playing .g-lama .lm-header > div:first-child:has(> .lm-brand),
+  body.playing .g-point-salad .ps-top > b:first-child,
+  body.playing .g-sushigo .sg-top .sg-brand,
+  body.playing .g-azul .az-top > .az-brand,
+  body.playing .g-thirteen-clues .tc-title,
+  body.playing .g-flash-point .fp-header > div:first-child:has(> .fp-brand),
+  body.playing .g-maquis .mq-top > span:first-child:has(> .mq-logo),
+  body.playing .g-onirim .on-head > div:first-child:has(> small) {
+    display:none !important;
+  }
+}
