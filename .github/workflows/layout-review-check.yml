@@ -1,0 +1,25 @@
+name: Isolated archive layout review
+on:
+  push:
+    branches: [layout-review-v1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: for f in tests/layout-*.test.mjs; do node "$f" || exit 1; done
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/layout-native-review.browser.py
+      - run: python tests/layout-pilot.browser.py
+      - run: python tests/layout-landscape.browser.py
