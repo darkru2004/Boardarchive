@@ -36,3 +36,9 @@ Six targeted tests executed against actual module bodies in V8 (ESM imports adap
 - Avatar fallback for unknown character and preserve existing portrait DOM element, CSS class, and size on takeover/reconnect. Shared read time, optional reading speed, unchanged default. No blanket character frame resize or dialogue content change before game-specific checks.
 - Low/standard/high motion presets explicitly chosen, sound/haptic settings preserved. Existing settings unchanged until selection.
 - Six focused lifecycle/preset/reading tests passed in V8 with mock DOM; syntax checked. Visual, actual WebGL/audio, network and whole browser regression remain pending. No main merge.
+
+## 2-7 option consolidation
+- Preserve previous four tab keys and all existing manual settings/asset IDs; labels now play/home/design/assets-backup. Overview links to design and assets. Shared UI and number mode now have a common scope selector, with global and per-game overrides. Number text-only preference applies only to Number Kit clients; existing individual art rendering is unchanged. Ticket to Ride aligns with vintage.
+- Asset inventory counts stored known slots, groups and covers; filters by cover/group/search. Missing optional art is not an error. Asset import promoted in data tab; per-game audio list folded. Existing backup, art and UI LAB actions preserved.
+- Theme BGM is explicitly assigned from installed existing main tracks; precedence game own > selected theme > common. No duplication, no automatic music assignment, no theme fallback for SEALED or special/win/lose tracks. Only local device prefs; no new media. Actual playback is not yet verified.
+- Six focused tests passed in V8 using actual module code with mocked storage/renderer, syntax checked. No browser run, native suite or main merge. New settings currently device-local; portability is a follow-up. Precache includes two new modules; final hash must be rebuilt before release.

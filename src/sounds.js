@@ -198,7 +198,7 @@ export function soundCard(app, games, plainName) {
     h('div', { class: 'row wrap', style: 'gap:8px;align-items:center;margin-top:8px' },
       tog('voiceOn', '목소리', () => fxPrefs.voice, on => fxPrefs.set('ba_voice', on)), h('small', {}, '음량'), slider('voiceVol', fxPrefs.voiceVol, v => fxPrefs.setVal('ba_voicevol', Math.round(v * 100)))),
     h('div', { class: 'row wrap', style: 'gap:6px;margin-top:8px' }, h('button', { class: 'btn small go', id: 'soundAll', onclick: () => openSoundManager(app, 'all', '공용 소리 (모든 게임)') }, '공용 소리 넣기')),
-    h('div', { style: 'margin-top:8px' }, ...rows),
+    h('details',{style:'margin-top:8px'},h('summary',{},'게임별 음원 관리 · '+games.length+'종'),...rows),
     h('div', { class: 'muted', style: 'margin-top:6px' }, '효과음·BGM·목소리 파일을 넣을 수 있어요. 칸이 비어 있으면 합성음이 나거나 조용해요. 효과음 음량은 위 연출 조절판에 있어요. 폰으로 옮길 때는 데이터 탭의 소리 팩을 쓰세요.'));
 }
 

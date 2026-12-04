@@ -9,6 +9,7 @@ import { applyAlbumFonts } from './fontkit.js';
 import { fxLabView } from './fxlab.js';
 import { uiLabView } from './ui-lab.js?v=classic-pilot-20261204d';
 import { loadUiKitPrefs } from './ui-kit.js';
+import {loadPresentationPrefs} from '../core/presentation-options.js';
 import { homeView, dexView, recordsView, gameRecordsView, settingsView, setupPanel } from './views.js?v=multiplayer-ui-20261204';
 
 const ARCHIVE_ART = ['logo-wide','logo-emblem','banner-pc','banner-mobile','bg-main','texture-panel','icon-play','icon-album','icon-record','icon-settings','medal-bronze','medal-silver','medal-gold','medal-locked','frame-game','frame-favorite','loading-pc','loading-mobile'];
@@ -86,6 +87,7 @@ async function boot() {
     await ensureDataSchema(app.storage);
     await app.loadPortraits();
     await loadUiKitPrefs(app);
+    await loadPresentationPrefs(app);
     loading=showArchiveLoading();
     const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(`${u} 불러오기 실패`); return r.json(); });
     const [chars, ach, games, sounds] = await Promise.all([get('data/characters.json'), get('data/achievements.json'), get('games/index.json'), get('core/sounds.json')]);

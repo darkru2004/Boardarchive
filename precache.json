@@ -1,5 +1,5 @@
 {
- "build": "reset-stage2-fx-character-20261204",
+ "build": "reset-stage2-options-20261204",
  "at": "2026-12-04",
  "files": [
   "./",
@@ -21,6 +21,7 @@
   "core/netplay.js",
   "core/online-link.js",
   "core/online-lobby.js",
+  "core/presentation-options.js",
   "core/records.js",
   "core/relationships.js",
   "core/rng.js",
@@ -114,6 +115,7 @@
   "src/number-kit.js",
   "src/number-motion.js",
   "src/online-ui.js",
+  "src/options.js",
   "src/pkg-link.js",
   "src/pkg-ui.js",
   "src/recviews.js",

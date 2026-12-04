@@ -12,6 +12,8 @@ import { listFonts, saveFont, deleteFont, loadPrefs, savePref, isSafeFont, ALBUM
 import { applyAlbumFonts, forgetFace, applyFonts, FONT_PROFILES, fontThemeFor, fontScopeTheme } from './fontkit.js';
 import { soundCard, soundPackCard, runAssetImport } from './sounds.js';
 import { assetCard } from './assets.js';
+import {presentationCard,optionsOverview,themeMusicCard} from './options.js';
+import {assetInventory,loadPresentationPrefs} from '../core/presentation-options.js';
 export { recordsView, gameRecordsView } from './recviews.js';
 import { launchGame, achCtx, AUTO_SLOT } from './host.js';
 import { canResume } from '../core/compat.js';
@@ -282,12 +284,13 @@ export async function dexView(app, root) {
 export async function settingsView(app, root) {
   root.append(top('설정', 'ARCHIVE SETTINGS', ''));
   // 설정은 탭 4개로 나눈다: 일반 / 홈 / 꾸미기 / 데이터 (마지막으로 본 탭을 기억)
-  const TABS = [['general', '일반'], ['home', '홈'], ['deco', '꾸미기'], ['data', '데이터']];
+  const TABS = [['general', '플레이'], ['home', '홈'], ['deco', '디자인'], ['data', '자산·백업']];
   const P = Object.fromEntries(TABS.map(([k]) => [k, h('div', { class: 'spane', 'data-pane': k })]));
   let curTab = 'general'; try { const t = localStorage.getItem('ba_settab'); if (P[t]) curTab = t; } catch {}
   const showTab = k => { curTab = k; try { localStorage.setItem('ba_settab', k); } catch {} for (const [id, el] of Object.entries(P)) el.hidden = id !== k; bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.st === k)); };
   const bar = h('div', { class: 'settabs', id: 'settabs' }, ...TABS.map(([k, n]) => h('button', { class: 'btn small', 'data-st': k, onclick: () => showTab(k) }, n)));
   root.append(bar, ...Object.values(P));
+  P.general.append(optionsOverview(app,{design:()=>showTab('deco'),assets:()=>showTab('data')}));
   // 게임 연출 켜기/끄기 (기기에 저장)
   const fxRow = (key, label, get) => h('button', { class: 'btn small' + (get() ? ' on' : ''), 'data-fx': key, onclick: ev => {
     const on = !get(); fxPrefs.set(key, on); ev.currentTarget.classList.toggle('on', on); ev.currentTarget.lastChild.textContent = on ? '켜짐' : '꺼짐';
@@ -298,8 +301,8 @@ export async function settingsView(app, root) {
     h('div', { style: 'margin-top:8px' }, fxControls(()=>{const b=document.querySelector('#fxPrefs [data-fx="ba_fx"]');if(b){b.classList.toggle('on',fxPrefs.motion);b.lastChild.textContent=fxPrefs.motion?'켜짐':'꺼짐'}})),
     h('div', { class: 'muted', style: 'margin-top:6px' }, '카드·칩·타일이 날아가는 움직임, 효과음, 폰 진동. 진동은 안드로이드에서만 동작해요.'),
     h('div', { class: 'row', style: 'margin-top:8px' }, h('a', { class: 'btn small go', id: 'fxLabLink', href: '#/fxlab' }, '연출 시험장 열기'))));
-  P.general.append(h('h2', {}, 'UI LAB', h('small', {}, '공용 UI 시험장')), h('div', {class:'paper',id:'uiLabGeneral'}, h('p', {}, 'CLASSIC 등 공용 테마 미리보기, 이미지 설치 및 게임별 적용.'), h('a',{class:'btn go',id:'uiLabGeneralLink',href:'#/uilab'},'UI LAB 열기')));
-  P.general.append(h('h2', {}, 'Sound', h('small', {}, '소리')), soundCard(app, app.games, plainName));
+
+  P.general.append(h('h2', {}, 'Sound', h('small', {}, '소리')), soundCard(app, app.games, plainName),themeMusicCard(app,plainName));
   P.general.append(h('div', { class: 'muted', id: 'appBuild', style: 'font-size:11px;margin:10px 4px;text-align:right' }, app.build ? `앱 버전 ${app.build.at || ''} · ${app.build.build}` : '앱 버전 확인 중(새로 열면 표시)'));
   // 홈 화면: 자주 하는 게임 + 게임 타이틀 이미지
   const hp = await homePrefs(app);
@@ -322,16 +325,27 @@ export async function settingsView(app, root) {
         h('button', { class: 'btn small pinb' + (pinned ? ' on' : ''), onclick: () => { hp.pins = pinned ? hp.pins.filter(x => x !== g.id) : [...hp.pins, g.id]; saveHp(); } }, pinned ? '고정됨' : '고정'));
     })) : null,
     h('div', { class: 'muted', style: 'margin-top:6px' }, hp.mode === 'pin' ? '고정한 순서대로 홈 위쪽에 나와요.' : '자동: 많이 한 게임이 위에 나와요. 아직 안 한 게임은 목록 순서대로 채워요.')));
-  P.deco.append(h('h2', {}, 'Images', h('small', {}, '게임 그림')), h('div', { class: 'paper', id: 'gameImages', style: '--r:-.2deg' },
-    h('div', { class: 'muted', style: 'margin-bottom:6px' }, '홈에 보이는 게임 타이틀 이미지와, 카드가 있는 게임의 카드 그림을 넣어요.'),
-    ...app.games.map(g => {
-      const has = app.portraits.has(coverKey(g.id));
-      return h('div', { class: 'row', 'data-g': g.id, style: 'gap:6px;align-items:center;padding:5px 0;border-bottom:1px dashed #00000020' },
-        h('div', { class: 'grow' }, plainName(g.name)),
-        g.art ? h('button', { class: 'btn small artb', onclick: () => openArtManager(app, g) }, '카드 그림') : null,
-        h('button', { class: 'btn small covb', onclick: () => { coverIn.dataset.gid = g.id; coverIn.click(); } }, has ? '이미지 바꾸기' : '이미지 넣기'),
-        has ? h('button', { class: 'btn small', onclick: async () => { await app.storage.del('portraits', coverKey(g.id)); app.portraits.delete(coverKey(g.id)); toast('타이틀 이미지를 지웠어요'); app.render(); } }, '지우기') : null);
-    }), coverIn));
+  P.deco.append(h('h2',{},'자동 디자인'),presentationCard(app,plainName));
+  const inventory=assetInventory(app.games,app.portraits),inventoryById=new Map(inventory.map(r=>[r.id,r]));
+  const imageFilter=h('select',{id:'imageFilter'},h('option',{value:'all'},'전체 게임'),h('option',{value:'cover'},'대문 이미지 미설치'),h('option',{value:'art'},'그림 미설치 그룹 있음'));
+  const imageSearch=h('input',{type:'search',id:'imageSearch',placeholder:'게임 검색',style:'width:100%;max-width:100%;margin:6px 0'});
+  const imageRows=h('div',{});const renderImageRows=()=>{
+   const q=imageSearch.value?.trim().toLowerCase()||'',filter=imageFilter.value;
+   const found=app.games.filter(g=>{const r=inventoryById.get(g.id);return (!q||(plainName(g.name)+' '+g.id).toLowerCase().includes(q))&&(filter==='cover'?!r.cover:filter==='art'?r.filled<r.groups:true)});
+   imageRows.replaceChildren(...found.map(g=>{
+    const r=inventoryById.get(g.id),has=r.cover;
+    return h('div',{class:'row wrap','data-g':g.id,style:'gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed #00000020'},
+      h('div',{class:'grow'},h('b',{},plainName(g.name)),h('small',{class:'muted',style:'display:block'},(has?'대문 저장됨':'대문 기본 표시')+' · 그림 그룹 '+r.filled+'/'+r.groups+' · '+r.images+'장')),
+      g.art?h('button',{class:'btn small artb',onclick:()=>openArtManager(app,g)},'카드 그림'):null,
+      h('button',{class:'btn small covb',onclick:()=>{coverIn.dataset.gid=g.id;coverIn.click()}},has?'이미지 바꾸기':'이미지 넣기'),
+      has?h('button',{class:'btn small',onclick:async()=>{await app.storage.del('portraits',coverKey(g.id));app.portraits.delete(coverKey(g.id));toast('타이틀 이미지를 지웠어요');app.render()}},'지우기'):null);
+   }),found.length?null:h('div',{class:'muted'},'조건에 맞는 게임이 없어요.'));
+  };
+  imageFilter.addEventListener('change',renderImageRows);imageSearch.addEventListener('input',renderImageRows);
+  const imagesPanel=h('div',{class:'paper',id:'gameImages'},h('h3',{},'게임 그림 설치 현황'),
+   h('div',{class:'muted'},'대문 '+inventory.filter(r=>r.cover).length+'/'+inventory.length+'종 · 그림 그룹 '+inventory.reduce((a,r)=>a+r.filled,0)+'/'+inventory.reduce((a,r)=>a+r.groups,0)+'개 저장됨. 미설치 그룹은 기본 그래픽을 사용하거나 선택 자산일 수 있어요.'),
+   h('div',{class:'muted'},'저장 여부만 표시합니다. 그림 품질과 실제 화면 적용 여부는 게임별 검수에서 확인합니다.'),imageSearch,imageFilter,imageRows,coverIn);
+  renderImageRows();
   const recs = await listRecords(app.storage);
   const meta = (await app.storage.get('settings', 'backupMeta')) || { recordsAt: 0, lastAt: null };
   const persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null;
@@ -367,6 +381,7 @@ export async function settingsView(app, root) {
     } catch (err) { importBox.replaceChildren(h('div', { class: 'paper taped', style: 'margin-top:14px' }, '가져오기 실패: ' + err.message)); }
   }
 
+  P.data.append(assetCard(app, plainName));
   P.data.append(h('div', { class: 'paper taped', id: 'backupCard', style: '--r:-.6deg' },
     h('h3', {}, '① 데이터 백업', h('small', { style: 'margin-left:8px' }, '기록')),
     h('div', { class: 'muted', style: 'margin-bottom:10px' }, `기록 ${recs.length}판 · 업적 · 이어하기 저장. 이미지·폰트·BGM은 들어가지 않아요(아래 ②③). 마지막 백업 ${meta.lastAt ? fmtDate(meta.lastAt) : '없음'}`),
@@ -429,7 +444,7 @@ export async function settingsView(app, root) {
   fontPanel.append(h('div',{class:'muted',style:'margin-bottom:8px'},'파일 없이도 게임 테마에 맞는 서체를 자동 적용합니다. 직접 올린 폰트는 테마 단위로 한 번만 선택하면 됩니다.'),controls,sample,
    h('div',{class:'row wrap',style:'gap:6px;margin-top:10px'},h('button',{class:'btn small go',id:'btnAddFont',onclick:()=>fontIn.click()},'폰트 파일 올리기'),h('small',{},'.ttf .otf .woff .woff2 · 6MB 이하')),library,fontIn);
   drawFonts();P.deco.append(h('h2',{},'Fonts',h('small',{},'자동 폰트')),fontPanel);
-  P.deco.append(h('h2',{},'UI KIT',h('small',{},'공용 UI 시험장')),h('div',{class:'paper'},h('p',{},'공용 UI의 자동 적용 및 게임별 예외를 관리합니다.'),h('a',{class:'btn go',id:'uiLabLink',href:'#/uilab'},'UI LAB 열기')));
+  P.deco.append(h('h2',{},'게임 자산'),imagesPanel);
   P.deco.append(h('details',{id:'legacySkinSettings'},h('summary',{},'고급 · 기존 UI 틀 설정'),h('div',{class:'muted',style:'margin:6px 0'},'기존에 올린 틀은 보존됩니다. 공용 UI가 활성화된 일부 게임은 중복 테두리를 방지하기 위해 기존 틀을 표시하지 않습니다.'),skinCard(app,app.games,plainName)));
   // 이미지만 백업(초상화·게임 타이틀·카드 그림)
   const imgIn = h('input', { type: 'file', style: 'display:none', id: 'imagesFile', onchange: async e => {
@@ -450,7 +465,7 @@ export async function settingsView(app, root) {
 
   // 소리 팩(소리 파일만 zip으로)
   P.data.append(await soundPackCard(app));
-  P.data.append(assetCard(app, plainName));   // 자산 JSON(게임별·공용) — 어떤 자산 파일이든 가져오기
+
 
   P.data.append(h('div', { class: 'paper', id: 'storageCard', style: '--r:.5deg' },
     h('h3', {}, '저장 상태'),
@@ -470,7 +485,7 @@ export async function settingsView(app, root) {
       const b = ev.currentTarget;
       if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '정말 삭제합니다. 한 번 더 누르세요'; return; }
       for (const s of ['records', 'portraits', 'campaigns', 'settings']) await app.storage.clear(s);
-      app.portraits.clear(); toast('모두 삭제했어요'); app.render();
+      await app.loadPortraits();await loadPresentationPrefs(app);await applyAlbumFonts(app);toast('모두 삭제했어요'); app.render();
     } }, '모두 삭제')));
   showTab(curTab);
 }

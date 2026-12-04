@@ -1,6 +1,7 @@
 // Board Archive number kit v1. Presentation only; no game rules or state mutation.
+import {numberMode} from '../core/presentation-options.js';
 export const THEMES=Object.freeze({"classic":{"font":"Georgia,serif","weight":700},"casino":{"font":"Georgia,serif","weight":800},"retro":{"font":"\"Courier New\",monospace","weight":700},"casual":{"font":"\"Arial Rounded MT Bold\",Arial,sans-serif","weight":800},"mystery":{"font":"Georgia,serif","weight":700},"modern":{"font":"Arial,sans-serif","weight":700},"industrial":{"font":"\"Courier New\",monospace","weight":700},"fantasy":{"font":"Georgia,serif","weight":700},"nature":{"font":"Georgia,serif","weight":700},"vintage":{"font":"Georgia,serif","weight":700}});
-export const GAME_THEMES=Object.freeze({"nothanks":"casino","kingdomino":"classic","splendor":"classic","regicide-inferno":"fantasy","sprawlopolis":"industrial","friday":"vintage","agentdecker":"industrial","maquis":"vintage","exploding-kittens":"casual","uno":"retro","the-game":"mystery","sushigo":"casual","flip7":"casino","skyjo":"retro","lama":"casual","six-nimmt":"casual","point-salad":"nature","thirteen-clues":"mystery","sealed":"mystery","project-l":"modern","flash-point":"industrial","embalming-girl":"mystery","onirim":"fantasy","qwixx":"modern","patchwork":"classic","orchard":"nature","grove":"nature","forage":"nature","bohnanza":"nature","azul":"modern","mint-delivery":"industrial"});
+export const GAME_THEMES=Object.freeze({"nothanks":"casino","kingdomino":"classic","splendor":"classic","regicide-inferno":"fantasy","sprawlopolis":"industrial","friday":"vintage","agentdecker":"industrial","maquis":"vintage","exploding-kittens":"casual","uno":"retro","the-game":"mystery","sushigo":"casual","flip7":"casino","skyjo":"retro","lama":"casual","six-nimmt":"casual","point-salad":"nature","thirteen-clues":"mystery","sealed":"mystery","project-l":"modern","flash-point":"industrial","embalming-girl":"mystery","onirim":"fantasy","qwixx":"modern","patchwork":"classic","orchard":"nature","grove":"nature","forage":"nature","bohnanza":"nature","azul":"modern","mint-delivery":"industrial","ticket-to-ride":"vintage"});
 export const GLYPHS=Object.freeze(["0","1","2","3","4","5","6","7","8","9","+","−","×","÷","=","%",":","/",".",","]);
 export const COLS=5,ROWS=4,CELL_W=160,CELL_H=240,MAX_CHARS=24;
 export function themeFor(gameId,override){return Object.hasOwn(THEMES,override)?override:Object.hasOwn(GAME_THEMES,gameId)?GAME_THEMES[gameId]:'classic';}
@@ -20,14 +21,14 @@ export function validAtlasSize(w,h){return w===COLS*CELL_W&&h===ROWS*CELL_H;}
 export function safeAtlas(url){return typeof url==='string'&&url.length<=2*1024*1024&&/^data:image\/(?:png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(url);}
 
 export function createNumberKit(app,gameId,{theme:override,ImageClass=globalThis.Image,document:doc=globalThis.document}={}){
- const theme=themeFor(gameId,override),def=THEMES[theme],key=atlasKey(theme);
+ const theme=themeFor(gameId,override),def=THEMES[theme],key=atlasKey(theme),useAtlas=numberMode(app?.presentationPrefs,gameId)!=='text';
  let source=app?.portraits?.get(key),status='idle',promise=null,disposed=false,probe=null,finish=null,atlasUrl=null,ownedUrl=false;
  const release=()=>{if(ownedUrl&&atlasUrl)globalThis.URL.revokeObjectURL(atlasUrl);atlasUrl=null;ownedUrl=false;};
  const states=new WeakMap();
  function ready(){
    if(disposed)return Promise.resolve(false);
    if(promise)return promise;
-   if(!safeAtlas(source)||typeof ImageClass!=='function'){status='missing';return promise=Promise.resolve(false);}
+   if(!useAtlas||!safeAtlas(source)||typeof ImageClass!=='function'){status='missing';return promise=Promise.resolve(false);}
    status='loading';
    atlasUrl=source;
    try{if(typeof globalThis.URL?.createObjectURL==='function'&&typeof globalThis.Blob==='function'&&typeof globalThis.atob==='function'){const split=source.indexOf(','),mime=source.slice(5,split).split(';')[0],bytes=Uint8Array.from(globalThis.atob(source.slice(split+1)),c=>c.charCodeAt(0));atlasUrl=globalThis.URL.createObjectURL(new globalThis.Blob([bytes],{type:mime}));ownedUrl=true;}}catch{atlasUrl=source;ownedUrl=false;}
@@ -42,7 +43,7 @@ export function createNumberKit(app,gameId,{theme:override,ImageClass=globalThis
    const text=formatNumber(value,options);
    const color=typeof options.color==='string'?options.color:'';
    const fontSize=Number.isFinite(options.size)?Math.max(8,Math.min(160,options.size)):null;
-   const wants=tier==='hero'&&canUseAtlas(text)&&options.image!==false&&!color;
+   const wants=useAtlas&&tier==='hero'&&canUseAtlas(text)&&options.image!==false&&!color;
    if(wants&&status==='idle')ready();
    const image=wants&&status==='ready'&&!color;
    const signature=JSON.stringify([text,tier,color,fontSize,image]);
