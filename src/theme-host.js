@@ -1,6 +1,6 @@
 // Host intake: explicitly selected local pilot only. No migration/storage writes.
 import {THEME_IDS,AUTO_EXCLUDED,THEME_PREF_KEY,RECOMMENDED,THEME_PROFILES} from '../core/theme-spec.js';
-import {automaticThemePlan,automaticPilotChoice} from '../core/theme-assignment.js';
+import {automaticThemePlan,automaticPilotChoice,automaticThemeRow,AUTO_RENDER_HOLD} from '../core/theme-assignment.js';
 import {defaultThemePrefs,setThemePreference} from '../core/theme-engine.js';
 import {themeFor as legacyUiTheme,resolveKitAsset,resolveKitButtonState,isolatedLegacySkin,ROLE_IDS} from '../core/ui-kit.js';
 import {BUILTIN_UI} from './ui-builtins.js';
@@ -28,8 +28,9 @@ export function writePilot(value,storage=globalThis.localStorage){
 }
 export function pilotEligible(app,id){
  // No retrofit of retired/AUTO-excluded games or sandboxed iframe geometry.
- return safeId(id)&&!AUTO_EXCLUDED.includes(id)&&id!=='mint-delivery'&&
-  !!legacyUiTheme(app.uiKitPrefs,id)&&!!app.games?.some(g=>g.id===id&&!g.retired&&!g.test);
+ const entry=app.games?.find(g=>g.id===id&&!g.retired&&!g.test);
+ return !!entry&&safeId(id)&&!AUTO_EXCLUDED.includes(id)&&!AUTO_RENDER_HOLD.includes(id)&&
+  (!!legacyUiTheme(app.uiKitPrefs,id)||!!automaticThemeRow(entry,app.uiKitPrefs).themeId);
 }
 export function hasLegacyUserSkin(app,id){
  const legacy=legacyUiTheme(app.uiKitPrefs,id);
