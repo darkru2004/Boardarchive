@@ -588,3 +588,34 @@ html.aa-medal-locked .archive-medal[data-medal=locked]{width:48px;height:48px;ba
  .archive-dex>.dex-relationships+.dex-mastery+.dex-aptitude{grid-row:6}
  .archive-dex>.dex-relationships+.dex-mastery+.dex-aptitude+p{grid-row:7}
 }
+
+
+/* Achievement collection v2, only archive records screens. */
+.archive-records .archive-achievements{min-width:0;padding:16px;margin:10px 0 20px}
+.archive-achievements .av2-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.archive-achievements .av2-head small{font-size:10px;letter-spacing:1.5px;color:#71674e;font-weight:700}
+.archive-achievements .av2-head h3{font-size:20px;margin:4px 0;color:#203e38}
+.archive-achievements .av2-head strong{font-size:22px;color:#284c43;white-space:nowrap;font-variant-numeric:tabular-nums}
+.archive-achievements .av2-total,.archive-achievements .av2-track{height:10px;background:#ddd8cb;border-radius:6px;overflow:hidden;margin:9px 0}
+.archive-achievements .av2-total i,.archive-achievements .av2-track i{display:block;height:100%;background:#507a69;border-radius:6px}
+.archive-achievements .av2-summary{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:12px;color:#615e54;margin:8px 0}
+.archive-achievements .av2-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr));gap:8px;margin:12px 0}
+.archive-achievements .av2-filter{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#615e54;min-width:0}
+.archive-achievements .av2-filter select,.archive-achievements .av2-filter input{width:100%;min-width:0;box-sizing:border-box;font:inherit;font-size:13px;background:#fffaf0;color:#302b25;border:1px solid #c8c0ae;border-radius:6px;padding:8px}
+.archive-achievements .av2-search{grid-column:1/-1}
+.archive-achievements .av2-group{border:1px solid #d5cbb7;border-radius:8px;margin:8px 0;background:#fbf7ed}
+.archive-achievements .av2-group summary{cursor:pointer;padding:12px;display:flex;gap:8px;align-items:center}
+.archive-achievements .av2-group summary:before{content:'▸';color:#746747}
+.archive-achievements .av2-group[open] summary:before{content:'▾'}
+.archive-achievements .av2-group summary small{margin-left:auto;color:#615e54;white-space:nowrap}
+.archive-achievements .av2-list{padding:0 10px 6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:0 12px}
+.archive-achievements .av2-item{min-width:0;gap:8px;padding:10px 2px;align-items:flex-start}
+.archive-achievements .av2-item .ic{flex:none}
+.archive-achievements .av2-content{min-width:0;overflow-wrap:anywhere}
+.archive-achievements .av2-name{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.archive-achievements .av2-name small,.archive-achievements .av2-date,.archive-achievements .av2-result{font-size:10px;color:#746747}
+.archive-achievements .av2-progress{display:flex;align-items:center;gap:6px}
+.archive-achievements .av2-track{flex:1;height:6px;margin:6px 0}
+.archive-achievements .av2-progress small{font-size:10px;white-space:nowrap}
+.archive-achievements .av2-date{max-width:75px;overflow-wrap:anywhere}
+.archive-achievements .av2-foot,.archive-achievements .av2-empty{font-size:11px;color:#686357;line-height:1.6}
