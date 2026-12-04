@@ -1,0 +1,27 @@
+/* Explicit role paint only. Layout is owned by the caller, not by a theme. */
+[data-te-role]{--te-round:6px;color:var(--te-text);border-color:var(--te-edge);background-color:var(--te-surface);border-radius:var(--te-round)}
+[data-te-family="ornate"]{--te-round:5px;box-shadow:inset 0 0 0 2px var(--te-bg),inset 0 0 0 3px var(--te-edge)}
+[data-te-family="minimal"]{--te-round:2px;box-shadow:inset 0 1px 0 #ffffff16}
+[data-te-family="playful"]{--te-round:12px;box-shadow:inset 0 3px 0 #ffffff14,inset 0 -3px 0 #00000020}
+[data-te-role="button-primary"]{background-color:var(--te-accent);color:var(--te-ink)}
+[data-te-role="button-danger"]{background-color:var(--te-danger);color:var(--te-danger-text)}
+[data-te-role^="button-"]:active:not(:disabled){filter:brightness(.85)}
+[data-te-role^="button-"]:disabled{opacity:.55}
+[data-te-role^="button-"]:focus-visible{outline:2px solid var(--te-accent);outline-offset:2px}
+[data-te-role="panel-screen"],[data-te-role^="slot-"],[data-te-role^="decor-"]{background-color:transparent}
+[data-te-role="panel-log"]{background-color:var(--te-bg)}
+[data-te-role^="avatar-"]{border-radius:50%;background-color:var(--te-bg);color:var(--te-accent)}
+[data-te-role="avatar-active"]{outline:2px solid var(--te-accent);outline-offset:-2px}
+[data-te-role="avatar-inactive"]{opacity:.8}
+[data-te-role^="bubble-"]{background-color:var(--te-bubble);color:var(--te-bubble-ink)}
+[data-te-role="bubble-thought"]{font-style:italic}
+[data-te-role="counter-health"]{color:var(--te-text)}
+[data-te-role^="icon-"]{background-color:transparent;color:var(--te-text);box-shadow:none}
+/* CSS border-image paint uses explicit visual thickness, never border-width/padding. */
+:is([data-te-role^="panel-"],[data-te-role^="button-"],[data-te-role^="bubble-"],[data-te-role^="counter-"],[data-te-role="decor-bar"])[data-te-paint="image"]{border-image-source:var(--te-art);border-image-slice:var(--te-slice) fill;border-image-width:var(--te-image-width);border-image-outset:0;border-image-repeat:stretch;box-shadow:none}
+:is([data-te-role="panel-screen"],[data-te-role="decor-bar"])[data-te-paint="image"]{border-image-slice:var(--te-slice)}
+[data-te-role^="bubble-"][data-te-paint="image"][data-te-theme="classic"]{color:#2a2016}
+/* Overlay host must already establish its own containing block. No position on host. */
+:is([data-te-role^="avatar-"],[data-te-role^="slot-"],[data-te-role="decor-corner"],[data-te-role="decor-badge"])[data-te-paint="image"]::after{content:"";position:absolute;inset:0;background:var(--te-art) center/100% 100% no-repeat;pointer-events:none}
+[data-te-role="decor-divider"][data-te-paint="image"]{background-image:var(--te-art);background-size:auto 100%;background-repeat:repeat-x;background-position:center}
+[data-te-role^="icon-"][data-te-paint="image"]{background-image:var(--te-art);background-position:center;background-repeat:no-repeat;background-size:contain;color:transparent}
