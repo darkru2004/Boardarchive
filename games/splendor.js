@@ -353,6 +353,41 @@ const LVNAME = ['', '광산', '공방·운송', '보석상'];
 function validState(st, n) {
   return !!(st && st.v === 1 && st.n === n && Array.isArray(st.players) && st.players.length === n && Array.isArray(st.table) && !st.over);
 }
+
+// Presentation-only projection: only public gem counts are read, never cards or deck contents.
+export function splendorTokenSnapshot(state, revision) {
+  const zones=[],tokens=[];
+  const add=(id,c,q)=>{
+    if(!Number.isSafeInteger(q)||q<0)throw Error('SPLENDOR_TOKEN_COUNT');
+    zones.push({id,layout:'single',showEmpty:true});
+    tokens.push({id,type:'gem-'+c,quantity:q,visibility:'public',location:{zoneId:id},interactive:false});
+  };
+  if(!Array.isArray(state.supply)||state.supply.length!==6||!Array.isArray(state.players))throw Error('SPLENDOR_TOKEN_VIEW');
+  for(let c=0;c<6;c++)add('bank-'+c,c,state.supply[c]);
+  state.players.forEach((p,i)=>{if(!Array.isArray(p.tok)||p.tok.length!==6)throw Error('SPLENDOR_TOKEN_VIEW');for(let c=0;c<6;c++)add('seat-'+i+'-'+c,c,p.tok[c]);});
+  return {revision,zones,tokens};
+}
+export function splendorTokenEvents(before,after){
+  if(!before||after.revision!==before.revision+1||before.tokens.length!==after.tokens.length)return [];
+  const old=new Map(before.tokens.map(t=>[t.id,t])),events=[];
+  let seat=null;
+  for(let c=0;c<6;c++){
+    const bank='bank-'+c,delta=after.tokens.find(t=>t.id===bank).quantity-old.get(bank).quantity;
+    const changes=after.tokens.filter(t=>t.type==='gem-'+c&&t.id!==bank).map(t=>({id:t.id,n:t.quantity-old.get(t.id)?.quantity})).filter(x=>x.n!==0);
+    if(!delta&&!changes.length)continue;
+    if(changes.length!==1||changes[0].n!==-delta)return [];
+    const id=changes[0].id,actor=id.split('-')[1];
+    if(seat!==null&&seat!==actor)return [];seat=actor;
+    events.push({id:'sp:'+after.revision+':'+c,kind:'transfer',type:'gem-'+c,quantity:Math.abs(delta),from:delta<0?bank:id,to:delta<0?id:bank});
+  }
+  return events;
+}
+export function splendorTokenDefinitions(hasOwn=()=>false){
+  const colors=['#dddde6','#377ae2','#259b57','#d33d48','#36343e','#e6b943'];
+  const groups=['w','u','g','r','k','y'];
+  return groups.map((g,c)=>{const key='token-'+g,own=hasOwn(key);return {type:'gem-'+c,kind:'chip',label:GNAME[c],size:40,stack:'single',material:c===5?'metal':'plastic',artKey:own?key:c===5?'token-coin-metal':'token-chip-plastic',tint:own?'none':'resource',fallback:{shape:'circle',color:colors[c],glyph:c===5?'★':'◆'}};});
+}
+
 function mountSplendor(self, container, ctx) {
   const rng = ctx.rng, th = ctx.theme || {}, n = ctx.players.length;
   const timers = new Set(), speech = {}, logs = [];
@@ -415,6 +450,43 @@ function mountSplendor(self, container, ctx) {
   }
   // 스킨 그림에 점수·비용이 이미 그려져 있으면(그룹 'skin' 표식) 앱이 따로 그리는 점수·비용·귀족 조건은 끈다.
   const BAKED = !!(ctx.art && ctx.art('skin').length);
+  // Shared SDK is optional: native controls and the original visuals remain the fallback.
+  let tokenEngine=null,tokenView=null;
+  const tokenAnchors=new Map();
+  function attachTokenSlots(box){
+    if(!tokenEngine)return;
+    for(const slot of box.querySelectorAll('[data-sp-token-slot]')){
+      const id=slot.dataset.spTokenSlot;let anchor=tokenAnchors.get(id);
+      if(!anchor){anchor=document.createElement('span');anchor.className='sp-token-anchor';anchor.setAttribute('aria-hidden','true');tokenAnchors.set(id,anchor);}
+      if(anchor.parentNode!==slot)slot.append(anchor);
+    }
+  }
+  function disableTokens(){
+    try{tokenEngine?.destroy();}catch{}
+    tokenEngine=null;tokenView=null;root.classList.remove('sp-token-live');
+    for(const anchor of tokenAnchors.values())anchor.remove();tokenAnchors.clear();
+  }
+  if(ctx.tokens?.mount){
+    try{
+      const own=id=>!!ctx.art?.(id)?.[0];
+      // Keep native game SFX, but use SDK flight geometry and bounded samples.
+      const sdkFx=ctx.fx?{get on(){return ctx.fx.on;},scope(el){const f=ctx.fx.scope(el);return {get on(){return f.on;},fly:o=>f.fly(o),sfx(){}};}}:null;
+      tokenEngine=ctx.tokens.mount(root,{definitions:splendorTokenDefinitions(own),resolveAnchor:l=>tokenAnchors.get(l.zoneId),adapters:{fx:sdkFx}});
+    }catch{disableTokens();}
+  }
+  function syncTokens(animate=false){
+    if(!tokenEngine)return false;
+    try{
+      const next=splendorTokenSnapshot(s,(tokenView?.revision??-1)+1);
+      if(tokenView&&next.tokens.every((t,i)=>t.id===tokenView.tokens[i]?.id&&t.quantity===tokenView.tokens[i]?.quantity))return false;
+      if(next.tokens.some(t=>!root.contains(tokenAnchors.get(t.id))))throw Error('SPLENDOR_TOKEN_ANCHOR');
+      const events=animate?splendorTokenEvents(tokenView,next):[];
+      const result=tokenEngine.setView(next,{animate:events.length>0,events});
+      if(!result.applied)throw Error('SPLENDOR_TOKEN_RENDER');
+      tokenView=next;root.classList.add('sp-token-live');
+      return events.length>0;
+    }catch{disableTokens();return false;}
+  }
   // ----- 그림 조각 -----
   const gem = (c, cls = '') => `<svg class="sp-gem ${cls}" viewBox="0 0 40 40"><use href="#sp-g${c}"/></svg>`;
   function cardHTML(id, o = {}) {
@@ -434,14 +506,14 @@ function mountSplendor(self, container, ctx) {
     q('.sp-rd').textContent = s.over ? '게임 종료' : `라운드 ${s.round} · ${nameOf(s.turn)} 차례`;
     q('.sp-flag').hidden = !s.ending || s.over;
   }
-  function cellsHTML(seat, big) {
+  function cellsHTML(seat, big, live = false) {
     const p = P(seat), b = bonusOf(p), disc = big && myTurn() && s.phase === 'discard';
     return [0, 1, 2, 3, 4, 5].map(c => {
       const t = p.tok[c], bn = c < 5 ? b[c] : null;
       const tag = disc && t > 0 ? 'button' : 'span';
       const tc = artCls('token-' + (c < 5 ? ART_COL[c] : 'y'), 0);   // 스킨의 6각 토큰 그림이 있으면 숫자 칸·보석 아이콘을 그걸로
       const cb = tc ? `<b class="sp-cb hx ${tc}">${c < 5 ? bn : '★'}</b>` : c < 5 ? `<b class="sp-cb">${bn}</b>` : `<b class="sp-cb sp-gold">★</b>`;
-      return `<${tag} class="sp-cc sp-k${c}${disc && t > 0 ? ' sp-dc' : ''}${!t && !bn ? ' zero' : ''}"${disc && t > 0 ? ` data-dc="${c}"` : ''}>${cb}<span class="sp-ct">${tc ? `<i class="sp-hxm ${tc}"></i>` : gem(c)}${t}</span></${tag}>`;
+      return `<${tag} class="sp-cc sp-k${c}${disc && t > 0 ? ' sp-dc' : ''}${!t && !bn ? ' zero' : ''}"${disc && t > 0 ? ` data-dc="${c}" aria-label="${GNAME[c]} ${t}개 반납"` : ''}>${cb}<span class="sp-ct">${live && tokenEngine ? `<span class="sp-token-slot" data-sp-token-slot="seat-${seat}-${c}"></span>` : ''}<span class="sp-legacy-icon${live && tokenEngine ? ' sp-replace-icon' : ''}">${tc ? `<i class="sp-hxm ${tc}"></i>` : gem(c)}</span>${t}</span></${tag}>`;
     }).join('');
   }
   function drawOpps() {
@@ -451,13 +523,13 @@ function mountSplendor(self, container, ctx) {
       const i = pl.seat, p = P(i), sp = speech[i];
       return `<div data-skin="panel" data-ui-role="panel-player" class="sp-opp${!s.over && s.turn === i ? ' turn' : ''}" data-seat="${i}" style="--pc:${colorOf(i)}">
         <div class="sp-oh"><span class="sp-av" data-av="${i}"></span><b class="sp-on">${nameOf(i)}</b><span data-ui-role="counter-score" class="sp-op">${pointsOf(p)}</span></div>
-        <div class="sp-cols">${cellsHTML(i)}</div>
+        <div class="sp-cols">${cellsHTML(i, false, true)}</div>
         <div class="sp-of"><span>카드 ${p.cards.length}</span><span>예약 ${p.res.length}</span><span>귀족 ${p.nobles.length}</span><span>보석 ${tokTotal(p)}</span></div>
         ${sp ? `<div data-ui-role="bubble-speech" class="sp-say${sp.fresh ? ' pop' : ''}" data-say="${i}">${esc(sp.t)}</div>` : ''}
       </div>`;
     }).join('');
     Object.values(speech).forEach(x => { x.fresh = false; });
-    fillAv(oppBox);
+    fillAv(oppBox);attachTokenSlots(oppBox);
   }
   function drawNobles() {
     nobBox.innerHTML = s.nobles.map(k => nobleHTML(k)).join('') || '<span class="sp-dim">귀족이 모두 떠났어요</span>';
@@ -485,9 +557,9 @@ function mountSplendor(self, container, ctx) {
     bank.innerHTML = [0, 1, 2, 3, 4, 5].map(c => {
       const k = selGemCount(c);
       const tc = artCls('token-' + (c < 5 ? ART_COL[c] : 'y'), 0);
-      return `<button class="sp-tok sp-k${c}${tc ? ' has-art ' + tc + (BAKED ? ' baked' : '') : ''}${k ? ' on' : ''}${s.supply[c] ? '' : ' none'}" data-g="${c}"${can ? '' : ' tabindex="-1"'}>${tc ? '' : gem(c)}<b>${s.supply[c] - k}</b>${k ? `<i class="sp-plus">+${k}</i>` : ''}</button>`;
+      return `<button class="sp-tok sp-k${c}${tc ? ' has-art ' + tc + (BAKED ? ' baked' : '') : ''}${k ? ' on' : ''}${s.supply[c] ? '' : ' none'}" data-g="${c}" aria-label="${GNAME[c]} ${s.supply[c]-k}개${k ? `, 선택 ${k}개` : ''}"${can ? '' : ' tabindex="-1"'}>${tokenEngine ? `<span class="sp-token-slot" data-sp-token-slot="bank-${c}"></span>` : ''}${tc ? '' : gem(c)}<b>${s.supply[c] - k}</b>${k ? `<i class="sp-plus">+${k}</i>` : ''}</button>`;
     }).join('');
-    bank.classList.toggle('live', can);
+    bank.classList.toggle('live', can);attachTokenSlots(bank);
   }
   function srcCard(sc) {
     if (!sc) return null;
@@ -549,10 +621,10 @@ function mountSplendor(self, container, ctx) {
     meBox.setAttribute("data-skin", "panel");
     meBox.innerHTML = `<div class="sp-mh"><span class="sp-av" data-av="${hs}"></span><b>나</b><span data-ui-role="counter-score" class="sp-mp">${pointsOf(p)}<small>점</small></span>
         <span class="sp-mi">${p.nobles.length ? `귀족 ${p.nobles.length}` : ''}</span><span class="sp-mi">카드 ${p.cards.length}</span><span class="sp-mi${tokTotal(p) > 10 ? ' bad' : ''}">보석 ${tokTotal(p)}/10</span></div>
-      <div class="sp-mrow"><div class="sp-cols big">${cellsHTML(hs, true)}</div><div class="sp-mres">${res}</div></div>`;
-    fillAv(meBox);
+      <div class="sp-mrow"><div class="sp-cols big">${cellsHTML(hs, true, true)}</div><div class="sp-mres">${res}</div></div>`;
+    fillAv(meBox);attachTokenSlots(meBox);
   }
-  function draw() { drawTop(); drawOpps(); drawNobles(); drawBoard(); drawBank(); drawDock(); drawMe(); }
+  function draw({animate=false}={}) { drawTop(); drawOpps(); drawNobles(); drawBoard(); drawBank(); drawDock(); drawMe(); return syncTokens(animate); }
 
   // ----- 연출 -----
   function toast(t, cls = '') {
@@ -619,13 +691,13 @@ function mountSplendor(self, container, ctx) {
     sel = { gems: [], card: null };
     const after = s.players.map(pointsOf);
     if (!s.over && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
-    draw();
+    const sdkFlight=draw({animate:true});
     // 기록·소리·대사
     const L = s.last;
     if (phase === 'act') {
-      if (move.t === 'take' || move.t === 'take2') { SFX.take(); gemRects.forEach((r, k) => fly(r, gem(L.g[k], 'sp-flygem'), seat, k * 90, true)); }
+      if (move.t === 'take' || move.t === 'take2') { SFX.take(); if(!sdkFlight)gemRects.forEach((r, k) => fly(r, gem(L.g[k], 'sp-flygem'), seat, k * 90, true)); }
       else if (move.t === 'buy' || move.t === 'buyr') { SFX.buy(); fly(from, html, seat); const c = CARDS[L.id]; if (c.pts) later(() => floatText(seat, `+${c.pts}`), ctx.delay(500)); }
-      else if (move.t === 'res' || move.t === 'resd') { SFX.res(); fly(from, html, seat); if (L.gold) fly(goldRect, gem(5, 'sp-flygem'), seat, 150, true); }
+      else if (move.t === 'res' || move.t === 'resd') { SFX.res(); fly(from, html, seat); if (L.gold&&!sdkFlight) fly(goldRect, gem(5, 'sp-flygem'), seat, 150, true); }
       log(`${nameOf(seat)}: ${lastText(L)}${reason === 'block' ? ' · 견제' : ''}`);
       if (seat !== hs) {
         if (reason === 'block') say(seat, 'block');
@@ -679,13 +751,13 @@ function mountSplendor(self, container, ctx) {
       }
     }
     s = v; sel = { gems: [], card: null }; ov.hidden = true; ov.innerHTML = '';
-    draw();
+    const sdkFlight=draw({animate:consecutive});
     if (consecutive) {
       if (old.phase === 'act' && L) {
         log(`${nameOf(L.seat)}: ${lastText(L)}`);
-        if (L.t === 'take') { SFX.take(); gemRects.forEach((r, k) => fly(r, gem(L.g[k], 'sp-flygem'), L.seat, k * 90, true)); }
+        if (L.t === 'take') { SFX.take(); if(!sdkFlight)gemRects.forEach((r, k) => fly(r, gem(L.g[k], 'sp-flygem'), L.seat, k * 90, true)); }
         if (L.t === 'buy') { SFX.buy(); fly(from, html, L.seat); if (CARDS[L.id].pts) later(() => floatText(L.seat, '+' + CARDS[L.id].pts), ctx.delay(500)); }
-        if (L.t === 'res') { SFX.res(); fly(from, html, L.seat); if (L.gold) fly(goldRect, gem(5, 'sp-flygem'), L.seat, 150, true); }
+        if (L.t === 'res') { SFX.res(); fly(from, html, L.seat); if (L.gold&&!sdkFlight) fly(goldRect, gem(5, 'sp-flygem'), L.seat, 150, true); }
       }
       for (const f of s.fx) {
         if (f.t === 'discard') log(`${nameOf(f.seat)}: ${GNAME[f.c]} 반납`, 'dim');
@@ -820,7 +892,7 @@ function mountSplendor(self, container, ctx) {
   if (!resumed && !guest) ctx.players.forEach((p, i) => { if (!p.human && !p.remote) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
   if (!resumed && !guest && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
   if (s.over) finish(); else loop(true);
-  return { destroy() { dead = true; offs.forEach(f => { try { f(); } catch {} }); window.removeEventListener('resize', fit); timers.forEach(clearTimeout); timers.clear(); } };
+  return { destroy() { dead = true; disableTokens(); offs.forEach(f => { try { f(); } catch {} }); window.removeEventListener('resize', fit); timers.forEach(clearTimeout); timers.clear(); } };
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -1137,4 +1209,23 @@ const CSS = `
  [data-ui-theme] .g-splendor .sp-msg[data-ui-role]:not(#_):not(#_){padding:2px;border-width:2px}
 }
 ${PC_CSS}
+
+/* Optional shared token SDK: stable visual anchors, original native controls/counts. */
+.g-splendor .sp-token-slot{display:none}
+.g-splendor .sp-legacy-icon{display:contents}
+.g-splendor.sp-token-live .sp-tok>.sp-token-slot{display:block;position:absolute;inset:0;pointer-events:none}
+.g-splendor.sp-token-live .sp-tok{background:none;border-color:transparent;box-shadow:none}
+.g-splendor.sp-token-live .sp-tok.on{box-shadow:0 0 0 2px var(--acc),0 0 10px #e7c15d99}
+.g-splendor.sp-token-live .sp-tok>.sp-gem{position:relative;z-index:1;pointer-events:none}
+.g-splendor.sp-token-live .sp-tok>b,.g-splendor.sp-token-live .sp-plus{z-index:2}
+.g-splendor.sp-token-live .sp-ct>.sp-token-slot{display:inline-block;position:relative;width:12px;height:12px;flex:none;pointer-events:none}
+.g-splendor.sp-token-live .sp-cols.big .sp-ct>.sp-token-slot{width:15px;height:15px}
+.g-splendor.sp-token-live .sp-ct>.sp-replace-icon{display:none}
+.g-splendor .sp-token-anchor{display:block;width:100%;height:100%;pointer-events:none}
+.g-splendor .sp-token-anchor .ba-token:not(g),.g-splendor .sp-token-anchor .ba-token-piece:not(g),.g-splendor .sp-token-anchor .ba-token-visual:not(g){width:100%;height:100%;min-width:0;min-height:0;display:block}
+.g-splendor .sp-token-anchor .ba-token-piece:not(g){inset:0}
+.g-splendor .sp-token-anchor .ba-token-fallback{font-size:0}
+.g-splendor .sp-token-anchor .ba-token-count,.g-splendor .sp-token-anchor .ba-token-owner{display:none}
+.g-splendor .sp-token-anchor .ba-token--empty .ba-token-piece{opacity:.7}
+
 `;
