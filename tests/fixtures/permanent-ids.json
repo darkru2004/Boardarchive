@@ -35,7 +35,8 @@
   "ticket-to-ride",
   "bohnanza",
   "azul",
-  "mint-delivery"
+  "mint-delivery",
+  "labyrinth"
  ],
  "characters": [
   "rapi",
@@ -1136,6 +1137,7 @@
   "ticket-to-ride": 1,
   "bohnanza": 1,
   "azul": 2,
-  "mint-delivery": 1
+  "mint-delivery": 1,
+  "labyrinth": 1
  }
 }
