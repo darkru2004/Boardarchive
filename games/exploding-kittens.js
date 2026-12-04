@@ -375,7 +375,7 @@ function mountEK(self, container, ctx) {
   const artCls = id => { const t = typeOf(id), k = art[t]; return k ? ` has-art ek-a-${t}-${(numOf(id) - 1) % k}` : ''; };
 
   const stage5Css="\n/* CLASSIC stage 5: game-scoped layout guards; card artwork stays independent. */\n[data-ui-theme] .g-exploding-kittens [data-ui-role][hidden]{display:none!important}\n[data-ui-theme] .g-exploding-kittens .ek-av[data-ui-role]{position:relative;display:grid;place-items:center;box-sizing:border-box;flex:none;border-radius:50%;padding:4px;overflow:visible;aspect-ratio:1}\n[data-ui-theme] .g-exploding-kittens .ek-av[data-ui-role]>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0!important;border-radius:50%;overflow:hidden}\n[data-ui-theme] .g-exploding-kittens .ek-table[data-ui-role]:not(#_):not(#_){min-width:0;max-width:100%;isolation:auto}\n[data-ui-theme] .g-exploding-kittens [data-ui-role=\"panel-player\"]:not(#_):not(#_){min-width:0;isolation:auto}\n[data-ui-theme] .g-exploding-kittens [data-ui-role=\"counter-score\"]:not(#_):not(#_),[data-ui-theme] .g-exploding-kittens [data-ui-role=\"counter-resource\"]:not(#_):not(#_){padding:3px 6px;min-height:24px;max-width:100%;font-variant-numeric:tabular-nums}\n[data-ui-theme] .g-exploding-kittens [data-ui-role^=\"button-\"]:not(#_):not(#_){padding:5px 9px;min-height:44px;max-width:100%}\n[data-ui-theme] .g-exploding-kittens [data-ui-role=\"panel-modal\"]:not(#_):not(#_){max-width:100%;overflow:auto}\n[data-ui-theme] .g-exploding-kittens .ek-opp.on[data-ui-role],[data-ui-theme] .g-exploding-kittens .ek-handbox.on[data-ui-role]{outline:2px solid var(--acc);outline-offset:-2px}\n[data-ui-theme] .g-exploding-kittens .ek-say[data-ui-role]:not(#_):not(#_){position:absolute;left:6px;right:6px;top:calc(100% + 4px);z-index:6;color:var(--uik-light);padding:5px 7px;pointer-events:auto}\n[data-ui-theme] .g-exploding-kittens .ek-say[data-ui-role]::before{display:none}\n[data-ui-theme] .g-exploding-kittens .ek-tools{flex-wrap:wrap;min-width:0}\n[data-ui-theme] .g-exploding-kittens .ek-hh{flex-wrap:wrap;min-width:0}\n@media(max-width:599px){[data-ui-theme] .g-exploding-kittens .ek-opp[data-ui-role]:not(#_):not(#_){padding:4px;gap:4px}[data-ui-theme] .g-exploding-kittens .ek-av[data-ui-role]{width:30px;height:30px;padding:3px}[data-ui-theme] .g-exploding-kittens .ek-tools [data-ui-role^=\"button-\"]:not(#_):not(#_){font-size:12px;padding:4px 6px}[data-ui-theme] .g-exploding-kittens .ek-table[data-ui-role]:not(#_):not(#_){padding:6px}}\n";
-  container.innerHTML = `<style>${CSS}${UI_COMIC}${stage5Css}${artCss}</style>
+  container.innerHTML = `<style>${CSS}${UI_COMIC}${stage5Css}${artCss}${MOBILE_PORTRAIT_CSS}</style>
     <div class="g-exploding-kittens${art.bg ? ' ek-a-bg-0 has-bg' : ''}" style="--acc:${th.accent || '#f0b36a'};--tb:${th.table || '#5a2e24'};--tb2:${th.table2 || '#2e1612'}">
       <div class="ek-top"><span class="ek-pill"></span><span class="ek-tb"><button data-ui-role="button-secondary" data-skin="button" data-a="log">기록</button><button data-ui-role="button-secondary" data-skin="button" data-a="rules">규칙</button></span></div>
       <div class="ek-opps"></div>
@@ -863,4 +863,23 @@ const CSS = `
   .g-exploding-kittens .ek-oi b{font-size:16px}.g-exploding-kittens .ek-oc{font-size:14px}.g-exploding-kittens .ek-table{gap:30px;padding:16px 40px}
   .g-exploding-kittens .ek-mid p{font-size:16px}.g-exploding-kittens .ek-hi b{font-size:16px}.g-exploding-kittens .ek-hi small{font-size:13px}}
 @media (orientation:landscape) and (max-height:560px){.g-exploding-kittens{min-height:0;--cw:clamp(54px,9vw,80px);gap:5px}.g-exploding-kittens .ek-pile{--cw:clamp(50px,8vw,74px)}.g-exploding-kittens .ek-hand{padding-top:5px}}
+`;
+
+// MOBILE UI RESET stage 4: native portrait layout only.
+const MOBILE_PORTRAIT_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.g-exploding-kittens.g-exploding-kittens{--cw:clamp(70px,21vw,96px);height:auto;min-height:calc(100dvh - 12px - env(safe-area-inset-bottom) - env(safe-area-inset-top));padding:5px;gap:5px;overflow:visible}
+.g-exploding-kittens.g-exploding-kittens .ek-top{order:0;padding-right:43px;min-height:36px;gap:4px}
+.g-exploding-kittens.g-exploding-kittens .ek-opps{order:1;gap:4px}
+.g-exploding-kittens.g-exploding-kittens .ek-opp{padding:4px!important;gap:4px;flex-wrap:wrap}
+.g-exploding-kittens.g-exploding-kittens .ek-av{width:30px!important;height:30px!important}
+.g-exploding-kittens.g-exploding-kittens .ek-say{pointer-events:none!important;max-height:4.2em;overflow:hidden;z-index:20!important}
+.g-exploding-kittens.g-exploding-kittens .ek-table{order:2;flex:1 0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:5px;padding:6px!important}
+.g-exploding-kittens.g-exploding-kittens .ek-mid{grid-column:1/-1;grid-row:2;width:100%;padding:5px}
+.g-exploding-kittens.g-exploding-kittens .ek-pile{--cw:clamp(85px,min(29vw,14dvh),126px)}
+.g-exploding-kittens.g-exploding-kittens .ek-handbox{order:3;padding:5px!important;gap:4px}
+.g-exploding-kittens.g-exploding-kittens .ek-hand{gap:4px;padding:5px 2px}
+.g-exploding-kittens.g-exploding-kittens .ek-tools button{min-height:44px}
+.g-exploding-kittens.g-exploding-kittens .ek-ov{position:fixed;inset:0;z-index:120}
+}
 `;
