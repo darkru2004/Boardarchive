@@ -66,7 +66,7 @@ export function resolveDesign(raw,gameId,{legacyPrefs}={}){
   const legacyUiTheme=id?legacyThemeFor(legacyPrefs,id):null;
   return freeze({schemaVersion:null,mode:'legacy',gameId:id,legacyUiTheme,components:Object.fromEntries(THEME_COMPONENTS.map(k=>[k,{enabled:false,themeId:null,requested:null,source:'legacy-delegated',scope:null}]))});
  }
- const components=Object.fromEntries(THEME_COMPONENTS.map(k=>[k,choice(p,id,k)]));
+ const components=Object.fromEntries(THEME_COMPONENTS.map(k=>[k,id?choice(p,id,k):{enabled:false,themeId:null,requested:null,source:'invalid-game',scope:null}]));
  return freeze({schemaVersion:THEME_SPEC_VERSION,mode:'v2',gameId:id,components});
 }
 export function profileFor(design,component){
