@@ -754,7 +754,7 @@ const game = {
         }
       }
       boardBox.innerHTML = boardSvg(b, humanSeat, { play: true, tap: legal.length > 0, hl, ghost, fresh: s.last && s.last.seat === humanSeat && s.last.kind === 'place' ? s.last.cells : null });
-      q('.kd-mscore').textContent = `${now.total}점`;
+      const scoreNode=q('.kd-mscore');if(ctx.numberMotion)ctx.numberMotion.bind(scoreNode,'kd-my-score',now.total,{tier:'hero',semanticRole:'score-total',size:20,minDigits:3,suffix:'점',animate:false});else scoreNode.textContent=`${now.total}점`;
       q('.kd-mine').classList.toggle('turn', mine);
       // 조작 영역
       dock.replaceChildren();
@@ -901,7 +901,7 @@ const game = {
     function kingdomPanel(seat, title) {
       const d = scoreBoard(s.boards[seat], s.size, s.opts), box = el('div', 'kd-kp');
       const hd = el('div', 'kd-kh'); const av = el('span', 'kd-av'); av.style.setProperty('--pc', colorOf(seat)); av.append(ctx.avatar(seat, 'css'));
-      hd.append(av, el('b', '', title || `${nameOf(seat)}의 왕국`), el('span', 'kd-kt', `${d.total}점`));
+      const total=el('span','kd-kt',`${d.total}점`);ctx.numberMotion?.bind(total,'kd-view-score-'+seat,d.total,{tier:'hero',semanticRole:'score-total',size:20,minDigits:3,suffix:'점',animate:false});hd.append(av,el('b','',title||`${nameOf(seat)}의 왕국`),total);
       const bd = el('div', 'kd-kb'); bd.innerHTML = boardSvg(s.boards[seat], seat, {});
       const list = el('div', 'kd-kl');
       d.terrs.filter(t => t.pts > 0).forEach(t => { const r = el('div', 'kd-kr'); r.innerHTML = `<svg viewBox="0 0 100 100"><use href="#kd-c${t.t}0" width="100" height="100"/></svg><span>${TNAME[t.t]} ${t.size}칸 × 왕관 ${t.crowns}</span><b>${t.pts}</b>`; list.append(r); });
