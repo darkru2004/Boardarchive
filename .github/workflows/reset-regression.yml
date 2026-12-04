@@ -1,0 +1,42 @@
+name: Archive reset regression
+on:
+  push:
+    branches: ['maintenance/reset-stage2-presentation']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Native module and rules regression
+        run: node --experimental-default-type=module --test tests/*.test.mjs tests/*.rules.mjs
+      - name: Verify production build manifest
+        run: node tools/build.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-precache
+          path: precache.json
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser harness
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/google-chrome ]; then sudo ln -s "$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')" /usr/bin/google-chrome; fi
+      - name: Browser regression
+        env:
+          BT_DEBUG: '1'
+          SHOTS: /tmp/archive-shots
+        run: python tests/browser.test.py
