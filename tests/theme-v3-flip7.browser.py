@@ -119,6 +119,25 @@ try:
         assert page.locator('[data-ui-theme]').count()>0
         report.append({'mode':'legacy-speech','speechDrift':speech_geometry()})
         leave()
+        # Actual speech timers on the real game mount, independent of bot moves.
+        page.goto(f'http://127.0.0.1:{srv.server_port}/precache.json')
+        page.set_content('<meta name="viewport" content="width=device-width, initial-scale=1"><main id="fixture"></main>')
+        page.evaluate("""async () => {
+            const {default:game}=await import('/games/flip7.js');
+            const {makeRng}=await import('/core/rng.js');
+            const players=Array.from({length:4},(_,seat)=>({seat,human:seat===0,characterId:'test-'+seat,name:seat?'캐릭터 '+seat:'나',initial:'A',color:'#547267'}));
+            window.fixture=game.mount(document.querySelector('#fixture'),{players,rng:makeRng(1),art:()=>[],say:()=> '긴 인사말입니다. '.repeat(20),readMs:()=>1600,delay:()=>60000,autosave:()=>{}});
+        }""")
+        page.click('.g-flip7 [data-mode=base]')
+        page.wait_for_selector('.f7-floating-speech:not([hidden])')
+        snap="""() => [...document.querySelectorAll('.f7-seat,.f7-middle,.f7-pile,.f7-last,.f7-actionwrap,.f7-log')].map(e=>{const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height]})"""
+        before=page.evaluate(snap)
+        page.wait_for_selector('.f7-floating-speech',state='hidden',timeout=5000)
+        after=page.evaluate(snap)
+        assert before==after,(before,after)
+        assert page.locator('.f7-history').inner_text().count('긴 인사말입니다.')>0
+        page.evaluate('window.fixture.destroy()')
+        report.append({'mode':'actual-speech-expiry','speechDrift':0})
         assert not errors,errors
         with open('/tmp/theme-v3-flip7/report.json','w') as f:json.dump(report,f,ensure_ascii=False,indent=2)
         print('V3 actual Flip7: 2 themes x 5 viewports, 2 expansion modes, live legal moves and settlements, old host fallback, settings unchanged passed')
