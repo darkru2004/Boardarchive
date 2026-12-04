@@ -26,10 +26,19 @@ try:
               check(qa('.oh-opp').length===n-1,'opponents always summarized');
               check(!q('[data-view]'),'no separate opponent view');
               check(qa('.oh-column').length===3,'own gardens');
+              const fixed={};const dims=el=>{const r=el.getBoundingClientRect();return [r.width,r.height,r.top]};const near=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<=1.5);
               const click=async el=>{check(!!el&&!el.disabled,'valid control');el.click();await tick();};
               for(let turn=0;turn<15;turn++){
                 const cards=qa('.oh-hand button.ba-card-hand-item');
                 check(cards.length===10-(turn%5)*2,'hand count');
+                const handSize=dims(cards[0]).slice(0,2),boardSize=dims(q('.oh-gardens')),handBox=dims(q('.oh-hand'));
+                if(!fixed.hand){fixed.hand=handSize;fixed.board=boardSize;fixed.box=handBox;}
+                check(near(handSize,fixed.hand),'hand frame size fixed across turns');
+                check(near(boardSize,fixed.board),'garden panel fixed across turns');
+                check(near(handBox,fixed.box),'hand panel fixed across turns');
+                check(cards.every(e=>Math.abs(e.getBoundingClientRect().top-cards[0].getBoundingClientRect().top)<1),'single row');
+                if(cards.length===10){check(cards[1].getBoundingClientRect().left-cards[0].getBoundingClientRect().left<handSize[0],'hand overlap');}
+                for(const card of cards){const r=card.getBoundingClientRect(),hit=document.elementFromPoint(r.left+8,r.top+r.height*.5);check(hit?.closest('.ba-card-hand-item')===card,'all cards touchable');}
                 check(q('.oh-hand .ba-card-hand').scrollWidth<=q('.oh-hand .ba-card-hand').clientWidth+2,'hand width');
                 check(q('.oh-hand .ba-card-hand').scrollHeight<=q('.oh-hand .ba-card-hand').clientHeight+2,'hand height');
                 const before=q('.ohanami-v2').getBoundingClientRect();
@@ -38,8 +47,12 @@ try:
                 const selected=cards.slice(0,2).map(x=>x.dataset.handId);
                 await click(cards[0]);check(cards[0].getAttribute('aria-pressed')==='true','aria selection');check(cards[0].classList.contains('ba-card-hand-selected')&&cards[0].dataset.ohOrder==='✓1','visual selected');
                 await click(cards[1]);check(qa('.ba-card-hand-selected').length===2,'two selections');
+                check(near(dims(cards[0]).slice(0,2),fixed.hand),'selection preserves size');
                 await click(q('[data-pick]'));
+                check(near(dims(q('.oh-gardens')),fixed.board),'placement controls do not resize garden');
+                check(near(dims(q('.oh-hand .ba-card-hand-item')).slice(0,2),fixed.hand),'placement cards retain size');
                 const start=calls.length;
+                for(const card of qa('.oh-pile-slot')){const size=dims(card).slice(0,2);if(!fixed.gardenCard)fixed.gardenCard=size;check(near(size,fixed.gardenCard),'garden card size fixed');}
                 for(let k=0;k<2;k++){const dest=q('.oh-dest:not([disabled]):not([hidden])');await click(dest??q('[data-discard]'));}
                 const emitted=calls.slice(start).filter(c=>c.name==='play');
                 check(emitted.every(c=>selected.includes(c.to)),'only newly placed cards animate');
