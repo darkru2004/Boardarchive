@@ -23,6 +23,8 @@ import { netGame, maxNetGuests, openHostRoom, openJoin } from './netui.js';
 import {openOnlineHost,openOnlineJoin} from './online-ui.js';
 import {onlineGuestLimit} from '../core/online-lobby.js';
 import {getAptitude, aptitudePanel} from './aptitudeview.js';
+import {characterExperience} from '../core/mastery.js';
+import {masteryPanel} from './masteryview.js';
 
 export const BACKUP_NUDGE_EVERY = 10;
 const top = (title, sub, recHtml) => {
@@ -240,12 +242,12 @@ async function resumeNote(app, entry, holder, setupBox) {
 // ================= 도감: 캐릭터 셀렉트 =================
 export async function dexView(app, root) {
   const [recs, aptitude] = await Promise.all([listRecords(app.storage), getAptitude(app)]);
-  const cs = characterStats(recs);
-  const met = app.characters.filter(c => cs[c.id]).length;
+  const profiles = characterExperience(recs, app.characters);
+  const met = app.characters.filter(c => profiles[c.id].played > 0).length;
   root.append(top('캐릭터 도감', 'BOARD GAME CLUB', `<b>${met}</b> / ${app.characters.length}<br>MET`));
   if (!app.characters.length) { root.append(h('div', { class: 'paper' }, '캐릭터 데이터가 없습니다.')); return; }
   const sel = app.characters.find(c => c.id === app.dexSel) || app.characters[0];
-  const st = cs[sel.id];
+  const profile = profiles[sel.id];
   const rank = sel.traits.skill >= 9 ? 'S' : sel.traits.skill >= 7 ? 'A' : 'B';
   const rivals = sel.relations.filter(r => r.type === 'rival').map(r => app.lookup(r.id).name.split(' ').pop());
   const line = (sel.lines.win || sel.lines.start || [])[0];
@@ -264,7 +266,7 @@ export async function dexView(app, root) {
       h('div', { class: 'pic' }, heroAv, app.portraits.has(sel.id) ? null : h('span', { class: 'lbl' }, 'PORTRAIT')),
       h('div', { class: 'ttl' }, sel.name), h('div', { class: 'meta' }, TARGET_LABELS[sel.traits.targetMode])),
     h('div', { class: 'paper sheet' }, h('h4', {}, sel.name),
-      h('div', { class: 'rk' }, st ? `rank ${rank} · ${st.met}전 · 내가 ${st.myWins}승 ${st.myLosses}패` : `rank ${rank} · 미대면`),
+      h('div', { class: 'rk' }, `기본 실력 ${rank} · ${profile.played}전 · ${profile.experience.label}`),
       ...TRAIT_KEYS.map(k => h('div', { class: 'stat' }, h('b', {}, TRAIT_LABELS[k]), h('div', {}, h('i', { style: `width:${sel.traits[k] * 10}%` }))))),
     line ? h('div', { class: 'paper taped quote' }, line, h('em', {}, sel.lines.win ? '이겼을 때' : '시작할 때')) : null,
     ornament(80, 'left:44%;top:300px'), ...bubbles([['82%', '70px', 14], ['87%', '52px', 8], ['4%', '300px', 10]])));
@@ -273,7 +275,8 @@ export async function dexView(app, root) {
     app.portraits.has(sel.id) ? h('button', { class: 'btn small', onclick: async () => { await app.storage.del('portraits', sel.id); app.portraits.delete(sel.id); toast('초상화를 지웠어요'); app.render(); } }, '지우기') : null, input));
   root.append(h('div', { class: 'thumbs', style: 'background:#00000026;padding:14px 8px 10px' }, ...app.characters.map(c =>
     h('button', { class: 'th dex' + (c.id === sel.id ? ' on' : ''), 'data-id': c.id, onclick: () => { app.dexSel = c.id; app.render(); } },
-      avatar(app, c.id, 62), c.name.split(' ').pop(), h('small', {}, c.status === 'retired' ? '퇴역' : cs[c.id] ? `${cs[c.id].met}판` : '미대면')))));
+      avatar(app, c.id, 62), c.name.split(' ').pop(), h('small', {}, c.status === 'retired' ? '퇴역' : profiles[c.id].played ? `${profiles[c.id].played}전 · ${profiles[c.id].experience.label}` : '미대면')))));
+  root.append(masteryPanel(app, profile));
   root.append(aptitudePanel(app, sel.id, aptitude));
   root.append(h('p', { class: 'muted', style: 'margin:12px 4px' }, '초상화는 이 기기에 저장되고 백업 파일에 함께 담깁니다.'));
 }
