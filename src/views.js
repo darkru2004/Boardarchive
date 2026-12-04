@@ -418,11 +418,11 @@ export async function settingsView(app, root) {
    const mode=h('select',{id:'fontAutoMode',onchange:async e=>{await saveFontMode(app.storage,e.target.value);await reloadPrefs();drawFonts();toast('자동 폰트 모드를 저장했어요')}},
     h('option',{value:'auto',selected:autoFontEnabled(fprefs)},'자동 추천 (기본)'),h('option',{value:'original',selected:!autoFontEnabled(fprefs)},'기존 게임 서체 유지'));
    controls.replaceChildren(h('label',{},'기본 폰트 정책',mode),h('div',{style:'margin-top:8px'},h('label',{},'적용 범위',select)),
-    h('div',{class:'muted',style:'margin:6px 0'},theme?'자동 추천: '+FONT_PROFILES[theme].label:fontScope===ALBUM_ID?'앨범은 독립 설정':'전체 공통 사용자 지정'),
+    h('div',{class:'muted',style:'margin:6px 0'},theme?'자동 추천: '+FONT_PROFILES[theme].label:fontScope===ALBUM_ID?'앨범은 독립 설정':'전체 공통 사용자 지정 · 클래식 예시 미리보기'),
     h('div',{class:'row',style:'gap:8px;align-items:flex-start'},h('label',{class:'grow'},'본문·대사',field('body')),h('label',{class:'grow'},'제목·강조 숫자',field('title'))),
     h('small',{},'개별 지정 > 테마 지정 > 전체 공통 > 자동 추천. 이미 지정한 폰트는 유지됩니다.'));
    const seq=++previewSeq,temp=document.createElement('div');
-   applyFonts(app,fontScope===FONT_ALL?fontThemeScope('classic'):fontScope,temp,fprefs).then(()=>{if(seq!==previewSeq)return;for(const k of ['--fk','--fd','--ufk','--ufd']){const v=temp.style.getPropertyValue(k);if(v)sample.style.setProperty(k,v);else sample.style.removeProperty(k)}}).catch(()=>{});
+   applyFonts(app,fontScope===FONT_ALL?fontThemeScope('classic'):fontScope,temp,fontScope===FONT_ALL?{...fprefs,[fontThemeScope('classic')]:{}}:fprefs).then(()=>{if(seq!==previewSeq)return;for(const k of ['--fk','--fd','--ufk','--ufd']){const v=temp.style.getPropertyValue(k);if(v)sample.style.setProperty(k,v);else sample.style.removeProperty(k)}}).catch(()=>{});
   };
   const library=h('details',{style:'margin-top:10px'},h('summary',{},'직접 올린 폰트 관리 · '+fonts.length+'개'),
    ...fonts.map(f=>h('div',{class:'row','data-f':f.id,style:'gap:6px;align-items:center;padding:4px 0'},h('div',{class:'grow'},f.name,h('small',{style:'margin-left:6px'},(f.size/1048576).toFixed(1)+'MB')),h('button',{class:'btn small',onclick:async()=>{await deleteFont(app.storage,f.id);forgetFace(f.id);await applyAlbumFonts(app);toast('폰트를 지웠어요');app.render()}},'지우기'))));

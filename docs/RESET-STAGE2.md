@@ -25,3 +25,8 @@ Six targeted tests executed against actual module bodies in V8 (ESM imports adap
 - Existing per-game uploaded settings > theme > common > automatic; album independent. Original mode opt-out. One scope preview; no eager loading of full font library. Backup includes settings-only font preferences.
 - Legacy skin control collapsed under advanced; no user data deleted. UI LAB is the primary shared UI tool.
 - Six font tests passed in V8 (actual module bodies with mock FontFace/DOM); syntax checks passed. Native/browser/phone and full suite still pending. No main merge.
+
+## Sound and regression follow-up
+- Pin common decoded audio and cache at most three game scopes; share concurrent decode and invalidate stale results. Stored sound assets are untouched. Playback start failure releases active counter and voice ducking; pending voice timer cancelled on completion.
+- Preserve settings-only font preferences in common asset export as well as image backup. Update old browser selectors for scope-based font/advanced skin UI. Legacy skin browser scenario explicitly opts out of shared UI to test old skins; old UI unit expectations now reflect the already shipped CLASSIC AUTO policy, and migrated skin isolation has a separate assertion.
+- Four sound scope cache tests and four focused UI policy/scope tests passed in V8 using actual code (mock DOM); browser tests adapted, not executed. Native full regression and device performance remain release gates.

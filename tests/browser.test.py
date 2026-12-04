@@ -666,13 +666,16 @@ try:
         def fonts_ui():
             ttf = "/usr/share/fonts/truetype/dejavu/DejaVuSans-ExtraLight.ttf"
             p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#fontsCard")
-            p4.set_input_files("#fontFile", ttf); p4.wait_for_selector("#fontsCard [data-f]")
+            p4.set_input_files("#fontFile", ttf); p4.wait_for_selector("#fontsCard [data-f]", state="attached")
             badf = os.path.join(tempfile.mkdtemp(), "broken.ttf"); open(badf, "wb").write(b"not a font")
             p4.set_input_files("#fontFile", badf); p4.wait_for_selector("text=읽을 수 없는 폰트")
             assert p4.locator("#fontsCard [data-f]").count() == 1, "깨진 폰트가 저장됨"
             fid = p4.get_attribute("#fontsCard [data-f]", "data-f")
-            p4.select_option("#fontsCard [data-fg=splendor] select[data-slot=body]", fid)
-            p4.select_option("#fontsCard [data-fg=_album] select[data-slot=title]", fid)
+            p4.select_option("#fontScope", "splendor")
+            p4.select_option("#fontsCard select[data-slot=body]", fid)
+            p4.wait_for_function("(async()=> (await window.__ba.storage.get('settings','fontPrefs'))?.splendor?.body === document.querySelector('#fontsCard select[data-slot=body]').value)()")
+            p4.select_option("#fontScope", "_album")
+            p4.select_option("#fontsCard select[data-slot=title]", fid)
             p4.wait_for_function("getComputedStyle(document.documentElement).getPropertyValue('--fd').includes('baf-')")
             p4.goto(BASE + "?fast=1"); p4.wait_for_selector(".gcard[data-id=splendor]"); p4.click(".gcard[data-id=splendor]")
             p4.wait_for_selector("#setup .seat"); p4.click("#btnStart"); p4.wait_for_selector(".g-splendor .sp-dock.mine", timeout=30000)
@@ -686,32 +689,34 @@ try:
             with p4.expect_download() as dl: p4.click("#btnExportImages")
             o = json.loads(open(dl.value.path(), encoding="utf-8").read()); assert fid in o["data"]["fonts"]["fonts"] and o["data"]["fonts"]["prefs"]["splendor"]["body"] == fid
             p4.click("#settabs [data-st=deco]")
-            p4.click("#fontsCard [data-f] .btn"); p4.wait_for_function("!document.querySelector('#fontsCard [data-f]')")
+            p4.click("#fontsCard details summary"); p4.click("#fontsCard [data-f] .btn"); p4.wait_for_function("!document.querySelector('#fontsCard [data-f]')")
             prefs = p4.evaluate("window.__ba.storage.get('settings','fontPrefs')"); assert not prefs or not prefs.get("splendor"), prefs
             assert not p4.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--fd').includes('baf-')"), "앨범 폰트가 안 풀림"
         check("폰트", "폰트 파일을 올리면 저장되고(깨진 파일은 거부), 게임·앨범에 따로 적용되며 백업에 들어가고, 지우면 선택도 함께 풀린다", fonts_ui)
         def skin_ui():
-            p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#skinCard")
+            p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.click("#legacySkinSettings > summary"); p4.wait_for_selector("#skinCard")
             p4.set_input_files("#skinCard [data-f=screen]", "/tmp/frame-test.png"); p4.wait_for_selector("#skinCard [data-slot=screen] .skprev")
             p4.set_input_files("#skinCard [data-f=panel]", "/tmp/frame-test.png"); p4.wait_for_selector("#skinCard [data-slot=panel] .skprev")
             p4.fill("#skinCard [data-slot=screen] input[data-n=d]", "30"); p4.dispatch_event("#skinCard [data-slot=screen] input[data-n=d]", "change")
             p4.wait_for_function("window.__ba.skinRecs.get('skin:all:screen').d === 30")
             p4.select_option("#skinScope", "splendor"); p4.set_input_files("#skinCard [data-f=button]", "/tmp/frame-test.png"); p4.wait_for_selector("#skinCard [data-slot=button] input[data-n=slice]")
+            p4.evaluate("window.__ba.storage.put('settings','uiKitPrefs',{default:'auto',games:{splendor:'off'}})")
             p4.goto(BASE + "?fast=1"); p4.wait_for_selector(".gcard[data-id=splendor]"); p4.click(".gcard[data-id=splendor]")
             p4.wait_for_selector("#setup .seat"); p4.click("#btnStart"); p4.wait_for_selector(".g-splendor .sp-dock.mine", timeout=30000)
             r = p4.evaluate("(()=>{const e=document.querySelector('.g-splendor').parentElement;const c=getComputedStyle(e);return [e.getAttribute('data-skin'),c.borderImageSource.slice(0,20),c.borderTopWidth,e.style.getPropertyValue('--sk-button')?'btn':'no',e.style.getPropertyValue('--sk-panel')?'panel':'no']})()")
             assert r[0] == "screen" and r[1].startswith("url(") and r[2] == "30px" and r[3] == "btn" and r[4] == "panel", r
             p4.click(".gmenu .gm"); p4.click(".gmenu .gp button:last-child"); p4.click(".gmenu .gp button:last-child"); p4.wait_for_selector(".gcard[data-id=splendor]")
-            p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#skinCard")
+            p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.click("#legacySkinSettings > summary"); p4.wait_for_selector("#skinCard")
             p4.click("#settabs [data-st=data]")
             with p4.expect_download() as dl: p4.click("#btnExportImages")
             o = json.loads(open(dl.value.path(), encoding="utf-8").read()); assert "skin:all:screen" in o["data"]["portraits"] and o["data"]["portraits"]["skin:all:screen"]["d"] == 30
             p4.click("#settabs [data-st=deco]"); p4.select_option("#skinScope", "all")
             for sl in ("screen", "panel"): p4.click(f"#skinCard [data-slot={sl}] .btn:has-text('지우기')"); p4.wait_for_selector(f"#skinCard [data-slot={sl}] .skprev", state="detached")
             p4.select_option("#skinScope", "splendor"); p4.click("#skinCard [data-slot=button] .btn:has-text('지우기')"); p4.wait_for_function("!window.__ba.skinRecs.has('skin:splendor:button')")
+            p4.evaluate("window.__ba.storage.put('settings','uiKitPrefs',{default:'auto',games:{}})")
         check("UI 틀", "틀 그림을 올리면 공용·게임별로 저장되고 게임 화면에 씌워지며 백업에 들어가고, 지우면 원래 모양으로 돌아간다", skin_ui)
         def skin_ad():
-            p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#skinCard")
+            p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.click("#legacySkinSettings > summary"); p4.wait_for_selector("#skinCard")
             p4.select_option("#skinScope", "agentdecker")
             for sl in ("panel", "button", "card", "bar", "button-down"): p4.set_input_files(f"#skinCard [data-f={sl}]", "/tmp/frame-test.png"); p4.wait_for_selector(f"#skinCard [data-slot={sl}] .skprev")
             p4.goto(BASE + "?fast=1"); p4.wait_for_selector(".gcard[data-id=agentdecker]"); p4.click(".gcard[data-id=agentdecker]")
@@ -720,7 +725,7 @@ try:
             assert all(r), r
             assert 'button-down' in p4.evaluate("document.querySelector('.g-ad').parentElement.getAttribute('data-skins')") and p4.evaluate("getComputedStyle(document.querySelector('.g-ad .ad-end')).backgroundColor") == 'rgba(0, 0, 0, 0)', '버튼 배경이 안 꺼짐'
             leave(p4); p4.wait_for_selector(".gcard[data-id=agentdecker]")
-            p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#skinCard"); p4.select_option("#skinScope", "agentdecker")
+            p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.click("#legacySkinSettings > summary"); p4.wait_for_selector("#skinCard"); p4.select_option("#skinScope", "agentdecker")
             for sl in ("button-down", "panel", "button", "card", "bar"): p4.click(f"#skinCard [data-slot={sl}] .btn:has-text('지우기')"); p4.wait_for_selector(f"#skinCard [data-slot={sl}] .skprev", state="detached")
             p4.goto(BASE + "?fast=1"); p4.click(".gcard[data-id=agentdecker]"); p4.wait_for_selector("#setup"); p4.click("#btnStart"); p4.wait_for_selector(".g-ad .ad-end", timeout=30000)
             assert not p4.evaluate("getComputedStyle(document.querySelector('.g-ad .ad-gm')).borderImageSource.startsWith('url(')"), "지웠는데 틀이 남음"
