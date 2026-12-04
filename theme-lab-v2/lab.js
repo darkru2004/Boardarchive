@@ -24,7 +24,7 @@ function makeFixture(parent,{theme,overrides={},width=null,full=false,canvas=fal
  const used=new Set([...root.querySelectorAll('[data-ui-role]')].map(n=>n.dataset.uiRole));['avatar-frame','avatar-active','avatar-inactive','bubble-speech','bubble-thought'].forEach(k=>used.add(k));
  for(const id of full?ROLE_IDS.filter(k=>!used.has(k)):[]){const el=document.createElement('div');el.dataset.uiRole=id;el.dataset.geom='';el.className='role-name';el.textContent=id;extras.append(el)}
  extras.hidden=!full;
- for(const id of full?ICONS:['home','settings','sound-on','help']){const el=createThemeIcon(document,id,id);el.dataset.geom='';icons.append(el)}
+ for(const id of full?ICONS:['icon-home','icon-settings','icon-sound-on','icon-help']){const el=createThemeIcon(document,id,id);el.dataset.geom='';icons.append(el)}
  const pending=[];const localPool={acquire(...args){const lease=pool.acquire(...args);pending.push(lease.ready);return lease},stats:pool.stats};
  const adapter=createThemeAdapter({app,gameId,prefs:prefs(theme,overrides),root,fontPrefs:{},pool:localPool,builtins:art?undefined:{},observe:false});
  const media=createThemeMediaAdapter({design:adapter.design,app,presentationAdapter:adapter,pool:localPool});

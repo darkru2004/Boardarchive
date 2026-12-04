@@ -1,7 +1,7 @@
 name: Theme V2 isolated lab regression
 on:
   push:
-    branches: ['theme/v2-stage6-lab']
+    branches: ['theme/v2-stage6-lab', 'theme/v2-stage7-migration']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --experimental-default-type=module --test tests/theme-engine.test.mjs tests/theme-adapter.test.mjs tests/theme-media-adapter.test.mjs
+      - run: node --experimental-default-type=module --test tests/theme-engine.test.mjs tests/theme-adapter.test.mjs tests/theme-media-adapter.test.mjs tests/theme-migration.test.mjs
       - run: node --experimental-default-type=module --check theme-lab-v2/lab.js
   theme-browser:
     runs-on: ubuntu-latest
