@@ -1,5 +1,5 @@
 {
- "build": "eg-popup-20261204-053",
+ "build": "number-kit-release-v3-20261204",
  "at": "2026-12-04",
  "files": [
   "./",
@@ -129,6 +129,8 @@
   "src/ui.js",
   "src/uno-package.js",
   "src/views.js",
-  "src/views.js?v=uilab-20261204b"
+  "src/views.js?v=uilab-20261204b",
+  "src/number-kit.js",
+  "src/number-motion.js"
  ]
 }
