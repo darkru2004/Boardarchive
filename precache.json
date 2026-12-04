@@ -1,5 +1,5 @@
 {
- "build": "number-kit-v1-20261204",
+ "build": "number-kit-motion-v1-20261204",
  "at": "2026-12-04",
  "files": [
   "./",
@@ -99,6 +99,7 @@
   "src/netroom.js",
   "src/netui.js",
   "src/number-kit.js",
+  "src/number-motion.js",
   "src/online-ui.js",
   "src/pkg-link.js",
   "src/pkg-ui.js",
