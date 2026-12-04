@@ -45,3 +45,18 @@ svg .ba-token-fallback{display:inline;background:none;border:0;text-shadow:none}
 /* Token flight uses Archive FX; no private group DOM cloned. */
 .ba-token-fx-host{position:fixed;inset:0;width:0;height:0;pointer-events:none;overflow:visible}
 .ba-token-flight{display:grid;place-items:center;border-radius:50%;background:var(--ba-flight-color,#888);border:1px solid #fff9;color:white;font:700 14px system-ui;text-shadow:0 1px 2px #0008;pointer-events:none}
+
+/* Optional art composition. Physical footprint and hit areas stay unchanged. */
+.ba-token-base-fallback:not(g):not(circle):not(rect):not(polygon),.ba-token-base-image:not(image){position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-fit:contain}
+.ba-token-base-fallback:not(g):not(circle):not(rect):not(polygon){border:2px solid #3338;background:var(--ba-base-color,#888);border-radius:50%;box-shadow:inset 0 0 0 3px #fff3}
+.ba-token-base--square{border-radius:12%!important}
+.ba-token-base--hex{clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);border-radius:0!important}
+.ba-token--based .ba-token-visual:not(g){transform:rotate(var(--ba-token-angle,0deg)) scale(.72)}
+.ba-token-states{position:absolute;top:0;left:0;display:flex;gap:1px;pointer-events:none;z-index:2}
+.ba-token-state-art:not(g){display:grid;place-items:center;width:15px;height:15px;background:#32363a;border:1px solid #fff9;border-radius:50%;font:700 10px/1 system-ui;color:#fff;overflow:hidden}
+.ba-token-state-art:not(g)>img{width:12px;height:12px;object-fit:contain}
+.ba-token-tray{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:12px;max-width:100%;min-width:64px;min-height:64px;background-color:#343434;background-size:100% 100%;background-repeat:no-repeat;background-position:center;border:2px solid #888;border-radius:12px;isolation:isolate}
+.ba-token-tray--round{width:min(100%,180px);aspect-ratio:1;border-radius:50%;padding:22px}
+.ba-token-tray--rect{width:min(100%,240px);aspect-ratio:2}
+.ba-token-tray--slot{width:64px;aspect-ratio:1}
+.ba-token-slot:not(rect){background-size:contain;background-position:center;background-repeat:no-repeat}

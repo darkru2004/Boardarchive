@@ -1,7 +1,7 @@
 // Presentation-only data validation; no authoritative game state.
 export function createTokenModel(){
  const kinds=new Set(['miniature','chip','resource','pawn','marker','vehicle']);
- const states=new Set(['active','selected','disabled','locked','exhausted','injured','target']);
+ const states=new Set(['active','selected','disabled','locked','exhausted','injured','target','protected']);
  const modes=new Set(['single','vertical','fan','grid','slots','compact','masked']);
  const layers={marker:10,resource:20,chip:20,pawn:30,miniature:30,vehicle:40};
  const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -21,6 +21,7 @@ export function createTokenModel(){
     size:Math.max(12,Math.min(160,finite(d.size)?d.size:40)),rotation:finite(d.rotation)?d.rotation:0,
     material:['wood','plastic','metal','paper'].includes(d.material)?d.material:'plastic',
     stack:modes.has(d.stack)?d.stack:'single',
+    tint:['owner','resource'].includes(d.tint)?d.tint:'none',base:['round','square','hex'].includes(d.base)?d.base:null,
     fallback:Object.freeze({shape:['circle','square','hex','pawn'].includes(f.shape)?f.shape:'circle',color:color(f.color),glyph:optText(f.glyph,8)||'•'})}));
   }
   return out;
@@ -31,7 +32,7 @@ export function createTokenModel(){
   const zoneIds=new Set(), ids=new Set();
   const zones=raw.zones.map(z=>{
    if(!object(z)||!id(z.id)||zoneIds.has(z.id)||!modes.has(z.layout||'single')||(z.capacity!==undefined&&!integer(z.capacity))||(z.anchor!==undefined&&!id(z.anchor)))fail('ZONE');
-   zoneIds.add(z.id);return Object.freeze({id:z.id,layout:z.layout||'single',capacity:z.capacity??null,anchor:z.anchor??z.id,showEmpty:z.showEmpty===true});
+   zoneIds.add(z.id);return Object.freeze({id:z.id,layout:z.layout||'single',capacity:z.capacity??null,anchor:z.anchor??z.id,showEmpty:z.showEmpty===true,tray:['round','rect','slot'].includes(z.tray)?z.tray:null});
   });
   function location(l){
    if(!object(l))fail('LOCATION');
@@ -76,7 +77,7 @@ export function stackLayout(t,d,z,limit=24){
  const width=m==='fan'?s+step*(cap-1):m==='grid'?cols*(s+4)-4:s;
  const height=m==='vertical'?s+step*(cap-1):m==='grid'?4*(s+4)-4:s;
  const pieces=Array.from({length:count},(_,i)=>({x:m==='fan'?i*step:m==='grid'?(i%cols)*step:0,y:m==='vertical'?(cap-1-i)*step:m==='grid'?Math.floor(i/cols)*step:0}));
- return {mode:m,pieces,width:Math.max(44,width),height:Math.max(44,height),size:s,count:n,omitted:masked?0:n-count};
+ return {mode:m,pieces,width:Math.max(44,width),height:Math.max(44,height),size:s,count:masked?null:n,omitted:masked?0:n-count};
 }
 export function planStacks(view,defs,budget=240){
  const zones=new Map(view.zones.map(z=>[z.id,z]));

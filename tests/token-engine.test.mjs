@@ -3,7 +3,7 @@ import {mountTokenEngine,safeArt} from '../src/token-engine.js';
 function runRendererTests(renderer,check){
  const NS='http://www.w3.org/2000/svg';
  class N{
-  constructor(doc,tag,ns='http://www.w3.org/1999/xhtml'){this.ownerDocument=doc;this.tagName=tag;this.namespaceURI=ns;this.children=[];this.attributes={};this.listeners=new Map();this.style={setProperty(){}};this.parentNode=null;this.textContent='';}
+  constructor(doc,tag,ns='http://www.w3.org/1999/xhtml'){this.ownerDocument=doc;this.tagName=tag;this.namespaceURI=ns;this.children=[];this.attributes={};this.listeners=new Map();this.style={setProperty(k,v){this[k]=v;}};this.parentNode=null;this.textContent='';}
   appendChild(n){n.remove();this.children.push(n);n.parentNode=this;return n;}
   remove(){if(this.parentNode){this.parentNode.children=this.parentNode.children.filter(n=>n!==this);this.parentNode=null;}}
   replaceChildren(){for(const n of [...this.children])n.remove();}
@@ -82,6 +82,23 @@ function runRendererTests(renderer,check){
  engine.destroy();check('owned FX host removed',root.children.length===1);
  const broken=renderer.mountTokenEngine(root,{definitions:defs,adapters:{fx:{on:true,scope(){throw Error('broken scope');}}}});
  broken.setView(snap(0,[x,y]));check('failed FX does not break commit',broken.setView(snap(1,[{...x,quantity:3},{...y,quantity:8}]),{events:[ev]}).applied&&broken.getRevision()===1);broken.destroy();check('failed FX host cleaned',root.children.length===1);
+ const urls=[],good='data:image/png;base64,AAAA',all=n=>[n,...n.children.flatMap(all)],find=(n,cls)=>all(n).filter(x=>(x.attributes.class||'').split(' ').includes(cls));
+ const artEngine=renderer.mountTokenEngine(root,{definitions:[{type:'ruby',kind:'chip',artKey:'token-chip-plastic',tint:'resource',base:'hex',fallback:{color:'#ad4348'}},{type:'pawn',kind:'pawn',artKey:'token-wood-pawn',base:'round',tint:'owner'}],resolveAnchor:l=>l.boardId?svg:root,resolveArt:(id,t)=>{urls.push([id,t?.visibility]);return good;}});
+ const av={...t,quantity:1,states:['protected','injured']};
+ check('composed HTML and SVG applied',artEngine.setView({revision:0,zones:[{id:'bank',layout:'single',tray:'rect'}],tokens:[av,b,mask]}).applied);
+ const tray=root.children.find(n=>n.attributes['data-token-tray']==='bank'),ag=tray.children.find(n=>n.attributes['data-token-id']==='a');
+ check('owned tray uses common master',tray.style['background-image'].includes(good));
+ check('base image and fallback',find(ag,'ba-token-base-image').length===1&&find(ag,'ba-token-base-fallback').length===1);
+ check('resource tint set',find(ag,'ba-token-image')[0].style.filter.includes('hue-rotate'));
+ check('state art uses two badges',find(ag,'ba-token-state-art').length===2&&urls.some(x=>x[0]==='token-state-protected'));
+ const bp=svg.children.find(n=>n.attributes['data-token-id']==='b');check('SVG base and centered visual',find(bp,'ba-token-base-image').length===1&&find(bp,'ba-token-visual')[0].attributes.transform.includes('scale(.72)'));
+ check('masked never resolves art',!urls.some(x=>x[1]==='masked')&&find(tray.children.find(n=>n.attributes['data-token-id']==='hidden'),'ba-token-base-image').length===0);
+ const mainImg=find(ag,'ba-token-image')[0],fallback=find(ag,'ba-token-fallback')[0];mainImg.listeners.get('load')();check('image load hides fallback',fallback.hidden===true);mainImg.listeners.get('error')();check('image error restores fallback',fallback.hidden===false&&!mainImg.parentNode);
+ artEngine.setView({revision:1,zones:[{id:'bank',layout:'slots',capacity:4,tray:'slot'}],tokens:[av]});
+ const slotLayer=root.children.find(n=>n.attributes['data-token-zone']==='bank');check('slot master applied',find(slotLayer,'ba-token-slot').every(n=>n.style['background-image'].includes(good)));
+ check('tray removed after mode change',!root.children.includes(tray));artEngine.destroy();check('art layers cleaned',root.children.length===1&&svg.children.length===0);
+ const noArt=renderer.mountTokenEngine(root,{definitions:[{type:'ruby',kind:'chip',base:'square',tint:'resource'}],resolveArt:()=>null});
+ check('no JSON composed fallback',noArt.setView({revision:0,zones:[{id:'bank',tray:'round'}],tokens:[av]}).applied&&find(root,'ba-token-base-fallback').length===1&&find(root,'ba-token-base-image').length===0);noArt.destroy();check('no JSON cleanup',root.children.length===1);
 
 
 }
