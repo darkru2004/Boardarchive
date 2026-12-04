@@ -516,3 +516,40 @@ html.aa-medal-locked .archive-medal[data-medal=locked]{width:48px;height:48px;ba
 .dex-aptitude .da-empty{padding:12px;background:#eae4d6;border-radius:7px;font-size:13px}
 .dex-aptitude .da-footer{border-top:1px solid #d5cbb7;padding-top:8px;margin-bottom:0}
 @media(min-width:1000px) and (orientation:landscape){.archive-dex>.dex-aptitude{grid-column:1/-1;grid-row:4;margin:0}.archive-dex>.dex-aptitude+ p{grid-row:5}}
+
+
+/* Album: actual local play history, separate from simulated aptitude. */
+.archive-dex>.dex-mastery{margin:12px 0;min-width:0;padding:16px;grid-column:1/-1}
+.dex-mastery .dm-heading,.dex-mastery .dm-tier-head,.dex-mastery .dm-game-head,.dex-mastery .dm-game-line,.dex-mastery .dm-role-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dex-mastery .dm-heading h3{font-size:19px;margin:3px 0 0;color:#203e38}
+.dex-mastery .dm-kicker{font-size:10px;letter-spacing:1.7px;font-weight:700;color:#71674e}
+.dex-mastery .dm-pill{border:1px solid #b9c7b7;padding:5px 10px;border-radius:6px;font-size:12px;color:#284c43}
+.dex-mastery .dm-note{font-size:11px;line-height:1.6;color:#686357;margin:8px 0}
+.dex-mastery .dm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:7px}
+.dex-mastery .dm-stat{display:flex;flex-direction:column;gap:4px;padding:10px;background:#fbf7ed;border:1px solid #d5cbb7;border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.dex-mastery .dm-stat small,.dex-mastery .dm-stat span{font-size:11px;color:#615e54}
+.dex-mastery .dm-stat strong{font-size:clamp(14px,2vw,19px);font-variant-numeric:tabular-nums;color:#284c43}
+.dex-mastery .dm-tier{margin:12px 0;font-size:12px}
+.dex-mastery .dm-tier-head span,.dex-mastery .dm-tier small{color:#615e54;font-size:11px}
+.dex-mastery .dm-track{height:9px;background:#ddd8cb;border-radius:5px;overflow:hidden;margin:6px 0}
+.dex-mastery .dm-track i{display:block;height:100%;background:#507a69;border-radius:5px}
+.dex-mastery .dm-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:10px}
+.dex-mastery .dm-kind,.dex-mastery .dm-game{min-width:0;padding:12px;border:1px solid #d5cbb7;border-radius:9px;background:#f9f4e8}
+.dex-mastery .dm-kind h4{margin:0 0 9px;color:#3d5148;font-size:14px}
+.dex-mastery .dm-recent{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:10px 0 0}
+.dex-mastery .dm-recent small{font-size:11px;color:#615e54;margin-right:4px}
+.dex-mastery .dm-result{display:inline-flex;justify-content:center;align-items:center;min-width:24px;height:24px;border-radius:5px;font-size:11px;font-weight:700;background:#e4dfd5;color:#5a5047}
+.dex-mastery .dm-result.win{background:#dce9dd;color:#284c43}
+.dex-mastery .dm-games,.dex-mastery .dm-role{border-top:1px solid #d5cbb7;margin-top:12px;padding-top:8px}
+.dex-mastery summary{cursor:pointer;font-size:13px;font-weight:600;padding:6px 0}
+.dex-mastery .dm-game-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:8px}
+.dex-mastery .dm-game-head b{overflow-wrap:anywhere;font-size:14px}
+.dex-mastery .dm-game-head span,.dex-mastery .dm-game-line,.dex-mastery .dm-role-row,.dex-mastery .dm-game small{font-size:11px;color:#615e54}
+.dex-mastery .dm-game-line,.dex-mastery .dm-role-row{padding:5px 0;border-bottom:1px solid #ddd5c6}
+.dex-mastery .dm-empty{padding:12px;background:#eae4d6;border-radius:7px;font-size:13px}
+.dex-mastery .dm-footer{border-top:1px solid #d5cbb7;padding-top:8px;margin-bottom:0}
+@media(min-width:1000px) and (orientation:landscape){
+ .archive-dex>.dex-mastery{grid-row:4;margin:0}
+ .archive-dex>.dex-mastery+.dex-aptitude{grid-row:5}
+ .archive-dex>.dex-mastery+.dex-aptitude+p{grid-row:6}
+}
