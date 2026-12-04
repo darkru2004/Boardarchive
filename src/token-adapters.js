@@ -10,13 +10,14 @@ export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,safeArt
  function dispose(){if(dead)return;dead=true;cancel();host?.remove();host=null;scope=null;}
  function getScope(){
   if(!fx||fx.on===false||dead)return null;
-  if(scope)return scope;
+  if(scope&&host?.isConnected!==false)return scope;
+  if(host){host.remove();host=null;scope=null;}
   // Use an owned HTML subtree. Do not skip/destroy a shared game FX scope.
   if(root.isConnected===false)return null;
   const parent=root.namespaceURI===NS?doc.body:root;
   if(!parent||!fx.scope)return null;
   host=doc.createElement('div');host.setAttribute('class','ba-token-fx-host');host.setAttribute('aria-hidden','true');parent.appendChild(host);
-  scope=fx.scope(host);return scope;
+  try{scope=fx.scope(host);}catch{host.remove();host=null;return null;}if(!scope){host.remove();host=null;}return scope;
  }
  function rect(r){
   if(!r)return null;

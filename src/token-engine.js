@@ -181,7 +181,7 @@ function createTokenRenderer(model){
    view=next;
    if(animate){
     const after=new Map();for(const ev of effects)if(ev.toId)after.set(ev.toId,entries.get(ev.toId)?.n.getBoundingClientRect?.());
-    fx.play(effects,before,after,prefs);
+    try{fx.play(effects,before,after,prefs);}catch{fx.cancel();}
     if(typeof numbers?.count==='function'){
      const old=new Map(previous.tokens.map(t=>[t.id,t]));
      for(const e of entries.values()){

@@ -12,7 +12,7 @@ function runRendererTests(renderer,check){
   addEventListener(k,f){this.listeners.set(k,f);}
   removeEventListener(k,f){if(this.listeners.get(k)===f)this.listeners.delete(k);}
   contains(n){return n===this||this.children.some(c=>c.contains(n));}
-  getBoundingClientRect(){return {width:44,height:44};}
+  getBoundingClientRect(){return {left:0,top:0,width:44,height:44};}
  }
  const doc={baseURI:'https://example.test/',createElement(t){return new N(this,t);},createElementNS(ns,t){return new N(this,t,ns);}};
  const root=doc.createElement('div'),svg=doc.createElementNS(NS,'svg');root.appendChild(svg);
@@ -63,6 +63,26 @@ function runRendererTests(renderer,check){
  const dr=root.children.find(n=>n.attributes['data-token-id']==='a');
  dr.listeners.get('click')({detail:1,stopPropagation(){}});check('external pointer owns click',interactions.length===1);
  drag.cancel();drag.destroy();check('adapter lifecycle cleanup',cleanup.includes('detach')&&!hooks.requestIntent({kind:'activate',tokenId:'a'}));
+ const flights=[],sounds=[],cancels=[],numCalls=[];
+ const sharedFx={on:true,scope(host){return {on:true,fly(o){flights.push(o);host.appendChild(o.node);o.node.getAnimations=()=>[{cancel(){cancels.push(o.node);}}];return new Promise(()=>{});},sfx(s){sounds.push(s);}};},skip(){throw Error('shared skip forbidden');}};
+ const engine=renderer.mountTokenEngine(root,{definitions:defs,adapters:{fx:sharedFx,numbers:{set(n,v){n.textContent=String(v);numCalls.push(['set',v]);},count(n,v){numCalls.push(['count',v]);return new Promise(()=>{});}}}});
+ const x={...t,id:'source',quantity:9},y={...t,id:'dest',quantity:2,location:{zoneId:'bank',slot:2}};
+ const ev={id:'take',kind:'transfer',type:'ruby',quantity:6,from:'source',to:'dest'};
+ engine.setView(snap(0,[x,y]),{animate:true,events:[ev]});
+ check('initial view no flight',flights.length===0);
+ engine.setView(snap(1,[{...x,quantity:3},{...y,quantity:8}]),{animate:true,events:[ev,ev]});
+ check('actual adapter dispatch bounded',flights.length===6&&engine.stats().ghosts===6&&sounds.length===1);
+ check('ghost never clones private DOM',flights.every(o=>!o.node.attributes['data-token-id']&&o.hide===false&&o.trail===false&&o.land===false));
+ check('number count dispatched',numCalls.filter(c=>c[0]==='count').length===2&&engine.stats().numberJobs===2);
+ check('stale update keeps active effects',!engine.setView(snap(1,[x,y])).applied&&engine.stats().ghosts===6);
+ engine.cancel();check('cancel owned ghosts and numbers',engine.stats().ghosts===0&&engine.stats().numberJobs===0&&cancels.length===6&&flights.every(o=>!o.node.parentNode));
+ check('cancel settles latest counts',numCalls.filter(c=>c[0]==='set').slice(-2).map(c=>c[1]).sort().join(',')==='3,8');
+ engine.setView(snap(3,[x,y]),{animate:true,events:[ev]});check('gap no replay',flights.length===6);
+ engine.setPreferences({motion:false});engine.setView(snap(4,[{...x,quantity:3},{...y,quantity:8}]),{animate:true,events:[ev]});check('motion off no replay',flights.length===6&&engine.stats().numberJobs===0);
+ engine.destroy();check('owned FX host removed',root.children.length===1);
+ const broken=renderer.mountTokenEngine(root,{definitions:defs,adapters:{fx:{on:true,scope(){throw Error('broken scope');}}}});
+ broken.setView(snap(0,[x,y]));check('failed FX does not break commit',broken.setView(snap(1,[{...x,quantity:3},{...y,quantity:8}]),{events:[ev]}).applied&&broken.getRevision()===1);broken.destroy();check('failed FX host cleaned',root.children.length===1);
+
 
 }
 runRendererTests({mountTokenEngine,safeArt},(name,ok)=>assert.ok(ok,name));
