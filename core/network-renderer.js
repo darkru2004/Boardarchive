@@ -30,7 +30,7 @@ export function networkPath(points,{radius=8,lane=0}={}){
     if(r>0)d+=' L'+xy(lerp(b,a,r/ab))+' Q'+xy(b)+' '+xy(lerp(b,c,r/bc));else d+=' L'+xy(b);
   }
   d+=' L'+xy(shifted.at(-1));
-  const at=t=>{let remaining=Math.max(0,Math.min(1,t))*length;for(let i=1;i<shifted.length;i++){const a=shifted[i-1],b=shifted[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l&&remaining<=l)return {point:lerp(a,b,remaining/l),angle:Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI};remaining-=l}return {point:shifted.at(-1).slice(),angle:0}};
+  const at=t=>{if(!Number.isFinite(t)||t<0||t>1)throw Error('INVALID_PATH_POSITION');let remaining=Math.max(0,Math.min(1,t))*length;for(let i=1;i<shifted.length;i++){const a=shifted[i-1],b=shifted[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l&&remaining<=l)return {point:lerp(a,b,remaining/l),angle:Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI};remaining-=l}return {point:shifted.at(-1).slice(),angle:0}};
   return {d,points:shifted,length,at};
 }
 
@@ -52,7 +52,7 @@ export function buildNetworkScene({routes=[],junctions=[],report=null,theme={},m
     const invalid=r.state==='invalid'||bad.has(r.id)||[r.fromNode,r.toNode].some(n=>badNodes.has(n))||[r.fromPort,r.toPort].some(n=>badPorts.has(n));
     const state=invalid?'invalid':r.state??'normal';if(!['normal','selected','preview','invalid'].includes(state))throw Error('INVALID_STATE');
     const amount=flow.get(r.id)??r.amount??0;if(!Number.isFinite(amount)||amount<0)throw Error('INVALID_AMOUNT');
-    const active=motion&&fxLevel>0&&!invalid&&state!=='preview'&&amount>0&&animated<maxAnimated;if(active)animated++;
+    const active=motion&&fxLevel>0&&report?.ok!==false&&!invalid&&state!=='preview'&&amount>0&&animated<maxAnimated;if(active)animated++;
     const layers=[],stroke=(role,paint,w,dash,extra={})=>layers.push({role,d:geom.d,stroke:paint,width:w,...(dash?{dash}:{}),...extra});
     if(state!=='normal')stroke('status',palette[state==='invalid'?'error':state],width+9,state==='invalid'?'5 4':null);
     // The outline on the upper route creates an isolated overpass, not a junction.
@@ -61,14 +61,13 @@ export function buildNetworkScene({routes=[],junctions=[],report=null,theme={},m
       stroke('sleepers',tint,width+2,'2 6',{cap:'butt'});
       stroke('rails',outline,width*.7);
       stroke('rail-gap',color(style.railGap,'#d4bd9e'),width*.32);
-      stroke('rail-center',outline,width*.12);
     }else{
       stroke('body',tint,width);
       if(kind==='road')stroke('marking',color(style.marking,'#f4e6b7'),Math.max(1,width*.12),'7 7',{cap:'butt'});
       if(kind==='pipe')stroke('highlight',color(style.highlight,'#d7fff2'),Math.max(1,width*.18),null,{opacity:.48});
     }
     if(active)stroke('flow',color(style.flow,'#ffffff'),Math.max(1,width*.28),'3 12',{animated:true,opacity:fxLevel===1?.55:.9});
-    const middle=geom.at(.5),arrow=geom.at(.7);
+    const middle=geom.at(r.labelAt??.5),arrow=geom.at(r.arrowAt??.7);
     return {id:r.id,kind,state,amount,d:geom.d,points:geom.points,layers,width,active,directed:r.directed===true,
       label:showAmounts&&amount>0?{point:middle.point,text:String(amount),color:palette.text,bg:palette.labelBg}:null,
       arrow:showDirection&&r.directed===true?{...arrow,color:invalid?palette.error:palette.text,size:Math.max(4,width*.6)}:null,
@@ -78,7 +77,7 @@ export function buildNetworkScene({routes=[],junctions=[],report=null,theme={},m
   const joints=junctions.map(j=>{if(typeof j.id!=='string'||!j.id||junctionIds.has(j.id)||!Array.isArray(j.point)||j.point.length!==2||!j.point.every(Number.isFinite)||!Array.isArray(j.edges)||new Set(j.edges).size!==j.edges.length||j.edges.length<2||j.edges.some(id=>!ids.has(id)))throw Error('INVALID_JUNCTION');junctionIds.add(j.id);
     for(const id of j.edges){const r=rendered.find(x=>x.id===id);if(![r.points[0],r.points.at(-1)].some(p=>Math.hypot(p[0]-j.point[0],p[1]-j.point[1])<1e-4))throw Error('JUNCTION_NOT_ENDPOINT')}
     const radius=j.radius??5;if(!Number.isFinite(radius)||radius<=0)throw Error('INVALID_JUNCTION_RADIUS');return {id:j.id,point:j.point.slice(),edges:j.edges.slice(),radius,color:color(j.color,palette.junction)}});
-  return {routes:rendered,junctions:joints,animated,palette};
+  return {routes:rendered,junctions:joints,animated,palette,valid:report?.ok!==false};
 }
 
 export function networkSceneSVG(scene,{interactive=false}={}){
