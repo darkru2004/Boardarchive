@@ -22,10 +22,29 @@ export function validAtlasSize(w,h){return w===COLS*CELL_W&&h===ROWS*CELL_H;}
 
 export function safeAtlas(url){return typeof url==='string'&&url.length<=2*1024*1024&&/^data:image\/(?:png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(url);}
 
+// Diagnostics only: accept the same stored record shapes as both renderers.
+export function storedAtlas(records,theme){
+ const record=records?.get?.(atlasKey(theme));
+ return typeof record==='string'?record:record?.dataUrl;
+}
+export async function inspectNumberAtlases(records,{ImageClass=globalThis.Image,timeout=3000}={}){
+ const report=[];
+ for(const theme of Object.keys(THEMES)){
+  const source=storedAtlas(records,theme);
+  if(source==null){report.push({theme,status:'missing'});continue;}
+  if(!safeAtlas(source)){report.push({theme,status:'invalid'});continue;}
+  const kit=createNumberKit({portraits:new Map([[atlasKey(theme),source]])},'atlas-check',{theme,ImageClass});
+  let timer;try{
+   const result=await Promise.race([kit.ready(),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),timeout)})]);
+   report.push({theme,status:result===true?'ready':result===null?'timeout':'invalid'});
+  }finally{clearTimeout(timer);kit.dispose();}
+ }
+ return report;
+}
+
 export function createNumberKit(app,gameId,{theme:override,ImageClass=globalThis.Image,document:doc=globalThis.document}={}){
  const theme=themeFor(gameId,override),def=THEMES[theme],key=atlasKey(theme),useAtlas=numberMode(app?.presentationPrefs,gameId)!=='text';
- const record=app?.portraits?.get(key);
- let source=typeof record==='string'?record:record?.dataUrl,status='idle',promise=null,disposed=false,probe=null,finish=null,atlasUrl=null,ownedUrl=false;
+ let source=storedAtlas(app?.portraits,theme),status='idle',promise=null,disposed=false,probe=null,finish=null,atlasUrl=null,ownedUrl=false;
  const release=()=>{if(ownedUrl&&atlasUrl)globalThis.URL.revokeObjectURL(atlasUrl);atlasUrl=null;ownedUrl=false;};
  const states=new WeakMap(),pendingPaint=new WeakMap();
  function ready(){
