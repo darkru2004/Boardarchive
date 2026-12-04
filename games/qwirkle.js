@@ -208,8 +208,8 @@ function mount(container,ctx){
  for(const seat of s.seats){
   const p=players.find(x=>x.seat===seat),head=el('div','qw-player',pbar);
   const a=el('span','qw-av',head);const av=ctx.avatar?.(seat,30);if(av?.nodeType)a.append(av);
-  const text=el('div','',head);el('span','qw-name',text,p?.name||('플레이어 '+(seat+1)));const score=el('div','qw-score',text);
-  heads.set(seat,{head,score});
+  const text=el('div','',head);el('span','qw-name',text,p?.name||('플레이어 '+(seat+1)));const row=el('div','',text);row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:2px';const score=el('span','qw-score',row),count=el('span','',row);count.style.cssText='display:inline-flex;align-items:center;gap:1px;font-size:10px;white-space:nowrap';if(art.url('tile-back')){const im=el('img','',count);im.src=art.url('tile-back');im.alt='';im.width=11;im.height=11;}const countText=el('span','',count);
+  heads.set(seat,{head,score,countText});
  }
  const board=el('div','qw-board',root),mapHost=el('div','qw-map',board);mapHost.style.cssText='width:100%;height:100%';
  if(art.url('bg'))board.style.backgroundImage='url('+art.url('bg')+')';board.style.backgroundSize='360px 360px';
@@ -358,7 +358,7 @@ function mount(container,ctx){
   speechTimer=setTimeout(()=>{spoken?.remove();spoken=null},ctx.delay?.(2400)??2400);
  }
  function renderPlayers(){
-  for(const [seat,{head,score}] of heads){head.dataset.current=String(s.seat===seat&&!s.over);const value=s.scores[s.seats.indexOf(seat)];if(ctx.numberMotion)ctx.numberMotion.bind(score,'qw-score-'+seat,value,{tier:'standard',duration:280});else score.textContent=value;}
+  for(const [seat,{head,score,countText}] of heads){countText.textContent=String(s.hands[s.seats.indexOf(seat)].length);head.dataset.current=String(s.seat===seat&&!s.over);const value=s.scores[s.seats.indexOf(seat)];if(ctx.numberMotion)ctx.numberMotion.bind(score,'qw-score-'+seat,value,{tier:'standard',duration:280});else score.textContent=value;}
  }
  function startTurn(){
   draft=[];selected=null;targets=[];targetKeys.clear();exchange=false;exchangeIds.clear();grid.placement.cancel();candidates=human()?engine.placementsFor(s):[];
