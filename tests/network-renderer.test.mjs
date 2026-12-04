@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {createGridRouting,createFreeRouting,createRouter} from '../core/network-routing.js';
+import {projectNetworkRoute,networkPath,buildNetworkScene,networkSceneSVG} from '../core/network-renderer.js';
+function runRendererTests(project,path,scene,svg,grid,free,router,assert){
+ let count=0;const t=(n,f)=>{try{f();count++}catch(e){throw Error(n+': '+e.message)}};
+ const route=(id='a',extra={})=>({id,points:[[0,0],[40,0],[40,40]],...extra});
+ const throws=f=>{let ok=false;try{f()}catch{ok=true}assert(ok)};
+ t('square projection',()=>{const a=grid({width:3,height:3});const p=project(a,router(a).find('0,0','2,0'),{size:20,origin:[5,9]});assert(JSON.stringify(p)===JSON.stringify([[5,9],[25,9],[45,9]]))});
+ t('hex neighbor spacing',()=>{const a=grid({kind:'hex',width:4,height:4});for(const orientation of ['pointy','flat'])for(const e of a.neighbors('1,1')){const p=project(a,{cells:[e.from,e.to]},{size:10,hexOrientation:orientation});assert(Math.abs(Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])-Math.sqrt(3)*10)<1e-9)}});
+ t('free world',()=>{const a=free({nodes:[{id:'a',x:10,y:20},{id:'b',x:50,y:80}],links:[{id:'ab',from:'a',to:'b'}]});assert(JSON.stringify(project(a,router(a).find('a','b')))===JSON.stringify([[10,20],[50,80]]))});
+ t('custom transform',()=>{const a=grid({width:2,height:2});assert(project(a,{cells:['1,1']},{project:p=>[p[0]*2,p[1]*3]})[0][1]===3)});
+ t('rounded bend',()=>assert(path([[0,0],[40,0],[40,40]]).d.includes('Q40 0')));
+ t('lane separation',()=>{const a=path([[0,0],[40,0]],{lane:4}),b=path([[0,0],[40,0]],{lane:-4});assert(a.points[0][1]===4&&b.points[0][1]===-4)});
+ t('duplicate and invalid points',()=>{assert(path([[0,0],[0,0],[20,0]]).length===20);throws(()=>path([[0,0],[0,0]]));throws(()=>path([[0,0],[Infinity,1]]))});
+ t('route types',()=>{const s=scene({routes:['pipe','road','rail','wire'].map(kind=>route(kind,{kind}))});assert(s.routes.length===4&&s.routes[1].layers.some(l=>l.role==='marking')&&s.routes[2].layers.some(l=>l.role==='sleepers'))});
+ t('crossing has no junction',()=>{const s=scene({routes:[route('a',{points:[[0,20],[40,20]],z:1}),route('b',{points:[[20,0],[20,40]],z:0})]});assert(s.junctions.length===0&&s.routes[1].id==='a'&&s.routes[1].layers[0].role==='outline')});
+ t('explicit joint',()=>{const s=scene({routes:[route('a',{points:[[0,0],[20,20]]}),route('b',{points:[[20,20],[40,0]]})],junctions:[{id:'j',point:[20,20],edges:['a','b']}]});assert(s.junctions.length===1&&svg(s).includes('data-junction-id="j"'))});
+ t('false junction rejected',()=>throws(()=>scene({routes:[route('a',{points:[[0,20],[40,20]]}),route('b',{points:[[20,0],[20,40]]})],junctions:[{id:'j',point:[20,20],edges:['a','b']}]})));
+ t('flow cap',()=>{const s=scene({routes:[route('a',{amount:2}),route('b',{amount:3})],motion:true,maxAnimated:1});assert(s.animated===1&&s.routes[0].active&&!s.routes[1].active)});
+ t('motion off',()=>{assert(scene({routes:[route('a',{amount:2})],motion:false}).animated===0);assert(scene({routes:[route('a',{amount:2})],motion:true,fxLevel:0}).animated===0)});
+ t('flow error propagation',()=>{const s=scene({routes:[route('a',{fromNode:'n',amount:2}),route('b',{toPort:'p',amount:3}),route('c')],report:{issues:[{node:'n'},{port:'p'},{edge:'c'}],edges:[{edge:'a',amount:4}]},motion:true});assert(s.routes.every(x=>x.state==='invalid')&&s.animated===0&&s.routes[0].amount===4)});
+ t('preview and selected',()=>{const s=scene({routes:[route('a',{state:'preview',amount:2}),route('b',{state:'selected'})],motion:true});assert(s.routes.every(x=>x.layers[0].role==='status')&&!s.routes[0].active)});
+ t('theme',()=>{const s=scene({routes:[route('a')],theme:{kinds:{pipe:{width:18,color:'#123456'}}}});assert(s.routes[0].width===18&&s.routes[0].layers[1].stroke==='#123456')});
+ t('amount and direction flags',()=>{const s=scene({routes:[route('a',{amount:4,directed:true})],showAmounts:false,showDirection:false});assert(!s.routes[0].label&&!s.routes[0].arrow);const b=scene({routes:[route('a',{amount:4,directed:true})]});assert(b.routes[0].label.text==='4'&&b.routes[0].arrow)});
+ t('escape markup',()=>{const s=scene({routes:[route('a"><script>',{label:'<img onerror="x">'})]});const out=svg(s,{interactive:true});assert(!out.includes('<script>')&&!out.includes('<img')&&out.includes('&lt;img')&&out.includes('data-route-hit='))});
+ t('invalid paint and duplicates',()=>{throws(()=>scene({routes:[route('a',{color:'url(evil)'})]}));throws(()=>scene({routes:[route(),route()]}));throws(()=>scene({routes:[route('a',{kind:'constructor'})]}))});
+ t('deterministic detached',()=>{const routes=[route()];const before=JSON.stringify(routes),a=scene({routes}),b=scene({routes});assert(svg(a)===svg(b)&&JSON.stringify(routes)===before);a.routes[0].points[0][0]=99;assert(routes[0].points[0][0]===0)});
+ return count;
+}
+console.log('network-renderer: '+runRendererTests(projectNetworkRoute,networkPath,buildNetworkScene,networkSceneSVG,createGridRouting,createFreeRouting,createRouter,assert)+' tests passed');
