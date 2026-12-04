@@ -149,9 +149,29 @@ export function createUiKit(app,gameId,root,options={}){
    const dispose=()=>{disposeUiKit(element);link.remove();shadowScopes.delete(element);};
    shadowScopes.set(element,{refresh,dispose});refresh();return dispose;
  };
+ // Sandboxed srcdoc games cannot access the parent DOM or Blob URLs reliably.
+ // Export only requested UI role images, not storage or arbitrary CSS.
+ const frameTheme=(ids=[])=>{
+   if(!state.theme)return {theme:null,assets:[]};
+   const assets=[];
+   for(const id of new Set(ids)){
+     if(!ROLE_IDS.includes(id))continue;
+     const rec=resolveUiKitAsset(app,gameId,state.theme,id,options);
+     if(!rec)continue;
+     const url=rec.builtin?new URL(rec.url,document.baseURI).href:rec.dataUrl;
+     if(!url)continue;
+     const item={id,url,slices:rec.slices,d:rec.d};
+     if(id.startsWith('button-'))for(const key of ['down','off']){
+       const alt=resolveKitButtonState(app.skinRecs,rec,id,key);
+       if(alt?.dataUrl)item[key]=alt.dataUrl;
+     }
+     assets.push(item);
+   }
+   return {theme:state.theme,stylesheet:new URL('./ui-kit.css',import.meta.url).href,assets};
+ };
  const role=(id,tag,attrs,...children)=>uiRole(h(tag,attrs,...children),id);
  return {
-   get theme(){return state.theme;}, get assets(){return state.assets;}, refresh:()=>{Object.assign(state,scope());for(const s of shadowScopes.values())s.refresh();return state;}, dispose:()=>{for(const s of [...shadowScopes.values()])s.dispose();disposeUiKit(root);}, attachShadowScope, role:uiRole, icon:uiIcon,
+   get theme(){return state.theme;}, get assets(){return state.assets;}, refresh:()=>{Object.assign(state,scope());for(const s of shadowScopes.values())s.refresh();return state;}, dispose:()=>{for(const s of [...shadowScopes.values()])s.dispose();disposeUiKit(root);}, attachShadowScope, frameTheme, role:uiRole, icon:uiIcon,
    button:(kind,attrs,...children)=>role('button-'+kind,'button',{type:'button',...attrs},...children),
    panel:(kind,attrs,...children)=>role('panel-'+kind,'section',attrs,...children),
    avatar:(kind,node,attrs={})=>role('avatar-'+kind,'div',{...attrs,class:'uik-avatar '+(attrs.class||'')},node),

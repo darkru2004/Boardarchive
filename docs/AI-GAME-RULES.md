@@ -246,3 +246,5 @@ export default {
 - CLASSIC 7단계(프라이데이·오니림·더 게임): [UI-CLASSIC-STAGE7.md](UI-CLASSIC-STAGE7.md). 4~6단계 안전 규격 상속, 원본 카드 합성 및 확장 규칙 유지.
 
 - CLASSIC 8단계(프로젝트 L·스파로폴리스·오차드·그로브·포리지): [UI-CLASSIC-STAGE8.md](UI-CLASSIC-STAGE8.md). 배치 좌표·타일·드래그·주사위 표현 유지.
+
+- CLASSIC 9단계(퀵스·아줄·민트딜리버리): [UI-CLASSIC-STAGE9.md](UI-CLASSIC-STAGE9.md). 주사위·타일·지도 좌표 유지, iframe은 sandbox 및 메시지 검증 유지.
