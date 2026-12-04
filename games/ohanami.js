@@ -32,6 +32,7 @@ export function mount(container,ctx){
  '.ohanami-v2 .oh-actions{display:flex;gap:4px;flex:none;margin-top:auto}.ohanami-v2 .oh-actions button,.ohanami-v2 .oh-review button,.ohanami-v2 .oh-help button{min-height:44px;border:1px solid #98a58f;border-radius:7px;background:#fffaf0;color:#263f32;padding:4px 6px;font-size:12px;font-weight:750}.ohanami-v2 .oh-actions button{flex:1;min-width:0}.ohanami-v2 .oh-actions .oh-primary,.ohanami-v2 .oh-review .oh-primary{background:#315e44;color:#fff;border-color:#315e44}.ohanami-v2 .oh-actions .oh-help-button{flex:0 0 44px}.ohanami-v2 .oh-review{flex:none;height:calc(var(--oh-hand-h,120px) + 72px);overflow:auto;display:flex;flex-direction:column;justify-content:center;background:#fffaf0ed;padding:6px;border-radius:7px;font-size:12px}.ohanami-v2 .oh-review p{margin:2px 0}.ohanami-v2 .oh-review button{width:100%;flex:none;margin-top:auto}.ohanami-v2 .oh-help{position:absolute;inset:0;z-index:300;background:#fffaf0;border-radius:8px;padding:12px;overflow:auto}.ohanami-v2 .oh-help img{max-width:min(100%,300px);display:block;margin:8px auto}.ohanami-v2 .oh-help p{font-size:13px}.ohanami-v2 .oh-help h3{margin:8px 0}'+
  '@media(min-width:720px) and (min-height:500px){.ohanami-v2{padding:8px}.ohanami-v2 .oh-opponents{gap:8px}.ohanami-v2 .oh-opp{padding:6px}.ohanami-v2 .oh-name{font-size:13px}.ohanami-v2 .oh-ranges .oh-range{font-size:12px}.ohanami-v2 .oh-gardens{max-height:none}.ohanami-v2 .oh-column{padding:6px}.ohanami-v2 .oh-head{min-height:42px}}';
  style.textContent+='.ohanami-v2 .oh-digit-number{width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:0;min-width:0;min-height:0;overflow:hidden;pointer-events:none}.ohanami-v2 .oh-digit-number img{display:block;flex:0 1 auto;height:100%;width:auto;max-width:calc(100% / var(--oh-digit-count));object-fit:contain}.ohanami-v2.oh-custom-digits .oh-hand[data-tight=true] .oh-number-layer{background:#fff9e8f2;border-radius:5%;padding:0!important}.ohanami-v2 .oh-hand[data-tight=true] .oh-digit-number{justify-content:flex-start}';
+ style.textContent+=MOBILE_PORTRAIT_CSS;
  root.append(style);
  const body=document.createElement('div');body.className='oh-body';root.append(body);
  let s=E.newGame({players:ctx.players,rng:ctx.rng}),me=ctx.players.find(p=>p.human)?.seat??0,selected=[],dest=[],phase='pick',review=null,dead=false,busy=false,bots=[],logs=[],helpOpen=false,hand=null,handles=[],observer=null,lastHeight=0,lastWidth=0;
@@ -95,3 +96,26 @@ export function mount(container,ctx){
  window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>{fit();layoutPiles();}):null;observer?.observe(root);precommit();fit();render();return {destroy(){dead=true;observer?.disconnect();clearCards();renderer.dispose();owned.forEach(u=>URL.revokeObjectURL(u));cache.clear();window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit);root.remove();}};
 }
 export default {...E,mount};
+
+// MOBILE UI RESET stage 8: native portrait only.
+const MOBILE_PORTRAIT_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.ohanami-v2.ohanami-v2{padding:4px;gap:3px;overflow:visible}
+.ohanami-v2.ohanami-v2 .oh-body{gap:3px;min-height:0}
+.ohanami-v2.ohanami-v2 .oh-head{min-height:34px;padding:3px 43px 3px 4px;gap:3px}
+.ohanami-v2.ohanami-v2 .oh-opponents{gap:3px}
+.ohanami-v2.ohanami-v2 .oh-opp{padding:3px;gap:2px;overflow:visible}
+.ohanami-v2.ohanami-v2 .oh-opp-top{gap:2px}
+.ohanami-v2.ohanami-v2 .oh-range{padding:1px 0}
+.ohanami-v2.ohanami-v2 .oh-gardens{flex:1;min-height:128px;gap:3px}
+.ohanami-v2.ohanami-v2 .oh-column{padding:3px;gap:2px}
+.ohanami-v2.ohanami-v2 .oh-column-title{font-size:10px}
+.ohanami-v2.ohanami-v2 .oh-dest,.ohanami-v2.ohanami-v2 .oh-dest:not(:disabled){height:44px;min-height:44px}
+.ohanami-v2.ohanami-v2 .oh-dest[hidden]{height:0;min-height:0;padding:0;border:0}
+.ohanami-v2.ohanami-v2 .oh-hand-status{min-height:24px;padding:3px 4px}
+.ohanami-v2.ohanami-v2 .oh-actions{gap:3px}
+.ohanami-v2.ohanami-v2 .oh-actions button{min-height:44px}
+.ohanami-v2.ohanami-v2 .oh-review{padding:4px}
+.ohanami-v2.ohanami-v2 .oh-help{overflow:auto}
+}
+`;
