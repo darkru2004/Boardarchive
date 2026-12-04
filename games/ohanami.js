@@ -9,6 +9,14 @@ const label=n=>types[E.kind(n)][0]+' '+n;
 // Preserve the original installed JSON order: variant 1 (all four kinds), then 2, then 3.
 export function artSlotsFor(n){const k=E.kind(n),i=kinds.indexOf(k),ordinal=E.deck().slice(0,n).filter(x=>E.kind(x)===k).length-1;return {motif:(ordinal%3)*4+i+1,symbol:i+1,frame:i+1};}
 export function makeDefinitions(hasArt=()=>false){return E.deck().map(n=>{const k=E.kind(n),[name,icon,color]=types[k],a=artSlotsFor(n),layers=[];
+ if(hasArt('face',a.motif)){
+ layers.push({id:'fullface',kind:'art',rect:[0,0,1,1],art:{group:'face',slot:a.motif}});
+ layers.push({id:'number',kind:'number',rect:[.105,.077,.41,.115],value:n});
+ // The face already has a suit emblem; add a compact duplicate only when overlap hides it.
+ if(hasArt('symbol',a.symbol))layers.push({id:'tight-symbol',kind:'art',rect:[.05,.23,.29,.17],art:{group:'symbol',slot:a.symbol}});
+ else layers.push({id:'tight-symbol',kind:'icon',rect:[.05,.23,.29,.17],text:icon});
+ return {id:'ohanami-'+n,aspect:{width:58,height:90},renderer:'layers',label:name+' '+n,layers,fallback:{label:name,color}};
+ }
  if(hasArt('frame',a.frame))layers.push({id:'frame',kind:'art',rect:[0,0,1,1],art:{group:'frame',slot:a.frame}});
  if(hasArt('motif',a.motif))layers.push({id:'motif',kind:'art',rect:[.055,.21,.89,.76],art:{group:'motif',slot:a.motif}});
  else layers.push({id:'motif-fallback',kind:'icon',rect:[.12,.32,.76,.50],text:icon});
@@ -33,6 +41,7 @@ export function mount(container,ctx){
  '@media(min-width:720px) and (min-height:500px){.ohanami-v2{padding:8px}.ohanami-v2 .oh-opponents{gap:8px}.ohanami-v2 .oh-opp{padding:6px}.ohanami-v2 .oh-name{font-size:13px}.ohanami-v2 .oh-ranges .oh-range{font-size:12px}.ohanami-v2 .oh-gardens{max-height:none}.ohanami-v2 .oh-column{padding:6px}.ohanami-v2 .oh-head{min-height:42px}}';
  style.textContent+='.ohanami-v2 .oh-digit-number{width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:0;min-width:0;min-height:0;overflow:hidden;pointer-events:none}.ohanami-v2 .oh-digit-number img{display:block;flex:0 1 auto;height:100%;width:auto;max-width:calc(100% / var(--oh-digit-count));object-fit:contain}.ohanami-v2.oh-custom-digits .oh-hand[data-tight=true] .oh-number-layer{background:#fff9e8f2;border-radius:5%;padding:0!important}.ohanami-v2 .oh-hand[data-tight=true] .oh-digit-number{justify-content:flex-start}';
  style.textContent+=MOBILE_PORTRAIT_CSS;
+ style.textContent+='.ohanami-v2 .oh-fullface .oh-tight-symbol{display:none}.ohanami-v2 .oh-hand[data-tight=true] .oh-fullface .oh-tight-symbol{display:grid;background:#fff9e8ed;border-radius:20%;padding:1px}.ohanami-v2 .oh-fullface .oh-number-layer{overflow:hidden;min-width:0;min-height:0;font-size:clamp(9px,18cqw,26px)}.ohanami-v2 .oh-hand[data-tight=true] .oh-fullface .oh-number-layer{left:3%!important;top:6%!important;width:32%!important;height:14%!important;font-size:clamp(8px,15cqw,15px);background:#fff9e8f2;border-radius:4px;padding:0!important;justify-items:center}.ohanami-v2 .oh-fullface .oh-digit-number img{width:calc(100% / var(--oh-digit-count));height:100%;flex:0 0 auto;max-width:calc(100% / var(--oh-digit-count));object-fit:contain}.ohanami-v2 .oh-fullface .ba-card-body{border:0}';
  root.append(style);
  const body=document.createElement('div');body.className='oh-body';root.append(body);
  let s=E.newGame({players:ctx.players,rng:ctx.rng}),me=ctx.players.find(p=>p.human)?.seat??0,selected=[],dest=[],phase='pick',review=null,dead=false,busy=false,bots=[],logs=[],helpOpen=false,hand=null,handles=[],observer=null,lastHeight=0,lastWidth=0;
@@ -48,7 +57,7 @@ export function mount(container,ctx){
  const definitions=new Map(defs.map((d,i)=>[i+1,d]));
  for(const [group,prop] of [['bg','--oh-bg'],['garden-base','--oh-mat']]){const u=artUrl(group);if(u)root.style.setProperty(prop,'url("'+u+'")');}
  const renderer=createCardRenderer({document:root.ownerDocument,definitions:defs,backs:[{id:'common',aspect:{width:58,height:90},art:artUrl('back')?{group:'back',slot:1}:null,label:'비공개 카드'}],numbers:cardNumbers,resolveArt:ref=>artUrl(ref.group,ref.slot),onError:e=>console.warn('Ohanami card renderer',e)});
- const decorated={render(v){const h=renderer.render(v);if(v.face==='front'){const n=Number(v.definitionId.slice(8)),d=definitions.get(n),ls=h.element.querySelectorAll('.ba-card-layer');d?.layers.forEach((l,i)=>{if(l.id==='motif-fallback')ls[i]?.classList.add('oh-motif-fallback');if(l.id==='number')ls[i]?.classList.add('oh-number-layer');if(l.id==='corner')ls[i]?.classList.add('oh-corner-layer');});}return h;}};
+ const decorated={render(v){const h=renderer.render(v);if(v.face==='front'){const n=Number(v.definitionId.slice(8)),d=definitions.get(n),ls=h.element.querySelectorAll('.ba-card-layer');d?.layers.forEach((l,i)=>{if(l.id==='motif-fallback')ls[i]?.classList.add('oh-motif-fallback');if(l.id==='number')ls[i]?.classList.add('oh-number-layer');if(l.id==='corner')ls[i]?.classList.add('oh-corner-layer');if(l.id==='fullface')h.element.classList.add('oh-fullface');if(l.id==='tight-symbol')ls[i]?.classList.add('oh-tight-symbol');});}return h;}};
  const play=(name,args)=>{try{return Promise.resolve(fx?.play?.(name,args)).catch(()=>{});}catch{return Promise.resolve();}};
  const name=i=>esc(ctx.players[i]?.name??('AI '+i));
  function precommit(){bots=s.players.map((_,i)=>i===me?null:E.botChoose(s,ctx.players[i]?.traits,ctx.rng,{seat:i}).move);}
@@ -75,7 +84,7 @@ export function mount(container,ctx){
  (helpOpen?'<aside class="oh-help" role="dialog" aria-label="규칙 및 기록"><button data-help>닫기</button>'+(artUrl('logo')?'<img src="'+artUrl('logo')+'" alt="OHANAMI">':'')+'<h3>점수 규칙 · 플레이 기록</h3><p>물 매 라운드 3점 / 식물 2·3라운드 4점 / 바위 3라운드 7점 / 벚꽃 최종 누적 (최대 120점)</p>'+logs.slice(-15).reverse().map(x=>'<p>'+x+'</p>').join('')+'</aside>':'');
  for(const slot of body.querySelectorAll('[data-oh-face]')){const h=decorated.render(viewCard(+slot.dataset.ohFace));handles.push(h);slot.append(h.element);}
  if(ctx.avatar)for(const el of body.querySelectorAll('[data-oh-avatar]')){try{const a=ctx.avatar(+el.dataset.ohAvatar,22);if(a?.nodeType===1)el.replaceChildren(a);}catch{}}
- if(ctx.numberMotion?.bind)for(const el of body.querySelectorAll('[data-oh-score]'))ctx.numberMotion.bind(el,'ohanami-score-'+el.dataset.ohScore,s.scores[+el.dataset.ohScore],{tier:'standard',suffix:'점',popup:false});
+ if(ctx.numberMotion?.bind)for(const el of body.querySelectorAll('[data-oh-score]'))ctx.numberMotion.bind(el,'ohanami-score-'+el.dataset.ohScore,s.scores[+el.dataset.ohScore],{tier:'standard',semanticRole:'score-total',minDigits:3,suffix:'점',popup:false});
  const holder=body.querySelector('.oh-hand');if(holder){hand=createCardHand(holder,{renderer:decorated,layout:handLayout(),heightLimit:handLimit,selection:'multi',maxSelection:2,order:'locked',onActivate:e=>activate(+e.id.slice(8)),onError:e=>console.warn('Ohanami hand',e)});hand.setCards((phase==='pick'?s.hands[me]:selected).map(n=>viewCard(n,phase==='pick')));if(phase==='pick')updateSelection();else for(const el of holder.querySelectorAll('.ba-card-hand-item')){const n=+el.dataset.handId.slice(8),i=selected.indexOf(n);el.classList.toggle('oh-done',i<dest.length);el.classList.toggle('oh-active',i===dest.length&&phase==='place');}}
  layoutPiles();}
  function anchor(n){return body.querySelector('.oh-pile-slot[data-oh-face="'+n+'"] .ba-card');}

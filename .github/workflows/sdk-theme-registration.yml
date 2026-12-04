@@ -1,0 +1,51 @@
+name: SDK theme registration and atlas checks
+on:
+  push:
+    branches: ['fix/sdk-theme-registration']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Focused theme and number contracts
+        run: node --experimental-default-type=module --test tests/number-kit.test.mjs tests/number-motion.test.mjs tests/theme-spec.test.mjs tests/theme-engine.test.mjs tests/theme-adapter.test.mjs tests/theme-host.test.mjs tests/theme-assignment.test.mjs tests/theme-v3-spec.test.mjs tests/theme-v3-engine.test.mjs
+      - name: Build verified manifest
+        run: |
+          node tools/build.mjs
+          echo SDK_THEME_MANIFEST_BEGIN
+          cat precache.json
+          echo SDK_THEME_MANIFEST_END
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Theme settings and actual ten-pack decoding
+        run: python tests/theme-assignment.browser.py
+      - name: Major numbers on actual game mounts
+        if: always()
+        run: python tests/major-number.browser.py
+      - name: V3 Flip7 regression
+        if: always()
+        run: python tests/theme-v3-flip7.browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdk-theme-checks
+          path: |
+            /tmp/theme-lab-shots
+            /tmp/major-number-shots
+            /tmp/theme-v3-flip7
+          if-no-files-found: ignore

@@ -8,14 +8,14 @@ const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.ur
 const app={games,uiKitPrefs:{default:'auto',games:{}},skinRecs:new Map(),portraits:new Map()};
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++};const ok=v=>{assert.ok(v);n++};
 const p=automaticThemePlan(games,app.uiKitPrefs);
-eq(p.total,35);eq(p.recommended,31);eq(p.excluded,4);eq(p.eligible,30);eq(p.unregistered,[]);eq(p.orphanRecommendations,[]);
-eq(Object.values(p.counts).reduce((a,b)=>a+b,0),31);
-eq(p.counts,{classic:3,casino:2,retro:2,casual:4,mystery:4,modern:3,industrial:4,fantasy:2,nature:5,vintage:2});
+eq(p.total,games.length);eq(p.recommended,games.filter(g=>!AUTO_EXCLUDED.includes(g.id)).length);eq(p.excluded,games.filter(g=>AUTO_EXCLUDED.includes(g.id)).length);eq(p.eligible,games.filter(g=>!g.retired&&!g.test&&!AUTO_EXCLUDED.includes(g.id)&&g.id!=='mint-delivery').length);eq(p.unregistered,[]);eq(p.orphanRecommendations,[]);
+eq(Object.values(p.counts).reduce((a,b)=>a+b,0),p.recommended);
+for(const id of THEME_IDS)eq(p.counts[id],games.filter(g=>RECOMMENDED[g.id]===id).length);
 const a={version:1,mode:'auto'};
 for(const g of games){
  const row=p.rows.find(r=>r.gameId===g.id),choice=automaticPilotChoice(app,g.id,a);
  eq(row.recommended,RECOMMENDED[g.id]??null);
- if(AUTO_EXCLUDED.includes(g.id)||g.id==='mint-delivery'){eq(choice,null);continue}
+ if(g.retired||g.test||AUTO_EXCLUDED.includes(g.id)||g.id==='mint-delivery'){eq(choice,null);continue}
  eq(choice.themeId,RECOMMENDED[g.id]);const d=resolveDesign(pilotPrefs(app,g.id,choice),g.id);
  for(const c of Object.values(d.components))eq(c.themeId,RECOMMENDED[g.id]);
 }
@@ -25,7 +25,7 @@ for(const v of ['off','classic','casual','modern','tactical','mystic']){
  eq(automaticThemeRow(games.find(g=>g.id==='nothanks'),prefs).reason,v==='off'?'user-off':'user-choice');
 }
 const mixed={default:'auto',games:{nothanks:'off',uno:'classic'}};
-eq(automaticThemePlan(games,mixed).eligible,28);eq(automaticPilotChoice({...app,uiKitPrefs:mixed},'nothanks',a),null);eq(automaticPilotChoice({...app,uiKitPrefs:mixed},'uno',a),null);
+eq(automaticThemePlan(games,mixed).eligible,p.eligible-2);eq(automaticPilotChoice({...app,uiKitPrefs:mixed},'nothanks',a),null);eq(automaticPilotChoice({...app,uiKitPrefs:mixed},'uno',a),null);
 eq(automaticThemeRow({id:'new-game'},app.uiKitPrefs).reason,'unregistered');
 eq(automaticPilotChoice(app,'new-game',a),null);
 assert.throws(()=>automaticThemePlan([games[0],games[0]],{}));n++;

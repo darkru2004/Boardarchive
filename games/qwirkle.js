@@ -358,7 +358,7 @@ function mount(container,ctx){
   speechTimer=setTimeout(()=>{spoken?.remove();spoken=null},ctx.delay?.(2400)??2400);
  }
  function renderPlayers(){
-  for(const [seat,{head,score,countText}] of heads){countText.textContent=String(s.hands[s.seats.indexOf(seat)].length);head.dataset.current=String(s.seat===seat&&!s.over);const value=s.scores[s.seats.indexOf(seat)];if(ctx.numberMotion)ctx.numberMotion.bind(score,'qw-score-'+seat,value,{tier:'standard',duration:280});else score.textContent=value;}
+  for(const [seat,{head,score,countText}] of heads){countText.textContent=String(s.hands[s.seats.indexOf(seat)].length);head.dataset.current=String(s.seat===seat&&!s.over);const value=s.scores[s.seats.indexOf(seat)];if(ctx.numberMotion)ctx.numberMotion.bind(score,'qw-score-'+seat,value,{tier:'standard',semanticRole:'score-total',minDigits:3,duration:280});else score.textContent=value;}
  }
  function startTurn(){
   draft=[];selected=null;targets=[];targetKeys.clear();exchange=false;exchangeIds.clear();grid.placement.cancel();candidates=human()?engine.placementsFor(s):[];
