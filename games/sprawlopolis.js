@@ -605,7 +605,8 @@ function mountSprawl(self, container, ctx) {
   }
   function drawMeter() {
     const sc = scoreOf(s), pct = Math.max(0, Math.min(100, (sc.total / target) * 100)), ok = sc.total >= target;
-    meter.innerHTML = `<div class="sr-mrow"><span>점수 <b class="${ok ? 'ok' : ''}">${sc.total}</b> / 목표 <b>${target}</b></span><small>블록 ${sc.blocks} − 도로 ${sc.pen} + 조건 ${sc.goalSum} ▸ 자세히</small></div><div class="sr-bar${ok ? ' ok' : ''}"><i style="width:${pct}%"></i></div>`;
+    meter.innerHTML = `<div class="sr-mrow"><span>점수 <b class="${ok ? 'ok' : ''}" data-ba-major="score-total" data-ba-value="${sc.total}">${sc.total}</b> / 목표 <b>${target}</b></span><small>블록 ${sc.blocks} − 도로 ${sc.pen} + 조건 ${sc.goalSum} ▸ 자세히</small></div><div class="sr-bar${ok ? ' ok' : ''}"><i style="width:${pct}%"></i></div>`;
+    ctx.numberMotion?.paintSlots?.(meter);
   }
   function drawDeck() {
     const top = s.deck.length ? s.deck[s.deck.length - 1] : null;
