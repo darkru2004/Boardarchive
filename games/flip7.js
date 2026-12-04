@@ -138,9 +138,9 @@ function mount(container,ctx){
   for(let i=0;i<s.players.length;i++){const p=s.players[i],x=el('[data-seat="'+i+'"]'),v=F7.score(p,s.mode),n=F7.count(p);
    x.querySelector(".f7-who b").textContent=name(i);x.classList.toggle("f7-active",s.pending?.i===i);x.classList.toggle("f7-bust",p.status==="bust");
    x.querySelector(".f7-status").textContent=(i===s.dealer?"D · ":"")+({active:"진행 중",stay:s.mode==="base"?"점수 확보":"멈춤 · 공격 가능",bust:"BUST"}[p.status])+((s.disconnectedSeats?.includes(i)||s.disconnected===i)?" · AI 인계":person(i)&&i!==human?" · Wi-Fi":"");
-   x.querySelector(".f7-total").textContent=p.total+" / 200";x.querySelector(".f7-progress i").style.width=Math.max(0,Math.min(100,p.total/2))+"%";
+   const totalNode=x.querySelector(".f7-total");if(ctx.numberMotion)ctx.numberMotion.bind(totalNode,"f7-total-"+i,p.total,{tier:i===human?"hero":"standard",suffix:" / 200",duration:480});else totalNode.textContent=p.total+" / 200";x.querySelector(".f7-progress i").style.width=Math.max(0,Math.min(100,p.total/2))+"%";
    const cards=x.querySelector(".f7-cards"),key=p.cards.map(c=>c.id).join(",");if(cards.dataset.key!==key){cards.dataset.key=key;cards.innerHTML=p.cards.map(c=>card(c)).join("")||'<small>카드 없음</small>'}
-   x.querySelector(".f7-stat").textContent="이번 판 "+(s.between||s.over?p.last:v)+"점 · "+n+"/7"+(s.between||s.over?"":" · 예상 "+(p.total+v)+"점");
+   const stat=x.querySelector(".f7-stat"),roundScore=s.between||s.over?p.last:v,tail="점 · "+n+"/7"+(s.between||s.over?"":" · 예상 "+(p.total+v)+"점");if(ctx.numberMotion){let slot=stat.querySelector(".f7-round-num");if(!slot){stat.replaceChildren(document.createTextNode("이번 판 "));slot=document.createElement("span");slot.className="f7-round-num";stat.append(slot,document.createTextNode(tail));}else stat.lastChild.textContent=tail;ctx.numberMotion.bind(slot,"f7-round-"+i,roundScore,{tier:i===human?"hero":"standard",duration:260,popup:i===human&&!s.between&&!s.over&&p.status!=="bust"});}else stat.textContent="이번 판 "+roundScore+tail;
    const b=x.querySelector(".f7-speech");b.hidden=!speech[i];b.textContent=speech[i]||"";
   }
   const k=s.lastCard?.id??"-";if(k!==latestKey){latestKey=k;el(".f7-last").innerHTML=card(s.lastCard,true)}
@@ -199,7 +199,7 @@ function mount(container,ctx){
   else if(e.type==="action")await scene("play",{from:el(".f7-last"),to,power:1});
   else if(e.type==="loss")await scene("loss",{el:seat});
   else if(e.type==="discard")await scene("discard",{from:seat,to:el(".f7-last")});
-  else if(e.type==="stay")await scene("score",{el:seat.querySelector(".f7-stat")||seat,amount:0,value:F7.score(s.players[i],s.mode),power:1});
+  else if(e.type==="stay")await scene("score",{el:seat.querySelector(".f7-stat")||seat,amount:0,value:ctx.numberMotion?undefined:F7.score(s.players[i],s.mode),power:1});
   else if(e.type==="shuffle")await scene("shuffle",{el:el(".f7-pile")});
   else if(e.type==="round")await scene("roundEnd",{text:e.msg});
   else if(e.type==="score")await scene("roundEnd",{text:"라운드 정산"});
