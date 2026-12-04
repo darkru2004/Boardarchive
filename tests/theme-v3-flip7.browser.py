@@ -42,6 +42,25 @@ try:
             assert result['theme'] and set(result['theme'])=={theme},result
             assert result['cardTheme']==0 and not result['legacy'],result
             return result
+        def speech_geometry():
+            data=page.evaluate("""() => {
+                const r=document.querySelector('.g-flip7'), b=r.querySelector('.f7-floating-speech');
+                const old={hidden:b.hidden,name:b.querySelector('b').textContent,line:b.querySelector('span').textContent};
+                const rect=e=>{const q=e.getBoundingClientRect();return [q.x,q.y,q.width,q.height]};
+                const snap=()=>[...r.querySelectorAll('.f7-seat,.f7-head,.f7-cards,.f7-total,.f7-middle,.f7-pile,.f7-last,.f7-actionwrap,.f7-actionwrap button,.f7-log')].map(rect);
+                b.hidden=true;const before=snap();
+                b.querySelector('b').textContent='긴 캐릭터 이름';
+                b.querySelector('span').textContent='대사가 아무리 길어져도 카드와 점수와 버튼의 위치가 절대로 움직이면 안 됩니다. '.repeat(12);
+                b.hidden=false;const during=snap(), br=b.getBoundingClientRect(), mr=b.parentElement.getBoundingClientRect();
+                const decision=r.querySelector('.f7-decision').getBoundingClientRect();
+                const overlap=br.bottom>decision.top+1;
+                b.hidden=true;const after=snap();
+                b.querySelector('b').textContent=old.name;b.querySelector('span').textContent=old.line;b.hidden=old.hidden;
+                return {before,during,after,overlap,contained:br.left>=mr.left-1&&br.right<=mr.right+1&&br.top>=mr.top-1&&br.bottom<=mr.bottom+1,seatBubbles:r.querySelectorAll('.f7-seat .f7-speech').length};
+            }""")
+            drift=max(abs(a-b) for x,y,z in zip(data['before'],data['during'],data['after']) for a,b in list(zip(x,y))+list(zip(x,z)))
+            assert drift<.5 and data['contained'] and not data['overlap'] and not data['seatBubbles'],data
+            return drift
         report=[]
         for theme in ['casino','industrial']:
             page.set_viewport_size({'width':390,'height':844})
@@ -50,7 +69,7 @@ try:
             page.wait_for_selector('.f7-seat [data-v3-number-role=score-total]')
             for w,h in [(360,800),(390,844),(430,932),(1280,800),(1920,1080)]:
                 page.set_viewport_size({'width':w,'height':h})
-                report.append({'theme':theme,'width':w,**inspect(theme,w)})
+                report.append({'theme':theme,'width':w,'speechDrift':speech_geometry(),**inspect(theme,w)})
                 if w in (390,1280,1920):page.screenshot(path=f'/tmp/theme-v3-flip7/{theme}-{w}.png',full_page=True)
             # Play actual legal choices through DOM until at least one settlement.
             settled=False
@@ -98,6 +117,7 @@ try:
         open_game('casino',pilot=False)
         assert page.locator('[data-v3-scope],[data-f7-v3]').count()==0
         assert page.locator('[data-ui-theme]').count()>0
+        report.append({'mode':'legacy-speech','speechDrift':speech_geometry()})
         leave()
         assert not errors,errors
         with open('/tmp/theme-v3-flip7/report.json','w') as f:json.dump(report,f,ensure_ascii=False,indent=2)
