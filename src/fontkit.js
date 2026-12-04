@@ -1,28 +1,53 @@
-// 사용자 폰트 적용: 게임 루트(또는 앨범 전체)의 --fk(본문)·--fd(제목·숫자) 변수만 바꾼다. 게임 CSS가 var(--fk)/var(--fd)를 쓰면 자동 적용.
-import { getFont, loadPrefs, ALBUM_ID, isSafeFont } from '../core/fonts.js';
-
-const loaded = new Map();   // fontId → 불러온 FontFace 이름(또는 null=실패)
-export async function ensureFace(app, id) {
-  if (loaded.has(id)) return loaded.get(id);
-  let name = null;
-  try {
-    const f = await getFont(app.storage, id);
-    if (f && isSafeFont(f.dataUrl)) {
-      const face = new FontFace('baf-' + id, `url(${f.dataUrl})`); await face.load(); document.fonts.add(face); name = 'baf-' + id;
-    }
-  } catch (e) { console.warn('폰트를 불러오지 못함', id, e); }
-  loaded.set(id, name); return name;
+// Automatic typography: game override > theme > global > built-in font stack.
+import { getFont, loadPrefs, ALBUM_ID, isSafeFont, autoFontEnabled, fontCandidates, FONT_ALL } from '../core/fonts.js';
+import { themeFor } from './number-kit.js';
+const loaded=new Map();
+export function forgetFace(id){const e=loaded.get(id);loaded.delete(id);if(e?.face)globalThis.document?.fonts?.delete(e.face)}
+export async function ensureFace(app,id){
+ try{
+  const f=await getFont(app.storage,id);
+  if(!f||!isSafeFont(f.dataUrl)){forgetFace(id);return null}
+  const prev=loaded.get(id);if(prev?.source===f.dataUrl)return await prev.promise;
+  forgetFace(id);const entry={source:f.dataUrl,face:null,promise:null};loaded.set(id,entry);
+  entry.promise=(async()=>{try{
+   const face=new FontFace('baf-'+id,'url('+f.dataUrl+')');await face.load();
+   if(loaded.get(id)!==entry)return null;
+   document.fonts.add(face);entry.face=face;return 'baf-'+id;
+  }catch(e){if(loaded.get(id)===entry)forgetFace(id);console.warn('폰트를 불러오지 못함',id,e);return null}})();
+  return await entry.promise;
+ }catch(e){console.warn('폰트를 읽지 못함',id,e);return null}
 }
-export const forgetFace = id => loaded.delete(id);
-
-const FALL = 'system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
-// el에 폰트 변수를 적용(선택이 없으면 변수를 지워 기본 서체로 돌아간다). 반환: 적용된 변수 목록
-export async function applyFonts(app, gameId, el) {
-  const p = (await loadPrefs(app.storage))[gameId] || {};
-  const body = p.body ? await ensureFace(app, p.body) : null, title = p.title ? await ensureFace(app, p.title) : null;
-  const set = (names, face) => { for (const n of names) { if (face) el.style.setProperty(n, `'${face}',${FALL}`); else el.style.removeProperty(n); } };
-  set(['--fk', '--ufk'], body || null);
-  set(['--fd', '--ufd'], title || body || null);   // 제목 폰트를 안 골랐으면 본문 폰트를 그대로 쓴다
-  return { body: !!body, title: !!title };
+const SANS='system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+const SERIF='"Nanum Myeongjo","Noto Serif KR","Batang","AppleMyungjo",serif';
+const ELEGANT='"Cormorant Garamond",Georgia,'+SERIF;
+export const FONT_PROFILES=Object.freeze({
+ classic:{label:'클래식',body:SANS,title:ELEGANT},
+ casino:{label:'카지노',body:SANS,title:'Georgia,"Cormorant Garamond",'+SERIF},
+ retro:{label:'레트로',body:SANS,title:'"Courier New",'+SANS},
+ casual:{label:'캐주얼',body:SANS,title:'"Arial Rounded MT Bold","Trebuchet MS",'+SANS},
+ mystery:{label:'미스터리',body:SANS,title:'"Nanum Myeongjo",Georgia,'+SERIF},
+ modern:{label:'모던',body:SANS,title:'Arial,'+SANS},
+ industrial:{label:'산업',body:SANS,title:'"Consolas","Courier New",'+SANS},
+ fantasy:{label:'판타지',body:SANS,title:ELEGANT},
+ nature:{label:'자연·농장',body:SANS,title:'Georgia,"Nanum Myeongjo",'+SERIF},
+ vintage:{label:'빈티지',body:SANS,title:'"Nanum Myeongjo","Cormorant Garamond",'+SERIF}
+});
+export function fontThemeFor(gameId){return gameId==='ticket-to-ride'?'vintage':themeFor(gameId)}
+export function fontScopeTheme(scope){if(scope===ALBUM_ID||scope===FONT_ALL)return null;if(scope.startsWith('_theme:')){const t=scope.slice(7);return Object.hasOwn(FONT_PROFILES,t)?t:null}return fontThemeFor(scope)}
+export async function resolveFonts(app,gameId,prefs){
+ const p=prefs??await loadPrefs(app.storage),theme=fontScopeTheme(gameId),profile=theme&&FONT_PROFILES[theme];
+ const automatic=gameId!==ALBUM_ID&&autoFontEnabled(p)&&profile;
+ const slots=await Promise.all(['body','title'].map(async slot=>{
+  for(const id of fontCandidates(p,gameId,theme,slot)){const face=await ensureFace(app,id);if(face)return {css:"'"+face+"',"+SANS,custom:true}}
+  return {css:automatic?profile[slot]:null,custom:false};
+ }));
+ return {theme,body:slots[0],title:slots[1]};
 }
-export const applyAlbumFonts = app => applyFonts(app, ALBUM_ID, document.documentElement);
+export async function applyFonts(app,gameId,el,prefs){
+ const r=await resolveFonts(app,gameId,prefs);
+ const set=(names,css)=>{for(const n of names){if(css)el.style.setProperty(n,css);else el.style.removeProperty(n)}};
+ set(['--fk','--ufk'],r.body.css);set(['--fd','--ufd'],r.title.css);
+ if(gameId!==ALBUM_ID)el.style.fontFamily=r.body.css||'';
+ return {body:r.body.custom,title:r.title.custom,theme:r.theme};
+}
+export const applyAlbumFonts=app=>applyFonts(app,ALBUM_ID,document.documentElement);

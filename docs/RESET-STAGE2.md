@@ -19,3 +19,9 @@ Six targeted tests executed against actual module bodies in V8 (ESM imports adap
 5. Character/FX/SFX: timers, portraits, dialogue and transitions; preserve existing profiles and records.
 6. Multiplayer: current main, 2/3/4 human seats, concurrent reconnect, hidden information, real external network.
 7. Full regression and cache build on reconciled main before release.
+
+## Follow-up: automatic typography and legacy settings
+- All 32 active games use 10 profile groups, existing number theme mapping reused; Ticket to Ride vintage. Readable Korean body and thematic headings; no new font files or external requests. Fonts depend on device or existing webfont CSS.
+- Existing per-game uploaded settings > theme > common > automatic; album independent. Original mode opt-out. One scope preview; no eager loading of full font library. Backup includes settings-only font preferences.
+- Legacy skin control collapsed under advanced; no user data deleted. UI LAB is the primary shared UI tool.
+- Six font tests passed in V8 (actual module bodies with mock FontFace/DOM); syntax checks passed. Native/browser/phone and full suite still pending. No main merge.

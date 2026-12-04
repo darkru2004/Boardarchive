@@ -8,8 +8,8 @@ import { exportBackup, parseBackup, importBackup, migrateBackup, exportImages } 
 import { activeOnly } from '../core/characters.js';
 import { openArtManager } from './art.js';
 import { skinCard } from './skin.js';
-import { listFonts, saveFont, deleteFont, loadPrefs, savePref, isSafeFont, ALBUM_ID, FONT_MAX_BYTES, FONT_EXT } from '../core/fonts.js';
-import { applyAlbumFonts, forgetFace, ensureFace } from './fontkit.js';
+import { listFonts, saveFont, deleteFont, loadPrefs, savePref, isSafeFont, ALBUM_ID, FONT_MAX_BYTES, FONT_EXT, FONT_ALL, fontThemeScope, autoFontEnabled, saveFontMode } from '../core/fonts.js';
+import { applyAlbumFonts, forgetFace, applyFonts, FONT_PROFILES, fontThemeFor, fontScopeTheme } from './fontkit.js';
 import { soundCard, soundPackCard, runAssetImport } from './sounds.js';
 import { assetCard } from './assets.js';
 export { recordsView, gameRecordsView } from './recviews.js';
@@ -384,7 +384,6 @@ export async function settingsView(app, root) {
 
   // 폰트: 파일을 올려 두고 게임·앨범마다 "본문 / 제목·숫자" 폰트를 고른다
   const fonts = await listFonts(app.storage), fprefs = await loadPrefs(app.storage);
-  await Promise.all(fonts.map(f => ensureFace(app, f.id)));   // 목록 미리보기용
   const b64 = buf => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   const fontIn = h('input', { type: 'file', multiple: true, style: 'display:none', id: 'fontFile', onchange: async e => {
     const files = [...e.target.files]; e.target.value = ''; let ok = 0;
@@ -400,23 +399,38 @@ export async function settingsView(app, root) {
     }
     if (ok) toast(`폰트 ${ok}개를 저장했어요`); app.render();
   } });
-  const fsel = (gid, slot) => h('select', { 'data-g': gid, 'data-slot': slot, onchange: async e => {
-    await savePref(app.storage, gid, slot, e.target.value || null);
-    if (gid === ALBUM_ID) await applyAlbumFonts(app); toast('폰트를 바꿨어요' + (gid === ALBUM_ID ? '' : ' (게임을 새로 열면 적용)'));
-  } }, h('option', { value: '' }, '기본'), ...fonts.map(f => h('option', { value: f.id, selected: (fprefs[gid] || {})[slot] === f.id }, f.name)));
-  P.deco.append(h('h2', {}, 'Fonts', h('small', {}, '폰트')), h('div', { class: 'paper', id: 'fontsCard', style: '--r:-.3deg' },
-    h('div', { class: 'row wrap', style: 'gap:6px;align-items:center' }, h('button', { class: 'btn small go', id: 'btnAddFont', onclick: () => fontIn.click() }, '폰트 파일 올리기'),
-      h('small', {}, `.ttf .otf .woff .woff2 · 6MB 이하 · ${fonts.length}개 저장됨`)),
-    fonts.length ? h('div', { style: 'margin-top:6px' }, ...fonts.map(f => h('div', { class: 'row', 'data-f': f.id, style: 'gap:6px;align-items:center;padding:3px 0' },
-      h('div', { class: 'grow', style: `font-family:'baf-${f.id}'` }, f.name, h('small', { style: 'margin-left:6px;font-family:inherit' }, `${(f.size / 1048576).toFixed(1)}MB`)),
-      h('button', { class: 'btn small', onclick: async () => { await deleteFont(app.storage, f.id); forgetFace(f.id); await applyAlbumFonts(app); toast('폰트를 지웠어요'); app.render(); } }, '지우기')))) : null,
-    fonts.length ? h('div', { style: 'margin-top:10px' },
-      h('div', { class: 'row', style: 'gap:6px;font-size:11px;color:var(--ink2)' }, h('div', { class: 'grow' }), h('div', { style: 'width:34%' }, '본문(글·대사)'), h('div', { style: 'width:34%' }, '제목·숫자')),
-      ...[{ id: ALBUM_ID, name: '앨범 (홈·기록·설정)' }, ...app.games].map(g => h('div', { class: 'row', 'data-fg': g.id, style: 'gap:6px;align-items:center;padding:4px 0;border-bottom:1px dashed #00000020' },
-        h('div', { class: 'grow' }, plainName(g.name)), h('div', { style: 'width:34%' }, fsel(g.id, 'body')), h('div', { style: 'width:34%' }, fsel(g.id, 'title'))))) : h('div', { class: 'muted', style: 'margin-top:8px' }, '폰트를 올리면 게임마다 본문·제목 폰트를 고를 수 있어요. 안 고르면 기본 서체 그대로예요.'),
-    fontIn));
-  P.deco.append(h('h2', {}, 'UI KIT', h('small', {}, '공용 UI 시험장')), h('div', {class:'paper'},h('p',{},'5개 테마, 버튼·패널·캐릭터·카드 슬롯·아이콘의 합성을 검수합니다. 기본값은 기존 UI 유지.'),h('a',{class:'btn go',id:'uiLabLink',href:'#/uilab'},'UI LAB 열기')));
-  P.deco.append(h('h2', {}, 'Frames', h('small', {}, 'UI 틀')), skinCard(app, app.games, plainName));
+  let fontScope=FONT_ALL, previewSeq=0;
+  const fontPanel=h('div',{class:'paper',id:'fontsCard',style:'--r:-.3deg'});
+  const sample=h('div',{style:'border:1px solid #b4a07b;border-radius:8px;padding:12px;margin-top:10px;background:#faf3e3;color:#3b3023;overflow:hidden;min-height:100px'},h('strong',{style:'font-family:var(--fd);font-size:24px'},'게임 제목 · BOARD GAME'),h('div',{style:'font-family:var(--fk);font-size:14px;margin-top:6px'},'카드를 선택하고 차례를 진행하세요.'),h('div',{style:'font-family:var(--fd);font-size:30px;font-weight:700;font-variant-numeric:tabular-nums'},'123 · 45 / 6'));
+  const controls=h('div',{});
+  const reloadPrefs=async()=>{const fresh=await loadPrefs(app.storage);const copy={...fresh};for(const k of Object.keys(fprefs))delete fprefs[k];Object.assign(fprefs,copy)};
+  const drawFonts=()=>{
+   const theme=fontScopeTheme(fontScope);
+   const field=slot=>h('select',{'data-g':fontScope,'data-slot':slot,onchange:async e=>{
+    const gid=fontScope;await savePref(app.storage,gid,slot,e.target.value||null);
+    await reloadPrefs();if(gid===ALBUM_ID)await applyAlbumFonts(app);drawFonts();toast('폰트 설정을 저장했어요');
+   }},h('option',{value:'',selected:!(fprefs[fontScope]||{})[slot]},slot==='title'?'자동 / 본문 상속':'자동 / 상속'),...fonts.map(f=>h('option',{value:f.id,selected:(fprefs[fontScope]||{})[slot]===f.id},f.name)));
+   const select=h('select',{id:'fontScope',onchange:e=>{fontScope=e.target.value;drawFonts()}},
+    h('option',{value:FONT_ALL,selected:fontScope===FONT_ALL},'전체 공통'),
+    h('option',{value:ALBUM_ID,selected:fontScope===ALBUM_ID},'앨범 (홈·기록·설정)'),
+    h('optgroup',{label:'테마별 일괄 적용'},...Object.entries(FONT_PROFILES).map(([t,p])=>h('option',{value:fontThemeScope(t),selected:fontScope===fontThemeScope(t)},p.label+' · '+app.games.filter(g=>fontThemeFor(g.id)===t).length+'종'))),
+    h('optgroup',{label:'개별 게임 예외'},...app.games.map(g=>h('option',{value:g.id,selected:fontScope===g.id},plainName(g.name)+(fprefs[g.id]?' · 직접 지정':'')))));
+   const mode=h('select',{id:'fontAutoMode',onchange:async e=>{await saveFontMode(app.storage,e.target.value);await reloadPrefs();drawFonts();toast('자동 폰트 모드를 저장했어요')}},
+    h('option',{value:'auto',selected:autoFontEnabled(fprefs)},'자동 추천 (기본)'),h('option',{value:'original',selected:!autoFontEnabled(fprefs)},'기존 게임 서체 유지'));
+   controls.replaceChildren(h('label',{},'기본 폰트 정책',mode),h('div',{style:'margin-top:8px'},h('label',{},'적용 범위',select)),
+    h('div',{class:'muted',style:'margin:6px 0'},theme?'자동 추천: '+FONT_PROFILES[theme].label:fontScope===ALBUM_ID?'앨범은 독립 설정':'전체 공통 사용자 지정'),
+    h('div',{class:'row',style:'gap:8px;align-items:flex-start'},h('label',{class:'grow'},'본문·대사',field('body')),h('label',{class:'grow'},'제목·강조 숫자',field('title'))),
+    h('small',{},'개별 지정 > 테마 지정 > 전체 공통 > 자동 추천. 이미 지정한 폰트는 유지됩니다.'));
+   const seq=++previewSeq,temp=document.createElement('div');
+   applyFonts(app,fontScope===FONT_ALL?fontThemeScope('classic'):fontScope,temp,fprefs).then(()=>{if(seq!==previewSeq)return;for(const k of ['--fk','--fd','--ufk','--ufd']){const v=temp.style.getPropertyValue(k);if(v)sample.style.setProperty(k,v);else sample.style.removeProperty(k)}}).catch(()=>{});
+  };
+  const library=h('details',{style:'margin-top:10px'},h('summary',{},'직접 올린 폰트 관리 · '+fonts.length+'개'),
+   ...fonts.map(f=>h('div',{class:'row','data-f':f.id,style:'gap:6px;align-items:center;padding:4px 0'},h('div',{class:'grow'},f.name,h('small',{style:'margin-left:6px'},(f.size/1048576).toFixed(1)+'MB')),h('button',{class:'btn small',onclick:async()=>{await deleteFont(app.storage,f.id);forgetFace(f.id);await applyAlbumFonts(app);toast('폰트를 지웠어요');app.render()}},'지우기'))));
+  fontPanel.append(h('div',{class:'muted',style:'margin-bottom:8px'},'파일 없이도 게임 테마에 맞는 서체를 자동 적용합니다. 직접 올린 폰트는 테마 단위로 한 번만 선택하면 됩니다.'),controls,sample,
+   h('div',{class:'row wrap',style:'gap:6px;margin-top:10px'},h('button',{class:'btn small go',id:'btnAddFont',onclick:()=>fontIn.click()},'폰트 파일 올리기'),h('small',{},'.ttf .otf .woff .woff2 · 6MB 이하')),library,fontIn);
+  drawFonts();P.deco.append(h('h2',{},'Fonts',h('small',{},'자동 폰트')),fontPanel);
+  P.deco.append(h('h2',{},'UI KIT',h('small',{},'공용 UI 시험장')),h('div',{class:'paper'},h('p',{},'공용 UI의 자동 적용 및 게임별 예외를 관리합니다.'),h('a',{class:'btn go',id:'uiLabLink',href:'#/uilab'},'UI LAB 열기')));
+  P.deco.append(h('details',{id:'legacySkinSettings'},h('summary',{},'고급 · 기존 UI 틀 설정'),h('div',{class:'muted',style:'margin:6px 0'},'기존에 올린 틀은 보존됩니다. 공용 UI가 활성화된 일부 게임은 중복 테두리를 방지하기 위해 기존 틀을 표시하지 않습니다.'),skinCard(app,app.games,plainName)));
   // 이미지만 백업(초상화·게임 타이틀·카드 그림)
   const imgIn = h('input', { type: 'file', style: 'display:none', id: 'imagesFile', onchange: async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
