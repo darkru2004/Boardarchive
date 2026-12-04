@@ -103,6 +103,7 @@ export function createV3Session({context,app={},document:doc=globalThis.document
   if(id){
    const a=resolveRole(context,id,{records:app.skinRecs,builtins,allowLegacySlots});
    if(a.owner==='v3'){
+    state.ownsRole=true;
     const p=profile(context,id.startsWith('icon-')?'icon':id.startsWith('avatar-')?'avatar':id.startsWith('bubble-')?'bubble':'ui');
     j.attr('data-v3-role',id);j.attr('data-v3-owner','v3');j.attr('data-v3-theme',p.id);j.attr('data-v3-source',a.source);j.attr('data-v3-paint','procedural');
     palette(j,p);j.attr('data-v3-edge',p.finish.edge);j.css('--v3-texture',texture(p.finish.surface));j.css('--v3-radius',p.finish.radius+'px');
@@ -123,7 +124,7 @@ export function createV3Session({context,app={},document:doc=globalThis.document
    }
   }
   if(type&&own(TYPE,type)&&!own(NUMERIC_ROLES,type)&&profile(context,'font')){
-   const t=TYPE[type];j.attr('data-v3-type-owned','true');j.css('--v3-type-size',t.size+'px');j.css('--v3-type-weight',String(t.weight));j.css('--v3-type-line',String(t.line));j.css('--v3-type-font','var(--v3-font-'+t.font+',inherit)');
+   state.ownsType=true;const t=TYPE[type];j.attr('data-v3-type-owned','true');j.css('--v3-type-size',t.size+'px');j.css('--v3-type-weight',String(t.weight));j.css('--v3-type-line',String(t.line));j.css('--v3-type-font','var(--v3-font-'+t.font+',inherit)');
   }
   return state;
  }
@@ -131,7 +132,7 @@ export function createV3Session({context,app={},document:doc=globalThis.document
  function scan(scope){
   if(dead||scope.dead)return;
   const list=new Set([...(scope.root.matches(selector)?[scope.root]:[]),...scope.root.querySelectorAll(selector)]);
-  for(const [node,s] of scope.nodes)if(!list.has(node)||roleOf(node)!==s.id||node.getAttribute('data-v3-type')!==s.type){release(s);scope.nodes.delete(node)}
+  for(const [node,s] of scope.nodes)if(!list.has(node)||roleOf(node)!==s.id||node.getAttribute('data-v3-type')!==s.type||(s.ownsRole&&node.getAttribute('data-v3-owner')!=='v3')||(s.ownsType&&node.getAttribute('data-v3-type-owned')!=='true')){release(s);scope.nodes.delete(node)}
   for(const node of list)if(!scope.nodes.has(node))scope.nodes.set(node,paint(node,roleOf(node),node.getAttribute('data-v3-type')));
  }
  function attachScope(root){
