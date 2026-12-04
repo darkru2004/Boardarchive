@@ -1,6 +1,6 @@
 # NETWORK ENGINE | 연결망 마스터
 
-Status: v0.3 / independent topology, physical routing and resource flow, not integrated.
+Status: v0.4 / independent topology, physical routing, resource flow and SVG renderer, not integrated.
 Branch: feature/network-engine-v1
 
 ## Stage 1: bounded source audit
@@ -53,8 +53,18 @@ ES module core/network-flow.js; depends only on the topology core. No DOM, game 
 - This is an explicit assignment validator, NOT an automatic allocator. Stage 7 may search feasible allocations and compare costs; game rules still decide mandatory output, tank behavior, actual machine data and topology restrictions. Factory Funner rulebook and machine inventory must be verified before its adapter.
 - 25 flow cases + 2 grouped integration cases (hex production and isolated crossing, recipe-cycle policy), plus previous 35 cases, all passed in JS isolate: 62 total. Native Node/CI/browser still unverified.
 
+## Stage 5: network renderer
+- core/network-renderer.js: projectNetworkRoute(adapter,route,{size,origin,hexOrientation,project}) converts square/axial/free coordinates into world points; custom transform owns the entire projection. Hex size is circumradius; free coordinates already use world units.
+- networkPath(points,{radius,lane}) builds rounded SVG geometry with bounded corner radii and approximate parallel offsets; repeated adjacent points removed. Labels and arrows use polyline arc-length approximation, not exact Bezier arc length; labelAt/arrowAt are normalized 0..1.
+- buildNetworkScene({routes,junctions,report,theme,motion,fxLevel,maxAnimated,showAmounts,showDirection}) pure scene builder. Route {id,points,kind:'pipe'|'road'|'rail'|'wire',color,width,radius,lane,z,state:'normal'|'preview'|'selected'|'invalid',amount,directed,label,fromNode,toNode,fromPort,toPort,labelAt,arrowAt}. Four built-in presets and optional theme.kinds overrides (width, color, outline, marking, highlight, railGap, flow); colors are hex literals only. Theme palette includes error, selected, preview, text, labelBg, junction.
+- Routes ordered by z then input order; upper opaque outline visually separates isolated crossings. Junctions are explicit {id,point,edges,radius,color}; all referenced paths must end at the junction coordinate. No inferred geometry connectivity, no graph mutation. Caller must derive junctions from logical topology and assign lane offsets/z order.
+- Flow report can supply quantities and issues. Edge/node/port-local issues mark affected routes; global invalid plans stop flow animation across the scene. Caller must pass route endpoint node/port metadata for localized issues. No allocation or game rule evaluation. Reduced motion CSS and animation cap (default 24; motion default off in pure scene) avoid an independent requestAnimationFrame loop.
+- networkSceneSVG(scene,{interactive}) returns SVG group markup with escaped attributes/text, direction arrows, labels and optional transparent hit paths. Pass only trusted scene output from buildNetworkScene. Hit paths are keyboard selectable; overlapping hit regions use SVG paint order, not multi-hit chooser.
+- src/network-renderer.js: mountNetworkRenderer(svg,{onSelect,fx,theme}) accepts caller-owned SVG; render(input), clear(), destroy(), scene and root. Optional fx object or getter (e.g. existing fxPrefs or ctx.fx with motion,level,speed) and theme object/getter. FX controls motion and speed; input.motion=false overrides. Unchanged markup does not rewrite DOM; changed scenes replace group contents and attempt to preserve route focus. src/network-renderer.css must be included explicitly. No global CSS import, no changes to existing game code or theme/FX engine.
+- tools/network-renderer-lab.html is an isolated interactive browser fixture for styles, selection, crossing, merge, parallel lanes, error display, quantity labels and motion. Serve branch over HTTP; not registered in archive navigation. Browser visual/interaction QA and phone performance measurements are pending.
+- 22 geometry/scene tests + 3 mock DOM adapter scenarios, previous 62 regression scenarios rerun: 87/87 in JS isolate using source functions. Real SVG DOM, Node runner, CI and browser still unverified.
+
 ## Remaining stages
-5. Renderer: SVG path geometry, lanes, crossings vs junctions, themes, optional FX; no game rule ownership.
 6. Editor: drag/drop preview and atomic edits, rollback, undo/redo; integrate map transforms via adapter.
 7. Solver: deterministic bounded search, route cost and heuristics, cancellation; no AI hidden-info access.
 8. Integration: Ticket to Ride and Sprawlopolis parity fixtures and benchmarks, then Factory Funner. No game changes or main merge without integration review.
