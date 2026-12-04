@@ -12,3 +12,7 @@
 
 ## 검증
 독립 stage 3–7 Node 및 LAB Chromium 회귀 + host pilot 계약 + 실제 No Thanks ON/OFF/설정 불변 테스트 추가. CI 결과/실기기와 게임별 렌더, 온라인 guest 실제 연결은 별도 검수. 본체 정식 활성화 및 실제 원자적 migration은 자동 배정/품질 검수 이후 별도 승인. 기존 SW/Pages 배포 manifest는 병합 이후 실제 최신 main에서 갱신 검증 필요.
+
+## 검증 기록
+- run 47325198717: Node 5개 테스트 파일 및 LAB Chromium 44/44, 실제 노땡스 host ON/OFF, 설정 불변, 이탈 시 scope 정리 성공. 스크린샷 artifact 15836683705.
+- run 47325407937: 기존 tools/build.mjs로 manifest 생성 성공. build 2c22a43414, 161 entries. 병합 전 main 변경 여부 확인. 실제 Pages 배포 및 전체 게임/실기기/온라인 대전은 별도 확인.
