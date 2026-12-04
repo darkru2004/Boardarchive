@@ -128,9 +128,23 @@ export function createNumberMotion(kit,{root,document:doc=globalThis.document,en
    else if(!jobs.has(rec.node))paint(rec.node,value,opts);
    return rec.node;
  }
+ // Only game-declared numeric slots, within the game-selected render subtree.
+ // No generic DOM parsing or MutationObserver; preserve labels and card artwork.
+ const slotNodes=new WeakMap();
+ function paintSlots(scope){
+   if(dead||!scope?.querySelectorAll)return;
+   for(const slot of scope.querySelectorAll('[data-ba-major][data-ba-value]')){
+     const role=slot.dataset.baMajor,value=Number(slot.dataset.baValue);
+     if(!['score-total','score-round','score-final','health','attack','defense','resource'].includes(role)||!slot.dataset.baValue.trim()||!Number.isFinite(value))continue;
+     const opts={tier:'hero',semanticRole:role,minDigits:Number(slot.dataset.baDigits)||0,size:Number(slot.dataset.baSize)||undefined};
+     let node=slotNodes.get(slot);
+     if(!node||node.parentNode!==slot){node=kit.render(value,opts);slotNodes.set(slot,node);slot.replaceChildren(node)}
+     else kit.update(node,value,opts);
+   }
+ }
  function flush(){for(const [n,j] of jobs)finish(n,j,true,true);for(const p of [...popups])removePopup(p);}
  function visibility(){if(doc?.hidden)flush();}
  doc?.addEventListener?.('visibilitychange',visibility);
  function dispose(){if(dead)return;dead=true;stopFrame();for(const [n,j] of jobs)finish(n,j,false);for(const p of [...popups])removePopup(p);doc?.removeEventListener?.('visibilitychange',visibility);bindings.clear();}
- return Object.freeze({set,count,change,popup,settle,bind,flush,dispose,stats:()=>({counters:jobs.size,popups:popups.size}),value:node=>values.get(node)});
+ return Object.freeze({set,count,change,popup,settle,bind,paintSlots,flush,dispose,stats:()=>({counters:jobs.size,popups:popups.size}),value:node=>values.get(node)});
 }
