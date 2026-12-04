@@ -7,8 +7,40 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 export function mount(container,ctx){
  const root=document.createElement('section');root.className='ohanami';container.append(root);
  const style=document.createElement('style');style.textContent='.ohanami{background:#eff0e5;color:#263d35;padding:12px;border-radius:12px;font:15px system-ui;max-width:960px;margin:auto;box-sizing:border-box}.ohanami *{box-sizing:border-box}.ohanami h2,.ohanami h3,.ohanami p{margin:4px 0}.ohanami button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px solid #84988b;border-radius:8px;background:#fffdf5}.ohanami button:disabled{opacity:.45;cursor:default}.ohanami .oh-top,.ohanami .oh-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.ohanami .oh-opponents{display:flex;gap:6px;margin:8px 0}.ohanami .oh-opponents button{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.ohanami .oh-gardens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ohanami .oh-column{background:#dbe3d4;border:1px solid #b5c3b0;border-radius:8px;min-width:0;padding:4px;text-align:center}.ohanami .oh-stack{height:clamp(156px,35dvh,310px);overflow:auto;display:flex;flex-direction:column;gap:2px}.ohanami .oh-row{display:flex;align-items:center;justify-content:space-between;padding:1px 7px;border-radius:4px;border:1px solid #859187;font-size:13px;min-height:20px;color:#21382f;font-weight:750}.ohanami .oh-column button{width:100%;margin:3px 0}.ohanami .oh-hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:7px 0}.ohanami .oh-card{aspect-ratio:58/90;min-width:0;max-height:110px;padding:5px;display:flex;flex-direction:column;justify-content:center;align-items:center;color:#21382f;font-weight:800;border:1px solid #8b9789}.ohanami .oh-card strong{font-size:clamp(18px,5vw,28px)}.ohanami .oh-card i{font-size:24px;font-style:normal}.ohanami .oh-card small{font-size:11px}.ohanami .oh-sel{outline:3px solid #ae7443;outline-offset:-3px}.ohanami .oh-actions button{flex:1}.ohanami .oh-score{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}.ohanami .oh-status{min-height:42px;padding:7px 0}.ohanami .oh-primary{background:#335c49;color:white;border:0}.ohanami .oh-review{padding:12px;background:#fffdf5;border:1px solid #9bad9f;border-radius:8px;margin:8px 0}.ohanami details{margin-top:8px}.ohanami .oh-sub{font-size:12px}.ohanami .oh-picked{font-weight:bold;color:#704525}@media(min-width:720px){.ohanami .oh-hand{grid-template-columns:repeat(10,minmax(0,1fr))}.ohanami .oh-card{max-height:120px}.ohanami .oh-stack{height:300px}}';root.append(style);
- const body=document.createElement('div');root.append(body);
- let s=E.newGame({players:ctx.players,rng:ctx.rng}),me=ctx.players.find(p=>p.human)?.seat??0,selected=[],dest=[],phase='pick',review=null,view=me,dead=false,bots=[],logs=[];
+ style.textContent+=`@media(max-width:719px) and (orientation:portrait){
+ .ohanami{height:var(--oh-height,100dvh);min-height:0;width:100%;max-width:none;padding:6px 6px max(6px,env(safe-area-inset-bottom));border-radius:0;overflow:hidden;display:flex;flex-direction:column}
+ .ohanami .oh-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;position:relative;overflow:hidden}
+ .ohanami .oh-opponents{margin:0;gap:4px;flex:none}
+ .ohanami .oh-opponents button{min-height:44px;font-size:12px;padding:3px;white-space:nowrap}
+ .ohanami .oh-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:center;flex:none;font-size:12px;min-height:25px}
+ .ohanami .oh-top h3{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+ .ohanami .oh-progress{font-variant-numeric:tabular-nums;white-space:nowrap}
+ .ohanami .oh-score{flex:none;font-size:12px;gap:4px}
+ .ohanami .oh-gardens{flex:1;min-height:0;gap:4px}
+ .ohanami .oh-column{display:flex;flex-direction:column;min-height:0;padding:3px;gap:2px}
+ .ohanami .oh-column b{font-size:11px;flex:none}
+ .ohanami .oh-column button{margin:0;min-height:36px;flex:none;font-size:12px;padding:0}
+ .ohanami .oh-stack{height:auto;flex:1;min-height:0;gap:1px;overflow:auto;overscroll-behavior:contain}
+ .ohanami .oh-row{flex:0 0 auto;min-height:15px;height:clamp(15px,calc(100% / var(--oh-count,1)),30px);padding:0 4px;font-size:12px;line-height:1;border-radius:3px}
+ .ohanami .oh-status{min-height:0;padding:2px 0;font-size:12px;flex:none}
+ .ohanami .oh-hand{flex:none;margin:0;gap:4px;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:stretch}
+ .ohanami .oh-card{width:100%;height:clamp(44px,calc(var(--oh-height,100dvh) * .115),90px);min-height:44px;aspect-ratio:auto;padding:2px;gap:0}
+ .ohanami .oh-card strong{font-size:clamp(18px,5vw,25px);line-height:1.1}
+ .ohanami .oh-card i{font-size:18px;line-height:1}
+ .ohanami .oh-card small{font-size:10px;line-height:1.1}
+ .ohanami .oh-actions{flex:none;gap:4px;flex-wrap:nowrap}
+ .ohanami .oh-actions button{min-width:0;min-height:44px;padding:3px;font-size:12px}
+ .ohanami .oh-review{flex:none;margin:0;padding:6px;font-size:12px}
+ .ohanami .oh-review p{margin:2px 0}
+ .ohanami .oh-help{position:absolute;inset:0;z-index:5;background:#fffdf5;border:1px solid #9bad9f;border-radius:8px;padding:12px;overflow:auto;overscroll-behavior:contain}
+ .ohanami .oh-help-button{min-width:44px;flex:0 0 44px!important}
+ }`;
+
+ const body=document.createElement('div');body.className='oh-body';root.append(body);
+ // Game-specific viewport: use the actual available height, not physical screen pixels.
+ function fit(){if(dead)return;const v=window.visualViewport;const bottom=v?v.offsetTop+v.height:window.innerHeight;const top=root.getBoundingClientRect().top;root.style.setProperty('--oh-height',Math.max(0,Math.floor(bottom-top))+'px');}
+ window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);
+ let s=E.newGame({players:ctx.players,rng:ctx.rng}),me=ctx.players.find(p=>p.human)?.seat??0,selected=[],dest=[],phase='pick',review=null,view=me,dead=false,bots=[],logs=[],helpOpen=false;
  const fx=ctx.fx?.scope?.(root);
  const play=(name,args)=>{try{Promise.resolve(fx?.play?.(name,args)).catch(()=>{});}catch{}};
  const name=i=>esc(ctx.players[i]?.name??('AI '+i));
@@ -17,21 +49,23 @@ export function mount(container,ctx){
  function card(n){const d=definitions.get(n),[label,icon,color]=types[E.kind(n)];return '<button class="oh-card '+(selected.includes(n)?'oh-sel':'')+'" data-card="'+n+'" aria-pressed="'+selected.includes(n)+'" aria-label="'+esc(d.label)+'" style="background:'+color+'"><strong>'+n+'</strong><i>'+icon+'</i><small>'+label+'</small></button>';}
  function row(n){const [label,icon,color]=types[E.kind(n)];return '<div class="oh-row" style="background:'+color+'" aria-label="'+label+' '+n+'"><span>'+n+'</span><span>'+icon+'</span></div>';}
  function render(){if(dead)return;const garden=view===me?draftGarden():s.gardens[view],c=E.count(garden),active=phase==='place'?selected[dest.length]:null;
- const round=s.over?3:s.round,turn=s.over?5:s.turn+1;
- body.innerHTML='<header class="oh-top"><h2>오하나미</h2><b>ROUND '+round+'/3 · '+turn+'/5</b></header><div class="oh-sub">'+(round===2?'반시계 방향 ←':'시계 방향 →')+' · 덱 '+s.deck.length+'장</div>'+
+ const round=review?review.round:s.over?3:s.round,turn=review||s.over?5:s.turn+1;
+ body.innerHTML=
  '<div class="oh-opponents">'+s.players.map((_,i)=>'<button data-view="'+i+'" aria-pressed="'+(view===i)+'">'+name(i)+' '+s.scores[i]+'점</button>').join('')+'</div>'+
- '<div class="oh-top"><h3>'+(view===me?'내 정원':name(view)+' 정원')+'</h3><span>누적 '+s.scores[view]+'점</span></div>'+
+ '<div class="oh-top"><h3>'+(view===me?'내 정원':name(view)+' 정원')+'</h3><span class="oh-progress">'+round+'R · '+turn+'/5턴 '+(round===2?'←':'→')+'</span><b>'+s.scores[view]+'점</b></div>'+
  '<div class="oh-score">'+Object.keys(types).map(k=>types[k][1]+' '+c[k]+'장').join(' · ')+'</div>'+
- '<div class="oh-gardens">'+garden.map((g,i)=>'<section class="oh-column"><b>정원 '+(i+1)+'</b><button data-dest="'+i+'" '+(view===me&&active!=null&&E.can(g,active)?'':'disabled')+'>'+(g.length?(g[0]+'–'+g[g.length-1]):'새 정원')+'</button><div class="oh-stack">'+g.map(row).join('')+'</div></section>').join('')+'</div>'+
+ '<div class="oh-gardens">'+garden.map((g,i)=>{const live=view===me&&active!=null&&!review,low=live&&(!g.length||active<g[0]),high=live&&(!g.length||active>g[g.length-1]);return '<section class="oh-column"><b>정원 '+(i+1)+'</b><button data-dest="'+i+'" '+(low?'':'disabled')+'>'+(g.length?'＋ '+g[0]+' 미만':'＋ 새 정원')+'</button><div class="oh-stack" style="--oh-count:'+Math.max(1,g.length)+'">'+g.map(row).join('')+'</div><button data-dest="'+i+'" '+(high?'':'disabled')+'>'+(g.length?'＋ '+g[g.length-1]+' 초과':'＋ 새 정원')+'</button></section>';}).join('')+'</div>'+
  (review?'<div class="oh-review"><h3>'+review.round+'라운드 정산</h3>'+review.gained.map((p,i)=>'<p>'+name(i)+' +'+p+'점 / '+review.scores[i]+'점</p>').join('')+'<button class="oh-primary" data-next>'+(s.over?'최종 결과':'다음 라운드')+'</button></div>':
  '<div class="oh-status">'+(phase==='pick'?'손패에서 2장 선택 ('+selected.length+'/2)':phase==='place'?'배치할 카드: <span class="oh-picked">'+active+'</span> · 가능한 정원을 누르거나 버리기':'배치 확정 전 · 수정 가능')+'</div>'+
  (phase==='pick'?'<div class="oh-hand">'+s.hands[me].map(card).join('')+'</div>':'<div class="oh-score">'+selected.map((n,i)=>n+' → '+(i>=dest.length?'미배치':dest[i]<0?'버림':'정원 '+(dest[i]+1))).join(' / ')+'</div>')+
- '<div class="oh-actions">'+(phase==='pick'?'<button data-clear>선택 취소</button><button data-pick class="oh-primary" '+(selected.length===2?'':'disabled')+'>2장 선택 완료</button>':phase==='place'?'<button data-reset>배치 다시</button><button data-discard>이 카드 버리기</button><button data-swap '+(!dest.length?'':'disabled')+'>순서 바꾸기</button>':'<button data-reset>배치 다시</button><button class="oh-primary" data-confirm>배치 확정</button>')+'</div>')+
- '<details><summary>점수 규칙 · 플레이 기록</summary><p>물 매 라운드 3점 / 식물 2·3라운드 4점 / 바위 3라운드 7점 / 벚꽃 최종 누적 (최대 120점)</p>'+logs.slice(-15).reverse().map(x=>'<p>'+x+'</p>').join('')+'</details>';
+ '<div class="oh-actions">'+(phase==='pick'?'<button data-clear>선택 취소</button><button data-pick class="oh-primary" '+(selected.length===2?'':'disabled')+'>2장 선택 완료</button>':phase==='place'?'<button data-reset>배치 다시</button><button data-discard>이 카드 버리기</button><button data-swap '+(!dest.length?'':'disabled')+'>순서 바꾸기</button>':'<button data-reset>배치 다시</button><button class="oh-primary" data-confirm>배치 확정</button>')+'<button class="oh-help-button" data-help aria-label="규칙과 기록">?</button></div>')+
+ (helpOpen?'<aside class="oh-help" role="dialog" aria-label="규칙 및 기록"><button data-help>닫기</button><h3>점수 규칙 · 플레이 기록</h3><p>물 매 라운드 3점 / 식물 2·3라운드 4점 / 바위 3라운드 7점 / 벚꽃 최종 누적 (최대 120점)</p>'+logs.slice(-15).reverse().map(x=>'<p>'+x+'</p>').join('')+'</aside>':'');
  }
  function place(d){if(phase!=='place'||view!==me)return;let g=draftGarden(),x=selected[dest.length];if(x==null||!E.put(g,x,d))return;dest.push(d);if(dest.length===2)phase='confirm';render();}
  function confirm(){const m={cards:selected.slice(),dest:dest.slice()};if(phase!=='confirm'||!E.validate(s,me,m))return;for(let i=0;i<s.players.length;i++)E.applyMove(s,i===me?m:bots[i]);logs.push('R'+s.last.round+' · '+s.last.turn+'턴: '+s.last.placed.map((a,i)=>name(i)+' '+(a.join(', ')||'배치 없음')).join(' / '));review=s.last.settlement;selected=[];dest=[];phase='pick';view=me;if(!s.over&&!review)precommit();render();play('reveal',{els:[...body.querySelectorAll('.oh-row')]});if(review)play('roundEnd',{text:review.round+'라운드 정산'});}
  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||dead)return;
+ if(b.hasAttribute('data-help')){helpOpen=!helpOpen;render();return;}
+ if(helpOpen)return;
  if(b.hasAttribute('data-view')){view=+b.dataset.view;render();return;}
  if(b.hasAttribute('data-next')&&review){if(s.over){ctx.finish(E.result(s));return;}review=null;precommit();render();return;}
  if(review||s.over)return;
@@ -43,6 +77,6 @@ export function mount(container,ctx){
  else if(b.hasAttribute('data-reset')){dest=[];phase='pick';view=me;render();}
  else if(b.hasAttribute('data-swap')&&!dest.length){selected.reverse();render();}
  else if(b.hasAttribute('data-confirm'))confirm();
- });precommit();render();return {destroy(){dead=true;root.remove();}};
+ });precommit();render();fit();return {destroy(){dead=true;window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit);root.remove();}};
 }
 export default {...E,mount};
