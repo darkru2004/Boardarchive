@@ -5918,6 +5918,304 @@
           }
         ]
       }
+    },
+    {
+      "id": "ticket-to-ride",
+      "file": "ticket-to-ride.js",
+      "name": "티켓 투 라이드 컬렉션",
+      "version": "0.9.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 5
+      },
+      "minutes": 45,
+      "desc": "미국·유럽·북유럽·첫 여행. 열차 카드를 모아 목적지를 연결한다.",
+      "theme": {
+        "accent": "#d8b878",
+        "table": "#303a33",
+        "table2": "#202923",
+        "glyph": "TTR"
+      },
+      "wide": true,
+      "art": {
+        "groups": [
+          {
+            "id": "map-usa-2004",
+            "label": "미국 지도",
+            "w": 1740,
+            "h": 1130,
+            "max": 1,
+            "hint": "지도 배경 전용. 도시와 노선은 코드에서 표시."
+          },
+          {
+            "id": "map-europe-2005",
+            "label": "유럽 지도",
+            "w": 1740,
+            "h": 1130,
+            "max": 1,
+            "hint": "지도 배경 전용. 도시와 노선은 코드에서 표시."
+          },
+          {
+            "id": "map-nordic-2007",
+            "label": "북유럽 지도",
+            "w": 800,
+            "h": 1170,
+            "max": 1,
+            "hint": "지도 배경 전용. 도시와 노선은 코드에서 표시."
+          },
+          {
+            "id": "map-first-journey-us",
+            "label": "첫 여행 지도",
+            "w": 1840,
+            "h": 1160,
+            "max": 1,
+            "hint": "지도 배경 전용. 도시와 노선은 코드에서 표시."
+          },
+          {
+            "id": "frame-train",
+            "label": "열차 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "frame-ticket",
+            "label": "목적지 티켓 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "back-train",
+            "label": "열차 카드 뒷면",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "back-ticket",
+            "label": "목적지 티켓 뒷면",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "traincard-red",
+            "label": "열차 카드 red",
+            "w": 1024,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "traincard-blue",
+            "label": "열차 카드 blue",
+            "w": 1024,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "traincard-green",
+            "label": "열차 카드 green",
+            "w": 1024,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "traincard-yellow",
+            "label": "열차 카드 yellow",
+            "w": 1024,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "traincard-orange",
+            "label": "열차 카드 orange",
+            "w": 1024,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "traincard-purple",
+            "label": "열차 카드 purple",
+            "w": 1024,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "traincard-white",
+            "label": "열차 카드 white",
+            "w": 1024,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "traincard-black",
+            "label": "열차 카드 black",
+            "w": 1024,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "traincard-wild",
+            "label": "열차 카드 wild",
+            "w": 1024,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "piece-train-red",
+            "label": "열차 말 red",
+            "w": 1024,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "piece-station-red",
+            "label": "기차역 말 red",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "piece-train-blue",
+            "label": "열차 말 blue",
+            "w": 1024,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "piece-station-blue",
+            "label": "기차역 말 blue",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "piece-train-green",
+            "label": "열차 말 green",
+            "w": 1024,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "piece-station-green",
+            "label": "기차역 말 green",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "piece-train-yellow",
+            "label": "열차 말 yellow",
+            "w": 1024,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "piece-station-yellow",
+            "label": "기차역 말 yellow",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "piece-train-black",
+            "label": "열차 말 black",
+            "w": 1024,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "piece-station-black",
+            "label": "기차역 말 black",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "symbol-locomotive",
+            "label": "특수 심볼 locomotive",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "symbol-tunnel",
+            "label": "특수 심볼 tunnel",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "symbol-ferry",
+            "label": "특수 심볼 ferry",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "symbol-ticket-complete",
+            "label": "특수 심볼 ticket-complete",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "symbol-station",
+            "label": "특수 심볼 station",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "symbol-coast-bonus",
+            "label": "특수 심볼 coast-bonus",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "edition-usa",
+            "label": "시리즈 선택 usa",
+            "w": 1536,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "edition-europe",
+            "label": "시리즈 선택 europe",
+            "w": 1536,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "edition-nordic",
+            "label": "시리즈 선택 nordic",
+            "w": 1536,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "edition-first-journey",
+            "label": "시리즈 선택 first-journey",
+            "w": 1536,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "bg",
+            "label": "게임 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1
+          }
+        ]
+      },
+      "dialoguePack": true,
+      "net": {
+        "guests": 3
+      }
     }
   ]
 }
