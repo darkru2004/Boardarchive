@@ -6,7 +6,7 @@
       "retired": false,
       "file": "nothanks-revival.js",
       "name": "노땡스!",
-      "version": "2.2.1",
+      "version": "2.2.2",
       "net": {
         "guests": 1,
         "multiGuests": 3
@@ -4228,7 +4228,7 @@
       "id": "embalming-girl",
       "file": "embalming-girl.js",
       "name": "차가운 그녀가 눈을 뜨기 전에",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "dialoguePack": true,
       "compatVersion": 1,
       "players": {
@@ -4862,7 +4862,7 @@
       "id": "bohnanza",
       "file": "bohnanza.js",
       "name": "보난자",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "compatVersion": 1,
       "players": {
         "min": 3,
