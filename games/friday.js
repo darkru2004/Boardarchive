@@ -635,7 +635,7 @@ function mountFriday(self, container, ctx) {
       h += `<div class="fr-preview"><div class="fr-preview-stage" data-a="stage"><div class="fr-preview-label">현재 단계</div><div class="fr-stage-tile ${ART.step[s.step] ? imgCls('step',s.step) : 'fr-stage-fallback'}" style="--sc:${SC[s.step]}">${ART.step[s.step] ? '' : `<b>${STEP_KO[s.step]}</b><small>${s.step+1} / 3</small>`}</div></div><div class="fr-preview-pirates"><div class="fr-preview-label">최후의 상대 · ${s.beaten}/2</div><div class="fr-preview-pair">${s.pirates.map(i=>`<button class="fr-preview-hit" data-a="pirinfo" data-id="${i}" aria-label="해적 카드 상세">${pirHTML(i,'fr-preview-card')}</button>`).join('')}</div></div></div>`;
     }
     const oldTop = main.scrollTop || 0;
-    main.innerHTML = h;
+    main.innerHTML = h;ctx.numberMotion?.paintSlots?.(main);
     main.scrollTop = oldTop;
   }
   const freeLeftNow = () => (s.fight ? self._t.freeLeft(s.fight) : 0);
@@ -670,7 +670,7 @@ function mountFriday(self, container, ctx) {
   const draw = () => { drawHud(); drawMain(); drawDock(); if (s && s.fight && s.fight.pend && s.fight.pend.k === 'sort') openSort(); };
 
   // ----- 겹쳐 뜨는 창 -----
-  const openOv = (html, keep) => { ov.innerHTML = `<div class="fr-sheet" data-ui-role="panel-modal">${html}${keep ? '' : '<button class="fr-btn wide" data-ui-role="button-secondary" data-a="close">닫기</button>'}</div>`; ov.hidden = false; };
+  const openOv = (html, keep) => { ov.innerHTML = `<div class="fr-sheet" data-ui-role="panel-modal">${html}${keep ? '' : '<button class="fr-btn wide" data-ui-role="button-secondary" data-a="close">닫기</button>'}</div>`; ov.hidden = false;ctx.numberMotion?.paintSlots?.(ov); };
   const closeOv = () => { ov.hidden = true; ov.innerHTML = ''; detail = null; };
   function openDetail(u) {
     const c = cardOf(u); if (!c) return; detail = u;
@@ -751,7 +751,7 @@ function mountFriday(self, container, ctx) {
     later(() => {
       fx.sfx(won ? 'win' : 'lose'); if (won) fx.burst(root, { color: ['#ffd34d', '#fff', '#8ecdf5', '#6fe08a'], n: 40, spread: 150 });
       openOv(`<h3 class="fr-ft ${won ? 'win' : 'lose'}">${won ? '탈출 성공! 섬에 다시 평화가…' : s.why === 'life' ? '로빈슨이 쓰러졌어요…' : '실패'}</h3>
-        <table class="fr-score"><tr><td>카드 값 합계 (노화 −5)</td><td>${sc.cards}</td></tr><tr><td>쓰러뜨린 해적 ${s.beaten}명</td><td>${sc.pirates}</td></tr><tr><td>남은 생명 ${s.life}</td><td>${sc.life}</td></tr><tr><td>못 이긴 위험 ${s.hazDisc.length}장</td><td>${sc.hazards}</td></tr><tr class="t"><td>합계</td><td>${sc.total}점</td></tr></table>
+        <table class="fr-score"><tr><td>카드 값 합계 (노화 −5)</td><td>${sc.cards}</td></tr><tr><td>쓰러뜨린 해적 ${s.beaten}명</td><td>${sc.pirates}</td></tr><tr><td>남은 생명 ${s.life}</td><td>${sc.life}</td></tr><tr><td>못 이긴 위험 ${s.hazDisc.length}장</td><td>${sc.hazards}</td></tr><tr class="t"><td>합계</td><td><span data-ba-major="score-final" data-ba-value="${sc.total}">${sc.total}</span>점</td></tr></table>
         <button class="fr-btn go wide" data-ui-role="button-primary" data-a="finish">기록 저장하고 마치기</button>`, true);
       ov._res = res;
     }, D(900));
