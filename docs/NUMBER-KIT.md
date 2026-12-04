@@ -96,3 +96,7 @@ Pilot v2 was ported onto main commit 9991f906b57cbdbe97ee082ae2e8d472f61f6b9a to
 ## Release v3
 
 Regicide Inferno now separates the large HP readout from a thin progress bar. HERO current HP and attack use the fantasy atlas; damage and cleric recovery popups use the atlas with legacy FX fallback. The existing maximum HP, attack/damage arithmetic, card artwork and nonnumeric FX are preserved. Requires the common number-kit asset JSON imported on the local device for actual artwork. No automatic art download is implied. Ported all five pilot integrations to main snapshot 2f8ccb18733bd4d2601495d1660229e7b0b5dd82 without reverting later game changes.
+
+## Regicide Inferno consistency v4
+
+All live numeric HUD readouts (HP/max HP, attack/shield, turns, four pile counts, enemy-zone total), selection preview values, damage payment/selection counts, jester attack, pile/detail dialogs and end summary now use the same HERO fantasy atlas. Static informational values snap; live counters retain motion. Numeric combat popups (damage, multiplier, shield, recovery, retaliation, attack increase) use atlas artwork with plain-text labels and legacy FX fallback. Rules prose, logs, card faces and fallback card indices remain intact. Pile FX reads counts from state instead of rendered text. The shared popup helper adds optional prefix/suffix, signed:false, glyphPrefix:'×', offsetY, and an async atlas-ready repaint guarded by popup lifetime. 10 extra mocked popup tests. Browser/device visual validation remains required; import the common asset JSON on the device.
