@@ -1,0 +1,4 @@
+/* Stage 06: only card-owned presentation scopes. */
+.ba-card-fx-host{position:absolute;inset:0;pointer-events:none;z-index:100;}
+.ba-card-fx-ghost{pointer-events:none;}
+.ba-card-material-active{pointer-events:auto;}

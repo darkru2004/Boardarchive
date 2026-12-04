@@ -37,14 +37,14 @@ def run(viewport, tag):
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(f"[{tag}] pageerror: " + str(e)))
         page.on("console", lambda m: errors.append(f"[{tag}] console.error: " + m.text) if m.type == "error" else None)
-        page.goto(BASE + "?fast=1"); page.wait_for_selector("#nav a")
+        page.add_init_script('Object.defineProperty(navigator,"vibrate",{value:()=>false,configurable:true});'); page.goto(BASE + "?fast=1"); page.wait_for_selector("#nav a")
         def start():
             assert page.locator(".gcard[data-id=uno]").count() == 1, "정식 카드가 한 장이어야 함"
             assert page.locator(".gcard[data-id=uno-wifi]").count() == 0, "옛 우노 Wi-Fi 패키지 카드는 없음(정식 우노가 Wi-Fi 지원)"
             page.click(".gcard[data-id=uno]"); page.wait_for_selector("#setup .seat"); page.click("button[data-n='4']"); page.click("#btnStart")
-            page.wait_for_selector(f"{G} .un-hand button"); page.screenshot(path=f"{SHOTS}/{tag}-start.png")
+            page.wait_for_selector(f"{G} .un-hand .ba-card-hand-item"); page.screenshot(path=f"{SHOTS}/{tag}-start.png")
             assert page.locator(f"{G} .un-opp").count() == 3, "상대 3명"
-            assert page.locator(f"{G} .un-hand button").count() in (7, 9), "손패 7장"
+            assert page.locator(f"{G} .un-hand .ba-card-hand-item").count() in (7, 9), "손패 7장"
         check(f"[{tag}] 홈(정식·Wi-Fi 카드 구분) → 4인 시작 → 상대 3 · 손패 7장", start)
         def turn():
             for _ in range(300):
@@ -52,13 +52,13 @@ def run(viewport, tag):
                 if page.locator(f"{G} .un-handbox.on").count(): break
                 page.wait_for_timeout(40)
             page.screenshot(path=f"{SHOTS}/{tag}-turn.png")
-            n0 = page.locator(f"{G} .un-hand button").count()
+            n0 = page.locator(f"{G} .un-hand .ba-card-hand-item").count()
             ok = page.locator(f"{G} .un-hand button.ok")
             if ok.count():
                 ok.first.click(); answer(page)
             else: page.click(f"{G} .un-deck")
             page.wait_for_timeout(400)
-            assert page.locator(f"{G} .un-hand button").count() != n0 or page.locator(f"{G} .un-handbox.on").count() == 0, "아무 일도 안 일어남"
+            assert page.locator(f"{G} .un-hand .ba-card-hand-item").count() != n0 or page.locator(f"{G} .un-handbox.on").count() == 0, "아무 일도 안 일어남"
             for a in ["rules", "log"]:
                 page.click(f"{G} [data-a={a}]"); page.wait_for_selector(f"{G} .un-sheet"); page.click(f"{G} .un-sheet [data-a=close]")
         check(f"[{tag}] 내 차례: 빛나는 카드 내기(와일드면 색)·없으면 뽑기 · 규칙·기록 창", turn)
@@ -70,7 +70,7 @@ def run(viewport, tag):
         def resume():
             page.click(".gmenu .gm"); page.click(".gmenu .gp button:last-child"); page.click(".gmenu .gp button:last-child"); page.wait_for_selector(".gcard[data-id=uno]")
             page.click(".gcard[data-id=uno]"); page.wait_for_selector("#resume #btnResume", timeout=5000)
-            page.click("#btnResume"); page.wait_for_selector(f"{G} .un-hand button", timeout=5000)
+            page.click("#btnResume"); page.wait_for_selector(f"{G} .un-hand .ba-card-hand-item", timeout=5000)
         check(f"[{tag}] 나갔다가 이어하기", resume)
         def finish():
             assert play_out(page), "끝까지 못 감"
