@@ -1,7 +1,7 @@
 """Independent Stage 6 smoke test. Run from repo root with Playwright Chromium."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 import os
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_):
@@ -16,8 +16,13 @@ try:
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(url, wait_until='domcontentloaded')
-        page.locator('#gallery .fixture').last.wait_for()
-        assert page.locator('#gallery .fixture').count() == 10
+        try:
+            expect(page.locator('#gallery .fixture')).to_have_count(10, timeout=15000)
+        except Exception:
+            print('gallery count:',page.locator('#gallery .fixture').count(), 'status:',page.locator('#status').inner_text(),'pageerrors:',errors,flush=True)
+            os.makedirs('/tmp/theme-lab-shots',exist_ok=True)
+            page.screenshot(path='/tmp/theme-lab-shots/initial-failure.png',full_page=True)
+            raise
         page.wait_for_function("document.querySelector('#status').textContent.includes('Canvas 준비')", timeout=25000)
         assert page.locator('#inspector canvas').count() == 1
         assert page.locator('#gallery canvas').count() == 0
