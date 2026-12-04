@@ -3,9 +3,12 @@ import {makeFx} from '../src/fx.js';
 import {createNumberKit} from '../src/number-kit.js';
 import {createNumberMotion} from '../src/number-motion.js';
 import {labModel} from './lab-model.js';
+import {TOKEN_ART_IDS,tokenArt} from '../src/token-art.js';
+import {createIdbStorage} from '../core/storage.js';
 const $=id=>document.getElementById(id),root=$('token-root');
 let state=labModel.reset(),engine=null,kit=null,numbers=null,selected=null,elapsed=0,statsFrame=0,dead=false;
-const diagnostics=[];
+const diagnostics=[], portraits=new Map();
+async function loadTokenArt(){const storage=createIdbStorage();try{await Promise.all(TOKEN_ART_IDS.map(async id=>{const key=tokenArt.key(id),v=await storage.get('portraits',key);if(tokenArt.valid(v?.dataUrl))portraits.set(key,v.dataUrl);}));}catch{log('공용 아트 저장소 접근 불가 · 기본 도형 사용');}finally{try{await storage.close()}catch{}}if(dead)return;const g=$('art-gallery');for(const id of TOKEN_ART_IDS){const fig=document.createElement('figure'),u=tokenArt.resolve(portraits,id),n=document.createElement(u?'img':'div');if(u){n.loading='lazy';n.alt='';n.src=u;}else{n.className='missing';n.textContent='미설치';}const caption=document.createElement('figcaption');caption.textContent=id;fig.append(n,caption);g.append(fig);}$('art-status').textContent='공용 아트 '+portraits.size+' / '+TOKEN_ART_IDS.length+' · 미설치 자산은 기본 도형 사용';}
 function log(message){diagnostics.unshift(String(message));diagnostics.length=Math.min(diagnostics.length,32);$('log').textContent=diagnostics.join('\n');}
 const rawFx=makeFx({game:'token-lab'});
 // Respect the archive's existing user settings without writing localStorage from this lab.
@@ -15,7 +18,7 @@ function anchor(l){return l.boardId?$('map-tokens'):$(l.zoneId==='stress'?'stres
 function mount(){
  kit=createNumberKit(null,'token-lab',{theme:'classic'});
  numbers=createNumberMotion(kit,{root,enabled:()=>$('motion').checked&&!matchMedia('(prefers-reduced-motion: reduce)').matches,speed:()=>1});
- engine=mountTokenEngine(root,{definitions:labModel.definitions,resolveAnchor:anchor,adapters:{fx,numbers},onIntent(intent){if(intent.kind==='activate'){selected=intent.tokenId;engine.setSelection([selected]);sync();log('선택 요청: '+selected);}},onDiagnostic:code=>log('진단: '+code)});
+ engine=mountTokenEngine(root,{definitions:labModel.definitions,resolveArt:id=>tokenArt.resolve(portraits,id),resolveAnchor:anchor,adapters:{fx,numbers},onIntent(intent){if(intent.kind==='activate'){selected=intent.tokenId;engine.setSelection([selected]);sync();log('선택 요청: '+selected);}},onDiagnostic:code=>log('진단: '+code)});
  prefs();
 }
 function dispose(){engine?.destroy();numbers?.dispose();kit?.dispose();engine=null;numbers=null;kit=null;selected=null;}
@@ -57,5 +60,6 @@ $('invalid').addEventListener('click',()=>{const bad=labModel.snapshot({...state
 $('gap').addEventListener('click',()=>dispatch({kind:'gap'}));
 $('burst').addEventListener('click',()=>{let max=0,total=0;for(let i=0;i<30;i++){const r=labModel.action(state,{kind:'qty',value:i%2?1:1000});if(r.state!==state){state=r.state;const start=performance.now();engine.setView(labModel.snapshot(state),{animate:false});const dt=performance.now()-start;max=Math.max(max,dt);total+=dt;}}elapsed=total/30;sync();metrics();log('30회 갱신 · 평균 '+elapsed.toFixed(2)+'ms · 최대 '+max.toFixed(2)+'ms');});
 $('remount').addEventListener('click',()=>{let clean=true;for(let i=0;i<10;i++){dispose();clean=clean&&!root.querySelector('[data-token-id], .ba-token-inventory, .ba-token-fx-host');mount();engine.setView(labModel.snapshot(state),{animate:false});}sync();metrics();log('10회 재생성 · '+(clean?'PASS: 소유 DOM 제거':'FAIL: 잔여 DOM'));});
-window.addEventListener('pagehide',e=>{if(e.persisted){engine?.cancel();return;}dead=true;if(statsFrame)cancelAnimationFrame(statsFrame);dispose();});
+window.addEventListener('pagehide',e=>{if(e.persisted){engine?.cancel();return;}dead=true;if(statsFrame)cancelAnimationFrame(statsFrame);dispose();rawFx.dispose?.();});
 reset();
+loadTokenArt().then(()=>{if(!dead&&portraits.size){dispose();mount();render({animate:false});log('공용 토큰 아트 적용');}}).catch(()=>{});

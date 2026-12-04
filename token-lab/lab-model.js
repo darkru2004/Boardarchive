@@ -1,10 +1,10 @@
 export function createLabModel(){
  const definitions=[
-  {type:'crew',kind:'miniature',label:'소방관',size:48,material:'plastic',fallback:{shape:'pawn',color:'#cf7445',glyph:'F'}},
-  {type:'ruby',kind:'chip',label:'루비 칩',size:38,material:'plastic',stack:'vertical',fallback:{shape:'circle',color:'#ad4348',glyph:'◆'}},
-  {type:'mint',kind:'resource',label:'민트',size:36,material:'plastic',fallback:{shape:'square',color:'#5d9975',glyph:'M'}},
-  {type:'worker',kind:'pawn',label:'일꾼',size:40,material:'wood',fallback:{shape:'pawn',color:'#4b81aa',glyph:'W'}},
-  {type:'fire',kind:'marker',label:'화재',size:32,material:'paper',fallback:{shape:'hex',color:'#b7762b',glyph:'!'}},
+  {type:'crew',artKey:'token-wood-worker',kind:'miniature',label:'소방관',size:48,material:'plastic',fallback:{shape:'pawn',color:'#cf7445',glyph:'F'}},
+  {type:'ruby',artKey:'token-chip-plastic',kind:'chip',label:'루비 칩',size:38,material:'plastic',stack:'vertical',fallback:{shape:'circle',color:'#ad4348',glyph:'◆'}},
+  {type:'mint',artKey:'token-wood-cube',kind:'resource',label:'민트',size:36,material:'plastic',fallback:{shape:'square',color:'#5d9975',glyph:'M'}},
+  {type:'worker',artKey:'token-wood-meeple',kind:'pawn',label:'일꾼',size:40,material:'wood',fallback:{shape:'pawn',color:'#4b81aa',glyph:'W'}},
+  {type:'fire',artKey:'token-marker-target',kind:'marker',label:'화재',size:32,material:'paper',fallback:{shape:'hex',color:'#b7762b',glyph:'!'}},
   {type:'truck',kind:'vehicle',label:'트럭',size:48,material:'metal',fallback:{shape:'square',color:'#606a96',glyph:'T'}}
  ];
  const modes=['single','vertical','fan','grid','compact'];
