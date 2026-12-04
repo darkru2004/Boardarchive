@@ -798,8 +798,9 @@ export function makeFx({ fast = false, game = null } = {}) {
         // Optional stable event ID. Distinct intentional moves remain distinct; no time-window guessing.
         const id=o?.eventId,tag=(typeof id==='string'&&id.length>0&&id.length<=160||typeof id==='number'&&Number.isFinite(id))?JSON.stringify([key,id]):null;
         if(tag!==null&&seenEvents.has(tag))return seenEvents.get(tag);
-        const p=Promise.resolve().then(()=>disposed?false:Promise.resolve(sc(api,o||{})).then(()=>true)).catch(e=>{console.warn('fx.play',key,e);return false});
+        let finish;const p=new Promise(resolve=>{finish=resolve});
         if(tag!==null){seenEvents.set(tag,p);if(seenEvents.size>256)seenEvents.delete(seenEvents.keys().next().value);p.then(ok=>{if(!ok&&seenEvents.get(tag)===p)seenEvents.delete(tag)})}
+        try{Promise.resolve(sc(api,o||{})).then(()=>finish(true),e=>{console.warn('fx.play',key,e);finish(false)})}catch(e){console.warn('fx.play',key,e);finish(false)}
         return p;
       },
       get scenes() { return SCENE_NAMES.slice(); },
