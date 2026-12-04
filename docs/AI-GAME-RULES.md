@@ -234,3 +234,7 @@ export default {
 - **앞으로(2026-12-01 결정)**: 코드는 GitHub, 그림·소리·원작 문구는 게임별 자산 JSON(2장). 리본은 빌드 때 Boardarchive 코드를 가져다 씀. 우노·폭발 고양이는 공통 구조 완성 후 이식. 진행 상황은 `docs/HANDOFF.md`, 파일 위치·의존 관계는 `docs/STRUCTURE-MAP.md`, 연출 가져다 쓰는 법은 `docs/FX-ANNOUNCE.md`.
 - **알려진 어긋남**: 기존 게임 11개는 아직 `fx.play`를 쓰지 않는다(새 게임은 처음부터 `fx.play`). (리본은 2026-12-01부터 복사본 대신 고정 커밋의 Boardarchive 파일을 그대로 씀 — 리본 `boardarchive.lock.json`.) 자세한 표는 `docs/STRUCTURE-MAP.md`.
 - 아카이브 자체(업적 등)는 나중에 크게 개편 예정.
+
+
+## 공용 UI 적용 작업지시서 (2026-12-04)
+- CLASSIC 4단계 대상(lama, skyjo, point-salad, six-nimmt)의 UI 작업은 [UI-CLASSIC-STAGE4.md](UI-CLASSIC-STAGE4.md)를 추가 필독한다. 게임별 레이아웃, 기존 스킨 충돌, 아바타 프레임, AUTO/OFF, 검수·배포 조건을 따른다. 규칙 엔진·AI·네트워크를 변경하지 않는다.
