@@ -1,0 +1,1005 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Board Archive — Layout Lab</title>
+
+<style>
+/* Optional Stage 04 stylesheet; only explicitly registered layout roots. */
+[data-ba-layout] > [data-ba-zone] { min-inline-size: 0; min-block-size: 0; }
+[data-ba-layout] > [data-ba-zone][hidden] { display: none !important; }
+[data-ba-layout] > [data-ba-layout-reopen] {
+  min-block-size: 44px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+[data-ba-layout] > [data-ba-layout-reopen]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+/* Stage 07: independent, opt-in menu. Host supplies placement and overlay layer. */
+[data-ba-layout-menu] { position: relative; max-inline-size: 100%; }
+[data-ba-layout-menu-content] {
+  box-sizing: border-box; display: grid; gap: 6px;
+  max-block-size: min(70dvh, 480px); overflow: auto; overscroll-behavior: contain;
+  max-inline-size: min(100%, 360px); padding: 8px;
+}
+[data-ba-layout-menu-content][hidden] { display: none !important; }
+[data-ba-layout-menu] button, [data-ba-layout-menu] select { min-block-size: 44px; max-inline-size: 100%; }
+[data-ba-layout-menu-content] label { display: grid; gap: 3px; min-inline-size: 0; }
+[data-ba-layout-panel-controls] { display: grid; gap: 6px; }
+[data-ba-layout-menu] :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+*{box-sizing:border-box}body{margin:0;background:#121a20;color:#e8e7de;font:14px/1.5 system-ui,sans-serif}header{padding:20px clamp(12px,3vw,32px) 12px}header small{letter-spacing:.14em;color:#b9a682}h1,h2,p{margin:0 0 8px}h1{font-size:28px}h2{font-size:17px}.lab-shell{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;padding:0 clamp(12px,3vw,32px) 24px}.lab-controls{display:grid;align-content:start;gap:9px;background:#202c34;border:1px solid #45535a;border-radius:10px;padding:12px}.lab-controls label{display:grid;gap:3px}.lab-controls .lab-inline{display:flex;align-items:center}.lab-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}button,select,input{font:inherit;color:inherit;min-width:0}button,select,input[type=number]{background:#303f49;border:1px solid #637078;border-radius:5px;min-height:44px;padding:5px 8px}button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #e8c27d}input[type=range]{width:100%}.lab-workspace{min-width:0}.lab-toolbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:10px}.lab-preview{min-height:220px;overflow:auto;background:#090f14;border:1px solid #45535a;border-radius:10px;padding:8px;display:flex;align-items:flex-start;justify-content:center}#scaled{flex:none;position:relative;overflow:hidden}#device-frame{position:absolute;top:0;left:0;transform-origin:top left;background:#1d3432;outline:1px solid #7a8b85}#viewport{width:100%;height:100%;overflow:auto;scrollbar-width:none}#viewport::-webkit-scrollbar{display:none}#game{width:100%;min-height:100%;font-size:14px;isolation:isolate}#game>section{position:relative;background:#314a45;border:1px solid #6c857b;border-radius:5px;padding:4px;color:#fff;scrollbar-width:none}#game>section::-webkit-scrollbar{display:none}.lab-zone-title{font-weight:650;font-size:12px;letter-spacing:.04em;color:#ddcbb0}.lab-board-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;height:calc(100% - 22px);min-height:32px}.lab-board-grid button{padding:0;min-height:0;background:#4b6b60;border-color:#749386}.lab-board-grid button[aria-pressed=true]{background:#b69a59;color:#152018}.lab-market{display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));gap:4px}.lab-market span,.lab-token{display:grid;place-items:center;background:#926c43;color:white;border-radius:4px;min-height:26px}.lab-card-surface,.lab-seat-surface{position:relative}.lab-card,.lab-seat{position:absolute;box-sizing:border-box;border:1px solid #ded7c2;border-radius:5px;padding:4px;overflow:hidden;text-align:left}.lab-card{background:#526c9b;color:white;font-size:15px;min-height:0}.lab-card[aria-pressed=true],.lab-card:focus-visible{z-index:100;outline:3px solid #f2d38c;outline-offset:-3px}.lab-seat{display:flex;align-items:center;gap:5px;background:#3d515f;color:white;white-space:nowrap}.lab-seat b{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:#b69a77;color:#182126}.lab-seat span{overflow:hidden;text-overflow:ellipsis}.lab-seat[aria-current=true]{outline:2px solid #f2d38c;outline-offset:-2px}#bubble{position:absolute;z-index:120;background:#efe5cd;color:#29271f;border-radius:7px;padding:8px;overflow:auto;pointer-events:none;font-size:12px}#bubble[hidden]{display:none}.lab-diagnostics{margin-top:12px;background:#202c34;border:1px solid #45535a;border-radius:10px;padding:12px}.lab-diagnostics pre{font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}.lab-zone-actions{display:flex;gap:4px;flex-wrap:wrap}.lab-zone-actions button{min-height:32px}.lab-preview:fullscreen{padding:12px;width:100%;height:100%;align-items:center}.lab-preview:fullscreen #device-frame{background:#1d3432}@media(max-width:700px){.lab-shell{grid-template-columns:1fr}.lab-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-preview{min-height:180px}}
+
+</style></head><body>
+<header><small>BOARD ARCHIVE / SDK LAB 08</small><h1>Layout Lab</h1><p>실제 공용 레이아웃 모듈을 사용하는 독립 실험실. 게임 규칙 및 아카이브 본체 미연결.</p></header>
+<main class="lab-shell"><aside class="lab-controls">
+<label>화면 크기<select id="device"></select></label><div class="lab-pair"><label>너비<input id="width" type="number" min="200" max="3840" step="1" value="844"></label><label>높이<input id="height" type="number" min="180" max="3840" step="1" value="390"></label></div>
+<button id="rotate">화면 회전</button><label>입력 방식<select id="pointer"><option value="coarse">터치</option><option value="fine">마우스</option><option value="none">없음</option></select></label>
+<label>프리셋<select id="preset"></select></label><label>인원수 <output id="players-out">4</output><input id="players" type="range" min="1" max="10" value="4"></label>
+<label>손패 수 <output id="cards-out">7</output><input id="cards" type="range" min="0" max="50" value="7"></label>
+<label>카드 비율<select id="ratio"><option value="0.7142857142857143">5:7</option><option value="1">1:1</option><option value="0.6666666666666666">2:3</option><option value="1.4">7:5</option></select></label>
+<label class="lab-inline"><input id="overlap" type="checkbox" checked>손패 겹침</label><button id="speak">상대 말풍선</button><button id="reset">설정 초기화</button>
+<div id="menu"></div><button id="matrix">전체 80조합 검사</button></aside>
+<section class="lab-workspace"><div class="lab-toolbar"><strong id="mode">준비 중</strong><span id="summary"></span><span id="scale"></span></div>
+<div id="preview" class="lab-preview"><div id="scaled"><div id="device-frame"><div id="viewport"><main id="game"></main></div><div id="bubble" hidden></div></div></div></div>
+<div class="lab-diagnostics"><h2>진단 결과</h2><p id="diagnostic" role="status">대기 중</p><p id="matrix-result" role="status"></p><pre id="details"></pre></div></section></main>
+<script type="module">
+
+// core/layout-geometry.js
+// Layout engine stage 03: pure CSS-pixel geometry; no DOM or game state.
+function classifyViewport(width,height,pointer="none"){
+  if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return null;
+  const orientation=width>height?"landscape":"portrait";
+  let mode;
+  if(orientation==="portrait") mode=width<380?"compact-portrait":width<768?"portrait":"tablet-portrait";
+  else if(height<560||width<700) mode="compact-landscape";
+  else if(width>=1920) mode="desktop-wide";
+  else if(width>=1440||(pointer==="fine"&&width>=1024&&height>=700)) mode="desktop";
+  else mode="tablet-landscape";
+  return {orientation,mode};
+}
+
+function measureAvailableRect(rootRect,viewportRect,safeRect,hostRect=null){
+  const boxes=[rootRect,viewportRect,safeRect,hostRect].filter(Boolean);
+  if(!rootRect||!viewportRect||boxes.some(b=>!["left","top","right","bottom"].every(k=>Number.isFinite(b[k]))))return null;
+  const left=Math.max(...boxes.map(b=>b.left)),top=Math.max(...boxes.map(b=>b.top));
+  const right=Math.min(...boxes.map(b=>b.right)),bottom=Math.min(...boxes.map(b=>b.bottom));
+  if(right<=left||bottom<=top)return null;
+  const round=n=>Math.round(n*10)/10;
+  const rect={left:round(left),top:round(top),right:round(right),bottom:round(bottom)};
+  const width=round(rect.right-rect.left),height=round(rect.bottom-rect.top);
+  return width>0&&height>0?{...rect,width,height}:null;
+}
+
+function makeViewportSnapshot(previous,measurement){
+  if(!measurement?.rect)return previous??null;
+  const {rect,pointer="none",hover=false,fullscreen=false,anyFine=false,anyCoarse=false,safeArea={}}=measurement;
+  const classification=classifyViewport(rect.width,rect.height,pointer);
+  if(!classification)return previous??null;
+  const safe=Object.freeze(Object.fromEntries(["top","right","bottom","left"].map(k=>[k,Number.isFinite(safeArea[k])?Math.max(0,safeArea[k]):0])));
+  const next={width:rect.width,height:rect.height,...classification,pointer,hover:!!hover,fullscreen:!!fullscreen,anyFine:!!anyFine,anyCoarse:!!anyCoarse,safeArea:safe,rect:Object.freeze({...rect})};
+  if(previous&&JSON.stringify(next)===JSON.stringify(Object.fromEntries(Object.entries(previous).filter(([k])=>k!=="revision"))))return previous;
+  return Object.freeze({...next,revision:(previous?.revision??0)+1});
+}
+
+
+// core/layout-panel-plan.js
+// Stage 04: deterministic panel constraints, no DOM.
+function normalizeZone(id,s={}){
+ if(!/^(status|board|market|hand|opponents|inventory|actions|deck|objectives|log|dialogue|overlay|x-[a-z0-9-]+)$/.test(id)||!s||typeof s!=="object"||Array.isArray(s))throw new TypeError("invalid zone "+id);
+ const num=(k,d)=>{const v=s[k]??d;if(v!==undefined&&(!Number.isFinite(v)||v<0))throw new RangeError(id+"."+k);return v};
+ const priority=num("priority",50),minWidth=num("minWidth",0),minHeight=num("minHeight",0),maxWidth=num("maxWidth"),maxHeight=num("maxHeight"),aspectRatio=num("aspectRatio");
+ for(const k of ["required","collapsible"])if(s[k]!==undefined&&typeof s[k]!=="boolean")throw new TypeError(id+"."+k);
+ const required=s.required??false,collapsible=s.collapsible??false,scroll=s.scroll??"auto";
+ if(priority>100||maxWidth<minWidth||maxHeight<minHeight||aspectRatio===0||required&&collapsible||!["auto","none","x","y"].includes(scroll))throw new RangeError("invalid constraints "+id);
+ return Object.freeze({id,priority,minWidth,minHeight,maxWidth,maxHeight,aspectRatio,preferredWidth:num("preferredWidth"),preferredHeight:num("preferredHeight"),required,collapsible,scroll,label:String(s.label??id)});
+}
+
+function planPanels({width,height,orientation,mode,pointer="none",zones={},panels={},density="auto",profile={}}={}){
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<1||height<1)return null;
+ const w=Math.floor(width),h=Math.floor(height),gap=density==="compact"||mode?.startsWith("compact")?4:density==="comfortable"?12:8;
+ const all=Object.entries(zones).map(([id,s])=>normalizeZone(id,s)),overlay=all.filter(z=>z.id==="overlay").map(z=>z.id);
+ const order=profile.order??["status","board","market","hand","actions","inventory","objectives","opponents","deck","dialogue","log"];
+ const rank=z=>{const i=order.indexOf(z.id);return i<0?999:i};
+ const cmp=(a,b)=>rank(a)-rank(b)||(a.id<b.id?-1:a.id>b.id?1:0);
+ const zs=all.filter(z=>z.id!=="overlay").sort(cmp);
+ const primary=zs.find(z=>z.id===(profile.primary??"board"))??zs.find(z=>!["status","actions","log"].includes(z.id))??zs[0];
+ const topIds=new Set(profile.top??["status"]),bottomIds=new Set(profile.bottom??["actions","hand"]);
+ if(primary){topIds.delete(primary.id);bottomIds.delete(primary.id)}
+ const top=zs.filter(z=>topIds.has(z.id)),bottom=zs.filter(z=>!topIds.has(z.id)&&bottomIds.has(z.id)),mid=zs.filter(z=>!topIds.has(z.id)&&!bottomIds.has(z.id));
+ const main=mid.filter(z=>z===primary||(profile.main??[]).includes(z.id)),side=mid.filter(z=>!main.includes(z));
+ const collapsed=new Set(zs.filter(z=>z.collapsible&&panels[z.id]==="collapsed").map(z=>z.id));
+ const c=z=>collapsed.has(z.id),mh=z=>c(z)?44:Math.max(z.minHeight,Math.min(z.maxHeight??Infinity,["status","actions"].includes(z.id)?44:32)),mw=z=>c(z)?44:z.minWidth;
+ const sum=arr=>arr.reduce((s,z)=>s+mh(z),0)+Math.max(0,arr.length-1)*gap;
+ const max=arr=>Math.max(0,...arr.map(mw));
+ const canSplit=()=> !profile.forceStack&&(profile.allowPortraitSplit||(orientation?orientation==="landscape":w>h))&&main.length&&side.length&&w>=Math.max(180,max(main))+gap+Math.max(120,max(side))&&w>=max(top)&&w>=max(bottom);
+ const needed=split=>{const parts=[top.length?sum(top):null,mid.length?(split?Math.max(sum(main),sum(side)):sum(mid)):null,bottom.length?sum(bottom):null].filter(n=>n!==null);return parts.reduce((a,b)=>a+b,0)+Math.max(0,parts.length-1)*gap};
+ let split=!!canSplit();const fits=()=>needed(split)<=h&&max(zs)<=w;
+ for(const z of zs.filter(z=>z.collapsible&&!c(z)&&panels[z.id]!=="expanded").sort((a,b)=>a.priority-b.priority||cmp(a,b))){
+  if(fits())break;
+  if(mh(z)<=44&&mw(z)<=44)continue;
+  collapsed.add(z.id);split=!!canSplit();
+ }
+ // Keep a viable split even if vertical scrolling is necessary; fall back to stack when width cannot fit.
+ const target=Math.max(h,needed(split)),boxes=[];
+ const addStack=(arr,x,y,cw,available,expand)=>{
+  const heights=arr.map(mh);let extra=Math.max(0,available-sum(arr));
+  for(const {z,i} of arr.map((z,i)=>({z,i})).sort((a,b)=>b.z.priority-a.z.priority||cmp(a.z,b.z))){
+   if(c(z))continue;
+   const want=Math.max(heights[i],Math.min(z.maxHeight??Infinity,z.preferredHeight??heights[i]));
+   const a=Math.min(extra,want-heights[i]);heights[i]+=a;extra-=a;
+  }
+  if(expand){const i=arr.indexOf(primary)>=0?arr.indexOf(primary):arr.findIndex(z=>z.id===profile.growSide);if(i>=0&&!c(arr[i]))heights[i]+=Math.min(extra,Math.max(0,(arr[i].maxHeight??Infinity)-heights[i]));}
+  for(let i=0;i<arr.length;i++){
+   const z=arr[i],bh=heights[i];let bw=c(z)?cw:Math.min(cw,z.maxWidth??cw),ah=bh;
+   if(z.aspectRatio&&!c(z)){const fw=Math.min(bw,bh*z.aspectRatio),fh=fw/z.aspectRatio;if(fw>=Math.min(z.minWidth,cw)&&fh>=Math.min(z.minHeight,bh)){bw=fw;ah=fh;}}
+   // A zero max size is a valid explicit constraint, but still needs a grid cell.
+   bw=Math.max(.001,bw);ah=Math.max(.001,ah);
+   boxes.push({id:z.id,x,y,width:bw,height:ah,collapsed:c(z),scroll:!c(z)&&z.minWidth>cw?"auto":z.scroll,constrained:!c(z)&&(bw<z.minWidth||ah<z.minHeight),label:z.label,canCollapse:z.collapsible});
+   y+=bh+gap;
+  }
+ };
+ const th=sum(top),bh=sum(bottom),middle=mid.length?target-th-bh-(top.length?gap:0)-(bottom.length?gap:0):0;
+ if(top.length)addStack(top,0,0,w,th,false);
+ let y=th+(top.length&&mid.length?gap:0);
+ if(mid.length){
+  if(split){const lo=Math.max(180,max(main)),hi=w-gap-Math.max(120,max(side)),sp=Math.max(0,...side.filter(z=>!c(z)).map(z=>z.preferredWidth??0)),mp=Math.max(0,...main.filter(z=>!c(z)).map(z=>z.preferredWidth??0)),a=Math.max(lo,Math.min(hi,mp||(sp?w-gap-sp:Math.round((w-gap)*(profile.mainRatio??.64)))));
+   addStack(main,0,y,a,middle,true);addStack(side,a+gap,y,w-gap-a,middle,true);
+  }else addStack(mid,0,y,w,middle,true);
+  y+=middle+(bottom.length?gap:0);
+ }else if(top.length&&bottom.length)y+=gap;
+ if(bottom.length)addStack(bottom,0,y,w,bh,false);
+ const xs=[...new Set([0,w,...boxes.flatMap(b=>[b.x,b.x+b.width])])].sort((a,b)=>a-b),ys=[...new Set([0,Math.max(target,...boxes.map(b=>b.y+b.height)),...boxes.flatMap(b=>[b.y,b.y+b.height])])].sort((a,b)=>a-b);
+ for(const b of boxes){b.column=Object.freeze([xs.indexOf(b.x)+1,xs.indexOf(b.x+b.width)+1]);b.row=Object.freeze([ys.indexOf(b.y)+1,ys.indexOf(b.y+b.height)+1]);Object.freeze(b);}
+ const tracks=a=>Object.freeze(a.slice(1).map((v,i)=>v-a[i]));
+ return Object.freeze({width:w,height:ys.at(-1),mode:mode??null,kind:split?"split":"stack",gap,pageScroll:ys.at(-1)>h,boxes:Object.freeze(boxes),columns:tracks(xs),rows:tracks(ys),overlay:Object.freeze(overlay)});
+}
+
+
+// src/layout-viewport.js
+// Layout engine stage 03: isolated viewport observer; no host/game mutations.
+
+function createViewport({root,win=root?.ownerDocument?.defaultView,doc=root?.ownerDocument,getHostRect,getSafeArea,onError=()=>{}}={}){
+  if(!root||!win||!doc||typeof root.getBoundingClientRect!=="function")throw new TypeError("layout viewport requires a DOM root");
+  let disposed=false,snapshot=null,pending=null,probe=null;
+  const cleanups=[],listeners=new Set();
+  const report=error=>{try{onError(error)}catch{}};
+  const listen=(target,type,fn,options)=>{if(!target?.addEventListener)return;target.addEventListener(type,fn,options);cleanups.push(()=>target.removeEventListener(type,fn,options));};
+  const queries={};
+  for(const [key,query] of Object.entries({coarse:"(pointer: coarse)",fine:"(pointer: fine)",hover:"(hover: hover)",anyFine:"(any-pointer: fine)",anyCoarse:"(any-pointer: coarse)"})){
+    const m=win.matchMedia?.(query);queries[key]=m;
+    if(m?.addEventListener)listen(m,"change",schedule);
+    else if(m?.addListener){m.addListener(schedule);cleanups.push(()=>m.removeListener(schedule));}
+  }
+  const px=value=>{const n=parseFloat(value);return Number.isFinite(n)?Math.max(0,n):0};
+  function readSafeArea(){
+    if(getSafeArea){const s=getSafeArea()??{};return Object.fromEntries(["top","right","bottom","left"].map(k=>[k,px(s[k])]));}
+    if(!probe&&doc.body&&doc.createElement){
+      probe=doc.createElement("div");
+      probe.setAttribute("aria-hidden","true");
+      probe.style.cssText="position:fixed;inset:0;visibility:hidden;pointer-events:none;width:0;height:0;overflow:hidden;box-sizing:content-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)";
+      doc.body.appendChild(probe);
+    }
+    const s=probe?win.getComputedStyle(probe):{};
+    return {top:px(s.paddingTop),right:px(s.paddingRight),bottom:px(s.paddingBottom),left:px(s.paddingLeft)};
+  }
+  function measure(){
+    if(root.isConnected===false||root.getClientRects?.().length===0)return null;
+    const r=root.getBoundingClientRect(),s=win.getComputedStyle(root);
+    if(s.display==="none"||s.visibility==="hidden"||s.visibility==="collapse")return null;
+    const left=r.left+px(s.borderLeftWidth)+px(s.paddingLeft),top=r.top+px(s.borderTopWidth)+px(s.paddingTop);
+    const right=r.right-px(s.borderRightWidth)-px(s.paddingRight),bottom=r.bottom-px(s.borderBottomWidth)-px(s.paddingBottom);
+    const lw=win.innerWidth,lh=win.innerHeight,v=win.visualViewport;
+    const vw=v?.width??lw,vh=v?.height??lh,vl=v?.offsetLeft??0,vt=v?.offsetTop??0;
+    const safeArea=readSafeArea();
+    const rect=measureAvailableRect({left,top,right,bottom},{left:vl,top:vt,right:vl+vw,bottom:vt+vh},{left:safeArea.left,top:safeArea.top,right:lw-safeArea.right,bottom:lh-safeArea.bottom},getHostRect?.());
+    if(!rect)return null;
+    return {rect,safeArea,pointer:queries.coarse?.matches?"coarse":queries.fine?.matches?"fine":"none",hover:!!queries.hover?.matches,anyFine:!!queries.anyFine?.matches,anyCoarse:!!queries.anyCoarse?.matches,fullscreen:!!doc.fullscreenElement};
+  }
+  function refresh(){
+    if(disposed)return snapshot;
+    try{
+      const next=makeViewportSnapshot(snapshot,measure());
+      if(next!==snapshot){const previous=snapshot;snapshot=next;for(const fn of [...listeners]){if(disposed)break;try{fn(next,previous)}catch(error){report(error);}}}
+    }catch(error){report(error);}
+    return snapshot;
+  }
+  function schedule(){
+    if(disposed||pending!==null)return;
+    pending=win.requestAnimationFrame(()=>{pending=null;refresh();});
+  }
+  const ro=typeof win.ResizeObserver==="function"?new win.ResizeObserver(schedule):null;
+  ro?.observe(root);
+  if(ro)cleanups.push(()=>ro.disconnect());
+  listen(win,"resize",schedule);
+  listen(win,"orientationchange",schedule);
+  listen(win,"scroll",schedule,{capture:true,passive:true});
+  listen(win.visualViewport,"resize",schedule);
+  listen(win.visualViewport,"scroll",schedule);
+  listen(doc,"fullscreenchange",schedule);
+  listen(doc,"visibilitychange",schedule);
+  refresh();
+  return Object.freeze({
+    getSnapshot:()=>snapshot,
+    subscribe(fn){if(typeof fn!=="function")throw new TypeError("subscriber must be a function");if(disposed)return ()=>{};listeners.add(fn);return ()=>listeners.delete(fn);},
+    refresh:schedule,
+    dispose(){if(disposed)return;disposed=true;if(pending!==null)win.cancelAnimationFrame(pending);pending=null;for(const cleanup of cleanups.splice(0)){try{cleanup()}catch(error){report(error)}}listeners.clear();probe?.remove();probe=null;}
+  });
+}
+
+
+// src/layout-presets.js
+// Stage 05: pure profiles, no DOM or game rule dependency.
+const PRESET_DEFS = {
+  "board": {
+    "primary": "board",
+    "order": [
+      "status",
+      "board",
+      "actions",
+      "inventory",
+      "objectives",
+      "hand",
+      "opponents",
+      "deck",
+      "dialogue",
+      "log"
+    ],
+    "main": [
+      "board"
+    ],
+    "top": [
+      "status"
+    ],
+    "bottom": [
+      "hand"
+    ],
+    "ratio": 0.7,
+    "growSide": "actions",
+    "portraitOrder": [
+      "status",
+      "board",
+      "actions",
+      "hand",
+      "inventory",
+      "objectives",
+      "opponents",
+      "deck",
+      "dialogue",
+      "log"
+    ]
+  },
+  "workbench": {
+    "primary": "board",
+    "order": [
+      "status",
+      "market",
+      "board",
+      "inventory",
+      "actions",
+      "opponents",
+      "objectives",
+      "hand",
+      "deck",
+      "dialogue",
+      "log"
+    ],
+    "main": [
+      "board"
+    ],
+    "top": [
+      "status"
+    ],
+    "bottom": [],
+    "ratio": 0.57,
+    "growSide": "market"
+  },
+  "market": {
+    "primary": "market",
+    "order": [
+      "status",
+      "market",
+      "inventory",
+      "board",
+      "actions",
+      "opponents",
+      "hand",
+      "deck",
+      "objectives",
+      "dialogue",
+      "log"
+    ],
+    "main": [
+      "market"
+    ],
+    "top": [
+      "status"
+    ],
+    "bottom": [
+      "hand"
+    ],
+    "ratio": 0.65,
+    "growSide": "board"
+  },
+  "hand": {
+    "primary": "hand",
+    "order": [
+      "status",
+      "opponents",
+      "deck",
+      "board",
+      "dialogue",
+      "hand",
+      "actions",
+      "inventory",
+      "market",
+      "objectives",
+      "log"
+    ],
+    "main": [
+      "hand",
+      "deck",
+      "board"
+    ],
+    "top": [
+      "status"
+    ],
+    "bottom": [],
+    "ratio": 0.69,
+    "growSide": "opponents"
+  },
+  "social": {
+    "primary": "opponents",
+    "order": [
+      "status",
+      "opponents",
+      "dialogue",
+      "board",
+      "market",
+      "inventory",
+      "hand",
+      "actions",
+      "deck",
+      "objectives",
+      "log"
+    ],
+    "main": [
+      "opponents",
+      "dialogue"
+    ],
+    "top": [
+      "status"
+    ],
+    "bottom": [
+      "hand"
+    ],
+    "ratio": 0.59,
+    "growSide": "board"
+  },
+  "puzzle": {
+    "primary": "board",
+    "order": [
+      "status",
+      "objectives",
+      "board",
+      "hand",
+      "inventory",
+      "actions",
+      "market",
+      "deck",
+      "opponents",
+      "dialogue",
+      "log"
+    ],
+    "main": [
+      "board"
+    ],
+    "top": [
+      "status"
+    ],
+    "bottom": [],
+    "ratio": 0.74,
+    "growSide": "hand",
+    "portraitOrder": [
+      "status",
+      "objectives",
+      "board",
+      "hand",
+      "actions",
+      "inventory",
+      "market",
+      "deck",
+      "opponents",
+      "dialogue",
+      "log"
+    ]
+  },
+  "battle": {
+    "primary": "board",
+    "order": [
+      "status",
+      "opponents",
+      "board",
+      "deck",
+      "hand",
+      "actions",
+      "inventory",
+      "objectives",
+      "market",
+      "dialogue",
+      "log"
+    ],
+    "main": [
+      "board",
+      "deck"
+    ],
+    "top": [
+      "status"
+    ],
+    "bottom": [
+      "hand"
+    ],
+    "ratio": 0.64,
+    "growSide": "actions"
+  },
+  "dice": {
+    "primary": "board",
+    "order": [
+      "status",
+      "actions",
+      "inventory",
+      "board",
+      "opponents",
+      "objectives",
+      "market",
+      "hand",
+      "deck",
+      "dialogue",
+      "log"
+    ],
+    "main": [
+      "board"
+    ],
+    "top": [
+      "status"
+    ],
+    "bottom": [],
+    "ratio": 0.67,
+    "growSide": "actions"
+  }
+};
+const LAYOUT_PRESETS=Object.freeze(Object.keys(PRESET_DEFS));
+const LAYOUT_MODES=Object.freeze(["compact-portrait","portrait","compact-landscape","tablet-portrait","tablet-landscape","desktop","desktop-wide"]);
+function resolveLayoutPreset(id,mode,override={}){
+ if(!Object.hasOwn(PRESET_DEFS,id))throw new RangeError("unknown layout preset: "+id);
+ if(!LAYOUT_MODES.includes(mode))throw new RangeError("unknown layout mode: "+mode);
+ const def=PRESET_DEFS[id],short=mode==="compact-landscape",portrait=mode.endsWith("portrait");
+ let p={primary:def.primary,order:[...(portrait?(def.portraitOrder??def.order):def.order)],main:[...def.main],top:[...def.top],bottom:portrait?["actions"]:short?[]:[...def.bottom],mainRatio:def.ratio,forceStack:portrait,growSide:def.growSide};
+ if(portrait&&id==="hand"){p.top=["status","opponents"];p.bottom=["actions"];}
+ if(short&&id==="social")p.main=["opponents"];
+ if(short&&id==="battle")p.main=["board"];
+ if(short&&id==="hand")p.main=["hand","deck"];
+ if(mode==="tablet-portrait"){p.forceStack=false;p.allowPortraitSplit=true;p.mainRatio=.58;}
+ if(mode==="desktop-wide")p.mainRatio=Math.min(.78,p.mainRatio+.03);
+ p={...p,...override};
+ for(const k of ["order","main","top","bottom"]){if(!Array.isArray(p[k])||p[k].some(x=>typeof x!=="string")||new Set(p[k]).size!==p[k].length)throw new TypeError("invalid profile "+k);p[k]=Object.freeze([...p[k]]);}
+ if(typeof p.primary!=="string"||!Number.isFinite(p.mainRatio)||p.mainRatio<=0||p.mainRatio>=1)throw new RangeError("invalid profile geometry");
+ if(p.top.some(x=>p.bottom.includes(x)))throw new TypeError("zone in both top and bottom");
+ return Object.freeze(p);
+}
+
+function applyPresetZones(id,mode,zones){
+ const p=resolveLayoutPreset(id,mode),short=mode==="compact-landscape",compact=mode.startsWith("compact"),portrait=mode.endsWith("portrait");
+ const small={status:[0,44],actions:[0,44],board:[180,short?180:200],market:[140,short?88:104],hand:[140,short?84:110],opponents:[120,short?48:68],inventory:[100,44],objectives:[110,56],deck:[90,56],dialogue:[100,44],log:[100,64]};
+ const large={status:[0,44],actions:[0,48],board:[220,280],market:[180,160],hand:[180,150],opponents:[160,108],inventory:[140,70],objectives:[150,90],deck:[120,84],dialogue:[140,64],log:[140,100]};
+ const defaults=compact||portrait?small:large;
+ const out=Object.create(null);
+ for(const [key,s] of Object.entries(zones)){
+  const [w,h]=defaults[key]??[0,0];
+  const minWidth=s.minWidth??Math.min(w,s.maxWidth??Infinity),minHeight=s.minHeight??Math.min(h,s.maxHeight??Infinity);
+  const priority=s.priority??(key===p.primary?100:["actions","status"].includes(key)?95:["hand","board","market"].includes(key)?85:key==="log"?10:50);
+  out[key]={...s,minWidth,minHeight,priority};
+ }
+ return out;
+}
+
+
+// src/layout-engine.js
+// Stage 04: opt-in root lifecycle. Existing game/host untouched.
+
+
+
+function createLayout({root,gameId="",preset="board",preferredOrientation="auto",zones={},preferences={},onPreferenceChange=()=>{},onError=()=>{},profile={},viewport,viewportRoot=root,viewportOptions={}}={}){
+ if(!root?.style||!root.ownerDocument)throw new TypeError("layout root required");
+ const doc=root.ownerDocument,win=doc.defaultView,report=e=>{try{onError(e)}catch{}};
+ resolveLayoutPreset(preset,"portrait",profile);
+ const declared=(id,s)=>{normalizeZone(id,s);return Object.freeze({...s});};
+ const specs=new Map(Object.entries(zones).map(([id,s])=>[id,declared(id,s)])),nodes=new Map(),listeners=new Set(),rootUndo=new Map();
+ let dead=false,pending=null,snapshot=null,reason="mount",serial=0,generation=0,applied=-1,revision=0;
+ const validPrefs=p=>{
+  const density=p.density??"auto",orientation=p.preferredOrientation??preferredOrientation,panels=Object.create(null);
+  if(!["auto","compact","comfortable"].includes(density)||!["auto","portrait","landscape"].includes(orientation))throw new TypeError("invalid layout preference");
+  for(const [id,s] of Object.entries(p.panels??{})){normalizeZone(id);if(!["auto","collapsed","expanded"].includes(s))throw new TypeError("invalid panel state");panels[id]=s;}
+  return {density,preferredOrientation:orientation,panels};
+ };
+ let prefs=validPrefs(preferences);
+ const vp=viewport??createViewport({...viewportOptions,root:viewportRoot,onError:report});
+ const style=(el,k,v,undo)=>{if(!undo.has("s:"+k))undo.set("s:"+k,[el.style.getPropertyValue(k),el.style.getPropertyPriority(k)]);el.style.setProperty(k,v)};
+ const attr=(el,k,v,undo)=>{if(!undo.has("a:"+k))undo.set("a:"+k,el.getAttribute(k));if(v===null)el.removeAttribute(k);else el.setAttribute(k,v)};
+ function restoreOne(el,undo,key){
+  if(!undo.has(key))return;const v=undo.get(key),k=key.slice(2);
+  if(key.startsWith("s:")){if(v[0])el.style.setProperty(k,v[0],v[1]);else el.style.removeProperty(k);}
+  else if(v===null)el.removeAttribute(k);else el.setAttribute(k,v);
+  undo.delete(key);
+ }
+ function restore(el,undo){for(const k of [...undo.keys()])restoreOne(el,undo,k)}
+ function emit(e){for(const fn of [...listeners]){if(dead)break;try{fn(e)}catch(err){report(err)}}}
+ function schedule(why="refresh"){if(dead)return;reason=why;if(pending!==null)return;pending=win.requestAnimationFrame(()=>{pending=null;try{commit()}catch(e){report(e)}});}
+ function grid(el,b,undo){
+  for(const [k,v] of Object.entries({"grid-column":b.column.join(" / "),"grid-row":b.row.join(" / "),"min-width":"0","min-height":"0","max-width":"100%","box-sizing":"border-box","align-self":"stretch","justify-self":"stretch"}))style(el,k,v,undo);
+ }
+ function focus(el){try{el?.focus?.({preventScroll:true})}catch{}}
+ function control(id,n,b){
+  if(!n.button){
+   const btn=doc.createElement("button");btn.type="button";btn.setAttribute("data-ba-layout-reopen",id);
+   if(!n.el.id){let id;do{id="ba-layout-"+gameId.replace(/[^a-z0-9-]/gi,"")+"-"+(++serial)}while(doc.getElementById(id));attr(n.el,"id",id,n.undo)}
+   btn.setAttribute("aria-controls",n.el.id);btn.addEventListener("click",()=>setPanelState(id,"expanded"));root.appendChild(btn);n.button=btn;n.buttonUndo=new Map();
+  }
+  const btn=n.button;btn.textContent=b.label+" 열기";btn.setAttribute("aria-expanded","false");grid(btn,b,n.buttonUndo);
+  btn.style.setProperty("min-height","44px");btn.style.setProperty("overflow-wrap","anywhere");
+  return btn;
+ }
+ function uncollapse(n){
+  restoreOne(n.el,n.undo,"a:hidden");restoreOne(n.el,n.undo,"s:display");
+  if(n.button){
+   const wasFocused=doc.activeElement===n.button;n.button.setAttribute("aria-expanded","true");
+   if(wasFocused){let target=n.focus&&n.el.contains(n.focus)?n.focus:n.el.querySelector?.("button:not([disabled]),a[href],input:not([disabled]),[tabindex='0']");if(!target){attr(n.el,"tabindex","-1",n.undo);target=n.el;}focus(target);}
+   n.button.remove();n.button=null;n.focus=null;n.buttonUndo=null;
+  }
+ }
+ function commit(){
+  if(dead)return;const v=vp.getSnapshot();if(!v)return;
+  const active=Object.fromEntries([...nodes].filter(([,n])=>n.el.parentElement===root).map(([id])=>[id,specs.get(id)]));
+  const effectiveProfile=resolveLayoutPreset(preset,v.mode,profile);
+  const effectiveZones=applyPresetZones(preset,v.mode,active);
+  const plan=planPanels({...v,zones:effectiveZones,panels:prefs.panels,density:prefs.density,profile:effectiveProfile});if(!plan)return;
+  if(snapshot&&applied===generation&&snapshot.viewport===v&&JSON.stringify(snapshot.plan)===JSON.stringify(plan)&&snapshot.preferredOrientation===prefs.preferredOrientation)return;
+  const epoch=generation,previous=snapshot,next=Object.freeze({viewport:v,plan,revision:revision+1,preset,gameId,preferredOrientation:prefs.preferredOrientation}),why=reason;
+  emit({type:"before-layout",previous,current:next,reason:why});
+  if(dead)return;if(epoch!==generation){schedule("changed-during-layout");return;}
+  if(!plan.boxes.length){restore(root,rootUndo);}
+  else{
+   for(const [k,val] of Object.entries({"display":"grid","grid-template-columns":plan.columns.map(x=>x+"px").join(" "),"grid-template-rows":plan.rows.map(x=>x+"px").join(" "),"gap":"0","align-content":"start","justify-content":"start","min-width":"0","max-width":"100%","box-sizing":"border-box"}))style(root,k,val,rootUndo);
+   attr(root,"data-ba-layout",preset,rootUndo);attr(root,"data-ba-layout-mode",v.mode,rootUndo);attr(root,"data-ba-layout-kind",plan.kind,rootUndo);
+   const byId=new Map(plan.boxes.map(b=>[b.id,b]));
+   for(const [id,n] of nodes){
+    const b=byId.get(id);if(!b)continue;const el=n.el;
+    attr(el,"data-ba-zone",id,n.undo);grid(el,b,n.undo);
+    style(el,"overflow",b.scroll==="none"?"visible":b.scroll==="x"?"auto hidden":b.scroll==="y"?"hidden auto":"auto",n.undo);
+    if(b.collapsed){
+     const btn=control(id,n,b);if(el.contains(doc.activeElement)){n.focus=doc.activeElement;focus(btn);}
+     attr(el,"hidden","",n.undo);style(el,"display","none",n.undo);
+    }else uncollapse(n);
+   }
+  }
+  snapshot=next;revision++;applied=epoch;emit({type:"after-layout",previous,current:next,reason:why});
+ }
+ const off=vp.subscribe(()=>schedule("viewport"));
+ function setPreferences(partial={}){
+  if(dead)return;const next=validPrefs({...prefs,...partial,panels:{...prefs.panels,...partial.panels}});
+  if(JSON.stringify(next)===JSON.stringify(prefs))return;prefs=next;generation++;
+  try{onPreferenceChange({...prefs,panels:{...prefs.panels}}, {...partial,...(partial.panels?{panels:{...partial.panels}}:{})})}catch(e){report(e)}schedule("preferences");
+ }
+ function setPanelState(id,state){if(dead)return false;if(!specs.has(id))throw new TypeError("unknown panel: "+id);if(!["auto","expanded","collapsed"].includes(state))throw new TypeError("invalid panel state");if(state==="collapsed"&&!specs.get(id).collapsible)return false;setPreferences({panels:{[id]:state}});return true;}
+ function unregister(id,n){
+  if(nodes.get(id)!==n)return;nodes.delete(id);uncollapse(n);restore(n.el,n.undo);generation++;schedule("unregister");
+ }
+ schedule("mount");
+ return Object.freeze({
+  registerZone(id,el){
+   if(dead)throw new Error("layout disposed");if(!el||el.parentElement!==root||!el.style)throw new TypeError("zone must be a direct child of layout root");
+   const prior=nodes.get(id);if(prior){if(prior.el!==el)throw new Error("duplicate zone "+id);return prior.unregister;}
+   if([...nodes.values()].some(n=>n.el===el))throw new Error("element already registered");
+   if(!specs.has(id))specs.set(id,declared(id,{}));const n={el,undo:new Map(),button:null,focus:null};n.unregister=()=>unregister(id,n);nodes.set(id,n);generation++;schedule("register");return n.unregister;
+  },
+  updateZone(id,partial){if(dead)return;if(!specs.has(id))throw new TypeError("unknown zone");specs.set(id,declared(id,{...specs.get(id),...partial}));generation++;schedule("zone");},
+  getZoneRect(id){
+   if(dead||!snapshot)return null;
+   const n=nodes.get(id),b=snapshot.plan.boxes.find(b=>b.id===id);
+   if(!n||!b||b.collapsed||n.el.parentElement!==root||n.el.hidden||n.el.isConnected===false)return null;
+   const el=n.el,r=el.getBoundingClientRect(),s=win.getComputedStyle(el),px=v=>Math.max(0,parseFloat(v)||0);
+   if(s.display==="none"||s.visibility==="hidden"||s.visibility==="collapse")return null;
+   const left=px(s.paddingLeft),right=px(s.paddingRight),top=px(s.paddingTop),bottom=px(s.paddingBottom);
+   const width=Math.max(0,el.clientWidth-left-right),height=Math.max(0,el.clientHeight-top-bottom);
+   if(!width||!height)return null;
+   return Object.freeze({x:r.left+el.clientLeft+left,y:r.top+el.clientTop+top,width,height});
+  },
+  getPreferences:()=>Object.freeze({...prefs,panels:Object.freeze({...prefs.panels})}),
+  getSnapshot:()=>snapshot,
+  subscribe(fn){if(typeof fn!=="function")throw new TypeError("subscriber required");if(dead)return ()=>{};listeners.add(fn);return ()=>listeners.delete(fn);},
+  setPreferences,setPanelState,refresh(){if(dead)return;vp.refresh();schedule("refresh");},
+  dispose(){if(dead)return;dead=true;if(pending!==null)win.cancelAnimationFrame(pending);pending=null;off();if(!viewport)vp.dispose();for(const n of nodes.values()){uncollapse(n);restore(n.el,n.undo);}nodes.clear();restore(root,rootUndo);listeners.clear();}
+ });
+}
+
+
+// src/layout-zones.js
+// Stage 06: presentation geometry only, no card/character/game state.
+function planHand({width,height,count,aspectRatio=5/7,minCardWidth=48,maxCardWidth=140,minExpose=28,gap=6,overlap=true,align="center"}={}){
+ for(const [k,v] of Object.entries({width,height,aspectRatio,minCardWidth,maxCardWidth,minExpose,gap}))if(!Number.isFinite(v)||v<0)throw new RangeError(k);
+ if(!Number.isInteger(count)||count<0||count>1000||aspectRatio<=0||minCardWidth<=0||maxCardWidth<minCardWidth||minExpose<=0||!["start","center","end"].includes(align))throw new RangeError("hand options");
+ if(width===0||height===0)return null;
+ // Keep the requested card ratio. If height is too short, provide local vertical scroll rather than shrinking below the explicit minimum.
+ const cardWidth=Math.max(minCardWidth,Math.min(maxCardWidth,height*aspectRatio,width));
+ const cardHeight=cardWidth/aspectRatio;
+ const naturalStep=cardWidth+gap,expose=Math.min(cardWidth,minExpose);
+ const fittingStep=count>1?(width-cardWidth)/(count-1):naturalStep;
+ const step=count>1&&overlap?Math.max(expose,Math.min(naturalStep,fittingStep)):naturalStep;
+ const used=count?cardWidth+(count-1)*step:0,contentWidth=Math.max(width,used),contentHeight=Math.max(height,count?cardHeight:0);
+ const x=align==="start"?0:align==="end"?contentWidth-used:(contentWidth-used)/2;
+ const y=(contentHeight-cardHeight)/2;
+ const cards=Object.freeze(Array.from({length:count},(_,i)=>Object.freeze({index:i,x:x+i*step,y,width:cardWidth,height:cardHeight,visibleWidth:i===count-1?cardWidth:Math.min(step,cardWidth)})));
+ return Object.freeze({width,height,cardWidth,cardHeight,step,overlap:count>1&&step<cardWidth,contentWidth,contentHeight,scrollX:contentWidth>width+.000001,scrollY:contentHeight>height+.000001,cards});
+}
+
+function revealHandCard(plan,index,scrollLeft=0,scrollTop=0){
+ if(!plan||!Number.isInteger(index)||index<0||index>=plan.cards.length)return null;
+ const b=plan.cards[index],clamp=(x,max)=>Math.max(0,Math.min(max,x));
+ const reveal=(start,size,view,offset,max)=>clamp(size>view?start:start<offset?start:start+size>offset+view?start+size-view:offset,max);
+ return Object.freeze({left:reveal(b.x,b.width,plan.width,scrollLeft,plan.contentWidth-plan.width),top:reveal(b.y,b.height,plan.height,scrollTop,plan.contentHeight-plan.height)});
+}
+
+function planOpponentSeats({width,height,seats,localSeat,includeLocal=false,minWidth=84,minHeight=48,maxWidth=200,maxHeight=120,gap=6}={}){
+ for(const [k,v] of Object.entries({width,height,minWidth,minHeight,maxWidth,maxHeight,gap}))if(!Number.isFinite(v)||v<0)throw new RangeError(k);
+ if(!Array.isArray(seats)||seats.length<1||seats.length>10||seats.some(s=>!(typeof s==="string"&&s.length>0||Number.isSafeInteger(s)))||new Set(seats).size!==seats.length||!seats.includes(localSeat)||minWidth<=0||minHeight<=0||maxWidth<minWidth||maxHeight<minHeight)throw new RangeError("seat options");
+ if(!width||!height)return null;
+ const ids=seats.filter(id=>includeLocal||id!==localSeat),n=ids.length;
+ if(!n)return Object.freeze({width,height,contentWidth:width,contentHeight:height,scrollX:false,scrollY:false,columns:0,rows:0,seats:Object.freeze([])});
+ const maxCols=Math.max(1,Math.floor((width+gap)/(minWidth+gap))),maxRows=Math.max(1,Math.floor((height+gap)/(minHeight+gap)));
+ let cols=1,rows=n,best=-Infinity;
+ for(let c=1;c<=Math.min(n,maxCols);c++){
+  const r=Math.ceil(n/c);if(r>maxRows)continue;
+  const cw=Math.min(maxWidth,(width-(c-1)*gap)/c),ch=Math.min(maxHeight,(height-(r-1)*gap)/r);
+  if(cw<minWidth||ch<minHeight)continue;
+  const score=Math.min(cw/minWidth,ch/minHeight)*100+cw*ch/10000-(c*r-n)*.1;
+  if(score>best){best=score;cols=c;rows=r;}
+ }
+ if(best===-Infinity){
+  if(maxRows===1){cols=n;rows=1;}else{cols=Math.min(n,maxCols);rows=Math.ceil(n/cols);}
+ }
+ const cw=Math.max(minWidth,Math.min(maxWidth,(width-(cols-1)*gap)/cols)),ch=Math.max(minHeight,Math.min(maxHeight,(height-(rows-1)*gap)/rows));
+ const usedW=cols*cw+(cols-1)*gap,usedH=rows*ch+(rows-1)*gap,contentWidth=Math.max(width,usedW),contentHeight=Math.max(height,usedH);
+ const left=(contentWidth-usedW)/2,top=(contentHeight-usedH)/2;
+ const boxes=ids.map((id,i)=>{
+  const row=Math.floor(i/cols),col=i%cols,rowN=Math.min(cols,n-row*cols);
+  const x=left+(cols-rowN)*(cw+gap)/2+col*(cw+gap),y=top+row*(ch+gap);
+  return Object.freeze({id,index:i,x,y,width:cw,height:ch,anchor:Object.freeze({x:x+cw/2,y,width:0,height:0})});
+ });
+ return Object.freeze({width,height,contentWidth,contentHeight,scrollX:contentWidth>width+.000001,scrollY:contentHeight>height+.000001,columns:cols,rows,seats:Object.freeze(boxes)});
+}
+
+function placeDialogue({bounds,anchor,width,height,gap=8,preferred="top"}={}){
+ const good=r=>r&&["x","y","width","height"].every(k=>Number.isFinite(r[k]))&&r.width>=0&&r.height>=0;
+ if(!good(bounds)||!good(anchor)||!Number.isFinite(width)||!Number.isFinite(height)||!Number.isFinite(gap)||width<=0||height<=0||gap<0||!["top","bottom","left","right"].includes(preferred))throw new RangeError("dialogue geometry");
+ if(bounds.width<=0||bounds.height<=0)return null;
+ const left=bounds.x,top=bounds.y,right=left+bounds.width,bottom=top+bounds.height;
+ // Offscreen speakers must not produce floating, unanchored speech.
+ if(anchor.x+anchor.width<left||anchor.x>right||anchor.y+anchor.height<top||anchor.y>bottom)return null;
+ const w=Math.min(width,bounds.width),h=Math.min(height,bounds.height);
+ const ax=anchor.x+anchor.width/2,ay=anchor.y+anchor.height/2;
+ const sides={top:[ax-w/2,anchor.y-gap-h],bottom:[ax-w/2,anchor.y+anchor.height+gap],left:[anchor.x-gap-w,ay-h/2],right:[anchor.x+anchor.width+gap,ay-h/2]};
+ const order=[preferred,...["top","bottom","left","right"].filter(s=>s!==preferred)];
+ let best=null;
+ for(const side of order){
+  const [rawX,rawY]=sides[side],x=Math.max(left,Math.min(right-w,rawX)),y=Math.max(top,Math.min(bottom-h,rawY));
+  const overlap=Math.max(0,Math.min(x+w,anchor.x+anchor.width)-Math.max(x,anchor.x))*Math.max(0,Math.min(y+h,anchor.y+anchor.height)-Math.max(y,anchor.y));
+  const displacement=Math.abs(rawX-x)+Math.abs(rawY-y),score=overlap*1000+displacement;
+  if(!best||score<best.score)best={x,y,width:w,height:h,side,score,overlapsAnchor:overlap>0,scrollY:height>h,constrained:width>w||height>h};
+ }
+ const {score,...box}=best;
+ return Object.freeze(box);
+}
+
+function createZoneLayouts({layout}={}){
+ if(!layout||typeof layout.getZoneRect!=="function"||typeof layout.subscribe!=="function")throw new TypeError("layout adapter required");
+ function hand(options){const r=layout.getZoneRect("hand");return r?planHand({...options,width:r.width,height:r.height}):null;}
+ function opponents(options){const r=layout.getZoneRect("opponents");return r?planOpponentSeats({...options,width:r.width,height:r.height}):null;}
+ function seatAnchor(plan,seatId,{scrollLeft=0,scrollTop=0}={}){
+  const r=layout.getZoneRect("opponents"),s=plan?.seats.find(s=>s.id===seatId);if(!r||!s)return null;
+  const x=s.x-scrollLeft,y=s.y-scrollTop,left=Math.max(0,x),top=Math.max(0,y),right=Math.min(r.width,x+s.width),bottom=Math.min(r.height,y+s.height);
+  if(right<=left||bottom<=top)return null;
+  return Object.freeze({x:r.x+left,y:r.y+top,width:right-left,height:bottom-top});
+ }
+ return Object.freeze({hand,opponents,seatAnchor,dialogue:placeDialogue,subscribe(fn){return layout.subscribe(e=>{if(e.type==="after-layout")fn(e);});}});
+}
+
+
+// src/layout-panels.js
+// Stage 07: opt-in settings, accessible menu and fullscreen adapter.
+function sanitizeLayoutPreferences(value={}){
+ const source=value&&typeof value==="object"&&!Array.isArray(value)?value:{};
+ const out={};
+ if(["auto","compact","comfortable"].includes(source.density))out.density=source.density;
+ if(["auto","portrait","landscape"].includes(source.preferredOrientation))out.preferredOrientation=source.preferredOrientation;
+ const panels=Object.create(null);
+ if(source.panels&&typeof source.panels==="object"&&!Array.isArray(source.panels))for(const [id,v] of Object.entries(source.panels)){
+  if(/^(status|board|market|hand|opponents|inventory|actions|deck|objectives|log|dialogue|overlay|x-[a-z0-9-]+)$/.test(id)&&["auto","expanded","collapsed"].includes(v))panels[id]=v;
+ }
+ if(Object.keys(panels).length)out.panels=panels;
+ return out;
+}
+
+function mergeLayoutPreferences(...sources){
+ const result={density:"auto",preferredOrientation:"auto",panels:Object.create(null)};
+ for(const source of sources){const p=sanitizeLayoutPreferences(source);if(p.density)result.density=p.density;if(p.preferredOrientation)result.preferredOrientation=p.preferredOrientation;Object.assign(result.panels,p.panels??{});}
+ return result;
+}
+
+function createLayoutPreferences({storage,gameId,scope="default",recommendation={},onError=()=>{}}={}){
+ if(typeof gameId!=="string"||!gameId||typeof scope!=="string"||!scope)throw new TypeError("gameId/scope required");
+ const prefix="layout:v1:"+encodeURIComponent(scope)+":",globalKey=prefix+"global",gameKey=prefix+"game:"+encodeURIComponent(gameId);
+ const report=e=>{try{onError(e)}catch{}};
+ const read=key=>{try{const raw=storage?.getItem(key);if(raw==null)return {};const parsed=JSON.parse(raw);return parsed?.version===1?sanitizeLayoutPreferences(parsed.preferences):{};}catch(e){report(e);return {};}};
+ let global=read(globalKey),game=read(gameKey);
+ const save=(key,p)=>{try{if(!storage)return false;storage.setItem(key,JSON.stringify({version:1,preferences:p}));return true;}catch(e){report(e);return false;}};
+ return Object.freeze({
+  get:()=>mergeLayoutPreferences(recommendation,global,game),
+  getOverrides:()=>({global:sanitizeLayoutPreferences(global),game:sanitizeLayoutPreferences(game)}),
+  setGame(partial){const p=sanitizeLayoutPreferences(partial);game={...game,...p,panels:{...game.panels,...p.panels}};return save(gameKey,game);},
+  setGlobal(partial){const p=sanitizeLayoutPreferences(partial);global={...global,...p,panels:{...global.panels,...p.panels}};return save(globalKey,global);},
+  resetGame(){game={};try{if(!storage)return false;storage.removeItem(gameKey);return true;}catch(e){report(e);return false;}}
+ });
+}
+
+function createFullscreenController({doc,target,onChange=()=>{},onError=()=>{}}={}){
+ if(!doc||!target)throw new TypeError("fullscreen document and target required");
+ let dead=false,pending=false;
+ const report=e=>{try{onError(e)}catch{}};
+ const getState=()=>Object.freeze({supported:doc.fullscreenEnabled!==false&&typeof target.requestFullscreen==="function"&&typeof doc.exitFullscreen==="function",active:doc.fullscreenElement===target,other:!!doc.fullscreenElement&&doc.fullscreenElement!==target,pending});
+ const notify=()=>{if(!dead)try{onChange(getState())}catch(e){report(e)}};
+ doc.addEventListener?.("fullscreenchange",notify);
+ async function toggle(){
+  if(dead)return {ok:false,reason:"disposed"};
+  const state=getState();if(pending)return {ok:false,reason:"pending"};
+  if(!state.supported)return {ok:false,reason:"unsupported"};
+  if(state.other)return {ok:false,reason:"other-owner"};
+  pending=true;notify();
+  try{
+   // Called directly from the click handler. No asynchronous preflight before browser request.
+   if(state.active)await doc.exitFullscreen();else await target.requestFullscreen();
+   if(dead)return {ok:false,reason:"disposed"};
+   const now=getState();
+   return now.active!==state.active?{ok:true,active:now.active}:{ok:false,reason:"not-confirmed"};
+  }catch(e){report(e);return {ok:false,reason:"rejected"};}
+  finally{pending=false;notify();}
+ }
+ return Object.freeze({getState,toggle,dispose(){if(dead)return;dead=true;doc.removeEventListener?.("fullscreenchange",notify);}});
+}
+
+function createLayoutMenu({layout,mount,fullscreenTarget,onError=()=>{},onStatus=()=>{}}={}){
+ if(!layout||typeof layout.getPreferences!=="function"||!mount?.ownerDocument)throw new TypeError("layout and independent menu mount required");
+ const doc=mount.ownerDocument,report=e=>{try{onError(e)}catch{}};
+ let dead=false,opened=false;
+ const el=(tag,text)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
+ const root=el("div");root.setAttribute("data-ba-layout-menu","");
+ const toggle=el("button","화면 설정");toggle.type="button";toggle.setAttribute("aria-expanded","false");
+ const panel=el("div");panel.hidden=true;panel.setAttribute("data-ba-layout-menu-content","");panel.setAttribute("role","group");panel.setAttribute("aria-label","화면 설정");
+ let serial=0,id;do{id="ba-layout-menu-"+(++serial)}while(doc.getElementById(id));panel.id=id;toggle.setAttribute("aria-controls",id);
+ const density=el("select"),orientation=el("select");
+ function option(select,value,label){const o=el("option",label);o.value=value;select.appendChild(o);}
+ for(const [v,t] of [["auto","자동"],["compact","촘촘하게"],["comfortable","넉넉하게"]])option(density,v,t);
+ for(const [v,t] of [["auto","자동"],["portrait","세로 권장"],["landscape","가로 권장"]])option(orientation,v,t);
+ function label(text,input){const l=el("label",text);l.appendChild(input);panel.appendChild(l);}
+ label("배치 밀도",density);label("화면 방향 (권장)",orientation);
+ const rows=el("div");rows.setAttribute("data-ba-layout-panel-controls","");panel.appendChild(rows);
+ const fs=el("button","전체화면");fs.type="button";panel.appendChild(fs);
+ const status=el("div");status.setAttribute("role","status");status.setAttribute("aria-live","polite");panel.appendChild(status);
+ const close=el("button","닫기");close.type="button";panel.appendChild(close);
+ root.appendChild(toggle);root.appendChild(panel);mount.appendChild(root);
+ const controls=new Map();
+ function announce(text){status.textContent=text;try{onStatus(text)}catch(e){report(e)}}
+ function setOpen(next,restoreFocus=true){if(dead)return;opened=!!next;panel.hidden=!opened;toggle.setAttribute("aria-expanded",String(opened));if(opened)render();else if(restoreFocus)toggle.focus?.();}
+ function renderFullscreen(s){fs.disabled=!s.supported||s.other||s.pending;fs.textContent=s.active?"전체화면 종료":"전체화면";fs.setAttribute("aria-pressed",String(s.active));}
+ const full=fullscreenTarget?createFullscreenController({doc,target:fullscreenTarget,onChange:renderFullscreen,onError:report}):null;
+ if(full)renderFullscreen(full.getState());else fs.hidden=true;
+ function render(){
+  if(dead)return;const p=layout.getPreferences();density.value=p.density;orientation.value=p.preferredOrientation;
+  const boxes=layout.getSnapshot()?.plan?.boxes??[];
+  const eligible=boxes.filter(b=>b.canCollapse),ids=new Set(eligible.map(b=>b.id));
+  for(const [id,c] of controls)if(!ids.has(id)){if(c.row.contains(doc.activeElement))toggle.focus?.();c.row.remove();controls.delete(id);}
+  for(const b of eligible){
+   let c=controls.get(b.id);
+   if(!c){
+    const row=el("label"),name=el("span"),select=el("select"),effective=el("span");
+    for(const [v,t] of [["auto","자동"],["expanded","펼치기"],["collapsed","접기"]])option(select,v,t);
+    select.addEventListener("change",()=>{try{layout.setPanelState(b.id,select.value);render()}catch(e){report(e)}});
+    row.appendChild(name);row.appendChild(select);row.appendChild(effective);rows.appendChild(row);c={row,name,select,effective};controls.set(b.id,c);
+   }
+   c.name.textContent=b.label;c.select.setAttribute("aria-label",b.label+" 패널 설정");c.select.value=p.panels[b.id]??"auto";c.effective.textContent=b.collapsed?"접힘":"펼쳐짐";
+  }
+ }
+ toggle.addEventListener("click",()=>setOpen(!opened));
+ close.addEventListener("click",()=>setOpen(false));
+ root.addEventListener("keydown",e=>{if(e.key==="Escape"&&opened){e.preventDefault();e.stopPropagation();setOpen(false);}});
+ density.addEventListener("change",()=>{try{layout.setPreferences({density:density.value});render()}catch(e){report(e)}});
+ orientation.addEventListener("change",()=>{try{layout.setPreferences({preferredOrientation:orientation.value});render()}catch(e){report(e)}});
+ fs.addEventListener("click",async()=>{if(!full||dead)return;const r=await full.toggle();if(!dead&&!r.ok)announce("전체화면을 변경하지 못했어.");else if(!dead)announce(r.active?"전체화면 켜짐":"전체화면 종료");});
+ const off=layout.subscribe(e=>{if(e.type==="after-layout")render();});render();
+ return Object.freeze({open:()=>setOpen(true),close:()=>setOpen(false),refresh:render,dispose(){if(dead)return;setOpen(false,root.contains(doc.activeElement));dead=true;off();full?.dispose();root.remove();}});
+}
+
+
+// src/layout-lab.js
+// Stage 08 standalone fixture: real layout modules, synthetic viewport only.
+
+
+
+
+
+
+
+const LAB_DEVICES=Object.freeze([
+ ['소형 모바일 세로',360,640,'coarse'],['일반 모바일 세로',390,844,'coarse'],['대형 모바일 세로',430,932,'coarse'],
+ ['소형 모바일 가로',640,360,'coarse'],['일반 모바일 가로',844,390,'coarse'],
+ ['태블릿 세로',800,1280,'coarse'],['태블릿 가로',1280,800,'coarse'],
+ ['PC FHD',1920,1080,'fine'],['PC QHD',2560,1440,'fine'],['PC UHD',3840,2160,'fine']
+].map(Object.freeze));
+const FIXTURES={
+ board:['status','board','actions','inventory','objectives','hand','opponents','log'],
+ workbench:['status','market','board','inventory','actions','opponents','log','hand'],
+ market:['status','market','inventory','board','actions','opponents','hand','log'],
+ hand:['status','opponents','deck','board','hand','actions','log'],
+ social:['status','opponents','dialogue','board','hand','actions','log'],
+ puzzle:['status','objectives','board','hand','actions','log'],
+ battle:['status','board','deck','hand','opponents','actions','inventory','log'],
+ dice:['status','actions','inventory','board','opponents','log','hand']
+};
+const LABELS={status:'상태',board:'게임판',market:'시장',hand:'손패',opponents:'상대 캐릭터',inventory:'자원',actions:'행동',deck:'덱',objectives:'목표',log:'진행 로그',dialogue:'대사'};
+function fixtureZones(preset){
+ const list=FIXTURES[preset];if(!list)throw Error('unknown fixture');
+ const primary=resolveLayoutPreset(preset,'portrait').primary;
+ return Object.fromEntries(list.map(id=>[id,{label:LABELS[id],required:id===primary||['status','board','market','hand','actions'].includes(id),collapsible:id!==primary&&['log','opponents','inventory','objectives','dialogue'].includes(id),...(id==='log'?{priority:5}:{}),...(id==='opponents'?{priority:30}:{}),...(id==='hand'?{scroll:'auto'}:{})}]));
+}
+function createLabViewport(width,height,pointer='coarse'){
+ let snapshot=null,dead=false;const listeners=new Set();
+ function set(w,h,p=pointer){if(dead)return snapshot;pointer=p;
+  const next=makeViewportSnapshot(snapshot,{rect:{left:0,top:0,right:w,bottom:h,width:w,height:h},pointer:p,hover:p==='fine',anyFine:p==='fine',anyCoarse:p==='coarse'});
+  if(next!==snapshot){const prev=snapshot;snapshot=next;for(const f of [...listeners])f(next,prev);}return snapshot;
+ }
+ set(width,height,pointer);
+ return Object.freeze({set,getSnapshot:()=>snapshot,subscribe(f){if(dead)return()=>{};listeners.add(f);return()=>listeners.delete(f)},refresh(){},dispose(){dead=true;listeners.clear();}});
+}
+function inspectPlan(plan,zones){
+ const faults=[];
+ if(!plan)return ['no plan'];
+ const eps=.001,boxes=plan.boxes;
+ for(const [id,s] of Object.entries(zones))if(id!=='overlay'){
+  const b=boxes.find(b=>b.id===id);
+  if(!b)faults.push('missing '+id);else if(s.required&&b.collapsed)faults.push('required collapsed '+id);
+ }
+ for(let i=0;i<boxes.length;i++){
+  const a=boxes[i];if(a.width<=0||a.height<=0||a.x<0||a.y<0||a.x+a.width>plan.width+eps||a.y+a.height>plan.height+eps)faults.push('bounds '+a.id);
+  for(let j=i+1;j<boxes.length;j++){const b=boxes[j];if(a.x<b.x+b.width-eps&&a.x+a.width>b.x+eps&&a.y<b.y+b.height-eps&&a.y+a.height>b.y+eps)faults.push('overlap '+a.id+'/'+b.id);}
+ }
+ return faults;
+}
+function runLabMatrix(){
+ const results=[];
+ for(const preset of LAYOUT_PRESETS)for(const [name,width,height,pointer] of LAB_DEVICES){
+  const {mode,orientation}=classifyViewport(width,height,pointer),zones=fixtureZones(preset);
+  const plan=planPanels({width,height,orientation,mode,zones:applyPresetZones(preset,mode,zones),profile:resolveLayoutPreset(preset,mode)});
+  results.push({preset,name,mode,pageScroll:plan.pageScroll,faults:inspectPlan(plan,zones)});
+ }
+ return results;
+}
+function mountLayoutLab(doc=document){
+ const $=id=>doc.getElementById(id),win=doc.defaultView,game=$('game'),viewportEl=$('viewport'),frame=$('device-frame'),preview=$('preview'),scaled=$('scaled'),bubble=$('bubble');
+ const input={device:$('device'),width:$('width'),height:$('height'),pointer:$('pointer'),preset:$('preset'),players:$('players'),cards:$('cards'),ratio:$('ratio'),overlap:$('overlap')};
+ const make=(tag,text)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;return e};
+ const option=(select,value,text)=>{const e=make('option',text);e.value=value;select.append(e)};
+ LAB_DEVICES.forEach(([n,w,h],i)=>option(input.device,String(i),n+' · '+w+'×'+h));option(input.device,'custom','직접 입력');
+ const presetNames={board:'지도',workbench:'작업대',market:'시장',hand:'손패',social:'캐릭터',puzzle:'퍼즐',battle:'전투',dice:'주사위'};
+ LAYOUT_PRESETS.forEach(id=>option(input.preset,id,presetNames[id]+' / '+id.toUpperCase()));
+ input.device.value='4';input.preset.value='hand';
+ let layout,menu,adapter,prefs,off,zoneSpecs,sections={},handPlan,seatPlan,selected=-1,speaker=null,turn=1,scale=1,dead=false;
+ const cards=[],seats=new Map(),tiles=[],errors=[],cleanup=[];
+ const listen=(target,type,fn,options)=>{target.addEventListener(type,fn,options);cleanup.push(()=>target.removeEventListener(type,fn,options));};
+ const viewport=createLabViewport(844,390,'coarse');
+ let storage;try{storage=win.localStorage}catch{}
+ const fail=e=>{errors.push(String(e));$('diagnostic').textContent='오류: '+String(e);};
+ function button(parent,label,action){const b=make('button',label);b.type='button';b.addEventListener('click',action);parent.append(b);return b;}
+ function title(parent,id){const t=make('div',LABELS[id]);t.className='lab-zone-title';parent.append(t)}
+ function makeZone(id){
+  const s=make('section');s.dataset.fixture=id;s.setAttribute('aria-label',LABELS[id]);game.append(s);sections[id]=s;
+  if(id==='hand'||id==='opponents'){const surface=make('div');surface.className=id==='hand'?'lab-card-surface':'lab-seat-surface';s.append(surface);return s}
+  title(s,id);
+  if(id==='board'){const g=make('div');g.className='lab-board-grid';for(let i=0;i<24;i++){const b=button(g,String(i+1),()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true')));b.setAttribute('aria-pressed','false');tiles.push(b)}s.append(g);}
+  else if(id==='market'||id==='inventory'){const g=make('div');g.className='lab-market';for(let i=0;i<6;i++)g.append(make('span',id==='market'?'◆ '+(i+1):String(i+2)));s.append(g);}
+  else if(id==='actions'){const g=make('div');g.className='lab-zone-actions';button(g,'다음 턴',()=>{turn++;updateStatus();renderSeats();});button(g,'마지막 카드',()=>{selected=Math.max(-1,Number(input.cards.value)-1);renderHand(true)});s.append(g);}
+  else if(id==='status'){s.append(make('span'));}
+  else if(id==='log'){for(let i=1;i<=8;i++)s.append(make('div','기록 '+i+' · 행동 완료'));}
+  else if(id==='deck')s.append(make('div','덱 32 / 버림 8'));
+  else if(id==='objectives')s.append(make('div','목표 3 / 5'));
+  else if(id==='dialogue')s.append(make('div','말풍선은 독립 레이어에 표시'));
+  return s;
+ }
+ function updateStatus(){const s=sections.status;if(s)s.lastElementChild.textContent='TURN '+turn+' · 내 차례';}
+ function rectStyle(el,b){Object.assign(el.style,{left:b.x+'px',top:b.y+'px',width:b.width+'px',height:b.height+'px'});}
+ function surfaceSize(el,p){el.style.width=p.contentWidth+'px';el.style.height=p.contentHeight+'px';}
+ function renderHand(reveal=false){
+  const s=sections.hand;if(!s||!adapter)return;
+  handPlan=adapter.hand({count:Number(input.cards.value),aspectRatio:Number(input.ratio.value),overlap:input.overlap.checked});
+  if(!handPlan)return;
+  const surface=s.firstElementChild;surfaceSize(surface,handPlan);
+  while(cards.length>handPlan.cards.length)cards.pop().remove();
+  while(cards.length<handPlan.cards.length){const i=cards.length,b=button(surface,'',()=>{selected=i;renderHand(true)});b.className='lab-card';b.textContent=String(i+1)+' ◆';b.setAttribute('aria-label','카드 '+(i+1));b.style.background=['#355f94','#926044','#497653','#a04e56'][i%4];cards.push(b);}
+  if(selected>=cards.length)selected=-1;
+  handPlan.cards.forEach((b,i)=>{rectStyle(cards[i],b);cards[i].setAttribute('aria-pressed',String(i===selected));});
+  if(reveal&&selected>=0){const p=revealHandCard(handPlan,selected,s.scrollLeft,s.scrollTop);if(p){s.scrollLeft=p.left;s.scrollTop=p.top;}}
+ }
+ function renderSeats(){
+  const s=sections.opponents;if(!s||!adapter)return;
+  const n=Number(input.players.value);seatPlan=adapter.opponents({seats:Array.from({length:n},(_,i)=>i),localSeat:0});
+  if(!seatPlan)return;const surface=s.firstElementChild;surfaceSize(surface,seatPlan);
+  const ids=new Set(seatPlan.seats.map(b=>b.id));
+  for(const [id,node] of seats)if(!ids.has(id)){node.remove();seats.delete(id);}
+  for(const b of seatPlan.seats){let e=seats.get(b.id);if(!e){e=make('div');e.className='lab-seat';e.append(make('b',String(b.id+1)),make('span','PLAYER '+(b.id+1)));surface.append(e);seats.set(b.id,e);}rectStyle(e,b);e.setAttribute('aria-current',String(b.id===turn%n));}
+  if(speaker!==null&&!ids.has(speaker))speaker=null;renderBubble();
+ }
+ function renderBubble(){
+  bubble.hidden=true;if(speaker===null||!sections.opponents||sections.opponents.hidden)return;
+  const seat=seats.get(speaker);if(!seat)return;
+  const f=frame.getBoundingClientRect(),a=seat.getBoundingClientRect(),v=sections.opponents.getBoundingClientRect();
+  const left=Math.max(a.left,v.left,f.left),top=Math.max(a.top,v.top,f.top),right=Math.min(a.right,v.right,f.right),bottom=Math.min(a.bottom,v.bottom,f.bottom);
+  if(right<=left||bottom<=top)return;
+  const p=adapter.dialogue({bounds:{x:0,y:0,width:Number(input.width.value),height:Number(input.height.value)},anchor:{x:(left-f.left)/scale,y:(top-f.top)/scale,width:(right-left)/scale,height:(bottom-top)/scale},width:180,height:64});
+  if(!p)return;rectStyle(bubble,p);bubble.textContent='PLAYER '+(speaker+1)+' · 이번에는 내가 이길 차례야.';bubble.hidden=false;
+ }
+ function diagnose(){
+  const snap=layout?.getSnapshot();if(!snap)return;
+  const p=snap.plan,faults=inspectPlan(p,zoneSpecs);
+  for(const b of p.boxes){const s=sections[b.id];if(!s||s.hidden!==b.collapsed)faults.push('DOM state '+b.id);}
+  const overflow=Math.max(0,game.scrollWidth-game.clientWidth);
+  if(overflow>2)faults.push('root horizontal overflow '+overflow);
+  $('mode').textContent=snap.viewport.mode;
+  $('summary').textContent=p.width+' × '+snap.viewport.height+' · '+p.kind+' · '+(p.pageScroll?'세로 스크롤':'한 화면');
+  $('diagnostic').textContent=faults.length||errors.length?'확인 필요: '+[...faults,...errors].join(' / '):'배치 검사 통과 · 필수 영역 보존 · 겹침 없음';
+  $('details').textContent=JSON.stringify({revision:snap.revision,mode:snap.viewport.mode,kind:p.kind,pageScroll:p.pageScroll,zones:p.boxes.map(({id,x,y,width,height,collapsed,constrained})=>({id,x,y,width,height,collapsed,constrained})),hand:handPlan&&{count:handPlan.cards.length,scrollX:handPlan.scrollX},seats:seatPlan?.seats.length,errors},null,2);
+ }
+ function render(){renderHand();renderSeats();renderBubble();diagnose();}
+ function resizePreview(){
+  const w=Number(input.width.value),h=Number(input.height.value);if(!w||!h)return;
+  const available=Math.max(1,preview.clientWidth-18);
+  scale=Math.min(1,available/w,Math.max(300,win.innerHeight*.75)/h);
+  Object.assign(frame.style,{width:w+'px',height:h+'px',transform:'scale('+scale+')'});
+  Object.assign(scaled.style,{width:(w*scale)+'px',height:(h*scale)+'px'});
+  $('scale').textContent='미리보기 '+Math.round(scale*100)+'%';renderBubble();
+ }
+ function setSize(w,h,p){w=Math.max(200,Math.min(3840,Math.round(Number(w)||844)));h=Math.max(180,Math.min(3840,Math.round(Number(h)||390)));input.width.value=String(w);input.height.value=String(h);input.pointer.value=p;resizePreview();viewport.set(w,h,p);}
+ function rebuild(){
+  menu?.dispose();off?.();layout?.dispose();game.replaceChildren();sections={};cards.length=0;seats.clear();tiles.length=0;handPlan=null;seatPlan=null;selected=-1;speaker=null;turn=1;errors.length=0;
+  const preset=input.preset.value;zoneSpecs=fixtureZones(preset);
+  for(const id of Object.keys(zoneSpecs))makeZone(id);
+  prefs=createLayoutPreferences({storage,scope:'layout-lab',gameId:preset,onError:fail});
+  layout=createLayout({root:game,viewport,preset,gameId:'lab-'+preset,zones:zoneSpecs,preferences:prefs.get(),onPreferenceChange:(_,delta)=>prefs.setGame(delta),onError:fail});
+  for(const [id,s] of Object.entries(sections))layout.registerZone(id,s);
+  adapter=createZoneLayouts({layout});off=adapter.subscribe(render);
+  menu=createLayoutMenu({layout,mount:$('menu'),fullscreenTarget:doc.documentElement,onError:fail});
+  updateStatus();
+ }
+ listen(input.device,'change',()=>{const d=LAB_DEVICES[Number(input.device.value)];if(d)setSize(d[1],d[2],d[3]);});
+ for(const k of ['width','height','pointer'])listen(input[k],'change',()=>{input.device.value='custom';setSize(input.width.value,input.height.value,input.pointer.value)});
+ listen($('rotate'),'click',()=>{input.device.value='custom';setSize(input.height.value,input.width.value,input.pointer.value)});
+ listen(input.preset,'change',rebuild);
+ for(const k of ['players','cards','ratio','overlap'])listen(input[k],'input',()=>{$('players-out').value=input.players.value;$('cards-out').value=input.cards.value;render()});
+ listen($('speak'),'click',()=>{speaker=speaker===null?1:null;renderBubble()});
+ listen($('reset'),'click',()=>{prefs.resetGame();rebuild()});
+ listen($('matrix'),'click',()=>{const rows=runLabMatrix(),bad=rows.filter(r=>r.faults.length);$('matrix-result').textContent=(rows.length-bad.length)+' / '+rows.length+' 조합 통과 · 세로 스크롤 '+rows.filter(r=>r.pageScroll).length+'조합'+(bad.length?' · '+bad.map(r=>r.preset+'/'+r.name+':'+r.faults.join(',')).join('; '):'');});
+ listen(viewportEl,'scroll',renderBubble);listen(game,'scroll',renderBubble,true);listen(win,'resize',resizePreview);
+ const ro=typeof win.ResizeObserver==='function'?new win.ResizeObserver(resizePreview):null;ro?.observe(preview);
+ setSize(844,390,'coarse');rebuild();
+ return Object.freeze({getSnapshot:()=>layout.getSnapshot(),getSelection:()=>selected,getTurn:()=>turn,dispose(){if(dead)return;dead=true;menu?.dispose();off?.();layout?.dispose();viewport.dispose();ro?.disconnect();for(const f of cleanup.splice(0))f();}});
+}
+if(typeof document!=='undefined'&&document.getElementById('game'))window.layoutLab=mountLayoutLab();
+
+</script></body></html>
