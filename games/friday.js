@@ -497,7 +497,7 @@ function mountFriday(self, container, ctx) {
   const made = new Set(); let styleArt = null;
   const imgCls = (g, i) => { const k = `fr-im-${g}-${i}`; if (!made.has(k)) { made.add(k); styleArt.append(`.g-friday.${k},.g-friday .${k},.g-friday .fr-stack.${k}{background-image:url("${ART[g][i]}")}`); } return k; };
 
-  container.innerHTML = `<style>${CSS}${"[data-ui-theme] .g-friday .fr-piles[data-ui-role]:not(#_):not(#_){padding:6px 10px;min-width:0;max-width:100%}[data-ui-theme] .g-friday .fr-encounter[data-ui-role]:not(#_):not(#_){min-width:0;padding:8px}[data-ui-theme] .g-friday .fr-life[data-ui-role]:not(#_):not(#_){padding:3px 7px;min-height:32px;flex:none}[data-ui-theme] .g-friday .fr-life small{color:inherit}[data-ui-theme] .g-friday .fr-dock button[data-ui-role]:not(#_):not(#_){min-height:44px;padding:6px 10px;flex-wrap:wrap}[data-ui-theme] .g-friday .fr-sheet[data-ui-role]:not(#_):not(#_){position:relative;max-width:100%;max-height:90dvh;overflow:auto}[data-ui-theme] .g-friday .fr-tb button[data-ui-role]:not(#_):not(#_){min-height:36px;padding:3px 7px;min-width:36px}[data-ui-theme] .g-friday .fr-ability[data-ui-role]:not(#_):not(#_){min-height:44px;padding:3px 5px;min-width:0;width:100%}[data-ui-theme] .g-friday .fr-dock [data-ui-role] small{color:inherit}[data-ui-theme] .g-friday .fr-log[data-ui-role]:not(#_):not(#_){padding:5px;min-width:0}@container(max-width:759px){[data-ui-theme] .g-friday .fr-piles[data-ui-role]:not(#_):not(#_){padding:4px;gap:4px}[data-ui-theme] .g-friday .fr-encounter[data-ui-role]:not(#_):not(#_){padding:4px}}"}</style><style class="fr-art"></style>
+  container.innerHTML = `<style>${CSS}${"[data-ui-theme] .g-friday .fr-piles[data-ui-role]:not(#_):not(#_){padding:6px 10px;min-width:0;max-width:100%}[data-ui-theme] .g-friday .fr-encounter[data-ui-role]:not(#_):not(#_){min-width:0;padding:8px}[data-ui-theme] .g-friday .fr-life[data-ui-role]:not(#_):not(#_){padding:3px 7px;min-height:32px;flex:none}[data-ui-theme] .g-friday .fr-life small{color:inherit}[data-ui-theme] .g-friday .fr-dock button[data-ui-role]:not(#_):not(#_){min-height:44px;padding:6px 10px;flex-wrap:wrap}[data-ui-theme] .g-friday .fr-sheet[data-ui-role]:not(#_):not(#_){position:relative;max-width:100%;max-height:90dvh;overflow:auto}[data-ui-theme] .g-friday .fr-tb button[data-ui-role]:not(#_):not(#_){min-height:36px;padding:3px 7px;min-width:36px}[data-ui-theme] .g-friday .fr-ability[data-ui-role]:not(#_):not(#_){min-height:44px;padding:3px 5px;min-width:0;width:100%}[data-ui-theme] .g-friday .fr-dock [data-ui-role] small{color:inherit}[data-ui-theme] .g-friday .fr-log[data-ui-role]:not(#_):not(#_){padding:5px;min-width:0}@container(max-width:759px){[data-ui-theme] .g-friday .fr-piles[data-ui-role]:not(#_):not(#_){padding:4px;gap:4px}[data-ui-theme] .g-friday .fr-encounter[data-ui-role]:not(#_):not(#_){padding:4px}}"}${MOBILE_PORTRAIT_CSS}</style><style class="fr-art"></style>
     <div class="g-friday" style="--acc:${th.accent || '#f0b24a'};--tb:${th.table || '#14566b'};--tb2:${th.table2 || '#0a2f3d'}">
       <div class="fr-hud"></div><div class="fr-main"></div><div class="fr-dock"></div><div class="fr-ov" hidden></div><div class="fr-toast"></div>
     </div>`;
@@ -1136,5 +1136,33 @@ const CSS = `
  .g-friday .fr-ability{min-height:44px}
  .g-friday .fr-preview-label{font-size:11px}
  .g-friday .fr-dcard .fr-c.fr-pir{width:min(100%,420px)}
+}
+`;
+
+// MOBILE UI RESET stage 5: native portrait only.
+const MOBILE_PORTRAIT_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.g-friday.g-friday{box-sizing:border-box;height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:0;gap:0}
+.g-friday.g-friday .fr-hud{flex:none;gap:0;padding:0}
+.g-friday.g-friday .fr-status{min-height:34px;padding:3px 43px 3px 5px;gap:4px}
+.g-friday.g-friday .fr-piles{gap:4px;padding:4px 5px 5px!important}
+.g-friday.g-friday .fr-pile{gap:2px}
+.g-friday.g-friday .fr-stack{width:min(100%,clamp(35px,11cqw,60px))}
+.g-friday.g-friday[data-phase="fight"] .fr-stack,.g-friday.g-friday[data-phase="lose"] .fr-stack{width:min(100%,clamp(34px,10cqw,55px))}
+.g-friday.g-friday .fr-main{flex:1;min-height:0;padding:5px;overflow-y:auto;overscroll-behavior:contain}
+.g-friday.g-friday .fr-main:is([data-phase="choose"],[data-phase="single"],[data-phase="pchoose"]){justify-content:safe center}
+.g-friday.g-friday .fr-offer{gap:5px;margin-top:5px}
+.g-friday.g-friday .fr-offer .fr-opt{padding:3px}
+.g-friday.g-friday .fr-preview{gap:4px;margin-top:5px;padding:4px}
+.g-friday.g-friday .fr-field{gap:5px;min-width:0}
+.g-friday.g-friday .fr-encounter{gap:4px;padding:4px!important}
+.g-friday.g-friday .fr-hz .fr-c.fr-portrait{width:min(100%,128px);max-height:none}
+.g-friday.g-friday .fr-row{padding:4px;margin:0 0 4px;min-height:0}
+.g-friday.g-friday .fr-rl{margin-bottom:3px;font-size:12px}
+.g-friday.g-friday .fr-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-height:0}
+.g-friday.g-friday .fr-empty{min-height:24px}
+.g-friday.g-friday .fr-dock{padding:4px;gap:4px}
+.g-friday.g-friday .fr-dock .fr-btn{min-height:44px;padding:4px 6px!important}
+.g-friday.g-friday .fr-ov{z-index:120}
 }
 `;
