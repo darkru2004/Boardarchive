@@ -25,6 +25,8 @@ import {onlineGuestLimit} from '../core/online-lobby.js';
 import {getAptitude, aptitudePanel} from './aptitudeview.js';
 import {characterExperience} from '../core/mastery.js';
 import {masteryPanel} from './masteryview.js';
+import {clubRelationships} from '../core/relationships.js';
+import {relationshipPanel} from './relationshipview.js';
 
 export const BACKUP_NUDGE_EVERY = 10;
 const top = (title, sub, recHtml) => {
@@ -243,6 +245,7 @@ async function resumeNote(app, entry, holder, setupBox) {
 export async function dexView(app, root) {
   const [recs, aptitude] = await Promise.all([listRecords(app.storage), getAptitude(app)]);
   const profiles = characterExperience(recs, app.characters);
+  const club = clubRelationships(profiles, app.characters);
   const met = app.characters.filter(c => profiles[c.id].played > 0).length;
   root.append(top('캐릭터 도감', 'BOARD GAME CLUB', `<b>${met}</b> / ${app.characters.length}<br>MET`));
   if (!app.characters.length) { root.append(h('div', { class: 'paper' }, '캐릭터 데이터가 없습니다.')); return; }
@@ -276,6 +279,7 @@ export async function dexView(app, root) {
   root.append(h('div', { class: 'thumbs', style: 'background:#00000026;padding:14px 8px 10px' }, ...app.characters.map(c =>
     h('button', { class: 'th dex' + (c.id === sel.id ? ' on' : ''), 'data-id': c.id, onclick: () => { app.dexSel = c.id; app.render(); } },
       avatar(app, c.id, 62), c.name.split(' ').pop(), h('small', {}, c.status === 'retired' ? '퇴역' : profiles[c.id].played ? `${profiles[c.id].played}전 · ${profiles[c.id].experience.label}` : '미대면')))));
+  root.append(relationshipPanel(app, sel, profile, club));
   root.append(masteryPanel(app, profile));
   root.append(aptitudePanel(app, sel.id, aptitude));
   root.append(h('p', { class: 'muted', style: 'margin:12px 4px' }, '초상화는 이 기기에 저장되고 백업 파일에 함께 담깁니다.'));
