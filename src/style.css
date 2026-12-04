@@ -662,3 +662,9 @@ html.aa-medal-locked .archive-medal[data-medal=locked]{width:48px;height:48px;ba
 .archive-records .cl-fixture>small{font-size:11px;color:#615e54}
 .archive-records .cl-finish{padding:12px;background:#e5eddf;border:1px solid #a9bba6;border-radius:8px;color:#284c43;font-weight:700}
 @media(min-width:1000px) and (orientation:landscape){.archive-records .cl-content{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}}
+
+/* Multiplayer controls: one entry, explicit transport, narrow-screen-safe sheets. */
+.archive-shell .archive-multi-join{grid-column:1/-1;justify-self:stretch;min-width:0;flex-direction:row;align-items:center;gap:12px}
+.archive-multi-setup{margin-top:12px;padding-top:12px;border-top:1px solid #9d865b66}
+#multiSheet .sheetm,#netSheet .sheetm,#onlineSheet .sheetm{box-sizing:border-box;width:min(100%,600px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 24px);overflow:auto;border-radius:14px;padding:20px 16px;margin:8px}
+.multi-options{display:grid;gap:10px;margin:16px 0}.multi-option{display:flex;flex-direction:column;text-align:left;align-items:flex-start;gap:5px;min-height:62px;white-space:normal;width:100%;box-sizing:border-box}.multi-option small{white-space:normal;line-height:1.4}.multi-seat{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #9d865b44;min-width:0}.multi-seat>*{min-width:0;overflow-wrap:anywhere}.multi-seat-state{font-size:12px}.multi-seat button{flex-shrink:0}

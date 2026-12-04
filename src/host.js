@@ -35,7 +35,7 @@ export async function unlockNew(app) {
   return (await persistUnlocks(app.storage,comp)).fresh;
 }
 
-// Wi-Fi 손님 자리가 있는 판인지
+// 멀티플레이 참가자 자리가 있는 판인지
 // Mark generated portraits so games that cache DOM nodes can replace them on a handoff.
 function trackedAvatar(app,players,seat,size){
   const p=players[seat];
@@ -50,7 +50,7 @@ function refreshPortraits(app,players,root,seat){
   }
 }
 export const hasRemote = seats => Array.isArray(seats) && seats.some(s => s.remote);
-// 게임 모듈이 Wi-Fi 대전을 지원하는지(meta.net + viewFor)
+// 게임 모듈이 멀티플레이을 지원하는지(meta.net + viewFor)
 export const netReady = mod => !!(mod && mod.meta && mod.meta.net && typeof mod.viewFor === 'function');
 
 // net: Wi-Fi 방장일 때 { guests:[{seat, link}] } (src/netroom.js가 연결해서 넘긴다)
@@ -66,8 +66,8 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   if (resume) { const rc = canResume(resume, entry); if (!rc.ok) throw new Error(rc.message || '이 저장은 이어할 수 없어요'); }   // 규칙이 바뀐 옛 저장은 열지 않는다
   const compatVersion = compatOf(entry);
   randomAware(mod);   // 무작위 캐릭터(윤서 등)는 모든 게임에서 합법 수 중 아무거나
-  if (net && !netReady(mod)) throw new Error('이 게임은 아직 Wi-Fi 대전을 지원하지 않아요');
-  if (hasRemote(seats) && !net) throw new Error('Wi-Fi 손님이 연결되지 않았어요');
+  if (net && !netReady(mod)) throw new Error('이 게임은 아직 멀티플레이을 지원하지 않아요');
+  if (hasRemote(seats) && !net) throw new Error('멀티플레이 참가자이 연결되지 않았어요');
   const players = buildPlayers(seats, app.characters, entry.id).map(p => {
     const c = p.human ? { color: '#2a7de1', initial: '나' } : p.remote ? { color: REMOTE_COLOR, initial: String(p.name || '손').slice(0, 1) } : app.lookup(p.characterId);
     return { ...p, color: c.color, initial: c.initial };
@@ -120,7 +120,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   const dialogue = makeDialogue({ gameId: entry.id, players, lookup: id => app.lookup(id), pack: dialoguePack });
   const ctx = {
     gameId: entry.id,
-    compat: compatInfo(entry),                // 대전 호환 정보 {gameId, version, compatVersion, protocolVersion} — Wi-Fi 대전 세션에 그대로 넘긴다
+    compat: compatInfo(entry),                // 대전 호환 정보 {gameId, version, compatVersion, protocolVersion} — 멀티플레이 세션에 그대로 넘긴다
     players,
     delay: ms => (app.fast ? 5 : ms),         // 자동 테스트(?fast=1)에서만 빠르게
     // 대사를 읽을 시간: 글자 수에 비례(짧은 대사 약 3.5초, 긴 대사 최대 7.5초). 진행 속도와는 별개.
@@ -191,7 +191,7 @@ function showResult(app, entry, seats, rec, fresh, { again, home }) {
       : h('div', { class: 'brand', style: 'font-size:34px' }, me.rank === 1 ? 'Victory' : `Rank ${me.rank}`, h('small', {}, me.rank === 1 ? '승리했습니다' : `${me.rank}위로 마무리 · ${rec.summary}`)),
     ...sorted.map(p => h('div', { class: 'rank-row' + (coop ? (won ? ' first' : '') : p.rank === 1 ? ' first' : '') },
       h('div', { class: 'r' }, coop ? '·' : p.rank), p.remote ? (p.substituteId?avatar(app,p.substituteId,38):avatar(app, null, 38, { color: REMOTE_COLOR, initial: String(p.name || '손').slice(0, 1) })) : avatar(app, p.characterId, 38),
-      h('div', { class: 'grow' }, p.human ? '나' : p.remote ? `${p.name || '손님'} (Wi-Fi)${p.substituteName?' → '+p.substituteName+' 대타':''}` : app.lookup(p.characterId).name),
+      h('div', { class: 'grow' }, p.human ? '나' : p.remote ? `${p.name || '손님'} (참가자)${p.substituteName?' → '+p.substituteName+' 대타':''}` : app.lookup(p.characterId).name),
       h('div', { style: 'font-family:var(--fd);font-size:18px' }, !coop && p.score != null ? `${p.score}` : ''))),
     rec.clubCup ? h('div',{class:'paper',style:'margin-top:12px'},'클럽컵 '+rec.clubCup.season+' · '+rec.clubCup.round+'라운드 기록 저장') : null,
     fresh.length ? h('div', { class: 'paper taped', style: 'margin-top:16px;--r:-1deg;background:#efece4' }, '업적 달성 · ' + fresh.map(a => app.achievementDefs.find(d => d.id === a.id).name).join(', ')) : null,
@@ -204,12 +204,12 @@ function showResult(app, entry, seats, rec, fresh, { again, home }) {
   toast('기록이 저장되었습니다');
 }
 
-// Wi-Fi 손님으로 게임 열기(아카이브 쪽). session: makeNetGuest(시작 정보 받은 뒤), link: 연결(나갈 때 닫음).
+// 멀티플레이 참가자으로 게임 열기(아카이브 쪽). session: makeNetGuest(시작 정보 받은 뒤), link: 연결(나갈 때 닫음).
 // 손님은 기록·업적을 남기지 않는다(방장 쪽에 남음). 결과는 방장이 보낸 순위로 보여 준다.
 export async function launchGuestGame(app, entry, session, link = null) {
   const mod = (await import(`../games/${entry.file}`)).default;
   if (mod.meta.id !== entry.id) throw new Error('게임 파일의 id가 목록과 다릅니다');
-  if (!netReady(mod)) throw new Error('이 앱의 게임 파일은 Wi-Fi 대전을 지원하지 않아요. 앱을 업데이트해 주세요.');
+  if (!netReady(mod)) throw new Error('이 앱의 게임 파일은 멀티플레이을 지원하지 않아요. 앱을 업데이트해 주세요.');
   const players = guestPlayers(session.start);
   const root = h('div', {}), gameRoot = h('div', {});
   let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null, numbers=null, numberMotion=null;
@@ -218,7 +218,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
     if (!confirmExit) { confirmExit = true; exitBtn.textContent = '정말 나갈까요?'; setTimeout(() => { confirmExit = false; exitBtn.textContent = '나가기'; }, 3000); return; }
     leave();
   } }, '나가기');
-  root.append(h('div', { class: 'gamebar' }, h('div', { class: 'brand', style: 'font-size:28px' }, entry.name.replace(/\s*\(.*\)\s*$/, ''), h('small', {}, `${players.length}인 · ${link?.transport==='online'?'온라인':'Wi-Fi'} 손님`)), h('div', { class: 'row', style: 'gap:6px' }, exitBtn)), gameRoot);
+  root.append(h('div', { class: 'gamebar' }, h('div', { class: 'brand', style: 'font-size:28px' }, entry.name.replace(/\s*\(.*\)\s*$/, ''), h('small', {}, `${players.length}인 · ${link?.transport==='online'?'온라인':'로컬'} 참가자`)), h('div', { class: 'row', style: 'gap:6px' }, exitBtn)), gameRoot);
   const ctx = guestCtx({
     session, entry, players, fast: app.fast,
     fx: makeFx({ fast: app.fast, game: entry.id }),

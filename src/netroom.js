@@ -24,10 +24,10 @@ export function waitOpen(link, ms = 20000, signal = null) {
   return new Promise((resolve, reject) => {
     const done = (err) => { clearTimeout(to); off(); signal?.removeEventListener('abort', abort); err ? reject(err) : resolve(link); };
     const abort = () => done(Error('취소했어요.'));
-    const to = setTimeout(() => done(Error('연결이 열리지 않았어요. 같은 Wi-Fi인지 확인해 주세요.')), ms);
+    const to = setTimeout(() => done(Error('연결이 열리지 않았어요. 같은 네트워크인지 확인해 주세요.')), ms);
     const off = link.on('status', s => {
       if (link.ready || s === 'open') done();
-      else if (s === 'failed' || s === 'closed') done(Error('연결에 실패했어요. 같은 Wi-Fi인지 확인해 주세요.'));
+      else if (s === 'failed' || s === 'closed') done(Error('연결에 실패했어요. 같은 네트워크인지 확인해 주세요.'));
     });
     signal?.addEventListener('abort', abort, { once: true });
     if (signal?.aborted) abort();

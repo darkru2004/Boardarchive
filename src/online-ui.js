@@ -46,9 +46,9 @@ export function openOnlineHost(app,entry,count,difficulty){
       function render(){
         if(closed)return;
         const ready=readySlots(room,approved);
-        slots.replaceChildren(h('div',{class:'row'},'방장 · 나','접속 완료'),...room.presence.filter(p=>p.seat>0).map(p=>h('div',{class:'row',style:'align-items:center;gap:8px;margin:8px 0'},h('span',{class:'grow'},'참가자 '+p.seat+' · '+(problems.get(p.seat)||(!p.reserved?'빈자리':!p.online?'연결 끊김':ready.includes(p.seat)?'준비 완료':'버전 확인 중'))),p.reserved&&!starting&&!room.locked?h('button',{class:'btn small',onclick:()=>{try{room.kick(p.seat);}catch(e){s.msg.textContent=e.message;}}},'내보내기'):null)));
+        slots.replaceChildren(h('div',{class:'multi-seat'},h('b',{},'방장 · 나'),h('span',{class:'multi-seat-state'},'접속 완료')),...room.presence.filter(p=>p.seat>0).map(p=>h('div',{class:'multi-seat'},h('span',{class:'grow'},'참가자 '+p.seat+' · '+(problems.get(p.seat)||(!p.reserved?'빈자리':!p.online?'연결 끊김':ready.includes(p.seat)?'준비 완료':'버전 확인 중'))),p.reserved&&!starting&&!room.locked?h('button',{class:'btn small',onclick:()=>{try{room.kick(p.seat);}catch(e){s.msg.textContent=e.message;}}},'내보내기'):null)));
         start.disabled=starting||!ready.length||room.locked||!room.ready;
-        s.msg.textContent='인간 '+(1+ready.length)+'명 · AI '+(count-1-ready.length)+'명';
+        s.msg.textContent=starting?'게임 시작 준비 중…':'인간 '+(1+ready.length)+'명 · AI '+(count-1-ready.length)+'명';
       }
       function watch(slot,link){
         watched.get(slot)?.off();approved.delete(slot);problems.delete(slot);
@@ -80,12 +80,12 @@ export function openOnlineJoin(app,preset=null){
   const stop=()=>{if(closed)return;closed=true;ctl.abort();if(!transferred){session?.close();room?.close();}s.m.close();};
   const s=sheet(app,'all','온라인 참가',stop);
   const entries=app.games.filter(g=>onlineGuestLimit(g,g.players.max)>0);
-  const select=h('select',{id:'onlineGame',class:'btn',style:'width:100%'},...entries.map(g=>h('option',{value:g.id},g.name)));
+  const select=h('select',{id:'onlineGame',class:'btn',style:'width:100%'},h('option',{value:'',disabled:true,selected:true},'게임을 선택하세요'),...entries.map(g=>h('option',{value:g.id},g.name)));
   const input=h('input',{id:'onlineCode',inputmode:'numeric',maxlength:6,placeholder:'000000',style:'font-family:var(--fd);font-size:36px;letter-spacing:6px;text-align:center;width:100%;box-sizing:border-box;padding:8px;margin:8px 0'});
   const go=h('button',{class:'btn go grow',id:'onlineJoinGo'},'참가');uiRole(go,'button-primary');
-  if(preset){input.value=preset.code||'';select.value=preset.game||'';}
+  if(preset){input.value=preset.code||'';select.value=entries.some(g=>g.id===preset.game)?preset.game:'';}
   input.oninput=()=>{input.value=input.value.replace(/\D/g,'').slice(0,6);};
-  s.body.replaceChildren(h('label',{for:'onlineGame',class:'muted'},'게임 선택'),select,input,h('div',{class:'row'},go));s.msg.textContent='초대 링크 또는 게임과 방 번호로 참가하세요.';
+  s.body.replaceChildren(h('label',{for:'onlineGame',class:'muted'},'게임 선택'),select,input,h('div',{class:'row'},go));s.msg.textContent=preset&&!select.value?'초대된 게임이 없어요. 앱을 업데이트하거나 게임을 확인하세요.':'초대 링크 또는 게임과 방 번호로 참가하세요.';
   go.onclick=async()=>{
     if(busy||closed)return;const entry=entries.find(g=>g.id===select.value);if(!entry||!/^\d{6}$/.test(input.value)){s.msg.textContent='게임과 방 번호를 확인해 주세요.';return;}
     busy=true;go.disabled=true;select.disabled=true;input.disabled=true;

@@ -9,7 +9,7 @@ import { applyAlbumFonts } from './fontkit.js';
 import { fxLabView } from './fxlab.js';
 import { uiLabView } from './ui-lab.js?v=classic-pilot-20261204d';
 import { loadUiKitPrefs } from './ui-kit.js';
-import { homeView, dexView, recordsView, gameRecordsView, settingsView, setupPanel } from './views.js?v=uilab-20261204b';
+import { homeView, dexView, recordsView, gameRecordsView, settingsView, setupPanel } from './views.js?v=multiplayer-ui-20261204';
 
 const ARCHIVE_ART = ['logo-wide','logo-emblem','banner-pc','banner-mobile','bg-main','texture-panel','icon-play','icon-album','icon-record','icon-settings','medal-bronze','medal-silver','medal-gold','medal-locked','frame-game','frame-favorite','loading-pc','loading-mobile'];
 function applyArchiveArt(app) {
