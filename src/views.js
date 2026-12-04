@@ -266,7 +266,7 @@ export async function dexView(app, root) {
       h('div', { class: 'pic' }, heroAv, app.portraits.has(sel.id) ? null : h('span', { class: 'lbl' }, 'PORTRAIT')),
       h('div', { class: 'ttl' }, sel.name), h('div', { class: 'meta' }, TARGET_LABELS[sel.traits.targetMode])),
     h('div', { class: 'paper sheet' }, h('h4', {}, sel.name),
-      h('div', { class: 'rk' }, `기본 실력 ${rank} · ${profile.played}전 · ${profile.experience.label}`),
+      h('div', { class: 'rk' }, `기본 실력 ${sel.traits.skill} · ${rank}등급 · ${profile.played}전 · ${profile.experience.label}`),
       ...TRAIT_KEYS.map(k => h('div', { class: 'stat' }, h('b', {}, TRAIT_LABELS[k]), h('div', {}, h('i', { style: `width:${sel.traits[k] * 10}%` }))))),
     line ? h('div', { class: 'paper taped quote' }, line, h('em', {}, sel.lines.win ? '이겼을 때' : '시작할 때')) : null,
     ornament(80, 'left:44%;top:300px'), ...bubbles([['82%', '70px', 14], ['87%', '52px', 8], ['4%', '300px', 10]])));
