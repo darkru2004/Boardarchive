@@ -1,6 +1,6 @@
 // Qwirkle SDK pilot: pure rule engine, UI/SDK adapter pending. No shared files modified.
 function qwirkleCore(){
- const meta={id:"qwirkle",name:"쿼클",version:"0.1.0",players:{min:2,max:4},minutes:45,campaign:null,autosave:true};
+ const meta={id:"qwirkle",name:"쿼클",version:"0.1.0",players:{min:2,max:4},minutes:45,campaign:null,autosave:{schema:1}};
  const key=(x,y)=>`${x},${y}`, xy=k=>k.split(",").map(Number), axes=[[1,0],[0,1]], dirs=[[1,0],[-1,0],[0,1],[0,-1]];
  const color=t=>Math.floor((t%36)/6),shape=t=>t%6,type=t=>t%36;
  const own=(b,x,y)=>b[key(x,y)]!==undefined;
@@ -57,7 +57,7 @@ function qwirkleCore(){
     const holes=[],fixed=[];
     for(let j=0;j<len;j++){const px=sx+j*dx,py=sy+j*dy;if(own(b,px,py))fixed.push(tile(b,px,py));else holes.push({x:px,y:py})}
     if(!holes.length||holes.length>h.length||!good(fixed))continue;
-    const pool=holes.map(p=>h.filter(id=>{const cross={...b,[key(p.x,p.y)]:id};return good(line(cross,p.x,p.y,dy,dx).ids)&&good([...fixed,id])}));
+    const pool=holes.map(p=>h.filter(id=>{const cross=Object.create(b);cross[key(p.x,p.y)]=id;return good(line(cross,p.x,p.y,dy,dx).ids)&&good([...fixed,id])}));
     if(pool.some(a=>!a.length))continue;
     function walk(i,ps,used,types){
      if(i===holes.length){const e=evaluate(s,ps);if(e){const sig=ps.map(p=>`${p.x},${p.y}:${type(p.id)}`).sort().join(";");if(!out.has(sig))out.set(sig,{t:"place",placements:ps.slice(),score:e.score,qwirkles:e.qwirkles})}return}
@@ -101,11 +101,43 @@ function qwirkleCore(){
   s.last=last;s.turn++;if(!s.over)s.seat=s.seats[(i+1)%s.seats.length];
   return s;
  }
- function botChoose(s,traits,rng,opts={}){
-  const moves=legalMoves(s),p=moves.filter(m=>m.t==="place");if(!moves.length)return {move:null,reason:"over"};
-  if(!p.length){const exchanges=moves.filter(m=>m.t==="exchange").sort((a,b)=>b.ids.length-a.ids.length);return {move:exchanges[0]||moves[0],reason:"refresh"}}
-  p.sort((a,b)=>(b.score+.15*b.placements.length)-(a.score+.15*a.placements.length));
-  return {move:p[0],reason:"score"};
+ function botChoose(s,traits={},rng,opts={}){
+  const moves=legalMoves(s),p=moves.filter(m=>m.t==="place");
+  if(!moves.length)return {move:null,reason:"over"};
+  const h=s.hands[index(s)],skill=Math.max(1,Math.min(10,Number(traits.skill)||5));
+  const patience=(Number(traits.patience)||5)/10,risk=(Number(traits.risk)||5)/10,aggression=(Number(traits.aggression)||5)/10;
+  if(!p.length){
+   const ex=moves.filter(m=>m.t==="exchange").map(m=>({m,v:m.ids.length*.65+opening(h.filter(id=>!m.ids.includes(id)))*patience}));
+   ex.sort((a,b)=>b.v-a.v);
+   return {move:ex[0]?.m||moves[0],reason:"refresh"};
+  }
+  // Only public tiles, current hand, and bag size are consulted, never hidden contents.
+  const counts=Array(36).fill(0);
+  for(const id of [...Object.values(s.board),...h])counts[type(id)]++;
+  function danger(m){
+   const b=Object.create(s.board);for(const q of m.placements)b[key(q.x,q.y)]=q.id;
+   const visited=new Set();let penalty=0;
+   for(const q of m.placements)for(const [dx,dy] of axes){
+    const l=line(b,q.x,q.y,dx,dy),sig=dx+":"+l.start;
+    if(l.ids.length!==5||visited.has(sig))continue;visited.add(sig);
+    const c=color(l.ids[0]),sh=shape(l.ids[0]),same=l.ids.every(t=>color(t)===c);
+    const missing=Array.from({length:6},(_,i)=>same?c*6+i:i*6+sh).find(t=>!l.ids.some(id=>type(id)===t));
+    if(missing!==undefined&&counts[missing]<3)penalty+=(3-counts[missing])*1.7;
+   }
+   return penalty;
+  }
+  const ranked=p.map(m=>{
+   const remaining=h.filter(id=>!m.placements.some(q=>q.id===id));
+   const finish=!s.bag.length&&!remaining.length?6:0;
+   let value=m.score+finish+.15*m.placements.length;
+   if(skill>=4)value+=opening(remaining)*(.2+patience*.55)-danger(m)*(.25+aggression*.85)*(skill/10);
+   if(skill>=8)value+=m.qwirkles*.2;
+   if(skill<=3)value+=(rng.next?.()??0)*(4-skill)*2.2;
+   else if(skill<=6)value+=(rng.next?.()??0)*risk*.8;
+   return {m,value};
+  }).sort((a,b)=>b.value-a.value);
+  const m=ranked[0].m;
+  return {move:m,reason:m.qwirkles?"combo":ranked[0].value<m.score-1?"block":"score"};
  }
  function result(s){const ordered=s.seats.map((seat,i)=>({seat,score:s.scores[i]})).sort((a,b)=>b.score-a.score);return {ranking:ordered.map(v=>({...v,rank:1+ordered.filter(w=>w.score>v.score).length})),summary:"쿼클",detail:{turns:s.turn}}}
  function viewFor(s,seat){return {seats:s.seats.slice(),seat:s.seat,hand:s.hands[s.seats.indexOf(seat)]?.slice()||[],handCounts:s.hands.map(h=>h.length),bagCount:s.bag.length,board:{...s.board},scores:s.scores.slice(),opening:s.opening,over:s.over,turn:s.turn,last:s.last?JSON.parse(JSON.stringify(s.last)):null}}
