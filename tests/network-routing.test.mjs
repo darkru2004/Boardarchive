@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createNetwork} from '../core/network-engine.js';
 import {createGridRouting,createFreeRouting,createRouter} from '../core/network-routing.js';
 function runRoutingTests(grid,free,router,assert){
  let count=0;const t=(n,f)=>{try{f();count++}catch(e){throw Error(n+': '+e.message)}};
@@ -28,3 +29,24 @@ function runRoutingTests(grid,free,router,assert){
  return count;
 }
 console.log('network-routing: '+runRoutingTests(createGridRouting,createFreeRouting,createRouter,assert)+' tests passed');
+
+function integrationTests(grid,free,router,create,assert){
+  const a=grid({width:12,height:12,kind:'square8'}),r=router(a);
+  const big=r.find('0,0','11,11');assert(big.status==='found'&&big.expanded<=144);
+  const b=grid({kind:'hex',width:5,height:5}),rr=router(b);
+  const p=rr.find('0,2','4,2'),q=rr.find('2,0','2,4',{occupied:p.slots});
+  assert(p.status==='found'&&q.status==='found'&&q.cost===4);
+  const graph=create();for(const id of ['a','b','c','d']){graph.addNode({id});graph.addPort({id,node:id})}
+  graph.connect({id:'ab',from:'a',to:'b',slots:p.slots});graph.connect({id:'cd',from:'c',to:'d',slots:q.slots});
+  assert(graph.components().length===2&&graph.shortestPath('a','d')===null);
+  assert(!graph.check({id:'ac',from:'a',to:'c',slots:p.slots}).ok);
+  graph.disconnect('ab');assert(graph.check({id:'ac',from:'a',to:'c',slots:p.slots}).ok);
+  const freeBoard=free({nodes:['s','a','b','t','c'].map((id,x)=>({id,x,y:0})),links:[
+    {id:'sa',from:'s',to:'a',cost:1,conflicts:['x']},{id:'ab',from:'a',to:'b',cost:1},{id:'bt',from:'b',to:'t',cost:1,conflicts:['x']},
+    {id:'sc',from:'s',to:'c',cost:5},{id:'ct',from:'c',to:'t',cost:5}]});
+  const route=router(freeBoard).find('s','t');assert(route.status==='found'&&route.cost===10);
+  assert(router(freeBoard).find('s','t',{maxExpanded:4}).status==='limit');
+  return 3;
+}
+
+console.log('network-routing integration: '+integrationTests(createGridRouting,createFreeRouting,createRouter,createNetwork,assert)+' tests passed');
