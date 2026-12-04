@@ -1,6 +1,6 @@
 # NETWORK ENGINE | 연결망 마스터
 
-Status: v0.4 / independent topology, physical routing, resource flow and SVG renderer, not integrated.
+Status: v0.5 / topology, routing, flow, SVG renderer and transactional editor, not integrated.
 Branch: feature/network-engine-v1
 
 ## Stage 1: bounded source audit
@@ -64,8 +64,19 @@ ES module core/network-flow.js; depends only on the topology core. No DOM, game 
 - tools/network-renderer-lab.html is an isolated interactive browser fixture for styles, selection, crossing, merge, parallel lanes, error display, quantity labels and motion. Serve branch over HTTP; not registered in archive navigation. Browser visual/interaction QA and phone performance measurements are pending.
 - 22 geometry/scene tests + 3 mock DOM adapter scenarios, previous 62 regression scenarios rerun: 87/87 in JS isolate using source functions. Real SVG DOM, Node runner, CI and browser still unverified.
 
+## Stage 6: transactional editor and input
+- core/network-editor.js: createNetworkEditor({adapter,snapshot,routeOptions,validate,historyLimit:40}). Owns detached network snapshots and monotonically increasing revision. Existing non-spatial graph edges can be preserved; spatial edges must contain canonical route data.
+- Nodes have optional cell and cells (footprint); ports can specify cell (must belong to footprint) and side (outward direction). Physical node footprints cannot overlap; all occupied footprint cells except the two endpoints block routing. Isolated crossings through empty cells remain supported. Multi-layer coincident physical nodes are not supported by this editor policy.
+- preview(commands) simulates an atomic batch and returns {ok,revision,snapshot,results,diff:{added,removed,changed,costDelta}} or {ok:false,reason,revision}. commit(commands,{expectedRevision}) reruns validation before accepting, rejects stale revisions and preserves state/history on failure. No-op changes do not create a history entry.
+- Commands: add-node {node}, add-port {port}, remove-node/port/edge {id}, connect {edge,steps?}, reroute {id,steps?}, move-node {id,cell,cells?,ports?:[{id,cell?,side?}],routes?:[{id,steps}]}. Missing steps use automatic routing; explicit steps use canonical physical validation. Client-provided cost/slots/route fields are ignored for routed installs. move-node recreates incident edges atomically and reroutes spatial edges in existing snapshot order; multi-cell footprints and explicit port cells require updates. Rotation is caller-defined footprint/side updates. No global simultaneous reroute optimizer yet.
+- Explicit junction splitting is a batch of remove-edge, add-node, add-port and connect commands; no inferred junctions. Every final spatial route is revalidated against current footprints, occupied slots and canonical cost/geometry. A new node blocking an unrelated existing route causes rollback unless that route is also repaired in the batch.
+- routeOptions(snapshot,edge) and validate(snapshot) are synchronous pure deterministic game adapters; route options must remain consistent for a valid route before/after its insertion (including weight and blocked cells). validate returns true or {ok:true}, otherwise {reason} or false. Game owns turn authority, actual payment, fixed-piece restrictions, machine rules, scores and flow assignment; costDelta is route-cost difference, not a full install/demolition economy. Automatic reroute is sequential, not globally optimal. External state must be synchronized by the game; editor is not a multiplayer authority.
+- undo/redo restore whole editor snapshots with revision changes and revalidate against current policy; bounded history (0 disables), redo invalidated by divergent commit. History is in-memory and separate from full game undo.
+- src/network-edit-input.js: createNetworkEditController({editor,makeCommands,onPreview,onCommit,onCancel}); begin(source), update(target), drop(target?), cancel(), destroy(). Cached preview for unchanged JSON target; final drop forces revalidation and commit revision guard. This is the bridge for external DnD systems.
+- Optional mountNetworkEditInput(element,{controller,hitTest,screenToWorld,threshold:7}) accepts primary pointer events for mouse/touch, captures pointer, cancels on Escape/lost capture/pointercancel and cleans up listeners. Hit testing and map projection are supplied by caller. Set touch-action appropriately on dedicated drag surface and arbitrate map pan/pinch externally; no shared DnD engine modification or verified integration. Tap-to-select/manual path UI and keyboard controls are game responsibilities.
+- Tests: tests/network-editor.test.mjs and tests/network-edit-input.test.mjs; 26 transaction cases, 9 input lifecycle/mock event cases, 1 editor/routing/flow/SVG integration scenario. Previous 87 scenarios rerun; 123/123 in JS isolate. Actual DOM touch gestures, native Node, CI and performance remain unverified.
+
 ## Remaining stages
-6. Editor: drag/drop preview and atomic edits, rollback, undo/redo; integrate map transforms via adapter.
 7. Solver: deterministic bounded search, route cost and heuristics, cancellation; no AI hidden-info access.
 8. Integration: Ticket to Ride and Sprawlopolis parity fixtures and benchmarks, then Factory Funner. No game changes or main merge without integration review.
 
