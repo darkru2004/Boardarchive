@@ -583,8 +583,8 @@ function mountFriday(self, container, ctx) {
     const sc = s.pirateNo >= 0 || s.phase === 'pchoose' ? '#8ecdf5' : SC[s.step];
     root.dataset.phase = s.phase;
     hud.innerHTML = `<div class="fr-status"><button class="fr-step" data-a="stage" style="--sc:${sc}" title="단계 카드 보기">${stepArtHTML()}${stepTxt()}<small>Lv${s.level}</small></button>
-      <span class="fr-life" data-ui-role="counter-health" data-a="life"><b>♥ ${s.life}</b><small>예비 ${s.reserve}</small></span>
-      <span class="fr-tb"><button data-ui-role="button-secondary" data-a="rules">규칙</button><button data-ui-role="button-secondary" data-a="log">기록</button></span></div>${rackHTML()}`;
+      <span class="fr-life" data-ui-role="counter-health" data-a="life"><b>♥ <span data-ba-major="health" data-ba-value="${s.life}">${s.life}</span></b><small>예비 <span data-ba-major="resource" data-ba-value="${s.reserve}">${s.reserve}</span></small></span>
+      <span class="fr-tb"><button data-ui-role="button-secondary" data-a="rules">규칙</button><button data-ui-role="button-secondary" data-a="log">기록</button></span></div>${rackHTML()}`;ctx.numberMotion?.paintSlots?.(hud);
   }
   function gaugeHTML() {
     const f = s.fight, e = evalFight(s), pct = Math.max(0, Math.min(100, e.need > 0 ? (e.total / e.need) * 100 : 100));
@@ -594,7 +594,7 @@ function mountFriday(self, container, ctx) {
     if (f.sp) notes.push(PIRATE_HELP[f.sp]);
     const ok = e.total >= e.need;
     const delta = e.total-e.need;
-    return `<div class="fr-gauge ${ok ? 'ok' : ''}"><div class="fr-gnum"><span>필요 <b style="color:${f.pirate ? '#8ecdf5' : SC[e.stepEff]}">${e.need}</b></span><span>현재 <b>${e.total}</b></span></div><div class="fr-bar"><i style="width:${pct}%"></i></div><div class="fr-fight-status ${ok ? 'good' : 'bad'}">${ok ? `목표 달성${delta ? ' · +'+delta : ''}` : `부족 ${-delta}`}</div>${notes.length ? `<div class="fr-gnote">${notes.map(esc).join(' · ')}</div>` : ''}</div>`;
+    return `<div class="fr-gauge ${ok ? 'ok' : ''}"><div class="fr-gnum"><span>필요 <b style="color:${f.pirate ? '#8ecdf5' : SC[e.stepEff]}">${e.need}</b></span><span>현재 <b data-ba-major="attack" data-ba-value="${e.total}">${e.total}</b></span></div><div class="fr-bar"><i style="width:${pct}%"></i></div><div class="fr-fight-status ${ok ? 'good' : 'bad'}">${ok ? `목표 달성${delta ? ' · +'+delta : ''}` : `부족 ${-delta}`}</div>${notes.length ? `<div class="fr-gnote">${notes.map(esc).join(' · ')}</div>` : ''}</div>`;
   }
   const pendPrompt = p => (p.k === 'tgt' ? { destroy: '뒤집어 없앨 카드를 고르세요', double: '2배로 칠 카드를 고르세요', copy: '능력을 복사할 카드를 고르세요', ex1: '바꿀 카드를 고르세요', ex2: `바꿀 카드를 고르세요 (${p.n}회 남음)`, below: '더미 맨 아래로 보낼 카드를 고르세요' }[p.ab] : p.k === 'draw' ? `무료로 ${p.n}장 더 뽑을 수 있어요` : '더미 위 카드를 확인하세요');
   function drawMain() {
