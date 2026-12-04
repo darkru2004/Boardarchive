@@ -2,7 +2,8 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 from playwright.sync_api import sync_playwright,expect
-import re
+import re,os
+os.makedirs('/tmp/theme-lab-shots',exist_ok=True)
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*_): pass
 srv=ThreadingHTTPServer(('127.0.0.1',0),Quiet)
@@ -37,6 +38,16 @@ try:
         assert page.locator('#themeV2PilotCard #presentationCard #designNumberMode').count()==1
         assert page.locator('#legacyUiCompatibility').evaluate('e=>!e.open')
         before=page.evaluate("Promise.all(['uiKitPrefs','fontPrefs','presentationPrefs','themeEnginePrefs','themeEngineMigrationBackup'].map(k=>window.__ba.storage.get('settings',k)))")
+        # Real browser PNG decoding for all ten packs; does not write storage.
+        page.evaluate("""() => {const c=document.createElement('canvas');c.width=800;c.height=960;const x=c.getContext('2d');x.font='bold 150px sans-serif';x.fillStyle='#ffd88a';'0123456789+−×÷=%:/.,'.split('').forEach((v,i)=>x.fillText(v,(i%5)*160+15,Math.floor(i/5)*240+180));const u=c.toDataURL('image/png');for(const t of ['classic','casino','retro','casual','mystery','modern','industrial','fantasy','nature','vintage'])__ba.portraits.set('number:'+t+':atlas',{dataUrl:u});}""")
+        page.click('#checkNumberAtlases')
+        expect(page.locator('[data-number-atlas-status=ready]')).to_have_count(10)
+        page.evaluate("""() => {__ba.portraits.delete('number:classic:atlas');__ba.portraits.set('number:casino:atlas','data:image/png;base64,AAAA')}""")
+        page.click('#checkNumberAtlases')
+        expect(page.locator('[data-number-atlas-status=ready]')).to_have_count(8)
+        expect(page.locator('[data-number-atlas-status=missing]')).to_have_count(1)
+        expect(page.locator('[data-number-atlas-status=invalid]')).to_have_count(1)
+        page.evaluate("""() => {for(const k of [...__ba.portraits.keys()])if(k.startsWith('number:'))__ba.portraits.delete(k)}""")
         page.click('#themeV2AutoEnable')
         expect(page.locator('#themeV2PilotStatus')).to_contain_text('자동 배정 시험 ON')
         # Seed actual valid legacy CLASSIC and global user-slot PNGs in memory.
