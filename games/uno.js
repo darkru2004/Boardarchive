@@ -311,7 +311,7 @@ function mountUno(self, container, ctx) {
     const front=(id,selectable)=>({id:'u'+id,face:'front',definitionId:typeOf(id),selectable});
     const top=s.dis.at(-1);
     const ok=cardKit.setView({revision:++cardRevision,zones:[
-      {id:'hand',role:'hand',layout:mode,selection:'single',order:'locked',inspect:'front',cards:list.map(id=>front(id,can.has(id))),minCardPx:48,preferredCardPx:size,minHitPx:44,gap:5,padding:4},
+      {id:'hand',role:'hand',layout:mode,selection:'single',order:'locked',inspect:'front',cards:list.map(id=>front(id,can.has(id))),minCardPx:48,preferredCardPx:size,minHitPx:44,overlap:.68,gap:5,padding:4},
       {id:'deck',role:'deck',count:s.deck.length,layout:'stack',minCardPx:48,preferredCardPx:pileSize,backKey:'common'},
       {id:'discard',role:'discard',layout:'stack',count:s.dis.length,cards:top==null?[]:[front(top,false)],minCardPx:48,preferredCardPx:pileSize,inspect:'front'}
     ]});
