@@ -1,0 +1,33 @@
+name: Theme V3 Stage 2 design reference
+on:
+  push:
+    branches: ['theme/v3-stage2-spec']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/theme-v3-audit.mjs --check-baseline
+      - run: node --experimental-default-type=module tests/theme-v3-spec.test.mjs
+  reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/theme-v3-reference.browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: theme-v3-reference
+          path: /tmp/theme-v3-reference
+          if-no-files-found: ignore

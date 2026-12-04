@@ -1,0 +1,16 @@
+name: Theme V3 Stage 1 census
+on:
+  push:
+    branches: ['theme/v3-stage1-audit']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  census:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/theme-v3-audit.mjs --check-baseline
