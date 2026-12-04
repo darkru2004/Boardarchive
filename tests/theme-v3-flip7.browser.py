@@ -67,6 +67,23 @@ try:
             after=page.evaluate("Promise.all(['uiKitPrefs','fontPrefs','presentationPrefs','themeEnginePrefs','themeMasterPrefs'].map(k=>__ba.storage.get('settings',k)))")
             assert before==after,(before,after)
             leave()
+        # Install a synthetic valid atlas in the real application's asset map,
+        # then launch the offline V3 pilot. Compare every seat, not just human.
+        page.set_viewport_size({'width':390,'height':844})
+        page.goto(url+'&themeV3=casino')
+        page.wait_for_selector('.gcard[data-id=flip7]')
+        page.evaluate("""() => {const c=document.createElement('canvas');c.width=800;c.height=960;const x=c.getContext('2d');x.font='bold 150px sans-serif';x.fillStyle='#ffe0a0';'0123456789+−×÷=%:/.,'.split('').forEach((v,i)=>x.fillText(v,(i%5)*160+15,Math.floor(i/5)*240+180));__ba.portraits.set('number:casino:atlas',c.toDataURL('image/png'));}""")
+        page.click('.gcard[data-id=flip7]');page.wait_for_selector('#btnStart');page.click('#btnStart')
+        page.wait_for_selector('.g-flip7 [data-mode=base]');page.click('.g-flip7 [data-mode=base]')
+        page.wait_for_selector('[data-v3-number-role=score-total][data-number-mode=atlas]')
+        total=page.locator('[data-v3-number-role=score-total]');rnd=page.locator('[data-v3-number-role=score-round]')
+        assert total.count()>=3
+        assert total.count()==page.locator('[data-v3-number-role=score-total][data-number-mode=atlas]').count()
+        assert rnd.count()==page.locator('[data-v3-number-role=score-round][data-number-mode=atlas]').count()
+        assert page.locator('[data-v3-number-role=score-target][data-number-mode=atlas],[data-v3-number-role=deck-remaining][data-number-mode=atlas]').count()==0
+        assert total.first.get_attribute('aria-label') is not None
+        page.screenshot(path='/tmp/theme-v3-flip7/installed-atlas.png',full_page=True)
+        leave()
         # Both expansion modes run real game path.
         for mode in ['vengeance','brutal']:
             page.set_viewport_size({'width':390,'height':844})
