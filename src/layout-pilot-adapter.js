@@ -30,7 +30,7 @@ export const PILOTS=Object.freeze({
 });
 export function pilotProfile(id,mode){
  const p=PILOTS[id];if(!p)throw Error('unknown pilot');
- if(id==='uno'&&mode==='compact-landscape')return {...p.profile,top:['status'],bottom:[],main:['board','hand']};
+ if(id==='uno'&&mode==='compact-landscape')return {...p.profile,top:['status'],bottom:[],main:['board'],order:['status','opponents','board','hand'],growSide:'hand',mainRatio:.49};
  return p.profile;
 }
 export function pilotZones(id){
@@ -57,6 +57,7 @@ export function attachLayoutPilot({host,menuMount,id,storage,onError=()=>{},onUp
   const header=host.getBoundingClientRect().top+win.scrollY;
   const rootOffset=Math.max(0,r.top-host.getBoundingClientRect().top);
   const width=Math.floor(root.clientWidth-px(style.paddingLeft)-px(style.paddingRight));
+  if(width<=0)return null;
   const height=Math.max(180,Math.floor(h-header-rootOffset-px(style.paddingTop)-px(style.paddingBottom)-12));
   const pointer=win.matchMedia?.('(pointer: coarse)').matches?'coarse':win.matchMedia?.('(pointer: fine)').matches?'fine':'none';
   return makeViewportSnapshot(snapshot,{rect:{left:0,top:0,right:width,bottom:height,width,height},pointer,fullscreen:!!doc.fullscreenElement});
@@ -65,8 +66,11 @@ export function attachLayoutPilot({host,menuMount,id,storage,onError=()=>{},onUp
  function sync(){
   if(dead||pointers.size)return;
   const found=findPilotRoot(host,id);
-  if(!found){if(last&&!last.root.isConnected)clear();return;}
-  const v=read(found.root);if(!v)return;
+  if(!found){if(last)clear();return;}
+  // Apply the pilot's scoped padding first so geometry is measured against the actual style.
+  const isNewRoot=last?.root!==found.root;
+  if(isNewRoot)found.root.setAttribute('data-layout-pilot-grid',id);
+  const v=read(found.root);if(!v){if(isNewRoot)found.root.removeAttribute('data-layout-pilot-grid');return;}
   const old=snapshot;snapshot=v;
   const mode=id==='uno'&&v.mode==='compact-landscape'?'short':'normal';
   if(!last||last.root!==found.root||Object.keys(found.nodes).some(k=>found.nodes[k]!==last.nodes[k])||profileMode!==mode){
@@ -81,7 +85,7 @@ export function attachLayoutPilot({host,menuMount,id,storage,onError=()=>{},onUp
  function schedule(){if(dead||frame!==null)return;frame=win.requestAnimationFrame(()=>{frame=null;try{sync()}catch(e){report(e)}});}
  const observer=new win.MutationObserver(records=>{if(records.some(r=>r.type==='childList'))schedule()});observer.observe(host,{childList:true,subtree:true});
  const resize=new win.ResizeObserver(schedule);resize.observe(host);
- const down=e=>{pointers.add(e.pointerId)},up=e=>{pointers.delete(e.pointerId);schedule()},blur=()=>{pointers.clear();schedule()};
+ const down=e=>{if(e.isPrimary!==false||e.pointerType==='touch')pointers.add(e.pointerId)},up=e=>{pointers.delete(e.pointerId);schedule()},blur=()=>{pointers.clear();schedule()};
  host.addEventListener('pointerdown',down,true);win.addEventListener('pointerup',up,true);win.addEventListener('pointercancel',up,true);win.addEventListener('blur',blur);
  win.addEventListener('resize',schedule);win.visualViewport?.addEventListener('resize',schedule);doc.addEventListener('fullscreenchange',schedule);
  schedule();
