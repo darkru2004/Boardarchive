@@ -11,7 +11,7 @@ import { importAssetFiles, makeAssetCtx } from '../core/assets.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const decodedScopes=createSoundScopeCache(3);
-const S = { app: null, bufs: decodedScopes.entries, active: 0, voice: null, vg: null };
+const S = { app: null, bufs: decodedScopes.entries, active: 0, playing:new Set(), voice: null, vg: null };
 export const soundState = S;   // 자동 테스트용
 
 // ---------- 시작 ----------
@@ -19,7 +19,7 @@ export function initSounds(app) {
   S.app = app; app.soundLists = { all: slotsFor(app.soundCatalog, null) };
   for (const g of app.allGames) app.soundLists[g.id] = slotsFor(app.soundCatalog, g);
 }
-const listOf = scope => (S.app.soundLists[scope] || S.app.soundLists.all);
+const listOf = scope => (S.app?.soundLists?.[scope] || S.app?.soundLists?.all || {slots:[]});
 
 // 범위의 소리 파일(효과음·목소리)을 풀어 둔다. 게임을 시작할 때 부르면 첫 소리부터 파일로 난다(끝나기 전에는 합성음).
 export async function loadScope(app,scope){
@@ -29,20 +29,21 @@ export async function loadScope(app,scope){
   for(const [slot,rec] of recs){
    const def=list.slots.find(s=>s.id===slot);
    if((def&&isBgmKind(def.kind))||(!def&&/^bgm\\./.test(slot)))continue;
-   const bufs=[];
-   for(const f of rec.files){if(!valid())return m;try{bufs.push(await bus.AC.decodeAudioData(await f.blob.arrayBuffer()))}catch{}}
-   if(bufs.length)m.set(slot,{bufs,gain:rec.gain||1,last:-1});
+   const bufs=[],indices=[];
+   for(const [i,f] of rec.files.entries()){if(!valid())return m;try{bufs.push(await bus.AC.decodeAudioData(await f.blob.arrayBuffer()));indices.push(i)}catch{}}
+   if(bufs.length)m.set(slot,{bufs,indices,gain:rec.gain||1,last:-1});
   }
   return m;
  });
 }
 export const forget=scope=>decodedScopes.forget(scope);
-export function clearSoundCache(){decodedScopes.clear();S.voice?.stop?.();}
+export function clearSoundCache(){decodedScopes.clear();stopSfx();S.voice?.stop?.();}
 const entryOf = (scope, id) => (scope && S.bufs.get(scope) && S.bufs.get(scope).get(id)) || (S.bufs.get('all') && S.bufs.get('all').get(id)) || null;
-const pickIdx = e => { let i = 0; if (e.bufs.length > 1) do i = Math.floor(Math.random() * e.bufs.length); while (i === e.last); e.last = i; return i; };
+const pickIdx = e => { const n=e.bufs.length;let i=0;if(n>1){i=Math.floor(Math.random()*(n-1));if(e.last>=0&&i>=e.last)i++;else if(e.last<0)i=Math.floor(Math.random()*n);}e.last=i;return i; };
 
 // ---------- 재생 ----------
-function playSfx(e, pitch) {
+function stopSfx(owner){for(const p of [...S.playing])if(owner===undefined||p.owner===owner)p.stop();}
+function playSfx(e, pitch, owner) {
   const bus = audioBus(); if (!bus) return false;
   if (S.active >= 12) return true;   // 너무 많이 겹치면 새 소리는 건너뜀
   if (bus.AC.state === 'suspended') bus.AC.resume().catch(()=>{});
@@ -50,18 +51,19 @@ function playSfx(e, pitch) {
   src.buffer = e.bufs[pickIdx(e)]; src.playbackRate.value = Math.min(2, Math.max(0.5, pitch ?? rnd(0.97, 1.03)));
   g.gain.value = e.gain * rnd(0.92, 1); src.connect(g); g.connect(bus.master); S.active++;
   let ended=false;
-  const end=()=>{if(ended)return;ended=true;S.active=Math.max(0,S.active-1);try{g.disconnect()}catch{}};
-  src.onended=end;
+  const entry={owner,stop:()=>{try{src.stop()}catch{}end()}};
+  const end=()=>{if(ended)return;ended=true;S.playing.delete(entry);S.active=Math.max(0,S.active-1);src.onended=null;try{src.disconnect();g.disconnect()}catch{}};
+  S.playing.add(entry);src.onended=end;
   try{src.start(bus.AC.currentTime+0.005);return true}catch{end();return false}
 }
 const lineOf = (def, i) => (Array.isArray(def.line) ? (def.line[i] ?? def.line[0]) : def.line) || null;
-function say(scope, id, { force = false, onLine = null } = {}) {
+function say(scope, id, { force = false, onLine = null, owner = undefined } = {}) {
   if (Array.isArray(id)) {   // 후보 여러 개: 파일이 들어 있는 첫 칸, 없으면 첫 칸(대사 자막용)
     const L = listOf(scope), defs = id.map(x => findSlot(L, x)).filter(Boolean);
     id = ((defs.find(d => entryOf(scope, d.id)) || defs[0]) || {}).id; if (!id) return Promise.resolve({ line: null, played: false });
   }
-  const def = findSlot(listOf(scope), id); if (!def) return Promise.resolve({ line: null, played: false });
-  const e = entryOf(scope, def.id), idx = e ? pickIdx(e) : Math.floor(Math.random() * [].concat(def.line || []).length || 0), line = lineOf(def, idx);
+  const def = findSlot(listOf(scope), id); if (!def||def.kind!=='voice') return Promise.resolve({ line: null, played: false });
+  const e = entryOf(scope, def.id), idx = e ? pickIdx(e) : Math.floor(Math.random() * [].concat(def.line || []).length || 0), line = lineOf(def, e?.indices?.[idx]??idx);
   if (onLine) { try { onLine(line, !!e && (force || fxPrefs.voice)); } catch { /* 자막 콜백 실패는 무시 */ } }   // 재생 시작 때 자막을 띄울 수 있게
   if (!e || (!force && !fxPrefs.voice)) return Promise.resolve({ line, played: false });
   const bus = audioBus(); if (!bus) return Promise.resolve({ line, played: false });
@@ -72,22 +74,23 @@ function say(scope, id, { force = false, onLine = null } = {}) {
   const src = bus.AC.createBufferSource(), g = bus.AC.createGain(); src.buffer = e.bufs[idx] || e.bufs[0]; g.gain.value = e.gain; src.connect(g); g.connect(S.vg);
   return new Promise(res => {
     let done=false,timer=null;duckBgm(true);
-    const fin=(played=true)=>{if(done)return;done=true;clearTimeout(timer);duckBgm(false);if(S.voice?.src===src)S.voice=null;try{g.disconnect()}catch{}res({line,played})};
-    src.onended=()=>fin();S.voice={src,scope,stop:()=>{try{src.stop()}catch{}fin()}};
+    const fin=(played=true)=>{if(done)return;done=true;clearTimeout(timer);duckBgm(false);if(S.voice?.src===src)S.voice=null;try{src.disconnect();g.disconnect()}catch{}res({line,played})};
+    src.onended=()=>fin();S.voice={src,scope,owner,stop:()=>{try{src.stop()}catch{}fin()}};
     timer=setTimeout(()=>fin(),src.buffer.duration*1000+600);
     try{src.start(bus.AC.currentTime+0.005)}catch{fin(false)}
   });
 }
-SoundHook.play = (game, name, pitch) => {
+SoundHook.play = (game, name, pitch, owner) => {
   const def = findSlot(listOf(game), name); if (!def || isBgmKind(def.kind)) return null;
-  if (def.kind === 'voice') { if (!fxPrefs.voice) return 'mute'; say(game, def.id); return entryOf(game, def.id) ? true : 'mute'; }
+  if (def.kind === 'voice') { if (!fxPrefs.voice) return 'mute'; say(game, def.id,{owner}).catch(()=>{}); return entryOf(game, def.id) ? true : 'mute'; }
   const e = entryOf(game, def.id);
-  if (e) return playSfx(e, pitch);
+  if (e && playSfx(e, pitch, owner)) return true;
   return def.synth ? { synth: def.synth, pitch: def.pitch } : null;   // 파일이 없으면 칸에 적힌 합성음
 };
 SoundHook.say = (game, id, opts) => say(game, id, opts || {});
-SoundHook.stopVoice=game=>{if(game&&S.voice?.scope===game)S.voice.stop()};
-SoundHook.voiceChanged = () => { if (S.vg) S.vg.gain.value = fxPrefs.voiceVol; };
+SoundHook.stopVoice=(game,owner)=>{if(S.voice&&(owner!==undefined?S.voice.owner===owner:game&&S.voice.scope===game))S.voice.stop()};
+SoundHook.stopSfx=stopSfx;
+SoundHook.voiceChanged = () => { if (S.vg) S.vg.gain.value = fxPrefs.voiceVol;if(!fxPrefs.voice)S.voice?.stop(); };
 
 // ---------- 설정 화면 ----------
 // 파일 고르기 칸에 종류 거르기(accept)를 걸지 않는다: 안드로이드는 .json·.zip·소리 파일을 '알 수 없는 파일'로 적어 두는 경우가 많아

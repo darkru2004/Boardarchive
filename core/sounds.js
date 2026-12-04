@@ -18,7 +18,10 @@ export function slotsFor(common, entry) {
   const own = ((entry && entry.sound && entry.sound.slots) || []).map(s => {
     const gl = s.group || '게임 전용', gid = 'g:' + gl;
     if (!ownGroups.some(g => g.id === gid)) ownGroups.push({ id: gid, label: gl, own: true });
-    return { ...s, group: gid, own: true, kind: s.kind || 'sfx' };
+    const inherited=common.slots.find(def=>def.id===s.id);
+    // Same slot ID keeps its legacy call names even when the game changes the label or synth.
+    const legacy=[...new Set([...(inherited?.legacy||[]),...(s.legacy||[])])];
+    return { ...s, ...(legacy.length?{legacy}:{}), group: gid, own: true, kind: s.kind || 'sfx' };
   });
   const groups = [...ownGroups, ...common.groups.map(g => ({ id: g.id, label: g.label }))];
   // 게임 전용이 공용과 같은 id면 게임 쪽이 이긴다(공용 칸은 목록에서 빠짐)
