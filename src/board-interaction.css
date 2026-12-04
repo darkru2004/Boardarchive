@@ -1,0 +1,12 @@
+/* Scoped spatial viewport styles. Only mounted Board Interaction surfaces. */
+.bs-stage,.bm-root,.bm-stage{position:relative;flex:1;min-height:0;min-width:0;width:100%;height:100%;overflow:hidden;touch-action:none;overscroll-behavior:contain}
+.bs-main,.bm-main{display:block;width:100%;height:100%;touch-action:none;user-select:none}
+.bs-mini,.bm-mini{position:absolute;top:7px;right:7px;width:94px;height:70px;background:#212d26;border:1px solid #9d9e76;border-radius:5px;touch-action:none;cursor:pointer}
+.bm-mini{background:#e4dcc0}
+.bm-choices{position:absolute;bottom:6px;left:6px;right:6px;display:grid;gap:4px;max-height:55%;overflow:auto;touch-action:pan-y;background:#24362a;padding:7px;border:1px solid #9b967a;border-radius:8px;color:#f2e8d0;z-index:2}
+.bm-choices[hidden]{display:none}
+.bm-choice{display:flex;align-items:center;gap:6px;text-align:left;min-height:36px}
+.bm-choice small{margin-left:auto}
+.bm-swatch{width:12px;height:12px;border:1px solid #eee;border-radius:3px;flex-shrink:0}
+.ba-drag-source{opacity:.35}
+.ba-drag-ghost{pointer-events:none!important}

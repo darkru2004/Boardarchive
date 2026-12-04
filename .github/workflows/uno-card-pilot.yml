@@ -23,8 +23,17 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install playwright
+      - name: Regenerate production cache manifest
+        run: |
+          node tools/build.mjs
+          node -e "console.log('CARD_PRECACHE='+JSON.stringify(require('./precache.json')))"
       - run: python tests/uno-card-flight.browser.py
       - run: python tests/uno.browser.py
+      - run: |
+          python tests/card-renderer.browser.py
+          python tests/card-hand.browser.py
+          python tests/card-zones.browser.py
+          python tests/card-lab.browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
