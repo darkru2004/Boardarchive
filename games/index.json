@@ -6235,7 +6235,8 @@
         "table2": "#1e2c24",
         "glyph": "◆"
       },
-      "wide": true
+      "wide": true,
+      "immersive": true
     }
   ]
 }
