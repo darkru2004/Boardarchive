@@ -26,7 +26,7 @@ export function planPanels({width,height,orientation,mode,pointer="none",zones={
  const c=z=>collapsed.has(z.id),mh=z=>c(z)?44:Math.max(z.minHeight,Math.min(z.maxHeight??Infinity,["status","actions"].includes(z.id)?44:32)),mw=z=>c(z)?44:z.minWidth;
  const sum=arr=>arr.reduce((s,z)=>s+mh(z),0)+Math.max(0,arr.length-1)*gap;
  const max=arr=>Math.max(0,...arr.map(mw));
- const canSplit=()=> (orientation?orientation==="landscape":w>h)&&main.length&&side.length&&w>=Math.max(180,max(main))+gap+Math.max(120,max(side))&&w>=max(top)&&w>=max(bottom);
+ const canSplit=()=> !profile.forceStack&&(profile.allowPortraitSplit||(orientation?orientation==="landscape":w>h))&&main.length&&side.length&&w>=Math.max(180,max(main))+gap+Math.max(120,max(side))&&w>=max(top)&&w>=max(bottom);
  const needed=split=>{const parts=[top.length?sum(top):null,mid.length?(split?Math.max(sum(main),sum(side)):sum(mid)):null,bottom.length?sum(bottom):null].filter(n=>n!==null);return parts.reduce((a,b)=>a+b,0)+Math.max(0,parts.length-1)*gap};
  let split=!!canSplit();const fits=()=>needed(split)<=h&&max(zs)<=w;
  for(const z of zs.filter(z=>z.collapsible&&!c(z)&&panels[z.id]!=="expanded").sort((a,b)=>a.priority-b.priority||cmp(a,b))){
@@ -43,7 +43,7 @@ export function planPanels({width,height,orientation,mode,pointer="none",zones={
    const want=Math.max(heights[i],Math.min(z.maxHeight??Infinity,z.preferredHeight??heights[i]));
    const a=Math.min(extra,want-heights[i]);heights[i]+=a;extra-=a;
   }
-  if(expand){const i=arr.indexOf(primary);if(i>=0&&!c(arr[i]))heights[i]+=Math.min(extra,Math.max(0,(arr[i].maxHeight??Infinity)-heights[i]));}
+  if(expand){const i=arr.indexOf(primary)>=0?arr.indexOf(primary):arr.findIndex(z=>z.id===profile.growSide);if(i>=0&&!c(arr[i]))heights[i]+=Math.min(extra,Math.max(0,(arr[i].maxHeight??Infinity)-heights[i]));}
   for(let i=0;i<arr.length;i++){
    const z=arr[i],bh=heights[i];let bw=c(z)?cw:Math.min(cw,z.maxWidth??cw),ah=bh;
    if(z.aspectRatio&&!c(z)){const fw=Math.min(bw,bh*z.aspectRatio),fh=fw/z.aspectRatio;if(fw>=Math.min(z.minWidth,cw)&&fh>=Math.min(z.minHeight,bh)){bw=fw;ah=fh;}}
@@ -57,8 +57,8 @@ export function planPanels({width,height,orientation,mode,pointer="none",zones={
  if(top.length)addStack(top,0,0,w,th,false);
  let y=th+(top.length&&mid.length?gap:0);
  if(mid.length){
-  if(split){const lo=Math.max(180,max(main)),hi=w-gap-Math.max(120,max(side)),sp=Math.max(0,...side.filter(z=>!c(z)).map(z=>z.preferredWidth??0)),mp=Math.max(0,...main.filter(z=>!c(z)).map(z=>z.preferredWidth??0)),a=Math.max(lo,Math.min(hi,mp||(sp?w-gap-sp:Math.round((w-gap)*.64))));
-   addStack(main,0,y,a,middle,true);addStack(side,a+gap,y,w-gap-a,middle,false);
+  if(split){const lo=Math.max(180,max(main)),hi=w-gap-Math.max(120,max(side)),sp=Math.max(0,...side.filter(z=>!c(z)).map(z=>z.preferredWidth??0)),mp=Math.max(0,...main.filter(z=>!c(z)).map(z=>z.preferredWidth??0)),a=Math.max(lo,Math.min(hi,mp||(sp?w-gap-sp:Math.round((w-gap)*(profile.mainRatio??.64)))));
+   addStack(main,0,y,a,middle,true);addStack(side,a+gap,y,w-gap-a,middle,true);
   }else addStack(mid,0,y,w,middle,true);
   y+=middle+(bottom.length?gap:0);
  }else if(top.length&&bottom.length)y+=gap;
