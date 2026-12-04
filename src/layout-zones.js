@@ -80,7 +80,9 @@ export function createZoneLayouts({layout}={}){
  function opponents(options){const r=layout.getZoneRect("opponents");return r?planOpponentSeats({...options,width:r.width,height:r.height}):null;}
  function seatAnchor(plan,seatId,{scrollLeft=0,scrollTop=0}={}){
   const r=layout.getZoneRect("opponents"),s=plan?.seats.find(s=>s.id===seatId);if(!r||!s)return null;
-  return Object.freeze({x:r.x+s.x-scrollLeft,y:r.y+s.y-scrollTop,width:s.width,height:s.height});
+  const x=s.x-scrollLeft,y=s.y-scrollTop,left=Math.max(0,x),top=Math.max(0,y),right=Math.min(r.width,x+s.width),bottom=Math.min(r.height,y+s.height);
+  if(right<=left||bottom<=top)return null;
+  return Object.freeze({x:r.x+left,y:r.y+top,width:right-left,height:bottom-top});
  }
  return Object.freeze({hand,opponents,seatAnchor,dialogue:placeDialogue,subscribe(fn){return layout.subscribe(e=>{if(e.type==="after-layout")fn(e);});}});
 }
