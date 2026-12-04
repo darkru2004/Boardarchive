@@ -21,3 +21,6 @@ tests/theme-migration.test.mjs: 7개 legacy global 선택 × 전체 등록 게�
 
 ## 후속
 8단계 통합 AUTO 추천을 별도 dry-run에서 비교(기존 호환 pin의 명시/자동 출처 구분). 9단계 품질 및 성능 검수. FINAL 전까지 생산 host, 설정 UI, backup.js, IndexedDB/schema, 게임 파일 미수정. 기존 일반 백업은 uiKitPrefs/presentationPrefs를 portable settings에 포함하지 않으므로, 전환 시 별도 이행 백업 내보내기 및 복구 정책 확정 필요.
+
+## 2026-12-04 실행 검증 갱신
+GitHub Actions run 47322035607, commit bda4496: 실제 Node 22 ESM 테스트 4개 파일 모두 통과(2,068 + 2,365 + 301 + 694 = 5,428개 검사), lab.js 구문 통과. Chromium 테스트 성공: 갤러리 10개, 컴포넌트 OFF, 상태/말풍선, 전체 OFF, 갤러리 해제, 4폭×11설정 기하 44/44, 오류 0건. 스크린샷 artifact theme-lab-shots 업로드 성공. 44건 검사는 코드 기반 샘플 영역이며 실제 게임/실기기/RC1 전체 픽셀 품질/전체 앱 CI는 별도 미검증. 기존 데이터 실제 이행 및 main 병합 없음.
