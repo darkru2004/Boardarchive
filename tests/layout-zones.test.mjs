@@ -28,7 +28,7 @@ function verifyZones({planHand,revealHandCard,planOpponentSeats,placeDialogue,cr
  let rect={x:10,y:20,width:300,height:110},listeners=new Set();
  const layout={getZoneRect:()=>rect,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}};
  const a=createZoneLayouts({layout});ok(a.hand({count:3}).width===300,"adapter hand");
- const p=a.opponents({seats:[0,1,2],localSeat:0});const anchor=a.seatAnchor(p,1,{scrollLeft:5});ok(anchor.x===10+p.seats[0].x-5,"anchor translate");
+ const p=a.opponents({seats:[0,1,2],localSeat:0});const anchor=a.seatAnchor(p,1,{scrollLeft:5});ok(anchor.x===10+Math.max(0,p.seats[0].x-5),"anchor translate");ok(a.seatAnchor(p,1,{scrollLeft:10000})===null,"scrolled-off seat");const clipped=a.seatAnchor(p,1,{scrollLeft:p.seats[0].x+10});ok(clipped.x===10&&clipped.width===p.seats[0].width-10,"partial anchor clipped");
  let calls=0;const off=a.subscribe(()=>calls++);for(const fn of listeners){fn({type:"before-layout"});fn({type:"after-layout"});}ok(calls===1,"after only");off();ok(!listeners.size,"unsubscribe");rect=null;ok(a.hand({count:3})===null,"missing zone");
  for(const f of [()=>planHand({width:100,height:100,count:-1}),()=>planOpponentSeats({width:100,height:100,seats:[0,0],localSeat:0}),()=>planOpponentSeats({width:100,height:100,seats:[0],localSeat:1})]){let fail=false;try{f()}catch{fail=true}ok(fail,"validation")}
  return n;
