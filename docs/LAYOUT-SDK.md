@@ -1,0 +1,14 @@
+# LAYOUT ENGINE SDK v1.0 — production intake
+2026-12-05 (KST). Source: isolated review branch layout-review-v1; production integration branch layout-sdk-v1.
+## Runtime
+- core/layout-geometry.js, core/layout-panel-plan.js, src/layout-viewport.js, src/layout-engine.js, src/layout-presets.js, src/layout-zones.js, src/layout-panels.js, src/layout-policy.js, src/layout-game-adapters.js and scoped CSS.
+- src/layout-host.js: attachArchiveLayout({entry,host,menuMount,network,onError}); returns policy/getSnapshot/refresh/dispose or null. ctx.layout is presentation-only. Host attaches after successful game mount; disposes on exit/result. Existing guest and network host retain original UI pending network-specific verification.
+- The 11 explicitly approved local game IDs default to shared layout. "레이아웃: 공용/원래" in existing gamebar or ☰ menu toggles without restarting and persists per game. "화면 설정" controls density, orientation recommendation, optional panels and fullscreen. Failure returns to native presentation. Unknown/retired/remaining 21 active games preserve original layout. No forced orientation.
+- Direct: patchwork, flash-point, azul, uno, ticket-to-ride, splendor, project-l, six-nimmt, kingdomino. Shell only: maquis, mint-delivery; iframe sandbox unchanged. Existing card/dice/character/map/drag renderers own internals. No game data, AI, rules, network protocol, save schema or art changes.
+- Public APIs: createLayout, registerZone, updateZone, getZoneRect (client CSS px), subscribe, getSnapshot, setPreferences, setPanelState, refresh, dispose; createZoneLayouts, planHand, planOpponentSeats, placeDialogue; resolveLayoutPreset; createLayoutPreferences; createLayoutMenu.
+- Offline precache includes runtime files. Test fixtures and duplicate games from prior branches not imported. Only tests/layout-sdk.browser.py and branch-limited CI workflow accompany production intake.
+## Validation
+Review: 32/32 independent Chromium smoke; 6294 JS assertions; 128 viewport cases. https://github.com/darkru2004/Boardarchive/actions/runs/47337322580
+Production HOST smoke: https://github.com/darkru2004/Boardarchive/actions/runs/47409854707 — actual original modules, production app/host/UI/theme initialization, 11 managed local games + native LAMA control, 44 managed viewport cases, no page horizontal overflow, toggle off/on preserves root, persisted setting, exit cleanup, no page errors. Project L used isolated contract fixture, not user's asset pack. No physical touch, all variants, custom installed art, full game completion or network acceptance implied. Service worker blocked in smoke; offline behavior not certified by this test.
+## Rollback
+Per-game toggle restores native presentation. Production revert may remove host hook and styles without changing game data. Do not merge the previous experimental branches wholesale.

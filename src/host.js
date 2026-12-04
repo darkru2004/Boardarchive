@@ -7,6 +7,7 @@ import { applyFonts } from './fontkit.js';
 import { applySkins } from './skin.js';
 import { createUiKit } from './ui-kit.js';
 import { attachThemePilot } from './theme-host.js';
+import { attachArchiveLayout } from './layout-host.js';
 import { createNumberKit } from './number-kit.js';
 import { createNumberMotion } from './number-motion.js';
 import { buildPlayers, randomAware, createTakeoverManager } from '../core/runner.js';
@@ -19,7 +20,7 @@ import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core
 // 이어하기(자동 저장) 슬롯 이름. meta.autosave가 있는 게임만 쓴다. 판이 끝나면 지운다.
 export const AUTO_SLOT = 'auto';
 // Presentation lifetimes are separate from the rule engine and network session.
-function disposePresentation(ctx){for(const item of [ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
+function disposePresentation(ctx){for(const item of [ctx?.layout,ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
 import { activeOnly } from '../core/characters.js';
 import { makeDialogue, loadDialoguePack, dialogueReadMs } from '../core/dialogue.js';
 import { h, avatar, modal, toast, dieSvg, ornament, bubbles } from './ui.js';
@@ -85,7 +86,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     players: players.map(p => ({ seat: p.seat, name: p.human ? '방장' : p.name, color: p.human ? REMOTE_COLOR : p.color, initial: p.human ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
-  let instance = null, finished = false, leaving=false, confirmExit = false, numbers=null, numberMotion=null;
+  let instance = null, finished = false, leaving=false, confirmExit = false, numbers=null, numberMotion=null, layoutMenuMount=null;
   const replacements=netHost?createTakeoverManager({players,seats,characters:app.characters,gameId:entry.id,rng:makeRng()}):null;
   const reconnectJobs=new Map(),reconnectSeen=new Map();
   const onlineRoom=net?.onlineRoom||null;let onlineOff=()=>{},onlineStatusOff=()=>{};
@@ -118,6 +119,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   const bgmBtn = h('button', { class: 'btn small', id: 'barBgm', hidden: true, onclick: () => { bgmBtn.textContent = bgm.toggle() ? '♪ 켜짐' : '♪ 꺼짐'; } }, '♪');
   root.append(h('div', { class: 'gamebar' }, h('div', { class: 'brand', style: 'font-size:28px' }, entry.name.replace(/\s*\(.*\)\s*$/, ''), h('small', {}, `${players.length}인 · v${entry.version}${cup?' · 클럽컵 R'+cup.round:''}`)), h('div', { class: 'row', style: 'gap:6px' }, bgmBtn, exitBtn)), gameRoot);
 
+  layoutMenuMount=root.querySelector('.gamebar .row');
   const bgm = makeBgm(app, entry.id);
   loadScope(app, entry.id).catch(() => {});   // 이 게임의 소리 파일을 미리 풀어 둔다(공용은 앱 시작 때 풀어 둠)
   const cleanup = () => { if(leaving)return;leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
@@ -172,6 +174,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
       try { fresh = await unlockNew(app); } catch (error) { toast('업적 갱신 실패: '+error.message); }
       if(leaving)return;
       { const me = rec.players.find(p => p.human), won = rec.mode === 'coop' ? rec.outcome === 'win' : !!me && me.rank === 1; bgm.play(won ? 'win' : 'lose').catch(() => {}); }   // 승리·패배 곡이 있으면 한 번 들려준다(없으면 BGM 그대로)
+      ctx.layout?.dispose();
       showResult(app, entry, seats, rec, fresh, { again: async () => { await leave(); if(cup)location.hash='#/records/club-league';else app.startSetup(entry, seats.length); }, home: leave });
     }
   };
@@ -188,7 +191,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     const mBgm = h('button', { id: 'menuBgm', hidden: true, onclick: () => { const on = bgm.toggle(); mBgm.textContent = on ? 'BGM 끄기' : 'BGM 켜기'; menu.classList.remove('open'); } }, 'BGM 끄기');
     const menu = h('div', { class: 'gmenu' }, h('button', { class: 'gm', 'aria-label': '메뉴', onclick: () => menu.classList.toggle('open') }, '☰'), h('div', { class: 'gp' }, ...(fsOk ? [fsBtn] : []), mBgm, outBtn));
     (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has) { mBgm.hidden = false; mBgm.textContent = bgmPrefs.on ? 'BGM 끄기' : 'BGM 켜기'; } });
-    document.body.append(menu);
+    document.body.append(menu);layoutMenuMount=menu.querySelector('.gp');
   }
   applySkins(app, entry.id, gameRoot);   // 사용자 UI 틀(없으면 기본)
   await applyFonts(app, entry.id, gameRoot);   // 사용자가 고른 폰트(없으면 기본)
@@ -200,6 +203,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   numbers=ctx.numbers;
   ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
   try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;stopReconnect();bgm.destroy();netHost?.close('mount-failed');if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close()}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
+  if(!leaving&&!finished&&app.activeGameCleanup===cleanup){try{ctx.layout=attachArchiveLayout({entry,host:gameRoot,menuMount:layoutMenuMount,network:!!netHost});}catch(error){console.warn('Layout integration skipped',error)}}
   (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has && !entry.immersive) { bgmBtn.hidden = false; bgmBtn.textContent = bgmPrefs.on ? '♪ 켜짐' : '♪ 꺼짐'; } }).catch(() => {});
   if(!mod.meta.managesBgm) bgm.play('main').catch(() => {});   // 'main' 칸에 파일이 있을 때만 반복 재생
 }

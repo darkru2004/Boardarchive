@@ -1,0 +1,55 @@
+[data-ba-layout-host] [data-ba-layout-grid]{grid-template-areas:none!important;min-height:0!important;height:auto!important;max-width:100%;align-items:stretch;position:relative}
+[data-ba-layout-host] [data-ba-layout-grid]>[data-ba-zone]{min-width:0;min-height:0;max-width:100%;box-sizing:border-box}
+[data-ba-layout-host] [data-ba-layout-grid=patchwork]{padding:4px!important}
+[data-ba-layout-host] [data-ba-layout-grid=patchwork] .pw-board{max-width:100%;width:min(100%,360px)}
+[data-ba-layout-host] [data-ba-layout-grid=patchwork] .pw-other .pw-board{width:min(100%,140px)}
+[data-ba-layout-host] [data-ba-layout-grid=patchwork] .pw-market{min-width:0}
+[data-ba-layout-host] [data-ba-layout-grid=patchwork] .pw-track{grid-template-columns:repeat(18,minmax(0,1fr))}
+[data-ba-layout-host] [data-ba-layout-grid=patchwork] .pw-patch{min-height:76px;--pw-shape-limit:48px}
+[data-ba-layout-host] [data-ba-layout-grid=flash-point]>.fp-panel{width:auto!important}
+[data-ba-layout-host] [data-ba-layout-grid=flash-point] .fp-board{max-height:none!important}
+[data-ba-layout-host] [data-ba-layout-grid=flash-point] .fp-board-wrap{width:100%}
+[data-ba-layout-host] [data-ba-layout-grid=azul]>.az-opps{width:auto!important;grid-template-columns:minmax(0,1fr)}
+[data-ba-layout-host] [data-ba-layout-grid=azul]>.az-panel{width:auto!important;min-width:0}
+[data-ba-layout-host] [data-ba-layout-grid=azul] .az-factories{grid-template-columns:repeat(auto-fit,minmax(56px,1fr))}
+[data-ba-layout-host] [data-ba-layout-grid=azul] .az-factory{--az-tile:clamp(14px,2.5vw,28px)}
+[data-ba-layout-host] [data-ba-layout-grid=uno]{padding:4px!important;overflow:visible!important}
+[data-ba-layout-host] [data-ba-layout-grid=uno]>.un-ov[hidden]{display:none!important}
+[data-ba-layout-host] [data-ba-layout-grid=uno] .un-handbox{min-width:0;max-width:100%}
+[data-ba-layout-host] [data-ba-layout-grid=uno] .un-opps{align-content:start}
+[data-ba-layout-host] [data-ba-layout-grid=uno][data-ba-layout-mode=compact-landscape]{--cw:clamp(48px,7vw,70px)}
+[data-ba-layout-host] [data-ba-layout-grid=uno][data-ba-layout-mode=compact-landscape] .un-opps{grid-template-columns:1fr}
+
+/* Stage 10: all overrides scoped to pilot-managed nodes, never original games. */
+[data-ba-layout-host] [data-ba-layout-grid=ticket-to-ride]{padding:4px!important;max-width:100%!important}
+[data-ba-layout-host] [data-ba-layout-grid=ticket-to-ride] .mapwrap{min-height:0}
+[data-ba-layout-host] [data-ba-layout-grid=ticket-to-ride] .board{height:auto!important;min-height:100px!important;flex:1!important}
+[data-ba-layout-host] [data-ba-layout-grid=ticket-to-ride] .mapbar{flex-wrap:wrap}
+[data-ba-layout-host] [data-ba-layout-grid=ticket-to-ride] .desk{display:flex;flex-direction:column}
+[data-ba-layout-host] [data-ba-layout-grid=splendor]{padding:4px!important}
+[data-ba-layout-host] [data-ba-layout-grid=splendor]>.sp-l,[data-ba-layout-host] [data-ba-layout-grid=splendor]>.sp-c,[data-ba-layout-host] [data-ba-layout-grid=splendor]>.sp-r{position:relative;min-width:0;width:auto!important}
+[data-ba-layout-host] [data-ba-layout-grid=splendor] .sp-defs{position:absolute;width:0;height:0}
+[data-ba-layout-host] [data-ba-layout-grid=project-l]>.pl-marketpanel,[data-ba-layout-host] [data-ba-layout-grid=project-l]>.pl-workpanel{display:block!important;width:auto!important;min-width:0}
+[data-ba-layout-host] .g-project-l:has([data-ba-layout-grid=project-l]) .pl-mobile-nav{display:none!important}
+[data-ba-layout-host] [data-ba-layout-grid=six-nimmt]{padding:4px!important}
+[data-ba-layout-host] [data-ba-layout-grid=six-nimmt]>.sn-hand{min-width:0;width:auto!important}
+[data-ba-layout-host] [data-ba-layout-grid=kingdomino]{padding:4px!important}
+[data-ba-layout-host] [data-ba-layout-grid=kingdomino]>.kd-dock{position:relative!important;inset:auto!important;width:auto!important;max-width:100%}
+[data-ba-layout-host] [data-ba-layout-grid=kingdomino]>.kd-mine{width:auto!important;min-width:0}
+[data-ba-layout-host] [data-ba-layout-grid=kingdomino] .kd-board{max-width:100%}
+[data-ba-layout-host][data-ba-layout-grid=maquis]>.g-maquis{position:relative!important;inset:auto!important;width:100%!important;height:100%!important;z-index:0!important}
+[data-ba-layout-host][data-ba-layout-grid=mint-delivery]>section{width:100%!important;height:100%!important;min-height:0}
+[data-ba-layout-host][data-ba-layout-grid=mint-delivery] iframe{width:100%;height:100%}
+
+/* Real Chromium regressions: legacy display:contents and fixed fullscreen. */
+[data-ba-layout-host] [data-ba-layout-grid=splendor]>.sp-l,[data-ba-layout-host] [data-ba-layout-grid=splendor]>.sp-c,[data-ba-layout-host] [data-ba-layout-grid=splendor]>.sp-r{display:flex!important;flex-direction:column!important;align-items:stretch;min-width:0;min-height:0;overflow:auto}
+[data-ba-layout-host][data-ba-layout-grid=maquis]>.g-maquis{height:100%!important;min-height:0;overflow:hidden!important;contain:layout paint}
+
+/* Production menu uses the existing archive gamebar / immersive menu. */
+[data-ba-layout-controls]{position:relative;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+[data-ba-layout-controls]>button{min-height:34px}
+.gmenu .gp [data-ba-layout-controls]{display:grid;gap:4px}
+[data-ba-layout-controls] [data-ba-layout-menu-content]{background:var(--panel,#26394a);color:#f5f0e5;border:1px solid #82929b;border-radius:8px;max-height:55dvh;width:min(260px,80vw);overflow:auto}
+.gamebar [data-ba-layout-controls] [data-ba-layout-menu-content]{position:absolute;right:0;top:100%;z-index:85}
+[data-ba-layout-controls] select{color:#20242b;background:#f5f0e5;min-height:44px}
+[data-ba-layout-host][data-ba-layout-grid=maquis]>.g-maquis{position:relative!important;inset:auto!important;width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important;contain:layout paint}
