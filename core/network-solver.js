@@ -71,8 +71,8 @@ export function solveNetworkFlow(snapshot,plan={},options={}){
   return {status:halt??(best?'optimal':'infeasible'),states,best,optimal};
 }
 
-export function findNetworkRouteCandidates(adapter,start,goal,{count=3,maxExpanded=10000,shouldCancel=()=>false,routeOptions={}}={}){
-  if(!Number.isSafeInteger(count)||count<1||count>30||!Number.isSafeInteger(maxExpanded)||maxExpanded<1||typeof shouldCancel!=='function')throw Error('INVALID_SEARCH_OPTIONS');
+export function findNetworkRouteCandidates(adapter,start,goal,{count=3,maxExpanded=10000,maxFrontier=30000,shouldCancel=()=>false,routeOptions={}}={}){
+  if(!Number.isSafeInteger(count)||count<1||count>30||!Number.isSafeInteger(maxExpanded)||maxExpanded<1||!Number.isSafeInteger(maxFrontier)||maxFrontier<1||typeof shouldCancel!=='function')throw Error('INVALID_SEARCH_OPTIONS');
   const router=createRouter(adapter);
   if(!adapter.has(start)||!adapter.has(goal))return {status:'invalid-endpoint',routes:[],expanded:0};
   const occupied=new Set(routeOptions.occupied??[]),blocked=new Set(routeOptions.blocked??[]),maxCost=routeOptions.maxCost??Infinity;
@@ -99,6 +99,7 @@ export function findNetworkRouteCandidates(adapter,start,goal,{count=3,maxExpand
       const w=routeOptions.weight?routeOptions.weight(e,prev):e.cost;
       if(!Number.isFinite(w)||w<0)throw Error('INVALID_WEIGHT');
       const cost=p.cost+w;if(cost>maxCost||!Number.isFinite(cost))continue;
+      if(heap.length>=maxFrontier)return {status:'limit',reason:'FRONTIER_LIMIT',routes,expanded};
       push({at:e.to,cost,steps:[...p.steps,e],seen:new Set([...p.seen,e.to]),slots:new Set([...p.slots,...slots])});
     }
   }
@@ -115,6 +116,7 @@ export function rankNetworkEdits(editor,candidates,{maxCandidates=100,top=5,shou
     if(evaluated>=maxCandidates){status='limit';break}
     const next=iter.next();if(next.done)break;
     const commands=JSON.parse(JSON.stringify(next.value)),r=editor.preview(commands),index=evaluated++;
+    if(editor.revision!==revision){status='stale';break}
     if(!r.ok){rejected++;continue}
     const value=score(r,commands);if(!Number.isFinite(value))throw Error('INVALID_SCORE');
     if(editor.revision!==revision){status='stale';break}
