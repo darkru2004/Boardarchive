@@ -1,0 +1,86 @@
+"""Stage 5: real Archive host and real Flip7 game, not a static mock."""
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from threading import Thread
+from playwright.sync_api import sync_playwright
+import os,json
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*_): pass
+srv=ThreadingHTTPServer(('127.0.0.1',0),Quiet);Thread(target=srv.serve_forever,daemon=True).start()
+os.makedirs('/tmp/theme-v3-flip7',exist_ok=True)
+try:
+    with sync_playwright() as p:
+        browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+        page=browser.new_page(viewport={'width':390,'height':844})
+        errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        url=f'http://127.0.0.1:{srv.server_port}/?fast=1'
+        def open_game(theme,mode='base',pilot=True):
+            page.goto(url+('&themeV3='+theme if pilot else ''))
+            page.wait_for_selector('.gcard[data-id=flip7]')
+            page.evaluate("""() => {let seed=7361;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}""")
+            page.click('.gcard[data-id=flip7]')
+            page.wait_for_selector('#btnStart');page.click('#btnStart')
+            page.wait_for_selector('.g-flip7 [data-mode='+mode+']')
+            if pilot:page.wait_for_selector('.g-flip7[data-f7-v3]')
+            page.click('.g-flip7 [data-mode='+mode+']')
+            page.wait_for_selector('.f7-seat')
+            page.wait_for_selector('.f7-actionwrap button[data-m]:not([disabled])',timeout=30000)
+        def leave():
+            page.evaluate("window.__ba.activeGameCleanup?.()")
+            assert page.locator('[data-v3-scope]').count()==0
+        def inspect(theme,w):
+            result=page.evaluate("""() => {const r=document.querySelector('.g-flip7'),q=s=>[...r.querySelectorAll(s)],cs=e=>getComputedStyle(e),v=q('[data-v3-number-role=score-total]'),stats=q('[data-v3-number-role=score-round]');return {seats:q('.f7-seat').length,total:v.map(e=>[e.textContent,cs(e).fontSize,cs(e).fontWeight,cs(e).fontFamily,e.dataset.numberMode]),round:stats.map(e=>cs(e).fontSize),target:q('[data-v3-number-role=score-target]').map(e=>cs(e).fontSize),deck:q('[data-v3-number-role=deck-remaining]').map(e=>e.textContent),projected:q('[data-v3-number-role=score-projected]').map(e=>cs(e).fontSize),over:r.scrollWidth>r.clientWidth+2,clipped:q('.f7-total,.f7-v3-stat,.f7-actionwrap button').filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+2).map(e=>e.textContent),buttons:q('.f7-actionwrap button').filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect().height),theme:q('[data-v3-owner=v3]').map(e=>e.dataset.v3Theme),cardTheme:q('.f7-card[data-v3-owner],.f7-pile[data-v3-owner]').length,legacy:!!r.closest('[data-ui-theme],[data-ba-theme-v2],[data-skins]'),panel:cs(r.querySelector('.f7-seat')).backgroundColor}}""")
+            assert result['seats']>=3,result
+            assert len(result['total'])==result['seats'],result
+            assert all(x[1:]==result['total'][0][1:] for x in result['total']),result
+            assert result['total'][0][1:3]==['24px','800'] and result['total'][0][4]=='text',result
+            assert result['round']==['16px']*result['seats'],result
+            assert result['target']==['14px']*result['seats'],result
+            assert len(result['deck'])==1 and result['deck'][0].isdigit(),result
+            assert result['projected']==['16px']*result['seats'],result
+            assert not result['over'] and not result['clipped'],(theme,w,result)
+            assert all(h>=44 for h in result['buttons']),result
+            assert result['theme'] and set(result['theme'])=={theme},result
+            assert result['cardTheme']==0 and not result['legacy'],result
+            return result
+        report=[]
+        for theme in ['casino','industrial']:
+            page.set_viewport_size({'width':390,'height':844})
+            open_game(theme)
+            before=page.evaluate("Promise.all(['uiKitPrefs','fontPrefs','presentationPrefs','themeEnginePrefs','themeMasterPrefs'].map(k=>__ba.storage.get('settings',k)))")
+            page.wait_for_selector('.f7-seat [data-v3-number-role=score-total]')
+            for w,h in [(360,800),(390,844),(430,932),(1280,800),(1920,1080)]:
+                page.set_viewport_size({'width':w,'height':h})
+                report.append({'theme':theme,'width':w,**inspect(theme,w)})
+                if w in (390,1280,1920):page.screenshot(path=f'/tmp/theme-v3-flip7/{theme}-{w}.png',full_page=True)
+            # Play actual legal choices through DOM until at least one settlement.
+            settled=False
+            for i in range(60):
+                page.wait_for_selector('.f7-actionwrap button[data-m]:not([disabled]),.f7-actionwrap button[data-first]:not([disabled]),.f7-actionwrap .f7-banner',timeout=30000)
+                if page.locator('.f7-actionwrap .f7-endtable').count():
+                    settled=True;break
+                choices=page.locator('.f7-actionwrap button[data-m]:not([disabled]),.f7-actionwrap button[data-first]:not([disabled])')
+                if choices.count():choices.first.click()
+                page.wait_for_timeout(120)
+            assert settled,'no settlement reached'
+            assert page.locator('[data-v3-number-role=score-total]').count()>=3
+            page.screenshot(path=f'/tmp/theme-v3-flip7/{theme}-settlement.png',full_page=True)
+            after=page.evaluate("Promise.all(['uiKitPrefs','fontPrefs','presentationPrefs','themeEnginePrefs','themeMasterPrefs'].map(k=>__ba.storage.get('settings',k)))")
+            assert before==after,(before,after)
+            leave()
+        # Both expansion modes run real game path.
+        for mode in ['vengeance','brutal']:
+            page.set_viewport_size({'width':390,'height':844})
+            open_game('casino',mode)
+            report.append({'mode':mode,**inspect('casino',390)})
+            page.screenshot(path=f'/tmp/theme-v3-flip7/{mode}.png',full_page=True)
+            leave()
+        # Without explicit pilot flag existing host continues unchanged.
+        open_game('casino',pilot=False)
+        assert page.locator('[data-v3-scope],[data-f7-v3]').count()==0
+        assert page.locator('[data-ui-theme]').count()>0
+        leave()
+        assert not errors,errors
+        with open('/tmp/theme-v3-flip7/report.json','w') as f:json.dump(report,f,ensure_ascii=False,indent=2)
+        print('V3 actual Flip7: 2 themes x 5 viewports, 2 expansion modes, live legal moves and settlements, old host fallback, settings unchanged passed')
+        browser.close()
+finally:srv.shutdown()
