@@ -2,9 +2,8 @@
 import {THEME_IDS,AUTO_EXCLUDED,THEME_PREF_KEY,RECOMMENDED,THEME_PROFILES} from '../core/theme-spec.js';
 import {automaticThemePlan,automaticPilotChoice} from '../core/theme-assignment.js';
 import {defaultThemePrefs,setThemePreference} from '../core/theme-engine.js';
-import {themeFor as legacyUiTheme,resolveKitAsset,resolveKitButtonState,isolatedLegacySkin} from '../core/ui-kit.js';
+import {themeFor as legacyUiTheme,resolveKitAsset,resolveKitButtonState,isolatedLegacySkin,ROLE_IDS} from '../core/ui-kit.js';
 import {BUILTIN_UI} from './ui-builtins.js';
-import {themeFor as legacyNumberTheme,safeAtlas} from './number-kit.js';
 import {fontThemeFor} from './fontkit.js';
 import {loadPrefs,fontCandidates} from '../core/fonts.js';
 import {h} from './ui.js';
@@ -40,9 +39,9 @@ export function pilotPrefs(app,id,choice,fontPrefs={}){
  if(!choice||choice.gameId!==id||!pilotEligible(app,id))return null;
  let p=setThemePreference(defaultThemePrefs(),{value:choice.themeId});
  // A skin record is not permission to disable a whole component. The resolver owns individual roles.
- const n=legacyNumberTheme(id),f=fontThemeFor(id);
- const atlas=app.portraits?.get?.('number:'+n+':atlas');
- if(safeAtlas(typeof atlas==='string'?atlas:atlas?.dataUrl))p=setThemePreference(p,{component:'number',value:n});
+ // An installed atlas is a resource, not a theme selection. Resolve numbers
+ // from the chosen theme; the user's text-only preference is still honored.
+ const f=fontThemeFor(id);
  if(['body','title'].some(slot=>fontCandidates(fontPrefs,id,f,slot).length))p=setThemePreference(p,{component:'font',value:f});
  return p;
 }
@@ -70,7 +69,7 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
  choice=automaticPilotChoice(app,entry.id,choice);
  if(choice?.gameId!==entry.id||!pilotEligible(app,entry.id)||!isCurrent())return null;
  const oldUi=ctx.ui,oldNumbers=ctx.numbers,doc=root.ownerDocument;
- let link=null,adapter=null,media=null,dead=false;
+ let link=null,adapter=null,media=null,dead=false,restoreUiPaint=null;
  const scopes=new Map();
  function scope(element,shadow=null){
   if(dead)return ()=>{};
@@ -105,6 +104,9 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
   const result=await adapter.ready;
   if(!result?.number?.kit||!isCurrent()){dispose();return null}
   media=createThemeMediaAdapter({design:adapter.design,app,presentationAdapter:adapter,pool});
+  // Do not load/paint CLASSIC frame assets underneath V2. Only a legacy
+  // button with explicitly installed alternate states keeps legacy ownership.
+  restoreUiPaint=oldUi.delegatePaint(ROLE_IDS.filter(role=>preserveLegacyRole(app,entry.id,role)));
   const wrap=Object.create(oldUi);
   const shadowOwners=new Map();
   wrap.attachShadowScope=(shadow,element)=>{
@@ -132,7 +134,7 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
    adapter.refresh();
   }};
   ctx.themePilot=handle;return handle;
- }catch(error){dispose();console.warn('Theme V2 pilot unavailable; legacy presentation retained',error);return null}
+ }catch(error){dispose();restoreUiPaint?.();console.warn('Theme V2 pilot unavailable; legacy presentation retained',error);return null}
 }
 export function themePilotCard(app){
  const current=readPilot(),ids=app.games.filter(g=>pilotEligible(app,g.id));
