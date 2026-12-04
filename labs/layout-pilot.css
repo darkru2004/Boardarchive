@@ -1,0 +1,49 @@
+*{box-sizing:border-box}body{margin:0;background:#18232a;color:#e8e4d8;font:14px/1.4 system-ui,sans-serif;--fk:system-ui,sans-serif;--fd:Georgia,serif;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}#pilot-header{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border-bottom:1px solid #59676b;background:#222f36}#pilot-header>div:first-child{display:grid;flex:1;min-width:140px}#pilot-header small{color:#cfb783;font-size:10px;letter-spacing:.07em}#pilot-header label{display:flex;gap:4px;align-items:center;font-size:12px}#pilot-header button,#pilot-header select{font:inherit;color:inherit;background:#3a4b55;border:1px solid #77858c;border-radius:4px;min-height:44px;padding:4px 7px}#pilot-info{font-size:11px;color:#c4cece;padding:3px 8px;overflow-wrap:anywhere}#pilot-menu{position:relative;z-index:100}#pilot-menu [data-ba-layout-menu-content]{position:absolute;right:0;top:100%;width:min(300px,90vw);max-inline-size:none;background:#22313a;border:1px solid #8b9b9f;border-radius:6px;box-shadow:0 4px 20px #0009}#pilot-host{width:100%;min-width:0;position:relative}.pilot-avatar{display:grid;place-items:center;background:#725f42;color:#fff;width:100%;height:100%;min-width:24px;min-height:24px;border-radius:50%;font-weight:700}
+#pilot-host [data-layout-pilot-grid]{grid-template-areas:none!important;min-height:0!important;height:auto!important;max-width:100%;align-items:stretch;position:relative}
+#pilot-host [data-layout-pilot-grid]>[data-ba-zone]{min-width:0;min-height:0;max-width:100%;box-sizing:border-box}
+#pilot-host [data-layout-pilot-grid=patchwork]{padding:4px!important}
+#pilot-host [data-layout-pilot-grid=patchwork] .pw-board{max-width:100%;width:min(100%,360px)}
+#pilot-host [data-layout-pilot-grid=patchwork] .pw-other .pw-board{width:min(100%,140px)}
+#pilot-host [data-layout-pilot-grid=patchwork] .pw-market{min-width:0}
+#pilot-host [data-layout-pilot-grid=patchwork] .pw-track{grid-template-columns:repeat(18,minmax(0,1fr))}
+#pilot-host [data-layout-pilot-grid=patchwork] .pw-patch{min-height:76px;--pw-shape-limit:48px}
+#pilot-host [data-layout-pilot-grid=flash-point]>.fp-panel{width:auto!important}
+#pilot-host [data-layout-pilot-grid=flash-point] .fp-board{max-height:none!important}
+#pilot-host [data-layout-pilot-grid=flash-point] .fp-board-wrap{width:100%}
+#pilot-host [data-layout-pilot-grid=azul]>.az-opps{width:auto!important;grid-template-columns:minmax(0,1fr)}
+#pilot-host [data-layout-pilot-grid=azul]>.az-panel{width:auto!important;min-width:0}
+#pilot-host [data-layout-pilot-grid=azul] .az-factories{grid-template-columns:repeat(auto-fit,minmax(56px,1fr))}
+#pilot-host [data-layout-pilot-grid=azul] .az-factory{--az-tile:clamp(14px,2.5vw,28px)}
+#pilot-host [data-layout-pilot-grid=uno]{padding:4px!important;overflow:visible!important}
+#pilot-host [data-layout-pilot-grid=uno]>.un-ov[hidden]{display:none!important}
+#pilot-host [data-layout-pilot-grid=uno] .un-handbox{min-width:0;max-width:100%}
+#pilot-host [data-layout-pilot-grid=uno] .un-opps{align-content:start}
+#pilot-host [data-layout-pilot-grid=uno][data-ba-layout-mode=compact-landscape]{--cw:clamp(48px,7vw,70px)}
+#pilot-host [data-layout-pilot-grid=uno][data-ba-layout-mode=compact-landscape] .un-opps{grid-template-columns:1fr}
+
+/* Stage 10: all overrides scoped to pilot-managed nodes, never original games. */
+#pilot-host [data-layout-pilot-grid=ticket-to-ride]{padding:4px!important;max-width:100%!important}
+#pilot-host [data-layout-pilot-grid=ticket-to-ride] .mapwrap{min-height:0}
+#pilot-host [data-layout-pilot-grid=ticket-to-ride] .board{height:auto!important;min-height:100px!important;flex:1!important}
+#pilot-host [data-layout-pilot-grid=ticket-to-ride] .mapbar{flex-wrap:wrap}
+#pilot-host [data-layout-pilot-grid=ticket-to-ride] .desk{display:flex;flex-direction:column}
+#pilot-host [data-layout-pilot-grid=splendor]{padding:4px!important}
+#pilot-host [data-layout-pilot-grid=splendor]>.sp-l,#pilot-host [data-layout-pilot-grid=splendor]>.sp-c,#pilot-host [data-layout-pilot-grid=splendor]>.sp-r{position:relative;min-width:0;width:auto!important}
+#pilot-host [data-layout-pilot-grid=splendor] .sp-defs{position:absolute;width:0;height:0}
+#pilot-host [data-layout-pilot-grid=project-l]>.pl-marketpanel,#pilot-host [data-layout-pilot-grid=project-l]>.pl-workpanel{display:block!important;width:auto!important;min-width:0}
+#pilot-host .g-project-l:has([data-layout-pilot-grid=project-l]) .pl-mobile-nav{display:none!important}
+#pilot-host [data-layout-pilot-grid=six-nimmt]{padding:4px!important}
+#pilot-host [data-layout-pilot-grid=six-nimmt]>.sn-hand{min-width:0;width:auto!important}
+#pilot-host [data-layout-pilot-grid=kingdomino]{padding:4px!important}
+#pilot-host [data-layout-pilot-grid=kingdomino]>.kd-dock{position:relative!important;inset:auto!important;width:auto!important;max-width:100%}
+#pilot-host [data-layout-pilot-grid=kingdomino]>.kd-mine{width:auto!important;min-width:0}
+#pilot-host [data-layout-pilot-grid=kingdomino] .kd-board{max-width:100%}
+#pilot-host[data-layout-pilot-grid=maquis]>.g-maquis{position:relative!important;inset:auto!important;width:100%!important;height:100%!important;z-index:0!important}
+#pilot-host[data-layout-pilot-grid=mint-delivery]>section{width:100%!important;height:100%!important;min-height:0}
+#pilot-host[data-layout-pilot-grid=mint-delivery] iframe{width:100%;height:100%}
+
+/* Real Chromium regressions: legacy display:contents and fixed fullscreen. */
+#pilot-host [data-layout-pilot-grid=splendor]>.sp-l,#pilot-host [data-layout-pilot-grid=splendor]>.sp-c,#pilot-host [data-layout-pilot-grid=splendor]>.sp-r{display:flex!important;flex-direction:column!important;align-items:stretch;min-width:0;min-height:0;overflow:auto}
+#pilot-header{position:relative;z-index:150}
+#pilot-host>.g-maquis{position:relative!important;inset:auto!important;width:100%!important;height:var(--pilot-maquis-height,calc(100dvh - 130px))!important;min-height:180px;overflow:hidden!important;z-index:0!important}
+#pilot-host[data-layout-pilot-grid=maquis]>.g-maquis{height:100%!important;min-height:0;overflow:hidden!important;contain:layout paint}
