@@ -283,7 +283,7 @@ function mountUno(self, container, ctx) {
   const skin = loadUnoArt(ctx);
   const renderCard = (id, cls = '') => cardWithArt(id, skin.art, cls);
   const stage5Css="\n/* CLASSIC stage 5: game-scoped layout guards; card artwork stays independent. */\n[data-ui-theme] .g-uno [data-ui-role][hidden]{display:none!important}\n[data-ui-theme] .g-uno .un-av[data-ui-role]{position:relative;display:grid;place-items:center;box-sizing:border-box;flex:none;border-radius:50%;padding:4px;overflow:visible;aspect-ratio:1}\n[data-ui-theme] .g-uno .un-av[data-ui-role]>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0!important;border-radius:50%;overflow:hidden}\n[data-ui-theme] .g-uno .un-ring[data-ui-role]:not(#_):not(#_){min-width:0;max-width:100%;isolation:auto}\n[data-ui-theme] .g-uno [data-ui-role=\"panel-player\"]:not(#_):not(#_){min-width:0;isolation:auto}\n[data-ui-theme] .g-uno [data-ui-role=\"counter-score\"]:not(#_):not(#_),[data-ui-theme] .g-uno [data-ui-role=\"counter-resource\"]:not(#_):not(#_){padding:3px 6px;min-height:24px;max-width:100%;font-variant-numeric:tabular-nums}\n[data-ui-theme] .g-uno [data-ui-role^=\"button-\"]:not(#_):not(#_){padding:5px 9px;min-height:44px;max-width:100%}\n[data-ui-theme] .g-uno [data-ui-role=\"panel-modal\"]:not(#_):not(#_){max-width:100%;overflow:auto}\n[data-ui-theme] .g-uno .un-opp.on[data-ui-role],[data-ui-theme] .g-uno .un-handbox.on[data-ui-role]{outline:2px solid var(--acc);outline-offset:-2px}\n[data-ui-theme] .g-uno .un-say[data-ui-role]:not(#_):not(#_){position:absolute;left:6px;right:6px;top:calc(100% + 4px);z-index:6;color:var(--uik-light);padding:5px 7px;pointer-events:auto}\n[data-ui-theme] .g-uno .un-say[data-ui-role]::before{display:none}\n[data-ui-theme] .g-uno .un-tools{flex-wrap:wrap;min-width:0}\n[data-ui-theme] .g-uno .un-hh{flex-wrap:wrap;min-width:0}\n@media(max-width:599px){[data-ui-theme] .g-uno .un-opp[data-ui-role]:not(#_):not(#_){padding:4px;gap:4px}[data-ui-theme] .g-uno .un-av[data-ui-role]{width:30px;height:30px;padding:3px}[data-ui-theme] .g-uno .un-tools [data-ui-role^=\"button-\"]:not(#_):not(#_){font-size:12px;padding:4px 6px}[data-ui-theme] .g-uno .un-ring[data-ui-role]:not(#_):not(#_){padding:6px}}\n[data-ui-theme] .g-uno .un-btn.uno.on[data-ui-role]{outline:2px solid #fff4b0;outline-offset:-3px}\n";
-  container.innerHTML = `<style>${CSS}${UI_RETRO}${stage5Css}${UNO_CARD_PILOT_CSS}${skin.art.back ? `.g-uno .un-fan i{background:url("${skin.art.back}") center/cover;box-shadow:none}` : ''}${bg.length ? `.g-uno.has-bg{background-image:linear-gradient(#0008,#0008),url("${bg[0]}")}` : ''}</style>
+  container.innerHTML = `<style>${CSS}${UI_RETRO}${stage5Css}${UNO_CARD_PILOT_CSS}${MOBILE_UNO_CSS}${skin.art.back ? `.g-uno .un-fan i{background:url("${skin.art.back}") center/cover;box-shadow:none}` : ''}${bg.length ? `.g-uno.has-bg{background-image:linear-gradient(#0008,#0008),url("${bg[0]}")}` : ''}</style>
     <div class="g-uno${bg.length ? ' has-bg' : ''}" style="--acc:${th.accent || '#ffd451'};--tb:${th.table || '#245840'};--tb2:${th.table2 || '#112b20'}">
       <div class="un-top"><span class="un-pill"></span><span class="un-tb"><button data-ui-role="button-secondary" data-skin="button" data-a="log">기록</button><button data-ui-role="button-secondary" data-skin="button" data-a="rules">규칙</button></span></div>
       <div class="un-opps"></div>
@@ -707,4 +707,26 @@ const CSS = `
   .g-uno .un-av{width:52px;height:52px}.g-uno .un-oi b{font-size:16px}.g-uno .un-status{font-size:17px}.g-uno .un-last{font-size:14px}
   .g-uno .un-hi b{font-size:16px}.g-uno .un-hi small{font-size:13px}.g-uno .un-sheet{--cw:64px}}
 @media (orientation:landscape) and (max-height:560px){.g-uno{min-height:0;--cw:clamp(48px,8vw,74px);gap:5px}.g-uno .un-piles{--pw:clamp(54px,9vw,80px)}.g-uno .un-ring{padding:6px 12px;gap:4px}}
+`;
+
+// Mobile UI Reset stage 3: native portrait layout only.
+const MOBILE_UNO_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.g-uno.g-uno{--cw:clamp(68px,20vw,96px);height:auto;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:5px;gap:6px;overflow:visible}
+.g-uno.g-uno .un-top{order:0;padding-right:43px;gap:4px;min-height:40px}
+.g-uno.g-uno .un-opps{order:1;gap:4px}
+.g-uno.g-uno .un-opp{padding:4px!important;gap:4px;flex-wrap:wrap;align-content:start}
+.g-uno.g-uno .un-av{width:32px!important;height:32px!important}
+.g-uno.g-uno .un-oi{flex:1;min-width:34px}
+.g-uno.g-uno .un-say{pointer-events:none!important;max-height:4.2em;overflow:hidden;z-index:20!important}
+.g-uno.g-uno .un-table{order:2;flex:1 0 auto;min-height:0;align-items:stretch}
+.g-uno.g-uno .un-ring{width:100%;min-width:0;max-width:100%;justify-content:center;padding:8px 5px;gap:8px}
+.g-uno.g-uno .un-piles{--pw:clamp(86px,29vw,132px);gap:clamp(8px,3vw,20px)}
+.g-uno.g-uno .un-handbox{order:3;gap:4px;padding:5px!important}
+.g-uno.g-uno .un-hi{min-width:72px}
+.g-uno.g-uno .un-hh{gap:4px}
+.g-uno.g-uno .un-hand{padding:8px 3px 4px;gap:4px;max-width:100%}
+.g-uno.g-uno .un-tools .un-btn{min-height:44px}
+.g-uno.g-uno .un-ov{position:fixed;inset:0;z-index:120}
+}
 `;
