@@ -10,10 +10,11 @@ export function createNetworkEditController({editor,makeCommands,onPreview=()=>{
     cancel('REPLACED');session={source:copy(source),revision:editor.revision,target:null,commands:null,result:null};
     return {ok:true,revision:session.revision};
   }
-  function update(target){
+  function update(target,{force=false}={}){
     if(dead||!session)return fail(dead?'CONTROLLER_DESTROYED':'NO_SESSION');
     if(editor.revision!==session.revision){cancel('STALE_REVISION');return fail('STALE_REVISION')}
     if(target==null){session.target=null;session.commands=null;session.result=null;onPreview(null);return fail('NO_TARGET')}
+    if(!force&&session.result&&JSON.stringify(target)===JSON.stringify(session.target))return copy(session.result);
     let commands,result;
     try{commands=copy(makeCommands(copy(session.source),copy(target),editor.snapshot()));result=editor.preview(commands)}catch(e){result=fail(e.message)}
     session.target=copy(target);session.commands=commands??null;session.result=result;
@@ -21,7 +22,7 @@ export function createNetworkEditController({editor,makeCommands,onPreview=()=>{
   }
   function drop(target){
     if(!session)return fail(dead?'CONTROLLER_DESTROYED':'NO_SESSION');
-    if(arguments.length){const r=update(target);if(!r.ok){cancel(r.reason);return r}}
+    if(arguments.length){const r=update(target,{force:true});if(!r.ok){cancel(r.reason);return r}}
     if(!session.result?.ok){const r=session.result??fail('NO_VALID_PREVIEW');cancel(r.reason);return copy(r)}
     const {commands,revision}=session;session=null;
     const r=editor.commit(commands,{expectedRevision:revision});onPreview(null);
