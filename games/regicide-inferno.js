@@ -395,9 +395,10 @@ function mountInferno(self, container, ctx) {
     const im = [0, 1, 2, 3, 4].filter(c => immuneTo(s, c, null)).map(c => `<i style="--cc:${CC[c]}">${CI[c]}</i>`).join('');
     el.enemy.innerHTML = `<div class="ri-eh">${cardHTML(e.id, { cls: ' en', attr: ' data-a="zoomE"' })}
       <div class="ri-ei"><b class="ri-en">${esc(enemyName(e.id))}</b>
-      <div data-skin="bar" class="ri-hp"><div style="width:${pct}%"></div><span>${hpL} / ${e.hp}</span></div>
+      <div data-skin="bar" class="ri-hp"><div style="width:${pct}%"></div><span><span class="ri-hp-value">${hpL}</span> / ${e.hp}</span></div>
       <div class="ri-st"><span title="적 공격력">⚔ 공격 <b>${atk}</b></span>${e.sh ? `<span>🛡 −${e.sh}</span>` : ''}</div>
       <div class="ri-im">면역 ${im || '없음'}</div></div></div>`;
+    if(ctx.numberMotion){ctx.numberMotion.bind(q('.ri-hp-value'),'ri-hp-'+e.id,hpL,{tier:'standard',duration:300});ctx.numberMotion.bind(q('.ri-st b'),'ri-attack-'+e.id,atk,{tier:'standard',duration:250});}
   }
   // 성·여관·버림·추방: 카드 뒷면이 쌓인 더미. 버림 더미는 맨 위 카드 앞면이 보인다.
   function stack(key, n, label, o = {}) {
@@ -635,7 +636,7 @@ function mountInferno(self, container, ctx) {
         if (dead) return;
         const pcs = play.c.map(id => (isJ(id) ? 99 : cl(id))).filter(c => c < 5);
         impact(pcs.length ? pcs : [0, 2, 3], dmg, enR, bossG ? bossG.firstElementChild : en());
-        if (dmg && dmg.v > 0 && !K('kill').length && s.enemy) { const hpS = q('.ri-hp span'), now = Math.max(0, s.enemy.hp - s.enemy.dmg); if (hpS) safe(() => fx.countTo(hpS, now, { from: Math.min(s.enemy.hp, now + dmg.v), color: '#ff6b5e' })); }
+        if (dmg && dmg.v > 0 && !K('kill').length && s.enemy) { const hpS = q('.ri-hp span'), now = Math.max(0, s.enemy.hp - s.enemy.dmg); if (hpS && !ctx.numberMotion) safe(() => fx.countTo(q('.ri-hp-value') || hpS, now, { from: Math.min(s.enemy.hp, now + dmg.v), color: '#ff6b5e' })); }
         await fx.wait(260);
       }
       // 2) 격파: 쓰러진 적이 더미로 날아가고, 다음 적이 성에서 등장
@@ -885,7 +886,7 @@ const RI_CSS = `
 .g-regicide-inferno .ri-en{font-size:16px;color:#ffd9a0}
 .g-regicide-inferno .ri-hp{position:relative;height:26px;border-radius:10px;background:#0008;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff2a}
 .g-regicide-inferno .ri-hp div{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#b8321f,#ef8a3a);transition:width .35s}
-.g-regicide-inferno .ri-hp span{position:absolute;inset:0;text-align:center;line-height:26px;font-size:13px;font-weight:800;text-shadow:0 1px 2px #000}
+.g-regicide-inferno .ri-hp>span{position:absolute;inset:0;text-align:center;line-height:26px;font-size:13px;font-weight:800;text-shadow:0 1px 2px #000}
 .g-regicide-inferno .ri-st{display:flex;gap:10px;font-size:13px}.g-regicide-inferno .ri-st b{color:#ff8a6a;font-size:16px}
 .g-regicide-inferno .ri-im{font-size:12px;color:#c9b79a;display:flex;gap:4px;align-items:center}
 .g-regicide-inferno .ri-im i{font-style:normal;border:1px solid var(--cc);border-radius:10px;padding:0 5px;background:#0006}
