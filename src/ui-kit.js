@@ -143,7 +143,10 @@ export function uiIcon(id,label=''){
  return el;
 }
 export function createUiKit(app,gameId,root,options={}){
- const scope=()=>applyUiKit(app,gameId,root,options);
+ // One renderer owns role artwork. A themed session can retain only explicitly
+ // delegated compatibility roles while keeping the legacy geometry/API contract.
+ let assetOptions={...options};
+ const scope=()=>applyUiKit(app,gameId,root,assetOptions);
  const state=scope(), shadowScopes=new Map(), modalScopes=new Set();
  let disposed=false;
  const attachShadowScope=(shadow,element)=>{
@@ -151,7 +154,7 @@ export function createUiKit(app,gameId,root,options={}){
    if(!shadow||!element||element.getRootNode()!==shadow)throw Error('invalid shadow UI scope');
    if(shadowScopes.has(element))return shadowScopes.get(element).dispose;
    const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./ui-kit.css',import.meta.url).href;shadow.append(link);
-   const refresh=()=>{link.disabled=!state.theme;return applyUiKit(app,gameId,element,{...options,theme:state.theme});};
+   const refresh=()=>{link.disabled=!state.theme;return applyUiKit(app,gameId,element,{...assetOptions,theme:state.theme});};
    const dispose=()=>{disposeUiKit(element);link.remove();shadowScopes.delete(element);};
    shadowScopes.set(element,{refresh,dispose});refresh();return dispose;
  };
@@ -161,8 +164,8 @@ export function createUiKit(app,gameId,root,options={}){
    if(!state.theme)return {theme:null,assets:[]};
    const assets=[];
    for(const id of new Set(ids)){
-     if(!ROLE_IDS.includes(id))continue;
-     const rec=resolveUiKitAsset(app,gameId,state.theme,id,options);
+     if(!ROLE_IDS.includes(id)||(assetOptions.ids&&!assetOptions.ids.includes(id)))continue;
+     const rec=resolveUiKitAsset(app,gameId,state.theme,id,assetOptions);
      if(!rec)continue;
      const url=rec.builtin?builtinUiUrl(rec.url):rec.dataUrl;
      if(!url)continue;
@@ -175,9 +178,11 @@ export function createUiKit(app,gameId,root,options={}){
    }
    return {theme:state.theme,stylesheet:new URL('./ui-kit.css',import.meta.url).href,assets};
  };
+ const refresh=()=>{if(disposed)return state;Object.assign(state,scope());for(const s of shadowScopes.values())s.refresh();for(const m of modalScopes)applyUiKit(app,gameId,m,assetOptions);return state;};
+ const delegatePaint=ids=>{if(disposed)throw Error('UI kit disposed');const previous=assetOptions;assetOptions={...options,ids:[...new Set(ids)],builtins:false};refresh();let restored=false;return ()=>{if(restored||disposed)return;restored=true;assetOptions=previous;refresh();};};
  const role=(id,tag,attrs,...children)=>uiRole(h(tag,attrs,...children),id);
  return {
-   get theme(){return state.theme;}, get assets(){return state.assets;}, refresh:()=>{if(disposed)return state;Object.assign(state,scope());for(const s of shadowScopes.values())s.refresh();return state;}, dispose:()=>{if(disposed)return;disposed=true;for(const m of modalScopes){disposeUiKit(m);m.remove();}modalScopes.clear();for(const s of [...shadowScopes.values()])s.dispose();disposeUiKit(root);}, attachShadowScope, frameTheme, role:uiRole, icon:uiIcon,
+   get theme(){return state.theme;}, get assets(){return state.assets;}, refresh, delegatePaint, dispose:()=>{if(disposed)return;disposed=true;for(const m of modalScopes){disposeUiKit(m);m.remove();}modalScopes.clear();for(const s of [...shadowScopes.values()])s.dispose();disposeUiKit(root);}, attachShadowScope, frameTheme, role:uiRole, icon:uiIcon,
    button:(kind,attrs,...children)=>role('button-'+kind,'button',{type:'button',...attrs},...children),
    panel:(kind,attrs,...children)=>role('panel-'+kind,'section',attrs,...children),
    avatar:(kind,node,attrs={})=>role('avatar-'+kind,'div',{...attrs,class:'uik-avatar '+(attrs.class||'')},node),
@@ -190,7 +195,7 @@ export function createUiKit(app,gameId,root,options={}){
      if(disposed)throw Error('UI kit disposed');
      const m=modal(body,{...opts,onClose:()=>{modalScopes.delete(m.el);disposeUiKit(m.el);opts.onClose?.();}});
      modalScopes.add(m.el);
-     try{applyUiKit(app,gameId,m.el,options);}catch(error){modalScopes.delete(m.el);disposeUiKit(m.el);m.el.remove();throw error;}
+     try{applyUiKit(app,gameId,m.el,assetOptions);}catch(error){modalScopes.delete(m.el);disposeUiKit(m.el);m.el.remove();throw error;}
      for(const key of ['--fk','--fd','--ufk','--ufd']){const v=root.style.getPropertyValue(key);if(v)m.el.style.setProperty(key,v);}
      return m;
    }

@@ -2,12 +2,12 @@
 import {THEME_IDS,AUTO_EXCLUDED,THEME_PREF_KEY,RECOMMENDED,THEME_PROFILES} from '../core/theme-spec.js';
 import {automaticThemePlan,automaticPilotChoice} from '../core/theme-assignment.js';
 import {defaultThemePrefs,setThemePreference} from '../core/theme-engine.js';
-import {themeFor as legacyUiTheme,resolveKitAsset,resolveKitButtonState,isolatedLegacySkin} from '../core/ui-kit.js';
+import {themeFor as legacyUiTheme,resolveKitAsset,resolveKitButtonState,isolatedLegacySkin,ROLE_IDS} from '../core/ui-kit.js';
 import {BUILTIN_UI} from './ui-builtins.js';
-import {themeFor as legacyNumberTheme,safeAtlas} from './number-kit.js';
 import {fontThemeFor} from './fontkit.js';
 import {loadPrefs,fontCandidates} from '../core/fonts.js';
 import {h} from './ui.js';
+import {presentationCard} from './options.js';
 
 export const PILOT_KEY='ba_theme_v2_pilot';
 const cssURL=new URL('./theme-host.css',import.meta.url).href;
@@ -40,9 +40,9 @@ export function pilotPrefs(app,id,choice,fontPrefs={}){
  if(!choice||choice.gameId!==id||!pilotEligible(app,id))return null;
  let p=setThemePreference(defaultThemePrefs(),{value:choice.themeId});
  // A skin record is not permission to disable a whole component. The resolver owns individual roles.
- const n=legacyNumberTheme(id),f=fontThemeFor(id);
- const atlas=app.portraits?.get?.('number:'+n+':atlas');
- if(safeAtlas(typeof atlas==='string'?atlas:atlas?.dataUrl))p=setThemePreference(p,{component:'number',value:n});
+ // An installed atlas is a resource, not a theme selection. Resolve numbers
+ // from the chosen theme; the user's text-only preference is still honored.
+ const f=fontThemeFor(id);
  if(['body','title'].some(slot=>fontCandidates(fontPrefs,id,f,slot).length))p=setThemePreference(p,{component:'font',value:f});
  return p;
 }
@@ -70,7 +70,7 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
  choice=automaticPilotChoice(app,entry.id,choice);
  if(choice?.gameId!==entry.id||!pilotEligible(app,entry.id)||!isCurrent())return null;
  const oldUi=ctx.ui,oldNumbers=ctx.numbers,doc=root.ownerDocument;
- let link=null,adapter=null,media=null,dead=false;
+ let link=null,adapter=null,media=null,dead=false,restoreUiPaint=null;
  const scopes=new Map();
  function scope(element,shadow=null){
   if(dead)return ()=>{};
@@ -105,6 +105,9 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
   const result=await adapter.ready;
   if(!result?.number?.kit||!isCurrent()){dispose();return null}
   media=createThemeMediaAdapter({design:adapter.design,app,presentationAdapter:adapter,pool});
+  // Do not load/paint CLASSIC frame assets underneath V2. Only a legacy
+  // button with explicitly installed alternate states keeps legacy ownership.
+  restoreUiPaint=oldUi.delegatePaint(ROLE_IDS.filter(role=>preserveLegacyRole(app,entry.id,role)));
   const wrap=Object.create(oldUi);
   const shadowOwners=new Map();
   wrap.attachShadowScope=(shadow,element)=>{
@@ -132,9 +135,9 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
    adapter.refresh();
   }};
   ctx.themePilot=handle;return handle;
- }catch(error){dispose();console.warn('Theme V2 pilot unavailable; legacy presentation retained',error);return null}
+ }catch(error){dispose();restoreUiPaint?.();console.warn('Theme V2 pilot unavailable; legacy presentation retained',error);return null}
 }
-export function themePilotCard(app){
+export function themePilotCard(app,plainName=name=>name){
  const current=readPilot(),ids=app.games.filter(g=>pilotEligible(app,g.id));
  const game=h('select',{id:'themeV2PilotGame'},...ids.map(g=>h('option',{value:g.id},g.name)));
  const theme=h('select',{id:'themeV2PilotTheme'},...THEME_IDS.map(id=>h('option',{value:id},id.toUpperCase())));
@@ -143,14 +146,15 @@ export function themePilotCard(app){
  if(current&&ids.some(g=>g.id===current.gameId)){game.value=current.gameId;theme.value=current.themeId}
  const status=h('p',{class:'muted',id:'themeV2PilotStatus'});
  const registry=app.allGames||app.games;
- const plan=automaticThemePlan(registry,app.uiKitPrefs);
- const refresh=()=>{const p=readPilot();status.textContent=p?.mode==='auto'?'자동 배정 시험 ON · 최대 '+plan.eligible+'종 · 다음 입장부터 적용':p?'시험 ON · '+p.gameId+' / '+p.themeId.toUpperCase()+' · 다음 입장부터 적용':'시험 OFF · 기존 디자인 사용'};
+ let plan=automaticThemePlan(registry,app.uiKitPrefs);
+ const refresh=()=>{plan=automaticThemePlan(registry,app.uiKitPrefs);auto.disabled=!plan.eligible;const p=readPilot();status.textContent=p?.mode==='auto'?'자동 배정 시험 ON · 최대 '+plan.eligible+'종 · 다음 입장부터 적용':p?'시험 ON · '+p.gameId+' / '+p.themeId.toUpperCase()+' · 다음 입장부터 적용':'시험 OFF · 기존 디자인 사용';const open=preview.open;preview.replaceChildren(...assignmentRows());preview.open=open;};
  const auto=h('button',{type:'button',class:'btn small go',id:'themeV2AutoEnable',disabled:!plan.eligible,onclick:()=>{try{writePilot({version:1,mode:'auto'});refresh()}catch(e){status.textContent=e.message}}},'자동 배정 시험 적용');
  const reasons={recommended:'시험 가능',excluded:'자동 제외',inactive:'비활성', 'user-off':'사용자 OFF','user-choice':'사용자 지정 유지','invalid-choice':'설정 확인 필요','renderer-hold':'iframe 검수 대기','legacy-layout-hold':'레이아웃 검수 대기',unregistered:'미배정'};
  const names=new Map(registry.map(g=>[g.id,g.name]));
- const preview=h('details',{id:'themeV2Assignment'},h('summary',{},'자동 배정표 · '+plan.recommended+'/'+plan.total+'종 추천 · '+plan.eligible+'종 시험 가능'),...plan.rows.map(r=>h('div',{class:'row wrap','data-theme-assignment':r.gameId,style:'gap:8px;padding:4px 0;border-bottom:1px dashed #0002'},h('span',{class:'grow'},names.get(r.gameId)),h('small',{},(r.recommended?.toUpperCase()||'OFF')+' · '+reasons[r.reason]))));
+ const assignmentRows=()=>[h('summary',{},'자동 배정표 · '+plan.recommended+'/'+plan.total+'종 추천 · '+plan.eligible+'종 시험 가능'),...plan.rows.map(r=>h('div',{class:'row wrap','data-theme-assignment':r.gameId,style:'gap:8px;padding:4px 0;border-bottom:1px dashed #0002'},h('span',{class:'grow'},names.get(r.gameId)),h('small',{},(r.recommended?.toUpperCase()||'OFF')+' · '+reasons[r.reason])))];
+ const preview=h('details',{id:'themeV2Assignment'},...assignmentRows());
  const enable=h('button',{type:'button',class:'btn small go',id:'themeV2PilotEnable',disabled:!ids.length,onclick:()=>{try{writePilot({version:1,gameId:game.value,themeId:theme.value});refresh()}catch(e){status.textContent=e.message}}},'선택 게임 시험 적용');
  const off=h('button',{type:'button',class:'btn small',id:'themeV2PilotOff',onclick:()=>{try{writePilot(null);refresh()}catch(e){status.textContent=e.message}}},'OFF · 기존 디자인');
  refresh();
- return h('div',{class:'paper',id:'themeV2PilotCard'},h('h3',{},'THEME ENGINE V2 · 시험 이식'),h('p',{class:'muted'},'기본 AUTO. 기존에 직접 지정한 테마와 OFF는 우선 유지합니다. 테마별 이미지와 공용·게임별 사용자 이미지 슬롯을 구분합니다. OFF를 선택하면 기존 디자인으로 돌아갑니다.'),h('div',{class:'row wrap'},game,theme,enable,auto,off),status,preview,h('a',{href:'theme-lab-v2/lab.html',target:'_blank',rel:'noopener',class:'btn small'},'THEME LAB 2.0'));
+ return h('div',{class:'paper',id:'themeV2PilotCard'},h('h3',{},'통합 테마 엔진'),h('p',{class:'muted'},'테마가 UI·숫자의 표현을 관리합니다. 기본 AUTO이며 기존 명시 선택과 OFF는 보존합니다. 미이식 게임은 기존 호환 경로를 사용합니다.'),h('div',{class:'row wrap'},game,theme,enable,auto,off),status,preview,presentationCard(app,plainName,{onChange:refresh}),h('a',{href:'theme-lab-v2/lab.html',target:'_blank',rel:'noopener',class:'btn small'},'THEME LAB 2.0'));
 }

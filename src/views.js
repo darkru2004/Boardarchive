@@ -12,7 +12,7 @@ import { listFonts, saveFont, deleteFont, loadPrefs, savePref, isSafeFont, ALBUM
 import { applyAlbumFonts, forgetFace, clearFontFaces, applyFonts, FONT_PROFILES, fontThemeFor, fontScopeTheme } from './fontkit.js';
 import { soundCard, soundPackCard, runAssetImport, clearSoundCache } from './sounds.js';
 import { assetCard } from './assets.js';
-import {presentationCard,optionsOverview,themeMusicCard} from './options.js';
+import {optionsOverview,themeMusicCard} from './options.js';
 import {assetInventory,loadPresentationPrefs} from '../core/presentation-options.js';
 import {loadUiKitPrefs} from './ui-kit.js';
 import {themePilotCard} from './theme-host.js';
@@ -327,7 +327,7 @@ export async function settingsView(app, root) {
         h('button', { class: 'btn small pinb' + (pinned ? ' on' : ''), onclick: () => { hp.pins = pinned ? hp.pins.filter(x => x !== g.id) : [...hp.pins, g.id]; saveHp(); } }, pinned ? '고정됨' : '고정'));
     })) : null,
     h('div', { class: 'muted', style: 'margin-top:6px' }, hp.mode === 'pin' ? '고정한 순서대로 홈 위쪽에 나와요.' : '자동: 많이 한 게임이 위에 나와요. 아직 안 한 게임은 목록 순서대로 채워요.')));
-  P.deco.append(h('h2',{},'자동 디자인'),presentationCard(app,plainName),themePilotCard(app),h('div',{class:'paper',id:'tokenLabCard'},h('h3',{},'TOKEN ENGINE · 공용 토큰'),h('p',{class:'muted'},'독립 실험실. 기존 게임은 자동 변경되지 않아요. 자산·백업에서 공용 토큰 이미지 JSON을 가져오면 실험실에서 확인할 수 있어요.'),h('a',{class:'btn small',href:'token-lab/',target:'_blank',rel:'noopener',id:'tokenLabLink'},'TOKEN LAB 열기')));
+  P.deco.append(h('h2',{},'자동 디자인'),themePilotCard(app,plainName),h('div',{class:'paper',id:'tokenLabCard'},h('h3',{},'TOKEN ENGINE · 공용 토큰'),h('p',{class:'muted'},'독립 실험실. 기존 게임은 자동 변경되지 않아요. 자산·백업에서 공용 토큰 이미지 JSON을 가져오면 실험실에서 확인할 수 있어요.'),h('a',{class:'btn small',href:'token-lab/',target:'_blank',rel:'noopener',id:'tokenLabLink'},'TOKEN LAB 열기')));
   const inventory=assetInventory(app.games,app.portraits),inventoryById=new Map(inventory.map(r=>[r.id,r]));
   const imageFilter=h('select',{id:'imageFilter'},h('option',{value:'all'},'전체 게임'),h('option',{value:'cover'},'대문 이미지 미설치'),h('option',{value:'art'},'그림 미설치 그룹 있음'));
   const imageSearch=h('input',{type:'search',id:'imageSearch',placeholder:'게임 검색',style:'width:100%;max-width:100%;margin:6px 0'});

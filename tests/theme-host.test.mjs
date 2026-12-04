@@ -11,7 +11,7 @@ assert.equal(pilotPrefs(app,'qwixx',select),null);
 let p=pilotPrefs(app,'nothanks',select),d=resolveDesign(p,'nothanks');for(const c of Object.values(d.components))assert.equal(c.themeId,'casino');
 app.skinRecs.set('skin:all:button-off',{dataUrl:'example'});assert.equal(hasLegacyUserSkin(app,'nothanks'),true);p=pilotPrefs(app,'nothanks',select);d=resolveDesign(p,'nothanks');for(const c of ['ui','icon','avatar','bubble'])assert.equal(d.components[c].themeId,'casino');assert.equal(d.components.dice.themeId,'casino');
 app.skinRecs.clear();app.portraits.set('number:vintage:atlas','data:image/png;base64,AAAA');
-p=pilotPrefs(app,'ticket-to-ride',{...select,gameId:'ticket-to-ride',themeId:'industrial'},{'_theme:vintage':{body:'abc'}});d=resolveDesign(p,'ticket-to-ride');assert.equal(d.components.number.themeId,'vintage');assert.equal(d.components.font.themeId,'vintage');assert.equal(d.components.ui.themeId,'industrial');
+p=pilotPrefs(app,'ticket-to-ride',{...select,gameId:'ticket-to-ride',themeId:'industrial'},{'_theme:vintage':{body:'abc'}});d=resolveDesign(p,'ticket-to-ride');assert.equal(d.components.number.themeId,'industrial');assert.equal(d.components.font.themeId,'vintage');assert.equal(d.components.ui.themeId,'industrial');
 app.uiKitPrefs.games.nothanks='off';assert.equal(pilotEligible(app,'nothanks'),false);assert.equal(pilotPrefs(app,'nothanks',select),null);
 console.log('Theme host pilot contract passed');
 
@@ -25,3 +25,10 @@ assert.equal(resolveRoleAsset(d,'icon-home',{records:app.skinRecs,builtins:theme
 assert.equal(resolveRoleAsset(d,'icon-settings',{records:app.skinRecs,builtins:themeBuiltins('casino')}).mode,'procedural');
 assert.equal(preserveLegacyRole(app,'nothanks','button-primary'),false);
 assert.ok(Object.keys(themeBuiltins('classic')).length>0);assert.equal(Object.keys(themeBuiltins('casino')).length,0);
+
+// Installed legacy atlas must not choose the theme for a V2 session.
+import {resolveNumberAsset} from '../core/theme-engine.js';
+assert.equal(resolveNumberAsset(d,app.portraits).mode,'text');
+const atlasDesign=resolveDesign(pilotPrefs(app,'ticket-to-ride',{version:1,gameId:'ticket-to-ride',themeId:'industrial'}),'ticket-to-ride');
+app.portraits.set('number:industrial:atlas','data:image/png;base64,AAAA');
+assert.equal(resolveNumberAsset(atlasDesign,app.portraits).key,'number:industrial:atlas');
