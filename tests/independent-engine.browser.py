@@ -26,7 +26,7 @@ try:
                     frame.locator("#board svg").wait_for()
                     assert "ROUND" in frame.locator("#status").inner_text()
                 elif gid=="bohnanza":
-                    page.locator("#mine .panel[data-seat=0]").wait_for()
+                    page.locator('#mine .panel[data-seat="0"]').wait_for()
                     assert page.locator("#bots .panel[data-seat]").count()>=2
                     first=page.locator("#mine .hand .bean").count()
                     page.locator("#mine button[data-click^=plant]:enabled").first.click()

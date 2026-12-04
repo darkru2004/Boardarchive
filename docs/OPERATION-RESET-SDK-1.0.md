@@ -37,3 +37,6 @@ Updated 2026-12-04. This is the integrated master plan, not a release certificat
 
 ## Latest checkpoint
 CI 47276544353: unit 127/128, browser failed at Sprawlopolis, independent smoke 4/4. Third repair: actual Bohnanza rule factory and dedicated rule tests, Sprawlopolis click routing/mode save, compact Kingdomino/Splendor portrait CSS, modern browser selectors and registry versions. Rerun full checks; no merge until verified. Native/physical distinction maintained.
+
+## Sharded CI checkpoint
+Run 47279910858 stopped at Kingdomino disabled place after raw coordinate click; Bohnanza smoke invalid CSS numeric selector. Browser regression now split into ten parallel independent groups; preserve every test and use per-game results, not one early-aborting monolith. No main merge yet. Independent SDK design and specialist isolated branches may continue while CI runs; do not integrate into main until stage 2 gate.
