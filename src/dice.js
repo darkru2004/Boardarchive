@@ -34,8 +34,38 @@ class DiceCanvas{
  hit(x,y){let r=this.canvas.getBoundingClientRect();return this.hits.map(h=>({...h,d:Math.hypot(x-r.left-h.p[0],y-r.top-h.p[1])})).filter(h=>h.d<=h.radius).sort((a,b)=>a.d-b.d)[0]?.id}
  select(ids){this.selected=new Set(ids);this.draw()}
  show(specs){if(this.disposed)throw Error('Disposed');this.cancel();const w=new DiceWorld(specs,dims(specs.length));w.dice.forEach((d,i)=>{const a=makeStatic(specs[i],(i%5-2)*.12);a.p[0]=d.p[0];a.p[1]=d.p[1];w.dice[i]=a});w.done=true;this.world=w;this.draw();return w.result()}
- roll(specs,options={}){if(this.disposed)return Promise.reject(Error('Disposed'));if(this.active)return Promise.reject(Error('Roll active'));let w;try{w=new DiceWorld(specs,{...dims(specs.length),surface:this.surface,...options})}catch(e){return Promise.reject(e)}const previous=this.world;this.world=w;if(this.reducedMotion||options.instant){w.onImpact=()=>{};while(!w.done)w.step();this.draw();return Promise.resolve({status:'settled',results:w.result()})}return new Promise(resolve=>{let prev=null;this.active={resolve,previous};const tick=t=>{if(!this.active||this.disposed)return;if(prev!==null){const dt=(t-prev)/1000;w.advance(Math.min(dt,1/20))}prev=t;this.draw();if(w.done){this.active=null;this.frame=0;resolve({status:'settled',results:w.result()})}else this.frame=requestAnimationFrame(tick)};this.frame=requestAnimationFrame(tick)})}
- cancel(){if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;if(this.active){const {resolve,previous}=this.active;this.active=null;this.world=previous;this.draw();resolve({status:'cancelled',results:[]})}}
- dispose(){this.cancel();this.disposed=true;this.observer?.disconnect()}
+ roll(specs,options={}){
+  if(this.disposed)return Promise.reject(Error('Disposed'));
+  if(this.active)return Promise.reject(Error('Roll active'));
+  // Values are already authoritative. Reduced motion need not run physics.
+  if(this.reducedMotion||options.instant){try{return Promise.resolve({status:'settled',results:this.show(specs)})}catch(error){return Promise.reject(error)}}
+  let w;try{w=new DiceWorld(specs,{...dims(specs.length),surface:this.surface,...options})}catch(e){return Promise.reject(e)}
+  const previous=this.world;this.world=w;
+  return new Promise((resolve,reject)=>{
+   let prev=null,first=null;
+   const job={resolve,previous};this.active=job;
+   const fail=error=>{if(this.active===job)this.active=null;this.frame=0;reject(error)};
+   const tick=t=>{
+    if(this.active!==job||this.disposed)return;
+    try{
+     if(first===null)first=t;
+     // Do not let slow rendering extend a visual roll indefinitely.
+     if(t-first>=(w.duration+.5)*1000){this.active=null;this.frame=0;resolve({status:'settled',results:this.show(specs)});return}
+     if(prev!==null)w.advance(Math.min(Math.max(0,(t-prev)/1000),1/20));
+     prev=t;this.draw();
+     if(w.done){this.active=null;this.frame=0;resolve({status:'settled',results:w.result()})}
+     else this.frame=requestAnimationFrame(tick);
+    }catch(error){fail(error)}
+   };
+   try{this.frame=requestAnimationFrame(tick)}catch(error){fail(error)}
+  })
+ }
+ cancel(){
+  if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;
+  if(this.active){const {resolve,previous}=this.active;this.active=null;this.world=previous;
+   try{if(!this.disposed)this.draw()}catch{}finally{resolve({status:'cancelled',results:[]})}
+  }
+ }
+ dispose(){if(this.disposed)return;this.disposed=true;this.cancel();this.observer?.disconnect()}
 }
 export {DiceCanvas,DiceAudio,materials,trays};

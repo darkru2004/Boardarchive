@@ -791,7 +791,7 @@ function mountSprawl(self, container, ctx) {
       <div class="sr-modes">${['easy', 'normal', 'hard'].map(m => `<button class="sr-btn ${s.mode === m ? 'go' : ''}" data-mode="${m}"><b>${MODE_KO[m]}</b><small>${m === 'easy' ? '도로 감점 없음' : m === 'normal' ? '기본 규칙' : '블록은 가장 큰 덩어리 하나만'}</small></button>`).join('')}</div>
       <button class="sr-btn go wide" data-ui-role="button-primary" data-a="begin">시작</button>`, true);
   }
-  function begin() { started = true; closeOv(); drawTop(); drawMeter(); drawDeck(); snd('deal'); loop(true); }
+  function begin() { if(started)return;started = true; closeOv(); drawTop(); drawMeter(); drawDeck(); if(ctx.autosave)ctx.autosave(JSON.parse(JSON.stringify(s)));snd('deal'); loop(true); }
 
   // ----- 입력 -----
   function pickAnchor(cx, cy) {
@@ -813,7 +813,7 @@ function mountSprawl(self, container, ctx) {
   root.addEventListener('click', e => {
     if (dead || drag?.on || pan) return;
     const t = e.target;
-    const view=t.closest('[data-view]');
+    const view=t.closest('.sr-views button[data-view]');
     if(view){viewMode=view.dataset.view;root.dataset.view=viewMode;boardTools.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===view)));return;}
     const sayEl = t.closest('[data-say]');
     if (sayEl) { delete speech[+sayEl.dataset.say]; drawMates(); return; }

@@ -3,7 +3,7 @@
 // 사용자는 "약함" 표시를 달아 목록을 복사해 Claude에게 넘긴다(localStorage ba_fxlab_weak, v2는 ba_fxlab_weak_v2).
 // v1/v2 스위치: v1은 보존한 옛 엔진(fx1.js)으로 run, v2는 새 엔진(fx.js)으로 run2(없으면 run). v2only 장면은 v2에서만.
 import { h, toast } from './ui.js';
-import { makeFx, fxPrefs } from './fx.js';
+import { makeFx, fxPrefs, applyFxPreset } from './fx.js';
 import { SCENE_DOC } from './fxscenes.js';
 import { makeFx as makeFx1 } from './fx1.js';
 
@@ -248,6 +248,8 @@ export function fxControls(onChange = () => {}) {
   const lv = fxPrefs.level, spd = fxPrefs.speed;
   const seg = (label, items) => h('div', { class: 'row wrap fxc-row', style: 'gap:6px;align-items:center;margin:4px 0' }, h('small', { style: 'min-width:64px' }, label), ...items);
   const box = h('div', { class: 'fxc', id: 'fxControls' },
+    seg('간편 설정',[['저사양','low'],['표준','standard'],['고품질','high']].map(([label,id])=>h('button',{class:'btn small','data-preset':id,onclick:()=>{applyFxPreset(id);re()}},label))),
+    seg('대사 표시',[['느긋',.8],['보통',1],['빠름',1.3]].map(([label,v])=>h('button',{class:'btn small'+(fxPrefs.dialogueSpeed===v?' on':''),'data-dialogue-speed':v,onclick:()=>{fxPrefs.setVal('ba_dialogue_speed',v);re()}},label))),
     seg('연출 세기', ['끔', '줄임', '보통', '화려'].map((t, i) => h('button', { class: 'btn small' + (lv === i ? ' on' : ''), 'data-lv': i, onclick: () => { fxPrefs.setVal('ba_fxlv', i); re(); } }, t))),
     seg('연출 속도', [['느긋', 0.8], ['보통', 1], ['빠름', 1.3]].map(([t, v]) => h('button', { class: 'btn small' + (Math.abs(spd - v) < 0.01 ? ' on' : ''), 'data-spd': v, onclick: () => { fxPrefs.setVal('ba_fxspd', v); re(); } }, t))),
     seg('컷씬', [['항상', 'all'], ['처음만', 'first'], ['끔', 'off']].map(([t, v]) => h('button', { class: 'btn small' + (fxPrefs.cutscene === v ? ' on' : ''), 'data-cut': v, onclick: () => { fxPrefs.setVal('ba_cut', v); if (v !== 'first') fxPrefs.setVal('ba_cut_seen', '[]'); re(); } }, t))),

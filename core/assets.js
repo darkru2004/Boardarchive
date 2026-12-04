@@ -185,7 +185,7 @@ export async function exportCommonAssets(storage, ctx, { assetVersion } = {}) {
   const images = {};
   for (const { key, value } of await storage.all('portraits')) if (!key.startsWith('art:') && !key.startsWith('game:') && value && value.dataUrl) images[key] = imageOut(value);
   const f = await exportFonts(storage);
-  return { ...head('all', assetVersion), images, sound: await soundOut(storage, 'all'), ...(Object.keys(f.fonts || {}).length ? { fonts: f } : {}) };
+  return { ...head('all', assetVersion), images, sound: await soundOut(storage, 'all'), ...(Object.keys(f.fonts || {}).length || Object.keys(f.prefs || {}).length ? { fonts: f } : {}) };
 }
 
 // ---------- 어떤 파일이든 하나의 입구 ----------

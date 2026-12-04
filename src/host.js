@@ -17,8 +17,10 @@ import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core
 
 // 이어하기(자동 저장) 슬롯 이름. meta.autosave가 있는 게임만 쓴다. 판이 끝나면 지운다.
 export const AUTO_SLOT = 'auto';
+// Presentation lifetimes are separate from the rule engine and network session.
+function disposePresentation(ctx){for(const item of [ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
 import { activeOnly } from '../core/characters.js';
-import { makeDialogue, loadDialoguePack } from '../core/dialogue.js';
+import { makeDialogue, loadDialoguePack, dialogueReadMs } from '../core/dialogue.js';
 import { h, avatar, modal, toast, dieSvg, ornament, bubbles } from './ui.js';
 import { makeFx, fxPrefs } from './fx.js';
 import { makeBgm, bgmPrefs } from './bgm.js';
@@ -40,13 +42,17 @@ export async function unlockNew(app) {
 function trackedAvatar(app,players,seat,size){
   const p=players[seat];
   const node=p?.characterId?avatar(app,p.characterId,size):avatar(app,null,size,p?.human?null:p);
-  node.dataset.baSeat=String(seat);node.dataset.baSize=String(size??44);if(p?.takeover){node.title=p.name+' · 대타 AI';node.setAttribute('aria-label',node.title);}
+  node.dataset.baSeat=String(seat);node.dataset.baSize=String(size??44);node.dataset.baTakeover=p?.takeover?'1':'0';if(p?.takeover){node.title=p.name+' · 대타 AI';node.setAttribute('aria-label',node.title);}
   return node;
 }
 function refreshPortraits(app,players,root,seat){
   for(const node of root.querySelectorAll('[data-ba-seat="'+seat+'"]')){
     const size=node.dataset.baSize==='css'?'css':Number(node.dataset.baSize)||44;
-    node.replaceWith(trackedAvatar(app,players,seat,size));
+    const fresh=trackedAvatar(app,players,seat,size);
+    node.style.setProperty('--c',fresh.style.getPropertyValue('--c'));node.style.backgroundImage=fresh.style.backgroundImage;
+    node.textContent=fresh.textContent;
+    for(const key of ['title','aria-label']){if(fresh.hasAttribute(key))node.setAttribute(key,fresh.getAttribute(key));else if(node.dataset.baTakeover==='1')node.removeAttribute(key)}
+    node.dataset.baTakeover=players[seat]?.takeover?'1':'0';
   }
 }
 export const hasRemote = seats => Array.isArray(seats) && seats.some(s => s.remote);
@@ -78,7 +84,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     players: players.map(p => ({ seat: p.seat, name: p.human ? '방장' : p.name, color: p.human ? REMOTE_COLOR : p.color, initial: p.human ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
-  let instance = null, finished = false, confirmExit = false, numbers=null, numberMotion=null;
+  let instance = null, finished = false, leaving=false, confirmExit = false, numbers=null, numberMotion=null;
   const replacements=netHost?createTakeoverManager({players,seats,characters:app.characters,gameId:entry.id,rng:makeRng()}):null;
   const reconnectJobs=new Map(),reconnectSeen=new Map();
   const onlineRoom=net?.onlineRoom||null;let onlineOff=()=>{},onlineStatusOff=()=>{};
@@ -113,7 +119,8 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
 
   const bgm = makeBgm(app, entry.id);
   loadScope(app, entry.id).catch(() => {});   // 이 게임의 소리 파일을 미리 풀어 둔다(공용은 앱 시작 때 풀어 둠)
-  const leave = () => { stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { numberMotion?.dispose(); numbers?.dispose(); } document.body.classList.remove('playing'); return app.goHome(); };
+  const cleanup = () => { if(leaving)return;leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
+  const leave=()=>{cleanup();return app.goHome()};
 
   let strings = {}; try { strings = await loadText(app.storage, entry.id); } catch { /* 없으면 대체 문장 */ }
   const dialoguePack = await loadDialoguePack(entry, app.characters.map(c => c.id));
@@ -124,7 +131,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     players,
     delay: ms => (app.fast ? 5 : ms),         // 자동 테스트(?fast=1)에서만 빠르게
     // 대사를 읽을 시간: 글자 수에 비례(짧은 대사 약 3.5초, 긴 대사 최대 7.5초). 진행 속도와는 별개.
-    readMs: text => (app.fast ? 5 : Math.min(7500, Math.max(3500, 2200 + String(text || '').length * 95))),
+    readMs: text => dialogueReadMs(text,{fast:app.fast,speed:fxPrefs.dialogueSpeed}),
     theme: entry.theme || null,               // games/index.json의 theme (포인트 색 등)
     kit: { dieSvg, ornament, bubbles },
     bgm,                                      // BGM 재생기(실행기가 알아서 틀어 주므로 게임은 보통 쓰지 않는다)
@@ -153,10 +160,12 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
       if(cup)rec.clubCup={rule:cup.rule,season:cup.season,round:cup.round};
       await saveRecord(app.storage, rec);
       const fresh = await unlockNew(app);
+      if(leaving)return;
       { const me = rec.players.find(p => p.human), won = rec.mode === 'coop' ? rec.outcome === 'win' : !!me && me.rank === 1; bgm.play(won ? 'win' : 'lose').catch(() => {}); }   // 승리·패배 곡이 있으면 한 번 들려준다(없으면 BGM 그대로)
       showResult(app, entry, seats, rec, fresh, { again: async () => { await leave(); if(cup)location.hash='#/records/club-league';else app.startSetup(entry, seats.length); }, home: leave });
     }
   };
+  app.activeGameCleanup?.();app.activeGameCleanup=cleanup;
   app.view.replaceChildren(root);
   document.body.classList.add('playing');
   if (entry.wide) document.body.classList.add('wide');            // games/index.json의 wide:true — 앱 폭 제한(600px)을 풀고 화면 전체를 쓴다
@@ -173,10 +182,11 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   }
   applySkins(app, entry.id, gameRoot);   // 사용자 UI 틀(없으면 기본)
   await applyFonts(app, entry.id, gameRoot);   // 사용자가 고른 폰트(없으면 기본)
+  if(leaving||app.activeGameCleanup!==cleanup)return;
   ctx.ui = createUiKit(app, entry.id, gameRoot);
   ctx.numbers = numbers = createNumberKit(app, entry.id);
   ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
-  try { instance = mod.mount(gameRoot, ctx); } catch (error) { numberMotion.dispose(); numbers.dispose(); throw error; }
+  try { instance = mod.mount(gameRoot, ctx); } catch (error) { leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;stopReconnect();bgm.destroy();netHost?.close('mount-failed');if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close()}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has && !entry.immersive) { bgmBtn.hidden = false; bgmBtn.textContent = bgmPrefs.on ? '♪ 켜짐' : '♪ 꺼짐'; } }).catch(() => {});
   if(!mod.meta.managesBgm) bgm.play('main').catch(() => {});   // 'main' 칸에 파일이 있을 때만 반복 재생
 }
@@ -213,19 +223,20 @@ export async function launchGuestGame(app, entry, session, link = null) {
   const players = guestPlayers(session.start);
   const root = h('div', {}), gameRoot = h('div', {});
   let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null, numbers=null, numberMotion=null;
-  const leave = () => { done = true;reconnectCtl?.abort();guestMenu?.remove(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { numberMotion?.dispose(); numbers?.dispose(); } document.body.classList.remove('playing'); return app.goHome(); };
+  const cleanup = () => { if(done)return;done = true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.remove(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
+  const leave=()=>{cleanup();return app.goHome()};
   const exitBtn = h('button', { class: 'btn small', onclick: () => {
     if (!confirmExit) { confirmExit = true; exitBtn.textContent = '정말 나갈까요?'; setTimeout(() => { confirmExit = false; exitBtn.textContent = '나가기'; }, 3000); return; }
     leave();
   } }, '나가기');
   root.append(h('div', { class: 'gamebar' }, h('div', { class: 'brand', style: 'font-size:28px' }, entry.name.replace(/\s*\(.*\)\s*$/, ''), h('small', {}, `${players.length}인 · ${link?.transport==='online'?'온라인':'로컬'} 참가자`)), h('div', { class: 'row', style: 'gap:6px' }, exitBtn)), gameRoot);
   const ctx = guestCtx({
-    session, entry, players, fast: app.fast,
+    session, entry, players, fast: app.fast,dialogueSpeed:fxPrefs.dialogueSpeed,
     fx: makeFx({ fast: app.fast, game: entry.id }),
     avatar: (seat, size) => trackedAvatar(app,players,seat,size),
     art: group => artList(app, entry.id, group),
     artAt: group => artSlots(app, entry.id, group),
-    onFinish: result => showGuestResult(app, entry, players, result, leave)
+    onFinish: result => {if(!done)showGuestResult(app, entry, players, result, leave)}
   });
   ctx.immersive = !!entry.immersive;
   session.on('takeover',info=>{if(done)return;applyGuestTakeover(players,info);refreshPortraits(app,players,gameRoot,info.seat);toast((info.originalName||'손님')+' 연결 끊김 · '+info.name+' 대타 참전');});
@@ -248,7 +259,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
         ctl.signal.addEventListener('abort',abort,{once:true});if(ctl.signal.aborted)abort();else check();
       });
       if(done||ctl.signal.aborted)throw Error('취소했어요.');
-      done=true;session.close('reconnect');try{link?.close();}catch{}instance?.destroy?.();guestMenu?.remove();
+      done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;session.close('reconnect');try{link?.close();}catch{}try{instance?.destroy?.();}finally{disposePresentation(ctx);guestMenu?.remove();}
       document.body.classList.remove('playing','wide','immersive');
       await launchGuestGame(app,entry,fresh,newLink);
       toast('원래 좌석으로 복귀했어요.');
@@ -260,6 +271,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
   if(session.lost)showLost('closed');
   session.on('end', () => { ctx._ended = true;reconnectBtn.hidden=true;reconnectCtl?.abort(); });
   loadScope(app, entry.id).catch(() => {});
+  app.activeGameCleanup?.();app.activeGameCleanup=cleanup;
   app.view.replaceChildren(root);
   document.body.classList.add('playing');
   if (entry.wide) document.body.classList.add('wide');
@@ -271,10 +283,11 @@ export async function launchGuestGame(app, entry, session, link = null) {
   }
   applySkins(app, entry.id, gameRoot);
   await applyFonts(app, entry.id, gameRoot);
+  if(done||app.activeGameCleanup!==cleanup)return;
   ctx.ui = createUiKit(app, entry.id, gameRoot);
   ctx.numbers = numbers = createNumberKit(app, entry.id);
   ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
-  try { instance = mod.mount(gameRoot, ctx); } catch (error) { numberMotion.dispose(); numbers.dispose(); throw error; }
+  try { instance = mod.mount(gameRoot, ctx); } catch (error) { done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.remove();try{session.close('mount-failed')}catch{}try{link?.close()}catch{}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   return instance;
 }
 

@@ -1,0 +1,64 @@
+name: Archive reset regression
+on:
+  push:
+    branches: ['maintenance/reset-stage2-presentation']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Native module and rules regression
+        run: node --experimental-default-type=module --test tests/*.test.mjs tests/*.rules.mjs
+      - name: Generate production build manifest
+        if: always()
+        run: |
+          node tools/build.mjs
+          cat precache.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-precache
+          path: precache.json
+  browser:
+    name: browser / ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [base, nothanks, loveletter, kingdomino, splendor, regicide, sprawlopolis, records, home, independent]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser harness
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/google-chrome ]; then sudo ln -s "$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')" /usr/bin/google-chrome; fi
+      - name: Browser regression
+        if: matrix.shard != 'independent'
+        env:
+          BT_DEBUG: '1'
+          BT_SHARD: ${{ matrix.shard }}
+          SHOTS: /tmp/archive-shots
+        run: python tests/browser.test.py
+      - name: Independent engine smoke tests
+        if: matrix.shard == 'independent'
+        run: python tests/independent-engine.browser.py
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-${{ matrix.shard }}-screenshots
+          path: /tmp/archive-shots
+          if-no-files-found: ignore
+          retention-days: 3

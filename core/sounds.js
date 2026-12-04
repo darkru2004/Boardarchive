@@ -222,3 +222,26 @@ export async function importSoundFiles(storage, files, ctx) {
   }
   return { added, failed };
 }
+
+// Decoded game audio is a transient resource, never a second asset store.
+// Common audio is pinned; game scopes use LRU. In-flight stale loads cannot win.
+export function createSoundScopeCache(limit=3){
+ const entries=new Map(),pending=new Map();
+ function forget(scope){entries.delete(scope);pending.delete(scope)}
+ function load(scope,decode){
+  if(entries.has(scope)){const value=entries.get(scope);entries.delete(scope);entries.set(scope,value);return Promise.resolve(value)}
+  if(pending.has(scope))return pending.get(scope);
+  let job;
+  const valid=()=>pending.get(scope)===job;
+  job=Promise.resolve().then(()=>valid()?decode(valid):null).then(value=>{
+   if(!valid())return null;
+   entries.set(scope,value);
+   const games=[...entries.keys()].filter(k=>k!=='all');
+   while(games.length>limit)entries.delete(games.shift());
+   return value;
+  }).finally(()=>{if(valid())pending.delete(scope)});
+  pending.set(scope,job);return job;
+ }
+ const clear=()=>{entries.clear();pending.clear()};
+ return {entries,load,forget,clear};
+}

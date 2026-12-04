@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-const load=async name=>import('data:text/javascript;base64,'+Buffer.from(await readFile(new URL('../src/'+name,import.meta.url),'utf8')).toString('base64'));
-const motion=await load('number-motion.js'),kit=await load('number-kit.js');
+import * as motion from '../src/number-motion.js';
+import * as kit from '../src/number-kit.js';
 class N{constructor(){this.children=[];this.parentNode=null;this.isConnected=true;this.attrs={};this.style={setProperty(k,v){this[k]=v},removeProperty(k){delete this[k]}};this._text='';}setAttribute(k,v){this.attrs[k]=v}removeAttribute(k){delete this.attrs[k]}set textContent(v){this.replaceChildren();this._text=String(v)}get textContent(){return this._text+this.children.map(x=>x.textContent).join('')}append(...nodes){for(let x of nodes){if(x.parentNode)x.parentNode.children=x.parentNode.children.filter(y=>y!==x);x.parentNode=this;this.children.push(x)}}replaceChildren(...nodes){for(const x of this.children)x.parentNode=null;this.children=[];this._text='';this.append(...nodes)}getBoundingClientRect(){return{left:0,top:0,width:20,height:20}}}
 let t=0,seq=0,q=new Map(),n=0;const check=(v,m)=>{assert.ok(v,m);n++};const doc={createElement:()=>new N(),createTextNode(v){let x=new N();x.textContent=v;return x;},addEventListener(){},removeEventListener(){}};
 const nk=kit.createNumberKit({portraits:new Map()},'flip7',{document:doc,ImageClass:null});const m=motion.createNumberMotion(nk,{document:doc,request:f=>{q.set(++seq,f);return seq},cancel:i=>q.delete(i),now:()=>t});

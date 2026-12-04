@@ -29,6 +29,7 @@ export const fxPrefs = {
   get sound() { return LS('ba_sfx') !== '0'; },
   get haptic() { return LS('ba_haptic') !== '0'; },
   get speed() { const v = +LS('ba_fxspd'); return v > 0.3 && v < 3 ? v : 1; },
+  get dialogueSpeed(){const v=+LS('ba_dialogue_speed');return v===1.3||v===.8?v:1;},
   get screenShake() { return LS('ba_shake') !== '0'; },
   get voice() { return LS('ba_voice') !== '0'; },
   get voiceVol() { const v = LS('ba_voicevol'); return v == null ? 0.9 : Math.max(0, Math.min(1, (+v || 0) / 100)); },
@@ -38,6 +39,8 @@ export const fxPrefs = {
   setVal(k, v) { try { localStorage.setItem(k, String(v)); } catch {} if (k === 'ba_sfxvol') applyVolume(); if (k === 'ba_voicevol' && SoundHook.voiceChanged) SoundHook.voiceChanged(); }
 };
 
+export const FX_PRESETS=Object.freeze({low:{level:1,speed:1.3,shake:false,cut:'off'},standard:{level:2,speed:1,shake:true,cut:'first'},high:{level:3,speed:1,shake:true,cut:'all'}});
+export function applyFxPreset(id,prefs=fxPrefs){const p=FX_PRESETS[id];if(!p)return false;prefs.set('ba_fx',true);prefs.setVal('ba_fxlv',p.level);prefs.setVal('ba_fxspd',p.speed);prefs.set('ba_shake',p.shake);prefs.setVal('ba_cut',p.cut);return true}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -60,7 +63,7 @@ const EASE = {
 
 // ---------- 소리: 파일 없이 합성 (WebAudio) ----------
 // 바로 소리(dry) + 울림(reverb) 두 갈래 → 압축기 → 스피커. 재생할 때마다 음 높이를 살짝 바꿔 같은 소리 반복 느낌을 줄인다.
-export const SoundHook = { play: null, say: null, voiceChanged: null };   // 소리 파일 재생기(src/sounds.js)가 채워 넣는다. 비어 있으면 합성음만.
+export const SoundHook = { play: null, say: null, voiceChanged: null, stopVoice:null };   // 소리 파일 재생기(src/sounds.js)가 채워 넣는다. 비어 있으면 합성음만.
 let comp = null, AC = null, master = null, dry = null, verb = null, noiseBuf = null, PITCH = 1;
 function audio() {
   if (AC) return AC;
@@ -225,7 +228,8 @@ function tick(now) {
   const frozen = now < frozenUntil;
   let alive = 0;
   for (const s of SYSTEMS) {
-    if (!s.cv.isConnected) { SYSTEMS.delete(s); continue; }
+    if (!s.cv.isConnected || !s.ctx) { SYSTEMS.delete(s); continue; }
+    if(!s.parts.length)continue;
     const r = s.layer.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
     const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
     if (s.cv.width !== W || s.cv.height !== H) { s.cv.width = W; s.cv.height = H; }
@@ -388,7 +392,17 @@ function gyroOn() {
 // ---------- 엔진 ----------
 export function makeFx({ fast = false, game = null } = {}) {
   const reduced = () => typeof window !== 'undefined' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const off = () => fast || !fxPrefs.motion || reduced();
+  let disposed=false;
+  const off = () => disposed || fast || !fxPrefs.motion || reduced();
+  const waits=new Set(),timers=new Set(),cleanups=new Set(),ownedSystems=new Set(),layers=new Set(),locks=new Set(),materials=new Map(),cuts=new Set();
+  const scopes=new WeakMap();
+  const wait=ms=>disposed?Promise.resolve():new Promise(resolve=>{let id;const done=()=>{clearTimeout(id);waits.delete(done);resolve()};waits.add(done);id=setTimeout(done,Math.max(0,ms))});
+  const later=(fn,ms)=>{if(disposed)return;const id=setTimeout(()=>{timers.delete(id);if(!disposed)fn()},ms);timers.add(id)};
+  const safe=fn=>{try{fn()}catch{}};
+  function clearParticles(){for(const s of ownedSystems){s.parts.length=0;safe(()=>s.ctx?.clearRect(0,0,s.cv.width,s.cv.height));}}
+  function unlockAll(){for(const node of locks)node.remove();locks.clear();}
+  function dispose(){if(disposed)return;disposed=true;safe(()=>SoundHook.stopVoice?.(game));for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
+  function scopeFor(el){if(disposed)return NOFX;if(!el)return build(null);let api=scopes.get(el);if(!api){api=build(el);scopes.set(el,api)}return api;}
   const LV = () => (off() ? 0 : fxPrefs.level);
   const D = ms => ms / fxPrefs.speed;
   const RUNNING = new Set();
@@ -405,15 +419,15 @@ export function makeFx({ fast = false, game = null } = {}) {
     let layer = null, sys = null;
     const getLayer = () => {
       ensureCss();
-      const host = scopeEl && scopeEl.isConnected ? scopeEl : document.body;
-      if (!layer || !layer.isConnected || layer.parentNode !== host) { layer = document.createElement('div'); layer.className = 'fx-layer'; host.append(layer); sys = null; }
+      const host = scopeEl || document.body;
+      if (!layer || layer.parentNode !== host) { if(layer){layers.delete(layer);layer.remove()} if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys)} layer = document.createElement('div'); layer.className = 'fx-layer'; host.append(layer); layers.add(layer);sys = null; }
       return layer;
     };
-    const parts = () => { getLayer(); if (!sys || !sys.cv.isConnected) sys = makeSystem(layer); return sys; };
+    const parts = () => { getLayer(); if (!sys || sys.cv.parentNode!==layer){if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys)}sys=makeSystem(layer);ownedSystems.add(sys)} return sys; };
     let cutSys = null;   // 컷씬 중에는 입자를 어두운 막 위(컷씬 전용 캔버스)에 그린다
-    const emit = list => { if (!list.length) return; const s = cutSys && cutSys.cv.isConnected ? cutSys : parts(); s.parts.push(...list); kick(); };
+    const emit = list => { if (off() || !list.length) return; const s = cutSys && cutSys.cv.isConnected ? cutSys : parts(); s.parts.push(...list); kick(); };
     const colors = (c, def) => (Array.isArray(c) ? c : c ? [c] : def).map(hex);
-    const lifeWait = sec => sleep(D(sec * 1000));
+    const lifeWait = sec => wait(D(sec * 1000));
     // WebGL 캔버스(이 게임판 전용, 처음 쓸 때 만든다). 세기 '화려'(3)에서만 쓴다.
     const getGL = () => {
       if (GL_BROKEN || LV() < 3) return null;
@@ -435,6 +449,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       if (off() || LV() < 2 || !el.animate) return () => {};
       const old = MATS.get(el);
       if (old && old.ov.isConnected) { old.set({ tilt, kind, lift, gyro }); return old.detach; }
+      if(old)old.detach();
       ensureCss();
       const pos0 = el.style.position; if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
       const ov = document.createElement('div'); ov.className = 'fx-mat'; el.append(ov);
@@ -457,14 +472,16 @@ export function makeFx({ fast = false, game = null } = {}) {
       el.addEventListener('pointermove', onMove, { passive: true }); el.addEventListener('pointerdown', onMove, { passive: true });
       el.addEventListener('pointerleave', onLeave); el.addEventListener('pointerup', onUp); el.addEventListener('pointercancel', onLeave);
       const set = o => { cfg = { ...o }; ov.dataset.k = cfg.kind; if (cfg.gyro) { gyroOn(); GYRO.subs.add(onGyro); } else if (GYRO) GYRO.subs.delete(onGyro); apply(); };
+      let detached=false;
       const detach = () => {
+        if(detached)return;detached=true;materials.delete(el);
         if (raf) cancelAnimationFrame(raf); raf = 0; try { a && a.cancel(); } catch {}
         el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerdown', onMove);
         el.removeEventListener('pointerleave', onLeave); el.removeEventListener('pointerup', onUp); el.removeEventListener('pointercancel', onLeave);
         if (GYRO) GYRO.subs.delete(onGyro); ov.remove(); el.style.position = pos0; MATS.delete(el);
       };
       set({ tilt, kind, lift, gyro });
-      MATS.set(el, { ov, set, detach });
+      MATS.set(el, { ov, set, detach });materials.set(el,detach);
       return detach;
     }
 
@@ -472,13 +489,15 @@ export function makeFx({ fast = false, game = null } = {}) {
       get on() { return !off(); },
       get level() { return LV(); },
       get speed() { return fxPrefs.speed; },
-      scope: el => build(el),
+      scope: scopeFor,
+      dispose,
 
       // ── 날리기 v2 ──
       async fly({ from, to, node, size = null, dur = 430, arc = 0.22, spin = 0, scale = 1, fromScale = 1, delay = 0, fade = false, keep = 0, hide = 'auto', trail, flip = false, land = true } = {}) {
         if (off()) return;
         const a = rectOf(from), b = rectOf(to); if (!a || !b) return;
-        if (delay) await sleep(D(delay));
+        if (delay) await wait(D(delay));
+        if(off())return;
         const lv = LV();
         const mk = n => {
           let g;
@@ -499,6 +518,8 @@ export function makeFx({ fast = false, game = null } = {}) {
         const sw = src.w * scale, sh = src.h * scale;
         const hideTo = hide === true || (hide === 'auto' && isEl(to) && !fade && b.w / sw > 0.7 && b.w / sw < 1.45 && b.h / sh > 0.7 && b.h / sh < 1.45);
         if (hideTo) hideEl(to);
+        const cleanup=()=>{g.remove();face?.remove();if(hideTo)showEl(to);cleanups.delete(cleanup)};cleanups.add(cleanup);
+        try{
         const x0 = a.cx - src.w / 2, y0 = a.cy - src.h / 2, x1 = b.cx - src.w / 2, y1 = b.cy - src.h / 2;
         const dist = Math.hypot(x1 - x0, y1 - y0), lift = Math.max(26, dist * arc);
         const ease = lv >= 2 ? EASE.throw : EASE.inOut;
@@ -526,7 +547,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         if (tc) {
           const t0 = performance.now(), base = Math.max(3, Math.min(src.w, src.h) * scale * 0.16);
           const step = () => {
-            if (!g.isConnected) return; const t = (performance.now() - t0) / T; if (t >= 0.96) return;
+            if (off() || !g.isConnected) return; const t = (performance.now() - t0) / T; if (t >= 0.96) return;
             if (performance.now() >= frozenUntil) {
               const q = pos(clamp(t, 0, 1)), cx = q.x + src.w / 2, cy = q.y + src.h / 2;
               emit([P({ x: cx + rnd(-4, 4), y: cy + rnd(-4, 4), size: base * (0.9 + q.h), size2: 0, life: 0.32, alpha: 0.55, color: tc, drag: 4 })]);
@@ -536,9 +557,9 @@ export function makeFx({ fast = false, game = null } = {}) {
           requestAnimationFrame(step);
         }
         try { await Promise.all(runs.map(r => r.finished)); } catch {}
-        if (keep) await sleep(D(keep));
-        g.remove(); if (face) face.remove();
-        if (hideTo) showEl(to);
+        if (keep) await wait(D(keep));
+        }finally{if(cleanups.has(cleanup))cleanup()}
+        if(off())return;
         // 도착: 자리가 살짝 눌렸다 펴지고, 화려 단계에서는 먼지가 인다
         if (land && isEl(to) && !fade) {
           anim(to, [{ transform: 'scale(1.06,.93)' }, { transform: 'scale(.98,1.02)', offset: 0.5 }, { transform: 'scale(1,1)' }], { duration: 170, easing: 'ease-out' });
@@ -568,7 +589,7 @@ export function makeFx({ fast = false, game = null } = {}) {
           { transform: `scale(${1 - 0.04 * power},${1 + 0.05 * power})`, offset: 0.66 },
           { transform: 'scale(1.01,.995)', offset: 0.84 }, { transform: 'scale(1)', offset: 1 }
         ], { duration: 340, easing: 'cubic-bezier(.55,0,.6,1)' });
-        setTimeout(() => {
+        later(() => {
           if (off()) return;
           if (lv >= 2) { api.dust(el, { power }); api.ring(el, { color: '#ffffff', power: 0.7 * power }); }
           if (lv >= 3) api.shakeScreen(2.5 * power, 160);
@@ -589,7 +610,7 @@ export function makeFx({ fast = false, game = null } = {}) {
           { transform: 'perspective(700px) translateY(0) rotateY(5deg) scale(.98)', offset: 0.8 },
           { transform: 'perspective(700px) rotateY(0) scale(1)', offset: 1 }
         ], { duration: 480, easing: 'cubic-bezier(.2,.7,.3,1)' });
-        if (LV() >= 2) setTimeout(() => api.glint(el), D(260));
+        if (LV() >= 2) later(() => api.glint(el), D(260));
         return p;
       },
       glow(el, color = '#ffd76a') {   // 두 번 맥박치는 테두리 빛 + 바깥 고리
@@ -675,10 +696,10 @@ export function makeFx({ fast = false, game = null } = {}) {
       },
       hitstop(ms = 70) {   // 맞는 순간 모든 움직임이 잠깐 멈춤 (타격감의 핵심)
         if (off() || LV() < 2) return Promise.resolve();
-        const all = document.getAnimations ? document.getAnimations().filter(a => a.playState === 'running') : [];
+        const all = [...RUNNING].filter(a=>a.playState==='running');
         all.forEach(a => { try { a.pause(); } catch {} });
         frozenUntil = performance.now() + ms;
-        return sleep(ms).then(() => all.forEach(a => { try { a.play(); } catch {} }));
+        return wait(ms).then(()=>{if(!disposed)all.forEach(a=>{if(a.playState==='paused')safe(()=>a.play())})});
       },
       flash(color = '#ffffff', strength = 0.5, dur = 260) {   // 화면 번쩍
         if (off() || LV() < 2) return Promise.resolve();
@@ -687,7 +708,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       },
       // 숫자 굴러 올라가기: 요소 안의 첫 숫자 글자만 바꾼다(옆의 다른 글자는 그대로)
       countTo(el, to, { from = null, dur = 650, color = null } = {}) {
-        if (!el) return Promise.resolve();
+        if (disposed || !el) return Promise.resolve();
         const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let tn = null;
         while (walk.nextNode()) if (/-?\d/.test(walk.currentNode.data)) { tn = walk.currentNode; break; }
         if (!tn) return Promise.resolve();
@@ -698,13 +719,16 @@ export function makeFx({ fast = false, game = null } = {}) {
         const c = color || (up ? '#7dff9a' : '#ff6b5e');
         anim(el, [{ color: c, textShadow: `0 0 12px ${c}` }, { color: c, offset: 0.8 }, {}], { duration: dur + 300, composite: 'replace' });
         return new Promise(res => {
-          let last = start;
+          let last = start,frame=0,done=false;
+          const finish=(commit)=>{if(done)return;done=true;if(frame)cancelAnimationFrame(frame);cleanups.delete(cancel);if(commit)set(to);res()};
+          const cancel=()=>finish(false);cleanups.add(cancel);
           const step = () => {
+            if(disposed||!el.isConnected){finish(false);return}
             const t = clamp((performance.now() - t0) / T, 0, 1), v = Math.round(start + (to - start) * EASE.out(t));
             if (v !== last) { set(v); last = v; if (LV() >= 2) anim(el, [{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 120, composite: 'replace' }); }
-            if (t < 1) requestAnimationFrame(step); else { set(to); api.pop(el, 1.3); res(); }
+            if (t < 1) frame=requestAnimationFrame(step); else { finish(true);api.pop(el,1.3); }
           };
-          requestAnimationFrame(step);
+          frame=requestAnimationFrame(step);
         });
       },
       banner(text, { sub = '', color = '#ffe9a8', hold = 650 } = {}) {   // 가운데를 가로지르는 띠 ("내 턴", "라운드 2")
@@ -739,6 +763,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       // 순서 잇기: 함수는 실행하고(돌려준 Promise를 기다림), 숫자는 그만큼 기다린다. 배열 안 배열은 동시에.
       async seq(steps) {
         for (const s of steps) {
+          if(disposed)break;
           if (typeof s === 'number') await api.wait(s);
           else if (Array.isArray(s)) await Promise.all(s.map(f => (typeof f === 'function' ? f() : null)));
           else if (typeof s === 'function') await s();
@@ -746,19 +771,22 @@ export function makeFx({ fast = false, game = null } = {}) {
       },
       skip() {   // 진행 중인 연출을 바로 끝 모습으로
         for (const a of [...RUNNING]) { try { a.finish(); } catch { try { a.cancel(); } catch {} } }
-        for (const s of SYSTEMS) s.parts.length = 0;
+        clearParticles();unlockAll();
+        for(const f of [...waits])safe(f);
+        if(GLC&&layers.has(GLC.layer)){GLC.fx.length=0;GLC.cv.style.display='none'}
         frozenUntil = 0;
       },
       lock() {   // 연출 중 입력을 막는다. 화면을 누르면 건너뛴다. 돌려받은 함수를 부르면 풀린다.
         if (off()) return () => {};
         const L = getLayer(), d = document.createElement('div'); d.className = 'fx-lock';
         d.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); api.skip(); }, { capture: true });
-        L.append(d); return () => d.remove();
+        L.append(d);locks.add(d);return ()=>{locks.delete(d);d.remove()};
       },
 
       // ── 4단계: 장면 묶음 · 재질 · WebGL ──
       // 공용 장면 실행. 모르는 이름이면 false. 장면 안에서 오류가 나도 게임으로 던지지 않는다.
       play(name, o = {}) {
+        if(disposed)return Promise.resolve(false);
         const key = SCENE_ALIAS[name] || name, sc = SCENES[key];
         if (!sc) { if (!WARNED.has(name)) { WARNED.add(name); console.warn('fx.play: 모르는 장면 이름', name, '— 쓸 수 있는 이름:', SCENE_NAMES.join(' ')); } return Promise.resolve(false); }
         let p; try { p = sc(api, o || {}); } catch (e) { console.warn('fx.play', key, e); return Promise.resolve(false); }
@@ -772,6 +800,8 @@ export function makeFx({ fast = false, game = null } = {}) {
       //   여러 장(배열·NodeList)도 된다. 돌려받은 함수를 부르면 뗀다. 같은 카드에 다시 부르면 설정만 바뀐다.
       //   게임이 카드를 다시 그리면(새 요소) 다시 붙인다. 세기 '줄임' 이하·움직임 끔이면 아무것도 안 함.
       material(target, o = {}) {
+        for(const [el,detach] of materials)if(!el.isConnected)detach();
+        if(disposed)return ()=>{};
         const els = isEl(target) ? [target] : [...(target || [])].filter(isEl);
         const offs = els.map(el => attachMat(el, o)); return () => offs.forEach(f => f());
       },
@@ -794,7 +824,7 @@ export function makeFx({ fast = false, game = null } = {}) {
 
       // ── 소리·진동 ──
       sfx(name, { pitch = null } = {}) {
-        if (fast || !fxPrefs.sound) return;
+        if (disposed || fast || !fxPrefs.sound) return;
         let fn = SOUNDS[name], base = 1;
         if (SoundHook.play) {   // 사용자 소리 파일이 있으면 그것을, 칸이 합성음을 지정했으면 그 합성음을
           let r = null; try { r = SoundHook.play(game, name, pitch); } catch { r = null; }
@@ -804,14 +834,14 @@ export function makeFx({ fast = false, game = null } = {}) {
         if (!fn && SYNTH_ALIAS[name]) { fn = SOUNDS[SYNTH_ALIAS[name][0]]; base = SYNTH_ALIAS[name][1]; }
         if (!fn) return;
         try {
-          const a = audio(); if (!a) return; if (a.state === 'suspended') a.resume();
+          const a = audio(); if (!a) return; if (a.state === 'suspended') a.resume().catch(()=>{});
           PITCH = (pitch ?? rnd(0.95, 1.05)) * base; fn(a.currentTime + 0.005); PITCH = 1;
         } catch { PITCH = 1; }
       },
       // 목소리: 재생이 끝나면 풀리는 Promise. 파일이 없거나 목소리를 껐으면 바로 풀린다. {line}은 자막용 대사.
-      say(id, opts) { if (fast || !SoundHook.say) return Promise.resolve({ line: null }); try { return SoundHook.say(game, id, opts); } catch { return Promise.resolve({ line: null }); } },
-      buzz(ms = 12) { if (fast || !fxPrefs.haptic) return; try { navigator.vibrate && navigator.vibrate(ms); } catch {} },
-      wait: ms => (off() ? Promise.resolve() : sleep(D(ms))),
+      say(id, opts) { if (disposed || fast || !SoundHook.say) return Promise.resolve({ line: null }); try { return Promise.resolve(SoundHook.say(game,id,opts)).catch(()=>({line:null,played:false})); } catch { return Promise.resolve({ line: null }); } },
+      buzz(ms = 12) { if (disposed || fast || !fxPrefs.haptic) return; try { navigator.vibrate && navigator.vibrate(ms); } catch {} },
+      wait: ms => (off() ? Promise.resolve() : wait(D(ms))),
       rect: rectOf,
       union(els) {
         const rs = [...els].map(rectOf).filter(r => r && r.w); if (!rs.length) return null;
@@ -826,7 +856,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       if (sound) { api.sfx('cut.impact'); api.buzz(40); }
       const amt = o.amount != null && o.amount !== '' ? String(o.amount) : null;
       tgs.forEach(t => { api.ring(t, { color: st.c[0], power: 1.4 }); api.burst(t, { color: st.c, n: 14, spread: 70 }); if (amt) api.float(t, amt, { size: 30 }); });
-      return sleep(D(450));
+      return wait(D(450));
     };
 
     async function playCut(o) {
@@ -844,7 +874,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       ov.append(bg, lines);
       // 이 막 위에 그리는 캔버스 (입자가 어두운 배경에 가리지 않게)
       const cv = document.createElement('canvas'); cv.className = 'fx-canvas'; ov.append(cv);
-      const mySys = { cv, ctx: cv.getContext('2d'), parts: [], layer: L }; SYSTEMS.add(mySys);
+      const mySys = { cv, ctx: cv.getContext('2d'), parts: [], layer: L }; SYSTEMS.add(mySys);ownedSystems.add(mySys);
 
       // 주인공 카드
       const src = isEl(o.card) && o.card.isConnected ? o.card : null, sr = src ? rectOf(src) : null;
@@ -883,7 +913,8 @@ export function makeFx({ fast = false, game = null } = {}) {
       let skipped = false, skipRes; const skipP = new Promise(r => { skipRes = r; });
       const doSkip = e => { if (e) { e.preventDefault(); e.stopPropagation(); } if (skipped) return; skipped = true; skipRes(); api.skip(); };
       ov.addEventListener('pointerdown', doSkip, { capture: true });
-      const w = ms => (skipped ? Promise.resolve() : Promise.race([sleep(D(ms)), skipP]));
+      cuts.add(doSkip);
+      const w = ms => (skipped ? Promise.resolve() : Promise.race([wait(D(ms)), skipP]));
       const A = (el, fr, op) => (skipped ? Promise.resolve() : track(el.animate(fr, { fill: 'forwards', ...op, duration: D(op.duration) })).finished.catch(() => {}));
 
       L.append(ov); cutSys = mySys; if (src) hideEl(src);
@@ -928,7 +959,7 @@ export function makeFx({ fast = false, game = null } = {}) {
           emit(list); await w(chargeMs / waves);
         }
         if (!skipped) api.burst(ghost, { kind: st.kind, color: st.kind === 'smoke' ? st.c[1] : st.c, n: 10, dur: 700 });
-        await Promise.race([talk, sleep(D(o.voice ? 3500 : 0)), skipP]);   // 목소리는 길어도 3.5초까지만 기다린다
+        await Promise.race([talk, wait(D(o.voice ? 3500 : 0)), skipP]);   // 목소리는 길어도 3.5초까지만 기다린다
 
         // ③ 발사: 카드가 앞으로 튀고, 배경이 걷히며 빛줄기가 대상으로
         api.sfx('cut.release'); api.buzz(25);
@@ -980,11 +1011,11 @@ export function makeFx({ fast = false, game = null } = {}) {
       } finally {
         ov.removeEventListener('pointerdown', doSkip, { capture: true });
         if (cutSys === mySys) cutSys = null;
-        if (g3) { g3.pin = null; if (g3.cv.parentNode === ov) L.append(g3.cv); }
-        ov.remove(); SYSTEMS.delete(mySys);
+        if (g3&&g3.pin===ov) { g3.pin = null; if (!disposed&&g3.cv.parentNode === ov) L.append(g3.cv); }
+        ov.remove(); SYSTEMS.delete(mySys);ownedSystems.delete(mySys);cuts.delete(doSkip);
         if (src) showEl(src);
       }
-      if (skipped && !impacted) await cutImpact(o, st, tgs, { sound: true });
+      if (!disposed && skipped && !impacted) await cutImpact(o, st, tgs, { sound: true });
       return { shown: true, skipped };
     }
     return api;
@@ -996,7 +1027,7 @@ export const SFX_NAMES = Object.keys(SOUNDS);
 // 게임이 ctx.fx 없이 돌 때(자동 대전 등)를 위한 빈 도구
 export const NOFX = (() => {
   const nop = () => Promise.resolve();
-  const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
+  const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, dispose() {}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
   for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait', 'anim', 'shockwave', 'aura', 'rays']) api[k] = nop;
   api.scope = () => api; return api;
 })();

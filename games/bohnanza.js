@@ -1,3 +1,46 @@
+export function createBohnanzaRules(){
+'use strict';
+const BEANS=Object.freeze(Object.fromEntries([
+ ['blue','파란콩',20,[4,6,8,10]],['chili','고추콩',18,[3,6,8,9]],['stink','악취콩',16,[3,5,7,8]],['green','초록콩',14,[3,5,6,7]],['soy','대두',12,[2,4,6,7]],['black','검은눈콩',10,[2,4,5,6]],['red','빨간콩',8,[2,3,4,5]],['garden','정원콩',6,[null,2,3,null]]
+].map(([id,name,count,thresholds])=>[id,Object.freeze({id,name,count,thresholds:Object.freeze(thresholds)})])));
+const CARDS=Object.freeze(Object.fromEntries(Object.values(BEANS).flatMap(b=>Array.from({length:b.count},(_,i)=>[`${b.id}-${i+1}`,b.id]))));
+const clone=x=>JSON.parse(JSON.stringify(x));const must=(condition,msg)=>{if(!condition)throw Error(msg);};
+function random(s){let x=s.rng|0;x^=x<<13;x^=x>>>17;x^=x<<5;s.rng=x>>>0;return s.rng/4294967296;}
+function shuffle(s,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(random(s)*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function value(type,count){must(BEANS[type]&&Number.isInteger(count)&&count>=0,'잘못된 콩 수확량');return BEANS[type].thresholds.reduce((v,t,i)=>t!==null&&count>=t?i+1:v,0);}
+function player(s,p){must(Number.isInteger(p)&&s.players[p],'잘못된 플레이어');return s.players[p];}
+function log(s,message){s.log.push({turn:s.turn,message});}
+function start({count=4,seed=Date.now(),starter=0,names=[]}={}){must([3,4,5].includes(count),'3~5인 기본판만 지원');must(Number.isInteger(starter)&&starter>=0&&starter<count,'잘못된 시작 플레이어');const s={version:1,rng:(Number(seed)>>>0)||1,starter,active:starter,turn:1,phase:'plant',planted:0,exhaustions:0,finalPending:false,deck:[],discard:[],market:[],offer:null,players:Array.from({length:count},(_,i)=>({name:String(names[i]||`P${i+1}`),hand:[],fields:Array.from({length:count===3?3:2},()=>[]),pending:[],coins:[]})),log:[],ranking:null};s.deck=shuffle(s,Object.keys(CARDS));for(let i=0;i<5;i++)for(let j=0;j<count;j++)s.players[(starter+j)%count].hand.push(s.deck.pop());log(s,'게임 시작');assertState(s);return s;}
+function canHarvest(s,p,i){const f=s.players[p]?.fields;if(!f||!f[i]?.length||s.phase==='ended')return false;return f[i].length>1||!f.some(a=>a.length>1);}
+function harvest(s,p,i,force=false){const pl=player(s,p);must(Number.isInteger(i)&&pl.fields[i]?.length,'빈 밭 또는 잘못된 밭');must(force||canHarvest(s,p,i),'한 장짜리 밭 보호 규칙');const cards=pl.fields[i],type=CARDS[cards[0]],v=value(type,cards.length);pl.coins.push(...cards.slice(0,v));s.discard.push(...cards.slice(v));pl.fields[i]=[];log(s,`${pl.name}: ${BEANS[type].name} ${cards.length}장 수확, +${v}골드`);}
+function refill(s){if(!s.deck.length&&s.exhaustions<3&&s.discard.length){s.deck=shuffle(s,s.discard.splice(0));log(s,'버린 카드 재셔플');}}
+function draw(s){refill(s);if(!s.deck.length||s.exhaustions>=3)return null;const card=s.deck.pop();if(!s.deck.length){s.exhaustions++;log(s,`덱 소진 ${s.exhaustions}/3`);if(s.exhaustions<3)refill(s);else s.finalPending=true;}return card;}
+function beginTrade(s){s.phase='trade';for(let i=0;i<2;i++){const c=draw(s);if(c===null)break;s.market.push(c);}log(s,`공개 ${s.market.length}장, 거래 시작`);}
+function nextTurn(s){s.active=(s.active+1)%s.players.length;s.turn++;s.phase='plant';s.planted=0;log(s,`${s.players[s.active].name} 턴`);if(!s.players[s.active].hand.length)beginTrade(s);}
+function finish(s){for(let p=0;p<s.players.length;p++)for(let i=0;i<s.players[p].fields.length;i++)if(s.players[p].fields[i].length)harvest(s,p,i,true);s.phase='ended';s.offer=null;s.finalPending=false;s.ranking=s.players.map((p,i)=>({player:i,coins:p.coins.length,distance:(i-s.starter+s.players.length)%s.players.length})).sort((a,b)=>b.coins-a.coins||b.distance-a.distance);log(s,`${s.players[s.ranking[0].player].name} 승리`);}
+function place(s,p,card,field){const f=player(s,p).fields;must(Number.isInteger(field)&&Array.isArray(f[field]),'잘못된 밭');must(!f[field].length||CARDS[f[field][0]]===CARDS[card],'다른 종류의 콩이 심겨 있음');f[field].push(card);log(s,`${s.players[p].name}: ${BEANS[CARDS[card]].name} → 밭 ${field+1}`);}
+function tradable(s,p){return [...player(s,p).hand,...(p===s.active?s.market:[])];}
+function checkOffer(s,o){must(o.from!==o.to&&(o.from===s.active||o.to===s.active),'현재 턴 플레이어만 거래 가능');must(Array.isArray(o.give)&&Array.isArray(o.want)&&o.give.length+o.want.length>0,'빈 거래 금지');for(const [p,cards] of [[o.from,o.give],[o.to,o.want]]){must(new Set(cards).size===cards.length,'중복 카드');must(cards.every(c=>tradable(s,p).includes(c)),'거래 불가능한 카드');}}
+function removeTrade(s,p,card){const h=player(s,p).hand,i=h.indexOf(card);if(i>=0){h.splice(i,1);return;}must(p===s.active&&s.market.includes(card),'거래 카드 없음');s.market.splice(s.market.indexOf(card),1);}
+function settlePlant(s){if(s.players.every(p=>!p.pending.length)){if(s.finalPending)finish(s);else s.phase='draw';}}
+function apply(state,a){const s=clone(state);must(s.phase!=='ended','게임 종료');must(a&&typeof a==='object','행동 필요');const p=a.player,pl=player(s,p);switch(a.type){
+ case 'harvest':harvest(s,p,a.field);break;
+ case 'plantHand':must(s.phase==='plant'&&p===s.active&&s.planted<2&&pl.hand.length,'손패 재배 불가');must(a.card===pl.hand[0],'맨 앞 카드만 재배 가능');place(s,p,a.card,a.field);pl.hand.shift();s.planted++;if(s.planted===2||!pl.hand.length)beginTrade(s);break;
+ case 'endPlant':must(s.phase==='plant'&&p===s.active&&(s.planted>=1||!pl.hand.length),'첫 카드 의무 재배');beginTrade(s);break;
+ case 'propose':must(s.phase==='trade'&&!s.offer,'거래 제안 불가');{const o={from:p,to:a.to,give:a.give,want:a.want};checkOffer(s,o);s.offer=clone(o);log(s,`${pl.name} → ${player(s,a.to).name}: 거래 제안`);}break;
+ case 'accept':must(s.phase==='trade'&&s.offer?.to===p,'받는 사람만 수락 가능');{const o=s.offer;checkOffer(s,o);o.give.forEach(c=>removeTrade(s,o.from,c));o.want.forEach(c=>removeTrade(s,o.to,c));s.players[o.to].pending.push(...o.give);s.players[o.from].pending.push(...o.want);s.offer=null;log(s,'거래 성립');}break;
+ case 'reject':must(s.phase==='trade'&&s.offer?.to===p,'받는 사람만 거절 가능');s.offer=null;log(s,'거래 거절');break;
+ case 'cancel':must(s.phase==='trade'&&s.offer?.from===p,'제안자만 취소 가능');s.offer=null;log(s,'거래 취소');break;
+ case 'endTrade':must(s.phase==='trade'&&p===s.active&&!s.offer,'현재 거래를 먼저 해결');pl.pending.push(...s.market.splice(0));s.phase='pending';settlePlant(s);break;
+ case 'plantPending':must(s.phase==='pending'&&pl.pending.includes(a.card),'재배 대기 카드 없음');place(s,p,a.card,a.field);pl.pending.splice(pl.pending.indexOf(a.card),1);settlePlant(s);break;
+ case 'draw':must(s.phase==='draw'&&p===s.active,'보충 단계 아님');for(let i=0;i<3;i++){const c=draw(s);if(c===null)break;pl.hand.push(c);if(s.finalPending)break;}if(s.finalPending)finish(s);else nextTurn(s);break;
+ default:throw Error('지원하지 않는 행동');}
+ assertState(s);return s;}
+function legalFields(s,p,card){if(!CARDS[card])return [];return player(s,p).fields.flatMap((f,i)=>!f.length||CARDS[f[0]]===CARDS[card]?[i]:[]);}
+function assertState(s){must([3,4,5].includes(s.players.length),'인원 오류');must(['plant','trade','pending','draw','ended'].includes(s.phase),'단계 오류');const all=[...s.deck,...s.discard,...s.market];for(const p of s.players){must(p.fields.length===(s.players.length===3?3:2),'밭 수 오류');all.push(...p.hand,...p.pending,...p.coins);for(const f of p.fields){must(f.every(c=>CARDS[c]===CARDS[f[0]]),'혼합 밭');all.push(...f);}}must(all.length===104&&new Set(all).size===104&&all.every(c=>Object.hasOwn(CARDS,c)),'카드 보존 오류');must(s.exhaustions>=0&&s.exhaustions<=3,'덱 소진 오류');must(s.market.length<=2&&(s.phase==='trade'||!s.market.length),'공개 카드 오류');must(!s.offer||s.phase==='trade','거래 상태 오류');if(s.offer)checkOffer(s,s.offer);if(['plant','draw','ended'].includes(s.phase))must(s.players.every(p=>!p.pending.length),'대기 카드 미처리');if(s.phase==='ended')must(s.exhaustions===3&&s.ranking&&s.players.every(p=>p.fields.every(f=>!f.length)),'종료 오류');return true;}
+function view(s,p){player(s,p);const v=clone(s);delete v.rng;delete v.deck;delete v.discard;v.deckCount=s.deck.length;v.discardCount=s.discard.length;v.players.forEach((pl,i)=>{pl.handCount=pl.hand.length;pl.coinCount=pl.coins.length;delete pl.coins;if(i!==p)delete pl.hand;});if(v.offer&&![v.offer.from,v.offer.to].includes(p))v.offer={from:v.offer.from,to:v.offer.to,give:v.offer.give.map(c=>CARDS[c]),want:v.offer.want.map(c=>CARDS[c])};return v;}
+return Object.freeze({BEANS,CARDS,start,apply,value,canHarvest,legalFields,tradable,assertState,view});
+}
 export const meta={id:'bohnanza',name:'보난자',version:'0.6.1',players:{min:3,max:5},minutes:45,autosave:{schema:1}};
 export function mount(container,ctx=null,previewArt=null){
 const runtime={},host=document.createElement('section');host.style.cssText='width:100%;min-width:0;height:100%;';container.append(host);const shadow=host.attachShadow({mode:'open'});
@@ -108,50 +151,7 @@ function fxAfter(s,before){
 
 function liveCard(p,cast){const base=cast.find(c=>c.id===p.characterId)||{...BeanPersonality.neutral,id:p.characterId||'neutral',color:'#78866c',initial:'AI'};const relations=[...(base.relations||[])];for(const [seats,type] of [[p.allySeats,'ally'],[p.rivalSeats,'rival']])for(const seat of seats||[]){const id=hostPlayers.find(q=>q.seat===seat)?.characterId;if(id&&!relations.some(r=>r.id===id))relations.push({id,type,strength:1});}return {...base,name:p.name||base.name,traits:{...base.traits,...p.traits},relations};}
 /* Bohnanza base game, 3–5 players. Pure state transition; no AI/UI dependencies. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.Bohnanza=api;})(typeof runtime!=='undefined'?runtime:this,function(){
-'use strict';
-const BEANS=Object.freeze(Object.fromEntries([
- ['blue','파란콩',20,[4,6,8,10]],['chili','고추콩',18,[3,6,8,9]],['stink','악취콩',16,[3,5,7,8]],['green','초록콩',14,[3,5,6,7]],['soy','대두',12,[2,4,6,7]],['black','검은눈콩',10,[2,4,5,6]],['red','빨간콩',8,[2,3,4,5]],['garden','정원콩',6,[null,2,3,null]]
-].map(([id,name,count,thresholds])=>[id,Object.freeze({id,name,count,thresholds:Object.freeze(thresholds)})])));
-const CARDS=Object.freeze(Object.fromEntries(Object.values(BEANS).flatMap(b=>Array.from({length:b.count},(_,i)=>[`${b.id}-${i+1}`,b.id]))));
-const clone=x=>JSON.parse(JSON.stringify(x));const must=(condition,msg)=>{if(!condition)throw Error(msg);};
-function random(s){let x=s.rng|0;x^=x<<13;x^=x>>>17;x^=x<<5;s.rng=x>>>0;return s.rng/4294967296;}
-function shuffle(s,a){for(let i=a.length-1;i>0;i--){const j=Math.floor(random(s)*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function value(type,count){must(BEANS[type]&&Number.isInteger(count)&&count>=0,'잘못된 콩 수확량');return BEANS[type].thresholds.reduce((v,t,i)=>t!==null&&count>=t?i+1:v,0);}
-function player(s,p){must(Number.isInteger(p)&&s.players[p],'잘못된 플레이어');return s.players[p];}
-function log(s,message){s.log.push({turn:s.turn,message});}
-function start({count=4,seed=Date.now(),starter=0,names=[]}={}){must([3,4,5].includes(count),'3~5인 기본판만 지원');must(Number.isInteger(starter)&&starter>=0&&starter<count,'잘못된 시작 플레이어');const s={version:1,rng:(Number(seed)>>>0)||1,starter,active:starter,turn:1,phase:'plant',planted:0,exhaustions:0,finalPending:false,deck:[],discard:[],market:[],offer:null,players:Array.from({length:count},(_,i)=>({name:String(names[i]||`P${i+1}`),hand:[],fields:Array.from({length:count===3?3:2},()=>[]),pending:[],coins:[]})),log:[],ranking:null};s.deck=shuffle(s,Object.keys(CARDS));for(let i=0;i<5;i++)for(let j=0;j<count;j++)s.players[(starter+j)%count].hand.push(s.deck.pop());log(s,'게임 시작');assertState(s);return s;}
-function canHarvest(s,p,i){const f=s.players[p]?.fields;if(!f||!f[i]?.length||s.phase==='ended')return false;return f[i].length>1||!f.some(a=>a.length>1);}
-function harvest(s,p,i,force=false){const pl=player(s,p);must(Number.isInteger(i)&&pl.fields[i]?.length,'빈 밭 또는 잘못된 밭');must(force||canHarvest(s,p,i),'한 장짜리 밭 보호 규칙');const cards=pl.fields[i],type=CARDS[cards[0]],v=value(type,cards.length);pl.coins.push(...cards.slice(0,v));s.discard.push(...cards.slice(v));pl.fields[i]=[];log(s,`${pl.name}: ${BEANS[type].name} ${cards.length}장 수확, +${v}골드`);}
-function refill(s){if(!s.deck.length&&s.exhaustions<3&&s.discard.length){s.deck=shuffle(s,s.discard.splice(0));log(s,'버린 카드 재셔플');}}
-function draw(s){refill(s);if(!s.deck.length||s.exhaustions>=3)return null;const card=s.deck.pop();if(!s.deck.length){s.exhaustions++;log(s,`덱 소진 ${s.exhaustions}/3`);if(s.exhaustions<3)refill(s);else s.finalPending=true;}return card;}
-function beginTrade(s){s.phase='trade';for(let i=0;i<2;i++){const c=draw(s);if(c===null)break;s.market.push(c);}log(s,`공개 ${s.market.length}장, 거래 시작`);}
-function nextTurn(s){s.active=(s.active+1)%s.players.length;s.turn++;s.phase='plant';s.planted=0;log(s,`${s.players[s.active].name} 턴`);if(!s.players[s.active].hand.length)beginTrade(s);}
-function finish(s){for(let p=0;p<s.players.length;p++)for(let i=0;i<s.players[p].fields.length;i++)if(s.players[p].fields[i].length)harvest(s,p,i,true);s.phase='ended';s.offer=null;s.finalPending=false;s.ranking=s.players.map((p,i)=>({player:i,coins:p.coins.length,distance:(i-s.starter+s.players.length)%s.players.length})).sort((a,b)=>b.coins-a.coins||b.distance-a.distance);log(s,`${s.players[s.ranking[0].player].name} 승리`);}
-function place(s,p,card,field){const f=player(s,p).fields;must(Number.isInteger(field)&&Array.isArray(f[field]),'잘못된 밭');must(!f[field].length||CARDS[f[field][0]]===CARDS[card],'다른 종류의 콩이 심겨 있음');f[field].push(card);log(s,`${s.players[p].name}: ${BEANS[CARDS[card]].name} → 밭 ${field+1}`);}
-function tradable(s,p){return [...player(s,p).hand,...(p===s.active?s.market:[])];}
-function checkOffer(s,o){must(o.from!==o.to&&(o.from===s.active||o.to===s.active),'현재 턴 플레이어만 거래 가능');must(Array.isArray(o.give)&&Array.isArray(o.want)&&o.give.length+o.want.length>0,'빈 거래 금지');for(const [p,cards] of [[o.from,o.give],[o.to,o.want]]){must(new Set(cards).size===cards.length,'중복 카드');must(cards.every(c=>tradable(s,p).includes(c)),'거래 불가능한 카드');}}
-function removeTrade(s,p,card){const h=player(s,p).hand,i=h.indexOf(card);if(i>=0){h.splice(i,1);return;}must(p===s.active&&s.market.includes(card),'거래 카드 없음');s.market.splice(s.market.indexOf(card),1);}
-function settlePlant(s){if(s.players.every(p=>!p.pending.length)){if(s.finalPending)finish(s);else s.phase='draw';}}
-function apply(state,a){const s=clone(state);must(s.phase!=='ended','게임 종료');must(a&&typeof a==='object','행동 필요');const p=a.player,pl=player(s,p);switch(a.type){
- case 'harvest':harvest(s,p,a.field);break;
- case 'plantHand':must(s.phase==='plant'&&p===s.active&&s.planted<2&&pl.hand.length,'손패 재배 불가');must(a.card===pl.hand[0],'맨 앞 카드만 재배 가능');place(s,p,a.card,a.field);pl.hand.shift();s.planted++;if(s.planted===2||!pl.hand.length)beginTrade(s);break;
- case 'endPlant':must(s.phase==='plant'&&p===s.active&&(s.planted>=1||!pl.hand.length),'첫 카드 의무 재배');beginTrade(s);break;
- case 'propose':must(s.phase==='trade'&&!s.offer,'거래 제안 불가');{const o={from:p,to:a.to,give:a.give,want:a.want};checkOffer(s,o);s.offer=clone(o);log(s,`${pl.name} → ${player(s,a.to).name}: 거래 제안`);}break;
- case 'accept':must(s.phase==='trade'&&s.offer?.to===p,'받는 사람만 수락 가능');{const o=s.offer;checkOffer(s,o);o.give.forEach(c=>removeTrade(s,o.from,c));o.want.forEach(c=>removeTrade(s,o.to,c));s.players[o.to].pending.push(...o.give);s.players[o.from].pending.push(...o.want);s.offer=null;log(s,'거래 성립');}break;
- case 'reject':must(s.phase==='trade'&&s.offer?.to===p,'받는 사람만 거절 가능');s.offer=null;log(s,'거래 거절');break;
- case 'cancel':must(s.phase==='trade'&&s.offer?.from===p,'제안자만 취소 가능');s.offer=null;log(s,'거래 취소');break;
- case 'endTrade':must(s.phase==='trade'&&p===s.active&&!s.offer,'현재 거래를 먼저 해결');pl.pending.push(...s.market.splice(0));s.phase='pending';settlePlant(s);break;
- case 'plantPending':must(s.phase==='pending'&&pl.pending.includes(a.card),'재배 대기 카드 없음');place(s,p,a.card,a.field);pl.pending.splice(pl.pending.indexOf(a.card),1);settlePlant(s);break;
- case 'draw':must(s.phase==='draw'&&p===s.active,'보충 단계 아님');for(let i=0;i<3;i++){const c=draw(s);if(c===null)break;pl.hand.push(c);if(s.finalPending)break;}if(s.finalPending)finish(s);else nextTurn(s);break;
- default:throw Error('지원하지 않는 행동');}
- assertState(s);return s;}
-function legalFields(s,p,card){if(!CARDS[card])return [];return player(s,p).fields.flatMap((f,i)=>!f.length||CARDS[f[0]]===CARDS[card]?[i]:[]);}
-function assertState(s){must([3,4,5].includes(s.players.length),'인원 오류');must(['plant','trade','pending','draw','ended'].includes(s.phase),'단계 오류');const all=[...s.deck,...s.discard,...s.market];for(const p of s.players){must(p.fields.length===(s.players.length===3?3:2),'밭 수 오류');all.push(...p.hand,...p.pending,...p.coins);for(const f of p.fields){must(f.every(c=>CARDS[c]===CARDS[f[0]]),'혼합 밭');all.push(...f);}}must(all.length===104&&new Set(all).size===104&&all.every(c=>Object.hasOwn(CARDS,c)),'카드 보존 오류');must(s.exhaustions>=0&&s.exhaustions<=3,'덱 소진 오류');must(s.market.length<=2&&(s.phase==='trade'||!s.market.length),'공개 카드 오류');must(!s.offer||s.phase==='trade','거래 상태 오류');if(s.offer)checkOffer(s,s.offer);if(['plant','draw','ended'].includes(s.phase))must(s.players.every(p=>!p.pending.length),'대기 카드 미처리');if(s.phase==='ended')must(s.exhaustions===3&&s.ranking&&s.players.every(p=>p.fields.every(f=>!f.length)),'종료 오류');return true;}
-function view(s,p){player(s,p);const v=clone(s);delete v.rng;delete v.deck;delete v.discard;v.deckCount=s.deck.length;v.discardCount=s.discard.length;v.players.forEach((pl,i)=>{pl.handCount=pl.hand.length;pl.coinCount=pl.coins.length;delete pl.coins;if(i!==p)delete pl.hand;});if(v.offer&&![v.offer.from,v.offer.to].includes(p))v.offer={from:v.offer.from,to:v.offer.to,give:v.offer.give.map(c=>CARDS[c]),want:v.offer.want.map(c=>CARDS[c])};return v;}
-return Object.freeze({BEANS,CARDS,start,apply,value,canHarvest,legalFields,tradable,assertState,view});});
-
-;const Bohnanza=runtime.Bohnanza;
+const Bohnanza=runtime.Bohnanza=createBohnanzaRules();
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine'));
   else root.BeanNegotiator = factory(root.Bohnanza);

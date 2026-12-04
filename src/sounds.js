@@ -6,11 +6,12 @@
 import { h, modal, toast } from './ui.js';
 import { SoundHook, audioBus, fxPrefs, makeFx } from './fx.js';
 import { bgmPrefs, duckBgm } from './bgm.js';
-import { slotsFor, findSlot, listScope, listAll, putSlotFiles, delSlot, setSlotGain, importSoundFiles, exportPack, isBgmKind, migrateBgm, SND_MAX_FILES } from '../core/sounds.js';
+import { slotsFor, findSlot, listScope, listAll, putSlotFiles, delSlot, setSlotGain, importSoundFiles, exportPack, isBgmKind, migrateBgm, SND_MAX_FILES, createSoundScopeCache } from '../core/sounds.js';
 import { importAssetFiles, makeAssetCtx } from '../core/assets.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
-const S = { app: null, bufs: new Map(), active: 0, voice: null, vg: null };
+const decodedScopes=createSoundScopeCache(3);
+const S = { app: null, bufs: decodedScopes.entries, active: 0, voice: null, vg: null };
 export const soundState = S;   // 자동 테스트용
 
 // ---------- 시작 ----------
@@ -21,19 +22,22 @@ export function initSounds(app) {
 const listOf = scope => (S.app.soundLists[scope] || S.app.soundLists.all);
 
 // 범위의 소리 파일(효과음·목소리)을 풀어 둔다. 게임을 시작할 때 부르면 첫 소리부터 파일로 난다(끝나기 전에는 합성음).
-export async function loadScope(app, scope) {
-  const bus = audioBus(); if (!bus) return;
-  const recs = await listScope(app.storage, scope), list = listOf(scope), m = new Map();
-  for (const [slot, rec] of recs) {
-    const def = list.slots.find(s => s.id === slot);
-    if ((def && isBgmKind(def.kind)) || (!def && /^bgm\./.test(slot))) continue;
-    const bufs = [];
-    for (const f of rec.files) { try { bufs.push(await bus.AC.decodeAudioData(await f.blob.arrayBuffer())); } catch { /* 깨진 파일은 건너뜀 */ } }
-    if (bufs.length) m.set(slot, { bufs, gain: rec.gain || 1, last: -1 });
+export async function loadScope(app,scope){
+ const bus=audioBus();if(!bus)return;
+ return decodedScopes.load(scope,async valid=>{
+  const recs=await listScope(app.storage,scope),list=listOf(scope),m=new Map();
+  for(const [slot,rec] of recs){
+   const def=list.slots.find(s=>s.id===slot);
+   if((def&&isBgmKind(def.kind))||(!def&&/^bgm\\./.test(slot)))continue;
+   const bufs=[];
+   for(const f of rec.files){if(!valid())return m;try{bufs.push(await bus.AC.decodeAudioData(await f.blob.arrayBuffer()))}catch{}}
+   if(bufs.length)m.set(slot,{bufs,gain:rec.gain||1,last:-1});
   }
-  S.bufs.set(scope, m);
+  return m;
+ });
 }
-export const forget = scope => S.bufs.delete(scope);
+export const forget=scope=>decodedScopes.forget(scope);
+export function clearSoundCache(){decodedScopes.clear();S.voice?.stop?.();}
 const entryOf = (scope, id) => (scope && S.bufs.get(scope) && S.bufs.get(scope).get(id)) || (S.bufs.get('all') && S.bufs.get('all').get(id)) || null;
 const pickIdx = e => { let i = 0; if (e.bufs.length > 1) do i = Math.floor(Math.random() * e.bufs.length); while (i === e.last); e.last = i; return i; };
 
@@ -41,12 +45,14 @@ const pickIdx = e => { let i = 0; if (e.bufs.length > 1) do i = Math.floor(Math.
 function playSfx(e, pitch) {
   const bus = audioBus(); if (!bus) return false;
   if (S.active >= 12) return true;   // 너무 많이 겹치면 새 소리는 건너뜀
-  if (bus.AC.state === 'suspended') bus.AC.resume();
+  if (bus.AC.state === 'suspended') bus.AC.resume().catch(()=>{});
   const src = bus.AC.createBufferSource(), g = bus.AC.createGain();
   src.buffer = e.bufs[pickIdx(e)]; src.playbackRate.value = Math.min(2, Math.max(0.5, pitch ?? rnd(0.97, 1.03)));
   g.gain.value = e.gain * rnd(0.92, 1); src.connect(g); g.connect(bus.master); S.active++;
-  src.onended = () => { S.active--; try { g.disconnect(); } catch {} };
-  src.start(bus.AC.currentTime + 0.005); return true;
+  let ended=false;
+  const end=()=>{if(ended)return;ended=true;S.active=Math.max(0,S.active-1);try{g.disconnect()}catch{}};
+  src.onended=end;
+  try{src.start(bus.AC.currentTime+0.005);return true}catch{end();return false}
 }
 const lineOf = (def, i) => (Array.isArray(def.line) ? (def.line[i] ?? def.line[0]) : def.line) || null;
 function say(scope, id, { force = false, onLine = null } = {}) {
@@ -59,17 +65,17 @@ function say(scope, id, { force = false, onLine = null } = {}) {
   if (onLine) { try { onLine(line, !!e && (force || fxPrefs.voice)); } catch { /* 자막 콜백 실패는 무시 */ } }   // 재생 시작 때 자막을 띄울 수 있게
   if (!e || (!force && !fxPrefs.voice)) return Promise.resolve({ line, played: false });
   const bus = audioBus(); if (!bus) return Promise.resolve({ line, played: false });
-  if (bus.AC.state === 'suspended') bus.AC.resume();
+  if (bus.AC.state === 'suspended') bus.AC.resume().catch(()=>{});
   if (S.voice) S.voice.stop();
   if (!S.vg || S.vg.context !== bus.AC) { S.vg = bus.AC.createGain(); S.vg.connect(bus.comp); }
   S.vg.gain.value = fxPrefs.voiceVol;
   const src = bus.AC.createBufferSource(), g = bus.AC.createGain(); src.buffer = e.bufs[idx] || e.bufs[0]; g.gain.value = e.gain; src.connect(g); g.connect(S.vg);
   return new Promise(res => {
-    let done = false; duckBgm(true);
-    const fin = () => { if (done) return; done = true; duckBgm(false); if (S.voice && S.voice.src === src) S.voice = null; try { g.disconnect(); } catch {} res({ line, played: true }); };
-    src.onended = fin; S.voice = { src, stop: () => { try { src.stop(); } catch {} fin(); } };
-    setTimeout(fin, src.buffer.duration * 1000 + 600);
-    src.start(bus.AC.currentTime + 0.005);
+    let done=false,timer=null;duckBgm(true);
+    const fin=(played=true)=>{if(done)return;done=true;clearTimeout(timer);duckBgm(false);if(S.voice?.src===src)S.voice=null;try{g.disconnect()}catch{}res({line,played})};
+    src.onended=()=>fin();S.voice={src,scope,stop:()=>{try{src.stop()}catch{}fin()}};
+    timer=setTimeout(()=>fin(),src.buffer.duration*1000+600);
+    try{src.start(bus.AC.currentTime+0.005)}catch{fin(false)}
   });
 }
 SoundHook.play = (game, name, pitch) => {
@@ -80,6 +86,7 @@ SoundHook.play = (game, name, pitch) => {
   return def.synth ? { synth: def.synth, pitch: def.pitch } : null;   // 파일이 없으면 칸에 적힌 합성음
 };
 SoundHook.say = (game, id, opts) => say(game, id, opts || {});
+SoundHook.stopVoice=game=>{if(game&&S.voice?.scope===game)S.voice.stop()};
 SoundHook.voiceChanged = () => { if (S.vg) S.vg.gain.value = fxPrefs.voiceVol; };
 
 // ---------- 설정 화면 ----------
@@ -192,7 +199,7 @@ export function soundCard(app, games, plainName) {
     h('div', { class: 'row wrap', style: 'gap:8px;align-items:center;margin-top:8px' },
       tog('voiceOn', '목소리', () => fxPrefs.voice, on => fxPrefs.set('ba_voice', on)), h('small', {}, '음량'), slider('voiceVol', fxPrefs.voiceVol, v => fxPrefs.setVal('ba_voicevol', Math.round(v * 100)))),
     h('div', { class: 'row wrap', style: 'gap:6px;margin-top:8px' }, h('button', { class: 'btn small go', id: 'soundAll', onclick: () => openSoundManager(app, 'all', '공용 소리 (모든 게임)') }, '공용 소리 넣기')),
-    h('div', { style: 'margin-top:8px' }, ...rows),
+    h('details',{style:'margin-top:8px'},h('summary',{},'게임별 음원 관리 · '+games.length+'종'),...rows),
     h('div', { class: 'muted', style: 'margin-top:6px' }, '효과음·BGM·목소리 파일을 넣을 수 있어요. 칸이 비어 있으면 합성음이 나거나 조용해요. 효과음 음량은 위 연출 조절판에 있어요. 폰으로 옮길 때는 데이터 탭의 소리 팩을 쓰세요.'));
 }
 

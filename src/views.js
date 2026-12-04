@@ -8,10 +8,13 @@ import { exportBackup, parseBackup, importBackup, migrateBackup, exportImages } 
 import { activeOnly } from '../core/characters.js';
 import { openArtManager } from './art.js';
 import { skinCard } from './skin.js';
-import { listFonts, saveFont, deleteFont, loadPrefs, savePref, isSafeFont, ALBUM_ID, FONT_MAX_BYTES, FONT_EXT } from '../core/fonts.js';
-import { applyAlbumFonts, forgetFace, ensureFace } from './fontkit.js';
-import { soundCard, soundPackCard, runAssetImport } from './sounds.js';
+import { listFonts, saveFont, deleteFont, loadPrefs, savePref, isSafeFont, ALBUM_ID, FONT_MAX_BYTES, FONT_EXT, FONT_ALL, fontThemeScope, autoFontEnabled, saveFontMode } from '../core/fonts.js';
+import { applyAlbumFonts, forgetFace, clearFontFaces, applyFonts, FONT_PROFILES, fontThemeFor, fontScopeTheme } from './fontkit.js';
+import { soundCard, soundPackCard, runAssetImport, clearSoundCache } from './sounds.js';
 import { assetCard } from './assets.js';
+import {presentationCard,optionsOverview,themeMusicCard} from './options.js';
+import {assetInventory,loadPresentationPrefs} from '../core/presentation-options.js';
+import {loadUiKitPrefs} from './ui-kit.js';
 export { recordsView, gameRecordsView } from './recviews.js';
 import { launchGame, achCtx, AUTO_SLOT } from './host.js';
 import { canResume } from '../core/compat.js';
@@ -282,12 +285,13 @@ export async function dexView(app, root) {
 export async function settingsView(app, root) {
   root.append(top('설정', 'ARCHIVE SETTINGS', ''));
   // 설정은 탭 4개로 나눈다: 일반 / 홈 / 꾸미기 / 데이터 (마지막으로 본 탭을 기억)
-  const TABS = [['general', '일반'], ['home', '홈'], ['deco', '꾸미기'], ['data', '데이터']];
+  const TABS = [['general', '플레이'], ['home', '홈'], ['deco', '디자인'], ['data', '자산·백업']];
   const P = Object.fromEntries(TABS.map(([k]) => [k, h('div', { class: 'spane', 'data-pane': k })]));
   let curTab = 'general'; try { const t = localStorage.getItem('ba_settab'); if (P[t]) curTab = t; } catch {}
   const showTab = k => { curTab = k; try { localStorage.setItem('ba_settab', k); } catch {} for (const [id, el] of Object.entries(P)) el.hidden = id !== k; bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.st === k)); };
   const bar = h('div', { class: 'settabs', id: 'settabs' }, ...TABS.map(([k, n]) => h('button', { class: 'btn small', 'data-st': k, onclick: () => showTab(k) }, n)));
   root.append(bar, ...Object.values(P));
+  P.general.append(optionsOverview(app,{design:()=>showTab('deco'),assets:()=>showTab('data')}));
   // 게임 연출 켜기/끄기 (기기에 저장)
   const fxRow = (key, label, get) => h('button', { class: 'btn small' + (get() ? ' on' : ''), 'data-fx': key, onclick: ev => {
     const on = !get(); fxPrefs.set(key, on); ev.currentTarget.classList.toggle('on', on); ev.currentTarget.lastChild.textContent = on ? '켜짐' : '꺼짐';
@@ -295,11 +299,11 @@ export async function settingsView(app, root) {
   } }, label + ' ', h('small', {}, get() ? '켜짐' : '꺼짐'));
   P.general.append(h('h2', {}, 'Effects', h('small', {}, '게임 연출')), h('div', { class: 'paper', id: 'fxPrefs', style: '--r:-.4deg' },
     h('div', { class: 'row wrap' }, fxRow('ba_fx', '움직임', () => fxPrefs.motion), fxRow('ba_sfx', '효과음', () => fxPrefs.sound), fxRow('ba_haptic', '진동', () => fxPrefs.haptic)),
-    h('div', { style: 'margin-top:8px' }, fxControls()),
+    h('div', { style: 'margin-top:8px' }, fxControls(()=>{const b=document.querySelector('#fxPrefs [data-fx="ba_fx"]');if(b){b.classList.toggle('on',fxPrefs.motion);b.lastChild.textContent=fxPrefs.motion?'켜짐':'꺼짐'}})),
     h('div', { class: 'muted', style: 'margin-top:6px' }, '카드·칩·타일이 날아가는 움직임, 효과음, 폰 진동. 진동은 안드로이드에서만 동작해요.'),
     h('div', { class: 'row', style: 'margin-top:8px' }, h('a', { class: 'btn small go', id: 'fxLabLink', href: '#/fxlab' }, '연출 시험장 열기'))));
-  P.general.append(h('h2', {}, 'UI LAB', h('small', {}, '공용 UI 시험장')), h('div', {class:'paper',id:'uiLabGeneral'}, h('p', {}, 'CLASSIC 등 공용 테마 미리보기, 이미지 설치 및 게임별 적용.'), h('a',{class:'btn go',id:'uiLabGeneralLink',href:'#/uilab'},'UI LAB 열기')));
-  P.general.append(h('h2', {}, 'Sound', h('small', {}, '소리')), soundCard(app, app.games, plainName));
+
+  P.general.append(h('h2', {}, 'Sound', h('small', {}, '소리')), soundCard(app, app.games, plainName),themeMusicCard(app,plainName));
   P.general.append(h('div', { class: 'muted', id: 'appBuild', style: 'font-size:11px;margin:10px 4px;text-align:right' }, app.build ? `앱 버전 ${app.build.at || ''} · ${app.build.build}` : '앱 버전 확인 중(새로 열면 표시)'));
   // 홈 화면: 자주 하는 게임 + 게임 타이틀 이미지
   const hp = await homePrefs(app);
@@ -322,16 +326,27 @@ export async function settingsView(app, root) {
         h('button', { class: 'btn small pinb' + (pinned ? ' on' : ''), onclick: () => { hp.pins = pinned ? hp.pins.filter(x => x !== g.id) : [...hp.pins, g.id]; saveHp(); } }, pinned ? '고정됨' : '고정'));
     })) : null,
     h('div', { class: 'muted', style: 'margin-top:6px' }, hp.mode === 'pin' ? '고정한 순서대로 홈 위쪽에 나와요.' : '자동: 많이 한 게임이 위에 나와요. 아직 안 한 게임은 목록 순서대로 채워요.')));
-  P.deco.append(h('h2', {}, 'Images', h('small', {}, '게임 그림')), h('div', { class: 'paper', id: 'gameImages', style: '--r:-.2deg' },
-    h('div', { class: 'muted', style: 'margin-bottom:6px' }, '홈에 보이는 게임 타이틀 이미지와, 카드가 있는 게임의 카드 그림을 넣어요.'),
-    ...app.games.map(g => {
-      const has = app.portraits.has(coverKey(g.id));
-      return h('div', { class: 'row', 'data-g': g.id, style: 'gap:6px;align-items:center;padding:5px 0;border-bottom:1px dashed #00000020' },
-        h('div', { class: 'grow' }, plainName(g.name)),
-        g.art ? h('button', { class: 'btn small artb', onclick: () => openArtManager(app, g) }, '카드 그림') : null,
-        h('button', { class: 'btn small covb', onclick: () => { coverIn.dataset.gid = g.id; coverIn.click(); } }, has ? '이미지 바꾸기' : '이미지 넣기'),
-        has ? h('button', { class: 'btn small', onclick: async () => { await app.storage.del('portraits', coverKey(g.id)); app.portraits.delete(coverKey(g.id)); toast('타이틀 이미지를 지웠어요'); app.render(); } }, '지우기') : null);
-    }), coverIn));
+  P.deco.append(h('h2',{},'자동 디자인'),presentationCard(app,plainName));
+  const inventory=assetInventory(app.games,app.portraits),inventoryById=new Map(inventory.map(r=>[r.id,r]));
+  const imageFilter=h('select',{id:'imageFilter'},h('option',{value:'all'},'전체 게임'),h('option',{value:'cover'},'대문 이미지 미설치'),h('option',{value:'art'},'그림 미설치 그룹 있음'));
+  const imageSearch=h('input',{type:'search',id:'imageSearch',placeholder:'게임 검색',style:'width:100%;max-width:100%;margin:6px 0'});
+  const imageRows=h('div',{});const renderImageRows=()=>{
+   const q=imageSearch.value?.trim().toLowerCase()||'',filter=imageFilter.value;
+   const found=app.games.filter(g=>{const r=inventoryById.get(g.id);return (!q||(plainName(g.name)+' '+g.id).toLowerCase().includes(q))&&(filter==='cover'?!r.cover:filter==='art'?r.filled<r.groups:true)});
+   imageRows.replaceChildren(...found.map(g=>{
+    const r=inventoryById.get(g.id),has=r.cover;
+    return h('div',{class:'row wrap','data-g':g.id,style:'gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed #00000020'},
+      h('div',{class:'grow'},h('b',{},plainName(g.name)),h('small',{class:'muted',style:'display:block'},(has?'대문 저장됨':'대문 기본 표시')+' · 그림 그룹 '+r.filled+'/'+r.groups+' · '+r.images+'장')),
+      g.art?h('button',{class:'btn small artb',onclick:()=>openArtManager(app,g)},'카드 그림'):null,
+      h('button',{class:'btn small covb',onclick:()=>{coverIn.dataset.gid=g.id;coverIn.click()}},has?'이미지 바꾸기':'이미지 넣기'),
+      has?h('button',{class:'btn small',onclick:async()=>{await app.storage.del('portraits',coverKey(g.id));app.portraits.delete(coverKey(g.id));toast('타이틀 이미지를 지웠어요');app.render()}},'지우기'):null);
+   }),found.length?null:h('div',{class:'muted'},'조건에 맞는 게임이 없어요.'));
+  };
+  imageFilter.addEventListener('change',renderImageRows);imageSearch.addEventListener('input',renderImageRows);
+  const imagesPanel=h('div',{class:'paper',id:'gameImages'},h('h3',{},'게임 그림 설치 현황'),
+   h('div',{class:'muted'},'대문 '+inventory.filter(r=>r.cover).length+'/'+inventory.length+'종 · 그림 그룹 '+inventory.reduce((a,r)=>a+r.filled,0)+'/'+inventory.reduce((a,r)=>a+r.groups,0)+'개 저장됨. 미설치 그룹은 기본 그래픽을 사용하거나 선택 자산일 수 있어요.'),
+   h('div',{class:'muted'},'저장 여부만 표시합니다. 그림 품질과 실제 화면 적용 여부는 게임별 검수에서 확인합니다.'),imageSearch,imageFilter,imageRows,coverIn);
+  renderImageRows();
   const recs = await listRecords(app.storage);
   const meta = (await app.storage.get('settings', 'backupMeta')) || { recordsAt: 0, lastAt: null };
   const persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null;
@@ -361,12 +376,13 @@ export async function settingsView(app, root) {
   async function doImport(obj, mode) {
     try {
       const s = await importBackup(app.storage, obj, { mode });
-      await app.loadPortraits();
+      await app.loadPortraits();await loadUiKitPrefs(app);await loadPresentationPrefs(app);await applyAlbumFonts(app);
       toast(`가져오기 완료: 기록 +${s.records.added} (중복 ${s.records.skipped}, 오류 ${s.records.invalid}), 초상화 +${s.portraits.added + s.portraits.updated}`);
       app.render();
     } catch (err) { importBox.replaceChildren(h('div', { class: 'paper taped', style: 'margin-top:14px' }, '가져오기 실패: ' + err.message)); }
   }
 
+  P.data.append(assetCard(app, plainName));
   P.data.append(h('div', { class: 'paper taped', id: 'backupCard', style: '--r:-.6deg' },
     h('h3', {}, '① 데이터 백업', h('small', { style: 'margin-left:8px' }, '기록')),
     h('div', { class: 'muted', style: 'margin-bottom:10px' }, `기록 ${recs.length}판 · 업적 · 이어하기 저장. 이미지·폰트·BGM은 들어가지 않아요(아래 ②③). 마지막 백업 ${meta.lastAt ? fmtDate(meta.lastAt) : '없음'}`),
@@ -384,7 +400,6 @@ export async function settingsView(app, root) {
 
   // 폰트: 파일을 올려 두고 게임·앨범마다 "본문 / 제목·숫자" 폰트를 고른다
   const fonts = await listFonts(app.storage), fprefs = await loadPrefs(app.storage);
-  await Promise.all(fonts.map(f => ensureFace(app, f.id)));   // 목록 미리보기용
   const b64 = buf => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   const fontIn = h('input', { type: 'file', multiple: true, style: 'display:none', id: 'fontFile', onchange: async e => {
     const files = [...e.target.files]; e.target.value = ''; let ok = 0;
@@ -400,23 +415,38 @@ export async function settingsView(app, root) {
     }
     if (ok) toast(`폰트 ${ok}개를 저장했어요`); app.render();
   } });
-  const fsel = (gid, slot) => h('select', { 'data-g': gid, 'data-slot': slot, onchange: async e => {
-    await savePref(app.storage, gid, slot, e.target.value || null);
-    if (gid === ALBUM_ID) await applyAlbumFonts(app); toast('폰트를 바꿨어요' + (gid === ALBUM_ID ? '' : ' (게임을 새로 열면 적용)'));
-  } }, h('option', { value: '' }, '기본'), ...fonts.map(f => h('option', { value: f.id, selected: (fprefs[gid] || {})[slot] === f.id }, f.name)));
-  P.deco.append(h('h2', {}, 'Fonts', h('small', {}, '폰트')), h('div', { class: 'paper', id: 'fontsCard', style: '--r:-.3deg' },
-    h('div', { class: 'row wrap', style: 'gap:6px;align-items:center' }, h('button', { class: 'btn small go', id: 'btnAddFont', onclick: () => fontIn.click() }, '폰트 파일 올리기'),
-      h('small', {}, `.ttf .otf .woff .woff2 · 6MB 이하 · ${fonts.length}개 저장됨`)),
-    fonts.length ? h('div', { style: 'margin-top:6px' }, ...fonts.map(f => h('div', { class: 'row', 'data-f': f.id, style: 'gap:6px;align-items:center;padding:3px 0' },
-      h('div', { class: 'grow', style: `font-family:'baf-${f.id}'` }, f.name, h('small', { style: 'margin-left:6px;font-family:inherit' }, `${(f.size / 1048576).toFixed(1)}MB`)),
-      h('button', { class: 'btn small', onclick: async () => { await deleteFont(app.storage, f.id); forgetFace(f.id); await applyAlbumFonts(app); toast('폰트를 지웠어요'); app.render(); } }, '지우기')))) : null,
-    fonts.length ? h('div', { style: 'margin-top:10px' },
-      h('div', { class: 'row', style: 'gap:6px;font-size:11px;color:var(--ink2)' }, h('div', { class: 'grow' }), h('div', { style: 'width:34%' }, '본문(글·대사)'), h('div', { style: 'width:34%' }, '제목·숫자')),
-      ...[{ id: ALBUM_ID, name: '앨범 (홈·기록·설정)' }, ...app.games].map(g => h('div', { class: 'row', 'data-fg': g.id, style: 'gap:6px;align-items:center;padding:4px 0;border-bottom:1px dashed #00000020' },
-        h('div', { class: 'grow' }, plainName(g.name)), h('div', { style: 'width:34%' }, fsel(g.id, 'body')), h('div', { style: 'width:34%' }, fsel(g.id, 'title'))))) : h('div', { class: 'muted', style: 'margin-top:8px' }, '폰트를 올리면 게임마다 본문·제목 폰트를 고를 수 있어요. 안 고르면 기본 서체 그대로예요.'),
-    fontIn));
-  P.deco.append(h('h2', {}, 'UI KIT', h('small', {}, '공용 UI 시험장')), h('div', {class:'paper'},h('p',{},'5개 테마, 버튼·패널·캐릭터·카드 슬롯·아이콘의 합성을 검수합니다. 기본값은 기존 UI 유지.'),h('a',{class:'btn go',id:'uiLabLink',href:'#/uilab'},'UI LAB 열기')));
-  P.deco.append(h('h2', {}, 'Frames', h('small', {}, 'UI 틀')), skinCard(app, app.games, plainName));
+  let fontScope=FONT_ALL, previewSeq=0;
+  const fontPanel=h('div',{class:'paper',id:'fontsCard',style:'--r:-.3deg'});
+  const sample=h('div',{style:'border:1px solid #b4a07b;border-radius:8px;padding:12px;margin-top:10px;background:#faf3e3;color:#3b3023;overflow:hidden;min-height:100px'},h('strong',{style:'font-family:var(--fd);font-size:24px'},'게임 제목 · BOARD GAME'),h('div',{style:'font-family:var(--fk);font-size:14px;margin-top:6px'},'카드를 선택하고 차례를 진행하세요.'),h('div',{style:'font-family:var(--fd);font-size:30px;font-weight:700;font-variant-numeric:tabular-nums'},'123 · 45 / 6'));
+  const controls=h('div',{});
+  const reloadPrefs=async()=>{const fresh=await loadPrefs(app.storage);const copy={...fresh};for(const k of Object.keys(fprefs))delete fprefs[k];Object.assign(fprefs,copy)};
+  const drawFonts=()=>{
+   const theme=fontScopeTheme(fontScope);
+   const field=slot=>h('select',{'data-g':fontScope,'data-slot':slot,onchange:async e=>{
+    const gid=fontScope;await savePref(app.storage,gid,slot,e.target.value||null);
+    await reloadPrefs();if(gid===ALBUM_ID)await applyAlbumFonts(app);drawFonts();toast('폰트 설정을 저장했어요');
+   }},h('option',{value:'',selected:!(fprefs[fontScope]||{})[slot]},slot==='title'?'자동 / 본문 상속':'자동 / 상속'),...fonts.map(f=>h('option',{value:f.id,selected:(fprefs[fontScope]||{})[slot]===f.id},f.name)));
+   const select=h('select',{id:'fontScope',onchange:e=>{fontScope=e.target.value;drawFonts()}},
+    h('option',{value:FONT_ALL,selected:fontScope===FONT_ALL},'전체 공통'),
+    h('option',{value:ALBUM_ID,selected:fontScope===ALBUM_ID},'앨범 (홈·기록·설정)'),
+    h('optgroup',{label:'테마별 일괄 적용'},...Object.entries(FONT_PROFILES).map(([t,p])=>h('option',{value:fontThemeScope(t),selected:fontScope===fontThemeScope(t)},p.label+' · '+app.games.filter(g=>fontThemeFor(g.id)===t).length+'종'))),
+    h('optgroup',{label:'개별 게임 예외'},...app.games.map(g=>h('option',{value:g.id,selected:fontScope===g.id},plainName(g.name)+(fprefs[g.id]?' · 직접 지정':'')))));
+   const mode=h('select',{id:'fontAutoMode',onchange:async e=>{await saveFontMode(app.storage,e.target.value);await reloadPrefs();drawFonts();toast('자동 폰트 모드를 저장했어요')}},
+    h('option',{value:'auto',selected:autoFontEnabled(fprefs)},'자동 추천 (기본)'),h('option',{value:'original',selected:!autoFontEnabled(fprefs)},'기존 게임 서체 유지'));
+   controls.replaceChildren(h('label',{},'기본 폰트 정책',mode),h('div',{style:'margin-top:8px'},h('label',{},'적용 범위',select)),
+    h('div',{class:'muted',style:'margin:6px 0'},theme?'자동 추천: '+FONT_PROFILES[theme].label:fontScope===ALBUM_ID?'앨범은 독립 설정':'전체 공통 사용자 지정 · 클래식 예시 미리보기'),
+    h('div',{class:'row',style:'gap:8px;align-items:flex-start'},h('label',{class:'grow'},'본문·대사',field('body')),h('label',{class:'grow'},'제목·강조 숫자',field('title'))),
+    h('small',{},'개별 지정 > 테마 지정 > 전체 공통 > 자동 추천. 이미 지정한 폰트는 유지됩니다.'));
+   const seq=++previewSeq,temp=document.createElement('div');
+   applyFonts(app,fontScope===FONT_ALL?fontThemeScope('classic'):fontScope,temp,fontScope===FONT_ALL?{...fprefs,[fontThemeScope('classic')]:{}}:fprefs).then(()=>{if(seq!==previewSeq)return;for(const k of ['--fk','--fd','--ufk','--ufd']){const v=temp.style.getPropertyValue(k);if(v)sample.style.setProperty(k,v);else sample.style.removeProperty(k)}}).catch(()=>{});
+  };
+  const library=h('details',{style:'margin-top:10px'},h('summary',{},'직접 올린 폰트 관리 · '+fonts.length+'개'),
+   ...fonts.map(f=>h('div',{class:'row','data-f':f.id,style:'gap:6px;align-items:center;padding:4px 0'},h('div',{class:'grow'},f.name,h('small',{style:'margin-left:6px'},(f.size/1048576).toFixed(1)+'MB')),h('button',{class:'btn small',onclick:async()=>{await deleteFont(app.storage,f.id);forgetFace(f.id);await applyAlbumFonts(app);toast('폰트를 지웠어요');app.render()}},'지우기'))));
+  fontPanel.append(h('div',{class:'muted',style:'margin-bottom:8px'},'파일 없이도 게임 테마에 맞는 서체를 자동 적용합니다. 직접 올린 폰트는 테마 단위로 한 번만 선택하면 됩니다.'),controls,sample,
+   h('div',{class:'row wrap',style:'gap:6px;margin-top:10px'},h('button',{class:'btn small go',id:'btnAddFont',onclick:()=>fontIn.click()},'폰트 파일 올리기'),h('small',{},'.ttf .otf .woff .woff2 · 6MB 이하')),library,fontIn);
+  drawFonts();P.deco.append(h('h2',{},'Fonts',h('small',{},'자동 폰트')),fontPanel);
+  P.deco.append(h('h2',{},'게임 자산'),imagesPanel);
+  P.deco.append(h('details',{id:'legacySkinSettings'},h('summary',{},'고급 · 기존 UI 틀 설정'),h('div',{class:'muted',style:'margin:6px 0'},'기존에 올린 틀은 보존됩니다. 공용 UI가 활성화된 일부 게임은 중복 테두리를 방지하기 위해 기존 틀을 표시하지 않습니다.'),skinCard(app,app.games,plainName)));
   // 이미지만 백업(초상화·게임 타이틀·카드 그림)
   const imgIn = h('input', { type: 'file', style: 'display:none', id: 'imagesFile', onchange: async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -436,7 +466,7 @@ export async function settingsView(app, root) {
 
   // 소리 팩(소리 파일만 zip으로)
   P.data.append(await soundPackCard(app));
-  P.data.append(assetCard(app, plainName));   // 자산 JSON(게임별·공용) — 어떤 자산 파일이든 가져오기
+
 
   P.data.append(h('div', { class: 'paper', id: 'storageCard', style: '--r:.5deg' },
     h('h3', {}, '저장 상태'),
@@ -456,7 +486,7 @@ export async function settingsView(app, root) {
       const b = ev.currentTarget;
       if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '정말 삭제합니다. 한 번 더 누르세요'; return; }
       for (const s of ['records', 'portraits', 'campaigns', 'settings']) await app.storage.clear(s);
-      app.portraits.clear(); toast('모두 삭제했어요'); app.render();
+      clearSoundCache();clearFontFaces();await app.loadPortraits();await loadUiKitPrefs(app);await loadPresentationPrefs(app);await applyAlbumFonts(app);toast('모두 삭제했어요'); app.render();
     } }, '모두 삭제')));
   showTab(curTab);
 }

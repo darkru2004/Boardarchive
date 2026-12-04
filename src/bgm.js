@@ -3,6 +3,8 @@
 // 소리 파일은 소리 체계(core/sounds.js)의 'bgm.<이름>' 칸에서 가져온다(게임 전용 → 공용). 큰 파일이라 통째로 풀지 않고 스트리밍(Audio)으로 튼다.
 // 목소리가 나는 동안은 BGM을 줄인다(duck). 폰은 첫 터치 뒤에만 소리가 나므로, 막히면 첫 터치에 시작한다. 화면이 가려지면 멈춘다.
 import { getSlotRec } from '../core/sounds.js';
+import {bgmScopes} from '../core/presentation-options.js';
+import {themeFor} from './number-kit.js';
 
 const LS = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const setLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -50,10 +52,11 @@ export function makeBgm(app, gameId) {
     },
     async rec(slot) {   // 게임 전용 → 공용
       const id = norm(slot);
-      const own = await getSlotRec(app.storage, gameId, id).catch(() => null);
-      if (own && own.files && own.files.length) return own;
-      const all = await getSlotRec(app.storage, 'all', id).catch(() => null);
-      return all && all.files && all.files.length ? all : null;
+      for(const scope of bgmScopes(app.presentationPrefs,gameId,themeFor(gameId),id,(app.allGames||app.games||[]).filter(g=>!g.retired).map(g=>g.id))){
+        const rec=await getSlotRec(app.storage,scope,id).catch(()=>null);
+        if(rec?.files?.length)return rec;
+      }
+      return null;
     },
     async has(slot = 'main') { return !app.fast && !!(await api.rec(slot)); },
     async hasAny(){if(app.fast)return false;const slots=((app.soundLists&&app.soundLists[gameId])||{slots:[]}).slots.filter(s=>s.kind==='loop').map(s=>s.id);return (await Promise.all([...new Set(['main',...slots])].map(s=>api.has(s)))).some(Boolean);},

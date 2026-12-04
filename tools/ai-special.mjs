@@ -1,5 +1,6 @@
 // QA-only adapters for games which do not share standard ranking / engine interfaces.
 // Only pass the checked-out trusted repository's Bohnanza module source. Never user input.
+import {createBohnanzaRules} from '../games/bohnanza.js';
 import {makeRng} from '../core/rng.js';
 import {buildPlayers} from '../core/runner.js';
 import {balancedSeats,strictGame,active} from './ai-quality.mjs';
@@ -10,7 +11,7 @@ export function bohnanzaQa(source){
  const a=source.indexOf(start),b=source.indexOf(end,a);
  check(a>=0&&b>a&&source.indexOf(start,a+1)<0&&source.indexOf(end,b+1)<0,'Bohnanza QA boundaries changed');
  // The same pure factory bodies used by mount, not a reimplementation.
- const {Bohnanza:B,BeanExchange:Exchange}=new Function('const runtime={};\n'+source.slice(a,b+end.length)+'\nreturn runtime;')();
+ const {Bohnanza:B,BeanExchange:Exchange}=new Function('createBohnanzaRules','const runtime={};\n'+source.slice(a,b+end.length)+'\nreturn runtime;')(createBohnanzaRules);
  check(B?.start&&B?.assertState&&Exchange?.prototype?.step&&Exchange?.prototype?.otherAction,'Bohnanza QA factory mismatch');
  return (players,seed,chars,maxSteps=5000)=>{
   const roster=new Map(chars.map(c=>[c.id,c]));

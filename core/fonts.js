@@ -3,6 +3,19 @@
 export const FONT_MAX_BYTES = 6 * 1024 * 1024;
 export const FONT_EXT = ['ttf', 'otf', 'woff', 'woff2'];
 export const ALBUM_ID = '_album';
+export const FONT_ALL = '_all';
+export const fontThemeScope = theme => '_theme:'+theme;
+export const autoFontEnabled = p => p?.[FONT_ALL]?.mode !== 'original';
+export function fontCandidates(prefs,gameId,theme,slot){
+ const scopes=gameId===ALBUM_ID?[ALBUM_ID]:[gameId,...(theme?[fontThemeScope(theme)]:[]),FONT_ALL];
+ return [...new Set(scopes.flatMap(scope=>{const p=prefs?.[scope]||{};return slot==='title'?[p.title,p.body]:[p.body]}).filter(id=>typeof id==='string'&&id.length))];
+}
+export async function saveFontMode(storage,mode){
+ const p=await loadPrefs(storage),cur={...(p[FONT_ALL]||{})};
+ if(mode==='original')cur.mode='original';else delete cur.mode;
+ if(cur.body||cur.title||cur.mode)p[FONT_ALL]=cur;else delete p[FONT_ALL];
+ await storage.put('settings','fontPrefs',p);
+}
 export const isSafeFont = d => typeof d === 'string' && /^data:font\/(ttf|otf|woff2?);base64,/.test(d) && d.length < FONT_MAX_BYTES * 1.4;
 export const fontKey = id => 'font:' + id;
 
@@ -15,14 +28,14 @@ export const loadPrefs = async storage => (await storage.get('settings', 'fontPr
 export async function savePref(storage, gameId, slot, fontId) {
   const p = await loadPrefs(storage), cur = { ...(p[gameId] || {}) };
   if (fontId) cur[slot] = fontId; else delete cur[slot];
-  if (cur.body || cur.title) p[gameId] = cur; else delete p[gameId];
+  if (cur.body || cur.title || cur.mode) p[gameId] = cur; else delete p[gameId];
   await storage.put('settings', 'fontPrefs', p);
 }
 // 폰트를 지우면 그 폰트를 가리키던 선택도 함께 지운다.
 export async function deleteFont(storage, id) {
   await storage.del('settings', fontKey(id));
   const p = await loadPrefs(storage);
-  for (const [g, v] of Object.entries(p)) { if (v.body === id) delete v.body; if (v.title === id) delete v.title; if (!v.body && !v.title) delete p[g]; }
+  for (const [g, v] of Object.entries(p)) { if (v.body === id) delete v.body; if (v.title === id) delete v.title; if (!v.body && !v.title && !v.mode) delete p[g]; }
   await storage.put('settings', 'fontPrefs', p);
 }
 export async function exportFonts(storage) {
@@ -41,9 +54,10 @@ export async function importFonts(storage, data) {
   }
   const p = await loadPrefs(storage), have = new Set((await listFonts(storage)).map(f => f.id));
   for (const [g, v] of Object.entries((data && data.prefs) || {})) {
-    if (p[g]) continue;
-    const c = {}; if (v.body && have.has(v.body)) c.body = v.body; if (v.title && have.has(v.title)) c.title = v.title;
-    if (c.body || c.title) p[g] = c;
+    if(!v||typeof v!=='object'||!/^(?:_album|_all|_theme:[a-z]+|[a-z0-9][a-z0-9-]*)$/.test(g)||Object.hasOwn(p,g))continue;
+    const c={};if(v.body&&have.has(v.body))c.body=v.body;if(v.title&&have.has(v.title))c.title=v.title;
+    if(g===FONT_ALL&&v.mode==='original')c.mode='original';
+    if(c.body||c.title||c.mode)p[g]=c;
   }
   await storage.put('settings', 'fontPrefs', p);
   return sum;

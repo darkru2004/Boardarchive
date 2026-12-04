@@ -12,7 +12,7 @@ export function createDicePresenter({ctx={},fx=null,surface='felt',height='clamp
  function fail(){failed=true;renderer?.dispose();wrap?.remove();if(currentFallback)currentFallback.style.display=''}
  function attach(fallback,specs,{key:nextKey,animate=false,heldIds=[],label='',onSettled=()=>{}}={}){
   if(closed||failed||!fallback?.parentNode)return false;currentFallback=fallback;
-  if(!specs.length){gen++;renderer?.cancel();key=null;wrap?.remove();return false}
+  if(!specs.length){gen++;renderer?.cancel();key=null;wrap?.remove();fallback.style.display='';return false}
   try{
    if(!renderer){canvas=document.createElement('canvas');canvas.style.cssText='display:block;width:100%;height:'+height+';max-width:100%;pointer-events:none';canvas.setAttribute('aria-hidden','true');wrap=document.createElement('div');wrap.className='ba-dice-presenter';wrap.style.cssText='width:100%;min-width:0;box-sizing:border-box;text-align:center';summary=document.createElement('div');summary.style.cssText='font-size:12px;line-height:1.4;font-weight:700;overflow-wrap:anywhere;padding:2px 3px';summary.setAttribute('aria-live','polite');wrap.append(canvas,summary);renderer=new DiceCanvas(canvas,{surface})}
    fallback.parentNode.insertBefore(wrap,fallback);summary.textContent=label||name+' '+specs.map(s=>s.result).join(' · ');wrap.setAttribute('aria-label',summary.textContent);
@@ -24,7 +24,7 @@ export function createDicePresenter({ctx={},fx=null,surface='felt',height='clamp
    fallback.style.display='none';return true;
   }catch(e){fail();return false}
  }
- return {attach,destroy(){closed=true;gen++;renderer?.dispose();wrap?.remove()},get active(){return !!renderer?.active}};
+ return {attach,destroy(){closed=true;gen++;renderer?.dispose();wrap?.remove();if(currentFallback)currentFallback.style.display=''},get active(){return !!renderer?.active}};
 }
 const safe=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function shade(c,f){return /^#[0-9a-f]{6}$/i.test(c)?'#'+[1,3,5].map(i=>Math.round(Math.min(255,parseInt(c.slice(i,i+2),16)*f)).toString(16).padStart(2,'0')).join(''):'#596652'}

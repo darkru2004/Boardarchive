@@ -19,7 +19,7 @@ export function h(tag, attrs, ...kids) {
 // who: 캐릭터가 아닌 자리(Wi-Fi 손님 등)의 {color, initial}. 주면 characterId 대신 이걸로 그린다.
 export function avatar(app, characterId, size = 44, who = null) {
   if (who) characterId = null;
-  const c = who ? { color: who.color || '#e0563a', initial: who.initial || '손' } : characterId ? app.lookup(characterId) : { color: '#2a7de1', initial: '나' };
+  const c = who ? { color: who.color || '#e0563a', initial: who.initial || '손' } : characterId ? (app.lookup(characterId)||{color:'#687d75',initial:'AI'}) : { color: '#2a7de1', initial: '나' };
   const img = characterId ? app.portraits.get(characterId) : null;
   const dim = typeof size === 'number' ? `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px;` : '';
   const e = h('div', { class: 'av', style: `${dim}--c:${c.color}` }, img ? null : c.initial);
@@ -36,7 +36,8 @@ export function toast(msg) {
 
 export function modal(content, { onClose } = {}) {
   const m = h('div', { class: 'modal', onclick: e => { if (e.target === m) close(); } }, h('div', { class: 'sheetm' }, content));
-  const close = () => { m.remove(); if (onClose) onClose(); };
+  let closed=false;
+  const close = () => { if(closed)return;closed=true;m.remove();if(onClose)onClose(); };
   document.body.append(m);
   return { close, el: m };
 }

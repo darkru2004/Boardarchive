@@ -1126,5 +1126,15 @@ const CSS = `
 .g-splendor .sp-cb.hx{background-color:transparent;background-size:contain;background-position:center;background-repeat:no-repeat;box-shadow:none;height:auto;width:min(100%,32px);aspect-ratio:1/1.12;color:#fff;font-size:13px;text-shadow:0 0 3px #000,0 1px 2px #000;filter:drop-shadow(0 1px 2px #0008)}
 .g-splendor .sp-cols.big .sp-cb.hx{width:calc(var(--cw)*.4);height:auto;font-size:calc(var(--cw)*.2)}
 .g-splendor .sp-hxm{display:inline-block;width:11px;height:12px;background-size:contain;background-position:center;background-repeat:no-repeat}
+/* Compact portrait: reserve space for the common panels without hiding actions or cards. */
+@media(max-width:600px) and (orientation:portrait){
+ .g-splendor{--cw:min(calc(25cqw - 3px),150px,max(43px,calc((100dvh - 470px) / 4.8)));padding:3px 3px 5px}
+ .g-splendor .sp-opps,.g-splendor .sp-nobles,.g-splendor .sp-bank,.g-splendor .sp-board,.g-splendor .sp-dock{margin-bottom:3px;gap:3px}
+ .g-splendor .sp-decks .sp-back{height:26px}
+ .g-splendor .sp-tok{width:min(11cqw,40px);height:min(11cqw,40px)}
+ [data-ui-theme] .g-splendor :is(.sp-top,.sp-nobles,.sp-board,.sp-bank,.sp-dock,.sp-me,.sp-opp)[data-ui-role]:not(#_):not(#_){padding:2px;border-width:3px}
+ [data-ui-theme] .g-splendor :is(.sp-op,.sp-mp)[data-ui-role]:not(#_):not(#_){padding:1px 3px;min-height:20px;border-width:2px}
+ [data-ui-theme] .g-splendor .sp-msg[data-ui-role]:not(#_):not(#_){padding:2px;border-width:2px}
+}
 ${PC_CSS}
 `;

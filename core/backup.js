@@ -7,7 +7,7 @@ export const BACKUP_FORMAT = 'boardarchive-backup';
 export const isSafePortrait = u => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
 const PORTABLE_SETTINGS = ['unlocked']; // 기기마다 다른 값(마지막 백업 시각 등)은 백업에 넣지 않는다
 
-const fontPart = async storage => { const f = await exportFonts(storage); return Object.keys(f.fonts).length ? { fonts: f } : {}; };
+const fontPart = async storage => { const f = await exportFonts(storage); return Object.keys(f.fonts).length || Object.keys(f.prefs).length ? { fonts: f } : {}; };
 // images:false = 이미지·폰트를 뺀 '데이터 백업'(기록·캠페인·업적). 기본(true)은 예전과 같은 통째 백업.
 export async function exportBackup(storage, { images = true } = {}) {
   const records = (await storage.all('records')).map(x => x.value);

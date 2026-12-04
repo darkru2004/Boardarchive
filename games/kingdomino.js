@@ -1173,7 +1173,7 @@ const CSS = `
 .g-kd .kd-deck{display:flex;align-items:center;gap:6px;color:#ffe9a8;white-space:nowrap}
 .g-kd .kd-deck-art{display:block;width:30px;height:30px;border:1px solid #e3b341;border-radius:4px;background:var(--kd-back,linear-gradient(135deg,#274d7f,#15253d)) center/cover;box-shadow:2px 2px 0 #826027,4px 4px 0 #36280f}
 .g-kd .kd-board{display:grid;place-items:center;min-width:0;background-image:linear-gradient(#e9dfc4b8,#e9dfc4b8),var(--kd-board-bg,none);background-size:cover;background-position:center}
-.g-kd .kd-board .kd-svg{width:min(100%,calc(var(--kd-board-h,400px) * var(--kd-ratio,1)));height:auto;max-width:100%}
+.g-kd .kd-board .kd-svg{width:min(100%,calc(var(--kd-board-h,400px) * var(--kd-ratio,1)));height:auto;max-height:var(--kd-board-h,400px);max-width:100%}
 .g-kd .kd-dtxt b{white-space:normal;overflow-wrap:anywhere}
 .g-kd .kd-line{grid-template-columns:repeat(4,minmax(0,1fr))}
 .g-kd .kd-tile{min-width:0}
@@ -1197,7 +1197,7 @@ const CSS = `
  .g-kd .kd-prev{margin-bottom:11px}
  .g-kd .kd-next{margin-bottom:7px}
  .g-kd .kd-mine{padding:5px}
- .g-kd .kd-board{--kd-board-h: min(48dvh,480px);padding:3px}
+ .g-kd .kd-board{--kd-board-h: min(48dvh,414px);padding:3px}
  .g-kd .kd-dock{bottom:max(4px,env(safe-area-inset-bottom));gap:6px;padding:6px;margin-top:5px;flex-wrap:wrap}
  .g-kd .kd-hand{width:52px;height:52px}
  .g-kd .kd-hand svg.hz{width:52px;height:26px}
@@ -1296,7 +1296,7 @@ const CSS = `
 @container (max-width:759px){
  [data-ui-theme="classic"] .g-kd .kd-game{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
  [data-ui-theme="classic"] .g-kd .kd-top,[data-ui-theme="classic"] .g-kd .kd-opps,[data-ui-theme="classic"] .g-kd .kd-draft,[data-ui-theme="classic"] .g-kd .kd-fold{margin:0}
- [data-ui-theme="classic"] .g-kd .kd-board{--kd-board-h:min(51dvh,520px);padding:2px}
+ [data-ui-theme="classic"] .g-kd .kd-board{--kd-board-h:min(48dvh,414px);padding:2px}
  [data-ui-theme="classic"] .g-kd .kd-mine[data-ui-role]:not(#_):not(#_){padding:3px;border-width:6px}
  [data-ui-theme="classic"] .g-kd .kd-draft[data-ui-role]:not(#_):not(#_){padding:3px;border-width:6px}
  [data-ui-theme="classic"] .g-kd .kd-deck[data-ui-role]:not(#_):not(#_){min-height:28px;padding:1px 4px;border-width:5px}

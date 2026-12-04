@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-const src=await readFile(new URL('../src/number-kit.js',import.meta.url),'utf8');
-const k=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+import * as k from '../src/number-kit.js';
+import {readFileSync} from 'node:fs';
 let passed=0;
 const check=(value,label)=>{assert.ok(value,label);passed++;};
 check(k.GLYPHS.length===20&&new Set(k.GLYPHS).size===20,'glyphs');
@@ -13,7 +12,9 @@ check(k.formatNumber(-2.34,{precision:1})==='-2.3','precision');
 check(k.formatNumber(Infinity)==='—','nonfinite');
 check(k.themeFor('flip7')==='casino'&&k.themeFor('flip7','modern')==='modern','theme');
 check(k.themeFor('__proto__')==='classic','unknown');
-check(Object.keys(k.GAME_THEMES).length===31,'map');
+const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url),'utf8')).games.filter(g=>!g.retired&&!g.test);
+check(games.every(g=>Object.hasOwn(k.GAME_THEMES,g.id)),'all active games mapped');
+check(k.themeFor('ticket-to-ride')==='vintage','ticket to ride theme');
 check(k.validAtlasSize(800,960)&&!k.validAtlasSize(960,800),'dimensions');
 check(!k.safeAtlas('https://example.com/a.png'),'remote');
 class N {
