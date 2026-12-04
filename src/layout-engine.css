@@ -1,0 +1,12 @@
+/* Optional Stage 04 stylesheet; only explicitly registered layout roots. */
+[data-ba-layout] > [data-ba-zone] { min-inline-size: 0; min-block-size: 0; }
+[data-ba-layout] > [data-ba-zone][hidden] { display: none !important; }
+[data-ba-layout] > [data-ba-layout-reopen] {
+  min-block-size: 44px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+[data-ba-layout] > [data-ba-layout-reopen]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
