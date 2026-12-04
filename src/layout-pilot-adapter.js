@@ -1,0 +1,89 @@
+// Stage09: opt-in adapters around exact original game snapshots. No game-rule mutation.
+import {createLayout} from './layout-engine.js';
+import {makeViewportSnapshot} from '../core/layout-geometry.js';
+import {createLayoutMenu,createLayoutPreferences} from './layout-panels.js';
+
+export const PILOTS=Object.freeze({
+ patchwork:{name:'패치워크',preset:'workbench',root:'.g-patchwork',zones:{
+  status:['.pw-status',{required:true,minHeight:44,label:'상태'}],
+  board:['.pw-me',{required:true,minWidth:220,minHeight:300,label:'내 보드'}],
+  market:['.pw-market',{required:true,minWidth:200,minHeight:255,label:'시장·행동'}],
+  opponents:['.pw-other',{required:true,minWidth:145,minHeight:145,label:'상대 보드'}],
+  log:['.pw-log',{collapsible:true,minHeight:88,priority:5,label:'게임 기록'}]
+ },profile:{main:['board'],top:['status'],bottom:[],growSide:'market',mainRatio:.54}},
+ 'flash-point':{name:'플래시 포인트',preset:'board',root:'.fp-grid',zones:{
+  board:['.fp-center',{required:true,minWidth:250,minHeight:265,label:'구조 지도'}],
+  actions:['.fp-right',{required:true,minWidth:195,minHeight:200,label:'행동'}],
+  opponents:['.fp-left',{required:true,minWidth:145,minHeight:115,label:'대원·무전'}]
+ },profile:{main:['board'],top:[],bottom:[],growSide:'actions',mainRatio:.62}},
+ azul:{name:'아줄',preset:'market',root:'.az-table',zones:{
+  board:['.az-me',{required:true,minWidth:210,minHeight:260,label:'내 작업판'}],
+  market:['.az-market',{required:true,minWidth:180,minHeight:180,label:'타일 공장'}],
+  opponents:['.az-opps',{required:true,minWidth:150,minHeight:120,label:'상대 작업판'}]
+ },profile:{main:['market'],top:[],bottom:[],growSide:'board',mainRatio:.45}},
+ uno:{name:'우노',preset:'hand',root:'.g-uno',zones:{
+  status:['.un-top',{required:true,minHeight:44,label:'상태'}],
+  opponents:['.un-opps',{required:true,minWidth:120,minHeight:76,scroll:'none',label:'상대'}],
+  board:['.un-table',{required:true,minWidth:185,minHeight:180,scroll:'none',label:'카드 더미'}],
+  hand:['.un-handbox',{required:true,minWidth:180,minHeight:174,scroll:'none',label:'내 손패'}]
+ },profile:{primary:'board',main:['board'],top:['status','opponents'],bottom:['hand'],growSide:'hand',mainRatio:.62}}
+});
+export function pilotProfile(id,mode){
+ const p=PILOTS[id];if(!p)throw Error('unknown pilot');
+ if(id==='uno'&&mode==='compact-landscape')return {...p.profile,top:['status'],bottom:[],main:['board','hand']};
+ return p.profile;
+}
+export function pilotZones(id){
+ const p=PILOTS[id];if(!p)throw Error('unknown pilot');
+ return Object.fromEntries(Object.entries(p.zones).map(([key,[,spec]])=>[key,{...spec}]));
+}
+export function findPilotRoot(host,id){
+ const p=PILOTS[id],root=p&&host.querySelector(p.root);if(!root)return null;
+ const nodes=Object.fromEntries(Object.entries(p.zones).map(([key,[selector]])=>[key,root.querySelector(selector)]));
+ if(Object.values(nodes).some(n=>!n||n.parentElement!==root))return null;
+ return {root,nodes};
+}
+export function attachLayoutPilot({host,menuMount,id,storage,onError=()=>{},onUpdate=()=>{}}){
+ const p=PILOTS[id];if(!p||!host?.ownerDocument||!menuMount)throw new TypeError('invalid pilot');
+ const doc=host.ownerDocument,win=doc.defaultView;
+ let dead=false,frame=null,active=null,last=null,menu=null,off=null,snapshot=null,profileMode=null;
+ const listeners=new Set(),pointers=new Set();
+ const prefs=createLayoutPreferences({storage,gameId:id,scope:'layout-pilot',onError});
+ const report=e=>{try{onError(e)}catch{}};
+ const viewport={getSnapshot:()=>snapshot,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)},refresh:schedule};
+ function read(root){
+  const r=root.getBoundingClientRect(),style=win.getComputedStyle(root),px=v=>Math.max(0,parseFloat(v)||0);
+  const vv=win.visualViewport,h=vv?.height??win.innerHeight;
+  const header=host.getBoundingClientRect().top+win.scrollY;
+  const rootOffset=Math.max(0,r.top-host.getBoundingClientRect().top);
+  const width=Math.floor(root.clientWidth-px(style.paddingLeft)-px(style.paddingRight));
+  const height=Math.max(180,Math.floor(h-header-rootOffset-px(style.paddingTop)-px(style.paddingBottom)-12));
+  const pointer=win.matchMedia?.('(pointer: coarse)').matches?'coarse':win.matchMedia?.('(pointer: fine)').matches?'fine':'none';
+  return makeViewportSnapshot(snapshot,{rect:{left:0,top:0,right:width,bottom:height,width,height},pointer,fullscreen:!!doc.fullscreenElement});
+ }
+ function clear(){menu?.dispose();off?.();active?.dispose();menu=null;off=null;active=null;last?.root.removeAttribute('data-layout-pilot-grid');last=null;profileMode=null;}
+ function sync(){
+  if(dead||pointers.size)return;
+  const found=findPilotRoot(host,id);
+  if(!found){if(last&&!last.root.isConnected)clear();return;}
+  const v=read(found.root);if(!v)return;
+  const old=snapshot;snapshot=v;
+  const mode=id==='uno'&&v.mode==='compact-landscape'?'short':'normal';
+  if(!last||last.root!==found.root||Object.keys(found.nodes).some(k=>found.nodes[k]!==last.nodes[k])||profileMode!==mode){
+   clear();last=found;profileMode=mode;
+   found.root.setAttribute('data-layout-pilot-grid',id);
+   active=createLayout({root:found.root,viewport,preset:p.preset,profile:pilotProfile(id,v.mode),gameId:id,zones:pilotZones(id),preferences:prefs.get(),onPreferenceChange:(_,delta)=>prefs.setGame(delta),onError:report});
+   for(const [key,node] of Object.entries(found.nodes))active.registerZone(key,node);
+   off=active.subscribe(e=>{if(e.type==='after-layout')onUpdate(e.current);});
+   menu=createLayoutMenu({layout:active,mount:menuMount,fullscreenTarget:doc.documentElement,onError:report});
+  }else if(old!==v){for(const f of [...listeners])f(v,old);}
+ }
+ function schedule(){if(dead||frame!==null)return;frame=win.requestAnimationFrame(()=>{frame=null;try{sync()}catch(e){report(e)}});}
+ const observer=new win.MutationObserver(records=>{if(records.some(r=>r.type==='childList'))schedule()});observer.observe(host,{childList:true,subtree:true});
+ const resize=new win.ResizeObserver(schedule);resize.observe(host);
+ const down=e=>{pointers.add(e.pointerId)},up=e=>{pointers.delete(e.pointerId);schedule()},blur=()=>{pointers.clear();schedule()};
+ host.addEventListener('pointerdown',down,true);win.addEventListener('pointerup',up,true);win.addEventListener('pointercancel',up,true);win.addEventListener('blur',blur);
+ win.addEventListener('resize',schedule);win.visualViewport?.addEventListener('resize',schedule);doc.addEventListener('fullscreenchange',schedule);
+ schedule();
+ return Object.freeze({getSnapshot:()=>active?.getSnapshot()??null,refresh:schedule,dispose(){if(dead)return;dead=true;if(frame!==null)win.cancelAnimationFrame(frame);observer.disconnect();resize.disconnect();host.removeEventListener('pointerdown',down,true);win.removeEventListener('pointerup',up,true);win.removeEventListener('pointercancel',up,true);win.removeEventListener('blur',blur);win.removeEventListener('resize',schedule);win.visualViewport?.removeEventListener('resize',schedule);doc.removeEventListener('fullscreenchange',schedule);clear();listeners.clear();pointers.clear();}});
+}
