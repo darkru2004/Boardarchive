@@ -52,13 +52,17 @@ const app = {
     setupPanel(app, entry, count, holder);
   },
   async render() {
+    // Only the newest route render may replace the live screen. Slow storage reads
+    // from the previous route must not remove controls from the current route.
+    const generation = app.renderGeneration = (app.renderGeneration || 0) + 1;
+    const route = location.hash;
     try{app.activeGameCleanup?.()}catch(error){console.warn('Game cleanup failed',error)}
     app.activeGameCleanup=null;
     const root = h('div', {class:'archive-shell'});
     document.body.classList.remove('playing', 'wide', 'immersive');
     document.querySelectorAll('.gmenu').forEach(e => e.remove());
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    const [tab, sub] = (location.hash.replace('#/', '') || 'home').split('/');
+    const [tab, sub] = (route.replace('#/', '') || 'home').split('/');
     app.tab = ['fxlab','uilab'].includes(tab) ? 'settings' : ['home', 'dex', 'records', 'settings'].includes(tab) ? tab : 'home';   // 연출 시험장은 설정 아래 화면
     root.classList.add('archive-'+app.tab);
     if(tab==='fxlab')root.classList.add('archive-fxlab');
@@ -69,6 +73,7 @@ const app = {
       else if (app.tab === 'records' && sub) await gameRecordsView(app, root, decodeURIComponent(sub));
       else await { home: homeView, dex: dexView, records: recordsView, settings: settingsView }[app.tab](app, root);
     } catch (e) { root.append(h('div', { class: 'banner' }, '화면 오류: ' + e.message)); console.error(e); }
+    if (generation !== app.renderGeneration || route !== location.hash) return;
     app.view.replaceChildren(root);
     renderNav();
     window.scrollTo(0, 0);
