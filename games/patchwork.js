@@ -124,7 +124,7 @@ function mount(container,ctx){let root=document.createElement('div');root.classN
 [data-ui-theme] .g-patchwork .pw-mini{background:#fff9ed;color:#352c25}
 @media(max-width:760px){[data-ui-theme] .g-patchwork .pw-panel[data-ui-role]:not(#_):not(#_){padding:4px;border-width:5px}[data-ui-theme] .g-patchwork .pw-head [data-avatar]{--pw-avatar-size:34px;padding:4px}}
 @media(min-width:1100px){[data-ui-theme] .g-patchwork{grid-template-columns:minmax(0,1.1fr) minmax(270px,.85fr) minmax(0,1.1fr);gap:9px}}
-`;root.append(style);root.insertAdjacentHTML('beforeend','<div data-ui-role="panel-standard" class="pw-panel pw-status" data-pw="status"></div><section data-ui-role="panel-player" class="pw-panel pw-me" data-pw="me"></section><section data-ui-role="panel-standard" class="pw-panel pw-market"><h3>시간 트랙</h3><div class="pw-track" data-pw="track"></div><div class="pw-small">● 청록: 내 말 · ● 갈색: 상대 · 초록: 수입 · 갈색: 가죽</div><h3 style="margin-top:8px">구매 가능 조각</h3><div class="pw-patches" data-pw="patches"></div><div class="pw-hint" data-pw="hint"></div><div class="pw-controls"><button data-ui-role="button-secondary" class="pw-btn" data-act="rotate">↻ 회전</button><button data-ui-role="button-secondary" class="pw-btn" data-act="flip">⇄ 반전</button><button data-ui-role="button-primary" class="pw-btn pw-primary" data-act="confirm">배치 확정</button></div><button data-ui-role="button-secondary" class="pw-btn pw-pass" data-act="pass">전진</button><details data-pw="details"><summary>전체 시장</summary><div class="pw-all" data-pw="all"></div></details></section><section data-ui-role="panel-player" class="pw-panel pw-other" data-pw="other"></section><section data-ui-role="panel-log" class="pw-panel pw-log"><h3>게임 기록</h3><div class="pw-logs" data-pw="logs"></div><details><summary>규칙 요약</summary><p>시간이 뒤인 사람이 행동하며 같은 위치라면 방금 이동한 사람이 다시 행동한다. 조각 3개 중 구매하거나 상대보다 한 칸 앞까지 전진해 단추를 받는다. 수입 칸을 지나면 생산량만큼 단추를 받고, 가죽은 즉시 배치한다. 처음 7×7 완성은 +7점. 마지막에는 단추 − 빈칸×2 + 보너스로 계산한다.</p></details></section>');
+`;style.textContent+=MOBILE_PORTRAIT_CSS;root.append(style);root.insertAdjacentHTML('beforeend','<div data-ui-role="panel-standard" class="pw-panel pw-status" data-pw="status"></div><section data-ui-role="panel-player" class="pw-panel pw-me" data-pw="me"></section><section data-ui-role="panel-standard" class="pw-panel pw-market"><h3>시간 트랙</h3><div class="pw-track" data-pw="track"></div><div class="pw-small">● 청록: 내 말 · ● 갈색: 상대 · 초록: 수입 · 갈색: 가죽</div><h3 style="margin-top:8px">구매 가능 조각</h3><div class="pw-patches" data-pw="patches"></div><div class="pw-hint" data-pw="hint"></div><div class="pw-controls"><button data-ui-role="button-secondary" class="pw-btn" data-act="rotate">↻ 회전</button><button data-ui-role="button-secondary" class="pw-btn" data-act="flip">⇄ 반전</button><button data-ui-role="button-primary" class="pw-btn pw-primary" data-act="confirm">배치 확정</button></div><button data-ui-role="button-secondary" class="pw-btn pw-pass" data-act="pass">전진</button><details data-pw="details"><summary>전체 시장</summary><div class="pw-all" data-pw="all"></div></details></section><section data-ui-role="panel-player" class="pw-panel pw-other" data-pw="other"></section><section data-ui-role="panel-log" class="pw-panel pw-log"><h3>게임 기록</h3><div class="pw-logs" data-pw="logs"></div><details><summary>규칙 요약</summary><p>시간이 뒤인 사람이 행동하며 같은 위치라면 방금 이동한 사람이 다시 행동한다. 조각 3개 중 구매하거나 상대보다 한 칸 앞까지 전진해 단추를 받는다. 수입 칸을 지나면 생산량만큼 단추를 받고, 가죽은 즉시 배치한다. 처음 7×7 완성은 +7점. 마지막에는 단추 − 빈칸×2 + 보너스로 계산한다.</p></details></section>');
 const net=ctx.net||null,host=net?.role==='host',guest=net?.role==='guest',offs=[];let waiting=false,lost=!!(guest&&net.lost),lastRev=-1,endRes=null;const remote=seat=>host&&net.isRemote(seat);
 const controls=root.querySelector('.pw-controls');let s=guest?net.view:(ctx.resumeState||newGame({players:ctx.players,rng:ctx.rng})),me=guest?net.seat:(ctx.players.find(p=>p.human)?.seat??0),sel=null,ori=0,pos=null,dead=false,finished=false,timer=null,line='',expanded=false;const $=x=>root.querySelector('[data-pw="'+x+'"]'),btn=x=>root.querySelector('[data-act="'+x+'"]'),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),name=i=>ctx.players[i]?.name||`${i+1}P`,human=()=>!!s&&!dead&&!finished&&!waiting&&!lost&&s.turn===me&&!s.done;
 const art=(g,i=0)=>(ctx.artAt?.(g)||ctx.art?.(g)||[])[i],safeArt=u=>typeof u==='string'&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u)?u:'';
@@ -245,3 +245,32 @@ return {destroy(){dead=true;offs.forEach(off=>off());clearTimeout(timer);if(drag
 const mod={meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,snapAnchor,viewFor,remoteMoveOK};return mod
 }
 const mod=makePatchwork(); export default mod;
+
+// MOBILE UI RESET stage 6: native portrait only.
+const MOBILE_PORTRAIT_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.g-patchwork.g-patchwork{box-sizing:border-box;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr);grid-template-areas:"status" "other" "market" "me" "log";grid-template-rows:auto auto auto minmax(min-content,1fr) auto;gap:4px;padding:4px}
+.g-patchwork.g-patchwork .pw-panel{min-width:0;padding:4px!important}
+.g-patchwork.g-patchwork .pw-status{padding-right:43px!important;min-height:34px;gap:3px}
+.g-patchwork.g-patchwork .pw-other{position:relative;grid-template-columns:minmax(0,1fr) 58px;gap:3px;overflow:visible}
+.g-patchwork.g-patchwork .pw-other .pw-board{width:58px}
+.g-patchwork.g-patchwork .pw-other.pw-expanded .pw-board{width:100%;max-width:400px}
+.g-patchwork.g-patchwork .pw-speech{position:absolute!important;inset:calc(100% - 3px) 3px auto!important;z-index:30!important;min-height:0!important;max-height:4.2em;overflow:hidden;pointer-events:none!important;background:#f2e1bf;color:#33281d;padding:4px!important;border-radius:6px;box-shadow:0 3px 8px #0006}
+.g-patchwork.g-patchwork .pw-speech:empty{display:none!important}
+.g-patchwork.g-patchwork .pw-me{position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.g-patchwork.g-patchwork .pw-me .pw-board{width:min(100%,calc(100vw - 24px),44dvh);max-width:none;aspect-ratio:1;margin:auto}
+.g-patchwork.g-patchwork .pw-head{margin:0;gap:3px}
+.g-patchwork.g-patchwork .pw-stats{margin:0;gap:3px}
+.g-patchwork.g-patchwork .pw-stats>span{padding:2px 4px;font-size:11px}
+.g-patchwork.g-patchwork .pw-market h3,.g-patchwork.g-patchwork .pw-log h3{font-size:12px;margin:3px 0!important}
+.g-patchwork.g-patchwork .pw-track{gap:1px;margin:3px 0}
+.g-patchwork.g-patchwork .pw-step{height:15px}
+.g-patchwork.g-patchwork .pw-small{font-size:10px}
+.g-patchwork.g-patchwork .pw-patches{gap:3px;margin:3px 0}
+.g-patchwork.g-patchwork .pw-patch{min-height:70px;--pw-shape-limit:42px;padding:3px;gap:2px}
+.g-patchwork.g-patchwork .pw-patch svg{height:42px}
+.g-patchwork.g-patchwork .pw-controls{margin:3px 0 0;gap:3px}
+.g-patchwork.g-patchwork .pw-controls button{min-height:44px;padding:3px}
+.g-patchwork.g-patchwork .pw-logs{max-height:40px}
+}
+`;

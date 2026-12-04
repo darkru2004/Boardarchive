@@ -491,7 +491,7 @@ function mountSprawl(self, container, ctx) {
   const hs = s.humanSeat;
   let seenHand = new Set(s.hands[hs]);
 
-  container.innerHTML = `<style>${CSS}${"\n[data-ui-theme] .g-sprawlopolis .sr-boardtools button[data-ui-role]{min-width:0;min-height:32px;padding:4px 6px}\n[data-ui-theme] .g-sprawlopolis .sr-dock button[data-ui-role]{min-height:44px}\n[data-ui-theme] .g-sprawlopolis .sr-tb button[data-ui-role]{min-height:34px;padding:4px 7px}\n[data-ui-theme] .g-sprawlopolis .sr-prog[data-ui-role]{display:inline-flex;align-items:center;padding:3px 7px;gap:3px}\n[data-ui-theme] .g-sprawlopolis .sr-mate[data-ui-role]{min-width:0}\n[data-ui-theme] .g-sprawlopolis .sr-av[data-ui-role]{width:32px;height:32px;padding:3px;box-sizing:border-box;position:relative;flex:none;border-radius:50%}\n[data-ui-theme] .g-sprawlopolis .sr-av .av{width:100%;height:100%;border-radius:50%;overflow:hidden}\n[data-ui-theme] .g-sprawlopolis .sr-meter[data-ui-role]{padding:5px 9px}\n[data-ui-theme] .g-sprawlopolis .sr-sheet[data-ui-role]{max-height:90dvh;overflow:auto}\n[data-ui-theme] .g-sprawlopolis [hidden]{display:none!important}\n@media(max-width:420px){[data-ui-theme] .g-sprawlopolis .sr-boardtools button[data-ui-role]{padding:3px 5px;min-height:31px}}"}</style>
+  container.innerHTML = `<style>${CSS}${"\n[data-ui-theme] .g-sprawlopolis .sr-boardtools button[data-ui-role]{min-width:0;min-height:32px;padding:4px 6px}\n[data-ui-theme] .g-sprawlopolis .sr-dock button[data-ui-role]{min-height:44px}\n[data-ui-theme] .g-sprawlopolis .sr-tb button[data-ui-role]{min-height:34px;padding:4px 7px}\n[data-ui-theme] .g-sprawlopolis .sr-prog[data-ui-role]{display:inline-flex;align-items:center;padding:3px 7px;gap:3px}\n[data-ui-theme] .g-sprawlopolis .sr-mate[data-ui-role]{min-width:0}\n[data-ui-theme] .g-sprawlopolis .sr-av[data-ui-role]{width:32px;height:32px;padding:3px;box-sizing:border-box;position:relative;flex:none;border-radius:50%}\n[data-ui-theme] .g-sprawlopolis .sr-av .av{width:100%;height:100%;border-radius:50%;overflow:hidden}\n[data-ui-theme] .g-sprawlopolis .sr-meter[data-ui-role]{padding:5px 9px}\n[data-ui-theme] .g-sprawlopolis .sr-sheet[data-ui-role]{max-height:90dvh;overflow:auto}\n[data-ui-theme] .g-sprawlopolis [hidden]{display:none!important}\n@media(max-width:420px){[data-ui-theme] .g-sprawlopolis .sr-boardtools button[data-ui-role]{padding:3px 5px;min-height:31px}}"}${MOBILE_PORTRAIT_CSS}</style>
     <div class="g-sprawlopolis" style="--acc:${th.accent || '#e8a33d'};--tb:${th.table || '#2c3a4a'};--tb2:${th.table2 || '#141c26'}">
       <svg class="sr-defs" width="0" height="0" aria-hidden="true">${DEFS}${artDefs}</svg>
       <div class="sr-top"><span class="sr-prog" data-ui-role="counter-resource"></span><span class="sr-tb"><button data-ui-role="button-secondary" data-a="goals">조건 도감</button><button data-ui-role="button-secondary" data-a="log">기록</button><button data-ui-role="button-secondary" data-a="rules">규칙</button></span></div>
@@ -1175,5 +1175,31 @@ const CSS = `
  .g-sprawlopolis .sr-boardtools button{min-height:31px;padding:3px 5px}
  .g-sprawlopolis .sr-inspect-label{width:100%;text-align:center}
  .g-sprawlopolis .sr-board{height:clamp(250px,44dvh,440px)}
+}
+`;
+
+// MOBILE UI RESET stage 6: native portrait only.
+const MOBILE_PORTRAIT_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.g-sprawlopolis.g-sprawlopolis{box-sizing:border-box;display:flex;flex-direction:column;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:4px;gap:4px;overflow:visible;--hw:clamp(82px,30cqw,145px)}
+.g-sprawlopolis.g-sprawlopolis .sr-top{padding:3px 43px 3px 2px;min-height:34px;gap:3px;flex-wrap:wrap}
+.g-sprawlopolis.g-sprawlopolis .sr-tb{gap:3px}
+.g-sprawlopolis.g-sprawlopolis .sr-tb button{padding:3px 5px;min-height:36px}
+.g-sprawlopolis.g-sprawlopolis .sr-goals{margin:0;gap:3px}
+.g-sprawlopolis.g-sprawlopolis .sr-goal{min-height:56px;padding:4px 4px 13px}
+.g-sprawlopolis.g-sprawlopolis .sr-goal b{font-size:11px}
+.g-sprawlopolis.g-sprawlopolis .sr-goal small{font-size:10px}
+.g-sprawlopolis.g-sprawlopolis .sr-mates{margin:0;gap:3px}
+.g-sprawlopolis.g-sprawlopolis .sr-mate{padding:3px!important;min-width:0}
+.g-sprawlopolis.g-sprawlopolis .sr-say{pointer-events:none!important;max-height:4.2em;overflow:hidden;z-index:25!important}
+.g-sprawlopolis.g-sprawlopolis .sr-board{flex:1 0 auto;height:auto;min-height:clamp(235px,46dvh,510px);margin:0;padding:3px}
+.g-sprawlopolis.g-sprawlopolis .sr-boardtools{gap:3px;padding:2px}
+.g-sprawlopolis.g-sprawlopolis .sr-boardtools button{min-height:44px;min-width:35px;padding:3px 5px}
+.g-sprawlopolis.g-sprawlopolis .sr-meter{margin:0;padding:3px 5px}
+.g-sprawlopolis.g-sprawlopolis .sr-deckrow{margin:0;padding:0 3px}
+.g-sprawlopolis.g-sprawlopolis .sr-dock{min-height:0;margin:0;padding:3px;gap:3px}
+.g-sprawlopolis.g-sprawlopolis .sr-dock .sr-btn{min-height:44px;padding:3px 5px}
+.g-sprawlopolis.g-sprawlopolis .sr-hand{gap:3px;padding:12px 2px 4px;min-height:calc(var(--hw)*.714 + 16px)}
+.g-sprawlopolis.g-sprawlopolis .sr-ov:not([hidden]){position:fixed;inset:0;z-index:120}
 }
 `;
