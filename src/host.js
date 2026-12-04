@@ -22,7 +22,7 @@ import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core
 // 이어하기(자동 저장) 슬롯 이름. meta.autosave가 있는 게임만 쓴다. 판이 끝나면 지운다.
 export const AUTO_SLOT = 'auto';
 // Presentation lifetimes are separate from the rule engine and network session.
-function disposePresentation(ctx){for(const item of [ctx?.tokens,ctx?.layout,ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui,ctx?.themeV3]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
+function disposePresentation(ctx){for(const item of [ctx?.tokens,ctx?.layout,ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui,ctx?.themeV3Roles,ctx?.themeV3]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
 import { activeOnly } from '../core/characters.js';
 import { makeDialogue, loadDialoguePack, dialogueReadMs } from '../core/dialogue.js';
 import { h, avatar, modal, toast, dieSvg, ornament, bubbles } from './ui.js';

@@ -71,7 +71,9 @@ function createTokenRenderer(model){
    e.countNode=null;
    e.key=key;e.artCleanup?.();e.artCleanup=null;
    const n=e.n,svg=e.svg,s=layout.size, interactive=model.canInteract(t), masked=t.visibility==='masked';
-   const classes=['ba-token','ba-token--'+d.kind,'ba-token--'+d.material,...t.states.map(x=>'ba-token--'+x)];
+   const themed=!masked&&['wood','plastic','metal','paper'].includes(options.themeMaterial)?options.themeMaterial:null;
+   const classes=['ba-token','ba-token--'+d.kind,'ba-token--'+(themed||d.material),...t.states.map(x=>'ba-token--'+x)];
+   attr(n,'data-v3-token-material',themed);
    if(isSelected&&!classes.includes('ba-token--selected'))classes.push('ba-token--selected');
    if(masked)classes.push('ba-token--masked');
    if(!masked&&d.base&&t.quantity>0)classes.push('ba-token--based');

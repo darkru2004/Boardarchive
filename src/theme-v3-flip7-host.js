@@ -5,8 +5,10 @@ import {THEME_PREF_KEY} from '../core/theme-spec.js';
 import {PILOT_KEY} from './theme-host.js';
 import {loadPrefs} from '../core/fonts.js';
 import {createV3Session} from './theme-v3-renderers.js';
+import {attachV3GameRoles} from './theme-v3-game-roles.js';
+export const V3_PILOT_GAMES=Object.freeze(['flip7','nothanks','skyjo','lama','azul','qwixx','flash-point']);
 export async function attachFlip7V3Pilot({app,entry,root,ctx,isCurrent=()=>true,motionOptions={}}){
- if(entry.id!=='flip7'||ctx.net||!isCurrent())return null;
+ if(!V3_PILOT_GAMES.includes(entry.id)||ctx.net||!isCurrent())return null;
  const requested=new URLSearchParams(root.ownerDocument.defaultView.location.search).get('themeV3');
  if(requested!=='auto'&&!THEME_IDS.includes(requested))return null;
  let session=null;
@@ -28,6 +30,9 @@ export async function attachFlip7V3Pilot({app,entry,root,ctx,isCurrent=()=>true,
   session.attachScope(root);
   const result=await session.ready;
   if(!isCurrent()||!result?.numbers){session.dispose();delete ctx.themeV3;return null}
+  const roles=attachV3GameRoles(root,entry.id,session);
+  ctx.themeV3Roles=roles;
+  ctx.ui={role:(node,id)=>{node.dataset.uiRole=id;return node}};
   return session;
  }catch(error){session?.dispose();delete ctx.themeV3;console.warn('Flip7 V3 pilot skipped',error);return null}
 }

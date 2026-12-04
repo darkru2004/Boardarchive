@@ -1,6 +1,7 @@
 // Presentation only: no gameplay RNG, game-state writes, or network requests.
 import {DiceCanvas,materials,trays} from './dice.js';
 import {profileFor} from '../core/theme-engine.js';
+import {resolveMedia} from '../core/theme-v3-engine.js';
 import {makeStatic,topFace} from '../core/dice.js';
 import {makeDiceImpact} from './dice-fx.js';
 export const QW_COLORS=['#f4eee0','#f4eee0','#c43e35','#f1c443','#348747','#3979b6'];
@@ -8,9 +9,11 @@ export function qwixxSpecs(values,locked=0){return (values||[]).flatMap((v,i)=>i
 export function flashSpecs(values){return (values||[]).flatMap((v,i)=>Number.isInteger(v)&&v>=1&&v<=(i===0?6:8)&&i<2?[{id:i,type:i===0?'d6':'d8',result:v,color:i===0?'#bb3830':'#30343b',ink:'#ffffff',style:'number',material:'resin'}]:[])}
 export function presentationSeed(key){let h=2166136261;for(const c of String(key)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 export function createDicePresenter({ctx={},fx=null,surface,height='clamp(155px,38vw,245px)',name='주사위'}={}){
- const design=profileFor(ctx.design,'dice');
+ const v3=ctx.themeV3?.context?resolveMedia(ctx.themeV3.context,'dice'):null;
+ const design=v3?.owner==='v3'?null:profileFor(ctx.design,'dice');
+ if(v3?.owner==='v3'&&Object.hasOwn(trays,v3.tray))surface=v3.tray;
  surface=surface??(design&&Object.hasOwn(trays,design.dice.tray)?design.dice.tray:'felt');
- const material=design&&Object.hasOwn(materials,design.dice.material)?design.dice.material:null;
+ const material=v3?.owner==='v3'&&Object.hasOwn(materials,v3.material)?v3.material:design&&Object.hasOwn(materials,design.dice.material)?design.dice.material:null;
  let canvas=null,wrap=null,summary=null,renderer=null,key=null,failed=false,closed=false,gen=0,currentFallback=null;
  const impact=makeDiceImpact({fx,surface:()=>surface});
  function fail(){failed=true;renderer?.dispose();wrap?.remove();if(currentFallback)currentFallback.style.display=''}
@@ -19,7 +22,7 @@ export function createDicePresenter({ctx={},fx=null,surface,height='clamp(155px,
   if(material)specs=specs.map(s=>({...s,material}));
   if(!specs.length){gen++;renderer?.cancel();key=null;wrap?.remove();fallback.style.display='';return false}
   try{
-   if(!renderer){canvas=document.createElement('canvas');canvas.style.cssText='display:block;width:100%;height:'+height+';max-width:100%;pointer-events:none';canvas.setAttribute('aria-hidden','true');wrap=document.createElement('div');wrap.className='ba-dice-presenter';wrap.style.cssText='width:100%;min-width:0;box-sizing:border-box;text-align:center';summary=document.createElement('div');summary.style.cssText='font-size:12px;line-height:1.4;font-weight:700;overflow-wrap:anywhere;padding:2px 3px';summary.setAttribute('aria-live','polite');wrap.append(canvas,summary);renderer=new DiceCanvas(canvas,{surface})}
+   if(!renderer){canvas=document.createElement('canvas');canvas.style.cssText='display:block;width:100%;height:'+height+';max-width:100%;pointer-events:none';canvas.setAttribute('aria-hidden','true');wrap=document.createElement('div');wrap.className='ba-dice-presenter';if(v3?.owner==='v3'){wrap.dataset.v3DiceTheme=v3.themeId;wrap.dataset.v3DiceMaterial=material||'original';wrap.dataset.v3DiceTray=surface;}wrap.style.cssText='width:100%;min-width:0;box-sizing:border-box;text-align:center';summary=document.createElement('div');summary.style.cssText='font-size:12px;line-height:1.4;font-weight:700;overflow-wrap:anywhere;padding:2px 3px';summary.setAttribute('aria-live','polite');wrap.append(canvas,summary);renderer=new DiceCanvas(canvas,{surface})}
    fallback.parentNode.insertBefore(wrap,fallback);summary.textContent=label||name+' '+specs.map(s=>s.result).join(' · ');wrap.setAttribute('aria-label',summary.textContent);
    if(nextKey!==key){key=nextKey;const id=++gen;renderer.cancel();const canAnimate=animate&&!ctx.fast&&fx?.on!==false;const old=renderer.world?.dice||[],held=heldIds.map(id=>old.find(d=>d.id===id)).filter(Boolean);const validHeld=held.every(d=>specs.some(s=>s.id===d.id&&d.labels[d.target]===s.result))&&held.length===heldIds.length;
     const restore=()=>{if(closed||id!==gen)return;try{renderer.show(specs)}catch{fail()}};

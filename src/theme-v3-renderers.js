@@ -60,10 +60,12 @@ export function createV3Numbers(context,app,{doc=globalThis.document,fonts=()=>(
  function bind(parent,key,role,value,o={}){
   if(dead||!parent||!own(NUMERIC_ROLES,role)||role==='card-face')throw Error('invalid numeric binding');
   let b=bound.get(key);
-  if(b&&b.parent!==parent)throw Error('numeric binding key already in use');
+  if(b&&b.parent!==parent){if(b.parent.isConnected)throw Error('numeric binding key already in use');bound.delete(key);b=null;}
   if(!b){if(bound.size>=128)throw Error('numeric binding limit');b={parent,before:[...parent.childNodes],role};bound.set(key,b)}
   if(b.role!==role)throw Error('numeric role changed for binding');
   const node=motion.bind(parent,key,value,{...o,semanticRole:role,tier:'standard',image:false,animate:false,popup:false});
+  if(node&&o.prefix&&node.previousSibling?.nodeType===3)node.previousSibling.textContent=o.prefix;
+  if(node&&o.suffix&&node.nextSibling?.nodeType===3)node.nextSibling.textContent=o.suffix;
   if(node)b.node=node;return node;
  }
  function dispose(){
