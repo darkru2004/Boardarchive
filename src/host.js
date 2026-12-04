@@ -9,6 +9,7 @@ import { createUiKit } from './ui-kit.js';
 import { buildPlayers, randomAware, createTakeoverManager } from '../core/runner.js';
 import { buildRecord, saveRecord, listRecords } from '../core/records.js';
 import { computeAchievements } from '../core/stats.js';
+import {persistUnlocks} from '../core/achievements-v2.js';
 import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core/storage.js';
 
 // 이어하기(자동 저장) 슬롯 이름. meta.autosave가 있는 게임만 쓴다. 판이 끝나면 지운다.
@@ -28,13 +29,7 @@ export const achCtx = app => ({ activeIds: activeOnly(app.characters).map(c => c
 export async function unlockNew(app) {
   const recs = await listRecords(app.storage);
   const comp = computeAchievements(recs, app.achievementDefs, achCtx(app));
-  const unlocked = (await app.storage.get('settings', 'unlocked')) || {};
-  const fresh = comp.filter(a => a.unlocked && !(a.id in unlocked));
-  if (fresh.length) {
-    fresh.forEach(a => { unlocked[a.id] = a.at; });
-    await app.storage.put('settings', 'unlocked', unlocked);   // 한 번 달성한 업적은 영구 보존
-  }
-  return fresh;
+  return (await persistUnlocks(app.storage,comp)).fresh;
 }
 
 // Wi-Fi 손님 자리가 있는 판인지
