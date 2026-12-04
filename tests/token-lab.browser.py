@@ -19,6 +19,13 @@ try:
         page.goto(f"http://127.0.0.1:{port}/token-lab/")
         page.wait_for_function("document.querySelector('#revision').textContent==='0' && document.querySelectorAll('[data-token-id]').length>0")
         assert page.locator("#privacy-result").inner_text().startswith("PASS")
+        page.wait_for_function("document.querySelector(\"#art-status\").textContent.includes(\"/ 27\")")
+        assert page.locator("[data-token-tray]").count()==2
+        page.locator("#state").select_option("protected")
+        assert page.locator("[data-token-state=protected]").count()==6
+        page.locator("#art-enabled").uncheck()
+        assert page.locator("#token-root .ba-token-image").count()==0
+        page.locator("#art-enabled").check()
         page.locator("[data-qty='1000']").click()
         assert page.locator('[data-token-id="stack"]').get_attribute("data-token-pieces")=="5"
         page.locator("#take3").click()

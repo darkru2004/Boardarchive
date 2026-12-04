@@ -55,8 +55,10 @@ svg .ba-token-fallback{display:inline;background:none;border:0;text-shadow:none}
 .ba-token-states{position:absolute;top:0;left:0;display:flex;gap:1px;pointer-events:none;z-index:2}
 .ba-token-state-art:not(g){display:grid;place-items:center;width:15px;height:15px;background:#32363a;border:1px solid #fff9;border-radius:50%;font:700 10px/1 system-ui;color:#fff;overflow:hidden}
 .ba-token-state-art:not(g)>img{width:12px;height:12px;object-fit:contain}
-.ba-token-tray{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:12px;max-width:100%;min-width:64px;min-height:64px;background-color:#343434;background-size:100% 100%;background-repeat:no-repeat;background-position:center;border:2px solid #888;border-radius:12px;isolation:isolate}
+.ba-token-tray{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:12px;max-width:100%;min-width:64px;min-height:64px;background-color:#343434;background-size:contain;background-repeat:no-repeat;background-position:center;border:2px solid #888;border-radius:12px;isolation:isolate}
 .ba-token-tray--round{width:min(100%,180px);aspect-ratio:1;border-radius:50%;padding:22px}
 .ba-token-tray--rect{width:min(100%,240px);aspect-ratio:2}
 .ba-token-tray--slot{width:64px;aspect-ratio:1}
 .ba-token-slot:not(rect){background-size:contain;background-position:center;background-repeat:no-repeat}
+
+.ba-token-base-fallback{box-sizing:border-box}

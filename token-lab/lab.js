@@ -18,7 +18,7 @@ function anchor(l){return l.boardId?$('map-tokens'):$(l.zoneId==='stress'?'stres
 function mount(){
  kit=createNumberKit(null,'token-lab',{theme:'classic'});
  numbers=createNumberMotion(kit,{root,enabled:()=>$('motion').checked&&!matchMedia('(prefers-reduced-motion: reduce)').matches,speed:()=>1});
- engine=mountTokenEngine(root,{definitions:labModel.definitions,resolveArt:id=>tokenArt.resolve(portraits,id),resolveAnchor:anchor,adapters:{fx,numbers},onIntent(intent){if(intent.kind==='activate'){selected=intent.tokenId;engine.setSelection([selected]);sync();log('선택 요청: '+selected);}},onDiagnostic:code=>log('진단: '+code)});
+ engine=mountTokenEngine(root,{definitions:labModel.definitions,resolveArt:id=>$('art-enabled').checked?tokenArt.resolve(portraits,id):null,resolveAnchor:anchor,adapters:{fx,numbers},onIntent(intent){if(intent.kind==='activate'){selected=intent.tokenId;engine.setSelection([selected]);sync();log('선택 요청: '+selected);}},onDiagnostic:code=>log('진단: '+code)});
  prefs();
 }
 function dispose(){engine?.destroy();numbers?.dispose();kit?.dispose();engine=null;numbers=null;kit=null;selected=null;}
@@ -54,12 +54,13 @@ $('choose-crew').addEventListener('click',()=>selectMap('crew-map'));$('choose-t
 $('move-next').addEventListener('click',()=>move(((selected==='truck-map'?state.truckCell:state.crewCell)+1)%10));
 $('cancel').addEventListener('click',()=>{engine.cancel();selected=null;sync();metrics();log('토큰 소유 연출 및 선택 취소');});
 $('reset').addEventListener('click',reset);
+$('art-enabled').addEventListener('change',()=>{dispose();mount();render({animate:false});log($('art-enabled').checked?'설치 이미지 모드':'기본 도형 모드');});
 $('viewport').addEventListener('change',e=>{const v=e.target.value;$('stage').classList.toggle('preview',v!=='auto');$('stage').style.setProperty('--preview-width',v==='auto'?'100%':v+'px');});
 $('stale').addEventListener('click',()=>{const r=engine.setView(labModel.snapshot(state));log('중복 REV · '+(r.reason==='stale'?'PASS':'FAIL'));metrics();});
 $('invalid').addEventListener('click',()=>{const bad=labModel.snapshot({...state,revision:state.revision+1});bad.tokens.push(bad.tokens[0]);const r=engine.setView(bad);log('잘못된 VIEW · '+(!r.applied&&engine.getRevision()===state.revision?'PASS':'FAIL'));metrics();});
 $('gap').addEventListener('click',()=>dispatch({kind:'gap'}));
 $('burst').addEventListener('click',()=>{let max=0,total=0;for(let i=0;i<30;i++){const r=labModel.action(state,{kind:'qty',value:i%2?1:1000});if(r.state!==state){state=r.state;const start=performance.now();engine.setView(labModel.snapshot(state),{animate:false});const dt=performance.now()-start;max=Math.max(max,dt);total+=dt;}}elapsed=total/30;sync();metrics();log('30회 갱신 · 평균 '+elapsed.toFixed(2)+'ms · 최대 '+max.toFixed(2)+'ms');});
-$('remount').addEventListener('click',()=>{let clean=true;for(let i=0;i<10;i++){dispose();clean=clean&&!root.querySelector('[data-token-id], .ba-token-inventory, .ba-token-fx-host');mount();engine.setView(labModel.snapshot(state),{animate:false});}sync();metrics();log('10회 재생성 · '+(clean?'PASS: 소유 DOM 제거':'FAIL: 잔여 DOM'));});
+$('remount').addEventListener('click',()=>{let clean=true;for(let i=0;i<10;i++){dispose();clean=clean&&!root.querySelector('[data-token-id], .ba-token-inventory, .ba-token-tray, .ba-token-fx-host');mount();engine.setView(labModel.snapshot(state),{animate:false});}sync();metrics();log('10회 재생성 · '+(clean?'PASS: 소유 DOM 제거':'FAIL: 잔여 DOM'));});
 window.addEventListener('pagehide',e=>{if(e.persisted){engine?.cancel();return;}dead=true;if(statsFrame)cancelAnimationFrame(statsFrame);dispose();rawFx.dispose?.();});
 reset();
 loadTokenArt().then(()=>{if(!dead&&portraits.size){dispose();mount();render({animate:false});log('공용 토큰 아트 적용');}}).catch(()=>{});

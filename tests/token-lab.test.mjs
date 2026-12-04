@@ -17,6 +17,10 @@ function runLabTests(lab,tokenModel,planStacks,planTokenEvents,check){
  r=lab.action(s,{kind:'masked',value:false});check('explicit reveal',norm(r.state).tokens.find(t=>t.id==='private-display').quantity===4);
  r=lab.action(s,{kind:'qty',value:10000});check('range bounded',r.state.qty===1000);
  check('no input mutation',s.revision===0&&s.bank===8&&s.qty===12);
+ check('lab demonstrates both tint modes',defs.get('ruby').tint==='resource'&&defs.get('worker').tint==='owner');
+ check('lab demonstrates all base shapes',new Set([...defs.values()].map(d=>d.base).filter(Boolean)).size===3);
+ check('lab demonstrates all tray shapes',new Set(v.zones.map(z=>z.tray).filter(Boolean)).size===3);
+ const protectedView=norm(lab.action(s,{kind:'state',value:'protected'}).state);check('lab protected state',protectedView.tokens.find(t=>t.id==='sample-crew').states.includes('protected'));
  check('no-op stable',lab.action(s,{kind:'qty',value:12}).state===s);
 }
 runLabTests(labModel,tokenModel,planStacks,planTokenEvents,(n,v)=>assert.ok(v,n));

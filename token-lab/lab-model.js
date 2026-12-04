@@ -1,20 +1,20 @@
 export function createLabModel(){
  const definitions=[
-  {type:'crew',artKey:'token-wood-worker',kind:'miniature',label:'소방관',size:48,material:'plastic',fallback:{shape:'pawn',color:'#cf7445',glyph:'F'}},
-  {type:'ruby',artKey:'token-chip-plastic',kind:'chip',label:'루비 칩',size:38,material:'plastic',stack:'vertical',fallback:{shape:'circle',color:'#ad4348',glyph:'◆'}},
-  {type:'mint',artKey:'token-wood-cube',kind:'resource',label:'민트',size:36,material:'plastic',fallback:{shape:'square',color:'#5d9975',glyph:'M'}},
-  {type:'worker',artKey:'token-wood-meeple',kind:'pawn',label:'일꾼',size:40,material:'wood',fallback:{shape:'pawn',color:'#4b81aa',glyph:'W'}},
-  {type:'fire',artKey:'token-marker-target',kind:'marker',label:'화재',size:32,material:'paper',fallback:{shape:'hex',color:'#b7762b',glyph:'!'}},
-  {type:'truck',kind:'vehicle',label:'트럭',size:48,material:'metal',fallback:{shape:'square',color:'#606a96',glyph:'T'}}
+  {type:'crew',artKey:'token-wood-worker',base:'round',tint:'none',kind:'miniature',label:'소방관',size:48,material:'plastic',fallback:{shape:'pawn',color:'#cf7445',glyph:'F'}},
+  {type:'ruby',artKey:'token-chip-plastic',tint:'resource',kind:'chip',label:'루비 칩',size:38,material:'plastic',stack:'vertical',fallback:{shape:'circle',color:'#ad4348',glyph:'◆'}},
+  {type:'mint',artKey:'token-wood-cube',tint:'resource',kind:'resource',label:'민트',size:36,material:'plastic',fallback:{shape:'square',color:'#5d9975',glyph:'M'}},
+  {type:'worker',artKey:'token-wood-meeple',tint:'owner',base:'square',kind:'pawn',label:'일꾼',size:40,material:'wood',fallback:{shape:'pawn',color:'#4b81aa',glyph:'W'}},
+  {type:'fire',artKey:'token-marker-target',tint:'resource',kind:'marker',label:'화재',size:32,material:'paper',fallback:{shape:'hex',color:'#b7762b',glyph:'!'}},
+  {type:'truck',base:'hex',kind:'vehicle',label:'트럭',size:48,material:'metal',fallback:{shape:'square',color:'#606a96',glyph:'T'}}
  ];
  const modes=['single','vertical','fan','grid','compact'];
- const states=['normal','active','selected','locked','exhausted','injured','target','disabled'];
+ const states=['normal','active','selected','locked','exhausted','injured','target','disabled','protected'];
  const bounded=(v,min,max,def)=>Number.isFinite(v)?Math.max(min,Math.min(max,Math.floor(v))):def;
  const reset=()=>({revision:0,layout:'vertical',qty:12,bank:8,player:2,capacity:6,mints:3,cargoExtra:2,owner:0,state:'normal',rotation:0,masked:true,stress:0,crewCell:0,truckCell:4,selected:null});
  const token=(id,type,quantity,location,extra={})=>({id,type,quantity,location,visibility:'public',...extra});
  const zone=(id,layout='single',extra={})=>({id,layout,...extra});
  function snapshot(s){
-  const zones=[zone('gallery'),zone('stack',s.layout,{showEmpty:true}),zone('bank','vertical',{showEmpty:true}),zone('player','vertical',{showEmpty:true}),zone('cargo','slots',{capacity:s.capacity}),zone('privacy'),zone('stress','grid')];
+  const zones=[zone('gallery'),zone('stack',s.layout,{showEmpty:true}),zone('bank','vertical',{showEmpty:true,tray:'round'}),zone('player','vertical',{showEmpty:true,tray:'rect'}),zone('cargo','slots',{capacity:s.capacity,tray:'slot'}),zone('privacy'),zone('stress','grid')];
   const board=(cell)=>({boardId:'lab-map',x:55+(cell%5)*100,y:55+Math.floor(cell/5)*100});
   const tokens=definitions.map((d,i)=>token('sample-'+d.type,d.type,1,{zoneId:'gallery',slot:i},{owner:s.owner,states:s.state==='normal'?[]:[s.state],rotation:s.rotation,interactive:true}));
   tokens.push(token('stack','ruby',s.qty,{zoneId:'stack'},{interactive:true}),token('bank','ruby',s.bank,{zoneId:'bank'},{interactive:true}),token('player','ruby',s.player,{zoneId:'player'},{owner:0,interactive:true}));
