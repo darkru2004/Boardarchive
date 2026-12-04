@@ -44,9 +44,9 @@ export function createV3Numbers(context,app,{doc=globalThis.document,fonts=()=>(
   if(dead)return node;
   const role=o.semanticRole||node.getAttribute('data-v3-number-role');
   if(!own(NUMERIC_ROLES,role)||role==='card-face')throw Error('explicit numeric role required');
-  const r=resolveNumeric(context,role,{value:formatNumber(value,{precision:o.precision}),atlasRecords:records,allowArt:o.image!==false&&(o.art===true||o.tier==='hero')&&!o.color});
+  const r=resolveNumeric(context,role,{value:formatNumber(value,{precision:o.precision}),atlasRecords:records,allowArt:o.image!==false&&o.art!==false&&!o.color});
   const art=r.mode==='image-candidate';
-  raw.update(node,r.text,{tier:art?'hero':'standard',image:art,size:r.type.size,color:o.color});
+  raw.update(node,r.text,{tier:art?'hero':'standard',image:art,size:r.type.size,color:o.color,minDigits:o.minDigits});
   node.setAttribute('data-v3-number-role',role);node.setAttribute('data-v3-number-owner','v3');
   node.setAttribute('data-v3-number-source',node.getAttribute('data-number-mode')==='atlas'?'selected-theme-atlas':'theme-font');
   const chosen=fonts()[r.type.font==='numericText'?'body':'display'];
@@ -63,7 +63,7 @@ export function createV3Numbers(context,app,{doc=globalThis.document,fonts=()=>(
   if(b&&b.parent!==parent)throw Error('numeric binding key already in use');
   if(!b){if(bound.size>=128)throw Error('numeric binding limit');b={parent,before:[...parent.childNodes],role};bound.set(key,b)}
   if(b.role!==role)throw Error('numeric role changed for binding');
-  const node=motion.bind(parent,key,value,{...o,semanticRole:role,tier:'standard',image:false,animate:false,popup:false});
+  const node=motion.bind(parent,key,value,{...o,semanticRole:role,tier:NUMERIC_ROLES[role].atlas?'hero':'standard',image:o.image!==false,animate:false,popup:false});
   if(node)b.node=node;return node;
  }
  function dispose(){
