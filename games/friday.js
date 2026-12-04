@@ -452,7 +452,7 @@ function abScore(ab) { return { life1: 1, life2: 2, card1: 3, card2: 4, destroy:
 
 // ───────────────────────── 모듈 ─────────────────────────
 const game = {
-  meta: { id: 'friday', name: '프라이데이', version: '1.4.0', players: { min: 1, max: 1 }, minutes: 25, campaign: null, autosave: { schema: 1 } },
+  meta: { id: 'friday', name: '프라이데이', version: '1.4.1', players: { min: 1, max: 1 }, minutes: 25, campaign: null, autosave: { schema: 1 } },
   newGame,
   currentSeat: s => s.humanSeat,
   isOver: s => s.over,
@@ -497,7 +497,7 @@ function mountFriday(self, container, ctx) {
   const made = new Set(); let styleArt = null;
   const imgCls = (g, i) => { const k = `fr-im-${g}-${i}`; if (!made.has(k)) { made.add(k); styleArt.append(`.g-friday.${k},.g-friday .${k},.g-friday .fr-stack.${k}{background-image:url("${ART[g][i]}")}`); } return k; };
 
-  container.innerHTML = `<style>${CSS}</style><style class="fr-art"></style>
+  container.innerHTML = `<style>${CSS}${"[data-ui-theme] .g-friday .fr-piles[data-ui-role]:not(#_):not(#_){padding:6px 10px;min-width:0;max-width:100%}[data-ui-theme] .g-friday .fr-encounter[data-ui-role]:not(#_):not(#_){min-width:0;padding:8px}[data-ui-theme] .g-friday .fr-life[data-ui-role]:not(#_):not(#_){padding:3px 7px;min-height:32px;flex:none}[data-ui-theme] .g-friday .fr-life small{color:inherit}[data-ui-theme] .g-friday .fr-dock button[data-ui-role]:not(#_):not(#_){min-height:44px;padding:6px 10px;flex-wrap:wrap}[data-ui-theme] .g-friday .fr-sheet[data-ui-role]:not(#_):not(#_){position:relative;max-width:100%;max-height:90dvh;overflow:auto}[data-ui-theme] .g-friday .fr-tb button[data-ui-role]:not(#_):not(#_){min-height:36px;padding:3px 7px;min-width:36px}[data-ui-theme] .g-friday .fr-ability[data-ui-role]:not(#_):not(#_){min-height:44px;padding:3px 5px;min-width:0;width:100%}[data-ui-theme] .g-friday .fr-dock [data-ui-role] small{color:inherit}[data-ui-theme] .g-friday .fr-log[data-ui-role]:not(#_):not(#_){padding:5px;min-width:0}@container(max-width:759px){[data-ui-theme] .g-friday .fr-piles[data-ui-role]:not(#_):not(#_){padding:4px;gap:4px}[data-ui-theme] .g-friday .fr-encounter[data-ui-role]:not(#_):not(#_){padding:4px}}"}</style><style class="fr-art"></style>
     <div class="g-friday" style="--acc:${th.accent || '#f0b24a'};--tb:${th.table || '#14566b'};--tb2:${th.table2 || '#0a2f3d'}">
       <div class="fr-hud"></div><div class="fr-main"></div><div class="fr-dock"></div><div class="fr-ov" hidden></div><div class="fr-toast"></div>
     </div>`;
@@ -565,7 +565,7 @@ function mountFriday(self, container, ctx) {
     return `<button type="button" class="fr-pile fr-pile-${kind} ${count ? 'has-cards' : 'empty'}" data-a="pile" data-pile="${kind}" aria-label="${label} ${count}장"><span class="fr-stack">${face}<b class="fr-count">${count}</b></span><span class="fr-plabel">${label}</span></button>`;
   }
   function rackHTML() {
-    return `<div class="fr-piles">${pileHTML('뽑기',s.rob.length,'rob')}${pileHTML('버림',s.robDisc.length,'disc')}${pileHTML('위험',s.hazDeck.length,'haz')}${pileHTML('위험 버림',s.hazDisc.length,'hdisc')}${pileHTML('노화',s.aging.length,'aging')}</div>`;
+    return `<div class="fr-piles" data-ui-role="panel-standard">${pileHTML('뽑기',s.rob.length,'rob')}${pileHTML('버림',s.robDisc.length,'disc')}${pileHTML('위험',s.hazDeck.length,'haz')}${pileHTML('위험 버림',s.hazDisc.length,'hdisc')}${pileHTML('노화',s.aging.length,'aging')}</div>`;
   }
   function openPile(kind) {
     const piles = {rob:['뽑기 더미',s.rob],disc:['버림 더미',s.robDisc],haz:['위험 더미',s.hazDeck],hdisc:['위험 버림 더미',s.hazDisc],aging:['노화 더미',s.aging]};
@@ -583,8 +583,8 @@ function mountFriday(self, container, ctx) {
     const sc = s.pirateNo >= 0 || s.phase === 'pchoose' ? '#8ecdf5' : SC[s.step];
     root.dataset.phase = s.phase;
     hud.innerHTML = `<div class="fr-status"><button class="fr-step" data-a="stage" style="--sc:${sc}" title="단계 카드 보기">${stepArtHTML()}${stepTxt()}<small>Lv${s.level}</small></button>
-      <span class="fr-life" data-a="life"><b>♥ ${s.life}</b><small>예비 ${s.reserve}</small></span>
-      <span class="fr-tb"><button data-a="rules">규칙</button><button data-a="log">기록</button></span></div>${rackHTML()}`;
+      <span class="fr-life" data-ui-role="counter-health" data-a="life"><b>♥ ${s.life}</b><small>예비 ${s.reserve}</small></span>
+      <span class="fr-tb"><button data-ui-role="button-secondary" data-a="rules">규칙</button><button data-ui-role="button-secondary" data-a="log">기록</button></span></div>${rackHTML()}`;
   }
   function gaugeHTML() {
     const f = s.fight, e = evalFight(s), pct = Math.max(0, Math.min(100, e.need > 0 ? (e.total / e.need) * 100 : 100));
@@ -612,7 +612,7 @@ function mountFriday(self, container, ctx) {
       h += `<div class="fr-tt">최후의 대결! 먼저 맞설 해적을 고르세요 <small>(둘 다 이겨야 탈출)</small></div><div class="fr-offer pir">${s.pirates.map((i, k) => `<div class="fr-opt ${sel === k ? 'sel' : ''}" data-opt="${k}">${pirHTML(i)}${PIRATES[i].sp ? `<span class="fr-kn">${esc(PIRATE_HELP[PIRATES[i].sp])}</span>` : ''}</div>`).join('')}</div>`;
     } else if (f) {
       const href = f.ref;
-      h += `<div class="fr-field"><section class="fr-encounter"><div class="fr-section-title">${f.pirate ? "해적" : "현재 위험"} <small>카드를 눌러 상세 보기</small></div><div class="fr-hz" data-a="hz">${href.type === 'h' ? hazHTML(href.i, 'big') : pirHTML(href.i, 'big')}</div>${gaugeHTML()}</section><section class="fr-hand">`;
+      h += `<div class="fr-field"><section class="fr-encounter" data-ui-role="panel-standard"><div class="fr-section-title">${f.pirate ? "해적" : "현재 위험"} <small>카드를 눌러 상세 보기</small></div><div class="fr-hz" data-a="hz">${href.type === 'h' ? hazHTML(href.i, 'big') : pirHTML(href.i, 'big')}</div>${gaugeHTML()}</section><section class="fr-hand">`;
       if (s.phase === 'lose') h += `<div class="fr-tt lose">일부러 졌어요 — 낸 생명으로 없앨 카드를 고르세요 <small>(남은 ${f.lose.budget}점 · 시작·지식 1점, 노화 2점)</small></div>`;
       else if (f.pend) h += `<div class="fr-tt pend">${pendPrompt(f.pend)}</div>`;
       const eff = evalFight(s).eff;
@@ -621,7 +621,7 @@ function mountFriday(self, container, ctx) {
           const removed = s.phase === 'lose' && f.lose.picked.includes(c.u);
           const ab = abOf(c), value = eff[c.u] ?? valOf(c);
           const status = removed ? '제거 예약' : f.down[c.u] ? '파괴됨' : f.used[c.u] ? '사용 완료' : usable.has(c.u) ? AB_KO[ab] : ab ? AB_KO[ab] : '기본';
-          return `<div class="fr-handcard ${removed ? 'fr-removed' : ''} ${tgt.has(c.u) ? 'fr-target' : ''}">${faceHTML(c, `${tgt.has(c.u) ? 'tgt' : ''} ${detail === c.u ? 'sel' : ''}`)}<div class="fr-cardinfo"><b class="${value < 0 ? 'negative' : value > 0 ? 'positive' : ''}">${valTxt(value)}</b>${usable.has(c.u) ? `<button data-a="ability" data-id="${c.u}" class="fr-ability">${esc(status)}</button>` : `<span>${esc(status)}</span>`}</div></div>`;
+          return `<div class="fr-handcard ${removed ? 'fr-removed' : ''} ${tgt.has(c.u) ? 'fr-target' : ''}">${faceHTML(c, `${tgt.has(c.u) ? 'tgt' : ''} ${detail === c.u ? 'sel' : ''}`)}<div class="fr-cardinfo"><b class="${value < 0 ? 'negative' : value > 0 ? 'positive' : ''}">${valTxt(value)}</b>${usable.has(c.u) ? `<button data-a="ability" data-id="${c.u}" class="fr-ability" data-ui-role="button-secondary">${esc(status)}</button>` : `<span>${esc(status)}</span>`}</div></div>`;
         }).join('');
         const empty = cls === 'left' && s.phase === 'fight' ? Math.min(3,freeLeftNow()) : 0;
         const slots = Array.from({length:empty},()=>'<span class="fr-slot" aria-hidden="true">무료</span>').join('');
@@ -642,7 +642,7 @@ function mountFriday(self, container, ctx) {
   function drawDock() {
     if (!s) { dock.innerHTML = ''; return; }
     const ph = s.phase, f = s.fight, legal = s.over ? [] : self.legalMoves(s), has = t => legal.some(m => m.t === t);
-    const btn = (a, label, cls = '', dis = false) => `<button class="fr-btn ${cls}" data-a="${a}" ${dis ? 'disabled' : ''}>${label}</button>`;
+    const btn = (a, label, cls = '', dis = false) => `<button data-ui-role="${cls.includes('warn')?'button-danger':cls.includes('go')?'button-primary':'button-secondary'}" class="fr-btn ${cls}" data-a="${a}" ${dis ? 'disabled' : ''}>${label}</button>`;
     let h = '';
     if (s.over) h = '';
     else if (ph === 'choose' || ph === 'pchoose') h = btn(ph === 'choose' ? 'pick' : 'pir', ph === 'choose' ? '이 위험과 싸운다' : '이 해적과 먼저 싸운다', 'go wide', sel == null);
@@ -670,14 +670,14 @@ function mountFriday(self, container, ctx) {
   const draw = () => { drawHud(); drawMain(); drawDock(); if (s && s.fight && s.fight.pend && s.fight.pend.k === 'sort') openSort(); };
 
   // ----- 겹쳐 뜨는 창 -----
-  const openOv = (html, keep) => { ov.innerHTML = `<div class="fr-sheet">${html}${keep ? '' : '<button class="fr-btn wide" data-a="close">닫기</button>'}</div>`; ov.hidden = false; };
+  const openOv = (html, keep) => { ov.innerHTML = `<div class="fr-sheet" data-ui-role="panel-modal">${html}${keep ? '' : '<button class="fr-btn wide" data-ui-role="button-secondary" data-a="close">닫기</button>'}</div>`; ov.hidden = false; };
   const closeOv = () => { ov.hidden = true; ov.innerHTML = ''; detail = null; };
   function openDetail(u) {
     const c = cardOf(u); if (!c) return; detail = u;
     const ab = abOf(c), legal = self.legalMoves(s), canUse = !s.fight.pend && legal.some(m => m.t === 'ab' && m.u === u);
     const f = s.fight, st = f.down[u] ? ' · 뒤집힘(효과 없음)' : f.used[u] ? ' · 이번 싸움에서 사용함' : '';
     openOv(`<div class="fr-dcard">${faceHTML(c, 'big')}</div><h3 class="fr-ft">${esc(nameOf(c))} <small>싸움값 ${valTxt(valOf(c))}${st}</small></h3>
-      <p class="fr-fs">${ab ? `<b>${AB_KO[ab]}</b> — ${AB_HELP[ab]}` : '특별한 능력이 없어요.'}${c.t === 'A' ? '<br>노화 카드: 없애려면 생명 2가 필요해요(또는 파괴 능력).' : '<br>없애려면 생명 1이 필요해요.'}</p>${canUse ? '<button class="fr-btn go wide" data-a="use">능력 사용</button>' : ''}`);
+      <p class="fr-fs">${ab ? `<b>${AB_KO[ab]}</b> — ${AB_HELP[ab]}` : '특별한 능력이 없어요.'}${c.t === 'A' ? '<br>노화 카드: 없애려면 생명 2가 필요해요(또는 파괴 능력).' : '<br>없애려면 생명 1이 필요해요.'}</p>${canUse ? '<button class="fr-btn go wide" data-ui-role="button-primary" data-a="use">능력 사용</button>' : ''}`);
   }
   function openSort() {
     const p = s.fight.pend; if (ov._sort === p) return; ov._sort = p;
@@ -685,7 +685,7 @@ function mountFriday(self, container, ctx) {
     const body = () => `<h3 class="fr-ft">카드 더미 위 ${n}장 <small>위로 올릴 순서대로 눌러요 · 안 누른 1장은 버려요</small></h3>
       <div class="fr-sortrow">${p.cards.map((c, i) => `<div class="fr-sc ${sortSel.includes(i) ? 'on' : ''}" data-sort="${i}">${faceHTML(c, 'mid')}${sortSel.includes(i) ? `<b class="fr-sn">${sortSel.indexOf(i) + 1}</b>` : ''}</div>`).join('')}</div>
       <p class="fr-fs">${sortSel.length >= n - 1 ? (sortSel.length === n ? '모두 되돌려요 (버리는 카드 없음)' : '안 고른 카드는 버려요') : '순서를 정하세요'}</p>
-      <button class="fr-btn go wide" data-a="sortok" ${sortSel.length >= n - 1 ? '' : 'disabled'}>정했어요</button>`;
+      <button class="fr-btn go wide" data-ui-role="button-primary" data-a="sortok" ${sortSel.length >= n - 1 ? '' : 'disabled'}>정했어요</button>`;
     openOv(body(), true); ov._body = body;
   }
   function openRules() {
@@ -699,9 +699,9 @@ function mountFriday(self, container, ctx) {
       <p><b>점수</b> 모든 카드 값(노화는 −5) + 해적 15점씩 + 남은 생명 5점씩 − 못 이긴 위험 3점씩.</p></div>
       <h3 class="fr-ft" style="margin-top:8px">능력 도감</h3><div class="fr-fs">${Object.keys(AB_KO).map(k => `<p><b>${AB_KO[k]}</b> ${AB_HELP[k]}</p>`).join('')}</div>`);
   }
-  const openLog = () => openOv(`<h3 class="fr-ft">진행 기록</h3><div class="fr-log">${logs.slice().reverse().map(l => `<div class="${l.cls}">${esc(l.t)}</div>`).join('') || '<div>아직 기록이 없어요</div>'}</div>`);
+  const openLog = () => openOv(`<h3 class="fr-ft">진행 기록</h3><div class="fr-log" data-ui-role="panel-log">${logs.slice().reverse().map(l => `<div class="${l.cls}">${esc(l.t)}</div>`).join('') || '<div>아직 기록이 없어요</div>'}</div>`);
   function openLevel() {
-    openOv(`<h3 class="fr-ft">난이도를 고르세요</h3><p class="fr-fs">처음이면 레벨 1부터. 이기면 올려 보세요.</p>${LEVEL_INFO.map((l, i) => `<button class="fr-btn lvl" data-lv="${i + 1}"><b>${l[0]}</b><small>${l[1]}</small></button>`).join('')}`, true);
+    openOv(`<h3 class="fr-ft">난이도를 고르세요</h3><p class="fr-fs">처음이면 레벨 1부터. 이기면 올려 보세요.</p>${LEVEL_INFO.map((l, i) => `<button class="fr-btn lvl" data-ui-role="button-primary" data-lv="${i + 1}"><b>${l[0]}</b><small>${l[1]}</small></button>`).join('')}`, true);
   }
   const say = (t, cls = '') => { const seq=++toastSeq; logs.push({ t, cls }); toast.textContent = t; toast.className = 'fr-toast show ' + cls; later(() => { if(seq===toastSeq) toast.className = 'fr-toast'; }, D(1800)); };
 
@@ -752,7 +752,7 @@ function mountFriday(self, container, ctx) {
       fx.sfx(won ? 'win' : 'lose'); if (won) fx.burst(root, { color: ['#ffd34d', '#fff', '#8ecdf5', '#6fe08a'], n: 40, spread: 150 });
       openOv(`<h3 class="fr-ft ${won ? 'win' : 'lose'}">${won ? '탈출 성공! 섬에 다시 평화가…' : s.why === 'life' ? '로빈슨이 쓰러졌어요…' : '실패'}</h3>
         <table class="fr-score"><tr><td>카드 값 합계 (노화 −5)</td><td>${sc.cards}</td></tr><tr><td>쓰러뜨린 해적 ${s.beaten}명</td><td>${sc.pirates}</td></tr><tr><td>남은 생명 ${s.life}</td><td>${sc.life}</td></tr><tr><td>못 이긴 위험 ${s.hazDisc.length}장</td><td>${sc.hazards}</td></tr><tr class="t"><td>합계</td><td>${sc.total}점</td></tr></table>
-        <button class="fr-btn go wide" data-a="finish">기록 저장하고 마치기</button>`, true);
+        <button class="fr-btn go wide" data-ui-role="button-primary" data-a="finish">기록 저장하고 마치기</button>`, true);
       ov._res = res;
     }, D(900));
   }
