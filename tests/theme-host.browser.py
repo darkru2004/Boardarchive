@@ -40,7 +40,7 @@ try:
             page.click('#nav a[data-tab=home]')
             page.wait_for_selector('.gcard[data-id=nothanks]')
         settings()
-        assert '시험 OFF' in page.locator('#themeV2PilotStatus').inner_text()
+        assert '자동 배정 시험 ON' in page.locator('#themeV2PilotStatus').inner_text()
         before=page.evaluate("Promise.all(['uiKitPrefs','fontPrefs','presentationPrefs','themeEnginePrefs','themeEngineMigrationBackup'].map(k=>window.__ba.storage.get('settings',k)))")
         page.locator('#themeV2PilotGame').select_option('nothanks')
         page.locator('#themeV2PilotTheme').select_option('industrial')

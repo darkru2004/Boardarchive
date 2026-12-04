@@ -1,8 +1,9 @@
 // Host intake: explicitly selected local pilot only. No migration/storage writes.
-import {THEME_IDS,AUTO_EXCLUDED,THEME_PREF_KEY,RECOMMENDED} from '../core/theme-spec.js';
+import {THEME_IDS,AUTO_EXCLUDED,THEME_PREF_KEY,RECOMMENDED,THEME_PROFILES} from '../core/theme-spec.js';
 import {automaticThemePlan,automaticPilotChoice} from '../core/theme-assignment.js';
 import {defaultThemePrefs,setThemePreference} from '../core/theme-engine.js';
-import {themeFor as legacyUiTheme} from '../core/ui-kit.js';
+import {themeFor as legacyUiTheme,resolveKitAsset,resolveKitButtonState,isolatedLegacySkin} from '../core/ui-kit.js';
+import {BUILTIN_UI} from './ui-builtins.js';
 import {themeFor as legacyNumberTheme,safeAtlas} from './number-kit.js';
 import {fontThemeFor} from './fontkit.js';
 import {loadPrefs,fontCandidates} from '../core/fonts.js';
@@ -17,12 +18,12 @@ export function normalizePilot(raw){
  return {version:1,gameId:raw.gameId,themeId:raw.themeId};
 }
 export function readPilot(storage=globalThis.localStorage){
- try{return normalizePilot(JSON.parse(storage?.getItem(PILOT_KEY)||'null'))}catch{return null}
+ try{const raw=storage?.getItem(PILOT_KEY);return raw==null?{version:1,mode:'auto'}:normalizePilot(JSON.parse(raw))}catch{return null}
 }
 export function writePilot(value,storage=globalThis.localStorage){
  const normalized=normalizePilot(value);
  if(value!==null&&!normalized)throw Error('잘못된 시험 설정');
- if(normalized)storage.setItem(PILOT_KEY,JSON.stringify(normalized));else storage.removeItem(PILOT_KEY);
+ storage.setItem(PILOT_KEY,JSON.stringify(normalized||{version:1,mode:'off'}));
  return normalized;
 }
 export function pilotEligible(app,id){
@@ -38,13 +39,21 @@ export function hasLegacyUserSkin(app,id){
 export function pilotPrefs(app,id,choice,fontPrefs={}){
  if(!choice||choice.gameId!==id||!pilotEligible(app,id))return null;
  let p=setThemePreference(defaultThemePrefs(),{value:choice.themeId});
- // Preserve custom legacy frame states and user-selected images until unified asset parity is proven.
- if(hasLegacyUserSkin(app,id))for(const component of ['ui','icon','avatar','bubble'])p=setThemePreference(p,{component,value:'off'});
+ // A skin record is not permission to disable a whole component. The resolver owns individual roles.
  const n=legacyNumberTheme(id),f=fontThemeFor(id);
  const atlas=app.portraits?.get?.('number:'+n+':atlas');
  if(safeAtlas(typeof atlas==='string'?atlas:atlas?.dataUrl))p=setThemePreference(p,{component:'number',value:n});
  if(['body','title'].some(slot=>fontCandidates(fontPrefs,id,f,slot).length))p=setThemePreference(p,{component:'font',value:f});
  return p;
+}
+// Keep legacy down/off variants on the exact slot only. Other roles stay V2.
+export function preserveLegacyRole(app,id,role){
+ const legacy=legacyUiTheme(app.uiKitPrefs,id);
+ const rec=resolveKitAsset(app.skinRecs,id,legacy,role,{legacyOverrides:!isolatedLegacySkin(id)});
+ return !!(rec?.legacy&&role.startsWith('button-')&&['down','off'].some(state=>resolveKitButtonState(app.skinRecs,rec,role,state)));
+}
+export function themeBuiltins(theme){
+ return Object.fromEntries(Object.entries(BUILTIN_UI).filter(([key])=>key.startsWith('skin:theme-'+theme+':')||(theme==='classic'&&key.startsWith('skin:ui-common:'))));
 }
 function linkFor(parent,doc){
  const link=doc.createElement('link');link.rel='stylesheet';link.href=cssURL;parent.append(link);return link;
@@ -66,11 +75,12 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
  function scope(element,shadow=null){
   if(dead)return ()=>{};
   if(scopes.has(element))return scopes.get(element);
-  const old=element.getAttribute('data-ba-theme-v2');
+  const old=element.getAttribute('data-ba-theme-v2'),oldId=element.getAttribute('data-ba-theme-id');
   element.setAttribute('data-ba-theme-v2',auto?'auto':'pilot');
+  element.setAttribute('data-ba-theme-id',choice.themeId);
   const detach=adapter.attachScope(element);
   const shadowLink=shadow?linkFor(shadow,doc):null;
-  let closed=false;const release=()=>{if(closed)return;closed=true;detach();shadowLink?.remove();if(old===null)element.removeAttribute('data-ba-theme-v2');else element.setAttribute('data-ba-theme-v2',old);scopes.delete(element)};
+  let closed=false;const release=()=>{if(closed)return;closed=true;detach();shadowLink?.remove();if(old===null)element.removeAttribute('data-ba-theme-v2');else element.setAttribute('data-ba-theme-v2',old);if(oldId===null)element.removeAttribute('data-ba-theme-id');else element.setAttribute('data-ba-theme-id',oldId);scopes.delete(element)};
   scopes.set(element,release);return release;
  }
  function dispose(){
@@ -89,7 +99,7 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
   if(!isCurrent())return null;
   link=loadLink(doc);if(!await link.ready||!isCurrent()){dispose();return null}
   const pool=createThemeImagePool();
-  adapter=createThemeAdapter({app,gameId:entry.id,prefs,root,fontPrefs,pool});
+  adapter=createThemeAdapter({app,gameId:entry.id,prefs,root,fontPrefs,pool,builtins:themeBuiltins(choice.themeId),legacyOverrides:!isolatedLegacySkin(entry.id),preserveRole:role=>preserveLegacyRole(app,entry.id,role)});
   // root was already attached by Stage 4; scope() obtains the same disposer.
   scope(root);
   const result=await adapter.ready;
@@ -115,10 +125,10 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
   // Keep original semantic game theme; expose V2 separately for common dice presenter.
   oldNumbers.dispose();ctx.ui=wrap;ctx.numbers=numbers;ctx.design=adapter.design;
   const handle={dispose,afterMount(){
-   if(dead||!root.isConnected||hasLegacyUserSkin(app,entry.id))return;
+   if(dead||!root.isConnected)return;
    // Never replace game art or an existing background. Only add paint behind unpainted game root.
    const hasArt=[...(app.portraits?.keys?.()||[])].some(k=>typeof k==='string'&&k.startsWith('art:'+entry.id+':')&&/:(?:bg|table|background)(?:-[a-z0-9]+)?:\d+$/.test(k));
-   if(!hasArt&&!root.hasAttribute('data-skins'))media.attachBackground(root,{preserveExisting:true});
+   if(!hasArt&&!root.getAttribute('data-skins')?.split(' ').includes('screen'))media.attachBackground(root,{preserveExisting:true});
    adapter.refresh();
   }};
   ctx.themePilot=handle;return handle;
@@ -142,5 +152,5 @@ export function themePilotCard(app){
  const enable=h('button',{type:'button',class:'btn small go',id:'themeV2PilotEnable',disabled:!ids.length,onclick:()=>{try{writePilot({version:1,gameId:game.value,themeId:theme.value});refresh()}catch(e){status.textContent=e.message}}},'선택 게임 시험 적용');
  const off=h('button',{type:'button',class:'btn small',id:'themeV2PilotOff',onclick:()=>{try{writePilot(null);refresh()}catch(e){status.textContent=e.message}}},'OFF · 기존 디자인');
  refresh();
- return h('div',{class:'paper',id:'themeV2PilotCard'},h('h3',{},'THEME ENGINE V2 · 시험 이식'),h('p',{class:'muted'},'기본 OFF. 개별 시험 또는 전체 자동 배정 시험 중 하나를 선택합니다. 기존 사용자 지정·OFF는 자동 배정보다 우선합니다. 기존 사용자 UI 이미지·숫자·글꼴은 보존하며 실제 설정 이행은 하지 않습니다.'),h('div',{class:'row wrap'},game,theme,enable,auto,off),status,preview,h('a',{href:'theme-lab-v2/lab.html',target:'_blank',rel:'noopener',class:'btn small'},'THEME LAB 2.0'));
+ return h('div',{class:'paper',id:'themeV2PilotCard'},h('h3',{},'THEME ENGINE V2 · 시험 이식'),h('p',{class:'muted'},'기본 AUTO. 기존에 직접 지정한 테마와 OFF는 우선 유지합니다. 테마별 이미지와 공용·게임별 사용자 이미지 슬롯을 구분합니다. OFF를 선택하면 기존 디자인으로 돌아갑니다.'),h('div',{class:'row wrap'},game,theme,enable,auto,off),status,preview,h('a',{href:'theme-lab-v2/lab.html',target:'_blank',rel:'noopener',class:'btn small'},'THEME LAB 2.0'));
 }

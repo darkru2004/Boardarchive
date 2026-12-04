@@ -29,15 +29,31 @@ try:
                 page.click('.gamebar .row button:last-child');page.click('.gamebar .row button:last-child')
             page.wait_for_selector('.gcard[data-id=nothanks]')
         settings()
-        expect(page.locator('#themeV2PilotStatus')).to_contain_text('시험 OFF')
+        expect(page.locator('#themeV2PilotStatus')).to_contain_text('자동 배정 시험 ON')
         expect(page.locator('#themeV2Assignment summary')).to_contain_text('31/35')
         assert page.locator('[data-theme-assignment]').count()==35
         before=page.evaluate("Promise.all(['uiKitPrefs','fontPrefs','presentationPrefs','themeEnginePrefs','themeEngineMigrationBackup'].map(k=>window.__ba.storage.get('settings',k)))")
         page.click('#themeV2AutoEnable')
         expect(page.locator('#themeV2PilotStatus')).to_contain_text('자동 배정 시험 ON')
+        # Seed actual valid legacy CLASSIC and global user-slot PNGs in memory.
+        page.evaluate("""() => {const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#447799';x.fillRect(0,0,32,32);const r={dataUrl:c.toDataURL(),slices:[20,20,20,20],d:6};window.__ba.skinRecs.set('skin:theme-classic:button-primary',r);window.__ba.skinRecs.set('skin:all:panel-player',r)}""")
         home();launch('nothanks','.g-nt2')
-        page.wait_for_selector('[data-ba-theme-v2=auto] [data-te-theme=casino]')
+        page.wait_for_selector('[data-ba-theme-v2=auto][data-ba-theme-id=casino] [data-te-theme=casino]')
+        # Actual game must have V2 UI roles even with existing CLASSIC and global artwork.
+        assert page.locator('[data-te-theme=casino][data-te-role^=button-]').count()>0
+        # Add controlled role samples into the same live host to verify paint ownership.
+        page.evaluate("""() => {const root=document.querySelector('[data-ba-theme-id=casino]');const s=document.createElement('div');s.id='v2-paint-probe';s.style.cssText='position:absolute;left:-10000px';for(const id of ['button-primary','panel-player','panel-standard','decor-divider','decor-bar','decor-badge','avatar-frame','counter-score','bubble-speech']){const el=document.createElement('div');el.dataset.uiRole=id;el.textContent=id;s.append(el)}root.append(s)}""")
+        page.wait_for_selector('#v2-paint-probe [data-te-role=panel-player][data-te-paint=image]',state='attached')
+        assert page.locator('#v2-paint-probe [data-te-role=button-primary]').evaluate("e=>getComputedStyle(e).borderImageSource")=='none'
+        assert page.locator('#v2-paint-probe [data-te-role=button-primary]').evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(230, 199, 125)'
+        assert page.locator('#v2-paint-probe [data-te-role=panel-player]').get_attribute('data-te-source')=='user-global'
+        assert page.locator('#v2-paint-probe [data-te-role=panel-player]').evaluate("e=>getComputedStyle(e).borderImageSource")!='none'
+        assert page.locator('#v2-paint-probe [data-te-role=panel-standard]').evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(29, 69, 52)'
+        assert page.locator('#v2-paint-probe [data-te-role=decor-bar]').evaluate("e=>getComputedStyle(e,'::after').content")=='none'
+        assert page.locator('#v2-paint-probe [data-te-role=decor-badge]').evaluate("e=>getComputedStyle(e).backgroundImage")=='none'
+        page.screenshot(path='/tmp/theme-lab-shots/auto-casino-user-skins.png',full_page=True)
         leave()
+        page.evaluate("window.__ba.skinRecs.delete('skin:theme-classic:button-primary');window.__ba.skinRecs.delete('skin:all:panel-player')")
         # Explicit existing UI choice takes precedence over AUTO.
         page.evaluate("window.__ba.uiKitPrefs={default:'auto',games:{nothanks:'classic'}}")
         launch('nothanks','.g-nt2')

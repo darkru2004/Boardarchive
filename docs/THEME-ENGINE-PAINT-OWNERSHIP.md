@@ -1,0 +1,8 @@
+# V2 paint ownership correction
+
+2026-12-04. User reported almost all games visually CLASSIC. Legacy CLASSIC auto is a geometry compatibility marker, not the active paint owner. Root data-ba-theme-id is actual selected theme. No game file changes.
+
+- Missing local pilot key now means AUTO (eligible games only); explicit master OFF stores an off sentinel rather than deleting. Old OFF deleted the key, so old master OFF cannot be distinguished from never selected. Existing legacy explicit theme/OFF and durable V2 settings remain protected. No DB migration. Master OFF is reversible.
+- Removed whole-component suppression for any existing skin. Exact game/global role uploads, selected theme records and common icon uploads resolve independently. Legacy pressed/off art stays on its exact button role where old skin is active. Nonselected theme-specific assets are not reused. Classic built-in icons are not used in nonclassic themes unless user supplied a common icon. Existing assets never deleted.
+- Host paint CSS covers root inherited palettes, buttons, panels, bubbles, avatars, slots, counters, divider, badge, bar, icons. Added family-specific procedural finish and removed residual legacy decoration paint. Legacy geometry stays intact. Preserve game semantic art, old screen backgrounds, number/font selections. Mint iframe and four AUTO exclusions unchanged.
+- Browser regression seeds CLASSIC theme upload plus one user global role in actual No Thanks; validates actual V2 role and computed CSS, global role image, no legacy bar/badge, settings and OFF. No full 30-game/device/online quality verdict yet.

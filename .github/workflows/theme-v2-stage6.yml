@@ -1,7 +1,7 @@
 name: Theme V2 isolated lab regression
 on:
   push:
-    branches: ['theme/v2-stage6-lab', 'theme/v2-stage7-migration', 'theme/v2-host-intake', 'theme/v2-stage8-auto']
+    branches: ['theme/v2-stage6-lab', 'theme/v2-stage7-migration', 'theme/v2-host-intake', 'theme/v2-stage8-auto', 'theme/v2-paint-ownership']
   workflow_dispatch:
 permissions:
   contents: read
