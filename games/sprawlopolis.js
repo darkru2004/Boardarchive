@@ -282,7 +282,7 @@ function advance(s, seat) {   // 다음 차례: 왼쪽 이웃부터, 손패가 �
 }
 
 const game = {
-  meta: { id: 'sprawlopolis', name: '스프롤로폴리스', version: '2.0.0', players: { min: 1, max: 4 }, minutes: 15, campaign: null, autosave: { schema: 2 } },
+  meta: { id: 'sprawlopolis', name: '스프롤로폴리스', version: '2.0.1', players: { min: 1, max: 4 }, minutes: 15, campaign: null, autosave: { schema: 2 } },
 
   newGame({ players, options, rng }) {
     const n = players.length;
@@ -491,18 +491,18 @@ function mountSprawl(self, container, ctx) {
   const hs = s.humanSeat;
   let seenHand = new Set(s.hands[hs]);
 
-  container.innerHTML = `<style>${CSS}</style>
+  container.innerHTML = `<style>${CSS}${"[data-ui-theme] .g-sprawlopolis .sr-goals[data-ui-role]:not(#_):not(#_){padding:5px;min-width:0}[data-ui-theme] .g-sprawlopolis .sr-meter[data-ui-role]:not(#_):not(#_){padding:5px 7px;min-width:0}[data-ui-theme] .g-sprawlopolis .sr-mate[data-ui-role]:not(#_):not(#_){min-width:0;padding:5px}[data-ui-theme] .g-sprawlopolis .sr-mate.turn{outline:2px solid var(--uik-accent);outline-offset:-2px}[data-ui-theme] .g-sprawlopolis .sr-av[data-ui-role]{width:34px;height:34px;padding:3px;overflow:visible;position:relative;display:grid;place-items:center;flex:none;border-radius:50%}[data-ui-theme] .g-sprawlopolis .sr-av>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;border-radius:50%;overflow:hidden}[data-ui-theme] .g-sprawlopolis .sr-say[data-ui-role]:not(#_):not(#_){padding:4px 6px;overflow-wrap:anywhere}[data-ui-theme] .g-sprawlopolis .sr-dock button[data-ui-role]:not(#_):not(#_){min-height:44px;padding:5px 8px}[data-ui-theme] .g-sprawlopolis .sr-boardtools button[data-ui-role]:not(#_):not(#_){min-height:32px;padding:2px 5px}[data-ui-theme] .g-sprawlopolis .sr-sheet[data-ui-role]:not(#_):not(#_){max-width:100%;max-height:90dvh;overflow:auto}[data-ui-theme] .g-sprawlopolis .sr-prog[data-ui-role]:not(#_):not(#_){padding:2px 5px;min-height:28px}@media(max-width:700px){[data-ui-theme] .g-sprawlopolis .sr-goals[data-ui-role]:not(#_):not(#_){padding:3px}[data-ui-theme] .g-sprawlopolis .sr-boardtools button[data-ui-role]:not(#_):not(#_){font-size:11px;padding:2px 4px}}"}</style>
     <div class="g-sprawlopolis" style="--acc:${th.accent || '#e8a33d'};--tb:${th.table || '#2c3a4a'};--tb2:${th.table2 || '#141c26'}">
       <svg class="sr-defs" width="0" height="0" aria-hidden="true">${DEFS}${artDefs}</svg>
-      <div class="sr-top"><span class="sr-prog"></span><span class="sr-tb"><button data-a="goals">조건 도감</button><button data-a="log">기록</button><button data-a="rules">규칙</button></span></div>
-      <div class="sr-goals"></div>
+      <div class="sr-top"><span class="sr-prog" data-ui-role="counter-resource"></span><span class="sr-tb"><button data-ui-role="button-secondary" data-a="goals">조건 도감</button><button data-ui-role="button-secondary" data-a="log">기록</button><button data-ui-role="button-secondary" data-a="rules">규칙</button></span></div>
+      <div class="sr-goals" data-ui-role="panel-standard"></div>
       <div class="sr-mates"></div>
       <div class="sr-board"><div class="sr-boardtools">
-        <span class="sr-views"><button data-view="city">도시</button><button data-view="board">보드</button><button data-view="strategy">전략</button></span>
-        <span class="sr-zoom"><button data-a="zoom-out" aria-label="축소">−</button><button data-a="zoom-reset" aria-label="전체 보기">100%</button><button data-a="zoom-in" aria-label="확대">+</button><button data-a="pan" aria-pressed="false">이동</button><button data-a="breaks" aria-pressed="false" title="서로 맞지 않는 인접 도로">단절</button></span>
+        <span class="sr-views"><button data-ui-role="button-secondary" data-view="city">도시</button><button data-ui-role="button-secondary" data-view="board">보드</button><button data-ui-role="button-secondary" data-view="strategy">전략</button></span>
+        <span class="sr-zoom"><button data-ui-role="button-secondary" data-a="zoom-out" aria-label="축소">−</button><button data-ui-role="button-secondary" data-a="zoom-reset" aria-label="전체 보기">100%</button><button data-ui-role="button-secondary" data-a="zoom-in" aria-label="확대">+</button><button data-ui-role="button-secondary" data-a="pan" aria-pressed="false">이동</button><button data-ui-role="button-secondary" data-a="breaks" aria-pressed="false" title="서로 맞지 않는 인접 도로">단절</button></span>
         <span class="sr-inspect-label" aria-live="polite"></span>
       </div><div class="sr-boardcanvas"></div></div>
-      <div class="sr-meter" data-a="score"></div>
+      <div class="sr-meter" data-ui-role="panel-standard" data-a="score"></div>
       <div class="sr-deckrow"></div>
       <div class="sr-dock"></div>
       <div class="sr-hand"></div>
@@ -541,10 +541,10 @@ function mountSprawl(self, container, ctx) {
     matesBox.className = 'sr-mates n' + mates.length;
     matesBox.innerHTML = mates.map(pl => {
       const i = pl.seat, h = s.hands[i], sp = speech[i];
-      return `<div class="sr-mate${!s.over && s.turn === i ? ' turn' : ''}" data-seat="${i}" style="--pc:${colorOf(i)}">
-        <div class="sr-mh"><span class="sr-av" data-av="${i}"></span><b class="sr-mn">${nameOf(i)}</b><span class="sr-mc">${h.length}<small>장</small></span></div>
+      return `<div data-ui-role="panel-player" class="sr-mate${!s.over && s.turn === i ? ' turn' : ''}" data-seat="${i}" style="--pc:${colorOf(i)}">
+        <div class="sr-mh"><span data-ui-role="${!s.over&&s.turn===i?'avatar-active':'avatar-inactive'}" class="sr-av" data-av="${i}"></span><b class="sr-mn">${nameOf(i)}</b><span class="sr-mc">${h.length}<small>장</small></span></div>
         <div class="sr-mbacks">${h.map((_, k) => `<i class="sr-mb" style="--k:${k}"></i>`).join('') || '<em>빈손</em>'}</div>
-        ${sp ? `<div class="sr-say${sp.fresh ? ' pop' : ''}" data-say="${i}">${esc(sp.t)}</div>` : ''}</div>`;
+        ${sp ? `<div data-ui-role="bubble-speech" class="sr-say${sp.fresh ? ' pop' : ''}" data-say="${i}">${esc(sp.t)}</div>` : ''}</div>`;
     }).join('');
     Object.values(speech).forEach(x => { x.fresh = false; });
     fillAv(matesBox);
@@ -636,7 +636,7 @@ function mountSprawl(self, container, ctx) {
   function drawDock() {
     const parts = [];
     const msg = (b, sm) => `<div class="sr-msg"><b>${b}</b>${sm ? `<small>${sm}</small>` : ''}</div>`;
-    const btn = (a, label, on = true, cls = '') => `<button class="sr-btn ${cls}" data-a="${a}"${on ? '' : ' disabled'}>${label}</button>`;
+    const btn = (a, label, on = true, cls = '') => `<button data-ui-role="${cls.includes('go')?'button-primary':'button-secondary'}" class="sr-btn ${cls}" data-a="${a}"${on ? '' : ' disabled'}>${label}</button>`;
     if (s.over) parts.push(msg(scoreOf(s).total >= target ? '도시가 완성됐어요!' : '도시가 완성됐어요…', `점수 ${scoreOf(s).total} / 목표 ${target}`));
     else if (!myTurn()) parts.push(msg(`${nameOf(s.turn)} 생각 중…`, s.last && s.last.seat !== hs && s.last.seat >= 0 ? lastText(s.last) : ''));
     else if (sel == null) parts.push(msg('내 차례 — 카드를 끌어다 도시에 놓으세요', s.n > 1 ? '카드를 눌러 고른 뒤 칸을 눌러도 돼요. 남은 카드는 왼쪽 동료에게 넘어가요' : '카드를 눌러 고른 뒤 칸을 눌러도 돼요. 한 장을 놓으면 새 카드를 뽑아요'));
@@ -760,13 +760,13 @@ function mountSprawl(self, container, ctx) {
     log(won ? '목표 달성! 도시 완성' : '목표에 닿지 못했어요', won ? 'good' : 'bad');
     later(() => {
       if (won) { snd('win'); confetti(); fx.burst(root, { color: ['#ffd34d', '#fff', '#e8913a', '#5db05b'], n: 30, spread: 140 }); } else { snd('lose'); fx.shake(root, 8); }
-      openOv(`<h3 class="sr-ft ${won ? 'win' : 'lose'}">${won ? '시장님이 웃었다!' : '시장님이 한숨을 쉰다…'}</h3>${breakdownHTML()}<button class="sr-btn go wide" data-a="finish">기록 저장하고 마치기</button>`, true);
+      openOv(`<h3 class="sr-ft ${won ? 'win' : 'lose'}">${won ? '시장님이 웃었다!' : '시장님이 한숨을 쉰다…'}</h3>${breakdownHTML()}<button class="sr-btn go wide" data-ui-role="button-primary" data-a="finish">기록 저장하고 마치기</button>`, true);
       ov._res = res;
     }, D(1500));
   }
 
   // ----- 겹쳐 뜨는 창 -----
-  function openOv(html, keep) { ov.innerHTML = `<div class="sr-sheet">${html}${keep ? '' : '<button class="sr-btn wide" data-a="close">닫기</button>'}</div>`; ov.hidden = false; fillAv(ov); }
+  function openOv(html, keep) { ov.innerHTML = `<div class="sr-sheet" data-ui-role="panel-modal">${html}${keep ? '' : '<button class="sr-btn wide" data-ui-role="button-secondary" data-a="close">닫기</button>'}</div>`; ov.hidden = false; fillAv(ov); }
   const closeOv = () => { ov.hidden = true; ov.innerHTML = ''; };
   function openLog() { openOv(`<h3 class="sr-ft">진행 기록</h3><div class="sr-log">${logs.slice().reverse().map(l => `<div class="${l.cls}">${esc(l.t)}</div>`).join('') || '<div>아직 기록이 없어요</div>'}</div>`); }
   function openGoal(id) { const sc = scoreOf(s), k = s.goals.indexOf(id); openOv(`<h3 class="sr-ft">점수 조건 카드 (뒷면)</h3>${goalCardHTML(id, { pts: k >= 0 ? sc.g[k] : null, on: k >= 0 })}`); }
@@ -789,7 +789,7 @@ function mountSprawl(self, container, ctx) {
   function openModePick() {
     openOv(`<h3 class="sr-ft">도시 설계 시작</h3><p class="sr-fs">${n === 1 ? '혼자서' : `동료 ${n - 1}명과 함께`} 15장으로 도시를 지어요.<br>목표 점수 <b>${target}</b> 이상이면 승리!</p>
       <div class="sr-modes">${['easy', 'normal', 'hard'].map(m => `<button class="sr-btn ${s.mode === m ? 'go' : ''}" data-mode="${m}"><b>${MODE_KO[m]}</b><small>${m === 'easy' ? '도로 감점 없음' : m === 'normal' ? '기본 규칙' : '블록은 가장 큰 덩어리 하나만'}</small></button>`).join('')}</div>
-      <button class="sr-btn go wide" data-a="begin">시작</button>`, true);
+      <button class="sr-btn go wide" data-ui-role="button-primary" data-a="begin">시작</button>`, true);
   }
   function begin() { started = true; closeOv(); drawTop(); drawMeter(); drawDeck(); snd('deal'); loop(true); }
 
