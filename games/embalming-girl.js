@@ -710,7 +710,7 @@ function drainPrivateSignals(s,players,human){
  return count;
 }
 function mount(container,ctx){
- const root=document.createElement('div');root.className='g-embalming-girl';container.append(root);const style=document.createElement('style');style.textContent=CSS+"[data-ui-theme] .g-embalming-girl .eg-panel[data-ui-role]:not(#_):not(#_){min-width:0;padding:10px}[data-ui-theme] .g-embalming-girl .eg-seat[data-ui-role]:not(#_):not(#_){padding:8px;min-width:0}[data-ui-theme] .g-embalming-girl .eg-current{outline:2px solid #a6c6b7;outline-offset:-2px}[data-ui-theme] .g-embalming-girl .eg-avatar[data-ui-role]{width:42px;height:42px;padding:4px;flex:none;overflow:visible}[data-ui-theme] .g-embalming-girl .eg-avatar>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0!important;border-radius:50%;overflow:hidden}[data-ui-theme] .g-embalming-girl .eg-bubble[data-ui-role]:not(#_):not(#_){padding:5px 7px;overflow-wrap:anywhere}[data-ui-theme] .g-embalming-girl .eg-btn[data-ui-role]:not(#_):not(#_){min-height:44px;padding:5px 8px}[data-ui-theme] .g-embalming-girl .eg-ident b{min-width:0;overflow-wrap:anywhere}[data-ui-theme] .g-embalming-girl .eg-hand{min-width:0}[data-ui-theme] .g-embalming-girl .eg-muted{color:var(--uik-light);opacity:.8}@media(max-width:600px){[data-ui-theme] .g-embalming-girl .eg-panel[data-ui-role]:not(#_):not(#_){padding:6px}[data-ui-theme] .g-embalming-girl .eg-seat[data-ui-role]:not(#_):not(#_){padding:5px}[data-ui-theme] .g-embalming-girl .eg-avatar[data-ui-role]{width:30px;height:30px;padding:3px}[data-ui-theme] .g-embalming-girl .eg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}";root.append(style);
+ const root=document.createElement('div');root.className='g-embalming-girl';container.append(root);const style=document.createElement('style');style.textContent=CSS+"[data-ui-theme] .g-embalming-girl .eg-panel[data-ui-role]:not(#_):not(#_){min-width:0;padding:10px}[data-ui-theme] .g-embalming-girl .eg-seat[data-ui-role]:not(#_):not(#_){padding:8px;min-width:0}[data-ui-theme] .g-embalming-girl .eg-current{outline:2px solid #a6c6b7;outline-offset:-2px}[data-ui-theme] .g-embalming-girl .eg-avatar[data-ui-role]{width:42px;height:42px;padding:4px;flex:none;overflow:visible}[data-ui-theme] .g-embalming-girl .eg-avatar>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0!important;border-radius:50%;overflow:hidden}[data-ui-theme] .g-embalming-girl .eg-bubble[data-ui-role]:not(#_):not(#_){padding:5px 7px;overflow-wrap:anywhere}[data-ui-theme] .g-embalming-girl .eg-btn[data-ui-role]:not(#_):not(#_){min-height:44px;padding:5px 8px}[data-ui-theme] .g-embalming-girl .eg-ident b{min-width:0;overflow-wrap:anywhere}[data-ui-theme] .g-embalming-girl .eg-hand{min-width:0}[data-ui-theme] .g-embalming-girl .eg-muted{color:var(--uik-light);opacity:.8}@media(max-width:600px){[data-ui-theme] .g-embalming-girl .eg-panel[data-ui-role]:not(#_):not(#_){padding:6px}[data-ui-theme] .g-embalming-girl .eg-seat[data-ui-role]:not(#_):not(#_){padding:5px}[data-ui-theme] .g-embalming-girl .eg-avatar[data-ui-role]{width:30px;height:30px;padding:3px}[data-ui-theme] .g-embalming-girl .eg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}";style.textContent+=MOBILE_PORTRAIT_CSS;root.append(style);
  const content=document.createElement('div');content.className='eg-content';root.append(content);
  const fx=ctx.fx?.scope?.(root);let s=ctx.resumeState?clone(ctx.resumeState):newGame({players:ctx.players,rng:ctx.rng});
  // Seat relationships are supplied by the archive; keep master skill boosts as provided.
@@ -856,3 +856,35 @@ const CSS=`.g-embalming-girl{min-height:80dvh;padding:12px;color:#e8e9e6;backgro
 const game={meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount};
 export default game;
 export {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,EG,publicDialogueEvents,resultDialogueEvents,drainPrivateSignals};
+
+// MOBILE UI RESET stage 8: native portrait only.
+const MOBILE_PORTRAIT_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.g-embalming-girl.g-embalming-girl{padding:4px;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.g-embalming-girl.g-embalming-girl .eg-content{display:flex;flex-direction:column;gap:4px;min-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.g-embalming-girl.g-embalming-girl .eg-panel{padding:4px!important;min-width:0}
+.g-embalming-girl.g-embalming-girl h3{font-size:13px;margin:0 0 3px}
+.g-embalming-girl.g-embalming-girl .eg-seats{padding-right:43px!important}
+.g-embalming-girl.g-embalming-girl .eg-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+.g-embalming-girl.g-embalming-girl .eg-seat{position:relative;padding:4px;min-width:0;overflow:visible}
+.g-embalming-girl.g-embalming-girl .eg-ident{gap:3px}
+.g-embalming-girl.g-embalming-girl .eg-seat small{font-size:10px;overflow-wrap:anywhere}
+.g-embalming-girl.g-embalming-girl .eg-stack{gap:2px;margin:2px 0}
+.g-embalming-girl.g-embalming-girl .eg-back{width:15px}
+.g-embalming-girl.g-embalming-girl .eg-bubble-slot{position:absolute!important;inset:auto 2px calc(100% - 2px) 2px!important;min-height:0!important;margin:0!important;pointer-events:none!important;z-index:25}
+.g-embalming-girl.g-embalming-girl .eg-bubble-slot:empty{display:none}
+.g-embalming-girl.g-embalming-girl .eg-bubble{max-height:4.2em;overflow:hidden;padding:4px!important;box-shadow:0 3px 8px #0007}
+.g-embalming-girl.g-embalming-girl .eg-center{gap:5px}
+.g-embalming-girl.g-embalming-girl .eg-corpse{width:clamp(50px,15vw,70px)}
+.g-embalming-girl.g-embalming-girl .eg-talk-feed{max-height:85px;gap:3px;margin-top:3px;overflow:auto}
+.g-embalming-girl.g-embalming-girl .eg-utterance{padding:3px;gap:2px;font-size:11px}
+.g-embalming-girl.g-embalming-girl .eg-handpanel{flex:1;display:flex;flex-direction:column;justify-content:center}
+.g-embalming-girl.g-embalming-girl .eg-hand{flex-wrap:nowrap;overflow-x:auto;gap:4px;margin:4px 0;padding:2px 0}
+.g-embalming-girl.g-embalming-girl .eg-hand .eg-card{flex:0 0 clamp(80px,26vw,120px);width:clamp(80px,26vw,120px)}
+.g-embalming-girl.g-embalming-girl .eg-bar{gap:3px;flex-wrap:wrap}
+.g-embalming-girl.g-embalming-girl .eg-actions{gap:3px;margin:3px 0}
+.g-embalming-girl.g-embalming-girl .eg-btn{min-height:44px;padding:4px 6px}
+.g-embalming-girl.g-embalming-girl .eg-logs{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+.g-embalming-girl.g-embalming-girl .eg-log{max-height:66px;overflow:auto;min-width:0;font-size:11px}
+}
+`;

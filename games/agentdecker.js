@@ -642,7 +642,7 @@ function mountAD(self, container, ctx) {
   const safe = fn => { try { fn(); } catch (e) { /* 연출은 실패해도 게임을 멈추지 않는다 */ } };
   let s = null, ui = { sheet: null }, logLines = [], finished = false, busy = false;
 
-  container.innerHTML = `<style>${AD_CSS}</style>
+  container.innerHTML = `<style>${AD_CSS}${MOBILE_PORTRAIT_CSS}</style>
   <div class="g-ad" style="--acc:${th.accent || '#4aa3ff'};--bg1:${th.table || '#10294a'};--bg2:${th.table2 || '#060f1a'}">
     <div class="ad-l"><div class="ad-top"></div><div class="ad-goal"></div><div class="ad-equip"></div><div data-skin="panel" data-ui-role="panel-log" class="ad-log"></div></div>
     <div class="ad-c"><div class="ad-linewrap"><div class="ad-line"></div></div><div class="ad-exit"></div><div class="ad-pool"></div><div class="ad-hand"></div><div class="ad-bar"></div></div>
@@ -1169,4 +1169,25 @@ const AD_CSS = `
  .g-ad .ad-sheet{align-items:center}.g-ad .ad-sh{border-radius:16px;max-width:560px;max-height:86vh}
 }
 
+`;
+
+// MOBILE UI RESET stage 5: native portrait only.
+const MOBILE_PORTRAIT_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.g-ad.g-ad{box-sizing:border-box;display:flex;flex-direction:column;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:4px;gap:4px}
+.g-ad.g-ad :is(.ad-l,.ad-c){display:contents}
+.g-ad.g-ad .ad-top{padding-right:43px;min-height:34px}
+.g-ad.g-ad .ad-gm{margin:0;padding:3px 5px;font-size:12px}
+.g-ad.g-ad .ad-linewrap{margin:0;flex:1 0 auto;display:flex;flex-direction:column;justify-content:center}
+.g-ad.g-ad .ad-line{grid-template-columns:repeat(3,minmax(0,var(--lw,1fr)));gap:4px}
+.g-ad.g-ad .ad-line .ad-card,.g-ad.g-ad .ad-line .ad-slot{min-width:0}
+.g-ad.g-ad .ad-exit,.g-ad.g-ad .ad-pool,.g-ad.g-ad .ad-eq,.g-ad.g-ad .ad-bar{margin:0}
+.g-ad.g-ad .ad-pl{gap:5px;padding:3px 5px}
+.g-ad.g-ad .ad-eq{gap:3px}
+.g-ad.g-ad .ad-hs{justify-content:safe center;gap:4px;overflow-x:auto;padding:4px 1px;min-width:0}
+.g-ad.g-ad .ad-hs .ad-card.hd{min-width:40px}
+.g-ad.g-ad .ad-bar button{min-height:44px}
+.g-ad.g-ad .ad-log{margin:0;max-height:48px;padding:4px!important;overflow:auto}
+.g-ad.g-ad .ad-sheet,.g-ad.g-ad .ad-over{z-index:120}
+}
 `;

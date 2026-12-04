@@ -497,7 +497,7 @@ const game = {
       for(let i=0;i<c;i++) out += '<use href="#kd-art-crown" x="' + (4+i*27) + '" y="2" width="27" height="27"/>';
       return out + '</g>';
     };
-    container.innerHTML = `<style>${CSS}</style>
+    container.innerHTML = `<style>${CSS}${MOBILE_KINGDOMINO_CSS}</style>
       <div class="g-kd" data-ui-role="panel-screen" style="--acc:${th.accent || '#e3b341'};--tb:${th.table || '#2f5d7c'};--tb2:${th.table2 || '#1a3447'}">
         ${defs}
         <div class="kd-setup" data-ui-role="panel-modal"></div>
@@ -1315,5 +1315,31 @@ const CSS = `
  [data-ui-theme="classic"] .g-kd .kd-mine[data-ui-role]:not(#_):not(#_){padding:5px}
  [data-ui-theme="classic"] .g-kd .kd-opp[data-ui-role]:not(#_):not(#_){padding:5px}
  [data-ui-theme="classic"] .g-kd .kd-result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+`;
+
+// Mobile UI Reset stage 3: native portrait layout only.
+const MOBILE_KINGDOMINO_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.g-kd.g-kd{padding:4px;box-sizing:border-box}
+.g-kd.g-kd .kd-game:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"top top" "opps opps" "draft draft" "mine mine" "dock dock" "log rules";grid-template-rows:auto auto auto minmax(min-content,1fr) auto auto;gap:4px;min-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));align-items:start}
+.g-kd.g-kd .kd-top{grid-area:top;padding-right:43px;margin:0;gap:3px}
+.g-kd.g-kd .kd-opps{grid-area:opps;gap:4px;margin:0}
+.g-kd.g-kd .kd-opp{padding:3px!important}
+.g-kd.g-kd .kd-mini{max-width:62px}
+.g-kd.g-kd .kd-opps.n1 .kd-mini{width:62px}
+.g-kd.g-kd .kd-say{pointer-events:none!important;max-height:4.2em;overflow:hidden;z-index:20!important}
+.g-kd.g-kd .kd-draft{grid-area:draft;margin:0;padding:3px!important;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"phead nhead" "prev next";gap:4px;align-items:start}
+.g-kd.g-kd .kd-lbl1{grid-area:phead}.g-kd.g-kd .kd-lbl2{grid-area:nhead}
+.g-kd.g-kd .kd-prev{grid-area:prev}.g-kd.g-kd .kd-next{grid-area:next}
+.g-kd.g-kd .kd-line{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin:0}
+.g-kd.g-kd .kd-mine{grid-area:mine;padding:3px!important;align-self:stretch;display:flex;flex-direction:column;min-width:0}
+.g-kd.g-kd .kd-mhead{gap:4px}
+.g-kd.g-kd .kd-board{flex:1 0 auto;--kd-board-h:min(42dvh,calc(100vw - 24px));padding:2px}
+.g-kd.g-kd .kd-dock{grid-area:dock;position:relative;bottom:auto;margin:0;min-height:44px;padding:4px!important;gap:4px}
+.g-kd.g-kd .kd-dock button{min-height:44px}
+.g-kd.g-kd .kd-logbox{grid-area:log}
+.g-kd.g-kd .kd-fold:not(.kd-logbox){grid-area:rules}
+.g-kd.g-kd .kd-fold{min-width:0;margin:0;padding:3px!important}
 }
 `;

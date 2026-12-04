@@ -99,6 +99,7 @@ function mount(container,ctx){
 .g-flip7 .f7-floating-speech .f7-line{font-size:inherit;line-height:inherit}
 @media(min-width:1000px){.g-flip7 .f7-log.f7-dialogue-log{block-size:100px;min-block-size:100px;max-block-size:100px}}
 `;
+ style.textContent+=MOBILE_FLIP7_CSS;
  const panel=document.createElement("div");panel.className="f7-panel";root.append(panel);
  const v3=ctx.themeV3?.numbers?createFlip7V3View(root,panel,ctx.themeV3):null;
  const fx=ctx.fx?ctx.fx.scope(root):new Proxy({}, {get:(_,k)=>k==="rect"?()=>null:k==="material"||k==="lock"?()=>()=>{}:()=>Promise.resolve()});
@@ -130,7 +131,7 @@ function mount(container,ctx){
   root.classList.toggle("f7-vengeance",s.mode!=="base");
   const bg=art(modeKey("bg"))||art("bg");if(bg)root.style.backgroundImage='linear-gradient(#101c1c65,#101c1cba),url("'+bg.replace(/["\\\n\r]/g,"")+'")';
   const back=art(modeKey("back"))||art("back");
-  panel.innerHTML='<div class="f7-top"><b>'+esc(MODES[s.mode])+'</b><span class="f7-round"></span><span class="f7-remain"></span></div><div class="f7-opponents">'+players.filter(p=>p.seat!==human).map(p=>seatShell(p.seat)).join("")+'</div><div data-ui-role="panel-standard" class="f7-middle"><div><div class="f7-pile" data-skin="card">'+(back?'<img class="f7-frame" src="'+esc(back)+'" alt="" draggable="false">':"F7")+'</div><small>DRAW</small></div><div><div class="f7-last"></div><small>최근 카드</small></div><div class="f7-message"><div data-ui-role="bubble-speech" class="f7-speech f7-floating-speech" role="status" aria-live="polite" hidden><b class="f7-speaker"></b><span class="f7-line"></span></div><small class="f7-decision"></small></div></div>'+seatShell(human)+'<div class="f7-actionwrap"></div><div data-ui-role="panel-log" class="f7-log f7-dialogue-log" data-skin="panel"><div class="f7-history" tabindex="0" aria-label="플레이 기록"></div></div>';
+  panel.innerHTML='<div class="f7-top"><b>'+esc(MODES[s.mode])+'</b><span class="f7-round"></span><span class="f7-remain"></span></div><div class="f7-opponents">'+players.filter(p=>p.seat!==human).map(p=>seatShell(p.seat)).join("")+'</div><div data-ui-role="panel-standard" class="f7-middle"><div><div class="f7-pile" data-skin="card">'+(back?'<img class="f7-frame" src="'+esc(back)+'" alt="" draggable="false">':"F7")+'</div><small>DRAW</small></div><div><div class="f7-last"></div><small>최근 카드</small></div><div class="f7-message"><div data-ui-role="bubble-speech" class="f7-speech f7-floating-speech" role="status" aria-live="polite" hidden><b class="f7-speaker"></b><span class="f7-line"></span></div><small class="f7-decision"></small></div></div>'+seatShell(human)+'<div class="f7-actionwrap"></div><details data-ui-role="panel-log" class="f7-log f7-dialogue-log" data-skin="panel" '+(matchMedia("(max-width:700px) and (orientation:portrait)").matches?"":"open")+'><summary>진행 기록</summary><div class="f7-history" tabindex="0" aria-label="플레이 기록"></div></details>';
   for(const x of panel.querySelectorAll("[data-avatar]")){const i=+x.dataset.avatar,a=ctx.avatar?.(i,30);if(a)x.append(a);else{x.textContent=players[i]?.initial||"AI";x.style.background=players[i]?.color||"#536f62"}}
   v3?.board();latestKey="";actionsKey="";
  }
@@ -259,3 +260,40 @@ function mount(container,ctx){
 }
 
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,validNetMove};
+
+// Mobile UI Reset stage 3: native portrait layout only.
+const MOBILE_FLIP7_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.g-flip7:has(.f7-round){padding:5px;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
+.g-flip7.g-flip7 .f7-panel:has(.f7-round){display:flex;flex-direction:column;gap:5px!important;min-height:calc(100dvh - 22px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.g-flip7.g-flip7 .f7-top{order:0;padding:4px 43px 4px 5px!important;gap:4px;min-height:34px}
+.g-flip7.g-flip7 .f7-top>b{font-size:14px!important;line-height:1.2}
+.g-flip7.g-flip7 :is(.f7-round,.f7-remain){font-size:11px!important;padding:2px 4px}
+.g-flip7.g-flip7 .f7-opponents{order:1;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px!important}
+.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd){grid-column:1/-1}
+.g-flip7.g-flip7 .f7-seat{padding:4px!important;min-width:0}
+.g-flip7.g-flip7 .f7-head{display:flex;gap:4px;flex-wrap:wrap}
+.g-flip7.g-flip7 .f7-avatar{width:28px!important;height:28px!important;padding:2px}
+.g-flip7.g-flip7 .f7-who{flex:1;min-width:40px}
+.g-flip7.g-flip7 .f7-total{font-size:14px!important;min-height:0!important;padding:1px 2px!important}
+.g-flip7.g-flip7 .f7-progress{height:4px;margin:3px 0}
+.g-flip7.g-flip7 .f7-cards{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;min-height:34px;gap:2px;padding:2px 1px;scrollbar-width:thin}
+.g-flip7.g-flip7 .f7-opponents .f7-card{width:clamp(21px,5.8vw,27px)}
+.g-flip7.g-flip7 .f7-stat{margin-top:3px;gap:2px 4px;font-size:10px!important;line-height:1.2}
+.g-flip7.g-flip7 .f7-v3-stat{gap:2px;font-size:10px}
+.g-flip7.g-flip7 .f7-middle{order:2;position:relative;flex:1 0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center;align-content:center;gap:4px;min-height:0;padding:6px!important;overflow:visible}
+.g-flip7.g-flip7 :is(.f7-pile,.f7-latest){width:clamp(64px,min(25vw,12dvh),112px);font-size:32px}
+.g-flip7.g-flip7 .f7-message{grid-column:1/-1;width:100%;max-width:none;position:relative;min-height:0;overflow:visible;padding:0!important;border:0!important;background:transparent!important}
+.g-flip7.g-flip7 .f7-message .f7-decision{block-size:auto;min-height:1.3em;max-height:2.6em;font-size:11px}
+.g-flip7.g-flip7 .f7-message .f7-floating-speech{inset:auto 4px calc(100% + 3px) 4px!important;max-height:54px!important;z-index:20!important;pointer-events:none!important;box-shadow:0 3px 10px #0007}
+.g-flip7.g-flip7 .f7-mine{order:3}
+.g-flip7.g-flip7 .f7-mine .f7-card{width:clamp(40px,12vw,54px);font-size:clamp(22px,6vw,29px)}
+.g-flip7.g-flip7 .f7-mine .f7-card.f7-special{font-size:9px}
+.g-flip7.g-flip7 .f7-actionwrap{order:4;padding:3px!important}
+.g-flip7.g-flip7 .f7-actions{gap:4px}
+.g-flip7.g-flip7 .f7-actions button{min-height:44px}
+.g-flip7.g-flip7 .f7-log.f7-dialogue-log{order:5;block-size:auto;min-block-size:0;max-block-size:none;overflow:visible!important;padding:4px 6px!important}
+.g-flip7.g-flip7 .f7-log summary{min-height:24px;cursor:pointer;font-size:12px}
+.g-flip7.g-flip7 .f7-history{max-height:90px;height:auto;overflow:auto}
+}
+`;

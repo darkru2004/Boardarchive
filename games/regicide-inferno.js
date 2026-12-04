@@ -334,7 +334,7 @@ function mountInferno(self, container, ctx) {
   const safe = fn => { try { fn(); } catch (e) { /* 연출 실패는 무시 */ } };
   let s = null, selC = [], selD = [], selP = null, hint = null, big = false, logs = [], finished = false, sheet = null;
 
-  container.innerHTML = `<style>${RI_CSS}${sharedCss}</style>
+  container.innerHTML = `<style>${RI_CSS}${sharedCss}${MOBILE_PORTRAIT_CSS}</style>
   <div class="g-regicide-inferno" style="--acc:${th.accent || '#f0b24a'};--bg1:${th.table || '#2b1812'};--bg2:${th.table2 || '#110908'}">
     <div class="ri-top"></div>
     <div class="ri-grid">
@@ -990,3 +990,30 @@ const RI_CSS = `
  .g-regicide-inferno .ri-lg{max-height:calc(var(--k,1)*210px);font-size:calc(var(--k,1)*12.5px)}
  .g-regicide-inferno .ri-en{font-size:calc(var(--k,1)*18px)}
 }`;
+
+// MOBILE UI RESET stage 5: native portrait only.
+const MOBILE_PORTRAIT_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.g-regicide-inferno.g-regicide-inferno{box-sizing:border-box;display:flex;flex-direction:column;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:4px;gap:4px}
+.g-regicide-inferno.g-regicide-inferno .ri-top{padding-right:43px;margin:0;gap:4px;min-height:34px}
+.g-regicide-inferno.g-regicide-inferno .ri-grid{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.g-regicide-inferno.g-regicide-inferno :is(.ri-l,.ri-c,.ri-bt){gap:4px;min-width:0}
+.g-regicide-inferno.g-regicide-inferno .ri-l{position:relative}
+.g-regicide-inferno.g-regicide-inferno .ri-enemy{padding:5px!important;min-width:0}
+.g-regicide-inferno.g-regicide-inferno .ri-eh{gap:6px;align-items:center}
+.g-regicide-inferno.g-regicide-inferno .ri-card.en{width:clamp(86px,min(28vw,13dvh),128px)}
+.g-regicide-inferno.g-regicide-inferno .ri-piles{position:static;display:flex;justify-content:center;gap:10px;--sw:32px}
+.g-regicide-inferno.g-regicide-inferno .ri-field{gap:4px;padding:4px;min-width:0}
+.g-regicide-inferno.g-regicide-inferno .ri-field .ri-row{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+.g-regicide-inferno.g-regicide-inferno .ri-field .ri-card.sm{flex:none;width:32px}
+.g-regicide-inferno.g-regicide-inferno .ri-dock{padding:4px!important;min-width:0}
+.g-regicide-inferno.g-regicide-inferno .ri-btns{gap:4px;margin-top:3px}
+.g-regicide-inferno.g-regicide-inferno .ri-btns .ri-b{min-height:44px}
+.g-regicide-inferno.g-regicide-inferno .ri-bt{flex:1;justify-content:center}
+.g-regicide-inferno.g-regicide-inferno .ri-hand{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%}
+.g-regicide-inferno.g-regicide-inferno .ri-hand.big{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g-regicide-inferno.g-regicide-inferno .ri-hand .ri-card{width:100%;max-width:clamp(56px,10dvh,95px);margin:auto}
+.g-regicide-inferno.g-regicide-inferno .ri-aux{justify-content:safe center;overflow-x:auto;gap:3px}
+.g-regicide-inferno.g-regicide-inferno .ri-ov{z-index:120}
+}
+`;
