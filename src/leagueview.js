@@ -2,7 +2,7 @@ import {h,avatar,toast,fmtDate} from './ui.js';
 import {listRecords} from '../core/records.js';
 import {loadCampaign,deleteCampaign} from '../core/storage.js';
 import {canResume} from '../core/compat.js';
-import {leagueStandings,cupProgress,availableSeasons,seasonOf,cupSlot} from '../core/league.js';
+import {leagueStandings,cupProgress,availableSeasons,seasonOf,cupSlot,cupTagValid} from '../core/league.js';
 import {launchGame} from './host.js';
 const tiers={gold:'골드',silver:'실버',bronze:'브론즈',completed:'완주'};
 const label={all:'전체 난이도',easy:'쉬움',normal:'보통',hard:'어려움',random:'무작위'};
@@ -24,7 +24,7 @@ export async function clubLeagueView(app,root){
   let save=null,compatible=false;
   if(next&&entry&&season===current){
    save=await loadCampaign(app.storage,entry.id,cupSlot(next));
-   compatible=!!save&&canResume(save,entry).ok;
+   compatible=!!save&&canResume(save,entry).ok&&save.slot===cupSlot(next)&&cupTagValid(save.data?.clubCup,entry.id,save.data?.seats)&&save.data.clubCup.season===next.season&&save.data.clubCup.round===next.round;
   }
   if(token!==renderId)return;
   const missing=next?.seats.some(s=>!s.human&&!app.characters.some(c=>c.id===s.characterId&&c.status!=='retired'));
@@ -52,7 +52,7 @@ export async function clubLeagueView(app,root){
      h('div',{class:'cl-heading'},h('b',{},'R'+f.round+' · '+gameName(app,f.gameId)),h('span',{},f.result?points(f.result.points)+'점':f.round===next?.round?'다음':'대기')),
      h('div',{class:'cl-cast'},...f.seats.map(s=>h('span',{},s.human?'나':app.characters.find(c=>c.id===s.characterId)?.name||s.characterId))),
      h('small',{},f.result?'기록 '+f.result.rank+'위 · '+fmtDate(f.result.at):f.count+'인 · 지정 좌석')))),
-    h('p',{class:'cl-note'},'5종 게임 각 2판, 총 10라운드. 지정 상대·좌석, 순서 고정. 골드 750점 / 실버 600점 / 브론즈 450점. 첫 유효 완료 기록만 인정. 일반 게임은 컵에 산입되지 않습니다. 컵은 개인 점수 도전이며 AI끼리 별도 대전을 만들지 않습니다. 중단 후 재도전 가능, 자동 저장 지원 게임은 컵 전용 슬롯 사용.'))
+    h('p',{class:'cl-note'},'5종 게임 각 2판, 총 10라운드. 지정 상대·좌석, 순서 고정. 게임 내부 변형 모드는 별도 제한하지 않습니다. 골드 750점 / 실버 600점 / 브론즈 450점. 첫 유효 완료 기록만 인정. 일반 게임은 컵에 산입되지 않습니다. 컵은 개인 점수 도전이며 AI끼리 별도 대전을 만들지 않습니다. 중단 후 재도전 가능, 자동 저장 지원 게임은 컵 전용 슬롯 사용.'))
   );
  };
  root.append(h('div',{class:'top'},h('div',{class:'brand'},'클럽 리그',h('small',{},'BOARD GAME CLUB'))),h('div',{class:'row cl-nav'},h('a',{class:'btn small',href:'#/records'},'← 기록'),h('label',{class:'cl-filter'},'시즌 ',h('select',{onchange:e=>{season=e.target.value;app.clubSeason=season;render().catch(e=>toast(e.message));}},...seasons.map(s=>h('option',{value:s,selected:s===season},s))))),content);
