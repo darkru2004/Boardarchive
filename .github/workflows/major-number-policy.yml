@@ -1,0 +1,59 @@
+name: Major number rendering regression
+on:
+  push:
+    branches: ['fix/major-number-art-policy']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate source syntax
+        run: |
+          for f in games/*.js src/*.js core/*.js; do node --experimental-default-type=module --check "$f" || exit 1; done
+      - run: node --experimental-default-type=module --test tests/number-kit.test.mjs tests/number-motion.test.mjs tests/theme-v3-engine.test.mjs tests/theme-host.test.mjs tests/theme-assignment.test.mjs
+      - name: Build and report verified offline manifest
+        run: |
+          node tools/build.mjs
+          echo NUMBER_MANIFEST_BEGIN
+          cat precache.json
+          echo NUMBER_MANIFEST_END
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/build.mjs
+      - run: node --experimental-default-type=module --test tests/*.test.mjs tests/*.rules.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Actual games with installed atlas
+        run: python tests/major-number.browser.py
+      - name: Flip7 V3 with and without installed atlas
+        if: always()
+        run: python tests/theme-v3-flip7.browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: installed-number-game-screens
+          path: |
+            /tmp/major-number-shots
+            /tmp/theme-v3-flip7
+          if-no-files-found: ignore
