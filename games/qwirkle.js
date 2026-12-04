@@ -1,4 +1,7 @@
-// Qwirkle SDK pilot: pure rule engine, UI/SDK adapter pending. No shared files modified.
+// Qwirkle SDK pilot: rules + game-owned layout using shared presentation APIs.
+import {mountGrid} from "../src/board-space-grid.js";
+import {BoardDrag} from "../src/board-drag.js";
+import {mountTokenEngine} from "../src/token-engine.js";
 function qwirkleCore(){
  const meta={id:"qwirkle",name:"쿼클",version:"0.1.0",players:{min:2,max:4},minutes:45,campaign:null,autosave:{schema:1}};
  const key=(x,y)=>`${x},${y}`, xy=k=>k.split(",").map(Number), axes=[[1,0],[0,1]], dirs=[[1,0],[-1,0],[0,1],[0,-1]];
@@ -145,4 +148,168 @@ function qwirkleCore(){
 }
 const engine=qwirkleCore();
 export const {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,viewFor,evaluate,placementsFor}=engine;
-export default engine;
+
+const COLORS=['#b82f39','#d8751e','#e0b624','#388653','#3269bc','#8541a3'];
+const COLOR_NAMES=['빨강','주황','노랑','초록','파랑','보라'];
+const GLYPHS=['●','■','◆','✦','✿','✶'];
+const SHAPE_NAMES=['원','사각형','마름모','네 갈래 별','꽃','여섯 갈래 별'];
+const colorOf=id=>COLORS[Math.floor((id%36)/6)];
+const glyphOf=id=>GLYPHS[id%6];
+const labelOf=id=>COLOR_NAMES[Math.floor((id%36)/6)]+' '+SHAPE_NAMES[id%6];
+const cell=(id,x,y)=>({x,y,color:colorOf(id),label:glyphOf(id)});
+function mount(container,ctx){
+ const root=document.createElement('section');root.className='g-qwirkle';container.append(root);
+ const style=document.createElement('style');
+ style.textContent=[
+ '.g-qwirkle{font-family:var(--fk);color:#f0e6d3;display:grid;grid-template-rows:auto minmax(250px,1fr) auto auto auto;gap:8px;min-height:calc(100dvh - 116px);padding:8px;max-width:1100px;margin:auto;background:#252e29;border-radius:12px;box-sizing:border-box}',
+ '.g-qwirkle *{box-sizing:border-box}.g-qwirkle button{font:inherit;cursor:pointer;min-height:42px;touch-action:manipulation;border:1px solid #81745d;border-radius:7px;background:#3b463d;color:#fff;padding:5px 9px}.g-qwirkle button:disabled{opacity:.4;cursor:default}',
+ '.g-qwirkle .qw-players{display:grid;grid-template-columns:repeat(var(--qw-n),minmax(0,1fr));gap:5px}.g-qwirkle .qw-player{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px;align-items:center;min-height:54px;padding:5px;border:1px solid #68776a;border-radius:8px;background:#303b33}.g-qwirkle .qw-player[data-current=true]{border:2px solid #dbbe6b;padding:4px}.g-qwirkle .qw-av{width:30px;height:30px;overflow:hidden;border-radius:50%}.g-qwirkle .qw-name{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px}.g-qwirkle .qw-score{font-family:var(--fd);font-weight:bold;font-size:18px;line-height:1.2}.g-qwirkle .qw-speech{position:absolute;left:4px;right:4px;top:calc(100% + 3px);z-index:5;min-width:80px;max-width:180px;padding:6px;background:#f4ead7;color:#32291f;font-size:12px;border-radius:6px;box-shadow:0 3px 8px #0005;pointer-events:none;overflow-wrap:anywhere}',
+ '.g-qwirkle .qw-board{position:relative;min-height:260px;height:clamp(260px,52dvh,660px);overflow:hidden;border:1px solid #617366;border-radius:9px;background:#303c36}.g-qwirkle .bs-stage{width:100%;height:100%;position:relative;overflow:hidden;touch-action:none}.g-qwirkle .bs-main{display:block;width:100%;height:100%;touch-action:none}.g-qwirkle .bs-mini{position:absolute;right:7px;bottom:8px;width:72px;height:65px;background:#17261dba;border:1px solid #768a76;border-radius:4px;touch-action:none}.g-qwirkle .qw-zoom{display:flex;gap:4px;position:absolute;right:6px;top:6px;z-index:2}.g-qwirkle .qw-zoom button{min-height:34px;min-width:34px;padding:0 6px;background:#202b24db}',
+ '.g-qwirkle .qw-info{display:flex;justify-content:space-between;gap:5px;align-items:center;font-size:13px;min-height:32px}.g-qwirkle .qw-status{font-weight:700;color:#f4e7be}.g-qwirkle .qw-hand{display:grid;grid-template-columns:repeat(6,minmax(44px,1fr));gap:3px;max-width:510px;width:100%;margin:auto;touch-action:pan-y}.g-qwirkle .qw-slot{display:grid;place-items:center;height:50px;min-width:44px;border:1px dashed #778276;border-radius:7px;background:#1b2521;overflow:visible}.g-qwirkle .qw-hand .ba-token{touch-action:none;max-width:100%;cursor:grab}.g-qwirkle .qw-hand .ba-token--disabled{cursor:default}.g-qwirkle .qw-hand .ba-token-fallback{font-size:24px;line-height:1;color:white;text-shadow:0 1px 2px #0009}.g-qwirkle .qw-slot[data-exchange=true]{outline:2px solid #e2bc57}.g-qwirkle .qw-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.g-qwirkle .qw-actions button{font-size:12px;padding:4px}.g-qwirkle .qw-actions .qw-confirm{background:#927239;color:#fff;font-weight:bold}.g-qwirkle .qw-note{font-size:12px;color:#d5d8c9;line-height:1.4;min-height:17px}.g-qwirkle .qw-hand .ba-token[data-token-id]{touch-action:none}',
+ '@media(min-width:900px){.g-qwirkle{padding:12px}.g-qwirkle .qw-player{min-height:62px;grid-template-columns:38px 1fr}.g-qwirkle .qw-av{width:38px;height:38px}.g-qwirkle .qw-board{height:clamp(360px,66dvh,800px)}.g-qwirkle .qw-name{font-size:13px}.g-qwirkle .qw-hand{gap:9px}.g-qwirkle .qw-actions{max-width:620px;margin:auto;width:100%}}'
+ ].join('\n');root.append(style);
+ const el=(tag,cls,parent,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;parent?.append(n);return n};
+ const button=(parent,txt,action,kind='secondary')=>{const b=ctx.ui?.button?.(kind,{type:'button'},txt)||el('button','',null,txt);b.type='button';parent.append(b);b.addEventListener('click',action);return b};
+ const players=ctx.players,me=players.find(p=>p.human)?.seat??players[0].seat;
+ let s=ctx.resumeState?JSON.parse(JSON.stringify(ctx.resumeState)):engine.newGame({players,rng:ctx.rng});
+ let dead=false,finished=false,timer=0,speechTimer=0,selected=null,draft=[],exchange=false,exchangeIds=new Set(),candidates=[],revision=0,grid=null,token=null,drag=null,spoken=null;
+ const idx=()=>s.seats.indexOf(me),human=()=>!dead&&!s.over&&s.seat===me&&players.find(p=>p.seat===me)?.human;
+ const pbar=el('div','qw-players',root);pbar.style.setProperty('--qw-n',s.seats.length);
+ const heads=new Map();
+ for(const seat of s.seats){
+  const p=players.find(x=>x.seat===seat),head=el('div','qw-player',pbar);
+  const a=el('span','qw-av',head);const av=ctx.avatar?.(seat,30);if(av?.nodeType)a.append(av);
+  const text=el('div','',head);el('span','qw-name',text,p?.name||('플레이어 '+(seat+1)));const score=el('div','qw-score',text);
+  heads.set(seat,{head,score});
+ }
+ const board=el('div','qw-board',root),mapHost=el('div','qw-map',board);mapHost.style.cssText='width:100%;height:100%';
+ const zoom=el('div','qw-zoom',board);button(zoom,'+',()=>grid?.zoomBy(1.35));button(zoom,'−',()=>grid?.zoomBy(1/1.35));button(zoom,'전체',()=>grid?.reset());
+ const info=el('div','qw-info',root),status=el('span','qw-status',info),bag=el('span','',info);
+ const hand=el('div','qw-hand',root),slots=Array.from({length:6},(_,i)=>el('div','qw-slot',hand));
+ const actions=el('div','qw-actions',root);
+ const stageBtn=button(actions,'놓기',()=>grid?.placement.confirm());
+ const undoBtn=button(actions,'되돌리기',()=>undo());
+ const exchangeBtn=button(actions,'교환',()=>toggleExchange());
+ const confirmBtn=button(actions,'턴 확정',()=>commitTurn(),'primary');confirmBtn.classList.add('qw-confirm');
+ const note=el('div','qw-note',root);note.setAttribute('role','status');note.setAttribute('aria-live','polite');
+ const definitions=Array.from({length:36},(_,id)=>({type:'tile-'+id,kind:'marker',label:labelOf(id),size:42,material:'wood',stack:'single',fallback:{shape:'square',color:colorOf(id),glyph:glyphOf(id)}}));
+ const zones=slots.map((_,i)=>({id:'hand-'+i,layout:'single'}));
+ const isSame=(a,b)=>a.x===b.x&&a.y===b.y&&a.id%36===b.id%36;
+ const completions=()=>candidates.filter(m=>draft.every(p=>m.placements.some(q=>isSame(p,q))));
+ function optionsFor(id){
+  if(!human()||exchange||!s.hands[idx()].includes(id)||draft.some(q=>q.id===id))return [];
+  const found=new Map();
+  for(const m of completions())for(const q of m.placements)if(q.id%36===id%36&&!draft.some(p=>p.x===q.x&&p.y===q.y))found.set(q.x+','+q.y,{x:q.x,y:q.y});
+  return [...found.values()];
+ }
+ let targets=[],targetKeys=new Set();
+ function cacheTargets(id){targets=optionsFor(id);targetKeys=new Set(targets.map(p=>p.x+','+p.y));}
+ function legalTarget(id,x,y){return selected===id&&targetKeys.has(x+','+y)&&human()&&!exchange}
+ function proposal(id,x,y){return {id:String(id),cells:[cell(id,0,0)],canFlip:false,anchor:{x,y}}}
+ function choose(id){
+  if(!human()||draft.some(p=>p.id===id)||!s.hands[idx()].includes(id))return;
+  if(exchange){
+   if(exchangeIds.has(id))exchangeIds.delete(id);else if(exchangeIds.size<s.bag.length)exchangeIds.add(id);
+   renderHand();updateStatus();return;
+  }
+  selected=id;cacheTargets(id);token?.setSelection(['tile-'+id]);
+  if(targets.length)grid.select(proposal(id,targets[0].x,targets[0].y),targets[0]);else grid.placement.cancel();
+  updateStatus();
+ }
+ function stage(p){
+  const id=Number(p.id),{x,y}=p.anchor;
+  if(!legalTarget(id,x,y))return false;
+  draft.push({id,x,y});selected=null;targets=[];targetKeys.clear();
+  queueMicrotask(()=>{if(!dead)renderBoardAndHand()});return true;
+ }
+ grid=mountGrid(mapHost,{bounds:{x:-3,y:-3,width:7,height:7},cellSize:48,minCellPixels:40,autoFocus:false,
+  adapter:{enabled:human,revision:()=>revision,validate:p=>legalTarget(Number(p.id),p.anchor.x,p.anchor.y),commit:stage,targets:p=>Number(p.id)===selected?targets:[]},
+  onPreview:()=>updateStatus()});
+ token=(ctx.tokens?.mount||((n,o)=>mountTokenEngine(n,o)))(hand,{definitions,resolveAnchor:loc=>slots[Number(loc.zoneId.split('-')[1])],onIntent:e=>{if(e.kind==='activate')choose(Number(e.tokenId.slice(5)))}});
+ drag=BoardDrag.mount(hand,{selector:'[data-token-id]',enabled:()=>human()&&!exchange,revision:()=>revision,anchor:'center',touchLift:32,
+  source:n=>({id:Number(n.dataset.tokenId.slice(5)),label:n.getAttribute('aria-label')}),
+  tap:t=>choose(t.id),begin:t=>{choose(t.id);return selected===t.id&&targets.length>0},
+  target:p=>{const r=grid.main.getBoundingClientRect(),x=p.x-r.left,y=p.y-r.top;if(x<0||y<0||x>=r.width||y>=r.height)return null;const q=grid.camera.screenToWorld(x,y);return {x:Math.floor(q.x/48),y:Math.floor(q.y/48)}},
+  targets:()=>targets,validate:(t,p)=>!!p&&legalTarget(t.id,p.x,p.y),
+  preview:(t,p)=>{if(p&&selected===t.id)grid.placement.move(p.x,p.y)},
+  reveal:p=>{grid.camera.focus((p.x+.5)*48,(p.y+.5)*48);grid.placement.move(p.x,p.y)},
+  commit:(t,p)=>{grid.placement.move(p.x,p.y);return grid.placement.confirm()},
+  autoPan:(t,p,dt)=>{const r=grid.main.getBoundingClientRect();if(p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom){const v=BoardDrag.edge(p,r);if(v.x||v.y){grid.camera.pan(v.x*dt,v.y*dt);grid.placement.refresh();}}},
+  end:()=>{if(!dead)updateStatus()}
+ });
+ function renderHand(){
+  const ids=s.hands[idx()]||[];
+  slots.forEach((n,i)=>{n.dataset.exchange=String(exchangeIds.has(ids[i]));});
+  token?.setView({revision:++revision,zones,tokens:ids.flatMap((id,i)=>draft.some(p=>p.id===id)?[]:[{id:'tile-'+id,type:'tile-'+(id%36),quantity:1,owner:null,location:{zoneId:'hand-'+i,slot:0},visibility:'public',states:human()?[]:['disabled'],interactive:human(),rotation:0}])},{animate:false});
+  token?.setSelection(exchange?[...exchangeIds].map(id=>'tile-'+id):selected!==null?['tile-'+selected]:[]);
+ }
+ function renderBoardAndHand(){
+  const items=Object.entries(s.board).map(([k,id])=>{const [x,y]=k.split(',').map(Number);return cell(id,x,y)});
+  for(const p of draft)items.push({...cell(p.id,p.x,p.y),color:colorOf(p.id)});
+  const xs=items.map(p=>p.x),ys=items.map(p=>p.y),x=Math.min(0,...xs)-2,y=Math.min(0,...ys)-2;
+  grid.setBoard(items,{x,y,width:Math.max(0,...xs)-x+3,height:Math.max(0,...ys)-y+3},{preserveScale:true});
+  renderHand();updateStatus();
+ }
+ function updateStatus(){
+  if(dead)return;
+  bag.textContent='남은 타일 '+s.bag.length;
+  const h=human(),preview=grid?.placement.preview(),e=draft.length?engine.evaluate(s,draft):null;
+  status.textContent=s.over?'게임 종료':h?'내 차례'+(e?' · +'+e.score+'점':''):(players.find(p=>p.seat===s.seat)?.name||'AI')+' 차례';
+  stageBtn.disabled=!h||exchange||!preview?.valid;undoBtn.disabled=!h||(!draft.length&&selected===null&&!exchangeIds.size);
+  exchangeBtn.disabled=!h||!s.turn||!s.bag.length||!!draft.length;
+  exchangeBtn.textContent=exchange?'교환 취소':'교환';
+  const pass=h&&!draft.length&&!candidates.length&&!s.bag.length;
+  confirmBtn.textContent=exchange?'교환 확정':pass?'턴 넘기기':'턴 확정';
+  confirmBtn.disabled=!h||!(exchange?exchangeIds.size:e||pass);
+  note.textContent=exchange?'바꿀 타일을 선택해. '+exchangeIds.size+'개 선택':s.over?'':!h?'상대가 배치를 생각하는 중':!s.turn?'첫 턴은 '+s.opening+'개를 이어 놓아야 해.':selected!==null&&!targets.length?'이 타일을 놓을 자리가 없어.':draft.length?'타일 '+draft.length+'개 임시 배치'+(e?' · 확정 가능':' · 조합을 완성해'):'타일을 누르거나 게임판으로 끌어 놓아.';
+ }
+ function undo(){
+  if(!human())return;
+  if(exchange){exchangeIds.clear();renderHand();updateStatus();return}
+  if(selected!==null){selected=null;targets=[];targetKeys.clear();grid.placement.cancel();token.setSelection([])}
+  else if(draft.length)draft.pop();
+  renderBoardAndHand();
+ }
+ function toggleExchange(){
+  if(!human()||draft.length||!s.turn||!s.bag.length)return;
+  exchange=!exchange;exchangeIds.clear();selected=null;targets=[];targetKeys.clear();grid.placement.cancel();renderHand();updateStatus();
+ }
+ function commitTurn(){
+  if(!human())return;
+  if(exchange){if(exchangeIds.size)play({t:'exchange',ids:[...exchangeIds]},false);return}
+  if(engine.evaluate(s,draft))play({t:'place',placements:draft.slice()},false);
+  else if(!draft.length&&!candidates.length&&!s.bag.length)play({t:'pass'},false);
+ }
+ const fx=ctx.fx?.scope?.(root)||ctx.fx;
+ function effect(name,opts){try{Promise.resolve(fx?.play?.(name,opts)).catch(()=>{})}catch{}}
+ function speech(seat,key){
+  clearTimeout(speechTimer);spoken?.remove();spoken=null;
+  const text=ctx.say?.(seat,key);if(typeof text!=='string'||!text||!heads.has(seat))return;
+  spoken=el('span','qw-speech',heads.get(seat).head,text);
+  speechTimer=setTimeout(()=>{spoken?.remove();spoken=null},ctx.delay?.(2400)??2400);
+ }
+ function renderPlayers(){
+  for(const [seat,{head,score}] of heads){head.dataset.current=String(s.seat===seat&&!s.over);const value=s.scores[s.seats.indexOf(seat)];if(ctx.numberMotion)ctx.numberMotion.bind(score,'qw-score-'+seat,value,{tier:'standard',duration:280});else score.textContent=value;}
+ }
+ function startTurn(){
+  draft=[];selected=null;targets=[];targetKeys.clear();exchange=false;exchangeIds.clear();grid.placement.cancel();candidates=human()?engine.placementsFor(s):[];
+  renderPlayers();renderBoardAndHand();
+  if(s.over){if(!finished){finished=true;effect(engine.result(s).ranking.some(x=>x.seat===me&&x.rank===1)?'win':'lose',{el:root});timer=setTimeout(()=>{if(!dead)ctx.finish?.(engine.result(s))},ctx.delay?.(350)??350)}return}
+  if(!human()){timer=setTimeout(()=>{if(dead||s.over)return;const p=players.find(p=>p.seat===s.seat)||{};const choice=engine.botChoose(s,p.traits,ctx.rng,{seat:s.seat,rivalSeats:p.rivalSeats,allySeats:p.allySeats});if(choice.move)play(choice.move,true)},ctx.delay?.(650)??650)}
+ }
+ function play(m,ai){
+  if(dead||s.over)return;
+  try{engine.applyMove(s,m,ctx.rng)}catch(e){note.textContent='배치 오류: '+e.message;return}
+  const last=s.last;startTurn();
+  if(m.t==='place'){
+   effect(last.qwirkles?'combo':'place',{el:board,amount:last.score,text:last.qwirkles?'쿼클!':undefined});
+   if(last.score)ctx.numberMotion?.popup?.(heads.get(last.seat).score,last.score,{kind:'score'});
+  }else if(m.t==='exchange')effect('shuffle',{el:hand});
+  if(ai)speech(last.seat,last.qwirkles?'good':m.t==='exchange'?'bad':'good');
+  if(!s.over)ctx.autosave?.(JSON.parse(JSON.stringify(s)));
+ }
+ startTurn();if(!s.over)ctx.autosave?.(JSON.parse(JSON.stringify(s)));
+ return {destroy(){dead=true;clearTimeout(timer);clearTimeout(speechTimer);drag?.destroy();token?.destroy();grid?.destroy();fx?.cancel?.();root.remove()}};
+}
+
+export default {...engine,mount};
