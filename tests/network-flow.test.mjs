@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createGridRouting,createRouter} from '../core/network-routing.js';
 import {createNetwork} from '../core/network-engine.js';
 import {validateFlow} from '../core/network-flow.js';
 function runFlowTests(create,validate,assert){
@@ -37,3 +38,38 @@ function runFlowTests(create,validate,assert){
  return count;
 }
 console.log('network-flow: '+runFlowTests(createNetwork,validateFlow,assert)+' tests passed');
+
+function flowIntegrationTests(create,grid,router,validate,assert){
+  const a=grid({kind:'hex',width:7,height:7,namespace:'factory-fixture'}),r=router(a),g=create();
+  const cells={tank:'0,3',machine:'3,3',storage:'6,3',blueTank:'2,0',blueSink:'2,6'};
+  for(const id of Object.keys(cells))g.addNode({id});
+  const add=(id,node,direction,resource,capacity)=>g.addPort({id,node,direction,resource,capacity});
+  add('tank-out','tank','out','red',4);add('machine-in','machine','in','red',4);
+  add('machine-out','machine','out','green',6);add('storage-in','storage','in','green',6);
+  add('blue-out','blueTank','out','blue',2);add('blue-in','blueSink','in','blue',2);
+  const place=(id,from,to,a,b)=>{const occupied=g.snapshot().edges.flatMap(e=>e.slots),route=r.find(cells[a],cells[b],{occupied,blocked:Object.entries(cells).filter(([k])=>k!==a&&k!==b).map(([,v])=>v)});
+    assert(route.status==='found');g.connect({id,from,to,slots:route.slots,cost:route.cost});return route};
+  place('red-line','tank-out','machine-in','tank','machine');
+  place('green-line','machine-out','storage-in','machine','storage');
+  const crossing=place('blue-line','blue-out','blue-in','blueTank','blueSink');
+  assert(crossing.cells.includes('2,3')&&g.components().length===2);
+  const plan={sources:[{node:'tank',resource:'red',amount:4,kind:'tank'},{node:'blueTank',resource:'blue',amount:2,kind:'tank'}],recipes:[{node:'machine',runs:2,inputs:[{resource:'red',amount:2}],outputs:[{resource:'green',amount:3}],mustUseOutputs:true}],sinks:[{node:'storage',resource:'green',amount:6},{node:'blueSink',resource:'blue',amount:2}],flows:[{edge:'red-line',amount:4},{edge:'green-line',amount:6},{edge:'blue-line',amount:2}]};
+  const report=validate(g.snapshot(),plan,{forbiddenMix:[['tank','machine']]});assert(report.ok&&report.edges.length===3);
+  assert(report.edges.find(e=>e.edge==='green-line').origins[0].kind==='machine'&&report.edges.find(e=>e.edge==='blue-line').origins[0].node==='blueTank');
+  g.disconnect('red-line');let stale=false;try{validate(g.snapshot(),plan)}catch{stale=true}assert(stale);
+  plan.flows=plan.flows.filter(e=>e.edge!=='red-line');const broken=validate(g.snapshot(),plan);assert(!broken.ok&&broken.issues.some(i=>i.code==='SHORTAGE'&&i.node==='machine'));
+  return 1;
+}
+function recipeCyclePolicyTest(create,validate,assert){
+  const g=create();for(const id of ['a','b'])g.addNode({id});
+  for(const [id,from,to,resource] of [['red','a','b','r'],['green','b','a','g']]){
+    g.addPort({id:id+'-out',node:from,direction:'out',resource});
+    g.addPort({id:id+'-in',node:to,direction:'in',resource});
+    g.connect({id,from:id+'-out',to:id+'-in'});
+  }
+  const plan={recipes:[{node:'a',inputs:[{resource:'g',amount:1}],outputs:[{resource:'r',amount:1}]},{node:'b',inputs:[{resource:'r',amount:1}],outputs:[{resource:'g',amount:1}]}],flows:[{edge:'red',amount:1},{edge:'green',amount:1}]};
+  const report=validate(g.snapshot(),plan,{cyclePolicy:'steady-state'});assert(!report.ok&&report.issues.filter(x=>x.code==='RECIPE_CYCLE_UNSUPPORTED').length===2);
+  return 1;
+}
+console.log('network-flow integration: '+flowIntegrationTests(createNetwork,createGridRouting,createRouter,validateFlow,assert)+' tests passed');
+console.log('network-flow recipe cycle policy: '+recipeCyclePolicyTest(createNetwork,validateFlow,assert)+' tests passed');
