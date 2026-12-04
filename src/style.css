@@ -553,3 +553,38 @@ html.aa-medal-locked .archive-medal[data-medal=locked]{width:48px;height:48px;ba
  .archive-dex>.dex-mastery+.dex-aptitude{grid-row:5}
  .archive-dex>.dex-mastery+.dex-aptitude+p{grid-row:6}
 }
+
+
+/* Album: player-character relationship development, no game-screen impact. */
+.archive-dex>.dex-relationships{grid-column:1/-1;min-width:0;margin:12px 0;padding:16px}
+.dex-relationships .dr-head,.dex-relationships .dr-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.dex-relationships .dr-head h3{margin:3px 0 0;color:#203e38;font-size:19px}
+.dex-relationships .dr-kicker{font-size:10px;letter-spacing:1.7px;color:#71674e;font-weight:700}
+.dex-relationships .dr-tag{border:1px solid #b9c7b7;border-radius:6px;padding:5px 10px;color:#284c43;font-size:12px}
+.dex-relationships .dr-note{color:#686357;font-size:11px;line-height:1.6;margin:8px 0}
+.dex-relationships .dr-bond{padding:11px;background:#fbf7ed;border:1px solid #d5cbb7;border-radius:8px;margin:10px 0}
+.dex-relationships .dr-bond strong{color:#284c43;font-variant-numeric:tabular-nums}
+.dex-relationships .dr-meter{height:10px;background:#ddd8cb;border-radius:5px;overflow:hidden;margin:8px 0}
+.dex-relationships .dr-meter i{display:block;height:100%;background:#507a69;border-radius:5px}
+.dex-relationships .dr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.dex-relationships .dr-card{background:#fbf7ed;border:1px solid #d5cbb7;border-radius:8px;padding:10px;min-width:0}
+.dex-relationships h4{font-size:14px;color:#284c43;margin:6px 0}
+.dex-relationships p{font-size:12px;line-height:1.5;margin:6px 0}
+.dex-relationships small{color:#615e54;font-size:11px}
+.dex-relationships .dr-block,.dex-relationships .dr-details,.dex-relationships .dr-footer{border-top:1px solid #d5cbb7;margin-top:12px;padding-top:8px}
+.dex-relationships summary{cursor:pointer;font-size:13px;font-weight:600;padding:6px 0}
+.dex-relationships .dr-games .dr-line{font-size:12px;padding:7px 0;border-bottom:1px solid #ddd5c6}
+.dex-relationships .dr-games .dr-line span{overflow-wrap:anywhere}
+.dex-relationships .dr-person{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid #cfc7b5;border-radius:7px;background:#f4efe3;color:#2d4139;padding:8px;min-width:0;width:100%;cursor:pointer;font:inherit}
+.dex-relationships .dr-person .av{flex:none}
+.dex-relationships .dr-person>span{min-width:0;overflow-wrap:anywhere}
+.dex-relationships .dr-person b,.dex-relationships .dr-person small{display:block}
+.dex-relationships .dr-person b{font-size:12px}
+.dex-relationships .dr-card .dr-person{margin-top:6px}
+.dex-relationships .dr-none{color:#746747;font-size:12px}
+@media(min-width:1000px) and (orientation:landscape){
+ .archive-dex>.dex-relationships{grid-row:4;margin:0}
+ .archive-dex>.dex-relationships+.dex-mastery{grid-row:5}
+ .archive-dex>.dex-relationships+.dex-mastery+.dex-aptitude{grid-row:6}
+ .archive-dex>.dex-relationships+.dex-mastery+.dex-aptitude+p{grid-row:7}
+}
