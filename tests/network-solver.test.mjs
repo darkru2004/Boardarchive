@@ -38,7 +38,7 @@ function runSolverTests(create,grid,free,editor,solve,paths,rank,assert){
 console.log('network-solver: '+runSolverTests(createNetwork,createGridRouting,createFreeRouting,createNetworkEditor,solveNetworkFlow,findNetworkRouteCandidates,rankNetworkEdits,assert)+' tests passed');
 
 function solverOracleTest(create,solve,validate,assert){
-  let seed=8137;const rng=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n};
+  let seed=8137;const rng=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n};
   let cases=0;
   for(let trial=0;trial<120;trial++){
     const g=create();for(const id of ['a','b','c','d'])g.addNode({id});
@@ -60,3 +60,19 @@ function solverOracleTest(create,solve,validate,assert){
   return cases;
 }
 console.log('network-solver oracle: '+solverOracleTest(createNetwork,solveNetworkFlow,validateFlow,assert)+' generated cases passed');
+
+function solverIntegrationTest(create,grid,editor,solve,rank,assert){
+ const a=grid({kind:'hex',width:6,height:6}),g=create();
+ for(const [id,cell,direction] of [['tank','0,2','out'],['sink','5,2','in'],['backup','0,0','out']]){
+   g.addNode({id,cell});g.addPort({id,node:id,direction,resource:'r',capacity:4});
+ }
+ const e=editor({adapter:a,snapshot:g.snapshot()});
+ const plan={sources:[{node:'tank',resource:'r',amount:4,kind:'tank'},{node:'backup',resource:'r',amount:4,kind:'tank'}],sinks:[{node:'sink',resource:'r',amount:4}]};
+ const batch=from=>[{type:'connect',edge:{id:'line',from,to:'sink'}}];
+ const ranked=rank(e,[batch('backup'),batch('tank')],{score:r=>{const f=solve(r.snapshot,plan);return f.best?-f.best.cost:-1e9}});
+ assert(ranked.ranked[0].commands[0].edge.from==='tank');
+ assert(e.commit(ranked.ranked[0].commands,{expectedRevision:ranked.revision}).ok);
+ const result=solve(e.snapshot(),plan);assert(result.best.report.ok&&result.best.cost===20&&result.best.flows[0].amount===4);
+ return 1;
+}
+console.log('network-solver integration: '+solverIntegrationTest(createNetwork,createGridRouting,createNetworkEditor,solveNetworkFlow,rankNetworkEdits,assert)+' tests passed');
