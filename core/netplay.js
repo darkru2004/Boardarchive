@@ -31,6 +31,7 @@ function emitter() {
   const m = new Map();
   return {
     on(k, fn) { if (!m.has(k)) m.set(k, new Set()); m.get(k).add(fn); return () => m.get(k).delete(fn); },
+    clear(){m.clear();},
     emit(k, ...a) { for (const fn of [...(m.get(k) || [])]) { try { fn(...a); } catch (e) { console.error(e); } } }
   };
 }
@@ -49,17 +50,18 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
   const tokens = new Map(guests.filter(g=>typeof g.resumeToken==='string'&&/^[a-f0-9]{32}$/.test(g.resumeToken)).map(g=>[g.seat,g.resumeToken]));
   const send = (g, kind, payload) => { if (g.link.ready) { try { g.link.send(kind, payload); return true; } catch (e) { ev.emit('error', e); } } return false; };
   const viewOf = seat => clone(viewFor(clone(last), seat));
+  const cleanupLink=g=>{for(const f of g.off){try{f()}catch(e){ev.emit('error',e)}}g.off.length=0;try{g.link.close()}catch(e){ev.emit('error',e)}};
   function push(seat) {
     const g = seats.get(seat); if (!g || !g.ok || g.lost) return;
     if (!g.started) { if (!send(g, 'start', { seat, players: pub, options, ...(tokens.has(seat)?{resumeToken:tokens.get(seat)}:{}) })) return; g.started = true; }
-    if (last) send(g, 'view', { rev, view: viewOf(seat) });
+    if(last!==null){try{const v=viewOf(seat);if(!okObj(v))throw Error('Invalid seat view');send(g,'view',{rev,view:v});}catch(e){ev.emit('error',e);}}
     if (ended) send(g, 'end', { result: ended });
   }
   function attach(seat, link, deferHello=false) {
     const g = { link, ok: !compat, lost: false, started: false, off: [], generation:(seats.get(seat)?.generation||0)+1 };
     seats.set(seat, g);
     g.off.push(link.on('message', m => {
-      if (!active || g.lost || seats.get(seat)!==g) return;
+      if (!active || g.lost || seats.get(seat)!==g || !okObj(m)) return;
       const p = m.payload;
       if (m.kind === 'hello') {
         if (!compat) return;
@@ -72,11 +74,11 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
       if (!g.ok) return;
       if (m.kind === 'sync') { g.started=false; return push(seat); }
       if (m.kind === 'bye') { lose(seat, 'bye'); return; }
-      if (m.kind !== 'move') return;
+      if (m.kind !== 'move' || !g.started || last===null) return;
       if (!okObj(p) || !Number.isSafeInteger(p.rev) || !okObj(p.move) || !sizeOk(p.move, MAX_MOVE)) { send(g, 'reject', { rev }); return push(seat); }
       if (p.rev !== rev || ended) { send(g, 'reject', { rev }); return push(seat); }
       let accepted = false;
-      for (const fn of [...(ev.handlers?.move || [])]) { try { if (fn(seat, clone(p.move)) === true) accepted = true; } catch (e) { console.error(e); } }
+      for (const fn of [...(ev.handlers?.move || [])]) { try { if (fn(seat, clone(p.move)) === true) {accepted=true;break;} } catch (e) { ev.emit('error',e); } }
       if (!accepted) { send(g, 'reject', { rev }); push(seat); }
     }));
     g.off.push(link.on('status', s => {
@@ -90,7 +92,7 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
   for(const {seat,link} of guests)attach(seat,link);
   function lose(seat, why) {
     const g = seats.get(seat); if (!g || g.lost) return;
-    g.lost = true;g.generation++; ev.emit('lost', seat, why); g.off.forEach(f=>f()); try { g.link.close(); } catch {}
+    g.lost = true;g.generation++; ev.emit('lost', seat, why);cleanupLink(g);
   }
   const api = {
     role: 'host',
@@ -128,13 +130,13 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
       return true;
     },
     // 상태가 바뀔 때마다(수를 적용한 직후) 부른다 → 손님마다 자기 자리 화면을 보낸다
-    publish(state) { if (!active) return; last = clone(state); rev++; for (const seat of seats.keys()) push(seat); },
+    publish(state) { if (!active||ended) return; last = clone(state); rev++; for (const seat of seats.keys()) push(seat); },
     // 손님이 둔 수: fn(seat, move) → 받아들이면 true(게임이 직접 적용하고 publish), 아니면 false(손님에게 reject)
     onMove(fn) { ev.handlers.move.add(fn); return () => ev.handlers.move.delete(fn); },
-    note(type, data) { for (const g of seats.values()) if (g.ok && !g.lost) send(g, 'note', { type: String(type), data: data ?? null }); },
-    end(result) { ended = clone(result); for (const seat of seats.keys()) push(seat); },
+    note(type, data) { if(!active||ended)return;for (const g of seats.values()) if (g.ok && !g.lost && g.started) send(g, 'note', { type: String(type), data: data ?? null }); },
+    end(result) { if(!active||ended||!okObj(result))return;ended=clone(result);for(const seat of seats.keys())push(seat); },
     on: ev.on,                                   // 'lost'(seat, why) · 'compat'(seat, check) · 'error'(e)
-    close(reason = 'leave') { if (!active) return; active = false; for (const g of seats.values()) { send(g, 'bye', { reason }); g.off.forEach(f => f()); g.link.close(); } }
+    close(reason = 'leave') { if (!active) return; active = false; for (const g of seats.values()) { send(g, 'bye', { reason });cleanupLink(g); }last=null;tokens.clear();ev.handlers.move.clear();ev.clear(); }
   };
   return api;
 }
@@ -146,7 +148,7 @@ export function makeNetGuest({ link, compat }) {
   const send = (kind, payload) => { if (!link.ready) return false; try { link.send(kind, payload); return true; } catch (e) { ev.emit('error', e); return false; } };
   const off = [
     link.on('message', m => {
-      if (!active) return;
+      if (!active||lost||!okObj(m)) return;
       const p = m.payload;
       if (m.kind === 'hello') {
         if (!compat) return;
@@ -158,7 +160,7 @@ export function makeNetGuest({ link, compat }) {
       }
       if (!ok) return;
       if (m.kind === 'start' && okObj(p) && Number.isInteger(p.seat) && Array.isArray(p.players)) { if (!start) { start = clone(p); ev.emit('start', clone(start)); } }
-      else if (m.kind === 'view' && okObj(p) && Number.isSafeInteger(p.rev) && p.rev >= rev && p.view != null) { rev = p.rev; view = p.view; ev.emit('view', clone(view), rev); }
+      else if (m.kind === 'view' && !result && okObj(p) && Number.isSafeInteger(p.rev) && p.rev >= rev && p.view != null) { rev = p.rev; view = p.view; ev.emit('view', clone(view), rev); }
       else if (m.kind === 'takeover' && start && !lost && okObj(p) && Number.isInteger(p.seat) && p.seat!==start.seat && p.remote===false && p.takeover===true && typeof p.name==='string') {
         const old=start.players.find(x=>x.seat===p.seat);
         if(old?.remote && !old.takeover){
@@ -174,12 +176,12 @@ export function makeNetGuest({ link, compat }) {
         }
       }
       else if (m.kind === 'reject') ev.emit('reject');
-      else if (m.kind === 'note' && okObj(p) && typeof p.type === 'string') ev.emit('note', p.type, p.data);
+      else if (m.kind === 'note' && !result && okObj(p) && typeof p.type === 'string') ev.emit('note', p.type, p.data);
       else if (m.kind === 'end' && okObj(p) && okObj(p.result)) { if (!result) { result = clone(p.result); ev.emit('end', clone(result)); } }
       else if (m.kind === 'bye') { if (!lost) { lost = true; ev.emit('lost', 'bye'); } }
     }),
     link.on('status', s => {
-      if (!active) return;
+      if (!active||lost) return;
       if (s === 'open') { if (compat) send('hello', compat); else send('sync', null); }
       else if ((s === 'closed' || s === 'failed' || s === 'disconnected' || s === 'error') && !lost) { lost = true; ev.emit('lost', s); }
     })
@@ -194,9 +196,9 @@ export function makeNetGuest({ link, compat }) {
     get compat() { return peer; },
     get lost() { return lost; },
     move(m) { if (!active || !ok || lost || rev < 0 || result || !okObj(m) || !sizeOk(m, MAX_MOVE)) return false; return send('move', { rev, move: m }); },
-    sync() { return send('sync', null); },
+    sync() { return active&&!lost&&ok?send('sync', null):false; },
     on: ev.on,                                   // 'start' · 'view'(view, rev) · 'reject' · 'note'(type, data) · 'end'(result) · 'lost'(why) · 'compat'(check)
-    close(reason = 'leave') { if (!active) return; send('bye', { reason }); active = false; off.forEach(f => f()); }
+    close(reason = 'leave') { if (!active) return; active = false;if(!lost)send('bye',{reason});for(const f of off){try{f()}catch(e){ev.emit('error',e)}}ev.clear(); }
   };
 }
 
