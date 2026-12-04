@@ -54,9 +54,9 @@ export const netReady = mod => !!(mod && mod.meta && mod.meta.net && typeof mod.
 // net: Wi-Fi 방장일 때 { guests:[{seat, link}] } (src/netroom.js가 연결해서 넘긴다)
 export async function launchGame(app, entry, seats, difficulty = null, resume = null, net = null, cup = null) {
   if(cup){
-    if(net||difficulty!=='normal'||entry.retired||!cupTagValid(cup,entry.id,seats)||cup.season!==seasonOf()||seats.some(s=>!s.human&&!app.characters.some(c=>c.id===s.characterId&&c.status!=='retired')))throw Error('클럽컵 참가 조건이 달라졌어요');
+    if(net||difficulty!=='normal'||entry.retired||seats.length<entry.players.min||seats.length>entry.players.max||!cupTagValid(cup,entry.id,seats)||cup.season!==seasonOf()||seats.some(s=>!s.human&&!app.characters.some(c=>c.id===s.characterId&&c.status!=='retired')))throw Error('클럽컵 참가 조건이 달라졌어요');
     if(cupProgress(await listRecords(app.storage),cup.season).next?.round!==cup.round)throw Error('이미 완료했거나 순서가 다른 라운드입니다');
-    if(resume&&(resume.slot!==cupSlot(cup)||!cupTagValid(resume.data?.clubCup,entry.id,seats)||resume.data.clubCup.season!==cup.season||resume.data.clubCup.round!==cup.round))throw Error('컵 저장 정보 불일치');
+    if(resume&&(resume.slot!==cupSlot(cup)||!cupTagValid(resume.data?.clubCup,entry.id,resume.data?.seats)||resume.data?.state==null||resume.data.clubCup.season!==cup.season||resume.data.clubCup.round!==cup.round))throw Error('컵 저장 정보 불일치');
   }else if(resume?.data?.clubCup)throw Error('클럽컵에서 이어하기를 선택해 주세요');
   const autoSlot=cup?cupSlot(cup):AUTO_SLOT;
   const mod = (await import(`../games/${entry.file}`)).default;
