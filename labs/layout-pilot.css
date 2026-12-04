@@ -20,3 +20,24 @@
 #pilot-host [data-layout-pilot-grid=uno] .un-opps{align-content:start}
 #pilot-host [data-layout-pilot-grid=uno][data-ba-layout-mode=compact-landscape]{--cw:clamp(48px,7vw,70px)}
 #pilot-host [data-layout-pilot-grid=uno][data-ba-layout-mode=compact-landscape] .un-opps{grid-template-columns:1fr}
+
+/* Stage 10: all overrides scoped to pilot-managed nodes, never original games. */
+#pilot-host [data-layout-pilot-grid=ticket-to-ride]{padding:4px!important;max-width:100%!important}
+#pilot-host [data-layout-pilot-grid=ticket-to-ride] .mapwrap{min-height:0}
+#pilot-host [data-layout-pilot-grid=ticket-to-ride] .board{height:auto!important;min-height:100px!important;flex:1!important}
+#pilot-host [data-layout-pilot-grid=ticket-to-ride] .mapbar{flex-wrap:wrap}
+#pilot-host [data-layout-pilot-grid=ticket-to-ride] .desk{display:flex;flex-direction:column}
+#pilot-host [data-layout-pilot-grid=splendor]{padding:4px!important}
+#pilot-host [data-layout-pilot-grid=splendor]>.sp-l,#pilot-host [data-layout-pilot-grid=splendor]>.sp-c,#pilot-host [data-layout-pilot-grid=splendor]>.sp-r{position:relative;min-width:0;width:auto!important}
+#pilot-host [data-layout-pilot-grid=splendor] .sp-defs{position:absolute;width:0;height:0}
+#pilot-host [data-layout-pilot-grid=project-l]>.pl-marketpanel,#pilot-host [data-layout-pilot-grid=project-l]>.pl-workpanel{display:block!important;width:auto!important;min-width:0}
+#pilot-host .g-project-l:has([data-layout-pilot-grid=project-l]) .pl-mobile-nav{display:none!important}
+#pilot-host [data-layout-pilot-grid=six-nimmt]{padding:4px!important}
+#pilot-host [data-layout-pilot-grid=six-nimmt]>.sn-hand{min-width:0;width:auto!important}
+#pilot-host [data-layout-pilot-grid=kingdomino]{padding:4px!important}
+#pilot-host [data-layout-pilot-grid=kingdomino]>.kd-dock{position:relative!important;inset:auto!important;width:auto!important;max-width:100%}
+#pilot-host [data-layout-pilot-grid=kingdomino]>.kd-mine{width:auto!important;min-width:0}
+#pilot-host [data-layout-pilot-grid=kingdomino] .kd-board{max-width:100%}
+#pilot-host[data-layout-pilot-grid=maquis]>.g-maquis{position:relative!important;inset:auto!important;width:100%!important;height:100%!important;z-index:0!important}
+#pilot-host[data-layout-pilot-grid=mint-delivery]>section{width:100%!important;height:100%!important;min-height:0}
+#pilot-host[data-layout-pilot-grid=mint-delivery] iframe{width:100%;height:100%}
