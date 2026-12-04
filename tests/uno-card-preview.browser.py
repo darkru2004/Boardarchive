@@ -6,7 +6,7 @@ with sync_playwright() as p:
  for w,h in [(390,844),(844,390),(1280,800)]:
   page=b.new_page(viewport={'width':w,'height':h},reduced_motion='reduce')
   errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
-  page.add_init_script('window.__unoSeed=182;')
+  page.add_init_script('window.__unoSeed=182; Object.defineProperty(navigator,"vibrate",{value:()=>false,configurable:true});')
   page.goto(path.as_uri());page.wait_for_selector('.un-hand .ba-card')
   page.uncheck('#effects');page.check('#fast')
   assert page.locator('.un-hand .ba-card').count()>=7
