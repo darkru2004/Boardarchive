@@ -76,3 +76,19 @@ void ctx.numberMotion.settle(totalNode,[12,20,-4],{deltas:true,from:0,duration:3
 - Single RAF scheduler per game; 20 Hz maximum intermediate numeric paints, 24 active counter jobs, 6 floating popups; excess jobs snap to final value. No per-counter timers. Popup uses transform/opacity WAAPI and removes itself on completion/cancellation. Background tabs flush. FX motion-off, fast mode, reduced-motion and speed preferences respected.
 - Popup defaults: positive gold, negative red with small horizontal shake, positive health green; large absolute deltas (20 by default) get stronger scale. art:true opts into atlas without semantic tint. Existing FX float API remains unchanged; games should use one popup path per event. Sound remains the existing game/FX responsibility, avoiding duplicate SFX.
 - Stage 5 tests: 24 deterministic mocked scheduler/DOM checks. Run: node tests/number-motion.test.mjs. Real browser/FPS verification and actual game adoption are stage 6–7.
+
+## Stage 6 — five-game pilot
+
+Use `ctx.numberMotion.bind(parent,key,value,options)` after parent is connected. It retains a dedicated number span across wholesale board redraws; the key is stable per game session. Optional prefix/suffix are static per key. Defaults to counter animation without popup; set popup:true only when no existing score/damage popup is used. Never bind an interactive control or card number. Atlas preloads asynchronously; missing art stays readable. Keep active counter numbers separate from labels.
+
+| Game | HERO / animated | STANDARD / animated | protected |
+|---|---|---|---|
+| Flip 7 | own total and current round | rival scores | card art, target 200, logs |
+| Azul | own score | rival scores | tiles, existing wall and floor effects |
+| Flash Point | rescued, lost, structure, active AP | duplicate sidebar AP | board SVG, dice, action pips |
+| Qwixx | own total | rival scores | 44-cell sheet, variant marks and dice |
+| Regicide Inferno | none (HP bar is compact) | current enemy HP and attack | HP maximum, attack and damage FX, card art |
+
+All legacy counters still render if context is absent. Do not pass legacy FX a value where the new motion engine owns the counter. The generic archive final-results overlay is not changed. Full browser and mobile FPS checks remain stage 7. Ten deterministic redraw checks in tests/number-bind.test.mjs supplement the 44 foundation checks.
+
+Pilot v2 was ported onto main commit 9991f906b57cbdbe97ee082ae2e8d472f61f6b9a to avoid reverting concurrent UI/league work. Review against current main again before merging.
