@@ -1,0 +1,2 @@
+# UNO flight repair
+Main still uses original UNO; this is the unmerged card pilot. Existing native regression ran with ?fast=1, intentionally disables motion, so it did not certify animation. Card flight scope is portal-mounted outside transformed/clipped ancestors, explicit SVG ghost; existing FX preferences remain honored. Noninteractive overlapped cards no longer intercept legal click. New Chromium test samples visible card ghost center movement with motion enabled, including transformed/clipped parent. No shared FX or main edits. Test result pending.
