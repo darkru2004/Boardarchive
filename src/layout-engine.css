@@ -10,3 +10,16 @@
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }
+
+/* Stage 07: independent, opt-in menu. Host supplies placement and overlay layer. */
+[data-ba-layout-menu] { position: relative; max-inline-size: 100%; }
+[data-ba-layout-menu-content] {
+  box-sizing: border-box; display: grid; gap: 6px;
+  max-block-size: min(70dvh, 480px); overflow: auto; overscroll-behavior: contain;
+  max-inline-size: min(100%, 360px); padding: 8px;
+}
+[data-ba-layout-menu-content][hidden] { display: none !important; }
+[data-ba-layout-menu] button, [data-ba-layout-menu] select { min-block-size: 44px; max-inline-size: 100%; }
+[data-ba-layout-menu-content] label { display: grid; gap: 3px; min-inline-size: 0; }
+[data-ba-layout-panel-controls] { display: grid; gap: 6px; }
+[data-ba-layout-menu] :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
