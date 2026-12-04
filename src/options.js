@@ -13,13 +13,13 @@ export function optionsOverview(app,{design,assets}){
  const rows=assetInventory(app.games,app.portraits);
  const n=app.games.filter(g=>!!uiThemeFor(app.uiKitPrefs,g.id)).length;
  return h('div',{class:'paper',id:'optionsOverview'},h('h3',{},'자동 설정 현황'),
-  h('div',{class:'muted'},'공용 UI 선택 '+n+'/'+app.games.length+'종 · 대문 저장 '+rows.filter(r=>r.cover).length+'/'+rows.length+'종'),
+  h('div',{class:'muted'},'기존 UI 호환 대상 '+n+'/'+app.games.length+'종 · 대문 저장 '+rows.filter(r=>r.cover).length+'/'+rows.length+'종'),
   h('div',{class:'muted'},'설정은 자동을 기본으로, 필요할 때만 예외를 지정하세요. 실제 화면 적용과 자산 설치 여부는 서로 다른 항목입니다.'),
   h('div',{class:'row wrap',style:'gap:6px;margin-top:8px'},h('button',{class:'btn small go',onclick:design},'디자인 관리'),h('button',{class:'btn small',onclick:assets},'자산·백업'),h('a',{class:'btn small',id:'uiLabGeneralLink',href:'#/uilab'},'UI LAB')));
 }
-export function presentationCard(app,plainName){
- let scope='all',busy=false;const box=h('div',{class:'paper',id:'presentationCard'});
- const update=async(fn)=>{if(busy)return;busy=true;draw();try{await fn();toast('다음 게임 실행부터 적용돼요')}catch(e){toast(e.message)}finally{busy=false;draw()}};
+export function presentationCard(app,plainName,{onChange=()=>{}}={}){
+ let scope='all',busy=false,legacyOpen=false;const box=h('div',{id:'presentationCard'});
+ const update=async(fn)=>{if(busy)return;busy=true;draw();try{await fn();onChange();toast('다음 게임 실행부터 적용돼요')}catch(e){toast(e.message)}finally{busy=false;draw()}};
  function draw(){
   const p=app.presentationPrefs,up=app.uiKitPrefs||{},g=app.games.find(g=>g.id===scope),theme=g?numberThemeFor(g.id):null;
   const uiValue=scope==='all'?(up.default||'auto'):(up.games?.[scope]||'inherit');
@@ -29,10 +29,12 @@ export function presentationCard(app,plainName){
     scope!=='all'?opt('inherit','전체 설정 상속',uiValue==='inherit'):null,opt('auto','자동 추천',uiValue==='auto'),opt('off','기존 UI 유지',uiValue==='off'),...UI_THEMES.map(t=>opt(t,t.toUpperCase(),uiValue===t)));
   const nums=h('select',{id:'designNumberMode',disabled:busy,onchange:e=>{const v=e.target.value;update(()=>savePresentationPrefs(app,setNumberMode(app.presentationPrefs,scope,v)))}},
     scope!=='all'?opt('inherit','전체 설정 상속',nm==='inherit'):null,opt('auto','자동 (이미지 우선)',nm==='auto'),opt('text','텍스트만',nm==='text'));
-  box.replaceChildren(h('h3',{},'공용 UI · 숫자'),h('label',{},'적용 범위',scopeSelect),
-   h('div',{style:'margin-top:8px'},h('label',{},'UI 테마',ui)),h('div',{style:'margin-top:8px'},h('label',{},'숫자 표현',nums)),
-   g?h('div',{class:'muted',style:'margin-top:8px'},'선택된 UI: '+(uiThemeFor(up,g.id)||'기존 UI')+' · 폰트 추천: '+labelTheme(fontThemeFor(g.id))+' · 숫자: '+textMode(numberMode(p,g.id))+' / '+labelTheme(theme)+' · 이미지 데이터 '+(safeAtlas(app.portraits?.get(atlasKey(theme)))?'저장됨 (실행 시 검증)':'미설치')):h('div',{class:'muted',style:'margin-top:8px'},'게임별 UI 선택 '+app.games.filter(g=>!!up.games?.[g.id]).length+'종 · 숫자 예외 '+app.games.filter(g=>!!p?.numberGames?.[g.id]).length+'종'),
-   h('div',{class:'muted',style:'margin-top:6px'},'숫자 이미지는 공용 숫자 엔진을 사용하는 표시에서만 적용됩니다. 모든 게임의 숫자를 바꿨다는 뜻은 아닙니다.'),
+  const legacy=h('details',{id:'legacyUiCompatibility'},h('summary',{},'고급 · 기존 UI 호환 설정'),h('div',{style:'margin-top:8px'},h('label',{},'기존 UI 선택',ui)),h('small',{class:'muted'},'이전 게임용 설정입니다. 명시적으로 지정한 기존 UI와 OFF는 자동 테마보다 우선합니다. 테마가 맡은 역할에 기존 그림 틀을 추가로 칠하지 않습니다.'));
+  legacy.open=legacyOpen;legacy.addEventListener('toggle',()=>{legacyOpen=legacy.open});
+  box.replaceChildren(h('h4',{},'테마 세부 설정'),h('label',{},'적용 범위',scopeSelect),
+   h('div',{style:'margin-top:8px'},h('label',{},'테마 숫자 표시',nums)),
+   g?h('div',{class:'muted',style:'margin-top:8px'},'기존 UI 호환: '+(uiThemeFor(up,g.id)||'게임 고유 UI')+' · 숫자: '+textMode(numberMode(p,g.id))+' · 기존 추천 숫자 팩 '+labelTheme(theme)+' '+(safeAtlas(app.portraits?.get(atlasKey(theme)))?'저장됨':'미설치')):h('div',{class:'muted',style:'margin-top:8px'},'기존 UI 예외 '+app.games.filter(g=>!!up.games?.[g.id]).length+'종 · 숫자 예외 '+app.games.filter(g=>!!p?.numberGames?.[g.id]).length+'종'),
+   h('div',{class:'muted',style:'margin-top:6px'},'활성 테마가 숫자 팩을 선택합니다. 이미지가 없거나 해당 역할이 이미지 표시를 지원하지 않으면 텍스트로 표시합니다.'),legacy,
    h('a',{class:'btn small',id:'uiLabLink',href:'#/uilab',style:'margin-top:8px'},'UI LAB · 고급 미리보기'));
  }
  draw();return box;
