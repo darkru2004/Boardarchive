@@ -3,12 +3,10 @@ export function createCardRenderer({document:doc=globalThis.document,definitions
  if(!doc?.createElement)throw new TypeError('document required');
  const defs=indexCards(definitions,cardDefinition),backDefs=indexCards(backs,cardBack),live=new Set();let dead=false;
  const generic=cardBack({id:'common'});const report=e=>{try{onError(e);}catch{}};
+ function describe(input){if(dead)throw new Error('renderer disposed');const v=cardView(input),front=v.face==='front',def=front?defs.get(v.definitionId):null;if(front&&!def)throw new TypeError('unknown front definition');const back=front?null:backDefs.get(v.backKey)||generic;const g=cardGeometry(front?def.aspect:v.aspect||back.aspect,v.rotation);return {v,front,def,back,g};}
+ function validateView(input){const {g}=describe(input);if(g.aspect<.01||g.aspect>100)throw new TypeError('invalid layout card aspect');return g.aspect;}
  function render(input){
-  if(dead)throw new Error('renderer disposed');
-  const v=cardView(input),front=v.face==='front',def=front?defs.get(v.definitionId):null;
-  if(front&&!def)throw new TypeError('unknown front definition');
-  const back=front?null:backDefs.get(v.backKey)||generic;
-  const aspect=front?def.aspect:v.aspect||back.aspect,g=cardGeometry(aspect,v.rotation);
+  const {v,front,def,back,g}=describe(input);
   const root=doc.createElement('div');root.className='ba-card';root.dataset.cardId=v.id;root.dataset.face=v.face;root.style.setProperty('--ba-card-ratio',String(g.aspect));
   root.setAttribute('role','img');root.setAttribute('aria-label',front?def.label:back.label);
   const body=doc.createElement('div');body.className='ba-card-body';body.style.setProperty('--ba-card-inner-w',g.innerWidth+'%');body.style.setProperty('--ba-card-inner-h',g.innerHeight+'%');body.style.setProperty('--ba-card-rotation',g.rotation+'deg');body.setAttribute('aria-hidden','true');root.append(body);
@@ -43,5 +41,5 @@ export function createCardRenderer({document:doc=globalThis.document,definitions
   const handle={element:root,view:v,aspect:g.aspect,material:front?def.material:'none',dispose(){if(disposed)return;disposed=true;for(const fn of clean.splice(0)){try{fn();}catch(e){report(e);}}root.remove();root.replaceChildren();live.delete(handle);}};
   live.add(handle);return handle;
  }
- return {render,dispose(){if(dead)return;dead=true;for(const h of [...live])h.dispose();},get size(){return live.size;}};
+ return {render,validateView,dispose(){if(dead)return;dead=true;for(const h of [...live])h.dispose();},get size(){return live.size;}};
 }
