@@ -395,9 +395,10 @@ function mountInferno(self, container, ctx) {
     const im = [0, 1, 2, 3, 4].filter(c => immuneTo(s, c, null)).map(c => `<i style="--cc:${CC[c]}">${CI[c]}</i>`).join('');
     el.enemy.innerHTML = `<div class="ri-eh">${cardHTML(e.id, { cls: ' en', attr: ' data-a="zoomE"' })}
       <div class="ri-ei"><b class="ri-en">${esc(enemyName(e.id))}</b>
-      <div data-skin="bar" class="ri-hp"><div style="width:${pct}%"></div><span>${hpL} / ${e.hp}</span></div>
+      <div class="ri-hp-readout"><small>HP</small><span class="ri-hp-value">${hpL}</span><span class="ri-hp-max"> / ${e.hp}</span></div><div data-skin="bar" class="ri-hp" role="progressbar" aria-label="적 체력" aria-valuenow="${hpL}" aria-valuemax="${e.hp}" aria-valuemin="0"><div style="width:${pct}%"></div></div>
       <div class="ri-st"><span title="적 공격력">⚔ 공격 <b>${atk}</b></span>${e.sh ? `<span>🛡 −${e.sh}</span>` : ''}</div>
       <div class="ri-im">면역 ${im || '없음'}</div></div></div>`;
+    if(ctx.numberMotion){ctx.numberMotion.bind(q('.ri-hp-value'),'ri-hp-'+e.id,hpL,{tier:'hero',duration:300});ctx.numberMotion.bind(q('.ri-st b'),'ri-attack-'+e.id,atk,{tier:'hero',duration:250});ctx.numberMotion.bind(q('.ri-hp-max'),'ri-max-'+e.id,e.hp,{tier:'standard',prefix:' / ',animate:false});}
   }
   // 성·여관·버림·추방: 카드 뒷면이 쌓인 더미. 버림 더미는 맨 위 카드 앞면이 보인다.
   function stack(key, n, label, o = {}) {
@@ -608,7 +609,7 @@ function mountInferno(self, container, ctx) {
       if (bossEl && c === 4) fx.glow(bossEl, '#8fb3e8');
     }); }, i * 80));
     if (e && e.v > 0) {
-      fx.float(T, `−${e.v}`, { color: e.x2 ? '#ff7a55' : '#ffe08a', size: e.x2 ? 54 : 36, dy: -70, dur: 1000 });
+      if(!ctx.numberMotion?.popup(bossEl||q('.ri-card.en'),-e.v,{art:true,kind:'health',size:e.x2?54:36,popupDuration:1000,largeThreshold:15}))fx.float(T, `−${e.v}`, { color: e.x2 ? '#ff7a55' : '#ffe08a', size: e.x2 ? 54 : 36, dy: -70, dur: 1000 });
       const heavy = e.x2 || e.v >= 15;   // 큰 한 방: 잠깐 멈춤 + 화면 흔들림
       if (heavy) safe(() => { fx.hitstop(e.x2 ? 110 : 70); fx.shakeScreen(e.x2 ? 8 : 5, e.x2 ? 340 : 240); });
       if (e.x2) fx.float(T, '×2!', { color: '#ff7a55', size: 24, dy: -112, dur: 1000 });
@@ -635,7 +636,7 @@ function mountInferno(self, container, ctx) {
         if (dead) return;
         const pcs = play.c.map(id => (isJ(id) ? 99 : cl(id))).filter(c => c < 5);
         impact(pcs.length ? pcs : [0, 2, 3], dmg, enR, bossG ? bossG.firstElementChild : en());
-        if (dmg && dmg.v > 0 && !K('kill').length && s.enemy) { const hpS = q('.ri-hp span'), now = Math.max(0, s.enemy.hp - s.enemy.dmg); if (hpS) safe(() => fx.countTo(hpS, now, { from: Math.min(s.enemy.hp, now + dmg.v), color: '#ff6b5e' })); }
+        if (dmg && dmg.v > 0 && !K('kill').length && s.enemy) { const hpS = q('.ri-hp-value'), now = Math.max(0, s.enemy.hp - s.enemy.dmg); if (hpS && !ctx.numberMotion) safe(() => fx.countTo(hpS, now, { from: Math.min(s.enemy.hp, now + dmg.v), color: '#ff6b5e' })); }
         await fx.wait(260);
       }
       // 2) 격파: 쓰러진 적이 더미로 날아가고, 다음 적이 성에서 등장
@@ -662,7 +663,7 @@ function mountInferno(self, container, ctx) {
       const sh = K('shield')[0], ne2 = en();
       if (sh && ne2 && !kill) { fx.glow(ne2, '#8fb3e8'); fx.ring(ne2, { color: '#8fb3e8' }); fx.float(ne2, `🛡 −${sh.v}`, { color: '#9cc3ff', size: 26, dy: -50 }); }
       const cle = K('cleric')[0];
-      if (cle && stk('disc') && stk('tavern')) { fx.sfx('pow.heal'); const f = fx.flyMany(Math.min(cle.n, 6), { from: stk('disc'), to: stk('tavern'), node: backHTML(' fxg'), size: { w: 38, h: 53 }, dur: 380, arc: .2 }, 70); fx.float(stk('tavern'), `+${cle.n}`, { color: '#ffe9a8', size: 22 }); await f; }
+      if (cle && stk('disc') && stk('tavern')) { fx.sfx('pow.heal'); const f = fx.flyMany(Math.min(cle.n, 6), { from: stk('disc'), to: stk('tavern'), node: backHTML(' fxg'), size: { w: 38, h: 53 }, dur: 380, arc: .2 }, 70); if(!ctx.numberMotion?.popup(stk('tavern'),cle.n,{art:true,kind:'health',size:26}))fx.float(stk('tavern'), `+${cle.n}`, { color: '#ffe9a8', size: 22 }); await f; }
       const drawn = s.hand.filter(id => !sn.hand.includes(id));
       if (drawn.length && stk('tavern')) {
         fx.sfx('card.draw');
@@ -883,10 +884,10 @@ const RI_CSS = `
 .g-regicide-inferno .ri-eh{display:flex;gap:10px;align-items:flex-start}
 .g-regicide-inferno .ri-ei{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .g-regicide-inferno .ri-en{font-size:16px;color:#ffd9a0}
-.g-regicide-inferno .ri-hp{position:relative;height:26px;border-radius:10px;background:#0008;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff2a}
+.g-regicide-inferno .ri-hp{position:relative;height:10px;border-radius:10px;background:#0008;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff2a}
 .g-regicide-inferno .ri-hp div{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#b8321f,#ef8a3a);transition:width .35s}
-.g-regicide-inferno .ri-hp span{position:absolute;inset:0;text-align:center;line-height:26px;font-size:13px;font-weight:800;text-shadow:0 1px 2px #000}
-.g-regicide-inferno .ri-st{display:flex;gap:10px;font-size:13px}.g-regicide-inferno .ri-st b{color:#ff8a6a;font-size:16px}
+ .g-regicide-inferno .ri-hp-readout{display:flex;align-items:baseline;gap:3px;flex-wrap:wrap;color:#ffe8bf;font-weight:900;line-height:1;text-shadow:0 1px 2px #000}.g-regicide-inferno .ri-hp-readout small{font-size:10px;color:#c5a67a}.g-regicide-inferno .ri-hp-value{font-size:clamp(23px,calc(var(--k,1)*30px),36px);white-space:nowrap}.g-regicide-inferno .ri-hp-max{font-size:13px;white-space:nowrap;color:#dfcbb7}.g-regicide-inferno .ri-hp-readout .ba-number,.g-regicide-inferno .ri-st .ba-number{vertical-align:middle}
+.g-regicide-inferno .ri-st{display:flex;gap:10px;font-size:13px}.g-regicide-inferno .ri-st b{color:#ff8a6a;font-size:clamp(20px,calc(var(--k,1)*25px),30px)}
 .g-regicide-inferno .ri-im{font-size:12px;color:#c9b79a;display:flex;gap:4px;align-items:center}
 .g-regicide-inferno .ri-im i{font-style:normal;border:1px solid var(--cc);border-radius:10px;padding:0 5px;background:#0006}
 .g-regicide-inferno .ri-l{position:relative}
