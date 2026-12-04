@@ -619,3 +619,46 @@ html.aa-medal-locked .archive-medal[data-medal=locked]{width:48px;height:48px;ba
 .archive-achievements .av2-progress small{font-size:10px;white-space:nowrap}
 .archive-achievements .av2-date{max-width:75px;overflow-wrap:anywhere}
 .archive-achievements .av2-foot,.archive-achievements .av2-empty{font-size:11px;color:#686357;line-height:1.6}
+
+
+/* Monthly local club league and dedicated cup. Scoped to archive records. */
+.archive-records .cl-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;margin:10px 0 18px;text-decoration:none;color:#284c43;border:1px solid #bda77a}
+.archive-records .cl-entry div{display:flex;flex-direction:column;gap:5px}
+.archive-records .cl-entry small,.archive-records .cl-heading small{font-size:10px;letter-spacing:1.4px;font-weight:700;color:#71674e}
+.archive-records .cl-entry b{font-size:18px}.archive-records .cl-entry span{font-size:12px;color:#615e54}.archive-records .cl-entry strong{font-size:27px}
+.archive-records .cl-nav{justify-content:space-between;align-items:center;flex-wrap:wrap;margin:10px 0 14px}
+.archive-records .cl-content{display:grid;gap:12px;min-width:0}
+.archive-records .cl-section{min-width:0;padding:16px}
+.archive-records .cl-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.archive-records .cl-heading h3{font-size:20px;margin:4px 0 9px;color:#203e38}
+.archive-records .cl-heading>span{font-size:12px;color:#746747;font-variant-numeric:tabular-nums}
+.archive-records .cl-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr));gap:7px;margin:7px 0 12px}
+.archive-records .cl-stat{min-width:0;padding:10px;border:1px solid #d5cbb7;border-radius:8px;background:#fbf7ed;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.archive-records .cl-stat small,.archive-records .cl-note{font-size:11px;color:#615e54;line-height:1.6}
+.archive-records .cl-stat strong{color:#284c43;font-size:clamp(14px,2vw,20px);font-variant-numeric:tabular-nums}
+.archive-records .cl-filter{font-size:12px;color:inherit}
+.archive-records .cl-filter select{padding:7px;border:1px solid #c8c0ae;border-radius:6px;background:#fbf7ed;color:#302b25;font:inherit}
+.archive-records .cl-scroll{overflow-x:auto;max-width:100%;margin:9px 0}
+.archive-records .cl-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+.archive-records .cl-table th,.archive-records .cl-table td{padding:8px 5px;border-bottom:1px solid #ddd5c6;text-align:right;font-variant-numeric:tabular-nums}
+.archive-records .cl-table th:nth-child(2),.archive-records .cl-table td:nth-child(2){text-align:left}
+.archive-records .cl-table th{color:#615e54;font-size:11px}
+.archive-records .cl-member{display:flex;gap:6px;align-items:center;white-space:normal;min-width:85px}
+.archive-records .cl-member .av{flex:none}
+.archive-records .cl-me{background:#dce9dd;font-weight:700}
+.archive-records .cl-pending{margin:10px 0;border-top:1px solid #d5cbb7;padding-top:8px}
+.archive-records .cl-pending summary{font-size:13px;cursor:pointer}
+.archive-records .cl-progress{height:12px;background:#ddd8cb;border-radius:6px;overflow:hidden;margin:12px 0}
+.archive-records .cl-progress i{height:100%;background:#507a69;display:block}
+.archive-records .cl-action{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px;background:#e5eddf;border:1px solid #a9bba6;border-radius:8px;margin:12px 0}
+.archive-records .cl-action small{display:block;font-size:11px;color:#615e54;margin:3px 0}
+.archive-records .cl-fixtures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px}
+.archive-records .cl-fixture{min-width:0;padding:10px;border:1px solid #d5cbb7;border-radius:8px;background:#fbf7ed}
+.archive-records .cl-fixture.next{border-color:#507a69;background:#edf0df}
+.archive-records .cl-fixture.done{background:#e6ede1}
+.archive-records .cl-fixture b{font-size:13px;overflow-wrap:anywhere}
+.archive-records .cl-cast{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.archive-records .cl-cast span{font-size:11px;padding:3px 6px;background:#e5dfd2;border-radius:4px;overflow-wrap:anywhere}
+.archive-records .cl-fixture>small{font-size:11px;color:#615e54}
+.archive-records .cl-finish{padding:12px;background:#e5eddf;border:1px solid #a9bba6;border-radius:8px;color:#284c43;font-weight:700}
+@media(min-width:1000px) and (orientation:landscape){.archive-records .cl-content{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}}
