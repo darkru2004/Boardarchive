@@ -298,7 +298,7 @@ function mountUno(self, container, ctx) {
   for(const el of [handHost,deckHost,discardHost])el.className='uno-preview-slot';
   const definitions=[],factories=Object.create(null),types=new Set();
   const typeOf=id=>{const c=CARDS[id];return (c.color||'wild')+'-'+c.kind;};
-  for(const c of CARDS){const id=typeOf(c.id);if(types.has(id))continue;types.add(id);definitions.push({id,aspect:{width:5,height:7},renderer:'custom',label:nameCard(c.id),material:'glare'});factories[id]=()=>{const t=document.createElement('template');t.innerHTML=renderCard(c.id);return t.content.firstElementChild;};}
+  for(const c of CARDS){const id=typeOf(c.id);if(types.has(id))continue;types.add(id);definitions.push({id,aspect:{width:5,height:7},renderer:'custom',label:nameCard(c.id),material:'glare'});factories[id]=()=>{const t=document.createElement('template');t.innerHTML=renderCard(c.id);return document.importNode(t.content.firstElementChild,true);};}
   const cardKit=createCardKit({root,definitions,backs:[{id:'common',aspect:{width:5,height:7},label:'뒷면'}],numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx:ctx.fx,fxOwner:'game',factories,onError:e=>console.error('CARD SDK',e)});
   let mounted=false,cardRevision=0,inspectMode=false;
   function syncCards(list,can){
