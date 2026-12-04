@@ -11,7 +11,9 @@ assert.equal(ending.scores[0],8);assert.equal(game.isOver(ending),true);
 const ex=fixture({'0,0':0},[1,2]);ex.bag=[3,4];game.applyMove(ex,{t:'exchange',ids:[1,2]},makeRng(1));
 assert.deepEqual(ex.hands[0],[4,3]);assert.deepEqual(ex.bag.sort(),[1,2]);assert.equal(ex.scores[0],0);
 let turns=0;
-for(let seed=1;seed<=30;seed++){
+const games=Number(process.env.QWIRKLE_SIM_GAMES||30);
+if(!Number.isInteger(games)||games<1||games>10000)throw Error("invalid QWIRKLE_SIM_GAMES");
+for(let seed=1;seed<=games;seed++){
  const rng=makeRng(seed),n=2+seed%3;
  const s=game.newGame({players:Array.from({length:n},(_,seat)=>({seat})),rng});
  while(!game.isOver(s)&&s.turn<300){
@@ -31,4 +33,4 @@ for(let seed=1;seed<=30;seed++){
  assert.ok(game.isOver(s),'nonterminating seed '+seed);
  assert.equal(game.result(s).ranking.length,n);
 }
-console.log('Qwirkle: 6 focused cases, 30 seeded games, '+turns+' turns');
+console.log('Qwirkle: 6 focused cases, '+games+' seeded games, '+turns+' turns');
