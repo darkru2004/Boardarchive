@@ -1,6 +1,6 @@
 {
- "build": "c628c4e0d0",
- "at": "2026-12-04 07:03",
+ "build": "19caf19185",
+ "at": "2026-12-04 09:31",
  "files": [
   "./",
   "README.md",
@@ -32,6 +32,8 @@
   "core/sounds.json",
   "core/stats.js",
   "core/storage.js",
+  "core/theme-engine.js",
+  "core/theme-spec.js",
   "core/ui-kit.js",
   "data/achievements.json",
   "data/aptitude.json",
@@ -129,6 +131,9 @@
   "src/ui-lab.js",
   "src/ui.js",
   "src/uno-package.js",
-  "src/views.js"
+  "src/views.js",
+  "theme-lab-v2/index.html",
+  "theme-lab-v2/preview.css",
+  "theme-lab-v2/preview.js"
  ]
 }

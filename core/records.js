@@ -1,4 +1,5 @@
 import { SCHEMA, uuid, validateRecord } from './schema.js';
+import { deleteCampaign } from './storage.js';
 
 // 판 하나 = 기록 한 줄. 원본만 저장하고 통계는 stats.js에서 계산한다.
 // game: {id, version}, seats: [{seat, human, characterId}], result: {ranking:[{seat,rank,score}], summary}
@@ -31,6 +32,14 @@ export async function saveRecord(storage, rec) {
   if (errs.length) throw new Error('기록 형식 오류: ' + errs.join(', '));
   await storage.put('records', rec.id, rec);
   return rec;
+}
+
+// A failed record write must never destroy the last recoverable game state.
+export async function saveRecordAndClearCampaign(storage, rec, slot = null) {
+  await saveRecord(storage, rec);
+  if (slot == null) return { cleanupError: null };
+  try { await deleteCampaign(storage, rec.gameId, slot); return { cleanupError: null }; }
+  catch (cleanupError) { return { cleanupError }; }
 }
 
 export async function listRecords(storage) {

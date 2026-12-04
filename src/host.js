@@ -9,7 +9,7 @@ import { createUiKit } from './ui-kit.js';
 import { createNumberKit } from './number-kit.js';
 import { createNumberMotion } from './number-motion.js';
 import { buildPlayers, randomAware, createTakeoverManager } from '../core/runner.js';
-import { buildRecord, saveRecord, listRecords } from '../core/records.js';
+import { buildRecord, saveRecordAndClearCampaign, listRecords } from '../core/records.js';
 import { computeAchievements } from '../core/stats.js';
 import {persistUnlocks} from '../core/achievements-v2.js';
 import {cupTagValid,cupSlot,cupProgress,seasonOf} from '../core/league.js';
@@ -147,7 +147,9 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     // 이어하기: 게임이 수를 둘 때마다 상태를 저장하고(autosave), 다음에 '이어하기'로 열면 resumeState로 돌려준다
     resumeState: resume && resume.data ? resume.data.state : null,
     autosave: auto ? (state => { if (!finished) saveCampaign(app.storage, { gameId: entry.id, slot: autoSlot, gameVersion: mod.meta.version, compatVersion, saveSchema: mod.meta.autosave.schema || 1, data: { state, seats, difficulty, ...(cup?{clubCup:cup}:{}) } }).catch(() => {}); }) : null,
-    clearAutosave: auto ? (() => deleteCampaign(app.storage, entry.id, autoSlot).catch(() => {})) : null,
+    // Legacy game finish hooks call clearAutosave before the result is persisted.
+    // Defer that deletion to finish; explicit discard is only for a rejected save.
+    clearAutosave: auto ? (({discard = false} = {}) => discard ? deleteCampaign(app.storage, entry.id, autoSlot).catch(() => {}) : Promise.resolve()) : null,
     campaign: {
       load: slot => loadCampaign(app.storage, entry.id, slot),
       save: (slot, data, saveSchema = 1) => saveCampaign(app.storage, { gameId: entry.id, slot, gameVersion: mod.meta.version, compatVersion, saveSchema, data })
@@ -155,11 +157,18 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     async finish(result) {
       if (finished) return; finished = true;stopReconnect();
       if (netHost) netHost.end(result);         // 손님도 결과 화면으로(게임이 먼저 보냈으면 그대로)
-      if (auto) await deleteCampaign(app.storage, entry.id, autoSlot).catch(() => {});
-      const rec = buildRecord({ game: mod.meta, seats, result, difficulty, takeovers: replacements?.history||[] });
-      if(cup)rec.clubCup={rule:cup.rule,season:cup.season,round:cup.round};
-      await saveRecord(app.storage, rec);
-      const fresh = await unlockNew(app);
+      let rec;
+      try {
+        rec = buildRecord({ game: mod.meta, seats, result, difficulty, takeovers: replacements?.history||[] });
+        if(cup)rec.clubCup={rule:cup.rule,season:cup.season,round:cup.round};
+        const {cleanupError} = await saveRecordAndClearCampaign(app.storage, rec, auto ? autoSlot : null);
+        if (cleanupError) toast('기록은 저장됐지만 이어하기 정리에 실패했어요.');
+      } catch (error) {
+        toast('기록 저장 실패: '+error.message+' · 기존 저장은 유지됩니다.');
+        return;
+      }
+      let fresh = [];
+      try { fresh = await unlockNew(app); } catch (error) { toast('업적 갱신 실패: '+error.message); }
       if(leaving)return;
       { const me = rec.players.find(p => p.human), won = rec.mode === 'coop' ? rec.outcome === 'win' : !!me && me.rank === 1; bgm.play(won ? 'win' : 'lose').catch(() => {}); }   // 승리·패배 곡이 있으면 한 번 들려준다(없으면 BGM 그대로)
       showResult(app, entry, seats, rec, fresh, { again: async () => { await leave(); if(cup)location.hash='#/records/club-league';else app.startSetup(entry, seats.length); }, home: leave });

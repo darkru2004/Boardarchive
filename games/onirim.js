@@ -85,7 +85,7 @@ else if(now.deck.length>before.deck)await play('shuffle',{el:q('.on-deck')});
 else if(now.hand.some(c=>!before.hand.includes(c.id)))await play('draw',{from:q('.on-deck'),to:q('.on-hand .on-card:last-child')});
 if(isOver(state)&&!finished&&!dead){finished=true;await play(now.status==='won'?'win':'lose',{el:root,text:now.status==='won'?'미궁 탈출':'꿈의 끝'});if(!dead)ctx.finish?.(result(state));}
 }catch(e){console.error(e);const p=q('.on-action');if(p)p.insertAdjacentHTML('beforeend','<p class="on-warning">'+esc(e.message)+'</p>');}finally{locked=false;if(!dead)root.querySelectorAll('button[data-i]').forEach(b=>b.disabled=false);}}
-if(ctx.resumeState){try{state=ctx.resumeState;game(state);render();if(isOver(state)){finished=true;ctx.finish?.(result(state));}}catch{state=null;ctx.clearAutosave?.();setup();}}else setup();
+if(ctx.resumeState){try{state=ctx.resumeState;game(state);render();if(isOver(state)){finished=true;ctx.finish?.(result(state));}}catch{state=null;ctx.clearAutosave?.({discard:true});setup();}}else setup();
 return {destroy(){dead=true;container.replaceChildren();}};
 }
 const CSS=String.raw`
