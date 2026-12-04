@@ -22,6 +22,7 @@ function runEditInputTests(create,grid,editor,controller,mount,assert){
  t('mouse touch threshold and projection',()=>{const {e,ctl}=fixture(),d=fake(),m=bind(d,ctl);d.emit('pointerdown',0,0);d.emit('pointermove',3,0);d.emit('pointerup',3,0);assert(e.revision===0);d.emit('pointerdown',0,0,{pointerType:'touch'});d.emit('pointermove',80,0);d.emit('pointerup',80,0);assert(e.revision===1&&d.captured.size===0);m.destroy()});
  t('cancel lost capture and escape',()=>{const {e,ctl}=fixture(),d=fake(),m=bind(d,ctl);for(const type of ['pointercancel','lostpointercapture']){d.emit('pointerdown',0,0);d.emit('pointermove',80,0);d.emit(type,80,0);assert(!ctl.active&&e.revision===0)}d.emit('pointerdown',0,0);d.keys.get('keydown')({key:'Escape'});assert(!ctl.active);m.destroy();assert(d.listeners.size===0&&d.keys.size===0)});
  t('secondary pointer ignored',()=>{const {e,ctl}=fixture(),d=fake(),m=bind(d,ctl);d.emit('pointerdown',0,0,{isPrimary:false});assert(!ctl.active);d.emit('pointerdown',0,0);d.emit('pointerup',80,0,{pointerId:2});assert(ctl.active&&e.revision===0);d.emit('pointerup',80,0);assert(e.revision===1);m.destroy()});
+ t('same target avoids repeated preview',()=>{const {ctl,events}=fixture();ctl.begin('a');ctl.update('b');const n=events.length;ctl.update('b');assert(events.length===n);ctl.drop('b');assert(events.length>n)});
  return count;
 }
 console.log('network-edit-input: '+runEditInputTests(createNetwork,createGridRouting,createNetworkEditor,createNetworkEditController,mountNetworkEditInput,assert)+' tests passed');
