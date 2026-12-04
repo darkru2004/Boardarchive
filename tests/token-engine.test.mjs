@@ -25,7 +25,7 @@ function runRendererTests(renderer,check){
  const snap=(revision,tokens)=>({revision,zones:[{id:'bank',layout:'vertical'}],tokens});
  check('mount both renderers',e.setView(snap(0,[t,b,mask])).applied&&svg.children.length===1);
  const a=root.children.find(n=>n.attributes['data-token-id']==='a'), h=root.children.find(n=>n.attributes['data-token-id']==='hidden');
- check('fallback and safe URL',a.children[0].children.length===1&&renderer.safeArt('javascript:alert(1)',doc)===null);
+ check('fallback and safe URL',a.children[0].children[0].children.length===1&&renderer.safeArt('javascript:alert(1)',doc)===null);
  check('masked DOM neutral',h.attributes['aria-label']==='비공개 토큰'&&!h.attributes.tabindex);
  const child=a.children[0];e.setView(snap(1,[t,b,mask]));
  check('unchanged keyed node',root.children.includes(a)&&a.children[0]===child);

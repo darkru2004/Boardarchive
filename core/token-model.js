@@ -64,3 +64,56 @@ export function createTokenModel(){
  return Object.freeze({definitions,normalize,unknown,canInteract,visible,same});
 }
 export const tokenModel=createTokenModel();
+
+export function stackLayout(t,d,z,limit=24){
+ const masked=t.visibility==='masked', mode=masked?'masked':z?.layout||d.stack||'single';
+ const m=mode==='masked'&&!masked?'compact':mode;
+ const n=masked?1:t.quantity, s=d.size;
+ const count=Math.min(n,m==='vertical'||m==='fan'?5:m==='grid'||m==='slots'?24:1,Math.max(1,limit));
+ const cap=m==='vertical'||m==='fan'?5:m==='grid'?24:1;
+ const step=m==='vertical'?s*.18:m==='fan'?s*.28:s+4;
+ const cols=6;
+ const width=m==='fan'?s+step*(cap-1):m==='grid'?cols*(s+4)-4:s;
+ const height=m==='vertical'?s+step*(cap-1):m==='grid'?4*(s+4)-4:s;
+ const pieces=Array.from({length:count},(_,i)=>({x:m==='fan'?i*step:m==='grid'?(i%cols)*step:0,y:m==='vertical'?(cap-1-i)*step:m==='grid'?Math.floor(i/cols)*step:0}));
+ return {mode:m,pieces,width:Math.max(44,width),height:Math.max(44,height),size:s,count:n,omitted:masked?0:n-count};
+}
+export function planStacks(view,defs,budget=240){
+ const zones=new Map(view.zones.map(z=>[z.id,z]));
+ const visible=view.tokens.filter(t=>t.quantity!==0||zones.get(t.location.zoneId)?.showEmpty);
+ // One visual minimum for every actual group; budget is soft beyond that.
+ let spare=Math.max(0,budget-visible.filter(t=>t.quantity!==0).length);
+ const plans=new Map(),slots=new Map();
+ for(const z of view.zones)if(z.layout==='slots'){
+  const cap=z.capacity??0,display=Math.min(cap,24);
+  slots.set(z.id,{cap,display,occupied:new Set(),overflow:0,groups:0,masked:false,conflict:false,placements:new Map()});
+ }
+ // Capacity is a shared zone, never duplicated per resource type.
+ // Slots are explicit first index; claims are clipped to bounded display range.
+ const ordered=[...visible].sort((a,b)=>(a.location.slot??0)-(b.location.slot??0)||a.id.localeCompare(b.id));
+ for(const t of ordered){
+  const z=zones.get(t.location.zoneId), d=t.visibility==='masked'?{size:40,stack:'masked'}:defs.get(t.type), inv=slots.get(z?.id);
+  if(inv){
+   const masked=t.visibility==='masked',n=masked?1:t.quantity,start=t.location.slot;
+   if(masked)inv.masked=true;
+   const cells=[];
+   for(let i=start;i<Math.min(inv.display,start+n);i++){
+    if(inv.occupied.has(i)){inv.conflict=true;continue;}
+    inv.occupied.add(i);cells.push(i);
+   }
+   const max=Math.min(cells.length,1+spare);
+   const shown=cells.slice(0,max);
+   spare-=Math.max(0,shown.length-1);
+   const overflow=shown.length===0&&n>0;
+   const base=overflow?inv.display+inv.groups++:shown[0]??Math.min(start,inv.display);
+   const unit=40,pitch=48;
+   const pieces=overflow?[{x:0,y:0}]:shown.map(i=>({x:(i-base)*pitch,y:0}));
+   if(!masked)inv.overflow+=Math.max(0,n-cells.length);
+   plans.set(t.id,{mode:masked?'masked':'slots',pieces,width:Math.max(44,(shown.at(-1)??base)*pitch-base*pitch+unit),height:44,size:unit,count:masked?null:n,omitted:masked?0:Math.max(0,n-pieces.length),slotBase:base,pitch,overflow});
+  }else{
+   const p=stackLayout(t,d,z,1+spare);
+   spare-=Math.max(0,p.pieces.length-1);plans.set(t.id,p);
+  }
+ }
+ return {plans,slots};
+}
