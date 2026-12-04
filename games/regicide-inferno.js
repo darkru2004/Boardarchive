@@ -368,6 +368,10 @@ function mountInferno(self, container, ctx) {
   const backHTML = (cls = '') => `<div class="ri-card back${cls}"${BACK ? ` style="background-image:url(${BACK})"` : ''}><span class="ri-ic">${BACK ? '' : '🔥'}</span></div>`;
   const small = ids => ids.map(id => cardHTML(id, { cls: ' sm' })).join('');
 
+  // All gameplay HUD values share the fantasy atlas; labels and original cards remain text/art.
+  const num=(key,value,mode='live')=>`<span class="ri-num" data-ri-num="${esc(key)}" data-ri-value="${esc(value)}" data-ri-mode="${mode}">${esc(value)}</span>`;
+  function numbers(scope){if(!ctx.numberMotion||!scope)return;for(const n of scope.querySelectorAll('[data-ri-num]')){const value=Number(n.dataset.riValue);if(!Number.isFinite(value))continue;ctx.numberMotion.bind(n,'ri-'+n.dataset.riNum,value,{tier:'hero',duration:250,animate:n.dataset.riMode==='live'});}}
+  const popupNumber=(anchor,delta,options={},fallbackAnchor=anchor)=>{const {prefix='',suffix='',signed=true,glyphPrefix='',color,size=30,...rest}=options;if(!ctx.numberMotion?.popup(anchor,delta,{art:true,prefix,suffix,signed,glyphPrefix,color,size,...rest}))fx.float(fallbackAnchor,prefix+glyphPrefix+(signed&&delta>0?'+':'')+String(delta).replace('-', '−')+suffix,{color,size,dur:rest.popupDuration});};
   // ----- 그리기 -----
   const ms = () => (s ? game.legalMoves(s) : []);
   function sameSet(a, b) { return a.length === b.length && a.every((x, i) => x === b[i]); }
@@ -386,8 +390,9 @@ function mountInferno(self, container, ctx) {
       const m = i === 4 || i === 9 || i === 14, cls = i < s.defeated ? 'done' : i === s.defeated && !s.over ? 'cur' : '';
       pips.push(`<i class="ri-pip ${cls}${m ? ' m' : ''}">${m ? '★' : ''}</i>`);
     }
-    el.top.innerHTML = `<div class="ri-pips">${pips.join('')}</div><span class="ri-tn" data-ui-role="counter-resource">턴 ${s.turns}</span>
+    el.top.innerHTML = `<div class="ri-pips">${pips.join('')}</div><span class="ri-tn" data-ui-role="counter-resource">턴 ${num("turn",s.turns)}</span>
       <button data-ui-role="button-secondary" data-skin="button" class="ri-ib" data-a="log">기록</button><button data-ui-role="button-secondary" data-skin="button" class="ri-ib" data-a="rules">규칙</button><button data-ui-role="button-secondary" data-skin="button" class="ri-ib" data-a="big">${big ? '축소' : '확대'}</button>`;
+    numbers(el.top);
   }
   function drawEnemy() {
     const e = s.enemy;
@@ -396,34 +401,36 @@ function mountInferno(self, container, ctx) {
     const im = [0, 1, 2, 3, 4].filter(c => immuneTo(s, c, null)).map(c => `<i style="--cc:${CC[c]}">${CI[c]}</i>`).join('');
     el.enemy.innerHTML = `<div class="ri-eh">${cardHTML(e.id, { cls: ' en', attr: ' data-a="zoomE"' })}
       <div class="ri-ei"><b class="ri-en">${esc(enemyName(e.id))}</b>
-      <div class="ri-hp-readout"><small>HP</small><span class="ri-hp-value">${hpL}</span><span class="ri-hp-max"> / ${e.hp}</span></div><div data-skin="bar" class="ri-hp" role="progressbar" aria-label="적 체력" aria-valuenow="${hpL}" aria-valuemax="${e.hp}" aria-valuemin="0"><div style="width:${pct}%"></div></div>
-      <div class="ri-st"><span title="적 공격력">⚔ 공격 <b>${atk}</b></span>${e.sh ? `<span>🛡 −${e.sh}</span>` : ''}</div>
+      <div class="ri-hp-readout"><small>HP</small><span class="ri-hp-value">${num("hp-"+e.id,hpL)}</span><span class="ri-hp-max"> / ${num("hp-max-"+e.id,e.hp,"static")}</span></div><div data-skin="bar" class="ri-hp" role="progressbar" aria-label="적 체력" aria-valuenow="${hpL}" aria-valuemax="${e.hp}" aria-valuemin="0"><div style="width:${pct}%"></div></div>
+      <div class="ri-st"><span title="적 공격력">⚔ 공격 <b>${num("attack-"+e.id,atk)}</b></span>${e.sh ? `<span class="ri-shield">🛡 ${num("shield-"+e.id,-e.sh)}</span>` : ''}</div>
       <div class="ri-im">면역 ${im || '없음'}</div></div></div>`;
-    if(ctx.numberMotion){ctx.numberMotion.bind(q('.ri-hp-value'),'ri-hp-'+e.id,hpL,{tier:'hero',duration:300});ctx.numberMotion.bind(q('.ri-st b'),'ri-attack-'+e.id,atk,{tier:'hero',duration:250});ctx.numberMotion.bind(q('.ri-hp-max'),'ri-max-'+e.id,e.hp,{tier:'standard',prefix:' / ',animate:false});}
+    numbers(el.enemy);
   }
   // 성·여관·버림·추방: 카드 뒷면이 쌓인 더미. 버림 더미는 맨 위 카드 앞면이 보인다.
   function stack(key, n, label, o = {}) {
     const layers = n ? '<i></i>'.repeat(n >= 12 ? 3 : n >= 4 ? 2 : 1) : '';
     const face = o.top != null ? cardHTML(o.top, { cls: ' stkf' }) : '';
-    const inner = `<span class="ri-stk${n ? '' : ' emp'}">${layers}${face}<em class="ri-pn">${n}</em></span><small>${label}</small>`;
+    const inner = `<span class="ri-stk${n ? '' : ' emp'}">${layers}${face}<em class="ri-pn">${num("pile-"+key,n)}</em></span><small>${label}</small>`;
     return o.a ? `<button data-a="${o.a}" class="ri-pl ${key}" data-pile="${key}">${inner}</button>` : `<span class="ri-pl ${key}" data-pile="${key}">${inner}</span>`;
   }
   function drawPiles() {
     el.piles.innerHTML = `<div class="ri-pg">${stack('castle', s.castle.length, '성', { a: 'pCastle' })}${stack('tavern', s.tavern.length, '여관')}</div>
       <div class="ri-pg">${stack('disc', s.discard.length, '버림', { a: 'pDisc', top: s.discard.length ? s.discard[s.discard.length - 1] : null })}${stack('ban', s.banish.length, '추방', { a: 'pBan' })}</div>`;
+    numbers(el.piles);
   }
   function drawField() {
     const pl = s.plays.map(g => `<div class="ri-grp${g.j ? ' j' : ''}">${g.c.map(id => cardHTML(id, { cls: ' sm' + (g.add.includes(id) ? ' side' : '') })).join('')}</div>`).join('');
-    el.field.innerHTML = `<div class="ri-fl"><h4>적 구역 <small>합 ${zoneAtk(s)}</small></h4><div class="ri-row">${s.zone.length ? small(s.zone) : '<em>비어 있음</em>'}</div></div>
+    el.field.innerHTML = `<div class="ri-fl"><h4>적 구역 <small>합 ${num("zone",zoneAtk(s))}</small></h4><div class="ri-row">${s.zone.length ? small(s.zone) : '<em>비어 있음</em>'}</div></div>
       <div class="ri-fl"><h4>이번 공격</h4><div class="ri-row">${pl || '<em>아직 없음</em>'}</div></div>`;
+    numbers(el.field);
   }
   function preview() {
     const cs = selC.concat(selP != null ? [selP] : []);
     if (!cs.length) return '';
     const g = { c: cs, j: false }, T = cs.reduce((a, c) => a + val(c), 0), has = c => cs.some(x => cl(x) === c), ok = c => has(c) && !immuneTo(s, c, g);
-    const p = [`합 ${T}`];
-    p.push(ok(3) ? `피해 <b>${T * 2}</b>(×2)` : `피해 <b>${T}</b>`);
-    if (ok(4)) p.push(`방어 +${T}`); if (ok(1)) p.push(`회복 ${T}`); if (ok(2)) p.push(`뽑기 ${T}`);
+    const p = [`합 ${num("preview-total",T,"static")}`];
+    p.push(`피해 <b>${num("preview-damage",ok(3)?T*2:T,"static")}</b>${ok(3)?` (×${num("preview-multiplier",2,"static")})`:""}`);
+    if (ok(4)) p.push(`방어 +${num("preview-shield",T,"static")}`); if (ok(1)) p.push(`회복 ${num("preview-heal",T,"static")}`); if (ok(2)) p.push(`뽑기 ${num("preview-draw",T,"static")}`);
     if (ok(0)) p.push('마법사: 여관 덱 확인');
     const bad = [0, 1, 2, 3, 4].filter(c => has(c) && immuneTo(s, c, g)); if (bad.length) p.push(`면역 ${bad.map(c => CI[c]).join('')} 무효`);
     return p.join(' · ');
@@ -434,8 +441,8 @@ function mountInferno(self, container, ctx) {
     if (s.over) msg = s.won ? '타차에르를 쓰러뜨렸어요!' : '패배… ' + (s.why || '');
     else if (s.phase === 'dmg') {
       const got = s.paid + selSum(), okD = got >= s.need;
-      msg = `<b>피해를 받습니다</b> — 버릴 카드를 골라 <b>${s.need}</b> 이상 채운 뒤 확인하세요 (<b style="color:${okD ? '#8fe38f' : '#ffb08a'}">${got}</b>/${s.need})`;
-      btn += `<button data-ui-role="button-primary" data-skin="button" class="ri-b pri" data-a="dconf"${okD ? '' : ' disabled'}>버리기 확인${selD.length ? ` (${selD.length}장)` : ''}</button>`;
+      msg = `<b>피해를 받습니다</b> — 버릴 카드를 골라 <b>${num("defense-need",s.need,"static")}</b> 이상 채운 뒤 확인하세요 (<b style="color:${okD ? '#8fe38f' : '#ffb08a'}">${num("defense-selected",got,"static")}</b>/${num("defense-target",s.need,"static")})`;
+      btn += `<button data-ui-role="button-primary" data-skin="button" class="ri-b pri" data-a="dconf"${okD ? '' : ' disabled'}>버리기 확인${selD.length ? ` (${num("discard-selected",selD.length,"static")}장)` : ''}</button>`;
       if (selD.length) btn += `<button data-ui-role="button-secondary" data-skin="button" class="ri-b" data-a="dclear">선택 해제</button>`;
       if (m.some(x => x.t === 'fake')) btn += `<button data-ui-role="button-secondary" data-skin="button" class="ri-b" data-a="fake">죽은 척하기</button>`;
     } else if (s.phase === 'mage') msg = `<b>마법사</b> — 위 카드 중 하나를 골라 공격에 더하세요`;
@@ -448,6 +455,7 @@ function mountInferno(self, container, ctx) {
     }
     btn += `<button data-ui-role="button-secondary" data-skin="button" class="ri-b" data-a="hint"${s.over ? ' disabled' : ''}>추천</button>`;
     el.dock.innerHTML = `<div class="ri-msg">${msg}</div><div class="ri-btns">${btn}</div>`;
+    numbers(el.dock);
   }
   function drawAux() {
     const m = ms(), jm = s.phase === 'play' && m.some(x => x.t === 'jester');
@@ -456,7 +464,8 @@ function mountInferno(self, container, ctx) {
       return cardHTML(p, { cls: ' sm' + (selP === p ? ' sel' : '') + (can || selP === p ? '' : ' dim'), attr: ` data-a="partner" data-id="${p}"` });
     }).join('');
     const jk = [0, 1].map(i => (i < s.jk ? `<button data-a="jester" class="ri-j${jm ? '' : ' dim'}${hint && hint.t === 'jester' ? ' hint' : ''}" title="어릿광대">${JOK ? '' : '🃏'}${JOK ? `<span style="background-image:url(${JOK})"></span>` : ''}</button>` : `<span class="ri-j used"></span>`)).join('');
-    el.aux.innerHTML = `<div class="ri-ax"><h4>동료 카드</h4><div class="ri-row">${partners || '<em>없음</em>'}</div></div><div class="ri-ax"><h4>어릿광대 (공격 8)</h4><div class="ri-row">${jk}</div></div>`;
+    el.aux.innerHTML = `<div class="ri-ax"><h4>동료 카드</h4><div class="ri-row">${partners || '<em>없음</em>'}</div></div><div class="ri-ax"><h4>어릿광대 (공격 ${num("jester-attack",8,"static")})</h4><div class="ri-row">${jk}</div></div>`;
+    numbers(el.aux);
   }
   function drawHand() {
     const m = ms(), dmg = s.phase === 'dmg', play = s.phase === 'play';
@@ -480,8 +489,9 @@ function mountInferno(self, container, ctx) {
   function drawEnd() {
     if (!s.over) return;
     sheet = 'end'; el.ov.hidden = false;
-    el.ov.innerHTML = `<div data-skin="panel" class="ri-sheet"><h3>${s.won ? '🏆 승리' : '💀 패배'}</h3><p>${esc(self.result(s).summary)}</p>
+    el.ov.innerHTML = `<div data-skin="panel" class="ri-sheet"><h3>${s.won ? '🏆 승리' : '💀 패배'}</h3><p>${s.won?`타차에르 격파! ${num("end-count",15,"static")}명 모두 쓰러뜨렸어요 · ${num("end-turns",s.turns,"static")}턴`:`왕족 ${num("end-count",s.defeated,"static")}/${num("end-max",15,"static")}명 격파 · ${esc(s.why||"")}`}</p>
       <button data-ui-role="button-primary" data-skin="button" class="ri-b pri wide" data-a="finish">${finished ? '저장됨' : '결과 저장하고 마치기'}</button></div>`;
+    numbers(el.ov);
   }
   let fitMemo = {};
   function fitHand() {
@@ -610,10 +620,10 @@ function mountInferno(self, container, ctx) {
       if (bossEl && c === 4) fx.glow(bossEl, '#8fb3e8');
     }); }, i * 80));
     if (e && e.v > 0) {
-      if(!ctx.numberMotion?.popup(bossEl||q('.ri-card.en'),-e.v,{art:true,kind:'health',size:e.x2?54:36,popupDuration:1000,largeThreshold:15}))fx.float(T, `−${e.v}`, { color: e.x2 ? '#ff7a55' : '#ffe08a', size: e.x2 ? 54 : 36, dy: -70, dur: 1000 });
+      popupNumber(bossEl||q('.ri-card.en'),-e.v,{kind:"health",size:e.x2?54:36,popupDuration:1000,largeThreshold:15,color:e.x2?"#ff7a55":"#ffe08a"},T);
       const heavy = e.x2 || e.v >= 15;   // 큰 한 방: 잠깐 멈춤 + 화면 흔들림
       if (heavy) safe(() => { fx.hitstop(e.x2 ? 110 : 70); fx.shakeScreen(e.x2 ? 8 : 5, e.x2 ? 340 : 240); });
-      if (e.x2) fx.float(T, '×2!', { color: '#ff7a55', size: 24, dy: -112, dur: 1000 });
+      if (e.x2) popupNumber(bossEl||q('.ri-card.en'),2,{glyphPrefix:'×',signed:false,suffix:'!',color:'#ff7a55',size:24,popupDuration:1000,offsetY:-42},T);
     }
     if (bossEl) safe(() => { fx.shake(bossEl, e && e.x2 ? 10 : 6); fx.ring(bossEl, { color: FXC[cs[0]] ? FXC[cs[0]][0] : '#ffffff', power: e && e.x2 ? 1.4 : 1 }); });
     if (cs.includes(0)) safe(() => fx.burst(T, { kind: 'ember', n: 16, spread: r.w }));   // 마법사: 불씨
@@ -662,9 +672,9 @@ function mountInferno(self, container, ctx) {
       }
       // 3) 방어(성기사) / 회복(성직자) / 뽑기(음유시인)
       const sh = K('shield')[0], ne2 = en();
-      if (sh && ne2 && !kill) { fx.glow(ne2, '#8fb3e8'); fx.ring(ne2, { color: '#8fb3e8' }); fx.float(ne2, `🛡 −${sh.v}`, { color: '#9cc3ff', size: 26, dy: -50 }); }
+      if (sh && ne2 && !kill) { fx.glow(ne2, '#8fb3e8'); fx.ring(ne2, { color: '#8fb3e8' }); popupNumber(ne2,-sh.v,{prefix:'🛡 ',color:'#9cc3ff',size:26}); }
       const cle = K('cleric')[0];
-      if (cle && stk('disc') && stk('tavern')) { fx.sfx('pow.heal'); const f = fx.flyMany(Math.min(cle.n, 6), { from: stk('disc'), to: stk('tavern'), node: backHTML(' fxg'), size: { w: 38, h: 53 }, dur: 380, arc: .2 }, 70); if(!ctx.numberMotion?.popup(stk('tavern'),cle.n,{art:true,kind:'health',size:26}))fx.float(stk('tavern'), `+${cle.n}`, { color: '#ffe9a8', size: 22 }); await f; }
+      if (cle && stk('disc') && stk('tavern')) { fx.sfx('pow.heal'); const f = fx.flyMany(Math.min(cle.n, 6), { from: stk('disc'), to: stk('tavern'), node: backHTML(' fxg'), size: { w: 38, h: 53 }, dur: 380, arc: .2 }, 70); popupNumber(stk('tavern'),cle.n,{kind:'health',color:'#ffe9a8',size:26}); await f; }
       const drawn = s.hand.filter(id => !sn.hand.includes(id));
       if (drawn.length && stk('tavern')) {
         fx.sfx('card.draw');
@@ -675,12 +685,12 @@ function mountInferno(self, container, ctx) {
       }
       // 4) 반격 / 버림
       const hit = K('hit')[0];
-      if (hit) { const e2 = en(); if (hit.need > 0) { fx.sfx('enemy.counter'); fx.buzz(25); flash('#d11a1a', .55, 420); fx.shakeScreen(hit.need >= 20 ? 9 : 6, 320); if (e2) { fx.slam(e2); fx.float(e2, `반격 ${hit.need}`, { color: '#ff6a55', size: 30, dy: -60 }); } } else { fx.sfx('enemy.block'); if (e2) fx.float(e2, '막아냄!', { color: '#9cc3ff', size: 30, dy: -60 }); } }
+      if (hit) { const e2 = en(); if (hit.need > 0) { fx.sfx('enemy.counter'); fx.buzz(25); flash('#d11a1a', .55, 420); fx.shakeScreen(hit.need >= 20 ? 9 : 6, 320); if (e2) { fx.slam(e2); popupNumber(e2,hit.need,{prefix:'반격 ',signed:false,color:'#ff6a55',size:30}); } } else { fx.sfx('enemy.block'); if (e2) fx.float(e2, '막아냄!', { color: '#9cc3ff', size: 30, dy: -60 }); } }
       for (const d of K('disc')) { const r = sn.cardR[d.id], t = stk('disc'); if (r && t) { ghost(d.id, r, { to: t, dur: 330, arc: .12, spin: 18, scale: 0.5, fade: true }); fx.sfx('card.discard'); } }
       const fake = K('fake')[0];
       if (fake && stk('disc')) { sn.hand.forEach((id, i) => { const r = sn.cardR[id]; if (r) ghost(id, r, { to: stk('disc'), dur: 380, arc: .15, spin: (i % 2 ? 1 : -1) * 20, scale: .4, fade: true, delay: i * 45 }); }); flash('#d11a1a', .4, 500); }
       const zn = K('zone')[0];
-      if (zn && stk('disc')) { const zc = [...root.querySelectorAll('.ri-fl:first-child .ri-card')].pop(); if (zc) { hide(zc); const r = R(zc); await ghost(zn.id, R(stk('disc')), { to: r, dur: 420, arc: .2, scale: r.w / R(stk('disc')).w }); reveal(zc); fx.sfx('enemy.zone'); fx.slam(zc, { power: .7 }); fx.burst(zc, { kind: 'smoke', n: 8, spread: 40 }); const e4 = en(); if (e4 && val(zn.id) > 0) { fx.float(e4, `공격 +${val(zn.id)}`, { color: '#ff6a55', size: 24, dy: -40 }); fx.glow(e4, '#e0553b'); } } }
+      if (zn && stk('disc')) { const zc = [...root.querySelectorAll('.ri-fl:first-child .ri-card')].pop(); if (zc) { hide(zc); const r = R(zc); await ghost(zn.id, R(stk('disc')), { to: r, dur: 420, arc: .2, scale: r.w / R(stk('disc')).w }); reveal(zc); fx.sfx('enemy.zone'); fx.slam(zc, { power: .7 }); fx.burst(zc, { kind: 'smoke', n: 8, spread: 40 }); const e4 = en(); if (e4 && val(zn.id) > 0) { popupNumber(e4,val(zn.id),{prefix:'공격 ',color:'#ff6a55',size:24}); fx.glow(e4, '#e0553b'); } } }
       if (K('win')[0]) { const e3 = sn.enemyR; if (e3) fx.burst(mid(e3), { color: ['#ffd36b', '#fff', '#ff8a3a', '#9cc3ff'], n: 40, spread: 260, dur: 1100 }); flash('#ffd36b', .35, 900); fx.burst(mid(e3 || R(root)), { kind: 'confetti', n: 60, spread: 320 }); fx.banner('승리!', { sub: '타차에르를 쓰러뜨렸습니다', color: '#ffd36b', hold: 1200 }); }
       if (K('lose')[0]) { flash('#8a0f0f', .7, 900); fx.shakeScreen(6, 400); fx.banner('패배', { sub: s.why || '', color: '#ff6a55', hold: 1000 }); }
     } catch (e) { /* 연출 실패는 무시 */ } finally { hideNew.splice(0).forEach(reveal); if (bossG) bossG.remove(); if (after) after(); }
@@ -704,7 +714,7 @@ function mountInferno(self, container, ctx) {
         hide(q('.ri-card.en'));
       }
       if (s.phase === 'mage') { el.ov.style.visibility = 'hidden'; later(() => { el.ov.style.visibility = ''; }, 700); }   // 공격이 먼저 보이도록 선택창은 잠시 뒤에
-      anim(true); choreo(sn, evs, () => { if (!dead) ['castle', 'tavern', 'disc', 'ban'].forEach(k => { const n = root.querySelector(`.ri-pl[data-pile="${k}"] .ri-pn`); if (n && +n.textContent !== sn.n[k]) safe(() => fx.pop(n, 1.4)); }); }, bossG);
+      anim(true); choreo(sn, evs, () => { if (!dead) ['castle', 'tavern', 'disc', 'ban'].forEach(k => { const n = root.querySelector(`.ri-pl[data-pile="${k}"] .ri-pn`); if (n && (k==="disc"?s.discard.length:k==="ban"?s.banish.length:s[k].length) !== sn.n[k]) safe(() => fx.pop(n, 1.4)); }); }, bossG);
     } else anim(false);
     return true;
   }
@@ -766,13 +776,13 @@ function mountInferno(self, container, ctx) {
   }
 
   // ----- 시트 -----
-  function openSheet(html) { sheet = 'info'; el.ov.hidden = false; el.ov.innerHTML = `<div data-skin="panel" class="ri-sheet">${html}<button data-ui-role="button-secondary" data-skin="button" class="ri-b wide" data-a="close">닫기</button></div>`; }
+  function openSheet(html) { sheet = 'info'; el.ov.hidden = false; el.ov.innerHTML = `<div data-skin="panel" class="ri-sheet">${html}<button data-ui-role="button-secondary" data-skin="button" class="ri-b wide" data-a="close">닫기</button></div>`; numbers(el.ov); }
   function listSheet(title, ids, note) {
-    openSheet(`<h3>${title} (${ids.length})</h3>${note ? `<p class="ri-sub">${note}</p>` : ''}<div class="ri-row ctr">${ids.length ? ids.slice().sort((a, b) => a - b).map(id => cardHTML(id, { cls: ' sm' })).join('') : '<em>없음</em>'}</div>`);
+    openSheet(`<h3>${title} (${num("sheet-count",ids.length,"static")})</h3>${note ? `<p class="ri-sub">${note}</p>` : ''}<div class="ri-row ctr">${ids.length ? ids.slice().sort((a, b) => a - b).map(id => cardHTML(id, { cls: ' sm' })).join('') : '<em>없음</em>'}</div>`);
   }
   function castleSheet() {
-    const L = s.castle.map(id => `<li style="color:${CC[cl(id)]}">${esc(enemyName(id))} <small>HP ${hpOf(id)} · 공격 ${val(id)}</small></li>`).join('');
-    openSheet(`<h3>남은 적 (${s.castle.length + (s.enemy ? 1 : 0)})</h3><ol class="ri-cl">${s.enemy ? `<li class="now">${esc(enemyName(s.enemy.id))} <small>(지금)</small></li>` : ''}${L}</ol>`);
+    const L = s.castle.map(id => `<li style="color:${CC[cl(id)]}">${esc(enemyName(id))} <small>HP ${num("sheet-hp-"+id,hpOf(id),"static")} · 공격 ${num("sheet-atk-"+id,val(id),"static")}</small></li>`).join('');
+    openSheet(`<h3>남은 적 (${num("sheet-enemies",s.castle.length+(s.enemy?1:0),"static")})</h3><ol class="ri-cl">${s.enemy ? `<li class="now">${esc(enemyName(s.enemy.id))} <small>(지금)</small></li>` : ''}${L}</ol>`);
   }
   function rulesSheet() {
     openSheet(`<h3>규칙 요약 (1인)</h3><ul class="ri-rules">
@@ -798,7 +808,7 @@ function mountInferno(self, container, ctx) {
     if (k === 'pCastle') return castleSheet();
     if (k === 'pDisc') return listSheet('버림 더미', s.discard, '모두에게 공개된 카드');
     if (k === 'pBan') return listSheet('추방', s.banish, '마법사 카드를 쓴 공격은 격파 후 추방됩니다');
-    if (k === 'zoomE' && s.enemy) return openSheet(`<div class="ri-row ctr">${cardHTML(s.enemy.id, { cls: ' zoom' })}</div><p class="ri-sub">${esc(enemyName(s.enemy.id))} · HP ${s.enemy.hp} · 기본 공격 ${val(s.enemy.id)}</p>`);
+    if (k === 'zoomE' && s.enemy) return openSheet(`<div class="ri-row ctr">${cardHTML(s.enemy.id, { cls: ' zoom' })}</div><p class="ri-sub">${esc(enemyName(s.enemy.id))} · HP ${num("zoom-hp",s.enemy.hp,"static")} · 기본 공격 ${num("zoom-atk",val(s.enemy.id),"static")}</p>`);
     if (k === 'finish') { if (finished) return; finished = true; a.disabled = true; ctx.finish(self.result(s)); return; }
     if (s.over) return;
     if (k === 'mage') return void run({ t: 'mage', i: +a.dataset.i });
@@ -831,7 +841,7 @@ function mountInferno(self, container, ctx) {
     if (k === 'dconf') { if (s.phase !== 'dmg' || s.paid + selSum() < s.need) return; return void run(selD.map(c => ({ t: 'disc', c }))); }
     if (k === 'jester') {
       if (!ms().some(m => m.t === 'jester')) return;
-      openSheet(`<h3>🃏 어릿광대 (공격 8, 면역 무시)</h3><p class="ri-sub">능력으로 쓸 직업을 고르세요</p><div class="ri-jk">${[1, 2, 3, 4].map(c => `<button data-skin="button" class="ri-b" data-a="jk" data-c="${c}" style="--cc:${CC[c]}">${CI[c]} ${CLS_KO[c]}<small>${POWER_KO[c]}</small></button>`).join('')}</div>`);
+      openSheet(`<h3>🃏 어릿광대 (공격 ${num("sheet-jester",8,"static")}, 면역 무시)</h3><p class="ri-sub">능력으로 쓸 직업을 고르세요</p><div class="ri-jk">${[1, 2, 3, 4].map(c => `<button data-skin="button" class="ri-b" data-a="jk" data-c="${c}" style="--cc:${CC[c]}">${CI[c]} ${CLS_KO[c]}<small>${POWER_KO[c]}</small></button>`).join('')}</div>`);
       return;
     }
     if (k === 'jk') { el.ov.hidden = true; el.ov.innerHTML = ''; sheet = null; return void run({ t: 'jester', k: +a.dataset.c }); }
@@ -887,8 +897,8 @@ const RI_CSS = `
 .g-regicide-inferno .ri-en{font-size:16px;color:#ffd9a0}
 .g-regicide-inferno .ri-hp{position:relative;height:10px;border-radius:10px;background:#0008;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff2a}
 .g-regicide-inferno .ri-hp div{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#b8321f,#ef8a3a);transition:width .35s}
- .g-regicide-inferno .ri-hp-readout{display:flex;align-items:baseline;gap:3px;flex-wrap:wrap;color:#ffe8bf;font-weight:900;line-height:1;text-shadow:0 1px 2px #000}.g-regicide-inferno .ri-hp-readout small{font-size:10px;color:#c5a67a}.g-regicide-inferno .ri-hp-value{font-size:clamp(23px,calc(var(--k,1)*30px),36px);white-space:nowrap}.g-regicide-inferno .ri-hp-max{font-size:13px;white-space:nowrap;color:#dfcbb7}.g-regicide-inferno .ri-hp-readout .ba-number,.g-regicide-inferno .ri-st .ba-number{vertical-align:middle}
-.g-regicide-inferno .ri-st{display:flex;gap:10px;font-size:13px}.g-regicide-inferno .ri-st b{color:#ff8a6a;font-size:clamp(20px,calc(var(--k,1)*25px),30px)}
+ .g-regicide-inferno .ri-hp-readout{display:flex;align-items:baseline;gap:3px;flex-wrap:wrap;color:#ffe8bf;font-weight:900;line-height:1;text-shadow:0 1px 2px #000}.g-regicide-inferno .ri-hp-readout small{font-size:10px;color:#c5a67a}.g-regicide-inferno .ri-hp-value{font-size:clamp(23px,calc(var(--k,1)*30px),36px);white-space:nowrap}.g-regicide-inferno .ri-hp-max{font-size:clamp(18px,calc(var(--k,1)*24px),30px);white-space:nowrap;color:#dfcbb7}.g-regicide-inferno .ri-hp-readout .ba-number,.g-regicide-inferno .ri-st .ba-number{vertical-align:middle}
+.g-regicide-inferno .ri-num{display:inline-flex;align-items:center;white-space:nowrap;vertical-align:middle;font-size:clamp(16px,calc(var(--k,1)*20px),25px);line-height:1.1}.g-regicide-inferno .ri-num .ba-number{pointer-events:none}.g-regicide-inferno .ri-hp-value .ri-num,.g-regicide-inferno .ri-hp-max .ri-num,.g-regicide-inferno .ri-st b .ri-num{font-size:inherit}.g-regicide-inferno .ri-pn .ri-num,.g-regicide-inferno .ri-tn .ri-num,.g-regicide-inferno .ri-ax h4 .ri-num{font-size:clamp(14px,calc(var(--k,1)*17px),22px)}.g-regicide-inferno .ri-st{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 10px;font-size:13px}.g-regicide-inferno .ri-st b{color:#ff8a6a;font-size:clamp(20px,calc(var(--k,1)*25px),30px)}
 .g-regicide-inferno .ri-im{font-size:12px;color:#c9b79a;display:flex;gap:4px;align-items:center}
 .g-regicide-inferno .ri-im i{font-style:normal;border:1px solid var(--cc);border-radius:10px;padding:0 5px;background:#0006}
 .g-regicide-inferno .ri-l{position:relative}
