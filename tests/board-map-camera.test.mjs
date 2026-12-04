@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {createCamera,segmentDistance,hitCandidates} from '../core/board-map-camera.js';
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b);
+const c=createCamera({width:1000,height:750,viewportWidth:390,viewportHeight:520});
+let p=c.worldToScreen(500,375);near(p.x,195);near(p.y,260);
+p=c.screenToWorld(p.x,p.y);near(p.x,500);near(p.y,375);
+c.focus(500,375,3);const a=c.screenToWorld(210,270);c.zoomAt(4,210,270);const b=c.screenToWorld(210,270);near(a.x,b.x);near(a.y,b.y);
+c.zoomAt(3,230,280,210,270);const d=c.screenToWorld(230,280);near(a.x,d.x);near(a.y,d.y);
+c.pan(1e6,1e6);let v=c.visible();assert.ok(v.x1>=-1e-8&&v.y1>=-1e-8);
+c.pan(-1e6,-1e6);v=c.visible();assert.ok(v.x2<=1000+1e-8&&v.y2<=750+1e-8);
+c.focus(500,375,99);assert.equal(c.snapshot().zoom,5);assert.equal(c.snapshot().level,2);
+c.resize(1920,850);p=c.worldToScreen(450,300);const q=c.screenToWorld(p.x,p.y);near(q.x,450);near(q.y,300);
+c.reset();assert.equal(c.snapshot().zoom,1);assert.equal(c.snapshot().level,0);near(c.snapshot().x,500);near(c.snapshot().y,375);
+c.resize(0,0);assert.equal(c.snapshot().viewportWidth,1920);
+assert.throws(()=>createCamera({width:0,height:2,viewportWidth:1,viewportHeight:1}),RangeError);
+near(segmentDistance(4,3,{x:0,y:0},{x:10,y:0}),3);
+near(segmentDistance(4,3,{x:0,y:0},{x:0,y:0}),5);
+const items=[{id:'a',points:[{x:0,y:0},{x:100,y:0}]},{id:'b',points:[{x:0,y:10},{x:100,y:10}]},{id:'c',x:50,y:5,priority:2},{id:'hidden',x:50,y:5,hidden:true},{id:'disabled',x:50,y:5,disabled:true}];
+assert.deepEqual(hitCandidates(items,{x:50,y:5},1).map(x=>x.id),['c','a','b']);
+assert.deepEqual(hitCandidates(items,{x:50,y:5},5).map(x=>x.id),['c']);
+assert.deepEqual(hitCandidates(items,{x:500,y:500},1),[]);
+assert.deepEqual(hitCandidates(items,{x:50,y:5},0),[]);
+for(const [w,h] of [[390,520],[360,500],[1280,800],[1920,1080],[3840,2160]]){const cam=createCamera({width:1000,height:750,viewportWidth:w,viewportHeight:h});for(const z of [1,1.55,2.6,5]){cam.focus(500,375,z);const v=cam.visible();assert.ok(v.x1<=500&&v.x2>=500&&v.y1<=375&&v.y2>=375);const p=cam.worldToScreen(123,456),r=cam.screenToWorld(p.x,p.y);near(r.x,123);near(r.y,456);}}
+console.log('board-map-camera: all assertions passed');
