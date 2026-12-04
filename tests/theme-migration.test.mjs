@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createMemoryStorage} from '../core/storage.js';
+import {THEME_PREF_KEY,AUTO_EXCLUDED} from '../core/theme-spec.js';
+import {resolveDesign,resolveRoleAsset} from '../core/theme-engine.js';
+import {themeKey} from '../core/ui-kit.js';
+import {MIGRATION_BACKUP_KEY,SNAPSHOT_KEYS,snapshotFromValues,readThemeSnapshot,planThemeMigration,prepareThemeActivation,prepareThemeRollback,migrationParity} from '../core/theme-migration.js';
+const ids=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games.map(g=>g.id);
+let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++};const ok=v=>{assert.ok(v);n++};
+for(const global of ['auto','off','classic','casual','modern','tactical','mystic']){
+ const ui={default:global,games:{uno:'mystic',qwixx:'off','future-game':'tactical'}};
+ const s=snapshotFromValues({uiKitPrefs:ui,fontPrefs:{_all:{mode:'original'},uno:{body:'custom'}},presentationPrefs:{numberDefault:'text',numberGames:{uno:'auto'},bgmThemes:{classic:'qwixx'}}});
+ const original=structuredClone(s),p=planThemeMigration(s,{gameIds:ids});
+ eq(p.status,'ready');eq(p.rows.length,ids.length+1);ok(migrationParity(p).every(x=>x.ok));
+ eq(p.unknownGameIds,['future-game']);eq(p.candidate.default,'off');eq(p.candidate.components.games.uno.ui,'mystic');eq(p.candidate.components.games.qwixx.ui,'off');
+ eq(p.candidate.components.games['ticket-to-ride'].number,'vintage');eq(p.candidate.components.games['ticket-to-ride'].font,'vintage');
+ eq(p.rows.find(x=>x.gameId==='uno').numberMode,'auto');eq(p.rows.find(x=>x.gameId==='qwixx').numberMode,'text');eq(p.rows.find(x=>x.gameId==='uno').fontAuto,false);
+ for(const id of ids){const d=resolveDesign(p.candidate,id);eq(d.components.background.enabled,false);eq(d.components.dice.enabled,false);if(global==='auto'&&AUTO_EXCLUDED.includes(id))eq(d.components.ui.enabled,false)}
+ eq(s,original);
+ const a=prepareThemeActivation(p,s);eq(a.status,'ready');eq(a.operations.map(x=>x.key),[MIGRATION_BACKUP_KEY,THEME_PREF_KEY]);eq(a.operations.every(x=>x.store==='settings'),true);
+ const newValues={uiKitPrefs:{default:global,games:ui.games},fontPrefs:{_all:{mode:'original'},uno:{body:'custom'}},presentationPrefs:{numberDefault:'text',numberGames:{uno:'auto'},bgmThemes:{classic:'qwixx'}}};
+ for(const op of a.operations)newValues[op.key]=op.value;
+ const activated=snapshotFromValues(newValues);eq(planThemeMigration(activated,{gameIds:ids}).status,'already-v2');
+ const rb=prepareThemeRollback(activated);eq(rb.status,'ready');eq(rb.operations,[{store:'settings',key:THEME_PREF_KEY,op:'delete'}]);
+ const later={...newValues,fontPrefs:{_all:{body:'new'}}};eq(prepareThemeRollback(snapshotFromValues(later)).status,'ready');
+ const edited=structuredClone(newValues);edited[THEME_PREF_KEY].default='classic';eq(prepareThemeRollback(snapshotFromValues(edited)).status,'changed-v2');
+ delete newValues[THEME_PREF_KEY];eq(prepareThemeRollback(snapshotFromValues(newValues)).status,'already-legacy');eq(planThemeMigration(snapshotFromValues(newValues),{gameIds:ids}).status,'blocked-backup');
+ const stale=snapshotFromValues({uiKitPrefs:{default:'auto',games:{}}});eq(prepareThemeActivation(p,stale).status,'stale');
+ const tampered=structuredClone(p);tampered.candidate.default='classic';eq(prepareThemeActivation(tampered,s).status,'blocked');
+ const d=resolveDesign(p.candidate,'uno'),records=new Map([[themeKey('mystic','button-normal'),{dataUrl:'data:image/png;base64,AAAA'}],[themeKey('mystery','button-normal'),{dataUrl:'data:image/png;base64,BBBB'}]]);
+ eq(resolveRoleAsset(d,'button-normal',{records}).key,themeKey('mystic','button-normal'));
+}
+for(const existing of [null,{}, {schemaVersion:3},{schemaVersion:1}])eq(planThemeMigration(snapshotFromValues({[THEME_PREF_KEY]:existing}),{gameIds:ids}).status,'blocked-v2');
+for(const ui of [null,[],{default:'bad'},{games:[]},{games:{constructor:'classic'}},{games:{uno:'bad'}}])eq(planThemeMigration(snapshotFromValues({uiKitPrefs:ui}),{gameIds:ids}).status,'blocked-legacy');
+const empty=snapshotFromValues();eq(planThemeMigration(empty,{gameIds:ids}).status,'ready');
+assert.throws(()=>snapshotFromValues({fontPrefs:new Date()}));n++;
+const cyclic={};cyclic.self=cyclic;assert.throws(()=>snapshotFromValues({fontPrefs:cyclic}));n++;
+assert.throws(()=>planThemeMigration({entries:{}},{gameIds:ids}));n++;
+assert.throws(()=>planThemeMigration(empty,{gameIds:[]}));n++;
+const storage=createMemoryStorage();await storage.put('settings','uiKitPrefs',{default:'tactical',games:{uno:'off'}});await storage.put('settings','fontPrefs',{_all:{body:'font1'}});await storage.put('settings','bgm:uno:main',{dataUrl:'data:audio/mp3;base64,AAAA'});await storage.put('portraits','skin:theme-tactical:button-normal',{dataUrl:'data:image/png;base64,AAAA'});await storage.put('records','one',{id:'one'});
+const allBefore=await Promise.all(['settings','portraits','records','campaigns'].map(x=>storage.all(x)));let calls=[];
+const reader={get:async(store,key)=>{calls.push([store,key]);return storage.get(store,key)},put(){throw Error('write forbidden')},del(){throw Error('delete forbidden')}};
+const snap=await readThemeSnapshot(reader);eq(calls,SNAPSHOT_KEYS.map(k=>['settings',k]));const plan=planThemeMigration(snap,{gameIds:ids});eq(prepareThemeActivation(plan,snap).status,'ready');eq(await Promise.all(['settings','portraits','records','campaigns'].map(x=>storage.all(x))),allBefore);
+console.log('theme migration checks passed:',n);

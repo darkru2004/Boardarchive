@@ -1,6 +1,6 @@
 {
- "build": "11e30af002",
- "at": "2026-12-04 11:13",
+ "build": "2c22a43414",
+ "at": "2026-12-04 11:27",
  "files": [
   "./",
   "README.md",
@@ -41,6 +41,7 @@
   "core/stats.js",
   "core/storage.js",
   "core/theme-engine.js",
+  "core/theme-migration.js",
   "core/theme-spec.js",
   "core/ui-kit.js",
   "data/achievements.json",
@@ -142,6 +143,9 @@
   "src/style.css",
   "src/theme-adapter.css",
   "src/theme-adapter.js",
+  "src/theme-host.css",
+  "src/theme-host.js",
+  "src/theme-media-adapter.js",
   "src/ui-builtins.js",
   "src/ui-kit.css",
   "src/ui-kit.js",
@@ -152,6 +156,11 @@
   "theme-lab-v2/adapter.html",
   "theme-lab-v2/adapter.js",
   "theme-lab-v2/index.html",
+  "theme-lab-v2/lab.css",
+  "theme-lab-v2/lab.html",
+  "theme-lab-v2/lab.js",
+  "theme-lab-v2/media.html",
+  "theme-lab-v2/media.js",
   "theme-lab-v2/preview.css",
   "theme-lab-v2/preview.js"
  ]

@@ -1,0 +1,19 @@
+/* Pilot paint only: legacy UI kit owns dimensions, positioning and hitboxes.
+   Never scope over card/board art; no geometry rules or global selectors. */
+[data-ba-theme-v2] [data-te-role]:is([data-te-role^="button-"],[data-te-role^="panel-"],[data-te-role^="bubble-"]):not([data-te-role="panel-screen"]){
+ background-color:var(--te-surface)!important;background-image:none!important;color:var(--te-text)!important;border-color:var(--te-edge)!important;
+}
+[data-ba-theme-v2] [data-te-role="button-primary"]{background-color:var(--te-accent)!important;color:var(--te-ink)!important}
+[data-ba-theme-v2] [data-te-role="button-danger"]{background-color:var(--te-danger)!important;color:var(--te-danger-text)!important}
+[data-ba-theme-v2] [data-te-role="panel-log"]{background-color:var(--te-bg)!important}
+[data-ba-theme-v2] [data-te-role^="bubble-"]{background-color:var(--te-bubble)!important;color:var(--te-bubble-ink)!important}
+[data-ba-theme-v2] [data-te-role^="avatar-"]{border-color:var(--te-edge)!important}
+[data-ba-theme-v2] [data-te-role="avatar-active"]{border-color:var(--te-accent)!important;box-shadow:0 0 0 2px var(--te-accent)!important}
+[data-ba-theme-v2] [data-te-role]:is([data-te-role^="button-"],[data-te-role^="panel-"],[data-te-role^="bubble-"],[data-te-role^="counter-"])[data-te-paint="procedural"]{border-image-source:none!important}
+[data-ba-theme-v2] [data-te-role]:is([data-te-role^="button-"],[data-te-role^="panel-"],[data-te-role^="bubble-"],[data-te-role^="counter-"],[data-te-role="decor-bar"]):not([data-te-role="panel-screen"])[data-te-paint="image"]{border-image-source:var(--te-art)!important;border-image-slice:var(--te-slice) fill!important;border-image-width:var(--te-image-width)!important;border-image-outset:0!important;border-image-repeat:stretch!important;border-color:transparent!important}
+[data-ba-theme-v2] [data-te-role^="bubble-"][data-te-paint="image"][data-te-theme="classic"]{color:#2a2016!important}
+[data-ba-theme-v2] [data-te-role]:is([data-te-role^="avatar-"],[data-te-role^="slot-"],[data-te-role="panel-screen"],[data-te-role="decor-corner"],[data-te-role="decor-badge"])[data-te-paint="procedural"]::after{content:none!important}
+[data-ba-theme-v2] [data-te-role]:is([data-te-role^="avatar-"],[data-te-role^="slot-"],[data-te-role="decor-corner"],[data-te-role="decor-badge"])[data-te-paint="image"]::after{content:""!important;position:absolute;inset:0;pointer-events:none;background:var(--te-art) center/100% 100% no-repeat!important;z-index:2}
+[data-ba-theme-v2] [data-te-role="panel-screen"][data-te-paint="image"]::after{content:""!important;position:absolute;inset:0;pointer-events:none;z-index:2;border:solid transparent var(--te-image-width);border-image:var(--te-art) var(--te-slice)/var(--te-image-width) stretch;box-sizing:border-box}
+[data-ba-theme-v2] [data-te-role^="icon-"][data-te-paint="procedural"]{background-image:none!important;color:inherit!important}
+[data-ba-theme-v2] [data-te-role^="icon-"][data-te-paint="image"]{background-image:var(--te-art)!important;background-position:center;background-size:contain;background-repeat:no-repeat;color:transparent!important}
