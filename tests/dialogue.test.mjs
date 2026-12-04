@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeDialogue, validateDialoguePack, loadDialoguePack } from '../core/dialogue.js';
+import { makeDialogue, validateDialoguePack, loadDialoguePack, createDialogueDisplay } from '../core/dialogue.js';
 import { parseCharacters, makeLookup } from '../core/characters.js';
 const roster=parseCharacters(JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url),'utf8')));
 assert.deepEqual(roster.errors,[]);
@@ -60,4 +60,8 @@ await test('pack loader opt-in and safe offline or invalid fallback',async()=>{l
  assert.deepEqual(await loadDialoguePack({id:'flip7',dialoguePack:true},ids,fetcher),pack);
  assert.equal(await loadDialoguePack({id:'flip7',dialoguePack:true},ids,async()=>{throw Error('offline')}),null);
  assert.equal(await loadDialoguePack({id:'flip7',dialoguePack:true},ids,async()=>({ok:true,json:async()=>({})})),null);});
+await test('high priority protects against immediate normal overwrite',()=>{const {d,tick}=make();assert.ok(d.say(2,'end.win',{eventId:'win'}));assert.equal(d.say(1,'draw.hit',{eventId:'next'}),null);tick(1200);assert.ok(d.say(1,'draw.hit',{eventId:'next'}));});
+await test('backward clock resets cooldown but not already spoken IDs',()=>{let t=9000;const d=makeDialogue({gameId:'flip7',players,lookup,pack,random:()=>0,now:()=>t});assert.ok(d.say(1,'draw.hit',{eventId:1}));t=100;assert.equal(d.say(1,'draw.hit',{eventId:1}),null);assert.ok(d.say(1,'draw.hit',{eventId:2}));});
+await test('session disposal disables both APIs and removes pending display timers',()=>{const {d}=make();let callbacks=[],cancelled=[],changes=[];const display=d.createDisplay({onChange:(...x)=>changes.push(x),setTimer:cb=>(callbacks.push(cb),callbacks.length),clearTimer:id=>cancelled.push(id)});display.show(1,'first');display.show(1,'second');assert.equal(display.get(1),'second');callbacks[0]();assert.equal(display.get(1),'second');callbacks[1]();assert.equal(display.get(1),null);display.show(2,'third');d.dispose();d.dispose();callbacks[2]();assert.equal(display.get(2),null);assert.equal(display.show(1,'late'),false);assert.equal(d.say(1,'end.win'),null);assert.equal(d.legacy(1,'start'),null);assert.deepEqual(changes,[[1,'first'],[1,'second'],[1,null],[2,'third']]);assert.ok(cancelled.includes(3));});
+await test('all registered dialogue packs valid for current roster',()=>{const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games;let total=0;for(const g of games.filter(g=>g.dialoguePack)){const p=JSON.parse(readFileSync(new URL('../data/dialogue/games/'+g.id+'.json',import.meta.url)));assert.deepEqual(validateDialoguePack(p,g.id,ids),[],g.id);total+=Object.keys(p.events).length;}assert.ok(total>0);console.log('registered events',total,'roster',ids.length);});
 console.log('Dialogue v2: '+count+' checks passed');
