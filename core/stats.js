@@ -1,3 +1,4 @@
+import {computeAchievementsV2} from './achievements-v2.js';
 // 통계는 기록(원본)에서 매번 계산한다. 업적 정의·계산식이 바뀌어도 과거 기록은 그대로.
 const humanOf = r => r.players.find(p => p.human);
 // 협력 게임 기록(mode:'coop')은 순위 경쟁이 아니므로 경쟁 통계·업적과 절대 섞지 않는다.
@@ -178,7 +179,10 @@ const TYPES = {
 };
 
 export function computeAchievements(records, defs, ctx = { activeIds: [] }) {
+  const newer=defs.filter(d=>typeof d.type==='string'&&d.type.startsWith('v2-'));
+  const v2=new Map(computeAchievementsV2(records,newer,ctx).map(a=>[a.id,a]));
   return defs.map(def => {
+    if(v2.has(def.id))return v2.get(def.id);
     const base = { group: def.group || '기타' };
     const T = TYPES[def.type];
     if (!T) return { ...base, id: def.id, name: def.name, desc: def.desc, unknownType: true, unlocked: false, progress: 0, target: 0, at: null };
