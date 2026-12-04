@@ -244,3 +244,5 @@ export default {
 - CLASSIC 6단계(노땡스·보난자·차그녀): [UI-CLASSIC-STAGE6.md](UI-CLASSIC-STAGE6.md). 4·5단계 안전 규격 상속, 비공개 정보 및 Shadow DOM 격리 준수.
 
 - CLASSIC 7단계(프라이데이·오니림·더 게임): [UI-CLASSIC-STAGE7.md](UI-CLASSIC-STAGE7.md). 4~6단계 안전 규격 상속, 원본 카드 합성 및 확장 규칙 유지.
+
+- CLASSIC 8단계(프로젝트L·스파로폴리스·오차드·그로브·포리지): [UI-CLASSIC-STAGE8.md](UI-CLASSIC-STAGE8.md). 퍼즐 좌표 및 드래그·주사위 렌더러 보존, Shadow DOM scope API 재사용.
