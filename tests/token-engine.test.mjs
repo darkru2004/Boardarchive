@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mountTokenEngine} from '../src/token-engine.js';
+import {mountTokenEngine,safeArt} from '../src/token-engine.js';
 function runRendererTests(renderer,check){
  const NS='http://www.w3.org/2000/svg';
  class N{
@@ -25,7 +25,7 @@ function runRendererTests(renderer,check){
  const snap=(revision,tokens)=>({revision,zones:[{id:'bank',layout:'vertical'}],tokens});
  check('mount both renderers',e.setView(snap(0,[t,b,mask])).applied&&svg.children.length===1);
  const a=root.children.find(n=>n.attributes['data-token-id']==='a'), h=root.children.find(n=>n.attributes['data-token-id']==='hidden');
- check('fallback and safe URL',a.children[0].children.length===1&&true);
+ check('fallback and safe URL',a.children[0].children.length===1&&renderer.safeArt('javascript:alert(1)',doc)===null);
  check('masked DOM neutral',h.attributes['aria-label']==='비공개 토큰'&&!h.attributes.tabindex);
  const child=a.children[0];e.setView(snap(1,[t,b,mask]));
  check('unchanged keyed node',root.children.includes(a)&&a.children[0]===child);
@@ -40,5 +40,5 @@ function runRendererTests(renderer,check){
  e.setView(snap(4,[{...t,quantity:0}]));check('zero and removal',!root.children.includes(a)&&svg.children.length===0&&a.listeners.size===0);
  e.destroy();e.destroy();check('destroy idempotent',root.children.length===1&&!e.setView(snap(5,[t])).applied);
 }
-runRendererTests({mountTokenEngine},(name,ok)=>assert.ok(ok,name));
+runRendererTests({mountTokenEngine,safeArt},(name,ok)=>assert.ok(ok,name));
 console.log('token renderer fake-DOM checks passed');

@@ -4,8 +4,9 @@
 svg .ba-token{display:inline;isolation:auto}
 .ba-token[role=button]{cursor:pointer}
 .ba-token[role=button]:focus-visible{outline:2px solid #70bcff;outline-offset:2px;border-radius:5px}
-.ba-token-visual{position:relative;display:grid;place-items:center;width:var(--ba-token-size,40px);height:var(--ba-token-size,40px);transform:rotate(var(--ba-token-angle,0deg));pointer-events:none}
-svg .ba-token-visual{display:inline;width:auto;height:auto;transform:none}
+.ba-token-visual{position:relative;display:grid;place-items:center;width:var(--ba-token-size,40px);height:var(--ba-token-size,40px);pointer-events:none}
+svg .ba-token-visual{display:inline;width:auto;height:auto}
+.ba-token-visual:not(g){transform:rotate(var(--ba-token-angle,0deg))}
 .ba-token-fallback,.ba-token-image{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;pointer-events:none}
 svg .ba-token-fallback{position:static;width:auto;height:auto}
 .ba-token-fallback{display:grid;place-items:center;background:var(--ba-token-color,#888);border:1px solid #2228;border-radius:50%;font:700 1em system-ui,sans-serif;text-shadow:0 1px 2px #0009}
