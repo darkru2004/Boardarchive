@@ -9,7 +9,7 @@ try:
     time.sleep(1)
     with sync_playwright() as pw:
         br=pw.chromium.launch(executable_path="/usr/bin/google-chrome",headless=True,args=["--no-sandbox"])
-        for gid in ("orchard","grove","forage","mint-delivery"):
+        for gid in ("orchard","grove","forage","mint-delivery","bohnanza"):
             ctx=br.new_context(viewport={"width":390,"height":844})
             ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"),lambda r:r.fulfill(status=200,body="",content_type="text/css"))
             page=ctx.new_page(); errors=[]
@@ -25,6 +25,13 @@ try:
                     frame.locator("#menu button[onclick='start()']").click()
                     frame.locator("#board svg").wait_for()
                     assert "ROUND" in frame.locator("#status").inner_text()
+                elif gid=="bohnanza":
+                    page.locator("#mine .panel[data-seat=0]").wait_for()
+                    assert page.locator("#bots .panel[data-seat]").count()>=2
+                    first=page.locator("#mine .hand .bean").count()
+                    page.locator("#mine button[data-click^=plant]:enabled").first.click()
+                    assert page.locator("#mine .hand .bean").count()==first-1
+                    assert "턴" in page.locator("#status").inner_text()
                 else:
                     page.locator(".harvest-ui #progress").wait_for()
                     assert "1/9" in page.locator(".harvest-ui #progress").inner_text()

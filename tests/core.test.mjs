@@ -349,12 +349,15 @@ await test('게임 모듈 규격', 'games/index.json의 모든 게임 파일이 
     const imported = await import(`../games/${g.file}`), m = imported.default;
     // Existing independent engines use their own rule API, not the turn-runner interface.
     // Their dedicated harvest tests and browser mount checks run separately in CI.
-    if (['orchard','grove','forage','mint-delivery'].includes(g.id)) {
+    if (['orchard','grove','forage','mint-delivery','bohnanza'].includes(g.id)) {
       assert(m?.meta && typeof m.mount==='function', `${g.id}: mount/meta missing`);
       for(const f of ['id','name','version']) eq(m.meta[f],g[f]);
       eq(m.meta.players,g.players);
       assert(!g.net, `${g.id}: independent engine must not advertise network support`);
-      if(g.id!=='mint-delivery'){
+      if(g.id==='bohnanza'){
+        const rules=imported.createBohnanzaRules();for(const k of ['start','apply','assertState','view','legalFields'])assert(typeof rules[k]==='function',`${g.id}: rules.${k} missing`);
+        assert(rules.assertState(rules.start({count:3,seed:7})));assert(existsSync(join(ROOT,'tests','bohnanza.test.mjs')),'Bohnanza rule tests missing');
+      }else if(g.id!=='mint-delivery'){
         for(const k of ['start','moves','score','total','breakdown'])assert(typeof imported.rules?.[k]==='function',`${g.id}: rules.${k} missing`);
         assert(typeof imported.makeResult==='function',`${g.id}: result adapter missing`);
         assert(existsSync(join(ROOT,'tests',`${g.id}.test.mjs`)),`${g.id}: dedicated rule tests missing`);

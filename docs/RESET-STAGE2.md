@@ -86,3 +86,9 @@ Six targeted tests executed against actual module bodies in V8 (ESM imports adap
 
 ### Second browser iteration
 - Run 47276234954 browser: first No Thanks game and record completed; independent-engine smoke passed all 4. Legacy harness stopped at missing /tmp PNG; outdated achievement 2.0 DOM and hard-coded roster 17 vs actual 20. Generate self-contained valid PNG fixtures, select achieved filter for first-game, verify all registry achievement IDs/group count, exact roster IDs and locate installed TTF. No production code change in this iteration; latest native job not yet complete. Continue actual browser failures, do not claim green.
+
+### Third repair iteration (run 47276544353)
+- Node 127/128; only bohnanza mount-only contract failed. Lift its unchanged rules factory out of mount, reuse it in UI; add actual independent rules tests (12 seeded complete games, 4321 actions, replay, trades, card conservation, JSON, private views verified in V8). Browser smoke extended to Bohnanza.
+- Browser reached Sprawlopolis, then stopped; prior independent smoke 4/4 passed. Found actual event-routing defect: root data-view attribute matched closest('[data-view]') for every click; restrict to view buttons. Save selected mode at begin. Browser drag test uses current visible preview selector and zero mouse lift; retains real pointer gesture, cancellation, resume and complete games. Current registry supplies recorded versions.
+- Kingdomino portrait board height cap 414px/48dvh; SVG height bounded. Splendor compact portrait spacing/card sizing without removing content. These UI fixes require actual browser verification and do not certify all phone sizes or device performance.
+- Full native and browser CI rerun mandatory; final build hash pending. No main merge.

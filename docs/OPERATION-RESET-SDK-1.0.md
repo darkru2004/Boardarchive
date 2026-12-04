@@ -34,3 +34,6 @@ Updated 2026-12-04. This is the integrated master plan, not a release certificat
 - Remaining: inspect latest CI jobs/logs (do not assume success), repair actual failures without disabling checks, regenerate final precache from CI (after all runtime changes), verify exact current head, merge only when appropriate; then stage 3. Physical/live-server validation pending.
 - Status log: docs/RESET-STAGE2.md. Keep permanent IDs append-only, save schema stable; separate full engine and independent-engine tests. No claim of exhaustive play from mount smoke.
 - Completion notifications via existing task; task reports CI only, does not patch or merge.
+
+## Latest checkpoint
+CI 47276544353: unit 127/128, browser failed at Sprawlopolis, independent smoke 4/4. Third repair: actual Bohnanza rule factory and dedicated rule tests, Sprawlopolis click routing/mode save, compact Kingdomino/Splendor portrait CSS, modern browser selectors and registry versions. Rerun full checks; no merge until verified. Native/physical distinction maintained.

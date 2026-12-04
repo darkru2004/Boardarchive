@@ -6,7 +6,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8123
 GAMES = json.load(open(os.path.join(ROOT, 'games', 'index.json'), encoding='utf-8'))['games']
 GAMES_N = len(GAMES)
-NT_VERSION = next(g['version'] for g in GAMES if g['id'] == 'nothanks')
+GAME_VERSIONS = {g['id']:g['version'] for g in GAMES}
+NT_VERSION = GAME_VERSIONS['nothanks']
 CHARACTERS = json.load(open(os.path.join(ROOT, 'data', 'characters.json'), encoding='utf-8'))['characters']
 ACHIEVEMENTS = json.load(open(os.path.join(ROOT, 'data', 'achievements.json'), encoding='utf-8'))['achievements']
 # Generate actual valid PNGs locally; CI must never depend on manual /tmp uploads.
@@ -42,7 +43,7 @@ def check(group, name, fn):
     try: fn(); results.append((group, name, True, ""))
     except Exception as e:
         results.append((group, name, False, str(e)[:300]))
-        if os.environ.get("BT_DEBUG"): print("FAIL", group, name, str(e)[:300], flush=True)
+        if os.environ.get("BT_DEBUG"): print("FAIL", group, name, str(e)[:1800], flush=True)
 
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
@@ -319,7 +320,7 @@ try:
                 p2.wait_for_timeout(15)
         check("러브레터", "실제 화면을 눌러 2인 한 판을 끝까지 플레이하면 결과 화면이 나온다", play_ll)
         rec3 = p2.evaluate("window.__ba.storage.all('records').then(a => a.map(x => x.value).find(v => v.gameId === 'loveletter'))")
-        check("러브레터", "기록에 러브레터·버전 1.2.0·2명이 저장된다", lambda: (None if rec3 and rec3["gameVersion"] == "1.2.0" and len(rec3["players"]) == 2 else (_ for _ in ()).throw(AssertionError(str(rec3)[:200]))))
+        check("러브레터", "기록에 러브레터·현재 버전·2명이 저장된다", lambda: (None if rec3 and rec3["gameVersion"] == GAME_VERSIONS["loveletter"] and len(rec3["players"]) == 2 else (_ for _ in ()).throw(AssertionError(str(rec3)[:200]))))
         p2.click("text=홈으로"); p2.wait_for_selector(".gcard[data-id=loveletter]")
         check("러브레터", "게임에서 나오면 러브레터 전용 스타일이 남지 않는다", lambda: (None if p2.evaluate("![...document.querySelectorAll('style')].some(s => s.textContent.includes('.g-ll'))") else (_ for _ in ()).throw(AssertionError("스타일이 남음"))))
         # ---------- 킹도미노: 규칙 선택 → 실제 화면에서 4인 한 판 끝까지 ----------
@@ -355,7 +356,7 @@ try:
         p2.screenshot(path=f"{SHOTS}/12-kingdomino-final.png")
         p2.click(".g-kd .kd-finish"); p2.wait_for_selector(".modal .rank-row")
         rec4 = p2.evaluate("window.__ba.storage.all('records').then(a => a.map(x => x.value).find(v => v.gameId === 'kingdomino'))")
-        check("킹도미노", "기록에 킹도미노·버전 1.1.0·4명이 저장된다", lambda: (None if rec4 and rec4["gameVersion"] == "1.1.0" and len(rec4["players"]) == 4 else (_ for _ in ()).throw(AssertionError(str(rec4)[:200]))))
+        check("킹도미노", "기록에 킹도미노·현재 버전·4명이 저장된다", lambda: (None if rec4 and rec4["gameVersion"] == GAME_VERSIONS["kingdomino"] and len(rec4["players"]) == 4 else (_ for _ in ()).throw(AssertionError(str(rec4)[:200]))))
         p2.click("text=홈으로"); p2.wait_for_selector(".gcard[data-id=kingdomino]")
         check("킹도미노", "게임에서 나오면 킹도미노 전용 스타일이 남지 않는다", lambda: (None if p2.evaluate("![...document.querySelectorAll('style')].some(s => s.textContent.includes('.g-kd'))") else (_ for _ in ()).throw(AssertionError("스타일이 남음"))))
         # ---------- 스플렌더: 폰 한 화면 · 이어하기 · 4인 한 판 끝까지 ----------
@@ -397,7 +398,7 @@ try:
         p2.click(".g-splendor [data-a=finish]"); p2.wait_for_selector(".modal .rank-row")
         rec5 = p2.evaluate("window.__ba.storage.all('records').then(a => a.map(x => x.value).find(v => v.gameId === 'splendor'))")
         left = p2.evaluate("window.__ba.storage.all('campaigns').then(a => a.filter(x => x.key.startsWith('splendor:')).length)")
-        check("스플렌더", "기록에 스플렌더·버전 1.0.0·4명이 저장되고, 이어하기 저장은 지워진다", lambda: (None if rec5 and rec5["gameVersion"] == "1.0.0" and len(rec5["players"]) == 4 and left == 0 else (_ for _ in ()).throw(AssertionError(str(rec5)[:200] + f" 남은 저장 {left}"))))
+        check("스플렌더", "기록에 스플렌더·현재 버전·4명이 저장되고, 이어하기 저장은 지워진다", lambda: (None if rec5 and rec5["gameVersion"] == GAME_VERSIONS["splendor"] and len(rec5["players"]) == 4 and left == 0 else (_ for _ in ()).throw(AssertionError(str(rec5)[:200] + f" 남은 저장 {left}"))))
         p2.click("text=홈으로"); p2.wait_for_selector(".gcard[data-id=splendor]")
         # ---------- 스플렌더: 스킨(점수·비용이 그림에 들어 있는 그림 세트) ----------
         TINY = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAEklEQVR4nGNgGAWjYBSMAhgAAAgAAAHqYDa2AAAAAElFTkSuQmCC"
@@ -465,7 +466,7 @@ try:
         p2.click(".g-regicide [data-a=finish]"); p2.wait_for_selector(".modal")
         rec6 = p2.evaluate("window.__ba.storage.all('records').then(a => a.map(x => x.value).find(v => v.gameId === 'regicide'))")
         left2 = p2.evaluate("window.__ba.storage.all('campaigns').then(a => a.filter(x => x.key.startsWith('regicide:')).length)")
-        check("레지사이드", "기록에 레지사이드·버전 1.0.0·4명이 협력 기록(승/패, 모두 같은 순위)으로 저장되고, 이어하기 저장은 지워진다", lambda: (None if rec6 and rec6["gameVersion"] == "1.0.0" and rec6.get("mode") == "coop" and rec6.get("outcome") in ("win", "lose") and len(rec6["players"]) == 4 and len({p["rank"] for p in rec6["players"]}) == 1 and left2 == 0 else (_ for _ in ()).throw(AssertionError(str(rec6)[:240] + f" 남은 저장 {left2}"))))
+        check("레지사이드", "기록에 레지사이드·현재 버전·4명이 협력 기록(승/패, 모두 같은 순위)으로 저장되고, 이어하기 저장은 지워진다", lambda: (None if rec6 and rec6["gameVersion"] == GAME_VERSIONS["regicide"] and rec6.get("mode") == "coop" and rec6.get("outcome") in ("win", "lose") and len(rec6["players"]) == 4 and len({p["rank"] for p in rec6["players"]}) == 1 and left2 == 0 else (_ for _ in ()).throw(AssertionError(str(rec6)[:240] + f" 남은 저장 {left2}"))))
         p2.click("text=홈으로"); p2.wait_for_selector(".gcard[data-id=regicide]")
         check("레지사이드", "게임에서 나오면 레지사이드 전용 스타일이 남지 않는다", lambda: (None if p2.evaluate("![...document.querySelectorAll('style')].some(s => s.textContent.includes('.g-regicide'))") else (_ for _ in ()).throw(AssertionError("스타일이 남음"))))
         def rg_two():
@@ -500,8 +501,9 @@ try:
                 if p2.locator(".g-sprawlopolis .sr-dock.mine").count() and p2.locator(".g-sprawlopolis .sr-hand .sr-card.live").count(): sr_turn()
                 p2.wait_for_timeout(15)
         def sr_drag_turn():
-            """손패 카드를 마우스로 끌어 도시 위(놓을 수 있는 칸)에서 놓는다. 손가락(마우스) 위로 카드가 떠 있도록 LIFT(38px)만큼 아래를 가리킨다."""
+            """손패 카드를 마우스로 끌어 도시 위(놓을 수 있는 칸)에서 놓는다. 마우스는 실제 좌표, 터치는 별도 38px 오프셋을 사용한다."""
             card = p2.locator(".g-sprawlopolis .sr-hand .sr-card.live").first
+            card.scroll_into_view_if_needed()
             b = card.bounding_box(); x0, y0 = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
             p2.mouse.move(x0, y0); p2.mouse.down(); p2.mouse.move(x0, y0 - 40, steps=4)
             assert p2.locator(".g-sprawlopolis .sr-drag").count() == 1, "끌 때 손가락 위로 떠오르는 카드가 없음"
@@ -510,16 +512,18 @@ try:
             # 표시된 칸은 카드가 덮을 수 있는 칸 전체라서, 그중 하나라도 붙을 자리(미리보기)가 나오면 된다
             ok = False
             for pt in pts[::max(1, len(pts) // 12)][:14] + pts[-3:]:
-                p2.mouse.move(pt[0], pt[1] + 38, steps=6)
-                if p2.locator(".g-sprawlopolis .sr-ghost").count() == 1: ok = True; break
-            assert ok, "도시 위에서 놓을 자리 미리보기가 없음"
+                p2.mouse.move(pt[0], pt[1], steps=6)
+                p2.wait_for_timeout(40)
+                if p2.locator('.g-sprawlopolis .sr-preview[visibility="visible"]').count() == 1: ok = True; break
             p2.mouse.up()
+            assert ok, "도시 위에서 놓을 자리 미리보기가 없음"
         def sr_drag_cancel():
             n0 = p2.inner_text(".g-sprawlopolis .sr-prog b")
             card = p2.locator(".g-sprawlopolis .sr-hand .sr-card.live").first
+            card.scroll_into_view_if_needed()
             b = card.bounding_box(); x0, y0 = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
             p2.mouse.move(x0, y0); p2.mouse.down(); p2.mouse.move(x0 + 5, 4, steps=8); p2.mouse.up()
-            p2.wait_for_timeout(200)
+            p2.wait_for_timeout(400)
             assert p2.inner_text(".g-sprawlopolis .sr-prog b") == n0, "도시 밖에서 놓았는데 카드가 놓임"
             assert p2.locator(".g-sprawlopolis .sr-drag").count() == 0, "끌던 카드 그림이 남음"
             assert p2.locator(".g-sprawlopolis .sr-hand .sr-card").count() == 3, "손패가 줄었음"
@@ -528,6 +532,7 @@ try:
             assert p2.locator(".g-sprawlopolis .sr-mate").count() == 2, "동료 2명 패널"
             assert p2.locator(".g-sprawlopolis .sr-goal").count() == 3, "점수 조건 카드 3장"
             p2.click(".g-sprawlopolis [data-mode=easy]"); p2.click(".g-sprawlopolis [data-a=begin]")
+            p2.wait_for_selector(".g-sprawlopolis .sr-ov",state="hidden")
             assert "쉬움" in p2.inner_text(".g-sprawlopolis .sr-top"), "난이도 선택이 반영되지 않음"
             m = p2.evaluate("({v: document.documentElement.scrollWidth > innerWidth + 1, board: !!document.querySelector('.g-sprawlopolis .sr-bsvg'), cells: document.querySelectorAll('.g-sprawlopolis .sr-bsvg rect').length})")
             assert not m["v"] and m["board"] and m["cells"] >= 4, "화면 구성 " + str(m)
@@ -567,7 +572,7 @@ try:
         p2.click(".g-sprawlopolis [data-a=finish]"); p2.wait_for_selector(".modal")
         rec7 = p2.evaluate("window.__ba.storage.all('records').then(a => a.map(x => x.value).find(v => v.gameId === 'sprawlopolis'))")
         left3 = p2.evaluate("window.__ba.storage.all('campaigns').then(a => a.filter(x => x.key.startsWith('sprawlopolis:')).length)")
-        check("스프롤로폴리스", "협력 기록(mode coop · 3명 · 버전 2.0.0)이 저장되고 이어하기 저장은 지워진다", lambda: (None if rec7 and rec7["mode"] == "coop" and rec7["gameVersion"] == "2.0.0" and len(rec7["players"]) == 3 and rec7["outcome"] in ("win", "lose") and left3 == 0 else (_ for _ in ()).throw(AssertionError(str(rec7)[:220] + f" 남은 저장 {left3}"))))
+        check("스프롤로폴리스", "협력 기록(mode coop · 3명 · 현재 버전)이 저장되고 이어하기 저장은 지워진다", lambda: (None if rec7 and rec7["mode"] == "coop" and rec7["gameVersion"] == GAME_VERSIONS["sprawlopolis"] and len(rec7["players"]) == 3 and rec7["outcome"] in ("win", "lose") and left3 == 0 else (_ for _ in ()).throw(AssertionError(str(rec7)[:220] + f" 남은 저장 {left3}"))))
         p2.click("text=홈으로"); p2.wait_for_selector(".gcard[data-id=sprawlopolis]")
         check("스프롤로폴리스", "게임에서 나오면 스프롤로폴리스 전용 스타일이 남지 않는다", lambda: (None if p2.evaluate("![...document.querySelectorAll('style')].some(s => s.textContent.includes('.g-sprawlopolis'))") else (_ for _ in ()).throw(AssertionError("스타일이 남음"))))
         def sr_solo():
