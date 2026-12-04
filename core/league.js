@@ -19,7 +19,7 @@ export function cupFixture(season,round){
  return {rule:CUP_RULE,season,round,gameId,count,seats};
 }
 export const cupSlot=tag=>'cup:'+tag.season+':'+tag.round;
-const sameSeats=(a,b)=>Array.isArray(a)&&a.length===b.length&&b.every(p=>a.some(q=>q.seat===p.seat&&!!q.human===p.human&&!q.remote&&q.characterId===p.characterId));
+const sameSeats=(a,b)=>Array.isArray(a)&&a.length===b.length&&b.every(p=>a.some(q=>q&&q.seat===p.seat&&!!q.human===p.human&&!q.remote&&q.characterId===p.characterId));
 export function cupTagValid(tag,gameId,seats){
  const f=tag?.rule===CUP_RULE?cupFixture(tag.season,tag.round):null;
  return !!f&&f.gameId===gameId&&sameSeats(seats,f.seats);
