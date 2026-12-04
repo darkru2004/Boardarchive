@@ -81,7 +81,7 @@ export function createLayout({root,gameId="",preset="board",preferredOrientation
  function setPreferences(partial={}){
   if(dead)return;const next=validPrefs({...prefs,...partial,panels:{...prefs.panels,...partial.panels}});
   if(JSON.stringify(next)===JSON.stringify(prefs))return;prefs=next;generation++;
-  try{onPreferenceChange({...prefs,panels:{...prefs.panels}})}catch(e){report(e)}schedule("preferences");
+  try{onPreferenceChange({...prefs,panels:{...prefs.panels}}, {...partial,...(partial.panels?{panels:{...partial.panels}}:{})})}catch(e){report(e)}schedule("preferences");
  }
  function setPanelState(id,state){if(dead)return false;if(!specs.has(id))throw new TypeError("unknown panel: "+id);if(!["auto","expanded","collapsed"].includes(state))throw new TypeError("invalid panel state");if(state==="collapsed"&&!specs.get(id).collapsible)return false;setPreferences({panels:{[id]:state}});return true;}
  function unregister(id,n){
@@ -107,6 +107,7 @@ export function createLayout({root,gameId="",preset="board",preferredOrientation
    if(!width||!height)return null;
    return Object.freeze({x:r.left+el.clientLeft+left,y:r.top+el.clientTop+top,width,height});
   },
+  getPreferences:()=>Object.freeze({...prefs,panels:Object.freeze({...prefs.panels})}),
   getSnapshot:()=>snapshot,
   subscribe(fn){if(typeof fn!=="function")throw new TypeError("subscriber required");if(dead)return ()=>{};listeners.add(fn);return ()=>listeners.delete(fn);},
   setPreferences,setPanelState,refresh(){if(dead)return;vp.refresh();schedule("refresh");},
