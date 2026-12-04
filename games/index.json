@@ -6221,7 +6221,7 @@
       "id": "ohanami",
       "file": "ohanami.js",
       "name": "오하나미",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -6285,6 +6285,14 @@
             "w": 1536,
             "h": 512,
             "max": 1
+          },
+          {
+            "id": "digit",
+            "label": "오하나미 전용 숫자 (0~9 순서)",
+            "w": 144,
+            "h": 180,
+            "max": 10,
+            "hint": "투명 PNG. 카드 번호에만 사용. 10장 모두 등록 시 적용."
           }
         ]
       },
