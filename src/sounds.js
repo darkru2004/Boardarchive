@@ -37,6 +37,7 @@ export async function loadScope(app,scope){
  });
 }
 export const forget=scope=>decodedScopes.forget(scope);
+export function clearSoundCache(){decodedScopes.clear();S.voice?.stop?.();}
 const entryOf = (scope, id) => (scope && S.bufs.get(scope) && S.bufs.get(scope).get(id)) || (S.bufs.get('all') && S.bufs.get('all').get(id)) || null;
 const pickIdx = e => { let i = 0; if (e.bufs.length > 1) do i = Math.floor(Math.random() * e.bufs.length); while (i === e.last); e.last = i; return i; };
 

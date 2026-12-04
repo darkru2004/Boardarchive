@@ -2,10 +2,13 @@
 import { getFont, loadPrefs, ALBUM_ID, isSafeFont, autoFontEnabled, fontCandidates, FONT_ALL } from '../core/fonts.js';
 import { themeFor } from './number-kit.js';
 const loaded=new Map();
+let fontEpoch=0;
+export function clearFontFaces(){fontEpoch++;for(const id of [...loaded.keys()])forgetFace(id);}
 export function forgetFace(id){const e=loaded.get(id);loaded.delete(id);if(e?.face)globalThis.document?.fonts?.delete(e.face)}
 export async function ensureFace(app,id){
  try{
-  const f=await getFont(app.storage,id);
+  const epoch=fontEpoch,f=await getFont(app.storage,id);
+  if(epoch!==fontEpoch)return null;
   if(!f||!isSafeFont(f.dataUrl)){forgetFace(id);return null}
   const prev=loaded.get(id);if(prev?.source===f.dataUrl)return await prev.promise;
   forgetFace(id);const entry={source:f.dataUrl,face:null,promise:null};loaded.set(id,entry);

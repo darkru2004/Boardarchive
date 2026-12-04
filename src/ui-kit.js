@@ -144,6 +144,7 @@ export function createUiKit(app,gameId,root,options={}){
  const state=scope(), shadowScopes=new Map(), modalScopes=new Set();
  let disposed=false;
  const attachShadowScope=(shadow,element)=>{
+   if(disposed)return ()=>{};
    if(!shadow||!element||element.getRootNode()!==shadow)throw Error('invalid shadow UI scope');
    if(shadowScopes.has(element))return shadowScopes.get(element).dispose;
    const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./ui-kit.css',import.meta.url).href;shadow.append(link);

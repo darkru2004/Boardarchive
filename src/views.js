@@ -9,11 +9,12 @@ import { activeOnly } from '../core/characters.js';
 import { openArtManager } from './art.js';
 import { skinCard } from './skin.js';
 import { listFonts, saveFont, deleteFont, loadPrefs, savePref, isSafeFont, ALBUM_ID, FONT_MAX_BYTES, FONT_EXT, FONT_ALL, fontThemeScope, autoFontEnabled, saveFontMode } from '../core/fonts.js';
-import { applyAlbumFonts, forgetFace, applyFonts, FONT_PROFILES, fontThemeFor, fontScopeTheme } from './fontkit.js';
-import { soundCard, soundPackCard, runAssetImport } from './sounds.js';
+import { applyAlbumFonts, forgetFace, clearFontFaces, applyFonts, FONT_PROFILES, fontThemeFor, fontScopeTheme } from './fontkit.js';
+import { soundCard, soundPackCard, runAssetImport, clearSoundCache } from './sounds.js';
 import { assetCard } from './assets.js';
 import {presentationCard,optionsOverview,themeMusicCard} from './options.js';
 import {assetInventory,loadPresentationPrefs} from '../core/presentation-options.js';
+import {loadUiKitPrefs} from './ui-kit.js';
 export { recordsView, gameRecordsView } from './recviews.js';
 import { launchGame, achCtx, AUTO_SLOT } from './host.js';
 import { canResume } from '../core/compat.js';
@@ -375,7 +376,7 @@ export async function settingsView(app, root) {
   async function doImport(obj, mode) {
     try {
       const s = await importBackup(app.storage, obj, { mode });
-      await app.loadPortraits();
+      await app.loadPortraits();await loadUiKitPrefs(app);await loadPresentationPrefs(app);await applyAlbumFonts(app);
       toast(`가져오기 완료: 기록 +${s.records.added} (중복 ${s.records.skipped}, 오류 ${s.records.invalid}), 초상화 +${s.portraits.added + s.portraits.updated}`);
       app.render();
     } catch (err) { importBox.replaceChildren(h('div', { class: 'paper taped', style: 'margin-top:14px' }, '가져오기 실패: ' + err.message)); }
@@ -485,7 +486,7 @@ export async function settingsView(app, root) {
       const b = ev.currentTarget;
       if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '정말 삭제합니다. 한 번 더 누르세요'; return; }
       for (const s of ['records', 'portraits', 'campaigns', 'settings']) await app.storage.clear(s);
-      await app.loadPortraits();await loadPresentationPrefs(app);await applyAlbumFonts(app);toast('모두 삭제했어요'); app.render();
+      clearSoundCache();clearFontFaces();await app.loadPortraits();await loadUiKitPrefs(app);await loadPresentationPrefs(app);await applyAlbumFonts(app);toast('모두 삭제했어요'); app.render();
     } }, '모두 삭제')));
   showTab(curTab);
 }

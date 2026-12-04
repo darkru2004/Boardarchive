@@ -242,5 +242,6 @@ export function createSoundScopeCache(limit=3){
   }).finally(()=>{if(valid())pending.delete(scope)});
   pending.set(scope,job);return job;
  }
- return {entries,load,forget};
+ const clear=()=>{entries.clear();pending.clear()};
+ return {entries,load,forget,clear};
 }

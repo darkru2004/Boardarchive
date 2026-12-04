@@ -119,7 +119,8 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
 
   const bgm = makeBgm(app, entry.id);
   loadScope(app, entry.id).catch(() => {});   // 이 게임의 소리 파일을 미리 풀어 둔다(공용은 앱 시작 때 풀어 둠)
-  const leave = () => { if(leaving)return;leaving=true;finished=true;stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); return app.goHome(); };
+  const cleanup = () => { if(leaving)return;leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
+  const leave=()=>{cleanup();return app.goHome()};
 
   let strings = {}; try { strings = await loadText(app.storage, entry.id); } catch { /* 없으면 대체 문장 */ }
   const dialoguePack = await loadDialoguePack(entry, app.characters.map(c => c.id));
@@ -159,10 +160,12 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
       if(cup)rec.clubCup={rule:cup.rule,season:cup.season,round:cup.round};
       await saveRecord(app.storage, rec);
       const fresh = await unlockNew(app);
+      if(leaving)return;
       { const me = rec.players.find(p => p.human), won = rec.mode === 'coop' ? rec.outcome === 'win' : !!me && me.rank === 1; bgm.play(won ? 'win' : 'lose').catch(() => {}); }   // 승리·패배 곡이 있으면 한 번 들려준다(없으면 BGM 그대로)
       showResult(app, entry, seats, rec, fresh, { again: async () => { await leave(); if(cup)location.hash='#/records/club-league';else app.startSetup(entry, seats.length); }, home: leave });
     }
   };
+  app.activeGameCleanup?.();app.activeGameCleanup=cleanup;
   app.view.replaceChildren(root);
   document.body.classList.add('playing');
   if (entry.wide) document.body.classList.add('wide');            // games/index.json의 wide:true — 앱 폭 제한(600px)을 풀고 화면 전체를 쓴다
@@ -179,10 +182,11 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   }
   applySkins(app, entry.id, gameRoot);   // 사용자 UI 틀(없으면 기본)
   await applyFonts(app, entry.id, gameRoot);   // 사용자가 고른 폰트(없으면 기본)
+  if(leaving||app.activeGameCleanup!==cleanup)return;
   ctx.ui = createUiKit(app, entry.id, gameRoot);
   ctx.numbers = numbers = createNumberKit(app, entry.id);
   ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
-  try { instance = mod.mount(gameRoot, ctx); } catch (error) { leaving=true;finished=true;stopReconnect();bgm.destroy();netHost?.close('mount-failed');if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close()}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
+  try { instance = mod.mount(gameRoot, ctx); } catch (error) { leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;stopReconnect();bgm.destroy();netHost?.close('mount-failed');if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close()}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has && !entry.immersive) { bgmBtn.hidden = false; bgmBtn.textContent = bgmPrefs.on ? '♪ 켜짐' : '♪ 꺼짐'; } }).catch(() => {});
   if(!mod.meta.managesBgm) bgm.play('main').catch(() => {});   // 'main' 칸에 파일이 있을 때만 반복 재생
 }
@@ -219,7 +223,8 @@ export async function launchGuestGame(app, entry, session, link = null) {
   const players = guestPlayers(session.start);
   const root = h('div', {}), gameRoot = h('div', {});
   let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null, numbers=null, numberMotion=null;
-  const leave = () => { if(done)return;done = true;reconnectCtl?.abort();guestMenu?.remove(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); return app.goHome(); };
+  const cleanup = () => { if(done)return;done = true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.remove(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
+  const leave=()=>{cleanup();return app.goHome()};
   const exitBtn = h('button', { class: 'btn small', onclick: () => {
     if (!confirmExit) { confirmExit = true; exitBtn.textContent = '정말 나갈까요?'; setTimeout(() => { confirmExit = false; exitBtn.textContent = '나가기'; }, 3000); return; }
     leave();
@@ -231,7 +236,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
     avatar: (seat, size) => trackedAvatar(app,players,seat,size),
     art: group => artList(app, entry.id, group),
     artAt: group => artSlots(app, entry.id, group),
-    onFinish: result => showGuestResult(app, entry, players, result, leave)
+    onFinish: result => {if(!done)showGuestResult(app, entry, players, result, leave)}
   });
   ctx.immersive = !!entry.immersive;
   session.on('takeover',info=>{if(done)return;applyGuestTakeover(players,info);refreshPortraits(app,players,gameRoot,info.seat);toast((info.originalName||'손님')+' 연결 끊김 · '+info.name+' 대타 참전');});
@@ -254,7 +259,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
         ctl.signal.addEventListener('abort',abort,{once:true});if(ctl.signal.aborted)abort();else check();
       });
       if(done||ctl.signal.aborted)throw Error('취소했어요.');
-      done=true;session.close('reconnect');try{link?.close();}catch{}try{instance?.destroy?.();}finally{disposePresentation(ctx);guestMenu?.remove();}
+      done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;session.close('reconnect');try{link?.close();}catch{}try{instance?.destroy?.();}finally{disposePresentation(ctx);guestMenu?.remove();}
       document.body.classList.remove('playing','wide','immersive');
       await launchGuestGame(app,entry,fresh,newLink);
       toast('원래 좌석으로 복귀했어요.');
@@ -266,6 +271,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
   if(session.lost)showLost('closed');
   session.on('end', () => { ctx._ended = true;reconnectBtn.hidden=true;reconnectCtl?.abort(); });
   loadScope(app, entry.id).catch(() => {});
+  app.activeGameCleanup?.();app.activeGameCleanup=cleanup;
   app.view.replaceChildren(root);
   document.body.classList.add('playing');
   if (entry.wide) document.body.classList.add('wide');
@@ -277,10 +283,11 @@ export async function launchGuestGame(app, entry, session, link = null) {
   }
   applySkins(app, entry.id, gameRoot);
   await applyFonts(app, entry.id, gameRoot);
+  if(done||app.activeGameCleanup!==cleanup)return;
   ctx.ui = createUiKit(app, entry.id, gameRoot);
   ctx.numbers = numbers = createNumberKit(app, entry.id);
   ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
-  try { instance = mod.mount(gameRoot, ctx); } catch (error) { done=true;reconnectCtl?.abort();guestMenu?.remove();try{session.close('mount-failed')}catch{}try{link?.close()}catch{}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
+  try { instance = mod.mount(gameRoot, ctx); } catch (error) { done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.remove();try{session.close('mount-failed')}catch{}try{link?.close()}catch{}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   return instance;
 }
 

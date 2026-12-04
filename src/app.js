@@ -52,6 +52,8 @@ const app = {
     setupPanel(app, entry, count, holder);
   },
   async render() {
+    try{app.activeGameCleanup?.()}catch(error){console.warn('Game cleanup failed',error)}
+    app.activeGameCleanup=null;
     const root = h('div', {class:'archive-shell'});
     document.body.classList.remove('playing', 'wide', 'immersive');
     document.querySelectorAll('.gmenu').forEach(e => e.remove());

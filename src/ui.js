@@ -36,7 +36,8 @@ export function toast(msg) {
 
 export function modal(content, { onClose } = {}) {
   const m = h('div', { class: 'modal', onclick: e => { if (e.target === m) close(); } }, h('div', { class: 'sheetm' }, content));
-  const close = () => { m.remove(); if (onClose) onClose(); };
+  let closed=false;
+  const close = () => { if(closed)return;closed=true;m.remove();if(onClose)onClose(); };
   document.body.append(m);
   return { close, el: m };
 }
