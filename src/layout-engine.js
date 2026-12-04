@@ -1,10 +1,13 @@
 // Stage 04: opt-in root lifecycle. Existing game/host untouched.
 import {normalizeZone,planPanels} from '../core/layout-panel-plan.js';
 import {createViewport} from './layout-viewport.js';
+import {resolveLayoutPreset,applyPresetZones} from './layout-presets.js';
 export function createLayout({root,gameId="",preset="board",preferredOrientation="auto",zones={},preferences={},onPreferenceChange=()=>{},onError=()=>{},profile={},viewport,viewportRoot=root,viewportOptions={}}={}){
  if(!root?.style||!root.ownerDocument)throw new TypeError("layout root required");
  const doc=root.ownerDocument,win=doc.defaultView,report=e=>{try{onError(e)}catch{}};
- const specs=new Map(Object.entries(zones).map(([id,s])=>[id,normalizeZone(id,s)])),nodes=new Map(),listeners=new Set(),rootUndo=new Map();
+ resolveLayoutPreset(preset,"portrait",profile);
+ const declared=(id,s)=>{normalizeZone(id,s);return Object.freeze({...s});};
+ const specs=new Map(Object.entries(zones).map(([id,s])=>[id,declared(id,s)])),nodes=new Map(),listeners=new Set(),rootUndo=new Map();
  let dead=false,pending=null,snapshot=null,reason="mount",serial=0,generation=0,applied=-1,revision=0;
  const validPrefs=p=>{
   const density=p.density??"auto",orientation=p.preferredOrientation??preferredOrientation,panels=Object.create(null);
@@ -50,7 +53,9 @@ export function createLayout({root,gameId="",preset="board",preferredOrientation
  function commit(){
   if(dead)return;const v=vp.getSnapshot();if(!v)return;
   const active=Object.fromEntries([...nodes].filter(([,n])=>n.el.parentElement===root).map(([id])=>[id,specs.get(id)]));
-  const plan=planPanels({...v,zones:active,panels:prefs.panels,density:prefs.density,profile});if(!plan)return;
+  const effectiveProfile=resolveLayoutPreset(preset,v.mode,profile);
+  const effectiveZones=applyPresetZones(preset,v.mode,active);
+  const plan=planPanels({...v,zones:effectiveZones,panels:prefs.panels,density:prefs.density,profile:effectiveProfile});if(!plan)return;
   if(snapshot&&applied===generation&&snapshot.viewport===v&&JSON.stringify(snapshot.plan)===JSON.stringify(plan)&&snapshot.preferredOrientation===prefs.preferredOrientation)return;
   const epoch=generation,previous=snapshot,next=Object.freeze({viewport:v,plan,revision:revision+1,preset,gameId,preferredOrientation:prefs.preferredOrientation}),why=reason;
   emit({type:"before-layout",previous,current:next,reason:why});
@@ -88,9 +93,9 @@ export function createLayout({root,gameId="",preset="board",preferredOrientation
    if(dead)throw new Error("layout disposed");if(!el||el.parentElement!==root||!el.style)throw new TypeError("zone must be a direct child of layout root");
    const prior=nodes.get(id);if(prior){if(prior.el!==el)throw new Error("duplicate zone "+id);return prior.unregister;}
    if([...nodes.values()].some(n=>n.el===el))throw new Error("element already registered");
-   if(!specs.has(id))specs.set(id,normalizeZone(id));const n={el,undo:new Map(),button:null,focus:null};n.unregister=()=>unregister(id,n);nodes.set(id,n);generation++;schedule("register");return n.unregister;
+   if(!specs.has(id))specs.set(id,declared(id,{}));const n={el,undo:new Map(),button:null,focus:null};n.unregister=()=>unregister(id,n);nodes.set(id,n);generation++;schedule("register");return n.unregister;
   },
-  updateZone(id,partial){if(dead)return;if(!specs.has(id))throw new TypeError("unknown zone");specs.set(id,normalizeZone(id,{...specs.get(id),...partial}));generation++;schedule("zone");},
+  updateZone(id,partial){if(dead)return;if(!specs.has(id))throw new TypeError("unknown zone");specs.set(id,declared(id,{...specs.get(id),...partial}));generation++;schedule("zone");},
   getSnapshot:()=>snapshot,
   subscribe(fn){if(typeof fn!=="function")throw new TypeError("subscriber required");if(dead)return ()=>{};listeners.add(fn);return ()=>listeners.delete(fn);},
   setPreferences,setPanelState,refresh(){if(dead)return;vp.refresh();schedule("refresh");},
