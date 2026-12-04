@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>공용 UI 통합 회귀 검사</title><link rel="stylesheet" href="../src/ui-kit.css">
+<style>body{font:15px system-ui;padding:12px;background:#20262d;color:white}#fixture{box-sizing:border-box;display:flex;flex-wrap:wrap;gap:8px;padding:8px;border:1px solid #777;margin:8px 0;align-items:center}.av{width:50px;height:50px;background:#e8b862}pre{white-space:pre-wrap}</style>
+<h1>공용 UI 통합 회귀 검사</h1><p>실제 공용 모듈/CSS 검사. 개별 게임 플레이 테스트는 별도.</p><pre id="out">RUNNING</pre>
+<script type="module">
+import {createUiKit,uiKitCacheStats} from '../src/ui-kit.js';
+const log=[],out=document.querySelector('#out');
+function check(ok,name){if(!ok)throw Error(name);log.push('PASS '+name)}
+const flush=()=>new Promise(r=>setTimeout(r,50));
+function img(color){const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle=color;x.fillRect(0,0,32,32);return c.toDataURL('image/png')}
+const shared=img('#704420'),other=img('#285340');
+const app={uiKitPrefs:{default:'auto',games:{}},skinRecs:new Map([
+['skin:all:button-primary',{dataUrl:shared}],['skin:all:button-secondary',{dataUrl:shared}],['skin:all:panel-standard',{dataUrl:other}]
+])};
+let root,kit;
+try{
+ root=document.createElement('section');root.id='fixture';document.body.append(root);
+ kit=createUiKit(app,'lama',root,{builtins:false});
+ check(kit.theme==='classic','AUTO CLASSIC');
+ check(kit.assets.size===3&&uiKitCacheStats().images===0,'unused images remain lazy');
+ const a=kit.button('primary',{},'확인');root.append(a);await flush();
+ check(uiKitCacheStats().images===1&&root.dataset.uiAssets.includes('button-primary'),'late insert activates role');
+ const b=kit.button('secondary',{},'취소');root.append(b);await flush();
+ check(uiKitCacheStats().images===1,'shared image pool');
+ const p=document.createElement('div');root.append(p);await flush();kit.role(p,'panel-standard');await flush();
+ check(uiKitCacheStats().images===2,'role attribute mutation');
+ const fragment=document.createDocumentFragment();for(let i=0;i<500;i++)fragment.append(document.createElement('span'));root.append(fragment);await flush();
+ check(uiKitCacheStats().images===2,'500 unrelated inserts');
+ kit.refresh();await flush();check(uiKitCacheStats().images===2,'refresh preserves pool');
+ b.hidden=true;check(getComputedStyle(b).display==='none','hidden control');
+ const av=document.createElement('div');av.className='av';root.append(kit.avatar('active',av));
+ check(getComputedStyle(av).overflow==='hidden'&&getComputedStyle(av).borderTopLeftRadius==='50%','portrait clipping');
+ for(const width of [390,1280]){root.style.width=width+'px';await flush();const r=root.getBoundingClientRect(),q=a.getBoundingClientRect();check(q.left>=r.left&&q.right<=r.right,'control containment '+width)}
+ kit.dispose();check(uiKitCacheStats().images===0&&uiKitCacheStats().scopes===0,'dispose releases resources');
+ check(!root.hasAttribute('data-ui-theme'),'theme removed');root.remove();
+ root=document.createElement('section');document.body.append(root);kit=createUiKit(app,'loveletter',root,{builtins:false});check(!kit.theme&&!root.hasAttribute('data-ui-theme'),'excluded game AUTO OFF');kit.dispose();root.remove();
+ out.textContent=log.join('\n')+'\nPASS '+log.length+'/'+log.length;document.documentElement.dataset.test='pass';
+}catch(e){kit?.dispose();root?.remove();out.textContent=log.join('\n')+'\nFAIL '+e.message;document.documentElement.dataset.test='fail';throw e}
+</script></html>
