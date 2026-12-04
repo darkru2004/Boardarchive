@@ -109,9 +109,39 @@ export function makeDialogue({gameId,players,lookup,pack=null,random=Math.random
     if(eventId){seen.add(eventId);if(seen.size>512)seen.delete(seen.values().next().value);}
     return text;
   }
-  const dispose=()=>{if(disposed)return;disposed=true;history.clear();spokenAt.clear();seen.clear();};
-  return {legacy,say,dispose};
+  const displays=new Set();
+  const createDisplay=options=>{
+    const display=createDialogueDisplay(options);
+    if(disposed){display.dispose();return display;}
+    displays.add(display);
+    return {...display,dispose(){display.dispose();displays.delete(display)}};
+  };
+  const dispose=()=>{if(disposed)return;disposed=true;history.clear();spokenAt.clear();seen.clear();for(const d of displays)d.dispose();displays.clear();};
+  return {legacy,say,createDisplay,dispose};
 }
 
 // Reading time is shared by host and guest; does not change dialogue selection.
 export function dialogueReadMs(text,{fast=false,speed=1}={}){if(fast)return 5;const factor=Number.isFinite(speed)&&speed>0?Math.min(1.5,Math.max(.75,speed)):1;return Math.round(Math.min(7500,Math.max(3500,2200+String(text||'').length*95))/factor)}
+
+
+// Optional presentation lifetime helper. The game still owns where and how it displays text.
+// A replacement cancels the old timer; generation checks also protect against queued callbacks.
+export function createDialogueDisplay({onChange=()=>{},readMs=dialogueReadMs,setTimer=setTimeout,clearTimer=clearTimeout}={}){
+ const active=new Map();
+ let disposed=false;
+ const notify=(seat,line)=>{try{onChange(seat,line)}catch{}};
+ function remove(seat){
+  const old=active.get(seat);if(!old)return false;
+  active.delete(seat);clearTimer(old.timer);notify(seat,null);return true;
+ }
+ function show(seat,text){
+  if(disposed||!Number.isInteger(seat)||seat<0||typeof text!=='string'||!text.trim())return false;
+  const old=active.get(seat);if(old)clearTimer(old.timer);
+  const rec={text,timer:null};active.set(seat,rec);
+  const ms=Number(readMs(text));const duration=Number.isFinite(ms)?Math.max(5,Math.min(15000,ms)):3500;
+  rec.timer=setTimer(()=>{if(!disposed&&active.get(seat)===rec)remove(seat)},duration);
+  notify(seat,text);return true;
+ }
+ const clear=()=>{for(const seat of [...active.keys()])remove(seat)};
+ return {show,remove,clear,dispose(){if(disposed)return;disposed=true;for(const r of active.values())clearTimer(r.timer);active.clear()},get:seat=>active.get(seat)?.text??null};
+}
