@@ -756,7 +756,13 @@
       "portraits": 13,
       "back": 1,
       "corpse": 1,
-      "bg": 1
+      "bg": 1,
+      "icon-emb": 1,
+      "icon-sus": 1,
+      "icon-skill": 1,
+      "icon-jailed": 1,
+      "icon-locked": 1,
+      "icon-reveal": 1
     },
     "onirim": {
       "frame": 1,
