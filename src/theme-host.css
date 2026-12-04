@@ -1,6 +1,6 @@
 /* Pilot paint only: legacy UI kit owns dimensions, positioning and hitboxes.
    Never scope over card/board art; no geometry rules or global selectors. */
-[data-ba-theme-v2] [data-te-role]:is([data-te-role^="button-"],[data-te-role^="panel-"],[data-te-role^="bubble-"]):not([data-te-role="panel-screen"]){
+[data-ba-theme-v2] :where([data-te-role]:is([data-te-role^="button-"],[data-te-role^="panel-"],[data-te-role^="bubble-"]):not([data-te-role="panel-screen"])){
  background-color:var(--te-surface)!important;background-image:none!important;color:var(--te-text)!important;border-color:var(--te-edge)!important;
 }
 [data-ba-theme-v2] [data-te-role="button-primary"]{background-color:var(--te-accent)!important;color:var(--te-ink)!important}
