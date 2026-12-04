@@ -73,6 +73,19 @@ export function validateFlow(snapshot,plan={},options={}){
   for(let i=0;i<q.length;i++)for(const k of next.get(q[i])){const d=degree.get(k)-1;degree.set(k,d);if(d===0)q.push(k)}
   const hasCycle=q.length!==channels.size;
   if(hasCycle&&cyclePolicy==='reject')issue('ACTIVE_CYCLE');
+  if(hasCycle&&cyclePolicy==='steady-state'){
+    // A recipe dependency is on a cycle iff its output can reach its input.
+    // Passive circulation may be allowed; conversion loops need a separate inventory/startup model.
+    for(const r of recipes)if((r.runs??1)>0){
+      let cyclic=false;
+      for(const o of r.outputs)if(o.amount>0){
+        const start=key(r.node,o.resource),seen=new Set([start]),todo=[start];
+        for(let i=0;i<todo.length;i++)for(const k of next.get(todo[i]))if(!seen.has(k)){seen.add(k);todo.push(k)}
+        if(r.inputs.some(i=>i.amount>0&&seen.has(key(r.node,i.resource))))cyclic=true;
+      }
+      if(cyclic)issue('RECIPE_CYCLE_UNSUPPORTED',{node:r.node});
+    }
+  }
   // Homogeneous per-resource channels: origins are a conservative set, not per-origin quantities.
   // Recipe outputs start new provenance; a machine is not an unlimited pass-through of its inputs.
   const forward=new Map([...channels.keys()].map(k=>[k,[]]));
