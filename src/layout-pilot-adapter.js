@@ -4,6 +4,24 @@ import {makeViewportSnapshot} from '../core/layout-geometry.js';
 import {createLayoutMenu,createLayoutPreferences} from './layout-panels.js';
 
 export const PILOTS=Object.freeze({
+ 'ticket-to-ride':{name:'티켓 투 라이드',preset:'board',root:'.g-ticket-to-ride .layout',zones:{
+  status:['#status',{required:true,minHeight:34}],opponents:['#players',{required:true,minHeight:48}],board:['.mapwrap',{required:true,minWidth:240,minHeight:240,scroll:'none'}],hand:['.desk',{required:true,minWidth:190,minHeight:165}],objectives:['.sidebar',{required:true,minWidth:155,minHeight:100}]
+ },profile:{main:['board'],top:['status'],bottom:[],growSide:'hand',mainRatio:.62}},
+ splendor:{name:'스플렌더',preset:'market',root:'.g-splendor',zones:{
+  status:['.sp-top',{required:true,minHeight:36}],opponents:['.sp-l',{required:true,minWidth:140,minHeight:125}],market:['.sp-c',{required:true,minWidth:240,minHeight:290}],inventory:['.sp-r',{required:true,minWidth:180,minHeight:140}]
+ },profile:{main:['market'],top:['status'],bottom:[],growSide:'inventory',mainRatio:.62}},
+ 'project-l':{name:'프로젝트 L',preset:'workbench',root:'.g-project-l main',zones:{
+  market:['.pl-marketpanel',{required:true,minWidth:220,minHeight:240}],board:['.pl-workpanel',{required:true,minWidth:220,minHeight:260}]
+ },profile:{main:['board'],top:[],bottom:[],growSide:'market',mainRatio:.53}},
+ 'six-nimmt':{name:'젝스님트',preset:'hand',root:'.g-six-nimmt',zones:{
+  status:['.sn-header',{required:true,minHeight:36}],opponents:['.sn-seats',{required:true,minHeight:65,minWidth:140}],board:['.sn-board',{required:true,minWidth:220,minHeight:180}],hand:['.sn-hand',{required:true,minWidth:170,minHeight:100}],actions:['.sn-actions',{required:true,minHeight:44}],dialogue:['.sn-status',{required:true,minHeight:40}],deck:['.sn-reveal',{required:true,minHeight:50}],log:['.sn-log',{collapsible:true,minHeight:60,priority:5}]
+ },profile:{primary:'board',main:['board','deck'],top:['status'],bottom:[],growSide:'hand',mainRatio:.58}},
+ kingdomino:{name:'킹도미노',preset:'workbench',root:'.g-kd .kd-game',zones:{
+  status:['.kd-top',{required:true,minHeight:40}],opponents:['.kd-opps',{required:true,minWidth:145,minHeight:90}],market:['.kd-draft',{required:true,minWidth:180,minHeight:150}],board:['.kd-mine',{required:true,minWidth:210,minHeight:235}],actions:['.kd-dock',{required:true,minHeight:85}],log:['.kd-logbox',{collapsible:true,minHeight:65,priority:5}],'x-kingdomino-rules':['.kd-fold:not(.kd-logbox)',{collapsible:true,minHeight:44,priority:1}]
+ },profile:{main:['board'],top:['status'],bottom:[],growSide:'market',mainRatio:.55}},
+ maquis:{name:'마키',preset:'board',root:null,nativeShell:true,zones:{board:['.g-maquis',{required:true,minHeight:180,scroll:'none'}]},profile:{main:['board'],top:[],bottom:[]}},
+ 'mint-delivery':{name:'민트 딜리버리',preset:'board',root:null,nativeShell:true,zones:{board:['section:has(> iframe)',{required:true,minHeight:180,scroll:'none'}]},profile:{main:['board'],top:[],bottom:[]}},
+
  patchwork:{name:'패치워크',preset:'workbench',root:'.g-patchwork',zones:{
   status:['.pw-status',{required:true,minHeight:44,label:'상태'}],
   board:['.pw-me',{required:true,minWidth:220,minHeight:300,label:'내 보드'}],
@@ -38,7 +56,7 @@ export function pilotZones(id){
  return Object.fromEntries(Object.entries(p.zones).map(([key,[,spec]])=>[key,{...spec}]));
 }
 export function findPilotRoot(host,id){
- const p=PILOTS[id],root=p&&host.querySelector(p.root);if(!root)return null;
+ const p=PILOTS[id],root=p&&(p.nativeShell?host:host.querySelector(p.root));if(!root||root.hidden||root.getClientRects().length===0)return null;
  const nodes=Object.fromEntries(Object.entries(p.zones).map(([key,[selector]])=>[key,root.querySelector(selector)]));
  if(Object.values(nodes).some(n=>!n||n.parentElement!==root))return null;
  return {root,nodes};
@@ -78,7 +96,7 @@ export function attachLayoutPilot({host,menuMount,id,storage,onError=()=>{},onUp
    found.root.setAttribute('data-layout-pilot-grid',id);
    active=createLayout({root:found.root,viewport,preset:p.preset,profile:pilotProfile(id,v.mode),gameId:id,zones:pilotZones(id),preferences:prefs.get(),onPreferenceChange:(_,delta)=>prefs.setGame(delta),onError:report});
    for(const [key,node] of Object.entries(found.nodes))active.registerZone(key,node);
-   off=active.subscribe(e=>{if(e.type==='after-layout')onUpdate(e.current);});
+   off=active.subscribe(e=>{if(e.type==='after-layout'){onUpdate(e.current);if(id==='maquis'&&(!e.previous||e.previous.viewport.width!==e.current.viewport.width||e.previous.viewport.height!==e.current.viewport.height))win.dispatchEvent(new Event('resize'));}});
    menu=createLayoutMenu({layout:active,mount:menuMount,fullscreenTarget:doc.documentElement,onError:report});
   }else if(old!==v){for(const f of [...listeners])f(v,old);}
  }
