@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {validateFlow} from '../core/network-flow.js';
 import {createNetwork} from '../core/network-engine.js';
 import {createGridRouting,createFreeRouting} from '../core/network-routing.js';
 import {createNetworkEditor} from '../core/network-editor.js';
@@ -31,6 +32,31 @@ function runSolverTests(create,grid,free,editor,solve,paths,rank,assert){
  t('rank scoring',()=>{const e=edit(),r=rank(e,[cmd('b'),cmd('c')],{score:x=>x.diff.costDelta,top:1});assert(r.ranked.length===1&&r.ranked[0].commands[0].edge.to==='c')});
  t('rank budget',()=>{const e=edit(),r=rank(e,[cmd('b'),cmd('c')],{maxCandidates:1});assert(r.status==='limit'&&r.evaluated===1&&r.ranked.length===1)});
  t('rank stale',()=>{const e=edit(),r=rank(e,[cmd('b')],{score:()=>{e.commit([{type:'add-node',node:{id:'z'}}]);return 1}});assert(r.status==='stale'&&r.ranked.length===0)});
+ t('route frontier bound',()=>{const a=grid({width:3,height:3});assert(paths(a,'1,1','2,2',{maxFrontier:1}).reason==='FRONTIER_LIMIT')});
  return n;
 }
 console.log('network-solver: '+runSolverTests(createNetwork,createGridRouting,createFreeRouting,createNetworkEditor,solveNetworkFlow,findNetworkRouteCandidates,rankNetworkEdits,assert)+' tests passed');
+
+function solverOracleTest(create,solve,validate,assert){
+  let seed=8137;const rng=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n};
+  let cases=0;
+  for(let trial=0;trial<120;trial++){
+    const g=create();for(const id of ['a','b','c','d'])g.addNode({id});
+    const links=[['a','c'],['a','d'],['b','c'],['b','d'],['c','d']];
+    for(let i=0;i<links.length;i++){
+      const [a,b]=links[i],id='e'+i,cap=1+rng(3);
+      g.addPort({id:id+'o',node:a,direction:'out',resource:'r',capacity:cap});g.addPort({id:id+'i',node:b,direction:'in',resource:'r',capacity:cap});
+      g.connect({id,from:id+'o',to:id+'i',cost:rng(4)});
+    }
+    const p={sources:[{node:'a',resource:'r',kind:'tank',amount:rng(4),mustUse:rng(2)===0},{node:'b',resource:'r',kind:'machine',amount:rng(4)}],sinks:[{node:'c',resource:'r',amount:rng(3)},{node:'d',resource:'r',amount:rng(4)}]};
+    const policy={allowSpill:trial%3===0,allowSplit:trial%5!==0,allowMerge:trial%7!==0,forbiddenMix:trial%2?[['tank','machine']]:[]};
+    const s=g.snapshot(),flows=[];let cost=Infinity;
+    function brute(i,v){
+      if(i===s.edges.length){if(validate(s,{...p,flows},policy).ok)cost=Math.min(cost,v);return}
+      const e=s.edges[i];for(let q=0;q<=e.capacity;q++){if(q)flows.push({edge:e.id,amount:q});brute(i+1,v+q*e.cost);if(q)flows.pop()}
+    }
+    brute(0,0);const r=solve(s,p,{policy,maxStates:100000});assert(r.optimal&&((r.best?.cost??Infinity)===cost));cases++;
+  }
+  return cases;
+}
+console.log('network-solver oracle: '+solverOracleTest(createNetwork,solveNetworkFlow,validateFlow,assert)+' generated cases passed');
