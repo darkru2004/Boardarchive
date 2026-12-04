@@ -113,3 +113,7 @@
 
 /* Built-in assets use CSS fallback until the real image loads; parchment text stays legible. */
 [data-ui-theme="classic"] [data-ui-role="bubble-speech"]:not(#_):not(#_){background:#ead9b6;color:#2a2016}
+
+/* Shared controls must respect native visibility and keep portraits inside their frames. */
+[data-ui-theme] [data-ui-role][hidden]{display:none!important}
+[data-ui-theme] :where([data-ui-role^="avatar-"]>.av){max-width:100%;max-height:100%;border-radius:50%;overflow:hidden}
