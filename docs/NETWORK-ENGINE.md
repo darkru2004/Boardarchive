@@ -1,6 +1,6 @@
 # NETWORK ENGINE | 연결망 마스터
 
-Status: v0.6 / topology, routing, flow, SVG renderer, editor and bounded solver, not integrated.
+Status: v1.0 SDK release candidate / independent modules ready for archive source integration; existing games intentionally retain legacy logic.
 Branch: feature/network-engine-v1
 
 ## Stage 1: bounded source audit
@@ -84,8 +84,22 @@ ES module core/network-flow.js; depends only on the topology core. No DOM, game 
 - Cancellation callbacks are cooperative between search states or edit candidates, not preemptive. All functions synchronous; use bounded small jobs or a worker in browser for larger searches. No worker or real mobile timing test yet. Candidate ranking optimizes supplied alternatives, not arbitrary global factory layouts or recipe run counts.
 - Tests: tests/network-solver.test.mjs: 22 unit scenarios, 120 seeded small-network exhaustive allocation comparisons against validateFlow, 1 end-to-end hex placement/flow/ranking scenario. Previous 123 scenarios rerun, combined 266/266 in JS isolate. The oracle tests allocation optimality against existing validator, not independent validation of the original game rules. Real Node/CI/browser and performance unverified.
 
-## Remaining stages
-8. Integration: Ticket to Ride and Sprawlopolis parity fixtures and benchmarks, then Factory Funner. No game changes or main merge without integration review.
+## Stage 8: release and parity audit
+- Reference main: 5cda956969f825ce28d99b76af89ac207a1d643d.
+- tests/network-game-parity.test.mjs compares the current game implementations without modifying them. Ticket to Ride: all four available map datasets, 25 seeded ownership boards per map, 100 boards, 134675 ordered city-pair comparisons of legacy connected() against graph component membership. Sprawlopolis: 200 seeded card-derived road boards, road component count and descending component lengths compared with legacy scoreOf(). All comparisons passed in the JS isolate. Generated road fixtures exercise overlaps and rotations; they are not full legal game simulations. Ticket to Ride longest trail, station exceptions, AI path scoring and complete game behavior were not migrated or compared.
+- Previous 266 scenarios rerun against fetched branch sources and passed. Earlier integration fixtures exercise hex routes, source/recipe/sink flow, editor, renderer and solver. They do not constitute a Factory Funner implementation or original-rule audit.
+- Native Node module runner not executed: local container cannot resolve GitHub and the connector provides source in an isolated JS runtime. Existing archive CI workflow does not automatically run for this branch. Browser/physical touch and performance remain unverified. Run the commands below in a real checkout before activating any game adapter.
+- Source-only integration: add independent engine files, tests, lab and this document to main. Existing game, AI, navigation, save/network, theme, map and FX code unchanged. No automatic game activation. No modification to shared precache.json; tools/build.mjs must regenerate the manifest when a future game starts importing these modules for offline use.
+- Existing independent map/DnD/theme modules remain separate. Caller supplies projection, hit testing, motion preferences, theme and legality adapters. Existing game engines should not be replaced merely because component parity passes.
+- New game developer entry points: core/network-engine.js, core/network-routing.js, core/network-flow.js, core/network-editor.js, core/network-solver.js, core/network-renderer.js. Optional DOM bridges src/network-renderer.js and src/network-edit-input.js; include src/network-renderer.css explicitly. Start with only the modules needed, keep graph snapshot and game state authoritative, and do not introduce asset dependencies. For Factory Funner, verify original machine/connector inventory, rules, cost model and mixing policy before implementing its adapter.
+- Independent demonstration: tools/network-renderer-lab.html, serve using an HTTP server at the repository root. Not added to archive navigation.
+- Release boundary: common SDK source is ready for opt-in development. Native CI, mobile benchmark, browser lab validation and actual game migrations are pending, not release claims.
+
+Run native network regression from checkout:
+```sh
+node --experimental-default-type=module --test tests/network-*.test.mjs
+```
+For full archive regression follow .github/workflows/reset-regression.yml and rebuild the manifest with node tools/build.mjs when appropriate.
 
 ## Tests
 Run: node tests/network-engine.test.mjs (repository JS ESM runtime).
