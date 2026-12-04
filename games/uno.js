@@ -209,6 +209,9 @@ const game = {
 export default game;
 
 /*__UI__*/
+import {createCardKit} from '../src/card-kit.js';
+import {UNO_CARD_PILOT_CSS} from '../src/uno-card-pilot-style.js';
+
 // ---------- 화면: "초록 펠트 카드 테이블" ----------
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const PAL = { red: '#e83c43', yellow: '#f5bd29', green: '#26985e', blue: '#3279dc' };
@@ -280,7 +283,7 @@ function mountUno(self, container, ctx) {
   const skin = loadUnoArt(ctx);
   const renderCard = (id, cls = '') => cardWithArt(id, skin.art, cls);
   const stage5Css="\n/* CLASSIC stage 5: game-scoped layout guards; card artwork stays independent. */\n[data-ui-theme] .g-uno [data-ui-role][hidden]{display:none!important}\n[data-ui-theme] .g-uno .un-av[data-ui-role]{position:relative;display:grid;place-items:center;box-sizing:border-box;flex:none;border-radius:50%;padding:4px;overflow:visible;aspect-ratio:1}\n[data-ui-theme] .g-uno .un-av[data-ui-role]>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0!important;border-radius:50%;overflow:hidden}\n[data-ui-theme] .g-uno .un-ring[data-ui-role]:not(#_):not(#_){min-width:0;max-width:100%;isolation:auto}\n[data-ui-theme] .g-uno [data-ui-role=\"panel-player\"]:not(#_):not(#_){min-width:0;isolation:auto}\n[data-ui-theme] .g-uno [data-ui-role=\"counter-score\"]:not(#_):not(#_),[data-ui-theme] .g-uno [data-ui-role=\"counter-resource\"]:not(#_):not(#_){padding:3px 6px;min-height:24px;max-width:100%;font-variant-numeric:tabular-nums}\n[data-ui-theme] .g-uno [data-ui-role^=\"button-\"]:not(#_):not(#_){padding:5px 9px;min-height:44px;max-width:100%}\n[data-ui-theme] .g-uno [data-ui-role=\"panel-modal\"]:not(#_):not(#_){max-width:100%;overflow:auto}\n[data-ui-theme] .g-uno .un-opp.on[data-ui-role],[data-ui-theme] .g-uno .un-handbox.on[data-ui-role]{outline:2px solid var(--acc);outline-offset:-2px}\n[data-ui-theme] .g-uno .un-say[data-ui-role]:not(#_):not(#_){position:absolute;left:6px;right:6px;top:calc(100% + 4px);z-index:6;color:var(--uik-light);padding:5px 7px;pointer-events:auto}\n[data-ui-theme] .g-uno .un-say[data-ui-role]::before{display:none}\n[data-ui-theme] .g-uno .un-tools{flex-wrap:wrap;min-width:0}\n[data-ui-theme] .g-uno .un-hh{flex-wrap:wrap;min-width:0}\n@media(max-width:599px){[data-ui-theme] .g-uno .un-opp[data-ui-role]:not(#_):not(#_){padding:4px;gap:4px}[data-ui-theme] .g-uno .un-av[data-ui-role]{width:30px;height:30px;padding:3px}[data-ui-theme] .g-uno .un-tools [data-ui-role^=\"button-\"]:not(#_):not(#_){font-size:12px;padding:4px 6px}[data-ui-theme] .g-uno .un-ring[data-ui-role]:not(#_):not(#_){padding:6px}}\n[data-ui-theme] .g-uno .un-btn.uno.on[data-ui-role]{outline:2px solid #fff4b0;outline-offset:-3px}\n";
-  container.innerHTML = `<style>${CSS}${UI_RETRO}${stage5Css}${skin.art.back ? `.g-uno .un-fan i{background:url("${skin.art.back}") center/cover;box-shadow:none}` : ''}${bg.length ? `.g-uno.has-bg{background-image:linear-gradient(#0008,#0008),url("${bg[0]}")}` : ''}</style>
+  container.innerHTML = `<style>${CSS}${UI_RETRO}${stage5Css}${UNO_CARD_PILOT_CSS}${skin.art.back ? `.g-uno .un-fan i{background:url("${skin.art.back}") center/cover;box-shadow:none}` : ''}${bg.length ? `.g-uno.has-bg{background-image:linear-gradient(#0008,#0008),url("${bg[0]}")}` : ''}</style>
     <div class="g-uno${bg.length ? ' has-bg' : ''}" style="--acc:${th.accent || '#ffd451'};--tb:${th.table || '#245840'};--tb2:${th.table2 || '#112b20'}">
       <div class="un-top"><span class="un-pill"></span><span class="un-tb"><button data-ui-role="button-secondary" data-skin="button" data-a="log">기록</button><button data-ui-role="button-secondary" data-skin="button" data-a="rules">규칙</button></span></div>
       <div class="un-opps"></div>
@@ -291,6 +294,32 @@ function mountUno(self, container, ctx) {
   const q = x => container.querySelector(x);
   const root = q('.g-uno'), pill = q('.un-pill'), oppBox = q('.un-opps'), table = q('.un-table'), handBox = q('.un-handbox'), ov = q('.un-ov');
   const fx = ctx.fx ? ctx.fx.scope(root) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'scenes' ? [] : k === 'rect' || k === 'union' ? () => null : k === 'lock' || k === 'material' ? () => () => {} : () => Promise.resolve()) });
+  // UNO owns the card flight scope. A body portal keeps viewport-coordinate FX outside transformed/clipped game panels.
+  const flightHost=document.createElement('div');flightHost.className='uno-flight-portal';flightHost.setAttribute('aria-hidden','true');document.body.append(flightHost);
+  const flight=ctx.fx?.scope(flightHost)||fx;
+  // Shared card kit owns hand, deck and discard presentation.
+  const handHost=document.createElement('div'),deckHost=document.createElement('div'),discardHost=document.createElement('div');
+  for(const el of [handHost,deckHost,discardHost])el.className='uno-preview-slot';
+  const definitions=[],factories=Object.create(null),types=new Set();
+  const typeOf=id=>{const c=CARDS[id];return (c.color||'wild')+'-'+c.kind;};
+  for(const c of CARDS){const id=typeOf(c.id);if(types.has(id))continue;types.add(id);definitions.push({id,aspect:{width:5,height:7},renderer:'custom',label:nameCard(c.id),material:'glare'});factories[id]=()=>{const t=document.createElement('template');t.innerHTML=renderCard(c.id);return document.importNode(t.content.firstElementChild,true);};}
+  const cardKit=createCardKit({root,definitions,backs:[{id:'common',aspect:{width:5,height:7},label:'뒷면'}],numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx:ctx.fx,fxOwner:'game',factories,onError:e=>console.error('CARD SDK',e)});
+  let mounted=false,cardRevision=0,inspectMode=false;
+  function syncCards(list,can){
+    if(!mounted){cardKit.mountZone(handHost,{id:'hand',heightLimit:()=>innerHeight<560?112:Math.min(208,Math.max(112,innerHeight*.22))});cardKit.mountZone(deckHost,{id:'deck'});cardKit.mountZone(discardHost,{id:'discard'});mounted=true;}
+    const mode='overlap',size=innerHeight<560?52:Math.max(56,Math.min(104,innerWidth*.17)),pileSize=innerHeight<560?54:Math.max(56,Math.min(142,innerWidth*.20));
+    const front=(id,selectable)=>({id:'u'+id,face:'front',definitionId:typeOf(id),selectable});
+    const top=s.dis.at(-1);
+    const ok=cardKit.setView({revision:++cardRevision,zones:[
+      {id:'hand',role:'hand',layout:mode,selection:'single',order:'locked',inspect:'front',cards:list.map(id=>front(id,can.has(id))),minCardPx:48,preferredCardPx:size,minHitPx:44,overlap:.68,gap:5,padding:4},
+      {id:'deck',role:'deck',count:s.deck.length,layout:'stack',minCardPx:48,preferredCardPx:pileSize,backKey:'common'},
+      {id:'discard',role:'discard',layout:'stack',count:s.dis.length,cards:top==null?[]:[front(top,false)],minCardPx:48,preferredCardPx:pileSize,inspect:'front'}
+    ]});
+    if(!ok)throw new Error('UNO preview view rejected');
+    const back=deckHost.querySelector('.ba-card[data-face=back] .ba-card-body');
+    if(back&&!back.querySelector('.un-card')){const t=document.createElement('template');t.innerHTML=renderCard(null);back.append(t.content.firstElementChild);back.querySelector('.ba-card-fallback').hidden=true;}
+    for(const id of list){const el=cardKit.getAnchor('hand','u'+id);if(!el)continue;el.dataset.id=String(id);el.classList.toggle('ok',can.has(id));el.classList.toggle('risky',can.has(id)&&!honest(s,hs,id));}
+  }
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ms); timers.add(id); return id; };
   const wait = ms => new Promise(res => later(res, ctx.delay(ms)));
   const nameOf = seat => (seat === hs ? '나' : ctx.players[seat].name);
@@ -333,13 +362,15 @@ function mountUno(self, container, ctx) {
   function drawTable() {
     const can = myTurn() && s.phase === 'play';
     const L = logs.filter(l => l.cls !== 'say').slice(-1)[0];
+    deckHost.remove();discardHost.remove();
     table.innerHTML = `<div data-ui-role="panel-standard" class="un-ring" data-skin="panel">
       <div class="un-piles">
-        <button class="un-deck" data-a="draw"${can ? '' : ' disabled'} aria-label="카드 뽑기">${renderCard(null)}<small>덱 ${s.deck.length}장</small></button>
+        <div class="un-deck" role="button" tabindex="${can?0:-1}" data-a="draw" aria-label="카드 뽑기" aria-disabled="${!can}"${can ? '' : ' disabled'}><div class="uno-deck-mount"></div><small>덱 ${s.deck.length}장</small></div>
         <div class="un-dir${s.dir === 1 ? '' : ' ccw'}" title="진행 방향">${s.dir === 1 ? '↻' : '↺'}</div>
-        <div class="un-disc">${renderCard(s.dis[s.dis.length - 1])}<small class="un-color"><i style="background:${PAL[s.color] || '#999'}"></i>${CN[s.color] || '색 선택 전'}</small></div>
+        <div class="un-disc"><div class="uno-discard-mount"></div><small class="un-color"><i style="background:${PAL[s.color] || '#999'}"></i>${CN[s.color] || '색 선택 전'}</small></div>
       </div>
       <div class="un-status">${esc(statusText())}</div><div class="un-last">${L ? esc(L.t) : '&nbsp;'}</div></div>`;
+    table.querySelector(".uno-deck-mount").append(deckHost);table.querySelector(".uno-discard-mount").append(discardHost);
   }
   const sortKey = id => { const c = CARDS[id]; return (c.color ? COLORS.indexOf(c.color) : 4) * 100 + (isNaN(+c.kind) ? 20 + ['skip', 'reverse', 'draw2', 'wild', 'wild4'].indexOf(c.kind) : +c.kind); };
   function drawHand() {
@@ -348,17 +379,18 @@ function mountUno(self, container, ctx) {
     const list = sorted ? me.slice().sort((a, b) => sortKey(a) - sortKey(b)) : me;
     if (me.length !== 2) armed = false;
     const hint = act ? (me.length === 2 ? '한 장 남기기 전에 UNO! 를 눌러' : s.phase === 'drawn' ? '뽑은 카드만 낼 수 있어' : '빛나는 카드 = 낼 수 있는 카드') : s.phase === 'over' ? '게임 종료' : '상대 차례 · 잠시 기다려';
-    const prev = handBox.querySelector('.un-hand'), left = prev ? prev.scrollLeft : 0;
+    const prev = handHost.querySelector('.ba-card-hand'), left = prev ? prev.scrollLeft : 0;
+    handHost.remove();
     handBox.innerHTML = `<div class="un-hh"><span data-ui-role="avatar-frame" class="un-av me" data-av="${hs}"></span><div class="un-hi"><b>내 손패 · ${me.length}장</b><small>${esc(hint)}</small></div>
       <div class="un-tools"><button data-ui-role="button-danger" data-skin="button" class="un-btn catch" data-a="catch"${canCatch(s, hs) && !busy ? '' : ' hidden'}>적발!</button>
       <button data-ui-role="button-primary" data-skin="button" class="un-btn uno${armed ? ' on' : ''}" data-a="uno"${act && me.length === 2 ? '' : ' disabled'}>${armed ? 'UNO ✓' : 'UNO!'}</button>
       <button data-ui-role="button-secondary" data-skin="button" class="un-btn" data-a="pass"${act && s.phase === 'drawn' ? '' : ' disabled'}>턴 종료</button>
-      <button data-ui-role="button-secondary" data-skin="button" class="un-btn" data-a="sort">${sorted ? '정렬 ✓' : '정렬'}</button></div></div>
-      <div class="un-hand${me.length > 9 ? ' tight' : ''}">${list.map(id => `<button data-id="${id}"${can.has(id) ? '' : ' disabled'} class="${can.has(id) ? 'ok' : ''}${can.has(id) && !honest(s, hs, id) ? ' risky' : ''}" aria-label="${nameCard(id)}">${renderCard(id)}</button>`).join('')}</div>`;
+      <button data-ui-role="button-secondary" data-skin="button" class="un-btn" data-a="sort">${sorted ? '정렬 ✓' : '정렬'}</button><button class="un-btn" data-a="inspect-mode">${inspectMode?'확대 ✓':'확대'}</button></div></div>
+      <div class="un-hand"></div>`;
+    handBox.querySelector(".un-hand").append(handHost);syncCards(list,can);
     handBox.querySelector('[data-av]').append(ctx.avatar(hs, 'css'));
     handBox.classList.toggle('on', act);
-    const h = handBox.querySelector('.un-hand'); if (h) h.scrollLeft = left;
-    fx.material(handBox.querySelectorAll('.un-hand button.ok .un-card'), { kind: 'glare' });
+    const h = handHost.querySelector('.ba-card-hand'); if(h)h.scrollLeft=left;
   }
   function draw() {
     pill.textContent = s.phase === 'over' ? 'ROUND END' : `UNO · ${n}인 · ${s.dir === 1 ? '시계 방향' : '반시계 방향'}`;
@@ -382,6 +414,22 @@ function mountUno(self, container, ctx) {
   }
 
   // ----- 진행 -----
+  const deckCard=()=>deckHost.querySelector('.ba-card')||deckEl();
+  const discardCard=()=>discardHost.querySelector('.ba-card')||discEl();
+  const handCard=id=>cardKit.getAnchor('hand','u'+id)?.querySelector('.ba-card');
+  async function flyCard(from,to,id,{draw=false,flip=false,hide=true,dur=470}={}){
+    if(!flight.on||dead||!from||!to)return;
+    const a=flight.rect(from),b=flight.rect(to);if(!a||!b||!a.w||!a.h||!b.w||!b.h)return;
+    const width=Math.max(42,Math.min(150,hide?b.w:Math.min(a.w,74),hide?b.h*5/7:100));
+    flight.sfx(draw?'card.draw':'card.slide');
+    // Use a clean original face, not a cloned SDK node with absolute layout transforms.
+    const backNode=document.createElement('div');backNode.innerHTML=renderCard(id);const ghost=backNode.firstElementChild;ghost.classList.add('uno-flight-card');
+    const visibleFace=flip?to.querySelector?.('.un-card'):null;
+    // The destination stays mounted; the existing FX engine owns visibility and timing. Avoid cloning the positioned SDK wrapper.
+    if(visibleFace){await flight.fly({from:a,to:visibleFace,node:ghost,size:{w:width,h:width*7/5},dur,arc:.22,spin:8,hide,flip:true,land:false,trail:false});}
+    else await flight.fly({from:a,to,node:ghost,size:{w:width,h:width*7/5},dur,arc:.22,spin:draw?8:-8,hide,flip:false,land:false,trail:false});
+    if(!dead){flight.sfx(draw?'card.flip':'card.slam');if(hide)fx.slam(to,{power:.65});}
+  }
   async function present(evs, from) {
     for (const e of evs) {
       if (dead) return;
@@ -390,17 +438,18 @@ function mountUno(self, container, ctx) {
         case 'play': {
           const c = CARDS[e.id];
           log(`${who} · ${nameCard(e.id)}${c.color ? '' : ' → ' + CN[e.color]}`);
-          drawTable();
-          fx.play('play', { from: from || seatEl(e.seat), to: discEl().querySelector('.un-card'), node: renderCard(e.id), power: c.color ? 1 : 2 });
+          await flyCard(from || seatEl(e.seat),discardCard(),e.id,{dur:460});
+          if(dead)return;
           if (!c.color) fx.play('powerUp', { el: discEl().querySelector('.un-color'), text: CN[e.color], color: PAL[e.color] });
-          await wait(mine ? 380 : 620); break;
+          await wait(fx.on?110:(mine?380:620)); break;
         }
         case 'draw': {
           log(`${who} · ${e.ids.length}장 뽑기`, e.ids.length > 1 ? 'bad' : '');
-          if (mine) { const els = e.ids.map(id => handBox.querySelector(`.un-hand [data-id="${id}"] .un-card`)).filter(Boolean); els.forEach((el, i) => later(() => fx.play('draw', { from: deckEl(), to: el, node: renderCard(null) }), ctx.delay(i * 90))); }
-          else fx.play('draw', { from: deckEl(), to: seatEl(e.seat), node: renderCard(null) });
+          if(mine){const els=e.ids.map(handCard).filter(Boolean);await Promise.all(els.slice(0,8).map(async(el,i)=>{if(i)await wait(i*90);if(!dead)await flyCard(deckCard(),el,null,{draw:true,flip:true,dur:470});}));}
+          else {await Promise.all(e.ids.slice(0,8).map(async(_,i)=>{if(i)await wait(i*85);if(!dead)await flyCard(deckCard(),seatEl(e.seat),null,{draw:true,hide:false,dur:420});}));}
+          if(dead)return;
           if (e.ids.length > 1) { fx.play('loss', { el: seatEl(e.seat), amount: e.ids.length }); if (!mine) say(e.seat, 'bad'); }
-          await wait(e.ids.length > 1 ? 650 : 300); break;
+          await wait(fx.on?120:(e.ids.length > 1 ? 650 : 300)); break;
         }
         case 'skip': log(`${who} · ${e.plus ? '+2 · ' : ''}턴 건너뛰기`, 'ev'); fx.play('block', { to: seatEl(e.seat), text: 'SKIP' }); await wait(450); break;
         case 'reverse': log('방향 전환', 'ev'); fx.play('alert', { el: table.querySelector('.un-dir'), text: 'REVERSE' }); await wait(500); break;
@@ -424,7 +473,7 @@ function mountUno(self, container, ctx) {
   async function step(move, fromEl) {
     if (s.phase === 'over' || dead) return;
     if (guest) { if (!waiting && net.move(move)) { waiting = true; closeOv(); draw(); } return; }   // 손님: 방장에게 보내고 새 화면을 기다린다
-    const from = fromEl ? fx.rect(fromEl) : null;
+    const from = fromEl ? fx.rect(fromEl.querySelector('.ba-card')||fromEl) : null;
     busy = true; closeOv();
     self.applyMove(s, move, rng);
     if (host) net.publish(s);
@@ -542,27 +591,31 @@ function mountUno(self, container, ctx) {
       if (k === 'pass') { if (myTurn() && s.phase === 'drawn') { armed = false; step({ t: 'pass' }); } return; }
       if (k === 'uno') { armed = !armed; drawHand(); if (armed) fx.play('alert', { el: a, text: 'UNO!' }); return; }
       if (k === 'sort') { sorted = !sorted; drawHand(); return; }
+      if(k==='inspect-mode'){inspectMode=!inspectMode;root.classList.toggle('uno-inspect-mode',inspectMode);drawHand();return;}
       if (k === 'catch') { if (!busy && canCatch(s, hs)) step({ t: 'catch', by: hs }); return; }
       return;
     }
     const hc = t.closest('.un-hand [data-id]');
-    if (hc && !hc.disabled && myTurn()) { const id = +hc.dataset.id; if (CARDS[id].color) humanPlay(id, null); else colorPick(id); return; }
+    if(hc&&inspectMode){cardKit.inspect('hand','u'+hc.dataset.id);return;}
+    if (hc && hc.matches('button') && !hc.disabled && myTurn()) { const id = +hc.dataset.id; if (CARDS[id].color) humanPlay(id, null); else colorPick(id); return; }
+    if(t.closest('.uno-discard-mount')){const id=s.dis.at(-1);if(id!=null)cardKit.inspect('discard','u'+id);return;}
     if (t === ov && !ov.dataset.keep) closeOv();
   });
 
+  root.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.un-deck[data-a=draw]')){e.preventDefault();if(myTurn()&&s.phase==='play'){armed=false;step({t:'draw'});}}});
   // ----- 시작 -----
   const first = s.dis[0];
   log(resumed ? '이어서 하기' : `첫 카드: ${nameCard(first)} · ${josa(nameOf(s.turn), '이', '가')} 먼저`);
   draw();
   if (host) net.publish(s);
   if (!resumed) {
-    fx.play('deal', { from: deckEl(), els: [...handBox.querySelectorAll('.un-hand .un-card')], node: renderCard(null) });
+    busy=true;draw();const deal=fx.on?Promise.all(s.hands[hs].slice(0,8).map(async(id,i)=>{if(i)await wait(i*75);if(!dead)await flyCard(deckCard(),handCard(id),null,{draw:true,flip:true,dur:420});})):Promise.resolve();
     if (!guest) ctx.players.forEach((p, i) => { if (!p.human && !p.remote) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
     if (ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
-    const evs = (s.ev || []).filter(e => e.k !== 'start'); if (evs.length) { busy = true; present(evs).finally(() => { busy = false; draw(); loop(true); }); } else loop(true);
+    const evs=(s.ev||[]).filter(e=>e.k!=='start');deal.then(()=>dead?null:present(evs)).catch(console.error).finally(()=>{if(dead)return;busy=false;draw();loop(true);});
   } else loop(true);
   lastTurn = s.turn;
-  return { destroy() { dead = true; offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); skin.release(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  return { destroy() { dead = true;flightHost.remove();cardKit.dispose(); offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); skin.release(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
 const UI_RETRO="\n/* UI-UPGRADE 3 — retro card club */\n.g-uno{font-family:var(--ufk,var(--fk,\"Malgun Gothic\",sans-serif));border-radius:5px;--un-rim:#bc9a61;--un-cream:#f2dec0}\n.g-uno .un-top{border-bottom:3px double #ad925d;padding-bottom:6px}\n.g-uno .un-pill{font-family:var(--ufd,var(--fd,Georgia,serif));font-weight:900;font-size:clamp(14px,1.7vw,25px);background:linear-gradient(#b42d35,#85252a);border:1px solid #efc47d;border-bottom:3px solid #49161b;color:#fff1be;border-radius:4px}\n.g-uno .un-tb button,.g-uno .un-btn{border-radius:4px;border:1px solid #c7ae7b;border-bottom:4px solid #4b583d;background:linear-gradient(#526d55,#294438);box-shadow:0 2px 3px #0005}\n.g-uno .un-opp,.g-uno .un-handbox{border:1px solid #9da37e;border-top:3px solid #bba16b;border-radius:4px;background:linear-gradient(140deg,#31563ded,#142f25ee);box-shadow:0 3px 0 #10271c}\n.g-uno .un-opp.on,.g-uno .un-handbox.on{border-color:#fbd075;box-shadow:0 0 0 1px #fbd075,0 3px 0 #10271c}\n.g-uno .un-av,.g-uno .un-av .av{border-radius:4px}\n.g-uno .un-ring{border-radius:12px;border:2px solid #bd9a61;border-bottom:7px solid #5a452c;background:radial-gradient(ellipse,#356b48cc,#16392bea);box-shadow:inset 0 0 0 4px #204b35,0 5px 15px #0007;max-width:100%;min-width:min(100%,570px)}\n.g-uno .un-dir{color:#e9cd8d;text-shadow:0 2px #163c2a}\n.g-uno .un-status{border-radius:3px;border-left:4px solid #d8b66d;background:#102c21;padding:6px 12px;max-width:100%}\n.g-uno .un-color{border:1px solid #ad9b6c;padding:3px 7px;background:#102a20;border-radius:3px}\n.g-uno .un-card{box-shadow:0 3px 0 #c7b89c,0 5px 0 #394a35,0 7px 9px #0006}\n.g-uno .un-btn.uno{background:linear-gradient(#cc5543,#9a2c2d);border-bottom-color:#641d22;color:#fff3ca}.g-uno .un-btn.uno.on,.g-uno .un-btn.go{background:linear-gradient(#ffe8a0,#e2ad50);color:#302216;border-bottom-color:#876033}\n.g-uno .un-btn.catch,.g-uno .un-btn.danger{background:linear-gradient(#d27758,#a73e35);border-bottom-color:#6b2924}\n.g-uno .un-hh{border-bottom:1px solid #bba16b77;padding-bottom:4px}\n.g-uno .un-sheet{border-radius:5px;border:2px solid #b79a61}.g-uno .un-colors button{border-radius:4px;border-bottom-width:5px}\n.g-uno button:focus-visible{outline:3px solid #fff0ab;outline-offset:2px}\n@media(min-width:1000px){.g-uno .un-ring{width:min(100%,1050px);gap:10px;padding:14px 25px}.g-uno .un-piles{--pw:clamp(115px,min(14vw,22dvh),230px);gap:clamp(35px,7vw,130px)}.g-uno .un-table{min-height:0}.g-uno .un-opp{padding:10px 12px}.g-uno .un-oi b{font-size:clamp(15px,1.2vw,23px)}.g-uno{--cw:clamp(78px,min(8.5vw,15dvh),160px)}}\n@media(max-width:599px){.g-uno{min-height:max(560px,calc(100dvh - 12px));height:auto}.g-uno .un-top{order:0}.g-uno .un-table{order:1;flex:1 1 auto}.g-uno .un-handbox{order:2}.g-uno .un-opps{order:3;grid-template-columns:repeat(var(--k),minmax(0,1fr))}.g-uno .un-ring{width:100%;padding:10px 6px}.g-uno .un-tools{flex-wrap:wrap;justify-content:flex-end}.g-uno .un-tb button{min-height:44px}.g-uno .un-hand.tight button{margin-right:0}.g-uno .un-hi small{white-space:normal}}\n";

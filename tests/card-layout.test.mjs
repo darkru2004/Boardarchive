@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {layoutOptions,computeCardLayout,handViews,handOrder,reconcileHandSelection} from '../core/card-layout.js';
+function runLayoutTests(assert){
+ let passed=0;const t=f=>{f();passed++};
+ const mk=(n,a=5/7,selectable=true)=>Array.from({length:n},(_,i)=>({id:'c'+i,aspect:a,selectable}));
+ const eq=(a,b)=>assert.equal(a,b);
+ t(()=>eq(computeCardLayout([],{width:390}).items.length,0));
+ t(()=>eq(computeCardLayout(mk(1),{width:390}).cardPx,84));
+ t(()=>eq(computeCardLayout(mk(50),{width:320},{mode:'row'}).overflowX,true));
+ t(()=>eq(computeCardLayout(mk(50),{width:320},{mode:'row'}).cardPx,48));
+ t(()=>eq(computeCardLayout(mk(50),{width:320},{mode:'overlap'}).items.length,50));
+ t(()=>{const l=computeCardLayout(mk(50),{width:320},{mode:'overlap'});for(let i=1;i<l.items.length;i++)assert.ok(l.items[i].x-l.items[i-1].x>=44-1e-6);});
+ t(()=>{const l=computeCardLayout(mk(7),{width:390},{mode:'fan'});eq(l.items[0].angle,-12);eq(l.items[3].angle,0);eq(l.items[6].angle,12);});
+ t(()=>{const l=computeCardLayout(mk(7),{width:390},{mode:'fan'});for(const b of l.items)assert.ok(b.x>=0&&b.y>=0&&b.x+b.bw<=l.width+.01&&b.y+b.bh<=l.height+.01);});
+ t(()=>{const l=computeCardLayout([{id:'a',aspect:5/7},{id:'b',aspect:7/5},{id:'c',aspect:1}],{width:390},{mode:'grid',columns:2});for(const [i,a] of [5/7,7/5,1].entries())assert.ok(Math.abs(l.items[i].w/l.items[i].h-a)<1e-10);});
+ t(()=>eq(computeCardLayout(mk(5),{width:100},{mode:'stack'}).mode,'column'));
+ t(()=>eq(computeCardLayout(mk(50,5/7,false),{width:100},{mode:'stack'}).mode,'stack'));
+ t(()=>{const l=computeCardLayout(mk(104),{width:390,height:200},{mode:'grid'});eq(l.items.length,104);assert.ok(l.overflowY);});
+ t(()=>{const l=computeCardLayout(mk(7),{width:0},{mode:'row'});assert.ok(l.overflowX);eq(l.items.length,7);});
+ t(()=>assert.throws(()=>computeCardLayout([{id:'a',aspect:0}],{width:390})));
+ t(()=>assert.throws(()=>computeCardLayout([{id:'a',aspect:1},{id:'a',aspect:2}],{width:390})));
+ t(()=>assert.throws(()=>layoutOptions({minCardPx:200,preferredCardPx:80})));
+ const views=[{id:'b',face:'front',selectable:true},{id:'h',face:'back',selectable:false},{id:'a',face:'front',selectable:true}];
+ t(()=>eq(handOrder(views,'locked',()=>{throw Error('must not call')}).map(v=>v.id).join(','),'b,h,a'));
+ t(()=>eq(handOrder(views,'intent',()=>-1).map(v=>v.id).join(','),'b,h,a'));
+ t(()=>eq(handOrder(views,'display',(a,b)=>{assert.ok(a.face==='front'&&b.face==='front');return a.id.localeCompare(b.id)}).map(v=>v.id).join(','),'a,h,b'));
+ t(()=>eq(handOrder(views,'display',()=>0).map(v=>v.id).join(','),'b,h,a'));
+ t(()=>eq(reconcileHandSelection(views,['h','a','a','b'],'single').join(','),'a'));
+ t(()=>eq(reconcileHandSelection(views,['h','a','a','b'],'multi',2).join(','),'a,b'));
+ t(()=>eq(reconcileHandSelection(views,['a'],'none').length,0));
+ t(()=>eq(reconcileHandSelection(views,['a'],'single',0).length,0));
+ t(()=>assert.throws(()=>handViews([{id:'a'},{id:'a'}],x=>x)));
+ for(const mode of ['fan','row','overlap','grid','stack','column'])for(const n of [1,7,20,50,104])for(const w of [320,390,844,1280,1920,3840])t(()=>{const l=computeCardLayout(mk(n,5/7,mode!=='stack'),{width:w},{mode});eq(l.items.length,n);assert.ok(l.cardPx>=48);for(const b of l.items)assert.ok(Number.isFinite(b.x)&&Number.isFinite(b.y)&&b.x>=0&&b.y>=0&&b.x+b.bw<=l.width+.02&&b.y+b.bh<=l.height+.02);});
+ return passed;
+}
+console.log('card layout:',runLayoutTests(assert),'passed');

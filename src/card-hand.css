@@ -1,0 +1,9 @@
+/* Stage 04. Local hand container, no global overflow or transform overrides. */
+.ba-card-hand{position:relative;width:100%;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;box-sizing:border-box;}
+.ba-card-hand-content{position:relative;min-width:100%;isolation:isolate;}
+.ba-card-hand-item{position:absolute;display:block;box-sizing:border-box;margin:0;padding:0;border:0;background:none;color:inherit;overflow:visible;}
+button.ba-card-hand-item{cursor:pointer;appearance:none;touch-action:manipulation;}
+.ba-card-hand-item>.ba-card{position:absolute;left:50%;top:50%;pointer-events:none;}
+.ba-card-hand-item.ba-card-hand-selected>.ba-card{filter:drop-shadow(0 0 3px #ffc75c) drop-shadow(0 0 2px #ffc75c);margin-top:-6px;}
+.ba-card-hand-item:focus-visible{outline:3px solid #f0b84e;outline-offset:-3px;}
+.ba-card-hand-item:focus-visible>.ba-card{filter:drop-shadow(0 0 4px #fff);}
