@@ -726,6 +726,7 @@ const ART_GROUPS = ['board', 'res', 'pol', 'sol', 'tok', 'room', 'goal', 'gtile'
 function mountMQ(self, container, ctx) {
   const root = document.createElement('div'); root.className = 'g-maquis'; root.setAttribute('data-skin', 'screen');
   const styleEl = document.createElement('style'); styleEl.textContent = CSS+"[data-ui-theme] .g-maquis button[data-ui-role]:not(#_):not(#_){padding:2px 5px;min-height:0;min-width:0;max-width:100%;line-height:1.15;white-space:normal}[data-ui-theme] .g-maquis .mq-pop[data-ui-role]:not(#_):not(#_),[data-ui-theme] .g-maquis .mq-card[data-ui-role]:not(#_):not(#_){min-width:0}[data-ui-theme] .g-maquis .mq-chip[data-ui-role]:not(#_):not(#_){padding:2px 4px;white-space:nowrap}[data-ui-theme] .g-maquis .mq-btn.sel{outline:2px solid var(--uik-accent);outline-offset:-2px}";
+  styleEl.textContent+=MOBILE_PORTRAIT_CSS;
   const view = document.createElement('div'); view.className = 'mq-view';
   root.append(styleEl, view); container.appendChild(root);
   const fx = ctx.fx ? ctx.fx.scope(root) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'rect' || k === 'union' ? () => null : () => Promise.resolve()) });
@@ -1177,3 +1178,25 @@ export default {
   mount(container, ctx) { return mountMQ(this, container, ctx); }
 };
 export const _internal = { newState, optionsAt, pathHome, evalGoals, supplyOf, patrolCount, needsOf };
+
+// MOBILE UI RESET stage 7: native portrait only.
+const MOBILE_PORTRAIT_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.g-maquis[data-mode=port]{--wh:36px;--tg:2px;--tk:29px}
+.g-maquis[data-mode=port] .mq-top{gap:4px}
+.g-maquis[data-mode=port] .mq-hud{gap:4px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:1px 0 2px}
+.g-maquis[data-mode=port] .mq-hud>.mq-pan{flex:none;padding:4px 6px}
+.g-maquis[data-mode=port] .mq-hud>.mq-qk{order:-2;gap:3px}
+.g-maquis[data-mode=port] .mq-hud>div:nth-child(4){order:-1}
+.g-maquis[data-mode=port] .mq-qk .mq-btn{min-height:42px}
+.g-maquis[data-mode=port] .mq-hud>.mq-pan h5{margin:0 0 3px;font-size:12px}
+.g-maquis[data-mode=port] .mq-tkl{margin-top:2px;font-size:11px}
+.g-maquis[data-mode=port] .mq-tk{margin:2px 0 1px}
+.g-maquis[data-mode=port] .mq-resrow{margin-top:2px}
+.g-maquis[data-mode=port] .mq-resrow>div{gap:2px}
+.g-maquis[data-mode=port] .mq-wk{gap:3px}
+.g-maquis[data-mode=port] .mq-hud>.mq-log-pan{flex:1 0 48px;min-height:48px;overflow:auto}
+.g-maquis[data-mode=port] .mq-pop{max-height:calc(100% - 44px)}
+.g-maquis[data-mode=port] .mq-log{overflow-wrap:anywhere}
+}
+`;
