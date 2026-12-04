@@ -16,7 +16,7 @@ const fixedDice=qwixxSpecs([1,2,3,4,5,6]);
 const template='<h3></h3><section class="player" data-ui-role="panel-player" data-geom><div class="avatar-frame" data-geom></div><span class="player-name" data-geom>플레이어 02</span><span class="score" data-ui-role="counter-score" data-geom>24</span></section><div class="bubble" data-geom></div><div class="slots" data-geom><div data-ui-role="slot-card" data-geom>손패</div><div data-ui-role="slot-deck" data-geom>덱</div><div data-ui-role="slot-discard" data-geom>버림</div></div><div class="actions" data-geom><button data-ui-role="button-normal" data-geom>선택</button><button data-ui-role="button-primary" data-geom>확정</button><button data-ui-role="button-danger" data-geom>취소</button></div><div class="icons" data-geom></div><div class="extras" data-geom></div><div class="dice-slot" data-geom><div class="dice-fallback">1 · 2 · 3 · 4 · 5 · 6</div></div><div class="dice-meta" data-geom></div><div class="meta" data-geom></div>';
 function prefs(theme,overrides={}){let p=setThemePreference(defaultThemePrefs(),{value:theme});for(const [component,value] of Object.entries(overrides))p=setThemePreference(p,{component,value});return p}
 const selectedOverrides=()=>Object.fromEntries(THEME_COMPONENTS.map(k=>[k,$('component-'+k).value]));
-function makeFixture(parent,{theme,overrides={},width=null,full=false,canvas=false,art=$('builtins').checked}){
+function makeFixture(parent,{theme,overrides={},width=null,full=false,canvas=false,showDiceSlot=canvas,art=$('builtins').checked}){
  const root=document.createElement('article');root.className='fixture';root.dataset.theme=theme;root.innerHTML=template;if(width)root.style.width=width+'px';parent.append(root);
  const q=s=>root.querySelector(s),frame=q('.avatar-frame'),bubble=q('.bubble'),score=q('.score'),icons=q('.icons'),extras=q('.extras'),fallback=q('.dice-fallback');
  q('h3').textContent=theme==='off'?'OFF · 원래 표현':theme.toUpperCase()+' · '+THEME_PROFILES[theme].label;
@@ -32,7 +32,7 @@ function makeFixture(parent,{theme,overrides={},width=null,full=false,canvas=fal
  const character=media.attachCharacter({frame,bubble,state:'active'});
  const choice=resolveDicePresentation(adapter.design);
  q('.dice-meta').textContent='주사위 '+(choice.material||'원래 재질')+' / '+choice.surface+' · 결과 1~6 고정';
- q('.dice-slot').hidden=!canvas;
+ q('.dice-slot').hidden=!showDiceSlot;
  let dice=null,dead=false,seq=0,diceOK=null;
  function roll(animate=false){if(!dice||dead)return false;diceOK=dice.attach(fallback,fixedDice,{key:'lab-'+(++seq),animate,label:'1 · 2 · 3 · 4 · 5 · 6'});return diceOK}
  if(canvas){dice=createThemeDicePresenter(adapter.design,{height:'190px'});roll()}
@@ -77,7 +77,7 @@ $('check').onclick=async()=>{
  let total=0,errors=0,failures=[],fixture=null;const started=performance.now();$('report').textContent='검증 시작 · 샘플 기하 / 4폭 × 11설정';
  try{
   for(const width of PREVIEW_WIDTHS){let reference=null;for(const theme of ['off',...THEME_IDS]){
-   try{fixture=makeFixture($('probe'),{theme,width,full:true,canvas:false});await timeout(fixture.ready);await frame();
+   try{fixture=makeFixture($('probe'),{theme,width,full:true,canvas:false,showDiceSlot:true});await timeout(fixture.ready);await frame();
     const base=JSON.stringify(fixture.geometry());if(reference===null)reference=base;else if(reference!==base){errors++;failures.push(width+' / '+theme+' / OFF 대비 기하')}
     fixture.setSpeech(true);await frame();if(base!==JSON.stringify(fixture.geometry())){errors++;failures.push(width+' / '+theme+' / 긴 대사')}
     fixture.setState(false,true);await frame();if(base!==JSON.stringify(fixture.geometry())){errors++;failures.push(width+' / '+theme+' / 상태·말풍선')}
