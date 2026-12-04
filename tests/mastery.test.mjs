@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {characterExperience,experienceLevel} from '../core/mastery.js';
+import {masteryPanel} from '../src/masteryview.js';
+const chars=[{id:'levi'},{id:'fern'},{id:'yunseo'}];
+const row=(i,gameId,rank=1,extra={})=>({v:1,id:'record-'+i,at:new Date(Date.UTC(2026,0,1+i)).toISOString(),gameId,gameVersion:'1.0',mode:'solo',players:[{seat:0,human:true,characterId:null,rank:rank===1?2:1},{seat:1,human:false,characterId:'levi',rank}],...extra});
+const a=row(1,'uno'),b=row(2,'uno',2),c=row(3,'uno'),d=row(4,'uno'),e=row(5,'uno',1,{players:[{seat:0,human:true,characterId:null,rank:1},{seat:1,human:false,characterId:'levi',rank:1}]});
+const coop=row(6,'flash-point',1,{mode:'coop',outcome:'win',players:[{seat:0,human:true,characterId:null,rank:1},{seat:1,human:false,characterId:'levi',rank:1},{seat:2,human:false,characterId:'fern',rank:1}]});
+const role=row(7,'embalming-girl',1,{players:[{seat:0,human:true,characterId:null,rank:1},{seat:1,human:false,characterId:'levi',rank:1},{seat:2,human:false,characterId:'fern',rank:2}],detail:{roles:['alien','alien','home'],winners:[0,1]}});
+const remote=row(8,'uno',2,{net:true,players:[{seat:0,human:true,characterId:null,rank:1},{seat:1,human:false,remote:true,characterId:null,name:'손님',substituteId:'levi',rank:2}]});
+const invalid=row(9,'uno',1,{players:[{seat:0,human:true,characterId:null,rank:1},{seat:0,human:false,characterId:'levi',rank:2}]});
+const records=[d,role,b,coop,remote,e,c,a,a,invalid,null];
+const snapshot=JSON.stringify(records),p=characterExperience(records,chars),l=p.levi;
+assert.equal(JSON.stringify(records),snapshot);
+assert.equal(l.played,7);assert.equal(l.gamesPlayed,3);assert.equal(l.experience.label,'적응');
+assert.equal(l.competitive.played,5);assert.equal(l.competitive.wins,4);
+assert.equal(l.competitive.ahead,3);assert.equal(l.competitive.behind,1);assert.equal(l.competitive.tied,1);
+assert.equal(l.competitive.bestStreak,3);assert.equal(l.competitive.currentStreak,3);
+assert.deepEqual(l.competitive.recent,['win','lose','win','win','win']);
+assert.equal(l.coop.played,1);assert.equal(l.coop.winRate,1);assert.equal(l.coop.meanRank,null);
+assert.equal(l.role.played,1);assert.equal(l.role.wins,1);assert.equal(l.role.roles.alien.wins,1);assert.equal(l.role.expected,null);
+assert.equal(p.fern.played,2);assert.equal(p.fern.role.wins,0);assert.equal(p.yunseo.played,0);assert.equal(p.yunseo.competitive.winRate,null);
+assert.equal(l.byGame.uno.experience.label,'적응');assert.equal(l.byGame.uno.experience.remaining,10);
+for(const [n,label] of [[0,'미경험'],[1,'입문'],[4,'입문'],[5,'적응'],[15,'숙련'],[30,'베테랑'],[60,'달인'],[100,'달인']])assert.equal(experienceLevel(n).label,label);
+assert.deepEqual(characterExperience(records.slice().reverse(),chars),p);
+const previous=globalThis.document;
+const node=tag=>({nodeType:1,tag,style:{},children:[],attrs:{},setAttribute(k,v){this.attrs[k]=String(v);},append(...xs){this.children.push(...xs);}});
+try{
+ globalThis.document={createElement:node,createTextNode:t=>({nodeType:3,textContent:String(t)})};
+ const app={games:[{id:'uno',name:'우노'},{id:'flash-point',name:'플래시 포인트'},{id:'embalming-girl',name:'차그녀'}]};
+ const walk=n=>[n,...(n.children||[]).flatMap(walk)];
+ const panel=masteryPanel(app,l);
+ assert.equal(panel.className,'paper dex-mastery');
+ assert.equal(walk(panel).filter(n=>n.attrs?.['data-kind']).length,3);
+ assert.equal(walk(panel).filter(n=>n.attrs?.['data-game']).length,3);
+ assert.equal(walk(masteryPanel(app,p.yunseo)).filter(n=>n.attrs?.['data-kind']).length,0);
+}finally{globalThis.document=previous;}
+console.log('Mastery: historical records, deduplication, mixed outcomes, remote exclusion, experience thresholds, deterministic rebuild and DOM mock passed.');
