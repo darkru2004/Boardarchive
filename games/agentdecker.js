@@ -699,7 +699,8 @@ function mountAD(self, container, ctx) {
     const pct = Math.min(100, s.alarm / MAX_ALARM * 100);
     const done = s.alarmLog.map((a, i) => `<i>M${i + 1} ${a}</i>`).join('');
     el.top.innerHTML = `<div class="ad-mn"><b>미션 ${s.mission}/5</b><span>턴 ${s.turn}</span><button data-skin="button" data-ui-role="button-normal" class="ad-ib" data-act="rules">규칙</button><button data-skin="button" data-ui-role="button-normal" class="ad-ib" data-act="cards">내 카드</button></div>
-      <div data-skin="bar" data-ui-role="decor-bar" class="ad-gauge"><div class="ad-gf ${pct > 70 ? 'hot' : ''}" style="width:${pct}%"></div><span>경보 ${s.alarm} / ${MAX_ALARM}</span></div>${done ? `<div class="ad-done">${done}</div>` : ''}`;
+      <div data-skin="bar" data-ui-role="decor-bar" class="ad-gauge"><div class="ad-gf ${pct > 70 ? 'hot' : ''}" style="width:${pct}%"></div><span>경보 <span data-ba-major="health" data-ba-value="${s.alarm}">${s.alarm}</span> / ${MAX_ALARM}</span></div>${done ? `<div class="ad-done">${done}</div>` : ''}`;
+    ctx.numberMotion?.paintSlots?.(el.top);
     // 미션 카드
     const gp = goalProgress(s), ok = goalMet(s);
     el.goal.innerHTML = `<div data-skin="panel" data-ui-role="panel-standard" class="ad-gm ${ok ? 'ok' : ''}"><div class="ad-gt"><b>${m.ko} 목표</b> ${esc(m.goalTx)}</div>
