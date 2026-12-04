@@ -222,8 +222,9 @@ function mount(container,ctx){
  function stage(p){
   const id=Number(p.id),{x,y}=p.anchor;
   if(!legalTarget(id,x,y))return false;
+  const from=token?.getAnchorRect?.('tile-'+id);
   draft.push({id,x,y});selected=null;targets=[];targetKeys.clear();
-  queueMicrotask(()=>{if(!dead)renderBoardAndHand()});return true;
+  queueMicrotask(()=>{if(!dead){renderBoardAndHand();tileFlight({id,x,y},from)}});return true;
  }
  grid=mountGrid(mapHost,{bounds:{x:-3,y:-3,width:7,height:7},cellSize:48,minCellPixels:40,autoFocus:false,
   adapter:{enabled:human,revision:()=>revision,validate:p=>legalTarget(Number(p.id),p.anchor.x,p.anchor.y),commit:stage,targets:p=>Number(p.id)===selected?targets:[]},
@@ -285,7 +286,16 @@ function mount(container,ctx){
   else if(!draft.length&&!candidates.length&&!s.bag.length)play({t:'pass'},false);
  }
  const fx=ctx.fx?.scope?.(root)||ctx.fx;
- function effect(name,opts){try{Promise.resolve(fx?.play?.(name,opts)).catch(()=>{})}catch{}}
+ function effect(name,opts){try{return Promise.resolve(fx?.play?.(name,opts)).catch(()=>{})}catch{return Promise.resolve()}}
+ const presentationJobs=new Set();
+ function after(ms,fn){const id=setTimeout(()=>{presentationJobs.delete(id);if(!dead)fn()},ctx.delay?.(ms)??ms);presentationJobs.add(id);}
+ function gridTile(p){return Array.from(grid.main.querySelectorAll('rect')).find(n=>Number(n.getAttribute('x'))===p.x*48+1.5&&Number(n.getAttribute('y'))===p.y*48+1.5&&Number(n.getAttribute('width'))===45&&n.getAttribute('stroke')==='#172720')}
+ function flightNode(id){const n=document.createElement('span');n.textContent=glyphOf(id);n.style.cssText='display:grid;place-items:center;width:100%;height:100%;background:#171717;border:1px solid #888;border-radius:5px;font:bold 28px system-ui;color:'+colorOf(id);return n;}
+ function rectOf(r){return r&&{x:r.x??r.left,y:r.y??r.top,w:r.w??r.width,h:r.h??r.height}}
+ function tileFlight(p,from){const to=gridTile(p);if(!to||!fx?.play)return;const r=to.getBoundingClientRect(),clip=board.getBoundingClientRect();if(r.right<clip.left||r.left>clip.right||r.bottom<clip.top||r.top>clip.bottom)return;effect('place',{from:rectOf(from),to,node:flightNode(p.id),spin:8,power:1});}
+ function completeLines(ps){const found=new Set(),lines=[];for(const p of ps)for(const [dx,dy] of [[1,0],[0,1]]){let x=p.x,y=p.y;while(s.board[(x-dx)+','+(y-dy)]!==undefined){x-=dx;y-=dy}const k=dx+':'+x+','+y;if(found.has(k))continue;found.add(k);const line=[];while(s.board[x+','+y]!==undefined){line.push({x,y});x+=dx;y+=dy}if(line.length===6)lines.push(line)}return lines;}
+ function shine(lines){for(const line of lines)line.forEach((p,i)=>after(i*55,()=>{const n=gridTile(p);if(n)try{fx?.glow?.(n,{color:'#ffe9a5',dur:650,power:1.5})}catch{}}));effect('combo',{el:board,count:6*lines.length});try{fx?.banner?.('쿼클! +'+6*lines.length)}catch{}}
+
  function speech(seat,key){
   clearTimeout(speechTimer);spoken?.remove();spoken=null;
   const text=ctx.say?.(seat,key);if(typeof text!=='string'||!text||!heads.has(seat))return;
@@ -303,17 +313,19 @@ function mount(container,ctx){
  }
  function play(m,ai){
   if(dead||s.over)return;
+  const source=heads.get(s.seat)?.head.getBoundingClientRect();
   try{engine.applyMove(s,m,ctx.rng)}catch(e){note.textContent='배치 오류: '+e.message;return}
-  const last=s.last;startTurn();
+  const last=s.last,ps=last.placements||[],lines=last.qwirkles?completeLines(ps):[];startTurn();
   if(m.t==='place'){
-   effect(last.qwirkles?'combo':'place',{el:board,amount:last.score,text:last.qwirkles?'쿼클!':undefined});
-   if(last.score)ctx.numberMotion?.popup?.(heads.get(last.seat).score,last.score,{kind:'score'});
+   if(ai)ps.forEach((p,i)=>after(i*85,()=>tileFlight(p,source)));
+   const delay=ai?400+85*Math.max(0,ps.length-1):80;
+   after(delay,()=>{if(last.score)ctx.numberMotion?.popup?.(gridTile(ps[0])||heads.get(last.seat).score,last.score+(last.finishBonus||0),{kind:'score'});if(lines.length)shine(lines);});
   }else if(m.t==='exchange')effect('shuffle',{el:hand});
   if(ai&&(last.qwirkles||last.score>=7||m.t==='exchange'))speech(last.seat,last.qwirkles?'good':m.t==='exchange'?'bad':'good');
   if(!s.over)ctx.autosave?.(JSON.parse(JSON.stringify(s)));
  }
  startTurn();if(!s.over)ctx.autosave?.(JSON.parse(JSON.stringify(s)));
- return {destroy(){dead=true;window.removeEventListener('resize',sizeViewport);vv?.removeEventListener('resize',sizeViewport);clearTimeout(timer);clearTimeout(speechTimer);drag?.destroy();token?.destroy();grid?.destroy();fx?.cancel?.();root.remove()}};
+ return {destroy(){dead=true;window.removeEventListener('resize',sizeViewport);vv?.removeEventListener('resize',sizeViewport);clearTimeout(timer);clearTimeout(speechTimer);presentationJobs.forEach(clearTimeout);presentationJobs.clear();drag?.destroy();token?.destroy();grid?.destroy();fx?.cancel?.();root.remove()}};
 }
 
 export default {...engine,mount};
