@@ -1,4 +1,6 @@
-# 최신 인계 노트 — 2026-12-01 (다음 방: 우노·폭발 고양이 Wi-Fi 대전을 정식 게임으로)
+# 최신 인계 노트 — 2026-12-04
+
+> 멀티플레이 관련 최신 작업 지침: [MULTIPLAYER-STANDARD.md](MULTIPLAYER-STANDARD.md). 아래 2026-12-01 이후의 Wi-Fi 1:1 및 리본 연동 내용은 역사적 기록이며 신규 개발 지침이 아니다. 최신 main을 기준으로 온라인·로컬 및 최대 인간 4인 계약을 적용한다.
 
 > 새 방에서는 이 문서 → `docs/STRUCTURE-MAP.md`(어디에 뭐가 있나) → `docs/AI-GAME-RULES.md` 순서로 읽는다. 연출을 다른 곳에서 쓰려면 `docs/FX-ANNOUNCE.md`. 이 문서가 **유일한 최신 인계 노트**다(프로젝트 문서 `claude/handoff-2026-12-01-final.md`와 같은 내용).
 

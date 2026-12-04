@@ -1,4 +1,6 @@
 # 보드게임 아카이브 v0.2
+
+**개발자 필독:** [멀티플레이 2.0 공용 개발 표준](docs/MULTIPLAYER-STANDARD.md). 기존 Wi-Fi 1:1 지침보다 우선한다.
 - 실행(개발): 이 폴더에서 `python3 -m http.server 8000` → 브라우저에서 http://localhost:8000
 - 배포: 이 폴더 전체를 정적 웹 호스팅에 올린다. (tests/, tools/ 는 올리지 않아도 됨)
 - 배포 전: `node tools/build.mjs` (오프라인 파일 목록 갱신)
