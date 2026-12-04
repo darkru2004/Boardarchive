@@ -4228,7 +4228,7 @@
       "id": "embalming-girl",
       "file": "embalming-girl.js",
       "name": "차가운 그녀가 눈을 뜨기 전에",
-      "version": "0.5.1",
+      "version": "0.5.2",
       "dialoguePack": true,
       "compatVersion": 1,
       "players": {
@@ -4282,6 +4282,48 @@
             "label": "테이블 배경",
             "w": 1280,
             "h": 1280,
+            "max": 1
+          },
+          {
+            "id": "icon-emb",
+            "label": "조합",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "icon-sus",
+            "label": "의혹",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "icon-skill",
+            "label": "특기",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "icon-jailed",
+            "label": "감금",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "icon-locked",
+            "label": "정체 확정",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "icon-reveal",
+            "label": "정체 공개",
+            "w": 512,
+            "h": 512,
             "max": 1
           }
         ]
