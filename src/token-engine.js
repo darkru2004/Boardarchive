@@ -116,7 +116,7 @@ function createTokenRenderer(model){
      const synthetic={location:{zoneId:z.id,slot:0}};
      inventoryPlan.set(z.id,{z,inv:stacks.slots.get(z.id),parent:target(synthetic,z)});
     }
-    plan=next.tokens.filter(t=>model.visible(t,zones.get(t.location.zoneId))).map(t=>({t,z:zones.get(t.location.zoneId),layout:stacks.plans.get(t.id),parent:inventoryPlan.get(t.location.zoneId)?.parent||target(t,zones.get(t.location.zoneId))}));
+    plan=next.tokens.filter(t=>stacks.plans.has(t.id)).map(t=>({t,z:zones.get(t.location.zoneId),layout:stacks.plans.get(t.id),parent:inventoryPlan.get(t.location.zoneId)?.parent||target(t,zones.get(t.location.zoneId))}));
    }catch{options.onDiagnostic?.('INVALID_TOKEN_VIEW');return {applied:false,reason:'invalid'};}
    const keys=new Set(plan.map(p=>p.t.id));
    for(const [id,rec] of inventories)if(!inventoryPlan.has(id)){rec.layer.remove();inventories.delete(id);}
@@ -129,17 +129,17 @@ function createTokenRenderer(model){
      const base=add(layer,svg?'g':'div',{class:'ba-token-inventory-base','aria-hidden':'true'},svg);
      rec={layer,base,svg,key:null};inventories.set(id,rec);
     }else if(rec.layer.parentNode!==parent)parent.appendChild(rec.layer);
-    const key=JSON.stringify([inv.cap,inv.display,inv.groups,inv.masked,inv.overflow,inv.conflict]);
+    const key=JSON.stringify([inv.cap,inv.display,inv.groups,inv.masked,inv.overflow,inv.compressed,inv.conflict,[...inv.occupied]]);
     if(rec.key!==key){
      rec.key=key;rec.base.replaceChildren();
      const width=Math.max(48,(inv.display+inv.groups)*48);
      if(!svg){rec.layer.style.setProperty('--ba-inventory-width',width+'px');rec.layer.style.setProperty('--ba-inventory-height','72px');}
      for(let i=0;i<inv.display;i++){
-      const cell=add(rec.base,svg?'rect':'span',svg?{x:i*48+2,y:2,width:44,height:44,rx:5,fill:'none',stroke:'#888','stroke-dasharray':'3 2',class:'ba-token-slot'}:{class:'ba-token-slot'},svg);
+      const cell=add(rec.base,svg?'rect':'span',svg?{x:i*48+2,y:2,width:44,height:44,rx:5,fill:'none',stroke:'#888','stroke-dasharray':'3 2',class:'ba-token-slot','fill-opacity':inv.occupied.has(i)?.18:0,fill:inv.occupied.has(i)?'#888':'none'}:{class:'ba-token-slot'+(inv.occupied.has(i)?' ba-token-slot--occupied':'')},svg);
       if(!svg)cell.style.setProperty('--ba-token-slot-x',i*48+'px');
      }
      const info=add(rec.base,svg?'text':'span',svg?{x:0,y:64,fill:'currentColor','font-size':11,class:'ba-token-capacity'}:{class:'ba-token-capacity'},svg);
-     info.textContent='용량 '+inv.cap+(inv.cap>inv.display?' · '+inv.display+'칸 표시':'')+(!inv.masked&&inv.overflow?' · 초과/충돌 '+inv.overflow:'');
+     info.textContent='용량 '+inv.cap+(inv.cap>inv.display?' · '+inv.display+'칸 표시':'')+(!inv.masked&&inv.overflow?' · 초과/충돌 '+inv.overflow:'')+(!inv.masked&&inv.compressed?' · 축약 '+inv.compressed:'');
      if(inv.conflict&&!inv.masked)options.onDiagnostic?.('TOKEN_SLOT_CONFLICT');
     }
     p.layer=rec.layer;

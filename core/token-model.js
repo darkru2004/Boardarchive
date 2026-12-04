@@ -80,13 +80,13 @@ export function stackLayout(t,d,z,limit=24){
 }
 export function planStacks(view,defs,budget=240){
  const zones=new Map(view.zones.map(z=>[z.id,z]));
- const visible=view.tokens.filter(t=>t.quantity!==0||zones.get(t.location.zoneId)?.showEmpty);
+ const visible=view.tokens.filter(t=>t.quantity!==0||zones.get(t.location.zoneId)?.showEmpty&&zones.get(t.location.zoneId)?.layout!=='slots');
  // One visual minimum for every actual group; budget is soft beyond that.
  let spare=Math.max(0,budget-visible.filter(t=>t.quantity!==0).length);
  const plans=new Map(),slots=new Map();
  for(const z of view.zones)if(z.layout==='slots'){
   const cap=z.capacity??0,display=Math.min(cap,24);
-  slots.set(z.id,{cap,display,occupied:new Set(),overflow:0,groups:0,masked:false,conflict:false,placements:new Map()});
+  slots.set(z.id,{cap,display,occupied:new Set(),overflow:0,compressed:0,groups:0,masked:false,conflict:false,intervals:[]});
  }
  // Capacity is a shared zone, never duplicated per resource type.
  // Slots are explicit first index; claims are clipped to bounded display range.
@@ -97,18 +97,30 @@ export function planStacks(view,defs,budget=240){
    const masked=t.visibility==='masked',n=masked?1:t.quantity,start=t.location.slot;
    if(masked)inv.masked=true;
    const cells=[];
-   for(let i=start;i<Math.min(inv.display,start+n);i++){
+   const end=start>=inv.cap?start:start+Math.min(n,inv.cap-start);
+   let overlap=0;
+   if(end>start){
+    let cursor=start;
+    for(const [a,b] of inv.intervals){const lo=Math.max(cursor,a,start),hi=Math.min(end,b);if(hi>lo){overlap+=hi-lo;cursor=hi;}if(cursor>=end)break;}
+    if(overlap)inv.conflict=true;
+    const merged=[];let a=start,b=end;
+    for(const [x,y] of inv.intervals){if(y<a)merged.push([x,y]);else if(x>b){merged.push([a,b]);a=x;b=y;}else{a=Math.min(a,x);b=Math.max(b,y);}}
+    merged.push([a,b]);inv.intervals=merged;
+   }
+   for(let i=start;i<Math.min(inv.display,end);i++){
     if(inv.occupied.has(i)){inv.conflict=true;continue;}
     inv.occupied.add(i);cells.push(i);
    }
-   const max=Math.min(cells.length,1+spare);
+   // Never span across another group's hit area. Render the first contiguous run; summarize the remainder.
+   let run=0;while(run<cells.length&&(run===0||cells[run]===cells[run-1]+1))run++;
+   const max=Math.min(run,1+spare);
    const shown=cells.slice(0,max);
    spare-=Math.max(0,shown.length-1);
    const overflow=shown.length===0&&n>0;
    const base=overflow?inv.display+inv.groups++:shown[0]??Math.min(start,inv.display);
    const unit=40,pitch=48;
    const pieces=overflow?[{x:0,y:0}]:shown.map(i=>({x:(i-base)*pitch,y:0}));
-   if(!masked)inv.overflow+=Math.max(0,n-cells.length);
+   if(!masked){inv.overflow+=n-(end-start)+overlap;inv.compressed+=Math.max(0,end-start-overlap-shown.length);}
    plans.set(t.id,{mode:masked?'masked':'slots',pieces,width:Math.max(44,(shown.at(-1)??base)*pitch-base*pitch+unit),height:44,size:unit,count:masked?null:n,omitted:masked?0:Math.max(0,n-pieces.length),slotBase:base,pitch,overflow});
   }else{
    const p=stackLayout(t,d,z,1+spare);

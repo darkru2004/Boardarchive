@@ -39,3 +39,5 @@ svg .ba-token-fallback{display:inline;background:none;border:0;text-shadow:none}
 .ba-token-inventory>.ba-token:not(g){position:absolute;left:var(--ba-token-slot-x);top:2px}
 .ba-token-capacity:not(text){position:absolute;left:0;top:50px;font-size:12px;white-space:nowrap;color:inherit}
 .ba-token[data-token-layout=grid]:not(g)::after,.ba-token[data-token-layout=slots]:not(g)::after,.ba-token[data-token-layout=fan]:not(g)::after,.ba-token[data-token-layout=vertical]:not(g)::after{border-radius:6px}
+
+.ba-token-slot--occupied{background:#8883}

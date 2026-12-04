@@ -39,6 +39,18 @@ function runRendererTests(renderer,check){
  check('SVG coordinates',svg.children[0].attributes.transform==='translate(30 40)');
  e.setView(snap(4,[{...t,quantity:0}]));check('zero and removal',!root.children.includes(a)&&svg.children.length===0&&a.listeners.size===0);
  e.destroy();e.destroy();check('destroy idempotent',root.children.length===1&&!e.setView(snap(5,[t])).applied);
+ const nums=[], inv=renderer.mountTokenEngine(root,{definitions:defs,adapters:{numbers:{set(node,n){nums.push(n);node.textContent=String(n);}}}});
+ const slotSnap=(revision,tokens)=>({revision,zones:[{id:'bank',layout:'slots',capacity:4,showEmpty:true}],tokens});
+ inv.setView(slotSnap(0,[{...t,quantity:2}, {...mask,location:{zoneId:'bank',slot:3}}]));
+ const layer=root.children.find(n=>n.attributes['data-token-zone']==='bank'),base=layer.children[0];
+ check('one shared inventory layer',layer.children.length===3&&base.children.length===5);
+ check('public count adapter only',nums.length===1&&nums[0]===2);
+ const group=layer.children.find(n=>n.attributes['data-token-id']==='a');
+ check('two physical pieces',group.attributes['data-token-pieces']==='2');
+ inv.setView(slotSnap(1,[{...t,quantity:1000}]));
+ check('slot cap and stable group',layer.children.includes(group)&&group.attributes['data-token-pieces']==='4'&&nums.at(-1)===1000);
+ inv.setView(slotSnap(2,[]));check('empty inventory stays',layer.children.length===1&&base.children.length===5);
+ inv.destroy();check('inventory cleanup',root.children.length===1);
 }
 runRendererTests({mountTokenEngine,safeArt},(name,ok)=>assert.ok(ok,name));
 console.log('token renderer fake-DOM checks passed');
