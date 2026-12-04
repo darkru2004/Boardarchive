@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {validateFlow} from '../core/network-flow.js';
+import {projectNetworkRoute,buildNetworkScene,networkSceneSVG} from '../core/network-renderer.js';
 import {createNetwork} from '../core/network-engine.js';
 import {createGridRouting,createFreeRouting} from '../core/network-routing.js';
 import {createNetworkEditor} from '../core/network-editor.js';
@@ -36,3 +38,22 @@ function runEditorTests(create,grid,free,editor,assert){
   return count;
 }
 console.log('network-editor: '+runEditorTests(createNetwork,createGridRouting,createFreeRouting,createNetworkEditor,assert)+' tests passed');
+
+function editorIntegrationTest(create,grid,editor,flow,project,scene,svg,assert){
+  const a=grid({kind:'hex',width:5,height:5}),g=create();
+  g.addNode({id:'tank',cell:'0,2'});g.addPort({id:'out',node:'tank',direction:'out',resource:'r',capacity:3});
+  g.addNode({id:'sink',cell:'4,2'});g.addPort({id:'in',node:'sink',direction:'in',resource:'r',capacity:3});
+  const e=editor({adapter:a,snapshot:g.snapshot()});
+  const plan={sources:[{node:'tank',resource:'r',amount:3,kind:'tank'}],sinks:[{node:'sink',resource:'r',amount:3}],flows:[{edge:'line',amount:3}]};
+  const p=e.preview([{type:'connect',edge:{id:'line',from:'out',to:'in'}}]);
+  assert(p.ok&&e.snapshot().edges.length===0);
+  const r=e.commit([{type:'connect',edge:{id:'line',from:'out',to:'in'}}],{expectedRevision:p.revision});
+  const report=flow(r.snapshot,plan);assert(report.ok);
+  const draw=s=>scene({routes:s.edges.map(x=>({id:x.id,points:project(a,x.route,{size:20}),directed:x.directed})),report,motion:true});
+  assert(draw(r.snapshot).animated===1&&svg(draw(r.snapshot)).includes('data-route-id="line"'));
+  assert(e.commit([{type:'move-node',id:'sink',cell:'4,3'}]).ok);
+  assert(flow(e.snapshot(),plan).ok&&draw(e.snapshot()).routes[0].d!==draw(r.snapshot).routes[0].d);
+  e.undo();assert(draw(e.snapshot()).routes[0].d===draw(r.snapshot).routes[0].d);
+  return 1;
+}
+console.log('network-editor integration: '+editorIntegrationTest(createNetwork,createGridRouting,createNetworkEditor,validateFlow,projectNetworkRoute,buildNetworkScene,networkSceneSVG,assert)+' tests passed');
