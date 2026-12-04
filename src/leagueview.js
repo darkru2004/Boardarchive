@@ -24,9 +24,10 @@ export async function clubLeagueView(app,root){
   let save=null,compatible=false;
   if(next&&entry&&season===current){
    save=await loadCampaign(app.storage,entry.id,cupSlot(next));
-   compatible=!!save&&canResume(save,entry).ok&&save.slot===cupSlot(next)&&cupTagValid(save.data?.clubCup,entry.id,save.data?.seats)&&save.data.clubCup.season===next.season&&save.data.clubCup.round===next.round;
+   compatible=!!save&&save.data?.state!=null&&canResume(save,entry).ok&&save.slot===cupSlot(next)&&cupTagValid(save.data?.clubCup,entry.id,save.data?.seats)&&save.data.clubCup.season===next.season&&save.data.clubCup.round===next.round;
   }
   if(token!==renderId)return;
+  const unsupported=!!next&&!!entry&&(next.count<entry.players.min||next.count>entry.players.max);
   const missing=next?.seats.some(s=>!s.human&&!app.characters.some(c=>c.id===s.characterId&&c.status!=='retired'));
   const start=async(ev)=>{
    if(busy)return;busy=true;ev.currentTarget.disabled=true;
@@ -35,7 +36,7 @@ export async function clubLeagueView(app,root){
   };
   const cupAction=season!==current?h('p',{class:'cl-note'},'지난 시즌은 기록 열람만 가능합니다.'):
    cup.complete?h('p',{class:'cl-finish'},'10라운드 완료 · '+tiers[cup.medal]+' 컵'):
-   !entry||missing?h('p',{class:'cl-note'},'필요한 게임 또는 캐릭터가 현재 비활성 상태입니다.'):
+   !entry||missing||unsupported?h('p',{class:'cl-note'},'필요한 게임 또는 캐릭터가 현재 비활성 상태입니다.'):
    save&&!compatible?h('div',{class:'cl-action'},h('p',{},'저장된 컵 라운드의 호환 버전이 달라졌습니다.'),h('button',{class:'btn small',onclick:async()=>{if(busy)return;busy=true;try{if(globalThis.confirm('이 컵 라운드 저장만 삭제하고 다시 시작할까요?')){await deleteCampaign(app.storage,entry.id,cupSlot(next));await render();}}catch(e){toast(e.message)}finally{busy=false;}}},'컵 저장 초기화')):
    h('div',{class:'cl-action'},h('div',{},h('b',{},'다음 R'+next.round+' · '+gameName(app,next.gameId)),h('small',{},next.count+'인 · 지정 상대 · 컵 전용 기록')),h('button',{class:'btn go',onclick:start},compatible?'컵 이어하기':'컵 라운드 시작'));
   content.replaceChildren(
@@ -52,7 +53,7 @@ export async function clubLeagueView(app,root){
      h('div',{class:'cl-heading'},h('b',{},'R'+f.round+' · '+gameName(app,f.gameId)),h('span',{},f.result?points(f.result.points)+'점':f.round===next?.round?'다음':'대기')),
      h('div',{class:'cl-cast'},...f.seats.map(s=>h('span',{},s.human?'나':app.characters.find(c=>c.id===s.characterId)?.name||s.characterId))),
      h('small',{},f.result?'기록 '+f.result.rank+'위 · '+fmtDate(f.result.at):f.count+'인 · 지정 좌석')))),
-    h('p',{class:'cl-note'},'5종 게임 각 2판, 총 10라운드. 지정 상대·좌석, 순서 고정. 게임 내부 변형 모드는 별도 제한하지 않습니다. 골드 750점 / 실버 600점 / 브론즈 450점. 첫 유효 완료 기록만 인정. 일반 게임은 컵에 산입되지 않습니다. 컵은 개인 점수 도전이며 AI끼리 별도 대전을 만들지 않습니다. 중단 후 재도전 가능, 자동 저장 지원 게임은 컵 전용 슬롯 사용.'))
+    h('p',{class:'cl-note'},'5종 게임 각 2판, 총 10라운드. 지정 상대·좌석, 순서 고정. 기록 난이도는 보통으로 분류(일반 난이도 추첨과 다름). 게임 내부 변형 모드는 별도 제한하지 않습니다. 골드 750점 / 실버 600점 / 브론즈 450점. 첫 유효 완료 기록만 인정. 일반 게임은 컵에 산입되지 않습니다. 컵은 개인 점수 도전이며 AI끼리 별도 대전을 만들지 않습니다. 중단 후 재도전 가능, 자동 저장 지원 게임은 컵 전용 슬롯 사용.'))
   );
  };
  root.append(h('div',{class:'top'},h('div',{class:'brand'},'클럽 리그',h('small',{},'BOARD GAME CLUB'))),h('div',{class:'row cl-nav'},h('a',{class:'btn small',href:'#/records'},'← 기록'),h('label',{class:'cl-filter'},'시즌 ',h('select',{onchange:e=>{season=e.target.value;app.clubSeason=season;render().catch(e=>toast(e.message));}},...seasons.map(s=>h('option',{value:s,selected:s===season},s))))),content);
