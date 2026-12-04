@@ -346,7 +346,21 @@ await test('게임 모듈 규격', '실제 캐릭터 3명으로 3·4인 1000판:
 await test('게임 모듈 규격', 'games/index.json의 모든 게임 파일이 존재하고 메타 정보가 모듈과 일치한다', async () => {
   for (const g of gamesIndex.games) {
     assert(existsSync(join(ROOT, 'games', g.file)), `${g.file} 없음`);
-    const m = (await import(`../games/${g.file}`)).default;
+    const imported = await import(`../games/${g.file}`), m = imported.default;
+    // Existing independent engines use their own rule API, not the turn-runner interface.
+    // Their dedicated harvest tests and browser mount checks run separately in CI.
+    if (['orchard','grove','forage','mint-delivery'].includes(g.id)) {
+      assert(m?.meta && typeof m.mount==='function', `${g.id}: mount/meta missing`);
+      for(const f of ['id','name','version']) eq(m.meta[f],g[f]);
+      eq(m.meta.players,g.players);
+      assert(!g.net, `${g.id}: independent engine must not advertise network support`);
+      if(g.id!=='mint-delivery'){
+        for(const k of ['start','moves','score','total','breakdown'])assert(typeof imported.rules?.[k]==='function',`${g.id}: rules.${k} missing`);
+        assert(typeof imported.makeResult==='function',`${g.id}: result adapter missing`);
+        assert(existsSync(join(ROOT,'tests',`${g.id}.test.mjs`)),`${g.id}: dedicated rule tests missing`);
+      }
+      continue;
+    }
     // Full paired search is covered by nothanks-revival.test.mjs. Contract smoke uses the same rules with a small sample budget.
     const checked = g.id === 'nothanks' ? { ...m, botChoose: (state, t, rng, info) => m.botChoose(state, t, rng, { ...info, samples: 2 }) } : m;
     const r = contractCheck(checked, g, SYN, { games: g.mode === 'coop' ? 10 : 50 }); assert(r.ok, `${g.id}: ${r.problems.join(' / ')}`);
@@ -611,12 +625,14 @@ await test('노땡스', '게임별 대사(gameTweaks)를 추가해도 공통 대
 await test('배포 파일', 'precache.json이 최신이다 (파일을 추가했다면 node tools/build.mjs 재실행 필요)', () => {
   const listed = new Set(readJson('precache.json').files); const SKIP = new Set(['tests', 'tools', 'docs', 'node_modules', 'precache.json', 'sw.js']);
   const actual = [];
-  (function walk(d) { for (const n of readdirSync(d)) { if (SKIP.has(n) || n.startsWith('.')) continue; const p = join(d, n); statSync(p).isDirectory() ? walk(p) : actual.push(relative(ROOT, p).split('\\').join('/')); } })(ROOT);
+  (function walk(d) { for (const n of readdirSync(d)) { if (SKIP.has(n) || n.startsWith('.')) continue; const p = join(d, n); if(relative(ROOT,p).split('\\').join('/')==='assets/ui')continue; statSync(p).isDirectory() ? walk(p) : actual.push(relative(ROOT, p).split('\\').join('/')); } })(ROOT);
   const missing = actual.filter(f => !listed.has(f)); assert(!missing.length, '목록에 빠짐: ' + missing.join(', '));
+  const extra=[...listed].filter(f=>f!=='./'&&!actual.includes(f));assert(!extra.length,'오래된 목록: '+extra.join(', '));
+  for(const g of gamesIndex.games)assert(listed.has('games/'+g.file),`${g.id}: offline module missing`);
 });
 await test('배포 파일', 'index.html·매니페스트가 가리키는 파일이 모두 존재한다 (아이콘·스크립트·스타일)', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  for (const m of html.matchAll(/(?:src|href)="([^"#]+)"/g)) if (!/^https?:/.test(m[1])) assert(existsSync(join(ROOT, m[1])), `없음: ${m[1]}`);
+  for (const m of html.matchAll(/(?:src|href)="([^"#]+)"/g)) if (!/^https?:/.test(m[1])) assert(existsSync(join(ROOT, m[1].split('?')[0])), `없음: ${m[1]}`);
   for (const i of readJson('manifest.webmanifest').icons) assert(existsSync(join(ROOT, i.src)), `아이콘 없음: ${i.src}`);
 });
 await test('배포 파일', '모든 경로가 상대 경로다 (하위 폴더에 올려도 동작: 절대경로 "/..." 사용 없음)', () => {

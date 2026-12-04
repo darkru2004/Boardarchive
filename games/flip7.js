@@ -10,7 +10,7 @@ function score(p,mode){let ns=p.cards.filter(num),ms=p.cards.filter(c=>c.k==='m'
 const count=p=>p.cards.filter(num).length;
 const has=(p,t)=>p.cards.some(c=>c.t===t);
 function duplicate(p){let ns=p.cards.filter(num);return ns.some(c=>ns.filter(x=>x.v===c.v).length>(c.v===13&&has(p,'lucky')?2:1))}
-function event(s,type,seat,msg,card,target){s.events.push({type,seat,msg,card:card?clone(card):null,target});s.log.unshift(msg);if(s.log.length>80)s.log.pop()}
+function event(s,type,seat,msg,card,target){s.events.push({type,seat,msg,card:card?clone(card):null,target:target??null});s.log.unshift(msg);if(s.log.length>80)s.log.pop()}
 function create(mode='base',n=4,r,profiles=[]){let d=deck(mode);let s={mode,players:Array.from({length:n},(_,i)=>({name:i?(profiles[i-1]?.name||'AI '+i):'나',characterId:i?profiles[i-1]?.id||null:null,traits:i?profiles[i-1]?.traits||null:null,relations:i?profiles[i-1]?.relations||[]:[],color:i?profiles[i-1]?.color||'#687d75':'#eaca7e',initial:i?profiles[i-1]?.initial||'AI':'나',total:0,cards:[],status:'active',bonus:0,style:[0,-.06,.09,0,.04,-.03][i]||0})),deck:shuffle(d.slice(),r),pool:d.slice(),discard:[],round:0,dealer:n-1,turn:0,queue:[],pending:null,events:[],log:[],over:false,between:false,flip:null};start(s);return s}
 function start(s){s.round++;s.dealer=(s.dealer+1)%s.players.length;s.turn=(s.dealer+1)%s.players.length;s.between=false;s.flip=null;s.pending=null;s.queue=[];for(let p of s.players){s.discard.push(...p.cards);p.cards=[];p.status='active';p.bonus=0;p.bustIds=[]}for(let j=0;j<s.players.length;j++)s.queue.push({t:'draw',i:(s.turn+j)%s.players.length});event(s,'round',s.turn,`${s.round} 라운드 시작`)}
 function take(s,r){if(!s.deck.length){s.deck=shuffle(s.discard.splice(0),r);s.pool=s.deck.slice();event(s,'shuffle',-1,'덱 다시 섞기')}let c=s.deck.pop();if(c)s.pool=s.pool.filter(x=>x.id!==c.id);return c}
@@ -42,7 +42,7 @@ let best=-Infinity,bm=ms[0];for(let m of ms){let val=0;if(q.t==='effect'){let j=
 return{create,start,pump,apply,legal,decide,score,count,label,deck,rng,forecast,objective,estimate,clone,duplicate,check,race,bustRisk};})();
 
 const MODES={base:"기본판",vengeance:"WITH A VENGEANCE",brutal:"BRUTAL"};
-const meta={id:"flip7",name:"플립 7",version:"0.4.2",net:{guests:1},players:{min:3,max:6},minutes:20,campaign:null,autosave:{schema:1}};
+const meta={id:"flip7",name:"플립 7",version:"0.4.2",net:{guests:1,multiGuests:3},players:{min:3,max:6},minutes:20,campaign:null,autosave:{schema:1}};
 function newGame({players,options={},rng}){
   const mode=Object.hasOwn(MODES,options.mode)?options.mode:"base";
   const s=F7.create(mode,players.length,()=>rng.next(),players.slice(1).map(p=>({id:p.characterId,name:p.name||p.characterId,color:p.color,initial:p.initial})));

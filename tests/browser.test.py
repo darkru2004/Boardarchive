@@ -4,7 +4,9 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8123
-GAMES_N = len(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'games', 'index.json'), encoding='utf-8'))['games'])
+GAMES = json.load(open(os.path.join(ROOT, 'games', 'index.json'), encoding='utf-8'))['games']
+GAMES_N = len(GAMES)
+NT_VERSION = next(g['version'] for g in GAMES if g['id'] == 'nothanks')
 def leave(pg):
     """게임에서 나간다(몰입형 게임은 ☰ 메뉴의 '나가기', 아니면 위쪽 나가기 버튼. 두 번 눌러 확인)."""
     if pg.locator(".gmenu .gm").count():
@@ -62,23 +64,26 @@ try:
             assert page.locator("#setup .seat").count() == 4, "4인 좌석이 아님"
             assert page.locator("#setup .seat.me").count() == 1, "사람 자리가 1개가 아님"
             page.screenshot(path=f"{SHOTS}/2-setup.png")
-            page.click("#btnStart"); page.wait_for_selector(".g-nt")
+            page.click("#btnStart"); page.wait_for_selector(".g-nt2")
             page.screenshot(path=f"{SHOTS}/3-game.png")
             t0 = time.time()
             while page.locator(".modal .rank-row").count() == 0:
                 if time.time() - t0 > 90: raise AssertionError("90초 안에 게임이 끝나지 않음")
                 tk, ps = page.locator("[data-a=take]"), page.locator("[data-a=pass]")
                 if tk.is_enabled():
-                    hint = page.locator(".nt-hint").inner_text()
-                    (ps if ps.is_enabled() and "손해" in hint else tk).click()
+                    hint = tk.locator("small").inner_text()
+                    loss = re.search(r"점수\s*\+\s*(\d+)", hint)
+                    (ps if ps.is_enabled() and loss and int(loss.group(1)) > 0 else tk).click()
                 page.wait_for_timeout(15)
             page.screenshot(path=f"{SHOTS}/4-result.png")
         check("게임 진행", "실제 화면을 눌러 4인 한 판을 끝까지 플레이하면 결과 화면이 나온다", play_game)
         check("게임 진행", "결과 화면에 순위 4줄이 나온다", lambda: (_ for _ in ()).throw(AssertionError(str(page.locator('.modal .rank-row').count()))) if page.locator(".modal .rank-row").count() != 4 else None)
         check("게임 진행", "판이 끝나면 기록이 1건 저장된다", lambda: (_ for _ in ()).throw(AssertionError("기록 수 " + str(count_records(page)))) if count_records(page) != 1 else None)
+        if count_records(page) == 0:
+            raise AssertionError("노땡스 첫 판 실패: " + "; ".join(errors[:8]) + " / " + page.locator("body").inner_text()[:500])
         rec = page.evaluate("window.__ba.storage.all('records').then(a => a[0].value)")
         check("게임 진행", "저장된 기록에 게임·버전·4명의 순위가 들어 있다", lambda: (
-            None if (rec["gameId"] == "nothanks" and rec["gameVersion"] == "1.9.0" and rec.get("difficulty") == "easy" and len(rec["players"]) == 4 and sorted(p["rank"] for p in rec["players"])[0] == 1 and sum(1 for p in rec["players"] if p["human"]) == 1) else (_ for _ in ()).throw(AssertionError(json.dumps(rec, ensure_ascii=False)[:200]))))
+            None if (rec["gameId"] == "nothanks" and rec["gameVersion"] == NT_VERSION and rec.get("difficulty") == "easy" and len(rec["players"]) == 4 and sorted(p["rank"] for p in rec["players"])[0] == 1 and sum(1 for p in rec["players"] if p["human"]) == 1) else (_ for _ in ()).throw(AssertionError(json.dumps(rec, ensure_ascii=False)[:200]))))
         page.click("text=홈으로"); page.wait_for_selector(".gcard[data-id=nothanks]")
         check("게임 진행", "'홈으로'를 누르면 게임 목록으로 돌아온다 (하단 탭 복귀)", lambda: page.wait_for_selector("#nav a", state="visible"))
 
@@ -169,7 +174,7 @@ try:
             assert "경쟁 1판" in page.inner_text("#overall"), "기록이 안 보임"
         check("오프라인(PWA)", "인터넷을 끊고 새로고침해도 앱이 열리고 기록이 보인다", offline_ok)
         def offline_game():
-            page.click("#nav a[data-tab=home]"); page.click(".gcard[data-id=nothanks]"); page.wait_for_selector("#setup .seat"); page.click("#btnStart"); page.wait_for_selector(".g-nt", timeout=8000)
+            page.click("#nav a[data-tab=home]"); page.click(".gcard[data-id=nothanks]"); page.wait_for_selector("#setup .seat"); page.click("#btnStart"); page.wait_for_selector(".g-nt2", timeout=8000)
         check("오프라인(PWA)", "오프라인에서도 게임 파일을 불러와 게임이 시작된다", offline_game)
         ctx.set_offline(False)
         mf = page.evaluate("fetch('manifest.webmanifest').then(r => r.json())")
@@ -192,54 +197,57 @@ try:
         p2.on("console", lambda m: errors.append("console.error(nt): " + m.text) if m.type == "error" else None)
         p2.goto(BASE); p2.wait_for_selector("#nav a")
         check("노땡스", "게임 목록에 노땡스 표지(게임 전용 색)가 나온다", lambda: p2.wait_for_selector(".gcard[data-id=nothanks] .cover"))
-        p2.click(".gcard[data-id=nothanks]"); p2.wait_for_selector("#setup .seat"); p2.click("button[data-n='4']"); p2.click("#btnStart"); p2.wait_for_selector(".g-nt")
-        check("노땡스", "게임 화면이 카드 테이블 테마로 뜨고 4명이 앉는다", lambda: (None if p2.locator(".g-nt .nt-seat").count() == 4 else (_ for _ in ()).throw(AssertionError("좌석 수"))))
-        bg = p2.evaluate("getComputedStyle(document.querySelector('.g-nt')).backgroundColor + '|' + getComputedStyle(document.body).backgroundColor")
-        p2.wait_for_selector(".nt-say", timeout=8000)
-        t0 = time.time(); first = p2.locator(".nt-say").first.inner_text()
+        p2.click(".gcard[data-id=nothanks]"); p2.wait_for_selector("#setup .seat"); p2.click("button[data-n='4']"); p2.click("#btnStart"); p2.wait_for_selector(".g-nt2")
+        check("노땡스", "게임 화면이 카드 테이블 테마로 뜨고 4명이 앉는다", lambda: (None if p2.locator(".g-nt2 .nt2-seat").count() == 4 else (_ for _ in ()).throw(AssertionError("좌석 수"))))
+        bg = p2.evaluate("getComputedStyle(document.querySelector('.g-nt2')).backgroundColor + '|' + getComputedStyle(document.body).backgroundColor")
+        p2.locator(".nt2-speech:not([aria-hidden])").first.wait_for(timeout=8000)
+        t0 = time.time(); first = p2.locator(".nt2-speech:not([aria-hidden])").first.inner_text()
         p2.wait_for_timeout(2900)      # 옛 방식(2.6초)이면 이미 사라졌을 시각
-        still = p2.locator(".nt-say", has_text=first[:6]).count()
+        still = p2.locator(".nt2-speech:not([aria-hidden])", has_text=first[:6]).count()
         check("노땡스", "말풍선 대사가 나온 뒤 2.9초가 지나도 계속 읽을 수 있다 (기존: 2.6초 만에 사라짐)", lambda: (None if still >= 1 else (_ for _ in ()).throw(AssertionError("2.9초 만에 사라짐: " + first))))
         p2.screenshot(path=f"{SHOTS}/10-nothanks.png")
-        check("노땡스", "대사가 로그에도 남는다 (놓쳐도 다시 읽기)", lambda: (None if p2.locator(".nt-log .sp").count() >= 1 else (_ for _ in ()).throw(AssertionError("로그에 대사 없음"))))
+        check("노땡스", "대사가 로그에도 남는다 (놓쳐도 다시 읽기)", lambda: (None if p2.locator(".nt2-log > div").filter(has_text="「").count() >= 1 else (_ for _ in ()).throw(AssertionError("로그에 대사 없음"))))
         for w in (360, 390):
             p2.set_viewport_size({"width": w, "height": 860}); p2.wait_for_timeout(150)
             ov = p2.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")
             check("노땡스", f"게임 화면이 {w}px 폰 폭에서 가로로 넘치지 않는다", lambda ov=ov: (None if not ov else (_ for _ in ()).throw(AssertionError("가로 스크롤"))))
         # 빠른 모드로 한 판 끝까지
         p2.goto(BASE + "?fast=1"); p2.wait_for_selector("#nav a")
-        p2.click(".gcard[data-id=nothanks]"); p2.wait_for_selector("#setup .seat"); p2.click("button[data-n='4']"); p2.click("#btnStart"); p2.wait_for_selector(".g-nt")
+        p2.click(".gcard[data-id=nothanks]"); p2.wait_for_selector("#setup .seat"); p2.click("button[data-n='4']"); p2.click("#btnStart"); p2.wait_for_selector(".g-nt2")
         def play_nt():
             t0 = time.time()
             while p2.locator(".modal .rank-row").count() == 0:
                 if time.time() - t0 > 90: raise AssertionError("90초 안에 끝나지 않음")
                 tk, ps = p2.locator("[data-a=take]"), p2.locator("[data-a=pass]")
                 if tk.is_enabled():
-                    hint = p2.locator(".nt-hint").inner_text()
-                    (ps if ps.is_enabled() and "손해" in hint else tk).click()
+                    hint = tk.locator("small").inner_text()
+                    loss = re.search(r"점수\s*\+\s*(\d+)", hint)
+                    (ps if ps.is_enabled() and loss and int(loss.group(1)) > 0 else tk).click()
                 p2.wait_for_timeout(15)
         check("노땡스", "실제 화면을 눌러 4인 한 판을 끝까지 플레이하면 결과 화면이 나온다", play_nt)
         check("노땡스", "결과 화면에 순위 4줄이 나온다", lambda: (None if p2.locator(".modal .rank-row").count() == 4 else (_ for _ in ()).throw(AssertionError("순위 줄 수"))))
+        if count_records(p2) == 0:
+            raise AssertionError("노땡스 실속도 검사 후 기록 없음: " + "; ".join(errors[:8]))
         rec2 = p2.evaluate("window.__ba.storage.all('records').then(a => a[0].value)")
-        check("노땡스", "기록에 노땡스·버전 1.9.0·4명이 저장된다", lambda: (None if rec2["gameId"] == "nothanks" and rec2["gameVersion"] == "1.9.0" and len(rec2["players"]) == 4 else (_ for _ in ()).throw(AssertionError(str(rec2)[:200]))))
+        check("노땡스", "기록에 노땡스·현재 버전·4명이 저장된다", lambda: (None if rec2["gameId"] == "nothanks" and rec2["gameVersion"] == NT_VERSION and len(rec2["players"]) == 4 else (_ for _ in ()).throw(AssertionError(str(rec2)[:200]))))
         p2.click("text=홈으로"); p2.wait_for_selector(".gcard[data-id=nothanks]")
-        check("노땡스", "게임에서 나오면 게임 전용 스타일이 남지 않는다 (앨범 화면 보호)", lambda: (None if p2.evaluate("![...document.querySelectorAll('style')].some(s => s.textContent.includes('.g-nt'))") else (_ for _ in ()).throw(AssertionError("스타일이 남음"))))
+        check("노땡스", "게임에서 나오면 게임 전용 스타일이 남지 않는다 (앨범 화면 보호)", lambda: (None if p2.evaluate("![...document.querySelectorAll('style')].some(s => s.textContent.includes('.g-nt2'))") else (_ for _ in ()).throw(AssertionError("스타일이 남음"))))
         # ---------- 연출(이펙트): 실제 속도로 몇 수 진행 + 설정 켜기/끄기 ----------
         def fx_real():
             p2.goto(BASE); p2.wait_for_selector("#nav a")
-            p2.click(".gcard[data-id=nothanks]"); p2.wait_for_selector("#setup .seat"); p2.click("button[data-n='3']"); p2.click("#btnStart"); p2.wait_for_selector(".g-nt")
+            p2.click(".gcard[data-id=nothanks]"); p2.wait_for_selector("#setup .seat"); p2.click("button[data-n='3']"); p2.click("#btnStart"); p2.wait_for_selector(".g-nt2")
             seen_ghost, moves, t0 = False, 0, time.time()
             while moves < 3 and time.time() - t0 < 40:
                 if p2.locator("[data-a=take]:enabled").count():
                     p2.click("[data-a=take]"); moves += 1
                     for _ in range(20):
-                        if p2.locator(".g-nt .fx-layer .fx-ghost").count(): seen_ghost = True; break
+                        if p2.locator(".g-nt2 .fx-layer .fx-ghost").count(): seen_ghost = True; break
                         p2.wait_for_timeout(15)
                 p2.wait_for_timeout(60)
             assert moves == 3, f"내 차례가 3번 오지 않음 ({moves})"
             assert seen_ghost, "받기를 눌렀는데 날아가는 카드가 보이지 않음"
             p2.wait_for_timeout(900)
-            assert p2.locator(".g-nt .fx-layer .fx-ghost").count() == 0, "연출이 끝난 뒤에도 유령 카드가 남음"
+            assert p2.locator(".g-nt2 .fx-layer .fx-ghost").count() == 0, "연출이 끝난 뒤에도 유령 카드가 남음"
             p2.click("text=나가기"); p2.click("text=정말 나갈까요? (기록 안 남음)"); p2.wait_for_selector("#nav a", state="visible")
             assert p2.locator(".fx-layer").count() == 0, "게임에서 나왔는데 연출 층이 남음"
         check("연출", "실제 속도에서 받기를 누르면 카드가 내 자리로 날아가고, 끝나면 흔적 없이 사라진다", fx_real)

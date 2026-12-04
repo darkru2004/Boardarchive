@@ -75,3 +75,11 @@ Six targeted tests executed against actual module bodies in V8 (ESM imports adap
 
 ### Native regression preparation
 - Existing number-kit and number-bind tests now import the actual module graph, rather than a data URL that cannot resolve the new relative policy import. Verify explicit theme coverage against active game registry, not an obsolete fixed count of 31. No test assertions removed for rendering or motion. Build manifest emitted in CI even if a test fails; its generation is independent of release approval.
+
+## 2-9 CI repair iteration
+- Native run 47270335415: 123/128 passing, 5 failed files. Browser test stopped before playing No Thanks because it waited for obsolete .g-nt selectors; no gameplay failure established. Native build generated cb1ff7bcc1, 127 files.
+- Append 168 permanent ID additions using existing mergeIds; missing/shrunk 0. Preserve all prior IDs. Reconcile Flip7 module net metadata with existing registry and replace undefined event target with null, preserving game rules and old save compatibility.
+- Correct offline manifest list from actual CI output; final content hash must be regenerated after source changes. Manifest test uses same on-demand assets/ui exclusion as builder; still checks exact listed files and all game modules. Query strings stripped for existence check.
+- Four named independent engines (Orchard/Grove/Forage/Mint) have mount interfaces, not the shared turn-runner. Verify their actual interface; harvest dedicated rule tests remain mandatory. Add separate browser smoke for all four. Mint lacks dedicated pure engine tests; full game/record validation remains stage 3/11.
+- Update No Thanks browser selectors, current version from registry, use actual score hint, verify nonempty speech and dialogue log. Print actual page errors if first record missing. No change to No Thanks gameplay.
+- Full native and browser rerun required. Main remains untouched; no merge yet.

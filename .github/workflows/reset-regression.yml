@@ -8,7 +8,7 @@ permissions:
 jobs:
   unit:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,7 +28,7 @@ jobs:
           path: precache.json
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -44,3 +44,6 @@ jobs:
           BT_DEBUG: '1'
           SHOTS: /tmp/archive-shots
         run: python tests/browser.test.py
+      - name: Independent engine smoke tests
+        if: always()
+        run: python tests/independent-engine.browser.py

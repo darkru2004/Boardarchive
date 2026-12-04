@@ -1,6 +1,6 @@
 {
- "build": "reset-stage2-integrated-20261204",
- "at": "2026-12-04",
+ "build": "reset-stage2-repair-pending",
+ "at": "2026-12-04 05:16",
  "files": [
   "./",
   "README.md",
@@ -36,6 +36,7 @@
   "data/achievements.json",
   "data/aptitude.json",
   "data/characters.json",
+  "data/dialogue/games/bohnanza.json",
   "data/dialogue/games/embalming-girl.json",
   "data/dialogue/games/flash-point.json",
   "data/dialogue/games/flip7.json",
@@ -45,6 +46,8 @@
   "data/dialogue/profiles.json",
   "games/6-nimmt.js",
   "games/agentdecker.js",
+  "games/azul.js",
+  "games/bohnanza.js",
   "games/embalming-girl.js",
   "games/exploding-kittens.js",
   "games/flash-point.js",
@@ -87,9 +90,6 @@
   "multiplayer-lab/index.html",
   "src/achievementview.js",
   "src/app.js",
-  "src/app.js?v=classic-pilot-20261204d",
-  "src/app.js?v=uilab-20261204b",
-  "src/app.js?v=uilab-fast-20261204c",
   "src/aptitudeview.js",
   "src/art.js",
   "src/assets.js",
@@ -125,16 +125,10 @@
   "src/style.css",
   "src/ui-builtins.js",
   "src/ui-kit.css",
-  "src/ui-kit.css?v=classic-pilot-20261204d",
-  "src/ui-kit.css?v=uilab-20261204b",
   "src/ui-kit.js",
   "src/ui-lab.js",
-  "src/ui-lab.js?v=classic-pilot-20261204d",
-  "src/ui-lab.js?v=uilab-20261204b",
-  "src/ui-lab.js?v=uilab-fast-20261204c",
   "src/ui.js",
   "src/uno-package.js",
-  "src/views.js",
-  "src/views.js?v=uilab-20261204b"
+  "src/views.js"
  ]
 }
