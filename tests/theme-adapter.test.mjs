@@ -38,4 +38,18 @@ const adapter=createThemeAdapter({app,gameId:'nothanks',prefs:pref('classic'),ro
 r1.children=[];adapter.refresh();eq(adapter.stats().refs,0,'remove role refs');const dynamic=new Node('button-primary');r1.append(dynamic);adapter.refresh();eq(dynamic.getAttribute('data-te-role'),'button-primary','dynamic role');dynamic.setAttribute('data-ui-role','button-danger');adapter.refresh();eq(dynamic.getAttribute('data-te-role'),'button-danger','role change');await adapter.ready;adapter.dispose();eq(dynamic.getAttribute('data-te-role'),null,'dispose dynamic');
 const root=new Node(),node=new Node('panel-player');root.append(node);const old=createThemeAdapter({app,gameId:'nothanks',prefs:null,root,observe:false,fontPrefs:{},numberFactory:factory});eq(await old.ready,null,'legacy delegate');eq(node.getAttribute('data-te-role'),null,'legacy no paint');old.dispose();
 for(const id of ICONS){const icon=createThemeIcon(doc,id,'label');eq(icon.getAttribute('data-ui-icon'),id,'icon id');eq(icon.getAttribute('aria-label'),'label','icon accessible')}
+
+ // Real existing number-kit, with controlled image probes and DOM nodes.
+ const atlasApp={portraits:new Map([['number:classic:atlas',png]]),presentationPrefs:{}};
+ class ValidImage{set src(v){this.naturalWidth=800;this.naturalHeight=960;this.onload?.()}}
+ class WrongImage{set src(v){this.naturalWidth=799;this.naturalHeight=960;this.onload?.()}}
+ class BrokenImage{set src(v){this.onerror?.()}}
+ const realDesign=resolveDesign(pref('classic'),'nothanks');
+ const real=createThemeNumberAdapter(realDesign,atlasApp,{document:doc,ImageClass:ValidImage});
+ ok(await real.ready(),'real kit atlas accepts 800x960');
+ const hero=real.render(-24,{tier:'hero'});eq(hero.getAttribute('data-number-mode'),'atlas','real atlas mode');eq(hero.getAttribute('aria-label'),'-24','real atlas label');eq(hero.children.length,3,'real glyph count');
+ real.update(hero,42,{tier:'hero',color:'#ff0000'});eq(hero.getAttribute('data-number-mode'),'text','semantic color keeps text');eq(hero.textContent,'42','real text unchanged');real.dispose();
+ for(const Bad of [WrongImage,BrokenImage]){const bad=createThemeNumberAdapter(realDesign,atlasApp,{document:doc,ImageClass:Bad});ok(!(await bad.ready()),'real kit invalid atlas fallback');eq(bad.render(24,{tier:'hero'}).getAttribute('data-number-mode'),'text','real fallback text');bad.dispose()}
+ const textMode=createThemeNumberAdapter(realDesign,{...atlasApp,presentationPrefs:{numberDefault:'text'}},{document:doc,ImageClass:ValidImage});ok(!(await textMode.ready()),'real text mode no atlas');eq(textMode.render(24,{tier:'hero'}).getAttribute('data-number-mode'),'text','real forced text');textMode.dispose();
+
 console.log('theme-adapter: '+count+' checks passed');
