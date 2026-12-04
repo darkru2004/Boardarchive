@@ -96,6 +96,17 @@ export function createLayout({root,gameId="",preset="board",preferredOrientation
    if(!specs.has(id))specs.set(id,declared(id,{}));const n={el,undo:new Map(),button:null,focus:null};n.unregister=()=>unregister(id,n);nodes.set(id,n);generation++;schedule("register");return n.unregister;
   },
   updateZone(id,partial){if(dead)return;if(!specs.has(id))throw new TypeError("unknown zone");specs.set(id,declared(id,{...specs.get(id),...partial}));generation++;schedule("zone");},
+  getZoneRect(id){
+   if(dead||!snapshot)return null;
+   const n=nodes.get(id),b=snapshot.plan.boxes.find(b=>b.id===id);
+   if(!n||!b||b.collapsed||n.el.parentElement!==root||n.el.hidden||n.el.isConnected===false)return null;
+   const el=n.el,r=el.getBoundingClientRect(),s=win.getComputedStyle(el),px=v=>Math.max(0,parseFloat(v)||0);
+   if(s.display==="none"||s.visibility==="hidden"||s.visibility==="collapse")return null;
+   const left=px(s.paddingLeft),right=px(s.paddingRight),top=px(s.paddingTop),bottom=px(s.paddingBottom);
+   const width=Math.max(0,el.clientWidth-left-right),height=Math.max(0,el.clientHeight-top-bottom);
+   if(!width||!height)return null;
+   return Object.freeze({x:r.left+el.clientLeft+left,y:r.top+el.clientTop+top,width,height});
+  },
   getSnapshot:()=>snapshot,
   subscribe(fn){if(typeof fn!=="function")throw new TypeError("subscriber required");if(dead)return ()=>{};listeners.add(fn);return ()=>listeners.delete(fn);},
   setPreferences,setPanelState,refresh(){if(dead)return;vp.refresh();schedule("refresh");},
