@@ -31,6 +31,8 @@ try:
             elif game=="azul":
                 page.get_by_role("button",name="기본판",exact=True).click()
             page.wait_for_function("layoutPilot.getSnapshot()?.plan.boxes.length>0")
+            # Stable gameplay root and control nodes during layout-only changes.
+            page.evaluate("window.keepGameRoot=document.querySelector('#pilot-host > .g-patchwork,#pilot-host > .g-flash-point,#pilot-host > .g-azul,#pilot-host > .g-uno')")
             for width,height in [(1280,800),(844,390),(390,844),(640,360)]:
                 page.set_viewport_size({"width":width,"height":height})
                 page.wait_for_function("(w)=>{const v=layoutPilot.getSnapshot()?.viewport;return v&&v.width<=w&&v.width>=w-60}",arg=width)
@@ -42,6 +44,19 @@ try:
                       return !!el&&(b.collapsed?el.hidden:!el.hidden);
                     });
                 }"""),game
+                assert page.evaluate("keepGameRoot.isConnected"),game
+                # Report physical DOM rectangles, not just the mathematical plan.
+                metrics=page.evaluate("""() => {
+                    const root=document.querySelector('[data-layout-pilot-grid]');
+                    const rect=root.getBoundingClientRect();
+                    const items=[...root.querySelectorAll(':scope > [data-ba-zone]:not([hidden])')].map(el=>{
+                      const r=el.getBoundingClientRect();
+                      return {id:el.dataset.baZone,x:r.x,y:r.y,w:r.width,h:r.height,overflowX:Math.max(0,el.scrollWidth-el.clientWidth),overflowY:Math.max(0,el.scrollHeight-el.clientHeight)};
+                    });
+                    return {rootWidth:rect.width,rootScroll:Math.max(0,root.scrollWidth-root.clientWidth),items};
+                }""")
+                assert all(x["w"]>0 and x["h"]>0 for x in metrics["items"]),(game,width,height,metrics)
+                print("DOM",game,width,height,metrics,flush=True)
             page.evaluate("window.originalRoot=document.querySelector('[data-layout-pilot-grid]')")
             page.locator("#pilot-toggle").click()
             assert page.evaluate("!document.querySelector('[data-layout-pilot-grid]')")
@@ -49,8 +64,17 @@ try:
             page.locator("#pilot-toggle").click()
             page.wait_for_function("layoutPilot.getSnapshot()?.plan.boxes.length>0")
             if game=="patchwork":
+                before=page.evaluate("JSON.stringify(layoutPilot.getState())")
                 page.locator('.pw-pass').click()
-                page.wait_for_function("layoutPilot.getState()!=null")
+                page.wait_for_function("(b)=>JSON.stringify(layoutPilot.getState())!==b",arg=before)
+            elif game=="flash-point":
+                before=page.evaluate("JSON.stringify(layoutPilot.getState())")
+                page.get_by_role("button",name="턴 종료  »",exact=True).click()
+                page.wait_for_function("(b)=>JSON.stringify(layoutPilot.getState())!==b",arg=before)
+            elif game=="uno":
+                before=page.evaluate("JSON.stringify(layoutPilot.getState())")
+                page.locator('.un-deck[aria-disabled="false"]').click(timeout=15000)
+                page.wait_for_function("(b)=>JSON.stringify(layoutPilot.getState())!==b",arg=before)
             assert not page.evaluate("layoutPilot.getErrors()"),game
             page.evaluate("layoutPilot.dispose()")
             assert not errors,(game,errors)
