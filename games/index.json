@@ -6216,6 +6216,27 @@
       "net": {
         "guests": 3
       }
+    },
+    {
+      "id": "labyrinth",
+      "file": "labyrinth.js",
+      "name": "라비린스",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 4
+      },
+      "minutes": 30,
+      "desc": "미로의 행과 열을 밀어 통로를 바꾸고 보물을 찾은 뒤 출발점으로 돌아오는 가족 퍼즐 게임. UI 시험판.",
+      "theme": {
+        "accent": "#e7c46a",
+        "table": "#182d30",
+        "table2": "#243d3e",
+        "glyph": "MAZE"
+      },
+      "wide": true,
+      "immersive": true
     }
   ]
 }
