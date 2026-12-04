@@ -22,6 +22,7 @@ try:
     page.wait_for_function("window.__ba?.games?.length>0&&document.querySelector('#view .archive-shell')")
     await_result=page.evaluate("""async id=>{
       const app=window.__ba,g=app.games.find(g=>g.id===id);
+      localStorage.setItem('layout:v1:enabled:'+id,'1');
       const {launchGame}=await import('/src/host.js');
       if(id==='project-l'){
        const {contractData}=await import('/games/project-l.js'),d=contractData();
@@ -41,7 +42,11 @@ try:
     if id=="lama":
      assert not page.locator("[data-ba-layout-host]").count()
     else:
+     assert not page.locator("[data-ba-layout-host],[data-ba-layout-grid]").count(),id
+     if page.locator(".gmenu .gm").is_visible():page.locator(".gmenu .gm").click()
+     page.locator("[data-ba-layout-controls]>button").click()
      page.wait_for_selector("[data-ba-layout-grid]",state="attached")
+     if page.locator(".gmenu .gm").is_visible() and page.locator(".gmenu").evaluate("e=>e.classList.contains('open')"):page.locator(".gmenu .gm").click()
      if id=="ticket-to-ride" and page.locator("#keep").is_visible():page.locator("#keep").click()
      for w,h in [(1280,800),(844,390),(390,844),(640,360)]:
       page.set_viewport_size({"width":w,"height":h});page.wait_for_timeout(200)
@@ -54,7 +59,7 @@ try:
      assert not page.locator("[data-ba-layout-grid]").count()
      assert page.evaluate("keepLayoutNode.isConnected"),id
      toggle.click();page.wait_for_selector("[data-ba-layout-grid]",state="attached")
-     # Persisted preference uses isolated test browser storage.
+     # Old enable flag is ignored; experimental activation never persists.
      assert page.evaluate("(id)=>localStorage.getItem('layout:v1:enabled:'+id)==='1'",id)
     await_result=page.evaluate("window.__ba.goHome().then(()=>true)")
     assert await_result and not page.locator("[data-ba-layout-host],[data-ba-layout-controls],[data-ba-layout-grid]").count()
