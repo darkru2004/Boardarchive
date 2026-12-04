@@ -13,7 +13,7 @@ export function createNumberMotion(kit,{root,document:doc=globalThis.document,en
  let frame=null,dead=false,lastTick=-Infinity;
  const active=()=>!dead&&!!request&&enabled()&&!doc?.hidden;
  const duration=(ms,def=480)=>clamp(ms,0,3000,def)/clamp(speed(),.5,2,1);
- const optionsOf=o=>({tier:o.tier||'hero',size:o.size,color:o.color,precision:o.precision,image:o.image,...(o.semanticRole?{semanticRole:o.semanticRole}:{})});
+ const optionsOf=o=>({tier:o.tier||'hero',size:o.size,color:o.color,precision:o.precision,image:o.image,minDigits:o.minDigits,...(o.semanticRole?{semanticRole:o.semanticRole}:{})});
  function paint(node,value,o){kit.update(node,value,optionsOf(o));values.set(node,value);}
  function stopFrame(){if(frame!==null){cancel?.(frame);frame=null;}}
  function ensureFrame(){if(frame===null&&jobs.size&&!dead)frame=request(tick);}
@@ -87,9 +87,10 @@ export function createNumberMotion(kit,{root,document:doc=globalThis.document,en
    const text=(o.glyphPrefix==='×'?'×':'')+(delta>0&&o.signed!==false?'+':'')+(Number.isInteger(o.precision)?delta.toFixed(clamp(o.precision,0,6,0)):String(delta));
    const color=o.color||(negative?'#ff8175':kind==='health'?'#8ce3ab':'#ffdc83');
    // Semantic color uses text; neutral themed atlas is opt-in.
-   const child=kit.render(text,{tier:o.art?'hero':'standard',size:clamp(o.size,16,72,30),color:o.art?undefined:color,semanticRole:'delta'});
+   const art=o.art!==false;
+   const child=kit.render(text,{tier:art?'hero':'standard',size:clamp(o.size,16,72,30),color:art?undefined:color,image:art,semanticRole:'delta'});
    if(typeof o.prefix==='string'&&o.prefix)el.append(doc.createTextNode(o.prefix));el.append(child);if(typeof o.suffix==='string'&&o.suffix)el.append(doc.createTextNode(o.suffix));el.setAttribute('aria-hidden','true');
-   if(o.art)kit.ready().then(ok=>{if(ok&&!dead&&el.isConnected&&popups.has(p))kit.update(child,text,{tier:'hero',size:clamp(o.size,16,72,30),semanticRole:'delta'});});
+   if(art)kit.ready?.().then(ok=>{if(ok&&!dead&&el.isConnected&&popups.has(p))kit.update(child,text,{tier:'hero',size:clamp(o.size,16,72,30),semanticRole:'delta'});});
    Object.assign(el.style,{position:'fixed',left:(r.left+r.width/2)+'px',top:(r.top+r.height/2+clamp(o.offsetY,-100,100,0))+'px',pointerEvents:'none',zIndex:'11000',whiteSpace:'nowrap',fontSize:clamp(o.size,16,72,30)+'px',fontWeight:'bold',textShadow:'0 1px 3px #000,0 0 2px #000',willChange:'transform,opacity',transform:'translate(-50%,-50%)',color});
    // Root-independent overlay for Shadow DOM/overflow containers. No pointer interception.
    (doc.fullscreenElement||doc.body).append(el);
@@ -119,7 +120,7 @@ export function createNumberMotion(kit,{root,document:doc=globalThis.document,en
    if(!rec){
      if(bindings.size>=128){const [oldKey,old]=bindings.entries().next().value;const job=jobs.get(old.node);if(job)finish(old.node,job,false);bindings.delete(oldKey);}
      rec={node:kit.render(value,optionsOf(opts)),target:value,options:opts};bindings.set(key,rec);set(rec.node,value,opts);
-     if(opts.tier==='hero'||!opts.tier)kit.ready().then(ok=>{if(ok&&!dead&&bindings.get(key)===rec)paint(rec.node,values.get(rec.node),rec.options);});
+     if(opts.tier==='hero'||!opts.tier||opts.semanticRole)kit.ready?.().then(ok=>{if(ok&&!dead&&bindings.get(key)===rec)paint(rec.node,values.get(rec.node),rec.options);});
    }
    if(rec.node.parentNode!==parent){parent.replaceChildren();if(o.prefix)parent.append(doc.createTextNode(o.prefix));parent.append(rec.node);if(o.suffix)parent.append(doc.createTextNode(o.suffix));}
    const changed=rec.target!==value;const previous=rec.target;rec.target=value;rec.options=opts;
@@ -127,9 +128,23 @@ export function createNumberMotion(kit,{root,document:doc=globalThis.document,en
    else if(!jobs.has(rec.node))paint(rec.node,value,opts);
    return rec.node;
  }
+ // Only game-declared numeric slots, within the game-selected render subtree.
+ // No generic DOM parsing or MutationObserver; preserve labels and card artwork.
+ const slotNodes=new WeakMap();
+ function paintSlots(scope){
+   if(dead||!scope?.querySelectorAll)return;
+   for(const slot of scope.querySelectorAll('[data-ba-major][data-ba-value]')){
+     const role=slot.dataset.baMajor,value=Number(slot.dataset.baValue);
+     if(!['score-total','score-round','score-final','health','attack','defense','resource'].includes(role)||!slot.dataset.baValue.trim()||!Number.isFinite(value))continue;
+     const opts={tier:'hero',semanticRole:role,minDigits:Number(slot.dataset.baDigits)||0,size:Number(slot.dataset.baSize)||undefined};
+     let node=slotNodes.get(slot);
+     if(!node||node.parentNode!==slot){node=kit.render(value,opts);slotNodes.set(slot,node);slot.replaceChildren(node)}
+     else kit.update(node,value,opts);
+   }
+ }
  function flush(){for(const [n,j] of jobs)finish(n,j,true,true);for(const p of [...popups])removePopup(p);}
  function visibility(){if(doc?.hidden)flush();}
  doc?.addEventListener?.('visibilitychange',visibility);
  function dispose(){if(dead)return;dead=true;stopFrame();for(const [n,j] of jobs)finish(n,j,false);for(const p of [...popups])removePopup(p);doc?.removeEventListener?.('visibilitychange',visibility);bindings.clear();}
- return Object.freeze({set,count,change,popup,settle,bind,flush,dispose,stats:()=>({counters:jobs.size,popups:popups.size}),value:node=>values.get(node)});
+ return Object.freeze({set,count,change,popup,settle,bind,paintSlots,flush,dispose,stats:()=>({counters:jobs.size,popups:popups.size}),value:node=>values.get(node)});
 }

@@ -104,7 +104,7 @@ function mount(container,ctx){
  center.innerHTML=(s.marker?tile(-2):'')+marketTiles(-1,s.center);
  mine.innerHTML=board(s.players[humanSeat],humanSeat);
  opps.style.setProperty('--az-opponents',s.n-1);opps.innerHTML=s.players.map((b,i)=>i===humanSeat?'':board(b,i)).join('');
- if(ctx.numberMotion)s.players.forEach((b,i)=>{const slot=root.querySelector('[data-board="'+i+'"] .az-score');if(slot)ctx.numberMotion.bind(slot,'az-score-'+i,b.score,{tier:i===humanSeat?'hero':'standard',duration:360});});
+ if(ctx.numberMotion)s.players.forEach((b,i)=>{const slot=root.querySelector('[data-board="'+i+'"] .az-score');if(slot)ctx.numberMotion.bind(slot,'az-score-'+i,b.score,{tier:'hero',semanticRole:'score-total',size:23,minDigits:3,duration:360});});
  root.querySelectorAll('[data-avatar]').forEach(el=>{try{const a=ctx.avatar?.(+el.dataset.avatar,ctx.ui?.theme?'css':28);if(a?.nodeType)el.append(a);}catch{}});
  root.querySelectorAll('[data-tile]').forEach(el=>{const u=imgs[+el.dataset.tile];if(u)el.style.setProperty('--tileimg','url('+JSON.stringify(u)+')');});
  root.querySelectorAll('.az-factory').forEach(el=>setImg(el,art('factory')));root.querySelectorAll('.az-board').forEach(el=>setImg(el,art('board')));root.querySelectorAll('.az-empty').forEach(el=>setImg(el,art('slot')));

@@ -583,8 +583,8 @@ function mountFriday(self, container, ctx) {
     const sc = s.pirateNo >= 0 || s.phase === 'pchoose' ? '#8ecdf5' : SC[s.step];
     root.dataset.phase = s.phase;
     hud.innerHTML = `<div class="fr-status"><button class="fr-step" data-a="stage" style="--sc:${sc}" title="단계 카드 보기">${stepArtHTML()}${stepTxt()}<small>Lv${s.level}</small></button>
-      <span class="fr-life" data-ui-role="counter-health" data-a="life"><b>♥ ${s.life}</b><small>예비 ${s.reserve}</small></span>
-      <span class="fr-tb"><button data-ui-role="button-secondary" data-a="rules">규칙</button><button data-ui-role="button-secondary" data-a="log">기록</button></span></div>${rackHTML()}`;
+      <span class="fr-life" data-ui-role="counter-health" data-a="life"><b>♥ <span data-ba-major="health" data-ba-value="${s.life}">${s.life}</span></b><small>예비 <span data-ba-major="resource" data-ba-value="${s.reserve}">${s.reserve}</span></small></span>
+      <span class="fr-tb"><button data-ui-role="button-secondary" data-a="rules">규칙</button><button data-ui-role="button-secondary" data-a="log">기록</button></span></div>${rackHTML()}`;ctx.numberMotion?.paintSlots?.(hud);
   }
   function gaugeHTML() {
     const f = s.fight, e = evalFight(s), pct = Math.max(0, Math.min(100, e.need > 0 ? (e.total / e.need) * 100 : 100));
@@ -594,7 +594,7 @@ function mountFriday(self, container, ctx) {
     if (f.sp) notes.push(PIRATE_HELP[f.sp]);
     const ok = e.total >= e.need;
     const delta = e.total-e.need;
-    return `<div class="fr-gauge ${ok ? 'ok' : ''}"><div class="fr-gnum"><span>필요 <b style="color:${f.pirate ? '#8ecdf5' : SC[e.stepEff]}">${e.need}</b></span><span>현재 <b>${e.total}</b></span></div><div class="fr-bar"><i style="width:${pct}%"></i></div><div class="fr-fight-status ${ok ? 'good' : 'bad'}">${ok ? `목표 달성${delta ? ' · +'+delta : ''}` : `부족 ${-delta}`}</div>${notes.length ? `<div class="fr-gnote">${notes.map(esc).join(' · ')}</div>` : ''}</div>`;
+    return `<div class="fr-gauge ${ok ? 'ok' : ''}"><div class="fr-gnum"><span>필요 <b style="color:${f.pirate ? '#8ecdf5' : SC[e.stepEff]}">${e.need}</b></span><span>현재 <b data-ba-major="attack" data-ba-value="${e.total}">${e.total}</b></span></div><div class="fr-bar"><i style="width:${pct}%"></i></div><div class="fr-fight-status ${ok ? 'good' : 'bad'}">${ok ? `목표 달성${delta ? ' · +'+delta : ''}` : `부족 ${-delta}`}</div>${notes.length ? `<div class="fr-gnote">${notes.map(esc).join(' · ')}</div>` : ''}</div>`;
   }
   const pendPrompt = p => (p.k === 'tgt' ? { destroy: '뒤집어 없앨 카드를 고르세요', double: '2배로 칠 카드를 고르세요', copy: '능력을 복사할 카드를 고르세요', ex1: '바꿀 카드를 고르세요', ex2: `바꿀 카드를 고르세요 (${p.n}회 남음)`, below: '더미 맨 아래로 보낼 카드를 고르세요' }[p.ab] : p.k === 'draw' ? `무료로 ${p.n}장 더 뽑을 수 있어요` : '더미 위 카드를 확인하세요');
   function drawMain() {
@@ -635,7 +635,7 @@ function mountFriday(self, container, ctx) {
       h += `<div class="fr-preview"><div class="fr-preview-stage" data-a="stage"><div class="fr-preview-label">현재 단계</div><div class="fr-stage-tile ${ART.step[s.step] ? imgCls('step',s.step) : 'fr-stage-fallback'}" style="--sc:${SC[s.step]}">${ART.step[s.step] ? '' : `<b>${STEP_KO[s.step]}</b><small>${s.step+1} / 3</small>`}</div></div><div class="fr-preview-pirates"><div class="fr-preview-label">최후의 상대 · ${s.beaten}/2</div><div class="fr-preview-pair">${s.pirates.map(i=>`<button class="fr-preview-hit" data-a="pirinfo" data-id="${i}" aria-label="해적 카드 상세">${pirHTML(i,'fr-preview-card')}</button>`).join('')}</div></div></div>`;
     }
     const oldTop = main.scrollTop || 0;
-    main.innerHTML = h;
+    main.innerHTML = h;ctx.numberMotion?.paintSlots?.(main);
     main.scrollTop = oldTop;
   }
   const freeLeftNow = () => (s.fight ? self._t.freeLeft(s.fight) : 0);
@@ -670,7 +670,7 @@ function mountFriday(self, container, ctx) {
   const draw = () => { drawHud(); drawMain(); drawDock(); if (s && s.fight && s.fight.pend && s.fight.pend.k === 'sort') openSort(); };
 
   // ----- 겹쳐 뜨는 창 -----
-  const openOv = (html, keep) => { ov.innerHTML = `<div class="fr-sheet" data-ui-role="panel-modal">${html}${keep ? '' : '<button class="fr-btn wide" data-ui-role="button-secondary" data-a="close">닫기</button>'}</div>`; ov.hidden = false; };
+  const openOv = (html, keep) => { ov.innerHTML = `<div class="fr-sheet" data-ui-role="panel-modal">${html}${keep ? '' : '<button class="fr-btn wide" data-ui-role="button-secondary" data-a="close">닫기</button>'}</div>`; ov.hidden = false;ctx.numberMotion?.paintSlots?.(ov); };
   const closeOv = () => { ov.hidden = true; ov.innerHTML = ''; detail = null; };
   function openDetail(u) {
     const c = cardOf(u); if (!c) return; detail = u;
@@ -751,7 +751,7 @@ function mountFriday(self, container, ctx) {
     later(() => {
       fx.sfx(won ? 'win' : 'lose'); if (won) fx.burst(root, { color: ['#ffd34d', '#fff', '#8ecdf5', '#6fe08a'], n: 40, spread: 150 });
       openOv(`<h3 class="fr-ft ${won ? 'win' : 'lose'}">${won ? '탈출 성공! 섬에 다시 평화가…' : s.why === 'life' ? '로빈슨이 쓰러졌어요…' : '실패'}</h3>
-        <table class="fr-score"><tr><td>카드 값 합계 (노화 −5)</td><td>${sc.cards}</td></tr><tr><td>쓰러뜨린 해적 ${s.beaten}명</td><td>${sc.pirates}</td></tr><tr><td>남은 생명 ${s.life}</td><td>${sc.life}</td></tr><tr><td>못 이긴 위험 ${s.hazDisc.length}장</td><td>${sc.hazards}</td></tr><tr class="t"><td>합계</td><td>${sc.total}점</td></tr></table>
+        <table class="fr-score"><tr><td>카드 값 합계 (노화 −5)</td><td>${sc.cards}</td></tr><tr><td>쓰러뜨린 해적 ${s.beaten}명</td><td>${sc.pirates}</td></tr><tr><td>남은 생명 ${s.life}</td><td>${sc.life}</td></tr><tr><td>못 이긴 위험 ${s.hazDisc.length}장</td><td>${sc.hazards}</td></tr><tr class="t"><td>합계</td><td><span data-ba-major="score-final" data-ba-value="${sc.total}">${sc.total}</span>점</td></tr></table>
         <button class="fr-btn go wide" data-ui-role="button-primary" data-a="finish">기록 저장하고 마치기</button>`, true);
       ov._res = res;
     }, D(900));

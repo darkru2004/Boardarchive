@@ -203,7 +203,7 @@ function mount(container, ctx) {
       if (rem || v.lostSeats?.includes(i) || players[i]?.takeover) info.prepend(e('i', 'sn-wifi', v.lostSeats?.includes(i) || players[i]?.takeover ? '봇 대신 · ' : '멀티플레이 · '));
       txt.append(nm, info, compact);
       const sc = e('strong', 'sn-score', String(v.scores[i] + (v.phase === 'round' || v.phase === 'over' ? 0 : v.pile[i][1])));
-      n.append(txt, sc);
+      ctx.numberMotion?.bind(sc,'sn-score-'+i,v.scores[i]+(v.phase==='round'||v.phase==='over'?0:v.pile[i][1]),{tier:'hero',semanticRole:'score-total',minDigits:2,animate:false});n.append(txt, sc);
       if (v.speech[i]) n.append(e('div', 'sn-speech', v.speech[i]));
       return n;
     }));

@@ -522,14 +522,14 @@ function mountSplendor(self, container, ctx) {
     oppBox.innerHTML = opp.map(pl => {
       const i = pl.seat, p = P(i), sp = speech[i];
       return `<div data-skin="panel" data-ui-role="panel-player" class="sp-opp${!s.over && s.turn === i ? ' turn' : ''}" data-seat="${i}" style="--pc:${colorOf(i)}">
-        <div class="sp-oh"><span class="sp-av" data-av="${i}"></span><b class="sp-on">${nameOf(i)}</b><span data-ui-role="counter-score" class="sp-op">${pointsOf(p)}</span></div>
+        <div class="sp-oh"><span class="sp-av" data-av="${i}"></span><b class="sp-on">${nameOf(i)}</b><span data-ui-role="counter-score" class="sp-op"><span data-ba-major="score-total" data-ba-value="${pointsOf(p)}" data-ba-size="20" data-ba-digits="2">${pointsOf(p)}</span></span></div>
         <div class="sp-cols">${cellsHTML(i, false, true)}</div>
         <div class="sp-of"><span>카드 ${p.cards.length}</span><span>예약 ${p.res.length}</span><span>귀족 ${p.nobles.length}</span><span>보석 ${tokTotal(p)}</span></div>
         ${sp ? `<div data-ui-role="bubble-speech" class="sp-say${sp.fresh ? ' pop' : ''}" data-say="${i}">${esc(sp.t)}</div>` : ''}
       </div>`;
     }).join('');
     Object.values(speech).forEach(x => { x.fresh = false; });
-    fillAv(oppBox);attachTokenSlots(oppBox);
+    fillAv(oppBox);attachTokenSlots(oppBox);ctx.numberMotion?.paintSlots?.(oppBox);
   }
   function drawNobles() {
     nobBox.innerHTML = s.nobles.map(k => nobleHTML(k)).join('') || '<span class="sp-dim">귀족이 모두 떠났어요</span>';
@@ -619,10 +619,10 @@ function mountSplendor(self, container, ctx) {
     }).join('');
     meBox.className = 'sp-me' + (myTurn() ? ' turn' : '');
     meBox.setAttribute("data-skin", "panel");
-    meBox.innerHTML = `<div class="sp-mh"><span class="sp-av" data-av="${hs}"></span><b>나</b><span data-ui-role="counter-score" class="sp-mp">${pointsOf(p)}<small>점</small></span>
+    meBox.innerHTML = `<div class="sp-mh"><span class="sp-av" data-av="${hs}"></span><b>나</b><span data-ui-role="counter-score" class="sp-mp"><span data-ba-major="score-total" data-ba-value="${pointsOf(p)}" data-ba-size="20" data-ba-digits="2">${pointsOf(p)}</span><small>점</small></span>
         <span class="sp-mi">${p.nobles.length ? `귀족 ${p.nobles.length}` : ''}</span><span class="sp-mi">카드 ${p.cards.length}</span><span class="sp-mi${tokTotal(p) > 10 ? ' bad' : ''}">보석 ${tokTotal(p)}/10</span></div>
       <div class="sp-mrow"><div class="sp-cols big">${cellsHTML(hs, true, true)}</div><div class="sp-mres">${res}</div></div>`;
-    fillAv(meBox);attachTokenSlots(meBox);
+    fillAv(meBox);attachTokenSlots(meBox);ctx.numberMotion?.paintSlots?.(meBox);
   }
   function draw({animate=false}={}) { drawTop(); drawOpps(); drawNobles(); drawBoard(); drawBank(); drawDock(); drawMe(); return syncTokens(animate); }
 

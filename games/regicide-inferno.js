@@ -370,7 +370,7 @@ function mountInferno(self, container, ctx) {
 
   // All gameplay HUD values share the fantasy atlas; labels and original cards remain text/art.
   const num=(key,value,mode='live')=>`<span class="ri-num" data-ri-num="${esc(key)}" data-ri-value="${esc(value)}" data-ri-mode="${mode}">${esc(value)}</span>`;
-  function numbers(scope){if(!ctx.numberMotion||!scope)return;for(const n of scope.querySelectorAll('[data-ri-num]')){const value=Number(n.dataset.riValue);if(!Number.isFinite(value))continue;ctx.numberMotion.bind(n,'ri-'+n.dataset.riNum,value,{tier:'hero',duration:250,animate:n.dataset.riMode==='live'});}}
+  function numbers(scope){if(!ctx.numberMotion||!scope)return;for(const n of scope.querySelectorAll('[data-ri-num]')){const value=Number(n.dataset.riValue);if(!Number.isFinite(value))continue;const key=n.dataset.riNum,role=/^hp-(?!max-)/.test(key)?'health':/^attack-|^jester-attack$/.test(key)?'attack':/^shield-|^defense-(?:need|selected)$/.test(key)?'defense':/^end-count$/.test(key)?'score-final':null;ctx.numberMotion.bind(n,'ri-'+key,value,{tier:role?'hero':'standard',...(role?{semanticRole:role,minDigits:2}:{}),duration:250,animate:n.dataset.riMode==='live'});}}
   const popupNumber=(anchor,delta,options={},fallbackAnchor=anchor)=>{const {prefix='',suffix='',signed=true,glyphPrefix='',color,size=30,...rest}=options;if(!ctx.numberMotion?.popup(anchor,delta,{art:true,prefix,suffix,signed,glyphPrefix,color,size,...rest}))fx.float(fallbackAnchor,prefix+glyphPrefix+(signed&&delta>0?'+':'')+String(delta).replace('-', '−')+suffix,{color,size,dur:rest.popupDuration});};
   // ----- 그리기 -----
   const ms = () => (s ? game.legalMoves(s) : []);

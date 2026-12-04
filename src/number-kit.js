@@ -22,9 +22,10 @@ export function safeAtlas(url){return typeof url==='string'&&url.length<=2*1024*
 
 export function createNumberKit(app,gameId,{theme:override,ImageClass=globalThis.Image,document:doc=globalThis.document}={}){
  const theme=themeFor(gameId,override),def=THEMES[theme],key=atlasKey(theme),useAtlas=numberMode(app?.presentationPrefs,gameId)!=='text';
- let source=app?.portraits?.get(key),status='idle',promise=null,disposed=false,probe=null,finish=null,atlasUrl=null,ownedUrl=false;
+ const record=app?.portraits?.get(key);
+ let source=typeof record==='string'?record:record?.dataUrl,status='idle',promise=null,disposed=false,probe=null,finish=null,atlasUrl=null,ownedUrl=false;
  const release=()=>{if(ownedUrl&&atlasUrl)globalThis.URL.revokeObjectURL(atlasUrl);atlasUrl=null;ownedUrl=false;};
- const states=new WeakMap();
+ const states=new WeakMap(),pendingPaint=new WeakMap();
  function ready(){
    if(disposed)return Promise.resolve(false);
    if(promise)return promise;
@@ -43,15 +44,22 @@ export function createNumberKit(app,gameId,{theme:override,ImageClass=globalThis
    const text=formatNumber(value,options);
    const color=typeof options.color==='string'?options.color:'';
    const fontSize=Number.isFinite(options.size)?Math.max(8,Math.min(160,options.size)):null;
-   const wants=useAtlas&&tier==='hero'&&canUseAtlas(text)&&options.image!==false&&!color;
-   if(wants&&status==='idle')ready();
-   const image=wants&&status==='ready'&&!color;
-   const signature=JSON.stringify([text,tier,color,fontSize,image]);
+   const major=['score-total','score-round','score-final','health','attack','defense','resource','delta'].includes(options.semanticRole);
+   const minDigits=Number.isInteger(options.minDigits)?Math.max(0,Math.min(12,options.minDigits)):0;
+   const wants=useAtlas&&tier!=='text'&&(major||(!options.semanticRole&&tier==='hero'))&&canUseAtlas(text)&&options.image!==false&&!color;
+   // Refresh the latest value once decoding finishes, including static render() users.
+   if(wants&&(status==='idle'||status==='loading')){
+     const already=pendingPaint.has(node);pendingPaint.set(node,{value,options:{...options}});
+     if(!already)ready().then(ok=>{const p=pendingPaint.get(node);pendingPaint.delete(node);if(ok&&!disposed&&p&&node.isConnected!==false)update(node,p.value,p.options)});
+   }else pendingPaint.delete(node);
+   const image=wants&&status==='ready';
+   const signature=JSON.stringify([text,tier,color,fontSize,image,minDigits,options.semanticRole]);
    if(states.get(node)===signature)return node;
    states.set(node,signature);
    node.setAttribute('data-number-tier',tier);node.setAttribute('data-number-theme',theme);
    node.setAttribute('data-number-mode',image?'atlas':'text');
-   node.style.display='inline-flex';node.style.alignItems='baseline';node.style.verticalAlign='baseline';node.style.whiteSpace='nowrap';node.style.lineHeight='1';node.style.fontVariantNumeric='tabular-nums lining-nums';node.style.fontFamily=tier==='text'?'inherit':'var(--ufd,var(--fd,'+def.font+'))';node.style.fontWeight=tier==='text'?'inherit':String(def.weight);node.style.color=color||'inherit';node.style.fontSize=fontSize?fontSize+'px':'inherit';
+   if(options.semanticRole)node.setAttribute('data-number-role',options.semanticRole);else node.removeAttribute('data-number-role');
+   node.style.display='inline-flex';node.style.alignItems='baseline';node.style.justifyContent=minDigits?'flex-end':'';node.style.minWidth=minDigits?(minDigits*2/3)+'em':'';node.style.verticalAlign='baseline';node.style.whiteSpace='nowrap';node.style.lineHeight='1';node.style.fontVariantNumeric='tabular-nums lining-nums';node.style.fontFamily=tier==='text'?'inherit':'var(--ufd,var(--fd,'+def.font+'))';node.style.fontWeight=tier==='text'?'inherit':String(def.weight);node.style.color=color||'inherit';node.style.fontSize=fontSize?fontSize+'px':'inherit';
    if(!image){node.style.removeProperty('--ba-number-atlas');node.removeAttribute('role');node.removeAttribute('aria-label');node.textContent=text;return node;}
    node.setAttribute('role','img');node.setAttribute('aria-label',text);
    node.style.setProperty('--ba-number-atlas','url("'+atlasUrl+'")');
