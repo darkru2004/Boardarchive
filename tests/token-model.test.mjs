@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {tokenModel} from '../core/token-model.js';
+function runModelTests(model,check){
+ const defs=model.definitions([{type:'ruby',kind:'chip',label:'루비',size:40},{type:'pawn',kind:'pawn'}]);
+ const zones=[{id:'bank',layout:'vertical'}],t={id:'a',type:'ruby',quantity:7,visibility:'public',interactive:true,owner:0,location:{zoneId:'bank',slot:0}};
+ const snap=(tokens,revision=0)=>({tokens,zones,revision});
+ const bad=(s)=>{try{model.normalize(s,defs);return false;}catch{return true;}};
+ const v=model.normalize(snap([t]),defs);
+ check('immutable input',v.tokens[0]!==t&&Object.isFrozen(v.tokens[0])&&Object.isFrozen(v.tokens[0].location));
+ check('quantity preserved',v.tokens[0].quantity===7);
+ check('duplicate id rejected',bad(snap([t,t])));
+ check('negative quantity rejected',bad(snap([{...t,quantity:-1}])));
+ check('fraction rejected',bad(snap([{...t,quantity:1.5}])));
+ check('invalid revision rejected',bad(snap([t],-1)));
+ check('unknown type rejected',bad(snap([{...t,type:'bad'}])));
+ check('missing zone rejected',bad(snap([{...t,location:{zoneId:'bad'}}])));
+ check('mixed coordinates rejected',bad(snap([{...t,location:{zoneId:'bank',x:1}}])));
+ check('unknown state rejected',bad(snap([{...t,states:['bad']}])));
+ check('locked input rejected',!model.canInteract(model.normalize(snap([{...t,states:['locked']}]),defs).tokens[0]));
+ check('masked secret rejected',bad(snap([{...t,visibility:'masked',quantity:null}])));
+ const masked={id:'hidden-1',visibility:'masked',quantity:null,location:{zoneId:'bank',slot:1}};
+ const m=model.normalize(snap([masked]),defs).tokens[0];
+ check('masked neutral',m.type==='unknown'&&m.quantity===null&&m.owner===null&&!m.interactive);
+ check('masked exact count rejected',bad(snap([{...masked,quantity:3}])));
+ check('masked owner rejected',bad(snap([{...masked,owner:2}])));
+ check('masked art rejected',bad(snap([{...masked,artKey:'secret'}])));
+ check('zero visibility',!model.visible({...v.tokens[0],quantity:0})&&model.visible({...v.tokens[0],quantity:0},{showEmpty:true}));
+ check('large count safe',model.normalize(snap([{...t,quantity:1000}]),defs).tokens[0].quantity===1000);
+ check('stable layers',model.normalize(snap([{...t,id:'z',layer:3},{...t,id:'b',layer:1}]),defs).tokens[0].id==='b');
+ check('invalid capacity rejected',(()=>{try{model.normalize({revision:0,tokens:[],zones:[{id:'bank',capacity:-2}]},defs);return false;}catch{return true;}})());
+}
+runModelTests(tokenModel,(name,ok)=>assert.ok(ok,name));
+console.log('token model checks passed');

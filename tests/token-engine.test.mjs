@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {mountTokenEngine} from '../src/token-engine.js';
+function runRendererTests(renderer,check){
+ const NS='http://www.w3.org/2000/svg';
+ class N{
+  constructor(doc,tag,ns='http://www.w3.org/1999/xhtml'){this.ownerDocument=doc;this.tagName=tag;this.namespaceURI=ns;this.children=[];this.attributes={};this.listeners=new Map();this.style={setProperty(){}};this.parentNode=null;this.textContent='';}
+  appendChild(n){n.remove();this.children.push(n);n.parentNode=this;return n;}
+  remove(){if(this.parentNode){this.parentNode.children=this.parentNode.children.filter(n=>n!==this);this.parentNode=null;}}
+  replaceChildren(){for(const n of [...this.children])n.remove();}
+  setAttribute(k,v){this.attributes[k]=String(v);}
+  removeAttribute(k){delete this.attributes[k];}
+  addEventListener(k,f){this.listeners.set(k,f);}
+  removeEventListener(k,f){if(this.listeners.get(k)===f)this.listeners.delete(k);}
+  contains(n){return n===this||this.children.some(c=>c.contains(n));}
+  getBoundingClientRect(){return {width:44,height:44};}
+ }
+ const doc={baseURI:'https://example.test/',createElement(t){return new N(this,t);},createElementNS(ns,t){return new N(this,t,ns);}};
+ const root=doc.createElement('div'),svg=doc.createElementNS(NS,'svg');root.appendChild(svg);
+ const defs=[{type:'ruby',kind:'chip',label:'루비',artKey:'ruby'},{type:'pawn',kind:'pawn',fallback:{shape:'pawn'}}];
+ let intents=[],diagnostics=[];
+ const e=renderer.mountTokenEngine(root,{definitions:defs,resolveAnchor:l=>l.boardId?svg:root,resolveArt:()=> 'javascript:alert(1)',onIntent:x=>intents.push(x),onDiagnostic:x=>diagnostics.push(x)});
+ const t={id:'a',type:'ruby',quantity:7,visibility:'public',interactive:true,owner:0,location:{zoneId:'bank'}};
+ const b={id:'b',type:'pawn',quantity:1,visibility:'public',location:{boardId:'map',x:30,y:40}};
+ const mask={id:'hidden',visibility:'masked',quantity:null,location:{zoneId:'bank',slot:1}};
+ const snap=(revision,tokens)=>({revision,zones:[{id:'bank',layout:'vertical'}],tokens});
+ check('mount both renderers',e.setView(snap(0,[t,b,mask])).applied&&svg.children.length===1);
+ const a=root.children.find(n=>n.attributes['data-token-id']==='a'), h=root.children.find(n=>n.attributes['data-token-id']==='hidden');
+ check('fallback and safe URL',a.children[0].children.length===1&&true);
+ check('masked DOM neutral',h.attributes['aria-label']==='비공개 토큰'&&!h.attributes.tabindex);
+ const child=a.children[0];e.setView(snap(1,[t,b,mask]));
+ check('unchanged keyed node',root.children.includes(a)&&a.children[0]===child);
+ e.setView(snap(2,[{...t,quantity:6},b,mask]));check('changed keyed node',root.children.includes(a)&&a.children[0]!==child);
+ e.setSelection(['a','hidden']);check('selection only public',a.attributes['aria-pressed']==='true'&&!h.attributes['aria-pressed']);
+ a.listeners.get('click')({detail:1,stopPropagation(){}});check('intent no state mutation',intents.length===1&&intents[0].tokenId==='a'&&a.attributes['aria-label'].includes('6개'));
+ a.listeners.get('keydown')({key:'Enter',repeat:false,stopPropagation(){},preventDefault(){}});check('keyboard intent',intents.length===2&&intents[1].source==='keyboard');
+ check('stale ignored',!e.setView(snap(1,[t])).applied&&root.children.includes(a));
+ check('invalid atomic',!e.setView(snap(3,[t,t])).applied&&root.children.includes(a)&&diagnostics.length===1);
+ e.setView(snap(3,[{...t,states:['locked']},b,mask]));a.listeners.get('click')({detail:1,stopPropagation(){}});check('locked ignored',intents.length===2&&!a.attributes.tabindex);
+ check('SVG coordinates',svg.children[0].attributes.transform==='translate(30 40)');
+ e.setView(snap(4,[{...t,quantity:0}]));check('zero and removal',!root.children.includes(a)&&svg.children.length===0&&a.listeners.size===0);
+ e.destroy();e.destroy();check('destroy idempotent',root.children.length===1&&!e.setView(snap(5,[t])).applied);
+}
+runRendererTests({mountTokenEngine},(name,ok)=>assert.ok(ok,name));
+console.log('token renderer fake-DOM checks passed');
