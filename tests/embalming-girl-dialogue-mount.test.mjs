@@ -31,7 +31,7 @@ const base=roster.slice((n+k*3)%20).concat(roster).slice(0,n);
 const human=k===0?0:n-1;const ps=base.map((c,i)=>i===human?{seat:i,human:true,name:'나',traits:{}}:{seat:i,characterId:c.id,name:c.name,traits:c.traits});
 let saved=null,final=null,cleared=0;const root=new El('main');
 const dlg=()=>makeDialogue({gameId:'embalming-girl',players:ps,lookup:id=>roster.find(c=>c.id===id),pack,random:()=>0.1,now:()=>t});
-const ctx={players:ps,rng:wrap(EG.rng(20261202+n*97+k)),delay:x=>x,readMs:()=>3500,dialogue:dlg(),autosave:s=>saved=JSON.parse(JSON.stringify(s)),clearAutosave:()=>cleared++,finish:r=>final=r,fx:{scope:()=>({play:(key)=>stats.fx[key]=(stats.fx[key]||0)+1})}};
+const ctx={artAt:g=>['frame','portraits'].includes(g)?Array.from({length:g==='frame'?1:13},()=> 'data:image/png;base64,AA=='):[],players:ps,rng:wrap(EG.rng(20261202+n*97+k)),delay:x=>x,readMs:()=>3500,dialogue:dlg(),autosave:s=>saved=JSON.parse(JSON.stringify(s)),clearAutosave:()=>cleared++,finish:r=>final=r,fx:{scope:()=>({play:(key)=>stats.fx[key]=(stats.fx[key]||0)+1})}};
 let instance=game.mount(root,ctx);const btn=label=>root.querySelectorAll('button').find(b=>b.textContent===label);
 const rebuild=()=>{const g=new EG.Game(saved.n,saved.seed);for(const id of saved.journal)g.submit(id);return g;};
 const resume=()=>{instance.destroy();assert(jobs.size===0,'timers leaked');instance=game.mount(root,{...ctx,dialogue:dlg(),resumeState:saved});stats.resumes++;};
@@ -42,7 +42,7 @@ assert(++guard<2000,'mount loop');if(g.prompt.kind==='alien_signal'){if(g.prompt
 assert(!(g.prompt.kind==='alien_signal'&&g.prompt.player!==human),'secret bot prompt rendered');
 const prev=saved.journal.length;
 if(g.prompt.player===human){
-if(g.prompt.kind==='action'){const card=root.querySelectorAll('.eg-card').find(x=>x.onclick);assert(card,'human card');card.onclick();}
+if(g.prompt.kind==='action'){const card=root.querySelectorAll('.eg-card').find(x=>x.onclick);assert(card,'human card');const originalText=card.textContent;assert(!originalText.includes('승리')&&!originalText.includes('특기'),'inline details');card.onclick();const modal=root.querySelector('.eg-card-modal');assert(modal&&modal.textContent.includes('승리 조건')&&modal.textContent.includes('특기'),'details modal');assert(saved.journal.length===prev,'popup changed game');btn('닫기').onclick();assert(!root.querySelector('.eg-card-modal'),'close popup');root.querySelectorAll('.eg-card').find(x=>x.onclick).onclick();}
 const action=root.querySelectorAll('.eg-actions button').find(b=>b.onclick);assert(action,'human action');action.onclick();
 }else next();
 if(saved.journal.length>prev){stats.decisions+=saved.journal.length-prev;g=rebuild();if(!mid&&!g.result&&saved.journal.length>=8){resume();mid=true;g=rebuild();}}
