@@ -1,6 +1,6 @@
 # NETWORK ENGINE | 연결망 마스터
 
-Status: v0.5 / topology, routing, flow, SVG renderer and transactional editor, not integrated.
+Status: v0.6 / topology, routing, flow, SVG renderer, editor and bounded solver, not integrated.
 Branch: feature/network-engine-v1
 
 ## Stage 1: bounded source audit
@@ -76,8 +76,15 @@ ES module core/network-flow.js; depends only on the topology core. No DOM, game 
 - Optional mountNetworkEditInput(element,{controller,hitTest,screenToWorld,threshold:7}) accepts primary pointer events for mouse/touch, captures pointer, cancels on Escape/lost capture/pointercancel and cleans up listeners. Hit testing and map projection are supplied by caller. Set touch-action appropriately on dedicated drag surface and arbitrate map pan/pinch externally; no shared DnD engine modification or verified integration. Tap-to-select/manual path UI and keyboard controls are game responsibilities.
 - Tests: tests/network-editor.test.mjs and tests/network-edit-input.test.mjs; 26 transaction cases, 9 input lifecycle/mock event cases, 1 editor/routing/flow/SVG integration scenario. Previous 87 scenarios rerun; 123/123 in JS isolate. Actual DOM touch gestures, native Node, CI and performance remain unverified.
 
+## Stage 7: bounded solver
+- core/network-solver.js exports solveNetworkFlow(snapshot,plan,{maxStates:30000,shouldCancel,policy,edgeWeight}) for unassigned integer flow plans with fixed recipe runs. No preassigned nonzero flows; caller owns recipe selection, geometry and supply/demand declarations. Nonnegative finite per-unit edge costs; default objective sum(edge flow * edge.cost), not fixed construction or demolition cost. Source/sink constraints and aggregate port capacities prune the search; every accepted leaf is checked with validateFlow, including forbidden mixing and cycle rules.
+- Returns {status:'optimal'|'infeasible'|'limit'|'cancelled',states,best,optimal}; best is null or {flows,report,cost}. Infeasible means no feasible plan within supported model; a limited or cancelled result is not proof of impossibility or optimality. Edges over 256 return limit; quantity bound uses total available supply (nonnegative-cost circulation need not be included). Integer enumeration is intended for small board-game quantities; no claim of scalable industrial optimization. Floating cost arithmetic uses JS numbers.
+- findNetworkRouteCandidates(adapter,start,goal,{count:3,maxExpanded:10000,maxFrontier:30000,shouldCancel,routeOptions}) enumerates simple paths by nonnegative cost; uses existing routing constraints and canonical validation. Returns ordered feasible alternatives, with found/exhausted/unreachable/invalid-endpoint/limit/cancelled. Frontier and expanded states independently capped; use createRouter.find for ordinary single-route requests on large boards. May not find all alternatives under limits.
+- rankNetworkEdits(editor,candidates,{maxCandidates:100,top:5,shouldCancel,score}) ranks caller-provided command batches by pure score callback (default negative costDelta), never commits. Returns revision-tagged commands and diff, stable tie order, rejection count and status. Can use solveNetworkFlow in score callback to compare production feasibility/cost. Caller supplies legal visible-information candidates, scoring, difficulty budgets and machine rotations; not a complete game AI, no hidden-information access by solver itself. Limit at exact candidate budget is conservative. Commit using expectedRevision.
+- Cancellation callbacks are cooperative between search states or edit candidates, not preemptive. All functions synchronous; use bounded small jobs or a worker in browser for larger searches. No worker or real mobile timing test yet. Candidate ranking optimizes supplied alternatives, not arbitrary global factory layouts or recipe run counts.
+- Tests: tests/network-solver.test.mjs: 22 unit scenarios, 120 seeded small-network exhaustive allocation comparisons against validateFlow, 1 end-to-end hex placement/flow/ranking scenario. Previous 123 scenarios rerun, combined 266/266 in JS isolate. The oracle tests allocation optimality against existing validator, not independent validation of the original game rules. Real Node/CI/browser and performance unverified.
+
 ## Remaining stages
-7. Solver: deterministic bounded search, route cost and heuristics, cancellation; no AI hidden-info access.
 8. Integration: Ticket to Ride and Sprawlopolis parity fixtures and benchmarks, then Factory Funner. No game changes or main merge without integration review.
 
 ## Tests
