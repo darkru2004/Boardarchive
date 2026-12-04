@@ -38,3 +38,5 @@ self.addEventListener('fetch', e => {
     }
   })());
 });
+
+// Token SDK intake: refresh precache installation on release.

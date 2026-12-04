@@ -1,0 +1,32 @@
+name: Token engine release intake
+on:
+  push:
+    branches: ['integration/token-engine-release']
+permissions:
+  contents: read
+jobs:
+  token-sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: All token SDK tests
+        run: node --experimental-default-type=module --test tests/token-*.test.mjs
+      - name: Regenerate exact production manifest
+        run: |
+          node tools/build.mjs
+          node -e "console.log('TOKEN_PRECACHE='+JSON.stringify(require('./precache.json')))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: token-precache
+          path: precache.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: python tests/token-lab.browser.py
