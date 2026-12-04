@@ -43,9 +43,18 @@ try:
                 if gid=='nothanks' and page.locator("button[data-n='3']").count():
                     page.locator("button[data-n='3']").click()
                 page.click('#btnStart')
+                if gid=='azul':
+                    page.locator('.az-setup [data-mode=classic]').click()
                 page.wait_for_selector(selector,timeout=12000)
                 expected='text' if text_only else 'atlas'
-                page.wait_for_function("""({s,m,n})=>{const a=[...document.querySelectorAll(s)];return a.length>=n&&a.every(e=>e.dataset.numberMode===m)}""",arg={'s':selector,'m':expected,'n':minimum},timeout=10000)
+                # Playwright's locator pierces open shadow roots; document.querySelectorAll does not.
+                from playwright.sync_api import expect
+                expect(page.locator(selector)).not_to_have_count(0,timeout=10000)
+                expect(page.locator(selector+'[data-number-mode="'+expected+'"]' if ',' not in selector else ','.join(x+'[data-number-mode="'+expected+'"]' for x in selector.split(','))).first).to_be_attached(timeout=10000)
+                count=page.locator(selector).count()
+                assert count>=minimum,(gid,count,minimum)
+                for i in range(count):
+                    expect(page.locator(selector).nth(i)).to_have_attribute('data-number-mode',expected,timeout=10000)
                 vals=page.locator(selector).evaluate_all("a=>a.map(e=>({value:e.getAttribute('aria-label')||e.textContent,mode:e.dataset.numberMode,theme:e.dataset.numberTheme,width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height,font:getComputedStyle(e).fontSize}))")
                 assert all(v['width']>0 and v['height']>0 and v['value'] for v in vals),vals
                 assert not errors,errors
