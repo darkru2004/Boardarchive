@@ -4806,7 +4806,7 @@
       "id": "ticket-to-ride",
       "file": "ticket-to-ride.js",
       "name": "티켓 투 라이드 컬렉션",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "compatVersion": 1,
       "players": {
         "min": 2,
