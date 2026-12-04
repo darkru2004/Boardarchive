@@ -16,7 +16,7 @@ export function createCardRenderer({document:doc=globalThis.document,definitions
   function image(ref,holder,fit,onLoad){
    if(!ref)return false;let url=null,lease=null;try{if(acquireArt){lease=acquireArt(ref);url=lease?.url;}else url=safeCardArt(resolveArt(ref),doc.baseURI);}catch(e){report(e);}if(!url){lease?.release();return false;}if(lease)clean.push(()=>lease.release());
    const im=doc.createElement('img');im.alt='';im.draggable=false;im.decoding='async';im.style.objectFit=fit;im.className='ba-card-image';
-   const load=()=>{if(!disposed)onLoad?.();},error=()=>{if(!disposed)im.remove();};
+   const load=()=>{if(!disposed)onLoad?.();},error=()=>{if(!disposed){im.remove();lease?.release();}};
    im.addEventListener('load',load);im.addEventListener('error',error);clean.push(()=>{im.removeEventListener('load',load);im.removeEventListener('error',error);im.removeAttribute('src');});
    holder.append(im);im.src=url;return true;
   }

@@ -1,9 +1,9 @@
 import {cardView} from '../core/card-engine.js';
-export function createCardInspector({root,renderer,getCard,canInspect=()=>false,onError=()=>{}}){
+export function createCardInspector({root,renderer,getCard,canInspect=()=>false,onError=()=>{},onClose=()=>{}}){
  const doc=root?.ownerDocument;if(!doc||!renderer?.render||typeof getCard!=='function')throw new TypeError('inspector requires root, renderer, and public lookup');
  let active=null,dead=false;
  const report=e=>{try{onError(e);}catch{}};
- function close(){const a=active;if(!a)return;active=null;a.dialog.removeEventListener('cancel',a.cancel);a.dialog.removeEventListener('close',a.closed);a.dialog.removeEventListener('click',a.outside);a.button.removeEventListener('click',close);try{if(a.dialog.open)a.dialog.close();}catch{}a.handle.dispose();a.dialog.remove();if(a.focus?.isConnected)try{a.focus.focus({preventScroll:true});}catch{}}
+ function close(){const a=active;if(!a)return;active=null;a.dialog.removeEventListener('cancel',a.cancel);a.dialog.removeEventListener('close',a.closed);a.dialog.removeEventListener('click',a.outside);a.button.removeEventListener('click',close);try{if(a.dialog.open)a.dialog.close();}catch{}a.handle.dispose();a.dialog.remove();try{onClose();}catch(e){report(e);}if(a.focus?.isConnected)try{a.focus.focus({preventScroll:true});}catch{}}
  function inspect(zoneId,id){
   if(dead)return false;let v;try{v=cardView(getCard(zoneId,id));if(v.id!==id||v.face!=='front'||!canInspect(zoneId,v))return false;}catch{return false;}
   close();let handle,dialog;try{

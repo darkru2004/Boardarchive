@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Board Archive · CARD LAB</title>
+<link rel="stylesheet" href="../src/card-kit.css"><link rel="stylesheet" href="../src/card-hand.css"><link rel="stylesheet" href="../src/card-zones.css"><link rel="stylesheet" href="../src/card-adapters.css"><link rel="stylesheet" href="./lab.css"></head>
+<body><main id="lab"><header><h1>CARD LAB <small>SDK v1 · Stage 07</small></h1><p>실제 공용 카드 엔진의 독립 시험장. 게임 규칙이나 저장 데이터에는 영향 없음.</p></header>
+<section class="controls" aria-label="시험 설정">
+<label>카드 수 <select id="quantity"><option>1</option><option selected>7</option><option>20</option><option>50</option><option>104</option></select></label>
+<label>배치 <select id="mode"><option>fan</option><option>row</option><option>overlap</option><option>grid</option><option>stack</option><option>column</option></select></label>
+<label>비율 <select id="ratio"><option value="mixed">혼합</option><option value="portrait">5:7</option><option value="wide">7:5</option><option value="square">1:1</option></select></label>
+<label><input id="locked" type="checkbox"> 순서 고정</label><label><input id="masked" type="checkbox"> 뒷면 혼합</label><label><input id="motion" type="checkbox" checked> FX 허용</label>
+<button id="reset">초기화</button><button id="draw">1장 뽑기</button><button id="play">선택 카드 내기</button><button id="sort">정렬</button><button id="inspect">선택 확대</button><button id="shuffle">셔플 연출</button><button id="sync">재접속 모의</button><button id="stress">100회 갱신</button><button id="invalid">잘못된 상태</button><button id="cancel">연출 취소</button></section>
+<div class="table"><div id="deck" class="pile"></div><div id="market"></div><div id="discard" class="pile"></div><div id="hand"></div></div>
+<section class="diagnostics"><h2>검증 상태</h2><pre id="stats" aria-live="polite"></pre><pre id="log" aria-live="polite"></pre></section>
+</main><script type="module" src="./lab.js"></script></body></html>

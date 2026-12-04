@@ -19,7 +19,7 @@ export function createCardFXAdapter({root,fx,getAnchor,onError=()=>{},maxGhosts=
  const doc=root?.ownerDocument;let dead=false,host=null,scope=null,active=new Set(),generation=0;
  const report=e=>{try{onError(e);}catch{}};
  // FX scopes share skip() state. Never invoke shared skip; remove only our own ghost nodes.
- function init(){if(scope)return scope;if(!fx||!doc||!root.isConnected)return null;host=doc.createElement('div');host.className='ba-card-fx-host';host.setAttribute('aria-hidden','true');root.append(host);scope=typeof fx.scope==='function'?fx.scope(host):null;return scope;}
+ function init(){if(scope)return scope;if(!fx||typeof fx.scope!=='function'||!doc||!root.isConnected)return null;host=doc.createElement('div');host.className='ba-card-fx-host';host.setAttribute('aria-hidden','true');root.append(host);scope=fx.scope(host);if(!scope){host.remove();host=null;}return scope;}
  function measure(zone,id){const el=getAnchor(zone,id)||getAnchor(zone,null);const r=el?.getBoundingClientRect?.();if(!r||!el.isConnected||r.width<=0||r.height<=0)return null;return {x:r.left,y:r.top,w:r.width,h:r.height};}
  function capture(previous,next){return planCardFX(previous,next,maxGhosts).map(p=>({...p,from:measure(p.fromZone,p.id)}));}
  function cancel(){generation++;for(const g of active){try{for(const a of g.getAnimations?.()??[])a.cancel();}catch{}g.remove();}active.clear();}
@@ -35,7 +35,7 @@ export function createCardFXAdapter({root,fx,getAnchor,onError=()=>{},maxGhosts=
     if(!from||!to&& !['remove','discard'].includes(p.type))continue;
     const a=from,b=to??{x:a.x+16,y:a.y+70,w:a.w,h:a.h};
     const ghost=doc.createElement('div');ghost.setAttribute('aria-hidden','true');ghost.className='ba-card-fx-ghost';
-    const w=Math.min(a.w,160),h=Math.min(a.h,224);Object.assign(ghost.style,{width:w+'px',height:h+'px',boxSizing:'border-box',background:'#35475c',border:'2px solid #c9b58d',borderRadius:'7%',pointerEvents:'none'});
+    const scale=Math.min(1,160/a.w,224/a.h),w=a.w*scale,h=a.h*scale;Object.assign(ghost.style,{width:w+'px',height:h+'px',boxSizing:'border-box',background:'#35475c',border:'2px solid #c9b58d',borderRadius:'7%',pointerEvents:'none'});
     // Neutral ghost never clones private DOM, ids, labels, or art. FX owns animation timing.
     if(p.type==='shuffle'||p.type==='reveal'||p.type==='reorder'){
      if(typeof s.anim==='function'){host.append(ghost);Object.assign(ghost.style,{position:'fixed',left:(b.x+(b.w-w)/2)+'px',top:(b.y+(b.h-h)/2)+'px'});active.add(ghost);const frames=p.type==='shuffle'?[{transform:'translateX(-7px)'},{transform:'translateX(7px)'},{transform:'translateX(0)'}]:p.type==='reveal'?[{transform:'scaleX(.1)',opacity:.6},{transform:'scaleX(1)',opacity:0}]:[{opacity:.6},{opacity:0}];Promise.resolve(s.anim(ghost,frames,{duration:260})).catch(report).finally(()=>{ghost.remove();if(epoch===generation)active.delete(ghost);});}
@@ -57,5 +57,5 @@ export function createCardCountAdapter({numbers,numberMotion,onError=()=>{}}={})
   if(r.value===value)return;const prev=r.value;r.value=value;
   try{if(animate&&numberMotion?.count)Promise.resolve(numberMotion.count(r.node,value,{...options,from:prev})).catch(report);else if(numberMotion?.set)numberMotion.set(r.node,value,options);else numbers?.update?.(r.node,value,options);}catch(e){report(e);r.node.textContent=String(value);}
  }
- return {set,clear,dispose(){for(const p of [...records.keys()])clear(p);}};
+ return {set,clear,finish(){for(const [parent,r] of records){try{if(numberMotion?.set)numberMotion.set(r.node,r.value,options);else numbers?.update?.(r.node,r.value,options);}catch(e){report(e);parent.textContent=String(r.value);}}},dispose(){for(const p of [...records.keys()])clear(p);}};
 }

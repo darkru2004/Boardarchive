@@ -13,6 +13,7 @@ export function normalizeZone(raw,validateView=()=>{}){
  const count=raw.count??null;
  if(count!==null&&(!Number.isSafeInteger(count)||count<cards.length))throw new TypeError('invalid public count');
  const backKey=cardId(raw.backKey??'common'),aspect=raw.aspect===undefined?null:cardAspect(raw.aspect);
+ if(aspect&&((aspect.width/aspect.height)<.01||(aspect.width/aspect.height)>100))throw new TypeError('invalid zone aspect');
  const config=layoutOptions({mode:raw.layout??(pile?'stack':role==='market'?'grid':'row'),minCardPx:raw.minCardPx,preferredCardPx:raw.preferredCardPx??Math.max(84,raw.minCardPx??48),gap:raw.gap,minHitPx:raw.minHitPx,overlap:raw.overlap,fanAngle:raw.fanAngle,lift:raw.lift,padding:raw.padding,columns:raw.columns});
  return Object.freeze({id,role,label:cardText(raw.label),layout:config,order,selection,maxSelection,inspect,count,backKey,aspect,cards:Object.freeze(cards)});
 }
