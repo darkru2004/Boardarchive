@@ -725,7 +725,7 @@ const CSS = `
 const ART_GROUPS = ['board', 'res', 'pol', 'sol', 'tok', 'room', 'goal', 'gtile', 'mk', 'star'];
 function mountMQ(self, container, ctx) {
   const root = document.createElement('div'); root.className = 'g-maquis'; root.setAttribute('data-skin', 'screen');
-  const styleEl = document.createElement('style'); styleEl.textContent = CSS;
+  const styleEl = document.createElement('style'); styleEl.textContent = CSS+"[data-ui-theme] .g-maquis button[data-ui-role]:not(#_):not(#_){padding:2px 5px;min-height:0;min-width:0;max-width:100%;line-height:1.15;white-space:normal}[data-ui-theme] .g-maquis .mq-pop[data-ui-role]:not(#_):not(#_),[data-ui-theme] .g-maquis .mq-card[data-ui-role]:not(#_):not(#_){min-width:0}[data-ui-theme] .g-maquis .mq-chip[data-ui-role]:not(#_):not(#_){padding:2px 4px;white-space:nowrap}[data-ui-theme] .g-maquis .mq-btn.sel{outline:2px solid var(--uik-accent);outline-offset:-2px}";
   const view = document.createElement('div'); view.className = 'mq-view';
   root.append(styleEl, view); container.appendChild(root);
   const fx = ctx.fx ? ctx.fx.scope(root) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'rect' || k === 'union' ? () => null : () => Promise.resolve()) });
@@ -842,17 +842,17 @@ function mountMQ(self, container, ctx) {
   function patrolP() {
     const tps = s.tp.slice(-(L.mode === 'wide' ? 3 : 2));
     return `<h5>순찰 덱 <small>남은 ${s.deck.length} · 버린 ${s.discard.length}</small></h5><div class="mq-pat">${tps.length ? tps.map(clip).join('') : '<div class="mq-sm">이번 턴 순찰은 아직 안 섰어요.</div>'}</div>
-      <div class="mq-sm" style="margin-top:6px">파랑 = 순찰이 선 곳 · 줄 = 이미 차 있던 곳 · 빨강 = 체포</div><button class="mq-btn" style="margin-top:6px;width:100%;height:30px" data-do="ov:patrol">버린 카드·남은 카드 보기</button>`;
+      <div class="mq-sm" style="margin-top:6px">파랑 = 순찰이 선 곳 · 줄 = 이미 차 있던 곳 · 빨강 = 체포</div><button data-ui-role="button-secondary" class="mq-btn" style="margin-top:6px;width:100%;height:30px" data-do="ov:patrol">버린 카드·남은 카드 보기</button>`;
   }
   function logP() { return `<h5>일지</h5><div class="mq-log">${logs.slice(-(L.mode === 'wide' ? 16 : 30)).reverse().map(l => `<div class="${l.c || ''}">${esc(l.t)}</div>`).join('')}</div>`; }
   function actsP() {
     const act = s.phase === 'action', nW = Object.values(s.occ).filter(o => o.t === 'r').length;
     const shootable = !s.shot && (s.hand.weapon > 0 || Object.values(s.occ).some(o => o.t === 'r' && o.pend && o.pend.arrow === 'yellow' && o.pend.gain.weapon));
-    return `<button class="mq-btn go" data-do="endday" ${act && nW ? '' : 'disabled'} style="font-size:${L.mode === 'wide' ? 19 : 13}px">${act ? `하루 마치기<small>일꾼 ${nW}명 귀환</small>` : `일꾼 배치 중<small>${s.plan ? s.plan.rem : 0}명 남음</small>`}</button>
-      <button class="mq-btn red" data-do="shoothint" ${act ? '' : 'disabled'}>경찰 사살<small>${s.shot ? '이번 턴 사용함' : shootable ? '무기 1 · 경찰을 눌러요' : '무기 필요'}</small></button>
-      <button class="mq-btn" data-do="undo" ${hist.length && act ? '' : 'disabled'}>↶ 되돌리기</button>`;
+    return `<button data-ui-role="button-primary" class="mq-btn go" data-do="endday" ${act && nW ? '' : 'disabled'} style="font-size:${L.mode === 'wide' ? 19 : 13}px">${act ? `하루 마치기<small>일꾼 ${nW}명 귀환</small>` : `일꾼 배치 중<small>${s.plan ? s.plan.rem : 0}명 남음</small>`}</button>
+      <button data-ui-role="button-danger" class="mq-btn red" data-do="shoothint" ${act ? '' : 'disabled'}>경찰 사살<small>${s.shot ? '이번 턴 사용함' : shootable ? '무기 1 · 경찰을 눌러요' : '무기 필요'}</small></button>
+      <button data-ui-role="button-secondary" class="mq-btn" data-do="undo" ${hist.length && act ? '' : 'disabled'}>↶ 되돌리기</button>`;
   }
-  function qk() { return `<div class="mq-qk"><button class="mq-btn" data-do="ov:goals">목표</button><button class="mq-btn" data-do="ov:patrol">순찰</button><button class="mq-btn" data-do="ov:log">일지</button><button class="mq-btn" data-do="ov:tiles">타일</button></div>`; }
+  function qk() { return `<div class="mq-qk"><button data-ui-role="button-secondary" class="mq-btn" data-do="ov:goals">목표</button><button data-ui-role="button-secondary" class="mq-btn" data-do="ov:patrol">순찰</button><button data-ui-role="button-secondary" class="mq-btn" data-do="ov:log">일지</button><button data-ui-role="button-secondary" class="mq-btn" data-do="ov:tiles">타일</button></div>`; }
 
   // ----- 보드 -----
   function routeInfo(loc) { const p = pathHome(s, loc); return { ok: !!p, path: p }; }
@@ -926,7 +926,7 @@ function mountMQ(self, container, ctx) {
   function optBtn(loc, op, interactive) {
     const can = canPay(s, op.cost) && interactive;
     const ar = op.arrow === 'red' ? 'red' : op.arrow;
-    return `<button class="mq-btn mq-opt${can ? '' : ' dis'}" ${can ? `data-do="act:${loc}:${op.id}"` : 'disabled'}><span class="row">${toks(op.cost, 24)}<span class="ar ${ar}">→</span>${toks(op.gain, 24)}${effChips(op)}</span><span class="ds">${esc(op.ko)} · ${ARROW_KO[op.arrow]}${!canPay(s, op.cost) ? ' · <b style="color:#8a2622">재료 부족</b>' : ''}</span></button>`;
+    return `<button data-ui-role="button-secondary" class="mq-btn mq-opt${can ? '' : ' dis'}" ${can ? `data-do="act:${loc}:${op.id}"` : 'disabled'}><span class="row">${toks(op.cost, 24)}<span class="ar ${ar}">→</span>${toks(op.gain, 24)}${effChips(op)}</span><span class="ds">${esc(op.ko)} · ${ARROW_KO[op.arrow]}${!canPay(s, op.cost) ? ' · <b style="color:#8a2622">재료 부족</b>' : ''}</span></button>`;
   }
   function popBody() {
     const loc = sel, o = s.occ[loc], nm = `${LOC_KO[loc]}${LOC_FR[loc] ? ` <small>${LOC_FR[loc]}</small>` : ''}`;
@@ -938,7 +938,7 @@ function mountMQ(self, container, ctx) {
       if (s.phase === 'action') {
         const src = [];
         if (!s.shot) { if (s.hand.weapon > 0) src.push(['h', '손에 든 무기 1개로 사살']); for (const [l, w] of Object.entries(s.occ)) if (w.t === 'r' && w.pend && w.pend.arrow === 'yellow' && w.pend.gain.weapon) src.push([l, `${LOC_KO[l]}에서 막 얻은 무기로 사살`]); }
-        body += s.shot ? '<p class="mq-st no">이번 턴에는 이미 쏘았어요.</p>' : src.length ? src.map(([k, lab]) => `<button class="mq-btn red mq-opt" data-do="shoot:${loc}:${k}"><span class="row"><b>${lab}</b></span><span class="ds">사기 −1 · 군인 트랙 +1 (이후 경찰이 군인으로 바뀌어요)</span></button>`).join('') : '<p class="mq-st no">쓸 수 있는 무기가 없어요.</p>';
+        body += s.shot ? '<p class="mq-st no">이번 턴에는 이미 쏘았어요.</p>' : src.length ? src.map(([k, lab]) => `<button data-ui-role="button-danger" class="mq-btn red mq-opt" data-do="shoot:${loc}:${k}"><span class="row"><b>${lab}</b></span><span class="ds">사기 −1 · 군인 트랙 +1 (이후 경찰이 군인으로 바뀌어요)</span></button>`).join('') : '<p class="mq-st no">쓸 수 있는 무기가 없어요.</p>';
       }
       return body;
     }
@@ -948,7 +948,7 @@ function mountMQ(self, container, ctx) {
       if (!o.acted) body += ops.length ? ops.map(op => optBtn(loc, op, true)).join('') : `<p class="mq-sm">${desc || '여기서 할 수 있는 행동이 없어요.'}</p>`;
       const ri = routeInfo(loc);
       if (opts.warn) body += `<p class="mq-st ${ri.ok ? 'ok' : 'no'}">${ri.ok ? '✔ 귀환 경로 안전' : '✖ 귀환 경로 막힘 — 경찰을 쏘아 길을 열지 않으면 체포돼요' + (o.acted && o.pend && !o.pend.red ? ' (이 행동은 흰 화살표라 보상도 잃어요)' : '')}</p>`;
-      body += `<button class="mq-btn go" style="width:100%;height:38px;margin-top:8px" data-do="retrieve:${loc}">${o.acted ? '귀환(회수)' : '행동 없이 귀환'}</button>`;
+      body += `<button data-ui-role="button-primary" class="mq-btn go" style="width:100%;height:38px;margin-top:8px" data-do="retrieve:${loc}">${o.acted ? '귀환(회수)' : '행동 없이 귀환'}</button>`;
       return body;
     }
     if (s.phase === 'place' && !o) {
@@ -958,7 +958,7 @@ function mountMQ(self, container, ctx) {
       if (loc !== 'safe') {
         const n = s.deck.filter(c => PATROLS[c].includes(loc)).length;
         if (!loc.startsWith('goal') && !SPARES.includes(loc) && loc !== 'cafe' && !AIRDROPS.includes(loc)) body += `<p class="mq-sm">순찰 카드: 남은 ${s.deck.length}장 중 ${n}장에 이 자리가 적혀 있어요.</p>`;
-        body += free ? `<button class="mq-btn go" style="width:100%;height:40px;margin-top:8px" data-do="place:${loc}">여기에 일꾼 배치</button>` : '<p class="mq-st no">투하물이 없어서 일꾼을 보낼 수 없어요.</p>';
+        body += free ? `<button data-ui-role="button-primary" class="mq-btn go" style="width:100%;height:40px;margin-top:8px" data-do="place:${loc}">여기에 일꾼 배치</button>` : '<p class="mq-st no">투하물이 없어서 일꾼을 보낼 수 없어요.</p>';
       }
       return body;
     }
@@ -975,23 +975,23 @@ function mountMQ(self, container, ctx) {
       const left = XY[sel][0] < 55 ? x + L.bw * 0.07 : x - L.bw * 0.07 - W, top = Math.max(L.by + 6, Math.min(L.by + L.bh - 340, y - 70));
       st = `left:${left}px;top:${top}px;`;
     }
-    return `<div class="mq-pop mq-pan" data-skin="panel" style="${st}">${popBody()}</div>`;
+    return `<div class="mq-pop mq-pan" data-ui-role="panel-modal" data-skin="panel" style="${st}">${popBody()}</div>`;
   }
 
   // ----- 오버레이 -----
   function ovHTML() {
     if (!ov) return '';
     let b = '';
-    const close = '<button class="mq-btn" style="margin-top:12px;width:100%;height:36px" data-do="closeov">닫기</button>';
+    const close = '<button data-ui-role="button-secondary" class="mq-btn" style="margin-top:12px;width:100%;height:36px" data-do="closeov">닫기</button>';
     if (ov.k === 'setup') {
       b = `<h3 class="mq-fd">MAQUIS</h3><p class="mq-sm">점령된 프랑스 마을에서 15일 안에 목표 2개를 달성하세요. 순찰을 피해 일꾼을 놓고, 안전하게 돌아오세요.</p>
-        <h4>난이도</h4><div class="mq-dif">${DIFF_ORDER.map(k => `<button class="mq-btn${opts.diff === k ? ' sel' : ''}" data-do="diff:${k}">${DIFFS[k].ko}<small>${DIFFS[k].en}</small></button>`).join('')}</div>
+        <h4>난이도</h4><div class="mq-dif">${DIFF_ORDER.map(k => `<button data-ui-role="button-secondary" class="mq-btn${opts.diff === k ? ' sel' : ''}" data-do="diff:${k}">${DIFFS[k].ko}<small>${DIFFS[k].en}</small></button>`).join('')}</div>
         <p class="mq-sm">${{ veryeasy: '15일이 끝나도 계속돼요. 공중투하가 아주 후해요.', easy: '공중투하가 후해요.', normal: '원작 기본 규칙 그대로예요.', tricky: '일꾼 2명으로 시작하고, 12일차에 끝나요. (어려운 맛 추천)', hard: '까다로움 + 사기 감소가 붉은 테두리 칸에서 일어나요.', veryhard: '어려움 + 일꾼이 체포될 때마다 사기 −1.' }[opts.diff]}</p>
         <label class="mq-ck"><input type="checkbox" data-opt="balanced" ${opts.balanced ? 'checked' : ''}>균형 목표 (쉬운 쪽 1개 + 어려운 쪽 1개)</label>
         <label class="mq-ck"><input type="checkbox" data-opt="warn" ${opts.warn ? 'checked' : ''}>귀환 경로 안내·경고 보기</label>
         <label class="mq-ck"><input type="checkbox" data-opt="heat" ${opts.heat ? 'checked' : ''}>배치 때 순찰 위험 숫자 보기 (남은 카드 기준)</label>
-        <button class="mq-btn go" style="margin-top:10px;width:100%;height:46px;font-size:17px" data-do="start">작전 시작</button>
-        <button class="mq-btn" style="margin-top:8px;width:100%;height:34px" data-do="ov:rules">규칙 보기</button>`;
+        <button data-ui-role="button-primary" class="mq-btn go" style="margin-top:10px;width:100%;height:46px;font-size:17px" data-do="start">작전 시작</button>
+        <button data-ui-role="button-secondary" class="mq-btn" style="margin-top:8px;width:100%;height:34px" data-do="ov:rules">규칙 보기</button>`;
     } else if (ov.k === 'opts') {
       b = `<h3>옵션</h3><label class="mq-ck"><input type="checkbox" data-opt="warn" ${opts.warn ? 'checked' : ''}>귀환 경로 안내·경고 보기</label><label class="mq-ck"><input type="checkbox" data-opt="heat" ${opts.heat ? 'checked' : ''}>배치 때 순찰 위험 숫자 보기</label><p class="mq-sm">난이도: ${DIFFS[s.diff].ko} (진행 중에는 바꿀 수 없어요)</p>${close}`;
     } else if (ov.k === 'rules') b = `<h3>규칙 안내</h3>${RULES_KO}${close}`;
@@ -1010,14 +1010,14 @@ function mountMQ(self, container, ctx) {
       b = `<h3>순찰 카드 (10장)</h3><p class="mq-sm">밝은 카드 ${s.deck.length}장이 아직 안 뽑힌 카드예요(순서는 몰라요). 어두운 카드는 이미 버려졌어요. 덱이 비면 버린 카드를 섞어 다시 써요.</p>
         <div class="mq-pat">${PATROLS.map((c, i) => `<div class="mq-clip${rem.has(i) ? '' : ' o'}"><div class="pp"><b>${rem.has(i) ? 'PATROL' : '버림'}</b>${c.map(l => `<div>${LOC_KO[l]}</div>`).join('')}</div></div>`).join('')}</div>
         <h4>남은 카드에 적힌 횟수</h4><p class="mq-sm">${Object.entries(cnt).sort((a, b2) => b2[1] - a[1]).map(([l, n]) => `${LOC_KO[l]} ${n}`).join(' · ') || '없음'}</p>${close}`;
-    } else if (ov.k === 'confirm') b = `<h3>하루를 마칠까요?</h3><p>귀환 경로가 막힌 일꾼 <b>${ov.n}명</b>이 체포돼요. (영구 제거)</p><button class="mq-btn red" style="width:100%;height:40px;margin-top:8px" data-do="endday!">그래도 마친다</button>${close}`;
+    } else if (ov.k === 'confirm') b = `<h3>하루를 마칠까요?</h3><p>귀환 경로가 막힌 일꾼 <b>${ov.n}명</b>이 체포돼요. (영구 제거)</p><button data-ui-role="button-danger" class="mq-btn red" style="width:100%;height:40px;margin-top:8px" data-do="endday!">그래도 마친다</button>${close}`;
     else if (ov.k === 'over') {
       const r = self.result(s), oc = s.outcome;
       b = `<h3 class="mq-ft ${oc}">${oc === 'win' ? '해방의 날이 밝았어요!' : oc === 'draw' ? '절반의 성공…' : '작전 실패'}</h3><p>${esc(r.summary)}</p>
         <p class="mq-sm">${s.goals.map(g => `${g.done ? '✔' : '✘'} ${GOALS[g.id].ko}`).join('<br>')}</p><p class="mq-sm">${s.turn}일차 · 사기 ${s.morale} · 체포 ${s.lost}명 · 사살 ${s.stat.shot}번</p>
-        <button class="mq-btn go" style="width:100%;height:44px;margin-top:10px" data-do="finish">기록 저장하고 마치기</button>`;
+        <button data-ui-role="button-primary" class="mq-btn go" style="width:100%;height:44px;margin-top:10px" data-do="finish">기록 저장하고 마치기</button>`;
     }
-    return `<div class="mq-ov" data-do="${ov.k === 'setup' || ov.k === 'over' || ov.k === 'confirm' ? '' : 'closeov'}"><div class="mq-card mq-pan" data-skin="panel" data-do="noop">${b}</div></div>`;
+    return `<div class="mq-ov" data-do="${ov.k === 'setup' || ov.k === 'over' || ov.k === 'confirm' ? '' : 'closeov'}"><div class="mq-card mq-pan" data-ui-role="panel-modal" data-skin="panel" data-do="noop">${b}</div></div>`;
   }
 
   // ----- 일지 -----
@@ -1106,7 +1106,7 @@ function mountMQ(self, container, ctx) {
     const pill = (txt, cls) => `<span class="mq-pill ${cls}">${txt}</span>`;
     const pills = L.mode === 'port' ? pill(phase === 'place' ? '① 배치' : phase === 'action' ? '② 행동' : '끝', 'on') :
       `${pill('① 배치', phase === 'place' ? 'on' : 'dn')}${pill('② 행동', phase === 'action' ? 'on' : '')}${pill('③ 정리', '')}`;
-    return `<div class="mq-top"><span style="display:flex;align-items:center;gap:8px"><span class="mq-logo mq-fd">MAQUIS</span></span><span class="mq-sp"></span>${s ? pills : ''}<span class="mq-sp"></span>${s ? `<span class="mq-chip">${s.turn}일차 <small style="font-weight:400;color:#b9ad86">/ ${d.loop ? '15+' : (d.endAt || 15)}</small></span>${L.mode === 'port' ? '' : `<span class="mq-chip" style="background:rgba(166,35,43,.3);border-color:#c2635f">${d.ko}</span>`}` : ''}<button class="mq-ib" data-do="ov:rules" aria-label="규칙">?</button><button class="mq-ib" data-do="ov:opts" aria-label="옵션">⚙</button></div>`;
+    return `<div class="mq-top"><span style="display:flex;align-items:center;gap:8px"><span class="mq-logo mq-fd">MAQUIS</span></span><span class="mq-sp"></span>${s ? pills : ''}<span class="mq-sp"></span>${s ? `<span class="mq-chip" data-ui-role="counter-resource">${s.turn}일차 <small style="font-weight:400;color:#b9ad86">/ ${d.loop ? '15+' : (d.endAt || 15)}</small></span>${L.mode === 'port' ? '' : `<span class="mq-chip" style="background:rgba(166,35,43,.3);border-color:#c2635f">${d.ko}</span>`}` : ''}<button data-ui-role="button-secondary" class="mq-ib" data-do="ov:rules" aria-label="규칙">?</button><button data-ui-role="button-secondary" class="mq-ib" data-do="ov:opts" aria-label="옵션">⚙</button></div>`;
   }
   function draw() {
     if (dead) return;
@@ -1116,11 +1116,11 @@ function mountMQ(self, container, ctx) {
       if (L.mode === 'wide') {
         h += `<div class="mq-goals">${goalsP()}${progP()}</div>${boardHTML()}
           <div class="mq-strip"><div class="mq-pan" data-skin="panel">${resP()}</div><div class="mq-pan" data-skin="panel">${workP()}</div><div class="mq-pan mq-tilepan" data-skin="panel">${tilesP()}</div><div class="mq-acts">${actsP()}</div></div>
-          <div class="mq-side"><div class="mq-pan" data-skin="panel">${tracks()}</div><div class="mq-pan" data-skin="panel">${patrolP()}</div><div class="mq-pan mq-log-pan" data-skin="panel">${logP()}</div></div>`;
+          <div class="mq-side"><div class="mq-pan" data-skin="panel">${tracks()}</div><div class="mq-pan" data-skin="panel">${patrolP()}</div><div class="mq-pan mq-log-pan" data-ui-role="panel-log" data-skin="panel">${logP()}</div></div>`;
       } else {
         const hudStyle = L.mode === 'land' ? `left:${L.bx + L.bw + 6}px;right:4px` : `top:${L.by + L.bh + 6}px;bottom:4px`;
         const abtn = L.mode === 'land' ? 38 : 48;
-        h += `${boardHTML()}<div class="mq-hud" style="${hudStyle}"><div class="mq-pan" data-skin="panel">${tracks()}</div><div class="mq-pan" data-skin="panel">${resP()}${workP().replace('<h5>', '<h5 style="margin-top:4px">')}</div>${L.mode === 'land' ? '' : ''}${qk()}<div style="display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:5px;height:${abtn}px;flex:none">${actsP()}</div>${L.mode === 'port' ? `<div class="mq-pan mq-log-pan" data-skin="panel">${logP()}</div>` : ''}</div>`;
+        h += `${boardHTML()}<div class="mq-hud" style="${hudStyle}"><div class="mq-pan" data-skin="panel">${tracks()}</div><div class="mq-pan" data-skin="panel">${resP()}${workP().replace('<h5>', '<h5 style="margin-top:4px">')}</div>${L.mode === 'land' ? '' : ''}${qk()}<div style="display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:5px;height:${abtn}px;flex:none">${actsP()}</div>${L.mode === 'port' ? `<div class="mq-pan mq-log-pan" data-ui-role="panel-log" data-skin="panel">${logP()}</div>` : ''}</div>`;
       }
       h += popHTML();
     }
@@ -1169,7 +1169,7 @@ function mountMQ(self, container, ctx) {
 
 // ---------- 모듈 ----------
 export default {
-  meta: { id: 'maquis', name: '마키 (Maquis)', version: '1.0.0', players: { min: 1, max: 1 }, minutes: 25, campaign: null, autosave: { schema: 1 } },
+  meta: { id: 'maquis', name: '마키 (Maquis)', version: '1.0.1', players: { min: 1, max: 1 }, minutes: 25, campaign: null, autosave: { schema: 1 } },
   newGame({ rng, options }) { return newState(rng, { difficulty: options && options.difficulty, balanced: !!(options && options.balanced) }); },
   currentSeat: () => 0,
   isOver: s => s.over,

@@ -295,7 +295,7 @@ function botChoose(s, traits, rng) {
 const m2r = m => (m.t === 'jester' ? 'jester' : m.c.length > 1 ? 'combo' : 'single');
 
 const game = {
-  meta: { id: 'regicide-inferno', name: '레지사이드 인페르노', version: '1.0.0', players: { min: 1, max: 1 }, minutes: 20, campaign: null, autosave: { schema: 1 } },
+  meta: { id: 'regicide-inferno', name: '레지사이드 인페르노', version: '1.0.1', players: { min: 1, max: 1 }, minutes: 20, campaign: null, autosave: { schema: 1 } },
   newGame({ rng, options }) { return newState(rng, options || {}); },
   currentSeat: () => 0,
   isOver: s => s.over,
@@ -319,6 +319,7 @@ const ART_G = ['card-m', 'card-c', 'card-b', 'card-w', 'card-p'];
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function mountInferno(self, container, ctx) {
+ const sharedCss="[data-ui-theme] .g-regicide-inferno .ri-b[data-ui-role]:not(#_):not(#_){min-height:40px;padding:5px 8px;white-space:normal}[data-ui-theme] .g-regicide-inferno .ri-ib[data-ui-role]:not(#_):not(#_){min-height:34px;padding:3px 6px}[data-ui-theme] .g-regicide-inferno .ri-enemy[data-ui-role]:not(#_):not(#_),[data-ui-theme] .g-regicide-inferno .ri-dock[data-ui-role]:not(#_):not(#_){min-width:0;padding:6px}[data-ui-theme] .g-regicide-inferno .ri-tn[data-ui-role]:not(#_):not(#_){padding:2px 5px;white-space:nowrap}";
   const rng = ctx.rng, th = ctx.theme || {};
   let fx = ctx.fx ? ctx.fx.scope(container) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'rect' || k === 'union' ? () => null : () => Promise.resolve()) });
   // 그림은 긴 데이터 주소 대신 짧은 blob 주소로 바꿔 쓴다: 화면을 다시 그릴 때마다 수 MB 문자열을 해석·디코딩하던 지연을 없앤다.
@@ -333,13 +334,13 @@ function mountInferno(self, container, ctx) {
   const safe = fn => { try { fn(); } catch (e) { /* 연출 실패는 무시 */ } };
   let s = null, selC = [], selD = [], selP = null, hint = null, big = false, logs = [], finished = false, sheet = null;
 
-  container.innerHTML = `<style>${RI_CSS}</style>
+  container.innerHTML = `<style>${RI_CSS}${sharedCss}</style>
   <div class="g-regicide-inferno" style="--acc:${th.accent || '#f0b24a'};--bg1:${th.table || '#2b1812'};--bg2:${th.table2 || '#110908'}">
     <div class="ri-top"></div>
     <div class="ri-grid">
-      <div class="ri-l"><div data-skin="panel" class="ri-enemy"></div><div class="ri-piles"></div></div>
-      <div class="ri-c"><div data-skin="panel" class="ri-field"></div><div data-skin="panel" class="ri-dock"></div></div>
-      <div class="ri-r"><div data-skin="panel" class="ri-log"></div></div>
+      <div class="ri-l"><div data-skin="panel" class="ri-enemy" data-ui-role="panel-standard"></div><div class="ri-piles"></div></div>
+      <div class="ri-c"><div data-skin="panel" class="ri-field"></div><div data-skin="panel" class="ri-dock" data-ui-role="panel-standard"></div></div>
+      <div class="ri-r"><div data-skin="panel" class="ri-log" data-ui-role="panel-log"></div></div>
       <div class="ri-bt"><div class="ri-hand"></div><div class="ri-aux"></div></div>
     </div>
     <div class="ri-ov" hidden></div>
@@ -385,8 +386,8 @@ function mountInferno(self, container, ctx) {
       const m = i === 4 || i === 9 || i === 14, cls = i < s.defeated ? 'done' : i === s.defeated && !s.over ? 'cur' : '';
       pips.push(`<i class="ri-pip ${cls}${m ? ' m' : ''}">${m ? '★' : ''}</i>`);
     }
-    el.top.innerHTML = `<div class="ri-pips">${pips.join('')}</div><span class="ri-tn">턴 ${s.turns}</span>
-      <button data-skin="button" class="ri-ib" data-a="log">기록</button><button data-skin="button" class="ri-ib" data-a="rules">규칙</button><button data-skin="button" class="ri-ib" data-a="big">${big ? '축소' : '확대'}</button>`;
+    el.top.innerHTML = `<div class="ri-pips">${pips.join('')}</div><span class="ri-tn" data-ui-role="counter-resource">턴 ${s.turns}</span>
+      <button data-ui-role="button-secondary" data-skin="button" class="ri-ib" data-a="log">기록</button><button data-ui-role="button-secondary" data-skin="button" class="ri-ib" data-a="rules">규칙</button><button data-ui-role="button-secondary" data-skin="button" class="ri-ib" data-a="big">${big ? '축소' : '확대'}</button>`;
   }
   function drawEnemy() {
     const e = s.enemy;
@@ -434,18 +435,18 @@ function mountInferno(self, container, ctx) {
     else if (s.phase === 'dmg') {
       const got = s.paid + selSum(), okD = got >= s.need;
       msg = `<b>피해를 받습니다</b> — 버릴 카드를 골라 <b>${s.need}</b> 이상 채운 뒤 확인하세요 (<b style="color:${okD ? '#8fe38f' : '#ffb08a'}">${got}</b>/${s.need})`;
-      btn += `<button data-skin="button" class="ri-b pri" data-a="dconf"${okD ? '' : ' disabled'}>버리기 확인${selD.length ? ` (${selD.length}장)` : ''}</button>`;
-      if (selD.length) btn += `<button data-skin="button" class="ri-b" data-a="dclear">선택 해제</button>`;
-      if (m.some(x => x.t === 'fake')) btn += `<button data-skin="button" class="ri-b" data-a="fake">죽은 척하기</button>`;
+      btn += `<button data-ui-role="button-primary" data-skin="button" class="ri-b pri" data-a="dconf"${okD ? '' : ' disabled'}>버리기 확인${selD.length ? ` (${selD.length}장)` : ''}</button>`;
+      if (selD.length) btn += `<button data-ui-role="button-secondary" data-skin="button" class="ri-b" data-a="dclear">선택 해제</button>`;
+      if (m.some(x => x.t === 'fake')) btn += `<button data-ui-role="button-secondary" data-skin="button" class="ri-b" data-a="fake">죽은 척하기</button>`;
     } else if (s.phase === 'mage') msg = `<b>마법사</b> — 위 카드 중 하나를 골라 공격에 더하세요`;
     else {
       const cm = curMove(), pv = preview();
       msg = pv || '카드를 골라 공격하거나 양보하세요';
-      btn += `<button data-skin="button" class="ri-b pri" data-a="atk"${cm ? '' : ' disabled'}>공격</button>`;
-      btn += `<button data-skin="button" class="ri-b" data-a="yield"${m.some(x => x.t === 'yield') ? '' : ' disabled'}>양보</button>`;
-      if (selC.length || selP != null) btn += `<button data-skin="button" class="ri-b" data-a="clear">선택 해제</button>`;
+      btn += `<button data-ui-role="button-primary" data-skin="button" class="ri-b pri" data-a="atk"${cm ? '' : ' disabled'}>공격</button>`;
+      btn += `<button data-ui-role="button-danger" data-skin="button" class="ri-b" data-a="yield"${m.some(x => x.t === 'yield') ? '' : ' disabled'}>양보</button>`;
+      if (selC.length || selP != null) btn += `<button data-ui-role="button-secondary" data-skin="button" class="ri-b" data-a="clear">선택 해제</button>`;
     }
-    btn += `<button data-skin="button" class="ri-b" data-a="hint"${s.over ? ' disabled' : ''}>추천</button>`;
+    btn += `<button data-ui-role="button-secondary" data-skin="button" class="ri-b" data-a="hint"${s.over ? ' disabled' : ''}>추천</button>`;
     el.dock.innerHTML = `<div class="ri-msg">${msg}</div><div class="ri-btns">${btn}</div>`;
   }
   function drawAux() {
@@ -480,7 +481,7 @@ function mountInferno(self, container, ctx) {
     if (!s.over) return;
     sheet = 'end'; el.ov.hidden = false;
     el.ov.innerHTML = `<div data-skin="panel" class="ri-sheet"><h3>${s.won ? '🏆 승리' : '💀 패배'}</h3><p>${esc(self.result(s).summary)}</p>
-      <button data-skin="button" class="ri-b pri wide" data-a="finish">${finished ? '저장됨' : '결과 저장하고 마치기'}</button></div>`;
+      <button data-ui-role="button-primary" data-skin="button" class="ri-b pri wide" data-a="finish">${finished ? '저장됨' : '결과 저장하고 마치기'}</button></div>`;
   }
   let fitMemo = {};
   function fitHand() {
@@ -765,7 +766,7 @@ function mountInferno(self, container, ctx) {
   }
 
   // ----- 시트 -----
-  function openSheet(html) { sheet = 'info'; el.ov.hidden = false; el.ov.innerHTML = `<div data-skin="panel" class="ri-sheet">${html}<button data-skin="button" class="ri-b wide" data-a="close">닫기</button></div>`; }
+  function openSheet(html) { sheet = 'info'; el.ov.hidden = false; el.ov.innerHTML = `<div data-skin="panel" class="ri-sheet">${html}<button data-ui-role="button-secondary" data-skin="button" class="ri-b wide" data-a="close">닫기</button></div>`; }
   function listSheet(title, ids, note) {
     openSheet(`<h3>${title} (${ids.length})</h3>${note ? `<p class="ri-sub">${note}</p>` : ''}<div class="ri-row ctr">${ids.length ? ids.slice().sort((a, b) => a - b).map(id => cardHTML(id, { cls: ' sm' })).join('') : '<em>없음</em>'}</div>`);
   }

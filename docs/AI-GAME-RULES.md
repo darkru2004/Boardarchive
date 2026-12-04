@@ -250,3 +250,5 @@ export default {
 - CLASSIC 9단계(퀵스·아줄·민트딜리버리): [UI-CLASSIC-STAGE9.md](UI-CLASSIC-STAGE9.md). 주사위·타일·지도 좌표 유지, iframe은 sandbox 및 메시지 검증 유지.
 
 - CLASSIC 10단계(플래시포인트·SEALED·티켓투라이드): [UI-CLASSIC-STAGE10.md](UI-CLASSIC-STAGE10.md). 지도·셀·카드 합성 보존, 티켓투라이드는 개발 브랜치에서 별도 UI 적용.
+
+- CLASSIC 11단계 추가 적용: [UI-CLASSIC-STAGE11-SELECTED.md](UI-CLASSIC-STAGE11-SELECTED.md). 인페르노·마키·13클루만 적용. 러브레터·레지사이드 일반판·QOC·에이전트 데커는 사용자 지정 제외.

@@ -492,7 +492,7 @@
       "id": "regicide-inferno",
       "file": "regicide-inferno.js",
       "name": "레지사이드 인페르노",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "compatVersion": 1,
       "mode": "coop",
       "players": {
@@ -1602,7 +1602,7 @@
       "id": "maquis",
       "file": "maquis.js",
       "name": "마키 (Maquis)",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "compatVersion": 1,
       "mode": "coop",
       "players": {
@@ -3338,7 +3338,7 @@
       "id": "thirteen-clues",
       "file": "thirteen-clues.js",
       "name": "13클루",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "compatVersion": 1,
       "players": {
         "min": 2,
