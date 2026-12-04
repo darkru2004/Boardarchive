@@ -3,7 +3,7 @@ import {mountGrid} from "../src/board-space-grid.js";
 import {BoardDrag} from "../src/board-drag.js";
 import {mountTokenEngine} from "../src/token-engine.js";
 function qwirkleCore(){
- const meta={id:"qwirkle",name:"쿼클",version:"0.1.0",players:{min:2,max:4},minutes:45,campaign:null,autosave:{schema:1}};
+ const meta={id:"qwirkle",name:"쿼클",version:"0.2.0",players:{min:2,max:4},minutes:45,campaign:null,autosave:{schema:1}};
  const key=(x,y)=>`${x},${y}`, xy=k=>k.split(",").map(Number), axes=[[1,0],[0,1]], dirs=[[1,0],[-1,0],[0,1],[0,-1]];
  const color=t=>Math.floor((t%36)/6),shape=t=>t%6,type=t=>t%36;
  const own=(b,x,y)=>b[key(x,y)]!==undefined;
@@ -161,7 +161,7 @@ function mount(container,ctx){
  const root=document.createElement('section');root.className='g-qwirkle';container.append(root);
  const style=document.createElement('style');
  style.textContent=[
- '.g-qwirkle{font-family:var(--fk);color:#f0e6d3;display:grid;grid-template-rows:auto minmax(250px,1fr) auto auto auto;gap:8px;min-height:calc(100dvh - 116px);padding:8px;max-width:1100px;margin:auto;background:#252e29;border-radius:12px;box-sizing:border-box}',
+ '.g-qwirkle{font-family:var(--fk);color:#f0e6d3;display:grid;grid-template-rows:auto minmax(250px,1fr) auto auto auto;gap:8px;min-height:calc(100dvh - 116px);padding:8px;max-width:1440px;margin:auto;background:#252e29;border-radius:12px;box-sizing:border-box}',
  '.g-qwirkle *{box-sizing:border-box}.g-qwirkle button{font:inherit;cursor:pointer;min-height:42px;touch-action:manipulation;border:1px solid #81745d;border-radius:7px;background:#3b463d;color:#fff;padding:5px 9px}.g-qwirkle button:disabled{opacity:.4;cursor:default}',
  '.g-qwirkle .qw-players{display:grid;grid-template-columns:repeat(var(--qw-n),minmax(0,1fr));gap:5px}.g-qwirkle .qw-player{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px;align-items:center;min-height:54px;padding:5px;border:1px solid #68776a;border-radius:8px;background:#303b33}.g-qwirkle .qw-player[data-current=true]{border:2px solid #dbbe6b;padding:4px}.g-qwirkle .qw-av{width:30px;height:30px;overflow:hidden;border-radius:50%}.g-qwirkle .qw-name{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px}.g-qwirkle .qw-score{font-family:var(--fd);font-weight:bold;font-size:18px;line-height:1.2}.g-qwirkle .qw-speech{position:absolute;left:4px;right:4px;top:calc(100% + 3px);z-index:5;min-width:80px;max-width:180px;padding:6px;background:#f4ead7;color:#32291f;font-size:12px;border-radius:6px;box-shadow:0 3px 8px #0005;pointer-events:none;overflow-wrap:anywhere}',
  '.g-qwirkle .qw-board{position:relative;min-height:260px;height:clamp(260px,52dvh,660px);overflow:hidden;border:1px solid #617366;border-radius:9px;background:#303c36}.g-qwirkle .bs-stage{width:100%;height:100%;position:relative;overflow:hidden;touch-action:none}.g-qwirkle .bs-main{display:block;width:100%;height:100%;touch-action:none}.g-qwirkle .bs-mini{position:absolute;right:7px;bottom:8px;width:72px;height:65px;background:#17261dba;border:1px solid #768a76;border-radius:4px;touch-action:none}.g-qwirkle .qw-zoom{display:flex;gap:4px;position:absolute;right:6px;top:6px;z-index:2}.g-qwirkle .qw-zoom button{min-height:34px;min-width:34px;padding:0 6px;background:#202b24db}',
@@ -232,9 +232,9 @@ function mount(container,ctx){
   target:p=>{const r=grid.main.getBoundingClientRect(),x=p.x-r.left,y=p.y-r.top;if(x<0||y<0||x>=r.width||y>=r.height)return null;const q=grid.camera.screenToWorld(x,y);return {x:Math.floor(q.x/48),y:Math.floor(q.y/48)}},
   targets:()=>targets,validate:(t,p)=>!!p&&legalTarget(t.id,p.x,p.y),
   preview:(t,p)=>{if(p&&selected===t.id)grid.placement.move(p.x,p.y)},
-  reveal:p=>{grid.camera.focus((p.x+.5)*48,(p.y+.5)*48);grid.placement.move(p.x,p.y)},
+  reveal:p=>{grid.camera.focus((p.x+.5)*48,(p.y+.5)*48);grid.zoomBy(1);grid.placement.move(p.x,p.y)},
   commit:(t,p)=>{grid.placement.move(p.x,p.y);return grid.placement.confirm()},
-  autoPan:(t,p,dt)=>{const r=grid.main.getBoundingClientRect();if(p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom){const v=BoardDrag.edge(p,r);if(v.x||v.y){grid.camera.pan(v.x*dt,v.y*dt);grid.placement.refresh();}}},
+  autoPan:(t,p,dt)=>{const r=grid.main.getBoundingClientRect();if(p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom){const v=BoardDrag.edge(p,r);if(v.x||v.y){grid.camera.pan(-v.x*dt,-v.y*dt);grid.zoomBy(1);}}},
   end:()=>{if(!dead)updateStatus()}
  });
  function renderHand(){
@@ -246,7 +246,8 @@ function mount(container,ctx){
  function renderBoardAndHand(){
   const items=Object.entries(s.board).map(([k,id])=>{const [x,y]=k.split(',').map(Number);return cell(id,x,y)});
   for(const p of draft)items.push({...cell(p.id,p.x,p.y),color:colorOf(p.id)});
-  const xs=items.map(p=>p.x),ys=items.map(p=>p.y),x=Math.min(0,...xs)-2,y=Math.min(0,...ys)-2;
+  const possible=candidates.flatMap(m=>m.placements);
+  const all=[...items,...possible],xs=all.map(p=>p.x),ys=all.map(p=>p.y),x=Math.min(0,...xs)-2,y=Math.min(0,...ys)-2;
   grid.setBoard(items,{x,y,width:Math.max(0,...xs)-x+3,height:Math.max(0,...ys)-y+3},{preserveScale:true});
   renderHand();updateStatus();
  }
@@ -305,7 +306,7 @@ function mount(container,ctx){
    effect(last.qwirkles?'combo':'place',{el:board,amount:last.score,text:last.qwirkles?'쿼클!':undefined});
    if(last.score)ctx.numberMotion?.popup?.(heads.get(last.seat).score,last.score,{kind:'score'});
   }else if(m.t==='exchange')effect('shuffle',{el:hand});
-  if(ai)speech(last.seat,last.qwirkles?'good':m.t==='exchange'?'bad':'good');
+  if(ai&&(last.qwirkles||last.score>=7||m.t==='exchange'))speech(last.seat,last.qwirkles?'good':m.t==='exchange'?'bad':'good');
   if(!s.over)ctx.autosave?.(JSON.parse(JSON.stringify(s)));
  }
  startTurn();if(!s.over)ctx.autosave?.(JSON.parse(JSON.stringify(s)));
