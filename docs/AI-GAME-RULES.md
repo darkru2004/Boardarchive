@@ -238,3 +238,5 @@ export default {
 
 ## 공용 UI 적용 작업지시서 (2026-12-04)
 - CLASSIC 4단계 대상(lama, skyjo, point-salad, six-nimmt)의 UI 작업은 [UI-CLASSIC-STAGE4.md](UI-CLASSIC-STAGE4.md)를 추가 필독한다. 게임별 레이아웃, 기존 스킨 충돌, 아바타 프레임, AUTO/OFF, 검수·배포 조건을 따른다. 규칙 엔진·AI·네트워크를 변경하지 않는다.
+
+- CLASSIC 5단계(UNO·폭발고양이·스시고·플립7): [UI-CLASSIC-STAGE5.md](UI-CLASSIC-STAGE5.md). 4단계 안전 규격을 상속한다.

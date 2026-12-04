@@ -194,7 +194,7 @@ function viewFor(s, seat) {
 }
 
 const game = {
-  meta: { id: 'uno', name: '우노', version: '1.1.1', players: { min: 2, max: 4 }, minutes: 10, campaign: null, autosave: { schema: 1 }, net: { guests: 1 } },
+  meta: { id: 'uno', name: '우노', version: '1.1.2', players: { min: 2, max: 4 }, minutes: 10, campaign: null, autosave: { schema: 1 }, net: { guests: 1 } },
   viewFor,
   _t: { CARDS, honest, canCatch, levelOf, check, valueOf },
   newGame,
@@ -279,12 +279,13 @@ function mountUno(self, container, ctx) {
   const bg = ctx.art ? ctx.art('bg') : [];
   const skin = loadUnoArt(ctx);
   const renderCard = (id, cls = '') => cardWithArt(id, skin.art, cls);
-  container.innerHTML = `<style>${CSS}${UI_RETRO}${skin.art.back ? `.g-uno .un-fan i{background:url("${skin.art.back}") center/cover;box-shadow:none}` : ''}${bg.length ? `.g-uno.has-bg{background-image:linear-gradient(#0008,#0008),url("${bg[0]}")}` : ''}</style>
+  const stage5Css="\n/* CLASSIC stage 5: game-scoped layout guards; card artwork stays independent. */\n[data-ui-theme] .g-uno [data-ui-role][hidden]{display:none!important}\n[data-ui-theme] .g-uno .un-av[data-ui-role]{position:relative;display:grid;place-items:center;box-sizing:border-box;flex:none;border-radius:50%;padding:4px;overflow:visible;aspect-ratio:1}\n[data-ui-theme] .g-uno .un-av[data-ui-role]>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0!important;border-radius:50%;overflow:hidden}\n[data-ui-theme] .g-uno .un-ring[data-ui-role]:not(#_):not(#_){min-width:0;max-width:100%;isolation:auto}\n[data-ui-theme] .g-uno [data-ui-role=\"panel-player\"]:not(#_):not(#_){min-width:0;isolation:auto}\n[data-ui-theme] .g-uno [data-ui-role=\"counter-score\"]:not(#_):not(#_),[data-ui-theme] .g-uno [data-ui-role=\"counter-resource\"]:not(#_):not(#_){padding:3px 6px;min-height:24px;max-width:100%;font-variant-numeric:tabular-nums}\n[data-ui-theme] .g-uno [data-ui-role^=\"button-\"]:not(#_):not(#_){padding:5px 9px;min-height:44px;max-width:100%}\n[data-ui-theme] .g-uno [data-ui-role=\"panel-modal\"]:not(#_):not(#_){max-width:100%;overflow:auto}\n[data-ui-theme] .g-uno .un-opp.on[data-ui-role],[data-ui-theme] .g-uno .un-handbox.on[data-ui-role]{outline:2px solid var(--acc);outline-offset:-2px}\n[data-ui-theme] .g-uno .un-say[data-ui-role]:not(#_):not(#_){position:absolute;left:6px;right:6px;top:calc(100% + 4px);z-index:6;color:var(--uik-light);padding:5px 7px;pointer-events:auto}\n[data-ui-theme] .g-uno .un-say[data-ui-role]::before{display:none}\n[data-ui-theme] .g-uno .un-tools{flex-wrap:wrap;min-width:0}\n[data-ui-theme] .g-uno .un-hh{flex-wrap:wrap;min-width:0}\n@media(max-width:599px){[data-ui-theme] .g-uno .un-opp[data-ui-role]:not(#_):not(#_){padding:4px;gap:4px}[data-ui-theme] .g-uno .un-av[data-ui-role]{width:30px;height:30px;padding:3px}[data-ui-theme] .g-uno .un-tools [data-ui-role^=\"button-\"]:not(#_):not(#_){font-size:12px;padding:4px 6px}[data-ui-theme] .g-uno .un-ring[data-ui-role]:not(#_):not(#_){padding:6px}}\n[data-ui-theme] .g-uno .un-btn.uno.on[data-ui-role]{outline:2px solid #fff4b0;outline-offset:-3px}\n";
+  container.innerHTML = `<style>${CSS}${UI_RETRO}${stage5Css}${skin.art.back ? `.g-uno .un-fan i{background:url("${skin.art.back}") center/cover;box-shadow:none}` : ''}${bg.length ? `.g-uno.has-bg{background-image:linear-gradient(#0008,#0008),url("${bg[0]}")}` : ''}</style>
     <div class="g-uno${bg.length ? ' has-bg' : ''}" style="--acc:${th.accent || '#ffd451'};--tb:${th.table || '#245840'};--tb2:${th.table2 || '#112b20'}">
-      <div class="un-top"><span class="un-pill"></span><span class="un-tb"><button data-skin="button" data-a="log">기록</button><button data-skin="button" data-a="rules">규칙</button></span></div>
+      <div class="un-top"><span class="un-pill"></span><span class="un-tb"><button data-ui-role="button-secondary" data-skin="button" data-a="log">기록</button><button data-ui-role="button-secondary" data-skin="button" data-a="rules">규칙</button></span></div>
       <div class="un-opps"></div>
       <div class="un-table"></div>
-      <div class="un-handbox" data-skin="panel"></div>
+      <div data-ui-role="panel-player" class="un-handbox" data-skin="panel"></div>
       <div class="un-ov" hidden></div>
     </div>`;
   const q = x => container.querySelector(x);
@@ -314,10 +315,10 @@ function mountUno(self, container, ctx) {
     oppBox.style.setProperty('--k', n - 1);
     oppBox.innerHTML = order.map(seat => {
       const k = s.hands[seat].length, on = s.phase !== 'over' && s.turn === seat;
-      return `<div class="un-opp${on ? ' on' : ''}${s.winner === seat ? ' win' : ''}" data-seat="${seat}" style="--pc:${ctx.players[seat].color || '#888'}">
-        <span class="un-av" data-av="${seat}"></span>
+      return `<div data-ui-role="panel-player" class="un-opp${on ? ' on' : ''}${s.winner === seat ? ' win' : ''}" data-seat="${seat}" style="--pc:${ctx.players[seat].color || '#888'}">
+        <span data-ui-role="${on?'avatar-active':'avatar-inactive'}" class="un-av" data-av="${seat}"></span>
         <div class="un-oi"><b>${esc(nameOf(seat))}</b><span class="un-fan">${Array.from({ length: Math.min(k, 8) }, () => '<i></i>').join('')}<em>${k}</em></span>${k === 1 ? '<u>UNO</u>' : ''}</div>
-        ${speech[seat] ? `<div class="un-say" data-say="${seat}">${esc(speech[seat])}</div>` : ''}</div>`;
+        ${speech[seat] ? `<div data-ui-role="bubble-speech" class="un-say" data-say="${seat}">${esc(speech[seat])}</div>` : ''}</div>`;
     }).join('');
     oppBox.querySelectorAll('[data-av]').forEach(e => e.append(ctx.avatar(+e.dataset.av, 'css')));
   }
@@ -332,7 +333,7 @@ function mountUno(self, container, ctx) {
   function drawTable() {
     const can = myTurn() && s.phase === 'play';
     const L = logs.filter(l => l.cls !== 'say').slice(-1)[0];
-    table.innerHTML = `<div class="un-ring" data-skin="panel">
+    table.innerHTML = `<div data-ui-role="panel-standard" class="un-ring" data-skin="panel">
       <div class="un-piles">
         <button class="un-deck" data-a="draw"${can ? '' : ' disabled'} aria-label="카드 뽑기">${renderCard(null)}<small>덱 ${s.deck.length}장</small></button>
         <div class="un-dir${s.dir === 1 ? '' : ' ccw'}" title="진행 방향">${s.dir === 1 ? '↻' : '↺'}</div>
@@ -348,11 +349,11 @@ function mountUno(self, container, ctx) {
     if (me.length !== 2) armed = false;
     const hint = act ? (me.length === 2 ? '한 장 남기기 전에 UNO! 를 눌러' : s.phase === 'drawn' ? '뽑은 카드만 낼 수 있어' : '빛나는 카드 = 낼 수 있는 카드') : s.phase === 'over' ? '게임 종료' : '상대 차례 · 잠시 기다려';
     const prev = handBox.querySelector('.un-hand'), left = prev ? prev.scrollLeft : 0;
-    handBox.innerHTML = `<div class="un-hh"><span class="un-av me" data-av="${hs}"></span><div class="un-hi"><b>내 손패 · ${me.length}장</b><small>${esc(hint)}</small></div>
-      <div class="un-tools"><button data-skin="button" class="un-btn catch" data-a="catch"${canCatch(s, hs) && !busy ? '' : ' hidden'}>적발!</button>
-      <button data-skin="button" class="un-btn uno${armed ? ' on' : ''}" data-a="uno"${act && me.length === 2 ? '' : ' disabled'}>${armed ? 'UNO ✓' : 'UNO!'}</button>
-      <button data-skin="button" class="un-btn" data-a="pass"${act && s.phase === 'drawn' ? '' : ' disabled'}>턴 종료</button>
-      <button data-skin="button" class="un-btn" data-a="sort">${sorted ? '정렬 ✓' : '정렬'}</button></div></div>
+    handBox.innerHTML = `<div class="un-hh"><span data-ui-role="avatar-frame" class="un-av me" data-av="${hs}"></span><div class="un-hi"><b>내 손패 · ${me.length}장</b><small>${esc(hint)}</small></div>
+      <div class="un-tools"><button data-ui-role="button-danger" data-skin="button" class="un-btn catch" data-a="catch"${canCatch(s, hs) && !busy ? '' : ' hidden'}>적발!</button>
+      <button data-ui-role="button-primary" data-skin="button" class="un-btn uno${armed ? ' on' : ''}" data-a="uno"${act && me.length === 2 ? '' : ' disabled'}>${armed ? 'UNO ✓' : 'UNO!'}</button>
+      <button data-ui-role="button-secondary" data-skin="button" class="un-btn" data-a="pass"${act && s.phase === 'drawn' ? '' : ' disabled'}>턴 종료</button>
+      <button data-ui-role="button-secondary" data-skin="button" class="un-btn" data-a="sort">${sorted ? '정렬 ✓' : '정렬'}</button></div></div>
       <div class="un-hand${me.length > 9 ? ' tight' : ''}">${list.map(id => `<button data-id="${id}"${can.has(id) ? '' : ' disabled'} class="${can.has(id) ? 'ok' : ''}${can.has(id) && !honest(s, hs, id) ? ' risky' : ''}" aria-label="${nameCard(id)}">${renderCard(id)}</button>`).join('')}</div>`;
     handBox.querySelector('[data-av]').append(ctx.avatar(hs, 'css'));
     handBox.classList.toggle('on', act);
@@ -365,7 +366,7 @@ function mountUno(self, container, ctx) {
   }
 
   // ----- 겹쳐 뜨는 창 -----
-  function openOv(html, keep) { ov.innerHTML = `<div class="un-sheet" data-skin="panel">${html}${keep ? '' : '<button data-skin="button" class="un-btn wide" data-a="close">닫기</button>'}</div>`; ov.hidden = false; ov.dataset.keep = keep || ''; }
+  function openOv(html, keep) { ov.innerHTML = `<div data-ui-role="panel-modal" class="un-sheet" data-skin="panel">${html}${keep ? '' : '<button data-ui-role="button-secondary" data-skin="button" class="un-btn wide" data-a="close">닫기</button>'}</div>`; ov.hidden = false; ov.dataset.keep = keep || ''; }
   function closeOv() { ov.hidden = true; ov.innerHTML = ''; ov.dataset.keep = ''; }
   function colorPick(id) {
     openOv(`<h3>다음 색 고르기</h3><p>${id == null ? '시작 카드가 와일드야.' : esc(nameCard(id))}</p><div class="un-colors">${COLORS.map(c => `<button data-color="${c}" style="background:${PAL[c]}">${CN[c]}</button>`).join('')}</div>`, id == null ? 'p' : '');
@@ -376,7 +377,7 @@ function mountUno(self, container, ctx) {
     if (s.phase === 'initialColor' && ov.dataset.keep !== 'p') return colorPick(null);
     if (s.phase === 'challenge' && ov.dataset.keep !== 'p') {
       openOv(`<div class="un-emoji">⚠️</div><h3>와일드 +4 공격!</h3><p>${esc(josa(nameOf(s.pending.p), '이', '가'))} +4를 냈어. 이전 색(${CN[s.pending.old]}) 카드를 갖고 있었다고 의심되면 이의를 제기해.<br><b>성공</b>: 상대 +4 · <b>실패</b>: 나 +6</p>
-        <div class="un-row"><button data-skin="button" class="un-btn go" data-m="accept">4장 뽑기</button><button data-skin="button" class="un-btn danger" data-m="challenge">이의 제기</button></div>`, 'p');
+        <div class="un-row"><button data-ui-role="button-primary" data-skin="button" class="un-btn go" data-m="accept">4장 뽑기</button><button data-ui-role="button-danger" data-skin="button" class="un-btn danger" data-m="challenge">이의 제기</button></div>`, 'p');
     }
   }
 
@@ -409,7 +410,7 @@ function mountUno(self, container, ctx) {
           const txt = !e.yes ? '+4 수락' : e.guilty ? '이의 제기 성공 · 상대 +4' : '이의 제기 실패 · +6';
           log(`${who} · ${txt}`, 'ev');
           fx.play(e.yes && e.guilty ? 'block' : 'crit', { to: seatEl(e.yes && e.guilty ? e.target : e.seat), amount: !e.yes ? 4 : e.guilty ? 4 : 6 });
-          if (e.yes && e.seat === hs) { await new Promise(res => { openOv(`<h3>${e.guilty ? '이의 제기 성공!' : '이의 제기 실패'}</h3><p>${esc(josa(nameOf(e.target), '이', '가'))} +4를 낸 직후의 손패</p><div class="un-reveal">${e.hand.map(id => renderCard(id)).join('') || '남은 카드 없음'}</div><button data-skin="button" class="un-btn go wide" data-a="close">계속</button>`, 'r'); ov._done = res; }); }
+          if (e.yes && e.seat === hs) { await new Promise(res => { openOv(`<h3>${e.guilty ? '이의 제기 성공!' : '이의 제기 실패'}</h3><p>${esc(josa(nameOf(e.target), '이', '가'))} +4를 낸 직후의 손패</p><div class="un-reveal">${e.hand.map(id => renderCard(id)).join('') || '남은 카드 없음'}</div><button data-ui-role="button-primary" data-skin="button" class="un-btn go wide" data-a="close">계속</button>`, 'r'); ov._done = res; }); }
           else await wait(700);
           break;
         }
@@ -498,8 +499,8 @@ function mountUno(self, container, ctx) {
     res.ranking.forEach(r => { if (r.seat === hs) return; if (r.rank === 1) say(r.seat, 'win'); else if (r.rank === n) say(r.seat, 'lose'); });
     fx.play(s.winner === hs ? 'win' : 'lose', { el: s.winner === hs ? handBox : seatEl(s.winner), text: s.winner === hs ? 'UNO 승리!' : null });
     later(() => {
-      const rows = res.ranking.map(r => `<div class="un-fr${r.rank === 1 ? ' first' : ''}"><i>${r.rank}위</i><span class="un-av" data-av="${r.seat}"></span><b>${esc(nameOf(r.seat))}</b><small>${r.seat === s.winner ? `+${s.gain}점` : `남은 ${s.hands[r.seat].length}장 · ${-r.score}점`}</small></div>`).join('');
-      openOv(`<h3 class="un-ft">${s.winner === hs ? 'WIN!' : `${me.rank}위`}</h3><p>이긴 사람이 남의 손패 점수를 가져가요 · 나머지는 남은 점수가 적은 순</p>${rows}<button data-skin="button" class="un-btn go wide" data-a="finish">기록 저장하고 마치기</button>`, 'f');
+      const rows = res.ranking.map(r => `<div class="un-fr${r.rank === 1 ? ' first' : ''}"><i>${r.rank}위</i><span data-ui-role="avatar-frame" class="un-av" data-av="${r.seat}"></span><b>${esc(nameOf(r.seat))}</b><small>${r.seat === s.winner ? `+${s.gain}점` : `남은 ${s.hands[r.seat].length}장 · ${-r.score}점`}</small></div>`).join('');
+      openOv(`<h3 class="un-ft">${s.winner === hs ? 'WIN!' : `${me.rank}위`}</h3><p>이긴 사람이 남의 손패 점수를 가져가요 · 나머지는 남은 점수가 적은 순</p>${rows}<button data-ui-role="button-primary" data-skin="button" class="un-btn go wide" data-a="finish">기록 저장하고 마치기</button>`, 'f');
       ov.querySelectorAll('[data-av]').forEach(e => e.append(ctx.avatar(+e.dataset.av, 'css')));
       ov._res = res;
     }, ctx.delay(1500));
@@ -511,7 +512,7 @@ function mountUno(self, container, ctx) {
     armed = false;
     step(m, handBox.querySelector(`.un-hand [data-id="${id}"]`));
   }
-  function openLog() { openOv(`<h3 class="un-ft">행동 기록</h3><div class="un-log">${logs.slice().reverse().map(l => `<div class="${l.cls}">${esc(l.t)}</div>`).join('') || '<div>아직 기록이 없어요</div>'}</div>`); }
+  function openLog() { openOv(`<h3 class="un-ft">행동 기록</h3><div data-ui-role="panel-log" class="un-log">${logs.slice().reverse().map(l => `<div class="${l.cls}">${esc(l.t)}</div>`).join('') || '<div>아직 기록이 없어요</div>'}</div>`); }
   function openRules() {
     openOv(`<h3 class="un-ft">규칙</h3><ul class="un-rules">
       <li>버린 더미 맨 위 카드와 <b>색</b>이나 <b>숫자·기호</b>가 같은 카드를 내요. 와일드는 언제나 내고 색을 정해요.</li>

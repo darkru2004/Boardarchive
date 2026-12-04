@@ -331,7 +331,7 @@ function remoteMoveOK(s, seat, m) {
 }
 
 const game = {
-  meta: { id: 'exploding-kittens', name: '폭발 고양이', version: '1.1.0', players: { min: 2, max: 4 }, minutes: 15, campaign: null, autosave: { schema: 1 }, net: { guests: 1 } },
+  meta: { id: 'exploding-kittens', name: '폭발 고양이', version: '1.1.1', players: { min: 2, max: 4 }, minutes: 15, campaign: null, autosave: { schema: 1 }, net: { guests: 1 } },
   viewFor,
   _t: { TYPES, fullDeck, typeOf, profileOf, targetsOf, check, remoteMoveOK },
   newGame,
@@ -374,12 +374,13 @@ function mountEK(self, container, ctx) {
   }
   const artCls = id => { const t = typeOf(id), k = art[t]; return k ? ` has-art ek-a-${t}-${(numOf(id) - 1) % k}` : ''; };
 
-  container.innerHTML = `<style>${CSS}${UI_COMIC}${artCss}</style>
+  const stage5Css="\n/* CLASSIC stage 5: game-scoped layout guards; card artwork stays independent. */\n[data-ui-theme] .g-exploding-kittens [data-ui-role][hidden]{display:none!important}\n[data-ui-theme] .g-exploding-kittens .ek-av[data-ui-role]{position:relative;display:grid;place-items:center;box-sizing:border-box;flex:none;border-radius:50%;padding:4px;overflow:visible;aspect-ratio:1}\n[data-ui-theme] .g-exploding-kittens .ek-av[data-ui-role]>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0!important;border-radius:50%;overflow:hidden}\n[data-ui-theme] .g-exploding-kittens .ek-table[data-ui-role]:not(#_):not(#_){min-width:0;max-width:100%;isolation:auto}\n[data-ui-theme] .g-exploding-kittens [data-ui-role=\"panel-player\"]:not(#_):not(#_){min-width:0;isolation:auto}\n[data-ui-theme] .g-exploding-kittens [data-ui-role=\"counter-score\"]:not(#_):not(#_),[data-ui-theme] .g-exploding-kittens [data-ui-role=\"counter-resource\"]:not(#_):not(#_){padding:3px 6px;min-height:24px;max-width:100%;font-variant-numeric:tabular-nums}\n[data-ui-theme] .g-exploding-kittens [data-ui-role^=\"button-\"]:not(#_):not(#_){padding:5px 9px;min-height:44px;max-width:100%}\n[data-ui-theme] .g-exploding-kittens [data-ui-role=\"panel-modal\"]:not(#_):not(#_){max-width:100%;overflow:auto}\n[data-ui-theme] .g-exploding-kittens .ek-opp.on[data-ui-role],[data-ui-theme] .g-exploding-kittens .ek-handbox.on[data-ui-role]{outline:2px solid var(--acc);outline-offset:-2px}\n[data-ui-theme] .g-exploding-kittens .ek-say[data-ui-role]:not(#_):not(#_){position:absolute;left:6px;right:6px;top:calc(100% + 4px);z-index:6;color:var(--uik-light);padding:5px 7px;pointer-events:auto}\n[data-ui-theme] .g-exploding-kittens .ek-say[data-ui-role]::before{display:none}\n[data-ui-theme] .g-exploding-kittens .ek-tools{flex-wrap:wrap;min-width:0}\n[data-ui-theme] .g-exploding-kittens .ek-hh{flex-wrap:wrap;min-width:0}\n@media(max-width:599px){[data-ui-theme] .g-exploding-kittens .ek-opp[data-ui-role]:not(#_):not(#_){padding:4px;gap:4px}[data-ui-theme] .g-exploding-kittens .ek-av[data-ui-role]{width:30px;height:30px;padding:3px}[data-ui-theme] .g-exploding-kittens .ek-tools [data-ui-role^=\"button-\"]:not(#_):not(#_){font-size:12px;padding:4px 6px}[data-ui-theme] .g-exploding-kittens .ek-table[data-ui-role]:not(#_):not(#_){padding:6px}}\n";
+  container.innerHTML = `<style>${CSS}${UI_COMIC}${stage5Css}${artCss}</style>
     <div class="g-exploding-kittens${art.bg ? ' ek-a-bg-0 has-bg' : ''}" style="--acc:${th.accent || '#f0b36a'};--tb:${th.table || '#5a2e24'};--tb2:${th.table2 || '#2e1612'}">
-      <div class="ek-top"><span class="ek-pill"></span><span class="ek-tb"><button data-skin="button" data-a="log">기록</button><button data-skin="button" data-a="rules">규칙</button></span></div>
+      <div class="ek-top"><span class="ek-pill"></span><span class="ek-tb"><button data-ui-role="button-secondary" data-skin="button" data-a="log">기록</button><button data-ui-role="button-secondary" data-skin="button" data-a="rules">규칙</button></span></div>
       <div class="ek-opps"></div>
-      <div class="ek-table" data-skin="panel"></div>
-      <div class="ek-handbox" data-skin="panel"></div>
+      <div data-ui-role="panel-standard" class="ek-table" data-skin="panel"></div>
+      <div data-ui-role="panel-player" class="ek-handbox" data-skin="panel"></div>
       <div class="ek-act" hidden></div>
       <div class="ek-ov" hidden></div>
     </div>`;
@@ -418,10 +419,10 @@ function mountEK(self, container, ctx) {
       if (seat === hs) return '';
       const on = s.phase !== 'over' && currentSeat(s) === seat, cur = s.phase !== 'over' && s.current === seat;
       const tag = !p.alive ? '💥 탈락' : s.winner === seat ? '🏆 승리' : cur ? `차례 · ${s.turnsLeft}턴` : on ? '대응 중' : '';
-      return `<div class="ek-opp${on ? ' on' : ''}${p.alive ? '' : ' dead'}" data-seat="${seat}" style="--pc:${ctx.players[seat].color || '#888'}">
-        <span class="ek-av" data-av="${seat}"></span>
+      return `<div data-ui-role="panel-player" class="ek-opp${on ? ' on' : ''}${p.alive ? '' : ' dead'}" data-seat="${seat}" style="--pc:${ctx.players[seat].color || '#888'}">
+        <span data-ui-role="${on?'avatar-active':'avatar-inactive'}" class="ek-av" data-av="${seat}"></span>
         <div class="ek-oi"><b>${esc(nameOf(seat))}</b><span class="ek-oc"><i class="ek-mini"></i>${p.hand.length}장</span>${tag ? `<em>${tag}</em>` : ''}</div>
-        ${speech[seat] ? `<div class="ek-say" data-say="${seat}">${esc(speech[seat])}</div>` : ''}</div>`;
+        ${speech[seat] ? `<div data-ui-role="bubble-speech" class="ek-say" data-say="${seat}">${esc(speech[seat])}</div>` : ''}</div>`;
     }).join('');
     oppBox.querySelectorAll('[data-av]').forEach(e => e.append(ctx.avatar(+e.dataset.av, 'css')));
   }
@@ -435,7 +436,7 @@ function mountEK(self, container, ctx) {
       <button class="ek-pile ek-deck" data-a="draw"${can ? '' : ' disabled'} aria-label="카드 1장 뽑기">${backHTML()}<b>뽑기 ${s.deck.length}장</b>
         ${knows ? `<span class="ek-know" title="내가 본 맨 위 카드">${mem.slice(0, 3).map(t => (t ? TYPES[t].icon : '?')).join(' ')}</span>` : ''}</button>
       <div class="ek-mid"><h2 class="${s.phase === 'over' ? 'win' : ''}">${s.phase === 'over' ? `🏆 ${esc(nameOf(cur))} 승리` : esc(nameOf(cur))}</h2><p>${esc(msg)}</p>
-        ${s.phase === 'over' ? '' : `<button data-skin="button" class="ek-btn go" data-a="draw"${can ? '' : ' disabled'}>카드 뽑기</button>`}</div>
+        ${s.phase === 'over' ? '' : `<button data-ui-role="button-primary" data-skin="button" class="ek-btn go" data-a="draw"${can ? '' : ' disabled'}>카드 뽑기</button>`}</div>
       <button class="ek-pile ek-disc" data-a="disc"${top ? '' : ' disabled'} aria-label="버린 카드">${top ? cardHTML(top) : '<div class="ek-card ek-empty">비어 있음</div>'}<b>버림 ${s.discard.length}장</b></button>`;
   }
   const selTypes = () => sel.map(typeOf);
@@ -450,9 +451,9 @@ function mountEK(self, container, ctx) {
       : one && !playableType(t0) ? (t0 === 'defuse' ? '폭탄을 뽑으면 자동 사용 · 같은 카드끼리 조합 가능' : t0 === 'nope' ? '상대 행동에 대응 · 같은 카드끼리 조합 가능' : '같은 이름 2장: 무작위 1장 · 3장: 원하는 카드 요청')
       : '카드를 누르면 설명 · 같은 이름 2~3장은 조합';
     const prev = handBox.querySelector('.ek-hand'), left = prev ? prev.scrollLeft : 0;
-    handBox.innerHTML = `<div class="ek-hh"><span class="ek-av me" data-av="${hs}"></span><div class="ek-hi"><b>내 손패 · ${me.hand.length}장</b><small>${esc(note)}</small></div>
-      <div class="ek-tools"><button data-skin="button" class="ek-btn go" data-a="use"${act && (combo || (one && playableType(t0))) ? '' : ' disabled'}>${combo ? `${sel.length}장 조합` : '사용'}</button>
-      <button data-skin="button" class="ek-btn" data-a="info"${one ? '' : ' disabled'}>설명</button><button data-skin="button" class="ek-btn" data-a="clear"${sel.length ? '' : ' disabled'}>해제</button></div></div>
+    handBox.innerHTML = `<div class="ek-hh"><span data-ui-role="avatar-frame" class="ek-av me" data-av="${hs}"></span><div class="ek-hi"><b>내 손패 · ${me.hand.length}장</b><small>${esc(note)}</small></div>
+      <div class="ek-tools"><button data-ui-role="button-primary" data-skin="button" class="ek-btn go" data-a="use"${act && (combo || (one && playableType(t0))) ? '' : ' disabled'}>${combo ? `${sel.length}장 조합` : '사용'}</button>
+      <button data-ui-role="button-secondary" data-skin="button" class="ek-btn" data-a="info"${one ? '' : ' disabled'}>설명</button><button data-ui-role="button-secondary" data-skin="button" class="ek-btn" data-a="clear"${sel.length ? '' : ' disabled'}>해제</button></div></div>
       <div class="ek-hand">${me.hand.map(id => `<button class="ek-hc${sel.includes(id) ? ' on' : ''}${lastDraw === id ? ' fresh' : ''}" data-id="${id}" aria-pressed="${sel.includes(id)}" aria-label="${TYPES[typeOf(id)].name}">${cardHTML(id)}</button>`).join('') || '<p class="ek-dim">손패 없음</p>'}</div>`;
     handBox.querySelector('[data-av]').append(ctx.avatar(hs, 'css'));
     handBox.classList.toggle('on', act);
@@ -465,7 +466,7 @@ function mountEK(self, container, ctx) {
   }
 
   // ----- 사람의 결정 창(무효화·부탁·폭탄 넣기·미래 보기) -----
-  function openOv(html, keep) { ov.innerHTML = `<div class="ek-sheet" data-skin="panel">${html}${keep ? '' : '<button data-skin="button" class="ek-btn wide" data-a="close">닫기</button>'}</div>`; ov.hidden = false; ov.dataset.keep = keep ? '1' : ''; }
+  function openOv(html, keep) { ov.innerHTML = `<div data-ui-role="panel-modal" class="ek-sheet" data-skin="panel">${html}${keep ? '' : '<button data-ui-role="button-secondary" data-skin="button" class="ek-btn wide" data-a="close">닫기</button>'}</div>`; ov.hidden = false; ov.dataset.keep = keep ? '1' : ''; }
   function closeOv() { ov.hidden = true; ov.innerHTML = ''; ov.dataset.keep = ''; }
   function prompt() {
     if (busy || waiting || lost || finished || s.phase === 'over' || currentSeat(s) !== hs) { if (ov.dataset.keep === 'p') closeOv(); return; }
@@ -475,7 +476,7 @@ function mountEK(self, container, ctx) {
       const a = s.action, tgt = a.target == null ? '' : ` → ${nameOf(a.target)}`;
       const what = a.type === 'combo3' ? ` · ${TYPES[a.wanted].name} 요청` : '';
       openOv(`<div class="ek-emoji">🛑</div><h3>무효화할까?</h3><p>${esc(nameOf(a.actor))}의 <b>${actionName(a.type)}</b>${esc(tgt + what)}<br>지금 ${a.nopes % 2 ? '<b>취소된 상태</b>' : '<b>발동 예정</b>'} · 무효화 ${a.nopes}장</p>
-        <div class="ek-row"><button data-skin="button" class="ek-btn danger" data-m="nope">${a.nopes % 2 ? '재무효화 (다시 발동)' : '무효화 (효과 취소)'}</button><button data-skin="button" class="ek-btn go" data-m="pass">통과</button></div>`, 'p');
+        <div class="ek-row"><button data-ui-role="button-danger" data-skin="button" class="ek-btn danger" data-m="nope">${a.nopes % 2 ? '재무효화 (다시 발동)' : '무효화 (효과 취소)'}</button><button data-ui-role="button-primary" data-skin="button" class="ek-btn go" data-m="pass">통과</button></div>`, 'p');
       ov.dataset.keep = 'p'; return;
     }
     if (s.phase === 'gift') {
@@ -486,7 +487,7 @@ function mountEK(self, container, ctx) {
     if (s.phase === 'peek') {
       openOv(`<div class="ek-emoji">🔮</div><h3>미래 보기</h3><p>덱 맨 위부터 순서대로야. 순서는 바뀌지 않아.</p>
         <div class="ek-cards">${s.peek.map((id, i) => `<div class="ek-pk"><small>${i ? `${i + 1}번째` : '맨 위'}</small>${cardHTML(id)}</div>`).join('')}</div>
-        <button data-skin="button" class="ek-btn go wide" data-m="peekDone">확인 · 닫기</button>`, 'p');
+        <button data-ui-role="button-primary" data-skin="button" class="ek-btn go wide" data-m="peekDone">확인 · 닫기</button>`, 'p');
       ov.dataset.keep = 'p';
       fx.play('reveal', { els: [...ov.querySelectorAll('.ek-pk .ek-card')] });
       return;
@@ -494,9 +495,9 @@ function mountEK(self, container, ctx) {
     if (s.phase === 'insert') {
       const len = s.deck.length; insertPos = Math.min(insertPos, len);
       openOv(`<div class="ek-emoji">🧯</div><h3>폭탄 해체 성공!</h3><p>폭탄을 넣을 위치를 골라. 다른 사람은 위치를 몰라.</p>
-        <div class="ek-pos">${Array.from({ length: len + 1 }, (_, i) => `<button class="${i === insertPos ? 'on' : ''}" data-pos="${i}">${i === 0 ? '맨 위' : i === len ? '맨 아래' : i + 1}</button>`).join('')}</div>
+        <div class="ek-pos">${Array.from({ length: len + 1 }, (_, i) => `<button data-ui-role="button-secondary" class="${i === insertPos ? 'on' : ''}" data-pos="${i}">${i === 0 ? '맨 위' : i === len ? '맨 아래' : i + 1}</button>`).join('')}</div>
         <p class="ek-note">선택: 위에서 ${insertPos + 1}번째${insertPos === 0 ? ' · 다음 사람이 바로 뽑아' : ''}</p>
-        <button data-skin="button" class="ek-btn go wide" data-m="insert">비밀리에 넣고 턴 종료</button>`, 'p');
+        <button data-ui-role="button-primary" data-skin="button" class="ek-btn go wide" data-m="insert">비밀리에 넣고 턴 종료</button>`, 'p');
       ov.dataset.keep = 'p';
     }
   }
@@ -504,21 +505,21 @@ function mountEK(self, container, ctx) {
     const t = typeOf(id), d = TYPES[t];
     openOv(`<div class="ek-detail">${cardHTML(id, ' big')}<div><small class="ek-kick">카드 효과</small><h3>${d.icon} ${d.name}</h3><p>${detailOf(t)}</p>
       <p class="ek-note">${t === 'exploding_kitten' ? '폭발 고양이는 손패에 남지 않아.' : '같은 이름 2장: 무작위 카드 1장 가져오기 · 3장: 원하는 카드 1장 요청'}</p></div></div>
-      ${canUse && playableType(t) ? '<button data-skin="button" class="ek-btn go wide" data-a="use1">이 카드 사용</button>' : ''}`);
+      ${canUse && playableType(t) ? '<button data-ui-role="button-primary" data-skin="button" class="ek-btn go wide" data-a="use1">이 카드 사용</button>' : ''}`);
     fx.material(ov.querySelectorAll('.ek-card.big'), { kind: t === 'exploding_kitten' ? 'foil' : 'holo' });
   }
   function chooseTarget(title, desc, then) {
-    openOv(`<div class="ek-emoji">🎯</div><h3>${title}</h3><p>${desc}</p><div class="ek-col">${targetsOf(s).map(i => `<button data-skin="button" class="ek-btn go" data-tg="${i}">${esc(nameOf(i))} · ${s.players[i].hand.length}장</button>`).join('')}</div>`);
+    openOv(`<div class="ek-emoji">🎯</div><h3>${title}</h3><p>${desc}</p><div class="ek-col">${targetsOf(s).map(i => `<button data-ui-role="button-primary" data-skin="button" class="ek-btn go" data-tg="${i}">${esc(nameOf(i))} · ${s.players[i].hand.length}장</button>`).join('')}</div>`);
     ov._then = then;
   }
   function chooseWanted(then) {
-    openOv(`<div class="ek-emoji">🐾</div><h3>요청할 카드</h3><p>상대가 그 카드를 갖고 있으면 1장 가져와. 없으면 빈손이야.</p><div class="ek-want">${TYPE_IDS.filter(t => t !== 'exploding_kitten').map(t => `<button data-want="${t}">${TYPES[t].icon} ${TYPES[t].name}</button>`).join('')}</div>`);
+    openOv(`<div class="ek-emoji">🐾</div><h3>요청할 카드</h3><p>상대가 그 카드를 갖고 있으면 1장 가져와. 없으면 빈손이야.</p><div class="ek-want">${TYPE_IDS.filter(t => t !== 'exploding_kitten').map(t => `<button data-ui-role="button-secondary" data-want="${t}">${TYPES[t].icon} ${TYPES[t].name}</button>`).join('')}</div>`);
     ov._then = then;
   }
 
   // ----- 진행 -----
   function showAct(who, title, desc, ids = [], ms = 1000) {
-    actBox.innerHTML = `<div class="ek-actp" data-skin="panel"><small>${esc(who)}</small><b>${esc(title)}</b>${ids.length ? `<div class="ek-cards">${ids.map(id => cardHTML(id)).join('')}</div>` : ''}${desc ? `<p>${esc(desc)}</p>` : ''}</div>`;
+    actBox.innerHTML = `<div data-ui-role="panel-standard" class="ek-actp" data-skin="panel"><small>${esc(who)}</small><b>${esc(title)}</b>${ids.length ? `<div class="ek-cards">${ids.map(id => cardHTML(id)).join('')}</div>` : ''}${desc ? `<p>${esc(desc)}</p>` : ''}</div>`;
     actBox.hidden = false; actBox.classList.toggle('compact', !ids.length);
     const my = ++token;
     later(() => { if (token === my) actBox.hidden = true; }, ctx.delay(ms + 250));
@@ -664,8 +665,8 @@ function mountEK(self, container, ctx) {
     res.ranking.forEach(r => { if (r.seat !== hs && r.rank === 1) say(r.seat, 'win'); });
     fx.play(me.rank === 1 ? 'win' : 'lose', { el: me.rank === 1 ? handBox : seatEl(s.winner), text: me.rank === 1 ? '살아남았다!' : null });
     later(() => {
-      const rows = res.ranking.map(r => `<div class="ek-fr${r.rank === 1 ? ' first' : ''}"><i>${r.rank}위</i><span class="ek-av" data-av="${r.seat}"></span><b>${esc(nameOf(r.seat))}</b><small>${r.rank === 1 ? '생존' : '폭발'}</small></div>`).join('');
-      openOv(`<h3 class="ek-ft">${me.rank === 1 ? '살아남았다!' : `${me.rank}위`}</h3><p>${s.turn}턴 · 늦게 폭발할수록 순위가 높아요</p>${rows}<button data-skin="button" class="ek-btn go wide" data-a="finish">${guest ? '마치기' : '기록 저장하고 마치기'}</button>`, true);
+      const rows = res.ranking.map(r => `<div class="ek-fr${r.rank === 1 ? ' first' : ''}"><i>${r.rank}위</i><span data-ui-role="avatar-frame" class="ek-av" data-av="${r.seat}"></span><b>${esc(nameOf(r.seat))}</b><small>${r.rank === 1 ? '생존' : '폭발'}</small></div>`).join('');
+      openOv(`<h3 class="ek-ft">${me.rank === 1 ? '살아남았다!' : `${me.rank}위`}</h3><p>${s.turn}턴 · 늦게 폭발할수록 순위가 높아요</p>${rows}<button data-ui-role="button-primary" data-skin="button" class="ek-btn go wide" data-a="finish">${guest ? '마치기' : '기록 저장하고 마치기'}</button>`, true);
       ov.querySelectorAll('[data-av]').forEach(e => e.append(ctx.avatar(+e.dataset.av, 'css')));
       ov._res = res;
     }, ctx.delay(1600));
@@ -691,7 +692,7 @@ function mountEK(self, container, ctx) {
     if (t === 'favor') return chooseTarget('부탁할 상대', '상대가 자기 손패에서 줄 카드를 골라.', target => humanMove({ t: 'play', type: t, target }, from));
     humanMove({ t: 'play', type: t }, from);
   }
-  function openLog() { openOv(`<h3 class="ek-ft">공개 게임 기록</h3><div class="ek-log">${logs.slice().reverse().map(l => `<div class="${l.cls}">${esc(l.t)}</div>`).join('') || '<div>아직 기록이 없어요</div>'}</div><p class="ek-note">제외 카드 ${s.removed.length}장 · 남의 손패와 덱 순서는 비공개</p>`); }
+  function openLog() { openOv(`<h3 class="ek-ft">공개 게임 기록</h3><div data-ui-role="panel-log" class="ek-log">${logs.slice().reverse().map(l => `<div class="${l.cls}">${esc(l.t)}</div>`).join('') || '<div>아직 기록이 없어요</div>'}</div><p class="ek-note">제외 카드 ${s.removed.length}장 · 남의 손패와 덱 순서는 비공개</p>`); }
   function openRules() {
     openOv(`<h3 class="ek-ft">규칙</h3><ul class="ek-rules">
       <li>내 차례에 행동 카드를 원하는 만큼 쓰고, 마지막에 <b>카드 1장을 뽑으면</b> 차례가 끝나요.</li>
