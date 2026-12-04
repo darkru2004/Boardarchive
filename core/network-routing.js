@@ -41,20 +41,31 @@ export function createRouter(adapter){
     if(at!==goal||(steps.length===0&&(s.startDirection!==undefined||s.endDirection!==undefined)))return {ok:false,reason:'INCOMPLETE_ROUTE'};
     return {ok:true,cost,steps:canonical,cells:[start,...canonical.map(e=>e.to)],slots:[...used]};
   }
-  function find(start,goal,options={}){
+  function search(start,goal,options={},relaxed=false){
     const s=settings(options);if(!adapter.has(start)||!adapter.has(goal)||s.blocked.has(start)||s.blocked.has(goal))return {status:'invalid-endpoint',expanded:0};
     if(start===goal){const v=validate(start,goal,[],options);return v.ok?{status:'found',expanded:0,...v}:{status:'unreachable',expanded:0}}
-    const exact=!!(s.transition||s.weight||adapter.sharedSlots);
+    const exact=!!(s.transition||s.weight||(!relaxed&&adapter.sharedSlots));
     // Full simple-path state for path-dependent rules, bounded by maxExpanded.
     const stateKey=n=>exact?JSON.stringify([n.at,n.prev?.id,[...n.seen].sort(),[...n.used].sort()]):n.at;
     const heap=[];let serial=0,expanded=0;const less=(a,b)=>a.cost<b.cost||(a.cost===b.cost&&a.serial<b.serial);
     function push(n){n.serial=serial++;let i=heap.length;heap.push(n);while(i){let p=(i-1)>>1;if(!less(heap[i],heap[p]))break;[heap[i],heap[p]]=[heap[p],heap[i]];i=p}}
     function pop(){const a=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;while(true){let c=i*2+1;if(c>=heap.length)break;if(c+1<heap.length&&less(heap[c+1],heap[c]))c++;if(!less(heap[c],heap[i]))break;[heap[c],heap[i]]=[heap[i],heap[c]];i=c}}return a}
     const root={at:start,cost:0,prev:null,seen:new Set([start]),used:new Set(),parent:null};const best=new Map([[stateKey(root),0]]);push(root);
-    while(heap.length){const n=pop();if(n.cost!==best.get(stateKey(n)))continue;if(n.at===goal){const steps=[];for(let p=n;p.prev;p=p.parent)steps.push(p.prev);steps.reverse();const v=validate(start,goal,steps,options);if(!v.ok)throw Error('SEARCH_VALIDATION_MISMATCH');return {status:'found',expanded,...v}}
+    while(heap.length){const n=pop();if(n.cost!==best.get(stateKey(n)))continue;if(n.at===goal){const steps=[];for(let p=n;p.prev;p=p.parent)steps.push(p.prev);steps.reverse();const v=validate(start,goal,steps,options);if(!v.ok){if(relaxed)return {status:'retry-exact',expanded};throw Error('SEARCH_VALIDATION_MISMATCH')}return {status:'found',expanded,...v}}
       if(expanded>=s.maxExpanded)return {status:'limit',expanded};expanded++;
-      for(const step of adapter.neighbors(n.at)){if(n.seen.has(step.to))continue;const info=stepInfo(step,n.prev,start,goal,s,n.used);if(!info)continue;const cost=n.cost+info.cost;if(cost>s.maxCost)continue;const q={at:step.to,cost,prev:step,seen:new Set([...n.seen,step.to]),used:new Set([...n.used,...info.slots]),parent:n};const k=stateKey(q);if(cost>=(best.get(k)??Infinity))continue;best.set(k,cost);push(q)}
+      for(const step of adapter.neighbors(n.at)){if(n.seen.has(step.to))continue;const info=stepInfo(step,n.prev,start,goal,s,relaxed?new Set():n.used);if(!info)continue;const cost=n.cost+info.cost;if(cost>s.maxCost)continue;const q={at:step.to,cost,prev:step,seen:new Set([...n.seen,step.to]),used:new Set([...n.used,...info.slots]),parent:n};const k=stateKey(q);if(cost>=(best.get(k)??Infinity))continue;best.set(k,cost);push(q)}
     }return {status:'unreachable',expanded};
+  }
+  function find(start,goal,options={}){
+    if(!adapter.sharedSlots||options.transition||options.weight)return search(start,goal,options);
+    // First solve the cheaper relaxed graph; a valid result is also globally optimal.
+    // If the path internally reuses a conflict slot, retry with exact path state.
+    const first=search(start,goal,options,true);
+    if(first.status!=='retry-exact')return first;
+    const left=settings(options).maxExpanded-first.expanded;
+    if(left<1)return {status:'limit',expanded:first.expanded};
+    const second=search(start,goal,{...options,maxExpanded:left});
+    return {...second,expanded:first.expanded+second.expanded};
   }
   return {find,validate};
 }
