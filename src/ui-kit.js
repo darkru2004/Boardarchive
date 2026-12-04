@@ -38,17 +38,32 @@ function loadBuiltin(url){
  }
  return builtinLoads.get(url);
 }
-function scanBuiltins(root,scope){
- if(!scope.pending.size||!root.querySelector)return;
- for(const [id,record] of scope.pending){
-   if(!root.querySelector('[data-ui-role="'+id+'"],[data-ui-icon="'+id+'"]'))continue;
-   scope.pending.delete(id);
-   loadBuiltin(record.url).then(ok=>{
-     if(!ok||scopes.get(root)!==scope)return;
-     scope.tokens.add(id);
-     root.setAttribute('data-ui-assets',[...scope.tokens].join(' '));
-   });
- }
+// Only inspect roles in this scope's newly inserted/changed nodes, not the
+// entire document after every game animation or render.
+const ROLE_SELECTOR='[data-ui-role],[data-ui-icon]';
+function scanRoles(root,scope,records=null){
+ if(!scope.pending.size||scopes.get(root)!==scope)return;
+ const visit=node=>{
+   if(node?.nodeType!==1)return;
+   scope.activate(node.getAttribute('data-ui-role'));
+   scope.activate(node.getAttribute('data-ui-icon'));
+ };
+ const tree=node=>{
+   if(node?.nodeType!==1)return;
+   visit(node);
+   if(scope.pending.size)for(const el of node.querySelectorAll(ROLE_SELECTOR)){
+     visit(el);if(!scope.pending.size)break;
+   }
+ };
+ if(records){
+   for(const r of records){
+     if(!scope.pending.size)break;
+     if(r.type==='attributes'){if(root.contains(r.target))visit(r.target);}
+     else for(const n of r.addedNodes){if(root.contains(n))tree(n);if(!scope.pending.size)break;}
+   }
+ }else tree(root);
+ scope.publish();
+ if(!scope.pending.size)scope.localObserver?.disconnect();
 }
 function retainImage(dataUrl){
  let entry=pool.get(dataUrl);
@@ -68,20 +83,24 @@ function releaseImage(dataUrl){
  const e=pool.get(dataUrl);if(!e)return;
  if(--e.refs<=0){if(e.blob)URL.revokeObjectURL(e.url);pool.delete(dataUrl);}
 }
-function releaseScope(root){
- const scope=scopes.get(root);if(!scope)return;
+function releaseResources(scope){
+ if(!scope)return;
  scope.localObserver?.disconnect();
  for(const source of scope.sources)releaseImage(source);
- scopes.delete(root);
+}
+function releaseScope(root){
+ const scope=scopes.get(root);
+ if(scope){scopes.delete(root);releaseResources(scope);}
+ if(!scopes.size&&observer){observer.disconnect();observer=null;}
 }
 function watchScopes(){
  if(observer||typeof MutationObserver==='undefined'||typeof document==='undefined')return;
+ // Document observer only handles attachment/lifetime, never role scans.
  observer=new MutationObserver(()=>{
    for(const [root,scope] of scopes){
-     if(root.isConnected){scope.connected=true;scanBuiltins(root,scope);}
-     else if(scope.connected)releaseScope(root);
+     if(root.isConnected)scope.connected=true;
+     else if(scope.connected)disposeUiKit(root);
    }
-   if(!scopes.size){observer.disconnect();observer=null;}
  });
  observer.observe(document.documentElement,{childList:true,subtree:true});
 }
@@ -93,12 +112,12 @@ export function disposeUiKit(root){
 }
 export function uiKitCacheStats(){return {images:pool.size,scopes:scopes.size};}
 export function applyUiKit(app,gameId,root,{theme=themeFor(app.uiKitPrefs,gameId),overrides=true,ids=null,builtins=true}={}){
- // Clear only the properties previously installed on this exact scope.
+ if(!THEMES.includes(theme)){disposeUiKit(root);return {theme:null,assets:new Map()};}
+ const previous=scopes.get(root);
  root.removeAttribute('data-ui-theme');root.removeAttribute('data-ui-assets');
  for(const k of activeProps.get(root)||[])root.style.removeProperty(k);
- const written=new Set(); activeProps.set(root,written);
+ const written=new Set();activeProps.set(root,written);
  const put=(k,v)=>{root.style.setProperty(k,v);written.add(k);};
- if(!THEMES.includes(theme)){releaseScope(root);return {theme:null,assets:new Map()};}
  const assets=new Map(),tokens=new Set(),urls=new Map(),sources=new Set(),pending=new Map();
  const imageVar=rec=>{
    if(!urls.has(rec.dataUrl)){
@@ -108,26 +127,48 @@ export function applyUiKit(app,gameId,root,{theme=themeFor(app.uiKitPrefs,gameId
    }
    return 'var('+urls.get(rec.dataUrl)+')';
  };
+ // Keep the resolved manifest available to UI LAB/frameTheme, but decode
+ // uploaded images only once a matching role actually occurs.
  for(const id of (ids?new Set(ids):[...ROLE_IDS,...ICONS])){
    const rec=resolveUiKitAsset(app,gameId,theme,id,{overrides,builtins});
-   if(!rec)continue;
-   assets.set(id,rec);
-   if(rec.builtin){pending.set(id,rec);put(prop(id,'img'),'url("'+rec.url+'")');}
-   else {tokens.add(id);put(prop(id,'img'),imageVar(rec));}
-   if(rec.slices){put(prop(id,'slice'),rec.slices.map(v=>v+'%').join(' '));put(prop(id,'d'),rec.d+'px');}
-   if(id.startsWith('button-'))for(const state of ['down','off']){
-     const alternate=resolveKitButtonState(app.skinRecs,rec,id,state);
-     if(alternate){put(prop(id,state),imageVar(alternate));tokens.add(id+'-'+state);}
+   if(rec){assets.set(id,rec);pending.set(id,rec);}
+ }
+ let published=null;
+ const scope={sources,pending,tokens,connected:!!root.isConnected,
+   publish(){
+     if(scopes.get(root)!==scope)return;
+     const value=[...tokens].join(' ');
+     if(value!==published){published=value;root.setAttribute('data-ui-assets',value);}
+   },
+   activate(id){
+     const rec=pending.get(id);if(!rec)return;
+     pending.delete(id);
+     if(rec.slices){put(prop(id,'slice'),rec.slices.map(v=>v+'%').join(' '));put(prop(id,'d'),rec.d+'px');}
+     if(rec.builtin){
+       put(prop(id,'img'),'url("'+rec.url+'")');
+       loadBuiltin(rec.url).then(ok=>{
+         if(!ok||scopes.get(root)!==scope)return;
+         tokens.add(id);scope.publish();
+       });
+     }else{tokens.add(id);put(prop(id,'img'),imageVar(rec));}
+     if(id.startsWith('button-'))for(const state of ['down','off']){
+       const alternate=resolveKitButtonState(app.skinRecs,rec,id,state);
+       if(alternate){put(prop(id,state),imageVar(alternate));tokens.add(id+'-'+state);}
+     }
    }
- }
- releaseScope(root);
- const scope={sources,pending,tokens,connected:!!root.isConnected};
- if(sources.size||pending.size){scopes.set(root,scope);watchScopes();
-   if(typeof MutationObserver!=='undefined'&&root.getRootNode()?.host){scope.localObserver=new MutationObserver(()=>scanBuiltins(root,scope));scope.localObserver.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['data-ui-role','data-ui-icon']});}
- }
+ };
+ scopes.set(root,scope);
  root.setAttribute('data-ui-theme',theme);
- root.setAttribute('data-ui-assets',[...tokens].join(' '));
- scanBuiltins(root,scope);
+ // Retain images used by the new scope before releasing the old scope, so
+ // refresh does not revoke/redecode identical active artwork.
+ scanRoles(root,scope);
+ releaseResources(previous);
+ if(pending.size&&typeof MutationObserver!=='undefined'){
+   scope.localObserver=new MutationObserver(records=>scanRoles(root,scope,records));
+   scope.localObserver.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['data-ui-role','data-ui-icon']});
+ }
+ watchScopes();
+ scope.publish();
  return {theme,assets};
 }
 
