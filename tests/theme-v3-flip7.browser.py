@@ -51,7 +51,7 @@ try:
                 b.hidden=true;const before=snap();
                 b.querySelector('b').textContent='긴 캐릭터 이름';
                 b.querySelector('span').textContent='대사가 아무리 길어져도 카드와 점수와 버튼의 위치가 절대로 움직이면 안 됩니다. '.repeat(12);
-                b.hidden=false;const during=snap(), br=b.getBoundingClientRect(), mr=b.parentElement.getBoundingClientRect();
+                b.hidden=false;const during=snap(), br=b.getBoundingClientRect(), mr=(matchMedia('(max-width:700px) and (orientation:portrait)').matches?r.querySelector('.f7-middle'):b.parentElement).getBoundingClientRect();
                 const decision=r.querySelector('.f7-decision').getBoundingClientRect();
                 const overlap=br.bottom>decision.top+1;
                 b.hidden=true;const after=snap();

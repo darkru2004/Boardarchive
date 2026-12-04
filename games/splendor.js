@@ -401,7 +401,7 @@ function mountSplendor(self, container, ctx) {
   let sel = { gems: [], card: null };
   let prevTable = new Set(s.table.flat());
 
-  container.innerHTML = `<style>${CSS}</style>
+  container.innerHTML = `<style>${CSS}${MOBILE_SPLENDOR_CSS}</style>
     <div class="g-splendor" style="--acc:${th.accent || '#e7c15d'};--tb:${th.table || '#1b2547'};--tb2:${th.table2 || '#0b1026'}">
       <svg class="sp-defs" width="0" height="0" aria-hidden="true">${DEFS}</svg>
       <div data-ui-role="panel-standard" class="sp-top"><span class="sp-rd"></span><span class="sp-flag" hidden>마지막 라운드</span>
@@ -1228,4 +1228,27 @@ ${PC_CSS}
 .g-splendor .sp-token-anchor .ba-token-count,.g-splendor .sp-token-anchor .ba-token-owner{display:none}
 .g-splendor .sp-token-anchor .ba-token--empty .ba-token-piece{opacity:.7}
 
+`;
+
+// Mobile UI Reset stage 3: native portrait layout only.
+const MOBILE_SPLENDOR_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.g-splendor.g-splendor{--cw:min(calc(25cqw - 5px),max(48px,calc((100dvh - 315px)/4.2)),112px)!important;display:flex;flex-direction:column;gap:4px;padding:4px;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:visible}
+.g-splendor.g-splendor :is(.sp-l,.sp-c,.sp-r){display:contents}
+.g-splendor.g-splendor .sp-top{padding-right:43px;min-height:34px;margin:0}
+.g-splendor.g-splendor :is(.sp-opps,.sp-nobles,.sp-board,.sp-bank,.sp-dock){margin:0;gap:3px;min-width:0}
+.g-splendor.g-splendor .sp-opps{z-index:3}
+.g-splendor.g-splendor .sp-opp{padding:3px!important;min-width:0}
+.g-splendor.g-splendor .sp-say{position:absolute!important;min-width:0;max-height:4.2em;overflow:hidden;pointer-events:none!important;z-index:20!important}
+.g-splendor.g-splendor .sp-board{flex:1 0 auto;justify-content:center;padding:3px!important}
+.g-splendor.g-splendor .sp-row{gap:3px;max-width:100%}
+.g-splendor.g-splendor .sp-decks{gap:3px}
+.g-splendor.g-splendor .sp-decks .sp-back{height:24px}
+.g-splendor.g-splendor .sp-bank{gap:5px;justify-content:space-evenly;padding:3px!important}
+.g-splendor.g-splendor .sp-tok{width:min(12cqw,44px);height:min(12cqw,44px)}
+.g-splendor.g-splendor .sp-dock{min-height:44px;padding:3px!important;flex-wrap:wrap}
+.g-splendor.g-splendor .sp-dock .sp-btn{min-height:44px}
+.g-splendor.g-splendor .sp-me{padding:4px!important}
+.g-splendor.g-splendor .sp-ov:not([hidden]){position:fixed;inset:0;z-index:120}
+}
 `;
