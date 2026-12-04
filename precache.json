@@ -1,5 +1,5 @@
 {
- "build": "mastery-20261204-a76a4ac",
+ "build": "relations-20261204-9cd08b5",
  "at": "2026-12-04",
  "files": [
   "./",
@@ -20,6 +20,7 @@
   "core/online-link.js",
   "core/online-lobby.js",
   "core/records.js",
+  "core/relationships.js",
   "core/rng.js",
   "core/runner.js",
   "core/schema.js",
@@ -108,6 +109,7 @@
   "src/pkg-link.js",
   "src/pkg-ui.js",
   "src/recviews.js",
+  "src/relationshipview.js",
   "src/skin.js",
   "src/sounds.js",
   "src/style.css",
