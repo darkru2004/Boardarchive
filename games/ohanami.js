@@ -84,7 +84,7 @@ export function mount(container,ctx){
  fillCards();layoutPiles();
  }
  function place(d){if(phase!=='place'||view!==me)return;let g=draftGarden(),x=selected[dest.length];if(x==null||!E.put(g,x,d))return;dest.push(d);if(dest.length===2)phase='confirm';render();}
- function confirm(){const m={cards:selected.slice(),dest:dest.slice()};if(phase!=='confirm'||!E.validate(s,me,m))return;for(let i=0;i<s.players.length;i++)E.applyMove(s,i===me?m:bots[i]);logs.push('R'+s.last.round+' · '+s.last.turn+'턴: '+s.last.placed.map((a,i)=>name(i)+' '+(a.join(', ')||'배치 없음')).join(' / '));review=s.last.settlement;selected=[];dest=[];phase='pick';view=me;if(!s.over&&!review)precommit();render();play('reveal',{els:[...body.querySelectorAll('.oh-pile-slot:last-child .ba-card')]});if(review)play('roundEnd',{text:review.round+'라운드 정산'});}
+ function confirm(){const m={cards:selected.slice(),dest:dest.slice()};if(phase!=='confirm'||!E.validate(s,me,m))return;for(let i=0;i<s.players.length;i++)E.applyMove(s,i===me?m:bots[i]);logs.push('R'+s.last.round+' · '+s.last.turn+'턴: '+s.last.placed.map((a,i)=>name(i)+' '+(a.join(', ')||'배치 없음')).join(' / '));review=s.last.settlement;selected=[];dest=[];phase='pick';view=me;if(!s.over&&!review)precommit();render();const targets=s.last.placed[me].map(n=>body.querySelector('.oh-pile-slot[data-oh-face="'+n+'"] .ba-card')).filter(Boolean);if(targets.length)play('reveal',{els:targets});if(review)play('roundEnd',{text:review.round+'라운드 정산'});}
  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||dead)return;
  if(b.hasAttribute('data-help')){helpOpen=!helpOpen;render();return;}
  if(helpOpen)return;
