@@ -1786,6 +1786,7 @@ function showAction(kind){$('actionError').textContent='';$('actionTitle').inner
 function closeAction(){if($('actionDialog').open)$('actionDialog').close()}
 const layoutCache=new Map();
 style.textContent+="\n.g-ticket-to-ride .bm-root,.g-ticket-to-ride .bm-stage{position:relative;display:flex;flex:1;min-height:0;min-width:0;width:100%;height:100%;overflow:hidden;touch-action:none;overscroll-behavior:contain}\n.g-ticket-to-ride .board .bm-main{display:block;width:100%!important;height:100%!important;touch-action:none;user-select:none;outline-offset:-3px}\n.g-ticket-to-ride .board .bm-mini{position:absolute;top:8px;right:8px;width:108px!important;height:76px!important;min-height:0!important;background:#e4dcc0;border:1px solid #74694b;border-radius:6px;touch-action:none;cursor:pointer}\n.g-ticket-to-ride .bm-choices{position:absolute;bottom:8px;left:8px;right:8px;display:grid;gap:5px;max-height:55%;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;background:#24362a;padding:8px;border:1px solid #9b967a;border-radius:8px;color:#f2e8d0;z-index:3}\n.g-ticket-to-ride .bm-choices[hidden]{display:none!important}\n.g-ticket-to-ride .bm-choice{display:flex;align-items:center;gap:6px;text-align:left;min-height:44px}\n.g-ticket-to-ride .bm-choice small{margin-left:auto}\n.g-ticket-to-ride .bm-swatch{width:12px;height:12px;border:1px solid #eee;border-radius:3px;flex-shrink:0}\n.g-ticket-to-ride .mapbar{flex-wrap:wrap}.g-ticket-to-ride .mapbar select{font-size:12px;max-width:120px;padding:5px 8px;min-height:36px}.g-ticket-to-ride .board{align-items:stretch;justify-content:stretch}.g-ticket-to-ride .mapfoot{flex-wrap:wrap}.g-ticket-to-ride #bm-direct{max-width:100%;min-width:0;font-size:11px;padding:3px 6px}\n@media(max-width:900px){.g-ticket-to-ride .board{height:clamp(300px,50dvh,530px)!important;flex:none;min-height:0}.g-ticket-to-ride .mapbar strong{display:none}.g-ticket-to-ride .mapbar{justify-content:flex-end;gap:5px}.g-ticket-to-ride .mapbar select{margin-right:auto;max-width:98px;min-height:40px}.g-ticket-to-ride .mapbar button{min-height:40px;min-width:34px}.g-ticket-to-ride #actionDialog{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,560px);max-width:100%;max-height:50dvh;border-radius:14px 14px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom));overflow:auto}.g-ticket-to-ride #actionDialog button{min-height:44px}.g-ticket-to-ride #actionDialog::backdrop{background:#0004}.g-ticket-to-ride .mapfoot span{white-space:normal}}\n";
+style.textContent+=MOBILE_PORTRAIT_CSS;
 let mapWidget=null,mapSignature='',mapLayout=null,mapFilter='all',mapKey='',mapSelect=null;
 function board(){
  let [w,hg]=bounds(),map=m(),bg=artURL('map-'+s.mapId);
@@ -1823,3 +1824,37 @@ else if(!host&&ctx.resumeState){s=JSON.parse(JSON.stringify(ctx.resumeState));en
 
 
 }
+
+// MOBILE UI RESET stage 7: native portrait only.
+const MOBILE_PORTRAIT_CSS = `
+@media(max-width:700px) and (orientation:portrait){
+.g-ticket-to-ride.g-ticket-to-ride{box-sizing:border-box;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overflow:visible}
+.g-ticket-to-ride.g-ticket-to-ride .ttr-map-name{padding:3px 43px 3px 4px;font-size:12px;min-height:32px}
+.g-ticket-to-ride.g-ticket-to-ride .layout:not([hidden]){display:flex;flex-direction:column;box-sizing:border-box;min-height:calc(100dvh - 46px - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:auto;gap:4px;padding:4px}
+.g-ticket-to-ride.g-ticket-to-ride .players{gap:3px;overflow:visible}
+.g-ticket-to-ride.g-ticket-to-ride .player{position:relative;min-width:0!important;padding:3px!important;border-left-width:3px;font-size:10px;line-height:1.25;overflow-wrap:anywhere}
+.g-ticket-to-ride.g-ticket-to-ride .player .ttr-avatar{max-width:24px;width:24px;height:24px;margin-right:2px}
+.g-ticket-to-ride.g-ticket-to-ride .player .ttr-speech[data-ttr-speech]{position:absolute!important;top:calc(100% - 1px);left:0;width:clamp(90px,33vw,140px);max-height:4.2em;z-index:30!important;background:#efe0bd;color:#28261d;padding:4px!important;border-radius:6px;overflow:hidden;pointer-events:none!important;box-shadow:0 3px 8px #0007}
+.g-ticket-to-ride.g-ticket-to-ride .player:last-child .ttr-speech[data-ttr-speech]{left:auto;right:0}
+.g-ticket-to-ride.g-ticket-to-ride .status{min-height:24px;padding:3px 4px;gap:4px;font-size:11px}
+.g-ticket-to-ride.g-ticket-to-ride .mapwrap{flex:1 0 auto;min-height:0}
+.g-ticket-to-ride.g-ticket-to-ride .mapbar{gap:3px;padding:3px;justify-content:flex-end}
+.g-ticket-to-ride.g-ticket-to-ride .mapbar button{min-width:34px!important;min-height:44px!important;padding:3px 5px!important}
+.g-ticket-to-ride.g-ticket-to-ride .mapbar select{min-height:44px;max-width:100px}
+.g-ticket-to-ride.g-ticket-to-ride .board{height:clamp(280px,45dvh,520px)!important;flex:1 0 auto;min-height:0}
+.g-ticket-to-ride.g-ticket-to-ride .board .bm-mini{width:82px!important;height:56px!important;top:4px;right:4px}
+.g-ticket-to-ride.g-ticket-to-ride .mapfoot{gap:3px;padding:3px 4px;font-size:10px}
+.g-ticket-to-ride.g-ticket-to-ride .mapfoot #bm-direct{min-height:38px}
+.g-ticket-to-ride.g-ticket-to-ride .desk{gap:3px}
+.g-ticket-to-ride.g-ticket-to-ride .desk .panel,.g-ticket-to-ride.g-ticket-to-ride .sidebar .panel{padding:3px!important}
+.g-ticket-to-ride.g-ticket-to-ride .panelhead{gap:3px;margin:0 0 3px;font-size:11px}
+.g-ticket-to-ride.g-ticket-to-ride .desk .market,.g-ticket-to-ride.g-ticket-to-ride .desk .hand{display:flex;flex-wrap:nowrap;justify-content:safe center;gap:3px;overflow-x:auto;padding:2px 0;scrollbar-width:thin;max-width:100%}
+.g-ticket-to-ride.g-ticket-to-ride .desk .market .card,.g-ticket-to-ride.g-ticket-to-ride .desk .hand .card,.g-ticket-to-ride.g-ticket-to-ride .desk .market #deck{flex:0 0 clamp(48px,14vw,66px);width:clamp(48px,14vw,66px);max-width:none!important}
+.g-ticket-to-ride.g-ticket-to-ride .sidebar{gap:3px}
+.g-ticket-to-ride.g-ticket-to-ride .tabs{margin:0 0 3px;gap:3px}
+.g-ticket-to-ride.g-ticket-to-ride .tabs button{min-height:44px;padding:3px}
+.g-ticket-to-ride.g-ticket-to-ride #tickets,.g-ticket-to-ride.g-ticket-to-ride #log{max-height:96px;overflow:auto}
+.g-ticket-to-ride.g-ticket-to-ride .ticket{padding:5px;margin:2px 0}
+.g-ticket-to-ride.g-ticket-to-ride #actionDialog{max-height:55dvh}
+}
+`;
