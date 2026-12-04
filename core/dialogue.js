@@ -44,7 +44,9 @@ export async function loadDialoguePack(entry, characterIds, fetcher=globalThis.f
 }
 export function makeDialogue({gameId,players,lookup,pack=null,random=Math.random,now=Date.now}){
   const history=new Map(), spokenAt=new Map(), seen=new Set();
-  let lastNormal=-Infinity;
+  let lastNormal=-Infinity,lastHigh=-Infinity,lastTime=-Infinity,disposed=false;
+  // Wall-clock changes must not permanently lock a session's cooldowns.
+  const clock=()=>{const t=now();if(!Number.isFinite(t))return Number.isFinite(lastTime)?lastTime:0;if(t<lastTime){spokenAt.clear();lastNormal=lastHigh=-Infinity;}lastTime=t;return t;};
   const player=seat=>players.find(p=>p.seat===seat);
   const isBot=p=>!!(p&&!p.human&&!p.remote&&p.characterId);
   const choose=(seat,arr)=>{
@@ -61,7 +63,7 @@ export function makeDialogue({gameId,players,lookup,pack=null,random=Math.random
   // Existing games control timing themselves. Preserve old fallback/null behavior and
   // pair probability, but avoid repeating a line when alternatives exist.
   function legacy(seat,key){
-    const p=player(seat);if(!isBot(p)||typeof key!=='string')return null;
+    const p=player(seat);if(disposed||!isBot(p)||typeof key!=='string')return null;
     const card=lookup(p.characterId);if(!card)return null;
     const others=players.filter(q=>q.seat!==seat&&isBot(q)).map(q=>q.characterId);
     // Old flip7 passes a namespaced target key. Reject a target not seated.
@@ -76,7 +78,7 @@ export function makeDialogue({gameId,players,lookup,pack=null,random=Math.random
   // Explicit public event. No implicit fallback by sentiment, no invented opponent.
   // Game supplies targetSeat, optionally eventId (unique per event, per speaker).
   function say(seat,key,options={}){
-    const p=player(seat);if(!isBot(p)||typeof key!=='string'||!EVENT.test(key)||!obj(options))return null;
+    const p=player(seat);if(disposed||!isBot(p)||typeof key!=='string'||!EVENT.test(key)||!obj(options))return null;
     const card=lookup(p.characterId);if(!card)return null;
     const e=own(pack?.events,key);
     const target=options.targetSeat===undefined?null:player(options.targetSeat);
@@ -94,20 +96,52 @@ export function makeDialogue({gameId,players,lookup,pack=null,random=Math.random
     }
     if(!arr.length)return null;
     const priority=PRIORITIES.has(e?.priority)?e.priority:'normal';
-    const time=now(), last=spokenAt.get(seat)??-Infinity;
+    const time=clock(), last=spokenAt.get(seat)??-Infinity;
     const cooldown=bounded(e?.cooldownMs,0,60000,priority==='high'?0:priority==='ambient'?4500:2000);
-    const eventId=typeof options.eventId==='string'||typeof options.eventId==='number'?seat+'|'+key+'|'+String(options.eventId):null;
+    const id=options.eventId;
+    const eventId=(typeof id==='string'&&id.length>0&&id.length<=160||typeof id==='number'&&Number.isFinite(id))?JSON.stringify([seat,key,String(id)]):null;
     if(eventId&&seen.has(eventId))return null;
-    if(time-last<cooldown||priority!=='high'&&time-lastNormal<(priority==='ambient'?1800:650))return null;
+    if(time-last<cooldown||priority!=='high'&&(time-lastNormal<(priority==='ambient'?1800:650)||time-lastHigh<1200))return null;
     const chance=bounded(e?.chance,0,1,priority==='ambient'?.35:1);
     if(chance<1&&random()>=chance)return null;
     const text=choose(seat,arr);if(!text)return null;
-    spokenAt.set(seat,time);if(priority!=='high')lastNormal=time;
+    spokenAt.set(seat,time);if(priority==='high')lastHigh=time;else lastNormal=time;
     if(eventId){seen.add(eventId);if(seen.size>512)seen.delete(seen.values().next().value);}
     return text;
   }
-  return {legacy,say};
+  const displays=new Set();
+  const createDisplay=options=>{
+    const display=createDialogueDisplay(options);
+    if(disposed){display.dispose();return display;}
+    displays.add(display);
+    return {...display,dispose(){display.dispose();displays.delete(display)}};
+  };
+  const dispose=()=>{if(disposed)return;disposed=true;history.clear();spokenAt.clear();seen.clear();for(const d of displays)d.dispose();displays.clear();};
+  return {legacy,say,createDisplay,dispose};
 }
 
 // Reading time is shared by host and guest; does not change dialogue selection.
 export function dialogueReadMs(text,{fast=false,speed=1}={}){if(fast)return 5;const factor=Number.isFinite(speed)&&speed>0?Math.min(1.5,Math.max(.75,speed)):1;return Math.round(Math.min(7500,Math.max(3500,2200+String(text||'').length*95))/factor)}
+
+
+// Optional presentation lifetime helper. The game still owns where and how it displays text.
+// A replacement cancels the old timer; generation checks also protect against queued callbacks.
+export function createDialogueDisplay({onChange=()=>{},readMs=dialogueReadMs,setTimer=setTimeout,clearTimer=clearTimeout}={}){
+ const active=new Map();
+ let disposed=false;
+ const notify=(seat,line)=>{try{onChange(seat,line)}catch{}};
+ function remove(seat){
+  const old=active.get(seat);if(!old)return false;
+  active.delete(seat);clearTimer(old.timer);notify(seat,null);return true;
+ }
+ function show(seat,text){
+  if(disposed||!Number.isInteger(seat)||seat<0||typeof text!=='string'||!text.trim())return false;
+  const old=active.get(seat);if(old)clearTimer(old.timer);
+  const rec={text,timer:null};active.set(seat,rec);
+  const ms=Number(readMs(text));const duration=Number.isFinite(ms)?Math.max(5,Math.min(15000,ms)):3500;
+  rec.timer=setTimer(()=>{if(!disposed&&active.get(seat)===rec)remove(seat)},duration);
+  notify(seat,text);return true;
+ }
+ const clear=()=>{for(const seat of [...active.keys()])remove(seat)};
+ return {show,remove,clear,dispose(){if(disposed)return;disposed=true;for(const r of active.values())clearTimer(r.timer);active.clear()},get:seat=>active.get(seat)?.text??null};
+}
