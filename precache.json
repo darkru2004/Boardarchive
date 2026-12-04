@@ -1,5 +1,5 @@
 {
- "build": "achievements-v2-20261204-4c6a341",
+ "build": "club-league-20261204-0393128",
  "at": "2026-12-04",
  "files": [
   "./",
@@ -15,6 +15,7 @@
   "core/dice-sync.js",
   "core/dice.js",
   "core/fonts.js",
+  "core/league.js",
   "core/mastery.js",
   "core/multiplayer.js",
   "core/netplay.js",
@@ -103,6 +104,7 @@
   "src/fxlab.js",
   "src/fxscenes.js",
   "src/host.js",
+  "src/leagueview.js",
   "src/masteryview.js",
   "src/netguest.js",
   "src/netroom.js",
