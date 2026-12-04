@@ -1,6 +1,6 @@
 # NETWORK ENGINE | 연결망 마스터
 
-Status: v0.2 / independent topology and physical routing, not integrated.
+Status: v0.3 / independent topology, physical routing and resource flow, not integrated.
 Branch: feature/network-engine-v1
 
 ## Stage 1: bounded source audit
@@ -39,8 +39,21 @@ ES module core/network-routing.js, no DOM and no dependency on the camera.
 - The routing module forbids revisiting a cell in a single path; a network loop is represented by multiple connected paths. Physical rendering, map integration, flow quantity, source provenance and per-game machine port restrictions remain separate.
 - Tests: node tests/network-routing.test.mjs; 22 routing scenarios and 3 grouped integration scenarios, including 12x12 square8, hex crossings with separate graph components, conflict fallback, and expansion limit. Existing 10 core scenarios rerun; combined 35/35 in JS isolate using fetched/generated source. Native Node/CI/browser remain unverified.
 
+## Stage 4: resource flow and production
+ES module core/network-flow.js; depends only on the topology core. No DOM, game state mutation or animation.
+- validateFlow(snapshot, {sources,sinks,recipes,flows}, options) returns {ok,issues,hasCycle,channels,edges,ports}. Graph snapshot is revalidated by restoreNetwork.
+- sources: {node,resource,amount,kind,mustUse:false}. Supply is a maximum unless mustUse=true. sinks: {node,resource,amount}. Demand is exact. One source and one demand per node/resource; use distinct nodes for independent channels of the same resource.
+- recipes: {node,inputs:[{resource,amount}],outputs:[{resource,amount}],runs:1,kind:'machine',mustUseOutputs:false}. Fixed nonnegative integer runs; all input requirements and output rates are validated together. Overlapping input/output resource, duplicate recipe node, or duplicate source/demand declaration is rejected. Same-resource conversion, inventory/time-step simulation and alternative recipes are outside this version.
+- flows: [{edge,amount}]. Only explicitly assigned positive quantities participate in conservation. Missing edges are zero; positive flows on undirected or untyped edges are invalid. Amounts must be nonnegative safe integers, including aggregate totals and products; scale fractional game units to integers before calling.
+- Conservation per node/resource: incoming + usedSupply = outgoing + demand + spill, except reported shortages. Supply use is the minimum needed, bounded by availability, unless mandatory. allowSpill=false by default. Use explicit sinks for required final products.
+- Edge capacity and aggregate port capacity checked independently; both-direction ports count combined incident traffic. Split and merge allowed by default; set allowSplit/allowMerge=false to forbid active multi-edge junctions (merge includes a locally used supply).
+- forbiddenMix: [['tank','machine']] etc. Provenance is a conservative set of origins in a homogeneous per-resource pool, propagated over positive arcs. Recipe outputs originate a new machine source, not a raw-input source. Same-kind pair forbids two distinct sources of that kind. This does not allocate exact quantities to each origin; physically isolated channels must have separate nodes. Zero-flow structural restrictions belong to game-specific topology validation.
+- cyclePolicy:'reject' (default) checks positive-flow arcs plus recipe conversion dependencies. 'steady-state' permits externally grounded passive circulation, but rejects active recipe conversion cycles and ungrounded positive flow. No startup/temporal simulation.
+- Results include deficits, spill, available/used/unused supply, provenance and capacity violations. Any issue makes the entire assignment invalid; a recipe's reported output in an invalid plan is provisional, not proof of operational production. Malformed plans throw, infeasible plans return issues.
+- This is an explicit assignment validator, NOT an automatic allocator. Stage 7 may search feasible allocations and compare costs; game rules still decide mandatory output, tank behavior, actual machine data and topology restrictions. Factory Funner rulebook and machine inventory must be verified before its adapter.
+- 25 flow cases + 2 grouped integration cases (hex production and isolated crossing, recipe-cycle policy), plus previous 35 cases, all passed in JS isolate: 62 total. Native Node/CI/browser still unverified.
+
 ## Remaining stages
-4. Flow: per-resource conservation, aggregate capacity, producer/consumer demand, split/merge policy, source provenance, game-specific cycle policy. Factory Funner rulebook and machine inventory must be verified before adapter.
 5. Renderer: SVG path geometry, lanes, crossings vs junctions, themes, optional FX; no game rule ownership.
 6. Editor: drag/drop preview and atomic edits, rollback, undo/redo; integrate map transforms via adapter.
 7. Solver: deterministic bounded search, route cost and heuristics, cancellation; no AI hidden-info access.
