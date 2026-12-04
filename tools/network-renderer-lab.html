@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board Archive · Network Renderer Lab</title>
+<link rel="stylesheet" href="../src/network-renderer.css">
+<style>
+body{font:16px system-ui,sans-serif;background:#19232c;color:#edf3f7;margin:0;padding:20px}main{max-width:900px;margin:auto}svg{width:100%;height:auto;background:#293744;border-radius:12px;display:block}button,select{font:inherit;padding:10px;border-radius:6px;margin:4px;background:#eef1f5;color:#17212b}p{line-height:1.5}label{display:inline-block;margin:5px}
+</style></head><body><main><h1>Network Renderer Lab</h1><p>교차는 독립된 배관, 흰 점은 명시적으로 연결된 분기점. 선을 선택해 상태를 확인할 수 있어.</p>
+<label>스타일 <select id="kind"><option value="pipe">배관</option><option value="road">도로</option><option value="rail">철도</option><option value="wire">전선</option></select></label>
+<label><input type="checkbox" id="motion" checked> 흐름</label><label><input type="checkbox" id="invalid"> 오류</label><label><input type="checkbox" id="amount" checked> 수량</label>
+<svg id="board" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" aria-label="연결망 시연"><g fill="#91a3b2" font-size="12"><text x="30" y="32">독립 교차</text><text x="340" y="32">명시적 합류</text></g><path d="M300 20V340" stroke="#516371" stroke-dasharray="5 8"/></svg>
+<p id="status" aria-live="polite">연결망 선택 대기</p></main>
+<script type="module">
+import {mountNetworkRenderer} from '../src/network-renderer.js';
+const by=id=>document.getElementById(id);let selected=null;
+const renderer=mountNetworkRenderer(by('board'),{onSelect:id=>{selected=id;by('status').textContent='선택: '+id;draw()}});
+const base=[
+{id:'horizontal',points:[[30,150],[270,150]],color:'#4fa3d6',amount:4,labelAt:.23,directed:true,z:0},
+{id:'vertical',points:[[150,65],[150,235],[245,235]],color:'#63c2a0',amount:3,labelAt:.85,directed:true,z:1},
+{id:'in-A',points:[[335,80],[390,80],[435,155]],color:'#e3b54e',amount:2,directed:true,labelAt:.25},
+{id:'in-B',points:[[335,230],[390,230],[435,155]],color:'#e3b54e',amount:3,directed:true,labelAt:.25},
+{id:'out',points:[[435,155],[565,155]],color:'#e3b54e',amount:5,directed:true,labelAt:.5},
+{id:'parallel-A',points:[[340,300],[565,300]],color:'#ca7d86',lane:-8},
+{id:'parallel-B',points:[[340,300],[565,300]],color:'#75a2da',lane:8}];
+function draw(){renderer.render({routes:base.map(r=>({...r,kind:by('kind').value,state:r.id===selected?'selected':'normal'})),junctions:[{id:'merge',point:[435,155],edges:['in-A','in-B','out']}],motion:by('motion').checked,showAmounts:by('amount').checked,report:by('invalid').checked?{ok:false,issues:[{edge:'out',code:'EDGE_CAPACITY'}]}:null})}
+for(const id of ['kind','motion','invalid','amount'])by(id).addEventListener('change',draw);draw();window.addEventListener('pagehide',()=>renderer.destroy(),{once:true});
+</script></body></html>

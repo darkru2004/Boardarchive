@@ -1,0 +1,6 @@
+/* Opt-in network layer; no global animation loop. */
+@keyframes ba-network-flow-motion { to { stroke-dashoffset: -30; } }
+.ba-network-scene .ba-network-flow { animation: ba-network-flow-motion var(--ba-network-flow-duration,1.25s) linear infinite; pointer-events:none; }
+.ba-network-scene [data-route-hit] { cursor:pointer; outline:none; }
+.ba-network-scene [data-route-hit]:focus-visible { stroke:#f4d35e; stroke-opacity:.55; stroke-dasharray:4 6; }
+@media(prefers-reduced-motion:reduce){.ba-network-scene .ba-network-flow{animation:none;}}
