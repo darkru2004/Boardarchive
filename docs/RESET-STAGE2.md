@@ -72,3 +72,6 @@ Six targeted tests executed against actual module bodies in V8 (ESM imports adap
 
 ## 2-9 integration follow-up (not release approval)
 - Modal close is idempotent; disposed UI kits cannot attach new shadow scopes. Full data wipe invalidates decoded audio and FontFace cache, reloads UI/number settings; backup restore refreshes current settings and album typography. Route navigation now invokes game cleanup instead of just replacing its DOM; pending font loads cannot mount an exited game. Result display suppressed if host leaves while saving. Two focused integration tests passed in V8 (mock DOM/storage). Native/browser regression remains required.
+
+### Native regression preparation
+- Existing number-kit and number-bind tests now import the actual module graph, rather than a data URL that cannot resolve the new relative policy import. Verify explicit theme coverage against active game registry, not an obsolete fixed count of 31. No test assertions removed for rendering or motion. Build manifest emitted in CI even if a test fails; its generation is independent of release approval.

@@ -16,9 +16,13 @@ jobs:
           node-version: '22'
       - name: Native module and rules regression
         run: node --experimental-default-type=module --test tests/*.test.mjs tests/*.rules.mjs
-      - name: Verify production build manifest
-        run: node tools/build.mjs
+      - name: Generate production build manifest
+        if: always()
+        run: |
+          node tools/build.mjs
+          cat precache.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: verified-precache
           path: precache.json
