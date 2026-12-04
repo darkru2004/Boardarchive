@@ -1,5 +1,5 @@
 {
- "build": "aptitude-20261204-79ae914",
+ "build": "mastery-20261204-a76a4ac",
  "at": "2026-12-04",
  "files": [
   "./",
@@ -14,6 +14,7 @@
   "core/dice-sync.js",
   "core/dice.js",
   "core/fonts.js",
+  "core/mastery.js",
   "core/multiplayer.js",
   "core/netplay.js",
   "core/online-link.js",
@@ -99,6 +100,7 @@
   "src/fxlab.js",
   "src/fxscenes.js",
   "src/host.js",
+  "src/masteryview.js",
   "src/netguest.js",
   "src/netroom.js",
   "src/netui.js",
