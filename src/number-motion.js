@@ -9,7 +9,7 @@ export function sampleCount(from,to,t,precision=0){
  return Math.max(Math.min(from,to),Math.min(Math.max(from,to),Math.round(x*scale)/scale));
 }
 export function createNumberMotion(kit,{root,document:doc=globalThis.document,enabled=()=>true,speed=()=>1,request=globalThis.requestAnimationFrame?.bind(globalThis),cancel=globalThis.cancelAnimationFrame?.bind(globalThis),now=()=>globalThis.performance.now()}={}){
- const jobs=new Map(),values=new WeakMap(),popups=new Set();
+ const jobs=new Map(),values=new WeakMap(),popups=new Set(),bindings=new Map();
  let frame=null,dead=false,lastTick=-Infinity;
  const active=()=>!dead&&!!request&&enabled()&&!doc?.hidden;
  const duration=(ms,def=480)=>clamp(ms,0,3000,def)/clamp(speed(),.5,2,1);
@@ -112,9 +112,23 @@ export function createNumberMotion(kit,{root,document:doc=globalThis.document,en
    if(numeric(from)&&numeric(to)&&o.popup!==false)popup(o.anchor||node,to-from,o);
    return count(node,to,o);
  }
+ function bind(parent,key,value,o={}){
+   if(dead||!parent)return null;
+   let rec=bindings.get(key),opts={...o};
+   if(!rec){
+     if(bindings.size>=128){const [oldKey,old]=bindings.entries().next().value;const job=jobs.get(old.node);if(job)finish(old.node,job,false);bindings.delete(oldKey);}
+     rec={node:kit.render(value,optionsOf(opts)),target:value,options:opts};bindings.set(key,rec);set(rec.node,value,opts);
+     if(opts.tier==='hero'||!opts.tier)kit.ready().then(ok=>{if(ok&&!dead&&bindings.get(key)===rec)paint(rec.node,values.get(rec.node),rec.options);});
+   }
+   if(rec.node.parentNode!==parent){parent.replaceChildren();if(o.prefix)parent.append(doc.createTextNode(o.prefix));parent.append(rec.node);if(o.suffix)parent.append(doc.createTextNode(o.suffix));}
+   const changed=rec.target!==value;const previous=rec.target;rec.target=value;rec.options=opts;
+   if(changed){if(o.animate===false)set(rec.node,value,opts);else void change(rec.node,value,{...opts,from:previous,popup:o.popup===true,anchor:parent});}
+   else if(!jobs.has(rec.node))paint(rec.node,value,opts);
+   return rec.node;
+ }
  function flush(){for(const [n,j] of jobs)finish(n,j,true,true);for(const p of [...popups])removePopup(p);}
  function visibility(){if(doc?.hidden)flush();}
  doc?.addEventListener?.('visibilitychange',visibility);
- function dispose(){if(dead)return;dead=true;stopFrame();for(const [n,j] of jobs)finish(n,j,false);for(const p of [...popups])removePopup(p);doc?.removeEventListener?.('visibilitychange',visibility);}
- return Object.freeze({set,count,change,popup,settle,flush,dispose,stats:()=>({counters:jobs.size,popups:popups.size}),value:node=>values.get(node)});
+ function dispose(){if(dead)return;dead=true;stopFrame();for(const [n,j] of jobs)finish(n,j,false);for(const p of [...popups])removePopup(p);doc?.removeEventListener?.('visibilitychange',visibility);bindings.clear();}
+ return Object.freeze({set,count,change,popup,settle,bind,flush,dispose,stats:()=>({counters:jobs.size,popups:popups.size}),value:node=>values.get(node)});
 }
