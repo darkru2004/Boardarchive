@@ -1,6 +1,6 @@
 import { h, modal } from './ui.js';
 import { BUILTIN_UI } from './ui-builtins.js';
-import { THEMES, ROLE_IDS, ICONS, ROLES, themeFor, resolveKitAsset, resolveKitButtonState, setThemePref } from '../core/ui-kit.js';
+import { THEMES, ROLE_IDS, ICONS, ROLES, themeFor, resolveKitAsset, resolveKitButtonState, setThemePref, isolatedLegacySkin } from '../core/ui-kit.js';
 
 export const UI_PREF_KEY='uiKitPrefs';
 export async function loadUiKitPrefs(app){app.uiKitPrefs=await app.storage.get('settings',UI_PREF_KEY)||{default:'auto',games:{}};}
@@ -18,7 +18,7 @@ let observer=null;
 // Keep user uploads on their existing Blob URL path; never write built-ins to IDB.
 const builtinLoads=new Map();
 export function resolveUiKitAsset(app,gameId,theme,id,{overrides=true,builtins=true}={}){
- const custom=resolveKitAsset(app.skinRecs,gameId,theme,id,{overrides,legacyOverrides:gameId!=='splendor'});
+ const custom=resolveKitAsset(app.skinRecs,gameId,theme,id,{overrides,legacyOverrides:!isolatedLegacySkin(gameId)});
  if(custom||!builtins||!THEMES.includes(theme))return custom;
  const key=ICONS.includes(id)?'skin:ui-common:'+id:'skin:theme-'+theme+':'+id;
  const rec=BUILTIN_UI[key];

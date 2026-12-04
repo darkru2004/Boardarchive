@@ -4,7 +4,7 @@
 //   · screen: 앱이 게임 화면 전체에 자동으로 씌운다(게임 수정 불필요).
 //   · panel / button / card: 게임이 해당 요소에 data-skin="panel" 등을 달면 적용(안 달린 게임은 그대로).
 import { h, toast } from './ui.js';
-import { isKitKey, themeFor } from '../core/ui-kit.js';
+import { isKitKey, themeFor, isolatedLegacySkin } from '../core/ui-kit.js';
 
 export const SKIN_SLOTS = [
   { id: 'screen', label: '게임 화면 전체', hint: '게임 화면 바깥을 두르는 큰 틀', d: 22, slice: 18 },
@@ -36,8 +36,8 @@ export function findSkin(app, scope, slot) {
 // el에 스킨 변수를 적용(없으면 지움). 반환: 적용된 칸 id 목록
 export function applySkins(app, gameId, el) {
   const on = [];
-  // Splendor shared UI owns framing while a theme is active; OFF restores saved legacy skins.
-  const suppressLegacy = gameId === 'splendor' && !!themeFor(app.uiKitPrefs, gameId);
+  // Migrated shared UI owns framing while a theme is active; OFF restores saved legacy skins.
+  const suppressLegacy = isolatedLegacySkin(gameId) && !!themeFor(app.uiKitPrefs, gameId);
   for (const s of SKIN_SLOTS) {
     const k = suppressLegacy ? null : findSkin(app, gameId, s.id);
     if (k) { el.style.setProperty(`--sk-${s.id}`, `url("${k.dataUrl}")`); el.style.setProperty(`--sk-${s.id}-s`, `${k.slice}%`); el.style.setProperty(`--sk-${s.id}-d`, `${k.d}px`); if (k.bg) el.style.setProperty(`--sk-${s.id}-bg`, k.bg); else el.style.removeProperty(`--sk-${s.id}-bg`); on.push(s.id); }

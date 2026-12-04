@@ -2819,7 +2819,7 @@
       "id": "skyjo",
       "file": "skyjo.js",
       "name": "스카이조",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "net": {
         "guests": 1,
         "multiGuests": 3
@@ -3031,7 +3031,7 @@
       "id": "lama",
       "file": "lama.js",
       "name": "라마",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "net": {
         "guests": 1,
         "multiGuests": 3
@@ -3155,7 +3155,7 @@
       "id": "six-nimmt",
       "file": "6-nimmt.js",
       "name": "젝스님트",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "net": {
         "guests": 1,
         "multiGuests": 3
@@ -3214,7 +3214,7 @@
       "id": "point-salad",
       "file": "point-salad.js",
       "name": "포인트 샐러드",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "net": {
         "guests": 1,
         "multiGuests": 3
