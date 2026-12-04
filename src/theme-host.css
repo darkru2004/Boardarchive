@@ -17,3 +17,40 @@
 [data-ba-theme-v2] [data-te-role="panel-screen"][data-te-paint="image"]::after{content:""!important;position:absolute;inset:0;pointer-events:none;z-index:2;border:solid transparent var(--te-image-width);border-image:var(--te-art) var(--te-slice)/var(--te-image-width) stretch;box-sizing:border-box}
 [data-ba-theme-v2] [data-te-role^="icon-"][data-te-paint="procedural"]{background-image:none!important;color:inherit!important}
 [data-ba-theme-v2] [data-te-role^="icon-"][data-te-paint="image"]{background-image:var(--te-art)!important;background-position:center;background-size:contain;background-repeat:no-repeat;color:transparent!important}
+
+/* V2 is the only paint owner for annotated roles; legacy data-ui-theme remains a geometry compatibility marker. */
+[data-ba-theme-id="classic"]{--uik-bg:#231d17!important;--uik-surface:#3e3023!important;--uik-edge:#ae8a54!important;--uik-light:#f6e8ce!important;--uik-accent:#e1bd79!important;--uik-ink:#21170c!important;--uik-danger:#8c303b!important;}
+[data-ba-theme-id="casino"]{--uik-bg:#112b21!important;--uik-surface:#1d4534!important;--uik-edge:#ad9254!important;--uik-light:#f4ebd7!important;--uik-accent:#e6c77d!important;--uik-ink:#16261b!important;--uik-danger:#8c303b!important;}
+[data-ba-theme-id="retro"]{--uik-bg:#372a23!important;--uik-surface:#6a3f31!important;--uik-edge:#dfa86b!important;--uik-light:#fff4d7!important;--uik-accent:#f9d06e!important;--uik-ink:#36221b!important;--uik-danger:#8c303b!important;}
+[data-ba-theme-id="casual"]{--uik-bg:#23364b!important;--uik-surface:#35536a!important;--uik-edge:#90bdce!important;--uik-light:#fff8e9!important;--uik-accent:#f7ca75!important;--uik-ink:#2e2925!important;--uik-danger:#8c303b!important;}
+[data-ba-theme-id="mystery"]{--uik-bg:#201e29!important;--uik-surface:#383343!important;--uik-edge:#92839e!important;--uik-light:#f1e8de!important;--uik-accent:#d7c4a4!important;--uik-ink:#28232e!important;--uik-danger:#8c303b!important;}
+[data-ba-theme-id="modern"]{--uik-bg:#20272e!important;--uik-surface:#34414c!important;--uik-edge:#8fa9b8!important;--uik-light:#eef7f8!important;--uik-accent:#b6e3e5!important;--uik-ink:#192f38!important;--uik-danger:#8c303b!important;}
+[data-ba-theme-id="industrial"]{--uik-bg:#20282b!important;--uik-surface:#37464b!important;--uik-edge:#8c999d!important;--uik-light:#f2f4e9!important;--uik-accent:#f0bd66!important;--uik-ink:#29271d!important;--uik-danger:#8c303b!important;}
+[data-ba-theme-id="fantasy"]{--uik-bg:#292036!important;--uik-surface:#443359!important;--uik-edge:#a691c4!important;--uik-light:#f8e9de!important;--uik-accent:#eccb8e!important;--uik-ink:#30223e!important;--uik-danger:#8c303b!important;}
+[data-ba-theme-id="nature"]{--uik-bg:#293b27!important;--uik-surface:#435e35!important;--uik-edge:#9daf76!important;--uik-light:#fbf1d7!important;--uik-accent:#e6ce87!important;--uik-ink:#263b21!important;--uik-danger:#8c303b!important;}
+[data-ba-theme-id="vintage"]{--uik-bg:#3a2e23!important;--uik-surface:#594633!important;--uik-edge:#b29a76!important;--uik-light:#f5e8ce!important;--uik-accent:#e3bf88!important;--uik-ink:#38291c!important;--uik-danger:#8c303b!important;}
+
+/* Match the role on the scope root as well as its descendants. Paint does not change border widths, padding, positions or hitboxes. */
+[data-ba-theme-v2] [data-te-role^="counter-"][data-te-paint="procedural"]{background:var(--te-surface)!important;border-color:var(--te-edge)!important}
+[data-ba-theme-v2] [data-te-role="decor-divider"][data-te-paint="procedural"]{background:linear-gradient(90deg,transparent,var(--te-edge),transparent)!important}
+[data-ba-theme-v2] [data-te-role="decor-divider"][data-te-paint="image"]{background:var(--te-art) center/auto 100% repeat-x!important}
+[data-ba-theme-v2] [data-te-role="decor-bar"][data-te-paint="procedural"]::after{content:none!important}
+[data-ba-theme-v2] [data-te-role="decor-bar"][data-te-paint="image"]::after{content:""!important;position:absolute;inset:0;pointer-events:none;z-index:2;border:solid transparent var(--te-image-width);border-image:var(--te-art) var(--te-slice)/var(--te-image-width) stretch;box-sizing:border-box}
+[data-ba-theme-v2] [data-te-role="decor-bar"][data-te-paint="image"]{border-image-source:none!important;border-color:transparent!important}
+[data-ba-theme-v2] [data-te-role="decor-badge"]{background:transparent!important;border-color:var(--te-edge)!important;color:var(--te-text)!important}
+[data-ba-theme-v2] [data-te-role^="slot-"]{border-color:var(--te-edge)!important;color:var(--te-text)!important}
+[data-ba-theme-v2] [data-te-role^="icon-"][data-te-paint="procedural"]{color:var(--te-text)!important}
+[data-ba-theme-v2] [data-te-role="panel-screen"][data-te-paint="procedural"]{border-image-source:none!important}
+[data-ba-theme-v2] [data-te-role^="avatar-"][data-te-paint="procedural"]{background-image:none!important}
+/* Family-specific procedural finish, separate from geometry. Keep exact user/built-in images unmodified. */
+[data-ba-theme-v2] [data-te-family="ornate"][data-te-paint="procedural"]:is([data-te-role^="button-"],[data-te-role^="panel-"],[data-te-role^="bubble-"]):not([data-te-role="panel-screen"]){border-radius:6px!important;box-shadow:inset 0 0 0 2px var(--te-bg),inset 0 0 0 3px var(--te-edge)!important}
+[data-ba-theme-v2] [data-te-family="minimal"][data-te-paint="procedural"]:is([data-te-role^="button-"],[data-te-role^="panel-"],[data-te-role^="bubble-"]):not([data-te-role="panel-screen"]){border-radius:3px!important;box-shadow:inset 0 1px #ffffff18!important}
+[data-ba-theme-v2] [data-te-family="playful"][data-te-paint="procedural"]:is([data-te-role^="button-"],[data-te-role^="panel-"],[data-te-role^="bubble-"]):not([data-te-role="panel-screen"]){border-radius:13px!important;box-shadow:inset 0 3px #ffffff14,inset 0 -3px #00000020!important}
+[data-ba-theme-v2] [data-te-theme="retro"][data-te-paint="procedural"]:is([data-te-role^="button-"],[data-te-role^="panel-"]){border-radius:3px!important}
+[data-ba-theme-v2] [data-te-theme="casino"][data-te-paint="procedural"][data-te-role^="panel-"]:not([data-te-role="panel-screen"]){background-image:repeating-linear-gradient(45deg,#ffffff05 0 1px,transparent 1px 5px)!important}
+[data-ba-theme-v2] [data-te-theme="industrial"][data-te-paint="procedural"][data-te-role^="panel-"]:not([data-te-role="panel-screen"]){background-image:repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 4px)!important}
+[data-ba-theme-v2] [data-te-theme="nature"][data-te-paint="procedural"][data-te-role^="panel-"]:not([data-te-role="panel-screen"]){background-image:repeating-linear-gradient(115deg,#ffffff05 0 2px,transparent 2px 7px)!important}
+[data-ba-theme-v2] [data-te-theme="vintage"][data-te-paint="procedural"][data-te-role^="panel-"]:not([data-te-role="panel-screen"]){background-image:repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 6px)!important}
+[data-ba-theme-v2] [data-te-theme="fantasy"][data-te-paint="procedural"][data-te-role^="panel-"]:not([data-te-role="panel-screen"]){box-shadow:inset 0 0 14px #cbb3e82b!important}
+[data-ba-theme-v2] [data-te-theme="mystery"][data-te-paint="procedural"][data-te-role^="panel-"]:not([data-te-role="panel-screen"]){box-shadow:inset 0 0 16px #0005!important}
+[data-ba-theme-v2] [data-te-role^="button-"][data-te-paint="procedural"]:focus-visible{outline:3px solid var(--te-accent)!important;outline-offset:3px}

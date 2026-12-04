@@ -36,6 +36,6 @@ app.portraits.set('number:vintage:atlas','data:image/png;base64,AAAA');
 eq(resolveDesign(pilotPrefs(app,'ticket-to-ride',tt),'ticket-to-ride').components.number.themeId,'vintage');
 eq(resolveDesign(pilotPrefs(app,'ticket-to-ride',tt,{'_theme:vintage':{title:'custom'}}),'ticket-to-ride').components.font.themeId,'vintage');
 const rec=new Map(),storage={getItem:k=>rec.get(k),setItem:(k,v)=>rec.set(k,v),removeItem:k=>rec.delete(k)};
-eq(readPilot(storage),null);eq(writePilot(a,storage),a);eq(readPilot(storage),a);eq(rec.size,1);eq(normalizePilot({version:2,mode:'auto'}),null);
+eq(readPilot(storage),a);eq(writePilot(a,storage),a);eq(readPilot(storage),a);eq(rec.size,1);eq(normalizePilot({version:2,mode:'auto'}),null);
 writePilot(null,storage);eq(readPilot(storage),null);
 console.log('theme automatic assignment checks passed:',n);

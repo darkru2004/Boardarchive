@@ -78,20 +78,20 @@ export function createThemeNumberAdapter(design,app,{factory=createNumberKit,doc
 
 // Root must be an explicit experiment scope without the legacy UI renderer attached.
 // Role hosts own their geometry and (for overlay art) position:relative.
-export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtins=BUILTIN_UI,legacyOverrides=false,observe=true,pool=createThemeImagePool(),fontPrefs,face,numberFactory,ImageClass,assetUrl=urlFor}={}){
+export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtins=BUILTIN_UI,legacyOverrides=false,observe=true,pool=createThemeImagePool(),fontPrefs,face,numberFactory,ImageClass,assetUrl=urlFor,preserveRole=()=>false}={}){
  const design=resolveDesign(prefs,gameId,{legacyPrefs});
  const scopes=new Map();let dead=false,number=null,fonts=null;
  const inactive=design.mode!=='v2';
  const numbers=()=>number;
  const paint=(node,id)=>{
   const component=componentForRole(id),profile=profileFor(design,component);
-  if(!profile)return null;
+  if(!profile||preserveRole(id))return null;
   const journal=paintJournal(node);
   const asset=resolveRoleAsset(design,id,{records:app.skinRecs,builtins,legacyOverrides});
   journal.attr('data-te-role',id);journal.attr('data-te-family',profile.family);journal.attr('data-te-theme',profile.id);
   for(const [k,v] of Object.entries(profile.palette))journal.css('--te-'+kebab(k),v);
   const state={id,journal,lease:null,dead:false,asset};
-  journal.attr('data-te-paint','procedural');
+  journal.attr('data-te-paint','procedural');journal.attr('data-te-source',asset.source);
   if(asset.mode==='image'||asset.mode==='builtin'){
    const source=asset.mode==='builtin'?assetUrl(asset.record.url):asset.record.dataUrl;
    state.lease=pool.acquire(source,{builtin:asset.mode==='builtin'});
