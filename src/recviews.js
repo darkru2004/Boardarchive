@@ -4,6 +4,8 @@ import { DIFFICULTIES, DIFF_LABEL } from '../core/seating.js';
 import { listRecords } from '../core/records.js';
 import { filterByDifficulty, overall, gameStats, characterStats, botStats, coopStats, isCoop, humanWon, computeAchievements } from '../core/stats.js';
 import { achCtx } from './host.js';
+import {persistUnlocks} from '../core/achievements-v2.js';
+import {achievementPanel} from './achievementview.js';
 
 const plainName = n => n.replace(/\s*\(.*\)\s*$/, '');
 const top = (title, sub, recHtml) => {
@@ -29,20 +31,6 @@ export function charDetail(app, id, bs, cs, gname) {
     vs ? h('div', { class: 'muted', style: 'margin-top:10px' }, `나와의 전적: 내가 ${vs.myWins}승 ${vs.myLosses}패${vs.ties ? ` ${vs.ties}무` : ''}`) : null,
     h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn go grow', onclick: () => m.close() }, '닫기'))));
 }
-
-// Appearance only: existing achievement rules and permanent unlocks stay unchanged.
-const medalTier = a => {
-  const target=Number(a.target)||1;
-  if(target>=30)return 'gold';
-  if(target>=5)return 'silver';
-  return 'bronze';
-};
-const achList = (comp, sticky) => comp.map(a => {
-  const done = a.unlocked || a.id in sticky;
-  return h('div', { class: 'ach ' + (done ? 'done' : 'lock'), 'data-id': a.id }, h('div', { class: 'ic archive-medal', 'data-medal': done?medalTier(a):'locked', 'aria-hidden':'true' }, done ? '✓' : ''),
-    h('div', { class: 'grow' }, h('b', {}, a.name), h('div', { class: 'muted' }, a.desc + (done ? '' : `  (${a.progress}/${a.target})`))),
-    done ? h('div', { class: 'muted' }, fmtDate(sticky[a.id] || a.at)) : null);
-});
 
 // ---------- 기록 탭: 게임 목록 · 캐릭터별 통계 · 업적 ----------
 export async function recordsView(app, root) {
@@ -81,17 +69,10 @@ export async function recordsView(app, root) {
       h('div', { class: 'muted', style: 'margin-top:6px' }, '협력 기록은 경쟁 통계와 섞이지 않아요.')));
   }
 
-  // 업적
+  // Historical achievements are also permanently recorded when the collection is opened.
   const comp = computeAchievements(recs, app.achievementDefs, achCtx(app));
-  const sticky = (await app.storage.get('settings', 'unlocked')) || {};
-  const hasCoopGame = app.games.some(g => g.mode === 'coop');
-  const isDone = a => a.unlocked || a.id in sticky;
-  const groups = [...new Set(comp.map(a => a.group))].filter(g => g !== '협력' || hasCoopGame || comp.some(a => a.group === '협력' && isDone(a)));
-  root.append(h('h2', {}, 'Stamps', h('small', {}, `업적 ${comp.filter(isDone).length}/${comp.length}`)), ...groups.map(gr => {
-    const list = comp.filter(a => a.group === gr);
-    return h('div', { class: 'paper', id: 'achs', 'data-group': gr, style: '--r:.4deg;margin-bottom:12px' },
-      h('h4', { style: 'margin:0 0 4px' }, `${gr}  ${list.filter(isDone).length}/${list.length}`), ...achList(list, sticky));
-  }));
+  const {sticky} = await persistUnlocks(app.storage,comp);
+  root.append(h('h2', {}, 'Stamps', h('small', {}, '업적 시스템 2.0')),achievementPanel(app,comp,sticky));
 }
 
 // ---------- 게임별 기록 페이지 (#/records/<게임id>) ----------
@@ -143,10 +124,10 @@ export async function gameRecordsView(app, root, gameId) {
     if (mod && typeof mod.recordBoards === 'function') boards.append(...mod.recordBoards(all, { h, fmtDate, pct, modal, DIFF_LABEL }));
   } catch (e) { console.warn('게임 전용 기록 보드를 못 그림', e); }
 
-  // 이 게임 업적
-  const comps = computeAchievements(recsAll, app.achievementDefs, achCtx(app)).filter(a => a.gameId === gameId || (app.achievementDefs.find(d => d.id === a.id) || {}).gameId === gameId);
-  const sticky = (await app.storage.get('settings', 'unlocked')) || {};
-  if (comps.length) root.append(h('h2', {}, 'Stamps', h('small', {}, '이 게임 업적')), h('div', { class: 'paper', id: 'gachs', style: '--r:.4deg' }, ...achList(comps, sticky)));
+  // Game-specific achievements (both legacy and v2).
+  const comps = computeAchievements(recsAll, app.achievementDefs, achCtx(app));
+  const {sticky} = await persistUnlocks(app.storage,comps);
+  if(comps.some(a=>a.gameId===gameId))root.append(h('h2', {}, 'Stamps', h('small', {}, '이 게임 업적')),achievementPanel(app,comps,sticky,{gameId}));
 
   // 최근 20판
   if (all.length) root.append(h('h2', {}, 'Recent', h('small', {}, '최근 판')), h('div', { class: 'paper', id: 'gRecent', style: '--r:-.4deg' }, ...all.slice(-20).reverse().map(r => {
