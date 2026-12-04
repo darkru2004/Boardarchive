@@ -3,7 +3,7 @@ import {h,toast} from './ui.js';
 import {THEMES as UI_THEMES,themeFor as uiThemeFor} from '../core/ui-kit.js';
 import {saveUiKitPref} from './ui-kit.js';
 import {FONT_PROFILES,fontThemeFor} from './fontkit.js';
-import {themeFor as numberThemeFor,atlasKey,safeAtlas} from './number-kit.js';
+import {themeFor as numberThemeFor,storedAtlas,safeAtlas,inspectNumberAtlases} from './number-kit.js';
 import {assetInventory,numberMode,setNumberMode,setThemeBgm,savePresentationPrefs,bgmScopes} from '../core/presentation-options.js';
 import {listAll} from '../core/sounds.js';
 const opt=(v,label,selected)=>h('option',{value:v,selected},label);
@@ -31,10 +31,17 @@ export function presentationCard(app,plainName,{onChange=()=>{}}={}){
     scope!=='all'?opt('inherit','전체 설정 상속',nm==='inherit'):null,opt('auto','자동 (이미지 우선)',nm==='auto'),opt('text','텍스트만',nm==='text'));
   const legacy=h('details',{id:'legacyUiCompatibility'},h('summary',{},'고급 · 기존 UI 호환 설정'),h('div',{style:'margin-top:8px'},h('label',{},'기존 UI 선택',ui)),h('small',{class:'muted'},'이전 게임용 설정입니다. 명시적으로 지정한 기존 UI와 OFF는 자동 테마보다 우선합니다. 테마가 맡은 역할에 기존 그림 틀을 추가로 칠하지 않습니다.'));
   legacy.open=legacyOpen;legacy.addEventListener('toggle',()=>{legacyOpen=legacy.open});
+  const diagnostic=h('div',{id:'numberAtlasDiagnostics',class:'muted','aria-live':'polite'},'검사하면 저장된 그림 숫자 10종의 이미지 디코딩과 800×960 규격을 확인합니다.');
+  const check=h('button',{type:'button',class:'btn small',id:'checkNumberAtlases',onclick:async()=>{
+   check.disabled=true;diagnostic.textContent='설치된 숫자 팩 검사 중…';
+   try{const report=await inspectNumberAtlases(app.portraits);const labels={ready:'정상',missing:'미설치',invalid:'형식/디코딩 오류',timeout:'검사 시간 초과'};
+    diagnostic.replaceChildren(h('div',{},'정상 '+report.filter(r=>r.status==='ready').length+'/'+report.length+'종'),...report.map(r=>h('div',{'data-number-atlas-status':r.status},labelTheme(r.theme)+' · '+labels[r.status])));
+   }catch(error){diagnostic.textContent='검사 실패: '+error.message}finally{check.disabled=false}
+  }},'그림 숫자 팩 검사');
   box.replaceChildren(h('h4',{},'테마 세부 설정'),h('label',{},'적용 범위',scopeSelect),
    h('div',{style:'margin-top:8px'},h('label',{},'테마 숫자 표시',nums)),
-   g?h('div',{class:'muted',style:'margin-top:8px'},'기존 UI 호환: '+(uiThemeFor(up,g.id)||'게임 고유 UI')+' · 숫자: '+textMode(numberMode(p,g.id))+' · 기존 추천 숫자 팩 '+labelTheme(theme)+' '+(safeAtlas(app.portraits?.get(atlasKey(theme)))?'저장됨':'미설치')):h('div',{class:'muted',style:'margin-top:8px'},'기존 UI 예외 '+app.games.filter(g=>!!up.games?.[g.id]).length+'종 · 숫자 예외 '+app.games.filter(g=>!!p?.numberGames?.[g.id]).length+'종'),
-   h('div',{class:'muted',style:'margin-top:6px'},'활성 테마가 숫자 팩을 선택합니다. 이미지가 없거나 해당 역할이 이미지 표시를 지원하지 않으면 텍스트로 표시합니다.'),legacy,
+   g?h('div',{class:'muted',style:'margin-top:8px'},'기존 UI 호환: '+(uiThemeFor(up,g.id)||'게임 고유 UI')+' · 숫자: '+textMode(numberMode(p,g.id))+' · 기존 추천 숫자 팩 '+labelTheme(theme)+' '+(safeAtlas(storedAtlas(app.portraits,theme))?'저장됨 (미검증)':'미설치 또는 형식 오류')):h('div',{class:'muted',style:'margin-top:8px'},'기존 UI 예외 '+app.games.filter(g=>!!up.games?.[g.id]).length+'종 · 숫자 예외 '+app.games.filter(g=>!!p?.numberGames?.[g.id]).length+'종'),
+   h('div',{class:'muted',style:'margin-top:6px'},'활성 테마가 숫자 팩을 선택합니다. 이미지가 없거나 해당 역할이 이미지 표시를 지원하지 않으면 텍스트로 표시합니다.'),check,diagnostic,legacy,
    h('a',{class:'btn small',id:'uiLabLink',href:'#/uilab',style:'margin-top:8px'},'UI LAB · 고급 미리보기'));
  }
  draw();return box;
