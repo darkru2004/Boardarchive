@@ -22,6 +22,8 @@ cases=[
  ('grove','.harvest-ui #score [data-number-role=score-total]',1),
  ('forage','.harvest-ui #score [data-number-role=score-total]',1),
  ('bohnanza','[data-score] [data-number-role=score-total]',3),
+ ('ohanami','[data-oh-score] [data-number-role=score-total]',2),
+ ('qwirkle','.qw-player [data-number-role=score-total]',2),
 ]
 report=[]
 fail=[]
@@ -46,6 +48,9 @@ try:
                 if gid=='azul':
                     page.locator('.az-setup [data-mode=classic]').click()
                 page.wait_for_selector(selector,timeout=12000)
+                if gid in ('ohanami','qwirkle'):
+                    selected='nature' if gid=='ohanami' else 'classic'
+                    assert page.locator('[data-ba-theme-v2=auto][data-ba-theme-id='+selected+']').count()>0
                 expected='text' if text_only else 'atlas'
                 # Playwright's locator pierces open shadow roots; document.querySelectorAll does not.
                 from playwright.sync_api import expect
