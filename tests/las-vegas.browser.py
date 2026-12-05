@@ -88,6 +88,38 @@ try:
   page.evaluate("window.lv.handle.destroy()")
   page.close()
   print("PASS isolated special-tile choice overlay and hidden choice log")
+  # Galaxy S25 Ultra CSS viewport proxy; actual FX/dice renderer with motion on.
+  page=browser.new_page(viewport={"width":412,"height":891},device_scale_factor=3.5,has_touch=True,is_mobile=True)
+  errors=[]
+  page.on("pageerror",lambda e:errors.append(str(e)))
+  page.route("**/__lv_fixture__",lambda route:route.fulfill(status=200,content_type="text/html",body='<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"></body></html>'))
+  page.goto(url+"/__lv_fixture__")
+  page.evaluate("""async ()=>{
+    const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');
+    const {makeFx,fxPrefs}=await import('/src/fx.js');
+    const rng=makeRng(19),players=[{seat:0,human:true,name:'플레이어'},{seat:1,human:false,name:'AI'}];
+    const s=M.newGame({players,options:{mode:'classic'},rng});
+    s.starter=0;s.seat=0;s.phase='roll';s.remaining=[{own:1,neutral:0},{own:0,neutral:0}];
+    s.casinos[0].counts[0]=7;s.casinos[1].counts[1]=8;
+    fxPrefs.set('ba_fx',true);fxPrefs.set('ba_sfx',false);fxPrefs.setVal('ba_fxspd',1.3);
+    const fx=makeFx({game:'las-vegas',fast:false});
+    window.lv={fx,saved:null};
+    window.lv.handle=M.mount(document.body,{players,rng,resumeState:s,fast:false,fx,artAt:()=>[],autosave:s=>window.lv.saved=s,finish:()=>{}});
+  }""")
+  page.get_by_role("button",name="주사위 굴리기",exact=True).tap()
+  page.wait_for_function("window.lv.saved?.phase==='place'")
+  page.locator(".lv-casino:not([disabled])").first.wait_for(timeout=30000)
+  page.locator(".lv-casino:not([disabled])").first.tap()
+  page.get_by_role("button",name="다음 라운드",exact=True).wait_for(timeout=45000)
+  assert page.evaluate("window.lv.saved.phase")== "review"
+  assert page.evaluate("window.lv.saved.wallets.flat().length")>=2
+  geometry=page.evaluate("""()=>{const r=document.querySelector('.g-las-vegas').getBoundingClientRect();const a=document.querySelector('.lv-actions').getBoundingClientRect();return {width:r.width,bottom:r.bottom,actions:a.bottom,overflow:document.documentElement.scrollWidth-innerWidth}}""")
+  assert geometry["width"]<=413 and geometry["overflow"]<=1 and geometry["actions"]<=geometry["bottom"]+2,geometry
+  page.evaluate("window.lv.handle.destroy();window.lv.fx.dispose()")
+  assert page.locator(".g-las-vegas").count()==0
+  assert not errors,errors
+  page.close()
+  print("PASS 412x891 touch viewport with actual motion and round settlement FX")
   browser.close()
 finally:
  srv.shutdown()
