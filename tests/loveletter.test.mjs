@@ -8,7 +8,7 @@ import { test, assert, eq, report } from './harness.mjs';
 const raw = JSON.parse(fs.readFileSync(new URL('../data/characters.json', import.meta.url), 'utf8'));
 const CH = raw.characters || raw;
 const STD = CH.filter(c => !(c.tags || []).includes('쉬움'));   // 쏠림 검사는 일부러 약한 '쉬움' 캐릭터(짱구·치이카와 3인·윤서)를 뺀 명단으로
-const entry = JSON.parse(fs.readFileSync(new URL('../games/index.json', import.meta.url), 'utf8')).games.find(g => g.id === 'loveletter');
+const entry = JSON.parse(fs.readFileSync(new URL('../games/index.json', import.meta.url), 'utf8')).archivedGames.find(g => g.id === 'loveletter');
 const T = (o = {}) => ({ skill: 7, aggression: 5, risk: 5, patience: 5, bluff: 3, targetMode: 'none', ...o });
 const P = n => Array.from({ length: n }, (_, i) => ({ seat: i, human: i === n - 1, characterId: null }));
 function scene(seed, hand0, others, deckLen = 10, tweak) {

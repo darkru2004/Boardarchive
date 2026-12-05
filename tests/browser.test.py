@@ -4,7 +4,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8123
-GAMES = json.load(open(os.path.join(ROOT, 'games', 'index.json'), encoding='utf-8'))['games']
+REGISTRY = json.load(open(os.path.join(ROOT, 'games', 'index.json'), encoding='utf-8'))
+GAMES = REGISTRY['games'] + REGISTRY.get('archivedGames', [])
 GAMES_N = len(GAMES)
 GAME_VERSIONS = {g['id']:g['version'] for g in GAMES}
 NT_VERSION = GAME_VERSIONS['nothanks']

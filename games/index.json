@@ -150,33 +150,6 @@
       "dialoguePack": true
     },
     {
-      "id": "loveletter",
-      "retired": true,
-      "file": "loveletter.js",
-      "name": "러브레터",
-      "version": "1.2.0",
-      "compatVersion": 1,
-      "players": {
-        "min": 2,
-        "max": 6
-      },
-      "minutes": 15,
-      "desc": "손에 카드 1장. 뽑고, 하나를 내고, 추리하고, 속이세요. 마지막까지 살아남거나 가장 높은 카드로 공주의 마음을 얻으면 호감 토큰.",
-      "theme": {
-        "accent": "#d8a657",
-        "table": "#5a1e2c",
-        "table2": "#33101a",
-        "glyph": "♥"
-      },
-      "bgg": {
-        "id": 129622,
-        "rating": 7.23,
-        "weight": 1.18,
-        "checked": "2026-12-02",
-        "basis": "original"
-      }
-    },
-    {
       "id": "kingdomino",
       "file": "kingdomino.js",
       "name": "킹도미노",
@@ -456,34 +429,6 @@
         "id": 148228,
         "rating": 7.421,
         "weight": 1.77,
-        "checked": "2026-12-02",
-        "basis": "original"
-      }
-    },
-    {
-      "id": "regicide",
-      "retired": true,
-      "file": "regicide.js",
-      "name": "레지사이드",
-      "version": "1.0.0",
-      "compatVersion": 1,
-      "mode": "coop",
-      "players": {
-        "min": 2,
-        "max": 4
-      },
-      "minutes": 25,
-      "desc": "모두 한 편! 카드 무늬의 힘으로 성의 왕족 12명(J·Q·K)을 쓰러뜨리세요. 반격을 막지 못하면 모두 패배, 하나라도 남기면 성은 되찾지 못해요.",
-      "theme": {
-        "accent": "#e7c15d",
-        "table": "#3a1830",
-        "table2": "#180a16",
-        "glyph": "♛"
-      },
-      "bgg": {
-        "id": 307002,
-        "rating": 7.39,
-        "weight": 1.98,
         "checked": "2026-12-02",
         "basis": "original"
       }
@@ -1707,72 +1652,6 @@
         "id": 148729,
         "rating": 7.45,
         "weight": 2.2,
-        "checked": "2026-12-02",
-        "basis": "original"
-      }
-    },
-    {
-      "id": "qoc",
-      "retired": true,
-      "file": "qoc.js",
-      "name": "Quests Over Coffee",
-      "version": "1.0.0",
-      "compatVersion": 1,
-      "mode": "coop",
-      "players": {
-        "min": 1,
-        "max": 1
-      },
-      "minutes": 15,
-      "desc": "커피 한 잔 마실 시간에 즐기는 1인용 주사위 퀘스트. 퀘스트 5장을 골라 3개의 주사위를 굴리고, 돈·행운·아이템으로 결과를 다듬어 별을 모으세요.",
-      "theme": {
-        "accent": "#e0a53a",
-        "table": "#4a3426",
-        "table2": "#2a1d15",
-        "glyph": "☕"
-      },
-      "art": {
-        "groups": [
-          {
-            "id": "c-base",
-            "label": "기본 카드 20장",
-            "w": 360,
-            "h": 504,
-            "max": 20,
-            "hint": "이미지 JSON으로 불러오기. 퀘스트 10·아이템 6·상점 2·플레이어 2 (순서 중요, 20장 모두 필요)"
-          },
-          {
-            "id": "c-sci",
-            "label": "03 Science Shmience 카드 28장",
-            "w": 360,
-            "h": 504,
-            "max": 28,
-            "hint": "퀘스트 11·아이템 6·상점 2·환경 9 (28장 모두 필요)"
-          },
-          {
-            "id": "c-nc",
-            "label": "01 Night Carnival 카드 9장",
-            "w": 360,
-            "h": 504,
-            "max": 9,
-            "hint": "퀘스트 5·아이템 4 (9장 모두 필요)"
-          },
-          {
-            "id": "back",
-            "label": "카드 뒷면 3장",
-            "w": 360,
-            "h": 504,
-            "max": 3,
-            "hint": "선택 사항"
-          }
-        ]
-      },
-      "wide": true,
-      "immersive": true,
-      "bgg": {
-        "id": 367030,
-        "rating": 6.79,
-        "weight": 1.17,
         "checked": "2026-12-02",
         "basis": "original"
       }
@@ -6753,6 +6632,129 @@
             "max": 1
           }
         ]
+      }
+    }
+  ],
+  "archivedGames": [
+    {
+      "id": "loveletter",
+      "retired": true,
+      "file": "loveletter.js",
+      "name": "러브레터",
+      "version": "1.2.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 6
+      },
+      "minutes": 15,
+      "desc": "손에 카드 1장. 뽑고, 하나를 내고, 추리하고, 속이세요. 마지막까지 살아남거나 가장 높은 카드로 공주의 마음을 얻으면 호감 토큰.",
+      "theme": {
+        "accent": "#d8a657",
+        "table": "#5a1e2c",
+        "table2": "#33101a",
+        "glyph": "♥"
+      },
+      "bgg": {
+        "id": 129622,
+        "rating": 7.23,
+        "weight": 1.18,
+        "checked": "2026-12-02",
+        "basis": "original"
+      }
+    },
+    {
+      "id": "regicide",
+      "retired": true,
+      "file": "regicide.js",
+      "name": "레지사이드",
+      "version": "1.0.0",
+      "compatVersion": 1,
+      "mode": "coop",
+      "players": {
+        "min": 2,
+        "max": 4
+      },
+      "minutes": 25,
+      "desc": "모두 한 편! 카드 무늬의 힘으로 성의 왕족 12명(J·Q·K)을 쓰러뜨리세요. 반격을 막지 못하면 모두 패배, 하나라도 남기면 성은 되찾지 못해요.",
+      "theme": {
+        "accent": "#e7c15d",
+        "table": "#3a1830",
+        "table2": "#180a16",
+        "glyph": "♛"
+      },
+      "bgg": {
+        "id": 307002,
+        "rating": 7.39,
+        "weight": 1.98,
+        "checked": "2026-12-02",
+        "basis": "original"
+      }
+    },
+    {
+      "id": "qoc",
+      "retired": true,
+      "file": "qoc.js",
+      "name": "Quests Over Coffee",
+      "version": "1.0.0",
+      "compatVersion": 1,
+      "mode": "coop",
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 15,
+      "desc": "커피 한 잔 마실 시간에 즐기는 1인용 주사위 퀘스트. 퀘스트 5장을 골라 3개의 주사위를 굴리고, 돈·행운·아이템으로 결과를 다듬어 별을 모으세요.",
+      "theme": {
+        "accent": "#e0a53a",
+        "table": "#4a3426",
+        "table2": "#2a1d15",
+        "glyph": "☕"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "c-base",
+            "label": "기본 카드 20장",
+            "w": 360,
+            "h": 504,
+            "max": 20,
+            "hint": "이미지 JSON으로 불러오기. 퀘스트 10·아이템 6·상점 2·플레이어 2 (순서 중요, 20장 모두 필요)"
+          },
+          {
+            "id": "c-sci",
+            "label": "03 Science Shmience 카드 28장",
+            "w": 360,
+            "h": 504,
+            "max": 28,
+            "hint": "퀘스트 11·아이템 6·상점 2·환경 9 (28장 모두 필요)"
+          },
+          {
+            "id": "c-nc",
+            "label": "01 Night Carnival 카드 9장",
+            "w": 360,
+            "h": 504,
+            "max": 9,
+            "hint": "퀘스트 5·아이템 4 (9장 모두 필요)"
+          },
+          {
+            "id": "back",
+            "label": "카드 뒷면 3장",
+            "w": 360,
+            "h": 504,
+            "max": 3,
+            "hint": "선택 사항"
+          }
+        ]
+      },
+      "wide": true,
+      "immersive": true,
+      "bgg": {
+        "id": 367030,
+        "rating": 6.79,
+        "weight": 1.17,
+        "checked": "2026-12-02",
+        "basis": "original"
       }
     }
   ]
