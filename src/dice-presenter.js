@@ -20,12 +20,12 @@ export function createDicePresenter({ctx={},fx=null,surface,height='clamp(155px,
   if(!specs.length){gen++;renderer?.cancel();key=null;wrap?.remove();fallback.style.display='';return false}
   try{
    if(!renderer){canvas=document.createElement('canvas');canvas.style.cssText='display:block;width:100%;height:'+height+';max-width:100%;pointer-events:none';canvas.setAttribute('aria-hidden','true');wrap=document.createElement('div');wrap.className='ba-dice-presenter';wrap.style.cssText='width:100%;min-width:0;box-sizing:border-box;text-align:center';summary=document.createElement('div');summary.style.cssText='font-size:12px;line-height:1.4;font-weight:700;overflow-wrap:anywhere;padding:2px 3px';summary.setAttribute('aria-live','polite');wrap.append(canvas,summary);renderer=new DiceCanvas(canvas,{surface})}
-   fallback.parentNode.insertBefore(wrap,fallback);summary.textContent=label||name+' '+specs.map(s=>s.result).join(' · ');wrap.setAttribute('aria-label',summary.textContent);
+   if(wrap.parentNode!==fallback.parentNode||wrap.nextSibling!==fallback)fallback.parentNode.insertBefore(wrap,fallback);const description=label||name+' '+specs.map(s=>s.result).join(' · ');if(summary.textContent!==description){summary.textContent=description;wrap.setAttribute('aria-label',description)}
    if(nextKey!==key){key=nextKey;const id=++gen;renderer.cancel();const canAnimate=animate&&!ctx.fast&&fx?.on!==false;const old=renderer.world?.dice||[],held=heldIds.map(id=>old.find(d=>d.id===id)).filter(Boolean);const validHeld=held.every(d=>specs.some(s=>s.id===d.id&&d.labels[d.target]===s.result))&&held.length===heldIds.length;
     const restore=()=>{if(closed||id!==gen)return;try{renderer.show(specs)}catch{fail()}};
     if(canAnimate)renderer.roll(specs,{seed:presentationSeed(nextKey),held:validHeld?held:[],onImpact:impact}).then(out=>{if(out.status!=='settled')restore()}).catch(restore).finally(()=>{if(!closed&&id===gen)onSettled()});
     else renderer.show(specs);
-   }else renderer.draw();
+   }else if(!renderer.active)renderer.draw();
    fallback.style.display='none';return true;
   }catch(e){fail();return false}
  }
