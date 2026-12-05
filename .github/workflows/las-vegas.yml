@@ -4,6 +4,8 @@ on:
     paths:
       - 'games/las-vegas*.js'
       - 'tests/las-vegas*'
+      - 'precache.json'
+      - 'core/theme-spec.js'
       - 'data/dialogue/games/las-vegas.json'
       - '.github/workflows/las-vegas.yml'
   workflow_dispatch:
@@ -31,3 +33,20 @@ jobs:
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: python tests/las-vegas.browser.py
+  manifest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify committed precache or emit exact generated candidate
+        run: |
+          if ! node tools/build.mjs --check; then
+            node tools/build.mjs
+            echo 'MANIFEST_CANDIDATE_BEGIN'
+            cat precache.json
+            echo 'MANIFEST_CANDIDATE_END'
+            exit 1
+          fi

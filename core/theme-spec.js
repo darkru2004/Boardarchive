@@ -271,12 +271,12 @@ export const LEGACY_ALIASES=Object.freeze({tactical:'industrial',mystic:'mystery
 export function normalizeThemeId(id){return typeof id==='string'?(Object.hasOwn(THEME_PROFILES,id)?id:Object.hasOwn(LEGACY_ALIASES,id)?LEGACY_ALIASES[id]:null):null}
 export const RECOMMENDED=freezeDeep({
  kingdomino:'classic',splendor:'classic',patchwork:'classic',qwirkle:'classic',
- nothanks:'casino',flip7:'casino',uno:'retro',skyjo:'retro',
+ nothanks:'casino',flip7:'casino','las-vegas':'casino',uno:'retro',skyjo:'retro',
  'exploding-kittens':'casual',sushigo:'casual',lama:'casual','six-nimmt':'casual',
  sealed:'mystery','embalming-girl':'mystery','thirteen-clues':'mystery','the-game':'mystery',
  'project-l':'modern',azul:'modern',qwixx:'modern',
  'flash-point':'industrial','mint-delivery':'industrial',sprawlopolis:'industrial','ticket-to-ride':'industrial',
- onirim:'fantasy','regicide-inferno':'fantasy',bohnanza:'nature','point-salad':'nature',orchard:'nature',grove:'nature',forage:'nature',ohanami:'nature',maquis:'vintage',friday:'vintage'
+ onirim:'fantasy','regicide-inferno':'fantasy',labyrinth:'fantasy',bohnanza:'nature','point-salad':'nature',orchard:'nature',grove:'nature',forage:'nature',ohanami:'nature',maquis:'vintage',friday:'vintage'
 });
 export const AUTO_EXCLUDED=Object.freeze(['loveletter','regicide','qoc','agentdecker']);
 // Geometry is theme-independent. Units px unless stated. Local game layout may override.

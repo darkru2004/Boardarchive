@@ -104,8 +104,9 @@ async function boot() {
     app.achievementDefs = ach.achievements;
     // 개발 중단 게임(retired)은 앱에서 숨긴다. 기록 탭에서만 "개발 중단"으로 남는다. 테스트·점검용으로 localStorage ba_showretired=1이면 다 보인다.
     const showRetired = (() => { try { return localStorage.getItem('ba_showretired') === '1'; } catch { return false; } })();
-    app.allGames = games.games;
-    app.games = showRetired ? games.games : games.games.filter(g => !g.retired);
+    // Permanently withdrawn games are not registered for play. Keep historical metadata for records and regression-only diagnostics.
+    app.allGames = [...games.games, ...(games.archivedGames || [])];
+    app.games = showRetired ? app.allGames : games.games.filter(g => !g.retired);
     app.soundCatalog = sounds; initSounds(app);
     try { await migrateBgm(app.storage); } catch { /* 옛 BGM 이전 실패는 무시(다음 시작에 다시 시도) */ }
     loadScope(app, 'all').catch(() => {});

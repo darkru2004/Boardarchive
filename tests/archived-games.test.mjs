@@ -1,0 +1,11 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {currentIds,readSnapshot,diffIds} from '../tools/permanent-ids.mjs';
+const r=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url),'utf8'));
+const ids=['loveletter','regicide','qoc'];
+assert.deepEqual(r.archivedGames.map(g=>g.id).sort(),[...ids].sort());
+assert(r.archivedGames.every(g=>g.retired===true));
+assert(r.games.every(g=>!ids.includes(g.id)));
+assert.equal(new Set([...r.games,...r.archivedGames].map(g=>g.id)).size,r.games.length+r.archivedGames.length);
+assert.deepEqual(diffIds(readSnapshot(),currentIds()).missing,[]);
+console.log('withdrawn games remain reserved for historical compatibility');

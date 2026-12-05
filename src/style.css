@@ -699,3 +699,10 @@ html.aa-medal-locked .archive-medal[data-medal=locked]{width:48px;height:48px;ba
     display:none !important;
   }
 }
+
+/* Archive stage 9: catalog controls only, no game layout changes. */
+.archive-shell .archive-reset{min-height:38px;flex:0 0 auto}
+.archive-shell .archive-record-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}
+.archive-shell .archive-record-tools input,.archive-shell .archive-record-tools select{min-width:0;max-width:100%;min-height:42px;border:1px solid #46566a;border-radius:8px;padding:8px;background:#223449;color:#f3e7d0;font:13px system-ui,sans-serif}
+.archive-shell .archive-record-tools input{flex:2 1 180px}.archive-shell .archive-record-tools select{flex:1 1 120px}.archive-shell .archive-record-tools small{flex-basis:100%}
+.archive-shell #imageCount{display:block;margin:6px 0}
