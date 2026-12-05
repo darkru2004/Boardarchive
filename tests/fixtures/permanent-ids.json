@@ -38,7 +38,8 @@
   "mint-delivery",
   "qwirkle",
   "ohanami",
-  "labyrinth"
+  "labyrinth",
+  "yahtzee"
  ],
  "characters": [
   "rapi",
@@ -1115,6 +1116,10 @@
    "board-frame": 1,
    "bg-portrait": 1,
    "bg-landscape": 1
+  },
+  "yahtzee": {
+   "bg": 1,
+   "cover": 1
   }
  },
  "text": {
@@ -1212,6 +1217,7 @@
   "mint-delivery": 1,
   "qwirkle": 1,
   "ohanami": 1,
-  "labyrinth": 1
+  "labyrinth": 1,
+  "yahtzee": 1
  }
 }

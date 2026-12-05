@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeRng} from '../core/rng.js';
+import {CATS,score,offers,totals,newGame,isOver,currentSeat,legalMoves,applyMove,result,botChoose,viewFor} from '../games/yahtzee-engine.js';
+import game from '../games/yahtzee.js';
+const init=n=>newGame({players:Array.from({length:n},(_,seat)=>({seat}))});
+test('classic scoring and joker restrictions',()=>{
+ assert.equal(score([5,5,5,5,5],'yahtzee'),50);
+ assert.equal(score([2,2,2,2,2],'house'),0);
+ assert.equal(score([2,2,2,3,3],'house'),25);
+ assert.equal(score([1,2,3,4,4],'small'),30);
+ assert.equal(score([2,3,4,5,6],'large'),40);
+ assert.equal(score([2,2,2,2,6],'three'),14);
+ assert.equal(score([2,2,2,2,6],'four'),14);
+ let s=init(1),p=s.players[0];p.sheet.yahtzee=50;s.rolls=1;s.dice=[5,5,5,5,5];
+ assert.deepEqual(offers(s.dice,p.sheet),[{type:'score',key:'fives',points:25,extra:100}]);
+ assert.throws(()=>applyMove(s,{type:'score',key:'house'},makeRng(1)));
+ p.sheet.fives=15;assert.equal(offers(s.dice,p.sheet).find(x=>x.key==='house').points,25);
+ p.sheet.yahtzee=0;assert.equal(offers(s.dice,p.sheet)[0].extra,0);
+ for(const k of CATS.slice(6))p.sheet[k]=0;
+ assert.ok(offers(s.dice,p.sheet).every(x=>x.points===0&&CATS.indexOf(x.key)<6));
+ for(let i=0;i<6;i++)p.sheet[CATS[i]]=3*(i+1);
+ assert.equal(totals(p).upper,63);assert.equal(totals(p).bonus,35);
+});
+test('held values, max rolls, authoritative score and stale moves',()=>{
+ const s=init(2),rng=makeRng(4);assert.equal(currentSeat(s),0);
+ assert.throws(()=>applyMove(s,{type:'score',key:'chance'},rng));
+ assert.equal(game.remoteMoveOK(s,1,{type:'roll',mask:0,seq:0}),false);
+ assert.equal(game.remoteMoveOK(s,0,{type:'roll',mask:0,seq:0}),true);
+ applyMove(s,{type:'roll',mask:0},rng);const held=s.dice[0];
+ assert.equal(game.remoteMoveOK(s,0,{type:'roll',mask:0,seq:0}),false);
+ applyMove(s,{type:'roll',mask:1},rng);assert.equal(s.dice[0],held);
+ applyMove(s,{type:'roll',mask:1},rng);assert.equal(s.dice[0],held);
+ assert.throws(()=>applyMove(s,{type:'roll',mask:0},rng));
+ const a=legalMoves(s).find(x=>x.type==='score'&&x.key==='chance');
+ applyMove(s,{...a,points:999,extra:999},rng);assert.equal(s.players[0].sheet.chance,a.points);
+ assert.equal(s.players[0].extra,0);assert.equal(currentSeat(s),1);
+ const v=viewFor(s,1);v.players[0].extra=777;assert.equal(s.players[0].extra,0);
+});
+function simulate(n,seed,ai=false){const s=init(n),rng=makeRng(seed);let steps=0;while(!isOver(s)){const legal=legalMoves(s);assert.ok(legal.length);const move=ai?botChoose(s,{skill:8},rng).move:rng.pick(legal);assert.ok(legal.some(x=>JSON.stringify(x)===JSON.stringify(move)));applyMove(s,move,rng);assert.ok(++steps<=n*13*4);assert.deepEqual(JSON.parse(JSON.stringify(s)),s)}assert.equal(s.turn,n*13);assert.ok(s.players.every(p=>CATS.every(k=>Number.isInteger(p.sheet[k]))));assert.equal(result(s).ranking.length,n);return result(s)}
+test('800 seeded legal-play contracts, all seat counts',()=>{for(let n=1;n<=4;n++)for(let i=0;i<200;i++)simulate(n,n*1000+i);assert.deepEqual(simulate(4,77),simulate(4,77))});
+test('AI legal moves and complete matches at all player counts',()=>{for(let n=1;n<=4;n++)simulate(n,42+n,true)});

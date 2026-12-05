@@ -271,7 +271,7 @@ export const LEGACY_ALIASES=Object.freeze({tactical:'industrial',mystic:'mystery
 export function normalizeThemeId(id){return typeof id==='string'?(Object.hasOwn(THEME_PROFILES,id)?id:Object.hasOwn(LEGACY_ALIASES,id)?LEGACY_ALIASES[id]:null):null}
 export const RECOMMENDED=freezeDeep({
  kingdomino:'classic',splendor:'classic',patchwork:'classic',qwirkle:'classic',
- nothanks:'casino',flip7:'casino',uno:'retro',skyjo:'retro',
+ nothanks:'casino',flip7:'casino',yahtzee:'casino',uno:'retro',skyjo:'retro',
  'exploding-kittens':'casual',sushigo:'casual',lama:'casual','six-nimmt':'casual',
  sealed:'mystery','embalming-girl':'mystery','thirteen-clues':'mystery','the-game':'mystery',
  'project-l':'modern',azul:'modern',qwixx:'modern',
