@@ -100,7 +100,7 @@ export function planDiceV4(specs, options={}) {
 export class DiceWorldV4 {
  constructor(specs,options={}){
   this.width=options.width??8.2;this.height=options.height??4.6;
-  this.plan=planDiceV4(specs,{...options,width:this.width,height:this.height});
+  this.plan=options.preparedPlan??planDiceV4(specs,{...options,width:this.width,height:this.height});
   this.duration=this.plan.duration;this.time=0;this.done=false;this.eventIndex=0;
   this.onImpact=options.onImpact??(()=>{});
   const old=new Map((options.held??[]).map(d=>[d.id,d]));
