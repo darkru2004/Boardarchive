@@ -27,4 +27,18 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
+      - name: Package isolated offline preview
+        run: node tools/sealed-puzzle-preview.mjs /tmp/sealed-playtest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SEALED-Puzzle-Lab-playtest
+          path: /tmp/sealed-playtest/SEALED-Puzzle-Lab.html
+          retention-days: 7
       - run: python tests/sealed-puzzle-prototypes.browser.py
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: SEALED-browser-failure
+          path: /tmp/sealed-*.png
+          if-no-files-found: ignore
+          retention-days: 3

@@ -63,7 +63,7 @@ def play(page,id):
     elif id=='p08':
         op(page,'c','rotate',2);verify(page,'317')
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
-    page.reload();page.wait_for_selector('#puzzle option')
+    page.reload();page.wait_for_selector('#puzzle option',state='attached')
     page.locator('#puzzle').select_option(id)
     assert page.locator('#lab').get_attribute('data-solved')=='true'
 try:
@@ -74,7 +74,13 @@ try:
             errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
             page.goto(URL);page.wait_for_selector('#table [data-drag]')
             for i in range(1,9):
-                id='p%02d'%i;play(page,id);print(viewport,id,'PASS',flush=True)
+                id='p%02d'%i;print(viewport,id,'START',flush=True)
+                try:play(page,id)
+                except Exception:
+                    print('STATE',state(page,id),'ERRORS',errors,flush=True)
+                    page.screenshot(path=f'/tmp/sealed-{viewport["width"]}-{id}.png',full_page=True)
+                    raise
+                print(viewport,id,'PASS',flush=True)
             assert page.locator('#progress').inner_text()=='8 / 8 해결'
             assert not errors,errors
             page.close()

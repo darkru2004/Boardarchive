@@ -66,4 +66,14 @@ $('puzzle').replaceChildren(...CATALOG.map((q,i)=>{const o=document.createElemen
 $('puzzle').onchange=()=>start($('puzzle').value);$('reset').onclick=()=>start(p.id,true);
 const gate=createFrameGate(60);function schedule(){if(raf)return;raf=requestAnimationFrame(t=>{raf=0;if(gate(t))table.style.setProperty('--table-height',shell.clientHeight+'px');else schedule();});}const ro=new ResizeObserver(schedule);ro.observe(shell);
 window.addEventListener('pagehide',e=>{if(e.persisted)return;dead=true;epoch++;ro.disconnect();if(raf)cancelAnimationFrame(raf);drag.destroy();clearDetail();clearCards();renderer?.dispose();pool?.dispose();fx.dispose();});
+
+const feedback=$('feedback'),ratingKey=id=>'ba.sealed-puzzle-lab.feedback.v1:'+id;
+const readRating=id=>{try{return JSON.parse(localStorage.getItem(ratingKey(id)))||null;}catch{return null;}};
+$('feedback-open').onclick=()=>{drag.cancel();const r=readRating(p.id);$('feedback-name').textContent=p.title+' · '+(solved?'해결':'미해결');for(const id of ['fun','identity','usability'])$(id).value=r?.[id]??'';$('feedback-note').value=r?.note??'';feedback.showModal();};
+$('feedback-cancel').onclick=()=>feedback.close();
+$('feedback-form').onsubmit=e=>{e.preventDefault();const scores=Object.fromEntries(['fun','identity','usability'].map(id=>[id,Number($(id).value)]));if(!Object.values(scores).every(n=>Number.isInteger(n)&&n>=1&&n<=5))return;
+ const data={id:p.id,title:p.title,...scores,note:$('feedback-note').value.trim(),solved,hints,wrong};
+ try{localStorage.setItem(ratingKey(p.id),JSON.stringify(data));feedback.close();message('평가 저장 완료');}catch{message('평가 저장 실패');}};
+$('feedback-export').onclick=()=>{const data=CATALOG.map(q=>readRating(q.id)).filter(Boolean);const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,ratings:data},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='sealed-puzzle-lab-feedback.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+
 start(CATALOG[0].id);
