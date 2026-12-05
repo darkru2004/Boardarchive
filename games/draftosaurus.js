@@ -5,7 +5,7 @@ import {BoardSpace} from '../core/board-space.js';
 import {BoardDrag} from '../src/board-drag.js';
 import {mountTokenEngine} from '../src/token-engine.js';
 import {createDicePresenter} from '../src/dice-presenter.js';
-export const meta={id:'draftosaurus',name:'드래프토사우루스',version:'0.1.1',players:{min:2,max:5},minutes:15,autosave:{schema:1}};
+export const meta={id:'draftosaurus',name:'드래프토사우루스',version:'0.1.2',players:{min:2,max:5},minutes:15,autosave:{schema:1}};
 export function newGame({players,rng,options={}}){return core.newGame({count:players.length,seed:Math.floor(rng.next()*4294967296),firstSeat:Math.floor(rng.next()*players.length),...options,count:players.length});}
 export const currentSeat=s=>s.pending.findIndex(x=>!x);
 export const isOver=s=>s.phase==='done';
@@ -29,6 +29,19 @@ const SUMMER_MAP={
  river:{poly:[[48,2],[56,2],[57,5],[53,11],[51,18],[51,25],[54,31],[56,37],[53,44],[51,51],[53,57],[55,63],[55,70],[53,77],[54,84],[55,91],[61,98],[46,98],[41,92],[41,83],[43,76],[45,69],[41,63],[42,56],[42,51],[44,44],[46,38],[44,32],[42,25],[43,18],[44,11],[48,5]],body:[41,2,20,96],label:[46,8,7,4]}
 };
 const RIVER_POINTS=[[48,16],[47,22],[47,28],[50,34],[50,40],[48,46],[47,52],[48,58],[50,69],[48,76],[48,83],[49,90]];
+// Winter illustration is separately calibrated; game logic and identifiers are unchanged.
+const WINTER_MAP={
+ alternate:{poly:[[6,14],[15,11],[34,11],[41,15],[44,20],[41,28],[36,32],[13,33],[5,29],[2,22]],body:[8,17,30,12],label:[9,12.5,29,4],rule:[9,29,29,3]},
+ lookout:{poly:[[55,14],[65,11],[86,11],[95,15],[98,21],[96,29],[89,33],[65,33],[56,30],[53,23]],body:[60,17,31,12],label:[60,12.5,31,4],rule:[60,29,31,3]},
+ bridgeL:{poly:[[5,40],[13,37],[34,37],[43,41],[45,45],[41,54],[35,59],[10,60],[3,55],[2,47]],body:[8,43,30,13],label:[8,38,31,4],rule:[8,56,31,3]},
+ bridgeR:{poly:[[57,40],[67,37],[86,37],[95,40],[98,47],[96,56],[89,59],[63,60],[55,56],[53,49]],body:[60,43,31,13],label:[60,38,31,4],rule:[60,56,31,3]},
+ quarantine:{poly:[[4,70],[13,64],[30,64],[38,67],[43,74],[42,82],[37,88],[28,90],[10,89],[3,84],[1,76]],body:[7,70,32,15],label:[7,65,31,4],rule:[8,85.5,30,3]},
+ pyramid:{poly:[[58,68],[67,64],[86,64],[95,68],[98,75],[97,83],[91,89],[67,90],[58,87],[54,81],[54,74]],body:[61,70,31,15],label:[60,65,31,4],rule:[60,85.5,32,3]},
+ river:{poly:[[48,1],[58,1],[60,6],[55,11],[54,18],[52,25],[54,32],[57,37],[54,44],[52,51],[55,57],[58,62],[57,70],[55,77],[55,85],[61,93],[72,98],[28,98],[40,93],[41,85],[43,77],[45,70],[40,64],[40,58],[40,52],[44,45],[46,39],[44,33],[41,29],[42,20],[43,13],[44,6]],body:[41,1,21,97],label:[46,7,8,4]}
+};
+const WINTER_RIVER_POINTS=[[49,15],[49,21],[48,27],[50,34],[50,40],[48,46],[47,52],[48,58],[51,68],[50,75],[49,82],[49,89]];
+const MARINA_MAP={fork:{1:[17,45],2:[43,21],3:[39,75],4:[57,75],5:[75,75],6:[91,75]},straight:{1:[14,50],3:[38,50],4:[63,50],5:[87,50]}};
+const AERIAL_MAP={a:{'m:0:0':[24,79],'m:0:1':[76,79],'m:1:0':[24,46],'m:1:1':[76,46],'m:2:0':[50,15]},b:{'m:0:0':[50,80],'m:1:0':[18,46],'m:1:1':[50,46],'m:1:2':[82,46],'m:2:0':[50,15]}};
 const styleText=`
 .g-drafto{box-sizing:border-box;width:100%;height:var(--draft-h,calc(100dvh - 20px));min-height:0;max-width:1440px;margin:auto;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:5px;padding:5px;background:#173e32;color:#f6eedb;border-radius:10px;overflow:hidden;font:inherit}
 .g-drafto *{box-sizing:border-box}.g-drafto button,.g-drafto select{font:inherit;color:inherit;background:#355647;border:1px solid #819b7e;border-radius:7px;min-height:40px;cursor:pointer}.g-drafto button:disabled{opacity:.42;cursor:default}.g-drafto .d-players{display:grid;grid-template-columns:repeat(var(--d-n),minmax(0,1fr));gap:4px}.g-drafto .d-player{height:54px;position:relative;min-width:0;display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;gap:3px;padding:3px;text-align:left}.g-drafto .d-player[data-active=true]{border:2px solid #f5cb68}.g-drafto .d-av{width:26px;height:26px;overflow:hidden;border-radius:50%}.g-drafto .d-name{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.g-drafto .d-score{font-weight:800;font-size:16px}.g-drafto .d-ready{font-size:10px;line-height:12px}.g-drafto .d-speech{position:absolute;top:100%;left:0;z-index:30;width:128px;background:#fff2d5;color:#243d2e;padding:5px;border-radius:6px;font-size:11px;pointer-events:none;box-shadow:0 2px 8px #0006}.g-drafto .d-info{display:flex;align-items:center;gap:5px;min-height:52px}.g-drafto .d-die{width:66px;flex:none}.g-drafto .d-die-fallback{text-align:center;font-size:15px;font-weight:bold}.g-drafto .d-status{font-size:12px;flex:1;line-height:1.4}.g-drafto .d-zoom{display:flex;gap:3px}.g-drafto .d-zoom button{width:34px;min-height:34px;padding:0;font-size:11px}.g-drafto .d-zoom button[aria-pressed=true]{background:#9a7031}
@@ -51,6 +64,27 @@ const styleText=`
 .g-drafto .d-portrait-outline polygon{fill:none;stroke:transparent;stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .g-drafto .d-portrait-outline polygon[data-legal=true]{stroke:#ffef8e;fill:#fff4ad13;filter:drop-shadow(0 0 2px #ffe878)}
 .g-drafto .d-portrait-outline polygon[data-chosen=true]{stroke:#ffad32;fill:#ffda5a19;stroke-width:3.5}
+.g-drafto[data-board-portrait=true] .d-hand .ba-token{--ba-token-size:43px!important;width:44px!important;height:44px!important}
+.g-drafto[data-board-portrait=true] .d-hand .ba-token-piece{left:50%;top:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 1px #142c20)}
+.g-drafto .d-portrait .d-pyramid{position:absolute;grid-template-rows:repeat(3,minmax(0,1fr));grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+.g-drafto .d-portrait .d-slot{min-height:0!important;background:#eecb8cab;border:1px solid #86633e;color:#392719;font-size:10px;box-shadow:0 1px 2px #17160e66}
+.g-drafto .d-portrait .d-slot .ba-token{--ba-token-size:28px!important;width:28px!important;height:28px!important;left:50%;top:50%;transform:translate(-50%,-50%)}
+.g-drafto .d-portrait .d-slot .ba-token-piece{left:50%;top:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 1px #263a2c88)}
+.g-drafto .d-exp.d-illustrated{position:relative;display:block;min-height:0;aspect-ratio:var(--d-map-ratio);background-size:100% 100%;overflow:hidden;border-radius:8px;isolation:isolate}
+.g-drafto .d-exp.d-illustrated .d-map-links{display:none}
+.g-drafto .d-exp.d-illustrated .d-pen{position:absolute;display:block;min-height:0;padding:0;border:0!important;background:none!important;box-shadow:none!important;outline:none!important;overflow:visible;z-index:1}
+.g-drafto .d-exp.d-illustrated .d-pen[data-legal=true]{outline:2px solid #fff6a4!important;outline-offset:-2px;border-radius:42%;filter:drop-shadow(0 0 2px #e9de6f)}
+.g-drafto .d-exp.d-illustrated .d-pen[data-chosen=true]{outline:3px solid #ffae39!important;outline-offset:-2px;border-radius:42%}
+.g-drafto .d-exp.d-illustrated .d-label,.g-drafto .d-exp.d-illustrated .d-require{position:absolute;left:0;right:0;height:23%;min-height:0;padding:0 1px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;font-size:9px;font-weight:800;color:#352715;border:1px solid #976a36;border-radius:5px;background:linear-gradient(#ffe5ac,#edc17f);box-shadow:0 1px 2px #35271e88;white-space:normal;overflow-wrap:anywhere}
+.g-drafto .d-exp.d-illustrated .d-label{top:0}.g-drafto .d-exp.d-illustrated .d-require{bottom:0;font-size:8px;pointer-events:none}
+.g-drafto .d-exp.d-illustrated .d-pieces{position:absolute;inset:24% 0 2%;display:flex;align-items:center;justify-content:center;align-content:center;gap:0}
+.g-drafto .d-marina.d-illustrated .d-pieces{inset:24% 0 24%}
+.g-drafto .d-exp.d-illustrated .ba-token{--ba-token-size:30px!important;width:30px!important;height:30px!important;flex:0 0 30px!important}
+.g-drafto .d-marina.d-illustrated .ba-token{--ba-token-size:24px!important;width:24px!important;height:24px!important;flex:0 0 24px!important}
+.g-drafto .d-marina.d-illustrated .d-pieces[data-dense=true] .ba-token{--ba-token-size:16px!important;width:16px!important;height:16px!important;flex-basis:16px!important}
+.g-drafto .d-exp.d-illustrated .ba-token-piece{left:50%;top:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 1px #132919aa)}
+.g-drafto .d-map-nav{position:absolute;z-index:20;top:4px;left:50%;transform:translateX(-50%);display:flex;gap:3px;padding:3px;border-radius:8px;background:#173d31d9;box-shadow:0 1px 5px #0007;white-space:nowrap}
+.g-drafto .d-map-nav button{min-height:28px;padding:0 7px;font-size:10px}.g-drafto .d-map-nav button[aria-pressed=true]{background:#b18743;color:#1f2d1d}
 body.immersive .g-drafto .d-players{padding-right:40px}
 @media (orientation:landscape) and (max-height:650px){.g-drafto{grid-template-columns:minmax(0,1fr) minmax(270px,36%);grid-template-rows:auto auto auto minmax(0,1fr)}.g-drafto .d-players{grid-column:1/3;grid-row:1}.g-drafto .d-board{grid-column:1;grid-row:2/5}.g-drafto .d-info{grid-column:2;grid-row:2}.g-drafto .d-hand{grid-column:2;grid-row:3;grid-template-columns:repeat(4,minmax(0,1fr))}.g-drafto .d-actions{grid-column:2;grid-row:4;align-self:start}}
 @media(min-width:900px){.g-drafto .d-player{height:64px;grid-template-columns:38px minmax(0,1fr)}.g-drafto .d-av{width:38px;height:38px}.g-drafto .d-name{font-size:13px}.g-drafto .d-score{font-size:20px}}
@@ -72,7 +106,7 @@ export function mount(container,ctx){
  if(!ctx.resumeState){setup=el('div','d-setup',root);el('strong','',setup,'공룡원 선택');const side=selectField(setup,'보드',[['summer','여름'],['winter','겨울'],['series','여름·겨울 연전']]);const exp=selectField(setup,'확장',[['none','본판'],['marina','마리나 (개발판)'],['aerial','에어리얼 (개발판)'],['both','양쪽 확장 (개발판)']]);const ms=selectField(setup,'마리나 보드',[['fork','분기형'],['straight','직선형']]);const as=selectField(setup,'에어리얼 보드',[['a','기본 산악'],['b','분기 산악']]);const updateOptions=()=>{const series=side.value==='series';if(series)exp.value='none';exp.disabled=series;ms.parentElement.hidden=!['marina','both'].includes(exp.value);as.parentElement.hidden=!['aerial','both'].includes(exp.value)};exp.addEventListener('change',updateOptions);side.addEventListener('change',updateOptions);updateOptions();const level=selectField(setup,'AI',[['normal','보통'],['easy','쉬움'],['hard','어려움'],['expert','전문가 (휴리스틱)']]);el('p','',setup,'확장판은 원작 보드별 종 배정 및 세부 판정 검증 중인 개발 모드입니다.');btn(setup,'시작',()=>{const v=exp.value;s=newGame({players,rng:ctx.rng,options:{side:side.value==='series'?'summer':side.value,series:side.value==='series',marina:v==='marina'||v==='both',aerial:v==='aerial'||v==='both',marinaSide:ms.value,aerialSide:as.value}});s.difficulty=level.value;setup.remove();start()});}
  else{s=JSON.parse(JSON.stringify(ctx.resumeState));start()}
  function start(){
-  seasonSide=s.mode.side;root.dataset.summerPortrait='false';
+  seasonSide=s.mode.side;root.dataset.summerPortrait='false';root.dataset.boardPortrait='false';
   root.style.setProperty('--d-n',s.n);fx=ctx.fx?.scope?.(root);
   const bar=el('div','d-players',root);
   for(let i=0;i<s.n;i++){let p=players[i],h=btn(bar,'',()=>{shown=shown===i?me:i;paint()},'d-player'),av=el('span','d-av',h),avatar=ctx.avatar?.(i,30);if(avatar?.nodeType)av.append(avatar);else av.textContent=i===me?'나':'AI';let info=el('div','',h),n=el('div','d-name',info,p?.name||('플레이어 '+(i+1))),sc=el('div','d-score',info),ready=el('div','d-ready',info);heads.push({h,sc,ready})}
@@ -86,19 +120,19 @@ export function mount(container,ctx){
    if(key==='pyramid'){body.className='d-pyramid';for(let j=0;j<6;j++){const z=btn(body,String(j<3?2:j<5?4:7),()=>stageTarget(key,j),'d-slot');z.dataset.drop=key;z.dataset.slot=String(j);z.style.minHeight='0';z.style.gridRow=j<3?'3':j<5?'2':'1';const c=j<3?j*2+1:j<5?(j-3)*2+2:3;z.style.gridColumn=c+'/span 2';anchors.set(key+':'+j,z)}}
   });
   createArea(base,'river','강','').a.classList.add('d-river');
-  let portrait=false;const outlines=new Map();
+  let portrait=false;const outlines=new Map(),boardMap=seasonSide==='winter'?WINTER_MAP:SUMMER_MAP,riverPoints=seasonSide==='winter'?WINTER_RIVER_POINTS:RIVER_POINTS;
   const setRect=(node,rect,box)=>{if(!node||!rect)return;const [x,y,w,h]=rect,[bx,by,bw,bh]=box;Object.assign(node.style,{left:(x-bx)/bw*100+'%',top:(y-by)/bh*100+'%',width:w/bw*100+'%',height:h/bh*100+'%'})};
   function riverLayout(){
    if(!portrait)return;
-   for(const [key,shape] of Object.entries(SUMMER_MAP)){const b=anchors.get(key);if(!b)continue;const pieces=[...b.querySelectorAll(':scope > .ba-token')];b.dataset.dense=String(pieces.length>6);
-    if(key==='river')pieces.forEach((n,i)=>{const [x,y]=RIVER_POINTS[i%RIVER_POINTS.length];n.style.left=(x-shape.body[0])/shape.body[2]*100+'%';n.style.top=(y-shape.body[1])/shape.body[3]*100+'%'});
+   for(const [key,shape] of Object.entries(boardMap)){const b=anchors.get(key);if(!b)continue;const pieces=[...b.querySelectorAll(':scope > .ba-token')];b.dataset.dense=String(pieces.length>6);
+    if(key==='river')pieces.forEach((n,i)=>{const [x,y]=riverPoints[i%riverPoints.length];n.style.left=(x-shape.body[0])/shape.body[2]*100+'%';n.style.top=(y-shape.body[1])/shape.body[3]*100+'%'});
    }
   }
   function enablePortrait(){
-   if(portrait||dead||!base.isConnected||s.mode.side!=='summer')return;
-   portrait=true;root.dataset.summerPortrait='true';base.classList.add('d-portrait');world.classList.add('d-portrait-world');
+   if(portrait||dead||!base.isConnected||s.mode.side!==seasonSide)return;
+   portrait=true;root.dataset.boardPortrait='true';root.dataset.summerPortrait=String(seasonSide==='summer');base.classList.add('d-portrait');world.classList.add('d-portrait-world');
    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');svg.classList.add('d-portrait-outline');
-   for(const [key,shape] of Object.entries(SUMMER_MAP)){
+   for(const [key,shape] of Object.entries(boardMap)){
     const a=areas.get(key),p=shape.poly,xs=p.map(x=>x[0]),ys=p.map(x=>x[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y,box=[x,y,w,h];
     Object.assign(a.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%',gridColumn:'auto',gridRow:'auto',clipPath:'polygon('+p.map(([px,py])=>(px-x)/w*100+'% '+(py-y)/h*100+'%').join(',')+')'});
     setRect(a.querySelector('.d-label'),shape.label,box);setRect(a.querySelector('.d-rule'),shape.rule,box);setRect(anchors.get(key),shape.body,box);
@@ -107,13 +141,32 @@ export function mount(container,ctx){
    base.append(svg);updateCamera();riverLayout();selection();
   }
   if(s.mode.marina){const m=el('div','d-exp d-marina',world);m.dataset.side=s.mode.marinaSide;applyArt(m,'marina-'+s.mode.marinaSide);for(let i of [...new Set(core.marinaEdgesFor(s,shown).map(e=>e[1]))]){const req=core.marinaEdgesFor(s,shown).find(e=>e[1]===i);const a=createArea(m,'marine:'+i,'수로 '+core.marineScore(s.mode.marinaSide,i)+'점','');a.a.removeAttribute('data-drop');a.a.dataset.from=String(req[0]);a.a.title='필요: '+[req[2]].flat().map(t=>core.names[core.types.indexOf(t)]).join(' 또는 ');el('small','d-require',a.a,[req[2]].flat().map(shortName).join('/'));const pos=s.mode.marinaSide==='fork'?({1:[1,1],2:[2,1],3:[2,2],4:[3,2],5:[4,2],6:[5,2]}[i]):({1:[1,1],3:[2,1],4:[3,1],5:[4,1]}[i]);if(pos){a.a.style.gridColumn=String(pos[0]);a.a.style.gridRow=String(pos[1]);}}const pos=s.mode.marinaSide==='fork'?{1:[1,1],2:[2,1],3:[2,2],4:[3,2],5:[4,2],6:[5,2]}:{1:[1,1],3:[2,1],4:[3,1],5:[4,1]};drawLinks(m,pos,core.marinaEdgesFor(s,shown),s.mode.marinaSide==='fork'?5:4,s.mode.marinaSide==='fork'?2:1)}
+  // New expansion illustrations use their own dimensions. Legacy assets retain the previous grid.
+  const expansionPanels={base,marina:world.querySelector('.d-marina'),aerial:world.querySelector('.d-aviary')};
+  let focusArea=(s.mode.marina||s.mode.aerial)?'base':'all',nav=null,navButtons=[];
+  function updateNav(){for(const [id,b] of navButtons)b.setAttribute('aria-pressed',String(id===focusArea))}
+  function focusMap(id){focusArea=id;const node=expansionPanels[id];if(node)camera.focusRect({x:node.offsetLeft,y:node.offsetTop,width:node.offsetWidth,height:node.offsetHeight},id==='base'?5:14);else camera.reset();position();updateNav()}
+  function enableExpansion(kind,panel,coords,ratio){
+   if(dead||!panel?.isConnected)return;
+   panel.classList.add('d-illustrated');panel.style.setProperty('--d-map-ratio',ratio);
+   for(const [raw,[x,y]] of Object.entries(coords)){
+    const key=kind==='marina'?'marine:'+raw:raw,a=areas.get(key);if(!a)continue;
+    const w=kind==='marina'?(s.mode.marinaSide==='fork'?14.5:21):(s.mode.aerialSide==='b'?20:24);
+    const h=kind==='marina'?(s.mode.marinaSide==='fork'?27:57):26;
+    Object.assign(a.style,{left:(x-w/2)+'%',top:(y-h/2)+'%',width:w+'%',height:h+'%',gridColumn:'auto',gridRow:'auto'});
+    if(kind==='marina'){const l=a.querySelector('.d-label');l.textContent=core.marineScore(s.mode.marinaSide,Number(raw))+'점';}
+   }
+   updateCamera();
+  }
+  function layoutExpansionTokens(){if(!expansionPanels.marina?.classList.contains('d-illustrated'))return;for(const [key,body] of anchors){if(key.startsWith('marine:'))body.dataset.dense=String(body.querySelectorAll(':scope > .ba-token').length>2)}}
   const hand=el('div','d-hand',root);const maxHand=s.n===2&&s.mode.marina?8:s.mode.marina?7:6;hand.style.setProperty('--d-hand-count',String(maxHand));for(let i=0;i<maxHand;i++){let h=el('div','d-hand-slot',hand);handSlots.push(h);anchors.set('hand:'+i,h)}
   const actions=el('div','d-actions',root),variants=el('select','',actions);variants.setAttribute('aria-label','배치 세부 선택');variants.addEventListener('change',()=>{choice=Number(variants.value);confirm.disabled=!available()[choice]});
   const reset=btn(actions,'취소',()=>{selected=null;target=null;choice=null;selection()},'d-reset'),confirm=btn(actions,'확정',()=>commit(),'d-confirm');
   const wHeight=()=>Math.max(1,world.offsetHeight);camera=BoardSpace.createCamera({width:360,height:wHeight(),viewportWidth:Math.max(1,board.clientWidth),viewportHeight:Math.max(1,board.clientHeight),padding:3,maxZoom:2.5});
   const position=()=>{const o=camera.worldToScreen(0,0),k=camera.snapshot().scale;world.style.transform='translate('+o.x+'px,'+o.y+'px) scale('+k+')'};
-  const updateCamera=()=>{camera.setBounds({x:0,y:0,width:360,height:wHeight()},{preserveScale:false});camera.resize(Math.max(1,board.clientWidth),Math.max(1,board.clientHeight));camera.reset();position()};
-  ro=new ResizeObserver(updateCamera);ro.observe(board);updateCamera();btn(zoom,'+',()=>{camera.zoomAt(camera.snapshot().zoom*1.25);position()});btn(zoom,'−',()=>{camera.zoomAt(camera.snapshot().zoom/1.25);position()});btn(zoom,'전체',()=>{camera.reset();position()});
+  const updateCamera=()=>{camera.setBounds({x:0,y:0,width:360,height:wHeight()},{preserveScale:false});camera.resize(Math.max(1,board.clientWidth),Math.max(1,board.clientHeight));if(focusArea==='all')camera.reset();else{const node=expansionPanels[focusArea];if(node)camera.focusRect({x:node.offsetLeft,y:node.offsetTop,width:node.offsetWidth,height:node.offsetHeight},5);else camera.reset()}position();updateNav()};
+  ro=new ResizeObserver(updateCamera);ro.observe(board);updateCamera();btn(zoom,'+',()=>{camera.zoomAt(camera.snapshot().zoom*1.25);position()});btn(zoom,'−',()=>{camera.zoomAt(camera.snapshot().zoom/1.25);position()});btn(zoom,'전체',()=>focusMap('all'));
+  if(s.mode.marina||s.mode.aerial){nav=el('div','d-map-nav',board);for(const [id,label] of [['base','공룡원'],['marina','수로'],['aerial','산악'],['all','전체']])if(id==='all'||expansionPanels[id])navButtons.push([id,btn(nav,label,()=>focusMap(id))]);updateNav()}
   // Gesture capture is limited to the background, avoiding competition with pen buttons.
   const pan=btn(zoom,'이동',()=>{panMode=!panMode;pan.setAttribute('aria-pressed',String(panMode));pan.textContent=panMode?'배치':'이동';selection()});gestures=BoardSpace.bindGestures(board,camera,{enabled:()=>panMode&&!drag?.dragging,onChange:position});
   const mountToken=ctx.tokens?.mount||((n,o)=>mountTokenEngine(n,o));
@@ -139,7 +192,7 @@ export function mount(container,ctx){
    for(let i=0;i<s.n;i++){const h=heads[i];h.h.dataset.active=String(shown===i);if(ctx.numberMotion?.bind)ctx.numberMotion.bind(h.sc,'draft-score-'+seasonSide+'-'+i,view.scores[i].total,{tier:i===me?'hero':'standard',popup:false,size:16});else h.sc.textContent=String(view.scores[i].total);h.ready.textContent=view.ready[i]?'확정':i===view.roller?'주사위':'선택 중'}
    const p=view.parks[shown];if(s.mode.aerial){for(const [k,node] of areas){if(!k.startsWith('m:'))continue;const [,r,c]=k.split(':'),ef=core.effect(s,k,shown);if(ef==='egg0'||ef==='egg1'){const egg=p.eggs[Number(ef.slice(-1))];node.querySelector('.d-label').textContent='산 '+(Number(r)+1)+' · '+(egg?.startsWith('species:')?'알 '+core.names[core.types.indexOf(egg.slice(8))]:egg?'알 '+nameOf(egg):'부화 완료')}else node.querySelector('.d-label').textContent='산 '+(Number(r)+1)+' · '+effectLabel(ef)}}
    if(s.mode.marina)for(const [from,to,req] of core.marinaEdgesFor(s,shown)){const a=areas.get('marine:'+to);if(a){a.title='필요: '+[req].flat().map(t=>core.names[core.types.indexOf(t)]).join(' 또는 ');a.querySelector('.d-require').textContent=[req].flat().map(shortName).join('/');}}
-   token.setView(tokenSnapshot(view,me,shown,++rev,interactive()),{animate:changed&&shown===me});riverLayout();
+   token.setView(tokenSnapshot(view,me,shown,++rev,interactive()),{animate:changed&&shown===me});riverLayout();layoutExpansionTokens();
    const fi=core.faces.indexOf(s.die);fallback.textContent=core.faceNames[fi];dice.attach(fallback,diceSpec(view),{key:'draft-'+s.turn,animate:changed&&s.phase==='draft',label:core.faceNames[fi]});
    status.textContent=(s.series?(s.mode.side==='summer'?'연전 · 여름 / ':'연전 · 겨울 / '):'')+(s.phase==='done'?'최종 정산':s.phase==='quarantine'?'격리 공룡을 이동하세요':'라운드 '+(s.round+1)+' · '+(s.step+1)+'번째 배치 · '+(shown!==me?'상대 공룡원':s.pending[me]?'다른 플레이어 선택 대기':(me===s.roller||s.parks[me].free)?'이번 턴 주사위 제한 없음':core.faceNames[fi]+' 제한'));
    if(changed){try{fx?.sfx?.('chip')}catch{}const event=view.events.filter(e=>e.seat!==me).sort((a,b)=>Number(!!(b.hatch||b.moves||b.pair))-Number(!!(a.hatch||a.moves||a.pair)))[0];if(event){const eventKey=event.hatch?'draft-hatch':event.moves>0?'draft-marine':event.area==='river'?'draft-river':event.pair?'draft-pair':'draft-place';announce(event.seat,eventKey,'draft:'+s.turn+':'+event.seat)}}
@@ -150,7 +203,10 @@ export function mount(container,ctx){
   function schedule(){clearTimeout(timer);if(dead)return;if(isOver(s)){if(!finished){finished=true;const end=core.result(s),speaker=end.winners.find(i=>i!==me),said=speaker!==undefined&&announce(speaker,'draft-finish','draft:finish:'+s.turn);finishTimer=setTimeout(()=>{if(!dead)ctx.finish?.(result(s))},ctx.delay?.(said?2200:850)??(said?2200:850))}return}const turn=s.turn;timer=setTimeout(()=>{if(dead||s.turn!==turn)return;for(let i=0;i<s.n;i++){if(i===me&&players[i]?.human||s.pending[i])continue;const v=core.viewFor(s,i),a=ai.choose(v,i,s.difficulty||'normal',players[i]?.traits||{});if(a)core.submit(s,i,a,turn);if(s.turn!==turn)break}paint();save();if(s.turn!==turn)schedule()},ctx.delay?.(420)??420)}
   paint=render;paint();save();schedule();
   // Portrait-aware: old 1:1 images and missing art keep the original grid fallback.
-  if(s.mode.side==='summer'&&artUrl('board-summer')){const im=new Image();im.onload=()=>{if(im.naturalWidth>100&&im.naturalHeight/im.naturalWidth>1.42&&im.naturalHeight/im.naturalWidth<1.58)enablePortrait()};im.src=artUrl('board-summer');}
+  const checkArt=(id,ratio,fn)=>{const url=artUrl(id);if(!url)return;const im=new Image();im.onload=()=>{if(im.naturalWidth>100&&Math.abs(im.naturalWidth/im.naturalHeight-ratio)<.045)fn()};im.src=url};
+  checkArt('board-'+seasonSide,2/3,enablePortrait);
+  if(s.mode.marina){const f=s.mode.marinaSide==='fork';checkArt('marina-'+s.mode.marinaSide,f?1200/720:1200/420,()=>enableExpansion('marina',expansionPanels.marina,MARINA_MAP[s.mode.marinaSide],f?'1200/720':'1200/420'))}
+  if(s.mode.aerial)checkArt('aerial-'+s.mode.aerialSide,1200/800,()=>enableExpansion('aerial',expansionPanels.aerial,AERIAL_MAP[s.mode.aerialSide],'1200/800'));
  }
  function paint(){}
  function clearSeason(){clearTimeout(timer);clearTimeout(speechTimer);clearTimeout(finishTimer);ro?.disconnect();gestures?.destroy();drag?.destroy();token?.destroy();dice?.destroy();fx?.cancel?.();}
