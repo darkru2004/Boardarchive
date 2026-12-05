@@ -1233,7 +1233,7 @@ ${PC_CSS}
 // Mobile UI Reset stage 3: native portrait layout only.
 const MOBILE_SPLENDOR_CSS = `
 @media(max-width:700px) and (orientation:portrait){
-.g-splendor.g-splendor{--cw:min(calc(25cqw - 5px),max(48px,calc((100dvh - 315px)/4.2)),112px)!important;display:flex;flex-direction:column;gap:4px;padding:4px;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:visible}
+.g-splendor.g-splendor{--cw:min(calc(25cqw - 5px),max(48px,calc((100dvh - 440px)/4.8)),112px)!important;display:flex;flex-direction:column;gap:3px;padding:4px;min-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:visible}
 .g-splendor.g-splendor :is(.sp-l,.sp-c,.sp-r){display:contents}
 .g-splendor.g-splendor .sp-top{padding-right:43px;min-height:34px;margin:0}
 .g-splendor.g-splendor :is(.sp-opps,.sp-nobles,.sp-board,.sp-bank,.sp-dock){margin:0;gap:3px;min-width:0}
