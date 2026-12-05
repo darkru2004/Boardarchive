@@ -7,7 +7,7 @@ with sync_playwright() as p:
         ctx.route(re.compile(r'https://fonts\\.(googleapis|gstatic)\\.com/.*'),lambda r:r.fulfill(status=200,body='',content_type='text/css'))
         page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto('http://127.0.0.1:8000/?fast=1')
-        page.locator('.gcard[data-id='+game+']').first.click()
+        page.locator(f'.gcard[data-id="{game}"]').first.click()
         if page.locator('#setup button[data-n="2"]').count():page.locator('#setup button[data-n="2"]').click()
         page.locator('#btnStart').click()
         page.locator('.g-duel').wait_for()
