@@ -69,10 +69,18 @@ try:
         page=context.new_page()
         page.goto(f'http://127.0.0.1:{PORT}/')
         page.evaluate("localStorage.setItem('ba_fx','1')")
+        page.wait_for_function("window.__ba && window.__ba.storage")
+        page.evaluate("""async()=>{const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');g.fillStyle='#345b39';g.fillRect(0,0,16,16);const dataUrl=c.toDataURL();for(const id of ['cup-upright','cup-pour','yahtzee-emblem','yahtzee-burst','tray-felt','score-paper','bg','cover'])await window.__ba.storage.put('portraits','art:yahtzee:'+id+':01',{dataUrl,updatedAt:new Date().toISOString()})}""")
+        page.reload()
+        page.wait_for_function("window.__ba && window.__ba.storage")
         page.locator('.gcard[data-id=yahtzee]').first.click()
         page.locator('#setup button[data-n="1"]').click()
         page.locator('#btnStart').click()
+        page.locator('.yz-cup').wait_for()
+        assert page.locator('.yz-cup-pour').count()==1
+        assert page.locator('.yz-sheet').evaluate("el=>getComputedStyle(el).backgroundImage.includes('data:image/png')")
         page.locator('.yz-roll').click()
+        assert page.locator('.yz-tray.yz-cup-playing').count()==1
         page.wait_for_function("document.querySelector('.yz-tray').dataset.rolling==='true'",timeout=1000)
         page.wait_for_function("document.querySelector('.yz-physics').dataset.dicePlanner==='worker'",timeout=1500)
         page.wait_for_timeout(100)
