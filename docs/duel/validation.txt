@@ -1,0 +1,21 @@
+PASS seven: 23/23/20 + 7 guilds
+PASS seven: unique component IDs
+PASS seven: 17 chains, existing earlier-stage source
+PASS seven: all 6 science symbols appear twice
+PASS seven: 12 wonders and 10 progress tokens
+PASS seven: positive resource amounts, valid currencies and effect arrays
+PASS layout 1: 20 unique slots; 12 up; graph fully removable
+PASS layout 2: 20 unique slots; 12 up; graph fully removable
+PASS layout 3: 20 unique slots; 12 up; graph fully removable
+PASS middle: 7 unique landmarks, 18 unique tokens, 3 per race
+PASS middle: all 69 card records and seven landmark costs populated
+PASS middle: original component review still gates release
+PASS middle: all costs have legal skills and nonnegative coins
+PASS middle: 17 distinct chain links from earlier chapters
+PASS middle: all six races appear exactly twice
+PASS middle: chapter color distributions
+PASS middle: two flexible skill cards and valid skill output
+PASS middle: all red deployments choose one of two distinct valid regions
+PASS middle: ring positions and published setup constants
+PASS middle: graph edges valid and connected
+20 structural tests passed; NOT a full rules-engine or authenticity test.
