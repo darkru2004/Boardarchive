@@ -30,7 +30,7 @@ export function mount(container,ctx){
  const note=(b,back=false)=>{const h=renderer.render(back?{id:b.id,face:'back',backKey:'wallet'}:{id:b.id,face:'front',definitionId:'note-'+b.value/10000});handles.push(h);h.element.classList.add('lv-note');h.element.dataset.bill=b.id;return h.element};
  const play=(id,args)=>{try{return Promise.resolve(fx?.play?.(id,args)).catch(()=>{});}catch{return Promise.resolve();}};
  const record=t=>{log.push(t);if(log.length>120)log.shift()};
- function speak(i,key,text){const p=ctx.players[i];if(!p||p.human||p.remote)return;const eventId='lv:'+s.serial+':'+i+':'+key;const line=ctx.dialogue?.say?.(i,'las-vegas.'+key,{eventId,fallback:key})||text;if(!line)return;record(name(i)+': '+line);overlaySeat=i;speech=line;paintSpeech();clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';overlaySeat=null;paintSpeech();},ctx.readMs?.(line)??3500);}
+ function speak(i,key,text){const p=ctx.players[i];if(!p||p.human||p.remote)return;const eventId='lv:'+s.serial+':'+i+':'+key;const line=ctx.dialogue?.say?.(i,key,{eventId,fallback:key})??(!ctx.dialogue?.say?text:null);if(!line)return;record(name(i)+': '+line);overlaySeat=i;speech=line;paintSpeech();clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';overlaySeat=null;paintSpeech();},ctx.readMs?.(line)??3500);}
  function paintSpeech(){const a=root.querySelector('.lv-speech');if(a){a.textContent=speech?name(overlaySeat)+': '+speech:'';a.hidden=!speech;}}
  function fit(){if(dead)return;const v=window.visualViewport;root.style.setProperty('--lv-h',Math.max(280,Math.floor((v?v.height+v.offsetTop:innerHeight)-root.getBoundingClientRect().top))+'px');}
  function clear(){handles.forEach(h=>h.dispose());handles=[];body.replaceChildren();}
@@ -53,7 +53,7 @@ export function mount(container,ctx){
  const key='lv:'+s.serial;const fresh=animate&&key!==shownRoll&&specs.length>0;shownRoll=key;
  const attached=dice.attach(fallback,specs,{key,animate:fresh,label:roll.map(d=>(d.big?'대형 ':'')+d.face).join(' · '),onSettled:()=>{if(!dead){busy=false;render();schedule();}}});
  if(fresh&&attached&&dice.active)busy=true;
- root.querySelectorAll('.lv-casino,.lv-choices button,.lv-actions button').forEach(b=>{if(busy)b.disabled=true});
+ root.querySelectorAll('.lv-top button,.lv-casino,.lv-choices button,.lv-actions button').forEach(b=>{if(busy)b.disabled=true});
  }
  function save(){ctx.autosave?.(clone(s));}
  function schedule(){clearTimeout(timer);if(dead||busy||paused||help||!s||isOver(s)||s.phase==='review'||s.seat===human)return;timer=setTimeout(()=>{if(!dead&&!busy&&!paused&&!help){const p=ctx.players[s.seat];act(botChoose(s,p?.traits,ctx.rng).move,true);}},ctx.fast?5:550);}
