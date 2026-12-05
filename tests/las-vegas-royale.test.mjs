@@ -158,3 +158,24 @@ test('random special: all 16 faces, unique physical tile pairs and monetary cons
  }assert.equal(s.bankIssues.length,0);games++;changes+=s.changeLedger?.length??0;
  }assert.equal(coverage.size,16);console.log('random special digital games:',games,'tile combinations:',combos.size,'digital exchanges:',changes,'bank issues:',issues);
 });
+
+test('Bad Luck cash-first exact change preserves chips and official final piece-count tiebreak',()=>{
+ const rng=makeRng(4),s=R.newGame({players:players(2),options:{specialTiles:['C2','A2','D1'],bankChange:'digital'},rng});
+ s.wallets[0]=[{id:'a',value:30000},{id:'b',value:30000}];s.chips[0]=2;
+ s.wallets[1]=[{id:'c',value:30000}];s.chips[1]=0;
+ s.bank=[{id:'bank-50',value:50000},{id:'bank-70',value:70000}];s.casinos[0].counts[1]=1;
+ settleTiles(s);
+ assert.equal(s.chips[0],2);assert.equal(s.wallets[0].reduce((v,b)=>v+b.value,0),10000);
+ assert.equal(s.wallets[0].length,1);assert.equal(s.bankIssues.length,0);
+ const ranking=R.result(s).ranking;
+ assert.equal(ranking[0].seat,0);assert.equal(ranking[0].score,30000);
+ assert.equal(ranking[0].notes,3);assert.equal(ranking[0].moneyCards,1);assert.equal(ranking[0].chips,2);
+ assert.equal(ranking[1].score,30000);assert.equal(ranking[1].notes,1);
+ assert.equal(R.viewFor(s,1).changeLedger,undefined);
+});
+test('Bad Luck penalties happen before Black Box choice and exactly once',()=>{
+ const {s}=pilot(['C2','G1','A2']);s.wallets[0]=[{id:'pay-a',value:50000},{id:'pay-b',value:50000}];s.wallets[1]=[{id:'pay-c',value:50000}];s.casinos[0].counts[2]=1;s.casinos[1].counts[0]=2;
+ beginPayoutTiles(s,makeRng(2));
+ assert.equal(s.pendingTile.step,'box-split');assert.equal(s.wallets[0].length,1);assert.equal(s.wallets[1].length,0);
+ settleTiles(s);assert.equal(s.wallets[0].length,1);assert.equal(s.wallets[1].length,0);
+});
