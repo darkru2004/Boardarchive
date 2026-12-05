@@ -62,7 +62,7 @@ function firstWinner(counts){const eligible=counts.map((v,i)=>({v,i})).filter(x=
 export function initTiles(s){
  const n=s.players.length;
  s.tiles=s.specialTiles.map((id,i)=>({id,face:i+1,jackpot:30000,highFiveOwner:null,clusters:[1,1,2,2,3],bar:Array.from({length:n},()=>[]),side:Array.from({length:n},()=>[]),powerOwner:null,usedSlots:[],nice:Array(6).fill(null),park:null,closed:null,track:0}));
- s.bonusAwards=[];s.bankIssues??=[];s.pendingTile=null;s.prePayoutDone=false;s.boxDone=false;s.activationContext=null;
+ s.bonusAwards=[];s.bankIssues??=[];s.pendingTile=null;s.prePayoutDone=false;s.penaltiesDone=false;s.boxDone=false;s.activationContext=null;
  const h=s.tiles.find(t=>t.id==='F2');if(h)for(const c of s.casinos){const count=c.face<=3?1:2;for(let j=0;j<count;j++){c.counts[n+1]++;c.pieces[n+1].push({face:c.face,gray:true});}}
 }
 export function activateTile(s,face,seat,before,rng){
@@ -231,10 +231,13 @@ export function applyTile(s,m,rng){
 }
 export function beginPayoutTiles(s,rng){
  if(!s.prePayoutDone){s.prePayoutDone=true;const t=s.tiles.find(x=>x.id==='B1');if(t){const win=firstWinner(s.casinos[t.face-1].counts);if(win!==null&&win<s.players.length){choice(s,t,win,'prime',{dice:two(rng)});return;}}}
+ settlePenalties(s);
  if(!s.boxDone){s.boxDone=true;const t=s.tiles.find(x=>x.id==='G1');if(t){const winner=firstWinner(s.casinos[t.face-1].counts);if(winner!==null&&winner<s.players.length)choice(s,t,(winner+1)%s.players.length,'box-split',{winner});}}
 }
+function settlePenalties(s){if(s.penaltiesDone)return;s.penaltiesDone=true;
+ for(const t of s.tiles.filter(t=>t.id==='C2')){const counts=s.casinos[t.face-1].counts.slice(0,s.players.length),min=Math.min(...counts);counts.forEach((v,i)=>{if(v===min)penalty(s,i,50000,t.id);});}}
 export function settleTiles(s){
- for(const t of s.tiles.filter(t=>t.id==='C2')){const counts=s.casinos[t.face-1].counts.slice(0,s.players.length),min=Math.min(...counts);counts.forEach((v,i)=>{if(v===min)penalty(s,i,50000,t.id);});}
+ settlePenalties(s);
  for(const t of s.tiles){
   if(t.id==='C1'&&t.highFiveOwner!==null)reward(s,t.highFiveOwner,100000,t.id);
   if(t.id==='H1')t.nice.forEach((slot,i)=>{if(slot){if(i<2)s.chips[slot.seat]+=i+1;else reward(s,slot.seat,(i+1)*10000,t.id);}});
