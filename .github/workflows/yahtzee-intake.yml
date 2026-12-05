@@ -1,7 +1,7 @@
 name: Yahtzee intake
 on:
   push:
-    branches: ['game/yahtzee-v1', 'fix/yahtzee-tray-performance', 'fix/yahtzee-physical-dice', 'dice-v4-physics-lab']
+    branches: ['game/yahtzee-v1', 'fix/yahtzee-tray-performance', 'fix/yahtzee-physical-dice', 'dice-v4-physics-lab', 'fix/dice-v4-release']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
           node tools/build.mjs
           cat precache.json
       - name: Rules, dialogue, network and shared contracts
-        run: node --experimental-default-type=module --test tests/dice-v4-lab.test.mjs tests/dice-integration.test.mjs tests/yahtzee.test.mjs tests/yahtzee-net.test.mjs tests/assets.test.mjs tests/compat.test.mjs tests/dialogue.test.mjs tests/theme-assignment.test.mjs tests/sdk-development-standard.test.mjs
+        run: node --experimental-default-type=module --test tests/sounds.test.mjs tests/fx-sfx-contract.test.mjs tests/dice-v4-lab.test.mjs tests/dice-integration.test.mjs tests/yahtzee.test.mjs tests/yahtzee-net.test.mjs tests/assets.test.mjs tests/compat.test.mjs tests/dialogue.test.mjs tests/theme-assignment.test.mjs tests/sdk-development-standard.test.mjs
       - name: Registry and engine regression
         run: node --experimental-default-type=module tests/core.test.mjs
       - uses: actions/upload-artifact@v4
