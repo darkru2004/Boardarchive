@@ -19,7 +19,14 @@ function mount(container,ctx){
  const name=i=>i===H?'나':ctx.players.find(p=>p.seat===i)?.name||'좌석 '+(i+1),remote=i=>host&&net.isRemote(i);
  const log=t=>{logs.unshift(t);if(logs.length>40)logs.pop()};
  const play=(key,opts)=>{try{Promise.resolve(fx?.play(key,opts)).catch(()=>{})}catch{}};
- function notify(seat,key,eventId){if(guest||seat===H||remote(seat))return;const p=ctx.players.find(p=>p.seat===seat);if(!p?.characterId)return;let t=ctx.dialogue?.say?.(seat,key,{eventId,fallback:key==='yahtzee'?'야추! 이건 놓칠 수 없지.':key==='zero'?'이번에는 한 칸 포기해야겠네.':'이 점수로 확정할게.'});if(typeof t!=='string'||!t)return;speech=name(seat)+' · '+t;log(speech);if(host)net.note('say',{text:speech});clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';if(!dead)root.querySelector('.yz-speech')?.remove()},ctx.readMs?.(t)??2400)}
+ function notify(seat,key,eventId){if(guest||seat===H||remote(seat))return;const p=ctx.players.find(p=>p.seat===seat);if(!p?.characterId)return;let t=ctx.dialogue?.say?.(seat,key,{eventId,fallback:key==='zero'?'bad':key==='win'?'win':key==='lose'?'lose':'good'});if(typeof t!=='string'||!t)return;speech=name(seat)+' · '+t;log(speech);if(host)net.note('say',{seat,t});clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';if(!dead)root.querySelector('.yz-speech')?.remove()},ctx.readMs?.(t)??2400)}
+ function scoreEvent(previous,next){const a=next.last;if(a?.type!=='score')return null;const prev=previous.players.find(p=>p.seat===a.seat),p=next.players.find(p=>p.seat===a.seat);return a.extra?'bonus':a.key==='yahtzee'&&a.points===50?'yahtzee':!totals(prev).bonus&&totals(p).bonus?'upper':a.points>0&&['small','large'].includes(a.key)?'straight':a.points===0?'zero':'bank'}
+ function scoreFx(kind){const a=s.last,el=root.querySelector('.yz-sheet'),eventId='yahtzee:'+seq(s)+':'+kind;if(!el||!a)return;
+  if(kind==='yahtzee'||kind==='bonus'||kind==='upper'){const text=kind==='yahtzee'?'YAHTZEE!':kind==='bonus'?'BONUS +100':'상단 보너스 +35';play('powerUp',{el,text,eventId});}
+  else if(kind==='straight')play('combo',{el,count:a.key==='large'?5:4,eventId});
+  else if(kind==='zero')play('loss',{el,amount:0,eventId});
+  else play('score',{el,amount:a.points,eventId});
+ }
  function draw(animate=false){
   if(dead)return;if(!s){root.replaceChildren(e('p','','방장 시작 대기 중'));return}
   const me=s.players.find(p=>p.seat===H)||s.players[0],active=currentSeat(s),over=isOver(s),mine=active===H&&!over,enabled=mine&&!busy&&!waiting&&!lost&&!presenter.active;
@@ -40,19 +47,19 @@ function mount(container,ctx){
   const key=s.dice.length?seq(s):null;if(key!==null){const specs=s.dice.map((v,i)=>({id:i,type:'d6',result:v,color:'#f4eee0',ink:'#242424',style:'pips',material:'resin'}));presenter.attach(fallback,specs,{key,animate:animate&&shown!==key,heldIds:animate?specs.filter(a=>s.last?.mask&(1<<a.id)).map(a=>a.id):[],label:' ',onSettled:()=>{if(!dead){busy=false;draw();schedule()}}});shown=key}else presenter.attach(fallback,[],{key:null});
   if(ctx.numberMotion?.bind){try{for(const [i,p] of s.players.entries()){const slot=rivals.children[i]?.querySelector('.yz-total');if(slot)ctx.numberMotion.bind(slot,'yahtzee-score-'+p.seat,totals(p).total,{tier:'hero',semanticRole:'score-total',minDigits:3})}}catch{}}
  }
- function schedule(){if(dead||guest||!s||isOver(s)||busy||presenter.active||paused||currentSeat(s)===H||remote(currentSeat(s))||timer)return;timer=setTimeout(()=>{timer=null;if(dead||paused||busy||presenter.active||remote(currentSeat(s)))return;const p=ctx.players.find(p=>p.seat===currentSeat(s));act(botChoose(s,p?.traits||{},ctx.rng).move)},ctx.delay?.(450)??450)}
+ function schedule(){if(dead||guest||!s||isOver(s)||busy||presenter.active||paused||currentSeat(s)===H||remote(currentSeat(s))||timer)return;timer=setTimeout(()=>{timer=null;if(dead||paused||busy||presenter.active||remote(currentSeat(s)))return;const p=ctx.players.find(p=>p.seat===currentSeat(s));act(game.botChoose(s,p?.traits||{},ctx.rng).move)},ctx.delay?.(450)??450)}
  function act(m,fromRemote=false){if(dead||!s||isOver(s)||!legalMoves(s).some(a=>same(a,m))||(!fromRemote&&(busy||presenter.active)))return false;
   if(guest){if(waiting||lost||currentSeat(s)!==H)return false;waiting=true;if(!net.move({...m,seq:seq(s)}))waiting=false;draw();return true}
-  const seat=currentSeat(s),roll=m.type==='roll';applyMove(s,m,ctx.rng);held=roll?m.mask:0;picked=null;
+  const seat=currentSeat(s),roll=m.type==='roll',before=clone(s);applyMove(s,m,ctx.rng);held=roll?m.mask:0;picked=null;
   if(roll){log(name(seat)+' · '+s.dice.join(' / '));busy=!ctx.fast&&fx?.on!==false}
-  else{busy=false;log(name(seat)+' · '+short[CATS.indexOf(m.key)]+' '+s.last.points+'점'+(s.last.extra?' +100':''));notify(seat,s.last.points===50||s.last.extra?'yahtzee':s.last.points===0?'zero':'bank',seq(s)+':'+seat)}
+  else{busy=false;log(name(seat)+' · '+short[CATS.indexOf(m.key)]+' '+s.last.points+'점'+(s.last.extra?' +100':''));notify(seat,scoreEvent(before,s),seq(s)+':'+seat);if(isOver(s)&&s.players.length>1){for(const p of result(s).ranking)notify(p.seat,p.rank===1?'win':'lose','end:'+p.seat)}}
   if(host)net.publish(s);else ctx.autosave?.(clone(s));
   if(isOver(s)&&host)net.end(result(s));
-  draw(roll);if(roll&&!presenter.active){busy=false;draw()}if(!roll){play(s.last.points===50||s.last.extra?'powerUp':s.last.points===0?'loss':'place',{el:root.querySelector('.yz-sheet'),text:s.last.points===50?'YAHTZEE!':s.last.extra?'BONUS +100':undefined});}
+  draw(roll);if(roll&&!presenter.active){busy=false;draw()}if(!roll)scoreFx(scoreEvent(before,s));
   schedule();return true;
  }
- if(host){offs.push(net.onMove((seat,m)=>!dead&&remote(seat)&&remoteMoveOK(s,seat,m)?act(m,true):false),net.on('lost',seat=>{log(name(seat)+' · AI 인계');draw();schedule()}));net.publish(s)}
- if(guest){offs.push(net.on('view',(v,r)=>{if(dead||r<rev||!v?.players)return;const old=s;rev=r;s=v;waiting=false;lost=false;held=s.last?.type==='roll'?s.last.mask:0;picked=null;const anim=!!old&&seq(old)!==seq(s)&&s.last?.type==='roll';busy=anim&&!ctx.fast&&fx?.on!==false;draw(anim);if(!presenter.active){busy=false;draw()}}),net.on('reject',()=>{waiting=false;draw()}),net.on('lost',()=>{lost=true;waiting=false;draw()}),net.on('note',(k,d)=>{if(k==='say'&&typeof d?.text==='string'){speech=d.text.slice(0,200);log(speech);draw();clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';root.querySelector('.yz-speech')?.remove()},2400)}}),net.on('end',r=>{endRes=r;draw()}))}
+ if(host){offs.push(net.onMove((seat,m)=>!dead&&remote(seat)&&remoteMoveOK(s,seat,m)?act(m,true):false),net.on('lost',seat=>{log(name(seat)+' · AI 인계');draw();schedule()}),net.on('restored',seat=>{clearTimeout(timer);timer=null;log(name(seat)+' · 재접속');draw();schedule()}));net.publish(s)}
+ if(guest){offs.push(net.on('view',(v,r)=>{if(dead||r<rev||!v?.players)return;const old=s;rev=r;s=v;waiting=false;lost=false;const changed=!old||seq(old)!==seq(s);if(changed){held=s.last?.type==='roll'?s.last.mask:0;picked=null}const anim=!!old&&changed&&s.last?.type==='roll';if(changed)busy=anim&&!ctx.fast&&fx?.on!==false;draw(anim);if(!presenter.active){busy=false;draw()}if(old&&changed&&s.last?.type==='score'){log(name(s.last.seat)+' · '+short[CATS.indexOf(s.last.key)]+' '+s.last.points+'점'+(s.last.extra?' +100':''));scoreFx(scoreEvent(old,s))}}),net.on('reject',()=>{waiting=false;draw()}),net.on('lost',()=>{lost=true;waiting=false;draw()}),net.on('note',(k,d)=>{if(k==='say'&&Number.isInteger(d?.seat)&&typeof d?.t==='string'){speech=name(d.seat)+' · '+d.t.slice(0,160);log(speech);draw();clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';root.querySelector('.yz-speech')?.remove()},2400)}}),net.on('end',r=>{endRes=r;draw()}),net.on('takeover',()=>draw()),net.on('restored',()=>draw()))}
  draw();schedule();return {destroy(){dead=true;clearTimeout(timer);clearTimeout(speechTimer);presenter.destroy();offs.forEach(f=>f?.());root.remove();style.remove()}};
 }
 const CSS=`
@@ -64,4 +71,5 @@ const CSS=`
 @media(min-width:800px) and (orientation:landscape){.g-yahtzee{grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto;gap:12px;padding:18px}.g-yahtzee .yz-bar,.g-yahtzee .yz-rivals,.g-yahtzee .yz-foot{grid-column:1/-1}.g-yahtzee .yz-table{align-content:center;gap:12px}.g-yahtzee .yz-column{grid-auto-rows:minmax(44px,1fr)}.g-yahtzee .yz-score{font-size:16px}.g-yahtzee .yz-die{min-height:70px;font-size:44px}}
 @media(max-height:760px) and (orientation:portrait){.g-yahtzee{gap:3px;padding:5px}.g-yahtzee .yz-score,.g-yahtzee .yz-column{min-height:30px}.g-yahtzee .yz-column{grid-auto-rows:minmax(30px,1fr)}.g-yahtzee .yz-die{min-height:43px;font-size:26px}.g-yahtzee .yz-tray{min-height:70px}}
 `;
-export default {meta,newGame,isOver,currentSeat,legalMoves,applyMove,botChoose,result,viewFor,remoteMoveOK,mount};
+const game={meta,newGame,isOver,currentSeat,legalMoves,applyMove,botChoose,result,viewFor,remoteMoveOK,mount};
+export default game;
