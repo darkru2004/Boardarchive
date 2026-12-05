@@ -1,11 +1,12 @@
 import core from '../core/draftosaurus-rules.js';
 import ai from '../core/draftosaurus-ai.js';
+import {draftEffects,playDraftEffects} from '../core/draftosaurus-effects.js';
 import {tokenSnapshot,diceSpec} from '../core/draftosaurus-presentation.js';
 import {BoardSpace} from '../core/board-space.js';
 import {BoardDrag} from '../src/board-drag.js';
 import {mountTokenEngine} from '../src/token-engine.js';
 import {createDicePresenter} from '../src/dice-presenter.js';
-export const meta={id:'draftosaurus',name:'드래프토사우루스',version:'0.1.3',players:{min:2,max:5},minutes:15,autosave:{schema:1}};
+export const meta={id:'draftosaurus',name:'드래프토사우루스',version:'0.1.4',players:{min:2,max:5},minutes:15,autosave:{schema:1}};
 export function newGame({players,rng,options={}}){return core.newGame({count:players.length,seed:Math.floor(rng.next()*4294967296),firstSeat:Math.floor(rng.next()*players.length),...options,count:players.length});}
 export const currentSeat=s=>s.pending.findIndex(x=>!x);
 export const isOver=s=>s.phase==='done';
@@ -218,6 +219,7 @@ export function mount(container,ctx){
   function announce(seat,key,eventId){const line=ctx.dialogue?.say?ctx.dialogue.say(seat,key,{eventId}):ctx.say?.(seat,key==='draft-finish'?'win':'good');if(!line||!heads[seat])return false;clearTimeout(speechTimer);heads.forEach(h=>h.h.querySelector('.d-speech')?.remove());el('div','d-speech',heads[seat].h,line);speechTimer=setTimeout(()=>heads.forEach(h=>h.h.querySelector('.d-speech')?.remove()),ctx.readMs?.(line)??3500);return true}
   function render(){
    if(seasonSide!==s.mode.side){rebuildSeason();return}
+   const previous=view;
    view=core.viewFor(s,me);
    if(shown!==me){selected=null;target=null;choice=null}
    if(s.turn!==lastTurn){selected=null;target=null;choice=null;drag.refresh()}
@@ -228,12 +230,12 @@ export function mount(container,ctx){
    token.setView(tokenSnapshot(view,me,shown,++rev,interactive()),{animate:changed&&shown===me});riverLayout();layoutExpansionTokens();
    const fi=core.faces.indexOf(s.die);fallback.textContent=core.faceNames[fi];dice.attach(fallback,diceSpec(view),{key:'draft-'+s.turn,animate:changed&&s.phase==='draft',label:core.faceNames[fi]});
    status.textContent=(s.series?(s.mode.side==='summer'?'연전 · 여름 / ':'연전 · 겨울 / '):'')+(s.phase==='done'?'최종 정산':s.phase==='quarantine'?'격리 공룡을 이동하세요':'라운드 '+(s.round+1)+' · '+(s.step+1)+'번째 배치 · '+(shown!==me?'상대 공룡원':s.pending[me]?'다른 플레이어 선택 대기':(me===s.roller||s.parks[me].free)?'이번 턴 주사위 제한 없음':core.faceNames[fi]+' 제한'));
-   if(changed){try{fx?.sfx?.('chip')}catch{}const event=view.events.filter(e=>e.seat!==me).sort((a,b)=>Number(!!(b.hatch||b.moves||b.pair))-Number(!!(a.hatch||a.moves||a.pair)))[0];if(event){const eventKey=event.hatch?'draft-hatch':event.moves>0?'draft-marine':event.area==='river'?'draft-river':event.pair?'draft-pair':'draft-place';announce(event.seat,eventKey,'draft:'+s.turn+':'+event.seat)}}
+   if(changed){if(!ctx.fast){const effects=draftEffects(previous,view,shown);const visible=n=>{if(!n?.isConnected||!n.getClientRects().length)return false;const r=n.getBoundingClientRect(),b=board.getBoundingClientRect();return r.width>0&&r.height>0&&r.right>b.left&&r.left<b.right&&r.bottom>b.top&&r.top<b.bottom};const locate=key=>{const node=anchors.get(key)||areas.get(key);return visible(node)?node:heads[shown]?.h};playDraftEffects(fx,effects,locate,heads[shown]?.sc,{eventId:'draft:'+seasonSide+':'+view.turn});}const event=view.events.filter(e=>e.seat!==me).sort((a,b)=>Number(!!(b.hatch||b.moves||b.pair))-Number(!!(a.hatch||a.moves||a.pair)))[0];if(event){const eventKey=event.hatch?'draft-hatch':event.moves>0?'draft-marine':event.area==='river'?'draft-river':event.pair?'draft-pair':'draft-place';announce(event.seat,eventKey,'draft:'+s.turn+':'+event.seat)}}
    selection();
   }
   function commit(){const a=available()[choice];if(!a||!interactive())return;if(core.submit(s,me,a,s.turn)){selected=null;target=null;choice=null;paint();save();schedule()}}
   function save(){if(!isOver(s))ctx.autosave?.(JSON.parse(JSON.stringify(s)))}
-  function schedule(){clearTimeout(timer);if(dead)return;if(isOver(s)){if(!finished){finished=true;const end=core.result(s),speaker=end.winners.find(i=>i!==me),said=speaker!==undefined&&announce(speaker,'draft-finish','draft:finish:'+s.turn);finishTimer=setTimeout(()=>{if(!dead)ctx.finish?.(result(s))},ctx.delay?.(said?2200:850)??(said?2200:850))}return}const turn=s.turn;timer=setTimeout(()=>{if(dead||s.turn!==turn)return;for(let i=0;i<s.n;i++){if(i===me&&players[i]?.human||s.pending[i])continue;const v=core.viewFor(s,i),a=ai.choose(v,i,s.difficulty||'normal',players[i]?.traits||{});if(a)core.submit(s,i,a,turn);if(s.turn!==turn)break}paint();save();if(s.turn!==turn)schedule()},ctx.delay?.(420)??420)}
+  function schedule(){clearTimeout(timer);if(dead)return;if(isOver(s)){if(!finished){finished=true;const end=core.result(s),speaker=end.winners.find(i=>i!==me),said=speaker!==undefined&&announce(speaker,'draft-finish','draft:finish:'+s.turn),won=end.winners.includes(me);if(!ctx.fast){const winner=won?me:end.winners[0];if(won)fx?.play?.('win',{el:heads[winner]?.h,text:'최고의 공룡원!',sub:end.scores[winner].total+'점',eventId:'draft:win:'+s.turn});else{fx?.banner?.('공룡원 완성',{sub:(players[winner]?.name||'우승자')+' · '+end.scores[winner].total+'점',color:'#e8d5a4',hold:750});fx?.sfx?.('round.end');fx?.burst?.(heads[winner]?.h,{kind:'star',color:'#ffe5a0',n:12,spread:45})}}const hold=!ctx.fast&&fx?.on?Math.max(said?2200:850,1500/(fx.speed||1)):said?2200:850;finishTimer=setTimeout(()=>{if(!dead)ctx.finish?.(result(s))},ctx.delay?.(hold)??hold)}return}const turn=s.turn;timer=setTimeout(()=>{if(dead||s.turn!==turn)return;for(let i=0;i<s.n;i++){if(i===me&&players[i]?.human||s.pending[i])continue;const v=core.viewFor(s,i),a=ai.choose(v,i,s.difficulty||'normal',players[i]?.traits||{});if(a)core.submit(s,i,a,turn);if(s.turn!==turn)break}paint();save();if(s.turn!==turn)schedule()},ctx.delay?.(420)??420)}
   paint=render;paint();save();schedule();
   // Portrait-aware: old 1:1 images and missing art keep the original grid fallback.
   const checkArt=(id,ratio,fn)=>{const url=artUrl(id);if(!url)return;const im=new Image();im.onload=()=>{if(im.naturalWidth>100&&Math.abs(im.naturalWidth/im.naturalHeight-ratio)<.045)fn()};im.src=url};
@@ -243,7 +245,7 @@ export function mount(container,ctx){
  }
  function paint(){}
  function clearSeason(){if(rotationOwned){try{screen.orientation?.unlock?.()}catch{}rotationOwned=false}if(ownedFullscreen&&document.fullscreenElement===root){ownedFullscreen=false;document.exitFullscreen?.().catch(()=>{})}clearTimeout(timer);clearTimeout(speechTimer);clearTimeout(finishTimer);ro?.disconnect();gestures?.destroy();drag?.destroy();token?.destroy();dice?.destroy();fx?.cancel?.();}
- function rebuildSeason(){clearSeason();for(const n of [...root.children])if(n!==style)n.remove();heads=[];areas=new Map();anchors=new Map();handSlots=[];panMode=false;selected=null;target=null;choice=null;shown=me;lastTurn=-1;finished=false;start();}
+ function rebuildSeason(){clearSeason();for(const n of [...root.children])if(n!==style)n.remove();heads=[];areas=new Map();anchors=new Map();handSlots=[];panMode=false;selected=null;target=null;choice=null;shown=me;lastTurn=-1;finished=false;start();if(!ctx.fast)fx?.play?.('roundEnd',{text:'겨울 공룡원',sub:'여름 점수 합산 · 후반전',color:'#bde8ff',eventId:'draft:season:'+s.turn});}
  return {destroy(){dead=true;clearSeason();window.removeEventListener('resize',resize);vv?.removeEventListener('resize',resize);root.remove()}};
 }
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor};
