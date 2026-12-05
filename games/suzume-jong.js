@@ -52,7 +52,7 @@ const CSS='\
 .g-suzume-jong .sj-controls{display:flex;gap:5px;min-height:44px;flex:none}\
 .g-suzume-jong .sj-controls button{flex:1;min-width:0}\
 .g-suzume-jong .sj-controls .sj-primary{background:#e7c66e;border-color:#ffe6a5}\
-.g-suzume-jong .sj-bubble{position:absolute;z-index:6;pointer-events:none;left:50%;transform:translateX(-50%);top:38%;max-width:88%;width:max-content;background:#fff5da;color:#1b372e;border:1px solid #9d8350;box-shadow:0 4px 12px #0005;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700;text-align:center;white-space:normal;overflow-wrap:anywhere}\
+.g-suzume-jong .sj-bubble{position:absolute;z-index:11;pointer-events:none;left:50%;transform:translateX(-50%);top:38%;max-width:88%;width:max-content;background:#fff5da;color:#1b372e;border:1px solid #9d8350;box-shadow:0 4px 12px #0005;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700;text-align:center;white-space:normal;overflow-wrap:anywhere}\
 .g-suzume-jong .sj-modal{position:absolute;z-index:9;inset:0;background:#071d18cc;display:grid;place-items:center;padding:12px}\
 .g-suzume-jong .sj-panel{display:flex;flex-direction:column;gap:9px;width:min(100%,550px);max-height:96%;overflow:auto;background:#f5e9cd;color:#183c2e;border:2px solid #b89c63;border-radius:12px;padding:14px;box-shadow:0 6px 25px #0005}\
 .g-suzume-jong .sj-panel h3{margin:0;font-size:20px;color:#163d30}\
@@ -60,6 +60,7 @@ const CSS='\
 .g-suzume-jong .sj-result-hand{display:flex;gap:3px;flex-wrap:wrap;--ba-tile-width:clamp(32px,10vw,48px)}\
 .g-suzume-jong .sj-result-row{display:grid;gap:4px;padding:6px;border-top:1px solid #bfa775;font-weight:700}\
 .g-suzume-jong .sj-logline{font-size:13px;padding:3px 0;border-bottom:1px solid #dbcfb2}\
+.g-suzume-jong[data-motion=false] .ba-tile-v1__body{transition:none!important}\
 .g-suzume-jong .sj-fallback{position:absolute;inset:4%;width:92%;height:92%;pointer-events:none}\
 .g-suzume-jong .sj-fallback~img{z-index:1}\
 .g-suzume-jong .ba-tile-v1__face:has(.sj-fallback) .ba-tile-v1__glyph{visibility:hidden}\
@@ -117,8 +118,6 @@ export function mount(container,ctx){
  const front=(id,opts={})=>({id:token(id),face:'front',definitionId:'face-'+slotFor(id),...opts});
  const back=(id,pose='standing')=>({id,face:'back',pose});
  function decorate(parent,items){
-  const lookup=new Map(items.filter(t=>t.face==='front').map(t=>[t.id,t]));
-  for(const b of parent.querySelectorAll('.ba-tile-v1')){const t=lookup.get(b.dataset.sjId);if(t)continue;}
   const buttons=[...parent.children].filter(x=>x.classList.contains('ba-tile-v1'));
   for(const [i,b] of buttons.entries()){const t=items[i];if(!t)continue;b.dataset.sjId=t.id;
    b.dataset.drawn=String(t.face==='front'&&s?.drawn!==null&&t.id===token(s.drawn)&&parent===ownhand);
@@ -155,20 +154,20 @@ export function mount(container,ctx){
   for(let i=0;i<N;i++){
    const p=seats[i];p.area.dataset.turn=String(v.turn===i&&v.phase!=='result');p.name.textContent=nm(i)+(v.dealer===i?' · 친':'');
    riverLabels[i].textContent=nm(i)+(v.dealer===i?' · 친':'');riverCounts[i].textContent=String(v.rivers[i].length);
-   if(ctx.numberMotion?.bind)ctx.numberMotion.bind(p.score,'sj-score-'+i,v.scores[i],{tier:'standard',semanticRole:'score-total',minDigits:1,popup:false,animate:!!event});else p.score.textContent=String(v.scores[i]);
+   if(ctx.numberMotion?.bind)ctx.numberMotion.bind(p.score,'sj-score-'+i,v.scores[i],{tier:'standard',semanticRole:'score-total',minDigits:1,popup:false,animate:!!event||v.phase==='result'});else p.score.textContent=String(v.scores[i]);
    zones.push({id:'river-'+i,tiles:v.rivers[i].map(id=>front(id))});
    if(i!==H)zones.push({id:'hand-'+i,tiles:Array.from({length:v.handCounts[i]},(_,k)=>back('masked-'+s.round+'-'+i+'-'+k))});
   }
   let hand=v.hands[H].filter(id=>id!==v.drawn).sort((a,b)=>R.typeOf(a)-R.typeOf(b)||a-b);if(v.drawn!==null&&v.hands[H].includes(v.drawn))hand.push(v.drawn);
   zones.push({id:'own',tiles:hand.map(id=>front(id,{pose:'standing',selectable:!modalKind&&moves.includes('discard:'+id),selected:id===selected}))});
-  kit.setMotion(fxPrefs.motion);kit.setView({revision:v.revision,zones},{anchors,event,animate:!!event});for(const z of zones)decorate(anchors[z.id],z.tiles);
+  root.dataset.motion=String(fxPrefs.motion);kit.setMotion(fxPrefs.motion);kit.setView({revision:v.revision,zones},{anchors,event,animate:!!event});for(const z of zones)decorate(anchors[z.id],z.tiles);
   controls.replaceChildren();
   if(v.over){status.textContent='대전 종료';controls.append(btn('최종 결과',finish,{primary:true}));return;}
   if(v.phase==='result'){status.textContent='국 정산';showResult();return;}
   if(v.turn!==H){status.textContent=nm(v.turn)+(v.phase==='ron'?' · 론 확인 중':' · 차례');controls.append(btn('상대 차례',()=>{},{disabled:true}));return;}
   if(v.phase==='draw'){status.textContent='내 차례 · 패를 뽑으세요';controls.append(btn('패 뽑기',()=>act('draw'),{primary:true}));}
   else if(v.phase==='discard'){status.textContent=selected===null?'버릴 패를 선택하세요':R.tileLabel(selected)+' · 버리기 확인';if(moves.includes('tsumo'))controls.append(btn('쯔모!',()=>act('tsumo'),{primary:true}));controls.append(btn('선택 패 버리기',()=>act('discard:'+selected),{primary:!moves.includes('tsumo'),disabled:selected===null}));}
-  else if(v.phase==='ron'){status.textContent=nm(v.pending.from)+'의 '+R.tileLabel(v.pending.tile)+' · 론 확인';if(moves.includes('ron'))controls.append(btn('론!',()=>act('ron'),{primary:true}));controls.append(btn('패스',()=>act('pass')));}
+  else if(v.phase==='ron'){status.textContent=nm(v.pending.from)+'의 '+R.tileLabel(v.pending.tile)+' · 론 확인';if(moves.includes('ron')){controls.append(btn('론!',()=>act('ron'),{primary:true}),btn('패스',()=>act('pass')));}else{status.textContent='화료 불가 · 자동 확인';controls.append(btn('자동 확인',()=>{},{disabled:true}));}}
  }
  function finish(){if(done||dead||!s?.over)return;done=true;const result=R.result(s),won=result.ranking.find(p=>p.seat===H)?.rank===1;scene(won?'win':'lose',{el:root,text:'대전 종료',eventId:'sj-finish'});Promise.resolve(ctx.finish(result)).catch(()=>{});}
  function schedule(){if(timer!==null){win.clearTimeout(timer);timer=null;}if(dead||done||!s||s.over||modalKind||s.phase==='result')return;const moves=R.legalMoves(s),seat=s.turn,rev=s.revision;const forced=s.phase==='ron'&&moves.length===1&&moves[0]==='pass';if(seat===H&&!forced)return;
@@ -179,16 +178,16 @@ export function mount(container,ctx){
   if(dead||done||!s||s.over||(!automatic&&s.turn!==H)||!R.legalMoves(s).includes(move))return;
   if(modalKind&&!(modalKind==='result'&&move==='next'))return;
   if(timer!==null){win.clearTimeout(timer);timer=null;}
-  const seat=s.turn,oldRound=s.round;selected=null;
+  const seat=s.turn;selected=null;
   R.applyMove(s,move,ctx.rng);
   const eid='sj-'+s.revision;let event=null;
-  if(move==='draw'&&s.phase==='discard')event={id:eid,kind:'draw',...(seat===H?{tileId:token(s.drawn)}:{})};
+  if(move==='draw'&&s.phase==='discard')event={id:eid,kind:'draw',tileId:seat===H?token(s.drawn):'masked-'+s.round+'-'+seat+'-'+(s.hands[seat].length-1)};
   if(move.startsWith('discard:')){lastDiscard=Number(move.slice(8));event={id:eid,kind:'discard',tileId:token(lastDiscard)};addLog(nm(seat)+' · '+R.tileLabel(lastDiscard)+' 버림');speak(seat,'discard',eid);}
   if(move==='next'){clearResult();modalKind=null;modal.hidden=true;panel.replaceChildren();lastDiscard=null;if(!s.over){event={id:eid,kind:'shuffle'};addLog('다음 국 · 친 '+nm(s.dealer));}}
   if(s.phase==='result'&&s.last&&resultRound!==s.round){
    const r=s.last;addLog((r.kind==='draw'?'유국':r.kind==='ron'?'론':'쯔모')+' · '+r.wins.map(w=>nm(w.seat)+' +'+w.received).join(', '));
-   for(const w of r.wins)speak(w.seat,w.detail.yakuman?'yakuman':r.kind==='ron'?'win-ron':'win-tsumo',eid+'-'+w.seat);
    if(r.kind==='ron'&&r.discarder!==null)speak(r.discarder,'deal-in',eid,r.wins[0]?.seat);
+   for(const w of r.wins)speak(w.seat,w.detail.yakuman?'yakuman':r.kind==='ron'?'win-ron':'win-tsumo',eid+'-'+w.seat);
    if(r.kind==='draw')speak(r.dealer,'draw-end',eid);
    scene('roundEnd',{text:r.wins.some(w=>w.detail.yakuman)?'역만!':r.kind==='ron'?'론!':r.kind==='tsumo'?'쯔모!':'유국',eventId:eid+'-settle'});
   }

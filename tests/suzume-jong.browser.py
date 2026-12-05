@@ -29,6 +29,7 @@ try:
    }""",{'n':n})
    page.get_by_role('button',name='빠른 대전 · 친 1바퀴').click()
    page.wait_for_selector('.sj-ownhand .ba-tile-v1')
+   # Forced pass is intentionally automatic and must not expose an unstable clickable control.
    page.evaluate("""()=>{const r=document.querySelector('.g-suzume-jong'),b=r.getBoundingClientRect();if(b.right>innerWidth+1||b.bottom>innerHeight+1||r.scrollWidth>r.clientWidth+1||r.scrollHeight>r.clientHeight+1)throw Error('root overflow');const hidden=[...r.querySelectorAll('.sj-handback .ba-tile-v1')];if(hidden.length<5||hidden.some(x=>x.textContent.trim()||x.getAttribute('aria-label')!=='비공개 패'||!x.disabled))throw Error('hidden leak');const tile=r.querySelector('.sj-ownhand .ba-tile-v1');if(tile.getBoundingClientRect().width<36||!tile.querySelector('.sj-fallback'))throw Error('tile size/fallback');}""")
    for step in range(3000):
     if page.evaluate('!!window.finished'):break
@@ -47,6 +48,7 @@ try:
       elif action.first.is_enabled():action.first.click(timeout=1000)
      elif page.locator('.sj-ownhand .ba-tile-v1:not(:disabled)').count():
       page.locator('.sj-ownhand .ba-tile-v1:not(:disabled)').first.click(timeout=1000)
+    page.evaluate("""()=>{const r=document.querySelector('.g-suzume-jong'),b=r.getBoundingClientRect();if(b.bottom>innerHeight+1||r.scrollHeight>r.clientHeight+1||r.scrollWidth>r.clientWidth+1)throw Error('progress overflow');}""")
     page.wait_for_timeout(8)
    assert page.evaluate('!!window.finished'),f'{n} players did not finish'
    assert not errors,errors
