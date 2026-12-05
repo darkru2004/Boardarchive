@@ -18,8 +18,8 @@ function setup({players,options={},rng}){
  for(const [mask,count,has] of [[5,13,false],[3,9,false],[3,6,true],[7,6,true]])for(let i=0;i<count;i++)loose.push({id:id++,mask:BoardSlide.rotateMask(mask,rng.int(4)),fixed:false,treasure:has?++g:null});
  const shuffled=rng.shuffle(loose);
  for(let y=0;y<7;y++)for(let x=0;x<7;x++)if(!board[y][x])board[y][x]=shuffled.pop();
- const deck=rng.shuffle(Array.from({length:24},(_,i)=>i+1)), size=24/n;
- return {v:1,board,spare:shuffled.pop(),pieces:players.map((p,i)=>({id:i,...HOME[i],goals:deck.slice(i*size,(i+1)*size),found:[]})),seat:rng.int(n),phase:'slide',ban:null,winner:null,turn:0,junior:!!options.junior};
+ const deck=rng.shuffle(Array.from({length:24},(_,i)=>i+1)), size=options.quick?Math.min(Math.floor(24/n),[3,5,7].includes(Number(options.count))?Number(options.count):3):24/n;
+ return {v:1,board,spare:shuffled.pop(),pieces:players.map((p,i)=>({id:i,...HOME[i],goals:deck.slice(i*size,(i+1)*size),found:[]})),seat:rng.int(n),phase:'slide',ban:null,winner:null,turn:0,junior:!options.quick&&!!options.junior,quick:!!options.quick,returnHome:!options.quick||!!options.returnHome};
 }
 function slides(s){return entries().filter(e=>key(e)!==s.ban).flatMap(entry=>{const seen=new Set();return [0,1,2,3].flatMap(rotation=>{const mask=BoardSlide.rotateMask(s.spare.mask,rotation);if(seen.has(mask))return [];seen.add(mask);return [{type:'slide',...entry,rotation}];});});}
 function plan(s,m){return BoardSlide.plan({board:s.board,spare:{...s.spare,mask:BoardSlide.rotateMask(s.spare.mask,m.rotation)},entry:{side:m.side,index:m.index},pieces:s.pieces,piecePolicy:'wrap'});}
@@ -32,7 +32,7 @@ function apply(s,m){
  const t=s.board[m.y][m.x].treasure;
  const i=s.junior?p.goals.indexOf(t):t===target(s,p)&&t!==null?0:-1;
  if(i>=0)p.found.push(...p.goals.splice(i,1));
- if(!p.goals.length&&same(p,HOME[p.id]))s.winner=s.seat;
+ if(!p.goals.length&&(s.returnHome===false||same(p,HOME[p.id])))s.winner=s.seat;
  else{s.seat=(s.seat+1)%s.pieces.length;s.phase='slide';s.turn++;}
  return s;
 }
@@ -120,7 +120,7 @@ function referenceChoose(s,traits={},rng){
   const pick=pool[rng.int(pool.length)].m;
   return {move:pick,reason:err?'먼저 눈에 띈 길을 선택':'제한된 후보에서 길을 찾음',search:{examined:ranked.length,budget:prof.directions*prof.rotations,depth:prof.depth,mistake:err}};
  }
-function result(s){const order=s.pieces.slice().sort((a,b)=>Number(b.id===s.winner)-Number(a.id===s.winner)||b.found.length-a.found.length);return {ranking:order.map((p,i)=>({seat:p.id,rank:i+1,score:p.found.length})),summary:s.winner===null?'진행 중':'보물을 찾고 출발점으로 귀환'};}
+function result(s){const order=s.pieces.slice().sort((a,b)=>Number(b.id===s.winner)-Number(a.id===s.winner)||b.found.length-a.found.length);return {ranking:order.map((p,i)=>({seat:p.id,rank:i+1,score:p.found.length})),summary:s.winner===null?'진행 중':s.returnHome===false?'목표 보물 획득 완료':'보물을 찾고 출발점으로 귀환'};}
 function tileSVG(t){return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="5" fill="'+(t.fixed?'#39484a':'#52605e')+'"/><g stroke="#eee1b5" stroke-width="31" stroke-linecap="round">'+[[50,0],[100,50],[50,100],[0,50]].map(([x,y],i)=>t.mask&(1<<i)?'<path d="M50 50 L'+x+' '+y+'"/>':'').join('')+'</g><circle cx="50" cy="50" r="15" fill="#eee1b5"/>'+(t.treasure?'<circle cx="50" cy="50" r="18" fill="#b87628"/><text x="50" y="57" text-anchor="middle" fill="white" font-size="20" font-weight="bold">'+t.treasure+'</text>':'')+'</svg>';}
 
 function mount(container,ctx){
@@ -178,7 +178,7 @@ function mount(container,ctx){
  function requestLayout(){if(dead||raf)return;raf=window.requestAnimationFrame(()=>{raf=0;layout()})}
  function avatar(i){return '<span class="lb-avatar" data-avatar="'+i+'" style="--lb-seat:'+colors[i]+'">'+(i+1)+'</span>'}
  function seatKey(i){return '<span class="lb-seat-key" style="--lb-seat:'+colors[i]+'">'+(i+1)+'</span>'}
- function player(q){return '<div class="lb-player '+(s.seat===q.id?'lb-active':'')+'">'+avatar(q.id)+'<div class="lb-player-copy"><span class="lb-name">'+seatKey(q.id)+'<span class="lb-name-text">'+esc(name(q.id))+'</span></span><strong>'+q.found.length+' / '+(24/s.pieces.length)+'</strong></div>'+(art['card-back']?'<span class="lb-card-back" aria-hidden="true"></span>':'')+'</div>'}
+ function player(q){return '<div class="lb-player '+(s.seat===q.id?'lb-active':'')+'">'+avatar(q.id)+'<div class="lb-player-copy"><span class="lb-name">'+seatKey(q.id)+'<span class="lb-name-text">'+esc(name(q.id))+'</span></span><strong>'+q.found.length+' / '+((s.pieces[0].goals.length+s.pieces[0].found.length))+'</strong></div>'+(art['card-back']?'<span class="lb-card-back" aria-hidden="true"></span>':'')+'</div>'}
  function goalView(p){
   if(!p.goals.length)return '<span class="lb-goal-token">⌂</span><span class="lb-goal-text">출발점으로<br>돌아가기</span>';
   if(s.junior)return '<div class="lb-goal-many">'+p.goals.map(n=>'<span style="'+(art[tid(n)]?avar(tid(n)):'')+'">'+(art[tid(n)]?'':n)+'</span>').join('')+'</div>';
@@ -186,7 +186,7 @@ function mount(container,ctx){
   return (art[id]?'<span class="lb-goal-token lb-art"><span style="'+avar(id)+'"></span></span>':'<span class="lb-goal-token">'+n+'</span>')+'<span class="lb-goal-text">'+esc(treasureNames[n-1]||('보물 '+n+'번'))+'<br>남은 '+p.goals.length+'개</span>';
  }
  function render(){
-  const me=local(),p=s.pieces[me],legal=moves(s),can=human()&&s.winner===null,total=24/s.pieces.length;
+  const me=local(),p=s.pieces[me],legal=moves(s),can=human()&&s.winner===null,total=(s.pieces[0].goals.length+s.pieces[0].found.length);
   const message=s.winner!==null?'게임 종료':!can?esc(name(s.seat))+' · '+(s.phase==='slide'?'미로 밀기':'말 이동'):s.phase==='slide'?'타일을 돌리고 화살표를 누르세요':'초록색 칸으로 이동하세요';
   let html='<div class="lb-opponents" data-count="'+(s.pieces.length-1)+'">'+s.pieces.filter(q=>q.id!==me).map(player).join('')+'</div><div class="lb-status"><strong>턴 '+(s.turn+1)+'</strong><span>· '+message+'</span></div><div class="lb-stage"><div class="lb-board" aria-label="7×7 미로">';
   for(let y=-1;y<=7;y++)for(let x=-1;x<=7;x++){
@@ -260,7 +260,7 @@ function mount(container,ctx){
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(requestLayout):null;observer?.observe(container);
  window.addEventListener('resize',requestLayout);window.visualViewport?.addEventListener('resize',requestLayout);document.addEventListener('fullscreenchange',requestLayout);
  panel.addEventListener('click',click);panel.addEventListener('pointerover',hover);panel.addEventListener('pointerout',unhover);
- render();requestLayout();schedule();
+ if(ctx.resumeState?.board){render();requestLayout();schedule()}else{let count=3,home=false;const menu=document.createElement('div');menu.style.cssText='position:absolute;inset:0;z-index:20;background:#172e32;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center';menu.innerHTML='<strong>게임 모드</strong><button data-start="quick">퀵매치 시작</button><div>목표 보물 <select aria-label="목표 보물"><option>3</option><option>5</option>'+(ctx.players.length<=3?'<option>7</option>':'')+'</select>개</div><label><input type="checkbox"> 출발점 귀환</label><button data-start="classic">클래식 시작</button>';root.append(menu);layout();menu.querySelector('select').onchange=e=>count=Number(e.target.value);menu.querySelector('input').onchange=e=>home=e.target.checked;menu.onclick=e=>{const m=e.target.closest('[data-start]')?.dataset.start;if(!m)return;s=setup({players:ctx.players,rng:ctx.rng,options:{...ctx.options,quick:m==='quick',count,returnHome:home}});menu.remove();ctx.autosave?.(s);render();requestLayout();schedule()}}
  return {destroy(){dead=true;animation?.cancel();clearTimeout(timer);for(const id of fxTimers)clearTimeout(id);if(raf)window.cancelAnimationFrame(raf);observer?.disconnect();window.removeEventListener('resize',requestLayout);window.visualViewport?.removeEventListener('resize',requestLayout);document.removeEventListener('fullscreenchange',requestLayout);panel.removeEventListener('click',click);panel.removeEventListener('pointerover',hover);panel.removeEventListener('pointerout',unhover);root.querySelectorAll('.fx-layer').forEach(e=>e.remove());root.remove()}}
 }
 export default {meta:{id:'labyrinth',name:'라비린스',version:'0.2.0',players:{min:2,max:4},minutes:30,campaign:null,autosave:true},newGame:setup,currentSeat:s=>s.seat,isOver:s=>s.winner!==null,legalMoves:moves,applyMove:apply,botChoose:choose,result,mount};
