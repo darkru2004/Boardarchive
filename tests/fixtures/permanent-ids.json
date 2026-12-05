@@ -40,7 +40,8 @@
   "ohanami",
   "labyrinth",
   "las-vegas",
-  "suzume-jong"
+  "suzume-jong",
+  "yahtzee"
  ],
  "characters": [
   "rapi",
@@ -1131,6 +1132,10 @@
    "face": 20,
    "back": 1,
    "bg": 1
+  },
+  "yahtzee": {
+   "bg": 1,
+   "cover": 1
   }
  },
  "text": {
@@ -1230,6 +1235,7 @@
   "ohanami": 1,
   "labyrinth": 1,
   "las-vegas": 1,
-  "suzume-jong": 1
+  "suzume-jong": 1,
+  "yahtzee": 1
  }
 }
