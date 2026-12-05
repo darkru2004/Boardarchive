@@ -2,7 +2,7 @@
 2026-12-05 · 기존 dynamic Pages 배포는 main 반영 즉시 실행되므로 새 CI만 추가해서 기존 배포를 차단할 수 없다.
 
 ## 자동 검사
-[SDK release](../.github/workflows/sdk-release.yml)는 main 대상 PR, main push, 지정 시험 브랜치 및 수동 실행에서 동작한다. PR은 기본 merge ref로 검사하고 base SHA를 사용한다.
+[SDK release](../.github/workflows/sdk-release.yml)는 main 대상 PR, main push 및 수동 실행에서 동작한다. PR은 기본 merge ref로 검사하고 base SHA를 사용한다.
 - intake: precache 목록 및 실제 파일 SHA-1 기반 build 지문 비교(자동 고쳐서 통과시키지 않음), 모든 등록 게임의 경로·ID·compat·테마, 신규 활성/재활성 게임 전용 테스트 존재와 실제 200판/인원 계약, 영구 ID 및 자산 검사.
 - native: 기존 모든 *.test.mjs 및 *.rules.mjs. 기존 독립 엔진은 기존 dedicated tests와 core 계약의 예외를 유지한다. 새 독립 엔진 예외는 별도 승인과 검사 필요.
 - browser: 기존 10개 격리 shard와 공유 FX/주사위 SDK 검사. 모든 그룹이 성공해야 고정 체크 이름 SDK release gate 성공. 취소·실패·건너뜀은 성공 처리하지 않는다.
@@ -25,3 +25,5 @@
 - Legacy browser test fixes: exit by visible menu button text rather than last-child, visible noble choice or reopen action, verify own skin deletion while allowing inherited fallback. No scroll/geometry assertion weakened. Any remaining Splendor portrait overflow belongs to the per-game UI workstream and blocks full release gate until resolved.
 
 - Targeted Splendor portrait geometry repair: card width budget accounts for three market rows, nobles, bank, action dock and player row; no clipping, no rules/AI changes. Preserve 44px action controls and three original viewport assertions. Geometry diagnostics report actual scroll size and panel bounds. Physical device verification remains separate.
+
+- Duplicate branch push/PR regression runs removed after initial bootstrap; the PR merge-ref workflow is authoritative before merge, main push after merge. This avoids double-running the full suite on each update.
