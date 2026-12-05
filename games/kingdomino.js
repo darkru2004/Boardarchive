@@ -537,6 +537,7 @@ const game = {
     const oppBox = q('.kd-opps'), prevBox = q('.kd-prev'), nextBox = q('.kd-next'), boardBox = q('.kd-board'), dock = q('.kd-dock'), logBox = q('.kd-log');
     const mapView = q('.kd-map-view'), mapTools = q('.kd-map-tools');
     let camera = null, mapFrame = null, mapManual = false, dragMaster = null, dragDir = 0, dragTurn = '';
+    let legalKey = '', legalCache = [];
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text;
       // Visual role only: all original class names, data-action and input handlers are preserved.
       const classes = (cls || '').split(/\s+/);
@@ -730,7 +731,12 @@ const game = {
         return card;
       }));
     }
-    function myLegal() { return s && !waiting && !lost && s.phase === 'place' && !s.over && seatNow(s) === humanSeat ? placements(s.boards[humanSeat], s.size, s.prev[s.step].id) : []; }
+    function myLegal() {
+      if (!s || waiting || lost || s.phase!=='place' || s.over || seatNow(s)!==humanSeat) return [];
+      const key=dragRevision();
+      if (key!==legalKey) {legalKey=key;legalCache=placements(s.boards[humanSeat],s.size,s.prev[s.step].id);}
+      return legalCache;
+    }
     const cellsOf = m => { const W = 2 * s.size - 1; return [m.y * W + m.x, (m.y + DY[m.d]) * W + m.x + DX[m.d]]; };
 
     // Keep the existing terrain SVG as the renderer; the shared camera owns its viewBox.
@@ -830,7 +836,7 @@ const game = {
         return {x:Math.round(w.x/100-.5-DX[data.d]/2),y:Math.round(w.y/100-.5-DY[data.d]/2),d:data.d};
       },
       key:t=>t.x+','+t.y+','+t.d,
-      validate:(data,t)=>({ok:!!exactMove(t),reason:'타일을 놓을 수 없는 위치'}),
+      validate:(data,t)=>exactMove(t)?true:{ok:false,reason:'타일을 놓을 수 없는 위치'},
       preview:dragPreview,
       transform:(data,key)=>{if(key==='r'){data.d=(data.d+1)%4;dragDir=data.d;}},
       targets:()=>myLegal(),
@@ -853,6 +859,7 @@ const game = {
       if (!s) return;
       // A remote state change or a redraw must never keep a stale pointer session alive.
       dragMaster?.cancel();
+      legalKey='';
       const turnKey=dragRevision();
       if (turnKey!==dragTurn) {dragTurn=turnKey;dragDir=0;}
       const turn = s.over ? -1 : seatNow(s), mine = turn === humanSeat && !waiting && !lost, b = s.boards[humanSeat];
@@ -1485,11 +1492,11 @@ const MOBILE_KINGDOMINO_CSS = `
 
 // Shared BoardSpace + BoardDrag adapter. Keep the native SVG artwork and fixed viewport.
 const KINGDOMINO_INTERACTION_CSS = `
-.g-kd.g-kd .kd-board{position:relative;overflow:hidden;min-width:0;touch-action:none}
-.g-kd.g-kd .kd-map-view{width:100%;height:var(--kd-board-h,400px);min-width:0;overflow:hidden;touch-action:none;overscroll-behavior:contain}
+.g-kd.g-kd .kd-board{position:relative;overflow:hidden;min-width:0;touch-action:none;grid-template-rows:30px minmax(0,1fr);gap:2px;align-items:center;justify-items:stretch}
+.g-kd.g-kd .kd-map-view{grid-row:2;width:100%;height:max(100px,calc(var(--kd-board-h,400px) - 32px));min-width:0;overflow:hidden;touch-action:none;overscroll-behavior:contain}
 .g-kd.g-kd .kd-map-view .kd-svg{display:block;width:100%;height:100%;max-width:none;max-height:none;margin:0;touch-action:none}
-.g-kd.g-kd .kd-map-tools{position:absolute;right:5px;top:5px;display:flex;gap:3px;z-index:2}
-.g-kd.g-kd .kd-map-tools button{display:grid;place-items:center;width:34px;height:34px;min-width:0;padding:0;border:1px solid #927b51;border-radius:6px;background:#fff4d6;color:#332a1f;font-size:20px;line-height:1;box-shadow:0 1px 4px #0003}
+.g-kd.g-kd .kd-map-tools{grid-row:1;justify-self:end;display:flex;gap:3px;z-index:2}
+.g-kd.g-kd .kd-map-tools button{display:grid;place-items:center;width:34px;height:30px;min-width:0;padding:0;border:1px solid #927b51;border-radius:6px;background:#fff4d6;color:#332a1f;font-size:20px;line-height:1;box-shadow:0 1px 4px #0003}
 .g-kd.g-kd [data-kd-drag]{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .g-kd.g-kd [data-kd-drag].ba-drag-source{opacity:.5;cursor:grabbing}
 .g-kd.g-kd .kd-drag-preview{opacity:.83;pointer-events:none}
