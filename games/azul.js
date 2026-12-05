@@ -149,7 +149,7 @@ function mount(container,ctx){
   target:p=>{const n=BoardDrag.hitDOM(root,p,'[data-row]');return n&&+n.dataset.seat===humanSeat?{row:+n.dataset.row}:null},
   targets:draftTargets,key:a=>String(a.row),validate:(t,a)=>draftTargets(t).some(m=>m.row===a.row),
   preview:(t,a,v)=>{for(const n of root.querySelectorAll('[data-row]'))n.classList.toggle('az-drop',!!a&&v.ok&&+n.dataset.seat===humanSeat&&+n.dataset.row===a.row)},
-  commit:(t,a)=>{if(!draftTargets(t).some(m=>m.row===a.row))return false;selection={src:t.src,color:t.color};if(guest){render();q('.az-hint').textContent='방장 확인을 위해 원하는 줄을 한 번 더 누르세요.';return true}return place(a.row)},
+  commit:(t,a)=>{if(!draftTargets(t).some(m=>m.row===a.row))return false;selection={src:t.src,color:t.color};if(guest){render();root.querySelector('[data-seat="'+humanSeat+'"][data-row="'+a.row+'"]')?.classList.add('az-drop');q('.az-hint').textContent='놓을 줄을 다시 누르면 방장에게 전송합니다.';return true}return place(a.row)},
   end:(t,res)=>{if(!dead&&!res.ok&&res.reason!=='stale'){selection=t.old;render()}}
  });
  root.addEventListener('click',click);root.addEventListener('keydown',key);
