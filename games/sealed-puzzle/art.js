@@ -24,3 +24,6 @@ export async function readArt(theme,env=globalThis){
   }catch{finish();}};
  });
 }
+
+// BGM adapter: only existing settings are read, never write or migrate the archive DB.
+export async function readSetting(store,key,env=globalThis){if(store!=='settings'||!env.indexedDB)return null;return new Promise(resolve=>{let done=false,db=null;const finish=value=>{if(done)return;done=true;clearTimeout(timer);try{db?.close();}catch{}resolve(value??null);};const timer=setTimeout(()=>finish(null),1500);let r;try{r=env.indexedDB.open('boardarchive');}catch{finish(null);return;}r.onupgradeneeded=e=>{try{e.target.transaction.abort();}catch{}finish(null);};r.onerror=r.onblocked=()=>finish(null);r.onsuccess=()=>{db=r.result;if(done){db.close();return;}try{const q=db.transaction(store,'readonly').objectStore(store).get(key);q.onsuccess=()=>finish(q.result);q.onerror=()=>finish(null);}catch{finish(null);}};});}
