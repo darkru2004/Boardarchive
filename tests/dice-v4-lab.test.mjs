@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {planDiceV4,DiceWorldV4} from '../core/dice-v4-lab.js';
-import {topFace} from '../core/dice.js';
+import {topFace,rotate} from '../core/dice.js';
 let count=0;
 for(let seed=0;seed<120;seed++){
  const specs=Array.from({length:5},(_,id)=>({id,result:1+(seed+id)%6}));
@@ -16,3 +16,22 @@ for(let seed=0;seed<120;seed++){
  if(seed===0)assert.deepEqual(a,planDiceV4(specs,{seed}));
 }
 console.log('V4 lab authoritative faces:',count);
+
+ // Actual adapter and final oriented footprint validation, with irregular frame intervals.
+function overlap(a,b){
+ const axes=d=>[rotate(d.q,[1,0,0]),rotate(d.q,[0,1,0])];
+ const A=axes(a),B=axes(b),dot=(u,v)=>u[0]*v[0]+u[1]*v[1];
+ const delta=[b.p[0]-a.p[0],b.p[1]-a.p[1]];
+ return [...A,...B].every(n=>a.size*A.reduce((s,v)=>s+Math.abs(dot(v,n)),0)+b.size*B.reduce((s,v)=>s+Math.abs(dot(v,n)),0)-Math.abs(dot(delta,n))>.002);
+}
+for(let seed=0;seed<60;seed++){
+ const specs=Array.from({length:5},(_,id)=>({id,result:1+(seed+id)%6}));
+ const w=new DiceWorldV4(specs,{seed});while(!w.done)w.advance(1/60);
+ const held=w.dice.slice(0,seed%5),next=specs.map((s,i)=>i<held.length?s:{...s,result:s.result%6+1});
+ const q=new DiceWorldV4(next,{seed:seed+99,held});q.advance(.05);q.advance(.15);q.advance(3);
+ assert(q.done);
+ for(const d of q.dice){assert.equal(topFace(d),d.target);assert(d.p.every(Number.isFinite))}
+ for(const d of held){const x=q.dice.find(v=>v.id===d.id);assert.deepEqual(x.p,d.p);assert.deepEqual(x.q,d.q)}
+ for(const world of [w,q])for(let i=0;i<world.dice.length;i++)for(let j=0;j<i;j++)assert(!overlap(world.dice[i],world.dice[j]),'settled dice overlap');
+}
+console.log('V4 irregular-frame, held and footprint checks passed');
