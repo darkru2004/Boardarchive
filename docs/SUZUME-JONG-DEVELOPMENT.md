@@ -29,3 +29,7 @@
 ## v0.2.3 패 이동 및 화료 연출
 - 스톡/손패 실제 위치를 공개된 DOM에서 캡처하고 참새작 전용 임시 고스트로 뽑기 390ms, 버림 340ms 이동. 상대 뽑기 뒷면 유지, 버림은 공개된 패만. 타패 착지 SFX와 링/먼지, 중복 공용 FLIP 방지. 다른 패와 공용 엔진은 유지. 모션 OFF/축소/숨김/리사이즈/종료 정리.
 - 정산 모달에 론/쯔모/역만 전용 타이틀·이름·실수령 점수, 내 화료 및 역만 공용 win 장면. 유국은 차분한 기존 효과. 규칙/AI/자산 ID 불변. 실제 기기 체감 검수는 별도.
+
+## v0.2.4 화료 전용 컷인
+- 영구 슬롯 cutin 01~04 / cutfx 01~05 추가. 개인 제작 한자 PNG는 추가 JSON으로만 설치. CC0 Kenney 원본 5종은 assets/suzume-jong/fx/에 기본 내장(선택 슬롯 교체 가능). 설치하지 않으면 v0.2.3 공용 FX 및 텍스트 유지. 설치하면 1.2/1.2/2.5/0.7초 전용 오버레이, 착색 마스크, 모션/컷씬 설정 준수, 건너뛰기 및 종료 정리. 기존 슬롯 불변.
+- 외부 출처: https://kenney.nl/assets/particle-pack (CC0 1.0), https://github.com/euuuuuuan/hollowmere-public/blob/main/public/textures/fx/PROVENANCE.md . 원본 바이트 동일 Git blob으로 복제. 실제 기기 및 개인 JSON 설치 체감은 별도.

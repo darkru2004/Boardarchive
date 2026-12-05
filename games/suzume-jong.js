@@ -3,7 +3,7 @@ import {botChoose as choose} from './suzume-jong-ai.js';
 import {createTileKit} from '../src/tile-kit.js';
 import {fxPrefs} from '../src/fx.js';
 export * from './suzume-jong-rules.js';
-export const meta={id:'suzume-jong',name:'참새작',version:'0.2.3',players:{min:2,max:5},minutes:30,campaign:null};
+export const meta={id:'suzume-jong',name:'참새작',version:'0.2.4',players:{min:2,max:5},minutes:30,campaign:null};
 export function botChoose(s,traits,rng){
  if(traits?.random)return {move:rng.pick(R.legalMoves(s)),reason:'random'};
  return choose(s,traits??{},rng);
@@ -28,6 +28,13 @@ export function riverTileWidth(count,width,height,max=46,min=17){
  }
  return min;
 }
+export const CUTINS=Object.freeze({
+ tsumo:Object.freeze({slot:1,text:'쯔모!',duration:1200,color:'#5fe1ae',fx:[1]}),
+ ron:Object.freeze({slot:2,text:'론!',duration:1200,color:'#ff5b49',fx:[2]}),
+ yakuman:Object.freeze({slot:3,text:'역만!',duration:2500,color:'#ffd76a',fx:[3,4]}),
+ draw:Object.freeze({slot:4,text:'유국',duration:700,color:'#c8d9df',fx:[5]})
+});
+const CUT_FX=['magic_03.png','slash_02.png','star_07.png','circle_05.png','smoke_05.png'];
 const names=['동','남','서','북','중'];
 const bonusNames={red:'적패',dora:'도라',tanyao:'탕야오',chanta:'챤타','super-red':'대적','chin-yao':'청노두','all-green':'녹일색'};
 const definitions=Array.from({length:20},(_,i)=>{const n=i+1,t=n<=9?n:n<=18?n-9:n===19?10:11;return {id:'face-'+n,label:t<=9?t+'삭'+(n>=10?' 적패':''):t===10?'발':'중',glyph:t<=9?String(t)+(n>=10?'★':''):R.TYPES[t-1],art:'face:'+n};});
@@ -93,6 +100,26 @@ const CSS='\
 .g-suzume-jong .sj-win-hero[data-mine=false]{filter:saturate(.78)}\
 .g-suzume-jong .sj-win-hero[data-kind=draw]{background:#28493d;border-color:#658071}\
 .g-suzume-jong .sj-win-hero[data-kind=draw] .sj-win-title{font-size:26px;color:#e9e2cd;text-shadow:none}\
+.g-suzume-jong .sj-cutin{position:absolute;inset:0;z-index:15;display:grid;place-items:center;overflow:hidden;isolation:isolate;background:#061a14ee;--sj-cut-duration:1200ms;--sj-cut-color:#ffd76a}\
+.g-suzume-jong .sj-cut-fx{position:absolute;left:50%;top:50%;width:min(116%,700px);aspect-ratio:1;transform:translate(-50%,-50%);background:var(--sj-cut-color);mask:var(--sj-mask) center/contain no-repeat;pointer-events:none;opacity:0;animation:sj-cut-burst var(--sj-cut-duration) both ease-out}\
+.g-suzume-jong .sj-cut-fx[data-fx="2"]{animation-name:sj-cut-slash}\
+.g-suzume-jong .sj-cut-fx[data-fx="4"]{animation-name:sj-cut-halo}\
+.g-suzume-jong .sj-cut-fx[data-fx="5"]{animation-name:sj-cut-smoke}\
+.g-suzume-jong .sj-cut-content{width:min(94%,740px);position:relative;text-align:center;z-index:1;animation:sj-cut-letter var(--sj-cut-duration) both cubic-bezier(.16,.7,.22,1)}\
+.g-suzume-jong .sj-cutin[data-kind=yakuman] .sj-cut-content{animation-name:sj-cut-gold}\
+.g-suzume-jong .sj-cutin[data-kind=draw] .sj-cut-content{animation-name:sj-cut-soft}\
+.g-suzume-jong .sj-cut-img{display:block;width:100%;aspect-ratio:2;object-fit:contain;filter:drop-shadow(0 3px 8px #000a)}\
+.g-suzume-jong .sj-cut-label{font-size:clamp(36px,13vw,88px);font-weight:950;color:var(--sj-cut-color);text-shadow:0 3px 3px #000,0 0 20px var(--sj-cut-color)}\
+.g-suzume-jong .sj-cut-winner{font-size:clamp(14px,4vw,22px);font-weight:800;color:#fff4d5;margin-top:5px;text-shadow:0 2px 5px #000}\
+.g-suzume-jong .sj-cut-skip{position:absolute;right:12px;bottom:18px;z-index:2}\
+.g-suzume-jong .sj-hero-art{display:block;width:min(100%,290px);max-height:125px;aspect-ratio:2;object-fit:contain;margin:auto}\
+@keyframes sj-cut-letter{0%{opacity:0;transform:scale(1.55)}16%{opacity:1;transform:scale(.94)}30%{transform:scale(1)}82%{opacity:1}100%{opacity:0;transform:scale(1.06)}}\
+@keyframes sj-cut-gold{0%{opacity:0;transform:scale(.68)}17%{opacity:1;transform:scale(1.12)}30%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:scale(1.06)}}\
+@keyframes sj-cut-soft{0%{opacity:0;transform:scale(.97)}25%,72%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.02)}}\
+@keyframes sj-cut-burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.18) rotate(-24deg)}22%{opacity:.84}80%{opacity:.28}100%{opacity:0;transform:translate(-50%,-50%) scale(1.42) rotate(34deg)}}\
+@keyframes sj-cut-slash{0%{opacity:0;transform:translate(-76%,-26%) rotate(-40deg) scale(.65)}20%{opacity:.95;transform:translate(-50%,-50%) rotate(-40deg) scale(1.15)}70%{opacity:.35}100%{opacity:0;transform:translate(-25%,-68%) rotate(-40deg) scale(1.5)}}\
+@keyframes sj-cut-halo{0%{opacity:0;transform:translate(-50%,-50%) scale(.28)}22%{opacity:.8}82%{opacity:.4}100%{opacity:0;transform:translate(-50%,-50%) scale(1.55)}}\
+@keyframes sj-cut-smoke{0%{opacity:0;transform:translate(-50%,-42%) scale(.75)}25%{opacity:.38}100%{opacity:0;transform:translate(-50%,-57%) scale(1.35)}}\
 .g-suzume-jong .sj-result-hand{display:flex;gap:3px;flex-wrap:wrap;--ba-tile-width:clamp(32px,10vw,48px)}\
 .g-suzume-jong .sj-result-row{display:grid;gap:4px;padding:6px;border-top:1px solid #bfa775;font-weight:700}\
 .g-suzume-jong .sj-logline{font-size:13px;padding:3px 0;border-bottom:1px solid #dbcfb2}\
@@ -149,6 +176,33 @@ export function mount(container,ctx){
  const resolveArt=key=>{const [g,n='1']=key.split(':');return (ctx.artAt?.(g)??ctx.art?.(g))?.[Number(n)-1]??null;};
  const bg=resolveArt('bg:1');if(typeof bg==='string'&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(bg))root.style.backgroundImage='linear-gradient(#153d3055,#153d3055),url("'+bg+'")',root.style.backgroundSize='cover';
  const kit=createTileKit(root,{definitions,backArt:'back:1',resolveArt,motion:fxPrefs.motion,onIntent:({tileId,revision})=>{if(!s||dead||modalKind||revision!==s.revision||s.turn!==H||s.phase!=='discard')return;const id=Number(tileId.split(':').at(-1));if(!R.legalMoves(s).includes('discard:'+id))return;selected=selected===id?null:id;sound('ui.tap');render();},onImpact:({kind})=>{if(kind!=='draw'&&kind!=='discard')sound(kind==='shuffle'?'card.shuffle':kind==='reveal'?'reveal':'tile.place');}});
+ let cutOverlay=null,cutTimer=null;const cutSeen=new Set();
+ const safeArt=u=>typeof u==='string'&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u)?u:null;
+ const cutArt=kind=>safeArt(resolveArt('cutin:'+CUTINS[kind].slot));
+ const cutFx=n=>safeArt(resolveArt('cutfx:'+n))??new URL('../assets/suzume-jong/fx/'+CUT_FX[n-1],import.meta.url).href;
+ const closeCut=()=>{if(cutTimer!==null){win.clearTimeout(cutTimer);cutTimer=null;}cutOverlay?.remove();cutOverlay=null;modal.inert=false;};
+ function cutImage(parent,src,cls,label){
+  const img=el('img',cls);img.alt='';img.draggable=false;
+  img.hidden=true;img.addEventListener('load',()=>{img.hidden=false;label.hidden=true;},{once:true});
+  img.addEventListener('error',()=>{img.remove();label.hidden=false;},{once:true});parent.append(img);img.src=src;return img;
+ }
+ function showCut(kind,last,art){
+  const spec=CUTINS[kind],pref=fxPrefs.cutscene;
+  if(!art||!motionOK()||pref==='off'||(pref==='first'&&cutSeen.has(kind)))return false;
+  closeCut();cutSeen.add(kind);
+  const layer=el('div','sj-cutin');layer.dataset.kind=kind;layer.setAttribute('role','dialog');layer.setAttribute('aria-label',spec.text);
+  const duration=Math.round(spec.duration/(fxPrefs.speed||1));
+  layer.style.setProperty('--sj-cut-duration',duration+'ms');layer.style.setProperty('--sj-cut-color',spec.color);
+  for(const n of spec.fx){const f=el('div','sj-cut-fx');f.dataset.fx=String(n);f.style.setProperty('--sj-mask','url("'+cutFx(n)+'")');layer.append(f);}
+  const content=el('div','sj-cut-content'),label=el('div','sj-cut-label',spec.text);content.append(label);cutImage(content,art,'sj-cut-img',label);
+  if(last.wins.length)content.append(el('div','sj-cut-winner',last.wins.map(w=>nm(w.seat)+' +'+w.received+'점').join(' · ')));
+  layer.append(content,btn('건너뛰기',closeCut,{primary:true}));layer.lastElementChild.classList.add('sj-cut-skip');
+  root.append(layer);cutOverlay=layer;modal.inert=true;
+  sound(kind==='draw'?'round.end':kind==='ron'?'cut.impact':kind==='yakuman'?'win.sting':'fx.sparkle');
+  if(kind!=='draw'){fxCall('buzz',kind==='yakuman'?[35,30,65]:24);fxCall('ring',content,{color:spec.color,power:kind==='yakuman'?1.8:1.1});}
+  if(kind==='yakuman'){fxCall('burst',content,{kind:'star',color:['#ffd76a','#fff3bb'],n:26,spread:100});fxCall('shakeScreen',5,260);}
+  cutTimer=win.setTimeout(closeCut,duration);return true;
+ }
  let resultKit=null,flight=null,flightUntil=0;const zoomMotions=new Set();
  const stopFlight=(complete=false)=>{if(flight){const f=flight;flight=null;f.anim?.cancel();f.target.classList.remove('sj-inflight');f.ghost.remove();if(complete)f.land();}flightUntil=0;};
  const fxCall=(name,...args)=>{try{const p=fx?.[name]?.(...args);p?.catch?.(()=>{});}catch{}};
@@ -190,7 +244,7 @@ export function mount(container,ctx){
  }
  const stopZoom=()=>{for(const a of [...zoomMotions])a.cancel();zoomMotions.clear();};
  const motionOK=()=>fxPrefs.motion&&!doc.hidden&&!win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
- const visibility=()=>{if(doc.hidden){stopFlight();stopZoom();}};
+ const visibility=()=>{if(doc.hidden){stopFlight();stopZoom();closeCut();}};
  function fitRivers(){
   if(!s||dead)return [];
   const max=root.clientWidth>=700?64:46,min=root.clientWidth>=700?22:17,changes=[];
@@ -236,7 +290,7 @@ export function mount(container,ctx){
  function fit(){if(dead)return;const top=Math.max(0,root.getBoundingClientRect().top),h=Math.max(240,(win.visualViewport?.height??win.innerHeight)-top);root.style.setProperty('--sj-height',Math.floor(h)+'px');}
  function resize(){stopFlight();fit();fitRivers();}
  function btn(text,fn,{primary=false,disabled=false}={}){const b=el('button',primary?'sj-primary':'',text);b.type='button';b.disabled=disabled;b.addEventListener('click',fn);return b;}
- function clearResult(){resultKit?.destroy();resultKit=null;}
+ function clearResult(){closeCut();resultKit?.destroy();resultKit=null;}
  function open(kind){modalKind=kind;modal.hidden=false;panel.replaceChildren();}
  function closeModal(){if(modalKind==='setup'||modalKind==='result')return;modalKind=null;modal.hidden=true;panel.replaceChildren();schedule();}
  function showHelp(){if(!s||modalKind)return;open('help');panel.append(el('h3','','화료 규칙'),el('p','','같은 숫자 3개(2점) 또는 연속된 3개(1점)로 두 조합을 만든다. 발·중은 같은 패로만 조합한다.'),el('p','','적패·도라 각 1점, 탕야오 1점, 챤타 2점. 역만은 별도 보너스. 기본 화료는 5점 이상, 친은 화료 후 2점 추가.'),el('p','','자기 버림패와 같은 종류의 패로 론할 수 없다. 쯔모는 직접 뽑아 완성, 론은 남의 버림패로 완성.'),btn('닫기',closeModal));}
@@ -249,11 +303,13 @@ export function mount(container,ctx){
   const last=s.last,kind=last.kind==='ron'?'론':last.kind==='tsumo'?'쯔모':'유국',yak=last.wins.some(w=>w.detail.yakuman);
   const mine=last.wins.find(w=>w.seat===H),hero=el('section','sj-win-hero');
   hero.dataset.kind=yak?'yakuman':last.kind;hero.dataset.mine=String(!!mine);
-  hero.append(el('div','sj-win-title',yak?'역만!':kind+(last.kind==='draw'?'':'!')));
+  const cutKind=yak?'yakuman':last.kind,art=cutArt(cutKind),title=el('div','sj-win-title',CUTINS[cutKind].text);
+  hero.append(title);if(art)cutImage(hero,art,'sj-hero-art',title);
   if(last.wins.length){hero.append(el('div','sj-win-sub',last.wins.map(w=>nm(w.seat)).join(' · ')+(yak?' · '+kind:'')+' 화료'));if(mine)hero.append(el('div','sj-win-score','+'+mine.received+'점'));else hero.append(el('div','sj-win-sub',last.wins.map(w=>'+'+w.received+'점').join(' / ')));}
   panel.append(hero);
   if(motionOK()&&hero.animate&&last.kind!=='draw'){hero.animate([{opacity:.4,transform:'scale(.91)'},{opacity:1,transform:'scale(1.025)',offset:.72},{opacity:1,transform:'scale(1)'}],{duration:yak?520:360,easing:'ease-out'});}
-  if(last.kind==='draw')scene('roundEnd',{text:'유국',eventId:'sj-'+s.revision+'-settle'});
+  const shown=showCut(cutKind,last,art);
+  if(shown){}else if(last.kind==='draw')scene('roundEnd',{text:'유국',eventId:'sj-'+s.revision+'-settle'});
   else if(mine||yak){scene('win',{el:hero,text:yak?'역만!':kind+'!',sub:last.wins.map(w=>nm(w.seat)).join(' · '),eventId:'sj-'+s.revision+'-settle'});if(yak)fxCall('shakeScreen',6,280);}
   else{scene('roundEnd',{text:kind+'!',sub:last.wins.map(w=>nm(w.seat)).join(' · '),color:last.kind==='ron'?'#ffb18b':'#ffe2a0',eventId:'sj-'+s.revision+'-settle'});fxCall('shockwave',hero,{color:'#efc477',power:1.25});fxCall('burst',hero,{kind:'star',color:'#ffdc85',n:14,spread:75});fxCall('buzz',24);}
   const za={},zones=[];

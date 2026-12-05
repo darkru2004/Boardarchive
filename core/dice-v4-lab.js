@@ -2,7 +2,7 @@ import {makeDie} from './dice.js';
 // Experimental D6 presentation trajectory. Opt-in Yahtzee playback; no gameplay RNG.
 export function planDiceV4(specs, options={}) {
  const {seed=1,width=8.2,height=4.6,duration=1.55,held=[],surface='felt'}=options;
- if(!Array.isArray(specs)||specs.length<1||specs.length>6||!Number.isFinite(duration)||duration<1||duration>3||!Number.isFinite(width)||!Number.isFinite(height)||width<6||height<4)throw Error('V4 D6 lab: invalid configuration');
+ if(!Array.isArray(specs)||specs.length<1||specs.length>(options.largeBatch===true?12:6)||!Number.isFinite(duration)||duration<1||duration>3||!Number.isFinite(width)||!Number.isFinite(height)||width<6||height<4)throw Error('V4 D6 lab: invalid configuration');
  const dt=1/120, frames=[], events=[], ids=new Set();
  const surfaceProfile=({felt:{bounce:.30,friction:.60,wall:.42},leather:{bounce:.37,friction:.47,wall:.48},wood:{bounce:.48,friction:.36,wall:.54}})[surface]??{bounce:.30,friction:.60,wall:.42};
  const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mag=a=>Math.hypot(...a),unit=a=>mul(a,1/(mag(a)||1)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -13,7 +13,7 @@ export function planDiceV4(specs, options={}) {
  const support=d=>{const q=d.q;return d.size*(Math.abs(2*(q[1]*q[3]-q[0]*q[2]))+Math.abs(2*(q[2]*q[3]+q[0]*q[1]))+Math.abs(1-2*(q[1]*q[1]+q[2]*q[2])))};
  const top=d=>{let best=0;for(let i=1;i<6;i++)if(rot(d.q,normals[i])[2]>rot(d.q,normals[best])[2])best=i;return best};
  let state=seed>>>0;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
- const old=new Map(held.map(x=>[x.id,x])),cols=Math.min(specs.length,3),rows=Math.ceil(specs.length/cols);
+ const old=new Map(held.map(x=>[x.id,x])),cols=Math.min(specs.length,specs.length>6?4:3),rows=Math.ceil(specs.length/cols);
  const ds=specs.map((s,i)=>{
    const labels=s.labels??[1,2,3,4,5,6],target=s.faceIndex??labels.indexOf(s.result),size=s.size??.40;
    if(ids.has(s.id)||(s.type??'d6')!=='d6'||!Array.isArray(labels)||labels.length!==6||!Number.isInteger(target)||target<0||target>5||!Number.isFinite(size)||size<.15||size>.43)throw Error('V4 invalid die');

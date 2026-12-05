@@ -63,27 +63,56 @@ try:
    print('SUZUME_BROWSER',n,w,h,'PASS')
    page.close()
   # Real-motion deterministic legal deck fixtures; no production state hooks.
-  for mode in ['discard','tsumo','yakuman','ron']:
+  for mode,installed in [('discard',False),('tsumo',False),('yakuman',False),('ron',False),('tsumo',True),('yakuman',True),('ron',True),('draw',True)]:
    page=b.new_page(viewport={'width':390,'height':844},reduced_motion='no-preference')
    errors=[];page.on('pageerror',lambda err:errors.append(str(err)))
    page.goto(url+'/docs/SUZUME-JONG-DEVELOPMENT.md')
-   page.evaluate("""async mode=>{
-    document.body.replaceChildren();document.body.style.margin='0';localStorage.setItem('ba_fx','1');localStorage.setItem('ba_fxlv','3');
+   page.evaluate("""async ({mode,installed})=>{
+    document.body.replaceChildren();document.body.style.margin='0';localStorage.setItem('ba_fx','1');localStorage.setItem('ba_fxlv','3');localStorage.setItem('ba_cut','all');
     const {default:mod}=await import('/games/suzume-jong.js');const {makeRng}=await import('/core/rng.js');
     const rng=makeRng(17),own=mode==='yakuman'?[0,1,2,32,33]:[0,4,8,20,21],draw=mode==='yakuman'?34:22,dora=mode==='yakuman'?28:23;
     const other=mode==='ron'?[draw,12,13,16,17]:[12,13,16,17,24],take=mode==='ron'?25:draw;
     const used=[...own,...other,take,dora];const deck=[...own,...other,...Array.from({length:44},(_,i)=>i).filter(i=>!used.includes(i)),take,dora];
-    const source={...rng,int:n=>mode==='ron'?1:0,shuffle:()=>deck.slice(),pick:xs=>mode==='ron'&&xs.includes('discard:'+draw)?'discard:'+draw:xs[0]};
+    const source={...rng,int:n=>mode==='ron'?1:0,shuffle:()=>deck.slice(),pick:xs=>mode==='ron'&&xs.includes('discard:'+draw)?'discard:'+draw:mode==='draw'?(xs.find(x=>x==='pass'||x.startsWith('discard:'))??xs[0]):xs[0]};
     window.events=[];const fx={sfx:id=>events.push(['sfx',id]),play:(id,o)=>{events.push(['fx',id,o.eventId]);return Promise.resolve(true)},ring:()=>events.push(['ring']),dispose(){}};
-    window.handle=mod.mount(document.body,{players:[{seat:0,human:true,name:'나'},{seat:1,human:false,name:'상대',traits:{random:mode==='ron'}}],rng:source,delay:()=>mode==='ron'?10:10000,fx:{scope:()=>fx},finish:()=>{},artAt:()=>[]});
-   }""",mode)
+    window.handle=mod.mount(document.body,{players:[{seat:0,human:true,name:'나'},{seat:1,human:false,name:'상대',traits:{random:mode==='ron'||mode==='draw'}}],rng:source,delay:()=>mode==='ron'||mode==='draw'?10:10000,fx:{scope:()=>fx},finish:()=>{},artAt:group=>{if(!installed||group!=='cutin')return [];const c=document.createElement('canvas');c.width=32;c.height=16;c.getContext('2d').fillRect(4,4,24,8);return Array(4).fill(c.toDataURL());}});
+   }""",{'mode':mode,'installed':installed})
    page.get_by_role('button',name='정식 대전 · 친 4바퀴').click()
+   def check_cutin(kind,slots):
+    cut=page.locator('.sj-cutin[data-kind='+kind+']')
+    cut.wait_for(timeout=4000)
+    assert cut.locator('.sj-cut-fx').count()==len(slots)
+    assert page.evaluate("document.querySelector('.sj-modal').inert")
+    page.wait_for_function("document.querySelector('.sj-cut-img')?.naturalWidth>0")
+    assert page.evaluate("document.querySelector('.sj-cut-fx').style.getPropertyValue('--sj-mask').includes('/assets/suzume-jong/fx/')")
+    cut.get_by_role('button',name='건너뛰기').click()
+    cut.wait_for(state='detached')
+    assert page.evaluate("!document.querySelector('.sj-modal').inert")
+    print('SUZUME_CUTIN',kind,'PASS')
+   if mode=='draw':
+    for step in range(6000):
+     if page.locator('.sj-cutin[data-kind=draw]').count():break
+     draw_btn=page.get_by_role('button',name='패 뽑기',exact=True)
+     pass_btn=page.get_by_role('button',name='패스',exact=True)
+     discard_btn=page.get_by_role('button',name='선택 패 버리기',exact=True)
+     if draw_btn.count() and draw_btn.is_visible():draw_btn.click(timeout=1500)
+     elif pass_btn.count() and pass_btn.is_visible():pass_btn.click(timeout=1500)
+     elif discard_btn.count() and discard_btn.is_visible():
+      if discard_btn.is_disabled():page.locator('.sj-ownhand .ba-tile-v1:not(:disabled):not(.sj-inflight)').first.click(timeout=1500)
+      else:discard_btn.click(timeout=1500)
+     page.wait_for_timeout(10)
+    check_cutin('draw',[5])
+    assert not errors,errors
+    page.evaluate('handle.destroy()')
+    page.close()
+    continue
    if mode=='ron':
     page.wait_for_selector('.sj-flight[data-kind=draw]',timeout=3000)
     assert page.locator('.sj-flight').get_attribute('data-face')=='back'
     page.get_by_role('button',name='론!').click(timeout=5000)
     page.wait_for_selector('.sj-win-hero[data-kind=ron][data-mine=true]')
-    assert page.evaluate("events.filter(e=>e[0]==='fx'&&e[1]==='win').length===1")
+    if installed:check_cutin('ron',[2])
+    else:assert page.evaluate("events.filter(e=>e[0]==='fx'&&e[1]==='win').length===1")
     assert page.evaluate("events.some(e=>e[1]==='card.slam')")
     assert not errors,errors
     page.evaluate('handle.destroy()')
@@ -104,7 +133,8 @@ try:
     page.get_by_role('button',name='쯔모!').click()
     page.wait_for_selector('.sj-win-hero[data-mine=true]',timeout=2000)
     assert page.locator('.sj-win-hero').get_attribute('data-kind')==('yakuman' if mode=='yakuman' else 'tsumo')
-    assert page.evaluate("events.filter(e=>e[0]==='fx'&&e[1]==='win').length===1")
+    if installed:check_cutin('yakuman' if mode=='yakuman' else 'tsumo',[3,4] if mode=='yakuman' else [1])
+    else:assert page.evaluate("events.filter(e=>e[0]==='fx'&&e[1]==='win').length===1")
    assert not errors,errors
    page.evaluate("""()=>{handle.destroy();if(document.querySelector('.sj-flight,.sj-inflight,.g-suzume-jong'))throw Error('motion cleanup')}""")
    print('SUZUME_MOTION',mode,'PASS')
