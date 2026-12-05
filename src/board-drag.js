@@ -17,7 +17,7 @@ function mount(root,opts={}){
  function aim(s){return {x:s.p.x,y:s.p.y-s.lift};}
  function hitPoint(s){const a=aim(s),p=safe(opts.hitPoint,{...a},s.data,s);return Number.isFinite(p?.x)&&Number.isFinite(p?.y)?p:a;}
  function feedback(type,s,extra={}){safe(opts.feedback,type,s.data,{session:s.seq,...extra});}
- function control(e){return !!(opts.controlSelector&&e.target.closest?.(opts.controlSelector)&&root.contains(e.target.closest(opts.controlSelector)));}
+ function control(e){if(!opts.controlSelector)return false;for(const n of e.composedPath?.()||[e.target]){const el=n?.closest?.(opts.controlSelector);if(el&&root.contains(el))return true;}return false;}
  function check(s,t){if(t==null)return {ok:false,reason:'놓을 위치 없음'};const r=safe(opts.validate,s.data,t);return {ok:r===true||r?.ok===true,reason:r?.reason||''};}
  function updateTargets(s,force=false){if(!opts.highlightTargets)return;const rev=opts.targetRevision?.()??opts.revision?.()??null;if(!force&&s.targetRev===rev)return;s.targetRev=rev;const ts=safe(opts.targets,s.data)||[];safe(opts.highlightTargets,s.data,ts.map(target=>({target,...check(s,target)})));}
  function position(s,a){if(!s.ghost)return;const size=safe(opts.ghostSize,s.data,s.target)||{width:s.rect.width,height:s.rect.height};const w=clamp(Number(size.width)||s.rect.width,12,1000),h=clamp(Number(size.height)||s.rect.height,12,1000);const v=safe(opts.presentation,s.data,s.verdict,s)||{},reduced=win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false;const scale=reduced?1:clamp(Number.isFinite(v.scale)?v.scale:1,.75,1.25),tilt=reduced?0:clamp(Number.isFinite(v.tilt)?v.tilt:0,-12,12);const opacity=clamp(Number.isFinite(v.opacity)?v.opacity:(s.verdict?.ok ? .96 : .65),0,1);const css=s.ghost.style;css.width=w+'px';css.height=h+'px';css.transformOrigin=`${s.grab.x*100}% ${s.grab.y*100}%`;css.transform=`translate3d(${a.x-w*s.grab.x}px,${a.y-h*s.grab.y}px,0)`+(scale!==1||tilt!==0?` rotate(${tilt}deg) scale(${scale})`:'');css.opacity=String(opacity);}
@@ -52,7 +52,7 @@ function mount(root,opts={}){
  listen(win,'pointerdown',e=>{if(active&&!active.keyboard&&e.pointerId!==active.id&&!control(e))finish('multitouch');},{capture:true});
  listen(win,'pointermove',e=>{const s=active;if(!s||s.keyboard||e.pointerId!==s.id)return;s.p=point(e);if(!s.live&&Math.hypot(s.p.x-s.start.x,s.p.y-s.start.y)>=(opts.threshold??7)){if(!begin(s))return;}if(s.live){if(e.cancelable)e.preventDefault();requestPaint();}}, {passive:false});
  listen(win,'pointerup',e=>{if(active&&!active.keyboard&&e.pointerId===active.id)finish('drop',e);});
- for(const k of ['pointercancel','lostpointercapture'])listen(win,k,e=>{if(active&&!active.keyboard&&e.pointerId===active.id&&(k!=='lostpointercapture'||e.target===active.el))finish(k);});
+ for(const k of ['pointercancel','lostpointercapture'])listen(win,k,e=>{if(active&&!active.keyboard&&e.pointerId===active.id&&(k!=='lostpointercapture'||(e.composedPath?.()[0]||e.target)===active.el))finish(k);});
  listen(win,'blur',()=>finish('blur'));listen(doc,'visibilitychange',()=>{if(doc.hidden)finish('hidden');});
  listen(root,'dragstart',e=>{if(source(e))e.preventDefault();});
  listen(root,'click',e=>{if((win.performance.now()<suppress||((pending||needsSync)&&e.target.closest?.((opts.selector||'[data-drag]')+', [data-drop]')))&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();}}, {capture:true});
