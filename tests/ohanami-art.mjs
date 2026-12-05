@@ -12,7 +12,7 @@ const kinds=['water','plant','stone','sakura'],seen=new Set();
 for(const n of deck()){
  const d=all[n-1],s=artSlotsFor(n),i=kinds.indexOf(kind(n));
  assert.equal(s.symbol,i+1);assert.equal(s.frame,i+1);assert.equal((s.motif-1)%4,i);assert.ok(s.motif>=1&&s.motif<=12);
- assert.equal(d.layers.length,3);assert.equal(d.layers[0].art.group,'face');assert.equal(d.layers[0].art.slot,s.motif);assert.equal(d.layers[1].value,n);seen.add(s.motif);
+ assert.equal(d.layers.length,2);assert.equal(d.layers[0].art.group,'face');assert.equal(d.layers[0].art.slot,s.motif);assert.equal(d.layers[1].value,n);assert.deepEqual(d.layers[1].rect,[.10,.085,.30,.095]);assert.ok(d.layers.every(l=>l.id!=='tight-symbol'&&l.id!=='corner'));seen.add(s.motif);
  for(const l of d.layers.filter(l=>l.art)){const g=entry.art.groups.find(g=>g.id===l.art.group);assert.ok(g&&l.art.slot<=g.max);}
  assert.ok(fallback[n-1].layers.some(l=>l.kind==='number'&&l.value===n));
 }
