@@ -1,4 +1,5 @@
 // ================= 기록: 캐릭터별 통계 + 게임별 기록 페이지 =================
+import { gameActivity, matchesGame, orderedGames } from '../core/archive-catalog.js';
 import { h, avatar, modal, fmtDate, pct } from './ui.js';
 import { DIFFICULTIES, DIFF_LABEL } from '../core/seating.js';
 import { listRecords } from '../core/records.js';
@@ -43,12 +44,31 @@ export async function recordsView(app, root) {
   root.append(h('a',{class:'paper cl-entry',href:'#/records/club-league'},h('div',{},h('small',{},'MONTHLY CLUB'),h('b',{},'클럽 리그 & 종합 컵'),h('span',{},'시즌 순위 · 지정 대진 10라운드')),h('strong',{},'›')));
 
   // 게임별 기록으로 가는 길
-  const gs = gameStats(recs), cs0 = coopStats(recs).byGame;
-  root.append(h('h2', {}, 'Games', h('small', {}, '게임별 기록 · 눌러서 보기')), h('div', { class: 'recgames', id: 'recGames' }, ...ALL.filter(g => app.games.includes(g) || recs.some(r => r.gameId === g.id)).map(g => {   // 개발 중단 게임은 기록이 있을 때만 남긴다
-    const n = recs.filter(r => r.gameId === g.id).length;
-    const sub = !n ? '기록 없음' : g.mode === 'coop' && cs0[g.id] ? `${n}판 · 클리어 ${pct(cs0[g.id].clearRate)}` : gs[g.id] ? `${n}판 · 승률 ${pct(gs[g.id].winRate)}` : `${n}판`;
-    return h('a', { class: 'paper recg' + (g.retired ? ' retired' : ''), 'data-id': g.id, href: `#/records/${g.id}` }, h('b', {}, plainName(g.name)), h('small', {}, g.retired ? `개발 중단 · ${sub}` : sub));
-  })));
+  const gs=gameStats(recs),cs0=coopStats(recs).byGame,activity=gameActivity(recs);
+  const active=new Set(app.games.map(g=>g.id));
+  const rows=ALL.filter(g=>active.has(g.id)||activity.has(g.id)).map((g,i)=>({g,i}));
+  const grid=h('div',{class:'recgames',id:'recGames'});
+  const search=h('input',{id:'recordSearch',type:'search',placeholder:'게임 기록 검색','aria-label':'게임 기록 검색',autocomplete:'off'});
+  const filter=h('select',{id:'recordFilter','aria-label':'기록 필터'},...[
+   ['all','전체 게임'],['played','기록 있는 게임'],['unplayed','기록 없는 게임']
+  ].map(([value,label])=>h('option',{value},label)));
+  const sort=h('select',{id:'recordSort','aria-label':'기록 정렬'},...[
+   ['default','등록순'],['recent','최근 플레이 순'],['played','많이 플레이한 순'],['name','이름순']
+  ].map(([value,label])=>h('option',{value},label)));
+  const status=h('small',{id:'recordCount',class:'muted','aria-live':'polite'});
+  const draw=()=>{
+   const selected=orderedGames(rows.filter(({g})=>matchesGame(g,search.value)&&(filter.value==='all'||(filter.value==='played'?activity.has(g.id):!activity.has(g.id)))),sort.value,activity);
+   status.textContent=selected.length+' / '+rows.length+'종';
+   grid.replaceChildren(...selected.map(({g})=>{
+    const n=activity.get(g.id)?.count||0;
+    const sub=!n?'기록 없음':g.mode==='coop'&&cs0[g.id]?`${n}판 · 클리어 ${pct(cs0[g.id].clearRate)}`:gs[g.id]?`${n}판 · 승률 ${pct(gs[g.id].winRate)}`:`${n}판`;
+    return h('a',{class:'paper recg'+(g.retired?' retired':''),'data-id':g.id,href:'#/records/'+g.id},h('b',{},plainName(g.name)),h('small',{},g.retired?'개발 중단 · '+sub:sub));
+   }));
+   if(!selected.length)grid.append(h('p',{class:'archive-empty'},'조건에 맞는 게임 기록이 없어요.'));
+  };
+  search.addEventListener('input',draw);filter.addEventListener('change',draw);sort.addEventListener('change',draw);
+  root.append(h('h2',{},'Games',h('small',{},'게임별 기록 · 눌러서 보기')),h('div',{class:'archive-record-tools'},search,filter,sort,status),grid);
+  draw();
 
   // 캐릭터별 통계
   const bs = botStats(frecs), cs = characterStats(frecs);
