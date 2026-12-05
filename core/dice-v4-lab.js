@@ -33,7 +33,8 @@ export function planDiceV4(specs, options={}) {
    d.v[0]*=.989;d.v[1]*=.989;d.w=mul(d.w,.982);
  };
  // Full oriented-box separating axis test (3+3+9 axes). Sphere is broad phase only.
- const basis=d=>[rot(d.q,[1,0,0]),rot(d.q,[0,1,0]),rot(d.q,[0,0,1])];
+ const basisCache=new WeakMap();
+ const basis=d=>{let entry=basisCache.get(d);if(entry?.q===d.q)return entry.axes;const axes=[rot(d.q,[1,0,0]),rot(d.q,[0,1,0]),rot(d.q,[0,0,1])];basisCache.set(d,{q:d.q,axes});return axes};
  const extent=(axes,size,n)=>size*(Math.abs(dot(axes[0],n))+Math.abs(dot(axes[1],n))+Math.abs(dot(axes[2],n)));
  const contact=(a,b,flat=false)=>{
    const delta=sub(b.p,a.p),bound=a.radius+b.radius;
