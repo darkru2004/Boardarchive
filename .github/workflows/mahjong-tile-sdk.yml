@@ -1,0 +1,39 @@
+name: Mahjong tile SDK
+on:
+  push:
+    branches: ['sdk/mahjong-tile-kit']
+  pull_request:
+    paths:
+      - 'core/tile-model.js'
+      - 'src/tile-kit.js'
+      - 'tests/tile-kit*'
+      - 'docs/TILE-ENGINE.md'
+      - '.github/workflows/mahjong-tile-sdk.yml'
+permissions:
+  contents: read
+jobs:
+  tile-sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-default-type=module --test tests/tile-kit.test.mjs tests/card-engine.test.mjs tests/card-layout.test.mjs tests/token-engine.test.mjs tests/sdk-development-standard.test.mjs
+      - name: Generate production manifest
+        run: |
+          node tools/build.mjs
+          node -e "console.log('TILE_BUILD='+require('./precache.json').build)"
+          node -e "console.log('TILE_FILE_COUNT='+require('./precache.json').files.length)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tile-precache
+          path: precache.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: python tests/tile-kit.browser.py

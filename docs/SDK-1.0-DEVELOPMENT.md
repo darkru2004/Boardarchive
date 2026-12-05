@@ -31,7 +31,7 @@
 | 지도·격자 | [src/board-space-map.js](../src/board-space-map.js) mountBoardMap, [src/board-space-grid.js](../src/board-space-grid.js) mountGrid | 지도/타일/격자 카메라, 좌표·팬/줌. 게임이 점유/합법 위치 소유 |
 | 드래그·슬라이딩 | [src/board-drag.js](../src/board-drag.js) BoardDrag.mount, [core/board-slide.js](../core/board-slide.js) BoardSlide | 이동/회전/삽입. 서버 송신만으로 성공 판정 금지. 클릭/키보드 대안 보존 |
 | 토큰·미니어처 | [src/token-host.js](../src/token-host.js) ctx.tokens.mount, [src/token-engine.js](../src/token-engine.js) | 자원·칩·말·트레이/스택. 공개 뷰만 전달, 게임별 자산 우선 |
-| 주사위 | [src/dice-presenter.js](../src/dice-presenter.js) createDicePresenter, [core/dice.js](../core/dice.js) | 확정된 값만 표시. 표시 RNG와 게임 RNG 분리, 첫/복원 뷰 정적 |
+| 두꺼운 패 / 마작패 | [src/tile-kit.js](../src/tile-kit.js) createTileKit, [core/tile-model.js](../core/tile-model.js) | 앞/뒷면·두께·정렬·이동; 선택형, 비공개 패 식별자 보호. [TILE-ENGINE.md](TILE-ENGINE.md) |\n| 주사위 | [src/dice-presenter.js](../src/dice-presenter.js) createDicePresenter, [core/dice.js](../core/dice.js) | 확정된 값만 표시. 표시 RNG와 게임 RNG 분리, 첫/복원 뷰 정적 |
 | FX·SFX·BGM | [src/fx.js](../src/fx.js), [src/fxscenes.js](../src/fxscenes.js), [core/sounds.json](../core/sounds.json) | ctx.fx.scope(root), fx.play, fx.sfx, ctx.bgm. 동일 사건 중복 효과 금지 |
 | 캐릭터·대사 | [core/characters.js](../core/characters.js), [core/dialogue.js](../core/dialogue.js) | 20인 원본 유지; 경쟁/심리전에는 사건별 대사, 솔로에 무의미한 강제 적용 금지 |
 | 연결망/물류 | [core/network-engine.js](../core/network-engine.js), [core/network-flow.js](../core/network-flow.js), [src/network-renderer.js](../src/network-renderer.js) | 그래프·노선·자원 흐름; 멀티플레이와 별개. 게임 규칙과 AI 검증 후 도입 |
