@@ -743,8 +743,10 @@ try:
                 assert p4.locator("#allGrid .gcard[data-id=nothanks] .tag.resume").count() == 1, "호환 저장의 이어하기 배지 없음"
                 assert p4.locator("#resumeList .rsrow[data-g=nothanks] .btn.go").count()==1, "호환 저장의 이어하기 버튼 없음"
                 p4.evaluate("window.__ba.storage.del('campaigns','nothanks:auto')")
-                p4.click("#nav a[data-tab=settings]"); p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#homeFilter")
-                assert p4.locator("#resumeList").count() == 0
+                p4.click("#nav a[data-tab=settings]"); p4.wait_for_selector("#settabs")
+                p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#homeFilter")
+                assert p4.locator("#resumeList").count() == 0, 'deleted save still displayed after fresh home render'
+                assert p4.locator("#allGrid .gcard[data-id=nothanks] .tag.resume").count() == 0, 'deleted save badge still displayed'
             check("홈 화면", "저장된 판이 있으면 '이어서 하기' 줄과 카드 배지가 나오고, 지우면 사라진다", home_resume)
             def home_resume_compat():
                 # 규칙(대전 호환 버전)이 바뀐 옛 저장: 이어하기 버튼·배지 대신 안내 + 지우기
