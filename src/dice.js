@@ -1,4 +1,5 @@
 import {DiceWorld,rotate,makeStatic,topFace} from '../core/dice.js';
+import {createFrameGate} from '../core/render-budget.js';
 // Offline 3D geometry projected to Canvas; procedural art, no image assets required.
 
 const P={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[-1,0],[-1,1],[1,-1],[1,0],[1,1]]};
@@ -42,7 +43,7 @@ class DiceCanvas{
   let w;try{w=new DiceWorld(specs,{...dims(specs.length),surface:this.surface,...options})}catch(e){return Promise.reject(e)}
   const previous=this.world;this.world=w;
   return new Promise((resolve,reject)=>{
-   let prev=null,first=null;
+   let prev=null,first=null;const drawGate=createFrameGate(60);
    const job={resolve,previous};this.active=job;
    const fail=error=>{if(this.active===job)this.active=null;this.frame=0;reject(error)};
    const tick=t=>{
@@ -52,7 +53,7 @@ class DiceCanvas{
      // Do not let slow rendering extend a visual roll indefinitely.
      if(t-first>=(w.duration+.5)*1000){this.active=null;this.frame=0;resolve({status:'settled',results:this.show(specs)});return}
      if(prev!==null)w.advance(Math.min(Math.max(0,(t-prev)/1000),1/20));
-     prev=t;this.draw();
+     prev=t;if(drawGate(t)||w.done)this.draw();
      if(w.done){this.active=null;this.frame=0;resolve({status:'settled',results:w.result()})}
      else this.frame=requestAnimationFrame(tick);
     }catch(error){fail(error)}
