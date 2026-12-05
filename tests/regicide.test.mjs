@@ -5,7 +5,7 @@ import { makeRng } from '../core/rng.js';
 import { contractCheck, simulate } from '../core/runner.js';
 import { test, assert, eq, throws, report } from './harness.mjs';
 const CH = JSON.parse(fs.readFileSync(new URL('../data/characters.json', import.meta.url), 'utf8')).characters;
-const entry = JSON.parse(fs.readFileSync(new URL('../games/index.json', import.meta.url), 'utf8')).games.find(g => g.id === 'regicide');
+const entry = JSON.parse(fs.readFileSync(new URL('../games/index.json', import.meta.url), 'utf8')).archivedGames.find(g => g.id === 'regicide');
 const G = '레지사이드';
 const P = n => Array.from({ length: n }, (_, i) => ({ seat: i, human: i === 0, characterId: null }));
 const fresh = (n = 4, seed = 1) => rg.newGame({ players: P(n), rng: makeRng(seed) });
