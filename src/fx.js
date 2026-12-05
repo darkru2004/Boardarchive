@@ -1,4 +1,5 @@
 import { SCENES, SCENE_ALIAS, SCENE_NAMES } from './fxscenes.js';
+import {canvasDpr,appendBounded} from '../core/render-budget.js';
 // 공통 연출 엔진 v2 (모든 게임 공용) — 움직임 · 입자 · 화면 연출 · 소리 · 진동
 // 게임은 ctx.fx로 받는다: const fx = ctx.fx.scope(게임루트)
 // v1 호출(fly/flyMany/pop/slam/shake/flip/glow/float/burst/sfx/buzz/wait/rect/union)은 이름·옵션 그대로 받고 속만 새것이다.
@@ -217,7 +218,7 @@ function glowSprite(color) {   // 색마다 빛나는 원 그림을 한 번만 �
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
   const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.18, color); gr.addColorStop(0.5, color + '55'); gr.addColorStop(1, color + '00');
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); sprites.set(color, c); return c;
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); sprites.set(color, c); if(sprites.size>96)sprites.delete(sprites.keys().next().value); return c;
 }
 const hex = c => { if (/^#[0-9a-f]{6}$/i.test(c)) return c; if (/^#[0-9a-f]{3}$/i.test(c)) return '#' + [...c.slice(1)].map(x => x + x).join(''); return '#ffd76a'; };
 function makeSystem(layer) {
@@ -233,7 +234,7 @@ function tick(now) {
   for (const s of SYSTEMS) {
     if (!s.cv.isConnected || !s.ctx) { SYSTEMS.delete(s); continue; }
     if(!s.parts.length)continue;
-    const r = s.layer.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
+    const r = s.layer.getBoundingClientRect(), dpr = canvasDpr(r.width,r.height,window.devicePixelRatio||1,window.matchMedia?.('(pointer: coarse)')?.matches===true);
     const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
     if (s.cv.width !== W || s.cv.height !== H) { s.cv.width = W; s.cv.height = H; }
     const g = s.ctx; g.setTransform(dpr, 0, 0, dpr, -r.left * dpr, -r.top * dpr); g.clearRect(r.left, r.top, r.width, r.height);
@@ -276,6 +277,7 @@ function tick(now) {
   if (alive) rafId = requestAnimationFrame(tick); else lastT = 0;
 }
 const kick = () => { if (!rafId) rafId = requestAnimationFrame(tick); };
+function stopIdleFrame(){if(rafId&&![...SYSTEMS].some(s=>s.parts.length&&s.cv.isConnected)){cancelAnimationFrame(rafId);rafId=0;lastT=0;}}
 const P = o => Object.assign({ x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0, drag: 2, life: 0.6, age: 0, size: 4, size2: 0, color: '#ffd76a', type: 'dot', rot: 0, vr: 0, alpha: 1, add: true, flipRate: 10 }, o);
 
 // ---------- 도착 자리 숨김 (여러 비행이 겹쳐도 안전하게 숫자로 센다) ----------
@@ -355,7 +357,7 @@ function makeGL() {
     if (now >= frozenUntil) g.fx.forEach(e => { e.age += dt; });
     g.fx = g.fx.filter(e => e.age < e.life);
     if (!g.fx.length) { gl.clear(gl.COLOR_BUFFER_BIT); cv.style.display = 'none'; g.last = 0; return; }
-    const r = (g.layer && g.layer.isConnected ? g.layer : cv).getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const r = (g.layer && g.layer.isConnected ? g.layer : cv).getBoundingClientRect(), dpr = canvasDpr(r.width,r.height,Math.min(2,window.devicePixelRatio||1),window.matchMedia?.('(pointer: coarse)')?.matches===true);
     const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -404,7 +406,7 @@ export function makeFx({ fast = false, game = null } = {}) {
   const safe=fn=>{try{fn()}catch{}};
   function clearParticles(){for(const s of ownedSystems){s.parts.length=0;safe(()=>s.ctx?.clearRect(0,0,s.cv.width,s.cv.height));}}
   function unlockAll(){for(const node of locks)node.remove();locks.clear();}
-  function dispose(){if(disposed)return;disposed=true;safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
+  function dispose(){if(disposed)return;disposed=true;safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
   function scopeFor(el){if(disposed)return NOFX;if(!el)return build(null);let api=scopes.get(el);if(!api){api=build(el);scopes.set(el,api)}return api;}
   const LV = () => (off() ? 0 : fxPrefs.level);
   const D = ms => ms / fxPrefs.speed;
@@ -428,7 +430,7 @@ export function makeFx({ fast = false, game = null } = {}) {
     };
     const parts = () => { getLayer(); if (!sys || sys.cv.parentNode!==layer){if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys)}sys=makeSystem(layer);ownedSystems.add(sys)} return sys; };
     let cutSys = null;   // 컷씬 중에는 입자를 어두운 막 위(컷씬 전용 캔버스)에 그린다
-    const emit = list => { if (off() || !list.length) return; const s = cutSys && cutSys.cv.isConnected ? cutSys : parts(); s.parts.push(...list); kick(); };
+    const emit = list => { if (off() || !list.length) return; const s = cutSys && cutSys.cv.isConnected ? cutSys : parts(); appendBounded(s.parts,list,1024); kick(); };
     const colors = (c, def) => (Array.isArray(c) ? c : c ? [c] : def).map(hex);
     const lifeWait = sec => wait(D(sec * 1000));
     // WebGL 캔버스(이 게임판 전용, 처음 쓸 때 만든다). 세기 '화려'(3)에서만 쓴다.
