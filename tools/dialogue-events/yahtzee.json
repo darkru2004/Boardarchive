@@ -19,7 +19,9 @@
       "pairs": [],
       "fallback": [
         "good"
-      ]
+      ],
+      "chance": 0.32,
+      "cooldownMs": 4000
     },
     "zero": {
       "target": "none",
