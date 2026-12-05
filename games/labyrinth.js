@@ -38,7 +38,7 @@ function apply(s,m){
 }
 function positions(s,p){if(!p.goals.length)return [HOME[p.id]];const wants=s.junior?p.goals:[p.goals[0]];const out=[];s.board.forEach((r,y)=>r.forEach((t,x)=>{if(wants.includes(t.treasure))out.push({x,y});}));return out;}
 function value(s,p,to){const goals=positions(s,p);const d=goals.length?Math.min(...goals.map(g=>Math.abs(g.x-to.x)+Math.abs(g.y-to.y))):8;return d===0?100: -d*5+(3-Math.abs(3-to.x)+3-Math.abs(3-to.y))*.15;}
-function choose(s,traits={},rng){
+function referenceChoose(s,traits={},rng){
  const legal=moves(s);if(!legal.length)return {move:null,reason:'종료'};
  const skill=traits.skill??5;let best=-Infinity,pick=legal[0];
  for(const m of legal){let score;
@@ -48,6 +48,78 @@ function choose(s,traits={},rng){
  if(score>best){best=score;pick=m;}
  }return {move:pick,reason:'목표까지 연결되는 통로를 탐색'};
 }
+
+ // Game-specific bounded human-like search. Never call referenceChoose during play.
+ const HUMAN_AI=[
+  [1,1,2,60],[2,1,3,50],[2,1,4,40],[3,1,5,32],[3,2,6,25],
+  [4,2,8,18],[4,2,10,12],[5,2,12,8],[6,2,15,5],[6,3,18,3]
+ ];
+ function aiProfile(traits={}){
+  const sk=Number(traits.skill),skill=Math.max(1,Math.min(10,Number.isFinite(sk)?Math.round(sk):5));
+  const [directions,rotations,depth,error]=HUMAN_AI[skill-1];
+  const stat=(k)=>Number.isFinite(Number(traits[k]))?Math.max(0,Math.min(10,Number(traits[k]))):5;
+  const patience=stat('patience'),risk=stat('risk'),aggression=stat('aggression');
+  return {skill,directions,rotations,depth,error,patience,risk,aggression,
+   // Trait variation changes perception and stopping, never raises the hard skill budget.
+   mistake:Math.max(error*.65,Math.min(85,error+(risk-5)*1.2+(5-patience)*.9)),
+   early:Math.max(5,Math.min(85,62-skill*4+(5-patience)*4))};
+ }
+ function perceive(board,start,depth){
+  const q=[{x:start.x,y:start.y,d:0}],seen=new Set([start.x+','+start.y]),dirs=[[0,-1],[1,0],[0,1],[-1,0]];
+  for(let i=0;i<q.length;i++){
+   const {x,y,d}=q[i];if(d>=depth)continue;
+   for(let j=0;j<4;j++){const nx=x+dirs[j][0],ny=y+dirs[j][1],k=nx+','+ny;
+    if(nx<0||nx>=7||ny<0||ny>=7||seen.has(k)||!(board[y][x].mask&(1<<j))||!(board[ny][nx].mask&(1<<((j+2)%4))))continue;
+    seen.add(k);q.push({x:nx,y:ny,d:d+1});
+   }
+  }return q;
+ }
+ function observedValue(goals,p,prof){
+  const d=goals.length?Math.min(...goals.map(g=>Math.abs(g.x-p.x)+Math.abs(g.y-p.y))):8;
+  // Long routes require attention even if their endpoint is attractive.
+  return d===0?60-p.d*.12:-d*5-p.d*(.1+(10-prof.patience)*.035);
+ }
+ function candidateGroups(s,prof,rng){
+  const p=s.pieces[s.seat],goals=positions(s,p),groups=[];
+  for(const m of slides(s)){
+   let g=groups.find(g=>g.side===m.side&&g.index===m.index);
+   if(!g){g={side:m.side,index:m.index,ms:[]};groups.push(g)}g.ms.push(m);
+  }
+  const distance=g=>{const row=g.side==='left'||g.side==='right',coord=o=>row?o.y:o.x;
+   return Math.min(Math.abs(coord(p)-g.index),...goals.map(o=>Math.abs(coord(o)-g.index)))};
+  const ranked=groups.map(g=>({g,priority:rng.int(100)+(prof.skill+2)*3/(1+distance(g))})).sort((a,b)=>b.priority-a.priority);
+  return ranked.slice(0,prof.directions).flatMap(({g})=>rng.shuffle(g.ms).slice(0,prof.rotations));
+ }
+ function choose(s,traits={},rng){
+  if(s.winner!==null)return {move:null,reason:'종료'};
+  if(traits.random){const legal=moves(s);return {move:legal[rng.int(legal.length)],reason:'random'};}
+  const prof=aiProfile(traits),p=s.pieces[s.seat];
+  if(s.phase==='walk'){
+   const visible=perceive(s.board,p,prof.depth),goals=positions(s,p);
+   const err=rng.int(100)<prof.mistake;
+   const ranked=visible.map(q=>({q,score:observedValue(goals,q,prof)+(rng.int(100)/100)*(err?18:2)})).sort((a,b)=>b.score-a.score);
+   const pool=err?ranked.slice(0,Math.min(ranked.length,Math.max(2,Math.ceil(ranked.length*.65)))):ranked.slice(0,1);
+   const pick=pool[rng.int(pool.length)].q;
+   return {move:{type:'walk',x:pick.x,y:pick.y},reason:err?'눈앞의 길을 따라 이동':'보이는 통로에서 목표 탐색',search:{examined:visible.length,depth:prof.depth,mistake:err}};
+  }
+  const candidates=candidateGroups(s,prof,rng),err=rng.int(100)<prof.mistake,ranked=[];
+  const currentGoals=positions(s,p),initial=observedValue(currentGoals,{...p,d:0},prof);
+  for(const m of candidates){
+   const q=plan(s,m),after=q.pieces[s.seat],goals=positions({...s,board:q.board},after);
+   const seen=perceive(q.board,after,prof.depth);
+   const best=Math.max(...seen.map(v=>observedValue(goals,v,prof)));
+   // Only visible opponent positions/mobility, never their private goal cards.
+   let obstruction=0;
+   if(prof.aggression>=7&&prof.skill>=6){for(const rival of q.pieces){if(rival.id!==p.id){obstruction+=Math.min(3,Math.abs(rival.x-s.pieces[rival.id].x)+Math.abs(rival.y-s.pieces[rival.id].y))*.12}}}
+   const score=best+Math.min(seen.length,12)*.045+obstruction+(rng.int(100)/100)*(err?16:2);
+   ranked.push({m,score});
+   if(best>=initial+4&&rng.int(100)<prof.early)break;
+  }
+  ranked.sort((a,b)=>b.score-a.score);
+  const pool=err?ranked.slice(0,Math.min(ranked.length,Math.max(2,Math.ceil(ranked.length*.65)))):ranked.slice(0,1);
+  const pick=pool[rng.int(pool.length)].m;
+  return {move:pick,reason:err?'먼저 눈에 띈 길을 선택':'제한된 후보에서 길을 찾음',search:{examined:ranked.length,budget:prof.directions*prof.rotations,depth:prof.depth,mistake:err}};
+ }
 function result(s){const order=s.pieces.slice().sort((a,b)=>Number(b.id===s.winner)-Number(a.id===s.winner)||b.found.length-a.found.length);return {ranking:order.map((p,i)=>({seat:p.id,rank:i+1,score:p.found.length})),summary:s.winner===null?'진행 중':'보물을 찾고 출발점으로 귀환'};}
 function tileSVG(t){return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="5" fill="'+(t.fixed?'#39484a':'#52605e')+'"/><g stroke="#eee1b5" stroke-width="31" stroke-linecap="round">'+[[50,0],[100,50],[50,100],[0,50]].map(([x,y],i)=>t.mask&(1<<i)?'<path d="M50 50 L'+x+' '+y+'"/>':'').join('')+'</g><circle cx="50" cy="50" r="15" fill="#eee1b5"/>'+(t.treasure?'<circle cx="50" cy="50" r="18" fill="#b87628"/><text x="50" y="57" text-anchor="middle" fill="white" font-size="20" font-weight="bold">'+t.treasure+'</text>':'')+'</svg>';}
 
@@ -192,4 +264,4 @@ function mount(container,ctx){
  return {destroy(){dead=true;animation?.cancel();clearTimeout(timer);for(const id of fxTimers)clearTimeout(id);if(raf)window.cancelAnimationFrame(raf);observer?.disconnect();window.removeEventListener('resize',requestLayout);window.visualViewport?.removeEventListener('resize',requestLayout);document.removeEventListener('fullscreenchange',requestLayout);panel.removeEventListener('click',click);panel.removeEventListener('pointerover',hover);panel.removeEventListener('pointerout',unhover);root.querySelectorAll('.fx-layer').forEach(e=>e.remove());root.remove()}}
 }
 export default {meta:{id:'labyrinth',name:'라비린스',version:'0.2.0',players:{min:2,max:4},minutes:30,campaign:null,autosave:true},newGame:setup,currentSeat:s=>s.seat,isOver:s=>s.winner!==null,legalMoves:moves,applyMove:apply,botChoose:choose,result,mount};
-export {setup,moves,apply,choose,plan,HOME};
+export {setup,moves,apply,choose,plan,HOME,referenceChoose,aiProfile,perceive};
