@@ -9,7 +9,7 @@ try:
     with sync_playwright() as p:
         chrome=os.environ.get('CHROME') or shutil.which('google-chrome')
         browser=p.chromium.launch(executable_path=chrome,headless=True,args=['--no-sandbox'])
-        for w,h,n in [(390,844,1),(412,892,4),(1920,1080,4)]:
+        for w,h,n in [(360,740,1),(390,844,1),(412,892,4),(1920,1080,4)]:
             context=browser.new_context(viewport={'width':w,'height':h})
             context.route(re.compile(r'https://fonts\.(googleapis|gstatic)\.com/.*'),lambda r:r.fulfill(status=200,body='',content_type='text/css'))
             page=context.new_page()
@@ -26,10 +26,17 @@ try:
             assert page.locator('.yz-score').count()==13
             page.locator('.yz-roll').click()
             page.wait_for_function("document.querySelector('.yz-die')&&!document.querySelector('.yz-die').disabled")
+            assert page.locator('.yz-tray .yz-die').count()==5
+            assert page.locator('.yz-tray canvas').count()==0
+            tray=page.locator('.yz-tray').bounding_box()
+            assert tray['height'] >= (140 if h<=760 else 180),tray
+            assert page.locator('.yz-face').first.bounding_box()['width']>=42
+            page.evaluate("window.yzStable = document.querySelector('.yz-tray')")
             d=page.locator('.yz-die').first
             old=d.get_attribute('aria-label').split(' 고정')[0]
             d.click()
             assert d.get_attribute('aria-pressed')=='true'
+            assert page.evaluate("window.yzStable === document.querySelector('.yz-tray')"), 'hold rebuilt tray'
             page.locator('.yz-roll').click()
             page.wait_for_function("document.querySelector('.yz-die')&&!document.querySelector('.yz-die').disabled")
             assert d.get_attribute('aria-label').split(' 고정')[0]==old
@@ -56,6 +63,30 @@ try:
             assert not errors,errors
             print('PASS archive Yahtzee',w,h,n,scored,bounds,flush=True)
             context.close()
+        # Normal-speed interaction: CSS rolling must settle within a bounded interval,
+        # never animate the held die, and preserve the tray on hold and score selection.
+        context=browser.new_context(viewport={'width':412,'height':892},is_mobile=True,has_touch=True,device_scale_factor=3)
+        page=context.new_page()
+        page.goto(f'http://127.0.0.1:{PORT}/')
+        page.evaluate("localStorage.setItem('ba_fx','1')")
+        page.locator('.gcard[data-id=yahtzee]').first.click()
+        page.locator('#setup button[data-n="1"]').click()
+        page.locator('#btnStart').click()
+        page.locator('.yz-roll').click()
+        page.wait_for_function("document.querySelectorAll('.yz-rolling').length===5",timeout=1000)
+        page.wait_for_function("document.querySelector('.yz-die')&&!document.querySelector('.yz-die').disabled",timeout=1500)
+        page.locator('.yz-die').first.click()
+        assert page.locator('.yz-held').count()==1
+        page.locator('.yz-roll').click()
+        assert page.locator('.yz-rolling').count()==4
+        assert page.locator('.yz-held.yz-rolling').count()==0
+        page.wait_for_function("document.querySelector('.yz-die')&&!document.querySelector('.yz-die').disabled",timeout=1500)
+        page.evaluate("window.yzStable=document.querySelector('.yz-tray')")
+        page.locator('.yz-score.yz-ready').first.click()
+        assert page.evaluate("window.yzStable===document.querySelector('.yz-tray')")
+        assert page.locator('.yz-actions .yz-bank').is_enabled()
+        print('PASS normal speed, bounded animation, stable selection',flush=True)
+        context.close()
         browser.close()
 finally:
     srv.terminate();srv.wait(timeout=5)
