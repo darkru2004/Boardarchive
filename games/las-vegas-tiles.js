@@ -25,9 +25,22 @@ export function exactBankPayment(bank,value){
 }
 function take(pool,indices){const notes=indices.map(i=>pool[i]);for(const i of indices.slice().sort((a,b)=>b-a))pool.splice(i,1);return notes;}
 function exchange(from,to,amount){if(amount===0)return [];for(let change=0;change<=Math.min(sum(to),100000);change+=10000){const a=exactBankPayment(from,amount+change),b=exactBankPayment(to,change);if(a&&b){const paid=take(from,a),returned=take(to,b);from.push(...returned);to.push(...paid);return paid;}}return null;}
+
+// Optional internal digital-change policy. Never used by the strict original-note mode.
+// Every exchanged note is retired with provenance; monetary value stays constant.
+function digitalExchange(s,from,to,amount,tile){
+ if(amount===0)return [];if(sum(from)<amount)return null;
+ const sorted=from.map((b,i)=>({i,value:b.value})).sort((a,b)=>a.value-b.value);
+ let selected=[],value=0;for(const x of sorted){selected.push(x.i);value+=x.value;if(value>=amount)break;}
+ const original=take(from,selected);s.changeLedger??=[];s.changeSerial??=0;
+ const issue=v=>{const notes=[];while(v>0){const value=Math.min(100000,v);notes.push({id:'exchange-'+(++s.changeSerial),value});v-=value;}return notes;};
+ const paid=issue(amount),change=issue(value-amount);to.push(...paid);from.push(...change);
+ s.changeLedger.push({tile,round:s.round,serial:s.serial,retired:original,issued:[...paid,...change]});return paid;
+}
+
 function reward(s,seat,value,tile){
  if(!value)return;
- const notes=exchange(s.bank,s.wallets[seat],value);
+ const notes=exchange(s.bank,s.wallets[seat],value)??(s.bankChange==='digital'?digitalExchange(s,s.bank,s.wallets[seat],value,tile):null);
  if(!notes){s.bankIssues.push({seat,tile,amount:value,round:s.round,serial:s.serial});return;}
  s.bonusAwards.push({seat,tile,bills:notes,amount:value});
 }
@@ -35,6 +48,7 @@ function penalty(s,seat,value,tile){
  const wallet=s.wallets[seat],chips=s.chips[seat],available=sum(wallet)+chips*10000;
  const due=Math.min(available,value);
  for(let k=0;k<=Math.min(chips,due/10000);k++){if(exchange(wallet,s.bank,due-k*10000)){s.chips[seat]-=k;return;}}
+ if(s.bankChange==='digital'){const k=Math.max(0,Math.ceil((due-sum(wallet))/10000));if(k<=chips&&digitalExchange(s,wallet,s.bank,due-k*10000,tile)){s.chips[seat]-=k;return;}}
  s.bankIssues.push({seat,tile,amount:-due,round:s.round,serial:s.serial});
 }
 const choice=(s,t,seat,step,extra={})=>{s.pendingTile={tile:t.id,face:t.face,seat,step,...extra};};
