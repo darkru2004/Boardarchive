@@ -471,5 +471,21 @@ const MOBILE_PORTRAIT_CSS = `
 .g-six-nimmt.g-six-nimmt .sn-speech{position:absolute!important;max-height:4.2em;overflow:hidden;pointer-events:none!important;z-index:25!important}
 .g-six-nimmt.g-six-nimmt .sn-actions button,.g-six-nimmt.g-six-nimmt .sn-rowtake{min-height:44px}
 .g-six-nimmt.g-six-nimmt .sn-log{max-height:85px;overflow:auto}
+/* Stage 9 measured overflow correction */
+.g-six-nimmt.g-six-nimmt{gap:3px;padding:3px}
+.g-six-nimmt.g-six-nimmt .sn-board{gap:3px}
+.g-six-nimmt.g-six-nimmt .sn-row{padding:2px}
+.g-six-nimmt.g-six-nimmt .sn-log{max-height:46px}
+.g-six-nimmt.g-six-nimmt .sn-hand{padding:2px 1px}
+/* Stage 9 round 3: measured portrait follow-up */
+.g-six-nimmt.g-six-nimmt .sn-seats{gap:2px}
+.g-six-nimmt.g-six-nimmt .sn-seat{padding:2px!important}
+.g-six-nimmt.g-six-nimmt .sn-log{max-height:29px}
+.g-six-nimmt.g-six-nimmt .sn-board{gap:2px}
+/* Stage 9 round 4: narrow viewport only */
+@media(max-height:860px){
+.g-six-nimmt.g-six-nimmt .sn-log{max-height:20px}
+.g-six-nimmt.g-six-nimmt .sn-row{padding-block:1px}
+}
 }
 `;

@@ -1,0 +1,50 @@
+name: Mobile UI reset audit
+on:
+  pull_request:
+    paths:
+      - 'tests/mobile-ui-reset.browser.py'
+      - '.github/workflows/mobile-ui-reset-audit.yml'
+      - 'games/**'
+      - 'src/host.js'
+      - 'src/style.css'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check active game source syntax
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; import {execFileSync} from "node:child_process"; const games=JSON.parse(fs.readFileSync("games/index.json")).games.filter(g=>!g.retired); for(const g of games){execFileSync("node",["--experimental-default-type=module","--check","games/"+g.file],{stdio:"inherit"});console.log("PASS",g.id)}'
+          node --experimental-default-type=module --check src/host.js
+          python -m py_compile tests/mobile-ui-reset.browser.py
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+        viewport: ['412x915', '390x844', '915x412']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Real archive viewport audit
+        run: python tests/mobile-ui-reset.browser.py --shard ${{ matrix.shard }} --viewport ${{ matrix.viewport }} --out audit-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit-${{ matrix.viewport }}-${{ matrix.shard }}
+          path: audit-results/
+          if-no-files-found: warn
+          retention-days: 7
