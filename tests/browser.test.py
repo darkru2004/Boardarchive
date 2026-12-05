@@ -427,7 +427,8 @@ try:
             check("스플렌더", "보석상 테이블 화면: 상대 3명·귀족 5명·카드 12장·보석 6종이 그림으로 보인다", lambda: (None if p2.locator(".g-splendor .sp-opp").count() == 3 and p2.locator(".g-splendor .sp-nb").count() == 5 and p2.locator(".g-splendor .sp-row .sp-card .sp-art use").count() == 12 and p2.locator(".g-splendor .sp-tok").count() == 6 else (_ for _ in ()).throw(AssertionError("화면 구성"))))
             for (w, hgt) in ((412, 780), (390, 844), (360, 740)):
                 p2.set_viewport_size({"width": w, "height": hgt}); p2.wait_for_timeout(150)
-                m = p2.evaluate("({v: document.documentElement.scrollHeight > innerHeight + 1, h: document.documentElement.scrollWidth > innerWidth + 1})")
+                m = p2.evaluate("""(()=>{const d=document.documentElement;const parts={};for(const k of [\'#app\',\'.g-splendor\',\'.sp-top\',\'.sp-opps\',\'.sp-nobles\',\'.sp-board\',\'.sp-bank\',\'.sp-dock\',\'.sp-me\']){const e=document.querySelector(k);if(e){const r=e.getBoundingClientRect();parts[k]=[Math.round(r.top),Math.round(r.bottom),Math.round(r.height)]}}return {v:d.scrollHeight>innerHeight+1,h:d.scrollWidth>innerWidth+1,viewport:[innerWidth,innerHeight],scroll:[d.scrollWidth,d.scrollHeight],parts}})()""")
+                print("SPLENDOR_GEOMETRY",json.dumps(m,ensure_ascii=False),flush=True)
                 check("스플렌더", f"{w}×{hgt} 폰 화면에서 스크롤 없이 한 화면에 다 보인다", lambda m=m: (None if not m["v"] and not m["h"] else (_ for _ in ()).throw(AssertionError(str(m)))))
             p2.set_viewport_size({"width": 412, "height": 780})
             def sp_reserve_then_exit():
