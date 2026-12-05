@@ -29,7 +29,15 @@ export function mount(container,ctx){
  const art=(g,i=1)=>{const a=ctx.artAt?.(g)??ctx.art?.(g),v=a?.[i-1];return typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(v)?v:null};
  const defs=Array.from({length:10},(_,i)=>({id:'note-'+(i+1),aspect:{width:2.2,height:1},renderer:'layers',label:money((i+1)*10000),fallback:{label:money((i+1)*10000),color:MONEY[i]},layers:[{id:'art',kind:'art',rect:[0,0,1,1],art:{group:'bill-frame',slot:i+1}},{id:'value',kind:'icon',rect:[.06,.19,.88,.62],text:money((i+1)*10000)}]}));
  const renderer=createCardRenderer({document:root.ownerDocument,definitions:defs,backs:[{id:'wallet',aspect:{width:2.2,height:1},art:{group:'bill-back',slot:1},label:'◆',color:'#36314c'}],resolveArt:ref=>art(ref.group,ref.slot)});
- const note=(b,back=false)=>{const h=renderer.render(back?{id:b.id,face:'back',backKey:'wallet'}:{id:b.id,face:'front',definitionId:'note-'+b.value/10000});handles.push(h);h.element.classList.add('lv-note');h.element.dataset.bill=b.id;return h.element};
+ // Local bill glyphs are optional. Leave readable text intact until all PNGs decode.
+ function paintBillGlyphs(node,value){
+ const layer=node.querySelector('.ba-card-layer-icon');if(!layer)return;
+ const chars=value.toLocaleString('en-US').split(''),urls=chars.map(ch=>art('bill-glyph',ch===','?11:Number(ch)+1));if(urls.some(x=>!x))return;
+ const row=document.createElement('span');row.className='lv-bill-glyphs';row.setAttribute('aria-hidden','true');const dollar=document.createElement('span');dollar.className='lv-bill-dollar';dollar.textContent='$';row.append(dollar);
+ let remaining=urls.length,failed=false;
+ urls.forEach((u,i)=>{const img=document.createElement('img');img.alt='';img.draggable=false;img.className='lv-bill-glyph';if(chars[i]===',')img.classList.add('lv-bill-comma');img.onload=()=>{if(--remaining===0&&!failed&&layer.parentNode){layer.replaceChildren(row);layer.dataset.billGlyphs='1';}};img.onerror=()=>{failed=true;};row.append(img);img.src=u;});
+ }
+ const note=(b,back=false)=>{const h=renderer.render(back?{id:b.id,face:'back',backKey:'wallet'}:{id:b.id,face:'front',definitionId:'note-'+b.value/10000});handles.push(h);h.element.classList.add('lv-note');h.element.dataset.bill=b.id;if(!back)paintBillGlyphs(h.element,b.value);return h.element};
  const play=(id,args)=>{try{return Promise.resolve(fx?.play?.(id,args)).catch(()=>{});}catch{return Promise.resolve();}};
  const record=t=>{log.push(t);if(log.length>120)log.shift()};
  function speak(i,key,text){const p=ctx.players[i];if(!p||p.human||p.remote)return;const eventId='lv:'+s.serial+':'+i+':'+key;const line=ctx.dialogue?.say?.(i,key,{eventId,fallback:key})??(!ctx.dialogue?.say?text:null);if(!line)return;record(name(i)+': '+line);overlaySeat=i;speech=line;paintSpeech();clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';overlaySeat=null;paintSpeech();},ctx.readMs?.(line)??3500);}
@@ -119,6 +127,7 @@ export function mount(container,ctx){
 }
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,viewFor,mount};
 const CSS=`
+.g-las-vegas .lv-bill-glyphs{display:flex;width:100%;height:100%;align-items:center;justify-content:center;gap:0;overflow:hidden;line-height:1}.g-las-vegas .lv-bill-glyph{display:block;width:0;flex:1 1 0;height:100%;object-fit:contain;min-width:0}.g-las-vegas .lv-bill-comma{flex:.55 1 0;object-fit:cover;object-position:center}.g-las-vegas .lv-bill-dollar{flex:.65 0 0;color:#183e2b;font-family:Georgia,serif;font-weight:900;font-size:14cqw;text-shadow:0 0 1px #bd8e34;line-height:1}
 .g-las-vegas .lv-tie-detail{display:block;font-size:10px;font-weight:500;line-height:1.2;opacity:.85}
 .g-las-vegas .lv-tile-pieces{display:flex;gap:2px;flex-wrap:wrap;flex:none;min-height:14px}.g-las-vegas .lv-marker{display:inline-grid;place-items:center;min-width:13px;height:14px;border-radius:3px;border:1px solid #c5a560;background:var(--marker,#332a1b);font-size:9px;color:#ffefc2}.g-las-vegas .lv-marker.lv-current{outline:1px solid #fff4bd}.g-las-vegas .lv-box-pile{display:grid;gap:4px;padding:5px;border:1px solid #b08d45;border-radius:8px;min-width:0;text-align:center}.g-las-vegas .lv-box-token{background:#10191a;color:#ffe2a3}.g-las-vegas .lv-box-backs{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}.g-las-vegas .lv-box-back{background:#16171c;border:1px solid #c8a968;color:#ead598;border-radius:3px;padding:5px 4px;font-size:12px}.g-las-vegas .lv-bank-warning{color:#ffbfaa;font-size:12px}
 .g-las-vegas .lv-closed{border-color:#b04a43;background:repeating-linear-gradient(135deg,#261c1a,#261c1a 10px,#3c241f 10px,#3c241f 20px)}.g-las-vegas .lv-closed-tag{margin-left:auto;color:#ffb3a4;font-size:10px}.g-las-vegas .lv-closed .lv-notes{opacity:.8}

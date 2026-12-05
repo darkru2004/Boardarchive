@@ -1127,7 +1127,8 @@
    "dice-tray": 1,
    "bg": 1,
    "cover": 1,
-   "logo": 1
+   "logo": 1,
+   "bill-glyph": 11
   },
   "suzume-jong": {
    "face": 20,

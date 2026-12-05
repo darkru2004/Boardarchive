@@ -120,6 +120,25 @@ try:
   assert not errors,errors
   page.close()
   print("PASS 412x891 touch viewport with actual motion and round settlement FX")
+  # Installed bill glyphs: 0..9 and comma rendered as separate images, text fallback retained when absent.
+  page=browser.new_page(viewport={"width":390,"height":844})
+  page.route("**/__lv_fixture__",lambda route:route.fulfill(status=200,content_type="text/html",body='<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"></body></html>'))
+  page.goto(url+"/__lv_fixture__")
+  page.evaluate("""async ()=>{
+    const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');
+    const players=[{seat:0,human:true,name:'나'},{seat:1,human:false,name:'AI'}],rng=makeRng(7);
+    const canvas=document.createElement('canvas');canvas.width=240;canvas.height=360;const cx=canvas.getContext('2d');cx.fillStyle='green';cx.fillRect(15,20,210,310);const art=canvas.toDataURL();
+    const s=M.newGame({players,options:{mode:'classic'},rng});s.seat=0;
+    window.lv={handle:M.mount(document.body,{players,rng,resumeState:s,fast:true,artAt:g=>g==='bill-glyph'?Array(11).fill(art):[],finish:()=>{},autosave:()=>{}})};
+  }""")
+  page.wait_for_selector('[data-bill-glyphs="1"]')
+  first=page.locator('[data-bill-glyphs="1"]').first
+  assert first.locator('img.lv-bill-comma').count()==1
+  assert first.locator('img.lv-bill-glyph').count()>=6
+  assert first.inner_text()=='$'
+  page.evaluate("window.lv.handle.destroy()")
+  page.close()
+  print("PASS installed PNG banknote glyphs and comma composition")
   browser.close()
 finally:
  srv.shutdown()
