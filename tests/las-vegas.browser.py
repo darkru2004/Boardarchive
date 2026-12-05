@@ -138,7 +138,8 @@ try:
   assert page.locator('.lv-casino-art').count()==6
   assert page.locator('.lv-casino .lv-board-die[data-face="1"]').count()==3
   assert page.locator('[data-bill-glyphs="1"]').first.locator('img.lv-bill-comma').count()==1
-  assert page.locator('canvas[data-lv-physics="v4"]').count()==1
+  assert page.locator('.lv-roll-summary .lv-board-die').count()==8
+  assert page.locator('.lv-roll-modal').count()==0
   assert page.evaluate("""()=>{const p=document.querySelector('.lv-plaque').getBoundingClientRect();const n=document.querySelector('.lv-notes').getBoundingClientRect();return n.top>=p.bottom-1&&document.documentElement.scrollWidth<=innerWidth+1}""")
   page.evaluate("window.lv.handle.destroy()")
   page.close()
@@ -157,17 +158,29 @@ try:
      window.lv={saved:s};
      window.lv.handle=M.mount(document.body,{players,rng,resumeState:s,fast:false,artAt:()=>[],finish:()=>{},autosave:s=>window.lv.saved=s});
    }""",mode)
+   geometry_js="""()=>[...document.querySelectorAll('.lv-casino,.lv-seats,.lv-tray,.lv-actions')].map(x=>{const r=x.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})"""
+   before=page.evaluate(geometry_js)
    page.get_by_role("button",name="주사위 굴리기",exact=True).tap()
    page.wait_for_function("window.lv.saved.phase==='place'")
    assert len(page.evaluate("window.lv.saved.rolled"))==count
-   page.locator('canvas[data-lv-physics="v4"][data-dice-planner]').wait_for(timeout=30000)
+   canvas=page.locator('.lv-roll-modal canvas[data-lv-physics="v4"][data-dice-planner]')
+   canvas.wait_for(timeout=30000)
+   during=page.evaluate(geometry_js)
+   size=canvas.bounding_box()
+   assert size["width"]>=365 and size["height"]>=240,size
+   assert all(abs(x-y)<=1 for a,b in zip(before,during) for x,y in zip(a,b)),(before,during)
+   assert page.locator(".lv-casino:not([disabled])").count()==0
+   page.locator(".lv-roll-modal").wait_for(state="detached",timeout=30000)
    page.locator(".lv-casino:not([disabled])").first.wait_for(timeout=30000)
-   assert page.locator('canvas[data-lv-physics="v4"][data-dice-planner]').count()==1
-   assert page.locator('canvas[data-lv-physics="static-fallback"]').count()==0
+   assert page.locator(".g-las-vegas").get_attribute("data-lv-last-physics")=="v4"
+   assert page.locator(".g-las-vegas").get_attribute("data-lv-last-planner") in ("worker","sync")
+   assert page.locator('.lv-roll-summary .lv-board-die').count()==count
+   after=page.evaluate(geometry_js)
+   assert all(abs(x-y)<=1 for a,b in zip(before,after) for x,y in zip(a,b)),(before,after)
    assert not errors,errors
    page.evaluate("window.lv.handle.destroy()")
    page.close()
-   print(f"PASS actual V4 physics {mode} {count} dice")
+   print(f"PASS actual V4 popup {mode} {count} dice; fixed geometry before/during/after; canvas {size}")
   browser.close()
 finally:
  srv.shutdown()
