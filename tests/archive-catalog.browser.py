@@ -41,7 +41,7 @@ try:
   page.locator('#recordFilter').select_option('played')
   assert page.locator('#recGames [data-id]').count()==0
   page.evaluate("location.hash='#/settings'")
-  page.locator('[data-st="data"]').click()
+  page.locator('[data-st="deco"]').click()
   page.wait_for_selector('#imageCount')
   page.locator('#imageSearch').fill('플립7')
   assert page.locator('#gameImages [data-g="flip7"]').count()==1
