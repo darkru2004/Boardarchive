@@ -12,7 +12,7 @@ url=f"http://127.0.0.1:{srv.server_port}"
 try:
  with sync_playwright() as p:
   browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
-  for width,height,n,mode in [(390,844,2,"클래식"),(360,800,4,"클래식 + 중립"),(390,844,5,"로얄 입문"),(1280,800,4,"로얄 입문")]:
+  for width,height,n,mode in [(390,844,2,"클래식"),(360,800,4,"클래식 + 중립"),(390,844,5,"로얄 입문"),(1280,800,4,"로얄 입문"),(390,844,4,"로얄 특수 · 내부 검수")]:
    page=browser.new_page(viewport={"width":width,"height":height})
    errors=[]
    page.on("pageerror",lambda e:errors.append(str(e)))
@@ -24,28 +24,33 @@ try:
     const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');const {mountTokenEngine}=await import('/src/token-engine.js');
     const players=Array.from({length:n},(_,seat)=>({seat,human:seat===0,name:seat===0?'나':'AI '+seat,traits:{skill:5,aggression:5,risk:5}}));
     window.lv={saved:null,finished:null,fx:[]};
-    window.lv.handle=M.mount(root,{players,rng:makeRng(73),fast:true,tokens:{mount:(node,options)=>mountTokenEngine(node,options)},fx:{scope:()=>({on:false,play:async (k)=>window.lv.fx.push(k),sfx:()=>{}})},autosave:s=>window.lv.saved=s,finish:r=>window.lv.finished=r,artAt:()=>[],readMs:()=>30});
+    window.lv.handle=M.mount(root,{players,rng:makeRng(73),fast:true,developmentSpecial:true,tokens:{mount:(node,options)=>mountTokenEngine(node,options)},fx:{scope:()=>({on:false,play:async (k)=>window.lv.fx.push(k),sfx:()=>{}})},autosave:s=>window.lv.saved=s,finish:r=>window.lv.finished=r,artAt:()=>[],readMs:()=>30});
    }""",{"n":n})
    page.get_by_role("button",name=mode,exact=True).click()
    page.wait_for_selector(".lv-casino")
    assert page.locator(".lv-casino").count()==6
    assert page.locator(".lv-notes .lv-note").count()>=6
-   if mode=="로얄 입문":
+   if mode.startswith("로얄"):
     assert page.locator('.lv-chip .ba-token').count()==n
    # Play to finish using the currently visible legal human actions.
-   for step in range(180):
+   for step in range(300):
     if page.get_by_role("button",name="최종 결과",exact=True).count():
      page.get_by_role("button",name="최종 결과",exact=True).click()
      page.wait_for_function("window.lv.finished!==null")
      break
-    page.wait_for_function("""()=>[...document.querySelectorAll('.lv-actions button,.lv-casino')].some(b=>!b.disabled&&b.offsetWidth>0)""",timeout=15000)
+    page.wait_for_function("""()=>[...document.querySelectorAll('.lv-actions button,.lv-casino,.lv-tile-buttons button')].some(b=>!b.disabled&&b.offsetWidth>0)""",timeout=15000)
     state=page.evaluate("window.lv.saved")
     if state["phase"]=="review":
      page.locator(".lv-actions > button").click()
+    elif state["phase"]=="tile" and state["seat"]==0:
+     confirm=page.get_by_role("button",name="두 더미 분할 확정",exact=True)
+     if confirm.count(): confirm.click()
+     else: page.locator(".lv-tile-buttons button:not([disabled])").first.click()
     elif state["phase"]=="roll" and state["seat"]==0:
      page.get_by_role("button",name="주사위 굴리기",exact=True).click()
     elif state["phase"]=="place" and state["seat"]==0:
-     page.locator(".lv-casino:not([disabled])").first.click()
+     if page.get_by_role("button",name="다시 굴리기",exact=True).count(): page.get_by_role("button",name="다시 굴리기",exact=True).click()
+     else: page.locator(".lv-casino:not([disabled])").first.click()
     else:
      page.wait_for_timeout(25)
     # Geometry: board and action controls must stay inside the game root.
@@ -54,6 +59,7 @@ try:
     assert geom["actions"]<=geom["bottom"]+2,geom
    else: raise AssertionError("game did not finish")
    assert page.evaluate("window.lv.finished.ranking.length")==n
+   if mode.startswith("로얄 특수"): assert page.evaluate("window.lv.saved.bankIssues.length")==0
    assert not errors,errors
    page.evaluate("window.lv.handle.destroy()")
    assert page.locator(".g-las-vegas").count()==0
