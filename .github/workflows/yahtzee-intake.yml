@@ -1,0 +1,45 @@
+name: Yahtzee intake
+on:
+  push:
+    branches: ['game/yahtzee-v1']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate exact deployment manifest
+        run: |
+          node tools/build.mjs
+          cat precache.json
+      - name: Rules, dialogue, network and shared contracts
+        run: node --experimental-default-type=module --test tests/yahtzee.test.mjs tests/yahtzee-net.test.mjs tests/assets.test.mjs tests/compat.test.mjs tests/dialogue.test.mjs tests/theme-assignment.test.mjs tests/sdk-development-standard.test.mjs
+      - name: Registry and engine regression
+        run: node --experimental-default-type=module tests/core.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: yahtzee-precache
+          path: precache.json
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/build.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          if ! command -v google-chrome >/dev/null; then python -m playwright install --with-deps chromium; fi
+      - run: python tests/yahtzee.browser.py
