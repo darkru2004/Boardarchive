@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMemoryStorage} from '../core/storage.js';
+import {newFamily,localFamilyIdentity,wireFamilyProfile,attachFamilyBadges} from '../core/family-profile.js';
+import {newFamilyMatch,saveFamilyEntry,listFamilyEntries,familyStats} from '../core/family-ledger.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const family=newFamily(),parent=localFamilyIdentity(family),child=localFamilyIdentity({...family,activeId:family.profiles[1].id});
+const seats=attachFamilyBadges([{seat:0,human:true,characterId:null},{seat:1,remote:true,guest:0,characterId:null}],parent,[wireFamilyProfile(child)]);
+const result={ranking:[{seat:0,rank:1,score:8},{seat:1,rank:2,score:4}]};
+test('roles are stable across nicknames; wire identity excludes local id',()=>{assert.equal(wireFamilyProfile(child).id,undefined);assert.equal(wireFamilyProfile(child).role,'child');assert.equal(seats[1].familyRole,'child');});
+test('one match, two perspectives, duplicate delivery, separate legacy records',async()=>{
+ const st=createMemoryStorage(),match=newFamilyMatch(seats),end={id:match.id,at:new Date().toISOString(),assistedSeats:[]};
+ await st.put('records','old',{preserved:true});
+ const args={match,end,result,gameId:'test-game',gameVersion:'1',network:true};
+ for(let i=0;i<2;i++)await saveFamilyEntry(st,{...args,identity:parent,seat:0});
+ await saveFamilyEntry(st,{...args,identity:child,seat:1});
+ assert.equal((await listFamilyEntries(st,parent.id)).length,1);
+ assert.equal(familyStats(await listFamilyEntries(st,parent.id)).head.wins,1);
+ assert.equal(familyStats(await listFamilyEntries(st,child.id)).head.losses,1);
+ assert.deepEqual(await st.get('records','old'),{preserved:true});
+ assert.equal(await saveFamilyEntry(st,{...args,identity:child,seat:0}),null);
+ const m2=newFamilyMatch(seats);await saveFamilyEntry(st,{...args,match:m2,end:{...end,id:m2.id,assistedSeats:[1]},identity:parent,seat:0});
+ const stats=familyStats(await listFamilyEntries(st,parent.id));assert.equal(stats.assisted,1);assert.equal(stats.head.played,1);
+});
+test('host sends immutable roster and assisted result after reconnect',async()=>{
+ const [a,b]=memoryLinkPair();const match=newFamilyMatch(seats),token='a'.repeat(32);
+ const host=makeNetHost({guests:[{seat:1,link:a,resumeToken:token}],players:[{seat:0,name:'아빠',remote:true},{seat:1,name:'딸',remote:true}],viewFor:()=>({ok:true}),familyMatch:match});
+ const guest=makeNetGuest({link:b});host.publish({});await tick();assert.equal(guest.start.familyMatch.id,match.id);
+ b.close();assert.equal(host.takeover({seat:1,name:'AI',characterId:'bot',originalName:'딸'}),true);
+ const [c,d]=memoryLinkPair();const again=makeNetGuest({link:d});assert.equal(host.reattach(1,c,token),true);await tick();
+ assert.equal(again.start.familyMatch.id,match.id);assert.equal(again.start.players[1].name,'딸');
+ host.end(result);await tick();assert.deepEqual(again.familyEnd.assistedSeats,[1]);assert.deepEqual(again.result,result);assert.deepEqual(host.familyEnd,again.familyEnd);
+ host.close();again.close();guest.close();
+});
