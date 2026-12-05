@@ -24,18 +24,18 @@ test('special pilot reserves round bills separately from bank',()=>{
  assert.throws(()=>R.newGame({players:players(3),options:{specialTiles:['H1','C1','D1']},rng}));
 });
 test('Jackpot failure advances, win pays exact banknote and resets',()=>{
- const rng=makeRng(73),s=R.newGame({players:players(3),options:{specialTiles:PILOT_TILES},rng});
+ const rng=makeRng(73),s=R.newGame({players:players(3),options:{specialTiles:['A2','C1','D1']},rng});
  const t=s.tiles[0];s.bank=[{id:'jackpot-40',value:40000}];
  const miss=[0,1];activateTile(s,1,0,0,{int:()=>miss.shift()});assert.equal(t.jackpot,40000);
  const win=[2,3];activateTile(s,1,0,0,{int:()=>win.shift()});assert.equal(t.jackpot,30000);assert.equal(s.wallets[0][0].id,'jackpot-40');
 });
 test('High Five threshold and single token, payment at settlement',()=>{
- const rng=makeRng(73),s=R.newGame({players:players(3),options:{specialTiles:PILOT_TILES},rng});
+ const rng=makeRng(73),s=R.newGame({players:players(3),options:{specialTiles:['A2','C1','D1']},rng});
  s.bank=[{id:'high-100',value:100000}];s.casinos[1].counts[0]=6;activateTile(s,2,0,4,rng);s.casinos[1].counts[1]=5;activateTile(s,2,1,4,rng);
  assert.equal(s.tiles[1].highFiveOwner,0);assert.equal(s.wallets[0].length,0);settleTiles(s);assert.equal(s.wallets[0][0].id,'high-100');assert.equal(s.wallets[1].length,0);
 });
 test('Pay Day counts occupied casinos, not dice',()=>{
- const rng=makeRng(73),s=R.newGame({players:players(3),options:{specialTiles:PILOT_TILES},rng});
+ const rng=makeRng(73),s=R.newGame({players:players(3),options:{specialTiles:['A2','C1','D1']},rng});
  s.bank=[{id:'pay-30',value:30000}];s.casinos[2].counts[0]=4;activateTile(s,3,0,0,rng);assert.equal(s.chips[0],3);
  s.casinos[0].counts[0]=1;s.casinos[1].counts[0]=2;activateTile(s,3,0,3,rng);assert.equal(s.wallets[0][0].id,'pay-30');
 });
