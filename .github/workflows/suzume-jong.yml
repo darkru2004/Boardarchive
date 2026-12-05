@@ -1,7 +1,7 @@
 name: Suzume Jong rules AI and UI
 on:
   push:
-    branches: ['game/suzume-jong', 'fix/suzume-river-scatter']
+    branches: ['game/suzume-jong', 'fix/suzume-river-scatter', 'fix/suzume-adaptive-zoom']
   workflow_dispatch:
 permissions:
   contents: read
