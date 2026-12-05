@@ -259,14 +259,15 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
 function showResult(app, entry, seats, rec, fresh, { again, home }) {
   const sorted = rec.players.slice().sort((a, b) => a.rank - b.rank || a.seat - b.seat);
   const me = rec.players.find(p => p.human);
+  const badgeOf=p=>profileBadge(seats.find(s=>s.seat===p.seat)?.profileBadge);
   const coop = rec.mode === 'coop', won = rec.outcome === 'win';
   const body = [
     coop
       ? h('div', { class: 'brand', style: 'font-size:34px' }, won ? 'Cleared' : 'Defeat', h('small', {}, `${won ? '함께 클리어했습니다' : '이번엔 쓰러졌어요'}${rec.score != null ? ` · ${rec.score}점` : ''}${rec.summary ? ` · ${rec.summary}` : ''}`))
       : h('div', { class: 'brand', style: 'font-size:34px' }, me.rank === 1 ? 'Victory' : `Rank ${me.rank}`, h('small', {}, me.rank === 1 ? '승리했습니다' : `${me.rank}위로 마무리 · ${rec.summary}`)),
     ...sorted.map(p => h('div', { class: 'rank-row' + (coop ? (won ? ' first' : '') : p.rank === 1 ? ' first' : '') },
-      h('div', { class: 'r' }, coop ? '·' : p.rank), p.remote ? (p.substituteId?avatar(app,p.substituteId,38):avatar(app, null, 38, { color: REMOTE_COLOR, initial: String(p.name || '손').slice(0, 1) })) : avatar(app, p.characterId, 38),
-      h('div', { class: 'grow' }, p.human ? '나' : p.remote ? `${p.name || '손님'} (참가자)${p.substituteName?' → '+p.substituteName+' 대타':''}` : app.lookup(p.characterId).name),
+      h('div', { class: 'r' }, coop ? '·' : p.rank), p.remote ? (p.substituteId?avatar(app,p.substituteId,38):avatar(app, null, 38, badgeOf(p)||{ color: REMOTE_COLOR, initial: String(p.name || '손').slice(0, 1) })) : avatar(app, p.characterId, 38, badgeOf(p)),
+      h('div', { class: 'grow' }, p.human ? (badgeOf(p)?.name||'나') : p.remote ? `${p.name || '손님'} (참가자)${p.substituteName?' → '+p.substituteName+' 대타':''}` : app.lookup(p.characterId).name),
       h('div', { style: 'font-family:var(--fd);font-size:18px' }, !coop && p.score != null ? `${p.score}` : ''))),
     rec.clubCup ? h('div',{class:'paper',style:'margin-top:12px'},'클럽컵 '+rec.clubCup.season+' · '+rec.clubCup.round+'라운드 기록 저장') : null,
     fresh.length ? h('div', { class: 'paper taped', style: 'margin-top:16px;--r:-1deg;background:#efece4' }, '업적 달성 · ' + fresh.map(a => app.achievementDefs.find(d => d.id === a.id).name).join(', ')) : null,

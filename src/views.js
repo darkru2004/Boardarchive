@@ -1,4 +1,5 @@
 import {familyProfileButton} from './family-profile-ui.js';
+import {loadFamily} from '../core/family-profile.js';
 import { gameActivity, matchesGame, matchesPlayers, orderedGames, pinnedGames } from '../core/archive-catalog.js';
 import { h, avatar, modal, toast, fileToPortrait, fileToCover, downloadJson, fmtDate, pct, ornament, bubbles, dieSvg, lockSvg } from './ui.js';
 import { TRAIT_KEYS, TRAIT_LABELS, TARGET_LABELS, APP_VERSION, SCHEMA } from '../core/schema.js';
@@ -372,7 +373,7 @@ export async function settingsView(app, root) {
       const obj = migrateBackup(parseBackup(await f.text()));
       const d = obj.data;
       importBox.replaceChildren(h('div', { class: 'paper', style: 'margin-top:12px;--r:.5deg;background:#efece4' },
-        h('div', {}, `파일 내용: 기록 ${d.records.length}판 · 초상화 ${Object.keys(d.portraits || {}).length}개 · 캠페인 슬롯 ${Object.keys(d.campaigns || {}).length}개`),
+        h('div', {}, `파일 내용: 기록 ${d.records.length}판 · 초상화 ${Object.keys(d.portraits || {}).length}개 · 캠페인 슬롯 ${Object.keys(d.campaigns || {}).length}개${d.family?' · 개인 전적 '+(d.family.entries?.length||0)+'판':''}`),
         h('div', { class: 'muted' }, `만든 시각 ${fmtDate(obj.exportedAt)}`),
         h('div', { class: 'row wrap', style: 'margin-top:10px' },
           h('button', { class: 'btn go', id: 'btnMerge', onclick: () => doImport(obj, 'merge') }, '합치기 (권장)'),
@@ -388,8 +389,9 @@ export async function settingsView(app, root) {
   async function doImport(obj, mode) {
     try {
       const s = await importBackup(app.storage, obj, { mode });
+      app.familyProfiles=await loadFamily(app.storage);
       await app.loadPortraits();await loadUiKitPrefs(app);await loadPresentationPrefs(app);await applyAlbumFonts(app);
-      toast(`가져오기 완료: 기록 +${s.records.added} (중복 ${s.records.skipped}, 오류 ${s.records.invalid}), 초상화 +${s.portraits.added + s.portraits.updated}`);
+      toast(`가져오기 완료: 기록 +${s.records.added} (중복 ${s.records.skipped}, 오류 ${s.records.invalid}), 초상화 +${s.portraits.added + s.portraits.updated}${s.family?' · 개인 전적 +'+s.family.added:''}`);
       app.render();
     } catch (err) { importBox.replaceChildren(h('div', { class: 'paper taped', style: 'margin-top:14px' }, '가져오기 실패: ' + err.message)); }
   }
@@ -397,7 +399,7 @@ export async function settingsView(app, root) {
   P.data.append(assetCard(app, plainName));
   P.data.append(h('div', { class: 'paper taped', id: 'backupCard', style: '--r:-.6deg' },
     h('h3', {}, '① 데이터 백업', h('small', { style: 'margin-left:8px' }, '기록')),
-    h('div', { class: 'muted', style: 'margin-bottom:10px' }, `기록 ${recs.length}판 · 업적 · 이어하기 저장. 이미지·폰트·BGM은 들어가지 않아요(아래 ②③). 마지막 백업 ${meta.lastAt ? fmtDate(meta.lastAt) : '없음'}`),
+    h('div', { class: 'muted', style: 'margin-bottom:10px' }, `기록 ${recs.length}판 · 개인 프로필·전적 · 업적 · 이어하기 저장. 이미지·폰트·BGM은 들어가지 않아요(아래 ②③). 마지막 백업 ${meta.lastAt ? fmtDate(meta.lastAt) : '없음'}`),
     h('div', { class: 'row wrap' },
       h('button', { class: 'btn go', id: 'btnExport', onclick: async () => {
         const b = await exportBackup(app.storage, { images: false });
@@ -498,7 +500,7 @@ export async function settingsView(app, root) {
       const b = ev.currentTarget;
       if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '정말 삭제합니다. 한 번 더 누르세요'; return; }
       for (const s of ['records', 'portraits', 'campaigns', 'settings']) await app.storage.clear(s);
-      clearSoundCache();clearFontFaces();await app.loadPortraits();await loadUiKitPrefs(app);await loadPresentationPrefs(app);await applyAlbumFonts(app);toast('모두 삭제했어요'); app.render();
+      clearSoundCache();clearFontFaces();app.familyProfiles=await loadFamily(app.storage);await app.loadPortraits();await loadUiKitPrefs(app);await loadPresentationPrefs(app);await applyAlbumFonts(app);toast('모두 삭제했어요'); app.render();
     } }, '모두 삭제')));
   showTab(curTab);
 }
