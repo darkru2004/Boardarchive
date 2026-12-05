@@ -1,0 +1,29 @@
+name: SEALED last request playtest
+on:
+  push:
+    branches: ['sealed/last-request-preview']
+  pull_request:
+    paths: ['sealed-preview/**','tests/sealed-last-request*','.github/workflows/sealed-last-request.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/build.mjs
+      - run: node tools/build.mjs --check
+      - run: node --test tests/sealed-last-request.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SEALED-last-request
+          path: sealed-preview/index.html
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/sealed-last-request.browser.py
