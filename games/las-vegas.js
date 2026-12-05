@@ -34,11 +34,11 @@ export function mount(container,ctx){
  const glyphCache=new Map();
  function paintBillGlyphs(node,value){
  const layer=node.querySelector('.ba-card-layer-icon');if(!layer)return;
- const chars=value.toLocaleString('en-US').split(''),urls=chars.map(ch=>art('bill-glyph',ch===','?11:Number(ch)+1));if(urls.some(x=>!x))return;
+ const dollar=art('bill-glyph',12),chars=(dollar?'$':'').concat(value.toLocaleString('en-US')).split(''),urls=chars.map(ch=>ch==='$'?dollar:art('bill-glyph',ch===','?11:Number(ch)+1));if(urls.some(x=>!x))return;
  const key=chars.join('');let pending=glyphCache.get(key);
  if(!pending){pending=Promise.all(urls.map(u=>{const im=new Image();im.src=u;return im.decode().then(()=>u)}));glyphCache.set(key,pending);}
- pending.then(()=>{if(!node.isConnected)return;const row=el('span','lv-bill-glyphs');row.setAttribute('aria-hidden','true');row.append(el('span','lv-bill-dollar','$'));
- urls.forEach((u,i)=>{const im=el('img','lv-bill-glyph'+(chars[i]===','?' lv-bill-comma':''));im.alt='';im.draggable=false;im.src=u;row.append(im);});
+ pending.then(()=>{if(!node.isConnected)return;const row=el('span','lv-bill-glyphs');row.setAttribute('aria-hidden','true');if(!dollar)row.append(el('span','lv-bill-dollar','$'));
+ urls.forEach((u,i)=>{const im=el('img','lv-bill-glyph'+(chars[i]===','?' lv-bill-comma':chars[i]==='$'?' lv-bill-dollar-image':''));im.alt='';im.draggable=false;im.src=u;row.append(im);});
  layer.replaceChildren(row);layer.dataset.billGlyphs='1';}).catch(()=>{});
  }
  const note=(b,back=false)=>{const h=renderer.render(back?{id:b.id,face:'back',backKey:'wallet'}:{id:b.id,face:'front',definitionId:'note-'+b.value/10000});handles.push(h);h.element.classList.add('lv-note');h.element.dataset.bill=b.id;if(!back)paintBillGlyphs(h.element,b.value);return h.element};
