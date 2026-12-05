@@ -813,8 +813,10 @@ function mountSprawl(self, container, ctx) {
     return { fx: p.x / BW, fy: p.y / BH };
   };
   root.addEventListener('click', e => {
-    if (dead || dragMaster?.dragging || pan) return;
+    if (dead || pan) return;
     const t = e.target;
+    if(t.closest('[data-a="rot"]')&&performance.now()-dragRotateAt<400)return;
+    if(dragMaster?.dragging){if(t.closest('[data-a="rot"]'))dragMaster.transform('r');return;}
     const view=t.closest('.sr-views button[data-view]');
     if(view){viewMode=view.dataset.view;root.dataset.view=viewMode;boardTools.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===view)));return;}
     const sayEl = t.closest('[data-say]');
@@ -895,6 +897,8 @@ function mountSprawl(self, container, ctx) {
     }
     return bd <= 1.6 ? best : null;
   }
+  let dragRotateAt=-Infinity;
+  root.addEventListener('pointerdown',e=>{if(e.target.closest('[data-a="rot"]')&&dragMaster?.dragging&&e.pointerType==='touch'){e.preventDefault();if(dragMaster.transform('r'))dragRotateAt=performance.now()}});
   dragMaster=BoardDrag.mount(root,{
     selector:'.sr-card[data-c]',enabled:()=>!dead&&!pan&&ov.hidden&&myTurn()&&!lock,revision:()=>s.moves+':'+s.turn+':'+s.mode,anchor:'center',touchLift:LIFT,controlSelector:'[data-a="rot"]',
     source:n=>{const c=+n.dataset.c;return s.hands[hs].includes(c)?{c,label:'카드 '+c}:null},
