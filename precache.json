@@ -1,6 +1,6 @@
 {
- "build": "03dfb69c3d",
- "at": "2026-12-05 00:49",
+ "build": "63e80701e6",
+ "at": "2026-12-05 03:08",
  "files": [
   "./",
   "README.md",
@@ -9,6 +9,7 @@
   "card-lab/lab.js",
   "core/achievements-v2.js",
   "core/aptitude.js",
+  "core/archive-catalog.js",
   "core/assets.js",
   "core/backup.js",
   "core/bgm.js",
@@ -83,6 +84,7 @@
   "games/grove.js",
   "games/index.json",
   "games/kingdomino.js",
+  "games/labyrinth.js",
   "games/lama.js",
   "games/loveletter.js",
   "games/maquis.js",

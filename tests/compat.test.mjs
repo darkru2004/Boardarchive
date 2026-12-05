@@ -20,7 +20,7 @@ await test('목록', '검사기 자체 점검: 빠짐·0·소수·문자열·게
   eq(validateCompatFields(bad).length, 5);
 });
 await test('목록', 'compatVersion은 영구 목록(permanent-ids.json)에 기록되고 내려가면 실패한다(올리기만 가능)', () => {
-  const snap = readSnapshot(); assert(snap.compat && Object.keys(snap.compat).length === INDEX.games.length, '영구 목록에 compat 없음');
+  const snap = readSnapshot(); assert(snap.compat && Object.keys(snap.compat).length === INDEX.games.length + (INDEX.archivedGames || []).length, '영구 목록에 compat 없음');
   eq(diffIds(snap, currentIds()).shrunk, []);
   const cur = currentIds(); cur.compat.splendor = 0;
   assert(diffIds({ ...snap, compat: { ...snap.compat, splendor: 3 } }, cur).shrunk.some(x => x.includes('splendor')), '내려감을 못 잡음');
