@@ -12,7 +12,7 @@ test('Royale chip scoring and neutral dice',()=>{const {s}=setup(2);assert.equal
 for(const n of [2,3,4,5])test('Royale '+n+' seats 200 seeded games',()=>{for(let i=1;i<=200;i++){const {s,rng}=setup(n,i);let steps=0;while(!R.isOver(s)){assert.ok(++steps<=500);const {move}=R.botChoose(s,{},rng);assert.ok(R.legalMoves(s).some(m=>JSON.stringify(m)===JSON.stringify(move)));R.applyMove(s,move,rng);const b=[...s.deck,...s.wallets.flat(),...s.casinos.flatMap(c=>c.bills)];assert.equal(b.length,90);assert.equal(new Set(b.map(x=>x.id)).size,90);assert.deepEqual(JSON.parse(JSON.stringify(s)),s);}assert.equal(s.round,3);}});
 test('20-character casino dialogue pack contract',()=>{const pack=JSON.parse(readFileSync(new URL('../data/dialogue/games/las-vegas.json',import.meta.url)));const chars=JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url)));const ids=(Array.isArray(chars)?chars:chars.characters).map(c=>c.id);assert.deepEqual(validateDialoguePack(pack,'las-vegas',ids),[]);assert.equal(Object.keys(pack.events).length,5);for(const e of Object.values(pack.events))assert.equal(Object.keys(e.lines).length,20);});
 
-import {exactBankPayment,activateTile,settleTiles,PILOT_TILES,tileMoves,applyTile,beginPayoutTiles} from '../games/las-vegas-tiles.js';
+import {exactBankPayment,activateTile,settleTiles,PILOT_TILES,tileMoves,applyTile,beginPayoutTiles,refreshPower,powerMoves} from '../games/las-vegas-tiles.js';
 test('bank payment uses exact existing note ids and no synthetic cash',()=>{
  const bank=[{id:'a',value:30000},{id:'b',value:40000},{id:'c',value:70000}];
  assert.deepEqual(exactBankPayment(bank,70000),[2]);assert.deepEqual(exactBankPayment(bank,110000),[2,1]);assert.equal(exactBankPayment(bank,10000),null);
@@ -21,7 +21,7 @@ test('special pilot reserves round bills separately from bank',()=>{
  const rng=makeRng(73),s=R.newGame({players:players(3),options:{specialTiles:['A2','C1','D1']},rng});
  assert.equal(s.deck.length,24);assert.equal(s.bank.length,54);assert.equal(s.tiles.length,3);
  assert.equal(new Set([...s.deck,...s.bank,...s.casinos.flatMap(c=>c.bills)].map(b=>b.id)).size,90);
- assert.throws(()=>R.newGame({players:players(3),options:{specialTiles:['H1','C1','D1']},rng}));
+ assert.throws(()=>R.newGame({players:players(3),options:{specialTiles:['E1','C1','D1']},rng}));
 });
 test('Jackpot failure advances, win pays exact banknote and resets',()=>{
  const rng=makeRng(73),s=R.newGame({players:players(3),options:{specialTiles:['A2','C1','D1']},rng});
@@ -89,4 +89,37 @@ test('pilot simulations conserve original 90 notes and terminate',()=>{
   }issues+=s.bankIssues.length;
  }
  console.log('special pilot bank issues (release blocker):',issues);
+});
+
+test('Power Play grants a free directed die and loses token on tie',()=>{
+ const {s,rng}=pilot(['D2','C1','A2']);s.seat=0;s.phase='place';s.rolled=[{face:1,big:false}];R.applyMove(s,{type:'place',face:1},rng);
+ assert.equal(s.tiles[0].powerOwner,0);s.seat=0;s.phase='roll';assert.ok(powerMoves(s).some(m=>m.face===3&&m.kind==='own'));
+ const before=s.remaining[0].own;R.applyMove(s,{type:'power',kind:'own',face:3},rng);assert.equal(s.remaining[0].own,before-1);
+ s.casinos[0].counts[1]=1;refreshPower(s);assert.equal(s.tiles[0].powerOwner,null);
+});
+test('Handicap uses nine distinct gray dice and allows die retrieval',()=>{
+ const {s,rng}=pilot(['F2','C1','D1']);const gray=4;assert.deepEqual(s.casinos.map(c=>c.counts[gray]),[1,1,1,2,2,2]);
+ s.casinos[3].pieces[0]=[{face:4,big:true}];s.casinos[3].counts[0]=2;s.remaining[0].big=0;
+ activateTile(s,1,0,0,rng);applyTile(s,{type:'tile',action:'handicap',target:4,slot:5},rng);
+ assert.equal(s.casinos[3].counts[gray],1);applyTile(s,{type:'tile',action:'retrieve',target:4,index:0},rng);assert.equal(s.remaining[0].big,1);assert.equal(s.casinos[3].counts[0],0);
+});
+test('Nice Dice replaces the previous occupant without triggering casino',()=>{
+ const {s,rng}=pilot(['H1','C1','D1']);s.activationContext={seat:0,face:1,rolled:[{face:6,big:false}]};activateTile(s,1,0,0,rng);
+ applyTile(s,{type:'tile',action:'nice',target:6,kind:'own',source:'rolled'},rng);assert.equal(s.remaining[0].own,6);
+ s.activationContext={seat:1,face:1,rolled:[{face:6,big:true}]};activateTile(s,1,1,0,rng);applyTile(s,{type:'tile',action:'nice',target:6,kind:'big',source:'rolled'},rng);
+ assert.equal(s.casinos[5].counts[0],1);assert.equal(s.tiles[0].nice[5].seat,1);assert.equal(s.remaining[1].big,0);
+ s.bank=[{id:'sixty',value:60000}];settleTiles(s);assert.equal(s.wallets[1][0].id,'sixty');
+});
+test('My Choice park returns previous die and pays current occupant',()=>{
+ const {s,rng}=pilot(['H2','C1','D1']);activateTile(s,1,0,0,fixed([5,2]));applyTile(s,{type:'tile',action:'my-choice',value:6},rng);applyTile(s,{type:'tile',action:'park',kind:'big'},rng);
+ activateTile(s,1,1,0,fixed([5,1]));applyTile(s,{type:'tile',action:'my-choice',value:6},rng);applyTile(s,{type:'tile',action:'park',kind:'own'},rng);
+ assert.equal(s.remaining[0].big,1);assert.equal(s.remaining[1].own,6);s.bank=[{id:'sixty',value:60000}];settleTiles(s);assert.equal(s.wallets[1][0].id,'sixty');
+});
+test('additional tile combinations conserve notes and physical dice',()=>{
+ for(const ids of [['D2','F2','H1'],['A1','F1','H2'],['B1','D2','H2']])for(let n=2;n<=5;n++)for(let seed=1;seed<=20;seed++){
+  const {s,rng}=pilot(ids,n,seed);let steps=0;while(!R.isOver(s)){assert.ok(++steps<=1000,ids.join());const {move}=R.botChoose(s,{},rng);R.applyMove(s,move,rng);
+  const bills=[...s.deck,...s.bank,...s.wallets.flat(),...s.casinos.flatMap(c=>c.bills)];assert.equal(bills.length,90);assert.equal(new Set(bills.map(b=>b.id)).size,90);
+  for(let i=0;i<n;i++){const ds=[...s.casinos.flatMap(c=>c.pieces[i].filter(d=>!d.extra)),...s.tiles.flatMap(t=>[...t.bar[i],...t.side[i],...t.nice.filter(x=>x?.seat===i).map(x=>x.die),...(t.park?.seat===i?[{big:t.park.kind==='big'}]:[])])];assert.equal(s.remaining[i].own+ds.filter(d=>!d.big).length,7);assert.equal(s.remaining[i].big+ds.filter(d=>d.big).length,1);}
+  }
+ }
 });
