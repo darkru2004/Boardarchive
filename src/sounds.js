@@ -43,13 +43,13 @@ const pickIdx = e => { const n=e.bufs.length;let i=0;if(n>1){i=Math.floor(Math.r
 
 // ---------- 재생 ----------
 function stopSfx(owner){for(const p of [...S.playing])if(owner===undefined||p.owner===owner)p.stop();}
-function playSfx(e, pitch, owner) {
+function playSfx(e, pitch, owner, gain=1) {
   const bus = audioBus(); if (!bus) return false;
   if (S.active >= 12) return true;   // 너무 많이 겹치면 새 소리는 건너뜀
   if (bus.AC.state === 'suspended') bus.AC.resume().catch(()=>{});
   const src = bus.AC.createBufferSource(), g = bus.AC.createGain();
   src.buffer = e.bufs[pickIdx(e)]; src.playbackRate.value = Math.min(2, Math.max(0.5, pitch ?? rnd(0.97, 1.03)));
-  g.gain.value = e.gain * rnd(0.92, 1); src.connect(g); g.connect(bus.master); S.active++;
+  g.gain.value = e.gain * rnd(0.92, 1) * Math.max(0,Math.min(1,Number.isFinite(gain)?gain:1)); src.connect(g); g.connect(bus.master); S.active++;
   let ended=false;
   const entry={owner,stop:()=>{try{src.stop()}catch{}end()}};
   const end=()=>{if(ended)return;ended=true;S.playing.delete(entry);S.active=Math.max(0,S.active-1);src.onended=null;try{src.disconnect();g.disconnect()}catch{}};
@@ -80,11 +80,11 @@ function say(scope, id, { force = false, onLine = null, owner = undefined } = {}
     try{src.start(bus.AC.currentTime+0.005)}catch{fin(false)}
   });
 }
-SoundHook.play = (game, name, pitch, owner) => {
+SoundHook.play = (game, name, pitch, owner, gain=1) => {
   const def = findSlot(listOf(game), name); if (!def || isBgmKind(def.kind)) return null;
   if (def.kind === 'voice') { if (!fxPrefs.voice) return 'mute'; say(game, def.id,{owner}).catch(()=>{}); return entryOf(game, def.id) ? true : 'mute'; }
   const e = entryOf(game, def.id);
-  if (e && playSfx(e, pitch, owner)) return true;
+  if (e && playSfx(e, pitch, owner, gain)) return true;
   return def.synth ? { synth: def.synth, pitch: def.pitch } : null;   // 파일이 없으면 칸에 적힌 합성음
 };
 SoundHook.say = (game, id, opts) => say(game, id, opts || {});

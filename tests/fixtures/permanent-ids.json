@@ -40,7 +40,9 @@
   "ohanami",
   "labyrinth",
   "las-vegas",
-  "suzume-jong"
+  "suzume-jong",
+  "yahtzee",
+  "draftosaurus"
  ],
  "characters": [
   "rapi",
@@ -335,7 +337,11 @@
    "cut.impact",
    "bgm.main",
    "bgm.win",
-   "bgm.lose"
+   "bgm.lose",
+   "dice.floor",
+   "dice.wall",
+   "dice.clack",
+   "dice.settle"
   ],
   "regicide-inferno": [
    "bgm.mage",
@@ -1131,6 +1137,29 @@
    "face": 20,
    "back": 1,
    "bg": 1
+  },
+  "yahtzee": {
+   "bg": 1,
+   "cover": 1
+  },
+  "draftosaurus": {
+   "trex": 1,
+   "stegosaurus": 1,
+   "triceratops": 1,
+   "parasaurolophus": 1,
+   "spinosaurus": 1,
+   "diplodocus": 1,
+   "plesiosaur": 1,
+   "pterodactyl": 1,
+   "board-summer": 1,
+   "board-winter": 1,
+   "marina-fork": 1,
+   "marina-straight": 1,
+   "aerial-a": 1,
+   "aerial-b": 1,
+   "bg": 1,
+   "cover": 1,
+   "logo": 1
   }
  },
  "text": {
@@ -1230,6 +1259,8 @@
   "ohanami": 1,
   "labyrinth": 1,
   "las-vegas": 1,
-  "suzume-jong": 1
+  "suzume-jong": 1,
+  "yahtzee": 1,
+  "draftosaurus": 1
  }
 }

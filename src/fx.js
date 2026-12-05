@@ -107,6 +107,10 @@ function noise(t0, { dur = 0.08, vol = 0.3, type = 'bandpass', f = 2500, f2 = nu
 }
 const bell = (t, f, vol = 0.12, dur = 0.5, rev = 0.3) => { tone(t, { f, dur, vol, rev }); tone(t, { f: f * 2.76, dur: dur * 0.45, vol: vol * 0.35, rev }); tone(t, { f: f * 5.4, dur: dur * 0.2, vol: vol * 0.15, rev }); };
 const SOUNDS = {
+  diceFloor: (t,g=1) => { noise(t,{dur:.035,vol:.20*g,type:'lowpass',f:1100,q:.8});tone(t,{f:180,f2:100,dur:.045,vol:.15*g}); },
+  diceWall: (t,g=1) => { noise(t,{dur:.028,vol:.22*g,f:2100,q:1.6});tone(t,{f:480,f2:290,dur:.052,vol:.18*g}); },
+  diceClack: (t,g=1) => { noise(t,{dur:.018,vol:.24*g,f:4200,q:1.3});tone(t,{f:1800,f2:1400,dur:.026,vol:.12*g});tone(t,{f:3100,dur:.018,vol:.06*g}); },
+  diceSettle: (t,g=1) => { noise(t,{dur:.015,vol:.10*g,f:1800,q:1});tone(t,{f:320,f2:200,dur:.022,vol:.08*g}); },
   tap: t => { noise(t, { dur: 0.02, vol: 0.4, f: 3800, q: 3 }); tone(t, { f: 1400, f2: 900, dur: 0.025, vol: 0.12 }); },                                  // 딸깍
   chip: t => { tone(t, { f: 2900, dur: 0.06, vol: 0.16 }); tone(t, { f: 4400, dur: 0.04, vol: 0.1 }); tone(t, { f: 6100, dur: 0.025, vol: 0.06 }); noise(t, { dur: 0.012, vol: 0.28, type: 'highpass', f: 6000 }); },   // 짤깍(사기 칩)
   chips: t => { for (let i = 0; i < 8; i++) { PITCH = rnd(0.9, 1.12); SOUNDS.chip(t + i * 0.034 + Math.random() * 0.02); } },                              // 촤르륵
@@ -138,6 +142,7 @@ const SOUNDS = {
 // 소리 칸 이름 → 합성음 (소리 파일 체계가 없는 곳(fx-kit 단독)에서도 칸 이름으로 부르면 소리가 나게)
 // core/sounds.json의 공용 칸과 같아야 한다(테스트가 검사). 앱에서는 소리 체계가 칸을 처리하므로 이 표는 쓰이지 않는다.
 export const SYNTH_ALIAS = {
+  'dice.floor': ['diceFloor', 1], 'dice.wall': ['diceWall', 1], 'dice.clack': ['diceClack', 1], 'dice.settle': ['diceSettle', 1],
   'ui.tap': ['tap', 1], 'ui.confirm': ['tap', 1.35], 'ui.back': ['tap', 0.8], 'ui.error': ['tap', 0.6],
   'card.draw': ['pick', 1], 'card.play': ['card', 1], 'card.slam': ['slam', 1], 'card.flip': ['flip', 1], 'card.shuffle': ['chips', 1.4], 'card.deal': ['deal', 1], 'card.slide': ['whoosh', 1],
   'tile.place': ['place', 1], 'chip.one': ['chip', 1], 'chip.many': ['chips', 1], 'coin': ['coin', 1], 'res.gain': ['gain', 1], 'res.loss': ['bad', 1],
@@ -836,11 +841,12 @@ export function makeFx({ fast = false, game = null } = {}) {
       },
 
       // ── 소리·진동 ──
-      sfx(name, { pitch = null } = {}) {
+      sfx(name, { pitch = null, gain = 1 } = {}) {
         if (disposed || fast || !fxPrefs.sound) return;
+        gain=Number.isFinite(gain)?Math.max(0,Math.min(1,gain)):1;if(gain===0)return;
         let fn = Object.hasOwn(SOUNDS,name)?SOUNDS[name]:null, base = 1;
         if (SoundHook.play) {   // 사용자 소리 파일이 있으면 그것을, 칸이 합성음을 지정했으면 그 합성음을
-          let r = null; try { r = SoundHook.play(game, name, pitch, soundOwner); } catch { r = null; }
+          let r = null; try { r = SoundHook.play(game, name, pitch, soundOwner, gain); } catch { r = null; }
           if (r === true) return;
           if (r && r.synth) { fn = SOUNDS[r.synth]; base = r.pitch || 1; } else if (r === 'mute') return;
         }
@@ -848,7 +854,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         if (!fn) return;
         try {
           const a = audio(); if (!a) return; if (a.state === 'suspended') a.resume().catch(()=>{});
-          synthOwner=soundOwner;PITCH = (pitch ?? rnd(0.95, 1.05)) * base; fn(a.currentTime + 0.005);
+          synthOwner=soundOwner;PITCH = (pitch ?? rnd(0.95, 1.05)) * base; fn(a.currentTime + 0.005, gain);
         } catch {} finally { PITCH=1;synthOwner=undefined; }
       },
       // 목소리: 재생이 끝나면 풀리는 Promise. 파일이 없거나 목소리를 껐으면 바로 풀린다. {line}은 자막용 대사.

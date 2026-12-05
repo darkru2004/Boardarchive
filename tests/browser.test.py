@@ -384,7 +384,49 @@ try:
                 p2.set_viewport_size({"width": w, "height": 844}); p2.wait_for_timeout(150)
                 ov = p2.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")
                 check("킹도미노", f"게임 화면이 {w}px 폰 폭에서 가로로 넘치지 않는다", lambda ov=ov: (None if not ov else (_ for _ in ()).throw(AssertionError("가로 스크롤"))))
-            seen = {"preview": False, "fits": True}
+            def map_kd():
+                svg=p2.locator(".g-kd .kd-map-view .kd-svg")
+                view=lambda: [float(v) for v in svg.get_attribute("viewBox").split()]
+                original=view()
+                height=p2.locator(".g-kd .kd-board").bounding_box()["height"]
+                p2.click(".g-kd [data-map=in]")
+                assert view()[2] < original[2], "공용 카메라 확대 안 됨"
+                assert abs(p2.locator(".g-kd .kd-board").bounding_box()["height"]-height)<2, "확대로 레이아웃 변경"
+                p2.click(".g-kd [data-map=reset]")
+                assert abs(view()[2]-original[2])<2, "전체 보기 복원 실패"
+            check("킹도미노", "공용 지도 카메라 확대·전체 보기 및 고정 높이", map_kd)
+            seen = {"preview": False, "fits": True, "drag": False, "rows": False}
+            def drag_kd():
+                src=p2.locator(".g-kd .kd-dock [data-kd-drag]")
+                src.scroll_into_view_if_needed()
+                ghosts=p2.locator(".g-kd .kd-map-view .kd-ghost")
+                a,b=ghosts.nth(0).bounding_box(),ghosts.nth(1).bounding_box()
+                source=src.bounding_box()
+                assert a and b and source, "드래그 대상 없음"
+                cx=source["x"]+source["width"]/2
+                cy=source["y"]+source["height"]/2
+                tx=(a["x"]+a["width"]/2+b["x"]+b["width"]/2)/2
+                ty=(a["y"]+a["height"]/2+b["y"]+b["height"]/2)/2
+                p2.mouse.move(cx,cy);p2.mouse.down()
+                try:
+                    p2.mouse.move(tx,ty,steps=12)
+                    p2.wait_for_selector(".g-kd .kd-drag-preview rect[stroke='#fff5a0']",timeout=2000,state="attached")
+                finally:
+                    p2.mouse.up()
+                assert p2.locator(".g-kd .kd-map-view .kd-ghost").count()==2
+                assert p2.locator(".g-kd [data-a=place]").is_enabled(), "드롭으로 미리보기 확정 실패"
+                assert not p2.locator(".g-kd .kd-drag-preview").count()
+                # Shared engine suppresses the synthetic click following a drag.
+                p2.wait_for_timeout(450)
+            def rows_kd():
+                prev=p2.locator(".g-kd .kd-prev .kd-tile")
+                nxt=p2.locator(".g-kd .kd-next .kd-tile")
+                assert prev.count()==4 and nxt.count()==4
+                top=[prev.nth(i).bounding_box() for i in range(4)]
+                bottom=[nxt.nth(i).bounding_box() for i in range(4)]
+                assert max(b["y"] for b in top)-min(b["y"] for b in top)<3
+                assert max(b["y"] for b in bottom)-min(b["y"] for b in bottom)<3
+                assert max(b["y"]+b["height"] for b in top)<min(b["y"] for b in bottom)
             def play_kd():
                 t0 = time.time()
                 while p2.locator(".g-kd .kd-finish").count() == 0:
@@ -401,11 +443,18 @@ try:
                         if p2.locator(".g-kd .kd-board .kd-ghost").count() == 2 and "합계" in p2.locator(".g-kd .kd-dtxt").inner_text(): seen["preview"] = True
                         if p2.evaluate("document.querySelector('.g-kd .kd-board').getBoundingClientRect().height") > 420: seen["fits"] = False
                         assert p2.locator(".g-kd [data-a=place]").is_enabled(), "실제 입력 셀 클릭 후 놓기 버튼 비활성"
+                        if not seen["rows"] and p2.locator(".g-kd .kd-prev .kd-tile").count()==4 and p2.locator(".g-kd .kd-next .kd-tile").count()==4:
+                            rows_kd()
+                            seen["rows"]=True
+                        if not seen["drag"]:
+                            drag_kd()
+                            seen["drag"]=True
                         p2.click(".g-kd [data-a=place]")
                     p2.wait_for_timeout(15)
             check("킹도미노", "실제 화면을 눌러 4인 한 판을 끝까지 플레이하면 최종 왕국 화면이 나온다", play_kd)
             check("킹도미노", "칸을 누르면 타일 미리보기와 점수 변화가 먼저 보이고, 그 뒤에 '놓기'로 확정한다", lambda: (None if seen["preview"] else (_ for _ in ()).throw(AssertionError("미리보기 없음"))))
             check("킹도미노", "내 왕국 판이 폰 화면 높이 안에 들어온다", lambda: (None if seen["fits"] else (_ for _ in ()).throw(AssertionError("판이 너무 큼"))))
+            check("킹도미노", "드래그 스냅·확정 전 미리보기와 상하 4장 배열", lambda: (None if seen["drag"] and seen["rows"] else (_ for _ in ()).throw(AssertionError("드래그 또는 타일 배열 미검증"))))
             p2.screenshot(path=f"{SHOTS}/12-kingdomino-final.png")
             p2.click(".g-kd .kd-finish"); p2.wait_for_selector(".modal .rank-row")
             rec4 = p2.evaluate("window.__ba.storage.all('records').then(a => a.map(x => x.value).find(v => v.gameId === 'kingdomino'))")
@@ -752,8 +801,10 @@ try:
                 assert p4.locator("#allGrid .gcard[data-id=nothanks] .tag.resume").count() == 1, "호환 저장의 이어하기 배지 없음"
                 assert p4.locator("#resumeList .rsrow[data-g=nothanks] .btn.go").count()==1, "호환 저장의 이어하기 버튼 없음"
                 p4.evaluate("window.__ba.storage.del('campaigns','nothanks:auto')")
-                p4.click("#nav a[data-tab=settings]"); p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#homeFilter")
-                assert p4.locator("#resumeList").count() == 0
+                p4.click("#nav a[data-tab=settings]"); p4.wait_for_selector("#settabs")
+                p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#homeFilter")
+                assert p4.locator("#resumeList").count() == 0, 'deleted save still displayed after fresh home render'
+                assert p4.locator("#allGrid .gcard[data-id=nothanks] .tag.resume").count() == 0, 'deleted save badge still displayed'
             check("홈 화면", "저장된 판이 있으면 '이어서 하기' 줄과 카드 배지가 나오고, 지우면 사라진다", home_resume)
             def home_resume_compat():
                 # 규칙(대전 호환 버전)이 바뀐 옛 저장: 이어하기 버튼·배지 대신 안내 + 지우기
