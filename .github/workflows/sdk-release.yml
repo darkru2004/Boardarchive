@@ -74,6 +74,7 @@ jobs:
         run: |
           python tests/sdk-performance.browser.py
           python tests/fx-sfx-lifecycle.browser.py
+          python tests/archive-catalog.browser.py
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

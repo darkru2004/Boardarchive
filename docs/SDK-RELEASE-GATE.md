@@ -19,3 +19,7 @@
 ## 사용
 게임 코드/등록 변경 후 node tools/permanent-ids.mjs --add(필요시), node tools/build.mjs; 생성된 precache.json 포함 commit. node tools/build.mjs --check로 재확인. PR 결과, 신규 게임 테스트, 실기 한계는 SDK 체크리스트에 기록.
 구조적인 검사와 자동 대전은 원작 규칙 정확성, 실기 UI, 전체 확장 모드나 실제 다중 기기 연결의 완전 인증이 아니다. UI/연결 전문가의 개별 회귀 검사는 유지한다.
+
+## 2026-12-05 통합 재검사
+- Stage 9 archive navigation merged (#94); add its actual browser coverage. Concurrent Labyrinth registry entry was missing RECOMMENDED; assign fantasy (presentation recommendation only), preserving all game code and asset IDs.
+- Legacy browser test fixes: exit by visible menu button text rather than last-child, visible noble choice or reopen action, verify own skin deletion while allowing inherited fallback. No scroll/geometry assertion weakened. Any remaining Splendor portrait overflow belongs to the per-game UI workstream and blocks full release gate until resolved.
