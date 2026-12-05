@@ -1,0 +1,12 @@
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const html=readFileSync(new URL('../sealed-preview-02/index.html',import.meta.url),'utf8');
+const code=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+new vm.Script(code);
+const model=code.slice(0,code.indexOf('function ui()'));
+const result=vm.runInNewContext(model+'\nengine().test()');
+assert.equal(result.cards,25);
+assert.equal(result.endings,6);
+assert.ok(result.checks>=20);
+console.log('SEALED state verification',result);
