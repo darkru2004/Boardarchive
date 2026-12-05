@@ -4,7 +4,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8123
-GAMES = json.load(open(os.path.join(ROOT, 'games', 'index.json'), encoding='utf-8'))['games']
+REGISTRY = json.load(open(os.path.join(ROOT, 'games', 'index.json'), encoding='utf-8'))
+GAMES = REGISTRY['games'] + REGISTRY.get('archivedGames', [])
 GAMES_N = len(GAMES)
 GAME_VERSIONS = {g['id']:g['version'] for g in GAMES}
 NT_VERSION = GAME_VERSIONS['nothanks']
@@ -38,11 +39,17 @@ def open_details(pg,selector):
     assert panel.evaluate("e=>e.open"), "details did not open"
 
 def leave(pg):
-    """게임에서 나간다(몰입형 게임은 ☰ 메뉴의 '나가기', 아니면 위쪽 나가기 버튼. 두 번 눌러 확인)."""
-    if pg.locator(".gmenu .gm").count():
-        pg.click(".gmenu .gm"); pg.click(".gmenu .gp button:last-child"); pg.click(".gmenu .gp button:last-child")
+    """실제 보이는 메뉴의 나가기와 확인을 이름으로 조작한다."""
+    menu=pg.locator(".gmenu:visible")
+    if menu.count():
+        if not menu.locator(".gp").is_visible(): menu.locator(".gm").click()
+        scope=menu.locator(".gp")
     else:
-        pg.click(".gamebar .row button:last-child"); pg.click(".gamebar .row button:last-child")
+        scope=pg.locator(".gamebar:visible")
+    scope.get_by_role("button",name="나가기",exact=True).click()
+    scope.get_by_role("button",name=re.compile(r"^정말 나갈까요\?")).click()
+    pg.wait_for_selector("#nav a",state="visible")
+
 
 BASE = f"http://localhost:{PORT}/"
 SHOTS = os.environ.get("SHOTS", "/tmp/shots"); os.makedirs(SHOTS, exist_ok=True)
@@ -308,7 +315,7 @@ try:
                 assert seen_ghost, "받기를 눌렀는데 날아가는 카드가 보이지 않음"
                 p2.wait_for_timeout(900)
                 assert p2.locator(".g-nt2 .fx-layer .fx-ghost").count() == 0, "연출이 끝난 뒤에도 유령 카드가 남음"
-                p2.click("text=나가기"); p2.click("text=정말 나갈까요? (기록 안 남음)"); p2.wait_for_selector("#nav a", state="visible")
+                leave(p2)
                 assert p2.locator(".fx-layer").count() == 0, "게임에서 나왔는데 연출 층이 남음"
             check("연출", "실제 속도에서 받기를 누르면 카드가 내 자리로 날아가고, 끝나면 흔적 없이 사라진다", fx_real)
             def fx_prefs():
@@ -421,23 +428,25 @@ try:
             check("스플렌더", "보석상 테이블 화면: 상대 3명·귀족 5명·카드 12장·보석 6종이 그림으로 보인다", lambda: (None if p2.locator(".g-splendor .sp-opp").count() == 3 and p2.locator(".g-splendor .sp-nb").count() == 5 and p2.locator(".g-splendor .sp-row .sp-card .sp-art use").count() == 12 and p2.locator(".g-splendor .sp-tok").count() == 6 else (_ for _ in ()).throw(AssertionError("화면 구성"))))
             for (w, hgt) in ((412, 780), (390, 844), (360, 740)):
                 p2.set_viewport_size({"width": w, "height": hgt}); p2.wait_for_timeout(150)
-                m = p2.evaluate("({v: document.documentElement.scrollHeight > innerHeight + 1, h: document.documentElement.scrollWidth > innerWidth + 1})")
+                m = p2.evaluate("""(()=>{const d=document.documentElement;const parts={};for(const k of [\'#app\',\'.g-splendor\',\'.sp-top\',\'.sp-opps\',\'.sp-nobles\',\'.sp-board\',\'.sp-bank\',\'.sp-dock\',\'.sp-me\']){const e=document.querySelector(k);if(e){const r=e.getBoundingClientRect();parts[k]=[Math.round(r.top),Math.round(r.bottom),Math.round(r.height)]}}return {v:d.scrollHeight>innerHeight+1,h:d.scrollWidth>innerWidth+1,viewport:[innerWidth,innerHeight],scroll:[d.scrollWidth,d.scrollHeight],parts}})()""")
+                print("SPLENDOR_GEOMETRY",json.dumps(m,ensure_ascii=False),flush=True)
                 check("스플렌더", f"{w}×{hgt} 폰 화면에서 스크롤 없이 한 화면에 다 보인다", lambda m=m: (None if not m["v"] and not m["h"] else (_ for _ in ()).throw(AssertionError(str(m)))))
             p2.set_viewport_size({"width": 412, "height": 780})
             def sp_reserve_then_exit():
                 p2.locator(".g-splendor .sp-row .sp-card").first.click(); p2.click(".g-splendor [data-a=res]")
                 p2.wait_for_selector(".g-splendor .sp-mres .sp-card")
                 p2.wait_for_selector(".g-splendor .sp-dock.mine", timeout=30000)
-                p2.click(".gmenu .gm"); p2.click(".gmenu .gp button:last-child"); p2.click(".gmenu .gp button:last-child"); p2.wait_for_selector(".gcard[data-id=splendor]")
+                leave(p2); p2.wait_for_selector(".gcard[data-id=splendor]")
                 p2.click(".gcard[data-id=splendor]"); p2.wait_for_selector("#resume #btnResume", timeout=5000)
                 p2.click("#btnResume"); p2.wait_for_selector(".g-splendor .sp-mres .sp-card", timeout=5000)
             check("스플렌더", "중간에 나가도 '이어하기'로 같은 판(예약 카드 포함)에 돌아온다", sp_reserve_then_exit)
             def play_sp():
                 t0 = time.time()
-                while p2.locator(".g-splendor [data-a=finish]").count() == 0:
+                while p2.locator(".g-splendor [data-a=finish]:visible").count() == 0:
                     if time.time() - t0 > 240: raise AssertionError("240초 안에 끝나지 않음")
                     if p2.locator(".g-splendor .sp-dock.mine").count() == 0: p2.wait_for_timeout(20); continue
-                    if p2.locator(".g-splendor [data-nk]").count(): p2.locator(".g-splendor [data-nk]").first.click(); continue
+                    if p2.locator(".g-splendor [data-nk]:visible").count(): p2.locator(".g-splendor [data-nk]:visible").first.click(); continue
+                    if p2.locator(".g-splendor [data-a=noble]:visible").count(): p2.locator(".g-splendor [data-a=noble]:visible").click(); continue
                     if p2.locator(".g-splendor .sp-dc").count(): p2.locator(".g-splendor .sp-dc").first.click(); continue
                     if p2.locator(".g-splendor [data-a=pass]").count(): p2.click(".g-splendor [data-a=pass]"); continue
                     if p2.locator(".g-splendor .sp-card.can").count():
@@ -814,7 +823,7 @@ try:
                 assert "baf-" + fid in v, v
                 assert p4.evaluate("document.fonts.check(\"12px 'baf-%s'\")" % fid), "폰트가 로드되지 않음"
                 assert "baf-" in p4.evaluate("getComputedStyle(document.querySelector('.g-splendor')).fontFamily"), "게임 글자에 적용 안 됨"
-                p4.click(".gmenu .gm"); p4.click(".gmenu .gp button:last-child"); p4.click(".gmenu .gp button:last-child"); p4.wait_for_selector(".gcard[data-id=splendor]")
+                leave(p4); p4.wait_for_selector(".gcard[data-id=splendor]")
                 p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#fontsCard")
                 p4.click("#settabs [data-st=data]")
                 with p4.expect_download() as dl: p4.click("#btnExportImages")
@@ -836,7 +845,7 @@ try:
                 p4.wait_for_selector("#setup .seat"); p4.click("#btnStart"); p4.wait_for_selector(".g-splendor .sp-dock.mine", timeout=30000)
                 r = p4.evaluate("(()=>{const e=document.querySelector('.g-splendor').parentElement;const c=getComputedStyle(e);return [e.getAttribute('data-skin'),c.borderImageSource.slice(0,20),c.borderTopWidth,e.style.getPropertyValue('--sk-button')?'btn':'no',e.style.getPropertyValue('--sk-panel')?'panel':'no']})()")
                 assert r[0] == "screen" and r[1].startswith("url(") and r[2] == "30px" and r[3] == "btn" and r[4] == "panel", r
-                p4.click(".gmenu .gm"); p4.click(".gmenu .gp button:last-child"); p4.click(".gmenu .gp button:last-child"); p4.wait_for_selector(".gcard[data-id=splendor]")
+                leave(p4); p4.wait_for_selector(".gcard[data-id=splendor]")
                 p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard")
                 p4.click("#settabs [data-st=data]")
                 with p4.expect_download() as dl: p4.click("#btnExportImages")
@@ -857,7 +866,11 @@ try:
                 assert 'button-down' in p4.evaluate("document.querySelector('.g-ad').parentElement.getAttribute('data-skins')") and p4.evaluate("getComputedStyle(document.querySelector('.g-ad .ad-end')).backgroundColor") == 'rgba(0, 0, 0, 0)', '버튼 배경이 안 꺼짐'
                 leave(p4); p4.wait_for_selector(".gcard[data-id=agentdecker]")
                 p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard"); p4.select_option("#skinScope", "agentdecker")
-                for sl in ("button-down", "panel", "button", "card", "bar"): p4.click(f"#skinCard [data-slot={sl}] .btn:has-text('지우기')"); p4.wait_for_selector(f"#skinCard [data-slot={sl}] .skprev", state="detached")
+                for sl in ("button-down", "panel", "button", "card", "bar"):
+                    p4.click(f"#skinCard [data-slot={sl}] .btn:has-text('지우기')")
+                    p4.wait_for_function("sl=>!window.__ba.skinRecs.has('skin:agentdecker:'+sl)",arg=sl)
+                    # A common fallback may still legitimately display a preview.
+                    p4.wait_for_selector(f"#skinCard [data-slot={sl}] .btn:has-text('지우기')",state="detached")
                 p4.goto(BASE + "?fast=1"); p4.click(".gcard[data-id=agentdecker]"); p4.wait_for_selector("#setup"); p4.click("#btnStart"); p4.wait_for_selector(".g-ad .ad-end", timeout=30000)
                 assert not p4.evaluate("getComputedStyle(document.querySelector('.g-ad .ad-gm')).borderImageSource.startsWith('url(')"), "지웠는데 틀이 남음"
                 leave(p4)
@@ -925,7 +938,7 @@ try:
                 assert n_art == n_all and n_all >= 6, f"그림이 카드에 안 들어감 {n_art}/{n_all}"
                 assert p4.locator(".g-splendor .sp-back.has-art").count() >= 1 and p4.locator(".g-splendor .sp-tok.has-art").count() >= 1, "뒷면/토큰 그림 없음"
                 p4.screenshot(path=f"{SHOTS}/16-splendor-art.png")
-                p4.click(".gmenu .gm"); p4.click(".gmenu .gp button:last-child"); p4.click(".gmenu .gp button:last-child"); p4.wait_for_selector(".gcard[data-id=splendor]")
+                leave(p4); p4.wait_for_selector(".gcard[data-id=splendor]")
             check("카드 일러스트", "스플렌더 그림을 한꺼번에 올리면 이름으로 분류되고, 판에서 카드·뒷면·토큰에 적용된다(모르는 이름은 건너뜀)", art_slot)
             ctx4.close()
         shards={"base":shard_base,"nothanks":shard_nothanks,"loveletter":shard_loveletter,"kingdomino":shard_kingdomino,"splendor":shard_splendor,"regicide":shard_regicide,"sprawlopolis":shard_sprawlopolis,"records":shard_records,"home":shard_home}

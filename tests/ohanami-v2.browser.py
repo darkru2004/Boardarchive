@@ -48,19 +48,27 @@ try:
                 check(before.bottom<=innerHeight+2,'root fits viewport');
                 check(q('.oh-actions').getBoundingClientRect().bottom<=innerHeight+2,'actions visible');
                 const selected=cards.slice(0,2).map(x=>x.dataset.handId);
+                check(q('.oh-preview').hidden,'no preview before selection');
+                if(turn===0){await click(q('[data-score-kind=sakura]'));check(!q('.oh-score-detail').hidden&&q('.oh-score-detail').textContent.includes('1장 추가 시 1장 · +1점'),'blossom scoring detail');await click(q('[data-score-close]'));check(q('.oh-score-detail').hidden,'score detail closes');}
                 await click(cards[0]);check(cards[0].getAttribute('aria-pressed')==='true','aria selection');check(cards[0].classList.contains('ba-card-hand-selected')&&cards[0].dataset.ohOrder==='✓1','visual selected');
+                check(!q('.oh-preview').hidden&&q('.oh-preview').textContent.includes(selected[0].slice(8)),'selected card score preview');
+                check(near(dims(q('.oh-gardens')),boardSize),'preview does not resize garden');
                 await click(cards[1]);check(qa('.ba-card-hand-selected').length===2,'two selections');
+                check(q('.oh-preview-total')?.textContent.includes('예상 합계'),'two card total');
                 check(near(dims(cards[0]).slice(0,2),fixed.hand),'selection preserves size');
                 await click(q('[data-pick]'));
+                check(q('.oh-preview').hidden&&!!q('.oh-score-inline'),'placement score uses inline status');
+                check(qa('[data-score-kind]').every(b=>b.disabled)&&q('.oh-score-detail').hidden,'no count overlay during placement');
+                for(const b of qa('.oh-dest:not([disabled]):not([hidden])')){const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);check(hit?.closest('button')===b,'placement button unobstructed');}
                 check(near(dims(q('.oh-gardens')),fixed.board),'placement controls do not resize garden');
                 check(near(dims(q('.oh-hand .ba-card-hand-item')).slice(0,2),fixed.hand),'placement cards retain size');
                 const start=calls.length;
                 for(const card of qa('.oh-pile-slot')){const size=dims(card).slice(0,2);if(!fixed.gardenCard)fixed.gardenCard=size;check(near(size,fixed.gardenCard),'garden card size fixed');}
-                for(let k=0;k<2;k++){const dest=q('.oh-dest:not([disabled]):not([hidden])');await click(dest??q('[data-discard]'));}
+                for(let k=0;k<2;k++){const dest=q('.oh-dest:not([disabled]):not([hidden])');await click(turn===0&&k===0?q('[data-discard]'):dest??q('[data-discard]'));check(q('.oh-preview').hidden&&!!q('.oh-score-inline'),'no popup during placement or confirmation');if(turn===0&&k===0)check(q('.oh-hand-status').textContent.includes('합계 +'),'discard updates inline score');}
                 const emitted=calls.slice(start).filter(c=>c.name==='play');
                 check(emitted.every(c=>selected.includes(c.to)),'only newly placed cards animate');
                 check(new Set(emitted.map(c=>c.to)).size===emitted.length,'no duplicate placement FX');
-                await click(q('[data-confirm]'));
+                await click(q('[data-confirm]'));check(!q('.oh-preview')||q('.oh-preview').hidden,'preview reset after confirmation');
                 if(turn%5===4){check(!!q('.oh-review'),'round settlement');await click(q('[data-next]'));}
               }
               check(end?.ranking?.length===n,'finished 15 turns');

@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {gameActivity,matchesGame,matchesPlayers,orderedGames,pinnedGames} from '../core/archive-catalog.js';
+const g=(id,name,min,max)=>({id,name,players:{min,max}});
+const rows=[g('flip7','플립 7',3,6),g('uno','우노',2,4),g('friday','프라이데이',1,1)].map((g,i)=>({g,i}));
+const ids=r=>r.map(o=>o.g.id);
+test('search normalizes spaces punctuation and Unicode',()=>{assert.ok(matchesGame(rows[0].g,'플립7'));assert.ok(matchesGame(rows[0].g,'FLIP-7'));assert.ok(!matchesGame(rows[1].g,'플립'));assert.ok(matchesGame(rows[2].g,''));});
+test('player filter is inclusive and rejects invalid counts',()=>{assert.deepEqual(ids(rows.filter(o=>matchesPlayers(o.g,'4'))),['flip7','uno']);assert.deepEqual(ids(rows.filter(o=>matchesPlayers(o.g,'1'))),['friday']);assert.ok(!matchesPlayers(rows[0].g,'2'));assert.ok(!matchesPlayers(rows[0].g,'oops'));});
+test('activity and stable sort do not mutate input',()=>{const rs=[{gameId:'uno',at:'2026-12-01'},{gameId:'uno',at:'2026-12-02'},{gameId:'flip7',at:'2026-12-03'}];const m=gameActivity(rs);assert.deepEqual(m.get('uno'),{count:2,last:'2026-12-02'});assert.deepEqual(ids(orderedGames(rows,'recent',m)),['flip7','uno','friday']);assert.deepEqual(ids(orderedGames(rows,'played',m)),['uno','flip7','friday']);assert.deepEqual(ids(rows),['flip7','uno','friday']);});
+test('pinned order is preserved; stale IDs and duplicates ignored without mutation',()=>{const pins=['uno','missing','friday','uno'];assert.deepEqual(ids(pinnedGames(rows,pins)),['uno','friday']);assert.equal(pins.length,4);});

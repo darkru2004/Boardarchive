@@ -15,7 +15,8 @@ const readJson = p => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
 // 지금 저장소에 있는 영구 ID 전부 → { games:[], characters:[], achievements:[], sound:{all:[], <게임>:[]}, art:{<게임>:{<그룹>:장수}}, text:{<게임>:[]} }
 export function currentIds(root = ROOT) {
   const rj = p => JSON.parse(readFileSync(join(root, p), 'utf8'));
-  const games = rj('games/index.json').games, out = { games: [], characters: [], achievements: [], sound: { all: [] }, art: {}, text: {}, compat: {} };
+  const registry = rj('games/index.json');
+  const games = [...registry.games, ...(registry.archivedGames || [])], out = { games: [], characters: [], achievements: [], sound: { all: [] }, art: {}, text: {}, compat: {} };
   out.characters = rj('data/characters.json').characters.map(c => c.id);
   out.achievements = rj('data/achievements.json').achievements.map(a => a.id);
   out.sound.all = rj('core/sounds.json').slots.map(s => s.id);

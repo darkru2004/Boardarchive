@@ -1,3 +1,4 @@
+import { gameActivity, matchesGame, matchesPlayers, orderedGames, pinnedGames } from '../core/archive-catalog.js';
 import { h, avatar, modal, toast, fileToPortrait, fileToCover, downloadJson, fmtDate, pct, ornament, bubbles, dieSvg, lockSvg } from './ui.js';
 import { TRAIT_KEYS, TRAIT_LABELS, TARGET_LABELS, APP_VERSION, SCHEMA } from '../core/schema.js';
 import { drawSeats, DIFFICULTIES, DIFF_LABEL } from '../core/seating.js';
@@ -52,10 +53,11 @@ export async function homeView(app, root) {
   }
   const st = (g) => (g.mode === 'coop' ? (cs[g.id] && { wins: cs[g.id].wins }) : gs[g.id]);
   const prefs = await homePrefs(app);
-  const count = (id) => recs.filter(r => r.gameId === id).length;
+  const activity=gameActivity(recs);
+  const count = id => activity.get(id)?.count || 0;
   const order = app.games.map((g, i) => ({ g, i }));
   function getFavorites() {
-    if (prefs.mode === 'pin') return [...new Set(prefs.pins)].map(id => order.find(o => o.g.id === id)).filter(Boolean).slice(0,prefs.count);
+    if (prefs.mode === 'pin') return pinnedGames(order,prefs.pins).slice(0,prefs.count);
     const ranked = order.filter(o => count(o.g.id) > 0).sort((a,b) => count(b.g.id)-count(a.g.id) || a.i-b.i);
     return ranked.concat(order.filter(o => !ranked.includes(o))).slice(0,prefs.count);
   }
@@ -64,23 +66,27 @@ export async function homeView(app, root) {
   const resumes = new Map();
   for (const g of app.games) { try { const r = await loadCampaign(app.storage, g.id, AUTO_SLOT); if (r && r.data && Array.isArray(r.data.seats)) resumes.set(g.id, r); } catch {} }
   const wrap = h('div', {class:'archive-library'});
-  const FILTERS = [['all','전체',()=>true],['vs','경쟁',g=>g.mode!=='coop' && g.players.max>1],['coop','협력',g=>g.mode==='coop'],['solo','1인',g=>g.players.min===1],['wifi','멀티플레이',netGame]];
+  const FILTERS = [['all','전체',()=>true],['vs','경쟁',g=>g.mode!=='coop' && g.players.max>1],['coop','협력',g=>g.mode==='coop'],['solo','1인',g=>g.players.min===1],['wifi','멀티플레이',netGame],['favorite','즐겨찾기',g=>prefs.mode==='pin'?prefs.pins.includes(g.id):favs.some(o=>o.g.id===g.id)],['unplayed','미플레이',g=>!count(g.id)]];
   const read = (key, fallback) => { try {return localStorage.getItem(key)||fallback;}catch{return fallback;} };
   const write = (key,value) => {try{localStorage.setItem(key,value);}catch{}};
   let hf=read('ba_homefilter','all'), layout=read('ba_homelayout','gallery');
   if(!FILTERS.some(f=>f[0]===hf))hf='all';
   if(layout!=='list')layout='gallery';
-  let query='', sort=read('ba_bggsort','default'), wf=read('ba_bggweight','all');
+  let query='', sort=read('ba_bggsort','default'), wf=read('ba_bggweight','all'), pf=read('ba_homeplayers','all');
+  const PLAYER_FILTERS=[['all','전체 인원'],...Array.from({length:Math.max(4,...app.games.map(g=>g.players.max))},(_,i)=>[String(i+1),(i+1)+'인 가능'])];
+  if(!PLAYER_FILTERS.some(x=>x[0]===pf))pf='all';
   if(!BGG_SORTS.some(x=>x[0]===sort))sort='default';
   if(!BGG_FILTERS.some(x=>x[0]===wf))wf='all';
   const catalog=h('div',{id:'archiveCatalog'});
   const search=h('input',{id:'archiveSearch',type:'search',placeholder:'게임 이름 검색','aria-label':'게임 이름 검색',autocomplete:'off',oninput:e=>{query=e.currentTarget.value.trim().toLowerCase();drawCatalog();}});
-  const match=g=>!query || (g.name+' '+g.id).toLowerCase().includes(query);
+  const match=g=>matchesGame(g,query);
   const chips=h('div',{class:'homechips',id:'homeFilter'},...FILTERS.map(([k,n,fn])=>h('button',{class:'btn small'+(hf===k?' on':''),'data-hf':k,'aria-pressed':String(hf===k),onclick:()=>{hf=k;write('ba_homefilter',k);drawCatalog();}},n,h('small',{},String(app.games.filter(fn).length)))));
   const modeButtons=h('div',{class:'archive-modes',role:'group','aria-label':'게임 목록 표시 방식'},...['gallery','list'].map(k=>h('button',{class:'btn small'+(layout===k?' on':''),'data-layout':k,'aria-pressed':String(layout===k),onclick:()=>{layout=k;write('ba_homelayout',k);drawCatalog();}},k==='gallery'?'갤러리':'목록')));
   const makeSelect=(id,label,items,value,change)=>{const el=h('select',{id,class:'archive-bgg-select','aria-label':label,onchange:e=>change(e.currentTarget.value)},...items.map(([v,t])=>h('option',{value:v},t)));el.value=value;return el;};
   const sorting=makeSelect('archiveSort','게임 정렬',BGG_SORTS,sort,k=>{sort=k;write('ba_bggsort',k);drawCatalog();});
   const weightFilter=makeSelect('archiveWeight','웨이트 필터',BGG_FILTERS,wf,k=>{wf=k;write('ba_bggweight',k);drawCatalog();});
+  const playerFilter=makeSelect('archivePlayers','인원 필터',PLAYER_FILTERS,pf,k=>{pf=k;write('ba_homeplayers',k);drawCatalog();});
+  const reset=h('button',{class:'btn small archive-reset',id:'archiveReset',onclick:()=>{query='';search.value='';hf='all';wf='all';pf='all';sort='default';weightFilter.value=wf;playerFilter.value=pf;sorting.value=sort;for(const [k,v] of [['ba_homefilter',hf],['ba_bggweight',wf],['ba_homeplayers',pf],['ba_bggsort',sort]])write(k,v);drawCatalog();}},'초기화');
   const holder=h('div',{id:'setupHolder'});
   let returnFocus=null;
   const clearLegacy=()=>{if(holder.archiveLegacy){holder.archiveLegacy.destroy();holder.archiveLegacy=null;}};
@@ -112,12 +118,13 @@ export async function homeView(app, root) {
     gc(o,false),h('button',{class:'archive-pin'+(selected(o.g.id)?' on':''),'data-pin':o.g.id,'aria-pressed':String(selected(o.g.id)),'aria-label':o.g.name+' 즐겨찾기 '+(selected(o.g.id)?'해제':'고정'),title:prefs.mode==='auto'?'직접 고정 모드로 전환':'즐겨찾기 고정/해제',onclick:()=>togglePin(o.g.id)},selected(o.g.id)?'★':'☆'));
   const heading=(title,sub)=>h('h2',{class:'secH'},title,h('small',{},sub));
   function drawCatalog(){
-    for(const b of chips.querySelectorAll('button')){const on=b.dataset.hf===hf;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}
+    for(const b of chips.querySelectorAll('button')){const on=b.dataset.hf===hf;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));const f=FILTERS.find(x=>x[0]===b.dataset.hf);b.querySelector('small').textContent=String(app.games.filter(f[2]).length);}
     for(const b of modeButtons.querySelectorAll('button')){const on=b.dataset.layout===layout;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}
     catalog.className='archive-catalog '+(layout==='list'?'archive-list':'archive-gallery');
     const fn=FILTERS.find(f=>f[0]===hf)[2];
-    const normal=order.filter(o=>fn(o.g)&&match(o.g)&&matchesWeight(o.g,wf)).sort((a,b)=>compareBgg(a,b,sort));
-    const showFav=hf==='all'&&!query&&wf==='all';
+    const normal=orderedGames(order.filter(o=>fn(o.g)&&match(o.g)&&matchesWeight(o.g,wf)&&matchesPlayers(o.g,pf)),sort,activity,compareBgg);
+    const showFav=hf==='all'&&!query&&wf==='all'&&pf==='all';
+    reset.disabled=hf==='all'&&!query&&wf==='all'&&pf==='all'&&sort==='default';
     catalog.replaceChildren(...[
       showFav&&favs.length?heading('즐겨찾기',prefs.mode==='pin'?'고정한 게임':'자주 하는 게임'):null,
       showFav&&favs.length?h('div',{class:'ggrid compact',id:'favGrid'},...favs.map(o=>gc(o,true))):null,
@@ -135,7 +142,7 @@ export async function homeView(app, root) {
         rc.ok?h('button',{class:'btn small go',onclick:()=>launchGame(app,g,d.seats,d.difficulty||null,r).catch(e=>toast('실행 오류: '+e.message))},'이어하기'):
         h('button',{class:'btn small',onclick:async()=>{await deleteCampaign(app.storage,id,AUTO_SLOT);toast('저장된 판을 지웠어요');app.render();}},'지우기'));
     }))));
-  wrap.append(h('div',{class:'archive-tools'},h('div',{class:'archive-search-row'},search,modeButtons),chips,h('div',{class:'archive-bgg-controls'},sorting,weightFilter)),catalog);
+  wrap.append(h('div',{class:'archive-tools'},h('div',{class:'archive-search-row'},search,modeButtons),chips,h('div',{class:'archive-bgg-controls'},sorting,weightFilter,playerFilter,reset)),catalog);
   drawCatalog();
   root.append(wrap,layer);
 
@@ -149,7 +156,7 @@ export async function homePrefs(app) {
 const coverKey = id => 'game:' + id;
 const bggWeight = g => {const w=g.bgg?.weight ?? g.bgg?.estimatedWeight;return typeof w==='number'&&w>=1&&w<=5?w:null;};
 const bggRating = g => {const r=g.bgg?.rating;return typeof r==='number'&&r>=1&&r<=10?r:null;};
-const BGG_SORTS=[['default','등록순'],['weight-asc','웨이트 낮은 순'],['weight-desc','웨이트 높은 순'],['rating-desc','BGG 평점 높은 순']];
+const BGG_SORTS=[['default','등록순'],['weight-asc','웨이트 낮은 순'],['weight-desc','웨이트 높은 순'],['rating-desc','BGG 평점 높은 순'],['recent','최근 플레이 순'],['played','많이 플레이한 순'],['name','이름순']];
 const BGG_FILTERS=[['all','전체 웨이트'],['light','1.00~1.49'],['medium','1.50~1.99'],['two','2.00~2.49'],['heavy','2.50 이상'],['unknown','미확인']];
 function matchesWeight(g,k){const w=bggWeight(g);return k==='all'||(k==='unknown'?w===null:w!==null&&(k==='light'?w<1.5:k==='medium'?w>=1.5&&w<2:k==='two'?w>=2&&w<2.5:k==='heavy'?w>=2.5:false));}
 function compareBgg(a,b,k){
@@ -329,11 +336,13 @@ export async function settingsView(app, root) {
     h('div', { class: 'muted', style: 'margin-top:6px' }, hp.mode === 'pin' ? '고정한 순서대로 홈 위쪽에 나와요.' : '자동: 많이 한 게임이 위에 나와요. 아직 안 한 게임은 목록 순서대로 채워요.')));
   P.deco.append(h('h2',{},'자동 디자인'),themePilotCard(app,plainName),h('div',{class:'paper',id:'tokenLabCard'},h('h3',{},'TOKEN ENGINE · 공용 토큰'),h('p',{class:'muted'},'독립 실험실. 기존 게임은 자동 변경되지 않아요. 자산·백업에서 공용 토큰 이미지 JSON을 가져오면 실험실에서 확인할 수 있어요.'),h('a',{class:'btn small',href:'token-lab/',target:'_blank',rel:'noopener',id:'tokenLabLink'},'TOKEN LAB 열기')));
   const inventory=assetInventory(app.games,app.portraits),inventoryById=new Map(inventory.map(r=>[r.id,r]));
-  const imageFilter=h('select',{id:'imageFilter'},h('option',{value:'all'},'전체 게임'),h('option',{value:'cover'},'대문 이미지 미설치'),h('option',{value:'art'},'그림 미설치 그룹 있음'));
+  const imageFilter=h('select',{id:'imageFilter'},h('option',{value:'all'},'전체 게임'),h('option',{value:'cover'},'대문 이미지 미설치'),h('option',{value:'art'},'그림 미설치 그룹 있음'),h('option',{value:'missing'},'미설치 자산 있음'));
   const imageSearch=h('input',{type:'search',id:'imageSearch',placeholder:'게임 검색',style:'width:100%;max-width:100%;margin:6px 0'});
+  const imageCount=h('small',{id:'imageCount',class:'muted','aria-live':'polite'});
   const imageRows=h('div',{});const renderImageRows=()=>{
    const q=imageSearch.value?.trim().toLowerCase()||'',filter=imageFilter.value;
-   const found=app.games.filter(g=>{const r=inventoryById.get(g.id);return (!q||(plainName(g.name)+' '+g.id).toLowerCase().includes(q))&&(filter==='cover'?!r.cover:filter==='art'?r.filled<r.groups:true)});
+   const found=app.games.filter(g=>{const r=inventoryById.get(g.id);return matchesGame(g,q)&&(filter==='cover'?!r.cover:filter==='art'?r.filled<r.groups:filter==='missing'?(!r.cover||r.filled<r.groups):true)});
+   imageCount.textContent=found.length+' / '+app.games.length+'종';
    imageRows.replaceChildren(...found.map(g=>{
     const r=inventoryById.get(g.id),has=r.cover;
     return h('div',{class:'row wrap','data-g':g.id,style:'gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed #00000020'},
@@ -346,7 +355,7 @@ export async function settingsView(app, root) {
   imageFilter.addEventListener('change',renderImageRows);imageSearch.addEventListener('input',renderImageRows);
   const imagesPanel=h('div',{class:'paper',id:'gameImages'},h('h3',{},'게임 그림 설치 현황'),
    h('div',{class:'muted'},'대문 '+inventory.filter(r=>r.cover).length+'/'+inventory.length+'종 · 그림 그룹 '+inventory.reduce((a,r)=>a+r.filled,0)+'/'+inventory.reduce((a,r)=>a+r.groups,0)+'개 저장됨. 미설치 그룹은 기본 그래픽을 사용하거나 선택 자산일 수 있어요.'),
-   h('div',{class:'muted'},'저장 여부만 표시합니다. 그림 품질과 실제 화면 적용 여부는 게임별 검수에서 확인합니다.'),imageSearch,imageFilter,imageRows,coverIn);
+   h('div',{class:'muted'},'저장 여부만 표시합니다. 그림 품질과 실제 화면 적용 여부는 게임별 검수에서 확인합니다.'),imageSearch,imageFilter,imageCount,imageRows,coverIn);
   renderImageRows();
   const recs = await listRecords(app.storage);
   const meta = (await app.storage.get('settings', 'backupMeta')) || { recordsAt: 0, lastAt: null };

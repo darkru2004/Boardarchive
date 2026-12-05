@@ -37,7 +37,9 @@
   "azul",
   "mint-delivery",
   "qwirkle",
-  "ohanami"
+  "ohanami",
+  "labyrinth",
+  "suzume-jong"
  ],
  "characters": [
   "rapi",
@@ -1070,6 +1072,55 @@
    "logo": 1,
    "digit": 10,
    "face": 12
+  },
+  "labyrinth": {
+   "tile-straight": 1,
+   "tile-corner": 1,
+   "tile-junction": 1,
+   "treasure-01": 1,
+   "treasure-02": 1,
+   "treasure-03": 1,
+   "treasure-04": 1,
+   "treasure-05": 1,
+   "treasure-06": 1,
+   "treasure-07": 1,
+   "treasure-08": 1,
+   "treasure-09": 1,
+   "treasure-10": 1,
+   "treasure-11": 1,
+   "treasure-12": 1,
+   "treasure-13": 1,
+   "treasure-14": 1,
+   "treasure-15": 1,
+   "treasure-16": 1,
+   "treasure-17": 1,
+   "treasure-18": 1,
+   "treasure-19": 1,
+   "treasure-20": 1,
+   "treasure-21": 1,
+   "treasure-22": 1,
+   "treasure-23": 1,
+   "treasure-24": 1,
+   "pawn-red": 1,
+   "pawn-blue": 1,
+   "pawn-yellow": 1,
+   "pawn-green": 1,
+   "home-marker": 1,
+   "symbol-insert": 1,
+   "symbol-rotate": 1,
+   "symbol-blocked": 1,
+   "symbol-complete": 1,
+   "spare-slot": 1,
+   "card-frame": 1,
+   "card-back": 1,
+   "board-frame": 1,
+   "bg-portrait": 1,
+   "bg-landscape": 1
+  },
+  "suzume-jong": {
+   "face": 20,
+   "back": 1,
+   "bg": 1
   }
  },
  "text": {
@@ -1166,6 +1217,8 @@
   "azul": 2,
   "mint-delivery": 1,
   "qwirkle": 1,
-  "ohanami": 1
+  "ohanami": 1,
+  "labyrinth": 1,
+  "suzume-jong": 1
  }
 }

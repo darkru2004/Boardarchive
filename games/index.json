@@ -150,33 +150,6 @@
       "dialoguePack": true
     },
     {
-      "id": "loveletter",
-      "retired": true,
-      "file": "loveletter.js",
-      "name": "러브레터",
-      "version": "1.2.0",
-      "compatVersion": 1,
-      "players": {
-        "min": 2,
-        "max": 6
-      },
-      "minutes": 15,
-      "desc": "손에 카드 1장. 뽑고, 하나를 내고, 추리하고, 속이세요. 마지막까지 살아남거나 가장 높은 카드로 공주의 마음을 얻으면 호감 토큰.",
-      "theme": {
-        "accent": "#d8a657",
-        "table": "#5a1e2c",
-        "table2": "#33101a",
-        "glyph": "♥"
-      },
-      "bgg": {
-        "id": 129622,
-        "rating": 7.23,
-        "weight": 1.18,
-        "checked": "2026-12-02",
-        "basis": "original"
-      }
-    },
-    {
       "id": "kingdomino",
       "file": "kingdomino.js",
       "name": "킹도미노",
@@ -456,34 +429,6 @@
         "id": 148228,
         "rating": 7.421,
         "weight": 1.77,
-        "checked": "2026-12-02",
-        "basis": "original"
-      }
-    },
-    {
-      "id": "regicide",
-      "retired": true,
-      "file": "regicide.js",
-      "name": "레지사이드",
-      "version": "1.0.0",
-      "compatVersion": 1,
-      "mode": "coop",
-      "players": {
-        "min": 2,
-        "max": 4
-      },
-      "minutes": 25,
-      "desc": "모두 한 편! 카드 무늬의 힘으로 성의 왕족 12명(J·Q·K)을 쓰러뜨리세요. 반격을 막지 못하면 모두 패배, 하나라도 남기면 성은 되찾지 못해요.",
-      "theme": {
-        "accent": "#e7c15d",
-        "table": "#3a1830",
-        "table2": "#180a16",
-        "glyph": "♛"
-      },
-      "bgg": {
-        "id": 307002,
-        "rating": 7.39,
-        "weight": 1.98,
         "checked": "2026-12-02",
         "basis": "original"
       }
@@ -1707,72 +1652,6 @@
         "id": 148729,
         "rating": 7.45,
         "weight": 2.2,
-        "checked": "2026-12-02",
-        "basis": "original"
-      }
-    },
-    {
-      "id": "qoc",
-      "retired": true,
-      "file": "qoc.js",
-      "name": "Quests Over Coffee",
-      "version": "1.0.0",
-      "compatVersion": 1,
-      "mode": "coop",
-      "players": {
-        "min": 1,
-        "max": 1
-      },
-      "minutes": 15,
-      "desc": "커피 한 잔 마실 시간에 즐기는 1인용 주사위 퀘스트. 퀘스트 5장을 골라 3개의 주사위를 굴리고, 돈·행운·아이템으로 결과를 다듬어 별을 모으세요.",
-      "theme": {
-        "accent": "#e0a53a",
-        "table": "#4a3426",
-        "table2": "#2a1d15",
-        "glyph": "☕"
-      },
-      "art": {
-        "groups": [
-          {
-            "id": "c-base",
-            "label": "기본 카드 20장",
-            "w": 360,
-            "h": 504,
-            "max": 20,
-            "hint": "이미지 JSON으로 불러오기. 퀘스트 10·아이템 6·상점 2·플레이어 2 (순서 중요, 20장 모두 필요)"
-          },
-          {
-            "id": "c-sci",
-            "label": "03 Science Shmience 카드 28장",
-            "w": 360,
-            "h": 504,
-            "max": 28,
-            "hint": "퀘스트 11·아이템 6·상점 2·환경 9 (28장 모두 필요)"
-          },
-          {
-            "id": "c-nc",
-            "label": "01 Night Carnival 카드 9장",
-            "w": 360,
-            "h": 504,
-            "max": 9,
-            "hint": "퀘스트 5·아이템 4 (9장 모두 필요)"
-          },
-          {
-            "id": "back",
-            "label": "카드 뒷면 3장",
-            "w": 360,
-            "h": 504,
-            "max": 3,
-            "hint": "선택 사항"
-          }
-        ]
-      },
-      "wide": true,
-      "immersive": true,
-      "bgg": {
-        "id": 367030,
-        "rating": 6.79,
-        "weight": 1.17,
         "checked": "2026-12-02",
         "basis": "original"
       }
@@ -6221,7 +6100,7 @@
       "id": "ohanami",
       "file": "ohanami.js",
       "name": "오하나미",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -6434,6 +6313,496 @@
             "hint": "선택 자산, 실제 플레이 화면 제목줄 사용 금지"
           }
         ]
+      }
+    },
+    {
+      "id": "labyrinth",
+      "file": "labyrinth.js",
+      "name": "라비린스",
+      "version": "0.2.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 4
+      },
+      "minutes": 30,
+      "desc": "미로 타일을 밀어 통로를 만들고 보물을 찾아 출발점으로 돌아오는 가족 퍼즐 게임.",
+      "theme": {
+        "accent": "#e7c46a",
+        "table": "#182d30",
+        "table2": "#243d3e",
+        "glyph": "MAZE"
+      },
+      "wide": true,
+      "immersive": true,
+      "art": {
+        "groups": [
+          {
+            "id": "tile-straight",
+            "label": "직선 통로",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "tile-corner",
+            "label": "코너 통로",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "tile-junction",
+            "label": "T자 통로",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-01",
+            "label": "황금 왕관",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-02",
+            "label": "황금 열쇠",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-03",
+            "label": "보물 상자",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-04",
+            "label": "에메랄드",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-05",
+            "label": "마법서",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-06",
+            "label": "황금 반지",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-07",
+            "label": "은빛 검",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-08",
+            "label": "황금 성배",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-09",
+            "label": "마법 지팡이",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-10",
+            "label": "수정 구슬",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-11",
+            "label": "보물 지도",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-12",
+            "label": "마법 램프",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-13",
+            "label": "작은 용",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-14",
+            "label": "박쥐",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-15",
+            "label": "유령",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-16",
+            "label": "거미",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-17",
+            "label": "부엉이",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-18",
+            "label": "도마뱀",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-19",
+            "label": "풍뎅이",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-20",
+            "label": "마법 버섯",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-21",
+            "label": "해골",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-22",
+            "label": "보석 목걸이",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-23",
+            "label": "마법 물약",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "treasure-24",
+            "label": "고대 두루마리",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "pawn-red",
+            "label": "붉은 기사",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "pawn-blue",
+            "label": "푸른 마법사",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "pawn-yellow",
+            "label": "황금빛 탐험가",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "pawn-green",
+            "label": "초록 숲 궁수",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "home-marker",
+            "label": "출발 지점",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "symbol-insert",
+            "label": "삽입 화살표",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "symbol-rotate",
+            "label": "회전",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "symbol-blocked",
+            "label": "역행 금지",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "symbol-complete",
+            "label": "보물 획득",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "spare-slot",
+            "label": "여분 타일 받침대",
+            "w": 512,
+            "h": 512,
+            "max": 1
+          },
+          {
+            "id": "card-frame",
+            "label": "보물 카드 앞면",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "card-back",
+            "label": "보물 카드 뒷면",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "board-frame",
+            "label": "게임판 외곽",
+            "w": 1536,
+            "h": 1536,
+            "max": 1
+          },
+          {
+            "id": "bg-portrait",
+            "label": "세로 배경",
+            "w": 1024,
+            "h": 1536,
+            "max": 1
+          },
+          {
+            "id": "bg-landscape",
+            "label": "가로 배경",
+            "w": 1536,
+            "h": 1024,
+            "max": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "suzume-jong",
+      "file": "suzume-jong.js",
+      "name": "참새작",
+      "version": "0.2.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 5
+      },
+      "minutes": 30,
+      "desc": "5개 손패에 한 개를 더해 두 조합을 완성하는 마작 입문형 대전. 2~5인 AI 대전, 정식·입문·빠른 모드.",
+      "theme": {
+        "accent": "#d6b36d",
+        "table": "#225a43",
+        "table2": "#153b30",
+        "glyph": "竹"
+      },
+      "wide": true,
+      "immersive": true,
+      "dialoguePack": true,
+      "art": {
+        "groups": [
+          {
+            "id": "face",
+            "label": "마작패 앞면 20종",
+            "w": 560,
+            "h": 760,
+            "max": 20,
+            "hint": "1~9 일반, 10~18 적 1~9, 19 발, 20 중. 전면만, 두께는 코드 합성."
+          },
+          {
+            "id": "back",
+            "label": "마작패 녹색 뒷면",
+            "w": 560,
+            "h": 760,
+            "max": 1
+          },
+          {
+            "id": "bg",
+            "label": "게임 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1
+          }
+        ]
+      }
+    }
+  ],
+  "archivedGames": [
+    {
+      "id": "loveletter",
+      "retired": true,
+      "file": "loveletter.js",
+      "name": "러브레터",
+      "version": "1.2.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 6
+      },
+      "minutes": 15,
+      "desc": "손에 카드 1장. 뽑고, 하나를 내고, 추리하고, 속이세요. 마지막까지 살아남거나 가장 높은 카드로 공주의 마음을 얻으면 호감 토큰.",
+      "theme": {
+        "accent": "#d8a657",
+        "table": "#5a1e2c",
+        "table2": "#33101a",
+        "glyph": "♥"
+      },
+      "bgg": {
+        "id": 129622,
+        "rating": 7.23,
+        "weight": 1.18,
+        "checked": "2026-12-02",
+        "basis": "original"
+      }
+    },
+    {
+      "id": "regicide",
+      "retired": true,
+      "file": "regicide.js",
+      "name": "레지사이드",
+      "version": "1.0.0",
+      "compatVersion": 1,
+      "mode": "coop",
+      "players": {
+        "min": 2,
+        "max": 4
+      },
+      "minutes": 25,
+      "desc": "모두 한 편! 카드 무늬의 힘으로 성의 왕족 12명(J·Q·K)을 쓰러뜨리세요. 반격을 막지 못하면 모두 패배, 하나라도 남기면 성은 되찾지 못해요.",
+      "theme": {
+        "accent": "#e7c15d",
+        "table": "#3a1830",
+        "table2": "#180a16",
+        "glyph": "♛"
+      },
+      "bgg": {
+        "id": 307002,
+        "rating": 7.39,
+        "weight": 1.98,
+        "checked": "2026-12-02",
+        "basis": "original"
+      }
+    },
+    {
+      "id": "qoc",
+      "retired": true,
+      "file": "qoc.js",
+      "name": "Quests Over Coffee",
+      "version": "1.0.0",
+      "compatVersion": 1,
+      "mode": "coop",
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 15,
+      "desc": "커피 한 잔 마실 시간에 즐기는 1인용 주사위 퀘스트. 퀘스트 5장을 골라 3개의 주사위를 굴리고, 돈·행운·아이템으로 결과를 다듬어 별을 모으세요.",
+      "theme": {
+        "accent": "#e0a53a",
+        "table": "#4a3426",
+        "table2": "#2a1d15",
+        "glyph": "☕"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "c-base",
+            "label": "기본 카드 20장",
+            "w": 360,
+            "h": 504,
+            "max": 20,
+            "hint": "이미지 JSON으로 불러오기. 퀘스트 10·아이템 6·상점 2·플레이어 2 (순서 중요, 20장 모두 필요)"
+          },
+          {
+            "id": "c-sci",
+            "label": "03 Science Shmience 카드 28장",
+            "w": 360,
+            "h": 504,
+            "max": 28,
+            "hint": "퀘스트 11·아이템 6·상점 2·환경 9 (28장 모두 필요)"
+          },
+          {
+            "id": "c-nc",
+            "label": "01 Night Carnival 카드 9장",
+            "w": 360,
+            "h": 504,
+            "max": 9,
+            "hint": "퀘스트 5·아이템 4 (9장 모두 필요)"
+          },
+          {
+            "id": "back",
+            "label": "카드 뒷면 3장",
+            "w": 360,
+            "h": 504,
+            "max": 3,
+            "hint": "선택 사항"
+          }
+        ]
+      },
+      "wide": true,
+      "immersive": true,
+      "bgg": {
+        "id": 367030,
+        "rating": 6.79,
+        "weight": 1.17,
+        "checked": "2026-12-02",
+        "basis": "original"
       }
     }
   ]
