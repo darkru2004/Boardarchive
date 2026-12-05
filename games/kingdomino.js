@@ -1329,10 +1329,11 @@ const MOBILE_KINGDOMINO_CSS = `
 .g-kd.g-kd .kd-mini{max-width:62px}
 .g-kd.g-kd .kd-opps.n1 .kd-mini{width:62px}
 .g-kd.g-kd .kd-say{pointer-events:none!important;max-height:4.2em;overflow:hidden;z-index:20!important}
-.g-kd.g-kd .kd-draft{grid-area:draft;margin:0;padding:3px!important;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"phead nhead" "prev next";gap:4px;align-items:start}
-.g-kd.g-kd .kd-lbl1{grid-area:phead}.g-kd.g-kd .kd-lbl2{grid-area:nhead}
-.g-kd.g-kd .kd-prev{grid-area:prev}.g-kd.g-kd .kd-next{grid-area:next}
-.g-kd.g-kd .kd-line{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin:0}
+.g-kd.g-kd .kd-draft{grid-area:draft;margin:0;padding:3px!important;display:grid;grid-template-columns:minmax(0,1fr);gap:3px;align-items:start}
+.g-kd.g-kd .kd-lbl{margin:1px 3px 0}
+.g-kd.g-kd .kd-line{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0}
+.g-kd.g-kd .kd-prev:not([hidden]){margin-bottom:7px}
+.g-kd.g-kd .kd-next:not([hidden]){margin-bottom:5px}
 .g-kd.g-kd .kd-mine{grid-area:mine;padding:3px!important;align-self:stretch;display:flex;flex-direction:column;min-width:0}
 .g-kd.g-kd .kd-mhead{gap:4px}
 .g-kd.g-kd .kd-board{flex:1 0 auto;--kd-board-h:min(42dvh,calc(100vw - 24px));padding:2px}
