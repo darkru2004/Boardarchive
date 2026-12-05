@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "gameId": "yahtzee",
+  "status": "adopted",
+  "events": {
+    "bank": {
+      "target": "none",
+      "priority": "ambient",
+      "meaning": "양의 일반 점수 확정",
+      "trigger": "act() after confirmed public scoring: bank",
+      "publicFacts": [
+        "양의 일반 점수 확정"
+      ],
+      "forbidden": [
+        "아직 확정되지 않은 점수",
+        "미래 결과 및 숨은 정보 단정"
+      ],
+      "minLines": 2,
+      "pairs": [],
+      "fallback": [
+        "good"
+      ]
+    },
+    "zero": {
+      "target": "none",
+      "priority": "normal",
+      "meaning": "0점으로 족보 확정",
+      "trigger": "act() after confirmed public scoring: zero",
+      "publicFacts": [
+        "0점으로 족보 확정"
+      ],
+      "forbidden": [
+        "아직 확정되지 않은 점수",
+        "미래 결과 및 숨은 정보 단정"
+      ],
+      "minLines": 1,
+      "pairs": [],
+      "fallback": [
+        "bad"
+      ]
+    },
+    "yahtzee": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "야추 50점 확정",
+      "trigger": "act() after confirmed public scoring: yahtzee",
+      "publicFacts": [
+        "야추 50점 확정"
+      ],
+      "forbidden": [
+        "아직 확정되지 않은 점수",
+        "미래 결과 및 숨은 정보 단정"
+      ],
+      "minLines": 1,
+      "pairs": [],
+      "fallback": [
+        "good"
+      ]
+    },
+    "bonus": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "추가 야추 100점 확정",
+      "trigger": "act() after confirmed public scoring: bonus",
+      "publicFacts": [
+        "추가 야추 100점 확정"
+      ],
+      "forbidden": [
+        "아직 확정되지 않은 점수",
+        "미래 결과 및 숨은 정보 단정"
+      ],
+      "minLines": 1,
+      "pairs": [],
+      "fallback": [
+        "good"
+      ]
+    },
+    "straight": {
+      "target": "none",
+      "priority": "normal",
+      "meaning": "양의 스트레이트 점수 확정",
+      "trigger": "act() after confirmed public scoring: straight",
+      "publicFacts": [
+        "양의 스트레이트 점수 확정"
+      ],
+      "forbidden": [
+        "아직 확정되지 않은 점수",
+        "미래 결과 및 숨은 정보 단정"
+      ],
+      "minLines": 1,
+      "pairs": [],
+      "fallback": [
+        "good"
+      ]
+    },
+    "upper": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "상단 합계 63점 최초 도달",
+      "trigger": "act() after confirmed public scoring: upper",
+      "publicFacts": [
+        "상단 합계 63점 최초 도달"
+      ],
+      "forbidden": [
+        "아직 확정되지 않은 점수",
+        "미래 결과 및 숨은 정보 단정"
+      ],
+      "minLines": 1,
+      "pairs": [],
+      "fallback": [
+        "good"
+      ]
+    },
+    "win": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "최종 공동 또는 단독 1위",
+      "trigger": "act() after confirmed public scoring: win",
+      "publicFacts": [
+        "최종 공동 또는 단독 1위"
+      ],
+      "forbidden": [
+        "아직 확정되지 않은 점수",
+        "미래 결과 및 숨은 정보 단정"
+      ],
+      "minLines": 1,
+      "pairs": [],
+      "fallback": [
+        "win"
+      ]
+    },
+    "lose": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "최종 1위 아님",
+      "trigger": "act() after confirmed public scoring: lose",
+      "publicFacts": [
+        "최종 1위 아님"
+      ],
+      "forbidden": [
+        "아직 확정되지 않은 점수",
+        "미래 결과 및 숨은 정보 단정"
+      ],
+      "minLines": 1,
+      "pairs": [],
+      "fallback": [
+        "lose"
+      ]
+    }
+  }
+}
