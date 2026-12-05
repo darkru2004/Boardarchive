@@ -1,6 +1,6 @@
 {
- "build": "8ec88aba4d",
- "at": "2026-12-05 00:11",
+ "build": "03dfb69c3d",
+ "at": "2026-12-05 00:49",
  "files": [
   "./",
   "README.md",
@@ -56,6 +56,7 @@
   "core/theme-spec.js",
   "core/theme-v3-engine.js",
   "core/theme-v3-spec.js",
+  "core/tile-model.js",
   "core/token-model.js",
   "core/ui-kit.js",
   "data/achievements.json",
@@ -186,6 +187,7 @@
   "src/theme-v3-flip7-host.js",
   "src/theme-v3-renderers.css",
   "src/theme-v3-renderers.js",
+  "src/tile-kit.js",
   "src/token-adapters.js",
   "src/token-art.js",
   "src/token-engine.css",
