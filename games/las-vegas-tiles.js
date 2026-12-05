@@ -45,10 +45,13 @@ function reward(s,seat,value,tile){
  s.bonusAwards.push({seat,tile,bills:notes,amount:value});
 }
 function penalty(s,seat,value,tile){
- const wallet=s.wallets[seat],chips=s.chips[seat],available=sum(wallet)+chips*10000;
- const due=Math.min(available,value);
- for(let k=0;k<=Math.min(chips,due/10000);k++){if(exchange(wallet,s.bank,due-k*10000)){s.chips[seat]-=k;return;}}
- if(s.bankChange==='digital'){const k=Math.max(0,Math.ceil((due-sum(wallet))/10000));if(k<=chips&&digitalExchange(s,wallet,s.bank,due-k*10000,tile)){s.chips[seat]-=k;return;}}
+ const wallet=s.wallets[seat],cash=sum(wallet),chips=s.chips[seat],due=Math.min(cash+chips*10000,value);
+ // Official rule: chips only cover a cash shortfall; bank never gives chips as change.
+ const k=Math.max(0,Math.ceil((due-cash)/10000)),money=due-k*10000;
+ if(k<=chips){
+  const paid=exchange(wallet,s.bank,money)??(s.bankChange==='digital'?digitalExchange(s,wallet,s.bank,money,tile):null);
+  if(paid!==null){s.chips[seat]-=k;return;}
+ }
  s.bankIssues.push({seat,tile,amount:-due,round:s.round,serial:s.serial});
 }
 const choice=(s,t,seat,step,extra={})=>{s.pendingTile={tile:t.id,face:t.face,seat,step,...extra};};
@@ -175,7 +178,7 @@ export function applyTile(s,m,rng){
   const piles=rng.int(2)?[b,a]:[a,b];choice(s,t,p.winner,'box-pick',{piles,sizes:piles.map(x=>x.length),splitter:seat});return;
  }
  if(p.step==='box-pick'){
-  const v=sum(p.piles[m.pile].map(value=>({value})));if(v===20000)s.chips[seat]+=2;else reward(s,seat,v,t.id);
+  const v=p.piles[m.pile].reduce((a,value)=>a+value,0);if(v===20000)s.chips[seat]+=2;else reward(s,seat,v,t.id);
   s.tileEvent={tile:t.id,seat,amount:v};end(s);return;
  }
  if(p.step==='knockout'){
