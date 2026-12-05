@@ -1,7 +1,7 @@
 // Presentation budgets only. No game rules, RNG, authoritative results or settings.
 export function createFrameGate(fps=60){
  const interval=1000/fps;let next=null;
- return t=>{if(!Number.isFinite(t))return false;if(next===null||t<next-interval-1){next=t+interval;return true}if(t+.5<next)return false;next+=Math.max(1,Math.floor((t-next)/interval)+1)*interval;return true};
+ return t=>{if(!Number.isFinite(t))return false;if(next===null||t<next-interval-1||t-next>=interval*2){next=t+interval;return true}if(t+.5<next)return false;next+=Math.max(1,Math.floor((t-next)/interval)+1)*interval;return true};
 }
 export function canvasDpr(width,height,deviceDpr=1,coarse=false){
  const area=Math.max(1,width)*Math.max(1,height),budget=coarse?2000000:4000000;
