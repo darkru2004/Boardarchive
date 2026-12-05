@@ -1,15 +1,15 @@
 import {tileGeometry,tileDefinition,tileZones,safeTileArt,TILE_KIT_VERSION} from '../core/tile-model.js';
 export {TILE_KIT_VERSION};
 const CSS=`
-.ba-tile-v1{--ba-tile-width:44px;--ba-tile-ivory:#f4edda;--ba-tile-back:#216a4c;--ba-tile-ink:#173d2f;display:inline-block;position:relative;flex:0 0 auto;vertical-align:middle;isolation:isolate;box-sizing:border-box;width:var(--ba-tile-width);padding:0;border:0;background:none;color:var(--ba-tile-ink);font:inherit;touch-action:manipulation;overflow:visible}
+.ba-tile-v1{--ba-tile-ivory:#f4edda;--ba-tile-back:#216a4c;--ba-tile-ink:#173d2f;display:inline-block;position:relative;flex:0 0 auto;vertical-align:middle;isolation:isolate;box-sizing:border-box;width:var(--ba-tile-width,44px);padding:0;border:0;background:none;color:var(--ba-tile-ink);font:inherit;touch-action:manipulation;overflow:visible}
 .ba-tile-v1:focus-visible{outline:2px solid #f4bb55;outline-offset:3px}
 .ba-tile-v1:disabled{opacity:1;cursor:default}
 .ba-tile-v1__body{display:block;position:absolute;inset:0;transition:transform 130ms ease-out}
-.ba-tile-v1[data-selected=true] .ba-tile-v1__body{transform:translateY(-5px)}
+.ba-tile-v1[data-selected=true] .ba-tile-v1__body{--ba-tile-lift:-5px}
 .ba-tile-v1__shell{position:absolute;inset:0;border-radius:9%;background:linear-gradient(110deg,#d9d0b4,var(--ba-tile-back) 38%,#113d2e);box-shadow:0 2px 3px #0005}
 .ba-tile-v1__face{position:absolute;inset:0 0 var(--ba-tile-edge);border:1px solid #d2c7a9;border-radius:9%;background:linear-gradient(135deg,#fffdf4,var(--ba-tile-ivory));box-shadow:inset 0 1px 2px #fff9;display:grid;place-items:center;overflow:hidden}
 .ba-tile-v1[data-face=back] .ba-tile-v1__face{background:linear-gradient(140deg,#398667,var(--ba-tile-back) 45%,#164831);border-color:#194a37;box-shadow:inset 0 1px 2px #ffffff38}
-.ba-tile-v1__glyph{font-weight:700;font-size:calc(var(--ba-tile-width)*.57);line-height:1;text-align:center;max-width:100%;overflow:hidden}
+.ba-tile-v1__glyph{font-weight:700;font-size:calc(var(--ba-tile-width,44px)*.57);line-height:1;text-align:center;max-width:100%;overflow:hidden}
 .ba-tile-v1__face img{position:absolute;width:100%;height:100%;object-fit:contain;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.ba-tile-v1__body{transition:none}}
 `;
@@ -33,10 +33,16 @@ export function createTileKit(root,{definitions=[],geometry,resolveArt,onIntent,
   el.disabled=!v.selectable;el.setAttribute('aria-label',d?.label??'비공개 패');
   if(v.selectable)el.setAttribute('aria-pressed',String(v.selected));else el.removeAttribute('aria-pressed');
   const edge=g.depth/g.width*(v.pose==='flat'?.28:v.pose==='stacked'?.70:.13);
-  el.style.setProperty('--ba-tile-edge','calc(var(--ba-tile-width) * '+edge+')');
+  el.style.setProperty('--ba-tile-edge',(100*edge/(1/g.aspect+edge))+'%');
   const rotated=v.rotation===90||v.rotation===270;
-  el.style.aspectRatio=String(rotated?1/(g.aspect/(1+edge*g.aspect)):g.aspect/(1+edge*g.aspect));
-  e.face.style.transform='rotate('+v.rotation+'deg)';
+  const aspect=g.aspect/(1+edge*g.aspect);
+  el.style.aspectRatio=String(rotated?1/aspect:aspect);
+  const orient=e.body;
+  orient.style.width=rotated?(aspect*100)+'%':'100%';
+  orient.style.height=rotated?(100/aspect)+'%':'100%';
+  orient.style.left='50%';orient.style.top='50%';orient.style.right='auto';orient.style.bottom='auto';
+  orient.style.transform='translate(-50%,calc(-50% + var(--ba-tile-lift,0px))) rotate('+v.rotation+'deg)';
+  e.face.style.transform='none';
   e.face.replaceChildren();
   if(d){const glyph=doc.createElement('span');glyph.className='ba-tile-v1__glyph';glyph.textContent=d.glyph;e.face.append(glyph);}
   const artKey=d?d.art:backArt;
