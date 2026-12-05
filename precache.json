@@ -1,6 +1,6 @@
 {
- "build": "63e80701e6",
- "at": "2026-12-05 03:08",
+ "build": "7de4d551c9",
+ "at": "2026-12-05 11:58",
  "files": [
   "./",
   "README.md",
@@ -70,6 +70,7 @@
   "data/dialogue/games/nothanks.json",
   "data/dialogue/games/qwixx.json",
   "data/dialogue/games/ticket-to-ride.json",
+  "data/dialogue/games/yahtzee.json",
   "data/dialogue/profiles.json",
   "games/6-nimmt.js",
   "games/agentdecker.js",
@@ -112,6 +113,8 @@
   "games/thirteen-clues.js",
   "games/ticket-to-ride.js",
   "games/uno.js",
+  "games/yahtzee-engine.js",
+  "games/yahtzee.js",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/icon-maskable-512.png",
