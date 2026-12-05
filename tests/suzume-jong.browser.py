@@ -63,7 +63,7 @@ try:
    print('SUZUME_BROWSER',n,w,h,'PASS')
    page.close()
   # Real-motion deterministic legal deck fixtures; no production state hooks.
-  for mode in ['discard','tsumo','yakuman']:
+  for mode in ['discard','tsumo','yakuman','ron']:
    page=b.new_page(viewport={'width':390,'height':844},reduced_motion='no-preference')
    errors=[];page.on('pageerror',lambda err:errors.append(str(err)))
    page.goto(url+'/docs/SUZUME-JONG-DEVELOPMENT.md')
@@ -71,13 +71,25 @@ try:
     document.body.replaceChildren();document.body.style.margin='0';localStorage.setItem('ba_fx','1');localStorage.setItem('ba_fxlv','3');
     const {default:mod}=await import('/games/suzume-jong.js');const {makeRng}=await import('/core/rng.js');
     const rng=makeRng(17),own=mode==='yakuman'?[0,1,2,32,33]:[0,4,8,20,21],draw=mode==='yakuman'?34:22,dora=mode==='yakuman'?28:23;
-    const other=[12,13,16,17,24],take=draw;
+    const other=mode==='ron'?[draw,12,13,16,17]:[12,13,16,17,24],take=mode==='ron'?25:draw;
     const used=[...own,...other,take,dora];const deck=[...own,...other,...Array.from({length:44},(_,i)=>i).filter(i=>!used.includes(i)),take,dora];
-    const source={...rng,int:n=>0,shuffle:()=>deck.slice()};
+    const source={...rng,int:n=>mode==='ron'?1:0,shuffle:()=>deck.slice(),pick:xs=>mode==='ron'&&xs.includes('discard:'+draw)?'discard:'+draw:xs[0]};
     window.events=[];const fx={sfx:id=>events.push(['sfx',id]),play:(id,o)=>{events.push(['fx',id,o.eventId]);return Promise.resolve(true)},ring:()=>events.push(['ring']),dispose(){}};
-    window.handle=mod.mount(document.body,{players:[{seat:0,human:true,name:'나'},{seat:1,human:false,name:'상대'}],rng:source,delay:()=>10000,fx:{scope:()=>fx},finish:()=>{},artAt:()=>[]});
+    window.handle=mod.mount(document.body,{players:[{seat:0,human:true,name:'나'},{seat:1,human:false,name:'상대',traits:{random:mode==='ron'}}],rng:source,delay:()=>mode==='ron'?10:10000,fx:{scope:()=>fx},finish:()=>{},artAt:()=>[]});
    }""",mode)
    page.get_by_role('button',name='정식 대전 · 친 4바퀴').click()
+   if mode=='ron':
+    page.wait_for_selector('.sj-flight[data-kind=draw]',timeout=3000)
+    assert page.locator('.sj-flight').get_attribute('data-face')=='back'
+    page.get_by_role('button',name='론!').click(timeout=5000)
+    page.wait_for_selector('.sj-win-hero[data-kind=ron][data-mine=true]')
+    assert page.evaluate("events.filter(e=>e[0]==='fx'&&e[1]==='win').length===1")
+    assert page.evaluate("events.some(e=>e[1]==='card.slam')")
+    assert not errors,errors
+    page.evaluate('handle.destroy()')
+    print('SUZUME_MOTION ron PASS')
+    page.close()
+    continue
    page.get_by_role('button',name='패 뽑기').click()
    page.wait_for_selector('.sj-flight[data-kind=draw]',timeout=2000)
    assert page.evaluate("""()=>{const g=document.querySelector('.sj-flight'),a=g.getAnimations()[0];return a.effect.getTiming().duration>=350&&a.effect.getKeyframes()[0].transform!==a.effect.getKeyframes().at(-1).transform&&g.getAttribute('aria-hidden')==='true'}""")

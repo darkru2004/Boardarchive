@@ -150,7 +150,7 @@ export function mount(container,ctx){
  const bg=resolveArt('bg:1');if(typeof bg==='string'&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(bg))root.style.backgroundImage='linear-gradient(#153d3055,#153d3055),url("'+bg+'")',root.style.backgroundSize='cover';
  const kit=createTileKit(root,{definitions,backArt:'back:1',resolveArt,motion:fxPrefs.motion,onIntent:({tileId,revision})=>{if(!s||dead||modalKind||revision!==s.revision||s.turn!==H||s.phase!=='discard')return;const id=Number(tileId.split(':').at(-1));if(!R.legalMoves(s).includes('discard:'+id))return;selected=selected===id?null:id;sound('ui.tap');render();},onImpact:({kind})=>{if(kind!=='draw'&&kind!=='discard')sound(kind==='shuffle'?'card.shuffle':kind==='reveal'?'reveal':'tile.place');}});
  let resultKit=null,flight=null,flightUntil=0;const zoomMotions=new Set();
- const stopFlight=()=>{if(flight){const f=flight;flight=null;f.anim?.cancel();f.target.classList.remove('sj-inflight');f.ghost.remove();}flightUntil=0;};
+ const stopFlight=(complete=false)=>{if(flight){const f=flight;flight=null;f.anim?.cancel();f.target.classList.remove('sj-inflight');f.ghost.remove();if(complete)f.land();}flightUntil=0;};
  const fxCall=(name,...args)=>{try{const p=fx?.[name]?.(...args);p?.catch?.(()=>{});}catch{}};
  function tileSource(move,seat){
   if(move==='draw')return stock.lastElementChild?.getBoundingClientRect()??stock.getBoundingClientRect();
@@ -161,7 +161,7 @@ export function mount(container,ctx){
  }
  function flyTile(event){
   if(event?.kind!=='draw'&&event?.kind!=='discard')return;
-  stopFlight();const draw=event.kind==='draw',a=draw?(event.seat===H?ownhand:anchors['hand-'+event.seat]):anchors['river-'+event.seat];
+  stopFlight(true);const draw=event.kind==='draw',a=draw?(event.seat===H?ownhand:anchors['hand-'+event.seat]):anchors['river-'+event.seat];
   const target=[...a.children].find(t=>t.dataset.sjId===event.tileId);
   const land=()=>{if(dead)return;sound(draw?'card.draw':'card.slam');if(!draw&&motionOK()&&target?.isConnected){fxCall('ring',target,{color:'#efd49a',power:.8});fxCall('dust',target,{color:'#c7b47d',n:5,spread:30});fxCall('buzz',event.seat===H?15:7);}};
   if(!motionOK()||!target?.animate||!event.source||!target.isConnected){land();return;}
@@ -184,7 +184,7 @@ export function mount(container,ctx){
    {transform:transform(0,0,1.10,0),offset:.86},
    {transform:transform(0,0,1,0)}
   ],{duration:dur,easing:'cubic-bezier(.22,.65,.24,1)',fill:'both'});
-  const current={anim,ghost,target};flight=current;flightUntil=win.performance.now()+dur;
+  const current={anim,ghost,target,land};flight=current;flightUntil=win.performance.now()+dur;
   anim.onfinish=()=>{if(flight!==current)return;flight=null;flightUntil=0;ghost.remove();target.classList.remove('sj-inflight');land();};
   anim.oncancel=()=>{if(flight===current){flight=null;flightUntil=0;ghost.remove();target.classList.remove('sj-inflight');}};
  }
@@ -297,7 +297,7 @@ export function mount(container,ctx){
   if(modalKind&&!(modalKind==='result'&&move==='next'))return;
   if(timer!==null){win.clearTimeout(timer);timer=null;}
   const seat=s.turn;const source=tileSource(move,seat);selected=null;
-  if(move==='draw'||move.startsWith('discard:')||move==='next'||move==='tsumo'||move==='ron')stopFlight();
+  if(move==='draw'||move.startsWith('discard:')||move==='next'||move==='tsumo'||move==='ron')stopFlight(true);
   R.applyMove(s,move,ctx.rng);
   const eid='sj-'+s.revision;let event=null;
   if(move==='draw'&&s.phase==='discard')event={id:eid,kind:'draw',seat,source,tileId:seat===H?token(s.drawn):'masked-'+s.round+'-'+seat+'-'+(s.hands[seat].length-1)};
@@ -308,7 +308,7 @@ export function mount(container,ctx){
    if(r.kind==='ron'&&r.discarder!==null)speak(r.discarder,'deal-in',eid,r.wins[0]?.seat);
    for(const w of r.wins)speak(w.seat,w.detail.yakuman?'yakuman':r.kind==='ron'?'win-ron':'win-tsumo',eid+'-'+w.seat);
    if(r.kind==='draw')speak(r.dealer,'draw-end',eid);
-   stopFlight();
+   stopFlight(true);
   }
   render(event);if(s.over){finish();return;}schedule();
  }
