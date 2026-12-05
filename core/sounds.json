@@ -36,10 +36,10 @@
     }
   ],
   "slots": [
-    {"id":"dice.floor","group":"card","kind":"sfx","label":"주사위 바닥 충돌","desc":"주사위 바닥 충돌 (물리 충격 강도 연동)","synth":"diceFloor"},
-    {"id":"dice.wall","group":"card","kind":"sfx","label":"주사위 트레이 벽 충돌","desc":"주사위 트레이 벽 충돌 (물리 충격 강도 연동)","synth":"diceWall"},
-    {"id":"dice.clack","group":"card","kind":"sfx","label":"주사위 간 충돌","desc":"주사위 간 충돌 (물리 충격 강도 연동)","synth":"diceClack"},
-    {"id":"dice.settle","group":"card","kind":"sfx","label":"주사위 정지","desc":"주사위 정지 (물리 충격 강도 연동)","synth":"diceSettle"},
+    {"id":"dice.floor","group":"card","kind":"sfx","label":"주사위 바닥 충돌","desc":"주사위 바닥 충돌 (물리 충격 강도 연동)","synth":"diceFloor","legacy":["diceFloor"]},
+    {"id":"dice.wall","group":"card","kind":"sfx","label":"주사위 트레이 벽 충돌","desc":"주사위 트레이 벽 충돌 (물리 충격 강도 연동)","synth":"diceWall","legacy":["diceWall"]},
+    {"id":"dice.clack","group":"card","kind":"sfx","label":"주사위 간 충돌","desc":"주사위 간 충돌 (물리 충격 강도 연동)","synth":"diceClack","legacy":["diceClack"]},
+    {"id":"dice.settle","group":"card","kind":"sfx","label":"주사위 정지","desc":"주사위 정지 (물리 충격 강도 연동)","synth":"diceSettle","legacy":["diceSettle"]},
     {
       "id": "ui.tap",
       "group": "ui",
