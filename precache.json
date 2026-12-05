@@ -1,6 +1,6 @@
 {
- "build": "9f9af95703",
- "at": "2026-12-05 11:40",
+ "build": "bb09c7faf2",
+ "at": "2026-12-05 12:12",
  "files": [
   "./",
   "README.md",
@@ -69,6 +69,7 @@
   "data/dialogue/games/embalming-girl.json",
   "data/dialogue/games/flash-point.json",
   "data/dialogue/games/flip7.json",
+  "data/dialogue/games/las-vegas.json",
   "data/dialogue/games/nothanks.json",
   "data/dialogue/games/qwixx.json",
   "data/dialogue/games/ticket-to-ride.json",
@@ -88,6 +89,10 @@
   "games/kingdomino.js",
   "games/labyrinth.js",
   "games/lama.js",
+  "games/las-vegas-engine.js",
+  "games/las-vegas-royale.js",
+  "games/las-vegas-tiles.js",
+  "games/las-vegas.js",
   "games/loveletter.js",
   "games/maquis.js",
   "games/mint-delivery.js",
