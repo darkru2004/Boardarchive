@@ -33,6 +33,8 @@ export const MAP={a:['W','E'],b:['W','S'],c:['E','S'],d:['N','W']};
 const rotatePort=(port,rot)=>DIRS[(DIRS.indexOf(port)+rot/90)%4];
 export function mapConnected(s){
  const cards=s.cards;if(cards.length!==4||cards.some(c=>c.part!==null||c.fold!=='none'||c.face!=='front'))return false;
+ // Every route tile must occupy a distinct physical area (allow only tiny edge-placement tolerance).
+ for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++){const a=cards[i],b=cards[j],[w,h]=dimensions(a),[bw,bh]=dimensions(b);if((w+bw)/2-Math.abs(a.x-b.x)>28&&(h+bh)/2-Math.abs(a.y-b.y)>28)return false;}
  const start=cards.find(c=>c.base==='a'),end=cards.find(c=>c.base==='c');
  if(!start||!end)return false;
  const ports=c=>MAP[c.base].map(p=>rotatePort(p,c.rotation));

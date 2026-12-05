@@ -16,7 +16,7 @@ function save(){try{localStorage.setItem(key(p.id),JSON.stringify({state:s,hints
 const get=id=>s.cards.find(c=>c.id===id);
 const label=c=>c.base.toUpperCase()+(c.part===null?'':c.part===0?' 왼쪽':' 오른쪽');
 function message(t){$('status').textContent=t;}
-function progress(){$('progress').textContent=CATALOG.filter(q=>load(q.id)?.solved===true).length+' / 8 해결';}
+function progress(){$('progress').textContent=CATALOG.filter(q=>{const r=load(q.id),v=restorePuzzle(q,r?.state);return r?.solved===true&&v&&check(q,v,r.answer??'').ok;}).length+' / 8 해결';}
 const sig=c=>JSON.stringify([c.base,c.part,c.fold,c.rotation,c.face,c.mode]);
 const shape=c=>{const [,,w,h]=rect(c);return w===150?'v':h===210?'h':'f';};
 function handle(c,id=c.id){return renderer.render({id,definitionId:c.base+'-'+shape(c),face:'front',rotation:c.rotation,data:{base:c.base,part:c.part,fold:c.fold,mode:c.mode,face:c.face}});}
