@@ -163,34 +163,48 @@
 - 레벨 8 (보류)
 - 실버 앤 골드 (자료 확보 전 보류)
 
-## 추천 (승인 대기) — 21개
+## 추천 (승인 대기) — 31개
 
-### 솔로·퍼즐
+추천 갱신: 2026-12-06 (KST). 분류 내 순서는 잠정 개발 우선순위. 1-A/1-B 동급. 신규 12종은 공개 제품/게임 정보로 확인했으며 링크 첨부. 실제 규칙·카드 데이터 확보, 자산 규모, AI 난도, 개발 가능성은 착수 전 별도 검토. 중경량은 목표 분류이며 BGG 웨이트 전수 재측정은 미실시.
+
+**다음 승인 추천 6종:** 캔트 스탑 · 푸드 체인 아일랜드 · 츠로 · 넘스터즈 · 레일로드 잉크 · 아크로폴리스.
+
+### 1-A. 솔로·퍼즐 (양산 우선) — 11개
 
 - 푸드 체인 아일랜드 (Food Chain Island)
-- 블랙 소나타 (Black Sonata)
 - ROVE
+- [넘스터즈 (Numbsters)](https://buttonshygames.itch.io/numbsters)
+- [언서마운터블 (Unsurmountable)](https://buttonshygames.com/products/unsurmountable)
+- [팜 아일랜드 (Palm Island)](https://portaldragon.com/products/palm-island)
+- [에인션트 렐름 (Ancient Realm)](https://buttonshygames.com/products/ancient-realm)
 - 어글리 그리폰 인 (Ugly Gryphon Inn)
 - 포 노스우드! (For Northwood!)
-- 로스트 익스페디션 (The Lost Expedition)
+- 블랙 소나타 (Black Sonata)
 - 트랭퀼리티 (Tranquility)
+- 로스트 익스페디션 (The Lost Expedition)
 
-### 가족용
+### 1-B. 가족용 (1-A와 동급) — 4개
 
-- 티켓 투 라이드: 첫 여행
-- 아벨 연대기
+- [캔트 스탑 (Can't Stop)](https://continuumgames.com/products/cant-stop)
+- [츠로 (Tsuro)](https://calliopegames.com/shop/tsuro-the-game-of-the-path/)
+- [레일로드 잉크 (Railroad Ink)](https://en.boardgamearena.com/gamepanel?game=railroadink)
+- [쿼리도 (Quoridor)](https://en.gigamic.com/modern-classics/107-quoridor.html)
 
-### 전략
+### 2. 중경량 전략·시스템 활용 — 11개
 
+- [아크로폴리스 (Akropolis)](https://boardgamegeek.com/boardgame/357563)
+- [타이니 타운 (Tiny Towns)](https://www.alderac.com/tiny-towns/)
+- [하모니즈 (Harmonies)](https://www.libellud.com/en/our-games/harmonies/)
 - 캐스캐디아
 - 스플렌더 듀얼
 - 카르카손
 - 스위치 앤 시그널 (Switch & Signal)
 - 큐리어스 카고 (Curious Cargo)
-- 익스프레스 루트 (Express Route)
 - 팩토리 퍼너 (Factory Funner)
+- 익스프레스 루트 (Express Route)
+- [킹덤 빌더 (Kingdom Builder)](https://en.boardgamearena.com/gamepanel?game=kingdombuilder)
 
-### 선별 검토
+### 3. 선별 검토 — 5개
 
 - 원 덱 던전 (One Deck Dungeon)
 - 호리파이드 (Horrified)
@@ -198,7 +212,13 @@
 - 콜트 익스프레스
 - 캡틴 소나
 
-> 과거 추천 후보 복원. 착수 승인 아님. 자료 확보·구현 난도 검토 후 선정. Under Falling Skies는 자료 확보 문제로 제외.
+### 추천 보류/중복 정리
+
+- 아벨 연대기: 기존 담당방 HOLD, 별도 보류(추천 합계 제외).
+- 티켓 투 라이드: 첫 여행: 기존 컬렉션 등록 설명에 포함되어 신규 추천에서 제외.
+- Under Falling Skies: 자료 확보 문제로 기존 제외 유지.
+
+> 모든 후보는 승인 대기. 순수 규칙·AI는 CHAT HIGH 우선, ASTRA는 심리전 등 특별한 경우만. 카드 50장 초과나 아트 대량 제작이 필요한 후보는 양산 우선순위 하향. 신규 게임은 공용 SDK 최대 활용. 이번 갱신은 추천 영역만 대상으로 하며 제작/SDK 매트릭스의 07:45 기준 수치는 변경하지 않는다. 최신 등록부에서 세븐 원더스 듀얼과 반지의 제왕: 가운데땅의 대결 추가 확인(추천 대상 아님).
 
 ## 개발 중단 — 3개 (등록부 제거, PR #96)
 

@@ -1,12 +1,12 @@
 import core from '../core/draftosaurus-rules.js';
 import ai from '../core/draftosaurus-ai.js';
 import {draftEffects,playDraftEffects} from '../core/draftosaurus-effects.js';
-import {tokenSnapshot,diceSpec} from '../core/draftosaurus-presentation.js';
+import {tokenSnapshot,diceSpec,draftTokenEvents} from '../core/draftosaurus-presentation.js';
 import {BoardSpace} from '../core/board-space.js';
 import {BoardDrag} from '../src/board-drag.js';
 import {mountTokenEngine} from '../src/token-engine.js';
 import {createDicePresenter} from '../src/dice-presenter.js';
-export const meta={id:'draftosaurus',name:'드래프토사우루스',version:'0.1.4',players:{min:2,max:5},minutes:15,autosave:{schema:1}};
+export const meta={id:'draftosaurus',name:'드래프토사우루스',version:'0.1.5',players:{min:2,max:5},minutes:15,autosave:{schema:1}};
 export function newGame({players,rng,options={}}){return core.newGame({count:players.length,seed:Math.floor(rng.next()*4294967296),firstSeat:Math.floor(rng.next()*players.length),...options,count:players.length});}
 export const currentSeat=s=>s.pending.findIndex(x=>!x);
 export const isOver=s=>s.phase==='done';
@@ -203,8 +203,9 @@ export function mount(container,ctx){
   if(s.mode.marina||s.mode.aerial){info.classList.add('d-info-exp');nav=el('div','d-map-nav',info);for(const [id,label] of [['base','공룡원'],['marina','수로'],['aerial','산악'],['all','전체']])if(id==='all'||expansionPanels[id])navButtons.push([id,btn(nav,label,()=>focusMap(id))]);if(s.mode.marina){btn(nav,'가로 화면',requestLandscape,'d-rotate');rotateHint=el('div','d-rotate-hint',info,'수로는 가로 화면에서 더 크게 볼 수 있어요.')}updateNav()}
   // Gesture capture is limited to the background, avoiding competition with pen buttons.
   const pan=btn(zoom,'이동',()=>{panMode=!panMode;pan.setAttribute('aria-pressed',String(panMode));pan.textContent=panMode?'배치':'이동';selection()});gestures=BoardSpace.bindGestures(board,camera,{enabled:()=>panMode&&!drag?.dragging,onChange:position});
+  let previousTokens=null,previousShown=null;
   const mountToken=ctx.tokens?.mount||((n,o)=>mountTokenEngine(n,o));
-  token=mountToken(root,{definitions:def,resolveArt:id=>artUrl(id),resolveAnchor:l=>anchors.get(l.anchorId)||root,adapters:{fx,numbers:ctx.numberMotion,input:{ownsPointer:true}},onIntent:e=>{if(e.kind==='activate')selectPiece(e.tokenId)}});
+  token=mountToken(root,{definitions:def,resolveArt:id=>artUrl(id),resolveAnchor:l=>anchors.get(l.anchorId)||root,artFlight:true,flightProfile:e=>e.kind==='gain'?{duration:300,arc:.1}:e.type==='pterodactyl'?{duration:520,arc:.32,spin:8,trail:'#9ee8d9'}:e.type==='plesiosaur'?{duration:400,arc:.07,trail:'#8bdeff'}:{duration:440,arc:.22,spin:0},afterLayout:()=>{riverLayout();layoutExpansionTokens()},adapters:{fx,numbers:ctx.numberMotion,input:{ownsPointer:true}},onIntent:e=>{if(e.kind==='activate')selectPiece(e.tokenId)}});
   dice=createDicePresenter({ctx,fx,height:'38px',name:'배치 주사위'});
   function interactive(){return !dead&&!panMode&&shown===me&&s.phase!=='done'&&!s.pending[me]}
   function selectPiece(id){if(!interactive()||!view?.choices.some(a=>a.id===id))return;selected=id;target=null;choice=null;selection()}
@@ -227,7 +228,9 @@ export function mount(container,ctx){
    for(let i=0;i<s.n;i++){const h=heads[i];h.h.dataset.active=String(shown===i);if(ctx.numberMotion?.bind)ctx.numberMotion.bind(h.sc,'draft-score-'+seasonSide+'-'+i,view.scores[i].total,{tier:i===me?'hero':'standard',popup:false,size:16});else h.sc.textContent=String(view.scores[i].total);h.ready.textContent=view.ready[i]?'확정':i===view.roller?'주사위':'선택 중'}
    const p=view.parks[shown];if(s.mode.aerial){for(const [k,node] of areas){if(!k.startsWith('m:'))continue;const [,r,c]=k.split(':'),ef=core.effect(s,k,shown);if(ef==='egg0'||ef==='egg1'){const egg=p.eggs[Number(ef.slice(-1))];node.querySelector('.d-label').textContent='산 '+(Number(r)+1)+' · '+(egg?.startsWith('species:')?'알 '+core.names[core.types.indexOf(egg.slice(8))]:egg?'알 '+nameOf(egg):'부화 완료')}else node.querySelector('.d-label').textContent='산 '+(Number(r)+1)+' · '+effectLabel(ef)}}
    if(s.mode.marina)for(const [from,to,req] of core.marinaEdgesFor(s,shown)){const a=areas.get('marine:'+to);if(a){a.title='필요: '+[req].flat().map(t=>core.names[core.types.indexOf(t)]).join(' 또는 ');a.querySelector('.d-require').textContent=[req].flat().map(shortName).join('/');paintBridge(to,req);}}
-   token.setView(tokenSnapshot(view,me,shown,++rev,interactive()),{animate:changed&&shown===me});riverLayout();layoutExpansionTokens();
+   const nextTokens=tokenSnapshot(view,me,shown,++rev,interactive());
+   const moves=changed&&!ctx.fast?draftTokenEvents(previousTokens,nextTokens,{before:previous,after:view,seat:me,previousSeat:previousShown,shown}):[];
+   token.setView(nextTokens,{animate:moves.length>0,events:moves});previousTokens=nextTokens;previousShown=shown;
    const fi=core.faces.indexOf(s.die);fallback.textContent=core.faceNames[fi];dice.attach(fallback,diceSpec(view),{key:'draft-'+s.turn,animate:changed&&s.phase==='draft',label:core.faceNames[fi]});
    status.textContent=(s.series?(s.mode.side==='summer'?'연전 · 여름 / ':'연전 · 겨울 / '):'')+(s.phase==='done'?'최종 정산':s.phase==='quarantine'?'격리 공룡을 이동하세요':'라운드 '+(s.round+1)+' · '+(s.step+1)+'번째 배치 · '+(shown!==me?'상대 공룡원':s.pending[me]?'다른 플레이어 선택 대기':(me===s.roller||s.parks[me].free)?'이번 턴 주사위 제한 없음':core.faceNames[fi]+' 제한'));
    if(changed){if(!ctx.fast){const effects=draftEffects(previous,view,shown);const visible=n=>{if(!n?.isConnected||!n.getClientRects().length)return false;const r=n.getBoundingClientRect(),b=board.getBoundingClientRect();return r.width>0&&r.height>0&&r.right>b.left&&r.left<b.right&&r.bottom>b.top&&r.top<b.bottom};const locate=key=>{const node=anchors.get(key)||areas.get(key);return visible(node)?node:heads[shown]?.h};playDraftEffects(fx,effects,locate,heads[shown]?.sc,{eventId:'draft:'+seasonSide+':'+view.turn});}const event=view.events.filter(e=>e.seat!==me).sort((a,b)=>Number(!!(b.hatch||b.moves||b.pair))-Number(!!(a.hatch||a.moves||a.pair)))[0];if(event){const eventKey=event.hatch?'draft-hatch':event.moves>0?'draft-marine':event.area==='river'?'draft-river':event.pair?'draft-pair':'draft-place';announce(event.seat,eventKey,'draft:'+s.turn+':'+event.seat)}}
