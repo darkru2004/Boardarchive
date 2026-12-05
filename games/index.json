@@ -6100,7 +6100,7 @@
       "id": "ohanami",
       "file": "ohanami.js",
       "name": "오하나미",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "compatVersion": 1,
       "players": {
         "min": 2,

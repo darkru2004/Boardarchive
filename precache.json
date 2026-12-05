@@ -1,6 +1,6 @@
 {
- "build": "51a411b71f",
- "at": "2026-12-05 10:29",
+ "build": "63e80701e6",
+ "at": "2026-12-05 03:08",
  "files": [
   "./",
   "README.md",
@@ -24,6 +24,7 @@
   "core/dialogue.js",
   "core/dice-sync.js",
   "core/dice.js",
+  "core/family-ledger.js",
   "core/family-profile.js",
   "core/fonts.js",
   "core/layout-geometry.js",

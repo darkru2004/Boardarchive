@@ -1,4 +1,5 @@
-import {activeBadge,profileBadge} from '../core/family-profile.js';
+import {newFamilyMatch,saveFamilyEntry} from '../core/family-ledger.js';
+import {activeBadge,profileBadge,localFamilyIdentity} from '../core/family-profile.js';
 // 게임 실행기: 게임 모듈을 불러와 ctx를 만들어 주고, 끝나면 기록 저장·업적 판정·결과 화면을 처리한다.
 import { makeRng } from '../core/rng.js';
 import { artList, artSlots } from './art.js';
@@ -116,6 +117,9 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   randomAware(mod);   // 무작위 캐릭터(윤서 등)는 모든 게임에서 합법 수 중 아무거나
   if (net && !netReady(mod)) throw new Error('이 게임은 아직 멀티플레이을 지원하지 않아요');
   if (hasRemote(seats) && !net) throw new Error('멀티플레이 참가자이 연결되지 않았어요');
+  const identity=localFamilyIdentity(app.familyProfiles);
+  if(identity)seats=seats.map(s=>s.human?{...s,familyRole:identity.role,name:identity.name,profileBadge:profileBadge(identity)}:s);
+  const familyMatch=newFamilyMatch(seats);
   const players = buildPlayers(seats, app.characters, entry.id).map(p => {
     const badge=profileBadge(seats.find(s=>s.seat===p.seat)?.profileBadge)||(p.human?activeBadge(app.familyProfiles):null);
     if(badge&&(p.human||p.remote))return {...p,...badge,profileBadge:badge};
@@ -124,7 +128,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   });
   // Wi-Fi 방장 세션: 손님에게는 그 자리에서 보이는 것만(viewFor) 보낸다. 방장 자신은 손님 화면에 '방장'으로 보인다.
   const reconnectGuests=net?net.guests.map(g=>({...g,resumeToken:reconnectSecret()})):[];
-  const netHost = net ? makeNetHost({ guests: reconnectGuests, viewFor: (st, seat) => mod.viewFor(st, seat), compat: compatInfo(entry),
+  const netHost = net ? makeNetHost({ guests: reconnectGuests, viewFor: (st, seat) => mod.viewFor(st, seat), compat: compatInfo(entry),familyMatch,
     players: players.map(p => ({ seat: p.seat, name: p.human&&!p.profileBadge ? '방장' : p.name, color: p.human&&!p.profileBadge ? REMOTE_COLOR : p.color, initial: p.human&&!p.profileBadge ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
@@ -212,6 +216,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
         toast('기록 저장 실패: '+error.message+' · 기존 저장은 유지됩니다.');
         return;
       }
+      if(identity&&familyMatch){try{await saveFamilyEntry(app.storage,{identity,match:familyMatch,end:netHost?.familyEnd||{id:familyMatch.id,at:rec.at,assistedSeats:[]},result,seat:seats.find(s=>s.human).seat,gameId:entry.id,gameVersion:mod.meta.version,network:!!netHost});}catch(error){toast('개인 전적 저장 실패: '+error.message);}}
       let fresh = [];
       try { fresh = await unlockNew(app); } catch (error) { toast('업적 갱신 실패: '+error.message); }
       if(leaving)return;
@@ -276,11 +281,11 @@ function showResult(app, entry, seats, rec, fresh, { again, home }) {
 
 // 멀티플레이 참가자으로 게임 열기(아카이브 쪽). session: makeNetGuest(시작 정보 받은 뒤), link: 연결(나갈 때 닫음).
 // 손님은 기록·업적을 남기지 않는다(방장 쪽에 남음). 결과는 방장이 보낸 순위로 보여 준다.
-export async function launchGuestGame(app, entry, session, link = null) {
+export async function launchGuestGame(app, entry, session, link = null, identity = localFamilyIdentity(app.familyProfiles)) {
   const mod = (await import(`../games/${entry.file}`)).default;
   if (mod.meta.id !== entry.id) throw new Error('게임 파일의 id가 목록과 다릅니다');
   if (!netReady(mod)) throw new Error('이 앱의 게임 파일은 멀티플레이을 지원하지 않아요. 앱을 업데이트해 주세요.');
-  const players = guestPlayers(session.start,activeBadge(app.familyProfiles));
+  const players = guestPlayers(session.start,profileBadge(identity));
   const root = h('div', {}), gameRoot = h('div', {});
   let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null, numbers=null, numberMotion=null;
   const cleanup = () => { if(done)return;done = true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.dispose(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
@@ -321,7 +326,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
       if(done||ctl.signal.aborted)throw Error('취소했어요.');
       done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;session.close('reconnect');try{link?.close();}catch{}try{instance?.destroy?.();}finally{disposePresentation(ctx);guestMenu?.dispose();}
       document.body.classList.remove('playing','wide','immersive');
-      await launchGuestGame(app,entry,fresh,newLink);
+      await launchGuestGame(app,entry,fresh,newLink,identity);
       toast('원래 좌석으로 복귀했어요.');
     }catch(e){fresh?.close();newLink?.close();if(!done){reconnectBtn.textContent='재접속 다시 시도';toast(e.message||'재접속 실패');}else app.goHome();}
     finally{if(reconnectCtl===ctl)reconnectCtl=null;reconnectBtn.disabled=false;}
@@ -329,7 +334,9 @@ export async function launchGuestGame(app, entry, session, link = null) {
   const showLost=why=>{if(done||ctx._ended)return;const can=why!=='bye'&&!!session.start?.resumeToken;reconnectBtn.hidden=!can;toast(can?'연결 끊김 · AI가 대신 진행 중. 재접속을 누르세요.':'방장과 연결이 끊겼어요.');};
   session.on('lost',showLost);
   if(session.lost)showLost('closed');
-  session.on('end', () => { ctx._ended = true;reconnectBtn.hidden=true;reconnectCtl?.abort(); });
+  const recordGuestEnd=result=>{ctx._ended=true;reconnectBtn.hidden=true;reconnectCtl?.abort();if(identity&&session.start?.familyMatch&&session.familyEnd)saveFamilyEntry(app.storage,{identity,match:session.start.familyMatch,end:session.familyEnd,result,seat:session.seat,gameId:entry.id,gameVersion:mod.meta.version,network:true}).catch(e=>toast('개인 전적 저장 실패: '+e.message));};
+  session.on('end',recordGuestEnd);
+  if(session.result)recordGuestEnd(session.result);
   loadScope(app, entry.id).catch(() => {});
   app.activeGameCleanup?.();app.activeGameCleanup=cleanup;
   app.view.replaceChildren(root);
@@ -361,7 +368,7 @@ function showGuestResult(app, entry, players, result, home) {
     ...rows.map(r => { const p = players[r.seat] || { name: '?' }; return h('div', { class: 'rank-row' + (r.rank === 1 ? ' first' : '') },
       h('div', { class: 'r' }, coop ? '·' : r.rank), p.characterId ? avatar(app, p.characterId, 38) : avatar(app, null, 38, p.human&&!p.profileBadge ? null : p),
       h('div', { class: 'grow' }, p.human ? (p.profileBadge?.name||'나') : p.name), h('div', { style: 'font-family:var(--fd);font-size:18px' }, r.score != null ? `${r.score}` : '')); }),
-    h('div', { class: 'muted', style: 'margin-top:10px' }, '기록은 방장 기기에 남아요.'),
+    h('div', { class: 'muted', style: 'margin-top:10px' }, '기존 통합 기록은 방장 기기에 남고, 지원되는 연결에서는 개인 전적도 저장됩니다.'),
     h('div', { class: 'row', style: 'margin-top:16px' }, h('button', { class: 'btn go grow', id: 'btnGuestHome', onclick: () => { m.close(); home(); } }, '홈으로', h('small', {}, 'HOME')))
   ]);
   if (entry.theme && entry.theme.accent) m.el.firstChild.style.borderTop = `5px solid ${entry.theme.accent}`;

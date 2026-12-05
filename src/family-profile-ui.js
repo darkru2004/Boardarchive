@@ -1,3 +1,4 @@
+import {listFamilyEntries,familyStats} from '../core/family-ledger.js';
 import {h,avatar,modal,toast} from './ui.js';
 import {newFamily,saveFamily,activeFamilyProfile,PROFILE_COLORS,PROFILE_ICONS} from '../core/family-profile.js';
 
@@ -8,11 +9,14 @@ export function familyProfileButton(app) {
 }
 export function openFamilyProfiles(app) {
   let draft=structuredClone(app.familyProfiles||newFamily()),saving=false;
-  const content=h('div',{}),msg=h('p',{class:'muted',role:'status'},'이 기기에서 사용할 프로필을 선택하세요. 실명 대신 별명을 사용하세요.');
+  const content=h('div',{}),stats=h('div',{class:'paper',style:'margin-bottom:8px;--r:0deg;'}),msg=h('p',{class:'muted',role:'status'},'이 기기에서 사용할 프로필을 선택하세요. 실명 대신 별명을 사용하세요.');
   const save=h('button',{class:'btn go grow',type:'button',id:'familyProfileSave'},'저장');
   const close=h('button',{class:'btn',type:'button',onclick:()=>m.close()},'취소');
-  const m=modal([h('h2',{},'개인 프로필'),content,msg,h('div',{class:'row'},close,save)]);
+  const m=modal([h('h2',{},'개인 프로필'),content,stats,msg,h('div',{class:'row'},close,save)]);
+  let revision=0;
+  async function renderStats(){const token=++revision;try{const data=familyStats(await listFamilyEntries(app.storage,draft.activeId));if(token!==revision)return;const rows=Object.entries(data.games).filter(([,g])=>g.head.played).sort(([a],[b])=>a.localeCompare(b));stats.replaceChildren(h('h3',{},'개인 전적'),h('p',{},'완료 '+data.played+'판 · AI '+data.ai+'판 · 연결 '+data.network+'판 · 협력 '+data.coop+'판'),h('p',{},'부녀 상대 전적 '+data.head.wins+'승 '+data.head.losses+'패 '+data.head.ties+'무'),h('small',{class:'muted'},'대타 개입 '+data.assisted+'판은 승패에서 제외 · 기존 기록은 그대로 유지'),...rows.map(([id,g])=>h('div',{},(app.games.find(x=>x.id===id)?.name||id)+' · '+g.head.wins+'승 '+g.head.losses+'패 '+g.head.ties+'무')));}catch{if(token===revision)stats.textContent='전적을 불러오지 못했어요.';}}
   function render(){
+    renderStats();
     content.replaceChildren(...draft.profiles.map(p=>{
       const name=h('input',{type:'text',maxlength:12,value:p.name,'aria-label':'닉네임',style:'width:100%;box-sizing:border-box;'});
       name.oninput=()=>{p.name=name.value;};

@@ -1,4 +1,4 @@
-import {activeBadge,profileBadge,attachFamilyBadges} from '../core/family-profile.js';
+import {activeBadge,profileBadge,attachFamilyBadges,localFamilyIdentity,wireFamilyProfile} from '../core/family-profile.js';
 // Online lobby; local Wi-Fi UI remains unchanged.
 import {h,modal,toast} from './ui.js';
 import {applyUiKit,uiRole} from './ui-kit.js';
@@ -29,7 +29,7 @@ function waitFor(test,subscribe,signal,ms,error){
 export function openOnlineHost(app,entry,count,difficulty){
   const max=onlineGuestLimit(entry,count);if(!max)return toast('이 게임은 온라인 방을 지원하지 않아요.');
   const ctl=new AbortController();let closed=false,room=null,busy=false,starting=false,transferred=false,offs=[];
-  const approved=new Map(),watched=new Map(),problems=new Map(),badges=new Map(),compat=compatInfo(entry),localBadge=activeBadge(app.familyProfiles);
+  const approved=new Map(),watched=new Map(),problems=new Map(),badges=new Map(),compat=compatInfo(entry),localBadge=wireFamilyProfile(localFamilyIdentity(app.familyProfiles));
   const clean=()=>{offs.splice(0).forEach(f=>f());for(const x of watched.values())x.off();watched.clear();};
   const stop=()=>{if(closed)return;closed=true;ctl.abort();clean();if(!transferred)endRoom(room);s.m.close();};
   const s=sheet(app,entry.id,'온라인 방 만들기',stop);
@@ -53,7 +53,7 @@ export function openOnlineHost(app,entry,count,difficulty){
       }
       function watch(slot,link){
         watched.get(slot)?.off();approved.delete(slot);problems.delete(slot);badges.delete(slot);
-        const off=link.on('message',m=>{if(m.kind!=='lobby-hello'||starting||room.getPeer(slot)!==link)return;const c=checkCompat(compat,m.payload);if(c.ok){approved.set(slot,link);problems.delete(slot);badges.set(slot,profileBadge(m.payload?.profile));}else{approved.delete(slot);badges.delete(slot);problems.set(slot,c.message);}try{link.send('lobby-check',compat);}catch{}render();});
+        const off=link.on('message',m=>{if(m.kind!=='lobby-hello'||starting||room.getPeer(slot)!==link)return;const c=checkCompat(compat,m.payload);if(c.ok){approved.set(slot,link);problems.delete(slot);badges.set(slot,wireFamilyProfile(m.payload?.profile));}else{approved.delete(slot);badges.delete(slot);problems.set(slot,c.message);}try{link.send('lobby-check',compat);}catch{}render();});
         watched.set(slot,{link,off});try{link.send('lobby-check',compat);}catch{}render();
       }
       offs.push(room.on('peer',watch),room.on('peerLost',slot=>{watched.get(slot)?.off();watched.delete(slot);approved.delete(slot);problems.delete(slot);badges.delete(slot);render();}),room.on('presence',render),room.on('status',()=>{if(!closed){start.disabled=true;s.msg.textContent='서버 연결이 끊겼어요. 방을 다시 만들어 주세요.';}}));
@@ -94,7 +94,7 @@ export function openOnlineJoin(app,preset=null){
     try{
       room=await joinOnlineRoom({game:entry.id,code:input.value,signal:ctl.signal});if(closed){room.close();return;}
       const link=room.getPeer(0);if(!link?.ready)throw Error('방장이 연결되어 있지 않아요.');
-      const compat=compatInfo(entry),localBadge=activeBadge(app.familyProfiles),hello={...compat,...(localBadge?{profile:localBadge}:{})};let answered=false,confirmed=false,bad=null;
+      const compat=compatInfo(entry),localBadge=wireFamilyProfile(localFamilyIdentity(app.familyProfiles)),hello={...compat,...(localBadge?{profile:localBadge}:{})};let answered=false,confirmed=false,bad=null;
       off=link.on('message',m=>{if(m.kind!=='lobby-check')return;const c=checkCompat(compat,m.payload);if(!c.ok){bad=Error(c.message);return;}confirmed=true;if(!answered){answered=true;try{link.send('lobby-hello',hello);}catch{}}});
       link.send('lobby-hello',hello);
       session=makeNetGuest({link,compat});s.msg.textContent='참가 완료 · 방장이 게임을 시작할 때까지 기다리는 중…';

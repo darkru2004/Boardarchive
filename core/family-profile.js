@@ -37,6 +37,18 @@ export const activeBadge=family=>profileBadge(activeFamilyProfile(family));
 export function attachFamilyBadges(seats,local,guests=[]) {
   return seats.map(s=>{
     const badge=profileBadge(s.human?local:s.remote?guests[s.guest]:null);
-    return badge?{...s,name:badge.name,profileBadge:badge}:s;
+    const role=(s.human?local:s.remote?guests[s.guest]:null)?.role;
+    return badge?{...s,name:badge.name,profileBadge:badge,...(validFamilyRole(role)?{familyRole:role}:{})}:s;
   });
+}
+
+export const FAMILY_ROLES=Object.freeze(['parent','child']);
+export const validFamilyRole=role=>FAMILY_ROLES.includes(role);
+export function localFamilyIdentity(family){
+  const p=activeFamilyProfile(family),i=family?.profiles?.findIndex(x=>x.id===p?.id);
+  return p&&validFamilyRole(FAMILY_ROLES[i])?{...p,role:FAMILY_ROLES[i]}:null;
+}
+export function wireFamilyProfile(value){
+  const badge=profileBadge(value);if(!badge)return null;
+  return {...badge,...(validFamilyRole(value.role)?{role:value.role}:{})};
 }
