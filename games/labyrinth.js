@@ -150,7 +150,8 @@ function mount(container,ctx){
  function tile(t){
   const count=[1,2,4,8].filter(b=>t.mask&b).length;
   const id=count===3?'tile-junction':t.mask===5||t.mask===10?'tile-straight':'tile-corner';
-  const origin=id==='tile-junction'?14:id==='tile-straight'?5:3;
+  // Packaged PNG base orientations: N/S=5, N/E=3, N/E/W=11.
+  const origin=id==='tile-junction'?11:id==='tile-straight'?5:3;
   let turns=0;while(turns<4&&BoardSlide.rotateMask(origin,turns)!==t.mask)turns++;
   const n=t.treasure,icon=n?tid(n):null;
   return '<span class="lb-tile">'+(art[id]&&turns<4?'<span class="lb-tile-art" style="'+avar(id)+';--lb-angle:'+turns*90+'deg"></span>':tileSVG({...t,treasure:null}))+(icon?'<span class="lb-treasure '+(art[icon]?'':'lb-fallback')+'" style="'+(art[icon]?avar(icon):'')+'" title="'+esc(treasureNames[n-1]||n)+'">'+(art[icon]?'':n)+'</span>':'')+'</span>';
