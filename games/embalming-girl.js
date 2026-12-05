@@ -886,5 +886,24 @@ const MOBILE_PORTRAIT_CSS = `
 .g-embalming-girl.g-embalming-girl .eg-btn{min-height:44px;padding:4px 6px}
 .g-embalming-girl.g-embalming-girl .eg-logs{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
 .g-embalming-girl.g-embalming-girl .eg-log{max-height:66px;overflow:auto;min-width:0;font-size:11px}
+/* Stage 9 measured overflow correction */
+.g-embalming-girl.g-embalming-girl .eg-seats{padding-right:4px!important}
+.g-embalming-girl.g-embalming-girl .eg-seats>h3{padding-right:43px;min-height:28px}
+.g-embalming-girl.g-embalming-girl .eg-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.g-embalming-girl.g-embalming-girl .eg-ident{gap:2px;font-size:11px}
+.g-embalming-girl.g-embalming-girl .eg-avatar[data-ui-role]{width:24px;height:24px;padding:2px}
+.g-embalming-girl.g-embalming-girl .eg-stack{gap:1px;margin:1px 0;flex-wrap:nowrap;overflow-x:auto}
+.g-embalming-girl.g-embalming-girl .eg-back{width:13px;flex:none}
+.g-embalming-girl.g-embalming-girl .eg-talk-feed{max-height:58px}
+.g-embalming-girl.g-embalming-girl .eg-log{max-height:44px}
+.g-embalming-girl.g-embalming-girl .eg-handpanel{justify-content:flex-start}
+.g-embalming-girl.g-embalming-girl .eg-hand .eg-card{flex-basis:clamp(76px,22vw,103px);width:clamp(76px,22vw,103px)}
+/* Stage 9 round 3: measured portrait follow-up */
+.g-embalming-girl.g-embalming-girl .eg-grid{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(112px,32%);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
+.g-embalming-girl.g-embalming-girl .eg-seat{scroll-snap-align:start}
+.g-embalming-girl.g-embalming-girl .eg-bubble-slot{position:fixed!important;inset:auto 8px 12px 8px!important;z-index:100;max-width:calc(100vw - 16px)}
+.g-embalming-girl.g-embalming-girl .eg-bubble{max-width:100%;margin:0}
+.g-embalming-girl.g-embalming-girl .eg-talk-feed{max-height:48px}
+.g-embalming-girl.g-embalming-girl .eg-log{max-height:36px}
 }
 `;

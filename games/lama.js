@@ -183,5 +183,9 @@ const MOBILE_PORTRAIT_CSS = `
 .g-lama.g-lama .lm-actions{gap:4px}
 .g-lama.g-lama .lm-actions button{min-height:44px}
 .g-lama.g-lama .lm-log{max-height:45px;padding:4px!important}
+/* Stage 9 measured overflow correction */
+.g-lama.g-lama .lm-content{gap:3px}
+.g-lama.g-lama .lm-table{padding:3px!important}
+.g-lama.g-lama .lm-log{max-height:30px}
 }
 `;
