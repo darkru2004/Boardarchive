@@ -182,5 +182,21 @@ const MOBILE_PORTRAIT_CSS = `
 .g-project-l.g-project-l .hint{margin:3px 0;min-height:0;font-size:11px}
 .g-project-l.g-project-l .pl-fold{margin:3px 0}
 .g-project-l.g-project-l .pl-fold .log{max-height:75px;overflow:auto}
+/* Stage 9 round 5: measured overflow correction */
+.g-project-l.g-project-l[data-pl-view="market"] main>.pl-workpanel,
+.g-project-l.g-project-l[data-pl-view="work"] main>.pl-marketpanel{display:none!important}
+.g-project-l.g-project-l[data-pl-view] main{min-height:0;gap:3px;padding:3px}
+.g-project-l.g-project-l .pl-mobile-nav{position:sticky;top:0;padding:3px 43px 3px 4px;z-index:8}
+.g-project-l.g-project-l .pl-mobile-tabs{gap:3px}
+.g-project-l.g-project-l .pl-mobile-tabs button{min-height:44px;padding:3px 5px}
+.g-project-l.g-project-l .seats{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.g-project-l.g-project-l .seat{padding:3px;min-width:0}
+.g-project-l.g-project-l .seat .mini{gap:1px;margin-top:2px}
+.g-project-l.g-project-l .workgrid .tile{width:100%;max-width:min(100%,clamp(98px,15dvh,140px));min-height:0}
+.g-project-l.g-project-l .workgrid{flex:none;align-content:start;gap:4px}
+.g-project-l.g-project-l .tray{padding:3px}
+.g-project-l.g-project-l .tray .controls{gap:3px;margin-top:3px}
+.g-project-l.g-project-l .tray .inventory{grid-template-columns:repeat(9,minmax(42px,1fr));gap:2px;overflow-x:auto}
+.g-project-l.g-project-l .pl-fold{margin:2px 0}
 }
 `;

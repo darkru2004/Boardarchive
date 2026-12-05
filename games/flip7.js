@@ -320,5 +320,12 @@ const MOBILE_FLIP7_CSS = `
 .g-flip7.g-flip7 .f7-middle{gap:1px;padding:2px!important}
 .g-flip7.g-flip7 .f7-history{max-height:24px}
 }
+/* Stage 9 round 5: measured overflow correction */
+@media(max-height:860px){
+.g-flip7.g-flip7 .f7-opponents{gap:2px!important}
+.g-flip7.g-flip7 .f7-panel:has(.f7-round){gap:3px!important}
+.g-flip7.g-flip7 .f7-opponents .f7-cards{padding-block:0}
+.g-flip7.g-flip7 .f7-history{max-height:20px}
+}
 }
 `;
