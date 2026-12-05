@@ -35,7 +35,21 @@ class DiceAudio{
  dispose(){this.ctx?.close().catch(()=>{});this.ctx=null}
 }
 class DiceCanvas{
- constructor(canvas,{surface='felt',quality='auto',fps=60,maxDpr=Infinity,visualProfile='legacy',reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false}={}){this.canvas=canvas;this.ctx=canvas.getContext('2d');if(!this.ctx)throw Error('Canvas unavailable');this.surface=surface;this.quality=quality;this.visualProfile=visualProfile;this.fps=Math.max(15,Math.min(60,Number(fps)||60));this.maxDpr=Math.max(1,Math.min(3,Number(maxDpr)||3));this.metrics={frames:0,drawMs:0,maxDrawMs:0,cacheHits:0,cacheMisses:0};this.bg=document.createElement('canvas');this.bgKey='';this.reducedMotion=reducedMotion;this.active=null;this.frame=0;this.world=null;this.disposed=false;this.selected=new Set();this.hits=[];this.observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!this.active)this.draw()}):null;this.observer?.observe(canvas)}
+ constructor(canvas,{surface='felt',quality='auto',fps=60,maxDpr=Infinity,visualProfile='legacy',reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false}={}){this.canvas=canvas;this.ctx=canvas.getContext('2d');if(!this.ctx)throw Error('Canvas unavailable');this.surface=surface;this.quality=quality;this.visualProfile=visualProfile;this.fps=Math.max(15,Math.min(60,Number(fps)||60));this.maxDpr=Math.max(1,Math.min(3,Number(maxDpr)||3));this.metrics={frames:0,drawMs:0,maxDrawMs:0,cacheHits:0,cacheMisses:0};this.bg=document.createElement('canvas');this.bgKey='';this.reducedMotion=reducedMotion;this.active=null;this.frame=0;this.world=null;this.disposed=false;this.selected=new Set();this.hits=[];this.observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!this.active)this.draw()}):null;this.observer?.observe(canvas);this.worker=null;this.planRequest=null;this.planSerial=0;if(visualProfile==='v4')this.openWorker()}
+ openWorker(){
+  if(this.worker||typeof Worker==='undefined'||this.disposed)return;
+  try{const worker=new Worker(new URL('../core/dice-v4-worker.js',import.meta.url),{type:'module'});this.worker=worker;
+   worker.onmessage=({data})=>{const p=this.planRequest;if(!p||data?.id!==p.id)return;this.planRequest=null;clearTimeout(p.timer);if(data.error)p.reject(Error(data.error));else p.resolve(data.plan)};
+   worker.onerror=()=>{if(this.worker===worker)this.closeWorker(Error('Dice worker unavailable'))};
+  }catch{}
+ }
+ closeWorker(error=Error('Dice worker closed')){const p=this.planRequest;this.planRequest=null;if(p){clearTimeout(p.timer);p.reject(error)}this.worker?.terminate();this.worker=null}
+ prepareV4(specs,options){
+  this.openWorker();if(!this.worker)return Promise.resolve(null);
+  const id=++this.planSerial,held=(options.held??[]).map(({id,target,size,labels,p,q})=>({id,target,size,labels,p,q}));
+  const {seed,width,height,duration}=options;
+  return new Promise((resolve,reject)=>{const timer=setTimeout(()=>this.closeWorker(Error('Dice worker timeout')),350);this.planRequest={id,resolve,reject,timer};try{this.worker.postMessage({id,specs,options:{seed,width,height,duration,held}})}catch(e){this.closeWorker(e)}});
+ }
  setQuality(quality){if(!['auto','high','low'].includes(quality))throw Error('Unknown quality');this.quality=quality;this.draw()}
  resetMetrics(){this.metrics={frames:0,drawMs:0,maxDrawMs:0,cacheHits:0,cacheMisses:0}}
  setSurface(surface){if(!trays[surface])throw Error('Unknown tray');this.surface=surface;this.draw()}
@@ -56,33 +70,37 @@ class DiceCanvas{
   // Values are already authoritative. Reduced motion need not run physics.
   if(this.reducedMotion||options.instant){try{return Promise.resolve({status:'settled',results:this.show(specs,{held:options.held??[]})})}catch(error){return Promise.reject(error)}}
   const v4=options.engine==='v4'&&specs.length<=6&&specs.every(s=>(s.type??'d6')==='d6');
-  let w;try{w=new (v4?DiceWorldV4:DiceWorld)(specs,{...dims(specs.length),surface:this.surface,...options})}catch(e){return Promise.reject(e)}
-  const previous=this.world;this.world=w;
+  const previous=this.world,config={...dims(specs.length),surface:this.surface,...options};
   return new Promise((resolve,reject)=>{
-   let prev=null,first=null;const drawGate=createFrameGate(this.fps);
    const job={resolve,previous};this.active=job;
    const fail=error=>{if(this.active===job)this.active=null;this.frame=0;reject(error)};
-   const tick=t=>{
+   const begin=preparedPlan=>{
     if(this.active!==job||this.disposed)return;
-    try{
-     if(first===null)first=t;
-     // Do not let slow rendering extend a visual roll indefinitely.
-     if(t-first>=(w.duration+.5)*1000){if(v4){w.advance(w.duration);this.draw();this.active=null;this.frame=0;resolve({status:'settled',results:w.result()});return}this.active=null;this.frame=0;resolve({status:'settled',results:this.show(specs,{held:options.held??[]})});return}
-     if(prev!==null)w.advance(v4?Math.max(0,(t-prev)/1000):Math.min(Math.max(0,(t-prev)/1000),1/20));
-     prev=t;if(drawGate(t)||w.done)this.draw();
-     if(w.done){this.active=null;this.frame=0;resolve({status:'settled',results:w.result()})}
-     else this.frame=requestAnimationFrame(tick);
-    }catch(error){fail(error)}
+    let w;try{w=new (v4?DiceWorldV4:DiceWorld)(specs,{...config,preparedPlan})}catch(e){fail(e);return}
+    this.world=w;
+    let prev=null,first=null;const drawGate=createFrameGate(this.fps);
+    const tick=t=>{
+     if(this.active!==job||this.disposed)return;
+     try{
+      if(first===null)first=t;
+      if(t-first>=(w.duration+.5)*1000){if(v4){w.advance(w.duration);this.draw();this.active=null;this.frame=0;resolve({status:'settled',results:w.result()});return}this.active=null;this.frame=0;resolve({status:'settled',results:this.show(specs,{held:options.held??[]})});return}
+      if(prev!==null)w.advance(v4?Math.max(0,(t-prev)/1000):Math.min(Math.max(0,(t-prev)/1000),1/20));
+      prev=t;if(drawGate(t)||w.done)this.draw();
+      if(w.done){this.active=null;this.frame=0;resolve({status:'settled',results:w.result()})}
+      else this.frame=requestAnimationFrame(tick);
+     }catch(error){fail(error)}
+    };
+    try{this.frame=requestAnimationFrame(tick)}catch(error){fail(error)}
    };
-   try{this.frame=requestAnimationFrame(tick)}catch(error){fail(error)}
+   if(v4)this.prepareV4(specs,config).then(begin,()=>begin(null));else begin(null)
   })
  }
  cancel(){
   if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;
-  if(this.active){const {resolve,previous}=this.active;this.active=null;this.world=previous;
+  if(this.active){const {resolve,previous}=this.active;this.active=null;this.world=previous;if(this.planRequest){const p=this.planRequest;this.planRequest=null;clearTimeout(p.timer);p.reject(Error('Roll cancelled'))}
    try{if(!this.disposed)this.draw()}catch{}finally{resolve({status:'cancelled',results:[]})}
   }
  }
- dispose(){if(this.disposed)return;this.disposed=true;this.cancel();this.observer?.disconnect()}
+ dispose(){if(this.disposed)return;this.disposed=true;this.cancel();this.closeWorker();this.observer?.disconnect()}
 }
 export {DiceCanvas,DiceAudio,materials,trays,v4Projection};
