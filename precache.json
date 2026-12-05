@@ -1,6 +1,6 @@
 {
- "build": "dc0613180e",
- "at": "2026-12-05 22:50",
+ "build": "a50555440f",
+ "at": "2026-12-05 22:55",
  "files": [
   "./",
   "README.md",
@@ -98,6 +98,7 @@
   "games/kingdomino.js",
   "games/labyrinth.js",
   "games/lama.js",
+  "games/las-vegas-dice.js",
   "games/las-vegas-engine.js",
   "games/las-vegas-royale.js",
   "games/las-vegas-tiles.js",
