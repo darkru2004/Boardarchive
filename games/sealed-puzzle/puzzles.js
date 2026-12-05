@@ -1,5 +1,6 @@
 // Original research puzzles; no scenario, legacy recipes, or asset IDs are changed.
 import {full,transform,move,restoreLab,dimensions,localToWorld} from './transforms.js';
+import {EXTRA,extraCheck,extraReference} from './extra-puzzles.js';
 const make=(id,x,y,extra={})=>({...full(id,x,y),...extra});
 const plain=(id,x,y)=>make(id,x,y);
 const row=(x=180,y=800)=>[x,y];
@@ -12,6 +13,7 @@ export const CATALOG=Object.freeze([
  {id:'p06',title:'뒤집힌 관계',theme:'storybook',goal:'앞면의 연결 표식으로 세 장의 순서를 찾고, 위치를 유지한 채 뒤집어 숫자를 읽어라.',hint:['검은 출발점부터 양쪽 가장자리의 표식을 비교한다.','동일한 모양끼리 이어 놓는다.','세 장을 제자리에서 모두 뒤집고 왼쪽부터 읽는다.'],ops:['flip','rotate'],answer:true,cards:[plain('a',750,300),plain('b',180,800),plain('c',500,480)]},
  {id:'p07',title:'모순된 증거',theme:'noir',goal:'기록 카드와 진술을 대조하라. 진술 세 장을 이른 시각부터 한 줄로 놓고, 불가능한 진술의 인장을 입력하라.',hint:['나래의 시각이 정해져 있다.','도윤은 나래보다 먼저, 민수는 나래보다 나중이다.','문이 열린 시각과 실내에서 했다는 행동을 대조한다.'],ops:['rotate'],answer:true,cards:[plain('a',500,250),plain('b',180,850),plain('c',500,850),plain('d',820,850)]},
  {id:'p08',title:'해독 도구',theme:'noir',goal:'전문 카드의 기호를 해독표에서 좌표로 바꾸고, 격자 카드에서 세 자리 수를 찾아라.',hint:['기호마다 행과 열이 하나씩 대응한다.','기호 순서대로 좌표를 적어 본다.','격자에서 행을 먼저, 열을 나중에 찾는다.'],ops:['rotate','flip'],answer:true,cards:[plain('a',180,300),plain('b',500,300),make('c',790,850,{rotation:180})]}
+ ,...EXTRA
 ]);
 export const getPuzzle=id=>CATALOG.find(p=>p.id===id);
 export const baseIds=p=>[...new Set(p.cards.map(c=>c.base))];
@@ -62,10 +64,12 @@ export function check(p,s,input=''){
  else if(p.id==='p06'){const cards=[a,c,b];arranged=cards.every(x=>x?.face==='back')&&horizontal(cards);expected=cards.every(Boolean)?cards.map(x=>CHAIN[x.base].digit).join(''):'';}
  else if(p.id==='p07'){const order=[c,b,d];arranged=front(a)&&order.every(front)&&horizontal(order)&&order.every(x=>x.y-a.y>=420);expected=Object.values(TIMES).find(x=>x.inside&&x.time<TIMES.a.unlock).seal;}
  else if(p.id==='p08'){arranged=[a,b,c].every(front);expected=CIPHER.map(k=>{const [r,col]=LOOKUP[k];return GRID[r-1][col-1];}).join('');}
+ else if(p.id>='p09'){({arranged,expected}=extraCheck(p,s));}
  return {ok:!!arranged&&(!p.answer||String(input).trim()===expected),arranged:!!arranged};
 }
 // Canonical solution is test-only guidance, never called by the player UI.
 export function reference(p){
+ if(p.id>='p09')return extraReference(p);
  let s=initialPuzzle(p),answer='';
  const at=(id,x,y)=>{s=move(s,id,x,y);};
  const op=(id,o)=>{s=act(p,s,id,o);};

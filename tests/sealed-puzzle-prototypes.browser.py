@@ -62,6 +62,13 @@ def play(page,id):
         at(page,'c',200,800);at(page,'b',500,800);at(page,'d',800,800);verify(page,'7')
     elif id=='p08':
         op(page,'c','rotate',2);verify(page,'317')
+    elif int(id[1:])>=9:
+        plan=page.evaluate("(id)=>import('../games/sealed-puzzle/extra-puzzles.js').then(m=>m.PLANS[id])",id)
+        answer=page.evaluate("(id)=>import('../games/sealed-puzzle/puzzles.js').then(m=>m.reference(m.getPuzzle(id)).answer)",id)
+        for kind,card,x,y in plan:
+            if kind=='move':at(page,card,x,y)
+            else:op(page,card,x,y)
+        verify(page,answer or None)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
     page.reload();page.wait_for_selector('#puzzle option',state='attached')
     page.locator('#puzzle').select_option(id)
@@ -73,7 +80,7 @@ try:
             page=browser.new_page(viewport=viewport)
             errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
             page.goto(URL);page.wait_for_selector('#table [data-drag]')
-            for i in range(1,9):
+            for i in range(1,21):
                 id='p%02d'%i;print(viewport,id,'START',flush=True)
                 try:play(page,id)
                 except Exception:
@@ -81,7 +88,7 @@ try:
                     page.screenshot(path=f'/tmp/sealed-{viewport["width"]}-{id}.png',full_page=True)
                     raise
                 print(viewport,id,'PASS',flush=True)
-            assert page.locator('#progress').inner_text()=='8 / 8 해결'
+            assert page.locator('#progress').inner_text()=='20 / 20 해결'
             assert not errors,errors
             page.close()
         browser.close()

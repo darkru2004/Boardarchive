@@ -16,7 +16,7 @@ function save(){try{localStorage.setItem(key(p.id),JSON.stringify({state:s,hints
 const get=id=>s.cards.find(c=>c.id===id);
 const label=c=>c.base.toUpperCase()+(c.part===null?'':c.part===0?' 왼쪽':' 오른쪽');
 function message(t){$('status').textContent=t;}
-function progress(){$('progress').textContent=CATALOG.filter(q=>{const r=load(q.id),v=restorePuzzle(q,r?.state);return r?.solved===true&&v&&check(q,v,r.answer??'').ok;}).length+' / 8 해결';}
+function progress(){$('progress').textContent=CATALOG.filter(q=>{const r=load(q.id),v=restorePuzzle(q,r?.state);return r?.solved===true&&v&&check(q,v,r.answer??'').ok;}).length+' / '+CATALOG.length+' 해결';}
 const sig=c=>JSON.stringify([c.base,c.part,c.fold,c.rotation,c.face,c.mode]);
 const shape=c=>{const [,,w,h]=rect(c);return w===150?'v':h===210?'h':'f';};
 function handle(c,id=c.id){return renderer.render({id,definitionId:c.base+'-'+shape(c),face:'front',rotation:c.rotation,data:{base:c.base,part:c.part,fold:c.fold,mode:c.mode,face:c.face}});}
@@ -26,11 +26,11 @@ function configure(assets){clearCards();clearDetail();renderer?.dispose();pool?.
  const defs=baseIds(p).flatMap(base=>[['f',300,420],['v',150,420],['h',300,210]].map(([type,width,height])=>({id:base+'-'+type,label:'카드 '+base.toUpperCase(),aspect:{width,height},renderer:'custom'})));
  renderer=createCardRenderer({definitions:defs,factories:Object.fromEntries(defs.map(d=>[d.id,(_d,v,doc)=>puzzleFace(doc,p,v.data,r=>pool.acquire(r))])),onError:e=>message('표시 오류: '+e.message)});
 }
-function can(c,op){if(!c||solved)return false;if(op==='join')return canJoin(s,c.id);if(op==='split')return c.part===null&&c.fold==='none';if(op==='flip')return c.part===null&&c.fold==='none';if(op.startsWith('fold'))return c.part===null&&(c.fold==='none'||c.fold===(op==='fold-v'?'vertical':'horizontal'));return true;}
+function can(c,op){if(!c||solved)return false;if(op==='join')return canJoin(s,c.id);if(op==='split')return c.part===null&&c.fold==='none';if(op==='flip')return c.part===null&&c.fold==='none';if(op.startsWith('fold'))return c.mode==='paper'&&c.part===null&&(c.fold==='none'||c.fold===(op==='fold-v'?'vertical':'horizontal'));return true;}
 function renderTools(){for(const el of [ $('tools'),$('detail-tools')]){if(el.dataset.puzzle!==p.id){el.replaceChildren(...p.ops.map(op=>{const b=document.createElement('button');b.type='button';b.dataset.op=op;b.textContent=labels[op];return b;}));el.dataset.puzzle=p.id;}for(const b of el.children)b.disabled=!can(get(selected),b.dataset.op);}}
 function render(){
  const ids=new Set(s.cards.map(c=>c.id));for(const [id,v] of pieces)if(!ids.has(id)){v.handle.dispose();v.el.remove();pieces.delete(id);}
- for(const [i,c] of s.cards.entries()){let v=pieces.get(c.id);if(!v){const el=document.createElement('button');el.type='button';el.className='piece';el.dataset.drag=c.id;el.setAttribute('aria-label',label(c));table.append(el);v={el};pieces.set(c.id,v);}const z=sig(c);if(v.sig!==z){v.handle?.dispose();v.handle=handle(c);v.el.replaceChildren(v.handle.element);v.sig=z;}v.el.style.width=dimensions(c)[0]/W*100+'%';v.el.style.left=c.x/W*100+'%';v.el.style.top=c.y/H*100+'%';v.el.style.zIndex=i+1;v.el.setAttribute('aria-pressed',String(c.id===selected));}
+ for(const [i,c] of s.cards.entries()){let v=pieces.get(c.id);if(!v){const el=document.createElement('button');el.type='button';el.className='piece';el.dataset.drag=c.id;el.setAttribute('aria-label',label(c));table.append(el);v={el};pieces.set(c.id,v);}const z=sig(c);if(v.sig!==z){v.handle?.dispose();v.handle=handle(c);v.el.replaceChildren(v.handle.element);v.sig=z;}v.el.dataset.filter=String(p.id==='p10'&&c.base==='b');v.el.style.width=dimensions(c)[0]/W*100+'%';v.el.style.left=c.x/W*100+'%';v.el.style.top=c.y/H*100+'%';v.el.style.zIndex=i+1;v.el.setAttribute('aria-pressed',String(c.id===selected));}
  const list=[...ids].sort().join(',');if($('inventory').dataset.ids!==list){$('inventory').replaceChildren(...[...ids].sort().map(id=>{const b=document.createElement('button');b.type='button';b.dataset.pick=id;b.textContent=label(get(id));return b;}));$('inventory').dataset.ids=list;}
  for(const b of $('inventory').children)b.setAttribute('aria-pressed',String(b.dataset.pick===selected));
  for(const id of ['left','right','up','down'])$(id).disabled=!selected||solved;$('inspect').disabled=!selected;$('undo').disabled=!history.length||solved;$('hint').disabled=hints>=p.hint.length||solved;$('verify').disabled=solved;$('answer').disabled=solved;
@@ -57,7 +57,7 @@ async function start(id,reset=false){
  hints=Number.isInteger(old?.hints)?Math.min(p.hint.length,Math.max(0,old.hints)):0;wrong=Number.isInteger(old?.wrong)?Math.max(0,old.wrong):0;
  solved=old?.solved===true&&check(p,s,old.answer??'').ok; // accepted completion is also persisted below with the verified input.
  if(old?.solved===true&&typeof old.answer==='string')solved=check(p,s,old.answer).ok;
- selected=null;history=[];revision++;root.dataset.theme=p.theme;$('goal').textContent=p.goal;$('answer-label').hidden=!p.answer;$('answer').value=solved?old.answer||'':'';$('answer').maxLength=p.id==='p07'?1:3;$('answer').placeholder=p.id==='p07'?'인장':'숫자';$('puzzle').value=p.id;
+ selected=null;history=[];revision++;root.dataset.theme=p.theme;$('goal').textContent=p.goal;$('answer-label').hidden=!p.answer;$('answer').value=solved?old.answer||'':'';$('answer').maxLength=p.answerLength??(p.id==='p07'?1:3);$('answer').placeholder=p.id==='p07'?'인장':'숫자';$('puzzle').value=p.id;
  configure(new Map());render();message(solved?'해결한 퍼즐 · 재시작 가능':'카드를 선택하고 작업대에서 직접 움직여 보세요.');$('asset-status').textContent='코드 카드';
  if(reset)save();progress();
  const assets=await readArt(p.theme);if(dead||ticket!==epoch||drag.active||dialog.open)return;configure(assets);render();$('asset-status').textContent=assets.size?'기존 아트 재활용':'코드 카드 · 아트 불필요';

@@ -1,5 +1,6 @@
 import {rect,foldMatrix} from './transforms.js';
 import {DIGITS,OVERLAY,FOLD,TORN,DIAL,DIAL_ORDER,CHAIN,MAP,GRID,LOOKUP,CIPHER,TIMES} from './puzzles.js';
+import {extraFace} from './extra-art.js';
 const NS='http://www.w3.org/2000/svg';
 const svg=(doc,tag,attrs={},text)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;};
 const SEG=[[0,0,50,0],[50,0,50,40],[50,40,50,80],[0,80,50,80],[0,40,0,80],[0,0,0,40],[0,40,50,40]];
@@ -7,6 +8,7 @@ const positions=[{x:150,y:70},{x:150,y:175},{x:150,y:280}];
 const dialPos=[[150,80],[280,210],[150,340],[20,210]];
 const glyphs={circle:'●',star:'★',moon:'☾',leaf:'◆',START:'▶',END:'■'};
 export function puzzleFace(doc,p,c,acquire){
+ if(p.id>='p09')return extraFace(doc,p,c,acquire);
  const [x,y,w,h]=rect(c),root=svg(doc,'svg',{viewBox:[x,y,w,h].join(' '),width:'100%',height:'100%',preserveAspectRatio:'none','aria-hidden':'true'});
  const g=svg(doc,'g'),paper=p.theme==='noir'?'#e0ded5':'#f2e5c7',ink=p.theme==='noir'?'#283338':'#4e3a26',gold='#a38143';
  root.append(g);
