@@ -2,7 +2,7 @@ import {DiceCanvas} from '../src/dice.js';
 import {makeDiceImpactV4} from '../src/dice-fx.js';
 import {presentationSeed} from '../src/dice-presenter.js';
 import {CATS,offers,totals,newGame,isOver,currentSeat,legalMoves,applyMove,botChoose,result,viewFor} from './yahtzee-engine.js';
-const meta={id:'yahtzee',name:'야추',version:'0.1.2',players:{min:1,max:4},minutes:15,campaign:null,autosave:true,net:{guests:1}};
+const meta={id:'yahtzee',name:'야추',version:'0.1.3',players:{min:1,max:4},minutes:15,campaign:null,autosave:true,net:{guests:1}};
 const labels=['에이스','듀스','트리플','포','파이브','식스','쓰리카인드','포카인드','풀하우스','스몰 스트레이트','라지 스트레이트','야추','찬스'];
 const short=['1','2','3','4','5','6','3개 이상','4개 이상','풀하우스','작은 연속','큰 연속','야추','찬스'];
 const faces=['','⚀','⚁','⚂','⚃','⚄','⚅'];
@@ -16,16 +16,26 @@ function mount(container,ctx){
  const btn=(cls,t,fn,disabled=false)=>{const b=e('button',cls,t);b.type='button';b.disabled=disabled;b.onclick=fn;return b};
  const root=e('div','g-yahtzee'),style=e('style');style.textContent=CSS;container.replaceChildren(style,root);
  root.style.setProperty('--yz-felt',ctx.theme?.table||'#174739');root.style.setProperty('--yz-dark',ctx.theme?.table2||'#102b25');
- const bg=ctx.art?.('bg')?.[0];if(typeof bg==='string'&&/^(data:image\/|blob:)/.test(bg))root.style.backgroundImage='linear-gradient(#08291dcc,#08291dcc),url("'+bg.replace(/["\\\r\n]/g,'')+'")';
+ const art=id=>{const u=ctx.art?.(id)?.[0];return typeof u==='string'&&/^(data:image\/(?:png|jpeg|webp);base64,|blob:)/.test(u)?u:null};
+ const paper=art('score-paper');if(paper)root.style.setProperty('--yz-paper','url("'+paper.replace(/["\\\r\n]/g,'')+'")');
+ const bg=art('bg');if(typeof bg==='string'&&/^(data:image\/|blob:)/.test(bg))root.style.backgroundImage='linear-gradient(#18100866,#18100888),url("'+bg.replace(/["\\\r\n]/g,'')+'")';
  const fast=ctx.fast===true||ctx.delay?.(100)===5;
  const fx=ctx.fx?.scope?.(root),impact=makeDiceImpactV4({fx,surface:()=> 'felt'});
  // Keep the same physical canvas mounted for the whole match. Buttons are
  // accessible hit targets over the actual dice, not another set of dice.
  const tray=e('div','yz-tray'),canvas=e('canvas','yz-physics'),holds=e('div','yz-holds'),hint=e('div','yz-trayhint');
  canvas.setAttribute('aria-hidden','true');tray.append(canvas,holds,hint);
+ const upright=art('cup-upright'),pour=art('cup-pour'),emblem=art('yahtzee-emblem'),burst=art('yahtzee-burst');
+ const cup=e('img','yz-cup'),pourCup=e('img','yz-cup-pour');cup.alt=pourCup.alt='';cup.setAttribute('aria-hidden','true');pourCup.setAttribute('aria-hidden','true');
+ if(upright)cup.src=upright;if(pour)pourCup.src=pour;if(upright&&pour){tray.classList.add('yz-has-cup');tray.append(cup,pourCup)}
+ let cupTimer=null,celebrationTimer=null;
+ function cupAnimation(){if(!upright||!pour)return;clearTimeout(cupTimer);tray.classList.remove('yz-cup-playing');void cup.offsetWidth;tray.classList.add('yz-cup-playing');cupTimer=setTimeout(()=>{tray.classList.remove('yz-cup-playing');cupTimer=null},570)}
+ function celebrate(text){if(!emblem&&!burst||fast||fx?.on===false)return;root.querySelector('.yz-celebration')?.remove();clearTimeout(celebrationTimer);const box=e('div','yz-celebration');if(burst){const img=e('img','yz-burst');img.alt='';img.src=burst;box.append(img)}if(emblem){const img=e('img','yz-emblem');img.alt='';img.src=emblem;box.append(img)}box.append(e('strong','',text));root.append(box);celebrationTimer=setTimeout(()=>box.remove(),1450)}
+
  let renderer=null,resizeObserver=null,selection=-1;
  try{renderer=new DiceCanvas(canvas,{surface:'felt',quality:'auto',fps:60,maxDpr:1.25,visualProfile:'v4'});resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!dead&&!busy)positionDice()}):null;resizeObserver?.observe(canvas)}
  catch{renderer?.dispose();renderer=null;tray.classList.add('yz-fallback-mode')}
+ const felt=art('tray-felt');if(renderer&&felt){const img=new Image();img.onload=()=>{if(!dead&&renderer)renderer.setFeltImage(img)};img.src=felt}
  const dieButtons=Array.from({length:5},(_,i)=>{const b=btn('yz-die','',()=>{if(!canAct()||!s.rolls||s.rolls===3)return;held^=1<<i;picked=null;syncControls()});b.dataset.die=String(i);b.append(e('small',''));holds.append(b);return b});
  function positionDice(){
   if(!renderer||busy)return;for(const h of renderer.hits){const b=dieButtons[h.id];if(!b)continue;b.style.left=h.p[0]+'px';b.style.top=h.p[1]+'px';const size=Math.max(44,Math.min(104,h.radius*1.64));b.style.width=size+'px';b.style.height=size+'px'}
@@ -43,7 +53,7 @@ function mount(container,ctx){
   const specs=specsFor(s.dice),mask=s.last?.type==='roll'?s.last.mask:0;
   const old=renderer.world?.done?renderer.world.dice:[],saved=specs.filter(a=>mask&(1<<a.id)).map(a=>old.find(d=>d.id===a.id&&d.labels[d.target]===a.result)).filter(Boolean);
   const heldDice=saved.length===specs.filter(a=>mask&(1<<a.id)).length?saved:[];
-  if(animate&&busy){tray.dataset.rolling='true';renderer.selected=new Set(heldDice.map(d=>d.id));
+  if(animate&&busy){cupAnimation();tray.dataset.rolling='true';renderer.selected=new Set(heldDice.map(d=>d.id));
    renderer.roll(specs,{seed:presentationSeed(key),duration:1.55,engine:'v4',held:heldDice,onImpact:impact}).then(out=>{if(dead||gen!==rollGeneration)return;if(out.status!=='settled')renderer.show(specs,{held:heldDice});settleRoll()}).catch(()=>{if(dead||gen!==rollGeneration)return;try{renderer.show(specs,{held:heldDice})}catch{fallbackDice()}settleRoll()});
   }else{try{renderer.show(specs,{held:heldDice})}catch{fallbackDice()}settleRoll()}
  }
@@ -54,7 +64,7 @@ function mount(container,ctx){
  function notify(seat,key,eventId){if(guest||seat===H||remote(seat))return;const p=ctx.players.find(p=>p.seat===seat);if(!p?.characterId)return;let t=ctx.dialogue?.say?.(seat,key,{eventId,fallback:key==='zero'?'bad':key==='win'?'win':key==='lose'?'lose':'good'});if(typeof t!=='string'||!t)return;speech=name(seat)+' · '+t;log(speech);if(host)net.note('say',{seat,t});clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';if(!dead)root.querySelector('.yz-speech')?.remove()},ctx.readMs?.(t)??2400)}
  function scoreEvent(previous,next){const a=next.last;if(a?.type!=='score')return null;const prev=previous.players.find(p=>p.seat===a.seat),p=next.players.find(p=>p.seat===a.seat);return a.extra?'bonus':a.key==='yahtzee'&&a.points===50?'yahtzee':!totals(prev).bonus&&totals(p).bonus?'upper':a.points>0&&['small','large'].includes(a.key)?'straight':a.points===0?'zero':'bank'}
  function scoreFx(kind){const a=s.last,el=root.querySelector('.yz-sheet'),eventId='yahtzee:'+seq(s)+':'+kind;if(!el||!a)return;
-  if(kind==='yahtzee'||kind==='bonus'||kind==='upper'){const text=kind==='yahtzee'?'YAHTZEE!':kind==='bonus'?'BONUS +100':'상단 보너스 +35';play('powerUp',{el,text,eventId});}
+  if(kind==='yahtzee'||kind==='bonus'||kind==='upper'){const text=kind==='yahtzee'?'YAHTZEE!':kind==='bonus'?'BONUS +100':'상단 보너스 +35';play('powerUp',{el,text,eventId});if(kind==='yahtzee'||kind==='bonus')celebrate(text);}
   else if(kind==='straight')play('combo',{el,count:a.key==='large'?5:4,eventId});
   else if(kind==='zero')play('loss',{el,amount:0,eventId});
   else play('score',{el,amount:a.points,eventId});
@@ -103,9 +113,10 @@ function mount(container,ctx){
  }
  if(host){offs.push(net.onMove((seat,m)=>!dead&&remote(seat)&&remoteMoveOK(s,seat,m)?act(m,true):false),net.on('lost',seat=>{log(name(seat)+' · AI 인계');draw();schedule()}),net.on('restored',seat=>{clearTimeout(timer);timer=null;log(name(seat)+' · 재접속');draw();schedule()}));net.publish(s)}
  if(guest){offs.push(net.on('view',(v,r)=>{if(dead||r<rev||!v?.players)return;const old=s;rev=r;s=v;waiting=false;lost=false;const changed=!old||seq(old)!==seq(s);if(changed){held=s.last?.type==='roll'?s.last.mask:0;picked=null}const anim=!!old&&changed&&s.last?.type==='roll';if(changed)busy=anim&&!fast&&fx?.on!==false&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;draw(anim);if(old&&changed&&s.last?.type==='score'){log(name(s.last.seat)+' · '+short[CATS.indexOf(s.last.key)]+' '+s.last.points+'점'+(s.last.extra?' +100':''));scoreFx(scoreEvent(old,s))}}),net.on('reject',()=>{waiting=false;draw()}),net.on('lost',()=>{lost=true;waiting=false;draw()}),net.on('note',(k,d)=>{if(k==='say'&&Number.isInteger(d?.seat)&&typeof d?.t==='string'){speech=name(d.seat)+' · '+d.t.slice(0,160);log(speech);updateSpeech();clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';root.querySelector('.yz-speech')?.remove()},2400)}}),net.on('end',r=>{endRes=r;draw()}),net.on('takeover',()=>draw()),net.on('restored',()=>draw()))}
- draw();schedule();return {destroy(){dead=true;clearTimeout(timer);clearTimeout(speechTimer);rollGeneration++;resizeObserver?.disconnect();renderer?.dispose();offs.forEach(f=>f?.());root.remove();style.remove()}};
+ draw();schedule();return {destroy(){dead=true;clearTimeout(timer);clearTimeout(speechTimer);clearTimeout(cupTimer);clearTimeout(celebrationTimer);rollGeneration++;resizeObserver?.disconnect();renderer?.dispose();offs.forEach(f=>f?.());root.remove();style.remove()}};
 }
 const CSS=`
+.g-yahtzee .yz-sheet{background-image:var(--yz-paper,none);background-size:cover}.g-yahtzee .yz-cup,.g-yahtzee .yz-cup-pour{position:absolute;z-index:3;right:5%;top:1%;width:clamp(72px,22%,126px);height:auto;pointer-events:none;object-fit:contain;opacity:0;transform-origin:50% 65%}.g-yahtzee .yz-empty-tray.yz-has-cup .yz-cup{opacity:1;top:10%;right:8%;width:clamp(82px,24%,140px)}.g-yahtzee .yz-cup-playing .yz-cup{animation:yzShake .26s ease-out both}.g-yahtzee .yz-cup-playing .yz-cup-pour{animation:yzPour .57s ease-out both}@keyframes yzShake{0%{opacity:1;transform:rotate(-7deg)}30%{transform:rotate(12deg) translateY(-3px)}60%{transform:rotate(-14deg) translateY(3px)}90%{opacity:1;transform:rotate(14deg)}100%{opacity:0}}@keyframes yzPour{0%,43%{opacity:0;transform:translate(0,-8px)}46%{opacity:1;transform:translate(0,0)}75%{opacity:1;transform:translate(-8px,7px)}100%{opacity:0;transform:translate(15px,-12px)}}.g-yahtzee .yz-celebration{position:absolute;z-index:5;inset:0;display:grid;place-items:center;pointer-events:none;animation:yzCelebration 1.45s ease-out both}.g-yahtzee .yz-celebration img{position:absolute;width:min(92%,430px);height:auto;object-fit:contain}.g-yahtzee .yz-celebration .yz-emblem{width:min(74%,340px)}.g-yahtzee .yz-celebration strong{position:relative;color:#fff0ae;font:900 clamp(22px,6vw,48px) var(--fd,serif);text-shadow:0 2px 4px #3b1c06,0 0 9px #000;letter-spacing:.04em}@keyframes yzCelebration{0%{opacity:0;transform:scale(.8)}16%{opacity:1;transform:scale(1.02)}80%{opacity:1;transform:scale(1)}100%{opacity:0}}
 .g-yahtzee{box-sizing:border-box;position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;gap:6px;padding:8px;color:#fff5da;background:radial-gradient(ellipse at top,var(--yz-felt),var(--yz-dark));background-size:cover;border-radius:12px;font-family:var(--fk);min-height:calc(100dvh - 14px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-width:100%;min-width:0}
 .g-yahtzee *{box-sizing:border-box;min-width:0}.g-yahtzee button{font:700 13px var(--fk);cursor:pointer;touch-action:manipulation}.g-yahtzee button:disabled{cursor:default}.g-yahtzee .yz-bar{display:flex;align-items:center;gap:8px;padding-right:42px;min-height:32px;font-size:12px}.g-yahtzee .yz-bar span{flex:1;text-align:right}.g-yahtzee .yz-pause{border:0;background:transparent;color:inherit;min-height:32px}
 .g-yahtzee .yz-rivals{display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:4px}.g-yahtzee .yz-player{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:5px;border:1px solid #ffffff35;background:#0b271e;border-radius:8px}.g-yahtzee .yz-active{border-color:#eac679;box-shadow:inset 0 0 0 1px #eac679}.g-yahtzee .yz-avatar{width:24px;height:24px;flex:none;border-radius:50%;object-fit:cover}.g-yahtzee .yz-name{font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.g-yahtzee .yz-total{font:800 22px var(--fd);color:#f4d18a}
