@@ -1,3 +1,4 @@
+import {familyProfileButton} from './family-profile-ui.js';
 import { gameActivity, matchesGame, matchesPlayers, orderedGames, pinnedGames } from '../core/archive-catalog.js';
 import { h, avatar, modal, toast, fileToPortrait, fileToCover, downloadJson, fmtDate, pct, ornament, bubbles, dieSvg, lockSvg } from './ui.js';
 import { TRAIT_KEYS, TRAIT_LABELS, TARGET_LABELS, APP_VERSION, SCHEMA } from '../core/schema.js';
@@ -47,6 +48,7 @@ export async function homeView(app, root) {
       h('h1',{},'Board Archive'),h('p',{},'나만의 보드게임 컬렉션')),
     h('div',{class:'hero-score'},h('span',{},'누적 플레이'),h('strong',{},recs.length),h('small',{},`${ov.wins}승 · ${app.games.length}개 게임`)),
     app.games.some(netGame) ? h('button',{class:'btn go archive-join archive-multi-join',id:'btnJoin',onclick:()=>openMultiplayerJoin(app)},'멀티플레이 참가',h('small',{},'온라인 · 로컬')) : null));
+  root.append(familyProfileButton(app));
   const meta = (await app.storage.get('settings', 'backupMeta')) || { recordsAt: 0, lastAt: null };
   if (recs.length - meta.recordsAt >= BACKUP_NUDGE_EVERY) {
     root.append(h('div', { class: 'paper taped banner', style: '--r:-1deg' }, `마지막 백업 이후 ${recs.length - meta.recordsAt}판이 쌓였어요. 설정에서 백업 파일을 만들어 두세요.`));

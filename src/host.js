@@ -1,3 +1,4 @@
+import {activeBadge,profileBadge} from '../core/family-profile.js';
 // 게임 실행기: 게임 모듈을 불러와 ctx를 만들어 주고, 끝나면 기록 저장·업적 판정·결과 화면을 처리한다.
 import { makeRng } from '../core/rng.js';
 import { artList, artSlots } from './art.js';
@@ -82,7 +83,7 @@ export async function unlockNew(app) {
 // Mark generated portraits so games that cache DOM nodes can replace them on a handoff.
 function trackedAvatar(app,players,seat,size){
   const p=players[seat];
-  const node=p?.characterId?avatar(app,p.characterId,size):avatar(app,null,size,p?.human?null:p);
+  const node=p?.characterId?avatar(app,p.characterId,size):avatar(app,null,size,p?.human&&!p?.profileBadge?null:p);
   node.dataset.baSeat=String(seat);node.dataset.baSize=String(size??44);node.dataset.baTakeover=p?.takeover?'1':'0';if(p?.takeover){node.title=p.name+' · 대타 AI';node.setAttribute('aria-label',node.title);}
   return node;
 }
@@ -116,13 +117,15 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   if (net && !netReady(mod)) throw new Error('이 게임은 아직 멀티플레이을 지원하지 않아요');
   if (hasRemote(seats) && !net) throw new Error('멀티플레이 참가자이 연결되지 않았어요');
   const players = buildPlayers(seats, app.characters, entry.id).map(p => {
+    const badge=profileBadge(seats.find(s=>s.seat===p.seat)?.profileBadge)||(p.human?activeBadge(app.familyProfiles):null);
+    if(badge&&(p.human||p.remote))return {...p,...badge,profileBadge:badge};
     const c = p.human ? { color: '#2a7de1', initial: '나' } : p.remote ? { color: REMOTE_COLOR, initial: String(p.name || '손').slice(0, 1) } : app.lookup(p.characterId);
     return { ...p, color: c.color, initial: c.initial };
   });
   // Wi-Fi 방장 세션: 손님에게는 그 자리에서 보이는 것만(viewFor) 보낸다. 방장 자신은 손님 화면에 '방장'으로 보인다.
   const reconnectGuests=net?net.guests.map(g=>({...g,resumeToken:reconnectSecret()})):[];
   const netHost = net ? makeNetHost({ guests: reconnectGuests, viewFor: (st, seat) => mod.viewFor(st, seat), compat: compatInfo(entry),
-    players: players.map(p => ({ seat: p.seat, name: p.human ? '방장' : p.name, color: p.human ? REMOTE_COLOR : p.color, initial: p.human ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
+    players: players.map(p => ({ seat: p.seat, name: p.human&&!p.profileBadge ? '방장' : p.name, color: p.human&&!p.profileBadge ? REMOTE_COLOR : p.color, initial: p.human&&!p.profileBadge ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
   let instance = null, finished = false, leaving=false, confirmExit = false, numbers=null, numberMotion=null, layoutMenuMount=null, playMenu=null;
@@ -277,7 +280,7 @@ export async function launchGuestGame(app, entry, session, link = null) {
   const mod = (await import(`../games/${entry.file}`)).default;
   if (mod.meta.id !== entry.id) throw new Error('게임 파일의 id가 목록과 다릅니다');
   if (!netReady(mod)) throw new Error('이 앱의 게임 파일은 멀티플레이을 지원하지 않아요. 앱을 업데이트해 주세요.');
-  const players = guestPlayers(session.start);
+  const players = guestPlayers(session.start,activeBadge(app.familyProfiles));
   const root = h('div', {}), gameRoot = h('div', {});
   let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null, numbers=null, numberMotion=null;
   const cleanup = () => { if(done)return;done = true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.dispose(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
@@ -356,8 +359,8 @@ function showGuestResult(app, entry, players, result, home) {
   const m = modal([
     h('div', { class: 'brand', style: 'font-size:34px' }, coop ? (coop.won ? 'Cleared' : 'Defeat') : me && me.rank === 1 ? 'Victory' : me ? `Rank ${me.rank}` : 'Finish', h('small', {}, `${coop ? (coop.won ? '함께 클리어했습니다' : '함께 도전했어요') : me && me.rank === 1 ? '승리했습니다' : me ? `${me.rank}위` : '판이 끝났어요'}${result && result.summary ? ' · ' + result.summary : ''}`)),
     ...rows.map(r => { const p = players[r.seat] || { name: '?' }; return h('div', { class: 'rank-row' + (r.rank === 1 ? ' first' : '') },
-      h('div', { class: 'r' }, coop ? '·' : r.rank), p.characterId ? avatar(app, p.characterId, 38) : avatar(app, null, 38, p.human ? null : p),
-      h('div', { class: 'grow' }, p.human ? '나' : p.name), h('div', { style: 'font-family:var(--fd);font-size:18px' }, r.score != null ? `${r.score}` : '')); }),
+      h('div', { class: 'r' }, coop ? '·' : r.rank), p.characterId ? avatar(app, p.characterId, 38) : avatar(app, null, 38, p.human&&!p.profileBadge ? null : p),
+      h('div', { class: 'grow' }, p.human ? (p.profileBadge?.name||'나') : p.name), h('div', { style: 'font-family:var(--fd);font-size:18px' }, r.score != null ? `${r.score}` : '')); }),
     h('div', { class: 'muted', style: 'margin-top:10px' }, '기록은 방장 기기에 남아요.'),
     h('div', { class: 'row', style: 'margin-top:16px' }, h('button', { class: 'btn go grow', id: 'btnGuestHome', onclick: () => { m.close(); home(); } }, '홈으로', h('small', {}, 'HOME')))
   ]);
