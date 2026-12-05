@@ -24,7 +24,7 @@ function mount(container,ctx){
  const tray=e('div','yz-tray'),canvas=e('canvas','yz-physics'),holds=e('div','yz-holds'),hint=e('div','yz-trayhint');
  canvas.setAttribute('aria-hidden','true');tray.append(canvas,holds,hint);
  let renderer=null,resizeObserver=null,selection=-1;
- try{renderer=new DiceCanvas(canvas,{surface:'felt',quality:'auto',fps:60,maxDpr:1.25});resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!dead&&!busy)positionDice()}):null;resizeObserver?.observe(canvas)}
+ try{renderer=new DiceCanvas(canvas,{surface:'felt',quality:'auto',fps:60,maxDpr:1.25,visualProfile:'v4'});resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!dead&&!busy)positionDice()}):null;resizeObserver?.observe(canvas)}
  catch{renderer?.dispose();renderer=null;tray.classList.add('yz-fallback-mode')}
  const dieButtons=Array.from({length:5},(_,i)=>{const b=btn('yz-die','',()=>{if(!canAct()||!s.rolls||s.rolls===3)return;held^=1<<i;picked=null;syncControls()});b.dataset.die=String(i);b.append(e('small',''));holds.append(b);return b});
  function positionDice(){
