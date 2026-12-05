@@ -1,5 +1,5 @@
 """Reproducible reuse-first Draftosaurus meeple candidates (no generated illustration)."""
-import argparse, hashlib, io, json, re, time, urllib.parse, urllib.request
+import argparse, base64, hashlib, io, json, re, time, urllib.parse, urllib.request
 from pathlib import Path
 from datetime import datetime, timezone
 from PIL import Image, ImageFilter, ImageDraw, ImageOps
@@ -15,7 +15,7 @@ SOURCES = [
  ("spinosaurus","Spinosil.svg","Nekar / Citypeek","CC0-1.0","#d76b25"),
  ("diplodocus","Diplosil.svg","Nekar / Citypeek","CC0-1.0","#bd679a"),
  ("plesiosaur","Size_-_Plesiosaurus.svg","Gamma 124","CC0-1.0","#70564b"),
- ("pterodactyl",None,"FreeSVG / admin","CC0-1.0","#477986"),
+ ("pterodactyl","Pterodactylus_scale_mmartyniuk_wiki.png","Matt Martyniuk","CC-BY-SA-3.0","#477986"),
 ]
 def urls(filename):
     if not filename:
@@ -37,10 +37,20 @@ def rasterize(data):
     if re.search(rb'<!ENTITY|(?:xlink:)?href\s*=\s*["\x27]\s*(?:https?:|file:|//)',data,re.I):
         raise ValueError("external resource/entity in SVG")
     return Image.open(io.BytesIO(cairosvg.svg2png(bytestring=data,output_width=1600,unsafe=False))).convert("RGBA")
-def silhouette(im):
+def silhouette(im,key):
     a=np.array(im)
     lum=a[:,:,:3].astype(float).mean(2)
-    mask=(a[:,:,3]>100)&(lum<185)
+    rgb=a[:,:,:3].astype(np.int16)
+    r,g,b=rgb[:,:,0],rgb[:,:,1],rgb[:,:,2]
+    if key=='triceratops':
+        # Select the blue Triceratops horridus, not the gray base or grid.
+        mask=(a[:,:,3]>100)&(b>r+45)&(b>g+35)
+    elif key=='pterodactyl':
+        # Select the green adult in flight, in the top half; omit human/standing pose.
+        mask=(a[:,:,3]>100)&(g>r+30)&(g>b+15)
+        mask[a.shape[0]//2:,:]=False
+    else:
+        mask=(a[:,:,3]>100)&(lum<185)
     lab,num=ndi.label(mask)
     sizes=np.bincount(lab.ravel());sizes[0]=0
     if not num or sizes.max()<100:raise ValueError("no usable silhouette")
@@ -53,7 +63,8 @@ def silhouette(im):
     return m
 def wood(m,color):
     # Preserve aspect ratio, create a common shallow thickness and matte bevel.
-    m.thumbnail((840,690),Image.Resampling.LANCZOS)
+    factor=min(840/m.width,690/m.height)
+    m=m.resize((max(1,round(m.width*factor)),max(1,round(m.height*factor))),Image.Resampling.LANCZOS)
     canvas=Image.new("L",(1024,1024))
     canvas.paste(m,((1024-m.width)//2,850-m.height))
     canvas=canvas.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(1.5))
@@ -83,7 +94,7 @@ def main():
     report=[];sheet=Image.new("RGB",(1024,590),"#e9e0cb");draw=ImageDraw.Draw(sheet)
     for i,(key,filename,author,license,color) in enumerate(SOURCES):
         page,links=urls(filename)
-        row={"id":key,"source_page":page,"author":author,"license":license,"color":color,"status":"failed"}
+        row={"id":key,"source_page":page,"author":author,"license":license,"license_url":{"CC0-1.0":"https://creativecommons.org/publicdomain/zero/1.0/","PD-self":"https://creativecommons.org/publicdomain/mark/1.0/","CC-BY-SA-3.0":"https://creativecommons.org/licenses/by-sa/3.0/"}[license],"output_license":license,"color":color,"status":"failed"}
         try:
             data=None
             if args.source_dir:
@@ -96,21 +107,24 @@ def main():
                         except Exception as e:errors.append(str(e));data=None;time.sleep(1+attempt)
                     if data is not None:break
                 if data is None:raise RuntimeError("; ".join(errors))
-            im=rasterize(data);m=silhouette(im)
+            im=rasterize(data);m=silhouette(im,key)
             piece=wood(m,color)
             path=png/(key+".png");piece.save(path)
             ext=".png" if data[:8]==b"\x89PNG\r\n\x1a\n" else ".svg"
             (raw/(key+ext)).write_bytes(data)
             assert piece.size==(512,512) and piece.mode=="RGBA"
             assert piece.getpixel((0,0))[3]==0 and piece.getbbox() is not None
-            row.update(status="candidate",source_url=actual,source_sha256=hashlib.sha256(data).hexdigest(),output_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),bbox=piece.getbbox(),modifications="largest dark silhouette; crop, scale, slight edge smoothing, recolor, procedural wood grain and thickness")
+            row.update(status="candidate",source_url=actual,source_sha256=hashlib.sha256(data).hexdigest(),output_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),bbox=piece.getbbox(),modifications=("selected blue Triceratops horridus; " if key=="triceratops" else "selected green adult Pterodactylus in flight; " if key=="pterodactyl" else "largest dark silhouette; ")+"crop, scale, slight edge smoothing, recolor, procedural wood grain and thickness")
             tile=piece.resize((224,224),Image.Resampling.LANCZOS)
             sheet.paste(tile,(i%4*256+16,i//4*295+10),tile)
         except Exception as e:row["error"]=str(e)
         draw.text((i%4*256+16,i//4*295+248),key+" / "+row["status"],fill="#243e32")
         report.append(row);print(key,row["status"],row.get("error",""),flush=True)
     sheet.save(out/"preview.png")
-    (out/"provenance.json").write_text(json.dumps({"game":"draftosaurus","created":datetime.now(timezone.utc).isoformat(),"license_notes":"See source pages; candidate color mapping matches current game code. Triceratops/plesiosaur extracted from comparison diagrams. Final shape and small-scale readability require visual review.","assets":report},indent=2),encoding="utf-8")
+    tiny=sheet.resize((768,442),Image.Resampling.LANCZOS);buf=io.BytesIO();tiny.save(buf,format="JPEG",quality=78)
+    enc=base64.b64encode(buf.getvalue()).decode("ascii")
+    for j in range(0,len(enc),2000):print("PREVIEW64 "+enc[j:j+2000],flush=True)
+    (out/"provenance.json").write_text(json.dumps({"game":"draftosaurus","created":datetime.now(timezone.utc).isoformat(),"license_notes":"See source pages; candidate color mapping matches current game code. Triceratops/plesiosaur/pterodactyl extracted from comparison diagrams. The pterodactyl derivative is distributed under CC BY-SA 3.0, with credit to Matt Martyniuk; other files retain their source permissions. Final shape and small-scale readability require visual review.","assets":report},indent=2),encoding="utf-8")
     print("CANDIDATES",sum(r["status"]=="candidate" for r in report),"/",len(report),flush=True)
     if any(r["status"]!="candidate" for r in report):raise SystemExit(1)
 if __name__=="__main__":main()
