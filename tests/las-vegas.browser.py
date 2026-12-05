@@ -140,6 +140,9 @@ try:
   assert page.locator('[data-bill-glyphs="1"]').first.locator('img.lv-bill-comma').count()==1
   assert page.locator('[data-bill-glyphs="1"]').first.locator('img.lv-bill-dollar-image').count()==1
   assert page.locator('.lv-roll-summary .lv-board-die').count()==8
+  assert page.locator('.lv-roll-group').count()==6
+  assert page.locator('.lv-roll-group[data-face="1"] .lv-board-die').count()==2
+  assert page.locator('.lv-roll-group[data-face="2"] .lv-board-die').count()==2
   assert page.locator('.lv-roll-modal').count()==0
   assert page.evaluate("""()=>{const p=document.querySelector('.lv-plaque').getBoundingClientRect();const n=document.querySelector('.lv-notes').getBoundingClientRect();return n.top>=p.bottom-1&&document.documentElement.scrollWidth<=innerWidth+1}""")
   page.evaluate("window.lv.handle.destroy()")
@@ -176,6 +179,12 @@ try:
    assert page.locator(".g-las-vegas").get_attribute("data-lv-last-physics")=="v4"
    assert page.locator(".g-las-vegas").get_attribute("data-lv-last-planner") in ("worker","sync")
    assert page.locator('.lv-roll-summary .lv-board-die').count()==count
+   rolled=page.evaluate("window.lv.saved.rolled")
+   groups=page.evaluate("""()=>[...document.querySelectorAll('.lv-roll-summary .lv-roll-group')].map(g=>({face:+g.dataset.face,children:[...g.querySelectorAll('.lv-board-die')].map(d=>({face:+d.dataset.face,big:d.classList.contains('lv-big')}))}))""")
+   assert [g["face"] for g in groups]==sorted(set(d["face"] for d in rolled))
+   assert [d for g in groups for d in g["children"]]==[{"face":d["face"],"big":bool(d.get("big"))} for d in sorted(rolled,key=lambda d:d["face"])]
+   assert page.evaluate("window.lv.saved.rolled")==rolled
+   assert page.evaluate("""()=>{const r=document.querySelector('.lv-roll-summary');return r.scrollWidth<=r.clientWidth+1}""")
    after=page.evaluate(geometry_js)
    assert all(abs(x-y)<=1 for a,b in zip(before,after) for x,y in zip(a,b)),(before,after)
    assert not errors,errors
