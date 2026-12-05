@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>SEALED · PUZZLE LAB</title><link rel="stylesheet" href="../src/card-kit.css"><link rel="stylesheet" href="./lab.css"></head>
+<body><main id="lab" data-theme="storybook">
+<header><div><small>SEALED / 연구 전용</small><h1>PUZZLE LAB</h1></div><a href="./puzzles.html">퍼즐 8종</a><a href="../">아카이브</a></header>
+<section class="options" aria-label="시험 설정"><label>작업대<select id="setup"><option value="pair">두 장 작업대</option><option value="trio">세 장 배열</option><option value="quartet">네 장 정리</option></select></label><label>재질<select id="theme"><option value="storybook">STORYBOOK</option><option value="noir">NOIR</option></select></label><label class="toggle"><input type="checkbox" id="art" checked> 기존 아트</label></section>
+<p id="status" role="status" aria-live="polite">카드를 옮겨 보세요. 아직 정답이 없는 조작 시험입니다.</p>
+<div id="table-shell"><section id="table" aria-label="카드 작업대"></section></div>
+<nav id="inventory" aria-label="카드 선택"></nav>
+<section class="actions" aria-label="카드 조작"><button id="inspect">확대</button><button id="music">BGM</button><button id="undo">되돌리기</button><button id="reset">초기화</button><button id="left" aria-label="왼쪽 이동">←</button><button id="up" aria-label="위로 이동">↑</button><button id="down" aria-label="아래로 이동">↓</button><button id="right" aria-label="오른쪽 이동">→</button></section>
+<section class="transform-tools" aria-label="카드 변형"><button data-op="rotate">회전</button><button data-op="flip">뒤집기</button><button data-op="mode">재질</button><button data-op="fold-v">세로 접기</button><button data-op="fold-h">가로 접기</button><button data-op="split">분할</button><button data-op="join">복원</button><button data-op="lower">아래로</button></section><footer><span id="asset-status">아트 확인 중</span><span>STAGE 03 · 조작 시험</span></footer>
+<dialog id="detail"><button id="close-detail">닫기</button><div id="detail-card"></div><section class="transform-tools"><button data-op="rotate">회전</button><button data-op="flip">뒤집기</button><button data-op="mode">재질</button><button data-op="fold-v">세로 접기</button><button data-op="fold-h">가로 접기</button><button data-op="split">분할</button><button data-op="join">복원</button><button data-op="lower">아래로</button></section><p>확대 상태에서 카드 변형 가능. 겹치기·조각 이동은 작업대에서 수행.</p></dialog>
+</main><script type="module" src="./lab.js"></script></body></html>

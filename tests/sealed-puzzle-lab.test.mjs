@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {initial,restore,move,key,SETUPS,W,H,CW,CH} from '../games/sealed-puzzle/workbench-state.js';
+test('all layouts restore and do not alias legacy keys',()=>{for(const s of Object.keys(SETUPS))for(const t of ['storybook','noir']){const a=initial(s,t);assert.deepEqual(restore(JSON.parse(JSON.stringify(a)),s,t),a);assert.match(key(s,t),/^ba\.sealed-puzzle-lab\.v1:/);}});
+test('free movement clamps, raises and does not mutate',()=>{const a=initial('pair');const before=JSON.stringify(a);const b=move(a,'a',-100,9999);assert.equal(JSON.stringify(a),before);assert.deepEqual(b.cards.at(-1),{id:'a',x:CW/2,y:H-CH/2});assert.equal(move(b,'z',4,4),b);assert.equal(move(b,'a',NaN,0),b);});
+test('bad saves rejected',()=>{const a=initial('pair');for(const b of [{...a,version:2},{...a,cards:[a.cards[0],a.cards[0]]},{...a,cards:[{...a.cards[0],x:W},a.cards[1]]}])assert.equal(restore(b,'pair','storybook'),null);assert.equal(restore(a,'trio','storybook'),null);});
+test('repeat moves keep all cards and recover from JSON',()=>{let a=initial('quartet','noir');for(let i=0;i<200;i++){a=move(a,'abcd'[i%4],i*19-500,i*23-400);assert.equal(new Set(a.cards.map(c=>c.id)).size,4);assert.deepEqual(restore(JSON.parse(JSON.stringify(a)),'quartet','noir'),a);}});
