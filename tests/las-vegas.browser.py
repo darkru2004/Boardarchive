@@ -16,7 +16,8 @@ try:
    page=browser.new_page(viewport={"width":width,"height":height})
    errors=[]
    page.on("pageerror",lambda e:errors.append(str(e)))
-   page.goto(url+"/index.html")
+   page.route("**/__lv_fixture__",lambda route:route.fulfill(status=200,content_type="text/html",body="<!doctype html><html><head></head><body></body></html>"))
+   page.goto(url+"/__lv_fixture__")
    page.evaluate("""async ({n})=>{
     document.body.replaceChildren();document.body.style.cssText='margin:0;overflow:hidden';
     const root=document.createElement('main');document.body.append(root);
