@@ -21,15 +21,17 @@ try:
    page.evaluate("""async ({n})=>{
     document.body.replaceChildren();document.body.style.cssText='margin:0;overflow:hidden';
     const root=document.createElement('main');document.body.append(root);
-    const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');
+    const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');const {mountTokenEngine}=await import('/src/token-engine.js');
     const players=Array.from({length:n},(_,seat)=>({seat,human:seat===0,name:seat===0?'나':'AI '+seat,traits:{skill:5,aggression:5,risk:5}}));
     window.lv={saved:null,finished:null,fx:[]};
-    window.lv.handle=M.mount(root,{players,rng:makeRng(73),fast:true,fx:{scope:()=>({on:false,play:async (k)=>window.lv.fx.push(k),sfx:()=>{}})},autosave:s=>window.lv.saved=s,finish:r=>window.lv.finished=r,artAt:()=>[],readMs:()=>30});
+    window.lv.handle=M.mount(root,{players,rng:makeRng(73),fast:true,tokens:{mount:(node,options)=>mountTokenEngine(node,options)},fx:{scope:()=>({on:false,play:async (k)=>window.lv.fx.push(k),sfx:()=>{}})},autosave:s=>window.lv.saved=s,finish:r=>window.lv.finished=r,artAt:()=>[],readMs:()=>30});
    }""",{"n":n})
    page.get_by_role("button",name=mode,exact=True).click()
    page.wait_for_selector(".lv-casino")
    assert page.locator(".lv-casino").count()==6
    assert page.locator(".lv-notes .lv-note").count()>=6
+   if mode=="로얄 입문":
+    assert page.locator('.lv-chip .ba-token').count()==n
    # Play to finish using the currently visible legal human actions.
    for step in range(180):
     if page.get_by_role("button",name="최종 결과",exact=True).count():
