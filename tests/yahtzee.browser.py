@@ -74,7 +74,8 @@ try:
         page.locator('#btnStart').click()
         page.locator('.yz-roll').click()
         page.wait_for_function("document.querySelector('.yz-tray').dataset.rolling==='true'",timeout=1000)
-        page.wait_for_timeout(160)
+        page.wait_for_function("document.querySelector('.yz-physics').dataset.dicePlanner==='worker'",timeout=1500)
+        page.wait_for_timeout(100)
         frame=page.locator('.yz-physics').evaluate('c=>c.toDataURL()')
         page.wait_for_timeout(180)
         assert frame!=page.locator('.yz-physics').evaluate('c=>c.toDataURL()'), 'physics canvas did not move'
@@ -95,7 +96,8 @@ try:
         page.locator('.yz-score.yz-ready').first.click()
         assert page.evaluate("window.yzStable===document.querySelector('.yz-tray')")
         assert page.locator('.yz-actions .yz-bank').is_enabled()
-        print('PASS normal speed, physical rolling, held position and stable canvas',flush=True)
+        assert page.locator('.yz-physics').get_attribute('data-dice-planner')=='worker'
+        print('PASS normal speed, worker planning, physical rolling, held position and stable canvas',flush=True)
         context.close()
         browser.close()
 finally:
