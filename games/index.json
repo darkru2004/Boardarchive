@@ -6435,6 +6435,49 @@
           }
         ]
       }
+    },
+    {
+      "id": "yahtzee",
+      "file": "yahtzee.js",
+      "name": "야추",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 1,
+        "max": 4
+      },
+      "minutes": 15,
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
+      "desc": "주사위 다섯 개를 최대 세 번 굴려 13개 족보를 채우는 클래식 점수 경쟁.",
+      "theme": {
+        "accent": "#eac679",
+        "table": "#174739",
+        "table2": "#102b25",
+        "glyph": "⚄"
+      },
+      "wide": true,
+      "immersive": true,
+      "art": {
+        "groups": [
+          {
+            "id": "bg",
+            "label": "녹색 펠트 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1
+          },
+          {
+            "id": "cover",
+            "label": "아카이브 대문",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          }
+        ]
+      }
     }
   ]
 }
