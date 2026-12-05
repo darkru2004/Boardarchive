@@ -1,6 +1,7 @@
 import { exportFonts, importFonts } from './fonts.js';
 import { SCHEMA, APP_VERSION, validateRecord } from './schema.js';
 import { BGM_MAX_BYTES } from './bgm.js';
+import {exportFamilyBackup,validateFamilyBackup,importFamilyBackup} from './family-ledger.js';
 
 export const BACKUP_FORMAT = 'boardarchive-backup';
 // 초상화는 이미지 data URL만 허용(화면에 그대로 쓰이므로 형식 검사)
@@ -17,10 +18,11 @@ export async function exportBackup(storage, { images = true } = {}) {
   for (const { key, value } of await storage.all('campaigns')) campaigns[key] = value;
   const settings = {};
   for (const k of PORTABLE_SETTINGS) { const v = await storage.get('settings', k); if (v !== undefined) settings[k] = v; }
+  const family=await exportFamilyBackup(storage);
   return {
     format: BACKUP_FORMAT, schemaVersion: SCHEMA.backup, appVersion: APP_VERSION,
     exportedAt: new Date().toISOString(),
-    data: { records, portraits, campaigns, settings, ...(images ? await fontPart(storage) : {}) }
+    data: { records, portraits, campaigns, settings, ...(family?{family}:{}), ...(images ? await fontPart(storage) : {}) }
   };
 }
 
@@ -52,6 +54,8 @@ export async function importBackup(storage, input, { mode = 'merge', migrations,
   const obj = migrateBackup(input, { migrations, current });
   const d = obj.data;
   if (!d || !Array.isArray(d.records)) throw new Error('백업 내용이 손상되었습니다 (records 없음)');
+  // Validate optional family data before any destructive replace operations.
+  const family=d.family==null?null:validateFamilyBackup(d.family);
   const good = [], invalid = [];
   for (const r of d.records) (validateRecord(r).length ? invalid : good).push(r);
 
@@ -84,6 +88,7 @@ export async function importBackup(storage, input, { mode = 'merge', migrations,
     if (!(id in curU) || at < curU[id]) { if (!(id in curU)) summary.unlocked.added++; curU[id] = at; }
   }
   await storage.put('settings', 'unlocked', curU);
+  if (family) summary.family=await importFamilyBackup(storage,family,{mode});
   if (d.fonts) summary.fonts = await importFonts(storage, d.fonts);
   return summary;
 }

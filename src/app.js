@@ -1,3 +1,4 @@
+import {loadFamily} from '../core/family-profile.js';
 import { createIdbStorage, ensureDataSchema } from '../core/storage.js';
 import { initSounds, loadScope } from './sounds.js';
 import { migrateBgm } from '../core/sounds.js';
@@ -92,6 +93,7 @@ async function boot() {
   try {
     app.storage = createIdbStorage();
     await ensureDataSchema(app.storage);
+    app.familyProfiles=await loadFamily(app.storage);
     await app.loadPortraits();
     await loadUiKitPrefs(app);
     await loadPresentationPrefs(app);
