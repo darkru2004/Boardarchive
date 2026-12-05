@@ -262,14 +262,16 @@ function mount(container,ctx){
  token=mountHand();
  drag=BoardDrag.mount(hand,{selector:'[data-token-id]',enabled:()=>human()&&!exchange,revision:()=>revision,anchor:'center',touchLift:32,
   source:n=>({id:Number(n.dataset.tokenId.slice(5)),label:n.getAttribute('aria-label')}),
-  tap:t=>choose(t.id),begin:t=>{choose(t.id);return selected===t.id&&targets.length>0},
+  begin:t=>{choose(t.id);return selected===t.id&&targets.length>0},
+  presentation:()=>({scale:1.04,tilt:0}),
+  ghostSize:()=>{const z=grid.camera.snapshot().scale*48;return {width:z,height:z}},
   target:p=>{const r=grid.main.getBoundingClientRect(),x=p.x-r.left,y=p.y-r.top;if(x<0||y<0||x>=r.width||y>=r.height)return null;const q=grid.camera.screenToWorld(x,y);return {x:Math.floor(q.x/48),y:Math.floor(q.y/48)}},
   targets:()=>targets,validate:(t,p)=>!!p&&legalTarget(t.id,p.x,p.y),
   preview:(t,p)=>{if(p&&selected===t.id)grid.placement.move(p.x,p.y)},
   reveal:p=>{grid.camera.focus((p.x+.5)*48,(p.y+.5)*48);grid.zoomBy(1);grid.placement.move(p.x,p.y)},
   commit:(t,p)=>{grid.placement.move(p.x,p.y);return grid.placement.confirm()},
   autoPan:(t,p,dt)=>{const r=grid.main.getBoundingClientRect();if(p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom){const v=BoardDrag.edge(p,r);if(v.x||v.y){grid.camera.pan(-v.x*dt,-v.y*dt);grid.zoomBy(1);}}},
-  end:()=>{if(!dead)updateStatus()}
+  end:(t,res)=>{if(dead)return;if(!res.ok&&selected===t.id){selected=null;targets=[];targetKeys.clear();grid.placement.cancel();token.setSelection([]);}updateStatus()}
  });
  function renderHand(){
   const ids=s.hands[idx()]||[];
@@ -301,6 +303,7 @@ function mount(container,ctx){
  }
  function undo(){
   if(!human())return;
+  drag?.cancel();
   if(exchange){exchangeIds.clear();renderHand();updateStatus();return}
   if(selected!==null){selected=null;targets=[];targetKeys.clear();grid.placement.cancel();token.setSelection([])}
   else if(draft.length)draft.pop();
@@ -308,7 +311,7 @@ function mount(container,ctx){
  }
  function toggleExchange(){
   if(!human()||draft.length||!s.turn||!s.bag.length)return;
-  exchange=!exchange;exchangeIds.clear();selected=null;targets=[];targetKeys.clear();grid.placement.cancel();renderHand();updateStatus();
+  drag?.cancel();exchange=!exchange;exchangeIds.clear();selected=null;targets=[];targetKeys.clear();grid.placement.cancel();renderHand();updateStatus();
  }
  function commitTurn(){
   if(!human())return;
