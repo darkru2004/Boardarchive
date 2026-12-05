@@ -1,6 +1,9 @@
 # OPERATION RESET & BOARD ARCHIVE SDK 1.0
 Updated 2026-12-04. This is the integrated master plan, not a release certificate.
 
+## Current integration standard (2026-12-05)
+The current nine-stage integration track uses [SDK-1.0-DEVELOPMENT.md](SDK-1.0-DEVELOPMENT.md) as its stage 7 entry point and [SDK-NEW-GAME-CHECKLIST.md](SDK-NEW-GAME-CHECKLIST.md) for intake. The historical 15-stage roadmap and checkpoints below remain history, not a replacement for the current game-specific layout, numeric, FX/SFX, dialogue, performance and multiplayer contracts. New game intake is controlled by the integration lead and user's approval, not by historical stage numbers alone.
+
 ## Authority and safety
 - Single integration lead for cleanup and SDK. Specialist rooms build and verify independently; no main modifications/merge without integration review.
 - Preserve PR #42, permanent IDs, existing game rules, save data, and installed user art. SEALED completed cases remain unchanged. No new game intake until stage 15; already-running projects are kept isolated.
