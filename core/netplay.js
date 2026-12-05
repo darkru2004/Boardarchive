@@ -39,7 +39,7 @@ function emitter() {
 
 // 방장 세션. guests: [{ seat, link }] (손님마다 연결 하나), viewFor: (state, seat) => 보이는 상태
 // players: 손님에게 알려 줄 자리 정보(이름·색·머리글자), compat: 내 호환 정보
-export function makeNetHost({ guests, viewFor, players, compat, options = null, familyMatch = null }) {
+export function makeNetHost({ guests, viewFor, players, compat, options = null, familyMatch = null, rematch = false, round = 0 }) {
   if (!Array.isArray(guests) || !guests.length || guests.length > 3) throw Error('손님은 1~3명까지예요.');
   if (guests.some(g => !Number.isInteger(g.seat) || g.seat < 0 || !g.link) || new Set(guests.map(g => g.seat)).size !== guests.length || new Set(guests.map(g => g.link)).size !== guests.length) throw Error('손님 좌석 또는 연결이 중복되었어요.');
   if (typeof viewFor !== 'function') throw Error('이 게임은 Wi-Fi 대전을 지원하지 않아요(viewFor 없음)');
@@ -47,35 +47,44 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null, 
   ev.handlers = { move: new Set() };
   let rev = 0, last = null, active = true, ended = null, familyEnd=null;
   const match=validateFamilyMatch(familyMatch),assisted=new Set();
+  const readySeats=new Set();let hostReady=false;
+  const hello=compat&&rematch?{...compat,rematchVersion:1}:compat;
+  const packet=p=>round?{...(p||{}),round}:p;
+  const inRound=p=>round?p?.round===round:p?.round==null||p.round===0;
+  const status=()=>{const live=[...seats].filter(([,g])=>!g.lost&&g.link.ready);return {round,supported:!!rematch&&live.length>0&&live.every(([,g])=>g.ok&&g.rematch),hostReady,seats:live.map(([seat])=>({seat,ready:readySeats.has(seat)}))};};
+  function updateRematch(){if(!active||!ended||!rematch)return;const state=status();for(const g of seats.values())if(g.ok&&!g.lost&&g.rematch)send(g,'rematch-status',state);ev.emit('rematch',state);}
   const pub = (players || []).map(p => ({ seat: p.seat, name: String(p.name || ''), color: p.color || null, initial: p.initial || null, remote: !!p.remote, characterId: p.characterId || null }));
   const original = new Map(pub.map(p=>[p.seat,{...p}]));
   const tokens = new Map(guests.filter(g=>typeof g.resumeToken==='string'&&/^[a-f0-9]{32}$/.test(g.resumeToken)).map(g=>[g.seat,g.resumeToken]));
-  const send = (g, kind, payload) => { if (g.link.ready) { try { g.link.send(kind, payload); return true; } catch (e) { ev.emit('error', e); } } return false; };
+  const send = (g, kind, payload) => { if (g.link.ready) { try { g.link.send(kind, packet(payload)); return true; } catch (e) { ev.emit('error', e); } } return false; };
   const viewOf = seat => clone(viewFor(clone(last), seat));
   const cleanupLink=g=>{for(const f of g.off){try{f()}catch(e){ev.emit('error',e)}}g.off.length=0;try{g.link.close()}catch(e){ev.emit('error',e)}};
   function push(seat) {
     const g = seats.get(seat); if (!g || !g.ok || g.lost) return;
     if (!g.started) { if (!send(g, 'start', { seat, players: pub, options, ...(match?{familyMatch:match}:{}), ...(tokens.has(seat)?{resumeToken:tokens.get(seat)}:{}) })) return; g.started = true; }
     if(last!==null){try{const v=viewOf(seat);if(!okObj(v))throw Error('Invalid seat view');send(g,'view',{rev,view:v});}catch(e){ev.emit('error',e);}}
-    if (ended) send(g, 'end', { result: ended, ...(familyEnd?{familyEnd}:{}) });
+    if (ended) {send(g, 'end', { result: ended, ...(familyEnd?{familyEnd}:{}) });if(rematch&&g.rematch)send(g,'rematch-status',status());}
   }
   function attach(seat, link, deferHello=false) {
-    const g = { link, ok: !compat, lost: false, started: false, off: [], generation:(seats.get(seat)?.generation||0)+1 };
+    const g = { link, ok: !compat, lost: false, started: false, rematch:false, off: [], generation:(seats.get(seat)?.generation||0)+1 };
     seats.set(seat, g);
     g.off.push(link.on('message', m => {
       if (!active || g.lost || seats.get(seat)!==g || !okObj(m)) return;
       const p = m.payload;
+      if(!inRound(p))return;
       if (m.kind === 'hello') {
         if (!compat) return;
-        const c = checkCompat(compat, p); g.ok = c.ok;
-        send(g, 'hello', compat);
+        const c = checkCompat(compat, p); g.ok = c.ok;g.rematch=p?.rematchVersion===1;
+        send(g, 'hello', hello);
         ev.emit('compat', seat, c);
         if (c.ok) push(seat);
+        if(ended)updateRematch();
         return;
       }
       if (!g.ok) return;
       if (m.kind === 'sync') { g.started=false; return push(seat); }
       if (m.kind === 'bye') { lose(seat, 'bye'); return; }
+      if(m.kind==='rematch-ready'){if(rematch&&ended&&g.rematch&&p?.round===round&&typeof p.ready==='boolean'){if(p.ready)readySeats.add(seat);else readySeats.delete(seat);updateRematch();}return;}
       if (m.kind !== 'move' || !g.started || last===null) return;
       if (!okObj(p) || !Number.isSafeInteger(p.rev) || !okObj(p.move) || !sizeOk(p.move, MAX_MOVE)) { send(g, 'reject', { rev }); return push(seat); }
       if (p.rev !== rev || ended) { send(g, 'reject', { rev }); return push(seat); }
@@ -85,16 +94,16 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null, 
     }));
     g.off.push(link.on('status', s => {
       if (!active || g.lost || seats.get(seat)!==g) return;
-      if (s === 'open') { if (compat) send(g, 'hello', compat); else push(seat); }
+      if (s === 'open') { if (compat) send(g, 'hello', hello); else push(seat); }
       else if (s === 'closed' || s === 'failed' || s === 'disconnected' || s === 'error') lose(seat, s);
     }));
-    if (!deferHello && link.ready && compat) send(g, 'hello', compat);
+    if (!deferHello && link.ready && compat) send(g, 'hello', hello);
     return g;
   }
   for(const {seat,link} of guests)attach(seat,link);
   function lose(seat, why) {
     const g = seats.get(seat); if (!g || g.lost) return;
-    g.lost = true;g.generation++; ev.emit('lost', seat, why);cleanupLink(g);
+    g.lost = true;g.generation++; readySeats.delete(seat);ev.emit('lost', seat, why);cleanupLink(g);updateRematch();
   }
   const api = {
     role: 'host',
@@ -107,6 +116,18 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null, 
     get ended() { return ended !== null; },
     get familyEnd() { return familyEnd?clone(familyEnd):null; },
     get active() { return active; },
+    get round(){return round;},
+    get rematchStatus(){return status();},
+    setRematchReady(value=true){if(!active||!ended||!status().supported)return false;hostReady=!!value;updateRematch();return true;},
+    // Transfer only live, consenting links. Old match listeners and moves become inert before notification.
+    commitRematch(){
+      if(!active||!ended)return null;
+      const s=status();if(!s.supported||!s.hostReady||!s.seats.every(x=>x.ready))return null;
+      active=false;const next=[];
+      for(const [seat,g] of seats){for(const f of g.off)try{f()}catch{}g.off.length=0;}
+      for(const {seat} of s.seats){const g=seats.get(seat);if(send(g,'rematch-start',{round,nextRound:round+1}))next.push({seat,link:g.link});else try{g.link.close()}catch{}}
+      last=null;tokens.clear();ev.handlers.move.clear();ev.clear();return next;
+    },
     // Only a lost seat with the original private credential may bind a fresh link.
     reattach(seat,link,token) {
       if(!active||ended||!link?.ready||!seats.get(seat)?.lost||!tokens.has(seat)||tokens.get(seat)!==token||[...seats.values()].some(g=>g.link===link))return false;
@@ -117,7 +138,7 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null, 
       // Runtime owner and game metadata must be restored synchronously before a snapshot is sent.
       ev.emit('restored',seat,clone(p));
       for(const other of seats.values())if(other!==g&&other.ok&&!other.lost&&other.started)send(other,'restored',clone(p));
-      if(compat)send(g,'hello',compat);else push(seat);
+      if(compat)send(g,'hello',hello);else push(seat);
       return true;
     },
     // A restored seat may need current game metadata without invalidating outstanding moves.
@@ -138,7 +159,7 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null, 
     // 손님이 둔 수: fn(seat, move) → 받아들이면 true(게임이 직접 적용하고 publish), 아니면 false(손님에게 reject)
     onMove(fn) { ev.handlers.move.add(fn); return () => ev.handlers.move.delete(fn); },
     note(type, data) { if(!active||ended)return;for (const g of seats.values()) if (g.ok && !g.lost && g.started) send(g, 'note', { type: String(type), data: data ?? null }); },
-    end(result) { if(!active||ended||!okObj(result))return;ended=clone(result);if(match)familyEnd={id:match.id,at:new Date().toISOString(),assistedSeats:[...assisted]};for(const seat of seats.keys())push(seat); },
+    end(result) { if(!active||ended||!okObj(result))return;ended=clone(result);if(match)familyEnd={id:match.id,at:new Date().toISOString(),assistedSeats:[...assisted]};for(const seat of seats.keys())push(seat);updateRematch(); },
     on: ev.on,                                   // 'lost'(seat, why) · 'compat'(seat, check) · 'error'(e)
     close(reason = 'leave') { if (!active) return; active = false; for (const g of seats.values()) { send(g, 'bye', { reason });cleanupLink(g); }last=null;tokens.clear();ev.handlers.move.clear();ev.clear(); }
   };
@@ -146,19 +167,23 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null, 
 }
 
 // 손님 세션. link 하나. 화면 정보가 오면 onView. move(m)로 수를 보낸다.
-export function makeNetGuest({ link, compat }) {
+export function makeNetGuest({ link, compat, rematch = false, round = 0 }) {
   const ev = emitter();
-  let rev = -1, view = null, start = null, active = true, ok = !compat, peer = null, result = null, familyEnd=null, lost = false, answered = false;
-  const send = (kind, payload) => { if (!link.ready) return false; try { link.send(kind, payload); return true; } catch (e) { ev.emit('error', e); return false; } };
+  let rev = -1, view = null, start = null, active = true, ok = !compat, peer = null, result = null, familyEnd=null, lost = false, answered = false, peerRematch=false, rematchState=null, transitioning=false;
+  const hello=compat&&rematch?{...compat,rematchVersion:1}:compat;
+  const inRound=p=>round?p?.round===round:p?.round==null||p.round===0;
+  const packet=p=>round?{...(p||{}),round}:p;
+  const send = (kind, payload) => { if (!link.ready) return false; try { link.send(kind, packet(payload)); return true; } catch (e) { ev.emit('error', e); return false; } };
   const off = [
     link.on('message', m => {
       if (!active||lost||!okObj(m)) return;
       const p = m.payload;
+      if(!inRound(p))return;
       if (m.kind === 'hello') {
         if (!compat) return;
-        peer = checkCompat(compat, p); ok = peer.ok; ev.emit('compat', peer);
+        peer = checkCompat(compat, p); ok = peer.ok;peerRematch=!!rematch&&p?.rematchVersion===1; ev.emit('compat', peer);
         // 방장 화면이 늦게 열려 내 첫 인사를 놓쳤을 수 있다 → 방장 인사를 처음 들으면 한 번 더 인사(방장은 답만 하므로 주고받기가 끝없이 돌지 않음)
-        if (!answered) { answered = true; send('hello', compat); }
+        if (!answered) { answered = true; send('hello', hello); }
         if (ok) send('sync', null);
         return;
       }
@@ -182,15 +207,17 @@ export function makeNetGuest({ link, compat }) {
       else if (m.kind === 'reject') ev.emit('reject');
       else if (m.kind === 'note' && !result && okObj(p) && typeof p.type === 'string') ev.emit('note', p.type, p.data);
       else if (m.kind === 'end' && okObj(p) && okObj(p.result)) { if (!result) { result = clone(p.result);familyEnd=validateFamilyEnd(p.familyEnd,validateFamilyMatch(start?.familyMatch)); ev.emit('end', clone(result)); } }
+      else if(m.kind==='rematch-status'&&peerRematch&&result&&okObj(p)&&p.round===round&&Array.isArray(p.seats)&&typeof p.supported==='boolean'){rematchState=clone(p);ev.emit('rematch',clone(rematchState));}
+      else if(m.kind==='rematch-start'&&peerRematch&&result&&!transitioning&&p?.round===round&&p.nextRound===round+1&&rematchState?.seats.some(x=>x.seat===start?.seat&&x.ready)){transitioning=true;ev.emit('rematch-start',p.nextRound);}
       else if (m.kind === 'bye') { if (!lost) { lost = true; ev.emit('lost', 'bye'); } }
     }),
     link.on('status', s => {
       if (!active||lost) return;
-      if (s === 'open') { if (compat) send('hello', compat); else send('sync', null); }
+      if (s === 'open') { if (compat) send('hello', hello); else send('sync', null); }
       else if ((s === 'closed' || s === 'failed' || s === 'disconnected' || s === 'error') && !lost) { lost = true; ev.emit('lost', s); }
     })
   ];
-  if (link.ready) { if (compat) send('hello', compat); else send('sync', null); }
+  if (link.ready) { if (compat) send('hello', hello); else send('sync', null); }
   return {
     role: 'guest',
     get seat() { return start ? start.seat : null; },
@@ -201,6 +228,11 @@ export function makeNetGuest({ link, compat }) {
     get rev() { return rev; },
     get compat() { return peer; },
     get lost() { return lost; },
+    get round(){return round;},
+    get rematchSupported(){return peerRematch;},
+    get rematchStatus(){return rematchState?clone(rematchState):null;},
+    setRematchReady(value=true){return !!(active&&!lost&&result&&!transitioning&&peerRematch&&rematchState?.supported&&send('rematch-ready',{round,ready:!!value}));},
+    detach(){if(!active||!transitioning)return false;active=false;for(const f of off)try{f()}catch{}ev.clear();return true;},
     move(m) { if (!active || !ok || lost || rev < 0 || result || !okObj(m) || !sizeOk(m, MAX_MOVE)) return false; return send('move', { rev, move: m }); },
     sync() { return active&&!lost&&ok?send('sync', null):false; },
     on: ev.on,                                   // 'start' · 'view'(view, rev) · 'reject' · 'note'(type, data) · 'end'(result) · 'lost'(why) · 'compat'(check)
