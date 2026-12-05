@@ -1,6 +1,6 @@
 // Royale rule primitives; only explicitly selected internal pilot tiles are supported.
 // Physical note identities remain authoritative. No public mode until bank and cross-tile QA.
-export const PILOT_TILES=Object.freeze(['A1','A2','B1','B2','C1','C2','D1','E2','F1','G2']);
+export const PILOT_TILES=Object.freeze(['A1','A2','B1','B2','C1','C2','D1','D2','E2','F1','F2','G2','H1','H2']);
 export const TILE_NAMES=Object.freeze({A1:'Lucky Punch',A2:'Jackpot',B1:'Prime Time',B2:'Fifty Fifty',C1:'High Five',C2:'Bad Luck',D1:'Pay Day',D2:'Power Play',E1:'No Entry',E2:'Knockout',F1:'Block It',F2:'Handicap',G1:'Black Box',G2:'Double Down',H1:'Nice Dice',H2:'My Choice'});
 const sum=a=>a.reduce((v,b)=>v+b.value,0);
 const weight=d=>d.big?2:1;
@@ -38,8 +38,9 @@ function removePiece(s,c,seat,i){const d=c.pieces[seat].splice(i,1)[0];c.counts[
 function firstWinner(counts){const eligible=counts.map((v,i)=>({v,i})).filter(x=>x.v>0&&counts.filter(v=>v===x.v).length===1).sort((a,b)=>b.v-a.v);return eligible[0]?.i??null;}
 export function initTiles(s){
  const n=s.players.length;
- s.tiles=s.specialTiles.map((id,i)=>({id,face:i+1,jackpot:30000,highFiveOwner:null,clusters:[1,1,2,2,3],bar:Array.from({length:n},()=>[]),side:Array.from({length:n},()=>[])}));
- s.bonusAwards=[];s.bankIssues??=[];s.pendingTile=null;s.prePayoutDone=false;
+ s.tiles=s.specialTiles.map((id,i)=>({id,face:i+1,jackpot:30000,highFiveOwner:null,clusters:[1,1,2,2,3],bar:Array.from({length:n},()=>[]),side:Array.from({length:n},()=>[]),powerOwner:null,usedSlots:[],nice:Array(6).fill(null),park:null}));
+ s.bonusAwards=[];s.bankIssues??=[];s.pendingTile=null;s.prePayoutDone=false;s.activationContext=null;
+ const h=s.tiles.find(t=>t.id==='F2');if(h)for(const c of s.casinos){const count=c.face<=3?1:2;for(let j=0;j<count;j++){c.counts[n+1]++;c.pieces[n+1].push({face:c.face,gray:true});}}
 }
 export function activateTile(s,face,seat,before,rng){
  const t=s.tiles.find(x=>x.face===face);if(!t)return;
@@ -57,16 +58,59 @@ export function activateTile(s,face,seat,before,rng){
   const count=s.casinos.filter(x=>x.counts[seat]>0).length;
   s.tileEvent={tile:t.id,face,seat,amount:count*10000};
   if(count<=2)s.chips[seat]+=count;else reward(s,seat,count*10000,t.id);
+ }else if(t.id==='D2'){refreshPower(s,seat);
  }else if(t.id==='E2'){
   for(const d of t.bar[seat])s.remaining[seat][d.big?'big':'own']++;t.bar[seat]=[];
   const targets=s.players.map((_,i)=>i).filter(i=>i!==seat&&t.bar[i].length<2&&(s.remaining[i].own+s.remaining[i].big)>0);
   if(targets.length)choice(s,t,targets[0],'knockout',{actor:seat,targets});
  }else if(t.id==='F1'){
   if(t.clusters.length)choice(s,t,seat,'block');
+ }else if(t.id==='F2'){choice(s,t,seat,'handicap');
  }else if(t.id==='G2'){
   if(c.pieces[seat].length)choice(s,t,seat,'double');
- }
+ }else if(t.id==='H1'){if(s.activationContext?.seat===seat)choice(s,t,seat,'nice');
+ }else if(t.id==='H2'){choice(s,t,seat,'my-choice',{dice:two(rng)});}
+
 }
+
+// Power Play only transfers to the activator when that player is the unique leader.
+// Other effects can remove the current owner's entitlement.
+export function refreshPower(s,activator=null){
+ const t=s.tiles?.find(x=>x.id==='D2');if(!t)return;
+ const c=s.casinos[t.face-1],max=Math.max(...c.counts),leaders=c.counts.flatMap((n,i)=>n===max&&n>0?[i]:[]);
+ const leader=leaders.length===1&&leaders[0]<s.players.length?leaders[0]:null;
+ if(leader===null||t.powerOwner!==leader)t.powerOwner=null;
+ if(leader!==null&&activator===leader)t.powerOwner=leader;
+}
+export function powerMoves(s){
+ const t=s.tiles?.find(x=>x.id==='D2'&&x.powerOwner===s.seat);
+ if(!t)return [];
+ return ['own','big'].filter(kind=>s.remaining[s.seat][kind]>0).flatMap(kind=>s.casinos.map(c=>({type:'power',kind,face:c.face})));
+}
+export function usePower(s,m,rng){
+ const seat=s.seat,c=s.casinos[m.face-1],before=c.counts[seat];
+ s.remaining[seat][m.kind]--;placeExtra(s,seat,m.face,{big:m.kind==='big'});
+ s.activationContext=null;activateTile(s,m.face,seat,before,rng);refreshPower(s);
+}
+function maneuverMoves(s,seat,m){
+ const out=[m('skip')];
+ for(const c of s.casinos){
+  for(const kind of ['own','big'])if(s.remaining[seat][kind]>0)out.push(m('rotate',{target:c.face,kind}));
+  const pieces=c.pieces[seat];for(let i=0;i<pieces.length;i++)if(!pieces[i].extra)out.push(m('retrieve',{target:c.face,index:i}));
+ }
+ return out;
+}
+function niceMoves(s,t,seat,m){
+ const ctx=s.activationContext;if(!ctx||ctx.seat!==seat)return [m('skip')];
+ const out=[m('skip')],seen=new Set();
+ for(const d of ctx.rolled){
+  const kind=d.big?'big':'own',key=d.face+':'+kind;if(seen.has(key))continue;seen.add(key);
+  if(d.face===ctx.face&&ctx.face===t.face){const c=s.casinos[t.face-1];if(c.pieces[seat].some(x=>!x.extra&&!!x.big===!!d.big))out.push(m('nice',{target:d.face,kind,source:'placed'}));}
+  else if(d.face!==ctx.face&&s.remaining[seat][kind]>0)out.push(m('nice',{target:d.face,kind,source:'rolled'}));
+ }
+ return out;
+}
+
 export function tileMoves(s){
  const p=s.pendingTile;if(!p)return [];
  const t=s.tiles.find(x=>x.face===p.face),c=s.casinos[p.face-1],seat=p.seat;
@@ -78,6 +122,12 @@ export function tileMoves(s){
  case 'block':return t.clusters.flatMap((count,i)=>s.casinos.map(x=>m('block',{cluster:i,target:x.face})));
  case 'double':{const dice=c.pieces[seat],own=dice.filter(d=>!d.big).length,big=dice.some(d=>d.big);return Array.from({length:own+1},(_,count)=>[m('double',{count,big:false}),...(big?[m('double',{count,big:true})]:[])]).flat();}
  case 'prime':return [0,1,2,3].map(mask=>m('prime',{mask}));
+ case 'handicap':return [m('skip'),...s.casinos.filter(c=>c.counts[s.players.length+1]>0).flatMap(c=>Array.from({length:9},(_,slot)=>slot).filter(slot=>!t.usedSlots.includes(slot)).map(slot=>m('handicap',{target:c.face,slot})))];
+ case 'maneuver':return maneuverMoves(s,seat,m);
+ case 'nice':return niceMoves(s,t,seat,m);
+ case 'my-choice':return [...new Set(p.dice)].map(value=>m('my-choice',{value}));
+ case 'activate-other':return [m('skip'),...s.tiles.filter(x=>x.id!==t.id).map(x=>m('activate-other',{target:x.face}))];
+ case 'park':return [m('skip'),...['own','big'].filter(kind=>s.remaining[seat][kind]>0).map(kind=>m('park',{kind}))];
  default:throw Error('Unsupported tile step '+p.step);
  }
 }
@@ -106,6 +156,36 @@ export function applyTile(s,m,rng){
   if(m.big)t.side[seat].push(removePiece(s,c,seat,c.pieces[seat].findIndex(d=>d.big)));
   end(s);return;
  }
+ if(p.step==='handicap'){
+  if(m.action==='skip'){end(s);return;}const gray=s.players.length+1,dst=s.casinos[m.target-1];dst.counts[gray]--;dst.pieces[gray].pop();t.usedSlots.push(m.slot);
+  if(m.slot<2){s.chips[seat]++;end(s);}else if(m.slot<5){reward(s,seat,30000,t.id);end(s);}else choice(s,t,seat,'maneuver');return;
+ }
+ if(p.step==='maneuver'){
+  if(m.action==='rotate'){s.remaining[seat][m.kind]--;placeExtra(s,seat,m.target,{big:m.kind==='big'});}
+  if(m.action==='retrieve'){const d=removePiece(s,s.casinos[m.target-1],seat,m.index);s.remaining[seat][d.big?'big':'own']++;}
+  end(s);return;
+ }
+ if(p.step==='nice'){
+  if(m.action==='skip'){end(s);return;}const i=m.target-1,prior=t.nice[i];
+  const d={face:m.target,big:m.kind==='big'};
+  if(m.source==='placed'){const src=s.casinos[t.face-1];removePiece(s,src,seat,src.pieces[seat].findIndex(x=>!x.extra&&!!x.big===d.big));}else s.remaining[seat][m.kind]--;
+  if(prior)placeExtra(s,prior.seat,m.target,prior.die);
+  t.nice[i]={seat,die:d};end(s);return;
+ }
+ if(p.step==='my-choice'){
+  if(m.value===1||m.value===2){s.chips[seat]+=m.value;end(s);}
+  else if(m.value===3){reward(s,seat,30000,t.id);end(s);}
+  else if(m.value===4)choice(s,t,seat,'activate-other');
+  else if(m.value===5)choice(s,t,seat,'maneuver');
+  else choice(s,t,seat,'park');
+  return;
+ }
+ if(p.step==='activate-other'){
+  end(s);if(m.action!=='skip'){const dst=s.casinos[m.target-1];activateTile(s,m.target,seat,dst.counts[seat],rng);}return;
+ }
+ if(p.step==='park'){
+  if(m.action!=='skip'){if(t.park)s.remaining[t.park.seat][t.park.kind]++;s.remaining[seat][m.kind]--;t.park={seat,kind:m.kind};}end(s);return;
+ }
  if(p.step==='prime'){
   p.dice.forEach((face,i)=>{if(m.mask&(1<<i))placeExtra(s,seat,face,{big:false,extra:true});});end(s);return;
  }
@@ -115,9 +195,11 @@ export function beginPayoutTiles(s,rng){
  const t=s.tiles.find(x=>x.id==='B1');if(t){const win=firstWinner(s.casinos[t.face-1].counts);if(win!==null&&win<s.players.length)choice(s,t,win,'prime',{dice:two(rng)});}
 }
 export function settleTiles(s){
+ for(const t of s.tiles.filter(t=>t.id==='C2')){const counts=s.casinos[t.face-1].counts.slice(0,s.players.length),min=Math.min(...counts);counts.forEach((v,i)=>{if(v===min)penalty(s,i,50000,t.id);});}
  for(const t of s.tiles){
   if(t.id==='C1'&&t.highFiveOwner!==null)reward(s,t.highFiveOwner,100000,t.id);
-  if(t.id==='C2'){const counts=s.casinos[t.face-1].counts.slice(0,s.players.length),min=Math.min(...counts);counts.forEach((v,i)=>{if(v===min)penalty(s,i,50000,t.id);});}
+  if(t.id==='H1')t.nice.forEach((slot,i)=>{if(slot){if(i<2)s.chips[slot.seat]+=i+1;else reward(s,slot.seat,(i+1)*10000,t.id);}});
+  if(t.id==='H2'&&t.park)reward(s,t.park.seat,60000,t.id);
   if(t.id==='G2'){const counts=t.side.map(ds=>ds.reduce((n,d)=>n+weight(d),0));const winners=counts.map((v,i)=>({v,i})).filter(x=>x.v>0&&counts.filter(v=>v===x.v).length===1).sort((a,b)=>b.v-a.v);if(winners[0])reward(s,winners[0].i,60000,t.id);if(winners[1])reward(s,winners[1].i,30000,t.id);}
  }
 }
@@ -128,6 +210,11 @@ export function chooseTile(s,traits,rng){
  if(p.step==='knockout')return ms.find(m=>m.kind==='own')??ms[0];
  if(p.step==='double'){const c=s.casinos[p.face-1],max=Math.max(...c.counts.filter((_,i)=>i!==seat));return ms.filter(m=>c.counts[seat]-m.count-(m.big?2:0)>max).sort((a,b)=>(b.count+2*+b.big)-(a.count+2*+a.big))[0]??ms[0];}
  if(p.step==='prime')return ms.find(m=>m.mask===3);
+ if(p.step==='nice')return ms.filter(m=>m.action==='nice').sort((a,b)=>b.target-a.target)[0]??ms[0];
+ if(p.step==='handicap')return ms.find(m=>m.slot>=2&&m.slot<5)??ms.find(m=>m.action==='handicap')??ms[0];
+ if(p.step==='park')return ms.find(m=>m.kind==='own')??ms.find(m=>m.kind==='big')??ms[0];
+ if(p.step==='my-choice')return ms.find(m=>m.value===3)??ms.find(m=>m.value===6)??ms[0];
+ if(p.step==='maneuver')return ms.find(m=>m.action==='rotate')??ms[0];
  if(p.step==='block'){const ranked=ms.map(m=>({m,score:Math.max(...s.casinos[m.target-1].counts.slice(0,s.players.length).filter((_,i)=>i!==seat))-s.casinos[m.target-1].counts[seat]}));return ranked.sort((a,b)=>b.score-a.score)[0].m;}
  return rng.pick(ms);
 }
