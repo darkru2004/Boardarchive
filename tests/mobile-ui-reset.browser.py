@@ -1,0 +1,214 @@
+"""Archive mobile audit: real host, max player count, measured browser geometry.
+No game rule modifications. Reports REVIEW for overflow rather than hiding it."""
+import argparse, json, os, re, sys, traceback
+from pathlib import Path
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from threading import Thread
+from functools import partial
+from playwright.sync_api import sync_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+GROUPS=[
+ ["flip7","uno","splendor","kingdomino","qwixx","nothanks"],
+ ["skyjo","lama","six-nimmt","point-salad","sushigo","exploding-kittens"],
+ ["regicide-inferno","friday","onirim","agentdecker","the-game","project-l"],
+ ["patchwork","azul","orchard","grove","forage","sprawlopolis"],
+ ["qwirkle","flash-point","maquis","mint-delivery","ticket-to-ride"],
+ ["bohnanza","thirteen-clues","embalming-girl","sealed","ohanami"],
+]
+MARKERS={
+ "flip7":".f7-seat","uno":".g-uno .un-hand","splendor":".g-splendor .sp-board",
+ "kingdomino":".kd-game:not([hidden]) .kd-board","qwixx":".qx-own","nothanks":".nt2-table",
+ "skyjo":".sk-me .sk-grid","lama":".lm-table","six-nimmt":".sn-board",
+ "point-salad":".ps-market","sushigo":".sg-me","exploding-kittens":".ek-table",
+ "regicide-inferno":".ri-hand","friday":".fr-main","onirim":".on-board","agentdecker":".ad-line",
+ "the-game":".tg-piles","project-l":".g-project-l #market","patchwork":".pw-me .pw-board",
+ "azul":".az-me .az-board","orchard":".harvest-ui .board svg","grove":".harvest-ui .board svg",
+ "forage":".harvest-ui .board svg","sprawlopolis":".sr-board","qwirkle":".qw-board",
+ "flash-point":".fp-board","maquis":".mq-hot","mint-delivery":"#board svg",
+ "ticket-to-ride":".layout:not([hidden]) .board .bm-main","bohnanza":"#mine .panel[data-seat='0']",
+ "thirteen-clues":".tc-book","embalming-girl":".eg-handpanel","sealed":".sl-play-root .sl-cards","ohanami":".oh-gardens",
+}
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*_): pass
+
+def click_if(page, selector, timeout=1500):
+    el=page.locator(selector).first
+    try:
+        el.wait_for(state="visible",timeout=timeout)
+    except Exception:
+        return False
+    el.click(timeout=6000)
+    return True
+
+def open_game(page,gid,entry,base):
+    page.goto(base+"?fast=1",wait_until="domcontentloaded")
+    page.locator(f".gcard[data-id='{gid}']").click(timeout=15000)
+    n=entry["players"]["max"]
+    if n>1:
+        el=page.locator(f"#setup button[data-n='{n}']")
+        el.wait_for(state="visible",timeout=8000)
+        el.click()
+    setup_seats=page.locator("#setup .seat").count()
+    if n>1 and setup_seats!=n:
+        raise AssertionError(f"requested {n}, setup seats {setup_seats}")
+    page.locator("#btnStart").click(timeout=10000)
+    page.locator("body.playing").wait_for(timeout=15000)
+    if gid=="flip7": page.locator(".g-flip7 [data-mode=base]").click(timeout=12000)
+    elif gid=="kingdomino": page.locator(".kd-start").click(timeout=12000)
+    elif gid=="qwixx": page.locator(".qx-mode-grid button").first.click(timeout=12000)
+    elif gid=="onirim": page.locator("[data-start]").click(timeout=12000)
+    elif gid=="sprawlopolis": click_if(page,"[data-a=begin]",6000)
+    elif gid=="flash-point": page.get_by_role("button",name="출동 시작",exact=True).click(timeout=12000)
+    elif gid=="maquis": page.locator("[data-do=start]").click(timeout=12000)
+    elif gid=="mint-delivery":
+        frame=page.frame_locator('iframe[title="민트 딜리버리"]')
+        frame.locator("#menu button[onclick='start()']").click(timeout=15000)
+        frame.locator(MARKERS[gid]).wait_for(timeout=15000)
+    elif gid=="ticket-to-ride":
+        page.locator("#start").click(timeout=12000)
+        click_if(page,"#keep",15000)
+    elif gid=="thirteen-clues":
+        page.locator("[data-setup]").first.wait_for(timeout=12000)
+        ids=page.locator("[data-setup]").evaluate_all("els=>els.map(e=>Number(e.dataset.setup))")
+        for k in range(3):
+            x=next(x for x in ids if x//10==k)
+            page.locator(f"[data-setup='{x}']").click()
+        page.locator("[data-act=setup]").click()
+    elif gid=="sealed":
+        page.locator(".sl-shelf [data-start]").first.click(timeout=15000)
+    if gid!="mint-delivery":
+        page.locator(MARKERS[gid]).first.wait_for(state="visible",timeout=20000)
+    page.wait_for_timeout(400)
+    page.evaluate("window.scrollTo(0,0)")
+    return n
+
+METRIC=r"""() => {
+ const d=document.documentElement,b=document.body,v=window.visualViewport;
+ const w=d.clientWidth,h=d.clientHeight;
+ const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom,right:r.right}};
+ const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
+ const menu=document.querySelector('.archive-play-menu');
+ const scopes=[document];
+ for(const el of document.querySelectorAll('*'))if(el.shadowRoot)scopes.push(el.shadowRoot);
+ const bad=[],local=[],titles=[],speech=[];
+ for(const scope of scopes){
+   for(const e of scope.querySelectorAll('button,input,select,summary,[role=button]')){
+     if(!visible(e)||e.closest('[hidden]'))continue;
+     const r=rect(e);
+     const label=(e.getAttribute('aria-label')||e.textContent||e.tagName).trim().slice(0,50);
+     // Horizontal clipping outside a local scroll container is a defect candidate.
+     const clipped=r.x< -2||r.right>w+2;
+     if(clipped){
+       let p=e.parentElement,inside=false;while(p){const s=getComputedStyle(p);if(/auto|scroll/.test(s.overflowX)){inside=true;break}p=p.parentElement;}
+       if(!inside&&bad.length<15)bad.push({label,x:Math.round(r.x),right:Math.round(r.right)});
+     }
+   }
+   for(const e of scope.querySelectorAll('[data-ui-role="bubble-speech"],.eg-bubble-slot,.f7-floating-speech')){
+     if(!visible(e))continue;
+     const cs=getComputedStyle(e),r=rect(e);
+     speech.push({class:e.className,position:cs.position,height:Math.round(r.h),parentPosition:getComputedStyle(e.parentElement).position,text:e.textContent.slice(0,70)});
+   }
+   for(const e of scope.querySelectorAll('.gamebar>.brand,.nt2-kicker,.sk-title,.lm-brand,.ps-top>b:first-child,.sg-brand,.az-brand,.tc-title,.fp-brand,.mq-logo,header>h1')){
+     if(visible(e))titles.push(e.textContent.trim().slice(0,70));
+   }
+   for(const e of scope.querySelectorAll('*')){
+     if(local.length>=25)break;
+     if(!visible(e))continue;
+     const s=getComputedStyle(e);
+     if((/auto|scroll/.test(s.overflowY)&&e.scrollHeight>e.clientHeight+4)||(/auto|scroll/.test(s.overflowX)&&e.scrollWidth>e.clientWidth+4)){
+       local.push({class:String(e.className).slice(0,80),x:e.scrollWidth-e.clientWidth,y:e.scrollHeight-e.clientHeight});
+     }
+   }
+ }
+ return {width:w,height:h,visualWidth:v?.width,visualHeight:v?.height,docWidth:Math.max(d.scrollWidth,b.scrollWidth),docHeight:Math.max(d.scrollHeight,b.scrollHeight),scrollX:Math.max(d.scrollWidth,b.scrollWidth)-w,scrollY:Math.max(d.scrollHeight,b.scrollHeight)-h,menu:!!menu&&visible(menu),gamebar:[...document.querySelectorAll('.gamebar')].some(visible),bad,titles,speech,local};
+}"""
+
+def fullscreen(page):
+    trigger=page.locator(".archive-play-menu .gm")
+    if not trigger.is_visible(): return {"status":"NOT_VISIBLE"}
+    trigger.click()
+    button=page.locator(".archive-play-menu .gp button").filter(has_text=re.compile("전체화면")).first
+    if not button.count(): return {"status":"MISSING"}
+    if not button.is_enabled():
+        trigger.click()
+        return {"status":"UNSUPPORTED"}
+    button.click()
+    try:
+        page.wait_for_function("!!document.fullscreenElement",timeout=3500)
+    except Exception:
+        return {"status":"ENTER_FAILED"}
+    target=page.evaluate("document.fullscreenElement===document.documentElement")
+    trigger.click()
+    exit_btn=page.locator(".archive-play-menu .gp button").filter(has_text="전체화면 종료").first
+    exit_btn.click()
+    page.wait_for_function("!document.fullscreenElement",timeout=3500)
+    return {"status":"PASS" if target else "WRONG_TARGET"}
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--shard",type=int,choices=range(len(GROUPS)),required=True)
+    ap.add_argument("--viewport",required=True)
+    ap.add_argument("--out",required=True)
+    args=ap.parse_args()
+    width,height=map(int,args.viewport.split("x"))
+    portrait=height>width
+    out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
+    registry={g["id"]:g for g in json.loads((ROOT/"games/index.json").read_text(encoding="utf8"))["games"] if not g.get("retired")}
+    planned=[g for group in GROUPS for g in group]
+    assert len(set(planned))==len(planned) and set(planned)==set(registry), "active registry changed: update audit groups"
+    srv=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT)))
+    Thread(target=srv.serve_forever,daemon=True).start()
+    base=f"http://127.0.0.1:{srv.server_port}/"
+    results=[]
+    try:
+        with sync_playwright() as p:
+            browser=p.chromium.launch(headless=True,args=["--no-sandbox"])
+            for gid in GROUPS[args.shard]:
+                context=browser.new_context(viewport={"width":width,"height":height},has_touch=portrait,is_mobile=portrait,device_scale_factor=1)
+                context.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"),lambda r:r.fulfill(status=200,body="",content_type="text/css"))
+                page=context.new_page()
+                errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+                row={"game":gid,"viewport":args.viewport,"players":registry[gid]["players"]["max"],"status":"FAIL","issues":[]}
+                try:
+                    open_game(page,gid,registry[gid],base)
+                    data=page.evaluate(METRIC)
+                    row["geometry"]=data
+                    if gid=="mint-delivery":
+                        f=page.frame_locator('iframe[title="민트 딜리버리"]')
+                        row["iframe"]=f.locator("html").evaluate("(e)=>({width:e.clientWidth,height:e.clientHeight,scrollX:e.scrollWidth-e.clientWidth,scrollY:e.scrollHeight-e.clientHeight})")
+                    if portrait:
+                        if not data["menu"]:row["issues"].append("menu missing")
+                        if data["gamebar"]:row["issues"].append("gamebar visible")
+                        if data["scrollX"]>3 or data["bad"]:row["issues"].append("horizontal overflow")
+                        if data["scrollY"]>3:row["issues"].append("document vertical overflow")
+                        if row.get("iframe",{}).get("scrollY",0)>3:row["issues"].append("iframe vertical overflow")
+                        if data["titles"]:row["issues"].append("visible title candidate")
+                        row["fullscreen"]=fullscreen(page)
+                        if row["fullscreen"]["status"]!="PASS":row["issues"].append("fullscreen "+row["fullscreen"]["status"])
+                    if errors:row["issues"].append("page error")
+                    row["status"]="FAIL" if errors else "REVIEW" if row["issues"] else "PASS"
+                except Exception as e:
+                    row["issues"].append(str(e)[:600])
+                    row["exception"]=traceback.format_exc(limit=3)
+                finally:
+                    row["pageErrors"]=errors
+                    try:page.screenshot(path=str(out/(gid+".png")),timeout=8000)
+                    except Exception as e:row["screenshotError"]=str(e)[:180]
+                    results.append(row)
+                    print(json.dumps(row,ensure_ascii=False),flush=True)
+                    (out/"report.json").write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding="utf8")
+                    context.close()
+            browser.close()
+    finally:srv.shutdown()
+    summary=os.getenv("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary,"a",encoding="utf8") as f:
+            f.write(f"## {args.viewport}, shard {args.shard}\n\n| Game | Players | Status | Page overflow X/Y | Issues |\n|---|---:|---|---|---|\n")
+            for r in results:
+                m=r.get("geometry",{})
+                issue="; ".join(r["issues"]).replace("|","/").replace("\n"," ")[:240]
+                f.write(f"| {r['game']} | {r['players']} | {r['status']} | {m.get('scrollX','?')}/{m.get('scrollY','?')} | {issue} |\n")
+    # REVIEW is deliberately non-green. Device / visual inspection still required.
+    return int(any(r["status"]!="PASS" for r in results))
+if __name__=="__main__":sys.exit(main())
