@@ -1,5 +1,17 @@
-# BOARD INTERACTION ENGINE v0.5 — SDK intake
+# BOARD INTERACTION ENGINE — 지도·격자·드래그·슬라이딩
 2026-12-04. Source-only common modules + two first game adapters. The existing network topology engine is independent; no rule, AI, save schema, asset ID or multiplayer protocol changes are intended.
+
+## v0.6 — drag expansion (same Board Interaction / 지도 category)
+2026-12-06. Base main e347696f03601f9e85cf8ed88623467047c7d9a3. This is an additive revision of the existing map/grid/drag/slide SDK, not a new engine category. Keep existing imports and game-specific layouts.
+- Non-auto-pan drags schedule a frame only on pointer motion or initial pickup. Auto-pan adapters retain continuous frames while active; adapters must call refresh/cancel on authoritative state or geometry changes. Drop always revalidates.
+- Optional presentation(data, verdict, session) returns bounded scale, tilt, opacity. Reduced motion suppresses scale/tilt; hit geometry is independent. Optional hitPoint(visualPoint,data,session) returns a finite corrected point; default maintains old touchLift semantics.
+- Optional feedback(type,data,{session,reason?,key?}) is a presentation-only event: pickup, transform, accepted, rejected, cancel. Do not play a second action-confirmation sound when the game already owns that effect. Accepted means adapter accepted, which may be a staged placement (Kingdomino/grid/Draftosaurus), not a finalized turn.
+- Existing transform callback now also works with keyboard dragging, and mount handle.transform('r'|'f') allows a game-owned rotate/flip control. Optional controlSelector exempts only designated controls inside the mounted root from second-pointer cancellation. Game adapter owns button wiring; no globally injected UI. Other second touches cancel normally.
+- mountGrid.bindTray(el,getTile,getAnchor,options?) forwards touchLift, hitPoint, presentation, feedback and controlSelector; grid.transformDrag(key) forwards an active transform. Existing three-argument callers remain compatible. Grid drop stages placement; explicit confirm remains.
+- Group drag uses opaque source payload (IDs/count/cells) and a group ghost; legality stays with each game. No rule, AI, asset IDs, save or network contract changed.
+- Migration order: audit four existing direct mounts (Kingdomino, The Game, Qwirkle, Draftosaurus); then Patchwork, Project L, Sprawlopolis, Orchard/Grove/Forage; then Azul, Labyrinth, Las Vegas, Suzume Jong; then card and map/token candidates. Keep click and keyboard alternatives. SEALED completed case data protected. Skip games whose decisions have no meaningful physical transfer.
+- Gate: deterministic drag harness added to existing tests/board-interaction.test.mjs (25 new assertions passed in JS isolate with mocked DOM/RAF/timers/AbortController); browser, full native CI, real device, network, and fresh precache generation are not yet verified. Draft PR only until these applicable gates pass. No mass migration or release claim.
+
 ## Import
 - `import {BoardSpace} from '../core/board-space.js'`: createCamera, cellAt, transformCells, tileAt, cellBounds, edgeVelocity, bindGestures, createPlacement.
 - `import {BoardDrag} from '../src/board-drag.js'`: mount, hitDOM, nearest, edge, scrollAt, inside. Adapter owns source/target/validate/commit; no game rules inside. Add touch-action:none on draggable sources only. Use scoped styles for ghosts and target states. Destroy on unmount.
