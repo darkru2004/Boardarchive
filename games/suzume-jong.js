@@ -3,12 +3,18 @@ import {botChoose as choose} from './suzume-jong-ai.js';
 import {createTileKit} from '../src/tile-kit.js';
 import {fxPrefs} from '../src/fx.js';
 export * from './suzume-jong-rules.js';
-export const meta={id:'suzume-jong',name:'참새작',version:'0.2.0',players:{min:2,max:5},minutes:30,campaign:null};
+export const meta={id:'suzume-jong',name:'참새작',version:'0.2.1',players:{min:2,max:5},minutes:30,campaign:null};
 export function botChoose(s,traits,rng){
  if(traits?.random)return {move:rng.pick(R.legalMoves(s)),reason:'random'};
  return choose(s,traits??{},rng);
 }
 export const slotFor=id=>{const t=R.typeOf(id);return t===10?19:t===11?20:t+(R.isRed(id)?9:0);};
+// Presentation-only stable scatter. No game RNG or opponent private state.
+export function scatterFor(round,seat,index,id){
+ let h=(Math.imul(round+1,0x9e3779b1)^Math.imul(seat+1,0x85ebca6b)^Math.imul(index+1,0xc2b2ae35)^Math.imul(id+1,0x27d4eb2d))>>>0;
+ h=Math.imul(h^(h>>>16),0x7feb352d)>>>0;h=Math.imul(h^(h>>>15),0x846ca68b)>>>0;h=(h^(h>>>16))>>>0;
+ return {angle:(h&1?1:-1)*(7+((h>>>1)%13)),x:((h>>>8)%17)-8,y:((h>>>17)%19)-9};
+}
 const names=['동','남','서','북','중'];
 const bonusNames={red:'적패',dora:'도라',tanyao:'탕야오',chanta:'챤타','super-red':'대적','chin-yao':'청노두','all-green':'녹일색'};
 const definitions=Array.from({length:20},(_,i)=>{const n=i+1,t=n<=9?n:n<=18?n-9:n===19?10:11;return {id:'face-'+n,label:t<=9?t+'삭'+(n>=10?' 적패':''):t===10?'발':'중',glyph:t<=9?String(t)+(n>=10?'★':''):R.TYPES[t-1],art:'face:'+n};});
@@ -39,7 +45,10 @@ const CSS='\
 .g-suzume-jong .sj-river{display:flex;flex-direction:column;min-height:0;min-width:0;gap:3px;padding:3px;border:1px solid #f5dcad29;border-radius:6px;background:#0e372b77}\
 .g-suzume-jong .sj-river-label{display:flex;justify-content:space-between;align-items:center;gap:4px;white-space:nowrap;font-size:11px;font-weight:700;flex:none;color:#dfd3b4}\
 .g-suzume-jong .sj-river-label span:first-child{overflow:hidden;text-overflow:ellipsis}\
-.g-suzume-jong .sj-river-tiles{display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;--ba-tile-width:clamp(17px,4.6vw,32px)}\
+.g-suzume-jong .sj-river-tiles{position:relative;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;gap:0;padding:3px;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;--ba-tile-width:clamp(17px,4.6vw,32px)}\
+.g-suzume-jong .sj-river-tiles>.ba-tile-v1{margin:calc(var(--ba-tile-width)*.20) calc(var(--ba-tile-width)*.30)}\
+.g-suzume-jong .sj-river-tiles>.ba-tile-v1>.ba-tile-v1__body{transform:translate(-50%,-50%) translate(var(--sj-x,0%),var(--sj-y,0%)) rotate(var(--sj-angle,0deg))!important}\
+.g-suzume-jong .sj-river-tiles>.ba-tile-v1[data-latest=true]{z-index:2}\
 .g-suzume-jong .sj-river-tiles .ba-tile-v1[data-latest=true] .ba-tile-v1__face{outline:2px solid #f9cc68;outline-offset:-2px}\
 .g-suzume-jong .sj-status{font-weight:800;text-align:center;min-height:22px;flex:none;font-size:13px;color:#ffe3a5}\
 .g-suzume-jong .sj-own{flex:none;display:flex;flex-direction:column;gap:3px;padding:4px 3px 1px;min-width:0}\
@@ -103,7 +112,7 @@ export function mount(container,ctx){
  function identity(i,area){const id=el('div','sj-identity'),av=el('span','sj-avatar',nm(i).slice(0,1)),name=el('span','sj-name',nm(i)),scoreWrap=el('span','sj-seat-score'),stick=el('i','sj-stick'),score=el('span','','40');scoreWrap.append(stick,score);id.append(av,name);if(i===H){id.append(scoreWrap);area.append(id);}else{area.append(id,scoreWrap);}try{const a=ctx.avatar?.(i,24);if(a?.nodeType===1)av.replaceChildren(a);}catch{}seats[i]={area,name,score};}
  for(let k=1;k<N;k++){const i=(H+k)%N,p=el('section','sj-player'),hand=el('div','sj-handback');identity(i,p);p.append(hand);people.append(p);anchors['hand-'+i]=hand;}
  identity(H,own);own.append(ownhand,controls);
- for(let k=1;k<=N;k++){const i=(H+k)%N,p=el('section','sj-river'),title=el('div','sj-river-label'),label=el('span','',nm(i)),count=el('span','','0'),tiles=el('div','sj-river-tiles');title.append(label,count);p.append(title,tiles);rivers.append(p);anchors['river-'+i]=tiles;riverLabels[i]=label;riverCounts[i]=count;}
+ for(let k=1;k<=N;k++){const i=(H+k)%N,p=el('section','sj-river'),title=el('div','sj-river-label'),label=el('span','',nm(i)),count=el('span','','0'),tiles=el('div','sj-river-tiles');title.append(label,count);p.append(title,tiles);rivers.append(p);anchors['river-'+i]=tiles;tiles.dataset.sjSeat=String(i);riverLabels[i]=label;riverCounts[i]=count;}
  root.append(head,people,center,own,bubble,modal);
  function addLog(t){logs.push(t);if(logs.length>180)logs.shift();}
  const display=ctx.dialogue?.createDisplay?.({readMs:ctx.readMs,onChange:(seat,line)=>{if(dead)return;if(line){dialogueSeat=seat;bubble.textContent=nm(seat)+' · '+line;bubble.hidden=false;}else if(dialogueSeat===seat){bubble.hidden=true;dialogueSeat=null;}}});
@@ -113,7 +122,20 @@ export function mount(container,ctx){
  const resolveArt=key=>{const [g,n='1']=key.split(':');return (ctx.artAt?.(g)??ctx.art?.(g))?.[Number(n)-1]??null;};
  const bg=resolveArt('bg:1');if(typeof bg==='string'&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(bg))root.style.backgroundImage='linear-gradient(#153d3055,#153d3055),url("'+bg+'")',root.style.backgroundSize='cover';
  const kit=createTileKit(root,{definitions,backArt:'back:1',resolveArt,motion:fxPrefs.motion,onIntent:({tileId,revision})=>{if(!s||dead||modalKind||revision!==s.revision||s.turn!==H||s.phase!=='discard')return;const id=Number(tileId.split(':').at(-1));if(!R.legalMoves(s).includes('discard:'+id))return;selected=selected===id?null:id;sound('ui.tap');render();},onImpact:({kind})=>sound(kind==='draw'?'card.draw':kind==='discard'?'card.slam':kind==='shuffle'?'card.shuffle':kind==='reveal'?'reveal':'tile.place')});
- let resultKit=null;
+ let resultKit=null,dropMotion=null;
+ const stopDrop=()=>{if(dropMotion){const a=dropMotion;dropMotion=null;a.cancel();}};
+ const visibility=()=>{if(doc.hidden)stopDrop();};
+ doc.addEventListener('visibilitychange',visibility);
+ function settleDiscard(event){
+  if(event?.kind!=='discard'||!fxPrefs.motion||doc.hidden||win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){if(!fxPrefs.motion||doc.hidden)stopDrop();return;}
+  // Only a newly public opponent tile needs an arrival animation.
+  // The local hand-to-river move is already animated by Tile Kit.
+  if(event.seat===H)return;
+  const target=[...anchors['river-'+event.seat].children].find(n=>n.dataset.sjId===event.tileId);
+  if(!target?.animate)return;
+  stopDrop();const a=target.animate([{transform:'translateY(-9px) scale(.94)',opacity:.55},{transform:'translateY(2px) scale(1.03)',opacity:1,offset:.72},{transform:'none',opacity:1}],{duration:190,easing:'cubic-bezier(.18,.7,.25,1)'});
+  dropMotion=a;a.onfinish=a.oncancel=()=>{if(dropMotion===a)dropMotion=null;};
+ }
  const token=id=>'r'+s.round+':'+id;
  const front=(id,opts={})=>({id:token(id),face:'front',definitionId:'face-'+slotFor(id),...opts});
  const back=(id,pose='standing')=>({id,face:'back',pose});
@@ -122,6 +144,10 @@ export function mount(container,ctx){
   for(const [i,b] of buttons.entries()){const t=items[i];if(!t)continue;b.dataset.sjId=t.id;
    b.dataset.drawn=String(t.face==='front'&&s?.drawn!==null&&t.id===token(s.drawn)&&parent===ownhand);
    b.dataset.latest=String(t.face==='front'&&lastDiscard!==null&&t.id===token(lastDiscard)&&parent!==ownhand);
+   if(parent.dataset.sjSeat!==undefined&&t.face==='front'){
+    const p=scatterFor(s.round,Number(parent.dataset.sjSeat),i,Number(t.id.split(':').at(-1)));
+    b.style.setProperty('--sj-angle',p.angle+'deg');b.style.setProperty('--sj-x',p.x+'%');b.style.setProperty('--sj-y',p.y+'%');
+   }
    const face=b.querySelector('.ba-tile-v1__face');if(t.face!=='front'||!face)continue;
    const slot=Number(t.definitionId.slice(5)),oldSvg=face.querySelector('.sj-fallback');if(!oldSvg){const f=fallback(doc,slot);const img=face.querySelector('img');face.insertBefore(f,img??null);if(img){const sync=()=>{f.style.visibility=img.isConnected&&img.complete&&img.naturalWidth>0?'hidden':'visible';};img.addEventListener('load',sync,{once:true});img.addEventListener('error',()=>{f.style.visibility='visible';},{once:true});sync();}}
   }
@@ -161,6 +187,7 @@ export function mount(container,ctx){
   let hand=v.hands[H].filter(id=>id!==v.drawn).sort((a,b)=>R.typeOf(a)-R.typeOf(b)||a-b);if(v.drawn!==null&&v.hands[H].includes(v.drawn))hand.push(v.drawn);
   zones.push({id:'own',tiles:hand.map(id=>front(id,{pose:'standing',selectable:!modalKind&&moves.includes('discard:'+id),selected:id===selected}))});
   root.dataset.motion=String(fxPrefs.motion);kit.setMotion(fxPrefs.motion);kit.setView({revision:v.revision,zones},{anchors,event,animate:!!event});for(const z of zones)decorate(anchors[z.id],z.tiles);
+  if(event?.kind==='shuffle')stopDrop();settleDiscard(event);
   controls.replaceChildren();
   if(v.over){status.textContent='대전 종료';controls.append(btn('최종 결과',finish,{primary:true}));return;}
   if(v.phase==='result'){status.textContent='국 정산';showResult();return;}
@@ -182,7 +209,7 @@ export function mount(container,ctx){
   R.applyMove(s,move,ctx.rng);
   const eid='sj-'+s.revision;let event=null;
   if(move==='draw'&&s.phase==='discard')event={id:eid,kind:'draw',tileId:seat===H?token(s.drawn):'masked-'+s.round+'-'+seat+'-'+(s.hands[seat].length-1)};
-  if(move.startsWith('discard:')){lastDiscard=Number(move.slice(8));event={id:eid,kind:'discard',tileId:token(lastDiscard)};addLog(nm(seat)+' · '+R.tileLabel(lastDiscard)+' 버림');speak(seat,'discard',eid);}
+  if(move.startsWith('discard:')){lastDiscard=Number(move.slice(8));event={id:eid,kind:'discard',tileId:token(lastDiscard),seat};addLog(nm(seat)+' · '+R.tileLabel(lastDiscard)+' 버림');speak(seat,'discard',eid);}
   if(move==='next'){clearResult();modalKind=null;modal.hidden=true;panel.replaceChildren();lastDiscard=null;if(!s.over){event={id:eid,kind:'shuffle'};addLog('다음 국 · 친 '+nm(s.dealer));}}
   if(s.phase==='result'&&s.last&&resultRound!==s.round){
    const r=s.last;addLog((r.kind==='draw'?'유국':r.kind==='ron'?'론':'쯔모')+' · '+r.wins.map(w=>nm(w.seat)+' +'+w.received).join(', '));
@@ -194,6 +221,6 @@ export function mount(container,ctx){
   render(event);if(s.over){finish();return;}schedule();
  }
  win.addEventListener('resize',fit);win.visualViewport?.addEventListener('resize',fit);fit();showSetup();
- return {destroy(){if(dead)return;dead=true;if(timer!==null)win.clearTimeout(timer);timer=null;display?.dispose();clearResult();kit.destroy();fx?.dispose?.();win.removeEventListener('resize',fit);win.visualViewport?.removeEventListener('resize',fit);root.remove();}};
+ return {destroy(){if(dead)return;dead=true;if(timer!==null)win.clearTimeout(timer);timer=null;stopDrop();doc.removeEventListener('visibilitychange',visibility);display?.dispose();clearResult();kit.destroy();fx?.dispose?.();win.removeEventListener('resize',fit);win.visualViewport?.removeEventListener('resize',fit);root.remove();}};
 }
 export default {meta,newGame:R.newGame,currentSeat:R.currentSeat,isOver:R.isOver,legalMoves:R.legalMoves,applyMove:R.applyMove,botChoose,result:R.result,mount};
