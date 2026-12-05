@@ -1,3 +1,4 @@
+import {localFamilyIdentity,attachFamilyBadges,wireFamilyProfile} from '../core/family-profile.js';
 // 아카이브 화면: 로컬 방 만들기(자리 뽑기 안) · 로컬 참가(홈). 연결은 src/netroom.js, 판 진행은 src/host.js.
 import { h, modal, toast } from './ui.js';
 import {applyUiKit,uiRole} from './ui-kit.js';
@@ -28,6 +29,7 @@ function sheet(app,game,title, sub, onClose) {
 export function openHostRoom(app, entry, count, difficulty, guestCount = 1) {
   if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > maxNetGuests(entry, count)) return toast('이 게임에서 지원하는 로컬 인원을 확인해 주세요.');
   const ctl = new AbortController();
+  const identity=localFamilyIdentity(app.familyProfiles);
   const seats = drawSeats({ characters: app.characters, count, rng: makeRng(), difficulty: difficulty || 'random', gameId: entry.id, guests: guestCount });
   const s = sheet(app,entry.id,'로컬 방 만들기', '방을 준비하고 있어요…', () => stop());
   let closed = false, links = [];
@@ -47,7 +49,7 @@ export function openHostRoom(app, entry, count, difficulty, guestCount = 1) {
       if (closed || links.some(l => !l.ready)) { links.forEach(l => l.close()); if (!closed) throw Error('연결이 끊겼어요.'); return; }
       const mapping = guests.map(g => ({ seat: seats.find(x => x.remote && x.guest === g.slot - 1).seat, link: g.link }));
       closed = true; s.m.close();
-      try { await launchGame(app, entry, seats, entry.mode === 'coop' ? null : difficulty, null, { guests: mapping }); }
+      try { await launchGame(app, entry, attachFamilyBadges(seats,identity,Array.from({length:guestCount},(_,i)=>wireFamilyProfile(guests.find(g=>g.slot===i+1)?.guestHello?.profile))), entry.mode === 'coop' ? null : difficulty, null, { guests: mapping }); }
       catch (e) { links.forEach(l => l.close()); toast(e.message || '게임을 시작하지 못했어요.'); }
     })
     .catch(e => { links.forEach(l => l.close()); if (closed) return; s.msg.textContent = e.message; s.cancel.textContent = '닫기'; });
@@ -69,7 +71,7 @@ export function openJoin(app) {
   go.onclick = async () => {
     if (busy || closed) return; if(!/^\d{6}$/.test(input.value)){s.msg.textContent='6자리 방 번호를 입력하세요.';return;} busy = true; go.disabled = true; slot.disabled = true;input.disabled=true;
     try {
-      const { link, entry, compat } = await joinRoom({ win: window, room: input.value, slot: Number(slot.value), games: app.games, signal: ctl.signal, onStatus: t => { s.msg.textContent = t; } });
+      const { link, entry, compat } = await joinRoom({ win: window, room: input.value, slot: Number(slot.value), games: app.games, profile:localFamilyIdentity(app.familyProfiles), signal: ctl.signal, onStatus: t => { s.msg.textContent = t; } });
       s.msg.textContent = '다른 손님과 방장 화면을 기다리는 중…';
       const session = makeNetGuest({ link, compat });
       await new Promise((resolve, reject) => {

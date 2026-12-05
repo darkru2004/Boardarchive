@@ -123,7 +123,7 @@ export function mount(container,ctx){
    b.dataset.drawn=String(t.face==='front'&&s?.drawn!==null&&t.id===token(s.drawn)&&parent===ownhand);
    b.dataset.latest=String(t.face==='front'&&lastDiscard!==null&&t.id===token(lastDiscard)&&parent!==ownhand);
    const face=b.querySelector('.ba-tile-v1__face');if(t.face!=='front'||!face)continue;
-   const slot=Number(t.definitionId.slice(5)),oldSvg=face.querySelector('.sj-fallback');if(!oldSvg){const f=fallback(doc,slot);const img=face.querySelector('img');face.insertBefore(f,img??null);}
+   const slot=Number(t.definitionId.slice(5)),oldSvg=face.querySelector('.sj-fallback');if(!oldSvg){const f=fallback(doc,slot);const img=face.querySelector('img');face.insertBefore(f,img??null);if(img){const sync=()=>{f.style.visibility=img.isConnected&&img.complete&&img.naturalWidth>0?'hidden':'visible';};img.addEventListener('load',sync,{once:true});img.addEventListener('error',()=>{f.style.visibility='visible';},{once:true});sync();}}
   }
  }
  function fit(){if(dead)return;const top=Math.max(0,root.getBoundingClientRect().top),h=Math.max(240,(win.visualViewport?.height??win.innerHeight)-top);root.style.setProperty('--sj-height',Math.floor(h)+'px');}

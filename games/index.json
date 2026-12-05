@@ -6100,7 +6100,7 @@
       "id": "ohanami",
       "file": "ohanami.js",
       "name": "오하나미",
-      "version": "0.2.5",
+      "version": "0.2.6",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -6629,6 +6629,83 @@
             "label": "가로 배경",
             "w": 1536,
             "h": 1024,
+            "max": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "las-vegas",
+      "file": "las-vegas.js",
+      "name": "라스베가스",
+      "version": "0.2.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 5
+      },
+      "minutes": 30,
+      "desc": "주사위를 카지노에 배치하고 동률을 피하며 지폐를 획득하는 게임. 클래식과 로얄 모드.",
+      "theme": {
+        "accent": "#d9b25a",
+        "table": "#1f4d3a",
+        "table2": "#102a23",
+        "glyph": "⚅"
+      },
+      "wide": true,
+      "immersive": true,
+      "dialoguePack": true,
+      "art": {
+        "groups": [
+          {
+            "id": "casino",
+            "label": "카지노 6곳 배경",
+            "w": 800,
+            "h": 600,
+            "max": 6,
+            "hint": "1~6번 카지노 순서 고정, 카지노 번호·금액은 코드 합성"
+          },
+          {
+            "id": "bill-frame",
+            "label": "지폐 앞면 프레임",
+            "w": 880,
+            "h": 400,
+            "max": 10,
+            "hint": "$10,000~$100,000 순서 고정, 액면가는 코드 합성"
+          },
+          {
+            "id": "bill-back",
+            "label": "지폐 뒷면",
+            "w": 880,
+            "h": 400,
+            "max": 1
+          },
+          {
+            "id": "dice-tray",
+            "label": "주사위 트레이",
+            "w": 1024,
+            "h": 256,
+            "max": 1
+          },
+          {
+            "id": "bg",
+            "label": "카지노 테이블 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1
+          },
+          {
+            "id": "cover",
+            "label": "아카이브 대문",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "logo",
+            "label": "타이틀 로고",
+            "w": 1536,
+            "h": 512,
             "max": 1
           }
         ]

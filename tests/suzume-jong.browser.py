@@ -14,7 +14,7 @@ try:
    page=b.new_page(viewport={'width':w,'height':h},reduced_motion='reduce')
    errors=[];page.on('pageerror',lambda err:errors.append(str(err)))
    page.goto(url+'/docs/SUZUME-JONG-DEVELOPMENT.md')
-   page.evaluate("""async ({n})=>{
+   page.evaluate("""async ({n,installed})=>{
      document.body.replaceChildren();document.body.style.margin='0';
      const {default:mod}=await import('/games/suzume-jong.js');
      const {makeRng}=await import('/core/rng.js');
@@ -25,10 +25,13 @@ try:
      const dialogue=makeDialogue({gameId:mod.meta.id,players,lookup:id=>roster.find(c=>c.id===id),pack,random:()=>0,now:()=>performance.now()});
      window.events=[];window.finished=null;
      const fx={sfx:id=>events.push(['sfx',id]),play:(id,o)=>{events.push(['fx',id,o.eventId]);return Promise.resolve(true)},dispose(){}};
-     window.handle=mod.mount(document.body,{players,rng:makeRng(82+n),delay:()=>5,readMs:()=>5,dialogue,fx:{scope:()=>fx},finish:r=>{window.finished=r;},artAt:()=>[]});
-   }""",{'n':n})
+     window.handle=mod.mount(document.body,{players,rng:makeRng(82+n),delay:()=>5,readMs:()=>5,dialogue,fx:{scope:()=>fx},finish:r=>{window.finished=r;},artAt:group=>{if(!installed)return [];const canvas=document.createElement('canvas');canvas.width=16;canvas.height=16;const p=canvas.getContext('2d');p.fillStyle='#a52c2c';p.fillRect(3,3,10,10);const art=canvas.toDataURL();return group==='face'?Array(20).fill(art):[art];}});
+   }""",{'n':n,'installed':w>1000})
    page.get_by_role('button',name='빠른 대전 · 친 1바퀴').click()
    page.wait_for_selector('.sj-ownhand .ba-tile-v1')
+   if w>1000:
+    page.wait_for_function("""()=>[...document.querySelectorAll('.sj-ownhand .ba-tile-v1__face')].every(f=>f.querySelector('img')?.naturalWidth>0&&getComputedStyle(f.querySelector('.sj-fallback')).visibility==='hidden')""")
+    print('SUZUME_INSTALLED_ALPHA PASS')
    # Forced pass is intentionally automatic and must not expose an unstable clickable control.
    page.evaluate("""()=>{const r=document.querySelector('.g-suzume-jong'),b=r.getBoundingClientRect();if(b.right>innerWidth+1||b.bottom>innerHeight+1||r.scrollWidth>r.clientWidth+1||r.scrollHeight>r.clientHeight+1)throw Error('root overflow');const hidden=[...r.querySelectorAll('.sj-handback .ba-tile-v1')];if(hidden.length<5||hidden.some(x=>x.textContent.trim()||x.getAttribute('aria-label')!=='비공개 패'||!x.disabled))throw Error('hidden leak');const tile=r.querySelector('.sj-ownhand .ba-tile-v1');if(tile.getBoundingClientRect().width<36||!tile.querySelector('.sj-fallback'))throw Error('tile size/fallback');}""")
    for step in range(3000):

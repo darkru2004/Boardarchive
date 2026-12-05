@@ -1,3 +1,4 @@
+import {validateFamilyMatch,validateFamilyEnd} from './family-ledger.js';
 // 정식 게임 Wi-Fi 대전 — 게임과 무관한 공통 엔진 (화면 없음 → Node 테스트 가능).
 // 연결(link)은 core/multiplayer.js의 LanLink 또는 같은 모양(on/send/ready/close)의 시험용 연결.
 //
@@ -38,13 +39,14 @@ function emitter() {
 
 // 방장 세션. guests: [{ seat, link }] (손님마다 연결 하나), viewFor: (state, seat) => 보이는 상태
 // players: 손님에게 알려 줄 자리 정보(이름·색·머리글자), compat: 내 호환 정보
-export function makeNetHost({ guests, viewFor, players, compat, options = null }) {
+export function makeNetHost({ guests, viewFor, players, compat, options = null, familyMatch = null }) {
   if (!Array.isArray(guests) || !guests.length || guests.length > 3) throw Error('손님은 1~3명까지예요.');
   if (guests.some(g => !Number.isInteger(g.seat) || g.seat < 0 || !g.link) || new Set(guests.map(g => g.seat)).size !== guests.length || new Set(guests.map(g => g.link)).size !== guests.length) throw Error('손님 좌석 또는 연결이 중복되었어요.');
   if (typeof viewFor !== 'function') throw Error('이 게임은 Wi-Fi 대전을 지원하지 않아요(viewFor 없음)');
   const ev = emitter(), seats = new Map();   // seat → {link, ok, lost, off[]}
   ev.handlers = { move: new Set() };
-  let rev = 0, last = null, active = true, ended = null;
+  let rev = 0, last = null, active = true, ended = null, familyEnd=null;
+  const match=validateFamilyMatch(familyMatch),assisted=new Set();
   const pub = (players || []).map(p => ({ seat: p.seat, name: String(p.name || ''), color: p.color || null, initial: p.initial || null, remote: !!p.remote, characterId: p.characterId || null }));
   const original = new Map(pub.map(p=>[p.seat,{...p}]));
   const tokens = new Map(guests.filter(g=>typeof g.resumeToken==='string'&&/^[a-f0-9]{32}$/.test(g.resumeToken)).map(g=>[g.seat,g.resumeToken]));
@@ -53,9 +55,9 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
   const cleanupLink=g=>{for(const f of g.off){try{f()}catch(e){ev.emit('error',e)}}g.off.length=0;try{g.link.close()}catch(e){ev.emit('error',e)}};
   function push(seat) {
     const g = seats.get(seat); if (!g || !g.ok || g.lost) return;
-    if (!g.started) { if (!send(g, 'start', { seat, players: pub, options, ...(tokens.has(seat)?{resumeToken:tokens.get(seat)}:{}) })) return; g.started = true; }
+    if (!g.started) { if (!send(g, 'start', { seat, players: pub, options, ...(match?{familyMatch:match}:{}), ...(tokens.has(seat)?{resumeToken:tokens.get(seat)}:{}) })) return; g.started = true; }
     if(last!==null){try{const v=viewOf(seat);if(!okObj(v))throw Error('Invalid seat view');send(g,'view',{rev,view:v});}catch(e){ev.emit('error',e);}}
-    if (ended) send(g, 'end', { result: ended });
+    if (ended) send(g, 'end', { result: ended, ...(familyEnd?{familyEnd}:{}) });
   }
   function attach(seat, link, deferHello=false) {
     const g = { link, ok: !compat, lost: false, started: false, off: [], generation:(seats.get(seat)?.generation||0)+1 };
@@ -103,6 +105,7 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
     connected: seat => { const g = seats.get(seat); return !!g && g.ok && !g.lost && g.link.ready; },
     get rev() { return rev; },
     get ended() { return ended !== null; },
+    get familyEnd() { return familyEnd?clone(familyEnd):null; },
     get active() { return active; },
     // Only a lost seat with the original private credential may bind a fresh link.
     reattach(seat,link,token) {
@@ -125,6 +128,7 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
     takeover(info) {
       if (!active || ended || !okObj(info) || !seats.get(info.seat)?.lost) return false;
       const p=pub.find(x=>x.seat===info.seat); if (!p || p.takeover) return false;
+      assisted.add(info.seat);
       Object.assign(p,{name:String(info.name||'대타 AI').slice(0,40),characterId:typeof info.characterId==='string'?info.characterId:null,color:info.color||null,initial:info.initial||'AI',remote:false,takeover:true,originalName:String(info.originalName||p.name).slice(0,12)});
       for(const g of seats.values())if(g.ok&&!g.lost&&g.started)send(g,'takeover',clone(p));
       return true;
@@ -134,7 +138,7 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
     // 손님이 둔 수: fn(seat, move) → 받아들이면 true(게임이 직접 적용하고 publish), 아니면 false(손님에게 reject)
     onMove(fn) { ev.handlers.move.add(fn); return () => ev.handlers.move.delete(fn); },
     note(type, data) { if(!active||ended)return;for (const g of seats.values()) if (g.ok && !g.lost && g.started) send(g, 'note', { type: String(type), data: data ?? null }); },
-    end(result) { if(!active||ended||!okObj(result))return;ended=clone(result);for(const seat of seats.keys())push(seat); },
+    end(result) { if(!active||ended||!okObj(result))return;ended=clone(result);if(match)familyEnd={id:match.id,at:new Date().toISOString(),assistedSeats:[...assisted]};for(const seat of seats.keys())push(seat); },
     on: ev.on,                                   // 'lost'(seat, why) · 'compat'(seat, check) · 'error'(e)
     close(reason = 'leave') { if (!active) return; active = false; for (const g of seats.values()) { send(g, 'bye', { reason });cleanupLink(g); }last=null;tokens.clear();ev.handlers.move.clear();ev.clear(); }
   };
@@ -144,7 +148,7 @@ export function makeNetHost({ guests, viewFor, players, compat, options = null }
 // 손님 세션. link 하나. 화면 정보가 오면 onView. move(m)로 수를 보낸다.
 export function makeNetGuest({ link, compat }) {
   const ev = emitter();
-  let rev = -1, view = null, start = null, active = true, ok = !compat, peer = null, result = null, lost = false, answered = false;
+  let rev = -1, view = null, start = null, active = true, ok = !compat, peer = null, result = null, familyEnd=null, lost = false, answered = false;
   const send = (kind, payload) => { if (!link.ready) return false; try { link.send(kind, payload); return true; } catch (e) { ev.emit('error', e); return false; } };
   const off = [
     link.on('message', m => {
@@ -177,7 +181,7 @@ export function makeNetGuest({ link, compat }) {
       }
       else if (m.kind === 'reject') ev.emit('reject');
       else if (m.kind === 'note' && !result && okObj(p) && typeof p.type === 'string') ev.emit('note', p.type, p.data);
-      else if (m.kind === 'end' && okObj(p) && okObj(p.result)) { if (!result) { result = clone(p.result); ev.emit('end', clone(result)); } }
+      else if (m.kind === 'end' && okObj(p) && okObj(p.result)) { if (!result) { result = clone(p.result);familyEnd=validateFamilyEnd(p.familyEnd,validateFamilyMatch(start?.familyMatch)); ev.emit('end', clone(result)); } }
       else if (m.kind === 'bye') { if (!lost) { lost = true; ev.emit('lost', 'bye'); } }
     }),
     link.on('status', s => {
@@ -191,6 +195,8 @@ export function makeNetGuest({ link, compat }) {
     role: 'guest',
     get seat() { return start ? start.seat : null; },
     get start() { return start ? clone(start) : null; },
+    get result() { return result?clone(result):null; },
+    get familyEnd() { return familyEnd?clone(familyEnd):null; },
     get view() { return view == null ? null : clone(view); },
     get rev() { return rev; },
     get compat() { return peer; },
