@@ -619,6 +619,7 @@ const game = {
       if (guest || s) return;
       try { localStorage.setItem('kd-options', JSON.stringify(opt)); } catch { /* 저장 못 해도 진행 */ }
       s = self.newGame({ players: ctx.players, options: opt, rng });
+      if(host)ctx.rememberRematchOptions?.({duel:!!opt.duel,mk:!!opt.mk,harmony:!!opt.harmony});
       humanSeat = s.humanSeat;
       startScreen();
       if (host) net.publish(s);
@@ -972,6 +973,9 @@ const game = {
     if (guest) {
       if (lost) setupBox.textContent = '방장과 연결이 끊겼어요. 나가기를 눌러 주세요.';
       else receiveView(net.view, net.rev);
+    } else if(host&&ctx.rematchOptions){
+      for(const key of ['duel','mk','harmony'])if(typeof ctx.rematchOptions[key]==='boolean')opt[key]=ctx.rematchOptions[key];
+      start();
     } else {
       drawSetup();
       // 손님 연결의 첫 화면 제한 시간 전에 규칙 선택 대기 상태부터 보낸다.

@@ -35,6 +35,22 @@ export async function run(assert){
   const retry=await resumeOnlineRoom({...opts,credentials:guestRooms[1].credentials});const second=makeNetGuest({link:retry.getPeer(0),compat:null});await tick();assert.deepEqual(back,[3,2]);assert.deepEqual(second.view,{hand:[222]});assert.equal(second.seat,2);
   let moves=[];core.onMove((seat,move)=>{moves.push({seat,move});return true;});assert.ok(second.move({pick:222}));await tick();assert.deepEqual(moves,[{seat:2,move:{pick:222}}]);assert.equal(clients[1].move({pick:22}),false);
   core.close();host.end();await tick();assert.equal(host.ready,false);assert.equal(retry.ready,false);assert.equal(restored.ready,false);assert.equal(guests[0].ready,false);
+  const room=await createOnlineRoom({...opts,game:'uno',capacity:4});
+  const rooms=[];for(let i=0;i<3;i++)rooms.push(await joinOnlineRoom({...opts,game:'uno',code:room.code}));await tick();room.lock([1,2,3]);await tick();
+  const compat={app:'boardarchive',gameId:'uno',version:'1',compatVersion:1,protocolVersion:1};
+  const players=[0,1,2,3].map(seat=>({seat,name:'P'+seat,remote:true}));
+  const newHost=(round,guests)=>makeNetHost({guests,players,compat,rematch:true,round,viewFor:(s,seat)=>({hand:s[seat]})});
+  let game=newHost(0,[1,2,3].map(seat=>({seat,link:room.getPeer(seat)})));
+  let gs=rooms.map(r=>makeNetGuest({link:r.getPeer(0),compat,rematch:true}));
+  const originalCode=room.code,originalLinks=rooms.map(r=>r.getPeer(0)),originalRequests=requests.length;
+  for(let round=0;round<2;round++){
+    game.publish([[0],[10+round],[20+round],[30+round]]);await tick();assert.deepEqual(gs.map(c=>c.view?.hand[0]),[10+round,20+round,30+round]);
+    game.end({summary:'round '+round});await tick();assert.ok(game.setRematchReady());gs.slice(0,2).forEach(c=>assert.ok(c.setRematchReady()));await tick();assert.equal(game.commitRematch(),null);assert.ok(gs[2].setRematchReady());await tick();
+    const fresh=[];gs.forEach((g,i)=>g.on('rematch-start',next=>{assert.ok(g.detach());fresh[i]=makeNetGuest({link:originalLinks[i],compat,round:next,rematch:true});}));
+    const transfer=game.commitRematch();assert.equal(transfer.length,3);await tick();game=newHost(round+1,transfer);gs=fresh;
+    assert.equal(room.code,originalCode);assert.equal(room.locked,true);assert.ok(room.ready&&rooms.every((r,i)=>r.ready&&r.getPeer(0)===originalLinks[i]));assert.equal(requests.length,originalRequests);
+  }
+  game.publish([[0],[11],[22],[33]]);await tick();let accepted=0;game.onMove(()=>{accepted++;return true});originalLinks[0].send('move',{round:1,rev:game.rev,move:{stale:true}});await tick();assert.equal(accepted,0);assert.ok(gs[0].move({fresh:true}));await tick();assert.equal(accepted,1);game.close();room.end();await tick();assert.equal(room.ready,false);
 }
 await run(assert);
 console.log('online client and game session integration PASS');

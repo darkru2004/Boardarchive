@@ -132,7 +132,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     players: players.map(p => ({ seat: p.seat, name: p.human&&!p.profileBadge ? '방장' : p.name, color: p.human&&!p.profileBadge ? REMOTE_COLOR : p.color, initial: p.human&&!p.profileBadge ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
-  let resultSheet=null, rematchStarting=false, recordReady=false;
+  let resultSheet=null, rematchStarting=false, recordReady=false, nextOptions=net?.options||null;
   let instance = null, finished = false, leaving=false, confirmExit = false, numbers=null, numberMotion=null, layoutMenuMount=null, playMenu=null;
   const replacements=netHost?createTakeoverManager({players,seats,characters:app.characters,gameId:entry.id,rng:makeRng()}):null;
   const reconnectJobs=new Map(),reconnectSeen=new Map();
@@ -182,7 +182,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
       const nextSeats=seats.map(s=>{if(!s.remote||live.has(s.seat))return {...s};const ai=players.find(p=>p.seat===s.seat);if(!ai?.characterId)replacements.take(s.seat);if(!ai?.characterId)throw Error('대타 AI를 배정하지 못했어요.');return {seat:s.seat,human:false,remote:false,characterId:ai.characterId};});
       const nextGuests=linked.map(g=>({...reconnectGuests.find(x=>x.seat===g.seat),...g}));
       cleanup(true);
-      await launchGame(app,entry,nextSeats,difficulty,null,{guests:nextGuests,onlineRoom,round:netHost.round+1});
+      await launchGame(app,entry,nextSeats,difficulty,null,{guests:nextGuests,onlineRoom,round:netHost.round+1,options:nextOptions});
     }catch(error){for(const g of linked)try{g.link.close()}catch{}if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close();}cleanup();toast('재대결 시작 실패: '+error.message);app.goHome();}
   }
   netHost?.on('rematch',()=>{void nextMatch();});
@@ -203,6 +203,8 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     fx: makeFx({ fast: app.fast, game: entry.id }),           // 공통 이펙트(움직임·소리·진동). 게임에서 ctx.fx.scope(게임루트)로 사용
     rng: makeRng(),
     avatar: (seat, size) => trackedAvatar(app,players,seat,size),
+    rematchOptions: net?.options||null,
+    rememberRematchOptions: options=>{if(netHost&&!finished&&!leaving)nextOptions=JSON.parse(JSON.stringify(options));},
     net: netHost,                             // Wi-Fi 방장일 때만(core/netplay.js makeNetHost). 혼자 하는 판은 null
     art: group => artList(app, entry.id, group),   // 사용자가 올린 일러스트 주소 배열(없으면 [])
     artAt: group => artSlots(app, entry.id, group),   // 번호 그대로(빈 칸 null): artAt('cards')[n-1] = n번 그림. 100장 넘는 그룹·일부만 넣은 경우용
