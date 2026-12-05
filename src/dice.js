@@ -77,7 +77,7 @@ class DiceCanvas{
    const begin=preparedPlan=>{
     if(this.active!==job||this.disposed)return;
     let w;try{w=new (v4?DiceWorldV4:DiceWorld)(specs,{...config,preparedPlan})}catch(e){fail(e);return}
-    this.world=w;
+    this.world=w;if(v4)this.canvas.dataset.dicePlanner=preparedPlan?'worker':'sync';
     let prev=null,first=null;const drawGate=createFrameGate(this.fps);
     const tick=t=>{
      if(this.active!==job||this.disposed)return;
