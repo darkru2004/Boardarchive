@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict';
+import game from '../games/7-wonders-duel.js';
+import {makeRng} from '../core/rng.js';
+const rng=makeRng(91),s=game.newGame({players:[{seat:0,human:true},{seat:1,human:false}],options:{},rng});
+assert.equal(game.meta.id,'7-wonders-duel');const d=game.botChoose(s,{},rng,{seat:game.currentSeat(s)});assert.deepEqual(game.legalMoves(s).find(a=>JSON.stringify(a)===JSON.stringify(d.move)),d.move);game.applyMove(s,d.move,rng);assert.deepEqual(game.restore(JSON.parse(JSON.stringify(s))),s);

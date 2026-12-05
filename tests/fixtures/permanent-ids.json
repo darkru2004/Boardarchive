@@ -42,7 +42,9 @@
   "las-vegas",
   "suzume-jong",
   "yahtzee",
-  "draftosaurus"
+  "draftosaurus",
+  "7-wonders-duel",
+  "duel-middle-earth"
  ],
  "characters": [
   "rapi",
@@ -1262,6 +1264,8 @@
   "las-vegas": 1,
   "suzume-jong": 1,
   "yahtzee": 1,
-  "draftosaurus": 1
+  "draftosaurus": 1,
+  "7-wonders-duel": 1,
+  "duel-middle-earth": 1
  }
 }

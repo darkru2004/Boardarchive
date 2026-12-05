@@ -6972,6 +6972,48 @@
         ]
       },
       "compatVersion": 1
+    },
+    {
+      "id": "7-wonders-duel",
+      "file": "7-wonders-duel.js",
+      "name": "세븐 원더스 듀얼",
+      "version": "0.8.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 2
+      },
+      "minutes": 30,
+      "desc": "세 시대에 걸쳐 문명을 성장시키고 군사·과학·승점으로 경쟁하는 2인 카드 게임. 기본판 AI 대전.",
+      "theme": {
+        "accent": "#d8ad61",
+        "table": "#473e2d",
+        "table2": "#2c271c",
+        "glyph": "🏛"
+      },
+      "wide": true,
+      "immersive": true
+    },
+    {
+      "id": "duel-middle-earth",
+      "file": "duel-middle-earth.js",
+      "name": "반지의 제왕: 가운데땅의 대결",
+      "version": "0.8.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 2
+      },
+      "minutes": 30,
+      "desc": "원정대와 사우론이 반지·종족 동맹·영토로 경쟁하는 2인 카드 게임. 기본판 AI 대전.",
+      "theme": {
+        "accent": "#c4b775",
+        "table": "#344c38",
+        "table2": "#203226",
+        "glyph": "◉"
+      },
+      "wide": true,
+      "immersive": true
     }
   ],
   "archivedGames": [
