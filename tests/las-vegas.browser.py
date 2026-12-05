@@ -59,6 +59,29 @@ try:
    assert page.locator(".g-las-vegas").count()==0
    page.close()
    print(f"PASS {mode} {n} players {width}x{height}")
+  # Explicit development-only resumed state: hidden Lucky Punch choice.
+  page=browser.new_page(viewport={"width":390,"height":844})
+  page.route("**/__lv_fixture__",lambda route:route.fulfill(status=200,content_type="text/html",body="<!doctype html><html><head></head><body></body></html>"))
+  page.goto(url+"/__lv_fixture__")
+  page.evaluate("""async ()=>{
+    const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');
+    const players=Array.from({length:3},(_,seat)=>({seat,human:seat===0,name:'P'+seat,traits:{skill:5}}));
+    const rng=makeRng(19);const s=M.newGame({players,options:{mode:'royale',specialTiles:['A1','C1','D1']},rng});
+    s.seat=0;s.phase='place';s.rolled=[{face:1,big:false}];M.applyMove(s,{type:'place',face:1},rng);
+    window.lv={saved:null};
+    window.lv.handle=M.mount(document.body,{players,rng,resumeState:s,fast:false,artAt:()=>[],autosave:s=>window.lv.saved=s,finish:()=>{}});
+  }""")
+  page.get_by_role("dialog",name="특수 카지노 선택").wait_for()
+  assert page.locator(".lv-tile-buttons button").count()==3
+  page.get_by_role("button",name="2개 숨기기",exact=True).click()
+  page.wait_for_function("window.lv.saved!==null")
+  assert page.evaluate("window.lv.saved.pendingTile?.secret")==2
+  assert page.locator(".lv-tile-choice").count()==0
+  page.get_by_role("button",name="기록 / 규칙").click()
+  assert "2개 숨기기" not in page.locator(".lv-help").inner_text()
+  page.evaluate("window.lv.handle.destroy()")
+  page.close()
+  print("PASS isolated special-tile choice overlay and hidden choice log")
   browser.close()
 finally:
  srv.shutdown()
