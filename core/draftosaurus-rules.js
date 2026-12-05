@@ -63,7 +63,7 @@ const makeCore=()=>{
  }
  const sig=a=>JSON.stringify([a?.id,a?.area,a?.slot??null,a?.discard??null,a?.hatch?.area??null,a?.hatch?.slot??null,(a?.moves||[]).map(m=>m.id+':'+m.to).sort(),!!a?.pass]);
  function submit(s,p,action,turn=s.turn){
-  if(turn!==s.turn||!action)return false;const a=choices(s,p).find(x=>sig(x)===sig(action));if(!a)return false;s.pending[p]=a;s.revision++;if(s.pending.every(Boolean))resolve(s);return true;
+  if(turn!==s.turn||!action||typeof action!=='object')return false;let key;try{key=sig(action)}catch{return false}const a=choices(s,p).find(x=>sig(x)===key);if(!a)return false;s.pending[p]=a;s.revision++;if(s.pending.every(Boolean))resolve(s);return true;
  }
  function resolve(s){const q=s.phase==='quarantine';s.events=[];
   for(let p=0;p<s.n;p++){const a=s.pending[p],park=s.parks[p];if(a.pass)continue;
