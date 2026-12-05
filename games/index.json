@@ -6771,7 +6771,7 @@
       "id": "yahtzee",
       "file": "yahtzee.js",
       "name": "야추",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "compatVersion": 1,
       "players": {
         "min": 1,
@@ -6805,6 +6805,48 @@
             "label": "아카이브 대문",
             "w": 1000,
             "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "cup-upright",
+            "label": "세워진 가죽 주사위 컵",
+            "w": 768,
+            "h": 768,
+            "max": 1
+          },
+          {
+            "id": "cup-pour",
+            "label": "기울어진 가죽 주사위 컵",
+            "w": 768,
+            "h": 768,
+            "max": 1
+          },
+          {
+            "id": "yahtzee-emblem",
+            "label": "야추 황금 월계관",
+            "w": 768,
+            "h": 768,
+            "max": 1
+          },
+          {
+            "id": "yahtzee-burst",
+            "label": "야추 황금 섬광",
+            "w": 1024,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "tray-felt",
+            "label": "녹색 펠트 질감",
+            "w": 768,
+            "h": 768,
+            "max": 1
+          },
+          {
+            "id": "score-paper",
+            "label": "점수판 종이 질감",
+            "w": 768,
+            "h": 768,
             "max": 1
           }
         ]
