@@ -2,6 +2,9 @@
 // 점수 = 같은 지형으로 이어진 땅의 칸 수 × 그 땅의 왕관 수. 규칙은 이 파일의 엔진이 전담하고, 봇은 합법 수 안에서만 고른다.
 // 지형 그림은 전부 이 파일 안에서 새로 그린 SVG다(원작 그림을 쓰지 않음).
 
+import { BoardSpace } from '../core/board-space.js';
+import { BoardDrag } from '../src/board-drag.js';
+
 // ---------- 타일 마스터 (48장) : [지형A, 왕관A, 지형B, 왕관B] ----------
 // 지형: 1 밀밭 · 2 숲 · 3 호수 · 4 초원 · 5 늪 · 6 광산   (7 = 성)
 // 검수 기준(공식 규칙의 지형 합계): 밀밭 26칸(왕관 5) · 숲 22(6) · 호수 18(6) · 초원 14(1×2, 2×2) · 늪 10(1×2, 2×2) · 광산 6(0·1·2·2·2·3)
@@ -497,7 +500,7 @@ const game = {
       for(let i=0;i<c;i++) out += '<use href="#kd-art-crown" x="' + (4+i*27) + '" y="2" width="27" height="27"/>';
       return out + '</g>';
     };
-    container.innerHTML = `<style>${CSS}${MOBILE_KINGDOMINO_CSS}</style>
+    container.innerHTML = `<style>${CSS}${MOBILE_KINGDOMINO_CSS}${KINGDOMINO_INTERACTION_CSS}</style>
       <div class="g-kd" data-ui-role="panel-screen" style="--acc:${th.accent || '#e3b341'};--tb:${th.table || '#2f5d7c'};--tb2:${th.table2 || '#1a3447'}">
         ${defs}
         <div class="kd-setup" data-ui-role="panel-modal"></div>
@@ -510,7 +513,7 @@ const game = {
           </div>
           <div class="kd-mine" data-ui-role="panel-player">
             <div class="kd-mhead"><span class="kd-self-av" aria-hidden="true"></span><span class="kd-mname">내 왕국</span><span class="kd-mscore" data-ui-role="counter-score"></span><button class="kd-sbtn" data-ui-role="button-secondary" data-a="detail">점수 내역</button></div>
-            <div class="kd-board"></div>
+            <div class="kd-board"><div class="kd-map-view" role="region" aria-label="내 왕국 지도"></div><div class="kd-map-tools" role="group" aria-label="지도 확대 조절"><button type="button" data-map="in" aria-label="지도 확대">+</button><button type="button" data-map="out" aria-label="지도 축소">−</button><button type="button" data-map="reset" aria-label="지도 전체 보기">▣</button></div></div>
           </div>
           <div class="kd-dock" data-ui-role="panel-standard"></div>
           <details class="kd-fold kd-logbox" data-ui-role="panel-log"><summary><span class="kd-sys-icon uik-icon" data-ui-icon="icon-log" aria-hidden="true">≡</span> 진행 기록</summary><div class="kd-log"></div></details>
@@ -532,6 +535,8 @@ const game = {
     if (bgArt) root.style.setProperty('--kd-board-bg', 'url("' + bgArt + '")');
     if (backArt) root.style.setProperty('--kd-back', 'url("' + backArt + '")');
     const oppBox = q('.kd-opps'), prevBox = q('.kd-prev'), nextBox = q('.kd-next'), boardBox = q('.kd-board'), dock = q('.kd-dock'), logBox = q('.kd-log');
+    const mapView = q('.kd-map-view'), mapTools = q('.kd-map-tools');
+    let camera = null, mapFrame = null, mapManual = false, dragMaster = null, dragDir = 0, dragTurn = '';
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text;
       // Visual role only: all original class names, data-action and input handlers are preserved.
       const classes = (cls || '').split(/\s+/);
@@ -696,7 +701,13 @@ const game = {
       } else {
         const done = i < s.step || (i === s.step && s.phase === 'pick');
         if (done) d.classList.add('done');
-        else if (i === s.step) d.classList.add('now');
+        else if (i === s.step) {
+          d.classList.add('now');
+          if (e.seat === humanSeat && !waiting && !lost && !s.over && s.phase === 'place' && myLegal().length) {
+            d.dataset.kdDrag = String(e.id); d.tabIndex = 0;
+            d.setAttribute('role', 'button'); d.setAttribute('aria-label', e.id + '번 타일 끌어 놓기');
+          }
+        }
       }
       return d;
     }
@@ -719,11 +730,131 @@ const game = {
         return card;
       }));
     }
-    function myLegal() { return !waiting && !lost && s.phase === 'place' && !s.over && seatNow(s) === humanSeat ? placements(s.boards[humanSeat], s.size, s.prev[s.step].id) : []; }
+    function myLegal() { return s && !waiting && !lost && s.phase === 'place' && !s.over && seatNow(s) === humanSeat ? placements(s.boards[humanSeat], s.size, s.prev[s.step].id) : []; }
     const cellsOf = m => { const W = 2 * s.size - 1; return [m.y * W + m.x, (m.y + DY[m.d]) * W + m.x + DX[m.d]]; };
 
+    // Keep the existing terrain SVG as the renderer; the shared camera owns its viewBox.
+    function paintCamera() {
+      const svg = mapView.querySelector('.kd-svg');
+      if (!svg || !camera || !mapFrame) return;
+      const a = camera.visible();
+      svg.setAttribute('viewBox', [a.x1 - mapFrame.x0 * 100, a.y1 - mapFrame.y0 * 100,
+        a.x2 - a.x1, a.y2 - a.y1].join(' '));
+    }
+    function updateMap(b, markup) {
+      const v = viewOf(b, true), bounds = {x: v.x0 * 100 - 4, y: v.y0 * 100 - 4,
+        width: v.cols * 100 + 8, height: v.rows * 100 + 8};
+      const w = Math.max(1, mapView.clientWidth), h = Math.max(1, mapView.clientHeight);
+      if (!camera) camera = BoardSpace.createCamera({bounds, viewportWidth:w, viewportHeight:h, padding:4, maxZoom:5});
+      else {
+        const c = camera.snapshot();
+        if (c.viewportWidth !== w || c.viewportHeight !== h) camera.resize(w,h);
+        if (JSON.stringify(c.bounds) !== JSON.stringify(bounds)) camera.setBounds(bounds, {preserveScale:mapManual});
+      }
+      if (!mapManual) camera.reset();
+      mapFrame = v;
+      mapView.innerHTML = markup;
+      mapView.querySelector('.kd-svg').setAttribute('preserveAspectRatio','none');
+      paintCamera();
+    }
+    function changeCamera() { if (!camera) return; mapManual = camera.snapshot().zoom > 1.001; paintCamera(); }
+    const gestures = BoardSpace.bindGestures(mapView, {
+      snapshot:()=>camera.snapshot(), zoomAt:(...args)=>camera.zoomAt(...args), pan:(...args)=>camera.pan(...args)
+    }, {
+      enabled:()=>!!camera && !dragMaster?.active && !dead,
+      onChange:changeCamera,
+      onTap:p=>{
+        if (!camera || !s) return;
+        const W=2*s.size-1, c=BoardSpace.cellAt(camera.screenToWorld(p.x,p.y),{size:100});
+        if (c.x>=0 && c.y>=0 && c.x<W && c.y<W) selectCell(c.y*W+c.x);
+      }
+    });
+    const mapResize = new ResizeObserver(()=>{
+      if (dead || !camera || !mapView.clientWidth || !mapView.clientHeight) return;
+      camera.resize(mapView.clientWidth,mapView.clientHeight);
+      if (!mapManual) camera.reset();
+      paintCamera();
+    });
+    mapResize.observe(mapView);
+    mapTools.onclick = e => {
+      const a=e.target.closest('[data-map]')?.dataset.map;
+      if (!a || !camera || dragMaster?.active) return;
+      if (a==='reset') camera.reset();
+      else camera.zoomAt(camera.snapshot().zoom*(a==='in'?1.4:1/1.4));
+      changeCamera();
+    };
+    function canDrag() { return !dead && !!s && myLegal().length > 0 && ov.hidden; }
+    function dragRevision() { return s ? [s.round,s.step,s.phase,humanSeat,lastRev,waiting,lost,s.over].join('/') : ''; }
+    function exactMove(t, legal=myLegal()) {
+      if (!t) return null;
+      const m=legal.find(m=>m.x===t.x && m.y===t.y && m.d===t.d);
+      if (m) return m;
+      // Identical halves are canonicalized by the native rules to directions 0 and 1.
+      const id=s?.prev?.[s.step]?.id, tile=TILES[id];
+      if (tile && tile[0]===tile[2] && tile[1]===tile[3])
+        return legal.find(m=>m.x===t.x+DX[t.d] && m.y===t.y+DY[t.d] && m.d===(t.d+2)%4) || null;
+      return null;
+    }
+    function clearDragPreview() { mapView.querySelector('.kd-drag-preview')?.remove(); }
+    function dragPreview(data,t,verdict) {
+      clearDragPreview();
+      const svg=mapView.querySelector('.kd-svg');
+      if (!svg || !t || !mapFrame) return;
+      const x=(Math.min(t.x,t.x+DX[t.d])-mapFrame.x0)*100, y=(Math.min(t.y,t.y+DY[t.d])-mapFrame.y0)*100;
+      const w=t.d%2?100:200, h=t.d%2?200:100;
+      const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+      g.setAttribute('class','kd-drag-preview'); g.setAttribute('pointer-events','none');
+      g.innerHTML=pairSvg(data.id,t.d).replace('<svg ', '<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" ');
+      const border=document.createElementNS('http://www.w3.org/2000/svg','rect');
+      for(const [k,v] of Object.entries({x:x+3,y:y+3,width:w-6,height:h-6,rx:7,fill:'none',stroke:verdict.ok?'#fff5a0':'#ff6d65','stroke-width':6})) border.setAttribute(k,v);
+      g.append(border); svg.append(g);
+    }
+    function mapPoint(p) {
+      const r=mapView.getBoundingClientRect();
+      if (!camera || !BoardDrag.inside(p,r)) return null;
+      return {x:p.x-r.left,y:p.y-r.top};
+    }
+    dragMaster=BoardDrag.mount(root,{
+      selector:'[data-kd-drag]', enabled:canDrag, revision:dragRevision, anchor:'center',touchLift:24,
+      source:node=>{
+        const id=Number(node.dataset.kdDrag);
+        if (!canDrag() || id!==s.prev[s.step].id) return null;
+        return {id,d:ui.opts[ui.k]?.d??dragDir,label:id+'번 타일'};
+      },
+      begin:()=>canDrag(),
+      ghost:data=>{const g=el('div','');g.style.cssText='width:100%;height:100%';g.innerHTML=pairSvg(data.id,data.d);g.firstElementChild.style.cssText='display:block;width:100%;height:100%';return g;},
+      ghostSize:data=>{const z=(camera?.snapshot().scale||.5)*100;return {width:z*(data.d%2?1:2),height:z*(data.d%2?2:1)};},
+      target:(p,data)=>{
+        const a=mapPoint(p); if(!a) return null;
+        const w=camera.screenToWorld(a.x,a.y);
+        return {x:Math.round(w.x/100-.5-DX[data.d]/2),y:Math.round(w.y/100-.5-DY[data.d]/2),d:data.d};
+      },
+      key:t=>t.x+','+t.y+','+t.d,
+      validate:(data,t)=>({ok:!!exactMove(t),reason:'타일을 놓을 수 없는 위치'}),
+      preview:dragPreview,
+      transform:(data,key)=>{if(key==='r'){data.d=(data.d+1)%4;dragDir=data.d;}},
+      targets:()=>myLegal(),
+      reveal:t=>{if(camera){camera.focus((t.x+.5+DX[t.d]/2)*100,(t.y+.5+DY[t.d]/2)*100);paintCamera();}},
+      autoPan:(data,p,dt)=>{
+        const a=mapPoint(p);if(!a||!camera)return;
+        const c=camera.snapshot(),v=BoardSpace.edgeVelocity(a,c.viewportWidth,c.viewportHeight);
+        if(v.x||v.y){camera.pan(v.x*dt,v.y*dt);paintCamera();}
+      },
+      commit:(data,t)=>{
+        const m=exactMove(t);
+        if(!m||!canDrag())return false;
+        dragDir=m.d;
+        selectCell(cellsOf(m)[0],m);
+        return true;
+      },
+      end:clearDragPreview
+    });
     function draw() {
       if (!s) return;
+      // A remote state change or a redraw must never keep a stale pointer session alive.
+      dragMaster?.cancel();
+      const turnKey=dragRevision();
+      if (turnKey!==dragTurn) {dragTurn=turnKey;dragDir=0;}
       const turn = s.over ? -1 : seatNow(s), mine = turn === humanSeat && !waiting && !lost, b = s.boards[humanSeat];
       const now = scoreBoard(b, s.size, s.opts);
       q('.kd-round').textContent = s.over ? '게임 종료' : `라운드 ${s.round} / ${s.rounds} · 남은 타일 ${s.deck.length}장`;
@@ -753,7 +884,7 @@ const game = {
           const b2 = cloneBoard(b); applyPlace(b2, s.size, id, m); after = scoreBoard(b2, s.size, s.opts);
         }
       }
-      boardBox.innerHTML = boardSvg(b, humanSeat, { play: true, tap: legal.length > 0, hl, ghost, fresh: s.last && s.last.seat === humanSeat && s.last.kind === 'place' ? s.last.cells : null });
+      updateMap(b, boardSvg(b, humanSeat, { play: true, tap: legal.length > 0, hl, ghost, fresh: s.last && s.last.seat === humanSeat && s.last.kind === 'place' ? s.last.cells : null }));
       const scoreNode=q('.kd-mscore');if(ctx.numberMotion)ctx.numberMotion.bind(scoreNode,'kd-my-score',now.total,{tier:'hero',semanticRole:'score-total',size:20,minDigits:3,suffix:'점',animate:false});else scoreNode.textContent=`${now.total}점`;
       q('.kd-mine').classList.toggle('turn', mine);
       // 조작 영역
@@ -764,19 +895,20 @@ const game = {
       if (!mine) { dock.append(el('div', 'kd-dmsg', `${nameOf(turn)} ${s.phase === 'pick' ? '타일 고르는 중…' : '타일 놓는 중…'}`)); return; }
       if (s.phase === 'place') {
         const id = s.prev[s.step].id, m = ui.opts[ui.k];
-        const pv = el('div', 'kd-hand'); pv.innerHTML = pairSvg(id, m ? m.d : 0);
+        const pv = el('div', 'kd-hand'); pv.innerHTML = pairSvg(id, m ? m.d : dragDir);
+        if (legal.length) {pv.dataset.kdDrag=String(id);pv.tabIndex=0;pv.setAttribute('role','button');pv.setAttribute('aria-label',id+'번 타일 끌어 놓기');}
         const txt = el('div', 'kd-dtxt');
         if (!legal.length) {
           txt.append(el('b', '', '놓을 수 있는 곳이 없어요'), el('small', '', '이 타일은 버려야 합니다.'));
           const bt = el('button', 'kd-go warn', '타일 버리기'); bt.dataset.a = 'discard'; buttonIcon(bt,'icon-warning');
           dock.append(pv, txt, bt); return;
         }
-        if (!m) txt.append(el('b', '', '빛나는 칸을 눌러 놓을 자리를 고르세요'), el('small', '', '같은 칸을 다시 누르면 방향이 바뀝니다.'));
+        if (!m) txt.append(el('b', '', '타일을 끌거나 빛나는 칸을 누르세요'), el('small', '', '회전으로 방향 선택 · 놓기 버튼으로 확정'));
         else {
           const diff = after.total - now.total;
           txt.append(el('b', '', `${diff > 0 ? '+' + diff : diff === 0 ? '+0' : diff}점  →  합계 ${after.total}점`), el('small', '', ui.opts.length > 1 ? `방향 ${ui.k + 1} / ${ui.opts.length} · 회전으로 바꾸기` : '이 칸은 이 방향만 가능'));
         }
-        const rot = el('button', 'kd-sbtn kd-rot', ctx.ui?.theme?'회전':'⟳ 회전'); rot.dataset.a = 'rot'; buttonIcon(rot,'icon-restart'); rot.disabled = !m || ui.opts.length < 2;
+        const rot = el('button', 'kd-sbtn kd-rot', ctx.ui?.theme?'회전':'⟳ 회전'); rot.dataset.a = 'rot'; buttonIcon(rot,'icon-restart'); rot.disabled = !!m && ui.opts.length < 2;
         const ok = el('button', 'kd-go', '놓기'); ok.dataset.a = 'place'; buttonIcon(ok,'icon-check'); ok.disabled = !m;
         dock.append(pv, txt, rot, ok);
       } else {
@@ -936,16 +1068,22 @@ const game = {
     }
 
     // ----- 입력 -----
-    boardBox.onclick = e => {
-      const t = e.target.closest('[data-i]'); if (!t || !s || s.over) return;
+    function selectCell(i, preferred = null) {
+      if (!s || s.over) return;
       const legal = myLegal(); if (!legal.length) return;
-      const i = +t.dataset.i;
-      if (i === ui.cell && ui.opts.length) { ui.k = (ui.k + 1) % ui.opts.length; return draw(); }
+      if (!preferred && i === ui.cell && ui.opts.length) { ui.k = (ui.k + 1) % ui.opts.length; return draw(); }
       const b = s.boards[humanSeat], id = s.prev[s.step].id, base = scoreBoard(b, s.size, s.opts).total;
       const here = legal.filter(m => cellsOf(m).includes(i)).map(m => { const b2 = cloneBoard(b); applyPlace(b2, s.size, id, m); return { m, v: scoreBoard(b2, s.size, s.opts).total - base }; });
       if (!here.length) return;
       here.sort((a, c) => c.v - a.v);                  // 점수가 가장 좋은 방향부터 보여 준다
-      ui.cell = i; ui.opts = here.map(h => h.m); ui.k = 0; draw();
+      ui.cell = i; ui.opts = here.map(h => h.m);
+      ui.k = preferred ? Math.max(0,ui.opts.findIndex(m=>m.x===preferred.x&&m.y===preferred.y&&m.d===preferred.d)) : 0;
+      draw();
+    }
+    // Programmatic/keyboard activation only. Pointer taps are owned by BoardSpace.
+    mapView.onclick = e => {
+      if (e.detail!==0) return;
+      const t=e.target.closest('[data-i]');if(t)selectCell(+t.dataset.i);
     };
     nextBox.onclick = e => {
       const t = e.target.closest('.kd-tile.free'); if (!t || !s || s.over || waiting || lost || seatNow(s) !== humanSeat || s.phase !== 'pick') return;
@@ -956,7 +1094,7 @@ const game = {
     dock.onclick = e => {
       const a = e.target.closest('[data-a]'); if (!a || a.disabled || !s || s.over || waiting || lost || seatNow(s) !== humanSeat) return;
       const k = a.dataset.a;
-      if (k === 'rot' && ui.opts.length > 1) { ui.k = (ui.k + 1) % ui.opts.length; draw(); }
+      if (k === 'rot' && myLegal().length) { if (ui.opts.length>1) ui.k=(ui.k+1)%ui.opts.length; else if (!ui.opts.length) dragDir=(dragDir+1)%4; draw(); }
       else if (k === 'place' && ui.opts[ui.k]) step(humanSeat, ui.opts[ui.k], 'human');
       else if (k === 'discard') step(humanSeat, { t: 'discard' }, 'human');
       else if (k === 'pick' && ui.pick >= 0) step(humanSeat, { t: 'pick', i: ui.pick }, 'human');
@@ -977,7 +1115,7 @@ const game = {
       // 손님 연결의 첫 화면 제한 시간 전에 규칙 선택 대기 상태부터 보낸다.
       if (host) net.publish({ setup: true, n });
     }
-    return { destroy() { dead = true; offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(x => x.remove()); } };
+    return { destroy() { dead = true; dragMaster?.destroy(); gestures.destroy(); mapResize.disconnect(); offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(x => x.remove()); } };
   }
 };
 export default game;
@@ -1343,4 +1481,16 @@ const MOBILE_KINGDOMINO_CSS = `
 .g-kd.g-kd .kd-fold:not(.kd-logbox){grid-area:rules}
 .g-kd.g-kd .kd-fold{min-width:0;margin:0;padding:3px!important}
 }
+`;
+
+// Shared BoardSpace + BoardDrag adapter. Keep the native SVG artwork and fixed viewport.
+const KINGDOMINO_INTERACTION_CSS = `
+.g-kd.g-kd .kd-board{position:relative;overflow:hidden;min-width:0;touch-action:none}
+.g-kd.g-kd .kd-map-view{width:100%;height:var(--kd-board-h,400px);min-width:0;overflow:hidden;touch-action:none;overscroll-behavior:contain}
+.g-kd.g-kd .kd-map-view .kd-svg{display:block;width:100%;height:100%;max-width:none;max-height:none;margin:0;touch-action:none}
+.g-kd.g-kd .kd-map-tools{position:absolute;right:5px;top:5px;display:flex;gap:3px;z-index:2}
+.g-kd.g-kd .kd-map-tools button{display:grid;place-items:center;width:34px;height:34px;min-width:0;padding:0;border:1px solid #927b51;border-radius:6px;background:#fff4d6;color:#332a1f;font-size:20px;line-height:1;box-shadow:0 1px 4px #0003}
+.g-kd.g-kd [data-kd-drag]{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.g-kd.g-kd [data-kd-drag].ba-drag-source{opacity:.5;cursor:grabbing}
+.g-kd.g-kd .kd-drag-preview{opacity:.83;pointer-events:none}
 `;
