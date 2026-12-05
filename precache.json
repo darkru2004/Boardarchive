@@ -1,6 +1,6 @@
 {
- "build": "dca66300b6",
- "at": "2026-12-05 12:37",
+ "build": "69046a2829",
+ "at": "2026-12-05 12:56",
  "files": [
   "./",
   "README.md",
@@ -74,6 +74,7 @@
   "data/dialogue/games/qwixx.json",
   "data/dialogue/games/suzume-jong.json",
   "data/dialogue/games/ticket-to-ride.json",
+  "data/dialogue/games/yahtzee.json",
   "data/dialogue/profiles.json",
   "games/6-nimmt.js",
   "games/agentdecker.js",
@@ -123,6 +124,8 @@
   "games/thirteen-clues.js",
   "games/ticket-to-ride.js",
   "games/uno.js",
+  "games/yahtzee-engine.js",
+  "games/yahtzee.js",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/icon-maskable-512.png",
