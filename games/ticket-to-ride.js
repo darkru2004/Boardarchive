@@ -1856,5 +1856,17 @@ const MOBILE_PORTRAIT_CSS = `
 .g-ticket-to-ride.g-ticket-to-ride #tickets,.g-ticket-to-ride.g-ticket-to-ride #log{max-height:96px;overflow:auto}
 .g-ticket-to-ride.g-ticket-to-ride .ticket{padding:5px;margin:2px 0}
 .g-ticket-to-ride.g-ticket-to-ride #actionDialog{max-height:55dvh}
+/* Stage 9 measured overflow correction */
+.g-ticket-to-ride.g-ticket-to-ride .board{height:clamp(230px,34dvh,420px)!important;flex:1 0 auto}
+.g-ticket-to-ride.g-ticket-to-ride .mapbar{gap:2px;padding:2px}
+.g-ticket-to-ride.g-ticket-to-ride .mapfoot{padding:2px}
+.g-ticket-to-ride.g-ticket-to-ride .desk .market .card,.g-ticket-to-ride.g-ticket-to-ride .desk .hand .card,.g-ticket-to-ride.g-ticket-to-ride .desk .market #deck{flex-basis:clamp(44px,13vw,57px);width:clamp(44px,13vw,57px)}
+.g-ticket-to-ride.g-ticket-to-ride #tickets,.g-ticket-to-ride.g-ticket-to-ride #log{max-height:60px;overflow:auto}
+/* Stage 9 round 3: measured portrait follow-up */
+.g-ticket-to-ride.g-ticket-to-ride .board{height:clamp(200px,30dvh,380px)!important}
+.g-ticket-to-ride.g-ticket-to-ride .desk,.g-ticket-to-ride.g-ticket-to-ride .sidebar{gap:2px}
+.g-ticket-to-ride.g-ticket-to-ride .panelhead{margin:0 0 2px}
+.g-ticket-to-ride.g-ticket-to-ride #tickets,.g-ticket-to-ride.g-ticket-to-ride #log{max-height:40px}
+.g-ticket-to-ride.g-ticket-to-ride .mapfoot{padding:1px 3px}
 }
 `;

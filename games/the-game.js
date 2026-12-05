@@ -235,5 +235,9 @@ const MOBILE_PORTRAIT_CSS = `
 .g-the-game.g-the-game :is(.tg-tools,.tg-signals) button{min-height:44px}
 .g-the-game.g-the-game .tg-signals:empty{display:none}
 .g-the-game.g-the-game .tg-log{order:10;max-height:45px;overflow:auto;padding:4px}
+/* Stage 9 round 3: measured portrait follow-up */
+.g-the-game.g-the-game .tg-bots{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(100px,32%);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
+.g-the-game.g-the-game .tg-bot{scroll-snap-align:start}
+.g-the-game.g-the-game .tg-log{max-height:32px}
 }
 `;

@@ -1201,5 +1201,9 @@ const MOBILE_PORTRAIT_CSS = `
 .g-sprawlopolis.g-sprawlopolis .sr-dock .sr-btn{min-height:44px;padding:3px 5px}
 .g-sprawlopolis.g-sprawlopolis .sr-hand{gap:3px;padding:12px 2px 4px;min-height:calc(var(--hw)*.714 + 16px)}
 .g-sprawlopolis.g-sprawlopolis .sr-ov:not([hidden]){position:fixed;inset:0;z-index:120}
+/* Stage 9 round 3: measured portrait follow-up */
+.g-sprawlopolis.g-sprawlopolis .sr-board{min-height:clamp(230px,42dvh,490px)}
+.g-sprawlopolis.g-sprawlopolis .sr-goal{min-height:50px}
+.g-sprawlopolis.g-sprawlopolis .sr-hand{padding-top:8px}
 }
 `;
