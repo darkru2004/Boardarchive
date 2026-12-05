@@ -1,4 +1,4 @@
-// Royale rule primitives; only explicitly selected internal pilot tiles are supported.
+// Royale rule primitives; complete tile set remains gated on exact-bank settlement.
 // Physical note identities remain authoritative. No public mode until bank and cross-tile QA.
 export const PILOT_TILES=Object.freeze(['A1','A2','B1','B2','C1','C2','D1','D2','E1','E2','F1','F2','G1','G2','H1','H2']);
 export const TILE_NAMES=Object.freeze({A1:'Lucky Punch',A2:'Jackpot',B1:'Prime Time',B2:'Fifty Fifty',C1:'High Five',C2:'Bad Luck',D1:'Pay Day',D2:'Power Play',E1:'No Entry',E2:'Knockout',F1:'Block It',F2:'Handicap',G1:'Black Box',G2:'Double Down',H1:'Nice Dice',H2:'My Choice'});
@@ -7,9 +7,9 @@ const weight=d=>d.big?2:1;
 const d6=rng=>1+rng.int(6);
 const two=rng=>[d6(rng),d6(rng)];
 const total=a=>a[0]+a[1];
-const rewardSteps=[0,0,20000,30000,40000,60000];
-// E1 track artwork remains provisional; exact values must be confirmed before release.
-export const ENTRY_TRACK=[0,0,10000,0,20000,30000];
+export const rewardSteps=[0,0,10000,30000,40000,60000];
+// Printed track, clockwise from arrow (verified against component photograph).
+export const ENTRY_TRACK=[0,20000,0,30000,0,10000];
 export const BOX_VALUES=[0,0,0,20000,20000,60000];
 export const closedFace=s=>s.tiles?.find(t=>t.id==='E1')?.closed??null;
 export const openCasino=(s,face)=>closedFace(s)!==face;
@@ -28,14 +28,14 @@ function exchange(from,to,amount){if(amount===0)return [];for(let change=0;chang
 function reward(s,seat,value,tile){
  if(!value)return;
  const notes=exchange(s.bank,s.wallets[seat],value);
- if(!notes){s.bankIssues.push({seat,tile,amount:value});return;}
+ if(!notes){s.bankIssues.push({seat,tile,amount:value,round:s.round,serial:s.serial});return;}
  s.bonusAwards.push({seat,tile,bills:notes,amount:value});
 }
 function penalty(s,seat,value,tile){
  const wallet=s.wallets[seat],chips=s.chips[seat],available=sum(wallet)+chips*10000;
  const due=Math.min(available,value);
  for(let k=0;k<=Math.min(chips,due/10000);k++){if(exchange(wallet,s.bank,due-k*10000)){s.chips[seat]-=k;return;}}
- s.bankIssues.push({seat,tile,amount:-due});
+ s.bankIssues.push({seat,tile,amount:-due,round:s.round,serial:s.serial});
 }
 const choice=(s,t,seat,step,extra={})=>{s.pendingTile={tile:t.id,face:t.face,seat,step,...extra};};
 const end=s=>{s.pendingTile=null;};
@@ -112,7 +112,7 @@ function niceMoves(s,t,seat,m){
  const out=[m('skip')],seen=new Set();
  for(const d of ctx.rolled){
   const kind=d.big?'big':'own',key=d.face+':'+kind;if(seen.has(key)||!openCasino(s,d.face))continue;seen.add(key);
-  if(d.face===ctx.face&&ctx.face===t.face){const c=s.casinos[t.face-1];if(c.pieces[seat].some(x=>!x.extra&&!!x.big===!!d.big))out.push(m('nice',{target:d.face,kind,source:'placed'}));}
+  if(d.face===ctx.face&&ctx.face===t.face&&openCasino(s,t.face)){const c=s.casinos[t.face-1];if(c.pieces[seat].some(x=>!x.extra&&!!x.big===!!d.big))out.push(m('nice',{target:d.face,kind,source:'placed'}));}
   else if(d.face!==ctx.face&&s.remaining[seat][kind]>0)out.push(m('nice',{target:d.face,kind,source:'rolled'}));
  }
  return out;
@@ -147,7 +147,7 @@ export function applyTile(s,m,rng){
  if(p.step==='hide'){choice(s,t,(seat+1)%s.players.length,'guess',{actor:seat,secret:m.count});return;}
  if(p.step==='guess'){const hit=m.count===p.secret;s.tileEvent={tile:t.id,face:t.face,seat:p.actor,guess:m.count,secret:p.secret,hit};if(!hit){if(p.secret===1)s.chips[p.actor]+=2;else reward(s,p.actor,p.secret===2?30000:40000,t.id);}end(s);return;}
  if(p.step==='higher-lower'){
-  if(m.action==='cash'){const v=rewardSteps[p.level];if(v===20000)s.chips[seat]+=2;else reward(s,seat,v,t.id);end(s);return;}
+  if(m.action==='cash'){const v=rewardSteps[p.level];if(v===10000)s.chips[seat]++;else reward(s,seat,v,t.id);end(s);return;}
   const dice=two(rng),a=total(p.dice),b=total(dice),hit=m.action==='higher'?b>a:b<a;
   s.tileEvent={tile:t.id,face:t.face,seat,dice,previous:p.dice,hit};
   if(!hit)end(s);else choice(s,t,seat,'higher-lower',{dice,level:p.level+1});return;
