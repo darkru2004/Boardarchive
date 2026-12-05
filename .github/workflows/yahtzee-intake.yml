@@ -1,7 +1,7 @@
 name: Yahtzee intake
 on:
   push:
-    branches: ['game/yahtzee-v1', 'fix/yahtzee-tray-performance']
+    branches: ['game/yahtzee-v1', 'fix/yahtzee-tray-performance', 'fix/yahtzee-physical-dice']
   workflow_dispatch:
 permissions:
   contents: read
