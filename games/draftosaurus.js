@@ -1,5 +1,6 @@
 import core from '../core/draftosaurus-rules.js';
 import ai from '../core/draftosaurus-ai.js';
+import {tokenSnapshot,diceSpec} from '../core/draftosaurus-presentation.js';
 import {BoardSpace} from '../core/board-space.js';
 import {BoardDrag} from '../src/board-drag.js';
 import {mountTokenEngine} from '../src/token-engine.js';
@@ -74,21 +75,15 @@ export function mount(container,ctx){
    opts.forEach((a,i)=>{let o=el('option','',variants,label(a));o.value=String(i)});if(opts.length===1)choice=0;variants.value=choice==null?'':String(choice);variants.disabled=opts.length<=1;confirm.disabled=!interactive()||choice==null||!opts[choice];reset.disabled=!selected&&!target;
   }
   drag=BoardDrag.mount(hand,{selector:'[data-token-id]',enabled:interactive,revision:()=>s.turn,anchor:'center',touchLift:0,source:n=>({id:n.dataset.tokenId,label:n.getAttribute('aria-label')}),tap:t=>selectPiece(t.id),begin:t=>{selectPiece(t.id);return selected===t.id},target:p=>{const node=document.elementFromPoint(p.x,p.y)?.closest('[data-drop]');if(!node||!board.contains(node))return null;return {area:node.dataset.drop,slot:node.dataset.slot===undefined?null:Number(node.dataset.slot)}},validate:(t,a)=>!!a&&view.choices.some(x=>x.id===t.id&&x.area===a.area&&(x.slot??null)===(a.slot??null)),commit:(t,a)=>stageTarget(a.area,a.slot),end:()=>{}});
-  function tokenRow(id,anchor,interactive=false){return {id,type:core.sp(id),quantity:1,location:{boardId:'park',anchorId:anchor},visibility:'public',states:[],interactive}}
   function render(){
    view=core.viewFor(s,me);
    if(shown!==me){selected=null;target=null;choice=null}
    if(s.turn!==lastTurn){selected=null;target=null;choice=null;drag.refresh()}
    const changed=lastTurn>=0&&s.turn!==lastTurn;lastTurn=s.turn;
    for(let i=0;i<s.n;i++){const h=heads[i];h.h.dataset.active=String(shown===i);if(ctx.numberMotion?.bind)ctx.numberMotion.bind(h.sc,'draft-score-'+i,view.scores[i].total,{tier:i===me?'hero':'standard',popup:false,size:16});else h.sc.textContent=String(view.scores[i].total);h.ready.textContent=view.ready[i]?'확정':i===view.roller?'주사위':'선택 중'}
-   const p=view.parks[shown],rows=[];if(s.mode.aerial){for(const [k,node] of areas){if(!k.startsWith('m:'))continue;const [,r,c]=k.split(':'),ef=core.aviaries[s.mode.aerialSide][r][c];if(ef==='egg0'||ef==='egg1'){const egg=p.eggs[Number(ef.slice(-1))];node.querySelector('.d-label').textContent='산 '+(Number(r)+1)+' · '+(egg==='hidden'?'알':egg?'알 '+nameOf(egg):'부화 완료')}}}
-   for(const [key,ids] of Object.entries(p.areas))ids.forEach((id,i)=>{if(id&&!(shown===me&&s.phase==='quarantine'&&key==='quarantine'&&!s.pending[me]))rows.push(tokenRow(id,key==='pyramid'?key+':'+i:key))});
-   for(const [key,id] of Object.entries(p.mountains))rows.push(tokenRow(id,key));
-   for(const [id,pos] of Object.entries(p.marine))rows.push(tokenRow(id,pos===0?'river':'marine:'+pos));
-   const ids=s.phase==='quarantine'?(s.pending[me]?[]:(p.areas.quarantine||[])):view.hand;
-   if(shown===me)ids.forEach((id,i)=>{if(id)rows.push(tokenRow(id,'hand:'+i,interactive()))});
-   token.setView({revision:++rev,zones:[],tokens:rows},{animate:false});
-   const fi=core.faces.indexOf(s.die);fallback.textContent=core.faceNames[fi];dice.attach(fallback,[{id:'placement',type:'d6',labels:['숲','초원','좌','우','빈','T×'],faceIndex:fi,result:['숲','초원','좌','우','빈','T×'][fi],style:'number',color:'#f0e4c7',ink:'#234033'}],{key:'draft-'+s.turn,animate:changed&&s.phase==='draft',label:core.faceNames[fi]});
+   const p=view.parks[shown];if(s.mode.aerial){for(const [k,node] of areas){if(!k.startsWith('m:'))continue;const [,r,c]=k.split(':'),ef=core.aviaries[s.mode.aerialSide][r][c];if(ef==='egg0'||ef==='egg1'){const egg=p.eggs[Number(ef.slice(-1))];node.querySelector('.d-label').textContent='산 '+(Number(r)+1)+' · '+(egg==='hidden'?'알':egg?'알 '+nameOf(egg):'부화 완료')}}}
+   token.setView(tokenSnapshot(view,me,shown,++rev,interactive()),{animate:false});
+   const fi=core.faces.indexOf(s.die);fallback.textContent=core.faceNames[fi];dice.attach(fallback,diceSpec(view),{key:'draft-'+s.turn,animate:changed&&s.phase==='draft',label:core.faceNames[fi]});
    status.textContent=s.phase==='done'?'최종 정산':s.phase==='quarantine'?'격리 공룡을 이동하세요':'라운드 '+(s.round+1)+' · '+(s.step+1)+'번째 배치 · '+(shown!==me?'상대 공룡원':s.pending[me]?'다른 플레이어 선택 대기':me===s.roller?'이번 턴 주사위 제한 없음':core.faceNames[fi]+' 제한');
    if(changed){try{fx?.sfx?.('chip')}catch{}const event=view.events.find(e=>e.seat!==me);if(event){const p=players[event.seat];let line=ctx.say?.(event.seat,'good');if(!line)line=p?.name?'공룡 배치 완료!':'';if(line){clearTimeout(speechTimer);heads.forEach(h=>h.h.querySelector('.d-speech')?.remove());el('div','d-speech',heads[event.seat].h,line);speechTimer=setTimeout(()=>heads.forEach(h=>h.h.querySelector('.d-speech')?.remove()),2200)}}}
    selection();
