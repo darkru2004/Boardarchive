@@ -6477,7 +6477,8 @@
             "max": 1
           }
         ]
-      }
+      },
+      "dialoguePack": true
     }
   ]
 }
