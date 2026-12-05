@@ -21,7 +21,7 @@ try:
               const check=(v,m)=>{if(!v)throw Error(m);checks++};
               const fx=makeFx({fast:true,game:'ohanami'}),numbers=createNumberKit({portraits:new Map()},'ohanami'),motion=createNumberMotion(numbers,{root,enabled:()=>false});
               const pixel=document.createElement('canvas');pixel.width=144;pixel.height=180;const paint=pixel.getContext('2d');paint.fillStyle='#34533c';paint.fillRect(20,20,104,140);const png=pixel.toDataURL('image/png'),digitCount=n===2?0:n===3?9:10;
-              const instance=game.mount(root,{artAt:g=>g==='digit'?Array(digitCount).fill(png):[],players:Array.from({length:n},(_,i)=>({seat:i,human:i===0,name:'Player '+i,traits:{skill:5}})),rng:makeRng(),numbers,numberMotion:motion,fx:{scope(el){const scoped=fx.scope(el);return {on:true,rect:e=>scoped.rect(e),sfx:(...a)=>scoped.sfx(...a),play(name,o){calls.push({name,to:o?.to?.dataset?.cardId??null,els:o?.els?.map(e=>e.dataset.cardId)??[]});return scoped.play(name,o)}}}},finish:r=>{end=r}});
+              const instance=game.mount(root,{artAt:g=>g==='digit'?Array(digitCount).fill(png):g==='face'&&digitCount===10?Array(12).fill(png):[],players:Array.from({length:n},(_,i)=>({seat:i,human:i===0,name:'Player '+i,traits:{skill:5}})),rng:makeRng(),numbers,numberMotion:motion,fx:{scope(el){const scoped=fx.scope(el);return {on:true,rect:e=>scoped.rect(e),sfx:(...a)=>scoped.sfx(...a),play(name,o){calls.push({name,to:o?.to?.dataset?.cardId??null,els:o?.els?.map(e=>e.dataset.cardId)??[]});return scoped.play(name,o)}}}},finish:r=>{end=r}});
               const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)],tick=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
               await tick();
               check(qa('.oh-opp').length===n-1,'opponents always summarized');
@@ -33,6 +33,7 @@ try:
                 const cards=qa('.oh-hand button.ba-card-hand-item');
                 check(cards.length===10-(turn%5)*2,'hand count');
                 for(const card of cards){const num=card.dataset.handId.slice(8),custom=card.querySelector('.oh-digit-number');check(digitCount===10?!!custom&&custom.getAttribute('aria-label')===num&&custom.querySelectorAll('img').length===num.length:!custom,'digit art and incomplete pack fallback');}
+                if(digitCount===10){const sizes=[];for(const card of cards){const face=card.querySelector('.oh-fullface'),layer=face?.querySelector('.oh-number-layer');check(!!layer&&face.querySelectorAll('.ba-card-layer').length===2,'no duplicate emblem layer');check(getComputedStyle(layer).backgroundColor==='rgba(0, 0, 0, 0)','no extra plaque');for(const img of layer.querySelectorAll('img')){const r=img.getBoundingClientRect(),b=layer.getBoundingClientRect();sizes.push([r.width,r.height]);check(r.left>=b.left-1&&r.right<=b.right+1&&r.top>=b.top-1&&r.bottom<=b.bottom+1,'digit contained');}}check(sizes.every(d=>near(d,sizes[0])),'fixed digit size regardless of length');}
                 const handSize=dims(cards[0]).slice(0,2),boardSize=dims(q('.oh-gardens')),handBox=dims(q('.oh-hand'));
                 if(!fixed.hand){fixed.hand=handSize;fixed.board=boardSize;fixed.box=handBox;}
                 check(near(handSize,fixed.hand),'hand frame size fixed across turns');

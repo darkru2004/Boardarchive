@@ -1,5 +1,5 @@
 const engine = function(){
-const meta={id:'ohanami',name:'오하나미',version:'0.2.3',compatVersion:1,players:{min:2,max:4},minutes:20,campaign:null};
+const meta={id:'ohanami',name:'오하나미',version:'0.2.4',compatVersion:1,players:{min:2,max:4},minutes:20,campaign:null};
 const kind=n=>n%7===0?'stone':n%3===0?'plant':n%2===0?'water':'sakura';
 const deck=()=>Array.from({length:120},(_,i)=>i+1);
 const count=g=>g.flat().reduce((a,n)=>(a[kind(n)]++,a),{water:0,plant:0,stone:0,sakura:0});
