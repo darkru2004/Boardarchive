@@ -83,7 +83,7 @@ const styleText=`
 .g-drafto .d-marina.d-illustrated .ba-token{--ba-token-size:24px!important;width:24px!important;height:24px!important;flex:0 0 24px!important}
 .g-drafto .d-marina.d-illustrated .d-pieces[data-dense=true] .ba-token{--ba-token-size:16px!important;width:16px!important;height:16px!important;flex-basis:16px!important}
 .g-drafto .d-exp.d-illustrated .ba-token-piece{left:50%;top:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 1px #132919aa)}
-.g-drafto .d-map-nav{position:absolute;z-index:20;top:4px;left:50%;transform:translateX(-50%);display:flex;gap:3px;padding:3px;border-radius:8px;background:#173d31d9;box-shadow:0 1px 5px #0007;white-space:nowrap}
+.g-drafto .d-info.d-info-exp{flex-wrap:wrap}.g-drafto .d-map-nav{position:static;flex:1 0 100%;display:flex;justify-content:center;gap:3px;padding:2px;border-radius:6px;background:#173d31d9;white-space:nowrap}
 .g-drafto .d-map-nav button{min-height:28px;padding:0 7px;font-size:10px}.g-drafto .d-map-nav button[aria-pressed=true]{background:#b18743;color:#1f2d1d}
 body.immersive .g-drafto .d-players{padding-right:40px}
 @media (orientation:landscape) and (max-height:650px){.g-drafto{grid-template-columns:minmax(0,1fr) minmax(270px,36%);grid-template-rows:auto auto auto minmax(0,1fr)}.g-drafto .d-players{grid-column:1/3;grid-row:1}.g-drafto .d-board{grid-column:1;grid-row:2/5}.g-drafto .d-info{grid-column:2;grid-row:2}.g-drafto .d-hand{grid-column:2;grid-row:3;grid-template-columns:repeat(4,minmax(0,1fr))}.g-drafto .d-actions{grid-column:2;grid-row:4;align-self:start}}
@@ -166,7 +166,7 @@ export function mount(container,ctx){
   const position=()=>{const o=camera.worldToScreen(0,0),k=camera.snapshot().scale;world.style.transform='translate('+o.x+'px,'+o.y+'px) scale('+k+')'};
   const updateCamera=()=>{camera.setBounds({x:0,y:0,width:360,height:wHeight()},{preserveScale:false});camera.resize(Math.max(1,board.clientWidth),Math.max(1,board.clientHeight));if(focusArea==='all')camera.reset();else{const node=expansionPanels[focusArea];if(node)camera.focusRect({x:node.offsetLeft,y:node.offsetTop,width:node.offsetWidth,height:node.offsetHeight},5);else camera.reset()}position();updateNav()};
   ro=new ResizeObserver(updateCamera);ro.observe(board);updateCamera();btn(zoom,'+',()=>{camera.zoomAt(camera.snapshot().zoom*1.25);position()});btn(zoom,'−',()=>{camera.zoomAt(camera.snapshot().zoom/1.25);position()});btn(zoom,'전체',()=>focusMap('all'));
-  if(s.mode.marina||s.mode.aerial){nav=el('div','d-map-nav',board);for(const [id,label] of [['base','공룡원'],['marina','수로'],['aerial','산악'],['all','전체']])if(id==='all'||expansionPanels[id])navButtons.push([id,btn(nav,label,()=>focusMap(id))]);updateNav()}
+  if(s.mode.marina||s.mode.aerial){info.classList.add('d-info-exp');nav=el('div','d-map-nav',info);for(const [id,label] of [['base','공룡원'],['marina','수로'],['aerial','산악'],['all','전체']])if(id==='all'||expansionPanels[id])navButtons.push([id,btn(nav,label,()=>focusMap(id))]);updateNav()}
   // Gesture capture is limited to the background, avoiding competition with pen buttons.
   const pan=btn(zoom,'이동',()=>{panMode=!panMode;pan.setAttribute('aria-pressed',String(panMode));pan.textContent=panMode?'배치':'이동';selection()});gestures=BoardSpace.bindGestures(board,camera,{enabled:()=>panMode&&!drag?.dragging,onChange:position});
   const mountToken=ctx.tokens?.mount||((n,o)=>mountTokenEngine(n,o));
