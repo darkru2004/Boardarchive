@@ -1,0 +1,194 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SEALED · 마지막 의뢰</title><style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,sans-serif;background:#17201e;color:#f1e5ca}body{overflow-x:hidden}button,input,select{font:inherit}button{min-height:43px;border:1px solid #a58a5e;background:linear-gradient(145deg,#dbbf87,#b4955f);color:#2d281f;border-radius:7px;padding:8px 12px;font-weight:700;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #78bcae;outline-offset:2px}button:disabled{opacity:.45;cursor:default}button.quiet{background:#f0e4c9;border-color:#aa9472}a{color:#e6d4af}#background{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#27352c}#background svg{width:100%;height:100%;object-fit:cover;filter:blur(5px) brightness(.43);transform:scale(1.22)}#background:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,transparent,#111b18a8)}#app{position:relative;z-index:1;max-width:880px;margin:auto;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:10px 12px max(10px,env(safe-area-inset-bottom))}.top{display:flex;align-items:center;gap:7px;min-height:40px}.top a{text-decoration:none;font-size:13px}.top strong{margin:auto;color:#f3d7a6;letter-spacing:.08em}.top button{min-height:36px;background:#2d3a32;color:#f1e5ca;padding:5px 9px}#saved{font-size:10px;color:#ddd0b4}.stage{display:grid;place-items:center;min-height:0}.card{width:min(100%,390px);border:3px solid #9d8050;border-radius:14px;position:relative;background:radial-gradient(ellipse at 25% 5%,#fff3d7,#e4cfa6 70%,#d1b98c);box-shadow:0 12px 35px #0009,inset 0 0 0 2px #6f5435,inset 0 0 0 5px #c1a16e;color:#3e3023;padding:12px 16px 13px;display:grid;gap:5px;text-align:center;overflow:hidden}.card header{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#725836;border-bottom:1px solid #ac9061;padding-bottom:4px}.number{font-variant-numeric:tabular-nums;background:#58442e;color:#fff0cb;padding:4px 8px;border:1px solid #c3a671;border-radius:5px;font-size:16px}.card h2{font-family:Georgia,serif;font-size:20px;margin:2px 0;color:#4b3928}.illustration{display:grid;place-items:center;height:clamp(140px,33dvh,300px);overflow:hidden;border:1px solid #a68d61;border-radius:5px;background:#eee0c2}.illustration svg{width:100%;height:100%;display:block}.body{white-space:pre-line;line-height:1.48;text-align:left;margin:4px 0;font-size:14px;overflow-wrap:anywhere}.actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.actions:empty{display:none}.actions button{flex:1}.actions form{display:flex;align-items:center;gap:5px;width:100%}.actions form input{min-width:0;width:72px}.bottom{display:grid;gap:6px;background:#18231de8;border:1px solid #9d80504a;border-radius:10px;padding:8px;box-shadow:0 3px 20px #0006}#drawform{display:flex;align-items:center;gap:7px}#drawform label{font-weight:700;font-size:13px;flex:1}input,select{min-width:0;background:#fff5de;color:#302a21;border:1px solid #94794e;border-radius:5px;padding:8px;min-height:42px}#number{width:77px;text-align:center;font-size:20px;font-weight:750}#dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}#dock button,.secondary button{background:#35443a;border-color:#8d9475;color:#eee5d0;font-size:13px;padding:6px 2px;white-space:nowrap}#dock small{font-size:10px;color:#d4be90}.secondary{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}.secondary button{min-height:42px}.delivery{display:flex;gap:5px}.delivery button{flex:1}.delivery[hidden]{display:none}#msg{font-size:12px;color:#ffd9a3;min-height:16px;text-align:center}dialog{width:min(96vw,640px);max-height:94dvh;overflow:auto;border:2px solid #b2996a;border-radius:12px;background:#eadebf;color:#362d22;padding:12px;box-shadow:0 12px 40px #0009}dialog::backdrop{background:#111b18bb}dialog header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-12px;background:#eadebf;z-index:4;padding:5px 0;border-bottom:1px solid #b39a70}dialog h2{margin:0;font-size:18px}#modalBody{display:grid;gap:7px;padding-top:9px}#modalBody label{display:grid;gap:4px;font-size:13px}.entry{display:flex;gap:12px;align-items:center;text-align:left;background:#f6ebd3;border:1px solid #aa9064;min-height:68px}.entry span:last-child{display:grid;gap:4px}.entry small{color:#725e44}.thumb{width:64px;height:56px;display:grid;place-items:center;overflow:hidden;background:#e5d3ae;border-radius:4px}.thumb svg{width:100%;height:100%}#mat{width:100%;height:clamp(260px,48dvh,440px);background:radial-gradient(ellipse,#536d55,#2c4738);border:1px solid #758b69;position:relative;overflow:hidden;border-radius:8px;touch-action:none;margin-top:8px}#basepiece,#toppiece{position:absolute;width:70%;height:88%;left:15%;top:6%;display:grid;place-items:center;transform-origin:center;touch-action:none}#basepiece svg,#toppiece svg{width:100%;height:100%;object-fit:contain}#toppiece{cursor:grab;z-index:2}#toppiece:active{cursor:grabbing}.workcontrols{display:flex;gap:5px;margin:6px 0}.workcontrols button{flex:1;padding:5px}.worknote{font-size:13px;margin:5px}.ending{min-height:240px;align-content:center}.ending p{line-height:1.7}.ending h2{font-size:26px}@media(min-width:800px){#app{grid-template-columns:1fr 300px;grid-template-rows:auto 1fr;padding:20px;gap:15px}.top{grid-column:1/-1}.bottom{align-self:center}.card{width:min(100%,430px)}.illustration{height:clamp(210px,45dvh,380px)}}@media(max-height:780px) and (max-width:799px){.illustration{height:clamp(130px,28dvh,230px)}.card{padding:9px 12px;gap:3px}.body{font-size:13px}.bottom{gap:4px;padding:5px}}
+</style></head><body><div id="background" aria-hidden="true"></div><main id="app"><header class="top"><a href="../">← 아카이브</a><strong id="room">거실</strong><span id="saved"></span><button data-act="help" aria-label="조사 방법">?</button><button data-act="reset" aria-label="새 게임">↻</button></header><section class="stage" id="maincard"></section><section class="bottom"><div id="msg" role="status"></div><form id="drawform"><label for="number">카드 번호</label><input id="number" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="00"><button id="draw">꺼내기</button></form><div id="dock"></div><div class="secondary"><button data-act="place">현재 장소</button><button data-act="work">카드 작업대</button></div><div class="delivery" id="deliver" hidden><button data-act="deliver">의뢰인에게 전달</button><button data-act="leave">집 밖으로</button></div></section></main><dialog id="modal"><header><h2 id="modalTitle"></h2><button data-act="close">닫기</button></header><div id="modalBody"></div></dialog><script>
+const CARDS={
+1:{kind:'place',title:'거실',room:1,body:'비 냄새가 스며든 조용한 집. 오래된 가구와 두 개의 방문이 보인다.'},
+4:{kind:'evidence',title:'의뢰 문자',room:1,body:'보낸 사람: 김준호\n12월 5일 오후 4시\n어머니는 12월 2일에 돌아가셨습니다. 거실 서랍장 안의 갈색 봉투를 찾아 주세요. 내용은 확인하지 말고 그대로 가져오십시오. 집 앞에서 기다리겠습니다.'},
+8:{kind:'evidence',title:'가족사진',room:1,body:'사진 뒷면: 2008년 봄. 엄마와 준호. 오래된 사진 속 아이가 웃고 있다.'},
+12:{kind:'device',title:'서랍장',room:1,body:'가운데 서랍이 잠겨 있다. 작은 황동 열쇠 구멍.'},
+16:{kind:'place',title:'안방',room:16,body:'침대와 화장대가 단정하게 정리되어 있다. 바닥에는 오래된 녹음기가 놓여 있다.'},
+19:{kind:'evidence',title:'낡은 도안',room:16,body:'화장대 위에 있던 종이. 잘린 선과 네 모서리의 작은 표식이 있다.'},
+21:{kind:'device',title:'집 전화기',room:1,body:'저장된 단축번호로만 통화할 수 있는 낡은 전화기다. 연락처를 알아야 한다.'},
+24:{kind:'item',title:'반투명 필름',room:28,body:'세면대 옆에 떨어진 필름. 흐릿한 선과 모서리 표식.'},
+28:{kind:'place',title:'화장실',room:28,body:'세면대 아래쪽에 얇은 종이 같은 것이 떨어져 있다.'},
+33:{kind:'device',title:'녹음기',room:16,body:'재생 버튼을 눌러도 반응이 없다. 건전지가 빠져 있다.'},
+37:{kind:'item',title:'황동 열쇠',room:16,body:'침대 아래의 작은 천 주머니에서 찾은 열쇠. 납작한 머리와 사각형 이빨.'},
+49:{kind:'evidence',title:'갈색 봉투',room:1,body:'겉면에 손글씨가 적혀 있다. “이 봉투를 가져가려는 사람을 믿지 마세요.”'},
+52:{kind:'item',title:'건전지',room:1,body:'서랍 안에 있던 AA 건전지 한 쌍.'},
+61:{kind:'evidence',title:'마지막 증언',room:16,body:'준호가 또 집을 팔겠다고 찾아왔다. 나는 동의한 적이 없다. 혹시 저 아이가 내가 죽었다거나 정신이 온전하지 않다고 말하더라도 믿지 마세요. 서류 원본만은 변호사에게 전해 주세요.'}
+};
+const DOC='부동산 매각 거부 확인서\n작성일: 12월 4일\n본인은 해당 주택의 매각에 동의하지 않았습니다. 위임장을 작성한 사실도 없습니다.\n담당 변호사 단축번호: 503\n서명: 김정희';
+const LINKS={1:[8,12,16,21,28],16:[19,33],28:[24]};
+const fresh=()=>({v:1,room:1,focus:1,seen:[1,4],retired:[],drawer:false,recorder:false,overlay:false,letter:false,ending:'',history:[]});
+const owns=(s,id)=>s.seen.includes(id);
+function reduce(s,m){
+ if(!m||s.ending)return null;
+ let n={...s,seen:[...s.seen],retired:[...s.retired],history:[...s.history]};
+ let id=Number(m.id), c=CARDS[id];
+ const discover=id=>{if(!owns(n,id))n.seen.push(id);n.focus=id;};
+ switch(m.type){
+ case 'draw':
+  if(!c)return null;
+  if(owns(s,id)){if(c.kind==='place')n.room=id;else if(c.kind==='device'&&c.room!==s.room)return null;n.focus=id;break;}
+  if(!LINKS[s.room]?.includes(id)&&!(id===37&&s.overlay&&s.room===16)&&!([49,52].includes(id)&&s.drawer&&s.room===1)&&!(id===61&&s.recorder&&s.room===16))return null;
+  discover(id);if(c.kind==='place')n.room=id;break;
+ case 'view':
+  if(!c||!owns(s,id))return null;
+  if(c.kind==='place')n.room=id;
+  if(c.kind==='device'&&s.room!==c.room)return null;
+  n.focus=id;break;
+ case 'overlay':
+  if(!owns(s,19)||!owns(s,24)||s.overlay||m.rotation!==0||Math.abs(m.x)>9||Math.abs(m.y)>9)return null;
+  n.overlay=true;break;
+ case 'use':
+  if(!owns(s,id)||!owns(s,m.target)||s.retired.includes(id)||s.focus!==m.target)return null;
+  if(id===37&&m.target===12&&s.room===1&&!s.drawer){n.drawer=true;n.retired.push(37);}
+  else if(id===52&&m.target===33&&s.room===16&&!s.recorder){n.recorder=true;n.retired.push(52);}
+  else return null;break;
+ case 'letter':
+  if(!owns(s,49)||s.letter||s.focus!==49)return null;n.letter=true;break;
+ case 'call':
+  if(s.room!==1||s.focus!==21||!s.letter||String(m.code)!=='503')return null;n.ending=owns(s,61)?'true':'partial';break;
+ case 'deliver':
+  if(!owns(s,49)||s.room!==1)return null;n.ending='normal';break;
+ case 'leave':
+  if(!owns(s,49)||s.room!==1)return null;n.ending='escape';break;
+ case 'discard':
+  if(!owns(s,id)||s.retired.includes(id)||!((id===19||id===24)&&owns(s,37)))return null;n.retired.push(id);break;
+ default:return null;
+ }
+ n.history.push(m);return n;
+}
+function restore(raw){if(raw?.v!==1||!Array.isArray(raw.history)||raw.history.length>2000)return fresh();let s=fresh();for(const m of raw.history){s=reduce(s,m);if(!s)return fresh();}return s;}
+
+const $=id=>document.getElementById(id),KEY='ba.sealed.last-request.preview.v1';
+let s=fresh(),msg='',work=null,drag=null,muted=false;
+try{s=restore(JSON.parse(localStorage.getItem(KEY)||'null'));}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s));$('saved').textContent='저장됨';}catch{$('saved').textContent='임시 진행';}};
+const esc=x=>String(x).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
+const pad=id=>String(id).padStart(2,'0');
+const labels={place:'장소',item:'물건',evidence:'증거',device:'장치'};
+const tones={1:['#c9c2a4','#987453'],16:['#b8a89a','#8c6a50'],28:['#becbc5','#8c9d93']};
+const defs='<defs><linearGradient id="wood" x1="0" y1="0" x2="1" y2=".2"><stop stop-color="#65412c"/><stop offset=".45" stop-color="#b88a55"/><stop offset="1" stop-color="#775036"/></linearGradient><linearGradient id="metal" x2="1" y2="1"><stop stop-color="#f4da92"/><stop offset=".48" stop-color="#b38b42"/><stop offset="1" stop-color="#745326"/></linearGradient><linearGradient id="linen" x2="0" y2="1"><stop stop-color="#f5ead5"/><stop offset="1" stop-color="#ccbfa6"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#e3eeeb"/><stop offset="1" stop-color="#9faea8"/></linearGradient><radialGradient id="light"><stop stop-color="#fff6cb" stop-opacity=".36"/><stop offset="1" stop-color="#fff6cb" stop-opacity="0"/></radialGradient></defs>';
+const R=(x,y,w,h,fill,stroke='#614b35',rx=2)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'" stroke="'+stroke+'"/>';
+const L=(d,stroke='#74583b',width=2)=>'<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-width="'+width+'" stroke-linecap="round"/>';
+const T=(x,y,t,size=13,fill='#443629')=>'<text x="'+x+'" y="'+y+'" fill="'+fill+'" font-family="system-ui,sans-serif" font-size="'+size+'" text-anchor="middle">'+esc(t)+'</text>';
+const mark=(x,y,n)=>R(x-12,y-10,24,20,'#f6e8bf','#785b36',3)+T(x,y+4,pad(n),13);
+const group=(x,y,k,content)=>'<g transform="translate('+x+' '+y+') scale('+k+')">'+content+'</g>';
+const shadow=(x,y,rx,ry)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="#30271d" opacity=".18"/>';
+function dresser(open=false){
+ let v=shadow(75,139,68,9)+'<path d="M12 16L27 5H133L145 16L132 26H12Z" fill="#c39b6b" stroke="#5f422b"/><path d="M132 26L145 16V124L132 136Z" fill="#70472c" stroke="#503420"/>'+R(12,22,120,114,'url(#wood)','#52351f');
+ for(let i=0;i<3;i++){let y=29+i*32;if(i===1&&open){v+=R(20,y,103,27,'#35291e')+'<path d="M19 '+(y+11)+'H126L137 '+(y+34)+'H9Z" fill="#b78855" stroke="#5a402a"/>'+R(31,y+6,37,18,'#b28e61')+R(77,y+9,8,18,'#6f8e78')+R(88,y+9,8,18,'#6f8e78');}else{v+=R(19,y,106,27,'url(#wood)','#533721')+R(23,y+3,98,21,'none','#d2ab74')+L('M28 '+(y+7)+'Q70 '+(y+3)+' 115 '+(y+9),'#755336',1)+L('M61 '+(y+12)+'q10 11 20 0','#e1c17a',4);if(i===1)v+=R(68,y+17,9,7,'url(#metal)')+'<circle cx="72.5" cy="'+(y+20)+'" r="1.6" fill="#31261a"/>';}}
+ return v+L('M22 135v10M122 135v10','#553821',6);
+}
+function door(){return R(0,0,64,150,'#5b4230','#3d2d21')+R(5,5,54,141,'url(#wood)')+R(10,11,44,57,'none','#e0b982')+R(10,80,44,60,'none','#d7ae76')+'<circle cx="48" cy="75" r="5" fill="url(#metal)" stroke="#654c2c"/>';}
+function photo(){return R(0,0,76,61,'#795839','#4b3424')+R(5,5,66,51,'url(#linen)','#c3a271')+'<circle cx="32" cy="20" r="9" fill="#b68764"/><circle cx="51" cy="28" r="6" fill="#c99872"/><path d="M15 52Q16 31 32 31Q47 31 48 52M39 52Q40 36 51 36Q62 37 64 52" fill="#647e6e"/>'+L('M7 8h62','#e5cc91',1);}
+function phone(){return shadow(62,83,57,6)+R(5,20,114,60,'#555b54','#33392f',10)+R(24,34,76,31,'#c2c1a3','#252c26',4)+T(62,56,'— — —',16,'#353b31')+'<path d="M14 24Q12 5 31 5H94Q114 5 110 24L91 30L83 18H42L33 30Z" fill="#343d35" stroke="#222b24"/>';}
+function recorder(on=false){return shadow(68,89,61,7)+R(5,5,126,80,'#5b655e','#343e36',6)+R(14,13,103,39,'#969b8c','#333b34')+R(23,20,70,25,'#424c43','#aeb4a6')+'<circle cx="36" cy="32" r="9" fill="#d9d0aa"/><circle cx="80" cy="32" r="9" fill="#d9d0aa"/>'+L('M36 32H80','#292d28')+R(17,60,34,14,on?'#94bb82':'#d6c6a1')+T(34,70,'▶',10)+R(60,60,55,14,'#353e38')+T(87,70,on?'PLAY':'OFF',9,'#e2e5d6');}
+function keyArt(){return shadow(68,78,61,7)+'<circle cx="30" cy="37" r="23" fill="url(#metal)" stroke="#6e502a" stroke-width="2"/><circle cx="30" cy="37" r="11" fill="#eadcc0" stroke="#70532d"/><path d="M48 31H128V43H117V56H105V43H95V52H84V43H48Z" fill="url(#metal)" stroke="#6e502a" stroke-width="2"/>'+L('M53 34H122','#f9e2a2',2);}
+function envelope(){return shadow(72,103,65,7)+R(7,8,130,90,'#ba9160','#725638',3)+'<path d="M7 8L72 59L137 8M7 98L56 52M137 98L88 52" fill="#d2af7b" stroke="#8b6740"/><circle cx="72" cy="57" r="12" fill="#9b5343" stroke="#6d3b2f"/>'+T(72,61,'印',13,'#e2b5a1');}
+function paper(){return R(0,0,115,145,'url(#linen)','#b1a07d',2)+L('M14 23H101M14 36H95M14 49H102M14 63H75M14 77H101M14 91H88M14 112H101','#9b8969',2);}
+function roomScene(id,numbered=true){
+ const [wall,floor]=tones[id],num=(x,y,n)=>numbered?mark(x,y,n):'';
+ let v=R(0,0,300,320,wall,'none',0)+'<path d="M0 222H300V320H0Z" fill="'+floor+'"/>'+L('M0 222H300','#67503a',5);
+ for(let i=0;i<8;i++)v+=L('M'+(i*46-20)+' 320L'+(80+i*20)+' 222','#775e48',1);
+ v+='<ellipse cx="122" cy="87" rx="180" ry="125" fill="url(#light)"/>';
+ if(id===1){
+ v+=group(9,116,.78,dresser(s.drawer))+group(224,56,1,door())+group(151,76,.78,door())+group(79,43,.73,photo())+group(16,91,.55,phone());
+ v+=shadow(143,266,58,13)+R(105,187,79,54,'#637762','#485a43',13)+R(96,221,99,30,'#84927a','#4b624d',9)+L('M107 251v9M185 251v9','#5a4632',5);
+ v+=num(65,206,12)+num(108,51,8)+num(260,83,16)+num(178,104,28)+num(49,103,21);
+ }else if(id===16){
+ v+=shadow(93,263,84,11)+R(20,91,140,148,'url(#wood)','#59402e',7)+R(28,103,124,130,'url(#linen)')+R(39,112,100,36,'#f3e8d2','#b9aa8a',10)+R(28,159,124,72,'#83917c','#64725f',5)+L('M35 166H143M35 180H143','#b0baa4',1)+L('M28 239v14M151 239v14','#65452c',6);
+ v+=group(190,132,.65,dresser(false))+'<ellipse cx="238" cy="86" rx="34" ry="45" fill="url(#glass)" stroke="#89643e" stroke-width="7"/>'+group(216,128,.28,paper())+group(196,254,.65,recorder(s.recorder));
+ v+=num(244,138,19)+num(248,270,33);
+ }else{
+ for(let x=0;x<300;x+=38)v+=L('M'+x+' 0V222','#e1e3d8',1);for(let y=0;y<222;y+=38)v+=L('M0 '+y+'H300','#e1e3d8',1);
+ v+=R(83,35,134,107,'url(#glass)','#778880',4)+L('M95 128L161 48M119 129L185 48','#eef5ed',3);
+ v+=shadow(150,286,74,12)+'<ellipse cx="150" cy="181" rx="89" ry="32" fill="#f1e8d7" stroke="#909e93" stroke-width="3"/><ellipse cx="150" cy="178" rx="62" ry="18" fill="#c2d1c7" stroke="#8b9f95"/><path d="M131 205H169L181 275H119Z" fill="#e8e4d5" stroke="#a7b2a4"/>'+L('M150 169v-30q0-17 19-17','#75847d',8);
+ v+='<path d="M225 261l44-12 11 40-45 11Z" fill="#c0e0d9" fill-opacity=".65" stroke="#738e83"/>'+num(251,276,24);
+ }
+ return v;
+}
+function svg(content,view='0 0 300 320'){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+view+'" role="img" aria-label="카드 삽화">'+defs+content+'</svg>';}
+const SEG=[[0,0,50,0],[50,0,50,40],[50,40,50,80],[0,80,50,80],[0,40,0,80],[0,0,0,40],[0,40,50,40]],DIG={3:[0,1,2,3,6],7:[0,1,2]};
+function optical(part){let v='';for(const [x,y] of [[18,18],[282,18],[18,402],[282,402]])v+=L('M'+(x-7)+' '+y+'h14M'+x+' '+(y-7)+'v14','#9e8050',2);v+=T(150,49,'▲',19,'#9e8050');
+ [3,7].forEach((n,i)=>DIG[n].forEach((j,k)=>{if(k%2!==part)return;const [a,b,c,d]=SEG[j];v+=L('M'+(66+i*120+a)+' '+(148+b)+'L'+(66+i*120+c)+' '+(148+d),'#38594d',7);}));
+ if(part===0)v+=R(87,283,126,69,'none','#94856b',2)+L('M94 312H207M94 340H207','#94856b',2);else v+=L('M126 318h51l-7 9m7-9l-7-9','#38594d',3);
+ return v;}
+function art(id){
+ const c=CARDS[id];if(c.kind==='place')return svg(roomScene(id));
+ let v='';
+ if(id===12)v=group(37,35,1.5,dresser(s.drawer))+(s.drawer?mark(116,163,49)+mark(185,163,52):'');
+ else if(id===8)v=group(52,65,2.6,photo());
+ else if(id===21)v=group(35,85,1.9,phone());
+ else if(id===33)v=group(30,78,1.8,recorder(s.recorder))+(s.recorder?mark(225,215,61):'');
+ else if(id===37)v=group(29,83,1.8,keyArt());
+ else if(id===49)v=group(39,60,1.55,envelope());
+ else if(id===52){for(let i=0;i<2;i++)v+=group(100+i*60,58,1,R(0,9,34,156,'#657f6f','#354d40',5)+R(0,8,34,33,'url(#metal)')+R(10,0,14,8,'#bca77a')+T(17,103,'AA',13,'#fff0d3'));}
+ else if(id===19||id===24)return svg((id===19?R(0,0,300,420,'#eee0c1','none'):R(0,0,300,420,'#c1e5de','#7aa99c'))+optical(id===19?0:1),'0 0 300 420');
+ else v=group(83,47,1.2,paper());
+ return svg(v);
+}
+function makeCard(id){let c=CARDS[id],body=id===12&&s.drawer?'서랍이 열려 있다. 안쪽의 물건을 자세히 살펴보자.':id===33&&s.recorder?'녹음기가 작동한다. 표시창에 번호가 나타났다.':c.body;
+ let actions='';
+ if(id===12||id===33){if(!(id===12?s.drawer:s.recorder))actions='<button data-act="use">물건 사용</button>';else if(id===33)actions='<button data-act="audio">녹음 재생</button>';}
+ if(id===49&&!s.letter)actions='<button data-act="letter">봉투 열기</button>';
+ if(id===49&&s.letter)body=DOC;
+ if(id===61)actions='<button data-act="audio">음성 듣기</button>';
+ if(id===21)actions='<form id="callform"><label for="callcode">단축번호</label><input id="callcode" maxlength="3" inputmode="numeric" autocomplete="off"><button>통화</button></form>';
+ if((id===19||id===24)&&owns(s,37)&&!s.retired.includes(id))actions+='<button class="quiet" data-act="discard">폐기 보관함으로</button>';
+ if(c.room!==s.room&&c.kind!=='place'&&c.kind!=='device')actions+='<button class="quiet" data-act="goto" data-id="'+c.room+'">발견 장소로</button>';
+ return '<article class="card"><header><b class="number">'+pad(id)+'</b><span>'+labels[c.kind]+'</span></header><h2>'+esc(c.title)+'</h2><div class="illustration">'+art(id)+'</div><p class="body">'+esc(body)+'</p><div class="actions">'+actions+'</div></article>';
+}
+function render(){
+ $('room').textContent=CARDS[s.room].title;$('background').innerHTML=svg(roomScene(s.room,false));$('msg').textContent=msg;
+ $('maincard').innerHTML=s.ending?endingHTML():makeCard(s.focus);
+ $('deliver').hidden=!owns(s,49)||s.room!==1||!!s.ending;
+ $('draw').disabled=!!s.ending;
+ $('dock').innerHTML=[['place','장소'],['item','물건'],['evidence','증거'],['device','장치'],['retired','폐기']].map(([k,t])=>'<button data-act="list" data-kind="'+k+'">'+t+' <small>'+s.seen.filter(id=>k==='retired'?s.retired.includes(id):CARDS[id].kind===k&&!s.retired.includes(id)).length+'</small></button>').join('');
+ save();
+}
+function apply(m,fail='아직 그 카드를 조사하거나 사용할 근거가 없다.'){let n=reduce(s,m);if(!n){msg=fail;render();return false;}s=n;msg='';render();return true;}
+function list(kind){let ids=s.seen.filter(id=>kind==='retired'?s.retired.includes(id):CARDS[id].kind===kind&&!s.retired.includes(id));$('modalTitle').textContent=({place:'방문한 장소',item:'보관 물건',evidence:'보관 증거',device:'발견한 장치',retired:'폐기한 카드'})[kind];$('modalBody').innerHTML=ids.length?ids.map(id=>'<button class="entry" data-act="view" data-id="'+id+'"><span class="thumb">'+art(id)+'</span><span><b>'+pad(id)+' · '+esc(CARDS[id].title)+'</b><small>'+CARDS[CARDS[id].room].title+'</small></span></button>').join(''):'<p>아직 보관된 카드가 없다.</p>';openModal();}
+function openModal(){if(!$('modal').open)$('modal').showModal();}
+function closeModal(){if($('modal').open)$('modal').close();work=null;}
+function useList(){let ids=s.seen.filter(id=>CARDS[id].kind==='item'&&!s.retired.includes(id));$('modalTitle').textContent='사용할 물건 선택';$('modalBody').innerHTML=ids.length?ids.map(id=>'<button class="entry" data-act="applyitem" data-id="'+id+'"><span class="thumb">'+art(id)+'</span><b>'+pad(id)+' · '+esc(CARDS[id].title)+'</b></button>').join(''):'<p>사용할 물건이 없다.</p>';openModal();}
+function workStart(){
+ $('modalTitle').textContent='카드 작업대';const ids=s.seen.filter(id=>!s.retired.includes(id)&&['item','evidence'].includes(CARDS[id].kind));
+ $('modalBody').innerHTML='<p>겹칠 카드 두 장을 선택한다.</p><label>아래 카드<select id="baseSelect"><option value="">선택</option>'+ids.map(id=>'<option value="'+id+'">'+pad(id)+' '+esc(CARDS[id].title)+'</option>').join('')+'</select></label><label>위 카드<select id="topSelect"><option value="">선택</option>'+ids.map(id=>'<option value="'+id+'">'+pad(id)+' '+esc(CARDS[id].title)+'</option>').join('')+'</select></label><button data-act="placework">작업대에 놓기</button><div id="workarea"></div>';openModal();
+}
+function workPlace(){let a=Number($('baseSelect').value),b=Number($('topSelect').value);if(!a||!b||a===b)return;work={a,b,x:42,y:34,rotation:180};$('workarea').innerHTML='<div id="mat" aria-label="카드 중첩 작업대"><div id="basepiece"></div><div id="toppiece" tabindex="0" aria-label="위 카드 이동"></div></div><div class="workcontrols"><button data-act="rotate">회전 ↻</button><button data-act="nudge" data-x="-5">←</button><button data-act="nudge" data-y="-5">↑</button><button data-act="nudge" data-y="5">↓</button><button data-act="nudge" data-x="5">→</button></div><p class="worknote" id="worknote">위 카드를 끌어 움직일 수 있다.</p>';
+ $('basepiece').innerHTML=a===19?svg(R(0,0,300,420,'#eee0c1','none')+optical(0),'0 0 300 420'):art(a);
+ $('toppiece').innerHTML=b===24?svg(R(0,0,300,420,'#c1e5de','#7aa99c').replace('fill="#c1e5de"','fill="#c1e5de" fill-opacity=".14"')+optical(1),'0 0 300 420'):art(b);
+ const t=$('toppiece');t.addEventListener('pointerdown',e=>{e.preventDefault();t.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:work.x,oy:work.y};});
+ t.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const r=$('mat').getBoundingClientRect();work.x=Math.max(-65,Math.min(65,drag.ox+(e.clientX-drag.x)*300/r.width));work.y=Math.max(-70,Math.min(70,drag.oy+(e.clientY-drag.y)*300/r.width));position();});
+ t.addEventListener('pointerup',()=>{drag=null;align();});t.addEventListener('pointercancel',()=>{drag=null;});t.addEventListener('keydown',e=>{let d={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];if(d){e.preventDefault();work.x+=d[0];work.y+=d[1];position();align();}});position();
+}
+function position(){if(!work)return;$('toppiece').style.transform='translate('+work.x/2.1+'%,'+work.y/2.94+'%) rotate('+work.rotation+'deg)';}
+function align(){if(!work||work.a!==19||work.b!==24||work.rotation!==0||Math.abs(work.x)>9||Math.abs(work.y)>9)return;const n=reduce(s,{type:'overlay',rotation:0,x:work.x,y:work.y});if(n){s=n;render();}work.x=0;work.y=0;position();$('worknote').textContent='표식과 선이 일치했다. 카드에 나타난 내용을 살펴보자.';}
+function endingHTML(){const text={normal:'의뢰인은 봉투를 받아 들고 미소 지었다. 며칠 뒤, 집이 매각되었다는 소식을 들었다.',true:'변호사는 어머니가 살아 있으며 보호를 받고 있다고 말했다. 원본 서류와 녹음이 중요한 증거가 되었다. 당신은 의뢰인에게 빈손으로 돌아갔다.',partial:'변호사에게 서류를 전달했다. 그는 추가 증거가 필요하다고 말했다.',escape:'봉투를 들고 집을 빠져나왔다. 휴대전화는 계속 울린다.'};return '<article class="card ending"><small>사건 종료</small><h2>'+({normal:'의뢰 완료',true:'마지막 증언',partial:'절반의 진실',escape:'미완의 진실'})[s.ending]+'</h2><p>'+text[s.ending]+'</p><button data-act="reset">새 게임</button></article>';}
+function speak(){if(!('speechSynthesis'in window)){msg='이 브라우저는 음성 재생을 지원하지 않는다.';render();return;}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(CARDS[61].body);u.lang='ko-KR';u.rate=.86;speechSynthesis.speak(u);}catch{msg='음성 재생 실패';render();}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const {act,id,kind}=b.dataset;
+ if(act==='list')list(kind);
+ if(act==='close')closeModal();
+ if(act==='view'||act==='goto'){const c=CARDS[Number(id)];if(c.kind==='device'&&s.room!==c.room){apply({type:'view',id:c.room});}closeModal();apply({type:'view',id:Number(id)});}
+ if(act==='place'){apply({type:'view',id:s.room});}
+ if(act==='use')useList();
+ if(act==='applyitem'){closeModal();apply({type:'use',id:Number(id),target:s.focus},'이 물건은 장치에 맞지 않는다.');}
+ if(act==='letter')apply({type:'letter'});
+ if(act==='discard')apply({type:'discard',id:s.focus});
+ if(act==='work')workStart();
+ if(act==='placework')workPlace();
+ if(act==='rotate'&&work){work.rotation=(work.rotation+90)%360;position();align();}
+ if(act==='nudge'&&work){work.x=Math.max(-65,Math.min(65,work.x+Number(b.dataset.x||0)));work.y=Math.max(-70,Math.min(70,work.y+Number(b.dataset.y||0)));position();align();}
+ if(act==='audio'&&(s.focus===61||s.recorder))speak();
+ if(act==='deliver'){if(confirm('봉투를 의뢰인에게 건네겠습니까?'))apply({type:'deliver'});}
+ if(act==='leave'){if(confirm('증거를 가지고 집을 나가겠습니까?'))apply({type:'leave'});}
+ if(act==='reset'&&confirm('현재 진행을 지우고 처음부터 시작할까?')){s=fresh();msg='';closeModal();render();}
+ if(act==='help'){$('modalTitle').textContent='조사 방법';$('modalBody').innerHTML='<p>장소 카드의 그림에 번호가 있다. 발견한 번호를 입력하면 해당 카드를 꺼낼 수 있다. 방문했던 장소와 발견한 증거는 아래 보관함에서 열어 볼 수 있다. 장치 카드에서는 물건을 사용할 수 있고 작업대에서는 카드 두 장을 겹칠 수 있다. 번호를 억지로 추측할 필요는 없다.</p>';openModal();}
+});
+$('drawform').addEventListener('submit',e=>{e.preventDefault();const id=Number($('number').value);$('number').value='';apply({type:'draw',id},'현재 조사로는 그 번호의 카드를 꺼낼 수 없다.');});
+document.addEventListener('submit',e=>{if(e.target.id==='callform'){e.preventDefault();apply({type:'call',code:$('callcode').value},'연결되지 않는다. 연락처를 확인하자.');}});
+$('modal').addEventListener('close',()=>{work=null;drag=null;});
+render();
+</script></body></html>
