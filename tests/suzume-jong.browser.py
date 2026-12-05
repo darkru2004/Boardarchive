@@ -62,6 +62,41 @@ try:
    page.evaluate("""()=>{const ids=events.filter(e=>e[0]==='fx').map(e=>e[2]);if(new Set(ids).size!==ids.length)throw Error('duplicate scene');if(!events.some(e=>e[1]==='card.slam'))throw Error('no discard effect');if(window.finished.ranking.length!==document.querySelectorAll('.sj-river').length)throw Error('ranking');handle.destroy();if(document.querySelector('.g-suzume-jong')||document.querySelector('.ba-tile-v1'))throw Error('cleanup');}""")
    print('SUZUME_BROWSER',n,w,h,'PASS')
    page.close()
+  # Real-motion deterministic legal deck fixtures; no production state hooks.
+  for mode in ['discard','tsumo','yakuman']:
+   page=b.new_page(viewport={'width':390,'height':844},reduced_motion='no-preference')
+   errors=[];page.on('pageerror',lambda err:errors.append(str(err)))
+   page.goto(url+'/docs/SUZUME-JONG-DEVELOPMENT.md')
+   page.evaluate("""async mode=>{
+    document.body.replaceChildren();document.body.style.margin='0';localStorage.setItem('ba_fx','1');localStorage.setItem('ba_fxlv','3');
+    const {default:mod}=await import('/games/suzume-jong.js');const {makeRng}=await import('/core/rng.js');
+    const rng=makeRng(17),own=mode==='yakuman'?[0,1,2,32,33]:[0,4,8,20,21],draw=mode==='yakuman'?34:22,dora=mode==='yakuman'?28:23;
+    const other=[12,13,16,17,24],take=draw;
+    const used=[...own,...other,take,dora];const deck=[...own,...other,...Array.from({length:44},(_,i)=>i).filter(i=>!used.includes(i)),take,dora];
+    const source={...rng,int:n=>0,shuffle:()=>deck.slice()};
+    window.events=[];const fx={sfx:id=>events.push(['sfx',id]),play:(id,o)=>{events.push(['fx',id,o.eventId]);return Promise.resolve(true)},ring:()=>events.push(['ring']),dispose(){}};
+    window.handle=mod.mount(document.body,{players:[{seat:0,human:true,name:'나'},{seat:1,human:false,name:'상대'}],rng:source,delay:()=>10000,fx:{scope:()=>fx},finish:()=>{},artAt:()=>[]});
+   }""",mode)
+   page.get_by_role('button',name='정식 대전 · 친 4바퀴').click()
+   page.get_by_role('button',name='패 뽑기').click()
+   page.wait_for_selector('.sj-flight[data-kind=draw]',timeout=2000)
+   assert page.evaluate("""()=>{const g=document.querySelector('.sj-flight'),a=g.getAnimations()[0];return a.effect.getTiming().duration>=350&&a.effect.getKeyframes()[0].transform!==a.effect.getKeyframes().at(-1).transform&&g.getAttribute('aria-hidden')==='true'}""")
+   page.wait_for_selector('.sj-flight',state='detached',timeout=2000)
+   if mode=='discard':
+    page.locator('.sj-ownhand .ba-tile-v1:not(:disabled)').first.click()
+    page.get_by_role('button',name='선택 패 버리기').click()
+    page.wait_for_selector('.sj-flight[data-kind=discard]',timeout=2000)
+    page.wait_for_selector('.sj-flight',state='detached',timeout=2000)
+    assert page.evaluate("events.some(e=>e[0]==='ring')&&events.some(e=>e[1]==='card.slam')")
+   else:
+    page.get_by_role('button',name='쯔모!').click()
+    page.wait_for_selector('.sj-win-hero[data-mine=true]',timeout=2000)
+    assert page.locator('.sj-win-hero').get_attribute('data-kind')==('yakuman' if mode=='yakuman' else 'tsumo')
+    assert page.evaluate("events.filter(e=>e[0]==='fx'&&e[1]==='win').length===1")
+   assert not errors,errors
+   page.evaluate("""()=>{handle.destroy();if(document.querySelector('.sj-flight,.sj-inflight,.g-suzume-jong'))throw Error('motion cleanup')}""")
+   print('SUZUME_MOTION',mode,'PASS')
+   page.close()
   b.close()
 finally:
  server.shutdown()
