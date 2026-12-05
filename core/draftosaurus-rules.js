@@ -22,10 +22,11 @@ const makeCore=()=>{
  const pens=s=>s.mode.side==='winter'?winter:summer;
  function random(s){s.rng=(Math.imul(s.rng,1664525)+1013904223)>>>0;return s.rng/4294967296}
  function shuffle(s,a){for(let i=a.length-1;i>0;i--){let j=Math.floor(random(s)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
- function newGame({count=4,seed=1,side='summer',marina=false,aerial=false,marinaSide='fork',aerialSide='a',firstSeat=0,boardProfiles=null}={}){
+ function newGame({count=4,seed=1,side='summer',marina=false,aerial=false,marinaSide='fork',aerialSide='a',firstSeat=0,boardProfiles=null,series=false}={}){
   if(!Number.isInteger(count)||count<2||count>5||!['summer','winter'].includes(side)||!marinaEdges[marinaSide]||!aviaries[aerialSide])throw Error('options');
+  if(series&&(side!=='summer'||marina||aerial))throw Error('series requires base summer');
   if(boardProfiles!==null&&(!Array.isArray(boardProfiles)||boardProfiles.length!==count))throw Error('board profiles');
-  const s={schema:1,n:count,mode:{side,marina:!!marina,aerial:!!aerial,marinaSide,aerialSide},rng:seed>>>0,round:0,step:0,turn:0,revision:0,roller:Number.isInteger(firstSeat)&&firstSeat>=0&&firstSeat<count?firstSeat:0,die:null,phase:'draft',bag:[],discard:[],hands:[],parks:[],pending:Array(count).fill(null),events:[]};
+  const s={schema:1,n:count,mode:{side,marina:!!marina,aerial:!!aerial,marinaSide,aerialSide},rng:seed>>>0,series:series?{summer:null}:null,round:0,step:0,turn:0,revision:0,roller:Number.isInteger(firstSeat)&&firstSeat>=0&&firstSeat<count?firstSeat:0,die:null,phase:'draft',bag:[],discard:[],hands:[],parks:[],pending:Array(count).fill(null),events:[]};
   const per=count===2?8:count*2;
   for(let t=0;t<6;t++)for(let i=0;i<per;i++)s.bag.push(t+':'+i);
   shuffle(s,s.bag);
@@ -84,7 +85,7 @@ const makeCore=()=>{
   else if(s.mode.side==='winter'&&s.parks.some(p=>p.areas.quarantine.length)){s.phase='quarantine';s.pending=s.parks.map(p=>p.areas.quarantine.length?null:{pass:true})}
   else finish(s);
  }
- function finish(s){for(const p of s.parks){s.discard.push(...p.eggs.filter(Boolean));p.eggs=[]}s.phase='done'}
+ function finish(s){for(const p of s.parks){s.discard.push(...p.eggs.filter(Boolean));p.eggs=[]}if(s.series&&s.mode.side==='summer'){const summer=s.parks.map((_,i)=>score(s,i)),turn=s.turn,revision=s.revision,difficulty=s.difficulty,next=newGame({count:s.n,seed:s.rng,side:'winter',firstSeat:s.roller,boardProfiles:s.parks.map(p=>p.profile??defaultProfile())});Object.assign(s,next,{series:{summer},turn,revision,difficulty});return}s.phase='done'}
  const all=p=>[...Object.values(p.areas).flat().filter(Boolean),...Object.values(p.mountains),...Object.keys(p.marine)];
  const counts=(ids,t)=>ids.filter(x=>sp(x)===t).length;
  function score(s,i){const p=s.parks[i],a=p.areas,own=all(p),right=all(s.parks[(i+s.n-1)%s.n]),left=all(s.parks[(i+1)%s.n]),same=[0,2,4,8,12,18,24];let d={};
@@ -99,8 +100,9 @@ const makeCore=()=>{
   d.river=a.river.length;d.marina=Object.values(p.marine).reduce((z,x)=>z+marineScore(s.mode.marinaSide,x),0);d.aerial=Object.keys(p.mountains).reduce((z,k)=>{const e=effect(s,k,i);return z+(e==='3'?3:e==='7'?7:e==='neighbor'?3*counts(left,'pterodactyl'):e.startsWith('species:')?pens(s).filter(([id])=>counts(a[id].filter(Boolean),e.slice(8))>0).length:0)},0);
   return {total:Object.values(d).reduce((a,b)=>a+b,0),trex:counts(own,'trex'),detail:d};
  }
- function result(s){const scores=s.parks.map((_,i)=>score(s,i)),best=Math.max(...scores.map(x=>x.total)),t=Math.min(...scores.filter(x=>x.total===best).map(x=>x.trex));return {scores,winners:scores.flatMap((x,i)=>x.total===best&&x.trex===t?[i]:[])}}
- function viewFor(s,p){return {n:s.n,mode:clone(s.mode),turn:s.turn,round:s.round,step:s.step,revision:s.revision,roller:s.roller,die:s.die,phase:s.phase,bagCount:s.bag.length,hand:s.hands[p].slice(),handCounts:s.hands.map(h=>h.length),parks:s.parks.map((x,i)=>({...clone(x),eggs:i===p?x.eggs.slice():x.eggs.map(e=>e?'species:'+sp(e):null)})),ready:s.pending.map(Boolean),choices:choices(s,p),events:clone(s.events),scores:s.parks.map((_,i)=>score(s,i)),result:s.phase==='done'?result(s):null}}
+ function combinedScore(s,i){const winter=score(s,i),summer=s.series?.summer?.[i];return summer?{total:summer.total+winter.total,trex:summer.trex+winter.trex,detail:{summer:summer.total,winter:winter.total}}:winter}
+ function result(s){const scores=s.parks.map((_,i)=>combinedScore(s,i)),best=Math.max(...scores.map(x=>x.total)),t=Math.min(...scores.filter(x=>x.total===best).map(x=>x.trex));return {scores,winners:scores.flatMap((x,i)=>x.total===best&&x.trex===t?[i]:[])}}
+ function viewFor(s,p){return {n:s.n,mode:clone(s.mode),turn:s.turn,round:s.round,step:s.step,revision:s.revision,roller:s.roller,die:s.die,phase:s.phase,series:clone(s.series??null),bagCount:s.bag.length,hand:s.hands[p].slice(),handCounts:s.hands.map(h=>h.length),parks:s.parks.map((x,i)=>({...clone(x),eggs:i===p?x.eggs.slice():x.eggs.map(e=>e?'species:'+sp(e):null)})),ready:s.pending.map(Boolean),choices:choices(s,p),events:clone(s.events),scores:s.parks.map((_,i)=>combinedScore(s,i)),result:s.phase==='done'?result(s):null}}
  function invariant(s){const ids=[...s.bag,...s.discard,...s.hands.flat(),...s.parks.flatMap(p=>[...all(p),...p.eggs.filter(Boolean)])];return ids.length===s.initialCount&&new Set(ids).size===ids.length}
  return {species,types,names,faces,faceNames,pens,aviaries,marinaEdges,marinaPoints,marineScore,aviaryPrereq,marinaEdgesFor,effect,boardProfile,sp,newGame,choices,submit,score,result,viewFor,invariant};
 };
