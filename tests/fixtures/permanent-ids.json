@@ -1143,7 +1143,13 @@
   },
   "yahtzee": {
    "bg": 1,
-   "cover": 1
+   "cover": 1,
+   "cup-upright": 1,
+   "cup-pour": 1,
+   "yahtzee-emblem": 1,
+   "yahtzee-burst": 1,
+   "tray-felt": 1,
+   "score-paper": 1
   },
   "draftosaurus": {
    "trex": 1,
