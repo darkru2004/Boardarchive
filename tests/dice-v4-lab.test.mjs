@@ -35,3 +35,14 @@ for(let seed=0;seed<60;seed++){
  for(const world of [w,q])for(let i=0;i<world.dice.length;i++)for(let j=0;j<i;j++)assert(!overlap(world.dice[i],world.dice[j]),'settled dice overlap');
 }
 console.log('V4 irregular-frame, held and footprint checks passed');
+
+// Vegas opts into larger single-tray batches; default six-die contract unchanged.
+assert.throws(()=>planDiceV4(Array.from({length:7},(_,id)=>({id,result:1}))));
+for(const n of [7,8,9,10,11,12])for(let seed=0;seed<40;seed++){
+ const specs=Array.from({length:n},(_,id)=>({id,result:1+(seed+id)%6,size:id===0?.43:.34}));
+ const w=new DiceWorldV4(specs,{seed,width:10.8,height:5.8,largeBatch:true});w.advance(3);assert(w.done);
+ for(const d of w.dice){assert.equal(topFace(d),d.target);assert(d.p.every(Number.isFinite));assert(Math.abs(d.p[0])<5.4&&Math.abs(d.p[1])<2.9);}
+ for(let i=0;i<n;i++)for(let j=0;j<i;j++)assert(!overlap(w.dice[i],w.dice[j]),'large batch overlap');
+}
+assert.throws(()=>planDiceV4(Array.from({length:13},(_,id)=>({id,result:1})),{largeBatch:true}));
+console.log('V4 single-tray 7–12 dice: 240 plans passed');

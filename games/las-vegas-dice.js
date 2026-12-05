@@ -32,12 +32,12 @@ export function createVegasDice({ctx,fx}){
   if(dead||failed||!next?.parentNode)return false;fallback=next;
   if(!specs.length){gen++;renderer?.cancel();wrap?.remove();key=null;return false;}
   try{
-   if(!renderer){wrap=document.createElement('div');wrap.className='ba-dice-presenter lv-dice-v4';canvas=document.createElement('canvas');canvas.className='lv-dice-canvas';canvas.setAttribute('aria-hidden','true');wrap.append(canvas);renderer=new DiceCanvas(canvas,{surface:'felt',visualProfile:'v4',fps:60,maxDpr:2});}
+   if(!renderer){wrap=document.createElement('div');wrap.className='ba-dice-presenter lv-dice-v4';canvas=document.createElement('canvas');canvas.className='lv-dice-canvas';canvas.setAttribute('aria-hidden','true');wrap.append(canvas);renderer=new DiceCanvas(canvas,{surface:'felt',visualProfile:'v4',fps:60,maxDpr:1.25});}
    if(wrap.parentNode!==next.parentNode)next.parentNode.insertBefore(wrap,next);wrap.setAttribute('aria-label',label);wrap.setAttribute('role','img');
    if(nextKey!==key){key=nextKey;const id=++gen;renderer.cancel();
-    // V4 planner supports 1–6 D6; >6 uses legacy physics without splitting the throw.
-    const engine=specs.length<=6?'v4':'legacy';canvas.dataset.lvPhysics=engine;
-    if(animate&&!ctx.fast&&fx?.on!==false){renderer.roll(specs,{engine,seed:presentationSeed(nextKey),duration:engine==='v4'?1.55:2.1,onImpact:impact}).then(out=>{if(out.status!=='settled'&&!dead&&id===gen)renderer.show(specs);}).catch(()=>{if(!dead&&id===gen){try{renderer.show(specs)}catch{failed=true;wrap.remove();next.style.display='';}}}).finally(()=>{if(!dead&&id===gen)onSettled();});}
+    // Explicit opt-in to the shared V4 large-batch planner (all Vegas rolls, up to 12 D6).
+    const engine='v4';canvas.dataset.lvPhysics=engine;delete canvas.dataset.dicePlanner;
+    if(animate&&!ctx.fast&&fx?.on!==false){renderer.roll(specs,{engine,largeBatch:true,seed:presentationSeed(nextKey),duration:1.55,onImpact:impact}).then(out=>{if(out.status!=='settled'&&!dead&&id===gen){canvas.dataset.lvPhysics='static-fallback';renderer.show(specs);}}).catch(()=>{if(!dead&&id===gen){try{canvas.dataset.lvPhysics='static-fallback';renderer.show(specs)}catch{failed=true;wrap.remove();next.style.display='';}}}).finally(()=>{if(!dead&&id===gen)onSettled();});}
     else renderer.show(specs);
    }else if(!renderer.active)renderer.draw();
    next.style.display='none';return true;
