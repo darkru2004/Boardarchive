@@ -1,6 +1,6 @@
 {
- "build": "bb09c7faf2",
- "at": "2026-12-05 12:12",
+ "build": "eee32ea47e",
+ "at": "2026-12-05 12:34",
  "files": [
   "./",
   "README.md",
@@ -24,6 +24,8 @@
   "core/dialogue.js",
   "core/dice-sync.js",
   "core/dice.js",
+  "core/family-ledger.js",
+  "core/family-profile.js",
   "core/fonts.js",
   "core/layout-geometry.js",
   "core/layout-panel-plan.js",
@@ -150,6 +152,7 @@
   "src/ek-package.js",
   "src/ek-patch.js",
   "src/ek-relay.js",
+  "src/family-profile-ui.js",
   "src/flip7-v3-view.js",
   "src/fontkit.js",
   "src/fx.js",

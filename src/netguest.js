@@ -1,3 +1,4 @@
+import {profileBadge} from '../core/family-profile.js';
 // 멀티플레이 손님 쪽 게임 실행 도우미 — 아카이브와 리본이 같이 쓴다(아카이브의 app·저장소·캐릭터 목록 없이도 돈다).
 // 손님은 방장이 보낸 화면 정보(ctx.net.view)로 같은 게임 화면(mount)을 그리고, 수는 ctx.net.move로 보낸다.
 // 기록·업적·이어하기는 방장 쪽에만 남는다.
@@ -9,10 +10,10 @@ export const GUEST_ME = { color: '#2a7de1', initial: '나' };
 export const REMOTE_COLOR = '#e0563a';
 
 // start(방장이 보낸 자리 정보) → 손님 화면의 players. 내 자리는 human, 방장·다른 손님은 remote, 나머지는 봇.
-export function guestPlayers(start) {
+export function guestPlayers(start, localProfile = null) {
   return start.players.map(p => {
     const base = { seat: p.seat, color: p.color || REMOTE_COLOR, initial: p.initial || String(p.name || '?').slice(0, 1), traits: null, rivalSeats: [], allySeats: [] };
-    if (p.seat === start.seat) return { ...base, human: true, remote: false, characterId: null, name: '나', ...GUEST_ME };
+    if (p.seat === start.seat) { const badge=profileBadge(localProfile);return { ...base, human: true, remote: false, characterId: null, name: '나', ...GUEST_ME, ...(badge?{...badge,profileBadge:badge}:{}) }; }
     if (p.remote) return { ...base, human: false, remote: true, characterId: null, name: String(p.name || '상대').slice(0, 12) };
     return { ...base, human: false, remote: false, characterId: p.characterId || null, name: String(p.name || '봇').slice(0, 40), ...(p.takeover?{takeover:true,originalName:p.originalName}: {}) };
   });

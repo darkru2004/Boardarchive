@@ -698,6 +698,15 @@ try:
               for (const [d, rk] of [['easy', 1], ['easy', 1], ['hard', 2]]) await m.saveRecord(st, m.buildRecord({ game: { id: 'nothanks', version: '1.9.0' }, at: new Date(), difficulty: d,
                 result: { ranking: [{ seat: 0, rank: rk, score: 1 }, { seat: 1, rank: rk === 1 ? 2 : 1, score: 1 }], summary: '시험' },
                 seats: [{ seat: 0, human: true }, { seat: 1, human: false, characterId: 'rapi' }] })); })""")
+            def family_profile_ui():
+                p4.wait_for_selector('#familyProfileButton'); p4.click('#familyProfileButton')
+                p4.wait_for_selector('#familyProfileSheet #familyLevel'); assert 'Lv. 1' in p4.inner_text('#familyLevel')
+                p4.locator('#familyProfileSheet input[aria-label="닉네임"]').nth(1).fill('토끼')
+                p4.locator('#familyProfileSheet button[aria-pressed="false"]').click(); p4.click('#familyProfileSave')
+                p4.wait_for_function("document.querySelector('#familyProfileButton')?.textContent.includes('토끼')")
+                p4.reload(); p4.wait_for_function("document.querySelector('#familyProfileButton')?.textContent.includes('토끼')")
+                p4.evaluate("window.__ba.storage.del('settings','familyProfiles.v1')"); p4.reload(); p4.wait_for_selector('#familyProfileButton')
+            check('개인 프로필', '두 가족 프로필 선택·별명 편집·새로고침 유지 및 성장 화면', family_profile_ui)
             def diff_filter():
                 p4.reload(); p4.wait_for_selector("#nav a"); p4.click("#nav a[data-tab=records]"); p4.wait_for_selector("#diffFilter")
                 assert "경쟁 3판" in p4.inner_text("#overall"), p4.inner_text("#overall")[:80]
