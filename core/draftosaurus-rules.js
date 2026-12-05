@@ -96,7 +96,7 @@ const makeCore=()=>{
   return {total:Object.values(d).reduce((a,b)=>a+b,0),trex:counts(own,'trex'),detail:d};
  }
  function result(s){const scores=s.parks.map((_,i)=>score(s,i)),best=Math.max(...scores.map(x=>x.total)),t=Math.min(...scores.filter(x=>x.total===best).map(x=>x.trex));return {scores,winners:scores.flatMap((x,i)=>x.total===best&&x.trex===t?[i]:[])}}
- function viewFor(s,p){return {n:s.n,mode:clone(s.mode),turn:s.turn,round:s.round,step:s.step,revision:s.revision,roller:s.roller,die:s.die,phase:s.phase,bagCount:s.bag.length,hand:s.hands[p].slice(),handCounts:s.hands.map(h=>h.length),parks:s.parks.map((x,i)=>({...clone(x),eggs:i===p?x.eggs.slice():x.eggs.map(e=>e?'hidden':null)})),ready:s.pending.map(Boolean),choices:choices(s,p),events:clone(s.events),scores:s.parks.map((_,i)=>score(s,i)),result:s.phase==='done'?result(s):null}}
+ function viewFor(s,p){return {n:s.n,mode:clone(s.mode),turn:s.turn,round:s.round,step:s.step,revision:s.revision,roller:s.roller,die:s.die,phase:s.phase,bagCount:s.bag.length,hand:s.hands[p].slice(),handCounts:s.hands.map(h=>h.length),parks:s.parks.map((x,i)=>({...clone(x),eggs:i===p?x.eggs.slice():x.eggs.map(e=>e?'species:'+sp(e):null)})),ready:s.pending.map(Boolean),choices:choices(s,p),events:clone(s.events),scores:s.parks.map((_,i)=>score(s,i)),result:s.phase==='done'?result(s):null}}
  function invariant(s){const ids=[...s.bag,...s.discard,...s.hands.flat(),...s.parks.flatMap(p=>[...all(p),...p.eggs.filter(Boolean)])];return ids.length===s.initialCount&&new Set(ids).size===ids.length}
  return {species,types,names,faces,faceNames,pens,aviaries,marinaEdges,marinaPoints,marineScore,aviaryPrereq,sp,newGame,choices,submit,score,result,viewFor,invariant};
 };
