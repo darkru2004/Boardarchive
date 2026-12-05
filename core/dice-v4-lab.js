@@ -1,9 +1,10 @@
 import {makeDie} from './dice.js';
 // Experimental D6 presentation trajectory. Opt-in Yahtzee playback; no gameplay RNG.
 export function planDiceV4(specs, options={}) {
- const {seed=1,width=8.2,height=4.6,duration=1.55,held=[]}=options;
+ const {seed=1,width=8.2,height=4.6,duration=1.55,held=[],surface='felt'}=options;
  if(!Array.isArray(specs)||specs.length<1||specs.length>6||!Number.isFinite(duration)||duration<1||duration>3||!Number.isFinite(width)||!Number.isFinite(height)||width<6||height<4)throw Error('V4 D6 lab: invalid configuration');
  const dt=1/120, frames=[], events=[], ids=new Set();
+ const surfaceProfile=({felt:{bounce:.30,friction:.60,wall:.42},leather:{bounce:.37,friction:.47,wall:.48},wood:{bounce:.48,friction:.36,wall:.54}})[surface]??{bounce:.30,friction:.60,wall:.42};
  const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mag=a=>Math.hypot(...a),unit=a=>mul(a,1/(mag(a)||1)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const qnorm=q=>{const n=Math.hypot(...q)||1;return q.map(x=>x/n)}, qm=([w,x,y,z],[a,b,c,d])=>[w*a-x*b-y*c-z*d,w*b+x*a+y*d-z*c,w*c-x*d+y*a+z*b,w*d+x*c-y*b+z*a],axis=(a,t)=>[Math.cos(t/2),...mul(unit(a),Math.sin(t/2))],rot=([w,x,y,z],a)=>{const v=[x,y,z],t=mul(cross(v,a),2);return add(a,add(mul(t,w),cross(v,t)))};
  const align=(a,b)=>{const d=dot(a,b);return d<-.999999?axis(cross(a,Math.abs(a[0])<.8?[1,0,0]:[0,1,0]),Math.PI):qnorm([1+d,...cross(a,b)])};
@@ -23,13 +24,13 @@ export function planDiceV4(specs, options={}) {
  const placed=ds.filter(d=>d.held);
  for(const d of ds){if(d.held)continue;const fits=(x,y)=>placed.every(o=>Math.hypot(x-o.p[0],y-o.p[1])>=d.radius+o.radius+.04);if(!fits(d.p[0],d.p[1])){let best=Infinity,pos=null;for(let y=-height/2+.8;y<=height/2-.8;y+=.35)for(let x=-width/2+.8;x<=width/2-.8;x+=.35){let cost=(x-d.p[0])**2+(y-d.p[1])**2;if(cost<best&&fits(x,y)){best=cost;pos=[x,y]}}if(!pos)throw Error('V4 insufficient launch space');d.p[0]=pos[0];d.p[1]=pos[1]}placed.push(d)}
  const total=Math.round(duration/dt),settleSteps=24, contactEvents=new Map();
- const emit=(step,kind,d,strength)=>{if(strength<.8)return;const k=kind+':'+d.id,prev=contactEvents.get(k)??-100;if(step-prev<6)return;contactEvents.set(k,step);events.push({step,kind,id:d.id,strength})};
+ const emit=(step,kind,d,strength)=>{if(strength<.8)return;const k=kind+':'+d.id,prev=contactEvents.get(k)??-100;if(step-prev<6)return;contactEvents.set(k,step);events.push({step,kind,id:d.id,strength,x:d.p[0]/(width/2)})};
  const impulse=(d,j,r)=>{if(d.held)return;d.v=add(d.v,j);d.w=add(d.w,mul(cross(r,j),d.invI))};
  const denom=(d,r,n)=>d.held?0:1+d.invI*dot(cross(r,n),cross(r,n));
  const floor=(d,k)=>{
    const h=support(d);if(d.p[2]>h+.012)return;d.p[2]=Math.max(h,d.p[2]);
    const rr=verts.map(v=>mul(rot(d.q,v),d.size)),low=Math.min(...rr.map(v=>v[2])),near=rr.filter(v=>v[2]<low+.035),r=mul(near.reduce(add,[0,0,0]),1/near.length),n=[0,0,1];
-   let cv=add(d.v,cross(d.w,r));if(cv[2]<0){let speed=-cv[2],j=speed*(speed>1?.30+1:1)/denom(d,r,n);impulse(d,[0,0,j],r);emit(k,'floor',d,speed);cv=add(d.v,cross(d.w,r));const t=unit([cv[0],cv[1],0]),f=Math.min(mag([cv[0],cv[1],0])/denom(d,r,t),j*.60);impulse(d,mul(t,-f),r)}
+   let cv=add(d.v,cross(d.w,r));if(cv[2]<0){let speed=-cv[2],j=speed*(speed>1?surfaceProfile.bounce+1:1)/denom(d,r,n);impulse(d,[0,0,j],r);emit(k,'floor',d,speed);cv=add(d.v,cross(d.w,r));const t=unit([cv[0],cv[1],0]),f=Math.min(mag([cv[0],cv[1],0])/denom(d,r,t),j*surfaceProfile.friction);impulse(d,mul(t,-f),r)}
    d.v[0]*=.989;d.v[1]*=.989;d.w=mul(d.w,.982);
  };
  // Full oriented-box separating axis test (3+3+9 axes). Sphere is broad phase only.
@@ -54,7 +55,7 @@ export function planDiceV4(specs, options={}) {
    for(let i=0;i<2;i++){const outward=i===0?[1,0,0]:[0,1,0],lim=(i?height:width)/2-extent(axes,d.size,outward);if(Math.abs(d.p[i])<=lim)continue;
      const sign=Math.sign(d.p[i]),n=mul(outward,-sign);d.p[i]=sign*lim;
      const rr=verts.map(v=>mul(rot(d.q,v),d.size)),low=Math.min(...rr.map(v=>dot(v,n))),near=rr.filter(v=>dot(v,n)<low+.035),r=mul(near.reduce(add,[0,0,0]),1/near.length);
-     const cv=add(d.v,cross(d.w,r)),vn=dot(cv,n);if(vn<0){const j=-vn*(vn< -1?1.42:1)/denom(d,r,n);impulse(d,mul(n,j),r);const tang=sub(cv,mul(n,vn)),t=unit(tang),f=Math.min(mag(tang)/denom(d,r,t),j*.28);impulse(d,mul(t,-f),r);emit(k,'wall',d,-vn)}
+     const cv=add(d.v,cross(d.w,r)),vn=dot(cv,n);if(vn<0){const j=-vn*(vn< -1?1+surfaceProfile.wall:1)/denom(d,r,n);impulse(d,mul(n,j),r);const tang=sub(cv,mul(n,vn)),t=unit(tang),f=Math.min(mag(tang)/denom(d,r,t),j*.28);impulse(d,mul(t,-f),r);emit(k,'wall',d,-vn)}
    }
  };
  const separate=(a,b,c,flat=false)=>{
@@ -81,9 +82,9 @@ export function planDiceV4(specs, options={}) {
    capture();
  }
  // Settle to the physically nearest face, never to the game result.
- const settling=ds.map(d=>{if(d.held)return null;const face=top(d),n=rot(d.q,normals[face]);return {face,start:[...d.q],p:[...d.p],end:qnorm(qm(align(n,[0,0,1]),d.q))}});
+ const settling=ds.map(d=>{if(d.held)return null;const face=top(d),n=rot(d.q,normals[face]);const angle=Math.acos(clamp(n[2],-1,1)),drop=Math.max(0,d.p[2]-d.size);return {face,start:[...d.q],p:[...d.p],end:qnorm(qm(align(n,[0,0,1]),d.q)),steps:Math.min(settleSteps,Math.max(10,Math.round(10+angle*10+drop*8))),angle,drop}});
  const slerp=(a,b,t)=>{let d=a.reduce((v,x,i)=>v+x*b[i],0);if(d<0){b=b.map(x=>-x);d=-d}if(d>.9995)return qnorm(a.map((x,i)=>x*(1-t)+b[i]*t));const th=Math.acos(clamp(d,-1,1));return a.map((x,i)=>(x*Math.sin((1-t)*th)+b[i]*Math.sin(t*th))/Math.sin(th))};
- for(let k=1;k<=settleSteps;k++){const t=k/settleSteps,u=1-(1-t)**2;ds.forEach((d,i)=>{const s=settling[i];if(!s)return;d.q=slerp(s.start,s.end,u);d.p[2]=Math.max(support(d),s.p[2]*(1-u)+support(d)*u)});
+ for(let k=1;k<=settleSteps;k++){ds.forEach((d,i)=>{const s=settling[i];if(!s)return;const t=Math.min(1,k/s.steps),u=1-(1-t)**2;d.q=slerp(s.start,s.end,u);d.p[2]=Math.max(support(d),s.p[2]*(1-u)+support(d)*u);if(k===s.steps&&s.angle>.18)events.push({step:total-settleSteps+k,kind:'settle',id:d.id,strength:Math.min(1.2,.28+s.angle*.55+s.drop*.3),x:d.p[0]/(width/2)})});
    for(let pass=0;pass<6;pass++){
      for(let i=0;i<ds.length;i++)for(let j=i+1;j<ds.length;j++){const a=ds[i],b=ds[j];if(a.held&&b.held)continue;const c=contact(a,b,true);if(c)separate(a,b,c,true)}
      for(const d of ds)if(!d.held){const a=basis(d);for(let i=0;i<2;i++){const n=i===0?[1,0,0]:[0,1,0],lim=(i?height:width)/2-extent(a,d.size,n);d.p[i]=clamp(d.p[i],-lim,lim)}}
@@ -114,8 +115,8 @@ export class DiceWorldV4 {
   this.time=Math.min(this.duration,this.time+seconds);
   const frame=Math.min(this.plan.frames.length-1,Math.floor(this.time/this.plan.dt+1e-7));
   this.sample(frame);
-  let impact=null;while(this.eventIndex<this.plan.events.length&&this.plan.events[this.eventIndex].step<=frame){const e=this.plan.events[this.eventIndex++];if(!impact||e.strength>impact.strength)impact=e}
-  if(impact)try{this.onImpact(impact)}catch{}
+  const recent=[];while(this.eventIndex<this.plan.events.length&&this.plan.events[this.eventIndex].step<=frame){const e=this.plan.events[this.eventIndex++];if(frame-e.step<=8)recent.push(e)}
+  recent.sort((a,b)=>b.strength-a.strength);for(const impact of recent.slice(0,2))try{this.onImpact(impact)}catch{}
   this.done=frame===this.plan.frames.length-1;return this.done;
  }
  step(){return this.advance(this.plan.dt)}
