@@ -1,5 +1,5 @@
 import {DiceCanvas} from '../src/dice.js';
-import {makeDiceImpact} from '../src/dice-fx.js';
+import {makeDiceImpactV4} from '../src/dice-fx.js';
 import {presentationSeed} from '../src/dice-presenter.js';
 import {CATS,offers,totals,newGame,isOver,currentSeat,legalMoves,applyMove,botChoose,result,viewFor} from './yahtzee-engine.js';
 const meta={id:'yahtzee',name:'야추',version:'0.1.2',players:{min:1,max:4},minutes:15,campaign:null,autosave:true,net:{guests:1}};
@@ -18,7 +18,7 @@ function mount(container,ctx){
  root.style.setProperty('--yz-felt',ctx.theme?.table||'#174739');root.style.setProperty('--yz-dark',ctx.theme?.table2||'#102b25');
  const bg=ctx.art?.('bg')?.[0];if(typeof bg==='string'&&/^(data:image\/|blob:)/.test(bg))root.style.backgroundImage='linear-gradient(#08291dcc,#08291dcc),url("'+bg.replace(/["\\\r\n]/g,'')+'")';
  const fast=ctx.fast===true||ctx.delay?.(100)===5;
- const fx=ctx.fx?.scope?.(root),impact=makeDiceImpact({fx,surface:()=> 'felt'});
+ const fx=ctx.fx?.scope?.(root),impact=makeDiceImpactV4({fx,surface:()=> 'felt'});
  // Keep the same physical canvas mounted for the whole match. Buttons are
  // accessible hit targets over the actual dice, not another set of dice.
  const tray=e('div','yz-tray'),canvas=e('canvas','yz-physics'),holds=e('div','yz-holds'),hint=e('div','yz-trayhint');
