@@ -44,7 +44,7 @@ export async function homeView(app, root) {
   const ov = overall(recs), gs = gameStats(recs), cs = coopStats(recs).byGame;
   root.append(h('header', {class:'archive-hero'},
     h('div', {class:'hero-copy'}, h('div',{class:'archive-kicker'},'THE BOARD GAME CLUB'),
-      h('h1',{},'Board Archive'),h('p',{},'나만의 보드게임 컬렉션')),
+      h('h1',{},'A27'),h('p',{},'나만의 컬렉션')),
     h('div',{class:'hero-score'},h('span',{},'누적 플레이'),h('strong',{},recs.length),h('small',{},`${ov.wins}승 · ${app.games.length}개 게임`)),
     app.games.some(netGame) ? h('button',{class:'btn go archive-join archive-multi-join',id:'btnJoin',onclick:()=>openMultiplayerJoin(app)},'멀티플레이 참가',h('small',{},'온라인 · 로컬')) : null));
   const meta = (await app.storage.get('settings', 'backupMeta')) || { recordsAt: 0, lastAt: null };
