@@ -1,5 +1,5 @@
 import {makeDie} from './dice.js';
-// Experimental D6 presentation trajectory. No gameplay RNG or runtime integration.
+// Experimental D6 presentation trajectory. Opt-in Yahtzee playback; no gameplay RNG.
 export function planDiceV4(specs, options={}) {
  const {seed=1,width=8.2,height=4.6,duration=1.55,held=[]}=options;
  if(!Array.isArray(specs)||specs.length<1||specs.length>6||!Number.isFinite(duration)||duration<1||duration>3||!Number.isFinite(width)||!Number.isFinite(height)||width<6||height<4)throw Error('V4 D6 lab: invalid configuration');
@@ -32,25 +32,63 @@ export function planDiceV4(specs, options={}) {
    let cv=add(d.v,cross(d.w,r));if(cv[2]<0){let speed=-cv[2],j=speed*(speed>1?.30+1:1)/denom(d,r,n);impulse(d,[0,0,j],r);emit(k,'floor',d,speed);cv=add(d.v,cross(d.w,r));const t=unit([cv[0],cv[1],0]),f=Math.min(mag([cv[0],cv[1],0])/denom(d,r,t),j*.60);impulse(d,mul(t,-f),r)}
    d.v[0]*=.989;d.v[1]*=.989;d.w=mul(d.w,.982);
  };
+ // Full oriented-box separating axis test (3+3+9 axes). Sphere is broad phase only.
+ const basis=d=>[rot(d.q,[1,0,0]),rot(d.q,[0,1,0]),rot(d.q,[0,0,1])];
+ const extent=(axes,size,n)=>size*(Math.abs(dot(axes[0],n))+Math.abs(dot(axes[1],n))+Math.abs(dot(axes[2],n)));
+ const contact=(a,b,flat=false)=>{
+   const delta=sub(b.p,a.p),bound=a.radius+b.radius;
+   if(dot(delta,delta)>bound*bound+.0001)return null;
+   const A=basis(a),B=basis(b),axes=[...A,...B];
+   for(const u of A)for(const v of B){const x=cross(u,v),m=dot(x,x);if(m>1e-10)axes.push(mul(x,1/Math.sqrt(m)))}
+   let depth=Infinity,normal=null;
+   for(const n of axes){const gap=extent(A,a.size,n)+extent(B,b.size,n)-Math.abs(dot(delta,n));if(gap<=0)return null;if(gap<depth&&(!flat||Math.abs(n[2])<.15)){depth=gap;normal=dot(delta,n)<0?mul(n,-1):n}}
+   if(!normal)return null;
+   // Approximate a single contact point from the two facing support planes.
+   const closest=(d,axes,p)=>{const rel=sub(p,d.p);return axes.reduce((v,u)=>add(v,mul(u,clamp(dot(rel,u),-d.size,d.size))),d.p.slice())};
+   const mid=mul(add(a.p,b.p),.5),pa=closest(a,A,mid),pb=closest(b,B,mid),point=mul(add(pa,pb),.5);
+   return {normal,depth,ra:sub(point,a.p),rb:sub(point,b.p)};
+ };
+ const wall=(d,k)=>{
+   const axes=basis(d);
+   for(let i=0;i<2;i++){const outward=i===0?[1,0,0]:[0,1,0],lim=(i?height:width)/2-extent(axes,d.size,outward);if(Math.abs(d.p[i])<=lim)continue;
+     const sign=Math.sign(d.p[i]),n=mul(outward,-sign);d.p[i]=sign*lim;
+     const rr=verts.map(v=>mul(rot(d.q,v),d.size)),low=Math.min(...rr.map(v=>dot(v,n))),near=rr.filter(v=>dot(v,n)<low+.035),r=mul(near.reduce(add,[0,0,0]),1/near.length);
+     const cv=add(d.v,cross(d.w,r)),vn=dot(cv,n);if(vn<0){const j=-vn*(vn< -1?1.42:1)/denom(d,r,n);impulse(d,mul(n,j),r);const tang=sub(cv,mul(n,vn)),t=unit(tang),f=Math.min(mag(tang)/denom(d,r,t),j*.28);impulse(d,mul(t,-f),r);emit(k,'wall',d,-vn)}
+   }
+ };
+ const separate=(a,b,c,flat=false)=>{
+   const ia=a.held?0:1,ib=b.held?0:1;
+   let n=c.normal,depth=c.depth;if(flat){n=unit([n[0],n[1],0]);depth/=Math.max(.85,Math.hypot(c.normal[0],c.normal[1]))}
+   const push=mul(n,(depth+.0001)/(ia+ib));
+   if(ia)a.p=sub(a.p,mul(push,ia));if(ib)b.p=add(b.p,mul(push,ib));
+ };
  const capture=()=>frames.push(ds.map(d=>({p:[...d.p],q:[...d.q]})));
  capture();
  for(let k=1;k<=total-settleSteps;k++){
    const brake=k>(total-settleSteps)*.72;
    for(const d of ds){if(d.held)continue;d.v[2]-=17*dt;d.p=add(d.p,mul(d.v,dt));const speed=mag(d.w);if(speed>1e-8)d.q=qnorm(qm(axis(d.w,speed*dt),d.q));floor(d,k);
-     for(let a=0;a<2;a++){const lim=(a?height:width)/2-d.radius;if(Math.abs(d.p[a])>lim){const sign=Math.sign(d.p[a]);d.p[a]=sign*lim;if(d.v[a]*sign>0){const n=a===0?[-sign,0,0]:[0,-sign,0],r=mul(n,-d.size),speed=d.v[a]*sign;impulse(d,mul(n,speed*1.45),r);d.w[(a+1)%2]+=-sign*speed*.9;emit(k,'wall',d,speed)}}}
+     wall(d,k);
      d.v[0]*=brake?.957:.997;d.v[1]*=brake?.957:.997;d.w=mul(d.w,brake?.948:.995);
    }
-   for(let pass=0;pass<3;pass++)for(let i=0;i<ds.length;i++)for(let j=i+1;j<ds.length;j++){const a=ds[i],b=ds[j];if(a.held&&b.held)continue;let delta=sub(b.p,a.p),dist=mag(delta),gap=(a.size+b.size)*1.43;if(dist>=gap)continue;
-     const n=dist>1e-7?mul(delta,1/dist):[1,0,0],ia=a.held?0:1,ib=b.held?0:1,over=(gap-dist+.0001)/(ia+ib);if(ia)a.p=sub(a.p,mul(n,over));if(ib)b.p=add(b.p,mul(n,over));
-     const ra=mul(n,a.size),rb=mul(n,-b.size),rel=sub(add(b.v,cross(b.w,rb)),add(a.v,cross(a.w,ra))),vn=dot(rel,n);if(vn<0){const jn=-vn*1.38/(denom(a,ra,n)+denom(b,rb,n));impulse(a,mul(n,-jn),ra);impulse(b,mul(n,jn),rb);const tv=sub(rel,mul(n,vn)),t=unit(tv),jt=Math.min(mag(tv)/(denom(a,ra,t)+denom(b,rb,t)),jn*.22);impulse(a,mul(t,jt),ra);impulse(b,mul(t,-jt),rb);emit(k,'die',a,-vn)}
-     for(const d of [a,b])if(!d.held){d.p[0]=clamp(d.p[0],-width/2+d.radius,width/2-d.radius);d.p[1]=clamp(d.p[1],-height/2+d.radius,height/2-d.radius);d.p[2]=Math.max(support(d),d.p[2])}
+   for(let pass=0;pass<4;pass++)for(let i=0;i<ds.length;i++)for(let j=i+1;j<ds.length;j++){
+     const a=ds[i],b=ds[j];if(a.held&&b.held)continue;const c=contact(a,b);if(!c)continue;
+     const {normal:n,ra,rb}=c;separate(a,b,c);
+     const rel=sub(add(b.v,cross(b.w,rb)),add(a.v,cross(a.w,ra))),vn=dot(rel,n);
+     if(vn<0){const jn=-vn*(vn< -1?1.34:1)/(denom(a,ra,n)+denom(b,rb,n));impulse(a,mul(n,-jn),ra);impulse(b,mul(n,jn),rb);const tv=sub(rel,mul(n,vn)),t=unit(tv),jt=Math.min(mag(tv)/(denom(a,ra,t)+denom(b,rb,t)),jn*.30);impulse(a,mul(t,jt),ra);impulse(b,mul(t,-jt),rb);emit(k,'die',a,-vn)}
+     for(const d of [a,b])if(!d.held){d.p[2]=Math.max(support(d),d.p[2]);wall(d,k)}
    }
    capture();
  }
  // Settle to the physically nearest face, never to the game result.
  const settling=ds.map(d=>{if(d.held)return null;const face=top(d),n=rot(d.q,normals[face]);return {face,start:[...d.q],p:[...d.p],end:qnorm(qm(align(n,[0,0,1]),d.q))}});
  const slerp=(a,b,t)=>{let d=a.reduce((v,x,i)=>v+x*b[i],0);if(d<0){b=b.map(x=>-x);d=-d}if(d>.9995)return qnorm(a.map((x,i)=>x*(1-t)+b[i]*t));const th=Math.acos(clamp(d,-1,1));return a.map((x,i)=>(x*Math.sin((1-t)*th)+b[i]*Math.sin(t*th))/Math.sin(th))};
- for(let k=1;k<=settleSteps;k++){const t=k/settleSteps,u=1-(1-t)**2;ds.forEach((d,i)=>{const s=settling[i];if(!s)return;d.q=slerp(s.start,s.end,u);d.p[2]=Math.max(support(d),s.p[2]*(1-u)+support(d)*u)});capture()}
+ for(let k=1;k<=settleSteps;k++){const t=k/settleSteps,u=1-(1-t)**2;ds.forEach((d,i)=>{const s=settling[i];if(!s)return;d.q=slerp(s.start,s.end,u);d.p[2]=Math.max(support(d),s.p[2]*(1-u)+support(d)*u)});
+   for(let pass=0;pass<6;pass++){
+     for(let i=0;i<ds.length;i++)for(let j=i+1;j<ds.length;j++){const a=ds[i],b=ds[j];if(a.held&&b.held)continue;const c=contact(a,b,true);if(c)separate(a,b,c,true)}
+     for(const d of ds)if(!d.held){const a=basis(d);for(let i=0;i<2;i++){const n=i===0?[1,0,0]:[0,1,0],lim=(i?height:width)/2-extent(a,d.size,n);d.p[i]=clamp(d.p[i],-lim,lim)}}
+   }
+   capture()
+ }
  // A fixed local cube symmetry is applied to the entire path. Shape and contacts
  // are invariant under that rotation; the final top face is authoritative.
  ds.forEach((d,i)=>{if(d.held)return;const symmetry=align(normals[d.target],normals[settling[i].face]);for(const f of frames)f[i].q=qnorm(qm(f[i].q,symmetry));});
