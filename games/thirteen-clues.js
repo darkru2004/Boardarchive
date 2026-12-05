@@ -128,5 +128,20 @@ const MOBILE_PORTRAIT_CSS = `
 .g-thirteen-clues.g-thirteen-clues .tc-actions{position:static;gap:3px;padding:4px 0}
 .g-thirteen-clues.g-thirteen-clues .tc-actions button,.g-thirteen-clues.g-thirteen-clues .tc-form button{min-height:44px}
 .g-thirteen-clues.g-thirteen-clues .tc-form{gap:3px;margin-top:3px}
+/* Stage 9 measured overflow correction */
+.g-thirteen-clues.g-thirteen-clues .tc-opp{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(124px,44%);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
+.g-thirteen-clues.g-thirteen-clues .tc-opp .tc-seat{grid-column:auto!important;scroll-snap-align:start}
+.g-thirteen-clues.g-thirteen-clues .tc-seat .tc-card{flex-basis:clamp(33px,10vw,48px)}
+.g-thirteen-clues.g-thirteen-clues .tc-layout>div:first-child>.tc-panel:nth-child(2){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;align-items:center}
+.g-thirteen-clues.g-thirteen-clues .tc-layout>div:first-child>.tc-panel:nth-child(2)>b:nth-child(1){grid-column:1;grid-row:1}
+.g-thirteen-clues.g-thirteen-clues .tc-layout>div:first-child>.tc-panel:nth-child(2)>.tc-cards:nth-child(2){grid-column:1;grid-row:2}
+.g-thirteen-clues.g-thirteen-clues .tc-layout>div:first-child>.tc-panel:nth-child(2)>b:nth-child(3){grid-column:2;grid-row:1}
+.g-thirteen-clues.g-thirteen-clues .tc-layout>div:first-child>.tc-panel:nth-child(2)>.tc-cards:nth-child(4){grid-column:2;grid-row:2}
+.g-thirteen-clues.g-thirteen-clues .tc-layout>div:first-child>.tc-panel:nth-child(2)>.tc-row{grid-column:1/-1;grid-row:3}
+.g-thirteen-clues.g-thirteen-clues .tc-layout>div:first-child>.tc-panel:nth-child(2) .tc-card{flex-basis:clamp(35px,11vw,52px)}
+.g-thirteen-clues.g-thirteen-clues .tc-log{max-height:32px}
+.g-thirteen-clues.g-thirteen-clues .tc-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+.g-thirteen-clues.g-thirteen-clues .tc-book{max-height:clamp(220px,37dvh,360px);overflow:auto;overscroll-behavior:contain}
+.g-thirteen-clues.g-thirteen-clues .tc-actions{padding:2px 0}
 }
 `;

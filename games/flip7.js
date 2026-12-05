@@ -295,5 +295,30 @@ const MOBILE_FLIP7_CSS = `
 .g-flip7.g-flip7 .f7-log.f7-dialogue-log{order:5;block-size:auto;min-block-size:0;max-block-size:none;overflow:visible!important;padding:4px 6px!important}
 .g-flip7.g-flip7 .f7-log summary{min-height:24px;cursor:pointer;font-size:12px}
 .g-flip7.g-flip7 .f7-history{max-height:90px;height:auto;overflow:auto}
+/* Stage 9 measured overflow correction */
+.g-flip7.g-flip7 .f7-opponents{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px!important}
+.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd){grid-column:auto}
+.g-flip7.g-flip7 .f7-opponents .f7-head{gap:2px;flex-wrap:wrap}
+.g-flip7.g-flip7 .f7-opponents .f7-avatar{width:24px!important;height:24px!important}
+.g-flip7.g-flip7 .f7-opponents .f7-cards{min-height:29px}
+.g-flip7.g-flip7 .f7-opponents .f7-stat{margin-top:1px}
+.g-flip7.g-flip7 .f7-history{max-height:50px}
+.g-flip7.g-flip7 .f7-middle{flex:1 0 auto;padding:3px!important}
+.g-flip7.g-flip7 :is(.f7-pile,.f7-latest){width:clamp(64px,min(23vw,10dvh),100px)}
+/* Stage 9 round 3: measured portrait follow-up */
+.g-flip7.g-flip7 .f7-opponents .f7-seat{padding:2px!important}
+.g-flip7.g-flip7 .f7-opponents .f7-head{gap:1px}
+.g-flip7.g-flip7 .f7-opponents .f7-cards{min-height:25px;padding:1px}
+.g-flip7.g-flip7 .f7-opponents .f7-card{width:clamp(19px,5.4vw,24px)}
+.g-flip7.g-flip7 .f7-middle{gap:2px}
+.g-flip7.g-flip7 .f7-log.f7-dialogue-log{padding:2px 4px!important}
+.g-flip7.g-flip7 .f7-history{max-height:32px}
+/* Stage 9 round 4: narrow viewport only */
+@media(max-height:860px){
+.g-flip7.g-flip7 .f7-opponents .f7-stat{margin:0;gap:1px}
+.g-flip7.g-flip7 .f7-opponents .f7-cards{min-height:23px}
+.g-flip7.g-flip7 .f7-middle{gap:1px;padding:2px!important}
+.g-flip7.g-flip7 .f7-history{max-height:24px}
+}
 }
 `;
