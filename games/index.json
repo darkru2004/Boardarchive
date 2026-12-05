@@ -6710,6 +6710,54 @@
           }
         ]
       }
+    },
+    {
+      "id": "suzume-jong",
+      "file": "suzume-jong.js",
+      "name": "참새작",
+      "version": "0.2.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 5
+      },
+      "minutes": 30,
+      "desc": "5개 손패에 한 개를 더해 두 조합을 완성하는 마작 입문형 대전. 2~5인 AI 대전, 정식·입문·빠른 모드.",
+      "theme": {
+        "accent": "#d6b36d",
+        "table": "#225a43",
+        "table2": "#153b30",
+        "glyph": "竹"
+      },
+      "wide": true,
+      "immersive": true,
+      "dialoguePack": true,
+      "art": {
+        "groups": [
+          {
+            "id": "face",
+            "label": "마작패 앞면 20종",
+            "w": 560,
+            "h": 760,
+            "max": 20,
+            "hint": "1~9 일반, 10~18 적 1~9, 19 발, 20 중. 전면만, 두께는 코드 합성."
+          },
+          {
+            "id": "back",
+            "label": "마작패 녹색 뒷면",
+            "w": 560,
+            "h": 760,
+            "max": 1
+          },
+          {
+            "id": "bg",
+            "label": "게임 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1
+          }
+        ]
+      }
     }
   ],
   "archivedGames": [

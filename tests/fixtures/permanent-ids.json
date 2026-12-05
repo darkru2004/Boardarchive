@@ -39,7 +39,8 @@
   "qwirkle",
   "ohanami",
   "labyrinth",
-  "las-vegas"
+  "las-vegas",
+  "suzume-jong"
  ],
  "characters": [
   "rapi",
@@ -1125,6 +1126,11 @@
    "bg": 1,
    "cover": 1,
    "logo": 1
+  },
+  "suzume-jong": {
+   "face": 20,
+   "back": 1,
+   "bg": 1
   }
  },
  "text": {
@@ -1223,6 +1229,7 @@
   "qwirkle": 1,
   "ohanami": 1,
   "labyrinth": 1,
-  "las-vegas": 1
+  "las-vegas": 1,
+  "suzume-jong": 1
  }
 }

@@ -1,6 +1,6 @@
 {
- "build": "eee32ea47e",
- "at": "2026-12-05 12:34",
+ "build": "dca66300b6",
+ "at": "2026-12-05 12:37",
  "files": [
   "./",
   "README.md",
@@ -72,6 +72,7 @@
   "data/dialogue/games/las-vegas.json",
   "data/dialogue/games/nothanks.json",
   "data/dialogue/games/qwixx.json",
+  "data/dialogue/games/suzume-jong.json",
   "data/dialogue/games/ticket-to-ride.json",
   "data/dialogue/profiles.json",
   "games/6-nimmt.js",
@@ -115,6 +116,9 @@
   "games/splendor.js",
   "games/sprawlopolis.js",
   "games/sushigo.js",
+  "games/suzume-jong-ai.js",
+  "games/suzume-jong-rules.js",
+  "games/suzume-jong.js",
   "games/the-game.js",
   "games/thirteen-clues.js",
   "games/ticket-to-ride.js",
