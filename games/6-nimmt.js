@@ -477,5 +477,10 @@ const MOBILE_PORTRAIT_CSS = `
 .g-six-nimmt.g-six-nimmt .sn-row{padding:2px}
 .g-six-nimmt.g-six-nimmt .sn-log{max-height:46px}
 .g-six-nimmt.g-six-nimmt .sn-hand{padding:2px 1px}
+/* Stage 9 round 3: measured portrait follow-up */
+.g-six-nimmt.g-six-nimmt .sn-seats{gap:2px}
+.g-six-nimmt.g-six-nimmt .sn-seat{padding:2px!important}
+.g-six-nimmt.g-six-nimmt .sn-log{max-height:29px}
+.g-six-nimmt.g-six-nimmt .sn-board{gap:2px}
 }
 `;

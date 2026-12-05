@@ -282,5 +282,19 @@ const MOBILE_PORTRAIT_CSS = `
 .g-patchwork.g-patchwork .pw-logs{max-height:29px}
 .g-patchwork.g-patchwork .pw-log details{margin:0;font-size:11px}
 .g-patchwork.g-patchwork .pw-hint{font-size:11px;margin:2px 0}
+/* Stage 9 round 3: measured portrait follow-up */
+.g-patchwork.g-patchwork .pw-log{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;align-items:center;padding:3px!important}
+.g-patchwork.g-patchwork .pw-log h3{grid-column:1/-1;margin:0!important}
+.g-patchwork.g-patchwork .pw-log .pw-logs{max-height:24px}
+.g-patchwork.g-patchwork .pw-log details[open]{grid-column:1/-1}
+.g-patchwork.g-patchwork .pw-market h3{margin:2px 0!important}
+.g-patchwork.g-patchwork .pw-track{grid-template-columns:repeat(27,minmax(0,1fr));gap:1px;margin:1px 0}
+.g-patchwork.g-patchwork .pw-step{height:11px}
+.g-patchwork.g-patchwork .pw-market .pw-patch{min-height:54px;--pw-shape-limit:28px}
+.g-patchwork.g-patchwork .pw-patch svg{height:28px}
+.g-patchwork.g-patchwork .pw-me .pw-board{width:min(100%,calc(100vw - 20px),33dvh)}
+.g-patchwork.g-patchwork .pw-controls{margin:2px 0;gap:2px}
+.g-patchwork.g-patchwork .pw-pass{margin:2px 0!important}
+.g-patchwork.g-patchwork .pw-market details{margin:1px 0;font-size:11px}
 }
 `;

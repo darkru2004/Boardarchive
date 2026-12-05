@@ -152,5 +152,9 @@ const MOBILE_PORTRAIT_CSS = `
 .g-point-salad.g-point-salad .ps-person{padding:2px 3px 3px}
 .g-point-salad.g-point-salad .ps-log{max-height:30px}
 .g-point-salad.g-point-salad .ps-own .ps-hand .ps-card{flex-basis:clamp(62px,18vw,78px);width:clamp(62px,18vw,78px)}
+/* Stage 9 round 3: measured portrait follow-up */
+.g-point-salad.g-point-salad .ps-market{width:min(100%,clamp(220px,30dvh,285px))!important}
+.g-point-salad.g-point-salad .ps-status{min-height:20px}
+.g-point-salad.g-point-salad .ps-log{max-height:24px}
 }
 `;

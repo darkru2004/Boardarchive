@@ -367,5 +367,13 @@ const MOBILE_PORTRAIT_CSS = `
 .g-flash-point.g-flash-point .fp-radio-toggle{min-height:44px;padding:3px!important}
 .g-flash-point.g-flash-point .fp-board-wrap{max-width:100%;margin:0 auto}
 .g-flash-point.g-flash-point .fp-board{max-height:clamp(220px,33dvh,360px)}
+/* Stage 9 round 3: measured portrait follow-up */
+.g-flash-point.g-flash-point .fp-crew{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(114px,32%);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
+.g-flash-point.g-flash-point .fp-person{scroll-snap-align:start}
+.g-flash-point.g-flash-point .fp-board{width:min(100%,calc(30dvh * 1.25));height:auto;max-height:none;display:block;margin-inline:auto}
+.g-flash-point.g-flash-point .fp-stat{padding:2px 4px}
+.g-flash-point.g-flash-point .fp-note{margin:2px 0}
+.g-flash-point.g-flash-point .fp-right .fp-buttons{gap:2px}
+.g-flash-point.g-flash-point .fp-radio{margin:0}
 }
 `;

@@ -305,5 +305,13 @@ const MOBILE_FLIP7_CSS = `
 .g-flip7.g-flip7 .f7-history{max-height:50px}
 .g-flip7.g-flip7 .f7-middle{flex:1 0 auto;padding:3px!important}
 .g-flip7.g-flip7 :is(.f7-pile,.f7-latest){width:clamp(64px,min(23vw,10dvh),100px)}
+/* Stage 9 round 3: measured portrait follow-up */
+.g-flip7.g-flip7 .f7-opponents .f7-seat{padding:2px!important}
+.g-flip7.g-flip7 .f7-opponents .f7-head{gap:1px}
+.g-flip7.g-flip7 .f7-opponents .f7-cards{min-height:25px;padding:1px}
+.g-flip7.g-flip7 .f7-opponents .f7-card{width:clamp(19px,5.4vw,24px)}
+.g-flip7.g-flip7 .f7-middle{gap:2px}
+.g-flip7.g-flip7 .f7-log.f7-dialogue-log{padding:2px 4px!important}
+.g-flip7.g-flip7 .f7-history{max-height:32px}
 }
 `;

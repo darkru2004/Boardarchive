@@ -22,7 +22,7 @@ MARKERS={
  "skyjo":".sk-me .sk-grid","lama":".lm-table","six-nimmt":".sn-board",
  "point-salad":".ps-market","sushigo":".sg-me","exploding-kittens":".ek-table",
  "regicide-inferno":".ri-hand","friday":".fr-main","onirim":".on-board","agentdecker":".ad-line",
- "the-game":".tg-piles","project-l":".g-project-l #draw","patchwork":".pw-me .pw-board",
+ "the-game":".tg-piles","project-l":".g-project-l .pl-marketpanel","patchwork":".pw-me .pw-board",
  "azul":".az-me .az-board","orchard":".harvest-ui .board svg","grove":".harvest-ui .board svg",
  "forage":".harvest-ui .board svg","sprawlopolis":".sr-board","qwirkle":".qw-board",
  "flash-point":".fp-board","maquis":".mq-hot","mint-delivery":"#board svg",
@@ -59,11 +59,14 @@ def open_game(page,gid,entry,base):
     elif gid=="kingdomino": page.locator(".kd-start").click(timeout=12000)
     elif gid=="qwixx": page.locator(".qx-mode-grid button").first.click(timeout=12000)
     elif gid=="onirim": page.locator("[data-start]").click(timeout=12000)
+    elif gid=="friday": click_if(page,".fr-ov:not([hidden]) [data-lv='1']",8000)
     elif gid=="the-game": page.locator(".tg-setup [data-mode=base]").click(timeout=12000)
     elif gid=="azul": page.locator(".az-setup [data-mode=classic]").click(timeout=12000)
     elif gid=="project-l":
         click_if(page,".pl-solo-choice button",1000)
+        page.locator(".g-project-l .pl-marketpanel").wait_for(state="attached",timeout=15000)
         click_if(page,"#plMarketTab",3000)
+        page.locator(".g-project-l #market [data-market]").first.wait_for(state="attached",timeout=20000)
     elif gid=="sprawlopolis": click_if(page,"[data-a=begin]",6000)
     elif gid=="flash-point": page.get_by_role("button",name="출동 시작",exact=True).click(timeout=12000)
     elif gid=="maquis": page.locator("[data-do=start]").click(timeout=12000)
@@ -209,6 +212,10 @@ def main():
                     row["issues"].append(str(e)[:600])
                     row["exception"]=traceback.format_exc(limit=3)
                 finally:
+                    if row["status"]!="PASS":
+                        try:
+                            row["diagnostic"]=page.evaluate("""() => ({text:document.body.innerText.slice(0,1200),active:[...document.querySelectorAll('.g-project-l,.pl-marketpanel,#market,#draw,.fr-ov,.archive-play-menu')].map(e=>({class:String(e.className),id:e.id,display:getComputedStyle(e).display,visibility:getComputedStyle(e).visibility,rect:[e.getBoundingClientRect().width,e.getBoundingClientRect().height]}))})""")
+                        except Exception: pass
                     row["pageErrors"]=errors
                     try:page.screenshot(path=str(out/(gid+".png")),timeout=8000)
                     except Exception as e:row["screenshotError"]=str(e)[:180]
