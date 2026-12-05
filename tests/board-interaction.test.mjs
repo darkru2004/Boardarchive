@@ -29,4 +29,52 @@ for(let m=0;m<16;m++){eq(L.rotateMask(m,4),m);eq(L.rotateMask(L.rotateMask(m),-1
 eq(L.reachable([[{mask:2},{mask:8}]],{x:0,y:0}),[{x:0,y:0},{x:1,y:0}]);eq(L.reachable([[{mask:2},{mask:2}]],{x:0,y:0}),[{x:0,y:0}]);assert.throws(()=>L.plan({board:[[0]],spare:1,entry:{side:'left',index:1}}));n++;assert.throws(()=>L.plan({board:[[0],[0,1]],spare:1,entry:{side:'left',index:0}}));n++;
 let progress=[],done=0;L.animate({reduced:true,draw:t=>progress.push(t),done:()=>done++});eq(progress,[1]);eq(done,1);let callbacks=new Map(),id=0;const win={requestAnimationFrame(fn){callbacks.set(++id,fn);return id},cancelAnimationFrame(i){callbacks.delete(i)}};let a=L.animate({win,draw:t=>progress.push(t),done:()=>done++});a.cancel();eq(callbacks.size,0);eq(done,1);
 eq(hitCandidates([{id:'a',points:[{x:0,y:0},{x:10,y:0}]},{id:'b',x:5,y:0,disabled:true}],{x:5,y:1},2,4).map(x=>x.id),['a']);eq(typeof mountGrid,'function');
+
+ // Deterministic DOM/RAF harness; not a physical touch test.
+ function dragHarness({autoPan=false,reduced=false,commit=()=>true}={}){
+  const callbacks=new Map(),events=[],moves=[],hits=[];let frame=0,now=1000;
+  class Node {
+   constructor(){this.listeners=new Map();this.style={};this.classList={add(){},remove(){}};this.isConnected=true;this.children=[];}
+   addEventListener(k,fn){const a=this.listeners.get(k)||[];a.push(fn);this.listeners.set(k,a);}
+   emit(k,e={}){const ev={target:this,button:0,pointerId:1,isPrimary:true,pointerType:'mouse',clientX:0,clientY:0,detail:1,cancelable:true,preventDefault(){},stopImmediatePropagation(){},...e};for(const fn of this.listeners.get(k)||[])fn(ev);}
+   setAttribute(){} removeAttribute(){} getAttribute(){return null} focus(){} setPointerCapture(){} releasePointerCapture(){} hasPointerCapture(){return false}
+   getBoundingClientRect(){return {left:0,top:0,right:40,bottom:40,width:40,height:40}}
+   append(n){this.children.push(n);n.isConnected=true;} remove(){this.isConnected=false;} contains(n){return n===this||this.children.includes(n);}
+   closest(s){return s==='[data-drag]'&&this.dragSource?this:s==='[data-rotate]'&&this.control?this:null}
+   cloneNode(){return new Node();} querySelectorAll(){return [];}
+  }
+  const win=new Node(),doc=new Node(),root=new Node(),source=new Node(),rotate=new Node();
+  source.dragSource=true;rotate.control=true;root.append(source);root.append(rotate);root.ownerDocument=doc;doc.defaultView=win;doc.body=new Node();doc.createElement=()=>new Node();doc.hidden=false;
+  win.performance={now:()=>now};win.matchMedia=()=>({matches:reduced});win.requestAnimationFrame=fn=>{callbacks.set(++frame,fn);return frame};win.cancelAnimationFrame=id=>callbacks.delete(id);
+  win.setTimeout=setTimeout;win.clearTimeout=clearTimeout;
+  let revision=0;
+  const drag=D.mount(root,{selector:'[data-drag]',controlSelector:'[data-rotate]',revision:()=>revision,source:()=>({id:1,rot:0}),target:p=>{hits.push(p);return {id:p.x>=20?1:0}},validate:(s,t)=>t.id===1,targets:()=>[{id:1}],ghost:()=>new Node(),touchLift:10,
+   hitPoint:p=>({x:p.x+5,y:p.y+3}),presentation:()=>({scale:1.1,tilt:4}),transform:s=>{s.rot++;},feedback:(type)=>events.push(type),
+   commit:(s,t)=>{moves.push([s.rot,t.id]);return commit(s,t)},autoPan:autoPan?()=>{}:undefined});
+  const step=()=>{now+=16;const batch=[...callbacks];callbacks.clear();for(const [,fn] of batch)fn(now);};
+  const down=(type='mouse')=>root.emit('pointerdown',{target:source,pointerType:type,clientX:4,clientY:4});
+  const move=(x=30,y=30)=>win.emit('pointermove',{target:source,clientX:x,clientY:y});
+  const up=(x=30,y=30)=>win.emit('pointerup',{target:source,clientX:x,clientY:y});
+  return {drag,root,source,rotate,win,doc,events,moves,hits,callbacks,step,down,move,up,rev:()=>++revision};
+ }
+ {
+  const h=dragHarness();h.down('touch');h.move();eq(h.callbacks.size,1);h.step();eq(h.callbacks.size,0);eq(h.hits.at(-1),{x:35,y:23});
+  h.win.emit('pointerdown',{target:h.rotate,pointerId:2,isPrimary:false});ok(h.drag.dragging);eq(h.drag.transform('r'),true);eq(h.drag.transform('x'),false);
+  const ghost=h.doc.body.children.at(-1);ok(ghost.style.transform.includes('rotate(4deg)'));h.move(32,40);eq(h.callbacks.size,1);h.step();h.up();h.up();
+  eq(h.moves,[[1,1]]);eq(h.events,['pickup','transform','accepted']);eq(h.callbacks.size,0);h.drag.destroy();
+ }
+ {
+  const h=dragHarness({autoPan:true,reduced:true});h.down();h.move();h.step();eq(h.callbacks.size,1);ok(!h.doc.body.children.at(-1).style.transform.includes('rotate'));
+  h.rev();h.drag.refresh();eq(h.drag.dragging,false);eq(h.callbacks.size,0);eq(h.moves,[]);h.drag.destroy();
+ }
+ {
+  const h=dragHarness({reduced:true});h.down();h.move();h.win.emit('pointerdown',{target:h.source,pointerId:2});eq(h.drag.dragging,false);eq(h.moves,[]);eq(h.events,['pickup','cancel']);h.drag.destroy();
+ }
+ {
+  const h=dragHarness({reduced:true});h.root.emit('keydown',{target:h.source,key:' '});ok(h.drag.dragging);h.root.emit('keydown',{target:h.source,key:'r'});h.root.emit('keydown',{target:h.source,key:'Enter'});eq(h.moves,[[1,1]]);h.drag.destroy();
+ }
+ {
+  let resolve;const h=dragHarness({reduced:true,commit:()=>new Promise(r=>{resolve=r})});h.down();h.move();h.up();ok(h.drag.pending);h.down();h.move();h.up();eq(h.moves.length,1);resolve(true);await Promise.resolve();eq(h.drag.pending,false);eq(h.events,['pickup','accepted']);h.drag.destroy();
+ }
+
 console.log('Board Interaction SDK assertions:',n);
