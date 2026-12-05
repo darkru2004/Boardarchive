@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 import * as R from './suzume-jong-rules.js';
 import {botChoose as choose} from './suzume-jong-ai.js';
 import {createTileKit} from '../src/tile-kit.js';
@@ -246,6 +247,18 @@ export function mount(container,ctx){
   else if(v.phase==='discard'){status.textContent=selected===null?'버릴 패를 선택하세요':R.tileLabel(selected)+' · 버리기 확인';if(moves.includes('tsumo'))controls.append(btn('쯔모!',()=>act('tsumo'),{primary:true}));controls.append(btn('선택 패 버리기',()=>act('discard:'+selected),{primary:!moves.includes('tsumo'),disabled:selected===null}));}
   else if(v.phase==='ron'){status.textContent=nm(v.pending.from)+'의 '+R.tileLabel(v.pending.tile)+' · 론 확인';if(moves.includes('ron')){controls.append(btn('론!',()=>act('ron'),{primary:true}),btn('패스',()=>act('pass')));}else{status.textContent='화료 불가 · 자동 확인';controls.append(btn('자동 확인',()=>{},{disabled:true}));}}
  }
+ const dragStyle=el('style');dragStyle.textContent='.g-suzume-jong .sj-ownhand .ba-tile-v1:not(:disabled){touch-action:none;cursor:grab}.g-suzume-jong .sj-river-tiles.sj-drag-target{outline:3px solid #e9c978;outline-offset:-2px;border-radius:5px}';root.append(dragStyle);
+ const dragAllowed=()=>!!s&&!dead&&!done&&!modalKind&&!s.over&&s.turn===H&&s.phase==='discard';
+ const dragTargets=t=>dragAllowed()&&R.legalMoves(s).includes('discard:'+t.id)?[{seat:H}]:[];
+ const dragMaster=BoardDrag.mount(root,{
+  selector:'.sj-ownhand .ba-tile-v1[data-sj-id]',enabled:dragAllowed,revision:()=>s?.revision,anchor:'center',touchLift:25,
+  source:n=>{const id=Number(n.dataset.sjId.split(':').at(-1));return dragTargets({id}).length?{id,label:R.tileLabel(id)}:null},
+  ghost:(t,n)=>{const g=el('div');g.style.cssText='width:100%;height:100%;display:grid;place-items:center;background:#f3e6b7;border:2px solid #aa8f61;border-radius:5px;box-shadow:inset 0 -5px 0 #beae79;overflow:hidden';const face=n.querySelector('.ba-tile-v1__face');if(face){const c=face.cloneNode(true);c.style.cssText='position:relative;width:100%;height:100%;display:grid;place-items:center';for(const im of c.querySelectorAll('img,svg'))im.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;'+(im.style.visibility==='hidden'?'visibility:hidden':'');g.append(c)}else g.textContent=R.tileLabel(t.id);return g},
+  target:p=>{const n=BoardDrag.hitDOM(rivers,p,'[data-sj-seat]');return n?{seat:+n.dataset.sjSeat}:null},
+  targets:dragTargets,key:a=>String(a.seat),validate:(t,a)=>a.seat===H&&dragTargets(t).length>0,
+  preview:(t,a,v)=>{anchors['river-'+H].classList.toggle('sj-drag-target',!!a&&v.ok&&a.seat===H)},
+  commit:(t,a)=>{if(a.seat!==H||!dragTargets(t).length)return false;const before=s.revision;act('discard:'+t.id);return s.revision!==before}
+ });
  function finish(){if(done||dead||!s?.over)return;done=true;const result=R.result(s),won=result.ranking.find(p=>p.seat===H)?.rank===1;scene(won?'win':'lose',{el:root,text:'대전 종료',eventId:'sj-finish'});Promise.resolve(ctx.finish(result)).catch(()=>{});}
  function schedule(){if(timer!==null){win.clearTimeout(timer);timer=null;}if(dead||done||!s||s.over||modalKind||s.phase==='result')return;const moves=R.legalMoves(s),seat=s.turn,rev=s.revision;const forced=s.phase==='ron'&&moves.length===1&&moves[0]==='pass';if(seat===H&&!forced)return;
   const ms=forced?45:s.phase==='draw'?220:s.phase==='discard'?380:160;
@@ -271,6 +284,6 @@ export function mount(container,ctx){
   render(event);if(s.over){finish();return;}schedule();
  }
  win.addEventListener('resize',resize);win.visualViewport?.addEventListener('resize',resize);fit();showSetup();
- return {destroy(){if(dead)return;dead=true;if(timer!==null)win.clearTimeout(timer);timer=null;stopDrop();stopZoom();doc.removeEventListener('visibilitychange',visibility);display?.dispose();clearResult();kit.destroy();fx?.dispose?.();win.removeEventListener('resize',resize);win.visualViewport?.removeEventListener('resize',resize);root.remove();}};
+ return {destroy(){if(dead)return;dead=true;dragMaster.destroy();if(timer!==null)win.clearTimeout(timer);timer=null;stopDrop();stopZoom();doc.removeEventListener('visibilitychange',visibility);display?.dispose();clearResult();kit.destroy();fx?.dispose?.();win.removeEventListener('resize',resize);win.visualViewport?.removeEventListener('resize',resize);root.remove();}};
 }
 export default {meta,newGame:R.newGame,currentSeat:R.currentSeat,isOver:R.isOver,legalMoves:R.legalMoves,applyMove:R.applyMove,botChoose,result:R.result,mount};
