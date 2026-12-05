@@ -75,7 +75,8 @@ const makeCore=()=>{
  function resolve(s){const q=s.phase==='quarantine';s.events=[];
   for(let p=0;p<s.n;p++){const a=s.pending[p],park=s.parks[p];if(a.pass)continue;
    if(q){park.areas.quarantine=[];place(s,p,a.id,a);for(const m of a.moves||[])park.marine[m.id]=m.to}else{s.hands[p]=s.hands[p].filter(x=>x!==a.id&&x!==a.discard);if(a.discard)s.discard.push(a.discard);place(s,p,a.id,a);park.placed++;const ef=effect(s,a.area,p);if(a.hatch){const i=ef==='egg0'?0:1;place(s,p,park.eggs[i],a.hatch);park.eggs[i]=null}for(const m of a.moves)park.marine[m.id]=m.to}
-   s.events.push({seat:p,id:a.id,area:a.area,slot:a.slot});
+   const ids=park.areas[a.area]?.filter(Boolean)??[],kind=sp(a.id),paired=a.area==='love'?counts(ids,kind)%2===0:['bridgeL','bridgeR'].includes(a.area)?counts(ids,kind)<=counts(park.areas[a.area==='bridgeL'?'bridgeR':'bridgeL'],kind):false;
+   s.events.push({seat:p,id:a.id,area:a.area,slot:a.slot,hatch:!!a.hatch,moves:(a.moves||[]).length,pair:paired});
   }
   s.pending.fill(null);s.turn++;s.revision++;
   if(q){finish(s);return}
