@@ -354,5 +354,18 @@ const MOBILE_PORTRAIT_CSS = `
 .g-flash-point.g-flash-point .fp-person small{margin-top:1px}
 .g-flash-point.g-flash-point .fp-speech{position:absolute!important;inset:auto 3px calc(100% - 2px) 3px!important;z-index:25!important;min-height:0!important;margin:0!important;max-height:4.2em;overflow:hidden;pointer-events:none!important;box-shadow:0 3px 8px #0006}
 .g-flash-point.g-flash-point .fp-log{max-height:55px;overflow:auto}
+/* Stage 9 measured overflow correction */
+.g-flash-point.g-flash-point .fp-crew{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.g-flash-point.g-flash-point .fp-person{grid-template-columns:24px minmax(0,1fr);padding:2px;gap:2px}
+.g-flash-point.g-flash-point .fp-portrait{width:24px;height:32px}
+.g-flash-point.g-flash-point .fp-person strong{font-size:11px}
+.g-flash-point.g-flash-point .fp-person small{font-size:9px}
+.g-flash-point.g-flash-point .fp-right .fp-move-list{max-height:84px;overflow:auto}
+.g-flash-point.g-flash-point .fp-right .fp-note{margin:2px 0;font-size:10px}
+.g-flash-point.g-flash-point .fp-right .fp-end{margin:3px 0 0;min-height:44px}
+.g-flash-point.g-flash-point .fp-label{margin:3px 0 2px}
+.g-flash-point.g-flash-point .fp-radio-toggle{min-height:44px;padding:3px!important}
+.g-flash-point.g-flash-point .fp-board-wrap{max-width:100%;margin:0 auto}
+.g-flash-point.g-flash-point .fp-board{max-height:clamp(220px,33dvh,360px)}
 }
 `;

@@ -144,5 +144,13 @@ const MOBILE_PORTRAIT_CSS = `
 .g-point-salad.g-point-salad .ps-log{position:relative;max-height:42px;overflow:auto;padding:3px 5px!important}
 .g-point-salad.g-point-salad .ps-bubble{position:fixed!important;inset:auto 12px max(60px,env(safe-area-inset-bottom)) 12px!important;z-index:30!important;max-height:4.2em;overflow:hidden;pointer-events:none!important;background:#f3e3bd;color:#30281b;border-radius:5px}
 .g-point-salad.g-point-salad .ps-btn{min-height:44px}
+/* Stage 9 measured overflow correction */
+.g-point-salad.g-point-salad .ps-market{width:min(100%,clamp(228px,31dvh,290px))!important;gap:3px}
+.g-point-salad.g-point-salad .ps-center{gap:3px;padding:3px!important}
+.g-point-salad.g-point-salad .ps-rivals{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(104px,32%);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;padding:2px}
+.g-point-salad.g-point-salad .ps-rivals .ps-panel{scroll-snap-align:start}
+.g-point-salad.g-point-salad .ps-person{padding:2px 3px 3px}
+.g-point-salad.g-point-salad .ps-log{max-height:30px}
+.g-point-salad.g-point-salad .ps-own .ps-hand .ps-card{flex-basis:clamp(62px,18vw,78px);width:clamp(62px,18vw,78px)}
 }
 `;

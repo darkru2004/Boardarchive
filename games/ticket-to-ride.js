@@ -1856,5 +1856,11 @@ const MOBILE_PORTRAIT_CSS = `
 .g-ticket-to-ride.g-ticket-to-ride #tickets,.g-ticket-to-ride.g-ticket-to-ride #log{max-height:96px;overflow:auto}
 .g-ticket-to-ride.g-ticket-to-ride .ticket{padding:5px;margin:2px 0}
 .g-ticket-to-ride.g-ticket-to-ride #actionDialog{max-height:55dvh}
+/* Stage 9 measured overflow correction */
+.g-ticket-to-ride.g-ticket-to-ride .board{height:clamp(230px,34dvh,420px)!important;flex:1 0 auto}
+.g-ticket-to-ride.g-ticket-to-ride .mapbar{gap:2px;padding:2px}
+.g-ticket-to-ride.g-ticket-to-ride .mapfoot{padding:2px}
+.g-ticket-to-ride.g-ticket-to-ride .desk .market .card,.g-ticket-to-ride.g-ticket-to-ride .desk .hand .card,.g-ticket-to-ride.g-ticket-to-ride .desk .market #deck{flex-basis:clamp(44px,13vw,57px);width:clamp(44px,13vw,57px)}
+.g-ticket-to-ride.g-ticket-to-ride #tickets,.g-ticket-to-ride.g-ticket-to-ride #log{max-height:60px;overflow:auto}
 }
 `;

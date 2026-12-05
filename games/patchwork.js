@@ -272,5 +272,15 @@ const MOBILE_PORTRAIT_CSS = `
 .g-patchwork.g-patchwork .pw-controls{margin:3px 0 0;gap:3px}
 .g-patchwork.g-patchwork .pw-controls button{min-height:44px;padding:3px}
 .g-patchwork.g-patchwork .pw-logs{max-height:40px}
+/* Stage 9 measured overflow correction */
+.g-patchwork.g-patchwork{gap:3px;padding:3px}
+.g-patchwork.g-patchwork .pw-me .pw-board{width:min(100%,calc(100vw - 20px),37dvh)}
+.g-patchwork.g-patchwork .pw-track{margin:2px 0}
+.g-patchwork.g-patchwork .pw-step{height:12px}
+.g-patchwork.g-patchwork .pw-market .pw-patch{min-height:62px;--pw-shape-limit:35px}
+.g-patchwork.g-patchwork .pw-patch svg{height:35px}
+.g-patchwork.g-patchwork .pw-logs{max-height:29px}
+.g-patchwork.g-patchwork .pw-log details{margin:0;font-size:11px}
+.g-patchwork.g-patchwork .pw-hint{font-size:11px;margin:2px 0}
 }
 `;
