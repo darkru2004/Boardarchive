@@ -1,3 +1,4 @@
+import {wireFamilyProfile} from '../core/family-profile.js';
 // 정식 게임 Wi-Fi 방 만들기·참가 (화면 없음). 아카이브와 리본이 같이 쓴다.
 //   hostRoom: 방장 — 연결 코드(WebRTC offer)를 만들고 6자리 방 번호로 중계에 올린 뒤, 손님 응답을 기다려 연결한다.
 //   joinRoom: 손님 — 방 번호로 방장 첫 인사(어떤 게임인지)와 연결 코드를 받고, 내 앱에 같은 게임·같은 규칙 버전이 있을 때만 응답한다.
@@ -62,7 +63,7 @@ export async function hostRoom({ win = globalThis, entry, app = 'boardarchive', 
 
 // 손님. games: 내 앱의 게임 목록(games/index.json). 돌려주는 값: { link, entry, compat, hostHello }
 // has(entry): 이 앱이 그 게임 파일을 가졌는지(리본은 받아 둔 게임만). 기본은 목록에 있으면 가짐.
-export async function joinRoom({ win = globalThis, room, games, app = 'boardarchive', has = () => true, onStatus = () => {}, signal = null, Peer, iceServers = [], slot = 1, relaySpec = null }) {
+export async function joinRoom({ win = globalThis, room, games, app = 'boardarchive', has = () => true, onStatus = () => {}, signal = null, Peer, iceServers = [], slot = 1, relaySpec = null, profile = null }) {
   if (signal?.aborted) throw Error('취소했어요.');
   const relay = createRelay(win, relaySpec || slotLink(slot));
   room = String(room || '').trim();
@@ -89,7 +90,8 @@ export async function joinRoom({ win = globalThis, room, games, app = 'boardarch
     onStatus('연결하는 중…');
     const answer = await link.answer(offer);
     if (signal?.aborted) throw Error('취소했어요.');
-    await relay.post(room, 'g', JSON.stringify(compat));
+    const badge=wireFamilyProfile(profile);
+    await relay.post(room, 'g', JSON.stringify(badge?{...compat,profile:badge}:compat));
     await relay.post(room, 'a', answer);
     await waitOpen(link, 20000, signal);
     return { link, entry, compat, hostHello };
