@@ -129,7 +129,7 @@ try:
     const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');
     const players=[{seat:0,human:true,name:'나'},{seat:1,human:false,name:'AI'}],rng=makeRng(7);
     const make=(w,h,y,t)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='gold';x.fillRect(10,y,w-20,t);return c.toDataURL()};
-    const art={'casino':Array(6).fill(make(800,600,165,270)),'bill-glyph':Array(11).fill(make(240,360,20,320)),'bill-frame':Array(10).fill(make(880,400,13,373))};
+    const art={'casino':Array(6).fill(make(800,600,165,270)),'bill-glyph':Array(12).fill(make(240,360,20,320)),'bill-frame':Array(10).fill(make(880,400,13,373))};
     const s=M.newGame({players,options:{mode:'classic'},rng});s.seat=0;s.phase='place';s.rolled=Array.from({length:8},(_,i)=>({face:i%6+1,neutral:false}));s.casinos[0].counts[1]=3;
     window.lv={handle:M.mount(document.body,{players,rng,resumeState:s,fast:true,artAt:g=>art[g]||[],finish:()=>{},autosave:()=>{}})};
   }""")
@@ -138,6 +138,7 @@ try:
   assert page.locator('.lv-casino-art').count()==6
   assert page.locator('.lv-casino .lv-board-die[data-face="1"]').count()==3
   assert page.locator('[data-bill-glyphs="1"]').first.locator('img.lv-bill-comma').count()==1
+  assert page.locator('[data-bill-glyphs="1"]').first.locator('img.lv-bill-dollar-image').count()==1
   assert page.locator('.lv-roll-summary .lv-board-die').count()==8
   assert page.locator('.lv-roll-modal').count()==0
   assert page.evaluate("""()=>{const p=document.querySelector('.lv-plaque').getBoundingClientRect();const n=document.querySelector('.lv-notes').getBoundingClientRect();return n.top>=p.bottom-1&&document.documentElement.scrollWidth<=innerWidth+1}""")
