@@ -1,4 +1,5 @@
 import {DiceWorld,rotate,makeStatic,topFace} from '../core/dice.js';
+import {DiceWorldV4} from '../core/dice-v4-lab.js';
 import {createFrameGate} from '../core/render-budget.js';
 // Offline 3D geometry projected to Canvas; procedural art, no image assets required.
 
@@ -40,7 +41,8 @@ class DiceCanvas{
   if(this.active)return Promise.reject(Error('Roll active'));
   // Values are already authoritative. Reduced motion need not run physics.
   if(this.reducedMotion||options.instant){try{return Promise.resolve({status:'settled',results:this.show(specs,{held:options.held??[]})})}catch(error){return Promise.reject(error)}}
-  let w;try{w=new DiceWorld(specs,{...dims(specs.length),surface:this.surface,...options})}catch(e){return Promise.reject(e)}
+  const v4=options.engine==='v4'&&specs.length<=6&&specs.every(s=>(s.type??'d6')==='d6');
+  let w;try{w=new (v4?DiceWorldV4:DiceWorld)(specs,{...dims(specs.length),surface:this.surface,...options})}catch(e){return Promise.reject(e)}
   const previous=this.world;this.world=w;
   return new Promise((resolve,reject)=>{
    let prev=null,first=null;const drawGate=createFrameGate(this.fps);
@@ -51,8 +53,8 @@ class DiceCanvas{
     try{
      if(first===null)first=t;
      // Do not let slow rendering extend a visual roll indefinitely.
-     if(t-first>=(w.duration+.5)*1000){this.active=null;this.frame=0;resolve({status:'settled',results:this.show(specs,{held:options.held??[]})});return}
-     if(prev!==null)w.advance(Math.min(Math.max(0,(t-prev)/1000),1/20));
+     if(t-first>=(w.duration+.5)*1000){if(v4){w.advance(w.duration);this.draw();this.active=null;this.frame=0;resolve({status:'settled',results:w.result()});return}this.active=null;this.frame=0;resolve({status:'settled',results:this.show(specs,{held:options.held??[]})});return}
+     if(prev!==null)w.advance(v4?Math.max(0,(t-prev)/1000):Math.min(Math.max(0,(t-prev)/1000),1/20));
      prev=t;if(drawGate(t)||w.done)this.draw();
      if(w.done){this.active=null;this.frame=0;resolve({status:'settled',results:w.result()})}
      else this.frame=requestAnimationFrame(tick);
