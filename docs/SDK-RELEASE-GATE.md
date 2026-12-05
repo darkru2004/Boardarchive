@@ -27,3 +27,5 @@
 - Targeted Splendor portrait geometry repair: card width budget accounts for three market rows, nobles, bank, action dock and player row; no clipping, no rules/AI changes. Preserve 44px action controls and three original viewport assertions. Geometry diagnostics report actual scroll size and panel bounds. Physical device verification remains separate.
 
 - Duplicate branch push/PR regression runs removed after initial bootstrap; the PR merge-ref workflow is authoritative before merge, main push after merge. This avoids double-running the full suite on each update.
+
+- First measured fix: 390×844 fit, 412×780 exceeded by 19px, 360×740 exceeded by 11px. Add 35px to non-card budget for the second candidate; still require real Chromium results. No hidden overflow or test threshold changes.
