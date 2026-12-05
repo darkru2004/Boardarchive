@@ -8,18 +8,20 @@ const makeCore=()=>{
  const summer=[['same','동일종 숲','wood','left',6],['king','정글의 왕','wood','right',1],['trio','세 마리 숲','wood','left',3],['different','다양성 초원','grass','right',6],['love','사랑의 초원','grass','left',99],['solitary','고독한 섬','grass','right',1]];
  const winter=[['alternate','교차 배열 숲','wood','left',6],['lookout','전망대','wood','right',1],['bridgeL','사랑의 다리 L','wood','left',99],['bridgeR','사랑의 다리 R','grass','right',99],['quarantine','격리구역','grass','left',1],['pyramid','피라미드','grass','right',6]];
  const rows=[[0,1,2],[3,4],[5]],adj=[[1,3],[0,2,3,4],[1,4],[0,1,4,5],[1,2,3,5],[3,4]];
- // Expansion geometry is a provisional original prototype until both official boards are independently checked.
- const marinaEdges={fork:[[0,1,'trex'],[1,2,'diplodocus'],[1,3,'spinosaurus'],[3,4,'stegosaurus'],[4,5,'parasaurolophus'],[5,6,'triceratops']],straight:[[0,1,'trex'],[1,3,'spinosaurus'],[3,4,'stegosaurus'],[4,5,'parasaurolophus'],[5,6,'triceratops']]};
+ // Canonical photographed board variants; exact five physical board color permutations remain unverified.
+ const marinaEdges={fork:[[0,1,'trex'],[1,2,'diplodocus'],[1,3,'spinosaurus'],[3,4,'stegosaurus'],[4,5,'parasaurolophus'],[5,6,'triceratops']],straight:[[0,1,['trex','diplodocus']],[1,3,['spinosaurus','stegosaurus']],[3,4,'parasaurolophus'],[4,5,'triceratops']]};
  const marinaPoints=[1,2,4,3,4,5,8];
- const aviaries={a:[['egg0','egg1','3'],['free','species:diplodocus'],['7','neighbor']],b:[['egg0','egg1','3'],['species:trex','free'],['7','neighbor']]};
+ const marineScore=(side,pos)=>side==='straight'&&pos===5?6:marinaPoints[pos];
+ const aviaries={a:[['egg0','species:diplodocus'],['egg1','3'],['free']],b:[['egg0'],['egg1','species:triceratops','neighbor'],['7']]};
+ const aviaryPrereq={a:{'m:1:0':['m:0:0','m:0:1'],'m:1:1':['m:0:0','m:0:1'],'m:2:0':['m:1:0','m:1:1']},b:{'m:1:0':['m:0:0'],'m:1:1':['m:0:0'],'m:1:2':['m:0:0'],'m:2:0':['m:1:0','m:1:1']}};
  const clone=x=>JSON.parse(JSON.stringify(x));
  const sp=id=>types[Number(String(id).split(':')[0])];
  const pens=s=>s.mode.side==='winter'?winter:summer;
  function random(s){s.rng=(Math.imul(s.rng,1664525)+1013904223)>>>0;return s.rng/4294967296}
  function shuffle(s,a){for(let i=a.length-1;i>0;i--){let j=Math.floor(random(s)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
- function newGame({count=4,seed=1,side='summer',marina=false,aerial=false,marinaSide='fork',aerialSide='a'}={}){
+ function newGame({count=4,seed=1,side='summer',marina=false,aerial=false,marinaSide='fork',aerialSide='a',firstSeat=0}={}){
   if(!Number.isInteger(count)||count<2||count>5||!['summer','winter'].includes(side)||!marinaEdges[marinaSide]||!aviaries[aerialSide])throw Error('options');
-  const s={schema:1,n:count,mode:{side,marina:!!marina,aerial:!!aerial,marinaSide,aerialSide},rng:seed>>>0,round:0,step:0,turn:0,revision:0,roller:0,die:null,phase:'draft',bag:[],discard:[],hands:[],parks:[],pending:Array(count).fill(null),events:[]};
+  const s={schema:1,n:count,mode:{side,marina:!!marina,aerial:!!aerial,marinaSide,aerialSide},rng:seed>>>0,round:0,step:0,turn:0,revision:0,roller:Number.isInteger(firstSeat)&&firstSeat>=0&&firstSeat<count?firstSeat:0,die:null,phase:'draft',bag:[],discard:[],hands:[],parks:[],pending:Array(count).fill(null),events:[]};
   const per=count===2?8:count*2;
   for(let t=0;t<6;t++)for(let i=0;i<per;i++)s.bag.push(t+':'+i);
   shuffle(s,s.bag);
@@ -33,8 +35,8 @@ const makeCore=()=>{
  function roll(s){s.die=faces[Math.floor(random(s)*6)]}
  function accepts(s,p,id,area,slot,ignore=false){
   const park=s.parks[p],t=sp(id),a=park.areas[area];
-  if(!t)return false;if(area==='river')return true;
-  if(area.startsWith('m:')){if(!s.mode.aerial||t!=='pterodactyl')return false;const [,r,c]=area.split(':').map((x,i)=>i?Number(x):x),grid=aviaries[s.mode.aerialSide];return Number.isInteger(r)&&Number.isInteger(c)&&!!grid[r]?.[c]&&!park.mountains[area]&&(r===0||Object.keys(park.mountains).some(k=>k.startsWith('m:'+(r-1)+':')))}
+  if(!t||(!s.mode.marina&&t==='plesiosaur')||(!s.mode.aerial&&t==='pterodactyl'))return false;if(area==='river')return true;
+  if(area.startsWith('m:')){if(!s.mode.aerial||t!=='pterodactyl')return false;const [,r,c]=area.split(':').map((x,i)=>i?Number(x):x),grid=aviaries[s.mode.aerialSide];return Number.isInteger(r)&&Number.isInteger(c)&&!!grid[r]?.[c]&&!park.mountains[area]&&(r===0||aviaryPrereq[s.mode.aerialSide][area]?.some(k=>!!park.mountains[k]))}
   if(!a||!species.includes(t))return false;
   const def=pens(s).find(x=>x[0]===area);if(!def||a.filter(Boolean).length>=def[4])return false;
   if(!ignore&&p!==s.roller&&!park.free){if(['wood','grass'].includes(s.die)&&def[2]!==s.die)return false;if(['left','right'].includes(s.die)&&def[3]!==s.die)return false;if(s.die==='empty'&&a.some(Boolean))return false;if(s.die==='no-trex'&&a.some(x=>sp(x)==='trex'))return false}
@@ -47,9 +49,9 @@ const makeCore=()=>{
  function targets(s,p,id,ignore=false,skip=''){const a=[];for(const key of [...pens(s).map(x=>x[0]),'river',...(s.mode.aerial?aviaries[s.mode.aerialSide].flatMap((r,i)=>r.map((_,j)=>'m:'+i+':'+j)):[])]){if(key===skip)continue;for(const slot of key==='pyramid'?[0,1,2,3,4,5]:[null])if(accepts(s,p,id,key,slot,ignore))a.push({area:key,slot})}return a}
  function effect(s,area){if(!area.startsWith('m:'))return '';const [,r,c]=area.split(':');return aviaries[s.mode.aerialSide][r][c]}
  function place(s,p,id,a){const park=s.parks[p];if(a.area.startsWith('m:')){park.mountains[a.area]=id;if(effect(s,a.area)==='free')park.free=true}else if(a.area==='pyramid')park.areas.pyramid[a.slot]=id;else if(sp(id)==='plesiosaur'&&a.area==='river'&&s.mode.marina)park.marine[id]=0;else park.areas[a.area].push(id)}
- function bridgeChoices(s,p,t){if(!s.mode.marina)return [[]];const park=s.parks[p],eligible=marinaEdges[s.mode.marinaSide].filter(e=>e[2]===t).flatMap(([from,to])=>Object.entries(park.marine).filter(([,pos])=>pos===from).map(([id])=>({id,to})));let opts=[[]];for(const m of eligible)opts=[...opts,...opts.filter(a=>!a.some(x=>x.id===m.id)).map(a=>[...a,m])];return opts}
+ function bridgeChoices(s,p,t){if(!s.mode.marina)return [[]];const park=s.parks[p],eligible=marinaEdges[s.mode.marinaSide].filter(e=>Array.isArray(e[2])?e[2].includes(t):e[2]===t).flatMap(([from,to])=>Object.entries(park.marine).filter(([,pos])=>pos===from).map(([id])=>({id,to})));let opts=[[]];for(const m of eligible)opts=[...opts,...opts.filter(a=>!a.some(x=>x.id===m.id)).map(a=>[...a,m])];return opts}
  function choices(s,p){if(!Number.isInteger(p)||p<0||p>=s.n||s.phase==='done'||s.pending[p])return [];
-  if(s.phase==='quarantine'){let id=s.parks[p].areas.quarantine?.[0];return id?targets(s,p,id,true,'quarantine').map(a=>({id,...a})): [{pass:true}]}
+  if(s.phase==='quarantine'){let id=s.parks[p].areas.quarantine?.[0];return id?targets(s,p,id,true,'quarantine').flatMap(a=>bridgeChoices(s,p,sp(id)).map(moves=>({id,...a,moves}))): [{pass:true}]}
   const out=[];
   for(const id of s.hands[p])for(const a of targets(s,p,id)){
    const ef=effect(s,a.area),ei=ef==='egg0'?0:ef==='egg1'?1:-1,egg=ei<0?null:s.parks[p].eggs[ei];
@@ -67,7 +69,7 @@ const makeCore=()=>{
  }
  function resolve(s){const q=s.phase==='quarantine';s.events=[];
   for(let p=0;p<s.n;p++){const a=s.pending[p],park=s.parks[p];if(a.pass)continue;
-   if(q){park.areas.quarantine=[];place(s,p,a.id,a)}else{s.hands[p]=s.hands[p].filter(x=>x!==a.id&&x!==a.discard);if(a.discard)s.discard.push(a.discard);place(s,p,a.id,a);park.placed++;const ef=effect(s,a.area);if(a.hatch){const i=ef==='egg0'?0:1;place(s,p,park.eggs[i],a.hatch);park.eggs[i]=null}for(const m of a.moves)park.marine[m.id]=m.to}
+   if(q){park.areas.quarantine=[];place(s,p,a.id,a);for(const m of a.moves||[])park.marine[m.id]=m.to}else{s.hands[p]=s.hands[p].filter(x=>x!==a.id&&x!==a.discard);if(a.discard)s.discard.push(a.discard);place(s,p,a.id,a);park.placed++;const ef=effect(s,a.area);if(a.hatch){const i=ef==='egg0'?0:1;place(s,p,park.eggs[i],a.hatch);park.eggs[i]=null}for(const m of a.moves)park.marine[m.id]=m.to}
    s.events.push({seat:p,id:a.id,area:a.area,slot:a.slot});
   }
   s.pending.fill(null);s.turn++;s.revision++;
@@ -90,13 +92,13 @@ const makeCore=()=>{
    if(k==='lookout'&&n)v=2*counts(right,t);
    d[k]=v+(k!=='quarantine'&&counts(ar,'trex')?1:0);
   }
-  d.river=a.river.length;d.marina=Object.values(p.marine).reduce((z,x)=>z+marinaPoints[x],0);d.aerial=Object.keys(p.mountains).reduce((z,k)=>{const e=effect(s,k);return z+(e==='3'?3:e==='7'?7:e==='neighbor'?3*counts(left,'pterodactyl'):e.startsWith('species:')?pens(s).filter(([id])=>counts(a[id].filter(Boolean),e.slice(8))>0).length:0)},0);
+  d.river=a.river.length;d.marina=Object.values(p.marine).reduce((z,x)=>z+marineScore(s.mode.marinaSide,x),0);d.aerial=Object.keys(p.mountains).reduce((z,k)=>{const e=effect(s,k);return z+(e==='3'?3:e==='7'?7:e==='neighbor'?3*counts(left,'pterodactyl'):e.startsWith('species:')?pens(s).filter(([id])=>counts(a[id].filter(Boolean),e.slice(8))>0).length:0)},0);
   return {total:Object.values(d).reduce((a,b)=>a+b,0),trex:counts(own,'trex'),detail:d};
  }
  function result(s){const scores=s.parks.map((_,i)=>score(s,i)),best=Math.max(...scores.map(x=>x.total)),t=Math.min(...scores.filter(x=>x.total===best).map(x=>x.trex));return {scores,winners:scores.flatMap((x,i)=>x.total===best&&x.trex===t?[i]:[])}}
  function viewFor(s,p){return {n:s.n,mode:clone(s.mode),turn:s.turn,round:s.round,step:s.step,revision:s.revision,roller:s.roller,die:s.die,phase:s.phase,bagCount:s.bag.length,hand:s.hands[p].slice(),handCounts:s.hands.map(h=>h.length),parks:s.parks.map((x,i)=>({...clone(x),eggs:i===p?x.eggs.slice():x.eggs.map(e=>e?'hidden':null)})),ready:s.pending.map(Boolean),choices:choices(s,p),events:clone(s.events),scores:s.parks.map((_,i)=>score(s,i)),result:s.phase==='done'?result(s):null}}
  function invariant(s){const ids=[...s.bag,...s.discard,...s.hands.flat(),...s.parks.flatMap(p=>[...all(p),...p.eggs.filter(Boolean)])];return ids.length===s.initialCount&&new Set(ids).size===ids.length}
- return {species,types,names,faces,faceNames,pens,aviaries,marinaEdges,marinaPoints,sp,newGame,choices,submit,score,result,viewFor,invariant};
+ return {species,types,names,faces,faceNames,pens,aviaries,marinaEdges,marinaPoints,marineScore,aviaryPrereq,sp,newGame,choices,submit,score,result,viewFor,invariant};
 };
 export const draftosaurus=makeCore();
 export default draftosaurus;
