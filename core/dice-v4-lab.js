@@ -1,3 +1,4 @@
+import {makeDie} from './dice.js';
 // Experimental D6 presentation trajectory. No gameplay RNG or runtime integration.
 export function planDiceV4(specs, options={}) {
  const {seed=1,width=8.2,height=4.6,duration=1.55,held=[]}=options;
@@ -54,4 +55,30 @@ export function planDiceV4(specs, options={}) {
  // are invariant under that rotation; the final top face is authoritative.
  ds.forEach((d,i)=>{if(d.held)return;const symmetry=align(normals[d.target],normals[settling[i].face]);for(const f of frames)f[i].q=qnorm(qm(f[i].q,symmetry));});
  return {dt,duration:total*dt,frames,events,targets:ds.map(d=>d.target),naturalFaces:settling.map((s,i)=>s?.face??ds[i].target)};
+}
+
+/** Playback adapter for the existing Canvas renderer. V4 is opt-in, D6 only. */
+export class DiceWorldV4 {
+ constructor(specs,options={}){
+  this.width=options.width??8.2;this.height=options.height??4.6;
+  this.plan=planDiceV4(specs,{...options,width:this.width,height:this.height});
+  this.duration=this.plan.duration;this.time=0;this.done=false;this.eventIndex=0;
+  this.onImpact=options.onImpact??(()=>{});
+  const old=new Map((options.held??[]).map(d=>[d.id,d]));
+  this.dice=specs.map(s=>({...makeDie(s),held:old.has(s.id)}));
+  this.sample(0);
+ }
+ sample(frame){const f=this.plan.frames[frame];for(let i=0;i<this.dice.length;i++){this.dice[i].p=f[i].p.slice();this.dice[i].q=f[i].q.slice()}}
+ advance(seconds){
+  if(!Number.isFinite(seconds)||seconds<0)throw Error('Invalid time');
+  if(this.done)return true;
+  this.time=Math.min(this.duration,this.time+seconds);
+  const frame=Math.min(this.plan.frames.length-1,Math.floor(this.time/this.plan.dt+1e-7));
+  this.sample(frame);
+  let impact=null;while(this.eventIndex<this.plan.events.length&&this.plan.events[this.eventIndex].step<=frame){const e=this.plan.events[this.eventIndex++];if(!impact||e.strength>impact.strength)impact=e}
+  if(impact)try{this.onImpact(impact)}catch{}
+  this.done=frame===this.plan.frames.length-1;return this.done;
+ }
+ step(){return this.advance(this.plan.dt)}
+ result(){return this.dice.map(d=>({id:d.id,faceIndex:d.target,value:d.labels[d.target]}))}
 }
