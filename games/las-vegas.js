@@ -23,7 +23,7 @@ export function mount(container,ctx){
  const body=document.createElement('div');body.className='lv-body';root.append(body);
  const fx=ctx.fx?.scope?.(root),dice=createVegasDice({ctx,fx});
  const me=ctx.players.findIndex(p=>p.human),human=me<0?0:me;
- let s=ctx.resumeState?clone(ctx.resumeState):null,dead=false,busy=false,paused=false,timer=null,shownRoll=null,help=false,log=[],speech='',speechTimer=null,handles=[],tokenHandles=[],finished=false,overlaySeat=null,powerPanel=false,boxMask=1,boxSerial=-1;
+ let s=ctx.resumeState?clone(ctx.resumeState):null,dead=false,busy=false,paused=false,timer=null,shownRoll=null,help=false,log=[],speech='',speechTimer=null,rollTimer=null,handles=[],tokenHandles=[],finished=false,overlaySeat=null,powerPanel=false,boxMask=1,boxSerial=-1;
  const name=i=>ctx.players[i]?.name||(i===ctx.players.length+1?'회색':'중립');
  const el=(tag,cls='',txt)=>{const e=document.createElement(tag);e.className=cls;if(txt!=null)e.textContent=txt;return e};
  const button=(txt,fn,cls='')=>{const b=el('button',cls,txt);b.type='button';b.addEventListener('click',fn);return b};
@@ -71,7 +71,7 @@ export function mount(container,ctx){
  if(special.id==='H1')special.nice.forEach((x,i)=>pieces.append(marker(PIPS[i+1],x?.seat??null)));
  if(special.id==='H2')pieces.append(marker(special.park?'◆':'□',special.park?.seat??null));
  if(pieces.children.length)b.append(pieces);}const notes=el('div','lv-notes');const settlement=s.settlement?.find(x=>x.face===c.face);const bills=s.phase==='review'?[...(settlement?.awards??[]).map(a=>a.bill),...(settlement?.left??[])].sort((a,b)=>b.value-a.value):c.bills;for(const bill of bills)notes.append(note(bill));b.append(notes);const pile=el('div','lv-pile');c.counts.forEach((n,i)=>{if(!n)return;const g=el('div','lv-dicegroup');g.dataset.owner=i;g.style.setProperty('--seat',COLORS[i>=s.players.length?5:i]);if(settlement?.eliminated.includes(i))g.classList.add('lv-eliminated');const pieces=c.pieces?.[i]??Array.from({length:n},()=>({face:c.face}));for(const d of pieces){const die=boardDie(d.face??c.face,COLORS[i>=s.players.length?5:i],!!d.big);g.append(die);}g.title=name(i)+' '+n+'점';pile.append(g);});b.append(pile);board.append(b);});body.append(board);body.append(seats);
- const tray=el('div','lv-tray'),fallback=el('div','lv-fallback');for(const d of s.rolled){fallback.append(boardDie(d.face,d.neutral?COLORS[5]:COLORS[s.seat],!!d.big));}tray.append(fallback);body.append(tray);
+ const tray=el('div','lv-tray'),fallback=el('div','lv-fallback lv-roll-summary');tray.setAttribute('aria-label','현재 주사위 결과');for(const d of s.rolled){fallback.append(boardDie(d.face,d.neutral?COLORS[5]:COLORS[s.seat],!!d.big));}if(!s.rolled.length)fallback.append(el('span','lv-roll-hint',s.phase==='review'?'정산 완료':'주사위 대기'));tray.append(fallback);body.append(tray);
  const action=el('div','lv-actions'),status=el('div','lv-status',s.phase==='review'?'라운드 정산 완료':isOver(s)?'최종 결과':name(s.seat)+' · '+(s.phase==='roll'?'주사위 굴리기':'카지노 선택'));action.append(status);
  if(isOver(s)){if(s.bankIssues?.length)action.append(el('strong','lv-bank-warning','미해결 은행 지급 '+s.bankIssues.length+'건'));action.append(button('최종 결과',finish));const final=el('div','lv-final');for(const p of result(s).ranking){const n=el('span','',money(p.score));const label=el('b','',p.rank+'위 '+name(p.seat));if(s.chips)label.append(el('small','lv-tie-detail','지폐 '+p.moneyCards+'장 · 칩 '+p.chips+'개'));final.append(label,n);try{ctx.numberMotion?.bind(n,'lv-final-'+p.seat,p.score,{tier:'standard',semanticRole:'score-total',prefix:'$',minDigits:5,popup:false})}catch{}}action.append(final);}
  else if(s.phase==='review')action.append(button(s.round===(s.mode==='royale'?3:4)?'최종 정산':'다음 라운드',()=>act({type:'next'})));
@@ -97,8 +97,15 @@ export function mount(container,ctx){
  if(help){const panel=el('div','lv-help');panel.append(button('닫기',()=>{help=false;render();schedule()}),el('h3','','규칙 및 기록'),el('p','','같은 눈의 주사위를 모두 배치. 동률은 전원 탈락. 로얄 대형 주사위는 2개 가치, 칩은 패스 또는 종료 시 $10,000.'));if(s.specialTiles)panel.append(el('p','','특수판 잔돈 보완: 원본 지폐로 정확히 지급할 수 없을 때에만 동일 가치의 디지털 지폐로 교환한다. 최종 동점은 실제 보유한 지폐와 칩의 합계 개수로 판단한다.'));const wallet=el('div','lv-detail');wallet.append(el('h4','','내 지폐'));for(const bill of s.wallets[human])wallet.append(note(bill));panel.append(wallet);for(const t of log.slice().reverse())panel.append(el('p','',t));body.append(panel);}
  const roll=s.phase==='place'?s.rolled:[];const specs=roll.map((d,i)=>({id:i,type:'d6',result:d.face,color:d.neutral?COLORS[5]:COLORS[s.seat],ink:'#fff',style:'pips',material:'resin',size:d.big ? .43 : .34}));
  const key='lv:'+s.serial;const fresh=animate&&key!==shownRoll&&specs.length>0;shownRoll=key;
- const attached=dice.attach(fallback,specs,{key,animate:fresh,label:roll.map(d=>(d.big?'대형 ':'')+d.face).join(' · '),onSettled:()=>{if(!dead){busy=false;render();schedule();}}});
- if(fresh&&attached&&dice.active)busy=true;tray.hidden=specs.length===0;
+ const motion=fresh&&!ctx.fast&&fx?.on!==false;
+ if(motion){
+ const modal=el('div','lv-roll-modal');modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','주사위 굴리기');const box=el('div','lv-roll-box');box.append(el('strong','lv-roll-heading',name(s.seat)+' · 주사위 '+specs.length+'개'));const stage=el('div','lv-roll-stage'),backup=el('div','lv-roll-backup');for(const d of roll)backup.append(boardDie(d.face,d.neutral?COLORS[5]:COLORS[s.seat],!!d.big));stage.append(backup);box.append(stage,el('span','lv-roll-caption','주사위를 굴리는 중…'));modal.append(box);body.append(modal);
+ busy=true;fallback.classList.add('lv-roll-concealed');
+ const done=()=>{if(dead)return;const canvas=modal.querySelector('canvas');if(canvas){root.dataset.lvLastPhysics=canvas.dataset.lvPhysics||'';root.dataset.lvLastPlanner=canvas.dataset.dicePlanner||'';}box.querySelector('.lv-roll-caption').textContent='굴림 완료';clearTimeout(rollTimer);rollTimer=setTimeout(()=>{if(dead)return;busy=false;render();schedule();},420);};
+ const attached=dice.attach(backup,specs,{key,animate:true,label:roll.map(d=>(d.big?'대형 ':'')+d.face).join(' · '),onSettled:done});
+ if(!attached){modal.remove();fallback.classList.remove('lv-roll-concealed');busy=false;}
+ }else{dice.attach(fallback,[],{key});}
+ 
  root.querySelectorAll('.lv-top button,.lv-casino,.lv-choices button,.lv-actions button').forEach(b=>{if(busy)b.disabled=true});
  }
  function moveLabel(m){const kind=m.kind==='big'?'대형':'일반';switch(m.action||m.type){
@@ -130,7 +137,7 @@ export function mount(container,ctx){
  if(dead)return;busy=false;render();schedule();
  }
  async function finish(){if(dead||finished||!isOver(s))return;finished=true;const res=result(s);await play(res.ranking.find(p=>p.seat===human)?.rank===1?'win':'lose',{el:root,text:'최종 정산',eventId:'lv:final'});if(!dead)ctx.finish(res);}
- window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);render();schedule();return {destroy(){dead=true;clearTimeout(timer);clearTimeout(speechTimer);window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit);dice.destroy();clear();renderer.dispose();root.remove();}};
+ window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);render();schedule();return {destroy(){dead=true;clearTimeout(timer);clearTimeout(speechTimer);clearTimeout(rollTimer);window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit);dice.destroy();clear();renderer.dispose();root.remove();}};
 }
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,viewFor,mount};
 const CSS=`
@@ -177,5 +184,33 @@ const CSS=`
 .g-las-vegas .lv-speech{top:auto;bottom:88px}
 @media(min-width:760px){.g-las-vegas .lv-plaque{max-height:105px}.g-las-vegas .lv-casino-name{font-size:14px}.g-las-vegas .lv-notes .lv-note{max-width:150px}.g-las-vegas .lv-board-die{width:32px;height:32px}.g-las-vegas .lv-board-die.lv-big{width:40px;height:40px}.g-las-vegas .lv-dice-canvas{height:132px}}
 @media(max-height:740px) and (max-width:759px){.g-las-vegas .lv-plaque{max-height:47px}.g-las-vegas .lv-dice-canvas{height:95px}.g-las-vegas .lv-board-die{width:19px;height:19px}.g-las-vegas .lv-board-die.lv-big{width:24px;height:24px}}
+
+/* Fixed board geometry across roll/place/review. Rolling is an overlay, never a flex row. */
+.g-las-vegas .lv-top{flex:0 0 32px;height:32px;min-height:32px}
+.g-las-vegas .lv-seats{flex:0 0 72px;height:72px;min-height:0;grid-auto-rows:minmax(0,1fr)}
+.g-las-vegas .lv-player{height:100%;min-height:0;display:grid;grid-template-columns:25px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 20px;align-items:center;overflow:hidden;gap:1px 3px}
+.g-las-vegas .lv-person{overflow:hidden}
+.g-las-vegas .lv-wallet{grid-column:1/-1;height:20px;min-height:0;align-items:center;overflow:hidden}
+.g-las-vegas .lv-wallet .lv-note{max-height:20px;width:auto;max-width:46%;height:20px}
+.g-las-vegas .lv-tray{display:block;flex:0 0 38px;height:38px;min-height:38px;overflow:hidden;border:1px solid #b08e4938;border-radius:8px;background:#081e1480}
+.g-las-vegas .lv-roll-summary{height:100%;width:100%;min-height:0;display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:1px;padding:2px 3px}
+.g-las-vegas .lv-roll-summary .lv-board-die{width:clamp(18px,6vw,30px);height:clamp(18px,6vw,30px)}
+.g-las-vegas .lv-roll-summary .lv-big{width:clamp(23px,7.4vw,37px);height:clamp(23px,7.4vw,37px)}
+.g-las-vegas .lv-roll-hint{font-size:11px;opacity:.68;letter-spacing:.08em}
+.g-las-vegas .lv-roll-concealed{visibility:hidden}
+.g-las-vegas .lv-actions{flex:0 0 64px;height:64px;min-height:64px;display:flex;flex-wrap:wrap;align-content:start;align-items:center;gap:3px;position:relative}
+.g-las-vegas .lv-status{flex:0 0 100%;height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-las-vegas .lv-actions>button,.g-las-vegas .lv-choices{height:44px;min-height:44px}
+.g-las-vegas .lv-final{position:absolute;bottom:68px;left:0;right:0;z-index:9;background:#102a23f5;border:1px solid #b08d45;border-radius:8px;padding:8px;box-shadow:0 3px 16px #0007}
+.g-las-vegas .lv-bank-warning{position:absolute;bottom:100%;right:0;background:#56221c;padding:3px;z-index:10}
+.g-las-vegas .lv-roll-modal{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#050e0bd9;isolation:isolate;padding:5px;touch-action:none}
+.g-las-vegas .lv-roll-box{width:min(100%,940px);max-height:96%;display:flex;flex-direction:column;gap:9px;padding:10px 3px 12px;border:1px solid #c4a465;border-radius:16px;background:radial-gradient(ellipse at 50% 30%,#284b38,#0e2119);box-shadow:0 10px 32px #000b,inset 0 0 0 2px #e0c27f24;text-align:center}
+.g-las-vegas .lv-roll-heading{font-size:16px;color:#ffe3a3}
+.g-las-vegas .lv-roll-stage{position:relative;width:100%;min-width:0}
+.g-las-vegas .lv-roll-stage .lv-dice-canvas{display:block;width:100%;height:min(45vh,clamp(240px,70vw,470px));pointer-events:none}
+.g-las-vegas .lv-roll-backup{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;align-items:center;min-height:90px}
+.g-las-vegas .lv-roll-backup .lv-board-die{width:38px;height:38px}
+.g-las-vegas .lv-roll-caption{color:#e6d2a5;font-size:12px}
+@media(max-width:759px) and (max-height:740px){.g-las-vegas .lv-seats{height:64px;flex-basis:64px}.g-las-vegas .lv-tray{height:32px;flex-basis:32px;min-height:32px}}
 
 `;
