@@ -70,4 +70,4 @@
 - 기존 검사: node --experimental-default-type=module --test tests/core.test.mjs tests/assets.test.mjs tests/compat.test.mjs 및 해당 게임별 tests/<id>.test.mjs. 선택 SDK의 기존 검사와 신규 실제 동작 회귀 추가. tests/browser.test.py 또는 해당 게임 전용 브라우저 검사; 고정 포트/공유 fixture 사용 시 격리.
 - 새 영구 ID는 node tools/permanent-ids.mjs --add 후 기존 ID 삭제 없는지 검토. 런타임 배포 파일 변경은 node tools/build.mjs로 precache.json 새로 생성(충돌 시 최신 main 기준 재생성). docs/tests/.github만 변경하는 작업은 빌드 입력이 아니므로 manifest 불필요.
 - PR에는 고정 기준 SHA, 변경 파일, 사용자 승인 범위, 확인한 원작 규칙, 선택/미사용 SDK, 통과/실패/미실행, 제한과 임의 결정, 설치 자산 필요 여부, 기기 검수 포인트를 기록한다.
-- 실제 실행과 소스 조사, 자동 대전과 UI 완주, 모의 네트워크와 실제 서버, 브라우저와 실기 검증을 혼용하지 않는다. 단계 8에서 자동 검수·배포를 확장한다. 현재 문서 및 링크 검사만으로 게임의 품질을 인증하지 않는다.
+- 실제 실행과 소스 조사, 자동 대전과 UI 완주, 모의 네트워크와 실제 서버, 브라우저와 실기 검증을 혼용하지 않는다. [SDK-RELEASE-GATE.md](SDK-RELEASE-GATE.md)의 자동 검수 및 관리자 배포 설정을 따른다. 현재 문서 및 링크 검사만으로 게임의 품질을 인증하지 않는다.
