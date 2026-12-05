@@ -47,8 +47,8 @@ class DiceCanvas{
  prepareV4(specs,options){
   this.openWorker();if(!this.worker)return Promise.resolve(null);
   const id=++this.planSerial,held=(options.held??[]).map(({id,target,size,labels,p,q})=>({id,target,size,labels,p,q}));
-  const {seed,width,height,duration,surface}=options;
-  return new Promise((resolve,reject)=>{const timer=setTimeout(()=>this.closeWorker(Error('Dice worker timeout')),350);this.planRequest={id,resolve,reject,timer};try{this.worker.postMessage({id,specs,options:{seed,width,height,duration,surface,held}})}catch(e){this.closeWorker(e)}});
+  const {seed,width,height,duration,surface,largeBatch}=options;
+  return new Promise((resolve,reject)=>{const timer=setTimeout(()=>this.closeWorker(Error('Dice worker timeout')),largeBatch?900:350);this.planRequest={id,resolve,reject,timer};try{this.worker.postMessage({id,specs,options:{seed,width,height,duration,surface,held,largeBatch}})}catch(e){this.closeWorker(e)}});
  }
  setQuality(quality){if(!['auto','high','low'].includes(quality))throw Error('Unknown quality');this.quality=quality;this.draw()}
  resetMetrics(){this.metrics={frames:0,drawMs:0,maxDrawMs:0,cacheHits:0,cacheMisses:0}}
@@ -81,7 +81,7 @@ class DiceCanvas{
   if(this.active)return Promise.reject(Error('Roll active'));
   // Values are already authoritative. Reduced motion need not run physics.
   if(this.reducedMotion||options.instant){try{return Promise.resolve({status:'settled',results:this.show(specs,{held:options.held??[]})})}catch(error){return Promise.reject(error)}}
-  const v4=options.engine==='v4'&&specs.length<=6&&specs.every(s=>(s.type??'d6')==='d6');
+  const v4=options.engine==='v4'&&specs.length<=(options.largeBatch===true?12:6)&&specs.every(s=>(s.type??'d6')==='d6');
   const previous=this.world,config={...dims(specs.length),surface:this.surface,...options};
   return new Promise((resolve,reject)=>{
    const job={resolve,previous};this.active=job;

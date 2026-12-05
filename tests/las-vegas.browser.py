@@ -138,11 +138,36 @@ try:
   assert page.locator('.lv-casino-art').count()==6
   assert page.locator('.lv-casino .lv-board-die[data-face="1"]').count()==3
   assert page.locator('[data-bill-glyphs="1"]').first.locator('img.lv-bill-comma').count()==1
-  assert page.locator('canvas[data-lv-physics="legacy"]').count()==1
+  assert page.locator('canvas[data-lv-physics="v4"]').count()==1
   assert page.evaluate("""()=>{const p=document.querySelector('.lv-plaque').getBoundingClientRect();const n=document.querySelector('.lv-notes').getBoundingClientRect();return n.top>=p.bottom-1&&document.documentElement.scrollWidth<=innerWidth+1}""")
   page.evaluate("window.lv.handle.destroy()")
   page.close()
   print("PASS physical casino plaque, banknote PNG glyphs, board pips and eight-die renderer")
+  # Full first roll, not a static resume or one-die test: actual worker/sync V4 trajectory.
+  for mode,count in [("classic",8),("classic-plus",12),("royale",8)]:
+   page=browser.new_page(viewport={"width":412,"height":891},has_touch=True,is_mobile=True)
+   errors=[]
+   page.on("pageerror",lambda e:errors.append(str(e)))
+   page.route("**/__lv_fixture__",lambda route:route.fulfill(status=200,content_type="text/html",body='<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"></body></html>'))
+   page.goto(url+"/__lv_fixture__")
+   page.evaluate("""async mode=>{
+     const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');
+     const players=[{seat:0,human:true,name:'나'},{seat:1,human:false,name:'AI'}],rng=makeRng(9);
+     const s=M.newGame({players,options:{mode},rng});s.seat=0;s.phase='roll';
+     window.lv={saved:s};
+     window.lv.handle=M.mount(document.body,{players,rng,resumeState:s,fast:false,artAt:()=>[],finish:()=>{},autosave:s=>window.lv.saved=s});
+   }""",mode)
+   page.get_by_role("button",name="주사위 굴리기",exact=True).tap()
+   page.wait_for_function("window.lv.saved.phase==='place'")
+   assert len(page.evaluate("window.lv.saved.rolled"))==count
+   page.locator('canvas[data-lv-physics="v4"][data-dice-planner]').wait_for(timeout=30000)
+   page.locator(".lv-casino:not([disabled])").first.wait_for(timeout=30000)
+   assert page.locator('canvas[data-lv-physics="v4"][data-dice-planner]').count()==1
+   assert page.locator('canvas[data-lv-physics="static-fallback"]').count()==0
+   assert not errors,errors
+   page.evaluate("window.lv.handle.destroy()")
+   page.close()
+   print(f"PASS actual V4 physics {mode} {count} dice")
   browser.close()
 finally:
  srv.shutdown()
