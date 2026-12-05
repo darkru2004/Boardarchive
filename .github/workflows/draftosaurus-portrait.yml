@@ -1,0 +1,32 @@
+name: Draftosaurus portrait board check
+on:
+  push:
+    branches: [fix/draftosaurus-portrait]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node tools/build.mjs
+          echo PRECACHE_START
+          cat precache.json
+          echo PRECACHE_END
+      - run: node --experimental-default-type=module --test tests/draftosaurus.test.mjs tests/draftosaurus-precision.test.mjs tests/draftosaurus-preart.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 8000 --bind 127.0.0.1 >/tmp/draft-server.log 2>&1 &
+          python tests/draftosaurus-portrait.browser.py
+          python tests/draftosaurus.browser.py
+          python tests/draftosaurus-archive.browser.py
