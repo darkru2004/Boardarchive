@@ -1,5 +1,5 @@
 import {DiceCanvas} from '../src/dice.js';
-import {makeDiceImpact} from '../src/dice-fx.js';
+import {makeDiceImpactV4} from '../src/dice-fx.js';
 import {presentationSeed} from '../src/dice-presenter.js';
 import {CATS,offers,totals,newGame,isOver,currentSeat,legalMoves,applyMove,botChoose,result,viewFor} from './yahtzee-engine.js';
 const meta={id:'yahtzee',name:'야추',version:'0.1.2',players:{min:1,max:4},minutes:15,campaign:null,autosave:true,net:{guests:1}};
@@ -18,13 +18,13 @@ function mount(container,ctx){
  root.style.setProperty('--yz-felt',ctx.theme?.table||'#174739');root.style.setProperty('--yz-dark',ctx.theme?.table2||'#102b25');
  const bg=ctx.art?.('bg')?.[0];if(typeof bg==='string'&&/^(data:image\/|blob:)/.test(bg))root.style.backgroundImage='linear-gradient(#08291dcc,#08291dcc),url("'+bg.replace(/["\\\r\n]/g,'')+'")';
  const fast=ctx.fast===true||ctx.delay?.(100)===5;
- const fx=ctx.fx?.scope?.(root),impact=makeDiceImpact({fx,surface:()=> 'felt'});
+ const fx=ctx.fx?.scope?.(root),impact=makeDiceImpactV4({fx,surface:()=> 'felt'});
  // Keep the same physical canvas mounted for the whole match. Buttons are
  // accessible hit targets over the actual dice, not another set of dice.
  const tray=e('div','yz-tray'),canvas=e('canvas','yz-physics'),holds=e('div','yz-holds'),hint=e('div','yz-trayhint');
  canvas.setAttribute('aria-hidden','true');tray.append(canvas,holds,hint);
  let renderer=null,resizeObserver=null,selection=-1;
- try{renderer=new DiceCanvas(canvas,{surface:'felt',quality:'auto',fps:40,maxDpr:1.25});resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!dead&&!busy)positionDice()}):null;resizeObserver?.observe(canvas)}
+ try{renderer=new DiceCanvas(canvas,{surface:'felt',quality:'auto',fps:60,maxDpr:1.25,visualProfile:'v4'});resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!dead&&!busy)positionDice()}):null;resizeObserver?.observe(canvas)}
  catch{renderer?.dispose();renderer=null;tray.classList.add('yz-fallback-mode')}
  const dieButtons=Array.from({length:5},(_,i)=>{const b=btn('yz-die','',()=>{if(!canAct()||!s.rolls||s.rolls===3)return;held^=1<<i;picked=null;syncControls()});b.dataset.die=String(i);b.append(e('small',''));holds.append(b);return b});
  function positionDice(){
@@ -44,7 +44,7 @@ function mount(container,ctx){
   const old=renderer.world?.done?renderer.world.dice:[],saved=specs.filter(a=>mask&(1<<a.id)).map(a=>old.find(d=>d.id===a.id&&d.labels[d.target]===a.result)).filter(Boolean);
   const heldDice=saved.length===specs.filter(a=>mask&(1<<a.id)).length?saved:[];
   if(animate&&busy){tray.dataset.rolling='true';renderer.selected=new Set(heldDice.map(d=>d.id));
-   renderer.roll(specs,{seed:presentationSeed(key),duration:1.45,held:heldDice,onImpact:impact}).then(out=>{if(dead||gen!==rollGeneration)return;if(out.status!=='settled')renderer.show(specs,{held:heldDice});settleRoll()}).catch(()=>{if(dead||gen!==rollGeneration)return;try{renderer.show(specs,{held:heldDice})}catch{fallbackDice()}settleRoll()});
+   renderer.roll(specs,{seed:presentationSeed(key),duration:1.55,engine:'v4',held:heldDice,onImpact:impact}).then(out=>{if(dead||gen!==rollGeneration)return;if(out.status!=='settled')renderer.show(specs,{held:heldDice});settleRoll()}).catch(()=>{if(dead||gen!==rollGeneration)return;try{renderer.show(specs,{held:heldDice})}catch{fallbackDice()}settleRoll()});
   }else{try{renderer.show(specs,{held:heldDice})}catch{fallbackDice()}settleRoll()}
  }
 

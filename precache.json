@@ -24,6 +24,8 @@
   "core/dialogue.js",
   "core/dice-sync.js",
   "core/dice.js",
+    "core/dice-v4-lab.js",
+    "core/dice-v4-worker.js",
   "core/draftosaurus-ai.js",
   "core/draftosaurus-presentation.js",
   "core/draftosaurus-rules.js",

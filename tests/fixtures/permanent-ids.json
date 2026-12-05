@@ -337,7 +337,11 @@
    "cut.impact",
    "bgm.main",
    "bgm.win",
-   "bgm.lose"
+   "bgm.lose",
+   "dice.floor",
+   "dice.wall",
+   "dice.clack",
+   "dice.settle"
   ],
   "regicide-inferno": [
    "bgm.mage",
