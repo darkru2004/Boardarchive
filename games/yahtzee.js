@@ -15,7 +15,7 @@ function mount(container,ctx){
  const root=e('div','g-yahtzee'),style=e('style');style.textContent=CSS;container.replaceChildren(style,root);
  root.style.setProperty('--yz-felt',ctx.theme?.table||'#174739');root.style.setProperty('--yz-dark',ctx.theme?.table2||'#102b25');
  const bg=ctx.art?.('bg')?.[0];if(typeof bg==='string'&&/^(data:image\/|blob:)/.test(bg))root.style.backgroundImage='linear-gradient(#08291dcc,#08291dcc),url("'+bg.replace(/["\\\r\n]/g,'')+'")';
- const fx=ctx.fx?.scope?.(root),presenter=createDicePresenter({ctx,fx,surface:'felt',height:'clamp(76px,17dvh,180px)',name:'야추 주사위'});
+ const fx=ctx.fx?.scope?.(root),presenter=createDicePresenter({ctx,fx,surface:'felt',height:'clamp(70px,13dvh,155px)',name:'야추 주사위'});
  const name=i=>i===H?'나':ctx.players.find(p=>p.seat===i)?.name||'좌석 '+(i+1),remote=i=>host&&net.isRemote(i);
  const log=t=>{logs.unshift(t);if(logs.length>40)logs.pop()};
  const play=(key,opts)=>{try{Promise.resolve(fx?.play(key,opts)).catch(()=>{})}catch{}};
@@ -38,14 +38,14 @@ function mount(container,ctx){
   const foot=e('div','yz-foot');foot.append(e('span','',s.rolls&&s.dice.every(v=>v===s.dice[0])?'★ YAHTZEE!':s.rolls?'주사위 선택 → 재굴림 또는 점수 확정':'굴리면 가능한 점수가 표시돼'));const info=btn('yz-info','점수표 / 기록',()=>{const dlg=e('dialog','yz-dialog');const close=btn('yz-info','닫기',()=>dlg.close());dlg.append(e('h3','','전체 점수판'));for(const p of s.players){dlg.append(e('strong','',name(p.seat)+' · '+totals(p).total+'점'));dlg.append(e('p','',CATS.map((k,i)=>short[i]+' '+(p.sheet[k]??'—')).join(' · ')))}dlg.append(e('h3','','최근 기록'),...logs.map(t=>e('p','',t)),e('p','','13턴, 최대 3굴림. 상단 63점 이상 +35. 야추 50점 이후 추가 야추 +100, 해당 숫자 칸 우선.'),close);root.append(dlg);dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal()});foot.append(info);if(over)foot.append(btn('yz-bank','최종 결과',()=>{if(!finished){finished=true;ctx.finish(endRes||result(s))}}));
   root.replaceChildren(bar,rivals,table,panel,foot);if(speech)root.append(e('div','yz-speech',speech));
   const key=s.dice.length?seq(s):null;if(key!==null){const specs=s.dice.map((v,i)=>({id:i,type:'d6',result:v,color:'#f4eee0',ink:'#242424',style:'pips',material:'resin'}));presenter.attach(fallback,specs,{key,animate:animate&&shown!==key,heldIds:animate?specs.filter(a=>s.last?.mask&(1<<a.id)).map(a=>a.id):[],label:' ',onSettled:()=>{if(!dead){busy=false;draw();schedule()}}});shown=key}else presenter.attach(fallback,[],{key:null});
-  if(ctx.numberMotion?.bind){try{for(const [i,p] of s.players.entries()){const slot=rivals.children[i]?.querySelector('.yz-total');if(slot)ctx.numberMotion.bind(slot,'yahtzee-score-'+p.seat,totals(p).total,{tier:'medium',semanticRole:'score-total',minDigits:3})}}catch{}}
+  if(ctx.numberMotion?.bind){try{for(const [i,p] of s.players.entries()){const slot=rivals.children[i]?.querySelector('.yz-total');if(slot)ctx.numberMotion.bind(slot,'yahtzee-score-'+p.seat,totals(p).total,{tier:'hero',semanticRole:'score-total',minDigits:3})}}catch{}}
  }
  function schedule(){if(dead||guest||!s||isOver(s)||busy||presenter.active||paused||currentSeat(s)===H||remote(currentSeat(s))||timer)return;timer=setTimeout(()=>{timer=null;if(dead||paused||busy||presenter.active||remote(currentSeat(s)))return;const p=ctx.players.find(p=>p.seat===currentSeat(s));act(botChoose(s,p?.traits||{},ctx.rng).move)},ctx.delay?.(450)??450)}
  function act(m,fromRemote=false){if(dead||!s||isOver(s)||!legalMoves(s).some(a=>same(a,m))||(!fromRemote&&(busy||presenter.active)))return false;
   if(guest){if(waiting||lost||currentSeat(s)!==H)return false;waiting=true;if(!net.move({...m,seq:seq(s)}))waiting=false;draw();return true}
   const seat=currentSeat(s),roll=m.type==='roll';applyMove(s,m,ctx.rng);held=roll?m.mask:0;picked=null;
   if(roll){log(name(seat)+' · '+s.dice.join(' / '));busy=!ctx.fast&&fx?.on!==false}
-  else{log(name(seat)+' · '+short[CATS.indexOf(m.key)]+' '+s.last.points+'점'+(s.last.extra?' +100':''));notify(seat,s.last.points===50||s.last.extra?'yahtzee':s.last.points===0?'zero':'bank',seq(s)+':'+seat)}
+  else{busy=false;log(name(seat)+' · '+short[CATS.indexOf(m.key)]+' '+s.last.points+'점'+(s.last.extra?' +100':''));notify(seat,s.last.points===50||s.last.extra?'yahtzee':s.last.points===0?'zero':'bank',seq(s)+':'+seat)}
   if(host)net.publish(s);else ctx.autosave?.(clone(s));
   if(isOver(s)&&host)net.end(result(s));
   draw(roll);if(roll&&!presenter.active){busy=false;draw()}if(!roll){play(s.last.points===50||s.last.extra?'powerUp':s.last.points===0?'loss':'place',{el:root.querySelector('.yz-sheet'),text:s.last.points===50?'YAHTZEE!':s.last.extra?'BONUS +100':undefined});}
