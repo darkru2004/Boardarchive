@@ -303,9 +303,10 @@ function mount(container,ctx){
  }
  function undo(){
   if(!human())return;
+  const hadSelection=selected!==null;
   drag?.cancel();
   if(exchange){exchangeIds.clear();renderHand();updateStatus();return}
-  if(selected!==null){selected=null;targets=[];targetKeys.clear();grid.placement.cancel();token.setSelection([])}
+  if(hadSelection){selected=null;targets=[];targetKeys.clear();grid.placement.cancel();token.setSelection([])}
   else if(draft.length)draft.pop();
   renderBoardAndHand();
  }
