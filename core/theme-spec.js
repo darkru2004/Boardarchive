@@ -276,7 +276,7 @@ export const RECOMMENDED=freezeDeep({
  sealed:'mystery','embalming-girl':'mystery','thirteen-clues':'mystery','the-game':'mystery',
  'project-l':'modern',azul:'modern',qwixx:'modern',
  'flash-point':'industrial','mint-delivery':'industrial',sprawlopolis:'industrial','ticket-to-ride':'industrial',
- onirim:'fantasy','regicide-inferno':'fantasy',bohnanza:'nature','point-salad':'nature',orchard:'nature',grove:'nature',forage:'nature',ohanami:'nature',maquis:'vintage',friday:'vintage'
+ onirim:'fantasy',labyrinth:'fantasy','regicide-inferno':'fantasy',bohnanza:'nature','point-salad':'nature',orchard:'nature',grove:'nature',forage:'nature',ohanami:'nature',maquis:'vintage',friday:'vintage'
 });
 export const AUTO_EXCLUDED=Object.freeze(['loveletter','regicide','qoc','agentdecker']);
 // Geometry is theme-independent. Units px unless stated. Local game layout may override.
