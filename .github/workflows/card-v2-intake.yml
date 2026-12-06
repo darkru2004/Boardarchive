@@ -12,9 +12,9 @@ on:
 permissions:
   contents: read
 jobs:
-  focused:
+  manifest:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +26,14 @@ jobs:
           echo CARD_V2_MANIFEST_BEGIN
           cat precache.json
           echo CARD_V2_MANIFEST_END
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Card syntax, privacy, layout and compatibility
         run: |
           for f in src/card-*.js core/card-*.js; do node --experimental-default-type=module --check "$f"; done
