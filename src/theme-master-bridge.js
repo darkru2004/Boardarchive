@@ -12,11 +12,22 @@ export async function readMasterInputs(app,storage=globalThis.localStorage){
  const raw=storage?.getItem('ba_theme_v2_pilot');
  return {v4:await app.storage.get('settings',PREF_KEY),v3:await app.storage.get('settings',V3_KEY),v2:await app.storage.get('settings',THEME_PREF_KEY),legacyUi:app.uiKitPrefs,pilot:raw==null?undefined:JSON.parse(raw)};
 }
-export async function prepareMasterTrial({app,entry,root}){
+// Default only for the audited cohort. Connected play is released game by game.
+export const MASTER_NETWORK_DEFAULT=Object.freeze(['uno']);
+export function masterRequest({entry,root,network=false}){
  if(!MASTER_TRIAL_GAMES.includes(entry.id))return null;
+ // Flip7 connected play retains the previously released renderer until settlement is verified.
+ if(network&&entry.id==='flip7')return null;
+ const query=new URLSearchParams(root.ownerDocument.defaultView.location.search);
+ const requested=query.get('themeV4');
+ if(requested!==null)return requested==='auto'||requested==='saved'||THEME_IDS.includes(requested)?requested:null;
+ // Keep explicit old-engine diagnostic links working, including Flip7 V3 OFF.
+ if(query.has('themeV3'))return null;
+ return !network||MASTER_NETWORK_DEFAULT.includes(entry.id)?'saved':null;
+}
+export async function prepareMasterTrial({app,entry,root,network=false}){
+ const requested=masterRequest({entry,root,network});if(!requested)return null;
  const win=root.ownerDocument.defaultView;
- const requested=new URLSearchParams(win.location.search).get('themeV4');
- if(requested!=='auto'&&requested!=='saved'&&!THEME_IDS.includes(requested))return null;
  try{
   const settings=await readMasterInputs(app,win.localStorage),projection=readMasterPreferences(settings);
   if(!projection.prefs)return null;
