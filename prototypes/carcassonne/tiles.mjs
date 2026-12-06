@@ -19,7 +19,11 @@ export const TILES=Object.fromEntries(rows.map(([id,count,c,r,f,shield,monastery
  const edges=Array.from({length:4},(_,i)=>c.some(p=>p.includes(i))?'city':r.some(p=>p.includes(i))?'road':'field');
  return [id,{id,count,edges,groups}];
 }));
+// C3.1 Big Box tile list p.22: each listed G marks one garden variant.
+export const BASE_IDS=Object.freeze(Object.keys(TILES));
+export const GARDEN_IDS=Object.freeze(['E','H','I','M','N','R','U','V']);
+for(const id of GARDEN_IDS){const t=TILES[id];TILES[id+'-g']={...t,id:id+'-g',count:0,baseId:id,groups:[...t.groups,{type:'garden',ports:[]}]};}
 export const START='D';
 export const DIR=[[0,-1],[1,0],[0,1],[-1,0]];
 export function rotated(id,r){const t=TILES[id];return {...t,edges:Array.from({length:4},(_,d)=>t.edges[(d-r+4)%4]),groups:t.groups.map(g=>({...g,ports:g.ports.map(p=>(p+(g.type==='field'?2*r:r))%(g.type==='field'?8:4))}))};}
-export function validateTiles(){let n=0;for(const t of Object.values(TILES)){n+=t.count;for(let d=0;d<4;d++){const gs=t.groups.filter(g=>g.type==='city'||g.type==='road').filter(g=>g.ports.includes(d));if(gs.length!==Number(t.edges[d]!=='field'))throw Error('edge '+t.id);for(let p=2*d;p<2*d+2;p++){if(t.groups.filter(g=>g.type==='field'&&g.ports.includes(p)).length!==Number(t.edges[d]!=='city'))throw Error('field '+t.id+' '+p);}}}if(n!==72||Object.keys(TILES).length!==24)throw Error('inventory');return n;}
+export function validateTiles(){let n=0;for(const t of Object.values(TILES)){n+=t.count;for(let d=0;d<4;d++){const gs=t.groups.filter(g=>g.type==='city'||g.type==='road').filter(g=>g.ports.includes(d));if(gs.length!==Number(t.edges[d]!=='field'))throw Error('edge '+t.id);for(let p=2*d;p<2*d+2;p++){if(t.groups.filter(g=>g.type==='field'&&g.ports.includes(p)).length!==Number(t.edges[d]!=='city'))throw Error('field '+t.id+' '+p);}}}if(n!==72||BASE_IDS.length!==24)throw Error('inventory');return n;}
