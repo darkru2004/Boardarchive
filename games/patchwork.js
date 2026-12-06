@@ -255,5 +255,28 @@ const MOBILE_PORTRAIT_CSS = `
 .g-patchwork.g-patchwork .pw-controls{margin:3px 0 0;gap:3px}
 .g-patchwork.g-patchwork .pw-controls button{min-height:44px;padding:3px}
 .g-patchwork.g-patchwork .pw-logs{max-height:40px}
+/* P1: fit the market and secondary information without reducing the quilt or pieces. */
+.g-patchwork.g-patchwork{gap:3px;padding:3px}
+.g-patchwork.g-patchwork .pw-market{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:2px 4px}
+.g-patchwork.g-patchwork .pw-market>h3:first-child{grid-column:1;grid-row:1}
+.g-patchwork.g-patchwork .pw-market>.pw-small{grid-column:2;grid-row:1;font-size:10px;line-height:1.15}
+.g-patchwork.g-patchwork .pw-market>.pw-track{grid-column:1/-1;grid-row:2;margin:0}
+.g-patchwork.g-patchwork .pw-market>h3:nth-of-type(2){grid-column:1/-1;grid-row:3;margin:0!important}
+.g-patchwork.g-patchwork .pw-market>.pw-patches{grid-column:1/-1;grid-row:4;margin:0;gap:3px}
+.g-patchwork.g-patchwork .pw-market>.pw-hint{grid-column:1/-1;grid-row:5;margin:0;line-height:1.2}
+.g-patchwork.g-patchwork .pw-market>.pw-pass{grid-column:1;grid-row:6;margin:0}
+.g-patchwork.g-patchwork .pw-market>details{grid-column:2;grid-row:6;min-width:0}
+.g-patchwork.g-patchwork .pw-market>details[open]{grid-column:1/-1;grid-row:7}
+.g-patchwork.g-patchwork .pw-market>details summary{min-height:44px;display:flex;align-items:center;padding:2px;font-size:11px}
+.g-patchwork.g-patchwork .pw-market>details[open] .pw-all{max-height:32dvh;overflow:auto}
+.g-patchwork.g-patchwork .pw-me{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center;align-content:start;gap:3px}
+.g-patchwork.g-patchwork .pw-me .pw-head{min-width:0;overflow-wrap:anywhere}
+.g-patchwork.g-patchwork .pw-me .pw-stats{min-width:0;justify-content:flex-end;gap:2px}
+.g-patchwork.g-patchwork .pw-me .pw-board,.g-patchwork.g-patchwork .pw-me .pw-controls{grid-column:1/-1}
+.g-patchwork.g-patchwork .pw-log{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px}
+.g-patchwork.g-patchwork .pw-log h3{margin:0!important}
+.g-patchwork.g-patchwork .pw-log .pw-logs{max-height:27px;min-width:0}
+.g-patchwork.g-patchwork .pw-log details summary{min-height:44px;display:flex;align-items:center;padding:2px;font-size:11px}
+.g-patchwork.g-patchwork .pw-log details[open]{grid-column:1/-1}
 }
 `;
