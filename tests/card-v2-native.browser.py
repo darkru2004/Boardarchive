@@ -57,7 +57,7 @@ try:
     assert all(result.values()),result
    else:
     page.wait_for_selector('.g-flip7 [data-mode=base]');page.locator('.g-flip7 [data-mode=base]').click()
-    page.wait_for_function("Array.from(document.querySelectorAll('.f7-actions button[data-m=0]')).some(e=>e.textContent.includes('HIT'))",timeout=30000)
+    page.wait_for_function("Array.from(document.querySelectorAll(`.f7-actions button[data-m='0']`)).some(e=>e.textContent.includes('HIT'))",timeout=30000)
     result=page.evaluate("""()=>{
       const rows=[...document.querySelectorAll('.f7-cards')];
       const snap=()=>rows.map(row=>new Map([...row.querySelectorAll('.f7-card[data-id]')].map(n=>[n.dataset.id,n])));
@@ -71,7 +71,7 @@ try:
       return old.reduce((n,m)=>n+m.size,0);
     }""")
     assert result>0,result
-    page.locator('.f7-actions button[data-m=0]').click()
+    page.locator(".f7-actions button[data-m='0']").click()
     page.wait_for_function("window.__cardNative.added>0 && window.__cardNative.retained>0",timeout=30000)
     result=page.evaluate("()=>{window.__cardNativeObserver.disconnect();return window.__cardNative}")
     assert result['replaced']==0,result

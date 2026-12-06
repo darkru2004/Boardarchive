@@ -182,7 +182,7 @@ function mount(container,ctx){
  function seatKey(i){return '<span class="lb-seat-key" style="--lb-seat:'+colors[i]+'">'+(i+1)+'</span>'}
  function player(q){return '<div class="lb-player '+(s.seat===q.id?'lb-active':'')+'">'+avatar(q.id)+'<div class="lb-player-copy"><span class="lb-name">'+seatKey(q.id)+'<span class="lb-name-text">'+esc(name(q.id))+'</span></span><strong>'+q.found.length+' / '+((s.pieces[0].goals.length+s.pieces[0].found.length))+'</strong></div>'+(art['card-back']?'<span class="lb-card-back" aria-hidden="true"></span>':'')+'</div>'}
  function goalView(p){
-  if(!p.goals.length)return '<span class="lb-goal-token">⌂</span><span class="lb-goal-text">출발점으로<br>돌아가기</span>';
+  if(!p.goals.length)return (art['home-marker']?'<span class="lb-goal-token lb-art"><span style="'+avar('home-marker')+'"></span></span>':'<span class="lb-goal-token">⌂</span>')+'<span class="lb-goal-text">출발점으로<br>돌아가기</span>';
   if(s.junior)return '<div class="lb-goal-many">'+p.goals.map(n=>'<span style="'+(art[tid(n)]?avar(tid(n)):'')+'">'+(art[tid(n)]?'':n)+'</span>').join('')+'</div>';
   const n=p.goals[0],id=tid(n);
   return (art[id]?'<span class="lb-goal-token lb-art"><span style="'+avar(id)+'"></span></span>':'<span class="lb-goal-token">'+n+'</span>')+'<span class="lb-goal-text">'+esc(treasureNames[n-1]||('보물 '+n+'번'))+'<br>남은 '+p.goals.length+'개</span>';
