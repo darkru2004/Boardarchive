@@ -40,8 +40,11 @@ export function mountExpansion(container,ctx,mask,resume=null){
   container.replaceChildren(artStyle,root);
   artStyle.textContent=BASE_CSS+COMPLETE_CSS+CSS;
   const art=createCompleteArt(ctx,(cls,url)=>artStyle.append('.g-splendor .'+cls+'{background-image:url("'+url+'")}\n'));
+  const goldSlots=ctx.artAt?.('token-y'),gold=Array.isArray(goldSlots)?goldSlots[0]:ctx.art?.('token-y')?.[0];
+  const goldFace=typeof gold==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(gold)?'sx-gold-token-art':'';
+  if(goldFace)artStyle.append('.g-splendor .'+goldFace+'{background-image:url("'+gold+'")}\n');
   const gem=(i,n,bonus=false)=>{
-    const face=i<5?art.get(bonus?'complete-gem':'complete-cost-chip',i):'';
+    const face=i<5?art.get(bonus?'complete-gem':'complete-cost-chip',i):goldFace;
     return '<span class="sx-gem'+(face?' sx-art-gem '+face:'')+'" style="--gem:'+COLORS[i]+'" title="'+NAMES[i]+'">'+(face?'<b>'+(n??SHORT[i])+'</b>':(n??SHORT[i]))+'</span>';
   };
   const req=a=>a.map((v,i)=>v?gem(i,v,true):'').join('');
@@ -74,7 +77,8 @@ export function mountExpansion(container,ctx,mask,resume=null){
       const valid=typeof legacy==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(legacy);
       const cls='sx-noble-art-'+k;
       if(valid&&!nobleArtSeen.has(k)){nobleArtSeen.add(k);artStyle.append('.sx-root .'+cls+'{background-image:url("'+legacy+'")}\n');}
-      const frame=art.get('complete-noble-portrait',k)||(valid?cls:art.get('complete-objective',0));
+      const portrait=art.get('complete-noble-portrait',k),frame=valid?cls:art.get('complete-objective',0);
+      if(portrait)return '<div class="sx-objective sx-portrait-layout"><span class="sx-portrait '+portrait+'" aria-hidden="true"></span><div class="sx-portrait-meta"><b>귀족 '+(k+1)+' · 3점</b><div>'+req(NOBLES[k])+'</div></div></div>';
       return '<div class="sx-objective'+(frame?' sx-noble-art '+frame:'')+'"><b>귀족 '+(k+1)+' · 3점</b><div>'+req(NOBLES[k])+'</div></div>';
     }).join('');
   }
@@ -188,6 +192,11 @@ const BASE_CSS=`
 .sx-root *{box-sizing:border-box}.sx-root button{color:inherit;font:inherit;cursor:pointer;border:1px solid #ffffff35;border-radius:6px;background:#ffffff12;padding:5px}.sx-root button:focus-visible{outline:2px solid #f8db83}.sx-root .sp-card{position:relative;width:var(--cw);overflow:hidden}.sx-root .sp-k0{--c1:#f1e7d7;--c2:#ddd}.sx-root .sp-k1{--c1:#5799d8;--c2:#2673bd}.sx-root .sp-k2{--c1:#66b784;--c2:#268650}.sx-root .sp-k3{--c1:#db7378;--c2:#b82d42}.sx-root .sp-k4{--c1:#73717d;--c2:#33313a}
 `;
 const CSS=`
+.sx-root .sx-objective.sx-portrait-layout{display:grid;grid-template-columns:54% 46%;align-items:stretch;min-height:50px;padding:2px;gap:0;border:1px solid #c6a86b;background:#261e18;max-width:120px}
+.sx-root .sx-portrait{display:block;min-width:0;min-height:0;align-self:stretch;background-size:contain;background-position:center;background-repeat:no-repeat}
+.sx-root .sx-objective .sx-portrait-meta{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;gap:2px}
+.sx-root .sx-portrait-meta b{font-size:9px;line-height:1.1}
+.sx-root .sx-portrait-meta .sx-gem{width:15px;height:15px;min-width:0;font-size:9px}
 .sx-root .sx-noble-art{background-size:cover;background-position:center;background-repeat:no-repeat}.sx-root .sx-noble-art b,.sx-root .sx-noble-art>div{background:#181610be;border-radius:3px;text-shadow:0 1px 2px #000}
 
 .sx-root .sx-art-gem{position:relative;background-color:transparent!important;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important;border:0!important;border-radius:0!important}.sx-root .sx-art-gem b{font:inherit;position:absolute;right:-2px;bottom:-2px;min-width:10px;background:#201910e8;border:1px solid #d3b574;border-radius:6px;color:#fff;text-align:center;padding:0 2px;line-height:1.05;text-shadow:0 1px 2px #000}.sx-root .sx-bank .sx-art-gem b{font-size:13px;min-width:16px;line-height:1.1}

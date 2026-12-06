@@ -484,7 +484,7 @@ function mountSplendor(self, container, ctx) {
   const BAKED = !!(ctx.art && ctx.art('skin').length);
   const completeArt = createCompleteArt(ctx, (cls,url) => artStyle.append(`.g-splendor .${cls}{background-image:url("${url}")}\n`));
   // COMPLETE chip faces have priority over legacy token skins, including the shared SDK.
-  const newChip = c => c<5 ? completeArt.get('complete-cost-chip',c) : '';
+  const newChip = c => c<5 ? completeArt.get('complete-cost-chip',c) : artCls('token-y',0);
   const newGem = c => c<5 ? completeArt.get('complete-gem',c) : '';
   const tokenClass = c => newChip(c)||artCls('token-' + (c < 5 ? ART_COL[c] : 'y'),0);
   const tokenColors = [...ART_COL,'y'];
