@@ -1,6 +1,6 @@
 {
- "build": "270c543711",
- "at": "2026-12-05 23:59",
+ "build": "73fac3409c",
+ "at": "2026-12-06 00:03",
  "files": [
   "./",
   "README.md",
@@ -28,6 +28,7 @@
   "core/dice.js",
   "core/draftosaurus-ai.js",
   "core/draftosaurus-effects.js",
+  "core/draftosaurus-online.js",
   "core/draftosaurus-presentation.js",
   "core/draftosaurus-rules.js",
   "core/family-ledger.js",
