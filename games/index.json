@@ -1394,6 +1394,7 @@
     },
     {
       "id": "sprawlopolis",
+      "net": {"guests":1,"multiGuests":3},
       "file": "sprawlopolis.js",
       "name": "스프롤로폴리스",
       "version": "2.0.1",
@@ -3394,6 +3395,7 @@
     },
     {
       "id": "thirteen-clues",
+      "net": {"guests":1,"multiGuests":3},
       "file": "thirteen-clues.js",
       "name": "13클루",
       "version": "0.5.1",
@@ -4201,6 +4203,7 @@
     },
     {
       "id": "flash-point",
+      "net": {"guests":1,"multiGuests":3},
       "file": "flash-point.js",
       "name": "플래시 포인트",
       "version": "0.9.5",
@@ -7119,6 +7122,7 @@
     },
     {
       "id": "suzume-jong",
+      "net": {"guests":1,"multiGuests":3},
       "file": "suzume-jong.js",
       "name": "참새작",
       "version": "0.2.4",

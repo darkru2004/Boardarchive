@@ -41,7 +41,7 @@ const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.ur
 for(const g of games)for(let seed=0;seed<3;seed++){
  const m=(await import('../games/'+g.file)).default,n=g.players.max===2?2:4,seats=makeSeats(n),players=buildPlayers(seats,characters,g.id),rng=makeRng(713+seed),manager=createTakeoverManager({players,seats,characters,gameId:g.id,rng:makeRng(714+seed)});
  const state=m.newGame({players,rng,options:{mode:g.id==='cascadia'?'A':'base'}});let guard=0;
- while(!m.isOver(state)&&m.currentSeat(state)===0&&guard++<200){const legal=m.legalMoves(state);m.applyMove(state,legal.includes('pass')?'pass':legal[0],rng);}
+ while(!m.isOver(state)&&m.currentSeat(state)===0&&guard++<200){const legal=m.legalMoves(state);m.applyMove(state,legal.includes('pass')?'pass':g.id==='flash-point'?legal.find(a=>a.k==='end')||legal[0]:legal[0],rng);}
  assert.ok(!m.isOver(state),g.id+' ended before handoff');
  const seat=m.currentSeat(state),before=JSON.stringify(state);assert.ok(seat>0,g.id);assert.ok(manager.take(seat));assert.equal(JSON.stringify(state),before,g.id+' state altered by handoff');
  const p=players[seat];assert.equal(p.remote,false);assert.ok(p.characterId);
