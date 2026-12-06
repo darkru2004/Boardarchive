@@ -47,6 +47,35 @@ const css=`
 .g-duel .duel-detail{flex:1 1 100%;font-size:11px!important}.g-duel .duel-muted{font-size:10px!important}
 .g-duel .ba-card-inspector{color:#fff;background:#282820}
 @media(min-width:1000px){.g-duel{--dw:clamp(57px,7.5vh,90px);--ds:calc(var(--dh)*.48)}.g-duel .duel-body{display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:7px}.g-duel .duel-status,.g-duel .duel-opponent,.g-duel .duel-seat:not(.duel-opponent){grid-column:1/-1}.g-duel .duel-draft{grid-column:1;grid-row:3/6}.g-duel .duel-track{grid-column:2;grid-row:3}.g-duel .duel-dropbar,.g-duel .duel-actions{grid-column:2}.g-duel .duel-map{height:235px}}
+
+/* Seven Wonders only: the portrait board owns all remaining viewport height.
+   Card aspect, logical covering graph, legal actions and asset IDs stay intact. */
+@media(max-width:700px) and (orientation:portrait){
+ .g-duel.g-7-wonders-duel{height:calc(100dvh - 10px - env(safe-area-inset-bottom));min-height:0;max-width:none!important;margin:0!important;padding:4px!important;gap:0!important;border-radius:6px}
+ .g-7-wonders-duel .duel-body{display:flex!important;flex:1 1 0;min-height:0;min-width:0;flex-direction:column;gap:4px}
+ .g-7-wonders-duel .duel-body>*{flex:0 0 auto;min-width:0}
+ .g-7-wonders-duel .duel-status{padding-right:38px;min-height:44px;flex-wrap:wrap;justify-content:flex-start}
+ .g-7-wonders-duel .duel-status strong{flex:1 1 auto}
+ .g-7-wonders-duel .duel-status button,.g-7-wonders-duel .duel-dropbar button,.g-7-wonders-duel .duel-actions button{min-height:44px!important;font-size:12px!important}
+ .g-7-wonders-duel .duel-draft{flex:1 1 0!important;height:auto!important;min-height:calc(44px + var(--rows)*15px);container-type:size}
+ .g-7-wonders-duel .duel-draft[data-empty=true]{display:none}
+ .g-7-wonders-duel .duel-draft .duel-card{
+   --dw:max(1px,min(calc((100cqw - 8px - var(--duel-gaps)*2px)/var(--duel-cols)),calc((100cqh - 8px)/var(--duel-height-factor))));
+   --dh:calc(var(--dw)*1.4);--ds:calc(var(--dh)*.45);--duel-pitch:calc(var(--dw) + 2px);
+   --duel-offset:calc((100cqh - var(--dh) - var(--rows)*var(--ds))/2);
+ }
+ .g-7-wonders-duel .duel-seat{min-height:48px!important}
+ .g-7-wonders-duel .duel-city{flex-wrap:wrap}
+ .g-7-wonders-duel .duel-progress{justify-content:space-around;flex-wrap:wrap}
+ .g-7-wonders-duel .duel-progress-item{min-width:0;max-width:19%}
+ .g-7-wonders-duel .duel-progress-item small{overflow-wrap:anywhere}
+ .g-7-wonders-duel .duel-exp-header button{min-height:32px}
+ .g-7-wonders-duel .duel-exp-cell{min-height:44px!important}
+ .g-7-wonders-duel .duel-dropbar{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .g-7-wonders-duel .duel-dropbar:empty{display:none}
+ .g-7-wonders-duel .duel-actions{max-height:min(122px,19dvh)!important;min-height:0;overflow:auto;align-content:start}
+ .g-7-wonders-duel .duel-body:has(.duel-draft[data-empty=true]) .duel-actions{flex:1 1 0;max-height:none!important;align-content:center}
+}
 `;
 export function createDuelPresentation({root,ctx,isSeven,cards,data,colors,names,showDef,cost,desc,getView,selectCard,commit,selectSpecial}){
  const doc=root.ownerDocument,el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -69,8 +98,8 @@ export function createDuelPresentation({root,ctx,isSeven,cards,data,colors,names
  function resolveDrop(source,target){if(source.army){const a=legal().find(x=>x.kind==='choose'&&x.option===source.army+'>'+target.region);return a?[a]:[];}return legal().filter(a=>a.slot===source.slot&&(target.kind==='special'?a.kind==='wonder':a.kind===target.kind));}
  const drag=BoardDrag.mount(root,{selector:'.duel-card:enabled,[data-duel-army]',enabled:()=>!disposed,revision:()=>getView().revision,source:n=>n.dataset.duelArmy?{army:n.dataset.duelArmy}:{slot:n.dataset.slot},target:(p,s)=>{const n=BoardDrag.hitDOM(root,p,s.army?'[data-duel-region]':'[data-duel-drop]');return n?s.army?{region:n.dataset.duelRegion}:{kind:n.dataset.duelDrop}:null;},targets:s=>[...root.querySelectorAll(s.army?'[data-duel-region]':'[data-duel-drop]')].map(n=>s.army?{region:n.dataset.duelRegion}:{kind:n.dataset.duelDrop}),validate:(s,t)=>resolveDrop(s,t).length>0,commit:(s,t)=>{const a=resolveDrop(s,t);if(a.length===1){commit(a[0]);return true;}if(a.length>1){if(t.kind==='special')selectSpecial(s.slot);else selectCard(s.slot);return true;}return false;},highlightTargets:(s,ts)=>{for(const {target,ok} of ts){const n=[...root.querySelectorAll(s.army?'[data-duel-region]':'[data-duel-drop]')].find(x=>s.army?x.dataset.duelRegion===target.region:x.dataset.duelDrop===target.kind);if(n)n.dataset.valid=String(ok);}},end:()=>root.querySelectorAll('[data-valid]').forEach(n=>delete n.dataset.valid)});
  function begin(){inspector.reconcile();for(const h of handles.splice(0))h.dispose();anchors.clear();zones.length=0;pieces.length=0;mapHandle?.destroy();mapHandle=null;mapNode=null;mapData=[];origin=null;}
- function draft(v,selected){const g=v.game,n=el('div','duel-draft');n.style.setProperty('--rows',String(Math.max(0,...g.draft.map(d=>d.row))));if(!g.draft.length){n.style.height='0';return n;}
- for(const d of g.draft){if(d.face==='empty')continue;const b=el('button','duel-card');b.type='button';b.dataset.face=d.face;b.dataset.slot=d.slotId;b.dataset.chosen=String(selected===d.slotId);b.disabled=!d.selectable;b.style.left='calc(50% + '+d.x/2+' * var(--dw))';b.style.top='calc('+d.row+' * var(--ds))';b.style.zIndex=String(d.row+1);b.onclick=()=>selectCard(d.slotId);const h=renderer.render(projection(d));handles.push(h);b.append(h.element);if(d.face==='back'){h.element.querySelector('.ba-card-body').append(el('div','duel-back-art',['I','II','III'][g.stage-1]));h.element.querySelector('.ba-card-fallback').hidden=true;}else{b.title=showDef(d.definitionId)+' · '+desc(cards[d.definitionId]);b.setAttribute('aria-label',showDef(d.definitionId));}const token=g.pantheon?.tokens?.[d.slotId];if(token!==undefined||g.allies?.slots.includes(d.slotId)){const badge=el('span','duel-card-badge',g.allies?.slots.includes(d.slotId)?'✦':typeof token==='number'?String(token):'◇');badge.title=g.allies?.slots.includes(d.slotId)?'힘 토큰':typeof token==='number'?'공물 '+token:'신화 토큰';b.append(badge);}if(g.allies?.forced?.some(f=>f?.slot===d.slotId)){const forced=el('span','duel-card-badge','!');forced.style.top='auto';forced.style.bottom='-4px';forced.title='그리마 강제 카드';b.append(forced);}n.append(b);}
+ function draft(v,selected){const g=v.game,n=el('div','duel-draft');const rows=Math.max(0,...g.draft.map(d=>d.row));n.style.setProperty('--rows',String(rows));if(isSeven){const cols=Math.max(1,...g.draft.map(d=>Math.abs(d.x)+1));n.style.setProperty('--duel-cols',String(cols));n.style.setProperty('--duel-gaps',String(cols-1));n.style.setProperty('--duel-height-factor',String(1.4*(1+.45*rows)));n.dataset.empty=String(!g.draft.length);}if(!g.draft.length){n.style.height='0';return n;}
+ for(const d of g.draft){if(d.face==='empty')continue;const b=el('button','duel-card');b.type='button';b.dataset.face=d.face;b.dataset.slot=d.slotId;b.dataset.chosen=String(selected===d.slotId);b.disabled=!d.selectable;b.style.left='calc(50% + '+d.x/2+' * var(--duel-pitch, var(--dw)))';b.style.top='calc(var(--duel-offset, 0px) + '+d.row+' * var(--ds))';b.style.zIndex=String(d.row+1);b.onclick=()=>selectCard(d.slotId);const h=renderer.render(projection(d));handles.push(h);b.append(h.element);if(d.face==='back'){h.element.querySelector('.ba-card-body').append(el('div','duel-back-art',['I','II','III'][g.stage-1]));h.element.querySelector('.ba-card-fallback').hidden=true;}else{b.title=showDef(d.definitionId)+' · '+desc(cards[d.definitionId]);b.setAttribute('aria-label',showDef(d.definitionId));}const token=g.pantheon?.tokens?.[d.slotId];if(token!==undefined||g.allies?.slots.includes(d.slotId)){const badge=el('span','duel-card-badge',g.allies?.slots.includes(d.slotId)?'✦':typeof token==='number'?String(token):'◇');badge.title=g.allies?.slots.includes(d.slotId)?'힘 토큰':typeof token==='number'?'공물 '+token:'신화 토큰';b.append(badge);}if(g.allies?.forced?.some(f=>f?.slot===d.slotId)){const forced=el('span','duel-card-badge','!');forced.style.top='auto';forced.style.bottom='-4px';forced.title='그리마 강제 카드';b.append(forced);}n.append(b);}
  return n;}
  function city(panel,p,seat,g){const n=el('div','duel-city');for(const c of Object.keys(glyph)){const k=p.cards.filter(id=>cards[id]?.color===c).length;if(k){const x=el('span','',glyph[c]+' '+k);x.style.background=colors[c];x.title=names[c]??c;n.append(x);}}if(isSeven&&p.progress?.length)n.append(el('span','','진보 '+p.progress.length));if(p.protectedCoins)n.append(el('span','','보호 '+p.protectedCoins));if(p.divinities?.length)n.append(el('span','','신 '+p.divinities.length));if(g.allies)n.append(el('span','','힘 '+g.allies.power[seat]));if(!isSeven&&p.races?.length)n.append(el('span','','종족 '+p.races.length));panel.append(n);const coin=el('span','duel-count');anchor('coin-'+seat,coin,'coin',p.coins);coin.append(el('span','',String(p.coins)));return coin;}
  function track(v){const g=v.game,n=el('div','duel-panel duel-track');
