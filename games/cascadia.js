@@ -45,7 +45,7 @@ export function mount(container,ctx){
  function drawCamera(){const c=camera.snapshot();world.style.transform=`translate(${c.viewportWidth/2-c.x*c.scale}px,${c.viewportHeight/2-c.y*c.scale}px) scale(${c.scale})`;}
  const zoom=f=>{let c=camera.snapshot();camera.zoomAt(c.zoom*f);drawCamera()};controls.append(btn("−",()=>zoom(.8)),btn("+",()=>zoom(1.25)),btn("전체",()=>{camera.reset();drawCamera()}),btn("내 판",()=>{watch=me;render(true)}));
  function hit(p,keys){const wr=board.getBoundingClientRect(),a=camera.screenToWorld(p.x-wr.left,p.y-wr.top);let best=null,d=Infinity;for(const k of keys){const c=point(k),dist=Math.hypot(c.x-a.x,c.y-a.y);if(dist<d&&dist<=R*.88){d=dist;best=k;}}return best}
- const gestures=BoardSpace.bindGestures(board,camera,{enabled:()=>!!s&&!busy,onChange:drawCamera,onTap:p=>{const b=board.getBoundingClientRect();const k=hit({x:p.x+b.left,y:p.y+b.top},[...refs.keys()]);if(k!==null)chooseCell(k);}});
+ const gestures=BoardSpace.bindGestures(board,camera,{enabled:()=>!!s&&!busy&&!drag?.active,onChange:drawCamera,onTap:p=>{const b=board.getBoundingClientRect();const k=hit({x:p.x+b.left,y:p.y+b.top},[...refs.keys()]);if(k!==null)chooseCell(k);}});
  // Zoom buttons must not start board panning.
  listen(controls,"pointerdown",e=>e.stopPropagation());
  const observer=new ResizeObserver(layout);observer.observe(board);listen(window,"resize",layout);if(window.visualViewport)listen(window.visualViewport,"resize",layout);

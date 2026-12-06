@@ -18,7 +18,7 @@ test('key-only boot preserves all stored IDs, counts cold slots, loads one game 
  assert.deepEqual(reads,[['game:uno']]);assert.equal(app.portraits.size,4);
  assert.equal(app.portraits.get('art:uno:cards:01'),COLD_ART);
  assert.equal(artResidency(app).resident,0);
- assert.deepEqual(assetInventory([{id:'uno',art:{groups:[{id:'cards',max:3}]}}],app.portraits),[{id:'uno',cover:true,groups:1,filled:1,images:2}]);
+ assert.deepEqual(assetInventory([{id:'uno',art:{groups:[{id:'cards',max:3}]}}],app.portraits),[{id:'uno',cover:true,coverSource:'title',groups:1,filled:1,complete:0,partial:1,slots:3,images:2}]);
  assert.equal(await loadGameArt(app,'uno'),true);
  assert.deepEqual(reads[1],['art:uno:cards:01','art:uno:cards:03']);
  assert.deepEqual(artSlots(app,'uno','cards'),[png,null,png]);

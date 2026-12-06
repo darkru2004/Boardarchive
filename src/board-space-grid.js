@@ -4,7 +4,7 @@ import {BoardDrag} from './board-drag.js';
 const NS='http://www.w3.org/2000/svg';let serial=0;
 function svg(tag,a={},p){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,String(v));p?.append(n);return n;}
 
-function mountGrid(container,{bounds,cellSize=48,adapter,onPreview=()=>{},onCamera=()=>{},minCellPixels=44,autoFocus=true}){
+function mountGrid(container,{bounds,cellSize=48,adapter,onPreview=()=>{},onCamera=()=>{},minCellPixels=44,autoFocus=true,gestureEnabled=()=>true}){
  const id='bs-grid-'+(++serial),stage=document.createElement('div');stage.className='bs-stage';container.append(stage);
  const main=svg('svg',{class:'bs-main',tabindex:0,role:'region','aria-label':'게임판. 드래그 이동, 핀치 확대, 방향키로 선택 타일 이동'},stage);
  const world=svg('g',{},main),defs=svg('defs',{},world),pat=svg('pattern',{id,width:cellSize,height:cellSize,patternUnits:'userSpaceOnUse'},defs);
@@ -26,11 +26,12 @@ function mountGrid(container,{bounds,cellSize=48,adapter,onPreview=()=>{},onCame
  function at(p){const q=camera.screenToWorld(p.x,p.y);return S.cellAt(q,{size:cellSize});}
  function local(e){const r=main.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
  function inside(p){const c=camera.snapshot();return p.x>=0&&p.y>=0&&p.x<c.viewportWidth&&p.y<c.viewportHeight;}
- const gestures=S.bindGestures(main,camera,{enabled:()=>!dragMaster?.active,onChange:invalidate,onTap:p=>{const q=at(p);if(placement.preview())placement.move(q.x,q.y);else adapter.inspect?.(q);}});
+ const manualEnabled=()=>!dragMaster?.active&&gestureEnabled();
+ const gestures=S.bindGestures(main,camera,{enabled:manualEnabled,onChange:invalidate,onTap:p=>{const q=at(p);if(placement.preview())placement.move(q.x,q.y);else adapter.inspect?.(q);}});
  function zoomBy(f){camera.zoomAt(camera.snapshot().zoom*f);invalidate();}function reset(){camera.reset();invalidate();}
  function focusPlacement(){const p=placement.preview();if(!p)return;const b=S.cellBounds(p.cells,1);camera.focusRect(toWorld(b));invalidate();}
- listen(main,'keydown',e=>{const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]},p=placement.preview();if(arrows[e.key]){const [x,y]=arrows[e.key];if(p)placement.move(p.anchor.x+x,p.anchor.y+y);else camera.pan(-x*45,-y*45);invalidate();}else if(e.key==='Enter')placement.confirm();else if(e.key==='Escape')placement.cancel();else if(e.key.toLowerCase()==='r')placement.rotate();else if(e.key.toLowerCase()==='f')placement.flip();else if(e.key==='+'||e.key==='=')zoomBy(1.35);else if(e.key==='-')zoomBy(1/1.35);else if(e.key==='Home')reset();else return;e.preventDefault();});
- listen(mini,'pointerdown',e=>{const m=mini.getScreenCTM();if(!m)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());camera.focus(p.x,p.y);invalidate();});listen(mini,'keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();reset();}});
+ listen(main,'keydown',e=>{if(!manualEnabled())return;const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]},p=placement.preview();if(arrows[e.key]){const [x,y]=arrows[e.key];if(p)placement.move(p.anchor.x+x,p.anchor.y+y);else camera.pan(-x*45,-y*45);invalidate();}else if(e.key==='Enter')placement.confirm();else if(e.key==='Escape')placement.cancel();else if(e.key.toLowerCase()==='r')placement.rotate();else if(e.key.toLowerCase()==='f')placement.flip();else if(e.key==='+'||e.key==='=')zoomBy(1.35);else if(e.key==='-')zoomBy(1/1.35);else if(e.key==='Home')reset();else return;e.preventDefault();});
+ listen(mini,'pointerdown',e=>{if(!manualEnabled())return;const m=mini.getScreenCTM();if(!m)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());camera.focus(p.x,p.y);invalidate();});listen(mini,'keydown',e=>{if(!manualEnabled())return;if(e.key==='Enter'||e.key===' '){e.preventDefault();reset();}});
  function bindTray(el,getTile,getAnchor,options={}){
   dragMaster?.destroy();
   dragMaster=BoardDrag.mount(el,{selector:'button[data-id]',enabled:()=>adapter.enabled?.()??true,revision:()=>adapter.revision?.()??boardRev,anchor:'center',touchLift:options.touchLift??34,hitPoint:options.hitPoint,presentation:options.presentation,feedback:options.feedback,controlSelector:options.controlSelector,
