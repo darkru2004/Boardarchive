@@ -13,3 +13,10 @@
 - Separate outstanding certification: physical cross-network devices, mobile suspension/reconnect, actual mounted bot schedulers, rematch and full-game per-title UI. Host reload recovery remains unsupported.
 
 - First run 47627819053: protocol passed including recovered signaling; 22-title takeover matrix passed 66/66; the four-player matrix stopped at Cascadia because its fixture supplied unsupported scoring mode `base`. Correct the fixture to official scoring set A, keep every game and existing seed/configuration. Rerun before certification.
+
+## P3 candidates
+- Embalming Girl: host keeps replay journal and seed; seat-specific UI projection contains only recipient hand, private evidence and own decision prompt. Remote private alien response remains a real human decision. Host AI retains seeded policy and public dialogue. Candidate only; deployment deferred.
+
+- Mint Delivery: extracted normal-mode engine adapter, seat-specific initial order selection (6 points per seat, 12 orders total to preserve existing deck setup), original normal bot policy, host-only transitions and masked deck/order scores, existing sandbox frame as presentation-only in network games. Solo/local frame behavior retained. Requires parity and mounted tests before release.
+
+- Bohnanza: reusable existing rules/negotiation runtime; multiple human seats in Exchange without changing local single-human scheduling; host-controlled bid queue, proposals/counteroffers, responses and compulsory planting; projected private hand, masked stock, private event filtering and existing card/field art. Network action scheduling is serialized; candidate only until full verification.

@@ -4303,6 +4303,7 @@
     },
     {
       "id": "embalming-girl",
+      "net": {"guests":1,"multiGuests":3},
       "file": "embalming-girl.js",
       "name": "차가운 그녀가 눈을 뜨기 전에",
       "version": "0.5.3",
@@ -5068,6 +5069,7 @@
     },
     {
       "id": "bohnanza",
+      "net": {"guests":1,"multiGuests":3},
       "file": "bohnanza.js",
       "name": "보난자",
       "version": "0.6.1",
@@ -5338,6 +5340,7 @@
     },
     {
       "id": "mint-delivery",
+      "net": {"guests":1,"multiGuests":3},
       "retired": false,
       "file": "mint-delivery.js",
       "name": "민트 딜리버리",
