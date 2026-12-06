@@ -581,6 +581,7 @@ function mountUno(self, container, ctx) {
    selector:'.un-hand button[data-id]',enabled:dragAllowed,revision:()=>cardRevision,anchor:'center',touchLift:28,
    source:n=>{const id=+n.dataset.id;return playable(id)?{id,label:nameCard(id)}:null},
    ghost:(t,n)=>BoardDrag.visualClone(n.querySelector('.un-card')||n.querySelector('.ba-card')||n),
+   ghostSize:t=>{const r=handCard(t.id)?.getBoundingClientRect();return r?{width:r.width,height:r.height}:null},
    target:p=>BoardDrag.hitDOM(root,p,'.un-disc')?{zone:'discard'}:null,targets:()=>[{zone:'discard'}],key:t=>t.zone,
    validate:(t,a)=>a.zone==='discard'&&playable(t.id),
    preview:(t,a,v)=>discEl()?.classList.toggle('un-drag-target',!!a&&v.ok),
