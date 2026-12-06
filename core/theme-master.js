@@ -82,3 +82,30 @@ export function commonBackground(themeId){
  const p=PROFILES[themeId],material=p.background.material;
  return freeze({themeId,material,color:p.palette.bg,image:FINISH_TEXTURES[material]+', linear-gradient(145deg,'+p.palette.surface+','+p.palette.bg+')'});
 }
+
+// A single profile supplies every procedural role finish. Existing images remain preferred.
+const BUTTON_FINISH=Object.freeze({
+ classic:'linear-gradient(180deg,#ffffff18,transparent 48%,#00000015)',
+ casino:'linear-gradient(180deg,#ffffff12,transparent 60%,#00000018)',
+ retro:'linear-gradient(180deg,#ffffff13 0 50%,#0000000d 50% 100%)',
+ casual:'linear-gradient(180deg,#ffffff18,transparent 65%)',
+ mystery:'radial-gradient(ellipse at top,#ffffff12,transparent 70%)',
+ modern:'none',
+ industrial:'repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 4px)',
+ fantasy:'linear-gradient(135deg,#ffffff16,transparent 50%,#00000020)',
+ nature:'repeating-linear-gradient(110deg,#ffffff07 0 1px,transparent 1px 6px)',
+ vintage:'radial-gradient(ellipse at center,#ffffff10,transparent 80%)'
+});
+export function masterFinish(id){
+ if(!own(PROFILES,id))return null;
+ const p=PROFILES[id],f=p.finish;
+ return freeze({themeId:id,material:f.surface,panel:FINISH_TEXTURES[f.surface],button:BUTTON_FINISH[id],radius:f.radius+'px',
+ shadow:f.edge==='double'?'inset 0 0 0 2px '+p.palette.bg+', inset 0 0 0 3px '+p.palette.edge:f.edge==='soft'?'inset 0 2px #ffffff10, inset 0 -2px #00000015':'inset 0 1px #ffffff12'});
+}
+export function masterAssignmentRows(registry,trialIds=[]){
+ return freeze(registry.map(g=>{
+  const c=resolveMaster({gameId:g.id,registry});
+  const reason=g.retired||g.test?'inactive':c.components.ui.reason;
+  return {gameId:g.id,name:g.name,recommended:c.recommended,themeId:c.themeId,status:c.mode==='v4'?(trialIds.includes(g.id)?'trial':'pending'):'hold',reason:reason||null};
+ }));
+}
