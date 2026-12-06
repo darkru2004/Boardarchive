@@ -265,17 +265,17 @@ if(guest)offs.push(net.on('view',(v,rev)=>{if(v&&rev>lastRev){inbox.push({v,rev}
  net.on('note',(type,d)=>{if(type==='say'&&d&&Number.isInteger(d.seat)&&players[d.seat]){say(d.seat,String(d.t||'').slice(0,200));show();}}),
  net.on('end',r=>{endRes=r;}));
 const dragStyle=document.createElement('style');dragStyle.textContent='.g-skyjo [data-pile="held"]:not(:disabled){touch-action:none;cursor:grab}.g-skyjo .sk-drag-target{outline:3px solid #f1d27d!important;outline-offset:-2px}';root.append(dragStyle);
-const dragAllowed=()=>!dead&&!busy&&!waiting&&!lost&&!s.over&&s.seat===me&&s.phase==='held';
+const dragAllowed=()=>!dead&&!busy&&!waiting&&!lost&&!flip&&!s.over&&s.seat===me&&s.phase==='held';
 const dragTargets=()=>dragAllowed()?legalMoves(s).filter(m=>m.type==='swap'):[];
 const dragMaster=BoardDrag.mount(root,{
  selector:'[data-pile="held"]',enabled:dragAllowed,revision:()=>s.seq||0,anchor:'center',touchLift:26,
  source:n=>dragAllowed()?{id:s.held,label:'가져온 카드'}:null,
- ghost:(t,n)=>{const c=n.querySelector('.sk-card').cloneNode(true);Object.assign(c.style,{width:'100%',height:'100%',margin:'0',transform:'none',display:'grid',borderRadius:'8px'});return c},
+ ghost:(t,n)=>BoardDrag.visualClone(n.querySelector('.sk-card')||n),
  ghostSize:()=>{const a=q('[data-pile="held"] .sk-card')?.getBoundingClientRect();return a?{width:a.width,height:a.height}:null},
  target:p=>{const n=BoardDrag.hitDOM(root,p,'[data-i][data-seat]');return n&&+n.dataset.seat===me?{type:'swap',i:+n.dataset.i}:null},
  targets:dragTargets,key:a=>String(a.i),validate:(t,a)=>t.id===s.held&&dragTargets().some(m=>m.i===a.i),
  preview:(t,a,v)=>{for(const n of root.querySelectorAll('.sk-me [data-i]'))n.classList.toggle('sk-drag-target',!!a&&v.ok&&+n.dataset.i===a.i)},
- commit:(t,a)=>{if(t.id!==s.held||!dragTargets().some(m=>m.i===a.i))return false;const before=s.seq||0;perform({type:'swap',i:a.i});return guest?waiting:(s.seq||0)!==before}
+ commit:(t,a)=>{if(t.id!==s.held||!dragTargets().some(m=>m.i===a.i))return false;const before=s.seq||0;perform({type:'swap',i:a.i}).catch(e=>console.error('Skyjo drag',e));return guest?waiting:(s.seq||0)!==before}
 });
 body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);if(busy){b.textContent=paused?'AI 재개':'AI 정지';b.setAttribute('aria-pressed',String(paused));}else{show();if(!paused)schedule();}return;}if(busy||waiting)return;if(b.hasAttribute('data-next')){if(s.over){if(!ended){ended=true;fx.play(result(s).ranking.find(p=>p.seat===me).rank===1?'win':'lose',{el:q('.sk-me')});ctx.finish(guest&&endRes?endRes:result(s));}}else if(!guest)perform({type:'next'});return;}if(lost||s.seat!==me)return;if(b.dataset.mode){flip=b.dataset.mode==='flip';show();return;}const m=b.dataset.pile?{type:b.dataset.pile}:{type:s.phase==='setup'?'initial':flip?'flip':'swap',i:Number(b.dataset.i)};if(legalMoves(s).some(a=>a.type===m.type&&a.i===m.i))perform(m);});show();if(host)net.publish(s);schedule();prepareArt().catch(()=>{});return {destroy(){dead=true;dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);container.replaceChildren();for(const url of ownedUrls)URL.revokeObjectURL(url);ownedUrls.clear();artCache.clear();}};}
 
