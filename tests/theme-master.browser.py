@@ -20,6 +20,7 @@ cases=[
  ('sushigo','.sg-score [data-number-role=score-total]',2),
  ('azul','.az-score [data-number-role=score-total]',2),
  ('bohnanza','[data-score] [data-number-role=score-total]',2),
+ ('ohanami','[data-oh-score] [data-number-role=score-total]',2),
 ]
 keys=['uiKitPrefs','fontPrefs','presentationPrefs','themeEnginePrefs','themeMasterPrefs','themeMasterV4Prefs']
 report=[];fail=[]
@@ -109,6 +110,33 @@ try:
                 page.evaluate('window.__ba.activeGameCleanup?.()')
             except Exception as e:
                 fail.append({'profile':theme,'error':str(e),'pageerrors':errors});print('FAIL profile',theme,str(e),errors,flush=True)
+            finally:context.close()
+        # Additional registered games: real entry, recommended theme and actual role paint.
+        # Some games show a mode/case selector first; this is an entry smoke test, not a completed match.
+        additional=["kingdomino","regicide-inferno","sprawlopolis","friday","maquis","exploding-kittens","uno","the-game","point-salad","thirteen-clues","sealed","flash-point","embalming-girl","onirim","qwixx","orchard","grove","forage","ticket-to-ride"]
+        for gid in additional:
+            context=browser.new_context(viewport={'width':390,'height':844})
+            page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            try:
+                page.goto(url+'&themeV4=auto');page.wait_for_selector('.gcard[data-id='+gid+']')
+                before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
+                theme=page.evaluate("""async id=>{const m=await import('/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
+                page.click('.gcard[data-id='+gid+']');page.wait_for_selector('#btnStart');page.click('#btnStart')
+                scope=page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first
+                expect(scope).to_be_attached(timeout=15000)
+                roles=page.locator('[data-te-theme="'+theme+'"][data-te-role]')
+                expect(roles.first).to_be_attached(timeout=10000)
+                assert page.locator('[data-v3-scope]').count()==0
+                assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
+                assert not errors,errors
+                count=roles.count()
+                page.screenshot(path=f'/tmp/theme-master-v4/entry-{gid}.png',full_page=True)
+                report.append({'entry':gid,'theme':theme,'roles':count});print('PASS entry',gid,theme,count,flush=True)
+                page.evaluate('window.__ba.activeGameCleanup?.()')
+                assert page.locator('[data-ba-theme-master="4"]').count()==0
+            except Exception as e:
+                fail.append({'entry':gid,'error':str(e),'pageerrors':errors});print('FAIL entry',gid,str(e),errors,flush=True)
+                page.screenshot(path=f'/tmp/theme-master-v4/entry-{gid}-failure.png',full_page=True)
             finally:context.close()
         browser.close()
 finally:
