@@ -13,3 +13,6 @@
 - Separate outstanding certification: physical cross-network devices, mobile suspension/reconnect, actual mounted bot schedulers, rematch and full-game per-title UI. Host reload recovery remains unsupported.
 
 - First run 47627819053: protocol passed including recovered signaling; 22-title takeover matrix passed 66/66; the four-player matrix stopped at Cascadia because its fixture supplied unsupported scoring mode `base`. Correct the fixture to official scoring set A, keep every game and existing seed/configuration. Rerun before certification.
+
+## P3 candidates
+- Embalming Girl: host keeps replay journal and seed; seat-specific UI projection contains only recipient hand, private evidence and own decision prompt. Remote private alien response remains a real human decision. Host AI retains seeded policy and public dialogue. Candidate only; deployment deferred.

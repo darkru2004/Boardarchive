@@ -4303,6 +4303,7 @@
     },
     {
       "id": "embalming-girl",
+      "net": {"guests":1,"multiGuests":3},
       "file": "embalming-girl.js",
       "name": "차가운 그녀가 눈을 뜨기 전에",
       "version": "0.5.3",
