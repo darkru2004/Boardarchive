@@ -84,3 +84,9 @@
 - [UI-UPGRADE](https://github.com/darkru2004/Boardarchive/blob/0d5e5fa00c866dae8243abe82ecf5865c35a2b5e/docs/UI-UPGRADE.md)
 - [LAYOUT-ENGINE-SPEC](https://github.com/darkru2004/Boardarchive/blob/0d5e5fa00c866dae8243abe82ecf5865c35a2b5e/docs/LAYOUT-ENGINE-SPEC.md)
 - [LAYOUT-SDK](https://github.com/darkru2004/Boardarchive/blob/0d5e5fa00c866dae8243abe82ecf5865c35a2b5e/docs/LAYOUT-SDK.md)
+
+
+## V4 운영 회귀·성능 감사 (7단계)
+- PR #195 운영 Pages 배포 성공. 동일 SHA의 전체 SDK 후검수에서 브라우저 그룹 통과, native 3 그룹 라마 JSON -0 및 우노 AI UNO 외침 확률 실패 확인. 해당 규칙/AI 코드는 V4 범위 밖이며 기존 결과를 합격으로 변경하지 않는다.
+- 공용 role observer의 텍스트 전용 변경에서 전체 scope 탐색을 생략하고, 명시 selector map의 class 전환(조상 포함)을 추적한다. 동적 조작 버튼의 disabled/aria-pressed 표시 보완. 게임 규칙, AI, 카드/토큰, 기하 변경 없음.
+- 기존 경로 비교용 412×915 실제 브라우저 40종 입장·표현·숫자·가로 넘침·hitbox/종료 정리와 진입 시간 진단. 랜덤 게임 상태 및 실기 차이가 있으므로 시간·기하 차이는 원인 확정이 아닌 감사 지표. 스크린샷은 자동 캡처이며 사람 눈으로 합격 판정한 것이 아니다. 검사에서 모드 선택 화면만 가능한 게임은 해당 화면 기준.
