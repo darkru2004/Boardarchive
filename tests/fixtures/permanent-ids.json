@@ -48,7 +48,8 @@
     "cascadia",
     "carcassonne",
     "cant-stop",
-    "machi-koro-2"
+    "machi-koro-2",
+    "railroad-ink"
   ],
   "characters": [
     "rapi",
@@ -1218,6 +1219,9 @@
       "symbol": 8,
       "coin": 3,
       "cover": 1
+    },
+    "railroad-ink": {
+      "cover": 1
     }
   },
   "text": {
@@ -1325,6 +1329,7 @@
     "cascadia": 1,
     "carcassonne": 1,
     "cant-stop": 1,
-    "machi-koro-2": 1
+    "machi-koro-2": 1,
+    "railroad-ink": 1
   }
 }

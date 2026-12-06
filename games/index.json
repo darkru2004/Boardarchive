@@ -7914,6 +7914,59 @@
           }
         ]
       }
+    },
+    {
+      "id": "railroad-ink",
+      "file": "railroad-ink.js",
+      "name": "레일로드 잉크 CLASSIC",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 1,
+        "max": 6
+      },
+      "minutes": 30,
+      "desc": "같은 주사위로 각자의 철도와 도로를 연결하고 7라운드 동안 최고의 교통망을 완성한다. 클래식 기본판.",
+      "theme": {
+        "accent": "#c8ad78",
+        "table": "#466767",
+        "table2": "#203b40",
+        "glyph": "🚂"
+      },
+      "wide": true,
+      "immersive": true,
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
+      "category": "spatial",
+      "tags": [
+        "roll-and-write",
+        "route-building",
+        "dice",
+        "family"
+      ],
+      "bgg": {
+        "id": 245654,
+        "rating": 7.1,
+        "weight": 1.47,
+        "checked": "2026-12-06",
+        "basis": "base",
+        "ratingSource": "https://spielvibe.com/en/games/railroad-ink-deep-blue-edition",
+        "weightSource": "https://boardgamegeek.com/boardgame/245654"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "cover",
+            "label": "아카이브 대문",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "도로와 철도가 연결된 교통망 풍경. 독자적 일러스트."
+          }
+        ]
+      }
     }
   ],
   "archivedGames": [

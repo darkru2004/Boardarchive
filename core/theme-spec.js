@@ -270,6 +270,7 @@ export const LEGACY_ALIASES=Object.freeze({tactical:'industrial',mystic:'mystery
 // Aliases are read-only lookup candidates, NOT a storage migration.
 export function normalizeThemeId(id){return typeof id==='string'?(Object.hasOwn(THEME_PROFILES,id)?id:Object.hasOwn(LEGACY_ALIASES,id)?LEGACY_ALIASES[id]:null):null}
 export const RECOMMENDED=freezeDeep({
+ 'railroad-ink':'industrial',
  'machi-koro-2':'classic',
  cascadia:'nature',
  '7-wonders-duel':'classic','duel-middle-earth':'fantasy',
