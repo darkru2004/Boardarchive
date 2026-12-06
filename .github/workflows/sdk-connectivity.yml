@@ -19,6 +19,8 @@ on:
       - 'tests/*four-player*.test.mjs'
       - 'tests/takeover.test.mjs'
       - 'tests/sdk-connectivity-registry.test.mjs'
+      - 'games/qwirkle.js'
+      - 'tests/qwirkle*'
       - '.github/workflows/sdk-connectivity.yml'
   workflow_dispatch:
 permissions:
@@ -43,6 +45,24 @@ jobs:
         with:
           node-version: '22'
       - run: node --experimental-default-type=module --test tests/multiplayer.test.mjs tests/netplay.test.mjs tests/four-player-lan.test.mjs tests/four-player-concurrent.test.mjs tests/reconnect.test.mjs tests/reset-netplay.test.mjs tests/online-lobby.test.mjs tests/online-integrated.test.mjs
+  qwirkle:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-default-type=module --test tests/qwirkle.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 8000 --bind 127.0.0.1 &
+          python tests/qwirkle.browser.py
   live:
     # Production Worker rooms are reserved for explicit/manual connectivity audits.
     if: github.event_name != 'pull_request'

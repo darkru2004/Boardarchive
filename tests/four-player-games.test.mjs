@@ -19,6 +19,7 @@ function check(g,s,v,seat){
   if(g.id==='qwixx')assert.equal(v.pending.length,0);
   if(g.id==='point-salad')assert.ok(v.piles.every(p=>p.slice(1).every(x=>x===null)));
   if(g.id==='flip7')assert.ok(!('deck' in v)&&!('pool' in v));
+  if(g.id==='qwirkle'){assert.deepEqual(v.hand,s.hands[s.seats.indexOf(seat)]);assert.ok(!('hands' in v)&&!('bag' in v));}
   if(g.id==='azul')assert.ok(!('bag' in v)&&!('discard' in v));
   projections++;
 }

@@ -6541,6 +6541,7 @@
     },
     {
       "id": "qwirkle",
+      "net": {"guests":1,"multiGuests":3},
       "file": "qwirkle.js",
       "name": "쿼클",
       "version": "0.3.0",

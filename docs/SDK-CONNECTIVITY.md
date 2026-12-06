@@ -13,3 +13,6 @@
 - Separate outstanding certification: physical cross-network devices, mobile suspension/reconnect, actual mounted bot schedulers, rematch and full-game per-title UI. Host reload recovery remains unsupported.
 
 - First run 47627819053: protocol passed including recovered signaling; 22-title takeover matrix passed 66/66; the four-player matrix stopped at Cascadia because its fixture supplied unsupported scoring mode `base`. Correct the fixture to official scoring set A, keep every game and existing seed/configuration. Rerun before certification.
+
+## P1 — network rollout
+- First candidate: Qwirkle, seat-specific projection, host-only mutation, guest action validation, AI takeover and recovery scheduling, no save schema/asset/rule changes. Candidate 4-human support subject to native and mounted-browser gates. The other four P1 titles remain unregistered pending their own integration.
