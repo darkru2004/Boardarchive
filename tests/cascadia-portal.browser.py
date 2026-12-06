@@ -24,16 +24,17 @@ async def main():
             if not await page.locator(".ca-cell[data-preview=true]").count():
                 z=await page.locator(".ca-empty").first.bounding_box()
                 await page.mouse.click(z["x"]+z["width"]/2,z["y"]+z["height"]/2)
-            target=page.locator(".ca-cell[data-target=true]").first
+            target=page.locator(".ca-cell[data-preview=true][data-target=true]").first
             z=await target.bounding_box()
             assert z,"no legal wildlife destination"
             await page.mouse.click(z["x"]+z["width"]/2,z["y"]+z["height"]/2)
+            assert await page.locator(".ca-ghost-token").count()==1,"wildlife preview missing"
             await page.get_by_role("button",name="배치 확정",exact=True).click()
-            await page.wait_for_selector(".fx-ghost.ca-portaled .ca-hex")
-            assert await page.evaluate("window.inspectPortal('.fx-ghost.ca-portaled')"),"tile flight art escaped bounds"
-            await page.wait_for_selector(".fx-ghost.ca-portaled .ca-animal")
-            assert await page.evaluate("window.inspectPortal('.fx-ghost.ca-portaled')"),"animal flight art escaped bounds"
+            await page.wait_for_function("document.querySelectorAll('.fx-ghost.ca-portaled').length===2")
+            assert await page.evaluate("window.inspectPortal('.fx-ghost.ca-portaled:has(.ca-hex)')"),"tile flight art escaped bounds"
+            assert await page.evaluate("window.inspectPortal('.fx-ghost.ca-portaled:has(.ca-animal)')"),"animal flight art escaped bounds"
             await page.wait_for_function("window.saved?.turn===1 && !document.querySelector('.fx-ghost.ca-portaled')")
+            assert await page.evaluate("window.saved.last.target===window.saved.last.pos && !!window.saved.boards[0][window.saved.last.target].animal"),"wildlife placement not persisted"
             assert not errors,errors
             assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
             await page.evaluate("window.testGame.destroy();window.fx.dispose()")

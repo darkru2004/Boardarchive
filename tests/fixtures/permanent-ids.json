@@ -45,7 +45,8 @@
   "draftosaurus",
   "7-wonders-duel",
   "duel-middle-earth",
-  "cascadia"
+  "cascadia",
+  "carcassonne"
  ],
  "characters": [
   "rapi",
@@ -1288,6 +1289,7 @@
   "draftosaurus": 1,
   "7-wonders-duel": 1,
   "duel-middle-earth": 1,
-  "cascadia": 1
+  "cascadia": 1,
+  "carcassonne": 1
  }
 }
