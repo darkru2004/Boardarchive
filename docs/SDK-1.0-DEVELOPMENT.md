@@ -40,7 +40,7 @@
 | 멀티플레이 | [core/netplay.js](../core/netplay.js), [core/online-link.js](../core/online-link.js), [src/netui.js](../src/netui.js) | 지원 대상으로 승인된 게임만. 방장 권위, 좌석별 뷰, 재접속/대타 |
 | 성능·수명 | [core/render-budget.js](../core/render-budget.js), [src/host.js](../src/host.js) | 공용 렌더 예산, destroy/dispose, 타이머·리스너·RAF 정리 |
 
-선택형 SDK는 실제 필요한 경우만 mount한다. 이미 이식된 게임이라도 API 호출 흔적만으로 정상 동작을 보증하지 않는다. [LAYOUT-SDK.md](LAYOUT-SDK.md)는 실험 참고용이다. 공용 배치 강제 적용 및 신규 게임 자동 활성화 금지. 화면의 위치/정보 위계는 게임이 결정한다.
+선택형 SDK는 실제 필요한 경우만 mount한다. 이미 이식된 게임이라도 API 호출 흔적만으로 정상 동작을 보증하지 않는다. [LAYOUT-SDK.md](THEME-STANDARD.md)는 실험 참고용이다. 공용 배치 강제 적용 및 신규 게임 자동 활성화 금지. 화면의 위치/정보 위계는 게임이 결정한다.
 
 ## 4. 구현 계약
 - 정식 모듈 기본: games/<id>.js, games/index.json, tests/<id>.test.mjs. 복잡한 순수 규칙은 필요한 경우 별도 모듈로 분리하되 하나의 등록 진입점을 유지한다. 새 통짜 HTML/iframe 패키지 방식 금지; 기존 예외는 그대로 유지.
@@ -68,12 +68,12 @@
 - 검수는 호출 문법이 아니라 실제 화면에서의 움직임·타격감·음향·자연스러움·성능을 기준으로 한다. 구형 API도 최신 공용 엔진의 동작을 이용하면 미적용으로 판정하지 않는다. 적용 기능과 실제 검수 결과, 미적용 사유를 담당방 보고에 명시한다.
 
 ## 6. 기능별 상세 필독
-- 카드: [CARD-ENGINE.md](CARD-ENGINE.md). 지도·드래그·슬라이딩: [BOARD-INTERACTION-ENGINE.md](BOARD-INTERACTION-ENGINE.md). 연결망/물류: [NETWORK-ENGINE.md](NETWORK-ENGINE.md). 토큰: [TOKEN-ENGINE.md](TOKEN-ENGINE.md), [TOKEN-ENGINE-HOST-INTAKE.md](TOKEN-ENGINE-HOST-INTAKE.md). 주사위: [DICE-INTEGRATION.md](DICE-INTEGRATION.md).
-- 숫자: [NUMBER-KIT.md](NUMBER-KIT.md), AI-GAME-RULES 7-A/7-B의 최신 정책 우선. 테마: [THEME-ENGINE-V2.md](THEME-ENGINE-V2.md), [THEME-V3-STAGE5.md](https://github.com/darkru2004/Boardarchive/blob/c3fd1f49638778ded32c5d638ef99c8d64eee2dd/docs/THEME-V3-STAGE5.md); 실제 소스의 활성화 조건과 사용자 선택 우선.
-- FX/SFX: [SDK-FX-SFX.md](SDK-FX-SFX.md), [FX-GUIDE.md](FX-GUIDE.md). 공용 34 SFX 슬롯과 사용자 보유 63개 음원 파일은 다른 개념. 기존 ID/alias 사용; 동일 사건 fx.play와 sfx 이중 호출 금지. 이벤트 ID는 동일 사건에 동일 값, 다른 사건에 다른 값.
-- 대사: [SDK-DIALOGUE.md](SDK-DIALOGUE.md), [DIALOGUE-GUIDE.md](DIALOGUE-GUIDE.md). ctx.dialogue.say(seat,key,{eventId,targetSeat,fallback})와 선택형 createDisplay. ctx.readMs 기준; 인간/원격 참가자 봇 대사 생성 금지. 캐릭터 AI 수치 수정 없이 사건별 한국어 대사 작성.
-- 성능: [SDK-PERFORMANCE.md](SDK-PERFORMANCE.md). 주사위 약 60Hz 표시, FX 예산 및 캐시 상한 유지. 무한 RAF, 전체 DOM 재생성, 불필요한 연출 중첩 금지. 화면이 사라지면 자체 타이머/리스너/RAF/observer/애니메이션/Blob URL 해제. 실제 기기 성능 별도.
-- 연결: [MULTIPLAYER-STANDARD.md](MULTIPLAYER-STANDARD.md), [SDK-CONNECTIVITY.md](SDK-CONNECTIVITY.md). 사용자 용어 연결/멀티플레이, 온라인/로컬; QR/WIFI 표기 신규 도입 금지. 6자리 방번호, 최대 인간 4명(원작 2인 전용은 2명); 인원 지원을 검사한 뒤 등록. 방장만 상태·RNG를 소유, guest viewFor(state,seat)만 전달, 이전 연결의 행동 차단, 대타/재접속. 방장 새로고침 복구 미지원. 연결 미지원 게임에 강제 도입 금지.
+- 카드: [CARD-ENGINE.md](CARD-ENGINE.md). 지도·드래그·슬라이딩: [BOARD-INTERACTION-ENGINE.md](BOARD-INTERACTION-ENGINE.md). 연결망/물류: [NETWORK-ENGINE.md](NETWORK-ENGINE.md). 토큰: [TOKEN-ENGINE.md](TOKEN-ENGINE.md), [TOKEN-ENGINE-HOST-INTAKE.md](TOKEN-ENGINE.md). 주사위: [DICE-INTEGRATION.md](DICE-INTEGRATION.md).
+- 숫자: [NUMBER-KIT.md](NUMBER-KIT.md), AI-GAME-RULES 7-A/7-B의 최신 정책 우선. 테마: [THEME-ENGINE-V2.md](THEME-STANDARD.md), [THEME-V3-STAGE5.md](https://github.com/darkru2004/Boardarchive/blob/c3fd1f49638778ded32c5d638ef99c8d64eee2dd/docs/THEME-V3-STAGE5.md); 실제 소스의 활성화 조건과 사용자 선택 우선.
+- FX/SFX: [SDK-FX-SFX.md](FX-GUIDE.md), [FX-GUIDE.md](FX-GUIDE.md). 공용 34 SFX 슬롯과 사용자 보유 63개 음원 파일은 다른 개념. 기존 ID/alias 사용; 동일 사건 fx.play와 sfx 이중 호출 금지. 이벤트 ID는 동일 사건에 동일 값, 다른 사건에 다른 값.
+- 대사: [SDK-DIALOGUE.md](DIALOGUE-GUIDE.md), [DIALOGUE-GUIDE.md](DIALOGUE-GUIDE.md). ctx.dialogue.say(seat,key,{eventId,targetSeat,fallback})와 선택형 createDisplay. ctx.readMs 기준; 인간/원격 참가자 봇 대사 생성 금지. 캐릭터 AI 수치 수정 없이 사건별 한국어 대사 작성.
+- 성능: [SDK-PERFORMANCE.md](FX-GUIDE.md). 주사위 약 60Hz 표시, FX 예산 및 캐시 상한 유지. 무한 RAF, 전체 DOM 재생성, 불필요한 연출 중첩 금지. 화면이 사라지면 자체 타이머/리스너/RAF/observer/애니메이션/Blob URL 해제. 실제 기기 성능 별도.
+- 연결: [MULTIPLAYER-STANDARD.md](MULTIPLAYER-STANDARD.md), [SDK-CONNECTIVITY.md](MULTIPLAYER-STANDARD.md). 사용자 용어 연결/멀티플레이, 온라인/로컬; QR/WIFI 표기 신규 도입 금지. 6자리 방번호, 최대 인간 4명(원작 2인 전용은 2명); 인원 지원을 검사한 뒤 등록. 방장만 상태·RNG를 소유, guest viewFor(state,seat)만 전달, 이전 연결의 행동 차단, 대타/재접속. 방장 새로고침 복구 미지원. 연결 미지원 게임에 강제 도입 금지.
 - 기존 UI 실험 문서의 "공용 배치", 옛 Wi-Fi, 과거 테스트 수·활성 목록은 역사적 맥락으로만 읽는다.
 
 ## 7. 필수 검사와 제출
@@ -85,4 +85,6 @@
 
 ## 공용 배경 및 문서 수명
 - 일반 배경은 신규 제작/게임별 복제 금지, 공용 10종 ID 선택. [배경 규격 및 등록 상태](INDEX.md#공용-배경). 기존 배경 유지; 지도·전용 게임판·시나리오 장소 예외. 등록 전 CSS fallback 사용.
-- 단계별 보고서는 [과거 기록](HISTORY.md)에 고정 커밋 링크로 보존한다. 과거 병합 상태와 수치를 신규 지침으로 사용 금지. 실제 현황은 [GAME-STATUS.md](GAME-STATUS.md)와 최신 registry/소스/CI를 대조한다.
+- 폐기 문서는 [과거 기록](HISTORY.md)에 고정 커밋 링크로 보존한다. 과거 병합 상태와 수치를 신규 지침으로 사용 금지. 실제 현황은 [GAME-STATUS.md](GAME-STATUS.md)와 최신 registry/소스/CI를 대조한다.
+
+- [아트 표준](ART-STANDARD.md), [테마·UI](THEME-STANDARD.md), [기록·가족](PLAYER-SYSTEMS.md), [게임별 근거](GAME-REFERENCES.md). 통합된 문서의 과거 수치 대신 최신 소스를 사용한다.

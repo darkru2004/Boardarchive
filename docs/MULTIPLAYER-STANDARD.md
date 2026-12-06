@@ -11,4 +11,16 @@
 - 결과/기록은 방장 기기, 원래 참가자 remote 기록과 대타 이력 유지. 멀티플레이 자동 저장 미지원. 방장 재연결/새로고침 복구는 미구현, 지원한다고 표시 금지.
 - 신규 이식 완료 조건: 싱글 회귀, 2/3/4 인간(가능한 인원)+AI, 좌석별 정보 보호, 잘못된/지연된/동시 수, 연결 종료/대타/복귀, 확장 모드, 모바일/PC UI, 최신 main 병합 및 precache 갱신. 엔진 모의검증과 실제 로컬/외부망 브라우저 실전 검증은 별도 기록. 실제 미검증 기능은 베타로 기록. 기존 tests/four-player-games.test.mjs, tests/takeover.test.mjs, tests/reconnect.test.mjs, tests/online-integrated.test.mjs를 참고한다.
 - UI: 조건부 요소는 h() 또는 배열에서 null/undefined/false 제거 후 native replaceChildren/append 호출. 데이터 누락은 공백/대체 문구로 표시, literal null/undefined 금지. 공용 모달/버튼/테마 역할 사용, 좁은 화면 가로 넘침 및 중복 모달 검증.
-- 기준 현재 등록 15종: 노땡스!(4인간), 킹도미노(4인간), 스플렌더(4인간), 폭발 고양이(4인간), 우노(4인간), 더 게임(4인간), 스시고!(4인간), 플립 7(4인간), 스카이조(4인간), 라마(4인간), 젝스님트(4인간), 포인트 샐러드(4인간), 퀵스(4인간), 패치워크(2인간), 아줄(4인간). 새 게임은 목록을 최신 main에서 재조회한다. 180판 엔진 검수 및 45회 대타·복귀는 docs/ONLINE-REGRESSION.md 참조; 외부망 실기기 검증과 방장/새로고침 복구는 남아 있다.
+- 등록 및 지원 인원은 최신 `games/index.json`과 meta.net을 확인한다. 과거 검수는 아래 이력 링크 참조. 실기·실제 서버·모의 네트워크를 구별한다.
+
+## 연결 검수 계약
+2026-12-05 검수 설계 기준; 등록 수는 현행 registry 사용.
+- Native registered engine matrix, variants, takeover, private views, invalid moves, TTR dedicated map/person-count checks; actual results come from CI, not this plan.
+- Common mock protocol, simultaneous picks, reconnect, wrong credential rejection, disconnect isolation.
+- One real production Worker WSS room with four clients in Chromium, using candidate core modules under the permitted Pages origin. Room is temporary and closed on completion/failure. Tests shared transport and game-session projection with synthetic hands, not actual UNO game UI or separate physical devices. No room code or credential is logged.
+- Still separate: complete per-game UI multiplayer sessions, physical cross-network devices, sustained real-world network quality, actual bot scheduler in every mounted game. Host page reload or connection migration remains unsupported. No support expansion based on this audit.
+
+## 과거 검수 기록
+- [SDK-CONNECTIVITY](https://github.com/darkru2004/Boardarchive/blob/0d5e5fa00c866dae8243abe82ecf5865c35a2b5e/docs/SDK-CONNECTIVITY.md)
+- [ONLINE-INTEGRATED](https://github.com/darkru2004/Boardarchive/blob/0d5e5fa00c866dae8243abe82ecf5865c35a2b5e/docs/ONLINE-INTEGRATED.md)
+- [ONLINE-REGRESSION](https://github.com/darkru2004/Boardarchive/blob/0d5e5fa00c866dae8243abe82ecf5865c35a2b5e/docs/ONLINE-REGRESSION.md)

@@ -86,7 +86,7 @@ FX는 호출 방식에 관계없이 직접 호출 확인 시 🟩. SFX 직접 �
 
 이전 #118·#114·#142·#123 등 열린 작업은 후속 병합과 중복 여부 확인 필요. 최신 배포/CI 전수 재확인 미실시.
 
-근거: [등록부](../games/index.json) · [지도/드래그 V2](BOARD-INTERACTION-ENGINE.md) · [SDK 표준](SDK-1.0-DEVELOPMENT.md) · [연결 검증](SDK-CONNECTIVITY.md) · [배포 게이트](SDK-RELEASE-GATE.md).
+근거: [등록부](../games/index.json) · [지도/드래그 V2](BOARD-INTERACTION-ENGINE.md) · [SDK 표준](SDK-1.0-DEVELOPMENT.md) · [연결 검증](MULTIPLAYER-STANDARD.md) · [배포 게이트](SDK-RELEASE-GATE.md).
 
 ## 2. 제작 현황 매트릭스 — 44개
 

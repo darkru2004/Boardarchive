@@ -1,3 +1,5 @@
+> **현행 운영 계약 우선:** 아래 기존 API 예시보다 뒤의 2026-12-05 통합 운영 및 실제 소스가 우선한다. 과거 개발 단계와 수치는 이력이다.
+
 # 연출 사용 규격 (게임 제작용) — 엔진 v2 · 4단계 (2026-12-01)
 
 > 아카이브 게임을 만드는 모든 AI·사람은 이 문서대로 연출을 넣는다. 프로젝트 문서 `claude/fx-guide.md`와 같은 내용.
@@ -94,3 +96,37 @@ fx.play('play', { from, to: q('.slot') });   // ③ 장면 한 줄 (기다리지
 - 제작방에는 `ctx.fx`가 없어 움직임을 못 본다. Proxy 대역으로 게임이 도는 것만 확인하고, **연출 확인·타이밍은 아카이브에 넣은 뒤** 한다.
 - 테스트: `node tests/fxscenes.test.mjs`(장면 규격·소리 칸) · `python3 tests/fxlab.browser.py`(실제 크롬).
 - 아카이브 밖 프로젝트(궨트·언매치드 등)는 `node tools/build-fxkit.mjs`로 만든 `fx-kit`을 쓴다(같은 코드, 같은 `fx.play`).
+
+
+## 통합 운영 계약
+2026-12-05 · SDK 통합 3단계. 조사 기준 main cef5e4f49e504162a295b9e55b52c2abdefe93d2.
+
+## 현재 자산과 적용 현황
+- 활성 34종 게임의 진입 모듈에서 공용 FX 호출/래퍼를 확인했다. 정적 조사이므로 장면의 실제 품질이나 모든 동적 호출의 완전성을 보증하지 않는다.
+- 공용 catalog core/sounds.json: 34개 SFX 슬롯, BGM 3개. 과거 제작한 63종 효과음 파일은 슬롯별 변형을 포함하는 별도 개념이다. 실제 63종 파일 원본과 사용자 기기 설치 상태는 이 작업에서 접근·검증하지 못했다.
+- 레지사이드 인페르노의 게임 전용 슬롯 83개와 SEALED의 5개를 그대로 보존한다. 같은 공용 ID를 덮는 게임 슬롯에서도 기존 호출 별칭을 유지한다.
+- 직접 문자열로 호출한 효과음은 현재 활성 게임 모두의 catalog에서 유효하다. 동적 이름/래퍼/실기 음원 검증은 별도이다.
+
+## 신규 게임에서 연출 호출
+- `const fx = ctx.fx?.scope(root)`로 게임 소유 범위를 얻고, 기존 카드/토큰/주사위 SDK가 연출을 담당하면 게임에서 같은 동작을 중복 호출하지 않는다.
+- `fx.play('draw',{from:deck,to:card,eventId:'turn-12-draw-0'})` / `fx.play('place',{from:origin,to:cell,eventId:'turn-12-place-0'})`.
+- 장면 API가 기본 효과음·진동·입자를 소유한다. 같은 사건에 `fx.sfx`를 추가로 호출하지 않는다. 개별 소리만 필요한 UI는 `fx.sfx('ui.tap')`처럼 공용 슬롯 ID 사용.
+- eventId는 선택적이다. 동일 엔진 인스턴스에서 같은 정규화된 장면 이름+ID는 한 번만 실행한다(최근 256개). 정상 반복 동작/다른 대상에는 서로 다른 ID를 사용한다. 기존 호출에 시간 기반 자동 중복 제거를 강제하지 않는다.
+- `fx.play('score',{el:score,amount:delta})`는 표시 연출만 담당한다. 점수는 상태에서 가져오고 numberMotion/테마 숫자가 소유한 수치에 fx.countTo를 중복 적용하지 않는다. 공용 countTo는 관리 숫자 슬롯을 포함하는 영역을 건너뛴다.
+- 소리: 게임 전용 파일 → 공용 파일 → 지정 합성음. 공용 ID 및 저장 키, 기존 레거시 별칭 보존. 실제 설치 음원 파일은 사용자 저장소에 있다.
+- 화면 효과·효과음·목소리·진동 설정은 독립이다. 효과음 OFF는 기존 재생을 중단한다. 게임 종료/이탈 시 호스트 FX dispose는 해당 세션의 효과음·합성음·목소리를 해제한다. 다른 세션의 음원은 건드리지 않는다.
+- 장면 목록은 src/fxscenes.js SCENES/SCENE_DOC 및 SCENE_ALIAS, 소리 슬롯은 core/sounds.json 참고. 게임별 레이아웃/규칙/AI/저장/연결 프로토콜 수정은 본 계약 범위가 아니다.
+
+## 검증
+- tests/fx-sfx-contract.test.mjs: 전체 활성 게임 정적 문자열 호출, 공용 슬롯↔합성음 계약, 명시 eventId 중복 방지 및 세션 소유권.
+- tests/sounds.test.mjs: 기존 저장·팩·별칭·슬롯 계약.
+- tests/fx-sfx-lifecycle.browser.py: 실제 Chromium AudioContext에 합성 WAV fixture 디코딩, 세션별 재생 정리, 효과음/목소리 OFF, 깨진 변형 이후 정확한 자막, 숫자 슬롯 보호. 실제 사용자 63종 음원/갤럭시 S25 재생 및 성능 실기는 별도.
+
+## 렌더 예산·수명
+2026-12-05. Focused source review: dice/presenter, FX/SFX, card hand/kit, board drag, network rendering, layout viewport, number motion, tokens, host/app lifecycle. Most already have explicit cleanup and frame batching; no blanket rewrite. Changes target verified structural hotspots, not measured device bottlenecks.
+- Dice simulation still advances on every animation callback; presentation draws at ~60 Hz maximum, always drawing the final state. Same-key presenter updates no longer redraw while a roll is running or reinsert an already positioned wrapper.
+- Canvas FX and WebGL limit backing pixels to approximately 2M on coarse-pointer screens (DPR <=1.5) and 4M elsewhere. 2D particle queue per surface retains newest 1024; shared glow-sprite cache retains at most 96 entries. These defaults are engineering choices, not measured S25 results. Extreme particle floods lose oldest cosmetic effects only.
+- Disposing the last active 2D FX surface cancels the shared pending animation callback without cancelling another owner's active effects.
+- No changes to game logic, AI, protocol, asset IDs, game layout, or user sound options. Map/card/token/drag behavior unchanged; their performance has not been physically benchmarked.
+- Test synthetic 120Hz rendering, authoritative dice faces, bounded pixels, scoped cleanup, existing unit/browser contracts. Real device FPS, long-session heap profile and broad game-by-game measurements remain separate.
+
