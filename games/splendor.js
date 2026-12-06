@@ -112,11 +112,11 @@ function endTurn(s, seat) {
 function botParams(tr) {
   const sk = tr.skill ?? 5, ag = tr.aggression ?? 5, rk = tr.risk ?? 5, pa = tr.patience ?? 5;
   return {
-    noise: Math.max(0, (10 - sk) * 0.07),            // 평가값 흔들림
-    slip: Math.max(0, (6 - sk) * 0.05),              // 가끔 엉뚱한 수(실력 5 이하에서만)
+    noise: Math.max(0, (10 - sk) * 0.025),            // 평가값 흔들림
+    slip: 0,              // 가끔 엉뚱한 수(실력 5 이하에서만)
     ptw: 12 - (pa - 5) * 0.7,                         // 점수 가중치
     syn: 2 + (pa - 5) * 0.25,                         // 다른 카드 할인에 도움(엔진)
-    tw: 1.3, nw: 4,
+    tw: 1.3, nw: 4 + (pa - 5) * .10 - (ag - 5) * .06,
     block: Math.min(0.95, 0.15 + ag * 0.09),          // 가로채기 확률
     reserve: Math.max(0, (rk - 5) * 0.09),            // 목표 카드를 미리 예약할 확률
     late: sk >= 4,                                    // 막판 점수 몰이 판단
@@ -180,7 +180,7 @@ function chooseAct(s, seat, tr, rng, info) {
     const spent = sum(c.cost.map((n, i) => Math.max(0, n - b[i])));
     const nb = nobleAfter(s, b, c);
     const gain = c.pts + (nb ? 3 : 0);
-    let v = c.pts * P.ptw + nobleHelp(s, b, c) * 6 + synergy(s, b, c) * P.syn - spent * 0.3 + (c.lv === 1 ? 0.5 : 0) + (nb ? 30 : 0) + (m.t === 'buyr' ? 2 : 0);
+    let v = c.pts * P.ptw + nobleHelp(s, b, c) * P.nw * 1.5 + synergy(s, b, c) * P.syn - spent * 0.3 + (c.lv === 1 ? 0.5 : 0) + (nb ? 30 : 0) + (m.t === 'buyr' ? 2 : 0);
     if (P.late && maxPts(s) >= 11) v += c.pts * 6;
     if (P.winSense && myPts + gain >= WIN_PTS) v += 200 + gain * 10;
     return { m, c, gain, v: jitter(v, rng, P.noise) };

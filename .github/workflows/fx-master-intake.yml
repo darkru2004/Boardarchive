@@ -1,7 +1,7 @@
 name: FX master focused intake
 on:
   push:
-    branches: ['maintenance/fx-master-legacy-six', 'maintenance/fx-master-card-p0', 'maintenance/fx-master-card-p1', 'maintenance/fx-master-card-p2']
+    branches: ['maintenance/fx-master-legacy-six', 'maintenance/fx-master-card-p0', 'maintenance/fx-master-card-p1']
   workflow_dispatch:
 permissions:
   contents: read

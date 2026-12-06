@@ -82,10 +82,12 @@ test('default and explicit routing read only, honor OFF and preserve unverified 
  assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root}),null);
 });
 
-import {commonBackground} from '../core/theme-master.js';
+import {commonBackground,MASTER_TEXTURES} from '../core/theme-master.js';
 import {THEME_IDS} from '../core/theme-spec.js';
-test('all ten reusable table finishes are defined; no external image or game geometry',()=>{
- for(const id of THEME_IDS){const p=commonBackground(id);assert.equal(p.themeId,id);assert.ok(p.image.includes('gradient('));assert.ok(!p.image.includes('url('));assert.ok(!p.image.includes('undefined'));assert.equal(Object.isFrozen(p),true);}
+test('all ten shared WebP textures are reused with procedural fallback and no geometry',()=>{
+ const ids=new Set(Object.values(MASTER_TEXTURES).flatMap(x=>[x.table,x.ui]));assert.equal(ids.size,10);
+ for(const id of ids){const bytes=readFileSync(new URL('../assets/common/backgrounds/'+id+'.webp',import.meta.url));assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');}
+ for(const id of THEME_IDS){const p=commonBackground(id);assert.equal(p.themeId,id);assert.ok(p.image.includes('gradient('));assert.ok(p.image.includes('/'+p.asset));assert.ok(!p.image.includes('undefined'));assert.equal(Object.isFrozen(p),true);}
  assert.equal(commonBackground('unknown'),null);
 });
 test('saved trial uses selected theme without changing old settings',async()=>{
@@ -100,7 +102,7 @@ import {contrastReport} from '../core/theme-v3-spec.js';
 test('all ten V4 finishes are complete, distinct, and have readable palette contrast',()=>{
  const finishes=THEME_IDS.map(id=>masterFinish(id));
  assert.equal(new Set(finishes.map(p=>p.panel+'|'+p.button+'|'+p.radius)).size,10);
- for(const p of finishes){assert.equal(typeof p.panel,'string');assert.equal(typeof p.button,'string');assert.ok(p.shadow);assert.ok(contrastReport(p.themeId).every(r=>r.pass),p.themeId);}
+ for(const p of finishes){assert.equal(typeof p.panel,'string');assert.equal(typeof p.button,'string');for(const k of ['panel','log','button','primary','danger','bubble']){assert.ok(p[k].includes('/'+p.asset),k);assert.ok(p[k].includes('gradient('),k);}assert.ok(p.shadow);assert.ok(contrastReport(p.themeId).every(r=>r.pass),p.themeId);}
  assert.equal(masterFinish('unknown'),null);
 });
 test('registry assignment separates recommended from tested and held games',()=>{
@@ -114,7 +116,7 @@ test('registry assignment separates recommended from tested and held games',()=>
 
 import {masterRoleMap} from '../src/theme-master-roles.js';
 test('V4 role bridges are opt-in allowlists, not blanket button painting',()=>{
- for(const id of ['labyrinth','las-vegas','suzume-jong','yahtzee','draftosaurus','cascadia','cant-stop','7-wonders-duel','duel-middle-earth']){
+ for(const id of ['labyrinth','las-vegas','suzume-jong','yahtzee','draftosaurus','cascadia','cant-stop','7-wonders-duel','duel-middle-earth','machi-koro-2','railroad-ink','palm-island','food-chain-island','for-northwood','tiny-towns']){
   const m=masterRoleMap(id);assert.ok(m.selector,id);assert.equal(m.role({matches:()=>false}),null);assert.ok(!m.selector.split(',').some(s=>s.trim()==='button')); 
  }
  assert.equal(masterRoleMap('project-l').selector,'');assert.equal(masterRoleMap('unknown').role({matches:()=>true}),null);
@@ -159,4 +161,11 @@ test('explicit pin release preserves disabled master, other pins and legacy sett
  const app={storage:{get:async(_,k)=>{assert.equal(k,'themeMasterV4Prefs');return p},put:async(_,k,v)=>{assert.equal(k,'themeMasterV4Prefs');p=v}}};
  await saveMasterChoice(app,{clearDomain:'font'});
  assert.equal(p.enabled,false);assert.deepEqual(p.components.all,{number:'classic'});
+});
+
+test('new game role maps target controls, not card or board selectors',()=>{
+ for(const [id,selector,role] of [['palm-island','.pi-footer > button.on','button-primary'],['palm-island','.pi-dock > button','button-secondary'],['food-chain-island','.fci-sea > button[data-action="end"]','button-primary'],['railroad-ink','.ri-actions > button','button-secondary'],['for-northwood','.nw-controls > button[data-options]','button-primary'],['tiny-towns','.tt-top > button','button-secondary']]){
+  assert.equal(masterRoleMap(id).role({matches:s=>s.split(',').includes(selector)}),role,id);
+ }
+ assert.ok(!masterRoleMap('palm-island').selector.includes('.pi-list'));
 });

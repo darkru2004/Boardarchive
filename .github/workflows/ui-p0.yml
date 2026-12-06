@@ -2,14 +2,6 @@ name: UI P0 focused
 on:
   workflow_call:
   workflow_dispatch:
-  push:
-    branches: [maintenance/ui-p0-projectl-thegame]
-  pull_request:
-    paths:
-      - 'games/project-l.js'
-      - 'games/the-game.js'
-      - 'tests/ui-p0.browser.py'
-      - '.github/workflows/ui-p0.yml'
 permissions:
   contents: read
 jobs:

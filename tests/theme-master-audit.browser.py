@@ -51,7 +51,7 @@ try:
         print('V4_MUTATION_AUDIT '+json.dumps(perf),flush=True);page.close()
         # Pair normal V4 and explicit previous-engine entry, identical viewport.
         # Real random game deals may differ; do not interpret geometry deltas as causality.
-        starts={'azul':'.az-setup [data-mode=classic]','labyrinth':'button[data-start=quick]','las-vegas':'.lv-setup > button','suzume-jong':'.sj-panel > button.sj-primary','draftosaurus':'.d-setup > button','cascadia':'.ca-setup-grid > button','cant-stop':'.cs-setup > button.cs-primary','flip7':'.g-flip7 [data-mode=base]','maquis':'button[data-do="start"]'}
+        starts={'azul':'.az-setup [data-mode=classic]','labyrinth':'button[data-start=quick]','las-vegas':'.lv-setup > button','suzume-jong':'.sj-panel > button.sj-primary','draftosaurus':'.d-setup > button','cascadia':'.ca-setup-grid > button','cant-stop':'.cs-setup > button.cs-primary','flip7':'.g-flip7 [data-mode=base]','maquis':'button[data-do="start"]','machi-koro-2':'.mk-start > button.mk-primary'}
         for gid in ids:
             pair={}
             for version,query in [('legacy','&themeV4=off'),('v4','')]:

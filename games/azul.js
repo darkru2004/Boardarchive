@@ -60,7 +60,7 @@ function botChoose(s,t={},rng,opts={}){
   let deny=0;for(let i=0;i<v.n;i++){if(i===v.turn)continue;const o=v.players[i];let demand=0;for(let r=0;r<5;r++)if(E.eligible(o,r,m.color))demand=Math.max(demand,Math.min(n,r+1-o.lines[r].n)+(o.lines[r].n?.6:0));const w=(t.targetMode==='leader'&&o.score===leaders?1.5:1)*(opts.rivalSeats?.includes(i)?1.25:1)*(opts.allySeats?.includes(i)?.8:1);deny+=demand*w;}
   deny/=v.n-1;
   const core=level==='easy'?AI.easy(v,m):AI.normal(v,m,avail,level==='hard');
-  const q=core+(same(m,base)?(level==='hard'?2.5:1.05):0)+(.38+.8*agg)*deny*.35+(risk-.5)*spill*.65+(pat-.5)*(used===need&&need>0?-.35:used*.5)+(rand(rng)-.5)*(11-skill)*.14;
+  const q=core+(same(m,base)?(level==='hard'?2.5:1.05):0)+(.38+.8*agg)*deny*.35+(risk-.5)*spill*.65+(pat-.5)*(used===need&&need>0?-.35:used*.5)+(pat-.5)*.12*(b.lines[m.row]?.n>0?1:0)+(rand(rng)-.5)*(11-skill)*.045;
   if(q>bestVal){bestVal=q;best=m;why=spill>0?'risk':agg>.65&&deny>2?'block':need===used?'complete':'plan';}
  }
  return {move:best,reason:why};
