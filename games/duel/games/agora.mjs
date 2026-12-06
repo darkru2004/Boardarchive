@@ -39,7 +39,7 @@ export function agoraEffect(g,e,s,h){const p=g.players[s],o=g.players[1-s],z=g.a
  case 'agora_conspire':return conspire(g,s);
  case 'agora_curia':{const ids=p.conspiracies.filter(c=>!c.used&&c.prepared===null).map(c=>c.id);return ids.length?choice(s,'agora_curia_trigger',[...ids,'skip']):{};}
  case 'agora_military_delta':{const seat=e.delta>0?0:1,r=h.move(g,seat,Math.abs(e.delta));return seat===s?r:{effects:(r.effects??[]).map(effect=>({op:'agora_other_effect',effect}))};}
- case 'agora_discard_available':{const ids=h.available(g);return ids.length?choice(s,'agora_discard_slot',[...ids,'skip']):{};}
+ case 'agora_discard_available':{if(g.reveal.length)return {effects:[...h.revealEffects(g),{op:'agora_discard_available'}]};const ids=h.available(g);return ids.length?choice(s,'agora_discard_slot',[...ids,'skip']):{};}
  case 'agora_conspiracy':{const d=conspiracies[e.id],then=(d.then??[]).map(op=>({op:op==='move_influence'?'agora_move':op}));let r={};const opts=(kind,ids,meta={})=>ids.length?choice(s,kind,ids,meta):{};
  switch(d.op){
  case 'steal_unbuilt_wonder':r=opts('agora_steal_wonder',o.wonders.filter(w=>!o.built.some(b=>b.id===w)));break;
