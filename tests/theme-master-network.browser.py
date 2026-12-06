@@ -76,7 +76,7 @@ def act_uno(page):
     return False
 def act_flip(page):
     # Prefer STAY when legal, to exercise both humans and settle in bounded time.
-    b=page.locator('.f7-actionwrap button[data-m=1]:not([disabled])')
+    b=page.locator('.f7-actionwrap button[data-m="1"]:not([disabled])')
     if b.count() and b.first.is_visible():b.first.click(timeout=3000);return True
     b=page.locator('.f7-actionwrap button[data-m]:not([disabled]),.f7-actionwrap button[data-first]:not([disabled])')
     if b.count() and b.first.is_visible():b.first.click(timeout=3000);return True
