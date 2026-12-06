@@ -18,7 +18,7 @@ export function remoteMoveOK(s,seat,m){
 const game={
  viewFor,
  meta:{id:'carcassonne',name:'카르카손',version:'0.1.0',players:{min:1,max:5},minutes:35,autosave:{schema:1}},
- newGame({players,options={},rng}){const s=players.length===1?newSolo({rng:next(rng),meeples:options.meeples??4}):baseNew({players:players.length,rng:next(rng),farmers:options.farmers!==false,abbot:options.abbot===true,messages:options.messages===true});s.v=1;s.characterIds=players.map(p=>p.characterId??null);return s;},
+ newGame({players,options={},rng}){const s=players.length===1?newSolo({rng:next(rng),meeples:options.meeples??4}):baseNew({players:players.length,rng:next(rng),farmers:options.farmers!==false,abbot:options.abbot===true,messages:options.messages===true,largeMeeple:options.largeMeeple===true});s.v=1;s.characterIds=players.map(p=>p.characterId??null);return s;},
  currentSeat:s=>isSolo(s)?0:s.seat,
  isOver:s=>s.phase==='over',
  legalMoves:s=>isSolo(s)?soloMoves(s):baseMoves(s),
