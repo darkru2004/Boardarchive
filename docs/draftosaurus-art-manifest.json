@@ -2,7 +2,7 @@
   "id": "draftosaurus",
   "file": "draftosaurus.js",
   "name": "드래프토사우루스",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "players": {
     "min": 2,
     "max": 5
