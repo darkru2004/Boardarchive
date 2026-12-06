@@ -1,6 +1,6 @@
 {
- "build": "607856007e",
- "at": "2026-12-06 05:17",
+ "build": "ac2804e512",
+ "at": "2026-12-06 05:20",
  "files": [
   "./",
   "README.md",
@@ -79,6 +79,7 @@
   "data/characters.json",
   "data/dialogue/games/7-wonders-duel.json",
   "data/dialogue/games/bohnanza.json",
+  "data/dialogue/games/cant-stop.json",
   "data/dialogue/games/draftosaurus.json",
   "data/dialogue/games/duel-middle-earth.json",
   "data/dialogue/games/embalming-girl.json",
@@ -96,6 +97,9 @@
   "games/agentdecker.js",
   "games/azul.js",
   "games/bohnanza.js",
+  "games/cant-stop-engine.js",
+  "games/cant-stop-highway.js",
+  "games/cant-stop.js",
   "games/carcassonne.js",
   "games/cascadia-ai.mjs",
   "games/cascadia-challenges.mjs",

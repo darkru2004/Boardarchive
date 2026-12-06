@@ -7213,6 +7213,99 @@
         "guests": 1,
         "multiGuests": 3
       }
+    },
+    {
+      "id": "cant-stop",
+      "file": "cant-stop.js",
+      "name": "캔트 스탑",
+      "version": "0.4.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 6
+      },
+      "minutes": 30,
+      "desc": "주사위 네 개의 조합으로 산을 오르고 욕심과 안전 사이에서 정상 정복을 겨룬다.",
+      "theme": {
+        "accent": "#d8ba75",
+        "table": "#426b60",
+        "table2": "#142f2b",
+        "glyph": "▲"
+      },
+      "wide": true,
+      "immersive": true,
+      "dialoguePack": true,
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "board",
+            "label": "산악 게임판 베이스",
+            "w": 1280,
+            "h": 1280,
+            "max": 1
+          },
+          {
+            "id": "cell",
+            "label": "등반 칸·정상·정복",
+            "w": 256,
+            "h": 256,
+            "max": 3
+          },
+          {
+            "id": "camp",
+            "label": "플레이어별 베이스캠프 말",
+            "w": 256,
+            "h": 256,
+            "max": 6
+          },
+          {
+            "id": "runner",
+            "label": "임시 등반자",
+            "w": 256,
+            "h": 256,
+            "max": 1
+          },
+          {
+            "id": "highway",
+            "label": "확장 특수 타일",
+            "w": 256,
+            "h": 256,
+            "max": 8
+          },
+          {
+            "id": "flag",
+            "label": "정복 깃발",
+            "w": 256,
+            "h": 256,
+            "max": 6
+          },
+          {
+            "id": "dice-tray",
+            "label": "주사위 트레이",
+            "w": 1024,
+            "h": 256,
+            "max": 1
+          },
+          {
+            "id": "bg",
+            "label": "게임 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1
+          },
+          {
+            "id": "cover",
+            "label": "아카이브 대문",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          }
+        ]
+      }
     }
   ],
   "archivedGames": [
