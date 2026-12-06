@@ -138,6 +138,70 @@ try:
                 fail.append({'entry':gid,'error':str(e),'pageerrors':errors});print('FAIL entry',gid,str(e),errors,flush=True)
                 page.screenshot(path=f'/tmp/theme-master-v4/entry-{gid}-failure.png',full_page=True)
             finally:context.close()
+        # V4 role maps: select real base mode first, then inspect live controls and unpainted components.
+        specials={
+            'labyrinth':('button[data-start=quick]','button.lb-rotate','.lb-cell,.lb-arrow'),
+            'las-vegas':('.lv-setup > button','.lv-top > button','.lv-casino,.lv-note,.lv-box-token'),
+            'suzume-jong':('.sj-panel > button.sj-primary','.sj-head > button','.ba-tile-v1__body'),
+            'yahtzee':(None,'button.yz-roll','.yz-die,.yz-score'),
+            'draftosaurus':('.d-setup > button','button.d-confirm','.d-slot,.d-label,.d-player'),
+            'cascadia':('.ca-setup-grid > button','.ca-top > button','.ca-market-tile,.ca-market-animal,.ca-card-mini,.ca-hex'),
+            'cant-stop':('.cs-setup > button.cs-primary','.cs-top > button','.cs-board,.cs-dice'),
+            '7-wonders-duel':(None,'.duel-status > button','.duel-card'),
+            'duel-middle-earth':(None,'.duel-status > button','.duel-card'),
+        }
+        for gid,(start,control,protected) in specials.items():
+            context=browser.new_context(viewport={'width':390,'height':844})
+            page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            try:
+                page.goto(url+'&themeV4=auto');page.wait_for_selector('.gcard[data-id='+gid+']')
+                before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
+                theme=page.evaluate("""async id=>{const m=await import('/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
+                page.click('.gcard[data-id='+gid+']');page.wait_for_selector('#btnStart');page.click('#btnStart')
+                scope=page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first
+                expect(scope).to_be_attached(timeout=15000)
+                if start:
+                    choice=page.locator(start).first
+                    expect(choice).to_have_attribute('data-te-theme',theme,timeout=15000)
+                    choice.click()
+                live=page.locator(control).first
+                expect(live).to_have_attribute('data-te-theme',theme,timeout=20000)
+                assert page.locator(','.join(sel+'[data-te-role]' for sel in protected.split(','))).count()==0
+                assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
+                assert not errors,errors
+                page.screenshot(path=f'/tmp/theme-master-v4/special-{gid}.png',full_page=True)
+                report.append({'special':gid,'theme':theme});print('PASS special',gid,theme,flush=True)
+                page.evaluate('window.__ba.activeGameCleanup?.()')
+                assert page.locator('[data-ba-theme-master="4"]').count()==0
+            except Exception as e:
+                fail.append({'special':gid,'error':str(e),'pageerrors':errors});print('FAIL special',gid,str(e),errors,flush=True)
+                page.screenshot(path=f'/tmp/theme-master-v4/special-{gid}-failure.png',full_page=True)
+            finally:context.close()
+        # Flip7 keeps its existing specialized view: V4 is the sole decision, V3 is only its renderer.
+        for query,theme in [('themeV4=industrial','industrial'),('themeV3=casino','casino')]:
+            context=browser.new_context(viewport={'width':390,'height':844})
+            page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            try:
+                page.goto(url+'&'+query);page.wait_for_selector('.gcard[data-id=flip7]')
+                before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
+                page.click('.gcard[data-id=flip7]');page.wait_for_selector('#btnStart');page.click('#btnStart')
+                page.locator('.g-flip7 [data-mode=base]').click()
+                page.wait_for_selector('.f7-seat [data-v3-number-role=score-total]')
+                scores=page.locator('.f7-seat [data-v3-number-role=score-total]')
+                assert scores.count()>=3
+                assert all(x=='text' for x in scores.evaluate_all("a=>a.map(e=>e.dataset.numberMode)"))
+                assert page.locator('[data-v3-theme="'+theme+'"]').count()>0
+                assert page.locator('[data-ba-theme-v2]').count()==0
+                assert bool(page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').count())==query.startswith('themeV4')
+                assert page.locator('.f7-card[data-v3-owner],.f7-pile[data-v3-owner]').count()==0
+                assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
+                assert not errors,errors
+                print('PASS Flip7 specialized renderer',query,flush=True)
+                page.evaluate('window.__ba.activeGameCleanup?.()')
+                assert page.locator('[data-ba-theme-master="4"],[data-v3-scope]').count()==0
+            except Exception as e:
+                fail.append({'flip7':query,'error':str(e),'pageerrors':errors});print('FAIL Flip7',query,str(e),errors,flush=True)
+            finally:context.close()
         browser.close()
 finally:
     srv.shutdown()
