@@ -1,3 +1,4 @@
+import {diceSpeedFor} from '../core/presentation-options.js';
 import {profileBadge} from '../core/family-profile.js';
 // 멀티플레이 손님 쪽 게임 실행 도우미 — 아카이브와 리본이 같이 쓴다(아카이브의 app·저장소·캐릭터 목록 없이도 돈다).
 // 손님은 방장이 보낸 화면 정보(ctx.net.view)로 같은 게임 화면(mount)을 그리고, 수는 ctx.net.move로 보낸다.
@@ -42,6 +43,7 @@ export function guestCtx({ session, entry, players, fx = null, avatar = null, ar
   session.on('restored', info=>applyGuestRestore(players,info));
   return {
     gameId: entry.id,
+    diceSpeed:diceSpeedFor(null,session.start),
     compat: compatInfo(entry, app),
     players,
     guest: true,                               // 손님 화면(게임이 필요하면 확인)
