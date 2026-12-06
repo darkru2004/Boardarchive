@@ -183,11 +183,11 @@ FX는 호출 방식에 관계없이 직접 호출 확인 시 🟩. SFX 직접 �
 - 레벨 8 (보류)
 - 실버 앤 골드 (자료 확보 전 보류)
 
-## 추천 및 자료 조사 후보 — 17개
+## 추천 및 자료 조사 후보 — 32개
 
 **사용자 확정: 유료 PNP 게임·실제로 자료 확보가 어려운 게임은 개발 추천 금지.** 단, 미조사 상태와 확보 불가능은 다르다. 미조사 후보를 일괄 삭제하지 않는다. 후보 발굴 → 무료 공개/사용자 제공 자료 직접 조사 → 카드·타일·지도·효과·비용·수량 및 예외 검증 → 추천 → 사용자 승인 순서. 규칙/데이터는 공개된 사실과 적법한 자료를 사용하고 원작 아트와 별도로 독립 제작한다. 확장 자료 부족은 본판과 분리한다. 유료 PNP 의존 후보는 제외하며 기존 승인 작업은 임의 취소하지 않는다.
 
-### A. 개발 추천 (승인 대기) — 3개
+### A. 개발 추천 (승인 대기) — 8개
 
 | 우선 | 게임 | 확인한 자료 및 범위 |
 |---|---|---|
@@ -195,7 +195,13 @@ FX는 호출 방식에 관계없이 직접 호출 확인 시 🟩. SFX 직접 �
 | 2 | 트랭퀼리티 (Tranquility) | [출판사 구성품](https://luckyduckgames.com/usa/game/196-tranquility), [공개 상세 규칙](https://en.boardgamearena.com/gamepanel?game=tranquility), [솔로 처리 교차 근거](https://talkingshelfspace.com/review-tranquility/). 1–80 숫자 카드, Start/Finish 각 5장, 6×6 격자, 버림 비용·승패·솔로 Start 추가 드로우 확인. 기본판 1–5인 우선, 솔로 참고카드 원본 대조 및 확장 별도. |
 | 3 | 쿼리도 (Quoridor) | [공식 제품·무료 규칙 안내](https://en.gigamic.com/modern-classics/107-quoridor.html), [공개 게임 규칙](https://ei.boardgamearena.com/gamepanel?game=quoridor). 9×9·벽 20·말 4, 본판 2·4인; 카드 데이터 불필요. |
 
-### B. 우선 자료 조사 — 5개 (아직 승인 추천 아님)
+| 1-A | 테이크 잇 이지! (Take It Easy!) | [규칙/솔로](https://theboardgamedb.com/games/take-it-easy/rules) · [타일 조합](https://en.wikipedia.org/wiki/Take_It_Easy_%28game%29). 19칸 육각 보드, 세 축의 3×3×3=27타일 전체 생성 가능; 표준 규칙/솔로 최고점. 가족·솔로, 1–6인 우선. |
+| 1-B | 로스트 시티 (Lost Cities) | [60장 구성](https://boardgamegeek.com/boardgame/50) · [상세 규칙](https://www.64ouncegames.com/pages/lost-cities). 5색×(2–10+투자 3장), 8장 손패, 탐험 비용/배수/장수 보너스. 2인 클래식 기본판, 6번째 색 별도. |
+| 1-B | 컬러레또 (Coloretto) | [구성품·인원별 규칙](https://www.64ouncegames.com/pages/coloretto) · [양면 점수표](https://en.boardgamearena.com/gamepanel?game=coloretto). 7색×9, +2 10장, 조커 3장, 종료 1장, 2–5인 행 배치, 양쪽 점수표. 카드/행은 코드 합성. |
+| 1-B | 헤이, 댓츠 마이 피쉬! (Hey, That's My Fish!) | [공식 제품](https://www.nextmove-games.com/en/hey-thats-my-fish/) · [상세 규칙](https://ezmail.ultraboardgames.com/hey-thats-my-fish/game-rules.php). 물고기 1/2/3마리 타일 30/20/10장, 2–4인, 육각 격자·미플 이동·타일 제거. |
+| 1-B | 스카우트 (SCOUT) | [공식 제품](https://oinkgames.com/en/games/analog/scout/) · [45개 숫자쌍](https://boardgamegeek.com/thing/291453) · [인원별 규칙](https://boardgamemate.com/games/scout). 1~10 서로 다른 두 수의 모든 45조합, 손패 순서 고정, 쇼/스카우트, 2~5인. 착수 시 원본 양면 방향 및 2인 예외 확인; 순서 인식 AI 중간 난도. |
+
+### B. 우선 자료 조사 — 15개 (아직 승인 추천 아님)
 
 | 게임 | 조사 결과 / 남은 자료 |
 |---|---|
@@ -204,6 +210,17 @@ FX는 호출 방식에 관계없이 직접 호출 확인 시 🟩. SFX 직접 �
 | 킹덤 빌더 | [공개 규칙](https://en.boardgamearena.com/gamepanel?game=kingdombuilder), [BGG 구성품](https://boardgamegeek.com/thing/107529). 지도 8개·점수 조건 10개·특수 행동 8개; 지도 전 셀 데이터 확인 필요. |
 | 스플렌더 듀얼 | [구성품/공개 자료 한계](https://www.ludex.dev/splendor-duel/cards/). 보석 67장·왕족 4장 개별 비용/효과 전수 미확인. 다른 공개 데이터/판독 가능한 자료 추가 탐색. |
 | FUSE | [공개 상세 규칙](https://www.ultraboardgames.com/fuse/game-rules.php), [BGG 구성품](https://boardgamegeek.com/boardgame/171273). 카드 65장; 개별 폭탄 요구 주사위 조합·점수·FUSE 분포 추가 조사. |
+
+| 자이푸르 (Jaipur) | [무료 상세 규칙·구성품](https://www.yucata.de/en/Rules/Jaipur) · [공개 데이터셋](https://huggingface.co/datasets/noidvan/jaipur). 55장 종류/수량·38 상품/18 보너스 토큰 확인. 토큰별 정확한 점수/중복 수량 원본 교차 검증 후 추천. 2인. |
+| 퀸토 (Qwinto) | [NSV 공식 규칙 자료](https://www.nsv.de/infocenter/qwinto/) · [무료 점수판](https://limestonegames.com/printables/qwinto-score-sheet/). 3색 주사위, 세 행/열 보너스·실패 감점. 점수판 정확한 위치·빈칸·오각형 판독 후 추천. 2–6인. |
+| 간츠 쇤 클레버 (That's Pretty Clever!) | [BGG 점수판](https://boardgamegeek.com/filepage/162285/ganz-schon-clever-score-sheet) · [게임 정보](https://boardgamegeek.com/thing/244522). 1–4인/솔로, 6주사위. 기본판 5개 구역 칸별 보너스·점수판 원본과 솔로 규칙 판독 필요. |
+| 다이스 드롭 (Dice Drop) | [제작자 무료 규칙+시트](https://clintghosngames.itch.io/dice-drop). 솔로, 6×7 주사위 테트리스형 퍼즐. 무료 파일 경로 확인, 도형별 점수·보너스·재굴림 세부 전수 판독 전. |
+| 밴디도 COVID-19 에디션 | [제작사 공식 무료 PNP](https://helvetiq.com/intl/free-bandido-covid19-edition). 솔로/가족 협력 경로 퍼즐. 무료 판본만 대상으로 카드별 경로·중복 수량 판독 필요; 일반판과 혼동 금지. |
+| 어 젠틀 레인 (A Gentle Rain) | [BGG 규칙·구성품](https://boardgamegeek.com/boardgame/334011/gentle-rain). 솔로/협력 28타일·8꽃, 실제 타일 네 변의 색 조합 28개 확인 필요. |
+| 딥 스페이스 D-6 (Deep Space D-6) | [무료 PNP·규칙 안내](https://www.pnpparadise.com/set1/deep-space-d6). 솔로 우주선 주사위 배치. 무료 판본의 위협 카드 전수·선원 주사위/함선 능력 확인 필요; 상용판 확장 제외. |
+| 유토피아 엔진 (Utopia Engine) | [무료 3판 자료 안내](https://printandplaygame.com/roll-and-write/utopia-engine/). 솔로 탐험/제작 주사위 퍼즐. 무료 BGG 계정 자료 경로, 실제 시트·탐색/제작/전투 수치 전수 판독 필요. |
+| 사그라다 (Sagrada) | [상세 규칙과 솔로](https://www.rulespal.com/sagrada/rulebook) · [구성품](https://boardgamegeek.com/boardgame/199561/sagrada). 1–4인/솔로, 도구 12장·창문 패턴 양면·공개/비공개 목표 데이터 전수 확보 필요. 판본 구분. |
+| 하나비 (Hanabi) | [공개 규칙](https://github.com/Hanabi-Live/hanabi-live/blob/main/docs/rules.md). 기본 50장 숫자/색 분포·힌트 8개 규칙 확보 경로; 데이터보다 숨은 정보·협동 추론 AI 난도가 병목. 고급 AI 검토 후 추천. |
 
 ### C. 조사 대기 — 9개 (삭제하지 않음, 자료 확보 여부 미판정)
 
@@ -237,7 +254,7 @@ FX는 호출 방식에 관계없이 직접 호출 확인 시 🟩. SFX 직접 �
 
 1. 미니빌 2·레일로드 잉크 아트 대기, 푸드 체인 아일랜드 #238 및 미등록 착수 게임은 담당방에서 구현/병합·배포 확인. 세듀·반지 듀얼 아트 잔여 작업 유지.
 2. 캔트 스탑 최종 검사 결과 확인. 스플렌더·캐스캐디아 종료 유지. SEALED 후속 개선. 공용 마스터 중복 작업 금지.
-3. 신규 추천: 하모니즈·트랭퀼리티·쿼리도. 우선 조사 5종부터 실제 데이터 확보 여부를 확인한다. 조사 대기 후보는 삭제하지 않고, 유료 PNP 확정/자료 확보 불가가 확인될 때 제외한다.
+3. 신규 추천: 하모니즈·트랭퀼리티·테이크 잇 이지(솔로/퍼즐), 로스트 시티·컬러레또·헤이 댓츠 마이 피쉬·스카우트(가족/카드), 쿼리도. 우선 조사 15종은 무료 자료 경로 및 필요한 데이터를 표에 기록했으며, 다이스 드롭·밴디도·클레버 등 솔로 후보부터 판독한다. 조사 대기 후보는 삭제하지 않고, 유료 PNP 확정/자료 확보 불가가 확인될 때 제외한다.
 
 ## 관리 원칙
 
