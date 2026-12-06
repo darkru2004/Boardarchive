@@ -16,7 +16,7 @@
 [SDK 신규 개발 표준](SDK-1.0-DEVELOPMENT.md) → [체크리스트](SDK-NEW-GAME-CHECKLIST.md) → [상세 규칙](AI-GAME-RULES.md) → [릴리스 게이트](SDK-RELEASE-GATE.md). 착수표는 실제 코드 작성 전 작성하고 동일 PR에 결과를 갱신한다. 사용자 최신 지시와 실제 코드/테스트가 과거 문서보다 우선. 기존 게임 규칙·AI·프로토콜·저장·자산 ID 보호.
 
 ## 공용 배경
-[공지 #155](https://github.com/darkru2004/Boardarchive/issues/155). 신규 일반 배경 재제작/복제 금지, 기존 배경 유지, 전용 게임판·지도·시나리오 장소 예외. `assets/common/backgrounds/`는 조사 시 미등록; CSS fallback. ID: `wood_walnut`, `wood_oak`, `wood_mahogany`, `felt_green`, `felt_burgundy`, `felt_navy`, `leather_brown`, `leather_black`, `linen_beige`, `parchment`.
+[공지 #155](https://github.com/darkru2004/Boardarchive/issues/155). 신규 일반 배경 재제작/복제 금지, 기존 배경 유지, 전용 게임판·지도·시나리오 장소 예외. `assets/common/backgrounds/`의 기존 WebP 10종을 V4 질감 합성에 재사용; 기존 아트 우선, 미설치 또는 디코딩 실패 시 CSS fallback. ID: `wood_walnut`, `wood_oak`, `wood_mahogany`, `felt_green`, `felt_burgundy`, `felt_navy`, `leather_brown`, `leather_black`, `linen_beige`, `parchment`.
 
 ## 담당별 편집 위치
 

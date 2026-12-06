@@ -1,5 +1,5 @@
 // Static payload limits; user-installed IndexedDB assets are deliberately excluded.
-import {readFileSync,statSync,readdirSync} from 'node:fs';
+import {readFileSync,statSync,readdirSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -34,7 +34,7 @@ export function measureBudget(dir=root){
   if(file.startsWith('games/')){gameBytes+=size;if(file!=='games/index.json')largestGameFile=Math.max(largestGameFile,size);}
   else sharedBytes+=size;
  }
- return {registered,sharedBytes,gameBytes,registryBytes:statSync(join(dir,'games/index.json')).size,uiMediaBytes:sumTree(join(dir,'assets/ui')),largestGameFile,manifestFiles:manifest.files.length,totalPrecacheBytes:sharedBytes+gameBytes};
+ return {registered,sharedBytes,gameBytes,registryBytes:statSync(join(dir,'games/index.json')).size,uiMediaBytes:sumTree(join(dir,'assets/ui'))+(existsSync(join(dir,'assets/common/backgrounds'))?sumTree(join(dir,'assets/common/backgrounds')):0),largestGameFile,manifestFiles:manifest.files.length,totalPrecacheBytes:sharedBytes+gameBytes};
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const report=evaluateBudget(measureBudget());

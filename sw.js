@@ -13,7 +13,7 @@ async function pruneCache(cache, files) {
     const relative=u.pathname.slice(scope.pathname.length);
     const probe=relative==='precache.json'&&!!u.search;
     const obsolete=/^(games|src|core|data|assets|icons)\//.test(relative)&&
-      !relative.startsWith('assets/ui/')&&!live.has(u.pathname);
+      !relative.startsWith('assets/ui/')&&!relative.startsWith('assets/common/backgrounds/')&&!live.has(u.pathname);
     if(probe||obsolete)await cache.delete(req);
   }
 }
