@@ -18,12 +18,15 @@ try:
    page.select_option('#quantity','104')
    assert page.locator('#hand .ba-card').count()==104
    assert page.locator('#deck .ba-card').count()==1
+   assert page.locator('#deck .ba-card-zone').get_attribute('data-pile-thickness')=='10'
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
    for mode in ['fan','row','overlap','grid','stack','column']:
     page.select_option('#mode',mode)
     assert page.locator('#hand .ba-card').count()==104
    page.select_option('#quantity','7')
    page.locator('#hand button.ba-card-hand-item').first.click(force=True)
+   assert page.locator('#hand .ba-card-hand-selected').count()==1
+   assert page.locator('#hand .ba-card-hand-content').evaluate("el=>el.style.getPropertyValue('--ba-card-select-lift')")=='8px'
    page.click('#inspect')
    assert page.locator('dialog[open]').count()==1
    page.keyboard.press('Escape')
@@ -68,6 +71,19 @@ try:
   page.uncheck('#motion')
   assert ghost_after('draw')['active']==0
   assert not errors,errors
+  # Public count changes physical thickness without new card identities.
+  counts=page.evaluate("""()=>{
+    const kit=window.cardLab.kit;let revision=kit.getView().revision;
+    const result=[];
+    for(const count of [100,40,10,2,1,0,null]){
+      if(!kit.setView({revision:++revision,zones:[{id:'deck',role:'deck',count}],fullSync:true}))throw Error('count rejected');
+      const z=document.querySelector('#deck .ba-card-zone');
+      result.push([Number(z.dataset.pileThickness),z.querySelectorAll('.ba-card').length]);
+    }
+    return result;
+  }""")
+  assert counts==[[10,1],[7,1],[5,1],[1,1],[0,1],[0,0],[0,0]],counts
+  print('CARD V2 public pile thickness and no fake card identity passed')
   print('CARD V2 normal-motion privacy, completion, cancellation and OFF passed')
   page.close()
   br.close()
