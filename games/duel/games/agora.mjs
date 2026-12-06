@@ -46,8 +46,8 @@ export function agoraEffect(g,e,s,h){const p=g.players[s],o=g.players[1-s],z=g.a
  case 'steal_half_coins_ceil':{const n=Math.ceil(o.coins/2);o.coins-=n;p.coins+=n;break;}
  case 'discard_enemy_card':r=opts('agora_discard_enemy',o.cards.filter(id=>h.C[id].color===d.color));break;
  case 'lock_progress':r=opts('agora_lock_progress',[...g.progressDisplay,...g.progressUnused,...o.progress]);break;
- case 'shields':r=es('agora_noop');r.effects=[{op:'shields',amount:d.amount}];break;
- case 'free_last_row_non_senator':r=opts('agora_free_slot',h.available(g).filter(slot=>slot.startsWith('r0x')&&!h.C[g.draft.slots.find(v=>v.id===slot).cardId].senator));break;
+ case 'shields':r={effects:[{op:'shields',amount:d.amount}]};break;
+ case 'free_last_row_non_senator':r=opts('agora_free_slot',g.draft.slots.filter(v=>v.cardId&&v.id.startsWith('r0x')&&!h.C[v.cardId].senator).map(v=>v.id));break;
  case 'free_setup_omission':r=opts('agora_free_omitted',g.omitted.filter(id=>h.C[id].stage<=g.stage&&!h.C[id].guild&&!h.C[id].myth&&!h.C[id].senator));break;
  case 'influence_sequence':r=es('agora_place','agora_remove','agora_move');break;
  case 'choose_unused_progress':r=opts('unused_progress',g.progressUnused);break;
@@ -55,7 +55,7 @@ export function agoraEffect(g,e,s,h){const p=g.players[s],o=g.players[1-s],z=g.a
  case 'coins_by_influence_both':p.coins+=totalCubes(g,s);o.coins=Math.max(0,o.coins-totalCubes(g,1-s));break;
  case 'steal_card':r=opts('agora_steal_card',o.cards.filter(id=>d.colors.includes(h.C[id].color)));break;
  case 'swap_same_color':{const ids=o.cards.flatMap(id=>d.colors.includes(h.C[id].color)?p.cards.filter(own=>h.C[own].color===h.C[id].color).map(own=>id+'@'+own):[]);if(!ids.length)return es('agora_place');r=opts('agora_swap',ids);break;}
- case 'relocate_decree':r=opts('agora_relocate',z.chambers.flatMap((c,i)=>c.decrees.flatMap(d=>z.chambers.flatMap((t,j)=>i!==j&&t.decrees.length<2?[i+'@'+d.id+'@'+j]:[]))));break;
+ case 'relocate_decree':r=opts('agora_relocate',z.chambers.flatMap((c,i)=>c.decrees.flatMap((d,k)=>z.chambers.flatMap((t,j)=>i!==j&&t.decrees.length<2?[i+'@'+k+'@'+j]:[]))));break;
  case 'destroy_built_wonder':r=opts('agora_destroy_wonder',o.built.map(b=>b.id));break;
  default:throw Error('UNKNOWN_AGORA_CONSPIRACY '+d.op);
  }return {...r,effects:[...(r.effects??[]),...then]};}
@@ -71,12 +71,12 @@ export function agoraResolve(g,c,id,s,h){const p=g.players[s],o=g.players[1-s],z
  case 'agora_discard_enemy':remove(o.cards,id);g.discard.push(id);return {};
  case 'agora_lock_progress':{for(const a of [g.progressDisplay,g.progressUnused,o.progress])if(a.includes(id)){remove(a,id);break;}z.locked.push(id);return {};}
  case 'agora_discard_slot':g.discard.push(h.take(g,id));h.reveal(g);return {};
- case 'agora_free_slot':{const card=h.take(g,id);h.reveal(g);return {effects:h.card(g,s,card)};}
+ case 'agora_free_slot':{const card=h.takeAny(g,id);h.reveal(g);return {effects:h.card(g,s,card)};}
  case 'agora_free_omitted':remove(g.omitted,id);return {effects:h.card(g,s,id)};
  case 'agora_steal_card':remove(o.cards,id);p.cards.push(id);return {};
  case 'agora_swap':{const [enemy,own]=id.split('@');remove(o.cards,enemy);remove(p.cards,own);p.cards.push(enemy);o.cards.push(own);const sym=h.C[enemy].effects.find(e=>e.op==='science')?.symbol,osym=h.C[own].effects.find(e=>e.op==='science')?.symbol;return {effects:[...(sym?[{op:'science',symbol:sym}]:[]),...(osym?[{op:'agora_other_science',symbol:osym}]:[])]};}
- case 'agora_other_progress':return h.progress(g,1-s,id);
- case 'agora_relocate':{const [from,did,to]=id.split('@'),a=z.chambers[+from],b=z.chambers[+to],oldOwner=controller(a),newOwner=controller(b),i=a.decrees.findIndex(d=>d.id===did),d=a.decrees.splice(i,1)[0];if(newOwner!==null)d.faceUp=true;b.decrees.push(d);if(did==='shield'){const delta=(newOwner===null?0:newOwner===0?1:-1)-(oldOwner===null?0:oldOwner===0?1:-1);if(delta)return {effects:[{op:'agora_military_delta',delta}]};}return {};}
+ case 'agora_other_progress':remove(g.progressDisplay,id);return {effects:h.progress(g,1-s,id).effects.map(effect=>({op:'agora_other_effect',effect}))};
+ case 'agora_relocate':{const [from,i,to]=id.split('@').map(Number),a=z.chambers[from],b=z.chambers[to],oldOwner=controller(a),newOwner=controller(b),d=a.decrees.splice(i,1)[0],did=d.id;if(newOwner!==null||b.cubes.some(Boolean))d.faceUp=true;b.decrees.push(d);if(did==='shield'){const delta=(newOwner===null?0:newOwner===0?1:-1)-(oldOwner===null?0:oldOwner===0?1:-1);if(delta)return {effects:[{op:'agora_military_delta',delta}]};}return {};}
  case 'agora_destroy_wonder':{const i=o.built.findIndex(b=>b.id===id),b=o.built.splice(i,1)[0];remove(o.wonders,id);z.destroyedWonders.push(b);return {};}
  default:throw Error('UNKNOWN_AGORA_CHOICE '+c.kind);
  }}
