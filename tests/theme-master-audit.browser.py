@@ -34,9 +34,10 @@ try:
           for(let i=0;i<100;i++){score.textContent=String(i);await settle()}
           const textScans=scans-before,textMs=performance.now()-start;
           if(textScans!==0)throw Error('text-only scans '+textScans);
-          const initial=btn.getBoundingClientRect();btn.disabled=true;
-          if(+getComputedStyle(btn).opacity>=.9)throw Error('mapped disabled state invisible');
-          btn.disabled=false;btn.setAttribute('aria-pressed','true');
+          const initial=btn.getBoundingClientRect();if(btn.dataset.teRole!=='button-secondary')throw Error('mapped role absent');btn.disabled=true;
+          await new Promise(r=>setTimeout(r,350)); // existing global transitions settle
+          if(+getComputedStyle(btn).opacity>=.9)throw Error('mapped disabled state invisible: '+getComputedStyle(btn).opacity);
+          btn.disabled=false;btn.setAttribute('aria-pressed','true');await settle();
           if(getComputedStyle(btn).outlineStyle==='none')throw Error('mapped selected state invisible');
           btn.className='plain';await settle();if(btn.hasAttribute('data-te-role'))throw Error('stale mapped paint');
           btn.className='lb-rotate';await settle();if(btn.dataset.teRole!=='button-secondary')throw Error('class promotion lost');
