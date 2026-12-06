@@ -213,7 +213,7 @@ function mount(container,ctx){
  }
  const board=el('div','qw-board',root),mapHost=el('div','qw-map',board);mapHost.style.cssText='width:100%;height:100%';
  if(art.url('bg'))board.style.backgroundImage='url('+art.url('bg')+')';board.style.backgroundSize='360px 360px';
- const zoom=el('div','qw-zoom',board);button(zoom,'+',()=>grid?.zoomBy(1.35));button(zoom,'−',()=>grid?.zoomBy(1/1.35));button(zoom,'전체',()=>grid?.reset());
+ const zoom=el('div','qw-zoom',board);button(zoom,'+',()=>{if(!drag?.active)grid?.zoomBy(1.35)});button(zoom,'−',()=>{if(!drag?.active)grid?.zoomBy(1/1.35)});button(zoom,'전체',()=>{if(!drag?.active)grid?.reset()});
  const info=el('div','qw-info',root),status=el('span','qw-status',info),bagWrap=el('span','qw-bag',info);bagWrap.style.cssText='display:inline-flex;align-items:center;gap:4px';if(art.url('bag')){const im=el('img','',bagWrap);im.src=art.url('bag');im.alt='';im.width=22;im.height=22;}const bag=el('span','',bagWrap);
  const hand=el('div','qw-hand',root);if(art.url('rack')){hand.classList.add('qw-hand--rack');hand.style.backgroundImage='url('+art.url('rack')+')';hand.style.backgroundSize='100% 100%';hand.style.backgroundRepeat='no-repeat';}const slots=Array.from({length:6},(_,i)=>el('div','qw-slot',hand));
  const actions=el('div','qw-actions',root);
@@ -254,14 +254,14 @@ function mount(container,ctx){
   draft.push(p2);selected=null;targets=[];targetKeys.clear();
   queueMicrotask(()=>{if(!dead){renderBoardAndHand();tileFlight({id,x,y},from)}});return true;
  }
- grid=mountGrid(mapHost,{bounds:{x:-3,y:-3,width:7,height:7},cellSize:48,minCellPixels:40,autoFocus:false,
+ grid=mountGrid(mapHost,{bounds:{x:-3,y:-3,width:7,height:7},cellSize:48,minCellPixels:40,autoFocus:false,gestureEnabled:()=>!drag?.active,
   adapter:{enabled:human,revision:()=>revision,validate:p=>legalTarget(Number(p.id),p.anchor.x,p.anchor.y),commit:stage,targets:p=>Number(p.id)===selected?targets:[]},
   onPreview:p=>{if(grid&&p)decorateCells(p.cells, true);updateStatus()}});
  if(art.url('bg'))grid.main.querySelector('pattern rect')?.setAttribute('fill','transparent');
  function mountHand(){return (ctx.tokens?.mount||((n,o)=>mountTokenEngine(n,o)))(hand,{definitions,resolveArt:id=>id.startsWith('qw-composite-')?art.get(Number(id.slice(13))):null,resolveAnchor:loc=>slots[Number(loc.zoneId.split('-')[1])],onIntent:e=>{if(e.kind==='activate')choose(Number(e.tokenId.slice(5)))}})}
  token=mountHand();
  drag=BoardDrag.mount(hand,{selector:'[data-token-id]',enabled:()=>human()&&!exchange,revision:()=>revision,anchor:'center',touchLift:32,
-  source:n=>({id:Number(n.dataset.tokenId.slice(5)),label:n.getAttribute('aria-label')}),
+  source:n=>({id:Number(n.dataset.tokenId.slice(5)),label:n.getAttribute('aria-label'),oldSel:selected,oldPreview:grid.placement.preview(),rev:revision}),
   begin:t=>{choose(t.id);return selected===t.id&&targets.length>0},
   presentation:()=>({scale:1.04,tilt:0}),
   ghostSize:()=>{const z=grid.camera.snapshot().scale*48;return {width:z,height:z}},
@@ -271,7 +271,7 @@ function mount(container,ctx){
   reveal:p=>{grid.camera.focus((p.x+.5)*48,(p.y+.5)*48);grid.zoomBy(1);grid.placement.move(p.x,p.y)},
   commit:(t,p)=>{grid.placement.move(p.x,p.y);return grid.placement.confirm()},
   autoPan:(t,p,dt)=>{const r=grid.main.getBoundingClientRect();if(p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom){const v=BoardDrag.edge(p,r);if(v.x||v.y){grid.camera.pan(-v.x*dt,-v.y*dt);grid.zoomBy(1);}}},
-  end:(t,res)=>{if(dead)return;if(!res.ok&&selected===t.id){selected=null;targets=[];targetKeys.clear();grid.placement.cancel();token.setSelection([]);}updateStatus()}
+  end:(t,res)=>{if(dead)return;if(!res.ok&&selected===t.id){selected=null;targets=[];targetKeys.clear();grid.placement.cancel();token.setSelection([]);if(t.rev===revision&&res.reason!=='stale'&&res.reason!=='destroy'&&t.oldSel!==null){choose(t.oldSel);if(t.oldPreview&&selected===t.oldSel)grid.placement.move(t.oldPreview.anchor.x,t.oldPreview.anchor.y);}}updateStatus()}
  });
  function renderHand(){
   const ids=s.hands[idx()]||[];

@@ -34,12 +34,13 @@ function bindGestures(el,camera,{onChange=()=>{},onTap=()=>{},onManual=()=>{},en
  const ab=new AbortController(),ps=new Map();let gesture=null;const listen=(t,n,f,o={})=>t.addEventListener(n,f,{...o,signal:ab.signal});
  const local=e=>{const r=el.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
  function pair(){const [a,b]=ps.values();return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};}
- listen(el,'pointerdown',e=>{if(e.button!==0||ps.size>=2||!enabled())return;onManual();const p=local(e);ps.set(e.pointerId,p);try{el.setPointerCapture(e.pointerId);}catch{}gesture=ps.size===1?{start:p,moved:false}:{moved:true};});
- listen(el,'pointermove',e=>{if(!ps.has(e.pointerId))return;const p=local(e),old=ps.get(e.pointerId);if(ps.size===2){const a=pair();ps.set(e.pointerId,p);const b=pair();camera.zoomAt(camera.snapshot().zoom*b.d/a.d,b.x,b.y,a.x,a.y);gesture.moved=true;}else{ps.set(e.pointerId,p);if(gesture.moved||Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>6){gesture.moved=true;camera.pan(p.x-old.x,p.y-old.y);}}onChange();});
- function end(e,cancel=false){if(!ps.has(e.pointerId))return;const p=local(e);ps.delete(e.pointerId);if(!ps.size){const tap=!cancel&&!gesture.moved;gesture=null;if(tap)onTap(p);}else gesture={start:[...ps.values()][0],moved:true};}
+ listen(el,'pointerdown',e=>{if(e.button!==0||ps.size>=2||!enabled()||(!ps.size&&e.isPrimary===false))return;onManual();const p=local(e);ps.set(e.pointerId,p);try{el.setPointerCapture(e.pointerId);}catch{}gesture=ps.size===1?{start:p,moved:false}:{moved:true};});
+ function cancelGesture(){const ids=[...ps.keys()];ps.clear();gesture=null;for(const id of ids)try{el.releasePointerCapture(id);}catch{}}
+ listen(el,'pointermove',e=>{if(!ps.has(e.pointerId))return;if(!enabled()){cancelGesture();return;}const p=local(e),old=ps.get(e.pointerId);if(ps.size===2){const a=pair();ps.set(e.pointerId,p);const b=pair();camera.zoomAt(camera.snapshot().zoom*b.d/a.d,b.x,b.y,a.x,a.y);gesture.moved=true;}else{ps.set(e.pointerId,p);if(gesture.moved||Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>6){gesture.moved=true;camera.pan(p.x-old.x,p.y-old.y);}}onChange();});
+ function end(e,cancel=false){if(!ps.has(e.pointerId))return;const p=local(e);ps.delete(e.pointerId);if(!ps.size){const tap=!cancel&&enabled()&&!gesture.moved;gesture=null;if(tap)onTap(p);}else gesture={start:[...ps.values()][0],moved:true};}
  listen(el,'pointerup',e=>end(e));listen(el,'pointercancel',e=>end(e,true));listen(el,'lostpointercapture',e=>end(e,true));
  listen(el,'wheel',e=>{if(!enabled())return;e.preventDefault();onManual();let p=local(e);camera.zoomAt(camera.snapshot().zoom*Math.exp(-e.deltaY*(e.deltaMode===1?.025:.0015)),p.x,p.y);onChange();},{passive:false});
- return {destroy(){ab.abort();for(const id of ps.keys())try{el.releasePointerCapture(id);}catch{}ps.clear();gesture=null;}};
+ return {cancel:cancelGesture,destroy(){ab.abort();cancelGesture();}};
 }
 function createPlacement({validate,commit,onChange=()=>{}}){if(typeof validate!=='function'||typeof commit!=='function')throw TypeError('Missing adapter');let p=null,busy=false;
  function preview(){if(!p)return null;const proposal={id:p.id,anchor:{...p.anchor},rotation:p.rotation,flip:p.flip,cells:tileAt(p.cells,p.anchor,p.rotation,p.flip)};const v=validate(proposal);return{...proposal,valid:v===true||v?.ok===true,reason:typeof v==='object'&&v?.reason||''};}
