@@ -105,3 +105,8 @@ For full archive regression follow .github/workflows/reset-regression.yml and re
 Run: node tests/network-engine.test.mjs (repository JS ESM runtime).
 Ten core scenarios: direction, parallel edges, occupancy and isolated crossing, directed cycle, undirected tree, port rules, serialization/cascade, custom filter/weight, copy isolation, invalid preflight.
 The same functions and cases passed 10/10 in a JS isolate before commit. Node runner, full archive CI and browser checks are not verified by that execution.
+
+## P1~P3 통합 검수 후보 (2026-12-06)
+- 대상: 쿼클, 라스베가스, 라비린스, 오하나미, 프로젝트 L, 참새작, 13클루, 플래시 포인트, 스프롤로폴리스, 민트 딜리버리, 보난자, 차가운 그녀가 눈을 뜨기 전에. 등록 후보 34종, 실제 배포 22종. 별도 후보 PR #193/#208/#214에서 통합, 기존 main 아트 및 카드 엔진 변경 보존. 기존 폐기된 SDK-CONNECTIVITY 문서를 재생성하지 않음.
+- 연결 공용 프로토콜, 좌석별 정보 격리, 대타·복귀, 등록 엔진 전수검사와 P1/P2/P3 실제 UI mount 검사 및 캐시 계약 확인 후 일괄 배포. 이전 실패: 참새작 랜덤 워크 완주, 민트 초기 선택 순서/랜덤 워크, 캐시 지문. 참새작 집중 퀵모드와 장기 전략 게임은 기존 AI 정책으로 자동 완주 검사하며 별도 모드별 단위검사 유지.
+- 상태: 통합 후보. 검사 성공 여부 및 배포 여부는 CI 결과로 확정. 물리 기기/외부망 인증은 별도.
