@@ -402,7 +402,7 @@ function mount(container,ctx){
   if(!host&&!s.over)ctx.autosave?.(JSON.parse(JSON.stringify(s)));return true;
  }
  if(host){offs.push(net.onMove((seat,m)=>remote(seat)&&remoteMoveOK(s,seat,m)&&play(m,false,true)),net.on('lost',()=>{if(!dead&&!s.over)startTurn()}),net.on('restored',()=>{if(!dead&&!s.over)startTurn()}));net.publish(s)}
- if(guest){offs.push(net.on('view',(v,r)=>{if(dead||lost||r<=lastRev)return;lastRev=r;waiting=false;s=guestState(v,me);startTurn()}),net.on('reject',()=>{waiting=false;startTurn()}),net.on('lost',()=>{lost=true;waiting=false;startTurn()}),net.on('end',()=>{if(!dead)startTurn()}),net.on('takeover',()=>{if(!dead)renderPlayers()}),net.on('restored',()=>{if(!dead)renderPlayers()}))}
+ if(guest){offs.push(net.on('view',(v,r)=>{if(dead||r<lastRev)return;lastRev=r;lost=!!net.lost;waiting=false;s=guestState(v,me);startTurn()}),net.on('reject',()=>{waiting=false;startTurn()}),net.on('lost',()=>{lost=true;waiting=false;startTurn()}),net.on('end',()=>{if(!dead)startTurn()}),net.on('takeover',()=>{if(!dead)renderPlayers()}),net.on('restored',()=>{if(!dead)renderPlayers()}))}
  startTurn();if(!net&&!s.over)ctx.autosave?.(JSON.parse(JSON.stringify(s)));
  art.ready.then(n=>{if(dead||!n)return;token.destroy();token=mountHand();renderBoardAndHand();}).catch(()=>{});
  return {destroy(){dead=true;offs.forEach(off=>off());window.removeEventListener('resize',sizeViewport);vv?.removeEventListener('resize',sizeViewport);clearTimeout(timer);clearTimeout(speechTimer);presentationJobs.forEach(clearTimeout);presentationJobs.clear();pendingFlights.clear();drag?.destroy();token?.destroy();grid?.destroy();fx?.cancel?.();root.remove()}};

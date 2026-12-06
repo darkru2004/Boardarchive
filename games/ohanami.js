@@ -174,7 +174,7 @@ export function mount(container,ctx){
   precommit();net.publish({...s,netReadySeats:[...choices.keys()]});
  }else if(guest){
   review=s.last?.settlement??null;
-  offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;const changed=rev>lastRev;lastRev=rev;lost=!!net.lost;waiting=!!v.submitted;dragMaster.cancel();s=v;if(changed){selected=[];dest=[];phase='pick';review=s.last?.settlement??null;helpOpen=false;busy=false;}render()}),net.on('reject',()=>{waiting=false;selected=[];dest=[];phase='pick';render()}),net.on('lost',()=>{lost=true;dragMaster.cancel();render()}),net.on('end',()=>{finishNetwork()}),net.on('takeover',()=>render()),net.on('restored',()=>render()));
+  offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;const changed=rev>lastRev;lastRev=rev;lost=!!net.lost;waiting=!!v.submitted;dragMaster.cancel();s=v;if(changed){selected=[];dest=[];phase='pick';review=s.last?.settlement??null;helpOpen=false;busy=false;}render()}),net.on('reject',()=>{waiting=!!net.view?.submitted;selected=[];dest=[];phase='pick';render()}),net.on('lost',()=>{lost=true;dragMaster.cancel();render()}),net.on('end',()=>{finishNetwork()}),net.on('takeover',()=>render()),net.on('restored',()=>render()));
  }else precommit();
  fit();render();return {destroy(){dead=true;offs.forEach(off=>off());dragMaster.destroy();observer?.disconnect();clearCards();renderer.dispose();owned.forEach(u=>URL.revokeObjectURL(u));cache.clear();window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit);root.remove();}};
 }

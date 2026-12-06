@@ -20,3 +20,5 @@
 - P1 candidate expanded: Labyrinth masks other treasure objectives; Las Vegas masks wallet contents and the private bank/deck. Guest actions are seat-validated; setup and review are host-controlled. Rule/AI engines unchanged. Registration is candidate-only until gates pass.
 
 - P1 implementation candidate: Ohanami collects a host-private per-seat draft batch and applies the existing engine in seat order; Project L sends masked deck counts and public puzzle/worktable projections, keeping mutation on the host. All five titles now have candidate registrations; not yet deployed or certified.
+
+- P1 native checks now cover 2–4 humans, recipient privacy, supported Vegas variants, and selected setup modes. Dedicated mounted host/guest smoke is wired in SDK connectivity; candidate results must be read from CI. Deployment deliberately deferred until all P1 games are ready, per user instruction.
