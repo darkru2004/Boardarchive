@@ -42,6 +42,34 @@ try:
    assert page.evaluate('window.cardLab.kit.stats().fx.active')==0
    assert not errors,errors
    print(w,h,'CARD LAB passed');page.close()
+  # Normal-motion coverage: real card visuals, no leaked identity, no stale ghosts.
+  page=br.new_page(viewport={'width':390,'height':844},reduced_motion='no-preference');errors=[]
+  page.on('pageerror',lambda e:errors.append(str(e)))
+  page.goto(f'http://127.0.0.1:{PORT}/card-lab/')
+  page.wait_for_function('window.cardLab && window.cardLab.revision===1')
+  def ghost_after(action):
+   return page.evaluate("""action=>{
+    document.getElementById(action).click();
+    const g=document.querySelector('.ba-card-fx-ghost');
+    return {active:window.cardLab.kit.stats().fx.active,face:g?.querySelector('.ba-card')?.dataset.face,identity:g?.querySelector('[data-card-id]')?.dataset.cardId??null};
+   }""",action)
+  assert ghost_after('draw')=={'active':1,'face':'back','identity':None}
+  page.evaluate("document.getElementById('cancel').click()")
+  assert page.locator('.ba-card-fx-ghost').count()==0
+  assert page.evaluate('window.cardLab.kit.stats().fx.active')==0
+  page.locator('#hand button.ba-card-hand-item').first.click(force=True)
+  assert ghost_after('play')=={'active':1,'face':'front','identity':None}
+  page.wait_for_function('window.cardLab.kit.stats().fx.active===0')
+  assert page.locator('.ba-card-fx-ghost').count()==0
+  assert ghost_after('shuffle')=={'active':1,'face':'back','identity':None}
+  page.evaluate("document.getElementById('sync').click()")
+  assert page.evaluate('window.cardLab.kit.stats().fx.active')==0
+  assert page.locator('.ba-card-fx-ghost').count()==0
+  page.uncheck('#motion')
+  assert ghost_after('draw')['active']==0
+  assert not errors,errors
+  print('CARD V2 normal-motion privacy, completion, cancellation and OFF passed')
+  page.close()
   br.close()
 finally:
  srv.terminate();srv.wait(timeout=5)

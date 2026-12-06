@@ -217,6 +217,14 @@ def main():
                             assert x.bounding_box()["height"]>=70, "market piece shrank"
                         assert page.locator(".pw-me .pw-cell").count()==81
                         assert page.locator(".pw-market .pw-track .pw-step").count()==54
+                        page.get_by_role("button",name="기록·규칙").click()
+                        dialog=page.get_by_role("dialog",name="게임 기록 및 규칙")
+                        assert dialog.is_visible() and dialog.get_by_text("게임 기록",exact=True).is_visible()
+                        dialog.get_by_text("규칙 요약",exact=True).click()
+                        assert dialog.get_by_text("시간이 뒤인 사람이 행동",exact=False).is_visible()
+                        dialog.get_by_role("button",name="닫기",exact=True).click()
+                        assert not dialog.is_visible()
+                        page.evaluate("window.scrollTo(0,0)")
                     if gid=="mint-delivery":
                         f=page.frame_locator('iframe[title="민트 딜리버리"]')
                         row["iframe"]=f.locator("html").evaluate("(e)=>({width:e.clientWidth,height:e.clientHeight,scrollX:e.scrollWidth-e.clientWidth,scrollY:e.scrollHeight-e.clientHeight})")
