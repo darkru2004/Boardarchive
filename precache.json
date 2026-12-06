@@ -1,5 +1,5 @@
 {
- "build": "3badc7c4cb",
+ "build": "0d4d83e76b",
  "at": "2026-12-06 07:19",
  "files": [
   "./",
@@ -15,7 +15,6 @@
   "core/achievements-v2.js",
   "core/aptitude.js",
   "core/archive-catalog.js",
-  "core/art-residency.js",
   "core/assets.js",
   "core/backup.js",
   "core/bgm.js",
@@ -264,6 +263,7 @@
   "src/theme-host.css",
   "src/theme-host.js",
   "src/theme-master-bridge.js",
+  "src/theme-master-panel.js",
   "src/theme-media-adapter.js",
   "src/theme-v3-flip7-host.js",
   "src/theme-v3-renderers.css",

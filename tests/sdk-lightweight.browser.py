@@ -60,8 +60,27 @@ try:
   # Settings and backups must still expose cold installed slots.
   result=page.evaluate("""async()=>{const a=__ba,{exportBackup}=await import('/core/backup.js');const b=await exportBackup(a.storage);return {uno:typeof b.data.portraits['art:uno:fixture:01'].dataUrl==='string',other:typeof b.data.portraits['art:splendor:fixture:01'].dataUrl==='string'}}""")
   assert result=={'uno':True,'other':True},result
+  # Stress the key-only index with 1,000 slots across 100 synthetic games.
+  stress=page.evaluate("""async()=>{
+    const a=__ba,{releaseGameArt}=await import('/core/art-residency.js');
+    const dataUrl=(await a.storage.get('portraits','art:uno:fixture:01')).dataUrl;
+    const ids=Array.from({length:100},(_,i)=>'stress-'+i);
+    await Promise.all(ids.flatMap(id=>Array.from({length:10},(_,j)=>a.storage.put('portraits','art:'+id+':cards:'+String(j+1).padStart(2,'0'),{dataUrl}))));
+    const countBefore=__light.artReads.length;await a.loadPortraits();
+    const boot=a.artResidency();if(boot.resident!==0||boot.installed!==1002||__light.artReads.length!==countBefore)throw Error('cold index failure');
+    let peak=0;
+    for(let i=0;i<50;i++){
+      if(!await a.loadGameArt(ids[i]))throw Error('load cancelled');
+      const x=a.artResidency();peak=Math.max(peak,x.resident);
+      if(x.resident!==10)throw Error('scope leakage');
+      releaseGameArt(a);if(a.artResidency().resident!==0)throw Error('release failed');
+    }
+    return {installed:boot.installed,cycles:50,peak,resident:a.artResidency().resident};
+  }""")
+  assert stress=={'installed':1002,'cycles':50,'peak':10,'resident':0},stress
   assert not errors,errors
   print('LIGHTWEIGHT_PHASE2 '+json.dumps(report))
+  print('LIGHTWEIGHT_STRESS '+json.dumps(stress))
   browser.close()
 finally:
  server.terminate();server.wait(timeout=10)

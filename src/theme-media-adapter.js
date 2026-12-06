@@ -63,7 +63,7 @@ export function createThemeMediaAdapter({design,app={},presentationAdapter,pool=
  computed=node=>node.ownerDocument?.defaultView?.getComputedStyle(node)}={}){
  if(presentationAdapter&&presentationAdapter.design!==design)throw Error('Design mismatch');
  const backgrounds=new Map(),characters=new Map(),claimed=new Set();let dead=false;
- function attachBackground(node,{group='bg',slot=1,existingArt=null,preserveExisting=true}={}){
+ function attachBackground(node,{group='bg',slot=1,existingArt=null,preserveExisting=true,finish=null}={}){
   const p=profileFor(design,'background');
   if(dead||!p)return noOp(dead?'disposed':modeFor(design,'background'));
   if(!node?.style)throw Error('Explicit background layer required');
@@ -76,7 +76,7 @@ export function createThemeMediaAdapter({design,app={},presentationAdapter,pool=
   const state={mode:'procedural',ready:null,dispose(){if(disposed)return;disposed=true;lease?.release();lease=null;journal.restore();backgrounds.delete(node)}};
   backgrounds.set(node,state);
   journal.set('background-color',p.palette.bg);
-  journal.set('background-image','linear-gradient(145deg,'+p.palette.surface+','+p.palette.bg+')');
+  journal.set('background-image',finish?.themeId===p.id&&typeof finish.image==='string'?finish.image:'linear-gradient(145deg,'+p.palette.surface+','+p.palette.bg+')');
   const key=safeGroup(group)&&Number.isInteger(slot)&&slot>=1&&slot<=999?artKey(design.gameId,group,slot):null;
   const user=key?app.portraits?.get?.(key):null;
   const sources=[user,existingArt].filter((v,i,a)=>(dataImage(v)||localImage(v))&&a.indexOf(v)===i);

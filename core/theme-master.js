@@ -63,3 +63,22 @@ export function numberArtPolicy({role,temporary=false,effect=false}={}){
  if(['card-face','card-cost','card-score','component-art','banknote','tile'].includes(role))return 'game-art';
  return role==='delta'&&temporary===true&&effect===true?'fx-atlas-eligible':'font';
 }
+
+// Common reusable code-rendered table finishes. No geometry or game art.
+const FINISH_TEXTURES=Object.freeze({
+ wood:'repeating-linear-gradient(103deg,#ffffff06 0 1px,transparent 1px 8px)',
+ felt:'repeating-linear-gradient(45deg,#ffffff05 0 1px,transparent 1px 4px)',
+ print:'repeating-linear-gradient(0deg,#0000000a 0 1px,transparent 1px 4px)',
+ matte:'radial-gradient(ellipse at 45% 30%,#ffffff08,transparent 75%)',
+ leather:'radial-gradient(ellipse at 30% 20%,#ffffff07,transparent 65%)',
+ flat:'linear-gradient(135deg,#ffffff04,transparent)',
+ metal:'repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 5px)',
+ crystal:'linear-gradient(135deg,#ffffff09,transparent 60%)',
+ linen:'repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 5px)',
+ paper:'radial-gradient(ellipse at center,#ffffff09,transparent 80%)'
+});
+export function commonBackground(themeId){
+ if(!own(PROFILES,themeId))return null;
+ const p=PROFILES[themeId],material=p.background.material;
+ return freeze({themeId,material,color:p.palette.bg,image:FINISH_TEXTURES[material]+', linear-gradient(145deg,'+p.palette.surface+','+p.palette.bg+')'});
+}

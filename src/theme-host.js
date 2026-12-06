@@ -8,7 +8,9 @@ import {fontThemeFor} from './fontkit.js';
 import {loadPrefs,fontCandidates} from '../core/fonts.js';
 import {h} from './ui.js';
 import {presentationCard} from './options.js';
-import {prepareMasterTrial,MASTER_TRIAL_GAMES} from './theme-master-bridge.js';
+import {prepareMasterTrial} from './theme-master-bridge.js';
+import {masterSettingsCard} from './theme-master-panel.js';
+import {commonBackground} from '../core/theme-master.js';
 
 export const PILOT_KEY='ba_theme_v2_pilot';
 const cssURL=new URL('./theme-host.css',import.meta.url).href;
@@ -136,7 +138,7 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
    if(dead||!root.isConnected)return;
    // Never replace game art or an existing background. Only add paint behind unpainted game root.
    const hasArt=[...(app.portraits?.keys?.()||[])].some(k=>typeof k==='string'&&k.startsWith('art:'+entry.id+':')&&/:(?:bg|table|background)(?:-[a-z0-9]+)?:\d+$/.test(k));
-   if(!hasArt&&!root.getAttribute('data-skins')?.split(' ').includes('screen'))media.attachBackground(root,{preserveExisting:true});
+   if(!hasArt&&!root.getAttribute('data-skins')?.split(' ').includes('screen'))media.attachBackground(root,{preserveExisting:true,finish:master?commonBackground(master.context.components.background.themeId):null});
    adapter.refresh();
   }};
   ctx.themePilot=handle;return handle;
@@ -161,5 +163,5 @@ export function themePilotCard(app,plainName=name=>name){
  const enable=h('button',{type:'button',class:'btn small go',id:'themeV2PilotEnable',disabled:!ids.length,onclick:()=>{try{writePilot({version:1,gameId:game.value,themeId:theme.value});refresh()}catch(e){status.textContent=e.message}}},'선택 게임 시험 적용');
  const off=h('button',{type:'button',class:'btn small',id:'themeV2PilotOff',onclick:()=>{try{writePilot(null);refresh()}catch(e){status.textContent=e.message}}},'OFF · 기존 디자인');
  refresh();
- return h('div',{class:'paper',id:'themeV2PilotCard'},h('h3',{},'통합 테마 엔진'),h('p',{class:'muted'},'테마가 UI·숫자의 표현을 관리합니다. 기본 AUTO이며 기존 명시 선택과 OFF는 보존합니다. 미이식 게임은 기존 호환 경로를 사용합니다.'),h('div',{class:'row wrap'},game,theme,enable,auto,off),status,preview,presentationCard(app,plainName,{onChange:refresh}),h('a',{href:'theme-lab-v2/lab.html',target:'_blank',rel:'noopener',class:'btn small'},'THEME LAB 2.0'),h('div',{class:'paper',id:'themeV4Trial'},h('h3',{},'THEME MASTER V4 · CLASSIC 시험'),h('p',{class:'muted'},'시험 대상 '+MASTER_TRIAL_GAMES.length+'종. 기존 저장 설정은 바뀌지 않으며 명시 OFF는 존중합니다.'),h('a',{class:'btn small go',href:'?themeV4=classic'},'CLASSIC 시험 실행'),h('a',{class:'btn small',href:'?themeV4=auto'},'자동 테마 시험'),h('a',{class:'btn small',href:'?'},'기존 운영 디자인')));
+ return h('div',{class:'paper',id:'themeV2PilotCard'},h('h3',{},'통합 테마 엔진'),h('p',{class:'muted'},'테마가 UI·숫자의 표현을 관리합니다. 기본 AUTO이며 기존 명시 선택과 OFF는 보존합니다. 미이식 게임은 기존 호환 경로를 사용합니다.'),h('div',{class:'row wrap'},game,theme,enable,auto,off),status,preview,presentationCard(app,plainName,{onChange:refresh}),h('a',{href:'theme-lab-v2/lab.html',target:'_blank',rel:'noopener',class:'btn small'},'THEME LAB 2.0'),masterSettingsCard(app));
 }

@@ -71,3 +71,16 @@ test('trial is explicit, reads only, honors OFF and does not affect other titles
  root.ownerDocument.defaultView.location.search='';
  assert.equal(await prepareMasterTrial({app,entry:{id:'skyjo'},root}),null);
 });
+
+import {commonBackground} from '../core/theme-master.js';
+import {THEME_IDS} from '../core/theme-spec.js';
+test('all ten reusable table finishes are defined; no external image or game geometry',()=>{
+ for(const id of THEME_IDS){const p=commonBackground(id);assert.equal(p.themeId,id);assert.ok(p.image.includes('gradient('));assert.ok(!p.image.includes('url('));assert.ok(!p.image.includes('undefined'));assert.equal(Object.isFrozen(p),true);}
+ assert.equal(commonBackground('unknown'),null);
+});
+test('saved trial uses selected theme without changing old settings',async()=>{
+ const settings={v4:chooseMasterTheme(defaultMasterPrefs(),{scope:'skyjo',value:'nature'})};
+ const root={ownerDocument:{defaultView:{location:{search:'?themeV4=saved'},localStorage:{getItem:()=>null}}}};
+ const app={games:registry,storage:{get:async(_,key)=>key==='themeMasterV4Prefs'?settings.v4:undefined,put:async()=>{throw Error('must not write')}},uiKitPrefs:{default:'auto',games:{}}};
+ assert.equal((await prepareMasterTrial({app,entry:{id:'skyjo'},root})).context.themeId,'nature');
+});
