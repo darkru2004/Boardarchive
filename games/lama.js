@@ -98,15 +98,16 @@ async function present(m,i,old,from){
  let plate=q(`[data-seat="${i}"]`)||q('.lm-mybar');
  try{
  if(m.type==='play')await fx.play('play',{from,to:q('.lm-top'),node:card(m.v),power:1});
- else if(m.type==='draw')await fx.play('draw',{from:fx.rect(q('.lm-deck')),to:plate||q('.lm-table'),node:back()});
- else if(m.type==='quit')await fx.play('discard',{from,to:plate||q('.lm-table')});
+ else if(m.type==='draw'){const dest=i===H?q('.lm-hand')?.lastElementChild:plate?.querySelector('.lm-mini .lm-back:last-of-type');await fx.play('draw',{from:fx.rect(q('.lm-deck')),to:dest||plate||q('.lm-table'),node:back(),flip:false,power:1});}
+ else if(m.type==='quit')await fx.play('block',{to:plate||q('.lm-table'),text:'포기 · 점수 확정',color:'#b9b6a5'});
  else await fx.play('deal',{from:q('.lm-deck'),els:[...root.querySelectorAll('.lm-hand .lm-card')]});
  }catch{}
  if(dead)return;
  if(s.settlement){
  log(`라운드 ${s.round} 정산`);
  try{await fx.play('roundEnd',{text:`ROUND ${s.round} 종료`});let w=s.settlement.winner;
- if(w>=0&&s.points[w]<old[w])await fx.play('gain',{el:q('.lm-settle'),amount:old[w]-s.points[w],text:`${nm(w)} 칩 반환`});
+ for(const [seat,n] of s.settlement.delta.entries()){if(!n)continue;const el=q('.lm-settle')?.querySelectorAll('.lm-line')[seat];if(!el)continue;const popup=ctx.numberMotion?.popup?.(el,n,{art:true,size:seat===H?38:28});if(!popup)fx.float(el,(n>0?'+':'')+n,{color:n<0?'#bdeba5':'#ff8a7a',size:26});await fx.play(n<0?'gain':'loss',{el,power:1});}
+ if(w>=0&&s.points[w]<old[w])fx.float(q('.lm-settle'),`${nm(w)} 칩 반환`,{color:'#bdeba5',size:20});
  if(s.phase==='end')await fx.play(result(s).ranking.some(x=>x.seat===H&&x.rank===1)?'win':'lose',{el:q('.lm-settle'),text:'게임 종료'});
  }catch{}
  }
