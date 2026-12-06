@@ -31,6 +31,8 @@ export function mount(container,ctx){
  function card(c,{qty=0,cost=null,selected=false,onClick,small=false}={}){
   const b=button('',onClick,false,'mk-card mk-'+c.color+(selected?' mk-hit':'')+(small?' mk-small':''));b.dataset.card=c.id;b.setAttribute('aria-label',c.name+(qty?' '+qty+'장':'')+(cost!==null&&Number.isFinite(cost)?' 비용 '+cost:''));
   const top=el('div','mk-card-top',c.row===2?'★':c.rolls.join('·'));
+  const symbolSlot=['grain','fruit','flower','gear','bread','cup','major','combo'].indexOf(c.icon)+1,symbol= symbolSlot?art('symbol',symbolSlot):null;
+  if(symbol){const im=el('img');im.alt=c.icon;im.src=symbol;im.style.cssText='position:absolute;right:0;top:0;width:12px;height:12px;object-fit:contain';im.onerror=()=>im.remove();top.append(im)}
   const pic=el('div','mk-card-pic');const src=art('building',c.slot);if(src){const im=el('img');im.src=src;im.alt='';im.onerror=()=>{pic.replaceChildren(el('span','',icons[c.id]||'▣'))};pic.append(im)}else pic.append(el('span','',icons[c.id]||'▣'));
   const frameSlot=c.row===2?(c.promo?8:c.scope==='all'?5:c.scope==='owner'?7:6):({blue:1,green:2,red:3,purple:4}[c.color]);const frame=art('frame',frameSlot);if(frame){const img=el('img','mk-frame');img.src=frame;img.alt='';img.onerror=()=>img.remove();b.append(img)}
   b.append(top,pic,el('b','mk-card-name',c.name));const bottom=el('div','mk-card-bottom');if(cost!==null)bottom.append(el('span','',Number.isFinite(cost)?'● '+cost:'잠금'));if(qty)bottom.append(el('span','mk-qty','×'+qty));if(!qty&&cost===null)bottom.append(el('span','','★'));b.append(bottom);return b;
@@ -51,7 +53,7 @@ export function mount(container,ctx){
    if(dead||!s)return;fit();const actor=s.seat,p=s.players[me<0?actor:me];
    head.replaceChildren(el('strong','',s.phase==='setup'?'초기 건설 '+(Math.floor(s.setupTurns/s.players.length)+1)+'/3':'턴 '+s.turn+' · '+(s.promo?'프로모':'기본')),...(host||guest?[]:[button(paused?'재개':'Ⅱ',()=>{paused=!paused;clearTimeout(timer);timer=null;draw();schedule()})]),button('기록',history));
    seats.replaceChildren();for(const q of s.players.filter(q=>q.seat!==me)){const b=button('',()=>cityPanel(q.seat),false,'mk-seat'+(actor===q.seat?' mk-current':''));b.dataset.seat=q.seat;const a=ctx.avatar?.(q.seat,25);if(a?.nodeType===1)b.append(a);b.append(el('span','mk-seat-name',name(q.seat)),el('b','','● '+q.coins),el('span','mk-stars','★'.repeat(q.landmarks.length)+'☆'.repeat(Math.max(0,3-q.landmarks.length))));seats.append(b)}
-   market.replaceChildren();for(let r=0;r<3;r++){const wrap=el('div','mk-market-row'),label=el('div','mk-row-label');label.append(el('b','',rowLabels[r]),el('span','','덱 '+(s.deckCounts??s.decks?.map(d=>d.length)??[0,0,0])[r]));const grid=el('div','mk-grid');const ids=Object.keys(s.market[r]).sort((a,b)=>E.C[a].slot-E.C[b].slot);for(const id of ids){const c=E.C[id],cost=E.price(s,id,me<0?actor:me);grid.append(card(c,{qty:s.market[r][id],cost,onClick:()=>details(c,s.market[r][id],true)}))}for(let j=ids.length;j<5;j++)grid.append(el('div','mk-empty','—'));wrap.append(label,grid);market.append(wrap)}
+   market.replaceChildren();for(let r=0;r<3;r++){const wrap=el('div','mk-market-row'),label=el('div','mk-row-label');const deckLabel=el('span','','덱 '+(s.deckCounts??s.decks?.map(d=>d.length)??[0,0,0])[r]);const back=art('back',r+1);if(back){const im=el('img');im.src=back;im.alt='';im.style.cssText='height:12px;width:9px;object-fit:cover;vertical-align:middle;margin-right:3px';im.onerror=()=>im.remove();deckLabel.prepend(im)}label.append(el('b','',rowLabels[r]),deckLabel);const grid=el('div','mk-grid');const ids=Object.keys(s.market[r]).sort((a,b)=>E.C[a].slot-E.C[b].slot);for(const id of ids){const c=E.C[id],cost=E.price(s,id,me<0?actor:me);grid.append(card(c,{qty:s.market[r][id],cost,onClick:()=>details(c,s.market[r][id],true)}))}for(let j=ids.length;j<5;j++)grid.append(el('div','mk-empty','—'));wrap.append(label,grid);market.append(wrap)}
    const phase={setup:'시설 하나 건설 또는 패스',roll:'주사위 개수 선택',build:'시설 또는 랜드마크 하나 건설',swap:'비즈니스 센터 교환 선택', 'move-company':'오른쪽 상대에게 시설 양도',over:'게임 종료'}[s.phase];
    status.replaceChildren(el('strong','',E.isOver(s)?name(s.winner)+' 승리':name(actor)+' 차례 · '+phase));
    if(s.last.length){const incomes=s.last.filter(e=>e.kind==='coins'&&e.to===p.seat).reduce((a,e)=>a+e.amount,0);if(incomes)status.append(el('span','mk-income','+ '+incomes+' 코인'))}
@@ -91,7 +93,7 @@ export function mount(container,ctx){
   const d=E.C[v?.id];if(!d)return null;const node=el('div','','');node.style.cssText='width:100%;height:100%;display:grid;grid-template-rows:auto 1fr auto;place-items:center;padding:4px;border:1px solid #fff9;border-radius:5px;background:'+({red:'#dc9b92',green:'#9ac281',blue:'#a0c6e4',purple:'#bda3d9',landmark:'#ddb06b'}[d.color])+';color:#29221b;font:700 11px system-ui;text-align:center';
   const pic=art('building',d.slot);node.append(el('b','',d.row===2?'★':d.rolls.join('·')));if(pic){const im=el('img');im.src=pic;im.alt='';im.style.cssText='width:100%;height:100%;object-fit:contain;min-height:0';node.append(im)}else{const glyph=el('span','',icons[d.id]||'▣');glyph.style.fontSize='24px';node.append(glyph)}node.append(el('b','',d.name));return {element:node,aspect:5/7,dispose(){node.remove()}}
  }});
- const coinFX=createTokenEffects(root,{fx:ctx.fx,resolveDefinition:()=>({type:'coin',artKey:'coin',fallback:{color:'#d9b14d',glyph:'●'}}),resolveArt:()=>art('coin',1)});
+ const coinFX=createTokenEffects(root,{fx:ctx.fx,resolveDefinition:type=>({type,artKey:type,fallback:{color:'#d9b14d',glyph:type==='coin10'?'10':type==='coin5'?'5':'●'}}),resolveArt:id=>art('coin',id==='coin10'?3:id==='coin5'?2:1)});
  function measureEvents(events){
   return events.map((e,k)=>({e,k,from:rect(e.kind==='buy'?marketAnchor(e.id):e.kind==='transfer'?cardAnchor(e.from,e.id):coinAnchor(e.from)),coinFrom:rect(coinAnchor(e.from))}))
  }
@@ -100,7 +102,7 @@ export function mount(container,ctx){
   const moves=[],coins=[],before=new Map(),after=new Map();
   for(const {e,k,from,coinFrom} of plans){
    if(e.kind==='buy'||e.kind==='transfer'){moves.push({id:e.id,type:'transfer',fromZone:e.kind==='buy'?'market':String(e.from),toZone:String(e.to),from,visual:{id:e.id},eventId:'mk:'+s.serial+':'+k});}
-   if(e.kind==='coins'||e.kind==='buy'){const a=e.kind==='buy'?e.from:e.from,b=e.kind==='buy'?null:e.to,fromId='f'+k,toId='t'+k,n=Math.abs(e.amount||0);if(!n)continue;const rr=e.kind==='buy'?rect(coinAnchor(a)):coinFrom,tt=rect(coinAnchor(b));if(!rr||!tt)continue;before.set(fromId,rr);after.set(toId,tt);coins.push({kind:'move',type:'coin',fromId,toId,quantity:n,samples:Math.min(3,n)});}
+   if(e.kind==='coins'||e.kind==='buy'){const a=e.kind==='buy'?e.from:e.from,b=e.kind==='buy'?null:e.to,fromId='f'+k,toId='t'+k,n=Math.abs(e.amount||0);if(!n)continue;const rr=e.kind==='buy'?rect(coinAnchor(a)):coinFrom,tt=rect(coinAnchor(b));if(!rr||!tt)continue;before.set(fromId,rr);after.set(toId,tt);coins.push({kind:'move',type:n>=10?'coin10':n>=5?'coin5':'coin1',fromId,toId,quantity:n,samples:Math.min(3,n)});}
   }
   cardFX.play(moves);coinFX.play(coins,before,after,{quality:'normal'});
   if(coins.length)try{fx?.sfx?.('chip')}catch{}
