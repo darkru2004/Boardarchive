@@ -3,7 +3,7 @@
 2026-12-06: 초기 main 109개 → 1·2차 67개 → 통합 28개. 아래 링크는 실제 트리의 최신 보존 원문 또는 이전 기준 원문이다. 과거 버전·검수 상태·구형 지침을 현행 계약으로 적용하지 않는다. [현행 인덱스](INDEX.md).
 
 - [docs/ACHIEVEMENTS-V2.md](https://github.com/darkru2004/Boardarchive/blob/6b74d2f0415636a6aebc781757e09473f452f342/docs/ACHIEVEMENTS-V2.md)
-- [docs/ART-COMMANDS.md](https://github.com/darkru2004/Boardarchive/blob/6b74d2f0415636a6aebc781757e09473f452f342/docs/ART-COMMANDS.md)
+- [docs/ART-COMMANDS.md](https://github.com/darkru2004/Boardarchive/blob/853d86d2fcd78969b92b327d353aacc28f7a5ec8/docs/ART-COMMANDS.md)
 - [docs/CANT-STOP-ART.md](https://github.com/darkru2004/Boardarchive/blob/6b74d2f0415636a6aebc781757e09473f452f342/docs/CANT-STOP-ART.md)
 - [docs/CARD-ENGINE-STAGE03.md](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE03.md)
 - [docs/CARD-ENGINE-STAGE04.md](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE04.md)
