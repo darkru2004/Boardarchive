@@ -21,6 +21,15 @@ with sync_playwright() as p:
             if gid=='duel-middle-earth':assert page.locator('.duel-map .bm-main').count()==1
             else:assert page.locator('.duel-military-cell').count()==19
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
+            if gid=='7-wonders-duel' and w<701:
+                geometry=page.evaluate("""()=>{
+                    const r=document.querySelector('.g-7-wonders-duel').getBoundingClientRect(),d=document.querySelector('.duel-draft').getBoundingClientRect();
+                    const cards=[...document.querySelectorAll('.duel-card')].map(n=>n.getBoundingClientRect());
+                    return {height:r.height,viewport:innerHeight,scroll:document.documentElement.scrollHeight,
+                      contained:cards.every(c=>c.left>=d.left-1&&c.right<=d.right+1&&c.top>=d.top-1&&c.bottom<=d.bottom+1),
+                      ratio:cards.every(c=>Math.abs(c.width/c.height-5/7)<.03)};
+                }""")
+                assert geometry['height']>=h-25 and geometry['scroll']<=h+2 and geometry['contained'] and geometry['ratio'],geometry
             assert page.locator('.duel-card[data-face=back] .ba-card[data-face=back]').count()>0
             page.locator('.duel-card:enabled').first.click()
             page.get_by_role('button',name='확대',exact=True).click()
