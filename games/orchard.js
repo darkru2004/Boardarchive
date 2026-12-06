@@ -1,3 +1,4 @@
+import {indexedArt} from '../core/art-slot.js';
 import {BoardDrag} from '../src/board-drag.js';
 import {boardDieSvg} from '../src/dice-presenter.js';
 // Boardarchive module. Generated from shared Harvest engine.
@@ -51,7 +52,7 @@ export function mount(container,ctx){
  for(const [id,role] of Object.entries({progress:'counter-resource',score:'counter-score',new:'button-secondary',finish:'button-primary',standard:'button-secondary',challenge:'button-secondary',rotate:'button-secondary',hint:'button-secondary',undo:'button-danger'})){shadow.getElementById(id).dataset.uiRole=role;}
  const disposeSharedUi=ctx.ui?.attachShadowScope?.(shadow,scopeRoot)||(()=>{});
  const fx=ctx.fx?.scope?.(host);let sent=false,dead=false;const effect=(kind,opts)=>{if(!dead)try{Promise.resolve(fx?.play?.(kind,opts)).catch(()=>{})}catch{}};
- function asset(group,i){if(i<0)return null;let url=ctx.art?.(group)?.[i];return typeof url==='string'&&/^(data:image\/|blob:|https?:)/.test(url)?url.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'):null}
+ function asset(group,i){if(i<0)return null;let url=indexedArt(ctx,group,group==='tile'?TILE_TYPES.length:group==='token'?TOKEN_TYPES.length:1)[i];return typeof url==='string'&&/^(data:image\/|blob:|https?:)/.test(url)?url.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'):null}
  function artTile(t,r){let i=TILE_TYPES.indexOf(t),angle=r*90;if(i<0&&t.length===2){i=TILE_TYPES.indexOf([...t].reverse().join(''));angle+=180}let url=asset('tile',i);return url?{url,angle}:null}
  const bg=asset('bg',0);if(bg)shadow.getElementById('board').style.backgroundImage=`url("${bg}")`;
 const g='orchard', data={"cards":[{"id":1,"cells":["P","A","A","P","Y","Y"]},{"id":2,"cells":["A","P","A","P","Y","Y"]},{"id":3,"cells":["P","A","Y","Y","A","P"]},{"id":4,"cells":["A","P","Y","Y","A","P"]},{"id":5,"cells":["A","Y","P","P","Y","A"]},{"id":6,"cells":["Y","A","P","P","Y","A"]},{"id":7,"cells":["Y","A","Y","P","A","P"]},{"id":8,"cells":["Y","A","P","Y","A","P"]},{"id":9,"cells":["P","Y","P","A","Y","A"]},{"id":10,"cells":["P","Y","A","P","Y","A"]},{"id":11,"cells":["P","P","A","Y","Y","A"]},{"id":12,"cells":["P","P","A","Y","A","Y"]},{"id":13,"cells":["A","P","A","Y","P","Y"]},{"id":14,"cells":["A","P","Y","A","P","Y"]},{"id":15,"cells":["Y","P","A","A","P","Y"]},{"id":16,"cells":["P","Y","A","A","P","Y"]},{"id":17,"cells":["A","A","Y","P","P","Y"]},{"id":18,"cells":["A","A","Y","P","Y","P"]}],"recipes":[]}, H=Harvest, cards=Object.fromEntries(data.cards.map(c=>[c.id,c]));

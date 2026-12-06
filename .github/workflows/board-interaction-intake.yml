@@ -34,12 +34,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: SDK native and multiplayer parity
-        run: node --experimental-default-type=module --test tests/board-interaction.test.mjs tests/the-game.net.test.mjs tests/ticket-to-ride.net.test.mjs tests/embalming-girl-dialogue-mount.test.mjs tests/sealed.test.mjs
       - name: Build exact manifest
         run: |
           node tools/build.mjs
           node -e 'console.log("BOARD_MANIFEST:"+JSON.stringify(JSON.parse(require("fs").readFileSync("precache.json","utf8"))))'
+      - name: SDK native and multiplayer parity
+        run: node --experimental-default-type=module --test tests/board-interaction.test.mjs tests/the-game.net.test.mjs tests/ticket-to-ride.net.test.mjs tests/embalming-girl-dialogue-mount.test.mjs tests/sealed.test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: interaction-precache

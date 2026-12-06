@@ -1,3 +1,4 @@
+import {indexedArt} from '../core/art-slot.js';
 import {BoardDrag} from '../src/board-drag.js';
 // 마키 (Maquis) — 1인용 일꾼 놓기 게임 (원작: Jake Staines, 2013 Solitaire Game Design Contest PnP v1.1)
 // 디지털 이식: 규칙은 원문 v1.1 기준. 원작 그림은 코드에 넣지 않고(공개 저장소), 사용자가 올린 그림이 없으면 SVG/CSS 기본 도형으로 그린다.
@@ -732,7 +733,13 @@ function mountMQ(self, container, ctx) {
   root.append(styleEl, view); container.appendChild(root);
   const fx = ctx.fx ? ctx.fx.scope(root) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'rect' || k === 'union' ? () => null : () => Promise.resolve()) });
   const rng = ctx.rng;
-  const ART = {}; for (const g of ART_GROUPS) { try { ART[g] = ctx.art ? (ctx.art(g) || []) : []; } catch (e) { ART[g] = []; } }
+  const artSizes = {board:1,res:5,pol:5,sol:5,tok:6,room:6,goal:6,gtile:2,mk:3,star:1};
+  const ART = {}; for (const g of ART_GROUPS) {
+    // Pawns intentionally rotate interchangeable images; semantic slots never compact.
+    if (['res','pol','sol'].includes(g)) {
+      try { ART[g] = (ctx.artAt ? ctx.artAt(g) : ctx.art?.(g) || []).filter(Boolean); } catch { ART[g] = []; }
+    } else ART[g] = indexedArt(ctx, g, artSizes[g]);
+  }
   const timers = new Set(); let dead = false;
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ctx.delay ? ctx.delay(ms) : ms); timers.add(id); };
   const q = sel => root.querySelector(sel);
