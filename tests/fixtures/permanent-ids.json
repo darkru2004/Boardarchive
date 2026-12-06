@@ -52,7 +52,8 @@
   "railroad-ink",
   "palm-island",
   "food-chain-island",
-  "for-northwood"
+  "for-northwood",
+  "tiny-towns"
  ],
  "characters": [
   "rapi",
@@ -1241,6 +1242,14 @@
    "suit": 4,
    "fief": 8,
    "back": 1
+  },
+  "tiny-towns": {
+   "building-art": 70,
+   "frame": 8,
+   "resource": 5,
+   "building-token": 8,
+   "bg": 1,
+   "cover": 1
   }
  },
  "text": {
@@ -1352,6 +1361,7 @@
   "railroad-ink": 1,
   "palm-island": 1,
   "food-chain-island": 1,
-  "for-northwood": 1
+  "for-northwood": 1,
+  "tiny-towns": 1
  }
 }

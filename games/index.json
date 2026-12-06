@@ -8167,6 +8167,89 @@
           }
         ]
       }
+    },
+    {
+      "id": "tiny-towns",
+      "file": "tiny-towns.js",
+      "name": "타이니 타운",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 1,
+        "max": 6
+      },
+      "minutes": 45,
+      "desc": "자원을 배치하여 작은 마을을 건설하는 공간 퍼즐. 본판·Architects·혼합 체험판.",
+      "theme": {
+        "accent": "#d9b77a",
+        "table": "#40563e",
+        "table2": "#263a2b",
+        "glyph": "⌂"
+      },
+      "wide": true,
+      "immersive": true,
+      "category": "spatial",
+      "tags": [
+        "pattern-building",
+        "city-building",
+        "puzzle"
+      ],
+      "bgg": {
+        "id": 265736,
+        "basis": "base"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "building-art",
+            "label": "건물·기념물 일러스트",
+            "w": 800,
+            "h": 800,
+            "max": 70,
+            "hint": "카드 ID 순서 고정, 글자·숫자·프레임 없음"
+          },
+          {
+            "id": "frame",
+            "label": "건물 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 8,
+            "hint": "주택·식량·회색·주황·초록·노랑·검정·기념물 순서"
+          },
+          {
+            "id": "resource",
+            "label": "자원 원목 큐브",
+            "w": 256,
+            "h": 256,
+            "max": 5,
+            "hint": "목재·밀·벽돌·유리·돌 순서"
+          },
+          {
+            "id": "building-token",
+            "label": "건물 원목 미플",
+            "w": 512,
+            "h": 512,
+            "max": 8,
+            "hint": "주택·식량·회색·주황·초록·노랑·검정·기념물 순서"
+          },
+          {
+            "id": "bg",
+            "label": "게임 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "격자와 문자 없이 질감만"
+          },
+          {
+            "id": "cover",
+            "label": "대문",
+            "w": 1280,
+            "h": 720,
+            "max": 1,
+            "hint": "16:9"
+          }
+        ]
+      }
     }
   ],
   "archivedGames": [
