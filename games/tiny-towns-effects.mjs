@@ -74,6 +74,7 @@ export function constructionEvent(board,cardId,index){
  case "hospital":return {kind:"extra-resource",remaining:2,optional:false};
  case "rice-paddy":return {kind:"free-housing",remaining:1};
  case "grove-university":return {kind:"free-building",remaining:1};
+ case "bauers-woodland-academy":return {kind:"duplicate-building",remaining:2};
  case "bear-basilica":return {kind:"remove-resource",remaining:2,optional:true};
  default:return null;
  }
@@ -90,6 +91,8 @@ export function eventChoices(board,event,publicCards){
   for(const resource of RESOURCES)for(const index of empty)out.push({kind:"event-place",index,resource});break;
  case "free-housing":case "free-building":
   for(const card of publicCards.filter(c=>c.type!=="monument"&&(event.kind!=="free-housing"||c.type==="housing")))for(const index of empty)out.push({kind:"event-build",index,cardId:card.id});break;
+ case "duplicate-building":
+  for(const card of publicCards.filter(c=>c.type!=="monument"&&board.some(b=>b?.buildingId===c.id)))for(const index of empty)out.push({kind:"event-build",index,cardId:card.id});break;
  case "remove-resource":
   board.forEach((c,index)=>{if(RESOURCES.includes(c))out.push({kind:"event-remove",index});});break;
  default:throw Error("Unknown event");
