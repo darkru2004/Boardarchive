@@ -562,7 +562,7 @@ function mountEK(self, container, ctx) {
         case 'peek': log(`${who}: 미래를 비밀리에 확인`); if (!mine) await showAct(who, '미래 확인', '위에서 3장을 비밀리에 확인해.', [], 850); break;
         case 'steal': case 'give': {
           const to = e.k === 'steal' ? e.seat : e.to, fromSeat = e.k === 'steal' ? e.from : e.seat;
-          const see = (to === hs || fromSeat === hs) && Number.isInteger(e.id), nm = see ? TYPES[typeOf(e.id)].name : '';
+          const see = (to === hs || fromSeat === hs) && typeof e.id==='string' && !!e.id, nm = see ? TYPES[typeOf(e.id)].name : '';
           log(`${nameOf(fromSeat)} → ${nameOf(to)}: 카드 1장${see ? ` (${nm})` : ''}`, 'ev');
           fx.play('move', { from: seatEl(fromSeat), to: seatEl(to), node:see?cardHTML(e.id):backHTML(), power:1 });
           if (fromSeat !== hs && e.k === 'steal') say(fromSeat, 'bad');
