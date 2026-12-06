@@ -1,0 +1,17 @@
+name: Art slot manifest
+on:
+  push:
+    branches: [fix/art-master-indexed-slots]
+permissions:
+  contents: read
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node tools/build.mjs
+          node -e 'console.log("ART_MANIFEST:"+JSON.stringify(require("./precache.json")))'
