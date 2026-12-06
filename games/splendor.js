@@ -1,3 +1,4 @@
+import { mountModeChooser, mountExpansion } from './splendor/expansion-ui.js';
 import { createCompleteArt, completeCardHTML, completeNobleHTML, COMPLETE_CSS } from './splendor/complete-presentation.js';
 // 스플렌더 — 2~4인. 보석을 모아 카드를 사고, 카드 보너스로 더 비싼 카드를 사서 먼저 15점.
 // 카드 90장·귀족 10장은 공식 카드 목록(사용자 제공 PDF·표)과 같다. 규칙은 이 파일의 엔진이 전담하고, 봇은 합법 수 안에서만 고른다.
@@ -344,7 +345,29 @@ const game = {
     return { ranking, summary: `최고 ${rows[0].pts}점 · ${s.round}라운드` };
   },
 
-  mount(container, ctx) { return mountSplendor(this, container, ctx); }
+  mount(container, ctx) {
+    // Preserve classic networking and existing v1 saves. Expansion saves
+    // are handled by the independent local-only engine.
+    if (!ctx.net && ctx.resumeState?.v === 2) return mountExpansion(container, ctx, ctx.resumeState.mask, ctx.resumeState);
+    let instance = mountSplendor(this, container, ctx), chooser = null, dead = false;
+    if (!ctx.net && !ctx.resumeState) {
+      const actions = container.querySelector('.sp-tb');
+      if (actions) {
+        const button = document.createElement('button');
+        button.type = 'button'; button.textContent = '확장 선택'; button.dataset.uiRole = 'button-secondary';
+        button.addEventListener('click', () => {
+          if (dead || chooser?.isConnected) return;
+          chooser = mountModeChooser(container, ctx, mask => {
+            if (dead) return;
+            instance.destroy();
+            instance = mountExpansion(container, ctx, mask);
+          });
+        });
+        actions.prepend(button);
+      }
+    }
+    return { destroy() { dead = true; chooser?.remove(); instance?.destroy(); } };
+  }
 };
 export default game;
 
