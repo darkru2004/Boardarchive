@@ -39,7 +39,7 @@ if(scenario==="spring-3"){allies=[];rulers=shuffle(groups.flatMap(g=>g.slice(0,2
 if(scenario==="spring-4"){allies=[];rulers=Array(8).fill(null)}
 const s={phase:"choose",mode:scenario?"scenario":full?"full":"intro",scenario,challenge,storage:[],reverse:false,reserve,den:[],wildIds:scenario==="fall-4"?SUITS.map(x=>charCard(x+"-jack")):[],dialogueChars:[],deliveries:0,photos:[],completion:[],failedCondition:false,difficulty:scenario?16:[16,18,20].includes(Number(options.difficulty))?Number(options.difficulty):16,allies,fiefs:rulers.map((id,i)=>({id,target:i,stars:STARS[i],status:"neutral",spent:false})),visits:0,stars:0,last:null};deal(s,rng);if(["spring-2","spring-4"].includes(scenario))s.phase="choose-allies";if(scenario==="spring-3"&&!challenge)s.phase="choose-den";if(scenario==="winter-2"){s.phase="choose-rulers";s.arrangeIndex=1}if(scenario==="fall-1"&&!challenge){s.phase="arrange";s.arrangeIndex=0}return s}
 
-function active(s,i){return s.extraSubs?.[i]|| (s.subs[i]===null?s.allies[i]:s.fiefs[s.subs[i]].id)}
+function active(s,i){return s.extraSubs?.[i]|| (s.subs[i]==null?s.allies[i]:s.fiefs[s.subs[i]].id)}
 
 function trump(s){const id=s.fiefs[s.current].id;return typeof id==="number"?suit(id):character(id).suit}
 
@@ -47,7 +47,7 @@ function wins(statement,response,tr,reverse=false,s=null){const a=s?cardSuit(s,s
 
 function legalResponses(hand,statement,s=null){const cs=c=>s?cardSuit(s,c):suit(c);const matches=hand.filter(c=>cs(c)===cs(statement));return matches.length?matches:hand.slice()}
 
-function swaps(s){return s.fiefs.flatMap((f,i)=>f.status==="neutral"&&i!==s.current&&Math.abs(i-s.current)<=2?[i]:[])}
+function swaps(s){if(s.scenario==="fall-2")return [];return s.fiefs.flatMap((f,i)=>f.status==="neutral"&&i!==s.current&&Math.abs(i-s.current)<=2?[i]:[])}
 
 function visitScore(s){return s.scenario==="winter-1"?s.scored.reduce((n,c)=>n+(suit(c)===(s.challenge?trump(s):2)?-1:1),0):s.scored.length}
 function endVisit(s){const f=s.fiefs[s.current];const score=visitScore(s);let won=score===f.target&&(s.scenario!=="fall-1"||s.used.every(Boolean));if(s.scenario==="fall-2"){won=won&&s.response!==null&&value(s.response)===f.target;if(won)s.deliveries++;s.allies.splice(0,2);s.allies.push(...s.reserve.splice(0,2))}
@@ -67,7 +67,7 @@ function discardCard(s,c){(s.scenario==="winter-3"?s.storage:s.discard).push(rem
 function startDiscard(s,allowed,count){if(count>allowed.length||count===0){return afterAbility(s)}s.pending={kind:"discard",allowed:allowed.slice(),remaining:count};s.phase="ability"}
 
 function setPending(s,kind,extra={}){s.pending={kind,...extra};s.phase="ability"}
-function neighbors(s){const left=s.fiefs.slice(0,s.current).findLastIndex(f=>f.status==="neutral"),right=s.fiefs.findIndex((f,i)=>i>s.current&&f.status==="neutral");return [left,right].filter(i=>i>=0)}
+function neighbors(s){if(s.scenario==="fall-2")return [];const left=s.fiefs.slice(0,s.current).findLastIndex(f=>f.status==="neutral"),right=s.fiefs.findIndex((f,i)=>i>s.current&&f.status==="neutral");return [left,right].filter(i=>i>=0)}
 function sums(cards,target){const out=[];function walk(start,left,picked){if(left===0){out.push(picked);return}for(let i=start;i<cards.length;i++){const v=value(cards[i]);if(v<=left)walk(i+1,left-v,[...picked,cards[i]])}}walk(0,target,[]);return out}
 function duplicateChoices(s){return s.hand.filter(c=>s.hand.filter(x=>value(x)===value(c)).length>1)}
 function ability(s,id,rng){const c=character(id);const key=c.id;if(s.scenario==="summer-2"&&key==="claws-lady"){if(s.hand.length>=2){setPending(s,"tiger",{first:null});return}return afterAbility(s)}if(s.scenario==="summer-2"&&key==="flowers-king"){const pairs=s.hand.flatMap(a=>s.hand.filter(b=>a!==b&&value(a)+value(b)===9).map(b=>[a,b]));if(pairs.length){setPending(s,"panda",{pairs});return}return afterAbility(s)}if(s.scenario==="summer-4"&&["leaves-lady","leaves-baron"].includes(key)){const friendly=key==="leaves-baron",targets=s.fiefs.flatMap((f,i)=>friendly?f.status==="friendly"&&!f.spent&&!s.subs.includes(i)?[i]:[]:f.status==="neutral"?[i]:[]);if(targets.length){setPending(s,"copy-ruler",{targets});return}return afterAbility(s)}switch(key){
@@ -110,6 +110,7 @@ case "before":return [{type:"reveal"},...(s.scenario==="spring-3"?[{type:"fox"}]
 case "reveal":return [{type:"reveal"},...(s.scenario==="summer-3"&&!s.flipped?[{type:"reverse"}]:[])];
 case "respond":return legalResponses(s.hand,s.statement,s).map(card=>({type:"respond",card}));
 case "ability":{const p=s.pending;switch(p.kind){
+case "group-response":return s.hand.filter(c=>value(c)===p.rank).map(card=>({type:"group-response",card}));
 case "capture":return ["discard","scored"].filter(pile=>s[pile].at(-1)>=32).map(pile=>({type:"capture-wild",pile}));
 case "trade":return [{type:"continue"},...s.fiefs.flatMap((f,i)=>f.status==="friendly"?s.hand.filter(card=>suit(card)===suit(f.id)||value(card)===value(f.id)).map(card=>({type:"market-trade",fief:i,card})):[])];
 case "fox-draw":return [...(s.deck.length?[{type:"fox-draw-deck"}]:[]),...s.den.map(card=>({type:"fox-draw-den",card}))];
@@ -141,6 +142,8 @@ default:return []
 
 function canonical(m){return JSON.stringify(Object.fromEntries(Object.entries(m).sort(([a],[b])=>a.localeCompare(b))))}
 
+function finishResponse(s,rng){const m={card:s.response};if(s.scenario==="spring-4"&&m.card>=32)s.queuedAbility=cardCharacter(m.card);if(s.afterResponse==="fox-parity"){s.afterResponse=null;if(value(m.card)%2===0&&(s.deck.length||s.den.length)){setPending(s,"fox-draw",{post:true});return}if(value(m.card)%2===1&&s.hand.length){setPending(s,"fox-discard",{post:true});return}}if(s.afterResponse==="parity"){s.afterResponse=null;if(value(m.card)%2===0)draw(s,1);else if(s.hand.length){setPending(s,"discard",{allowed:s.hand.slice(),remaining:1,post:true});return}}if(s.queuedAbility)s.phase="character-effect";else if(!s.hand.length||!s.deck.length)endVisit(s);else s.phase="before";return;}
+
 function applyMove(s,m,rng){if(!legalMoves(s).some(x=>canonical(x)===canonical(m)))throw Error("Illegal move");switch(m.type){
 case "den-setup":s.den.push(m.card);if(s.den.length===4)deal(s,rng);else for(const k of ["deck","hand"])if(s[k].includes(m.card))remove(s[k],m.card);break;
 case "choose-ruler":s.fiefs[s.arrangeIndex].id=m.id;s.arrangeIndex++;if(s.scenario==="winter-2"&&s.arrangeIndex===7)s.phase="choose-allies";if(s.scenario==="spring-4"&&s.arrangeIndex===8)deal(s,rng);break;
@@ -163,7 +166,8 @@ case "trade":s.used[m.slot]=true;setPending(s,"trade",{remaining:s.challenge?1:3
 case "fox":s.afterResponse="fox-parity";s.phase="reveal";break;
 case "ability":s.used[m.slot]=true;s.abilitySlot=m.slot;ability(s,active(s,m.slot),rng);break;
 case "reveal":s.flipped=false;s.statement=s.deck.pop();s.response=null;s.discard.push(s.statement);s.phase="respond";break;
-case "respond":{s.response=m.card;remove(s.hand,m.card);const pile=wins(s.statement,m.card,trump(s),s.reverse,s)?s.scored:s.discard;pile.push(m.card);if(s.scenario==="summer-1"){for(const card of s.hand.filter(c=>value(c)===value(m.card)))pile.push(remove(s.hand,card))}if(s.scenario==="spring-4"&&m.card>=32)s.queuedAbility=cardCharacter(m.card);if(s.afterResponse==="fox-parity"){s.afterResponse=null;if(value(m.card)%2===0&&(s.deck.length||s.den.length)){setPending(s,"fox-draw",{post:true});break}if(value(m.card)%2===1&&s.hand.length){setPending(s,"fox-discard",{post:true});break}}if(s.afterResponse==="parity"){s.afterResponse=null;if(value(m.card)%2===0)draw(s,1);else if(s.hand.length){setPending(s,"discard",{allowed:s.hand.slice(),remaining:1,post:true});break}}if(s.queuedAbility)s.phase="character-effect";else if(!s.hand.length||!s.deck.length)endVisit(s);else s.phase="before";break;}
+case "respond":{s.response=m.card;remove(s.hand,m.card);const pile=wins(s.statement,m.card,trump(s),s.reverse,s)?s.scored:s.discard;pile.push(m.card);if(s.scenario==="summer-1"&&s.hand.some(c=>value(c)===value(m.card))){setPending(s,"group-response",{rank:value(m.card),pile:pile===s.scored?"scored":"discard"});break}finishResponse(s,rng);break;}
+case "group-response":{const p=s.pending;s[p.pile].push(remove(s.hand,m.card));if(!s.hand.some(c=>value(c)===p.rank)){s.pending=null;finishResponse(s,rng)}break;}
 case "capture-wild":{const card=s[m.pile].pop();remove(s.wildIds,card);s.reserve.push(cardCharacter(card));afterAbility(s);break}
 case "market-trade":{const f=s.fiefs[m.fief];s.hand.push(f.id);f.id=remove(s.hand,m.card);if(--s.pending.remaining===0)afterAbility(s);break}
 case "fox-draw-deck":draw(s,1);afterAbility(s);break;
