@@ -1,3 +1,4 @@
+import {scenarioById} from "./for-northwood-scenarios.js";
 // For Northwood: introductory and full random setup, 24 abilities; user-provided official FAQ.
 // https://www.rulespal.com/for-northwood/rulebook
 // https://en.doc.boardgamearena.com/Gamehelpfornorthwood
@@ -20,25 +21,28 @@ function draw(s,n){while(n-->0&&s.deck.length)s.hand.push(s.deck.pop())}
 
 function remove(a,c){const i=a.indexOf(c);if(i<0)throw Error("Missing card");return a.splice(i,1)[0]}
 
-function deal(s,rng){s.deck=shuffle(DECK,rng);s.hand=[];s.discard=[];s.scored=[];s.statement=null;s.response=null;s.pending=null;s.peek=[];s.afterResponse=null;s.current=null;s.used=[false,false,false,false];s.subs=[null,null,null,null];s.phase="choose";draw(s,8)}
+function deal(s,rng){const stored=s.scenario==="winter-3"&&s.visits>0?s.storage.slice():null;s.deck=shuffle(DECK.filter(c=>!stored?.includes(c)),rng);s.hand=stored||[];s.storage=[];s.reverse=false;s.discard=[];s.scored=[];s.statement=null;s.response=null;s.pending=null;s.peek=[];s.afterResponse=null;s.current=null;s.used=s.allies.map(()=>false);s.subs=s.allies.map(()=>null);s.phase="choose";if(!stored)draw(s,s.scenario==="summer-1"?10:8)}
 
-function newGame({options={},rng}){if(typeof rng!=="function"&&typeof rng?.next!=="function")throw Error("rng required");const full=options.mode==="full";const groups=SUITS.map((_,i)=>shuffle(roster.filter(c=>c.suit===i).map(c=>c.id),rng));const allies=full?groups.map(g=>g[0]):SUITS.map(x=>x+"-jack");const rulers=shuffle(full?groups.flatMap(g=>g.slice(1,3)):roster.filter(c=>["queen","king"].includes(c.rank)).map(c=>c.id),rng);const s={phase:"choose",mode:full?"full":"intro",difficulty:[16,18,20].includes(Number(options.difficulty))?Number(options.difficulty):16,allies,fiefs:rulers.map((id,i)=>({id,target:i,stars:STARS[i],status:"neutral",spent:false})),visits:0,stars:0,last:null};deal(s,rng);return s}
+const SUPPORTED_SCENARIOS=["summer-1","summer-2","summer-3","summer-4","fall-1","winter-1","winter-3"];
+function fromCode(code){return SUITS["CFEL".indexOf(code[1])]+"-"+RANKS["JQKPLB".indexOf(code[0])]}
+function newGame({options={},rng}){if(typeof rng!=="function"&&typeof rng?.next!=="function")throw Error("rng required");const full=options.mode==="full";const groups=SUITS.map((_,i)=>shuffle(roster.filter(c=>c.suit===i).map(c=>c.id),rng));let allies=full?groups.map(g=>g[0]):SUITS.map(x=>x+"-jack");let rulers=shuffle(full?groups.flatMap(g=>g.slice(1,3)):roster.filter(c=>["queen","king"].includes(c.rank)).map(c=>c.id),rng);const scenario=SUPPORTED_SCENARIOS.includes(options.scenario)?options.scenario:null;const challenge=!!options.challenge;const cfg=scenarioById(scenario);if(cfg){allies=(challenge&&cfg.challengeAllies?cfg.challengeAllies:cfg.allies).map(fromCode);const type=challenge&&cfg.challengeRulers?cfg.challengeRulers:cfg.rulers;if(type==="queens-kings"||type==="choose-jacks-kings-order"){const ranks=type==="queens-kings"?["queen","king"]:["jack","king"];rulers=shuffle(roster.filter(c=>ranks.includes(c.rank)&&!allies.includes(c.id)).map(c=>c.id),rng)}else{const counts=typeof type==="object"?[type.C,type.F,type.E,type.L]:[2,2,2,2];rulers=shuffle(SUITS.flatMap((_,i)=>shuffle(roster.filter(c=>c.suit===i&&!allies.includes(c.id)).map(c=>c.id),rng).slice(0,counts[i])),rng)}}const s={phase:"choose",mode:scenario?"scenario":full?"full":"intro",scenario,challenge,storage:[],reverse:false,difficulty:scenario?16:[16,18,20].includes(Number(options.difficulty))?Number(options.difficulty):16,allies,fiefs:rulers.map((id,i)=>({id,target:i,stars:STARS[i],status:"neutral",spent:false})),visits:0,stars:0,last:null};deal(s,rng);if(scenario==="fall-1"&&!challenge){s.phase="arrange";s.arrangeIndex=0}return s}
 
 function active(s,i){return s.subs[i]===null?s.allies[i]:s.fiefs[s.subs[i]].id}
 
 function trump(s){return character(s.fiefs[s.current].id).suit}
 
-function wins(statement,response,tr){return suit(statement)===suit(response)?value(response)>value(statement):suit(response)===tr&&suit(statement)!==tr}
+function wins(statement,response,tr,reverse=false){return suit(statement)===suit(response)?(reverse?value(response)<value(statement):value(response)>value(statement)):suit(response)===tr&&suit(statement)!==tr}
 
 function legalResponses(hand,statement){const matches=hand.filter(c=>suit(c)===suit(statement));return matches.length?matches:hand.slice()}
 
 function swaps(s){return s.fiefs.flatMap((f,i)=>f.status==="neutral"&&i!==s.current&&Math.abs(i-s.current)<=2?[i]:[])}
 
-function endVisit(s){const f=s.fiefs[s.current];const won=s.scored.length===f.target;f.status=won?"friendly":"hostile";if(won)s.stars+=f.stars;for(const i of s.subs)if(i!==null)s.fiefs[i].spent=true;s.visits++;s.last={target:f.target,score:s.scored.length,won,stars:won?f.stars:0,ruler:f.id};s.pending=null;s.peek=[];s.phase="report"}
+function visitScore(s){return s.scenario==="winter-1"?s.scored.reduce((n,c)=>n+(suit(c)===(s.challenge?trump(s):2)?-1:1),0):s.scored.length}
+function endVisit(s){const f=s.fiefs[s.current];const score=visitScore(s);const won=score===f.target&&(s.scenario!=="fall-1"||s.used.every(Boolean));f.status=won?"friendly":"hostile";if(won)s.stars+=f.stars;for(const i of s.subs)if(i!==null)s.fiefs[i].spent=true;s.visits++;s.last={target:f.target,score,won,stars:won?f.stars:0,ruler:f.id};s.pending=null;s.peek=[];s.phase="report"}
 
 function afterAbility(s){const post=s.pending?.post;s.pending=null;s.peek=[];if(!s.hand.length||!s.deck.length)endVisit(s);else s.phase=post?"before":"reveal"}
 
-function discardCard(s,c){s.discard.push(remove(s.hand,c))}
+function discardCard(s,c){(s.scenario==="winter-3"?s.storage:s.discard).push(remove(s.hand,c))}
 
 function startDiscard(s,allowed,count){if(count>allowed.length||count===0){return afterAbility(s)}s.pending={kind:"discard",allowed:allowed.slice(),remaining:count};s.phase="ability"}
 
@@ -46,7 +50,7 @@ function setPending(s,kind,extra={}){s.pending={kind,...extra};s.phase="ability"
 function neighbors(s){const left=s.fiefs.slice(0,s.current).findLastIndex(f=>f.status==="neutral"),right=s.fiefs.findIndex((f,i)=>i>s.current&&f.status==="neutral");return [left,right].filter(i=>i>=0)}
 function sums(cards,target){const out=[];function walk(start,left,picked){if(left===0){out.push(picked);return}for(let i=start;i<cards.length;i++){const v=value(cards[i]);if(v<=left)walk(i+1,left-v,[...picked,cards[i]])}}walk(0,target,[]);return out}
 function duplicateChoices(s){return s.hand.filter(c=>s.hand.filter(x=>value(x)===value(c)).length>1)}
-function ability(s,id,rng){const c=character(id);const key=c.id;switch(key){
+function ability(s,id,rng){const c=character(id);const key=c.id;if(s.scenario==="summer-2"&&key==="claws-lady"){if(s.hand.length>=2){setPending(s,"tiger",{first:null});return}return afterAbility(s)}if(s.scenario==="summer-2"&&key==="flowers-king"){const pairs=s.hand.flatMap(a=>s.hand.filter(b=>a!==b&&value(a)+value(b)===9).map(b=>[a,b]));if(pairs.length){setPending(s,"panda",{pairs});return}return afterAbility(s)}if(s.scenario==="summer-4"&&["leaves-lady","leaves-baron"].includes(key)){const friendly=key==="leaves-baron",targets=s.fiefs.flatMap((f,i)=>friendly?f.status==="friendly"&&!f.spent&&!s.subs.includes(i)?[i]:[]:f.status==="neutral"?[i]:[]);if(targets.length){setPending(s,"copy-ruler",{targets});return}return afterAbility(s)}switch(key){
 case "claws-jack":draw(s,Math.max(0,8-s.hand.length));break;
 case "claws-queen":for(const pile of [s.deck,s.discard,s.scored])if(pile.length)s.hand.push(pile.pop());break;
 case "claws-king":{const cards=s.hand.filter(x=>value(x)===Math.max(...s.hand.map(value)));if(cards.length){s.pending={kind:"score-high",allowed:cards};s.phase="ability";return}break;}
@@ -75,12 +79,16 @@ default:throw Error("Unimplemented ability: "+id);
 }afterAbility(s)}
 
 function legalMoves(s){switch(s.phase){
+case "arrange":return s.fiefs.flatMap((f,i)=>i>=s.arrangeIndex?[{type:"arrange",fief:i}]:[]);
 case "choose":return s.fiefs.flatMap((f,i)=>f.status==="neutral"?[{type:"visit",fief:i}]:[]);
-case "substitute":{const moves=[{type:"begin"}];for(let i=0;i<4;i++){if(s.subs[i]!==null)moves.push({type:"clear",slot:i});for(let j=0;j<8;j++){const f=s.fiefs[j];if(f.status==="friendly"&&!f.spent&&!s.subs.includes(j))moves.push({type:"substitute",slot:i,fief:j})}}return moves}
-case "before":return [{type:"reveal"},...s.used.flatMap((u,i)=>u?[]:[{type:"ability",slot:i}])];
-case "reveal":return [{type:"reveal"}];
+case "substitute":{const moves=[{type:"begin"}];if(s.challenge&&["summer-4","winter-3"].includes(s.scenario))return moves;for(let i=0;i<s.allies.length;i++){if(s.subs[i]!==null)moves.push({type:"clear",slot:i});for(let j=0;j<8;j++){const f=s.fiefs[j];if(f.status==="friendly"&&!f.spent&&!s.subs.includes(j))moves.push({type:"substitute",slot:i,fief:j})}}return moves}
+case "before":return [{type:"reveal"},...(s.scenario==="summer-3"?[{type:"reverse"}]:[]),...s.used.flatMap((u,i)=>u?[]:[{type:"ability",slot:i}])];
+case "reveal":return [{type:"reveal"},...(s.scenario==="summer-3"&&!s.flipped?[{type:"reverse"}]:[])];
 case "respond":return legalResponses(s.hand,s.statement).map(card=>({type:"respond",card}));
 case "ability":{const p=s.pending;switch(p.kind){
+case "tiger":return s.hand.map(card=>({type:"tiger",card}));
+case "panda":return p.pairs.flatMap(cards=>["discard","scored"].map(pile=>({type:"panda",cards,pile})));
+case "copy-ruler":return p.targets.map(fief=>({type:"copy-ruler",fief}));
 case "low-draw":return p.allowed.map(card=>({type:"low-draw",card}));
 case "search-rank":return s.hand.map(card=>({type:"search-rank",card}));
 case "duplicates":return duplicateChoices(s).map(card=>({type:"deduplicate",card}));
@@ -98,20 +106,25 @@ case "name-suit":return SUITS.map((_,suit)=>({type:"suit",suit}));
 case "swap-ruler":return p.targets.map(fief=>({type:"swap",fief}));
 case "exchange":return s.hand.map(card=>({type:"exchange",card}));
 default:throw Error("Unknown pending ability")}}
-case "report":return [{type:"next"},...(s.visits<8&&s.stars+s.fiefs.filter(f=>f.status==="neutral").reduce((a,f)=>a+f.stars,0)<s.difficulty?[{type:"concede"}]:[])];
+case "report":return [{type:"next"},...(!s.scenario&&s.visits<8&&s.stars+s.fiefs.filter(f=>f.status==="neutral").reduce((a,f)=>a+f.stars,0)<s.difficulty?[{type:"concede"}]:[])];
 default:return []
 }}
 
 function canonical(m){return JSON.stringify(Object.fromEntries(Object.entries(m).sort(([a],[b])=>a.localeCompare(b))))}
 
 function applyMove(s,m,rng){if(!legalMoves(s).some(x=>canonical(x)===canonical(m)))throw Error("Illegal move");switch(m.type){
+case "arrange":{const i=s.arrangeIndex;[s.fiefs[i].id,s.fiefs[m.fief].id]=[s.fiefs[m.fief].id,s.fiefs[i].id];if(++s.arrangeIndex===8)s.phase="choose";break}
+case "reverse":s.reverse=!s.reverse;s.flipped=true;s.phase="reveal";break;
 case "visit":s.current=m.fief;s.phase="substitute";break;
 case "substitute":s.subs[m.slot]=m.fief;break;
 case "clear":s.subs[m.slot]=null;break;
-case "begin":s.phase="before";break;
+case "begin":if(!s.hand.length||!s.deck.length)endVisit(s);else s.phase="before";break;
 case "ability":s.used[m.slot]=true;s.abilitySlot=m.slot;ability(s,active(s,m.slot),rng);break;
-case "reveal":s.statement=s.deck.pop();s.response=null;s.discard.push(s.statement);s.phase="respond";break;
-case "respond":s.response=m.card;remove(s.hand,m.card);(wins(s.statement,m.card,trump(s))?s.scored:s.discard).push(m.card);if(s.afterResponse==="parity"){s.afterResponse=null;if(value(m.card)%2===0)draw(s,1);else if(s.hand.length){setPending(s,"discard",{allowed:s.hand.slice(),remaining:1,post:true});break}}if(!s.hand.length||!s.deck.length)endVisit(s);else s.phase="before";break;
+case "reveal":s.flipped=false;s.statement=s.deck.pop();s.response=null;s.discard.push(s.statement);s.phase="respond";break;
+case "respond":{s.response=m.card;remove(s.hand,m.card);const pile=wins(s.statement,m.card,trump(s),s.reverse)?s.scored:s.discard;pile.push(m.card);if(s.scenario==="summer-1"){for(const card of s.hand.filter(c=>value(c)===value(m.card)))pile.push(remove(s.hand,card))}if(s.afterResponse==="parity"){s.afterResponse=null;if(value(m.card)%2===0)draw(s,1);else if(s.hand.length){setPending(s,"discard",{allowed:s.hand.slice(),remaining:1,post:true});break}}if(!s.hand.length||!s.deck.length)endVisit(s);else s.phase="before";break;}
+case "tiger":{const first=s.pending.first;discardCard(s,m.card);if(first===null){s.pending.first=value(m.card)}else{draw(s,Math.abs(first-value(m.card)));afterAbility(s)}break}
+case "panda":for(const card of m.cards)(m.pile==="scored"?s.scored:s.discard).push(remove(s.hand,card));afterAbility(s);break;
+case "copy-ruler":ability(s,s.fiefs[m.fief].id,rng);break;
 case "low-draw":discardCard(s,m.card);draw(s,value(m.card));afterAbility(s);break;
 case "search-rank":{const found=s.deck.filter(c=>value(c)===value(m.card));s.deck=shuffle(s.deck.filter(c=>value(c)!==value(m.card)),rng);s.hand.push(...found);afterAbility(s);break}
 case "deduplicate":discardCard(s,m.card);if(!duplicateChoices(s).length)afterAbility(s);break;
@@ -136,9 +149,9 @@ function isOver(s){return s.phase==="over"}
 
 function currentSeat(){return 0}
 
-function result(s){return {ranking:[{seat:0,rank:1,score:s.stars}],coop:{won:s.stars>=s.difficulty,score:s.stars},summary:s.stars+" / 20",detail:{stars:s.stars,target:s.difficulty,visits:s.visits,fiefs:s.fiefs.map(f=>({target:f.target,stars:f.stars,status:f.status}))}}}
+function result(s){return {ranking:[{seat:0,rank:1,score:s.stars}],coop:{won:s.stars>=s.difficulty,score:s.stars},summary:s.stars+" / 20",detail:{mode:s.mode,scenario:s.scenario,challenge:s.challenge,stars:s.stars,target:s.difficulty,visits:s.visits,fiefs:s.fiefs.map(f=>({target:f.target,stars:f.stars,status:f.status}))}}}
 
 function botChoose(s,traits,rng){const moves=legalMoves(s);const usable=moves.filter(m=>m.type!=="substitute"&&m.type!=="clear");const choices=usable.length?usable:moves;return {move:choices[Math.floor(random(rng)*choices.length)],reason:"contract simulation"}}
 
-function assertState(s){const cards=[...s.deck,...s.hand,...s.discard,...s.scored];if(cards.length!==32||new Set(cards).size!==32||cards.some(x=>!Number.isInteger(x)||x<0||x>31))throw Error("Card conservation");if(s.stars!==s.fiefs.filter(f=>f.status==="friendly").reduce((a,f)=>a+f.stars,0))throw Error("Star conservation");if(s.visits!==s.fiefs.filter(f=>f.status!=="neutral").length)throw Error("Visits");if(new Set(s.fiefs.map(f=>f.id)).size!==8)throw Error("Ruler duplication");return true}
-export {STARS,SUITS,roster,suit,value,character,newGame,active,trump,wins,legalResponses,legalMoves,applyMove,isOver,currentSeat,result,botChoose,assertState};
+function assertState(s){const cards=[...s.deck,...s.hand,...s.discard,...s.scored,...(s.storage||[])];if(cards.length!==32||new Set(cards).size!==32||cards.some(x=>!Number.isInteger(x)||x<0||x>31))throw Error("Card conservation");if(s.stars!==s.fiefs.filter(f=>f.status==="friendly").reduce((a,f)=>a+f.stars,0))throw Error("Star conservation");if(s.visits!==s.fiefs.filter(f=>f.status!=="neutral").length)throw Error("Visits");if(new Set(s.fiefs.map(f=>f.id)).size!==8)throw Error("Ruler duplication");return true}
+export {SUPPORTED_SCENARIOS,visitScore,STARS,SUITS,roster,suit,value,character,newGame,active,trump,wins,legalResponses,legalMoves,applyMove,isOver,currentSeat,result,botChoose,assertState};
