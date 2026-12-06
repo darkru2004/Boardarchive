@@ -69,7 +69,7 @@ try:
                     mapped=page.evaluate("""async id=>(await import('/src/theme-master-roles.js')).masterRoleMap(id).selector""",gid)
                     # Same semantic control selector on both engines; avoid counting newly mapped buttons only on V4.
                     if version=='legacy':
-                        expect(page.locator((mapped+',' if mapped else '')+'[data-ui-role]:visible,[data-v3-role]:visible').first).to_be_visible(timeout=15000)
+                        expect(page.locator((','.join(s+':visible' for s in mapped.split(','))+',' if mapped else '')+'[data-ui-role]:visible,[data-v3-role]:visible').first).to_be_visible(timeout=15000)
                     entry_ms=round((time.perf_counter()-start)*1000)
                     page.wait_for_timeout(220)
                     stats=page.evaluate("""mapped=>{
