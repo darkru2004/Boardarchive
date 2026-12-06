@@ -41,10 +41,7 @@ export function createCompleteArt(ctx,register) {
 }
 const layer=(cls,art)=>art?'<span class="'+cls+' '+art+'" aria-hidden="true"></span>':'';
 function digits(value,group,art) {
-  return String(value).split('').map(d=>{
-    const cls=art.get(group,Number(d));
-    return cls?'<span class="sp-v3-digit '+cls+'" aria-hidden="true"></span>':'<span class="sp-v3-text">'+d+'</span>';
-  }).join('');
+  return '<span class="sp-v3-text" style="font-family:var(--ufd,var(--fd,inherit))">'+String(value)+'</span>';
 }
 function chip(value,color,art,discounted=false) {
   const cls=art.get('complete-cost-chip',color);

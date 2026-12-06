@@ -32,8 +32,8 @@ try:
               for(let turn=0;turn<15;turn++){
                 const cards=qa('.oh-hand button.ba-card-hand-item');
                 check(cards.length===10-(turn%5)*2,'hand count');
-                for(const card of cards){const num=card.dataset.handId.slice(8),custom=card.querySelector('.oh-digit-number');check(digitCount===10?!!custom&&custom.getAttribute('aria-label')===num&&custom.querySelectorAll('img').length===num.length:!custom,'digit art and incomplete pack fallback');}
-                if(digitCount===10){const sizes=[];for(const card of cards){const face=card.querySelector('.oh-fullface'),layer=face?.querySelector('.oh-number-layer');check(!!layer&&face.querySelectorAll('.ba-card-layer').length===2,'no duplicate emblem layer');check(getComputedStyle(layer).backgroundColor==='rgba(0, 0, 0, 0)','no extra plaque');for(const img of layer.querySelectorAll('img')){const r=img.getBoundingClientRect(),b=layer.getBoundingClientRect();sizes.push([r.width,r.height]);check(r.left>=b.left-1&&r.right<=b.right+1&&r.top>=b.top-1&&r.bottom<=b.bottom+1,'digit contained');}}check(sizes.every(d=>near(d,sizes[0])),'fixed digit size regardless of length');}
+                for(const card of cards){const num=card.dataset.handId.slice(8),layer=card.querySelector('.oh-number-layer');check(!!layer&&layer.textContent===num&&!layer.querySelector('img'),'font number regardless of installed digit pack');}
+                if(digitCount===10){for(const card of cards){const face=card.querySelector('.oh-fullface'),layer=face?.querySelector('.oh-number-layer');check(!!layer&&face.querySelectorAll('.ba-card-layer').length===2,'no duplicate emblem layer');check(getComputedStyle(layer).backgroundColor==='rgba(0, 0, 0, 0)','no extra plaque');check(!layer.querySelector('img'),'font only');}}
                 const handSize=dims(cards[0]).slice(0,2),boardSize=dims(q('.oh-gardens')),handBox=dims(q('.oh-hand'));
                 if(!fixed.hand){fixed.hand=handSize;fixed.board=boardSize;fixed.box=handBox;}
                 check(near(handSize,fixed.hand),'hand frame size fixed across turns');

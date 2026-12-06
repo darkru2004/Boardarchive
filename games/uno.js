@@ -227,7 +227,7 @@ export function cardSVG(id, cls = '') {
   return `<span class="un-card${cls}" role="img" aria-label="${nameCard(id)}"><svg viewBox="0 0 100 140"><rect width="100" height="140" rx="9" fill="#fffdf7"/><rect x="5" y="5" width="90" height="130" rx="6" fill="${clr}"/>${mid}<g fill="#fff" font-size="19" font-weight="900"><text x="11" y="26">${sy}</text><text x="11" y="26" transform="rotate(180 50 70)">${sy}</text></g></svg></span>`;
 }
 // 자산팩 v1: 슬롯 이름은 영구 유지. 없는 그림은 기존 SVG 또는 기본 심볼로 표시.
-const ART_KEYS = [...COLORS.map(c => 'frame-' + c), 'frame-wild', ...Array.from({ length: 10 }, (_, i) => 'num-' + i), ...Object.keys(SYM).map(k => 'icon-' + k), 'back'];
+const ART_KEYS = [...COLORS.map(c => 'frame-' + c), 'frame-wild', ...Object.keys(SYM).map(k => 'icon-' + k), 'back'];
 export function cardWithArt(id, art = {}, cls = '') {
   const image = (u, x, y, w, h) => '<image href="' + esc(u) + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" preserveAspectRatio="xMidYMid meet"/>';
   if (id == null) {
@@ -235,7 +235,7 @@ export function cardWithArt(id, art = {}, cls = '') {
     return '<span class="un-card back' + cls + '" role="img" aria-label="뒷면"><svg viewBox="0 0 100 140">' + image(art.back, 0, 0, 100, 140) + '</svg></span>';
   }
   const c = CARDS[id], k = c.kind, frame = art['frame-' + (c.color || 'wild')];
-  const icon = art[(Object.hasOwn(SYM, k) ? 'icon-' : 'num-') + k];
+  const icon = Object.hasOwn(SYM,k)&&k!=='draw2' ? art['icon-'+k] : null;
   if (!frame && !icon) return cardSVG(id, cls);
   const clr = PAL[c.color] || '#171b20', sy = SYM[k] ?? k;
   const base = frame ? image(frame, 0, 0, 100, 140)
