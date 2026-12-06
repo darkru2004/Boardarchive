@@ -7,7 +7,8 @@ import { drawSeats, DIFFICULTIES, DIFF_LABEL } from '../core/seating.js';
 import { makeRng } from '../core/rng.js';
 import { listRecords } from '../core/records.js';
 import { filterByDifficulty, overall, gameStats, characterStats, botStats, coopStats, isCoop, computeAchievements } from '../core/stats.js';
-import { exportBackup, parseBackup, importBackup, migrateBackup, exportImages } from '../core/backup.js';
+import { exportBackup, parseBackup, importBackup, migrateBackup, exportImages, isSafePortrait } from '../core/backup.js';
+import {artCoverKey} from '../core/art-slot.js';
 import { activeOnly } from '../core/characters.js';
 import { openArtManager } from './art.js';
 import { skinCard } from './skin.js';
@@ -164,6 +165,14 @@ export async function homePrefs(app) {
   return { mode: p.mode === 'pin' ? 'pin' : 'auto', count: p.count === 8 ? 8 : 6, pins: Array.isArray(p.pins) ? p.pins : [] };
 }
 const coverKey = id => 'game:' + id;
+// Coalesce duplicate gallery cards; do not retain encoded images outside rendered nodes.
+const pendingCovers=new WeakMap();
+function readSlotCover(app,key){
+ let pending=pendingCovers.get(app);if(!pending){pending=new Map();pendingCovers.set(app,pending);}
+ if(pending.has(key))return pending.get(key);
+ const task=Promise.resolve().then(()=>app.storage.get('portraits',key)).then(v=>v?.dataUrl).finally(()=>pending.delete(key));
+ pending.set(key,task);return task;
+}
 const bggWeight = g => {const w=g.bgg?.weight ?? g.bgg?.estimatedWeight;return typeof w==='number'&&w>=1&&w<=5?w:null;};
 const bggRating = g => {const r=g.bgg?.rating;return typeof r==='number'&&r>=1&&r<=10?r:null;};
 const BGG_SORTS=[['default','등록순'],['weight-asc','웨이트 낮은 순'],['weight-desc','웨이트 높은 순'],['rating-desc','BGG 평점 높은 순'],['recent','최근 플레이 순'],['played','많이 플레이한 순'],['name','이름순']];
@@ -188,15 +197,29 @@ function gameCard(app, g, i, st, compact = false, resume = false, onOpen = null)
   const th = g.theme || null;     // 게임별 표지 (games/index.json의 theme)
   const pic = th ? h('span', { class: 'big cover', style: `color:${th.accent}` }, th.glyph || plainName(g.name).slice(0, 1))
     : h('span', { class: 'big' }, plainName(g.name).slice(0, 1));
-  const cover = app.portraits.get(coverKey(g.id));
-  return h('button', { class: 'pol gcard' + (compact ? ' compact' : '') + (cover ? ' hasimg' : ''), 'data-id': g.id, 'aria-label': `${g.name} 플레이`, disabled: !can,
+  const fallbackKey=artCoverKey(g),stored=app.portraits.get(fallbackKey);
+  const titleCover=app.portraits.get(coverKey(g.id));
+  const cover=titleCover||(isSafePortrait(stored)?stored:null);
+  const card = h('button', { class: 'pol gcard' + (compact ? ' compact' : '') + (cover ? ' hasimg' : ''), 'data-id': g.id, 'aria-label': `${g.name} 플레이`, disabled: !can,
     onclick: () => can && (onOpen ? onOpen() : app.startSetup(g, g.players.min)) },
     h('div', { class: 'no' }, String(i + 1).padStart(2, '0')),
     h('div', { class: 'st' }, status, g.test ? h('span', { class: 'tag test' }, 'TEST') : null, g.mode === 'coop' ? h('span', { class: 'tag test' }, '협력') : null, netGame(g) ? h('span',{class:'tag wifi'},'멀티') : null, resume ? h('span', { class: 'tag resume' }, '이어하기') : null),
     h('div', { class: 'pic', style: cover ? 'background:#111' : th && th.table ? `background:radial-gradient(80% 70% at 40% 35%,${th.table},${th.table2 || th.table})` : '' }, cover ? h('img',{class:'archive-cover-image',src:cover,loading:'lazy',decoding:'async',alt:'',draggable:'false'}) : pic),
     h('div', { class: 'ttl' }, plainName(g.name)),
     h('div', { class: 'meta' }, can ? (g.players.min === g.players.max ? `${g.players.min}인` : `${g.players.min}~${g.players.max}인`) : '캐릭터 부족',bggLabel(g)));
+  // Only registered cover slots; read the cold value without making other game art resident.
+  if(!cover&&fallbackKey&&stored){
+    readSlotCover(app,fallbackKey).then(url=>{
+      if(!isSafePortrait(url)||app.portraits.get(coverKey(g.id))||!app.portraits.get(fallbackKey))return;
+      const target=card.querySelector('.pic');if(!target)return;
+      const img=h('img',{class:'archive-cover-image',src:url,loading:'lazy',decoding:'async',alt:'',draggable:'false'});
+      img.addEventListener('error',()=>{card.classList.remove('hasimg');target.style.background='';target.replaceChildren(pic);},{once:true});
+      target.style.background='#111';target.replaceChildren(img);card.classList.add('hasimg');
+    }).catch(()=>{});
+  }
+  return card;
 }
+
 
 export function setupPanel(app, entry, count, holder) {
   const rng = makeRng();
@@ -360,26 +383,26 @@ export async function settingsView(app, root) {
   P.deco.append(h('h2',{},'게임 디자인'),master,h('div',{class:'paper'},presentation));
   P.advanced.append(h('h2',{},'개발 시험 및 진단'),h('div',{class:'paper',id:'archiveLabLinks'},h('h3',{},'시험장'),h('p',{class:'muted'},'운영 설정과 별개로 공용 기능을 검증하는 화면입니다.'),h('div',{class:'row wrap'},h('a',{class:'btn small go',id:'fxLabLink',href:'#/fxlab'},'연출 시험장'),h('a',{class:'btn small',id:'uiLabGeneralLink',href:'#/uilab'},'UI 시험장'))),pilot,h('div',{class:'paper',id:'tokenLabCard'},h('h3',{},'TOKEN ENGINE · 공용 토큰'),h('p',{class:'muted'},'독립 실험실. 기존 게임은 자동 변경되지 않아요. 자산·백업에서 공용 토큰 이미지 JSON을 가져오면 실험실에서 확인할 수 있어요.'),h('a',{class:'btn small',href:'token-lab/',target:'_blank',rel:'noopener',id:'tokenLabLink'},'TOKEN LAB 열기')));
   const inventory=assetInventory(app.games,app.portraits),inventoryById=new Map(inventory.map(r=>[r.id,r]));
-  const imageFilter=h('select',{id:'imageFilter'},h('option',{value:'all'},'전체 게임'),h('option',{value:'cover'},'대문 이미지 미설치'),h('option',{value:'art'},'그림 미설치 그룹 있음'),h('option',{value:'missing'},'미설치 자산 있음'));
+  const imageFilter=h('select',{id:'imageFilter'},h('option',{value:'all'},'전체 게임'),h('option',{value:'cover'},'대문 이미지 미설치'),h('option',{value:'art'},'미설치 슬롯 있음'),h('option',{value:'missing'},'미설치 자산 있음'));
   const imageSearch=h('input',{type:'search',id:'imageSearch',placeholder:'게임 검색',style:'width:100%;max-width:100%;margin:6px 0'});
   const imageCount=h('small',{id:'imageCount',class:'muted','aria-live':'polite'});
   const imageRows=h('div',{});const renderImageRows=()=>{
    const q=imageSearch.value?.trim().toLowerCase()||'',filter=imageFilter.value;
-   const found=app.games.filter(g=>{const r=inventoryById.get(g.id);return matchesGame(g,q)&&(filter==='cover'?!r.cover:filter==='art'?r.filled<r.groups:filter==='missing'?(!r.cover||r.filled<r.groups):true)});
+   const found=app.games.filter(g=>{const r=inventoryById.get(g.id);return matchesGame(g,q)&&(filter==='cover'?!r.cover:filter==='art'?r.images<r.slots:filter==='missing'?(!r.cover||r.images<r.slots):true)});
    imageCount.textContent=found.length+' / '+app.games.length+'종';
    imageRows.replaceChildren(...[...found.map(g=>{
     const r=inventoryById.get(g.id),has=r.cover;
     return h('div',{class:'row wrap','data-g':g.id,style:'gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed #00000020'},
-      h('div',{class:'grow'},h('b',{},plainName(g.name)),h('small',{class:'muted',style:'display:block'},(has?'대문 저장됨':'대문 기본 표시')+' · 그림 그룹 '+r.filled+'/'+r.groups+' · '+r.images+'장')),
+      h('div',{class:'grow'},h('b',{},plainName(g.name)),h('small',{class:'muted',style:'display:block'},(r.coverSource==='title'?'대문 별도 이미지':r.coverSource==='slot'?'대문 아트 슬롯 사용':'대문 기본 표시')+' · 슬롯 '+r.images+'/'+r.slots+'장 · 그룹 전체 '+r.complete+'/'+r.groups+' · 일부 '+r.partial)),
       g.art?h('button',{class:'btn small artb',onclick:()=>openArtManager(app,g).catch(e=>toast('그림 불러오기 실패: '+e.message))},'카드 그림'):null,
-      h('button',{class:'btn small covb',onclick:()=>{coverIn.dataset.gid=g.id;coverIn.click()}},has?'이미지 바꾸기':'이미지 넣기'),
-      has?h('button',{class:'btn small',onclick:async()=>{await app.storage.del('portraits',coverKey(g.id));app.portraits.delete(coverKey(g.id));toast('타이틀 이미지를 지웠어요');app.render()}},'지우기'):null);
+      h('button',{class:'btn small covb',onclick:()=>{coverIn.dataset.gid=g.id;coverIn.click()}},r.coverSource==='title'?'대문 바꾸기':r.coverSource==='slot'?'별도 대문 지정':'이미지 넣기'),
+      r.coverSource==='title'?h('button',{class:'btn small',onclick:async()=>{await app.storage.del('portraits',coverKey(g.id));app.portraits.delete(coverKey(g.id));toast('별도 대문을 지웠어요. 대문 아트가 있으면 사용합니다.');app.render()}},'별도 대문 지우기'):null);
    }),found.length?null:h('div',{class:'muted'},'조건에 맞는 게임이 없어요.')].filter(node=>node!=null));
   };
   imageFilter.addEventListener('change',renderImageRows);imageSearch.addEventListener('input',renderImageRows);
   const imagesPanel=h('div',{class:'paper',id:'gameImages'},h('h3',{},'게임 그림 설치 현황'),
-   h('div',{class:'muted'},'대문 '+inventory.filter(r=>r.cover).length+'/'+inventory.length+'종 · 그림 그룹 '+inventory.reduce((a,r)=>a+r.filled,0)+'/'+inventory.reduce((a,r)=>a+r.groups,0)+'개 저장됨. 미설치 그룹은 기본 그래픽을 사용하거나 선택 자산일 수 있어요.'),
-   h('div',{class:'muted'},'저장 여부만 표시합니다. 그림 품질과 실제 화면 적용 여부는 게임별 검수에서 확인합니다.'),imageSearch,imageFilter,imageCount,imageRows,coverIn);
+   h('div',{class:'muted'},'대문 '+inventory.filter(r=>r.cover).length+'/'+inventory.length+'종 · 등록 슬롯 '+inventory.reduce((a,r)=>a+r.images,0)+'/'+inventory.reduce((a,r)=>a+r.slots,0)+'장 · 전체 설치 그룹 '+inventory.reduce((a,r)=>a+r.complete,0)+'/'+inventory.reduce((a,r)=>a+r.groups,0)+'개 · 일부 설치 그룹 '+inventory.reduce((a,r)=>a+r.partial,0)+'개'),
+   h('div',{class:'muted'},'등록 가능한 슬롯의 저장 현황입니다. 선택·예비 슬롯도 포함되므로 게임 완성도는 아닙니다. 별도 대문이 없으면 등록된 대문 아트를 사용합니다.'),imageSearch,imageFilter,imageCount,imageRows,coverIn);
   renderImageRows();
   const recs = await listRecords(app.storage);
   const meta = (await app.storage.get('settings', 'backupMeta')) || { recordsAt: 0, lastAt: null };

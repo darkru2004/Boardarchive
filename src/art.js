@@ -1,6 +1,7 @@
 // 게임별 일러스트 슬롯: 사용자가 올린 그림을 portraits 칸에 `art:<게임id>:<그룹>:<번호>` 키로 저장한다.
 // 게임은 ctx.art(그룹) → 그림 주소 배열만 받는다(없으면 빈 배열 → 게임이 기본 그림을 쓴다).
 import { h, modal, toast, fileToCover } from './ui.js';
+import {registeredArtNumber,requestedArtSlot} from '../core/art-slot.js';
 
 export const artKey = (gameId, group, n) => `art:${gameId}:${group}:${String(n).padStart(2, '0')}`;
 export function artList(app, gameId, group) {
@@ -14,7 +15,7 @@ export function artSlots(app, gameId, group) {
   for (const k of app.portraits.keys()) { if (!k.startsWith(pre)) continue; const n = Number(k.slice(pre.length)); if (Number.isInteger(n) && n >= 1 && n <= 999) out[n - 1] = typeof app.portraits.get(k)==='string'?app.portraits.get(k):null; }
   return Array.from(out, x => x || null);
 }
-const slotsOf = (app, gameId, group) => [...app.portraits.keys()].filter(k => k.startsWith(`art:${gameId}:${group.id}:`)).sort();
+const slotsOf = (app, gameId, group) => {const pre=`art:${gameId}:${group.id}:`,num=k=>registeredArtNumber(k,pre,group.max);return [...app.portraits.keys()].filter(k=>num(k)!==null&&app.portraits.get(k)).sort((a,b)=>num(a)-num(b));};
 
 async function saveArt(app, entry, grp, file, n) {
   const dataUrl = await fileToCover(file, grp.w, grp.h);
@@ -35,7 +36,7 @@ export async function openArtManager(app, entry) {
   const redraw = () => {
     body.replaceChildren(
       h('h3', { style: 'margin:0 0 4px' }, `${entry.name.replace(/\s*\(.*\)\s*$/, '')} · 카드 일러스트`),
-      h('div', { class: 'muted', style: 'margin-bottom:8px' }, '그림이 없는 칸은 기본 그림이 그대로 나와요. 같은 그룹에 여러 장을 올리면 카드마다 돌려 써요. 규칙 숫자·비용은 앱이 그림 위에 그려요.'),
+      h('div', { class: 'muted', style: 'margin-bottom:8px' }, '번호가 지정된 그림은 해당 슬롯에 저장돼요. 빈 칸은 기본 그림을 사용하며, 순환 사용 그룹만 예외예요. 번호가 있는 파일은 해당 칸을 교체합니다.'),
       h('div', { class: 'row wrap', style: 'gap:6px;margin-bottom:8px' },
         h('button', { class: 'btn small go', id: 'artBulk', onclick: () => bulk.click() }, '여러 장 한꺼번에'),
         h('small', { style: 'align-self:center' }, '파일 이름이 card-r-01.png 처럼 그룹 이름으로 시작하면 자동으로 분류해요')),
@@ -43,15 +44,16 @@ export async function openArtManager(app, entry) {
         const keys = slotsOf(app, entry.id, g);
         const one = document.createElement('input'); one.type = 'file'; one.accept = 'image/*'; one.multiple = g.max > 1; one.style.display = 'none';
         one.onchange = async e => {
-          const files = [...e.target.files]; e.target.value = ''; let ok = 0;
-          for (const f of files) { const n = g.max === 1 ? 1 : freeSlot(app, entry, g); if (n == null) { toast(`${g.label}: 최대 ${g.max}장이에요`); break; } try { await saveArt(app, entry, g, f, n); ok++; } catch {} }
-          if (ok) toast(`${ok}장 저장했어요`); redraw();
+          const files = [...e.target.files]; e.target.value = ''; let ok = 0, miss=0;
+          for (const f of files) { const requested=requestedArtSlot(g,f.name);const n=requested===undefined?freeSlot(app,entry,g):requested;if(n==null){miss++;continue;}try{await saveArt(app,entry,g,f,n);ok++;}catch{miss++;} }
+          toast(`${ok}장 저장 · ${miss}장 건너뜀`); redraw();
         };
         return h('div', { class: 'artg', 'data-g': g.id },
           h('div', { class: 'row', style: 'align-items:center;gap:6px' }, h('b', { class: 'grow' }, g.label), h('small', {}, `${keys.length}/${g.max}`),
             h('button', { class: 'btn small', onclick: () => one.click() }, g.max === 1 && keys.length ? '바꾸기' : '추가'), one),
           h('div', { class: 'muted', style: 'font-size:11px' }, `${g.hint || ''} · 권장 ${g.w * 1.5}×${g.h * 1.5}px (자동으로 ${g.w}×${g.h}로 줄여 저장)`),
-          keys.length ? h('div', { class: 'row wrap', style: 'gap:6px;margin-top:5px' }, ...keys.map(k => h('div', { class: 'athumb', style: `background-image:url(${app.portraits.get(k)})`, 'data-k': k },
+          keys.length ? h('div', { class: 'row wrap', style: 'gap:6px;margin-top:5px' }, ...keys.map(k => h('div', { class: 'athumb', style: `background-image:url(${app.portraits.get(k)})`, 'data-k': k,title:'슬롯 '+Number(k.split(':').at(-1)) },
+            h('span',{style:'position:absolute;left:0;bottom:0;background:#000b;color:white;padding:1px 4px;font-size:10px;border-radius:3px;pointer-events:none'},String(Number(k.split(':').at(-1)))),
             h('button', { class: 'ax', 'aria-label': '지우기', onclick: async () => { await app.storage.del('portraits', k); app.portraits.delete(k); redraw(); } }, '×')))) : null);
       }),
       h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn go grow', onclick: () => m.close() }, '닫기')), bulk);
@@ -64,9 +66,8 @@ export async function openArtManager(app, entry) {
       const name = f.name.toLowerCase().replace(/\.[a-z0-9]+$/, '');
       const g = byLen.find(x => name === x.id || name.startsWith(x.id + '-') || name.startsWith(x.id + '_'));
       if (!g) { miss++; continue; }
-      const num = (name.slice(g.id.length).match(/\d+/) || [])[0];
-      let n = num ? +num : null;
-      if (g.max === 1) n = 1; else if (!n || n < 1 || n > g.max) n = freeSlot(app, entry, g);
+      const requested=requestedArtSlot(g,f.name);
+      const n=requested===undefined?freeSlot(app,entry,g):requested;
       if (n == null) { miss++; continue; }
       try { await saveArt(app, entry, g, f, n); ok++; } catch { miss++; }
     }
