@@ -10,6 +10,9 @@ on:
       - 'tests/card-*'
       - 'games/uno.js'
       - 'games/ohanami.js'
+      - 'games/flip7.js'
+      - 'games/6-nimmt.js'
+      - 'games/exploding-kittens.js'
       - 'src/uno-card-pilot-style.js'
       - 'tests/ohanami-v2.browser.py'
       - '.github/workflows/card-v2-intake.yml'
@@ -56,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: [card-v2-pilot, ohanami-v2]
+        script: [card-v2-pilot, ohanami-v2, card-v2-native]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

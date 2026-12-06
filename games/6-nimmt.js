@@ -1,4 +1,5 @@
 import {BoardDrag} from '../src/board-drag.js';
+import {reconcileVisibleCardNodes} from '../src/card-hand.js';
 // 젝스님트(6 nimmt!) — 기본 규칙 2~10인 + 멀티플레이 대전(사람 2명 + 봇).
 // 규칙·봇은 엔진 함수(아래), 화면은 mount. 모든 규칙 난수는 전달받은 rng. 원작 그림·문구는 저장소에 없음(그림 칸 cards 1~104 · back · bg).
 // 멀티플레이(손님 1명): 공용 core/netplay.js 위에서 — 방장이 규칙을 돌리고 viewFor()로 자리별 화면 정보만 보내며, 손님은 수만 보낸다(AI-GAME-RULES 12장).
@@ -249,11 +250,10 @@ function mount(container, ctx) {
     const canPick = v.phase === 'choose' && myPick == null && !finished && !(guest && net.lost);
     if (selected != null && !v.hand.includes(selected)) selected = null;
     const handScroll = hand.scrollLeft;
-    hand.replaceChildren(...v.hand.map(n => {
-      const c = card(n, true); c.disabled = !canPick; c.classList.toggle('sn-selected', n === selected);
+    reconcileVisibleCardNodes(hand,v.hand,{key:n=>n,create:n=>card(n,true),update:(c,n)=>{
+      c.disabled = !canPick; c.classList.toggle('sn-selected', n === selected);
       c.onclick = () => { if (!canPick) return; if (selected === n) submit(n); else { selected = n; draw(localView()); } };
-      return c;
-    }));
+    }});
     hand.scrollLeft = handScroll;
     material = fx.material([...hand.children], { kind: 'glare' });
 

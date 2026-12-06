@@ -69,3 +69,21 @@ export function createCardHand(container,{renderer,layout={},order='display',sel
  content.addEventListener('click',click);content.addEventListener('keydown',keyboard);content.addEventListener('pointerdown',pointerDown,{passive:true});content.addEventListener('pointermove',pointerMove,{passive:true});content.addEventListener('pointerup',pointerEnd,{passive:true});content.addEventListener('pointercancel',pointerEnd,{passive:true});
  return {prepareCards,setCards,setSelection,setSort,setLayout,refreshLayout:measure,getAnchor:id=>entries.get(id)?.node||null,getLayout:()=>lastLayout,stats:()=>({layoutRuns,geometryWrites}),getSelection:()=>selected.slice(),getOrder:()=>ordered().map(v=>v.id),dispose(){if(dead)return;dead=true;if(frame!==null)cancel(frame);observer?.disconnect();win?.removeEventListener?.('resize',schedule);content.removeEventListener('click',click);content.removeEventListener('keydown',keyboard);content.removeEventListener('pointerdown',pointerDown);content.removeEventListener('pointermove',pointerMove);content.removeEventListener('pointerup',pointerEnd);content.removeEventListener('pointercancel',pointerEnd);gesture=null;suppressTap=false;for(const e of entries.values())remove(e);entries.clear();cards=[];selected=[];scroll.remove();}};
 }
+
+// Stage 06: opt-in bridge for native card markup. Only pass the authorized,
+// currently visible projection, never full state, a secret deck or hidden IDs.
+// The game owns face construction, interaction, layout and FX. Keys live only
+// in a weak map, and removed cards are never cached or recycled across zones.
+const visibleKeys=new WeakMap(),emptyNodes=new WeakSet();
+export function reconcileVisibleCardNodes(parent,values,{key,create,update=()=>{},empty}={}){
+ if(!parent?.ownerDocument||!Array.isArray(values)||typeof key!=='function'||typeof create!=='function')throw TypeError('visible card projection required');
+ const keys=values.map(v=>String(key(v)));if(new Set(keys).size!==keys.length)throw TypeError('duplicate visible card key');
+ const existing=new Map();for(const node of parent.children){const k=visibleKeys.get(node);if(k!==undefined)existing.set(k,node);}
+ const next=values.map((v,i)=>{const k=keys[i];let node=existing.get(k);if(!node){node=create(v,i);if(node?.nodeType!==1||node.parentNode||node.ownerDocument!==parent.ownerDocument)throw TypeError('fresh native card element required');visibleKeys.set(node,k);}update(node,v,i);return node;});
+ if(!next.length&&empty){let node=[...parent.children].find(n=>emptyNodes.has(n));if(!node){node=empty();if(node?.nodeType!==1||node.parentNode||node.ownerDocument!==parent.ownerDocument)throw TypeError('fresh empty element required');emptyNodes.add(node);}next.push(node);}
+ const keep=new Set(next),active=parent.ownerDocument.activeElement,focus=active&&parent.contains(active)?active:null;
+ for(const node of [...parent.childNodes])if(!keep.has(node))node.remove();
+ let cursor=parent.firstChild;for(const node of next){if(node!==cursor)parent.insertBefore(node,cursor);cursor=node.nextSibling;}
+ if(focus?.isConnected&&parent.contains(focus)&&parent.ownerDocument.activeElement!==focus)focus.focus?.({preventScroll:true});
+ return next;
+}
