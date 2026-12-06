@@ -38,7 +38,7 @@
 
 ## 사용
 - 정적 성능 예산은 모든 release intake에서 `node --test tests/performance-budget.test.mjs`로 검사한다. 상세 기준은 [SDK-1.0-DEVELOPMENT.md](SDK-1.0-DEVELOPMENT.md). 100게임 규모 브라우저 검사는 기존 SDK 후검수 및 고위험 안전 검사에 유지하며 실기 인증과 구분한다.
-게임 코드/등록 변경 후 node tools/permanent-ids.mjs --add(필요시), node tools/build.mjs; 생성된 precache.json 포함 commit. node tools/build.mjs --check로 재확인. PR 결과, 대상 검사, 배포 성공 SHA, 후검수 결과, 실기 한계는 기존 SDK 체크리스트 및 PR에 기록한다. 문서·테스트·워크플로만 변경하고 빌드 입력이 같으면 manifest 재생성 불필요.
+게임 코드/등록 변경 후 node tools/permanent-ids.mjs --add(필요시), node tools/build.mjs; 생성된 precache.json 포함 commit. node tools/build.mjs --check로 재확인. PR 결과, 대상 검사, 배포 성공 SHA, 후검수 결과, 실기 한계는 기존 SDK 체크리스트 및 PR에 기록한다. 문서·테스트·도구·워크플로만 변경하고 빌드 입력이 같으면 manifest 재생성 불필요. 루트 README.md는 빌드 입력이므로 예외다.
 
 ## 2026-12-05 통합 재검사
 - Stage 9 archive navigation merged (#94); add its actual browser coverage. Concurrent Labyrinth registry entry was missing RECOMMENDED; assign fantasy (presentation recommendation only), preserving all game code and asset IDs.
@@ -52,6 +52,6 @@
 
 
 ## 문서 관리 자동 검사 (2026-12-06)
-SDK release intake에서 `node --test tests/docs-policy.test.mjs`와 `node tools/docs-policy.mjs`를 실행한다. 기존 검사와 배포 후 회귀 순서는 유지한다. Markdown 추가/삭제는 명시적 목록 변경과 문서 마스터 검토를 요구한다. 현재 상한은 28개이며 신규 MD는 사용자 명시 승인 및 인덱스/허용 목록 변경이 필요하다.
+SDK release intake에서 `node --test tests/docs-policy.test.mjs`와 `node tools/docs-policy.mjs`를 실행한다. 기존 검사와 배포 후 회귀 순서는 유지한다. Markdown 추가/삭제는 명시적 목록 변경과 문서 마스터 검토를 요구한다. 신규 생성은 사용자 명시 승인이 필수다. 현재 상한은 28개이며 신규 MD는 사용자 명시 승인 및 인덱스/허용 목록 변경이 필요하다.
 
 - 고위험 경로 분류는 실행 코드·실제 데이터/프로토콜 변경을 대상으로 하며 docs/ 내부의 Markdown만 제외한다. 문서 자동검사와 일반 필수 안전 검사는 유지한다. JSON 등 비-MD 규격 파일은 기존 고위험 분류에서 제외하지 않는다.

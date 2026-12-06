@@ -177,7 +177,7 @@ export default {
 - 신규 활성 게임을 `games/index.json`에 추가할 때 `core/theme-spec.js`의 RECOMMENDED에 기존 10종 중 적합한 테마를 함께 등록한다. 엔진 미지원 사유가 있을 때는 명시적 제외/보류 정책을 기록한다. 게임 수 상수 하드코딩 금지.
 - 숫자 테마 기본값은 RECOMMENDED를 공유하며, 기존 호환 예외는 보존한다. V2/V3는 실제 선택된 테마의 숫자 팩을 사용한다. 기존 legacy CLASSIC 목록에 신규 게임을 추가하는 것을 테마 자동 배정 조건으로 강제하지 않는다.
 - 주요 점수·자원은 7-A의 semanticRole을 명시한다. 예: `ctx.numberMotion?.bind(score,'score-'+seat,value,{tier:'standard',semanticRole:'score-total',minDigits:3})`. 숫자 엔진이 없을 때 원래 텍스트 표시를 유지한다.
-- 등록 전 `tests/theme-assignment.test.mjs`, `tests/theme-v3-engine.test.mjs`, `tests/number-kit.test.mjs`와 해당 게임 브라우저 검사로 배정 누락·정적 폰트·FX 숫자 이미지·텍스트 fallback을 확인한다. 실제 팩 설치 상태는 설정의 그림 숫자 팩 검사에서 확인한다.
+- 필수 등록·테마 배정 계약은 intake에서, 일반 변경의 해당 게임 브라우저 및 숫자 표현 검사는 배포 후 `tests/theme-assignment.test.mjs`, `tests/theme-v3-engine.test.mjs`, `tests/number-kit.test.mjs` 등 기존 검사를 활용하여 배정 누락·정적 폰트·FX 숫자 이미지·텍스트 fallback을 확인한다. 실제 팩 설치 상태는 설정의 그림 숫자 팩 검사에서 확인한다.
 - 공용 테마는 게임별 배치를 지휘하지 않는다. 사용자 OFF·명시 선택, 기존 게임 아트와 저장된 설정은 보존한다.
 
 ## 7-1. 아카이브 형식(UI) 유지 — 정식 게임·패키지 모두
@@ -233,7 +233,7 @@ export default {
 ---
 
 ## 13. 테스트·배포 체크리스트
-1. 배포 전: 문법·빌드·영구 ID·저장/연결 호환·아카이브 부팅 및 변경 대상의 단위/실제 동작 검사를 통과한다. 배포 후: `node tests/core.test.mjs`, 전체 게임별 검사와 브라우저 테스트(`python3 tests/browser.test.py`, 한 판 끝까지). `node tests/assets.test.mjs`와 `node tests/compat.test.mjs`는 배포 전 필수이며 고위험 변경은 관련 정밀검사도 선행한다.
+1. 배포 전: 문법·빌드·영구 ID·저장/연결 호환·강제 부팅·충돌 등 최소 안전 확인만 선행한다. 배포 후: 변경 대상의 단위/실제 동작 집중 검사와 `node tests/core.test.mjs`, 전체 게임별 검사와 브라우저 테스트(`python3 tests/browser.test.py`, 한 판 끝까지). 공용 intake의 assets/compat 및 보호 규칙은 유지한다. 신규 게임 200판 계약과 저장·프로토콜 등 고위험 변경의 영향 안전 검사는 예외적으로 선행한다.
    - 브라우저 테스트는 **한 번에 하나만** 돌린다(동시에 돌리면 서로 망가짐).
    - `/tmp/portrait-test.png`, `/tmp/frame-test.png`(아무 PNG)가 필요. 소리 브라우저 테스트는 `/tmp/snd_a.wav`(0.31초)·`snd_b.wav`(0.43초)·`snd_v.wav`·`snd_mage.wav`·`test_bgm.wav`(아무 길이, ffmpeg sine으로 만들면 됨).
 2. `node tools/build.mjs` (오프라인 파일 목록 `precache.json` 갱신).
