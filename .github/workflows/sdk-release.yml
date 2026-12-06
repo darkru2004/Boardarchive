@@ -17,6 +17,12 @@ jobs:
       high_risk: ${{ steps.risk.outputs.high_risk || 'false' }}
       ui_qa: ${{ steps.scope.outputs.ui_qa }}
       card_qa: ${{ steps.scope.outputs.card_qa }}
+      theme_qa: ${{ steps.scope.outputs.theme_qa }}
+      board_qa: ${{ steps.scope.outputs.board_qa }}
+      duel_qa: ${{ steps.scope.outputs.duel_qa }}
+      ohanami_qa: ${{ steps.scope.outputs.ohanami_qa }}
+      connectivity_qa: ${{ steps.scope.outputs.connectivity_qa }}
+      dice_qa: ${{ steps.scope.outputs.dice_qa }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,9 +84,13 @@ jobs:
         env:
           BASE: ${{ steps.base.outputs.sha }}
         run: |
-          paths=$(git diff --name-only --no-renames "$BASE" HEAD)
-          if printf '%s\n' "$paths" | grep -Eq '^(games/(project-l|the-game)\.js|tests/ui-p0\.browser\.py|\.github/workflows/ui-p0\.yml)$'; then echo 'ui_qa=true' >> "$GITHUB_OUTPUT"; else echo 'ui_qa=false' >> "$GITHUB_OUTPUT"; fi
-          if printf '%s\n' "$paths" | grep -Eq '^((src|core)/card-[^/]+\.(js|css)|tests/card-[^/]+|\.github/workflows/card-v2-intake\.yml)$'; then echo 'card_qa=true' >> "$GITHUB_OUTPUT"; else echo 'card_qa=false' >> "$GITHUB_OUTPUT"; fi
+          set -euo pipefail
+          QUALITY=$(node tools/sdk-release-scope.mjs "$BASE" --quality)
+          echo "$QUALITY"
+          for key in ui_qa card_qa theme_qa board_qa duel_qa ohanami_qa connectivity_qa dice_qa; do
+            VALUE=$(jq -er --arg key "$key" '.[$key] | if type == "boolean" then tostring else error("invalid quality scope") end' <<< "$QUALITY")
+            echo "$key=$VALUE" >> "$GITHUB_OUTPUT"
+          done
       - name: Registry, permanent IDs, compatibility and new game intake
         if: steps.lane.outputs.lane == 'runtime'
         env:
@@ -149,10 +159,46 @@ jobs:
     needs: [intake, boot, pages_mode]
     if: always() && needs.intake.result == 'success' && needs.boot.result == 'success' && needs.intake.outputs.high_risk == 'true' && (github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions')
     uses: ./.github/workflows/sdk-safety.yml
+  pre_theme:
+    name: High-risk theme verification
+    needs: [intake, boot, pages_mode]
+    if: always() && needs.intake.result == 'success' && needs.boot.result == 'success' && needs.intake.outputs.high_risk == 'true' && needs.intake.outputs.theme_qa == 'true' && (github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions')
+    uses: ./.github/workflows/theme-master-v4.yml
+
+  pre_board:
+    name: High-risk board verification
+    needs: [intake, boot, pages_mode]
+    if: always() && needs.intake.result == 'success' && needs.boot.result == 'success' && needs.intake.outputs.high_risk == 'true' && needs.intake.outputs.board_qa == 'true' && (github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions')
+    uses: ./.github/workflows/board-interaction-intake.yml
+
+  pre_duel:
+    name: High-risk duel verification
+    needs: [intake, boot, pages_mode]
+    if: always() && needs.intake.result == 'success' && needs.boot.result == 'success' && needs.intake.outputs.high_risk == 'true' && needs.intake.outputs.duel_qa == 'true' && (github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions')
+    uses: ./.github/workflows/duel-pantheon.yml
+
+  pre_ohanami:
+    name: High-risk ohanami verification
+    needs: [intake, boot, pages_mode]
+    if: always() && needs.intake.result == 'success' && needs.boot.result == 'success' && needs.intake.outputs.high_risk == 'true' && needs.intake.outputs.ohanami_qa == 'true' && (github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions')
+    uses: ./.github/workflows/ohanami-mobile.yml
+
+  pre_connectivity:
+    name: High-risk connectivity verification
+    needs: [intake, boot, pages_mode]
+    if: always() && needs.intake.result == 'success' && needs.boot.result == 'success' && needs.intake.outputs.high_risk == 'true' && needs.intake.outputs.connectivity_qa == 'true' && (github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions')
+    uses: ./.github/workflows/sdk-connectivity.yml
+
+  pre_dice:
+    name: High-risk dice verification
+    needs: [intake, boot, pages_mode]
+    if: always() && needs.intake.result == 'success' && needs.boot.result == 'success' && needs.intake.outputs.high_risk == 'true' && needs.intake.outputs.dice_qa == 'true' && (github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions')
+    uses: ./.github/workflows/las-vegas.yml
+
   gate:
     name: SDK release gate
     if: always()
-    needs: [intake, boot, pre_risk, pages_mode]
+    needs: [intake, boot, pre_risk, pages_mode, pre_theme, pre_board, pre_duel, pre_ohanami, pre_connectivity, pre_dice]
     runs-on: ubuntu-latest
     steps:
       - name: Require safety checks and impact-specific safety when required
@@ -165,6 +211,18 @@ jobs:
           REQUIRE_RISK: ${{ github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions' }}
           REQUIRE_MODE: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
           MODE_RESULT: ${{ needs.pages_mode.result }}
+          THEME_SCOPE: ${{ needs.intake.outputs.theme_qa }}
+          THEME_RESULT: ${{ needs.pre_theme.result }}
+          BOARD_SCOPE: ${{ needs.intake.outputs.board_qa }}
+          BOARD_RESULT: ${{ needs.pre_board.result }}
+          DUEL_SCOPE: ${{ needs.intake.outputs.duel_qa }}
+          DUEL_RESULT: ${{ needs.pre_duel.result }}
+          OHANAMI_SCOPE: ${{ needs.intake.outputs.ohanami_qa }}
+          OHANAMI_RESULT: ${{ needs.pre_ohanami.result }}
+          CONNECTIVITY_SCOPE: ${{ needs.intake.outputs.connectivity_qa }}
+          CONNECTIVITY_RESULT: ${{ needs.pre_connectivity.result }}
+          DICE_SCOPE: ${{ needs.intake.outputs.dice_qa }}
+          DICE_RESULT: ${{ needs.pre_dice.result }}
         run: |
           echo "intake=$INTAKE boot=$BOOT highRisk=$HIGH risk=$RISK"
           test "$INTAKE" = success
@@ -179,6 +237,15 @@ jobs:
           else
             test "$RISK" = skipped
           fi
+          for suite in THEME BOARD DUEL OHANAMI CONNECTIVITY DICE; do
+            scope="${suite}_SCOPE"
+            result="${suite}_RESULT"
+            if [ "$HIGH" = true ] && [ "$REQUIRE_RISK" = true ] && [ "${!scope}" = true ]; then
+              test "${!result}" = success
+            else
+              test "${!result}" = skipped
+            fi
+          done
   package:
     if: always() && needs.gate.result == 'success' && needs.pages_mode.outputs.mode == 'actions'
     needs: [gate, pages_mode]
@@ -250,6 +317,42 @@ jobs:
     needs: [intake, gate, deploy, observe_pages]
     if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.gate.result == 'success' && needs.intake.outputs.card_qa == 'true' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')
     uses: ./.github/workflows/card-v2-intake.yml
+
+  post_theme:
+    name: Post-deploy theme focused quality
+    needs: [intake, gate, deploy, observe_pages]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.gate.result == 'success' && needs.intake.outputs.theme_qa == 'true' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')
+    uses: ./.github/workflows/theme-master-v4.yml
+
+  post_board:
+    name: Post-deploy board focused quality
+    needs: [intake, gate, deploy, observe_pages]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.gate.result == 'success' && needs.intake.outputs.board_qa == 'true' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')
+    uses: ./.github/workflows/board-interaction-intake.yml
+
+  post_duel:
+    name: Post-deploy duel focused quality
+    needs: [intake, gate, deploy, observe_pages]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.gate.result == 'success' && needs.intake.outputs.duel_qa == 'true' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')
+    uses: ./.github/workflows/duel-pantheon.yml
+
+  post_ohanami:
+    name: Post-deploy ohanami focused quality
+    needs: [intake, gate, deploy, observe_pages]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.gate.result == 'success' && needs.intake.outputs.ohanami_qa == 'true' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')
+    uses: ./.github/workflows/ohanami-mobile.yml
+
+  post_connectivity:
+    name: Post-deploy connectivity focused quality
+    needs: [intake, gate, deploy, observe_pages]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.gate.result == 'success' && needs.intake.outputs.connectivity_qa == 'true' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')
+    uses: ./.github/workflows/sdk-connectivity.yml
+
+  post_dice:
+    name: Post-deploy dice focused quality
+    needs: [intake, gate, deploy, observe_pages]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.gate.result == 'success' && needs.intake.outputs.dice_qa == 'true' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')
+    uses: ./.github/workflows/las-vegas.yml
 
   post_changed:
     name: Post-deploy changed-game and visual quality
