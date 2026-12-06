@@ -8023,6 +8023,87 @@
           }
         ]
       }
+    },
+    {
+      "id": "for-northwood",
+      "file": "for-northwood.js",
+      "name": "포 노스우드!",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "mode": "coop",
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 20,
+      "wide": true,
+      "immersive": true,
+      "desc": "숲 왕국의 여덟 영지를 방문하여 정확한 트릭 수를 맞추는 1인 카드 게임. 입문판·3단계 난이도.",
+      "theme": {
+        "accent": "#e3c57a",
+        "table": "#405a39",
+        "table2": "#203a2c",
+        "glyph": "❧"
+      },
+      "category": "card",
+      "tags": [
+        "trick-taking",
+        "hand-management",
+        "solo"
+      ],
+      "bgg": {
+        "id": 334590,
+        "rating": 7.7,
+        "weight": 1.84,
+        "basis": "base",
+        "checked": "2026-12-06",
+        "ratingSource": "https://boardgamegeek.com/thing/334590",
+        "weightSource": "https://boardgamegeek.com/thing/334590"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "character",
+            "label": "캐릭터 일러스트",
+            "w": 1000,
+            "h": 1400,
+            "max": 24,
+            "hint": "발톱·꽃·눈·잎 순, 각 시종·여왕·왕·왕자·귀부인·남작. 문자 없음."
+          },
+          {
+            "id": "dialogue-frame",
+            "label": "대화 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 4,
+            "hint": "발톱·꽃·눈·잎. 숫자·문양은 별도 합성."
+          },
+          {
+            "id": "suit",
+            "label": "문양",
+            "w": 512,
+            "h": 512,
+            "max": 4,
+            "hint": "발톱·꽃·눈·잎. 투명 PNG."
+          },
+          {
+            "id": "fief",
+            "label": "영지 그림",
+            "w": 1000,
+            "h": 1400,
+            "max": 8,
+            "hint": "목표 0~7 순, 숫자 없이."
+          },
+          {
+            "id": "back",
+            "label": "대화 카드 뒷면",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": ""
+          }
+        ]
+      }
     }
   ],
   "archivedGames": [
