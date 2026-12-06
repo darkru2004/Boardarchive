@@ -1,3 +1,4 @@
+import {indexedArt} from '../core/art-slot.js';
 import {BoardDrag} from '../src/board-drag.js';
 // 에이전트 데커 (Agent Decker) — 1인용 덱빌딩 잠입 게임 (원작: Manuel Correia, CC BY-NC 4.0, https://gamesbymanuel.com)
 // 디지털 이식: 규칙·카드 데이터는 무료 PnP 풀아트판(2015-09-27) 기준. 그림은 쓰지 않고 SVG/CSS로 다시 그렸다.
@@ -633,8 +634,8 @@ function goalProgress(s) {
 function mountAD(self, container, ctx) {
   const rng = ctx.rng, th = ctx.theme || {};
   const fx = ctx.fx ? ctx.fx.scope(container) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'rect' || k === 'union' ? () => null : () => Promise.resolve()) });
-  const artArr = ctx.art ? ctx.art('card') : [];
-  const ART = Array.isArray(artArr) && artArr.length >= ART_ORDER.length ? artArr : null;
+  const artArr = indexedArt(ctx, 'card', ART_ORDER.length);
+  const ART = artArr.length === ART_ORDER.length && artArr.filter(Boolean).length === ART_ORDER.length ? artArr : null;
   const artOf = uid => (ART ? ART[ART_ORDER.indexOf(INST[uid].key)] || null : null);
   const bgArr = ctx.art ? ctx.art('bg') : [];
   const BG = Array.isArray(bgArr) && bgArr.length ? bgArr[0] : null;
