@@ -42,3 +42,18 @@ assert.equal(singleStack.height,72);
 const twoStack=computeCardLayout([{id:'a',aspect:1,selectable:false},{id:'b',aspect:1,selectable:false}],{width:120},{mode:'stack',padding:6,lift:0,minCardPx:60,preferredCardPx:60});
 assert.equal(twoStack.height,74);
 console.log('card stack geometry: 3 checks passed');
+
+// Compare optimized monotone search with the original descending integer oracle.
+// A fractional minimum/preferred size must preserve the old fallback semantics.
+for(const mode of ['row','fan','overlap','column','stack','grid'])for(const width of [73,320,390,843])for(const height of [74,200,null]){
+ const cards=Array.from({length:13},(_,i)=>({id:'v'+i,aspect:[.5,5/7,1,7/5][i%4],selectable:mode!=='stack'}));
+ const opt={mode,minCardPx:48.5,preferredCardPx:180.7,...(mode==='grid'?{columns:3}:{})};
+ const viewport={width,height};
+ const actual=computeCardLayout(cards,viewport,opt);
+ const at=size=>computeCardLayout(cards,viewport,{...opt,minCardPx:size,preferredCardPx:size});
+ const fits=l=>!l.overflowX&&!l.overflowY;
+ let expected=at(opt.preferredCardPx);
+ if(!fits(expected)){expected=at(opt.minCardPx);for(let s=Math.floor(opt.preferredCardPx);s>opt.minCardPx;s--){const l=at(s);if(fits(l)){expected=l;break;}}}
+ assert.deepEqual(actual,expected);
+}
+console.log('card exact layout oracle: 72 checks passed');
