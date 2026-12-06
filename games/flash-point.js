@@ -290,6 +290,10 @@ function mountGame(container,ctx){
  function setup(){body.replaceChildren();let box=el('div','fp-panel fp-setup');box.append(el('div','fp-brand','FLASH POINT'),el('h2','','출동 준비'));let opts={mode:'expert',map:0,difficulty:0,strategy:'classic',count:4,manualDeploy:false};let roleList=roster.slice();const row=(name,input)=>{let l=el('label');l.append(el('span','',name),input);box.append(l)};
  const choices=(label,items,initial,change,group)=>{box.append(el('div','fp-label',label));let wrap=el('div','fp-setup-options'),bs=[];wrap.style.setProperty('--opts',items.length);items.forEach(([v,t],i)=>{let b=button(t,()=>{change(v);bs.forEach((x,j)=>{x.className=items[j][0]===v?'fp-on':'';x.setAttribute('aria-pressed',String(items[j][0]===v))})},v===initial?'fp-on':'');b.setAttribute('aria-pressed',String(v===initial));if(group){let u=art(group,i);if(u){let im=el('img');im.src=u;im.alt='';b.prepend(im)}}bs.push(b);wrap.append(b)});box.append(wrap)};
  choices('규칙',[['expert','숙련자'],['family','가족']],opts.mode,v=>{opts.mode=v;drawRoles()});choices('건물',[['0','Beach House'],['1','Ranch House']],'0',v=>opts.map=+v,'board');choices('난이도',[['0','Recruit'],['1','Veteran'],['2','Heroic']],'0',v=>opts.difficulty=+v);row('AI 전술',select([['classic','기존 전술'],['specialist','전문직 특화'],['team','팀 3턴'],['hybrid','상위 지휘']],opts.strategy,v=>opts.strategy=v));if(ctx.players.length===1)row('솔로 조작 대원',select([2,3,4,5,6].map(x=>[x,x+'명']),4,v=>{opts.count=+v;drawRoles()}));row('초기 배치',select([['0','추천 자동'],['1','직접 배치']],0,v=>opts.manualDeploy=v==='1'));let rolesBox=el('div','fp-panel');box.append(rolesBox);function drawRoles(){rolesBox.replaceChildren();if(opts.mode==='family'){rolesBox.textContent='가족 모드는 모든 대원이 기본 소방관이야.';return}let n=ctx.players.length===1?opts.count:ctx.players.length;for(let i=0;i<n;i++){let l=el('label');let q=select(roleOrder.map(r=>[r,roleDefs[r].n]),roleList[i],v=>{let j=roleList.indexOf(v);if(j>=0){roleList[j]=roleList[i]}roleList[i]=v;drawRoles()});l.append(el('span','',ctx.players.length===1?`${i+1}번`:ctx.players[i].name||`${i+1}번`),q);rolesBox.append(l)}}drawRoles();box.append(el('p','fp-note','구조 7명 · 손실 4명 또는 건물 손상 24회 시 패배. 맵은 원작 사진 기반의 재구성본이야.'),button('출동 시작',()=>{s=self.newGame({players:ctx.players,options:{...opts,roles:roleList},rng:ctx.rng});ctx.autosave?.(s);dispatch();draw();schedule()},'fp-end'));body.append(box)}
+ let crewDetailsOpen=false;
+ const portraitQuery=matchMedia('(max-width:700px) and (orientation:portrait)');
+ const syncCrewDisclosure=()=>{const d=root.querySelector('.fp-crew-details');if(d)d.open=!portraitQuery.matches||crewDetailsOpen};
+ portraitQuery.addEventListener('change',syncCrewDisclosure);
  function draw(){if(dead||!s)return;body.replaceChildren();let e=engine(s,ctx.rng),f=s.crew[s.turn],legal=self.legalMoves(s),canInput=!s.result&&(s.deploy||!f.bot||paused),stats=el('div','fp-stats');if(!s.deploy&&!s.gunPending&&!legal.some(a=>a.k===mode))mode=legal.find(a=>a.k!=='end')?.k||'move';if(mode==='command'){let cs=legal.filter(a=>a.k==='command');if(cs.length){if(!cs.some(a=>a.idx===cmdWho))cmdWho=cs[0].idx;if(!cs.some(a=>a.idx===cmdWho&&a.sub.k===commandType))commandType=cs.find(a=>a.idx===cmdWho).sub.k}}let header=el('div','fp-header'),brand=el('div');brand.append(el('div','fp-brand','FLASH POINT'),el('div','fp-kicker','FIRE RESCUE'));let mission=el('div','fp-mission'),missionText=el('div','',e.maps[s.map].name);missionText.append(el('small','',s.expert?['Recruit','Veteran','Heroic'][s.difficulty]:'가족 규칙'));let round=el('div','fp-round');round.append(el('small','','ROUND'),el('span','',String(s.round).padStart(2,'0')));round.setAttribute('aria-label','라운드 '+s.round);mission.append(missionText,round);header.append(brand,mission);body.append(header);
  stats.append(metric('구조 성공',s.rescued,7,'#8bd2a1'),metric('구조 손실',s.lost,4,'#e57c6e'),metric('건물 내구도',Math.max(0,24-s.damage),24,'#e5b46c'));let dice=el('div','fp-stat'),faces=el('div','fp-dice');for(let n of s.gunPending?.dice||s.dice)faces.append(el('b','',n||'–'));dice.append(el('small','','주사위'),faces);stats.append(dice);body.append(stats);if(ctx.numberMotion){const vals=[[s.rescued,7],[s.lost,4],[Math.max(0,24-s.damage),24]];[...stats.querySelectorAll('.fp-stat strong')].forEach((slot,i)=>{if(!vals[i])return;const [v,max]=vals[i];ctx.numberMotion.bind(slot,'fp-metric-'+i,v,{tier:'hero',semanticRole:i===2?'health':'score-total',minDigits:2,suffix:' / '+String(max).padStart(2,'0'),duration:260});});}const ds=flashSpecs(s.gunPending?.dice||s.dice),da=fpDiceAction;fpDiceAction=null;dice.style.minWidth='min(200px,100%)';dicePresenter.attach(faces,ds,{key:'fp:'+fpDiceSeq+':'+ds.map(d=>d.id+'='+d.result).join(','),animate:!!da,heldIds:da?.k==='reroll'?[1-da.i]:[],label:ds.map(d=>(d.id===0?'빨강':'검정')+' '+d.result).join(' · ')});let grid=el('div','fp-grid'),left=el('aside','fp-panel fp-left'),center=el('div','fp-panel fp-center'),right=el('aside','fp-panel fp-right');grid.append(center,right,left);body.append(grid);
  let activeBar=el('div','fp-activebar'),activeInfo=el('div'),activeArt=crewPortrait(f.role,s.turn);
@@ -323,6 +327,11 @@ function mountGame(container,ctx){
  right.append(el('div','fp-label','기본 행동'),makeTiles(base));let extra=types.filter(k=>!base.includes(k));if(extra.length)right.append(el('div','fp-label','전문 기술 · 장비'),makeTiles(extra));if(mode==='command'){let ids=[...new Set(legal.filter(a=>a.k==='command').map(a=>a.idx))];if(ids.length&&!ids.includes(cmdWho))cmdWho=ids[0];if(ids.length){right.append(select(ids.map(i=>[i,s.crew[i].name]),cmdWho,v=>{cmdWho=+v;draw()}));let ks=[...new Set(legal.filter(a=>a.k==='command'&&a.idx===cmdWho).map(a=>a.sub.k))];if(ks.length&&!ks.includes(commandType))commandType=ks[0];right.append(select(ks.map(k=>[k,labels[k]]),commandType,v=>{commandType=v;draw()}))}}
  if(canInput&&['engine','ambulance','gun','change'].includes(mode)){let list=el('div','fp-move-list');for(let a of legal.filter(a=>a.k===mode)){let label=a.k==='change'?e.roles[a.r].n:a.k==='gun'?'살수포 사용':`${a.d===1?'다음':'이전'} 주차 구역${a.ride?.length?' · 탑승 '+a.ride.map(i=>`${i+1}→${a.exits[i]+1}`).join(', '):''}`;list.append(button(label,()=>act(a)))}right.append(list)}let end=button('턴 종료  »',()=>act({k:'end'}),'fp-end');end.style.width='100%';end.disabled=!canInput||!legal.some(a=>a.k==='end');right.append(end);right.append(el('p','fp-note',canInput?'행동 타일 선택 → 게임판에서 실행':'AI 행동 중'))}
  let radio=el('div','fp-radio'),toggle=button('',()=>{radioOpen=!radioOpen;draw()},'fp-radio-toggle');toggle.append(el('strong','','● 현장 무전'),el('span','',speechLog[0]||s.logs[0]||'대기 중'),el('b','',radioOpen?'▴':'▾'));toggle.setAttribute('aria-expanded',String(radioOpen));radio.append(toggle);if(radioOpen){let log=el('div','fp-log');for(let t of s.logs.slice(0,22))log.append(el('div','',t));radio.append(log);if(speechLog.length){const talk=el('div','fp-log fp-talk');for(const t of speechLog)talk.append(el('div','',t));radio.append(talk)}}left.append(radio);if(s.result)right.append(el('h3','',s.result));
+ // Portrait crew disclosure is persistent across draw() and keeps live radio visible.
+ const crewDetails=el('details','fp-crew-details');crewDetails.open=crewDetailsOpen||!portraitQuery.matches;
+ const crewSummary=el('summary','','대원 '+s.crew.length+'명 · 상세');crewDetails.append(crewSummary,crew);
+ crewDetails.addEventListener('toggle',()=>{if(portraitQuery.matches)crewDetailsOpen=crewDetails.open});
+ left.insertBefore(crewDetails,radio);
  }
  const dragStyle=el('style');dragStyle.textContent='.g-flash-point .fp-drag-source{pointer-events:all;touch-action:none;cursor:grab}.g-flash-point .fp-cell.fp-drag-target{stroke:#fff2a0;stroke-width:7;fill:#e9d47c33}';root.append(dragStyle);
  const movable=new Set(['move','carry','lead','carryboth','hazcarry','hazlead']);
@@ -338,7 +347,7 @@ function mountGame(container,ctx){
   preview:(t,a,v)=>{for(const n of root.querySelectorAll('[data-cell]'))n.classList.toggle('fp-drag-target',!!a&&v.ok&&+n.dataset.cell===a.p)},
   commit:(t,a)=>{const m=dragTargets(t).find(m=>m.p===a.p);if(!m)return false;const before=s.crew[t.i].p;act(m.move);return s.crew[t.i].p===a.p&&(before!==a.p||m.move.k==='deploy')}
  });
- if(s){if(ctx.players.length>1)s.crew.forEach(g=>{const p=ctx.players[g.seat];if(p){g.name=p.name||g.name;g.bot=!p.human&&!p.remote}});draw();if(s.result){done=true;ctx.finish(self.result(s))}else schedule()}else setup();return {destroy(){dead=true;dragMaster.destroy();dicePresenter.destroy();clearTimeout(timer);for(const t of speechTimers.values())clearTimeout(t);root.remove()}};
+ if(s){if(ctx.players.length>1)s.crew.forEach(g=>{const p=ctx.players[g.seat];if(p){g.name=p.name||g.name;g.bot=!p.human&&!p.remote}});draw();if(s.result){done=true;ctx.finish(self.result(s))}else schedule()}else setup();return {destroy(){dead=true;portraitQuery.removeEventListener('change',syncCrewDisclosure);dragMaster.destroy();dicePresenter.destroy();clearTimeout(timer);for(const t of speechTimers.values())clearTimeout(t);root.remove()}};
 }
 
 // MOBILE UI RESET stage 7: native portrait only.
@@ -371,5 +380,32 @@ const MOBILE_PORTRAIT_CSS = `
 .g-flash-point.g-flash-point .fp-person small{margin-top:1px}
 .g-flash-point.g-flash-point .fp-speech{position:absolute!important;inset:auto 3px calc(100% - 2px) 3px!important;z-index:25!important;min-height:0!important;margin:0!important;max-height:4.2em;overflow:hidden;pointer-events:none!important;box-shadow:0 3px 8px #0006}
 .g-flash-point.g-flash-point .fp-log{max-height:55px;overflow:auto}
+/* Portrait only: keep full board, 44px actions and radio visible. Crew remains accessible in a native dialog. */
+.g-flash-point.g-flash-point .fp-left{display:grid;grid-template-columns:minmax(92px,auto) minmax(0,1fr);align-items:start;gap:4px}
+.g-flash-point.g-flash-point .fp-crew-details{min-width:0}
+.g-flash-point.g-flash-point .fp-crew-details[open]{grid-column:1/-1}
+.g-flash-point.g-flash-point .fp-crew-details>summary{display:flex;align-items:center;min-height:44px;padding:4px 7px;font-size:11px;background:#39443c;color:#f4e5c7;border:1px solid #8e927c;cursor:pointer}
+.g-flash-point.g-flash-point .fp-radio{margin-top:0;min-width:0}
+.g-flash-point.g-flash-point .fp-radio-toggle{min-height:44px;padding:4px;gap:4px}
+.g-flash-point.g-flash-point .fp-radio-toggle strong{font-size:10px}
+.g-flash-point.g-flash-point .fp-crew-details .fp-crew{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.g-flash-point.g-flash-point .fp-right .fp-buttons{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g-flash-point.g-flash-point .fp-right .fp-buttons button[data-ui-role]{flex-direction:row;gap:4px}
+.g-flash-point.g-flash-point .fp-right .fp-buttons button{flex-direction:row;gap:4px;min-height:44px!important}
+.g-flash-point.g-flash-point .fp-right .fp-label{margin:3px 0 2px}
+.g-flash-point.g-flash-point .fp-right .fp-note{margin:3px 0;line-height:1.3}
+.g-flash-point.g-flash-point .fp-right .fp-end{margin-top:4px;min-height:44px}
+.g-flash-point.g-flash-point .fp-header{justify-content:flex-end;min-height:30px;margin-bottom:3px}
+.g-flash-point.g-flash-point .fp-header>.fp-brand,.g-flash-point.g-flash-point .fp-header>div:first-child:not(.fp-mission){display:none}
+.g-flash-point.g-flash-point .fp-map-caption{gap:3px;padding-top:2px}
+.g-flash-point.g-flash-point .fp-legend{gap:3px}
+.g-flash-point.g-flash-point .fp-stat:last-child{min-width:0!important}
+}
+.g-flash-point .fp-crew-details{display:contents}
+.g-flash-point .fp-crew-details>summary{display:none}
+.g-flash-point .fp-crew-details>.fp-crew{display:grid}
+@media(max-width:700px) and (orientation:portrait){
+.g-flash-point.g-flash-point .fp-crew-details{display:block}
+.g-flash-point.g-flash-point .fp-crew-details:not([open])>.fp-crew{display:none}
 }
 `;
