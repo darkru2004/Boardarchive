@@ -34,7 +34,7 @@ try:
             page.wait_for_selector('.gcard[data-id=nothanks]')
         def settings():
             page.click('#nav a[data-tab=settings]')
-            page.click('[data-st=deco]')
+            page.click('[data-st=advanced]')
             page.wait_for_selector('#themeV2PilotCard');page.locator('#themeV2Compatibility').evaluate('e=>e.open=true')
         def home():
             page.click('#nav a[data-tab=home]')

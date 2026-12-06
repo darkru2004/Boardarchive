@@ -216,7 +216,7 @@ export function setupPanel(app, entry, count, holder) {
     h('small',{class:'muted',id:'splendorModeSummary'},splendorMask?'기본판 + '+[[1,'대도시'],[2,'교역소'],[4,'성채'],[8,'동방무역']].filter(([bit])=>splendorMask&bit).map(([,name])=>name).join(' · '):'기본판으로 시작'));
   const box = h('div', { class: 'paper taped', id: 'setup', style: '--r:.5deg' });
   const render = () => {
-    box.replaceChildren(
+    box.replaceChildren(...[
       h('h3', {}, `${plainName(entry.name)} · 자리 뽑기`),
       h('div',{class:'archive-bgg-detail'},bggLabel(entry),entry.bgg?.id?h('a',{href:entry.bgg.url||'https://boardgamegeek.com/boardgame/'+entry.bgg.id,target:'_blank',rel:'noopener noreferrer'},'BGG 원작 ↗'):null,entry.bgg?.basis==='base'||entry.bgg?.basis==='original-solo-adaptation'?h('small',{},'원작 기본판 기준'):entry.bgg?.original?h('small',{},'웨이트는 내부 추정치'):null),
       splendorOptions(),
@@ -235,7 +235,7 @@ export function setupPanel(app, entry, count, holder) {
       // 리본을 뗀 뒤(2026-12-01) 손님도 아카이브 → 구형 패키지에 '방 참가'(손님 역할)를 같이 둔다. 패키지는 역할마다 따로 저장돼 처음 한 번 가져와야 함
       entry.id === 'exploding-kittens' && !netGame(entry) ? h('div', {class:'row',style:'margin-top:8px;gap:8px'},
         h('button',{class:'btn grow',id:'btnLegacyEk',onclick:()=>{holder.archiveLegacy=openEkPanel(holder,'host');}}, '로컬 방 만들기',h('small',{},'구형 패키지 · 정식 멀티플레이 이식 전까지')),
-        h('button',{class:'btn grow',id:'btnLegacyEkJoin',onclick:()=>{holder.archiveLegacy=openEkPanel(holder,'guest');}}, '로컬 참가',h('small',{},'구형 패키지 · 방 번호로'))) : null);
+        h('button',{class:'btn grow',id:'btnLegacyEkJoin',onclick:()=>{holder.archiveLegacy=openEkPanel(holder,'guest');}}, '로컬 참가',h('small',{},'구형 패키지 · 방 번호로'))) : null].filter(node=>node!=null));
   };
   render();
   holder.replaceChildren(box);
@@ -313,27 +313,26 @@ export async function dexView(app, root) {
 // ================= 설정: 백업·저장 상태 =================
 export async function settingsView(app, root) {
   root.append(top('설정', 'ARCHIVE SETTINGS', ''));
-  // 설정은 탭 4개로 나눈다: 일반 / 홈 / 꾸미기 / 데이터 (마지막으로 본 탭을 기억)
-  const TABS = [['general', '플레이'], ['home', '홈'], ['deco', '디자인'], ['data', '자산·백업']];
-  const P = Object.fromEntries(TABS.map(([k]) => [k, h('div', { class: 'spane', 'data-pane': k })]));
-  let curTab = 'general'; try { const t = localStorage.getItem('ba_settab'); if (P[t]) curTab = t; } catch {}
-  const showTab = k => { curTab = k; try { localStorage.setItem('ba_settab', k); } catch {} for (const [id, el] of Object.entries(P)) el.hidden = id !== k; bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.st === k)); };
-  const bar = h('div', { class: 'settabs', id: 'settabs' }, ...TABS.map(([k, n]) => h('button', { class: 'btn small', 'data-st': k, onclick: () => showTab(k) }, n)));
+  // Six user-facing sections; preserve previously saved general/home/deco/data keys.
+  const TABS = [['general','플레이'],['home','아카이브'],['deco','디자인'],['assets','자산 관리'],['data','데이터 관리'],['advanced','고급 설정']];
+  const P = Object.fromEntries(TABS.map(([k]) => [k, h('div', { class: 'spane', 'data-pane': k, hidden:true, role:'tabpanel','aria-labelledby':'settings-tab-'+k,id:'settings-pane-'+k })]));
+  let curTab = 'general'; try { const t = localStorage.getItem('ba_settab'); if (Object.hasOwn(P,t)) curTab = t; } catch {}
+  const showTab = k => { curTab = k; try { localStorage.setItem('ba_settab', k); } catch {} for (const [id, el] of Object.entries(P)) el.hidden = id !== k; bar.querySelectorAll('button').forEach(b => {const active=b.dataset.st===k;b.classList.toggle('on',active);b.setAttribute('aria-selected',String(active));}); };
+  const bar = h('div', { class: 'settabs', id: 'settabs',role:'tablist','aria-label':'설정 분류' }, ...TABS.map(([k, n]) => h('button', { class: 'btn small', 'data-st': k,role:'tab',id:'settings-tab-'+k,'aria-controls':'settings-pane-'+k,onclick: () => showTab(k) }, n)));
   root.append(bar, ...Object.values(P));
-  P.general.append(optionsOverview(app,{design:()=>showTab('deco'),assets:()=>showTab('data')}));
+  P.general.append(optionsOverview(app,{design:()=>showTab('deco'),assets:()=>showTab('assets')}));
   // 게임 연출 켜기/끄기 (기기에 저장)
   const fxRow = (key, label, get) => h('button', { class: 'btn small' + (get() ? ' on' : ''), 'data-fx': key, onclick: ev => {
     const on = !get(); fxPrefs.set(key, on); ev.currentTarget.classList.toggle('on', on); ev.currentTarget.lastChild.textContent = on ? '켜짐' : '꺼짐';
     if (on && key === 'ba_sfx') makeFx().sfx('chips'); if (on && key === 'ba_haptic') makeFx().buzz(30);
   } }, label + ' ', h('small', {}, get() ? '켜짐' : '꺼짐'));
-  P.general.append(h('h2', {}, 'Effects', h('small', {}, '게임 연출')), h('div', { class: 'paper', id: 'fxPrefs', style: '--r:-.4deg' },
+  P.general.append(h('h2', {}, '게임 연출'), h('div', { class: 'paper', id: 'fxPrefs', style: '--r:-.4deg' },
     h('div', { class: 'row wrap' }, fxRow('ba_fx', '움직임', () => fxPrefs.motion), fxRow('ba_sfx', '효과음', () => fxPrefs.sound), fxRow('ba_haptic', '진동', () => fxPrefs.haptic)),
     h('div', { style: 'margin-top:8px' }, fxControls(()=>{const b=document.querySelector('#fxPrefs [data-fx="ba_fx"]');if(b){b.classList.toggle('on',fxPrefs.motion);b.lastChild.textContent=fxPrefs.motion?'켜짐':'꺼짐'}})),
-    h('div', { class: 'muted', style: 'margin-top:6px' }, '카드·칩·타일이 날아가는 움직임, 효과음, 폰 진동. 진동은 안드로이드에서만 동작해요.'),
-    h('div', { class: 'row', style: 'margin-top:8px' }, h('a', { class: 'btn small go', id: 'fxLabLink', href: '#/fxlab' }, '연출 시험장 열기'))));
+    h('div', { class: 'muted', style: 'margin-top:6px' }, '카드·칩·타일이 날아가는 움직임, 효과음, 폰 진동. 진동은 안드로이드에서만 동작해요.')));
 
   P.general.append(diceSpeedCard(app));
-  P.general.append(h('h2', {}, 'Sound', h('small', {}, '소리')), soundCard(app, app.games, plainName),themeMusicCard(app,plainName));
+  P.general.append(h('h2', {}, '소리'), soundCard(app, app.games, plainName,P.assets),themeMusicCard(app,plainName));
   P.general.append(h('div', { class: 'muted', id: 'appBuild', style: 'font-size:11px;margin:10px 4px;text-align:right' }, app.build ? `앱 버전 ${app.build.at || ''} · ${app.build.build}` : '앱 버전 확인 중(새로 열면 표시)'));
   // 홈 화면: 자주 하는 게임 + 게임 타이틀 이미지
   const hp = await homePrefs(app);
@@ -343,7 +342,7 @@ export async function settingsView(app, root) {
     try { const dataUrl = await fileToCover(f); await app.storage.put('portraits', coverKey(id), { dataUrl, updatedAt: new Date().toISOString() }); app.portraits.set(coverKey(id), dataUrl); toast('타이틀 이미지를 저장했어요'); app.render(); }
     catch (err) { toast('이미지를 읽지 못했어요: ' + err.message); }
   } });
-  P.home.append(h('h2', {}, 'Home', h('small', {}, '홈 화면')), h('div', { class: 'paper', id: 'homePrefs', style: '--r:.3deg' },
+  P.home.append(h('h2', {}, '홈 화면'), h('div', { class: 'paper', id: 'homePrefs', style: '--r:.3deg' },
     h('div', { class: 'row wrap', style: 'gap:6px;align-items:center' }, h('small', {}, '자주 하는 게임'),
       h('button', { class: 'btn small' + (hp.mode === 'auto' ? ' on' : ''), 'data-hm': 'auto', onclick: () => { hp.mode = 'auto'; saveHp(); } }, '자동(많이 한 순)'),
       h('button', { class: 'btn small' + (hp.mode === 'pin' ? ' on' : ''), 'data-hm': 'pin', onclick: () => { hp.mode = 'pin'; saveHp(); } }, '직접 고정')),
@@ -356,7 +355,10 @@ export async function settingsView(app, root) {
         h('button', { class: 'btn small pinb' + (pinned ? ' on' : ''), onclick: () => { hp.pins = pinned ? hp.pins.filter(x => x !== g.id) : [...hp.pins, g.id]; saveHp(); } }, pinned ? '고정됨' : '고정'));
     })) : null,
     h('div', { class: 'muted', style: 'margin-top:6px' }, hp.mode === 'pin' ? '고정한 순서대로 홈 위쪽에 나와요.' : '자동: 많이 한 게임이 위에 나와요. 아직 안 한 게임은 목록 순서대로 채워요.')));
-  P.deco.append(h('h2',{},'자동 디자인'),themePilotCard(app,plainName),h('div',{class:'paper',id:'tokenLabCard'},h('h3',{},'TOKEN ENGINE · 공용 토큰'),h('p',{class:'muted'},'독립 실험실. 기존 게임은 자동 변경되지 않아요. 자산·백업에서 공용 토큰 이미지 JSON을 가져오면 실험실에서 확인할 수 있어요.'),h('a',{class:'btn small',href:'token-lab/',target:'_blank',rel:'noopener',id:'tokenLabLink'},'TOKEN LAB 열기')));
+  // Compose each existing control once. Reparenting preserves its listeners and saved preference keys.
+  const pilot=themePilotCard(app,plainName),presentation=pilot.querySelector('#presentationCard'),master=pilot.querySelector('#themeV4Trial');
+  P.deco.append(h('h2',{},'게임 디자인'),master,h('div',{class:'paper'},presentation));
+  P.advanced.append(h('h2',{},'개발 시험 및 진단'),h('div',{class:'paper',id:'archiveLabLinks'},h('h3',{},'시험장'),h('p',{class:'muted'},'운영 설정과 별개로 공용 기능을 검증하는 화면입니다.'),h('div',{class:'row wrap'},h('a',{class:'btn small go',id:'fxLabLink',href:'#/fxlab'},'연출 시험장'),h('a',{class:'btn small',id:'uiLabGeneralLink',href:'#/uilab'},'UI 시험장'))),pilot,h('div',{class:'paper',id:'tokenLabCard'},h('h3',{},'TOKEN ENGINE · 공용 토큰'),h('p',{class:'muted'},'독립 실험실. 기존 게임은 자동 변경되지 않아요. 자산·백업에서 공용 토큰 이미지 JSON을 가져오면 실험실에서 확인할 수 있어요.'),h('a',{class:'btn small',href:'token-lab/',target:'_blank',rel:'noopener',id:'tokenLabLink'},'TOKEN LAB 열기')));
   const inventory=assetInventory(app.games,app.portraits),inventoryById=new Map(inventory.map(r=>[r.id,r]));
   const imageFilter=h('select',{id:'imageFilter'},h('option',{value:'all'},'전체 게임'),h('option',{value:'cover'},'대문 이미지 미설치'),h('option',{value:'art'},'그림 미설치 그룹 있음'),h('option',{value:'missing'},'미설치 자산 있음'));
   const imageSearch=h('input',{type:'search',id:'imageSearch',placeholder:'게임 검색',style:'width:100%;max-width:100%;margin:6px 0'});
@@ -365,14 +367,14 @@ export async function settingsView(app, root) {
    const q=imageSearch.value?.trim().toLowerCase()||'',filter=imageFilter.value;
    const found=app.games.filter(g=>{const r=inventoryById.get(g.id);return matchesGame(g,q)&&(filter==='cover'?!r.cover:filter==='art'?r.filled<r.groups:filter==='missing'?(!r.cover||r.filled<r.groups):true)});
    imageCount.textContent=found.length+' / '+app.games.length+'종';
-   imageRows.replaceChildren(...found.map(g=>{
+   imageRows.replaceChildren(...[...found.map(g=>{
     const r=inventoryById.get(g.id),has=r.cover;
     return h('div',{class:'row wrap','data-g':g.id,style:'gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed #00000020'},
       h('div',{class:'grow'},h('b',{},plainName(g.name)),h('small',{class:'muted',style:'display:block'},(has?'대문 저장됨':'대문 기본 표시')+' · 그림 그룹 '+r.filled+'/'+r.groups+' · '+r.images+'장')),
       g.art?h('button',{class:'btn small artb',onclick:()=>openArtManager(app,g).catch(e=>toast('그림 불러오기 실패: '+e.message))},'카드 그림'):null,
       h('button',{class:'btn small covb',onclick:()=>{coverIn.dataset.gid=g.id;coverIn.click()}},has?'이미지 바꾸기':'이미지 넣기'),
       has?h('button',{class:'btn small',onclick:async()=>{await app.storage.del('portraits',coverKey(g.id));app.portraits.delete(coverKey(g.id));toast('타이틀 이미지를 지웠어요');app.render()}},'지우기'):null);
-   }),found.length?null:h('div',{class:'muted'},'조건에 맞는 게임이 없어요.'));
+   }),found.length?null:h('div',{class:'muted'},'조건에 맞는 게임이 없어요.')].filter(node=>node!=null));
   };
   imageFilter.addEventListener('change',renderImageRows);imageSearch.addEventListener('input',renderImageRows);
   const imagesPanel=h('div',{class:'paper',id:'gameImages'},h('h3',{},'게임 그림 설치 현황'),
@@ -383,7 +385,7 @@ export async function settingsView(app, root) {
   const meta = (await app.storage.get('settings', 'backupMeta')) || { recordsAt: 0, lastAt: null };
   const persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null;
   let usage = '';
-  try { const e = await navigator.storage.estimate(); usage = `${(e.usage / 1024).toFixed(0)}KB 사용`; } catch { usage = '확인 불가'; }
+  try { const e = await navigator.storage.estimate(); usage = Number.isFinite(e.usage)?`${(e.usage / 1024).toFixed(0)}KB 사용`:'확인 불가'; } catch { usage = '확인 불가'; }
 
   const importBox = h('div', { id: 'importBox' });
   const fileIn = h('input', { type: 'file', style: 'display:none', id: 'importFile', onchange: async e => {
@@ -415,7 +417,7 @@ export async function settingsView(app, root) {
     } catch (err) { importBox.replaceChildren(h('div', { class: 'paper taped', style: 'margin-top:14px' }, '가져오기 실패: ' + err.message)); }
   }
 
-  P.data.append(assetCard(app, plainName));
+  P.assets.prepend(assetCard(app, plainName));
   P.data.append(h('div', { class: 'paper taped', id: 'backupCard', style: '--r:-.6deg' },
     h('h3', {}, '① 데이터 백업', h('small', { style: 'margin-left:8px' }, '기록')),
     h('div', { class: 'muted', style: 'margin-bottom:10px' }, `기록 ${recs.length}판 · 개인 프로필·전적 · 업적 · 이어하기 저장. 이미지·폰트·BGM은 들어가지 않아요(아래 ②③). 마지막 백업 ${meta.lastAt ? fmtDate(meta.lastAt) : '없음'}`),
@@ -477,9 +479,9 @@ export async function settingsView(app, root) {
    ...fonts.map(f=>h('div',{class:'row','data-f':f.id,style:'gap:6px;align-items:center;padding:4px 0'},h('div',{class:'grow'},f.name,h('small',{style:'margin-left:6px'},(f.size/1048576).toFixed(1)+'MB')),h('button',{class:'btn small',onclick:async()=>{await deleteFont(app.storage,f.id);forgetFace(f.id);await applyAlbumFonts(app);toast('폰트를 지웠어요');app.render()}},'지우기'))));
   fontPanel.append(h('div',{class:'muted',style:'margin-bottom:8px'},'파일 없이도 게임 테마에 맞는 서체를 자동 적용합니다. 직접 올린 폰트는 테마 단위로 한 번만 선택하면 됩니다.'),controls,sample,
    h('div',{class:'row wrap',style:'gap:6px;margin-top:10px'},h('button',{class:'btn small go',id:'btnAddFont',onclick:()=>fontIn.click()},'폰트 파일 올리기'),h('small',{},'.ttf .otf .woff .woff2 · 6MB 이하')),library,fontIn);
-  drawFonts();P.deco.append(h('h2',{},'Fonts',h('small',{},'자동 폰트')),fontPanel);
-  P.deco.append(h('h2',{},'게임 자산'),imagesPanel);
-  P.deco.append(h('details',{id:'legacySkinSettings'},h('summary',{},'고급 · 기존 UI 틀 설정'),h('div',{class:'muted',style:'margin:6px 0'},'기존에 올린 틀은 보존됩니다. 공용 UI가 활성화된 일부 게임은 중복 테두리를 방지하기 위해 기존 틀을 표시하지 않습니다.'),skinCard(app,app.games,plainName)));
+  drawFonts();P.deco.append(h('h2',{},'자동 폰트'),fontPanel);
+  P.assets.append(h('h2',{},'게임 그림'),imagesPanel);
+  P.advanced.append(h('details',{id:'legacySkinSettings'},h('summary',{},'고급 · 기존 UI 틀 설정'),h('div',{class:'muted',style:'margin:6px 0'},'기존에 올린 틀은 보존됩니다. 공용 UI가 활성화된 일부 게임은 중복 테두리를 방지하기 위해 기존 틀을 표시하지 않습니다.'),skinCard(app,app.games,plainName)));
   // 이미지만 백업(초상화·게임 타이틀·카드 그림)
   const imgIn = h('input', { type: 'file', style: 'display:none', id: 'imagesFile', onchange: async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
