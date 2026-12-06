@@ -41,5 +41,8 @@ export function createCardRenderer({document:doc=globalThis.document,definitions
   const handle={element:root,view:v,aspect:g.aspect,material:front?def.material:'none',dispose(){if(disposed)return;disposed=true;for(const fn of clean.splice(0)){try{fn();}catch(e){report(e);}}root.remove();root.replaceChildren();live.delete(handle);}};
   live.add(handle);return handle;
  }
- return {render,validateView,dispose(){if(dead)return;dead=true;for(const h of [...live])h.dispose();},get size(){return live.size;}};
+ // Motion may render standard art/layers and backs, but must not run game-specific
+ // factories a second time or use their interactive nodes as ghosts.
+ function renderMotion(input){if(!input)return null;const d=describe(input);if(d.front&&!['image','layers'].includes(d.def.renderer))return null;return render(input);}
+ return {render,renderMotion,validateView,dispose(){if(dead)return;dead=true;for(const h of [...live])h.dispose();},get size(){return live.size;}};
 }

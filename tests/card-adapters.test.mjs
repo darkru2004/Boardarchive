@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {normalizeSnapshot} from '../core/card-zones.js';
 import {planCardIntents,planCardFX} from '../core/card-interaction.js';
-import {createCardArtPool} from '../src/card-adapters.js';
+import {createCardArtPool,cardMotionView} from '../src/card-adapters.js';
 function testAdapters(assert){
  let n=0;const t=f=>{f();n++},eq=(a,b)=>assert.equal(a,b);
  const c=(id,selectable=true)=>({id,face:'front',definitionId:'a',selectable});
@@ -38,3 +38,20 @@ function testAdapters(assert){
  return n;
 }
 console.log('card adapters:',testAdapters(assert),'passed');
+
+const zone=(id,cards=[],extra={})=>({id,cards,...extra});
+const front=(id,definitionId)=>({id,face:'front',definitionId});
+const back=(id)=>({id,face:'back',backKey:'common'});
+const oldMotion=normalizeSnapshot({revision:1,zones:[zone('h',[front('a','public-a')]),zone('d',[],{role:'deck',count:2,backKey:'public-back'}),zone('m'),zone('b')]});
+const newMotion=normalizeSnapshot({revision:2,zones:[zone('h',[front('z','new-face')]),zone('d',[],{role:'deck',count:1,backKey:'public-back'}),zone('m',[front('a','public-a')]),zone('b')]},oldMotion);
+assert.deepEqual(cardMotionView(oldMotion,newMotion,{type:'draw',fromZone:'d',toZone:'h',id:'z'}),{id:'__motion__',face:'back',backKey:'public-back'});
+assert.equal(cardMotionView(oldMotion,newMotion,{type:'play',fromZone:'h',toZone:'m',id:'a'}).definitionId,'public-a');
+assert.equal(cardMotionView(oldMotion,newMotion,{type:'play',fromZone:'h',toZone:'m',id:'a'}).id,'__motion__');
+const hiddenMotion=normalizeSnapshot({revision:2,zones:[zone('h'),zone('b',[back('a')])]},oldMotion);
+assert.equal(cardMotionView(oldMotion,hiddenMotion,{type:'transfer',fromZone:'h',toZone:'b',id:'a'}).face,'back');
+assert.equal('definitionId' in cardMotionView(oldMotion,hiddenMotion,{type:'transfer',fromZone:'h',toZone:'b',id:'a'}),false);
+const stackMotion=normalizeSnapshot({revision:2,zones:[zone('h'),zone('b',[front('a','former-front'),front('top','public-top')],{role:'discard',count:2})]},oldMotion);
+assert.equal(cardMotionView(oldMotion,stackMotion,{type:'discard',fromZone:'h',toZone:'b',id:'a'}).face,'back');
+assert.equal(cardMotionView(oldMotion,newMotion,{type:'shuffle',fromZone:'d',toZone:'d'}).face,'back');
+assert.equal(cardMotionView(oldMotion,newMotion,{type:'reveal',fromZone:'h',toZone:'h',id:'z'}).definitionId,'new-face');
+console.log('card motion projection: 8 checks passed');

@@ -114,14 +114,25 @@ try:
                         assert page.locator('[data-v3-scope]').count()==0
                 moves=[0,0]
                 done=False
-                for i in range(2000 if gid=='uno' else 240):
+                for i in range(2000 if gid=='uno' else 600):
                     if gid=='uno':
                         finished=all(x.locator('.g-uno [data-a=finish]').count() for x in (h,g))
                         if finished:done=True;break
                         act=act_uno
                     else:
-                        finished=all(x.locator('.f7-actionwrap .f7-endtable').count() for x in (h,g))
-                        if finished and all(moves):done=True;break
+                        # The host must not advance a settlement before the guest receives it.
+                        if h.locator('.f7-actionwrap .f7-endtable').count():
+                            g.wait_for_selector('.f7-actionwrap .f7-endtable',timeout=30000)
+                            a=sorted(h.locator('.f7-seat [data-v3-number-role=score-total]').all_text_contents())
+                            b=sorted(g.locator('.f7-seat [data-v3-number-role=score-total]').all_text_contents())
+                            assert a==b,'settlement totals differ'
+                            if all(moves):done=True;break
+                            # A forced or bot-only round may end without both humans acting.
+                            next_button=h.locator('.f7-actionwrap button[data-m]:not([disabled])')
+                            assert next_button.count(),'match ended without both human actions'
+                            next_button.first.click()
+                            g.wait_for_selector('.f7-actionwrap .f7-endtable',state='detached',timeout=30000)
+                            continue
                         act=act_flip
                     for j,page in enumerate((h,g)):
                         if act(page):moves[j]+=1
