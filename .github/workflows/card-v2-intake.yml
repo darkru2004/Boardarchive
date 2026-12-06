@@ -2,22 +2,6 @@ name: Card V2 focused intake
 on:
   workflow_call:
   workflow_dispatch:
-  push:
-    branches: ['feature/card-v2-motion', 'feature/card-v2-hand-piles', 'feature/card-v2-batch', 'fix/ek-flight-layout', 'fix/ek-hand-scroll']
-  pull_request:
-    paths:
-      - 'src/card-*.js'
-      - 'src/card-*.css'
-      - 'core/card-*.js'
-      - 'tests/card-*'
-      - 'games/uno.js'
-      - 'games/ohanami.js'
-      - 'games/flip7.js'
-      - 'games/6-nimmt.js'
-      - 'games/exploding-kittens.js'
-      - 'src/uno-card-pilot-style.js'
-      - 'tests/ohanami-v2.browser.py'
-      - '.github/workflows/card-v2-intake.yml'
 permissions:
   contents: read
 jobs:

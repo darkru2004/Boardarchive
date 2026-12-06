@@ -148,3 +148,37 @@ test('full new-game contract runs after deployment and scheduled catch-up, not P
   assert.ok(s.includes('Select semantic change scope'));
  }
 });
+
+import {specializedQualityScopes} from '../tools/sdk-release-scope.mjs';
+test('V4 specialized ordinary quality is called only by release or explicit manual dispatch',()=>{
+ const release=readFileSync(new URL('../.github/workflows/sdk-release.yml',import.meta.url),'utf8');
+ const suites={theme:'theme-master-v4',board:'board-interaction-intake',duel:'duel-pantheon',ohanami:'ohanami-mobile',connectivity:'sdk-connectivity',dice:'las-vegas',ui:'ui-p0',card:'card-v2-intake'};
+ for(const [key,file] of Object.entries(suites)){
+  const src=readFileSync(new URL('../.github/workflows/'+file+'.yml',import.meta.url),'utf8');
+  assert.match(src,/^  workflow_call:/m);assert.match(src,/^  workflow_dispatch:/m);
+  assert.doesNotMatch(src,/^  (?:push|pull_request):/m);
+  const post=release.slice(release.indexOf('  post_'+key+':')).split(/\n  [a-z_]+:/)[0];
+  assert.ok(post.includes("needs.deploy.result == 'success' || needs.observe_pages.result == 'success'"));
+  assert.ok(post.includes('uses: ./.github/workflows/'+file+'.yml'));
+  if(key!=='ui'&&key!=='card'){
+   const pre=release.slice(release.indexOf('  pre_'+key+':')).split(/\n  [a-z_]+:/)[0];
+   assert.ok(pre.includes("needs.intake.outputs.high_risk == 'true'"));
+   assert.ok(pre.includes("needs.intake.outputs."+key+"_qa == 'true'"));
+   assert.ok(release.includes('needs.pre_'+key+'.result'));
+  }
+ }
+ assert.ok(release.includes('--quality'));assert.ok(release.includes('for suite in THEME BOARD DUEL OHANAMI CONNECTIVITY DICE'));
+});
+test('V4 quality scopes ignore workflow churn and registry display metadata, preserve affected suites',()=>{
+ const m=path=>({status:'M',path}),a=[{id:'thirteen-clues',file:'thirteen-clues.js',net:{guests:1},players:{min:2,max:4},compatVersion:1,name:'old'}];
+ const scopes=(paths,b=a)=>specializedQualityScopes(paths.map(m),a,b,'same','same');
+ assert.ok(Object.values(scopes(['.github/workflows/sdk-connectivity.yml','tools/sdk-release-scope.mjs'])).every(v=>v===false));
+ assert.equal(scopes(['games/index.json'],[{...a[0],name:'new'}]).connectivity_qa,false);
+ assert.equal(scopes(['games/index.json'],[{...a[0],net:{guests:2}}]).connectivity_qa,true);
+ assert.equal(scopes(['games/thirteen-clues.js']).connectivity_qa,true);
+ assert.equal(scopes(['games/duel/presentation.mjs']).duel_qa,true);
+ assert.equal(scopes(['games/uno.js']).card_qa,true);
+ assert.equal(scopes(['games/ohanami.js']).ohanami_qa,true);
+ assert.equal(scopes(['src/dice.js']).dice_qa,true);
+ assert.equal(scopes(['src/board-drag.js']).board_qa,true);
+});
