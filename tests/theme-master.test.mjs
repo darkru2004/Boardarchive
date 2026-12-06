@@ -84,3 +84,20 @@ test('saved trial uses selected theme without changing old settings',async()=>{
  const app={games:registry,storage:{get:async(_,key)=>key==='themeMasterV4Prefs'?settings.v4:undefined,put:async()=>{throw Error('must not write')}},uiKitPrefs:{default:'auto',games:{}}};
  assert.equal((await prepareMasterTrial({app,entry:{id:'skyjo'},root})).context.themeId,'nature');
 });
+
+import {masterFinish,masterAssignmentRows} from '../core/theme-master.js';
+import {contrastReport} from '../core/theme-v3-spec.js';
+test('all ten V4 finishes are complete, distinct, and have readable palette contrast',()=>{
+ const finishes=THEME_IDS.map(id=>masterFinish(id));
+ assert.equal(new Set(finishes.map(p=>p.panel+'|'+p.button+'|'+p.radius)).size,10);
+ for(const p of finishes){assert.equal(typeof p.panel,'string');assert.equal(typeof p.button,'string');assert.ok(p.shadow);assert.ok(contrastReport(p.themeId).every(r=>r.pass),p.themeId);}
+ assert.equal(masterFinish('unknown'),null);
+});
+test('registry assignment separates recommended from tested and held games',()=>{
+ const rows=masterAssignmentRows(registry,MASTER_TRIAL_GAMES);
+ assert.equal(rows.length,registry.length);assert.equal(rows.filter(r=>r.status==='trial').length,MASTER_TRIAL_GAMES.length);
+ for(const row of rows){if(row.status!=='hold')assert.ok(row.themeId);if(row.status==='trial')assert.ok(MASTER_TRIAL_GAMES.includes(row.gameId));}
+ assert.equal(rows.find(r=>r.gameId==='mint-delivery').status,'hold');
+ assert.equal(rows.find(r=>r.gameId==='agentdecker').status,'hold');
+ console.log('V4 registry',JSON.stringify({total:rows.length,trial:rows.filter(r=>r.status==='trial').length,pending:rows.filter(r=>r.status==='pending').length,hold:rows.filter(r=>r.status==='hold').map(r=>r.gameId),themes:Object.fromEntries(THEME_IDS.map(id=>[id,rows.filter(r=>r.recommended===id).length]))}));
+});
