@@ -9,16 +9,16 @@ export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,flightP
   for(const g of ghosts){try{for(const a of g.getAnimations?.()||[])a.cancel();}catch{}g.remove();}
   ghosts.clear();for(const [n,r] of hidden)reveal(n,r);
  }
- function dispose(){if(dead)return;dead=true;cancel();host?.remove();host=null;scope=null;}
+ function dispose(){if(dead)return;dead=true;cancel();if(scope&&scope!==fx)scope.releaseScope?.();host?.remove();host=null;scope=null;}
  function getScope(){
   if(!fx||fx.on===false||dead)return null;
-  if(scope&&host?.isConnected!==false)return scope;
+  if(scope&&host?.isConnected!==false){const parent=doc.fullscreenElement||doc.body;if(parent&&host.parentNode!==parent)parent.appendChild(host);return scope;}
   if(host){host.remove();host=null;scope=null;}
   // Use an owned HTML subtree. Do not skip/destroy a shared game FX scope.
   if(root.isConnected===false)return null;
-  const parent=root.namespaceURI===NS?doc.body:root;
+  const parent=doc.fullscreenElement||doc.body;
   if(!parent||!fx.scope)return null;
-  host=doc.createElement('div');host.setAttribute('class','ba-token-fx-host');host.setAttribute('aria-hidden','true');parent.appendChild(host);
+  host=doc.createElement('div');host.setAttribute('class','ba-token-fx-host');host.setAttribute('aria-hidden','true');host.inert=true;host.style.cssText='position:fixed!important;inset:0!important;width:0!important;height:0!important;pointer-events:none!important;overflow:visible!important;';parent.appendChild(host);
   try{scope=fx.scope(host);}catch{host.remove();host=null;return null;}if(!scope){host.remove();host=null;}return scope;
  }
  function rect(r){
