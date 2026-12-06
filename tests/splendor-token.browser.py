@@ -58,9 +58,13 @@ try:
         assert page.locator('.sp-board .sp-complete-card').count()==12
         for i in range(5):
             assert page.locator(f'[data-token-id=bank-{i}] img').evaluate("e=>e.src===window.__chip")
-            assert page.locator(f'.sp-me [data-token-id$="-{i}"] img').evaluate("e=>e.src===window.__chip")
+            assert page.locator(f'.sp-me .sp-new-empty .sp-complete-complete-cost-chip-{i}').is_visible()
         assert page.locator('.sp-me .sp-new-bonus .sp-new-gem').count()==5
         assert page.locator('.sp-bank [data-g="0"]').evaluate("e=>getComputedStyle(e).backgroundImage==='none'")
+        for i in range(3): page.click(f'[data-g="{i}"]')
+        page.click('[data-a=take]')
+        for i in range(3):
+            assert page.locator(f'.sp-me [data-token-id$="-{i}"] img').evaluate("e=>e.src===window.__chip")
         page.get_by_role('button',name='확장 선택',exact=True).click()
         page.click('[data-mode=all]');page.click('[data-mode=start]');page.wait_for_selector('.sx-root')
         assert page.locator('.sx-bank .sx-art-gem').count()==5

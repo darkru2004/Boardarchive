@@ -554,7 +554,7 @@ function mountSplendor(self, container, ctx) {
       const tag = disc && t > 0 ? 'button' : 'span';
       const tc = tokenClass(c), gc=newGem(c);
       const cb = gc ? `<b class="sp-cb sp-new-bonus">${gem(c)}<span>${bn}</span></b>` : tc ? `<b class="sp-cb hx ${tc}">${c < 5 ? bn : '★'}</b>` : c < 5 ? `<b class="sp-cb">${bn}</b>` : `<b class="sp-cb sp-gold">★</b>`;
-      return `<${tag} class="sp-cc sp-k${c}${disc && t > 0 ? ' sp-dc' : ''}${!t && !bn ? ' zero' : ''}"${disc && t > 0 ? ` data-dc="${c}" aria-label="${GNAME[c]} ${t}개 반납"` : ''}>${cb}<span class="sp-ct">${live && tokenEngine ? `<span class="sp-token-slot" data-sp-token-slot="seat-${seat}-${c}"></span>` : ''}<span class="sp-legacy-icon${live && tokenEngine ? ' sp-replace-icon' : ''}">${tc ? `<i class="sp-hxm ${tc}"></i>` : gem(c)}</span>${t}</span></${tag}>`;
+      return `<${tag} class="sp-cc sp-k${c}${disc && t > 0 ? ' sp-dc' : ''}${!t && !bn ? ' zero' : ''}"${disc && t > 0 ? ` data-dc="${c}" aria-label="${GNAME[c]} ${t}개 반납"` : ''}>${cb}<span class="sp-ct${!t && newChip(c) ? ' sp-new-empty' : ''}">${live && tokenEngine ? `<span class="sp-token-slot" data-sp-token-slot="seat-${seat}-${c}"></span>` : ''}<span class="sp-legacy-icon${live && tokenEngine ? ' sp-replace-icon' : ''}">${tc ? `<i class="sp-hxm ${tc}"></i>` : gem(c)}</span>${t}</span></${tag}>`;
     }).join('');
   }
   function drawOpps() {
@@ -1289,7 +1289,10 @@ const COMPLETE_TOKEN_CSS=`
 .g-splendor .sp-new-bonus{display:flex;align-items:center;justify-content:center;gap:2px;background:#171413a0!important;border:1px solid #c7a86b75}
 .g-splendor .sp-new-bonus .sp-gem{width:45%;height:80%;filter:none}
 .g-splendor .sp-hxm[class*="sp-complete-"]{background-size:contain;background-position:center;background-repeat:no-repeat}
-.g-splendor.sp-token-live .sp-tok.has-art{background-image:none!important}
+.g-splendor.sp-token-live .sp-tok.has-art:not(.none){background-image:none!important}
+.g-splendor.sp-token-live .sp-tok.none.has-art>.sp-token-slot{visibility:hidden}
+.g-splendor.sp-token-live .sp-ct.sp-new-empty>.sp-token-slot{display:none}
+.g-splendor.sp-token-live .sp-ct.sp-new-empty>.sp-replace-icon{display:contents}
 `;
 const MOBILE_SPLENDOR_CSS = `
 @media(max-width:700px) and (orientation:portrait){
