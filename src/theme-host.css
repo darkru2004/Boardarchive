@@ -72,5 +72,5 @@
 
 /* Explicit V4 mapped controls have no legacy data-ui-role state rules.
    Preserve a visible disabled/selected distinction without changing their geometry. */
-:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)button[data-te-role^="button-"]:not([data-ui-role]):is(:disabled,[aria-disabled="true"]){opacity:.52;filter:saturate(.45);cursor:not-allowed}
-:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)button[data-te-role^="button-"]:not([data-ui-role])[aria-pressed="true"]{outline:2px solid var(--te-accent);outline-offset:-3px}
+button:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role^="button-"]:not([data-ui-role]):is(:disabled,[aria-disabled="true"]){opacity:.52;filter:saturate(.45);cursor:not-allowed}
+button:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role^="button-"]:not([data-ui-role])[aria-pressed="true"]{outline:2px solid var(--te-accent);outline-offset:-3px}
