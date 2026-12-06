@@ -9,7 +9,9 @@ export const COMPLETE_GROUPS = Object.freeze([
   {id:'complete-score-digit',label:'COMPLETE 점수 숫자 0~9',w:256,h:256,max:10},
   {id:'complete-cost-digit',label:'COMPLETE 비용 숫자 0~9',w:256,h:256,max:10},
   {id:'complete-gem',label:'COMPLETE 생산 보석',w:512,h:512,max:5},
-  {id:'complete-objective',label:'COMPLETE 귀족·도시 프레임',w:700,h:500,max:2}
+  {id:'complete-objective',label:'COMPLETE 귀족·도시 프레임',w:700,h:500,max:2},
+{"id":"complete-noble-portrait","label":"COMPLETE 귀족 초상화 (11~12 예비)","w":512,"h":512,"max":12},
+{"id":"complete-city-illustration","label":"COMPLETE 도시 풍경 (7종)","w":700,"h":500,"max":7}
 ]);
 const sizes = Object.fromEntries(COMPLETE_GROUPS.map(g=>[g.id,g.max]));
 const names=['다이아몬드','사파이어','에메랄드','루비','오닉스'];
@@ -72,15 +74,17 @@ export function completeCardHTML(card,o={},art,gemFallback) {
     +'<span class="sp-v3-cost sp-v3-cost-n'+costs.length+'">'+(card.sacrifice?chip(2,card.sacrifice.color,art)+'<b class="sp-v3-sacrifice">희생</b>':costs.map(({v,i})=>chip(v,i,art,!!o.bonus&&o.bonus[i]>=v)).join(''))+'</span></div>';
 }
 export function completeNobleHTML(requirements,k,cls,art) {
-  if(!art.ready())return '';
-  const frame=art.get('complete-objective',0);
-  if(!frame)return '';
-  return '<div class="sp-nb sp-complete-noble'+cls+'" aria-label="귀족 '+(k+1)+', 3점, '+requirements.map((v,i)=>v?names[i]+' '+v:'').filter(Boolean).join(', ')+'">'
-    +layer('sp-v3-objective-frame',frame)
+  const portrait=art.get('complete-noble-portrait',k),frame=art.get('complete-objective',0);
+  if(!portrait&&!frame)return '';
+  if(!portrait&&!art.ready())return '';
+  return '<div class="sp-nb sp-complete-noble'+(portrait?' sp-noble-portrait':'')+cls+'" aria-label="귀족 '+(k+1)+', 3점, '+requirements.map((v,i)=>v?names[i]+' '+v:'').filter(Boolean).join(', ')+'">'
+    +layer('sp-v3-noble-portrait',portrait)+layer('sp-v3-objective-frame',frame)
     +'<span class="sp-v3-objective-score">'+digits(3,'complete-score-digit',art)+'</span>'
     +'<span class="sp-v3-objective-cost">'+requirements.map((v,i)=>v?chip(v,i,art):'').join('')+'</span></div>';
 }
-export const COMPLETE_CSS = `\n.g-splendor .sp-v3-orient .sp-v3-frame{filter:sepia(.6) saturate(2) hue-rotate(240deg)}\n.g-splendor .sp-v3-effects{position:absolute;z-index:3;left:10%;right:10%;bottom:29%;height:26%;display:flex;justify-content:center;gap:2%;pointer-events:none}\n.g-splendor .sp-v3-effect{width:46%;height:100%;background-size:contain;background-position:center;background-repeat:no-repeat}\n.g-splendor .sp-v3-effects small,.g-splendor .sp-v3-sacrifice,.g-splendor .sp-v3-multi{font:bold max(9px,calc(var(--cw)*.14))/1 sans-serif;color:#fff;background:#331c47;border-radius:3px;padding:2px;text-shadow:0 1px 1px #000}\n.g-splendor .sp-v3-multi{position:absolute;right:-15%;bottom:-10%}\n
+export const COMPLETE_CSS = `
+.g-splendor .sp-v3-noble-portrait{position:absolute;inset:2%;background-size:cover;background-position:center 30%;background-repeat:no-repeat}.g-splendor .sp-noble-portrait .sp-v3-objective-score{left:5%;top:5%;width:23%;height:30%;background:#efe2c6e8;border-radius:3px}.g-splendor .sp-noble-portrait .sp-v3-objective-cost{bottom:3%;height:32%;background:#201a15dc;border-radius:3px}
+\n.g-splendor .sp-v3-orient .sp-v3-frame{filter:sepia(.6) saturate(2) hue-rotate(240deg)}\n.g-splendor .sp-v3-effects{position:absolute;z-index:3;left:10%;right:10%;bottom:29%;height:26%;display:flex;justify-content:center;gap:2%;pointer-events:none}\n.g-splendor .sp-v3-effect{width:46%;height:100%;background-size:contain;background-position:center;background-repeat:no-repeat}\n.g-splendor .sp-v3-effects small,.g-splendor .sp-v3-sacrifice,.g-splendor .sp-v3-multi{font:bold max(9px,calc(var(--cw)*.14))/1 sans-serif;color:#fff;background:#331c47;border-radius:3px;padding:2px;text-shadow:0 1px 1px #000}\n.g-splendor .sp-v3-multi{position:absolute;right:-15%;bottom:-10%}\n
 .g-splendor .sp-card.sp-complete-card{height:calc(var(--cw)*1.4);border-radius:calc(var(--cw)*.07);background:#2c2319;isolation:isolate;box-shadow:0 2px 5px #0009}
 .g-splendor .sp-complete-card:after{display:none}
 .g-splendor .sp-complete-card.can{box-shadow:0 0 0 2px #8affbc,0 0 8px #3fe08a88}

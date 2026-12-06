@@ -490,6 +490,20 @@
             "w": 700,
             "h": 500,
             "max": 2
+          },
+          {
+            "id": "complete-noble-portrait",
+            "label": "COMPLETE 귀족 초상화 (11~12 예비)",
+            "w": 512,
+            "h": 512,
+            "max": 12
+          },
+          {
+            "id": "complete-city-illustration",
+            "label": "COMPLETE 도시 풍경 (7종)",
+            "w": 700,
+            "h": 500,
+            "max": 7
           }
         ]
       },

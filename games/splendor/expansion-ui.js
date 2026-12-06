@@ -68,13 +68,13 @@ export function mountExpansion(container,ctx,mask,resume=null){
   }
   const nobleArtSeen=new Set();
   function objectiveHTML(){
-    if(s.cities.length)return s.cities.map(id=>{const c=CITIES.find(x=>x.id===id),ok=eligibleCities(s,me(),REG).includes(id);return '<div class="sx-objective'+(ok?' met':'')+'"><b>'+CITY_NAMES[c.tile]+' · '+c.pts+'점</b><div>'+req(c.req)+(c.other?'<small>다른 동일색 '+c.other+'장</small>':'')+'</div></div>';}).join('');
+    if(s.cities.length)return s.cities.map(id=>{const c=CITIES.find(x=>x.id===id),ok=eligibleCities(s,me(),REG).includes(id),scene=art.get('complete-city-illustration',['madrid','amboise','timbuktu','delhi','samarkand','seoul','krakow'].indexOf(c.tile)),frame=art.get('complete-objective',1);return '<div class="sx-objective'+(ok?' met':'')+(scene||frame?' sx-noble-art '+(scene||frame):'')+'"><b>'+CITY_NAMES[c.tile]+' · '+c.pts+'점</b><div>'+req(c.req)+(c.other?'<small>다른 동일색 '+c.other+'장</small>':'')+'</div></div>';}).join('');
     return s.nobles.map(k=>{
       const slots=ctx.artAt?.('noble'),legacy=Array.isArray(slots)?slots[k]:ctx.art?.('noble')?.[k];
       const valid=typeof legacy==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(legacy);
       const cls='sx-noble-art-'+k;
       if(valid&&!nobleArtSeen.has(k)){nobleArtSeen.add(k);artStyle.append('.sx-root .'+cls+'{background-image:url("'+legacy+'")}\n');}
-      const frame=valid?cls:art.get('complete-objective',0);
+      const frame=art.get('complete-noble-portrait',k)||(valid?cls:art.get('complete-objective',0));
       return '<div class="sx-objective'+(frame?' sx-noble-art '+frame:'')+'"><b>귀족 '+(k+1)+' · 3점</b><div>'+req(NOBLES[k])+'</div></div>';
     }).join('');
   }
