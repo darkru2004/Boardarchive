@@ -262,19 +262,13 @@ export default {
 - 아카이브 자체(업적 등)는 나중에 크게 개편 예정.
 
 
-## 공용 UI 적용 작업지시서 (2026-12-04)
-- CLASSIC 4단계 대상(lama, skyjo, point-salad, six-nimmt)의 UI 작업은 [UI-CLASSIC-STAGE4.md](UI-CLASSIC-STAGE4.md)를 추가 필독한다. 게임별 레이아웃, 기존 스킨 충돌, 아바타 프레임, AUTO/OFF, 검수·배포 조건을 따른다. 규칙 엔진·AI·네트워크를 변경하지 않는다.
+## 공용 UI 적용 작업지시서 (현행 링크)
 
-- CLASSIC 5단계(UNO·폭발고양이·스시고·플립7): [UI-CLASSIC-STAGE5.md](UI-CLASSIC-STAGE5.md). 4단계 안전 규격을 상속한다.
+과거 CLASSIC 단계별 작업 규격 및 게임별 안전 계약은 [UI-UPGRADE.md](UI-UPGRADE.md)에 통합했다. 현재 테마 배정·화면은 최신 사용자 지시와 실제 소스를 기준으로 판단한다.
 
-- CLASSIC 6단계(노땡스·보난자·차그녀): [UI-CLASSIC-STAGE6.md](UI-CLASSIC-STAGE6.md). 4·5단계 안전 규격 상속, 비공개 정보 및 Shadow DOM 격리 준수.
 
-- CLASSIC 7단계(프라이데이·오니림·더 게임): [UI-CLASSIC-STAGE7.md](UI-CLASSIC-STAGE7.md). 4~6단계 안전 규격 상속, 원본 카드 합성 및 확장 규칙 유지.
 
-- CLASSIC 8단계(프로젝트 L·스파로폴리스·오차드·그로브·포리지): [UI-CLASSIC-STAGE8.md](UI-CLASSIC-STAGE8.md). 배치 좌표·타일·드래그·주사위 표현 유지.
 
-- CLASSIC 9단계(퀵스·아줄·민트딜리버리): [UI-CLASSIC-STAGE9.md](UI-CLASSIC-STAGE9.md). 주사위·타일·지도 좌표 유지, iframe은 sandbox 및 메시지 검증 유지.
 
-- CLASSIC 10단계(플래시포인트·SEALED·티켓투라이드): [UI-CLASSIC-STAGE10.md](UI-CLASSIC-STAGE10.md). 지도·셀·카드 합성 보존, 티켓투라이드는 개발 브랜치에서 별도 UI 적용.
 
-- CLASSIC 11단계 추가 적용: [UI-CLASSIC-STAGE11-SELECTED.md](UI-CLASSIC-STAGE11-SELECTED.md). 인페르노·마키·13클루만 적용. 러브레터·레지사이드 일반판·QOC·에이전트 데커는 사용자 지정 제외.
+
