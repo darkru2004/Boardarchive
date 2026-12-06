@@ -1394,6 +1394,10 @@
     },
     {
       "id": "sprawlopolis",
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "sprawlopolis.js",
       "name": "스프롤로폴리스",
       "version": "2.0.1",
@@ -3394,6 +3398,10 @@
     },
     {
       "id": "thirteen-clues",
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "thirteen-clues.js",
       "name": "13클루",
       "version": "0.5.1",
@@ -4051,6 +4059,10 @@
     },
     {
       "id": "project-l",
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "project-l.js",
       "name": "프로젝트 L",
       "version": "0.4.7",
@@ -4201,6 +4213,10 @@
     },
     {
       "id": "flash-point",
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "flash-point.js",
       "name": "플래시 포인트",
       "version": "0.9.5",
@@ -4303,6 +4319,10 @@
     },
     {
       "id": "embalming-girl",
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "embalming-girl.js",
       "name": "차가운 그녀가 눈을 뜨기 전에",
       "version": "0.5.3",
@@ -5068,6 +5088,10 @@
     },
     {
       "id": "bohnanza",
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "bohnanza.js",
       "name": "보난자",
       "version": "0.6.1",
@@ -5338,6 +5362,10 @@
     },
     {
       "id": "mint-delivery",
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "retired": false,
       "file": "mint-delivery.js",
       "name": "민트 딜리버리",
@@ -6437,6 +6465,10 @@
     },
     {
       "id": "ohanami",
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "ohanami.js",
       "name": "오하나미",
       "version": "0.2.6",
@@ -6541,6 +6573,10 @@
     },
     {
       "id": "qwirkle",
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "qwirkle.js",
       "name": "쿼클",
       "version": "0.3.0",
@@ -6685,6 +6721,10 @@
     },
     {
       "id": "labyrinth",
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "labyrinth.js",
       "name": "라비린스",
       "version": "0.2.0",
@@ -7019,6 +7059,10 @@
     },
     {
       "id": "las-vegas",
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "las-vegas.js",
       "name": "라스베가스",
       "version": "0.2.0",
@@ -7119,6 +7163,10 @@
     },
     {
       "id": "suzume-jong",
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "suzume-jong.js",
       "name": "참새작",
       "version": "0.2.4",
@@ -7781,6 +7829,426 @@
         "checked": "2026-12-06",
         "ratingSource": "https://games.delusions.de/",
         "weightSource": "https://boardgamegeek.com/boardgame/41"
+      }
+    },
+    {
+      "id": "machi-koro-2",
+      "file": "machi-koro-2.js",
+      "name": "미니빌 2",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 5
+      },
+      "minutes": 45,
+      "desc": "주사위로 시설 수익을 얻고 도시를 건설해 랜드마크 세 곳 또는 발사대를 완성하는 경쟁 게임. 기본판·공식 프로모.",
+      "theme": {
+        "accent": "#e5be75",
+        "table": "#604733",
+        "table2": "#2e241d",
+        "glyph": "🏙"
+      },
+      "wide": true,
+      "immersive": true,
+      "dialoguePack": true,
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
+      "category": "strategy",
+      "tags": [
+        "engine-building",
+        "dice",
+        "family"
+      ],
+      "art": {
+        "groups": [
+          {
+            "id": "frame",
+            "label": "카드 프레임 8종",
+            "w": 1000,
+            "h": 1400,
+            "max": 8,
+            "hint": "청·녹·적·보라·전체 지속 랜드마크·즉시 랜드마크·소유자 전용·프로모 순서. 내부 그림/문구 영역 투명, 숫자·글자 없음."
+          },
+          {
+            "id": "building",
+            "label": "시설 및 랜드마크 삽화 43종",
+            "w": 700,
+            "h": 650,
+            "max": 43,
+            "hint": "엔진 cards 배열의 slot 1~43 고정. 카드 프레임과 분리, 문구 없음."
+          },
+          {
+            "id": "back",
+            "label": "시장 덱 뒷면 3종",
+            "w": 1000,
+            "h": 1400,
+            "max": 3,
+            "hint": "저수치 시설·고수치 시설·랜드마크 순."
+          },
+          {
+            "id": "symbol",
+            "label": "시설 분류 심볼 8종",
+            "w": 256,
+            "h": 256,
+            "max": 8,
+            "hint": "밀·과일·꽃·톱니·빵·컵·기둥·콤보 순. 투명 PNG."
+          },
+          {
+            "id": "coin",
+            "label": "코인 3종",
+            "w": 256,
+            "h": 256,
+            "max": 3,
+            "hint": "1·5·10 코인 순, 투명 PNG."
+          },
+          {
+            "id": "cover",
+            "label": "아카이브 대문",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "독자적인 도시 일러스트. 제작사 로고 없음."
+          }
+        ]
+      }
+    },
+    {
+      "id": "railroad-ink",
+      "file": "railroad-ink.js",
+      "name": "레일로드 잉크",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 1,
+        "max": 6
+      },
+      "minutes": 30,
+      "desc": "같은 주사위로 각자의 철도와 도로를 연결하고 7라운드 동안 최고의 교통망을 완성한다. 클래식 기본판.",
+      "theme": {
+        "accent": "#c8ad78",
+        "table": "#466767",
+        "table2": "#203b40",
+        "glyph": "🚂"
+      },
+      "wide": true,
+      "immersive": true,
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
+      "category": "spatial",
+      "tags": [
+        "roll-and-write",
+        "route-building",
+        "dice",
+        "family"
+      ],
+      "bgg": {
+        "id": 245654,
+        "rating": 7.1,
+        "weight": 1.47,
+        "checked": "2026-12-06",
+        "basis": "base",
+        "ratingSource": "https://spielvibe.com/en/games/railroad-ink-deep-blue-edition",
+        "weightSource": "https://boardgamegeek.com/boardgame/245654"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "cover",
+            "label": "아카이브 대문",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "도로와 철도가 연결된 교통망 풍경. 독자적 일러스트."
+          }
+        ]
+      }
+    },
+    {
+      "id": "palm-island",
+      "file": "palm-island.js",
+      "name": "팜 아일랜드",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 15,
+      "desc": "17장의 카드로 자원을 저장하고 건물을 발전시켜 8라운드 동안 섬을 성장시킨다. 2018 솔로 PNP V4.",
+      "theme": {
+        "accent": "#d5b675",
+        "table": "#365a49",
+        "table2": "#223d35",
+        "glyph": "🌴"
+      },
+      "wide": true,
+      "immersive": true,
+      "category": "card",
+      "tags": [
+        "solo",
+        "resource-management",
+        "engine-building"
+      ],
+      "bgg": {
+        "id": 239464,
+        "rating": 7,
+        "weight": 1.75,
+        "checked": "2026-12-06",
+        "basis": "base",
+        "ratingSource": "https://boardgamegeek.com/boardgame/239464",
+        "weightSource": "https://boardgamegeek.com/boardgame/239464"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "cover",
+            "label": "대문",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "열대섬의 마을, 독자적 일러스트"
+          },
+          {
+            "id": "building",
+            "label": "건물 발전 일러스트 32종",
+            "w": 640,
+            "h": 480,
+            "max": 32,
+            "hint": "건물 순서 카누·벌목·채석·시장·교역·도구·주택·사원, 각 0/1/2/3면"
+          }
+        ]
+      }
+    },
+    {
+      "id": "food-chain-island",
+      "file": "food-chain-island.js",
+      "name": "푸드체인 아일랜드",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 15,
+      "desc": "동물의 먹이사슬과 특수 능력을 활용해 더미 수를 줄이는 1인 공간 퍼즐.",
+      "theme": {
+        "accent": "#d8c38c",
+        "table": "#3b5641",
+        "table2": "#152e2b",
+        "glyph": "🐻"
+      },
+      "wide": true,
+      "immersive": true,
+      "category": "spatial",
+      "tags": [
+        "grid-movement",
+        "puzzle"
+      ],
+      "bgg": {
+        "id": 309110,
+        "rating": 7.2,
+        "weight": 1.29,
+        "basis": "original",
+        "checked": "2026-12-06",
+        "ratingSource": "https://boardgamegeek.com/thing/309110",
+        "weightSource": "https://boardgamegeek.com/boardgame/309110/food-chain-island"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "frame",
+            "label": "카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "투명 내부, 숫자와 글자 없음."
+          },
+          {
+            "id": "animal",
+            "label": "동물 일러스트 18종",
+            "w": 700,
+            "h": 700,
+            "max": 18,
+            "hint": "1~16: 기본 육지 0~15 순서. 17 고래, 18 상어. 투명 PNG."
+          },
+          {
+            "id": "cover",
+            "label": "아카이브 대문",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "독자적인 섬과 동물 일러스트."
+          }
+        ]
+      }
+    },
+    {
+      "id": "for-northwood",
+      "file": "for-northwood.js",
+      "name": "포 노스우드!",
+      "version": "0.3.0",
+      "compatVersion": 1,
+      "mode": "coop",
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 20,
+      "wide": true,
+      "immersive": true,
+      "desc": "숲 왕국의 여덟 영지를 설득하는 1인용 트릭테이킹. 캐릭터 24종, 입문·정식판 및 공식 시나리오 16종(추가 도전 포함).",
+      "theme": {
+        "accent": "#e3c57a",
+        "table": "#405a39",
+        "table2": "#203a2c",
+        "glyph": "❧"
+      },
+      "category": "card",
+      "tags": [
+        "trick-taking",
+        "hand-management",
+        "solo"
+      ],
+      "bgg": {
+        "id": 334590,
+        "rating": 7.7,
+        "weight": 1.84,
+        "basis": "base",
+        "checked": "2026-12-06",
+        "ratingSource": "https://boardgamegeek.com/thing/334590",
+        "weightSource": "https://boardgamegeek.com/thing/334590"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "character",
+            "label": "캐릭터 일러스트",
+            "w": 1000,
+            "h": 1400,
+            "max": 24,
+            "hint": "발톱·꽃·눈·잎 순, 각 시종·여왕·왕·왕자·귀부인·남작. 문자 없음."
+          },
+          {
+            "id": "dialogue-frame",
+            "label": "대화 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 4,
+            "hint": "발톱·꽃·눈·잎. 숫자·문양은 별도 합성."
+          },
+          {
+            "id": "suit",
+            "label": "문양",
+            "w": 512,
+            "h": 512,
+            "max": 4,
+            "hint": "발톱·꽃·눈·잎. 투명 PNG."
+          },
+          {
+            "id": "fief",
+            "label": "영지 그림",
+            "w": 1000,
+            "h": 1400,
+            "max": 8,
+            "hint": "목표 0~7 순, 숫자 없이."
+          },
+          {
+            "id": "back",
+            "label": "대화 카드 뒷면",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "tiny-towns",
+      "file": "tiny-towns.js",
+      "name": "타이니 타운",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 1,
+        "max": 6
+      },
+      "minutes": 45,
+      "desc": "자원을 배치하여 작은 마을을 건설하는 공간 퍼즐. 본판·Architects·혼합 체험판.",
+      "theme": {
+        "accent": "#d9b77a",
+        "table": "#40563e",
+        "table2": "#263a2b",
+        "glyph": "⌂"
+      },
+      "wide": true,
+      "immersive": true,
+      "category": "spatial",
+      "tags": [
+        "pattern-building",
+        "city-building",
+        "puzzle"
+      ],
+      "bgg": {
+        "id": 265736,
+        "basis": "base"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "building-art",
+            "label": "건물·기념물 일러스트",
+            "w": 800,
+            "h": 800,
+            "max": 70,
+            "hint": "카드 ID 순서 고정, 글자·숫자·프레임 없음"
+          },
+          {
+            "id": "frame",
+            "label": "건물 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 8,
+            "hint": "주택·식량·회색·주황·초록·노랑·검정·기념물 순서"
+          },
+          {
+            "id": "resource",
+            "label": "자원 원목 큐브",
+            "w": 256,
+            "h": 256,
+            "max": 5,
+            "hint": "목재·밀·벽돌·유리·돌 순서"
+          },
+          {
+            "id": "building-token",
+            "label": "건물 원목 미플",
+            "w": 512,
+            "h": 512,
+            "max": 8,
+            "hint": "주택·식량·회색·주황·초록·노랑·검정·기념물 순서"
+          },
+          {
+            "id": "bg",
+            "label": "게임 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1,
+            "hint": "격자와 문자 없이 질감만"
+          },
+          {
+            "id": "cover",
+            "label": "대문",
+            "w": 1280,
+            "h": 720,
+            "max": 1,
+            "hint": "16:9"
+          }
+        ]
       }
     }
   ],

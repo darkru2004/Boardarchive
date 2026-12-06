@@ -6,10 +6,10 @@ import {PILOT_KEY} from './theme-host.js';
 import {loadPrefs} from '../core/fonts.js';
 import {createV3Session} from './theme-v3-renderers.js';
 import {prepareMasterTrial,masterRequest} from './theme-master-bridge.js';
-export async function attachFlip7V3Pilot({app,entry,root,ctx,isCurrent=()=>true,motionOptions={}}){
+export async function attachFlip7V3Pilot({app,entry,root,ctx,isCurrent=()=>true,motionOptions={},master:resolved}){
  if(entry.id!=='flip7'||!isCurrent())return null;
  const route={entry,root,network:!!ctx.net};
- const master=await prepareMasterTrial({app,...route});
+ const master=resolved===undefined?await prepareMasterTrial({app,...route}):resolved;
  // V4 OFF/invalid/partial OFF uses the existing base path, not another automatic engine.
  if(!master&&(ctx.net||masterRequest(route)))return null;
  const requested=new URLSearchParams(root.ownerDocument.defaultView.location.search).get('themeV3')??'auto';
