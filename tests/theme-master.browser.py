@@ -31,27 +31,28 @@ try:
             context=browser.new_context(viewport={'width':390,'height':844})
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             try:
-                page.goto(url+'&themeV4=classic')
+                page.goto(url)
                 page.wait_for_selector('.gcard[data-id="'+gid+'"]')
+                theme=page.evaluate("""async id=>{const m=await import('/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
-                page.evaluate("""()=>{const c=document.createElement('canvas');c.width=800;c.height=960;const x=c.getContext('2d');x.fillStyle='#ffff00';x.fillRect(0,0,800,960);__ba.portraits.set('number:classic:atlas',c.toDataURL());}""")
+                page.evaluate("""theme=>{const c=document.createElement('canvas');c.width=800;c.height=960;const x=c.getContext('2d');x.fillStyle='#ffff00';x.fillRect(0,0,800,960);__ba.portraits.set('number:'+theme+':atlas',c.toDataURL());}""",theme)
                 page.click('.gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart')
                 if gid=='nothanks' and page.locator("button[data-n='3']").count():page.locator("button[data-n='3']").click()
                 page.click('#btnStart')
                 if gid=='azul':page.locator('.az-setup [data-mode=classic]').click()
                 page.wait_for_selector(selector,timeout=20000)
-                expect(page.locator('[data-ba-theme-master="4"][data-ba-theme-id="classic"]').first).to_be_attached()
-                expect(page.locator('[data-te-theme=classic]').first).to_be_attached()
+                expect(page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first).to_be_attached()
+                expect(page.locator('[data-te-theme="'+theme+'"]').first).to_be_attached()
                 assert page.locator('[data-v3-scope]').count()==0
                 if gid=='skyjo':
                     # Real same-node reconciliation on pause/resume must preserve role paint.
                     pause=page.locator('.g-skyjo [data-pause]')
                     for _ in range(3):
                         pause.click()
-                        expect(page.locator('.g-skyjo .sk-board[data-te-theme=classic]')).to_have_count(page.locator('.g-skyjo .sk-board').count())
-                        expect(page.locator('.g-skyjo [data-pause][data-te-theme=classic]')).to_be_attached()
+                        expect(page.locator('.g-skyjo .sk-board[data-te-theme="'+theme+'"]')).to_have_count(page.locator('.g-skyjo .sk-board').count())
+                        expect(page.locator('.g-skyjo [data-pause][data-te-theme="'+theme+'"]')).to_be_attached()
                 vals=page.locator(selector).evaluate_all("""a=>a.map(e=>({mode:e.dataset.numberMode,theme:e.dataset.numberTheme,text:e.textContent,w:e.getBoundingClientRect().width}))""")
-                assert len(vals)>=minimum and all(v['mode']=='text' and v['theme']=='classic' and v['w']>0 and v['text'] for v in vals),vals
+                assert len(vals)>=minimum and all(v['mode']=='text' and v['theme']==theme and v['w']>0 and v['text'] for v in vals),vals
                 assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 assert not errors,errors
                 for w,h in [(390,844),(430,932),(1280,800)]:
@@ -78,11 +79,24 @@ try:
         assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys[:-1])
         saved=page.evaluate('__ba.storage.get("settings","themeMasterV4Prefs")')
         assert saved['schemaVersion']==4 and saved['games']['nothanks']=='classic',saved
-        page.goto(url+'&themeV4=saved');page.wait_for_selector('.gcard[data-id=nothanks]')
+        page.goto(url);page.wait_for_selector('.gcard[data-id=nothanks]')
         page.click('.gcard[data-id=nothanks]');page.wait_for_selector('#btnStart');page.click('#btnStart')
         expect(page.locator('[data-ba-theme-master="4"][data-ba-theme-id=classic]').first).to_be_attached()
         page.evaluate('window.__ba.activeGameCleanup?.()')
-        print('PASS V4 explicit settings save / reload and legacy settings unchanged',flush=True)
+        print('PASS V4 explicit settings save / reload on default URL and legacy settings unchanged',flush=True)
+        page.goto(url);page.wait_for_selector('.gcard[data-id=nothanks]')
+        page.click('#nav a[data-tab=settings]');page.click('[data-st=deco]')
+        expect(page.locator('#themeV4Save')).to_be_enabled()
+        page.locator('#themeV4Scope').select_option('nothanks')
+        page.locator('#themeV4Choice').select_option('off')
+        page.click('#themeV4Save');expect(page.locator('#themeV4Status')).to_contain_text('저장 완료')
+        page.goto(url);page.wait_for_selector('.gcard[data-id=nothanks]')
+        page.click('.gcard[data-id=nothanks]');page.wait_for_selector('#btnStart');page.click('#btnStart')
+        page.wait_for_selector('.g-nt2')
+        assert page.locator('[data-ba-theme-master="4"],[data-ba-theme-v2],[data-v3-scope]').count()==0
+        assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys[:-1])
+        page.evaluate('window.__ba.activeGameCleanup?.()')
+        print('PASS saved V4 OFF prevents automatic fallback engine',flush=True)
         context.close()
         # All ten profiles in the real game host, including procedural fallback and geometry.
         for theme in ['classic','casino','retro','casual','mystery','modern','industrial','fantasy','nature','vintage']:
@@ -118,7 +132,7 @@ try:
             context=browser.new_context(viewport={'width':390,'height':844})
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             try:
-                page.goto(url+'&themeV4=auto');page.wait_for_selector('.gcard[data-id="'+gid+'"]')
+                page.goto(url);page.wait_for_selector('.gcard[data-id="'+gid+'"]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 theme=page.evaluate("""async id=>{const m=await import('/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
                 page.click('.gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart');page.click('#btnStart')
@@ -154,7 +168,7 @@ try:
             context=browser.new_context(viewport={'width':390,'height':844})
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             try:
-                page.goto(url+'&themeV4=auto');page.wait_for_selector('.gcard[data-id="'+gid+'"]')
+                page.goto(url);page.wait_for_selector('.gcard[data-id="'+gid+'"]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 theme=page.evaluate("""async id=>{const m=await import('/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
                 page.click('.gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart');page.click('#btnStart')
@@ -178,7 +192,7 @@ try:
                 page.screenshot(path=f'/tmp/theme-master-v4/special-{gid}-failure.png',full_page=True)
             finally:context.close()
         # Flip7 keeps its existing specialized view: V4 is the sole decision, V3 is only its renderer.
-        for query,theme in [('themeV4=industrial','industrial'),('themeV3=casino','casino')]:
+        for query,theme in [('','casino'),('themeV4=industrial','industrial'),('themeV3=casino','casino')]:
             context=browser.new_context(viewport={'width':390,'height':844})
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             try:
@@ -192,7 +206,7 @@ try:
                 assert all(x=='text' for x in scores.evaluate_all("a=>a.map(e=>e.dataset.numberMode)"))
                 assert page.locator('[data-v3-theme="'+theme+'"]').count()>0
                 assert page.locator('[data-ba-theme-v2]').count()==0
-                assert bool(page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').count())==query.startswith('themeV4')
+                assert bool(page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').count())==(not query or query.startswith('themeV4'))
                 assert page.locator('.f7-card[data-v3-owner],.f7-pile[data-v3-owner]').count()==0
                 assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 assert not errors,errors

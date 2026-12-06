@@ -59,7 +59,7 @@ test('V4 bridge projects the exact decisions into a single compatible paint rend
  }
  assert.equal(rendererPrefs(resolve('flip7',{v4:enableMaster(defaultMasterPrefs(),false)})),null);
 });
-test('trial is explicit, reads only, honors OFF and does not affect other titles',async()=>{
+test('default and explicit routing read only, honor OFF and preserve unverified titles',async()=>{
  const root={ownerDocument:{defaultView:{location:{search:'?themeV4=classic'},localStorage:{getItem:()=>null}}}};
  const app={games:registry,storage:{get:async()=>undefined,put:async()=>{throw Error('must not write')}},uiKitPrefs:{default:'auto',games:{}}};
  const c=await prepareMasterTrial({app,entry:{id:'skyjo'},root});
@@ -70,7 +70,13 @@ test('trial is explicit, reads only, honors OFF and does not affect other titles
  assert.equal(await prepareMasterTrial({app,entry:{id:'skyjo'},root}),null);
  root.ownerDocument.defaultView.localStorage.getItem=()=>null;
  root.ownerDocument.defaultView.location.search='';
+ assert.equal((await prepareMasterTrial({app,entry:{id:'skyjo'},root})).context.themeId,RECOMMENDED.skyjo);
+ assert.equal(await prepareMasterTrial({app,entry:{id:'skyjo'},root,network:true}),null);
+ for(const id of ['uno','flip7'])assert.equal((await prepareMasterTrial({app,entry:{id},root,network:true})).context.themeId,RECOMMENDED[id]);
+ root.ownerDocument.defaultView.location.search='?themeV4=off';
  assert.equal(await prepareMasterTrial({app,entry:{id:'skyjo'},root}),null);
+ root.ownerDocument.defaultView.location.search='?themeV3=casino';
+ assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root}),null);
 });
 
 import {commonBackground} from '../core/theme-master.js';
@@ -109,4 +115,15 @@ test('V4 role bridges are opt-in allowlists, not blanket button painting',()=>{
   const m=masterRoleMap(id);assert.ok(m.selector,id);assert.equal(m.role({matches:()=>false}),null);assert.ok(!m.selector.split(',').some(s=>s.trim()==='button')); 
  }
  assert.equal(masterRoleMap('project-l').selector,'');assert.equal(masterRoleMap('unknown').role({matches:()=>true}),null);
+});
+
+test('persisted master OFF and per-game OFF prevent V4 in default and explicit trials',async()=>{
+ const root={ownerDocument:{defaultView:{location:{search:''},localStorage:{getItem:()=>null}}}};
+ let saved=enableMaster(defaultMasterPrefs(),false);
+ const app={games:registry,storage:{get:async(_,key)=>key==='themeMasterV4Prefs'?saved:undefined},uiKitPrefs:{default:'auto',games:{}}};
+ assert.equal(await prepareMasterTrial({app,entry:{id:'uno'},root,network:true}),null);
+ saved=chooseMasterTheme(defaultMasterPrefs(),{scope:'flip7',value:'off'});
+ assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root}),null);
+ root.ownerDocument.defaultView.location.search='?themeV4=classic';
+ assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root}),null);
 });

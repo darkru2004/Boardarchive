@@ -7,7 +7,7 @@ class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*_): pass
 srv=ThreadingHTTPServer(('127.0.0.1',0),Quiet)
 Thread(target=srv.serve_forever,daemon=True).start()
-url=f'http://127.0.0.1:{srv.server_port}/?fast=1'
+url=f'http://127.0.0.1:{srv.server_port}/?fast=1&themeV4=off'
 os.makedirs('/tmp/theme-lab-shots',exist_ok=True)
 try:
     with sync_playwright() as p:
@@ -35,7 +35,7 @@ try:
         def settings():
             page.click('#nav a[data-tab=settings]')
             page.click('[data-st=deco]')
-            page.wait_for_selector('#themeV2PilotCard')
+            page.wait_for_selector('#themeV2PilotCard');page.locator('#themeV2Compatibility').evaluate('e=>e.open=true')
         def home():
             page.click('#nav a[data-tab=home]')
             page.wait_for_selector('.gcard[data-id=nothanks]')

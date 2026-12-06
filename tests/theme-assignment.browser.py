@@ -8,7 +8,7 @@ class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*_): pass
 srv=ThreadingHTTPServer(('127.0.0.1',0),Quiet)
 Thread(target=srv.serve_forever,daemon=True).start()
-url=f'http://127.0.0.1:{srv.server_port}/?fast=1'
+url=f'http://127.0.0.1:{srv.server_port}/?fast=1&themeV4=off'
 try:
     with sync_playwright() as p:
         b=p.chromium.launch(headless=True,args=['--no-sandbox'])
@@ -18,7 +18,7 @@ try:
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(url);page.wait_for_selector('.gcard[data-id=nothanks]')
         def settings():
-            page.click('#nav a[data-tab=settings]');page.click('[data-st=deco]');page.wait_for_selector('#themeV2PilotCard')
+            page.click('#nav a[data-tab=settings]');page.click('[data-st=deco]');page.wait_for_selector('#themeV2PilotCard');page.locator('#themeV2Compatibility').evaluate('e=>e.open=true')
         def home():
             page.click('#nav a[data-tab=home]');page.wait_for_selector('.gcard[data-id=nothanks]')
         def launch(id,selector):
