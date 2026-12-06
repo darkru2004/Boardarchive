@@ -19,10 +19,9 @@ try:
             page.goto(url);page.wait_for_selector('.gcard[data-id=splendor]')
             if art:
                 page.evaluate("""()=>{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.fillStyle='#b79b65';x.fillRect(0,0,16,16);const u=c.toDataURL();for(const g of ['complete-universal-frame','complete-card-bg'])window.__ba.portraits.set('art:splendor:'+g+':01',u)}""")
-            page.click('.gcard[data-id=splendor]');page.wait_for_selector('#setup .seat');page.click('#btnStart')
-            page.wait_for_selector('.g-splendor .sp-tb')
-            page.get_by_role('button',name='확장 선택',exact=True).click()
-            page.click('[data-mode=all]');page.click('[data-mode=start]')
+            page.click('.gcard[data-id=splendor]');page.wait_for_selector('#setup .seat')
+            assert page.locator('#splendorSetupMode').is_visible()
+            page.click('[data-sp-mode="15"]');page.click('#btnStart')
             page.wait_for_selector('.sx-root')
             assert page.locator('.sx-market .sx-slot').count()==18
             assert page.locator('.sx-decks button').count()==6
@@ -52,9 +51,10 @@ try:
             page.wait_for_selector('.sp-noble-portrait')
             assert page.evaluate("""()=>[...document.querySelectorAll('.sp-noble-portrait')].every(n=>{const p=n.querySelector('.sp-v3-noble-portrait'),f=n.querySelector('.sp-v3-objective-frame'),a=p.getBoundingClientRect(),b=n.getBoundingClientRect(),s=n.querySelector('.sp-v3-objective-score').getBoundingClientRect(),c=n.querySelector('.sp-v3-objective-cost').getBoundingClientRect();return !!f&&getComputedStyle(f).backgroundImage!=='none'&&getComputedStyle(p).backgroundSize==='contain'&&Math.abs(b.width-b.height)<=2&&a.width>=b.width*.75&&a.height>=b.height*.7&&s.left>=b.left+b.width*.14&&s.top>=b.top+b.height*.18&&s.right<=b.left+b.width*.32&&s.bottom<=b.top+b.height*.39&&getComputedStyle(n.querySelector('.sp-v3-objective-score')).backgroundColor==='rgb(247, 231, 194)'&&getComputedStyle(n.querySelector('.sp-v3-objective-score')).color==='rgb(53, 35, 23)'&&c.top>b.top+b.height*.65&&c.bottom<=b.bottom&&getComputedStyle(f).zIndex==='2'})""")
             assert page.locator('.sp-bank [data-g="5"].has-art').count()==1
-            page.get_by_role('button',name='확장 선택',exact=True).click()
-            page.check('.sx-mode-chooser input[value="2"]')
-            page.click('[data-mode=start]')
+            assert page.get_by_role('button',name='확장 선택',exact=True).count()==0
+            page.goto(url);page.wait_for_selector('.gcard[data-id=splendor]')
+            page.evaluate("""()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#ae7420';x.fillRect(0,0,64,64);const u=c.toDataURL();for(let i=1;i<=10;i++)window.__ba.portraits.set('art:splendor:complete-noble-portrait:'+String(i).padStart(2,'0'),u);window.__ba.portraits.set('art:splendor:complete-objective:01',u);window.__ba.portraits.set('art:splendor:token-y:01',u)}""")
+            page.click('.gcard[data-id=splendor]');page.wait_for_selector('#setup .seat');page.click('[data-sp-mode="2"]');page.click('#btnStart')
             page.wait_for_selector('.sx-noble-tile')
             assert page.evaluate("""()=>[...document.querySelectorAll('.sp-noble-portrait')].every(n=>{const p=n.querySelector('.sp-v3-noble-portrait'),f=n.querySelector('.sp-v3-objective-frame'),a=p.getBoundingClientRect(),b=n.getBoundingClientRect(),s=n.querySelector('.sp-v3-objective-score').getBoundingClientRect(),c=n.querySelector('.sp-v3-objective-cost').getBoundingClientRect();return !!f&&getComputedStyle(f).backgroundImage!=='none'&&getComputedStyle(p).backgroundSize==='contain'&&Math.abs(b.width-b.height)<=2&&a.width>=b.width*.75&&a.height>=b.height*.7&&s.left>=b.left+b.width*.14&&s.top>=b.top+b.height*.18&&s.right<=b.left+b.width*.32&&s.bottom<=b.top+b.height*.39&&getComputedStyle(n.querySelector('.sp-v3-objective-score')).backgroundColor==='rgb(247, 231, 194)'&&getComputedStyle(n.querySelector('.sp-v3-objective-score')).color==='rgb(53, 35, 23)'&&c.top>b.top+b.height*.65&&c.bottom<=b.bottom&&getComputedStyle(f).zIndex==='2'})""")
             assert page.locator('.sx-bank [data-color="5"] .sx-gold-token-art').count()==1

@@ -1,7 +1,7 @@
 name: Splendor COMPLETE development
 on:
   push:
-    branches: ['game/splendor-complete-v3', 'fix/splendor-complete-token-art', 'fix/splendor-noble-face-layout', 'fix/splendor-noble-tile-frame', 'fix/splendor-noble-score-contrast']
+    branches: ['game/splendor-complete-v3', 'fix/splendor-complete-token-art', 'fix/splendor-noble-face-layout', 'fix/splendor-noble-tile-frame', 'fix/splendor-start-mode-selection', 'fix/splendor-noble-score-contrast']
   workflow_dispatch:
 permissions:
   contents: read
