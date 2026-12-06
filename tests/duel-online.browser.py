@@ -19,8 +19,9 @@ with sync_playwright() as p:
   for step in range(160):
    page.wait_for_function('window.guest.view!=null')
    if page.evaluate('!!window.guest.view.result'):
-    page.locator('#host').get_by_role('button',name='최종 결과').click()
+    page.wait_for_function('window.guest.result!=null')
     page.locator('#guest').get_by_role('button',name='최종 결과').click()
+    page.locator('#host').get_by_role('button',name='최종 결과').click()
     break
    actor=page.evaluate('window.guest.view.actor');panel=page.locator('#host' if actor==0 else '#guest');rev=page.evaluate('window.guest.view.revision')
    if panel.locator('.duel-actions button').count():panel.locator('.duel-actions button').first.click()
