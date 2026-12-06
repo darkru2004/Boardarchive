@@ -22,7 +22,7 @@
 
 ### DRAFTOSAURUS — 통합 게임 규격 및 검수 기록
 
-2026-12-06 기준 main b09d85e239 등록부: v0.1.6, 2–5석, 방번호 연결 최대 인간 4명, dialoguePack 활성. 등록/구현 확인과 실기 합격은 별개다. 현재 소스와 공용 SDK 표준이 과거 단계별 미병합 기록보다 우선한다. 아트 주문서는 [DRAFTOSAURUS-ART-ORDER-V2.md](DRAFTOSAURUS-ART-ORDER-V2.md), 고정 슬롯은 draftosaurus-art-manifest.json을 유지한다. 설치된 아트와 영구 ID를 변경하지 않는다.
+2026-12-06 기준 main b09d85e239 등록부: v0.1.6, 2–5석, 방번호 연결 최대 인간 4명, dialoguePack 활성. 등록/구현 확인과 실기 합격은 별개다. 현재 소스와 공용 SDK 표준이 과거 단계별 미병합 기록보다 우선한다. 아트 주문서는 [DRAFTOSAURUS-ART-ORDER-V2.md](https://github.com/darkru2004/Boardarchive/blob/6b74d2f0415636a6aebc781757e09473f452f342/docs/DRAFTOSAURUS-ART-ORDER-V2.md), 고정 슬롯은 draftosaurus-art-manifest.json을 유지한다. 설치된 아트와 영구 ID를 변경하지 않는다.
 
 ## 현행 게임별 계약
 - 여름/겨울, 두 계절 연속 합산 점수와 합산 T-rex 동점 처리(디지털 해석), 2인 버림 및 배치 주사위/격리소. Marina/Aerial은 대표 양면 및 좌석별 프로필을 구현했으나 5개 실물 보드의 정확한 배정·종별 심볼을 모두 입증하지 못했다. 물리 원작과의 완전 일치를 주장하지 않는다. 어린 선공은 configurable first seat/seeded RNG로 해석했다. 격리소에서 옮길 때 다리 발동 여부는 해석이며 공식 확인 필요.
@@ -45,7 +45,7 @@
 
 ### DUEL PROJECT — 통합 게임 규격 및 근거
 
-2026-12-06 기준 main b09d85e239 등록부: 7-wonders-duel v0.13.1, duel-middle-earth v0.12.0, 각각 2인·연결 1명 손님·dialoguePack 활성. 기본판 이외 모드 및 화면 검수의 현재 상태는 상위 GAME-STATUS.md와 실제 소스를 확인한다. 과거 설계의 ready:false·미등록·미병합은 해당 시점 자료이며 현행 등록/실기 합격 증명이 아니다. 원작 데이터 불확실성은 [CROSSCHECK.md](CROSSCHECK.md) 보존. 기존 ID·규칙/AI·저장/연결 계약 임의 변경 금지.
+2026-12-06 기준 main b09d85e239 등록부: 7-wonders-duel v0.13.1, duel-middle-earth v0.12.0, 각각 2인·연결 1명 손님·dialoguePack 활성. 기본판 이외 모드 및 화면 검수의 현재 상태는 상위 GAME-STATUS.md와 실제 소스를 확인한다. 과거 설계의 ready:false·미등록·미병합은 해당 시점 자료이며 현행 등록/실기 합격 증명이 아니다. 원작 데이터 불확실성은 [CROSSCHECK.md](https://github.com/darkru2004/Boardarchive/blob/6b74d2f0415636a6aebc781757e09473f452f342/docs/duel/CROSSCHECK.md) 보존. 기존 ID·규칙/AI·저장/연결 계약 임의 변경 금지.
 
 - 권위 엔진은 승인된 행동만 처리, 의사결정 preview는 순수하고 승인된 결정만 인간형 memory에 기록한다. 규칙과 성격 RNG 분리. 20 캐릭터의 게임별 선호와 120문장씩의 두 한국어 대사 팩, threshold 신규 초과 시 공개 pressure event, 과거 save의 프로필 유지. 공식 SOLO는 일반 캐릭터 대사 없음. 뒤집히지 않은 카드/미공개 목록은 AI와 상대에게 제공 금지.
 - 과거 intake/캐릭터 준비 보고서: [DUEL-PROJECT-STAGE7.md](https://github.com/darkru2004/Boardarchive/blob/b09d85e239e7eb0d6a94998f77afeb058a8bccc6/docs/DUEL-PROJECT-STAGE7.md) · [DUEL-PROJECT-STAGE8.md](https://github.com/darkru2004/Boardarchive/blob/b09d85e239e7eb0d6a94998f77afeb058a8bccc6/docs/DUEL-PROJECT-STAGE8.md).
