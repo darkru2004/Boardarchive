@@ -65,7 +65,25 @@ function mount(container,ctx){
  function selectFief(i){if(flying||!state)return;const m=legalMoves(state).find(m=>m.fief===i&&['visit','swap','relocate','copy-ruler','arrange','permanent-join','fox-join'].includes(m.type));if(m)move(m);else describe(state.fiefs[i].id)}
  function listFiefs(){if(!state)return;const ms=legalMoves(state);setDialog('영지 목록',state.fiefs.map((f,i)=>{const m=ms.find(m=>m.fief===i&&['visit','swap','relocate','copy-ruler','arrange','permanent-join','fox-join'].includes(m.type));return '<section class="nw-fief-detail">'+artImage('fief',i)+(typeof f.id==='string'?artImage('character',E.character(f.id).slot-1):'')+'<b>'+f.target+' · '+esc(name(f.id))+' · ★'+f.stars+' · '+esc(info[f.status])+(f.spent?' · 소진':'')+'</b><p>'+esc(typeof f.id==='string'?abilityHelp(f.id):'')+'</p>'+(m?action(m,'영지 '+i+' 선택'):'')+'</section>'}).join(''))}
  try{map=mountGrid(mapHost,{bounds:{x:0,y:0,width:4,height:2},cellSize:128,minCellPixels:44,autoFocus:false,gestureEnabled:()=>!dead&&!flying&&!dialog.open,adapter:{validate:()=>false,commit:()=>false,inspect:p=>{if(p.x>=0&&p.x<4&&p.y>=0&&p.y<2)selectFief(p.y*4+p.x)}}});}catch(e){console.warn('Northwood grid SDK',e)}
- function syncMap(){const s=state,items=s.fiefs.map((f,i)=>({x:i%4,y:Math.floor(i/4),label:f.target+' '+(f.id==null?'?':symbols[fiefSuit(f)])+(typeof f.id==='string'?ranks[E.character(f.id).rank].slice(0,1):'')+' '+f.stars+'★',color:i===s.current?'#a58039':f.status==='friendly'?'#527a4a':f.status==='hostile'?'#744e47':'#3b5145'}));const key=JSON.stringify(items);if(map&&key!==mapKey){map.setBoard(items,{x:0,y:0,width:4,height:2},{preserveScale:mapKey!==null});if(mapKey===null)map.reset();mapKey=key}}
+ // Grid/camera and hit testing remain in BoardSpace. Adapt its single-line
+ // SVG label to the three short fields of a Northwood fief; no new grid.
+ function syncMap(){
+  const s=state,items=s.fiefs.map((f,i)=>({x:i%4,y:Math.floor(i/4),label:String(f.target),color:i===s.current?'#8b713c':f.status==='friendly'?'#527a4a':f.status==='hostile'?'#744e47':'#3b5145'}));
+  const key=JSON.stringify([items,s.fiefs.map(f=>[f.id,f.stars,f.status,f.spent])]);
+  if(!map||key===mapKey)return;
+  map.setBoard(items,{x:0,y:0,width:4,height:2},{preserveScale:mapKey!==null});
+  const ns='http://www.w3.org/2000/svg';
+  [...map.main.querySelectorAll('text')].forEach((node,i)=>{
+   const f=s.fiefs[i];if(!f)return;
+   const x=node.getAttribute('x'),y=Number(node.getAttribute('y'));
+   node.replaceChildren();node.setAttribute('stroke-width','.8');node.setAttribute('pointer-events','none');
+   const fields=[{text:name(f.id),offset:-39,size:20,color:'#fff5dc'},{text:String(f.target),offset:0,size:42,color:'#fff'},{text:'★ '+f.stars+' · '+(f.spent?'소진':info[f.status]),offset:39,size:17,color:'#ffe49b'}];
+   for(const part of fields){const t=doc.createElementNS(ns,'tspan');t.setAttribute('x',x);t.setAttribute('y',String(y+part.offset));t.setAttribute('font-size',String(part.size));t.setAttribute('fill',part.color);t.textContent=part.text;node.append(t)}
+   const title=doc.createElementNS(ns,'title');title.textContent=name(f.id)+' · 목표 '+f.target+' · 별 '+f.stars+' · '+info[f.status];node.append(title);
+  });
+  if(mapKey===null)map.reset();mapKey=key;
+ }
+
  // One shared token view for the visit, ally availability and replacements.
  try{tokens=ctx.tokens?.mount?.(root,{definitions:[
  {type:'visit',kind:'marker',label:'현재 방문 영지',artKey:'token-marker-direction',size:22,material:'wood',fallback:{shape:'circle',color:'#e8bd64',glyph:'↓'}},
@@ -265,6 +283,14 @@ const CSS=String.raw`
 @container(min-width:740px){.g-for-northwood .nw-map{height:170px}.g-for-northwood .nw-hand{height:156px}.g-for-northwood .nw-allies{max-height:120px}}
 @media(max-height:730px){.g-for-northwood{gap:3px;padding:3px;grid-template-rows:auto auto auto minmax(70px,1fr) auto auto auto auto}.g-for-northwood .nw-map{height:94px}.g-for-northwood .nw-map-controls button{min-height:28px}.g-for-northwood .nw-hand{height:124px}.g-for-northwood .nw-allies{max-height:88px}.g-for-northwood .nw-ally button:first-child{min-height:54px}.g-for-northwood .nw-info{min-height:24px!important}}
 @media(max-height:520px){.g-for-northwood{overflow-y:auto;grid-template-rows:auto auto auto minmax(80px,1fr) auto auto auto auto}.g-for-northwood .nw-map{height:90px}.g-for-northwood .nw-hand{height:90px}}
+
+/* Fit all eight territories and keep each of the three labels inside its cell. */
+.g-for-northwood .nw-map{height:clamp(158px,46cqw,212px);min-height:0}
+.g-for-northwood .nw-map .bs-main text{font-family:var(--fk,system-ui);font-weight:700;pointer-events:none}
+.g-for-northwood .nw-map .bs-main tspan{dominant-baseline:central;text-anchor:middle}
+@container(min-width:740px){.g-for-northwood .nw-map{height:220px}}
+@media(max-height:730px){.g-for-northwood .nw-map{height:158px}.g-for-northwood .nw-hand{height:124px}.g-for-northwood .nw-allies{max-height:82px}}
+@media(max-height:600px){.g-for-northwood{overflow-y:auto;grid-template-rows:auto auto auto minmax(85px,1fr) auto auto auto auto}.g-for-northwood .nw-map{height:158px}}
 
 `;
 export {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount};
