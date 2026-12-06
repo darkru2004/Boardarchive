@@ -1,5 +1,5 @@
 // V4 rollout bridge. One decision, existing role renderer; not a second paint layer.
-import {resolveMaster,readMasterPreferences,chooseMasterTheme,PREF_KEY,DOMAINS} from '../core/theme-master.js';
+import {resolveMaster,readMasterPreferences,chooseMasterTheme,enableMaster,PREF_KEY,DOMAINS} from '../core/theme-master.js';
 import {THEME_PREF_KEY,THEME_SPEC_VERSION,THEME_COMPONENTS,THEME_IDS} from '../core/theme-spec.js';
 import {PREF_KEY as V3_KEY} from '../core/theme-v3-engine.js';
 import {loadPrefs} from '../core/fonts.js';
@@ -16,7 +16,7 @@ export async function prepareMasterTrial({app,entry,root}){
  if(!MASTER_TRIAL_GAMES.includes(entry.id))return null;
  const win=root.ownerDocument.defaultView;
  const requested=new URLSearchParams(win.location.search).get('themeV4');
- if(requested!=='auto'&&!THEME_IDS.includes(requested))return null;
+ if(requested!=='auto'&&requested!=='saved'&&!THEME_IDS.includes(requested))return null;
  try{
   const settings=await readMasterInputs(app,win.localStorage),projection=readMasterPreferences(settings);
   if(!projection.prefs)return null;
@@ -24,11 +24,23 @@ export async function prepareMasterTrial({app,entry,root}){
   let context=resolveMaster({...input,settings});
   // No preview over an explicit OFF, excluded game or partial domain opt-out.
   if(!rendererPrefs(context))return null;
-  if(requested!=='auto'){
+  if(requested!=='auto'&&requested!=='saved'){
    const prefs=chooseMasterTheme(projection.prefs,{scope:entry.id,value:requested});
    context=resolveMaster({...input,settings:{v4:prefs}});
   }
   const prefs=rendererPrefs(context);
   return prefs?{context,prefs,fontPrefs:input.fontPrefs}:null;
  }catch(error){console.warn('V4 trial settings unavailable',error);return null}
+}
+
+// Explicit user edit only; old settings and asset records are never rewritten.
+export async function saveMasterChoice(app,{scope='all',value,enabled=true}={}){
+ if(scope!=='all'&&!MASTER_TRIAL_GAMES.includes(scope))throw Error('시험 대상이 아닙니다.');
+ const projection=readMasterPreferences(await readMasterInputs(app));
+ if(!projection.prefs)throw Error('기존 설정을 먼저 확인해야 합니다.');
+ let prefs=projection.prefs;
+ if(value!==undefined)prefs=chooseMasterTheme(prefs,{scope,value});
+ prefs=enableMaster(prefs,enabled);
+ await app.storage.put('settings',PREF_KEY,prefs);
+ return prefs;
 }

@@ -63,3 +63,9 @@
 :is([data-ba-theme-v2],[data-ba-theme-v2] *)[data-te-role^="counter-"]{background-color:var(--te-surface)!important;color:var(--te-text)!important}
 :is([data-ba-theme-v2],[data-ba-theme-v2] *)[data-te-paint="image"]:is([data-te-role^="button-"],[data-te-role^="panel-"],[data-te-role^="bubble-"],[data-te-role^="counter-"]){box-shadow:none!important}
 :is([data-ba-theme-v2],[data-ba-theme-v2] *)[data-te-role^="button-"]:focus-visible{outline:3px solid var(--te-accent)!important;outline-offset:3px}
+
+/* V4 CLASSIC procedural finish only: preserve installed artwork and geometry. */
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-theme="classic"][data-te-paint="procedural"]:is([data-te-role="panel-player"],[data-te-role="panel-standard"],[data-te-role="panel-modal"],[data-te-role="panel-log"]){background-image:repeating-linear-gradient(103deg,#ffffff06 0 1px,transparent 1px 8px)!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-theme="classic"][data-te-paint="procedural"]:is([data-te-role="button-normal"],[data-te-role="button-secondary"]){background-image:linear-gradient(180deg,#ffffff12,transparent 45%,#00000018)!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-theme="classic"][data-te-paint="procedural"][data-te-role="button-primary"]{background-image:linear-gradient(180deg,#ffffff20,transparent 48%,#00000012)!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-theme="classic"][data-te-paint="procedural"][data-te-role^="bubble-"]{box-shadow:inset 0 0 0 1px var(--te-edge)!important}

@@ -1,6 +1,6 @@
 {
- "build": "0ab91612d0",
- "at": "2026-12-06 07:10",
+ "build": "0d4d83e76b",
+ "at": "2026-12-06 07:19",
  "files": [
   "./",
   "README.md",
@@ -263,6 +263,7 @@
   "src/theme-host.css",
   "src/theme-host.js",
   "src/theme-master-bridge.js",
+  "src/theme-master-panel.js",
   "src/theme-media-adapter.js",
   "src/theme-v3-flip7-host.js",
   "src/theme-v3-renderers.css",
