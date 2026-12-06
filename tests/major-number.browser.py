@@ -51,7 +51,7 @@ try:
                 if gid in ('ohanami','qwirkle'):
                     selected='nature' if gid=='ohanami' else 'classic'
                     assert page.locator('[data-ba-theme-v2=auto][data-ba-theme-id='+selected+']').count()>0
-                expected='text' if text_only else 'atlas'
+                expected='text'
                 # Playwright's locator pierces open shadow roots; document.querySelectorAll does not.
                 from playwright.sync_api import expect
                 expect(page.locator(selector)).not_to_have_count(0,timeout=10000)

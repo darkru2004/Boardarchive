@@ -29,19 +29,21 @@ class Pending{set src(v){}}
 const doc={createElement:()=>new N()},app={portraits:new Map([['number:casino:atlas','data:image/png;base64,AAAA']])};
 let kit=k.createNumberKit(app,'flip7',{document:doc,ImageClass:I});
 check(await kit.ready(),'loaded');
-let n=kit.render(-123,{tier:'hero'});
+let n=kit.render(-123,{tier:'hero',semanticRole:'delta',effect:true});
 check(n.children.length===4&&n.attributes['aria-label']==='-123','atlas');
 kit.update(n,42,{tier:'standard'});
 check(n.textContent==='42'&&!n.attributes.role&&!n.style['--ba-number-atlas'],'fallback cleanup');
-check(kit.render(55,{tier:'hero',color:'red'}).attributes['data-number-mode']==='text','color');
+check(kit.render(55,{tier:'hero',semanticRole:'delta',effect:true,color:'red'}).attributes['data-number-mode']==='text','color');
 for(const role of ['score-total','score-round','score-final','health','attack','defense','resource','delta']){
  const d=kit.render(99,{tier:'standard',semanticRole:role,minDigits:3});
- check(d.attributes['data-number-mode']==='atlas'&&d.attributes['aria-label']==='99','major '+role);
- const w=d.style.minWidth;kit.update(d,100,{tier:'standard',semanticRole:role,minDigits:3});check(d.style.minWidth===w&&d.children.length===3,'stable slot '+role);
+ check(d.attributes['data-number-mode']==='text'&&d.textContent==='99','major '+role);
+ const w=d.style.minWidth;kit.update(d,100,{tier:'standard',semanticRole:role,minDigits:3});check(d.style.minWidth===w&&d.textContent==='100','stable slot '+role);
 }
 for(const role of ['score-target','score-projected','count','turn','deck-remaining','objective','progress','card-face'])check(kit.render(10,{tier:'hero',semanticRole:role}).attributes['data-number-mode']==='text','auxiliary '+role);
 check(kit.render(-10,{tier:'hero',semanticRole:'score-total',image:false}).attributes['data-number-mode']==='text','explicit text');
 check(kit.render(0,{tier:'hero',semanticRole:'health',color:'red'}).attributes['data-number-mode']==='text','semantic color preserved');
+check(kit.render(10,{tier:'hero',semanticRole:'score-total',effect:true}).attributes['data-number-mode']==='text','FX marker cannot convert score total');
+check(kit.render(10,{tier:'hero',semanticRole:'delta',effect:true}).attributes['data-number-mode']==='atlas','explicit FX delta');
 const textKit=k.createNumberKit({...app,presentationPrefs:{numberDefault:'text'}},'flip7',{document:doc,ImageClass:I});
 check(!await textKit.ready()&&textKit.render(123,{tier:'hero',semanticRole:'score-total'}).attributes['data-number-mode']==='text','user text only');textKit.dispose();
 kit.dispose();check(!await kit.ready(),'dispose');
