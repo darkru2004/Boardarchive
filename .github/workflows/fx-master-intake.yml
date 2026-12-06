@@ -88,7 +88,7 @@ jobs:
           node-version: '22'
       - name: Exact P2 manifest
         run: |
-          for f in sushigo ohanami point-salad the-game project-l patchwork azul qwirkle cascadia orchard grove forage; do node --experimental-default-type=module --check "games/$f.js"; done
+          for f in sushigo ohanami point-salad the-game project-l patchwork azul qwirkle cascadia orchard grove forage qwixx yahtzee cant-stop las-vegas; do node --experimental-default-type=module --check "games/$f.js"; done
           node tools/permanent-ids.mjs
           node tools/build.mjs
           echo FX_MASTER_MANIFEST_BEGIN

@@ -1,7 +1,7 @@
 name: Theme Master V4 foundation
 on:
   push:
-    branches: ['theme/v4-rebuild-foundation', 'theme/v4-classic-components', 'theme/v4-all-profiles', 'theme/v4-rollout-cohort', 'theme/v4-special-hosts', 'theme/v4-default-network']
+    branches: ['theme/v4-rebuild-foundation', 'theme/v4-classic-components', 'theme/v4-all-profiles', 'theme/v4-rollout-cohort', 'theme/v4-special-hosts', 'theme/v4-default-network', 'theme/v4-production-audit']
   pull_request:
     paths:
       - 'core/theme-master.js'
@@ -17,6 +17,7 @@ on:
       - 'src/theme-host.js'
       - 'src/theme-adapter.js'
       - 'tests/theme-master.browser.py'
+      - 'tests/theme-master-audit.browser.py'
       - 'tests/theme-master.test.mjs'
       - '.github/workflows/theme-master-v4.yml'
 permissions:
@@ -47,6 +48,7 @@ jobs:
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: python tests/theme-master.browser.py
+      - run: python tests/theme-master-audit.browser.py
       - run: python tests/theme-host.browser.py
       - run: python tests/theme-assignment.browser.py
       - run: python tests/major-number.browser.py
