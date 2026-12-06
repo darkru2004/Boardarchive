@@ -26,7 +26,20 @@ with sync_playwright() as p:
             page.get_by_role('button',name='확대',exact=True).click()
             page.locator('.ba-card-inspector[open]').wait_for()
             page.locator('.ba-card-inspector-close').click()
-            page.locator('.duel-actions button').first.click()
+            if w==390:
+                card=page.locator('.duel-card[data-chosen=true]')
+                slot=card.get_attribute('data-slot')
+                dest=page.locator('[data-duel-drop="discard"]')
+                src=card.bounding_box();dst=dest.bounding_box()
+                assert src and dst
+                page.mouse.move(src['x']+src['width']/2,src['y']+src['height']*.8)
+                page.mouse.down()
+                page.mouse.move(dst['x']+dst['width']/2,dst['y']+dst['height']/2,steps=18)
+                page.wait_for_timeout(120)
+                page.mouse.up()
+                page.locator(f'.duel-card[data-slot="{slot}"]').wait_for(state='detached',timeout=5000)
+                print('PASS real card drag',gid,flush=True)
+            else:page.locator('.duel-actions button').first.click()
             assert not errors,errors
             print('PASS duel SDK',gid,w,h,flush=True)
             ctx.close()
