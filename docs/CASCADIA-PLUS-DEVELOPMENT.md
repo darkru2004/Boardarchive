@@ -1,0 +1,7 @@
+# Cascadia PLUS — Stage 1
+Scope: base, Landmarks E–G wildlife cards, Kickstarter and Ecosystem promos, compatible scenarios and quick mode. Missing expansion tile/landmark data, 5–6 seats, mini expansion and Alpine Animals disabled.
+Base: ade51e7a6d539ebf33dc02a26aa787b456d950be. Branch: feat/cascadia-plus.
+Sources: https://www.alderac.com/wp-content/uploads/2025/04/Cascadia_BaseGame_Rulebook_Optimized.pdf ; https://github.com/cascadiagame/cascadiagame.github.io/blob/main/js/data.js (inventory facts only); https://www.reddit.com/r/boardgames/comments/1b8qk3n/some_stats_about_cascadia/ (aggregate cross-check).
+Implemented: 85 tiles, five starters, axial rotation and edge matching, solo/2–4-player turn rules, population, paid drafts/wipes, keystone nature, habitat majority and A/family scores. Starter edge orientation and keystone marks need physical-image audit. Terminal display is not refilled.
+Rules only; not a registered archive game. Existing SDK/registry/assets untouched. BoardSpace rectangular 90-degree geometry is not used; planned shared camera/drag adapters. No network/browser claim.
+Tests: node tests/cascadia-stage1.mjs. Equivalent source functions executed before commit: {"games":800,"turns":40000,"wipes":1965,"paid":1712}. Random policy is not production AI. Other cards, intermediate, scenarios, fast mode, UI, network and exact score fixture expansion remain. No fabricated missing card data.
