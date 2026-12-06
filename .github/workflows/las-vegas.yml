@@ -6,6 +6,8 @@ on:
       - 'src/dice.js'
       - 'src/dice-fx.js'
       - 'tests/dice-finish.test.mjs'
+      - 'tests/dice-v4-d8.test.mjs'
+      - 'games/flash-point.js'
       - 'src/dice-presenter.js'
       - 'core/dice-v4-*.js'
       - 'games/qwixx.js'
@@ -29,7 +31,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --experimental-default-type=module --check games/las-vegas.js
-      - run: node --experimental-default-type=module --test tests/las-vegas.test.mjs tests/las-vegas-royale.test.mjs tests/dice-lifecycle.test.mjs tests/dice-integration.test.mjs tests/dice-v4-lab.test.mjs tests/dice-finish.test.mjs tests/yahtzee.test.mjs tests/cant-stop.test.mjs tests/fx-sfx-contract.test.mjs
+      - run: node --experimental-default-type=module --test tests/las-vegas.test.mjs tests/las-vegas-royale.test.mjs tests/dice-lifecycle.test.mjs tests/dice-integration.test.mjs tests/dice-v4-lab.test.mjs tests/dice-finish.test.mjs tests/yahtzee.test.mjs tests/cant-stop.test.mjs tests/fx-sfx-contract.test.mjs tests/dice-v4-d8.test.mjs tests/flash-point.test.mjs
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 12
