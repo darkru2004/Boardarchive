@@ -108,7 +108,7 @@
 
 ## 7. 필수 검사와 제출
 - [SDK-NEW-GAME-CHECKLIST.md](SDK-NEW-GAME-CHECKLIST.md)를 게임별 PR에 작성. N/A는 이유 필수. 브라우저 테스트는 390×844 등 재현용 viewport, 실기 S25 Ultra 결과와 구분.
-- 배포 전 문법·빌드·영구 ID·저장/연결 호환·강제 부팅 등 최소 안전 확인을 수행한다. 배포 후 변경 대상 집중 검사 및 전체 tests/core.test.mjs와 게임별/SDK/브라우저 회귀를 유지한다. 신규 게임 인원별 1판 smoke 및 기본 저장/시드 계약은 배포 전, 인원별 200판 정밀 계약은 배포 후 필수. 고위험 변경 관련 영향 안전 검사는 배포 전 필수. 공용 intake의 assets/compat 및 보호 규칙 유지; 일반 변경의 별도 게임 집중 검사는 배포 후; 고정 포트/공유 fixture 사용 시 격리.
+- 배포 전 문법·빌드·영구 ID·저장/연결 호환 등 최소 안전 확인을 수행한다. 배포 후 일반 변경의 Chromium 기본 부팅·변경 대상 집중 검사 및 전체 tests/core.test.mjs와 게임별/SDK/브라우저 회귀를 유지한다. 신규 게임 인원별 1판 smoke 및 기본 저장/시드 계약은 배포 전, 인원별 200판 정밀 계약은 배포 후 필수. 고위험 변경 관련 영향 안전 검사는 배포 전 필수. 공용 intake의 assets/compat 및 보호 규칙 유지; 일반 변경의 별도 게임 집중 검사는 배포 후; 고정 포트/공유 fixture 사용 시 격리.
 - 새 영구 ID는 node tools/permanent-ids.mjs --add 후 기존 ID 삭제 없는지 검토. 런타임 배포 파일 변경은 node tools/build.mjs로 precache.json 새로 생성(충돌 시 최신 main 기준 재생성). docs/tests/tools/.github만 변경하고 빌드 입력이 같으면 manifest 불필요. 루트 README.md도 실제 빌드 지문에 포함되므로 수정 시 재생성한다.
 - PR에는 고정 기준 SHA, 변경 파일, 사용자 승인 범위, 확인한 원작 규칙, 선택/미사용 SDK, 통과/실패/미실행, 제한과 임의 결정, 설치 자산 필요 여부, 기기 검수 포인트를 기록한다.
 - 실제 실행과 소스 조사, 자동 대전과 UI 완주, 모의 네트워크와 실제 서버, 브라우저와 실기 검증을 혼용하지 않는다. [SDK-RELEASE-GATE.md](SDK-RELEASE-GATE.md)의 자동 검수 및 관리자 배포 설정을 따른다. 현재 문서 및 링크 검사만으로 게임의 품질을 인증하지 않는다.
