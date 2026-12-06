@@ -111,25 +111,29 @@ const makeEngine = function makeEngine(){
  function botChoose(s,traits={},rng){
    const moves=legalMoves(s),i=s.seat,p=s.players[i],skill=Math.max(1,Math.min(10,Number(traits.skill)||5)),noise=(11-skill)*.07;
    if(!moves.length)throw Error('no legal bot move');
+   if(traits.random)return {move:moves[Math.floor(rand(rng)*moves.length)],reason:'무작위 선택'};
+   const aggression=(Number(traits.aggression??5)-5)/5,risk=(Number(traits.risk??5)-5)/5,patience=(Number(traits.patience??5)-5)/5;
    function val(m){
-     if(m.type==='roll')return rollValue(s,i,m.dice)+(m.dice===2?.03:0);
+     if(m.type==='roll')return rollValue(s,i,m.dice)+(m.dice===2?.03+risk*.35:0);
      if(m.type==='skip-swap')return .1;
      if(m.type==='swap')return cardValue(s,i,C[m.take])-cardValue(s,i,C[m.give])+.25*(cardValue(s,m.target,C[m.take])-cardValue(s,m.target,C[m.give]));
      if(m.type==='give')return -cardValue(s,i,C[m.id])-.2*cardValue(s,(i+s.players.length-1)%s.players.length,C[m.id]);
      if(m.type==='pass')return s.phase==='setup'?.12:active(s,'airport')?1.5:.45+p.landmarks.length*.4;
      const c=C[m.id],cost=price(s,c.id);
-     if(c.row===2){if(c.id==='launch'||p.landmarks.length===2)return 1000;return 5.8+p.landmarks.length*2+ (c.id==='loan'?1.8:c.id==='radio'?1.4:c.id==='french'?1:0)-cost*.11}
+     if(c.row===2){if(c.id==='launch'||p.landmarks.length===2)return 1000;return 5.8+p.landmarks.length*2-patience*.35+ (c.id==='loan'?1.8:c.id==='radio'?1.4:c.id==='french'?1:0)-cost*.11}
      const power=cardValue(s,i,c),existing=Object.values(p.city).reduce((a,b)=>a+b,0);
      if(s.phase==='setup')return power*2.6-cost*.35+(c.rolls[0]<=6?.5:0);
      const urgency=others(s,i).some(j=>s.players[j].landmarks.length===2)?1:0;
-     return power*(existing<5?2.9:1.8)-cost*.29-existing*.15-p.landmarks.length*.8-urgency*.4;
+     return power*(existing<5?2.9:1.8)-cost*(.29+patience*.06)-existing*.15-p.landmarks.length*.8-urgency*.4+(c.color==='red'||c.color==='purple'?aggression*.38:0)+(c.rolls[0]>6?risk*.3:0);
    }
    let best=moves[0],score=-Infinity;
    for(const m of moves){const v=val(m)+rand(rng)*noise;if(v>score){best=m;score=v}}
    return {move:best,reason:best.type==='roll'?'수익과 징수 위험 비교':best.type==='buy'?'시설 수익과 승리 비용 비교':'현재 자산 유지 또는 교환'}
  }
  function result(s){const order=s.players.slice().sort((a,b)=>(b.seat===s.winner)-(a.seat===s.winner)||b.landmarks.length-a.landmarks.length||b.coins-a.coins);return {ranking:order.map((p,k)=>({seat:p.seat,rank:k+1,score:p.landmarks.length})),summary:'랜드마크 건설 경쟁',detail:{winner:s.winner,turn:s.turn,promo:s.promo}}}
- return {cards,C,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,price,iconCount,rollValue};
+ function viewFor(s,seat){const v=JSON.parse(JSON.stringify(s));v.deckCounts=v.decks.map(d=>d.length);delete v.decks;return v}
+ function remoteMoveOK(s,seat,m){return !!s&&!isOver(s)&&s.seat===seat&&Number.isInteger(m?.seq)&&m.seq===s.serial&&legalMoves(s).some(a=>eq(a,m))}
+ return {viewFor,remoteMoveOK,cards,C,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,price,iconCount,rollValue};
 };
 const engine=makeEngine();
-export const {cards,C,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,price,iconCount,rollValue}=engine;
+export const {viewFor,remoteMoveOK,cards,C,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,price,iconCount,rollValue}=engine;
