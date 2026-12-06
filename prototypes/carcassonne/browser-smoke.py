@@ -34,6 +34,25 @@ with sync_playwright() as p:
         page.get_by_role("button",name="미플 생략").wait_for(timeout=4000)
         page.get_by_role("button",name="미플 생략").click()
         page.get_by_role("button",name="배치 가능 방향").wait_for()
+        # Midgame sample: choose a farmer whenever available; validate that
+        # the shared token renderer mounted a public meeple in a real cell.
+        observed_token=False
+        for turn in range(7):
+            page.get_by_role("button",name="배치 가능 방향").click()
+            page.locator(".target").first.click()
+            page.get_by_role("button",name="미플 생략").wait_for()
+            farm=page.locator("#actions button").filter(has_text="농지")
+            if farm.count() and not observed_token:
+                farm.first.click()
+                page.locator(".cell .ba-token").first.wait_for(timeout=4000)
+                observed_token=True
+            else:
+                page.get_by_role("button",name="미플 생략").click()
+            page.get_by_role("button",name="배치 가능 방향").wait_for()
+        assert page.locator(".cell").count()>=12
+        assert not errors,errors
+        page.get_by_role("button",name="전체",exact=True).click()
+        page.screenshot(path=f"carcassonne-lab-midgame-{width}.png")
         page.locator("#players").select_option("5")
         page.locator("#restart").click()
         assert page.locator(".seat").count()==5
