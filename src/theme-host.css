@@ -69,3 +69,8 @@
 :is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-paint="procedural"][data-te-role^="panel-"]:not([data-te-role="panel-screen"]){background-image:var(--tm-panel,none)!important}
 :is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-paint="procedural"][data-te-role^="button-"]{background-image:var(--tm-button,none)!important}
 :is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-paint="procedural"][data-te-role^="bubble-"]{box-shadow:inset 0 0 0 1px var(--te-edge)!important}
+
+/* Explicit V4 mapped controls have no legacy data-ui-role state rules.
+   Preserve a visible disabled/selected distinction without changing their geometry. */
+button:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role^="button-"]:not([data-ui-role]):is(:disabled,[aria-disabled="true"]){opacity:.52;filter:saturate(.45);cursor:not-allowed}
+button:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role^="button-"]:not([data-ui-role])[aria-pressed="true"]{outline:2px solid var(--te-accent);outline-offset:-3px}
