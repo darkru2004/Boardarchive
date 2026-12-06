@@ -15,6 +15,23 @@
 ## 공용 배경
 [공지 #155](https://github.com/darkru2004/Boardarchive/issues/155). 신규 일반 배경 재제작/복제 금지, 기존 배경 유지, 전용 게임판·지도·시나리오 장소 예외. `assets/common/backgrounds/`는 조사 시 미등록; CSS fallback. ID: `wood_walnut`, `wood_oak`, `wood_mahogany`, `felt_green`, `felt_burgundy`, `felt_navy`, `leather_brown`, `leather_black`, `linen_beige`, `parchment`.
 
+## 담당별 편집 위치
+
+| 담당 | 갱신할 기존 문서 |
+|---|---|
+| 총괄·게임 개발 | [GAME-STATUS](GAME-STATUS.md), [GAME-REFERENCES](GAME-REFERENCES.md), [SDK](SDK-1.0-DEVELOPMENT.md) |
+| UI·테마 | [THEME-STANDARD](THEME-STANDARD.md), [AI-GAME-RULES](AI-GAME-RULES.md) |
+| 아트 | [ART-STANDARD](ART-STANDARD.md), 게임별 근거 |
+| 카드·토큰·타일·주사위 | [CARD-ENGINE](CARD-ENGINE.md), [TOKEN-ENGINE](TOKEN-ENGINE.md), [TILE-ENGINE](TILE-ENGINE.md), [DICE-INTEGRATION](DICE-INTEGRATION.md) |
+| 지도·입력·물류 | [BOARD-INTERACTION-ENGINE](BOARD-INTERACTION-ENGINE.md), [NETWORK-ENGINE](NETWORK-ENGINE.md) |
+| 연결 | [MULTIPLAYER-STANDARD](MULTIPLAYER-STANDARD.md) |
+| 연출·숫자 | [FX-GUIDE](FX-GUIDE.md), [NUMBER-KIT](NUMBER-KIT.md) |
+| 캐릭터·AI | [AI-QUALITY](AI-QUALITY.md), [DIALOGUE-GUIDE](DIALOGUE-GUIDE.md), [PLAYER-SYSTEMS](PLAYER-SYSTEMS.md) |
+| 아카이브·성능 | [SDK](SDK-1.0-DEVELOPMENT.md), [THEME-STANDARD](THEME-STANDARD.md) |
+| 문서·릴리스 | 이 인덱스, [SDK-RELEASE-GATE](SDK-RELEASE-GATE.md), [HISTORY](HISTORY.md) |
+
+모든 작업방은 변경 전 최신 main과 담당 문서를 확인한다. 동시 작업의 최신 문단을 보존하고, 기존 규정 변경 시 구형 문구를 대체한다. 폐기 경로를 다시 생성하지 않는다. 배포 정책은 릴리스 게이트를 단일 기준으로 사용한다.
+
 ## 전체 문서
 - [README.md](../README.md)
 - [docs/AI-GAME-RULES.md](AI-GAME-RULES.md)
