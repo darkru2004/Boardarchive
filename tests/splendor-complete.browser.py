@@ -41,7 +41,7 @@ try:
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
             assert not errors,errors
             page.close()
-        # Portraits and their metadata must occupy disjoint rectangles in both hosts.
+        # Both hosts must preserve the same full-size portrait, frame and corner/footer overlays.
         for width,height in [(390,844),(1280,800)]:
             page=browser.new_page(viewport={'width':width,'height':height},reduced_motion='reduce')
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -50,13 +50,13 @@ try:
             page.evaluate("""()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#ae7420';x.fillRect(0,0,64,64);const u=c.toDataURL();for(let i=1;i<=10;i++)window.__ba.portraits.set('art:splendor:complete-noble-portrait:'+String(i).padStart(2,'0'),u);window.__ba.portraits.set('art:splendor:complete-objective:01',u);window.__ba.portraits.set('art:splendor:token-y:01',u)}""")
             page.click('.gcard[data-id=splendor]');page.wait_for_selector('#setup .seat');page.click('#btnStart')
             page.wait_for_selector('.sp-noble-portrait')
-            assert page.evaluate("""()=>[...document.querySelectorAll('.sp-noble-portrait')].every(n=>{const p=n.querySelector('.sp-v3-noble-portrait'),a=p.getBoundingClientRect(),s=n.querySelector('.sp-v3-objective-score').getBoundingClientRect(),c=n.querySelector('.sp-v3-objective-cost').getBoundingClientRect();return getComputedStyle(p).backgroundSize==='contain'&&a.width>0&&a.height>0&&a.right<=Math.min(s.left,c.left)+1&&!n.querySelector('.sp-v3-objective-frame')})""")
+            assert page.evaluate("""()=>[...document.querySelectorAll('.sp-noble-portrait')].every(n=>{const p=n.querySelector('.sp-v3-noble-portrait'),f=n.querySelector('.sp-v3-objective-frame'),s=n.querySelector('.sp-v3-objective-score'),c=n.querySelector('.sp-v3-objective-cost'),a=p.getBoundingClientRect(),r=n.getBoundingClientRect(),fr=f?.getBoundingClientRect(),sr=s.getBoundingClientRect(),cr=c.getBoundingClientRect();return !!f&&getComputedStyle(p).backgroundSize==='cover'&&getComputedStyle(p).backgroundPosition==='50% 0%'&&a.width>r.width*.8&&a.height>r.height*.7&&Math.abs(fr.width-r.width)<2&&Math.abs(fr.height-r.height)<2&&sr.right<r.left+r.width*.3&&cr.top>r.top+r.height*.65&&getComputedStyle(f).zIndex==='1'&&getComputedStyle(s).zIndex==='2'})""")
             assert page.locator('.sp-bank [data-g="5"].has-art').count()==1
             page.get_by_role('button',name='확장 선택',exact=True).click()
             page.check('.sx-mode-chooser input[value="2"]')
             page.click('[data-mode=start]')
-            page.wait_for_selector('.sx-portrait-layout')
-            assert page.evaluate("""()=>[...document.querySelectorAll('.sx-portrait-layout')].every(n=>{const p=n.querySelector('.sx-portrait'),a=p.getBoundingClientRect(),b=n.querySelector('.sx-portrait-meta').getBoundingClientRect();return getComputedStyle(p).backgroundSize==='contain'&&a.width>0&&a.height>0&&a.right<=b.left+1})""")
+            page.wait_for_selector('.sx-framed-noble .sp-noble-portrait')
+            assert page.evaluate("""()=>[...document.querySelectorAll('.sp-noble-portrait')].every(n=>{const p=n.querySelector('.sp-v3-noble-portrait'),f=n.querySelector('.sp-v3-objective-frame'),s=n.querySelector('.sp-v3-objective-score'),c=n.querySelector('.sp-v3-objective-cost'),a=p.getBoundingClientRect(),r=n.getBoundingClientRect(),fr=f?.getBoundingClientRect(),sr=s.getBoundingClientRect(),cr=c.getBoundingClientRect();return !!f&&getComputedStyle(p).backgroundSize==='cover'&&getComputedStyle(p).backgroundPosition==='50% 0%'&&a.width>r.width*.8&&a.height>r.height*.7&&Math.abs(fr.width-r.width)<2&&Math.abs(fr.height-r.height)<2&&sr.right<r.left+r.width*.3&&cr.top>r.top+r.height*.65&&getComputedStyle(f).zIndex==='1'&&getComputedStyle(s).zIndex==='2'})""")
             assert page.locator('.sx-bank [data-color="5"] .sx-gold-token-art').count()==1
             assert page.locator('.sx-self .sx-gold-token-art').count()>=1
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
