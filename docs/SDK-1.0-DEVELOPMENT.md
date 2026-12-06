@@ -1,7 +1,7 @@
 # BOARD ARCHIVE SDK 1.0 — 신규 게임 개발 표준
 
 **공통 응답 지침 (2026-12-06):** 모든 개발·검수·아트·시스템·총괄 채팅방은 필요한 정보만 간결하게 전달한다. 불필요한 인사, 반복 설명, 진행 예고, 장황한 배경, 형식적인 마무리 및 불필요한 확인 질문은 생략한다. 다만 작업 결과, 진행 상태, 핵심 수치, 남은 작업, 오류·위험·제약, 검수 근거, 사용자 판단이 필요한 사항은 생략하지 않는다. 필요한 상세 설명·코드·주문서·인수인계서는 충분한 분량으로 제공한다. 간결함을 이유로 필수 정보를 누락하거나 미완료를 완료로 보고하지 않는다.
-2026-12-05 · 통합 총괄 7단계 · 기준 main a02e65c
+2026-12-06 · 현행 통합 표준 · [문서 인덱스](INDEX.md)
 이 문서는 신규 게임 개발의 첫 진입점이다. [AI-GAME-RULES.md](AI-GAME-RULES.md)는 상세 규격으로 유지한다. 현재 사용자 지시와 최신 통합 표준이 과거 단계별 실험·인계 문서보다 우선한다. 단, 기존 규칙·저장·영구 ID·프로토콜 계약을 임의로 변경하는 권한을 부여하지 않는다. API의 실제 존재와 현재 지원 범위는 작업 시작 당시 main 소스로 확인한다. 오래된 문서의 "미병합", "실험 중", 게임 수는 당시 기록이지 현재의 증명이 아니다.
 
 ## 1. 작업 범위와 양산 방침
@@ -69,7 +69,7 @@
 
 ## 6. 기능별 상세 필독
 - 카드: [CARD-ENGINE.md](CARD-ENGINE.md). 지도·드래그·슬라이딩: [BOARD-INTERACTION-ENGINE.md](BOARD-INTERACTION-ENGINE.md). 연결망/물류: [NETWORK-ENGINE.md](NETWORK-ENGINE.md). 토큰: [TOKEN-ENGINE.md](TOKEN-ENGINE.md), [TOKEN-ENGINE-HOST-INTAKE.md](TOKEN-ENGINE-HOST-INTAKE.md). 주사위: [DICE-INTEGRATION.md](DICE-INTEGRATION.md).
-- 숫자: [NUMBER-KIT.md](NUMBER-KIT.md), AI-GAME-RULES 7-A/7-B의 최신 정책 우선. 테마: [THEME-ENGINE-V2.md](THEME-ENGINE-V2.md), [THEME-V3-STAGE5.md](THEME-V3-STAGE5.md); 실제 소스의 활성화 조건과 사용자 선택 우선.
+- 숫자: [NUMBER-KIT.md](NUMBER-KIT.md), AI-GAME-RULES 7-A/7-B의 최신 정책 우선. 테마: [THEME-ENGINE-V2.md](THEME-ENGINE-V2.md), [THEME-V3-STAGE5.md](https://github.com/darkru2004/Boardarchive/blob/c3fd1f49638778ded32c5d638ef99c8d64eee2dd/docs/THEME-V3-STAGE5.md); 실제 소스의 활성화 조건과 사용자 선택 우선.
 - FX/SFX: [SDK-FX-SFX.md](SDK-FX-SFX.md), [FX-GUIDE.md](FX-GUIDE.md). 공용 34 SFX 슬롯과 사용자 보유 63개 음원 파일은 다른 개념. 기존 ID/alias 사용; 동일 사건 fx.play와 sfx 이중 호출 금지. 이벤트 ID는 동일 사건에 동일 값, 다른 사건에 다른 값.
 - 대사: [SDK-DIALOGUE.md](SDK-DIALOGUE.md), [DIALOGUE-GUIDE.md](DIALOGUE-GUIDE.md). ctx.dialogue.say(seat,key,{eventId,targetSeat,fallback})와 선택형 createDisplay. ctx.readMs 기준; 인간/원격 참가자 봇 대사 생성 금지. 캐릭터 AI 수치 수정 없이 사건별 한국어 대사 작성.
 - 성능: [SDK-PERFORMANCE.md](SDK-PERFORMANCE.md). 주사위 약 60Hz 표시, FX 예산 및 캐시 상한 유지. 무한 RAF, 전체 DOM 재생성, 불필요한 연출 중첩 금지. 화면이 사라지면 자체 타이머/리스너/RAF/observer/애니메이션/Blob URL 해제. 실제 기기 성능 별도.
@@ -83,6 +83,6 @@
 - PR에는 고정 기준 SHA, 변경 파일, 사용자 승인 범위, 확인한 원작 규칙, 선택/미사용 SDK, 통과/실패/미실행, 제한과 임의 결정, 설치 자산 필요 여부, 기기 검수 포인트를 기록한다.
 - 실제 실행과 소스 조사, 자동 대전과 UI 완주, 모의 네트워크와 실제 서버, 브라우저와 실기 검증을 혼용하지 않는다. [SDK-RELEASE-GATE.md](SDK-RELEASE-GATE.md)의 자동 검수 및 관리자 배포 설정을 따른다. 현재 문서 및 링크 검사만으로 게임의 품질을 인증하지 않는다.
 
-## 2026-12-06 현행 문서·배경 기준
-- [현행 문서 인덱스](INDEX.md)를 먼저 확인한다. 단계별 보고서 53개는 이력이며 신규 개발 지침으로 사용하지 않는다. 과거 고정 게임 수와 병합 상태 대신 최신 main의 `games/index.json`, 코드, CI를 확인한다.
-- 신규 게임 일반 배경은 공용 배경 10종 중 선택한다([공지 #155](https://github.com/darkru2004/Boardarchive/issues/155)). 일반 배경 신규 제작과 게임별 복제 금지; 기존 배경·영구 ID 유지. 지도·전용 게임판·시나리오 장소는 예외. 공용 이미지의 실제 등록 전에는 CSS fallback을 쓰고 경로가 존재한다고 가정하지 않는다.
+## 공용 배경 및 문서 수명
+- 일반 배경은 신규 제작/게임별 복제 금지, 공용 10종 ID 선택. [배경 규격 및 등록 상태](INDEX.md#공용-배경). 기존 배경 유지; 지도·전용 게임판·시나리오 장소 예외. 등록 전 CSS fallback 사용.
+- 단계별 보고서는 [과거 기록](HISTORY.md)에 고정 커밋 링크로 보존한다. 과거 병합 상태와 수치를 신규 지침으로 사용 금지. 실제 현황은 [GAME-STATUS.md](GAME-STATUS.md)와 최신 registry/소스/CI를 대조한다.

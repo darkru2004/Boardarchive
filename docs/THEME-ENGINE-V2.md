@@ -1,9 +1,11 @@
+> **계약 이력:** 현재 활성화와 숫자 정책은 [SDK](SDK-1.0-DEVELOPMENT.md) 및 실제 theme/number 소스 우선. 아래 수치와 단계별 적용 예정은 당시 기록이다.
+
 # THEME ENGINE V2 — 2단계 통합 표준
 
 2026-12-04 | 계약 및 독립 시안 | 생산 게임 적용 전
 
 ## 목적
-[1단계 조사](THEME-ENGINE-STAGE1-AUDIT.md)를 기반으로 기존 5종 UI와 10종 숫자 테마를 통합한다. 테마는 표현을 선택하고 레이아웃·규칙·상태·좌표·입력·FX 실행은 기존 엔진 소유로 유지한다. 기존 CLASSIC RC1과 사용자 자산을 삭제하지 않는다.
+[1단계 조사](https://github.com/darkru2004/Boardarchive/blob/c3fd1f49638778ded32c5d638ef99c8d64eee2dd/docs/THEME-ENGINE-STAGE1-AUDIT.md)를 기반으로 기존 5종 UI와 10종 숫자 테마를 통합한다. 테마는 표현을 선택하고 레이아웃·규칙·상태·좌표·입력·FX 실행은 기존 엔진 소유로 유지한다. 기존 CLASSIC RC1과 사용자 자산을 삭제하지 않는다.
 
 ## 1. 표준 ID / 프로필
 실제 코드 정의: core/theme-spec.js. 순수 모듈, 10 canonical ID, 3 조형 계열, 24 역할 기하 기본값, 8 구성요소, 31 게임 추천, 4 AUTO 제외. 아래 표는 향후 적용안이며 현재 생산 AUTO를 변경하지 않는다.

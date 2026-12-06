@@ -1,89 +1,20 @@
-# 문서 인덱스 — 현행 기준
+# BOARD ARCHIVE — 현행 문서 인덱스
 
-2026-12-06. 조사 스냅샷 tree `ef631160a2a0258a81a82039430df4da96625787`: MD 109개, registry 43개(명시 retired 없음). 등록은 실제 플레이/확장/배포 검증을 뜻하지 않는다. 수치의 현행 원본은 `games/index.json`.
+2026-12-06, 기준 main `c3fd1f49638778ded32c5d638ef99c8d64eee2dd`. registry 43개, 연결 등록 22개(등록은 품질 인증 아님). 현행 수치 원본은 `games/index.json`; [개발 현황](GAME-STATUS.md)은 별도 갱신한다.
 
-## 필독 순서
+## 필독
 1. [SDK 신규 개발 표준](SDK-1.0-DEVELOPMENT.md)
 2. [신규 게임 체크리스트](SDK-NEW-GAME-CHECKLIST.md)
-3. [규칙 및 개발 상세](AI-GAME-RULES.md)
+3. [상세 개발 규칙](AI-GAME-RULES.md)
 4. [릴리스 게이트](SDK-RELEASE-GATE.md)
 
-사용자의 최신 승인 > 현행 SDK > 해당 영역의 실제 코드 및 테스트 > 과거 기록. 코드와 문서 불일치 시 추정 구현하지 말고 확인한다. 기존 영구 ID, 규칙, 저장, AI, 프로토콜 변경 금지.
+[구조 지도](STRUCTURE-MAP.md) · [인수인계](HANDOFF.md) · [과거 기록 (53개 폐기)](HISTORY.md). 실제 API·지원 범위는 최신 소스와 테스트에서 확인한다. 사용자 승인과 현행 SDK가 과거 자료에 우선한다.
 
-## 현행 시스템 원본
-| 영역 | 코드 및 참조 |
-|---|---|
-| 등록 | `games/index.json`, `core/archive-catalog.js` |
-| 테마·숫자 | `core/theme-spec.js`, `src/theme-host.js`, `src/number-kit.js`, `src/number-motion.js`; V3는 `src/theme-v3-flip7-host.js` 등 실제 지원 확인 |
-| 레이아웃 | `src/layout-host.js`; 게임별 네이티브 UI 기본, 공용 배치 강제 금지 |
-| 카드 | `src/card-kit.js`, `core/card-engine.js` |
-| 지도·드래그 | `src/board-drag.js`, `src/board-space-grid.js`, `core/board-slide.js`; [현행 문서](BOARD-INTERACTION-ENGINE.md) |
-| 토큰·타일 | `src/token-engine.js`, `src/tile-kit.js` |
-| 주사위 | `src/dice-presenter.js`, `core/dice-v4-lab.js`, `core/dice-v4-worker.js`; 실제 호출 경로·지원 게임 확인 |
-| FX/대사/연결 | [FX](SDK-FX-SFX.md), [대사](SDK-DIALOGUE.md), [연결](MULTIPLAYER-STANDARD.md) |
+## 공용 배경
+[공지 #155](https://github.com/darkru2004/Boardarchive/issues/155). 일반 배경 신규 제작/복제 금지, 기존 게임은 유지. 전용 게임판·지도·시나리오 장소 예외. 예정 경로 `assets/common/backgrounds/`는 조사 당시 미등록. 등록 전 CSS fallback. ID: `wood_walnut`, `wood_oak`, `wood_mahogany`, `felt_green`, `felt_burgundy`, `felt_navy`, `leather_brown`, `leather_black`, `linen_beige`, `parchment`.
 
-## 신규 배경 표준
-[공지 #155](https://github.com/darkru2004/Boardarchive/issues/155). 일반 배경은 공용 10종을 선택하고 재제작/복제하지 않는다. 기존 게임은 유지. 지도, 전용 게임판, 시나리오 장소 예외. `assets/common/backgrounds/`는 **예정 경로이며 조사 시 실제 파일 없음**. 등록 전 CSS fallback 사용; URL 존재를 가정하지 않는다. ID: `wood_walnut`, `wood_oak`, `wood_mahogany`, `felt_green`, `felt_burgundy`, `felt_navy`, `leather_brown`, `leather_black`, `linen_beige`, `parchment`.
-
-## 현행 표준에서 제외하는 단계별 기록 (53개)
-아래는 당시 보고/실험 이력이다. 신규 개발 지시로 사용 금지. 기존 링크와 기술 근거 보존을 위해 이번 개편에서는 원본 경로 유지. 개별 문서의 고유 정보와 참조 관계를 검증한 뒤에만 물리 삭제한다.
-
-- [CARD-ENGINE-STAGE03.md](CARD-ENGINE-STAGE03.md)
-- [CARD-ENGINE-STAGE04.md](CARD-ENGINE-STAGE04.md)
-- [CARD-ENGINE-STAGE05.md](CARD-ENGINE-STAGE05.md)
-- [CARD-ENGINE-STAGE06.md](CARD-ENGINE-STAGE06.md)
-- [CARD-ENGINE-STAGE07.md](CARD-ENGINE-STAGE07.md)
-- [CARD-ENGINE-UNO-FLIGHT.md](CARD-ENGINE-UNO-FLIGHT.md)
-- [CARD-ENGINE-UNO-INTAKE.md](CARD-ENGINE-UNO-INTAKE.md)
-- [DRAFTOSAURUS-FX-V14.md](DRAFTOSAURUS-FX-V14.md)
-- [DRAFTOSAURUS-ONLINE-V16.md](DRAFTOSAURUS-ONLINE-V16.md)
-- [DRAFTOSAURUS-PORTRAIT.md](DRAFTOSAURUS-PORTRAIT.md)
-- [DRAFTOSAURUS-PREART.md](DRAFTOSAURUS-PREART.md)
-- [DRAFTOSAURUS-SDK-STAGE01.md](DRAFTOSAURUS-SDK-STAGE01.md)
-- [DRAFTOSAURUS-SDK-STAGES02-06.md](DRAFTOSAURUS-SDK-STAGES02-06.md)
-- [DRAFTOSAURUS-TOKEN-FLIGHT-V15.md](DRAFTOSAURUS-TOKEN-FLIGHT-V15.md)
-- [DUEL-PROJECT-STAGE7.md](DUEL-PROJECT-STAGE7.md)
-- [DUEL-PROJECT-STAGE8.md](DUEL-PROJECT-STAGE8.md)
-- [LAYOUT-AUDIT-20261204.md](LAYOUT-AUDIT-20261204.md)
-- [MOBILE-UI-RESET-STAGE1.md](MOBILE-UI-RESET-STAGE1.md)
-- [MOBILE-UI-RESET-STAGE2.md](MOBILE-UI-RESET-STAGE2.md)
-- [MOBILE-UI-RESET-STAGE3.md](MOBILE-UI-RESET-STAGE3.md)
-- [MOBILE-UI-RESET-STAGE4.md](MOBILE-UI-RESET-STAGE4.md)
-- [MOBILE-UI-RESET-STAGE5.md](MOBILE-UI-RESET-STAGE5.md)
-- [MOBILE-UI-RESET-STAGE6.md](MOBILE-UI-RESET-STAGE6.md)
-- [MOBILE-UI-RESET-STAGE7.md](MOBILE-UI-RESET-STAGE7.md)
-- [MOBILE-UI-RESET-STAGE8.md](MOBILE-UI-RESET-STAGE8.md)
-- [OPERATION-RESET-SDK-1.0.md](OPERATION-RESET-SDK-1.0.md)
-- [RESET-STAGE2.md](RESET-STAGE2.md)
-- [SDK-ARCHIVE-STAGE9.md](SDK-ARCHIVE-STAGE9.md)
-- [THEME-ENGINE-STAGE1-AUDIT.md](THEME-ENGINE-STAGE1-AUDIT.md)
-- [THEME-ENGINE-STAGE3.md](THEME-ENGINE-STAGE3.md)
-- [THEME-ENGINE-STAGE4.md](THEME-ENGINE-STAGE4.md)
-- [THEME-ENGINE-STAGE5.md](THEME-ENGINE-STAGE5.md)
-- [THEME-ENGINE-STAGE6.md](THEME-ENGINE-STAGE6.md)
-- [THEME-ENGINE-STAGE7.md](THEME-ENGINE-STAGE7.md)
-- [THEME-ENGINE-STAGE8.md](THEME-ENGINE-STAGE8.md)
-- [THEME-V3-STAGE1.md](THEME-V3-STAGE1.md)
-- [THEME-V3-STAGE2.md](THEME-V3-STAGE2.md)
-- [THEME-V3-STAGE3.md](THEME-V3-STAGE3.md)
-- [THEME-V3-STAGE4.md](THEME-V3-STAGE4.md)
-- [THEME-V3-STAGE5.md](THEME-V3-STAGE5.md)
-- [TOKEN-ENGINE-STAGE03.md](TOKEN-ENGINE-STAGE03.md)
-- [TOKEN-ENGINE-STAGE04.md](TOKEN-ENGINE-STAGE04.md)
-- [TOKEN-ENGINE-STAGE05.md](TOKEN-ENGINE-STAGE05.md)
-- [TOKEN-ENGINE-STAGE06.md](TOKEN-ENGINE-STAGE06.md)
-- [TOKEN-SPLENDOR-PILOT.md](TOKEN-SPLENDOR-PILOT.md)
-- [UI-CLASSIC-STAGE10.md](UI-CLASSIC-STAGE10.md)
-- [UI-CLASSIC-STAGE11-SELECTED.md](UI-CLASSIC-STAGE11-SELECTED.md)
-- [UI-CLASSIC-STAGE4.md](UI-CLASSIC-STAGE4.md)
-- [UI-CLASSIC-STAGE5.md](UI-CLASSIC-STAGE5.md)
-- [UI-CLASSIC-STAGE6.md](UI-CLASSIC-STAGE6.md)
-- [UI-CLASSIC-STAGE7.md](UI-CLASSIC-STAGE7.md)
-- [UI-CLASSIC-STAGE8.md](UI-CLASSIC-STAGE8.md)
-- [UI-CLASSIC-STAGE9.md](UI-CLASSIC-STAGE9.md)
-
-## 기타 참고 문서 (검토 대상)
-아래는 상세 자료 및 게임별 이력이다. 모두 현행이라고 인증하는 목록이 아니다. 특히 HANDOFF, GAME-STATUS의 수치와 미병합 기록은 최신 main 재확인 필수.
+## 상세 참고 문서
+아래는 전문 계약/게임별 자료이며 오래된 수치·시범 상태는 최신 소스로 확인한다.
 
 - [ACHIEVEMENTS-V2.md](ACHIEVEMENTS-V2.md)
 - [AI-GAME-RULES.md](AI-GAME-RULES.md)
@@ -132,11 +63,11 @@
 - [TOKEN-ENGINE.md](TOKEN-ENGINE.md)
 - [UI-KIT-SPEC.md](UI-KIT-SPEC.md)
 - [UI-UPGRADE.md](UI-UPGRADE.md)
-- [duel/CONNECTION.md](duel/CONNECTION.md)
-- [duel/CROSSCHECK.md](duel/CROSSCHECK.md)
-- [duel/OFFICIAL-SOLO.md](duel/OFFICIAL-SOLO.md)
-- [duel/PRESENTATION-SDK.md](duel/PRESENTATION-SDK.md)
-- [duel/README.md](duel/README.md)
-- [duel/RELEASE-AUDIT.md](duel/RELEASE-AUDIT.md)
-- [player-lab/README.md](../multiplayer-lab/README.md)
-- [/fxkit/README.md](../tools/fxkit/README.md)
+- [CONNECTION.md](duel/CONNECTION.md)
+- [CROSSCHECK.md](duel/CROSSCHECK.md)
+- [OFFICIAL-SOLO.md](duel/OFFICIAL-SOLO.md)
+- [PRESENTATION-SDK.md](duel/PRESENTATION-SDK.md)
+- [README.md](duel/README.md)
+- [RELEASE-AUDIT.md](duel/RELEASE-AUDIT.md)
+- [README.md](../multiplayer-lab/README.md)
+- [README.md](../tools/fxkit/README.md)

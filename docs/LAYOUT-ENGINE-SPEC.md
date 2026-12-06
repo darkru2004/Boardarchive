@@ -1,5 +1,7 @@
+> **과거 설계 계약:** 현재 적용은 [LAYOUT-SDK.md](LAYOUT-SDK.md) 및 [SDK](SDK-1.0-DEVELOPMENT.md) 우선. 공용 배치 강제 적용 금지.
+
 # LAYOUT ENGINE 1.0 — 공용 규격 (Stage 02)
-2026-12-04 | Stage 02 설계 확정, 구현 전 | 근거: LAYOUT-AUDIT-20261204.md, AI-GAME-RULES.md, src/host.js (7172030d613d85f7b8b3f48f532d41a176777fdb), src/style.css.
+2026-12-04 | Stage 02 설계 확정, 구현 전 | 근거: [당시 조사](https://github.com/darkru2004/Boardarchive/blob/c3fd1f49638778ded32c5d638ef99c8d64eee2dd/docs/LAYOUT-AUDIT-20261204.md), AI-GAME-RULES.md, src/host.js (7172030d613d85f7b8b3f48f532d41a176777fdb), src/style.css.
 이 문서는 구현 계약이며 런타임이 이미 제공된다는 뜻이 아니다. 다른 마스터의 개발 브랜치와 총괄 SDK 통합 시 충돌 여부를 확인한다. 기존 32개 게임과 호스트는 현 단계에서 수정하지 않는다.
 
 ## 1. 모듈 구조
