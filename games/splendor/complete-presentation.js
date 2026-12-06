@@ -45,20 +45,25 @@ function chip(value,color,art,discounted=false) {
   const label=names[color]+' '+value+(discounted?' (보너스로 충족)':'');
   return '<span class="sp-v3-chip sp-k'+color+(cls?' '+cls:' sp-v3-chip-fallback')+(discounted?' discounted':'')+'" title="'+label+'"><span class="sp-v3-cost-number">'+digits(value,'complete-cost-digit',art)+'</span></span>';
 }
-export function completeCardHTML(card,o,art,gemFallback) {
+export const EFFECT_LABELS={virtualGold2:'가상 금 2개',copy:'보너스 복제',copyThenFree1:'복제 + 1단계 무료 획득',free2:'2단계 무료 획득'};
+export function completeCardHTML(card,o={},art,gemFallback) {
   if(!card||!art.ready())return '';
-  const {lv,col,pts,cost}=card;
-  const illustration=art.get('complete-illustration',(lv-1)*5+col);
-  const gem=art.get('complete-gem',col);
-  const costs=cost.map((v,i)=>v?{v,i}:null).filter(Boolean);
-  const label=lv+'단계 '+names[col]+' 보너스, '+pts+'점, 비용 '+costs.map(({v,i})=>names[i]+' '+v).join(', ');
-  return '<div data-skin="card" class="sp-card sp-complete-card sp-k'+col+' sp-l'+lv+(o.cls||'')+'" aria-label="'+label+'"'+(o.attr||'')+'>'
+  const {lv,col,pts,cost}=card, orient=card.deck==='orient';
+  const actualCol=o.owned?.col??col,units=o.owned?.units??card.units??1;
+  const illustration=art.get('complete-illustration',(lv-1)*5+(actualCol??card.sacrifice?.color??0));
+  const gem=art.get('complete-gem',actualCol);
+  const costs=(cost||[]).map((v,i)=>v?{v,i}:null).filter(Boolean);
+  const icons=card.sacrifice?[5]:card.effect==='copyThenFree1'?[1,3]:card.effect==='virtualGold2'?[0]:card.effect==='copy'?[1]:card.effect==='free2'?[4]:units===2?[2]:[];
+  const effect=card.sacrifice?names[card.sacrifice.color]+' 카드 2장 희생':EFFECT_LABELS[card.effect]||'';
+  const label=lv+'단계 '+(actualCol==null?'특수 카드':names[actualCol]+' 보너스 '+units)+', '+pts+'점, '+(card.sacrifice?effect:'비용 '+costs.map(({v,i})=>names[i]+' '+v).join(', '))+(effect&&!card.sacrifice?', '+effect:'');
+  return '<div data-skin="card" class="sp-card sp-complete-card sp-k'+(actualCol??0)+' sp-l'+lv+(orient?' sp-v3-orient':'')+(o.cls||'')+'" aria-label="'+label+'"'+(o.attr||'')+'>'
     +layer('sp-v3-paper',art.get('complete-card-bg'))+layer('sp-v3-illustration',illustration)
     +layer('sp-v3-frame',art.get('complete-universal-frame'))
     +'<span class="sp-v3-score">'+(pts?digits(pts,'complete-score-digit',art):'')+'</span>'
-    +'<span class="sp-v3-bonus">'+(gem?layer('sp-v3-bonus-img',gem):gemFallback(col))+'</span>'
+    +'<span class="sp-v3-bonus">'+(actualCol==null?'':gem?layer('sp-v3-bonus-img',gem):gemFallback(actualCol))+(units>1?'<b class="sp-v3-multi">×'+units+'</b>':'')+'</span>'
     +'<span class="sp-v3-tier" aria-hidden="true">'+('◆'.repeat(lv))+'</span>'
-    +'<span class="sp-v3-cost sp-v3-cost-n'+costs.length+'">'+costs.map(({v,i})=>chip(v,i,art,!!o.bonus&&o.bonus[i]>=v)).join('')+'</span></div>';
+    +(icons.length?'<span class="sp-v3-effects" title="'+(effect||'이중 보너스')+'">'+icons.map(i=>layer('sp-v3-effect',art.get('complete-orient-icon',i))||'<small>'+({0:'금×2',1:'복제',2:'×2',3:'L1↓',4:'L2↓',5:'×2 폐기'}[i])+'</small>').join('')+'</span>':'')
+    +'<span class="sp-v3-cost sp-v3-cost-n'+costs.length+'">'+(card.sacrifice?chip(2,card.sacrifice.color,art)+'<b class="sp-v3-sacrifice">희생</b>':costs.map(({v,i})=>chip(v,i,art,!!o.bonus&&o.bonus[i]>=v)).join(''))+'</span></div>';
 }
 export function completeNobleHTML(requirements,k,cls,art) {
   if(!art.ready())return '';
@@ -69,7 +74,7 @@ export function completeNobleHTML(requirements,k,cls,art) {
     +'<span class="sp-v3-objective-score">'+digits(3,'complete-score-digit',art)+'</span>'
     +'<span class="sp-v3-objective-cost">'+requirements.map((v,i)=>v?chip(v,i,art):'').join('')+'</span></div>';
 }
-export const COMPLETE_CSS = `
+export const COMPLETE_CSS = `\n.g-splendor .sp-v3-orient .sp-v3-frame{filter:sepia(.6) saturate(2) hue-rotate(240deg)}\n.g-splendor .sp-v3-effects{position:absolute;z-index:3;left:10%;right:10%;bottom:29%;height:26%;display:flex;justify-content:center;gap:2%;pointer-events:none}\n.g-splendor .sp-v3-effect{width:46%;height:100%;background-size:contain;background-position:center;background-repeat:no-repeat}\n.g-splendor .sp-v3-effects small,.g-splendor .sp-v3-sacrifice,.g-splendor .sp-v3-multi{font:bold max(9px,calc(var(--cw)*.14))/1 sans-serif;color:#fff;background:#331c47;border-radius:3px;padding:2px;text-shadow:0 1px 1px #000}\n.g-splendor .sp-v3-multi{position:absolute;right:-15%;bottom:-10%}\n
 .g-splendor .sp-card.sp-complete-card{height:calc(var(--cw)*1.4);border-radius:calc(var(--cw)*.07);background:#2c2319;isolation:isolate;box-shadow:0 2px 5px #0009}
 .g-splendor .sp-complete-card:after{display:none}
 .g-splendor .sp-complete-card.can{box-shadow:0 0 0 2px #8affbc,0 0 8px #3fe08a88}
