@@ -23,7 +23,7 @@ export function computeCardLayout(items,viewport,raw={}){
   }else if(mode==='column'){
    const w=Math.max(...boxes.map(b=>b.bw));let y=0;boxes.forEach((b,i)=>{b.x=(w-b.bw)/2;b.y=y;y+=i===n-1?b.bh:Math.min(b.bh+o.gap,Math.max(o.minHitPx,b.bh*o.overlap));});
   }else if(mode==='stack'){
-   const w=Math.max(...boxes.map(b=>b.bw)),h=Math.max(...boxes.map(b=>b.bh));boxes.forEach((b,i)=>{const depth=Math.min(5,n-1-i);b.x=(w-b.bw)/2+depth*2;b.y=(h-b.bh)/2+(5-depth)*2;});
+   const w=Math.max(...boxes.map(b=>b.bw)),h=Math.max(...boxes.map(b=>b.bh)),maxDepth=Math.min(5,n-1);boxes.forEach((b,i)=>{const depth=Math.min(maxDepth,n-1-i);b.x=(w-b.bw)/2+depth*2;b.y=(h-b.bh)/2+(maxDepth-depth)*2;});
   }else{
    const maxH=Math.max(...boxes.map(b=>b.bh));let x=0;
    boxes.forEach((b,i)=>{b.x=x;b.y=maxH-b.bh+(mode==='fan'&&n>1?Math.abs(2*i/(n-1)-1)*Math.min(12,size*.12):0);

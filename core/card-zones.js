@@ -42,10 +42,21 @@ export function normalizeSnapshot(raw,previous=null,validateView=()=>{}){
  return Object.freeze({revision:raw.revision,zones:Object.freeze(zones),events:Object.freeze(animate?events:[]),animate});
 }
 
+// Presentation-only millimetre-like CSS depth, bounded to the previous 10px
+// shadow budget. Unknown count never implies a stack of hidden cards.
+export function publicPileThickness(count){
+ if(!Number.isSafeInteger(count)||count<=1)return 0;
+ if(count<=5)return count-1;
+ if(count<=10)return 5;
+ if(count<=20)return 6;
+ if(count<=40)return 7;
+ if(count<=80)return 8;
+ return 10;
+}
 export function projectZone(zone){
  const stack=zone.layout.mode==='stack'&&!zone.cards.some(c=>c.selectable),pile=zone.role==='deck'||zone.role==='discard';
  const top=zone.cards.at(-1)??null;
  // Public count does not create logical instances. A decorative back is rendered separately.
  const cards=stack?(top?[top]:[]):zone.cards.slice();
- return Object.freeze({cards:Object.freeze(cards),placeholder:stack&&!top&&zone.count!==null&&zone.count>0,depth:stack?Math.min(5,Math.max(0,(zone.count??(top?1:0))-1)):0,empty:zone.count===0||!pile&&!zone.cards.length,publicList:zone.inspect==='public-list'?Object.freeze(zone.cards.filter(c=>c.face==='front')):Object.freeze([])});
+ return Object.freeze({cards:Object.freeze(cards),placeholder:stack&&!top&&zone.count!==null&&zone.count>0,depth:stack?Math.min(5,Math.max(0,(zone.count??(top?1:0))-1)):0,thickness:stack?publicPileThickness(zone.count):0,empty:zone.count===0||!pile&&!zone.cards.length,publicList:zone.inspect==='public-list'?Object.freeze(zone.cards.filter(c=>c.face==='front')):Object.freeze([])});
 }
