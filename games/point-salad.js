@@ -178,5 +178,23 @@ const MOBILE_PORTRAIT_CSS = `
 .g-point-salad.g-point-salad .ps-log{position:relative;max-height:42px;overflow:auto;padding:3px 5px!important}
 .g-point-salad.g-point-salad .ps-bubble{position:fixed!important;inset:auto 12px max(60px,env(safe-area-inset-bottom)) 12px!important;z-index:30!important;max-height:4.2em;overflow:hidden;pointer-events:none!important;background:#f3e3bd;color:#30281b;border-radius:5px}
 .g-point-salad.g-point-salad .ps-btn{min-height:44px}
+/* Portrait: retain all nine market slots and card ratios; remove redundant chrome. */
+.g-point-salad.g-point-salad .ps-top{padding:2px 43px 2px 3px;min-height:44px;justify-content:flex-start;gap:4px}
+.g-point-salad.g-point-salad .ps-top>b{display:none}
+.g-point-salad.g-point-salad .ps-top>span{margin-right:auto;font-size:11px}
+.g-point-salad.g-point-salad .ps-top .ps-btn{padding-inline:5px}
+.g-point-salad.g-point-salad .ps-center{justify-content:safe center;gap:3px}
+.g-point-salad.g-point-salad .ps-status{min-height:0;padding:4px 5px;font-size:12px}
+.g-point-salad.g-point-salad .ps-market-label{padding:2px 3px;letter-spacing:0}
+.g-point-salad.g-point-salad .ps-person{padding:2px 0 3px;gap:3px;min-width:0}
+.g-point-salad.g-point-salad .ps-rivals .ps-person [data-avatar]{width:26px;height:26px}
+.g-point-salad.g-point-salad .ps-rivals .ps-person b{min-width:0;font-size:11px}
+.g-point-salad.g-point-salad .ps-rivals .ps-person strong{font-size:14px}
+.g-point-salad.g-point-salad .ps-counts{margin:3px 0;gap:2px}
+.g-point-salad.g-point-salad .ps-rivals .ps-count{font-size:11px}
+.g-point-salad.g-point-salad .ps-rivals .ps-details summary{min-height:32px;display:flex;align-items:center;font-size:11px}
+.g-point-salad.g-point-salad .ps-controls:empty{display:none}
+.g-point-salad.g-point-salad .ps-hand:has(>.ps-empty-note:only-child){min-height:24px;align-items:center;padding:2px}
+.g-point-salad.g-point-salad .ps-own .ps-hand{max-width:100%}
 }
 `;
