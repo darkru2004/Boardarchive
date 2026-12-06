@@ -211,6 +211,24 @@ const css=`
  .g-7-wonders-duel .duel-body:has(.duel-draft[data-empty=true]) .duel-actions[data-phase=wonder-draft]{grid-template-rows:24px repeat(2,minmax(64px,1fr));min-height:0}
  .g-7-wonders-duel .duel-draft-wonder{min-height:64px!important;overflow:auto}
 }
+
+@media(max-width:700px) and (orientation:portrait){
+ .g-7-wonders-duel .duel-seat .duel-city{height:24px;min-height:24px;align-items:center;overflow-x:auto;overflow-y:hidden}
+ .g-7-wonders-duel .duel-seat .duel-count{min-height:26px;max-height:30px}
+ .g-7-wonders-duel .duel-seat .duel-count .duel-token-anchor{min-height:23px;height:23px}
+ .g-7-wonders-duel .duel-owned-row{height:44px;min-height:44px}
+ .g-7-wonders-duel .duel-progress{height:32px;min-height:32px;max-height:32px;align-items:center}
+ .g-7-wonders-duel .duel-progress-item{min-width:0;min-height:0;height:30px;gap:0}
+ .g-7-wonders-duel .duel-progress-item .duel-token-anchor{flex:0 0 17px;min-width:17px;min-height:20px;height:20px}
+ .g-7-wonders-duel .duel-progress-item button{font-size:9px;line-height:1.1;min-height:28px;max-height:30px;overflow:hidden;overflow-wrap:anywhere}
+ .g-7-wonders-duel .duel-actions[data-phase=choice]{max-height:108px!important;overflow:auto}
+ .g-7-wonders-duel[data-duel-mode=combined] .duel-seat .duel-owned-row{flex:1 1 calc(50% - 3px);width:calc(50% - 3px);min-width:0}
+ .g-7-wonders-duel[data-duel-mode=combined] .duel-owned-row[data-owned="불가사의"] .duel-wonder{flex:0 0 58px}
+}
+@media(max-width:700px) and (orientation:portrait) and (max-height:780px){
+ .g-7-wonders-duel .duel-seat .duel-owned-row{flex:1 1 calc(50% - 3px);width:calc(50% - 3px);min-width:0}
+ .g-7-wonders-duel .duel-owned-row[data-owned="불가사의"] .duel-wonder{flex:0 0 58px}
+}
 `;
 export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,data,colors,names,showDef,cost,desc,getView,human,quote,sale,openOwned,selectCard,commit,selectSpecial}){
  const doc=root.ownerDocument,el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -245,7 +263,7 @@ export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,da
  }if(!isSeven)for(const c of Object.keys(glyph)){const k=p.cards.filter(id=>cards[id]?.color===c).length;if(k){const x=el('span','',glyph[c]+' '+k);x.style.background=colors[c];x.title=names[c]??c;n.append(x);}}if(isSeven&&p.progress?.length){const b=el('button','duel-progress-owned','진보 '+p.progress.length);b.type='button';b.onclick=()=>openOwned(p.progress,'보유 진보 토큰');n.append(b);}if(p.protectedCoins)n.append(el('span','','보호 '+p.protectedCoins));if(p.divinities?.length)n.append(el('span','','신 '+p.divinities.length));if(g.allies)n.append(el('span','','힘 '+g.allies.power[seat]));if(!isSeven&&p.races?.length)n.append(el('span','','종족 '+p.races.length));panel.append(n);if(isSeven){
  const makeRow=(ids,title,wonder=false)=>{const row=el('div','duel-owned-row');row.dataset.owned=title;row.dataset.empty=String(!ids.length);const all=el('button','duel-owned-all',title+' '+ids.length);all.type='button';all.onclick=()=>openOwned(ids,title);row.append(all);if(!ids.length)row.append(el('span','duel-owned-empty','아직 없음'));for(const id of ids){const b=el('button',wonder?'duel-wonder':'duel-owned-card',showDef(id));b.type='button';b.onclick=()=>openOwned([id],showDef(id));if(wonder){const built=p.built?.some(x=>x.id===id);b.dataset.built=String(!!built);b.textContent+=(built?' ✓':'');}else b.style.background=colors[cards[id]?.color]??'#4e493b';const short=(cards[id]??special[id]??tokens[id])?.effects?.map(sevenMini).filter(Boolean).slice(0,2).join(' · ');if(short)b.append(el('small','',short));row.append(b);}panel.append(row);};
  makeRow(p.cards,'건물');makeRow(p.wonders??[],'불가사의',true);
- }const coin=el('span','duel-count');anchor('coin-'+seat,coin,'coin',p.coins);coin.append(el('span','',String(p.coins)));return coin;}
+ }const coin=el('span','duel-count');anchor('coin-'+seat,coin,'coin',isSeven?Number(p.coins>0):p.coins);coin.append(el('span','',String(p.coins)));return coin;}
  function track(v){const g=v.game,n=el('div','duel-panel duel-track');
  if(isSeven){const lab=el('div','duel-military-label');lab.append(el('span','','상대 우세'),el('span','','군사 전선'),el('span','','내 우세'));n.append(lab);const line=el('div','duel-military');for(let j=-9;j<=9;j++){const i=human===0?j:-j;const x=el('span','duel-military-cell',i===0?'0':Math.abs(i));x.title='군사 '+i;if(i===g.military)anchor('military',x,'military',1,null,'single');if(g.pantheon?.minerva===i){x.style.outline='1px solid #dfcb81';x.title+=' · 미네르바';}line.append(x);}n.append(line);const progress=el('div','duel-progress');for(const id of g.progressDisplay){const x=el('span','duel-progress-item');x.title=showDef(id);anchor('progress-'+id,x,'progress-'+id,1,null,'single');const b=el('button','',showDef(id));b.type='button';b.onclick=()=>openOwned([id],showDef(id));x.append(b);progress.append(x);}n.append(progress);}
  else{const ring=el('div','duel-ring');ring.append(el('b','','원정대 '+g.ring[0]));const r=el('div','duel-ring-track');for(const [i,p] of g.ring.entries()){const x=el('i');x.style.left=Math.max(0,Math.min(100,(i===0?p:14-p)/14*100))+'%';if(i)x.style.background='#a3483b';r.append(x);}ring.append(r,el('b','','사우론 '+g.ring[1]));n.append(ring);
