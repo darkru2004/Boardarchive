@@ -1,7 +1,7 @@
 name: Theme Master V4 foundation
 on:
   push:
-    branches: ['theme/v4-rebuild-foundation', 'theme/v4-classic-components']
+    branches: ['theme/v4-rebuild-foundation', 'theme/v4-classic-components', 'theme/v4-all-profiles']
   pull_request:
     paths:
       - 'core/theme-master.js'

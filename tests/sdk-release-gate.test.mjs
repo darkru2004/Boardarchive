@@ -36,6 +36,10 @@ test('release workflow separates deployment from all eleven post-deployment shar
  assert.match(w,/post_regression:\s*\n[^]*?needs: \[gate, deploy, observe_pages\]/);
  assert.match(w,/needs\.deploy\.result == 'success' \|\| needs\.observe_pages\.result == 'success'/);
  assert.match(w,/pre_risk:\s*\n[^]*?needs\.intake\.outputs\.high_risk == 'true'/);
+ const safety=readFileSync(new URL('../.github/workflows/sdk-safety.yml',import.meta.url),'utf8');
+ assert.ok(w.slice(w.indexOf('  pre_risk:'),w.indexOf('  gate:')).includes('uses: ./.github/workflows/sdk-safety.yml'));
+ assert.ok(w.slice(w.indexOf('  post_regression:')).includes('uses: ./.github/workflows/sdk-regression.yml'));
+ for(const required of ['tests/family-backup.test.mjs','tests/compat.test.mjs','tests/netplay.test.mjs','tests/sdk-lightweight.browser.py','tests/netplay.browser.py'])assert.ok(safety.includes(required),required);
  assert.match(w,/pages_mode:/);
  assert.match(w,/gh api "repos\/\$GITHUB_REPOSITORY\/pages"/);
  assert.doesNotMatch(w,/cancel-in-progress: true/);

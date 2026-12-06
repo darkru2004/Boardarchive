@@ -17,7 +17,7 @@
 치명적 결함(부팅 불가, 데이터 손상 위험, 주요 진행 중단, 연결 호환 파괴)은 추가 배포를 중단하고 마지막 정상 배포 SHA를 확인해 최신 변경을 보존하는 revert 또는 검증된 복구 배포를 수행한다. force-push, 사용자 저장 데이터 초기화, 검사 무력화 금지. 일반 결함은 해당 범위 수정·재검사·재배포. 실사용 합격과 CI/실기 검사 결과를 구별한다.
 
 ## 현재 워크플로와 전환 조건
-[SDK release](../.github/workflows/sdk-release.yml)와 [전체 회귀](../.github/workflows/sdk-regression.yml)를 분리한다. 일반 PR은 intake(문법·manifest·영구 ID·호환·신규 게임 계약)와 실제 Chromium 부팅, 기존 SDK release gate만 필수. 변경 대상 집중 검사는 기존 게임별 워크플로 및 작업자 책임으로 유지한다. 저장·프로토콜·방장 권위 등 고위험 경로와 등록 호환 버전 변경은 PR에서 전체 정밀검사를 선행한다. 고위험 범위는 경로 외에도 작업자가 직접 검토한다.
+[SDK release](../.github/workflows/sdk-release.yml)와 [전체 회귀](../.github/workflows/sdk-regression.yml)를 분리한다. 일반 PR은 intake(문법·manifest·영구 ID·호환·신규 게임 계약)와 실제 Chromium 부팅, 기존 SDK release gate만 필수. 변경 대상 집중 검사는 기존 게임별 워크플로 및 작업자 책임으로 유지한다. 저장·프로토콜·방장 권위 등 고위험 경로와 등록 호환 버전 변경은 PR에서 [영향 범위 안전 검사](../.github/workflows/sdk-safety.yml)를 선행한다. 공용 데이터·백업·호환·연결 계약 및 실제 브라우저 자산·연결·성능 검사를 포함하며, 변경한 개별 게임/Worker의 추가 영향 범위 검사도 생략하지 않는다. 전체 게임 AI 자동 대전은 배포 후 실행한다. 고위험 범위는 경로 외에도 작업자가 직접 검토한다.
 - main: 안전 gate → Actions 방식이면 package/deploy, 기존 branch-source 방식이면 정확한 SHA의 Pages 성공을 확인 → 전체 native 및 기존 11개 브라우저 그룹을 후검수로 실행.
 - 일반 PR에서 전체 native/browser 반복 실행 제거. 고위험 PR은 예외. 각 main 실행은 후속 push로 취소하지 않는다. 운영 Pages 실패/취소를 성공으로 처리하지 않는다.
 - 배포 아티팩트에는 기존대로 tests/tools/docs/.github를 제외한다. Worker 실서버 검사는 기존 연결 workflow 유지.
@@ -28,7 +28,7 @@
 완전한 배포 차단을 강제하려면 저장소 관리자 화면에서 Pages Source를 GitHub Actions로 변경하고 Actions 변수 BA_PAGES_GATED=true를 설정하며, main 보호 규칙에서 SDK release gate를 요구한다. 두 배포 방식이 동시에 활성화되지 않도록 설정을 함께 확인한다. 관리 권한·실행 결과 확인 전에는 관리자 설정까지 전환 완료로 보고하지 않는다.
 
 ## 전체 네이티브 검사 병렬화
-기존 단일 네이티브 작업의 40분 제한 취소를 방지하기 위해 전체 파일을 8개 그룹으로 나누고, 무거운 core.test.mjs의 기본 검사·게임별 등록 규격·노땡스 검사를 15개 작업으로 분리한다. 각 테스트와 모든 등록 게임은 정확히 한 담당 그룹에서 실행하며 기존 판수, 시드, 합격 기준을 유지한다. 고위험 PR 선검수와 main 후검수 모두 전체 그룹 성공을 요구한다. 오래 걸리는 작업은 개별 제한 120분을 적용하며 자동 합격·실패 무시는 금지한다.
+기존 단일 네이티브 작업의 40분 제한 취소를 방지하기 위해 전체 파일을 8개 그룹으로 나누고, 무거운 core.test.mjs의 기본 검사·게임별 등록 규격·노땡스 검사를 15개 작업으로 분리한다. 각 테스트와 모든 등록 게임은 정확히 한 담당 그룹에서 실행하며 기존 판수, 시드, 합격 기준을 유지한다. 전체 그룹은 main 배포 성공 후 실행하며 전체 결과를 기록한다. 고위험 PR은 영향 범위 안전 검사를 선행한다. 오래 걸리는 작업은 개별 제한 120분을 적용하며 자동 합격·실패 무시는 금지한다.
 
 ## 사용
 게임 코드/등록 변경 후 node tools/permanent-ids.mjs --add(필요시), node tools/build.mjs; 생성된 precache.json 포함 commit. node tools/build.mjs --check로 재확인. PR 결과, 대상 검사, 배포 성공 SHA, 후검수 결과, 실기 한계는 기존 SDK 체크리스트 및 PR에 기록한다. 문서·테스트·워크플로만 변경하고 빌드 입력이 같으면 manifest 재생성 불필요.

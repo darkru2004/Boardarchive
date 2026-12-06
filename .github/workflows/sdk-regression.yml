@@ -75,6 +75,8 @@ jobs:
           python tests/sdk-performance.browser.py
           python tests/fx-sfx-lifecycle.browser.py
           python tests/archive-catalog.browser.py
+          python tests/sdk-lightweight.browser.py
+          python tests/netplay.browser.py
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

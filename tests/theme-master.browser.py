@@ -15,6 +15,11 @@ cases=[
  ('patchwork','.pw-stats [data-number-role=score-total]',2),
  ('qwirkle','.qw-player [data-number-role=score-total]',2),
  ('skyjo','.sk-points [data-number-role=score-total]',2),
+ ('lama','.lm-score [data-number-role=score-total]',2),
+ ('six-nimmt','.sn-score [data-number-role=score-total]',2),
+ ('sushigo','.sg-score [data-number-role=score-total]',2),
+ ('azul','.az-score [data-number-role=score-total]',2),
+ ('bohnanza','[data-score] [data-number-role=score-total]',2),
 ]
 keys=['uiKitPrefs','fontPrefs','presentationPrefs','themeEnginePrefs','themeMasterPrefs','themeMasterV4Prefs']
 report=[];fail=[]
@@ -32,6 +37,7 @@ try:
                 page.click('.gcard[data-id='+gid+']');page.wait_for_selector('#btnStart')
                 if gid=='nothanks' and page.locator("button[data-n='3']").count():page.locator("button[data-n='3']").click()
                 page.click('#btnStart')
+                if gid=='azul':page.locator('.az-setup [data-mode=classic]').click()
                 page.wait_for_selector(selector,timeout=20000)
                 expect(page.locator('[data-ba-theme-master="4"][data-ba-theme-id="classic"]').first).to_be_attached()
                 expect(page.locator('[data-te-theme=classic]').first).to_be_attached()
@@ -63,6 +69,7 @@ try:
         before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys[:-1])
         page.click('#nav a[data-tab=settings]');page.click('[data-st=deco]')
         expect(page.locator('#themeV4Save')).to_be_enabled()
+        assert page.locator('[data-v4-assignment]').count()==page.evaluate('(__ba.allGames||__ba.games).length')
         page.locator('#themeV4Scope').select_option('nothanks')
         page.locator('#themeV4Choice').select_option('classic')
         page.click('#themeV4Save')
@@ -76,6 +83,33 @@ try:
         page.evaluate('window.__ba.activeGameCleanup?.()')
         print('PASS V4 explicit settings save / reload and legacy settings unchanged',flush=True)
         context.close()
+        # All ten profiles in the real game host, including procedural fallback and geometry.
+        for theme in ['classic','casino','retro','casual','mystery','modern','industrial','fantasy','nature','vintage']:
+            context=browser.new_context(viewport={'width':390,'height':844})
+            page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            try:
+                page.goto(url+'&themeV4='+theme);page.wait_for_selector('.gcard[data-id=nothanks]')
+                page.click('.gcard[data-id=nothanks]');page.wait_for_selector('#btnStart');page.click('#btnStart')
+                root=page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first
+                expect(root).to_be_attached()
+                score=page.locator('.nt2-ind [data-number-role=score-total]').first
+                expect(score).to_have_attribute('data-number-theme',theme)
+                expect(score).to_have_attribute('data-number-mode','text')
+                # Uninstalled role fallback, intentionally unsupported asset key is not used.
+                root.evaluate("""e=>{const d=document.createElement('div');d.id='v4Probe';d.style.cssText='position:absolute;left:-10000px;top:0;width:180px;height:44px;box-sizing:border-box';d.dataset.uiRole='panel-standard';d.textContent='V4';e.append(d);}""")
+                probe=page.locator('#v4Probe')
+                expect(probe).to_have_attribute('data-te-theme',theme)
+                finish=probe.evaluate("""e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {theme:e.dataset.teTheme,panel:s.getPropertyValue('--tm-panel').trim(),button:s.getPropertyValue('--tm-button').trim(),radius:s.getPropertyValue('--tm-radius').trim(),paint:e.dataset.tePaint,w:r.width,h:r.height,bg:s.backgroundImage}}""")
+                assert finish['panel'] and finish['button'] and finish['radius'],finish
+                assert abs(finish['w']-180)<1 and abs(finish['h']-44)<1,finish
+                if theme!='classic':assert finish['paint']=='procedural',finish
+                assert not errors,errors
+                page.screenshot(path=f'/tmp/theme-master-v4/profile-{theme}.png',full_page=True)
+                report.append({'profile':theme,'finish':finish});print('PASS profile',theme,finish['radius'],flush=True)
+                page.evaluate('window.__ba.activeGameCleanup?.()')
+            except Exception as e:
+                fail.append({'profile':theme,'error':str(e),'pageerrors':errors});print('FAIL profile',theme,str(e),errors,flush=True)
+            finally:context.close()
         browser.close()
 finally:
     srv.shutdown()
