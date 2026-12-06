@@ -215,7 +215,7 @@ const dragStyle=document.createElement('style');dragStyle.textContent=".g-sushig
 const dragAllowed=()=>!dead&&!busy&&!waiting&&!lost&&!review&&!state.over;
 const dragLegal=t=>dragAllowed()&&(Number.isInteger(t.i)&&t.i>=0&&t.i<state.hands[me].length);
 const dragMaster=BoardDrag.mount(root,{
- selector:".sg-hand [data-pick]",enabled:dragAllowed,revision:()=>[state.round,state.turn,state.hands[me].join(',')].join(':'),anchor:'center',touchLift:24,
+ selector:".sg-hand [data-pick]",keyboard:false,enabled:dragAllowed,revision:()=>[state.round,state.turn,state.hands[me].join(',')].join(':'),anchor:'center',touchLift:24,
  source:n=>{const t={i:+n.dataset.pick};return dragLegal(t)?t:null},
  ghost:(t,n)=>BoardDrag.visualClone(n),
  target:p=>BoardDrag.hitDOM(root,p,".sg-me .sg-plate")?{zone:'submit'}:null,
