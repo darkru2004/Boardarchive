@@ -1,0 +1,47 @@
+import {candidates,place,score,availableSpecial,SPECIAL,ports,exitAt,canEnd} from './railroad-ink-engine.js';
+const D=[[0,-1],[1,0],[0,1],[-1,0]];
+export const STYLES={
+ balanced:{network:1.3,long:1,center:1,frontier:.65,error:.65,noise:.45},
+ connector:{network:1.8,long:.8,center:.8,frontier:.85,error:.6,noise:.3},
+ highway:{network:1.05,long:1.5,center:.75,frontier:.7,error:.75,noise:.45},
+ cautious:{network:1.25,long:.85,center:1.1,frontier:.35,error:1,noise:.25}
+};
+function opportunities(board){
+ let free=0,clashes=0,exitDistance=0;
+ for(let i=0;i<49;i++){
+ const t=board[i];if(!t)continue;
+ const p=ports(t.id,t.rotation,t.flip),x=i%7,y=Math.floor(i/7);
+ for(let d=0;d<4;d++){if(p[d]==='-')continue;const nx=x+D[d][0],ny=y+D[d][1];
+ if(nx<0||nx>6||ny<0||ny>6||board[ny*7+nx])continue;
+ free++;let blocked=0;for(let k=0;k<4;k++){const ax=nx+D[k][0],ay=ny+D[k][1];if(ax>=0&&ax<7&&ay>=0&&ay<7&&board[ay*7+ax])blocked++;}
+ if(blocked>=3)clashes++;
+ let distance=14;for(let ey=0;ey<7;ey++)for(let ex=0;ex<7;ex++)if(!board[ey*7+ex]&&D.some((_,k)=>exitAt(ex,ey,k)===p[d]))distance=Math.min(distance,Math.abs(ex-nx)+Math.abs(ey-ny));
+ exitDistance+=Math.max(0,4-distance);
+ }}
+ return {free,clashes,exitDistance};
+}
+function value(board,round,w){const s=score(board),o=opportunities(board),remaining=(7-round)/6;
+ return s.network*w.network+(s.highway+s.railway)*w.long+s.center*w.center-s.errors*w.error+remaining*(o.free*w.frontier+o.exitDistance*.18-o.clashes*.6);
+}
+export function chooseMove(s,{style='balanced',rng=Math.random}={}){
+ if(s.finished)return null;
+ const w=STYLES[style]||STYLES.balanced;
+ let best=null,top=-Infinity;
+ const base=value(s.board,s.round,w);
+ function consider(move,cost=0){const ns=place(s,move);if(!ns)return;const v=value(ns.board,s.round,w)-base-cost+rng()*w.noise;if(v>top){top=v;best=move;}}
+ for(let die=0;die<4;die++)if(!s.used[die])for(const c of candidates(s.board,s.dice[die]))consider({die,...c});
+ // A special is optional. Save it unless it gives substantial benefit or unblocks mandatory dice.
+ const remaining=3-s.specials.length,roundsLeft=8-s.round;
+ const threshold=Math.max(0,2.5*(roundsLeft-remaining)/7);
+ for(const special of SPECIAL)if(availableSpecial(s,special))for(const c of candidates(s.board,special)){
+ const ns=place(s,{special,...c});const gain=value(ns.board,s.round,w)-base;
+ if(gain>threshold)consider({special,...c},threshold+1.2);
+ }
+ return best;
+}
+export function playRound(s,options){
+ const moves=[];let state=s;
+ for(let i=0;i<5;i++){const m=chooseMove(state,options);if(!m)break;const next=place(state,m);if(!next)throw Error('AI illegal move');state=next;moves.push(m);}
+ if(!canEnd(state))throw Error('AI failed to complete mandatory placements');
+ return {state,moves};
+}

@@ -1,6 +1,6 @@
 {
- "build": "0ab9c4716f",
- "at": "2026-12-06 13:54",
+ "build": "576a44d7d6",
+ "at": "2026-12-06 14:25",
  "files": [
   "./",
   "README.md",
@@ -170,6 +170,9 @@
   "games/qoc.js",
   "games/qwirkle.js",
   "games/qwixx.js",
+  "games/railroad-ink-ai.js",
+  "games/railroad-ink-engine.js",
+  "games/railroad-ink.js",
   "games/regicide-inferno.js",
   "games/regicide.js",
   "games/sealed.js",
