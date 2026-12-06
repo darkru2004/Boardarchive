@@ -4,8 +4,11 @@ const own=(o,k)=>o&&Object.hasOwn(o,k);
 const gameId=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(v)&&!['constructor','prototype'].includes(v);
 const themeId=v=>['classic','casino','retro','casual','mystery','modern','industrial','fantasy','nature','vintage'].includes(v);
 const mode=v=>v==='auto'||v==='text';
+export const DICE_SPEEDS=Object.freeze([0.5,1,1.5,2]);
+export const normalizeDiceSpeed=value=>DICE_SPEEDS.includes(value)?value:1;
+export const diceSpeedFor=(prefs,networkStart=null)=>normalizeDiceSpeed(networkStart===null?prefs?.diceSpeed:networkStart?.options?.diceSpeed);
 export function normalizePresentationPrefs(input){
- const p={numberDefault:'auto',numberGames:{},bgmThemes:{}};
+ const p={numberDefault:'auto',numberGames:{},bgmThemes:{},diceSpeed:normalizeDiceSpeed(input?.diceSpeed)};
  if(mode(input?.numberDefault))p.numberDefault=input.numberDefault;
  for(const [k,v] of Object.entries(input?.numberGames||{}))if(gameId(k)&&mode(v))p.numberGames[k]=v;
  for(const [k,v] of Object.entries(input?.bgmThemes||{}))if(themeId(k)&&gameId(v))p.bgmThemes[k]=v;

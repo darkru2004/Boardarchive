@@ -1,3 +1,4 @@
+import {diceSpeedFor} from '../core/presentation-options.js';
 import {newFamilyMatch,saveFamilyEntry} from '../core/family-ledger.js';
 import {activeBadge,profileBadge,localFamilyIdentity} from '../core/family-profile.js';
 // 게임 실행기: 게임 모듈을 불러와 ctx를 만들어 주고, 끝나면 기록 저장·업적 판정·결과 화면을 처리한다.
@@ -127,8 +128,9 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     return { ...p, color: c.color, initial: c.initial };
   });
   // Wi-Fi 방장 세션: 손님에게는 그 자리에서 보이는 것만(viewFor) 보낸다. 방장 자신은 손님 화면에 '방장'으로 보인다.
+  const diceSpeed=diceSpeedFor(app.presentationPrefs);
   const reconnectGuests=net?net.guests.map(g=>({...g,resumeToken:reconnectSecret()})):[];
-  const netHost = net ? makeNetHost({ guests: reconnectGuests, viewFor: (st, seat) => mod.viewFor(st, seat), compat: compatInfo(entry),familyMatch,
+  const netHost = net ? makeNetHost({ guests: reconnectGuests, viewFor: (st, seat) => mod.viewFor(st, seat), compat: compatInfo(entry),familyMatch,options:{diceSpeed},
     players: players.map(p => ({ seat: p.seat, name: p.human&&!p.profileBadge ? '방장' : p.name, color: p.human&&!p.profileBadge ? REMOTE_COLOR : p.color, initial: p.human&&!p.profileBadge ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
@@ -176,6 +178,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   const dialogue = makeDialogue({ gameId: entry.id, players, lookup: id => app.lookup(id), pack: dialoguePack });
   const ctx = {
     gameId: entry.id,
+    diceSpeed,
     compat: compatInfo(entry),                // 대전 호환 정보 {gameId, version, compatVersion, protocolVersion} — 멀티플레이 세션에 그대로 넘긴다
     players,
     delay: ms => (app.fast ? 5 : ms),         // 자동 테스트(?fast=1)에서만 빠르게

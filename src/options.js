@@ -4,7 +4,7 @@ import {THEMES as UI_THEMES,themeFor as uiThemeFor} from '../core/ui-kit.js';
 import {saveUiKitPref} from './ui-kit.js';
 import {FONT_PROFILES,fontThemeFor} from './fontkit.js';
 import {themeFor as numberThemeFor,storedAtlas,safeAtlas,inspectNumberAtlases} from './number-kit.js';
-import {assetInventory,numberMode,setNumberMode,setThemeBgm,savePresentationPrefs,bgmScopes} from '../core/presentation-options.js';
+import {assetInventory,numberMode,setNumberMode,setThemeBgm,savePresentationPrefs,bgmScopes,DICE_SPEEDS,normalizeDiceSpeed} from '../core/presentation-options.js';
 import {listAll} from '../core/sounds.js';
 const opt=(v,label,selected)=>h('option',{value:v,selected},label);
 const textMode=m=>m==='text'?'텍스트':'자동 이미지 / 텍스트';
@@ -66,4 +66,12 @@ export function themeMusicCard(app,plainName){
   draw();
  }).catch(()=>box.replaceChildren(h('h3',{},'테마 BGM 공유'),h('div',{class:'muted'},'음원 목록을 읽지 못했어요. 기존 설정은 그대로 유지합니다.')));
  return box;
+}
+
+export function diceSpeedCard(app){
+ const labels=['느리게 (0.5배)','기본 (1배)','빠르게 (1.5배)','매우 빠르게 (2배)'];
+ const select=h('select',{id:'archiveDiceSpeed','aria-label':'주사위 굴림 속도',onchange:async()=>{
+   select.disabled=true;try{await savePresentationPrefs(app,{...app.presentationPrefs,diceSpeed:normalizeDiceSpeed(Number(select.value))});toast('주사위 속도를 저장했어요')}catch(e){select.value=String(normalizeDiceSpeed(app.presentationPrefs?.diceSpeed));toast(e.message)}finally{select.disabled=false}
+ }},...DICE_SPEEDS.map((v,i)=>opt(String(v),labels[i],normalizeDiceSpeed(app.presentationPrefs?.diceSpeed)===v)));
+ return h('div',{class:'paper',id:'diceSpeedCard'},h('h3',{},'주사위 굴림 속도'),h('label',{},'모든 주사위 게임',select),h('div',{class:'muted',style:'margin-top:6px'},'다음 게임부터 적용됩니다. 연결 게임에서는 방장의 속도를 따릅니다. 눈금과 게임 규칙에는 영향을 주지 않습니다.'));
 }

@@ -109,7 +109,7 @@ export function mount(container,ctx){
  }
  function canAct(){return !!s&&!dead&&!busy&&!waiting&&!lost&&!paused&&!help&&!isOver(s)&&s.seat===me;}
  function draw(){
-  if(dead||!s)return;fit();top.replaceChildren(el('b','',MODES[s.mode]+' · 정상 '+s.target+'개'));if(!host&&!guest)top.append(btn(paused?'재개':'Ⅱ',()=>{paused=!paused;clearTimeout(timer);timer=null;draw();schedule()}));top.append(btn('관전 '+WATCH_SPEEDS[watch].label,()=>{watch=(watch+1)%WATCH_SPEEDS.length;try{localStorage.setItem('ba:cant-stop:watch',String(watch))}catch{}clearTimeout(timer);timer=null;if(inlineRolling&&watch===2)showDice(displayedDice,false);draw();schedule()}));top.append(btn('규칙 / 기록',()=>{help=!help;draw();schedule()}));
+  if(dead||!s)return;fit();top.replaceChildren(el('b','',MODES[s.mode]+' · 정상 '+s.target+'개'));if(!host&&!guest)top.append(btn(paused?'재개':'Ⅱ',()=>{paused=!paused;clearTimeout(timer);timer=null;draw();schedule()}));top.append(btn('관전 '+WATCH_SPEEDS[watch].label,()=>{watch=(watch+1)%WATCH_SPEEDS.length;try{localStorage.setItem('ba:cant-stop:watch',String(watch))}catch{}clearTimeout(timer);timer=null;if(inlineRolling&&watch===2&&!host&&!guest)showDice(displayedDice,false);draw();schedule()}));top.append(btn('규칙 / 기록',()=>{help=!help;draw();schedule()}));
   seats.replaceChildren();for(const p of s.players){const card=el('div','cs-seat'+(s.seat===p.seat&&!isOver(s)?' cs-current':''));card.style.setProperty('--seat',COLORS[p.seat]);const av=ctx.avatar?.(p.seat,24);if(av?.nodeType===1)card.append(av);card.append(el('span','cs-name',name(p.seat)));const score=s.claimed.filter(x=>x===p.seat).length,b=el('b','',score+'/'+s.target);card.append(b);seats.append(card);try{ctx.numberMotion?.bind?.(b,'cs-summits-'+p.seat,score,{tier:'standard',semanticRole:'score-total',suffix:'/'+s.target,popup:false})}catch{}}
   paintBoard();const text={roll:'굴림 준비',choose:'주사위 조합 선택',decide:'계속할까, 멈출까?',resolve:'특수 타일 확인',roundabout:'이동 방향 선택','hazard-roll':'장애물 판정','hazard-check':'판정 결과 확인',over:'게임 종료'};
   status.textContent=lost?'연결 끊김 · 재접속 필요':waiting?'전송 중…':isOver(s)?name(s.winner)+' 승리!':name(s.seat)+' · '+text[s.phase]+(s.phase==='decide'?' · 등반자 '+Object.keys(s.active).length+'/'+(s.highway?.limit??3):'');
@@ -135,11 +135,11 @@ export function mount(container,ctx){
   const actual=Array.isArray(values)?values.filter(v=>Number.isInteger(v)&&v>=1&&v<=6):[];
   const settle=()=>{if(dead||gen!==rollGen)return;clearTimeout(rollTimeout);clearTimeout(rollHold);rollPopup.hidden=true;inlineRolling=false;diceFaces.classList.remove('cs-inline-rolling');renderDice(actual);busy=false;draw();schedule();};
   if(!actual.length||!animate||fast||fx?.on===false||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){settle();return;}
-  if(actor!==me){const ms=WATCH_SPEEDS[watch].roll;if(!ms){settle();return;}busy=!nonblocking;renderDice(actual);inlineRolling=true;diceFaces.style.setProperty('--cs-roll-ms',ms+'ms');diceFaces.classList.add('cs-inline-rolling');rollHold=setTimeout(settle,ms);return;}
+  if(actor!==me){const ms=(host||guest?WATCH_SPEEDS[0].roll:WATCH_SPEEDS[watch].roll)/(ctx.diceSpeed||1);if(!ms){settle();return;}busy=!nonblocking;renderDice(actual);inlineRolling=true;diceFaces.style.setProperty('--cs-roll-ms',ms+'ms');diceFaces.classList.add('cs-inline-rolling');rollHold=setTimeout(settle,ms);return;}
   busy=true;rollPopup.hidden=false;rollTitle.textContent='주사위 굴리는 중';diceFaces.replaceChildren(el('span','cs-roll-hint','굴림 중…'));
   const specs=actual.map((v,i)=>({id:i,type:'d6',result:v,size:.43,color:'#f4eee0',ink:'#242424',style:'pips',material:'resin'}));
   try{
-   if(!renderer)renderer=new DiceCanvas(canvas,{surface:'felt',quality:'auto',fps:60,maxDpr:1.25,visualProfile:'v4'});
+   if(!renderer)renderer=new DiceCanvas(canvas,{surface:'felt',quality:'auto',fps:60,maxDpr:1.25,visualProfile:'v4',diceSpeed:ctx.diceSpeed});
    rollTimeout=setTimeout(()=>{if(dead||gen!==rollGen)return;renderer?.cancel();settle();},3200);
    renderer.roll(specs,{seed:presentationSeed('cs:'+s.serial),duration:1.55,engine:'v4',onImpact:impact}).then(out=>{
     if(dead||gen!==rollGen||rollPopup.hidden)return;
