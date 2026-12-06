@@ -24,6 +24,9 @@ function mount(container,ctx){
  const doc=container.ownerDocument;container.innerHTML='<style>'+CSS+'</style><div class="g-for-northwood"><div class="nw-hud"></div><div class="nw-fiefs"></div><div class="nw-status"></div><div class="nw-table"></div><div class="nw-allies"></div><div class="nw-handlabel"></div><div class="nw-hand"></div><div class="nw-controls"></div><dialog class="nw-dialog"></dialog></div>';
  const root=container.querySelector('.g-for-northwood'),q=s=>root.querySelector(s),handHost=q('.nw-hand'),dialog=q('.nw-dialog');
  const fx=ctx.fx?.scope?.(root)||ctx.fx;
+ // A viewport portal avoids the game container's CSS containment changing fixed ghost coordinates.
+ const flightPortal=doc.createElement('div');flightPortal.setAttribute('aria-hidden','true');flightPortal.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:9500';(doc.fullscreenElement||doc.body).append(flightPortal);
+ const flightFx=ctx.fx?.scope?.(flightPortal)||fx;let flying=false,flightEpoch=0;
  const art=(group,i=0)=>(ctx.artAt?.(group)||ctx.art?.(group)||[])[i];
  let state=null,dead=false,finished=false,revision=0,actions=[],selected=null,slot=null;let cardRenderer=null,cardHandles=[],tokens=null,drag=null,tokenRevision=0;
  const cardSuit=c=>state?E.cardSuit(state,c):E.suit(c);
@@ -39,7 +42,7 @@ function mount(container,ctx){
  try{tokens=ctx.tokens?.mount?.(root,{definitions:[{type:'visit',kind:'marker',label:'현재 방문 영지',artKey:'token-marker-direction',size:22,material:'wood',fallback:{shape:'circle',color:'#e8bd64',glyph:'↓'}}],resolveAnchor:l=>q('[data-nw-marker="'+l.slot+'"]')||root,onDiagnostic:code=>console.warn('Northwood marker',code)})||null}catch{}
  function visitMarker(){const i=state.current;if(!tokens)return;const view={revision:++tokenRevision,zones:[{id:'fiefs',layout:'single'}],tokens:i==null?[]:[{id:'visiting',type:'visit',quantity:1,visibility:'public',location:{zoneId:'fiefs',slot:i},states:[],interactive:false}]};try{tokens.setView(view,{animate:false})}catch{}}
  const legalResponse=c=>state?.phase==='respond'&&legalMoves(state).some(m=>m.type==='respond'&&m.card===c);
- try{drag=BoardDrag.mount(root,{selector:'.nw-handcard',enabled:()=>!dead&&state?.phase==='respond'&&!dialog.open,revision:()=>revision,keyboard:false,threshold:12,touchLift:0,source:el=>{const card=Number(el.dataset.hand);return legalResponse(card)?{id:'d'+card,card,label:cardLabel(card)}:null},target:p=>BoardDrag.hitDOM(root,p,'[data-nw-drop]')?{id:'response'}:null,targets:()=>[{id:'response'}],validate:(d,t)=>t.id==='response'&&legalResponse(d.card),ghost:(d,el)=>BoardDrag.visualClone(el),preview:(_d,t,v)=>q('.nw-response')?.classList.toggle('nw-drop-ready',!!t&&v.ok),highlightTargets:(_d,targets)=>q('.nw-response')?.classList.toggle('nw-drop-target',targets.some(t=>t.ok)),commit:(d,t)=>{if(t.id!=='response'||!legalResponse(d.card))return false;move({type:'respond',card:d.card});return true},end:()=>{q('.nw-response')?.classList.remove('nw-drop-ready','nw-drop-target')},onError:e=>console.warn('Northwood drag',e)})}catch{}
+ try{drag=BoardDrag.mount(root,{selector:'.nw-handcard',enabled:()=>!dead&&!flying&&state?.phase==='respond'&&!dialog.open,revision:()=>revision,keyboard:false,threshold:12,touchLift:0,source:el=>{const card=Number(el.dataset.hand);return legalResponse(card)?{id:'d'+card,card,label:cardLabel(card)}:null},target:p=>BoardDrag.hitDOM(root,p,'[data-nw-drop]')?{id:'response'}:null,targets:()=>[{id:'response'}],validate:(d,t)=>t.id==='response'&&legalResponse(d.card),ghost:(d,el)=>BoardDrag.visualClone(el),preview:(_d,t,v)=>q('.nw-response')?.classList.toggle('nw-drop-ready',!!t&&v.ok),highlightTargets:(_d,targets)=>q('.nw-response')?.classList.toggle('nw-drop-target',targets.some(t=>t.ok)),commit:(d,t)=>{if(t.id!=='response'||!legalResponse(d.card))return false;move({type:'respond',card:d.card},{dragged:true});return true},end:()=>{q('.nw-response')?.classList.remove('nw-drop-ready','nw-drop-target')},onError:e=>console.warn('Northwood drag',e)})}catch{}
  function role(n,id){if(n)ctx.ui?.role?.(n,id)}
  function skin(){role(q('.nw-status'),'panel-standard');role(q('.nw-score'),'counter-score');role(dialog,'panel-modal');for(const n of root.querySelectorAll('[data-action],[data-start]'))role(n,'button-primary');for(const n of root.querySelectorAll('[data-rules],[data-pile],[data-special]'))role(n,'button-secondary')}
  function paintNumbers(){for(const n of root.querySelectorAll('[data-nw-number]')){const v=Number(n.dataset.nwNumber);if(Number.isFinite(v))ctx.numberMotion?.set?.(n,v,{tier:'text',image:false})}}
@@ -52,27 +55,72 @@ function mount(container,ctx){
  function actionLabel(m){const names={begin:'방문 시작',reveal:'통치자 발언 공개',reverse:'대화 방향 전환',continue:'확인 / 종료',stop:'뽑기 종료',draw:'한 장 더 뽑기',fox:'여우 능력 사용', 'fox-draw-deck':'덱에서 한 장 뽑기','activate-character':'응답 캐릭터 능력 발동',concede:'포기 후 정산',next:'다음 영지',clear:'기존 동료 복귀','clear-extra':'기존 동료 복귀'};if(m.type==='capture-wild')return (m.pile==='scored'?'득점':'버림')+' 더미 야생 포획';if(m.type==='refresh')return '회복: '+name(E.active(state,m.slot));if(m.type==='suit')return suits[m.suit];if(m.id)return ({'choose-ruler':'통치자: ','choose-ally':'동료: ','roster-join':'합류: ','roster-remove':'제외: ','reserve-sub':'교체: '}[m.type]||'')+name(m.id);if(m.cards)return (m.type==='panda'?(m.pile==='scored'?'득점: ':'버림: '):'')+m.cards.map(cardLabel).join(' + ');if(m.card!=null)return ({photo:'사진 촬영: ',discard:'버리기: ','fox-store':'굴 보관: ','fox-draw-den':'굴에서 가져오기: ','fox-discard':'버림: ','market-trade':'가판대 '+m.fief+' 교환: ','den-setup':'굴에 넣기: ','pile-swap':(m.pile==='scored'?'득점':'버림')+' 더미 교환: '}[m.type]||'')+cardLabel(m.card);if(m.fief!=null)return '영지 '+m.fief+' · '+name(state.fiefs[m.fief].id);return names[m.type]||m.type}
  function chooseOptions(title,choices){if(!choices.length)return;setDialog(title,choices.map(m=>action(m,actionLabel(m))).join(''))}
  function pile(k,title){setDialog(title,state[k].length?'<div class="nw-pilegrid">'+state[k].slice().reverse().map(c=>'<span class="nw-minicard" style="--ink:'+colors[cardSuit(c)]+'">'+esc(cardLabel(c))+'</span>').join('')+'</div>':'<p>비어 있음</p>')}
- function move(m){
-  if(dead||!state||isOver(state)||!legalMoves(state).some(x=>JSON.stringify(x)===JSON.stringify(m)))return;
-  const previous={phase:state.phase,score:state.scored.length,stars:state.stars,visits:state.visits,hand:state.hand.slice(),deck:state.deck.length,used:state.used.slice(),current:state.current};
-  const source=m.card!=null?handHost.querySelector('[data-hand="'+m.card+'"]'):null;
-  const from=source&&fx?.rect?.(source),visual=source&&fx?.on?BoardDrag.visualClone(source):null;
-  const previousMarker=previous.current==null?null:q('[data-nw-marker="'+previous.current+'"]'),markerRect=previousMarker&&fx?.rect?.(previousMarker);
-  applyMove(state,m,ctx.rng);selected=null;slot=null;if(dialog.open)dialog.close();ctx.autosave?.(state);render();
-  const deck=q('[data-deck]'),response=q('.nw-response'),scoreTarget=q('[data-pile="scored"]'),discardTarget=q('[data-pile="discard"]');
+ // The moving object is a single, fully styled snapshot. No scene-generated
+ // second face, no implicit destination clone, no default 20px ghost.
+ function flightRect(el){const r=el?.getBoundingClientRect?.();return r&&r.width>0&&r.height>0?{x:r.left,y:r.top,w:r.width,h:r.height}:null}
+ function snapshot(el){if(!el)return null;const r=flightRect(el);if(!r)return null;try{const node=BoardDrag.visualClone(el);Object.assign(node.style,{position:'fixed',left:'0px',top:'0px',right:'auto',bottom:'auto',width:r.w+'px',height:r.h+'px',minWidth:'0',minHeight:'0',maxWidth:'none',maxHeight:'none',margin:'0',transform:'none',opacity:'1',visibility:'visible',boxSizing:'border-box',pointerEvents:'none'});node.removeAttribute('data-hand');return {node,rect:r}}catch{return null}}
+ function face(el){return el?.querySelector('.nw-card,.ba-card')||el}
+ function pileSource(k){return face(k==='deck'?q('.nw-deck-visual'):q('[data-pile="'+k+'"] .nw-pile-top'))}
+ function flightJob(from,to,{source=null,sound='card.slide',delay=0,hide=[]}={}){
+  if(!flightFx?.on)return null;const target=face(to),r=flightRect(target);if(!from||!r)return null;
+  const shot=source||snapshot(target);if(!shot)return null;
+  return {from,to:r,node:shot.node,size:{w:shot.rect.w,h:shot.rect.h},scale:Math.min(r.w/shot.rect.w,r.h/shot.rect.h),fromScale:Math.min(1,from.w/shot.rect.w,from.h/shot.rect.h),sound,delay,hide:[target,...hide].filter(Boolean)};
+ }
+ function flyBatch(jobs){
+  jobs=jobs.filter(Boolean);if(!jobs.length||!flightFx?.on||typeof flightFx.fly!=='function'||dead)return Promise.resolve();
+  const epoch=++flightEpoch;flying=true;root.setAttribute('aria-busy','true');
+  const concealed=new Map();
+  // Hide all arrival faces synchronously, including later cards in a staggered deal.
+  for(const j of jobs)for(const el of j.hide){if(!concealed.has(el))concealed.set(el,{count:0,opacity:el.style.opacity});concealed.get(el).count++;el.style.opacity='0'}
+  const restore=j=>{for(const el of j.hide){const rec=concealed.get(el);if(rec&&--rec.count===0){el.style.opacity=rec.opacity;concealed.delete(el)}}};
+  return Promise.allSettled(jobs.map(async j=>{try{
+   if(j.delay)await flightFx.wait(j.delay);
+   if(dead||epoch!==flightEpoch||!flightFx.on)return;
+   flightFx.sfx?.(j.sound);
+   await flightFx.fly({from:j.from,to:j.to,node:j.node,size:j.size,fromScale:j.fromScale,scale:j.scale,dur:300,arc:.12,spin:0,flip:false,hide:false,land:false,trail:false});
+  }finally{restore(j)}})).finally(()=>{for(const [el,r] of concealed)el.style.opacity=r.opacity;concealed.clear();if(epoch===flightEpoch){flying=false;root.removeAttribute('aria-busy')}});
+ }
+ function dealHand(){const from=flightRect(pileSource('deck'));const jobs=[...handHost.querySelectorAll('.nw-handcard')].map((el,i)=>flightJob(from,el,{sound:'card.deal',delay:i*65}));return flyBatch(jobs)}
+ function move(m,{dragged=false}={}){
+  if(dead||flying||!state||isOver(state)||!legalMoves(state).some(x=>JSON.stringify(x)===JSON.stringify(m)))return;
+  const previous={phase:state.phase,score:state.scored.length,stars:state.stars,visits:state.visits,hand:state.hand.slice(),deck:state.deck.slice(),discard:state.discard.slice(),scored:state.scored.slice(),used:state.used.slice(),current:state.current};
+  const fromPiles=Object.fromEntries(['deck','discard','scored'].map(k=>[k,flightRect(pileSource(k))]));
+  applyMove(state,m,ctx.rng);
+  const removedShots=new Map(previous.hand.filter(card=>!state.hand.includes(card)).map(card=>{const el=handHost.querySelector('[data-hand="'+card+'"]');return [card,flightFx?.on?snapshot(face(el)):null]}));
+  selected=null;slot=null;if(dialog.open)dialog.close();ctx.autosave?.(state);render();
+  const response=q('.nw-response'),scoreTarget=q('[data-pile="scored"]'),discardTarget=q('[data-pile="discard"]');
   const added=state.hand.filter(card=>!previous.hand.includes(card)),removed=previous.hand.filter(card=>!state.hand.includes(card));
-  if(m.type==='reveal')play('draw',{from:deck,to:q('.nw-statement'),node:q('.nw-statement .ba-card')||q('.nw-statement .nw-card')});
-  else if(m.type==='respond'&&from){play('play',{from,to:response,node:visual||response,power:1});}
-  else if(m.type==='next'&&state.phase==='choose')play('deal',{from:deck,els:[...handHost.querySelectorAll('.nw-handcard')].slice(0,12),node:deck?.querySelector('.ba-card')});
-  else if(added.length){const els=added.slice(0,8).map(card=>handHost.querySelector('[data-hand="'+card+'"]')).filter(Boolean);if(els.length===1)play('draw',{from:deck,to:els[0],node:els[0]});else if(els.length)play('deal',{from:deck,els,node:deck?.querySelector('.ba-card')});}
-  else if(from&&removed.length)play('discard',{from,to:state.scored.includes(m.card)?scoreTarget:discardTarget,node:visual||source});
-  else if(m.type==='ability'||m.type==='activate-character')play('powerUp',{el:m.slot==null?q('.nw-status'):q('[data-ally="'+m.slot+'"]')||q('.nw-allies')});
+  const jobs=[];
+  if(m.type==='reveal'){
+   jobs.push(flightJob(fromPiles.deck,q('.nw-statement'),{sound:'card.draw'}));
+  }else if(state.phase==='choose'&&previous.phase!=='choose'&&state.visits>=previous.visits){
+   const from=flightRect(pileSource('deck'))||fromPiles.deck;
+   [...handHost.querySelectorAll('.nw-handcard')].forEach((el,i)=>jobs.push(flightJob(from,el,{sound:'card.deal',delay:i*65})));
+  }else{
+   if(m.type==='respond'){
+    const shot=removedShots.get(m.card),pile=state.scored.includes(m.card)?scoreTarget:discardTarget;
+    if(!dragged&&shot){const top=pile?.querySelector('.nw-pile-top .ba-card');jobs.push(flightJob(shot.rect,response,{source:shot,hide:top?[top]:[]}))}
+    // A drag already moves its own ghost. Never launch a second flight for that card.
+    else if(dragged)fx?.sfx?.('card.slam');
+   }
+   for(const card of removed){
+    if(m.type==='respond'&&card===m.card)continue;
+    const shot=removedShots.get(card);if(!shot)continue;
+    const pile=state.scored.includes(card)?scoreTarget:state.discard.includes(card)?discardTarget:null;
+    if(pile){const target=pile.querySelector('.nw-pile-top');if(target?.firstElementChild)jobs.push(flightJob(shot.rect,target,{source:shot,delay:jobs.length*65}));}
+   }
+   for(const card of added){const from=previous.scored.includes(card)?fromPiles.scored:previous.discard.includes(card)?fromPiles.discard:fromPiles.deck;const el=handHost.querySelector('[data-hand="'+card+'"]');jobs.push(flightJob(from,el,{sound:'card.draw',delay:jobs.length*65}));}
+  }
+  const animation=flyBatch(jobs);
+  if(!jobs.some(Boolean)&&(m.type==='ability'||m.type==='activate-character'))play('powerUp',{el:m.slot==null?q('.nw-status'):q('[data-ally="'+m.slot+'"]')||q('.nw-allies')});
   else if(m.type==='refresh')play('heal',{el:q('[data-ally="'+m.slot+'"]')});
-  if(state.current!==previous.current&&state.current!=null){const target=q('[data-nw-marker="'+state.current+'"]');if(markerRect&&target)play('move',{from:markerRect,to:target,node:target.firstElementChild||target});else fx?.pop?.(target,1.1)}
+  if(state.current!==previous.current&&state.current!=null){const target=q('[data-nw-marker="'+state.current+'"]');if(target)fx?.pop?.(target,1.1)}
   const scoreDelta=state.scored.length-previous.score;
-  if(scoreDelta&&m.type!=='next'){ctx.numberMotion?.popup?.(scoreTarget,scoreDelta,{kind:'score',art:true,size:25});fx?.sfx?.(scoreDelta>0?'coin':'res.loss')}
-  if(state.visits>previous.visits){const won=state.last.won,delta=state.stars-previous.stars;play(won?'gain':'loss',{el:q('.nw-status')});if(delta)ctx.numberMotion?.popup?.(q('.nw-score'),delta,{kind:'score',art:true,size:34,prefix:'★ '});}
-  if(isOver(state)&&!finished){finished=true;play(result(state).coop.won?'win':'lose',{el:root});ctx.finish?.(result(state))}
+  const ended=isOver(state),completedRevision=revision;
+  void animation.then(()=>{if(dead||revision!==completedRevision)return;if(scoreDelta&&m.type!=='next'){ctx.numberMotion?.popup?.(scoreTarget,scoreDelta,{kind:'score',art:true,size:25});fx?.sfx?.(scoreDelta>0?'coin':'res.loss')}
+   if(state.visits>previous.visits){const won=state.last.won,delta=state.stars-previous.stars;play(won?'gain':'loss',{el:q('.nw-status')});if(delta)ctx.numberMotion?.popup?.(q('.nw-score'),delta,{kind:'score',art:true,size:34,prefix:'★ '});}
+   if(ended&&!finished){finished=true;play(result(state).coop.won?'win':'lose',{el:root});ctx.finish?.(result(state))}
+  });
  }
  function chooseCard(c){const a=legalMoves(state).filter(m=>m.card===c||m.cards?.includes(c));if(!a.length){setDialog('카드 확인',nodeCard(c).outerHTML);return}if(a.length===1){selected=a[0];render();return}chooseOptions('능력 대상 선택',a)}
  function hand(){
@@ -115,10 +163,10 @@ function mount(container,ctx){
  visitMarker();skin();paintNumbers();
  }
  function setup(){q('.nw-hud').innerHTML='<b>포 노스우드!</b>';q('.nw-status').innerHTML='<span>8개 영지의 통치자를 설득하세요.</span>';q('.nw-controls').innerHTML='<label>모드 <select data-mode><option value="full">정식판 · 24종</option><option value="intro">입문판 · 12종</option><option value="scenario">공식 시나리오 · 16종</option></select></label><label data-scenario-wrap hidden>시나리오 <select data-scenario>'+SCENARIOS.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.id+' · '+x.name)+'</option>').join('')+'</select></label><label data-challenge-wrap hidden><input type="checkbox" data-challenge> 추가 도전</label><label>난이도 <select data-difficulty><option value="16">일반 · 16점</option><option value="18">고급 · 18점</option><option value="20">완벽 · 20점</option></select></label><button data-start>시작</button>';q('.nw-table').innerHTML='<div class="nw-intro">손패에 맞는 영지를 고르고, 동료 능력으로 정확한 트릭 수를 맞추세요.</div>';const change=()=>{const active=q('[data-mode]').value==='scenario';q('[data-scenario-wrap]').hidden=!active;q('[data-challenge-wrap]').hidden=!active;q('[data-difficulty]').disabled=active;const cfg=scenarioById(q('[data-scenario]').value);q('.nw-status').textContent=active?cfg.name+' · '+cfg.summary+' / 도전: '+cfg.challenge:'8개 영지의 통치자를 설득하세요.'};q('[data-mode]').onchange=change;q('[data-scenario]').onchange=change;change();skin()}
- function click(e){const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('start'in d){state=newGame({rng:ctx.rng,options:{mode:q('[data-mode]').value,scenario:q('[data-mode]').value==='scenario'?q('[data-scenario]').value:null,challenge:q('[data-challenge]').checked,difficulty:Number(q('[data-difficulty]').value)}});ctx.autosave?.(state);render();play('deal',{from:q('[data-deck]'),els:[...handHost.children].slice(0,12),node:q('.nw-deck-visual .ba-card')});return}if(!state)return;if('action'in d){const m=actions[Number(d.action)];if(m)move(m);return}if('options'in d){chooseOptions(titles[state.phase]||'선택',legalMoves(state));return}if('special'in d){if(d.special==='reserve'){setDialog('대기 동료',state.reserve.map(id=>'<p>'+esc(name(id))+' · '+esc(abilityHelp(id))+'</p>').join('')||'<p>없음</p>')}else pile(d.special,{den:'여우 굴',photos:'사진첩',storage:'보급 창고'}[d.special]);return}if('rules'in d){const cfg=scenarioById(state.scenario);setDialog(cfg?cfg.name:'게임 규칙','<p>목표 트릭 수와 정확히 같으면 별을 획득합니다. 같은 문양이 있다면 반드시 따라야 합니다. 일반 동료 능력은 발언 공개 전에 1명씩 사용합니다.</p>'+(cfg?'<p>'+esc(cfg.summary)+'</p><p>추가 도전: '+esc(cfg.challenge)+'</p>':''));return}if('pile'in d){pile(d.pile,d.pile==='scored'?'득점 카드':'버림 카드');return}if('deck'in d){if(['before','reveal'].includes(state.phase))move({type:'reveal'});return}if('info'in d){describe(E.active(state,Number(d.info)));return}if('fief'in d){const i=Number(d.fief),m=legalMoves(state).find(m=>m.fief===i&&['visit','swap','relocate','copy-ruler','arrange','permanent-join','fox-join'].includes(m.type));if(m)move(m);else describe(state.fiefs[i].id);return}if('ally'in d){const i=Number(d.ally);if(state.phase==='substitute'){slot=i;const choices=legalMoves(state).filter(m=>m.slot===i);setDialog('동료 교체 · '+name(E.active(state,i)),choices.map(m=>action(m,actionLabel(m))).join('')||'<p>아직 사용할 수 있는 우호 통치자가 없습니다.</p>');return}const choices=legalMoves(state).filter(m=>['ability','trade','capture'].includes(m.type)&&m.slot===i);if(choices.length)setDialog('능력 사용 · '+name(E.active(state,i)),'<p>'+esc(abilityHelp(E.active(state,i)))+'</p>'+choices.map(m=>action(m,m.type==='trade'?'가판대 거래':m.type==='capture'?'야생 카드 포획':'기본 능력 사용')).join(''));else describe(E.active(state,i));return}if('hand'in d)chooseCard(Number(d.hand))}
+ function click(e){if(flying||dead)return;const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('start'in d){state=newGame({rng:ctx.rng,options:{mode:q('[data-mode]').value,scenario:q('[data-mode]').value==='scenario'?q('[data-scenario]').value:null,challenge:q('[data-challenge]').checked,difficulty:Number(q('[data-difficulty]').value)}});ctx.autosave?.(state);render();void dealHand();return}if(!state)return;if('action'in d){const m=actions[Number(d.action)];if(m)move(m);return}if('options'in d){chooseOptions(titles[state.phase]||'선택',legalMoves(state));return}if('special'in d){if(d.special==='reserve'){setDialog('대기 동료',state.reserve.map(id=>'<p>'+esc(name(id))+' · '+esc(abilityHelp(id))+'</p>').join('')||'<p>없음</p>')}else pile(d.special,{den:'여우 굴',photos:'사진첩',storage:'보급 창고'}[d.special]);return}if('rules'in d){const cfg=scenarioById(state.scenario);setDialog(cfg?cfg.name:'게임 규칙','<p>목표 트릭 수와 정확히 같으면 별을 획득합니다. 같은 문양이 있다면 반드시 따라야 합니다. 일반 동료 능력은 발언 공개 전에 1명씩 사용합니다.</p>'+(cfg?'<p>'+esc(cfg.summary)+'</p><p>추가 도전: '+esc(cfg.challenge)+'</p>':''));return}if('pile'in d){pile(d.pile,d.pile==='scored'?'득점 카드':'버림 카드');return}if('deck'in d){if(['before','reveal'].includes(state.phase))move({type:'reveal'});return}if('info'in d){describe(E.active(state,Number(d.info)));return}if('fief'in d){const i=Number(d.fief),m=legalMoves(state).find(m=>m.fief===i&&['visit','swap','relocate','copy-ruler','arrange','permanent-join','fox-join'].includes(m.type));if(m)move(m);else describe(state.fiefs[i].id);return}if('ally'in d){const i=Number(d.ally);if(state.phase==='substitute'){slot=i;const choices=legalMoves(state).filter(m=>m.slot===i);setDialog('동료 교체 · '+name(E.active(state,i)),choices.map(m=>action(m,actionLabel(m))).join('')||'<p>아직 사용할 수 있는 우호 통치자가 없습니다.</p>');return}const choices=legalMoves(state).filter(m=>['ability','trade','capture'].includes(m.type)&&m.slot===i);if(choices.length)setDialog('능력 사용 · '+name(E.active(state,i)),'<p>'+esc(abilityHelp(E.active(state,i)))+'</p>'+choices.map(m=>action(m,m.type==='trade'?'가판대 거래':m.type==='capture'?'야생 카드 포획':'기본 능력 사용')).join(''));else describe(E.active(state,i));return}if('hand'in d)chooseCard(Number(d.hand))}
  root.addEventListener('click',click);
  if(ctx.resumeState){state=ctx.resumeState;E.assertState(state);render();if(isOver(state)){finished=true;ctx.finish?.(result(state))}}else setup();
- return {destroy(){dead=true;root.removeEventListener('click',click);drag?.destroy?.();tokens?.destroy?.();clearCards();cardRenderer?.dispose?.();if(dialog.open)dialog.close();container.replaceChildren()}};
+ return {destroy(){dead=true;flightEpoch++;flightPortal.remove();root.removeEventListener('click',click);drag?.destroy?.();tokens?.destroy?.();clearCards();cardRenderer?.dispose?.();if(dialog.open)dialog.close();container.replaceChildren()}};
 }
 const CSS=String.raw`
 .g-for-northwood [hidden]{display:none!important}.g-for-northwood .nw-controls select{max-width:100%;font-size:12px}.g-for-northwood .nw-allies{max-height:140px;overflow-y:auto}.g-for-northwood .nw-dialog{max-height:min(85dvh,700px);overflow:auto}.g-for-northwood .nw-dialogbody>button{min-height:44px}.g-for-northwood .nw-status small{font-size:10px}

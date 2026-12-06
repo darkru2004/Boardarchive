@@ -1,26 +1,7 @@
 name: Las Vegas isolated verification
 on:
-  pull_request:
-    paths:
-      - 'games/las-vegas*.js'
-      - 'src/dice.js'
-      - 'src/dice-fx.js'
-      - 'tests/dice-finish.test.mjs'
-      - 'tests/dice-v4-d8.test.mjs'
-      - 'games/flash-point.js'
-      - 'src/dice-presenter.js'
-      - 'core/dice-v4-*.js'
-      - 'games/qwixx.js'
-      - 'tests/dice-p1.browser.py'
-      - 'tests/dice-lifecycle.test.mjs'
-      - 'tests/las-vegas*'
-      - 'core/theme-spec.js'
-      - 'data/dialogue/games/las-vegas.json'
-      - '.github/workflows/las-vegas.yml'
+  workflow_call:
   workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && github.run_id || github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:
