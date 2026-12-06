@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeRng} from '../core/rng.js';
+import salad from '../games/point-salad.js';
+import flip from '../games/flip7.js';
+import skyjo from '../games/skyjo.js';
+import * as yahtzee from '../games/yahtzee-engine.js';
+for(const [id,g,n] of [['salad',salad,2],['flip',flip,3],['skyjo',skyjo,2],['yahtzee',yahtzee,2]])test(id+' skill pilot legal, deterministic, immutable',()=>{for(const skill of [1,2,4,6,10]){const rng=makeRng(9182+skill),s=g.newGame({players:Array.from({length:n},(_,seat)=>({seat})),rng,options:{mode:'base'}});let steps=0;while(!g.isOver(s)){const legal=g.legalMoves(s),before=JSON.stringify(s),traits={skill,risk:3,patience:5,random:skill===1},info={seat:g.currentSeat(s)};const a=g.botChoose(s,traits,makeRng(steps+9),info),b=g.botChoose(s,traits,makeRng(steps+9),info);assert.deepEqual(a,b);assert.equal(JSON.stringify(s),before);assert.ok(legal.some(m=>JSON.stringify(m)===JSON.stringify(a.move)));g.applyMove(s,a.move,rng);assert.ok(++steps<4000);}}});

@@ -242,5 +242,14 @@ const MOBILE_PORTRAIT_CSS = `
 .g-the-game.g-the-game :is(.tg-tools,.tg-signals) button{min-height:44px}
 .g-the-game.g-the-game .tg-signals:empty{display:none}
 .g-the-game.g-the-game .tg-log{order:10;max-height:45px;overflow:auto;padding:4px}
+@media(max-height:860px){
+.g-the-game.g-the-game .tg-bots{grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:3px}
+.g-the-game.g-the-game .tg-bot{min-width:0}
+.g-the-game.g-the-game .tg-person{flex-wrap:wrap;font-size:11px}
+.g-the-game.g-the-game .tg-person [data-avatar][data-ui-role]{width:26px;height:26px}
+.g-the-game.g-the-game .tg-backs{gap:1px}
+.g-the-game.g-the-game .tg-back{width:12px;min-width:0;flex:0 1 12px}
+.g-the-game.g-the-game .tg-log{max-height:32px}
+}
 }
 `;
