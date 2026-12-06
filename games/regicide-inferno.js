@@ -1,3 +1,4 @@
+import {indexedArt} from '../core/art-slot.js';
 import {BoardDrag} from '../src/board-drag.js';
 // 레지사이드 인페르노 — 1인 전용 협력 카드 게임 (원작: Badgers from Mars). 비공식 개인용 이식.
 // 규칙은 한글 룰북(4쪽)을 그대로 옮겼다: 마법사(여관 결합·추방) · 성직자 · 음유시인 · 전사 · 성기사, 적 구역(점점 커지는 반격), 죽은 척하기, 동족 공격(합 12 이하)과 1인용 동료 카드·어릿광대.
@@ -326,7 +327,7 @@ function mountInferno(self, container, ctx) {
   // 그림은 긴 데이터 주소 대신 짧은 blob 주소로 바꿔 쓴다: 화면을 다시 그릴 때마다 수 MB 문자열을 해석·디코딩하던 지연을 없앤다.
   const blobUrls = [];
   const lite = d => { try { if (!/^data:/.test(d)) return d; const i = d.indexOf(','), mime = d.slice(5, i).split(';')[0] || 'image/png', bin = atob(d.slice(i + 1)), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k); const u = URL.createObjectURL(new Blob([u8], { type: mime })); blobUrls.push(u); return u; } catch (e) { return d; } };
-  const A = g => { try { const a = ctx.art ? ctx.art(g) : []; return Array.isArray(a) ? a.map(lite) : []; } catch (e) { return []; } };
+  const A = g => indexedArt(ctx, g, ART_G.includes(g) ? 13 : 1).map(u => u ? lite(u) : null);
   const ART = ART_G.map(A), BACK = A('back')[0] || null, JOK = A('joker')[0] || null, BG = A('bg')[0] || null;
   const keep = blobUrls.map(u => { const im = new Image(); im.src = u; if (im.decode) im.decode().catch(() => {}); return im; });   // 미리 디코딩해 두기(첫 표시 끊김 방지)
   const artOf = id => (isJ(id) ? JOK : ART[cl(id)][rk(id) - 1] || null);

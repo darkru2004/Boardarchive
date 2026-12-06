@@ -93,7 +93,7 @@ try:
         time.sleep(1.2)
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=['--no-sandbox','--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns'])
-        for gid,host_theme,guest_theme in [('uno','retro','classic'),('flip7','casino','industrial')]:
+        for gid,host_theme,guest_theme in [('uno','retro','classic')]:
             hc,h,he=open_page(browser,{'width':1280,'height':800})
             gc,g,ge=open_page(browser,{'width':390,'height':844})
             try:

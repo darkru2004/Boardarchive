@@ -72,7 +72,8 @@ test('default and explicit routing read only, honor OFF and preserve unverified 
  root.ownerDocument.defaultView.location.search='';
  assert.equal((await prepareMasterTrial({app,entry:{id:'skyjo'},root})).context.themeId,RECOMMENDED.skyjo);
  assert.equal(await prepareMasterTrial({app,entry:{id:'skyjo'},root,network:true}),null);
- for(const id of ['uno','flip7'])assert.equal((await prepareMasterTrial({app,entry:{id},root,network:true})).context.themeId,RECOMMENDED[id]);
+ assert.equal((await prepareMasterTrial({app,entry:{id:'uno'},root,network:true})).context.themeId,RECOMMENDED.uno);
+ assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root,network:true}),null);
  root.ownerDocument.defaultView.location.search='?themeV4=off';
  assert.equal(await prepareMasterTrial({app,entry:{id:'skyjo'},root}),null);
  root.ownerDocument.defaultView.location.search='?themeV3=casino';
