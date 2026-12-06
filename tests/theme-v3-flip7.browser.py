@@ -100,7 +100,7 @@ try:
         assert total.count()==page.locator('[data-v3-number-role=score-total][data-number-mode=text]').count()
         assert rnd.count()==page.locator('[data-v3-number-role=score-round][data-number-mode=text]').count()
         assert page.locator('[data-v3-number-role=score-target][data-number-mode=atlas],[data-v3-number-role=deck-remaining][data-number-mode=atlas]').count()==0
-        assert total.first.get_attribute('aria-label') is not None
+        assert all(v.strip().lstrip('-').isdigit() for v in total.all_text_contents()),total.all_text_contents()
         page.screenshot(path='/tmp/theme-v3-flip7/installed-atlas.png',full_page=True)
         leave()
         # Both expansion modes run real game path.
