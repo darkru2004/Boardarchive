@@ -59,7 +59,7 @@ export function createCardKit({root,definitions=[],backs=[],resolveArt,numbers,n
    if(done)return;done=true;tx.commit();
    if(fresh){m.hand?.dispose();m.holder?.remove();m.holder=holder;m.hand=hand;m.key=key;m.body.append(holder);}
    if(!reusePlaceholder){m.placeholder?.dispose();m.placeholder=placeholder;m.placeholderKey=placeholderKey;if(placeholder)m.decor.append(placeholder.element);}
-   m.shell.hidden=false;m.shell.dataset.role=z.role;m.shell.dataset.depth=String(p.depth);
+   m.shell.hidden=false;m.shell.dataset.role=z.role;m.shell.dataset.depth=String(p.depth);m.shell.dataset.pileThickness=String(p.thickness);m.shell.style.setProperty('--ba-pile-thickness',p.thickness+'px');
    m.title.textContent=z.label||({hand:'손패',deck:'덱',discard:'버린 카드',market:'시장',tableau:'공개 카드',combat:'전투',reserved:'예약',collection:'획득'}[z.role]||'카드');
    m.count.hidden=z.count===null&&z.role!=='deck'&&z.role!=='discard';counts.set(m.count,z.count,animate);m.count.setAttribute('aria-label',z.count===null?'수량 비공개':z.count+'장');
    m.browse.hidden=z.inspect!=='public-list';m.browse.disabled=p.publicList.length===0;
