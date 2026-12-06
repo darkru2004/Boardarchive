@@ -85,3 +85,29 @@ test('fast release defers scoped ordinary browser QA until exact deployment and 
   assert.ok(!f.split('\n').find(s=>s.trim().startsWith('paths:')).includes('precache.json'));
  }
 });
+
+import {classify,focusTests} from '../tools/sdk-release-scope.mjs';
+test('FAST RELEASE V2 uses conservative lanes and never treats control/runtime as docs',()=>{
+ const m=path=>({status:'M',path}),c=(...paths)=>classify(paths.map(m));
+ assert.equal(c('docs/AI-GAME-RULES.md','docs/MULTIPLAYER-STANDARD.md'),'docs');
+ assert.equal(c('src/style.css','precache.json'),'visual');
+ assert.equal(c('assets/ui/wood.webp','precache.json'),'visual');
+ for(const path of ['README.md','docs/protocol.json','tools/docs-policy.json','tools/sdk-intake.mjs','.github/workflows/sdk-release.yml','src/app.js','src/host.js','core/storage.js','games/uno.js','games/index.json','sw.js','tests/sdk-release-gate.test.mjs','precache.json','unknown.txt'])assert.equal(c('docs/INDEX.md',path),'runtime',path);
+ assert.equal(classify([m('src/style.css'),{status:'D',path:'src/old.css'}]),'runtime');
+ assert.equal(classify([m('docs/INDEX.md')],{manual:true}),'runtime');
+ assert.equal(classify([]),'runtime');
+ assert.deepEqual(focusTests([m('games/6-nimmt.js'),m('games/duel/presentation.mjs')],[{id:'six-nimmt',file:'6-nimmt.js'},{id:'7-wonders-duel',file:'7-wonders-duel.js'}],['tests/six-nimmt.test.mjs','tests/duel.browser.py','tests/uno.test.mjs']),['tests/duel.browser.py','tests/six-nimmt.test.mjs']);
+});
+test('ordinary pushes do not fan out full regression; scheduled full uses deployed SHA',()=>{
+ const w=readFileSync(new URL('../.github/workflows/sdk-release.yml',import.meta.url),'utf8');
+ const p=readFileSync(new URL('../.github/workflows/sdk-periodic-regression.yml',import.meta.url),'utf8');
+ const f=readFileSync(new URL('../.github/workflows/sdk-regression.yml',import.meta.url),'utf8');
+ assert.ok(w.slice(w.indexOf('  post_regression:'),w.indexOf('  post_ui:')).includes("github.event_name == 'workflow_dispatch'"));
+ assert.ok(w.includes("docs|visual) test \"$BOOT\" = skipped; test \"$HIGH\" = false"));
+ assert.ok(w.includes("runtime) test \"$BOOT\" = success"));
+ assert.ok(w.includes("needs.intake.outputs.lane == 'runtime'"));
+ assert.ok(p.includes("cron: '17 */6 * * *'"));
+ assert.ok(p.includes("git merge-base --is-ancestor"));
+ assert.ok(p.includes("commit_sha:"));
+ assert.equal((f.match(/ref: \$\{\{ inputs.commit_sha \|\| github.sha \}\}/g)||[]).length,3);
+});
