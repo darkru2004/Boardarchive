@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Archive core, assets and compatibility
+        run: node --experimental-default-type=module --test tests/core.test.mjs tests/assets.test.mjs tests/compat.test.mjs
       - name: SDK base inventory and 800 seeded games
         run: CARCASSONNE_RUNS=200 node prototypes/carcassonne/test.mjs
       - name: Character strategy verification
@@ -37,3 +39,12 @@ jobs:
         with:
           name: carcassonne-render-lab
           path: carcassonne-*.png
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node tools/build.mjs
+          echo CC_MANIFEST_BEGIN
+          cat precache.json
+          echo CC_MANIFEST_END

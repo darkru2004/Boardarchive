@@ -44,7 +44,8 @@
   "yahtzee",
   "draftosaurus",
   "7-wonders-duel",
-  "duel-middle-earth"
+  "duel-middle-earth",
+  "carcassonne"
  ],
  "characters": [
   "rapi",
@@ -1274,6 +1275,7 @@
   "yahtzee": 1,
   "draftosaurus": 1,
   "7-wonders-duel": 1,
-  "duel-middle-earth": 1
+  "duel-middle-earth": 1,
+  "carcassonne": 1
  }
 }

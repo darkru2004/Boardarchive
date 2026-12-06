@@ -7039,7 +7039,7 @@
       "id": "7-wonders-duel",
       "file": "7-wonders-duel.js",
       "name": "세븐 원더스 듀얼",
-      "version": "0.10.0",
+      "version": "0.12.0",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -7055,13 +7055,16 @@
       },
       "wide": true,
       "immersive": true,
-      "dialoguePack": true
+      "dialoguePack": true,
+      "net": {
+        "guests": 1
+      }
     },
     {
       "id": "duel-middle-earth",
       "file": "duel-middle-earth.js",
       "name": "반지의 제왕: 가운데땅의 대결",
-      "version": "0.9.0",
+      "version": "0.12.0",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -7077,7 +7080,34 @@
       },
       "wide": true,
       "immersive": true,
-      "dialoguePack": true
+      "dialoguePack": true,
+      "net": {
+        "guests": 1
+      }
+    },
+    {
+      "id": "carcassonne",
+      "file": "carcassonne.js",
+      "name": "카르카손",
+      "version": "0.1.0",
+      "players": {
+        "min": 1,
+        "max": 5
+      },
+      "compatVersion": 1,
+      "minutes": 35,
+      "desc": "도시·도로·농지를 연결하는 타일 게임. 기본판, 공식 솔로, 수도원장 규칙 검증판.",
+      "theme": {
+        "accent": "#d4b16b",
+        "table": "#425b38",
+        "table2": "#293c2e",
+        "glyph": "♜"
+      },
+      "wide": true,
+      "immersive": true,
+      "art": {
+        "groups": []
+      }
     }
   ],
   "archivedGames": [
