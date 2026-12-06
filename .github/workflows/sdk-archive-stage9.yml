@@ -1,7 +1,7 @@
 name: SDK archive stage 9
 on:
   push:
-    branches: ['feature/sdk-archive-stage9', 'archive/category-master-20261206', 'fix/archive-gallery-frame-alignment']
+    branches: ['feature/sdk-archive-stage9', 'archive/category-master-20261206', 'fix/archive-gallery-frame-alignment', 'fix/archive-p0-options']
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,3 +35,4 @@ jobs:
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: python tests/archive-catalog.browser.py
+      - run: python tests/archive-p0.browser.py

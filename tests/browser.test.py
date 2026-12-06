@@ -819,7 +819,7 @@ try:
                 p4.wait_for_selector("#resumeList", state="detached", timeout=5000)
             check("홈 화면", "규칙이 바뀐(대전 호환 버전이 다른) 옛 저장은 이어하기 대신 '이어할 수 없어요'와 지우기만 보인다", home_resume_compat)
             def cover_img():
-                p4.click("#nav a[data-tab=settings]"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#gameImages")
+                p4.click("#nav a[data-tab=settings]"); p4.click("#settabs [data-st=assets]"); p4.wait_for_selector("#gameImages")
                 with p4.expect_file_chooser() as fc:
                     p4.click("#gameImages [data-g=nothanks] .covb")
                 fc.value.set_files(PORTRAIT)
@@ -899,7 +899,7 @@ try:
                 assert not p4.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--fd').includes('baf-')"), "앨범 폰트가 안 풀림"
             check("폰트", "폰트 파일을 올리면 저장되고(깨진 파일은 거부), 게임·앨범에 따로 적용되며 백업에 들어가고, 지우면 선택도 함께 풀린다", fonts_ui)
             def skin_ui():
-                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard")
+                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=advanced]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard")
                 p4.set_input_files("#skinCard [data-f=screen]", FRAME); p4.wait_for_selector("#skinCard [data-slot=screen] .skprev")
                 p4.set_input_files("#skinCard [data-f=panel]", FRAME); p4.wait_for_selector("#skinCard [data-slot=panel] .skprev")
                 p4.fill("#skinCard [data-slot=screen] input[data-n=d]", "30"); p4.dispatch_event("#skinCard [data-slot=screen] input[data-n=d]", "change")
@@ -911,17 +911,17 @@ try:
                 r = p4.evaluate("(()=>{const e=document.querySelector('.g-splendor').parentElement;const c=getComputedStyle(e);return [e.getAttribute('data-skin'),c.borderImageSource.slice(0,20),c.borderTopWidth,e.style.getPropertyValue('--sk-button')?'btn':'no',e.style.getPropertyValue('--sk-panel')?'panel':'no']})()")
                 assert r[0] == "screen" and r[1].startswith("url(") and r[2] == "30px" and r[3] == "btn" and r[4] == "panel", r
                 leave(p4); p4.wait_for_selector(".gcard[data-id=splendor]")
-                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard")
+                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=advanced]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard")
                 p4.click("#settabs [data-st=data]")
                 with p4.expect_download() as dl: p4.click("#btnExportImages")
                 o = json.loads(open(dl.value.path(), encoding="utf-8").read()); assert "skin:all:screen" in o["data"]["portraits"] and o["data"]["portraits"]["skin:all:screen"]["d"] == 30
-                p4.click("#settabs [data-st=deco]"); p4.select_option("#skinScope", "all")
+                p4.click("#settabs [data-st=advanced]"); p4.select_option("#skinScope", "all")
                 for sl in ("screen", "panel"): p4.click(f"#skinCard [data-slot={sl}] .btn:has-text('지우기')"); p4.wait_for_selector(f"#skinCard [data-slot={sl}] .skprev", state="detached")
                 p4.select_option("#skinScope", "splendor"); p4.click("#skinCard [data-slot=button] .btn:has-text('지우기')"); p4.wait_for_function("!window.__ba.skinRecs.has('skin:splendor:button')")
                 p4.evaluate("window.__ba.storage.put('settings','uiKitPrefs',{default:'auto',games:{}})")
             check("UI 틀", "틀 그림을 올리면 공용·게임별로 저장되고 게임 화면에 씌워지며 백업에 들어가고, 지우면 원래 모양으로 돌아간다", skin_ui)
             def skin_ad():
-                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard")
+                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=advanced]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard")
                 p4.select_option("#skinScope", "agentdecker")
                 for sl in ("panel", "button", "card", "bar", "button-down"): p4.set_input_files(f"#skinCard [data-f={sl}]", FRAME); p4.wait_for_selector(f"#skinCard [data-slot={sl}] .skprev")
                 p4.goto(BASE + "?fast=1"); p4.wait_for_selector(".gcard[data-id=agentdecker]"); p4.click(".gcard[data-id=agentdecker]")
@@ -930,7 +930,7 @@ try:
                 assert all(r), r
                 assert 'button-down' in p4.evaluate("document.querySelector('.g-ad').parentElement.getAttribute('data-skins')") and p4.evaluate("getComputedStyle(document.querySelector('.g-ad .ad-end')).backgroundColor") == 'rgba(0, 0, 0, 0)', '버튼 배경이 안 꺼짐'
                 leave(p4); p4.wait_for_selector(".gcard[data-id=agentdecker]")
-                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard"); p4.select_option("#skinScope", "agentdecker")
+                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=advanced]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard"); p4.select_option("#skinScope", "agentdecker")
                 for sl in ("button-down", "panel", "button", "card", "bar"):
                     p4.click(f"#skinCard [data-slot={sl}] .btn:has-text('지우기')")
                     p4.wait_for_function("sl=>!window.__ba.skinRecs.has('skin:agentdecker:'+sl)",arg=sl)
@@ -956,7 +956,7 @@ try:
                 p4.evaluate("document.querySelectorAll('.modal').forEach(m => m.remove())")
             check("이미지 백업", "이미지만 내보내고(기록 미포함) 비운 뒤 가져오면 복구되고, 기록은 그대로이며, 다른 파일은 거부된다", img_backup)
             def asset_json():   # ④ 자산 JSON: 게임별 내보내기 → 비우고 가져오기 → 복구, 예전 이미지 JSON도 같은 버튼으로
-                p4.click("#nav a[data-tab=settings]"); p4.click("#settabs [data-st=data]"); p4.wait_for_selector("#assetCard")
+                p4.click("#nav a[data-tab=settings]"); p4.click("#settabs [data-st=assets]"); p4.wait_for_selector("#assetCard")
                 png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
                 p4.evaluate("(u) => Promise.all([window.__ba.storage.put('portraits','art:splendor:card-r:02',{dataUrl:u,updatedAt:'x'}), window.__ba.storage.put('settings','snd:splendor:card.draw',{files:[{name:'d.wav',size:4,type:'audio/wav',blob:new Blob([new Uint8Array([9,8,7,6])],{type:'audio/wav'})}],gain:0.6,updatedAt:'x'})]).then(() => window.__ba.loadPortraits())", png)
                 p4.select_option("#assetGame", "splendor")
@@ -988,7 +988,7 @@ try:
                 d = tempfile.mkdtemp(); files = []
                 for nm in ["card-w-01", "card-w-02", "card-u-01", "card-u-02", "card-g-01", "card-g-02", "card-r-01", "card-r-02", "card-k-01", "card-k-02", "back-1", "back-2", "back-3", "noble-01", "token-y", "unknown"]:
                     f = os.path.join(d, nm + ".png"); shutil.copy(PORTRAIT, f); files.append(f)
-                p4.click("#nav a[data-tab=settings]"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#gameImages")
+                p4.click("#nav a[data-tab=settings]"); p4.click("#settabs [data-st=assets]"); p4.wait_for_selector("#gameImages")
                 p4.click("#gameImages [data-g=splendor] .artb"); p4.wait_for_selector("#artManager")
                 p4.set_input_files("#artBulkFile", files)
                 p4.wait_for_function("[...window.__ba.portraits.keys()].filter(k => k.startsWith('art:splendor:')).length >= 15", timeout=15000)

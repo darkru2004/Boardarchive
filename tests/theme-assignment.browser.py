@@ -18,7 +18,7 @@ try:
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(url);page.wait_for_selector('.gcard[data-id=nothanks]')
         def settings():
-            page.click('#nav a[data-tab=settings]');page.click('[data-st=deco]');page.wait_for_selector('#themeV2PilotCard')
+            page.click('#nav a[data-tab=settings]');page.click('[data-st=advanced]');page.wait_for_selector('#themeV2PilotCard')
         def home():
             page.click('#nav a[data-tab=home]');page.wait_for_selector('.gcard[data-id=nothanks]')
         def launch(id,selector):
@@ -35,9 +35,10 @@ try:
         expected=len([g for g in registry if g['id'] not in ['loveletter','regicide','qoc','agentdecker']])
         expect(page.locator('#themeV2Assignment summary')).to_contain_text(f'{expected}/{len(registry)}')
         assert page.locator('[data-theme-assignment]').count()==len(registry)
-        assert page.locator('#themeV2PilotCard #presentationCard #designNumberMode').count()==1
+        assert page.locator('#settings-pane-deco #presentationCard #designNumberMode').count()==1
         assert page.locator('#legacyUiCompatibility').evaluate('e=>!e.open')
         before=page.evaluate("Promise.all(['uiKitPrefs','fontPrefs','presentationPrefs','themeEnginePrefs','themeEngineMigrationBackup'].map(k=>window.__ba.storage.get('settings',k)))")
+        page.click('[data-st=deco]');page.click('#numberAtlasCheck summary')
         # Real browser PNG decoding for all ten packs; does not write storage.
         page.evaluate("""() => {const c=document.createElement('canvas');c.width=800;c.height=960;const x=c.getContext('2d');x.font='bold 150px sans-serif';x.fillStyle='#ffd88a';'0123456789+−×÷=%:/.,'.split('').forEach((v,i)=>x.fillText(v,(i%5)*160+15,Math.floor(i/5)*240+180));const u=c.toDataURL('image/png');for(const t of ['classic','casino','retro','casual','mystery','modern','industrial','fantasy','nature','vintage'])__ba.portraits.set('number:'+t+':atlas',{dataUrl:u});}""")
         page.click('#checkNumberAtlases')
@@ -48,7 +49,7 @@ try:
         expect(page.locator('[data-number-atlas-status=missing]')).to_have_count(1)
         expect(page.locator('[data-number-atlas-status=invalid]')).to_have_count(1)
         page.evaluate("""() => {for(const k of [...__ba.portraits.keys()])if(k.startsWith('number:'))__ba.portraits.delete(k)}""")
-        page.click('#themeV2AutoEnable')
+        page.click('[data-st=advanced]');page.click('#themeV2AutoEnable')
         expect(page.locator('#themeV2PilotStatus')).to_contain_text('자동 배정 시험 ON')
         # Seed actual valid legacy CLASSIC and global user-slot PNGs in memory.
         page.evaluate("""() => {const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#447799';x.fillRect(0,0,32,32);const r={dataUrl:c.toDataURL(),slices:[20,20,20,20],d:6};window.__ba.skinRecs.set('skin:theme-classic:button-primary',r);window.__ba.skinRecs.set('skin:all:panel-player',r)}""")

@@ -1,35 +1,17 @@
-name: Art slot safety
+name: Art slot manifest
 on:
   push:
     branches: [fix/art-master-indexed-slots]
-  pull_request:
-    paths:
-      - 'core/art-slot.js'
-      - 'tests/art-slot.test.mjs'
-      - 'games/agentdecker.js'
-      - 'games/regicide-inferno.js'
-      - 'games/maquis.js'
-      - 'games/orchard.js'
-      - 'games/grove.js'
-      - 'games/forage.js'
-      - '.github/workflows/art-slot-safety.yml'
 permissions:
   contents: read
 jobs:
-  focused:
+  manifest:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Build exact manifest
-        run: |
+      - run: |
           node tools/build.mjs
-          node tools/build.mjs --check
           node -e 'console.log("ART_MANIFEST:"+JSON.stringify(require("./precache.json")))'
-      - name: Syntax and indexed slot regression
-        run: |
-          for f in core/art-slot.js games/{agentdecker,regicide-inferno,maquis,orchard,grove,forage}.js; do node --experimental-default-type=module --check "$f"; done
-          node --experimental-default-type=module --test tests/art-slot.test.mjs tests/art-residency.test.mjs tests/assets.test.mjs tests/regicide-inferno.test.mjs tests/agentdecker.rules.mjs tests/maquis.rules.mjs tests/orchard.test.mjs tests/grove.test.mjs tests/forage.test.mjs

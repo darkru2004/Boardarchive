@@ -187,7 +187,7 @@ export function openSoundManager(app, scope, title) {
 function downloadBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 
 // 설정 > 일반: 소리 카드
-export function soundCard(app, games, plainName) {
+export function soundCard(app, games, plainName, assetsPanel=null) {
   const tog = (id, label, get, set) => h('button', { class: 'btn small' + (get() ? ' on' : ''), id, onclick: ev => { const on = !get(); set(on); ev.currentTarget.classList.toggle('on', on); ev.currentTarget.lastChild.textContent = on ? '켜짐' : '꺼짐'; } }, label + ' ', h('small', {}, get() ? '켜짐' : '꺼짐'));
   const slider = (id, val, on) => h('input', { type: 'range', id, min: 0, max: 100, value: Math.round(val * 100), style: 'flex:1;min-width:100px', oninput: e => on(e.target.value / 100) });
   const rows = games.map(g => h('div', { class: 'row', 'data-bg': g.id, style: 'gap:6px;align-items:center;padding:5px 0;border-bottom:1px dashed #00000020' },
@@ -200,14 +200,18 @@ export function soundCard(app, games, plainName) {
       r.querySelector('.snd-count').textContent = own2 ? `전용 칸 ${list.slots.filter(s => s.own && own.has(s.id)).length}/${own2}` : (n ? `${n}칸` : '');
     }
   }).catch(() => {});
+  const manager=h('div',{class:'paper',id:'soundManagerCard'},h('h3',{},'음원 설치 및 관리'),
+    h('div', { class: 'row wrap', style: 'gap:6px;margin-top:8px' }, h('button', { class: 'btn small go', id: 'soundAll', onclick: () => openSoundManager(app, 'all', '공용 소리 (모든 게임)') }, '공용 소리 넣기')),
+    h('details',{style:'margin-top:8px'},h('summary',{},'게임별 음원 관리 · '+games.length+'종'),...rows),
+    h('div', { class: 'muted', style: 'margin-top:6px' }, '효과음·BGM·목소리 파일을 넣을 수 있어요. 칸이 비어 있으면 합성음이 나거나 조용해요. 효과음 음량은 위 연출 조절판에 있어요. 폰으로 옮길 때는 데이터 관리의 소리 팩을 쓰세요.'));
+  if(assetsPanel)assetsPanel.append(manager);
   return h('div', { class: 'paper', id: 'soundCard', style: '--r:-.3deg' },
     h('div', { class: 'row wrap', style: 'gap:8px;align-items:center' },
       tog('bgmOn', 'BGM', () => bgmPrefs.on, on => bgmPrefs.setOn(on)), h('small', {}, '음량'), slider('bgmVol', bgmPrefs.vol, v => bgmPrefs.setVol(v))),
     h('div', { class: 'row wrap', style: 'gap:8px;align-items:center;margin-top:8px' },
       tog('voiceOn', '목소리', () => fxPrefs.voice, on => fxPrefs.set('ba_voice', on)), h('small', {}, '음량'), slider('voiceVol', fxPrefs.voiceVol, v => fxPrefs.setVal('ba_voicevol', Math.round(v * 100)))),
-    h('div', { class: 'row wrap', style: 'gap:6px;margin-top:8px' }, h('button', { class: 'btn small go', id: 'soundAll', onclick: () => openSoundManager(app, 'all', '공용 소리 (모든 게임)') }, '공용 소리 넣기')),
-    h('details',{style:'margin-top:8px'},h('summary',{},'게임별 음원 관리 · '+games.length+'종'),...rows),
-    h('div', { class: 'muted', style: 'margin-top:6px' }, '효과음·BGM·목소리 파일을 넣을 수 있어요. 칸이 비어 있으면 합성음이 나거나 조용해요. 효과음 음량은 위 연출 조절판에 있어요. 폰으로 옮길 때는 데이터 탭의 소리 팩을 쓰세요.'));
+    assetsPanel?null:manager);
+
 }
 
 // 자산 가져오기 하나의 입구: 자산 JSON(boardarchive-assets) · 예전 이미지 JSON · 소리 팩(zip/JSON) · 예전 BGM JSON · 소리 파일. 형식은 알아서 판별.
