@@ -1,15 +1,18 @@
 // Food Chain Island — base rules prototype. Original art not included.
-// Pending FAQ cases (shark/next-turn collision, impossible abilities) require review before release.
+// Rules: publisher rulebook and BGG FAQ; impossible mandatory discard/swap treated as no effect.
 export const animals=['식물','개미','거미','생쥐','도마뱀','쥐','박쥐','뱀','너구리','여우','스라소니','늑대','호랑이','악어','사자','북극곰'];
 export const abilities=['능력 없음','동물 하나를 1~3칸 이동','서로 다른 동물 두 개를 각각 1칸 이동','동물 하나를 1~2칸 이동','단독 카드 하나 제거','동물 하나를 2칸 이동','박쥐를 다른 빈칸으로 이동','두 동물의 위치 교환','다음 포식 차이가 1이면 단독 카드 제거','다음 포식은 대각선','다음 포식은 동물 하나를 직선으로 넘기','늑대를 1칸 이동','다음 포식은 2칸 거리','다음 포식은 먹잇감이 이동','다음 포식 차이는 1','다음 일반 포식에 북극곰 금지'];
 export const meta={id:'food-chain-island',name:'푸드체인 아일랜드',version:'0.1.0',players:{min:1,max:1},autosave:{schema:1}};
 const copy=s=>JSON.parse(JSON.stringify(s)),key=(x,y)=>x+','+y,xy=k=>k.split(',').map(Number),top=a=>a[a.length-1];
 const dist=(a,b)=>{const [x,y]=xy(a),[u,v]=xy(b);return [Math.abs(x-u),Math.abs(y-v)]};
 const validKey=k=>typeof k==='string'&&/^-?\d+,-?\d+$/.test(k)&&xy(k).every(Number.isSafeInteger)&&key(...xy(k))===k;
-export function newGame({rng,players=[{seat:0}],seaCount=2}){
+export const layouts=['기본','계단','십자','빗살','쌍구멍','언덕','고리'].map((name,i)=>({name,rows:[['1111','1111','1111','1111'],['1100','1111','1111','1111','0011'],['01110','11111','11111','01110'],['10101','11111','11111','10101'],['11111','10101','10101','11111'],['01110','01110','11111','11111'],['01111','11101','11101','01111']][i]}));
+export function newGame({rng,players=[{seat:0}],seaCount=2,layout=0}){
+ const pattern=layouts[layout];if(!pattern||![0,1,2].includes(seaCount))throw Error('invalid setup');
+ const spaces=pattern.rows.flatMap((row,y)=>[...row].flatMap((v,x)=>v==='1'?[key(x,y)]:[]));
  const cards=Array.from({length:16},(_,i)=>i);for(let i=15;i>0;i--){const j=rng.int(i+1);[cards[i],cards[j]]=[cards[j],cards[i]]}
  const sea=['whale','shark'];if(seaCount===1)sea.splice(rng.int(2),1);else if(seaCount===0)sea.length=0;
- return {v:1,seat:players[0]?.seat??0,board:Object.fromEntries(cards.map((n,i)=>[key(i%4,i>>2),[n]])),sea,seaTotal:sea.length,discard:[],next:[],pending:[],turn:0,ended:false};
+ return {v:1,seat:players[0]?.seat??0,board:Object.fromEntries(cards.map((n,i)=>[spaces[i],[n]])),sea,seaTotal:sea.length,layout,discard:[],next:[],pending:[],turn:0,ended:false};
 }
 export function bounds(s,pad=0){const p=Object.keys(s.board).map(xy);const xs=p.map(a=>a[0]),ys=p.map(a=>a[1]);return {x:Math.min(...xs)-pad,y:Math.min(...ys)-pad,width:Math.max(...xs)-Math.min(...xs)+1+pad*2,height:Math.max(...ys)-Math.min(...ys)+1+pad*2}}
 function canEat(s,a,b,shark=false){
@@ -49,7 +52,7 @@ export function applyMove(state,raw){const m=typeof raw==='string'?JSON.parse(ra
  const shark=m.kind==='shark',n=top(b[m.a]),prey=top(b[m.b]),old=shark?[]:s.next.slice();
  const target=old.includes(13)?m.a:m.b,from=target===m.a?m.b:m.a;
  b[target]=[...b[m.b],...b[m.a]];delete b[from];
- if(shark)s.sea=s.sea.filter(x=>x!=='shark');else{s.next=[];s.turn++}
+ if(shark){s.sea=s.sea.filter(x=>x!=='shark');s.next=[]}else{s.next=[];s.turn++}
  if(old.includes(8)&&n-prey===1)s.pending.push({kind:'discard'});
  const e=movement(n,target);if(e)s.pending.push(e);else if([8,9,10,12,13,14,15].includes(n))s.next.push(n);
  return s
