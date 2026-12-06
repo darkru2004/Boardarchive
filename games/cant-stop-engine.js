@@ -6,7 +6,7 @@ export function pairings(d){return [[d[0]+d[1],d[2]+d[3]],[d[0]+d[2],d[1]+d[3]],
 export function newGame({players,options={},rng}){
  const n=players.length,mode=options.mode??'classic';
  if(!['classic','long','quick','extended'].includes(mode)||n<2||n>6||(n>4&&mode!=='extended'))throw Error('Unsupported mode/player count');
- return {mode,players:players.map((p,i)=>({seat:i})),progress:players.map(()=>Array(13).fill(0)),claimed:Array(13).fill(null),active:{},seat:rng.int(n),phase:'roll',dice:[],target:mode==='quick'?2:mode==='long'?n===2?5:n===3?4:3:3,noRest:!!options.noRest,jump:!!options.jump,serial:0,turn:0,last:null,winner:null};
+ return {mode,players:players.map((p,i)=>({seat:i})),progress:players.map(()=>Array(13).fill(0)),claimed:Array(13).fill(null),active:{},seat:rng.int(n),phase:'roll',dice:[],target:mode==='quick'||n>4?2:mode==='long'?n===2?5:n===3?4:3:3,noRest:!!options.noRest,jump:!!options.jump,serial:0,turn:0,last:null,winner:null};
 }
 export const currentSeat=s=>s.phase==='over'?null:s.seat;
 export const isOver=s=>s.phase==='over';
