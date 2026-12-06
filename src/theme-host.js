@@ -70,9 +70,9 @@ function loadLink(doc){
  doc.head.append(link);
  return {ready,dispose(){settle(false);link.remove()}};
 }
-export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,choice=readPilot()}){
+export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,choice=readPilot(),master:resolved}){
  const route={entry,root,network:!!ctx.net};
- const master=await prepareMasterTrial({app,...route});
+ const master=resolved===undefined?await prepareMasterTrial({app,...route}):resolved;
  if(!master&&masterRequest(route))return null;
  const auto=!master&&choice?.mode==='auto';
  choice=master?{version:1,gameId:entry.id,themeId:master.context.themeId}:automaticPilotChoice(app,entry.id,choice);
@@ -166,5 +166,5 @@ export function themePilotCard(app,plainName=name=>name){
  const enable=h('button',{type:'button',class:'btn small go',id:'themeV2PilotEnable',disabled:!ids.length,onclick:()=>{try{writePilot({version:1,gameId:game.value,themeId:theme.value});refresh()}catch(e){status.textContent=e.message}}},'선택 게임 시험 적용');
  const off=h('button',{type:'button',class:'btn small',id:'themeV2PilotOff',onclick:()=>{try{writePilot(null);refresh()}catch(e){status.textContent=e.message}}},'OFF · 기존 디자인');
  refresh();
- return h('div',{class:'paper',id:'themeV2PilotCard'},h('h3',{},'통합 테마 엔진'),masterSettingsCard(app),presentationCard(app,plainName,{onChange:refresh}),h('details',{id:'themeV2Compatibility'},h('summary',{},'기존 엔진 호환·진단'),h('p',{class:'muted'},'미전환 게임과 기존 설정 검증 전용. V4 저장 설정은 우선하며 아래 기존 엔진 링크에서 이전 표현을 비교할 수 있습니다.'),h('div',{class:'row wrap'},game,theme,enable,auto,off),status,preview,h('a',{class:'btn small',href:'?themeV4=off'},'기존 엔진 비교 실행'),h('a',{href:'theme-lab-v2/lab.html',target:'_blank',rel:'noopener',class:'btn small'},'THEME LAB 2.0')));
+ return h('div',{class:'paper',id:'themeV2PilotCard'},h('h3',{},'구형 엔진 호환·진단'),masterSettingsCard(app),presentationCard(app,plainName,{onChange:refresh}),h('details',{id:'themeV2Compatibility'},h('summary',{},'기존 엔진 호환·진단'),h('p',{class:'muted'},'미전환 게임과 기존 설정 검증 전용. V4 저장 설정은 우선하며 아래 기존 엔진 링크에서 이전 표현을 비교할 수 있습니다.'),h('div',{class:'row wrap'},game,theme,enable,auto,off),status,preview,h('a',{class:'btn small',href:'?themeV4=off'},'기존 엔진 비교 실행'),h('a',{href:'theme-lab-v2/lab.html',target:'_blank',rel:'noopener',class:'btn small'},'THEME LAB 2.0')));
 }
