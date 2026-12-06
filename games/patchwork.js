@@ -165,7 +165,8 @@ $('details').querySelector('summary').textContent=`전체 시장 (${s.market.len
 $('logs').innerHTML=s.logs.slice(-12).reverse().map(l=>`<div>${esc(l)}</div>`).join('')}
 function save(){if(!net&&!s.done)ctx.autosave?.(copy(s))}
 function resetSelection(){sel=null;ori=0;pos=null;}
-function finishGame(r){if(dead||finished||!r)return;finished=true;if(!net)ctx.clearAutosave?.();effect(r.ranking.find(x=>x.seat===me)?.rank===1?'win':'lose');if(host)net.end(r);ctx.finish?.(r);}
+function finishGame(r){if(dead||finished||!r)return;finished=true;if(!net)ctx.clearAutosave?.();if(host)net.end(r);const won=r.ranking.find(x=>x.seat===me)?.rank===1;Promise.resolve(fx?.play?.(won?'win':'lose',{el:$('me'),board:root,text:won?'승리!':'게임 종료'})).catch(()=>{}).then(()=>{if(!dead)ctx.finish?.(r)});}
+function patchFx(seat,oldGrid,oldCash,oldBonus,source){const panel=$(seat===me?'me':'other'),p=s.players[seat],cells=[...panel.querySelectorAll('[data-cell]')].filter(n=>oldGrid[+n.dataset.cell]!==p.grid[+n.dataset.cell]&&p.grid[+n.dataset.cell]>=0);if(cells.length){if(source?.from&&source.node){const to=fx?.union?.(cells);if(to)fx?.fly?.({from:source.from,to,node:source.node,dur:300,arc:.16,hide:false,land:false,trail:false})?.catch?.(()=>{});}effect('place',{to:cells[0],power:1});}const cash=p.cash-oldCash,resource=panel.querySelector('[data-ui-role="counter-resource"]'),scoreEl=panel.querySelector('[data-ui-role="counter-score"]');if(cash){const popup=ctx.numberMotion?.popup?.(resource,cash,{art:true,size:seat===me?34:26});effect(cash>0?'gain':'loss',{el:resource,amount:popup?undefined:Math.abs(cash),power:1});}if(s.bonus!==oldBonus&&s.bonus===seat){const popup=ctx.numberMotion?.popup?.(scoreEl,7,{art:true,size:40});effect('score',{el:scoreEl,amount:popup?undefined:7,power:2});fx?.banner?.('7×7 보너스',{hold:700});}}
 function act(a,ai=false,fromRemote=false){
   if(dead||finished||!s)return false;
   if(guest){
@@ -176,15 +177,14 @@ function act(a,ai=false,fromRemote=false){
   }
   const seat=s.turn;
   if(fromRemote?(!remote(seat)||!remoteMoveOK(s,seat,a)):ai?(seat===me||remote(seat)):!human())return false;
-  const oldBonus=s.bonus,oldCash=s.players[seat].cash;
+  const oldBonus=s.bonus,oldCash=s.players[seat].cash,oldGrid=s.players[seat].grid.slice(),src=root.querySelector('[data-pick="'+(a.kind==='leather'?33:a.id)+'"] .pw-shape'),source=src?{from:fx?.rect?.(src),node:src.cloneNode(true)}:null;
   if(!applyMove(s,a))return false;
   if(ai&&!ctx.players[seat]?.remote&&(s.bonus!==oldBonus&&s.bonus===seat||a.kind==='pass'&&s.players[seat].cash-oldCash>=5)){
     const l=ctx.say?.(seat,'good');if(typeof l==='string'){line=l;if(host)net.note('say',{seat,t:l});}
   }
-  resetSelection();const scene=a.kind==='pass'?'gain':'place';const mine=seat===me;
-  effect(scene,{to:root.querySelector(mine?'.pw-me':'.pw-other'),mine});if(s.bonus!==oldBonus)effect('score',{mine});
+  resetSelection();
   save();if(host){net.publish(s);net.note('action',{seat,kind:a.kind,bonus:s.bonus!==oldBonus});}
-  render();schedule();return true;
+  render();patchFx(seat,oldGrid,oldCash,oldBonus,source);schedule();return true;
 }
 function schedule(){
   clearTimeout(timer);timer=null;if(dead||finished||!s)return;
@@ -218,7 +218,7 @@ $('details').addEventListener('toggle',()=>{if($('details').open&&!dragMaster.dr
 function cancelInteraction(){dragMaster.cancel();resetSelection();}
 function receiveView(v,rev){
   if(dead||finished||!v||!Number.isInteger(rev)||rev<=lastRev)return;
-  cancelInteraction();lastRev=rev;s=v;waiting=false;me=net.seat;render();schedule();
+  const prev=s;cancelInteraction();lastRev=rev;s=v;waiting=false;me=net.seat;render();if(prev&&prev!==v)for(let i=0;i<v.players.length;i++)patchFx(i,prev.players[i].grid,prev.players[i].cash,prev.bonus,null);schedule();
 }
 if(host){
   offs.push(net.onMove((seat,m)=>{if(dead||finished||!remote(seat)||!remoteMoveOK(s,seat,m))return false;return act(m,false,true)}));
@@ -228,7 +228,7 @@ if(host){
 if(guest){
   offs.push(net.on('view',receiveView),net.on('reject',()=>{if(dead||finished)return;waiting=false;cancelInteraction();render();$('hint').textContent='행동이 거절됐어. 다시 선택해 줘.';}),
     net.on('note',(type,d)=>{if(dead||finished||!d)return;if(type==='say'&&d.seat!==me&&typeof d.t==='string'){line=d.t;const speech=$('other').querySelector('.pw-speech');if(speech)speech.textContent=line;}
-      if(type==='action'&&Number.isInteger(d.seat)){const mine=d.seat===me;effect(d.kind==='pass'?'gain':'place',{to:root.querySelector(mine?'.pw-me':'.pw-other'),mine});if(d.bonus)effect('score',{mine});}}),
+      /* action notes retained on wire; view diff owns FX to avoid duplicate playback. */}),
     net.on('end',r=>{endRes=r;finishGame(r)}),net.on('lost',()=>{if(dead||finished)return;lost=true;waiting=false;cancelInteraction();render();if(!s)$('status').textContent='연결이 끊겼어.';}));
   if(s)receiveView(s,net.rev);else $('status').textContent='방장 화면을 기다리는 중…';
 }else{save();render();schedule();}
