@@ -26,3 +26,9 @@ Las Vegas full V4: explicit largeBatch opt-in expands the shared D6 planner to 1
 - V4 worker unavailable/error/timeout uses static authoritative results, preserving valid held dice; never retry V4 planning synchronously on the UI thread. Normal visible worker playback remains unchanged. The planner/fallback reason is exposed on the canvas for diagnostics.
 - Settle, cancel and dispose clear the watchdog, visibility listener and frame; cancellation terminates a pending worker, and late responses cannot affect the new roll. No game rules, RNG, network protocol, assets or game layout change.
 - Regression: tests/dice-lifecycle.test.mjs (worker failure/unavailability, hidden, held, cancelled/late completion, normal playback, stalled frame, disposal). Physical device validation remains separate.
+
+## V4.1 P1 — shared presenter / Qwixx / transfer
+- The common presenter accepts explicit engine:'v4' for D6 games; Qwixx opts in. Flash Point retains legacy D6/D8 rendering, board score dice stay static. The adapter uses the existing V4 collision audio, preserves held dice on static/fallback paths and restores replaced DOM fallbacks. Rules, bot logic, networking and asset IDs are unchanged.
+- Worker V4 frame poses travel in one transferable Float64Array (7 doubles per die per frame) rather than structured-cloning nested arrays/objects. Keep events and all pose precision; direct physics lab plans retain the original representation. Playback accepts both. This reduces transfer/allocation overhead, not the physical simulation workload; mobile FPS still needs physical measurement.
+- Explicitly use 10.8×5.8 for >6 dice, matching the legacy large-tray dimensions and existing 7–12-die tests. Planner, playback and static fallback now agree on tray size.
+- Tests: exact packed/unpacked pose and impact parity for 2/4/5/6/8/12 dice; real Chromium Qwixx presenter/worker and mixed D6/D8 adapter smoke; Vegas actual 8/12-die rolls.

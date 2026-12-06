@@ -4,6 +4,10 @@ on:
     paths:
       - 'games/las-vegas*.js'
       - 'src/dice.js'
+      - 'src/dice-presenter.js'
+      - 'core/dice-v4-*.js'
+      - 'games/qwixx.js'
+      - 'tests/dice-p1.browser.py'
       - 'tests/dice-lifecycle.test.mjs'
       - 'tests/las-vegas*'
       - 'precache.json'
@@ -35,6 +39,7 @@ jobs:
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: python tests/las-vegas.browser.py
+      - run: python tests/dice-p1.browser.py
   manifest:
     runs-on: ubuntu-latest
     timeout-minutes: 5

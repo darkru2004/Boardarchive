@@ -2,29 +2,31 @@
 import {DiceCanvas,materials,trays} from './dice.js';
 import {profileFor} from '../core/theme-engine.js';
 import {makeStatic,topFace} from '../core/dice.js';
-import {makeDiceImpact} from './dice-fx.js';
+import {makeDiceImpact,makeDiceImpactV4} from './dice-fx.js';
 export const QW_COLORS=['#f4eee0','#f4eee0','#c43e35','#f1c443','#348747','#3979b6'];
 export function qwixxSpecs(values,locked=0){return (values||[]).flatMap((v,i)=>i<6&&Number.isInteger(v)&&v>=1&&v<=6&&!(i>=2&&(locked&(1<<(i-2))))?[{id:i,type:'d6',result:v,color:QW_COLORS[i],ink:i<2||i===3?'#25282d':'#ffffff',style:'pips',material:'resin'}]:[])}
 export function flashSpecs(values){return (values||[]).flatMap((v,i)=>Number.isInteger(v)&&v>=1&&v<=(i===0?6:8)&&i<2?[{id:i,type:i===0?'d6':'d8',result:v,color:i===0?'#bb3830':'#30343b',ink:'#ffffff',style:'number',material:'resin'}]:[])}
 export function presentationSeed(key){let h=2166136261;for(const c of String(key)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
-export function createDicePresenter({ctx={},fx=null,surface,height='clamp(155px,38vw,245px)',name='주사위'}={}){
+export function createDicePresenter({ctx={},fx=null,surface,height='clamp(155px,38vw,245px)',name='주사위',engine='legacy'}={}){
  const design=profileFor(ctx.design,'dice');
  surface=surface??(design&&Object.hasOwn(trays,design.dice.tray)?design.dice.tray:'felt');
  const material=design&&Object.hasOwn(materials,design.dice.material)?design.dice.material:null;
  let canvas=null,wrap=null,summary=null,renderer=null,key=null,failed=false,closed=false,gen=0,currentFallback=null;
- const impact=makeDiceImpact({fx,surface:()=>surface});
+ const v4=engine==='v4';
+ const impact=(v4?makeDiceImpactV4:makeDiceImpact)({fx,surface:()=>surface});
  function fail(){failed=true;renderer?.dispose();wrap?.remove();if(currentFallback)currentFallback.style.display=''}
  function attach(fallback,specs,{key:nextKey,animate=false,heldIds=[],label='',onSettled=()=>{}}={}){
-  if(closed||failed||!fallback?.parentNode)return false;currentFallback=fallback;
+  if(closed||failed||!fallback?.parentNode)return false;if(currentFallback&&currentFallback!==fallback)currentFallback.style.display='';currentFallback=fallback;
   if(material)specs=specs.map(s=>({...s,material}));
   if(!specs.length){gen++;renderer?.cancel();key=null;wrap?.remove();fallback.style.display='';return false}
   try{
-   if(!renderer){canvas=document.createElement('canvas');canvas.style.cssText='display:block;width:100%;height:'+height+';max-width:100%;pointer-events:none';canvas.setAttribute('aria-hidden','true');wrap=document.createElement('div');wrap.className='ba-dice-presenter';wrap.style.cssText='width:100%;min-width:0;box-sizing:border-box;text-align:center';summary=document.createElement('div');summary.style.cssText='font-size:12px;line-height:1.4;font-weight:700;overflow-wrap:anywhere;padding:2px 3px';summary.setAttribute('aria-live','polite');wrap.append(canvas,summary);renderer=new DiceCanvas(canvas,{surface,diceSpeed:ctx.diceSpeed})}
+   if(!renderer){canvas=document.createElement('canvas');canvas.style.cssText='display:block;width:100%;height:'+height+';max-width:100%;pointer-events:none';canvas.setAttribute('aria-hidden','true');wrap=document.createElement('div');wrap.className='ba-dice-presenter';wrap.style.cssText='width:100%;min-width:0;box-sizing:border-box;text-align:center';summary=document.createElement('div');summary.style.cssText='font-size:12px;line-height:1.4;font-weight:700;overflow-wrap:anywhere;padding:2px 3px';summary.setAttribute('aria-live','polite');wrap.append(canvas,summary);renderer=new DiceCanvas(canvas,{surface,diceSpeed:ctx.diceSpeed,visualProfile:v4?'v4':'legacy',...(v4?{maxDpr:1.25}:{})})}
    if(wrap.parentNode!==fallback.parentNode||wrap.nextSibling!==fallback)fallback.parentNode.insertBefore(wrap,fallback);const description=label||name+' '+specs.map(s=>s.result).join(' · ');if(summary.textContent!==description){summary.textContent=description;wrap.setAttribute('aria-label',description)}
    if(nextKey!==key){key=nextKey;const id=++gen;renderer.cancel();const canAnimate=animate&&!ctx.fast&&fx?.on!==false;const old=renderer.world?.dice||[],held=heldIds.map(id=>old.find(d=>d.id===id)).filter(Boolean);const validHeld=held.every(d=>specs.some(s=>s.id===d.id&&d.labels[d.target]===s.result))&&held.length===heldIds.length;
-    const restore=()=>{if(closed||id!==gen)return;try{renderer.show(specs)}catch{fail()}};
-    if(canAnimate)renderer.roll(specs,{seed:presentationSeed(nextKey),held:validHeld?held:[],onImpact:impact}).then(out=>{if(out.status!=='settled')restore()}).catch(restore).finally(()=>{if(!closed&&id===gen)onSettled()});
-    else renderer.show(specs);
+    const retained=validHeld?held:[];
+    const restore=()=>{if(closed||id!==gen)return;try{renderer.show(specs,{held:retained})}catch{fail()}};
+    if(canAnimate)renderer.roll(specs,{engine:v4?'v4':'legacy',...(v4?{duration:1.55}:{}),seed:presentationSeed(nextKey),held:retained,onImpact:impact}).then(out=>{if(out.status!=='settled')restore()}).catch(restore).finally(()=>{if(!closed&&id===gen)onSettled()});
+    else renderer.show(specs,{held:retained});
    }else if(!renderer.active)renderer.draw();
    fallback.style.display='none';return true;
   }catch(e){fail();return false}
