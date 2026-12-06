@@ -21,8 +21,15 @@ with sync_playwright() as p:
                 assert page.locator('.duel-owned-row[data-owned="건물"]').count()==2
                 assert page.locator('.duel-owned-row[data-owned="불가사의"]').count()==2
                 assert page.locator('.duel-card[data-face=front] .duel-face b').first.inner_text()
-                page.locator('.duel-owned-row[data-owned="건물"] .duel-owned-all').first.click()
-                page.locator('dialog[open]').get_by_role('button',name='닫기',exact=True).click()
+                owned=page.locator('.duel-owned-row[data-owned="건물"][data-empty="false"] .duel-owned-all').first
+                if owned.count():
+                    owned.click()
+                    page.locator('dialog[open]').get_by_role('button',name='닫기',exact=True).click()
+                else:
+                    assert page.locator('.duel-city').filter(has_text='건물 0').count()==2
+                    wonder=page.locator('.duel-owned-row[data-owned="불가사의"][data-empty="false"] .duel-wonder').first
+                    wonder.click()
+                    page.locator('dialog[open]').get_by_role('button',name='닫기',exact=True).click()
             assert page.locator('.duel-token-anchor .ba-token').count()>0
             if gid=='duel-middle-earth':assert page.locator('.duel-map .bm-main').count()==1
             else:assert page.locator('.duel-military-cell').count()==19
@@ -38,6 +45,12 @@ with sync_playwright() as p:
                 assert geometry['height']>=h-25 and geometry['scroll']<=h+2 and geometry['contained'] and geometry['ratio'],geometry
             assert page.locator('.duel-card[data-face=back] .ba-card[data-face=back]').count()>0
             page.locator('.duel-card:enabled').first.click()
+            if gid=='7-wonders-duel':
+                assert page.locator('.duel-actions .duel-sell-action').count()==1
+                assert '주화' in page.locator('.duel-actions .duel-sell-action').inner_text()
+                assert page.locator('.seven-select-line .seven-selected').count()==1
+            if gid=='7-wonders-duel' and w<701:
+                assert page.evaluate('document.documentElement.scrollHeight<=innerHeight+2'), 'selected card caused page overflow'
             page.get_by_role('button',name='확대',exact=True).click()
             page.locator('.ba-card-inspector[open]').wait_for()
             page.locator('.ba-card-inspector-close').click()
