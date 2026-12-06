@@ -5,14 +5,42 @@ permissions:
   contents: read
 jobs:
   native:
+    name: native / ${{ matrix.shard }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --experimental-default-type=module --test tests/*.test.mjs tests/*.rules.mjs
+      - name: All native files except independently partitioned core
+        run: |
+          files=()
+          for f in tests/*.test.mjs tests/*.rules.mjs; do
+            if [ "$f" != tests/core.test.mjs ]; then files+=("$f"); fi
+          done
+          node --experimental-default-type=module --test --test-shard=${{ matrix.shard }}/8 "${files[@]}"
+  core_native:
+    name: core native / ${{ matrix.slice }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: [base, 'registry:1', 'registry:2', 'registry:3', 'registry:4', 'registry:5', 'registry:6', 'registry:7', 'registry:8', 'nothanks:1', 'nothanks:2', 'nothanks:3', 'nothanks:4', 'nothanks:5', 'nothanks:6']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exhaustive core partition
+        env:
+          BA_CORE_SLICE: ${{ matrix.slice }}
+        run: node --experimental-default-type=module --test tests/core.test.mjs
   browser:
     name: browser / ${{ matrix.shard }}
     runs-on: ubuntu-latest
