@@ -8,6 +8,7 @@ import {fontThemeFor} from './fontkit.js';
 import {loadPrefs,fontCandidates} from '../core/fonts.js';
 import {h} from './ui.js';
 import {presentationCard} from './options.js';
+import {prepareMasterTrial,MASTER_TRIAL_GAMES} from './theme-master-bridge.js';
 
 export const PILOT_KEY='ba_theme_v2_pilot';
 const cssURL=new URL('./theme-host.css',import.meta.url).href;
@@ -67,9 +68,10 @@ function loadLink(doc){
  return {ready,dispose(){settle(false);link.remove()}};
 }
 export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,choice=readPilot()}){
- const auto=choice?.mode==='auto';
- choice=automaticPilotChoice(app,entry.id,choice);
- if(choice?.gameId!==entry.id||!pilotEligible(app,entry.id)||!isCurrent())return null;
+ const master=await prepareMasterTrial({app,entry,root});
+ const auto=!master&&choice?.mode==='auto';
+ choice=master?{version:1,gameId:entry.id,themeId:master.context.themeId}:automaticPilotChoice(app,entry.id,choice);
+ if(choice?.gameId!==entry.id||(!master&&!pilotEligible(app,entry.id))||!isCurrent())return null;
  const oldUi=ctx.ui,oldNumbers=ctx.numbers,doc=root.ownerDocument;
  let link=null,adapter=null,media=null,dead=false,restoreUiPaint=null;
  const scopes=new Map();
@@ -79,9 +81,10 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
   const old=element.getAttribute('data-ba-theme-v2'),oldId=element.getAttribute('data-ba-theme-id');
   element.setAttribute('data-ba-theme-v2',auto?'auto':'pilot');
   element.setAttribute('data-ba-theme-id',choice.themeId);
+  if(master)element.setAttribute('data-ba-theme-master','4');
   const detach=adapter.attachScope(element);
   const shadowLink=shadow?linkFor(shadow,doc):null;
-  let closed=false;const release=()=>{if(closed)return;closed=true;detach();shadowLink?.remove();if(old===null)element.removeAttribute('data-ba-theme-v2');else element.setAttribute('data-ba-theme-v2',old);if(oldId===null)element.removeAttribute('data-ba-theme-id');else element.setAttribute('data-ba-theme-id',oldId);scopes.delete(element)};
+  let closed=false;const release=()=>{if(closed)return;closed=true;detach();shadowLink?.remove();if(old===null)element.removeAttribute('data-ba-theme-v2');else element.setAttribute('data-ba-theme-v2',old);if(oldId===null)element.removeAttribute('data-ba-theme-id');else element.setAttribute('data-ba-theme-id',oldId);if(master)element.removeAttribute('data-ba-theme-master');scopes.delete(element)};
   scopes.set(element,release);return release;
  }
  function dispose(){
@@ -92,15 +95,15 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
   // A durable V2 configuration takes precedence over this temporary AUTO mode.
   // Its activation/migration is deliberately deferred to FINAL.
   if(auto&&(await app.storage.get('settings',THEME_PREF_KEY))!==undefined)return null;
-  const fontPrefs=await loadPrefs(app.storage);
+  const fontPrefs=master?.fontPrefs??await loadPrefs(app.storage);
   if(!isCurrent())return null;
-  const prefs=pilotPrefs(app,entry.id,choice,fontPrefs);
+  const prefs=master?.prefs??pilotPrefs(app,entry.id,choice,fontPrefs);
   if(!prefs)return null;
   const [{createThemeAdapter,createThemeImagePool},{createThemeMediaAdapter}]=await Promise.all([import('./theme-adapter.js'),import('./theme-media-adapter.js')]);
   if(!isCurrent())return null;
   link=loadLink(doc);if(!await link.ready||!isCurrent()){dispose();return null}
   const pool=createThemeImagePool();
-  adapter=createThemeAdapter({app,gameId:entry.id,prefs,root,fontPrefs,pool,builtins:themeBuiltins(choice.themeId),legacyOverrides:!isolatedLegacySkin(entry.id),preserveRole:role=>preserveLegacyRole(app,entry.id,role)});
+  adapter=createThemeAdapter({app,gameId:entry.id,prefs,root,fontPrefs,pool,builtins:master?Object.fromEntries(Object.entries(BUILTIN_UI).filter(([key])=>key.startsWith('skin:theme-')||(master.context.components.icon.themeId==='classic'&&key.startsWith('skin:ui-common:')))):themeBuiltins(choice.themeId),ownFontFamily:!!master,legacyOverrides:!isolatedLegacySkin(entry.id),preserveRole:role=>preserveLegacyRole(app,entry.id,role)});
   // root was already attached by Stage 4; scope() obtains the same disposer.
   scope(root);
   const result=await adapter.ready;
@@ -128,6 +131,7 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
   const numbers={theme:n.kit.theme,key:n.kit.key,get status(){return n.kit.status},ready:n.ready,render:n.render,update:n.update,dispose:n.dispose};
   // Keep original semantic game theme; expose V2 separately for common dice presenter.
   oldNumbers.dispose();ctx.ui=wrap;ctx.numbers=numbers;ctx.design=adapter.design;
+  if(master)ctx.themeMaster=master.context;
   const handle={dispose,afterMount(){
    if(dead||!root.isConnected)return;
    // Never replace game art or an existing background. Only add paint behind unpainted game root.
@@ -157,5 +161,5 @@ export function themePilotCard(app,plainName=name=>name){
  const enable=h('button',{type:'button',class:'btn small go',id:'themeV2PilotEnable',disabled:!ids.length,onclick:()=>{try{writePilot({version:1,gameId:game.value,themeId:theme.value});refresh()}catch(e){status.textContent=e.message}}},'선택 게임 시험 적용');
  const off=h('button',{type:'button',class:'btn small',id:'themeV2PilotOff',onclick:()=>{try{writePilot(null);refresh()}catch(e){status.textContent=e.message}}},'OFF · 기존 디자인');
  refresh();
- return h('div',{class:'paper',id:'themeV2PilotCard'},h('h3',{},'통합 테마 엔진'),h('p',{class:'muted'},'테마가 UI·숫자의 표현을 관리합니다. 기본 AUTO이며 기존 명시 선택과 OFF는 보존합니다. 미이식 게임은 기존 호환 경로를 사용합니다.'),h('div',{class:'row wrap'},game,theme,enable,auto,off),status,preview,presentationCard(app,plainName,{onChange:refresh}),h('a',{href:'theme-lab-v2/lab.html',target:'_blank',rel:'noopener',class:'btn small'},'THEME LAB 2.0'));
+ return h('div',{class:'paper',id:'themeV2PilotCard'},h('h3',{},'통합 테마 엔진'),h('p',{class:'muted'},'테마가 UI·숫자의 표현을 관리합니다. 기본 AUTO이며 기존 명시 선택과 OFF는 보존합니다. 미이식 게임은 기존 호환 경로를 사용합니다.'),h('div',{class:'row wrap'},game,theme,enable,auto,off),status,preview,presentationCard(app,plainName,{onChange:refresh}),h('a',{href:'theme-lab-v2/lab.html',target:'_blank',rel:'noopener',class:'btn small'},'THEME LAB 2.0'),h('div',{class:'paper',id:'themeV4Trial'},h('h3',{},'THEME MASTER V4 · CLASSIC 시험'),h('p',{class:'muted'},'시험 대상 '+MASTER_TRIAL_GAMES.length+'종. 기존 저장 설정은 바뀌지 않으며 명시 OFF는 존중합니다.'),h('a',{class:'btn small go',href:'?themeV4=classic'},'CLASSIC 시험 실행'),h('a',{class:'btn small',href:'?themeV4=auto'},'자동 테마 시험'),h('a',{class:'btn small',href:'?'},'기존 운영 디자인')));
 }
