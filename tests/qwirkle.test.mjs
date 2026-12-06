@@ -34,3 +34,12 @@ for(let seed=1;seed<=games;seed++){
  assert.equal(game.result(s).ranking.length,n);
 }
 console.log('Qwirkle: 6 focused cases, '+games+' seeded games, '+turns+' turns');
+
+// Seat projection, malicious inputs, and legal guest moves are independent of rendering.
+{
+ const rng=makeRng(41),s=game.newGame({players:[0,1,2,3].map(seat=>({seat})),rng}),seat=s.seat,m=game.legalMoves(s)[0];
+ assert.ok(game.remoteMoveOK(s,seat,m));assert.equal(game.remoteMoveOK(s,(seat+1)%4,m),false);
+ assert.equal(game.remoteMoveOK(s,seat,{t:"place",placements:[{x:0,y:0,id:999}]}),false);
+ const {guestState}=await import('../games/qwirkle.js');const v=game.viewFor(s,seat),g=guestState(v,seat);
+ assert.deepEqual(g.hands[seat],s.hands[seat]);assert.ok(g.hands.filter((_,i)=>i!==seat).flat().every(x=>x===null));assert.ok(g.bag.every(x=>x===null));assert.deepEqual(game.legalMoves(g),game.legalMoves(s));
+}
