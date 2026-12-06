@@ -63,7 +63,22 @@ body.playing:has(.g-tiny-towns) #app{height:100dvh;min-height:0;max-width:none;p
 .g-tiny-towns .tt-cards.tt-kit{display:block;position:relative;overflow:hidden}
 .g-tiny-towns .tt-kit .ba-card-zone,.g-tiny-towns .tt-kit .ba-card-zone-body,.g-tiny-towns .tt-kit .ba-card-zone-hand{height:100%;width:100%;min-height:0;min-width:0}
 .g-tiny-towns .tt-kit .ba-card-zone-header,.g-tiny-towns .tt-kit .ba-card-zone-decor,.g-tiny-towns .tt-kit .ba-card-zone-empty{display:none}
-.g-tiny-towns .tt-kit .ba-card-hand{height:100%;overflow:hidden;touch-action:pan-y}
+.g-tiny-towns .tt-kit .ba-card-hand{position:relative;width:100%;height:100%;min-width:0;overflow:hidden;touch-action:pan-y;box-sizing:border-box}
+.g-tiny-towns .tt-kit .ba-card-hand-content{position:relative;min-width:100%;isolation:isolate}
+.g-tiny-towns .tt-kit .ba-card-hand-item{position:absolute;display:block;box-sizing:border-box;margin:0;overflow:visible;appearance:none}
+.g-tiny-towns .tt-kit .ba-card-hand-item>.ba-card{position:absolute;left:50%;top:50%;pointer-events:none}
+.g-tiny-towns .ba-card{isolation:isolate;display:block;box-sizing:border-box;aspect-ratio:var(--ba-card-ratio,0.7142857);container-type:inline-size}
+.g-tiny-towns .ba-card-body{position:absolute;left:50%;top:50%;width:var(--ba-card-inner-w,100%);height:var(--ba-card-inner-h,100%);transform:translate(-50%,-50%) rotate(var(--ba-card-rotation,0deg));overflow:hidden;border-radius:5px;box-sizing:border-box}
+.g-tiny-towns .ba-card-fallback[hidden],.g-tiny-towns .ba-card-zone [hidden]{display:none!important}
+.g-tiny-towns .ba-card-inspector{position:fixed;inset:0;margin:auto;width:min(94vw,520px);max-height:90dvh;overflow:auto;background:#243128;color:#fff5df;border:1px solid #b29b70;border-radius:12px;padding:12px}
+.g-tiny-towns .ba-card-inspector-panel{display:flex;flex-direction:column;align-items:center;gap:10px}
+.g-tiny-towns .ba-card-inspector-card{position:relative;width:min(100%,320px,calc(68dvh * 5 / 7))}
+.g-tiny-towns .ba-card-inspector-close{align-self:flex-end;min-height:44px;padding:6px 14px}
+.g-tiny-towns .ba-card-inspector::backdrop{background:#000a}
+.g-tiny-towns .tt-kit .tt-card-title{font-size:clamp(9px,12cqw,14px)}
+.g-tiny-towns .tt-kit .tt-card-hint{font-size:clamp(8px,10cqw,12px)}
+.g-tiny-towns .tt-kit .tt-card-middle{min-height:0}
+.g-tiny-towns .tt-kit .tt-recipe{width:min(74%,70px);max-height:100%}
 .g-tiny-towns .tt-kit .ba-card-hand-item{border:0;padding:0;background:none;border-radius:5px}
 .g-tiny-towns .tt-kit .ba-card-hand-item[data-tt-build=true]{touch-action:none;box-shadow:0 0 0 2px #e2a539}
 .g-tiny-towns .tt-kit .ba-card-hand-item[aria-pressed=true]{outline:2px solid #fbe07c;outline-offset:-2px}
@@ -90,7 +105,7 @@ body.playing:has(.g-tiny-towns) #app{height:100dvh;min-height:0;max-width:none;p
 export function mountDraft(container,options={}){
  const el=(tag,cls="",txt)=>{const e=document.createElement(tag);e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
  const btn=(txt,fn,cls="")=>{const e=el("button",cls,txt);e.type="button";e.onclick=fn;return e;};
- const root=el("section","tt-draft g-tiny-towns"),style=el("style");style.textContent=DRAFT_UI_CSS;root.append(style);container.append(root);
+ const root=el("section","tt-draft g-tiny-towns"),style=el("style");style.textContent=DRAFT_UI_CSS;const cardStyles=["card-kit.css","card-hand.css","card-zones.css","card-adapters.css"].map(file=>{const link=el("link");link.rel="stylesheet";link.href=new URL("../src/"+file,import.meta.url).href;return link;});root.append(...cardStyles,style);container.append(root);
  const top=el("div","tt-top"),opps=el("div","tt-opponents"),main=el("div","tt-main"),market=el("div","tt-cards"),slot=el("div","tt-board-slot"),board=el("div","tt-board"),resources=el("div","tt-resources"),actions=el("div","tt-actions"),overlay=el("div","tt-overlay"),panel=el("div","tt-panel");overlay.hidden=true;overlay.append(panel);const tokenLayer=el("div","tt-token-layer");slot.append(board,tokenLayer);main.append(market,slot);root.append(top,opps,main,resources,actions,overlay);
  const rng=options.rng??Math.random,players=options.players??Array.from({length:options.playerCount??1},(_,i)=>({seat:i,human:i===0,name:i===0?"나":"AI "+i})),me=Math.max(0,players.findIndex(p=>p.human&&!p.remote)),net=options.net??null,host=net?.role==="host",guest=net?.role==="guest",offs=[],fx=options.fx?.scope?.(root)??options.fx;const create=()=>newDraftGame({playerCount:players.length,mode:options.mode??(players.length===1?"solo":"standard"),edition:options.edition??null,monumentEdition:options.monumentEdition??null,rng});let tokenHandle=null,tokenRevision=0,cardKit=null,cardRevision=0;const anchors=new Map(),speech=new Map();let s=guest?null:options.initialState??create(),tinyView=false,selected=null,resource=null,watch=me,timer=null,dead=false,matchIndex=0,feeding=null,waiting=false,lost=false,lastRev=-1,revision=0,finalResult=null,finished=false;
  const remote=i=>!!(host&&net.isRemote(players[i]?.seat??i));
@@ -164,5 +179,5 @@ export function mountDraft(container,options={}){
  feedback:(kind)=>{if(kind==="pickup")fx?.sfx?.("pick");}
  });
  if(host&&s)net.publish(s);
- const resize=()=>{if(!dead&&s)render();};root.ownerDocument.defaultView?.addEventListener?.("resize",resize);render();schedule();return {destroy(){dead=true;root.ownerDocument.defaultView?.removeEventListener?.("resize",resize);cardKit?.dispose();clearTimeout(timer);for(const off of offs)try{off?.();}catch{}drag.destroy();tokenHandle?.destroy();fx?.cancel?.();root.remove();},getState:()=>JSON.parse(JSON.stringify(s))};
+ const resize=()=>{if(!dead&&s)render();};const refreshCards=()=>{if(!dead)cardKit?.refreshLayout();};for(const link of cardStyles)link.addEventListener("load",refreshCards,{once:true});root.ownerDocument.defaultView?.addEventListener?.("resize",resize);render();refreshCards();schedule();return {destroy(){dead=true;root.ownerDocument.defaultView?.removeEventListener?.("resize",resize);cardKit?.dispose();clearTimeout(timer);for(const off of offs)try{off?.();}catch{}drag.destroy();tokenHandle?.destroy();fx?.cancel?.();root.remove();},getState:()=>JSON.parse(JSON.stringify(s))};
 }
