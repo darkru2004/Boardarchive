@@ -3,7 +3,7 @@ No protocol fixture edits. Guest themes intentionally differ. Never log room cre
 import os, re, sys, time, subprocess, mimetypes, json
 from pathlib import Path
 from urllib.parse import urlsplit
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import sync_playwright, expect, TimeoutError as PlaywrightTimeout
 
 ROOT=Path(__file__).resolve().parent.parent
 LIVE=os.environ.get('THEME_NETWORK_LIVE')=='1'
@@ -55,7 +55,7 @@ def open_page(browser,viewport,query=''):
     p=c.new_page();errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     # Real Worker diagnosis must use the production timing, not 5ms bot delays.
-    p.goto(BASE+('?' if LIVE and (COHORT or os.environ.get('THEME_FLIP7_DIAG')=='1') else '?fast=1')+query);p.wait_for_selector('#allGrid .gcard')
+    p.goto(BASE+('?' if LIVE else '?fast=1')+query);p.wait_for_selector('#allGrid .gcard')
     return c,p,errors
 def setup(host,guest,gid):
     host.locator('#allGrid .gcard[data-id="'+gid+'"]').click()
@@ -94,6 +94,13 @@ def setup(host,guest,gid):
     screen='.g-uno .un-hand [data-id]:visible' if gid=='uno' else '.g-flip7 .f7-seat'
     for p in (host,guest):p.wait_for_selector(screen,timeout=30000)
 def act_uno(page):
+    # View may replace a button while Playwright waits for stability.
+    # Only ignore a proven detach; disabled/covered/hung controls remain failures.
+    try:return act_uno_once(page)
+    except PlaywrightTimeout as exc:
+        if 'element was detached from the DOM' in str(exc):return False
+        raise
+def act_uno_once(page):
     root=page.locator('.g-uno')
     ov=root.locator('.un-ov:not([hidden])')
     if ov.count():
@@ -183,7 +190,7 @@ try:
                         assert page.locator('[data-v3-scope]').count()==0
                 moves=[0,0]
                 done=False
-                for i in range(2000 if gid=='uno' else 1800):
+                for i in range(5000 if gid=='uno' and LIVE else 2000 if gid=='uno' else 1800):
                     if gid=='uno':
                         finished=all(x.locator('.g-uno [data-a=finish]').count() for x in (h,g))
                         if finished:done=True;break
@@ -217,6 +224,10 @@ try:
                         assert any(v.get('between') and not v.get('busy') for v in g.evaluate('window.__themeWs.views')),'settled authoritative view absent'
                 else:
                     assert g.locator('.g-uno .un-opp [data-id]').count()==0
+                    if LIVE:
+                        for page in (h,g):
+                            transport=page.evaluate('window.__themeWs')
+                            assert not transport['closes'] and not transport['errors'],transport
                 assert before==[prefs(h),prefs(g)],'settings changed during play'
                 assert not he and not ge,'page errors'
                 print('PASS connected',gid,'V4' if v4 else 'legacy','live Worker' if LIVE else 'local WebRTC','moves',moves,flush=True)
