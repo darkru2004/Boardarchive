@@ -180,6 +180,8 @@ export function expansionInvariant(s){
 export function expansionBotChoose(s,traits,rng){
   const p=player(s),b=bonuses(p);
   const legal=expansionLegalMoves(s);let best=null,score=-Infinity;
+  const targets=[...publicCards(s).filter(id=>accessible(s,id,s.turn)),...p.res.map(r=>r.id)].map(card).filter(c=>c.cost&&copies(p,c).length);
+  const target=targets.map(c=>({c,need:c.cost.map((x,i)=>Math.max(0,x-b[i]-p.tok[i]))})).sort((a,b)=>sum(a.need)-sum(b.need)||b.c.pts-a.c.pts)[0];
   for(const m of legal){
     let v=0;const c=m.id!=null?card(m.id):null;
     if(['buy','buy-reserved','conquest','free'].includes(m.t)){
@@ -188,16 +190,16 @@ export function expansionBotChoose(s,traits,rng){
       if(m.plan)v-=m.plan.paid[5]*.4+m.plan.sacrifice.length*1.3+m.plan.virtual.length*.4;
     }else if(m.t==='take'||m.t==='take2'){
       const colors=m.g||[m.c,m.c];
-      v=2+sum(colors.map(i=>Math.max(.1,2.2-p.tok[i]*.55-b[i]*.25)));
+      v=2+sum(colors.map(i=>Math.max(.1,2.2-p.tok[i]*.55-b[i]*.25)))+(target?sum(COLORS.map(i=>Math.min(target.need[i],colors.filter(x=>x===i).length)))*2.5:0)-(sum(p.tok)>=10?2:0);
     }else if(m.t==='reserve'||m.t==='reserve-deck')v=.2+(s.supply[5]>0?.8:0)+(c?c.pts*.25:0);
-    else if(m.t==='discard')v=p.tok[m.c]-b[m.c]*.3-(m.c===5?5:0);
+    else if(m.t==='discard')v=p.tok[m.c]-b[m.c]*.3-(m.c===5?5:0)-(target&&m.c<5&&p.tok[m.c]<=Math.max(0,target.c.cost[m.c]-b[m.c])?6:0);
     else if(m.t==='effect-gem')v=3-p.tok[m.c]*.4-b[m.c]*.2;
     else if(m.t==='reserve-pick')v=c.pts*1.5-sum(c.cost||[])*.2;
     else if(m.t==='hold-place')v=1+s.holds.filter(h=>h.seat===s.turn&&h.id===m.id).length*2+(c?c.pts*.2:0)-(m.from!=null?1:0);
     else if(m.t==='hold-remove')v=1;
     else if(m.t==='skip-conquest')v=-2;
     else if(m.t==='post')v=m.id==='gold-double'?4:m.id==='buy-gem'?3:2;
-    v+=(rng?.float?rng.float():0)*Math.max(.1,(10-(traits?.skill??5))*.15);
+    v+=(rng?.next?rng.next():0)*Math.max(.1,(10-(traits?.skill??5))*.15);
     if(v>score){score=v;best=m;}
   }
   return best;
