@@ -265,12 +265,12 @@
       "id": "splendor",
       "file": "splendor.js",
       "name": "스플렌더",
-      "version": "1.1.0",
+      "version": "2.0.0",
       "net": {
         "guests": 1,
         "multiGuests": 3
       },
-      "compatVersion": 1,
+      "compatVersion": 2,
       "players": {
         "min": 2,
         "max": 4
