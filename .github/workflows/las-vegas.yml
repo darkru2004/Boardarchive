@@ -14,11 +14,13 @@ on:
       - 'tests/dice-p1.browser.py'
       - 'tests/dice-lifecycle.test.mjs'
       - 'tests/las-vegas*'
-      - 'precache.json'
       - 'core/theme-spec.js'
       - 'data/dialogue/games/las-vegas.json'
       - '.github/workflows/las-vegas.yml'
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:

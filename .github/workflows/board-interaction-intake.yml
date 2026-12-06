@@ -21,6 +21,9 @@ on:
       - 'tests/cascadia.browser.py'
       - '.github/workflows/board-interaction-intake.yml'
       - 'tests/board-interaction.*'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:

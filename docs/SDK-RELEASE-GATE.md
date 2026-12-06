@@ -55,3 +55,9 @@
 SDK release intake에서 `node --test tests/docs-policy.test.mjs`와 `node tools/docs-policy.mjs`를 실행한다. 기존 검사와 배포 후 회귀 순서는 유지한다. Markdown 추가/삭제는 명시적 목록 변경과 문서 마스터 검토를 요구한다. 신규 생성은 사용자 명시 승인이 필수다. 현재 상한은 28개이며 신규 MD는 사용자 명시 승인 및 인덱스/허용 목록 변경이 필요하다.
 
 - 고위험 경로 분류는 실행 코드·실제 데이터/프로토콜 변경을 대상으로 하며 docs/ 내부의 Markdown만 제외한다. 문서 자동검사와 일반 필수 안전 검사는 유지한다. JSON 등 비-MD 규격 파일은 기존 고위험 분류에서 제외하지 않는다.
+
+
+## 개별 CI 중복 실행 관리
+- Las Vegas 개별 검사에서 precache.json 단독 변경을 실행 조건에서 제거한다. 실제 주사위·게임·테스트 변경 및 수동 검사는 유지하며 정확한 manifest는 중앙 intake에서 확인한다.
+- Las Vegas, Board interaction, Duel expansion, Theme V4, Archive stage 9, Art slot manifest는 동일 워크플로/이벤트/PR 또는 개발 브랜치의 이전 실행만 최신 커밋으로 대체한다. main 및 수동 검사 실행은 run ID로 격리하며 취소하지 않는다. 서로 다른 PR과 검사 종류는 분리한다. 검수 종류·범위·판수·합격 기준은 유지한다.
+- 캐시 지문 오류는 중앙 검사에서 제공한 정확한 후보와 최신 main을 대조해 해결한다. 실제 테스트 실패는 담당 마스터에 SHA와 재현 정보를 전달한다. FAST RELEASE V2 중앙 개편과는 별개다.
