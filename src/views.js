@@ -312,12 +312,12 @@ export async function dexView(app, root) {
   const profiles = characterExperience(recs, app.characters);
   const club = clubRelationships(profiles, app.characters);
   const met = app.characters.filter(c => profiles[c.id].played > 0).length;
-  root.append(top('캐릭터 도감', 'BOARD GAME CLUB', `<b>${met}</b> / ${app.characters.length}<br>MET`));
+  root.append(top('캐릭터 도감', 'BOARD GAME CLUB', `<b>${met}</b> / ${app.characters.length}<br>만난 캐릭터`));
   if (!app.characters.length) { root.append(h('div', { class: 'paper' }, '캐릭터 데이터가 없습니다.')); return; }
   const sel = app.characters.find(c => c.id === app.dexSel) || app.characters[0];
   const profile = profiles[sel.id];
   const rank = sel.traits.skill >= 9 ? 'S' : sel.traits.skill >= 7 ? 'A' : 'B';
-  const rivals = sel.relations.filter(r => r.type === 'rival').map(r => app.lookup(r.id).name.split(' ').pop());
+  const rivals = sel.relations.filter(r => r.type === 'rival').map(r => (app.lookup(r.id)?.name||r.id).split(' ').pop());
   const line = (sel.lines.win || sel.lines.start || [])[0];
   const input = h('input', { type: 'file', accept: 'image/*', style: 'display:none', id: 'portraitFile', onchange: async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -328,26 +328,36 @@ export async function dexView(app, root) {
     } catch (err) { toast('이미지를 읽지 못했어요: ' + err.message); }
   } });
   const heroAv = avatar(app, sel.id, 'css');
-  root.append(h('div', { class: 'dexstage' },
+  root.append(h('div', { class: 'dexstage',id:'dexProfile' },
     h('div', { class: 'pol sel hero', style: 'cursor:default' },
-      h('div', { class: 'no' }, rank), h('div', { class: 'st' }, rivals.length ? `RIVAL · ${rivals.join(', ')}` : ''),
-      h('div', { class: 'pic' }, heroAv, app.portraits.has(sel.id) ? null : h('span', { class: 'lbl' }, 'PORTRAIT')),
-      h('div', { class: 'ttl' }, sel.name), h('div', { class: 'meta' }, TARGET_LABELS[sel.traits.targetMode])),
+      h('div', { class: 'no' }, rank), h('div', { class: 'st' }, rivals.length ? `라이벌 · ${rivals.join(', ')}` : ''),
+      h('div', { class: 'pic' }, heroAv, app.portraits.has(sel.id) ? null : h('span', { class: 'lbl' }, '기본 초상화')),
+      h('div', { class: 'ttl' }, sel.name), h('div', { class: 'meta' }, TARGET_LABELS[sel.traits.targetMode]||'미지정')),
     h('div', { class: 'paper sheet' }, h('h4', {}, sel.name),
       h('div', { class: 'rk' }, `기본 실력 ${sel.traits.skill} · ${rank}등급 · ${profile.played}전 · ${profile.experience.label}`),
-      ...TRAIT_KEYS.map(k => h('div', { class: 'stat' }, h('b', {}, TRAIT_LABELS[k]), h('div', {}, h('i', { style: `width:${sel.traits[k] * 10}%` }))))),
+      ...TRAIT_KEYS.map(k => h('div', { class: 'stat' }, h('b', {}, TRAIT_LABELS[k]), h('div', {role:'meter','aria-label':TRAIT_LABELS[k],'aria-valuemin':0,'aria-valuemax':10,'aria-valuenow':sel.traits[k]}, h('i', { style: `width:${sel.traits[k] * 10}%` })),h('span',{class:'dex-trait-value'},sel.traits[k])))),
     line ? h('div', { class: 'paper taped quote' }, line, h('em', {}, sel.lines.win ? '이겼을 때' : '시작할 때')) : null,
     ornament(80, 'left:44%;top:300px'), ...bubbles([['82%', '70px', 14], ['87%', '52px', 8], ['4%', '300px', 10]])));
-  root.append(h('div', { class: 'row', style: 'justify-content:center;margin:6px 0 18px' },
+  root.append(h('div', { class: 'row dex-actions', style: 'justify-content:center;margin:6px 0 18px' },
     h('button', { class: 'btn go small', onclick: () => input.click() }, app.portraits.has(sel.id) ? '초상화 바꾸기' : '초상화 넣기'),
     app.portraits.has(sel.id) ? h('button', { class: 'btn small', onclick: async () => { await app.storage.del('portraits', sel.id); app.portraits.delete(sel.id); toast('초상화를 지웠어요'); app.render(); } }, '지우기') : null, input));
-  root.append(h('div', { class: 'thumbs', style: 'background:#00000026;padding:14px 8px 10px' }, ...app.characters.map(c =>
-    h('button', { class: 'th dex' + (c.id === sel.id ? ' on' : ''), 'data-id': c.id, onclick: () => { app.dexSel = c.id; app.render(); } },
-      avatar(app, c.id, 62), c.name.split(' ').pop(), h('small', {}, c.status === 'retired' ? '퇴역' : profiles[c.id].played ? `${profiles[c.id].played}전 · ${profiles[c.id].experience.label}` : '미대면')))));
-  root.append(relationshipPanel(app, sel, profile, club));
-  root.append(masteryPanel(app, profile));
-  root.append(aptitudePanel(app, sel.id, aptitude));
-  root.append(h('p', { class: 'muted', style: 'margin:12px 4px' }, '초상화는 이 기기에 저장되고 백업 파일에 함께 담깁니다.'));
+  const roster=h('div',{class:'thumbs',id:'dexRoster'});
+  const search=h('input',{type:'search',id:'dexSearch',placeholder:'캐릭터 이름 검색','aria-label':'캐릭터 이름 검색',value:app.dexQuery||''});
+  const count=h('small',{id:'dexCount',class:'muted','aria-live':'polite'});
+  const drawRoster=()=>{
+    const q=search.value.trim().toLowerCase();app.dexQuery=search.value;
+    const found=app.characters.filter(c=>!q||c.name.toLowerCase().includes(q)||c.id.toLowerCase().includes(q));
+    count.textContent=found.length+' / '+app.characters.length+'명';
+    roster.replaceChildren(...found.map(c=>h('button',{class:'th dex'+(c.id===sel.id?' on':''),'data-id':c.id,'aria-pressed':String(c.id===sel.id),onclick:()=>{app.dexSel=c.id;app.render();}},avatar(app,c.id,62),c.name.split(' ').pop(),h('small',{},c.status==='retired'?'퇴역':profiles[c.id].played?profiles[c.id].played+'전 · '+profiles[c.id].experience.label:'미대면'))));
+    if(!found.length)roster.append(h('p',{class:'archive-empty'},'조건에 맞는 캐릭터가 없어요.'));
+  };
+  search.addEventListener('input',drawRoster);drawRoster();
+  root.append(h('section',{class:'archive-dex-roster'},h('h2',{},'캐릭터 선택'),h('div',{class:'dex-search-row'},search,count),roster));
+  const sections=[['dexRelationship','관계',relationshipPanel(app,sel,profile,club)],['dexMastery','숙련도',masteryPanel(app,profile)],['dexAptitude','게임 적성',aptitudePanel(app,sel.id,aptitude)]];
+  for(const [id,label,panel] of sections)panel.id=id;
+  root.append(h('nav',{class:'archive-section-links',id:'dexSections','aria-label':'캐릭터 상세 항목'},...sections.map(([id,label,panel])=>h('button',{class:'btn small',type:'button',onclick:()=>panel.scrollIntoView({block:'start'})},label))));
+  root.append(...sections.map(x=>x[2]));
+  root.append(h('p',{class:'muted dex-footnote',style:'margin:12px 4px'},'초상화는 이 기기에 저장되고 백업 파일에 함께 담깁니다.'));
 }
 
 // ================= 설정: 백업·저장 상태 =================

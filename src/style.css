@@ -799,3 +799,62 @@ html.aa-frame-game:not(.aa-frame-favorite) .archive-shell .archive-gallery #favG
 .archive-settings .archive-art-slot{padding:7px;border:1px solid #c3b49288;border-radius:7px;display:flex;flex-direction:column;gap:3px;min-width:0}
 .archive-settings .archive-art-slot .asset-ready{color:#32634a;font-weight:700}
 @media(min-width:760px){.archive-settings .archive-art-slots{grid-template-columns:repeat(4,minmax(0,1fr))}.archive-settings .archive-game-asset-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}.archive-settings .archive-asset-actions{justify-content:flex-end}}
+
+/* Archive collection/records: local layout only; no changes to statistical calculations. */
+.archive-shell .archive-section-links{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;min-width:0}
+.archive-shell .archive-section-links .btn{flex:1 1 88px;min-width:0;min-height:40px}
+.archive-shell .archive-record-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.archive-shell .archive-record-metric{display:flex;flex-direction:column;padding:12px;gap:5px;margin:0;min-width:0}
+.archive-shell .archive-record-metric small{color:var(--ink2);font-size:12px}
+.archive-shell .archive-record-metric strong{color:#284c43;font-size:clamp(17px,2.2vw,25px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.archive-shell .archive-record-empty{padding:8px 4px;margin:4px 0}
+.archive-shell .archive-table-scroll,.charDetail .archive-table-scroll{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+.archive-shell .archive-table-scroll table,.charDetail .archive-table-scroll table{min-width:max-content}
+.archive-shell .archive-table-scroll th,.archive-shell .archive-table-scroll td,.charDetail .archive-table-scroll td{white-space:nowrap}
+.archive-records .recg{min-width:0;min-height:62px;justify-content:center;overflow-wrap:anywhere}
+.archive-dex .archive-dex-roster{min-width:0}
+.archive-dex .archive-dex-roster h2{margin:0 0 8px}
+.archive-dex .dex-search-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.archive-dex #dexSearch{flex:1;min-width:0;min-height:40px;padding:8px;border:1px solid #536274;border-radius:8px;background:#1b2c40;color:#fff8e9;font:13px system-ui,sans-serif}
+.archive-dex #dexCount{white-space:nowrap}
+.archive-dex #dexRoster{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;padding:8px!important;background:#00000026;max-height:240px;overflow-y:auto;overscroll-behavior:contain;align-content:start}
+.archive-dex #dexRoster .dex{min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border:1px solid #46566a;border-radius:8px;background:#243548;font-size:12px;overflow-wrap:anywhere}
+.archive-dex #dexRoster .dex.on{border-color:#e3c281;background:#30485e;box-shadow:none;text-shadow:none}
+.archive-dex #dexRoster .dex small{font-size:10px}
+.archive-dex #dexRoster .dex .av{width:48px!important;height:48px!important;font-size:20px!important;margin:0;box-shadow:none}
+.archive-dex .dexstage .hero .st{position:static;min-height:20px;color:#625c52;font:11px system-ui,sans-serif}
+.archive-dex .dexstage .hero .pic{aspect-ratio:1/1}
+.archive-dex .dexstage .hero .ttl{overflow-wrap:anywhere}
+.archive-dex .dexstage .sheet{padding:10px}
+.archive-dex .dexstage .sheet .stat b{width:46px;flex:none}
+.archive-dex .dex-trait-value{width:20px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.archive-dex .dex-actions .btn{min-height:42px}
+.archive-dex #dexSections,.archive-dex #dexRelationship,.archive-dex #dexMastery,.archive-dex #dexAptitude{scroll-margin-top:12px}
+@media(max-width:999px),(orientation:portrait){
+ .archive-dex{display:flex;flex-direction:column;gap:6px}
+ .archive-dex>.top{order:0;margin-bottom:10px}
+ .archive-dex>.archive-dex-roster{order:1}
+ .archive-dex>.dexstage{order:2;width:100%;max-width:none}
+ .archive-dex>.dex-actions{order:3}
+ .archive-dex>#dexSections{order:4}
+ .archive-dex>#dexRelationship{order:5}
+ .archive-dex>#dexMastery{order:6}
+ .archive-dex>#dexAptitude{order:7}
+ .archive-dex>.dex-footnote{order:8}
+ .archive-dex #dexRoster{max-height:176px}
+}
+@media(min-width:760px){.archive-shell .archive-record-overview{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1000px) and (orientation:landscape){
+ .archive-dex{grid-template-columns:minmax(300px,1fr) minmax(0,1fr);grid-template-areas:"heading heading" "profile roster" "actions roster" "links links" "relation relation" "mastery aptitude" "foot foot";align-items:start}
+ .archive-dex>.top{grid-area:heading}
+ .archive-dex>.dexstage{grid-area:profile}
+ .archive-dex>.dex-actions{grid-area:actions}
+ .archive-dex>.archive-dex-roster{grid-area:roster}
+ .archive-dex>#dexSections{grid-area:links}
+ .archive-dex>#dexRelationship{grid-area:relation;margin:0}
+ .archive-dex>#dexMastery{grid-area:mastery;margin:0}
+ .archive-dex>#dexAptitude{grid-area:aptitude;margin:0}
+ .archive-dex>.dex-footnote{grid-area:foot}
+ .archive-dex #dexRoster{grid-template-columns:repeat(auto-fill,minmax(90px,1fr));max-height:400px}
+ .archive-dex #dexRoster .dex .av{width:64px!important;height:64px!important}
+}

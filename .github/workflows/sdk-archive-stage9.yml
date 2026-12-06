@@ -36,3 +36,4 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/archive-catalog.browser.py
       - run: python tests/archive-p0.browser.py
+      - run: python tests/archive-record-dex.browser.py
