@@ -62,7 +62,7 @@ function mount(container,ctx){
  function face(el){return el?.querySelector('.nw-card,.ba-card')||el}
  function pileSource(k){return face(k==='deck'?q('.nw-deck-visual'):q('[data-pile="'+k+'"] .nw-pile-top'))}
  function flightJob(from,to,{source=null,sound='card.slide',delay=0,hide=[]}={}){
-  const target=face(to),r=flightRect(target);if(!from||!r)return null;
+  if(!flightFx?.on)return null;const target=face(to),r=flightRect(target);if(!from||!r)return null;
   const shot=source||snapshot(target);if(!shot)return null;
   return {from,to:r,node:shot.node,size:{w:shot.rect.w,h:shot.rect.h},scale:Math.min(r.w/shot.rect.w,r.h/shot.rect.h),fromScale:Math.min(1,from.w/shot.rect.w,from.h/shot.rect.h),sound,delay,hide:[target,...hide].filter(Boolean)};
  }
@@ -85,9 +85,9 @@ function mount(container,ctx){
   if(dead||flying||!state||isOver(state)||!legalMoves(state).some(x=>JSON.stringify(x)===JSON.stringify(m)))return;
   const previous={phase:state.phase,score:state.scored.length,stars:state.stars,visits:state.visits,hand:state.hand.slice(),deck:state.deck.slice(),discard:state.discard.slice(),scored:state.scored.slice(),used:state.used.slice(),current:state.current};
   const fromPiles=Object.fromEntries(['deck','discard','scored'].map(k=>[k,flightRect(pileSource(k))]));
-  const removedShots=new Map(previous.hand.map(card=>{const el=handHost.querySelector('[data-hand="'+card+'"]');return [card,flightFx?.on?snapshot(face(el)):null]}));
-  
-  applyMove(state,m,ctx.rng);selected=null;slot=null;if(dialog.open)dialog.close();ctx.autosave?.(state);render();
+  applyMove(state,m,ctx.rng);
+  const removedShots=new Map(previous.hand.filter(card=>!state.hand.includes(card)).map(card=>{const el=handHost.querySelector('[data-hand="'+card+'"]');return [card,flightFx?.on?snapshot(face(el)):null]}));
+  selected=null;slot=null;if(dialog.open)dialog.close();ctx.autosave?.(state);render();
   const response=q('.nw-response'),scoreTarget=q('[data-pile="scored"]'),discardTarget=q('[data-pile="discard"]');
   const added=state.hand.filter(card=>!previous.hand.includes(card)),removed=previous.hand.filter(card=>!state.hand.includes(card));
   const jobs=[];
@@ -116,8 +116,8 @@ function mount(container,ctx){
   else if(m.type==='refresh')play('heal',{el:q('[data-ally="'+m.slot+'"]')});
   if(state.current!==previous.current&&state.current!=null){const target=q('[data-nw-marker="'+state.current+'"]');if(target)fx?.pop?.(target,1.1)}
   const scoreDelta=state.scored.length-previous.score;
-  const ended=isOver(state);
-  void animation.then(()=>{if(dead)return;if(scoreDelta&&m.type!=='next'){ctx.numberMotion?.popup?.(scoreTarget,scoreDelta,{kind:'score',art:true,size:25});fx?.sfx?.(scoreDelta>0?'coin':'res.loss')}
+  const ended=isOver(state),completedRevision=revision;
+  void animation.then(()=>{if(dead||revision!==completedRevision)return;if(scoreDelta&&m.type!=='next'){ctx.numberMotion?.popup?.(scoreTarget,scoreDelta,{kind:'score',art:true,size:25});fx?.sfx?.(scoreDelta>0?'coin':'res.loss')}
    if(state.visits>previous.visits){const won=state.last.won,delta=state.stars-previous.stars;play(won?'gain':'loss',{el:q('.nw-status')});if(delta)ctx.numberMotion?.popup?.(q('.nw-score'),delta,{kind:'score',art:true,size:34,prefix:'★ '});}
    if(ended&&!finished){finished=true;play(result(state).coop.won?'win':'lose',{el:root});ctx.finish?.(result(state))}
   });
