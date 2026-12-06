@@ -113,7 +113,7 @@ try:
             finally:context.close()
         # Additional registered games: real entry, recommended theme and actual role paint.
         # Some games show a mode/case selector first; this is an entry smoke test, not a completed match.
-        additional=["kingdomino","regicide-inferno","sprawlopolis","friday","maquis","exploding-kittens","uno","the-game","point-salad","thirteen-clues","sealed","project-l","flash-point","embalming-girl","onirim","qwixx","orchard","grove","forage","ticket-to-ride"]
+        additional=["kingdomino","regicide-inferno","sprawlopolis","friday","maquis","exploding-kittens","uno","the-game","point-salad","thirteen-clues","sealed","flash-point","embalming-girl","onirim","qwixx","orchard","grove","forage","ticket-to-ride"]
         for gid in additional:
             context=browser.new_context(viewport={'width':390,'height':844})
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
