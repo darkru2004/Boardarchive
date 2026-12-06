@@ -144,6 +144,11 @@ body.playing:has(.g-tiny-towns) #app{height:100dvh;min-height:0;max-width:none;p
 .g-tiny-towns .tt-fallback-card{width:100%;max-width:100%;aspect-ratio:5/7;min-height:0;padding:0}
 .g-tiny-towns .tt-fallback-card>.ba-card{width:100%;height:100%}
 .g-tiny-towns .tt-opp .tt-speech{white-space:normal;overflow:visible;max-width:none;bottom:auto;top:100%;width:max-content;max-width:min(220px,85vw);border-radius:5px;z-index:7}
+
+.g-tiny-towns .tt-top .tt-live-score{display:grid;grid-template-columns:auto;gap:0;align-content:center;justify-items:center;flex:none;min-width:58px;min-height:36px;padding:2px 6px;line-height:1.05}
+.g-tiny-towns .tt-live-score-label{font-size:10px;white-space:nowrap;color:#f3e4c0}
+.g-tiny-towns .tt-live-score-value{font-family:var(--fd,sans-serif);font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;color:#ffe0a0;white-space:nowrap}
+.g-tiny-towns .tt-live-score-value .ba-number{font:inherit;color:inherit}
 `;
 export function mountDraft(container,options={}){
  const el=(tag,cls="",txt)=>{const e=document.createElement(tag);e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
@@ -164,7 +169,36 @@ export function mountDraft(container,options={}){
 
  const gridColumns=()=>root.ownerDocument.defaultView?.matchMedia?.("(min-width:760px) and (min-aspect-ratio:5/4)")?.matches?2:4;
  const apply=m=>{if(!own()||!legal().some(x=>JSON.stringify(x)===JSON.stringify(m)))return false;if(guest){waiting=true;const ok=net.move(m);if(!ok)waiting=false;render();return !!ok;}advance(m);return true;};
- function projected(st,seat,tiny){const t=st.towns[seat],b=tiny?t.tiny:t.board;if(!b)return null;const right=st.towns[(seat+st.towns.length-1)%st.towns.length],rb=tiny?right.tiny??[]:right.board;const x=optimizeFeeding(b,{rightFeastHalls:rb.filter(c=>c?.buildingId==="feast-hall").length,finishRank:1+st.towns.filter(o=>o.finishedRound!==null&&o.finishedRound<(t.finishedRound??st.round+1)).length}).result;return x.total;}
+ const projectionCache=new WeakMap();
+ function projectedDetail(st,seat,tiny=false){
+  const t=st.towns[seat],b=tiny?t.tiny:t.board;if(!b)return null;
+  let cache=projectionCache.get(st);if(!cache){cache=new Map();projectionCache.set(st,cache);}
+  const key=seat+":"+Number(tiny);if(cache.has(key))return cache.get(key);
+  const right=st.towns[(seat+st.towns.length-1)%st.towns.length],rb=tiny?right.tiny??[]:right.board;
+  const finishRank=1+st.towns.filter(o=>o.finishedRound!==null&&(t.finishedRound===null||o.finishedRound<t.finishedRound)).length;
+  const result=optimizeFeeding(b,{rightFeastHalls:rb.filter(c=>c?.buildingId==="feast-hall").length,finishRank}).result;
+  cache.set(key,result);return result;
+ }
+ function projected(st,seat,tiny){return projectedDetail(st,seat,tiny)?.total??null;}
+ function myProjection(){
+  const main=projectedDetail(s,me),tiny=projectedDetail(s,me,true),entries=[...(main?.entries??[]),...(tiny?.entries??[])];
+  const unresolved=main?.total==null||tiny?.total===null,penalty=entries.filter(e=>e.key==="empty").reduce((a,e)=>a+e.points,0),buildings=entries.filter(e=>e.key!=="empty").reduce((a,e)=>a+e.points,0);
+  return {main,tiny,total:unresolved?null:buildings+penalty,buildings,penalty};
+ }
+ const signed=n=>n>0?"+"+n:String(n);
+ function scoreLine(label,value){const row=el("div","tt-result-line");row.append(el("span","",label),el("span","tt-phase-number",value));return row;}
+ function showMyScore(){
+  if(!s)return;let p;try{p=myProjection();}catch{show([el("strong","","내 예상 점수"),el("p","tt-note","현재 점수를 계산할 수 없어.")]);return;}
+  const nodes=[el("strong","","내 예상 점수 · "+(p.total===null?"미확정":p.total+"점")),scoreLine("건물 점수",signed(p.buildings)+"점"),scoreLine("미건설 칸 감점",signed(p.penalty)+"점"),el("p","tt-note","지금 게임이 끝난다고 가정한 점수야. 최적 식량 공급 기준이며 자원이 놓인 칸도 건물이 없으면 감점돼. 종료 순서와 오른쪽 이웃의 건설에 따라 점수가 달라질 수 있어.")];
+  for(const [detail,title] of [[p.main,"내 마을"],[p.tiny,"작은 마을"]]){
+   if(!detail)continue;const group=new Map();for(const e of detail.entries){const id=e.key.includes(":")?e.key.split(":")[1]:e.key;group.set(id,(group.get(id)??0)+e.points);}
+   const box=el("section","tt-guide-section");box.append(el("strong","",title+" · "+(detail.total===null?"미확정":detail.total+"점")));
+   for(const [id,pts] of group)box.append(scoreLine(id==="empty"?"미건설 칸 감점":name(id),signed(pts)+"점"));
+   box.append(el("p","tt-note","식량 공급 "+detail.fed.length+"칸"));if(detail.unresolved.length)box.append(el("p","tt-note","일부 점수 조건 미확정"));nodes.push(box);
+  }
+  show(nodes);
+ }
+
  function advance(m){if(dead||guest||!s)return;const seat=s.seat,shownBefore=watch===seat&&!!m.tiny===tinyView,idx=m.index??m.target,oldState=s;
  const isPlace=["place","event-place","warehouse-swap","depot-use"].includes(m.kind),isBuild=["build","event-build","event-replace","watch-build"].includes(m.kind);
  const source=isPlace?resources.querySelector('[data-resource="'+(m.resource??s.named)+'"]'):isBuild?anchors.get(String(m.consumed?.[0]??idx)):null;
@@ -224,7 +258,9 @@ export function mountDraft(container,options={}){
  root.dataset.solo=String(s.towns.length===1);opps.hidden=s.towns.length===1;
  const phase=({name:"자원 선택",place:"자원 배치",build:s.events.length?"효과 처리":"건설",watch:"감시탑 효과","choose-monument":"기념물 선택"})[s.phase]??"";
  const turn=s.phase==="over"?"정산":(s.round+1)+"턴 · "+(own()?"":(players[s.seat]?.name??"상대")+" · ")+phase+(s.named&&s.phase==="place"?" · "+(res[s.named]?.[0]??""):"");
- top.replaceChildren(el("strong","tt-phase-number",turn),...(watch!==me?[btn("내 마을",()=>{watch=me;tinyView=false;render();})]:[]),...(t.tiny?[btn(tinyView?"큰 마을":"작은 마을",()=>{tinyView=!tinyView;render();})]:[]));
+ const scoreButton=btn("",()=>s.phase==="over"?result():showMyScore(),"tt-live-score"),scoreLabel=el("span","tt-live-score-label",s.phase==="over"?"내 점수":"내 예상"),scoreValue=el("span","tt-live-score-value","—");scoreButton.append(scoreLabel,scoreValue);uiRole(scoreButton,"button-normal");
+ try{const p=myProjection();scoreValue.textContent=p.total===null?"미확정":p.total+"점";if(Number.isFinite(p.total)){options.numberMotion?.bind?.(scoreValue,"tt-live-own",p.total,{tier:"standard",suffix:"점",animate:false});scoreButton.setAttribute("aria-label","내 "+(s.phase==="over"?"최종":"예상")+" 점수 "+p.total+"점. 상세 보기");}}catch{}
+ top.replaceChildren(el("strong","tt-phase-number",turn),scoreButton,...(watch!==me?[btn("내 마을",()=>{watch=me;tinyView=false;render();})]:[]),...(t.tiny?[btn(tinyView?"큰 마을":"작은 마을",()=>{tinyView=!tinyView;render();})]:[]));
  opps.replaceChildren();s.towns.forEach((v,i)=>{if(i===me)return;const p=btn("",()=>{watch=i;tinyView=false;render();},"tt-opp"),mini=el("span","tt-mini");v.board.forEach(c=>{const n=el("i");if(typeof c==="string")n.style.background=res[c]?.[1];else if(c?.buildingId)n.style.background=typeColor[cards.get(c.buildingId)?.type];mini.append(n);});p.dataset.ttSeat=String(i);p.dataset.active=String(s.seat===i);p.dataset.watching=String(watch===i);const av=el("span","tt-player-avatar");try{const a=options.avatar?.(players[i]?.seat??i,"css");if(a?.nodeType===1)av.append(a);}catch{}p.append(av,mini,el("span","",(players[i]?.name??(i+1)+"번")+(v.finishedRound!==null?" · 완료":"")));if(speech.has(i))p.append(el("span","tt-speech",speech.get(i)));opps.append(p);});
  renderMarket(mine,ms);
  board.replaceChildren();anchors.clear();const shown=tinyView&&t.tiny?t.tiny:t.board;board.style.gridTemplateColumns="repeat("+(shown.length===4?2:4)+",minmax(0,1fr))";board.style.gridTemplateRows=board.style.gridTemplateColumns;shown.forEach((v,i)=>{const n=btn("",()=>chooseBoard(i),"tt-cell"),size=Math.sqrt(shown.length);n.dataset.zone=String((Math.floor(i%size/2)+Math.floor(i/(size*2)))%2);n.dataset.index=String(i);anchors.set(String(i),n);n.dataset.legal=String(watch===me&&ms.some(m=>!!m.tiny===tinyView&&(m.kind==="place"&&m.index===i&&(!resource||m.resource===resource)||m.kind.startsWith("event-")&&(m.index===i||m.target===i)||m.kind==="watch-build"&&m.index===i)));n.dataset.match=String(watch===me&&builds.some(m=>m.consumed.includes(i)));n.dataset.post=String(watch===me&&builds.some(m=>m.posts?.includes(i)));n.dataset.target=String(watch===me&&builds.some(m=>m.target===i));n.setAttribute("aria-label",(i+1)+"번 칸 "+(typeof v==="string"?res[v]?.[0]:v?.buildingId?name(v.buildingId):"빈칸"));if(typeof v==="string")n.append(cube(v));else if(v?.buildingId){const c=cards.get(v.buildingId),p=el("span","tt-building",buildingGlyph[c?.type]??"⌂");p.style.setProperty("--type",typeColor[c?.type]??"#666");const token=art("building-token",TYPE_ART_SLOTS[c?.type]);if(token){p.textContent="";p.style.background="center / contain no-repeat url("+JSON.stringify(token)+")";p.style.clipPath="none";p.style.boxShadow="none";}n.append(p);const held=[...(v.stored??[]),...(v.storedResource?[v.storedResource]:[]),...(v.resource?[v.resource]:[])];if(held.length){const stock=el("span","tt-stock"),fallback=el("span","tt-stock-fallback",held.map(r=>res[r]?.[0]??r).join("·"));stock.append(fallback);n.append(stock);anchors.set("stock-"+i,stock);}}board.append(n);});
