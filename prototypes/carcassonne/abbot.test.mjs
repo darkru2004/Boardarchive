@@ -16,3 +16,27 @@ let s=newGame({players:2,rng:seed(1),abbot:true});s.board={'0,0':{id:'E-g',r:0}}
 const g=TILES['E-g'].groups.findIndex(g=>g.type==='garden');assert(!legalMoves(s).some(m=>m.type==='meeple'&&m.g===g));assert(legalMoves(s).some(m=>m.type==='abbot'&&m.g===g));
 s=applyMove(s,{type:'abbot',g});assert.equal(s.abbots[0],0);s.seat=0;s.phase='meeple';s.board['1,0']={id:'B',r:0};s.last='1,0';s.deck=[];assert.equal(points(analyze(s.board).component('0,0',g),true),2);s=applyMove(s,{type:'recall-abbot',k:'0,0'});assert.equal(s.scores[0],2);assert.equal(s.abbots[0],1);
 console.log(JSON.stringify({games,actions,abbotPlacements,recalls,illegalMoves:0}));
+
+// C3.1 Inns & Cathedrals rules (2025), independent of unavailable tile art/topology.
+// https://cundco.de/media/4a/71/bb/1759057873/CC_ERW_1_2025_rules_EN.pdf
+for(const open of [0,1]){
+ const road={type:'road',tiles:new Set(['a','b','c']),open,inn:true};
+ const city={type:'city',tiles:new Set(['a','b','c']),shield:1,open,cathedral:true};
+ assert.equal(points(road,true),open?3:6);
+ assert.equal(points(city,true),open?4:12);
+}
+let large=newGame({players:2,rng:seed(77)});
+large.board={'0,0':{id:'E',r:0,m:{seat:0,g:0,kind:'large'}},'0,-1':{id:'E',r:2,m:{seat:1,g:0}}};
+large.largeMeeples=[0,1];large.stock=[7,6];large.last='0,-1';large.seat=1;large.phase='meeple';large.deck=[];
+const majority=analyze(large.board).component('0,0',0);
+assert.equal(majority.owners.get(0),2);assert.equal(majority.owners.get(1),1);
+large=applyMove(large,{type:'skip'});
+assert.deepEqual(large.scores,[4,0]);assert.deepEqual(large.largeMeeples,[1,1]);assert.deepEqual(large.stock,[7,7]);
+let placement=newGame({players:2,rng:seed(78)});
+placement.board={'0,0':{id:'B',r:0}};placement.largeMeeples=[1,1];placement.last='0,0';placement.phase='meeple';placement.deck=['B'];placement.stock=[0,7];
+const monastery=TILES.B.groups.findIndex(g=>g.type==='monastery');
+assert(legalMoves(placement).some(m=>m.type==='large-meeple'&&m.g===monastery));
+assert(!legalMoves(placement).some(m=>m.type==='meeple'));
+placement=applyMove(placement,{type:'large-meeple',g:monastery});
+assert.equal(placement.largeMeeples[0],0);assert.equal(placement.board['0,0'].m.kind,'large');assert.equal(placement.stock[0],0);
+console.log('C3.1 expansion mechanics fixtures passed (tile inventory not enabled)');
