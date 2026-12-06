@@ -2,8 +2,6 @@ name: Card V2 focused intake
 on:
   workflow_call:
   workflow_dispatch:
-  push:
-    branches: ['fix/six-nimmt-flight-size']
 permissions:
   contents: read
 jobs:
