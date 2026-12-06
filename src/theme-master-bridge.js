@@ -3,7 +3,7 @@ import {resolveMaster,readMasterPreferences,chooseMasterTheme,enableMaster,PREF_
 import {THEME_PREF_KEY,THEME_SPEC_VERSION,THEME_COMPONENTS,THEME_IDS} from '../core/theme-spec.js';
 import {PREF_KEY as V3_KEY} from '../core/theme-v3-engine.js';
 import {loadPrefs} from '../core/fonts.js';
-export const MASTER_TRIAL_GAMES=Object.freeze(['nothanks','splendor','patchwork','qwirkle','skyjo','lama','six-nimmt','sushigo','ohanami','bohnanza']);
+export const MASTER_TRIAL_GAMES=Object.freeze(['nothanks','splendor','patchwork','qwirkle','skyjo','lama','six-nimmt','sushigo','azul','bohnanza']);
 export function rendererPrefs(context){
  if(context?.mode!=='v4'||!context.themeId||DOMAINS.some(d=>context.components[d]?.owner!=='v4'))return null;
  return {schemaVersion:THEME_SPEC_VERSION,default:context.themeId,games:{},components:{all:Object.fromEntries(THEME_COMPONENTS.map(d=>[d,context.components[d].themeId])),games:{}}};

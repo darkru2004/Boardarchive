@@ -18,7 +18,7 @@ cases=[
  ('lama','.lm-score [data-number-role=score-total]',2),
  ('six-nimmt','.sn-score [data-number-role=score-total]',2),
  ('sushigo','.sg-score [data-number-role=score-total]',2),
- ('ohanami','[data-oh-score] [data-number-role=score-total]',2),
+ ('azul','.az-score [data-number-role=score-total]',2),
  ('bohnanza','[data-score] [data-number-role=score-total]',2),
 ]
 keys=['uiKitPrefs','fontPrefs','presentationPrefs','themeEnginePrefs','themeMasterPrefs','themeMasterV4Prefs']
@@ -37,6 +37,7 @@ try:
                 page.click('.gcard[data-id='+gid+']');page.wait_for_selector('#btnStart')
                 if gid=='nothanks' and page.locator("button[data-n='3']").count():page.locator("button[data-n='3']").click()
                 page.click('#btnStart')
+                if gid=='azul':page.locator('.az-setup [data-mode=classic]').click()
                 page.wait_for_selector(selector,timeout=20000)
                 expect(page.locator('[data-ba-theme-master="4"][data-ba-theme-id="classic"]').first).to_be_attached()
                 expect(page.locator('[data-te-theme=classic]').first).to_be_attached()
