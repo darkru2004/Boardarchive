@@ -172,7 +172,22 @@ const mod={meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result
 const MOBILE_PORTRAIT_CSS = `
 @media(max-width:700px) and (orientation:portrait){
 .g-project-l.g-project-l{box-sizing:border-box;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:0}
-.g-project-l.g-project-l main{display:flex;flex-direction:column;min-width:0;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:4px;gap:4px}
+.g-project-l.g-project-l main{display:flex;flex-direction:column;width:100%;max-width:100%;min-width:0;min-height:0;padding:3px;gap:3px}
+.g-project-l.g-project-l[data-pl-view="market"] main>.pl-workpanel,
+.g-project-l.g-project-l[data-pl-view="work"] main>.pl-marketpanel{display:none!important}
+.g-project-l.g-project-l .pl-mobile-nav{margin:0 3px 3px;padding:3px 43px 3px 4px}
+.g-project-l.g-project-l .pl-mobile-info{margin-bottom:3px}
+.g-project-l.g-project-l .pl-mobile-tabs{gap:3px}
+.g-project-l.g-project-l .pl-mobile-tabs button{min-width:0;white-space:normal}
+.g-project-l.g-project-l .pl-workpanel{max-width:100%;min-width:0}
+.g-project-l.g-project-l .pl-workpanel>*{min-width:0;max-width:100%}
+.g-project-l.g-project-l .tray,.g-project-l.g-project-l .pl-reserve{min-width:0;width:100%;max-width:100%}
+.g-project-l.g-project-l .tray .inventory,.g-project-l.g-project-l .pl-reserve .inventory{width:100%;max-width:100%;min-width:0;grid-template-columns:repeat(9,minmax(44px,1fr));overflow-x:auto;overflow-y:hidden}
+.g-project-l.g-project-l .tray .controls{display:flex;flex-wrap:wrap;gap:3px}
+.g-project-l.g-project-l .tray .controls button{flex:1 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.g-project-l.g-project-l .pl-workpanel .bar{flex-wrap:wrap}
+.g-project-l.g-project-l .pl-apbar{min-width:0;flex-wrap:wrap}
+.g-project-l.g-project-l .pl-reserve summary{white-space:normal}
 .g-project-l.g-project-l main>.panel{padding:4px!important;min-width:0}
 .g-project-l.g-project-l main>.panel:first-child{padding-top:5px!important}
 .g-project-l.g-project-l .stats{padding-right:43px;gap:3px;margin-bottom:4px;font-size:12px;min-height:34px}
@@ -183,8 +198,8 @@ const MOBILE_PORTRAIT_CSS = `
 .g-project-l.g-project-l .grid.multi{grid-template-columns:repeat(4,minmax(0,1fr))}
 .g-project-l.g-project-l .grid .tile{max-width:112px;justify-self:center}
 .g-project-l.g-project-l .pl-workpanel{flex:1;display:flex;flex-direction:column;gap:4px}
-.g-project-l.g-project-l .workgrid{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));max-width:none;gap:4px;align-content:center;flex:1}
-.g-project-l.g-project-l .workgrid .tile{max-width:clamp(105px,min(45vw,19dvh),175px);justify-self:center}
+.g-project-l.g-project-l .workgrid{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));max-width:100%;min-width:0;gap:3px;align-content:start;flex:none}
+.g-project-l.g-project-l .workgrid .tile{width:100%;min-width:0;min-height:0;max-width:min(100%,clamp(92px,13dvh,142px));justify-self:center}
 .g-project-l.g-project-l .controls{gap:3px;margin-top:3px}
 .g-project-l.g-project-l .controls button{min-height:44px;padding:3px 5px!important;font-size:12px}
 .g-project-l.g-project-l .pl-decks button{flex:1 1 auto}

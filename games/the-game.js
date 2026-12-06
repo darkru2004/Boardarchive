@@ -136,7 +136,8 @@ function mount(container,ctx){
   const log=t=>{logs.unshift(t);logs=logs.slice(0,50)};
   function displaySpeech(i,t){if(!t||!players[i])return;speech[i]=t;log(name(i)+" · "+t);clearTimeout(timers[i]);timers[i]=setTimeout(()=>{delete speech[i];if(!dead)renderSpeech(i)},ctx.readMs?.(t)||3500);renderSpeech(i)}
   function say(i,key,tail=""){if(guest||person(i)||players[i]?.remote||active(s,"silent"))return;const phrase=ctx.say?.(i,key);const t=[phrase,tail].filter(Boolean).join(" ");if(!t)return;displaySpeech(i,t);if(host)net.note("say",{seat:i,t})}
-  function renderSpeech(i){const node=el('[data-opp="'+i+'"] .tg-speech');if(node&&s)node.textContent=active(s,"silent")?"의사소통 금지":[sig(s.requests[i]),speech[i]].filter(Boolean).join(" ")}
+  function speechMarkup(i){const silent=active(s,"silent"),request=silent?"의사소통 금지":sig(s.requests[i]),chatter=silent?"":speech[i];return (request?'<span class="tg-request">'+esc(request)+'</span>':'')+(chatter?'<span class="tg-chatter">'+esc(chatter)+'</span>':'')}
+  function renderSpeech(i){const node=el('[data-opp="'+i+'"] .tg-speech');if(node&&s)node.innerHTML=speechMarkup(i)}
   function face(n){const t=type(s.mode,n),frame=n===1?"start-up":n===100?"start-down":t==="fire"?"frame-fire":t?"frame-extreme":"frame";return '<div class="tg-face '+(t?"tg-special":"")+'" data-skin="card" data-face="'+s.mode+':'+n+'">'+img(frame,"tg-frame")+'<span class="tg-corner">'+n+'</span><span class="tg-num">'+String(n).split("").map(d=>img("digit-"+d)||esc(d)).join("")+'</span>'+(t?'<span class="tg-symbol">'+(img("icon-"+t.toLowerCase())||SYMBOL[t])+'</span>':"")+'</div>'}
   function back(cls=""){return '<span class="tg-back '+cls+'"></span>'}
   function sig(r){return r?PILES[r.i]+(r.kind==="keep"?" 남겨줘.":" 조금만 움직여줘."):""}
@@ -144,7 +145,7 @@ function mount(container,ctx){
     if(dead||!s)return;const silence=active(s,"silent"),m=mine(),own=s.hands[human]||[],p=s.requests[human];
     const tags=[...(paused?[person(s.turn)?"AI 정지 예약":"AI 일시정지"]:[]),...(s.exact?["정확히 3장"]:[]),...["skull","silent","noBack","onePile","oneDraw"].filter(t=>active(s,t)).map(t=>LABEL[t]),...(s.piles.some(p=>p.fireAt>=0)?["불꽃: "+(s.piles.some(p=>p.fireAt>=0&&p.fireAt<s.serial)?"이번 턴":"다음 턴")+"까지 덮기"]:[])];
     const html='<div class="tg-head"><b>'+esc(MODES[s.mode])+'</b><span>'+esc(s.status==="playing"?name(s.turn)+" 차례":s.reason)+' · '+(s.serial+1)+'턴</span><strong data-ui-role="counter-resource">'+s.total+'/98</strong></div><div class="tg-track"><i style="width:'+s.total/98*100+'%"></i></div>'+
-    '<div class="tg-bots">'+players.filter(p=>p.seat!==human).map(p=>'<div data-ui-role="panel-player" class="tg-bot '+(s.turn===p.seat?"tg-current":"")+'" data-opp="'+p.seat+'"><div class="tg-person"><span data-ui-role="'+(s.turn===p.seat?"avatar-active":"avatar-inactive")+'" data-avatar="'+p.seat+'"></span>'+esc(p.name)+((s.disconnectedSeats?.includes(p.seat)||s.disconnected===p.seat)?" (AI 인계)":p.remote?" (멀티플레이)":"")+' · '+s.hands[p.seat].length+'장</div><div class="tg-backs">'+s.hands[p.seat].map(()=>back()).join("")+'</div><div class="tg-speech" data-ui-role="bubble-speech">'+(silence||sig(s.requests[p.seat])?'<span class="tg-request">'+esc(silence?"의사소통 금지":sig(s.requests[p.seat]))+'</span>':'')+(!silence&&speech[p.seat]?'<span class="tg-chatter">'+(sig(s.requests[p.seat])?' ':'')+esc(speech[p.seat])+'</span>':'')+'</div></div>').join("")+'</div>'+
+    '<div class="tg-bots">'+players.filter(p=>p.seat!==human).map(p=>'<div data-ui-role="panel-player" class="tg-bot '+(s.turn===p.seat?"tg-current":"")+'" data-opp="'+p.seat+'"><div class="tg-person"><span data-ui-role="'+(s.turn===p.seat?"avatar-active":"avatar-inactive")+'" data-avatar="'+p.seat+'"></span>'+esc(p.name)+((s.disconnectedSeats?.includes(p.seat)||s.disconnected===p.seat)?" (AI 인계)":p.remote?" (멀티플레이)":"")+' · '+s.hands[p.seat].length+'장</div><div class="tg-backs">'+s.hands[p.seat].map(()=>back()).join("")+'</div><div class="tg-speech" data-ui-role="bubble-speech">'+speechMarkup(p.seat)+'</div></div>').join("")+'</div>'+
     '<div class="tg-piles" data-ui-role="panel-standard">'+s.piles.map((p,i)=>{const ok=m&&selected!==null&&legal(s,selected,i),t=type(s.mode,p.n);return '<button data-pile="'+i+'" class="tg-pile '+(ok?"tg-valid ":"")+(t==="fire"?"tg-fire":"")+'" '+(!m?"disabled":"")+'><span class="tg-pile-label">'+(i<2?"↑ ":"↓ ")+PILES[i]+'</span>'+face(p.n)+'<small>'+esc(ok?(delta(s,selected,i)===-10?"↶ 역행":"제출 가능"):t?LABEL[t]:p.depth+"장")+'</small></button>'}).join("")+'</div>'+
     '<div class="tg-info" data-ui-role="panel-standard"><span class="tg-deck-info" data-ui-role="counter-resource">'+back("tg-deck")+'덱 '+s.deck.length+'장</span><b data-ui-role="counter-resource">이번 턴 '+s.played+' / '+(s.exact?3:minNow(s))+'</b><span>역행 '+s.stats.reverses+'회</span></div><div class="tg-tag">'+esc(tags.join(" · ")||"")+'</div>'+
     '<div class="tg-hint">'+esc(netLost?"방장과 연결이 끊겼어. 메뉴에서 나가 줘.":waiting?"방장 응답 대기 중…":(paused&&!person(s.turn))?"AI 정지 · 협력 요청 후 재개":notice||(!m?(person(s.turn)?"동료 차례":"AI 진행 중"):selected!==null?selected+" 선택 · 더미를 눌러 제출":canEnd(s)?"턴 종료 가능 · 더 내도 돼":"카드를 선택해"))+'</div>'+
@@ -211,6 +212,11 @@ export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,r
 
 // MOBILE UI RESET stage 5: native portrait only.
 const MOBILE_PORTRAIT_CSS = `
+/* Keep durable cooperative requests in flow; transient character chatter never reserves space. */
+.g-the-game.g-the-game .tg-bot{position:relative;overflow:visible}
+.g-the-game.g-the-game .tg-speech,.g-the-game.g-the-game .tg-speech[data-ui-role]:not(#_):not(#_){position:static;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;overflow:visible}
+.g-the-game.g-the-game .tg-request{display:block;color:#ffe1a0;overflow-wrap:anywhere}
+.g-the-game.g-the-game .tg-chatter{position:absolute;left:3px;right:3px;bottom:3px;z-index:25;max-height:4.2em;overflow:hidden;pointer-events:none;background:#efe0b9;color:#29261c;padding:4px;border-radius:6px;box-shadow:0 3px 8px #0007;font-size:12px}
 @media(max-width:700px) and (orientation:portrait){
 .g-the-game.g-the-game:has(.tg-piles){box-sizing:border-box;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:5px;gap:4px}
 .g-the-game.g-the-game .tg-head{padding:3px 43px 3px 4px;min-height:34px;gap:4px}
@@ -222,7 +228,7 @@ const MOBILE_PORTRAIT_CSS = `
 .g-the-game.g-the-game .tg-backs{margin:2px 0}
 .g-the-game.g-the-game .tg-speech,.g-the-game.g-the-game .tg-speech[data-ui-role]:not(#_):not(#_){position:static;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;overflow:visible}
 .g-the-game.g-the-game .tg-request{display:block;font-size:11px;color:#ffe1a0;overflow-wrap:anywhere}
-.g-the-game.g-the-game .tg-chatter{position:absolute;left:3px;right:3px;top:calc(100% - 3px);z-index:25;max-height:4.2em;overflow:hidden;pointer-events:none;background:#efe0b9;color:#29261c;padding:4px;border-radius:6px;box-shadow:0 3px 8px #0007;font-size:11px}
+.g-the-game.g-the-game .tg-chatter{font-size:11px}
 .g-the-game.g-the-game .tg-piles{order:3;flex:1 0 auto;align-content:center;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px!important;gap:4px}
 .g-the-game.g-the-game .tg-pile{padding:3px;gap:3px}
 .g-the-game.g-the-game .tg-pile .tg-face{max-width:100%;aspect-ratio:5/7}
