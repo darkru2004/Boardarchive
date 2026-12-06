@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import rules from '../games/food-chain-island-rules.js';
+import rules,{layouts} from '../games/food-chain-island-rules.js';
 import {makeRng} from '../core/rng.js';
 test('200 seeded base games terminate without illegal actions or lost cards',()=>{
  for(let seed=1;seed<=200;seed++){
@@ -40,3 +40,5 @@ test('shark bypasses previous restriction and still triggers predator ability',(
  const n=rules.applyMove(s,{kind:'shark',a:'0,0',b:'1,0'});
  assert.deepEqual(n.board['1,0'],[1,11]);assert.equal(n.turn,0);assert.equal(n.pending[0].only,11);assert.equal(n.sea.length,0);
 });
+
+test('all seven official setups have 16 unique cards and sea difficulty options',()=>{for(let layout=0;layout<layouts.length;layout++)for(const seaCount of [0,1,2]){const s=rules.newGame({rng:makeRng(18),layout,seaCount});assert.equal(Object.keys(s.board).length,16);assert.equal(new Set(Object.values(s.board).flat()).size,16);assert.equal(s.sea.length,seaCount)}});
