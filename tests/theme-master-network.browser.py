@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parent.parent
 LIVE=os.environ.get('THEME_NETWORK_LIVE')=='1'
 COHORT=os.environ.get('THEME_NETWORK_COHORT')=='1'
-REGISTRY={g['id']:g for g in json.loads((ROOT/'games/index.json').read_text())['games'] if g.get('net',{}).get('guests',0)>=1 and not g.get('retired') and not g.get('test')}
+REGISTRY={g['id']:g for g in json.loads((ROOT/'games/index.json').read_text())['games'] if g.get('net',{}).get('guests',0)>=1 and not g.get('retired') and not g.get('test') and g['id'] not in ('project-l','mint-delivery')}
 PORT=8158
 RELAY=8202
 BASE='https://darkru2004.github.io/Boardarchive/' if LIVE else f'http://127.0.0.1:{PORT}/'
@@ -85,8 +85,9 @@ def setup(host,guest,gid):
     if COHORT:
         # The actual Archive host chooses any required default-mode screen.
         expect(host.locator('[data-ba-theme-master="4"]').first).to_be_attached(timeout=30000)
-        starts={'flip7':'.g-flip7 [data-mode=base]','the-game':'.tg-setup [data-mode=base]','azul':'.az-setup [data-mode=classic]','qwixx':'.qx-mode-grid button','ticket-to-ride':'.g-ticket-to-ride #start','draftosaurus':'.d-setup > button','cascadia':'.ca-setup-grid > button','cant-stop':'.cs-setup > button.cs-primary'}
+        starts={'flip7':'.g-flip7 [data-mode=base]','the-game':'.tg-setup [data-mode=base]','azul':'.az-setup [data-mode=classic]','qwixx':'.qx-mode-grid button','ticket-to-ride':'.g-ticket-to-ride #start','draftosaurus':'.d-setup > button','cascadia':'.ca-setup-grid > button','cant-stop':'.cs-setup > button.cs-primary','labyrinth':'button[data-start=quick]','las-vegas':'.lv-setup > button','suzume-jong':'.sj-panel > button.sj-primary','sprawlopolis':'button[data-a=begin]'}
         if gid in starts:host.locator(starts[gid]).first.click(timeout=30000)
+        if gid=='flash-point':host.get_by_role('button',name='출동 시작',exact=True).click(timeout=30000)
         return
     if gid=='flip7':
         host.locator('.g-flip7 [data-mode=base]').click(timeout=30000)

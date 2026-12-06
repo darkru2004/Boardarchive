@@ -1,5 +1,5 @@
 const engine = function(){
-const meta={id:'ohanami',name:'오하나미',version:'0.2.6',compatVersion:1,players:{min:2,max:4},minutes:20,campaign:null};
+const meta={id:'ohanami',name:'오하나미',version:'0.2.6',compatVersion:1,players:{min:2,max:4},minutes:20,campaign:null,net:{guests:1,multiGuests:3}};
 const kind=n=>n%7===0?'stone':n%3===0?'plant':n%2===0?'water':'sakura';
 const deck=()=>Array.from({length:120},(_,i)=>i+1);
 const count=g=>g.flat().reduce((a,n)=>(a[kind(n)]++,a),{water:0,plant:0,stone:0,sakura:0});
@@ -39,6 +39,8 @@ const denial=new Map(h.map(x=>[x,deny(x)]));
 const before=coverage(g);let best=null;for(const m of plans(g,h)){let t=clone(g),v=0,p=c.sakura;for(let j=0;j<2;j++){const x=m.cards[j],d=m.dest[j];if(d!==-1){v+=value(x,p);if(kind(x)==='sakura')p++;put(t,x,d);}else v-=.7;v+=denial.get(x);}
 if(remaining>0){const span=a=>a.length?a[a.length-1]-a[0]:0;v+=(coverage(t)-before)*remaining*(.017+.009*skill);v-=(t.reduce((q,a)=>q+span(a),0)-g.reduce((q,a)=>q+span(a),0))*remaining*.0018;v-= (t.filter(a=>a.length).length-g.filter(a=>a.length).length)*Math.min(2,remaining*.08);}
 v+=(rng.next()-.5)*(1-skill)*2.4;if(!best||v>best.v)best={v,move:m};}return {move:best.move,reason:best.move.dest.includes(-1)?'discard':'plan'};}
-return {meta,kind,deck,count,pink,points,can,put,plans,newGame,currentSeat,isOver,legalMoves,validate,applyMove,result,botChoose,botProfile};
+// The entire draft selection stays host-private until every seat has committed.
+function viewFor(s,seat){return {players:s.players.map(p=>({seat:p.seat})),hands:s.hands.map((h,i)=>i===seat?h.slice():h.map(()=>null)),deckCount:s.deck.length,round:s.round,turn:s.turn,next:s.next,over:s.over,gardens:JSON.parse(JSON.stringify(s.gardens)),scores:s.scores.slice(),history:JSON.parse(JSON.stringify(s.history)),last:s.last?JSON.parse(JSON.stringify(s.last)):null,pending:s.players.map(()=>null),submitted:!!s.netReadySeats?.includes(seat)};}
+return {meta,kind,deck,count,pink,points,can,put,plans,newGame,currentSeat,isOver,legalMoves,validate,applyMove,result,botChoose,botProfile,viewFor};
 };
-export const {meta,kind,deck,count,pink,points,can,put,plans,newGame,currentSeat,isOver,legalMoves,validate,applyMove,result,botChoose,botProfile}=engine();
+export const {meta,kind,deck,count,pink,points,can,put,plans,newGame,currentSeat,isOver,legalMoves,validate,applyMove,result,botChoose,botProfile,viewFor}=engine();
