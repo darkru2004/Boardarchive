@@ -29,7 +29,7 @@ export function presentationCard(app,plainName,{onChange=()=>{}}={}){
     scope!=='all'?opt('inherit','전체 설정 상속',uiValue==='inherit'):null,opt('auto','자동 추천',uiValue==='auto'),opt('off','기존 UI 유지',uiValue==='off'),...UI_THEMES.map(t=>opt(t,t.toUpperCase(),uiValue===t)));
   const nums=h('select',{id:'designNumberMode',disabled:busy,onchange:e=>{const v=e.target.value;update(()=>savePresentationPrefs(app,setNumberMode(app.presentationPrefs,scope,v)))}},
     scope!=='all'?opt('inherit','전체 설정 상속',nm==='inherit'):null,opt('auto','자동 (FX 숫자 이미지)',nm==='auto'),opt('text','텍스트만',nm==='text'));
-  const legacy=h('details',{id:'legacyUiCompatibility'},h('summary',{},'고급 · 기존 UI 호환 설정'),h('div',{style:'margin-top:8px'},h('label',{},'기존 UI 선택',ui)),h('small',{class:'muted'},'이전 게임용 설정입니다. 명시적으로 지정한 기존 UI와 OFF는 자동 테마보다 우선합니다. 테마가 맡은 역할에 기존 그림 틀을 추가로 칠하지 않습니다.'));
+  const legacy=h('details',{id:'legacyUiCompatibility'},h('summary',{},'고급 · 기존 UI 호환 설정'),h('div',{style:'margin-top:8px'},h('label',{},'기존 UI 선택',ui)),h('small',{class:'muted'},'V4 저장값이 없을 때만 기존 설정을 읽습니다. V4 저장 이후 테마 선택·호환 지정 해제는 THEME MASTER V4에서 관리하세요. 미전환 게임의 기존 UI 설정은 유지됩니다.'));
   legacy.open=legacyOpen;legacy.addEventListener('toggle',()=>{legacyOpen=legacy.open});
   const diagnostic=h('div',{id:'numberAtlasDiagnostics',class:'muted','aria-live':'polite'},'검사하면 저장된 그림 숫자 10종의 이미지 디코딩과 800×960 규격을 확인합니다.');
   const check=h('button',{type:'button',class:'btn small',id:'checkNumberAtlases',onclick:async()=>{

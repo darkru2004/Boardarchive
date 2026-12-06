@@ -10,7 +10,11 @@ const maps=Object.freeze({
  cascadia:[['button-primary','.ca-setup-grid > button,button.ca-confirm'],['button-secondary','.ca-top > button,.ca-zoom > button,.ca-actions > button:not(.ca-confirm),button.ca-close']],
  'cant-stop':[['button-primary','.cs-setup > button.cs-primary,.cs-actions > button.cs-primary'],['button-secondary','.cs-setup > button:not(.cs-primary),.cs-top > button,.cs-actions > button:not(.cs-primary):not(.cs-bank),.cs-overlay > button']],
  '7-wonders-duel':[['button-primary','.g-duel button.duel-finish'],['button-secondary','.g-duel .duel-status > button']],
- 'duel-middle-earth':[['button-primary','.g-duel button.duel-finish'],['button-secondary','.g-duel .duel-status > button']]
+ 'duel-middle-earth':[['button-primary','.g-duel button.duel-finish'],['button-secondary','.g-duel .duel-status > button']],
+ 'machi-koro-2':[['button-primary','.mk-dock > button.mk-primary'],['button-secondary','.mk-head > button,.mk-dock > button:not(.mk-primary),.mk-panel-head > button']],
+ 'palm-island':[['button-primary','.pi-board > button,.pi-board button.pi-action-confirm'],['button-secondary','.pi-dialog > button,.pi-board .pi-main > .pi-list > button']],
+ 'food-chain-island':[['button-primary','.fci-hud button[data-action="setup"]'],['button-secondary','.fci-hud button:not([data-action="setup"]),.fci-controls > button']],
+ 'railroad-ink':[['button-primary','button.ri-end'],['button-secondary','.ri-zoom > button']]
 });
 export function masterRoleMap(gameId){
  const rules=Object.hasOwn(maps,gameId)?maps[gameId]:[];
