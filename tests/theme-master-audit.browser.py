@@ -11,7 +11,7 @@ srv=ThreadingHTTPServer(('127.0.0.1',0),Quiet)
 Thread(target=srv.serve_forever,daemon=True).start()
 base=f'http://127.0.0.1:{srv.server_port}/?fast=1'
 os.makedirs('/tmp/theme-master-v4',exist_ok=True)
-report=[]
+report=[];fail=[]
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
@@ -64,13 +64,16 @@ try:
                     page.wait_for_selector('[data-ba-theme-master="4"]' if version=='v4' else 'body.playing',timeout=15000)
                     if gid in starts:
                         page.locator(starts[gid]).first.click(timeout=10000)
+                    if version=='v4' and gid!='flip7':
+                        expect(page.locator('[data-te-role]').first).to_be_attached(timeout=15000)
                     page.wait_for_timeout(220)
                     stats=page.evaluate("""()=>{
                       const root=document.querySelector('[data-ba-theme-master="4"],[data-ba-theme-v2],.game-root')||document.querySelector('body.playing')||document.body;
-                      const rs=[...root.querySelectorAll('[data-te-role],[data-v3-role]')],visible=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
-                      const controls=[...root.querySelectorAll('button[data-te-role^="button-"],button[data-ui-role^="button-"]')].filter(visible);
+                      const deep=(node,sel)=>[...node.querySelectorAll(sel),...[...node.querySelectorAll('*')].filter(e=>e.shadowRoot).flatMap(e=>deep(e.shadowRoot,sel))];
+                      const rs=deep(root,'[data-te-role],[data-v3-role]'),visible=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
+                      const controls=deep(root,'button[data-te-role^="button-"],button[data-ui-role^="button-"]').filter(visible);
                       const box=e=>{const r=e.getBoundingClientRect();return {w:Math.round(r.width),h:Math.round(r.height)}};
-                      const stat=[...root.querySelectorAll('[data-number-role=score-total],[data-v3-number-role=score-total]')];
+                      const stat=deep(root,'[data-number-role=score-total],[data-v3-number-role=score-total]');
                       return {roles:rs.length,images:rs.filter(e=>e.dataset.tePaint==='image').length,controls:controls.length,small:controls.filter(e=>e.getBoundingClientRect().height<36||e.getBoundingClientRect().width<36).length,atlasScores:stat.filter(e=>e.dataset.numberMode==='atlas').length,viewport:[innerWidth,innerHeight],document:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],root:box(root),background:getComputedStyle(root).backgroundImage!=='none'};
                     }""")
                     stats['entryMs']=round((time.perf_counter()-start)*1000-220);stats['errors']=errors[:3]
@@ -82,12 +85,18 @@ try:
                     assert page.locator('[data-ba-theme-master="4"],[data-v3-scope],[data-te-role]').count()==0,(gid,version,'scope retained')
                     assert page.evaluate('__ba.artResidency().resident')==0,(gid,version,'art retained')
                     pair[version]=stats
+                except Exception as exc:
+                    failure={'game':gid,'version':version,'error':str(exc)[:1000],'pageerrors':errors[:3]}
+                    fail.append(failure);print('V4_AUDIT_FAILURE '+json.dumps(failure),flush=True)
+                    page.screenshot(path=f'/tmp/theme-master-v4/audit-{gid}-{version}-failure.png',full_page=True)
                 finally:context.close()
-            row={'game':gid,**pair};report.append(row);print('V4_GAME_AUDIT '+json.dumps(row),flush=True)
+            if len(pair)==2:
+                row={'game':gid,**pair};report.append(row);print('V4_GAME_AUDIT '+json.dumps(row),flush=True)
         deltas=[r['v4']['entryMs']-r['legacy']['entryMs'] for r in report]
-        summary={'games':len(report),'medianDeltaMs':statistics.median(deltas),'legacyMedianMs':statistics.median(r['legacy']['entryMs'] for r in report),'v4MedianMs':statistics.median(r['v4']['entryMs'] for r in report),'horizontalV4':[r['game'] for r in report if r['v4']['document'][0]>r['v4']['viewport'][0]+1],'horizontalLegacy':[r['game'] for r in report if r['legacy']['document'][0]>r['legacy']['viewport'][0]+1]}
+        summary={'games':len(report),'failures':len(fail),'medianDeltaMs':statistics.median(deltas),'legacyMedianMs':statistics.median(r['legacy']['entryMs'] for r in report),'v4MedianMs':statistics.median(r['v4']['entryMs'] for r in report),'horizontalV4':[r['game'] for r in report if r['v4']['document'][0]>r['v4']['viewport'][0]+1],'horizontalLegacy':[r['game'] for r in report if r['legacy']['document'][0]>r['legacy']['viewport'][0]+1]}
         print('V4_AUDIT_SUMMARY '+json.dumps(summary),flush=True)
         browser.close()
 finally:
     srv.shutdown()
-    with open('/tmp/theme-master-v4/production-audit.json','w') as f:json.dump(report,f,indent=2)
+    with open('/tmp/theme-master-v4/production-audit.json','w') as f:json.dump({'pairs':report,'failures':fail},f,indent=2)
+if fail:raise SystemExit(1)

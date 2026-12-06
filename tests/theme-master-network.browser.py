@@ -21,7 +21,7 @@ def fixture(route):
         route.fulfill(status=404,body='');return
     kind='text/javascript' if src.suffix in ('.js','.mjs') else mimetypes.guess_type(str(src))[0] or 'application/octet-stream'
     route.fulfill(status=200,content_type=kind,path=str(src))
-def open_page(browser,viewport):
+def open_page(browser,viewport,query=''):
     c=browser.new_context(viewport=viewport,service_workers='block')
     if LIVE:c.route(BASE+'**',fixture)
     else:c.add_init_script(f"window.__BA_RELAY='http://127.0.0.1:{RELAY}';")
@@ -29,7 +29,7 @@ def open_page(browser,viewport):
     c.route('https://fonts.gstatic.com/**',lambda r:r.fulfill(status=200,body=''))
     p=c.new_page();errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
-    p.goto(BASE+'?fast=1');p.wait_for_selector('#allGrid .gcard')
+    p.goto(BASE+'?fast=1'+query);p.wait_for_selector('#allGrid .gcard')
     return c,p,errors
 def setup(host,guest,gid):
     host.locator('.gcard[data-id="'+gid+'"]').click()
@@ -75,6 +75,9 @@ def act_uno(page):
         if b.count() and b.first.is_visible():b.first.click(timeout=3000);return True
     return False
 def act_flip(page):
+    # Prefer STAY when legal, to exercise both humans and settle in bounded time.
+    b=page.locator('.f7-actionwrap button[data-m=1]:not([disabled])')
+    if b.count() and b.first.is_visible():b.first.click(timeout=3000);return True
     b=page.locator('.f7-actionwrap button[data-m]:not([disabled]),.f7-actionwrap button[data-first]:not([disabled])')
     if b.count() and b.first.is_visible():b.first.click(timeout=3000);return True
     return False
@@ -93,14 +96,21 @@ try:
         time.sleep(1.2)
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=['--no-sandbox','--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns'])
-        for gid,host_theme,guest_theme in [('uno','retro','classic')]:
-            hc,h,he=open_page(browser,{'width':1280,'height':800})
-            gc,g,ge=open_page(browser,{'width':390,'height':844})
+        diagnose=os.environ.get('THEME_FLIP7_DIAG')=='1'
+        scenarios=[('flip7','casino','industrial',False),('flip7','casino','industrial',True)] if diagnose else [('uno','retro','classic',True)]
+        failures=[]
+        for gid,host_theme,guest_theme,v4 in scenarios:
+            query='&themeV4=saved' if gid=='flip7' and v4 else '&themeV4=off' if gid=='flip7' else ''
+            hc,h,he=open_page(browser,{'width':1280,'height':800},query)
+            gc,g,ge=open_page(browser,{'width':390,'height':844},query)
             try:
                 g.evaluate("""async ([gid,theme])=>{const m=await import('./src/theme-master-bridge.js');await m.saveMasterChoice(__ba,{scope:gid,value:theme});}""",[gid,guest_theme])
                 before=[prefs(h),prefs(g)]
                 setup(h,g,gid)
                 for page,theme in [(h,host_theme),(g,guest_theme)]:
+                    if not v4:
+                        assert page.locator('[data-ba-theme-master="4"]').count()==0
+                        continue
                     expect(page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first).to_be_attached(timeout=15000)
                     if gid=='flip7':
                         score=page.locator('.f7-seat [data-v3-number-role=score-total]')
@@ -122,9 +132,10 @@ try:
                     else:
                         # The host must not advance a settlement before the guest receives it.
                         if h.locator('.f7-actionwrap .f7-endtable').count():
-                            g.wait_for_selector('.f7-actionwrap .f7-endtable',timeout=30000)
-                            a=sorted(h.locator('.f7-seat [data-v3-number-role=score-total]').all_text_contents())
-                            b=sorted(g.locator('.f7-seat [data-v3-number-role=score-total]').all_text_contents())
+                            # Compare settlement text keyed by player name, independent of theme rendering.
+                            g.wait_for_selector('.f7-actionwrap .f7-endtable',timeout=60000)
+                            a=sorted(h.locator('.f7-endtable > div').all_text_contents())
+                            b=sorted(g.locator('.f7-endtable > div').all_text_contents())
                             assert a==b,'settlement totals differ'
                             if all(moves):done=True;break
                             # A forced or bot-only round may end without both humans acting.
@@ -139,20 +150,23 @@ try:
                     h.wait_for_timeout(30 if gid=='uno' else 90)
                 assert done and all(moves),(gid,'both sides must act and reach settlement',moves)
                 if gid=='flip7':
-                    for page in (h,g):
-                        vals=page.locator('.f7-seat [data-v3-number-role=score-total]').all_text_contents()
-                        assert vals and all(v.strip().isdigit() for v in vals)
-                    a=sorted(h.locator('.f7-seat [data-v3-number-role=score-total]').all_text_contents())
-                    b=sorted(g.locator('.f7-seat [data-v3-number-role=score-total]').all_text_contents())
-                    assert a==b,'settlement totals differ'
+                    a=sorted(h.locator('.f7-endtable > div').all_text_contents())
+                    b=sorted(g.locator('.f7-endtable > div').all_text_contents())
+                    assert a and a==b,'settlement totals differ'
                 else:
                     assert g.locator('.g-uno .un-opp [data-id]').count()==0
                 assert before==[prefs(h),prefs(g)],'settings changed during play'
                 assert not he and not ge,'page errors'
-                print('PASS connected V4',gid,'live Worker' if LIVE else 'local WebRTC','moves',moves,flush=True)
+                print('PASS connected',gid,'V4' if v4 else 'legacy','live Worker' if LIVE else 'local WebRTC','moves',moves,flush=True)
+            except Exception as exc:
+                if not diagnose:raise
+                state=lambda page:page.evaluate("""()=>({action:document.querySelector('.f7-actionwrap')?.innerText,round:document.querySelector('.f7-round')?.innerText,remaining:document.querySelector('.f7-remain')?.innerText,totals:[...document.querySelectorAll('.f7-total')].map(e=>e.innerText),decision:document.querySelector('.f7-decision')?.innerText})""")
+                failure={'v4':v4,'error':str(exc)[:500],'host':state(h),'guest':state(g),'pageErrors':[he,ge]}
+                failures.append(failure);print('FLIP7_DIAG_FAIL',str(failure),flush=True)
             finally:
                 clean(h);clean(g);hc.close();gc.close()
         browser.close()
+        if failures:raise AssertionError('Flip7 diagnosis failures: '+str(len(failures)))
 finally:
     if relay:relay.terminate();relay.wait(timeout=10)
     if srv:srv.terminate();srv.wait(timeout=10)

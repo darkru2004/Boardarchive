@@ -7,7 +7,7 @@ import {loadPrefs} from '../core/fonts.js';
 import {createV3Session} from './theme-v3-renderers.js';
 import {prepareMasterTrial,masterRequest} from './theme-master-bridge.js';
 export async function attachFlip7V3Pilot({app,entry,root,ctx,isCurrent=()=>true,motionOptions={}}){
- if(entry.id!=='flip7'||ctx.net||!isCurrent())return null;
+ if(entry.id!=='flip7'||!isCurrent())return null;
  const route={entry,root,network:!!ctx.net};
  const master=await prepareMasterTrial({app,...route});
  // V4 OFF/invalid/partial OFF uses the existing base path, not another automatic engine.

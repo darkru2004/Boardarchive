@@ -16,10 +16,10 @@ export async function readMasterInputs(app,storage=globalThis.localStorage){
 export const MASTER_NETWORK_DEFAULT=Object.freeze(['uno']);
 export function masterRequest({entry,root,network=false}){
  if(!MASTER_TRIAL_GAMES.includes(entry.id))return null;
- // Flip7 connected play retains the previously released renderer until settlement is verified.
- if(network&&entry.id==='flip7')return null;
  const query=new URLSearchParams(root.ownerDocument.defaultView.location.search);
  const requested=query.get('themeV4');
+ // Explicit network diagnosis only; never switch Flip7 default before verification.
+ if(network&&entry.id==='flip7'&&requested===null)return null;
  if(requested!==null)return requested==='auto'||requested==='saved'||THEME_IDS.includes(requested)?requested:null;
  // Keep explicit old-engine diagnostic links working, including Flip7 V3 OFF.
  if(query.has('themeV3'))return null;
