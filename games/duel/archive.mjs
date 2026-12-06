@@ -111,7 +111,7 @@ export function archiveDuel(kind){
    offs.push(net.onMove((seat,m)=>{if(dead||!remote(seat))return false;const a=onlineAction(s,seat,m);return !!a&&commit(a,seat);}),net.on('lost',resetOwner),net.on('restored',resetOwner));
    for(const seat of net.remoteSeats)if(!remote(seat)){const p=person(seat);s.actorKinds[seat]=p?.characterId==='yunseo'?'random':'bot';s.memories[seat]=createHumanMemory({profile:profileFor(kind,p?.characterId),seed:seed(ctx.rng)});}
   }
-  if(guest){offs.push(net.on('view',(v,rev)=>{if(dead||lost||rev<networkRev||v?.game?.kind!==kind||!Array.isArray(v.legalActions))return;networkRev=rev;packet=v;waiting=false;selected=null;specialOnly=false;render();}),net.on('reject',()=>{waiting=false;selected=null;specialOnly=false;render();}),net.on('lost',()=>{lost=true;waiting=false;render();}),net.on('end',r=>{guestEnd=r;waiting=false;render();}),net.on('takeover',()=>render()),net.on('restored',()=>render()));}
+  if(guest){offs.push(net.on('view',(v,rev)=>{if(dead||lost||rev<networkRev||v?.game?.kind!==kind||!Array.isArray(v.legalActions))return;const before=packet;networkRev=rev;packet=v;waiting=false;selected=null;specialOnly=false;render();if(before&&v.revision===before.revision+1){try{presentation.effect(fx,null,{kind:'remote'},before.actor,before,v)}catch{}}}),net.on('reject',()=>{waiting=false;selected=null;specialOnly=false;render();}),net.on('lost',()=>{lost=true;waiting=false;render();}),net.on('end',r=>{guestEnd=r;waiting=false;render();}),net.on('takeover',()=>render()),net.on('restored',()=>render()));}
   render();save();schedule();return {destroy(){dead=true;clearTimeout(timer);clearTimeout(speechTimer);offs.forEach(f=>f());presentation.destroy();fx?.destroy?.();root.remove();}};
  }
  return game;

@@ -445,7 +445,7 @@ const dragMaster=BoardDrag.mount(root,{
   if (guest) {
     V = net.view; lastSeq = Math.max(0, ...(V?.events || []).map(x => x.seq));
     offs.push(net.on('view', onView), net.on('reject', () => { if (resend) resend.retry = true; }), net.on('lost', () => { resend = null; guestPend = null; if (!dead) draw(V); }),net.on('restored',info=>{if(dead||!V)return;V.lostSeats=(V.lostSeats||[]).filter(i=>i!==info.seat);V.gone=V.lostSeats.length>0;draw(V);}),
-      net.on('end', r => { if (!finished && !dead) { finished = true; draw(V); later(() => ctx.finish(r), 900); } }));
+      net.on('end', r => { if (!finished && !dead) { finished = true; draw(V); const won=r.ranking.some(x=>x.seat===V?.you&&x.rank===1);Promise.resolve(scene(won?'win':'lose',{el:q(`.sn-seat[data-seat="${V?.you}"]`)||board,text:won?'승리!':'게임 종료'})).catch(()=>{}).then(()=>{if(!dead)ctx.finish(r)}); } }));
     busy = false; if (V) draw(V); else status.textContent = '방장 화면을 기다리는 중…';
     if (V) scene('deal', { from: q('.sn-deck .sn-card'), els: [...board.querySelectorAll('.sn-card'), ...hand.children], flip: true });
   } else {

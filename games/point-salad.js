@@ -88,11 +88,11 @@ function mount(container,ctx){
  const op=(c,i)=>{let u=art('operators',i);return `<span class="ps-op">${u?`<img src="${esc(u)}" alt="${esc(c)}">`:esc(c)}</span>`};
  function rule(c){switch(c.kind){case'linear':return c.terms.map(([v,w])=>`<span>${ico(v)} ${w<0?op('−',1):op('+',0)}${num(Math.abs(w))}</span>`).join(' ');case'set':return `<span>${c.req.flatMap((n,v)=>n?[ico(v)+(n>1?op('×',2)+num(n):'')]:[]).join(op('+',0))}</span><span>${op('=',3)} ${num(c.p)}점</span>`;case'most':case'fewest':return `<span>${c.v===6?'전체':ico(c.v)} ${c.kind==='most'?'최다':'최소'}</span><span>${num(c.p)}점</span>`;case'parity':return `${ico(c.v)}<span>짝수 ${num(7)} / 홀수 ${num(3)}</span>`;case'threshold':return `${num(c.n)}장 이상<br>종류마다 ${num(c.p)}점`;case'missing':return `없는 종류마다<br>${num(5)}점`;}}
  function card(id,type,attrs='',sel=false,disabled=false,sub=''){if(id==null)return '<div class="ps-card ps-empty">·</div>';const c=deck[id],u=art(type==='point'?'frame-score':'frame-veg');return `<button data-skin="card" class="ps-card ${type==='veg'?'ps-veg':''} ${sel?'ps-select':''}" style="--pc:${colors[c.back]}" ${attrs} ${disabled?'disabled':''} aria-label="${esc(type==='point'?ruleText(c)+' / '+names[c.back]:names[c.back])}">${u?`<img class="ps-face" src="${esc(u)}" alt="" draggable="false">`:''}<span class="ps-label">${type==='point'?'POINT':'VEG'}</span>${type==='point'?`<span class="ps-corner">${ico(c.back)}</span><div class="ps-rule">${rule(c)}</div>`:`<span class="ps-vegicon">${ico(c.back)}</span>`}${sub?`<span class="ps-sub">${esc(sub)}</span>`:''}</button>`;}
- function counts(p){return `<div class="ps-counts">${p.veg.map((n,v)=>`<span class="ps-count" title="${names[v]}">${ico(v)} ${n}</span>`).join('')}</div>`}
+ function counts(p){return `<div class="ps-counts">${p.veg.map((n,v)=>`<span class="ps-count" title="${names[v]}" data-veg-kind="${v}">${ico(v)} ${n}</span>`).join('')}</div>`}
  function panel(p,own){let active=!isOver(s)&&s.current===p.id,opps=opponents(s,p.id),scoreFor=id=>showScore||isOver(s)?points(deck[id],p.veg,opps.map(o=>o.veg))+'점':'';
  const ownVeg=own&&desktop?p.veg.map((n,v)=>`<div class="ps-ownedveg ${n?'':'ps-zero'}">${card(v*18,'veg','',false,true)}<span class="ps-badge">${n}</span></div>`).join(''):'';
  const ownedRules=own?p.rules.map(id=>card(id,'point',`data-flip="${id}"`,false,!(human()&&s.phase==='flip'&&!s.flipped&&!busy),scoreFor(id))).join(''):'';
- const rivalRules=!own&&desktop?p.rules.map(id=>card(id,'point','',false,true,scoreFor(id))).join(''):'';
+ const rivalRules=!own&&desktop?p.rules.map(id=>card(id,'point',`data-rule-id="${id}"`,false,true,scoreFor(id))).join(''):'';
  return `<section data-ui-role="panel-player" data-player="${p.id}" data-skin="panel" class="ps-panel ${own?'ps-own':''} ${active?'ps-active':''}"><div class="ps-person"><span data-ui-role="${active?'avatar-active':'avatar-inactive'}" data-avatar="${p.id}"></span><b>${esc(name(p.id))}</b><strong data-ui-role="counter-score">${showScore||isOver(s)?`<span data-ba-major="score-total" data-ba-value="${score(p,opps)}">${score(p,opps)}</span>점`:''}</strong></div>${counts(p)}${own?`<div class="ps-desktop"><div class="ps-zone-title">보유 채소 <small>${sum(p.veg)}장</small></div><div class="ps-vegcollection">${ownVeg}</div><div class="ps-zone-title" style="margin-top:12px">내 점수 카드 <small>${p.rules.length}장</small></div></div><div class="ps-hand" data-scroll="own">${ownedRules||'<span class="ps-empty-note">점수 카드 없음</span>'}</div><div class="ps-controls">${human()&&s.phase==='flip'?`<button data-ui-role="button-primary" class="ps-btn" data-end ${busy?'disabled':''}>턴 종료</button>`:''}</div>`:`<div class="ps-desktop"><div class="ps-zone-title">점수 카드 <small>${p.rules.length}장</small></div><div class="ps-rivalcards" data-scroll="rival-${p.id}">${rivalRules||'<span class="ps-empty-note">점수 카드 없음</span>'}</div></div><details class="ps-details" data-detail="${p.id}" ${openSeats.has(p.id)?'open':''}><summary>점수 조건 ${p.rules.length}장</summary>${p.rules.map(id=>`<div>${esc(ruleText(deck[id]))}</div>`).join('')||'없음'}</details>`}</section>`;}
  function describe(a){if(!a)return '시장을 살피는 중';return `${name(a.player)} · ${a.type==='point'?'점수 카드 '+ruleText(deck[a.ids[0]]):a.ids.map(id=>names[deck[id].back]).join(' + ')} 획득${a.flip!=null?' · '+names[deck[a.flip].back]+'로 전환':''}`}
  function render(){if(dead)return;let draft=human()&&s.phase==='draft'&&!busy,moves=draft?legalMoves(s):[],nveg=s.market.filter(x=>x!=null).length,ok=selected&&moves.some(m=>m.type===selected.type&&m.slots.join()===selected.slots.join());let market='<div class="ps-market-label">점수 카드 · 1장 선택</div>'+s.piles.map((p,i)=>`<div class="ps-slot">${card(p[0],'point',`data-type="point" data-slot="${i}"`,selected?.type==='point'&&selected.slots.includes(i),!draft)}<span class="ps-pilecount">${p.length}장</span></div>`).join('')+'<div class="ps-market-label">채소 카드 · 최대 2장 선택</div>'+s.market.map((id,i)=>`<div class="ps-slot">${card(id,'veg',`data-type="veg" data-slot="${i}"`,selected?.type==='veg'&&selected.slots.includes(i),!draft)}</div>`).join('');
@@ -107,16 +107,26 @@ function mount(container,ctx){
  timer=setTimeout(runBot,ctx.delay?.(600)??600);
  }
  function runBot(){if(dead||guest||busy||human()||isOver(s)||(host&&net.isRemote(s.current)))return;let p=ctx.players[s.current],a=api.botChoose(s,p.traits,ctx.rng,{seat:s.current,rivalSeats:p.rivalSeats,allySeats:p.allySeats});perform(a.move,a.reason);}
- async function present(m,seat,from){
- try{if(m.type==='point'||m.type==='veg')await fx?.play?.('draw',{from,to:q(`[data-player="${seat}"]`)});
- if(m.type==='flip')await fx?.play?.('reveal',{els:[q(`[data-player="${seat}"]`)].filter(Boolean)});
- if(m.type==='end'&&!isOver(s))await fx?.play?.('turnStart',{el:q(`[data-player="${s.current}"]`),mine:human()});}catch{}
+ function capture(m,seat){
+ if(m.type==='flip')return [fx?.rect?.(q(`[data-player="${seat}"] [data-flip="${m.id}"]`)||q(`[data-player="${seat}"] [data-rule-id="${m.id}"]`)||q(`[data-player="${seat}"] .ps-person`))];
+ return (m.slots||[]).map(i=>fx?.rect?.(q(`[data-type="${m.type}"][data-slot="${i}"]`)));
+ }
+ async function present(m,seat,from=[]){
+ try{const panel=q(`[data-player="${seat}"]`),a=s.last;if(!panel)return;
+ if(m.type==='point'||m.type==='veg'||m.type==='flip'){
+ const ids=m.type==='flip'?[a?.flip]:(a?.ids||[]);const type=m.type==='point'?'point':'veg';
+ await Promise.all(ids.filter(id=>id!=null&&deck[id]).map((id,i)=>{const dst=type==='point'?(panel.querySelector(`[data-flip="${id}"],[data-rule-id="${id}"]`)||panel.querySelector('.ps-details summary')||panel):panel.querySelector(`[data-veg-kind="${deck[id].back}"]`);const d=document.createElement('div');d.innerHTML=card(id,type,'',false,true);const node=d.firstElementChild;Object.assign(node.style,{width:'64px',height:'90px',opacity:'1'});return fx?.play?.('play',{from:from[i]||from[0]||q('.ps-center'),to:dst,node,power:1});}));
+ if(m.type==='flip')await fx?.play?.('powerUp',{el:panel.querySelector(`[data-veg-kind="${deck[a.flip]?.back}"]`),text:'채소 전환',power:1});
+ }
+ if(m.type==='end'&&!isOver(s))await fx?.play?.('turnStart',{el:q(`[data-player="${s.current}"]`),mine:human()});
+ if(m.type==='end'&&isOver(s)){await fx?.play?.('roundEnd',{text:'최종 점수'});for(const p of result(s).ranking){const el=q(`[data-player="${p.seat}"] [data-ui-role="counter-score"]`);if(p.score)ctx.numberMotion?.popup?.(el,p.score,{art:true,size:p.seat===me?38:26});}}
+ }catch{}
  }
  function say(seat,line){if(!line)return;bubble=`${name(seat)}: ${line}`;bubbleUntil=Date.now()+(ctx.readMs?.(line)??3500);if(host)net.note('say',{seat,t:line});}
  async function perform(m,reason=''){
  if(dead||busy||!legalMoves(s).some(x=>JSON.stringify(x)===JSON.stringify(m)))return;
  if(guest){if(!human())return;waiting=true;if(!net.move({...m,seq:s.seq||0}))waiting=false;render();return;}
- busy=true;let seat=s.current,from=m.slots?fx?.rect?.(q(`[data-type="${m.type}"][data-slot="${m.slots[0]}"]`)):null;
+ busy=true;let seat=s.current,from=capture(m,seat);
  applyMove(s,m);s.seq=(s.seq||0)+1;s.event={type:m.type,seat};
  if(host){net.publish(s);if(isOver(s))net.end(result(s));}
  if(!net)ctx.autosave?.(s);selected=null;
@@ -133,8 +143,8 @@ function mount(container,ctx){
  async function pump(){
  if(pumping||dead)return;pumping=true;
  while(inbox.length&&!dead){const {v,rev}=inbox.shift();if(rev<=lastRev)continue;
- const consecutive=v.seq===(s.seq||0)+1;lastRev=rev;s=v;waiting=false;selected=null;busy=true;render();
- if(consecutive&&v.event)await present(v.event,v.event.seat,null);
+ const consecutive=v.seq===(s.seq||0)+1,ev=v.event,m=ev?{...ev,slots:v.last?.slots,id:v.last?.flip}:null,from=consecutive&&m?capture(m,ev.seat):[];lastRev=rev;s=v;waiting=false;selected=null;busy=true;render();
+ if(consecutive&&ev)await present(ev,ev.seat,from);
  }
  pumping=false;busy=false;if(!dead)render();
  }
@@ -155,7 +165,7 @@ const dragMaster=BoardDrag.mount(root,{
  preview:(t,a,v)=>root.querySelector(".ps-own")?.classList.toggle('ba-stage-drop',!!a&&v.ok),
  commit:(t,a)=>{if(a.zone!=='submit'||!dragLegal(t))return false;if(t.type==='point')selected={type:t.type,slots:[t.i]};else{let a=selected?.type==='veg'?selected.slots.slice():[];if(!a.includes(t.i)){if(a.length<2)a.push(t.i);else a=[t.i]}selected={type:'veg',slots:a.sort((a,b)=>a-b)}}render();return true;}
 });
-body.addEventListener('click',e=>{let b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);render();schedule();return;}if(b.hasAttribute('data-step')){if(paused)runBot();return;}if(b.hasAttribute('data-score')){showScore=!showScore;render();return;}if(b.hasAttribute('data-finish')){if(!ended&&isOver(s)){ended=true;ctx.finish(guest&&endRes?endRes:result(s));}return;}if(busy||!human())return;if(b.hasAttribute('data-clear')){selected=null;render();return;}if(b.hasAttribute('data-confirm')){let m=legalMoves(s).find(x=>x.type===selected?.type&&x.slots?.join()===selected.slots.join());if(m)perform(m);return;}if(b.hasAttribute('data-end')){perform({type:'end'});return;}if(b.hasAttribute('data-flip')){perform({type:'flip',id:+b.dataset.flip});return;}if(b.dataset.type){let type=b.dataset.type,i=+b.dataset.slot;if(type==='point')selected={type,slots:[i]};else{let a=selected?.type==='veg'?selected.slots.slice():[];if(a.includes(i))a=a.filter(x=>x!==i);else if(a.length<2)a.push(i);else a=[i];selected=a.length?{type,slots:a.sort((a,b)=>a-b)}:null;}render();}});
+body.addEventListener('click',e=>{let b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);render();schedule();return;}if(b.hasAttribute('data-step')){if(paused)runBot();return;}if(b.hasAttribute('data-score')){showScore=!showScore;render();return;}if(b.hasAttribute('data-finish')){if(!ended&&isOver(s)){ended=true;const res=guest&&endRes?endRes:result(s),won=res.ranking.some(x=>x.seat===me&&x.rank===1);Promise.resolve(fx?.play?.(won?'win':'lose',{el:q('.ps-own'),board:body,text:won?'승리!':'게임 종료'})).catch(()=>{}).then(()=>{if(!dead)ctx.finish(res);});}return;}if(busy||!human())return;if(b.hasAttribute('data-clear')){selected=null;render();return;}if(b.hasAttribute('data-confirm')){let m=legalMoves(s).find(x=>x.type===selected?.type&&x.slots?.join()===selected.slots.join());if(m)perform(m);return;}if(b.hasAttribute('data-end')){perform({type:'end'});return;}if(b.hasAttribute('data-flip')){perform({type:'flip',id:+b.dataset.flip});return;}if(b.dataset.type){let type=b.dataset.type,i=+b.dataset.slot;if(type==='point')selected={type,slots:[i]};else{let a=selected?.type==='veg'?selected.slots.slice():[];if(a.includes(i))a=a.filter(x=>x!==i);else if(a.length<2)a.push(i);else a=[i];selected=a.length?{type,slots:a.sort((a,b)=>a-b)}:null;}render();}});
  render();if(host)net.publish(s);schedule();return {destroy(){dead=true;dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);media?.removeEventListener?.('change',resize);for(const url of objectUrls)URL.revokeObjectURL(url);container.replaceChildren();}};
 }
 const api={meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,remoteMove};
