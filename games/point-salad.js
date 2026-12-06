@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 // Point Salad: numerical rules and original UI; no original art/audio or text assets.
 const meta={"id":"point-salad","name":"포인트 샐러드","version":"0.4.1","compatVersion":1,"net":{"guests":1},"players":{"min":2,"max":6},"minutes":20,"campaign":null,"autosave":{"schema":1}};
 const keys=["pepper","lettuce","carrot","cabbage","onion","tomato"];
@@ -121,8 +122,20 @@ function mount(container,ctx){
  net.on('note',(type,d)=>{if(type==='say'&&d&&Number.isInteger(d.seat)&&ctx.players[d.seat]){say(d.seat,String(d.t||'').slice(0,200));render();}}),
  net.on('end',r=>{endRes=r;}));
  body.addEventListener('toggle',e=>{let el=e.target;if(el.matches?.('[data-detail]')){let i=+el.dataset.detail;if(el.open)openSeats.add(i);else openSeats.delete(i);}},true);
- body.addEventListener('click',e=>{let b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);render();schedule();return;}if(b.hasAttribute('data-step')){if(paused)runBot();return;}if(b.hasAttribute('data-score')){showScore=!showScore;render();return;}if(b.hasAttribute('data-finish')){if(!ended&&isOver(s)){ended=true;ctx.finish(guest&&endRes?endRes:result(s));}return;}if(busy||!human())return;if(b.hasAttribute('data-clear')){selected=null;render();return;}if(b.hasAttribute('data-confirm')){let m=legalMoves(s).find(x=>x.type===selected?.type&&x.slots?.join()===selected.slots.join());if(m)perform(m);return;}if(b.hasAttribute('data-end')){perform({type:'end'});return;}if(b.hasAttribute('data-flip')){perform({type:'flip',id:+b.dataset.flip});return;}if(b.dataset.type){let type=b.dataset.type,i=+b.dataset.slot;if(type==='point')selected={type,slots:[i]};else{let a=selected?.type==='veg'?selected.slots.slice():[];if(a.includes(i))a=a.filter(x=>x!==i);else if(a.length<2)a.push(i);else a=[i];selected=a.length?{type,slots:a.sort((a,b)=>a-b)}:null;}render();}});
- render();if(host)net.publish(s);schedule();return {destroy(){dead=true;offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);media?.removeEventListener?.('change',resize);for(const url of objectUrls)URL.revokeObjectURL(url);container.replaceChildren();}};
+ const dragStyle=document.createElement('style');dragStyle.textContent=".g-point-salad .ps-market [data-type]{touch-action:none;cursor:grab} .ba-stage-drop{outline:3px solid #f2d788!important;outline-offset:-3px}";root.append(dragStyle);
+const dragAllowed=()=>!dead&&!busy&&human()&&s.phase==='draft';
+const dragLegal=t=>dragAllowed()&&(legalMoves(s).some(m=>m.type===t.type&&m.slots?.includes(t.i)));
+const dragMaster=BoardDrag.mount(root,{
+ selector:".ps-market [data-type][data-slot]",enabled:dragAllowed,revision:()=>[s.turn,s.current,s.phase].join(':'),anchor:'center',touchLift:24,
+ source:n=>{const t={type:n.dataset.type,i:+n.dataset.slot};return dragLegal(t)?t:null},
+ ghost:(t,n)=>BoardDrag.visualClone(n),
+ target:p=>BoardDrag.hitDOM(root,p,".ps-own")?{zone:'submit'}:null,
+ targets:()=>[{zone:'submit'}],key:a=>a.zone,validate:(t,a)=>a.zone==='submit'&&dragLegal(t),
+ preview:(t,a,v)=>root.querySelector(".ps-own")?.classList.toggle('ba-stage-drop',!!a&&v.ok),
+ commit:(t,a)=>{if(a.zone!=='submit'||!dragLegal(t))return false;if(t.type==='point')selected={type:t.type,slots:[t.i]};else{let a=selected?.type==='veg'?selected.slots.slice():[];if(!a.includes(t.i)){if(a.length<2)a.push(t.i);else a=[t.i]}selected={type:'veg',slots:a.sort((a,b)=>a-b)}}render();return true;}
+});
+body.addEventListener('click',e=>{let b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);render();schedule();return;}if(b.hasAttribute('data-step')){if(paused)runBot();return;}if(b.hasAttribute('data-score')){showScore=!showScore;render();return;}if(b.hasAttribute('data-finish')){if(!ended&&isOver(s)){ended=true;ctx.finish(guest&&endRes?endRes:result(s));}return;}if(busy||!human())return;if(b.hasAttribute('data-clear')){selected=null;render();return;}if(b.hasAttribute('data-confirm')){let m=legalMoves(s).find(x=>x.type===selected?.type&&x.slots?.join()===selected.slots.join());if(m)perform(m);return;}if(b.hasAttribute('data-end')){perform({type:'end'});return;}if(b.hasAttribute('data-flip')){perform({type:'flip',id:+b.dataset.flip});return;}if(b.dataset.type){let type=b.dataset.type,i=+b.dataset.slot;if(type==='point')selected={type,slots:[i]};else{let a=selected?.type==='veg'?selected.slots.slice():[];if(a.includes(i))a=a.filter(x=>x!==i);else if(a.length<2)a.push(i);else a=[i];selected=a.length?{type,slots:a.sort((a,b)=>a-b)}:null;}render();}});
+ render();if(host)net.publish(s);schedule();return {destroy(){dead=true;dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);media?.removeEventListener?.('change',resize);for(const url of objectUrls)URL.revokeObjectURL(url);container.replaceChildren();}};
 }
 const api={meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,remoteMove};
 export {deck,points,score,remaining};
