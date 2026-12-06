@@ -7019,7 +7019,7 @@
       "id": "7-wonders-duel",
       "file": "7-wonders-duel.js",
       "name": "세븐 원더스 듀얼",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -7034,13 +7034,14 @@
         "glyph": "🏛"
       },
       "wide": true,
-      "immersive": true
+      "immersive": true,
+      "dialoguePack": true
     },
     {
       "id": "duel-middle-earth",
       "file": "duel-middle-earth.js",
       "name": "반지의 제왕: 가운데땅의 대결",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -7055,7 +7056,8 @@
         "glyph": "◉"
       },
       "wide": true,
-      "immersive": true
+      "immersive": true,
+      "dialoguePack": true
     },
     {
       "id": "cascadia",

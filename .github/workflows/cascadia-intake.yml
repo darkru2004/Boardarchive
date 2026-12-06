@@ -15,6 +15,7 @@ jobs:
         with:
           node-version: '22'
       - run: node tools/build.mjs
+      - run: node -e 'console.log("CAS_MANIFEST:"+JSON.stringify(JSON.parse(require("fs").readFileSync("precache.json","utf8"))))'
       - run: node --experimental-default-type=module --test tests/cascadia-stage1.mjs tests/cascadia-stage2.mjs tests/cascadia-stage3.mjs tests/cascadia-stage4.mjs tests/cascadia-host.test.mjs
       - run: node --experimental-default-type=module --test tests/assets.test.mjs tests/compat.test.mjs tests/sdk-development-standard.test.mjs
       - uses: actions/upload-artifact@v4

@@ -4,6 +4,8 @@ import S from './data/seven-wonders-data.mjs';
 import M from './data/middle-earth-data.mjs';
 import {createHumanMemory,chooseHuman,profiles} from './ai/human.mjs';
 import {chooseAction} from './ai/strategy.mjs';
+import {profileFor} from './ai/character.mjs';
+import {publicEvent} from './ai/public-events.mjs';
 
 const copy=x=>JSON.parse(JSON.stringify(x));
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -22,17 +24,20 @@ export function archiveDuel(kind){
  const isSeven=kind==='seven',engine=isSeven?seven:middle,make=isSeven?createSeven:createMiddle,data=isSeven?S:M;
  const id=isSeven?'7-wonders-duel':'duel-middle-earth',name=isSeven?'세븐 원더스 듀얼':'반지의 제왕: 가운데땅의 대결';
  const cards=map(data.cards),special=map(data.wonders??data.landmarks),tokens=map(data.progressTokens??data.allianceTokens),def=x=>cards[x]??special[x]??tokens[x];
- const meta={id,name,version:'0.8.0',players:{min:2,max:2},minutes:30,campaign:null,autosave:{schema:1}};
+ const meta={id,name,version:'0.9.0',players:{min:2,max:2},minutes:30,campaign:null,autosave:{schema:1}};
  function newGame({players,options={},rng}){if(!Array.isArray(players)||players.length!==2||players.some((p,i)=>p.seat!==i))throw Error('DUEL_TWO_SEATS_REQUIRED');
-  const duel=make(seed(rng));const memories=players.map((p,i)=>createHumanMemory({profile:Object.hasOwn(profiles,options.profiles?.[i])?options.profiles[i]:'balanced',seed:seed(rng)}));
-  return {version:1,kind,duel,memories};}
+  const duel=make(seed(rng));const memories=players.map((p,i)=>createHumanMemory({profile:Object.hasOwn(profiles,options.profiles?.[i])?options.profiles[i]:profileFor(kind,p.characterId),seed:seed(rng)}));
+  return {version:1,kind,duel,memories,actorKinds:players.map(p=>p.human?'human':p.characterId==='yunseo'?'random':'bot')};}
  function restore(saved){const s=copy(saved);if(s?.version!==1||s.kind!==kind||s.duel?.game?.kind!==kind||!Array.isArray(s.memories)||s.memories.length!==2||s.memories.some(m=>m?.version!==1||!Object.hasOwn(profiles,m.profile)||m.lastRevision>=s.duel.revision))throw Error('DUEL_INVALID_ARCHIVE_SAVE');s.duel=engine.restore(s.duel);return s;}
  const currentSeat=s=>engine.actor(s.duel),isOver=s=>s.duel.result!==null,legalMoves=s=>engine.legalActions(s.duel,currentSeat(s)),view=(s,seat)=>engine.view(s.duel,seat);
- function botChoose(s,traits,rng,{seat=currentSeat(s)}={}){if(seat!==currentSeat(s)||isOver(s))return null;const d=chooseHuman(view(s,seat),s.memories[seat]);return {move:d.action,reason:d.intent?.reason??'human-style',delayMs:d.intent?.delayMs??350};}
+ function botChoose(s,traits,rng,{seat=currentSeat(s)}={}){if(seat!==currentSeat(s)||isOver(s))return null;const d=chooseHuman(view(s,seat),s.memories[seat],traits);return {move:d.action,reason:d.intent?.reason??'human-style',delayMs:d.intent?.delayMs??350};}
  function applyMove(s,move){const seat=currentSeat(s),r=engine.dispatch(s.duel,{seat,revision:s.duel.revision,action:move});if(!r.ok)throw Error(r.error);
   // Decision preview is pure. Persist its memory only for the actually accepted decision.
   // Random-aware or manual alternatives remain authoritative and never get replaced.
-  const d=chooseHuman(view(s,seat),s.memories[seat]);if(same(move,d.action))s.memories[seat]=d.memory;
+  const d=chooseHuman(view(s,seat),s.memories[seat]);if(s.actorKinds?.[seat]==='bot'&&!same(move,d.action)){
+   // Keep only observation-derived planning memory; actual action is authoritative.
+   d.memory.last={action:copy(move),intent:null};s.memories[seat]=d.memory;
+  }else if(s.actorKinds?.[seat]!=='random'&&same(move,d.action))s.memories[seat]=d.memory;
   s.duel=r.state;return s;}
  function result(s){const r=s.duel.result;if(!r)throw Error('DUEL_NOT_OVER');const g=s.duel.game;const v=view(s,0).game;const scores=isSeven?[0,1].map(i=>sevenScore(g,i).total):v.presence;return {ranking:[0,1].map(seat=>({seat,rank:r.winner===null||r.winner===seat?1:2,score:scores[seat]})),summary:(reasons[r.reason]??r.reason)+(r.winner===null?' · 공동 승리':''),detail:{reason:r.reason,winner:r.winner,stage:g.stage}};}
  const game={meta,newGame,restore,currentSeat,isOver,legalMoves,applyMove,botChoose,result,view,mount};
@@ -55,7 +60,7 @@ export function archiveDuel(kind){
    const market=g.wonderMarket??g.landmarkMarket??[];if(market.length)body.append(el('div',market.map(showDef).join(' / '),'duel-muted'));
    body.append(seatPanel(human));const actions=el('div',undefined,'duel-actions');if(v.result){actions.append(btn('최종 결과',()=>{if(!finished){finished=true;ctx.finish(result(s));}},'duel-finish'));}else if(v.actor===human){const filtered=v.legalActions.filter(a=>!a.slot||a.slot===selected);if(!filtered.length)actions.append(el('span','금색 테두리 카드를 선택해.','duel-muted'));if(selected){const d=g.draft.find(x=>x.slotId===selected);if(d?.face==='front')actions.append(el('div',`${showDef(d.definitionId)} · ${desc(def(d.definitionId))}`,'duel-detail'));}for(const a of filtered){const b=btn(actionName(v,a),()=>commit(a));if(a.id)b.title=cost(def(a.id))+' · '+desc(def(a.id));actions.append(b);}}else actions.append(el('span','상대가 생각 중…','duel-muted'));body.append(actions);}
   function commit(move){if(dead||isOver(s))return;const actor=currentSeat(s),v=view(s,actor);if(!v.legalActions.some(a=>same(a,move)))return;const line=who(actor)+' · '+actionName(v,move);game.applyMove(s,move,ctx.rng);logs.unshift(line);logs=logs.slice(0,30);selected=null;ctx.autosave?.(copy(s));
-   if(actor!==human&&move.kind!=='choose'&&move.kind!=='select_wonder'&&ctx.dialogue?.say){const key=move.kind==='discard'?'discard':move.kind==='wonder'||move.kind==='landmark'?'build_special':'build';const t=ctx.dialogue.say(actor,key,{eventId:`duel-${s.duel.revision}`,fallback:'good'});if(typeof t==='string'&&t){speech=t;logs.unshift(who(actor)+' · '+t);clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';root.querySelector('.duel-speech')?.remove();},ctx.readMs?.(t)??3500);}}
+   const event=publicEvent(v,view(s,human),move,actor,human);if(event&&ctx.dialogue?.say){const {speaker,key,targetSeat}=event;const t=ctx.dialogue.say(speaker,key,{eventId:`duel-${s.duel.revision}`,...(targetSeat===undefined?{}:{targetSeat}),...(['win','lose'].includes(key)?{fallback:key}:{})});if(typeof t==='string'&&t){speech=t;logs.unshift(who(speaker)+' · '+t);clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';root.querySelector('.duel-speech')?.remove();},ctx.readMs?.(t)??3500);}}
    render();try{fx?.play?.(move.kind==='discard'?'discard':move.kind==='choose'?'confirm':'place',{el:body.querySelector('.duel-actions'),eventId:`duel-${s.duel.revision}`});}catch{}schedule();}
   function schedule(){clearTimeout(timer);timer=null;if(dead||isOver(s)||currentSeat(s)===human)return;const seat=currentSeat(s),rev=s.duel.revision,p=person(seat),d=game.botChoose(s,p?.traits??{},ctx.rng,{seat});if(!d?.move)return;timer=setTimeout(()=>{timer=null;if(!dead&&s.duel.revision===rev&&currentSeat(s)===seat)commit(d.move);},ctx.delay?.(Math.min(1200,d.delayMs??450))??450);}
   render();ctx.autosave?.(copy(s));schedule();return {destroy(){dead=true;clearTimeout(timer);clearTimeout(speechTimer);fx?.destroy?.();root.remove();}};
