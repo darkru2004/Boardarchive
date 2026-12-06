@@ -540,7 +540,7 @@ function mountSprawl(self, container, ctx) {
   }
   function drawGoals() { goalsBox.innerHTML = goalChips(); }
   function drawMates() {
-    const mates = ctx.players.filter(p => !p.human);
+    const mates = ctx.players.filter(p => p.seat!==hs);
     matesBox.className = 'sr-mates n' + mates.length;
     matesBox.innerHTML = mates.map(pl => {
       const i = pl.seat, h = s.hands[i], sp = speech[i];
@@ -691,10 +691,10 @@ function mountSprawl(self, container, ctx) {
 
   // ----- 진행 -----
   function step(seat, move, reason, fromDrag = false, fromRemote=false) {
-    if (s.over||dead||s.turn!==seat)return false;
+    if (s.over||dead||!started||s.turn!==seat)return false;
     if(guest){if(!myTurn())return false;waiting=net.move(move);sel=null;anchor=null;draw();return waiting}
     if(host&&remote(seat)&&!fromRemote)return false;
-    if(!self.legalMoves(s).some(a=>a.t===move?.t&&a.c===move.c&&a.x===move.x&&a.y===move.y&&a.rot===move.rot))return false;
+    if(!move||!Number.isInteger(move.x)||!Number.isInteger(move.y)||Math.abs(move.x)>28||Math.abs(move.y)>28||!self.legalMoves(s).some(a=>a.t===move.t&&a.c===move.c&&a.x===move.x&&a.y===move.y&&a.rot===move.rot))return false;
     const src = seat === hs ? rectOf(handBox.querySelector(`[data-c="${move.c}"]`)) : rectOf(panelOf(seat));
     const deckRect = rectOf(deckRow.querySelector('.sr-dtop'));
     const wasSel = sel; sel = null; anchor = null;

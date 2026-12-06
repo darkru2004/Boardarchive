@@ -20,3 +20,5 @@
 - Flash Point: hidden POI identities and deck masked; host chooses initial deployment; all regular AP and captain commands remain under the active seat; takeover updates crew bot flags.
 - Sprawlopolis: private hands, only existing public deck top exposed, host resolves placement and draw, cooperative scoring and records preserved.
 - Four-title candidate, four humans maximum; not deployed. P1 is kept in separate PR #193 pending combined release. Candidate checks and actual browser sessions required before registration in production.
+
+- P2 tests added: 24 seat/mode projection cases, common registered game and takeover checks, and mounted host/three guest Chromium smoke. No physical-device verification. Exact cache and full CI are deferred to combined candidate release.

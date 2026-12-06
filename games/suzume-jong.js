@@ -364,7 +364,7 @@ export function mount(container,ctx){
   timer=win.setTimeout(()=>{timer=null;if(dead||done||(!host&&modalKind)||!s||s.revision!==rev||s.turn!==seat||remote(seat)&&!forced)return;const move=forced?'pass':botChoose(s,ctx.players[seat]?.traits,ctx.rng).move;act(move,true);},Math.max(5,ctx.delay?.(ms)??ms,!forced&&motionOK()?flightUntil-win.performance.now()+30:0));
  }
  function act(move,automatic=false,fromRemote=false){
-  if(guest){if(dead||done||!canAct()||!legal().includes(move)||move==='next')return false;waiting=net.move({action:move});render();return waiting}
+  if(guest){if(dead||done||modalKind||!canAct()||!legal().includes(move)||move==='next')return false;waiting=net.move({action:move});render();return waiting}
   if(dead||done||!s||s.over||(!automatic&&!fromRemote&&s.turn!==H)||!R.legalMoves(s).includes(move))return false;
   if(host&&remote(s.turn)&&!fromRemote&&move!=='next'&&!(automatic&&s.phase==='ron'&&R.legalMoves(s).length===1&&move==='pass'))return false;
   if(modalKind&&!(modalKind==='result'&&move==='next')&&!host)return false;
@@ -387,7 +387,7 @@ export function mount(container,ctx){
  }
  win.addEventListener('resize',resize);win.visualViewport?.addEventListener('resize',resize);fit();
  if(host){offs.push(net.onMove((seat,m)=>remote(seat)&&s&&s.turn===seat&&typeof m?.action==='string'&&m.action!=='next'&&act(m.action,false,true)===true),net.on('lost',()=>{if(!dead&&s){render();schedule()}}),net.on('restored',()=>{if(!dead&&s){render();schedule()}}));}
- if(guest){modal.hidden=true;offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;lastRev=rev;waiting=false;lost=!!net.lost;selected=null;dragMaster.cancel();if(v.phase!=='result'&&modalKind==='result'){clearResult();modalKind=null;modal.hidden=true;panel.replaceChildren();}s=v;render()}),net.on('reject',()=>{waiting=false;render()}),net.on('lost',()=>{lost=true;waiting=false;dragMaster.cancel();render()}),net.on('end',()=>finish()),net.on('takeover',()=>render()),net.on('restored',()=>render()));render();}
+ if(guest){modal.hidden=true;offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;lastRev=rev;waiting=false;lost=!!net.lost;selected=null;dragMaster.cancel();if(v.phase==='result'&&modalKind&&modalKind!=='result'){modalKind=null;modal.hidden=true;panel.replaceChildren();}if(v.phase!=='result'&&modalKind==='result'){clearResult();modalKind=null;modal.hidden=true;panel.replaceChildren();}s=v;render()}),net.on('reject',()=>{waiting=false;render()}),net.on('lost',()=>{lost=true;waiting=false;dragMaster.cancel();render()}),net.on('end',()=>finish()),net.on('takeover',()=>render()),net.on('restored',()=>render()));render();}
  else showSetup();
  return {destroy(){if(dead)return;dead=true;offs.forEach(off=>off());dragMaster.destroy();if(timer!==null)win.clearTimeout(timer);timer=null;stopFlight();stopZoom();doc.removeEventListener('visibilitychange',visibility);display?.dispose();clearResult();kit.destroy();fx?.dispose?.();win.removeEventListener('resize',resize);win.visualViewport?.removeEventListener('resize',resize);root.remove();}};
 }
