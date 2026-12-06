@@ -202,7 +202,7 @@ function createAI(rules,profiles){
   }
  }
  out.sort((a,b)=>b.utility-a.utility);
- if(!out.length){const move=rules.legalMoves(s).find(m=>m.t==="place");if(move)return {move,reason:"habitat",candidates:0};throw Error("no candidate");}
+ if(!out.length){const move=rules.legalMoves(s).find(m=>m.t==="place"||m.t==="abortRestriction");if(move)return {move,reason:"habitat",candidates:0};throw Error("no candidate");}
  const best=out[0],window=Math.min(out.length,1+Math.floor((1-skill)*4+risk*1.5));let chosen=out[Math.floor(rng.next()*window)];
  // A free overpopulation wipe is an actual turn choice, not a hidden reroll.
  const repeated=s.marketWildlife.find(a=>s.marketWildlife.filter(x=>x===a).length===3);
