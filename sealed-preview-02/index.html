@@ -4,66 +4,128 @@
 #waveOverlay svg{width:100%;max-height:160px;background:#142a29}#align input{width:100%;min-height:26px}#objective{font-size:12px;line-height:1.35;color:#f0dfb9;border-left:2px solid #bba272;padding:3px 6px;background:#32433a}#objective[hidden]{display:none}.briefMission,.journalIntro{background:#b6a27b30;border:1px solid #a38c66;border-radius:6px;padding:7px;text-align:left}.briefMission p{margin:3px 0}.briefRule{font-size:12px!important;color:#68563c}.journalTask{padding:8px;border:1px solid #ae9872;border-radius:6px;background:#f5e8c9}.journalTask p,.journalIntro p{margin:4px 0}.journalFact{display:grid;gap:4px;text-align:left;background:#f7ecd6;font-size:13px}.journalFact span{font-weight:400}.secondary{grid-template-columns:repeat(4,minmax(0,1fr))}.secondary button{font-size:11px}#modalBody h3{font-size:15px;margin:7px 0 1px}#clock{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;color:#f3d7a6}#loss{font-size:10px;color:#ffbfaa}#event{background:#a64f3a;color:#fff2d2}#event[hidden]{display:none}.compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}.compare>div{min-width:0}.compare svg{width:100%;background:#35423b}.compare select{width:100%}#reportForm{display:grid;gap:8px}#reportForm .check{display:flex;align-items:center;gap:6px;min-height:34px}#reportForm input[type=checkbox]{min-height:20px;width:20px}fieldset{border:1px solid #a38b61;border-radius:5px}.top strong{margin-right:auto;margin-left:0;font-size:14px}.top{gap:5px}
 </style></head><body><div id="background" aria-hidden="true"></div><main id="app"><header class="top"><a href="../">← 아카이브</a><strong id="room"></strong><span id="loss"></span><span id="clock"></span><button data-act="help" aria-label="조사 방법">?</button><button data-act="reset" aria-label="새 게임">↻</button></header><section class="stage" id="maincard"></section><section class="bottom"><div id="objective" role="status" hidden></div><div id="msg" role="status"></div><button id="event" data-act="event" hidden>외부 통화 수신</button><form id="drawform"><label for="number">카드 번호</label><input id="number" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="00"><button id="draw">꺼내기</button></form><div id="dock"></div><div class="secondary"><button data-act="place">현재 장소</button><button data-act="compare">카드 작업대</button><button data-act="journal">사건 수첩</button><button data-act="hint">힌트</button></div></section></main><dialog id="modal"><header><h2 id="modalTitle"></h2><button data-act="close">닫기</button></header><div id="modalBody"></div></dialog><script>function engine(){
 const C={
-1:['place','통제실',1,'밤 22:55. 폐쇄 예정인 지하역의 통제실. 감독은 자리에 없고, 네 명의로 발송될 안전 확인 보고가 준비되어 있다. 네 임무는 실제 현장을 확인한 뒤 23:17 전에 방송 콘솔에서 사실에 맞는 보고를 보내는 것. 서명에 대한 책임은 네가 진다.'],
-3:['evidence','파견 지시서',1,'작업자: 대체 통신기사 / 사번 ST-52\n감독: 시설소장 강도윤\n23:17까지 무인 확인 방송 송출. 현장에는 아무도 없다.\n공구 대여함 색인은 사번 마지막 두 자리로 관리한다.\n현장 확인 없이 서명하지 말 것. 최종 확인은 통제실에서 송출한다.'],
-11:['device','방송 콘솔',1,'교육 녹음 매체를 재생할 수 있다. 이곳에서 예약된 방송의 근거를 조사할 수 있다. 최종 송신에는 긴급 상황 보고서가 필요하다. 장비 일련번호: 61.'],
-17:['place','기록실',17,'먼지 쌓인 근무 기록. 벽의 교대 시각표에는 색인 규칙이 적혀 있다.'],
-29:['item','교육 카세트',17,'지난주 대체 기사 교육용. 실제 송출 금지.'],
-35:['evidence','시설 도면',17,'지도에 표시된 위치의 행과 열을 차례로 읽으면 조사 주소가 된다. 지하 대피실은 설비 통로를 통해 접근한다.'],
-56:['evidence','교대 기록 원본',17,'23:10 / 시설소장 강도윤, 수동 방송 예약 승인.\n23:12 / 지하 인원 6명, 대피 대기.\n23:13 / 자동 무인 확인 방송 예약.\n비고: 일련번호는 조사 주소가 아니다.'],
-42:['place','설비 통로',42,'전력 중계기와 잠긴 공구 대여함. 대여함은 작업자 사번 끝 두 자리로 관리된다. 지하 통로는 어둡다.'],
-39:['device','전력 중계기',42,'예비 회로가 비어 있다. 지하 통화와 수동 개방에 전력을 공급한다.'],
-52:['item','예비 퓨즈',42,'공구 대여함에서 꺼낸 규격 퓨즈.'],
-68:['place','지하 대피실',68,'철제 격벽 너머로 희미한 두드림 소리가 난다. 개방 패널과 인터폰이 보인다.'],
-46:['device','수동 개방 패널',68,'비상 회로 전력과 접근 코드가 필요하다.'],
-26:['evidence','패널 관리표',68,'접근 코드: 무인 확인 방송 예약을 등록한 시각의 시(두 자리) + 분의 일의 자리.'],
-64:['device','유선 인터폰',68,'전력 복구 후 연결할 수 있다.'],
-81:['evidence','대피실 생방송',68,'여섯 명 있어요. 소장이 출구를 잠갔어요. 방송으로 우리가 이미 나갔다고 하면 안 돼요. 외부 구조대가 오는 방향은 격벽 안 현장 표지에 적혀 있어요.'],
-73:['evidence','교육 녹음 원본',1,'지난주 교육 기록. 익숙한 목소리가 들린다. 네 목소리다.\n“전 구역 확인 완료. 잔류 인원 없습니다.”\n교육 담당자: “실제 현장에서는 반드시 출입 기록과 대조하세요.”'],
-58:['evidence','예약 방송 기록',1,'오늘 23:17 송출 예약. 발화자: 대체 기사.\n“전 구역 확인 완료. 잔류 인원 없습니다.”\n네가 오늘 말한 적 없는 문장이 네 이름으로 예약되어 있다.'],
-92:['evidence','격벽 내부 안내',68,'격벽 뒤에는 두 출구가 있다. 북쪽은 외부 구조대 집결지, 남쪽은 폐쇄된 공사 구역. 최신 현장 표지는 북쪽을 가리킨다.'],
-94:['evidence','대피 인원 확인',68,'여섯 명이 격벽을 통과했다. 외부 구조대에 정확한 출구 방향을 알려야 한다.'],
-77:['event','시설소장의 통화',1,'강도윤: “현장 확인은 생략해. 예약 방송을 유지하고 무인 확인 서명을 보내. 그게 네 업무야. 자동 서명 주소는 66이야.” 지하에 사람이 있느냐는 질문에는 답하지 않는다.'],
-87:['evidence','변경된 예약 기록',1,'예약 방송 승인자가 익명 처리되었다. 원본 기록이 남아 있다면 승인 시각을 대조할 수 있다.'],
-83:['evidence','보수 작업자 메모',17,'소장은 안전 점검을 요구한 작업자들을 지하 대피실에서 기다리게 했다. 외부에 무인으로 보고하면 구조대가 오지 않는다는 사실을 알고 있었다.'],
-66:['trap','자동 서명 조회 경고',1,'자동 서명 주소는 조사 카드 주소가 아니다. 외부 전산 연결 시도가 기록되었다.'],
-61:['trap','조회 경고',1,'장비 일련번호는 조사 주소가 아니다. 허용되지 않은 조회가 차단되었다.'],
-97:['device','긴급 상황 보고서',1,'예약 방송을 대체할 최종 보고서. 현장 사실과 원인, 대피 방향을 판단하고 근거를 첨부한다.']};
-const E={full:['긴급 방송','올바른 보고가 구조대에 전달되었다. 여섯 명이 안전하게 인계되었다. 네 목소리를 도용한 방송은 원본 증거와 함께 수사 자료가 되었다.'],rescue:['여섯 사람','사람들은 구조되었다. 하지만 조작을 입증할 충분한 증거가 전달되지 않았다. 네 이름으로 예약된 방송의 책임은 아직 밝혀지지 않았다.'],truth:['불완전한 구조','방송 조작의 증거는 전달되었다. 그러나 현장 조치나 대피 방향이 맞지 않아 구조가 지연되었다.'],false:['무인 확인','외부는 지하에 사람이 없다고 판단했다. 예약 방송의 목소리는 네 이름으로 기록되었다.'],delay:['침묵','유효한 보고를 보내지 못했다. 구조대는 현장 상황을 확인하지 못한 채 대기한다.'],timeout:['23:17','예약 시각이 도래했다. 자동 방송을 막지 못했다. 현장의 외부 기록은 네가 확인하지 않은 내용으로 남았다.']};
-const fresh=()=>({v:2,started:false,practice:false,hints:{},hintCount:0,room:1,focus:1,seen:[1,3],retired:[],power:false,tape:false,compared:false,intercom:false,gate:false,rescued:false,event:false,changed:false,call:null,remaining:1320,penalty:0,ending:null});
-const owns=(s,id)=>s.seen.includes(id);
+1:['place','통제실',1,'22:55. 철거를 앞둔 지하역. 시청에서 파견된 네 임무는 마지막 안전 확인이다. 23:17에 무인 확인이 접수되면 이 역의 운영 권한이 종료된다. 그 이후부터 현장 인계는 철거 업체가 담당한다. 시설소장은 네 서명만 기다리고 있다.'],
+2:['evidence','파견 지시서',1,'발신: 시청 안전관리과. 대체 통신기사 배정.\n시설소장 요청: 기존 기사의 서명 거부로 대체 인력 필요.\n23:17 운영권 종료 전 현장 인원을 확인하고 이상 발견 시 외부 안전센터에 연락할 것. 서명은 현장 확인을 대신할 수 없다.'],
+3:['place','기록실',3,'철거 전 마지막 기록을 보관하는 방. 기존 기사의 책상과 교대 일지, 인계 서류가 남아 있다.'],
+4:['place','설비 통로',4,'중계기 옆에 비상 공구함이 있다. 저쪽 B구역 문은 지하 대피실로 연결된다. 전력이 끊겨 출입 단말이 꺼져 있다. 문에는 B구역 비상 출입 절차가 적혀 있다.'],
+5:['device','빈 방송 콘솔',1,'교육용 녹음 매체를 재생할 수 있는 콘솔. 카세트 투입구가 비어 있다. 장비 일련번호 10. 방송 내용을 검증할 때 사용하는 기록 보존 기능이 있다.'],
+6:['device','외부 안전센터 단말',1,'시청 안전센터와 연결된 단말. 인명 위험 신고, 조사 자료 전송, 운영권 인계 승인 기능이 있다. 신고 후 구조대의 응답을 받을 수 있다. 23:17 이후에는 연결이 끊긴다.'],
+7:['evidence','교대 일지',3,'21:40 / 지하 배수 점검 중 역류 발견. 작업자 6명, 안전 이의 제기.\n22:32 / 소장 지시로 6명 대피실 대기. 기존 기사 무인 확인 서명 거부.\n22:43 / 북측 현장 감독관에게 인계 요청, 소장 보류.\n22:50 / 소장, 대체 기사 배정 요청.'],
+8:['evidence','B구역 비상 도면',3,'침수 시 전자 출입증이 먹통이 되어도 B구역 문을 열 수 있도록 비상 출입 순서를 게시한다. B구역 출입 단말에는 통제실에서 대피실로 이어지는 통로 표지의 숫자를 이동 순서대로 입력한다. 도면의 막힌 분기에는 진입하지 않는다.'],
+9:['item','교육 카세트',3,'지난주 대체 기사 교육용 녹음. 네 목소리가 들어 있다. 교육 때만 사용하도록 봉인된 매체였다. 기존 기사가 라벨에 “실제 방송 기록과 대조할 것”이라고 남겨 놓았다.'],
+10:['trap','일련번호 오인',1,'콘솔의 10은 장비 일련번호다. 조사할 수 있는 카드 주소가 아니다. 단말의 장비 조회가 실패했다.'],
+11:['evidence','비상 설비 안내',4,'대피실 출입 단말과 내부 인터폰은 이 통로의 중계기에서 전력을 공급한다. 비상 공구함에는 예비 퓨즈와 격벽 수동 개방용 열쇠가 보관된다. 인명 위험 시 봉인을 개봉할 수 있으며, 개봉 책임은 기사에게 있다.'],
+12:['device','봉인된 비상 공구함',4,'비상 설비용 봉인. 실제 위험을 발견하면 책임 기사 권한으로 봉인을 열 수 있다. 개인 사번을 입력하는 장치가 아니다.'],
+13:['item','예비 퓨즈',4,'중계기용 예비 퓨즈. 공구함의 규격 표기와 중계기 소켓의 표기가 일치한다.'],
+14:['device','정전된 중계기',4,'퓨즈가 빠진 자리만 비어 있다. 통제실 쪽 전원은 살아 있다. B구역 출입 단말과 내부 인터폰의 전원이 여기서 끊겼다.'],
+15:['device','복구된 중계기',4,'예비 회로가 연결되었다. B구역 출입 단말과 대피실 인터폰에 전원이 복구되었다. 전원 장애가 아니라 퓨즈가 제거된 상태였다는 점이 기록되었다.'],
+16:['device','B구역 출입 단말',4,'문에 붙은 안내: “비상 출입 코드 = 도면의 통제실 → B구역 대피실 통로 표지를 이동 순서대로 입력.” 코드 입력은 이 장치에서 한다. 카드 번호 입력란과는 다르다.'],
+17:['place','지하 대피실 앞',17,'문이 열리자 물이 흐르는 소리와 격벽을 두드리는 소리가 들린다. 누군가 안에 있다. 수동 개방 격벽과 인터폰이 설치되어 있다.'],
+18:['device','대기 중인 인터폰',17,'격벽 안쪽으로 연결되는 유선 인터폰. 통화 연결 버튼을 누르면 내부 음성을 들을 수 있다.'],
+19:['device','연결된 인터폰',17,'수화기 너머에서 작업자가 응답했다. 통화 기록 주소 20이 화면에 나타난다.'],
+20:['evidence','작업자의 구조 요청',17,'“여섯 명입니다. 배수 점검을 하다가 이상을 발견해서 서명을 거부했어요. 소장이 감독관에게 말하지 말라며 대피실에 넣고 전원까지 끊었어요. 인계만 끝나면 열어 준다는데 물이 계속 차요. 북문 밖에는 시청 감독관이 있어요. 제발 먼저 꺼내 주세요.”'],
+21:['device','잠긴 수동 격벽',17,'비상 개방용 열쇠 구멍. 전자 잠금이 아니라 별도의 수동 격벽이다. 격벽 안쪽에서는 열 수 없다. 구멍 옆에 공구함에 보관되는 열쇠와 같은 표식이 있다.'],
+22:['device','열린 수동 격벽',17,'격벽을 열자 여섯 명이 모습을 드러낸다. 작업자가 젖은 종이를 건네며 소장이 남긴 지시를 확인해 달라고 한다. 내부 대피 표지 23, 분기 출구 24가 보인다.'],
+23:['evidence','현장 대피 표지',17,'북쪽: 시청 현장 감독관 집결지, 통행 가능.\n남쪽: 배수 불량으로 폐쇄, 통행 금지.\n작업자들이 위험을 알면서도 남쪽으로 내보내라는 소장의 지시를 거부했던 이유가 이 표지에 남아 있다.'],
+24:['device','대피 출구 분기',17,'두 출구 중 안전한 방향으로 인원을 유도한다. 잘못된 출구를 선택하면 다시 돌아와야 한다. 현장 대피 표지를 확인할 수 있다.'],
+25:['evidence','대피 완료 기록',17,'여섯 명이 북쪽 집결지의 감독관에게 인계되었다. 감독관은 무인 확인 방송이 예정돼 있다는 사실을 듣고 외부 안전센터에 연락해 달라고 요청한다.'],
+26:['device','카세트가 삽입된 콘솔',1,'교육용 음성 원본과 오늘 예약된 방송을 각각 재생할 수 있다. 원본 기록 27, 예약 기록 28. 동일한 녹음인지 검증하려면 작업대에서 파형을 비교한다.'],
+27:['evidence','교육 녹음 원본',1,'“전 구역 확인 완료. 잔류 인원 없습니다.” 지난주 네가 교육용으로 말한 문장. 끝부분에 짧은 마찰음과 끊긴 숨소리가 있다. 교육 담당자는 실사용 금지라고 안내했다.'],
+28:['evidence','예약 방송 기록',1,'23:17 자동 송출 예정. 발화자: 대체 기사. “전 구역 확인 완료. 잔류 인원 없습니다.” 너는 오늘 이 문장을 말한 적이 없다.'],
+29:['evidence','녹음 도용 입증 기록',1,'두 음성의 파형이 일치한다. 교육용 녹음이 오늘 방송에 재사용되었음을 확인했다. 이 비교 기록은 외부 안전센터에 전송할 수 있다.'],
+30:['event','시설소장 통화',1,'“오늘 인계가 밀리면 계약이 깨져. 내가 책임질 테니 현장 확인은 끝낸 걸로 해. 사람 문제는 인계 뒤에 해결하면 돼. 자동 승인 주소 36으로 처리해.” 소장은 인원이 없다는 말을 하지 않는다.'],
+31:['evidence','변경 승인 이력',1,'22:45 / 소장 계정에서 교육 음원 예약 등록.\n외부 안전센터에 전송하면 기존 승인 서명의 철회와 예약 내역 보존을 요청할 수 있다.'],
+32:['evidence','기존 기사의 메모',3,'“소장이 배수 시험 실패를 숨기려고 한다. 작업자들이 감독관에게 사실을 말하면 인계가 중지될 것이다. 나는 무인 확인을 거부했다. 내 계정은 정지됐다. 새 기사가 오면 꼭 교대 일지를 읽게 해야 한다.”'],
+33:['evidence','철거 인계 특약',3,'23:17까지 무인·안전 인계 확인이 접수되지 않으면 계약 보증금 환수 및 원인 조사. 중대 안전 이의 제기 접수 시 인계 즉시 보류. 시설소장의 허위 안전 확인에 대한 개인 책임 조항.'],
+34:['evidence','구조 신고 접수증',1,'외부 안전센터: “현장 위험 신고를 접수했습니다. 운영권 인계를 보류했습니다. 북측 감독관에게 현장 확인을 지시합니다. 대피가 끝나면 추가 연락 바랍니다.”'],
+35:['evidence','조사 자료 접수증',1,'시청 감사팀: “현장 원본 기록을 접수했습니다. 음원 도용 입증 자료와 승인 이력은 별도 조사에 보존됩니다. 기존 신고와 결합하여 인계 적법성을 조사하겠습니다.”'],
+36:['trap','자동 승인 조회 경고',1,'소장이 말한 자동 승인 주소는 조사 카드 주소가 아니라 위험한 승인 절차다. 조회가 차단되었다. 외부 승인 여부는 아직 바뀌지 않았다.'],
+37:['evidence','무인 확인 승인증',1,'네 명의로 무인 확인 서명이 접수되었다. 실제 인원과 다르다면 안전센터에 변경 승인 이력을 제출하여 철회를 요청할 수 있다.'],
+38:['item','격벽 비상 열쇠',4,'비상 공구함에 보관된 수동 격벽 열쇠. 격벽 구멍과 같은 삼각형 표식이 새겨져 있다.'],
+39:['device','열린 비상 공구함',4,'봉인이 해제되었다. 내부에 예비 퓨즈 13과 수동 개방 열쇠 38이 보인다.'],
+40:['trap','폐쇄된 남쪽 출구',17,'남쪽 출구는 물이 차 있어 통과할 수 없다. 작업자들과 안전한 장소로 되돌아왔다. 다른 출구를 확인해야 한다.']
+};
+const E={full:'긴급 방송',rescue:'여섯 사람',truth:'진실의 기록',false:'잘못된 승인',partial:'불완전한 인계',timeout:'23:17'};
+const fresh=()=>({v:3,started:false,practice:false,hints:{},hintCount:0,room:1,focus:1,seen:[1,2],retired:[],remaining:1320,penalty:0,event:false,call:null,power:false,door:false,intercom:false,gate:false,rescued:false,tape:false,compared:false,alerted:false,audited:false,signed:false,corrected:false,sent:[],ending:null,note:''});
+const owns=(s,i)=>s.seen.includes(i);
+const active=(s,i)=>owns(s,i)&&!s.retired.includes(i);
+const authorized=(s)=>({
+1:[5,6,...(s.event?[30,31]:[]),...(s.tape?[27,28]:[])],
+3:[7,8,9,32,33],
+4:[11,12,14,16,...(owns(s,39)?[13,38]:[])],
+17:[18,21,...(s.intercom?[20]:[]),...(s.gate?[23,24]:[])]
+}[s.room]||[]);
+const exits={1:[3,4],3:[1],4:[1],17:[4]};
+function outcome(s,timeout=false){
+const safe=s.rescued&&s.alerted,truth=s.audited&&s.compared,valid=!s.signed||s.corrected;
+return safe&&truth&&valid?'full':safe?'rescue':truth?'truth':timeout?'timeout':s.signed&&!s.corrected?'false':'partial';
+}
+function summary(s){
+const lines=[];
+lines.push(s.rescued?'여섯 명은 북측 감독관에게 인계되었다.':s.gate?'격벽은 열렸지만 외부 집결지 인계까지 완료되지는 않았다.':'대피실의 수동 개방은 완료되지 않았다.');
+lines.push(s.alerted?'안전센터가 위험 신고를 받아 인계를 보류했다.':'안전센터에 인명 위험 신고가 접수되지 않았다.');
+lines.push(s.audited?'감사팀은 전송된 자료를 보존한다.':'조사 자료는 외부 감사팀에 전송되지 않았다.');
+if(s.signed)lines.push(s.corrected?'이전 무인 확인 서명은 철회되었다.':'네 명의의 무인 확인 서명은 철회되지 않았다.');
+if(s.ending==='timeout')lines.push('운영권 전환 시각이 되어 현장 단말 연결이 종료되었다.');
+return lines.join(' ');
+}
 function reduce(s,m){
-if(s.ending)return s;let n={...s,seen:[...s.seen],retired:[...s.retired],hints:{...(s.hints||{})}};const id=Number(m.id),has=i=>owns(s,i),add=i=>{if(!owns(n,i))n.seen.push(i);n.focus=i;if(C[i][0]==='place'||C[i][0]==='device')n.room=C[i][2];},fail=t=>{if(!n.practice)n.remaining=Math.max(0,n.remaining-t);n.penalty+=t;};
+if(s.ending||!m)return s;
+let n={...s,seen:[...s.seen],retired:[...s.retired],sent:[...(s.sent||[])],hints:{...s.hints},note:''};
+const id=Number(m.id),has=i=>owns(s,i),live=i=>active(s,i),focus=i=>s.focus===i&&live(i)&&s.room===C[i][2];
+const add=i=>{if(!owns(n,i))n.seen.push(i);n.focus=i;if(C[i][0]==='place')n.room=i;};
+const consume=(...ids)=>{for(const i of ids)if(!n.retired.includes(i))n.retired.push(i);};
+const replace=(ids,i)=>{consume(...ids);add(i);n.note=ids.map(x=>String(x).padStart(2,'0')).join('·')+' 폐기 → '+String(i).padStart(2,'0')+' 새 카드 획득';};
+const fail=(t,why)=>{if(!n.practice)n.remaining=Math.max(0,n.remaining-t);n.penalty+=t;n.note=why+(n.practice?' (연습 모드: 시간 유지)':' · '+t+'초 차감');};
 if(m.type==='start'){if(s.started)return s;n.started=true;n.practice=m.practice===true;return n;}if(!s.started)return s;
 switch(m.type){
 case 'tick':if(s.practice)return s;n.remaining=Math.max(0,n.remaining-Math.min(10,Math.max(0,Number(m.seconds)||0)));break;
-case 'hint':{const k=String(m.key||'');if(!/^[a-z]{2,20}$/.test(k)||!Number.isInteger(m.level)||m.level<1||m.level>3||m.level!==(n.hints[k]||0)+1)return s;n.hints[k]=m.level;n.hintCount=(s.hintCount||0)+1;if(m.level===2)fail(30);if(m.level===3)fail(60);break;}
-case 'view':if(!has(id))return s;add(id);return n;
-case 'draw':{
-const addresses={1:[11,17,42,97,...(s.tape?[73]:[]),...(has(73)?[58]:[]),...(s.changed?[87]:[])],17:[29,35,56,...(s.changed?[83]:[])],42:[39,52,...(has(35)?[68]:[])],68:[46,26,64,...(s.intercom?[81]:[]),...(s.gate?[92]:[]),...(s.rescued?[94]:[])]};
-if(id===61&&s.room===1){fail(30);add(61);}else if(id===66&&s.event){fail(45);add(66);}
-else if(has(id)){add(id);return n;}
-else if(C[id]&&addresses[s.room]?.includes(id))add(id);else fail(30);break;}
-case 'use':if(id===52&&has(52)&&s.focus===39&&!s.power){n.power=true;n.retired.push(52);}else if(id===29&&has(29)&&s.focus===11&&!s.tape)n.tape=true;else fail(15);break;
-case 'compare':if([m.a,m.b].map(Number).sort((a,b)=>a-b).join(',')==='58,73'&&has(58)&&has(73)&&Number.isFinite(m.offset)&&Math.abs(m.offset)<=2)n.compared=true;else return s;break;
-case 'intercom':if(s.focus!==64||!s.power||s.intercom)return s;n.intercom=true;break;
-case 'unlock':if(s.focus!==46||!s.power||!has(26)||s.gate)return s;if(String(m.code)==='233')n.gate=true;else fail(30);break;
-case 'release':if(s.focus!==46||!s.gate||!has(81)||!has(92)||s.rescued)return s;n.rescued=true;break;
-case 'call':if(!s.event||s.call||!['accept','challenge','refuse'].includes(m.choice))return s;n.call=m.choice;if(m.choice==='accept')fail(60);break;
-case 'report':{
-if(s.focus!==97||!['empty','occupied','unknown'].includes(m.people)||!['forged','accident','unknown'].includes(m.cause)||!['north','south','unknown'].includes(m.route))return s;
-const ev=[...new Set((m.evidence||[]).map(Number).filter(i=>has(i)&&C[i][0]==='evidence'))];if(ev.length>6)return s;
-const truth=m.cause==='forged'&&s.compared&&[56,58,73].every(i=>ev.includes(i));const safe=m.people==='occupied'&&m.route==='north'&&s.rescued&&[81,92].every(i=>ev.includes(i));
-n.ending=m.people==='empty'?'false':safe&&truth&&(s.call!=='accept'||ev.includes(87))?'full':safe?'rescue':truth?'truth':'delay';break;}
+case 'hint':{let k=String(m.key||''),l=Number(m.level);if(!/^[a-z]{2,20}$/.test(k)||!Number.isInteger(l)||l<1||l>3||l!==(n.hints[k]||0)+1)return s;n.hints[k]=l;n.hintCount++;if(l>1)fail(l===2?30:60,'힌트 사용');break;}
+case 'view':if(!has(id))return s;if(C[id][0]==='device'&&!s.retired.includes(id)&&C[id][2]!==s.room){if(!has(C[id][2]))return s;n.room=C[id][2];}add(id);return n;
+case 'draw':
+if(!Number.isInteger(id)||id<1||id>40){n.note='이 덱은 01~40번 카드로 구성된다.';return n;}
+if(has(id)){if(C[id][0]==='device'&&!s.retired.includes(id)&&C[id][2]!==s.room)n.room=C[id][2];add(id);return n;}
+if(id===10&&s.room===1||id===36&&s.event){add(id);fail(id===10?30:45,'함정 카드 발견');break;}
+if(exits[s.room]?.includes(id)&&id!==17){add(id);break;}
+if(authorized(s).includes(id)&&!((id===12&&has(39))||(id===14&&s.power)||(id===16&&s.door)||(id===18&&s.intercom)||(id===21&&s.gate)||(id===5&&s.tape))){add(id);break;}
+fail(30,'카드는 존재하지만 현재 조사 근거 또는 조건이 부족하다.');break;
+case 'openbox':if(!focus(12))return s;replace([12],39);break;
+case 'use':
+if(focus(14)&&id===13&&live(13)){n.power=true;replace([14,13],15);}
+else if(focus(5)&&id===9&&live(9)){n.tape=true;replace([5,9],26);}
+else if(focus(21)&&id===38&&live(38)){n.gate=true;replace([21,38],22);}
+else fail(15,'이 물건은 현재 장치에 맞지 않는다.');break;
+case 'unlock':
+if(!focus(16)||!s.power){n.note='출입 단말에 전력이 필요하다.';return n;}
+if(String(m.code)==='472'){n.door=true;replace([16],17);}else fail(30,'출입 코드가 일치하지 않는다.');break;
+case 'intercom':if(!focus(18)||!s.power)return s;n.intercom=true;replace([18],19);break;
+case 'compare':if(s.compared||[m.a,m.b].map(Number).sort((a,b)=>a-b).join(',')!=='27,28'||!has(27)||!has(28)||!Number.isFinite(m.offset)||Math.abs(m.offset)>2)return s;n.compared=true;add(29);n.note='두 녹음의 동일성이 입증되었다. 새 증거 카드 획득.';break;
+case 'evacuate':
+if(!focus(24))return s;
+if(m.direction==='south'){add(40);fail(45,'폐쇄 출구로 진입할 수 없다.');}
+else if(m.direction==='north'){n.rescued=true;replace([24],25);}else return s;break;
+case 'call':
+if(!s.event||s.call||s.focus!==30||!['accept','challenge','refuse'].includes(m.choice))return s;n.call=m.choice;
+if(m.choice==='accept'){n.signed=true;add(37);fail(60,'무인 승인 접수');}else n.note='통화가 종료되었다. 현장 조사를 계속한다.';break;
+case 'send':
+if(!focus(6)||!live(id)||C[id][0]!=='evidence')return s;
+if(s.sent.includes(id)){n.note='이미 전송한 자료다.';return n;}
+if([7,20,23,25].includes(id)){n.alerted=true;n.sent.push(id);add(34);n.note='인명 위험 신고가 접수되었다. 계속 조사할 수 있다.';}
+else if([29,31,32,33].includes(id)){n.sent.push(id);if(id===29)n.audited=true;if(id===31&&s.signed)n.corrected=true;add(35);n.note='감사팀 자료 접수'+(id===31&&s.signed?' 및 서명 철회':'')+'.';}
+else{n.note='해당 자료는 현장 위험 또는 승인 조작을 직접 입증하지 못한다. 자료는 보존된다.';}break;
+case 'sign':if(!focus(6)||s.signed)return s;n.signed=true;add(37);n.note='무인 확인 서명이 접수되었다. 종료 전 철회를 요청할 수 있다.';break;
+case 'finish':if(!focus(6))return s;n.ending=outcome(n);break;
 default:return s;
 }
-if(!n.event&&n.seen.filter(i=>i!==61&&i!==66).length>=8){n.event=true;n.changed=true;n.seen.push(77);}
-if(!n.practice&&n.remaining<=0&&!n.ending)n.ending='timeout';return n;
+if(!n.event&&(has(7)||owns(n,7)||owns(n,28)||n.seen.length>=8)){n.event=true;if(!owns(n,30))n.seen.push(30);}
+if(!n.practice&&n.remaining<=0&&!n.ending)n.ending=outcome(n,true);
+return n;
 }
-function test(){let s=fresh();let count=0;const a=(type,opts={})=>s=reduce(s,{type,...opts});const ok=(x,label)=>{count++;if(!x)throw Error(label);};const d=id=>a('draw',{id}),v=id=>a('view',{id});
-a('start');d(68);ok(s.penalty===30&&!owns(s,68),'early place');d(17);d(29);d(35);d(56);v(1);d(11);a('use',{id:29});d(73);d(58);ok(s.event,'event');a('call',{choice:'challenge'});a('compare',{a:73,b:58,offset:24});ok(!s.compared,'misaligned');a('compare',{a:73,b:58,offset:0});ok(s.compared,'compare');d(42);d(52);d(39);a('use',{id:52});ok(s.power,'power');d(68);ok(s.room===68,'map');d(26);d(64);a('intercom');d(81);d(46);a('unlock',{code:'111'});ok(!s.gate&&s.penalty===60,'wrong code');a('unlock',{code:'233'});ok(s.gate,'gate');d(92);v(46);a('release');d(94);ok(s.rescued,'rescue');v(1);d(87);d(97);const b=s;const r=(people,cause,route,evidence,base=b)=>reduce(base,{type:'report',people,cause,route,evidence}).ending;
-ok(r('occupied','forged','north',[56,58,73,81,92])==='full','full');ok(r('occupied','unknown','north',[81,92])==='rescue','rescue end');ok(r('occupied','forged','south',[56,58,73])==='truth','truth end');ok(r('empty','unknown','unknown',[])==='false','false end');ok(r('unknown','unknown','unknown',[])==='delay','delay end');ok(reduce({...b,remaining:1},{type:'tick',seconds:1}).ending==='timeout','timeout');ok(r('occupied','forged','north',[56,58,73,81,92],{...b,call:'accept'})==='rescue','choice branch');ok(reduce(b,{type:'view',id:1}).penalty===b.penalty,'free revisit');ok(reduce(b,{type:'draw',id:61}).penalty===b.penalty+30,'trap');ok(reduce(b,{type:'draw',id:66}).penalty===b.penalty+45,'second trap');ok(r('occupied','forged','north',[56,58,73,81,92,87],{...b,call:'accept'})==='full','corrected signed report');let p=reduce(fresh(),{type:'start',practice:true});p=reduce(p,{type:'draw',id:99});ok(p.practice&&p.remaining===1320&&p.penalty===30,'practice penalty without clock loss');ok(reduce(p,{type:'tick',seconds:10})===p,'practice tick');let q=reduce(fresh(),{type:'start'});q=reduce(q,{type:'hint',key:'records',level:1});ok(q.remaining===1320&&q.hintCount===1,'first hint free');q=reduce(q,{type:'hint',key:'records',level:2});ok(q.remaining===1290&&q.hints.records===2,'second hint penalty');q=reduce(q,{type:'hint',key:'records',level:3});ok(q.remaining===1230&&q.hints.records===3,'third hint penalty');ok(reduce(q,{type:'hint',key:'records',level:3})===q,'no duplicate hint penalty');return {cards:Object.keys(C).length,endings:Object.keys(E).length,checks:count};}
-return {C,E,fresh,reduce,owns,test};
+function test(){
+let s=fresh(),checks=0;const a=(type,p={})=>s=reduce(s,{type,...p}),d=id=>a('draw',{id}),v=id=>a('view',{id}),ok=(x,t)=>{checks++;if(!x)throw Error(t);};
+ok(Object.keys(C).length===40&&Array.from({length:40},(_,i)=>i+1).every(i=>C[i]),'contiguous');a('start');d(17);ok(!owns(s,17)&&s.penalty===30,'locked location');d(3);d(7);ok(s.event,'call');d(8);d(9);d(32);d(33);v(1);d(5);a('use',{id:9});ok(s.focus===26&&[5,9].every(i=>s.retired.includes(i)),'console replace');d(27);d(28);a('compare',{a:27,b:28,offset:10});ok(!s.compared,'wave wrong');a('compare',{a:27,b:28,offset:0});ok(s.focus===29,'wave proof');d(4);d(11);d(12);a('openbox');ok(s.focus===39&&s.retired.includes(12),'box replace');d(13);d(38);d(14);a('use',{id:13});ok(s.focus===15&&s.retired.includes(13)&&s.retired.includes(14),'relay replace');d(16);a('unlock',{code:'123'});ok(!s.door,'wrong code');a('unlock',{code:'472'});ok(s.room===17&&s.retired.includes(16),'door replace');d(18);a('intercom');ok(s.focus===19&&s.retired.includes(18),'intercom replace');d(20);d(21);a('use',{id:38});ok(s.focus===22&&s.retired.includes(38)&&s.retired.includes(21),'gate replace');d(23);d(24);a('evacuate',{direction:'south'});ok(s.focus===40&&!s.rescued,'wrong exit');v(24);a('evacuate',{direction:'north'});ok(s.rescued&&s.focus===25&&s.retired.includes(24),'rescue');v(1);d(6);a('send',{id:25});ok(s.alerted&&s.focus===34,'alert');v(6);a('send',{id:29});ok(s.audited&&s.focus===35,'audit');v(6);const base=s;ok(reduce(base,{type:'finish'}).ending==='full','full');ok(reduce({...base,audited:false},{type:'finish'}).ending==='rescue','rescue');ok(reduce({...base,rescued:false},{type:'finish'}).ending==='truth','truth');ok(reduce({...base,rescued:false,audited:false,alerted:false,signed:true},{type:'finish'}).ending==='false','false');ok(reduce({...base,rescued:false,audited:false,alerted:false},{type:'finish'}).ending==='partial','partial');ok(reduce({...base,rescued:false,audited:false,alerted:false,remaining:1},{type:'tick',seconds:1}).ending==='timeout','timeout');ok(reduce({...base,remaining:1},{type:'tick',seconds:1}).ending==='full','timeout preserves completed actions');a('sign');ok(s.signed&&s.focus===37,'sign');v(1);d(31);v(6);a('send',{id:31});ok(s.corrected,'correct');v(6);ok(reduce(s,{type:'finish'}).ending==='full','corrected');let p=reduce(fresh(),{type:'start',practice:true});p=reduce(p,{type:'draw',id:17});ok(p.remaining===1320&&p.penalty===30,'practice');ok(reduce(p,{type:'tick',seconds:10})===p,'no timer');p=reduce(p,{type:'hint',key:'record',level:1});ok(p.hintCount===1,'hint');return {cards:Object.keys(C).length,endings:Object.keys(E).length,checks};
+}
+return {C,E,fresh,reduce,owns,active,summary,test};
 }
 function ui(){
 const {C,E,fresh,reduce,owns}=engine(),$=id=>document.getElementById(id),key='ba.sealed.prototype02.v2';let s=fresh(),msg='';try{const q=JSON.parse(localStorage.getItem(key));if(q?.v===2&&C[q.room]&&C[q.focus]&&Array.isArray(q.seen)&&q.seen.every(i=>C[i])&&Number.isFinite(q.remaining))s=q;}catch{}
