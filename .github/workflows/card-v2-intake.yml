@@ -3,7 +3,7 @@ on:
   workflow_call:
   workflow_dispatch:
   push:
-    branches: ['feature/card-v2-motion', 'feature/card-v2-hand-piles', 'feature/card-v2-batch', 'fix/ek-flight-layout']
+    branches: ['feature/card-v2-motion', 'feature/card-v2-hand-piles', 'feature/card-v2-batch', 'fix/ek-flight-layout', 'fix/ek-hand-scroll']
   pull_request:
     paths:
       - 'src/card-*.js'

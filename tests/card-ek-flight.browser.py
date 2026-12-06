@@ -28,6 +28,22 @@ try:
     if(!portal||portal.parentNode!==document.body||!fx.on)throw Error('portal or normal motion missing');
     const selectors=['.g-exploding-kittens','.ek-opps','.ek-table','.ek-handbox'];
     const dims=()=>selectors.map(sel=>{const r=q(sel).getBoundingClientRect();return [r.x,r.y,r.width,r.height]});
+    const hand=q('.ek-hand'),card=q('.ek-hc'),before=state.moves;
+    const r=card.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+    const pointer=(target,type,x,y,pointerType='touch')=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,button:0,isPrimary:true,pointerId:11,pointerType,clientX:x,clientY:y}));
+    const click=()=>card.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));
+    pointer(card,'pointerdown',x,y);pointer(window,'pointermove',x-65,y+2);
+    if(document.querySelector('.ba-drag-ghost,.ba-drag-source'))throw Error('touch swipe created drag ghost');
+    pointer(window,'pointerup',x-65,y+2);click();
+    if(card.getAttribute('aria-pressed')!=='false'||!q('.ek-ov').hidden||state.moves!==before)throw Error('swipe selected or used card');
+    pointer(card,'pointerdown',x,y,'mouse');pointer(window,'pointermove',x-65,y+2,'mouse');
+    if(hand.scrollWidth>hand.clientWidth&&hand.scrollLeft<=0)throw Error('mouse hand did not scroll');
+    pointer(window,'pointerup',x-65,y+2,'mouse');click();
+    if(document.querySelector('.ba-drag-ghost,.ba-drag-source')||card.getAttribute('aria-pressed')!=='false'||state.moves!==before)throw Error('mouse swipe generated card action');
+    pointer(card,'pointerdown',x,y);pointer(window,'pointerup',x,y);click();
+    if(card.getAttribute('aria-pressed')!=='true'||q('.ek-ov').hidden)throw Error('ordinary tap broken');
+    q('.ek-ov [data-a=close]').click();q('.ek-handbox [data-a=clear]').click();
+    hand.scrollLeft=0;
     q('.ek-deck').click();
     // Logical state is already committed. Compare each frame to the settled
     // geometry at the beginning of the flight, not the old hand count.
