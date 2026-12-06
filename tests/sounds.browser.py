@@ -2,7 +2,15 @@
 import re, subprocess, sys, time, os, json, zipfile, tempfile
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = 8133; BASE = f"http://localhost:{PORT}/"
-A, B, V, MAGE, BGM = "/tmp/snd_a.wav", "/tmp/snd_b.wav", "/tmp/snd_v.wav", "/tmp/snd_mage.wav", "/tmp/test_bgm.wav"
+# Self-contained synthetic WAV fixtures. Distinct durations are asserted by SPY below.
+import wave, math, struct
+fixture_dir=tempfile.TemporaryDirectory(prefix='archive-sound-test-')
+A, B, V, MAGE, BGM = [os.path.join(fixture_dir.name,n) for n in ('snd_a.wav','snd_b.wav','snd_v.wav','snd_mage.wav','test_bgm.wav')]
+for path,seconds,hz in [(A,.31,440),(B,.43,550),(V,.9,330),(MAGE,6,220),(BGM,6,262)]:
+    rate=16000
+    with wave.open(path,'wb') as f:
+        f.setnchannels(1);f.setsampwidth(2);f.setframerate(rate)
+        f.writeframes(b''.join(struct.pack('<h',int(2000*math.sin(2*math.pi*hz*i/rate))) for i in range(round(rate*seconds))))
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 results, errors = [], []
 def check(name, fn):
