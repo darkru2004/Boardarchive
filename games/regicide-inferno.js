@@ -804,7 +804,7 @@ function mountInferno(self, container, ctx) {
   const dragMaster=BoardDrag.mount(root,{
    selector:'.ri-hand [data-a="hand"][data-id]',enabled:dragAllowed,revision:()=>s?.moves+':'+s?.phase,anchor:'center',touchLift:28,
    source:n=>{const id=+n.dataset.id;return dragTargets({id}).length?{id,label:'카드 '+id}:null},
-   ghost:t=>{const n=document.createElement('div');n.innerHTML=cardHTML(t.id);n.style.cssText='width:100%;height:100%';Object.assign(n.firstElementChild.style,{width:'100%',height:'100%',transform:'none',margin:'0'});return n},
+   ghost:(t,n)=>BoardDrag.visualClone(n),
    target:p=>BoardDrag.hitDOM(root,p,'.ri-enemy,.ri-fl:last-child,[data-a="atk"]')?{zone:'attack'}:BoardDrag.hitDOM(root,p,'[data-pile="disc"],[data-a="dconf"]')?{zone:'discard'}:null,
    targets:dragTargets,key:a=>a.zone,validate:(t,a)=>dragTargets(t).some(m=>m.zone===a.zone),
    preview:(t,a,v)=>{el.enemy.classList.toggle('ri-drag-target',!!a&&v.ok&&a.zone==='attack');q('[data-pile="disc"]')?.classList.toggle('ri-drag-target',!!a&&v.ok&&a.zone==='discard')},
