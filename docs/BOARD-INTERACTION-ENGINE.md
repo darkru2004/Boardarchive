@@ -1,5 +1,5 @@
 # BOARD INTERACTION ENGINE — 지도·격자·드래그·슬라이딩
-2026-12-04. Source-only common modules + two first game adapters. The existing network topology engine is independent; no rule, AI, save schema, asset ID or multiplayer protocol changes are intended.
+2026-12-04 original intake; 2026-12-06 V2 migration. Existing common modules plus scoped per-game adapters. The existing network topology engine is independent; no rule, AI, save schema, asset ID or multiplayer protocol changes are intended.
 
 ## v0.6 — drag expansion (same Board Interaction / 지도 category)
 2026-12-06. Base main e347696f03601f9e85cf8ed88623467047c7d9a3. This is an additive revision of the existing map/grid/drag/slide SDK, not a new engine category. Keep existing imports and game-specific layouts.
@@ -19,12 +19,22 @@
 - `import {mountBoardMap} from '../src/board-space-map.js'`: route samples, slots, nodes, map filters, camera, minimap, selection; map topology independent. `import {mountGrid} from '../src/board-space-grid.js'`: fixed and expanding grids, negative coordinates, tray, legal anchors, placement preview. Use src/board-interaction.css scoped to mounted surfaces; define a container with nonzero height. Renderer owns no game state.
 ## Drag contract
 Mount(root,{selector,source,enabled,revision,target,targets,validate,commit,preview,highlightTargets,ghost,ghostSize,transform,autoPan,end,onPending,ackTimeoutMs}). A source data object is opaque; target returned by adapter. validate is pure and rechecked at drop; commit returns true/false or Promise<boolean>. Promise means server-confirmed action, not merely sent. Unknown outcome blocks interaction until authoritative resync; reconcile only after authoritative state refresh. Existing tap/click route must not double-commit. Target revisions invalidate cached valid targets; refresh/cancel on state transitions. No server changes included. Group data can be one opaque item with count/cells. Game can still expose tap/keyboard controls.
-## Initial integration
+## Historical v0.5 initial integration
 - Ticket to Ride: replace board rendering/input only; preserve existing ttrLayout curves, owner colors, artIDs, claims, stations, tunnels, market, tickets, AI and network views. Add direct accessible route selection; use map renderer, semantic zoom, filters and mini map. 4 editions still use the original rules.
 - The Game: shared pointer drag for local and host; guest retains old drag and authoritative send/ACK route until live multiplayer verification. Native click-to-play remains. Numeric ghost fallback deliberately independent of installed art. Existing rules and IDs untouched.
 - Grid renderer and slide planner available for future adapters. No Labyrinth game is registered in the inspected main; do not register a fake game. No production Labyrinth renderer/game adapter yet. Other game adapters (Patchwork, Project L, Azul, Kingdomino, Sprawlopolis, Orchard/Grove/Forage, SEALED) deferred to per-game regression. SEALED completed scenarios are protected.
-## Verification and gates
+## Historical verification and gates
 - Original v0.5 local ZIP: Node 1,032 assertions; Chromium 367 browser assertions (166 original + 71 upgrade + 113 slide + 17 cancel); 1,399 total, rerun on 2026-12-04. This is the independent lab, not archive runtime.
 - Ported ES modules: 1,034 assertions on branch source re-fetched from GitHub and executed in JS isolate; native CI and pilot browser smoke are separate gates.
 - Integration keeps imports scoped and avoids globalThis.BoardSpace/BoardDrag/BoardSlide. Existing game modules retain rules and protocols. No public original art/audio data.
 - Physical device FPS, live multi-device play, remaining adapter migration and full archive regression remain separate. Regenerate precache.json from exact current head before shipping; do not copy a stale manifest.
+
+## V2 migration inventory (2026-12-06)
+At reconciled main c041aaf875b69a3107ccf0cdb46eaa919efbaa3e the registry has 41 active entries, three archived. The original 39-entry scope contains 34 adapted entries and five deliberately unchanged (nothanks, flip7, thirteen-clues, qwixx, yahtzee). New 7-wonders-duel and duel-middle-earth are not part of this migration. This count includes partial adapters and legacy SEALED table only, not SE2. The Game guests retain their existing native HTML5 path; explicit confirmations remain for staged/hidden-information interactions. 
+- Spatial: kingdomino, qwirkle, draftosaurus, patchwork, project-l, sprawlopolis, orchard, grove, forage.
+- Tile/dice: azul, labyrinth, las-vegas, suzume-jong.
+- Cards: the-game, uno, regicide-inferno, skyjo, onirim, ohanami, splendor, friday, agentdecker, exploding-kittens, sushigo, lama, six-nimmt, point-salad, bohnanza, embalming-girl, sealed.
+- Map/miniatures: flash-point, maquis, mint-delivery, ticket-to-ride.
+- API additions: visualClone snapshots scoped card visuals for body-portaled ghosts; hitDOM resolves within shadow roots; frameSource is the same self-contained factory for the existing sandboxed iframe; mountBoardMap.hitTest accepts viewport points and optional eligible IDs; keyboard:false preserves native key activation where a separate drag keyboard flow would interfere.
+- Avoid changing legalMoves, AI, saved schema, protocol, asset IDs or game layout. Staged drop is not a server acknowledgement. Game-owned confirmation, rendering and effects stay authoritative. Do not use a blanket shared layout. For mobile preserve scrolling on card strips and existing click controls.
+- Latest main merged into this branch as 0fbbd591b3af7ebd743c3e142a12f1a823681c09. Three concurrent files reconciled: Draftosaurus, Las Vegas, Suzume Jong. V2 common engine test source executed in V8 with mocked browser APIs: 1,059 assertions passed. This is not a native browser or device result. Native CI, browser regressions, network acceptance and exact offline manifest are release gates; no merge/deploy until verified.
