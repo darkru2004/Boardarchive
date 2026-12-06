@@ -81,7 +81,7 @@ for(const x of TRANSCRIBED_POSTS)assert.deepEqual(POSTS.find(p=>p.id===x.id).req
 // split to pay half units of different colors.
 {
  const p=makePlayer();p.posts=['gold-double'];p.owned=[makeOwned(ORIENT[0])];
- const c={cost:[3,1,0,0,0],effect:'none'};
+ const c={cost:[3,1,1,0,0],effect:'none'};
  assert.equal(paymentPlans(p,c).length,0);
  p.tok[5]=1;assert.equal(paymentPlans(p,c)[0].virtual.length,1);
 }
