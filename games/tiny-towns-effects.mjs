@@ -131,7 +131,7 @@ export function applyEvent(board,event,move){
  if(move.kind==="event-remove")b[move.index]=null;
  if(move.kind==="event-build"||move.kind==="event-replace")b[move.index]={buildingId:move.cardId};
  const events=[];
- if(move.kind==="event-build"||move.kind==="event-replace"){const next=constructionEvent(b,move.cardId,move.index),bazaar=bazaarEvent(b,move.index);if(next)events.push(next);if(bazaar)events.push(bazaar);}
+ if(move.kind==="event-build"||move.kind==="event-replace"){const next=constructionEvent(b,move.cardId,move.index),bazaar=board.length===4?null:bazaarEvent(b,move.index);if(next)events.push(next);if(bazaar)events.push(bazaar);}
  if((event.remaining??1)>1)events.push({...event,remaining:event.remaining-1,...(move.kind==="event-replace"?{used:[...event.used,move.index]}:{})});
  return {board:b,events};
 }

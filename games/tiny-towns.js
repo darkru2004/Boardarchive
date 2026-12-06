@@ -28,9 +28,9 @@ export function mount(container,ctx){
   setup=document.createElement("section");setup.style.cssText="display:grid;gap:12px;padding:18px;max-width:460px;margin:auto;color:inherit;font:inherit";
   const title=document.createElement("h3");title.textContent="플레이 방식";setup.append(title);
   const select=(label,items)=>{const l=document.createElement("label"),s=document.createElement("select");l.textContent=label+" ";for(const [v,t] of items){const o=document.createElement("option");o.value=v;o.textContent=t;s.append(o);}l.append(s);setup.append(l);return s;};
-  const edition=select("판본",players.length===1?[["base","본판"]]:[["base","본판"],["architects","Architects"],["mixed","혼합"]]);
+  const edition=select("판본",[["base","본판"],["architects","Architects"],["mixed","혼합"]]);
   const mode=select("규칙",players.length===1?[["solo","솔로"]]:[["standard","일반"],["town-hall","타운홀"]]);
-  const mon=select("기념물",players.length===1?[["base","본판"],["none","사용 안 함"]]:[["base","본판"],["mixed","혼합"],...(players.length<=2?[["architects","Architects"]]:[]),["none","사용 안 함"]]);
+  const mon=select("기념물",players.length===1?[["base","본판"],["architects","Architects"],["mixed","혼합"],["none","사용 안 함"]]:[["base","본판"],["mixed","혼합"],...(players.length<=2?[["architects","Architects"]]:[]),["none","사용 안 함"]]);
   edition.onchange=()=>{if(edition.value==="architects")mon.value=players.length<=2?"architects":"mixed";else mon.value=edition.value;};
   const cav=document.createElement("label"),check=document.createElement("input");check.type="checkbox";cav.append(check,document.createTextNode(" 동굴 규칙"));if(players.length>1)setup.append(cav);
   const startButton=document.createElement("button");startButton.textContent="시작";startButton.onclick=()=>{try{start({edition:edition.value,mode:mode.value,monumentEdition:mon.value==="none"?false:mon.value,cavern:check.checked});}catch(e){startButton.textContent="시작 오류: "+e.message;}};setup.append(startButton);container.append(setup);

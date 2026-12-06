@@ -25,7 +25,7 @@ function tinyBuildChoices(t,cards){return t.tiny?cards.flatMap(c=>constructionCh
 
 export function randomDraftCards({edition="base",mode="standard",rng=Math.random}={}){
  if(!["base","architects","mixed"].includes(edition))throw Error("Unknown edition");
- if(mode==="solo"&&edition!=="base")throw Error("Expansion solo is not verified");
+
  return TYPES.map(type=>{
   const pool=CARDS.filter(c=>c.type===type&&supported.has(c.id)&&(edition==="mixed"||c.edition===edition)&&(mode!=="solo"||!["inn","bank","feast-hall"].includes(c.id)));
   if(!pool.length)throw Error("No supported card for "+type);
@@ -37,11 +37,11 @@ export function newDraftGame({playerCount=1,mode="solo",cardIds=null,edition=nul
  if(!Number.isInteger(playerCount)||playerCount<1||playerCount>6||!["solo","standard","town-hall"].includes(mode)||(mode==="solo")!==(playerCount===1))throw Error("Invalid draft mode");
  cardIds=cardIds??(edition?randomDraftCards({edition,mode,rng}):draftSet);
  if(cardIds.length!==7||new Set(cardIds.map(id=>card(id).type)).size!==7||TYPES.some(t=>!cardIds.some(id=>card(id).type===t))||cardIds.some(id=>!supported.has(id)))throw Error("Unsupported draft setup");
- if(mode==="solo"&&cardIds.some(id=>["inn","bank","feast-hall"].includes(id)||card(id).edition!=="base"))throw Error("Unverified solo card");
- const s={draft:true,mode,cardIds:[...cardIds],cavern:!!cavern,round:0,master:0,seat:0,phase:"name",named:null,individual:false,events:[],done:[],towns:Array.from({length:playerCount},()=>({board:Array(16).fill(null),masterTurns:0,cavernLeft:cavern?2:0,finishedRound:null,tiny:null,watchQueue:[],monument:null,monumentOptions:[],monumentBuilt:false})),deck:mode==="solo"?startSolo(rng):mode==="town-hall"?startTownHall(rng):null};
+ if(mode==="solo"&&cardIds.some(id=>["inn","bank","feast-hall"].includes(id)))throw Error("Unverified solo card");
+ const s={draft:true,mode,cardIds:[...cardIds],cavern:!!cavern,round:0,master:0,seat:0,phase:"name",named:null,individual:false,events:[],done:[],placed:[],towns:Array.from({length:playerCount},()=>({board:Array(16).fill(null),masterTurns:0,cavernLeft:cavern?2:0,finishedRound:null,tiny:null,watchQueue:[],monument:null,monumentOptions:[],monumentBuilt:false})),deck:mode==="solo"?startSolo(rng):mode==="town-hall"?startTownHall(rng):null};
  if(monumentEdition!==null){
   if(!["base","architects","mixed"].includes(monumentEdition))throw Error("Invalid monument edition");
-  if(mode==="solo"&&monumentEdition!=="base")throw Error("Expansion solo remains unverified");
+
   const deck=CARDS.filter(c=>supportedMonuments.has(c.id)&&(mode!=="solo"||!["fort-ironweed","starloom","opaleyes-watch"].includes(c.id))&&(monumentEdition==="mixed"||c.edition===monumentEdition)).map(c=>c.id);
   if(deck.length<2*playerCount)throw Error("Not enough verified-in-draft monuments for this setup");
   for(let i=deck.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
@@ -51,7 +51,7 @@ export function newDraftGame({playerCount=1,mode="solo",cardIds=null,edition=nul
  return s;
 }
 function beginRound(s,rng){
- s.done=[];s.events=[];s.named=null;s.individual=false;
+ s.done=[];s.placed=[];s.events=[];s.named=null;s.individual=false;
  if(!active(s).length){s.phase="over";s.seat=-1;return;}
  if(s.mode==="town-hall"){
   const n=nextTownHall(s.deck,rng);s.deck=n.state;s.named=n.resource;s.individual=n.individual;s.seat=active(s)[0];s.phase="place";
@@ -65,7 +65,7 @@ function beginRound(s,rng){
 }
 function nextSeat(s,rng){
  const pending=active(s).filter(i=>!s.done.includes(i));
- if(pending.length){s.seat=pending[0];s.phase="place";return;}
+ if(pending.length){s.seat=pending[0];s.phase="build";return;}
  const watcher=s.towns.findIndex(t=>t.watchQueue.length&&(t.finishedRound===null||t.finishedRound===s.round));if(watcher>=0){s.seat=watcher;s.phase="watch";return;}
  s.round++;
  if(s.mode==="standard"&&active(s).length){
@@ -77,7 +77,7 @@ function external(s){return s.mode==="solo"||s.mode==="town-hall"&&!s.individual
 export function draftLegalMoves(s){
  if(s.phase==="over")return [];
  const t=s.towns[s.seat],b=t.board,cards=currentCards(s);
- if(s.phase==="watch")return s.events.length?eventChoices(s.events[0].tiny?t.tiny:b,s.events[0],cards):t.watchQueue.length?watchMoves(t):[{kind:"watch-end"},...cards.flatMap(c=>constructionChoices(b,c)),...tinyBuildChoices(t,cards)];
+ if(s.phase==="watch")return s.events.length?eventChoices(s.events[0].tiny?t.tiny:b,s.events[0],cards):t.watchQueue.length?watchMoves(t):[{kind:"watch-end"},...cards.filter(c=>c.id!=="bank"||b.filter(x=>x?.buildingId==="bank").length<5).flatMap(c=>[...constructionChoices(b,c,has(t,"obelisk-of-the-crescent")),...alchemistChoices(b,c,has(t,"obelisk-of-the-crescent"))]),...tinyBuildChoices(t,cards)];
  if(s.phase==="choose-monument")return t.monumentOptions.map(cardId=>({kind:"choose-monument",cardId}));
  if(s.phase==="name")return s.mode==="solo"?s.deck.face.map((resource,slot)=>({kind:"name",slot})):masterChoices(t);
  if(s.phase==="place"){
@@ -101,7 +101,7 @@ export function draftApply(state,move,rng=Math.random){
   if(Number.isInteger(legal.keepAt)){const stored=t.board[legal.keepAt].stored.slice();stored.splice(legal.keepSlot,1);t.board[legal.keepAt]={...t.board[legal.keepAt],stored};}
   if(legal.tiny)t.tiny=applyIncoming(t.tiny,s.named,legal);else t.board=applyIncoming(t.board,s.named,legal);
   if(legal.kind==="cavern")t.cavernLeft--;
-  s.phase="build";return s;
+  s.placed??=[];s.placed.push(s.seat);const pending=active(s).filter(i=>!s.placed.includes(i));if(pending.length){s.seat=pending[0];s.phase="place";}else{s.seat=active(s)[0];s.phase="build";}return s;
  }
  if(s.events.length){
   const e=s.events.shift(),result=applyEvent(e.tiny?t.tiny:t.board,e,legal);if(e.tiny)t.tiny=result.board;else t.board=result.board;if(!e.tiny&&["event-build","event-replace"].includes(legal.kind))announce(s,s.seat,legal.cardId);s.events.unshift(...result.events.map(x=>e.tiny?{...x,tiny:true}:x));return s;
