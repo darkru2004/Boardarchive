@@ -735,10 +735,10 @@ function mountFriday(self, container, ctx) {
       if (e.k === 'draw') {
         const el = container.querySelector(`.fr-hand [data-u="${e.u}"]`); if (!el) continue;
         later(() => { fx.sfx('deal'); if (!el.isConnected) return; if (deckRect) { el.style.visibility='hidden'; const reveal=()=>{el.style.visibility='';}; later(reveal,D(500)); Promise.resolve(fx.fly({ from: deckRect,to:el,node:backHTML('mini'),dur:260,arc:.15 })).then(()=>{reveal(); if(el.isConnected) fx.pop(el);},reveal); } else fx.pop(el); }, D(delay)); delay += 70;
-      } else if (e.k === 'life') { const el = q('.fr-life'); later(() => { fx.float(el, e.d > 0 ? '+' + e.d : String(e.d), { color: e.d > 0 ? '#6fe08a' : '#ff8a7a' }); fx.sfx(e.d > 0 ? 'gain' : 'chip'); }, D(80)); }
+      } else if (e.k === 'life') { const el = q('.fr-life'); later(() => { const popup = ctx.numberMotion?.popup?.(el,e.d,{art:true,kind:'health',size:30}); fx.play(e.d>0?'heal':'loss',{el,amount:popup?undefined:e.d,power:1}); }, D(80)); }
       else if (e.k === 'destroy' || e.k === 'gone') { const el = container.querySelector(`[data-u="${e.u}"]`); if (el) later(() => { fx.shake(el, 6); fx.sfx('bad'); }, D(60)); }
-      else if (e.k === 'win') { later(() => { fx.sfx('gain'); fx.burst(main, { color: ['#ffd34d', '#fff', '#6fe08a'], n: e.pirate ? 36 : 18, spread: 120 }); fx.buzz(14); }, D(40)); say(e.pirate ? '해적을 쓰러뜨렸다!' : '위험을 이겼다! 새 카드를 얻었어요', 'good'); }
-      else if (e.k === 'lose') { later(() => { fx.shake(main, 6); fx.sfx('bad'); }, D(40)); say(`일부러 졌어요 (생명 −${e.miss})`, 'bad'); }
+      else if (e.k === 'win') { later(() => { fx.play(e.pirate?'powerUp':'gain',{el:main,power:e.pirate?3:1,text:e.pirate?'해적 격파':undefined}); }, D(40)); say(e.pirate ? '해적을 쓰러뜨렸다!' : '위험을 이겼다! 새 카드를 얻었어요', 'good'); }
+      else if (e.k === 'lose') { later(() => { fx.play('alert',{el:main,power:1}); }, D(40)); say(`일부러 졌어요 (생명 −${e.miss})`, 'bad'); }
       else if (e.k === 'step') say(`${STEP_KO[e.step]} 단계가 시작됐어요`, 'info');
       else if (e.k === 'shuffle') say('카드 더미가 바닥나 버린 카드를 섞었어요', 'info');
       else if (e.k === 'age') say('노화 카드가 더미에 섞였어요…', 'bad');
@@ -750,7 +750,7 @@ function mountFriday(self, container, ctx) {
     if (ctx.clearAutosave) ctx.clearAutosave();
     const res = self.result(s), won = res.coop.won, sc = scoreOf(s);
     later(() => {
-      fx.sfx(won ? 'win' : 'lose'); if (won) fx.burst(root, { color: ['#ffd34d', '#fff', '#8ecdf5', '#6fe08a'], n: 40, spread: 150 });
+      fx.play(won?'win':'lose',{el:root,text:won?'탈출 성공!':'탈출 실패',sub:'최종 정산'});
       openOv(`<h3 class="fr-ft ${won ? 'win' : 'lose'}">${won ? '탈출 성공! 섬에 다시 평화가…' : s.why === 'life' ? '로빈슨이 쓰러졌어요…' : '실패'}</h3>
         <table class="fr-score"><tr><td>카드 값 합계 (노화 −5)</td><td>${sc.cards}</td></tr><tr><td>쓰러뜨린 해적 ${s.beaten}명</td><td>${sc.pirates}</td></tr><tr><td>남은 생명 ${s.life}</td><td>${sc.life}</td></tr><tr><td>못 이긴 위험 ${s.hazDisc.length}장</td><td>${sc.hazards}</td></tr><tr class="t"><td>합계</td><td><span data-ba-major="score-final" data-ba-value="${sc.total}">${sc.total}</span>점</td></tr></table>
         <button class="fr-btn go wide" data-ui-role="button-primary" data-a="finish">기록 저장하고 마치기</button>`, true);
