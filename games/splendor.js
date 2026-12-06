@@ -349,32 +349,20 @@ const game = {
   },
 
   mount(container, ctx) {
-    // Expansion negotiation requires game compatibility v2; retain the v1 classic engine.
+    // The guest always follows the authoritative state; an existing saved game keeps its mode.
     if (ctx.net?.role === 'guest' && ctx.net.view?.v === 2) return mountExpansion(container, ctx, ctx.net.view.mask);
+    if (!ctx.net && ctx.resumeState?.v === 2) return mountExpansion(container, ctx, ctx.resumeState.mask, ctx.resumeState);
+    if (!ctx.resumeState && ctx.net?.role !== 'guest' && Number.isInteger(ctx.splendorExpansionMask)) {
+      const mask=ctx.splendorExpansionMask&15;
+      return mask?mountExpansion(container,ctx,mask):mountSplendor(this,container,ctx);
+    }
+    // Legacy direct host invocations still choose before publishing the first game state.
     if (ctx.net?.role === 'host' && ctx.compat?.compatVersion >= 2) {
       let active=null,dead=false;
       const chooser=mountModeChooser(container,ctx,mask=>{if(!dead)active=mask?mountExpansion(container,ctx,mask):mountSplendor(this,container,ctx);},{network:true});
       return {destroy(){dead=true;chooser.remove();active?.destroy();}};
     }
-    if (!ctx.net && ctx.resumeState?.v === 2) return mountExpansion(container, ctx, ctx.resumeState.mask, ctx.resumeState);
-    let instance = mountSplendor(this, container, ctx), chooser = null, dead = false;
-    if (!ctx.net && !ctx.resumeState) {
-      const actions = container.querySelector('.sp-tb');
-      if (actions) {
-        const button = document.createElement('button');
-        button.type = 'button'; button.textContent = '확장 선택'; button.dataset.uiRole = 'button-secondary';
-        button.addEventListener('click', () => {
-          if (dead || chooser?.isConnected) return;
-          chooser = mountModeChooser(container, ctx, mask => {
-            if (dead) return;
-            instance.destroy();
-            instance = mountExpansion(container, ctx, mask);
-          });
-        });
-        actions.prepend(button);
-      }
-    }
-    return { destroy() { dead = true; chooser?.remove(); instance?.destroy(); } };
+    return mountSplendor(this,container,ctx);
   }
 };
 export default game;
