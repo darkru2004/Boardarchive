@@ -40,3 +40,19 @@ q.dispose();
 const silent=makeFx({fast:true});silent.sfx('ui.tap');await silent.play('turnStart',{mine:false});silent.dispose();assert.equal(sounds.length,5);
 SoundHook.play=prev;SoundHook.stopSfx=stop;SoundHook.stopVoice=voice;
 console.log('FX/SFX contracts: '+games.length+' active modules, '+n+' literal sound calls, '+Object.keys(SCENES).length+' scene definitions, explicit event dedupe and per-session ownership passed');
+
+const legacyCoverage={
+ 'kingdomino.js':['place','reveal','score'],
+ 'splendor.js':['score'],
+ 'sprawlopolis.js':['loss','score'],
+ 'friday.js':['heal','loss','powerUp'],
+ 'agentdecker.js':['powerUp','alert'],
+ 'maquis.js':['place','gain','powerUp']
+};
+for(const [file,events] of Object.entries(legacyCoverage)){
+ const s=readFileSync(new URL('../games/'+file,import.meta.url),'utf8');
+ for(const name of events){assert.ok(SCENES[name],name+' scene missing');assert.ok(s.includes("'"+name+"'"),file+' '+name+' event missing');}
+ assert.match(s,/fx\??\.play\s*\(/,file+' common scene adapter missing');
+ assert.match(s,/'win'\s*:\s*'lose'/,file+' terminal scene missing');
+}
+console.log('FX master: six legacy integration source contracts passed (static only)');
