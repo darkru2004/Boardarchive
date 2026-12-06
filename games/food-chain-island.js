@@ -11,14 +11,14 @@ const short=['능력 없음','한 마리 이동 1~3칸','두 마리 각각 1칸 
 const top=a=>a.at(-1),key=(x,y)=>x+','+y,xy=k=>k.split(',').map(Number);
 export const meta=rules.meta;
 const css=`
-.g-food-chain-island{--ink:#f4f1db;--paper:#e7dfbd;box-sizing:border-box;position:relative;width:100%;height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:4px;padding:4px;color:var(--ink);background-color:#183e37;background-image:radial-gradient(ellipse at 50% 42%,#527764,#183e37 72%);background-size:cover;font-family:var(--fk,sans-serif);container-type:inline-size}
+.g-food-chain-island{--ink:#f4f1db;--paper:#e7dfbd;box-sizing:border-box;position:relative;width:100%;height:calc(100vh - 10px - env(safe-area-inset-bottom,0px));height:calc(100dvh - 10px - env(safe-area-inset-bottom,0px));min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:4px;padding:4px;color:var(--ink);background-color:#183e37;background-image:radial-gradient(ellipse at 50% 42%,#527764,#183e37 72%);background-size:cover;font-family:var(--fk,sans-serif);container-type:inline-size}
 .g-food-chain-island *{box-sizing:border-box}
 .g-food-chain-island button{font:inherit;color:inherit;cursor:pointer}
 .g-food-chain-island button:disabled{cursor:default;opacity:.4}
 .g-food-chain-island .fci-hud{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:44px;padding:2px 45px 2px 5px;font-size:12px}
 .g-food-chain-island .fci-hud strong{font:800 24px var(--fd,sans-serif);color:#ffe5a4}
 .g-food-chain-island .fci-hud small{font-size:11px;color:#cce1c8}
-.g-food-chain-island .fci-board{min-width:0;min-height:0;overflow:hidden;overscroll-behavior:contain;position:relative;border-radius:8px;background:#142e262d;touch-action:none}
+.g-food-chain-island .fci-board{grid-row:2;min-width:0;min-height:0;overflow:hidden;overscroll-behavior:contain;position:relative;border-radius:8px;background:#142e262d;touch-action:none}
 .g-food-chain-island .fci-grid{display:grid;grid-template-columns:repeat(var(--cols),var(--cw));gap:var(--gap);width:max-content;position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
 .g-food-chain-island .fci-cell{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;width:var(--cw);height:calc(var(--cw)*1.4);min-width:0;min-height:0;padding:0;isolation:isolate;border:1px dashed #b2d0b14a;border-radius:6px;background:#12392c30;touch-action:pan-x pan-y;text-align:left}
 .g-food-chain-island .fci-cell.occupied{pointer-events:auto;background:linear-gradient(145deg,#e9e2bf,#c9d3ab);border:1px solid #9a9e78;color:#20372d;box-shadow:0 2px 3px #0005;touch-action:none}
@@ -64,7 +64,7 @@ const css=`
 .g-food-chain-island .fci-action,.g-food-chain-island .fci-menu,.g-food-chain-island .fci-sheet button{min-height:44px;min-width:44px;padding:6px;border:1px solid #b9c9a5;border-radius:7px;background:#355545;font-size:12px;font-weight:700;color:#fff}
 .g-food-chain-island .fci-actions{display:flex;gap:3px;align-items:center}
 .g-food-chain-island .fci-actions [hidden]{display:none}
-.g-food-chain-island .fci-sea{display:grid;grid-template-columns:1fr 1fr 44px;align-items:stretch;gap:4px;min-height:64px}
+.g-food-chain-island .fci-sea{display:grid;width:min(100%,640px);justify-self:center;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;align-items:stretch;gap:4px;min-height:64px}
 .g-food-chain-island .fci-seacard{min-height:64px;min-width:0;padding:3px 5px;display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:4px;border:1px solid #92b8bc;border-radius:7px;background:linear-gradient(145deg,#b4dde0,#5c9ea8);color:#123238;text-align:left}
 .g-food-chain-island .fci-seacard i{font-size:23px;font-style:normal;text-align:center}
 .g-food-chain-island .fci-seacard img{width:32px;height:42px;object-fit:contain}
@@ -83,9 +83,10 @@ const css=`
 @container(min-width:780px){.g-food-chain-island .fci-hud{font-size:16px}.g-food-chain-island .fci-status p{font-size:16px}.g-food-chain-island .fci-status b{font-size:18px}.g-food-chain-island .fci-seacard{grid-template-columns:46px minmax(0,1fr);min-height:75px}.g-food-chain-island .fci-seacard small{font-size:13px}.g-food-chain-island .fci-seacard b{font-size:16px}}
 `;
 export function mount(container,ctx){
- const doc=container.ownerDocument,root=doc.createElement('section');root.className='g-food-chain-island';const sheets=['card-kit.css','card-hand.css','card-zones.css','card-adapters.css'].map(name=>{const l=doc.createElement('link');l.rel='stylesheet';l.href=new URL('../src/'+name,import.meta.url).href;return l});container.append(...sheets,root);
+ const doc=container.ownerDocument,root=doc.createElement('section');root.className='g-food-chain-island';const sheets=['card-kit.css','card-hand.css','card-zones.css','card-adapters.css'].map(name=>{const l=doc.createElement('link');l.rel='stylesheet';l.href=new URL('../src/'+name,import.meta.url).href;return l});container.append(root);
  if(ctx.themePilot||container.getAttribute('data-skins')?.split(' ').includes('screen'))root.style.background='transparent';else root.style.backgroundImage='linear-gradient(#183e3760,#183e3760),url("'+new URL('../assets/common/backgrounds/felt_green.webp',import.meta.url).href+'"),radial-gradient(ellipse at 50% 42%,#527764,#183e37 72%)';
  root.innerHTML='<style>'+css+'</style><div class="fci-hud"><span>남은 더미 <strong data-left></strong> / 16</span><span data-rank></span><small data-turn></small></div><div class="fci-board"><div class="fci-pan"></div><div class="fci-grid"></div><svg class="fci-mini bs-mini" role="button" tabindex="0" aria-label="미니맵" hidden></svg><div class="fci-camera-tools"><button data-action="mapzoom" aria-label="게임판 확대">＋</button><button data-action="mapfit" aria-label="전체 게임판 보기">▣</button><button data-action="mapexpand" aria-label="이동 공간 확장" hidden>↗</button></div></div><div class="fci-status" role="status"><div><b data-phase></b><p data-note></p></div><div class="fci-actions"><button class="fci-action" data-action="inspect">능력</button><button class="fci-action" data-action="skip" hidden>넘기기</button><button class="fci-action" data-action="end" hidden>정산</button></div></div><div class="fci-sea"><button class="fci-seacard" data-action="whale"><i>🐋</i><span><b>고래</b><small>한 마리 자유 이동</small></span></button><button class="fci-seacard" data-action="shark"><i>🦈</i><span><b>상어</b><small>인접한 하위 숫자 포식</small></span></button><button class="fci-menu" data-action="menu" aria-label="게임 메뉴">⋯</button></div><div class="fci-dialog" hidden><div class="fci-sheet" role="dialog" aria-modal="true"></div></div>';
+ root.prepend(...sheets);
  const q=x=>root.querySelector(x),grid=q('.fci-grid'),board=q('.fci-board'),modal=q('.fci-dialog'),sheet=q('.fci-sheet');
  const fx=ctx.fx?.scope?.(root),art=indexedArt(ctx,'animal',18),frames=indexedArt(ctx,'frame',1);
  const names=[...animals,'고래','상어'],details=[...abilities,'동물 더미 하나를 원하는 빈칸으로 이동','인접한 낮은 숫자의 먹잇감 포식 · 기존 포식 제약 무시'];
@@ -215,8 +216,9 @@ export function mount(container,ctx){
  mini.addEventListener('pointerdown',e=>{if(!camera||dragging)return;const m=mini.getScreenCTM();if(!m)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());camera.focus(p.x,p.y);renderCamera()});
  mini.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fitMap()}});
  board.addEventListener('wheel',e=>{if(e.target===pan||!camera||dragging)return;e.preventDefault();const r=board.getBoundingClientRect();camera.zoomAt(camera.snapshot().zoom*Math.exp(-e.deltaY*(e.deltaMode===1?.025:.0015)),e.clientX-r.left,e.clientY-r.top);renderCamera()},{passive:false});
- const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>{if(!dead){size();bindMap()}}):null;observer?.observe(board);paint();bindMap();
- return {destroy(){dead=true;observer?.disconnect();gestures?.destroy();drag.destroy();motion.dispose();flightRenderer.dispose();kit.dispose();for(const l of sheets)l.remove();root.remove()}};
+ const win=doc.defaultView;const resize=()=>{if(dead)return;const h=(win?.visualViewport?.height||doc.documentElement.clientHeight)-Math.max(0,root.getBoundingClientRect().top)-6;root.style.height=Math.max(180,Math.floor(h))+'px';size();kit.refreshLayout();bindMap()};
+ const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>{if(!dead){size();bindMap()}}):null;observer?.observe(board);win?.addEventListener('resize',resize);win?.visualViewport?.addEventListener('resize',resize);resize();paint();bindMap();
+ return {destroy(){dead=true;observer?.disconnect();win?.removeEventListener('resize',resize);win?.visualViewport?.removeEventListener('resize',resize);gestures?.destroy();drag.destroy();motion.dispose();flightRenderer.dispose();kit.dispose();for(const l of sheets)l.remove();root.remove()}};
 }
 export function applyMove(state,move){const next=rules.applyMove(state,move);Object.assign(state,next);return state}
 export default {...rules,applyMove,mount};
