@@ -1,4 +1,5 @@
 import {BoardDrag} from '../src/board-drag.js';
+import * as N from './bohnanza-network.js';
 export function createBohnanzaRules(){
 'use strict';
 const BEANS=Object.freeze(Object.fromEntries([
@@ -42,115 +43,7 @@ function assertState(s){must([3,4,5].includes(s.players.length),'인원 오류')
 function view(s,p){player(s,p);const v=clone(s);delete v.rng;delete v.deck;delete v.discard;v.deckCount=s.deck.length;v.discardCount=s.discard.length;v.players.forEach((pl,i)=>{pl.handCount=pl.hand.length;pl.coinCount=pl.coins.length;delete pl.coins;if(i!==p)delete pl.hand;});if(v.offer&&![v.offer.from,v.offer.to].includes(p))v.offer={from:v.offer.from,to:v.offer.to,give:v.offer.give.map(c=>CARDS[c]),want:v.offer.want.map(c=>CARDS[c])};return v;}
 return Object.freeze({BEANS,CARDS,start,apply,value,canHarvest,legalFields,tradable,assertState,view});
 }
-export const meta={id:'bohnanza',name:'보난자',version:'0.6.1',players:{min:3,max:5},minutes:45,autosave:{schema:1}};
-export function mount(container,ctx=null,previewArt=null){
-const runtime={},host=document.createElement('section');host.style.cssText='width:100%;min-width:0;height:100%;';container.append(host);const shadow=host.attachShadow({mode:'open'});
-const hostPlayers=ctx?[...ctx.players].sort((a,b)=>Number(b.human)-Number(a.human)||a.seat-b.seat):[];if(ctx&&(hostPlayers.length<3||hostPlayers.length>5||hostPlayers.filter(p=>p.human).length!==1||hostPlayers.some(p=>p.remote))){host.textContent='3~5인, 로컬 플레이어 1명과 AI만 지원합니다.';shadow.innerHTML='<p>3~5인, 로컬 플레이어 1명과 AI만 지원합니다.</p>';return {destroy(){host.remove()}};}
-shadow.innerHTML="<style>\n:host{font:15px/1.5 system-ui,sans-serif;color:#2b362b;background:#eeeadd}*{box-sizing:border-box}main{width:min(1600px,100%);margin:auto;padding:clamp(10px,1.8vw,30px)}h1,h2,h3,p{margin:0 0 .45rem}h1{font-family:Georgia,serif;font-size:clamp(26px,3.3vw,48px);letter-spacing:-.055em}h2{font-size:18px}h3{font-size:15px}header,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:10px}small,.muted{color:#5f675c}button,select,input{color:inherit;font:inherit;border:1px solid #b4bcab;border-radius:7px;background:#fffef8;padding:7px 10px;min-height:39px;max-width:100%}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}.primary{background:#34553c;border-color:#34553c;color:white}.on{outline:3px solid #37754e;outline-offset:-3px}.panel,details{background:#fffdf4;border:1px solid #c9cabb;border-radius:12px;padding:clamp(10px,1.2vw,20px);margin-bottom:10px;min-width:0}summary{cursor:pointer;font-weight:650}.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,.85fr);gap:12px}.players,.fields,.compare{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}.players{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}.field,.bid{background:#f0f1e5;border-radius:8px;padding:9px}.active{border-color:#43734b}.hand{display:flex;gap:5px;overflow-x:auto;min-width:0;padding:4px 2px 7px}.bean{border:1px solid var(--c);border-top:6px solid var(--c);border-radius:7px;flex:0 0 clamp(62px,5vw,84px);min-height:88px;font-size:13px;display:grid;place-items:center;text-align:center;background:#fffef8;padding:4px;line-height:1.2}.bean b{color:var(--c);font-size:20px}.bean small{font-size:10px}.badge{display:inline-grid;place-content:center;background:var(--c);color:white;border-radius:50%;width:28px;height:28px;font-weight:700;margin-right:5px}.feed{max-height:340px;overflow:auto}.entry{padding:7px 2px;border-bottom:1px solid #deded0;overflow-wrap:anywhere}.voice{color:#435b42;font-weight:600}#status{background:#354b39;color:white}#status small{color:#e0e6d6}#msg{color:#794522}.btns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.picked{background:#e1edde}label{display:inline-flex;align-items:center;gap:4px}input[type=number]{width:100px}#settings select{max-width:170px}.ribbon{border-left:4px solid #c28839;padding-left:8px}.fact{font-size:13px}.compare>div{min-width:0} .bid{margin:5px 0} @media(max-width:820px){.grid{grid-template-columns:1fr}.players{grid-template-columns:repeat(2,minmax(0,1fr))}.players .panel{font-size:13px;padding:8px}.players .fields{display:block}.players .field{padding:2px 5px}.feed{max-height:240px}}@media(prefers-reduced-motion:no-preference){.entry:first-child{animation:appear .14s ease-out}@keyframes appear{from{opacity:.5}to{opacity:1}}}\n\n:host{display:block;min-width:0;max-width:100%;background:#222d25;color:#f3ead6;font-family:var(--ufk,system-ui,sans-serif);overflow:auto;max-height:100%;height:100%;box-sizing:border-box}main{min-width:0;max-width:100%;padding:clamp(8px,1.2vw,20px)}header{border-bottom:1px solid #ad9059;padding:6px 0 10px}h1{font-family:var(--ufd,Georgia,serif);color:#ecd3a0;letter-spacing:.02em}h1 small{color:#b6b29b}h2{color:#f1d4a1}small,.muted{color:#b8c3b1}.panel,details{background:linear-gradient(150deg,#344538,#26392e);border:1px solid #72816a;border-radius:9px;color:#f4ecd8;box-shadow:0 3px 9px #0004}#status{border-color:#b99b61;background:#15251e}.grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.grid>*{min-width:0;max-width:100%}.players{grid-template-columns:repeat(2,minmax(0,1fr))}.field,.bid{background:#182b23;border:1px solid #627661}.active{border:2px solid #e4bd71}.hand{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}.bean{color:#243729;background:linear-gradient(#fff9e8,#e9debd);border-radius:8px;box-shadow:0 3px 3px #0005}.bean small{color:#4a5346}.bean.on{background:#e0eccc}.row,.btns,.compare,.fields,.players,.entry{min-width:0;max-width:100%;overflow-wrap:anywhere}button,select,input{background:#e8dec5;color:#283b2d;border-color:#b6a078;box-shadow:0 2px 2px #0003}button.primary{background:#a77a3e;border-color:#e5c784;color:#fff5dc;font-weight:700}.feed{background:#16251e;border:1px solid #687c66;padding:6px;border-radius:6px}.entry{border-color:#435b48}.voice{color:#f2d99f}.badge[data-avatar]{overflow:hidden;width:38px;height:38px;vertical-align:middle}.badge[data-avatar]>*{max-width:100%;max-height:100%}.fp-speech{font-size:12px;color:#edd4a3;margin:3px 0;overflow-wrap:anywhere}#msg{color:#ffce90}.ribbon{color:#ead6a7}@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.players{grid-template-columns:repeat(2,minmax(0,1fr))}.grid>aside{display:flex;flex-direction:column}.players .panel{min-width:0}.compare{grid-template-columns:repeat(2,minmax(0,1fr))}.compare>div{min-width:0}.bean{flex-basis:64px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:27px}}/* MOBILE UI RESET stage 1 */@media(max-width:700px) and (orientation:portrait){header > h1{display:none!important}}/* MOBILE UI RESET stage 8 */@media(max-width:700px) and (orientation:portrait){\n:host{display:block;min-height:calc(100dvh - 12px - env(safe-area-inset-bottom))}\nmain{box-sizing:border-box;display:flex;flex-direction:column;min-height:calc(100dvh - 12px - env(safe-area-inset-bottom));padding:4px;gap:4px}\nmain header{padding:3px 43px 3px 3px;gap:3px;margin:0;min-height:34px}\nmain .panel,main details{padding:5px!important;margin-bottom:3px;min-width:0}\nmain h2{font-size:13px;margin:0 0 4px}\nmain .grid{display:flex;flex-direction:column;gap:4px;flex:1}\nmain .grid>div,main .grid>aside{min-width:0}\nmain .grid>div{flex:1;display:flex;flex-direction:column;gap:3px}\nmain #trade,main #mine{min-width:0}\nmain #trade .hand,main #mine .hand{gap:4px;padding:3px 2px;overflow-x:auto}\nmain #mine .hand .bean,main #trade .hand .bean{flex-basis:clamp(76px,23vw,102px)}\nmain .fields{gap:3px}\nmain .players{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}\nmain .players .panel{position:relative;overflow:visible;padding:4px!important}\nmain .players .fp-speech{position:absolute!important;inset:auto 3px calc(100% - 3px) 3px!important;margin:0!important;min-height:0!important;max-height:4.2em;overflow:hidden;z-index:25!important;pointer-events:none!important;background:#f2e3bd;color:#30281c;padding:4px!important;border-radius:6px;box-shadow:0 3px 8px #0006;animation:ba-mobile-bo-speech 4s both}\nmain .feed{max-height:90px;overflow:auto;overscroll-behavior:contain}\nmain .btns,main .row{gap:3px}\nmain button{min-height:44px;padding:4px 6px!important;font-size:12px}\nmain #msg{font-size:11px}\n@keyframes ba-mobile-bo-speech{0%,85%{opacity:1}100%{opacity:0}}\n}</style><main><header><h1>보난자 <small style=\"font:14px system-ui\">v0.6</small></h1><div class=\"row\"><button data-click=\"pauseGame()\" id=\"pause\">일시정지</button><button data-click=\"newGame()\">새 게임</button></div></header><details><summary>인원 · 캐릭터 설정</summary><div class=\"row\"><label>인원 <select id=\"n\" data-change=\"setup()\"><option>3</option><option selected>4</option><option>5</option></select></label><label>시드 <input id=\"seed\" type=\"number\" value=\"12345\"></label></div><div id=\"settings\" class=\"btns\"></div><small>새 게임을 누르면 설정이 적용돼.</small></details><section class=\"panel\" id=\"status\"></section><div class=\"grid\"><div><section id=\"trade\"></section><section id=\"mine\"></section><div id=\"msg\" role=\"status\"></div></div><aside><div id=\"bots\" class=\"players\"></div><section class=\"panel\"><h2>협상 기록</h2><div id=\"feed\" class=\"feed\"></div></section><details><summary>재배 · 진행 기록</summary><div id=\"actions\" class=\"feed\"></div></details></aside></div></main>";
-const main=shadow.querySelector('main');
-const sharedStyle=document.createElement('style');sharedStyle.textContent=`
-main[data-ui-theme] [data-ui-role="panel-player"]{min-width:0}
-main[data-ui-theme] [data-ui-role="panel-player"].active{outline:2px solid #c2a568;outline-offset:-2px}
-main[data-ui-theme] .badge[data-ui-role]{display:inline-grid;place-items:center;position:relative;width:42px;height:42px;padding:4px;border-radius:50%;vertical-align:middle;overflow:visible}
-main[data-ui-theme] .badge>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;border-radius:50%;display:grid;place-items:center;background-color:var(--c);background-size:cover;background-position:center;overflow:hidden}
-main[data-ui-theme] [data-ui-role="counter-score"]{display:inline-flex;align-items:center;min-height:24px;padding:2px 5px;white-space:nowrap}
-main[data-ui-theme] .btns{flex-wrap:wrap;min-width:0}
-main[data-ui-theme] button[data-ui-role]:not(#_):not(#_){min-height:44px;padding:5px 8px}
-main[data-ui-theme] .fp-speech[data-ui-role]:not(#_):not(#_){overflow-wrap:anywhere;padding:5px 7px}
-main[data-ui-theme] [data-ui-role][hidden]{display:none!important}
-@media(max-width:650px){main[data-ui-theme] [data-ui-role="panel-player"]:not(#_):not(#_){padding:6px}main[data-ui-theme] .badge[data-ui-role]{width:30px;height:30px;padding:3px}}
-`;shadow.append(sharedStyle);
-shadow.querySelector('#status')?.setAttribute('data-ui-role','panel-standard');
-shadow.querySelector('#feed')?.parentElement?.setAttribute('data-ui-role','panel-log');
-for(const b of shadow.querySelectorAll('header button'))b.dataset.uiRole='button-secondary';
-const disposeSharedUi=ctx?.ui?.attachShadowScope?.(shadow,main)||(()=>{});
-const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-let dead=false,sent=false,restoring=true;
-// Art-only rendering. Load once per mount; missing slots keep the original graphics.
-const artKeys=['frame','back','bean-blue','bean-chili','bean-stink','bean-green','bean-soy','bean-black','bean-red','bean-garden','field','gold','bg'];
-const validArt=u=>typeof u==='string'&&(/^(data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$|blob:[^"\s<>]+|https?:\/\/[^"\s<>]+)$/.test(u));
-const art=Object.fromEntries(artKeys.map(k=>{let u;try{const a=ctx?.artAt?.(k)||ctx?.art?.(k)||previewArt?.art?.[k];u=Array.isArray(a)?a[0]:typeof a==='string'?a:null}catch{}return [k,validArt(u)?u:null]}));
-const cssArt=k=>art[k]?'url('+JSON.stringify(art[k])+')':'none';
-const artCSS=document.createElement('style');
-artCSS.textContent=':host{'+artKeys.map(k=>'--ba-'+k+':'+cssArt(k)).join(';')+'}'+`
-main{position:relative} .art-table{background:linear-gradient(150deg,#10241b33,#101b1750),var(--ba-bg) center / cover no-repeat fixed;min-height:100%;border-radius:8px}
-.art-table .panel,.art-table details{background:linear-gradient(150deg,#344538ed,#26392ef5)}
-.bean.art-card{position:relative;display:block;flex:0 0 clamp(98px,8vw,132px);aspect-ratio:5/7;min-height:0;height:auto;border:0;padding:0;background:none;box-shadow:0 3px 6px #0007;border-radius:8px;overflow:hidden;isolation:isolate;text-align:center;line-height:1.08}
-.bean.art-card::before{content:'';position:absolute;inset:3%;border-radius:7px;background:radial-gradient(ellipse at 50% 42%,#f8efcc 0%,#e9dcb3 55%,var(--c) 150%);z-index:-2}
-.bean.art-card .bean-illustration{position:absolute;inset:22% 9% 25%;background-image:var(--bean-art);background-position:center;background-size:contain;background-repeat:no-repeat;z-index:-1}
-.bean.art-card .bean-frame{position:absolute;inset:0;background:var(--ba-frame) center / 100% 100% no-repeat;pointer-events:none;z-index:0}
-.bean.art-card .bean-label{position:absolute;left:9%;right:9%;top:6%;height:13%;display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;color:#372c1e;z-index:1;font-size:clamp(10px,1vw,13px);font-weight:800}
-.bean.art-card .bean-label b{font-size:clamp(14px,1.5vw,19px);color:var(--c);text-shadow:0 1px #fff9}
-.bean.art-card .bean-thresholds{position:absolute;left:11%;right:11%;bottom:6%;height:15%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;z-index:1;color:#392a16;font-size:clamp(9px,.8vw,11px);font-weight:800}
-.bean-thresholds span{display:flex;flex-direction:column;gap:2px;align-items:center;white-space:nowrap}.bean-thresholds small{font-size:8px;color:#79501d;line-height:1.05}.bean-thresholds i{font-style:normal;color:#855d22}
-.bean.art-card.no-frame{border:2px solid var(--c);background:#f4e8c6}.bean.art-card.on{outline:3px solid #e8f79d;outline-offset:-3px;box-shadow:0 0 0 2px #567d3b,0 0 12px #cce98677}
-.bean.art-card.first-in-hand{box-shadow:0 0 0 2px #d0b376,0 3px 7px #0009}
-.field.has-field-art{background:linear-gradient(#251b1270,#20150ed0),var(--ba-field) center/100% 100% no-repeat;border:1px solid #b69a62;color:#fff1ce;text-shadow:0 1px 2px #000;min-height:70px}
-.field.has-field-art small{color:#f5d398}.field-contents{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}.field-bean{display:block;width:34px;height:34px;flex:none;background:var(--bean-art) center/contain no-repeat}.field-name{min-width:0;overflow-wrap:anywhere}.field-contents b{color:#f2e0ba}.field-contents .yield{font-size:11px;color:#ffe2a2;white-space:nowrap}
-.gold-icon::before{content:'';display:inline-block;vertical-align:-.15em;width:1.15em;height:1.15em;margin-right:.2em;background:var(--ba-gold) center/contain no-repeat}
-.deck-art{display:inline-flex;gap:6px;align-items:center;vertical-align:middle}.deck-art::before{content:'';display:inline-block;width:24px;aspect-ratio:5/7;flex:none;border-radius:3px;background:var(--ba-back) center/contain no-repeat;box-shadow:2px 2px #0008}
-#mine .hand,#trade .hand{padding:5px 4px 9px}.players .hand .art-card{flex-basis:76px}.players .hand .bean-label{font-size:8px}.players .hand .bean-label b{font-size:12px}.players .hand .bean-thresholds{font-size:8px}.players .hand .bean-thresholds small{font-size:7px}
-@media(max-width:820px){.bean.art-card{flex-basis:100px}.players .hand .art-card{flex-basis:72px}.field.has-field-art{padding:6px;min-height:55px}.players .field-bean{width:28px;height:28px}.players .field-contents{gap:3px}.deck-art::before{width:19px}}
-`;
-shadow.append(artCSS);if(art.bg)shadow.querySelector('main').classList.add('art-table');
-function hasBeanArt(k){return !!(art.frame||art['bean-'+k])}
-function beanArtStyle(k){return '--bean-art:var(--ba-bean-'+k+')'}
-function beanFront(k){const b=B.BEANS[k];return '<span class="bean-illustration" aria-hidden="true"></span><span class="bean-frame" aria-hidden="true"></span><span class="bean-label"><b>'+b.count+'</b>'+bean(k)+'</span><span class="bean-thresholds">'+b.thresholds.map((v,i)=>'<span><small>'+ (i+1)+'G</small><i>'+ (v??'–')+'</i></span>').join('')+'</span>'}
-function beanDesc(k){const b=B.BEANS[k];return bean(k)+' · 전체 '+b.count+'장 · '+b.thresholds.map((v,i)=>(i+1)+'골드: '+(v==null?'불가':v+'장')).join(', ')}
-function fieldContents(f,j){const k=f.length?kind(f[0]):null;return '<div class="field-contents">'+(k&&art['bean-'+k]?'<span class="field-bean" style="'+beanArtStyle(k)+'" aria-hidden="true"></span>':'')+'<div class="field-name"><b>밭 '+(j+1)+'</b> '+(k?bean(k)+' × '+f.length:'비어 있음')+(k?' <small class="yield '+(art.gold?'gold-icon':'')+'">'+B.value(k,f.length)+'골드</small>':'')+'</div></div>'}
-
-const fxAnchor=document.createElement('div');fxAnchor.setAttribute('aria-hidden','true');container.append(fxAnchor);
-const fx=ctx?.fx?.scope?.(fxAnchor);let fxEvents=[],fxPrevious=null,fxFresh=false;
-function fxCall(method,...args){if(dead)return;try{const r=fx?.[method]?.(...args);if(r?.catch)r.catch(()=>{});}catch{}}
-function fxScene(kind,opts){fxCall('play',kind,opts);}
-function fxRect(el){try{return el&&fx?.rect?.(el)||null}catch{return null}}
-function fxImage(k,w,h){if(!art[k])return null;const im=document.createElement('img');im.src=art[k];im.alt='';im.style.cssText='display:block;width:'+w+'px;height:'+h+'px;object-fit:contain;pointer-events:none';return im;}
-function fxNode(k){if(!hasBeanArt(k))return '<div style="width:64px;height:88px;border:2px solid '+colors[k]+';background:#fff6dd;color:#263a2d;border-radius:7px;display:grid;place-items:center;text-align:center;font:700 13px system-ui">'+esc(bean(k))+'</div>';const n=document.createElement('div');n.style.cssText='width:80px;height:112px;position:relative;border-radius:6px;background:#f0e5c3;overflow:hidden;box-shadow:0 3px 8px #0005';const im=fxImage('bean-'+k,70,60);if(im){im.style.cssText+=';position:absolute;left:5px;top:25px';n.append(im)}const frame=fxImage('frame',80,112);if(frame){frame.style.cssText+=';position:absolute;inset:0';n.append(frame)}const title=document.createElement('div');title.textContent=B.BEANS[k].count+' '+bean(k);title.style.cssText='position:absolute;top:8px;width:100%;text-align:center;color:#423421;font:700 10px system-ui';n.append(title);return n;}
-function fxBack(){return fxImage('back',64,90)||'<div style="width:64px;height:88px;border:2px solid #d4b578;background:#344c38;color:#ebd3a2;border-radius:7px;display:grid;place-items:center;font:700 14px system-ui">콩</div>'}
-function fxSeat(p){return shadow.querySelector('[data-seat="'+p+'"]')}
-function fxField(p,i){return fxSeat(p)?.querySelector('[data-field="'+i+'"]')}
-function fxScore(p){return fxSeat(p)?.querySelector('[data-score]')}
-function fxCard(c){return [...shadow.querySelectorAll('[data-bean]')].find(e=>e.dataset.bean===c)}
-function fxLocal(el,type){if(ctx||!el||typeof el.animate!=='function'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;const frames=type==='reject'?[{transform:'translateX(0)'},{transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'translateX(0)'}]:[{boxShadow:'0 0 0 0 #e7c47b99'},{boxShadow:'0 0 0 4px #e7c47b00'}];try{el.animate(frames,{duration:300})}catch{}}
-function fxCue(el,sound,color,text){if(!el)return;fxCall('sfx',sound);fxCall('ring',el,{color,power:.65});if(text)fxCall('float',el,text,{color,size:17,dy:-22});fxLocal(el,sound==='res.loss'?'reject':'cue')}
-function fxReset(fresh=false){fxEvents=[];fxPrevious=null;fxFresh=fresh;fxCall('skip');}
-function fxCapture(){const old=fxPrevious;if(!old||restoring)return null;return {state:old,deck:fxRect(shadow.querySelector('[data-deck]')),market:fxRect(shadow.querySelector('#trade .hand')),seats:old.players.map((pl,i)=>({seat:fxRect(fxSeat(i)),fields:pl.fields.map((_,j)=>fxRect(fxField(i,j))),cards:Object.fromEntries([...pl.pending,...(i===0?pl.hand:[])].map(c=>[c,fxRect(fxCard(c))]))}))};}
-function fxAfter(s,before){
- const events=fxEvents.splice(0);fxPrevious=s;
- if(restoring||dead)return;
- if(fxFresh){fxFresh=false;const els=[...$('mine').querySelectorAll('.hand [data-bean]')];if(els.length)fxScene('deal',{from:shadow.querySelector('[data-deck]'),els,node:fxBack(),flip:false,power:1});fxScene('turnStart',{el:fxSeat(s.active),mine:s.active===0,power:1});return;}
- if(!before)return;
- const old=before.state;if(old===s&&!events.length)return;
- if(s.phase==='ended'&&old.phase!=='ended'){const win=s.ranking[0].player===0;fxScene(win?'win':'lose',{el:fxSeat(0),board:shadow.querySelector('main'),text:win?'수확왕!':'게임 종료',sub:'최종 '+s.players[0].coins.length+'골드'});fxLocal(fxSeat(s.ranking[0].player),'cue');return;}
- if(old.turn!==s.turn)fxScene('turnStart',{el:fxSeat(s.active),mine:s.active===0,power:1});
- if(old.exhaustions!==s.exhaustions&&s.exhaustions<3){fxScene('shuffle',{el:shadow.querySelector('[data-deck]')});}
- if(old.phase!=='trade'&&s.phase==='trade'){const els=[...$('trade').querySelectorAll('.hand [data-bean]')].slice(0,s.market.length);if(els.length)fxScene('reveal',{els,power:1});}
- // Public field changes are visible; hidden AI hand cards never become animation sources.
- for(let i=0;i<s.players.length;i++){
-  const pl=s.players[i],prior=old.players[i];
-  for(let j=0;j<pl.fields.length;j++){
-   const a=prior.fields[j],b=pl.fields[j],el=fxField(i,j);
-   if(b.length>a.length&&b.slice(0,a.length).every((c,k)=>c===a[k])){const c=b.at(-1),source=before.seats[i].cards[c]||before.seats[i].seat;fxScene('place',{from:source,to:el,node:fxNode(kind(c)),spin:0,power:1});fxLocal(el,'cue');}
-  }
-  if(i===0&&old.phase==='draw'&&old.active===0&&pl.hand.length>prior.hand.length){const cards=pl.hand.filter(c=>!prior.hand.includes(c)).map(fxCard).filter(Boolean);if(cards.length)fxScene('deal',{from:before.deck||shadow.querySelector('[data-deck]'),els:cards,node:fxBack(),flip:false,power:1});}
-  else if(i!==0&&old.phase==='draw'&&old.active===i&&pl.hand.length>prior.hand.length){const dest=fxSeat(i);if(dest)fxScene('deal',{from:before.deck||shadow.querySelector('[data-deck]'),els:Array.from({length:Math.min(3,pl.hand.length-prior.hand.length)},()=>dest),node:fxBack(),flip:false,power:1});}
- }
- const harvest=events.filter(e=>e.type==='harvest');for(const e of harvest){const score=fxScore(e.p),field=before.seats[e.p]?.fields.find((r,j)=>old.players[e.p].fields[j].length&&!s.players[e.p].fields[j].length);if(e.gold>0){const popup=ctx?.numberMotion?.popup?.(score,e.gold,{art:true,suffix:'골드',size:e.gold>=3?40:28});fxScene('gain',{el:score,from:field,amount:popup?undefined:e.gold,count:e.gold,node:fxImage('gold',24,24)||undefined,power:e.gold>=3?2:1});fxLocal(score,'cue');}else{fxCue(score,'res.loss','#e5a28c','0골드');fxCall('shake',score,3);}}
- // One short negotiation cue per render. A counter is not a second rejection sound.
- const priority={accept:8,reject:7,intercept:6,improved:5,propose:4,competition:3,bid:2,miss:1};
- const e=events.filter(x=>priority[x.type]).sort((a,b)=>priority[b.type]-priority[a.type])[0];if(!e)return;
- const panel=$('trade').querySelector('.panel')||$('feed');
- if(e.type==='accept'){
-  const transfer=(from,to,cards)=>{if(!cards?.length)return;const dest=fxSeat(to)?.querySelector('.hand:last-child')||fxSeat(to);const source=before.seats[from]?.seat;if(source&&dest)cards.slice(0,4).forEach((c,i)=>fxCall('fly',{from:before.seats[from]?.cards[c]||source,to:dest,node:fxNode(kind(c)),dur:330,delay:i*65,arc:.18,spin:0,hide:false,trail:false,land:false}));};
-  transfer(e.from,e.to,e.give);transfer(e.to,e.from,e.want);fxCue(panel,'res.gain','#d8d69a',e.give.length&&e.want.length?'거래 성립':'기부 성립');
- }else if(e.type==='reject'){fxCue(panel,'res.loss','#e5a28c','거절');fxCall('shake',panel,3);}
- else if(e.type==='intercept'||e.type==='improved'||e.depth){fxCue(panel,'ui.tap','#e6be72',e.type==='intercept'?'경쟁 거래':e.type==='improved'?'조건 개선':'역제안');}
- else if(e.type==='competition'){fxCue(panel,'ui.tap','#e6be72','경쟁 입찰');}
- else if(e.type==='miss'){fxCue(panel,'ui.tap','#c5b99d',null);}
- else{fxCue(panel,'card.slide','#d5c18d',null);}
-}
-
-function liveCard(p,cast){const base=cast.find(c=>c.id===p.characterId)||{...BeanPersonality.neutral,id:p.characterId||'neutral',color:'#78866c',initial:'AI'};const relations=[...(base.relations||[])];for(const [seats,type] of [[p.allySeats,'ally'],[p.rivalSeats,'rival']])for(const seat of seats||[]){const id=hostPlayers.find(q=>q.seat===seat)?.characterId;if(id&&!relations.some(r=>r.id===id))relations.push({id,type,strength:1});}return {...base,name:p.name||base.name,traits:{...base.traits,...p.traits},relations};}
+export function createBohnanzaRuntime(runtime={}){
 /* Bohnanza base game, 3–5 players. Pure state transition; no AI/UI dependencies. */
 const Bohnanza=runtime.Bohnanza=createBohnanzaRules();
 (function (root, factory) {
@@ -818,15 +711,16 @@ runtime.BeanPersonality={style,neutral};if(typeof module!=='undefined')module.ex
 'use strict';
 const kinds=cards=>cards.map(c=>B.CARDS[c]);
 class Exchange{
-  constructor(state,seats,{human=-1,onEvent=()=>{},onDecision=()=>{}}={}){
-    this.s=state;this.seats=seats;this.human=human;this.onEvent=onEvent;this.onDecision=onDecision;this.onProbe=()=>{};
+  constructor(state,seats,{human=-1,humanSeats=null,onEvent=()=>{},onDecision=()=>{}}={}){
+    this.s=state;this.seats=seats;this.human=human;this.humanSeats=humanSeats;this.onEvent=onEvent;this.onDecision=onDecision;this.onProbe=()=>{};
     this.mem=seats.map(()=>new Memory(seats.length));
     this.tick=0;this.boardTurn=-1;this.bids=[];this.previous=null;this.depth=0;this.limit=0;this.serial=0;
   }
+  isHuman(p){return this.humanSeats?this.humanSeats.includes(p):p===this.human;}
   knownSeat(p){return this.seats[p].card||P.neutral;}
   style(p,q){
     const style=P.style(this.knownSeat(p),this.knownSeat(q),this.mem[p].people[q],this.seats.length,this.limit-this.tick,this.depth);
-    if(q===this.human && style.t.targetMode==='human')style.floor+=.06;
+    if(this.isHuman(q) && style.t.targetMode==='human')style.floor+=.06;
     return style;
   }
   emit(type,data,privateTo=null){
@@ -846,11 +740,11 @@ class Exchange{
     this.jobs=[];
     // In a small group start with a trusted partner. Larger tables solicit comparable bids first.
     if(n===3)others.sort((x,y)=>this.mem[a].people[y].deals-this.mem[a].people[x].deals);
-    for(const q of others)if(q!==this.human)this.jobs.push({p:q,q:a,bid:true});
+    for(const q of others)if(!this.isHuman(q))this.jobs.push({p:q,q:a,bid:true});
     this.jobs.push({compare:true});
-    if(a!==this.human)for(const q of others)this.jobs.push({p:a,q});
-    if(n===3){for(const q of others)if(q!==this.human)this.jobs.push({p:q,q:a});}
-    else if(a!==this.human){
+    if(!this.isHuman(a))for(const q of others)this.jobs.push({p:a,q});
+    if(n===3){for(const q of others)if(!this.isHuman(q))this.jobs.push({p:q,q:a});}
+    else if(!this.isHuman(a)){
       // Revisit the best public crop match first when the remaining market changes.
       this.jobs.push({revisit:true});
     }
@@ -905,7 +799,7 @@ class Exchange{
     if(!i)return null;
     const s=this.s,mem=this.mem[i.from];
      if(i.from===i.to||!(i.from===s.active||i.to===s.active)||new Set(i.give).size!==i.give.length||!i.give.every(c=>B.tradable(s,i.from).includes(c))||(!i.give.length&&!i.request.length))return null;
-    if(!this.seats[i.from].old && i.from!==this.human && mem.blocked(i.to,kinds(i.give),i.request))return null;
+    if(!this.seats[i.from].old && !this.isHuman(i.from) && mem.blocked(i.to,kinds(i.give),i.request))return null;
     const a=N.resolve(s,i,preferred.filter(c=>B.tradable(s,i.to).includes(c)));
     if(i.request.length)this.onProbe(i,Boolean(a));
     if(!a){
@@ -989,7 +883,7 @@ class Exchange{
   }
   step(){
     this.opened();
-    if(this.s.offer){if(this.s.offer.to===this.human)return 'human';this.botReply();return 'step';}
+    if(this.s.offer){if(this.isHuman(this.s.offer.to))return 'human';this.botReply();return 'step';}
     if(this.picked==='waiting')return 'bids';
     if(this.tick>=this.limit||!this.jobs.length)return 'done';
     const job=this.jobs.shift(),a=this.s.active;
@@ -1001,7 +895,7 @@ class Exchange{
         this.firstPublicBid=null;this.improvedSeats=new Set();
         this.earlyChoice=null;
         this.emit('competition',{p:a,seats:this.bids.map(x=>x.player)});
-        const eligible=this.bids.filter(b=>!this.seats[b.player].old && b.player!==this.human);
+        const eligible=this.bids.filter(b=>!this.seats[b.player].old && !this.isHuman(b.player));
         // A five-seat market prioritizes a quick close. Four seats allow a second bidder to improve.
         const attempts=eligible.slice(0,this.seats.length===4?2:1);
         for(const prior of attempts){
@@ -1017,7 +911,7 @@ class Exchange{
         }
         this.jobs.unshift(job);return 'step';
       }
-      if(a===this.human){this.picked='waiting';return 'bids';}
+      if(this.isHuman(a)){this.picked='waiting';return 'bids';}
       let index=0,best=-Infinity;
       this.bids=this.bids.filter(b=>{
         b.bound=this.prepare({from:b.player,to:b.to,give:b.give,request:b.request});
@@ -1033,6 +927,7 @@ class Exchange{
       order.sort((i,j)=>demand(j)-demand(i));
       this.jobs.unshift(...order.map(q=>({p:a,q})));return 'step';
     }
+    if(this.humanSeats&&this.isHuman(job.p))return 'step';
     this.tick++;this.previous=null;this.depth=0;this.competing=false;this.backup=[];
     const intent=this.make(job.p,job.q);
     if(job.bid)this.postBid(intent);else this.send(this.prepare(intent));
@@ -1053,6 +948,118 @@ return Exchange;
 });
 
 ;const BeanExchange=runtime.BeanExchange;
+return {Bohnanza,BeanNegotiator,BeanRoster,boardsBohnanzaCast,BeanMemory,BeanPersonality,BeanStrategy,BeanExchange};
+}
+export const meta={id:'bohnanza',name:'보난자',version:'0.6.1',players:{min:3,max:5},minutes:45,autosave:{schema:1},net:{guests:1,multiGuests:3}};
+export function mount(container,ctx=null,previewArt=null){
+const runtime={},host=document.createElement('section');host.style.cssText='width:100%;min-width:0;height:100%;';container.append(host);const shadow=host.attachShadow({mode:'open'});
+const hostPlayers=ctx?[...ctx.players].sort((a,b)=>ctx.net?a.seat-b.seat:Number(b.human)-Number(a.human)||a.seat-b.seat):[];if(ctx&&(hostPlayers.length<3||hostPlayers.length>5||hostPlayers.filter(p=>p.human).length!==1||!ctx.net&&hostPlayers.some(p=>p.remote))){host.textContent='3~5인, 로컬 플레이어 1명과 AI만 지원합니다.';shadow.innerHTML='<p>3~5인, 로컬 플레이어 1명과 AI만 지원합니다.</p>';return {destroy(){host.remove()}};}
+shadow.innerHTML="<style>\n:host{font:15px/1.5 system-ui,sans-serif;color:#2b362b;background:#eeeadd}*{box-sizing:border-box}main{width:min(1600px,100%);margin:auto;padding:clamp(10px,1.8vw,30px)}h1,h2,h3,p{margin:0 0 .45rem}h1{font-family:Georgia,serif;font-size:clamp(26px,3.3vw,48px);letter-spacing:-.055em}h2{font-size:18px}h3{font-size:15px}header,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:10px}small,.muted{color:#5f675c}button,select,input{color:inherit;font:inherit;border:1px solid #b4bcab;border-radius:7px;background:#fffef8;padding:7px 10px;min-height:39px;max-width:100%}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}.primary{background:#34553c;border-color:#34553c;color:white}.on{outline:3px solid #37754e;outline-offset:-3px}.panel,details{background:#fffdf4;border:1px solid #c9cabb;border-radius:12px;padding:clamp(10px,1.2vw,20px);margin-bottom:10px;min-width:0}summary{cursor:pointer;font-weight:650}.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,.85fr);gap:12px}.players,.fields,.compare{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}.players{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}.field,.bid{background:#f0f1e5;border-radius:8px;padding:9px}.active{border-color:#43734b}.hand{display:flex;gap:5px;overflow-x:auto;min-width:0;padding:4px 2px 7px}.bean{border:1px solid var(--c);border-top:6px solid var(--c);border-radius:7px;flex:0 0 clamp(62px,5vw,84px);min-height:88px;font-size:13px;display:grid;place-items:center;text-align:center;background:#fffef8;padding:4px;line-height:1.2}.bean b{color:var(--c);font-size:20px}.bean small{font-size:10px}.badge{display:inline-grid;place-content:center;background:var(--c);color:white;border-radius:50%;width:28px;height:28px;font-weight:700;margin-right:5px}.feed{max-height:340px;overflow:auto}.entry{padding:7px 2px;border-bottom:1px solid #deded0;overflow-wrap:anywhere}.voice{color:#435b42;font-weight:600}#status{background:#354b39;color:white}#status small{color:#e0e6d6}#msg{color:#794522}.btns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.picked{background:#e1edde}label{display:inline-flex;align-items:center;gap:4px}input[type=number]{width:100px}#settings select{max-width:170px}.ribbon{border-left:4px solid #c28839;padding-left:8px}.fact{font-size:13px}.compare>div{min-width:0} .bid{margin:5px 0} @media(max-width:820px){.grid{grid-template-columns:1fr}.players{grid-template-columns:repeat(2,minmax(0,1fr))}.players .panel{font-size:13px;padding:8px}.players .fields{display:block}.players .field{padding:2px 5px}.feed{max-height:240px}}@media(prefers-reduced-motion:no-preference){.entry:first-child{animation:appear .14s ease-out}@keyframes appear{from{opacity:.5}to{opacity:1}}}\n\n:host{display:block;min-width:0;max-width:100%;background:#222d25;color:#f3ead6;font-family:var(--ufk,system-ui,sans-serif);overflow:auto;max-height:100%;height:100%;box-sizing:border-box}main{min-width:0;max-width:100%;padding:clamp(8px,1.2vw,20px)}header{border-bottom:1px solid #ad9059;padding:6px 0 10px}h1{font-family:var(--ufd,Georgia,serif);color:#ecd3a0;letter-spacing:.02em}h1 small{color:#b6b29b}h2{color:#f1d4a1}small,.muted{color:#b8c3b1}.panel,details{background:linear-gradient(150deg,#344538,#26392e);border:1px solid #72816a;border-radius:9px;color:#f4ecd8;box-shadow:0 3px 9px #0004}#status{border-color:#b99b61;background:#15251e}.grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.grid>*{min-width:0;max-width:100%}.players{grid-template-columns:repeat(2,minmax(0,1fr))}.field,.bid{background:#182b23;border:1px solid #627661}.active{border:2px solid #e4bd71}.hand{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}.bean{color:#243729;background:linear-gradient(#fff9e8,#e9debd);border-radius:8px;box-shadow:0 3px 3px #0005}.bean small{color:#4a5346}.bean.on{background:#e0eccc}.row,.btns,.compare,.fields,.players,.entry{min-width:0;max-width:100%;overflow-wrap:anywhere}button,select,input{background:#e8dec5;color:#283b2d;border-color:#b6a078;box-shadow:0 2px 2px #0003}button.primary{background:#a77a3e;border-color:#e5c784;color:#fff5dc;font-weight:700}.feed{background:#16251e;border:1px solid #687c66;padding:6px;border-radius:6px}.entry{border-color:#435b48}.voice{color:#f2d99f}.badge[data-avatar]{overflow:hidden;width:38px;height:38px;vertical-align:middle}.badge[data-avatar]>*{max-width:100%;max-height:100%}.fp-speech{font-size:12px;color:#edd4a3;margin:3px 0;overflow-wrap:anywhere}#msg{color:#ffce90}.ribbon{color:#ead6a7}@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.players{grid-template-columns:repeat(2,minmax(0,1fr))}.grid>aside{display:flex;flex-direction:column}.players .panel{min-width:0}.compare{grid-template-columns:repeat(2,minmax(0,1fr))}.compare>div{min-width:0}.bean{flex-basis:64px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:27px}}/* MOBILE UI RESET stage 1 */@media(max-width:700px) and (orientation:portrait){header > h1{display:none!important}}/* MOBILE UI RESET stage 8 */@media(max-width:700px) and (orientation:portrait){\n:host{display:block;min-height:calc(100dvh - 12px - env(safe-area-inset-bottom))}\nmain{box-sizing:border-box;display:flex;flex-direction:column;min-height:calc(100dvh - 12px - env(safe-area-inset-bottom));padding:4px;gap:4px}\nmain header{padding:3px 43px 3px 3px;gap:3px;margin:0;min-height:34px}\nmain .panel,main details{padding:5px!important;margin-bottom:3px;min-width:0}\nmain h2{font-size:13px;margin:0 0 4px}\nmain .grid{display:flex;flex-direction:column;gap:4px;flex:1}\nmain .grid>div,main .grid>aside{min-width:0}\nmain .grid>div{flex:1;display:flex;flex-direction:column;gap:3px}\nmain #trade,main #mine{min-width:0}\nmain #trade .hand,main #mine .hand{gap:4px;padding:3px 2px;overflow-x:auto}\nmain #mine .hand .bean,main #trade .hand .bean{flex-basis:clamp(76px,23vw,102px)}\nmain .fields{gap:3px}\nmain .players{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}\nmain .players .panel{position:relative;overflow:visible;padding:4px!important}\nmain .players .fp-speech{position:absolute!important;inset:auto 3px calc(100% - 3px) 3px!important;margin:0!important;min-height:0!important;max-height:4.2em;overflow:hidden;z-index:25!important;pointer-events:none!important;background:#f2e3bd;color:#30281c;padding:4px!important;border-radius:6px;box-shadow:0 3px 8px #0006;animation:ba-mobile-bo-speech 4s both}\nmain .feed{max-height:90px;overflow:auto;overscroll-behavior:contain}\nmain .btns,main .row{gap:3px}\nmain button{min-height:44px;padding:4px 6px!important;font-size:12px}\nmain #msg{font-size:11px}\n@keyframes ba-mobile-bo-speech{0%,85%{opacity:1}100%{opacity:0}}\n}</style><main><header><h1>보난자 <small style=\"font:14px system-ui\">v0.6</small></h1><div class=\"row\"><button data-click=\"pauseGame()\" id=\"pause\">일시정지</button><button data-click=\"newGame()\">새 게임</button></div></header><details><summary>인원 · 캐릭터 설정</summary><div class=\"row\"><label>인원 <select id=\"n\" data-change=\"setup()\"><option>3</option><option selected>4</option><option>5</option></select></label><label>시드 <input id=\"seed\" type=\"number\" value=\"12345\"></label></div><div id=\"settings\" class=\"btns\"></div><small>새 게임을 누르면 설정이 적용돼.</small></details><section class=\"panel\" id=\"status\"></section><div class=\"grid\"><div><section id=\"trade\"></section><section id=\"mine\"></section><div id=\"msg\" role=\"status\"></div></div><aside><div id=\"bots\" class=\"players\"></div><section class=\"panel\"><h2>협상 기록</h2><div id=\"feed\" class=\"feed\"></div></section><details><summary>재배 · 진행 기록</summary><div id=\"actions\" class=\"feed\"></div></details></aside></div></main>";
+const main=shadow.querySelector('main');
+const sharedStyle=document.createElement('style');sharedStyle.textContent=`
+main[data-ui-theme] [data-ui-role="panel-player"]{min-width:0}
+main[data-ui-theme] [data-ui-role="panel-player"].active{outline:2px solid #c2a568;outline-offset:-2px}
+main[data-ui-theme] .badge[data-ui-role]{display:inline-grid;place-items:center;position:relative;width:42px;height:42px;padding:4px;border-radius:50%;vertical-align:middle;overflow:visible}
+main[data-ui-theme] .badge>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;border-radius:50%;display:grid;place-items:center;background-color:var(--c);background-size:cover;background-position:center;overflow:hidden}
+main[data-ui-theme] [data-ui-role="counter-score"]{display:inline-flex;align-items:center;min-height:24px;padding:2px 5px;white-space:nowrap}
+main[data-ui-theme] .btns{flex-wrap:wrap;min-width:0}
+main[data-ui-theme] button[data-ui-role]:not(#_):not(#_){min-height:44px;padding:5px 8px}
+main[data-ui-theme] .fp-speech[data-ui-role]:not(#_):not(#_){overflow-wrap:anywhere;padding:5px 7px}
+main[data-ui-theme] [data-ui-role][hidden]{display:none!important}
+@media(max-width:650px){main[data-ui-theme] [data-ui-role="panel-player"]:not(#_):not(#_){padding:6px}main[data-ui-theme] .badge[data-ui-role]{width:30px;height:30px;padding:3px}}
+`;shadow.append(sharedStyle);
+shadow.querySelector('#status')?.setAttribute('data-ui-role','panel-standard');
+shadow.querySelector('#feed')?.parentElement?.setAttribute('data-ui-role','panel-log');
+for(const b of shadow.querySelectorAll('header button'))b.dataset.uiRole='button-secondary';
+const disposeSharedUi=ctx?.ui?.attachShadowScope?.(shadow,main)||(()=>{});
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+let dead=false,sent=false,restoring=true;
+// Art-only rendering. Load once per mount; missing slots keep the original graphics.
+const artKeys=['frame','back','bean-blue','bean-chili','bean-stink','bean-green','bean-soy','bean-black','bean-red','bean-garden','field','gold','bg'];
+const validArt=u=>typeof u==='string'&&(/^(data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$|blob:[^"\s<>]+|https?:\/\/[^"\s<>]+)$/.test(u));
+const art=Object.fromEntries(artKeys.map(k=>{let u;try{const a=ctx?.artAt?.(k)||ctx?.art?.(k)||previewArt?.art?.[k];u=Array.isArray(a)?a[0]:typeof a==='string'?a:null}catch{}return [k,validArt(u)?u:null]}));
+const cssArt=k=>art[k]?'url('+JSON.stringify(art[k])+')':'none';
+const artCSS=document.createElement('style');
+artCSS.textContent=':host{'+artKeys.map(k=>'--ba-'+k+':'+cssArt(k)).join(';')+'}'+`
+main{position:relative} .art-table{background:linear-gradient(150deg,#10241b33,#101b1750),var(--ba-bg) center / cover no-repeat fixed;min-height:100%;border-radius:8px}
+.art-table .panel,.art-table details{background:linear-gradient(150deg,#344538ed,#26392ef5)}
+.bean.art-card{position:relative;display:block;flex:0 0 clamp(98px,8vw,132px);aspect-ratio:5/7;min-height:0;height:auto;border:0;padding:0;background:none;box-shadow:0 3px 6px #0007;border-radius:8px;overflow:hidden;isolation:isolate;text-align:center;line-height:1.08}
+.bean.art-card::before{content:'';position:absolute;inset:3%;border-radius:7px;background:radial-gradient(ellipse at 50% 42%,#f8efcc 0%,#e9dcb3 55%,var(--c) 150%);z-index:-2}
+.bean.art-card .bean-illustration{position:absolute;inset:22% 9% 25%;background-image:var(--bean-art);background-position:center;background-size:contain;background-repeat:no-repeat;z-index:-1}
+.bean.art-card .bean-frame{position:absolute;inset:0;background:var(--ba-frame) center / 100% 100% no-repeat;pointer-events:none;z-index:0}
+.bean.art-card .bean-label{position:absolute;left:9%;right:9%;top:6%;height:13%;display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;color:#372c1e;z-index:1;font-size:clamp(10px,1vw,13px);font-weight:800}
+.bean.art-card .bean-label b{font-size:clamp(14px,1.5vw,19px);color:var(--c);text-shadow:0 1px #fff9}
+.bean.art-card .bean-thresholds{position:absolute;left:11%;right:11%;bottom:6%;height:15%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;z-index:1;color:#392a16;font-size:clamp(9px,.8vw,11px);font-weight:800}
+.bean-thresholds span{display:flex;flex-direction:column;gap:2px;align-items:center;white-space:nowrap}.bean-thresholds small{font-size:8px;color:#79501d;line-height:1.05}.bean-thresholds i{font-style:normal;color:#855d22}
+.bean.art-card.no-frame{border:2px solid var(--c);background:#f4e8c6}.bean.art-card.on{outline:3px solid #e8f79d;outline-offset:-3px;box-shadow:0 0 0 2px #567d3b,0 0 12px #cce98677}
+.bean.art-card.first-in-hand{box-shadow:0 0 0 2px #d0b376,0 3px 7px #0009}
+.field.has-field-art{background:linear-gradient(#251b1270,#20150ed0),var(--ba-field) center/100% 100% no-repeat;border:1px solid #b69a62;color:#fff1ce;text-shadow:0 1px 2px #000;min-height:70px}
+.field.has-field-art small{color:#f5d398}.field-contents{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}.field-bean{display:block;width:34px;height:34px;flex:none;background:var(--bean-art) center/contain no-repeat}.field-name{min-width:0;overflow-wrap:anywhere}.field-contents b{color:#f2e0ba}.field-contents .yield{font-size:11px;color:#ffe2a2;white-space:nowrap}
+.gold-icon::before{content:'';display:inline-block;vertical-align:-.15em;width:1.15em;height:1.15em;margin-right:.2em;background:var(--ba-gold) center/contain no-repeat}
+.deck-art{display:inline-flex;gap:6px;align-items:center;vertical-align:middle}.deck-art::before{content:'';display:inline-block;width:24px;aspect-ratio:5/7;flex:none;border-radius:3px;background:var(--ba-back) center/contain no-repeat;box-shadow:2px 2px #0008}
+#mine .hand,#trade .hand{padding:5px 4px 9px}.players .hand .art-card{flex-basis:76px}.players .hand .bean-label{font-size:8px}.players .hand .bean-label b{font-size:12px}.players .hand .bean-thresholds{font-size:8px}.players .hand .bean-thresholds small{font-size:7px}
+@media(max-width:820px){.bean.art-card{flex-basis:100px}.players .hand .art-card{flex-basis:72px}.field.has-field-art{padding:6px;min-height:55px}.players .field-bean{width:28px;height:28px}.players .field-contents{gap:3px}.deck-art::before{width:19px}}
+`;
+shadow.append(artCSS);if(art.bg)shadow.querySelector('main').classList.add('art-table');
+function hasBeanArt(k){return !!(art.frame||art['bean-'+k])}
+function beanArtStyle(k){return '--bean-art:var(--ba-bean-'+k+')'}
+function beanFront(k){const b=B.BEANS[k];return '<span class="bean-illustration" aria-hidden="true"></span><span class="bean-frame" aria-hidden="true"></span><span class="bean-label"><b>'+b.count+'</b>'+bean(k)+'</span><span class="bean-thresholds">'+b.thresholds.map((v,i)=>'<span><small>'+ (i+1)+'G</small><i>'+ (v??'–')+'</i></span>').join('')+'</span>'}
+function beanDesc(k){const b=B.BEANS[k];return bean(k)+' · 전체 '+b.count+'장 · '+b.thresholds.map((v,i)=>(i+1)+'골드: '+(v==null?'불가':v+'장')).join(', ')}
+function fieldContents(f,j){const k=f.length?kind(f[0]):null;return '<div class="field-contents">'+(k&&art['bean-'+k]?'<span class="field-bean" style="'+beanArtStyle(k)+'" aria-hidden="true"></span>':'')+'<div class="field-name"><b>밭 '+(j+1)+'</b> '+(k?bean(k)+' × '+f.length:'비어 있음')+(k?' <small class="yield '+(art.gold?'gold-icon':'')+'">'+B.value(k,f.length)+'골드</small>':'')+'</div></div>'}
+
+const fxAnchor=document.createElement('div');fxAnchor.setAttribute('aria-hidden','true');container.append(fxAnchor);
+const fx=ctx?.fx?.scope?.(fxAnchor);let fxEvents=[],fxPrevious=null,fxFresh=false;
+function fxCall(method,...args){if(dead)return;try{const r=fx?.[method]?.(...args);if(r?.catch)r.catch(()=>{});}catch{}}
+function fxScene(kind,opts){fxCall('play',kind,opts);}
+function fxRect(el){try{return el&&fx?.rect?.(el)||null}catch{return null}}
+function fxImage(k,w,h){if(!art[k])return null;const im=document.createElement('img');im.src=art[k];im.alt='';im.style.cssText='display:block;width:'+w+'px;height:'+h+'px;object-fit:contain;pointer-events:none';return im;}
+function fxNode(k){if(!hasBeanArt(k))return '<div style="width:64px;height:88px;border:2px solid '+colors[k]+';background:#fff6dd;color:#263a2d;border-radius:7px;display:grid;place-items:center;text-align:center;font:700 13px system-ui">'+esc(bean(k))+'</div>';const n=document.createElement('div');n.style.cssText='width:80px;height:112px;position:relative;border-radius:6px;background:#f0e5c3;overflow:hidden;box-shadow:0 3px 8px #0005';const im=fxImage('bean-'+k,70,60);if(im){im.style.cssText+=';position:absolute;left:5px;top:25px';n.append(im)}const frame=fxImage('frame',80,112);if(frame){frame.style.cssText+=';position:absolute;inset:0';n.append(frame)}const title=document.createElement('div');title.textContent=B.BEANS[k].count+' '+bean(k);title.style.cssText='position:absolute;top:8px;width:100%;text-align:center;color:#423421;font:700 10px system-ui';n.append(title);return n;}
+function fxBack(){return fxImage('back',64,90)||'<div style="width:64px;height:88px;border:2px solid #d4b578;background:#344c38;color:#ebd3a2;border-radius:7px;display:grid;place-items:center;font:700 14px system-ui">콩</div>'}
+function fxSeat(p){return shadow.querySelector('[data-seat="'+p+'"]')}
+function fxField(p,i){return fxSeat(p)?.querySelector('[data-field="'+i+'"]')}
+function fxScore(p){return fxSeat(p)?.querySelector('[data-score]')}
+function fxCard(c){return [...shadow.querySelectorAll('[data-bean]')].find(e=>e.dataset.bean===c)}
+function fxLocal(el,type){if(ctx||!el||typeof el.animate!=='function'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;const frames=type==='reject'?[{transform:'translateX(0)'},{transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'translateX(0)'}]:[{boxShadow:'0 0 0 0 #e7c47b99'},{boxShadow:'0 0 0 4px #e7c47b00'}];try{el.animate(frames,{duration:300})}catch{}}
+function fxCue(el,sound,color,text){if(!el)return;fxCall('sfx',sound);fxCall('ring',el,{color,power:.65});if(text)fxCall('float',el,text,{color,size:17,dy:-22});fxLocal(el,sound==='res.loss'?'reject':'cue')}
+function fxReset(fresh=false){fxEvents=[];fxPrevious=null;fxFresh=fresh;fxCall('skip');}
+function fxCapture(){const old=fxPrevious;if(!old||restoring)return null;return {state:old,deck:fxRect(shadow.querySelector('[data-deck]')),market:fxRect(shadow.querySelector('#trade .hand')),seats:old.players.map((pl,i)=>({seat:fxRect(fxSeat(i)),fields:pl.fields.map((_,j)=>fxRect(fxField(i,j))),cards:Object.fromEntries([...pl.pending,...(i===0?pl.hand:[])].map(c=>[c,fxRect(fxCard(c))]))}))};}
+function fxAfter(s,before){
+ const events=fxEvents.splice(0);fxPrevious=s;
+ if(restoring||dead)return;
+ if(fxFresh){fxFresh=false;const els=[...$('mine').querySelectorAll('.hand [data-bean]')];if(els.length)fxScene('deal',{from:shadow.querySelector('[data-deck]'),els,node:fxBack(),flip:false,power:1});fxScene('turnStart',{el:fxSeat(s.active),mine:s.active===0,power:1});return;}
+ if(!before)return;
+ const old=before.state;if(old===s&&!events.length)return;
+ if(s.phase==='ended'&&old.phase!=='ended'){const win=s.ranking[0].player===0;fxScene(win?'win':'lose',{el:fxSeat(0),board:shadow.querySelector('main'),text:win?'수확왕!':'게임 종료',sub:'최종 '+s.players[0].coins.length+'골드'});fxLocal(fxSeat(s.ranking[0].player),'cue');return;}
+ if(old.turn!==s.turn)fxScene('turnStart',{el:fxSeat(s.active),mine:s.active===0,power:1});
+ if(old.exhaustions!==s.exhaustions&&s.exhaustions<3){fxScene('shuffle',{el:shadow.querySelector('[data-deck]')});}
+ if(old.phase!=='trade'&&s.phase==='trade'){const els=[...$('trade').querySelectorAll('.hand [data-bean]')].slice(0,s.market.length);if(els.length)fxScene('reveal',{els,power:1});}
+ // Public field changes are visible; hidden AI hand cards never become animation sources.
+ for(let i=0;i<s.players.length;i++){
+  const pl=s.players[i],prior=old.players[i];
+  for(let j=0;j<pl.fields.length;j++){
+   const a=prior.fields[j],b=pl.fields[j],el=fxField(i,j);
+   if(b.length>a.length&&b.slice(0,a.length).every((c,k)=>c===a[k])){const c=b.at(-1),source=before.seats[i].cards[c]||before.seats[i].seat;fxScene('place',{from:source,to:el,node:fxNode(kind(c)),spin:0,power:1});fxLocal(el,'cue');}
+  }
+  if(i===0&&old.phase==='draw'&&old.active===0&&pl.hand.length>prior.hand.length){const cards=pl.hand.filter(c=>!prior.hand.includes(c)).map(fxCard).filter(Boolean);if(cards.length)fxScene('deal',{from:before.deck||shadow.querySelector('[data-deck]'),els:cards,node:fxBack(),flip:false,power:1});}
+  else if(i!==0&&old.phase==='draw'&&old.active===i&&pl.hand.length>prior.hand.length){const dest=fxSeat(i);if(dest)fxScene('deal',{from:before.deck||shadow.querySelector('[data-deck]'),els:Array.from({length:Math.min(3,pl.hand.length-prior.hand.length)},()=>dest),node:fxBack(),flip:false,power:1});}
+ }
+ const harvest=events.filter(e=>e.type==='harvest');for(const e of harvest){const score=fxScore(e.p),field=before.seats[e.p]?.fields.find((r,j)=>old.players[e.p].fields[j].length&&!s.players[e.p].fields[j].length);if(e.gold>0){const popup=ctx?.numberMotion?.popup?.(score,e.gold,{art:true,suffix:'골드',size:e.gold>=3?40:28});fxScene('gain',{el:score,from:field,amount:popup?undefined:e.gold,count:e.gold,node:fxImage('gold',24,24)||undefined,power:e.gold>=3?2:1});fxLocal(score,'cue');}else{fxCue(score,'res.loss','#e5a28c','0골드');fxCall('shake',score,3);}}
+ // One short negotiation cue per render. A counter is not a second rejection sound.
+ const priority={accept:8,reject:7,intercept:6,improved:5,propose:4,competition:3,bid:2,miss:1};
+ const e=events.filter(x=>priority[x.type]).sort((a,b)=>priority[b.type]-priority[a.type])[0];if(!e)return;
+ const panel=$('trade').querySelector('.panel')||$('feed');
+ if(e.type==='accept'){
+  const transfer=(from,to,cards)=>{if(!cards?.length)return;const dest=fxSeat(to)?.querySelector('.hand:last-child')||fxSeat(to);const source=before.seats[from]?.seat;if(source&&dest)cards.slice(0,4).forEach((c,i)=>fxCall('fly',{from:before.seats[from]?.cards[c]||source,to:dest,node:fxNode(kind(c)),dur:330,delay:i*65,arc:.18,spin:0,hide:false,trail:false,land:false}));};
+  transfer(e.from,e.to,e.give);transfer(e.to,e.from,e.want);fxCue(panel,'res.gain','#d8d69a',e.give.length&&e.want.length?'거래 성립':'기부 성립');
+ }else if(e.type==='reject'){fxCue(panel,'res.loss','#e5a28c','거절');fxCall('shake',panel,3);}
+ else if(e.type==='intercept'||e.type==='improved'||e.depth){fxCue(panel,'ui.tap','#e6be72',e.type==='intercept'?'경쟁 거래':e.type==='improved'?'조건 개선':'역제안');}
+ else if(e.type==='competition'){fxCue(panel,'ui.tap','#e6be72','경쟁 입찰');}
+ else if(e.type==='miss'){fxCue(panel,'ui.tap','#c5b99d',null);}
+ else{fxCue(panel,'card.slide','#d5c18d',null);}
+}
+
+function liveCard(p,cast){const base=cast.find(c=>c.id===p.characterId)||{...BeanPersonality.neutral,id:p.characterId||'neutral',color:'#78866c',initial:'AI'};const relations=[...(base.relations||[])];for(const [seats,type] of [[p.allySeats,'ally'],[p.rivalSeats,'rival']])for(const seat of seats||[]){const id=hostPlayers.find(q=>q.seat===seat)?.characterId;if(id&&!relations.some(r=>r.id===id))relations.push({id,type,strength:1});}return {...base,name:p.name||base.name,traits:{...base.traits,...p.traits},relations};}
+const {Bohnanza,BeanNegotiator,BeanRoster,boardsBohnanzaCast,BeanMemory,BeanPersonality,BeanStrategy,BeanExchange}=createBohnanzaRuntime(runtime);
 (function(){function linesFor(card, gameId, key) {
   const tw = card.gameTweaks && card.gameTweaks[gameId];
   const own = tw && tw.lines && tw.lines[key];
@@ -1312,8 +1319,112 @@ function render(){
  if(ctx){paintAvatars();persist();if(s.phase==='ended'&&!sent)$('status').insertAdjacentHTML('beforeend',button('결과 기록','finishGame()',false,true));}
  fxAfter(s,fxBefore);
 }
+if(ctx?.net)return mountNetwork();
 setup();newGame();restore();
 
+
+
+function mountNetwork(){
+ const net=ctx.net,authority=net.role==='host',guest=!authority,me=guest?net.seat:0,offs=[],remote=i=>authority&&net.isRemote(i);
+ let st=authority?N.newGame({players:hostPlayers,rng:ctx.rng}):net.view,v=null,waiting=false,lost=!!net.lost,lastRev=guest?net.rev:-1,finished=false,networkTimer=null,actions=[],draftMode='',draftGive=new Set(),draftAsk=[],draftTo=(me+1)%hostPlayers.length,draftNotice='';
+ const playerName=i=>esc(hostPlayers[i]?.name||'플레이어 '+(i+1));
+ shadow.querySelector('details').hidden=true;$('pause').hidden=true;for(const b of shadow.querySelectorAll('[data-click="newGame()"]'))b.hidden=true;
+ const resetDraft=()=>{draftMode='';draftGive.clear();draftAsk=[];draftNotice='';};
+ const sendAction=a=>{
+  if(dead||waiting||lost||v.decision.seat!==me||v.decision.auto)return false;
+  if(guest){waiting=net.move(a);if(waiting)resetDraft();renderNet();return waiting;}
+  return apply(me,a);
+ };
+ function apply(seat,a,internal=false){
+  if(!authority||dead||N.currentSeat(st)!==seat||(!internal&&!N.remoteMoveOK(st,seat,a)))return false;
+  if(!N.applyMove(st,a,ctx.rng))return false;
+  resetDraft();net.publish(st);renderNet();pumpNet();return true;
+ }
+ function pumpNet(){
+  clearTimeout(networkTimer);if(!authority||dead||N.isOver(st))return;
+  const d=N.decision(st);if(!d.auto&&(d.seat===me||remote(d.seat)))return;
+  const serial=st.serial;networkTimer=setTimeout(()=>{if(dead||N.isOver(st)||st.serial!==serial)return;const now=N.decision(st);if(!now.auto&&(now.seat===me||remote(now.seat)))return;
+   const p=hostPlayers[now.seat],a=N.botChoose(st,p?.traits||{},ctx.rng,{seat:now.seat}).move;
+   if(!apply(now.seat,a,true)){draftNotice='AI 행동 검증 실패';renderNet();}
+  },ctx.delay?.(d.auto?300:550)??(d.auto?300:550));
+ }
+ function action(label,fn,off=false,primary=false){const id=actions.push(fn)-1;return button(label,String(id),off,primary);}
+ function tileChoice(cards,fn,selected=()=>false){return tiles(cards,(card,i)=>String(actions.push(()=>fn(card,i))-1),selected);}
+ function finishNet(){
+  if(finished||!v?.board.ranking)return;
+  const res=guest?net.result:N.result(st);if(!res){draftNotice='방장 결과 확정 대기';renderNet();return;}
+  finished=true;ctx.finish?.(res);
+ }
+ function renderNet(){
+  if(dead)return;
+  v=authority?N.viewFor(st,me):st;if(!v)return;
+  const s=v.board,d=v.decision,own=!lost&&!waiting&&!d.auto&&d.seat===me&&s.phase!=='ended',mine=s.players[me];
+  const ph={plant:'손패 심기',trade:'협상',pending:'의무 재배',draw:'보충',ended:'최종 순위'};
+  actions=[];names=hostPlayers.map(p=>p.name);
+  const status=s.phase==='ended'?'게임 종료':lost?'연결 끊김':waiting?'행동 확인 중':d.auto?'협상 진행 중':playerName(d.seat)+' 결정 중';
+  $('status').innerHTML='<b>'+s.turn+'턴 · '+playerName(s.active)+' · '+ph[s.phase]+'</b> <small><span data-deck class="'+(art.back?'deck-art':'')+'">덱 '+s.deckCount+'장</span> · 소진 '+s.exhaustions+'/3 · '+status+'</small>';
+  function seatPanel(pl,i){
+   const local=i===me,badge=local?'':'<span class="badge" data-ui-role="avatar-inactive" data-avatar="'+i+'">P'+(i+1)+'</span>';
+   const fields=pl.fields.map((f,j)=>{
+    let ctrl='';
+    if(local&&own){for(const a of v.moves.filter(a=>a.field===j)){
+     const label=a.type==='harvest'?'수확':a.type==='plantHand'?'맨 앞 콩 심기':a.type==='plantPending'?bean(kind(a.card))+' 심기':'';
+     if(label)ctrl+=action(label,()=>sendAction(a));
+    }}
+    return '<div class="field '+(art.field?'has-field-art':'')+'" data-field="'+j+'">'+fieldContents(f,j)+'<div class="btns">'+ctrl+'</div></div>';
+   }).join('');
+   return '<section class="panel '+(d.seat===i?'active':'')+'" data-ui-role="panel-player" data-seat="'+i+'"><h2>'+badge+playerName(i)+' · <span data-ui-role="counter-score" class="'+(art.gold?'gold-icon':'')+'">'+pl.coinCount+'골드</span></h2><div class="fields">'+fields+'</div><p class="muted">손패 '+pl.handCount+'장'+(local?' · 왼쪽부터 심기':' · 비공개')+'</p>'+(local?tiles(pl.hand):'')+(pl.pending.length?'<b>의무 재배</b>'+tiles(pl.pending):'')+'</section>';
+  }
+  $('mine').innerHTML=seatPanel(mine,me);$('bots').innerHTML=s.players.map((p,i)=>i===me?'':seatPanel(p,i)).join('');
+  for(const el of shadow.querySelectorAll('[data-avatar]')){const avatar=ctx.avatar?.(+el.dataset.avatar,ctx.ui?.theme?'css':38);if(avatar instanceof Node)el.replaceChildren(avatar);}
+  let tradeHtml='';
+  if(s.phase==='trade'){
+   tradeHtml='<section class="panel" data-ui-role="panel-standard"><h2>'+playerName(s.active)+'의 콩 시장</h2>'+tiles(s.market);
+   if(s.offer){const o=s.offer;tradeHtml+='<p>'+playerName(o.from)+' → '+playerName(o.to)+'</p>';
+    if(o.to===me||o.from===me)tradeHtml+='<div class="compare"><div>제공'+tiles(o.give)+'</div><div>요청'+tiles(o.want)+'</div></div>';
+    else tradeHtml+='<p>제공 '+facts(o.give)+' / 요청 '+facts(o.want)+'</p>';
+   }
+   if(v.bids.length)tradeHtml+='<h3>공개 제안 비교</h3>'+v.bids.map((b,i)=>'<div class="bid">'+playerName(b.player)+' · 제공 '+facts(b.give)+' / 요청 '+facts(b.request)+(own&&d.kind==='trade'&&v.canChooseBid?action('이 조건 보기',()=>sendAction({type:'chooseBid',index:i})): '')+'</div>').join('');
+   if(own&&draftMode){
+    const allowedTargets=s.active===me?s.players.map((_,i)=>i).filter(i=>i!==me):[s.active];
+    if(draftMode==='counter')draftTo=s.offer.from;else if(!allowedTargets.includes(draftTo))draftTo=allowedTargets[0];
+    tradeHtml+='<h3>'+({counter:'역제안 작성',bid:'공개 입찰',offer:'직접 거래'}[draftMode])+'</h3>';
+    if(draftMode!=='counter'&&allowedTargets.length>1)tradeHtml+='<div class="btns">'+allowedTargets.map(i=>action(playerName(i),()=>{draftTo=i;renderNet()},false,draftTo===i)).join('')+'</div>';
+    tradeHtml+='<b>내가 줄 콩</b>'+tileChoice([...mine.hand,...(s.active===me?s.market:[])],card=>{draftGive.has(card)?draftGive.delete(card):draftGive.add(card);renderNet()},card=>draftGive.has(card))+'<b>받고 싶은 콩</b><div class="btns">'+Object.keys(B.BEANS).map(k=>action(bean(k),()=>{draftAsk.push(k);renderNet()},draftAsk.length>=8)).join('')+'</div><div class="btns">'+draftAsk.map((k,i)=>action(bean(k)+' ×',()=>{draftAsk.splice(i,1);renderNet()})).join('')+'</div>';
+    tradeHtml+=action('보내기',()=>sendAction({type:draftMode,to:draftTo,give:[...draftGive],request:[...draftAsk]}),!draftGive.size&&!draftAsk.length,true)+action('작성 취소',()=>{resetDraft();renderNet()});
+   }else if(own){
+    if(d.kind==='offer'){tradeHtml+=action('수락',()=>sendAction({type:'accept'}),false,true)+action('거절',()=>sendAction({type:'reject'}));if(v.canCounter)tradeHtml+=action('역제안',()=>{draftMode='counter';draftTo=s.offer.from;draftGive=new Set(s.offer.want);draftAsk=s.offer.give.map(kind);renderNet()});}
+    if(d.kind==='bid'||d.kind==='trade'){
+     tradeHtml+=action(d.kind==='bid'?'공개 입찰':'직접 제안',()=>{draftMode=d.kind==='bid'?'bid':'offer';renderNet()});
+     if(d.kind==='bid')tradeHtml+=action('입찰 건너뛰기',()=>sendAction({type:'passBid'}));
+     else {if(v.canChooseBid)tradeHtml+=action('입찰 모두 넘기기',()=>sendAction({type:'skipBids'}));tradeHtml+=action('협상 종료',()=>sendAction({type:'endTrade'}),false,true);}
+    }
+   }
+   tradeHtml+='</section>';
+  }
+  $('trade').innerHTML=tradeHtml;
+  if(own&&s.phase!=='trade')for(const a of v.moves.filter(a=>a.field===undefined))$('status').insertAdjacentHTML('beforeend',action(a.type==='endPlant'?'두 번째 재배 생략':a.type==='draw'?'3장 보충':a.type,()=>sendAction(a),false,true));
+  if(s.ranking){$('status').insertAdjacentHTML('beforeend',s.ranking.map((r,i)=>'<div>'+(i+1)+'위 '+playerName(r.player)+' · '+r.coins+'골드</div>').join('')+action('결과 기록',finishNet,false,true));}
+  $('feed').innerHTML=v.events.slice(-28).reverse().map(e=>'<div class="entry"><small>'+e.turn+'턴 · '+playerName(e.p??e.from??s.active)+'</small> <b>'+esc(e.label)+'</b><div class="fact">'+esc(e.detail)+'</div></div>').join('');
+  $('actions').textContent=s.log.slice(-30).reverse().map(e=>e.turn+'턴 · '+e.message).join(' / ');$('msg').textContent=draftNotice;
+  ctx.numberMotion?.paintSlots?.($('mine'));ctx.numberMotion?.paintSlots?.($('bots'));
+ }
+ function click(e){const node=e.target.closest('[data-click]');if(!node||node.disabled||dead)return;const fn=actions[Number(node.dataset.click)];if(typeof fn==='function'){try{fxCall('sfx','ui.tap');fn()}catch(err){draftNotice=err.message;renderNet()}}}
+ shadow.addEventListener('click',click);
+ if(authority){
+  offs.push(net.onMove((seat,a)=>remote(seat)&&apply(seat,a)),net.on('lost',()=>{N.updatePlayers(st,hostPlayers);net.refreshState(st);renderNet();pumpNet()}),net.on('restored',()=>{N.updatePlayers(st,hostPlayers);net.refreshState(st);renderNet();pumpNet()}));
+  net.publish(st);
+ }else{
+  offs.push(net.on('view',(next,rev)=>{if(dead||rev<lastRev)return;const changed=rev>lastRev;lastRev=rev;waiting=false;lost=!!net.lost;st=next;if(changed)resetDraft();renderNet()}),net.on('reject',()=>{waiting=false;draftNotice='행동이 거절됐어. 조건을 확인해.';renderNet()}),net.on('lost',()=>{lost=true;waiting=false;resetDraft();renderNet()}),net.on('end',()=>renderNet()),net.on('takeover',()=>renderNet()),net.on('restored',()=>renderNet()));
+ }
+ // The same board-drag master is used for network planting; no local engine mutation.
+ const drag=BoardDrag.mount(shadow,{selector:'#mine [data-bean]',keyboard:false,enabled:()=>!!v&&!waiting&&!lost&&!dead&&v.decision.seat===me&&!v.decision.auto&&['plant','pending'].includes(v.board.phase),revision:()=>v?.serial,
+ source:n=>{const card=n.dataset.bean;return v.moves.some(a=>a.card===card&&Number.isInteger(a.field))?{card}:null},ghost:(t,n)=>BoardDrag.visualClone(n),
+ target:p=>{const n=BoardDrag.hitDOM(shadow,p,'#mine [data-field]');return n?{field:+n.dataset.field}:null},targets:t=>v.moves.filter(a=>a.card===t.card&&Number.isInteger(a.field)).map(a=>({field:a.field})),key:a=>String(a.field),validate:(t,a)=>v.moves.some(m=>m.card===t.card&&m.field===a.field),
+ commit:(t,a)=>{const m=v.moves.find(m=>m.card===t.card&&m.field===a.field);return !!m&&sendAction(m);}});
+ renderNet();pumpNet();
+ return {destroy(){dead=true;clearTimeout(networkTimer);drag.destroy();offs.forEach(off=>off());shadow.removeEventListener('click',click);fxReset();fxAnchor.remove();disposeSharedUi();host.remove();}};
+}
 
 function paintAvatars(){for(const el of shadow.querySelectorAll('[data-avatar]')){const p=+el.dataset.avatar,av=ctx?.avatar?.(hostPlayers[p]?.seat,ctx?.ui?.theme?'css':38);if(av instanceof Node)el.replaceChildren(av);}for(const el of shadow.querySelectorAll('.players .panel')){const i=[...shadow.querySelectorAll('.players .panel')].indexOf(el)+1;const e=feed.find(x=>x.p===i&&x.voice);if(e){const bubble=document.createElement('p');bubble.className='fp-speech';bubble.dataset.uiRole='bubble-speech';bubble.textContent=e.voice;el.querySelector('h2')?.after(bubble);}}}
 function persist(){if(!ctx||restoring||sent||dead)return;try{const state={};for(const [k,v] of Object.entries(table))if(!['onEvent','onDecision','onProbe','seats','mem','human'].includes(k))state[k]=v;const data={version:1,ids:hostPlayers.map(p=>p.characterId||'human'),state,mem:table.mem,feed,paused,done,hadTurn,partner,mode,give:[...give],ask,chosen};ctx.autosave?.(JSON.parse(JSON.stringify(data,(_,v)=>v instanceof Set?{__set:[...v]}:v)));}catch(e){console.warn('bohnanza autosave',e);}}
@@ -1335,4 +1446,4 @@ const dragMaster=BoardDrag.mount(shadow,{
 shadow.addEventListener('click',e=>{const el=e.target.closest('[data-click]');if(!el||el.disabled||dead)return;try{fxCall('sfx','ui.tap');handle(el.dataset.click)}catch(err){notice=err.message;render()}});shadow.addEventListener('change',e=>{const code=e.target.dataset.change;if(code==='setup()')setup();else if(code==='partner=+this.value;render()'){partner=+e.target.value;render()}});
 if(ctx)shadow.querySelector('details').hidden=true;return {destroy(){dragMaster.destroy();fxReset();dead=true;clearTimeout(timer);fxAnchor.remove();disposeSharedUi();host.remove()}};
 }
-export default {meta,mount};
+export default {meta,mount,newGame:N.newGame,currentSeat:N.currentSeat,isOver:N.isOver,legalMoves:N.legalMoves,applyMove:N.applyMove,botChoose:N.botChoose,result:N.result,viewFor:N.viewFor,remoteMoveOK:N.remoteMoveOK};
