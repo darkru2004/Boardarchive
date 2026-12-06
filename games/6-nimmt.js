@@ -65,6 +65,15 @@ function aiEvaluate(rows,added,remaining,unseen,p){
 
 function botChoose(s,traits,rng,env={}){
  const moves=legalMoves(s);if(moves.length===1)return {move:moves[0],reason:'forced'};
+ const skill=Math.max(1,Math.min(10,Math.round(traits?.skill??5))),risk=(traits?.risk??5)/10,pat=(traits?.patience??5)/10;
+ if(traits?.random||skill===1)return {move:rng.pick(moves),reason:'random'};
+ if(skill<=5){
+  const pool=rng.shuffle(moves).slice(0,skill*2),seen=skill>=4?new Set(s.seen):null;let best=null;
+  for(const m of pool){let v;if(s.phase==='resolve')v=penalty(s.rows[m.row]);else{let row=target(s.rows,m.card);v=estimate(s.rows,m.card);if(row>=0&&s.rows[row].length<5){const r=s.rows[row],tail=r.at(-1),gap=seen?Array.from({length:m.card-tail-1},(_,k)=>tail+k+1).filter(n=>!seen.has(n)).length:m.card-tail-1;v+=gap*(.03+.08*(1-risk))*r.length/4;}if(row<0)v-=(risk-.5)*1.3;}
+   v+=(rng.next()-.5)*(6-skill)*(.55+.4*(1-pat));if(!best||v<best.v)best={m,v};
+  }
+  return {move:best.m,reason:s.phase==='resolve'?'minimize':'risk',search:{examined:pool.length,trials:0}};
+ }
  const p=aiParams(s,traits,env,rng),seat=p.seat,hand=s.hands[seat],known=new Set([...s.seen,...hand]),pool=Array.from({length:104},(_,i)=>i+1).filter(v=>!known.has(v)),unseen=new Set(pool);
  const stats=moves.map(()=>({core:0,rel:0,own:0,sq:0,hit:0}));let samples;
  if(s.phase==='resolve'){

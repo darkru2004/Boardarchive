@@ -34,6 +34,7 @@ jobs:
         run: |
           git ls-files -z -- '*.js' '*.mjs' | xargs -0 -r -n1 node --experimental-default-type=module --check
           node tools/build.mjs --check
+          node --test tests/performance-budget.test.mjs
       - name: Registry, permanent IDs, compatibility and new game intake
         env:
           BASE: ${{ steps.base.outputs.sha }}

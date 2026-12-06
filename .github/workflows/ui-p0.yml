@@ -1,0 +1,51 @@
+name: UI P0 focused
+on:
+  push:
+    branches: [maintenance/ui-p0-projectl-thegame]
+  pull_request:
+    paths:
+      - 'games/project-l.js'
+      - 'games/the-game.js'
+      - 'tests/ui-p0.browser.py'
+      - '.github/workflows/ui-p0.yml'
+permissions:
+  contents: read
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --experimental-default-type=module --check games/project-l.js
+          node --experimental-default-type=module --check games/the-game.js
+          node tools/build.mjs
+          node tools/build.mjs --check
+          node -e 'console.log("P0_MANIFEST="+JSON.stringify(require("./precache.json")))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p0-precache
+          path: precache.json
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        viewport: ['412x915', '390x844']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: python tests/ui-p0.browser.py --shard 0 --viewport ${{ matrix.viewport }} --out audit-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p0-${{ matrix.viewport }}
+          path: audit-results

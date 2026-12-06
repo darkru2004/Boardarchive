@@ -710,9 +710,7 @@ function mountSprawl(self, container, ctx) {
     later(() => {
       const svg = boardBox.querySelector('.sr-bsvg'); snd('slam'); if (svg && !fromDrag) fx.shake(svg, 3);
       fx.buzz(12);
-      if (L.gain !== 0) fx.float(boardBox, `${L.gain > 0 ? '+' : ''}${L.gain}`, { color: L.gain > 0 ? '#ffe08a' : '#ff9aa4', size: 34 });
-      if (L.gain >= 4) { snd('gain'); fx.burst(boardBox, { color: ['#ffd34d', '#fff', '#e8913a'], n: 16 }); }
-      if (L.gain < 0) snd('bad');
+      if (L.gain !== 0) {const popup=ctx.numberMotion?.popup?.(boardBox,L.gain,{art:true,size:34});fx.play(L.gain<0?'loss':L.gain>=4?'score':'gain',{el:boardBox,amount:popup?undefined:L.gain,power:L.gain>=4?3:1});}
       const mt = meter.querySelector('b'); if (mt) fx.pop(mt, 1.3);
     }, D(fromDrag ? 100 : 430));
     // 남은 카드 넘기기 · 새 카드 뽑기
@@ -761,7 +759,7 @@ function mountSprawl(self, container, ctx) {
     ctx.players.forEach(p => { if (!p.human) say(p.seat, won ? 'win' : 'lose'); });
     log(won ? '목표 달성! 도시 완성' : '목표에 닿지 못했어요', won ? 'good' : 'bad');
     later(() => {
-      if (won) { snd('win'); confetti(); fx.burst(root, { color: ['#ffd34d', '#fff', '#e8913a', '#5db05b'], n: 30, spread: 140 }); } else { snd('lose'); fx.shake(root, 8); }
+      fx.play(won?'win':'lose',{el:root,text:won?'목표 달성!':'목표 미달',sub:'도시 최종 정산'});
       openOv(`<h3 class="sr-ft ${won ? 'win' : 'lose'}">${won ? '시장님이 웃었다!' : '시장님이 한숨을 쉰다…'}</h3>${breakdownHTML()}<button class="sr-btn go wide" data-ui-role="button-primary" data-a="finish">기록 저장하고 마치기</button>`, true);
       ov._res = res;
     }, D(1500));

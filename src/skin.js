@@ -76,10 +76,12 @@ async function trimDataUrl(url) {
 // 올린 그림을 투명도를 유지한 채 긴 변 800px 이하로 줄여 PNG로 저장
 export async function fileToSkin(file) {
   const bmp = await createImageBitmap(file);
-  const k = Math.min(1, SKIN_MAX_PX / Math.max(bmp.width, bmp.height));
-  const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
-  cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
-  return trimCanvas(cv).toDataURL('image/png');
+  try {
+    const k = Math.min(1, SKIN_MAX_PX / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    return trimCanvas(cv).toDataURL('image/png');
+  } finally { bmp.close?.(); }
 }
 async function putSkin(app, scope, slot, patch) {
   const key = skinKey(scope, slot), cur = app.skinRecs.get(key) || {};

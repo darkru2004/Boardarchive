@@ -1,6 +1,6 @@
 import {DiceCanvas} from '../src/dice.js';
 import {makeDiceImpactV4} from '../src/dice-fx.js';
-import {presentationSeed} from '../src/dice-presenter.js';
+import {presentationSeed,resolveDiceFinish,applyDiceFinish} from '../src/dice-presenter.js';
 import {CATS,offers,totals,newGame,isOver,currentSeat,legalMoves,applyMove,botChoose,result,viewFor} from './yahtzee-engine.js';
 const meta={id:'yahtzee',name:'야추',version:'0.1.3',players:{min:1,max:4},minutes:15,campaign:null,autosave:true,net:{guests:1}};
 const labels=['에이스','듀스','트리플','포','파이브','식스','쓰리카인드','포카인드','풀하우스','스몰 스트레이트','라지 스트레이트','야추','찬스'];
@@ -20,7 +20,8 @@ function mount(container,ctx){
  const paper=art('score-paper');if(paper)root.style.setProperty('--yz-paper','url("'+paper.replace(/["\\\r\n]/g,'')+'")');
  const bg=art('bg');if(typeof bg==='string'&&/^(data:image\/|blob:)/.test(bg))root.style.backgroundImage='linear-gradient(#18100866,#18100888),url("'+bg.replace(/["\\\r\n]/g,'')+'")';
  const fast=ctx.fast===true||ctx.delay?.(100)===5;
- const fx=ctx.fx?.scope?.(root),impact=makeDiceImpactV4({fx,surface:()=> 'felt'});
+ const felt=art('tray-felt'),finishStyle=resolveDiceFinish(ctx,{surface:felt?'felt':undefined});
+ const fx=ctx.fx?.scope?.(root),impact=makeDiceImpactV4({fx,surface:()=>finishStyle.surface,material:()=>finishStyle.material??'resin'});
  // Keep the same physical canvas mounted for the whole match. Buttons are
  // accessible hit targets over the actual dice, not another set of dice.
  const tray=e('div','yz-tray'),canvas=e('canvas','yz-physics'),holds=e('div','yz-holds'),hint=e('div','yz-trayhint');
@@ -33,15 +34,15 @@ function mount(container,ctx){
  function celebrate(text){if(!emblem&&!burst||fast||fx?.on===false)return;root.querySelector('.yz-celebration')?.remove();clearTimeout(celebrationTimer);const box=e('div','yz-celebration');if(burst){const img=e('img','yz-burst');img.alt='';img.src=burst;box.append(img)}if(emblem){const img=e('img','yz-emblem');img.alt='';img.src=emblem;box.append(img)}box.append(e('strong','',text));root.append(box);celebrationTimer=setTimeout(()=>box.remove(),1450)}
 
  let renderer=null,resizeObserver=null,selection=-1;
- try{renderer=new DiceCanvas(canvas,{surface:'felt',quality:'auto',fps:60,maxDpr:1.25,visualProfile:'v4',diceSpeed:ctx.diceSpeed});resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!dead&&!busy)positionDice()}):null;resizeObserver?.observe(canvas)}
+ try{renderer=new DiceCanvas(canvas,{surface:finishStyle.surface,quality:'auto',fps:60,maxDpr:1.25,visualProfile:'v4',diceSpeed:ctx.diceSpeed});resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!dead&&!busy)positionDice()}):null;resizeObserver?.observe(canvas)}
  catch{renderer?.dispose();renderer=null;tray.classList.add('yz-fallback-mode')}
- const felt=art('tray-felt');if(renderer&&felt){const img=new Image();img.onload=()=>{if(!dead&&renderer)renderer.setFeltImage(img)};img.src=felt}
+ if(renderer&&felt){const img=new Image();img.onload=()=>{if(!dead&&renderer)renderer.setFeltImage(img)};img.src=felt}
  const dieButtons=Array.from({length:5},(_,i)=>{const b=btn('yz-die','',()=>{if(!canAct()||!s.rolls||s.rolls===3)return;held^=1<<i;picked=null;syncControls()});b.dataset.die=String(i);b.append(e('small',''));holds.append(b);return b});
  function positionDice(){
   if(!renderer||busy)return;for(const h of renderer.hits){const b=dieButtons[h.id];if(!b)continue;b.style.left=h.p[0]+'px';b.style.top=h.p[1]+'px';const size=Math.max(44,Math.min(104,h.radius*1.64));b.style.width=size+'px';b.style.height=size+'px'}
  }
  function syncDiceSelection(){if(!renderer||busy||selection===held)return;selection=held;renderer.select(dieButtons.flatMap((_,i)=>held&(1<<i)?[i]:[]));positionDice()}
- function specsFor(values){return values.map((v,i)=>({id:i,type:'d6',result:v,size:.43,color:'#f4eee0',ink:'#242424',style:'pips',material:'resin'}))}
+ function specsFor(values){return applyDiceFinish(values.map((v,i)=>({id:i,type:'d6',result:v,size:.43,color:'#f4eee0',ink:'#242424',style:'pips',material:'resin'})),finishStyle)}
  function fallbackDice(){renderer?.dispose();renderer=null;resizeObserver?.disconnect();tray.classList.add('yz-fallback-mode');for(const b of dieButtons){b.style.left=b.style.top=b.style.width=b.style.height='';b.querySelector('.yz-face')?.remove();b.prepend(pipFace(s?.dice[Number(b.dataset.die)]))}}
  function refreshDice(animate){
   const key=s.dice.length?seq(s):null;

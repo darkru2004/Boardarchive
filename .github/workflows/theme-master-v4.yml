@@ -1,11 +1,13 @@
 name: Theme Master V4 foundation
 on:
   push:
-    branches: ['theme/v4-rebuild-foundation', 'theme/v4-classic-components', 'theme/v4-all-profiles', 'theme/v4-rollout-cohort']
+    branches: ['theme/v4-rebuild-foundation', 'theme/v4-classic-components', 'theme/v4-all-profiles', 'theme/v4-rollout-cohort', 'theme/v4-special-hosts']
   pull_request:
     paths:
       - 'core/theme-master.js'
       - 'src/theme-master-bridge.js'
+      - 'src/theme-master-roles.js'
+      - 'src/theme-v3-flip7-host.js'
       - 'games/ohanami.js'
       - 'src/theme-master-panel.js'
       - 'src/theme-host.css'

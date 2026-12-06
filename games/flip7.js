@@ -36,7 +36,14 @@ function estimate(s,i,pool,p,depth){let g=groupsOf(pool),info=race(s,i);const ut
 function traits(p){return {skill:5,risk:5,patience:5,aggression:5,bluff:5,targetMode:'none',...(p.traits||{})}}
 function affinity(p,o){let rel=(p.relations||[]).find(x=>x.id===o.characterId);return rel?rel.type==='rival'?1:rel.type==='ally'?-(rel.strength||1):rel.type==='friend'?-.5:0:0}
 function bustRisk(s,p){let pool=s.pool;if(!pool.length||has(p,'chance'))return 0;return pool.filter(c=>num(c)&&c.t!=='unlucky'&&p.cards.filter(x=>num(x)&&x.v===c.v).length>=(c.v===13&&(has(p,'lucky')||c.t==='lucky')?2:1)).length/pool.length}
-function decide(s,r,style){let q=s.pending,ms=legal(s);if(!ms.length)throw Error('no legal');let i=q.i,p=s.players[i],me=score(p,s.mode),tr=traits(p),info=race(s,i);if(ms.length===1)return{move:ms[0],reason:q.t==='turn'?'forced':'action',info};if(q.t==='turn'){let safe=objective(s,i,me,info),hit=estimate(s,i,s.pool,p,tr.skill>=6?2:1),bias=((tr.risk-5)*.006-(tr.patience-5)*.003)+(typeof style==='number'?style*.08:0);let risk=bustRisk(s,p),projected=p.total+me,urgent=info.urgent;let move=hit+.009+bias+(urgent?.025:0)>safe?'hit':'stay';// If a banked opponent can end the game, staying behind cannot win.
+function decide(s,r,style){let q=s.pending,ms=legal(s);if(!ms.length)throw Error('no legal');let i=q.i,p=s.players[i],me=score(p,s.mode),tr=traits(p),info=race(s,i);if(ms.length===1)return{move:ms[0],reason:q.t==='turn'?'forced':'action',info};if(q.t==='turn'&&tr.skill<=5){const n=count(p),risk=tr.risk??5,pat=tr.patience??5;
+ // Approximate visible risk; low skill never evaluates the complete remaining card composition.
+ const threshold=Math.max(2,Math.min(7,3.5+(risk-5)*.25-(pat-5)*.14+(tr.skill-2)*.16));
+ const behind=tr.skill>=4&&info.urgent&&info.gap>me;
+ const limit=threshold+(behind?.8:0)+(has(p,'chance')?.8:0)+(r()-.5)*1.5;
+ const hit=n<limit&&(me<Math.max(10,20+(risk-5)*3+(pat-5)*-1.5+(behind?20:0))||n<=2);
+ const move=ms.find(m=>m.t===(hit?'hit':'stay'));return {move,reason:hit?(behind?'chase':'hit'):'stay',info};
+ }if(q.t==='turn'){let safe=objective(s,i,me,info),hit=estimate(s,i,s.pool,p,tr.skill>=6?2:1),bias=((tr.risk-5)*.006-(tr.patience-5)*.003)+(typeof style==='number'?style*.08:0);let risk=bustRisk(s,p),projected=p.total+me,urgent=info.urgent;let move=hit+.009+bias+(urgent?.025:0)>safe?'hit':'stay';// If a banked opponent can end the game, staying behind cannot win.
 if(info.locked>=200&&projected<=info.locked&&s.pool.length)move='hit';else if(urgent&&info.gap>10&&count(p)<=4&&risk<.65)move='hit';else if(projected>=200&&info.gap<-Math.max(8,(10-tr.skill)*2)&&s.mode==='base')move='stay';else if(me<=7&&count(p)<=2)move='hit';return{move:ms.find(m=>m.t===move),reason:move==='hit'?(urgent?'chase':'hit'):'stay',info:{...info,risk,safe,hit,projected}}}
 if(q.t==='bonus'){let best=-Infinity,bm=ms[0];for(let m of ms){let mine=p.total+me+(m.j===i?15:0),opp=Math.max(...s.players.map((o,j)=>j===i?-Infinity:o.total+score(o,s.mode)-(m.j===j?15:0))),v=(mine>=200&&mine>opp?1000:0)+(mine-opp)*2+mine*.15;if(v>best){best=v;bm=m}}return{move:bm,reason:'action',info}}
 let best=-Infinity,bm=ms[0];for(let m of ms){let val=0;if(q.t==='effect'){let j=m.j,o=s.players[j],th=forecast(s,j),v=score(o,s.mode),risk=bustRisk(s,o),relationship=affinity(p,o),targetBias=((o.human||o.remote)&&tr.targetMode==='human'?8:0)+(tr.targetMode==='leader'&&th>=info.opp-1?8:0)+relationship*3;let harmful=true;if(q.c.t==='chance'){harmful=false;val=j===i?120: -th;}else if(q.c.k==='m')val=j===i?-120:th+v*.6;else if(q.c.t==='freeze')val=j===i?(info.gap<0&&me>24?100:-50):th+Math.max(0,35-v)*2-(th>=200?90:0);else if(['three','four','one'].includes(q.c.t)){let k=q.c.t==='three'?3:q.c.t==='four'?4:1,br=1-Math.pow(1-risk,k);val=j===i?(info.urgent||me<12?70:25)-br*(40+me):th*.65+br*(70+v)-Math.max(0,5-count(o))*7;}else if(q.c.t==='steal'){let others=targets(s).filter(k=>k!==j).flatMap(k=>s.players[k].cards);let possible=others.filter(c=>!num(c)||!o.cards.some(x=>num(x)&&x.v===c.v));val=j===i? (possible.length?150:-150):possible.length? -th:th+100}else {harmful=false;val=j===i?150:-th}if(j!==i)val+=(harmful?1:-1)*targetBias+(harmful?(tr.aggression-5)*1.2:0)}else{let x=clone(s);try{apply(x,m);let ownAfter=x.over||x.between?x.players[i].total-p.total:score(x.players[i],s.mode);let mine=ownAfter-me;let damage=s.players.reduce((a,o,j)=>j===i?a:a+(score(o,s.mode)-(x.over||x.between?x.players[j].total-o.total:score(x.players[j],s.mode)))*(.4+forecast(s,j)/200),0);val=mine*1.4+damage+(x.flip===i?100:0)-(x.players[i].status==='bust'&&p.status!=='bust'?110:0)}catch(e){val=-1e9}}val+=r()*.001;if(val>best){best=val;bm=m}}return{move:bm,reason:q.t==='effect'&&q.c.t==='chance'&&bm.j!==i?'assist':'attack',info}}
@@ -210,17 +217,26 @@ function mount(container,ctx){
   else if(e.type==="draw"&&s.players[i]?.status!=="bust"&&["zero","lucky"].includes(e.card?.t))voiced=say(i,e.card.t,null,false,eventId);
   if(!voiced&&!speech[i]){speaker=i>=0?name(i):"딜러";line=e.msg}render();
   const seat=el('[data-seat="'+i+'"]')||root,to=el('[data-seat="'+e.target+'"]')||seat;
-  if(e.type==="draw")await scene("draw",{from:el(".f7-pile"),to:seat.querySelector('[data-id="'+e.card.id+'"]')||el(".f7-last"),power:1});
-  else if(e.type==="bust")await scene("eliminate",{el:seat,power:2});
+  if(e.type==="draw"&&e.card){const dst=seat.querySelector('[data-id="'+e.card.id+'"]')||el('.f7-last [data-id="'+e.card.id+'"]');await scene("draw",{from:el(".f7-pile"),to:dst||seat,flip:!!dst,power:1});}
+  else if(e.type==="bust")await scene("eliminate",{el:seat,text:"BUST!",power:3});
   else if(e.type==="flip")await scene("combo",{el:seat,count:7,text:"FLIP 7!",power:3});
-  else if(e.type==="block")await scene("block",{to:seat});
-  else if(e.type==="action")await scene("play",{from:el(".f7-last"),to,power:1});
+  else if(e.type==="block")await scene("block",{to:seat,text:"두 번째 기회!",color:"#8fd6ff"});
+  else if(e.type==="action"){
+   // The event card is public. Never use a later event's face as the flying card.
+   if(Number.isInteger(e.target)&&e.card){const type=e.card.t,src=el(".f7-last .f7-card")||el(".f7-last");const ghost=card(e.card,true);
+    if(type==="chance")await scene("heal",{el:to,power:2});
+    else if(type==="freeze")await scene("block",{to,text:"동결",color:"#8fd6ff"});
+    else if(["one","three","four"].includes(type))await scene("hit",{to,from:src,node:ghost,power:1});
+    else if(e.card.k==="m")await scene(e.card.v<0||type==="div"?"loss":"powerUp",{el:to,power:1});
+    else await scene("play",{from:src,to,node:ghost,power:1});
+   }else await scene("reveal",{els:[seat.querySelector(".f7-cards .f7-card:last-child")||seat.querySelector(".f7-head")].filter(Boolean),power:1});
+  }
   else if(e.type==="loss")await scene("loss",{el:seat});
   else if(e.type==="discard")await scene("discard",{from:seat,to:el(".f7-last")});
   else if(e.type==="stay")await scene("score",{el:seat.querySelector(".f7-stat")||seat,amount:0,value:(ctx.numberMotion||v3)?undefined:F7.score(s.players[i],s.mode),power:1});
   else if(e.type==="shuffle")await scene("shuffle",{el:el(".f7-pile")});
   else if(e.type==="round")await scene("roundEnd",{text:e.msg});
-  else if(e.type==="score")await scene("roundEnd",{text:"라운드 정산"});
+  else if(e.type==="score"){for(const p of s.players.map((p,i)=>({p,i})).filter(x=>x.p.last!==0)){const anchor=el('[data-seat="'+p.i+'"] .f7-stat');ctx.numberMotion?.popup?.(anchor,p.p.last,{art:true,size:p.i===human?38:26});}await scene("roundEnd",{text:"라운드 정산"});}
  }
  async function complete(){if(done||dead||!s||guest&&(!guestEnd||guestPlaying))return;done=true;const res=guest?guestEnd:result(s),win=res.ranking.find(p=>p.rank===1)?.seat;if(!guest){for(const p of players)if(!person(p.seat)&&!p.remote)say(p.seat,p.seat===win?"win":"lose",null,true);if(host)net.end(res)}render();await scene(win===human?"win":"lose",{el:root,text:name(win)+" 승리"});if(!dead)ctx.finish(res)}
  async function perform(m){

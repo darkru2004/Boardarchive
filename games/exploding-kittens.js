@@ -234,13 +234,14 @@ export function profileOf(tr = {}) {
     aggression: clamp((tr.aggression ?? 5) / 10, 0.2, 0.95),
     patience: clamp((tr.patience ?? 5) / 10, 0.2, 0.95),
     power: clamp(0.5 + sk * 0.065, 0.55, 1.15),                    // 옛 난이도 쉬움 .62 · 보통 1 · 어려움 1.14
-    easy: sk <= 3
+    easy: sk <= 3, skill: Math.max(1,Math.min(10,Math.round(sk))), memoryDepth: sk<=3?1:sk<=6?2:3
   };
 }
 function botTurn(s, seat, pr, r) {
   const hand = P(s, seat).hand, have = t => hand.some(id => typeOf(id) === t), def = countType(hand, 'defuse');
-  const known = s.memory[seat], remaining = s.deck.length, bombs = aliveSeats(s).length - 1, turnsLeft = s.turnsLeft;
-  const risk = known[0] === 'exploding_kitten' ? 1 : known[0] ? 0 : Math.min(1, bombs / Math.max(1, remaining));
+  const known = s.memory[seat].slice(0,pr.memoryDepth), remaining = s.deck.length, bombs = aliveSeats(s).length - 1, turnsLeft = s.turnsLeft;
+  const estimated=pr.skill<=3?(remaining<=4?.65:remaining<=10?.35:.12):pr.skill<=5?Math.min(1,Math.ceil(bombs/Math.max(1,remaining)*5)/5):Math.min(1,bombs/Math.max(1,remaining));
+  const risk = known[0] === 'exploding_kitten' ? 1 : known[0] ? 0 : estimated;
   const tg = targetsOf(s).map(i => ({ id: i, count: P(s, i).hand.length, distance: (i - seat + s.n) % s.n })).sort((a, b) => b.count - a.count || a.distance - b.distance);
   const target = tg.length ? tg[0].id : null;
   const act = t => (t === 'favor' ? { t: 'play', type: t, target } : { t: 'play', type: t });
@@ -252,7 +253,7 @@ function botTurn(s, seat, pr, r) {
   const cats = Object.entries(groups).filter(([t, ids]) => ids.length >= 2 && t.endsWith('_cat'));
   if (target !== null && cats.length) {
     const triple = cats.find(([, ids]) => ids.length >= 3);
-    if (triple && !def && r() < 0.8 * pr.power) return { move: { t: 'combo', type: triple[0], n: 3, target, wanted: 'defuse' }, reason: 'combo3' };
+    if (pr.skill>=5 && triple && !def && r() < 0.8 * pr.power) return { move: { t: 'combo', type: triple[0], n: 3, target, wanted: 'defuse' }, reason: 'combo3' };
     if (r() < Math.min(0.85, (0.18 + pr.aggression * 0.42 + (def ? 0 : 0.18)) * pr.power)) return { move: { t: 'combo', type: cats[0][0], n: 2, target }, reason: 'combo2' };
   }
   if (risk === 0) {
@@ -263,7 +264,7 @@ function botTurn(s, seat, pr, r) {
   const danger = Math.min(1, risk * (def ? 0.65 : 1.65) * (0.65 + pr.risk) + 0.12 * (turnsLeft - 1));
   if (r() < Math.min(0.96, danger * pr.power)) { const t = pick(pr.aggression > 0.6 ? ['attack', 'skip'] : ['skip', 'attack']); if (t) return { move: act(t), reason: 'danger' }; }
   if (target !== null && have('favor') && r() < Math.min(0.7, (def ? 0.12 : 0.32) * pr.power)) return { move: act('favor'), reason: 'favor' };
-  if (target !== null && !def && risk > 0.35) {
+  if (pr.skill>=6 && target !== null && !def && risk > 0.35) {
     const pair = Object.entries(groups).find(([t, ids]) => ids.length >= 2 && ['favor', 'see_future', 'shuffle', 'nope'].includes(t));
     if (pair && r() < 0.35 * pr.power) return { move: { t: 'combo', type: pair[0], n: 2, target }, reason: 'combo2' };
   }
@@ -294,7 +295,8 @@ function botInsert(s, seat, pr, r) {
   else pos = Math.min(len, Math.floor(r() * Math.min(4, len + 1)));
   return { move: { t: 'insert', pos }, reason: pos === 0 ? 'top' : 'hide' };
 }
-function botChoose(s, traits, rng, info) {
+function botChoose(s, traits={}, rng, info) {
+  if(traits.random||traits.skill===1)return {move:rng.pick(legalMoves(s)),reason:'random'};
   const seat = info && info.seat != null ? info.seat : currentSeat(s), pr = profileOf(traits), r = () => rng.next();
   if (s.phase === 'react') return botReact(s, seat, pr, r);
   if (s.phase === 'gift') return botGift(s, seat);
@@ -546,14 +548,14 @@ function mountEK(self, container, ctx) {
         case 'nope': {
           const re = e.nopes % 2 === 0;
           log(`${who}: ${re ? '재무효화!' : '무효화!'} (${e.nopes})`, 'ev');
-          fx.play('block', { to: discEl(), from: seatEl(e.seat) });
+          fx.play('block', { to: discEl(), from: seatEl(e.seat), node:cardHTML(e.id), text:re?'재무효화!':'무효화!' });
           if (!mine) say(e.seat, 'block');
           await showAct(who, re ? '재무효화!' : '무효화!', re ? '취소된 효과가 다시 살아나.' : '카드 효과를 취소해.', [e.id], 1300); break;
         }
         case 'cancel': log(`${actionName(e.type)} 취소 · ${josa(nameOf(e.seat), '의', '의')} 차례 계속`, 'ev'); await showAct('효과 판정', '카드 효과 취소', '원래 플레이어의 차례가 계속돼.', [], 900); break;
         case 'attack': {
           log(`${who}: 공격 → ${nameOf(e.to)} ${e.turns}턴`, 'ev');
-          fx.play('hit', { to: seatEl(e.to), from: seatEl(e.seat), amount: e.turns, power: e.turns > 2 ? 3 : 2 });
+          ctx.numberMotion?.popup?.(seatEl(e.to),e.turns,{art:true,suffix:'턴',size:36}); fx.play('hit', { to: seatEl(e.to), power: e.turns > 2 ? 3 : 2 });
           if (e.to !== hs) say(e.to, 'bad');
           await showAct(nameOf(e.to), `${e.turns}턴 연속!`, '공격 효과가 발동됐어.', [], 1000); break;
         }
@@ -562,9 +564,9 @@ function mountEK(self, container, ctx) {
         case 'peek': log(`${who}: 미래를 비밀리에 확인`); if (!mine) await showAct(who, '미래 확인', '위에서 3장을 비밀리에 확인해.', [], 850); break;
         case 'steal': case 'give': {
           const to = e.k === 'steal' ? e.seat : e.to, fromSeat = e.k === 'steal' ? e.from : e.seat;
-          const see = (to === hs || fromSeat === hs) && !!e.id, nm = see ? TYPES[typeOf(e.id)].name : '';
+          const see = (to === hs || fromSeat === hs) && typeof e.id==='string' && !!e.id, nm = see ? TYPES[typeOf(e.id)].name : '';
           log(`${nameOf(fromSeat)} → ${nameOf(to)}: 카드 1장${see ? ` (${nm})` : ''}`, 'ev');
-          fx.play('gain', { el: seatEl(to), from: seatEl(fromSeat), amount: 1 });
+          fx.play('move', { from: seatEl(fromSeat), to: seatEl(to), node:see?cardHTML(e.id):backHTML(), power:1 });
           if (fromSeat !== hs && e.k === 'steal') say(fromSeat, 'bad');
           await showAct('카드 이동', `${nameOf(fromSeat)} → ${nameOf(to)}`, see ? (to === hs ? `${josa(nm, '을', '를')} 받았어!` : `${josa(nm, '을', '를')} 넘겨줬어.`) : '가져간 카드는 비공개.', see ? [e.id] : [], 1100); break;
         }
@@ -572,11 +574,11 @@ function mountEK(self, container, ctx) {
         case 'draw':
           log(`${who}: 카드 1장 뽑음`);
           if (mine) { lastDraw = e.id; drawHand(); const el = handBox.querySelector(`[data-id="${e.id}"] .ek-card`); fx.play('draw', { from: deckEl(), to: el }); await showAct('나', `뽑은 카드 · ${TYPES[typeOf(e.id)].name}`, '', [e.id], 800); }
-          else { fx.play('draw', { from: deckEl(), to: seatEl(e.seat) }); await wait(420); }
+          else { fx.play('draw', { from: deckEl(), to: seatEl(e.seat), node:backHTML(), flip:false }); await wait(420); }
           break;
-        case 'bomb': log(`${who}: 폭발 고양이를 뽑았다!`, 'bad'); fx.play('alert', { el: deckEl(), text: '폭발 고양이!' }); await showAct(who, '폭발 고양이!', '폭탄을 뽑았어!', [e.id], 1400); break;
-        case 'defuse': log(`${who}: 해체 카드 사용!`, 'good'); fx.play('heal', { el: seatEl(e.seat) }); if (!mine) say(e.seat, 'good'); await showAct(who, '폭탄 해체!', '이번에는 살아남았어.', [e.id], 1100); break;
-        case 'insert': log(`${who}: 폭탄을 비밀리에 다시 넣음`); fx.play('place', { to: deckEl() }); if (!mine) await showAct(who, '폭탄 다시 넣기', '위치는 비밀이야.', [], 800); break;
+        case 'bomb': log(`${who}: 폭발 고양이를 뽑았다!`, 'bad'); fx.play('alert', { el: seatEl(e.seat)||deckEl(), text: '폭발 고양이!', color:'#ff8a4e' }); await showAct(who, '폭발 고양이!', '폭탄을 뽑았어!', [e.id], 1400); break;
+        case 'defuse': log(`${who}: 해체 카드 사용!`, 'good'); fx.play('block', { to: seatEl(e.seat), text:'폭탄 해체!', color:'#83e8a4' }); if (!mine) say(e.seat, 'good'); await showAct(who, '폭탄 해체!', '이번에는 살아남았어.', [e.id], 1100); break;
+        case 'insert': log(`${who}: 폭탄을 비밀리에 다시 넣음`); fx.play('move', { from: seatEl(e.seat), to: deckEl(), node:backHTML(), power:1 }); if (!mine) await showAct(who, '폭탄 다시 넣기', '위치는 비밀이야.', [], 800); break;
         case 'out': log(`${who}: 폭발하여 탈락`, 'bad'); fx.play('eliminate', { el: seatEl(e.seat) }); if (!mine) say(e.seat, 'lose'); await showAct(who, '💥 폭발 · 탈락', '해체 카드가 없어 탈락했어.', [], 1500); break;
         case 'turn': fx.play('turnStart', { el: seatEl(e.seat), mine, text: mine ? '내 차례' : null, power: 1 }); break;
         case 'win': log(`${who} 승리!`, 'good'); break;

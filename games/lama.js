@@ -39,7 +39,15 @@ function utility(s,i){const p=s.points[i],best=Math.min(...s.points),ties=s.poin
  return 100*w[i]/w.reduce((a,b)=>a+b,0);
 }
 function botChoose(s,traits={},rng,{seat=s.turn}={}){const ms=legalMoves(s);if(ms.length===1)return {move:ms[0],reason:'forced'};if(s.phase!=='play')return {move:ms[0],reason:'next'};
- const o=observation(s,seat),h=o.hand,ps=ms.filter(m=>m.type==='play'),skill=traits.skill??5,risk=traits.risk??5,ag=traits.aggression??5,pat=traits.patience??5;
+ const o=observation(s,seat),h=o.hand,ps=ms.filter(m=>m.type==='play'),skill=Math.max(1,Math.min(10,Math.round(traits.skill??5))),risk=traits.risk??5,ag=traits.aggression??5,pat=traits.patience??5;
+ if(traits.random||skill===1)return {move:rng.pick(ms),reason:'random'};
+ if(skill<=5){
+  const p=penalty(h),pressureNow=pressure(o),draw=ms.find(m=>m.type==='draw');
+  if(ps.length){const a=ps.map(m=>{let rest=h.slice();rest.splice(rest.indexOf(m.v),1);return {m,v:penalty(h)-penalty(rest)+(skill>=4?routeValue(rest,m.v)*.8:0)+(rng.next()-.5)*(6-skill)};}).sort((a,b)=>b.v-a.v);return {move:a[0].m,reason:h.length===1?'clear':'shed'};}
+  if(!draw)return {move:{type:'quit'},reason:'bank'};
+  const margin=p*.22+(risk-5)*.5+(ag-5)*.12+(pat-5)*.16-pressureNow.short*(skill>=4?2:1)-pressureNow.near*.4+(rng.next()-.5)*2.5;
+  return margin>2.8?{move:draw,reason:'chase'}:{move:{type:'quit'},reason:'bank'};
+ }
  // Solo play: save the same-valued card before advancing. No hidden information is needed.
  if(live(s)===1&&ps.length)return {move:ps.find(m=>m.v===top(s))||ps[0],reason:'solo'};
  const quitTotal=o.points[seat]+penalty(h),otherMin=Math.min(...o.points.filter((_,j)=>j!==seat));
@@ -49,7 +57,7 @@ function botChoose(s,traits={},rng,{seat=s.turn}={}){const ms=legalMoves(s);if(m
    const finalOwn=o.points[seat]-refund(o.points[seat]);if(finalOwn<=otherMin||Math.max(...o.points)+31<40)return {move:ps[0],reason:'clear'};
  }
  const candidates=ps.length&&!urgent?ms.filter(m=>m.type!=='draw'):ms, sums=candidates.map(()=>0),sq=candidates.map(()=>0),win=candidates.map(()=>0),terminalLoss=candidates.map(()=>0),clear=candidates.map(()=>0);
- const samples=(skill>=8?24:skill>=5?16:10)+(urgent?8:0)+(ps.length>1?4:0);
+ const samples=8+skill*2+(urgent?8:0)+(ps.length>1?4:0);
  for(let k=0;k<samples;k++){let base=sample(o,rng);for(let j=0;j<candidates.length;j++){let a=cloneTrial(base);applyMove(a,candidates[j],rng);let guard=0;
  while(a.phase==='play'&&guard++<110){let t=a.turn;applyMove(a,quick(a,t,t===seat?traits:{risk:5,patience:5}),rng);}
  if(a.phase==='play')throw Error('rollout bound');let u=utility(a,seat);sums[j]+=u;sq[j]+=u*u;win[j]+=a.phase==='end'&&u>0?1:0;terminalLoss[j]+=a.phase==='end'&&u===0?1:0;clear[j]+=a.settlement.winner===seat?1:0;}}
