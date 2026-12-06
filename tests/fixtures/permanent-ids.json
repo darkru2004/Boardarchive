@@ -469,7 +469,9 @@
       "complete-score-digit": 10,
       "complete-cost-digit": 10,
       "complete-gem": 5,
-      "complete-objective": 2
+      "complete-objective": 2,
+      "complete-noble-portrait": 12,
+      "complete-city-illustration": 7
     },
     "regicide-inferno": {
       "card-m": 13,

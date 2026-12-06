@@ -61,8 +61,10 @@ export function mount(container,ctx){
  const fx=ctx.fx?.scope?.(root),owned=[],cache=new Map();
  function artUrl(group,slot=1){const key=group+':'+slot;if(cache.has(key))return cache.get(key);let u=(ctx.artAt?.(group)??ctx.art?.(group))?.[slot-1]??null;if(typeof u==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u)){try{const i=u.indexOf(','),mime=u.slice(5,i).split(';')[0],bytes=Uint8Array.from(atob(u.slice(i+1)),x=>x.charCodeAt(0));u=URL.createObjectURL(new Blob([bytes],{type:mime}));owned.push(u);}catch{u=null;}}else u=null;cache.set(key,u);return u;}
  const fullFrames=[1,2,3,4].every(i=>!!artUrl('frame',i));
- // Card faces use the shared font renderer, not the legacy digit PNG slots.
- const cardNumbers=ctx.numbers??ctx.numberKit??null;
+ const digitUrls=Array.from({length:10},(_,i)=>artUrl('digit',i+1)),hasDigits=digitUrls.every(Boolean),baseNumbers=ctx.numbers??ctx.numberKit??null;
+ // Game-local digit images: the shared card renderer still owns every number layer.
+ const cardNumbers=hasDigits?{render(value,options){const text=String(value);if(!/^\d+$/.test(text))return baseNumbers?.render?.(value,options);const el=root.ownerDocument.createElement('span');el.className='oh-digit-number';el.setAttribute('role','img');el.setAttribute('aria-label',text);el.style.setProperty('--oh-digit-count',String(text.length));for(const ch of text){const img=root.ownerDocument.createElement('img');img.src=digitUrls[+ch];img.alt='';img.draggable=false;el.append(img);}return el;}}:baseNumbers;
+ if(hasDigits)root.classList.add('oh-custom-digits');
  // V1 packs contain only a neutral frame. Never tint it or treat it as a blue frame.
  const defs=makeDefinitions((g,i)=>g==='frame'?fullFrames&&!!artUrl(g,i):!!artUrl(g,i));
  const definitions=new Map(defs.map((d,i)=>[i+1,d]));

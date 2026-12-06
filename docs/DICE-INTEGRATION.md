@@ -13,3 +13,9 @@ Rule source prefixes before mount verified byte-for-byte identical (five games).
 Qwixx final release adjustment: local human inputs and bot scheduling are blocked during rolling; animation settlement redraws and resumes scheduling. Remote authoritative moves remain valid during the local presentation (do not reject legal network moves based on device animation). Existing fast/reduced-motion preferences honored. Legacy reveal FX only used when 3D presenter is unavailable.
 
 Las Vegas full V4: explicit largeBatch opt-in expands the shared D6 planner to 12 dice (four columns, same SAT and trajectory). Default cap and existing games unchanged. Worker receives opt-in and has longer timeout only for this path. Single tray, no legacy physics switch. Static fallback remains for renderer failure/reduced motion. Tests cover 7–12 and actual 8/12-dice first rolls.
+
+## Archive-wide dice playback speed
+- Settings → Play → 주사위 굴림 속도: 0.5× / 1× (default) / 1.5× / 2×. Persisted in presentationPrefs.diceSpeed; invalid or missing values normalize to 1.
+- Host captures the setting on game launch and passes it in the existing netplay start.options.diceSpeed envelope; guests and rejoining guests use that value only for the room. Guest preferences are not overwritten. Older rooms without the option fall back to 1.
+- Pass ctx.diceSpeed to DiceCanvas; createDicePresenter already forwards it. Scale playback clock and watchdog only, never planner duration, seed, rules RNG, values, held state or network move timings. Yahtzee cup and Can't Stop inline spectator roll use the same multiplier. Local reduced-motion/fast mode remains honored; static board dice are unaffected.
+- No protocol/compatVersion bump; existing start options field is reused.

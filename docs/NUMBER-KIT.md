@@ -1,6 +1,6 @@
 # Number Kit — FONT first / numeric FX only
 
-**2026-12-06 사용자 확정 (현행):** 카드·점수판·자원·체력·공격력·지폐·게임판 및 정산 등 모든 정적 숫자와 고정 슬롯 카운터는 선택된 폰트로 표시한다. 이미지 아틀라스 10종은 `ctx.numberMotion.popup` 등 일시적인 숫자 FX 전용이다. `tier:'hero'`만으로는 이미지를 활성화하지 않는다. 기존 자산 ID 및 설정을 유지하며 `numberDefault:'text'`는 FX도 텍스트로 표시한다. 카드의 분리 숫자 PNG는 폰트로 교체하며 완성 일러스트에 구워진 숫자는 별도 아트 수정 대상으로 기록한다. 아래 과거 단계별 기록의 정적 이미지 우선 규칙은 모두 폐기되었다.
+**2026-12-06 사용자 확정 (현행):** HUD·점수판·자원·체력·공격력·정산의 정적 숫자 및 고정 슬롯 카운터는 선택된 폰트로 표시한다. 공용 이미지 아틀라스 10종은 `ctx.numberMotion.popup` 등 일시적인 숫자 FX 전용이다. `tier:'hero'`만으로 이미지를 활성화하지 않는다. **카드 내부 숫자 이미지 변경 절대 금지:** 완성 카드 이미지 및 분리 숫자 PNG 합성, 비용·점수·기호, 기존 렌더러와 에셋 ID를 그대로 보존한다. 지폐·타일 등 구성품 아트도 적용 범위 밖이다. 기존 설정 `numberDefault:'text'`는 공용 FX만 텍스트로 표시하며 게임 고유 카드 이미지를 변경하지 않는다. 아래 과거 단계별 기록 중 HUD 정적 이미지 우선 규칙만 폐기되었다.
 
 Stage 2 only. Game logic, existing card artwork and dice are not changed.
 Host and Wi-Fi guest contexts expose `ctx.numbers`. Games opt in explicitly; no DOM-wide scanning or replacement.

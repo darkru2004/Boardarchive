@@ -133,12 +133,12 @@ try:
     const s=M.newGame({players,options:{mode:'classic'},rng});s.seat=0;s.phase='place';s.rolled=Array.from({length:8},(_,i)=>({face:i%6+1,neutral:false}));s.casinos[0].counts[1]=3;
     window.lv={handle:M.mount(document.body,{players,rng,resumeState:s,fast:true,artAt:g=>art[g]||[],finish:()=>{},autosave:()=>{}})};
   }""")
-  page.wait_for_selector('[data-bill-font="1"]')
+  page.wait_for_selector('[data-bill-glyphs="1"]')
   page.wait_for_function("document.querySelectorAll('.lv-art-ready').length===6")
   assert page.locator('.lv-casino-art').count()==6
   assert page.locator('.lv-casino .lv-board-die[data-face="1"]').count()==3
-  assert ',' in page.locator('[data-bill-font="1"]').first.inner_text()
-  assert chr(36) in page.locator('[data-bill-font="1"]').first.inner_text() and page.locator('[data-bill-font="1"] img').count()==0
+  assert page.locator('[data-bill-glyphs="1"]').first.locator('img.lv-bill-comma').count()==1
+  assert page.locator('[data-bill-glyphs="1"]').first.locator('img.lv-bill-dollar-image').count()==1
   assert page.locator('.lv-roll-summary .lv-board-die').count()==8
   assert page.locator('.lv-roll-group').count()==6
   assert page.locator('.lv-roll-group[data-face="1"] .lv-board-die').count()==2

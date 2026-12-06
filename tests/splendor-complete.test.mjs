@@ -35,7 +35,7 @@ const makePlayer=()=>({owned:[],tok:[0,0,0,0,0,0],posts:[],nobles:[],res:[]});
 }
 {
  const entry=JSON.parse(fs.readFileSync(new URL('../games/index.json',import.meta.url),'utf8')).games.find(x=>x.id==='splendor');
- assert.equal(COMPLETE_GROUPS.reduce((n,g)=>n+g.max,0),60);
+ assert.equal(COMPLETE_GROUPS.reduce((n,g)=>n+g.max,0),79);
  for(const g of COMPLETE_GROUPS){const found=entry.art.groups.find(x=>x.id===g.id);assert(found);assert.equal(found.max,g.max);assert.equal(found.w,g.w);assert.equal(found.h,g.h);}
  const u='data:image/png;base64,AA==',assets={'complete-universal-frame':[u],'complete-card-bg':[u],'complete-gem':[null,u]};
  const seen=[];const art=createCompleteArt({artAt:g=>assets[g]||[]},(cls,url)=>seen.push(cls));

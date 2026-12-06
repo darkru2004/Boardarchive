@@ -32,7 +32,7 @@ export function createVegasDice({ctx,fx}){
   if(dead||failed||!next?.parentNode)return false;fallback=next;
   if(!specs.length){gen++;renderer?.cancel();wrap?.remove();key=null;return false;}
   try{
-   if(!renderer){wrap=document.createElement('div');wrap.className='ba-dice-presenter lv-dice-v4';canvas=document.createElement('canvas');canvas.className='lv-dice-canvas';canvas.setAttribute('aria-hidden','true');wrap.append(canvas);renderer=new DiceCanvas(canvas,{surface:'felt',visualProfile:'v4',fps:60,maxDpr:1.25});}
+   if(!renderer){wrap=document.createElement('div');wrap.className='ba-dice-presenter lv-dice-v4';canvas=document.createElement('canvas');canvas.className='lv-dice-canvas';canvas.setAttribute('aria-hidden','true');wrap.append(canvas);renderer=new DiceCanvas(canvas,{surface:'felt',visualProfile:'v4',fps:60,maxDpr:1.25,diceSpeed:ctx.diceSpeed});}
    if(wrap.parentNode!==next.parentNode)next.parentNode.insertBefore(wrap,next);wrap.setAttribute('aria-label',label);wrap.setAttribute('role','img');
    if(nextKey!==key){key=nextKey;const id=++gen;renderer.cancel();
     // Explicit opt-in to the shared V4 large-batch planner (all Vegas rolls, up to 12 D6).

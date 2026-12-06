@@ -32,11 +32,17 @@ export function mount(container,ctx){
  const backdrop=art('bg');if(backdrop)root.style.backgroundImage='linear-gradient(#09281b33,#09281b66),url("'+backdrop+'")';
  const defs=Array.from({length:10},(_,i)=>({id:'note-'+(i+1),aspect:{width:2.2,height:1},renderer:'layers',label:money((i+1)*10000),fallback:{label:money((i+1)*10000),color:MONEY[i]},layers:[{id:'art',kind:'art',rect:[0,0,1,1],art:{group:'bill-frame',slot:i+1}},{id:'value',kind:'icon',rect:[.06,.19,.88,.62],text:money((i+1)*10000)}]}));
  const renderer=createCardRenderer({document:root.ownerDocument,definitions:defs,backs:[{id:'wallet',aspect:{width:2.2,height:1},art:{group:'bill-back',slot:1},label:'◆',color:'#36314c'}],resolveArt:ref=>art(ref.group,ref.slot)});
- function paintBillFont(node,value){
+ const glyphCache=new Map();
+ function paintBillGlyphs(node,value){
  const layer=node.querySelector('.ba-card-layer-icon');if(!layer)return;
- layer.textContent=money(value);layer.dataset.billFont='1';layer.style.fontFamily='var(--ufd,var(--fd,inherit))';
+ const dollar=art('bill-glyph',12),chars=(dollar?'$':'').concat(value.toLocaleString('en-US')).split(''),urls=chars.map(ch=>ch==='$'?dollar:art('bill-glyph',ch===','?11:Number(ch)+1));if(urls.some(x=>!x))return;
+ const key=chars.join('');let pending=glyphCache.get(key);
+ if(!pending){pending=Promise.all(urls.map(u=>{const im=new Image();im.src=u;return im.decode().then(()=>u)}));glyphCache.set(key,pending);}
+ pending.then(()=>{if(!node.isConnected)return;const row=el('span','lv-bill-glyphs');row.setAttribute('aria-hidden','true');if(!dollar)row.append(el('span','lv-bill-dollar','$'));
+ urls.forEach((u,i)=>{const im=el('img','lv-bill-glyph'+(chars[i]===','?' lv-bill-comma':chars[i]==='$'?' lv-bill-dollar-image':''));im.alt='';im.draggable=false;im.src=u;row.append(im);});
+ layer.replaceChildren(row);layer.dataset.billGlyphs='1';}).catch(()=>{});
  }
- const note=(b,back=false)=>{const h=renderer.render(back?{id:b.id,face:'back',backKey:'wallet'}:{id:b.id,face:'front',definitionId:'note-'+b.value/10000});handles.push(h);h.element.classList.add('lv-note');h.element.dataset.bill=b.id;if(!back)paintBillFont(h.element,b.value);return h.element};
+ const note=(b,back=false)=>{const h=renderer.render(back?{id:b.id,face:'back',backKey:'wallet'}:{id:b.id,face:'front',definitionId:'note-'+b.value/10000});handles.push(h);h.element.classList.add('lv-note');h.element.dataset.bill=b.id;if(!back)paintBillGlyphs(h.element,b.value);return h.element};
  const play=(id,args)=>{try{return Promise.resolve(fx?.play?.(id,args)).catch(()=>{});}catch{return Promise.resolve();}};
  const record=t=>{log.push(t);if(log.length>120)log.shift()};
  function speak(i,key,text){const p=ctx.players[i];if(!p||p.human||p.remote)return;const eventId='lv:'+s.serial+':'+i+':'+key;const line=ctx.dialogue?.say?.(i,key,{eventId,fallback:key})??(!ctx.dialogue?.say?text:null);if(!line)return;record(name(i)+': '+line);overlaySeat=i;speech=line;paintSpeech();clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';overlaySeat=null;paintSpeech();},ctx.readMs?.(line)??3500);}
