@@ -1,0 +1,147 @@
+"""V4 normal URL in actual Archive host/guest screens; local RTC and optional live Worker.
+No protocol fixture edits. Guest themes intentionally differ. Never log room credentials."""
+import os, re, sys, time, subprocess, mimetypes
+from pathlib import Path
+from urllib.parse import urlsplit
+from playwright.sync_api import sync_playwright, expect
+
+ROOT=Path(__file__).resolve().parent.parent
+LIVE=os.environ.get('THEME_NETWORK_LIVE')=='1'
+PORT=8158
+RELAY=8202
+BASE='https://darkru2004.github.io/Boardarchive/' if LIVE else f'http://127.0.0.1:{PORT}/'
+srv=relay=None
+keys=['uiKitPrefs','fontPrefs','presentationPrefs','themeEnginePrefs','themeMasterPrefs','themeMasterV4Prefs']
+def prefs(page):
+    return page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
+def fixture(route):
+    path=urlsplit(route.request.url).path.removeprefix('/Boardarchive/')
+    src=(ROOT/(path or 'index.html')).resolve()
+    if not src.is_relative_to(ROOT) or not src.is_file():
+        route.fulfill(status=404,body='');return
+    kind='text/javascript' if src.suffix in ('.js','.mjs') else mimetypes.guess_type(str(src))[0] or 'application/octet-stream'
+    route.fulfill(status=200,content_type=kind,path=str(src))
+def open_page(browser,viewport):
+    c=browser.new_context(viewport=viewport,service_workers='block')
+    if LIVE:c.route(BASE+'**',fixture)
+    else:c.add_init_script(f"window.__BA_RELAY='http://127.0.0.1:{RELAY}';")
+    c.route('https://fonts.googleapis.com/**',lambda r:r.fulfill(status=200,body='',content_type='text/css'))
+    c.route('https://fonts.gstatic.com/**',lambda r:r.fulfill(status=200,body=''))
+    p=c.new_page();errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.goto(BASE+'?fast=1');p.wait_for_selector('#allGrid .gcard')
+    return c,p,errors
+def setup(host,guest,gid):
+    host.locator('.gcard[data-id="'+gid+'"]').click()
+    host.wait_for_selector('#setup .seat')
+    host.locator("button[data-n='3']").click()
+    host.click('#btnHostNet')
+    if LIVE:
+        host.click('#btnHostOnline')
+        host.get_by_role('button',name='최대 2명',exact=True).click()
+        host.wait_for_selector('#onlineRoom',timeout=30000)
+        code=host.locator('#onlineRoom').inner_text().strip()
+        assert re.fullmatch(r'\d{6}',code)
+        guest.click('#btnJoin');guest.click('#btnJoinOnline')
+        guest.locator('#onlineGame').select_option(gid)
+        guest.locator('#onlineCode').fill(code);guest.click('#onlineJoinGo')
+        expect(host.locator('#onlineStart')).to_be_enabled(timeout=30000)
+        host.click('#onlineStart')
+    else:
+        host.click('#btnHostLocal')
+        if host.locator('#localGuests1').count():host.click('#localGuests1')
+        host.wait_for_selector('#netRoom',timeout=30000)
+        code=host.locator('#netRoom').inner_text().strip()
+        assert re.fullmatch(r'\d{6}',code)
+        guest.click('#btnJoin');guest.click('#btnJoinLocal')
+        guest.locator('#netRoomInput').fill(code);guest.click('#netJoinGo')
+    if gid=='flip7':
+        host.locator('.g-flip7 [data-mode=base]').click(timeout=30000)
+    screen='.g-uno .un-hand [data-id]:visible' if gid=='uno' else '.g-flip7 .f7-seat'
+    for p in (host,guest):p.wait_for_selector(screen,timeout=30000)
+def act_uno(page):
+    root=page.locator('.g-uno')
+    ov=root.locator('.un-ov:not([hidden])')
+    if ov.count():
+        if ov.locator('[data-a=finish]').count():return False
+        for sel in ['[data-m=accept]','[data-color]','[data-a=close]']:
+            b=ov.locator(sel)
+            if b.count() and b.first.is_visible():b.first.click(timeout=3000);return True
+    if not root.locator('.un-handbox.on').count():return False
+    u=root.locator('[data-a=uno]:not([disabled])')
+    if u.count() and 'on' not in (u.first.get_attribute('class') or ''):u.first.click(timeout=3000)
+    for sel in ['.un-hand button.ok','[data-a=pass]:not([disabled])','.un-deck:not([disabled])']:
+        b=root.locator(sel)
+        if b.count() and b.first.is_visible():b.first.click(timeout=3000);return True
+    return False
+def act_flip(page):
+    b=page.locator('.f7-actionwrap button[data-m]:not([disabled]),.f7-actionwrap button[data-first]:not([disabled])')
+    if b.count() and b.first.is_visible():b.first.click(timeout=3000);return True
+    return False
+def clean(page):
+    try:
+        page.evaluate('window.__ba?.activeGameCleanup?.()')
+        if page.locator('#onlineSheet').count():
+            b=page.locator('#onlineSheet').get_by_role('button',name='취소',exact=True)
+            if b.count():b.click(timeout=2000)
+    except Exception:pass
+
+try:
+    if not LIVE:
+        srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'--bind','127.0.0.1'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        relay=subprocess.Popen(['node',str(ROOT/'tests/fixtures/fake-ntfy.mjs')],env={**os.environ,'PORT':str(RELAY)},stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        time.sleep(1.2)
+    with sync_playwright() as p:
+        browser=p.chromium.launch(headless=True,args=['--no-sandbox','--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns'])
+        for gid,host_theme,guest_theme in [('uno','retro','classic'),('flip7','casino','industrial')]:
+            hc,h,he=open_page(browser,{'width':1280,'height':800})
+            gc,g,ge=open_page(browser,{'width':390,'height':844})
+            try:
+                g.evaluate("""async ([gid,theme])=>{const m=await import('./src/theme-master-bridge.js');await m.saveMasterChoice(__ba,{scope:gid,value:theme});}""",[gid,guest_theme])
+                before=[prefs(h),prefs(g)]
+                setup(h,g,gid)
+                for page,theme in [(h,host_theme),(g,guest_theme)]:
+                    expect(page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first).to_be_attached(timeout=15000)
+                    if gid=='flip7':
+                        score=page.locator('.f7-seat [data-v3-number-role=score-total]')
+                        expect(score.first).to_have_attribute('data-number-mode','text')
+                        assert score.count()>=3
+                        assert page.locator('[data-v3-theme="'+theme+'"]').count()>0
+                        assert page.locator('[data-ba-theme-v2]').count()==0
+                        assert page.locator('.f7-card[data-v3-owner],.f7-pile[data-v3-owner]').count()==0
+                    else:
+                        expect(page.locator('.g-uno [data-te-theme="'+theme+'"]').first).to_be_attached()
+                        assert page.locator('[data-v3-scope]').count()==0
+                moves=[0,0]
+                done=False
+                for i in range(2000 if gid=='uno' else 240):
+                    if gid=='uno':
+                        finished=all(x.locator('.g-uno [data-a=finish]').count() for x in (h,g))
+                        if finished:done=True;break
+                        act=act_uno
+                    else:
+                        finished=all(x.locator('.f7-actionwrap .f7-endtable').count() for x in (h,g))
+                        if finished and all(moves):done=True;break
+                        act=act_flip
+                    for j,page in enumerate((h,g)):
+                        if act(page):moves[j]+=1
+                    h.wait_for_timeout(30 if gid=='uno' else 90)
+                assert done and all(moves),(gid,'both sides must act and reach settlement',moves)
+                if gid=='flip7':
+                    for page in (h,g):
+                        vals=page.locator('.f7-seat [data-v3-number-role=score-total]').all_text_contents()
+                        assert vals and all(v.strip().isdigit() for v in vals)
+                    a=sorted(h.locator('.f7-seat [data-v3-number-role=score-total]').all_text_contents())
+                    b=sorted(g.locator('.f7-seat [data-v3-number-role=score-total]').all_text_contents())
+                    assert a==b,'settlement totals differ'
+                else:
+                    assert g.locator('.g-uno .un-opp [data-id]').count()==0
+                assert before==[prefs(h),prefs(g)],'settings changed during play'
+                assert not he and not ge,'page errors'
+                print('PASS connected V4',gid,'live Worker' if LIVE else 'local WebRTC','moves',moves,flush=True)
+            finally:
+                clean(h);clean(g);hc.close();gc.close()
+        browser.close()
+finally:
+    if relay:relay.terminate();relay.wait(timeout=10)
+    if srv:srv.terminate();srv.wait(timeout=10)
