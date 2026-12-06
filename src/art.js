@@ -17,8 +17,31 @@ export function artSlots(app, gameId, group) {
 }
 const slotsOf = (app, gameId, group) => {const pre=`art:${gameId}:${group.id}:`,num=k=>registeredArtNumber(k,pre,group.max);return [...app.portraits.keys()].filter(k=>num(k)!==null&&app.portraits.get(k)).sort((a,b)=>num(a)-num(b));};
 
+// Manual game-art upload: transparent components retain alpha and full silhouette.
+// Opaque illustrations keep the existing center-crop/JPEG behavior.
+export async function fileToGameArt(file,w,h) {
+  if (/^image\/(?:jpeg|jpg)$/i.test(file.type||'')) return fileToCover(file,w,h);
+  const bitmap=await createImageBitmap(file);
+  try {
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+    const ctx=cv.getContext('2d',{willReadFrequently:true});
+    const scale=Math.min(w/bitmap.width,h/bitmap.height);
+    const dw=Math.max(1,Math.min(w,Math.round(bitmap.width*scale))),dh=Math.max(1,Math.min(h,Math.round(bitmap.height*scale)));
+    const x=Math.floor((w-dw)/2),y=Math.floor((h-dh)/2);
+    ctx.drawImage(bitmap,x,y,dw,dh);
+    // Check only the drawn rectangle, not the letterbox.
+    const data=ctx.getImageData(x,y,dw,dh).data;
+    let alpha=false;for(let i=3;i<data.length;i+=4){if(data[i]<255){alpha=true;break;}}
+    if(alpha)return cv.toDataURL('image/png');
+    ctx.clearRect(0,0,w,h);
+    const k=Math.max(w/bitmap.width,h/bitmap.height),sw=w/k,sh=h/k;
+    ctx.drawImage(bitmap,(bitmap.width-sw)/2,(bitmap.height-sh)/2,sw,sh,0,0,w,h);
+    return cv.toDataURL('image/jpeg',0.84);
+  }finally{bitmap.close?.();}
+}
+
 async function saveArt(app, entry, grp, file, n) {
-  const dataUrl = await fileToCover(file, grp.w, grp.h);
+  const dataUrl = await fileToGameArt(file, grp.w, grp.h);
   const key = artKey(entry.id, grp.id, n);
   await app.storage.put('portraits', key, { dataUrl, updatedAt: new Date().toISOString() });
   app.portraits.set(key, dataUrl);
@@ -36,7 +59,7 @@ export async function openArtManager(app, entry) {
   const redraw = () => {
     body.replaceChildren(
       h('h3', { style: 'margin:0 0 4px' }, `${entry.name.replace(/\s*\(.*\)\s*$/, '')} · 카드 일러스트`),
-      h('div', { class: 'muted', style: 'margin-bottom:8px' }, '번호가 지정된 그림은 해당 슬롯에 저장돼요. 빈 칸은 기본 그림을 사용하며, 순환 사용 그룹만 예외예요. 번호가 있는 파일은 해당 칸을 교체합니다.'),
+      h('div', { class: 'muted', style: 'margin-bottom:8px' }, '번호가 지정된 그림은 해당 슬롯에 저장돼요. 빈 칸은 기본 그림을 사용하며, 순환 사용 그룹만 예외예요. 번호가 있는 파일은 해당 칸을 교체합니다. 투명 그림은 PNG로 저장해 투명 영역을 유지합니다.'),
       h('div', { class: 'row wrap', style: 'gap:6px;margin-bottom:8px' },
         h('button', { class: 'btn small go', id: 'artBulk', onclick: () => bulk.click() }, '여러 장 한꺼번에'),
         h('small', { style: 'align-self:center' }, '파일 이름이 card-r-01.png 처럼 그룹 이름으로 시작하면 자동으로 분류해요')),
