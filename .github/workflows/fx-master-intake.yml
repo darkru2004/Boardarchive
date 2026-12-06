@@ -1,7 +1,7 @@
 name: FX master focused intake
 on:
   push:
-    branches: ['maintenance/fx-master-legacy-six']
+    branches: ['maintenance/fx-master-legacy-six', 'maintenance/fx-master-card-p0']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,9 +22,12 @@ jobs:
           echo FX_MASTER_MANIFEST_END
       - name: Changed game syntax and shared contracts
         run: |
-          for f in kingdomino splendor sprawlopolis friday agentdecker maquis; do node --experimental-default-type=module --check "games/$f.js"; done
+          for f in kingdomino splendor sprawlopolis friday agentdecker maquis flip7 exploding-kittens uno embalming-girl; do node --experimental-default-type=module --check "games/$f.js"; done
           node --experimental-default-type=module --test tests/fx-sfx-contract.test.mjs tests/fxscenes.test.mjs tests/reset-fx-lifecycle.test.mjs tests/sounds.test.mjs tests/number-kit.test.mjs tests/assets.test.mjs tests/compat.test.mjs
           node tools/permanent-ids.mjs
+      - name: P0 card game rules, privacy and mount regressions
+        if: github.ref_name == 'maintenance/fx-master-card-p0'
+        run: node --experimental-default-type=module --test tests/flip7.test.mjs tests/flip7-net.test.mjs tests/exploding-kittens.test.mjs tests/exploding-kittens.net.test.mjs tests/uno.test.mjs tests/embalming-girl.test.mjs tests/embalming-girl-dialogue-mount.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -32,3 +35,6 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/fx-sfx-lifecycle.browser.py
       - run: python tests/sdk-boot.browser.py
+      - name: P0 actual UNO card motion
+        if: github.ref_name == 'maintenance/fx-master-card-p0'
+        run: python tests/uno-card-flight.browser.py
