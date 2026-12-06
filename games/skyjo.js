@@ -246,8 +246,16 @@ function describe(l){const n=name(l.seat);if(l.type==='initial')return `${n}: ${
 function say(seat,line){if(!line)return;bubble=`${name(seat)}: ${line}`;bubbleUntil=Date.now()+(ctx.readMs?.(line)??3500);if(host)net.note('say',{seat,t:line});}
 async function present(m,seat,prevPhase,prevFin,from,heldRect){
  const slot=q(`[data-board="${seat}"] [data-i="${m.i}"]`);const scene=m.type==='deck'||m.type==='discard'?'draw':m.type==='initial'||m.type==='flip'?'reveal':m.type==='swap'?'play':'deal';
- const opts=scene==='draw'?{from,to:q('[data-pile="held"] .sk-card')}:scene==='reveal'?{els:slot?[slot]:[]}:scene==='play'?{from:heldRect,to:slot,power:1}:{from:q('[data-pile="deck"]'),els:[...root.querySelectorAll('.sk-grid .sk-card')]};
- try{await fx.play(scene,opts);if(s.last?.cleared?.length&&prevPhase==='held')await fx.play('combo',{el:q(`[data-board="${seat}"]`),count:s.last.cleared.length*3});if(s.finisher!==null&&prevFin===null)await fx.play('alert',{text:'마지막 턴'});if(s.phase==='summary')await fx.play('roundEnd',{text:`ROUND ${s.round} 종료`});}catch{}
+ const held=q('[data-pile="held"] .sk-card'),last=s.last;
+ const opts=scene==='draw'?{from,to:held,node:m.type==='deck'?card({up:false}):card({up:true,v:last?.value}),flip:!held?.classList.contains('sk-back'),power:1}:scene==='reveal'?{els:slot&&!slot.classList.contains('sk-empty')?[slot]:[],power:1}:scene==='play'?{from:heldRect,to:slot,node:card({up:true,v:last?.value}),power:1}:{from:q('[data-pile="deck"] .sk-card'),els:[...root.querySelectorAll('.sk-grid .sk-card')],flip:false,power:1};
+ try{
+ if(m.type==='swap'&&Number.isFinite(last?.old)&&from)await fx.play('discard',{from,to:q('[data-pile="discard"] .sk-card'),node:card({up:true,v:last.old})});
+ if(m.type==='flip'&&Number.isFinite(last?.drawn)&&heldRect)await fx.play('discard',{from:heldRect,to:q('[data-pile="discard"] .sk-card'),node:card({up:true,v:last.drawn})});
+ await fx.play(scene,opts);
+ if(last?.cleared?.length&&prevPhase==='held'){const anchor=q(`[data-board="${seat}"]`);await fx.play('combo',{el:anchor,count:last.cleared.length*3,text:'세로줄 제거!'});}
+ if(s.finisher!==null&&prevFin===null)await fx.play('alert',{el:q(`[data-board="${s.finisher}"]`),text:'마지막 턴'});
+ if(s.phase==='summary'){await fx.play('roundEnd',{text:`ROUND ${s.round} 종료`});for(let i=0;i<s.n;i++){const n=s.scoring?.points?.[i];if(n)ctx.numberMotion?.popup?.(q(`[data-board="${i}"] .sk-points`),n,{art:true,size:i===me?38:26});}}
+ }catch{}
 }
 function sourceRect(m,seat){return fx.rect(q(m.type==='deck'?'[data-pile="deck"] .sk-card':m.type==='discard'?'[data-pile="discard"] .sk-card':`[data-board="${seat}"] [data-i="${m.i}"]`));}
 async function perform(m,reason=''){
