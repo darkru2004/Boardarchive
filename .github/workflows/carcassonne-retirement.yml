@@ -1,0 +1,20 @@
+name: Carcassonne retirement
+on:
+  push:
+    branches: ['cleanup/drop-carcassonne','main']
+    paths: ['games/index.json','games/carcassonne.js','core/theme-spec.js','tests/archived-games.test.mjs','.github/workflows/carcassonne-retirement.yml','precache.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/build.mjs
+      - run: node -e 'console.log("DROP_MANIFEST:"+JSON.stringify(JSON.parse(require("fs").readFileSync("precache.json","utf8"))))'
+      - if: github.ref == 'refs/heads/main'
+        run: node --experimental-default-type=module --test tests/archived-games.test.mjs tests/theme-assignment.test.mjs tests/compat.test.mjs tests/assets.test.mjs

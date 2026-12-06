@@ -7488,7 +7488,7 @@
       },
       "compatVersion": 1,
       "minutes": 35,
-      "desc": "도시·도로·농지를 연결하는 타일 게임. 기본판, 공식 솔로, 수도원장·전령 선택 규칙.",
+      "desc": "개발 중단 · 실행 불가",
       "theme": {
         "accent": "#d4b16b",
         "table": "#425b38",
@@ -7496,14 +7496,7 @@
         "glyph": "♜"
       },
       "wide": true,
-      "immersive": true,
-      "art": {
-        "groups": []
-      },
-      "net": {
-        "guests": 1,
-        "multiGuests": 3
-      }
+      "immersive": true
     }
   ]
 }
