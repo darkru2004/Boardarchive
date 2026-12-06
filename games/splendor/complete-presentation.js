@@ -78,7 +78,7 @@ export function completeNobleHTML(requirements,k,cls,art) {
   if(!portrait&&!frame)return '';
   if(!portrait&&!art.ready())return '';
   return '<div class="sp-nb sp-complete-noble'+(portrait?' sp-noble-portrait':'')+cls+'" aria-label="귀족 '+(k+1)+', 3점, '+requirements.map((v,i)=>v?names[i]+' '+v:'').filter(Boolean).join(', ')+'">'
-    +layer('sp-v3-noble-portrait',portrait)+(portrait?'':layer('sp-v3-objective-frame',frame))
+    +layer('sp-v3-noble-portrait',portrait)+layer('sp-v3-objective-frame',frame)
     +'<span class="sp-v3-objective-score">'+digits(3,'complete-score-digit',art)+'</span>'
     +'<span class="sp-v3-objective-cost">'+requirements.map((v,i)=>v?chip(v,i,art):'').join('')+'</span></div>';
 }
@@ -114,11 +114,13 @@ export const COMPLETE_CSS = `
 .g-splendor .sp-v3-objective-score{position:absolute;top:10%;left:38%;width:24%;height:40%;font:bold calc(var(--cw)*.19)/1 var(--fd);color:#2e2117;text-align:center}
 .g-splendor .sp-v3-objective-cost{position:absolute;bottom:10%;left:10%;right:10%;height:38%;display:flex;align-items:center;justify-content:center;gap:2%}
 .g-splendor .sp-v3-objective-cost .sp-v3-cost-number{font-size:calc(var(--cw)*.13)}
-.g-splendor .sp-complete-noble.sp-noble-portrait{display:grid;align-items:stretch;justify-items:stretch;grid-template-columns:56% 44%;grid-template-rows:34% 66%;padding:2px;gap:0;box-sizing:border-box;border:1px solid #c6a86b;border-radius:5px;background:#261e18;box-shadow:inset 0 0 0 1px #857052,0 2px 4px #0008}
-.g-splendor .sp-noble-portrait .sp-v3-noble-portrait{grid-column:1;grid-row:1 / 3;align-self:stretch;justify-self:stretch;position:relative;inset:auto;min-width:0;min-height:0;background-size:contain;background-position:center;background-repeat:no-repeat}
-.g-splendor .sp-noble-portrait .sp-v3-objective-score{grid-column:2;grid-row:1;position:relative;inset:auto;width:100%;height:100%;display:grid;place-items:center;min-width:0;min-height:0;color:#ffe6a8;background:#d7bd8c20;font:bold calc(var(--cw)*.17)/1 var(--fd)}
-.g-splendor .sp-noble-portrait .sp-v3-objective-cost{grid-column:2;grid-row:2;position:relative;inset:auto;width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px;min-width:0;min-height:0;align-content:center}
-.g-splendor .sp-noble-portrait .sp-v3-objective-cost .sp-v3-chip{flex:0 0 42%;max-width:42%;height:auto;max-height:49%;aspect-ratio:1}
-.g-splendor .sp-noble-portrait .sp-v3-objective-cost .sp-v3-cost-number{font-size:calc(var(--cw)*.12);line-height:1}
+.g-splendor .sp-complete-noble.sp-noble-portrait{position:relative;display:block;width:calc(var(--cw)*.70);height:calc(var(--cw)*.70);flex:none;padding:0;box-sizing:border-box;border:0;border-radius:5%;background:radial-gradient(ellipse at 50% 45%,#564336,#261d18);overflow:hidden;isolation:isolate;box-shadow:0 2px 4px #0008}
+.g-splendor .sp-noble-portrait .sp-v3-noble-portrait{position:absolute;inset:18% 8% 6%;background-size:contain;background-position:center top;background-repeat:no-repeat;z-index:1;pointer-events:none}
+.g-splendor .sp-noble-portrait .sp-v3-objective-frame{position:absolute;inset:0;background-size:100% 100%;z-index:2;pointer-events:none}
+.g-splendor .sp-noble-portrait .sp-v3-objective-score{position:absolute;inset:11% auto auto 7%;width:19%;height:21%;display:grid;place-items:center;box-sizing:border-box;color:#fff2cf;background:#33271fee;border:1px solid #c4a66c;border-radius:12%;z-index:3;font:bold calc(var(--cw)*.16)/1 var(--fd);text-shadow:0 1px 2px #000}
+.g-splendor .sp-noble-portrait .sp-v3-objective-cost{position:absolute;inset:auto 12% 9%;height:19%;display:flex;align-items:center;justify-content:center;gap:2%;z-index:3;pointer-events:none}
+.g-splendor .sp-noble-portrait .sp-v3-objective-cost .sp-v3-chip{flex:0 0 28%;max-width:28%;height:100%;aspect-ratio:1;background-size:contain}
+.g-splendor .sp-noble-portrait .sp-v3-objective-cost .sp-v3-cost-number{width:75%;height:75%;font-size:calc(var(--cw)*.105);line-height:1}
+.g-splendor.sx-root .sp-complete-noble.sp-noble-portrait.sx-noble-tile{width:min(17.5vw,calc(var(--cw)*.85));height:auto;aspect-ratio:1;max-width:120px;min-width:0;min-height:0;padding:0;flex:none;border:0}
 .g-splendor .sp-zoom .sp-complete-card{height:calc(var(--cw)*1.4)}
 `;

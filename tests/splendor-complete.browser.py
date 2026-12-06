@@ -41,7 +41,7 @@ try:
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
             assert not errors,errors
             page.close()
-        # Portraits and their metadata must occupy disjoint rectangles in both hosts.
+        # Noble tiles retain the ornate frame, full portrait, and compact corner/bottom badges.
         for width,height in [(390,844),(1280,800)]:
             page=browser.new_page(viewport={'width':width,'height':height},reduced_motion='reduce')
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -50,13 +50,13 @@ try:
             page.evaluate("""()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#ae7420';x.fillRect(0,0,64,64);const u=c.toDataURL();for(let i=1;i<=10;i++)window.__ba.portraits.set('art:splendor:complete-noble-portrait:'+String(i).padStart(2,'0'),u);window.__ba.portraits.set('art:splendor:complete-objective:01',u);window.__ba.portraits.set('art:splendor:token-y:01',u)}""")
             page.click('.gcard[data-id=splendor]');page.wait_for_selector('#setup .seat');page.click('#btnStart')
             page.wait_for_selector('.sp-noble-portrait')
-            assert page.evaluate("""()=>[...document.querySelectorAll('.sp-noble-portrait')].every(n=>{const p=n.querySelector('.sp-v3-noble-portrait'),a=p.getBoundingClientRect(),s=n.querySelector('.sp-v3-objective-score').getBoundingClientRect(),c=n.querySelector('.sp-v3-objective-cost').getBoundingClientRect();return getComputedStyle(p).backgroundSize==='contain'&&a.width>0&&a.height>0&&a.right<=Math.min(s.left,c.left)+1&&!n.querySelector('.sp-v3-objective-frame')})""")
+            assert page.evaluate("""()=>[...document.querySelectorAll('.sp-noble-portrait')].every(n=>{const p=n.querySelector('.sp-v3-noble-portrait'),f=n.querySelector('.sp-v3-objective-frame'),a=p.getBoundingClientRect(),b=n.getBoundingClientRect(),s=n.querySelector('.sp-v3-objective-score').getBoundingClientRect(),c=n.querySelector('.sp-v3-objective-cost').getBoundingClientRect();return !!f&&getComputedStyle(f).backgroundImage!=='none'&&getComputedStyle(p).backgroundSize==='contain'&&Math.abs(b.width-b.height)<=2&&a.width>=b.width*.75&&a.height>=b.height*.7&&s.left<b.left+b.width*.15&&s.top<b.top+b.height*.15&&c.top>b.top+b.height*.65&&c.bottom<=b.bottom&&getComputedStyle(f).zIndex==='2'})""")
             assert page.locator('.sp-bank [data-g="5"].has-art').count()==1
             page.get_by_role('button',name='확장 선택',exact=True).click()
             page.check('.sx-mode-chooser input[value="2"]')
             page.click('[data-mode=start]')
-            page.wait_for_selector('.sx-portrait-layout')
-            assert page.evaluate("""()=>[...document.querySelectorAll('.sx-portrait-layout')].every(n=>{const p=n.querySelector('.sx-portrait'),a=p.getBoundingClientRect(),b=n.querySelector('.sx-portrait-meta').getBoundingClientRect();return getComputedStyle(p).backgroundSize==='contain'&&a.width>0&&a.height>0&&a.right<=b.left+1})""")
+            page.wait_for_selector('.sx-noble-tile')
+            assert page.evaluate("""()=>[...document.querySelectorAll('.sp-noble-portrait')].every(n=>{const p=n.querySelector('.sp-v3-noble-portrait'),f=n.querySelector('.sp-v3-objective-frame'),a=p.getBoundingClientRect(),b=n.getBoundingClientRect(),s=n.querySelector('.sp-v3-objective-score').getBoundingClientRect(),c=n.querySelector('.sp-v3-objective-cost').getBoundingClientRect();return !!f&&getComputedStyle(f).backgroundImage!=='none'&&getComputedStyle(p).backgroundSize==='contain'&&Math.abs(b.width-b.height)<=2&&a.width>=b.width*.75&&a.height>=b.height*.7&&s.left<b.left+b.width*.15&&s.top<b.top+b.height*.15&&c.top>b.top+b.height*.65&&c.bottom<=b.bottom&&getComputedStyle(f).zIndex==='2'})""")
             assert page.locator('.sx-bank [data-color="5"] .sx-gold-token-art').count()==1
             assert page.locator('.sx-self .sx-gold-token-art').count()>=1
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
