@@ -11,16 +11,16 @@ const CSS="\n.g-machi-koro-2{--mk-ink:#f7ecd6;--mk-gold:#efd18a;position:relativ
 export function mount(container,ctx){
  const E=engine,doc=container.ownerDocument;
  const el=(tag,cls='',txt)=>{const e=doc.createElement(tag);e.className=cls;if(txt!==undefined)e.textContent=String(txt);return e;};
- const button=(txt,fn,disabled=false,cls='')=>{const b=el('button',cls,txt);b.type='button';b.disabled=disabled;b.onclick=fn;return b};
+ const button=(txt,fn,disabled=false,cls='')=>{const b=el('button',cls,txt);b.type='button';b.disabled=disabled;b.onclick=fn;if(!cls.includes('mk-seat')&&!cls.includes('mk-detail-card'))b.dataset.uiRole=cls.includes('mk-primary')?'button-primary':'button-secondary';return b};
  const root=el('section','g-machi-koro-2'),style=el('style');style.textContent=CSS;
- const sdkStyles=['card-kit.css','card-hand.css','card-zones.css','token-engine.css'].map(file=>{const link=el('link');link.rel='stylesheet';link.href=new URL('src/'+file,doc.baseURI).href;return link});
+ const sdkStyles=['card-kit.css','card-hand.css','card-zones.css','token-engine.css'].map(file=>{const link=el('link');link.rel='stylesheet';link.href=new URL('../src/'+file,import.meta.url).href;return link});
  container.append(...sdkStyles,style,root);
  const net=ctx.net,host=net?.role==='host',guest=net?.role==='guest',remote=i=>host&&net.isRemote(i),offs=[];
  const me=guest?net.seat:ctx.players.findIndex(p=>p.human),name=i=>i===me?'나':ctx.players[i]?.name||'플레이어 '+(i+1),fast=ctx.fast===true||ctx.delay?.(100)===5,fx=ctx.fx?.scope?.(root);
  let s=guest?(net.view?.players?net.view:null):(!host&&ctx.resumeState?JSON.parse(JSON.stringify(ctx.resumeState)):null),dead=false,busy=false,finished=false,timer=null,rollTimer=null,dice=null,modal=null,logs=[],paused=false,waiting=false,lost=!!net?.lost,rev=net?.rev??-1,endRes=null,rollOverlay=null,rollGeneration=0,speechTimer=null;
  const head=el('div','mk-head'),seats=el('div','mk-seats'),market=el('div','mk-market'),status=el('div','mk-status'),city=el('div','mk-city'),dock=el('div','mk-dock'),tray=el('div','mk-tray');
  const art=(group,slot)=>(ctx.artAt?.(group)??ctx.art?.(group)??[])[slot-1];
- const speech=el('div','mk-speech');speech.hidden=true;speech.dataset.uiRole='bubble-speech';
+ const speech=el('div','mk-speech');city.dataset.uiRole='panel-player';speech.hidden=true;speech.dataset.uiRole='bubble-speech';
  speech.style.cssText='position:absolute;z-index:20;left:8px;right:8px;bottom:145px;max-width:420px;margin:auto;background:#fff4d8;color:#3e2a18;border:1px solid #c6a56a;border-radius:9px;padding:7px 12px;box-shadow:0 3px 12px #0006;pointer-events:none;text-align:center;font-weight:700';
  const showSpeech=(seat,t)=>{if(!t)return;const line=name(seat)+' · '+String(t).slice(0,160);logs.unshift(line);logs=logs.slice(0,100);speech.textContent=line;speech.hidden=false;clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech.hidden=true},ctx.readMs?.(t)??2300)};
  const say=(seat,key)=>{if(guest||seat===me||ctx.players[seat]?.human||remote(seat))return;const t=ctx.dialogue?ctx.dialogue.say(seat,key,{eventId:'mk:'+s.serial+':'+key,fallback:key==='landmark'?'good':key==='loss'?'bad':'good'}):ctx.say?.(seat,key==='loss'?'bad':'good');if(t){showSpeech(seat,t);if(host)net.note('say',{seat,t})}};
@@ -32,7 +32,7 @@ export function mount(container,ctx){
  const play=(id,opts={})=>{try{return Promise.resolve(fx?.play?.(id,opts)).catch(()=>{})}catch{return Promise.resolve()}};
  const record=(events)=>{for(const e of events){let t='';const c=E.C[e.id];if(e.kind==='coins')t=(c?.name||'지원금')+' · '+name(e.to)+' +'+e.amount+(e.from==null?'':' / '+name(e.from)+' −'+e.amount);if(e.kind==='buy')t=name(e.from)+' · '+c.name+' 건설 (−'+e.amount+')';if(e.kind==='transfer')t=name(e.from)+' → '+name(e.to)+' · '+c.name;if(e.kind==='redistribute')t=name(e.to)+' · 공원 '+(e.amount>=0?'+':'')+e.amount;if(e.kind==='roll')t=name(e.from)+' · 주사위 '+s.dice.join(' + ');if(t)logs.unshift(t)}logs=logs.slice(0,100)};
  function close(){for(const handle of modalCards.splice(0))handle.dispose();if(modal){modal.remove();modal=null;}if(!dead)schedule()}
- function popup(title,build){close();const overlay=el('div','mk-overlay'),panel=el('div','mk-panel'),bar=el('div','mk-panel-head');bar.append(el('strong','',title),button('닫기',close));panel.append(bar);overlay.append(panel);root.append(overlay);modal=overlay;overlay.onclick=e=>{if(e.target===overlay)close()};build(panel);return panel}
+ function popup(title,build){close();const overlay=el('div','mk-overlay'),panel=el('div','mk-panel'),bar=el('div','mk-panel-head');bar.append(el('strong','',title),button('닫기',close));panel.dataset.uiRole='panel-dialog';panel.append(bar);overlay.append(panel);root.append(overlay);modal=overlay;overlay.onclick=e=>{if(e.target===overlay)close()};build(panel);return panel}
 
  // Game-specific public layer definitions; shared card renderer owns all actual card DOM.
  const colors={red:'#dc9b92',green:'#9ac281',blue:'#a0c6e4',purple:'#bda3d9',landmark:'#ddb06b'};
@@ -62,7 +62,7 @@ export function mount(container,ctx){
  function decorate(node,c,qty,cost,selected=false){
    if(!node)return;
    node.dataset.card=c.id;node.classList.toggle('mk-hit',selected);
-   const body=node.matches('.ba-card')?node.querySelector('.ba-card-body'):node.querySelector('.ba-card-body');if(!body)return;
+   const body=node.querySelector('.ba-card-body');if(!body)return;
    let badge=body.querySelector('.mk-sdk-badges');if(!badge){badge=el('div','mk-sdk-badges');body.append(badge)}
    badge.replaceChildren();if(cost!==null)badge.append(el('span','',Number.isFinite(cost)?'● '+cost:'잠금'));if(qty)badge.append(el('span','mk-qty','×'+qty));
    if(node.tagName==='BUTTON')node.setAttribute('aria-label',c.name+' '+qty+'장'+(Number.isFinite(cost)?' 비용 '+cost+' 코인':''));
@@ -225,7 +225,7 @@ export function mount(container,ctx){
    }
    cardFX.play(moves);coinFX.play(coins,before,after,{quality:fx?.level===1?'low':'normal'});
    // One effect per activated public facility group, one signed popup per seat and direction.
-   for(const h of [...hits.values()].slice(0,8)){const target=cardAnchor(h.seat,h.id);if(!target)continue;fx?.pop?.(target,1.06);fx?.glint?.(target);}
+   for(const h of [...hits.values()].slice(0,8)){const target=cardAnchor(h.seat,h.id);if(!target)continue;const face=target.querySelector?.('.ba-card-body')||target;fx?.glint?.(face);fx?.ring?.(target,{color:'#ffda77',power:.65});}
    for(const [seat,{gain,loss}] of flows){const target=coinAnchor(seat);if(!target)continue;if(gain){ctx.numberMotion?.popup?.(target,gain,{kind:'resource',size:gain>=10?33:24,offsetY:-14,largeThreshold:10,art:true});if(gain>=10){fx?.ring?.(target,{color:'#ffdb70',power:1.5});fx?.burst?.(target,{kind:'coin',n:10,color:'#ffdb70',spread:50})}}if(loss)ctx.numberMotion?.popup?.(target,-loss,{kind:'resource',size:22,offsetY:gain?14:-8,art:false});}
    const mine=flows.get(me),largest=Math.max(0,...[...flows.values()].map(f=>f.gain));
    // Card movement owns card audio; this branch owns settlement audio, never duplicate adapter sound.
@@ -242,14 +242,14 @@ export function mount(container,ctx){
   if(guest){if(!human())return false;waiting=true;if(!net.move({...m,seq:s.serial}))waiting=false;draw();return true}
   const actor=s.seat,oldMarket=new Map(Object.keys(E.C).map(id=>[id,rect(marketAnchor(id))])),oldSeats=new Map([null,...s.players.map(p=>p.seat)].map(i=>[i,rect(coinAnchor(i))]));
   const oldCards=new Map(Object.keys(E.C).map(id=>[id,rect(cardAnchor(me,id))]));
-  if(fromRemote&&!E.remoteMoveOK(s,actor,m))return false;
+  if(fromRemote&&!E.remoteMoveOK(s,actor,m))return false;if(fromRemote&&busy)cancelRoll();
   try{E.applyMove(s,m,ctx.rng)}catch(e){console.error('machi-koro-2',e);return false}
   const plans=s.last.map((e,k)=>({e,k,from:e.kind==='buy'?oldMarket.get(e.id):e.kind==='transfer'&&e.from===me?oldCards.get(e.id):oldSeats.get(e.from),coinFrom:oldSeats.get(e.from)}));
   record(s.last);save();if(host&&E.isOver(s))net.end(E.result(s));
   const income=s.last.filter(e=>e.kind==='coins'&&e.to===actor).reduce((a,e)=>a+e.amount,0);
   if(m.type==='buy'&&E.C[m.id].row===2)say(actor,'landmark');else if(m.type==='roll'&&income>=3)say(actor,'income');else if(m.type==='roll'&&s.last.some(e=>e.kind==='coins'&&e.from===actor))say(actor,'loss');
   if(m.type==='roll'&&!host){animateRoll(plans);return true}
-  if(m.type==='roll'&&host&&!fromRemote&&!remote(s.seat)){animateRoll(plans);return true}
+  if(m.type==='roll'&&host){animateRoll(plans);return true}
   draw();animateEvents(plans);
   if(E.isOver(s))return true;schedule();return true;
  }
