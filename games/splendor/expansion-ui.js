@@ -142,7 +142,7 @@ export function mountExpansion(container,ctx,mask,resume=null){
   function schedule(){
     if(timer!==null)clearTimeout(timer);timer=null;
     if(dead||s.over||isMine())return;
-    timer=setTimeout(()=>{timer=null;if(dead||s.over||isMine())return;try{const m=expansionBotChoose(s,ctx.players[s.turn]?.traits,ctx.rng);if(!m)throw Error('AI 행동 없음');step(m);}catch(e){error='AI 오류: '+e.message;render();}},ctx.delay?.(500)??500);
+    timer=setTimeout(()=>{timer=null;if(dead||s.over||isMine())return;try{const m=expansionBotChoose(s,ctx.players[s.turn]?.traits,ctx.rng,{humanSeat:hs,rivalSeats:ctx.players[s.turn]?.rivalSeats,allySeats:ctx.players[s.turn]?.allySeats});if(!m)throw Error('AI 행동 없음');step(m);}catch(e){error='AI 오류: '+e.message;render();}},ctx.delay?.(500)??500);
   }
   root.addEventListener('click',e=>{
     const el=e.target.closest('[data-sx]');if(!el||dead)return;const k=el.dataset.sx;
