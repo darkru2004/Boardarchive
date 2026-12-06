@@ -49,7 +49,8 @@
     "carcassonne",
     "cant-stop",
     "machi-koro-2",
-    "railroad-ink"
+    "railroad-ink",
+    "palm-island"
   ],
   "characters": [
     "rapi",
@@ -1222,6 +1223,10 @@
     },
     "railroad-ink": {
       "cover": 1
+    },
+    "palm-island": {
+      "cover": 1,
+      "building": 32
     }
   },
   "text": {
@@ -1330,6 +1335,7 @@
     "carcassonne": 1,
     "cant-stop": 1,
     "machi-koro-2": 1,
-    "railroad-ink": 1
+    "railroad-ink": 1,
+    "palm-island": 1
   }
 }

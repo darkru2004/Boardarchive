@@ -1,6 +1,6 @@
 {
- "build": "576a44d7d6",
- "at": "2026-12-06 14:25",
+ "build": "921187982c",
+ "at": "2026-12-06 14:36",
  "files": [
   "./",
   "README.md",
@@ -164,6 +164,9 @@
   "games/ohanami.js",
   "games/onirim.js",
   "games/orchard.js",
+  "games/palm-island.js",
+  "games/palm-island/data.js",
+  "games/palm-island/engine.js",
   "games/patchwork.js",
   "games/point-salad.js",
   "games/project-l.js",

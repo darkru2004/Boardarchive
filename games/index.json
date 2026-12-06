@@ -7967,6 +7967,62 @@
           }
         ]
       }
+    },
+    {
+      "id": "palm-island",
+      "file": "palm-island.js",
+      "name": "팜 아일랜드",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 15,
+      "desc": "17장의 카드로 자원을 저장하고 건물을 발전시켜 8라운드 동안 섬을 성장시킨다. 2018 솔로 PNP V4.",
+      "theme": {
+        "accent": "#d5b675",
+        "table": "#365a49",
+        "table2": "#223d35",
+        "glyph": "🌴"
+      },
+      "wide": true,
+      "immersive": true,
+      "category": "card",
+      "tags": [
+        "solo",
+        "resource-management",
+        "engine-building"
+      ],
+      "bgg": {
+        "id": 239464,
+        "rating": 7,
+        "weight": 1.75,
+        "checked": "2026-12-06",
+        "basis": "base",
+        "ratingSource": "https://boardgamegeek.com/boardgame/239464",
+        "weightSource": "https://boardgamegeek.com/boardgame/239464"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "cover",
+            "label": "대문",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "열대섬의 마을, 독자적 일러스트"
+          },
+          {
+            "id": "building",
+            "label": "건물 발전 일러스트 32종",
+            "w": 640,
+            "h": 480,
+            "max": 32,
+            "hint": "건물 순서 카누·벌목·채석·시장·교역·도구·주택·사원, 각 0/1/2/3면"
+          }
+        ]
+      }
     }
   ],
   "archivedGames": [
