@@ -71,7 +71,7 @@ export function createThemeNumberAdapter(design,app,{factory=createNumberKit,doc
  // Read-only projection accepts the resolver's validated record without changing the Map.
  const projected={...app,portraits:{get:key=>key===selected.key&&selected.mode==='image'?selected.dataUrl:undefined}};
  const kit=factory(projected,design.gameId,{theme:p.id,document:doc,ImageClass});
- const decorate=(node,options={})=>{if(options.tier!=='text'&&node.getAttribute('data-number-mode')==='text')node.style.fontFamily=customTitle||p.font.display;return node};
+ const decorate=(node,options={})=>{if(options.tier!=='text'&&node.getAttribute('data-number-mode')==='text')node.style.fontFamily=customTitle||'var(--ufd,var(--fd,'+p.font.display+'))';return node};
  return {mode:textOnly?'text':selected.mode,themeId:p.id,kit,ready:()=>kit.ready(),
   render:(v,o={})=>decorate(kit.render(v,o),o),update:(n,v,o={})=>decorate(kit.update(n,v,o),o),dispose:()=>kit.dispose()};
 }
@@ -134,7 +134,7 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
   fonts=await resolveThemeFonts(design,app,{prefs:fontPrefs,face});
   if(dead)return null;
   for(const s of scopes.values())applyFont(s);
-  number=createThemeNumberAdapter(design,app,{factory:numberFactory,document:root?.ownerDocument||globalThis.document,ImageClass,customTitle:fonts.title?.source==='user'?fonts.title.css:null});
+  number=createThemeNumberAdapter(design,app,{factory:numberFactory,document:root?.ownerDocument||globalThis.document,ImageClass,customTitle:fonts.title?.css||null});
   return {fonts,number};
  })();
  if(root)attachScope(root);

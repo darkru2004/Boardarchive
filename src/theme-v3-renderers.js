@@ -44,13 +44,13 @@ export function createV3Numbers(context,app,{doc=globalThis.document,fonts=()=>(
   if(dead)return node;
   const role=o.semanticRole||node.getAttribute('data-v3-number-role');
   if(!own(NUMERIC_ROLES,role)||role==='card-face')throw Error('explicit numeric role required');
-  const r=resolveNumeric(context,role,{value:formatNumber(value,{precision:o.precision}),atlasRecords:records,allowArt:o.image!==false&&o.art!==false&&!o.color});
+  const r=resolveNumeric(context,role,{value:formatNumber(value,{precision:o.precision}),atlasRecords:records,allowArt:o.effect===true&&role==='delta'&&o.image!==false&&o.art!==false&&!o.color});
   const art=r.mode==='image-candidate';
-  raw.update(node,r.text,{tier:art?'hero':'standard',image:art,size:r.type.size,color:o.color,minDigits:o.minDigits});
+  raw.update(node,r.text,{tier:art?'hero':'standard',image:art,effect:art,semanticRole:role,size:r.type.size,color:o.color,minDigits:o.minDigits});
   node.setAttribute('data-v3-number-role',role);node.setAttribute('data-v3-number-owner','v3');
   node.setAttribute('data-v3-number-source',node.getAttribute('data-number-mode')==='atlas'?'selected-theme-atlas':'theme-font');
   const chosen=fonts()[r.type.font==='numericText'?'body':'display'];
-  node.style.fontFamily=context.font?.themeId===context.numeric.themeId&&chosen?.id&&chosen.css?chosen.css:r.type.fontFamily;
+  node.style.fontFamily=chosen?.css||'var(--'+(r.type.font==='numericText'?'fk':'fd')+','+r.type.fontFamily+')';
   node.style.fontWeight=String(r.type.weight);node.style.lineHeight=String(r.type.line);
   return node;
  }

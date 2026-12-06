@@ -25,7 +25,7 @@ try:
         page.wait_for_selector('#bubble[data-v3-source=decode-fallback]')
         page.wait_for_function("getComputedStyle(document.querySelector('#hit')).backgroundColor==='rgb(230, 199, 125)'")
         assert page.locator('#hit').get_attribute('data-v3-paint')=='procedural'
-        assert page.locator('#delta [data-number-mode=atlas]').get_attribute('aria-label')=='+26'
+        assert page.locator('#delta [data-number-mode=text]').inner_text()=='+26'
         assert page.locator('[data-v3-number-role=score-total][data-number-mode=text]').count()==3
         scores=page.locator('[data-v3-number-role=score-total]').evaluate_all("xs=>xs.map(e=>[getComputedStyle(e).fontFamily,getComputedStyle(e).fontSize,getComputedStyle(e).fontWeight])")
         assert scores[0]==scores[1]==scores[2],scores

@@ -1,4 +1,6 @@
-# Number Kit v1 — shared numeric presentation contract
+# Number Kit — FONT first / numeric FX only
+
+**2026-12-06 사용자 확정 (현행):** 카드·점수판·자원·체력·공격력·지폐·게임판 및 정산 등 모든 정적 숫자와 고정 슬롯 카운터는 선택된 폰트로 표시한다. 이미지 아틀라스 10종은 `ctx.numberMotion.popup` 등 일시적인 숫자 FX 전용이다. `tier:'hero'`만으로는 이미지를 활성화하지 않는다. 기존 자산 ID 및 설정을 유지하며 `numberDefault:'text'`는 FX도 텍스트로 표시한다. 카드의 분리 숫자 PNG는 폰트로 교체하며 완성 일러스트에 구워진 숫자는 별도 아트 수정 대상으로 기록한다. 아래 과거 단계별 기록의 정적 이미지 우선 규칙은 모두 폐기되었다.
 
 Stage 2 only. Game logic, existing card artwork and dice are not changed.
 Host and Wi-Fi guest contexts expose `ctx.numbers`. Games opt in explicitly; no DOM-wide scanning or replacement.
@@ -11,7 +13,7 @@ Host and Wi-Fi guest contexts expose `ctx.numbers`. Games opt in explicitly; no 
 - `await ctx.numbers.ready()` — optional non-blocking atlas preload; true only after image dimensions validate. First render before completion uses text. Re-render/update after readiness to display artwork.
 - `dispose()` — host and guest call on exit and mount failure. Cancels pending callback and releases any owned Blob URL.
 
-HERO uses atlas only for supported strings up to 24 characters; explicit color forces text to preserve readable semantic colors. STANDARD uses a tabular numeric face with existing custom title-font preference. TEXT inherits the existing font. Invalid numeric values display an em dash; string inputs are preserved. Precision is opt-in, 0–6 decimal places. No automatic grouping.
+HERO uses the selected font except for explicit temporary delta FX (`effect:true`, `semanticRole:'delta'`), where supported strings up to 24 characters may use the atlas; explicit color forces text to preserve readable semantic colors. STANDARD uses a tabular numeric face with existing custom title-font preference. TEXT inherits the existing font. Invalid numeric values display an em dash; string inputs are preserved. Precision is opt-in, 0–6 decimal places. No automatic grouping.
 
 ## Atlas contract
 
@@ -74,7 +76,7 @@ void ctx.numberMotion.settle(totalNode,[12,20,-4],{deltas:true,from:0,duration:3
 - settle uses up to 32 entries, total animation duration capped at 6 seconds. Larger numeric lists jump directly to final value. Returns {completed,value}; canceled jobs resolve with completed:false. For decimal counts specify precision explicitly.
 - set(node,value,opts) cancels in-flight motion; flush() finishes counters immediately and removes popups. dispose() cancels without writing detached game DOM and removes visibility listener.
 - Single RAF scheduler per game; 20 Hz maximum intermediate numeric paints, 24 active counter jobs, 6 floating popups; excess jobs snap to final value. No per-counter timers. Popup uses transform/opacity WAAPI and removes itself on completion/cancellation. Background tabs flush. FX motion-off, fast mode, reduced-motion and speed preferences respected.
-- Popup defaults: positive gold, negative red with small horizontal shake, positive health green; large absolute deltas (20 by default) get stronger scale. art:true opts into atlas without semantic tint. Existing FX float API remains unchanged; games should use one popup path per event. Sound remains the existing game/FX responsibility, avoiding duplicate SFX.
+- Popup defaults: positive gold, negative red with small horizontal shake, positive health green; large absolute deltas (20 by default) get stronger scale. art defaults to true for temporary delta FX; art:false forces text. Existing FX float API remains unchanged; games should use one popup path per event. Sound remains the existing game/FX responsibility, avoiding duplicate SFX.
 - Stage 5 tests: 24 deterministic mocked scheduler/DOM checks. Run: node tests/number-motion.test.mjs. Real browser/FPS verification and actual game adoption are stage 6–7.
 
 ## Stage 6 — five-game pilot

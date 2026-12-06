@@ -28,7 +28,7 @@
 |---|---|---|
 | 규칙·AI·기록 | [core/runner.js](../core/runner.js), [src/host.js](../src/host.js) | 모든 신규 정식 게임의 기본 계약. 자체 홈/결과/저장 시스템 금지 |
 | 테마·UI·폰트 | [core/theme-spec.js](../core/theme-spec.js), [src/theme-host.js](../src/theme-host.js), [src/ui-kit.js](../src/ui-kit.js) | RECOMMENDED 등록, 사용자 OFF/선택 보존. V3는 현행 적용 대상만; 강제 전 게임 전환 금지 |
-| 주요 숫자 | [src/number-kit.js](../src/number-kit.js), [src/number-motion.js](../src/number-motion.js) | 점수·핵심 자원 전용 슬롯; 카드 인쇄 수치/주사위/로그를 일괄 치환하지 않음 |
+| 주요 숫자 | [src/number-kit.js](../src/number-kit.js), [src/number-motion.js](../src/number-motion.js) | 정적 숫자·카운터는 폰트; 이미지 숫자는 일시적 FX 전용. 주사위 눈은 주사위 엔진 소유 |
 | 카드 | [src/card-kit.js](../src/card-kit.js) createCardKit, [core/card-engine.js](../core/card-engine.js) | 손패·덱·공개 영역·선택·확대가 필요한 게임에서 검토. 게임이 상태/비공개 정보 소유 |
 | 지도·격자 | [src/board-space-map.js](../src/board-space-map.js) mountBoardMap, [src/board-space-grid.js](../src/board-space-grid.js) mountGrid | 지도/타일/격자 카메라, 좌표·팬/줌. 게임이 점유/합법 위치 소유 |
 | 드래그·슬라이딩 | [src/board-drag.js](../src/board-drag.js) BoardDrag.mount, [core/board-slide.js](../core/board-slide.js) BoardSlide | 이동/회전/삽입. 서버 송신만으로 성공 판정 금지. 클릭/키보드 대안 보존 |
@@ -53,10 +53,10 @@
 ## 5. 모바일 및 아트 합격 기준
 - Galaxy S25 Ultra 모바일 세로 전체화면 최우선. 불필요한 상단 게임 제목, 중복 상태, 장식 여백 제거. 제목은 필요 정보(판본/케이스 등)와 구분. 일반 플레이 페이지 스크롤 0을 목표로 하되 필수 정보·합법 행동을 잘라 숨기지 않는다. 큰 지도/긴 손패·로그는 해당 영역에서 팬/줌/스크롤/팝업. 예외 사유 보고.
 - 말풍선은 게임별 오버레이/팝업, 전용 행/칸 및 레이아웃 밀림 금지. 대사 전문은 로그에서 읽을 수 있게 한다. 터치 핵심 조작 목표 44 CSS px 이상; 과밀 카드/격자는 확대나 대체 조작을 제공한다. PC 1080p/태블릿에서 카드가 너무 작고 빈 공간이 남지 않게 설계.
-- 카드 기본 비율 5:7. 원작 또는 승인된 정사각형/가로형 등 다른 비율을 유지할 수 있다. 프레임/숫자/심볼/일러스트 분리 합성이 기본이며 기존 완성 카드·특수 아트는 예외. 임의 비율 강제, 숫자·기호 왜곡, 카드 밖 넘침 금지. 실물 보드게임 느낌, 읽기 쉬운 상태·색상 우선.
+- 카드 기본 비율 5:7. 원작 또는 승인된 정사각형/가로형 등 다른 비율을 유지할 수 있다. 프레임/심볼/일러스트 분리 합성 및 정적 숫자 폰트 표시가 기본이며 기존 완성 카드·특수 아트는 예외. 임의 비율 강제, 숫자·기호 왜곡, 카드 밖 넘침 금지. 실물 보드게임 느낌, 읽기 쉬운 상태·색상 우선.
 - 주문서: gameId, 각 그룹 ID, 크기/비율, 슬롯 수·번호 의미, 투명도, 레이어 위치, 사용처, fallback 명시. 도로/격자/좌표/동적 문자·숫자는 코드 소유. 기존 ID/번호 의미 재사용·삭제·축소 금지.
 - 개인 자산 JSON은 공개 GitHub에 올리지 않는다. 순수 데이터만: boardarchive-assets/schemaVersion:1, gameId, assetVersion, art/sound/text/images. ctx.artAt(group)[slot-1]로 정확한 번호를 사용, null 슬롯 유지. 누락 시 SVG/CSS/텍스트/합성음. 코드 수정마다 JSON을 재설치시키지 않는다.
-- 설치된 그림 숫자를 주요 점수/체력/자원에 우선 적용하고 동일 의미의 내/상대 수치는 비교 가능한 크기로 통일한다. 예: ctx.numberMotion?.bind(slot,key,value,{tier:'hero',semanticRole:'score-total',minDigits:3}). 텍스트만/미설치/공간·의미 문제는 fallback. 9→10, 99→100, 음수, 로딩 전후 위치 확인. 카드 인쇄 숫자는 자체 에셋 유지.
+- **2026-12-06 숫자 규정:** 정적 숫자 및 고정 슬롯 카운터는 모든 게임에서 선택된 폰트. 카드·지폐의 분리 숫자 PNG도 폰트로 전환. 숫자 이미지는 `ctx.numberMotion.popup` 등 일시적 숫자 FX에만 적용한다. 기존 에셋 ID·사용자 설정은 유지하고 9→10, 99→100, 음수 및 FX OFF/미설치 fallback을 검증한다.
 
 ### 필수 지시 — 기존 공용 엔진 최대 활용 및 실감형 연출 (2026-12-06)
 

@@ -47,7 +47,7 @@ for(const id of ICONS){const icon=createThemeIcon(doc,id,'label');eq(icon.getAtt
  const realDesign=resolveDesign(pref('classic'),'nothanks');
  const real=createThemeNumberAdapter(realDesign,atlasApp,{document:doc,ImageClass:ValidImage});
  ok(await real.ready(),'real kit atlas accepts 800x960');
- const hero=real.render(-24,{tier:'hero'});eq(hero.getAttribute('data-number-mode'),'atlas','real atlas mode');eq(hero.getAttribute('aria-label'),'-24','real atlas label');eq(hero.children.length,3,'real glyph count');
+ const hero=real.render(-24,{tier:'hero',semanticRole:'delta',effect:true});eq(hero.getAttribute('data-number-mode'),'atlas','real atlas mode');eq(hero.getAttribute('aria-label'),'-24','real atlas label');eq(hero.children.length,3,'real glyph count');eq(real.render(24,{tier:'hero',semanticRole:'score-total'}).getAttribute('data-number-mode'),'text','static score is font');
  real.update(hero,42,{tier:'hero',color:'#ff0000'});eq(hero.getAttribute('data-number-mode'),'text','semantic color keeps text');eq(hero.textContent,'42','real text unchanged');real.dispose();
  for(const Bad of [WrongImage,BrokenImage]){const bad=createThemeNumberAdapter(realDesign,atlasApp,{document:doc,ImageClass:Bad});ok(!(await bad.ready()),'real kit invalid atlas fallback');eq(bad.render(24,{tier:'hero'}).getAttribute('data-number-mode'),'text','real fallback text');bad.dispose()}
  const textMode=createThemeNumberAdapter(realDesign,{...atlasApp,presentationPrefs:{numberDefault:'text'}},{document:doc,ImageClass:ValidImage});ok(!(await textMode.ready()),'real text mode no atlas');eq(textMode.render(24,{tier:'hero'}).getAttribute('data-number-mode'),'text','real forced text');textMode.dispose();
