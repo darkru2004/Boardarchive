@@ -78,7 +78,7 @@ export function diceFocus(changes,previous,current,before,after){
 const qualityPaths={
  ui_qa:/^(?:games\/(?:project-l|the-game)\.js|tests\/ui-p0\.browser\.py)$/,
  card_qa:/^(?:(?:src|core)\/card-[^/]+\.(?:js|css)|tests\/card-[^/]+|games\/(?:uno|ohanami|flip7|6-nimmt|exploding-kittens)\.js|src\/uno-card-pilot-style\.js|tests\/ohanami-v2\.browser\.py)$/,
- theme_qa:/^(?:core\/theme-master\.js|src\/(?:theme-master-bridge|host|theme-master-roles|theme-v3-flip7-host|theme-master-panel|theme-media-adapter|theme-host|theme-adapter)\.js|src\/theme-host\.css|games\/ohanami\.js|tests\/theme-master(?:-network|-audit)?\.browser\.py|tests\/theme-master\.test\.mjs)$/,
+ theme_qa:/^(?:core\/theme-master\.js|src\/(?:theme-master-bridge|host|theme-master-roles|theme-v3-flip7-host|theme-master-panel|theme-media-adapter|theme-host|theme-adapter|views|options)\.js|src\/theme-host\.css|games\/ohanami\.js|tests\/theme-master(?:-network|-audit)?\.browser\.py|tests\/theme-master\.test\.mjs)$/,
  board_qa:/^(?:core\/(?:board-space|board-slide)\.js|src\/(?:board-drag|board-space-[^/]+)\.js|src\/board-interaction\.css|games\/(?:the-game|ticket-to-ride|cascadia|uno|skyjo|lama)\.js|games\/duel\/(?:archive|presentation)\.mjs|tests\/(?:cascadia\.browser\.py|board-interaction\.[^/]+))$/,
  duel_qa:/^(?:games\/duel\/[^/].*|tests\/duel-(?:pantheon|agora|combined|allies|expansion-ai)\.test\.mjs)$/,
  ohanami_qa:/^(?:games\/ohanami[^/]*\.js|tests\/ohanami[^/]+)$/

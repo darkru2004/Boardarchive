@@ -85,6 +85,23 @@ try:
         page.evaluate('window.__ba.activeGameCleanup?.()')
         print('PASS V4 explicit settings save / reload on default URL and legacy settings unchanged',flush=True)
         page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id=nothanks]')
+        page.evaluate("""async()=>{let p=await __ba.storage.get('settings','themeMasterV4Prefs');p.components.all.font='vintage';p.components.all.number='classic';await __ba.storage.put('settings','themeMasterV4Prefs',p)}""")
+        page.click('#nav a[data-tab=settings]');page.click('[data-st=deco]')
+        expect(page.locator('#themeV4Save')).to_be_enabled()
+        for sel in ['#themeV4Trial','#presentationCard','#themeV2PilotCard']:assert page.locator(sel).count()==1
+        page.locator('#themeV4Pins').locator('..').evaluate('e=>e.open=true')
+        page.click('[data-v4-clear-pin=font]')
+        expect(page.locator('#themeV4Status')).to_contain_text('해제 완료')
+        prefs_after=page.evaluate('__ba.storage.get("settings","themeMasterV4Prefs")')
+        assert prefs_after['components']['all']=={'number':'classic'},prefs_after
+        assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys[:-1])
+        # All profiles render an actual preview using the same palette.
+        for tid in ['classic','casino','retro','casual','mystery','modern','industrial','fantasy','nature','vintage']:
+            page.locator('#themeV4Choice').select_option(tid)
+            assert page.locator('#themeV4Material').evaluate("e=>getComputedStyle(e).backgroundImage")!='none'
+            assert page.locator('#themeV4Material span').last.evaluate("e=>getComputedStyle(e).backgroundColor")!='rgba(0, 0, 0, 0)'
+        print('PASS independent settings cards, explicit compatibility pin release and 10 previews',flush=True)
+        page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id=nothanks]')
         page.click('#nav a[data-tab=settings]');page.click('[data-st=deco]')
         expect(page.locator('#themeV4Save')).to_be_enabled()
         page.locator('#themeV4Scope').select_option('nothanks')
@@ -119,7 +136,10 @@ try:
                 assert abs(finish['w']-180)<1 and abs(finish['h']-44)<1,finish
                 if theme!='classic':assert finish['paint']=='procedural',finish
                 assert not errors,errors
-                page.screenshot(path=f'/tmp/theme-master-v4/profile-{theme}.png',full_page=True)
+                for w,h in [(390,844),(430,932),(1280,800)]:
+                    page.set_viewport_size({'width':w,'height':h})
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+                    page.screenshot(path=f'/tmp/theme-master-v4/profile-{theme}-{w}.png',full_page=True)
                 report.append({'profile':theme,'finish':finish});print('PASS profile',theme,finish['radius'],flush=True)
                 page.evaluate('window.__ba.activeGameCleanup?.()')
             except Exception as e:
@@ -127,7 +147,7 @@ try:
             finally:context.close()
         # Additional registered games: real entry, recommended theme and actual role paint.
         # Some games show a mode/case selector first; this is an entry smoke test, not a completed match.
-        additional=["kingdomino","regicide-inferno","sprawlopolis","friday","maquis","exploding-kittens","uno","the-game","point-salad","thirteen-clues","sealed","flash-point","embalming-girl","onirim","qwixx","orchard","grove","forage","ticket-to-ride"]
+        additional=["kingdomino","regicide-inferno","sprawlopolis","friday","maquis","exploding-kittens","uno","the-game","point-salad","thirteen-clues","sealed","flash-point","embalming-girl","onirim","qwixx","orchard","grove","forage","ticket-to-ride","machi-koro-2","railroad-ink","palm-island","food-chain-island","for-northwood","tiny-towns"]
         for gid in additional:
             context=browser.new_context(viewport={'width':390,'height':844})
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
