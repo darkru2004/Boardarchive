@@ -31,10 +31,12 @@ test('presentation changes remain fast; storage, protocol, host and worker chang
 test('release workflow separates deployment from all eleven post-deployment shards',()=>{
  const w=readFileSync(new URL('../.github/workflows/sdk-release.yml',import.meta.url),'utf8');
  const full=readFileSync(new URL('../.github/workflows/sdk-regression.yml',import.meta.url),'utf8');
- assert.match(w,/package:\s*\n[^]*?needs: gate/);
+ assert.match(w,/package:\s*\n[^]*?needs: \[gate, pages_mode\]/);
  assert.match(w,/post_regression:\s*\n[^]*?needs: \[gate, deploy, observe_pages\]/);
  assert.match(w,/needs\.deploy\.result == 'success' \|\| needs\.observe_pages\.result == 'success'/);
  assert.match(w,/pre_risk:\s*\n[^]*?needs\.intake\.outputs\.high_risk == 'true'/);
+ assert.match(w,/pages_mode:/);
+ assert.match(w,/gh api "repos\/\$GITHUB_REPOSITORY\/pages"/);
  assert.doesNotMatch(w,/cancel-in-progress: true/);
  assert.match(full,/shard: \[base, nothanks, loveletter, kingdomino, splendor, regicide, sprawlopolis, records, home, independent, sdk\]/);
  assert.match(full,/tests\/\*\.test\.mjs tests\/\*\.rules\.mjs/);

@@ -60,15 +60,48 @@ jobs:
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: python tests/sdk-boot.browser.py
+  pages_mode:
+    name: Detect configured Pages source
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+    steps:
+      - name: Read Pages source without changing administrator settings
+        id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATED: ${{ vars.BA_PAGES_GATED }}
+        run: |
+          if TYPE=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type); then
+            case "$TYPE" in
+              legacy) MODE=branch ;;
+              workflow)
+                if [ "$GATED" != true ]; then
+                  echo "::error::Pages uses GitHub Actions but BA_PAGES_GATED is not true."
+                  exit 1
+                fi
+                MODE=actions ;;
+              *) echo "::error::Unrecognized Pages source: $TYPE"; exit 1 ;;
+            esac
+          else
+            echo "::warning::Cannot read Pages settings; only observe an exact-SHA branch-source deployment. No deployment is attempted."
+            MODE=branch
+          fi
+          echo "Pages mode: $MODE"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
   pre_risk:
     name: Pre-deploy high-risk regression
-    needs: [intake, boot]
-    if: needs.intake.outputs.high_risk == 'true' && (github.event_name == 'pull_request' || vars.BA_PAGES_GATED == 'true')
+    needs: [intake, boot, pages_mode]
+    if: always() && needs.intake.result == 'success' && needs.boot.result == 'success' && needs.intake.outputs.high_risk == 'true' && (github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions')
     uses: ./.github/workflows/sdk-regression.yml
   gate:
     name: SDK release gate
     if: always()
-    needs: [intake, boot, pre_risk]
+    needs: [intake, boot, pre_risk, pages_mode]
     runs-on: ubuntu-latest
     steps:
       - name: Require safety checks and high-risk regression when required
@@ -77,19 +110,22 @@ jobs:
           BOOT: ${{ needs.boot.result }}
           RISK: ${{ needs.pre_risk.result }}
           HIGH: ${{ needs.intake.outputs.high_risk }}
-          REQUIRE_RISK: ${{ github.event_name == 'pull_request' || vars.BA_PAGES_GATED == 'true' }}
+          REQUIRE_RISK: ${{ github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions' }}
+          REQUIRE_MODE: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          MODE_RESULT: ${{ needs.pages_mode.result }}
         run: |
           echo "intake=$INTAKE boot=$BOOT highRisk=$HIGH risk=$RISK"
           test "$INTAKE" = success
           test "$BOOT" = success
+          if [ "$REQUIRE_MODE" = true ]; then test "$MODE_RESULT" = success; fi
           if [ "$HIGH" = true ] && [ "$REQUIRE_RISK" = true ]; then
             test "$RISK" = success
           else
             test "$RISK" = skipped
           fi
   package:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.BA_PAGES_GATED == 'true'
-    needs: gate
+    if: always() && needs.gate.result == 'success' && needs.pages_mode.outputs.mode == 'actions'
+    needs: [gate, pages_mode]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -105,8 +141,8 @@ jobs:
         with:
           path: ${{ runner.temp }}/boardarchive-site
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.BA_PAGES_GATED == 'true'
-    needs: package
+    if: always() && needs.package.result == 'success' && needs.pages_mode.outputs.mode == 'actions'
+    needs: [package, pages_mode]
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -120,8 +156,8 @@ jobs:
         uses: actions/deploy-pages@v4
   observe_pages:
     name: Confirm branch-source Pages deployment
-    needs: gate
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.BA_PAGES_GATED != 'true'
+    needs: [gate, pages_mode]
+    if: always() && needs.gate.result == 'success' && needs.pages_mode.outputs.mode == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
