@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {defaultMasterPrefs,readMasterPreferences,chooseMasterTheme,enableMaster,clearCompatibilityPin,resolveMaster,masterProfile,numberArtPolicy,DOMAINS,RECOMMENDED} from '../core/theme-master.js';
+const registry=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games;
+const resolve=(gameId,settings={},extra={})=>resolveMaster({gameId,registry,settings,...extra});
+test('registry recommendations use a single profile and preserve game-owned geometry',()=>{
+ for(const g of registry.filter(g=>!g.retired&&!g.test&&RECOMMENDED[g.id]&&g.id!=='mint-delivery')){
+  const c=resolve(g.id);
+  assert.equal(c.themeId,RECOMMENDED[g.id],g.id);
+  assert.equal(c.mode,'v4');
+  for(const d of DOMAINS){assert.equal(masterProfile(c,d).id,c.themeId);assert.equal(c.components[d].owner,'v4');}
+  assert.equal(c.preserveLayout,true);assert.equal(c.preserveGameArt,true);assert.equal('geometry' in c,false);
+ }
+});
+test('game choice and master off apply consistently without mutating settings',()=>{
+ const p=defaultMasterPrefs();const q=chooseMasterTheme(p,{scope:'ticket-to-ride',value:'vintage'});
+ assert.deepEqual(p.games,{});
+ assert.equal(resolve('ticket-to-ride',{v4:q}).themeId,'vintage');
+ assert.equal(resolve('flip7',{v4:enableMaster(q,false)}).mode,'legacy');
+ assert.equal(resolve('flip7',{v4:chooseMasterTheme(q,{scope:'flip7',value:'off'})}).mode,'legacy');
+});
+test('legacy explicit pins survive until explicitly cleared',()=>{
+ const old={schemaVersion:2,default:'auto',games:{},components:{all:{font:'vintage'},games:{}}};
+ const p=readMasterPreferences({v2:old}).prefs;
+ const c=resolve('ticket-to-ride',{v4:p});
+ assert.equal(c.themeId,'industrial');assert.equal(c.components.font.themeId,'vintage');
+ assert.deepEqual(c.compatibilityPins,['font']);
+ assert.equal(resolve('ticket-to-ride',{v4:clearCompatibilityPin(p,{domain:'font'})}).components.font.themeId,'industrial');
+ assert.equal(old.components.all.font,'vintage');
+});
+test('malformed V4 and legacy explicit off never silently become AUTO',()=>{
+ assert.equal(readMasterPreferences({v4:{schemaVersion:4},legacyUi:{default:'auto'}}).status,'blocked');
+ assert.equal(resolve('flip7',{v4:{schemaVersion:4}}).mode,'legacy');
+ assert.equal(resolve('flip7',{pilot:{version:1,mode:'off'}}).mode,'legacy');
+ assert.equal(resolve('agentdecker').mode,'legacy');
+ assert.equal(resolve('mint-delivery').mode,'legacy');
+});
+test('same decision for host and guest inputs; no storage writes or mutation',()=>{
+ const settings={v4:chooseMasterTheme(defaultMasterPrefs(),{scope:'all',value:'classic'})};
+ const before=JSON.stringify(settings);
+ assert.deepEqual(resolve('flip7',settings,{network:true}),resolve('flip7',settings,{network:false}));
+ assert.equal(JSON.stringify(settings),before);
+});
+test('static numeric text and card identities are protected even when effect is requested',()=>{
+ for(const role of ['score-total','score-final','health','resource','count','attack','defense'])assert.equal(numberArtPolicy({role,effect:true,temporary:true}),'font');
+ for(const role of ['card-face','card-cost','card-score','component-art','banknote','tile'])assert.equal(numberArtPolicy({role,effect:true,temporary:true}),'game-art');
+ assert.equal(numberArtPolicy({role:'delta',effect:true,temporary:true}),'fx-atlas-eligible');
+ assert.equal(numberArtPolicy({role:'delta',effect:true}),'font');
+});
