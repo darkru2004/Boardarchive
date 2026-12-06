@@ -18,3 +18,18 @@ let s={...newSolo({rng:seed(1)}),phase:'score',draw:null,board:{'0,0':{id:'E',r:
 let m=soloMoves(s);assert.equal(m.length,2);let a=soloApply(s,m.find(x=>x.k==='0,0'));assert.deepEqual(a.scores,[5,2,3]);a=soloApply(a,soloMoves(a)[0]);assert.deepEqual(a.scores,[5,6,3]);
 let b=soloApply(s,m.find(x=>x.k==='3,0'));assert.deepEqual(b.scores,[1,2,3]);
 console.log(JSON.stringify({games,actions,tiles,ends}));
+
+// Last tile ends normal scoring immediately, even if it completes a city.
+// Synthetic boundary fixture: not a claim that a full game reached 60 points.
+let last={...newSolo({rng:seed(21),meeples:7}),board:{'0,0':{id:'E',r:0,m:{seat:0,g:0}}},piles:[[],[],[]],draw:'E',phase:'place',seat:0,scores:[59,60,61],stock:[6,7,7],turn:70};
+last=soloApply(last,{type:'place',k:'0,-1',r:2});
+assert.deepEqual(soloMoves(last),[{type:'skip'}]);
+last=soloApply(last,{type:'skip'});
+assert.equal(last.phase,'final-score');assert.equal(last.endReason,'tiles');
+assert.deepEqual(last.scores,[59,60,61]);
+last=soloApply(last,soloMoves(last)[0]);assert.equal(last.phase,'over');assert.deepEqual(last.scores,[61,60,61]);assert.equal(soloResult(last),60);
+// No stock + free feature forces immediate end, without regular scoring.
+let exhausted={...newSolo({rng:seed(22)}),board:{'0,0':{id:'B',r:0}},last:'0,0',phase:'meeple',seat:0,stock:[0,4,4],scores:[1,2,3]};
+assert.deepEqual(soloMoves(exhausted),[{type:'exhausted'}]);
+exhausted=soloApply(exhausted,{type:'exhausted'});assert.equal(exhausted.endReason,'meeples');assert.equal(exhausted.phase,'over');
+console.log('Solo last-tile and exhaustion boundary fixtures passed');
