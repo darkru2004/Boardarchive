@@ -17,3 +17,13 @@ test('All twenty character profiles cover all four expansion modes, use only obs
  console.log('EXPANSION PERSONALITY AUDIT',JSON.stringify(results));});
 test('Distinct personality priorities in an identical public tactical position',()=>{
  const state=createSevenCombined(15),view=seven.view(state,seven.actor(state));const ids=['rapi','eren','frieren','levi','scarlet','stark'];const decisions=ids.map((id,i)=>chooseHuman(view,createHumanMemory({profile:profileFor('seven',id),seed:23}),{skill:5}));assert.ok(decisions.every(d=>view.legalActions.some(a=>same(a,d.action))));assert.ok(new Set(decisions.map(d=>d.intent.goal)).size>=2);console.log('PROFILE SAMPLE',JSON.stringify(ids.map((id,i)=>({id,goal:decisions[i].intent.goal,action:decisions[i].action}))));});
+
+test('Personality memory is observation-derived, persistent, and trait-sensitive',()=>{
+ let s=createSevenCombined(71),v=seven.view(s,seven.actor(s));const m=createHumanMemory({profile:'balanced',seed:97});
+ const a=chooseHuman(v,m,{skill:5,risk:0,patience:10,aggression:1,bluff:1}),b=chooseHuman(v,m,{skill:5,risk:10,patience:0,aggression:10,bluff:8});assert.ok(a.memory.behavior&&b.memory.behavior);assert.notEqual(a.intent.delayMs,b.intent.delayMs);
+ assert.deepEqual(chooseHuman(v,clone(a.memory),{skill:5,risk:0,patience:10,aggression:1,bluff:1}),a);
+ s=seven.dispatch(s,{seat:seven.actor(s),revision:s.revision,action:a.action}).state;
+ // Observe a new revision with an opponent's publicly visible pressure change.
+ const next=clone(v);next.revision++;next.game.military=next.actor===0?-5:5;const d=chooseHuman(next,a.memory,{skill:5,risk:0,patience:10,aggression:1,bluff:1});assert.ok(d.memory.behavior.pressure>0);assert.ok(d.memory.behavior.frustration>0);assert.ok(d.memory.behavior.observed.enemyMil===5);
+ assert.ok(next.legalActions.some(x=>same(x,d.action)));
+});
