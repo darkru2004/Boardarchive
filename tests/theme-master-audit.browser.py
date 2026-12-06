@@ -58,8 +58,8 @@ try:
                 context=browser.new_context(viewport={'width':412,'height':915},device_scale_factor=2,has_touch=True,is_mobile=True)
                 page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 try:
-                    page.goto(base+query);page.wait_for_selector('.gcard[data-id="'+gid+'"]')
-                    page.click('.gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart')
+                    page.goto(base+query);page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
+                    page.click('#allGrid .gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart')
                     start=time.perf_counter();page.click('#btnStart')
                     page.wait_for_selector('[data-ba-theme-master="4"]' if version=='v4' else 'body.playing',state='attached',timeout=15000)
                     if gid in starts:

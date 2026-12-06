@@ -58,7 +58,7 @@ def open_page(browser,viewport,query=''):
     p.goto(BASE+('?' if LIVE and (COHORT or os.environ.get('THEME_FLIP7_DIAG')=='1') else '?fast=1')+query);p.wait_for_selector('#allGrid .gcard')
     return c,p,errors
 def setup(host,guest,gid):
-    host.locator('.gcard[data-id="'+gid+'"]').click()
+    host.locator('#allGrid .gcard[data-id="'+gid+'"]').click()
     host.wait_for_selector('#setup .seat')
     n=max(2,REGISTRY[gid]['players']['min']) if COHORT else 3
     host.locator(f"button[data-n='{n}']").click()
