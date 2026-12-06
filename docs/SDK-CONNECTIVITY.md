@@ -13,3 +13,10 @@
 - Separate outstanding certification: physical cross-network devices, mobile suspension/reconnect, actual mounted bot schedulers, rematch and full-game per-title UI. Host reload recovery remains unsupported.
 
 - First run 47627819053: protocol passed including recovered signaling; 22-title takeover matrix passed 66/66; the four-player matrix stopped at Cascadia because its fixture supplied unsupported scoring mode `base`. Correct the fixture to official scoring set A, keep every game and existing seed/configuration. Rerun before certification.
+
+## P2 network implementation candidate
+- Suzume Jong: private hands and stock, host-only round progression; ron/pass and discard validated by seat/revision. String rules actions are wrapped only at the wire boundary.
+- 13 Clues: recipient-only evidence, private questions, own case concealed until result; no host case detail in shared finish result.
+- Flash Point: hidden POI identities and deck masked; host chooses initial deployment; all regular AP and captain commands remain under the active seat; takeover updates crew bot flags.
+- Sprawlopolis: private hands, only existing public deck top exposed, host resolves placement and draw, cooperative scoring and records preserved.
+- Four-title candidate, four humans maximum; not deployed. P1 is kept in separate PR #193 pending combined release. Candidate checks and actual browser sessions required before registration in production.

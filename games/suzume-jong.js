@@ -4,7 +4,7 @@ import {botChoose as choose} from './suzume-jong-ai.js';
 import {createTileKit} from '../src/tile-kit.js';
 import {fxPrefs} from '../src/fx.js';
 export * from './suzume-jong-rules.js';
-export const meta={id:'suzume-jong',name:'참새작',version:'0.2.4',players:{min:2,max:5},minutes:30,campaign:null};
+export const meta={id:'suzume-jong',name:'참새작',version:'0.2.4',players:{min:2,max:5},minutes:30,campaign:null,net:{guests:1,multiGuests:3}};
 export function botChoose(s,traits,rng){
  if(traits?.random)return {move:rng.pick(R.legalMoves(s)),reason:'random'};
  return choose(s,traits??{},rng);
@@ -151,9 +151,11 @@ export function mount(container,ctx){
  const doc=container.ownerDocument,win=doc.defaultView,el=(tag,cls='',text='')=>{const x=doc.createElement(tag);if(cls)x.className=cls;if(text)x.textContent=text;return x;};
  const root=el('section','g-suzume-jong');container.append(root);
  const style=el('style');style.textContent=CSS;root.append(style);
- const H=ctx.players.find(p=>p.human)?.seat??0,N=ctx.players.length;
+ const net=ctx.net,host=net?.role==='host',guest=net?.role==='guest',offs=[],remote=seat=>host&&net.isRemote(seat);
+ const H=guest?net.seat:ctx.players.find(p=>p.human)?.seat??0,N=ctx.players.length;let waiting=false,lost=!!net?.lost,lastRev=guest?net.rev:-1;
  const nm=i=>ctx.players[i]?.name??('AI '+(i+1));
- let s=null,dead=false,done=false,selected=null,timer=null,dialogueSeat=null,logs=[],resultRound=-1,modalKind='setup',lastDiscard=null;
+ let s=guest?net.view:null,dead=false,done=false,selected=null,timer=null,dialogueSeat=null,logs=[],resultRound=-1,modalKind=guest?null:'setup',lastDiscard=null;
+ const legal=()=>guest?s.moves:R.legalMoves(s),canAct=()=>!waiting&&!lost&&s?.turn===H;
  const fx=ctx.fx?.scope?.(root)??ctx.fx;
  const head=el('header','sj-head'),roundLabel=el('div'),logBtn=el('button','','기록'),helpBtn=el('button','','규칙');head.append(roundLabel,logBtn,helpBtn);
  const people=el('div','sj-people');people.style.setProperty('--sj-opponents',String(Math.min(4,N-1)));
@@ -176,7 +178,7 @@ export function mount(container,ctx){
  const scene=(name,opts)=>{try{const p=fx?.play?.(name,opts);p?.catch?.(()=>{});}catch{}};
  const resolveArt=key=>{const [g,n='1']=key.split(':');return (ctx.artAt?.(g)??ctx.art?.(g))?.[Number(n)-1]??null;};
  const bg=resolveArt('bg:1');if(typeof bg==='string'&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(bg))root.style.backgroundImage='linear-gradient(#153d3055,#153d3055),url("'+bg+'")',root.style.backgroundSize='cover';
- const kit=createTileKit(root,{definitions,backArt:'back:1',resolveArt,motion:fxPrefs.motion,onIntent:({tileId,revision})=>{if(!s||dead||modalKind||revision!==s.revision||s.turn!==H||s.phase!=='discard')return;const id=Number(tileId.split(':').at(-1));if(!R.legalMoves(s).includes('discard:'+id))return;selected=selected===id?null:id;sound('ui.tap');render();},onImpact:({kind})=>{if(kind!=='draw'&&kind!=='discard')sound(kind==='shuffle'?'card.shuffle':kind==='reveal'?'reveal':'tile.place');}});
+ const kit=createTileKit(root,{definitions,backArt:'back:1',resolveArt,motion:fxPrefs.motion,onIntent:({tileId,revision})=>{if(!s||dead||modalKind||revision!==s.revision||!canAct()||s.phase!=='discard')return;const id=Number(tileId.split(':').at(-1));if(!legal().includes('discard:'+id))return;selected=selected===id?null:id;sound('ui.tap');render();},onImpact:({kind})=>{if(kind!=='draw'&&kind!=='discard')sound(kind==='shuffle'?'card.shuffle':kind==='reveal'?'reveal':'tile.place');}});
  let cutOverlay=null,cutTimer=null;const cutSeen=new Set();
  const safeArt=u=>typeof u==='string'&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u)?u:null;
  const cutArt=kind=>safeArt(resolveArt('cutin:'+CUTINS[kind].slot));
@@ -298,7 +300,7 @@ export function mount(container,ctx){
  function showLog(){if(!s||modalKind)return;open('log');panel.append(el('h3','','진행 기록'),...logs.slice().reverse().map(t=>el('div','sj-logline',t)),btn('닫기',closeModal));}
  logBtn.addEventListener('click',showLog);helpBtn.addEventListener('click',showHelp);
  function showSetup(){open('setup');panel.append(el('h3','','대전 방식 선택'),el('p','',N+'인 · 각 40점 · 마작패 44개'),btn('정식 대전 · 친 4바퀴',()=>start('standard'),{primary:true}),btn('입문 · 화료 2점부터',()=>start('beginner')),btn('빠른 대전 · 친 1바퀴',()=>start('quick')));}
- function start(mode){if(dead||s)return;s=R.newGame({players:ctx.players,options:{mode},rng:ctx.rng});modalKind=null;modal.hidden=true;panel.replaceChildren();addLog('대전 시작 · '+N+'인');render();schedule();}
+ function start(mode){if(dead||s||guest)return;s=R.newGame({players:ctx.players,options:{mode},rng:ctx.rng});ctx.rememberRematchOptions?.({mode});if(host)net.publish(s);modalKind=null;modal.hidden=true;panel.replaceChildren();addLog('대전 시작 · '+N+'인');render();schedule();}
  function showResult(){
   if(!s?.last||resultRound===s.round)return;resultRound=s.round;clearResult();open('result');
   const last=s.last,kind=last.kind==='ron'?'론':last.kind==='tsumo'?'쯔모':'유국',yak=last.wins.some(w=>w.detail.yakuman);
@@ -315,12 +317,12 @@ export function mount(container,ctx){
   else{scene('roundEnd',{text:kind+'!',sub:last.wins.map(w=>nm(w.seat)).join(' · '),color:last.kind==='ron'?'#ffb18b':'#ffe2a0',eventId:'sj-'+s.revision+'-settle'});fxCall('shockwave',hero,{color:'#efc477',power:1.25});fxCall('burst',hero,{kind:'star',color:'#ffdc85',n:14,spread:75});fxCall('buzz',24);}
   const za={},zones=[];
   for(const w of last.wins){const row=el('section','sj-result-row'),hand=el('div','sj-result-hand'),key='winner-'+w.seat;row.append(el('div','',nm(w.seat)+' · '+w.detail.score+'점'+(w.seat===last.dealer?' + 친 2점':'')+' / 수령 '+w.received+'점'),hand,el('div','',w.detail.meldPoints.map(p=>p===1?'슌쯔 1':'커쯔 2').join(' + ')+' · '+w.detail.bonuses.map(b=>(bonusNames[b.key]??b.key)+' '+b.points).join(' + ')));panel.append(row);za[key]=hand;zones.push({id:key,tiles:w.detail.groups.flat().map((id,i)=>({...front(id),id:key+':'+i}))});}
-  const delta=last.delta.map((v,i)=>nm(i)+' '+(v>=0?'+':'')+v+' → '+s.scores[i]).join(' / ');panel.append(el('p','',delta),btn(s.round+1>=s.roundLimit?'최종 결과':'다음 국',()=>act('next',true),{primary:true}));
+  const delta=last.delta.map((v,i)=>nm(i)+' '+(v>=0?'+':'')+v+' → '+s.scores[i]).join(' / ');panel.append(el('p','',delta),guest?el('span','','방장 진행 대기'):btn(s.round+1>=s.roundLimit?'최종 결과':'다음 국',()=>act('next',true),{primary:true}));
   if(zones.length){resultKit=createTileKit(panel,{definitions,resolveArt,motion:false});resultKit.setView({revision:0,zones},{anchors:za,animate:false});for(const z of zones)decorate(za[z.id],z.tiles);}
  }
  function render(event=null){
   if(dead||!s)return;fit();
-  const v=R.viewFor(s,H),moves=v.moves,roundIndex=s.round%s.n,wind=Math.floor(s.round/s.n);
+  const v=guest?s:R.viewFor(s,H),moves=v.moves,roundIndex=s.round%s.n,wind=Math.floor(s.round/s.n);
   roundLabel.textContent=(s.mode==='quick'?'빠른':s.mode==='beginner'?'입문':'정식')+' · '+(names[wind]??'동')+' '+(roundIndex+1)+'국 / '+s.roundLimit;
   stockLabel.textContent='남은 패 '+v.stockCount;
   const zones=[{id:'stock',tiles:Array.from({length:Math.min(12,v.stockCount)},(_,i)=>back('stock-'+s.round+'-'+i,'flat'))},{id:'dora',tiles:[front(v.dora)]}];
@@ -332,21 +334,21 @@ export function mount(container,ctx){
    if(i!==H)zones.push({id:'hand-'+i,tiles:Array.from({length:v.handCounts[i]},(_,k)=>back('masked-'+s.round+'-'+i+'-'+k))});
   }
   let hand=v.hands[H].filter(id=>id!==v.drawn).sort((a,b)=>R.typeOf(a)-R.typeOf(b)||a-b);if(v.drawn!==null&&v.hands[H].includes(v.drawn))hand.push(v.drawn);
-  zones.push({id:'own',tiles:hand.map(id=>front(id,{pose:'standing',selectable:!modalKind&&moves.includes('discard:'+id),selected:id===selected}))});
+  zones.push({id:'own',tiles:hand.map(id=>front(id,{pose:'standing',selectable:!modalKind&&canAct()&&moves.includes('discard:'+id),selected:id===selected}))});
   const zoomChanges=fitRivers();
   root.dataset.motion=String(fxPrefs.motion);kit.setMotion(fxPrefs.motion);kit.setView({revision:v.revision,zones},{anchors,event,animate:!!event});for(const z of zones)decorate(anchors[z.id],z.tiles);
   if(event?.kind==='shuffle'){stopFlight();stopZoom();}else{zoomRivers(zoomChanges,event);flyTile(event);}
   controls.replaceChildren();
   if(v.over){status.textContent='대전 종료';controls.append(btn('최종 결과',finish,{primary:true}));return;}
   if(v.phase==='result'){status.textContent='국 정산';showResult();return;}
-  if(v.turn!==H){status.textContent=nm(v.turn)+(v.phase==='ron'?' · 론 확인 중':' · 차례');controls.append(btn('상대 차례',()=>{},{disabled:true}));return;}
+  if(!canAct()){status.textContent=lost?'연결 끊김':waiting?'행동 확인 중':nm(v.turn)+(v.phase==='ron'?' · 론 확인 중':' · 차례');controls.append(btn('상대 차례',()=>{},{disabled:true}));return;}
   if(v.phase==='draw'){status.textContent='내 차례 · 패를 뽑으세요';controls.append(btn('패 뽑기',()=>act('draw'),{primary:true}));}
   else if(v.phase==='discard'){status.textContent=selected===null?'버릴 패를 선택하세요':R.tileLabel(selected)+' · 버리기 확인';if(moves.includes('tsumo'))controls.append(btn('쯔모!',()=>act('tsumo'),{primary:true}));controls.append(btn('선택 패 버리기',()=>act('discard:'+selected),{primary:!moves.includes('tsumo'),disabled:selected===null}));}
   else if(v.phase==='ron'){status.textContent=nm(v.pending.from)+'의 '+R.tileLabel(v.pending.tile)+' · 론 확인';if(moves.includes('ron')){controls.append(btn('론!',()=>act('ron'),{primary:true}),btn('패스',()=>act('pass')));}else{status.textContent='화료 불가 · 자동 확인';controls.append(btn('자동 확인',()=>{},{disabled:true}));}}
  }
  const dragStyle=el('style');dragStyle.textContent='.g-suzume-jong .sj-ownhand .ba-tile-v1:not(:disabled){touch-action:none;cursor:grab}.g-suzume-jong .sj-river-tiles.sj-drag-target{outline:3px solid #e9c978;outline-offset:-2px;border-radius:5px}';root.append(dragStyle);
- const dragAllowed=()=>!!s&&!dead&&!done&&!modalKind&&!s.over&&s.turn===H&&s.phase==='discard';
- const dragTargets=t=>dragAllowed()&&R.legalMoves(s).includes('discard:'+t.id)?[{seat:H}]:[];
+ const dragAllowed=()=>!!s&&!dead&&!done&&!modalKind&&!s.over&&canAct()&&s.phase==='discard';
+ const dragTargets=t=>dragAllowed()&&legal().includes('discard:'+t.id)?[{seat:H}]:[];
  const dragMaster=BoardDrag.mount(root,{
   selector:'.sj-ownhand .ba-tile-v1[data-sj-id]',keyboard:false,enabled:dragAllowed,revision:()=>s?.revision,anchor:'center',touchLift:25,
   source:n=>{const id=Number(n.dataset.sjId.split(':').at(-1));return dragTargets({id}).length?{id,label:R.tileLabel(id)}:null},
@@ -354,16 +356,18 @@ export function mount(container,ctx){
   target:p=>{const n=BoardDrag.hitDOM(rivers,p,'[data-sj-seat]');return n?{seat:+n.dataset.sjSeat}:null},
   targets:dragTargets,key:a=>String(a.seat),validate:(t,a)=>a.seat===H&&dragTargets(t).length>0,
   preview:(t,a,v)=>{anchors['river-'+H].classList.toggle('sj-drag-target',!!a&&v.ok&&a.seat===H)},
-  commit:(t,a)=>{if(a.seat!==H||!dragTargets(t).length)return false;const before=s.revision;act('discard:'+t.id);return s.revision!==before}
+  commit:(t,a)=>{if(a.seat!==H||!dragTargets(t).length)return false;const before=s.revision;act('discard:'+t.id);return guest?waiting:s.revision!==before}
  });
- function finish(){if(done||dead||!s?.over)return;done=true;const result=R.result(s),won=result.ranking.find(p=>p.seat===H)?.rank===1;scene(won?'win':'lose',{el:root,text:'대전 종료',eventId:'sj-finish'});Promise.resolve(ctx.finish(result)).catch(()=>{});}
- function schedule(){if(timer!==null){win.clearTimeout(timer);timer=null;}if(dead||done||!s||s.over||modalKind||s.phase==='result')return;const moves=R.legalMoves(s),seat=s.turn,rev=s.revision;const forced=s.phase==='ron'&&moves.length===1&&moves[0]==='pass';if(seat===H&&!forced)return;
+ function finish(){if(done||dead||!s?.over)return;const result=guest?net.result:R.result(s);if(!result)return;done=true;const won=result.ranking.find(p=>p.seat===H)?.rank===1;scene(won?'win':'lose',{el:root,text:'대전 종료',eventId:'sj-finish'});Promise.resolve(ctx.finish(result)).catch(()=>{});}
+ function schedule(){if(timer!==null){win.clearTimeout(timer);timer=null;}if(guest||dead||done||!s||s.over||(!host&&modalKind)||s.phase==='result')return;const moves=R.legalMoves(s),seat=s.turn,rev=s.revision;const forced=s.phase==='ron'&&moves.length===1&&moves[0]==='pass';if(remote(seat)&&!forced||seat===H&&!forced)return;
   const ms=forced?45:s.phase==='draw'?220:s.phase==='discard'?380:160;
-  timer=win.setTimeout(()=>{timer=null;if(dead||done||modalKind||!s||s.revision!==rev||s.turn!==seat)return;const move=forced?'pass':botChoose(s,ctx.players[seat]?.traits,ctx.rng).move;act(move,true);},Math.max(5,ctx.delay?.(ms)??ms,!forced&&motionOK()?flightUntil-win.performance.now()+30:0));
+  timer=win.setTimeout(()=>{timer=null;if(dead||done||(!host&&modalKind)||!s||s.revision!==rev||s.turn!==seat||remote(seat)&&!forced)return;const move=forced?'pass':botChoose(s,ctx.players[seat]?.traits,ctx.rng).move;act(move,true);},Math.max(5,ctx.delay?.(ms)??ms,!forced&&motionOK()?flightUntil-win.performance.now()+30:0));
  }
- function act(move,automatic=false){
-  if(dead||done||!s||s.over||(!automatic&&s.turn!==H)||!R.legalMoves(s).includes(move))return;
-  if(modalKind&&!(modalKind==='result'&&move==='next'))return;
+ function act(move,automatic=false,fromRemote=false){
+  if(guest){if(dead||done||!canAct()||!legal().includes(move)||move==='next')return false;waiting=net.move({action:move});render();return waiting}
+  if(dead||done||!s||s.over||(!automatic&&!fromRemote&&s.turn!==H)||!R.legalMoves(s).includes(move))return false;
+  if(host&&remote(s.turn)&&!fromRemote&&move!=='next'&&!(automatic&&s.phase==='ron'&&R.legalMoves(s).length===1&&move==='pass'))return false;
+  if(modalKind&&!(modalKind==='result'&&move==='next')&&!host)return false;
   if(timer!==null){win.clearTimeout(timer);timer=null;}
   const seat=s.turn;const source=tileSource(move,seat);selected=null;
   if(move==='draw'||move.startsWith('discard:')||move==='next'||move==='tsumo'||move==='ron')stopFlight(true);
@@ -379,9 +383,12 @@ export function mount(container,ctx){
    if(r.kind==='draw')speak(r.dealer,'draw-end',eid);
    stopFlight(true);
   }
-  render(event);if(s.over){finish();return;}schedule();
+  render(event);if(host)net.publish(s);if(s.over){finish();return true;}schedule();return true;
  }
- win.addEventListener('resize',resize);win.visualViewport?.addEventListener('resize',resize);fit();showSetup();
- return {destroy(){if(dead)return;dead=true;dragMaster.destroy();if(timer!==null)win.clearTimeout(timer);timer=null;stopFlight();stopZoom();doc.removeEventListener('visibilitychange',visibility);display?.dispose();clearResult();kit.destroy();fx?.dispose?.();win.removeEventListener('resize',resize);win.visualViewport?.removeEventListener('resize',resize);root.remove();}};
+ win.addEventListener('resize',resize);win.visualViewport?.addEventListener('resize',resize);fit();
+ if(host){offs.push(net.onMove((seat,m)=>remote(seat)&&s&&s.turn===seat&&typeof m?.action==='string'&&m.action!=='next'&&act(m.action,false,true)===true),net.on('lost',()=>{if(!dead&&s){render();schedule()}}),net.on('restored',()=>{if(!dead&&s){render();schedule()}}));}
+ if(guest){modal.hidden=true;offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;lastRev=rev;waiting=false;lost=!!net.lost;selected=null;dragMaster.cancel();if(v.phase!=='result'&&modalKind==='result'){clearResult();modalKind=null;modal.hidden=true;panel.replaceChildren();}s=v;render()}),net.on('reject',()=>{waiting=false;render()}),net.on('lost',()=>{lost=true;waiting=false;dragMaster.cancel();render()}),net.on('end',()=>finish()),net.on('takeover',()=>render()),net.on('restored',()=>render()));render();}
+ else showSetup();
+ return {destroy(){if(dead)return;dead=true;offs.forEach(off=>off());dragMaster.destroy();if(timer!==null)win.clearTimeout(timer);timer=null;stopFlight();stopZoom();doc.removeEventListener('visibilitychange',visibility);display?.dispose();clearResult();kit.destroy();fx?.dispose?.();win.removeEventListener('resize',resize);win.visualViewport?.removeEventListener('resize',resize);root.remove();}};
 }
-export default {meta,newGame:R.newGame,currentSeat:R.currentSeat,isOver:R.isOver,legalMoves:R.legalMoves,applyMove:R.applyMove,botChoose,result:R.result,mount};
+export default {meta,newGame:R.newGame,currentSeat:R.currentSeat,isOver:R.isOver,legalMoves:R.legalMoves,applyMove:R.applyMove,botChoose,result:R.result,viewFor:R.viewFor,mount};
