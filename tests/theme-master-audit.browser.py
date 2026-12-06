@@ -51,7 +51,7 @@ try:
         print('V4_MUTATION_AUDIT '+json.dumps(perf),flush=True);page.close()
         # Pair normal V4 and explicit previous-engine entry, identical viewport.
         # Real random game deals may differ; do not interpret geometry deltas as causality.
-        starts={'azul':'.az-setup [data-mode=classic]','labyrinth':'button[data-start=quick]','las-vegas':'.lv-setup > button','suzume-jong':'.sj-panel > button.sj-primary','draftosaurus':'.d-setup > button','cascadia':'.ca-setup-grid > button','cant-stop':'.cs-setup > button.cs-primary','flip7':'.g-flip7 [data-mode=base]'}
+        starts={'azul':'.az-setup [data-mode=classic]','labyrinth':'button[data-start=quick]','las-vegas':'.lv-setup > button','suzume-jong':'.sj-panel > button.sj-primary','draftosaurus':'.d-setup > button','cascadia':'.ca-setup-grid > button','cant-stop':'.cs-setup > button.cs-primary','flip7':'.g-flip7 [data-mode=base]','maquis':'button[data-do="start"]'}
         for gid in ids:
             pair={}
             for version,query in [('legacy','&themeV4=off'),('v4','')]:
@@ -61,22 +61,27 @@ try:
                     page.goto(base+query);page.wait_for_selector('.gcard[data-id="'+gid+'"]')
                     page.click('.gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart')
                     start=time.perf_counter();page.click('#btnStart')
-                    page.wait_for_selector('[data-ba-theme-master="4"]' if version=='v4' else 'body.playing',timeout=15000)
+                    page.wait_for_selector('[data-ba-theme-master="4"]' if version=='v4' else 'body.playing',state='attached',timeout=15000)
                     if gid in starts:
                         page.locator(starts[gid]).first.click(timeout=10000)
                     if version=='v4' and gid!='flip7':
-                        expect(page.locator('[data-te-role]').first).to_be_attached(timeout=15000)
+                        expect(page.locator('[data-te-role]:visible').first).to_be_visible(timeout=15000)
+                    mapped=page.evaluate("""async id=>(await import('/src/theme-master-roles.js')).masterRoleMap(id).selector""",gid)
+                    # Same semantic control selector on both engines; avoid counting newly mapped buttons only on V4.
+                    if version=='legacy':
+                        expect(page.locator((mapped+',' if mapped else '')+'[data-ui-role]:visible,[data-v3-role]:visible').first).to_be_visible(timeout=15000)
+                    entry_ms=round((time.perf_counter()-start)*1000)
                     page.wait_for_timeout(220)
-                    stats=page.evaluate("""()=>{
+                    stats=page.evaluate("""mapped=>{
                       const root=document.querySelector('[data-ba-theme-master="4"],[data-ba-theme-v2],.game-root')||document.querySelector('body.playing')||document.body;
                       const deep=(node,sel)=>[...node.querySelectorAll(sel),...[...node.querySelectorAll('*')].filter(e=>e.shadowRoot).flatMap(e=>deep(e.shadowRoot,sel))];
                       const rs=deep(root,'[data-te-role],[data-v3-role]'),visible=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
-                      const controls=deep(root,'button[data-te-role^="button-"],button[data-ui-role^="button-"]').filter(visible);
+                      const controls=deep(root,'button[data-te-role^="button-"],button[data-ui-role^="button-"]'+(mapped?','+mapped:'')).filter(visible);
                       const box=e=>{const r=e.getBoundingClientRect();return {w:Math.round(r.width),h:Math.round(r.height)}};
                       const stat=deep(root,'[data-number-role=score-total],[data-v3-number-role=score-total]');
                       return {roles:rs.length,images:rs.filter(e=>e.dataset.tePaint==='image').length,controls:controls.length,small:controls.filter(e=>e.getBoundingClientRect().height<36||e.getBoundingClientRect().width<36).length,atlasScores:stat.filter(e=>e.dataset.numberMode==='atlas').length,viewport:[innerWidth,innerHeight],document:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],root:box(root),background:getComputedStyle(root).backgroundImage!=='none'};
-                    }""")
-                    stats['entryMs']=round((time.perf_counter()-start)*1000-220);stats['errors']=errors[:3]
+                    }""",mapped)
+                    stats['entryMs']=entry_ms;stats['errors']=errors[:3]
                     assert not errors,(gid,version,errors)
                     assert stats['atlasScores']==0,(gid,version,stats)
                     if version=='v4':assert stats['roles']>0 or gid=='flip7',(gid,stats)
