@@ -110,6 +110,19 @@ const styleText=`
 body.immersive .g-drafto .d-players{padding-right:40px}
 @media (orientation:landscape) and (max-height:650px){.g-drafto{grid-template-columns:minmax(0,1fr) minmax(270px,36%);grid-template-rows:auto auto auto minmax(0,1fr)}.g-drafto .d-players{grid-column:1/3;grid-row:1}.g-drafto .d-board{grid-column:1;grid-row:2/5}.g-drafto .d-info{grid-column:2;grid-row:2}.g-drafto .d-hand{grid-column:2;grid-row:3;grid-template-columns:repeat(4,minmax(0,1fr))}.g-drafto .d-actions{grid-column:2;grid-row:4;align-self:start}}
 @media(min-width:900px){.g-drafto .d-player{height:64px;grid-template-columns:38px minmax(0,1fr)}.g-drafto .d-av{width:38px;height:38px}.g-drafto .d-name{font-size:13px}.g-drafto .d-score{font-size:20px}}
+/* Portrait controls: reserve board height; keep existing camera, token and hit geometry. */
+@media (orientation:portrait) and (max-width:700px){
+.g-drafto .d-info{min-width:0;gap:4px}
+.g-drafto .d-status{min-width:0;overflow-wrap:anywhere;font-size:11px;line-height:1.25}
+.g-drafto .d-zoom{flex:none;gap:2px}
+.g-drafto .d-zoom button{min-height:44px;width:34px;flex:none}
+.g-drafto .d-die{width:52px}
+.g-drafto .d-actions{min-width:0;gap:3px}
+.g-drafto .d-actions select{font-size:12px;min-height:44px;padding:3px;max-width:100%}
+.g-drafto .d-actions button{min-height:44px;min-width:44px;padding-inline:7px}
+.g-drafto .d-map-nav{flex-wrap:wrap}
+.g-drafto .d-player:last-child .d-speech{left:auto;right:0}
+}
 `;
 export function mount(container,ctx){
  const root=document.createElement('section');root.className='g-drafto';container.append(root);const style=document.createElement('style');style.textContent=styleText;root.append(style);
@@ -224,8 +237,8 @@ export function mount(container,ctx){
   function available(){return !target||!selected?[]:view.choices.filter(a=>a.id===selected&&a.area===target.area&&(a.slot??null)===(target.slot??null))}
   function label(a){const parts=[];if(a.discard)parts.push('폐기 '+nameOf(a.discard));if(a.hatch)parts.push('부화 → '+(core.pens(s).find(x=>x[0]===a.hatch.area)?.[1]||'강')+(a.hatch.slot!=null?' '+(a.hatch.slot+1):''));if(a.moves?.length)parts.push('수장룡 '+a.moves.map(m=>m.id.split(':')[1]+'→'+core.marineScore(s.mode.marinaSide,m.to)+'점').join(', '));else if(s.mode.marina)parts.push('수로 이동 없음');return parts.join(' · ')||'선택한 구역에 배치'}
   function selection(){token.setSelection(selected?[selected]:[]);for(const [k,a] of areas){a.dataset.legal=String(!!selected&&view.choices.some(x=>x.id===selected&&x.area===k));a.dataset.chosen=String(target?.area===k);const o=outlines.get(k);if(o){o.dataset.legal=a.dataset.legal;o.dataset.chosen=a.dataset.chosen}}for(const z of world.querySelectorAll('[data-slot]')){z.dataset.legal=String(!!selected&&view.choices.some(a=>a.id===selected&&a.area===z.dataset.drop&&a.slot===Number(z.dataset.slot)));z.dataset.chosen=String(target?.area===z.dataset.drop&&target?.slot===Number(z.dataset.slot))}
-   const opts=available();variants.replaceChildren();let placeholder=el('option','',variants,opts.length>1?'세부 행동 선택':opts.length?'배치 준비 완료':'공룡과 우리 선택');placeholder.value='';placeholder.disabled=true;
-   opts.forEach((a,i)=>{let o=el('option','',variants,label(a));o.value=String(i)});if(opts.length===1)choice=0;variants.value=choice==null?'':String(choice);variants.disabled=opts.length<=1;confirm.disabled=!interactive()||choice==null||!opts[choice];reset.disabled=!selected&&!target;updateMapHighlights();
+   const opts=available();variants.replaceChildren();let placeholder=el('option','',variants,opts.length>1?'세부 행동 선택':opts.length?'배치 준비 완료':selected?'배치할 우리 선택':'공룡 먼저 선택');placeholder.value='';placeholder.disabled=true;
+   opts.forEach((a,i)=>{let o=el('option','',variants,label(a));o.value=String(i)});variants.title=opts.length===1?label(opts[0]):opts.length>1?'배치 세부 행동을 선택하세요':selected?'빛나는 우리를 선택하세요':'공룡을 선택하세요';if(opts.length===1)choice=0;variants.value=choice==null?'':String(choice);variants.disabled=opts.length<=1;confirm.disabled=!interactive()||choice==null||!opts[choice];reset.disabled=!selected&&!target;updateMapHighlights();
   }
   const dragStyle=el('style','',root);dragStyle.textContent='.g-drafto .d-drag-hover{outline:3px solid #f9e6a3!important;outline-offset:-3px}.g-drafto .d-hand .ba-drag-source{opacity:.4}';
   drag=BoardDrag.mount(hand,{selector:'[data-token-id]',enabled:interactive,revision:()=>[s.turn,s.phase,shown,panMode,!!s.pending[me]].join(':'),anchor:'center',touchLift:24,presentation:()=>({scale:1.08,tilt:0}),source:n=>({id:n.dataset.tokenId,label:n.getAttribute('aria-label')}),tap:t=>selectPiece(t.id),begin:t=>{selectPiece(t.id);return selected===t.id},target:p=>{const node=document.elementFromPoint(p.x,p.y)?.closest('[data-drop]');if(!node||!board.contains(node))return null;return {area:node.dataset.drop,slot:node.dataset.slot===undefined?null:Number(node.dataset.slot)}},targets:t=>[...new Map(view.choices.filter(x=>x.id===t.id).map(x=>[x.area+':'+(x.slot??''),{area:x.area,slot:x.slot??null}])).values()],key:a=>a.area+':'+(a.slot??''),validate:(t,a)=>interactive()&&selected===t.id&&!!a&&view.choices.some(x=>x.id===t.id&&x.area===a.area&&(x.slot??null)===(a.slot??null)),preview:(t,a,v)=>{for(const n of board.querySelectorAll('[data-drop]')){const slot=n.dataset.slot===undefined?null:Number(n.dataset.slot);n.classList.toggle('d-drag-hover',!!a&&n.dataset.drop===a.area&&slot===a.slot&&v.ok);}},commit:(t,a)=>selected===t.id&&stageTarget(a.area,a.slot),end:(t,res)=>{if(!res.ok&&selected===t.id&&interactive()){target=null;choice=null;selection()}}});
