@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {planDiceV4,DiceWorldV4} from '../core/dice-v4-lab.js';
+import {planDiceV4,DiceWorldV4,packDiceV4Plan} from '../core/dice-v4-lab.js';
 import {topFace,rotate} from '../core/dice.js';
 let count=0;
 for(let seed=0;seed<120;seed++){
@@ -46,3 +46,22 @@ for(const n of [7,8,9,10,11,12])for(let seed=0;seed<40;seed++){
 }
 assert.throws(()=>planDiceV4(Array.from({length:13},(_,id)=>({id,result:1})),{largeBatch:true}));
 console.log('V4 single-tray 7–12 dice: 240 plans passed');
+
+ // Packed worker transfer must preserve every position, quaternion, and impact exactly.
+for(const n of [2,4,5,6,8,12]){
+ const specs=Array.from({length:n},(_,id)=>({id,result:id%6+1}));
+ const config={seed:93+n,width:n<=2?6:n<=6?8.2:10.8,height:n<=2?4:n<=6?4.6:5.8,largeBatch:n>6};
+ const raw=planDiceV4(specs,config), packed=packDiceV4Plan(raw);
+ assert.equal(packed.packedFrames.byteLength,raw.frames.length*n*7*8);
+ assert.equal(packed.frames,undefined);
+ const clone=structuredClone(packed,{transfer:[packed.packedFrames.buffer]});
+ assert.equal(packed.packedFrames.byteLength,0);
+ const impactsA=[],impactsB=[];
+ const a=new DiceWorldV4(specs,{...config,preparedPlan:raw,onImpact:e=>impactsA.push(e)});
+ const b=new DiceWorldV4(specs,{...config,preparedPlan:clone,onImpact:e=>impactsB.push(e)});
+ for(let k=0;k<raw.frames.length;k++){a.sample(k);b.sample(k);assert.deepEqual(a.dice.map(d=>[d.p,d.q]),b.dice.map(d=>[d.p,d.q]))}
+ for(let k=0;!a.done;k++){a.advance(.013+(k%4)*.008);b.advance(.013+(k%4)*.008)}
+ assert(b.done);assert.deepEqual(a.result(),b.result());assert.deepEqual(impactsA,impactsB);
+ for(const d of b.dice)assert.equal(topFace(d),d.target);
+}
+console.log('Packed transfer exact parity: 2,4,5,6,8,12 dice');

@@ -26,7 +26,7 @@ function pipTile(label,ink){const key=label+':'+ink;let tile=pipCache.get(key);i
 let softShadow;
 function shadowTile(){if(softShadow)return softShadow;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'#000');gr.addColorStop(1,'#0000');g.fillStyle=gr;g.fillRect(0,0,64,64);softShadow=c;return c}
 function simpleMesh(shape){let m=simpleCache.get(shape);if(!m){m=shape.faces.map((f,i)=>({v:f.ids.map(j=>shape.vertices[j]),n:f.n,label:i}));simpleCache.set(shape,m)}return m}
-const dims=n=>n<=2?{width:6,height:4}:n<=6?{width:8.2,height:4.6}:{};
+const dims=n=>n<=2?{width:6,height:4}:n<=6?{width:8.2,height:4.6}:{width:10.8,height:5.8};
 let texture;function feltTexture(g){if(!texture){texture=document.createElement('canvas');texture.width=texture.height=64;const c=texture.getContext('2d'),im=c.createImageData(64,64);let seed=123;for(let i=0;i<im.data.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;let a=seed>>>24;im.data[i]=im.data[i+1]=im.data[i+2]=a>127?255:0;im.data[i+3]=Math.abs(a-127)*.20}c.putImageData(im,0,0)}return g.createPattern(texture,'repeat')}
 function mesh(shape,bevel){let cache=meshCache.get(shape);if(!cache)meshCache.set(shape,cache=new Map());if(cache.has(bevel))return cache.get(bevel);let fs=[],edges=new Map(),corners=new Map();shape.faces.forEach((f,i)=>{let vv=f.ids.map(j=>shape.vertices[j]),c=avg(vv),p=vv.map(v=>add(mul(v,1-bevel),mul(c,bevel)));fs.push({v:p,n:f.n,label:i});f.ids.forEach((j,k)=>{const l=f.ids[(k+1)%f.ids.length],key=[j,l].sort((a,b)=>a-b).join(':');if(!edges.has(key))edges.set(key,[]);edges.get(key).push({j,l,a:p[k],b:p[(k+1)%p.length]});if(!corners.has(j))corners.set(j,[]);corners.get(j).push(p[k])})});for(const es of edges.values()){if(es.length!==2)continue;const [a,b]=es;let v=[a.a,a.b,b.j===a.l?b.a:b.b,b.j===a.j?b.a:b.b];fs.push({v,n:unit(avg(v)),label:null})}for(const [j,v] of corners){let n=unit(shape.vertices[j]),u=unit(cross(n,Math.abs(n[0])<.8?[1,0,0]:[0,1,0])),w=cross(n,u),c=avg(v);v.sort((a,b)=>Math.atan2(dot(sub(a,c),w),dot(sub(a,c),u))-Math.atan2(dot(sub(b,c),w),dot(sub(b,c),u)));fs.push({v,n,label:null})}cache.set(bevel,fs);return fs}
 class DiceAudio{
@@ -36,7 +36,7 @@ class DiceAudio{
  dispose(){this.ctx?.close().catch(()=>{});this.ctx=null}
 }
 class DiceCanvas{
- constructor(canvas,{surface='felt',quality='auto',fps=60,maxDpr=Infinity,visualProfile='legacy',diceSpeed=1,reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false}={}){this.canvas=canvas;this.ctx=canvas.getContext('2d');if(!this.ctx)throw Error('Canvas unavailable');this.surface=surface;this.quality=quality;this.visualProfile=visualProfile;this.diceSpeed=normalizeDiceSpeed(diceSpeed);this.fps=Math.max(15,Math.min(60,Number(fps)||60));this.maxDpr=Math.max(1,Math.min(3,Number(maxDpr)||3));this.metrics={frames:0,drawMs:0,maxDrawMs:0,cacheHits:0,cacheMisses:0};this.bg=document.createElement('canvas');this.front=visualProfile==='v4'?document.createElement('canvas'):null;this.bgKey='';this.reducedMotion=reducedMotion;this.active=null;this.frame=0;this.world=null;this.disposed=false;this.selected=new Set();this.hits=[];this.observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!this.active)this.draw()}):null;this.observer?.observe(canvas);this.worker=null;this.planRequest=null;this.planSerial=0;if(visualProfile==='v4')this.openWorker()}
+ constructor(canvas,{surface='felt',quality='auto',fps=60,maxDpr=Infinity,visualProfile='legacy',diceSpeed=1,reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false}={}){this.canvas=canvas;this.ctx=canvas.getContext('2d');if(!this.ctx)throw Error('Canvas unavailable');this.surface=surface;canvas.dataset.diceSurface=surface;this.quality=quality;this.visualProfile=visualProfile;this.diceSpeed=normalizeDiceSpeed(diceSpeed);this.fps=Math.max(15,Math.min(60,Number(fps)||60));this.maxDpr=Math.max(1,Math.min(3,Number(maxDpr)||3));this.metrics={frames:0,drawMs:0,maxDrawMs:0,cacheHits:0,cacheMisses:0};this.bg=document.createElement('canvas');this.front=visualProfile==='v4'?document.createElement('canvas'):null;this.bgKey='';this.reducedMotion=reducedMotion;this.active=null;this.frame=0;this.world=null;this.disposed=false;this.selected=new Set();this.hits=[];this.observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!this.active)this.draw()}):null;this.observer?.observe(canvas);this.worker=null;this.planRequest=null;this.planSerial=0;if(visualProfile==='v4')this.openWorker()}
  openWorker(){
   if(this.worker||typeof Worker==='undefined'||this.disposed)return;
   try{const worker=new Worker(new URL('../core/dice-v4-worker.js',import.meta.url),{type:'module'});this.worker=worker;
@@ -47,14 +47,14 @@ class DiceCanvas{
  closeWorker(error=Error('Dice worker closed')){const p=this.planRequest;this.planRequest=null;if(p){clearTimeout(p.timer);p.reject(error)}this.worker?.terminate();this.worker=null}
  prepareV4(specs,options){
   this.openWorker();if(!this.worker)return Promise.resolve(null);
-  const id=++this.planSerial,held=(options.held??[]).map(({id,target,size,labels,p,q})=>({id,target,size,labels,p,q}));
+  const id=++this.planSerial,held=(options.held??[]).map(({id,type,target,size,labels,p,q})=>({id,type,target,size,labels,p,q}));
   const {seed,width,height,duration,surface,largeBatch}=options;
   return new Promise((resolve,reject)=>{const timer=setTimeout(()=>this.closeWorker(Error('Dice worker timeout')),largeBatch?900:350);this.planRequest={id,resolve,reject,timer};try{this.worker.postMessage({id,specs,options:{seed,width,height,duration,surface,held,largeBatch}})}catch(e){this.closeWorker(e)}});
  }
  setQuality(quality){if(!['auto','high','low'].includes(quality))throw Error('Unknown quality');this.quality=quality;this.draw()}
  resetMetrics(){this.metrics={frames:0,drawMs:0,maxDrawMs:0,cacheHits:0,cacheMisses:0}}
  setFeltImage(image){this.feltImage=image;this.bgKey='';if(!this.active)this.draw()}
- setSurface(surface){if(!trays[surface])throw Error('Unknown tray');this.surface=surface;this.draw()}
+ setSurface(surface){if(!trays[surface])throw Error('Unknown tray');this.surface=surface;this.canvas.dataset.diceSurface=surface;this.draw()}
  draw(){if(this.disposed)return;const started=performance.now(),c=this.canvas,main=this.ctx,r=c.getBoundingClientRect(),moving=!!this.active&&!this.world?.done,stable=this.visualProfile==='v4',mobile=globalThis.matchMedia?.('(pointer: coarse)')?.matches||globalThis.innerWidth<700,low=this.quality==='low'||(this.quality==='auto'&&((moving&&!stable)||(this.world?.dice.length??0)>10)),dpr=Math.min(this.maxDpr,low||mobile?1:2,globalThis.devicePixelRatio||1),w=Math.max(1,r.width),h=Math.max(1,r.height);if(c.width!==Math.round(w*dpr))c.width=Math.round(w*dpr);if(c.height!==Math.round(h*dpr))c.height=Math.round(h*dpr);main.setTransform(dpr,0,0,dpr,0,0);main.clearRect(0,0,w,h);let g=main;const ww=this.world?.width??(stable?8.2:10.8),hh=this.world?.height??(stable?4.6:5.8),projection=stable?v4Projection(w,h,ww,hh):{scale:Math.min((w-34)/ww,(h-32)/(hh*.893+2.1)),vertical:.893,tilt:.45,origin:h*.55},s=projection.scale,view=stable?v4Camera:camera,half=stable?v4HalfLight:halfLight;if(s<=0)return;const project=p=>[w/2+p[0]*s,projection.origin-(p[1]*projection.vertical+p[2]*projection.tilt)*s];const path=pts=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath()};const t=trays[this.surface]??trays.felt;
  const floorBounds=[w/2-ww*s/2,projection.origin-hh*projection.vertical*s/2,ww*s,hh*projection.vertical*s];
  const bgKey=[w,h,dpr,ww,hh,this.surface].join(':');if(this.bgKey!==bgKey){this.bgKey=bgKey;this.metrics.cacheMisses++;this.bg.width=c.width;this.bg.height=c.height;g=this.bg.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
@@ -77,42 +77,63 @@ class DiceCanvas{
  }
  hit(x,y){let r=this.canvas.getBoundingClientRect();return this.hits.map(h=>({...h,d:Math.hypot(x-r.left-h.p[0],y-r.top-h.p[1])})).filter(h=>h.d<=h.radius).sort((a,b)=>a.d-b.d)[0]?.id}
  select(ids){this.selected=new Set(ids);this.draw()}
- show(specs,{held=[]}={}){if(this.disposed)throw Error('Disposed');this.cancel();const w=new DiceWorld(specs,{...dims(specs.length),held});w.dice.forEach((d,i)=>{if(d.held)return;const a=makeStatic(specs[i],(i%5-2)*.12);a.p[0]=d.p[0];a.p[1]=d.p[1];w.dice[i]=a});w.done=true;this.world=w;this.draw();return w.result()}
+ show(specs,{held=[]}={}){if(this.disposed)throw Error('Disposed');this.canvas.dataset.diceMaterial=[...new Set(specs.map(s=>s.material??'resin'))].join(',');this.cancel();const w=new DiceWorld(specs,{...dims(specs.length),held});w.dice.forEach((d,i)=>{if(d.held)return;const a=makeStatic(specs[i],(i%5-2)*.12);a.p[0]=d.p[0];a.p[1]=d.p[1];w.dice[i]=a});w.done=true;this.world=w;this.draw();return w.result()}
  roll(specs,options={}){
   if(this.disposed)return Promise.reject(Error('Disposed'));
   if(this.active)return Promise.reject(Error('Roll active'));
+  this.canvas.dataset.diceMaterial=[...new Set(specs.map(s=>s.material??'resin'))].join(',');
   // Values are already authoritative. Reduced motion need not run physics.
-  if(this.reducedMotion||options.instant){try{return Promise.resolve({status:'settled',results:this.show(specs,{held:options.held??[]})})}catch(error){return Promise.reject(error)}}
-  const v4=options.engine==='v4'&&specs.length<=(options.largeBatch===true?12:6)&&specs.every(s=>(s.type??'d6')==='d6');
+  if(this.reducedMotion||options.instant||globalThis.document?.hidden){try{return Promise.resolve({status:'settled',results:this.show(specs,{held:options.held??[]})})}catch(error){return Promise.reject(error)}}
+  const v4=options.engine==='v4'&&specs.length<=(options.largeBatch===true?12:6)&&(specs.every(s=>(s.type??'d6')==='d6')||(specs.length<=2&&specs.every(s=>['d6','d8'].includes(s.type??'d6'))));
   const speed=this.diceSpeed;this.canvas.dataset.diceSpeed=String(speed);
   const previous=this.world,config={...dims(specs.length),surface:this.surface,...options};
   return new Promise((resolve,reject)=>{
-   const job={resolve,previous};this.active=job;
-   const fail=error=>{if(this.active===job)this.active=null;this.frame=0;reject(error)};
+   const doc=globalThis.document;
+   let watchdog=null;
+   const cleanup=()=>{clearTimeout(watchdog);doc?.removeEventListener?.('visibilitychange',onVisibility);if(this.frame)cancelAnimationFrame(this.frame);this.frame=0};
+   const job={resolve,previous,cleanup};this.active=job;
+   const release=()=>{if(this.active!==job)return false;cleanup();this.active=null;return true};
+   const fail=error=>{if(release())reject(error)};
+   // Never retry an expensive V4 plan on the UI thread after a worker failure.
+   // The game has already committed the values; presentation alone may be skipped.
+   const settleStatic=reason=>{
+    if(!release())return;
+    if(this.planRequest)this.closeWorker(Error('Dice roll settled: '+reason));
+    this.canvas.dataset.dicePlanner='static-fallback';
+    this.canvas.dataset.diceFallback=reason;
+    try{resolve({status:'settled',results:this.show(specs,{held:options.held??[]})})}catch(error){reject(error)}
+   };
+   const onVisibility=()=>{if(doc.hidden)settleStatic('hidden')};
+   doc?.addEventListener?.('visibilitychange',onVisibility);
+   // Independent of requestAnimationFrame, including a stall before the first frame.
+   const duration=Number.isFinite(config.duration)?Math.max(1,Math.min(5,config.duration)):(v4?1.55:2.1);
+   watchdog=setTimeout(()=>settleStatic('watchdog'),(duration/speed+.75)*1000+(v4?(config.largeBatch?900:350):0));
+   delete this.canvas.dataset.diceFallback;delete this.canvas.dataset.dicePlanBytes;
    const begin=preparedPlan=>{
     if(this.active!==job||this.disposed)return;
+    if(v4&&!preparedPlan){settleStatic('worker-unavailable');return}
     let w;try{w=new (v4?DiceWorldV4:DiceWorld)(specs,{...config,preparedPlan})}catch(e){fail(e);return}
-    this.world=w;if(v4)this.canvas.dataset.dicePlanner=preparedPlan?'worker':'sync';
+    this.world=w;if(v4){this.canvas.dataset.dicePlanner='worker';this.canvas.dataset.dicePlanBytes=String(preparedPlan.packedFrames?.byteLength??0)}
     let prev=null,first=null;const drawGate=createFrameGate(this.fps);
     const tick=t=>{
      if(this.active!==job||this.disposed)return;
      try{
       if(first===null)first=t;
-      if(t-first>=(w.duration/speed+.5)*1000){if(v4){w.advance(w.duration);this.draw();this.active=null;this.frame=0;resolve({status:'settled',results:w.result()});return}this.active=null;this.frame=0;resolve({status:'settled',results:this.show(specs,{held:options.held??[]})});return}
+      if(t-first>=(w.duration/speed+.5)*1000){settleStatic('frame-deadline');return}
       if(prev!==null)w.advance(v4?Math.max(0,(t-prev)/1000)*speed:Math.min(Math.max(0,(t-prev)/1000),1/20)*speed);
       prev=t;if(drawGate(t)||w.done)this.draw();
-      if(w.done){this.active=null;this.frame=0;resolve({status:'settled',results:w.result()})}
+      if(w.done){const results=w.result();if(release())resolve({status:'settled',results})}
       else this.frame=requestAnimationFrame(tick);
      }catch(error){fail(error)}
     };
     try{this.frame=requestAnimationFrame(tick)}catch(error){fail(error)}
    };
-   if(v4)this.prepareV4(specs,config).then(begin,()=>begin(null));else begin(null)
+   if(v4)this.prepareV4(specs,config).then(begin,()=>settleStatic('worker-error'));else begin(null)
   })
  }
  cancel(){
   if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;
-  if(this.active){const {resolve,previous}=this.active;this.active=null;this.world=previous;if(this.planRequest){const p=this.planRequest;this.planRequest=null;clearTimeout(p.timer);p.reject(Error('Roll cancelled'))}
+  if(this.active){const {resolve,previous,cleanup}=this.active;this.active=null;cleanup?.();this.world=previous;if(this.planRequest)this.closeWorker(Error('Roll cancelled'));
    try{if(!this.disposed)this.draw()}catch{}finally{resolve({status:'cancelled',results:[]})}
   }
  }
