@@ -5,6 +5,10 @@ on:
   pull_request:
     paths:
       - 'core/theme-master.js'
+      - 'src/theme-master-bridge.js'
+      - 'src/theme-host.js'
+      - 'src/theme-adapter.js'
+      - 'tests/theme-master.browser.py'
       - 'tests/theme-master.test.mjs'
       - '.github/workflows/theme-master-v4.yml'
 permissions:
@@ -24,3 +28,19 @@ jobs:
           echo V4_MANIFEST_BEGIN
           cat precache.json
           echo V4_MANIFEST_END
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/theme-master.browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v4-classic-actual-games
+          path: /tmp/theme-master-v4

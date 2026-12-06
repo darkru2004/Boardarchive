@@ -48,3 +48,26 @@ test('static numeric text and card identities are protected even when effect is 
  assert.equal(numberArtPolicy({role:'delta',effect:true,temporary:true}),'fx-atlas-eligible');
  assert.equal(numberArtPolicy({role:'delta',effect:true}),'font');
 });
+
+import {rendererPrefs,prepareMasterTrial,MASTER_TRIAL_GAMES} from '../src/theme-master-bridge.js';
+import {resolveDesign} from '../core/theme-engine.js';
+test('V4 bridge projects the exact decisions into a single compatible paint renderer',()=>{
+ for(const gameId of MASTER_TRIAL_GAMES){
+  const c=resolve(gameId,{v4:chooseMasterTheme(defaultMasterPrefs(),{scope:gameId,value:'classic'})});
+  const p=rendererPrefs(c),d=resolveDesign(p,gameId);
+  for(const [domain,value] of Object.entries(d.components))assert.equal(value.themeId,c.components[domain].themeId);
+ }
+ assert.equal(rendererPrefs(resolve('flip7',{v4:enableMaster(defaultMasterPrefs(),false)})),null);
+});
+test('trial is explicit, reads only, honors OFF and does not affect other titles',async()=>{
+ const root={ownerDocument:{defaultView:{location:{search:'?themeV4=classic'},localStorage:{getItem:()=>null}}}};
+ const app={games:registry,storage:{get:async()=>undefined,put:async()=>{throw Error('must not write')}},uiKitPrefs:{default:'auto',games:{}}};
+ const c=await prepareMasterTrial({app,entry:{id:'skyjo'},root});
+ assert.equal(c.context.themeId,'classic');
+ assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root}),null);
+ root.ownerDocument.defaultView.localStorage.getItem=()=>JSON.stringify({version:1,mode:'off'});
+ assert.equal(await prepareMasterTrial({app,entry:{id:'skyjo'},root}),null);
+ root.ownerDocument.defaultView.localStorage.getItem=()=>null;
+ root.ownerDocument.defaultView.location.search='';
+ assert.equal(await prepareMasterTrial({app,entry:{id:'skyjo'},root}),null);
+});

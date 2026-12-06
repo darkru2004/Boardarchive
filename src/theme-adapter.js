@@ -78,7 +78,7 @@ export function createThemeNumberAdapter(design,app,{factory=createNumberKit,doc
 
 // Root must be an explicit experiment scope without the legacy UI renderer attached.
 // Role hosts own their geometry and (for overlay art) position:relative.
-export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtins=BUILTIN_UI,legacyOverrides=false,observe=true,pool=createThemeImagePool(),fontPrefs,face,numberFactory,ImageClass,assetUrl=urlFor,preserveRole=()=>false}={}){
+export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtins=BUILTIN_UI,legacyOverrides=false,observe=true,pool=createThemeImagePool(),fontPrefs,face,numberFactory,ImageClass,assetUrl=urlFor,preserveRole=()=>false,ownFontFamily=false}={}){
  const design=resolveDesign(prefs,gameId,{legacyPrefs});
  const scopes=new Map();let dead=false,number=null,fonts=null;
  const inactive=design.mode!=='v2';
@@ -119,6 +119,7 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
  function applyFont(scope){
   if(!fonts||fonts.mode!=='v2'||scope.dead)return;
   for(const [names,slot] of [[['--fk','--ufk'],'body'],[['--fd','--ufd'],'title']])if(fonts[slot]?.css)for(const key of names)scope.font.css(key,fonts[slot].css);
+  if(ownFontFamily&&fonts.body?.css)scope.font.css('font-family',fonts.body.css);
  }
  function attachScope(element){
   if(dead||inactive||!element||typeof element.querySelectorAll!=='function')return ()=>{};
