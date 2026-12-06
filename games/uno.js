@@ -146,11 +146,13 @@ function check(s) {
 // 봇은 자기 손패와 공개 정보(버림 더미 맨 위·색·남의 손패 장수)만 본다. +4는 정직하게만 낸다.
 export function levelOf(tr = {}) { const sk = tr.skill ?? 5; return sk <= 3 ? 'easy' : sk >= 8 ? 'hard' : 'normal'; }
 const bestColor = (s, p) => [...COLORS].sort((a, b) => s.hands[p].filter(x => CARDS[x].color === b).length - s.hands[p].filter(x => CARDS[x].color === a).length)[0];
-function botChoose(s, traits, rng, info) {
-  const p = s.turn, lv = levelOf(traits), r = () => rng.next(), ag = (traits && traits.aggression != null ? traits.aggression : 5) / 10;
-  if (canCatch(s, p) && r() < (lv === 'easy' ? 0.45 : 0.95)) return { move: { t: 'catch', by: p }, reason: 'catch' };
-  if (s.phase === 'initialColor') return { move: { t: 'color', color: bestColor(s, p) }, reason: 'color' };
-  if (s.phase === 'challenge') return { move: { t: 'challenge', yes: r() < (lv === 'hard' ? 0.23 : 0.08) }, reason: 'challenge' };
+function botChoose(s, traits={}, rng, info) {
+  const p = s.turn, lv = levelOf(traits), r = () => rng.next(), ag = (traits.aggression??5)/10, skill=Math.max(1,Math.min(10,Math.round(traits.skill??5))),pat=(traits.patience??5)/10;
+  if(traits.random||skill===1)return {move:rng.pick(legalMoves(s)),reason:'random'};
+  const colorChoice=()=>skill<=3&&r()<(4-skill)*.18?rng.pick(COLORS):bestColor(s,p);
+  if (canCatch(s, p) && r() < Math.min(.98,.32+skill*.065+pat*.08)) return { move: { t: 'catch', by: p }, reason: 'catch' };
+  if (s.phase === 'initialColor') return { move: { t: 'color', color: colorChoice() }, reason: 'color' };
+  if (s.phase === 'challenge') return { move: { t: 'challenge', yes: r() < Math.min(.45,.035+skill*.012+(traits.risk??5)*.014) }, reason: 'challenge' };
   const opts = s.hands[p].filter(id => (s.phase !== 'drawn' || id === s.drawn) && honest(s, p, id));
   if (!opts.length) return { move: s.phase === 'drawn' ? { t: 'pass' } : { t: 'draw' }, reason: 'none' };
   const counts = Object.fromEntries(COLORS.map(c => [c, s.hands[p].filter(x => CARDS[x].color === c).length]));
@@ -159,11 +161,13 @@ function botChoose(s, traits, rng, info) {
     if (s.hands[p].length === 1) return 999;
     const c = CARDS[id];
     const v = (c.color ? counts[c.color] * 2 : -5) + (['draw2', 'skip'].includes(c.kind) ? (risk ? 11 : 3 + ag * 2) : 0) + (c.kind === 'wild4' ? (risk ? 11 : 0) : 0) + (c.kind === 'reverse' && s.n === 2 ? 4 : 0);
-    return v + r() * 2;
+    if(skill<=3)return (c.color===s.color?2:0)+(['skip','draw2','reverse'].includes(c.kind)?ag*2:0)+(c.color?0:-.8)+r()*2;
+    return v + r()*(1+(10-skill)*.3);
   };
-  const id = lv === 'easy' ? opts[Math.floor(r() * opts.length)] : opts.map(x => [x, score(x)]).sort((a, b) => b[1] - a[1])[0][0];
-  const declare = s.hands[p].length === 2 && r() > (lv === 'easy' ? 0.12 : 0.025);
-  return { move: mk(id, CARDS[id].color ? null : bestColor(s, p), declare), reason: lv };
+  const pool=skill>=8?opts:rng.shuffle(opts).slice(0,skill);
+  const id=pool.map(x=>[x,score(x)]).sort((a,b)=>b[1]-a[1])[0][0];
+  const declare=s.hands[p].length===2&&r()>Math.max(.015,.19-skill*.017-pat*.025);
+  return {move:mk(id,CARDS[id].color?null:colorChoice(),declare),reason:lv};
 }
 
 // 이긴 사람 1위(점수 = 얻은 점수), 나머지는 남은 손패 점수가 낮은 순(점수 = -남은 점수)

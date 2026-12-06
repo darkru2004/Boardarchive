@@ -234,13 +234,14 @@ export function profileOf(tr = {}) {
     aggression: clamp((tr.aggression ?? 5) / 10, 0.2, 0.95),
     patience: clamp((tr.patience ?? 5) / 10, 0.2, 0.95),
     power: clamp(0.5 + sk * 0.065, 0.55, 1.15),                    // 옛 난이도 쉬움 .62 · 보통 1 · 어려움 1.14
-    easy: sk <= 3
+    easy: sk <= 3, skill: Math.max(1,Math.min(10,Math.round(sk))), memoryDepth: sk<=3?1:sk<=6?2:3
   };
 }
 function botTurn(s, seat, pr, r) {
   const hand = P(s, seat).hand, have = t => hand.some(id => typeOf(id) === t), def = countType(hand, 'defuse');
-  const known = s.memory[seat], remaining = s.deck.length, bombs = aliveSeats(s).length - 1, turnsLeft = s.turnsLeft;
-  const risk = known[0] === 'exploding_kitten' ? 1 : known[0] ? 0 : Math.min(1, bombs / Math.max(1, remaining));
+  const known = s.memory[seat].slice(0,pr.memoryDepth), remaining = s.deck.length, bombs = aliveSeats(s).length - 1, turnsLeft = s.turnsLeft;
+  const estimated=pr.skill<=3?(remaining<=4?.65:remaining<=10?.35:.12):pr.skill<=5?Math.min(1,Math.ceil(bombs/Math.max(1,remaining)*5)/5):Math.min(1,bombs/Math.max(1,remaining));
+  const risk = known[0] === 'exploding_kitten' ? 1 : known[0] ? 0 : estimated;
   const tg = targetsOf(s).map(i => ({ id: i, count: P(s, i).hand.length, distance: (i - seat + s.n) % s.n })).sort((a, b) => b.count - a.count || a.distance - b.distance);
   const target = tg.length ? tg[0].id : null;
   const act = t => (t === 'favor' ? { t: 'play', type: t, target } : { t: 'play', type: t });
@@ -252,7 +253,7 @@ function botTurn(s, seat, pr, r) {
   const cats = Object.entries(groups).filter(([t, ids]) => ids.length >= 2 && t.endsWith('_cat'));
   if (target !== null && cats.length) {
     const triple = cats.find(([, ids]) => ids.length >= 3);
-    if (triple && !def && r() < 0.8 * pr.power) return { move: { t: 'combo', type: triple[0], n: 3, target, wanted: 'defuse' }, reason: 'combo3' };
+    if (pr.skill>=5 && triple && !def && r() < 0.8 * pr.power) return { move: { t: 'combo', type: triple[0], n: 3, target, wanted: 'defuse' }, reason: 'combo3' };
     if (r() < Math.min(0.85, (0.18 + pr.aggression * 0.42 + (def ? 0 : 0.18)) * pr.power)) return { move: { t: 'combo', type: cats[0][0], n: 2, target }, reason: 'combo2' };
   }
   if (risk === 0) {
@@ -263,7 +264,7 @@ function botTurn(s, seat, pr, r) {
   const danger = Math.min(1, risk * (def ? 0.65 : 1.65) * (0.65 + pr.risk) + 0.12 * (turnsLeft - 1));
   if (r() < Math.min(0.96, danger * pr.power)) { const t = pick(pr.aggression > 0.6 ? ['attack', 'skip'] : ['skip', 'attack']); if (t) return { move: act(t), reason: 'danger' }; }
   if (target !== null && have('favor') && r() < Math.min(0.7, (def ? 0.12 : 0.32) * pr.power)) return { move: act('favor'), reason: 'favor' };
-  if (target !== null && !def && risk > 0.35) {
+  if (pr.skill>=6 && target !== null && !def && risk > 0.35) {
     const pair = Object.entries(groups).find(([t, ids]) => ids.length >= 2 && ['favor', 'see_future', 'shuffle', 'nope'].includes(t));
     if (pair && r() < 0.35 * pr.power) return { move: { t: 'combo', type: pair[0], n: 2, target }, reason: 'combo2' };
   }
@@ -294,7 +295,8 @@ function botInsert(s, seat, pr, r) {
   else pos = Math.min(len, Math.floor(r() * Math.min(4, len + 1)));
   return { move: { t: 'insert', pos }, reason: pos === 0 ? 'top' : 'hide' };
 }
-function botChoose(s, traits, rng, info) {
+function botChoose(s, traits={}, rng, info) {
+  if(traits.random||traits.skill===1)return {move:rng.pick(legalMoves(s)),reason:'random'};
   const seat = info && info.seat != null ? info.seat : currentSeat(s), pr = profileOf(traits), r = () => rng.next();
   if (s.phase === 'react') return botReact(s, seat, pr, r);
   if (s.phase === 'gift') return botGift(s, seat);

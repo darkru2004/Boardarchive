@@ -6,3 +6,10 @@ import flip from '../games/flip7.js';
 import skyjo from '../games/skyjo.js';
 import * as yahtzee from '../games/yahtzee-engine.js';
 for(const [id,g,n] of [['salad',salad,2],['flip',flip,3],['skyjo',skyjo,2],['yahtzee',yahtzee,2]])test(id+' skill pilot legal, deterministic, immutable',()=>{for(const skill of [1,2,4,6,10]){const rng=makeRng(9182+skill),s=g.newGame({players:Array.from({length:n},(_,seat)=>({seat})),rng,options:{mode:'base'}});let steps=0;while(!g.isOver(s)){const legal=g.legalMoves(s),before=JSON.stringify(s),traits={skill,risk:3,patience:5,random:skill===1},info={seat:g.currentSeat(s)};const a=g.botChoose(s,traits,makeRng(steps+9),info),b=g.botChoose(s,traits,makeRng(steps+9),info);assert.deepEqual(a,b);assert.equal(JSON.stringify(s),before);assert.ok(legal.some(m=>JSON.stringify(m)===JSON.stringify(a.move)));g.applyMove(s,a.move,rng);assert.ok(++steps<4000);}}});
+
+import uno from '../games/uno.js';
+import sushi from '../games/sushigo.js';
+import lama from '../games/lama.js';
+import nimmt from '../games/6-nimmt.js';
+import kittens from '../games/exploding-kittens.js';
+for(const [id,g,max] of [['uno',uno,4],['sushi',sushi,5],['lama',lama,6],['nimmt',nimmt,10],['kittens',kittens,4]])test(id+' mixed skill all seat counts',()=>{for(let n=2;n<=max;n++){const rng=makeRng(1902+n),s=g.newGame({players:Array.from({length:n},(_,seat)=>({seat})),rng});let steps=0;while(!g.isOver(s)){const seat=g.currentSeat(s),skill=[2,5,8,10,3,6,1,7,4,9][(seat+1902+n)%10],traits={skill,risk:seat%2?8:3,patience:seat%2?3:8,aggression:seat%2?7:3,random:skill===1},info={seat},legal=g.legalMoves(s),before=JSON.stringify(s),a=g.botChoose(s,traits,makeRng(steps+1902),info),b=g.botChoose(s,traits,makeRng(steps+1902),info);assert.deepEqual(a,b);assert.equal(JSON.stringify(s),before);assert.ok(legal.some(m=>JSON.stringify(m)===JSON.stringify(a.move)));g.applyMove(s,a.move,rng);assert.ok(++steps<6000);}}});
