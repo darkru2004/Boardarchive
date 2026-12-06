@@ -1,0 +1,40 @@
+name: Duel expansion UI
+on:
+  push:
+    branches: [game/duel-expansion-v2]
+    paths:
+      - 'games/duel/**'
+      - 'tests/duel-expansion-ui*'
+      - '.github/workflows/duel-expansion-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check games/duel/expansion-ui.mjs && node --check games/duel/archive.mjs && node --check games/duel/presentation.mjs
+      - run: node --experimental-default-type=module --test tests/duel-expansion-ui.test.mjs tests/duel-public-events.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/build.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: |
+          python -m http.server 8000 --bind 127.0.0.1 >/tmp/duel-server.log 2>&1 &
+          python tests/duel-expansion-ui.browser.py
+          python tests/duel-presentation.browser.py
+          python tests/duel-official-solo.browser.py
