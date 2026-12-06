@@ -8,7 +8,7 @@ const html=(tag,cls,parent,text)=>{const n=document.createElement(tag);if(cls)n.
 const pathOf=pts=>pts.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' ');
 
 function mountBoardMap(container, options){
- const {width,height,background,onSelect=()=>{},onCamera=()=>{}}=options;
+ const {width,height,background,onSelect=()=>{},onCamera=()=>{},gestureEnabled=()=>true}=options;
  const root=html('div','bm-root',container),stage=html('div','bm-stage',root);
  const svg=sv('svg',{class:'bm-main',tabindex:0,role:'region','aria-label':'철도 지도. 드래그, 핀치, 휠로 조작. 화살표, +, -, Home 지원.'},stage);
  const world=sv('g',{},svg);sv('rect',{width,height,fill:'#e4dcc0'},world);
@@ -53,18 +53,22 @@ function mountBoardMap(container, options){
    }else{const g=sv('g',{},cities);if(d.marked)sv('circle',{r:12,fill:'#ffd95a',stroke:'#80531c','stroke-width':1.5},g);sv('circle',{r:d.marked?6.7:5.5,fill:d.color||'#fff7db',stroke:'#4c4537','stroke-width':1.4},g);if(d.stationImage)sv('image',{href:d.stationImage,x:-8,y:-8,width:16,height:16},g);else if(d.station){const t=sv('text',{'font-size':8,'text-anchor':'middle','dominant-baseline':'central',fill:'white'},g);t.textContent='역';}const label=sv('g',{},labels),labelBg=sv('rect',{rx:3,fill:d.marked?'#ffe194':'#fff4db','fill-opacity':.97,stroke:d.marked?'#a56418':'#9e8d65','stroke-width':.7},label),labelText=sv('text',{'text-anchor':'middle','dominant-baseline':'central',fill:'#302a20','font-weight':750},label);labelText.textContent=d.label;const m=sv('circle',{cx:d.x,cy:d.y,r:Math.max(width,height)/180,fill:d.marked?'#d08d22':'#5f6655'},miniData);entries.push({d,g,label,labelBg,labelText,mini:m});}}
   invalidate();}
  function choose(d){if(!d||!visible(d)||d.disabled)return;choices.hidden=true;chosen=d.id;invalidate();const p=d.kind==='route'?d.points[Math.floor(d.points.length/2)]:d;if(options.autoFocus!==false)focus(p.x,p.y,Math.max(camera.snapshot().zoom,2.3));onSelect(d.id,d);}
+ function showChoices(c,accept=()=>true){
+  if(!c.length)return false;if(c.length===1){if(!accept(c[0].id))return false;choose(c[0]);return true;}
+  choices.replaceChildren();html('strong','',choices,'어느 대상을 선택할까?');for(const d of c){const b=html('button','bm-choice',choices);b.type='button';const chip=html('span','bm-swatch',b);chip.style.background=d.color||'#fff4db';html('span','',b,d.label);if(d.kind==='route')html('small','',b,d.built?'확보됨':d.eligible?'건설 가능':'건설 불가');b.onclick=()=>{const fresh=data.find(x=>x.id===d.id);if(fresh&&visible(fresh)&&!fresh.disabled&&accept(fresh.id))choose(fresh);else choices.hidden=true;};}const cancel=html('button','bm-choice',choices,'취소');cancel.type='button';cancel.onclick=()=>{choices.hidden=true};choices.hidden=false;return true;
+ }
  function tap(p){const s=camera.snapshot(),wp=camera.screenToWorld(p.x,p.y),all=hitCandidates(data.filter(visible),wp,s.scale,22);if(!all.length){chosen=null;choices.hidden=true;invalidate();return;}
   const dist=d=>d.points?Math.min(...d.points.slice(1).map((b,i)=>segmentDistance(wp.x,wp.y,d.points[i],b)))*s.scale:Math.hypot(wp.x-d.x,wp.y-d.y)*s.scale;
   let ranked=all.map(d=>({d,dist:dist(d)})).sort((a,b)=>a.dist-b.dist);const close=ranked[0].dist;
   let c=ranked.filter(a=>a.dist<=Math.min(22,close+9)).map(a=>a.d);
-  if(c.length===1){choose(c[0]);return;}
-  choices.replaceChildren();html('strong','',choices,'어느 대상을 선택할까?');for(const d of c){const b=html('button','bm-choice',choices);b.type='button';const chip=html('span','bm-swatch',b);chip.style.background=d.color||'#fff4db';html('span','',b,d.label);if(d.kind==='route')html('small','',b,d.built?'확보됨':d.eligible?'건설 가능':'건설 불가');b.onclick=()=>choose(d);}const cancel=html('button','bm-choice',choices,'취소');cancel.type='button';cancel.onclick=()=>{choices.hidden=true};choices.hidden=false;}
- const gestures=BoardSpace.bindGestures(svg,camera,{onChange:invalidate,onTap:tap,onManual:stop});
+  showChoices(c);}
+
+ const gestures=BoardSpace.bindGestures(svg,camera,{enabled:gestureEnabled,onChange:invalidate,onTap:tap,onManual:stop});
  function zoomBy(f){stop();camera.zoomAt(camera.snapshot().zoom*f);invalidate();}function reset(){stop();chosen=null;camera.reset();invalidate();}
- listen(svg,'keydown',e=>{const keys={ArrowLeft:[45,0],ArrowRight:[-45,0],ArrowUp:[0,45],ArrowDown:[0,-45]};if(keys[e.key]){stop();camera.pan(...keys[e.key]);invalidate();}else if(e.key==='+'||e.key==='=')zoomBy(1.3);else if(e.key==='-')zoomBy(1/1.3);else if(e.key==='Home')reset();else return;e.preventDefault();});
- listen(mini,'pointerdown',e=>{stop();const m=mini.getScreenCTM();if(!m)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());camera.focus(p.x,p.y);invalidate();});listen(mini,'keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();reset();}});
+ listen(svg,'keydown',e=>{if(!gestureEnabled())return;const keys={ArrowLeft:[45,0],ArrowRight:[-45,0],ArrowUp:[0,45],ArrowDown:[0,-45]};if(keys[e.key]){stop();camera.pan(...keys[e.key]);invalidate();}else if(e.key==='+'||e.key==='=')zoomBy(1.3);else if(e.key==='-')zoomBy(1/1.3);else if(e.key==='Home')reset();else return;e.preventDefault();});
+ listen(mini,'pointerdown',e=>{if(!gestureEnabled())return;stop();const m=mini.getScreenCTM();if(!m)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());camera.focus(p.x,p.y);invalidate();});listen(mini,'keydown',e=>{if(!gestureEnabled())return;if(e.key==='Enter'||e.key===' '){e.preventDefault();reset();}});
  const ro=new ResizeObserver(()=>{if(stage.clientWidth&&stage.clientHeight){camera.resize(stage.clientWidth,stage.clientHeight);invalidate();}});ro.observe(stage);
  setData(options.items||[]);
- return {root,setData,reset,focus,focusPoints,zoomBy,hitTest(p,ids){const r=svg.getBoundingClientRect(),matrix=svg.getScreenCTM();if(!matrix||p.x<r.left||p.x>r.right||p.y<r.top||p.y>r.bottom)return [];const local=new DOMPoint(p.x,p.y).matrixTransform(matrix.inverse()),s=camera.snapshot(),wp=camera.screenToWorld(local.x,local.y),allowed=ids?new Set(ids):null;return hitCandidates(data.filter(d=>visible(d)&&(!allowed||allowed.has(d.id))),wp,s.scale,22);},select(id){choose(data.find(d=>d.id===id));},setFilter(v){filter=v;choices.hidden=true;invalidate();},getCamera:camera.snapshot,destroy(){dead=true;gestures.destroy();ab.abort();ro.disconnect();stop();if(frame)cancelAnimationFrame(frame);root.remove();}};
+ return {root,setData,reset,focus,focusPoints,zoomBy,hitTest(p,ids){const r=svg.getBoundingClientRect(),matrix=svg.getScreenCTM();if(!matrix||p.x<r.left||p.x>r.right||p.y<r.top||p.y>r.bottom)return [];const local=new DOMPoint(p.x,p.y).matrixTransform(matrix.inverse()),s=camera.snapshot(),wp=camera.screenToWorld(local.x,local.y),allowed=ids?new Set(ids):null;return hitCandidates(data.filter(d=>visible(d)&&(!allowed||allowed.has(d.id))),wp,s.scale*Math.hypot(matrix.a,matrix.b),22);},chooseCandidates(ids,accept=()=>true){const allowed=new Set(ids);return showChoices(data.filter(d=>allowed.has(d.id)&&visible(d)&&!d.disabled&&accept(d.id)),accept);},select(id){choose(data.find(d=>d.id===id));},setFilter(v){filter=v;choices.hidden=true;invalidate();},getCamera:camera.snapshot,destroy(){dead=true;gestures.destroy();ab.abort();ro.disconnect();stop();if(frame)cancelAnimationFrame(frame);root.remove();}};
 }
 export {mountBoardMap,hitCandidates,segmentDistance};
