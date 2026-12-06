@@ -17,17 +17,15 @@
 치명적 결함(부팅 불가, 데이터 손상 위험, 주요 진행 중단, 연결 호환 파괴)은 추가 배포를 중단하고 마지막 정상 배포 SHA를 확인해 최신 변경을 보존하는 revert 또는 검증된 복구 배포를 수행한다. force-push, 사용자 저장 데이터 초기화, 검사 무력화 금지. 일반 결함은 해당 범위 수정·재검사·재배포. 실사용 합격과 CI/실기 검사 결과를 구별한다.
 
 ## 현재 워크플로와 전환 조건
-[SDK release](../.github/workflows/sdk-release.yml)는 현재 main 대상 PR, main push 및 수동 실행에서 동작하며, 기존 `intake → native/browser → SDK release gate → package → deploy`의 전체 검사 선행 구조다. **이 문서 개정은 운영 정책 공지이며 워크플로 및 저장소 관리자 보호 설정 변경이 아니다.** 실제 구조 전환 전까지 기존 배포 차단 조건은 그대로 적용한다. 대기 중인 배포를 성공으로 보고하지 않는다.
-
-전환 구현 시:
-- 기존 intake의 manifest 검증, 등록/영구 ID 및 신규 게임 계약을 배포 전 유지하고 문법·호환·부팅 집중 검사를 명확히 한다.
-- 일반 변경의 배포 gate를 필수 안전 검사로 분리한다. 고위험 변경은 별도 영향 범위 정밀검사 gate를 유지한다.
-- main 배포 성공 이후 동일 커밋의 기존 native 및 11개 browser shard를 정밀검수로 실행하고 결과를 독립 표시한다. 검사를 취소하거나 약화해 성공으로 처리하지 않는다. 새 배포가 이전 배포의 정밀검수 기록을 무조건 지우지 않도록 운영한다.
-- production Worker live WSS 검사는 기존 연결 workflow/수동 실행으로 유지한다. 모든 PR에 실제 방을 생성할 필요는 없다.
-- PR/실험 브랜치에는 운영 Pages 배포 권한을 주지 않는다. Pages artifact는 테스트·도구·문서·워크플로 제외, on-demand UI assets 포함.
+[SDK release](../.github/workflows/sdk-release.yml)와 [전체 회귀](../.github/workflows/sdk-regression.yml)를 분리한다. 일반 PR은 intake(문법·manifest·영구 ID·호환·신규 게임 계약)와 실제 Chromium 부팅, 기존 SDK release gate만 필수. 변경 대상 집중 검사는 기존 게임별 워크플로 및 작업자 책임으로 유지한다. 저장·프로토콜·방장 권위 등 고위험 경로와 등록 호환 버전 변경은 PR에서 전체 정밀검사를 선행한다. 고위험 범위는 경로 외에도 작업자가 직접 검토한다.
+- main: 안전 gate → Actions 방식이면 package/deploy, 기존 branch-source 방식이면 정확한 SHA의 Pages 성공을 확인 → 전체 native 및 기존 11개 브라우저 그룹을 후검수로 실행.
+- 일반 PR에서 전체 native/browser 반복 실행 제거. 고위험 PR은 예외. 각 main 실행은 후속 push로 취소하지 않는다. 운영 Pages 실패/취소를 성공으로 처리하지 않는다.
+- 배포 아티팩트에는 기존대로 tests/tools/docs/.github를 제외한다. Worker 실서버 검사는 기존 연결 workflow 유지.
+- 자동 회귀는 배포 성공이 확인된 동일 SHA에서 실행한다. 수동 비-main 실행은 배포 없는 정밀검수로 사용한다.
 
 ## 관리자 설정 및 확인
-Pages Source=GitHub Actions 및 BA_PAGES_GATED=true 설정을 유지한다. main 보호 규칙과 required status check가 기존 전체 gate를 강제하는 경우, 새 필수 안전 gate를 요구하는 방식으로 관리자 권한에서 정식 전환한다. 보호 규칙 우회 금지. 새 배포/후검수 순서 및 고위험 차단을 실제 workflow 실행으로 검증한 뒤 전환 완료로 기록한다.
+현재 실제 운영은 branch-source Pages 자동 배포가 동작하고 있다. 이 방식에서는 main 반영 직후 Pages가 자체 실행되므로 PR 안전 gate를 병합 전에 반드시 확인해야 한다. 워크플로가 이 관리자 설정을 변경하거나 보호 규칙을 우회하지 않는다.
+완전한 배포 차단을 강제하려면 저장소 관리자 화면에서 Pages Source를 GitHub Actions로 변경하고 Actions 변수 BA_PAGES_GATED=true를 설정하며, main 보호 규칙에서 SDK release gate를 요구한다. 두 배포 방식이 동시에 활성화되지 않도록 설정을 함께 확인한다. 관리 권한·실행 결과 확인 전에는 관리자 설정까지 전환 완료로 보고하지 않는다.
 
 ## 사용
 게임 코드/등록 변경 후 node tools/permanent-ids.mjs --add(필요시), node tools/build.mjs; 생성된 precache.json 포함 commit. node tools/build.mjs --check로 재확인. PR 결과, 대상 검사, 배포 성공 SHA, 후검수 결과, 실기 한계는 기존 SDK 체크리스트 및 PR에 기록한다. 문서·테스트·워크플로만 변경하고 빌드 입력이 같으면 manifest 재생성 불필요.

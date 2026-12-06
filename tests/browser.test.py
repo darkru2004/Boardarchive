@@ -98,10 +98,11 @@ try:
             def complete_catalog():
                 page.wait_for_selector("#allGrid .gcard[data-id=nothanks]")
                 ids = page.eval_on_selector_all("#allGrid .gcard", "els => els.map(e => e.dataset.id)")
-                assert ids == page.evaluate("window.__ba.games.map(g => g.id)"), ids
+                expected = page.evaluate("""async () => {const {categoryGroups}=await import('/core/archive-catalog.js');return categoryGroups(window.__ba.games.map((g,i)=>({g,i}))).flatMap(group=>group.rows.map(o=>o.g.id));}""")
+                assert ids == expected and len(ids)==len(set(ids)), (ids,expected)
                 assert "stop-test" not in ids
                 assert set(page.eval_on_selector_all("#favGrid .gcard", "els => els.map(e => e.dataset.id)")).issubset(ids)
-            check("시작 화면", "전체 게임 목록은 즐겨찾기를 포함한 모든 정식 게임을 순서대로 표시한다", complete_catalog)
+            check("시작 화면", "전체 게임 목록은 즐겨찾기를 포함한 모든 정식 게임을 카테고리 순서대로 표시한다", complete_catalog)
             page.screenshot(path=f"{SHOTS}/1-home.png")
     
             # ---------- 게임 한 판 ----------
