@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {normalizeZone,normalizeSnapshot,projectZone} from '../core/card-zones.js';
+import {normalizeZone,normalizeSnapshot,projectZone,publicPileThickness} from '../core/card-zones.js';
 function runZoneTests(assert){
  let n=0;const t=f=>{f();n++},eq=(a,b)=>assert.equal(a,b);
  const c=(id,selectable=true)=>({id,face:'front',definitionId:'red',selectable});
@@ -46,3 +46,9 @@ function runZoneTests(assert){
  return n;
 }
 console.log('card zones:',runZoneTests(assert),'passed');
+
+assert.deepEqual([null,0,1,2,5,6,10,11,21,41,81,100].map(publicPileThickness),[0,0,0,1,4,5,5,6,7,8,10,10]);
+assert.equal(projectZone(normalizeZone({id:'deck',role:'deck'})).thickness,0);
+assert.equal(projectZone(normalizeZone({id:'deck',role:'deck',count:100})).thickness,10);
+assert.equal(projectZone(normalizeZone({id:'hand',role:'hand',count:100})).thickness,0);
+console.log('card public pile thickness: 4 checks passed');

@@ -8,11 +8,8 @@
 .ba-card-zone-empty{text-align:center;opacity:.7;padding:10px;font-size:12px;}
 .ba-card-zone-decor{display:flex;justify-content:center;padding:8px 12px 16px;}
 .ba-card-zone-decor>.ba-card{width:min(100%,84px);}
-.ba-card-zone[data-depth="1"]{--ba-pile-shadow:2px 2px #aaa;}
-.ba-card-zone[data-depth="2"]{--ba-pile-shadow:2px 2px #aaa,4px 4px #777;}
-.ba-card-zone[data-depth="3"]{--ba-pile-shadow:2px 2px #aaa,4px 4px #777,6px 6px #aaa;}
-.ba-card-zone[data-depth="4"]{--ba-pile-shadow:2px 2px #aaa,4px 4px #777,6px 6px #aaa,8px 8px #777;}
-.ba-card-zone[data-depth="5"]{--ba-pile-shadow:2px 2px #aaa,4px 4px #777,6px 6px #aaa,8px 8px #777,10px 10px #aaa;}
+/* Bounded physical paper edges, calculated from public count only. No cloned cards. */
+.ba-card-zone[data-pile-thickness]:not([data-pile-thickness="0"]){--ba-pile-shadow:0 1px #c7bda9,0 2px #9e9482,0 calc(var(--ba-pile-thickness) * .55) #d2c8b5,0 var(--ba-pile-thickness) #8f8472,0 calc(var(--ba-pile-thickness) + 3px) 5px #0005;}
 .ba-card-zone-decor>.ba-card .ba-card-body,.ba-card-zone .ba-card-hand-content[data-mode="stack"] .ba-card-body{box-shadow:var(--ba-pile-shadow,0 2px 5px #0005);}
 .ba-card-list-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,90px),1fr));gap:10px;width:100%;}
 .ba-card-list-item{min-width:0;border:0;background:none;padding:2px;cursor:pointer;}
