@@ -12,3 +12,7 @@ for(const [game,mode] of [[seven,'pantheon'],[seven,'agora'],[seven,'combined'],
  assert.equal(game.result(s).detail.mode,mode);assert.ok(choices>0);assert.ok(extra>0);console.log('PASS expansion archive '+mode+' '+n+' actions');
 });
 test('mode incompatibilities and base compatibility',()=>{assert.equal(modeOf(seven.newGame({players,rng:makeRng(1)}).duel.game),'base');assert.throws(()=>middle.newGame({players,options:{mode:'agora'},rng:makeRng(1)}),/DUEL_INVALID_MODE/);assert.throws(()=>seven.newGame({players,options:{mode:'pantheon',solo:'bilkis'},rng:makeRng(1)}),/DUEL_INVALID_MODE/);assert.ok(extraDescription('balrog'));assert.ok(extraDescription('enki'));assert.equal(expansionModes('seven').length,4);});
+
+// Costs are presentation-only: every legal build/wonder quote from the public view must match authority.
+import {sevenCost} from '../games/duel/games/seven.mjs';
+for(const mode of ['base','pantheon','agora','combined'])test('public cost quotes '+mode,()=>{const rng=makeRng(77),s=seven.newGame({players,options:{mode},rng});let n=0;while(!seven.isOver(s)){assert.ok(++n<500);const seat=seven.currentSeat(s),v=seven.view(s,seat);for(const a of v.legalActions.filter(a=>a.kind==='build'||a.kind==='wonder')){const id=a.kind==='wonder'?a.id:v.game.draft.find(d=>d.slotId===a.slot).definitionId;assert.deepEqual(sevenCost(v.game,seat,id,a.kind==='wonder'),sevenCost(s.duel.game,seat,id,a.kind==='wonder'));}const d=seven.botChoose(s,{skill:5},rng,{seat});seven.applyMove(s,d.move,rng);}});

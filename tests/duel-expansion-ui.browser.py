@@ -49,6 +49,9 @@ with sync_playwright() as p:
      page.locator('.duel-actions button').first.click()
     else:
      page.wait_for_timeout(50);continue
+    if page.locator('dialog[open]').count():
+     opts=page.locator('dialog[open] button').filter(has_not_text='닫기')
+     if opts.count():opts.first.click()
     page.wait_for_function('rev=>window.latest.duel.revision>rev||window.latest.duel.result',arg=rev,timeout=15000)
    else:raise AssertionError('unfinished '+mode)
    assert page.evaluate('!!window.finished')

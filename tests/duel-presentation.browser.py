@@ -38,6 +38,10 @@ with sync_playwright() as p:
                 assert geometry['height']>=h-25 and geometry['scroll']<=h+2 and geometry['contained'] and geometry['ratio'],geometry
             assert page.locator('.duel-card[data-face=back] .ba-card[data-face=back]').count()>0
             page.locator('.duel-card:enabled').first.click()
+            if gid=='7-wonders-duel':
+                assert page.locator('.duel-actions .duel-sell-action').count()==1
+                assert '주화' in page.locator('.duel-actions .duel-sell-action').inner_text()
+                assert page.locator('.seven-select-line .seven-selected').count()==1
             page.get_by_role('button',name='확대',exact=True).click()
             page.locator('.ba-card-inspector[open]').wait_for()
             page.locator('.ba-card-inspector-close').click()
