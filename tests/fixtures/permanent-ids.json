@@ -51,7 +51,8 @@
   "machi-koro-2",
   "railroad-ink",
   "palm-island",
-  "food-chain-island"
+  "food-chain-island",
+  "for-northwood"
  ],
  "characters": [
   "rapi",
@@ -1233,6 +1234,13 @@
    "frame": 1,
    "animal": 18,
    "cover": 1
+  },
+  "for-northwood": {
+   "character": 24,
+   "dialogue-frame": 4,
+   "suit": 4,
+   "fief": 8,
+   "back": 1
   }
  },
  "text": {
@@ -1343,6 +1351,7 @@
   "machi-koro-2": 1,
   "railroad-ink": 1,
   "palm-island": 1,
-  "food-chain-island": 1
+  "food-chain-island": 1,
+  "for-northwood": 1
  }
 }
