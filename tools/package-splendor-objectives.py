@@ -36,7 +36,7 @@ groups={
     ],
     [
       "Isabella d'Este",
-      "Tizian 056.jpg"
+      "Tizian - Porträt der Isabella d'Este.jpg"
     ],
     [
       "Maddalena Doni",
@@ -96,7 +96,8 @@ for group,items in groups.items():
         last=None
         for attempt in range(3):
             try:
-                req=urllib.request.Request(url,headers={'User-Agent':'BoardArchive personal historical-art packaging (https://github.com/darkru2004/Boardarchive)'})
+                endpoint=url if attempt!=1 else 'https://commons.wikimedia.org/wiki/Special:FilePath/'+urllib.parse.quote(title)
+                req=urllib.request.Request(endpoint,headers={'User-Agent':'BoardArchive personal historical-art packaging (https://github.com/darkru2004/Boardarchive)'})
                 with urllib.request.urlopen(req,timeout=35) as response: raw=response.read(45000000)
                 image=ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert('RGB')
                 assert min(image.size)>=200
