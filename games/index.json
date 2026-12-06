@@ -7039,14 +7039,14 @@
       "id": "7-wonders-duel",
       "file": "7-wonders-duel.js",
       "name": "세븐 원더스 듀얼",
-      "version": "0.9.0",
+      "version": "0.10.0",
       "compatVersion": 1,
       "players": {
         "min": 2,
         "max": 2
       },
       "minutes": 30,
-      "desc": "세 시대에 걸쳐 문명을 성장시키고 군사·과학·승점으로 경쟁하는 2인 카드 게임. 기본판 AI 대전.",
+      "desc": "세 시대에 걸쳐 문명을 성장시키고 군사·과학·승점으로 경쟁하는 2인 카드 게임. 기본판 AI 대전. · 공식 SOLO 지도자 5종.",
       "theme": {
         "accent": "#d8ad61",
         "table": "#473e2d",
