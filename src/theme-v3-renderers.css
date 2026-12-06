@@ -20,3 +20,11 @@
 [data-v3-owner=v3][data-v3-paint=image]:is([data-v3-role="panel-screen"],[data-v3-role="decor-bar"])::after{content:"";position:absolute;inset:0;pointer-events:none;border:solid transparent var(--v3-art-width);border-image:var(--v3-art) var(--v3-slice)/var(--v3-art-width) stretch;box-sizing:border-box}
 [data-v3-type-owned=true]{font-family:var(--v3-type-font);font-size:var(--v3-type-size);font-weight:var(--v3-type-weight);line-height:var(--v3-type-line)}
 [data-v3-media=token]{background-image:var(--v3-token-texture,none)}
+
+/* Flip7 uses the same V4 finish only in its explicitly V4-owned session. */
+[data-v3-master-finish="4"][data-v3-paint="procedural"]:is([data-v3-role^="panel-"],[data-v3-role^="button-"],[data-v3-role^="counter-"],[data-v3-role^="bubble-"]):not([data-v3-role="panel-screen"]){background-image:var(--tm-panel);background-size:auto,auto,360px auto,auto;background-position:center;box-shadow:var(--tm-shadow)}
+[data-v3-master-finish="4"][data-v3-paint="procedural"][data-v3-role="panel-log"]{background-image:var(--tm-log)}
+[data-v3-master-finish="4"][data-v3-paint="procedural"][data-v3-role^="button-"]{background-image:var(--tm-button)}
+[data-v3-master-finish="4"][data-v3-paint="procedural"][data-v3-role="button-primary"]{background-image:var(--tm-primary)}
+[data-v3-master-finish="4"][data-v3-paint="procedural"][data-v3-role="button-danger"]{background-image:var(--tm-danger)}
+[data-v3-master-finish="4"][data-v3-paint="procedural"][data-v3-role^="bubble-"]{background-image:var(--tm-bubble);box-shadow:inset 0 0 0 1px var(--v3-edge)}
