@@ -66,7 +66,7 @@ function solve(id,mask,inv,limit=650){if(!mask)return [];let z=geo[id],counts=in
 }
 function late(g){return g.lastRound!==null||g.decks[1].length<=Math.max(2,g.n);}
 function profile(g){let p=g.seats[g.current].profile||{};return {grow:p.grow??1,score:p.score??1,master:p.master??1,risk:p.risk??1};}
-function chooseAI(g){let inv=g.inventory,pr=profile(g),end=late(g),strength=g.diff==='hard'?1000:g.diff==='easy'?100:350,acts=[],add=(v,fn)=>{if(Number.isFinite(v)){const style=fn.type==='upgrade'?(pr.grow-1)*.25:fn.type==='take'?(pr.score-1)*.25:fn.type==='place'?(pr.grow-1)*-.18:0;acts.push({v:v+style+(g.diff==='easy'?g.rng()*.45:0),fn})}},stock=inv.reduce((a,b)=>a+b,0)+g.active.reduce((a,p)=>a+p.placed.length,0);
+function chooseAI(g){let inv=g.inventory,pr=profile(g),end=late(g),strength=g.diff==='hard'?1000:g.diff==='easy'?100:350,acts=[],add=(v,fn)=>{if(Number.isFinite(v))acts.push({v:v+(g.diff==='easy'?g.rng()*1.7:0),fn})},stock=inv.reduce((a,b)=>a+b,0)+g.active.reduce((a,p)=>a+p.placed.length,0);
  let plans=g.active.map(a=>({a,p:byId[a.id],m:remaining(a),plan:solve(a.id,remaining(a),inv,strength)}));
  function moveValue(p,m,o,plan){let reward=P[idx[p.reward]].level,finish=o.mask===m;return (finish?9+p.score*(end?1.6:1)+(!end?reward*.65*pr.grow:0):plan?4.5+p.score*.28+2/plan.length:1.1+P[o.i].level*.6)+(end&&!plan?-2:0);}
  for(let {a,p,m,plan} of plans){let options=plan||geo[a.id].moves.filter(o=>inv[o.i]&&(o.mask&m)===o.mask);for(let o of options){let v=moveValue(p,m,o,plan);add(v,{type:"place",id:a.id,i:o.i,c:o.c,x:o.x,y:o.y});}}
