@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 // Sushi Go base game. Rules, AI, and Archive-compatible mount. No embedded assets.
 export const meta={id:'sushigo',name:'스시고!',version:'0.4.1',compatVersion:1,net:{guests:1},players:{min:2,max:5},minutes:15,campaign:null};
 export const C={tempura:{n:14,name:'튀김',icon:'🍤',color:'#f2c47a',hint:'2장 = 5점'},sashimi:{n:14,name:'사시미',icon:'🐟',color:'#e99491',hint:'3장 = 10점'},dumpling:{n:14,name:'만두',icon:'🥟',color:'#ecd8a7',hint:'1·3·6·10·15점'},maki1:{n:6,name:'마키',icon:'🍙',color:'#a3c5a4',hint:'1개 · 다수 경쟁'},maki2:{n:12,name:'마키',icon:'🍙',color:'#a3c5a4',hint:'2개 · 다수 경쟁'},maki3:{n:8,name:'마키',icon:'🍙',color:'#a3c5a4',hint:'3개 · 다수 경쟁'},egg:{n:5,name:'계란 초밥',icon:'🍳',color:'#f5d66b',hint:'1점'},salmon:{n:10,name:'연어 초밥',icon:'🍣',color:'#f5a98e',hint:'2점'},squid:{n:5,name:'오징어 초밥',icon:'🍣',color:'#d6d9e5',hint:'3점'},wasabi:{n:6,name:'와사비',icon:'🌿',color:'#b1d48c',hint:'다음 초밥 ×3'},chop:{n:4,name:'젓가락',icon:'🥢',color:'#b7b7db',hint:'다음 턴부터 2장 선택'},pudding:{n:10,name:'푸딩',icon:'🍮',color:'#eac1d4',hint:'최종 다수 +6 / 최소 −6'}};
@@ -210,8 +211,20 @@ if(guest)offs.push(net.on('view',(v,rev)=>{
  net.on('note',(type,d)=>{if(type==='say'&&d&&Number.isInteger(d.seat)&&ctx.players[d.seat]){say(d.seat,null,String(d.t||'').slice(0,200));render();}}),
  net.on('end',r=>{endRes=r;}),
  net.on('lost',()=>{lost=true;waiting=false;selected=[];if(!state.over)render();}));
+const dragStyle=document.createElement('style');dragStyle.textContent=".g-sushigo .sg-pick{touch-action:pan-x;cursor:grab} .ba-stage-drop{outline:3px solid #f2d788!important;outline-offset:-3px}";root.append(dragStyle);
+const dragAllowed=()=>!dead&&!busy&&!waiting&&!lost&&!review&&!state.over;
+const dragLegal=t=>dragAllowed()&&(Number.isInteger(t.i)&&t.i>=0&&t.i<state.hands[me].length);
+const dragMaster=BoardDrag.mount(root,{
+ selector:".sg-hand [data-pick]",enabled:dragAllowed,revision:()=>[state.round,state.turn,state.hands[me].join(',')].join(':'),anchor:'center',touchLift:24,
+ source:n=>{const t={i:+n.dataset.pick};return dragLegal(t)?t:null},
+ ghost:(t,n)=>BoardDrag.visualClone(n),
+ target:p=>BoardDrag.hitDOM(root,p,".sg-me .sg-plate")?{zone:'submit'}:null,
+ targets:()=>[{zone:'submit'}],key:a=>a.zone,validate:(t,a)=>a.zone==='submit'&&dragLegal(t),
+ preview:(t,a,v)=>root.querySelector(".sg-me .sg-plate")?.classList.toggle('ba-stage-drop',!!a&&v.ok),
+ commit:(t,a)=>{if(a.zone!=='submit'||!dragLegal(t))return false;if(!selected.includes(t.i)){if(state.plates[me].cards.includes('chop')&&state.hands[me].length>1){if(selected.length<2)selected.push(t.i);else selected=[selected[1],t.i]}else selected=[t.i];render()}return true;}
+});
 root.addEventListener('click',e=>{let el=e.target.closest('button');if(!el)return;if(el.hasAttribute('data-next')&&review){let end=state.over;review=null;shown=[];if(end){busy=true;render();let res=guest&&endRes?endRes:result(state),won=res.ranking.some(x=>x.seat===me&&x.rank===1);play(won?'win':'lose',{el:q('.sg-me'),text:won?'승리!':'게임 종료'});ctx.finish(res);}else{busy=false;speech={};render();play('deal',{from:q('.sg-deck'),els:qa('.sg-pick')});if(host)tryReveal();}return;}if(busy||waiting||lost||state.over)return;if(el.hasAttribute('data-pick')){let i=+el.dataset.pick;if(selected.includes(i))selected=selected.filter(j=>j!==i);else if(state.plates[me].cards.includes('chop')&&state.hands[me].length>1){if(selected.length<2)selected.push(i);else selected=[selected[1],i];}else selected=[i];render();}else if(el.hasAttribute('data-clear')){selected=[];render();}else if(el.hasAttribute('data-confirm'))confirm();});
-render();if(host)net.publish(state);if(guest&&state.over&&state.last?.settlement){busy=true;review=state.last.settlement;render();}else play('deal',{from:q('.sg-deck'),els:qa('.sg-pick')});return {destroy(){dead=true;offs.forEach(f=>{try{f();}catch{}});clearTimeout(timer);material();root.remove();owned.forEach(url=>URL.revokeObjectURL(url));container.querySelectorAll('.fx-layer').forEach(e=>e.remove());}};}
+render();if(host)net.publish(state);if(guest&&state.over&&state.last?.settlement){busy=true;review=state.last.settlement;render();}else play('deal',{from:q('.sg-deck'),els:qa('.sg-pick')});return {destroy(){dead=true;dragMaster.destroy();offs.forEach(f=>{try{f();}catch{}});clearTimeout(timer);material();root.remove();owned.forEach(url=>URL.revokeObjectURL(url));container.querySelectorAll('.fx-layer').forEach(e=>e.remove());}};}
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,makeDraft,movesFor};
 
 // MOBILE UI RESET stage 4: native portrait layout only.
