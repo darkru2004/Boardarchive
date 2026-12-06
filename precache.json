@@ -1,6 +1,6 @@
 {
- "build": "921187982c",
- "at": "2026-12-06 14:36",
+ "build": "b8b3204618",
+ "at": "2026-12-06 14:40",
  "files": [
   "./",
   "README.md",
@@ -140,6 +140,8 @@
   "games/exploding-kittens.js",
   "games/flash-point.js",
   "games/flip7.js",
+  "games/for-northwood-engine.js",
+  "games/for-northwood.js",
   "games/forage.js",
   "games/friday.js",
   "games/grove.js",
