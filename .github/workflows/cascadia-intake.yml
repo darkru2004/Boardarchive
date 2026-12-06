@@ -1,7 +1,7 @@
 name: Cascadia intake
 on:
   push:
-    branches: ['feat/cascadia-plus']
+    branches: ['feat/cascadia-plus','fix/cascadia-portal-art']
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,3 +34,4 @@ jobs:
       - run: pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: python tests/cascadia.browser.py
+      - run: python tests/cascadia-portal.browser.py
