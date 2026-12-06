@@ -57,7 +57,8 @@ export function mount(container,ctx){
  root.append(style);
  const body=document.createElement('div');body.className='oh-body';root.append(body);
  let scoreDetail=null;
- let s=E.newGame({players:ctx.players,rng:ctx.rng}),me=ctx.players.find(p=>p.human)?.seat??0,selected=[],dest=[],phase='pick',review=null,dead=false,busy=false,bots=[],logs=[],helpOpen=false,hand=null,handles=[],observer=null,lastHeight=0,lastWidth=0;
+ const net=ctx.net,host=net?.role==='host',guest=net?.role==='guest',offs=[],remote=seat=>host&&net.isRemote(seat),choices=new Map();let waiting=guest&&!!net.view.submitted,lost=!!net?.lost,lastRev=guest?net.rev:-1,finished=false;
+ let s=guest?net.view:E.newGame({players:ctx.players,rng:ctx.rng}),me=guest?net.seat:ctx.players.find(p=>p.human)?.seat??0,selected=[],dest=[],phase='pick',review=null,dead=false,busy=false,bots=[],logs=[],helpOpen=false,hand=null,handles=[],observer=null,lastHeight=0,lastWidth=0;
  const fx=ctx.fx?.scope?.(root),owned=[],cache=new Map();
  function artUrl(group,slot=1){const key=group+':'+slot;if(cache.has(key))return cache.get(key);let u=(ctx.artAt?.(group)??ctx.art?.(group))?.[slot-1]??null;if(typeof u==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u)){try{const i=u.indexOf(','),mime=u.slice(5,i).split(';')[0],bytes=Uint8Array.from(atob(u.slice(i+1)),x=>x.charCodeAt(0));u=URL.createObjectURL(new Blob([bytes],{type:mime}));owned.push(u);}catch{u=null;}}else u=null;cache.set(key,u);return u;}
  const fullFrames=[1,2,3,4].every(i=>!!artUrl('frame',i));
@@ -73,7 +74,31 @@ export function mount(container,ctx){
  const decorated={render(v){const h=renderer.render(v);if(v.face==='front'){const n=Number(v.definitionId.slice(8)),d=definitions.get(n),ls=h.element.querySelectorAll('.ba-card-layer');d?.layers.forEach((l,i)=>{if(l.id==='motif-fallback')ls[i]?.classList.add('oh-motif-fallback');if(l.id==='number')ls[i]?.classList.add('oh-number-layer');if(l.id==='corner')ls[i]?.classList.add('oh-corner-layer');if(l.id==='fullface')h.element.classList.add('oh-fullface');});}return h;}};
  const play=(name,args)=>{try{return Promise.resolve(fx?.play?.(name,args)).catch(()=>{});}catch{return Promise.resolve();}};
  const name=i=>esc(ctx.players[i]?.name??('AI '+i));
- function precommit(){bots=s.players.map((_,i)=>i===me?null:E.botChoose(s,ctx.players[i]?.traits,ctx.rng,{seat:i}).move);}
+ function precommit(){
+ if(net){if(host&&!s.over)for(let i=0;i<s.players.length;i++)if(i!==me&&!remote(i)&&!choices.has(i)){
+  const p=ctx.players[i],snapshot={...s,players:s.players.map((q,j)=>j===i?{...q,characterId:p?.characterId??q.characterId}:q)};
+  choices.set(i,E.botChoose(snapshot,p?.traits,ctx.rng,{seat:i}).move);
+ }return;}
+ bots=s.players.map((_,i)=>i===me?null:E.botChoose(s,ctx.players[i]?.traits,ctx.rng,{seat:i}).move);
+ }
+ const canChoose=()=>!waiting&&!lost&&!s.over;
+ function refreshDraft(){if(host)net.refreshState({...s,netReadySeats:[...choices.keys()]});}
+ function finishNetwork(){if(dead||finished||!s.over)return;const r=guest?net.result:E.result(s);if(!r)return;finished=true;ctx.finish(r);}
+ function resolveDraft(){
+  if(!host||s.over||choices.size!==s.players.length)return;
+  // Apply existing rule actions in their original seat order, only after collection.
+  const round=s.round,turn=s.turn;
+  for(let i=0;i<s.players.length;i++)E.applyMove(s,choices.get(i));
+  choices.clear();waiting=false;selected=[];dest=[];phase='pick';review=s.last.settlement;helpOpen=false;
+  logs.push('R'+round+' · '+(turn+1)+'턴: '+s.last.placed.map((a,i)=>name(i)+' '+(a.join(', ')||'배치 없음')).join(' / '));
+  if(!s.over)precommit();
+  net.publish({...s,netReadySeats:[...choices.keys()]});render();
+ }
+ function submitDraft(seat,m){
+  if(!host||s.over||!Number.isInteger(seat)||seat<0||seat>=s.players.length||choices.has(seat)||!E.validate(s,seat,m))return false;
+  choices.set(seat,{cards:m.cards.slice(),dest:m.dest.slice()});if(seat===me)waiting=true;
+  refreshDraft();resolveDraft();if(!s.over)render();return true;
+ }
  function draftGarden(){const g=s.gardens[me].map(a=>a.slice());dest.forEach((d,i)=>E.put(g,selected[i],d));return g;}
  function clearCards(){hand?.dispose();hand=null;for(const h of handles)h.dispose();handles=[];}
  function fit(){if(dead)return;const v=window.visualViewport,bottom=v?v.offsetTop+v.height:window.innerHeight,top=root.getBoundingClientRect().top;const h=Math.max(0,Math.floor(bottom-top)),w=root.clientWidth;if(h===lastHeight&&w===lastWidth)return;lastHeight=h;lastWidth=w;root.style.setProperty('--oh-h',h+'px');root.style.setProperty('--oh-hand-h',handLimit()+'px');if(hand){hand.setLayout(handLayout());hand.refreshLayout();}layoutPiles();}
@@ -93,14 +118,15 @@ export function mount(container,ctx){
  }
  function oppHtml(i){return '<div class="oh-opp" data-oh-opp="'+i+'"><div class="oh-opp-top"><span class="oh-avatar" data-oh-avatar="'+i+'"></span><span class="oh-name">'+name(i)+'</span><span class="oh-opp-score" data-oh-score="'+i+'">'+s.scores[i]+'점</span></div>'+countsHtml(s.gardens[i])+'<div class="oh-ranges">'+s.gardens[i].map(g=>'<span class="oh-range">'+(g.length?'<b>'+g[0]+'</b><b>'+g[g.length-1]+'</b>'+g.length+'장':'<b>—</b><b>—</b>0장')+'</span>').join('')+'</div></div>';}
  function status(){
+ if(!canChoose()&&!review)return '다른 참가자의 선택을 기다리는 중';
  if(phase==='pick')return '손패에서 두 장 선택 <strong>'+selected.length+'/2</strong>';
  const p=scorePreview(s.gardens[me],s.round,selected,dest);
  if(phase==='place'){const x=p.rows[dest.length];return '<span class="oh-place-value">배치 '+esc(label(x.card))+(x.kind==='sakura'?' · '+x.before+'→'+x.after+'장':'')+' <b>+'+x.total+'점</b></span><strong class="oh-score-inline">합계 +'+p.total+'점</strong>';}
  return '<span class="oh-place-value">배치 완료'+(dest.includes(-1)?' · 버림 '+dest.filter(d=>d===-1).length+'장':'')+'</span><strong class="oh-score-inline">확정 +'+p.total+'점</strong>';
  }
  function updateSelection(){hand?.setSelection(selected.map(id));for(const el of body.querySelectorAll('.ba-card-hand-item')){const n=Number(el.dataset.handId.slice(8)),i=selected.indexOf(n);if(i>=0)el.dataset.ohOrder='✓'+(i+1);else delete el.dataset.ohOrder;}
- const st=body.querySelector('.oh-hand-status');if(st)st.innerHTML=status();const b=body.querySelector('[data-pick]');if(b)b.disabled=selected.length!==2||busy;const cl=body.querySelector('[data-clear]');if(cl)cl.disabled=!selected.length||busy;refreshPreview();}
- function activate(n){if(dead||busy||review||helpOpen||phase!=='pick')return;scoreDetail=null;showScoreDetail();if(selected.includes(n))selected=selected.filter(x=>x!==n);else if(selected.length<2)selected.push(n);else return;try{fx?.sfx?.('ui.tap');}catch{}updateSelection();}
+ const st=body.querySelector('.oh-hand-status');if(st)st.innerHTML=status();const b=body.querySelector('[data-pick]');if(b)b.disabled=selected.length!==2||busy||!canChoose();const cl=body.querySelector('[data-clear]');if(cl)cl.disabled=!selected.length||busy||!canChoose();refreshPreview();}
+ function activate(n){if(dead||busy||review||helpOpen||!canChoose()||phase!=='pick')return;scoreDetail=null;showScoreDetail();if(selected.includes(n))selected=selected.filter(x=>x!==n);else if(selected.length<2)selected.push(n);else return;try{fx?.sfx?.('ui.tap');}catch{}updateSelection();}
  function render(){if(dead)return;clearCards();const garden=draftGarden(),active=phase==='place'?selected[dest.length]:null,round=review?review.round:s.round,turn=review||s.over?5:s.turn+1,opps=s.players.map((_,i)=>i).filter(i=>i!==me),disabled=busy?' disabled':'';root.style.setProperty('--oh-hand-h',handLimit()+'px');
  body.innerHTML='<div class="oh-head"><span>내 정원</span><span class="oh-progress">'+round+'R · '+turn+'/5 '+(round===2?'←':'→')+'</span><span class="oh-head-score" data-oh-score="'+me+'">'+s.scores[me]+'점</span></div>'+
  '<div class="oh-opponents" style="--oh-opp:'+opps.length+'">'+opps.map(oppHtml).join('')+'</div>'+countsHtml(garden,true)+
@@ -112,13 +138,13 @@ export function mount(container,ctx){
  if(ctx.avatar)for(const el of body.querySelectorAll('[data-oh-avatar]')){try{const a=ctx.avatar(+el.dataset.ohAvatar,22);if(a?.nodeType===1)el.replaceChildren(a);}catch{}}
  if(ctx.numberMotion?.bind)for(const el of body.querySelectorAll('[data-oh-score]'))ctx.numberMotion.bind(el,'ohanami-score-'+el.dataset.ohScore,s.scores[+el.dataset.ohScore],{tier:'standard',semanticRole:'score-total',minDigits:3,suffix:'점',popup:false});
  const holder=body.querySelector('.oh-hand');if(holder){hand=createCardHand(holder,{renderer:decorated,layout:handLayout(),heightLimit:handLimit,selection:'multi',maxSelection:2,order:'locked',onActivate:e=>activate(+e.id.slice(8)),onError:e=>console.warn('Ohanami hand',e)});hand.setCards((phase==='pick'?s.hands[me]:selected).map(n=>viewCard(n,phase==='pick'||phase==='place'&&n===selected[dest.length])));if(phase==='pick')updateSelection();else for(const el of holder.querySelectorAll('.ba-card-hand-item')){const n=+el.dataset.handId.slice(8),i=selected.indexOf(n);el.classList.toggle('oh-done',i<dest.length);el.classList.toggle('oh-active',i===dest.length&&phase==='place');}}
- layoutPiles();refreshPreview();showScoreDetail();}
+ layoutPiles();refreshPreview();showScoreDetail();if(net&&!canChoose()&&!review)for(const b of body.querySelectorAll('[data-clear],[data-pick],[data-reset],[data-swap],[data-confirm],[data-dest],[data-discard]'))b.disabled=true;}
  function anchor(n){return body.querySelector('.oh-pile-slot[data-oh-face="'+n+'"] .ba-card');}
- async function place(d){if(dead||busy||phase!=='place')return;let g=draftGarden(),n=selected[dest.length];if(n==null||!E.put(g,n,d))return;const from=hand?.getAnchor(id(n))?.querySelector('.ba-card'),rect=from?fx?.rect?.(from):null,node=from?.cloneNode(true);if(node&&rect)Object.assign(node.style,{width:rect.w+'px',height:rect.h+'px',left:'0',top:'0',transform:'none'});dest.push(d);if(dest.length===2)phase='confirm';busy=true;render();try{if(rect&&node){if(d===-1)await play('discard',{from:rect,node});else{const to=anchor(n);if(to)await play('play',{from:rect,to,node,power:1});}}}finally{busy=false;if(!dead)render();}}
+ async function place(d){if(dead||busy||!canChoose()||phase!=='place')return;let g=draftGarden(),n=selected[dest.length];if(n==null||!E.put(g,n,d))return;const from=hand?.getAnchor(id(n))?.querySelector('.ba-card'),rect=from?fx?.rect?.(from):null,node=from?.cloneNode(true);if(node&&rect)Object.assign(node.style,{width:rect.w+'px',height:rect.h+'px',left:'0',top:'0',transform:'none'});dest.push(d);if(dest.length===2)phase='confirm';busy=true;render();try{if(rect&&node){if(d===-1)await play('discard',{from:rect,node});else{const to=anchor(n);if(to)await play('play',{from:rect,to,node,power:1});}}}finally{busy=false;if(!dead)render();}}
  async function dealFx(){const els=[...body.querySelectorAll('.oh-hand .ba-card')];if(!els.length||!fx?.on)return;const incoming=(me-(s.round===2?-1:1)+s.players.length)%s.players.length,from=s.turn===0?body.querySelector('.oh-head'):body.querySelector('[data-oh-opp="'+incoming+'"]');if(!from)return;const back=renderer.render({id:'ohanami-back-fx',face:'back',backKey:'common'}),r=els[0].getBoundingClientRect();Object.assign(back.element.style,{width:r.width+'px',height:r.height+'px'});try{await play('deal',{from,els,node:back.element,flip:true});}finally{back.dispose();}}
- async function confirm(){if(dead||busy||phase!=='confirm')return;const m={cards:selected.slice(),dest:dest.slice()};if(!E.validate(s,me,m))return;for(let i=0;i<s.players.length;i++)E.applyMove(s,i===me?m:bots[i]);logs.push('R'+s.last.round+' · '+s.last.turn+'턴: '+s.last.placed.map((a,i)=>name(i)+' '+(a.join(', ')||'배치 없음')).join(' / '));review=s.last.settlement;selected=[];dest=[];phase='pick';if(!s.over&&!review)precommit();busy=true;render();try{if(review){await play('roundEnd',{text:review.round+'라운드 정산'});if(!dead)await Promise.all(review.gained.map((amount,i)=>amount?play('score',{el:body.querySelector('[data-oh-score="'+i+'"]'),amount,power:1}):Promise.resolve()));}else await dealFx();}finally{busy=false;if(!dead)render();}}
+ async function confirm(){if(dead||busy||!canChoose()||phase!=='confirm')return;const m={cards:selected.slice(),dest:dest.slice()};if(!E.validate(s,me,m))return;if(net){if(guest){waiting=net.move(m);if(waiting){selected=[];dest=[];phase='pick';render();}}else submitDraft(me,m);return;}for(let i=0;i<s.players.length;i++)E.applyMove(s,i===me?m:bots[i]);logs.push('R'+s.last.round+' · '+s.last.turn+'턴: '+s.last.placed.map((a,i)=>name(i)+' '+(a.join(', ')||'배치 없음')).join(' / '));review=s.last.settlement;selected=[];dest=[];phase='pick';if(!s.over&&!review)precommit();busy=true;render();try{if(review){await play('roundEnd',{text:review.round+'라운드 정산'});if(!dead)await Promise.all(review.gained.map((amount,i)=>amount?play('score',{el:body.querySelector('[data-oh-score="'+i+'"]'),amount,power:1}):Promise.resolve()));}else await dealFx();}finally{busy=false;if(!dead)render();}}
  const dragStyle=document.createElement('style');dragStyle.textContent='.ohanami-v2 .oh-hand .oh-active{touch-action:none;cursor:grab}.ohanami-v2 .oh-drag-target{outline:3px solid #328e57!important;outline-offset:-3px}';root.append(dragStyle);
- const dragAllowed=()=>!dead&&!busy&&!review&&!helpOpen&&!s.over&&phase==='place';
+ const dragAllowed=()=>!dead&&!busy&&!review&&!helpOpen&&canChoose()&&phase==='place';
  const dragTargets=t=>{if(!dragAllowed()||t.id!==selected[dest.length])return [];return [-1,0,1,2].filter(d=>E.put(draftGarden(),t.id,d)).map(d=>({d}))};
  const dragMaster=BoardDrag.mount(root,{
   selector:'.oh-hand .oh-active[data-hand-id]',enabled:dragAllowed,revision:()=>s.round+':'+s.turn+':'+phase+':'+dest.join(','),anchor:'center',touchLift:28,
@@ -133,8 +159,8 @@ export function mount(container,ctx){
  root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled||dead||busy)return;
  if(b.hasAttribute('data-help')){scoreDetail=null;helpOpen=!helpOpen;render();return;}if(helpOpen)return;
  if(b.hasAttribute('data-score-kind')){if(phase==='place')return;scoreDetail=scoreDetail===b.dataset.scoreKind?null:b.dataset.scoreKind;showScoreDetail();return;}if(b.hasAttribute('data-score-close')){scoreDetail=null;showScoreDetail();return;}scoreDetail=null;showScoreDetail();
- if(b.hasAttribute('data-next')&&review){if(s.over){const r=E.result(s);busy=true;await play(r.ranking.find(x=>x.seat===me)?.rank===1?'win':'lose',{el:body.querySelector('.oh-head'),text:'게임 종료'});if(!dead)ctx.finish(r);return;}review=null;precommit();busy=true;render();try{await dealFx();}finally{busy=false;if(!dead)render();}return;}
- if(review||s.over)return;
+ if(b.hasAttribute('data-next')&&review){if(net){if(s.over){finishNetwork();return;}review=null;busy=false;render();return;}if(s.over){const r=E.result(s);busy=true;await play(r.ranking.find(x=>x.seat===me)?.rank===1?'win':'lose',{el:body.querySelector('.oh-head'),text:'게임 종료'});if(!dead)ctx.finish(r);return;}review=null;precommit();busy=true;render();try{await dealFx();}finally{busy=false;if(!dead)render();}return;}
+ if(review||!canChoose())return;
  if(b.hasAttribute('data-clear')){selected=[];updateSelection();}
  else if(b.hasAttribute('data-pick')&&selected.length===2){phase='place';render();}
  else if(b.hasAttribute('data-dest'))await place(+b.dataset.dest);
@@ -142,7 +168,15 @@ export function mount(container,ctx){
  else if(b.hasAttribute('data-reset')){dest=[];phase='pick';render();}
  else if(b.hasAttribute('data-swap')&&!dest.length){selected.reverse();render();}
  else if(b.hasAttribute('data-confirm'))await confirm();});
- window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>{fit();layoutPiles();}):null;observer?.observe(root);precommit();fit();render();return {destroy(){dead=true;dragMaster.destroy();observer?.disconnect();clearCards();renderer.dispose();owned.forEach(u=>URL.revokeObjectURL(u));cache.clear();window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit);root.remove();}};
+ window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>{fit();layoutPiles();}):null;observer?.observe(root);
+ if(host){
+  offs.push(net.onMove((seat,m)=>remote(seat)&&submitDraft(seat,m)),net.on('lost',()=>{if(dead||s.over)return;precommit();refreshDraft();resolveDraft();}),net.on('restored',()=>{if(dead||s.over)return;refreshDraft();render()}));
+  precommit();net.publish({...s,netReadySeats:[...choices.keys()]});
+ }else if(guest){
+  review=s.last?.settlement??null;
+  offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;const changed=rev>lastRev;lastRev=rev;lost=!!net.lost;waiting=!!v.submitted;dragMaster.cancel();s=v;if(changed){selected=[];dest=[];phase='pick';review=s.last?.settlement??null;helpOpen=false;busy=false;}render()}),net.on('reject',()=>{waiting=!!net.view?.submitted;selected=[];dest=[];phase='pick';render()}),net.on('lost',()=>{lost=true;dragMaster.cancel();render()}),net.on('end',()=>{finishNetwork()}),net.on('takeover',()=>render()),net.on('restored',()=>render()));
+ }else precommit();
+ fit();render();return {destroy(){dead=true;offs.forEach(off=>off());dragMaster.destroy();observer?.disconnect();clearCards();renderer.dispose();owned.forEach(u=>URL.revokeObjectURL(u));cache.clear();window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit);root.remove();}};
 }
 export default {...E,mount};
 

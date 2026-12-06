@@ -13,3 +13,12 @@
 - Separate outstanding certification: physical cross-network devices, mobile suspension/reconnect, actual mounted bot schedulers, rematch and full-game per-title UI. Host reload recovery remains unsupported.
 
 - First run 47627819053: protocol passed including recovered signaling; 22-title takeover matrix passed 66/66; the four-player matrix stopped at Cascadia because its fixture supplied unsupported scoring mode `base`. Correct the fixture to official scoring set A, keep every game and existing seed/configuration. Rerun before certification.
+
+## P1 — network rollout
+- First candidate: Qwirkle, seat-specific projection, host-only mutation, guest action validation, AI takeover and recovery scheduling, no save schema/asset/rule changes. Candidate 4-human support subject to native and mounted-browser gates. The other four P1 titles remain unregistered pending their own integration.
+
+- P1 candidate expanded: Labyrinth masks other treasure objectives; Las Vegas masks wallet contents and the private bank/deck. Guest actions are seat-validated; setup and review are host-controlled. Rule/AI engines unchanged. Registration is candidate-only until gates pass.
+
+- P1 implementation candidate: Ohanami collects a host-private per-seat draft batch and applies the existing engine in seat order; Project L sends masked deck counts and public puzzle/worktable projections, keeping mutation on the host. All five titles now have candidate registrations; not yet deployed or certified.
+
+- P1 native checks now cover 2–4 humans, recipient privacy, supported Vegas variants, and selected setup modes. Dedicated mounted host/guest smoke is wired in SDK connectivity; candidate results must be read from CI. Deployment deliberately deferred until all P1 games are ready, per user instruction.
