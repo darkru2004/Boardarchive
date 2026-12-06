@@ -1,0 +1,112 @@
+// For Northwood, retail rulebook foundation. Introductory roster only; not registered until UI and remaining roster are complete.
+// https://www.rulespal.com/for-northwood/rulebook
+// https://en.doc.boardgamearena.com/Gamehelpfornorthwood
+// Rules encoded as independent mechanics, no original art or card wording.
+const STARS = [4,3,2,1,1,2,3,4];
+const SUITS = ["claws","flowers","eyes","leaves"];
+const RANKS = ["jack","queen","king"];
+const DECK = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31];
+const roster = [{"id":"claws-jack","suit":0,"rank":"jack","slot":1},{"id":"claws-queen","suit":0,"rank":"queen","slot":2},{"id":"claws-king","suit":0,"rank":"king","slot":3},{"id":"flowers-jack","suit":1,"rank":"jack","slot":7},{"id":"flowers-queen","suit":1,"rank":"queen","slot":8},{"id":"flowers-king","suit":1,"rank":"king","slot":9},{"id":"eyes-jack","suit":2,"rank":"jack","slot":13},{"id":"eyes-queen","suit":2,"rank":"queen","slot":14},{"id":"eyes-king","suit":2,"rank":"king","slot":15},{"id":"leaves-jack","suit":3,"rank":"jack","slot":19},{"id":"leaves-queen","suit":3,"rank":"queen","slot":20},{"id":"leaves-king","suit":3,"rank":"king","slot":21}];
+function suit(c){return Math.floor(c/8)}
+
+function value(c){return c%8+1}
+
+function character(id){const c=roster.find(x=>x.id===id);if(!c)throw Error("Unknown character "+id);return c}
+
+function random(rng){return typeof rng==="function"?rng():rng.next()}
+function shuffle(list,rng){const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(random(rng)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function draw(s,n){while(n-->0&&s.deck.length)s.hand.push(s.deck.pop())}
+
+function remove(a,c){const i=a.indexOf(c);if(i<0)throw Error("Missing card");return a.splice(i,1)[0]}
+
+function deal(s,rng){s.deck=shuffle(DECK,rng);s.hand=[];s.discard=[];s.scored=[];s.statement=null;s.response=null;s.pending=null;s.peek=[];s.current=null;s.used=[false,false,false,false];s.subs=[null,null,null,null];s.phase="choose";draw(s,8)}
+
+function newGame({options={},rng}){if(typeof rng!=="function"&&typeof rng?.next!=="function")throw Error("rng required");const rulers=shuffle(roster.filter(c=>c.rank!=="jack").map(c=>c.id),rng);const s={phase:"choose",mode:"intro",difficulty:[16,18,20].includes(Number(options.difficulty))?Number(options.difficulty):16,allies:SUITS.map(x=>x+"-jack"),fiefs:rulers.map((id,i)=>({id,target:i,stars:STARS[i],status:"neutral",spent:false})),visits:0,stars:0,last:null};deal(s,rng);return s}
+
+function active(s,i){return s.subs[i]===null?s.allies[i]:s.fiefs[s.subs[i]].id}
+
+function trump(s){return character(s.fiefs[s.current].id).suit}
+
+function wins(statement,response,tr){return suit(statement)===suit(response)?value(response)>value(statement):suit(response)===tr&&suit(statement)!==tr}
+
+function legalResponses(hand,statement){const matches=hand.filter(c=>suit(c)===suit(statement));return matches.length?matches:hand.slice()}
+
+function swaps(s){return s.fiefs.flatMap((f,i)=>f.status==="neutral"&&i!==s.current&&Math.abs(i-s.current)<=2?[i]:[])}
+
+function endVisit(s){const f=s.fiefs[s.current];const won=s.scored.length===f.target;f.status=won?"friendly":"hostile";if(won)s.stars+=f.stars;for(const i of s.subs)if(i!==null)s.fiefs[i].spent=true;s.visits++;s.last={target:f.target,score:s.scored.length,won,stars:won?f.stars:0,ruler:f.id};s.pending=null;s.peek=[];s.phase="report"}
+
+function afterAbility(s){s.pending=null;s.peek=[];if(!s.hand.length||!s.deck.length)endVisit(s);else s.phase="reveal"}
+
+function discardCard(s,c){s.discard.push(remove(s.hand,c))}
+
+function startDiscard(s,allowed,count){if(count>allowed.length||count===0){return afterAbility(s)}s.pending={kind:"discard",allowed:allowed.slice(),remaining:count};s.phase="ability"}
+
+function ability(s,id){const c=character(id);const key=c.id;switch(key){
+case "claws-jack":draw(s,Math.max(0,8-s.hand.length));break;
+case "claws-queen":for(const pile of [s.deck,s.discard,s.scored])if(pile.length)s.hand.push(pile.pop());break;
+case "claws-king":{const cards=s.hand.filter(x=>value(x)===Math.max(...s.hand.map(value)));if(cards.length){s.pending={kind:"score-high",allowed:cards};s.phase="ability";return}break;}
+case "flowers-jack":{const cards=s.hand.filter(x=>suit(x)===trump(s));return startDiscard(s,cards,cards.length)}
+case "flowers-queen":if(s.scored.length)s.deck.push(s.scored.pop());break;
+case "flowers-king":{const pairs=s.hand.flatMap(a=>s.hand.filter(b=>a!==b&&value(a)+value(b)===9).map(b=>[a,b]));if(pairs.length){s.pending={kind:"pair9",pairs};s.phase="ability";return}break}
+case "eyes-jack":draw(s,2);return startDiscard(s,s.hand,2);
+case "eyes-queen":s.peek=s.deck.slice(-3).reverse();s.pending={kind:"peek"};s.phase="ability";return;
+case "eyes-king":s.pending={kind:"name-suit"};s.phase="ability";return;
+case "leaves-jack":{const targets=swaps(s);if(targets.length){s.pending={kind:"swap-ruler",targets};s.phase="ability";return}break}
+case "leaves-queen":return ability(s,s.fiefs[s.current].id);
+case "leaves-king":s.peek=s.deck.slice(-1);s.pending={kind:"exchange"};s.phase="ability";return;
+default:throw Error("Unimplemented ability: "+id);
+}afterAbility(s)}
+
+function legalMoves(s){switch(s.phase){
+case "choose":return s.fiefs.flatMap((f,i)=>f.status==="neutral"?[{type:"visit",fief:i}]:[]);
+case "substitute":{const moves=[{type:"begin"}];for(let i=0;i<4;i++){if(s.subs[i]!==null)moves.push({type:"clear",slot:i});for(let j=0;j<8;j++){const f=s.fiefs[j];if(f.status==="friendly"&&!f.spent&&!s.subs.includes(j))moves.push({type:"substitute",slot:i,fief:j})}}return moves}
+case "before":return [{type:"reveal"},...s.used.flatMap((u,i)=>u?[]:[{type:"ability",slot:i}])];
+case "reveal":return [{type:"reveal"}];
+case "respond":return legalResponses(s.hand,s.statement).map(card=>({type:"respond",card}));
+case "ability":{const p=s.pending;switch(p.kind){
+case "score-high":return p.allowed.filter(c=>s.hand.includes(c)).map(card=>({type:"score",card}));
+case "discard":return p.allowed.filter(c=>s.hand.includes(c)).map(card=>({type:"discard",card}));
+case "pair9":return p.pairs.map(cards=>({type:"pair",cards}));
+case "peek":return [{type:"continue"}];
+case "draw-until":return [{type:"draw"},{type:"stop"}];
+case "name-suit":return SUITS.map((_,suit)=>({type:"suit",suit}));
+case "swap-ruler":return p.targets.map(fief=>({type:"swap",fief}));
+case "exchange":return s.hand.map(card=>({type:"exchange",card}));
+default:throw Error("Unknown pending ability")}}
+case "report":return [{type:"next"},...(s.visits<8&&s.stars+s.fiefs.filter(f=>f.status==="neutral").reduce((a,f)=>a+f.stars,0)<s.difficulty?[{type:"concede"}]:[])];
+default:return []
+}}
+
+function canonical(m){return JSON.stringify(Object.fromEntries(Object.entries(m).sort(([a],[b])=>a.localeCompare(b))))}
+
+function applyMove(s,m,rng){if(!legalMoves(s).some(x=>canonical(x)===canonical(m)))throw Error("Illegal move");switch(m.type){
+case "visit":s.current=m.fief;s.phase="substitute";break;
+case "substitute":s.subs[m.slot]=m.fief;break;
+case "clear":s.subs[m.slot]=null;break;
+case "begin":s.phase="before";break;
+case "ability":s.used[m.slot]=true;ability(s,active(s,m.slot));break;
+case "reveal":s.statement=s.deck.pop();s.response=null;s.discard.push(s.statement);s.phase="respond";break;
+case "respond":s.response=m.card;remove(s.hand,m.card);(wins(s.statement,m.card,trump(s))?s.scored:s.discard).push(m.card);if(!s.hand.length||!s.deck.length)endVisit(s);else s.phase="before";break;
+case "score":s.scored.push(remove(s.hand,m.card));s.pending.allowed=s.pending.allowed.filter(c=>c!==m.card);if(!s.pending.allowed.length)afterAbility(s);break;
+case "discard":discardCard(s,m.card);s.pending.remaining--;if(!s.pending.remaining)afterAbility(s);break;
+case "pair":for(const c of m.cards)discardCard(s,c);afterAbility(s);break;
+case "continue":case "stop":afterAbility(s);break;
+case "draw":draw(s,1);if(!s.deck.length||suit(s.hand.at(-1))===trump(s))afterAbility(s);break;
+case "suit":{draw(s,2);const cards=s.hand.filter(c=>suit(c)===m.suit);startDiscard(s,cards,cards.length);break}
+case "swap":{const f=s.fiefs[s.current],g=s.fiefs[m.fief];[f.id,g.id]=[g.id,f.id];afterAbility(s);break}
+case "exchange":{const c=s.deck.pop();s.deck.push(remove(s.hand,m.card));s.hand.push(c);afterAbility(s);break}
+case "concede":s.phase="over";break;
+case "next":if(s.visits===8)s.phase="over";else deal(s,rng);break;
+}return s}
+
+function isOver(s){return s.phase==="over"}
+
+function currentSeat(){return 0}
+
+function result(s){return {ranking:[{seat:0,rank:1,score:s.stars}],coop:{won:s.stars>=s.difficulty,score:s.stars},summary:s.stars+" / 20",detail:{stars:s.stars,target:s.difficulty,visits:s.visits,fiefs:s.fiefs.map(f=>({target:f.target,stars:f.stars,status:f.status}))}}}
+
+function botChoose(s,traits,rng){const moves=legalMoves(s);const usable=moves.filter(m=>m.type!=="substitute"&&m.type!=="clear");const choices=usable.length?usable:moves;return {move:choices[Math.floor(random(rng)*choices.length)],reason:"contract simulation"}}
+
+function assertState(s){const cards=[...s.deck,...s.hand,...s.discard,...s.scored];if(cards.length!==32||new Set(cards).size!==32||cards.some(x=>!Number.isInteger(x)||x<0||x>31))throw Error("Card conservation");if(s.stars!==s.fiefs.filter(f=>f.status==="friendly").reduce((a,f)=>a+f.stars,0))throw Error("Star conservation");if(s.visits!==s.fiefs.filter(f=>f.status!=="neutral").length)throw Error("Visits");if(new Set(s.fiefs.map(f=>f.id)).size!==8)throw Error("Ruler duplication");return true}
+export {STARS,SUITS,roster,suit,value,character,newGame,active,trump,wins,legalResponses,legalMoves,applyMove,isOver,currentSeat,result,botChoose,assertState};
