@@ -7914,6 +7914,69 @@
           }
         ]
       }
+    },
+    {
+      "id": "food-chain-island",
+      "file": "food-chain-island.js",
+      "name": "푸드체인 아일랜드",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 1,
+        "max": 1
+      },
+      "minutes": 15,
+      "desc": "동물의 먹이사슬과 특수 능력을 활용해 더미 수를 줄이는 1인 공간 퍼즐.",
+      "theme": {
+        "accent": "#d8c38c",
+        "table": "#3b5641",
+        "table2": "#152e2b",
+        "glyph": "🐻"
+      },
+      "wide": true,
+      "immersive": true,
+      "category": "spatial",
+      "tags": [
+        "grid-movement",
+        "puzzle"
+      ],
+      "bgg": {
+        "id": 309110,
+        "rating": 7.187,
+        "weight": 1.29,
+        "basis": "original",
+        "checked": "2026-12-06",
+        "ratingSource": "https://boardgamegeek.com/boardgame/309110/food-chain-island/ratings",
+        "weightSource": "https://boardgamegeek.com/boardgame/309110/food-chain-island"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "frame",
+            "label": "카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "투명 내부, 숫자와 글자 없음."
+          },
+          {
+            "id": "animal",
+            "label": "동물 일러스트 18종",
+            "w": 700,
+            "h": 700,
+            "max": 18,
+            "hint": "1~16: 기본 육지 0~15 순서. 17 고래, 18 상어. 투명 PNG."
+          },
+          {
+            "id": "cover",
+            "label": "아카이브 대문",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "독자적인 섬과 동물 일러스트."
+          }
+        ]
+      }
     }
   ],
   "archivedGames": [
