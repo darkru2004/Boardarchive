@@ -16,14 +16,23 @@ export function dealStage({game, cards, stage, random}) {
   if(game==='seven'&&stage===3){const guilds=cards.filter(c=>c.stage===3&&c.guild).map(c=>c.id);if(guilds.length!==7||new Set(guilds).size!==7)throw Error('INVALID_GUILDS');const g=shuffle(guilds,random);order.push(...g.splice(0,3));guildsOmitted=g;}
   return {draft:createDraft(stage,shuffle(order,random)), omitted:[...omitted,...guildsOmitted], omittedDestination:game==='middle'?'discard':'out_of_game'};
 }
+const agoraRows=[[3,4,5,6,7],[7,6,5,4,3],[2,3,4,5,4,3,2]];
+export const agoraLayouts=agoraRows.map(rows=>rows.flatMap((n,row)=>Array.from({length:n},(_,i)=>{
+ const x=2*i-(n-1),next=rows[row+1]??0;
+ return {id:'r'+row+'x'+x,row,x,initialFaceUp:row%2===0,coveredBy:Array.from({length:next},(_,j)=>2*j-(next-1)).filter(v=>Math.abs(v-x)===1).map(v=>'r'+(row+1)+'x'+v)};
+})));
+export function createAgoraDraft(stage,ids){
+ const layout=agoraLayouts[stage-1];if(!layout||!Array.isArray(ids)||ids.length!==layout.length||new Set(ids).size!==ids.length||ids.some(x=>typeof x!=='string'||!x))throw Error('INVALID_AGORA_DRAFT');
+ return {stage,layout:'agora',slots:layout.map((s,i)=>({id:s.id,cardId:ids[i],faceUp:s.initialFaceUp}))};
+}
 export function createDraft(stage, ids){
   if(![1,2,3].includes(stage)||!Array.isArray(ids)||ids.length!==20||new Set(ids).size!==20||ids.some(x=>typeof x!=='string'||!x))throw Error('INVALID_DRAFT');
   const slots=layouts[stage-1].map((s,i)=>({id:s.id,cardId:ids[i],faceUp:s.initialFaceUp}));
   return {stage,slots};
 }
 function shape(draft){
-  const layout=layouts[draft?.stage-1];if(!layout||!Array.isArray(draft.slots)||draft.slots.length!==20)throw Error('INVALID_DRAFT_STATE');
-  const byId=new Map(draft.slots.map(s=>[s.id,s]));if(byId.size!==20||layout.some(s=>!byId.has(s.id)))throw Error('INVALID_SLOT');
+  const layout=(draft?.layout==='agora'?agoraLayouts:layouts)[draft?.stage-1];if(!layout||!Array.isArray(draft.slots)||draft.slots.length!==layout.length)throw Error('INVALID_DRAFT_STATE');
+  const byId=new Map(draft.slots.map(s=>[s.id,s]));if(byId.size!==layout.length||layout.some(s=>!byId.has(s.id)))throw Error('INVALID_SLOT');
   const live=draft.slots.filter(s=>s.cardId!==null);if(live.some(s=>typeof s.cardId!=='string'||!s.cardId||typeof s.faceUp!=='boolean')||new Set(live.map(s=>s.cardId)).size!==live.length)throw Error('INVALID_CARD_STATE');
   return {layout,byId};
 }
@@ -31,7 +40,7 @@ export function availableSlots(draft){const {layout,byId}=shape(draft);return la
 export function takeCard(draft,slotId){
   const {layout,byId}=shape(draft);if(!availableSlots(draft).includes(slotId))throw Error('CARD_NOT_AVAILABLE');
   const chosen=byId.get(slotId);if(!chosen.faceUp)throw Error('AVAILABLE_CARD_NOT_REVEALED');
-  const next={stage:draft.stage,slots:draft.slots.map(s=>s.id===slotId?{id:s.id,cardId:null,faceUp:false}:{...s})};
+  const next={stage:draft.stage,...(draft.layout?{layout:draft.layout}:{}),slots:draft.slots.map(s=>s.id===slotId?{id:s.id,cardId:null,faceUp:false}:{...s})};
   const open=new Set(availableSlots(next)), revealed=[];
   for(const s of next.slots)if(open.has(s.id)&&!s.faceUp){s.faceUp=true;revealed.push({slotId:s.id,cardId:s.cardId});}
   return {draft:next,taken:{slotId,cardId:chosen.cardId},revealed,empty:next.slots.every(s=>s.cardId===null)};
