@@ -15,7 +15,7 @@ import { listFonts, saveFont, deleteFont, loadPrefs, savePref, isSafeFont, ALBUM
 import { applyAlbumFonts, forgetFace, clearFontFaces, applyFonts, FONT_PROFILES, fontThemeFor, fontScopeTheme } from './fontkit.js';
 import { soundCard, soundPackCard, runAssetImport, clearSoundCache } from './sounds.js';
 import { assetCard } from './assets.js';
-import {optionsOverview,themeMusicCard} from './options.js';
+import {optionsOverview,themeMusicCard,diceSpeedCard} from './options.js';
 import {assetInventory,loadPresentationPrefs} from '../core/presentation-options.js';
 import {loadUiKitPrefs} from './ui-kit.js';
 import {themePilotCard} from './theme-host.js';
@@ -314,6 +314,7 @@ export async function settingsView(app, root) {
     h('div', { class: 'muted', style: 'margin-top:6px' }, '카드·칩·타일이 날아가는 움직임, 효과음, 폰 진동. 진동은 안드로이드에서만 동작해요.'),
     h('div', { class: 'row', style: 'margin-top:8px' }, h('a', { class: 'btn small go', id: 'fxLabLink', href: '#/fxlab' }, '연출 시험장 열기'))));
 
+  P.general.append(diceSpeedCard(app));
   P.general.append(h('h2', {}, 'Sound', h('small', {}, '소리')), soundCard(app, app.games, plainName),themeMusicCard(app,plainName));
   P.general.append(h('div', { class: 'muted', id: 'appBuild', style: 'font-size:11px;margin:10px 4px;text-align:right' }, app.build ? `앱 버전 ${app.build.at || ''} · ${app.build.build}` : '앱 버전 확인 중(새로 열면 표시)'));
   // 홈 화면: 자주 하는 게임 + 게임 타이틀 이미지
