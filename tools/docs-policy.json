@@ -1,5 +1,5 @@
 {
-  "max": 81,
+  "max": 67,
   "allowed": [
     "README.md",
     "docs/ACHIEVEMENTS-V2.md",
@@ -15,18 +15,8 @@
     "docs/CLUB-LEAGUE.md",
     "docs/DIALOGUE-GUIDE.md",
     "docs/DICE-INTEGRATION.md",
-    "docs/DRAFTOSAURUS-ALL-BOARDS.md",
     "docs/DRAFTOSAURUS-ART-ORDER-V2.md",
-    "docs/DRAFTOSAURUS-FX-V14.md",
-    "docs/DRAFTOSAURUS-ONLINE-V16.md",
-    "docs/DRAFTOSAURUS-PORTRAIT.md",
     "docs/DRAFTOSAURUS-PREART.md",
-    "docs/DRAFTOSAURUS-PRECISION-AUDIT.md",
-    "docs/DRAFTOSAURUS-SDK-STAGE01.md",
-    "docs/DRAFTOSAURUS-SDK-STAGES02-06.md",
-    "docs/DRAFTOSAURUS-TOKEN-FLIGHT-V15.md",
-    "docs/DUEL-PROJECT-STAGE7.md",
-    "docs/DUEL-PROJECT-STAGE8.md",
     "docs/FAMILY-PROFILES.md",
     "docs/FX-ANNOUNCE.md",
     "docs/FX-GUIDE.md",
@@ -74,12 +64,8 @@
     "docs/TOKEN-ENGINE.md",
     "docs/UI-KIT-SPEC.md",
     "docs/UI-UPGRADE.md",
-    "docs/duel/CONNECTION.md",
     "docs/duel/CROSSCHECK.md",
-    "docs/duel/OFFICIAL-SOLO.md",
-    "docs/duel/PRESENTATION-SDK.md",
     "docs/duel/README.md",
-    "docs/duel/RELEASE-AUDIT.md",
     "multiplayer-lab/README.md",
     "tools/fxkit/README.md"
   ]
