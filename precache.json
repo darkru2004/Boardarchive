@@ -1,6 +1,6 @@
 {
- "build": "81399505cb",
- "at": "2026-12-06 15:00",
+ "build": "6734de8c9a",
+ "at": "2026-12-06 15:10",
  "files": [
   "./",
   "README.md",
@@ -143,6 +143,7 @@
   "games/food-chain-island-rules.js",
   "games/food-chain-island.js",
   "games/for-northwood-engine.js",
+  "games/for-northwood-scenarios.js",
   "games/for-northwood.js",
   "games/forage.js",
   "games/friday.js",
