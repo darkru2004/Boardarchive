@@ -16,36 +16,37 @@ const gem=(i,n)=>'<span class="sx-gem" style="--gem:'+COLORS[i]+'" title="'+NAME
 const req=a=>a.map((v,i)=>v?gem(i,v):'').join('');
 const deckName=d=>(d>=3?'동방 ':'본판 ')+(d%3+1)+'단계';
 const btn=(text,key,extra='')=>'<button type="button" data-sx="'+key+'" '+extra+'>'+text+'</button>';
-export function mountModeChooser(container,ctx,start){
+export function mountModeChooser(container,ctx,start,{network=false}={}){
   const screen=document.createElement('div');screen.className='sx-mode-chooser';
-  screen.innerHTML='<style>'+CHOOSER_CSS+'</style><section role="dialog" aria-modal="true" aria-label="확장 선택"><h2>스플렌더 확장 선택</h2><p>새 게임으로 시작한다. 기존 진행 중인 판은 교체된다. 확장판은 현재 AI 대전 전용 시험판이다.</p>'+MODES.map(([k,name,desc])=>'<label><input type="checkbox" value="'+MODULES[k]+'"><span><b>'+name+'</b><small>'+desc+'</small></span></label>').join('')+'<div class="sx-mode-buttons"><button data-mode="all">전체 확장</button><button data-mode="cancel">취소</button><button data-mode="start" disabled>확장 시작</button></div></section>';
+  screen.innerHTML='<style>'+CHOOSER_CSS+'</style><section role="dialog" aria-modal="true" aria-label="확장 선택"><h2>스플렌더 확장 선택</h2><p>'+(network?'방장이 선택한 확장 조합으로 모든 참가자가 시작한다.':'새 게임으로 시작한다. 기존 진행 중인 판은 교체된다.')+'</p>'+MODES.map(([k,name,desc])=>'<label><input type="checkbox" value="'+MODULES[k]+'"><span><b>'+name+'</b><small>'+desc+'</small></span></label>').join('')+'<div class="sx-mode-buttons"><button data-mode="all">전체 확장</button><button data-mode="cancel">'+(network?'본판 시작':'취소')+'</button><button data-mode="start" disabled>확장 시작</button></div></section>';
   container.append(screen);
   const inputs=[...screen.querySelectorAll('input')],go=screen.querySelector('[data-mode=start]');
   const mask=()=>inputs.reduce((n,i)=>n+(i.checked?Number(i.value):0),0);
   const refresh=()=>{go.disabled=!mask();};screen.addEventListener('change',refresh);
-  screen.addEventListener('click',e=>{const k=e.target.closest('[data-mode]')?.dataset.mode;if(k==='all'){inputs.forEach(i=>i.checked=true);refresh();}else if(k==='cancel')screen.remove();else if(k==='start'&&mask()){const m=mask();screen.remove();start(m);}});
+  screen.addEventListener('click',e=>{const k=e.target.closest('[data-mode]')?.dataset.mode;if(k==='all'){inputs.forEach(i=>i.checked=true);refresh();}else if(k==='cancel'){screen.remove();if(network)start(0);}else if(k==='start'&&mask()){const m=mask();screen.remove();start(m);}});
   return screen;
 }
 const CHOOSER_CSS='.sx-mode-chooser{position:fixed;inset:0;z-index:150;background:#000b;display:grid;place-items:center;padding:12px;color:#f5e9cd}.sx-mode-chooser section{width:min(440px,100%);max-height:90dvh;overflow:auto;background:#1e2529;border:1px solid #b69a60;border-radius:14px;padding:18px}.sx-mode-chooser h2{font-size:20px;margin:0 0 8px}.sx-mode-chooser p{font-size:13px}.sx-mode-chooser label{display:flex;align-items:center;gap:12px;border-bottom:1px solid #fff2;padding:10px;cursor:pointer}.sx-mode-chooser input{width:20px;height:20px}.sx-mode-chooser small{display:block;color:#c7c2b3}.sx-mode-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.sx-mode-buttons button{min-height:44px;padding:8px 12px;border-radius:7px;background:#c5a66b;color:#211609;border:0;font-weight:700}.sx-mode-buttons button:disabled{opacity:.4}';
 export function mountExpansion(container,ctx,mask,resume=null){
-  if(ctx.net)throw Error('확장 연결 모드는 아직 지원하지 않음');
-  let s=resume||newExpansionGame({players:ctx.players,rng:ctx.rng,mask});
+  const net=ctx.net||null,host=net?.role==='host',guest=net?.role==='guest';
+  let s=guest?net.view:resume||newExpansionGame({players:ctx.players,rng:ctx.rng,mask});
   if(s.v!==2||s.n!==ctx.players.length||s.mask!==mask)throw Error('확장 저장 상태 불일치');
-  expansionInvariant(s);
-  const hs=ctx.players.findIndex(p=>p.human);
+  if(!guest)expansionInvariant(s);
+  const hs=guest?net.seat:ctx.players.findIndex(p=>p.human);
   if(hs<0)throw Error('사람 좌석 없음');
-  let dead=false,timer=null,selected=null,gems=[],dialog=null,error='',finished=false;
+  let dead=false,timer=null,selected=null,gems=[],dialog=null,error='',finished=false,waiting=false,lost=!!net?.lost,endResult=guest?net.result:null,lastRev=guest?net.rev:-1;
+  const offs=[];
   const artStyle=document.createElement('style'),root=document.createElement('div');root.className='g-splendor sx-root';
   container.replaceChildren(artStyle,root);
   artStyle.textContent=BASE_CSS+COMPLETE_CSS+CSS;
   const art=createCompleteArt(ctx,(cls,url)=>artStyle.append('.g-splendor .'+cls+'{background-image:url("'+url+'")}\n'));
   const fx=ctx.fx?.scope?.(root);
   const name=seat=>esc(seat===hs?'나':ctx.players[seat]?.name||('플레이어 '+(seat+1)));
-  const isMine=()=>s.turn===hs&&!s.over;
+  const isMine=()=>s.turn===hs&&!s.over&&!waiting&&!lost;
   const me=()=>s.players[hs];
   const legal=()=>isMine()?expansionLegalMoves(s):[];
   const sayPhase=()=>({act:'행동 선택',effects:'특수 효과 처리',conquest:'정복 추가 구매',discard:'보석 반납',noble:'귀족 선택',post:'교역소 선택','reserve-choice':'예약 카드 선택'}[s.phase]||s.phase);
-  const save=()=>ctx.autosave?.(JSON.parse(JSON.stringify(s)));
+  const save=()=>{if(!net)ctx.autosave?.(JSON.parse(JSON.stringify(s)));};
   function sound(m){try{fx?.sfx?.(['buy','buy-reserved','conquest','free'].includes(m.t)?'card':m.t.startsWith('take')?'chips':'tap');}catch{}}
   function cardHTML(id,owned=null){
     const c=REG.get(id);if(!c)return '<div class="sx-empty"></div>';
@@ -107,7 +108,7 @@ export function mountExpansion(container,ctx,mask,resume=null){
   function modal(ms){
     if(dialog?.kind==='player'){
       const i=dialog.seat,p=s.players[i];
-      const rs=p.res.map(r=>i===hs||r.open?cardButton(r.id):'<div class="sx-hidden-card">'+deckName((REG.get(r.id).deck==='orient'?3:0)+REG.get(r.id).lv-1)+'</div>').join('');
+      const rs=p.res.map(r=>i===hs||r.open?cardButton(r.id):'<div class="sx-hidden-card">'+deckName(((r.deck??REG.get(r.id)?.deck)==='orient'?3:0)+(r.lv??REG.get(r.id)?.lv??1)-1)+'</div>').join('');
       return '<div class="sx-overlay"><section><h3>'+name(i)+' · '+prestige(p,REG)+'점</h3><p>보유 카드</p><div class="sx-detail-cards">'+p.owned.map(o=>cardButton(o.id,'owned',o)).join('')+'</div><p>예약 카드</p><div class="sx-detail-cards">'+rs+'</div><p>교역소: '+p.posts.map(x=>esc(POST_NAMES[x])).join(' / ')+'</p>'+btn('닫기','close')+'</section></div>';
     }
     if(dialog?.kind==='rules')return '<div class="sx-overlay"><section><h3>확장 규칙</h3><p>기본 규칙: 다른 색 3개(가능한 만큼), 또는 4개 이상 남은 같은 색 2개 획득. 구매·예약 중 하나를 선택한다. 차례 종료 시 토큰 10개 제한.</p>'+MODES.filter(([k])=>hasModule(mask,k)).map(([k,n,d])=>'<h4>'+n+'</h4><p>'+d+'</p>').join('')+'<p>도시 모드는 귀족과 15점 종료 대신 도시 조건 달성이 필요하다. 이중 보너스는 할인 2개, 카드 장수 1장이다. 성채는 상대 점유 카드 구매·예약을 막고, 내 성채 3개로 추가 구매 가능하다.</p>'+btn('닫기','close')+'</section></div>';
@@ -129,25 +130,29 @@ export function mountExpansion(container,ctx,mask,resume=null){
       +'<div class="sx-objectives">'+objectiveHTML()+'</div>'+postStrip
       +'<div class="sx-market">'+rows+'</div><div class="sx-decks">'+s.decks.map((d,i)=>btn(deckName(i)+' '+d.length,'deck','data-deck="'+i+'"')).join('')+'</div>'
       +'<div class="sx-bank">'+s.supply.map((v,i)=>'<button type="button" data-sx="gem" data-color="'+i+'" class="'+(gems.includes(i)?'selected':'')+'" aria-label="'+NAMES[i]+' '+v+'개">'+gem(i,v)+'</button>').join('')+'</div>'
-      +'<div class="sx-status"><b>'+(isMine()?sayPhase():s.over?'종료':name(s.turn)+' 생각 중')+'</b><small>'+esc(error)+'</small></div>'
+      +'<div class="sx-status"><b>'+(lost?'연결 끊김':waiting?'동기화 중':isMine()?sayPhase():s.over?'종료':name(s.turn)+' 생각 중')+'</b><small>'+esc(error)+'</small></div>'
       +'<div class="sx-actions">'+actionButtons([...pickMove,...immediate])+(gems.length?btn('취소','clear'):'')+(isMine()&&s.phase==='effects'?' <small>시장 카드 또는 아래 효과 선택</small>':'')+'</div>'
       +(isMine()&&s.phase==='reserve-choice'?'<div class="sx-private">'+s.reservePending.ids.map(id=>cardButton(id)).join('')+'</div>':'')
       +'<div class="sx-self">'+playerHTML(p,hs)+'<div class="sx-reserves">'+p.res.map(r=>cardButton(r.id)).join('')+'</div></div>'
       +modal(ms)+(s.over?'<div class="sx-overlay"><section><h2>게임 종료</h2>'+expansionResult(s).ranking.map(r=>'<p>'+r.rank+'위 '+name(r.seat)+' · '+r.score+'점</p>').join('')+btn('기록 저장하고 마치기','finish')+'</section></div>':'');
   }
   function step(m){
-    if(dead||s.over)return;
-    expansionApplyMove(s,m);expansionInvariant(s);sound(m);selected=null;dialog=null;gems=[];error='';save();render();schedule();
+    if(dead||s.over||guest)return false;
+    if(!expansionLegalMoves(s).some(x=>JSON.stringify(x)===JSON.stringify(m)))return false;
+    expansionApplyMove(s,m);expansionInvariant(s);sound(m);selected=null;dialog=null;gems=[];error='';save();
+    if(host){net.publish(s);if(s.over)net.end(expansionResult(s));}
+    render();schedule();return true;
   }
   function schedule(){
     if(timer!==null)clearTimeout(timer);timer=null;
-    if(dead||s.over||isMine())return;
-    timer=setTimeout(()=>{timer=null;if(dead||s.over||isMine())return;try{const m=expansionBotChoose(s,ctx.players[s.turn]?.traits,ctx.rng,{humanSeat:hs,rivalSeats:ctx.players[s.turn]?.rivalSeats,allySeats:ctx.players[s.turn]?.allySeats});if(!m)throw Error('AI 행동 없음');step(m);}catch(e){error='AI 오류: '+e.message;render();}},ctx.delay?.(500)??500);
+    if(dead||guest||s.over||s.turn===hs||(host&&net.isRemote(s.turn)))return;
+    const seat=s.turn,owner=host?net.ownershipVersion(seat):0;
+    timer=setTimeout(()=>{timer=null;if(dead||guest||s.over||s.turn!==seat||s.turn===hs||(host&&(net.isRemote(seat)||net.ownershipVersion(seat)!==owner))){schedule();return;}try{const m=expansionBotChoose(s,ctx.players[s.turn]?.traits,ctx.rng,{humanSeat:hs,rivalSeats:ctx.players[s.turn]?.rivalSeats,allySeats:ctx.players[s.turn]?.allySeats});if(!m)throw Error('AI 행동 없음');step(m);}catch(e){error='AI 오류: '+e.message;render();}},ctx.delay?.(500)??500);
   }
   root.addEventListener('click',e=>{
     const el=e.target.closest('[data-sx]');if(!el||dead)return;const k=el.dataset.sx;
     try{
-      if(k==='finish'){if(!finished){finished=true;ctx.finish(expansionResult(s));}return;}
+      if(k==='finish'){if(!finished&&(!guest||endResult)){finished=true;ctx.finish(guest?endResult:expansionResult(s));}return;}
       if(k==='rules'){dialog={kind:'rules'};selected=null;render();return;}
       if(k==='close'){dialog=null;selected=null;render();return;}
       if(k==='player'){dialog={kind:'player',seat:Number(el.dataset.seat)};selected=null;render();return;}
@@ -157,11 +162,13 @@ export function mountExpansion(container,ctx,mask,resume=null){
       if(!isMine())return;
       if(k==='clear'){gems=[];render();return;}
       if(k==='gem'&&s.phase==='act'){const c=Number(el.dataset.color);if(c===5||!s.supply[c])return;if(gems.length===1&&gems[0]===c&&s.supply[c]>=4)gems.push(c);else if(gems.includes(c))gems=gems.filter(x=>x!==c);else if(gems.length<3&&!((new Set(gems)).size===1&&gems.length===2))gems.push(c);else gems=[c];render();return;}
-      if(k==='move'){const m=actionList[Number(el.dataset.index)];if(m)step(m);}
+      if(k==='move'){const m=actionList[Number(el.dataset.index)];if(m){if(guest){waiting=true;selected=null;dialog=null;gems=[];if(!net.move(m)){waiting=false;error='행동 전송 실패';}render();}else step(m);}}
     }catch(e){error=e.message;render();}
   });
-  render();save();schedule();
-  return {destroy(){dead=true;if(timer!==null)clearTimeout(timer);root.remove();artStyle.remove();}};
+  if(host)offs.push(net.onMove((seat,m)=>!dead&&!s.over&&s.turn===seat&&net.isRemote(seat)&&step(m)),net.on('lost',()=>{render();schedule();}),net.on('restored',()=>{render();schedule();}));
+  if(guest)offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev||v.v!==2||v.mask!==mask||v.n!==s.n)return;lastRev=rev;s=v;waiting=false;selected=null;dialog=null;gems=[];error='';render();}),net.on('reject',()=>{waiting=false;error='다시 선택해 주세요';render();}),net.on('lost',()=>{lost=true;waiting=false;selected=null;dialog=null;render();}),net.on('takeover',()=>render()),net.on('restored',()=>render()),net.on('end',r=>{endResult=r;render();}));
+  render();save();if(host)net.publish(s);schedule();
+  return {destroy(){dead=true;if(timer!==null)clearTimeout(timer);offs.forEach(off=>off());root.remove();artStyle.remove();}};
 }
 const BASE_CSS=`
 .g-splendor.sx-root{--fd:Georgia,serif;--acc:#e9c36f;--cw:clamp(54px,19vw,112px);display:flex;flex-direction:column;gap:6px;color:#f5ead5;background:radial-gradient(#284438,#10241e);padding:6px;min-height:calc(100dvh - 30px);font:13px system-ui,sans-serif;box-sizing:border-box}
