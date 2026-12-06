@@ -1,0 +1,23 @@
+name: Cascadia UI preview
+on:
+  push:
+    branches: ['feat/cascadia-plus']
+    paths: ['tests/cascadia-preview*','.github/workflows/cascadia-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright
+      - run: |
+          if ! command -v google-chrome >/dev/null; then python -m playwright install --with-deps chromium; fi
+          python tests/cascadia-preview.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cascadia-real-ui
+          path: preview/
