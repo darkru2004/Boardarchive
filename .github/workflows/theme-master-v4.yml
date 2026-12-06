@@ -20,6 +20,9 @@ on:
       - 'tests/theme-master-audit.browser.py'
       - 'tests/theme-master.test.mjs'
       - '.github/workflows/theme-master-v4.yml'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:
