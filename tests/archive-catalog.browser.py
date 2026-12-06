@@ -19,6 +19,7 @@ try:
   assert total>=34,total
   page.locator('#archiveSearch').fill('플립7')
   assert page.locator('#allGrid [data-id="flip7"]').count()==1
+  page.locator('#archiveFilterToggle').click()
   page.locator('#archivePlayers').select_option('1')
   assert page.locator('#allGrid [data-id]').count()==0
   page.locator('#archiveReset').click()
@@ -31,6 +32,11 @@ try:
   page.locator('[data-hf="favorite"]').click()
   assert page.locator('#allGrid [data-id="uno"]').count()==1
   page.locator('#archiveReset').click()
+  assert page.locator('#archiveFilterStatus').inner_text().startswith(str(total)+' / ')
+  assert page.locator('#homeFilter [data-hf]').count()==12
+  assert page.locator('#archiveFilterToggle').get_attribute('aria-expanded')=='true'
+  page.locator('#archiveFilterToggle').click()
+  assert not page.locator('#archivePlayers').is_visible()
   # Synthetic transparent 5:4 frames exercise the private imported asset CSS path.
   page.evaluate("""() => {
     const root=document.documentElement;
@@ -40,6 +46,12 @@ try:
   for width,height in [(360,740),(390,844),(412,915),(768,1024),(1280,800),(1920,1080)]:
    page.set_viewport_size({'width':width,'height':height})
    page.locator('[data-layout="gallery"]').click()
+   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(width,height,'home overflow')
+   assert page.locator('#homeFilter [data-hf]:visible').count()==6
+   page.locator('#archiveFilterToggle').click()
+   assert page.locator('#homeFilter [data-hf]:visible').count()==12
+   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(width,height,'filter overflow')
+   page.locator('#archiveFilterToggle').click()
    assert page.evaluate("""() => {
      const pics=[...document.querySelectorAll('#allGrid .gcard .pic,#favGrid .gcard .pic')];
      return pics.length>0 && !!document.querySelector('#favGrid .pic') && pics.every(pic=>{
@@ -50,9 +62,16 @@ try:
    }"""),(width,height,'gallery frame')
    page.locator('[data-layout="list"]').click()
    assert page.evaluate("""() => [...document.querySelectorAll('#allGrid .pic,#favGrid .pic')].every(p=>getComputedStyle(p,'::after').content==='none')"""),(width,height,'list frame')
+   assert page.evaluate("""()=>[...document.querySelectorAll('#allGrid .archive-game-slot')].every(s=>{const pin=s.querySelector('.archive-pin').getBoundingClientRect(),title=s.querySelector('.ttl');return pin.right<=s.getBoundingClientRect().right&&parseFloat(getComputedStyle(title).paddingRight)>=44})"""),(width,height,'list pin clearance')
   page.set_viewport_size({'width':390,'height':844})
   page.locator('[data-layout="gallery"]').click()
+  page.locator('#archiveFilterToggle').click()
   page.locator('#archiveSort').select_option('name')
+  page.locator('#archiveFilterToggle').click()
+  assert '이름순' in page.locator('#archiveFilterStatus').inner_text()
+  page.reload();page.wait_for_selector('#allGrid')
+  assert page.locator('#archiveSort').input_value()=='name'
+  assert page.locator('#archiveFilterToggle').get_attribute('aria-expanded')=='true'
   assert page.locator('#allGrid [data-id]').count()==total
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   page.evaluate("location.hash='#/records'")

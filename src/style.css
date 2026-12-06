@@ -723,3 +723,29 @@ html.aa-medal-locked .archive-medal[data-medal=locked]{width:48px;height:48px;ba
 .archive-shell.archive-settings #presentationCard details{margin:10px 0;padding:8px;border:1px solid #9b8b7544;border-radius:8px}
 .archive-shell.archive-settings #presentationCard summary{cursor:pointer;font-weight:700}
 @media(min-width:760px){.archive-shell.archive-settings .settabs{grid-template-columns:repeat(6,minmax(0,1fr))}.archive-shell.archive-settings .spane>.paper{margin-bottom:0}}
+
+/* Archive P1: compact home controls; preserve artwork IDs and 5:4 gallery crop. */
+.archive-home .archive-account-row{display:flex;justify-content:flex-end;align-items:center;min-width:0}
+.archive-home .archive-account-row #familyProfileButton{margin:6px 0!important;min-height:38px;max-width:100%}
+.archive-shell .archive-tools.archive-tools-p1{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin:10px 0 12px;position:relative;top:auto;min-width:0}
+.archive-shell .archive-tools-p1 .archive-search-row{min-width:0;width:100%;max-width:none;flex-wrap:nowrap}
+.archive-shell .archive-tools-p1 .archive-modes{width:auto;flex:none}
+.archive-shell .archive-tools-p1 .archive-modes .btn{padding:7px 8px;min-height:42px;font-size:12px}
+.archive-shell .archive-quick-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.archive-shell .archive-quick-filters .btn,.archive-shell .archive-extra-chips .btn{min-width:0;white-space:normal;padding:7px 5px;min-height:36px;font-size:12px;line-height:1.2}
+.archive-shell .archive-extra-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px}
+.archive-shell .archive-filter-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.archive-shell #archiveFilterStatus{flex:1 1 100px;font-size:12px;color:#c6d1dc;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+.archive-shell .archive-filter-actions .btn{min-height:36px;white-space:nowrap}
+.archive-shell .archive-advanced-filters{border:1px solid #46566a;border-radius:10px;background:#19293b;padding:8px}
+.archive-shell .archive-advanced-filters[hidden],.archive-shell #archiveExtraFilters[hidden]{display:none!important}
+.archive-shell .archive-advanced-filters .archive-bgg-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.archive-shell .archive-filter-field{display:flex;flex-direction:column;gap:3px;min-width:0;color:#d9e4ec}
+.archive-shell .archive-filter-field select{width:100%;flex:auto}
+.archive-shell .archive-list .archive-game-slot .gcard .ttl,.archive-shell .archive-list .archive-game-slot .gcard .meta,.archive-shell .archive-list .archive-game-slot .gcard .st{padding-right:52px}
+.archive-shell .gcard .tag.coop{color:#36694a;background:#dce9d7}
+.archive-shell .archive-gallery .gcard .ttl{min-height:2.7em}
+.archive-shell .archive-gallery .gcard .st{margin-top:auto}
+@media(min-width:760px){.archive-shell .archive-quick-filters,.archive-shell .archive-extra-chips{grid-template-columns:repeat(6,minmax(0,1fr))}.archive-shell .archive-advanced-filters .archive-bgg-controls{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1000px) and (orientation:landscape){.archive-shell .archive-tools.archive-tools-p1{grid-template-columns:minmax(220px,1fr) minmax(0,1.5fr);align-items:start}.archive-shell .archive-tools-p1 .archive-search-row{grid-column:1}.archive-shell .archive-tools-p1 #homeFilter{grid-column:2}.archive-shell .archive-filter-actions,.archive-shell .archive-advanced-filters{grid-column:1/-1}}
+@media(max-width:760px){.archive-shell .archive-hero{padding:12px;gap:8px}.archive-shell .archive-hero h1{font-size:clamp(24px,6.5vw,32px)}.archive-shell .archive-hero p{font-size:11px}.archive-shell .archive-kicker{font-size:9px}.archive-shell .hero-score strong{font-size:24px}.archive-shell .archive-join{min-height:38px;padding:8px 10px}.archive-shell .archive-library{margin-top:8px}.archive-shell .archive-gallery #favGrid .gcard .ttl{min-height:2.7em}}

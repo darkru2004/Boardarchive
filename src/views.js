@@ -54,7 +54,8 @@ export async function homeView(app, root) {
       h('h1',{},'Board Archive'),h('p',{},'나만의 보드게임 컬렉션')),
     h('div',{class:'hero-score'},h('span',{},'누적 플레이'),h('strong',{},recs.length),h('small',{},`${ov.wins}승 · ${app.games.length}개 게임`)),
     app.games.some(netGame) ? h('button',{class:'btn go archive-join archive-multi-join',id:'btnJoin',onclick:()=>openMultiplayerJoin(app)},'멀티플레이 참가',h('small',{},'온라인 · 로컬')) : null));
-  root.append(familyProfileButton(app));
+  const profileButton=familyProfileButton(app);
+  root.append(h('div',{class:'archive-account-row'},profileButton));
   if (recs.length - meta.recordsAt >= BACKUP_NUDGE_EVERY) {
     root.append(h('div', { class: 'paper taped banner', style: '--r:-1deg' }, `마지막 백업 이후 ${recs.length - meta.recordsAt}판이 쌓였어요. 설정에서 백업 파일을 만들어 두세요.`));
   }
@@ -89,7 +90,12 @@ export async function homeView(app, root) {
   const catalog=h('div',{id:'archiveCatalog'});
   const search=h('input',{id:'archiveSearch',type:'search',placeholder:'게임 이름 검색','aria-label':'게임 이름 검색',autocomplete:'off',oninput:e=>{query=e.currentTarget.value.trim().toLowerCase();drawCatalog();}});
   const match=g=>matchesGame(g,query);
-  const chips=h('div',{class:'homechips',id:'homeFilter'},...FILTERS.map(([k,n,fn])=>h('button',{class:'btn small'+(hf===k?' on':''),'data-hf':k,'aria-pressed':String(hf===k),onclick:()=>{hf=k;write('ba_homefilter',k);drawCatalog();}},n,h('small',{},String(app.games.filter(fn).length)))));
+  // Keep every existing filter and preference key. Only common choices occupy the first row.
+  const QUICK_IDS=['all','favorite','solo','two','coop','wifi'];
+  const chip=([k,n,fn])=>h('button',{class:'btn small'+(hf===k?' on':''),'data-hf':k,'aria-pressed':String(hf===k),onclick:()=>{hf=k;write('ba_homefilter',k);drawCatalog();}},n,h('small',{},String(app.games.filter(fn).length)));
+  const chips=h('div',{id:'homeFilter',class:'archive-filter-groups'},h('div',{class:'homechips archive-quick-filters'},...QUICK_IDS.map(id=>chip(FILTERS.find(f=>f[0]===id)))));
+  const extraChips=h('div',{class:'homechips archive-extra-chips'},...FILTERS.filter(f=>!QUICK_IDS.includes(f[0])).map(chip));
+  chips.append(extraChips);
   const modeButtons=h('div',{class:'archive-modes',role:'group','aria-label':'게임 목록 표시 방식'},...['gallery','list'].map(k=>h('button',{class:'btn small'+(layout===k?' on':''),'data-layout':k,'aria-pressed':String(layout===k),onclick:()=>{layout=k;write('ba_homelayout',k);drawCatalog();}},k==='gallery'?'갤러리':'목록')));
   const makeSelect=(id,label,items,value,change)=>{const el=h('select',{id,class:'archive-bgg-select','aria-label':label,onchange:e=>change(e.currentTarget.value)},...items.map(([v,t])=>h('option',{value:v},t)));el.value=value;return el;};
   const categorySelect=makeSelect('archiveCategory','게임 장르',categoryItems,category,k=>{category=k;write('ba_homecategory',k);drawCatalog();});
@@ -97,6 +103,16 @@ export async function homeView(app, root) {
   const weightFilter=makeSelect('archiveWeight','웨이트 필터',BGG_FILTERS,wf,k=>{wf=k;write('ba_bggweight',k);drawCatalog();});
   const playerFilter=makeSelect('archivePlayers','인원 필터',PLAYER_FILTERS,pf,k=>{pf=k;write('ba_homeplayers',k);drawCatalog();});
   const reset=h('button',{class:'btn small archive-reset',id:'archiveReset',onclick:()=>{query='';search.value='';hf='all';wf='all';pf='all';category='all';categorySelect.value=category;sort='default';weightFilter.value=wf;playerFilter.value=pf;sorting.value=sort;for(const [k,v] of [['ba_homefilter',hf],['ba_homecategory',category],['ba_bggweight',wf],['ba_homeplayers',pf],['ba_bggsort',sort]])write(k,v);drawCatalog();}},'초기화');
+  const filterStatus=h('span',{id:'archiveFilterStatus','aria-live':'polite'});
+  const filterToggle=h('button',{id:'archiveFilterToggle',type:'button',class:'btn small','aria-expanded':'false','aria-controls':'archiveAdvancedFilters'},'상세 필터');
+  const advanced=h('div',{id:'archiveAdvancedFilters',class:'archive-advanced-filters',hidden:true},
+    h('div',{class:'archive-bgg-controls'},...[[categorySelect,'장르'],[playerFilter,'인원'],[weightFilter,'웨이트'],[sorting,'정렬']].map(([el,label])=>h('label',{class:'archive-filter-field'},h('small',{},label),el))));
+  // Keep the historical homeFilter ancestor for all quick/extra choices.
+  const extraPanel=h('div',{id:'archiveExtraFilters',hidden:true},extraChips);
+  chips.append(extraPanel);
+  function setFilterOpen(open){advanced.hidden=!open;extraPanel.hidden=!open;filterToggle.setAttribute('aria-expanded',String(open));filterToggle.textContent=open?'상세 필터 닫기':'상세 필터';}
+  filterToggle.onclick=()=>setFilterOpen(advanced.hidden);
+  if(!QUICK_IDS.includes(hf)||category!=='all'||wf!=='all'||pf!=='all'||sort!=='default')setFilterOpen(true);
   const holder=h('div',{id:'setupHolder'});
   let returnFocus=null;
   const clearLegacy=()=>{if(holder.archiveLegacy){holder.archiveLegacy.destroy();holder.archiveLegacy=null;}};
@@ -135,6 +151,8 @@ export async function homeView(app, root) {
     const normal=orderedGames(order.filter(o=>fn(o.g)&&matchesCategory(o.g,category)&&match(o.g)&&matchesWeight(o.g,wf)&&matchesPlayers(o.g,pf)),sort,activity,compareBgg);
     const showFav=hf==='all'&&category==='all'&&!query&&wf==='all'&&pf==='all';
     reset.disabled=hf==='all'&&category==='all'&&!query&&wf==='all'&&pf==='all'&&sort==='default';
+    const active=[hf!=='all'?FILTERS.find(f=>f[0]===hf)[1]:null,category!=='all'?categoryItems.find(f=>f[0]===category)[1]:null,pf!=='all'?pf+'인 가능':null,wf!=='all'?BGG_FILTERS.find(f=>f[0]===wf)[1]:null,sort!=='default'?BGG_SORTS.find(f=>f[0]===sort)[1]:null].filter(Boolean);
+    filterStatus.textContent=normal.length+' / '+order.length+'종'+(active.length?' · '+active.join(' · '):'');
     catalog.replaceChildren(...[
       showFav&&favs.length?heading('즐겨찾기',prefs.mode==='pin'?'고정한 게임':'자주 하는 게임'):null,
       showFav&&favs.length?h('div',{class:'ggrid compact',id:'favGrid'},...favs.map(o=>gc(o,true))):null,
@@ -152,7 +170,7 @@ export async function homeView(app, root) {
         rc.ok?h('button',{class:'btn small go',onclick:()=>launchGame(app,g,d.seats,d.difficulty||null,r).catch(e=>toast('실행 오류: '+e.message))},'이어하기'):
         h('button',{class:'btn small',onclick:async()=>{await deleteCampaign(app.storage,id,AUTO_SLOT);toast('저장된 판을 지웠어요');app.render();}},'지우기'));
     }))));
-  wrap.append(h('div',{class:'archive-tools'},h('div',{class:'archive-search-row'},search,modeButtons),chips,h('div',{class:'archive-bgg-controls'},categorySelect,sorting,weightFilter,playerFilter,reset)),catalog);
+  wrap.append(h('div',{class:'archive-tools archive-tools-p1'},h('div',{class:'archive-search-row'},search,modeButtons),chips,h('div',{class:'archive-filter-actions'},filterStatus,filterToggle,reset),advanced),catalog);
   drawCatalog();
   root.append(wrap,layer);
 
@@ -184,7 +202,7 @@ function bggLabel(g){const r=bggRating(g),w=bggWeight(g),est=g.bgg?.original===t
 function gameCard(app, g, i, st, compact = false, resume = false, onOpen = null) {
   const maxN = Math.min(g.players.max, activeOnly(app.characters).length + 1);
   const can = maxN >= g.players.min;
-  const status = !can ? '잠김' : st ? (st.wins ? '클리어' : '플레이함') : 'NEW';
+  const status = !can ? '잠김' : st ? (st.wins ? '클리어' : '플레이함') : '미플레이';
   const th = g.theme || null;     // 게임별 표지 (games/index.json의 theme)
   const pic = th ? h('span', { class: 'big cover', style: `color:${th.accent}` }, th.glyph || plainName(g.name).slice(0, 1))
     : h('span', { class: 'big' }, plainName(g.name).slice(0, 1));
@@ -192,7 +210,7 @@ function gameCard(app, g, i, st, compact = false, resume = false, onOpen = null)
   return h('button', { class: 'pol gcard' + (compact ? ' compact' : '') + (cover ? ' hasimg' : ''), 'data-id': g.id, 'aria-label': `${g.name} 플레이`, disabled: !can,
     onclick: () => can && (onOpen ? onOpen() : app.startSetup(g, g.players.min)) },
     h('div', { class: 'no' }, String(i + 1).padStart(2, '0')),
-    h('div', { class: 'st' }, status, g.test ? h('span', { class: 'tag test' }, 'TEST') : null, g.mode === 'coop' ? h('span', { class: 'tag test' }, '협력') : null, netGame(g) ? h('span',{class:'tag wifi'},'멀티') : null, resume ? h('span', { class: 'tag resume' }, '이어하기') : null),
+    h('div', { class: 'st' }, status, g.test ? h('span', { class: 'tag test' }, '시험') : null, g.mode === 'coop' ? h('span', { class: 'tag coop' }, '협력') : null, netGame(g) ? h('span',{class:'tag wifi'},'연결') : null, resume ? h('span', { class: 'tag resume' }, '이어하기') : null),
     h('div', { class: 'pic', style: cover ? 'background:#111' : th && th.table ? `background:radial-gradient(80% 70% at 40% 35%,${th.table},${th.table2 || th.table})` : '' }, cover ? h('img',{class:'archive-cover-image',src:cover,loading:'lazy',decoding:'async',alt:'',draggable:'false'}) : pic),
     h('div', { class: 'ttl' }, plainName(g.name)),
     h('div', { class: 'meta' }, can ? (g.players.min === g.players.max ? `${g.players.min}인` : `${g.players.min}~${g.players.max}인`) : '캐릭터 부족',bggLabel(g)));
