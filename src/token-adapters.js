@@ -6,6 +6,7 @@ export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,flightP
  function reveal(n,record){if(hidden.get(n)!==record)return;hidden.delete(n);n.style.visibility=record.value;}
  function hide(n){if(!n?.style||hidden.has(n))return null;const r={value:n.style.visibility};hidden.set(n,r);n.style.visibility='hidden';return ()=>reveal(n,r);}
  function cancel(){
+  if(scope&&scope!==fx)scope.cancelFlights?.();
   for(const g of ghosts){try{for(const a of g.getAnimations?.()||[])a.cancel();}catch{}g.remove();}
   ghosts.clear();for(const [n,r] of hidden)reveal(n,r);
  }
@@ -46,6 +47,7 @@ export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,flightP
    if(e.kind==='gain'&&b)a={...b,y:b.y-32};
    if(e.kind==='consume'&&a)b={...a,y:a.y-32};
    if(!a||!b)continue;
+   if(api.claimMotion&&!api.claimMotion(e.id,'token:'+(e.toId??e.fromId)))continue;
    const count=quality==='low'?1:e.samples;
    for(let i=0;i<count&&ghosts.size<8;i++){
     const g=ghost(e);if(!g)continue;
