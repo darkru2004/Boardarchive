@@ -38,7 +38,9 @@ const deny=x=>{if(kind(x)!=='sakura')return opp.some(a=>can(a,x))?Math.min(12,va
 const denial=new Map(h.map(x=>[x,deny(x)]));
 const before=coverage(g);let best=null;for(const m of plans(g,h)){let t=clone(g),v=0,p=c.sakura;for(let j=0;j<2;j++){const x=m.cards[j],d=m.dest[j];if(d!==-1){v+=value(x,p);if(kind(x)==='sakura')p++;put(t,x,d);}else v-=.7;v+=denial.get(x);}
 if(remaining>0){const span=a=>a.length?a[a.length-1]-a[0]:0;v+=(coverage(t)-before)*remaining*(.017+.009*skill);v-=(t.reduce((q,a)=>q+span(a),0)-g.reduce((q,a)=>q+span(a),0))*remaining*.0018;v-= (t.filter(a=>a.length).length-g.filter(a=>a.length).length)*Math.min(2,remaining*.08);}
-v+=(rng.next()-.5)*(1-skill)*2.4;if(!best||v>best.v)best={v,move:m};}return {move:best.move,reason:best.move.dest.includes(-1)?'discard':'plan'};}
+const patience=(traits.patience??5)/10;
+v+=(patience-.5)*.16*(m.dest[0]===m.dest[1]&&m.dest[0]>=0?1:0);
+v+=(rng.next()-.5)*(1-skill)*.65;if(!best||v>best.v)best={v,move:m};}return {move:best.move,reason:best.move.dest.includes(-1)?'discard':'plan'};}
 return {meta,kind,deck,count,pink,points,can,put,plans,newGame,currentSeat,isOver,legalMoves,validate,applyMove,result,botChoose,botProfile};
 };
 export const {meta,kind,deck,count,pink,points,can,put,plans,newGame,currentSeat,isOver,legalMoves,validate,applyMove,result,botChoose,botProfile}=engine();

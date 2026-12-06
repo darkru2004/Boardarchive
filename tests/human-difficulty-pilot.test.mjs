@@ -13,3 +13,15 @@ import lama from '../games/lama.js';
 import nimmt from '../games/6-nimmt.js';
 import kittens from '../games/exploding-kittens.js';
 for(const [id,g,max] of [['uno',uno,4],['sushi',sushi,5],['lama',lama,6],['nimmt',nimmt,10],['kittens',kittens,4]])test(id+' mixed skill all seat counts',()=>{for(let n=2;n<=max;n++){const rng=makeRng(1902+n),s=g.newGame({players:Array.from({length:n},(_,seat)=>({seat})),rng});let steps=0;while(!g.isOver(s)){const seat=g.currentSeat(s),skill=[2,5,8,10,3,6,1,7,4,9][(seat+1902+n)%10],traits={skill,risk:seat%2?8:3,patience:seat%2?3:8,aggression:seat%2?7:3,random:skill===1},info={seat},legal=g.legalMoves(s),before=JSON.stringify(s),a=g.botChoose(s,traits,makeRng(steps+1902),info),b=g.botChoose(s,traits,makeRng(steps+1902),info);assert.deepEqual(a,b);assert.equal(JSON.stringify(s),before);assert.ok(legal.some(m=>JSON.stringify(m)===JSON.stringify(a.move)));g.applyMove(s,a.move,rng);assert.ok(++steps<6000);}}});
+
+import projectL from '../games/project-l.js';
+import azul from '../games/azul.js';
+import * as ohanami from '../games/ohanami-engine.js';
+import draftosaurus from '../games/draftosaurus.js';
+import {rules as cascadiaRules} from '../games/cascadia-rules.mjs';
+import {botChoose as cascadiaChoose} from '../games/cascadia-ai.mjs';
+for(const [id,g] of [['project-l',projectL],['azul',azul],['ohanami',ohanami],['draftosaurus',draftosaurus],['cascadia',{...cascadiaRules,botChoose:cascadiaChoose}]])test(id+' spatial personality legal match',()=>{const rng=makeRng(5201),s=g.newGame({players:[{seat:0,characterId:'fern'},{seat:1,characterId:'erwin'}],rng});let steps=0;while(!g.isOver(s)){const seat=g.currentSeat(s),t=seat?{skill:9,risk:7,patience:4,aggression:8}:{skill:3,risk:3,patience:8,aggression:3},info={seat},legal=g.legalMoves(s),before=JSON.stringify(s),input=()=>id==='project-l'?JSON.parse(before):s,a=g.botChoose(input(),t,makeRng(steps+5201),info),b=g.botChoose(input(),t,makeRng(steps+5201),info);assert.deepEqual(a,b);assert.equal(JSON.stringify(s),before);assert.ok(legal.some(m=>JSON.stringify(m)===JSON.stringify(a.move)));assert.notEqual(g.applyMove(s,a.move,rng),false);assert.ok(++steps<2500);}});
+
+import qwixx from '../games/qwixx.js';
+import splendor from '../games/splendor.js';
+for(const [id,g,options] of [['qwixx',qwixx,{mode:'base'}],['splendor',splendor,{}]])test(id+' human strategy legal deterministic match',()=>{const rng=makeRng(8201),s=g.newGame({players:[{seat:0},{seat:1}],options,rng});let steps=0;while(!g.isOver(s)){const seat=g.currentSeat(s),t={skill:seat?9:2,risk:seat?8:2,patience:seat?3:8,aggression:seat?8:3},info={seat},before=JSON.stringify(s),legal=g.legalMoves(s),a=g.botChoose(s,t,makeRng(steps+8201),info),b=g.botChoose(s,t,makeRng(steps+8201),info);assert.deepEqual(a,b);assert.equal(JSON.stringify(s),before);assert.ok(legal.some(x=>JSON.stringify(x)===JSON.stringify(a.move)));assert.notEqual(g.applyMove(s,a.move,rng),false);assert.ok(++steps<4000);}});

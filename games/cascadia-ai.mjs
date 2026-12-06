@@ -177,7 +177,7 @@ function createAI(rules,profiles){
  for(let t=0;t<s.marketTiles.length;t++){
   const tileId=s.marketTiles[t],def=rules.defs[tileId],rots=def.habitats.length===1?[0]:[0,1,2,3,4,5],candidates=[];
   for(const pos of (s.restriction===1||s.restriction===2?front:positions))for(const rot of rots){if(!rules.tileAllowed(s,t,pos,rot))continue;const edges=rules.edges(tileId,rot),adj=rules.near(pos),matched=adj.filter((n,d)=>oldEdges[n]?.[(d+3)%6]===edges[d]).length,open=adj.filter(n=>!Object.hasOwn(b,n)).length;
-    const value=matched*(.85+plan*.35)+Number(def.habitats.includes(hab))*focus*.75+(def.keystone?.25:0)+early*(open*.09+def.wildlife.length*.11)+(rng.next()-.5)*(.6+(1-skill)*1.5);
+    const value=matched*(.85+plan*.35)+Number(def.habitats.includes(hab))*focus*.75+(def.keystone?.25:0)+early*(open*.09+def.wildlife.length*.11)+(rng.next()-.5)*(.35+(1-skill)*.65);
     candidates.push({pos,rot,value});}
   candidates.sort((a,b)=>b.value-a.value);placements.set(t,candidates.slice(0,2+Math.floor(skill*3)));
  }
@@ -185,7 +185,7 @@ function createAI(rules,profiles){
  for(const [t,w] of draftPairs){const a=s.marketWildlife[w],tileId=s.marketTiles[t],paid=t!==w?cost:0;
   for(const {pos,rot,value} of placements.get(t)){const cell={id:tileId,rotation:rot,animal:null},board={...b,[pos]:cell},newH=rules.habitatScore(board,s.restriction);
    const legal=rules.placements(s,t,w,pos,rot),ranked=legal.map(m=>{if(m.target===null)return {m,local:-2};const k=m.target,adj=rules.near(k),same=adj.filter(n=>board[n]?.animal===a).length,others=adj.filter(n=>board[n]?.animal&&board[n].animal!==a).length,free=adj.filter(n=>!board[n]?.animal).length;
-      return {m,local:Number(rules.defs[board[k].id].keystone)*.8+(a==="hawk"?-same*2:a==="fox"?others*.45:same*.35)+free*.15+(rng.next()-.5)*(1-skill)*2};}).sort((a,b)=>b.local-a.local);
+      return {m,local:Number(rules.defs[board[k].id].keystone)*.8+(a==="hawk"?-same*2:a==="fox"?others*.45:same*.35)+free*.15+(rng.next()-.5)*(1-skill)*.65};}).sort((a,b)=>b.local-a.local);
    const limited=ranked.slice(0,2+Math.floor(skill*3));if(!limited.some(x=>x.m.target===null))limited.push({m:legal.find(m=>m.target===null),local:-2});
    for(const {m,local} of limited){const k=m.target,withAnimal=k===null?board:{...board,[k]:{...board[k],animal:a}},newW=rules.wildlifeFor(s,withAnimal,i,true);
     let wildlife=sum(newW)-sum(oldW),terrain=sum(newH)-sum(oldH);
@@ -195,7 +195,7 @@ function createAI(rules,profiles){
     // Limited lookahead: reward unfinished useful spaces, not future tile predictions.
     const potential=k===null?0:early*plan*(.35+Math.max(0,local)*.25);
     const balance=early*plan*(Object.values(withAnimal).filter(x=>x.animal===a).length<=3?.4:0);
-    const noise=(rng.next()-.5)*(1.0+4*(1-skill)**1.4)*(1+risk*.25);
+    const noise=(rng.next()-.5)*(.45+1.0*(1-skill)**1.4)*(1+risk*.25);
     const utility=wildlife*(.72+.28*skill)+terrain*(.8+.5*plan)+(newH[hab]-oldH[hab])*focus*.55+favored+potential+balance+denyValue+natureGain*(1.1+saving*early)-(paid*(1+saving*early*1.4+patience*.2))+noise+(k===null?-.9:0)+value*.13;
     out.push({move:m,utility,reason:paid?"nature":natureGain?"keystone":favored?"favorite":terrain>wildlife?"habitat":"wildlife"});
    }
@@ -203,7 +203,7 @@ function createAI(rules,profiles){
  }
  out.sort((a,b)=>b.utility-a.utility);
  if(!out.length){const move=rules.legalMoves(s).find(m=>m.t==="place"||m.t==="abortRestriction");if(move)return {move,reason:"habitat",candidates:0};throw Error("no candidate");}
- const best=out[0],window=Math.min(out.length,1+Math.floor((1-skill)*4+risk*1.5));let chosen=out[Math.floor(rng.next()*window)];
+ const best=out[0],window=out.filter(x=>x.utility>=best.utility-(.18+.3*risk+.2*(1-skill))).slice(0,1+Math.floor((1-skill)*4+risk*1.5));let chosen=window[Math.floor(rng.next()*window.length)];
  // A free overpopulation wipe is an actual turn choice, not a hidden reroll.
  const repeated=s.marketWildlife.find(a=>s.marketWildlife.filter(x=>x===a).length===3);
  if(repeated&&!s.freeWipe&&remaining>1&&best.utility<1.8+early&&rng.next()<.45+plan*.25){const m={t:"wipe",free:true,indices:s.marketWildlife.map((_,i)=>i).filter(j=>s.marketWildlife[j]===repeated)};if(rules.validate(s,m))return{move:m,reason:"refresh",candidates:out.length};}
