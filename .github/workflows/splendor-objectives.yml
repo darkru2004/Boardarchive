@@ -16,9 +16,11 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install Pillow
       - run: python tools/package-splendor-objectives.py
+        env:
+          OBJECTIVE_PATCH: '1'
       - uses: actions/upload-artifact@v4
         with:
-          name: splendor-objectives
+          name: splendor-objective-patch
           path: objective-output/
           retention-days: 2
   verify:

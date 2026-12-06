@@ -1,4 +1,4 @@
-import base64,hashlib,io,json,pathlib,time,urllib.parse,urllib.request
+import base64,hashlib,io,json,pathlib,time,urllib.parse,urllib.request,os
 from PIL import Image,ImageOps,ImageDraw
 groups={
   "complete-noble-portrait": [
@@ -12,7 +12,7 @@ groups={
     ],
     [
       "Young nobleman",
-      "Portrait of a Young Man MET Bronzino overall.jpg"
+      "Agnolo Bronzino - Portrait of a Young Man.jpg"
     ],
     [
       "Baldassare Castiglione",
@@ -74,7 +74,7 @@ groups={
     ],
     [
       "Seoul",
-      "경복궁도 (서울역사박물관).jpg"
+      "Donggwoldo.jpg"
     ],
     [
       "Krakow",
@@ -85,10 +85,13 @@ groups={
 out=pathlib.Path('objective-output');out.mkdir(exist_ok=True)
 art={};credits=[];preview=Image.new('RGB',(1000,((19+4)//5)*180),'#201a15');d=ImageDraw.Draw(preview)
 index=0
+patch=os.environ.get('OBJECTIVE_PATCH')=='1'
+patches=[]
 for group,items in groups.items():
     art[group]=[]
     size=(512,512) if group=='complete-noble-portrait' else (700,500)
     for j,(name,title) in enumerate(items):
+        if patch and not ((group=='complete-noble-portrait' and j in (2,4)) or (group=='complete-city-illustration' and j==5)): continue
         title=title.replace(' ','_')
         h=hashlib.md5(title.encode()).hexdigest()
         url='https://upload.wikimedia.org/wikipedia/commons/'+h[0]+'/'+h[:2]+'/'+urllib.parse.quote(title)
@@ -110,15 +113,23 @@ for group,items in groups.items():
                     wait=max(wait,int(retry) if retry.isdigit() else 30)
                 if attempt<3: time.sleep(wait)
         else: raise RuntimeError(name+': '+str(last))
-        crop=ImageOps.fit(image,size,method=Image.Resampling.LANCZOS,centering=(.5,.25 if size[0]==512 else .5))
+        crop=ImageOps.fit(image,size,method=Image.Resampling.LANCZOS,centering=(.5,0.0 if name=='Federico II Gonzaga' else .15 if size[0]==512 else .5))
         buf=io.BytesIO();crop.save(buf,'PNG',optimize=True)
         data=buf.getvalue()
         assert Image.open(io.BytesIO(data)).size==size
-        art[group].append('data:image/png;base64,'+base64.b64encode(data).decode())
-        credits.append({'group':group,'slot':j+1,'name':name,'source':page,'credit':'Seoul Museum of History, Korea Open Government License Type 1 (cropped/resized)' if name=='Seoul' else 'Historical artwork; Wikimedia Commons source and license details at file page'})
+        dataurl='data:image/png;base64,'+base64.b64encode(data).decode()
+        art[group].append(dataurl)
+        patches.append({'group':group,'slot':j+1,'dataUrl':dataurl})
+        credits.append({'group':group,'slot':j+1,'name':name,'source':page,'credit':'Historical artwork; Wikimedia Commons source and license details at file page'})
         thumb=ImageOps.contain(crop,(192,155));x=index%5*200;y=index//5*180;preview.paste(thumb,(x+(200-thumb.width)//2,y));d.text((x+5,y+157),str(j+1)+' '+name,fill='white');index+=1
         print(group,j+1,name,image.size,'->',size,len(data),flush=True)
         time.sleep(3)
+if patch:
+    assert len(patches)==3
+    (out/'patch.json').write_text(json.dumps(patches,separators=(',',':')),encoding='utf-8')
+    (out/'sources.json').write_text(json.dumps(credits,ensure_ascii=False,indent=2),encoding='utf-8')
+    print('Verified three replacement portraits/scenes')
+    raise SystemExit(0)
 assert len(art['complete-noble-portrait'])==12 and len(art['complete-city-illustration'])==7
 package={'format':'boardarchive-assets','schemaVersion':1,'gameId':'splendor','assetVersion':'complete-objectives-v1','art':art}
 (out/'boardarchive-assets-splendor-objectives.json').write_text(json.dumps(package,separators=(',',':')),encoding='utf-8')
