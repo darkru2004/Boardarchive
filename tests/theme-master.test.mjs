@@ -71,9 +71,11 @@ test('default and explicit routing read only, honor OFF and preserve unverified 
  root.ownerDocument.defaultView.localStorage.getItem=()=>null;
  root.ownerDocument.defaultView.location.search='';
  assert.equal((await prepareMasterTrial({app,entry:{id:'skyjo'},root})).context.themeId,RECOMMENDED.skyjo);
- assert.equal(await prepareMasterTrial({app,entry:{id:'skyjo'},root,network:true}),null);
+ assert.equal((await prepareMasterTrial({app,entry:{id:'skyjo'},root,network:true})).context.themeId,RECOMMENDED.skyjo);
  assert.equal((await prepareMasterTrial({app,entry:{id:'uno'},root,network:true})).context.themeId,RECOMMENDED.uno);
- assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root,network:true}),null);
+ assert.equal((await prepareMasterTrial({app,entry:{id:'flip7'},root,network:true})).context.themeId,RECOMMENDED.flip7);
+ root.ownerDocument.defaultView.location.search='?themeV4=classic';
+ assert.equal((await prepareMasterTrial({app,entry:{id:'flip7'},root,network:true})).context.themeId,'classic');
  root.ownerDocument.defaultView.location.search='?themeV4=off';
  assert.equal(await prepareMasterTrial({app,entry:{id:'skyjo'},root}),null);
  root.ownerDocument.defaultView.location.search='?themeV3=casino';
@@ -127,4 +129,17 @@ test('persisted master OFF and per-game OFF prevent V4 in default and explicit t
  assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root}),null);
  root.ownerDocument.defaultView.location.search='?themeV4=classic';
  assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root}),null);
+});
+
+test('all connected registry entries use the same default decision on both presentation paths',async()=>{
+ const {MASTER_NETWORK_DEFAULT}=await import('../src/theme-master-bridge.js');
+ const ids=registry.filter(g=>!g.retired&&!g.test&&g.net?.guests>=1&&MASTER_TRIAL_GAMES.includes(g.id)).map(g=>g.id).sort();
+ assert.deepEqual([...MASTER_NETWORK_DEFAULT].sort(),ids);
+ const root={ownerDocument:{defaultView:{location:{search:''},localStorage:{getItem:()=>null}}}};
+ const app={games:registry,storage:{get:async()=>undefined,put:async()=>{throw Error('unexpected write')}},uiKitPrefs:{default:'auto',games:{}}};
+ for(const id of ids){
+  const a=await prepareMasterTrial({app,entry:{id},root});
+  const b=await prepareMasterTrial({app,entry:{id},root,network:true});
+  assert.deepEqual(b,a,id);
+ }
 });

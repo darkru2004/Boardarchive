@@ -10,6 +10,7 @@ import { applyFonts } from './fontkit.js';
 import { applySkins } from './skin.js';
 import { createUiKit } from './ui-kit.js';
 import { attachThemePilot } from './theme-host.js';
+import { prepareMasterTrial } from './theme-master-bridge.js';
 import { attachFlip7V3Pilot } from './theme-v3-flip7-host.js';
 import { attachArchiveLayout } from './layout-host.js';
 import { createNumberKit } from './number-kit.js';
@@ -26,6 +27,27 @@ import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core
 export const AUTO_SLOT = 'auto';
 // Presentation lifetimes are separate from the rule engine and network session.
 function disposePresentation(ctx){for(const item of [ctx?.dialogue,ctx?.tokens,ctx?.layout,ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui,ctx?.themeV3]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
+
+// One shared presentation intake for solo, host and guest. The legacy base kit
+// remains the compatibility API for game-owned controls, installed skins and OFF.
+async function attachGamePresentation({app,entry,root,ctx,isCurrent,allowSpecial=true}){
+  const motionOptions={enabled:()=>!app.fast&&fxPrefs.motion&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,speed:()=>fxPrefs.speed};
+  const master=await prepareMasterTrial({app,entry,root,network:!!ctx.net});
+  if(!isCurrent())return false;
+  const special=allowSpecial&&await attachFlip7V3Pilot({app,entry,root,ctx,isCurrent,motionOptions,master});
+  if(!isCurrent())return false;
+  if(!special){
+    applySkins(app,entry.id,root);
+    await applyFonts(app,entry.id,root);
+    if(!isCurrent())return false;
+    ctx.ui=createUiKit(app,entry.id,root);
+    ctx.numbers=createNumberKit(app,entry.id);
+    await attachThemePilot({app,entry,root,ctx,isCurrent,master});
+    if(!isCurrent())return false;
+    ctx.numberMotion=createNumberMotion(ctx.numbers,{root,...motionOptions});
+  }
+  return true;
+}
 
 // Mobile UI Reset: one fullscreen target and menu for local, host and guest play.
 // Keep game-specific immersive/layout flags independent of the browser fullscreen state.
@@ -135,7 +157,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     players: players.map(p => ({ seat: p.seat, name: p.human&&!p.profileBadge ? '방장' : p.name, color: p.human&&!p.profileBadge ? REMOTE_COLOR : p.color, initial: p.human&&!p.profileBadge ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
-  let instance = null, finished = false, leaving=false, confirmExit = false, numbers=null, numberMotion=null, layoutMenuMount=null, playMenu=null;
+  let instance = null, finished = false, leaving=false, confirmExit = false, layoutMenuMount=null, playMenu=null;
   const replacements=netHost?createTakeoverManager({players,seats,characters:app.characters,gameId:entry.id,rng:makeRng()}):null;
   const reconnectJobs=new Map(),reconnectSeen=new Map();
   const onlineRoom=net?.onlineRoom||null;let onlineOff=()=>{},onlineStatusOff=()=>{};
@@ -239,21 +261,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   playMenu=mountArchivePlayMenu({exitBtn,bgmBtn});
   ctx.toggleFullscreen=playMenu.toggleFullscreen;
   if(entry.immersive)layoutMenuMount=playMenu.panel;
-  // Stage 5: mutually exclusive, offline-only Flip7 trial (default AUTO, URL off escape).
-  const pilotV3 = !netHost && !cup && await attachFlip7V3Pilot({app,entry,root:gameRoot,ctx,isCurrent:()=>!leaving&&app.activeGameCleanup===cleanup,
-    motionOptions:{enabled:()=>!app.fast&&fxPrefs.motion&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,speed:()=>fxPrefs.speed}});
-  if(leaving||app.activeGameCleanup!==cleanup)return;
-  if(!pilotV3){
-    applySkins(app, entry.id, gameRoot);   // 사용자 UI 틀(없으면 기본)
-    await applyFonts(app, entry.id, gameRoot);   // 사용자가 고른 폰트(없으면 기본)
-    if(leaving||app.activeGameCleanup!==cleanup)return;
-    ctx.ui = createUiKit(app, entry.id, gameRoot);
-    ctx.numbers = numbers = createNumberKit(app, entry.id);
-    await attachThemePilot({app,entry,root:gameRoot,ctx,isCurrent:()=>!leaving&&app.activeGameCleanup===cleanup});
-    if(leaving||app.activeGameCleanup!==cleanup)return;
-    numbers=ctx.numbers;
-    ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
-  }
+  if(!await attachGamePresentation({app,entry,root:gameRoot,ctx,isCurrent:()=>!leaving&&app.activeGameCleanup===cleanup,allowSpecial:!cup}))return;
   ctx.tokens = createTokenHost({app,ctx,root:gameRoot,preferences:()=>({motion:!app.fast&&fxPrefs.motion,quality:fxPrefs.level<2?'low':'normal',speed:1})});
   try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;playMenu?.dispose();stopReconnect();bgm.destroy();netHost?.close('mount-failed');if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close()}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   if(!leaving&&!finished&&app.activeGameCleanup===cleanup){try{ctx.layout=attachArchiveLayout({entry,host:gameRoot,menuMount:layoutMenuMount,network:!!netHost});}catch(error){console.warn('Layout integration skipped',error)}}
@@ -294,7 +302,7 @@ export async function launchGuestGame(app, entry, session, link = null, identity
   if(app.loadGameArt&&!await app.loadGameArt(entry.id))throw Error('게임 그림 불러오기가 취소됐어요');
   const players = guestPlayers(session.start,profileBadge(identity));
   const root = h('div', {}), gameRoot = h('div', {});
-  let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null, numbers=null, numberMotion=null;
+  let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null;
   const cleanup = () => { if(done)return;done = true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.dispose(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
   const leave=()=>{cleanup();return app.goHome()};
   const exitBtn = h('button', { class: 'btn small', onclick: () => {
@@ -352,15 +360,7 @@ export async function launchGuestGame(app, entry, session, link = null, identity
   if(entry.immersive)document.body.classList.add('immersive');
   guestMenu=mountArchivePlayMenu({exitBtn});
   ctx.toggleFullscreen=guestMenu.toggleFullscreen;
-  applySkins(app, entry.id, gameRoot);
-  await applyFonts(app, entry.id, gameRoot);
-  if(done||app.activeGameCleanup!==cleanup)return;
-  ctx.ui = createUiKit(app, entry.id, gameRoot);
-  ctx.numbers = numbers = createNumberKit(app, entry.id);
-  await attachThemePilot({app,entry,root:gameRoot,ctx,isCurrent:()=>!done&&app.activeGameCleanup===cleanup});
-  if(done||app.activeGameCleanup!==cleanup)return;
-  numbers=ctx.numbers;
-  ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
+  if(!await attachGamePresentation({app,entry,root:gameRoot,ctx,isCurrent:()=>!done&&app.activeGameCleanup===cleanup}))return;
   ctx.tokens = createTokenHost({app,ctx,root:gameRoot,preferences:()=>({motion:!app.fast&&fxPrefs.motion,quality:fxPrefs.level<2?'low':'normal',speed:1})});
   try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.dispose();try{session.close('mount-failed')}catch{}try{link?.close()}catch{}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   return instance;

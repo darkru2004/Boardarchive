@@ -11,7 +11,7 @@ srv=ThreadingHTTPServer(('127.0.0.1',0),Quiet)
 Thread(target=srv.serve_forever,daemon=True).start()
 base=f'http://127.0.0.1:{srv.server_port}/?fast=1'
 os.makedirs('/tmp/theme-master-v4',exist_ok=True)
-report=[]
+report=[];fail=[]
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
@@ -51,29 +51,37 @@ try:
         print('V4_MUTATION_AUDIT '+json.dumps(perf),flush=True);page.close()
         # Pair normal V4 and explicit previous-engine entry, identical viewport.
         # Real random game deals may differ; do not interpret geometry deltas as causality.
-        starts={'azul':'.az-setup [data-mode=classic]','labyrinth':'button[data-start=quick]','las-vegas':'.lv-setup > button','suzume-jong':'.sj-panel > button.sj-primary','draftosaurus':'.d-setup > button','cascadia':'.ca-setup-grid > button','cant-stop':'.cs-setup > button.cs-primary','flip7':'.g-flip7 [data-mode=base]'}
+        starts={'azul':'.az-setup [data-mode=classic]','labyrinth':'button[data-start=quick]','las-vegas':'.lv-setup > button','suzume-jong':'.sj-panel > button.sj-primary','draftosaurus':'.d-setup > button','cascadia':'.ca-setup-grid > button','cant-stop':'.cs-setup > button.cs-primary','flip7':'.g-flip7 [data-mode=base]','maquis':'button[data-do="start"]'}
         for gid in ids:
             pair={}
             for version,query in [('legacy','&themeV4=off'),('v4','')]:
                 context=browser.new_context(viewport={'width':412,'height':915},device_scale_factor=2,has_touch=True,is_mobile=True)
                 page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 try:
-                    page.goto(base+query);page.wait_for_selector('.gcard[data-id="'+gid+'"]')
-                    page.click('.gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart')
+                    page.goto(base+query);page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
+                    page.click('#allGrid .gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart')
                     start=time.perf_counter();page.click('#btnStart')
-                    page.wait_for_selector('[data-ba-theme-master="4"]' if version=='v4' else 'body.playing',timeout=15000)
+                    page.wait_for_selector('[data-ba-theme-master="4"]' if version=='v4' else 'body.playing',state='attached',timeout=15000)
                     if gid in starts:
                         page.locator(starts[gid]).first.click(timeout=10000)
+                    if version=='v4' and gid!='flip7':
+                        expect(page.locator('[data-te-role]:visible').first).to_be_visible(timeout=15000)
+                    mapped=page.evaluate("""async id=>(await import('/src/theme-master-roles.js')).masterRoleMap(id).selector""",gid)
+                    # Same semantic control selector on both engines; avoid counting newly mapped buttons only on V4.
+                    if version=='legacy':
+                        expect(page.locator((','.join(s+':visible' for s in mapped.split(','))+',' if mapped else '')+'[data-ui-role]:visible,[data-v3-role]:visible').first).to_be_visible(timeout=15000)
+                    entry_ms=round((time.perf_counter()-start)*1000)
                     page.wait_for_timeout(220)
-                    stats=page.evaluate("""()=>{
+                    stats=page.evaluate("""mapped=>{
                       const root=document.querySelector('[data-ba-theme-master="4"],[data-ba-theme-v2],.game-root')||document.querySelector('body.playing')||document.body;
-                      const rs=[...root.querySelectorAll('[data-te-role],[data-v3-role]')],visible=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
-                      const controls=[...root.querySelectorAll('button[data-te-role^="button-"],button[data-ui-role^="button-"]')].filter(visible);
+                      const deep=(node,sel)=>[...node.querySelectorAll(sel),...[...node.querySelectorAll('*')].filter(e=>e.shadowRoot).flatMap(e=>deep(e.shadowRoot,sel))];
+                      const rs=deep(root,'[data-te-role],[data-v3-role]'),visible=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
+                      const controls=deep(root,'button[data-te-role^="button-"],button[data-ui-role^="button-"]'+(mapped?','+mapped:'')).filter(visible);
                       const box=e=>{const r=e.getBoundingClientRect();return {w:Math.round(r.width),h:Math.round(r.height)}};
-                      const stat=[...root.querySelectorAll('[data-number-role=score-total],[data-v3-number-role=score-total]')];
+                      const stat=deep(root,'[data-number-role=score-total],[data-v3-number-role=score-total]');
                       return {roles:rs.length,images:rs.filter(e=>e.dataset.tePaint==='image').length,controls:controls.length,small:controls.filter(e=>e.getBoundingClientRect().height<36||e.getBoundingClientRect().width<36).length,atlasScores:stat.filter(e=>e.dataset.numberMode==='atlas').length,viewport:[innerWidth,innerHeight],document:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],root:box(root),background:getComputedStyle(root).backgroundImage!=='none'};
-                    }""")
-                    stats['entryMs']=round((time.perf_counter()-start)*1000-220);stats['errors']=errors[:3]
+                    }""",mapped)
+                    stats['entryMs']=entry_ms;stats['errors']=errors[:3]
                     assert not errors,(gid,version,errors)
                     assert stats['atlasScores']==0,(gid,version,stats)
                     if version=='v4':assert stats['roles']>0 or gid=='flip7',(gid,stats)
@@ -82,12 +90,18 @@ try:
                     assert page.locator('[data-ba-theme-master="4"],[data-v3-scope],[data-te-role]').count()==0,(gid,version,'scope retained')
                     assert page.evaluate('__ba.artResidency().resident')==0,(gid,version,'art retained')
                     pair[version]=stats
+                except Exception as exc:
+                    failure={'game':gid,'version':version,'error':str(exc)[:1000],'pageerrors':errors[:3]}
+                    fail.append(failure);print('V4_AUDIT_FAILURE '+json.dumps(failure),flush=True)
+                    page.screenshot(path=f'/tmp/theme-master-v4/audit-{gid}-{version}-failure.png',full_page=True)
                 finally:context.close()
-            row={'game':gid,**pair};report.append(row);print('V4_GAME_AUDIT '+json.dumps(row),flush=True)
+            if len(pair)==2:
+                row={'game':gid,**pair};report.append(row);print('V4_GAME_AUDIT '+json.dumps(row),flush=True)
         deltas=[r['v4']['entryMs']-r['legacy']['entryMs'] for r in report]
-        summary={'games':len(report),'medianDeltaMs':statistics.median(deltas),'legacyMedianMs':statistics.median(r['legacy']['entryMs'] for r in report),'v4MedianMs':statistics.median(r['v4']['entryMs'] for r in report),'horizontalV4':[r['game'] for r in report if r['v4']['document'][0]>r['v4']['viewport'][0]+1],'horizontalLegacy':[r['game'] for r in report if r['legacy']['document'][0]>r['legacy']['viewport'][0]+1]}
+        summary={'games':len(report),'failures':len(fail),'medianDeltaMs':statistics.median(deltas),'legacyMedianMs':statistics.median(r['legacy']['entryMs'] for r in report),'v4MedianMs':statistics.median(r['v4']['entryMs'] for r in report),'horizontalV4':[r['game'] for r in report if r['v4']['document'][0]>r['v4']['viewport'][0]+1],'horizontalLegacy':[r['game'] for r in report if r['legacy']['document'][0]>r['legacy']['viewport'][0]+1]}
         print('V4_AUDIT_SUMMARY '+json.dumps(summary),flush=True)
         browser.close()
 finally:
     srv.shutdown()
-    with open('/tmp/theme-master-v4/production-audit.json','w') as f:json.dump(report,f,indent=2)
+    with open('/tmp/theme-master-v4/production-audit.json','w') as f:json.dump({'pairs':report,'failures':fail},f,indent=2)
+if fail:raise SystemExit(1)

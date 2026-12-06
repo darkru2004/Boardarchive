@@ -264,6 +264,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Full new-game contract after successful deployment
+        env:
+          BASE: ${{ github.event.before }}
+        run: node --experimental-default-type=module tools/sdk-intake.mjs "$BASE" --full
       - name: Select actual changed-game tests
         id: focus
         env:
