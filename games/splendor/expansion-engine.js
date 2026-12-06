@@ -3,7 +3,10 @@
 import {CARDS,NOBLES} from '../splendor.js';
 import {ORIENT,CITIES,POSTS,checkMask,hasModule,makeRegistry,chooseCities} from './expansion-data.js';
 import {COLORS,sum,bonuses,coloredCounts,prestige,eligibleCities,postChoices,nobleChoices,hasPost,accessible,releaseHolds,publicCards,holdChoices,applyHold,conquestTargets,copyChoices,makeOwned,paymentPlans,applyPayment,rankExpansion} from './expansion-rules.js';
-const REG=makeRegistry(CARDS);
+// Lazy construction avoids a module initialization cycle with the classic mount.
+let registry;
+const registryOf=()=>registry||(registry=makeRegistry(CARDS));
+const REG={get:id=>registryOf().get(id),has:id=>registryOf().has(id),values:()=>registryOf().values()};
 const NAMES=['흰색','파랑','초록','빨강','검정'];
 const card=id=>REG.get(id);
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
