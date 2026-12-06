@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 // 마키 (Maquis) — 1인용 일꾼 놓기 게임 (원작: Jake Staines, 2013 Solitaire Game Design Contest PnP v1.1)
 // 디지털 이식: 규칙은 원문 v1.1 기준. 원작 그림은 코드에 넣지 않고(공개 저장소), 사용자가 올린 그림이 없으면 SVG/CSS 기본 도형으로 그린다.
 //
@@ -797,7 +798,7 @@ function mountMQ(self, container, ctx) {
   }
   function workP() {
     const onb = Object.values(s.occ).filter(o => o.t === 'r').length;
-    const w = (n, g, lab) => Array.from({ length: n }, (_, i) => `<span class="w${g ? ' g' : ''}">${pawnImg('r', 'w' + i + lab)}${L.mode === 'wide' ? `<span>${lab}</span>` : ''}</span>`).join('');
+    const w = (n, g, lab) => Array.from({ length: n }, (_, i) => `<span class="w${g ? ' g' : ''}" ${lab==='안가'?'data-mq-pool="1"':''}>${pawnImg('r', 'w' + i + lab)}${L.mode === 'wide' ? `<span>${lab}</span>` : ''}</span>`).join('');
     return `<h5>일꾼 <small>${owned(s)}명 보유${s.lost ? ` · 체포 ${s.lost}` : ''}</small></h5><div class="mq-wk">${w(s.pool, false, '안가')}${w(onb, false, '출동')}${w(s.cafe, true, '카페')}</div>`;
   }
   function tilesP() {
@@ -905,11 +906,12 @@ function mountMQ(self, container, ctx) {
     for (const [l, o] of Object.entries(s.occ)) {
       const g = l.startsWith('goal'), x = XY[l][0] + (g ? 8.4 : NOACT.has(l) ? 0 : -4.2), y = XY[l][1] + (g ? 6.2 : 1.2);
       const bd = o.t === 'r' && o.acted ? `<span class="bd${o.pend && o.pend.red ? '' : ''}">✓</span>` : '';
-      h += `<div class="mq-pw" data-pw="${l}" style="left:${x}%;top:${y}%"><span class="sh"></span>${pawnImg(o.t, l)}${bd}</div>`;
+      h += `<div class="mq-pw" data-pw="${l}" ${o.t==='r'?'data-mq-worker="1" data-loc="'+l+'"':''} style="left:${x}%;top:${y}%"><span class="sh"></span>${pawnImg(o.t, l)}${bd}</div>`;
     }
     // 안가 대기 일꾼 / 카페 대기 일꾼
-    for (let i = 0; i < s.pool; i++) h += `<div class="mq-pw" style="left:${XY.safe[0] + (i - (s.pool - 1) / 2) * 3.4}%;top:${XY.safe[1] + 0.4}%;--pw:${pw * 0.62}px"><span class="sh"></span>${pawnImg('r', 'h' + i)}</div>`;
+    for (let i = 0; i < s.pool; i++) h += `<div class="mq-pw" data-mq-pool="1" style="left:${XY.safe[0] + (i - (s.pool - 1) / 2) * 3.4}%;top:${XY.safe[1] + 0.4}%;--pw:${pw * 0.62}px"><span class="sh"></span>${pawnImg('r', 'h' + i)}</div>`;
     for (let i = 0; i < s.cafe; i++) h += `<div class="mq-pw" style="left:${XY.cafe[0] - 6.5 + i * 2.8}%;top:${XY.cafe[1] - 3.2}%;--pw:${pw * 0.5}px;opacity:.55"><span class="sh"></span>${pawnImg('r', 'c' + i)}</div>`;
+    h += '<span class="mq-drag-home" style="left:'+XY.safe[0]+'%;top:'+XY.safe[1]+'%" aria-hidden="true"></span>';
     return h + '</div>';
   }
 
@@ -1051,15 +1053,15 @@ function mountMQ(self, container, ctx) {
   function animate(E) {
     let t = 0; const P = l => q(`[data-pw="${l}"]`);
     for (const e of E) {
-      if (e.k === 'place') { const el = P(e.loc); if (el) { fx.sfx('place'); fx.slam(el); } }
+      if (e.k === 'place') { const el = P(e.loc); if (el) fx.play('place',{to:el,power:1}); }
       else if (e.k === 'patrol' || (e.k === 'arrest' && e.how === 'place')) {
         const el = P(e.loc); if (!el) continue;
         el.style.visibility = 'hidden'; const d0 = t; t += 230;
         later(() => { el.style.visibility = ''; fx.sfx(e.k === 'arrest' ? 'bad' : 'slam'); fx.slam(el); if (e.k === 'arrest') { fx.shake(el, 8); fx.burst(el, { color: ['#ff6b5f', '#fff'], n: 10, spread: 50 }); fx.buzz(14); } }, d0 + 140);
-      } else if (e.k === 'arrest') { later(() => { fx.sfx('out'); const b = q('.mq-board'); if (b) { fx.shake(b, 6); fx.float(b, '체포!', { color: '#ff8a7a', size: 26 }); } fx.buzz(18); }, t + 60); t += 200; }
+      } else if (e.k === 'arrest') { later(() => { const b=q('.mq-board');if(b)fx.play('alert',{el:b,text:'체포!',power:1}); }, t + 60); t += 200; }
       else if (e.k === 'shoot') { later(() => { fx.sfx('slam'); const b = q('.mq-board'); if (b) { fx.shake(b, 5); fx.burst(b, { color: ['#ffd34d', '#ff6b5f', '#fff'], n: 16, spread: 80 }); } fx.buzz(16); }, t + 40); t += 180; }
-      else if (e.k === 'gain') { later(() => { fx.sfx('gain'); for (const [r, n] of Object.entries(e.gain)) { const el = q(`[data-res="${r}"]`); if (el) { fx.pop(el, 1.2); fx.float(el, '+' + n, { color: '#6fe08a' }); } } }, t + 60); t += 120; }
-      else if (e.k === 'success') { later(() => { fx.sfx('win'); const el = q('.mq-gc'); if (el) { fx.glow(el, '#ffd34d'); fx.burst(el, { color: ['#ffd34d', '#fff'], n: 20, spread: 90 }); } fx.buzz(20); }, t + 60); t += 260; }
+      else if (e.k === 'gain') { later(() => { let first=true;for(const [r,n] of Object.entries(e.gain)){const el=q(`[data-res="${r}"]`);if(!el||!n)continue;const popup=ctx.numberMotion?.popup?.(el,n,{art:true,size:28});if(first){fx.play('gain',{el,amount:popup?undefined:n,power:1});first=false;}else if(!popup)fx.float(el,'+'+n,{color:'#6fe08a'});} }, t + 60); t += 120; }
+      else if (e.k === 'success') { later(() => { const el=q('.mq-gc');if(el)fx.play('powerUp',{el,text:'임무 달성',power:3}); }, t + 60); t += 260; }
       else if (e.k === 'tile') { later(() => { fx.sfx('deal'); const el = q('.mq-tilebd') || q('.mq-ph'); if (el) fx.slam(el); }, t + 40); t += 160; }
       else if (e.k === 'airdrop') { later(() => { fx.sfx('chips'); const el = q(`[data-air="${e.loc}"]`); if (el) fx.slam(el); }, t + 40); t += 140; }
       else if (e.k === 'recruit') { later(() => { fx.sfx('gain'); const el = q('.mq-wk'); if (el) fx.pop(el, 1.15); }, t + 40); t += 120; }
@@ -1067,7 +1069,7 @@ function mountMQ(self, container, ctx) {
       else if (e.k === 'marker' && e.hit) { later(() => fx.sfx('bad'), t + 20); }
       else if (e.k === 'turn' && e.turn > 1) { later(() => tmsg(`${e.turn}일차 — 순찰 ${e.nP}명${e.sol ? ` (군인 ${e.sol})` : ''}`), t + 30); }
       else if (e.k === 'home') { later(() => fx.sfx('tap'), t + 10); t += 60; }
-      else if (e.k === 'over') { const win = e.outcome === 'win'; later(() => { fx.sfx(win ? 'win' : 'lose'); if (win) fx.burst(root, { color: ['#ffd34d', '#fff', '#8ecdf5', '#6fe08a'], n: 40, spread: 150 }); }, t + 300); t += 900; }
+      else if (e.k === 'over') { const win = e.outcome === 'win'; later(() => { fx.play(win?'win':'lose',{el:root,text:win?'저항 성공':'저항 실패',sub:'임무 종료'}); }, t + 300); t += 900; }
     }
     if (t > 0) { lock = true; later(() => { lock = false; }, Math.min(2200, t + 200)); }
     if (s && s.over && !finished) later(() => { ov = { k: 'over' }; draw(); }, t + 700);
@@ -1160,12 +1162,24 @@ function mountMQ(self, container, ctx) {
   const onChange = e => { const k = e.target && e.target.dataset && e.target.dataset.opt; if (!k) return; opts[k] = !!e.target.checked; saveOpts(); if (k !== 'balanced') draw(); };
   const onKey = e => { if (e.key === 'Escape') { if (ov && ov.k !== 'setup' && ov.k !== 'over') ov = null; else sel = null; draw(); } };
   let rt = 0; const onResize = () => { clearTimeout(rt); rt = setTimeout(() => { if (!dead) draw(); }, 80); };
+  const dragStyle=document.createElement('style');dragStyle.textContent='.g-maquis [data-mq-pool],.g-maquis [data-mq-worker]{pointer-events:auto;touch-action:none;cursor:grab}.g-maquis .mq-hot.mq-drag-target{outline:3px solid #f1d26d!important;outline-offset:-2px}.g-maquis .mq-drag-home{position:absolute;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;z-index:5}.g-maquis .mq-drag-home.mq-safe-drag{outline:3px solid #e6d48b;outline-offset:3px;background:#e6d48b22}';root.append(dragStyle);
+  const dragAllowed=()=>!!s&&!dead&&!finished&&!lock&&!ov&&!s.over;
+  const dragTargets=t=>{if(!dragAllowed())return [];const ms=self.legalMoves(s);if(t.kind==='pool')return s.phase==='place'&&s.pool>0?ms.filter(m=>m.a==='place').map(m=>({loc:m.loc,move:m})):[];return s.phase==='action'&&s.occ[t.loc]?.t==='r'&&pathHome(s,t.loc)&&ms.some(m=>m.a==='retrieve'&&m.loc===t.loc)?[{loc:'safe',move:{a:'retrieve',loc:t.loc}}]:[]};
+  const dragMaster=BoardDrag.mount(root,{
+   selector:'[data-mq-pool],[data-mq-worker]',enabled:dragAllowed,revision:()=>[s?.turn,s?.phase,s?.pool,JSON.stringify(s?.occ||{})].join(':'),anchor:'center',touchLift:24,
+   source:n=>{const t=n.hasAttribute('data-mq-pool')?{kind:'pool',label:'안가 일꾼'}:{kind:'worker',loc:n.dataset.pw,label:'귀환 일꾼'};return dragTargets(t).length?t:null},
+   ghost:(t,n)=>BoardDrag.visualClone(n.querySelector('img')||n.querySelector('svg')||n),
+   target:(p,t)=>{const board=root.querySelector('.mq-board'),r=board?.getBoundingClientRect();if(!r||!BoardDrag.inside(p,r))return null;if(t.kind==='worker'){const x=r.left+r.width*XY.safe[0]/100,y=r.top+r.height*XY.safe[1]/100;return Math.hypot(p.x-x,p.y-y)<Math.max(20,r.width*.09)?{loc:'safe'}:null}const n=BoardDrag.hitDOM(root,p,'[data-loc]');return n?{loc:n.dataset.loc}:null},
+   targets:dragTargets,key:a=>a.loc,validate:(t,a)=>dragTargets(t).some(m=>m.loc===a.loc),
+   preview:(t,a,v)=>{for(const n of root.querySelectorAll('[data-loc]'))n.classList.toggle('mq-drag-target',!!a&&v.ok&&n.dataset.loc===a.loc);for(const n of root.querySelectorAll('.mq-drag-home'))n.classList.toggle('mq-safe-drag',!!a&&v.ok&&a.loc==='safe')},
+   commit:(t,a)=>{const m=dragTargets(t).find(m=>m.loc===a.loc);if(!m)return false;const before=JSON.stringify([s.turn,s.phase,s.pool,s.occ]);run(m.move);return before!==JSON.stringify([s.turn,s.phase,s.pool,s.occ])}
+  });
   root.addEventListener('click', onClick); root.addEventListener('change', onChange);
   document.addEventListener('keydown', onKey); window.addEventListener('resize', onResize);
   root._mq = { get s() { return s; }, run, draw, endDay, begin, get ov() { return ov; }, set sel(v) { sel = v; draw(); } };
   draw();
   if (s && s.over && !finished) { ov = { k: 'over' }; draw(); }
-  return { destroy() { dead = true; clearTimeout(rt); timers.forEach(clearTimeout); timers.clear(); window.removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); root.remove(); } };
+  return { destroy() { dead = true; dragMaster.destroy(); clearTimeout(rt); timers.forEach(clearTimeout); timers.clear(); window.removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); root.remove(); } };
 }
 
 // ---------- 모듈 ----------

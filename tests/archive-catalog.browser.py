@@ -31,6 +31,27 @@ try:
   page.locator('[data-hf="favorite"]').click()
   assert page.locator('#allGrid [data-id="uno"]').count()==1
   page.locator('#archiveReset').click()
+  # Synthetic transparent 5:4 frames exercise the private imported asset CSS path.
+  page.evaluate("""() => {
+    const root=document.documentElement;
+    const frame='url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 1000 800%27%3E%3Crect x=%275%27 y=%275%27 width=%27990%27 height=%27790%27 fill=%27none%27 stroke=%27gold%27 stroke-width=%2710%27/%3E%3C/svg%3E")';
+    for(const key of ['frame-game','frame-favorite']) {root.classList.add('aa-'+key);root.style.setProperty('--aa-'+key,frame);}
+  }""")
+  for width,height in [(360,740),(390,844),(412,915),(768,1024),(1280,800),(1920,1080)]:
+   page.set_viewport_size({'width':width,'height':height})
+   page.locator('[data-layout="gallery"]').click()
+   assert page.evaluate("""() => {
+     const pics=[...document.querySelectorAll('#allGrid .gcard .pic,#favGrid .gcard .pic')];
+     return pics.length>0 && !!document.querySelector('#favGrid .pic') && pics.every(pic=>{
+       const b=pic.getBoundingClientRect(), card=pic.closest('.gcard').getBoundingClientRect(), f=getComputedStyle(pic,'::after'), s=getComputedStyle(pic);
+       return Math.abs(b.width/b.height-1.25)<0.015 && Math.abs(b.left-card.left-1)<1.5 && Math.abs(b.right-card.right+1)<1.5 &&
+         Math.abs(b.top-card.top-1)<1.5 && f.content!=='none' && f.backgroundImage!=='none' && ['top','right','bottom','left'].every(k=>f[k]==='0px') && f.pointerEvents==='none' && s.overflow==='hidden';
+     })
+   }"""),(width,height,'gallery frame')
+   page.locator('[data-layout="list"]').click()
+   assert page.evaluate("""() => [...document.querySelectorAll('#allGrid .pic,#favGrid .pic')].every(p=>getComputedStyle(p,'::after').content==='none')"""),(width,height,'list frame')
+  page.set_viewport_size({'width':390,'height':844})
+  page.locator('[data-layout="gallery"]').click()
   page.locator('#archiveSort').select_option('name')
   assert page.locator('#allGrid [data-id]').count()==total
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')

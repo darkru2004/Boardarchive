@@ -1,31 +1,45 @@
 # SDK 자동 검수·배포 — 8단계
 2026-12-05 · 기존 dynamic Pages 배포는 main 반영 즉시 실행되므로 새 CI만 추가해서 기존 배포를 차단할 수 없다.
 
-## 자동 검사
-[SDK release](../.github/workflows/sdk-release.yml)는 main 대상 PR, main push 및 수동 실행에서 동작한다. PR은 기본 merge ref로 검사하고 base SHA를 사용한다.
-- intake: precache 목록 및 실제 파일 SHA-1 기반 build 지문 비교(자동 고쳐서 통과시키지 않음), 모든 등록 게임의 경로·ID·compat·테마, 신규 활성/재활성 게임 전용 테스트 존재와 실제 200판/인원 계약, 영구 ID 및 자산 검사.
-- native: 기존 모든 *.test.mjs 및 *.rules.mjs. 기존 독립 엔진은 기존 dedicated tests와 core 계약의 예외를 유지한다. 새 독립 엔진 예외는 별도 승인과 검사 필요.
-- browser: 기존 10개 격리 shard와 공유 FX/주사위 SDK 검사. 모든 그룹이 성공해야 고정 체크 이름 SDK release gate 성공. 취소·실패·건너뜀은 성공 처리하지 않는다.
-- production Worker live WSS 검사는 별도 연결 workflow/수동 실행으로 유지한다. 모든 PR에서 실제 방을 만들지는 않는다.
-- 배포용 artifact는 main의 검증된 커밋에서 다시 manifest 검증 후 tracked static site만 준비. 테스트/도구/문서/워크플로 제외, on-demand UI assets 포함. PR과 실험 브랜치는 배포 권한 없음.
+## 사용자 확정: 수정·병합·이식의 완료 조건 (2026-12-06)
+[공통 완료 기준](AI-GAME-RULES.md)이 모든 작업에 적용된다. 수정·적용·개선·반영·병합·이식 요청은 코드 변경부터 실제 운영 Pages 사이트 배포 성공 확인까지 포함한다. 중간 검사·병합 상태를 최종 완료로 보고하지 말고, 배포가 실패하면 허용된 범위에서 원인을 해결하여 재검사·재배포한다. 최종 성공 보고에는 병합 커밋 및 해당 배포 성공 기록을 남긴다. 실제 사이트 직접 검증 여부는 별도 구분한다. 권한 또는 실행 환경의 실제 한계는 사실대로 밝히고 보호 규칙은 우회하지 않는다.
 
-## 관리자 활성화 (별도 설정, 미설정 상태에서는 기존 branch Pages 배포 유지)
-1. 저장소 Settings > Pages > Build and deployment > Source를 GitHub Actions로 변경한다. 기존 Deploy from a branch는 사용 중지되어야 한다.
-2. Settings > Secrets and variables > Actions > Variables에서 repository variable BA_PAGES_GATED=true를 등록한다.
-3. Settings > Rules 또는 Branches에서 main에 PR 및 required status check "SDK release gate"를 요구한다. 최신 base 검증 요구, 승인되지 않은 bypass/direct push 방지, 관리자가 사용 중인 정책과 충돌하지 않는지 확인한다.
-4. Actions > SDK release > Run workflow(main)로 첫 검사와 실제 Pages 배포를 확인하고, 실패 시 기존 사이트가 유지되는지 확인한다.
-5. 설정을 검증하기 전에는 "배포 강제 차단 완료"라고 보고하지 않는다. 자동 검사 실패 시 PR 병합 금지 운영 원칙은 즉시 적용한다.
+## 사용자 확정: 선배포·후정밀검수 (2026-12-06, 최우선 운영 공지)
+일반 수정은 변경 대상 집중 검사와 필수 안전 검사 후 신속하게 운영 사이트에 배포한다. 전체 회귀 결과를 배포의 일률적 선행 조건으로 요구하지 않는다. 검사 범위·기준은 그대로 유지한다.
+
+| 구분 | 검사 및 처리 |
+|---|---|
+| 배포 전 필수 | 변경 코드 문법·집중 검사, 등록/영구 ID, 저장 데이터·연결 호환 계약, precache 실제 지문, 아카이브 실행/기본 부팅, 최신 main 충돌 확인 |
+| 배포 전 예외 | 저장/백업/복원·마이그레이션·스키마·공용 연결 프로토콜·방장 권위 등 데이터 손실/전역 장애 위험 변경은 영향 범위 정밀검사를 선행한다. 신규 게임의 기존 등록·규칙·인원별 200판 계약은 유지한다. |
+| 배포 | 승인된 main 커밋의 정적 사이트만 배포. Pages 성공 기록 및 가능한 실제 사이트 확인. 배포 실패 시 원인 수정 후 재배포. |
+| 배포 후 필수 | 전체 native 규칙 및 AI, 기존 브라우저 11개 그룹, 모바일·성능·공용 SDK 회귀. 결과와 대상 SHA를 기록하고 실패는 방치하지 않는다. |
+
+치명적 결함(부팅 불가, 데이터 손상 위험, 주요 진행 중단, 연결 호환 파괴)은 추가 배포를 중단하고 마지막 정상 배포 SHA를 확인해 최신 변경을 보존하는 revert 또는 검증된 복구 배포를 수행한다. force-push, 사용자 저장 데이터 초기화, 검사 무력화 금지. 일반 결함은 해당 범위 수정·재검사·재배포. 실사용 합격과 CI/실기 검사 결과를 구별한다.
+
+## 현재 워크플로와 전환 조건
+[SDK release](../.github/workflows/sdk-release.yml)와 [전체 회귀](../.github/workflows/sdk-regression.yml)를 분리한다. 일반 PR은 intake(문법·manifest·영구 ID·호환·신규 게임 계약)와 실제 Chromium 부팅, 기존 SDK release gate만 필수. 변경 대상 집중 검사는 기존 게임별 워크플로 및 작업자 책임으로 유지한다. 저장·프로토콜·방장 권위 등 고위험 경로와 등록 호환 버전 변경은 PR에서 [영향 범위 안전 검사](../.github/workflows/sdk-safety.yml)를 선행한다. 공용 데이터·백업·호환·연결 계약 및 실제 브라우저 자산·연결·성능 검사를 포함하며, 변경한 개별 게임/Worker의 추가 영향 범위 검사도 생략하지 않는다. 전체 게임 AI 자동 대전은 배포 후 실행한다. 고위험 범위는 경로 외에도 작업자가 직접 검토한다.
+- main: 안전 gate → Actions 방식이면 package/deploy, 기존 branch-source 방식이면 정확한 SHA의 Pages 성공을 확인 → 전체 native 및 기존 11개 브라우저 그룹을 후검수로 실행.
+- 일반 PR에서 전체 native/browser 반복 실행 제거. 고위험 PR은 예외. 각 main 실행은 후속 push로 취소하지 않는다. 운영 Pages 실패/취소를 성공으로 처리하지 않는다.
+- 배포 아티팩트에는 기존대로 tests/tools/docs/.github를 제외한다. Worker 실서버 검사는 기존 연결 workflow 유지.
+- 자동 회귀는 배포 성공이 확인된 동일 SHA에서 실행한다. 수동 비-main 실행은 배포 없는 정밀검수로 사용한다.
+
+## 관리자 설정 및 확인
+현재 실제 운영은 branch-source Pages 자동 배포가 동작하고 있다. 이 방식에서는 main 반영 직후 Pages가 자체 실행되므로 PR 안전 gate를 병합 전에 반드시 확인해야 한다. 워크플로가 이 관리자 설정을 변경하거나 보호 규칙을 우회하지 않는다.
+완전한 배포 차단을 강제하려면 저장소 관리자 화면에서 Pages Source를 GitHub Actions로 변경하고 Actions 변수 BA_PAGES_GATED=true를 설정하며, main 보호 규칙에서 SDK release gate를 요구한다. 두 배포 방식이 동시에 활성화되지 않도록 설정을 함께 확인한다. 관리 권한·실행 결과 확인 전에는 관리자 설정까지 전환 완료로 보고하지 않는다.
+
+## 전체 네이티브 검사 병렬화
+기존 단일 네이티브 작업의 40분 제한 취소를 방지하기 위해 전체 파일을 8개 그룹으로 나누고, 무거운 core.test.mjs의 기본 검사·게임별 등록 규격·노땡스 검사를 15개 작업으로 분리한다. 각 테스트와 모든 등록 게임은 정확히 한 담당 그룹에서 실행하며 기존 판수, 시드, 합격 기준을 유지한다. 전체 그룹은 main 배포 성공 후 실행하며 전체 결과를 기록한다. 고위험 PR은 영향 범위 안전 검사를 선행한다. 오래 걸리는 작업은 개별 제한 120분을 적용하며 자동 합격·실패 무시는 금지한다.
 
 ## 사용
-게임 코드/등록 변경 후 node tools/permanent-ids.mjs --add(필요시), node tools/build.mjs; 생성된 precache.json 포함 commit. node tools/build.mjs --check로 재확인. PR 결과, 신규 게임 테스트, 실기 한계는 SDK 체크리스트에 기록.
-구조적인 검사와 자동 대전은 원작 규칙 정확성, 실기 UI, 전체 확장 모드나 실제 다중 기기 연결의 완전 인증이 아니다. UI/연결 전문가의 개별 회귀 검사는 유지한다.
+- 정적 성능 예산은 모든 release intake에서 `node --test tests/performance-budget.test.mjs`로 검사한다. 상세 기준은 [SDK-PERFORMANCE.md](SDK-PERFORMANCE.md). 100게임 규모 브라우저 검사는 기존 SDK 후검수 및 고위험 안전 검사에 유지하며 실기 인증과 구분한다.
+게임 코드/등록 변경 후 node tools/permanent-ids.mjs --add(필요시), node tools/build.mjs; 생성된 precache.json 포함 commit. node tools/build.mjs --check로 재확인. PR 결과, 대상 검사, 배포 성공 SHA, 후검수 결과, 실기 한계는 기존 SDK 체크리스트 및 PR에 기록한다. 문서·테스트·워크플로만 변경하고 빌드 입력이 같으면 manifest 재생성 불필요.
 
 ## 2026-12-05 통합 재검사
 - Stage 9 archive navigation merged (#94); add its actual browser coverage. Concurrent Labyrinth registry entry was missing RECOMMENDED; assign fantasy (presentation recommendation only), preserving all game code and asset IDs.
-- Legacy browser test fixes: exit by visible menu button text rather than last-child, visible noble choice or reopen action, verify own skin deletion while allowing inherited fallback. No scroll/geometry assertion weakened. Any remaining Splendor portrait overflow belongs to the per-game UI workstream and blocks full release gate until resolved.
+- Legacy browser test fixes: exit by visible menu button text rather than last-child, visible noble choice or reopen action, verify own skin deletion while allowing inherited fallback. No scroll/geometry assertion weakened. Any remaining Splendor portrait overflow belongs to the per-game UI workstream and was a blocker under the historical full-release gate.
 
 - Targeted Splendor portrait geometry repair: card width budget accounts for three market rows, nobles, bank, action dock and player row; no clipping, no rules/AI changes. Preserve 44px action controls and three original viewport assertions. Geometry diagnostics report actual scroll size and panel bounds. Physical device verification remains separate.
 
-- Duplicate branch push/PR regression runs removed after initial bootstrap; the PR merge-ref workflow is authoritative before merge, main push after merge. This avoids double-running the full suite on each update.
+- Duplicate branch push/PR regression runs removed after initial bootstrap; the PR merge-ref workflow was authoritative before merge, main push after merge under the historical policy. This avoids double-running the full suite on each update.
 
 - First measured fix: 390×844 fit, 412×780 exceeded by 19px, 360×740 exceeded by 11px. Add 35px to non-card budget for the second candidate; still require real Chromium results. No hidden overflow or test threshold changes.

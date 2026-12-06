@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 // 프라이데이 (Friday) — 1인용 덱 빌딩. 카드는 Friedemann Friese 원작 규칙(룰북 v1)을 따른다.
 // 구조: [데이터] → [엔진: newGame/legalMoves/applyMove/result] → [봇] → [화면 mount]. 규칙은 엔진 전담, 화면은 그 위에 얹는다.
 // 카드 그림은 앱의 "카드 그림" 슬롯(ctx.art)에서 받고, 없으면 CSS로 그린 기본 카드가 나온다.
@@ -734,10 +735,10 @@ function mountFriday(self, container, ctx) {
       if (e.k === 'draw') {
         const el = container.querySelector(`.fr-hand [data-u="${e.u}"]`); if (!el) continue;
         later(() => { fx.sfx('deal'); if (!el.isConnected) return; if (deckRect) { el.style.visibility='hidden'; const reveal=()=>{el.style.visibility='';}; later(reveal,D(500)); Promise.resolve(fx.fly({ from: deckRect,to:el,node:backHTML('mini'),dur:260,arc:.15 })).then(()=>{reveal(); if(el.isConnected) fx.pop(el);},reveal); } else fx.pop(el); }, D(delay)); delay += 70;
-      } else if (e.k === 'life') { const el = q('.fr-life'); later(() => { fx.float(el, e.d > 0 ? '+' + e.d : String(e.d), { color: e.d > 0 ? '#6fe08a' : '#ff8a7a' }); fx.sfx(e.d > 0 ? 'gain' : 'chip'); }, D(80)); }
+      } else if (e.k === 'life') { const el = q('.fr-life'); later(() => { const popup = ctx.numberMotion?.popup?.(el,e.d,{art:true,kind:'health',size:30}); fx.play(e.d>0?'heal':'loss',{el,amount:popup?undefined:e.d,power:1}); }, D(80)); }
       else if (e.k === 'destroy' || e.k === 'gone') { const el = container.querySelector(`[data-u="${e.u}"]`); if (el) later(() => { fx.shake(el, 6); fx.sfx('bad'); }, D(60)); }
-      else if (e.k === 'win') { later(() => { fx.sfx('gain'); fx.burst(main, { color: ['#ffd34d', '#fff', '#6fe08a'], n: e.pirate ? 36 : 18, spread: 120 }); fx.buzz(14); }, D(40)); say(e.pirate ? '해적을 쓰러뜨렸다!' : '위험을 이겼다! 새 카드를 얻었어요', 'good'); }
-      else if (e.k === 'lose') { later(() => { fx.shake(main, 6); fx.sfx('bad'); }, D(40)); say(`일부러 졌어요 (생명 −${e.miss})`, 'bad'); }
+      else if (e.k === 'win') { later(() => { fx.play(e.pirate?'powerUp':'gain',{el:main,power:e.pirate?3:1,text:e.pirate?'해적 격파':undefined}); }, D(40)); say(e.pirate ? '해적을 쓰러뜨렸다!' : '위험을 이겼다! 새 카드를 얻었어요', 'good'); }
+      else if (e.k === 'lose') { later(() => { fx.play('alert',{el:main,power:1}); }, D(40)); say(`일부러 졌어요 (생명 −${e.miss})`, 'bad'); }
       else if (e.k === 'step') say(`${STEP_KO[e.step]} 단계가 시작됐어요`, 'info');
       else if (e.k === 'shuffle') say('카드 더미가 바닥나 버린 카드를 섞었어요', 'info');
       else if (e.k === 'age') say('노화 카드가 더미에 섞였어요…', 'bad');
@@ -749,7 +750,7 @@ function mountFriday(self, container, ctx) {
     if (ctx.clearAutosave) ctx.clearAutosave();
     const res = self.result(s), won = res.coop.won, sc = scoreOf(s);
     later(() => {
-      fx.sfx(won ? 'win' : 'lose'); if (won) fx.burst(root, { color: ['#ffd34d', '#fff', '#8ecdf5', '#6fe08a'], n: 40, spread: 150 });
+      fx.play(won?'win':'lose',{el:root,text:won?'탈출 성공!':'탈출 실패',sub:'최종 정산'});
       openOv(`<h3 class="fr-ft ${won ? 'win' : 'lose'}">${won ? '탈출 성공! 섬에 다시 평화가…' : s.why === 'life' ? '로빈슨이 쓰러졌어요…' : '실패'}</h3>
         <table class="fr-score"><tr><td>카드 값 합계 (노화 −5)</td><td>${sc.cards}</td></tr><tr><td>쓰러뜨린 해적 ${s.beaten}명</td><td>${sc.pirates}</td></tr><tr><td>남은 생명 ${s.life}</td><td>${sc.life}</td></tr><tr><td>못 이긴 위험 ${s.hazDisc.length}장</td><td>${sc.hazards}</td></tr><tr class="t"><td>합계</td><td><span data-ba-major="score-final" data-ba-value="${sc.total}">${sc.total}</span>점</td></tr></table>
         <button class="fr-btn go wide" data-ui-role="button-primary" data-a="finish">기록 저장하고 마치기</button>`, true);
@@ -762,6 +763,18 @@ function mountFriday(self, container, ctx) {
   }
 
   // ----- 입력 -----
+const dragStyle=document.createElement('style');dragStyle.textContent=".g-friday .fr-hand [data-u],.g-friday .fr-pile-rob{touch-action:none;cursor:grab} .ba-stage-drop{outline:3px solid #f2d788!important;outline-offset:-3px}";root.append(dragStyle);
+const dragAllowed=()=>!!s&&!dead&&!finished&&!lock&&!s.over&&ov.hidden;
+const dragTargets=t=>{if(!dragAllowed())return [];return self.legalMoves(s).filter(m=>t.kind==='deck'?m.t==='draw':m.t==='dest'&&m.u===t.u).map(m=>({zone:t.kind==='deck'?'fight':'destroy',m}))};
+const dragMaster=BoardDrag.mount(root,{
+ selector:'.fr-pile-rob,.fr-hand [data-u]',keyboard:false,enabled:dragAllowed,revision:()=>JSON.stringify([s?.phase,s?.life,s?.rob.length,s?.fight?.lose?.picked,s?.fight?.left.length,s?.fight?.right.length]),anchor:'center',touchLift:24,
+ source:n=>{const t=n.matches('.fr-pile-rob')?{kind:'deck'}:{kind:'card',u:+n.dataset.u};return dragTargets(t).length?t:null},
+ ghost:(t,n)=>BoardDrag.visualClone(n.querySelector('.fr-stack .fr-c')||n),
+ target:p=>BoardDrag.hitDOM(root,p,'.fr-pile-disc')?{zone:'destroy'}:BoardDrag.hitDOM(root,p,'.fr-hand')?{zone:'fight'}:null,
+ targets:dragTargets,key:a=>a.zone,validate:(t,a)=>dragTargets(t).some(x=>x.zone===a.zone),
+ preview:(t,a,v)=>{root.querySelector('.fr-hand')?.classList.toggle('ba-stage-drop',!!a&&v.ok&&a.zone==='fight');root.querySelector('.fr-pile-disc')?.classList.toggle('ba-stage-drop',!!a&&v.ok&&a.zone==='destroy')},
+ commit:(t,a)=>{const m=dragTargets(t).find(x=>x.zone===a.zone);if(!m)return false;step(m.m);return true}
+});
   container.addEventListener('click', e => {
     if (dead) return; const t = e.target;
     const lv = t.closest('[data-lv]'); if (lv) { fx.sfx('tap'); return begin(+lv.dataset.lv); }
@@ -802,7 +815,7 @@ function mountFriday(self, container, ctx) {
   // ----- 시작 -----
   if (resumed) { logs.push({ t: '이어서 하기', cls: 'info' }); draw(); }
   else openLevel();
-  return { destroy() { dead = true; timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  return { destroy() { dead = true; dragMaster.destroy(); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
 const CSS = `

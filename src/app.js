@@ -5,10 +5,10 @@ import { migrateBgm } from '../core/sounds.js';
 import { parseCharacters, makeLookup } from '../core/characters.js';
 import { isSafePortrait } from '../core/backup.js';
 import { loadSkins } from './skin.js';
+import {loadPortraitIndex,loadGameArt,releaseGameArt,artResidency} from '../core/art-residency.js';
 import { h, toast } from './ui.js';
 import { applyAlbumFonts } from './fontkit.js';
 import { fxLabView } from './fxlab.js';
-import { uiLabView } from './ui-lab.js?v=classic-pilot-20261204d';
 import { loadUiKitPrefs } from './ui-kit.js';
 import {loadPresentationPrefs} from '../core/presentation-options.js';
 import { homeView, dexView, recordsView, gameRecordsView, settingsView, setupPanel } from './views.js?v=multiplayer-ui-20261204';
@@ -35,11 +35,13 @@ const app = {
   storage: null, characters: [], lookup: null, charErrors: [], charactersVersion: null,
   achievementDefs: [], games: [], portraits: new Map(), view: null, tab: 'home',
   async loadPortraits() {
-    app.portraits.clear();
-    for (const { key, value } of await app.storage.all('portraits')) if (value && isSafePortrait(value.dataUrl)) app.portraits.set(key, value.dataUrl);
+    const rows=await loadPortraitIndex(app);
+    if(!rows)return;
     applyArchiveArt(app);
-    await loadSkins(app);
+    await loadSkins(app, rows);
   },
+  loadGameArt(id){return loadGameArt(app,id);},
+  artResidency(){return artResidency(app);},
   // 주소에 #/가 없을 때(처음 연 직후) hash를 바꾸면 hashchange가 한 번 더 그려 직후에 연 자리 뽑기 패널을 지웠다 → 그 그리기가 끝날 때까지 기다린다
   goHome() {
     if (location.hash === '#/') return app.render();
@@ -59,6 +61,7 @@ const app = {
     const route = location.hash;
     try{app.activeGameCleanup?.()}catch(error){console.warn('Game cleanup failed',error)}
     app.activeGameCleanup=null;
+    releaseGameArt(app);
     const root = h('div', {class:'archive-shell'});
     document.body.classList.remove('playing', 'wide', 'immersive');
     document.querySelectorAll('.gmenu').forEach(e => e.remove());
@@ -70,7 +73,7 @@ const app = {
     if(tab==='uilab')root.classList.add('archive-uilab');
     try {
       if (tab === 'fxlab') await fxLabView(app, root);
-      else if (tab === 'uilab') await uiLabView(app, root);
+      else if (tab === 'uilab') await (await import('./ui-lab.js?v=classic-pilot-20261204d')).uiLabView(app, root);
       else if (app.tab === 'records' && sub) await gameRecordsView(app, root, decodeURIComponent(sub));
       else await { home: homeView, dex: dexView, records: recordsView, settings: settingsView }[app.tab](app, root);
     } catch (e) { root.append(h('div', { class: 'banner' }, '화면 오류: ' + e.message)); console.error(e); }
@@ -93,13 +96,13 @@ async function boot() {
   try {
     app.storage = createIdbStorage();
     await ensureDataSchema(app.storage);
-    app.familyProfiles=await loadFamily(app.storage);
-    await app.loadPortraits();
-    await loadUiKitPrefs(app);
-    await loadPresentationPrefs(app);
-    loading=showArchiveLoading();
     const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(`${u} 불러오기 실패`); return r.json(); });
-    const [chars, ach, games, sounds] = await Promise.all([get('data/characters.json'), get('data/achievements.json'), get('games/index.json'), get('core/sounds.json')]);
+    const [chars, ach, games, sounds]=await Promise.all([
+      get('data/characters.json'),get('data/achievements.json'),get('games/index.json'),get('core/sounds.json'),
+      loadFamily(app.storage).then(f=>{app.familyProfiles=f;}),
+      app.loadPortraits().then(()=>{loading=showArchiveLoading();}),
+      loadUiKitPrefs(app),loadPresentationPrefs(app)
+    ]);
     const parsed = parseCharacters(chars);
     app.characters = parsed.characters; app.charErrors = parsed.errors; app.charactersVersion = parsed.dataVersion;
     app.lookup = makeLookup(app.characters);

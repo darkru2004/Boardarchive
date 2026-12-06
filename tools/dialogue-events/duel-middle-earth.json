@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "gameId": "duel-middle-earth",
+  "status": "adopted",
+  "events": {
+    "build": {
+      "target": "none",
+      "priority": "ambient",
+      "meaning": "자기 카드 건설 확정",
+      "trigger": "commit: build accepted",
+      "publicFacts": [
+        "자기 카드 건설 확정"
+      ],
+      "forbidden": [
+        "숨은 카드 정보, 미확정 결과 또는 의도 단정",
+        "무작위 캐릭터에 전략적 의도 부여"
+      ],
+      "minLines": 2,
+      "pairs": [],
+      "chance": 0.25
+    },
+    "discard": {
+      "target": "none",
+      "priority": "ambient",
+      "meaning": "자기 카드 판매 확정",
+      "trigger": "commit: discard accepted",
+      "publicFacts": [
+        "자기 카드 판매 확정"
+      ],
+      "forbidden": [
+        "숨은 카드 정보, 미확정 결과 또는 의도 단정",
+        "무작위 캐릭터에 전략적 의도 부여"
+      ],
+      "minLines": 2,
+      "pairs": [],
+      "chance": 0.25
+    },
+    "build_special": {
+      "target": "none",
+      "priority": "normal",
+      "meaning": "자기 불가사의 또는 주요 장소 건설 확정",
+      "trigger": "commit: wonder/landmark accepted",
+      "publicFacts": [
+        "자기 불가사의 또는 주요 장소 건설 확정"
+      ],
+      "forbidden": [
+        "숨은 카드 정보, 미확정 결과 또는 의도 단정",
+        "무작위 캐릭터에 전략적 의도 부여"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "pressure": {
+      "target": "required",
+      "priority": "high",
+      "meaning": "상대가 공개 즉시 승리 조건에 근접",
+      "trigger": "commit: public threat threshold newly crossed",
+      "publicFacts": [
+        "상대가 공개 즉시 승리 조건에 근접"
+      ],
+      "forbidden": [
+        "숨은 카드 정보, 미확정 결과 또는 의도 단정",
+        "무작위 캐릭터에 전략적 의도 부여"
+      ],
+      "minLines": 1,
+      "pairs": []
+    }
+  }
+}

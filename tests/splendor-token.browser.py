@@ -48,6 +48,31 @@ try:
             page.screenshot(path=f'/tmp/splendor-token-shots/{width}.png',full_page=True)
             assert not errors,errors
             page.close()
+        # COMPLETE package must win over legacy art, with and without the SDK.
+        page=browser.new_page(viewport={'width':390,'height':844},reduced_motion='reduce')
+        errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        page.goto(url);page.wait_for_selector('.gcard[data-id=splendor]')
+        page.evaluate("""()=>{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');const make=color=>{x.fillStyle=color;x.fillRect(0,0,16,16);return c.toDataURL()};window.__old=make('#ff00ff');window.__chip=make('#bc982e');window.__gem=make('#1122aa');window.__ba.portraits.set('art:splendor:token-w:01',window.__old);for(let i=1;i<=5;i++){const n=String(i).padStart(2,'0');window.__ba.portraits.set('art:splendor:complete-cost-chip:'+n,window.__chip);window.__ba.portraits.set('art:splendor:complete-gem:'+n,window.__gem)}for(const k of ['complete-universal-frame','complete-card-bg'])window.__ba.portraits.set('art:splendor:'+k+':01',window.__gem)}""")
+        page.click('.gcard[data-id=splendor]');page.wait_for_selector('#setup .seat');page.click('#btnStart')
+        page.wait_for_selector('.g-splendor.sp-token-live')
+        assert page.locator('.sp-board .sp-complete-card').count()==12
+        for i in range(5):
+            assert page.locator(f'[data-token-id=bank-{i}] img').evaluate("e=>e.src===window.__chip")
+            assert page.locator(f'.sp-me .sp-new-empty .sp-complete-complete-cost-chip-{i}').is_visible()
+        assert page.locator('.sp-me .sp-new-bonus .sp-new-gem').count()==5
+        assert page.locator('.sp-bank [data-g="0"]').evaluate("e=>getComputedStyle(e).backgroundImage==='none'")
+        for i in range(3): page.click(f'[data-g="{i}"]')
+        page.click('[data-a=take]')
+        for i in range(3):
+            assert page.locator(f'.sp-me [data-token-id$="-{i}"] img').evaluate("e=>e.src===window.__chip")
+        assert page.get_by_role('button',name='확장 선택',exact=True).count()==0
+        page.goto(url);page.wait_for_selector('.gcard[data-id=splendor]')
+        page.evaluate("""()=>{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');const make=color=>{x.fillStyle=color;x.fillRect(0,0,16,16);return c.toDataURL()};window.__old=make('#ff00ff');window.__chip=make('#bc982e');window.__gem=make('#1122aa');window.__ba.portraits.set('art:splendor:token-w:01',window.__old);for(let i=1;i<=5;i++){const n=String(i).padStart(2,'0');window.__ba.portraits.set('art:splendor:complete-cost-chip:'+n,window.__chip);window.__ba.portraits.set('art:splendor:complete-gem:'+n,window.__gem)}for(const k of ['complete-universal-frame','complete-card-bg'])window.__ba.portraits.set('art:splendor:'+k+':01',window.__gem)}""")
+        page.click('.gcard[data-id=splendor]');page.wait_for_selector('#setup .seat');page.click('[data-sp-mode="15"]');page.click('#btnStart');page.wait_for_selector('.sx-root')
+        assert page.locator('.sx-bank .sx-art-gem').count()==5
+        assert page.locator('.sx-self .sx-art-gem').count()==10
+        assert not errors,errors
+        page.close()
         browser.close()
 finally:
     srv.shutdown()

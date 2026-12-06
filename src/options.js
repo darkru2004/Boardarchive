@@ -4,7 +4,7 @@ import {THEMES as UI_THEMES,themeFor as uiThemeFor} from '../core/ui-kit.js';
 import {saveUiKitPref} from './ui-kit.js';
 import {FONT_PROFILES,fontThemeFor} from './fontkit.js';
 import {themeFor as numberThemeFor,storedAtlas,safeAtlas,inspectNumberAtlases} from './number-kit.js';
-import {assetInventory,numberMode,setNumberMode,setThemeBgm,savePresentationPrefs,bgmScopes} from '../core/presentation-options.js';
+import {assetInventory,numberMode,setNumberMode,setThemeBgm,savePresentationPrefs,bgmScopes,DICE_SPEEDS,normalizeDiceSpeed} from '../core/presentation-options.js';
 import {listAll} from '../core/sounds.js';
 const opt=(v,label,selected)=>h('option',{value:v,selected},label);
 const textMode=m=>m==='text'?'텍스트':'자동 이미지 / 텍스트';
@@ -28,7 +28,7 @@ export function presentationCard(app,plainName,{onChange=()=>{}}={}){
   const ui=h('select',{id:'designUiMode',disabled:busy,onchange:e=>{const v=e.target.value;update(()=>saveUiKitPref(app,scope,v))}},
     scope!=='all'?opt('inherit','전체 설정 상속',uiValue==='inherit'):null,opt('auto','자동 추천',uiValue==='auto'),opt('off','기존 UI 유지',uiValue==='off'),...UI_THEMES.map(t=>opt(t,t.toUpperCase(),uiValue===t)));
   const nums=h('select',{id:'designNumberMode',disabled:busy,onchange:e=>{const v=e.target.value;update(()=>savePresentationPrefs(app,setNumberMode(app.presentationPrefs,scope,v)))}},
-    scope!=='all'?opt('inherit','전체 설정 상속',nm==='inherit'):null,opt('auto','자동 (이미지 우선)',nm==='auto'),opt('text','텍스트만',nm==='text'));
+    scope!=='all'?opt('inherit','전체 설정 상속',nm==='inherit'):null,opt('auto','자동 (FX 숫자 이미지)',nm==='auto'),opt('text','텍스트만',nm==='text'));
   const legacy=h('details',{id:'legacyUiCompatibility'},h('summary',{},'고급 · 기존 UI 호환 설정'),h('div',{style:'margin-top:8px'},h('label',{},'기존 UI 선택',ui)),h('small',{class:'muted'},'이전 게임용 설정입니다. 명시적으로 지정한 기존 UI와 OFF는 자동 테마보다 우선합니다. 테마가 맡은 역할에 기존 그림 틀을 추가로 칠하지 않습니다.'));
   legacy.open=legacyOpen;legacy.addEventListener('toggle',()=>{legacyOpen=legacy.open});
   const diagnostic=h('div',{id:'numberAtlasDiagnostics',class:'muted','aria-live':'polite'},'검사하면 저장된 그림 숫자 10종의 이미지 디코딩과 800×960 규격을 확인합니다.');
@@ -39,9 +39,9 @@ export function presentationCard(app,plainName,{onChange=()=>{}}={}){
    }catch(error){diagnostic.textContent='검사 실패: '+error.message}finally{check.disabled=false}
   }},'그림 숫자 팩 검사');
   box.replaceChildren(h('h4',{},'테마 세부 설정'),h('label',{},'적용 범위',scopeSelect),
-   h('div',{style:'margin-top:8px'},h('label',{},'테마 숫자 표시',nums)),
+   h('div',{style:'margin-top:8px'},h('label',{},'숫자 FX 표시',nums)),
    g?h('div',{class:'muted',style:'margin-top:8px'},'기존 UI 호환: '+(uiThemeFor(up,g.id)||'게임 고유 UI')+' · 숫자: '+textMode(numberMode(p,g.id))+' · 기존 추천 숫자 팩 '+labelTheme(theme)+' '+(safeAtlas(storedAtlas(app.portraits,theme))?'저장됨 (미검증)':'미설치 또는 형식 오류')):h('div',{class:'muted',style:'margin-top:8px'},'기존 UI 예외 '+app.games.filter(g=>!!up.games?.[g.id]).length+'종 · 숫자 예외 '+app.games.filter(g=>!!p?.numberGames?.[g.id]).length+'종'),
-   h('div',{class:'muted',style:'margin-top:6px'},'활성 테마가 숫자 팩을 선택합니다. 이미지가 없거나 해당 역할이 이미지 표시를 지원하지 않으면 텍스트로 표시합니다.'),check,diagnostic,legacy,
+   h('div',{class:'muted',style:'margin-top:6px'},'HUD 숫자와 점수 카운터는 선택된 폰트로 표시합니다. 공용 숫자 팩은 일시적인 FX 전용입니다. 카드·지폐 등 게임 고유 숫자 이미지는 이 설정의 영향을 받지 않습니다.'),check,diagnostic,legacy,
    h('a',{class:'btn small',id:'uiLabLink',href:'#/uilab',style:'margin-top:8px'},'UI LAB · 고급 미리보기'));
  }
  draw();return box;
@@ -66,4 +66,12 @@ export function themeMusicCard(app,plainName){
   draw();
  }).catch(()=>box.replaceChildren(h('h3',{},'테마 BGM 공유'),h('div',{class:'muted'},'음원 목록을 읽지 못했어요. 기존 설정은 그대로 유지합니다.')));
  return box;
+}
+
+export function diceSpeedCard(app){
+ const labels=['느리게 (0.5배)','기본 (1배)','빠르게 (1.5배)','매우 빠르게 (2배)'];
+ const select=h('select',{id:'archiveDiceSpeed','aria-label':'주사위 굴림 속도',onchange:async()=>{
+   select.disabled=true;try{await savePresentationPrefs(app,{...app.presentationPrefs,diceSpeed:normalizeDiceSpeed(Number(select.value))});toast('주사위 속도를 저장했어요')}catch(e){select.value=String(normalizeDiceSpeed(app.presentationPrefs?.diceSpeed));toast(e.message)}finally{select.disabled=false}
+ }},...DICE_SPEEDS.map((v,i)=>opt(String(v),labels[i],normalizeDiceSpeed(app.presentationPrefs?.diceSpeed)===v)));
+ return h('div',{class:'paper',id:'diceSpeedCard'},h('h3',{},'주사위 굴림 속도'),h('label',{},'모든 주사위 게임',select),h('div',{class:'muted',style:'margin-top:6px'},'다음 게임부터 적용됩니다. 연결 게임에서는 방장의 속도를 따릅니다. 눈금과 게임 규칙에는 영향을 주지 않습니다.'));
 }

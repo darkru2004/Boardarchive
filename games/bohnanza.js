@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 export function createBohnanzaRules(){
 'use strict';
 const BEANS=Object.freeze(Object.fromEntries([
@@ -1319,7 +1320,19 @@ function persist(){if(!ctx||restoring||sent||dead)return;try{const state={};for(
 function restore(){const saved=ctx?.resumeState;try{if(saved?.version===1&&JSON.stringify(saved.ids)===JSON.stringify(hostPlayers.map(p=>p.characterId||'human'))){const d=JSON.parse(JSON.stringify(saved),(_,v)=>v&&Object.hasOwn(v,'__set')?new Set(v.__set):v);B.assertState(d.state.s);Object.assign(table,d.state);table.mem=d.mem.map(m=>Object.assign(new BeanMemory(table.seats.length),m));feed=d.feed||[];paused=!!d.paused;done=!!d.done;hadTurn=d.hadTurn;partner=d.partner;mode=d.mode||'';give=new Set(d.give);ask=d.ask||[];chosen=d.chosen;}}catch(e){console.warn('bohnanza restore',e);}fxEvents=[];fxPrevious=null;fxFresh=!saved;restoring=false;render();}
 function finishGame(){if(sent||table.s.phase!=='ended')return;sent=true;const ranking=table.s.ranking.map((r,i)=>({seat:hostPlayers[r.player].seat,rank:i+1,score:r.coins}));ctx.clearAutosave?.();ctx.finish?.({ranking,summary:'보난자 · '+names[table.s.ranking[0].player]+' 승리',detail:{turns:table.s.turn}});}
 function handle(code){const exact={'pauseGame()':pauseGame,'newGame()':newGame,'endTrade()':endTrade,'respond(true)':()=>respond(true),'respond(false)':()=>respond(false),'send()':send,'clearDraft();render()':()=>{clearDraft();render()},'table.bids=[];table.picked=true;render()':()=>{table.bids=[];table.picked=true;render()},'finishGame()':finishGame};if(exact[code])return exact[code]();let m;if(m=code.match(/^draft\('([a-z]+)'\)$/))return draft(m[1]);if(m=code.match(/^plant\((\d+)\)$/))return plant(+m[1]);if(m=code.match(/^selectBid\((\d+)\)$/))return selectBid(+m[1]);if(m=code.match(/^toggle\('([a-z]+-\d+)'\)$/))return toggle(m[1]);if(m=code.match(/^add\('([a-z]+)'\)$/))return add(m[1]);if(m=code.match(/^ask\.splice\((\d+),1\);render\(\)$/)){ask.splice(+m[1],1);return render()}if(m=code.match(/^chosen='([a-z]+-\d+)';render\(\)$/)){chosen=m[1];return render()}if(m=code.match(/^doAction\(\{type:'harvest',field:(\d+)\}\)$/))return doAction({type:'harvest',field:+m[1]});if(m=code.match(/^doAction\(\{type:'(endPlant|draw)'\}\)$/))return doAction({type:m[1]});if(code.startsWith("table.act({type:'cancel'")){if(table.s.offer?.from===0){table.act({type:'cancel',player:0});table.depth=0;table.previous=null;notice='제안을 취소했어.';return render()}}throw Error('unknown UI action '+code);}
+const dragStyle=document.createElement('style');dragStyle.textContent='#mine [data-bean]{touch-action:pan-x;cursor:grab}#mine [data-field].ba-stage-drop{outline:3px solid #e8cc82;outline-offset:-3px}';shadow.append(dragStyle);
+const dragAllowed=()=>!dead&&!mode&&!table.s.offer&&((table.s.phase==='plant'&&table.s.active===0)||table.s.phase==='pending'&&table.s.players[0].pending.length>0);
+const dragTargets=t=>{if(!dragAllowed())return [];const s=table.s,p=s.players[0];if(s.phase==='plant'?p.hand[0]!==t.card:!p.pending.includes(t.card))return [];return B.legalFields(s,0,t.card).map(field=>({field}))};
+const dragMaster=BoardDrag.mount(shadow,{
+ selector:'#mine [data-bean]',keyboard:false,enabled:dragAllowed,revision:()=>{const s=table.s,p=s.players[0];return [s.turn,s.phase,s.active,p.hand.join(','),p.pending.join(','),p.fields.map(f=>f.join(',')).join(';')].join(':')},anchor:'center',touchLift:24,
+ source:n=>{const t={card:n.dataset.bean};return dragTargets(t).length?t:null},
+ ghost:(t,n)=>BoardDrag.visualClone(n),
+ target:p=>{const n=BoardDrag.hitDOM(shadow,p,'#mine [data-field]');return n?{field:+n.dataset.field}:null},
+ targets:dragTargets,key:a=>String(a.field),validate:(t,a)=>dragTargets(t).some(m=>m.field===a.field),
+ preview:(t,a,v)=>{for(const n of shadow.querySelectorAll('#mine [data-field]'))n.classList.toggle('ba-stage-drop',!!a&&v.ok&&+n.dataset.field===a.field)},
+ commit:(t,a)=>{if(!dragTargets(t).some(m=>m.field===a.field))return false;const s=table.s,phase=s.phase;doAction({type:phase==='plant'?'plantHand':'plantPending',card:t.card,field:a.field});return table.s.players[0].fields[a.field].includes(t.card)}
+});
 shadow.addEventListener('click',e=>{const el=e.target.closest('[data-click]');if(!el||el.disabled||dead)return;try{fxCall('sfx','ui.tap');handle(el.dataset.click)}catch(err){notice=err.message;render()}});shadow.addEventListener('change',e=>{const code=e.target.dataset.change;if(code==='setup()')setup();else if(code==='partner=+this.value;render()'){partner=+e.target.value;render()}});
-if(ctx)shadow.querySelector('details').hidden=true;return {destroy(){fxReset();dead=true;clearTimeout(timer);fxAnchor.remove();disposeSharedUi();host.remove()}};
+if(ctx)shadow.querySelector('details').hidden=true;return {destroy(){dragMaster.destroy();fxReset();dead=true;clearTimeout(timer);fxAnchor.remove();disposeSharedUi();host.remove()}};
 }
 export default {meta,mount};

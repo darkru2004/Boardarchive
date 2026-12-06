@@ -5,7 +5,7 @@ const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const copy=x=>JSON.parse(JSON.stringify(x));
 const clean=s=>s.normalize('NFC').trim();
 const fingerprint=s=>clean(s).replace(/[\s\p{P}\p{S}]/gu,'').toLowerCase()||clean(s);
-const ID=/^[a-z][a-z0-9-]{1,31}$/;
+const ID=/^[a-z0-9][a-z0-9-]{1,31}$/;
 const EVENT=/^[a-z][a-z0-9._-]{0,79}$/;
 const requireOK=(ok,msg)=>{if(!ok)throw Error(msg)};
 export const activeCharacters=roster=>roster.characters.filter(c=>c.status!=='retired');

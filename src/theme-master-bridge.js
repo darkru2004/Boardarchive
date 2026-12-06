@@ -1,0 +1,46 @@
+// V4 rollout bridge. One decision, existing role renderer; not a second paint layer.
+import {resolveMaster,readMasterPreferences,chooseMasterTheme,enableMaster,PREF_KEY,DOMAINS} from '../core/theme-master.js';
+import {THEME_PREF_KEY,THEME_SPEC_VERSION,THEME_COMPONENTS,THEME_IDS} from '../core/theme-spec.js';
+import {PREF_KEY as V3_KEY} from '../core/theme-v3-engine.js';
+import {loadPrefs} from '../core/fonts.js';
+export const MASTER_TRIAL_GAMES=Object.freeze(['nothanks','splendor','patchwork','qwirkle','skyjo','lama','six-nimmt','sushigo','azul','bohnanza','ohanami','kingdomino','regicide-inferno','sprawlopolis','friday','maquis','exploding-kittens','uno','the-game','point-salad','thirteen-clues','sealed','flash-point','embalming-girl','onirim','qwixx','orchard','grove','forage','ticket-to-ride','flip7','labyrinth','las-vegas','suzume-jong','yahtzee','draftosaurus','cascadia','cant-stop','7-wonders-duel','duel-middle-earth']);
+export function rendererPrefs(context){
+ if(context?.mode!=='v4'||!context.themeId||DOMAINS.some(d=>context.components[d]?.owner!=='v4'))return null;
+ return {schemaVersion:THEME_SPEC_VERSION,default:context.themeId,games:{},components:{all:Object.fromEntries(THEME_COMPONENTS.map(d=>[d,context.components[d].themeId])),games:{}}};
+}
+export async function readMasterInputs(app,storage=globalThis.localStorage){
+ const raw=storage?.getItem('ba_theme_v2_pilot');
+ return {v4:await app.storage.get('settings',PREF_KEY),v3:await app.storage.get('settings',V3_KEY),v2:await app.storage.get('settings',THEME_PREF_KEY),legacyUi:app.uiKitPrefs,pilot:raw==null?undefined:JSON.parse(raw)};
+}
+export async function prepareMasterTrial({app,entry,root}){
+ if(!MASTER_TRIAL_GAMES.includes(entry.id))return null;
+ const win=root.ownerDocument.defaultView;
+ const requested=new URLSearchParams(win.location.search).get('themeV4');
+ if(requested!=='auto'&&requested!=='saved'&&!THEME_IDS.includes(requested))return null;
+ try{
+  const settings=await readMasterInputs(app,win.localStorage),projection=readMasterPreferences(settings);
+  if(!projection.prefs)return null;
+  const input={gameId:entry.id,registry:app.allGames||app.games,fontPrefs:await loadPrefs(app.storage),presentationPrefs:app.presentationPrefs};
+  let context=resolveMaster({...input,settings});
+  // No preview over an explicit OFF, excluded game or partial domain opt-out.
+  if(!rendererPrefs(context))return null;
+  if(requested!=='auto'&&requested!=='saved'){
+   const prefs=chooseMasterTheme(projection.prefs,{scope:entry.id,value:requested});
+   context=resolveMaster({...input,settings:{v4:prefs}});
+  }
+  const prefs=rendererPrefs(context);
+  return prefs?{context,prefs,fontPrefs:input.fontPrefs}:null;
+ }catch(error){console.warn('V4 trial settings unavailable',error);return null}
+}
+
+// Explicit user edit only; old settings and asset records are never rewritten.
+export async function saveMasterChoice(app,{scope='all',value,enabled=true}={}){
+ if(scope!=='all'&&!MASTER_TRIAL_GAMES.includes(scope))throw Error('시험 대상이 아닙니다.');
+ const projection=readMasterPreferences(await readMasterInputs(app));
+ if(!projection.prefs)throw Error('기존 설정을 먼저 확인해야 합니다.');
+ let prefs=projection.prefs;
+ if(value!==undefined)prefs=chooseMasterTheme(prefs,{scope,value});
+ prefs=enableMaster(prefs,enabled);
+ await app.storage.put('settings',PREF_KEY,prefs);
+ return prefs;
+}

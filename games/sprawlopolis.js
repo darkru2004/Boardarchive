@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 // 스프롤로폴리스 — 협력/솔로 도시 건설 카드 게임 (1~4인). 규칙(배치·도로·블록 점수·카드 넘기기)은 공식 룰북 기준.
 // 카드 18장(앞면)과 점수 조건 18종(뒷면)은 원본 카드 사진을 옮겨 만들었다. 카드 한 장 = 가로로 긴 2×2 블록(구역 네 종류가 하나씩), 도로는 블록 한가운데를 지난다.
 // 앞면과 뒷면이 같은 카드끼리 짝이 맞는지는 사진에 없어서 번호 순서대로 짝지었다(게임에는 영향 없음). 확장팩은 SETS에 데이터만 더하면 됨.
@@ -479,8 +480,8 @@ function mountSprawl(self, container, ctx) {
   const rng = ctx.rng, th = ctx.theme || {}, n = ctx.players.length;
   const timers = new Set(), speech = {}, logs = [];
   let dead = false, finished = false, lock = false, started = false;
-  let sel = null, rot = 0, anchor = null, hintCache = null, drag = null, noClickUntil = 0;
-  let boardKey='', previewKey='', dragFrame=0, previewScores=new Map();
+  let sel = null, rot = 0, anchor = null, hintCache = null, dragMaster = null;
+  let boardKey='', previewKey='', previewScores=new Map();
   let zoom=1,camera=null,baseView=null,panMode=false,pan=null,noBoardClickUntil=0,inspected=null;
   const artGroups=ZONES.map(z=>{const group=ctx.artAt?.('zone-'+z.toLowerCase())||ctx.art?.('zone-'+z.toLowerCase())||[];return Array.from({length:3},(_,i)=>safeArt(group[i]));});
   const artDefs=artGroups.flatMap((list,z)=>list.map((u,i)=>u?'<image id="sr-art-'+z+'-'+i+'" width="'+BW+'" height="'+BH+'" preserveAspectRatio="none" href="'+u+'"/>':'')).join('');
@@ -627,7 +628,7 @@ function mountSprawl(self, container, ctx) {
       if(el.dataset.rot!==String(turn)){
         if(turn || el.dataset.rot==='1'){
           el.innerHTML=cardSVG(cardOf(+el.dataset.c),turn);
-          if(!drag?.on&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.firstElementChild.animate?.([{opacity:.55},{opacity:1}],{duration:150});
+          if(!dragMaster?.dragging&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.firstElementChild.animate?.([{opacity:.55},{opacity:1}],{duration:150});
         }
         el.dataset.rot=String(turn);
       }
@@ -709,9 +710,7 @@ function mountSprawl(self, container, ctx) {
     later(() => {
       const svg = boardBox.querySelector('.sr-bsvg'); snd('slam'); if (svg && !fromDrag) fx.shake(svg, 3);
       fx.buzz(12);
-      if (L.gain !== 0) fx.float(boardBox, `${L.gain > 0 ? '+' : ''}${L.gain}`, { color: L.gain > 0 ? '#ffe08a' : '#ff9aa4', size: 34 });
-      if (L.gain >= 4) { snd('gain'); fx.burst(boardBox, { color: ['#ffd34d', '#fff', '#e8913a'], n: 16 }); }
-      if (L.gain < 0) snd('bad');
+      if (L.gain !== 0) {const popup=ctx.numberMotion?.popup?.(boardBox,L.gain,{art:true,size:34});fx.play(L.gain<0?'loss':L.gain>=4?'score':'gain',{el:boardBox,amount:popup?undefined:L.gain,power:L.gain>=4?3:1});}
       const mt = meter.querySelector('b'); if (mt) fx.pop(mt, 1.3);
     }, D(fromDrag ? 100 : 430));
     // 남은 카드 넘기기 · 새 카드 뽑기
@@ -760,7 +759,7 @@ function mountSprawl(self, container, ctx) {
     ctx.players.forEach(p => { if (!p.human) say(p.seat, won ? 'win' : 'lose'); });
     log(won ? '목표 달성! 도시 완성' : '목표에 닿지 못했어요', won ? 'good' : 'bad');
     later(() => {
-      if (won) { snd('win'); confetti(); fx.burst(root, { color: ['#ffd34d', '#fff', '#e8913a', '#5db05b'], n: 30, spread: 140 }); } else { snd('lose'); fx.shake(root, 8); }
+      fx.play(won?'win':'lose',{el:root,text:won?'목표 달성!':'목표 미달',sub:'도시 최종 정산'});
       openOv(`<h3 class="sr-ft ${won ? 'win' : 'lose'}">${won ? '시장님이 웃었다!' : '시장님이 한숨을 쉰다…'}</h3>${breakdownHTML()}<button class="sr-btn go wide" data-ui-role="button-primary" data-a="finish">기록 저장하고 마치기</button>`, true);
       ov._res = res;
     }, D(1500));
@@ -812,8 +811,10 @@ function mountSprawl(self, container, ctx) {
     return { fx: p.x / BW, fy: p.y / BH };
   };
   root.addEventListener('click', e => {
-    if (dead || drag?.on || pan) return;
+    if (dead || pan) return;
     const t = e.target;
+    if(t.closest('[data-a="rot"]')&&performance.now()-dragRotateAt<400)return;
+    if(dragMaster?.dragging){if(t.closest('[data-a="rot"]'))dragMaster.transform('r');return;}
     const view=t.closest('.sr-views button[data-view]');
     if(view){viewMode=view.dataset.view;root.dataset.view=viewMode;boardTools.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===view)));return;}
     const sayEl = t.closest('[data-say]');
@@ -844,7 +845,7 @@ function mountSprawl(self, container, ctx) {
     if (e.target === ov && !finished && started) { closeOv(); return; }
     const card = t.closest('.sr-hand [data-c]');
     if (card && myTurn() && !lock) {
-      if (performance.now() < noClickUntil) return;
+      
       const c = +card.dataset.c;
       if (sel === c) { rot = rot ? 0 : 1; } else { sel = c; rot = 0; anchor = null; }   // 고른 카드를 다시 누르면 180도 돌림
       snd('tap'); if (fx.buzz) fx.buzz(6);
@@ -864,11 +865,11 @@ function mountSprawl(self, container, ctx) {
 
   // Camera gestures are separate from card dragging.
   boardCanvas.addEventListener('wheel',e=>{
-    if(drag||pan||!ov.hidden)return;
+    if(dragMaster?.active||pan||!ov.hidden)return;
     e.preventDefault();setZoom(zoom*(e.deltaY<0?1.15:1/1.15));
   },{passive:false});
   boardCanvas.addEventListener('pointerdown',e=>{
-    if(!panMode||drag||pan||!e.isPrimary||e.button>0||!ov.hidden||!baseView)return;
+    if(!panMode||dragMaster?.active||pan||!e.isPrimary||e.button>0||!ov.hidden||!baseView)return;
     const m=boardCanvas.querySelector('.sr-bsvg')?.getScreenCTM();if(!m)return;
     pan={id:e.pointerId,x:e.clientX,y:e.clientY,c:camera.slice(),scale:Math.hypot(m.a,m.b)};
     try{boardCanvas.setPointerCapture(e.pointerId);}catch{}
@@ -894,63 +895,22 @@ function mountSprawl(self, container, ctx) {
     }
     return bd <= 1.6 ? best : null;
   }
-  function paintDrag(d) {
-    if (!d || !d.on) return;
-    // One transform and at most one preview change per animation frame.
-    const x = d.x, y = d.y - d.lift;
-    const rr = root.getBoundingClientRect();
-    d.node.style.transform = `translate3d(${x - rr.left - root.clientLeft - d.w / 2}px,${y - rr.top - root.clientTop - d.w * 5 / 14}px,0)`;
-    const br = boardBox.querySelector('.sr-bsvg').getBoundingClientRect();
-    const p = toBoard(x, y);
-    const vb=boardCanvas.querySelector('.sr-bsvg').viewBox.baseVal;
-    const inside=p&&x>=br.left&&x<=br.right&&y>=br.top&&y<=br.bottom&&p.fx*BW>=vb.x&&p.fx*BW<=vb.x+vb.width&&p.fy*BH>=vb.y&&p.fy*BH<=vb.y+vb.height;
-    const next = inside ? nearestAnchor(p.fx, p.fy) : null;
-    d.node.classList.toggle('over', !!next);
-    if ((next && (!anchor || next.x !== anchor.x || next.y !== anchor.y)) || (!next && anchor)) {
-      anchor = next; drawBoard(); drawDock();
-    }
-  }
-  function dragEnd(cancel, event) {
-    if (!drag) return;
-    const d = drag;
-    if (dragFrame) cancelAnimationFrame(dragFrame); dragFrame = 0;
-    if (d.on && !cancel && event) { d.x = event.clientX; d.y = event.clientY; paintDrag(d); }
-    drag = null;
-    try { d.el.releasePointerCapture(d.id); } catch { /* already released */ }
-    if (!d.on) return;
-    noClickUntil = performance.now() + 350;
-    d.node?.remove(); d.el.classList.remove('lifted');
-    if (!cancel && anchor && myTurn() && !lock && sel != null) {
-      if (fx.buzz) fx.buzz(8);
-      const mvv = mv(sel, anchor.x, anchor.y, rot); rot = 0; step(hs, mvv, 'human', true); return;
-    }
-    anchor = null; drawBoard(); drawDock(); drawHand();
-  }
-  handBox.addEventListener('pointerdown', e => {
-    if (dead || drag || pan || !e.isPrimary || !myTurn() || lock || (e.button != null && e.button > 0)) return;
-    const el = e.target.closest('.sr-card[data-c]'); if (!el) return;
-    drag = { c: +el.dataset.c, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, lift: e.pointerType === 'mouse' ? 0 : LIFT, on: false, el, node: null };
-    try { el.setPointerCapture(e.pointerId); } catch { /* unsupported */ }
+  let dragRotateAt=-Infinity;
+  root.addEventListener('pointerdown',e=>{if(e.target.closest('[data-a="rot"]')&&dragMaster?.dragging&&e.pointerType==='touch'){e.preventDefault();if(dragMaster.transform('r'))dragRotateAt=performance.now()}});
+  dragMaster=BoardDrag.mount(root,{
+    selector:'.sr-card[data-c]',enabled:()=>!dead&&!pan&&ov.hidden&&myTurn()&&!lock,revision:()=>s.moves+':'+s.turn+':'+s.mode,anchor:'center',touchLift:LIFT,controlSelector:'[data-a="rot"]',
+    source:n=>{const c=+n.dataset.c;return s.hands[hs].includes(c)?{c,label:'카드 '+c}:null},
+    begin:t=>{if(sel!==t.c){sel=t.c;rot=0}anchor=null;drawHand();drawBoard();drawDock();snd('tap');return true},
+    ghost:t=>{const n=document.createElement('div');n.innerHTML=cardSVG(cardOf(t.c),rot);n.style.cssText='width:100%;height:100%';n.firstElementChild.style.cssText='display:block;width:100%;height:100%';return n},
+    ghostSize:(t,a)=>{const m=boardCanvas.querySelector('.sr-bsvg')?.getScreenCTM(),k=m?Math.hypot(m.a,m.b):1;return {width:2*BW*k,height:2*BH*k}},
+    target:p=>{const svg=boardCanvas.querySelector('.sr-bsvg');if(!svg||!BoardDrag.inside(p,svg.getBoundingClientRect()))return null;const q=toBoard(p.x,p.y),v=svg.viewBox.baseVal;if(!q||q.fx*BW<v.x||q.fx*BW>v.x+v.width||q.fy*BH<v.y||q.fy*BH>v.y+v.height)return null;return nearestAnchor(q.fx,q.fy)},
+    targets:()=>legalInfo().anc.map(([x,y])=>({x,y})),key:a=>a.x+','+a.y,
+    validate:(t,a)=>myTurn()&&!lock&&sel===t.c&&s.hands[hs].includes(t.c)&&legalInfo().ancSet.has(a.x+','+a.y),
+    preview:(t,a)=>{anchor=a;drawBoard();drawDock()},
+    transform:(t,key)=>{if(key!=='r')return false;rot=rot?0:1;drawHand();return true},
+    commit:(t,a)=>{if(!myTurn()||lock||sel!==t.c||!legalInfo().ancSet.has(a.x+','+a.y))return false;const m=mv(t.c,a.x,a.y,rot);rot=0;if(fx.buzz)fx.buzz(8);step(hs,m,'human',true);return true},
+    end:(t,res)=>{if(!res.ok&&!dead){anchor=null;drawBoard();drawDock();drawHand()}}
   });
-  handBox.addEventListener('pointermove', e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    if (!drag.on) {
-      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 7) return;
-      drag.on = true;
-      if (sel !== drag.c) { sel = drag.c; rot = 0; }
-      anchor = null;
-      const w = drag.el.getBoundingClientRect().width, node = document.createElement('div');
-      node.className = 'sr-drag'; node.style.width = w + 'px'; node.innerHTML = cardSVG(cardOf(drag.c), rot);
-      root.append(node); drag.node = node; drag.w = w;
-      drawHand(); drag.el.classList.add('lifted');
-      drawBoard(); drawDock(); snd('tap');
-    }
-    drag.x = e.clientX; drag.y = e.clientY;
-    if (!dragFrame) dragFrame = requestAnimationFrame(() => { dragFrame = 0; if (drag) paintDrag(drag); });
-  });
-  handBox.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) dragEnd(false, e); });
-  handBox.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) dragEnd(true); });
-  handBox.addEventListener('lostpointercapture', e => { if (drag && e.pointerId === drag.id) dragEnd(true); });
 
   // ----- 시작 -----
   log(resumed ? `이어서 하기 · ${placedCount()}/${totalCards}장` : `새 게임! ${n}인 · 목표 ${target}점`);
@@ -961,7 +921,7 @@ function mountSprawl(self, container, ctx) {
     ctx.players.forEach((p, i) => { if (!p.human) later(() => say(i, 'start'), D(500 + i * 500)); });
     openModePick();
   }
-  return { destroy() { dead = true; if(pan){const id=pan.id;pan=null;try{boardCanvas.releasePointerCapture(id);}catch{}} if (dragFrame) cancelAnimationFrame(dragFrame); dragFrame = 0; if (drag) { const d = drag; drag = null; d.node?.remove(); try { d.el.releasePointerCapture(d.id); } catch {} } timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  return { destroy() { dead = true; if(pan){const id=pan.id;pan=null;try{boardCanvas.releasePointerCapture(id);}catch{}} dragMaster?.destroy(); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
 const CSS = `

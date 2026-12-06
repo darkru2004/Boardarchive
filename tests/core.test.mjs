@@ -1,7 +1,11 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test, assert, eq, throws, report } from './harness.mjs';
+import { test as runTest, assert, eq, throws, report } from './harness.mjs';
+import {parseCoreSlice,coreCase,shardOwns} from '../tools/sdk-native-plan.mjs';
+const slice=parseCoreSlice(process.env.BA_CORE_SLICE);
+let ntOrdinal=0;
+const test=(group,name,fn)=>coreCase(group,name,group==='노땡스'?ntOrdinal++:0,slice)?runTest(group,name,fn):Promise.resolve();
 import { makeRng } from '../core/rng.js';
 import { SCHEMA, validateCharacter, validateRecord, normTraits } from '../core/schema.js';
 import { parseCharacters, makeLookup, traitsFor, activeOnly, linesFor, pairLinesFor } from '../core/characters.js';
@@ -344,7 +348,9 @@ await test('게임 모듈 규격', '실제 캐릭터 3명으로 3·4인 1000판:
   for (const n of [3, 4]) { const s = simulate(stopTest, REAL, { games: 1000, count: n, seed: 21 }); eq([s.errors, s.illegal, s.ok], [0, 0, 1000]); }
 });
 await test('게임 모듈 규격', 'games/index.json의 모든 게임 파일이 존재하고 메타 정보가 모듈과 일치한다', async () => {
-  for (const g of gamesIndex.games) {
+  for (const [index,g] of gamesIndex.games.entries()) {
+    if(slice.kind==='registry'&&!shardOwns(index,slice))continue;
+    console.log('Registry contract: '+g.id);
     assert(existsSync(join(ROOT, 'games', g.file)), `${g.file} 없음`);
     const imported = await import(`../games/${g.file}`), m = imported.default;
     // Existing independent engines use their own rule API, not the turn-runner interface.
@@ -711,8 +717,10 @@ const fail = report('코어·규격 자동 테스트');
 
 // ---- 참고: 시험용 게임 봇 대전 승률 (4인, 2000판) ----
 
+if(slice.kind==='all'||slice.kind==='base'){
 const s4 = simulate(stopTest, REAL, { games: 2000, count: 4, seed: 99 });
 console.log('\n[참고] 시험용 게임 4인 2000판 승률 (사람 자리=기준봇)');
 for (const [id, v] of Object.entries(s4.perCharacter)) console.log(`  ${id.padEnd(8)} ${(v.winRate * 100).toFixed(1)}%`);
 console.log(`  평균 ${s4.avgSteps.toFixed(0)}수, 경고: ${s4.warnings.length ? s4.warnings.join('; ') : '없음'}`);
+}
 process.exit(fail ? 1 : 0);

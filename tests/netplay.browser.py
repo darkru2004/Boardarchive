@@ -41,15 +41,18 @@ def open_pair(br):
         p.on("pageerror", lambda e, t=tag: errors.append(f"[{t}] pageerror: " + str(e)))
         p.on("console", lambda m, t=tag: errors.append(f"[{t}] console.error: " + m.text) if m.type == "error" and "ntfy" not in m.text and "ERR_" not in m.text else None)
         p.goto(BASE + "?fast=1"); p.wait_for_selector("#nav a")
+        p.evaluate("""async()=>{const a=__ba,c=document.createElement(\'canvas\');c.width=c.height=16;c.getContext(\'2d\').fillRect(0,0,16,16);const dataUrl=c.toDataURL();for(const key of [\'art:uno:fixture:01\',\'art:splendor:fixture:01\'])await a.storage.put(\'portraits\',key,{dataUrl});await a.loadPortraits()}""")
         pages.append(p)
     return pages
 def make_room(host, n=3):
     if not host.locator("#allGrid").count() or host.locator("#setup").count(): host.goto(BASE + "?fast=1"); host.wait_for_selector("#allGrid")
     host.click("#allGrid [data-id=uno]"); host.wait_for_selector("#setup .seat"); host.click(f"button[data-n='{n}']")
-    host.click("#btnHostNet"); host.wait_for_selector("#netRoom", timeout=20000)
+    host.click("#btnHostNet"); host.click("#btnHostLocal")
+    if host.locator("#localGuests1").count(): host.click("#localGuests1")
+    host.wait_for_selector("#netRoom", timeout=20000)
     return host.inner_text("#netRoom").strip()
 def join(guest, room):
-    guest.click("#btnJoin"); guest.fill("#netRoomInput", room); guest.click("#netJoinGo")
+    guest.click("#btnJoin"); guest.click("#btnJoinLocal"); guest.fill("#netRoomInput", room); guest.click("#netJoinGo")
 
 with sync_playwright() as pw:
     br = pw.chromium.launch(executable_path="/usr/bin/google-chrome", headless=True, args=["--no-sandbox", "--allow-loopback-in-peer-connection", "--disable-features=WebRtcHideLocalIpsWithMdns"])
@@ -72,13 +75,17 @@ with sync_playwright() as pw:
         room = make_room(host); assert re.fullmatch(r"\d{6}", room), room
         host.screenshot(path=f"{SHOTS}/host-room.png")
         join(guest, room)
-        host.wait_for_selector(f"{G} .un-hand button", timeout=30000); guest.wait_for_selector(f"{G} .un-hand button", timeout=30000)
+        host.wait_for_selector(f"{G} .un-hand [data-id]:visible", timeout=30000); guest.wait_for_selector(f"{G} .un-hand [data-id]:visible", timeout=30000)
+        for page in [host,guest]:
+            assert page.evaluate("__ba.artResidency().resident") == 1
+            assert page.evaluate("typeof __ba.portraits.get('art:uno:fixture:01')==='string'")
+            assert page.evaluate("typeof __ba.portraits.get('art:splendor:fixture:01')!=='string'")
         guest.screenshot(path=f"{SHOTS}/guest-start.png"); host.screenshot(path=f"{SHOTS}/host-start.png")
         assert host.locator(f"{G} .un-opp").count() == 2 and guest.locator(f"{G} .un-opp").count() == 2, "3인: 상대 2"
         names = guest.inner_text(f"{G} .un-opps")
         assert "방장" in names, "손님 화면에 방장 이름: " + names
         assert "손님" in host.inner_text(f"{G} .un-opps"), "방장 화면에 손님 이름"
-        assert "Wi-Fi 손님" in guest.inner_text(".gamebar") or guest.locator(".gmenu").count(), "손님 표시"
+        assert "로컬 참가자" in guest.inner_text(".gamebar") or guest.locator(".gmenu").count(), "손님 표시"
     check("방 만들기 → 6자리 번호 → 손님이 번호로 참가 → 두 화면 모두 시작", t_connect)
     def t_hidden():
         hand_ids = guest.eval_on_selector_all(f"{G} .un-hand [data-id]", "els => els.map(e => +e.dataset.id)")
@@ -103,7 +110,7 @@ with sync_playwright() as pw:
     def t_records():
         guest.click(f"{G} [data-a=finish]"); guest.wait_for_selector("#btnGuestHome", timeout=5000)
         host.click(f"{G} [data-a=finish]"); host.wait_for_selector(".modal .rank-row", timeout=5000)
-        txt = host.inner_text(".modal"); assert "(Wi-Fi)" in txt, "방장 결과에 Wi-Fi 손님: " + txt[:200]
+        txt = host.inner_text(".modal"); assert "(참가자)" in txt, "방장 결과에 Wi-Fi 손님: " + txt[:200]
         recs = host.evaluate("""() => new Promise(res => { const r = indexedDB.open('boardarchive'); r.onsuccess = () => { try { const t = r.result.transaction('records'); const q = t.objectStore('records').getAll(); q.onsuccess = () => res(q.result.map(x => x.value || x)); } catch (e) { res(String(e)); } }; r.onerror = () => res('err'); })""")
         net = [x for x in recs if isinstance(x, dict) and x.get("net")] if isinstance(recs, list) else []
         assert len(net) == 1, f"방장 기록 1개(net): {str(recs)[:200]}"
@@ -111,11 +118,12 @@ with sync_playwright() as pw:
         guest.click("#btnGuestHome"); guest.wait_for_selector("#btnJoin")
         g2 = guest.evaluate("""() => new Promise(res => { const r = indexedDB.open('boardarchive'); r.onsuccess = () => { try { const q = r.result.transaction('records').objectStore('records').getAll(); q.onsuccess = () => res(q.result.length); } catch (e) { res(0); } }; r.onerror = () => res(0); })""")
         assert g2 == 0, "손님은 기록을 남기지 않음"
+        assert guest.evaluate("__ba.artResidency().resident")==0
         host.locator(".modal button", has_text="홈으로").click(); host.wait_for_selector("#btnJoin")
     check("방장에만 기록(손님 자리 표시) · 손님은 결과 보고 홈으로", t_records)
     def t_leave():
         room = make_room(host, 2); join(guest, room)
-        host.wait_for_selector(f"{G} .un-hand button", timeout=30000); guest.wait_for_selector(f"{G} .un-hand button", timeout=30000)
+        host.wait_for_selector(f"{G} .un-hand [data-id]:visible", timeout=30000); guest.wait_for_selector(f"{G} .un-hand [data-id]:visible", timeout=30000)
         guest.evaluate("document.querySelector('.gmenu .gp button:last-child') ? (document.querySelector('.gmenu .gp button:last-child').click(), document.querySelector('.gmenu .gp button:last-child').click()) : null")
         for _ in range(100):
             if guest.locator("#btnJoin").count(): break
@@ -134,13 +142,13 @@ with sync_playwright() as pw:
         guest.evaluate("""async () => {
           const m = await import('./src/netroom.js');
           const games = await (await fetch('games/index.json')).json();
-          const list = (Array.isArray(games) ? games : games.games).map(g => g.id === 'uno' ? { ...g, compatVersion: 2 } : g);
+          const list = (Array.isArray(games) ? games : games.games).map(g => g.id === 'uno' ? { ...g, compatVersion: g.compatVersion+1 } : g);
           try { await m.joinRoom({ win: window, room: '%s', games: list }); window.__joinErr = 'joined'; } catch (e) { window.__joinErr = e.message; }
         }""" % room)
         err = guest.evaluate("window.__joinErr")
         assert "규칙 버전" in (err or ""), err
         for _ in range(200):
-            m = host.inner_text("#netMsg") if host.locator("#netMsg").count() else ""
+            m = host.locator("#netSheet").inner_text() if host.locator("#netSheet").count() else ""
             if "업데이트" in m: break
             host.wait_for_timeout(50)
         assert "업데이트" in m, "방장에게도 이유: " + m

@@ -22,6 +22,24 @@ export function registryErrors(games){
  }
  return errors;
 }
+
+export function highRiskPaths(paths){
+ const risky=/^(?:core\/(?:storage|backup|schema|compat|multiplayer|netplay|online-link|online-lobby|dice-sync|draftosaurus-online|runner|records|family-profile|family-ledger|theme-migration)\.js|src\/(?:app|host|netguest|netroom|netui|online-ui|family-profile-ui|assets|ek-bridge|pkg-link)\.js|(?:workers?|server|cloudflare|functions)\/|(?:wrangler[^/]*|sw\.js)$)/;
+ return paths.filter(p=>risky.test(p)||/(?:^|\/)(?:migration|migrations|protocol|schema|save|storage|backup|restore|netplay|multiplayer|online)(?:[./_-]|$)/i.test(p));
+}
+export function changedCompatibility(previous,current){
+ const old=new Map(previous.map(g=>[g.id,g]));
+ return current.filter(g=>old.has(g.id)&&(old.get(g.id).compatVersion!==g.compatVersion||Boolean(old.get(g.id).net)!==Boolean(g.net))).map(g=>g.id);
+}
+export function releaseRisk(root,base){
+ if(!/^[0-9a-f]{40}$/i.test(base||''))throw Error('Valid base required');
+ const paths=execFileSync('git',['diff','--name-only','--no-renames','-z',base,'HEAD'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
+ const old=JSON.parse(execFileSync('git',['show',base+':games/index.json'],{cwd:root,encoding:'utf8'}));
+ const now=JSON.parse(readFileSync(join(root,'games/index.json'),'utf8'));
+ const reasons=[...highRiskPaths(paths),...changedCompatibility([...old.games,...(old.archivedGames||[])],[...now.games,...(now.archivedGames||[])]).map(id=>'compat:'+id)];
+ return {highRisk:reasons.length>0,reasons};
+}
+
 export async function runIntake({root,base}){
  const read=p=>JSON.parse(readFileSync(join(root,p),'utf8'));
  const current=read('games/index.json').games;
@@ -45,5 +63,7 @@ export async function runIntake({root,base}){
  return newGames.length;
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
- await runIntake({root:fileURLToPath(new URL('../',import.meta.url)),base:process.argv[2]});
+ const root=fileURLToPath(new URL('../',import.meta.url)),base=process.argv[2];
+ if(process.argv.includes('--risk'))console.log(JSON.stringify(releaseRisk(root,base)));
+ else await runIntake({root,base});
 }

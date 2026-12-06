@@ -1,3 +1,4 @@
+import {diceSpeedFor} from '../core/presentation-options.js';
 import {newFamilyMatch,saveFamilyEntry} from '../core/family-ledger.js';
 import {activeBadge,profileBadge,localFamilyIdentity} from '../core/family-profile.js';
 // 게임 실행기: 게임 모듈을 불러와 ctx를 만들어 주고, 끝나면 기록 저장·업적 판정·결과 화면을 처리한다.
@@ -117,6 +118,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   randomAware(mod);   // 무작위 캐릭터(윤서 등)는 모든 게임에서 합법 수 중 아무거나
   if (net && !netReady(mod)) throw new Error('이 게임은 아직 멀티플레이을 지원하지 않아요');
   if (hasRemote(seats) && !net) throw new Error('멀티플레이 참가자이 연결되지 않았어요');
+  if(app.loadGameArt&&!await app.loadGameArt(entry.id))throw Error('게임 그림 불러오기가 취소됐어요');
   const identity=localFamilyIdentity(app.familyProfiles);
   if(identity)seats=seats.map(s=>s.human?{...s,familyRole:identity.role,name:identity.name,profileBadge:profileBadge(identity)}:s);
   const familyMatch=newFamilyMatch(seats);
@@ -127,8 +129,9 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     return { ...p, color: c.color, initial: c.initial };
   });
   // Wi-Fi 방장 세션: 손님에게는 그 자리에서 보이는 것만(viewFor) 보낸다. 방장 자신은 손님 화면에 '방장'으로 보인다.
+  const diceSpeed=diceSpeedFor(app.presentationPrefs,net?.round?{options:{diceSpeed:net.diceSpeed}}:null);
   const reconnectGuests=net?net.guests.map(g=>({...g,resumeToken:reconnectSecret()})):[];
-  const netHost = net ? makeNetHost({ guests: reconnectGuests, viewFor: (st, seat) => mod.viewFor(st, seat), compat: compatInfo(entry),familyMatch,rematch:true,round:net.round||0,
+  const netHost = net ? makeNetHost({ guests: reconnectGuests, viewFor: (st, seat) => mod.viewFor(st, seat), compat: compatInfo(entry),familyMatch,options:{diceSpeed},rematch:!['draftosaurus','cascadia','cant-stop'].includes(entry.id),round:net.round||0,
     players: players.map(p => ({ seat: p.seat, name: p.human&&!p.profileBadge ? '방장' : p.name, color: p.human&&!p.profileBadge ? REMOTE_COLOR : p.color, initial: p.human&&!p.profileBadge ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
@@ -182,7 +185,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
       const nextSeats=seats.map(s=>{if(!s.remote||live.has(s.seat))return {...s};const ai=players.find(p=>p.seat===s.seat);if(!ai?.characterId)replacements.take(s.seat);if(!ai?.characterId)throw Error('대타 AI를 배정하지 못했어요.');return {seat:s.seat,human:false,remote:false,characterId:ai.characterId};});
       const nextGuests=linked.map(g=>({...reconnectGuests.find(x=>x.seat===g.seat),...g}));
       cleanup(true);
-      await launchGame(app,entry,nextSeats,difficulty,null,{guests:nextGuests,onlineRoom,round:netHost.round+1,options:nextOptions});
+      await launchGame(app,entry,nextSeats,difficulty,null,{guests:nextGuests,onlineRoom,round:netHost.round+1,options:nextOptions,diceSpeed});
     }catch(error){for(const g of linked)try{g.link.close()}catch{}if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close();}cleanup();toast('재대결 시작 실패: '+error.message);app.goHome();}
   }
   netHost?.on('rematch',()=>{void nextMatch();});
@@ -192,6 +195,8 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   const dialogue = makeDialogue({ gameId: entry.id, players, lookup: id => app.lookup(id), pack: dialoguePack });
   const ctx = {
     gameId: entry.id,
+    ...(entry.id==='splendor'&&Number.isInteger(entry.splendorExpansionMask)?{splendorExpansionMask:entry.splendorExpansionMask&15}:{}),
+    diceSpeed,
     compat: compatInfo(entry),                // 대전 호환 정보 {gameId, version, compatVersion, protocolVersion} — 멀티플레이 세션에 그대로 넘긴다
     players,
     delay: ms => (app.fast ? 5 : ms),         // 자동 테스트(?fast=1)에서만 빠르게
@@ -324,6 +329,7 @@ export async function launchGuestGame(app, entry, session, link = null, identity
   const mod = (await import(`../games/${entry.file}`)).default;
   if (mod.meta.id !== entry.id) throw new Error('게임 파일의 id가 목록과 다릅니다');
   if (!netReady(mod)) throw new Error('이 앱의 게임 파일은 멀티플레이을 지원하지 않아요. 앱을 업데이트해 주세요.');
+  if(app.loadGameArt&&!await app.loadGameArt(entry.id))throw Error('게임 그림 불러오기가 취소됐어요');
   const players = guestPlayers(session.start,profileBadge(identity));
   const root = h('div', {}), gameRoot = h('div', {});
   let resultSheet=null,rematchStarting=false;

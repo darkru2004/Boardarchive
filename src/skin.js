@@ -47,9 +47,9 @@ export function applySkins(app, gameId, el) {
   if (on.includes('screen')) el.setAttribute('data-skin', 'screen'); else if (el.getAttribute('data-skin') === 'screen') el.removeAttribute('data-skin');
   return on;
 }
-export async function loadSkins(app) {
+export async function loadSkins(app, rows = null) {
   app.skinRecs = new Map();
-  for (const { key, value } of await app.storage.all('portraits')) {
+  for (const { key, value } of (rows ?? await app.storage.all('portraits'))) {
     if (!(key.startsWith('skin:') && value && value.dataUrl)) continue;
     let v = value;
     if (!v.trimmed && !isKitKey(key)) {   // 예전에 올린 그림: 투명한 바깥 여백을 한 번 잘라 틀이 가장자리에 딱 붙게 한다
@@ -76,10 +76,12 @@ async function trimDataUrl(url) {
 // 올린 그림을 투명도를 유지한 채 긴 변 800px 이하로 줄여 PNG로 저장
 export async function fileToSkin(file) {
   const bmp = await createImageBitmap(file);
-  const k = Math.min(1, SKIN_MAX_PX / Math.max(bmp.width, bmp.height));
-  const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
-  cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
-  return trimCanvas(cv).toDataURL('image/png');
+  try {
+    const k = Math.min(1, SKIN_MAX_PX / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    return trimCanvas(cv).toDataURL('image/png');
+  } finally { bmp.close?.(); }
 }
 async function putSkin(app, scope, slot, patch) {
   const key = skinKey(scope, slot), cur = app.skinRecs.get(key) || {};

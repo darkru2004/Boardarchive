@@ -12,6 +12,8 @@ export function createMemoryStorage() {
     async get(s, k) { return cp(m[s].get(k)); },
     async put(s, k, v) { m[s].set(k, cp(v)); },
     async del(s, k) { m[s].delete(k); },
+    async keys(s) { return [...m[s].keys()]; },
+    async getMany(s, keys) { return keys.map(key=>({key,value:cp(m[s].get(key))})); },
     async all(s) { return [...m[s]].map(([key, value]) => ({ key, value: cp(value) })); },
     async clear(s) { m[s].clear(); }
   };
@@ -47,6 +49,11 @@ export function createIdbStorage(dbName = 'boardarchive') {
     put: (s, k, v) => run(s, 'readwrite', st => { st.put(v, k); }),
     del: (s, k) => run(s, 'readwrite', st => { st.delete(k); }),
     clear: s => run(s, 'readwrite', st => { st.clear(); }),
+    keys: s => run(s,'readonly',(st,set)=>{const r=st.getAllKeys();r.onsuccess=()=>set(r.result);}),
+    getMany: (s,keys) => keys.length===0?Promise.resolve([]):run(s,'readonly',(st,set)=>{
+      const rows=new Array(keys.length);let remaining=keys.length;
+      keys.forEach((key,i)=>{const r=st.get(key);r.onsuccess=()=>{rows[i]={key,value:r.result};if(--remaining===0)set(rows);};});
+    }),
     all: s => run(s, 'readonly', (st, set) => {
       const keys = st.getAllKeys(), vals = st.getAll();
       vals.onsuccess = () => set(keys.result.map((key, i) => ({ key, value: vals.result[i] })));

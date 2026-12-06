@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {makeRng} from '../core/rng.js';
 import {simulate} from '../core/runner.js';
 import {validateDialoguePack} from '../core/dialogue.js';
-import game,{slotFor,scatterFor} from '../games/suzume-jong.js';
+import game,{slotFor,scatterFor,riverTileWidth,CUTINS} from '../games/suzume-jong.js';
 import {allTiles,isRed,typeOf} from '../games/suzume-jong-rules.js';
 const json=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 const chars=json('data/characters.json').characters;
@@ -32,3 +32,16 @@ test('discard scatter is deterministic, bounded, varied and independent of the g
  assert.notDeepEqual(samples,Array.from({length:33},(_,i)=>scatterFor(3,1,i,i)));
  assert.notDeepEqual(samples,Array.from({length:33},(_,i)=>scatterFor(2,2,i,i)));
 });
+
+test('adaptive river tile width fits available space and decreases monotonically',()=>{
+ for(const [w,h,max,min] of [[165,175,46,17],[165,315,46,17],[460,185,64,22],[100,60,46,17]]){
+  const widths=Array.from({length:34},(_,i)=>riverTileWidth(i,w,h,max,min));
+  assert.ok(widths.every((x,i)=>x>=min&&x<=max&&(!i||x<=widths[i-1])));
+  for(let n=1;n<=33;n++){const size=widths[n];if(size>min)assert.ok(Math.floor((w-6)/(size*1.68+.1))*Math.floor((h-6)/(size*2.10+.1))>=n);}
+ }
+ assert.equal(riverTileWidth(1,165,175),46);
+ assert.equal(riverTileWidth(4,165,175),39);
+ assert.ok(riverTileWidth(10,165,175)<riverTileWidth(1,165,175));
+});
+
+test('stable cutin slots, built-in FX and timings',()=>{const g=json('games/index.json').games.find(x=>x.id===game.meta.id);assert.equal(g.art.groups.find(x=>x.id==='cutin').max,4);assert.equal(g.art.groups.find(x=>x.id==='cutfx').max,5);assert.deepEqual(Object.values(CUTINS).map(x=>[x.slot,x.duration,x.fx]),[[1,1200,[1]],[2,1200,[2]],[3,2500,[3,4]],[4,700,[5]]]);for(const name of ['magic_03','slash_02','star_07','circle_05','smoke_05'])assert.equal(readFileSync(new URL('../assets/suzume-jong/fx/'+name+'.png',import.meta.url)).subarray(0,8).toString('hex'),'89504e470d0a1a0a');});

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newActiveEntries,registryErrors} from '../tools/sdk-intake.mjs';
+import {newActiveEntries,registryErrors,highRiskPaths,changedCompatibility} from '../tools/sdk-intake.mjs';
 import {readFileSync} from 'node:fs';
+import {parseCoreSlice,coreCase,shardOwns,REGISTRY_SHARDS,NO_THANKS_SHARDS} from '../tools/sdk-native-plan.mjs';
 const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games;
 test('current registry valid and no stale candidate intake',()=>{
  assert.deepEqual(registryErrors(games),[]);
@@ -19,4 +20,48 @@ test('duplicate ID, unsafe entry, absent compat and theme fail',()=>{
  assert.ok(errors.some(e=>e.includes('invalid entry file')));
  assert.ok(errors.some(e=>e.includes('invalid compatVersion')));
  assert.ok(errors.some(e=>e.includes('recommended theme')));
+});
+
+test('presentation changes remain fast; storage, protocol, host and worker changes use high-risk checks',()=>{
+ assert.deepEqual(highRiskPaths(['src/style.css','games/flip7.js','docs/AI-GAME-RULES.md','src/number-kit.js']),[]);
+ const risky=['core/storage.js','core/backup.js','core/compat.js','core/netplay.js','src/host.js','src/netguest.js','workers/multiplayer.js','sw.js','games/foo/protocol.js'];
+ assert.deepEqual(highRiskPaths(risky),risky);
+ assert.deepEqual(changedCompatibility([{id:'a',compatVersion:1,net:true}],[{id:'a',compatVersion:2,net:true}]),['a']);
+ assert.deepEqual(changedCompatibility([{id:'a',compatVersion:1,net:true}],[{id:'a',compatVersion:1,net:true,name:'renamed'}]),[]);
+});
+test('release workflow separates deployment from all eleven post-deployment shards',()=>{
+ const w=readFileSync(new URL('../.github/workflows/sdk-release.yml',import.meta.url),'utf8');
+ const full=readFileSync(new URL('../.github/workflows/sdk-regression.yml',import.meta.url),'utf8');
+ assert.match(w,/package:\s*\n[^]*?needs: \[gate, pages_mode\]/);
+ assert.match(w,/post_regression:\s*\n[^]*?needs: \[gate, deploy, observe_pages\]/);
+ assert.match(w,/needs\.deploy\.result == 'success' \|\| needs\.observe_pages\.result == 'success'/);
+ assert.match(w,/pre_risk:\s*\n[^]*?needs\.intake\.outputs\.high_risk == 'true'/);
+ const safety=readFileSync(new URL('../.github/workflows/sdk-safety.yml',import.meta.url),'utf8');
+ assert.ok(w.slice(w.indexOf('  pre_risk:'),w.indexOf('  gate:')).includes('uses: ./.github/workflows/sdk-safety.yml'));
+ assert.ok(w.slice(w.indexOf('  post_regression:')).includes('uses: ./.github/workflows/sdk-regression.yml'));
+ for(const required of ['tests/family-backup.test.mjs','tests/compat.test.mjs','tests/netplay.test.mjs','tests/sdk-lightweight.browser.py','tests/netplay.browser.py'])assert.ok(safety.includes(required),required);
+ assert.match(w,/pages_mode:/);
+ assert.match(w,/gh api "repos\/\$GITHUB_REPOSITORY\/pages"/);
+ assert.doesNotMatch(w,/cancel-in-progress: true/);
+ assert.match(full,/shard: \[base, nothanks, loveletter, kingdomino, splendor, regicide, sprawlopolis, records, home, independent, sdk\]/);
+ assert.match(full,/tests\/\*\.test\.mjs tests\/\*\.rules\.mjs/);
+ assert.match(full,/--test-shard=/);
+ assert.match(full,/BA_CORE_SLICE:/);
+});
+
+test('core native partitions cover every test and every registry entry exactly once',()=>{
+ const src=readFileSync(new URL('./core.test.mjs',import.meta.url),'utf8');
+ const defs=[...src.matchAll(/await test\('([^']+)', '([^']+)'/g)];
+ const slices=['base',...Array.from({length:REGISTRY_SHARDS},(_,i)=>'registry:'+(i+1)),...Array.from({length:NO_THANKS_SHARDS},(_,i)=>'nothanks:'+(i+1))].map(parseCoreSlice);
+ const wf=readFileSync(new URL('../.github/workflows/sdk-regression.yml',import.meta.url),'utf8');
+ for(const slice of slices)if(slice.kind!=='base')assert.ok(wf.includes("'"+slice.kind+':'+(slice.index+1)+"'"));
+ let ordinal=0;
+ for(const [,group,name] of defs){
+  const i=group==='노땡스'?ordinal++:0;
+  const count=slices.filter(s=>coreCase(group,name,i,s)).length;
+  assert.equal(count,group==='게임 모듈 규격'&&name.startsWith('games/index.json의 모든 게임 파일')?REGISTRY_SHARDS:1,name);
+ }
+ assert.ok(defs.length>50);
+ for(let i=0;i<games.length;i++)assert.equal(slices.filter(s=>s.kind==='registry'&&shardOwns(i,s)).length,1);
+ assert.throws(()=>parseCoreSlice('registry:99'));
 });

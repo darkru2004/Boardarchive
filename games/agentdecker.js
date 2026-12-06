@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 // 에이전트 데커 (Agent Decker) — 1인용 덱빌딩 잠입 게임 (원작: Manuel Correia, CC BY-NC 4.0, https://gamesbymanuel.com)
 // 디지털 이식: 규칙·카드 데이터는 무료 PnP 풀아트판(2015-09-27) 기준. 그림은 쓰지 않고 SVG/CSS로 다시 그렸다.
 //
@@ -893,10 +894,10 @@ function mountAD(self, container, ctx) {
         case 'exit': safe(() => { const from = snap[e.u + 'l']; const to = q('.ad-exit'); if (from && to) fx.fly({ from, to, node: `<div class="ad-card ob" style="width:80px;height:100px"></div>`, dur: 380, arc: -0.1, fade: true }); if (e.alarm) { const g = q('.ad-gauge'); fx.sfx('bad'); fx.shake(g, 5); fx.float(g, '+' + e.alarm, { color: '#ff6b6b', size: 22 }); fx.buzz(22); } }); break;
         case 'appear': safe(() => { const t = root.querySelector(`.ad-line .ad-card[data-u="${e.u}"]`); if (t) later(() => { fx.slam(t); fx.sfx('deal'); }, n++ * 90); }); break;
         case 'draw': safe(() => { fx.sfx('deal'); root.querySelectorAll('.ad-hs .ad-card').forEach((c, i, all) => { if (i >= all.length - e.n) later(() => fx.pop(c, 1.1), (i - (all.length - e.n)) * 70); }); }); break;
-        case 'equip': safe(() => { fx.sfx('gain'); const t = q('.ad-eq'); if (t) fx.burst(t, { color: ['#7fc0ff', '#ffffff'], n: 12 }); }); break;
-        case 'mission': safe(() => { fx.sfx('win'); fx.burst(q('.ad-top'), { color: ['#4aa3ff', '#ffe27a', '#ffffff'], n: 26, spread: 120 }); fx.buzz(40); }); break;
-        case 'siren': safe(() => { fx.sfx('bad'); fx.shake(q('.ad-linewrap'), 8); }); break;
-        case 'over': safe(() => fx.sfx(e.won ? 'win' : 'lose')); break;
+        case 'equip': safe(() => { const t=q('.ad-eq'); if(t)fx.play('powerUp',{el:t,power:1,text:'장비 획득',color:'#7fc0ff'}); }); break;
+        case 'mission': safe(() => { fx.play('powerUp',{el:q('.ad-top'),text:'임무 달성',power:3,color:'#4aa3ff'}); }); break;
+        case 'siren': safe(() => { fx.play('alert',{el:q('.ad-linewrap'),text:'경보 발령'}); }); break;
+        case 'over': safe(() => fx.play(e.won?'win':'lose',{el:root,text:e.won?'임무 성공':'임무 실패'})); break;
       }
     }
   }
@@ -968,6 +969,18 @@ function mountAD(self, container, ctx) {
     else if ((ev.key === 'e' || ev.key === 'E' || ev.key === ' ') && s && !s.over && !s.pend && !ui.sheet && el.over.hidden) { ev.preventDefault(); run({ a: 'end' }); } };
   document.addEventListener('keydown', onKey);
   root.addEventListener('contextmenu', ev => { if (ev.target.closest('.ad-card')) ev.preventDefault(); });
+const dragStyle=document.createElement('style');dragStyle.textContent=".g-ad .ad-hand [data-act=hand]{touch-action:none;cursor:grab} .ba-stage-drop{outline:3px solid #f2d788!important;outline-offset:-3px}";root.append(dragStyle);
+const dragAllowed=()=>!dead&&!busy&&!s.over&&!s.pend&&!ui.sheet&&el.over.hidden;
+const dragTargets=t=>dragAllowed()&&s.hand[t.i]===t.u&&legalMoves(s).some(m=>m.c===t.i)?[{zone:'use'}]:[];
+const dragMaster=BoardDrag.mount(root,{
+ selector:'.ad-hand [data-act="hand"]',keyboard:false,enabled:dragAllowed,revision:()=>[s.turn,s.mission,s.hand.join(','),s.pend?.k].join(':'),anchor:'center',touchLift:24,
+ source:n=>{const t={i:+n.dataset.i,u:+n.dataset.u};return dragTargets(t).length?t:null},
+ begin:()=>{lpClear();lpDone=false;return true},
+ ghost:(t,n)=>BoardDrag.visualClone(n),
+ target:p=>BoardDrag.hitDOM(root,p,'.ad-pool,.ad-line')?{zone:'use'}:null,targets:dragTargets,key:a=>a.zone,validate:(t,a)=>a.zone==='use'&&dragTargets(t).length>0,
+ preview:(t,a,v)=>el.pool.classList.toggle('ba-stage-drop',!!a&&v.ok),
+ commit:(t,a)=>{if(a.zone!=='use'||!dragTargets(t).length)return false;const ms=legalMoves(s).filter(m=>m.c===t.i);if(ms.length===1)run(ms[0]);else{ui.sheet={k:'hand',i:t.i};draw()}return true}
+});
   root.addEventListener('click', ev => {
     if (lpDone) { lpDone = false; ev.stopPropagation(); return; }
     const t = ev.target.closest('[data-act]'); if (!t || dead) return;
@@ -1031,7 +1044,7 @@ function mountAD(self, container, ctx) {
   const rs = ctx.resumeState;
   if (rs && rs.v === 1 && Array.isArray(rs.line) && !rs.over) begin(rs); else begin(null);
   container._ad = { get state() { return s; }, run, draw, get ui() { return ui; } };   // 테스트용 손잡이
-  return { destroy() { dead = true; window.removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  return { destroy() { dead = true; dragMaster.destroy(); window.removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
 const AD_CSS = `

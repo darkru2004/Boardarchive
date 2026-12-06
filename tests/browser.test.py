@@ -98,10 +98,11 @@ try:
             def complete_catalog():
                 page.wait_for_selector("#allGrid .gcard[data-id=nothanks]")
                 ids = page.eval_on_selector_all("#allGrid .gcard", "els => els.map(e => e.dataset.id)")
-                assert ids == page.evaluate("window.__ba.games.map(g => g.id)"), ids
+                expected = page.evaluate("""async () => {const {categoryGroups}=await import('/core/archive-catalog.js');return categoryGroups(window.__ba.games.map((g,i)=>({g,i}))).flatMap(group=>group.rows.map(o=>o.g.id));}""")
+                assert ids == expected and len(ids)==len(set(ids)), (ids,expected)
                 assert "stop-test" not in ids
                 assert set(page.eval_on_selector_all("#favGrid .gcard", "els => els.map(e => e.dataset.id)")).issubset(ids)
-            check("시작 화면", "전체 게임 목록은 즐겨찾기를 포함한 모든 정식 게임을 순서대로 표시한다", complete_catalog)
+            check("시작 화면", "전체 게임 목록은 즐겨찾기를 포함한 모든 정식 게임을 카테고리 순서대로 표시한다", complete_catalog)
             page.screenshot(path=f"{SHOTS}/1-home.png")
     
             # ---------- 게임 한 판 ----------
@@ -636,7 +637,8 @@ try:
                 card.scroll_into_view_if_needed()
                 b = card.bounding_box(); x0, y0 = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
                 p2.mouse.move(x0, y0); p2.mouse.down(); p2.mouse.move(x0, y0 - 40, steps=4)
-                assert p2.locator(".g-sprawlopolis .sr-drag").count() == 1, "끌 때 손가락 위로 떠오르는 카드가 없음"
+                p2.locator(".ba-drag-ghost").wait_for(state="visible", timeout=2000)
+                assert p2.locator(".ba-drag-ghost").count() == 1 and p2.locator(".ba-drag-ghost svg").count() == 1, "공용 드래그 카드 미리보기가 없음"
                 pts = p2.evaluate("(() => [...document.querySelectorAll('.g-sprawlopolis .sr-hint')].map(h => { const r = h.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }))()")
                 assert pts, "끄는 동안 놓을 수 있는 칸 표시가 없음"
                 # 표시된 칸은 카드가 덮을 수 있는 칸 전체라서, 그중 하나라도 붙을 자리(미리보기)가 나오면 된다
@@ -655,7 +657,7 @@ try:
                 p2.mouse.move(x0, y0); p2.mouse.down(); p2.mouse.move(x0 + 5, 4, steps=8); p2.mouse.up()
                 p2.wait_for_timeout(400)
                 assert p2.inner_text(".g-sprawlopolis .sr-prog b") == n0, "도시 밖에서 놓았는데 카드가 놓임"
-                assert p2.locator(".g-sprawlopolis .sr-drag").count() == 0, "끌던 카드 그림이 남음"
+                assert p2.locator(".ba-drag-ghost").count() == 0, "공용 드래그 그림이 남음"
                 assert p2.locator(".g-sprawlopolis .sr-hand .sr-card").count() == 3, "손패가 줄었음"
             def sr_screen():
                 sr_start(3)
@@ -823,8 +825,11 @@ try:
                 fc.value.set_files(PORTRAIT)
                 p4.wait_for_function("window.__ba.portraits.has('game:nothanks')")
                 p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#favGrid .gcard[data-id=nothanks].hasimg")
-                bg = p4.eval_on_selector("#favGrid .gcard[data-id=nothanks] .pic", "e => e.style.background")
-                assert "data:image/jpeg" in bg, bg[:80]
+                img=p4.locator("#favGrid .gcard[data-id=nothanks] img.archive-cover-image")
+                img.scroll_into_view_if_needed()
+                p4.wait_for_function("""()=>{const i=document.querySelector('#favGrid .gcard[data-id=nothanks] img.archive-cover-image');return i?.complete&&i.naturalWidth>0}""")
+                src=img.get_attribute("src")
+                assert src.startswith("data:image/jpeg"), src[:80]
                 bk = p4.evaluate("import('./core/backup.js').then(m => m.exportBackup(window.__ba.storage)).then(b => Object.keys(b.data.portraits))")
                 assert "game:nothanks" in bk, bk
             check("타이틀 이미지", "설정에서 게임 타이틀 이미지를 올리면 홈 카드에 나오고 백업 파일에도 들어간다", cover_img)

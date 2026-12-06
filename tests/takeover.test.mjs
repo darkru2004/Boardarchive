@@ -40,7 +40,7 @@ console.log('takeover common tests PASS');
 const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games.filter(g=>g.net);
 for(const g of games)for(let seed=0;seed<3;seed++){
  const m=(await import('../games/'+g.file)).default,n=g.players.max===2?2:4,seats=makeSeats(n),players=buildPlayers(seats,characters,g.id),rng=makeRng(713+seed),manager=createTakeoverManager({players,seats,characters,gameId:g.id,rng:makeRng(714+seed)});
- const state=m.newGame({players,rng,options:{mode:'base'}});let guard=0;
+ const state=m.newGame({players,rng,options:{mode:g.id==='cascadia'?'A':'base'}});let guard=0;
  while(!m.isOver(state)&&m.currentSeat(state)===0&&guard++<200){const legal=m.legalMoves(state);m.applyMove(state,legal.includes('pass')?'pass':legal[0],rng);}
  assert.ok(!m.isOver(state),g.id+' ended before handoff');
  const seat=m.currentSeat(state),before=JSON.stringify(state);assert.ok(seat>0,g.id);assert.ok(manager.take(seat));assert.equal(JSON.stringify(state),before,g.id+' state altered by handoff');

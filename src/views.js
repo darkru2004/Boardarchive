@@ -1,6 +1,6 @@
 import {familyProfileButton} from './family-profile-ui.js';
 import {loadFamily} from '../core/family-profile.js';
-import { gameActivity, matchesGame, matchesPlayers, orderedGames, pinnedGames } from '../core/archive-catalog.js';
+import { gameActivity, matchesGame, matchesPlayers, orderedGames, pinnedGames, ARCHIVE_CATEGORIES, matchesCategory, categoryGroups } from '../core/archive-catalog.js';
 import { h, avatar, modal, toast, fileToPortrait, fileToCover, downloadJson, fmtDate, pct, ornament, bubbles, dieSvg, lockSvg } from './ui.js';
 import { TRAIT_KEYS, TRAIT_LABELS, TARGET_LABELS, APP_VERSION, SCHEMA } from '../core/schema.js';
 import { drawSeats, DIFFICULTIES, DIFF_LABEL } from '../core/seating.js';
@@ -15,7 +15,7 @@ import { listFonts, saveFont, deleteFont, loadPrefs, savePref, isSafeFont, ALBUM
 import { applyAlbumFonts, forgetFace, clearFontFaces, applyFonts, FONT_PROFILES, fontThemeFor, fontScopeTheme } from './fontkit.js';
 import { soundCard, soundPackCard, runAssetImport, clearSoundCache } from './sounds.js';
 import { assetCard } from './assets.js';
-import {optionsOverview,themeMusicCard} from './options.js';
+import {optionsOverview,themeMusicCard,diceSpeedCard} from './options.js';
 import {assetInventory,loadPresentationPrefs} from '../core/presentation-options.js';
 import {loadUiKitPrefs} from './ui-kit.js';
 import {themePilotCard} from './theme-host.js';
@@ -42,7 +42,12 @@ const plainName = n => n.replace(/\s*\(.*\)\s*$/, '');
 
 // ================= 홈: 스테이지(게임) 선택 =================
 export async function homeView(app, root) {
-  const recs = await listRecords(app.storage);
+  const [recs,meta,prefs,resumeRows]=await Promise.all([
+    listRecords(app.storage),
+    app.storage.get('settings','backupMeta').then(v=>v||{recordsAt:0,lastAt:null}),
+    homePrefs(app),
+    Promise.all(app.games.map(async g=>{try{return [g.id,await loadCampaign(app.storage,g.id,AUTO_SLOT)];}catch{return [g.id,null];}}))
+  ]);
   const ov = overall(recs), gs = gameStats(recs), cs = coopStats(recs).byGame;
   root.append(h('header', {class:'archive-hero'},
     h('div', {class:'hero-copy'}, h('div',{class:'archive-kicker'},'THE BOARD GAME CLUB'),
@@ -50,12 +55,10 @@ export async function homeView(app, root) {
     h('div',{class:'hero-score'},h('span',{},'누적 플레이'),h('strong',{},recs.length),h('small',{},`${ov.wins}승 · ${app.games.length}개 게임`)),
     app.games.some(netGame) ? h('button',{class:'btn go archive-join archive-multi-join',id:'btnJoin',onclick:()=>openMultiplayerJoin(app)},'멀티플레이 참가',h('small',{},'온라인 · 로컬')) : null));
   root.append(familyProfileButton(app));
-  const meta = (await app.storage.get('settings', 'backupMeta')) || { recordsAt: 0, lastAt: null };
   if (recs.length - meta.recordsAt >= BACKUP_NUDGE_EVERY) {
     root.append(h('div', { class: 'paper taped banner', style: '--r:-1deg' }, `마지막 백업 이후 ${recs.length - meta.recordsAt}판이 쌓였어요. 설정에서 백업 파일을 만들어 두세요.`));
   }
   const st = (g) => (g.mode === 'coop' ? (cs[g.id] && { wins: cs[g.id].wins }) : gs[g.id]);
-  const prefs = await homePrefs(app);
   const activity=gameActivity(recs);
   const count = id => activity.get(id)?.count || 0;
   const order = app.games.map((g, i) => ({ g, i }));
@@ -66,15 +69,18 @@ export async function homeView(app, root) {
   }
   let favs=getFavorites();
   // 이어하기: 저장된 판이 있는 게임(AUTO_SLOT) 모으기
-  const resumes = new Map();
-  for (const g of app.games) { try { const r = await loadCampaign(app.storage, g.id, AUTO_SLOT); if (r && r.data && Array.isArray(r.data.seats)) resumes.set(g.id, r); } catch {} }
+  const resumes = new Map(resumeRows.filter(([,r])=>r?.data&&Array.isArray(r.data.seats)));
   const wrap = h('div', {class:'archive-library'});
-  const FILTERS = [['all','전체',()=>true],['vs','경쟁',g=>g.mode!=='coop' && g.players.max>1],['coop','협력',g=>g.mode==='coop'],['solo','1인',g=>g.players.min===1],['wifi','멀티플레이',netGame],['favorite','즐겨찾기',g=>prefs.mode==='pin'?prefs.pins.includes(g.id):favs.some(o=>o.g.id===g.id)],['unplayed','미플레이',g=>!count(g.id)]];
+  const recentIds=new Set(order.slice(-8).map(o=>o.g.id)); // Registry append order; not a fabricated release date.
+  const FILTERS = [['all','전체',()=>true],['two','2인',g=>matchesPlayers(g,'2')],['solo-only','1인 전용',g=>g.players.max===1],['family','가족 추천',g=>g.tags?.includes('family')],['quick','15분 이하',g=>Number.isFinite(g.minutes)&&g.minutes<=15],['new','최근 등록 8종',g=>recentIds.has(g.id)],['vs','경쟁',g=>g.mode!=='coop' && g.players.max>1],['coop','협력',g=>g.mode==='coop'],['solo','1인',g=>g.players.min===1],['wifi','연결',netGame],['favorite','즐겨찾기',g=>prefs.mode==='pin'?prefs.pins.includes(g.id):favs.some(o=>o.g.id===g.id)],['unplayed','미플레이',g=>!count(g.id)]];
   const read = (key, fallback) => { try {return localStorage.getItem(key)||fallback;}catch{return fallback;} };
   const write = (key,value) => {try{localStorage.setItem(key,value);}catch{}};
   let hf=read('ba_homefilter','all'), layout=read('ba_homelayout','gallery');
   if(!FILTERS.some(f=>f[0]===hf))hf='all';
   if(layout!=='list')layout='gallery';
+  let category=read('ba_homecategory','all');
+  const categoryItems=[['all','전체 장르'],...ARCHIVE_CATEGORIES.filter(([id])=>app.games.some(g=>matchesCategory(g,id)))];
+  if(!categoryItems.some(([id])=>id===category))category='all';
   let query='', sort=read('ba_bggsort','default'), wf=read('ba_bggweight','all'), pf=read('ba_homeplayers','all');
   const PLAYER_FILTERS=[['all','전체 인원'],...Array.from({length:Math.max(4,...app.games.map(g=>g.players.max))},(_,i)=>[String(i+1),(i+1)+'인 가능'])];
   if(!PLAYER_FILTERS.some(x=>x[0]===pf))pf='all';
@@ -86,10 +92,11 @@ export async function homeView(app, root) {
   const chips=h('div',{class:'homechips',id:'homeFilter'},...FILTERS.map(([k,n,fn])=>h('button',{class:'btn small'+(hf===k?' on':''),'data-hf':k,'aria-pressed':String(hf===k),onclick:()=>{hf=k;write('ba_homefilter',k);drawCatalog();}},n,h('small',{},String(app.games.filter(fn).length)))));
   const modeButtons=h('div',{class:'archive-modes',role:'group','aria-label':'게임 목록 표시 방식'},...['gallery','list'].map(k=>h('button',{class:'btn small'+(layout===k?' on':''),'data-layout':k,'aria-pressed':String(layout===k),onclick:()=>{layout=k;write('ba_homelayout',k);drawCatalog();}},k==='gallery'?'갤러리':'목록')));
   const makeSelect=(id,label,items,value,change)=>{const el=h('select',{id,class:'archive-bgg-select','aria-label':label,onchange:e=>change(e.currentTarget.value)},...items.map(([v,t])=>h('option',{value:v},t)));el.value=value;return el;};
+  const categorySelect=makeSelect('archiveCategory','게임 장르',categoryItems,category,k=>{category=k;write('ba_homecategory',k);drawCatalog();});
   const sorting=makeSelect('archiveSort','게임 정렬',BGG_SORTS,sort,k=>{sort=k;write('ba_bggsort',k);drawCatalog();});
   const weightFilter=makeSelect('archiveWeight','웨이트 필터',BGG_FILTERS,wf,k=>{wf=k;write('ba_bggweight',k);drawCatalog();});
   const playerFilter=makeSelect('archivePlayers','인원 필터',PLAYER_FILTERS,pf,k=>{pf=k;write('ba_homeplayers',k);drawCatalog();});
-  const reset=h('button',{class:'btn small archive-reset',id:'archiveReset',onclick:()=>{query='';search.value='';hf='all';wf='all';pf='all';sort='default';weightFilter.value=wf;playerFilter.value=pf;sorting.value=sort;for(const [k,v] of [['ba_homefilter',hf],['ba_bggweight',wf],['ba_homeplayers',pf],['ba_bggsort',sort]])write(k,v);drawCatalog();}},'초기화');
+  const reset=h('button',{class:'btn small archive-reset',id:'archiveReset',onclick:()=>{query='';search.value='';hf='all';wf='all';pf='all';category='all';categorySelect.value=category;sort='default';weightFilter.value=wf;playerFilter.value=pf;sorting.value=sort;for(const [k,v] of [['ba_homefilter',hf],['ba_homecategory',category],['ba_bggweight',wf],['ba_homeplayers',pf],['ba_bggsort',sort]])write(k,v);drawCatalog();}},'초기화');
   const holder=h('div',{id:'setupHolder'});
   let returnFocus=null;
   const clearLegacy=()=>{if(holder.archiveLegacy){holder.archiveLegacy.destroy();holder.archiveLegacy=null;}};
@@ -125,14 +132,14 @@ export async function homeView(app, root) {
     for(const b of modeButtons.querySelectorAll('button')){const on=b.dataset.layout===layout;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}
     catalog.className='archive-catalog '+(layout==='list'?'archive-list':'archive-gallery');
     const fn=FILTERS.find(f=>f[0]===hf)[2];
-    const normal=orderedGames(order.filter(o=>fn(o.g)&&match(o.g)&&matchesWeight(o.g,wf)&&matchesPlayers(o.g,pf)),sort,activity,compareBgg);
-    const showFav=hf==='all'&&!query&&wf==='all'&&pf==='all';
-    reset.disabled=hf==='all'&&!query&&wf==='all'&&pf==='all'&&sort==='default';
+    const normal=orderedGames(order.filter(o=>fn(o.g)&&matchesCategory(o.g,category)&&match(o.g)&&matchesWeight(o.g,wf)&&matchesPlayers(o.g,pf)),sort,activity,compareBgg);
+    const showFav=hf==='all'&&category==='all'&&!query&&wf==='all'&&pf==='all';
+    reset.disabled=hf==='all'&&category==='all'&&!query&&wf==='all'&&pf==='all'&&sort==='default';
     catalog.replaceChildren(...[
       showFav&&favs.length?heading('즐겨찾기',prefs.mode==='pin'?'고정한 게임':'자주 하는 게임'):null,
       showFav&&favs.length?h('div',{class:'ggrid compact',id:'favGrid'},...favs.map(o=>gc(o,true))):null,
-      heading(hf==='all'?'전체 게임':FILTERS.find(f=>f[0]===hf)[1],`${normal.length}개 게임`),
-      h('div',{class:'ggrid',id:'allGrid'},...normal.map(catalogCard)),
+      heading(category==='all'?(hf==='all'?'전체 게임':FILTERS.find(f=>f[0]===hf)[1]):categoryItems.find(([id])=>id===category)[1],`${normal.length}개 게임`),
+      h('div',{class:'ggrid',id:'allGrid'},...(category==='all'&&sort==='default'&&!query?categoryGroups(normal).flatMap(group=>[h('h3',{class:'secH','data-category-heading':group.id,style:'grid-column:1 / -1;margin:12px 0 2px'},group.label,h('small',{},`${group.rows.length}종`)),...group.rows.map(catalogCard)]):normal.map(catalogCard))),
       !normal.length?h('p',{class:'archive-empty'},'검색 조건에 맞는 게임이 없어요.'):null].filter(Boolean));
   }
   // Native details stays closed on every home render; saves are not modified.
@@ -145,7 +152,7 @@ export async function homeView(app, root) {
         rc.ok?h('button',{class:'btn small go',onclick:()=>launchGame(app,g,d.seats,d.difficulty||null,r).catch(e=>toast('실행 오류: '+e.message))},'이어하기'):
         h('button',{class:'btn small',onclick:async()=>{await deleteCampaign(app.storage,id,AUTO_SLOT);toast('저장된 판을 지웠어요');app.render();}},'지우기'));
     }))));
-  wrap.append(h('div',{class:'archive-tools'},h('div',{class:'archive-search-row'},search,modeButtons),chips,h('div',{class:'archive-bgg-controls'},sorting,weightFilter,playerFilter,reset)),catalog);
+  wrap.append(h('div',{class:'archive-tools'},h('div',{class:'archive-search-row'},search,modeButtons),chips,h('div',{class:'archive-bgg-controls'},categorySelect,sorting,weightFilter,playerFilter,reset)),catalog);
   drawCatalog();
   root.append(wrap,layer);
 
@@ -186,7 +193,7 @@ function gameCard(app, g, i, st, compact = false, resume = false, onOpen = null)
     onclick: () => can && (onOpen ? onOpen() : app.startSetup(g, g.players.min)) },
     h('div', { class: 'no' }, String(i + 1).padStart(2, '0')),
     h('div', { class: 'st' }, status, g.test ? h('span', { class: 'tag test' }, 'TEST') : null, g.mode === 'coop' ? h('span', { class: 'tag test' }, '협력') : null, netGame(g) ? h('span',{class:'tag wifi'},'멀티') : null, resume ? h('span', { class: 'tag resume' }, '이어하기') : null),
-    h('div', { class: 'pic', style: cover ? `background:#111 url(${cover}) center/cover no-repeat` : th && th.table ? `background:radial-gradient(80% 70% at 40% 35%,${th.table},${th.table2 || th.table})` : '' }, cover ? null : pic),
+    h('div', { class: 'pic', style: cover ? 'background:#111' : th && th.table ? `background:radial-gradient(80% 70% at 40% 35%,${th.table},${th.table2 || th.table})` : '' }, cover ? h('img',{class:'archive-cover-image',src:cover,loading:'lazy',decoding:'async',alt:'',draggable:'false'}) : pic),
     h('div', { class: 'ttl' }, plainName(g.name)),
     h('div', { class: 'meta' }, can ? (g.players.min === g.players.max ? `${g.players.min}인` : `${g.players.min}~${g.players.max}인`) : '캐릭터 부족',bggLabel(g)));
 }
@@ -197,11 +204,22 @@ export function setupPanel(app, entry, count, holder) {
   let diff = (() => { try { const d = localStorage.getItem('ba_diff'); return DIFFICULTIES.includes(d) ? d : 'random'; } catch { return 'random'; } })();
   const draw = () => drawSeats({ characters: app.characters, count, rng, difficulty: diff, gameId: entry.id });
   let seats = draw();
+  // Only Splendor exposes this launch-time choice; no registry or wire format changes.
+  let splendorMask=entry.id==='splendor'&&Number.isInteger(entry.splendorExpansionMask)?entry.splendorExpansionMask&15:0;
+  const launchEntry=()=>entry.id==='splendor'?{...entry,splendorExpansionMask:splendorMask}:entry;
+  const splendorOptions=()=>entry.id!=='splendor'?null:h('div',{id:'splendorSetupMode',style:'margin:8px 0 12px;padding:8px;border:1px solid #a68c58;border-radius:8px'},
+    h('b',{},'게임 모드 선택'),
+    h('div',{class:'cnt',style:'flex-wrap:wrap;gap:4px;margin-top:6px'},
+      h('button',{class:'btn small'+(!splendorMask?' on':''),type:'button','data-sp-mode':'0','aria-pressed':String(!splendorMask),onclick:()=>{splendorMask=0;render();}},'기본판'),
+      ...[[1,'대도시'],[2,'교역소'],[4,'성채'],[8,'동방무역']].map(([bit,name])=>h('button',{class:'btn small'+(splendorMask&bit?' on':''),type:'button','data-sp-mode':String(bit),'aria-pressed':String(!!(splendorMask&bit)),onclick:()=>{splendorMask^=bit;render();}},name)),
+      h('button',{class:'btn small'+(splendorMask===15?' on':''),type:'button','data-sp-mode':'15','aria-pressed':String(splendorMask===15),onclick:()=>{splendorMask=15;render();}},'전체 확장')),
+    h('small',{class:'muted',id:'splendorModeSummary'},splendorMask?'기본판 + '+[[1,'대도시'],[2,'교역소'],[4,'성채'],[8,'동방무역']].filter(([bit])=>splendorMask&bit).map(([,name])=>name).join(' · '):'기본판으로 시작'));
   const box = h('div', { class: 'paper taped', id: 'setup', style: '--r:.5deg' });
   const render = () => {
     box.replaceChildren(
       h('h3', {}, `${plainName(entry.name)} · 자리 뽑기`),
       h('div',{class:'archive-bgg-detail'},bggLabel(entry),entry.bgg?.id?h('a',{href:entry.bgg.url||'https://boardgamegeek.com/boardgame/'+entry.bgg.id,target:'_blank',rel:'noopener noreferrer'},'BGG 원작 ↗'):null,entry.bgg?.basis==='base'||entry.bgg?.basis==='original-solo-adaptation'?h('small',{},'원작 기본판 기준'):entry.bgg?.original?h('small',{},'웨이트는 내부 추정치'):null),
+      splendorOptions(),
       h('div', { class: 'cnt' }, ...Array.from({ length: maxN - entry.players.min + 1 }, (_, i) => entry.players.min + i).map(n =>
         h('button', { class: 'btn small' + (n === count ? ' on' : ''), 'data-n': n, onclick: () => { count = n; seats = draw(); render(); } }, `${n}인`))),
       entry.mode === 'coop' ? h('div', { class: 'muted', style: 'margin:6px 0' }, '협력 게임: 캐릭터들이 한 팀이에요. 난이도는 게임 안에서 고릅니다.') : h('div', { class: 'cnt diff' }, h('small', { style: 'margin-right:6px' }, '난이도'), ...DIFFICULTIES.map(d =>
@@ -212,8 +230,8 @@ export function setupPanel(app, entry, count, holder) {
       h('div', { class: 'row' },
         h('button', { class: 'btn small', id: 'btnRec', onclick: () => { location.hash = '#/records/' + entry.id; } }, '기록', h('small', {}, 'RECORD')),
         h('button', { class: 'btn', onclick: () => { seats = draw(); render(); } }, '다시 뽑기', h('small', {}, 'SHUFFLE')),
-        h('button', { class: 'btn go grow', id: 'btnStart', onclick: () => launchGame(app, entry, seats, entry.mode === 'coop' ? null : diff).catch(e => toast('실행 오류: ' + e.message)) }, '시작', h('small', {}, 'START'))),
-      netGame(entry) && count >= 2 ? h('div',{class:'row archive-multi-setup'},h('button',{class:'btn grow',id:'btnHostNet',onclick:()=>openMultiplayerHost(app,entry,count,diff)},'멀티플레이 방 만들기',h('small',{},'온라인 · 로컬 / 인간 + AI'))) : null,
+        h('button', { class: 'btn go grow', id: 'btnStart', onclick: () => launchGame(app, launchEntry(), seats, entry.mode === 'coop' ? null : diff).catch(e => toast('실행 오류: ' + e.message)) }, '시작', h('small', {}, 'START'))),
+      netGame(entry) && count >= 2 ? h('div',{class:'row archive-multi-setup'},h('button',{class:'btn grow',id:'btnHostNet',onclick:()=>openMultiplayerHost(app,launchEntry(),count,diff)},'멀티플레이 방 만들기',h('small',{},'온라인 · 로컬 / 인간 + AI'))) : null,
       // 리본을 뗀 뒤(2026-12-01) 손님도 아카이브 → 구형 패키지에 '방 참가'(손님 역할)를 같이 둔다. 패키지는 역할마다 따로 저장돼 처음 한 번 가져와야 함
       entry.id === 'exploding-kittens' && !netGame(entry) ? h('div', {class:'row',style:'margin-top:8px;gap:8px'},
         h('button',{class:'btn grow',id:'btnLegacyEk',onclick:()=>{holder.archiveLegacy=openEkPanel(holder,'host');}}, '로컬 방 만들기',h('small',{},'구형 패키지 · 정식 멀티플레이 이식 전까지')),
@@ -314,6 +332,7 @@ export async function settingsView(app, root) {
     h('div', { class: 'muted', style: 'margin-top:6px' }, '카드·칩·타일이 날아가는 움직임, 효과음, 폰 진동. 진동은 안드로이드에서만 동작해요.'),
     h('div', { class: 'row', style: 'margin-top:8px' }, h('a', { class: 'btn small go', id: 'fxLabLink', href: '#/fxlab' }, '연출 시험장 열기'))));
 
+  P.general.append(diceSpeedCard(app));
   P.general.append(h('h2', {}, 'Sound', h('small', {}, '소리')), soundCard(app, app.games, plainName),themeMusicCard(app,plainName));
   P.general.append(h('div', { class: 'muted', id: 'appBuild', style: 'font-size:11px;margin:10px 4px;text-align:right' }, app.build ? `앱 버전 ${app.build.at || ''} · ${app.build.build}` : '앱 버전 확인 중(새로 열면 표시)'));
   // 홈 화면: 자주 하는 게임 + 게임 타이틀 이미지
@@ -350,7 +369,7 @@ export async function settingsView(app, root) {
     const r=inventoryById.get(g.id),has=r.cover;
     return h('div',{class:'row wrap','data-g':g.id,style:'gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed #00000020'},
       h('div',{class:'grow'},h('b',{},plainName(g.name)),h('small',{class:'muted',style:'display:block'},(has?'대문 저장됨':'대문 기본 표시')+' · 그림 그룹 '+r.filled+'/'+r.groups+' · '+r.images+'장')),
-      g.art?h('button',{class:'btn small artb',onclick:()=>openArtManager(app,g)},'카드 그림'):null,
+      g.art?h('button',{class:'btn small artb',onclick:()=>openArtManager(app,g).catch(e=>toast('그림 불러오기 실패: '+e.message))},'카드 그림'):null,
       h('button',{class:'btn small covb',onclick:()=>{coverIn.dataset.gid=g.id;coverIn.click()}},has?'이미지 바꾸기':'이미지 넣기'),
       has?h('button',{class:'btn small',onclick:async()=>{await app.storage.del('portraits',coverKey(g.id));app.portraits.delete(coverKey(g.id));toast('타이틀 이미지를 지웠어요');app.render()}},'지우기'):null);
    }),found.length?null:h('div',{class:'muted'},'조건에 맞는 게임이 없어요.'));

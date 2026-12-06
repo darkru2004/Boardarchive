@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 // PATCHWORK · Boardarchive v0.3.0. Rules and numerical tile geometry; no original media.
 function makePatchwork(){
 const meta={id:'patchwork',name:'패치워크',version:'0.3.0',players:{min:2,max:2},minutes:30,campaign:null,autosave:{schema:1},net:{guests:1}};
@@ -185,46 +186,28 @@ function schedule(){
   const seat=s.turn;timer=setTimeout(()=>{timer=null;if(dead||finished||s.done||s.turn!==seat||remote(seat))return;const p=ctx.players[seat];const ch=mod.botChoose(s,p.traits||{},ctx.rng,{seat,rivalSeats:p.rivalSeats,allySeats:p.allySeats});if(!act(ch.move,true))$('hint').textContent='AI 합법 수 오류';},ctx.delay?.(330)??330);
 }
 // Stable root capture: never replace the market or board DOM during a drag.
-let drag=null,dragFrame=0,noClickUntil=0;
 const patchBox=$('patches');
-function boardMetric(){const el=$('me').querySelector('.pw-board'),cells=el?.querySelectorAll('.pw-cell');if(!cells||cells.length!==81)return null;
-const a=cells[0].getBoundingClientRect(),b=cells[1].getBoundingClientRect(),d=cells[9].getBoundingClientRect();
-return {left:a.left,top:a.top,sx:b.left-a.left,sy:d.top-a.top};}
-function dragPaint(scroll=false){const d=drag;if(!d?.on)return;const v=tiles[d.tile].variants[ori],g=boardMetric();if(!g||g.sx<=0||g.sy<=0)return;
-const y=d.y-d.lift,w=v.w*g.sx,h=v.h*g.sy;
-d.node.style.width=w+'px';d.node.style.height=h+'px';d.node.style.transform=`translate3d(${d.x-w/2}px,${y-h/2}px,0)`;
-const next=snapAnchor(d.x,y,g.left,g.top,g.sx,g.sy,v.w,v.h);
-if((next?.x!==pos?.x)||(next?.y!==pos?.y)){pos=next;paintPreview();}
-const yes=valid();d.node.classList.toggle('pw-over',!!next&&yes);d.node.classList.toggle('pw-invalid',!!next&&!yes);
-if(scroll){const margin=62,dy=d.y<margin?-Math.ceil((margin-d.y)*.28):d.y>window.innerHeight-margin?Math.ceil((d.y-window.innerHeight+margin)*.28):0;if(dy){const old=window.scrollY;window.scrollBy(0,dy);if(window.scrollY!==old)queueDrag();}}
-}
-function queueDrag(){if(!dragFrame)dragFrame=requestAnimationFrame(()=>{dragFrame=0;dragPaint(true)})}
-function dragStart(e){if(dead||drag||!human()||e.isPrimary===false||e.button>0)return;const el=e.target.closest('[data-pick]');if(!el||el.disabled)return;
-const tile=+el.dataset.pick;if(s.pending?tile!==33:tile===33)return;
-drag={id:e.pointerId,tile,el,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,lift:e.pointerType==='touch'?32:0,on:false,oldSel:sel,oldOri:ori,oldPos:pos,node:null};}
-function dragMove(e){const d=drag;if(!d||e.pointerId!==d.id)return;d.x=e.clientX;d.y=e.clientY;
-if(!d.on){if(Math.hypot(d.x-d.x0,d.y-d.y0)<7)return;if(!human()){dragEnd(true);return}
-d.on=true;if(sel!==d.tile){sel=d.tile;ori=0;}pos=null;
-try{root.setPointerCapture(d.id)}catch{}
-d.node=document.createElement('div');d.node.className='pw-drag';d.node.innerHTML=icon(tiles[sel],ori);root.append(d.node);d.el.classList.add('pw-lifted');
-patchBox.querySelectorAll('[data-pick]').forEach(b=>b.classList.toggle('pw-selected',+b.dataset.pick===sel));
-btn('rotate').disabled=btn('flip').disabled=sel===33;paintPreview();}
-if(e.cancelable)e.preventDefault();queueDrag();}
-function dragEnd(cancel,e){const d=drag;if(!d||e&&e.pointerId!==d.id)return;
-if(dragFrame)cancelAnimationFrame(dragFrame);dragFrame=0;
-if(d.on&&!cancel&&e){d.x=e.clientX;d.y=e.clientY;dragPaint(false)}
-drag=null;
-if(!d.on)return;noClickUntil=performance.now()+350;
-try{if(root.hasPointerCapture(d.id))root.releasePointerCapture(d.id)}catch{}
-d.node?.remove();d.el.classList.remove('pw-lifted');
-if(!cancel&&valid()){const m=sel===33?{kind:'leather',...pos}:{kind:'buy',id:sel,o:ori,...pos};if(act(m))return}
-sel=d.oldSel;ori=d.oldOri;pos=d.oldPos;render();}
-const onUp=e=>dragEnd(false,e),onCancel=e=>dragEnd(true,e),onLost=e=>{if(e.target===root)dragEnd(true,e)},onBlur=()=>dragEnd(true);
-patchBox.addEventListener('pointerdown',dragStart);
-window.addEventListener('pointermove',dragMove,{passive:false});window.addEventListener('pointerup',onUp);window.addEventListener('pointercancel',onCancel);window.addEventListener('blur',onBlur);root.addEventListener('lostpointercapture',onLost);
-root.addEventListener('click',e=>{if(drag?.on||performance.now()<noClickUntil)return;let el=e.target.closest('button');if(!el||el.disabled)return;let a=el.dataset.act;if(a==='expand'){expanded=!expanded;render();return}if(!human())return;if(el.dataset.pick!==undefined){const id=+el.dataset.pick;if(sel!==id){sel=id;ori=0;}pos=null;render();return}if(el.dataset.cell!==undefined&&+el.dataset.seat===me&&sel!==null){let k=+el.dataset.cell;pos={x:k%9,y:Math.floor(k/9)};render();return}if(a==='rotate'||a==='flip'){let t=tiles[sel],v=(a==='rotate'?rot:flip)(t.variants[ori].cells);ori=t.variants.findIndex(q=>String(q.cells)===String(v));render()}if(a==='confirm'&&valid())act(sel===33?{kind:'leather',...pos}:{kind:'buy',id:sel,o:ori,...pos});if(a==='pass')act({kind:'pass'})});
-$('details').addEventListener('toggle',()=>{if($('details').open&&!drag?.on)render()});
-function cancelInteraction(){if(drag)dragEnd(true);resetSelection();}
+function boardMetric(){const el=$('me').querySelector('.pw-board'),cells=el?.querySelectorAll('.pw-cell');if(!cells||cells.length!==81)return null;const a=cells[0].getBoundingClientRect(),b=cells[1].getBoundingClientRect(),d=cells[9].getBoundingClientRect();return {left:a.left,top:a.top,sx:b.left-a.left,sy:d.top-a.top};}
+function validAt(t,a){if(!human()||!a||sel!==t.id)return false;const p=s.players[me],piece=tiles[t.id];if(s.pending?t.id!==33:t.id===33||!s.market.slice(0,3).includes(t.id)||p.cash<piece.cost)return false;return piece.placements.some(q=>q.o===ori&&q.x===a.x&&q.y===a.y&&!(q.mask&board(p)))}
+function rotateDrag(key){if(sel===33||sel===null)return false;const t=tiles[sel],v=(key==='r'?rot:flip)(t.variants[ori].cells),next=t.variants.findIndex(q=>String(q.cells)===String(v));if(next<0)return false;ori=next;return true;}
+const dragMaster=BoardDrag.mount(root,{
+ selector:'[data-pick]',enabled:()=>!dead&&human(),revision:()=>s?[lastRev,s.turn,s.pending,s.players[me].time,s.players[me].cash,waiting,lost].join(':'):null,anchor:'center',touchLift:32,controlSelector:'[data-act="rotate"],[data-act="flip"]',
+ source:n=>{const id=Number(n.dataset.pick);return s&&tiles[id]&&(s.pending?id===33:id!==33)?{id,label:'조각 '+id,oldSel:sel,oldOri:ori,oldPos:pos}:null},
+ begin:t=>{if(sel!==t.id){sel=t.id;ori=0;}pos=null;patchBox.querySelectorAll('[data-pick]').forEach(b=>b.classList.toggle('pw-selected',+b.dataset.pick===sel));btn('rotate').disabled=btn('flip').disabled=sel===33;paintPreview();return true},
+ ghost:t=>{const n=document.createElement('div');n.innerHTML=icon(tiles[t.id],ori);n.style.cssText='width:100%;height:100%';n.firstElementChild.style.cssText='width:100%;height:100%;display:block';return n},
+ ghostSize:t=>{const v=tiles[t.id].variants[ori],g=boardMetric();return g?{width:v.w*g.sx,height:v.h*g.sy}:null},
+ target:(p,t)=>{const g=boardMetric(),v=tiles[t.id].variants[ori];return g&&g.sx>0&&g.sy>0?snapAnchor(p.x,p.y,g.left,g.top,g.sx,g.sy,v.w,v.h):null},
+ targets:t=>tiles[t.id].placements.filter(q=>q.o===ori&&validAt(t,q)),key:a=>a.x+','+a.y,
+ validate:validAt,preview:(t,a)=>{pos=a;paintPreview()},transform:(t,key)=>rotateDrag(key),
+ autoPan:(t,p,dt)=>{const y=p.y+32,margin=62,dy=y<margin?-(margin-y)*14:y>window.innerHeight-margin?(y-window.innerHeight+margin)*14:0;if(dy)window.scrollBy(0,dy*dt)},
+ commit:(t,a)=>{if(!validAt(t,a))return false;pos={x:a.x,y:a.y};if(guest){paintPreview();return true}return act(t.id===33?{kind:'leather',...pos}:{kind:'buy',id:t.id,o:ori,...pos})},
+ end:(t,res)=>{if(dead||res.ok)return;if(res.reason!=='stale'){sel=t.oldSel;ori=t.oldOri;pos=t.oldPos;render()}}
+});
+let dragRotateAt=-Infinity;
+root.addEventListener('pointerdown',e=>{const a=e.target.closest('[data-act="rotate"],[data-act="flip"]');if(a&&dragMaster.dragging&&e.pointerType==='touch'){e.preventDefault();if(dragMaster.transform(a.dataset.act==='rotate'?'r':'f'))dragRotateAt=performance.now()}});
+root.addEventListener('click',e=>{let el=e.target.closest('button');if(!el||el.disabled)return;let a=el.dataset.act;if((a==='rotate'||a==='flip')&&performance.now()-dragRotateAt<400)return;if(dragMaster.dragging){if(a==='rotate'||a==='flip')dragMaster.transform(a==='rotate'?'r':'f');return;}if(a==='expand'){expanded=!expanded;render();return}if(!human())return;if(el.dataset.pick!==undefined){const id=+el.dataset.pick;if(sel!==id){sel=id;ori=0;}pos=null;render();return}if(el.dataset.cell!==undefined&&+el.dataset.seat===me&&sel!==null){let k=+el.dataset.cell;pos={x:k%9,y:Math.floor(k/9)};render();return}if(a==='rotate'||a==='flip'){let t=tiles[sel],v=(a==='rotate'?rot:flip)(t.variants[ori].cells);ori=t.variants.findIndex(q=>String(q.cells)===String(v));render()}if(a==='confirm'&&valid())act(sel===33?{kind:'leather',...pos}:{kind:'buy',id:sel,o:ori,...pos});if(a==='pass')act({kind:'pass'})});
+$('details').addEventListener('toggle',()=>{if($('details').open&&!dragMaster.dragging)render()});
+function cancelInteraction(){dragMaster.cancel();resetSelection();}
 function receiveView(v,rev){
   if(dead||finished||!v||!Number.isInteger(rev)||rev<=lastRev)return;
   cancelInteraction();lastRev=rev;s=v;waiting=false;me=net.seat;render();schedule();
@@ -241,7 +224,7 @@ if(guest){
     net.on('end',r=>{endRes=r;finishGame(r)}),net.on('lost',()=>{if(dead||finished)return;lost=true;waiting=false;cancelInteraction();render();if(!s)$('status').textContent='연결이 끊겼어.';}));
   if(s)receiveView(s,net.rev);else $('status').textContent='방장 화면을 기다리는 중…';
 }else{save();render();schedule();}
-return {destroy(){dead=true;offs.forEach(off=>off());clearTimeout(timer);if(dragFrame)cancelAnimationFrame(dragFrame);dragFrame=0;const d=drag;drag=null;if(d){try{if(root.hasPointerCapture(d.id))root.releasePointerCapture(d.id)}catch{}d.node?.remove()}window.removeEventListener('pointermove',dragMove);window.removeEventListener('pointerup',onUp);window.removeEventListener('pointercancel',onCancel);window.removeEventListener('blur',onBlur);root.remove()}}}
+return {destroy(){dead=true;offs.forEach(off=>off());clearTimeout(timer);dragMaster.destroy();root.remove()}}}
 const mod={meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,snapAnchor,viewFor,remoteMoveOK};return mod
 }
 const mod=makePatchwork(); export default mod;

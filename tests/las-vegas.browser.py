@@ -108,6 +108,7 @@ try:
   }""")
   page.get_by_role("button",name="주사위 굴리기",exact=True).tap()
   page.wait_for_function("window.lv.saved?.phase==='place'")
+  page.locator('canvas[data-lv-physics="v4"]').wait_for(timeout=30000)
   page.locator(".lv-casino:not([disabled])").first.wait_for(timeout=30000)
   page.locator(".lv-casino:not([disabled])").first.tap()
   page.get_by_role("button",name="다음 라운드",exact=True).wait_for(timeout=45000)
@@ -120,6 +121,76 @@ try:
   assert not errors,errors
   page.close()
   print("PASS 412x891 touch viewport with actual motion and round settlement FX")
+  # Registered art fixture uses the actual v2 package dimensions and transparent padding.
+  page=browser.new_page(viewport={"width":412,"height":891})
+  page.route("**/__lv_fixture__",lambda route:route.fulfill(status=200,content_type="text/html",body='<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"></body></html>'))
+  page.goto(url+"/__lv_fixture__")
+  page.evaluate("""async ()=>{
+    const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');
+    const players=[{seat:0,human:true,name:'나'},{seat:1,human:false,name:'AI'}],rng=makeRng(7);
+    const make=(w,h,y,t)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='gold';x.fillRect(10,y,w-20,t);return c.toDataURL()};
+    const art={'casino':Array(6).fill(make(800,600,165,270)),'bill-glyph':Array(12).fill(make(240,360,20,320)),'bill-frame':Array(10).fill(make(880,400,13,373))};
+    const s=M.newGame({players,options:{mode:'classic'},rng});s.seat=0;s.phase='place';s.rolled=Array.from({length:8},(_,i)=>({face:i%6+1,neutral:false}));s.casinos[0].counts[1]=3;
+    window.lv={handle:M.mount(document.body,{players,rng,resumeState:s,fast:true,artAt:g=>art[g]||[],finish:()=>{},autosave:()=>{}})};
+  }""")
+  page.wait_for_selector('[data-bill-glyphs="1"]')
+  page.wait_for_function("document.querySelectorAll('.lv-art-ready').length===6")
+  assert page.locator('.lv-casino-art').count()==6
+  assert page.locator('.lv-casino .lv-board-die[data-face="1"]').count()==3
+  assert page.locator('[data-bill-glyphs="1"]').first.locator('img.lv-bill-comma').count()==1
+  assert page.locator('[data-bill-glyphs="1"]').first.locator('img.lv-bill-dollar-image').count()==1
+  assert page.locator('.lv-roll-summary .lv-board-die').count()==8
+  assert page.locator('.lv-roll-group').count()==6
+  assert page.locator('.lv-roll-group[data-face="1"] .lv-board-die').count()==2
+  assert page.locator('.lv-roll-group[data-face="2"] .lv-board-die').count()==2
+  assert page.locator('.lv-roll-modal').count()==0
+  assert page.evaluate("""()=>{const p=document.querySelector('.lv-plaque').getBoundingClientRect();const n=document.querySelector('.lv-notes').getBoundingClientRect();return n.top>=p.bottom-1&&document.documentElement.scrollWidth<=innerWidth+1}""")
+  page.evaluate("window.lv.handle.destroy()")
+  page.close()
+  print("PASS physical casino plaque, banknote PNG glyphs, board pips and eight-die renderer")
+  # Full first roll, not a static resume or one-die test: actual worker/sync V4 trajectory.
+  for mode,count in [("classic",8),("classic-plus",12),("royale",8)]:
+   page=browser.new_page(viewport={"width":412,"height":891},has_touch=True,is_mobile=True)
+   errors=[]
+   page.on("pageerror",lambda e:errors.append(str(e)))
+   page.route("**/__lv_fixture__",lambda route:route.fulfill(status=200,content_type="text/html",body='<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"></body></html>'))
+   page.goto(url+"/__lv_fixture__")
+   page.evaluate("""async mode=>{
+     const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');
+     const players=[{seat:0,human:true,name:'나'},{seat:1,human:false,name:'AI'}],rng=makeRng(9);
+     const s=M.newGame({players,options:{mode},rng});s.seat=0;s.phase='roll';
+     window.lv={saved:s};
+     window.lv.handle=M.mount(document.body,{players,rng,resumeState:s,fast:false,artAt:()=>[],finish:()=>{},autosave:s=>window.lv.saved=s});
+   }""",mode)
+   geometry_js="""()=>[...document.querySelectorAll('.lv-casino,.lv-seats,.lv-tray,.lv-actions')].map(x=>{const r=x.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})"""
+   before=page.evaluate(geometry_js)
+   page.get_by_role("button",name="주사위 굴리기",exact=True).tap()
+   page.wait_for_function("window.lv.saved.phase==='place'")
+   assert len(page.evaluate("window.lv.saved.rolled"))==count
+   canvas=page.locator('.lv-roll-modal canvas[data-lv-physics="v4"][data-dice-planner]')
+   canvas.wait_for(timeout=30000)
+   during=page.evaluate(geometry_js)
+   size=canvas.bounding_box()
+   assert size["width"]>=365 and size["height"]>=240,size
+   assert all(abs(x-y)<=1 for a,b in zip(before,during) for x,y in zip(a,b)),(before,during)
+   assert page.locator(".lv-casino:not([disabled])").count()==0
+   page.locator(".lv-roll-modal").wait_for(state="detached",timeout=30000)
+   page.locator(".lv-casino:not([disabled])").first.wait_for(timeout=30000)
+   assert page.locator(".g-las-vegas").get_attribute("data-lv-last-physics")=="v4"
+   assert page.locator(".g-las-vegas").get_attribute("data-lv-last-planner") in ("worker","sync")
+   assert page.locator('.lv-roll-summary .lv-board-die').count()==count
+   rolled=page.evaluate("window.lv.saved.rolled")
+   groups=page.evaluate("""()=>[...document.querySelectorAll('.lv-roll-summary .lv-roll-group')].map(g=>({face:+g.dataset.face,children:[...g.querySelectorAll('.lv-board-die')].map(d=>({face:+d.dataset.face,big:d.classList.contains('lv-big')}))}))""")
+   assert [g["face"] for g in groups]==sorted(set(d["face"] for d in rolled))
+   assert [d for g in groups for d in g["children"]]==[{"face":d["face"],"big":bool(d.get("big"))} for d in sorted(rolled,key=lambda d:d["face"])]
+   assert page.evaluate("window.lv.saved.rolled")==rolled
+   assert page.evaluate("""()=>{const r=document.querySelector('.lv-roll-summary');return r.scrollWidth<=r.clientWidth+1}""")
+   after=page.evaluate(geometry_js)
+   assert all(abs(x-y)<=1 for a,b in zip(before,after) for x,y in zip(a,b)),(before,after)
+   assert not errors,errors
+   page.evaluate("window.lv.handle.destroy()")
+   page.close()
+   print(f"PASS actual V4 popup {mode} {count} dice; fixed geometry before/during/after; canvas {size}")
   browser.close()
 finally:
  srv.shutdown()

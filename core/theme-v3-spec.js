@@ -28,15 +28,15 @@ export const TYPE=freeze({
  thought:{size:13,weight:500,line:1.4,font:'body'}
 });
 export const NUMERIC_ROLES=freeze({
- 'score-total':{mode:'image',atlas:true,authoritative:true,minAtlasPx:16},
- 'score-final':{mode:'image',atlas:true,authoritative:true,minAtlasPx:16},
- health:{mode:'image',atlas:true,authoritative:true,minAtlasPx:16},
- attack:{mode:'image',atlas:true,authoritative:true,minAtlasPx:16},
- defense:{mode:'image',atlas:true,authoritative:true,minAtlasPx:16},
+ 'score-total':{mode:'text',atlas:false,authoritative:true},
+ 'score-final':{mode:'text',atlas:false,authoritative:true},
+ health:{mode:'text',atlas:false,authoritative:true},
+ attack:{mode:'text',atlas:false,authoritative:true},
+ defense:{mode:'text',atlas:false,authoritative:true},
  'score-target':{mode:'text',atlas:false,authoritative:true},
- 'score-round':{mode:'image',atlas:true,authoritative:true,minAtlasPx:16},
+ 'score-round':{mode:'text',atlas:false,authoritative:true},
  'score-projected':{mode:'text',atlas:false,authoritative:true},
- resource:{mode:'image',atlas:true,authoritative:true,minAtlasPx:16},
+ resource:{mode:'text',atlas:false,authoritative:true},
  count:{mode:'text',atlas:false,authoritative:true},
  turn:{mode:'text',atlas:false,authoritative:true},
  'deck-remaining':{mode:'text',atlas:false,authoritative:true},

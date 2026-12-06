@@ -64,7 +64,7 @@ ok(!Object.isFrozen(img));ok(!Object.isFrozen(img.slices));
 const builtins={'skin:theme-casino:button-primary':{url:'assets/ui/rc1/casino/button-primary.webp',d:8,slices:[20,20,20,20]},'skin:theme-classic:panel-player':{url:'assets/ui/rc1/classic/panel-player.webp'},'skin:ui-common:icon-settings':{url:'assets/ui/rc1/classic/icon-settings.webp'}};
 eq(resolveRole(c,'button-primary',{builtins}).mode,'builtin');eq(resolveRole(c,'panel-player',{builtins}).mode,'procedural');eq(resolveRole(c,'icon-settings',{builtins}).mode,'procedural');ok(!Object.isFrozen(builtins['skin:theme-casino:button-primary'].slices));
 const atlases=new Map([['number:classic:atlas',img.dataUrl],['number:casino:atlas',img.dataUrl]]);
-for(const role of ['score-total','score-round','score-final','health','attack','defense','resource'])eq(resolveNumeric(c,role,{value:126,atlasRecords:atlases,allowArt:true}).mode,'image-candidate');
+for(const role of ['score-total','score-round','score-final','health','attack','defense','resource'])eq(resolveNumeric(c,role,{value:126,atlasRecords:atlases,allowArt:true}).mode,'text');
 for(const role of ['score-target','score-projected','count','turn','deck-remaining','objective','progress'])eq(resolveNumeric(c,role,{value:126,atlasRecords:atlases,allowArt:true}).mode,'text');
 eq(resolveNumeric(ctx('flip7',{}, {presentationPrefs:{numberDefault:'text'}}),'score-total',{value:126,atlasRecords:atlases,allowArt:true}).mode,'text');
 eq(resolveNumeric(c,'delta',{value:'+26',atlasRecords:atlases,allowArt:true}).mode,'image-candidate');

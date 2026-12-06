@@ -13,7 +13,7 @@ export function createNumberMotion(kit,{root,document:doc=globalThis.document,en
  let frame=null,dead=false,lastTick=-Infinity;
  const active=()=>!dead&&!!request&&enabled()&&!doc?.hidden;
  const duration=(ms,def=480)=>clamp(ms,0,3000,def)/clamp(speed(),.5,2,1);
- const optionsOf=o=>({tier:o.tier||'hero',size:o.size,color:o.color,precision:o.precision,image:o.image,minDigits:o.minDigits,...(o.semanticRole?{semanticRole:o.semanticRole}:{})});
+ const optionsOf=o=>({tier:o.tier||'hero',size:o.size,color:o.color,precision:o.precision,image:false,minDigits:o.minDigits,...(o.semanticRole?{semanticRole:o.semanticRole}:{})});
  function paint(node,value,o){kit.update(node,value,optionsOf(o));values.set(node,value);}
  function stopFrame(){if(frame!==null){cancel?.(frame);frame=null;}}
  function ensureFrame(){if(frame===null&&jobs.size&&!dead)frame=request(tick);}
@@ -88,9 +88,9 @@ export function createNumberMotion(kit,{root,document:doc=globalThis.document,en
    const color=o.color||(negative?'#ff8175':kind==='health'?'#8ce3ab':'#ffdc83');
    // Semantic color uses text; neutral themed atlas is opt-in.
    const art=o.art!==false;
-   const child=kit.render(text,{tier:art?'hero':'standard',size:clamp(o.size,16,72,30),color:art?undefined:color,image:art,semanticRole:'delta'});
+   const child=kit.render(text,{tier:art?'hero':'standard',size:clamp(o.size,16,72,30),color:art?undefined:color,image:art,effect:true,semanticRole:'delta'});
    if(typeof o.prefix==='string'&&o.prefix)el.append(doc.createTextNode(o.prefix));el.append(child);if(typeof o.suffix==='string'&&o.suffix)el.append(doc.createTextNode(o.suffix));el.setAttribute('aria-hidden','true');
-   if(art)kit.ready?.().then(ok=>{if(ok&&!dead&&el.isConnected&&popups.has(p))kit.update(child,text,{tier:'hero',size:clamp(o.size,16,72,30),semanticRole:'delta'});});
+   if(art)kit.ready?.().then(ok=>{if(ok&&!dead&&el.isConnected&&popups.has(p))kit.update(child,text,{tier:'hero',size:clamp(o.size,16,72,30),image:true,effect:true,semanticRole:'delta'});});
    Object.assign(el.style,{position:'fixed',left:(r.left+r.width/2)+'px',top:(r.top+r.height/2+clamp(o.offsetY,-100,100,0))+'px',pointerEvents:'none',zIndex:'11000',whiteSpace:'nowrap',fontSize:clamp(o.size,16,72,30)+'px',fontWeight:'bold',textShadow:'0 1px 3px #000,0 0 2px #000',willChange:'transform,opacity',transform:'translate(-50%,-50%)',color});
    // Root-independent overlay for Shadow DOM/overflow containers. No pointer interception.
    (doc.fullscreenElement||doc.body).append(el);
@@ -120,7 +120,6 @@ export function createNumberMotion(kit,{root,document:doc=globalThis.document,en
    if(!rec){
      if(bindings.size>=128){const [oldKey,old]=bindings.entries().next().value;const job=jobs.get(old.node);if(job)finish(old.node,job,false);bindings.delete(oldKey);}
      rec={node:kit.render(value,optionsOf(opts)),target:value,options:opts};bindings.set(key,rec);set(rec.node,value,opts);
-     if(opts.tier==='hero'||!opts.tier||opts.semanticRole)kit.ready?.().then(ok=>{if(ok&&!dead&&bindings.get(key)===rec)paint(rec.node,values.get(rec.node),rec.options);});
    }
    if(rec.node.parentNode!==parent){parent.replaceChildren();if(o.prefix)parent.append(doc.createTextNode(o.prefix));parent.append(rec.node);if(o.suffix)parent.append(doc.createTextNode(o.suffix));}
    const changed=rec.target!==value;const previous=rec.target;rec.target=value;rec.options=opts;

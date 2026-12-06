@@ -24,7 +24,7 @@ function createTokenRenderer(model){
   if(!root?.ownerDocument||!root.appendChild)throw Error('TOKEN_ROOT');
   const doc=root.ownerDocument, defs=model.definitions(options.definitions||[]), entries=new Map(), inventories=new Map(), trays=new Map();
   const selected=new Set(), numberJobs=new Map();let view=null,dead=false, prefs={motion:true,speed:1,quality:'normal'};
-  const fx=createTokenEffects(root,{fx:options.adapters?.fx,resolveDefinition:type=>defs.get(type)});
+  const fx=createTokenEffects(root,{fx:options.adapters?.fx,resolveDefinition:type=>defs.get(type),resolveArt:options.artFlight===true?(id=>resolveImage(id)):undefined,flightProfile:options.artFlight===true?options.flightProfile:undefined});
   const numbers=options.adapters?.numbers;
   const input=options.adapters?.input;
   const motion=()=>prefs.motion&&!doc.hidden&&!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -227,9 +227,12 @@ function createTokenRenderer(model){
    const byParent=new Map();for(const p of plan){const e=entries.get(p.t.id);if(!byParent.has(p.parent))byParent.set(p.parent,[]);byParent.get(p.parent).push(e.n);}
    for(const [p,desired] of byParent){const owned=new Set(desired),actual=Array.from(p.children).filter(n=>owned.has(n));if(actual.some((n,i)=>n!==desired[i]))for(const n of desired)p.appendChild(n);}
    view=next;
+   // Opt-in host layout pass, before measuring real landing positions.
+   try{options.afterLayout?.()}catch{options.onDiagnostic?.('TOKEN_AFTER_LAYOUT')}
    if(animate){
     const after=new Map();for(const ev of effects)if(ev.toId)after.set(ev.toId,entries.get(ev.toId)?.n.getBoundingClientRect?.());
-    try{fx.play(effects,before,after,prefs);}catch{fx.cancel();}
+    const destinations=options.artFlight===true?new Map(effects.filter(e=>e.toId).map(e=>[e.toId,entries.get(e.toId)?.n])):undefined;
+    try{fx.play(effects,before,after,prefs,destinations);}catch{fx.cancel();}
     if(typeof numbers?.count==='function'){
      const old=new Map(previous.tokens.map(t=>[t.id,t]));
      for(const e of entries.values()){

@@ -1,3 +1,7 @@
+import { expansionViewFor } from './splendor/expansion-engine.js';
+import {BoardDrag} from '../src/board-drag.js';
+import { mountModeChooser, mountExpansion } from './splendor/expansion-ui.js';
+import { createCompleteArt, completeArtUrl, completeCardHTML, completeNobleHTML, COMPLETE_CSS } from './splendor/complete-presentation.js';
 // 스플렌더 — 2~4인. 보석을 모아 카드를 사고, 카드 보너스로 더 비싼 카드를 사서 먼저 15점.
 // 카드 90장·귀족 10장은 공식 카드 목록(사용자 제공 PDF·표)과 같다. 규칙은 이 파일의 엔진이 전담하고, 봇은 합법 수 안에서만 고른다.
 // 색 순서(배열 번호): 0 다이아몬드(흰) · 1 사파이어(파랑) · 2 에메랄드(초록) · 3 루비(빨강) · 4 오닉스(검정) · 5 금(조커)
@@ -262,6 +266,7 @@ function chooseNoble(s, seat) {
 
 // 멀티플레이: 덱 순서와 상대의 비공개 예약 카드 ID를 보내지 않는다.
 function viewFor(s, seat) {
+  if (s.v === 2) return expansionViewFor(s, seat);
   const v = JSON.parse(JSON.stringify(s));
   v.humanSeat = seat;
   v.decks = s.decks.map(d => Array(d.length).fill(null));
@@ -276,7 +281,7 @@ function remoteMoveOK(s, seat, m) {
 }
 
 const game = {
-  meta: { id: 'splendor', name: '스플렌더', version: '1.1.0', players: { min: 2, max: 4 }, minutes: 25, campaign: null, autosave: { schema: 1 }, net: { guests: 1 } },
+  meta: { id: 'splendor', name: '스플렌더', version: '2.0.0', compatVersion: 2, players: { min: 2, max: 4 }, minutes: 25, campaign: null, autosave: { schema: 1 }, net: { guests: 1 } },
   viewFor,
   _t: { CARDS, NOBLES, bonusOf, pointsOf, tokTotal, shortOf, canAfford, actMoves, botParams, remoteMoveOK },
 
@@ -343,7 +348,22 @@ const game = {
     return { ranking, summary: `최고 ${rows[0].pts}점 · ${s.round}라운드` };
   },
 
-  mount(container, ctx) { return mountSplendor(this, container, ctx); }
+  mount(container, ctx) {
+    // The guest always follows the authoritative state; an existing saved game keeps its mode.
+    if (ctx.net?.role === 'guest' && ctx.net.view?.v === 2) return mountExpansion(container, ctx, ctx.net.view.mask);
+    if (!ctx.net && ctx.resumeState?.v === 2) return mountExpansion(container, ctx, ctx.resumeState.mask, ctx.resumeState);
+    if (!ctx.resumeState && ctx.net?.role !== 'guest' && Number.isInteger(ctx.splendorExpansionMask)) {
+      const mask=ctx.splendorExpansionMask&15;
+      return mask?mountExpansion(container,ctx,mask):mountSplendor(this,container,ctx);
+    }
+    // Legacy direct host invocations still choose before publishing the first game state.
+    if (ctx.net?.role === 'host' && ctx.compat?.compatVersion >= 2) {
+      let active=null,dead=false;
+      const chooser=mountModeChooser(container,ctx,mask=>{if(!dead)active=mask?mountExpansion(container,ctx,mask):mountSplendor(this,container,ctx);},{network:true});
+      return {destroy(){dead=true;chooser.remove();active?.destroy();}};
+    }
+    return mountSplendor(this,container,ctx);
+  }
 };
 export default game;
 
@@ -401,7 +421,7 @@ function mountSplendor(self, container, ctx) {
   let sel = { gems: [], card: null };
   let prevTable = new Set(s.table.flat());
 
-  container.innerHTML = `<style>${CSS}${MOBILE_SPLENDOR_CSS}</style>
+  container.innerHTML = `<style>${CSS}${MOBILE_SPLENDOR_CSS}${COMPLETE_CSS}${COMPLETE_TOKEN_CSS}</style>
     <div class="g-splendor" style="--acc:${th.accent || '#e7c15d'};--tb:${th.table || '#1b2547'};--tb2:${th.table2 || '#0b1026'}">
       <svg class="sp-defs" width="0" height="0" aria-hidden="true">${DEFS}</svg>
       <div data-ui-role="panel-standard" class="sp-top"><span class="sp-rd"></span><span class="sp-flag" hidden>마지막 라운드</span>
@@ -450,6 +470,13 @@ function mountSplendor(self, container, ctx) {
   }
   // 스킨 그림에 점수·비용이 이미 그려져 있으면(그룹 'skin' 표식) 앱이 따로 그리는 점수·비용·귀족 조건은 끈다.
   const BAKED = !!(ctx.art && ctx.art('skin').length);
+  const completeArt = createCompleteArt(ctx, (cls,url) => artStyle.append(`.g-splendor .${cls}{background-image:url("${url}")}\n`));
+  // COMPLETE chip faces have priority over legacy token skins, including the shared SDK.
+  const newChip = c => c<5 ? completeArt.get('complete-cost-chip',c) : artCls('token-y',0);
+  const newGem = c => c<5 ? completeArt.get('complete-gem',c) : '';
+  const tokenClass = c => newChip(c)||artCls('token-' + (c < 5 ? ART_COL[c] : 'y'),0);
+  const tokenColors = [...ART_COL,'y'];
+  const newTokenUrls=tokenColors.map((_,c)=>c<5?completeArtUrl(ctx,'complete-cost-chip',c):'');
   // Shared SDK is optional: native controls and the original visuals remain the fallback.
   let tokenEngine=null,tokenView=null;
   const tokenAnchors=new Map();
@@ -468,10 +495,10 @@ function mountSplendor(self, container, ctx) {
   }
   if(ctx.tokens?.mount){
     try{
-      const own=id=>!!ctx.art?.(id)?.[0];
+      const own=id=>!!newTokenUrls[tokenColors.indexOf(id.slice(6))]||!!ctx.art?.(id)?.[0];
       // Keep native game SFX, but use SDK flight geometry and bounded samples.
       const sdkFx=ctx.fx?{get on(){return ctx.fx.on;},scope(el){const f=ctx.fx.scope(el);return {get on(){return f.on;},fly:o=>f.fly(o),sfx(){}};}}:null;
-      tokenEngine=ctx.tokens.mount(root,{definitions:splendorTokenDefinitions(own),resolveAnchor:l=>tokenAnchors.get(l.zoneId),adapters:{fx:sdkFx}});
+      tokenEngine=ctx.tokens.mount(root,{definitions:splendorTokenDefinitions(own),resolveArt:id=>newTokenUrls[tokenColors.indexOf(id.slice(6))]||null,resolveAnchor:l=>tokenAnchors.get(l.zoneId),adapters:{fx:sdkFx}});
     }catch{disableTokens();}
   }
   function syncTokens(animate=false){
@@ -488,9 +515,11 @@ function mountSplendor(self, container, ctx) {
     }catch{disableTokens();return false;}
   }
   // ----- 그림 조각 -----
-  const gem = (c, cls = '') => `<svg class="sp-gem ${cls}" viewBox="0 0 40 40"><use href="#sp-g${c}"/></svg>`;
+  const gem = (c, cls = '') => newGem(c)?`<span class="sp-gem sp-new-gem ${cls} ${newGem(c)}" aria-hidden="true"></span>`:`<svg class="sp-gem ${cls}" viewBox="0 0 40 40"><use href="#sp-g${c}"/></svg>`;
   function cardHTML(id, o = {}) {
     const c = CARDS[id], b = o.bonus;
+    const complete = completeCardHTML(c, o, completeArt, gem);
+    if (complete) return complete;
     const pips = c.cost.map((v, i) => (v ? `<i class="sp-pip sp-k${i}${b && b[i] >= v ? ' ok' : ''}">${v}</i>` : '')).join('');
     const ac = artCls('card-' + ART_COL[c.col], c.id % 18);
     return `<div data-skin="card" class="sp-card sp-k${c.col} sp-l${c.lv}${ac ? ' has-art' : ''}${ac && BAKED ? ' baked' : ''}${o.cls || ''}"${o.attr || ''}>
@@ -499,7 +528,7 @@ function mountSplendor(self, container, ctx) {
       <div class="sp-cost">${pips}</div></div>`;
   }
   const backHTML = (lv, cnt, o = {}) => `<div class="sp-back sp-l${lv}${artCls('back-' + lv, 0) ? ' has-art ' + artCls('back-' + lv, 0) : ''}${o.cls || ''}"${o.attr || ''}><span class="sp-bk">${'◆'.repeat(lv)}</span><b>${LVNAME[lv]}</b>${cnt != null ? `<small>${cnt}</small>` : ''}</div>`;
-  const nobleHTML = (k, cls = '') => `<div class="sp-nb${artCls('noble', k) ? ' has-art ' + artCls('noble', k) + (BAKED ? ' baked' : '') : ''}${cls}"><svg class="sp-crown" viewBox="0 0 40 30"><use href="#sp-crown"/></svg><b>3</b><div class="sp-req">${NOBLES[k].map((r, i) => (r ? `<i class="sp-k${i}">${r}</i>` : '')).join('')}</div></div>`;
+  const nobleHTML = (k, cls = '') => ((completeArt.get('complete-noble-portrait',k)||!artCls('noble', k)) && completeNobleHTML(NOBLES[k],k,cls,completeArt)) || `<div class="sp-nb${artCls('noble', k) ? ' has-art ' + artCls('noble', k) + (BAKED ? ' baked' : '') : ''}${cls}"><svg class="sp-crown" viewBox="0 0 40 30"><use href="#sp-crown"/></svg><b>3</b><div class="sp-req">${NOBLES[k].map((r, i) => (r ? `<i class="sp-k${i}">${r}</i>` : '')).join('')}</div></div>`;
 
   // ----- 그리기 -----
   function drawTop() {
@@ -511,9 +540,9 @@ function mountSplendor(self, container, ctx) {
     return [0, 1, 2, 3, 4, 5].map(c => {
       const t = p.tok[c], bn = c < 5 ? b[c] : null;
       const tag = disc && t > 0 ? 'button' : 'span';
-      const tc = artCls('token-' + (c < 5 ? ART_COL[c] : 'y'), 0);   // 스킨의 6각 토큰 그림이 있으면 숫자 칸·보석 아이콘을 그걸로
-      const cb = tc ? `<b class="sp-cb hx ${tc}">${c < 5 ? bn : '★'}</b>` : c < 5 ? `<b class="sp-cb">${bn}</b>` : `<b class="sp-cb sp-gold">★</b>`;
-      return `<${tag} class="sp-cc sp-k${c}${disc && t > 0 ? ' sp-dc' : ''}${!t && !bn ? ' zero' : ''}"${disc && t > 0 ? ` data-dc="${c}" aria-label="${GNAME[c]} ${t}개 반납"` : ''}>${cb}<span class="sp-ct">${live && tokenEngine ? `<span class="sp-token-slot" data-sp-token-slot="seat-${seat}-${c}"></span>` : ''}<span class="sp-legacy-icon${live && tokenEngine ? ' sp-replace-icon' : ''}">${tc ? `<i class="sp-hxm ${tc}"></i>` : gem(c)}</span>${t}</span></${tag}>`;
+      const tc = tokenClass(c), gc=newGem(c);
+      const cb = gc ? `<b class="sp-cb sp-new-bonus">${gem(c)}<span>${bn}</span></b>` : tc ? `<b class="sp-cb hx ${tc}">${c < 5 ? bn : '★'}</b>` : c < 5 ? `<b class="sp-cb">${bn}</b>` : `<b class="sp-cb sp-gold">★</b>`;
+      return `<${tag} class="sp-cc sp-k${c}${disc && t > 0 ? ' sp-dc' : ''}${!t && !bn ? ' zero' : ''}"${disc && t > 0 ? ` data-dc="${c}" aria-label="${GNAME[c]} ${t}개 반납"` : ''}>${cb}<span class="sp-ct${!t && newChip(c) ? ' sp-new-empty' : ''}">${live && tokenEngine ? `<span class="sp-token-slot" data-sp-token-slot="seat-${seat}-${c}"></span>` : ''}<span class="sp-legacy-icon${live && tokenEngine ? ' sp-replace-icon' : ''}">${tc ? `<i class="sp-hxm ${tc}"></i>` : gem(c)}</span>${t}</span></${tag}>`;
     }).join('');
   }
   function drawOpps() {
@@ -556,8 +585,8 @@ function mountSplendor(self, container, ctx) {
     const can = myTurn() && s.phase === 'act';
     bank.innerHTML = [0, 1, 2, 3, 4, 5].map(c => {
       const k = selGemCount(c);
-      const tc = artCls('token-' + (c < 5 ? ART_COL[c] : 'y'), 0);
-      return `<button class="sp-tok sp-k${c}${tc ? ' has-art ' + tc + (BAKED ? ' baked' : '') : ''}${k ? ' on' : ''}${s.supply[c] ? '' : ' none'}" data-g="${c}" aria-label="${GNAME[c]} ${s.supply[c]-k}개${k ? `, 선택 ${k}개` : ''}"${can ? '' : ' tabindex="-1"'}>${tokenEngine ? `<span class="sp-token-slot" data-sp-token-slot="bank-${c}"></span>` : ''}${tc ? '' : gem(c)}<b>${s.supply[c] - k}</b>${k ? `<i class="sp-plus">+${k}</i>` : ''}</button>`;
+      const tc = tokenClass(c);
+      return `<button class="sp-tok sp-k${c}${tc ? ' has-art ' + tc + (newChip(c) || BAKED ? ' baked' : '') : ''}${k ? ' on' : ''}${s.supply[c] ? '' : ' none'}" data-g="${c}" aria-label="${GNAME[c]} ${s.supply[c]-k}개${k ? `, 선택 ${k}개` : ''}"${can ? '' : ' tabindex="-1"'}>${tokenEngine ? `<span class="sp-token-slot" data-sp-token-slot="bank-${c}"></span>` : ''}${tc ? '' : gem(c)}<b>${s.supply[c] - k}</b>${k ? `<i class="sp-plus">+${k}</i>` : ''}</button>`;
     }).join('');
     bank.classList.toggle('live', can);attachTokenSlots(bank);
   }
@@ -696,7 +725,7 @@ function mountSplendor(self, container, ctx) {
     const L = s.last;
     if (phase === 'act') {
       if (move.t === 'take' || move.t === 'take2') { SFX.take(); if(!sdkFlight)gemRects.forEach((r, k) => fly(r, gem(L.g[k], 'sp-flygem'), seat, k * 90, true)); }
-      else if (move.t === 'buy' || move.t === 'buyr') { SFX.buy(); fly(from, html, seat); const c = CARDS[L.id]; if (c.pts) later(() => floatText(seat, `+${c.pts}`), ctx.delay(500)); }
+      else if (move.t === 'buy' || move.t === 'buyr') { SFX.buy(); fly(from, html, seat); const c = CARDS[L.id]; if (c.pts) later(() => {const el=panelOf(seat);if(el&&fx){const popup=ctx.numberMotion?.popup?.(el,c.pts,{art:true,size:36});fx.play('score',{el,amount:popup?undefined:c.pts,power:c.pts>=3?3:1});}}, ctx.delay(500)); }
       else if (move.t === 'res' || move.t === 'resd') { SFX.res(); fly(from, html, seat); if (L.gold&&!sdkFlight) fly(goldRect, gem(5, 'sp-flygem'), seat, 150, true); }
       log(`${nameOf(seat)}: ${lastText(L)}${reason === 'block' ? ' · 견제' : ''}`);
       if (seat !== hs) {
@@ -705,7 +734,7 @@ function mountSplendor(self, container, ctx) {
       }
     } else if (move.t === 'discard') { log(`${nameOf(seat)}: ${GNAME[move.c]} 반납`, 'dim'); if (seat !== hs && s.phase !== 'discard') say(seat, 'bad'); }
     for (const f of s.fx) {
-      if (f.t === 'noble') { log(`${nameOf(f.seat)}: 귀족 방문 (+3점)`, 'good'); toast(`${nameOf(f.seat)} — 귀족 방문 +3`, 'gold'); later(() => { SFX.noble(); floatText(f.seat, '+3 귀족'); const pn = panelOf(f.seat); if (fx && pn) fx.burst(pn, { color: ['#f3cf63', '#ffffff', '#c58cff'], n: 16 }); }, ctx.delay(300)); if (f.seat !== hs) say(f.seat, 'good'); }
+      if (f.t === 'noble') { log(`${nameOf(f.seat)}: 귀족 방문 (+3점)`, 'good'); toast(`${nameOf(f.seat)} — 귀족 방문 +3`, 'gold'); later(() => { const pn=panelOf(f.seat);if(fx&&pn){const popup=ctx.numberMotion?.popup?.(pn,3,{art:true,size:40,suffix:' 귀족'});fx.play('score',{el:pn,amount:popup?undefined:3,power:3});} }, ctx.delay(300)); if (f.seat !== hs) say(f.seat, 'good'); }
       if (f.t === 'ending') { log(`${nameOf(f.seat)} ${after[f.seat]}점 도달! 이번 라운드까지만 진행해요.`, 'good'); toast('15점 도달 — 마지막 라운드!', 'red'); }
     }
     void wasEnding;
@@ -756,12 +785,12 @@ function mountSplendor(self, container, ctx) {
       if (old.phase === 'act' && L) {
         log(`${nameOf(L.seat)}: ${lastText(L)}`);
         if (L.t === 'take') { SFX.take(); if(!sdkFlight)gemRects.forEach((r, k) => fly(r, gem(L.g[k], 'sp-flygem'), L.seat, k * 90, true)); }
-        if (L.t === 'buy') { SFX.buy(); fly(from, html, L.seat); if (CARDS[L.id].pts) later(() => floatText(L.seat, '+' + CARDS[L.id].pts), ctx.delay(500)); }
+        if (L.t === 'buy') { SFX.buy(); fly(from, html, L.seat); if (CARDS[L.id].pts) later(() => {const el=panelOf(L.seat),n=CARDS[L.id].pts;if(el&&fx){const popup=ctx.numberMotion?.popup?.(el,n,{art:true,size:36});fx.play('score',{el,amount:popup?undefined:n,power:n>=3?3:1});}},ctx.delay(500)); }
         if (L.t === 'res') { SFX.res(); fly(from, html, L.seat); if (L.gold&&!sdkFlight) fly(goldRect, gem(5, 'sp-flygem'), L.seat, 150, true); }
       }
       for (const f of s.fx) {
         if (f.t === 'discard') log(`${nameOf(f.seat)}: ${GNAME[f.c]} 반납`, 'dim');
-        if (f.t === 'noble') { log(`${nameOf(f.seat)}: 귀족 방문 (+3점)`, 'good'); SFX.noble(); floatText(f.seat, '+3 귀족'); }
+        if (f.t === 'noble') { log(`${nameOf(f.seat)}: 귀족 방문 (+3점)`, 'good'); const pn=panelOf(f.seat);if(fx&&pn){const popup=ctx.numberMotion?.popup?.(pn,3,{art:true,size:40,suffix:' 귀족'});fx.play('score',{el:pn,amount:popup?undefined:3,power:3});} }
         if (f.t === 'ending') { log('15점 도달 — 마지막 라운드!', 'good'); toast('15점 도달 — 마지막 라운드!', 'red'); }
       }
     }
@@ -786,7 +815,7 @@ function mountSplendor(self, container, ctx) {
     res.ranking.forEach(r => { if (guest || ctx.players[r.seat].human || ctx.players[r.seat].remote) return; if (r.rank === 1) say(r.seat, 'win'); else if (r.seat === last.seat) say(r.seat, 'lose'); });
     log(meRank === 1 ? '당신의 승리!' : `${nameOf(res.ranking[0].seat)} 승리`, 'good');
     later(() => {
-      if (meRank === 1) { SFX.win(); confetti(); } else SFX.lose();
+      fx?.play(meRank===1?'win':'lose',{el:panelOf(hs)||root,board:root,text:meRank===1?'승리!':`${meRank}위`,sub:'최종 정산'});
       const rows = res.ranking.map(r => {
         const p = P(r.seat), b = bonusOf(p);
         return `<div class="sp-fr${r.rank === 1 ? ' first' : ''}" style="--pc:${colorOf(r.seat)}"><i>${r.rank}위</i><span class="sp-av" data-av="${r.seat}"></span>
@@ -840,6 +869,18 @@ function mountSplendor(self, container, ctx) {
     SFX.pick(); drawBank(); drawDock(); drawBoard(); drawMe();
   }
   function humanMove(m) { if (lock || !myTurn() || !isLegal(m)) { SFX.err(); return; } step(hs, m, 'human'); }
+const dragStyle=document.createElement('style');dragStyle.textContent=".g-splendor [data-t],.g-splendor [data-r],.g-splendor [data-d],.g-splendor .sp-tok[data-g]{touch-action:none;cursor:grab} .ba-stage-drop{outline:3px solid #f2d788!important;outline-offset:-3px}";root.append(dragStyle);
+const dragAllowed=()=>!dead&&!lock&&myTurn()&&s.phase==='act'&&ov.hidden;
+const dragTargets=t=>{if(!dragAllowed())return [];if(t.k==='g'){const g=sel.gems,k=selGemCount(t.c);if(t.c>=5||s.supply[t.c]<=k||k>0&&!(g.length===1&&s.supply[t.c]>=4)||k===0&&(g.length>=3||g.length===2&&g[0]===g[1]))return [];return [{zone:'gems'}]}if(t.k==='t'){if(s.table[t.lv-1][t.i]!==t.id)return [];return [{zone:'buy',m:{t:'buy',lv:t.lv,i:t.i}},{zone:'reserve',m:{t:'res',lv:t.lv,i:t.i}}].filter(a=>isLegal(a.m))}if(t.k==='r')return P(hs).res[t.r]?.id===t.id&&isLegal({t:'buyr',r:t.r})?[{zone:'buy',m:{t:'buyr',r:t.r}}]:[];return isLegal({t:'resd',lv:t.lv})?[{zone:'reserve',m:{t:'resd',lv:t.lv}}]:[]};
+const dragMaster=BoardDrag.mount(root,{
+ selector:'[data-t],[data-r],[data-d],.sp-tok[data-g]',keyboard:false,enabled:dragAllowed,revision:()=>JSON.stringify([s.turn,s.phase,s.table,s.supply,P(hs).res]),anchor:'center',touchLift:24,
+ source:n=>{let t;if(n.hasAttribute('data-g'))t={k:'g',c:+n.dataset.g};else if(n.hasAttribute('data-t')){let [lv,i]=n.dataset.t.split(':').map(Number);t={k:'t',lv,i,id:s.table[lv-1][i]}}else if(n.hasAttribute('data-r')){const r=+n.dataset.r;t={k:'r',r,id:P(hs).res[r]?.id}}else t={k:'d',lv:+n.dataset.d};return dragTargets(t).length?t:null},
+ ghost:(t,n)=>BoardDrag.visualClone(n),
+ target:(p,t)=>{const n=BoardDrag.hitDOM(root,p,'.sp-mres,.sp-cols.big');return n?{zone:n.matches('.sp-mres')?'reserve':t.k==='g'?'gems':'buy'}:null},
+ targets:dragTargets,key:a=>a.zone,validate:(t,a)=>dragTargets(t).some(m=>m.zone===a.zone),
+ preview:(t,a,v)=>{meBox.querySelector('.sp-mres')?.classList.toggle('ba-stage-drop',!!a&&v.ok&&a.zone==='reserve');meBox.querySelector('.sp-cols.big')?.classList.toggle('ba-stage-drop',!!a&&v.ok&&a.zone!=='reserve')},
+ commit:(t,a)=>{const m=dragTargets(t).find(x=>x.zone===a.zone);if(!m)return false;if(t.k==='g'){clickGem(t.c);return true}sel={gems:[],card:t.k==='t'?{k:'t',lv:t.lv,i:t.i}:t.k==='r'?{k:'r',r:t.r}:{k:'d',lv:t.lv}};draw();toast(a.zone==='reserve'?'예약 버튼으로 확정하세요.':'구매 버튼으로 확정하세요.');return true}
+});
   root.addEventListener('click', e => {
     if (dead) return;
     const t = e.target;
@@ -892,7 +933,7 @@ function mountSplendor(self, container, ctx) {
   if (!resumed && !guest) ctx.players.forEach((p, i) => { if (!p.human && !p.remote) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
   if (!resumed && !guest && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
   if (s.over) finish(); else loop(true);
-  return { destroy() { dead = true; disableTokens(); offs.forEach(f => { try { f(); } catch {} }); window.removeEventListener('resize', fit); timers.forEach(clearTimeout); timers.clear(); } };
+  return { destroy() { dead = true; dragMaster.destroy(); disableTokens(); offs.forEach(f => { try { f(); } catch {} }); window.removeEventListener('resize', fit); timers.forEach(clearTimeout); timers.clear(); } };
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -1231,6 +1272,16 @@ ${PC_CSS}
 `;
 
 // Mobile UI Reset stage 3: native portrait layout only.
+const COMPLETE_TOKEN_CSS=`
+.g-splendor .sp-new-gem{display:inline-block;background-size:contain;background-position:center;background-repeat:no-repeat;flex:none}
+.g-splendor .sp-new-bonus{display:flex;align-items:center;justify-content:center;gap:2px;background:#171413a0!important;border:1px solid #c7a86b75}
+.g-splendor .sp-new-bonus .sp-gem{width:45%;height:80%;filter:none}
+.g-splendor .sp-hxm[class*="sp-complete-"]{background-size:contain;background-position:center;background-repeat:no-repeat}
+.g-splendor.sp-token-live .sp-tok.has-art:not(.none){background-image:none!important}
+.g-splendor.sp-token-live .sp-tok.none.has-art>.sp-token-slot{visibility:hidden}
+.g-splendor.sp-token-live .sp-ct.sp-new-empty>.sp-token-slot{display:none}
+.g-splendor.sp-token-live .sp-ct.sp-new-empty>.sp-replace-icon{display:contents}
+`;
 const MOBILE_SPLENDOR_CSS = `
 @media(max-width:700px) and (orientation:portrait){
 .g-splendor.g-splendor{--cw:min(calc(25cqw - 5px),max(48px,calc((100dvh - 440px)/4.8)),112px)!important;display:flex;flex-direction:column;gap:3px;padding:4px;min-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:visible}

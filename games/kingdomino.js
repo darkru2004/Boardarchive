@@ -576,13 +576,13 @@ const game = {
       const sc = srcR && tgt ? Math.max(0.25, Math.min(1.2, Math.max(tgt.w, tgt.h) / Math.max(srcR.w, srcR.h))) : 0.5;
       fx.sfx('card');
       fx.fly({ from: srcR, to: tgt, node: srcNode, size: srcR && { w: srcR.w, h: srcR.h }, dur: 430, arc: 0.25, spin: -10, scale: sc }).then(() => {
-        fx.sfx('place'); fx.slam(bd); fx.buzz(12);
-        fx.float(tgt, `${gain >= 0 ? '+' : ''}${gain}`, { color: gain >= 8 ? '#ffd76a' : gain > 0 ? '#bfe9b5' : '#d9d9d9', size: gain >= 8 ? 26 : 19 });
-        if (gain >= 8) { fx.burst(tgt, { color: GOLD, n: 14 }); fx.sfx('gain'); }
+        fx.play('place', { to: bd, power: 1 });
+        if (gain !== 0 && !ctx.numberMotion?.popup?.(bd, gain, {art:true,size:gain>=8?38:26})) fx.float(tgt, `${gain >= 0 ? '+' : ''}${gain}`, { color: gain >= 8 ? '#ffd76a' : gain > 0 ? '#bfe9b5' : '#d9d9d9', size: gain >= 8 ? 26 : 19 });
+        if (gain >= 8) fx.play('score', {el:bd,power:3});
       });
     }
     // 새 줄이 깔릴 때: 타일이 한 장씩 뒤집혀 '파라락'
-    function animDeal() { [...nextBox.children].forEach((t, k) => { t.style.opacity = fx.on ? '0' : ''; later(() => { t.style.opacity = ''; fx.flip(t); fx.sfx('flip'); }, 120 + k * 110); }); }
+    function animDeal() { const els = [...nextBox.children]; if (els.length) fx.play('reveal', {els,power:1}); }
     const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ms); timers.add(id); return id; };
     const nameOf = seat => (seat === humanSeat ? '나' : ctx.players[seat].name.split(' ').pop());
     const colorOf = seat => ctx.players[seat].color || '#888';
@@ -822,13 +822,14 @@ const game = {
       return {x:p.x-r.left,y:p.y-r.top};
     }
     dragMaster=BoardDrag.mount(root,{
-      selector:'[data-kd-drag]', enabled:canDrag, revision:dragRevision, anchor:'center',touchLift:24,
+      selector:'[data-kd-drag]', enabled:canDrag, revision:dragRevision, anchor:'center',touchLift:24,controlSelector:'[data-a="rot"]',
       source:node=>{
         const id=Number(node.dataset.kdDrag);
         if (!canDrag() || id!==s.prev[s.step].id) return null;
         return {id,d:ui.opts[ui.k]?.d??dragDir,label:id+'번 타일'};
       },
-      begin:()=>canDrag(),
+      begin:()=>{if(!canDrag())return false;const rot=dock.querySelector('[data-a="rot"]');if(rot)rot.disabled=false;return true;},
+      presentation:()=>({scale:1.025,tilt:0}),
       ghost:data=>{const g=el('div','');g.style.cssText='width:100%;height:100%';g.innerHTML=pairSvg(data.id,data.d);g.firstElementChild.style.cssText='display:block;width:100%;height:100%';return g;},
       ghostSize:data=>{const z=(camera?.snapshot().scale||.5)*100;return {width:z*(data.d%2?1:2),height:z*(data.d%2?2:1)};},
       target:(p,data)=>{
@@ -840,7 +841,7 @@ const game = {
       validate:(data,t)=>exactMove(t)?true:{ok:false,reason:'타일을 놓을 수 없는 위치'},
       preview:dragPreview,
       transform:(data,key)=>{if(key==='r'){data.d=(data.d+1)%4;dragDir=data.d;}},
-      targets:()=>myLegal(),
+      targets:data=>myLegal().filter(m=>m.d===data.d||exactMove({x:m.x+DX[m.d],y:m.y+DY[m.d],d:data.d})===m),
       reveal:t=>{if(camera){camera.focus((t.x+.5+DX[t.d]/2)*100,(t.y+.5+DY[t.d]/2)*100);paintCamera();}},
       autoPan:(data,p,dt)=>{
         const a=mapPoint(p);if(!a||!camera)return;
@@ -854,7 +855,7 @@ const game = {
         selectCell(cellsOf(m)[0],m);
         return true;
       },
-      end:clearDragPreview
+      end:()=>{clearDragPreview();const rot=dock.querySelector('[data-a="rot"]');if(rot)rot.disabled=!!ui.opts[ui.k]&&ui.opts.length<2;}
     });
     function draw() {
       if (!s) return;
@@ -1064,7 +1065,7 @@ const game = {
       if (host) net.end(res);
       res.ranking.forEach(r => { if (guest || ctx.players[r.seat].human || ctx.players[r.seat].remote) return; if (r.rank === 1) say(r.seat, 'win'); else if (r.seat === last.seat) say(r.seat, 'lose'); });
       log(res.ranking[0].seat === humanSeat ? `당신의 승리! ${best}점` : `${nameOf(res.ranking[0].seat)} 승리 · ${best}점`);
-      later(() => { res.ranking.filter(r => r.rank === 1).forEach(r => { const b = seatBox(r.seat); fx.burst(b, { n: 18, color: GOLD, spread: 90 }); fx.glow(b); }); fx.sfx(res.ranking.find(r => r.seat === humanSeat).rank === 1 ? 'win' : 'lose'); }, 500);
+      later(() => { const won = res.ranking.find(r => r.seat === humanSeat).rank === 1; fx.play(won ? 'win' : 'lose', {el:seatBox(humanSeat),board:root,text:won?'왕국 완성!':'왕국 완성',sub:'최종 정산'}); }, 500);
       later(() => {
         const title = el('h3', 'kd-ft', res.ranking.find(r => r.seat === humanSeat).rank === 1 ? '왕국 완성 — 승리!' : '왕국 완성');
         const rows = res.ranking.map(r => { const w = el('div', 'kd-fr' + (r.rank === 1 ? ' first' : '')); w.append(el('i', '', `${r.rank}위`), kingdomPanel(r.seat, r.seat === humanSeat ? '내 왕국' : null)); return w; });
@@ -1099,9 +1100,13 @@ const game = {
       if (ui.pick === i) return step(humanSeat, { t: 'pick', i }, 'human');     // 같은 타일을 한 번 더 누르면 확정
       ui.pick = i; draw();
     };
+    let dragRotateAt=-Infinity;
+    dock.addEventListener('pointerdown',e=>{const a=e.target.closest('[data-a="rot"]');if(!a||!dragMaster?.dragging||e.pointerType!=='touch')return;e.preventDefault();e.stopPropagation();if(dragMaster.transform('r'))dragRotateAt=performance.now();});
     dock.onclick = e => {
       const a = e.target.closest('[data-a]'); if (!a || a.disabled || !s || s.over || waiting || lost || seatNow(s) !== humanSeat) return;
       const k = a.dataset.a;
+      if(k==='rot'&&performance.now()-dragRotateAt<400)return;
+      if(k==='rot'&&dragMaster?.dragging){dragMaster.transform('r');return;}
       if (k === 'rot' && myLegal().length) { if (ui.opts.length>1) ui.k=(ui.k+1)%ui.opts.length; else if (!ui.opts.length) dragDir=(dragDir+1)%4; draw(); }
       else if (k === 'place' && ui.opts[ui.k]) step(humanSeat, ui.opts[ui.k], 'human');
       else if (k === 'discard') step(humanSeat, { t: 'discard' }, 'human');
