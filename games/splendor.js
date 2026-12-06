@@ -1,3 +1,4 @@
+import { createCompleteArt, completeCardHTML, completeNobleHTML, COMPLETE_CSS } from './splendor/complete-presentation.js';
 // 스플렌더 — 2~4인. 보석을 모아 카드를 사고, 카드 보너스로 더 비싼 카드를 사서 먼저 15점.
 // 카드 90장·귀족 10장은 공식 카드 목록(사용자 제공 PDF·표)과 같다. 규칙은 이 파일의 엔진이 전담하고, 봇은 합법 수 안에서만 고른다.
 // 색 순서(배열 번호): 0 다이아몬드(흰) · 1 사파이어(파랑) · 2 에메랄드(초록) · 3 루비(빨강) · 4 오닉스(검정) · 5 금(조커)
@@ -401,7 +402,7 @@ function mountSplendor(self, container, ctx) {
   let sel = { gems: [], card: null };
   let prevTable = new Set(s.table.flat());
 
-  container.innerHTML = `<style>${CSS}${MOBILE_SPLENDOR_CSS}</style>
+  container.innerHTML = `<style>${CSS}${MOBILE_SPLENDOR_CSS}${COMPLETE_CSS}</style>
     <div class="g-splendor" style="--acc:${th.accent || '#e7c15d'};--tb:${th.table || '#1b2547'};--tb2:${th.table2 || '#0b1026'}">
       <svg class="sp-defs" width="0" height="0" aria-hidden="true">${DEFS}</svg>
       <div data-ui-role="panel-standard" class="sp-top"><span class="sp-rd"></span><span class="sp-flag" hidden>마지막 라운드</span>
@@ -450,6 +451,7 @@ function mountSplendor(self, container, ctx) {
   }
   // 스킨 그림에 점수·비용이 이미 그려져 있으면(그룹 'skin' 표식) 앱이 따로 그리는 점수·비용·귀족 조건은 끈다.
   const BAKED = !!(ctx.art && ctx.art('skin').length);
+  const completeArt = createCompleteArt(ctx, (cls,url) => artStyle.append(`.g-splendor .${cls}{background-image:url("${url}")}\n`));
   // Shared SDK is optional: native controls and the original visuals remain the fallback.
   let tokenEngine=null,tokenView=null;
   const tokenAnchors=new Map();
@@ -491,6 +493,8 @@ function mountSplendor(self, container, ctx) {
   const gem = (c, cls = '') => `<svg class="sp-gem ${cls}" viewBox="0 0 40 40"><use href="#sp-g${c}"/></svg>`;
   function cardHTML(id, o = {}) {
     const c = CARDS[id], b = o.bonus;
+    const complete = completeCardHTML(c, o, completeArt, gem);
+    if (complete) return complete;
     const pips = c.cost.map((v, i) => (v ? `<i class="sp-pip sp-k${i}${b && b[i] >= v ? ' ok' : ''}">${v}</i>` : '')).join('');
     const ac = artCls('card-' + ART_COL[c.col], c.id % 18);
     return `<div data-skin="card" class="sp-card sp-k${c.col} sp-l${c.lv}${ac ? ' has-art' : ''}${ac && BAKED ? ' baked' : ''}${o.cls || ''}"${o.attr || ''}>
@@ -499,7 +503,7 @@ function mountSplendor(self, container, ctx) {
       <div class="sp-cost">${pips}</div></div>`;
   }
   const backHTML = (lv, cnt, o = {}) => `<div class="sp-back sp-l${lv}${artCls('back-' + lv, 0) ? ' has-art ' + artCls('back-' + lv, 0) : ''}${o.cls || ''}"${o.attr || ''}><span class="sp-bk">${'◆'.repeat(lv)}</span><b>${LVNAME[lv]}</b>${cnt != null ? `<small>${cnt}</small>` : ''}</div>`;
-  const nobleHTML = (k, cls = '') => `<div class="sp-nb${artCls('noble', k) ? ' has-art ' + artCls('noble', k) + (BAKED ? ' baked' : '') : ''}${cls}"><svg class="sp-crown" viewBox="0 0 40 30"><use href="#sp-crown"/></svg><b>3</b><div class="sp-req">${NOBLES[k].map((r, i) => (r ? `<i class="sp-k${i}">${r}</i>` : '')).join('')}</div></div>`;
+  const nobleHTML = (k, cls = '') => completeNobleHTML(NOBLES[k],k,cls,completeArt) || `<div class="sp-nb${artCls('noble', k) ? ' has-art ' + artCls('noble', k) + (BAKED ? ' baked' : '') : ''}${cls}"><svg class="sp-crown" viewBox="0 0 40 30"><use href="#sp-crown"/></svg><b>3</b><div class="sp-req">${NOBLES[k].map((r, i) => (r ? `<i class="sp-k${i}">${r}</i>` : '')).join('')}</div></div>`;
 
   // ----- 그리기 -----
   function drawTop() {
