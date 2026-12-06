@@ -81,24 +81,44 @@ try:
   # Settings and backups must still expose cold installed slots.
   result=page.evaluate("""async()=>{const a=__ba,{exportBackup}=await import('/core/backup.js');const b=await exportBackup(a.storage);return {uno:typeof b.data.portraits['art:uno:fixture:01'].dataUrl==='string',other:typeof b.data.portraits['art:splendor:fixture:01'].dataUrl==='string'}}""")
   assert result=={'uno':True,'other':True},result
-  # Stress the key-only index with 1,000 slots across 100 synthetic games.
+  # Actual catalog UI with 100 in-memory entries; never register fake games on disk.
+  catalog=page.evaluate("""async()=>{
+    const a=__ba,base=a.games.slice(),sample=base.find(g=>g.id==='uno');
+    a.games=base.slice(0,100);
+    for(let i=a.games.length;i<100;i++)a.games.push({...sample,id:'perf-fixture-'+i,name:'Performance Fixture '+i});
+    const start=performance.now();await a.render();
+    return {count:a.games.length,renderMs:performance.now()-start};
+  }""")
+  assert catalog['count']==100,catalog
+  assert page.locator('#allGrid [data-id]').count()==100
+  page.locator('#archiveSearch').fill('Performance Fixture')
+  assert 0<page.locator('#allGrid [data-id]').count()<100
+  page.locator('#archiveReset').click()
+  assert page.locator('#allGrid [data-id]').count()==100
+  for mode in ['gallery','list']:
+   page.locator('[data-layout="'+mode+'"]').click()
+   assert page.locator('#allGrid [data-id]').count()==100
+   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+  assert page.evaluate('__ba.artResidency().resident')==0
+  print('LIGHTWEIGHT_CATALOG_100 '+json.dumps(catalog))
+  # Stress the key-only index with 2,000 slots across 100 synthetic games.
   stress=page.evaluate("""async()=>{
     const a=__ba,{releaseGameArt}=await import('/core/art-residency.js');
     const dataUrl=(await a.storage.get('portraits','art:uno:fixture:01')).dataUrl;
     const ids=Array.from({length:100},(_,i)=>'stress-'+i);
-    await Promise.all(ids.flatMap(id=>Array.from({length:10},(_,j)=>a.storage.put('portraits','art:'+id+':cards:'+String(j+1).padStart(2,'0'),{dataUrl}))));
+    await Promise.all(ids.flatMap(id=>Array.from({length:20},(_,j)=>a.storage.put('portraits','art:'+id+':cards:'+String(j+1).padStart(2,'0'),{dataUrl}))));
     const countBefore=__light.artReads.length;await a.loadPortraits();
-    const boot=a.artResidency();if(boot.resident!==0||boot.installed!==1002||__light.artReads.length!==countBefore)throw Error('cold index failure');
+    const boot=a.artResidency();if(boot.resident!==0||boot.installed!==2002||__light.artReads.length!==countBefore)throw Error('cold index failure');
     let peak=0;
-    for(let i=0;i<50;i++){
-      if(!await a.loadGameArt(ids[i]))throw Error('load cancelled');
+    for(let i=0;i<200;i++){
+      if(!await a.loadGameArt(ids[i%ids.length]))throw Error('load cancelled');
       const x=a.artResidency();peak=Math.max(peak,x.resident);
-      if(x.resident!==10)throw Error('scope leakage');
+      if(x.resident!==20)throw Error('scope leakage');
       releaseGameArt(a);if(a.artResidency().resident!==0)throw Error('release failed');
     }
-    return {installed:boot.installed,cycles:50,peak,resident:a.artResidency().resident};
+    return {installed:boot.installed,cycles:200,peak,resident:a.artResidency().resident};
   }""")
-  assert stress=={'installed':1002,'cycles':50,'peak':10,'resident':0},stress
+  assert stress=={'installed':2002,'cycles':200,'peak':20,'resident':0},stress
   assert not errors,errors
   print('LIGHTWEIGHT_PHASE2 '+json.dumps(report))
   print('LIGHTWEIGHT_STRESS '+json.dumps(stress))
