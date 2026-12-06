@@ -41,6 +41,41 @@ try:
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
             assert not errors,errors
             page.close()
+        # Exercise the real expansion mount on both ends of the shared transport.
+        page=browser.new_page(viewport={'width':1280,'height':800})
+        errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        page.goto(url)
+        result=page.evaluate("""async()=>{
+          const {default:sp}=await import('/games/splendor.js');
+          const {makeRng}=await import('/core/rng.js');
+          const {makeNetHost,makeNetGuest,memoryLinkPair}=await import('/core/netplay.js');
+          const {compatInfo}=await import('/core/compat.js');
+          const players=[{seat:0,human:true,name:'방장'},{seat:1,remote:true,name:'손님'}];
+          const [a,b]=memoryLinkPair({async:false});
+          const net=makeNetHost({guests:[{seat:1,link:a}],players,viewFor:sp.viewFor});
+          const guest=makeNetGuest({link:b});
+          const h=document.createElement('div'),g=document.createElement('div');
+          document.body.replaceChildren(h,g);
+          const ctx={players,net,rng:makeRng(5),compat:compatInfo({id:'splendor',version:'2.0.0',compatVersion:2}),delay:()=>5,finish:()=>{}};
+          const inst=sp.mount(h,ctx);
+          h.querySelector('[data-mode=all]').click();
+          h.querySelector('[data-mode=start]').click();
+          if(guest.view?.mask!==15)throw Error('host mode selection missing');
+          const gi=sp.mount(g,{...ctx,net:guest,players:[{seat:0,remote:true,name:'방장'},{seat:1,human:true,name:'손님'}]});
+          for(const c of [0,1,2])h.querySelector('[data-sx=gem][data-color="'+c+'"]').click();
+          h.querySelector('.sx-actions [data-sx=move]').click();
+          if(g.querySelector('.sx-status b').textContent!=='행동 선택')throw Error('guest not synchronized');
+          g.querySelector('[data-sx=deck][data-deck="0"]').click();
+          g.querySelector('.sx-overlay [data-sx=move]').click();
+          if(guest.view.players[1].res.length!==1||guest.view.players[1].res[0].id==null)throw Error('guest reservation missing');
+          h.querySelector('[data-sx=player][data-seat="1"]').click();
+          if(h.querySelectorAll('.sx-overlay .sx-hidden-card').length!==1)throw Error('host exposed private card');
+          if(h.querySelector('.sx-overlay .sx-detail-cards:last-of-type [data-id]'))throw Error('private DOM leak');
+          gi.destroy();inst.destroy();guest.close();net.close();
+          return true;
+        }""")
+        assert result and not errors,errors
+        page.close()
         browser.close()
 finally: server.shutdown()
 print('Splendor expansion actual host: 3 viewport configurations; art/no-art, full market, zoom, take and AI return passed')
