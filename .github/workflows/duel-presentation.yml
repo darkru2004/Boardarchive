@@ -1,7 +1,7 @@
 name: Duel presentation SDK
 on:
   push:
-    branches: [game/duel-presentation]
+    branches: [game/duel-presentation, game/seven-playable-ui]
   workflow_dispatch:
 permissions:
   contents: read
