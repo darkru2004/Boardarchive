@@ -69,7 +69,27 @@ function modelPolicy(o,t,relations={}){
  function best(v,allowFlip){let out={u:Infinity};for(const i of slots){const r=swap(i,v);if(r.u<out.u)out={...r,move:{type:'swap',i}};}if(allowFlip)for(const i of hidden){const r=flip(i,v);if(r.u<out.u)out={...r,move:{type:'flip',i}};}return out;}
  return {prob,b,base,swap,flip,best,feed,near,currentGap,skill,risk,ag,hasLast};
 }
-function botChoose(s,t,rng,relations={}){const seat=relations.seat??s.seat,o=observation(s,seat),moves=legalMoves(s);if(s.phase==='setup'){const first=o.boards[seat].findIndex(c=>c?.up);const same=first>=0&&o.boards[seat][first].v>0?moves.filter(m=>m.i%4===first%4):[];return {move:rng.pick(same.length?same:moves),reason:'setup'};}if(s.phase==='summary')return {move:moves[0],reason:'setup'};const p=modelPolicy(o,t,relations),noise=(10-p.skill)*.12;
+function simplePolicy(o,t,rng,moves,skill){
+ const b=o.boards[o.seat],risk=trait(t,'risk'),pat=trait(t,'patience'),unknown=4.5+(risk-5)*.18,cap=[0,0,3,5,8,12][skill]??12;
+ const candidates=rng.shuffle(moves).slice(0,cap);
+ function value(i,v){
+  const old=b[i].up?b[i].v:unknown;
+  let gain=old-v+(b[i].up?0:.4+(5-pat)*.08);
+  if(skill>=4&&colIds(i).every(k=>k===i||b[k]?.up&&b[k].v===v))gain+=v*3;
+  return gain;
+ }
+ if(o.phase==='source'){
+  if(moves.length===1)return {move:moves[0],reason:'forced'};
+  const v=top(o.discard),slots=rng.shuffle(b.flatMap((c,i)=>c?[i]:[])).slice(0,cap);
+  const gain=Math.max(...slots.map(i=>value(i,v)));
+  const take=gain>=1.5+(risk-5)*.23+(rng.next()-.5)*2;
+  return {move:moves.find(m=>m.type===(take?'discard':'deck')),reason:take?'take':'draw',search:{examined:slots.length,depth:0}};
+ }
+ let best=null;
+ for(const m of candidates){const gain=m.type==='flip'?.6+(5-pat)*.12:value(m.i,o.held);const v=gain+(rng.next()-.5)*(6-skill)*.8;if(!best||v>best.v)best={m,v};}
+ return {move:best.m,reason:best.m.type==='flip'?'reveal':b[best.m.i].up?'replace':'progress',search:{examined:candidates.length,depth:0}};
+}
+function botChoose(s,t,rng,relations={}){const seat=relations.seat??s.seat,o=observation(s,seat),moves=legalMoves(s);if(s.phase==='setup'){const first=o.boards[seat].findIndex(c=>c?.up);const same=first>=0&&o.boards[seat][first].v>0?moves.filter(m=>m.i%4===first%4):[];return {move:rng.pick(same.length?same:moves),reason:'setup'};}if(s.phase==='summary')return {move:moves[0],reason:'setup'};const skill=Math.max(1,Math.min(10,Math.round(trait(t,'skill'))));if(t?.random||skill===1)return {move:rng.pick(moves),reason:'random'};if(skill<=5)return simplePolicy(o,t,rng,moves,skill);const p=modelPolicy(o,t,relations),noise=(10-p.skill)*.12;
  if(s.phase==='source'){if(moves.length===1)return {move:moves[0],reason:moves[0].type==='discard'?'take':'draw'};const d=top(o.discard),take=p.best(d,false),drawProb=o.deckCount?p.prob:Array.from({length:15},(_,j)=>o.discard.slice(0,-1).filter(v=>v===j-2).length/(o.discard.length-1)),ev=sum(drawProb.map((q,j)=>q?q*p.best(j-2,true).u:0));const choose=take.u<=ev+(5-p.risk)*.10+(rng.next()-.5)*noise;return {move:{type:choose?'discard':'deck'},reason:choose?(take.combo?'combo_take':'take'):'draw'};}
  const ranks=moves.map(m=>{const r=m.type==='swap'?p.swap(m.i,o.held):p.flip(m.i,o.held);return {m,r,u:r.u+(rng.next()-.5)*noise};}).sort((a,b)=>a.u-b.u);const {m,r}=ranks[0];let reason=r.combo?'combo':r.closing&&!p.hasLast?'finish':m.type==='flip'?'reveal':p.b[m.i].up?'replace':'progress';if(!p.hasLast&&!r.closing&&p.base.h===1&&ranks.some(x=>x.r.closing&&x.r.penalty>3))reason='delay';if(r.combo&&o.held>=5)reason='high_combo';else if(p.hasLast&&reason!=='combo'&&reason!=='high_combo')reason='last_turn';return {move:m,reason};}
 function result(s){return {ranking:s.totals.map((score,seat)=>({seat,score,rank:1+s.totals.filter(x=>x<score).length})),summary:`${s.round}라운드 · 최저 ${Math.min(...s.totals)}점`};}
