@@ -281,7 +281,7 @@ function remoteMoveOK(s, seat, m) {
 }
 
 const game = {
-  meta: { id: 'splendor', name: '스플렌더', version: '1.1.0', players: { min: 2, max: 4 }, minutes: 25, campaign: null, autosave: { schema: 1 }, net: { guests: 1 } },
+  meta: { id: 'splendor', name: '스플렌더', version: '2.0.0', compatVersion: 2, players: { min: 2, max: 4 }, minutes: 25, campaign: null, autosave: { schema: 1 }, net: { guests: 1 } },
   viewFor,
   _t: { CARDS, NOBLES, bonusOf, pointsOf, tokTotal, shortOf, canAfford, actMoves, botParams, remoteMoveOK },
 
