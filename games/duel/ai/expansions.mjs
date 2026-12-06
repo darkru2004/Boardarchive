@@ -8,6 +8,8 @@ import {agoraDefinitions} from '../games/agora.mjs';
 import {middleCost} from '../games/middle.mjs';
 import {allyDefinitions} from '../games/allies.mjs';
 import {policyFor} from './character.mjs';
+import layouts from '../data/layouts.mjs';
+import {agoraLayouts} from '../core/draft.mjs';
 const index=xs=>Object.fromEntries(xs.map(x=>[x.id,x]));
 const C=index([...S.cards,...pantheonDefinitions.cards,...agoraDefinitions.cards]),W=index([...S.wonders,...pantheonDefinitions.wonders,...agoraDefinitions.wonders]),T=index([...S.progressTokens,...pantheonDefinitions.progress,...agoraDefinitions.progress]),MC=index(M.cards),ML=index(M.landmarks),MT=index(M.allianceTokens);
 const gods=index(R.pantheon.divinities),plots=index(R.agora.conspiracies);
@@ -23,7 +25,8 @@ function symbols(g,s){const p=g.players[s],es=defs(g,s).filter(Boolean).flatMap(
 const influence=(g,s)=>g.agora?.chambers.filter(c=>c.controller===s).length??0;
 function ctx(g,s){const seven=g.kind==='seven',p=g.players[s],o=g.players[1-s],sym=symbols(g,s),osym=symbols(g,1-s),left=g.draft.filter(x=>x.face!=='empty').length;return {g,s,p,o,seven,sym,osym,left,early:clamp(((3-g.stage)*20+left)/50,0,1),mil:seven?g.military*(s===0?1:-1):g.ring[s],enemyMil:seven?-g.military*(s===0?1:-1):g.ring[1-s],money:p.coins<3?1.5:p.coins<7?1:.55,senate:influence(g,s),enemySenate:influence(g,1-s)};}
 function symValue(c,sym){const n=new Set(c.sym).size;if(!c.sym.includes(sym))return n===5?10000:2.0+n*.85;return c.sym.filter(x=>x===sym).length===1?3.8:.25;}
-function unitValue(c,r,n=1,enemy=false){const b=c.g.board?.[r];if(!b)return 0;const s=c.s,o=1-s;if(enemy)return Math.min(n,b.units[o])*(b.units[o]<=n&&b.fortress!==o?4:1.4);return b.units[s]||b.fortress===s?1+n*.25:b.units[o]>=n?1.2*n:4+Math.min(n,2);}
+function unitValue(c,r,n=1,enemy=false){const b=c.g.board?.[r];if(!b)return 0;const s=c.s,o=1-s;if(enemy){const hit=Math.min(n,b.units[o]);return hit*(b.units[o]<=n&&b.fortress!==o?(c.g.presence[o]>=6?7:2.8):1.05);}if(b.units[s]||b.fortress===s)return .8+Math.min(n,2)*.35;if(b.units[o]>=n)return 1.0*n;return (c.g.presence[s]>=6?6.4:2.6)+Math.min(n,2)*.4;}
+function advanceValue(c,n){let steps=n;if(c.seven&&c.g.pantheon?.minerva!==null&&c.g.pantheon?.minerva!==undefined){const gap=(c.g.pantheon.minerva-c.g.military)*(c.s===0?1:-1);if(gap>0)steps=Math.min(steps,gap-1);}if(!c.seven)steps=Math.max(0,steps-(c.g.allies?.ringBlocks[c.s]??0));const limit=c.seven?9:14;if(c.mil+steps>=limit)return 10000;return steps*(1.65+Math.max(0,c.mil)*(c.seven?.23:.3));}
 function effect(c,e){const op=e.op,n=e.amount??1,early=c.early;switch(op){
 case 'produce':case 'produce_skills':case 'produce_choice':case 'produce_skill_choice':case 'trade_discount':case 'discount_resources':case 'receive_opponent_trade':case 'wild_skill':case 'pantheon_discount':case 'pantheon_engineering':return vec('economy',2.2+4*early);
 case 'coins':return vec('economy',n*c.money);
@@ -31,8 +34,8 @@ case 'coins_per_own':case 'coins_per_max_city':return vec('economy',2.8*c.money)
 case 'coins_on_chain':case 'discard_multiplier':return vec('economy',1.5+3*early);
 case 'opponent_loses_coin':case 'opponent_loses_coins':case 'enemy_coin_loss':return vec('utility',Math.min(c.o.coins,n)*.75);
 case 'science':case 'race_symbol':return vec('symbols',symValue(c,e.symbol??e.race));
-case 'choose_unused_progress':case 'choose_race_token':case 'top_alliance':return vec('symbols',4.1);
-case 'shields':case 'ring_advance':{const limit=c.seven?9:14;return vec('pressure',c.mil+n>=limit?10000:n*(1.5+Math.max(0,c.mil)*.22));}
+case 'choose_unused_progress':return vec('symbols',4.1);case 'choose_race_token':case 'top_alliance':return vec('symbols',3.5+new Set(c.sym).size*.42);
+case 'shields':case 'ring_advance':return vec('pressure',advanceValue(c,n));
 case 'bonus_shield':case 'pantheon_poliorcetics':return vec('pressure',2+early*4);
 case 'vp':return vec('position',n*.84);
 case 'vp_per_progress':return vec('position',c.p.progress.length*n+2);
@@ -46,16 +49,16 @@ case 'agora_place':case 'agora_move':return vec('politics',c.senate>=5?8:3);
 case 'pantheon_theater':return vec('utility',5.8);
 case 'place_units':case 'deploy':case 'deploy_split':case 'place_units_split':return vec('position',Math.max(0,...(e.regions??(e.region&&e.region!=='any'?[e.region]:M.regions)).map(r=>unitValue(c,r,n))));
 case 'place_fortress':return vec('position',unitValue(c,e.region,2)+1);
-case 'move':case 'move_units':return vec('position',n*2.0);
+case 'move':case 'move_units':return vec('position',Math.min(n,2)*1.4+(c.g.presence?.[c.s]>=5?1.1:0));
 case 'remove_enemy_unit':return vec('position',Math.max(0,...M.regions.map(r=>unitValue(c,r,n,true))));
 case 'remove_all_enemy_units_one_region':return vec('position',Math.max(0,...M.regions.map(r=>unitValue(c,r,15,true))));
 case 'destroy_enemy_fortress':return vec('position',M.regions.some(r=>c.g.board?.[r].fortress===1-c.s)?4:0);
 case 'delay_nazgul':return vec('pressure',n*(1+c.enemyMil*.22));
 case 'choose_ring_or_deploy':return add(vec('pressure',1.6),vec('position',2.0));
-case 'lock_enemy_alliance_stack':case 'discard_enemy_alliance':return vec('symbols',3+c.osym.length*.25);
-case 'lock_enemy_landmark':case 'free_landmark':return vec('position',4.5);
-case 'block_enemy_edge':case 'remove_enemy_unit_each_edge_endpoint':return vec('position',2.8);
-case 'force_random_enemy_ally_reveal_no_enter':case 'copy_enemy_active_ally_exit':return vec('utility',3.6);
+case 'lock_enemy_alliance_stack':return vec('symbols',(c.g.allies?.raceLocks[1-c.s].length??0)<5?2.7+new Set(c.osym).size*.42:0);case 'discard_enemy_alliance':return vec('symbols',c.o.tokens?.length?3.4+new Set(c.osym).size*.5:0);
+case 'lock_enemy_landmark':return vec('position',c.g.landmarkMarket.some(id=>!c.g.allies?.landmarkLocks[1-c.s].includes(id))?3.8:0);case 'free_landmark':return vec('position',c.g.landmarkMarket.some(id=>!c.g.allies?.landmarkLocks[c.s].includes(id))?5.2:0);
+case 'block_enemy_edge':return vec('position',c.g.allies?.edgeLocks[1-c.s].length<M.regionEdges.length?2.8:0);case 'remove_enemy_unit_each_edge_endpoint':return vec('position',Math.max(0,...M.regionEdges.map(([a,b])=>unitValue(c,a,1,true)+unitValue(c,b,1,true))));
+case 'force_random_enemy_ally_reveal_no_enter':return vec('utility',c.g.allies?.hands[1-c.s].some(x=>x.status==='hidden')?3.9:0);case 'copy_enemy_active_ally_exit':return vec('utility',c.g.allies?.hands[1-c.s].some(x=>x.status==='active')?5.2:0);
 case 'discard_enemy_grey':case 'steal_enemy_grey':case 'destroy_enemy_card':case 'steal_card':return vec('economy',c.o.cards.some(id=>(c.seven?C:MC)[id]?.color===(e.color??'grey'))?3.6+early:0);
 case 'discard_available_no_coins':case 'force_enemy_draft_card':return vec('utility',c.left>1?2.6*n:0);
 case 'on_color':case 'on_landmark':return scale(effect(c,e.effect),.7+early);
@@ -64,7 +67,7 @@ default:return neutral();}}
 function value(c,d){if(!d)return neutral();let v=add(...d.effects.map(e=>effect(c,e)));if(d.myth){const n=c.p.cards.filter(id=>C[id]?.myth).length;v=add(v,vec('position',[5,7,9][Math.min(n,2)]));}if(d.id==='corruption')v=add(v,vec('economy',3+4*c.early));if(d.id==='organized-crime')v=add(v,vec('politics',3+3*c.early));return v;}
 function quote(c,id,special){try{const q=c.seven?sevenCost(c.g,c.s,id,special):middleCost(c.g,c.s,id,special);return Number.isFinite(q.coins)?q.coins:0;}catch{return 0;}}
 function godValue(c,id){const d=gods[id];if(!d)return vec('utility',5.4);switch(id){case 'ishtar':return effect(c,{op:'science',symbol:'law'});case 'nisaba':return vec('symbols',Math.max(0,...c.osym.map(s=>symValue(c,s))));case 'astarte':return vec('position',6);case 'baal':return vec('economy',c.o.cards.some(x=>['brown','grey'].includes(C[x]?.color))?6:0);case 'enki':return vec('symbols',5);case 'zeus':return vec('utility',c.left>1?5:2);case 'anubis':return vec('utility',c.o.built.length?5:1);case 'isis':return vec('utility',c.g.discard.length&&c.p.wonders.length>c.p.built.length?7:0);case 'ra':return vec('utility',c.o.wonders.length>c.o.built.length?4.5:0);case 'minerva':return vec('pressure',c.enemyMil>=5?7:3);case 'neptune':return vec(c.g.agora?'politics':'utility',4.6);default:return effect(c,d);}}
-function plotValue(c,id){const d=plots[id];if(!d)return neutral();let v=vec('utility',3);if(d.op==='shields')return effect(c,d);if(d.op==='influence_sequence')return vec('politics',5+c.senate*.6);if(d.op==='steal_half_coins_ceil')return vec('economy',Math.ceil(c.o.coins/2)*c.money+1);if(d.op==='coins_by_influence_both')return vec('economy',3+c.senate);if(d.op==='choose_unused_progress'||d.op==='lock_progress'||d.op==='swap_same_color')return vec('symbols',4.5);return v;}
+function plotValue(c,id){const d=plots[id];if(!d)return neutral();const bonus=d.then?.length?vec('politics',1.6+c.senate*.45):neutral();let v=vec('utility',2.8);switch(d.op){case 'shields':v=effect(c,d);break;case 'influence_sequence':v=vec('politics',5+c.senate*.6);break;case 'steal_half_coins_ceil':v=vec('economy',Math.ceil(c.o.coins/2)*c.money);break;case 'coins_by_influence_both':v=vec('economy',c.g.agora.chambers.reduce((n,x)=>n+x.cubes[c.s],0)*.6+c.g.agora.chambers.reduce((n,x)=>n+x.cubes[1-c.s],0)*.35);break;case 'choose_unused_progress':v=vec('symbols',c.g.progressUnusedCount?4.8:0);break;case 'lock_progress':v=vec('symbols',c.o.progress.length||c.g.progressDisplay.length?4.5:1);break;case 'swap_same_color':v=vec('symbols',c.o.cards.some(x=>d.colors.includes(C[x]?.color))?4.6:1);break;case 'steal_unbuilt_wonder':v=vec('utility',c.o.wonders.length>c.o.built.length?5:0);break;case 'destroy_built_wonder':v=vec('utility',c.o.built.length?5.5:0);break;case 'discard_enemy_card':v=vec('utility',c.o.cards.some(x=>C[x]?.color===d.color)?4.3:0);break;case 'steal_card':v=vec('economy',c.o.cards.some(x=>d.colors.includes(C[x]?.color))?5.3:0);break;case 'free_last_row_non_senator':v=vec('utility',c.g.draft.some(x=>x.row===0&&x.face!=='empty')?5.2:0);break;case 'free_setup_omission':v=vec('utility',4.4+c.g.stage*.45);break;case 'discard_available':v=vec('utility',c.left>1?4.4:c.left?2:0);break;}return add(v,bonus);}
 function influenceChoice(c,id){const cs=c.g.agora.chambers;const [a,b]=id.slice(1).split('>').map(Number);const n=cs.map(x=>[...x.cubes]);if(id[0]==='p')n[a][c.s]++;else if(id[0]==='r')n[a][1-c.s]--;else if(id[0]==='m'){n[a][c.s]--;n[b][c.s]++;}else return vec('politics',3.2);const ctl=(v)=>v[0]===v[1]?null:v[0]>v[1]?0:1;const before=cs.map(x=>x.controller),after=n.map(ctl);if(after.every(x=>x===c.s))return vec('politics',10000);let v=0;for(let i=0;i<6;i++){const q=R.agora.senate.chamberVP[i],old=before[i],now=after[i];v+=((now===c.s?1:now===1-c.s?-1:0)-(old===c.s?1:old===1-c.s?-1:0))*(2+q*.5);v+=.18*(n[i][c.s]-cs[i].cubes[c.s]);}return vec('politics',v);}
 function pending(c,v,id){const k=v.pending.kind;if(id==='skip')return neutral();if(k==='agora_influence')return influenceChoice(c,id);
  if(k==='pantheon_place'){const [god,i]=id.split('@');return scale(godValue(c,god),1+(c.s===0?5-Number(i):Number(i))*.06);}
@@ -90,6 +93,17 @@ function pending(c,v,id){const k=v.pending.kind;if(id==='skip')return neutral();
  if(k==='optional')return id==='use'?effect(c,v.pending.effect??{op:'coins',amount:1}):neutral();
  if(k==='next_first')return vec('utility',Number(id)===c.s?2:0);
  if(k==='replay')return vec('utility',id==='use'?4:0);
+ if(k==='race_stack'||k==='ally_race'){const known=c.g.knownTokens?.[id]??[];const candidates=known.length?known.slice(0,1):Object.keys(MT).filter(x=>MT[x].race===id&&!c.g.players.some(p=>p.tokens.includes(x)));return candidates.length?scale(add(...candidates.map(x=>value(c,MT[x]))),1/candidates.length):neutral();}
+ if(k==='ally_lock_race')return vec('symbols',2+(c.g.allianceCounts?.[id]??0)*.5+c.osym.filter(x=>x===id).length*.7);
+ if(k==='ally_discard_alliance')return value(ctx(c.g,1-c.s),MT[id]);
+ if(k==='ally_lock_landmark')return value(ctx(c.g,1-c.s),ML[id]);
+ if(k==='ally_block_edge'){const [a,b]=id.split('>');return vec('position',1.1+(c.g.board[a].units[1-c.s]+c.g.board[b].units[1-c.s])*.6+unitValue(c,a,1,true)*.3+unitValue(c,b,1,true)*.3);}
+ if(k==='ally_random_chapter')return vec('utility',2+Number(id)*.6);
+ if(k==='remove_fortress')return vec('position',c.g.board[id].units[1-c.s]===0?4.8:2.3);
+ if(k==='maneuver')return id==='move_unit'?effect(c,{op:'move_units',amount:1}):id==='remove_enemy_unit'?effect(c,{op:'remove_enemy_unit',amount:1}):vec('utility',Math.min(1,c.o.coins)*.75);
+ if(k==='pantheon_neptune_remove'||k==='pantheon_neptune_apply'){const [s,t]=id.split('@').map(Number);return vec(c.g.agora?'politics':'utility',(k.endsWith('apply')?1:-1)*(s===c.s?1:-1)*(t===6?4:2)+4);}
+ if(k==='agora_relocate'){const [from,i,to]=id.split('@').map(Number),a=c.g.agora.chambers[from],b=c.g.agora.chambers[to];return vec('politics',(b.controller===c.s?3:b.controller===null?1:-2)-(a.controller===c.s?2:0));}
+ if(k==='agora_conspire_return')return vec('utility',id==='bottom'?1.1:1);
  return vec('utility',1);}
 function actionValue(c,v,a){if(v.pending)return pending(c,v,a.option);const g=c.g,draft=g.draft.find(x=>x.slotId===a.slot),d=(c.seven?C:MC)[draft?.definitionId];switch(a.kind){
 case 'select_wonder':return value(c,W[a.id]);
@@ -97,10 +111,10 @@ case 'discard':return add(vec('economy',(c.seven?2+c.p.cards.filter(id=>C[id]?.c
 case 'build':return add(value(c,d),vec('economy',-quote(c,d.id,false)*c.money*.8));
 case 'wonder':case 'landmark':return add(value(c,(c.seven?W:ML)[a.id]),vec('economy',-quote(c,a.id,true)*c.money*.8));
 case 'activate':{const slot=Number(a.slot),id=g.pantheon.board[slot]?.id;const cost=Math.max(0,R.pantheon.slotCost[c.s][slot]*(id==='gate'?2:1)-(c.p.built.some(w=>w.id==='sanctuary')?2:0)-sum(a.offerings??[]));return add(godValue(c,id),vec('economy',-cost*c.money*.65),vec('utility',-(a.offerings?.length??0)*.25));}
-case 'prepare_conspiracy':return add(scale(plotValue(c,a.id),.7),vec('utility',-1.1));
-case 'trigger_conspiracy':return add(plotValue(c,a.id),vec('utility',2));
-case 'ally_enter':case 'ally_exit':{const side=a.kind==='ally_enter'?'enter':'exit',es=allyDefinitions[a.id][side],v=add(...es.map(e=>effect(c,e))),cost=side==='enter'?1:2;return add(scale(v,.85),vec('utility',-(g.stage===3?.3:1.5)*cost+(g.allies.phase==='after'?1.8:0)));}
-case 'end_turn':return vec('utility',.5);
+case 'prepare_conspiracy':{const v=plotValue(c,a.id);return add(scale(v,.72),vec('utility',g.stage<3?2.0:.8));}
+case 'trigger_conspiracy':return add(plotValue(c,a.id),vec('utility',1.1));
+case 'ally_enter':case 'ally_exit':{const side=a.kind==='ally_enter'?'enter':'exit',es=allyDefinitions[a.id][side],v=add(...es.map(e=>effect(c,e))),cost=side==='enter'?1:2,power=g.allies.power[c.s],exitPlan=side==='enter'&&g.stage<3?Math.min(2,score(add(...allyDefinitions[a.id].exit.map(e=>effect(c,e))),weights.balanced)*.16):0;return add(scale(v,.9),vec('utility',-(g.stage===3?.2:side==='enter'?1.6:.65)*cost+(g.allies.phase==='after'?1.05:0)+exitPlan+(side==='exit'&&power>=3?.8:0)));}
+case 'end_turn':return vec('utility',.7);
 default:return neutral();}}
 function rng(m){m.rng=(Math.imul(m.rng,1664525)+1013904223)>>>0;return m.rng/4294967296;}
 export function chooseExpansionHuman(view,memory,traits){const m=copy(memory),c=ctx(view.game,view.actor),profile=m.profile,w={...(weights[profile]??weights.balanced)},policy=policyFor(traits),skill=policy?.skill??5;if(view.revision===m.lastRevision&&m.last&&view.legalActions.some(a=>JSON.stringify(a)===JSON.stringify(m.last.action)))return {action:copy(m.last.action),memory:m,intent:copy(m.last.intent)};if(view.revision<m.lastRevision)throw Error('STALE_HUMAN_MEMORY');
