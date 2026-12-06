@@ -57,6 +57,27 @@ try:
   assert page.evaluate('window.__light.artReads')==['art:uno:fixture:01']
   page.evaluate('__ba.goHome()');page.wait_for_selector('#allGrid')
   assert page.evaluate('__ba.artResidency().resident')==0
+  # Repeated real mount/exit, including skin import decode ownership.
+  for _ in range(5):
+   page.locator('#allGrid [data-id="uno"]').click()
+   page.wait_for_selector('#setup .seat')
+   page.locator('#btnStart').click()
+   page.wait_for_selector('.g-uno')
+   page.evaluate('__ba.goHome()')
+   page.wait_for_selector('#allGrid')
+   assert page.evaluate("!__ba.activeGameCleanup && __ba.artResidency().resident===0")
+   assert page.locator('.gmenu,.fx-canvas').count()==0
+  skin=page.evaluate("""async()=>{
+    const {fileToSkin}=await import('/src/skin.js');
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=16;
+    canvas.getContext('2d').fillRect(0,0,16,16);
+    const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+    const close=ImageBitmap.prototype.close;let count=0;
+    ImageBitmap.prototype.close=function(){count++;return close.call(this)};
+    try{const result=await fileToSkin(blob);return {count,png:result.startsWith('data:image/png')}}
+    finally{ImageBitmap.prototype.close=close}
+  }""")
+  assert skin=={'count':1,'png':True},skin
   # Settings and backups must still expose cold installed slots.
   result=page.evaluate("""async()=>{const a=__ba,{exportBackup}=await import('/core/backup.js');const b=await exportBackup(a.storage);return {uno:typeof b.data.portraits['art:uno:fixture:01'].dataUrl==='string',other:typeof b.data.portraits['art:splendor:fixture:01'].dataUrl==='string'}}""")
   assert result=={'uno':True,'other':True},result
