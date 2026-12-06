@@ -114,7 +114,7 @@ test('registry assignment separates recommended from tested and held games',()=>
 
 import {masterRoleMap} from '../src/theme-master-roles.js';
 test('V4 role bridges are opt-in allowlists, not blanket button painting',()=>{
- for(const id of ['labyrinth','las-vegas','suzume-jong','yahtzee','draftosaurus','cascadia','cant-stop','7-wonders-duel','duel-middle-earth']){
+ for(const id of ['labyrinth','las-vegas','suzume-jong','yahtzee','draftosaurus','cascadia','cant-stop','7-wonders-duel','duel-middle-earth','machi-koro-2','railroad-ink','palm-island','food-chain-island','for-northwood','tiny-towns']){
   const m=masterRoleMap(id);assert.ok(m.selector,id);assert.equal(m.role({matches:()=>false}),null);assert.ok(!m.selector.split(',').some(s=>s.trim()==='button')); 
  }
  assert.equal(masterRoleMap('project-l').selector,'');assert.equal(masterRoleMap('unknown').role({matches:()=>true}),null);
@@ -159,4 +159,11 @@ test('explicit pin release preserves disabled master, other pins and legacy sett
  const app={storage:{get:async(_,k)=>{assert.equal(k,'themeMasterV4Prefs');return p},put:async(_,k,v)=>{assert.equal(k,'themeMasterV4Prefs');p=v}}};
  await saveMasterChoice(app,{clearDomain:'font'});
  assert.equal(p.enabled,false);assert.deepEqual(p.components.all,{number:'classic'});
+});
+
+test('new game role maps target controls, not card or board selectors',()=>{
+ for(const [id,selector,role] of [['palm-island','.pi-footer > button.on','button-primary'],['palm-island','.pi-dock > button','button-secondary'],['food-chain-island','.fci-sea > button[data-action="end"]','button-primary'],['railroad-ink','.ri-actions > button','button-secondary'],['for-northwood','.nw-controls > button[data-options]','button-primary'],['tiny-towns','.tt-top > button','button-secondary']]){
+  assert.equal(masterRoleMap(id).role({matches:s=>s.split(',').includes(selector)}),role,id);
+ }
+ assert.ok(!masterRoleMap('palm-island').selector.includes('.pi-list'));
 });
