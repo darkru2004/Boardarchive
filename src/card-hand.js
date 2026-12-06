@@ -17,7 +17,7 @@ export function createCardHand(container,{renderer,layout={},order='display',sel
  }
  function applyLayout(result,viewport){
   if(viewport.height!=null)scroll.style.maxHeight=viewport.height+'px';else scroll.style.removeProperty('max-height');
-  content.style.width=result.width+'px';content.style.height=result.height+'px';content.dataset.mode=result.mode;
+  content.style.width=result.width+'px';content.style.height=result.height+'px';content.dataset.mode=result.mode;content.style.setProperty('--ba-card-select-lift',Math.min(8,opts.lift)+'px');
   for(const b of result.items){const e=entries.get(b.id);Object.assign(e.node.style,{left:b.x+'px',top:b.y+'px',width:b.bw+'px',height:b.bh+'px',zIndex:String(b.z)});Object.assign(e.handle.element.style,{width:b.w+'px',height:b.h+'px',transform:'translate(-50%,-50%) rotate('+b.angle+'deg)'});}
   lastWidth=viewport.width;lastHeight=viewport.height;lastLayout=result;return result;
  }
