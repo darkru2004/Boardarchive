@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 // 젝스님트(6 nimmt!) — 기본 규칙 2~10인 + 멀티플레이 대전(사람 2명 + 봇).
 // 규칙·봇은 엔진 함수(아래), 화면은 mount. 모든 규칙 난수는 전달받은 rng. 원작 그림·문구는 저장소에 없음(그림 칸 cards 1~104 · back · bg).
 // 멀티플레이(손님 1명): 공용 core/netplay.js 위에서 — 방장이 규칙을 돌리고 viewFor()로 자리별 화면 정보만 보내며, 손님은 수만 보낸다(AI-GAME-RULES 12장).
@@ -270,6 +271,18 @@ function mount(container, ctx) {
   }
 
   // ----- 사람 입력 -----
+const dragStyle=document.createElement('style');dragStyle.textContent=".g-six-nimmt .sn-hand button:not(:disabled){touch-action:pan-x;cursor:grab} .ba-stage-drop{outline:3px solid #f2d788!important;outline-offset:-3px}";root.append(dragStyle);
+const dragAllowed=()=>!dead&&!finished&&localView()?.phase==='choose'&&localView()?.myChoice==null&&!(guest&&(net.lost||guestPend!=null));
+const dragLegal=t=>dragAllowed()&&(localView().hand.includes(t.card));
+const dragMaster=BoardDrag.mount(root,{
+ selector:".sn-hand button[data-card]",enabled:dragAllowed,revision:()=>[localView()?.round,localView()?.trick,localView()?.phase,localView()?.myChoice].join(':'),anchor:'center',touchLift:24,
+ source:n=>{const t={card:+n.dataset.card};return dragLegal(t)?t:null},
+ ghost:(t,n)=>BoardDrag.visualClone(n),
+ target:p=>BoardDrag.hitDOM(root,p,".sn-reveal")?{zone:'submit'}:null,
+ targets:()=>[{zone:'submit'}],key:a=>a.zone,validate:(t,a)=>a.zone==='submit'&&dragLegal(t),
+ preview:(t,a,v)=>root.querySelector(".sn-reveal")?.classList.toggle('ba-stage-drop',!!a&&v.ok),
+ commit:(t,a)=>{if(a.zone!=='submit'||!dragLegal(t))return false;selected=t.card;draw(localView());return true;}
+});
   function submit(card) {
     if (dead || finished || card == null) return;
     selected = null;
@@ -443,7 +456,7 @@ function mount(container, ctx) {
   }
   return {
     destroy() {
-      dead = true; timers.forEach(clearTimeout); material();
+      dragMaster.destroy();      dead = true; timers.forEach(clearTimeout); material();
       offs.forEach(f => { try { f(); } catch {} });
       root.querySelectorAll('.fx-layer').forEach(x => x.remove()); container.replaceChildren();
     }
