@@ -50,7 +50,8 @@
     "cant-stop",
     "machi-koro-2",
     "railroad-ink",
-    "palm-island"
+    "palm-island",
+    "for-northwood"
   ],
   "characters": [
     "rapi",
@@ -1227,6 +1228,13 @@
     "palm-island": {
       "cover": 1,
       "building": 32
+    },
+    "for-northwood": {
+      "character": 24,
+      "dialogue-frame": 4,
+      "suit": 4,
+      "fief": 8,
+      "back": 1
     }
   },
   "text": {
@@ -1336,6 +1344,7 @@
     "cant-stop": 1,
     "machi-koro-2": 1,
     "railroad-ink": 1,
-    "palm-island": 1
+    "palm-island": 1,
+    "for-northwood": 1
   }
 }
