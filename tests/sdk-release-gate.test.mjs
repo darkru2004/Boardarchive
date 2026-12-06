@@ -79,7 +79,7 @@ test('fast release defers scoped ordinary browser QA until exact deployment and 
   assert.ok(f.includes("if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'"));
  }
  assert.ok(w.includes('name: exact-precache-repair'));
- assert.ok(w.includes('REPAIR_MANIFEST_END\n            exit 1'));
+ assert.ok(/REPAIR_MANIFEST_END'\s*\n\s*exit 1/.test(w));
  for(const file of ['cascadia-intake.yml','carcassonne-retirement.yml']){
   const f=readFileSync(new URL('../.github/workflows/'+file,import.meta.url),'utf8');
   assert.ok(!f.split('\n').find(s=>s.trim().startsWith('paths:')).includes('precache.json'));
