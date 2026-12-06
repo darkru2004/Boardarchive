@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 30
     outputs:
       high_risk: ${{ steps.risk.outputs.high_risk }}
+      ui_qa: ${{ steps.scope.outputs.ui_qa }}
+      card_qa: ${{ steps.scope.outputs.card_qa }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,11 +32,34 @@ jobs:
             BASE=$(git rev-parse HEAD^)
           fi
           echo "sha=$BASE" >> "$GITHUB_OUTPUT"
-      - name: Validate syntax and exact offline manifest
+      - name: Exact offline manifest (repair artifact on mismatch)
+        id: manifest
+        run: |
+          if ! node tools/build.mjs --check; then
+            node tools/build.mjs
+            echo 'REPAIR_MANIFEST_BEGIN'
+            cat precache.json
+            echo 'REPAIR_MANIFEST_END'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: failure() && steps.manifest.outcome == 'failure'
+        with:
+          name: exact-precache-repair
+          path: precache.json
+          retention-days: 3
+      - name: Validate syntax and static performance budget
         run: |
           git ls-files -z -- '*.js' '*.mjs' | xargs -0 -r -n1 node --experimental-default-type=module --check
-          node tools/build.mjs --check
           node --test tests/performance-budget.test.mjs
+      - name: Select post-deploy focused quality scopes
+        id: scope
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: |
+          paths=$(git diff --name-only --no-renames "$BASE" HEAD)
+          if printf '%s\n' "$paths" | grep -Eq '^(games/(project-l|the-game)\.js|tests/ui-p0\.browser\.py|\.github/workflows/ui-p0\.yml)$'; then echo 'ui_qa=true' >> "$GITHUB_OUTPUT"; else echo 'ui_qa=false' >> "$GITHUB_OUTPUT"; fi
+          if printf '%s\n' "$paths" | grep -Eq '^((src|core)/card-[^/]+\.(js|css)|tests/card-[^/]+|\.github/workflows/card-v2-intake\.yml)$'; then echo 'card_qa=true' >> "$GITHUB_OUTPUT"; else echo 'card_qa=false' >> "$GITHUB_OUTPUT"; fi
       - name: Registry, permanent IDs, compatibility and new game intake
         env:
           BASE: ${{ steps.base.outputs.sha }}
@@ -183,3 +208,15 @@ jobs:
     needs: [gate, deploy, observe_pages]
     if: always() && needs.gate.result == 'success' && github.event_name != 'pull_request' && ((github.ref == 'refs/heads/main' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')) || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
     uses: ./.github/workflows/sdk-regression.yml
+
+  post_ui:
+    name: Post-deploy UI focused quality
+    needs: [intake, gate, deploy, observe_pages]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.gate.result == 'success' && needs.intake.outputs.ui_qa == 'true' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')
+    uses: ./.github/workflows/ui-p0.yml
+
+  post_card:
+    name: Post-deploy card focused quality
+    needs: [intake, gate, deploy, observe_pages]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.gate.result == 'success' && needs.intake.outputs.card_qa == 'true' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')
+    uses: ./.github/workflows/card-v2-intake.yml

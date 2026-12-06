@@ -2,7 +2,7 @@ name: Carcassonne retirement
 on:
   push:
     branches: ['cleanup/drop-carcassonne','main']
-    paths: ['games/index.json','games/carcassonne.js','core/theme-spec.js','tests/archived-games.test.mjs','.github/workflows/carcassonne-retirement.yml','precache.json']
+    paths: ['games/index.json','games/carcassonne.js','core/theme-spec.js','tests/archived-games.test.mjs','.github/workflows/carcassonne-retirement.yml']
   workflow_dispatch:
 permissions:
   contents: read
