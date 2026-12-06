@@ -3,7 +3,7 @@ on:
   workflow_call:
   workflow_dispatch:
   push:
-    branches: ['feature/card-v2-motion', 'feature/card-v2-hand-piles', 'feature/card-v2-batch']
+    branches: ['feature/card-v2-motion', 'feature/card-v2-hand-piles', 'feature/card-v2-batch', 'fix/ek-flight-layout']
   pull_request:
     paths:
       - 'src/card-*.js'
@@ -64,7 +64,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: [card-v2-pilot, ohanami-v2, card-v2-native]
+        script: [card-v2-pilot, ohanami-v2, card-v2-native, card-ek-flight]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
