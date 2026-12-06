@@ -12,11 +12,11 @@ try:
   page.route('https://fonts.googleapis.com/**',lambda r:r.fulfill(status=200,body=''))
   page.route('https://fonts.gstatic.com/**',lambda r:r.fulfill(status=200,body=''))
   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-  page.add_init_script("""() => {
+  page.add_init_script("""(() => {
     window.__light={portraitReads:0,requests:0};
     const orig=IDBObjectStore.prototype.getAll;
     IDBObjectStore.prototype.getAll=function(...args){if(this.name==='portraits')window.__light.portraitReads++;return orig.apply(this,args)};
-  }""")
+  })()""")
   page.goto(f'http://127.0.0.1:{PORT}/?fast=1')
   page.wait_for_selector('#allGrid .gcard')
   assert page.evaluate('window.__light.portraitReads')==1
