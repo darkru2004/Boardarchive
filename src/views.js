@@ -216,21 +216,26 @@ function gameCard(app, g, i, st, compact = false, resume = false, onOpen = null)
     : h('span', { class: 'big' }, plainName(g.name).slice(0, 1));
   const fallbackKey=artCoverKey(g),stored=app.portraits.get(fallbackKey);
   const titleCover=app.portraits.get(coverKey(g.id));
-  const cover=titleCover||(isSafePortrait(stored)?stored:null);
+  const cover=(isSafePortrait(titleCover)?titleCover:null)||(isSafePortrait(stored)?stored:null);
+  const fallbackStyle=th && th.table ? `background:radial-gradient(80% 70% at 40% 35%,${th.table},${th.table2 || th.table})` : '';
   const card = h('button', { class: 'pol gcard' + (compact ? ' compact' : '') + (cover ? ' hasimg' : ''), 'data-id': g.id, 'aria-label': `${g.name} 플레이`, disabled: !can,
     onclick: () => can && (onOpen ? onOpen() : app.startSetup(g, g.players.min)) },
     h('div', { class: 'no' }, String(i + 1).padStart(2, '0')),
     h('div', { class: 'st' }, status, g.test ? h('span', { class: 'tag test' }, '시험') : null, g.mode === 'coop' ? h('span', { class: 'tag coop' }, '협력') : null, netGame(g) ? h('span',{class:'tag wifi'},'연결') : null, resume ? h('span', { class: 'tag resume' }, '이어하기') : null),
     h('div', { class: 'pic', style: cover ? 'background:#111' : th && th.table ? `background:radial-gradient(80% 70% at 40% 35%,${th.table},${th.table2 || th.table})` : '' }, cover ? h('img',{class:'archive-cover-image',src:cover,loading:'lazy',decoding:'async',alt:'',draggable:'false'}) : pic),
     h('div', { class: 'ttl' }, plainName(g.name)),
-    h('div', { class: 'meta' }, can ? (g.players.min === g.players.max ? `${g.players.min}인` : `${g.players.min}~${g.players.max}인`) : '캐릭터 부족',bggLabel(g)));
+    h('div', { class: 'meta' }, can ? (g.players.min === g.players.max ? `${g.players.min}인` : `${g.players.min}~${g.players.max}인`) : '캐릭터 부족',Number.isFinite(g.minutes)&&g.minutes>0?h('span',{class:'archive-duration'},` · ${g.minutes}분`):null,bggLabel(g)));
+  const target=card.querySelector('.pic');
+  const resetCover=()=>{card.classList.remove('hasimg');target.style.cssText=fallbackStyle;target.replaceChildren(pic);};
+  const initialImage=target.querySelector('img');
+  if(initialImage)initialImage.addEventListener('error',resetCover,{once:true});
   // Only registered cover slots; read the cold value without making other game art resident.
   if(!cover&&fallbackKey&&stored){
     readSlotCover(app,fallbackKey).then(url=>{
       if(!isSafePortrait(url)||app.portraits.get(coverKey(g.id))||!app.portraits.get(fallbackKey))return;
       const target=card.querySelector('.pic');if(!target)return;
       const img=h('img',{class:'archive-cover-image',src:url,loading:'lazy',decoding:'async',alt:'',draggable:'false'});
-      img.addEventListener('error',()=>{card.classList.remove('hasimg');target.style.background='';target.replaceChildren(pic);},{once:true});
+      img.addEventListener('error',resetCover,{once:true});
       target.style.background='#111';target.replaceChildren(img);card.classList.add('hasimg');
     }).catch(()=>{});
   }
@@ -262,14 +267,14 @@ export function setupPanel(app, entry, count, holder) {
       splendorOptions(),
       h('div', { class: 'cnt' }, ...Array.from({ length: maxN - entry.players.min + 1 }, (_, i) => entry.players.min + i).map(n =>
         h('button', { class: 'btn small' + (n === count ? ' on' : ''), 'data-n': n, onclick: () => { count = n; seats = draw(); render(); } }, `${n}인`))),
-      entry.mode === 'coop' ? h('div', { class: 'muted', style: 'margin:6px 0' }, '협력 게임: 캐릭터들이 한 팀이에요. 난이도는 게임 안에서 고릅니다.') : h('div', { class: 'cnt diff' }, h('small', { style: 'margin-right:6px' }, '난이도'), ...DIFFICULTIES.map(d =>
+      entry.mode === 'coop' ? h('div', { class: 'muted', style: 'margin:6px 0' }, '협력 게임: 캐릭터들이 한 팀이에요. 난이도는 게임 안에서 고릅니다.') : count===1 ? null : h('div', { class: 'cnt diff' }, h('small', { style: 'margin-right:6px' }, '난이도'), ...DIFFICULTIES.map(d =>
         h('button', { class: 'btn small' + (d === diff ? ' on' : ''), 'data-d': d, onclick: () => { diff = d; try { localStorage.setItem('ba_diff', d); } catch {} seats = draw(); render(); } }, DIFF_LABEL[d]))),
       h('div', { class: 'seats', style: 'background:#00000030;padding:12px 6px 8px' }, ...seats.map(s => h('div', { class: 'th seat' + (s.human ? ' me' : '') },
         avatar(app, s.characterId, 58), s.human ? '나' : app.lookup(s.characterId).name.split(' ').pop(), h('small', {}, `${s.seat + 1}번 자리`)))),
-      h('div', { class: 'muted', style: 'margin-bottom:10px' }, entry.mode === 'coop' || diff === 'random' ? '함께할 캐릭터와 자리 순서는 판마다 무작위로 정해져요. 1번 자리부터 시작합니다.' : `${DIFF_LABEL[diff]}: 이 게임에서 실력이 ${diff === 'easy' ? '낮은' : diff === 'hard' ? '높은' : '중간인'} 캐릭터들이 앉아요. (봇 수준은 그대로)`),
+      h('div', { class: 'muted', style: 'margin-bottom:10px' }, count===1?'혼자 플레이합니다.':entry.mode === 'coop' || diff === 'random' ? '함께할 캐릭터와 자리 순서는 판마다 무작위로 정해져요. 1번 자리부터 시작합니다.' : `${DIFF_LABEL[diff]}: 이 게임에서 실력이 ${diff === 'easy' ? '낮은' : diff === 'hard' ? '높은' : '중간인'} 캐릭터들이 앉아요. (봇 수준은 그대로)`),
       h('div', { class: 'row' },
         h('button', { class: 'btn small', id: 'btnRec', onclick: () => { location.hash = '#/records/' + entry.id; } }, '기록', h('small', {}, 'RECORD')),
-        h('button', { class: 'btn', onclick: () => { seats = draw(); render(); } }, '다시 뽑기', h('small', {}, 'SHUFFLE')),
+        count>1?h('button', { class: 'btn', onclick: () => { seats = draw(); render(); } }, '다시 뽑기', h('small', {}, 'SHUFFLE')):null,
         h('button', { class: 'btn go grow', id: 'btnStart', onclick: () => launchGame(app, launchEntry(), seats, entry.mode === 'coop' ? null : diff).catch(e => toast('실행 오류: ' + e.message)) }, '시작', h('small', {}, 'START'))),
       netGame(entry) && count >= 2 ? h('div',{class:'row archive-multi-setup'},h('button',{class:'btn grow',id:'btnHostNet',onclick:()=>openMultiplayerHost(app,launchEntry(),count,diff)},'멀티플레이 방 만들기',h('small',{},'온라인 · 로컬 / 인간 + AI'))) : null,
       // 리본을 뗀 뒤(2026-12-01) 손님도 아카이브 → 구형 패키지에 '방 참가'(손님 역할)를 같이 둔다. 패키지는 역할마다 따로 저장돼 처음 한 번 가져와야 함
