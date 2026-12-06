@@ -1139,7 +1139,9 @@
   "suzume-jong": {
    "face": 20,
    "back": 1,
-   "bg": 1
+   "bg": 1,
+   "cutin": 4,
+   "cutfx": 5
   },
   "yahtzee": {
    "bg": 1,
