@@ -52,6 +52,17 @@ const rectOf = x => {
     get cx() { return this.x + this.w / 2; }, get cy() { return this.y + this.h / 2; } };
 };
 const isEl = x => !!(x && x.nodeType === 1);
+// One viewport-space overlay, never a normal-flow child of a game.
+const fxPortalParent = () => document.fullscreenElement || document.body;
+const validFlightRect = r => !!r && [r.x,r.y,r.w,r.h].every(Number.isFinite) && r.w>0 && r.h>0;
+const GHOST_PROPS='display position inset top right bottom left width height min-width min-height max-width max-height aspect-ratio box-sizing padding margin border border-radius box-shadow background background-image background-size background-position background-repeat color font font-family font-size font-weight line-height text-align white-space text-shadow letter-spacing opacity visibility overflow object-fit object-position transform transform-origin filter z-index align-items justify-content place-items place-content flex flex-direction flex-wrap gap grid-template-columns grid-template-rows fill stroke stroke-width'.split(' ');
+function freezeGhostVisual(source,ghost){
+  if(!source?.isConnected||!ghost)return;
+  const a=[source,...source.querySelectorAll('*')],b=[ghost,...ghost.querySelectorAll('*')],win=source.ownerDocument.defaultView;
+  for(let i=0;i<Math.min(a.length,b.length,96);i++){const n=b[i];if(!n.style)continue;const c=win.getComputedStyle(a[i]);for(const k of GHOST_PROPS){const v=c.getPropertyValue(k);if(v)n.style.setProperty(k,v);}for(let j=0;j<c.length;j++){const k=c[j];if(k.startsWith('--')&&/^--(?:fd|fk|ba-|c$|ink|gold|card)/.test(k)){const v=c.getPropertyValue(k);if(v)n.style.setProperty(k,v);}}}
+}
+function isolateGhost(g){for(const n of [g,...g.querySelectorAll('*')]){for(const k of ['id','name','tabindex','aria-grabbed','autofocus'])n.removeAttribute(k);if(n.style)n.style.setProperty('pointer-events','none','important');}g.setAttribute('aria-hidden','true');g.inert=true;for(const [k,v] of Object.entries({position:'fixed',left:'0',top:'0',right:'auto',bottom:'auto',margin:'0','min-width':'0','min-height':'0','max-width':'none','max-height':'none',transform:'none',visibility:'visible',opacity:'1','box-sizing':'border-box','transform-origin':'50% 50%'}))g.style.setProperty(k,v,['transform','opacity','visibility'].includes(k)?'':'important');}
+
 
 // ---------- 곡선 ----------
 const EASE = {
@@ -405,7 +416,8 @@ export function makeFx({ fast = false, game = null } = {}) {
   let disposed=false;
   const off = () => disposed || fast || !fxPrefs.motion || reduced();
   const waits=new Set(),timers=new Set(),cleanups=new Set(),ownedSystems=new Set(),layers=new Set(),locks=new Set(),materials=new Map(),cuts=new Set();
-  const scopes=new WeakMap(),soundOwner={},seenEvents=new Map();
+  const scopes=new WeakMap(),soundOwner={},seenEvents=new Map(),flightJobs=new Set();
+  const flightLimit=()=>LV()<=1?8:LV()===2?12:16;
   const wait=ms=>disposed?Promise.resolve():new Promise(resolve=>{let id;const done=()=>{clearTimeout(id);waits.delete(done);resolve()};waits.add(done);id=setTimeout(done,Math.max(0,ms))});
   const later=(fn,ms)=>{if(disposed)return;const id=setTimeout(()=>{timers.delete(id);if(!disposed)fn()},ms);timers.add(id)};
   const safe=fn=>{try{fn()}catch{}};
@@ -426,13 +438,18 @@ export function makeFx({ fast = false, game = null } = {}) {
   const springFrames = (fn, n = 24) => Array.from({ length: n + 1 }, (_, i) => ({ ...fn(i / n), offset: i / n }));
 
   function build(scopeEl) {
-    let layer = null, sys = null;
+    let layer = null, sys = null, released=false;
+    const localFlights=new Set();
     const getLayer = () => {
       ensureCss();
-      const host = scopeEl || document.body;
-      if (!layer || layer.parentNode !== host) { if(layer){layers.delete(layer);layer.remove()} if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys)} layer = document.createElement('div'); layer.className = 'fx-layer'; host.append(layer); layers.add(layer);sys = null; }
+      const host=fxPortalParent();
+      if(!layer){layer=document.createElement('div');layer.className='fx-layer';layer.setAttribute('aria-hidden','true');for(const [k,v] of Object.entries({position:'fixed',inset:'0',margin:'0',width:'auto',height:'auto','pointer-events':'none',overflow:'hidden','z-index':'9000'}))layer.style.setProperty(k,v,'important');layers.add(layer);
+        if(scopeEl?.isConnected){const c=getComputedStyle(scopeEl);for(const k of ['--fd','--fk','font-family','color']){const v=c.getPropertyValue(k);if(v)layer.style.setProperty(k,v);}}}
+      if(layer.parentNode!==host)host.append(layer);
       return layer;
     };
+    function releaseScope(){if(released)return;released=true;for(const stop of [...localFlights])safe(stop);if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys);sys.cv.remove();sys=null;}if(layer){if(GLC?.layer===layer&&!GLC.pin){GLC.fx.length=0;GLC.cv.remove();GLC.layer=null;}layers.delete(layer);layer.remove();layer=null;}if(scopeEl)scopes.delete(scopeEl);stopIdleFrame();}
+
     const parts = () => { getLayer(); if (!sys || sys.cv.parentNode!==layer){if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys)}sys=makeSystem(layer);ownedSystems.add(sys)} return sys; };
     let cutSys = null;   // 컷씬 중에는 입자를 어두운 막 위(컷씬 전용 캔버스)에 그린다
     const emit = list => { if (off() || !list.length) return; const s = cutSys && cutSys.cv.isConnected ? cutSys : parts(); appendBounded(s.parts,list,1024); kick(); };
@@ -496,39 +513,47 @@ export function makeFx({ fast = false, game = null } = {}) {
     }
 
     const api = {
-      get on() { return !off(); },
+      get on() { return !released && !off(); },
       get level() { return LV(); },
       get speed() { return fxPrefs.speed; },
       scope: scopeFor,
-      dispose,
+      dispose, releaseScope,
 
       // ── 날리기 v2 ──
       async fly({ from, to, node, size = null, dur = 430, arc = 0.22, spin = 0, scale = 1, fromScale = 1, delay = 0, fade = false, keep = 0, hide = 'auto', trail, flip = false, land = true } = {}) {
-        if (off()) return;
-        const a = rectOf(from), b = rectOf(to); if (!a || !b) return;
-        if (delay) await wait(D(delay));
-        if(off())return;
-        const lv = LV();
-        const mk = n => {
-          let g;
-          if (typeof n === 'string') { const d = document.createElement('div'); d.innerHTML = n; g = d.firstElementChild || d; }
-          else if (n && n.cloneNode) g = n.isConnected ? n.cloneNode(true) : n;
-          else g = document.createElement('div');
-          g.classList.add('fx-ghost'); g.style.visibility = 'visible'; getLayer().append(g); return g;
+        if (off()||released) return;
+        const a=rectOf(from),b=rectOf(to);if(!validFlightRect(a)||!validFlightRect(b))return;
+        if(delay)await wait(D(delay));
+        if(off()||released||flightJobs.size>=flightLimit())return;
+        const lv=LV();
+        const source=isEl(node)&&node.isConnected?node:null;
+        const mk=n=>{
+          let g;if(typeof n==='string'){const d=document.createElement('div');d.innerHTML=n;g=d.firstElementChild||d;}else if(n?.cloneNode)g=n.isConnected?n.cloneNode(true):n;else g=document.createElement('div');
+          const connected=isEl(n)&&n.isConnected;
+          if(connected)freezeGhostVisual(n,g);
+          else if(scopeEl?.isConnected&&g.parentNode===null){
+            // Brief off-flow staging retains game CSS for legacy HTML ghosts.
+            const stage=document.createElement('div');stage.setAttribute('aria-hidden','true');stage.inert=true;stage.style.cssText='position:fixed!important;left:-10000px!important;top:0!important;width:240px!important;height:300px!important;display:block!important;pointer-events:none!important;visibility:hidden!important;contain:layout paint!important;';
+            try{scopeEl.append(stage);stage.append(g);freezeGhostVisual(g,g);}finally{g.remove();stage.remove();}
+          }
+          g.classList.add('fx-ghost');isolateGhost(g);getLayer().append(g);return g;
         };
-        const g = mk(node), cloned = !!(node && node.isConnected);
+        let g=null,face=null,hideTo=false,finished=false;const runs=[];
+        const cleanup=()=>{if(finished)return;finished=true;for(const x of runs)safe(()=>x.cancel());g?.remove();face?.remove();if(hideTo)showEl(to);localFlights.delete(cleanup);flightJobs.delete(cleanup);cleanups.delete(cleanup);};
+        flightJobs.add(cleanup);localFlights.add(cleanup);cleanups.add(cleanup);
         let src;
-        if (size) { src = { w: size.w, h: size.h }; Object.assign(g.style, { width: size.w + 'px', height: size.h + 'px', boxSizing: 'border-box' }); }
-        else if (cloned) { src = rectOf(node); Object.assign(g.style, { width: src.w + 'px', height: src.h + 'px', boxSizing: 'border-box' }); }
-        else { const r = g.getBoundingClientRect(); src = { w: r.width || 20, h: r.height || 20 }; }
-        // 날면서 뒤집기: 도착 자리의 모습(앞면)을 하나 더 만들어 가운데에서 바꿔 낀다
-        let face = null;
-        if (flip && isEl(to)) { face = mk(to); Object.assign(face.style, { width: src.w + 'px', height: src.h + 'px', boxSizing: 'border-box' }); }
-        // 도착 자리 숨김: 같은 크기쯤의 자리로 날아가는 경우(카드가 자리에 내려앉는 경우)만
-        const sw = src.w * scale, sh = src.h * scale;
-        const hideTo = hide === true || (hide === 'auto' && isEl(to) && !fade && b.w / sw > 0.7 && b.w / sw < 1.45 && b.h / sh > 0.7 && b.h / sh < 1.45);
-        if (hideTo) hideEl(to);
-        const cleanup=()=>{g.remove();face?.remove();if(hideTo)showEl(to);cleanups.delete(cleanup)};cleanups.add(cleanup);
+        try{
+          g=mk(node);const measured=source?rectOf(source):rectOf(g);
+          const raw=size&&size.w>0&&size.h>0?size:validFlightRect(measured)?measured:{w:Math.min(a.w,64),h:Math.min(a.h,90)};
+          const w=Number(raw.w),h=Number(raw.h),factor=Math.min(1,Math.max(32,Math.min(240,window.innerWidth*.46))/w,Math.max(40,Math.min(300,window.innerHeight*.50))/h);
+          src={w:w*factor,h:h*factor};
+          if(![src.w,src.h].every(x=>Number.isFinite(x)&&x>0)){cleanup();return;}
+          for(const [k,v] of Object.entries({width:src.w+'px',height:src.h+'px'}))g.style.setProperty(k,v,'important');
+          // Never copy a whole seat/panel as the front of a card flight.
+          const sw=src.w*scale,sh=src.h*scale,match=b.w/sw>.60&&b.w/sw<1.60&&b.h/sh>.60&&b.h/sh<1.60;
+          if(flip&&isEl(to)&&match){face=mk(to);face.style.setProperty('width',src.w+'px','important');face.style.setProperty('height',src.h+'px','important');}
+          hideTo=isEl(to)&&match&&!fade&&(hide===true||hide==='auto');if(hideTo)hideEl(to);
+        }catch(e){cleanup();return;}
         try{
         const x0 = a.cx - src.w / 2, y0 = a.cy - src.h / 2, x1 = b.cx - src.w / 2, y1 = b.cy - src.h / 2;
         const dist = Math.hypot(x1 - x0, y1 - y0), lift = Math.max(26, dist * arc);
@@ -550,7 +575,7 @@ export function makeFx({ fast = false, game = null } = {}) {
           if (face) fframes.push({ transform: tr, opacity: t > 0.5 ? op : 0, filter: sh, offset: t });
         }
         const T = D(dur);
-        const runs = [track(g.animate(frames, { duration: T, easing: 'linear', fill: 'forwards' }))];
+        runs.push(track(g.animate(frames, { duration: T, easing: 'linear', fill: 'forwards' })));
         if (face) runs.push(track(face.animate(fframes, { duration: T, easing: 'linear', fill: 'forwards' })));
         // 잔상: 지나온 길에 빛 알갱이를 흘린다
         const tc = trail === false || lv < 3 ? null : hex(trail || '#fff2c4');
@@ -569,7 +594,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         try { await Promise.all(runs.map(r => r.finished)); } catch {}
         if (keep) await wait(D(keep));
         }finally{if(cleanups.has(cleanup))cleanup()}
-        if(off())return;
+        if(off()||released)return;
         // 도착: 자리가 살짝 눌렸다 펴지고, 화려 단계에서는 먼지가 인다
         if (land && isEl(to) && !fade) {
           anim(to, [{ transform: 'scale(1.06,.93)' }, { transform: 'scale(.98,1.02)', offset: 0.5 }, { transform: 'scale(1,1)' }], { duration: 170, easing: 'ease-out' });
@@ -799,7 +824,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       // ── 4단계: 장면 묶음 · 재질 · WebGL ──
       // 공용 장면 실행. 모르는 이름이면 false. 장면 안에서 오류가 나도 게임으로 던지지 않는다.
       play(name, o = {}) {
-        if(disposed)return Promise.resolve(false);
+        if(disposed||released)return Promise.resolve(false);
         const key = Object.hasOwn(SCENE_ALIAS,name)?SCENE_ALIAS[name]:name, sc = Object.hasOwn(SCENES,key)?SCENES[key]:null;
         if (!sc) { if (!WARNED.has(name)) { WARNED.add(name); console.warn('fx.play: 모르는 장면 이름', name, '— 쓸 수 있는 이름:', SCENE_NAMES.join(' ')); } return Promise.resolve(false); }
         // Optional stable event ID. Distinct intentional moves remain distinct; no time-window guessing.
@@ -881,7 +906,7 @@ export function makeFx({ fast = false, game = null } = {}) {
     async function playCut(o) {
       const st = CUT_STYLES[o.style] || CUT_STYLES.light;
       const tgs = [].concat(o.targets || []).filter(t => t && (isEl(t) ? t.isConnected : true));
-      if (off()) return { shown: false, skipped: false };
+      if (off()||released) return { shown: false, skipped: false };
       const mode = fxPrefs.cutscene, key = o.key || `${game || ''}:${o.title || ''}`;
       if (LV() < 2 || mode === 'off' || (mode === 'first' && cutSeen(key))) { await cutImpact(o, st, tgs); return { shown: false, skipped: false }; }
       cutMark(key);
@@ -1046,7 +1071,7 @@ export const SFX_NAMES = Object.keys(SOUNDS);
 // 게임이 ctx.fx 없이 돌 때(자동 대전 등)를 위한 빈 도구
 export const NOFX = (() => {
   const nop = () => Promise.resolve();
-  const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, dispose() {}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
+  const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, dispose() {}, releaseScope() {}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
   for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait', 'anim', 'shockwave', 'aura', 'rays']) api[k] = nop;
   api.scope = () => api; return api;
 })();
