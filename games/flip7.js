@@ -217,7 +217,7 @@ function mount(container,ctx){
   else if(e.type==="draw"&&s.players[i]?.status!=="bust"&&["zero","lucky"].includes(e.card?.t))voiced=say(i,e.card.t,null,false,eventId);
   if(!voiced&&!speech[i]){speaker=i>=0?name(i):"딜러";line=e.msg}render();
   const seat=el('[data-seat="'+i+'"]')||root,to=el('[data-seat="'+e.target+'"]')||seat;
-  if(e.type==="draw"&&e.card){const dst=seat.querySelector('[data-id="'+e.card.id+'"]')||el(".f7-last .f7-card")||seat;await scene("draw",{from:el(".f7-pile"),to:dst,flip:dst!==seat,power:1});}
+  if(e.type==="draw"&&e.card){const dst=seat.querySelector('[data-id="'+e.card.id+'"]')||el('.f7-last [data-id="'+e.card.id+'"]');await scene("draw",{from:el(".f7-pile"),to:dst||seat,flip:!!dst,power:1});}
   else if(e.type==="bust")await scene("eliminate",{el:seat,text:"BUST!",power:3});
   else if(e.type==="flip")await scene("combo",{el:seat,count:7,text:"FLIP 7!",power:3});
   else if(e.type==="block")await scene("block",{to:seat,text:"두 번째 기회!",color:"#8fd6ff"});
