@@ -13,7 +13,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node prototypes/carcassonne/test.mjs
+      - name: SDK base inventory and 800 seeded games
+        run: CARCASSONNE_RUNS=200 node prototypes/carcassonne/test.mjs
+      - name: Character strategy verification
+        run: node prototypes/carcassonne/strategy.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
