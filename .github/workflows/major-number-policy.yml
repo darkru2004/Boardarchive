@@ -2,6 +2,13 @@ name: Major number rendering regression
 on:
   push:
     branches: ['fix/major-number-art-policy']
+  pull_request:
+    paths:
+      - 'src/number-*.js'
+      - 'src/theme-v3-renderers.js'
+      - 'core/theme-v3-spec.js'
+      - 'tests/major-number.browser.py'
+      - '.github/workflows/major-number-policy.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -48,6 +55,8 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - name: Actual games with installed atlas
         run: python tests/major-number.browser.py
+      - name: V3 popup and font renderer integration
+        run: python tests/theme-v3-renderers.browser.py
       - name: Flip7 V3 with and without installed atlas
         if: always()
         run: python tests/theme-v3-flip7.browser.py
