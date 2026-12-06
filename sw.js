@@ -1,12 +1,19 @@
 // 서비스 워커: 네트워크 우선(온라인이면 항상 최신), 실패하면 캐시(오프라인).
-// 설치 시 precache.json에 적힌 모든 파일(껍데기·코어·데이터·게임)을 미리 저장한다.
+// Preserve the complete offline manifest while limiting parallel downloads.
 const CACHE = 'boardarchive-files';
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const list = await (await fetch('precache.json', { cache: 'reload' })).json();
     const c = await caches.open(CACHE);
-    await Promise.all(list.files.map(f => c.add(new Request(f, { cache: 'reload' })).catch(() => {})));
+    const files=[...list.files].sort((a,b)=>Number(a.startsWith('games/'))-Number(b.startsWith('games/')));
+    let next=0;
+    await Promise.all(Array.from({length:Math.min(6,files.length)},async()=>{
+      while(next<files.length){
+        const f=files[next++];
+        await c.add(new Request(f,{cache:'reload'})).catch(()=>{});
+      }
+    }));
     await self.skipWaiting();
   })());
 });

@@ -42,7 +42,12 @@ const plainName = n => n.replace(/\s*\(.*\)\s*$/, '');
 
 // ================= 홈: 스테이지(게임) 선택 =================
 export async function homeView(app, root) {
-  const recs = await listRecords(app.storage);
+  const [recs,meta,prefs,resumeRows]=await Promise.all([
+    listRecords(app.storage),
+    app.storage.get('settings','backupMeta').then(v=>v||{recordsAt:0,lastAt:null}),
+    homePrefs(app),
+    Promise.all(app.games.map(async g=>{try{return [g.id,await loadCampaign(app.storage,g.id,AUTO_SLOT)];}catch{return [g.id,null];}}))
+  ]);
   const ov = overall(recs), gs = gameStats(recs), cs = coopStats(recs).byGame;
   root.append(h('header', {class:'archive-hero'},
     h('div', {class:'hero-copy'}, h('div',{class:'archive-kicker'},'THE BOARD GAME CLUB'),
@@ -50,12 +55,10 @@ export async function homeView(app, root) {
     h('div',{class:'hero-score'},h('span',{},'누적 플레이'),h('strong',{},recs.length),h('small',{},`${ov.wins}승 · ${app.games.length}개 게임`)),
     app.games.some(netGame) ? h('button',{class:'btn go archive-join archive-multi-join',id:'btnJoin',onclick:()=>openMultiplayerJoin(app)},'멀티플레이 참가',h('small',{},'온라인 · 로컬')) : null));
   root.append(familyProfileButton(app));
-  const meta = (await app.storage.get('settings', 'backupMeta')) || { recordsAt: 0, lastAt: null };
   if (recs.length - meta.recordsAt >= BACKUP_NUDGE_EVERY) {
     root.append(h('div', { class: 'paper taped banner', style: '--r:-1deg' }, `마지막 백업 이후 ${recs.length - meta.recordsAt}판이 쌓였어요. 설정에서 백업 파일을 만들어 두세요.`));
   }
   const st = (g) => (g.mode === 'coop' ? (cs[g.id] && { wins: cs[g.id].wins }) : gs[g.id]);
-  const prefs = await homePrefs(app);
   const activity=gameActivity(recs);
   const count = id => activity.get(id)?.count || 0;
   const order = app.games.map((g, i) => ({ g, i }));
@@ -66,8 +69,7 @@ export async function homeView(app, root) {
   }
   let favs=getFavorites();
   // 이어하기: 저장된 판이 있는 게임(AUTO_SLOT) 모으기
-  const resumes = new Map();
-  for (const g of app.games) { try { const r = await loadCampaign(app.storage, g.id, AUTO_SLOT); if (r && r.data && Array.isArray(r.data.seats)) resumes.set(g.id, r); } catch {} }
+  const resumes = new Map(resumeRows.filter(([,r])=>r?.data&&Array.isArray(r.data.seats)));
   const wrap = h('div', {class:'archive-library'});
   const recentIds=new Set(order.slice(-8).map(o=>o.g.id)); // Registry append order; not a fabricated release date.
   const FILTERS = [['all','전체',()=>true],['two','2인',g=>matchesPlayers(g,'2')],['solo-only','1인 전용',g=>g.players.max===1],['family','가족 추천',g=>g.tags?.includes('family')],['quick','15분 이하',g=>Number.isFinite(g.minutes)&&g.minutes<=15],['new','최근 등록 8종',g=>recentIds.has(g.id)],['vs','경쟁',g=>g.mode!=='coop' && g.players.max>1],['coop','협력',g=>g.mode==='coop'],['solo','1인',g=>g.players.min===1],['wifi','연결',netGame],['favorite','즐겨찾기',g=>prefs.mode==='pin'?prefs.pins.includes(g.id):favs.some(o=>o.g.id===g.id)],['unplayed','미플레이',g=>!count(g.id)]];
@@ -191,7 +193,7 @@ function gameCard(app, g, i, st, compact = false, resume = false, onOpen = null)
     onclick: () => can && (onOpen ? onOpen() : app.startSetup(g, g.players.min)) },
     h('div', { class: 'no' }, String(i + 1).padStart(2, '0')),
     h('div', { class: 'st' }, status, g.test ? h('span', { class: 'tag test' }, 'TEST') : null, g.mode === 'coop' ? h('span', { class: 'tag test' }, '협력') : null, netGame(g) ? h('span',{class:'tag wifi'},'멀티') : null, resume ? h('span', { class: 'tag resume' }, '이어하기') : null),
-    h('div', { class: 'pic', style: cover ? `background:#111 url(${cover}) center/cover no-repeat` : th && th.table ? `background:radial-gradient(80% 70% at 40% 35%,${th.table},${th.table2 || th.table})` : '' }, cover ? null : pic),
+    h('div', { class: 'pic', style: cover ? 'background:#111' : th && th.table ? `background:radial-gradient(80% 70% at 40% 35%,${th.table},${th.table2 || th.table})` : '' }, cover ? h('img',{class:'archive-cover-image',src:cover,loading:'lazy',decoding:'async',alt:'',draggable:'false'}) : pic),
     h('div', { class: 'ttl' }, plainName(g.name)),
     h('div', { class: 'meta' }, can ? (g.players.min === g.players.max ? `${g.players.min}인` : `${g.players.min}~${g.players.max}인`) : '캐릭터 부족',bggLabel(g)));
 }
@@ -367,7 +369,7 @@ export async function settingsView(app, root) {
     const r=inventoryById.get(g.id),has=r.cover;
     return h('div',{class:'row wrap','data-g':g.id,style:'gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed #00000020'},
       h('div',{class:'grow'},h('b',{},plainName(g.name)),h('small',{class:'muted',style:'display:block'},(has?'대문 저장됨':'대문 기본 표시')+' · 그림 그룹 '+r.filled+'/'+r.groups+' · '+r.images+'장')),
-      g.art?h('button',{class:'btn small artb',onclick:()=>openArtManager(app,g)},'카드 그림'):null,
+      g.art?h('button',{class:'btn small artb',onclick:()=>openArtManager(app,g).catch(e=>toast('그림 불러오기 실패: '+e.message))},'카드 그림'):null,
       h('button',{class:'btn small covb',onclick:()=>{coverIn.dataset.gid=g.id;coverIn.click()}},has?'이미지 바꾸기':'이미지 넣기'),
       has?h('button',{class:'btn small',onclick:async()=>{await app.storage.del('portraits',coverKey(g.id));app.portraits.delete(coverKey(g.id));toast('타이틀 이미지를 지웠어요');app.render()}},'지우기'):null);
    }),found.length?null:h('div',{class:'muted'},'조건에 맞는 게임이 없어요.'));

@@ -94,17 +94,17 @@ jobs:
           echo "Pages mode: $MODE"
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"
   pre_risk:
-    name: Pre-deploy high-risk regression
+    name: Pre-deploy impact safety
     needs: [intake, boot, pages_mode]
     if: always() && needs.intake.result == 'success' && needs.boot.result == 'success' && needs.intake.outputs.high_risk == 'true' && (github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions')
-    uses: ./.github/workflows/sdk-regression.yml
+    uses: ./.github/workflows/sdk-safety.yml
   gate:
     name: SDK release gate
     if: always()
     needs: [intake, boot, pre_risk, pages_mode]
     runs-on: ubuntu-latest
     steps:
-      - name: Require safety checks and high-risk regression when required
+      - name: Require safety checks and impact-specific safety when required
         env:
           INTAKE: ${{ needs.intake.result }}
           BOOT: ${{ needs.boot.result }}

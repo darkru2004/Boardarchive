@@ -825,8 +825,11 @@ try:
                 fc.value.set_files(PORTRAIT)
                 p4.wait_for_function("window.__ba.portraits.has('game:nothanks')")
                 p4.click("#nav a[data-tab=home]"); p4.wait_for_selector("#favGrid .gcard[data-id=nothanks].hasimg")
-                bg = p4.eval_on_selector("#favGrid .gcard[data-id=nothanks] .pic", "e => e.style.background")
-                assert "data:image/jpeg" in bg, bg[:80]
+                img=p4.locator("#favGrid .gcard[data-id=nothanks] img.archive-cover-image")
+                img.scroll_into_view_if_needed()
+                p4.wait_for_function("""()=>{const i=document.querySelector('#favGrid .gcard[data-id=nothanks] img.archive-cover-image');return i?.complete&&i.naturalWidth>0}""")
+                src=img.get_attribute("src")
+                assert src.startswith("data:image/jpeg"), src[:80]
                 bk = p4.evaluate("import('./core/backup.js').then(m => m.exportBackup(window.__ba.storage)).then(b => Object.keys(b.data.portraits))")
                 assert "game:nothanks" in bk, bk
             check("타이틀 이미지", "설정에서 게임 타이틀 이미지를 올리면 홈 카드에 나오고 백업 파일에도 들어간다", cover_img)

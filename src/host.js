@@ -118,6 +118,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   randomAware(mod);   // 무작위 캐릭터(윤서 등)는 모든 게임에서 합법 수 중 아무거나
   if (net && !netReady(mod)) throw new Error('이 게임은 아직 멀티플레이을 지원하지 않아요');
   if (hasRemote(seats) && !net) throw new Error('멀티플레이 참가자이 연결되지 않았어요');
+  if(app.loadGameArt&&!await app.loadGameArt(entry.id))throw Error('게임 그림 불러오기가 취소됐어요');
   const identity=localFamilyIdentity(app.familyProfiles);
   if(identity)seats=seats.map(s=>s.human?{...s,familyRole:identity.role,name:identity.name,profileBadge:profileBadge(identity)}:s);
   const familyMatch=newFamilyMatch(seats);
@@ -290,6 +291,7 @@ export async function launchGuestGame(app, entry, session, link = null, identity
   const mod = (await import(`../games/${entry.file}`)).default;
   if (mod.meta.id !== entry.id) throw new Error('게임 파일의 id가 목록과 다릅니다');
   if (!netReady(mod)) throw new Error('이 앱의 게임 파일은 멀티플레이을 지원하지 않아요. 앱을 업데이트해 주세요.');
+  if(app.loadGameArt&&!await app.loadGameArt(entry.id))throw Error('게임 그림 불러오기가 취소됐어요');
   const players = guestPlayers(session.start,profileBadge(identity));
   const root = h('div', {}), gameRoot = h('div', {});
   let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null, numbers=null, numberMotion=null;

@@ -47,9 +47,9 @@ export function applySkins(app, gameId, el) {
   if (on.includes('screen')) el.setAttribute('data-skin', 'screen'); else if (el.getAttribute('data-skin') === 'screen') el.removeAttribute('data-skin');
   return on;
 }
-export async function loadSkins(app) {
+export async function loadSkins(app, rows = null) {
   app.skinRecs = new Map();
-  for (const { key, value } of await app.storage.all('portraits')) {
+  for (const { key, value } of (rows ?? await app.storage.all('portraits'))) {
     if (!(key.startsWith('skin:') && value && value.dataUrl)) continue;
     let v = value;
     if (!v.trimmed && !isKitKey(key)) {   // 예전에 올린 그림: 투명한 바깥 여백을 한 번 잘라 틀이 가장자리에 딱 붙게 한다

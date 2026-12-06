@@ -82,22 +82,30 @@ export async function setSlotGain(storage, scope, slot, gain) {
   await storage.put('settings', sndKey(scope, slot), { ...cur, gain: Math.min(2, Math.max(0.2, +gain || 1)), updatedAt: new Date().toISOString() });
 }
 export const delSlot = (storage, scope, slot) => storage.del('settings', sndKey(scope, slot));
+// Read only matching settings values; do not clone unrelated game audio.
+async function soundRows(storage,match){
+ if(typeof storage.keys==='function'&&typeof storage.getMany==='function'){
+  const keys=(await storage.keys('settings')).filter(k=>typeof k==='string'&&match(k));
+  return storage.getMany('settings',keys);
+ }
+ return (await storage.all('settings')).filter(({key})=>typeof key==='string'&&match(key));
+}
 // 한 범위의 저장된 칸 전부 → Map(slot → record)
-export async function listScope(storage, scope) {
+export async function listScope(storage, scope, include = ()=>true) {
   const out = new Map(), pre = `snd:${scope}:`;
-  for (const { key, value } of await storage.all('settings')) if (key.startsWith(pre) && value && Array.isArray(value.files) && value.files.length) out.set(key.slice(pre.length), value);
+  for (const { key, value } of await soundRows(storage,k=>k.startsWith(pre)&&include(k.slice(pre.length)))) if (value && Array.isArray(value.files) && value.files.length) out.set(key.slice(pre.length), value);
   return out;
 }
 export async function listAll(storage) {
   const out = [];
-  for (const { key, value } of await storage.all('settings')) { const k = parseSndKey(key); if (k && value && Array.isArray(value.files) && value.files.length) out.push({ ...k, rec: value }); }
+  for (const { key, value } of await soundRows(storage,k=>!!parseSndKey(k))) { const k = parseSndKey(key); if (k && value && Array.isArray(value.files) && value.files.length) out.push({ ...k, rec: value }); }
   return out;
 }
 
 // ---------- 옛 BGM(bgm:<범위>:<칸>, 데이터 주소) → 새 칸(snd:<범위>:bgm.<칸>, 파일 그대로) ----------
 export async function migrateBgm(storage) {
   let n = 0;
-  for (const { key, value } of await storage.all('settings')) {
+  for (const { key, value } of await soundRows(storage,k=>/^bgm:/.test(k))) {
     const m = /^bgm:([a-z0-9_-]{1,60}):(main|win|lose)$/.exec(key); if (!m) continue;
     try {
       if (value && typeof value.dataUrl === 'string') {

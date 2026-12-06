@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DiceCanvas} from '../src/dice.js';
 import {createUiKit,uiKitCacheStats} from '../src/ui-kit.js';
 const specs=[{id:0,type:'d6',result:4},{id:1,type:'d6',result:2}];
-function renderer(reducedMotion=false){return Object.assign(Object.create(DiceCanvas.prototype),{disposed:false,active:null,frame:0,world:null,surface:'felt',reducedMotion,draw(){},observer:{disconnect(){}}});}
+function renderer(reducedMotion=false){return Object.assign(Object.create(DiceCanvas.prototype),{disposed:false,active:null,frame:0,world:null,surface:'felt',reducedMotion,canvas:{dataset:{}},diceSpeed:1,fps:60,draw(){},observer:{disconnect(){}}});}
 async function withFrames(fn){const oldR=globalThis.requestAnimationFrame,oldC=globalThis.cancelAnimationFrame;let next=0,queue=new Map();globalThis.requestAnimationFrame=f=>{queue.set(++next,f);return next};globalThis.cancelAnimationFrame=id=>queue.delete(id);const frame=t=>{const batch=[...queue.values()];queue.clear();for(const f of batch)f(t)};try{await fn(frame,queue)}finally{globalThis.requestAnimationFrame=oldR;globalThis.cancelAnimationFrame=oldC}}
 test('slow dice roll settles to authoritative values at wall-clock cap',()=>withFrames(async(frame,queue)=>{const d=renderer();const p=d.roll(specs,{duration:1.2});frame(0);frame(1800);const out=await p;assert.equal(out.status,'settled');assert.deepEqual(out.results.map(x=>x.value),[4,2]);assert.equal(d.active,null);assert.equal(queue.size,0)}));
 test('render exception rejects roll and clears active state',()=>withFrames(async(frame,queue)=>{const d=renderer();const p=d.roll(specs);d.draw=()=>{throw Error('renderer fault')};frame(0);await assert.rejects(p,/renderer fault/);assert.equal(d.active,null);assert.equal(queue.size,0)}));
