@@ -144,13 +144,15 @@ export function masterFinish(id){
   return textured(a,color,g.alpha,light,'linear-gradient('+color+','+color+')');
  };
  const materialLight=FINISH_TEXTURES[f.surface],buttonLight=BUTTON_FINISH[id];
+ const darkMode=id==='nature'||id==='vintage'?'multiply':id==='casual'?'soft-light':'overlay';
+ const darkButtonLight=buttonLight.replace(/#ffffff[0-9a-f]{2}/gi,'#ffffff0a');
  // Wood/leather/felt retain their large-scale grain rather than being shrunk to noise.
  const shadow=f.edge==='double'?'inset 0 0 0 1px '+c.bg+', inset 0 0 0 2px '+c.edge+', inset 0 3px 1px #ffffff45, inset 0 -3px 2px #0007, inset 0 0 12px #0002, 0 1px 2px #0004':f.edge==='soft'?'inset 0 2px 1px #ffffff45, inset 0 -3px 2px #0005, 0 1px 2px #0003':'inset 0 1px #ffffff60, inset 0 -2px #0006, 0 1px 2px #0004';
  const quiet={floor:.18,shine:.04,shade:.04},bright={floor:.18,shine:.10,shade:.13};
  return freeze({themeId:id,material:f.surface,asset:texturePath(a),scale:SCALES[id]+'px',
-  blend:layerBlend('overlay'),lightBlend:layerBlend('soft-light'),dangerBlend:layerBlend('multiply'),
-  panel:paint('panel',c.surface,c.text,'overlay',materialLight,quiet),log:paint('log',c.bg,c.text,'overlay',materialLight,quiet),
-  button:paint('button',c.surface,c.text,'overlay',buttonLight,bright),primary:paint('primary',c.accent,c.ink,'soft-light',buttonLight,bright),
+  blend:layerBlend(darkMode),lightBlend:layerBlend('soft-light'),dangerBlend:layerBlend('multiply'),
+  panel:paint('panel',c.surface,c.text,darkMode,materialLight,quiet),log:paint('log',c.bg,c.text,darkMode,materialLight,quiet),
+  button:paint('button',c.surface,c.text,darkMode,darkButtonLight,{...quiet,shade:.13}),primary:paint('primary',c.accent,c.ink,'soft-light',buttonLight,bright),
   danger:paint('danger',c.danger,c.dangerText,'multiply',buttonLight,bright),bubble:paint('bubble',c.bubble,c.bubbleInk,'soft-light','linear-gradient(180deg,#ffffff12,transparent)',bright),
   guards,radius:f.radius+'px',shadow});
 }
