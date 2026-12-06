@@ -1,6 +1,6 @@
 # TOKEN ENGINE — 현행 진입점 및 호환 규격
 
-2026-12-06 문서 통합. main 53ce6d6d74에서 core/token-model.js, src/token-engine.js, token-host.js, token-adapters.js, token-art.js 및 createTokenHost/mount 존재를 확인했다. 실제 사용은 SDK 표준의 ctx.tokens.mount와 [TOKEN-ENGINE-HOST-INTAKE.md](TOKEN-ENGINE-HOST-INTAKE.md)를 참고한다. 아래 Stage 02 설계의 구현 전·병합 금지·제안 경로 표기는 역사적 기록이며 현재 승인/실행 상태가 아니다.
+2026-12-06 문서 통합. main 53ce6d6d74에서 core/token-model.js, src/token-engine.js, token-host.js, token-adapters.js, token-art.js 및 createTokenHost/mount 존재를 확인했다. 실제 사용은 SDK 표준의 ctx.tokens.mount와 [TOKEN-ENGINE.md](TOKEN-ENGINE.md)를 참고한다. 아래 Stage 02 설계의 구현 전·병합 금지·제안 경로 표기는 역사적 기록이며 현재 승인/실행 상태가 아니다.
 
 ## 현재 사용 계약
 - 공개 상태만 투영. 게임의 자원 수량/합법수/배치/저장/AI/연결은 게임 소유. HTML/SVG keyed 렌더, 안전한 anchor 및 입력 intent; 키보드/클릭 보존. 위치·수량을 엔진이 직접 확정하지 않는다. 외부 입력 adapter와 포인터 중복 처리 금지, revision 검증, cancel/dispose. 전용 anchor/좌표와 SVG viewBox 보존.
@@ -129,3 +129,10 @@ HTML/SVG 두 백엔드 동일 모델; 다른 DOM root/iframe에 같은 instance 
 08 대표 6게임 이식: 별도 커밋, 기존 경로 유지·복구 가능, 순서별 검증.
 09 종합 테스트: unit + browser + real device + online + leak/perf. 측정값과 미검증 항목 기록.
 10 SDK 편입: latest main rebase/merge 충돌 해결, 공용 엔진 담당자와 API 확인, regression 통과, 변경 목록 및 PR 제공. 사용자 승인 이후에만 병합/PWA 갱신.
+
+
+## 호스트·아트 합성 계약
+### Art composition update
+Definitions opt in using tint:'resource' (fallback color), tint:'owner' (public owner color), or tint:'none'; base:'round'|'square'|'hex'. The original art stays unmodified by default. Portable CSS filter tint is approximate, not a pixel-exact color match. State icons (injured, locked, exhausted, active, target, protected) use optional master PNGs; disabled uses glyph. Up to three priority badges rendered, all states retained in accessibility label. HTML and SVG token bodies and bases share the same public definition. Public zone tray:'round'|'rect'|'slot' enables HTML free-layout tray wrappers; slots use tray:'slot' on HTML/SVG inventory. Non-slot SVG tray art is not implemented; no independent tray coordinate system. Tray master keeps native proportions with contain; no separate rim/felt tint yet. No JSON uses CSS/SVG shapes and glyphs. Flight remains neutral fallback. TOKEN LAB v0.7 demonstrates three bases, three trays, both tint modes and protected state, and provides installed-art/fallback toggle. Added 14 renderer checks (54 total) and four lab fixture checks (25 total). Browser smoke extended but not executed in this environment; actual display, device FPS and game integration pending. No game or main changes.
+
+위 내용은 당시 호환·렌더 계약이며 현재 기능과 검수 여부는 소스·CI 확인. [기존 호스트 원문](https://github.com/darkru2004/Boardarchive/blob/6b74d2f0415636a6aebc781757e09473f452f342/docs/TOKEN-ENGINE-HOST-INTAKE.md).

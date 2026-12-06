@@ -1,4 +1,5 @@
 import {BoardDrag} from '../src/board-drag.js';
+import {reconcileVisibleCardNodes} from '../src/card-hand.js';
 // 폭발 고양이 — 정식 게임(2026-12-01 이식). 옛 개인용 패키지 v0.8(통짜 HTML)의 규칙·봇을 그대로 옮겼다.
 // 카드 56장: 폭발 고양이 4 · 해체 6 · 공격 4 · 건너뛰기 4 · 섞기 4 · 미래 보기 5 · 무효화 5 · 부탁 4 · 고양이 5종 × 4.
 // 준비: 각자 해체 1장 + 7장을 나눈 뒤 남은 해체 2장과 폭발 고양이 (인원-1)장을 덱에 섞고 나머지는 제외(원작 규칙).
@@ -454,10 +455,17 @@ function mountEK(self, container, ctx) {
       : one && !playableType(t0) ? (t0 === 'defuse' ? '폭탄을 뽑으면 자동 사용 · 같은 카드끼리 조합 가능' : t0 === 'nope' ? '상대 행동에 대응 · 같은 카드끼리 조합 가능' : '같은 이름 2장: 무작위 1장 · 3장: 원하는 카드 요청')
       : '카드를 누르면 설명 · 같은 이름 2~3장은 조합';
     const prev = handBox.querySelector('.ek-hand'), left = prev ? prev.scrollLeft : 0;
-    handBox.innerHTML = `<div class="ek-hh"><span data-ui-role="avatar-frame" class="ek-av me" data-av="${hs}"></span><div class="ek-hi"><b>내 손패 · ${me.hand.length}장</b><small>${esc(note)}</small></div>
+    const next=document.createElement('template');
+    next.innerHTML = `<div class="ek-hh"><span data-ui-role="avatar-frame" class="ek-av me" data-av="${hs}"></span><div class="ek-hi"><b>내 손패 · ${me.hand.length}장</b><small>${esc(note)}</small></div>
       <div class="ek-tools"><button data-ui-role="button-primary" data-skin="button" class="ek-btn go" data-a="use"${act && (combo || (one && playableType(t0))) ? '' : ' disabled'}>${combo ? `${sel.length}장 조합` : '사용'}</button>
       <button data-ui-role="button-secondary" data-skin="button" class="ek-btn" data-a="info"${one ? '' : ' disabled'}>설명</button><button data-ui-role="button-secondary" data-skin="button" class="ek-btn" data-a="clear"${sel.length ? '' : ' disabled'}>해제</button></div></div>
-      <div class="ek-hand">${me.hand.map(id => `<button class="ek-hc${sel.includes(id) ? ' on' : ''}${lastDraw === id ? ' fresh' : ''}" data-id="${id}" aria-pressed="${sel.includes(id)}" aria-label="${TYPES[typeOf(id)].name}">${cardHTML(id)}</button>`).join('') || '<p class="ek-dim">손패 없음</p>'}</div>`;
+      <div class="ek-hand"></div>`;
+    const header=handBox.querySelector('.ek-hh');
+    if(prev&&header)header.replaceWith(next.content.firstElementChild);else handBox.replaceChildren(next.content);
+    const hand=handBox.querySelector('.ek-hand');
+    reconcileVisibleCardNodes(hand,me.hand,{key:id=>id,create:id=>{
+      const b=document.createElement('button');b.className='ek-hc';b.dataset.id=id;b.setAttribute('aria-label',TYPES[typeOf(id)].name);b.innerHTML=cardHTML(id);return b;
+    },update:(b,id)=>{b.classList.toggle('on',sel.includes(id));b.classList.toggle('fresh',lastDraw===id);b.setAttribute('aria-pressed',String(sel.includes(id)));},empty:()=>{const n=document.createElement('p');n.className='ek-dim';n.textContent='손패 없음';return n;}});
     handBox.querySelector('[data-av]').append(ctx.avatar(hs, 'css'));
     handBox.classList.toggle('on', act);
     const h = handBox.querySelector('.ek-hand'); if (h) h.scrollLeft = left;

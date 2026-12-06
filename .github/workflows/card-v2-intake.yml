@@ -3,13 +3,20 @@ on:
   workflow_call:
   workflow_dispatch:
   push:
-    branches: ['feature/card-v2-motion', 'feature/card-v2-hand-piles']
+    branches: ['feature/card-v2-motion', 'feature/card-v2-hand-piles', 'feature/card-v2-batch']
   pull_request:
     paths:
       - 'src/card-*.js'
       - 'src/card-*.css'
       - 'core/card-*.js'
       - 'tests/card-*'
+      - 'games/uno.js'
+      - 'games/ohanami.js'
+      - 'games/flip7.js'
+      - 'games/6-nimmt.js'
+      - 'games/exploding-kittens.js'
+      - 'src/uno-card-pilot-style.js'
+      - 'tests/ohanami-v2.browser.py'
       - '.github/workflows/card-v2-intake.yml'
 permissions:
   contents: read
@@ -50,3 +57,19 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/card-lab.browser.py
       - run: python tests/sdk-boot.browser.py
+  pilots:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [card-v2-pilot, ohanami-v2, card-v2-native]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/${{ matrix.script }}.browser.py

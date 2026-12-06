@@ -385,14 +385,19 @@ function mountUno(self, container, ctx) {
     if (me.length !== 2) armed = false;
     const hint = act ? (me.length === 2 ? '한 장 남기기 전에 UNO! 를 눌러' : s.phase === 'drawn' ? '뽑은 카드만 낼 수 있어' : '빛나는 카드 = 낼 수 있는 카드') : s.phase === 'over' ? '게임 종료' : '상대 차례 · 잠시 기다려';
     const prev = handHost.querySelector('.ba-card-hand'), left = prev ? prev.scrollLeft : 0;
-    handHost.remove();
-    handBox.innerHTML = `<div class="un-hh"><span data-ui-role="avatar-frame" class="un-av me" data-av="${hs}"></span><div class="un-hi"><b>내 손패 · ${me.length}장</b><small>${esc(hint)}</small></div>
+    // Keep the actual hand mounted during header/sort/turn updates.
+    // A detached hand loses focus and native scroll position on mobile.
+    const next=document.createElement('template');
+    next.innerHTML = `<div class="un-hh"><span data-ui-role="avatar-frame" class="un-av me" data-av="${hs}"></span><div class="un-hi"><b>내 손패 · ${me.length}장</b><small>${esc(hint)}</small></div>
       <div class="un-tools"><button data-ui-role="button-danger" data-skin="button" class="un-btn catch" data-a="catch"${canCatch(s, hs) && !busy ? '' : ' hidden'}>적발!</button>
       <button data-ui-role="button-primary" data-skin="button" class="un-btn uno${armed ? ' on' : ''}" data-a="uno"${act && me.length === 2 ? '' : ' disabled'}>${armed ? 'UNO ✓' : 'UNO!'}</button>
       <button data-ui-role="button-secondary" data-skin="button" class="un-btn" data-a="pass"${act && s.phase === 'drawn' ? '' : ' disabled'}>턴 종료</button>
       <button data-ui-role="button-secondary" data-skin="button" class="un-btn" data-a="sort">${sorted ? '정렬 ✓' : '정렬'}</button><button class="un-btn" data-a="inspect-mode">${inspectMode?'확대 ✓':'확대'}</button></div></div>
       <div class="un-hand"></div>`;
-    handBox.querySelector(".un-hand").append(handHost);syncCards(list,can);
+    const oldHeader=handBox.querySelector('.un-hh'),oldHand=handBox.querySelector('.un-hand');
+    if(oldHeader&&oldHand?.contains(handHost))oldHeader.replaceWith(next.content.firstElementChild);
+    else{handBox.replaceChildren(next.content);handBox.querySelector('.un-hand').append(handHost);}
+    syncCards(list,can);
     handBox.querySelector('[data-av]').append(ctx.avatar(hs, 'css'));
     handBox.classList.toggle('on', act);
     const h = handHost.querySelector('.ba-card-hand'); if(h)h.scrollLeft=left;
