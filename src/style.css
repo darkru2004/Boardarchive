@@ -710,3 +710,16 @@ html.aa-medal-locked .archive-medal[data-medal=locked]{width:48px;height:48px;ba
 
 /* Archive thumbnails: keep existing cover crop and frame overlay; decode lazily. */
 .archive-shell .gcard .pic .archive-cover-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block;pointer-events:none}
+
+/* Archive options only: six stable sections, no game-layout overrides. */
+.archive-shell.archive-settings .settabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:none;gap:6px;align-items:stretch}
+.archive-shell.archive-settings .settabs .btn{min-width:0;min-height:42px;padding:8px 4px;line-height:1.2;white-space:normal;font-size:13px}
+.archive-shell.archive-settings .spane{min-width:0}
+.archive-shell.archive-settings .spane>.paper,.archive-shell.archive-settings .spane>details{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.archive-shell.archive-settings .spane>.paper{transform:none;--r:0deg!important;margin-bottom:12px}
+.archive-shell.archive-settings .spane select,.archive-shell.archive-settings .spane input{max-width:100%;min-width:0}
+.archive-shell.archive-settings .spane select{min-height:38px}
+.archive-shell.archive-settings #themeV4Trial,.archive-shell.archive-settings #themeV2PilotCard,.archive-shell.archive-settings #legacySkinSettings,.archive-shell.archive-settings #assetCard,.archive-shell.archive-settings #soundManagerCard{grid-column:1/-1}
+.archive-shell.archive-settings #presentationCard details{margin:10px 0;padding:8px;border:1px solid #9b8b7544;border-radius:8px}
+.archive-shell.archive-settings #presentationCard summary{cursor:pointer;font-weight:700}
+@media(min-width:760px){.archive-shell.archive-settings .settabs{grid-template-columns:repeat(6,minmax(0,1fr))}.archive-shell.archive-settings .spane>.paper{margin-bottom:0}}

@@ -15,7 +15,7 @@
 
 ## 역사적 설계 — CARD ENGINE — Stage 02 API contract v1.0
 2026-12-04 · Board Archive · feature/card-engine-v1
-Status: specification only; stages 03–08 not implemented.
+Status: historical V1 contract. Renderer, hand, zones, interaction, adapters and opt-in kit now exist in main; runtime verification remains separate. See the V2 candidate checkpoint below.
 Stage 01: 35 registered entries, 36 game JS paths (including legacy No Thanks); static source survey, not runtime certification. S17/A6/B6/C6 are migration candidates, not a quality rating. Current game behavior and art ratios are not defects merely because they differ.
 
 ## 0. Scope and invariants
@@ -94,3 +94,9 @@ Tests: pure schema invalid inputs, locked/order/sort, duplicate identity, ratio/
 ## 5. Stages and handoff
 01 survey complete (static); 02 this contract; 03 renderer/inspector; 04 hand/layout; 05 zone/deck/discard; 06 intent + existing FX/number/drag adapters; 07 isolated card-lab and tests; 08 opt-in native UNO → Splendor → Friday → Bohnanza + SDK integration + regression and approval. Proposed files core/card-engine.js, src/card-kit.js/css, src/card-layout.js, src/card-inspector.js, src/card-fx-adapter.js, card-lab/index.html, tests/card-engine.test.mjs, tests/card-lab.browser.py. File split can change with justification; public data contract changes require doc and tests. Coordinate map and token owners (feature/board-map-engine-v1, feature/token-engine-v1); do not modify them here.
 References: docs/FX-GUIDE.md, docs/NUMBER-KIT.md, src/host.js, src/art.js, src/ui-kit.js, src/fxscenes.js, games/the-game.js, games/skyjo.js, games/uno.js, games/splendor.js, games/friday.js, games/bohnanza.js. Design validated against static source only. Actual implementation, browser tests and CI remain future stages.
+
+## 6. CARD ENGINE V2 candidate — 2026-12-06
+- Base main e16eddecb0415e07a0688567f6678fc3f43eeed5; branch feature/card-v2-motion. Scope: shared presentation only. No game rules, AI, save, network or permanent asset IDs changed.
+- Stage 02 motion candidate: render a fresh ghost from the committed visible card projection only; draw/deal/shuffle use a public back, transfers into a hidden or covered slot never reuse a prior front. Custom/vector factories are not invoked for ghost rendering. Art leases release on completion, cancellation and disposal. Preserve existing FX ownership, speed, reduced-motion and sound settings; no global skip/dispose.
+- UNO explicitly uses fxOwner:game; existing UNO flight path remains unchanged. Ohanami uses renderer/hand directly. A new card-owned motion adapter is not proof that any current game uses the new behavior.
+- Remaining: exact offline manifest generation, focused native/browser and lifecycle tests, physical mobile quality, true two-sided flip and multi-card shuffle, hand/deck/material improvement, opt-in per-game adapters. No claim of deployment or actual motion quality before verification.
