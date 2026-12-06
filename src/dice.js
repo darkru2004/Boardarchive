@@ -1,3 +1,4 @@
+import {normalizeDiceSpeed} from '../core/presentation-options.js';
 import {DiceWorld,rotate,makeStatic,topFace} from '../core/dice.js';
 import {DiceWorldV4} from '../core/dice-v4-lab.js';
 import {createFrameGate} from '../core/render-budget.js';
@@ -35,7 +36,7 @@ class DiceAudio{
  dispose(){this.ctx?.close().catch(()=>{});this.ctx=null}
 }
 class DiceCanvas{
- constructor(canvas,{surface='felt',quality='auto',fps=60,maxDpr=Infinity,visualProfile='legacy',reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false}={}){this.canvas=canvas;this.ctx=canvas.getContext('2d');if(!this.ctx)throw Error('Canvas unavailable');this.surface=surface;this.quality=quality;this.visualProfile=visualProfile;this.fps=Math.max(15,Math.min(60,Number(fps)||60));this.maxDpr=Math.max(1,Math.min(3,Number(maxDpr)||3));this.metrics={frames:0,drawMs:0,maxDrawMs:0,cacheHits:0,cacheMisses:0};this.bg=document.createElement('canvas');this.front=visualProfile==='v4'?document.createElement('canvas'):null;this.bgKey='';this.reducedMotion=reducedMotion;this.active=null;this.frame=0;this.world=null;this.disposed=false;this.selected=new Set();this.hits=[];this.observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!this.active)this.draw()}):null;this.observer?.observe(canvas);this.worker=null;this.planRequest=null;this.planSerial=0;if(visualProfile==='v4')this.openWorker()}
+ constructor(canvas,{surface='felt',quality='auto',fps=60,maxDpr=Infinity,visualProfile='legacy',diceSpeed=1,reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false}={}){this.canvas=canvas;this.ctx=canvas.getContext('2d');if(!this.ctx)throw Error('Canvas unavailable');this.surface=surface;this.quality=quality;this.visualProfile=visualProfile;this.diceSpeed=normalizeDiceSpeed(diceSpeed);this.fps=Math.max(15,Math.min(60,Number(fps)||60));this.maxDpr=Math.max(1,Math.min(3,Number(maxDpr)||3));this.metrics={frames:0,drawMs:0,maxDrawMs:0,cacheHits:0,cacheMisses:0};this.bg=document.createElement('canvas');this.front=visualProfile==='v4'?document.createElement('canvas'):null;this.bgKey='';this.reducedMotion=reducedMotion;this.active=null;this.frame=0;this.world=null;this.disposed=false;this.selected=new Set();this.hits=[];this.observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!this.active)this.draw()}):null;this.observer?.observe(canvas);this.worker=null;this.planRequest=null;this.planSerial=0;if(visualProfile==='v4')this.openWorker()}
  openWorker(){
   if(this.worker||typeof Worker==='undefined'||this.disposed)return;
   try{const worker=new Worker(new URL('../core/dice-v4-worker.js',import.meta.url),{type:'module'});this.worker=worker;
@@ -83,6 +84,7 @@ class DiceCanvas{
   // Values are already authoritative. Reduced motion need not run physics.
   if(this.reducedMotion||options.instant){try{return Promise.resolve({status:'settled',results:this.show(specs,{held:options.held??[]})})}catch(error){return Promise.reject(error)}}
   const v4=options.engine==='v4'&&specs.length<=(options.largeBatch===true?12:6)&&specs.every(s=>(s.type??'d6')==='d6');
+  const speed=this.diceSpeed;this.canvas.dataset.diceSpeed=String(speed);
   const previous=this.world,config={...dims(specs.length),surface:this.surface,...options};
   return new Promise((resolve,reject)=>{
    const job={resolve,previous};this.active=job;
@@ -96,8 +98,8 @@ class DiceCanvas{
      if(this.active!==job||this.disposed)return;
      try{
       if(first===null)first=t;
-      if(t-first>=(w.duration+.5)*1000){if(v4){w.advance(w.duration);this.draw();this.active=null;this.frame=0;resolve({status:'settled',results:w.result()});return}this.active=null;this.frame=0;resolve({status:'settled',results:this.show(specs,{held:options.held??[]})});return}
-      if(prev!==null)w.advance(v4?Math.max(0,(t-prev)/1000):Math.min(Math.max(0,(t-prev)/1000),1/20));
+      if(t-first>=(w.duration/speed+.5)*1000){if(v4){w.advance(w.duration);this.draw();this.active=null;this.frame=0;resolve({status:'settled',results:w.result()});return}this.active=null;this.frame=0;resolve({status:'settled',results:this.show(specs,{held:options.held??[]})});return}
+      if(prev!==null)w.advance(v4?Math.max(0,(t-prev)/1000)*speed:Math.min(Math.max(0,(t-prev)/1000),1/20)*speed);
       prev=t;if(drawGate(t)||w.done)this.draw();
       if(w.done){this.active=null;this.frame=0;resolve({status:'settled',results:w.result()})}
       else this.frame=requestAnimationFrame(tick);
