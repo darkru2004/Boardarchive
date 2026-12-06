@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import game from '../../games/carcassonne.js';
+import game, {viewFor,remoteMoveOK} from '../../games/carcassonne.js';
 import {makeRng} from '../../core/rng.js';
 import {runBotGame,buildPlayers} from '../../core/runner.js';
 import {readFileSync} from 'node:fs';
@@ -17,3 +17,23 @@ for(let count=1;count<=5;count++){
  }
 }
 console.log(JSON.stringify({games,actions,illegalMoves:0,deadlocks:0}));
+
+// Four-human-capable public view/authority test, without exposing deck identities.
+const seats=Array.from({length:4},(_,seat)=>({seat,human:true,characterId:null}));
+const rng=makeRng(605);
+let s=game.newGame({players:seats,options:{abbot:true},rng});
+let n=0;
+while(!game.isOver(s)){
+ const seat=game.currentSeat(s),m=game.legalMoves(s)[0];
+ for(let i=0;i<4;i++){
+  const v=viewFor(s,i);
+  assert.equal(v.humanSeat,i);assert.equal(v.deck.length,s.deck.length);assert(v.deck.every(t=>t===null));
+  assert.deepEqual(game.legalMoves(v),game.legalMoves(s));assert.deepEqual(v.board,s.board);
+  assert.equal(remoteMoveOK(s,i,m),i===seat);
+ }
+ assert(!remoteMoveOK(s,seat,{type:'place',k:'999,999',r:0}));
+ game.applyMove(s,m,rng);assert(++n<200);
+}
+assert(!remoteMoveOK(s,0,{type:'skip'}));assert.deepEqual(viewFor({setup:true,deck:['A']},2),{setup:true,humanSeat:2});
+assert.throws(()=>viewFor(game.newGame({players:[seats[0]],rng}),0));
+console.log(JSON.stringify({fourSeatAuthorityActions:n,privateDeck:true,illegalAccepted:0}));
