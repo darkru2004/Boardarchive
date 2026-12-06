@@ -1,3 +1,4 @@
+import {registeredArtNumber,coverSource} from './art-slot.js';
 // Presentation policies only: never mutate game rules, imported assets or save games.
 export const PRESENTATION_KEY='presentationPrefs';
 const own=(o,k)=>o&&Object.hasOwn(o,k);
@@ -35,12 +36,18 @@ export function bgmScopes(prefs,id,theme,slot,knownIds=[]){
 }
 export async function loadPresentationPrefs(app){app.presentationPrefs=normalizePresentationPrefs(await app.storage.get('settings',PRESENTATION_KEY));return app.presentationPrefs;}
 export async function savePresentationPrefs(app,next){const p=normalizePresentationPrefs(next);await app.storage.put('settings',PRESENTATION_KEY,p);app.presentationPrefs=p;return p;}
-// Report stored slots, not artistic quality or actual consumption by game renderers.
+// Registered storage capacity is not a required art list or a quality score.
 export function assetInventory(games,portraits){
- const rows=games.map(g=>({id:g.id,cover:!!portraits?.get('game:'+g.id),groups:0,filled:0,images:0}));
- const by=new Map(rows.map(r=>[r.id,r])),defs=new Map(games.map(g=>[g.id,new Map((g.art?.groups||[]).map(x=>[x.id,x.max]))])),filled=new Map();
- for(const r of rows){r.groups=defs.get(r.id).size;filled.set(r.id,new Set())}
- for(const [key,value] of portraits||[]){if(!value||typeof key!=='string')continue;const m=/^art:([^:]+):([^:]+):(\d+)$/.exec(key);if(!m)continue;const [,id,group,num]=m,max=defs.get(id)?.get(group),n=Number(num);if(!by.has(id)||!Number.isInteger(n)||n<1||n>max||!Number.isFinite(max))continue;const r=by.get(id);r.images++;filled.get(id).add(group);}
- for(const r of rows)r.filled=filled.get(r.id).size;
+ const rows=games.map(g=>{const source=coverSource(g,portraits);return {id:g.id,cover:source!=='none',coverSource:source,groups:0,filled:0,complete:0,partial:0,slots:0,images:0};});
+ const by=new Map(rows.map(r=>[r.id,r])),defs=new Map(games.map(g=>[g.id,new Map((g.art?.groups||[]).map(x=>[x.id,x.max]))])),seen=new Map();
+ for(const r of rows){const groups=defs.get(r.id);r.groups=groups.size;r.slots=[...groups.values()].reduce((a,n)=>a+(Number.isSafeInteger(n)&&n>0?n:0),0);seen.set(r.id,new Map());}
+ for(const [key,value] of portraits||[]){
+  if(!value||typeof key!=='string')continue;
+  const m=/^art:([^:]+):([^:]+):(\d+)$/.exec(key);if(!m)continue;
+  const [,id,group]=m,max=defs.get(id)?.get(group),n=registeredArtNumber(key,'art:'+id+':'+group+':',max);
+  if(!Number.isSafeInteger(max)||n===null||!by.has(id))continue;
+  const groupMap=seen.get(id);if(!groupMap.has(group))groupMap.set(group,new Set());groupMap.get(group).add(n);
+ }
+ for(const r of rows){for(const [group,ids] of seen.get(r.id)){r.images+=ids.size;r.filled++;if(ids.size===defs.get(r.id).get(group))r.complete++;else r.partial++;}}
  return rows;
 }
