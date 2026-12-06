@@ -126,7 +126,7 @@ function mount(container,ctx){
 const dragAllowed=()=>!dead&&!busy&&human()&&s.phase==='draft';
 const dragLegal=t=>dragAllowed()&&(legalMoves(s).some(m=>m.type===t.type&&m.slots?.includes(t.i)));
 const dragMaster=BoardDrag.mount(root,{
- selector:".ps-market [data-type][data-slot]",enabled:dragAllowed,revision:()=>[s.turn,s.current,s.phase].join(':'),anchor:'center',touchLift:24,
+ selector:".ps-market [data-type][data-slot]",keyboard:false,enabled:dragAllowed,revision:()=>[s.turn,s.current,s.phase].join(':'),anchor:'center',touchLift:24,
  source:n=>{const t={type:n.dataset.type,i:+n.dataset.slot};return dragLegal(t)?t:null},
  ghost:(t,n)=>BoardDrag.visualClone(n),
  target:p=>BoardDrag.hitDOM(root,p,".ps-own")?{zone:'submit'}:null,
