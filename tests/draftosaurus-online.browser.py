@@ -1,9 +1,9 @@
 from playwright.sync_api import sync_playwright,expect
 with sync_playwright() as p:
  browser=p.chromium.launch()
- page=browser.new_page(viewport={'width':412,'height':915})
+ page=browser.new_page(viewport={'width':824,'height':915})
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
- page.route('**/draft-test-host.html',lambda r:r.fulfill(content_type='text/html',body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="src/token-engine.css"><link rel="stylesheet" href="src/board-interaction.css"><style>body{margin:0}</style><main id="host"></main><main id="guest"></main>'))
+ page.route('**/draft-test-host.html',lambda r:r.fulfill(content_type='text/html',body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="src/token-engine.css"><link rel="stylesheet" href="src/board-interaction.css"><style>body{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}main{min-width:0}</style><main id="host"></main><main id="guest"></main>'))
  page.goto('http://127.0.0.1:8000/draft-test-host.html')
  page.evaluate("""async()=>{
  const {default:game}=await import('./games/draftosaurus.js');
