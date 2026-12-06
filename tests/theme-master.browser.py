@@ -160,6 +160,11 @@ try:
                 expect(scope).to_be_attached(timeout=15000)
                 roles=page.locator('[data-te-theme="'+theme+'"][data-te-role]')
                 expect(roles.first).to_be_attached(timeout=10000)
+                if gid=='machi-koro-2':
+                    expect(page.locator('.mk-start > button.mk-primary[data-te-role=button-primary]').first).to_be_visible()
+                    page.locator('.mk-start > button.mk-primary').first.click()
+                    expect(page.locator('.mk-head > button[data-te-role=button-secondary]').first).to_be_visible()
+                    assert page.locator('.mk-card[data-te-role],.mk-seat[data-te-role]').count()==0
                 assert page.locator('[data-v3-scope]').count()==0
                 assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 assert not errors,errors

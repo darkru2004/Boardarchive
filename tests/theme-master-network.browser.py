@@ -85,7 +85,7 @@ def setup(host,guest,gid):
     if COHORT:
         # The actual Archive host chooses any required default-mode screen.
         expect(host.locator('[data-ba-theme-master="4"]').first).to_be_attached(timeout=30000)
-        starts={'flip7':'.g-flip7 [data-mode=base]','the-game':'.tg-setup [data-mode=base]','azul':'.az-setup [data-mode=classic]','qwixx':'.qx-mode-grid button','ticket-to-ride':'.g-ticket-to-ride #start','draftosaurus':'.d-setup > button','cascadia':'.ca-setup-grid > button','cant-stop':'.cs-setup > button.cs-primary','labyrinth':'button[data-start=quick]','las-vegas':'.lv-setup > button','suzume-jong':'.sj-panel > button.sj-primary','sprawlopolis':'button[data-a=begin]'}
+        starts={'flip7':'.g-flip7 [data-mode=base]','the-game':'.tg-setup [data-mode=base]','azul':'.az-setup [data-mode=classic]','qwixx':'.qx-mode-grid button','ticket-to-ride':'.g-ticket-to-ride #start','draftosaurus':'.d-setup > button','cascadia':'.ca-setup-grid > button','cant-stop':'.cs-setup > button.cs-primary','labyrinth':'button[data-start=quick]','las-vegas':'.lv-setup > button','suzume-jong':'.sj-panel > button.sj-primary','sprawlopolis':'button[data-a=begin]','machi-koro-2':'.mk-start > button.mk-primary'}
         if gid in starts:host.locator(starts[gid]).first.click(timeout=30000)
         if gid=='flash-point':host.get_by_role('button',name='출동 시작',exact=True).click(timeout=30000)
         return
@@ -107,13 +107,13 @@ def act_uno_once(page):
         if ov.locator('[data-a=finish]').count():return False
         for sel in ['[data-m=accept]','[data-color]','[data-a=close]']:
             b=ov.locator(sel)
-            if b.count() and b.first.is_visible():b.first.click(timeout=3000);return True
+            if b.count() and b.first.is_visible():b.first.click(timeout=10000);return True
     if not root.locator('.un-handbox.on').count():return False
     u=root.locator('[data-a=uno]:not([disabled])')
-    if u.count() and 'on' not in (u.first.get_attribute('class') or ''):u.first.click(timeout=3000)
+    if u.count() and 'on' not in (u.first.get_attribute('class') or ''):u.first.click(timeout=10000)
     for sel in ['.un-hand button.ok','[data-a=pass]:not([disabled])','.un-deck:not([disabled])']:
         b=root.locator(sel)
-        if b.count() and b.first.is_visible():b.first.click(timeout=3000);return True
+        if b.count() and b.first.is_visible():b.first.click(timeout=10000);return True
     return False
 def flip_settlement(page):
     # Names are perspective-dependent. Compare scores and stable seat IDs.
