@@ -1,6 +1,6 @@
 {
- "build": "aee74c259b",
- "at": "2026-12-06 12:39",
+ "build": "ca1a4e71b4",
+ "at": "2026-12-06 13:21",
  "files": [
   "./",
   "README.md",
@@ -89,6 +89,7 @@
   "data/dialogue/games/flash-point.json",
   "data/dialogue/games/flip7.json",
   "data/dialogue/games/las-vegas.json",
+  "data/dialogue/games/machi-koro-2.json",
   "data/dialogue/games/nothanks.json",
   "data/dialogue/games/qwixx.json",
   "data/dialogue/games/suzume-jong.json",
@@ -152,6 +153,8 @@
   "games/las-vegas-tiles.js",
   "games/las-vegas.js",
   "games/loveletter.js",
+  "games/machi-koro-2-engine.js",
+  "games/machi-koro-2.js",
   "games/maquis.js",
   "games/mint-delivery-engine.js",
   "games/mint-delivery.js",
