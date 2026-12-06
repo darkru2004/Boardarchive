@@ -16,3 +16,5 @@
 
 ## P3 candidates
 - Embalming Girl: host keeps replay journal and seed; seat-specific UI projection contains only recipient hand, private evidence and own decision prompt. Remote private alien response remains a real human decision. Host AI retains seeded policy and public dialogue. Candidate only; deployment deferred.
+
+- Mint Delivery: extracted normal-mode engine adapter, seat-specific initial order selection (6 points per seat, 12 orders total to preserve existing deck setup), original normal bot policy, host-only transitions and masked deck/order scores, existing sandbox frame as presentation-only in network games. Solo/local frame behavior retained. Requires parity and mounted tests before release.

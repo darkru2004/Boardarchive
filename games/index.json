@@ -5339,6 +5339,7 @@
     },
     {
       "id": "mint-delivery",
+      "net": {"guests":1,"multiGuests":3},
       "retired": false,
       "file": "mint-delivery.js",
       "name": "민트 딜리버리",
