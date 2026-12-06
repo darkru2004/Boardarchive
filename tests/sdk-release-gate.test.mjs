@@ -104,7 +104,7 @@ test('ordinary pushes do not fan out full regression; scheduled full uses deploy
  const f=readFileSync(new URL('../.github/workflows/sdk-regression.yml',import.meta.url),'utf8');
  assert.ok(w.slice(w.indexOf('  post_regression:'),w.indexOf('  post_ui:')).includes("github.event_name == 'workflow_dispatch'"));
  assert.ok(w.includes("docs|visual) test \"$BOOT\" = skipped; test \"$HIGH\" = false"));
- assert.ok(w.includes("runtime) test \"$BOOT\" = success"));
+ assert.ok(w.includes("runtime) if [ \"$HIGH\" = true ] && [ \"$REQUIRE_RISK\" = true ]; then test \"$BOOT\" = success; else test \"$BOOT\" = skipped; fi"));
  assert.ok(w.includes("needs.intake.outputs.lane == 'runtime'"));
  assert.ok(p.includes("cron: '17 */6 * * *'"));
  assert.ok(p.includes("git merge-base --is-ancestor"));
@@ -181,4 +181,18 @@ test('V4 quality scopes ignore workflow churn and registry display metadata, pre
  assert.equal(scopes(['games/ohanami.js']).ohanami_qa,true);
  assert.equal(scopes(['src/dice.js']).dice_qa,true);
  assert.equal(scopes(['src/board-drag.js']).board_qa,true);
+});
+
+// Ordinary runtime releases must never wait for Chromium. Preserve high-risk safety.
+test('V5 runtime boot is pre-deploy only for high-risk PR or gated Pages, otherwise after exact deployment',()=>{
+ const w=readFileSync(new URL('../.github/workflows/sdk-release.yml',import.meta.url),'utf8');
+ const pre=w.slice(w.indexOf('  boot:'),w.indexOf('  pages_mode:'));
+ const post=w.slice(w.indexOf('  post_boot:'),w.indexOf('  post_regression:'));
+ assert.ok(pre.includes('needs: [intake, pages_mode]'));
+ assert.ok(pre.includes("needs.intake.outputs.high_risk == 'true' && (github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions')"));
+ assert.ok(post.includes('needs: [intake, gate, deploy, observe_pages]'));
+ assert.ok(post.includes("github.event_name != 'pull_request'"));
+ assert.ok(post.includes("needs.deploy.result == 'success' || needs.observe_pages.result == 'success'"));
+ for(const job of [pre,post])assert.ok(job.includes('python tests/sdk-boot.browser.py'));
+ assert.doesNotMatch(w.slice(w.indexOf('  gate:'),w.indexOf('  package:')),/needs\.post_boot/);
 });

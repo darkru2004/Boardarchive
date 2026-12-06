@@ -109,8 +109,8 @@ jobs:
           echo "$RESULT"
           echo "high_risk=$(jq -r .highRisk <<< "$RESULT")" >> "$GITHUB_OUTPUT"
   boot:
-    needs: intake
-    if: needs.intake.result == 'success' && needs.intake.outputs.lane == 'runtime'
+    needs: [intake, pages_mode]
+    if: always() && needs.intake.result == 'success' && needs.intake.outputs.lane == 'runtime' && needs.intake.outputs.high_risk == 'true' && (github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -227,7 +227,7 @@ jobs:
           echo "intake=$INTAKE boot=$BOOT highRisk=$HIGH risk=$RISK"
           test "$INTAKE" = success
           case "$LANE" in
-            runtime) test "$BOOT" = success ;;
+            runtime) if [ "$HIGH" = true ] && [ "$REQUIRE_RISK" = true ]; then test "$BOOT" = success; else test "$BOOT" = skipped; fi ;;
             docs|visual) test "$BOOT" = skipped; test "$HIGH" = false ;;
             *) echo 'Unrecognized release lane'; exit 1 ;;
           esac
@@ -300,6 +300,21 @@ jobs:
           done
           echo "::error::No completed Pages deployment for $GITHUB_SHA. Verify Pages source and BA_PAGES_GATED."
           exit 1
+  post_boot:
+    name: Post-deploy runtime boot
+    needs: [intake, gate, deploy, observe_pages]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.gate.result == 'success' && needs.intake.outputs.lane == 'runtime' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/sdk-boot.browser.py
+
   post_regression:
     name: Post-deploy full regression
     needs: [gate, deploy, observe_pages]

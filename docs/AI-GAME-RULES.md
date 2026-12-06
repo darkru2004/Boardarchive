@@ -236,7 +236,7 @@ export default {
 ---
 
 ## 13. 테스트·배포 체크리스트
-1. 배포 전: 문법·빌드·영구 ID·저장/연결 호환·강제 부팅·충돌 등 최소 안전 확인만 선행한다. 배포 후: 변경 대상의 단위/실제 동작 집중 검사와 `node tests/core.test.mjs`, 전체 게임별 검사와 브라우저 테스트(`python3 tests/browser.test.py`, 한 판 끝까지). 공용 intake의 assets/compat 및 보호 규칙은 유지한다. 신규 게임 인원별 1판 smoke 및 기본 저장/시드 계약만 선행하고 인원별 200판 정밀 계약은 배포 후 실행한다. 저장·프로토콜·신규 연결 등 고위험 변경의 영향 안전 검사는 선행한다.
+1. 배포 전: 문법·빌드·영구 ID·저장/연결 호환·충돌 등 최소 안전 확인만 선행한다. 배포 후: 일반 변경의 Chromium 기본 부팅 및 변경 대상의 단위/실제 동작 집중 검사와 `node tests/core.test.mjs`, 전체 게임별 검사와 브라우저 테스트(`python3 tests/browser.test.py`, 한 판 끝까지). 공용 intake의 assets/compat 및 보호 규칙은 유지한다. 신규 게임 인원별 1판 smoke 및 기본 저장/시드 계약만 선행하고 인원별 200판 정밀 계약은 배포 후 실행한다. 저장·프로토콜·신규 연결 등 고위험 변경의 영향 안전 검사는 선행한다.
    - 브라우저 테스트는 **한 번에 하나만** 돌린다(동시에 돌리면 서로 망가짐).
    - `/tmp/portrait-test.png`, `/tmp/frame-test.png`(아무 PNG)가 필요. 소리 브라우저 테스트는 `/tmp/snd_a.wav`(0.31초)·`snd_b.wav`(0.43초)·`snd_v.wav`·`snd_mage.wav`·`test_bgm.wav`(아무 길이, ffmpeg sine으로 만들면 됨).
 2. `node tools/build.mjs` (오프라인 파일 목록 `precache.json` 갱신).
