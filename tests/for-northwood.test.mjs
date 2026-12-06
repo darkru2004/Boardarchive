@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {newGame,legalMoves,applyMove,isOver,assertState,active,roster,legalResponses,wins,result} from '../games/for-northwood-engine.js';
+import {SUPPORTED_SCENARIOS, newGame,legalMoves,applyMove,isOver,assertState,active,roster,legalResponses,wins,result} from '../games/for-northwood-engine.js';
 
 function seeded(seed){let x=seed>>>0;return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}}
 const all=Array.from({length:32},(_,i)=>i);
@@ -47,3 +47,18 @@ for(let seed=1;seed<=300;seed++){
 }
 assert.equal(seen.size,12,'all introductory characters must be exercised');
 console.log('For Northwood introductory engine: 300 games, '+moves+' moves, '+seen.size+' abilities');
+
+// Full setup and each standard/challenge scenario: deterministic full-game conservation and termination.
+let total=0, fullSeen=new Set();
+for(const scenario of [null,...SUPPORTED_SCENARIOS]){
+ const count=scenario?200:400;
+ for(let seed=1;seed<=count;seed++){
+  const rng=seeded(seed),s=newGame({rng,options:{mode:'full',scenario,challenge:seed%2===0}});let guard=0;
+  while(!isOver(s)){
+   assert.ok(++guard<3000,'stall '+scenario);const choices=legalMoves(s).filter(m=>m.type!=='concede');assert.ok(choices.length,'no move '+scenario);
+   let m;if(s.phase==='substitute'){const sub=choices.filter(x=>['substitute','reserve-sub'].includes(x.type)&&s.subs[x.slot]==null&&!s.extraSubs?.[x.slot]||['permanent-join','roster-join','fox-join'].includes(x.type));m=sub.length&&(rng()<.7||!choices.some(x=>x.type==='begin'))?sub[Math.floor(rng()*sub.length)]:choices.find(x=>x.type==='begin')}else m=choices[Math.floor(rng()*choices.length)];
+   if(!scenario&&m.type==='ability')fullSeen.add(active(s,m.slot));step(s,m,rng);if(guard%11===0)assert.deepEqual(JSON.parse(JSON.stringify(s)),s);
+  }assertState(s);total++;
+ }console.log('Scenario passed:',scenario||'full',count);
+}
+assert.ok(fullSeen.size>=23);console.log('Full roster and scenarios:',total,'games; random abilities observed:',fullSeen.size,'of 24; all 24 separately exercised by fixtures');

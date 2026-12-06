@@ -8091,7 +8091,7 @@
       "id": "for-northwood",
       "file": "for-northwood.js",
       "name": "포 노스우드!",
-      "version": "0.1.0",
+      "version": "0.3.0",
       "compatVersion": 1,
       "mode": "coop",
       "players": {
@@ -8101,7 +8101,7 @@
       "minutes": 20,
       "wide": true,
       "immersive": true,
-      "desc": "숲 왕국의 여덟 영지를 방문하여 정확한 트릭 수를 맞추는 1인 카드 게임. 입문판·3단계 난이도.",
+      "desc": "숲 왕국의 여덟 영지를 설득하는 1인용 트릭테이킹. 캐릭터 24종, 입문·정식판 및 공식 시나리오 16종(추가 도전 포함).",
       "theme": {
         "accent": "#e3c57a",
         "table": "#405a39",
