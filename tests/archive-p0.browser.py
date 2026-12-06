@@ -25,7 +25,7 @@ try:
   page.evaluate("location.hash='#/settings'");page.wait_for_selector('#settabs')
   keys=['general','home','deco','assets','data','advanced']
   assert page.locator('#settabs button').count()==6
-  placements={'general':['#fxPrefs','#soundCard','#diceSpeedCard'],'home':['#homePrefs'],'deco':['#presentationCard','#fontsCard'],'assets':['#assetCard','#gameImages','#soundManagerCard'],'data':['#backupCard','#imagesCard','#soundPackCard','#storageCard'],'advanced':['#themeV4Trial','#themeV2PilotCard','#tokenLabCard','#legacySkinSettings','#fxLabLink']}
+  placements={'general':['#fxPrefs','#soundCard','#diceSpeedCard'],'home':['#homePrefs'],'deco':['#themeV4Trial','#presentationCard','#fontsCard'],'assets':['#assetCard','#gameImages','#soundManagerCard'],'data':['#backupCard','#imagesCard','#soundPackCard','#storageCard'],'advanced':['#themeV2PilotCard','#tokenLabCard','#legacySkinSettings','#fxLabLink']}
   before=page.evaluate("""async()=>JSON.stringify(await Promise.all(['homePrefs','presentationPrefs','uiKitPrefs','fontPrefs','themeEnginePrefs','themeV4Prefs'].map(k=>__ba.storage.get('settings',k))))""")
   for width,height in [(360,740),(390,844),(412,915),(768,1024),(1280,800),(1920,1080)]:
    page.set_viewport_size({'width':width,'height':height})

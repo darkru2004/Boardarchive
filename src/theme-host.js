@@ -8,7 +8,7 @@ import {fontThemeFor} from './fontkit.js';
 import {loadPrefs,fontCandidates} from '../core/fonts.js';
 import {h} from './ui.js';
 import {presentationCard} from './options.js';
-import {prepareMasterTrial} from './theme-master-bridge.js';
+import {prepareMasterTrial,masterRequest} from './theme-master-bridge.js';
 import {masterSettingsCard} from './theme-master-panel.js';
 import {commonBackground} from '../core/theme-master.js';
 import {masterRoleMap} from './theme-master-roles.js';
@@ -71,7 +71,9 @@ function loadLink(doc){
  return {ready,dispose(){settle(false);link.remove()}};
 }
 export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,choice=readPilot()}){
- const master=await prepareMasterTrial({app,entry,root});
+ const route={entry,root,network:!!ctx.net};
+ const master=await prepareMasterTrial({app,...route});
+ if(!master&&masterRequest(route))return null;
  const auto=!master&&choice?.mode==='auto';
  choice=master?{version:1,gameId:entry.id,themeId:master.context.themeId}:automaticPilotChoice(app,entry.id,choice);
  if(choice?.gameId!==entry.id||(!master&&!pilotEligible(app,entry.id))||!isCurrent())return null;
@@ -164,5 +166,5 @@ export function themePilotCard(app,plainName=name=>name){
  const enable=h('button',{type:'button',class:'btn small go',id:'themeV2PilotEnable',disabled:!ids.length,onclick:()=>{try{writePilot({version:1,gameId:game.value,themeId:theme.value});refresh()}catch(e){status.textContent=e.message}}},'선택 게임 시험 적용');
  const off=h('button',{type:'button',class:'btn small',id:'themeV2PilotOff',onclick:()=>{try{writePilot(null);refresh()}catch(e){status.textContent=e.message}}},'OFF · 기존 디자인');
  refresh();
- return h('div',{class:'paper',id:'themeV2PilotCard'},h('h3',{},'기존 테마 V2 · 시험'),h('p',{class:'muted'},'이전 테마의 시험 기능입니다. 운영 설정과 V4 시험 설정은 별개이며 기존 명시 선택과 OFF는 보존합니다.'),h('div',{class:'row wrap'},game,theme,enable,auto,off),status,preview,presentationCard(app,plainName,{onChange:refresh}),h('a',{href:'theme-lab-v2/lab.html',target:'_blank',rel:'noopener',class:'btn small'},'THEME LAB 2.0'),masterSettingsCard(app));
+ return h('div',{class:'paper',id:'themeV2PilotCard'},h('h3',{},'통합 테마 엔진'),masterSettingsCard(app),presentationCard(app,plainName,{onChange:refresh}),h('details',{id:'themeV2Compatibility'},h('summary',{},'기존 엔진 호환·진단'),h('p',{class:'muted'},'미전환 게임과 기존 설정 검증 전용. V4 저장 설정은 우선하며 아래 기존 엔진 링크에서 이전 표현을 비교할 수 있습니다.'),h('div',{class:'row wrap'},game,theme,enable,auto,off),status,preview,h('a',{class:'btn small',href:'?themeV4=off'},'기존 엔진 비교 실행'),h('a',{href:'theme-lab-v2/lab.html',target:'_blank',rel:'noopener',class:'btn small'},'THEME LAB 2.0')));
 }

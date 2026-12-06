@@ -1,0 +1,20 @@
+name: UI P1 Patchwork manifest
+on:
+  push:
+    branches: [maintenance/ui-p1-patchwork]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --experimental-default-type=module --check games/patchwork.js
+          node tools/build.mjs
+          node tools/build.mjs --check
+          node -e 'console.log("P1_MANIFEST="+JSON.stringify(require("./precache.json")))'

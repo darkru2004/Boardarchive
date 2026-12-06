@@ -8,7 +8,7 @@ class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*_): pass
 srv=ThreadingHTTPServer(('127.0.0.1',0),Quiet)
 Thread(target=srv.serve_forever,daemon=True).start()
-url=f'http://127.0.0.1:{srv.server_port}/?fast=1'
+url=f'http://127.0.0.1:{srv.server_port}/?fast=1&themeV4=off'
 try:
     with sync_playwright() as p:
         b=p.chromium.launch(headless=True,args=['--no-sandbox'])
@@ -18,7 +18,7 @@ try:
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(url);page.wait_for_selector('.gcard[data-id=nothanks]')
         def settings():
-            page.click('#nav a[data-tab=settings]');page.click('[data-st=advanced]');page.wait_for_selector('#themeV2PilotCard')
+            page.click('#nav a[data-tab=settings]');page.click('[data-st=advanced]');page.wait_for_selector('#themeV2PilotCard');page.locator('#themeV2Compatibility').evaluate('e=>e.open=true')
         def home():
             page.click('#nav a[data-tab=home]');page.wait_for_selector('.gcard[data-id=nothanks]')
         def launch(id,selector):
@@ -32,8 +32,14 @@ try:
         settings()
         expect(page.locator('#themeV2PilotStatus')).to_contain_text('자동 배정 시험 ON')
         registry=page.evaluate('(__ba.allGames||__ba.games).map(g=>({id:g.id,retired:!!g.retired,test:!!g.test}))')
-        expected=len([g for g in registry if g['id'] not in ['loveletter','regicide','qoc','agentdecker']])
-        expect(page.locator('#themeV2Assignment summary')).to_contain_text(f'{expected}/{len(registry)}')
+        # Count actual registered recommendations separately from eligible renderers.
+        spec=page.evaluate("""async()=>{const s=await import('/core/theme-spec.js'),a=await import('/core/theme-assignment.js');return {recommended:s.RECOMMENDED,excluded:s.AUTO_EXCLUDED,hold:a.AUTO_RENDER_HOLD}}""")
+        recommended=[g for g in registry if g['id'] in spec['recommended']]
+        eligible=[g for g in recommended if not g['retired'] and not g['test'] and g['id'] not in spec['excluded'] and g['id'] not in spec['hold']]
+        expect(page.locator('#themeV2Assignment summary')).to_contain_text(f'{len(recommended)}/{len(registry)}종 추천')
+        expect(page.locator('#themeV2Assignment summary')).to_contain_text(f'{len(eligible)}종 시험 가능')
+        for g in recommended:
+            expect(page.locator('[data-theme-assignment="'+g['id']+'"]')).to_contain_text(spec['recommended'][g['id']].upper())
         assert page.locator('[data-theme-assignment]').count()==len(registry)
         assert page.locator('#settings-pane-deco #presentationCard #designNumberMode').count()==1
         assert page.locator('#legacyUiCompatibility').evaluate('e=>!e.open')

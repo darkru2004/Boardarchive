@@ -1,12 +1,13 @@
 name: FX master focused intake
 on:
   push:
-    branches: ['maintenance/fx-master-legacy-six', 'maintenance/fx-master-card-p0']
+    branches: ['maintenance/fx-master-legacy-six', 'maintenance/fx-master-card-p0', 'maintenance/fx-master-card-p1']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   focused:
+    if: github.ref_name != 'maintenance/fx-master-card-p1'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -22,7 +23,7 @@ jobs:
           echo FX_MASTER_MANIFEST_END
       - name: Changed game syntax and shared contracts
         run: |
-          for f in kingdomino splendor sprawlopolis friday agentdecker maquis flip7 exploding-kittens uno embalming-girl; do node --experimental-default-type=module --check "games/$f.js"; done
+          for f in kingdomino splendor sprawlopolis friday agentdecker maquis flip7 exploding-kittens uno embalming-girl 6-nimmt skyjo lama bohnanza; do node --experimental-default-type=module --check "games/$f.js"; done
           node --experimental-default-type=module --test tests/fx-sfx-contract.test.mjs tests/fxscenes.test.mjs tests/reset-fx-lifecycle.test.mjs tests/sounds.test.mjs tests/number-kit.test.mjs tests/assets.test.mjs tests/compat.test.mjs
           node tools/permanent-ids.mjs
       - uses: actions/setup-python@v5
@@ -59,3 +60,20 @@ jobs:
           node-version: '22'
       - name: Unmodified main UNO AI baseline (no FX changes)
         run: node --experimental-default-type=module --test tests/uno.test.mjs
+  p1-manifest:
+    if: github.ref_name == 'maintenance/fx-master-card-p1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact P1 manifest
+        run: |
+          for f in 6-nimmt skyjo lama bohnanza; do node --experimental-default-type=module --check "games/$f.js"; done
+          node tools/permanent-ids.mjs
+          node tools/build.mjs
+          echo FX_MASTER_MANIFEST_BEGIN
+          cat precache.json
+          echo FX_MASTER_MANIFEST_END
