@@ -23,8 +23,8 @@ test('duplicate ID, unsafe entry, absent compat and theme fail',()=>{
 });
 
 test('presentation changes remain fast; storage, protocol, host and worker changes use high-risk checks',()=>{
- assert.deepEqual(highRiskPaths(['src/style.css','games/flip7.js','docs/AI-GAME-RULES.md','src/number-kit.js']),[]);
- const risky=['core/storage.js','core/backup.js','core/compat.js','core/netplay.js','src/host.js','src/netguest.js','workers/multiplayer.js','sw.js','games/foo/protocol.js'];
+ assert.deepEqual(highRiskPaths(['src/style.css','games/flip7.js','docs/AI-GAME-RULES.md','docs/MULTIPLAYER-STANDARD.md','docs/ONLINE-INTEGRATED.md','docs/ONLINE-REGRESSION.md','src/number-kit.js']),[]);
+ const risky=['core/storage.js','core/backup.js','core/compat.js','core/netplay.js','src/host.js','src/netguest.js','workers/multiplayer.js','sw.js','games/foo/protocol.js','docs/protocol.json'];
  assert.deepEqual(highRiskPaths(risky),risky);
  assert.deepEqual(changedCompatibility([{id:'a',compatVersion:1,net:true}],[{id:'a',compatVersion:2,net:true}]),['a']);
  assert.deepEqual(changedCompatibility([{id:'a',compatVersion:1,net:true}],[{id:'a',compatVersion:1,net:true,name:'renamed'}]),[]);
@@ -64,4 +64,24 @@ test('core native partitions cover every test and every registry entry exactly o
  assert.ok(defs.length>50);
  for(let i=0;i<games.length;i++)assert.equal(slices.filter(s=>s.kind==='registry'&&shardOwns(i,s)).length,1);
  assert.throws(()=>parseCoreSlice('registry:99'));
+});
+
+test('fast release defers scoped ordinary browser QA until exact deployment and exposes stale manifest repair',()=>{
+ const w=readFileSync(new URL('../.github/workflows/sdk-release.yml',import.meta.url),'utf8');
+ for(const [job,file,scope] of [['post_ui','ui-p0.yml','ui_qa'],['post_card','card-v2-intake.yml','card_qa']]){
+  const body=w.slice(w.indexOf('  '+job+':')).split(/\n  [a-z_]+:/)[0];
+  assert.ok(body.includes('needs: [intake, gate, deploy, observe_pages]'));
+  assert.ok(body.includes("needs.intake.outputs."+scope+" == 'true'"));
+  assert.ok(body.includes("needs.deploy.result == 'success' || needs.observe_pages.result == 'success'"));
+  assert.ok(body.includes('uses: ./.github/workflows/'+file));
+  const f=readFileSync(new URL('../.github/workflows/'+file,import.meta.url),'utf8');
+  assert.ok(f.includes('workflow_call:'));
+  assert.ok(f.includes("if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'"));
+ }
+ assert.ok(w.includes('name: exact-precache-repair'));
+ assert.ok(/REPAIR_MANIFEST_END'\s*\n\s*exit 1/.test(w));
+ for(const file of ['cascadia-intake.yml','carcassonne-retirement.yml']){
+  const f=readFileSync(new URL('../.github/workflows/'+file,import.meta.url),'utf8');
+  assert.ok(!f.split('\n').find(s=>s.trim().startsWith('paths:')).includes('precache.json'));
+ }
 });

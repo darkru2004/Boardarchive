@@ -95,7 +95,7 @@ FX는 호출 방식에 관계없이 직접 호출 확인 시 🟩. SFX 직접 �
 
 위 9개는 조회 시점 열린 PR이다. 병합 여부와 운영 배포 성공은 동일하지 않으며, 이번 갱신에서 게임별 최신 Pages/CI 및 실제 기기를 전수 재검증하지 않았다.
 
-근거: [등록부](../games/index.json) · [지도/드래그 V2](BOARD-INTERACTION-ENGINE.md) · [SDK 표준](SDK-1.0-DEVELOPMENT.md) · [연결 검증](SDK-CONNECTIVITY.md) · [배포 게이트](SDK-RELEASE-GATE.md).
+근거: [등록부](../games/index.json) · [지도/드래그 V2](BOARD-INTERACTION-ENGINE.md) · [SDK 표준](SDK-1.0-DEVELOPMENT.md) · [연결 검증](MULTIPLAYER-STANDARD.md) · [배포 게이트](SDK-RELEASE-GATE.md).
 
 ## 2. 제작 현황 매트릭스 — 44개
 

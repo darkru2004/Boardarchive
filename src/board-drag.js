@@ -80,7 +80,30 @@ function visualClone(node){
 function hitDOM(root,p,selector='[data-drop]'){const scope=root.getRootNode?.()||root.ownerDocument;const hit=typeof scope?.elementFromPoint==='function'?scope.elementFromPoint(p.x,p.y):root.ownerDocument.elementFromPoint(p.x,p.y);const el=hit?.closest(selector);return el&&root.contains(el)?el:null;}
 function scrollAt(el,p,dt){const v=edge(p,el.getBoundingClientRect());el.scrollLeft+=v.x*dt;el.scrollTop+=v.y*dt;return v;}
 function nearest(p,candidates,maxDistance=22){let best=null,d=maxDistance;for(const c of candidates){if(!Number.isFinite(c.x)||!Number.isFinite(c.y))continue;const n=Math.hypot(c.x-p.x,c.y-p.y);if(n<=d&&(best===null||n<d)){best=c;d=n;}}return best;}
-return {mount,hitDOM,edge,scrollAt,inside,nearest,visualClone,frameSource:()=> '('+dragFactory.toString()+')()'};
+// Guest-only drop acknowledgement: transport send is not authority acceptance.
+// Match the game's public action evidence, never an unrelated newer revision.
+function confirmView(net,send,accepts,signal){
+ if(net?.role!=='guest'||signal?.aborted)return Promise.resolve(false);
+ const before=net.rev;
+ return new Promise((resolve,reject)=>{
+  const off=[];let done=false;
+  const finish=(ok,error)=>{if(done)return;done=true;signal?.removeEventListener('abort',abort);for(const f of off)try{f?.()}catch{}if(error)reject(error);else resolve(ok);};
+  const abort=()=>finish(false);
+  const add=(kind,fn)=>{const f=net.on(kind,fn);if(done)f?.();else off.push(f);};
+  signal?.addEventListener('abort',abort,{once:true});
+  try{
+   add('view',(v,rev)=>{if(rev<=before)return;try{if(accepts(v,rev))finish(true);}catch(e){finish(false,e);}});
+   add('reject',()=>finish(false));
+   add('lost',()=>finish(false));
+   add('end',()=>finish(false,new Error('Game ended before drop confirmation')));
+   if(!done&&!send())finish(false);
+  }catch(e){finish(false,e);}
+ });
+}
+// After an indeterminate timeout, request a fresh authority view. Never replay a move.
+function recoveryOptions(net){return {onPending:(active,info)=>{if(!active&&info?.needsSync&&net?.role==='guest')net.sync?.();}};}
+function watchRecovery(net,drag){if(net?.role!=='guest')return ()=>{};return net.on('view',()=>{if(drag.needsSync)drag.reconcile();});}
+return {mount,hitDOM,edge,scrollAt,inside,nearest,visualClone,confirmView,recoveryOptions,watchRecovery,frameSource:()=> '('+dragFactory.toString()+')()'};
 })();
 export {BoardDrag};
 export default BoardDrag;

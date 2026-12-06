@@ -23,6 +23,12 @@
 - 배포 아티팩트에는 기존대로 tests/tools/docs/.github를 제외한다. Worker 실서버 검사는 기존 연결 workflow 유지.
 - 자동 회귀는 배포 성공이 확인된 동일 SHA에서 실행한다. 수동 비-main 실행은 배포 없는 정밀검수로 사용한다.
 
+## FAST RELEASE — 실제 실행 경로 (2026-12-06)
+- 일반 변경은 SDK release gate의 필수 최소 검사만 통과하면 즉시 병합한다. UI P0/Card V2의 일반 PR·개발 브랜치는 manifest 산출만 자동 수행하고, 해당 집중 브라우저/품질 검사는 main의 정확한 SHA 배포 성공 이후 SDK release에서 변경 경로별 호출한다. 의도적인 수동 workflow_dispatch 검사 및 고위험 영향 검사 예외는 유지한다.
+- 캐시 불일치 시 중앙 intake가 정확한 후보 precache.json을 로그와 exact-precache-repair 아티팩트로 제공하고 실패 상태를 유지한다. 최신 main과 동기화한 동일 후보의 지문만 반영한다. 별도 게임 검사 완료를 기다리지 않는다.
+- Cascadia/Carcassonne 검사에서 precache.json 단독 변경 트리거 제거. 실제 관련 파일 변경과 수동 검사 및 전체 회귀는 유지한다.
+- 자동 병합은 저장소의 native Allow auto-merge 및 main 보호 규칙(최소 SDK release gate, 최신 base 검증)을 활성화한 뒤 승인된 PR에 한해 설정한다. 현재 두 관리자 설정이 비활성화되어 있으므로 외부 인증 병합이나 GITHUB_TOKEN 우회 병합을 자동으로 실행하지 않는다. 일반 PR의 필수 gate 확인 후 즉시 병합하고 Pages 성공 SHA를 확인한다. 작업자는 배포 요청을 재차 요구하지 않는다.
+
 ## 관리자 설정 및 확인
 현재 실제 운영은 branch-source Pages 자동 배포가 동작하고 있다. 이 방식에서는 main 반영 직후 Pages가 자체 실행되므로 PR 안전 gate를 병합 전에 반드시 확인해야 한다. 워크플로가 이 관리자 설정을 변경하거나 보호 규칙을 우회하지 않는다.
 완전한 배포 차단을 강제하려면 저장소 관리자 화면에서 Pages Source를 GitHub Actions로 변경하고 Actions 변수 BA_PAGES_GATED=true를 설정하며, main 보호 규칙에서 SDK release gate를 요구한다. 두 배포 방식이 동시에 활성화되지 않도록 설정을 함께 확인한다. 관리 권한·실행 결과 확인 전에는 관리자 설정까지 전환 완료로 보고하지 않는다.
@@ -31,8 +37,8 @@
 기존 단일 네이티브 작업의 40분 제한 취소를 방지하기 위해 전체 파일을 8개 그룹으로 나누고, 무거운 core.test.mjs의 기본 검사·게임별 등록 규격·노땡스 검사를 15개 작업으로 분리한다. 각 테스트와 모든 등록 게임은 정확히 한 담당 그룹에서 실행하며 기존 판수, 시드, 합격 기준을 유지한다. 전체 그룹은 main 배포 성공 후 실행하며 전체 결과를 기록한다. 고위험 PR은 영향 범위 안전 검사를 선행한다. 오래 걸리는 작업은 개별 제한 120분을 적용하며 자동 합격·실패 무시는 금지한다.
 
 ## 사용
-- 정적 성능 예산은 모든 release intake에서 `node --test tests/performance-budget.test.mjs`로 검사한다. 상세 기준은 [SDK-PERFORMANCE.md](SDK-PERFORMANCE.md). 100게임 규모 브라우저 검사는 기존 SDK 후검수 및 고위험 안전 검사에 유지하며 실기 인증과 구분한다.
-게임 코드/등록 변경 후 node tools/permanent-ids.mjs --add(필요시), node tools/build.mjs; 생성된 precache.json 포함 commit. node tools/build.mjs --check로 재확인. PR 결과, 대상 검사, 배포 성공 SHA, 후검수 결과, 실기 한계는 기존 SDK 체크리스트 및 PR에 기록한다. 문서·테스트·워크플로만 변경하고 빌드 입력이 같으면 manifest 재생성 불필요.
+- 정적 성능 예산은 모든 release intake에서 `node --test tests/performance-budget.test.mjs`로 검사한다. 상세 기준은 [SDK-1.0-DEVELOPMENT.md](SDK-1.0-DEVELOPMENT.md). 100게임 규모 브라우저 검사는 기존 SDK 후검수 및 고위험 안전 검사에 유지하며 실기 인증과 구분한다.
+게임 코드/등록 변경 후 node tools/permanent-ids.mjs --add(필요시), node tools/build.mjs; 생성된 precache.json 포함 commit. node tools/build.mjs --check로 재확인. PR 결과, 대상 검사, 배포 성공 SHA, 후검수 결과, 실기 한계는 기존 SDK 체크리스트 및 PR에 기록한다. 문서·테스트·도구·워크플로만 변경하고 빌드 입력이 같으면 manifest 재생성 불필요. 루트 README.md는 빌드 입력이므로 예외다.
 
 ## 2026-12-05 통합 재검사
 - Stage 9 archive navigation merged (#94); add its actual browser coverage. Concurrent Labyrinth registry entry was missing RECOMMENDED; assign fantasy (presentation recommendation only), preserving all game code and asset IDs.
@@ -46,4 +52,6 @@
 
 
 ## 문서 관리 자동 검사 (2026-12-06)
-SDK release intake에서 `node --test tests/docs-policy.test.mjs`와 `node tools/docs-policy.mjs`를 실행한다. 기존 검사와 배포 후 회귀 순서는 유지한다. Markdown 추가/삭제는 명시적 목록 변경과 문서 마스터 검토를 요구한다. 현재 상한 67개는 감축 중 임시 상한이며 목표 수량이 아니다.
+SDK release intake에서 `node --test tests/docs-policy.test.mjs`와 `node tools/docs-policy.mjs`를 실행한다. 기존 검사와 배포 후 회귀 순서는 유지한다. Markdown 추가/삭제는 명시적 목록 변경과 문서 마스터 검토를 요구한다. 신규 생성은 사용자 명시 승인이 필수다. 현재 상한은 28개이며 신규 MD는 사용자 명시 승인 및 인덱스/허용 목록 변경이 필요하다.
+
+- 고위험 경로 분류는 실행 코드·실제 데이터/프로토콜 변경을 대상으로 하며 docs/ 내부의 Markdown만 제외한다. 문서 자동검사와 일반 필수 안전 검사는 유지한다. JSON 등 비-MD 규격 파일은 기존 고위험 분류에서 제외하지 않는다.
