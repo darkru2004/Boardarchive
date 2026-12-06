@@ -50,7 +50,7 @@ try:
                 page.wait_for_selector(selector,timeout=12000)
                 if gid in ('ohanami','qwirkle'):
                     selected='nature' if gid=='ohanami' else 'classic'
-                    assert page.locator('[data-ba-theme-v2=auto][data-ba-theme-id='+selected+']').count()>0
+                    assert page.locator('[data-ba-theme-master="4"][data-ba-theme-id='+selected+']').count()>0
                 expected='text'
                 # Playwright's locator pierces open shadow roots; document.querySelectorAll does not.
                 from playwright.sync_api import expect

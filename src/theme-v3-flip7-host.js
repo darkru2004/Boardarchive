@@ -5,10 +5,13 @@ import {THEME_PREF_KEY} from '../core/theme-spec.js';
 import {PILOT_KEY} from './theme-host.js';
 import {loadPrefs} from '../core/fonts.js';
 import {createV3Session} from './theme-v3-renderers.js';
-import {prepareMasterTrial} from './theme-master-bridge.js';
+import {prepareMasterTrial,masterRequest} from './theme-master-bridge.js';
 export async function attachFlip7V3Pilot({app,entry,root,ctx,isCurrent=()=>true,motionOptions={}}){
  if(entry.id!=='flip7'||ctx.net||!isCurrent())return null;
- const master=await prepareMasterTrial({app,entry,root});
+ const route={entry,root,network:!!ctx.net};
+ const master=await prepareMasterTrial({app,...route});
+ // V4 OFF/invalid/partial OFF uses the existing base path, not another automatic engine.
+ if(!master&&(ctx.net||masterRequest(route)))return null;
  const requested=new URLSearchParams(root.ownerDocument.defaultView.location.search).get('themeV3')??'auto';
  if(!master&&requested!=='auto'&&!THEME_IDS.includes(requested))return null;
  let session=null;

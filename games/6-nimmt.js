@@ -152,6 +152,7 @@ function mount(container, ctx) {
   const name = i => (players[i].human ? '나' : players[i].name || '손님');
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ctx.delay ? ctx.delay(ms) : ms); timers.add(id); };
   const scene = (k, o) => { try { return fx.play(k, o); } catch { return Promise.resolve(); } };
+  function penaltyFx(el,points){const popup=ctx.numberMotion?.popup?.(el,points,{art:true,size:points>=10?42:30,suffix:' 벌점'});if(!popup)fx.float(el,'+'+points+' 벌점',{color:'#ff8a7a',size:28});return scene('loss',{el,power:points>=10?3:1});}
 
   // ----- 상태(혼자·방장) -----
   let s = null, V = null, gone = false, seq = 0, lastSeq = 0, guestPend = null, turnShown = '';
@@ -327,6 +328,7 @@ const dragMaster=BoardDrag.mount(root,{
     const from = phase === 'resolve' ? fx.rect(q(`.sn-revealitem[data-seat="${seat}"] .sn-card`))
       : phase === 'choose' ? fx.rect(q(`.sn-seat[data-seat="${seat}"]`)) : null;
     const capturedFrom = phase === 'resolve' && (target(s.rows, was) < 0 || s.rows[m.row].length === 5) ? fx.rect(q(`.sn-row[data-row="${m.row}"] .sn-cards`)) : null;
+    const capturedCards=capturedFrom?s.rows[m.row].slice():[];
     self.applyMove(s, m, ctx.rng);
     if (m.type === 'choose') { ev({ t: 'choose', seat }); if (s.phase === 'resolve') { ev({ t: 'reveal' }); log(`공개: ${s.queue.map(x => `${name(x.seat)} ${x.card}`).join(' · ')}`); } }
     if (m.type === 'place') {
@@ -346,8 +348,8 @@ const dragMaster=BoardDrag.mount(root,{
       anim = scene('play', { from, to: q(`.sn-row[data-row="${l.row}"] [data-card="${was}"]`), node: card(was), power: l.taken.length ? 2 : 1 });
       if (l.taken.length) {
         const sc = q(`.sn-seat[data-seat="${seat}"] .sn-score`);
-        anim = Promise.resolve(anim).then(() => !dead && scene('discard', { from: capturedFrom, node: backCard(), to: sc }))
-          .then(() => !dead && scene(l.points >= 10 ? 'crit' : 'loss', l.points >= 10 ? { to: sc, amount: l.points } : { el: sc, amount: l.points, power: l.points >= 5 ? 2 : 1, mine: seat === me }));
+        anim = Promise.resolve(anim).then(() => !dead && Promise.all(capturedCards.slice(0,5).map((v,i)=>fx.fly({from:capturedFrom,to:sc,node:card(v),dur:320,delay:i*55,scale:.55,hide:false,trail:false,land:false}))))
+          .then(() => !dead && penaltyFx(sc,l.points));
       }
     }
     if (m.type === 'next') anim = scene('deal', { from: q('.sn-deck .sn-card'), els: [...board.querySelectorAll('.sn-card'), ...hand.children], flip: true });
@@ -404,7 +406,7 @@ const dragMaster=BoardDrag.mount(root,{
     else if (x.t === 'reveal') scene('reveal', { els: [...reveal.querySelectorAll('.sn-card')] });
     else if (x.t === 'place') {
       const p = scene('play', { from: q(`.sn-revealitem[data-seat="${x.seat}"] .sn-card`), to: q(`.sn-row[data-row="${x.row}"] [data-card="${x.card}"]`), node: card(x.card), power: x.taken ? 2 : 1 });
-      if (x.taken) { const sc = q(`.sn-seat[data-seat="${x.seat}"] .sn-score`); Promise.resolve(p).then(() => !dead && scene(x.points >= 10 ? 'crit' : 'loss', x.points >= 10 ? { to: sc, amount: x.points } : { el: sc, amount: x.points, power: x.points >= 5 ? 2 : 1, mine: x.seat === v.you })); }
+      if (x.taken) { const sc = q(`.sn-seat[data-seat="${x.seat}"] .sn-score`); Promise.resolve(p).then(() => !dead && penaltyFx(sc,x.points)); }
     } else if (x.t === 'next') scene('deal', { from: q('.sn-deck .sn-card'), els: [...board.querySelectorAll('.sn-card'), ...hand.children], flip: true });
     if (v.phase === 'round' && x.t === 'place') scene('roundEnd', { text: `ROUND ${v.round} 정산` });
   }

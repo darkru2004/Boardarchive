@@ -1,7 +1,7 @@
 name: Art slot manifest
 on:
   push:
-    branches: [fix/art-master-indexed-slots]
+    branches: [fix/art-master-indexed-slots, fix/art-master-final-batch, fix/art-master-game-art]
 permissions:
   contents: read
 jobs:

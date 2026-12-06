@@ -98,7 +98,9 @@ function mount(container,ctx){
  }
  function render(){if(!s)return;const market=q('.az-factories'),center=q('.az-center-tiles'),mine=q('.az-me-body'),opps=q('.az-opps');
  q('.az-status').textContent=s.phase==='end'?'게임 종료':`ROUND ${s.round} · ${playerName(s.turn)} · ${s.phase==='wall'?'벽면 배치':'타일 선택'}`;
- q('.az-supply').textContent=`${s.mode==='classic'?'기본판':'회색 벽면'} · 주머니 ${s.bagCount??s.bag?.length??0} · 폐기 ${s.discardCount??s.discard?.length??0}${net?' · 멀티플레이':''}`;
+ const supply=q('.az-supply');supply.replaceChildren(document.createTextNode(s.mode==='classic'?'기본판':'회색 벽면'));
+ const supplyItem=(group,label,count)=>{const item=document.createElement('span');item.style.whiteSpace='nowrap';item.append(document.createTextNode(' · '));const url=art(group);if(typeof url==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(url)){const image=document.createElement('img');image.src=url;image.alt='';image.draggable=false;image.style.cssText='width:1em;height:1em;object-fit:contain;vertical-align:-.1em;margin-right:2px';image.addEventListener('error',()=>image.remove(),{once:true});item.append(image);}item.append(document.createTextNode(label+' '+count));supply.append(item);};
+ supplyItem('bag','주머니',s.bagCount??s.bag?.length??0);supplyItem('discard','폐기',s.discardCount??s.discard?.length??0);if(net)supply.append(document.createTextNode(' · 멀티플레이'));
  q('.az-hint').textContent=human()?(s.phase==='wall'?'벽면의 강조된 칸을 선택':selection?'강조된 패턴 줄 또는 바닥에 놓기':'같은 색 타일 묶음을 선택하거나 끌어 놓기'):disconnected?'연결 종료 · 메뉴에서 나가기':waiting?'방장 확인을 기다리는 중…':'상대의 차례';
  q('.az-speech').textContent=speech;
  market.innerHTML=s.factories.map((f,i)=>`<div class="az-factory ${E.sum(f)?'':'az-empty-factory'}"><div class="az-tiles">${marketTiles(i,f)}</div><small>${i+1}</small></div>`).join('');

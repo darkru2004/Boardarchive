@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {indexedArt} from '../core/art-slot.js';
+import {indexedArt,registeredArtNumber,requestedArtSlot,coverSource} from '../core/art-slot.js';
 import {artList,artSlots} from '../src/art.js';
 const a='data:image/png;base64,AAAA', c='data:image/png;base64,CCCC';
 test('indexed art keeps a missing middle slot and never falls back to compact art',()=>{
@@ -22,4 +22,23 @@ test('sparse arrays, cold/non-image sentinels and excess entries cannot displace
  assert.deepEqual(indexedArt({artAt:()=>sparse},'tile',3),[null,null,c]);
  assert.deepEqual(indexedArt({artAt:()=>[false,{},c]},'tile',3),[null,null,c]);
  assert.deepEqual(indexedArt({artAt:()=>[a]},'tile',0),[]);
+});
+
+test('explicit numbered uploads do not silently fill unrelated holes',()=>{
+ const g={id:'card-r',max:18};
+ assert.equal(requestedArtSlot(g,'card-r-03.png'),3);
+ assert.equal(requestedArtSlot(g,'card-r_03-v2.webp'),3);
+ assert.equal(requestedArtSlot(g,'card-r-99.png'),null);
+ assert.equal(requestedArtSlot(g,'card-r-00.png'),null);
+ assert.equal(requestedArtSlot(g,'card-r.png'),undefined);
+ assert.equal(requestedArtSlot(g,'03.png'),3);
+ assert.equal(registeredArtNumber('art:t:card-r:100','art:t:card-r:',104),100);
+ assert.equal(registeredArtNumber('art:t:card-r:1e2','art:t:card-r:',104),null);
+});
+test('explicit gallery cover wins, registered art cover is fallback, orphan art never used',()=>{
+ const entry={id:'a',art:{groups:[{id:'cover',max:1}]}};
+ const map=new Map([['art:a:cover:01',Symbol('cold')]]);
+ assert.equal(coverSource(entry,map),'slot');
+ map.set('game:a',a);assert.equal(coverSource(entry,map),'title');
+ map.delete('game:a');assert.equal(coverSource({id:'a'},map),'none');
 });
