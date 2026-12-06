@@ -152,7 +152,7 @@ function mount(container, ctx) {
   const name = i => (players[i].human ? '나' : players[i].name || '손님');
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ctx.delay ? ctx.delay(ms) : ms); timers.add(id); };
   const scene = (k, o) => { try { return fx.play(k, o); } catch { return Promise.resolve(); } };
-  function penaltyFx(el,points){const popup=ctx.numberMotion?.popup?.(el,points,{art:true,size:points>=10?42:30,suffix:' 벌점'});return scene('loss',{el,amount:popup?undefined:points,power:points>=10?3:1});}
+  function penaltyFx(el,points){const popup=ctx.numberMotion?.popup?.(el,points,{art:true,size:points>=10?42:30,suffix:' 벌점'});if(!popup)fx.float(el,'+'+points+' 벌점',{color:'#ff8a7a',size:28});return scene('loss',{el,power:points>=10?3:1});}
 
   // ----- 상태(혼자·방장) -----
   let s = null, V = null, gone = false, seq = 0, lastSeq = 0, guestPend = null, turnShown = '';
