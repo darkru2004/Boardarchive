@@ -143,7 +143,7 @@ const dragStyle=document.createElement('style');dragStyle.textContent=".g-lama .
 const dragAllowed=()=>!dead&&!locked&&!waiting&&!lost&&s.phase==='play'&&s.turn===H;
 const dragLegal=t=>dragAllowed()&&(legalMoves(s).some(m=>m.type==='play'&&m.v===t.v));
 const dragMaster=BoardDrag.mount(root,{
- selector:".lm-hand button[data-v]",enabled:dragAllowed,revision:()=>s.seq||0,anchor:'center',touchLift:24,
+ selector:".lm-hand button[data-v]",keyboard:false,enabled:dragAllowed,revision:()=>s.seq||0,anchor:'center',touchLift:24,
  source:n=>{const t={v:+n.dataset.v};return dragLegal(t)?t:null},
  ghost:(t,n)=>BoardDrag.visualClone(n),
  target:p=>BoardDrag.hitDOM(root,p,".lm-top")?{zone:'submit'}:null,
