@@ -49,7 +49,7 @@ test('static numeric text and card identities are protected even when effect is 
  assert.equal(numberArtPolicy({role:'delta',effect:true}),'font');
 });
 
-import {rendererPrefs,prepareMasterTrial,MASTER_TRIAL_GAMES} from '../src/theme-master-bridge.js';
+import {rendererPrefs,prepareMasterTrial,MASTER_TRIAL_GAMES,readMasterInputs,saveMasterChoice} from '../src/theme-master-bridge.js';
 import {resolveDesign} from '../core/theme-engine.js';
 test('V4 bridge projects the exact decisions into a single compatible paint renderer',()=>{
  for(const gameId of MASTER_TRIAL_GAMES){
@@ -142,4 +142,21 @@ test('all connected registry entries use the same default decision on both prese
   const b=await prepareMasterTrial({app,entry:{id},root,network:true});
   assert.deepEqual(b,a,id);
  }
+});
+
+test('saved V4 ignores damaged legacy pilot and no longer reads old decisions',async()=>{
+ const p=chooseMasterTheme(defaultMasterPrefs(),{scope:'skyjo',value:'nature'});
+ const reads=[];const app={games:registry,storage:{get:async(_,k)=>{reads.push(k);return p;}}};
+ const storage={getItem:()=>{throw Error('old storage unavailable')}};
+ assert.deepEqual(await readMasterInputs(app,storage),{v4:p});
+ assert.deepEqual(reads,['themeMasterV4Prefs']);
+ const root={ownerDocument:{defaultView:{location:{search:'?themeV4=auto'},localStorage:storage}}};
+ assert.equal((await prepareMasterTrial({app,entry:{id:'skyjo'},root})).context.themeId,RECOMMENDED.skyjo);
+ assert.equal(p.games.skyjo,'nature');
+});
+test('explicit pin release preserves disabled master, other pins and legacy settings',async()=>{
+ let p=enableMaster(readMasterPreferences({v2:{schemaVersion:2,default:'auto',games:{},components:{all:{font:'vintage',number:'classic'},games:{}}}}).prefs,false);
+ const app={storage:{get:async(_,k)=>{assert.equal(k,'themeMasterV4Prefs');return p},put:async(_,k,v)=>{assert.equal(k,'themeMasterV4Prefs');p=v}}};
+ await saveMasterChoice(app,{clearDomain:'font'});
+ assert.equal(p.enabled,false);assert.deepEqual(p.components.all,{number:'classic'});
 });
