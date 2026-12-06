@@ -3,6 +3,7 @@ on:
   push:
     branches: [game/duel-expansion-v2]
     paths:
+      - 'games/duel/**'
       - 'tests/duel-expansion-league.mjs'
       - '.github/workflows/duel-expansion-league.yml'
   workflow_dispatch:
