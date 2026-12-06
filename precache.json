@@ -1,6 +1,6 @@
 {
- "build": "0ab9c4716f",
- "at": "2026-12-06 13:54",
+ "build": "480dd6bc86",
+ "at": "2026-12-06 14:23",
  "files": [
   "./",
   "README.md",
@@ -140,6 +140,8 @@
   "games/exploding-kittens.js",
   "games/flash-point.js",
   "games/flip7.js",
+  "games/food-chain-island-rules.js",
+  "games/food-chain-island.js",
   "games/forage.js",
   "games/friday.js",
   "games/grove.js",
