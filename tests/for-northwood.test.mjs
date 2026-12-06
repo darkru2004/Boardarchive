@@ -31,7 +31,7 @@ for(let seed=1;seed<=300;seed++){
  let guard=0;
  while(!isOver(s)){
   assert.ok(++guard<5000,'stall');
-  const choices=legalMoves(s);assert.ok(choices.length);
+  const choices=legalMoves(s).filter(m=>m.type!=='concede');assert.ok(choices.length);
   let m;
   if(s.phase==='substitute'){
    const subs=choices.filter(x=>x.type==='substitute'&&s.subs[x.slot]===null);
