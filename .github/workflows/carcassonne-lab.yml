@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 jobs:
-  lab:
+  rules:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -13,8 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Archive core, assets and compatibility
-        run: node --experimental-default-type=module --test tests/core.test.mjs tests/assets.test.mjs tests/compat.test.mjs
+      - name: Independent base topology audit
+        run: node prototypes/carcassonne/topology-audit.test.mjs
       - name: SDK base inventory and 800 seeded games
         run: CARCASSONNE_RUNS=200 node prototypes/carcassonne/test.mjs
       - name: Character strategy verification
@@ -25,6 +25,21 @@ jobs:
         run: node prototypes/carcassonne/abbot.test.mjs
       - name: Native Archive runner contract
         run: node --experimental-default-type=module prototypes/carcassonne/native.test.mjs
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Archive core, assets and compatibility
+        run: node --experimental-default-type=module --test tests/core.test.mjs tests/assets.test.mjs tests/compat.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
