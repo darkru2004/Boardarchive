@@ -117,7 +117,9 @@ export const COMPLETE_CSS = `
 .g-splendor .sp-complete-noble.sp-noble-portrait{position:relative;display:block;width:calc(var(--cw)*.70);height:calc(var(--cw)*.70);flex:none;padding:0;box-sizing:border-box;border:0;border-radius:5%;background:radial-gradient(ellipse at 50% 45%,#564336,#261d18);overflow:hidden;isolation:isolate;box-shadow:0 2px 4px #0008}
 .g-splendor .sp-noble-portrait .sp-v3-noble-portrait{position:absolute;inset:18% 8% 6%;background-size:contain;background-position:center top;background-repeat:no-repeat;z-index:1;pointer-events:none}
 .g-splendor .sp-noble-portrait .sp-v3-objective-frame{position:absolute;inset:0;background-size:100% 100%;z-index:2;pointer-events:none}
-.g-splendor .sp-noble-portrait .sp-v3-objective-score{position:absolute;inset:11% auto auto 7%;width:19%;height:21%;display:grid;place-items:center;box-sizing:border-box;color:#fff2cf;background:#33271fee;border:1px solid #c4a66c;border-radius:12%;z-index:3;font:bold calc(var(--cw)*.16)/1 var(--fd);text-shadow:0 1px 2px #000}
+.g-splendor .sp-noble-portrait .sp-v3-objective-score{position:absolute;inset:19% auto auto 15%;width:16%;height:19%;display:grid;place-items:center;box-sizing:border-box;color:#352317;background:#f7e7c2;border:1px solid #9b7848;border-radius:12%;z-index:3;font:bold calc(var(--cw)*.16)/1 var(--fd);text-shadow:none;overflow:hidden;padding:1px}
+.g-splendor .sp-noble-portrait .sp-v3-objective-score .sp-v3-digit{width:100%;height:100%;background-size:contain}
+.g-splendor .sp-noble-portrait .sp-v3-objective-score .sp-v3-text{color:#352317}
 .g-splendor .sp-noble-portrait .sp-v3-objective-cost{position:absolute;inset:auto 12% 9%;height:19%;display:flex;align-items:center;justify-content:center;gap:2%;z-index:3;pointer-events:none}
 .g-splendor .sp-noble-portrait .sp-v3-objective-cost .sp-v3-chip{flex:0 0 28%;max-width:28%;height:100%;aspect-ratio:1;background-size:contain}
 .g-splendor .sp-noble-portrait .sp-v3-objective-cost .sp-v3-cost-number{width:75%;height:75%;font-size:calc(var(--cw)*.105);line-height:1}
