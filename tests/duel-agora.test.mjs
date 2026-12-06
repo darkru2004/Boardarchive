@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSeven,createSevenAgora,seven,sevenCost,sevenScore} from '../games/duel/games/seven.mjs';
+import {createSeven,createSevenAgora,createSevenCombined,seven,sevenCost,sevenScore} from '../games/duel/games/seven.mjs';
 import {agoraDefinitions,controller,controlCount} from '../games/duel/games/agora.mjs';
-import {agoraLayouts,availableSlots} from '../games/duel/core/draft.mjs';
+import {agoraLayouts,availableSlots,takeCard} from '../games/duel/core/draft.mjs';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const legal=s=>seven.legalActions(s,seven.actor(s));
 const act=(s,a)=>{const r=seven.dispatch(s,{seat:seven.actor(s),revision:s.revision,action:a});assert.ok(r.ok,r.error);return r.state;};
@@ -35,4 +35,33 @@ test('Agora 160 seeded matches with varied actions, privacy and exact restore',(
  const next=act(s,move);assert.deepEqual(seven.restore(clone(next)),next);s=next;totals.actions++;}
  totals.games++;totals.wins[s.result.reason]=(totals.wins[s.result.reason]??0)+1;for(const c of s.game.players.flatMap(p=>p.conspiracies).filter(c=>c.used))totals.usedConspiracies[c.id]=(totals.usedConspiracies[c.id]??0)+1;}
  assert.ok(totals.prepared>0&&totals.triggered>0&&totals.senate>0);console.log('AGORA AUDIT',JSON.stringify(totals));
+});
+
+test('Curia Julia triggers Turn of Events after a foundation uncovers a facedown card, in both expansion modes',()=>{
+ for(const make of [createSevenAgora,createSevenCombined]){
+  let s=advance(make(11),x=>x.game.phase==='play'&&!x.flow);
+  const revealable=x=>availableSlots(x.game.draft).find(id=>takeCard(x.game.draft,id).revealed.length>0);
+  for(let i=0;!revealable(s)&&i<10;i++){
+   s=act(s,legal(s).find(a=>a.kind==='discard'));
+   while(s.flow&&!s.result)s=act(s,legal(s).find(a=>a.option==='skip')??legal(s)[0]);
+  }
+  const slot=revealable(s);assert.ok(slot,'fixture must uncover a new card');
+  const g=s.game,seat=seven.actor(s),p=g.players[seat],id='turn-of-events';
+  for(const q of g.players){q.wonders=q.wonders.filter(w=>w!=='curia-julia');q.conspiracies=q.conspiracies.filter(a=>a.id!==id);}
+  g.agora.conspiracyDeck=g.agora.conspiracyDeck.filter(a=>a!==id);
+  p.wonders.push('curia-julia');p.coins=50;p.conspiracies.push({id,prepared:null,used:false});
+  s=seven.restore(s);s=act(s,legal(s).find(a=>a.kind==='wonder'&&a.id==='curia-julia'&&a.slot===slot));
+  assert.equal(s.flow.choice.kind,'agora_curia_trigger');assert.ok(s.game.reveal.length>0);
+  s=act(s,{kind:'choose',option:id});
+  let discards=0;
+  while(s.flow&&!s.result){
+   if(s.flow.choice.kind==='agora_discard_slot'){
+    const opts=legal(s).filter(a=>a.option!=='skip');assert.ok(opts.length);
+    assert.equal(s.game.reveal.length,0);
+    assert.ok(opts.every(a=>s.game.draft.slots.find(v=>v.id===a.option).faceUp));
+    s=act(s,opts[0]);discards++;
+   }else s=act(s,legal(s).find(a=>a.option==='skip')??legal(s)[0]);
+  }
+  assert.equal(discards,2);assert.deepEqual(seven.restore(clone(s)),s);
+ }
 });
