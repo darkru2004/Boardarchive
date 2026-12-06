@@ -707,3 +707,6 @@ html.aa-medal-locked .archive-medal[data-medal=locked]{width:48px;height:48px;ba
 .archive-shell .archive-record-tools input,.archive-shell .archive-record-tools select{min-width:0;max-width:100%;min-height:42px;border:1px solid #46566a;border-radius:8px;padding:8px;background:#223449;color:#f3e7d0;font:13px system-ui,sans-serif}
 .archive-shell .archive-record-tools input{flex:2 1 180px}.archive-shell .archive-record-tools select{flex:1 1 120px}.archive-shell .archive-record-tools small{flex-basis:100%}
 .archive-shell #imageCount{display:block;margin:6px 0}
+
+/* Archive thumbnails: keep existing cover crop and frame overlay; decode lazily. */
+.archive-shell .gcard .pic .archive-cover-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block;pointer-events:none}

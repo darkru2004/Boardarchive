@@ -48,7 +48,7 @@ export async function fileToPortrait(file, size = 192) {
   const s = Math.min(bmp.width, bmp.height);
   const cv = document.createElement('canvas');
   cv.width = cv.height = size;
-  cv.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, size, size);
+  try { cv.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, size, size); } finally { bmp.close?.(); }
   return cv.toDataURL('image/jpeg', 0.86);
 }
 
@@ -57,7 +57,7 @@ export async function fileToCover(file, w = 480, hh = 384) {
   const bmp = await createImageBitmap(file);
   const k = Math.max(w / bmp.width, hh / bmp.height), sw = w / k, sh = hh / k;
   const cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
-  cv.getContext('2d').drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, 0, 0, w, hh);
+  try { cv.getContext('2d').drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, 0, 0, w, hh); } finally { bmp.close?.(); }
   return cv.toDataURL('image/jpeg', 0.84);
 }
 
