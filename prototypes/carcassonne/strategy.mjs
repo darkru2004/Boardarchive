@@ -3,7 +3,7 @@ import {TILES} from './tiles.mjs';
 // Trait values are consumed from the shared roster, never rewritten. Style bonuses
 // are deliberately modest; legal actions only; no private future tile identities.
 const style={rapi:[.2,.35,.05,.4],edel:[.8,.1,-.15,0],yuno:[.4,.1,.05,0],yukiteru:[-.2,.6,-.2,.2],scarlet:[.2,.2,.6,0],frieren:[.1,0,.9,.25],fern:[.4,.2,.3,.25],stark:[-.2,.45,.1,0],levi:[.45,.4,0,.1],eren:[.85,.1,-.35,-.1],mikasa:[.25,.45,.05,.4],erwin:[.5,.1,.75,-.1],shinchan:[.2,.4,.45,-.1],chiikawa:[-.1,.45,.05,.6],hachiware:[.05,.4,.3,.1],usagi:[.7,.25,.3,-.3],hitori:[-.25,.3,.6,.45],ryo:[.15,.15,.8,-.15],kita:[.2,.4,.15,.25]};
-const ix={city:0,road:1,field:2,monastery:3};
+const ix={city:0,road:1,field:2,monastery:3,garden:3};
 function profile(c){const t=c?.traits||{};return {skill:Math.max(1,Math.min(10,Number(t.skill)||5)),aggression:Math.max(0,Math.min(10,t.aggression??5)),risk:Math.max(0,Math.min(10,t.risk??5)),patience:Math.max(0,Math.min(10,t.patience??5)),targetMode:t.targetMode||'none',random:t.random===true,style:style[c?.id]||[0,0,0,0]};}
 const rand=(rng,list)=>list[Math.min(list.length-1,Math.floor(rng()*list.length))];
 function chooseSample(moves,n,rng){const a=moves.slice();for(let i=0;i<Math.min(n,a.length);i++){const j=i+Math.floor(rng()*(a.length-i));[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,n);}
@@ -24,7 +24,7 @@ function assessPlacement(s,m,p){
    if(win)score+=v*(c.open===0?1:.55);
    for(const other of majority)if(other!==s.seat)score-=v*targetWeight(p,s,other)*(c.open===0?.9:.34);
    if(own&&!win)score-=.45;
-  }else if(s.stock[s.seat]>0&&(s.farmers||c.type!=='field')){
+  }else if((s.stock[s.seat]>0&&c.type!=='garden'&&(s.farmers||c.type!=='field'))||(s.abbot&&s.abbots[s.seat]&&['monastery','garden'].includes(c.type))){
    claim=Math.max(claim,value(c,s,p)-(c.open!==0||c.type==='field'?reserve(s,p):0));
   }
  }
@@ -43,8 +43,8 @@ export function chooseCharacterMove(s,character,rng=Math.random){
   }return choice;
  }
  const a=analyze(s.board);let best=.35+(10-p.risk)*.045,choice=moves[0];
- for(const m of moves){if(m.type!=='meeple')continue;const c=a.component(s.last,m.g);
-  const v=value(c,s,p)-(c.open!==0||c.type==='field'?reserve(s,p):0)+(rng()-.5)*noise;
+ for(const m of moves){if(!['meeple','abbot','recall-abbot'].includes(m.type))continue;const c=m.type==='recall-abbot'?a.component(m.k,s.board[m.k].m.g):a.component(s.last,m.g);
+  const v=(m.type==='recall-abbot'?points(c,true)+1.2:m.type==='abbot'?value(c,s,p)-.4:value(c,s,p)-(c.open!==0||c.type==='field'?reserve(s,p):0))+(rng()-.5)*noise;
   if(v>best){best=v;choice=m;}
  }return choice;
 }
