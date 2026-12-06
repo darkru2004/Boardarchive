@@ -1,0 +1,22 @@
+name: UI P3 P4 deploy manifest
+on:
+  push:
+    branches: [maintenance/ui-p3-p4-final]
+permissions:
+  contents: read
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --experimental-default-type=module --check games/thirteen-clues.js
+          node --experimental-default-type=module --check games/embalming-girl.js
+          node --experimental-default-type=module --check games/mint-delivery.js
+          node --experimental-default-type=module --check games/draftosaurus.js
+          node tools/build.mjs
+          node tools/build.mjs --check
+          node -e 'console.log("P4_MANIFEST="+JSON.stringify(require("./precache.json")))'
