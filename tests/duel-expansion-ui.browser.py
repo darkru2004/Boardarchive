@@ -46,6 +46,8 @@ with sync_playwright() as p:
      page.locator('.duel-actions button').first.click()
     elif page.locator('.duel-card:enabled').count():
      page.locator('.duel-card:enabled').first.click()
+     if gid=='7-wonders-duel' and width<701:
+      assert page.evaluate('document.documentElement.scrollHeight<=innerHeight+2'), 'selected card caused page overflow: '+mode
      page.locator('.duel-actions button').first.click()
     else:
      page.wait_for_timeout(50);continue

@@ -42,6 +42,8 @@ with sync_playwright() as p:
                 assert page.locator('.duel-actions .duel-sell-action').count()==1
                 assert '주화' in page.locator('.duel-actions .duel-sell-action').inner_text()
                 assert page.locator('.seven-select-line .seven-selected').count()==1
+            if gid=='7-wonders-duel' and w<701:
+                assert page.evaluate('document.documentElement.scrollHeight<=innerHeight+2'), 'selected card caused page overflow'
             page.get_by_role('button',name='확대',exact=True).click()
             page.locator('.ba-card-inspector[open]').wait_for()
             page.locator('.ba-card-inspector-close').click()
