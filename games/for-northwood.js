@@ -91,7 +91,7 @@ function mount(container,ctx){
  {type:'spent',kind:'marker',label:'소진된 동료',artKey:'token-state-exhausted',size:18,material:'wood',fallback:{shape:'circle',color:'#82675b',glyph:'−'}},
  {type:'sub',kind:'marker',label:'대체 동료',artKey:'token-marker-first',size:18,material:'wood',fallback:{shape:'circle',color:'#b98b43',glyph:'↔'}}
  ],resolveAnchor:l=>q('[data-nw-token="'+l.zoneId+'"]')||root,onDiagnostic:code=>console.warn('Northwood token',code)})||null}catch{}
- function visitMarker(){if(!tokens)return;const s=state,zones=[{id:'visit',layout:'single'},...s.allies.map((_,i)=>({id:'ally-'+i,layout:'single'}))];const entries=s.allies.map((_,i)=>({id:'ally-status-'+i,type:s.used[i]?'spent':s.subs?.[i]!=null||s.extraSubs?.[i]?'sub':'ally',quantity:1,visibility:'public',location:{zoneId:'ally-'+i,slot:0},states:s.used[i]?['exhausted']:['active'],interactive:false}));if(s.current!=null)entries.push({id:'visiting',type:'visit',quantity:1,visibility:'public',location:{zoneId:'visit',slot:0},states:[],interactive:false});try{tokens.setView({revision:++tokenRevision,zones,tokens:entries},{animate:false})}catch{}}
+ function visitMarker(){if(!tokens)return;const s=state,zones=[{id:'visit',layout:'single'},...s.allies.map((_,i)=>({id:'ally-'+i,layout:'single'}))];const entries=s.allies.map((_,i)=>({id:'ally-status-'+i,type:s.used[i]?'spent':s.subs?.[i]!=null||s.extraSubs?.[i]?'sub':'ally',quantity:1,visibility:'public',location:{zoneId:'ally-'+i,slot:0},states:[],interactive:false}));if(s.current!=null)entries.push({id:'visiting',type:'visit',quantity:1,visibility:'public',location:{zoneId:'visit',slot:0},states:[],interactive:false});try{tokens.setView({revision:++tokenRevision,zones,tokens:entries},{animate:false})}catch{}}
  const legalResponse=c=>state?.phase==='respond'&&legalMoves(state).some(m=>m.type==='respond'&&m.card===c);
  try{drag=BoardDrag.mount(root,{selector:'.nw-hand .ba-card-hand-item',enabled:()=>!dead&&!flying&&state?.phase==='respond'&&!dialog.open,revision:()=>revision,keyboard:false,threshold:12,touchLift:0,source:el=>{const card=Number(el.dataset.hand);return legalResponse(card)?{id:'d'+card,card,label:cardLabel(card)}:null},target:p=>BoardDrag.hitDOM(root,p,'[data-nw-drop]')?{id:'response'}:null,targets:()=>[{id:'response'}],validate:(d,t)=>t.id==='response'&&legalResponse(d.card),ghost:(d,el)=>BoardDrag.visualClone(el),preview:(_d,t,v)=>q('.nw-response')?.classList.toggle('nw-drop-ready',!!t&&v.ok),highlightTargets:(_d,targets)=>q('.nw-response')?.classList.toggle('nw-drop-target',targets.some(t=>t.ok)),commit:(d,t)=>{if(t.id!=='response'||!legalResponse(d.card))return false;move({type:'respond',card:d.card},{dragged:true});return true},end:()=>{q('.nw-response')?.classList.remove('nw-drop-ready','nw-drop-target')},onError:e=>console.warn('Northwood drag',e)})}catch{}
  function role(n,id){if(n)ctx.ui?.role?.(n,id)}
@@ -179,7 +179,7 @@ function mount(container,ctx){
  syncMap();
  q('.nw-status').innerHTML=(cfg?'<small>'+esc(cfg.name)+(s.challenge?' · 추가 도전':'')+'</small>':'')+'<span>'+esc(titles[s.phase]||s.phase)+'</span>'+(f?'<strong><span data-nw-token="visit"></span>'+esc(name(f.id))+' · '+symbols[tr]+' '+suits[tr]+' · '+(s.phase==='report'?s.last.score:E.visitScore(s))+' / '+f.target+(s.reverse?' ↑':'')+'</strong>':'')+(s.phase==='report'?'<b class="'+(s.last.won?'success':'failure')+'">'+(s.last.won?(delivery?'배송 성공':'설득 성공 ★ '+s.last.stars):'실패')+'</b>':'');
 
- q('.nw-allies').innerHTML=s.allies.map((_,i)=>{const id=E.active(s,i),c=E.character(id);return '<div class="nw-ally'+(s.used[i]?' used':'')+'" style="--ink:'+colors[c.suit]+'"><button data-ally="'+i+'">'+artImage('character',c.slot-1)+'<b>'+symbols[c.suit]+' '+ranks[c.rank]+'</b><span class="nw-ally-token" data-nw-token="ally-'+i+'"></span><small>'+esc(s.used[i]?'사용 완료':abilityHelp(id))+'</small></button><button class="nw-info" data-info="'+i+'">ⓘ</button></div>'}).join('')+(s.scenario==='spring-3'?'<button data-special="den">여우 굴 '+s.den.length+'/4</button>':'')+(s.scenario==='spring-2'?'<button data-special="photos">사진 '+s.photos.length+'/8</button>':'')+(s.scenario==='winter-3'?'<button data-special="storage">보급 '+s.storage.length+'</button>':'')+(s.scenario==='fall-4'?'<button data-special="reserve">우호 '+s.reserve.length+'</button>':'')+(s.scenario==='winter-4'?'<button data-special="reserve">대기 동료 '+s.reserve.length+'</button>':'');
+ q('.nw-allies').innerHTML=s.allies.map((_,i)=>{const id=E.active(s,i),c=E.character(id);return '<div class="nw-ally'+(s.used[i]?' used':'')+'" style="--ink:'+colors[c.suit]+'"><button data-ally="'+i+'">'+artImage('character',c.slot-1)+'<span class="nw-ally-heading"><b>'+symbols[c.suit]+' '+ranks[c.rank]+'</b><span class="nw-ally-token" data-nw-token="ally-'+i+'"></span></span><small>'+esc(s.used[i]?'사용 완료':abilityHelp(id))+'</small></button><button class="nw-info" data-info="'+i+'">ⓘ</button></div>'}).join('')+(s.scenario==='spring-3'?'<button data-special="den">여우 굴 '+s.den.length+'/4</button>':'')+(s.scenario==='spring-2'?'<button data-special="photos">사진 '+s.photos.length+'/8</button>':'')+(s.scenario==='winter-3'?'<button data-special="storage">보급 '+s.storage.length+'</button>':'')+(s.scenario==='fall-4'?'<button data-special="reserve">우호 '+s.reserve.length+'</button>':'')+(s.scenario==='winter-4'?'<button data-special="reserve">대기 동료 '+s.reserve.length+'</button>':'');
  q('.nw-handlabel').textContent='내 손패 '+s.hand.length+'장 · '+(s.phase==='respond'?'응답 카드 선택':s.phase==='ability'?'능력 대상 선택':'카드 확인');
  syncCards();
  let controls='';
@@ -291,6 +291,21 @@ const CSS=String.raw`
 @container(min-width:740px){.g-for-northwood .nw-map{height:220px}}
 @media(max-height:730px){.g-for-northwood .nw-map{height:158px}.g-for-northwood .nw-hand{height:124px}.g-for-northwood .nw-allies{max-height:82px}}
 @media(max-height:600px){.g-for-northwood{overflow-y:auto;grid-template-rows:auto auto auto minmax(85px,1fr) auto auto auto auto}.g-for-northwood .nw-map{height:158px}}
+
+/* Noninteractive status tokens do not need the engine's 44px touch footprint.
+   Reserve an inline header slot instead of overlaying the description. */
+.g-for-northwood .nw-ally button[data-ally]{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:3px;min-height:76px;padding:4px 5px;overflow:hidden}
+.g-for-northwood .nw-ally-heading{display:flex;align-items:center;justify-content:space-between;gap:2px;flex:none;position:relative;z-index:1;min-height:20px}
+.g-for-northwood .nw-ally-heading b{white-space:normal;overflow-wrap:anywhere;line-height:1.15;font-size:clamp(10px,3cqw,14px);text-align:left}
+.g-for-northwood .nw-ally-token{position:static;display:inline-flex;align-items:center;justify-content:center;flex:0 0 18px;width:18px;height:18px;overflow:hidden;pointer-events:none}
+.g-for-northwood .nw-ally-token .ba-token:not(g){width:18px;height:18px;min-width:0;min-height:0;flex:none;display:block}
+.g-for-northwood .nw-ally-token .ba-token-visual,.g-for-northwood .nw-ally-token .ba-token-piece:not(g){width:18px;height:18px;min-width:0;min-height:0}
+.g-for-northwood .nw-ally-token .ba-token-fallback{font-size:11px}
+.g-for-northwood .nw-ally button[data-ally]>small{display:block;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;line-height:1.3;font-size:clamp(10px,2.7cqw,13px);text-align:left;max-width:100%;flex:none}
+.g-for-northwood .nw-ally.used button[data-ally]{opacity:1}
+.g-for-northwood .nw-ally.used button[data-ally]>small{opacity:.7}
+.g-for-northwood .nw-allies{align-items:start;max-height:140px;overflow-y:auto}
+@media(max-height:730px){.g-for-northwood .nw-allies{max-height:110px}.g-for-northwood .nw-ally button[data-ally]{min-height:64px}}
 
 `;
 export {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount};
