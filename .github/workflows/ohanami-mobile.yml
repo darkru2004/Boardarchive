@@ -1,10 +1,6 @@
 name: Ohanami mobile regression
 on:
-  pull_request:
-    paths:
-      - 'games/ohanami*.js'
-      - 'tests/ohanami*'
-      - '.github/workflows/ohanami-mobile.yml'
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
