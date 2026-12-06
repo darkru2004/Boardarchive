@@ -111,6 +111,21 @@ try:
   page.locator('#imageFilter').select_option('all')
   assert page.locator('#gameImages [data-g]').count()==total
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+  # Seed real, registered assets and one unknown art key: only registered common art counts.
+  page.evaluate("""async()=>{const a=__ba,c=document.createElement('canvas');c.width=c.height=4;c.getContext('2d').fillRect(0,0,4,4);const dataUrl=c.toDataURL();for(const k of ['archive:logo-wide','archive:unknown-fixture'])await a.storage.put('portraits',k,{dataUrl});const blob=new Blob([new Uint8Array(44)],{type:'audio/wav'});const rec={files:[{name:'ui.tap.wav',size:blob.size,type:blob.type,blob}],gain:1};await a.storage.put('settings','snd:all:ui.tap',rec);await a.storage.put('settings','snd:uno:ui.tap',rec)}""")
+  page.reload();page.wait_for_selector('#gameImages')
+  assert '1/18' in page.locator('#archiveArtStatus').inner_text()
+  assert page.locator('[data-archive-art="logo-wide"] .asset-ready').count()==1
+  assert page.locator('[data-archive-art="unknown-fixture"]').count()==0
+  assert page.locator('#commonSoundStatus').inner_text().startswith('공용 칸 1/')
+  page.locator('#imageFilter').select_option('sound')
+  assert page.locator('#gameImages [data-g]').count()==1
+  assert page.locator('#gameImages [data-g="uno"] .snd-count').inner_text().endswith('1칸')
+  page.locator('#gameImages [data-g="uno"] .sndb').click()
+  page.wait_for_selector('#soundManager')
+  page.locator('#soundManager .btn.go.grow').click()
+  page.wait_for_selector('#gameImages')
+  assert page.evaluate("""async()=>!!(await __ba.storage.get('settings','snd:uno:ui.tap'))&&(await __ba.storage.get('portraits','archive:logo-wide')).dataUrl.startsWith('data:image/png')""")
   assert not errors,errors
   print('Archive catalog browser passed: '+str(total)+' active entries; search, players, reset, favorite, records, assets, viewport')
   b.close()
