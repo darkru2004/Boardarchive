@@ -12,7 +12,7 @@ const makeAI=()=>{
   const skill=clamp(trait('skill')+({easy:-3,normal:0,hard:1.5,expert:2.5}[difficulty]??0),1,10),risk=trait('risk')/10,patience=trait('patience')/10,aggression=trait('aggression')/10;
   const salt=JSON.stringify([seat,view.turn,view.mode.side,view.hand,own,view.die]);
   if(traits.random)return opts[Math.floor(hash(salt+'random')*opts.length)];
-  const noise=(11-skill)*.65+(difficulty==='easy'?1:0),future=clamp(remaining/5,0,1)*(.4+patience*.6);
+  const noise=(11-skill)*.095+(difficulty==='easy'?.2:0),future=clamp(remaining/5,0,1)*(.4+patience*.6);
   const rivals=view.parks.map((q,i)=>({q,i,score:view.scores[i].total})).filter(x=>x.i!==seat);
   const next=(seat+1)%view.n,threat=traits.targetMode==='human'?rivals.find(x=>x.i===0):traits.targetMode==='leader'?rivals.reduce((a,b)=>a.score>=b.score?a:b):null;
   const dinoNames=['trex','stegosaurus','triceratops','parasaurolophus','spinosaurus','diplodocus'];
@@ -50,7 +50,8 @@ const makeAI=()=>{
    const deny=(q,t)=>cnt(q.areas.same||[],t)*.4+cnt(q.areas.alternate||[],t)*.35+Math.min(1,cnt(q.areas.love||[],t)%2)*.7;
    if(a.discard)v+=aggression*(.2+skill/10)*deny(view.parks[next],sp(a.discard));
    if(threat)v+=aggression*.32*deny(threat.q,sp(a.id));
-   return v+noise*hash(salt+JSON.stringify(a));
+   const habit=(a.area==='same'||a.area==='love'?patience-.5:a.area==='different'||a.area==='trio'?risk-.5:0)*.25;
+   return v+habit+noise*hash(salt+JSON.stringify(a));
   }
   let best=opts[0],b=-Infinity;for(const a of opts){const v=value(a);if(v>b){best=a;b=v}}return best;
  }
