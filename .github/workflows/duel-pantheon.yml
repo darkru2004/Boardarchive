@@ -1,0 +1,29 @@
+name: Duel Pantheon verification
+on:
+  push:
+    branches: [game/duel-expansion-data]
+  pull_request:
+    paths:
+      - 'games/duel/**'
+      - 'tests/duel-pantheon.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check games/duel/games/seven.mjs
+      - run: node --experimental-default-type=module --test tests/duel-pantheon.test.mjs
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-default-type=module --test tests/duel-archive.test.mjs tests/duel-official-solo.test.mjs tests/duel-character.test.mjs tests/duel-online.test.mjs tests/duel-release-audit.test.mjs
