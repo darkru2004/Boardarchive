@@ -1,6 +1,6 @@
 {
- "build": "c8692efaca",
- "at": "2026-12-06 05:00",
+ "build": "4ce242a79d",
+ "at": "2026-12-06 05:09",
  "files": [
   "./",
   "README.md",
@@ -163,6 +163,13 @@
   "games/sealed.js",
   "games/skyjo.js",
   "games/splendor.js",
+  "games/splendor/complete-presentation.js",
+  "games/splendor/complete-rules.js",
+  "games/splendor/expansion-ai.js",
+  "games/splendor/expansion-data.js",
+  "games/splendor/expansion-engine.js",
+  "games/splendor/expansion-rules.js",
+  "games/splendor/expansion-ui.js",
   "games/sprawlopolis.js",
   "games/sushigo.js",
   "games/suzume-jong-ai.js",
