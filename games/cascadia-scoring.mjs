@@ -9,14 +9,15 @@ function makeScoring(enabled){
  function shapes(keys,patterns,score){const set=new Set(keys),out=[];for(const k of keys)for(const p of patterns)for(let d=0;d<6;d++){let points=p.map(([x,y])=>{for(let t=0;t<d;t++)[x,y]=[-y,x+y];const [q,r]=xy(k);return key(q+x,r+y);});if(points.every(k=>set.has(k)))out.push([points,score(points,p)]);}return out;}
  const linePatterns=Array.from({length:4},(_,i)=>Array.from({length:i+1},(_,j)=>[j,0]));
  const clusterPatterns=[[[0,0]],[[0,0],[1,0]],[[0,0],[1,0],[0,1]],[[0,0],[1,0],[0,1],[1,1]]];
- const ring=dirs.map(x=>x.slice()),ringPatterns=Array.from({length:6},(_,i)=>{const p=ring.slice(0,i+1),[q,r]=p[0];return p.map(([x,y])=>[x-q,y-r]);});
- const patternsFor={A:linePatterns,B:clusterPatterns,D:ringPatterns,F:[clusterPatterns[2]],G:clusterPatterns};
+ const ring=dirs.map(x=>x.slice()),ringPatterns=Array.from({length:63},(_,i)=>{const p=ring.filter((_,j)=>(i+1)&(1<<j)),[q,r]=p[0];return p.map(([x,y])=>[x-q,y-r]);});
+ const patternsFor={A:linePatterns,B:clusterPatterns,D:ringPatterns};
  // Alternating straight directions, rotated or mirrored. Entire connected run must match.
  function zigzag(g){if(g.length<=2)return true;const target=new Set(g);for(const k of g)for(let d=0;d<6;d++)for(const mirror of [-1,1]){let p=k;const seen=new Set([p]);for(let i=1;i<g.length;i++){p=add(p,(d+(i%2===0?mirror:0)+6)%6);if(!target.has(p)||seen.has(p))break;seen.add(p);}if(seen.size===g.length)return true;}return false;}
+ function salmonRuns(keys){const all=new Set(keys);return groups(keys.filter(k=>near(k).filter(n=>all.has(n)).length<=2));}
  function normalize(mode){if(mode==="family"||mode==="intermediate")return mode;const m=typeof mode==="string"?Object.fromEntries(animals.map(a=>[a,mode])):mode;if(!m||animals.some(a=>!enabled[a].includes(m[a])))throw Error("unsupported wildlife card selection");return Object.fromEntries(animals.map(a=>[a,m[a]]));}
  function score(b,mode,defs,edges){const selection=normalize(mode??"A"),at=k=>b[k]?.animal,ak=a=>Object.keys(b).filter(k=>at(k)===a),ag=a=>groups(ak(a)),around=g=>uniq(g.flatMap(near)).filter(k=>!g.includes(k)),adjAnimals=g=>around(g).filter(k=>at(k)),types=ks=>uniq(ks.map(at).filter(Boolean)),has=(k,h)=>defs[b[k]?.id]?.habitats.includes(h),counts=ks=>animals.map(a=>ks.filter(k=>at(k)===a).length),nonfox=ks=>counts(ks).slice(0,4),pairs=ks=>nonfox(ks).filter(n=>n>=2).length;
  if(typeof selection==="string")return Object.fromEntries(animals.map(a=>[a,sum(ag(a).map(g=>cap(selection==="family"?[0,2,5,9]:[0,0,5,8,12],g.length)))]));
- const bears=ag("bear"),elks=ak("elk"),salmon=ag("salmon").filter(g=>g.every(k=>near(k).filter(n=>at(n)==="salmon").length<=2)),hawks=ak("hawk"),foxes=ak("fox");
+ const bears=ag("bear"),elks=ak("elk"),salmon=salmonRuns(ak("salmon")),hawks=ak("hawk"),foxes=ak("fox");
  // Walk straight rays across empty positions as well as tiles; intervening hawks block.
  const bound=Math.max(1,...Object.keys(b).flatMap(k=>xy(k).map(Math.abs)))*2+2;
  function rays(k,target){const out=[];for(let d=0;d<6;d++){let p=k,between=[];for(let step=1;step<=bound;step++){p=add(p,d);const a=at(p);if(a===target){if(step>=2)out.push({from:k,to:p,between:between.slice()});break;}if(a==="hawk")break;between.push(p);}}return out;}
@@ -48,6 +49,6 @@ function makeScoring(enabled){
  D:()=>pack(foxes,foxes.flatMap(k=>near(k).filter(n=>at(n)==="fox"&&k<n).map(n=>[[k,n],cap([0,5,7,9,11],pairs(around([k,n])))])))};
  return {bear:bf[selection.bear](),elk:ef[selection.elk](),salmon:sf[selection.salmon](),hawk:hf[selection.hawk](),fox:ff[selection.fox]()};
  }
- return {normalize,score,pack,near,groups,shapes,zigzag};
+ return {normalize,score,pack,near,groups,shapes,salmonRuns};
 }
 export const scoring=makeScoring(enabledCards);

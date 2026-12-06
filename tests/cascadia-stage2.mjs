@@ -13,9 +13,10 @@ function fixtures(scoring,enabled){
  assert(val([[0,0,"elk"],[1,0,"elk"],[0,1,"elk"],[1,1,"elk"]],"elk","B")===13,"elk diamond");
  assert(val([[0,0,"elk"],[1,0,"elk"],[0,1,"elk"]],"elk","C")===7,"elk C");
  assert(val([[1,-1,"elk"],[1,0,"elk"],[0,1,"elk"],[-1,1,"elk"],[-1,0,"elk"],[0,-1,"elk"]],"elk","D")===21,"elk ring");
+ assert(val([[1,-1,"elk"],[0,1,"elk"],[-1,0,"elk"]],"elk","D")===8,"elk ring gaps");
  assert(val([[0,0,"salmon"],[1,0,"salmon"]],"salmon","D")===0,"salmon D min");
  assert(val([[0,0,"salmon"],[1,0,"salmon"],[2,0,"salmon"],[1,1,"fox"]],"salmon","D")===4,"salmon unique neighbor");
- assert(val([[0,0,"salmon"],[1,0,"salmon"],[-1,0,"salmon"],[0,1,"salmon"]],"salmon","A")===0,"salmon branch invalid");
+ assert(val([[0,0,"salmon"],[1,0,"salmon"],[-1,1,"salmon"],[0,-1,"salmon"]],"salmon","A")===6,"only branched hub excluded");
  assert(val([[0,0,"salmon"],[1,0,"salmon"],[0,1,"salmon"]],"salmon","A")===8,"salmon triangle");
  assert(val([[0,0,"salmon"],[1,0,"salmon"],[2,0,"salmon"]],"salmon","B")===9,"salmon B");
  assert(val([[0,0,"hawk"],[2,0,"hawk"],[4,0,"hawk"]],"hawk","C")===6,"hawk blocked ray");

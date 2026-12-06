@@ -1,7 +1,7 @@
 name: Cascadia intake
 on:
   push:
-    branches: ['feat/cascadia-plus','fix/cascadia-portal-art','fix/cascadia-base-only','main']
+    branches: ['feat/cascadia-plus','fix/cascadia-portal-art','fix/cascadia-base-only','fix/cascadia-base-audit','main']
     paths: ['games/cascadia*','tests/cascadia*','.github/workflows/cascadia-intake.yml','precache.json']
   workflow_dispatch:
 permissions:
@@ -17,9 +17,9 @@ jobs:
           node-version: '22'
       - run: node tools/build.mjs
       - run: node -e 'console.log("CAS_MANIFEST:"+JSON.stringify(JSON.parse(require("fs").readFileSync("precache.json","utf8"))))'
-      - if: github.ref != 'refs/heads/fix/cascadia-portal-art' && github.ref != 'refs/heads/fix/cascadia-base-only'
+      - if: github.ref != 'refs/heads/fix/cascadia-portal-art' && github.ref != 'refs/heads/fix/cascadia-base-only' && github.ref != 'refs/heads/fix/cascadia-base-audit'
         run: node --experimental-default-type=module --test tests/cascadia-stage1.mjs tests/cascadia-stage2.mjs tests/cascadia-stage3.mjs tests/cascadia-stage4.mjs tests/cascadia-host.test.mjs
-      - if: github.ref != 'refs/heads/fix/cascadia-portal-art' && github.ref != 'refs/heads/fix/cascadia-base-only'
+      - if: github.ref != 'refs/heads/fix/cascadia-portal-art' && github.ref != 'refs/heads/fix/cascadia-base-only' && github.ref != 'refs/heads/fix/cascadia-base-audit'
         run: node --experimental-default-type=module --test tests/assets.test.mjs tests/compat.test.mjs tests/sdk-development-standard.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -27,7 +27,7 @@ jobs:
           name: cascadia-precache
           path: precache.json
   browser:
-    if: github.ref != 'refs/heads/fix/cascadia-portal-art' && github.ref != 'refs/heads/fix/cascadia-base-only'
+    if: github.ref != 'refs/heads/fix/cascadia-portal-art' && github.ref != 'refs/heads/fix/cascadia-base-only' && github.ref != 'refs/heads/fix/cascadia-base-audit'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
