@@ -13,7 +13,9 @@ export default {
     "sauron": "https://cdn.svc.asmodee.net/production-rprod/storage/games/7-wonders-LOTR/allies/helpsheet/7dume-fp-en01-player-aid-sauron-1762945777Y2rsU.pdf",
     "secondaryA": "https://github.com/koenheltzel/bga-sevenwondersduel/blob/develop/modules/php/Material.php",
     "secondaryB": "https://github.com/MC-freshman/7-Wonders-Duel-game/tree/main/docs/rules",
-    "officialWonderArt": "https://cdn.svc.asmodee.net/production-rprod/storage/extensions/7WD-pantheon/duel-pantheon-central-droit-fr-1594921300mbKD0.png"
+    "officialWonderArt": "https://cdn.svc.asmodee.net/production-rprod/storage/extensions/7WD-pantheon/duel-pantheon-central-droit-fr-1594921300mbKD0.png",
+    "secondaryLayout": "https://github.com/koenheltzel/bga-sevenwondersduel/blob/develop/modules/php/Draftpool.php",
+    "secondarySenateSetup": "https://github.com/koenheltzel/bga-sevenwondersduel/blob/develop/modules/php/States/GameSetupTrait.php"
   },
   "pantheon": {
     "mythologies": [
@@ -251,7 +253,7 @@ export default {
             "amount": 2
           }
         ],
-        "costStatus": "publisher image visibly 2 wood; secondary B disagrees"
+        "costStatus": "Publisher English Pantheon rulebook printed p5 card image: two papyrus, one glass, two wood."
       }
     ],
     "progress": [
@@ -277,7 +279,9 @@ export default {
       "activationFromAge": 2,
       "activationConsumesDraft": false,
       "keepMythTokenOnFreeTemple": true,
-      "offeringDiscountMin": 0
+      "offeringDiscountMin": 0,
+      "offeringTokensPublic": true,
+      "tokenOnRevealBeforeCard": true
     }
   },
   "agora": {
@@ -294,7 +298,7 @@ export default {
       3,
       2
     ],
-    "politicianSectionsStatus": "secondary A; secondary B uses unverified 3/2/2; original full spread not checked",
+    "politicianSectionsStatus": "Provisional 2/3/2 from BGA implementation Material.php; competing source explicitly uses an approximation. No original seven-card spread inspected.",
     "layoutRows": [
       [
         3,
@@ -385,7 +389,8 @@ export default {
         2,
         3
       ],
-      "supremacy": 6
+      "supremacy": 6,
+      "visibilityStatus": "Printed Agora rulebook pp4,6: board symbols determine visibility; secondary A confirms chambers 1,3,5 face up."
     },
     "conspiracies": [
       {
@@ -429,7 +434,8 @@ export default {
       },
       {
         "id": "property-fraud",
-        "op": "free_available_non_senator"
+        "op": "free_last_row_non_senator",
+        "row": 0
       },
       {
         "id": "treason",
@@ -478,7 +484,9 @@ export default {
         ],
         "then": [
           "move_influence"
-        ]
+        ],
+        "noExchangeFallback": "place_influence",
+        "thenStatus": "BGA secondary says move; official FAQ explicitly says place when no exchange. Actual card icon remains to verify."
       },
       {
         "id": "insider-influence",
@@ -493,7 +501,7 @@ export default {
         "preserveInstant": true
       }
     ],
-    "conspiracyMappingStatus": "secondary A mappings; official FAQ confirms some; card-face scan outstanding; property fraud available vs last row needs ruling; coercion FAQ fallback place influence conflicts with secondary A move",
+    "conspiracyMappingStatus": "BGA Material.php mappings; official rulebook pp17–19 verifies effect categories, FAQ controls errata. Property Fraud target is the original top row (official diagram and BGA Draftpool::getLastRowBuildings), not all available cards. Coercion icon and complete name/effect face mapping not directly verified.",
     "decrees": [
       {
         "id": "discount-yellow",
@@ -606,20 +614,12 @@ export default {
       },
       {
         "id": "knossos",
-        "cost": null,
-        "candidates": [
-          {
-            "glass": 2,
-            "clay": 1,
-            "wood": 1,
-            "stone": 1
-          },
-          {
-            "glass": 1,
-            "clay": 1,
-            "wood": 1
-          }
-        ],
+        "cost": {
+          "glass": 2,
+          "clay": 1,
+          "wood": 1,
+          "stone": 1
+        },
         "onSelect": [
           "place_influence"
         ],
@@ -627,7 +627,8 @@ export default {
           "place_influence",
           "move_influence_optional",
           "vp_3"
-        ]
+        ],
+        "costStatus": "Verified from publisher English Agora rulebook printed p5 card illustration; secondary A agrees."
       }
     ],
     "progress": [
@@ -650,8 +651,8 @@ export default {
       {
         "threshold": 6,
         "effects": [
-          "move_influence",
-          "remove_enemy_influence"
+          "remove_enemy_influence",
+          "move_influence"
         ]
       }
     ],
@@ -662,7 +663,13 @@ export default {
       "triggerAtTurnStart": true,
       "normalTriggerLimit": 1,
       "curiaException": true,
-      "strictMajority": true
+      "strictMajority": true,
+      "influencePlacementAndMovementOptional": true,
+      "stolenWonderDoesNotRepeatSetupEffect": true,
+      "destroyedWonderDoesNotRestoreEighth": true,
+      "treasonChoicePrivate": true,
+      "espionageChoicePrivate": true,
+      "lockUnusedProgressPrivate": true
     }
   },
   "combined": {
@@ -670,16 +677,38 @@ export default {
       "optional_conspiracy",
       "draft_action_or_pantheon"
     ],
-    "tokenSlots": null,
+    "tokenSlots": {
+      "1": [
+        "r1x-1",
+        "r1x3",
+        "r3x-5",
+        "r3x-1",
+        "r3x5"
+      ],
+      "2": [
+        "r1x-5",
+        "r1x-1",
+        "r1x5"
+      ]
+    },
     "ready": false,
     "remaining": [
-      "Acquire combined player aid exact five mythology and three offering slots",
-      "Cross-check senate board visibility symbols, Knossos costs, full senator and conspiracy faces",
-      "Regression: Zeus takes token; Anubis/Sabotage preserve instant effects; Coercion snake removal, paired science ordering and shared supremacy; Curia exception; temple chains interact with decrees."
-    ]
+      "Verify combined token slots against original player aid; secondary BGA implementation provides exact candidate.",
+      "Verify senator counts and conspiracy name/icon mapping from original components.",
+      "Regression: Zeus takes token; Anubis/Sabotage preserve instant effects; Coercion snake removal, paired science ordering and simultaneous science tie; Curia exception; temple chains interact with decrees."
+    ],
+    "tokenSlotsStatus": "Provisional transcription of BGA Draftpool.php zero-based row-major positions 4,6,12,14,17 / 7,9,12 mapped to centered half-card x coordinates. Official physical player aid not located.",
+    "faqCases": {
+      "coercionSciencePairOrder": "active_then_other",
+      "coercionBothSixScience": "tie",
+      "coercionBrokenPairKeepProgress": true,
+      "coercionTakingSnakeCardDiscardsSnake": true,
+      "grandTempleCountsAsChain": true,
+      "turnOfEventsCollectEveryRevealedToken": true
+    }
   },
   "allies": {
-    "ruleStatus": "official rules and both illustrated aids inspected",
+    "ruleStatus": "Rechecked official rules and eight illustrated aid pages; all 14 enter/exit effect descriptions and three chapter token positions agree.",
     "factionDraw": 3,
     "startingPower": 1,
     "powerSupply": 8,
@@ -854,7 +883,8 @@ export default {
         "enter": [
           {
             "op": "lock_enemy_alliance_stack",
-            "persistent": true
+            "persistent": true,
+            "persistentUntil": "end_of_game"
           }
         ],
         "exit": [
@@ -885,7 +915,8 @@ export default {
         ],
         "exit": [
           {
-            "op": "block_enemy_edge"
+            "op": "block_enemy_edge",
+            "useSpentPowerTokens": 1
           },
           {
             "op": "remove_enemy_unit_each_edge_endpoint",
@@ -938,11 +969,27 @@ export default {
               "discard"
             ]
           }
-        ]
+        ],
+        "notes": {
+          "victimMayCallAlly": true,
+          "discardCoins": "current_chapter",
+          "humanAllianceMultiplierAllowed": true
+        }
       }
     ],
     "remaining": [
       "Clarify Warg copying token-placement exits and persistent marker lifetime with official FAQ or rule ruling; cover Grima stale selection, forced discard, chapter transition and ally-use allowance in tests."
+    ]
+  },
+  "verification": {
+    "date": "2026-12-06",
+    "status": "research only; base game unchanged",
+    "remaining": [
+      "Original combined player aid",
+      "Original politician multiplicities",
+      "Original conspiracy face mapping and Coercion icon",
+      "Original base-game component authenticity gate",
+      "Allies edge-case execution tests"
     ]
   }
 };
