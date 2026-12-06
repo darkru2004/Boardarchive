@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 import * as C from './las-vegas-engine.js';
 import * as R from './las-vegas-royale.js';
 import {TILE_NAMES,closedFace,BOX_VALUES,ENTRY_TRACK} from './las-vegas-tiles.js';
@@ -71,7 +72,7 @@ export function mount(container,ctx){
  if(special.id==='H1')special.nice.forEach((x,i)=>pieces.append(marker(PIPS[i+1],x?.seat??null)));
  if(special.id==='H2')pieces.append(marker(special.park?'◆':'□',special.park?.seat??null));
  if(pieces.children.length)b.append(pieces);}const notes=el('div','lv-notes');const settlement=s.settlement?.find(x=>x.face===c.face);const bills=s.phase==='review'?[...(settlement?.awards??[]).map(a=>a.bill),...(settlement?.left??[])].sort((a,b)=>b.value-a.value):c.bills;for(const bill of bills)notes.append(note(bill));b.append(notes);const pile=el('div','lv-pile');c.counts.forEach((n,i)=>{if(!n)return;const g=el('div','lv-dicegroup');g.dataset.owner=i;g.style.setProperty('--seat',COLORS[i>=s.players.length?5:i]);if(settlement?.eliminated.includes(i))g.classList.add('lv-eliminated');const pieces=c.pieces?.[i]??Array.from({length:n},()=>({face:c.face}));for(const d of pieces){const die=boardDie(d.face??c.face,COLORS[i>=s.players.length?5:i],!!d.big);g.append(die);}g.title=name(i)+' '+n+'점';pile.append(g);});b.append(pile);board.append(b);});body.append(board);body.append(seats);
- const tray=el('div','lv-tray'),fallback=el('div','lv-fallback lv-roll-summary');tray.setAttribute('aria-label','현재 주사위 결과');for(let face=1;face<=6;face++){const sameFace=s.rolled.filter(d=>d.face===face);if(!sameFace.length)continue;const group=el('div','lv-roll-group');group.dataset.face=face;group.setAttribute('role','group');group.setAttribute('aria-label',face+'눈 '+sameFace.length+'개');for(const d of sameFace)group.append(boardDie(d.face,d.neutral?COLORS[5]:COLORS[s.seat],!!d.big));fallback.append(group);}if(!s.rolled.length)fallback.append(el('span','lv-roll-hint',s.phase==='review'?'정산 완료':'주사위 대기'));tray.append(fallback);body.append(tray);
+ const tray=el('div','lv-tray'),fallback=el('div','lv-fallback lv-roll-summary');tray.setAttribute('aria-label','현재 주사위 결과');for(let face=1;face<=6;face++){const sameFace=s.rolled.filter(d=>d.face===face);if(!sameFace.length)continue;const group=el('div','lv-roll-group');group.dataset.face=face;group.dataset.lvDrag=face;group.setAttribute('role','group');group.setAttribute('aria-label',face+'눈 '+sameFace.length+'개');for(const d of sameFace)group.append(boardDie(d.face,d.neutral?COLORS[5]:COLORS[s.seat],!!d.big));fallback.append(group);}if(!s.rolled.length)fallback.append(el('span','lv-roll-hint',s.phase==='review'?'정산 완료':'주사위 대기'));tray.append(fallback);body.append(tray);
  const action=el('div','lv-actions'),status=el('div','lv-status',s.phase==='review'?'라운드 정산 완료':isOver(s)?'최종 결과':name(s.seat)+' · '+(s.phase==='roll'?'주사위 굴리기':'카지노 선택'));action.append(status);
  if(isOver(s)){if(s.bankIssues?.length)action.append(el('strong','lv-bank-warning','미해결 은행 지급 '+s.bankIssues.length+'건'));action.append(button('최종 결과',finish));const final=el('div','lv-final');for(const p of result(s).ranking){const n=el('span','',money(p.score));const label=el('b','',p.rank+'위 '+name(p.seat));if(s.chips)label.append(el('small','lv-tie-detail','지폐 '+p.moneyCards+'장 · 칩 '+p.chips+'개'));final.append(label,n);try{ctx.numberMotion?.bind(n,'lv-final-'+p.seat,p.score,{tier:'standard',semanticRole:'score-total',prefix:'$',minDigits:5,popup:false})}catch{}}action.append(final);}
  else if(s.phase==='review')action.append(button(s.round===(s.mode==='royale'?3:4)?'최종 정산':'다음 라운드',()=>act({type:'next'})));
@@ -108,6 +109,19 @@ export function mount(container,ctx){
  
  root.querySelectorAll('.lv-top button,.lv-casino,.lv-choices button,.lv-actions button').forEach(b=>{if(busy)b.disabled=true});
  }
+ const dragStyle=el('style');dragStyle.textContent='.g-las-vegas .lv-roll-group[data-lv-drag]{touch-action:none;cursor:grab;user-select:none}.g-las-vegas .lv-drag-target{outline:3px solid #ffe9a0!important;outline-offset:-3px}.g-las-vegas .lv-roll-group.ba-drag-source{opacity:.4}';root.append(dragStyle);
+ const dragAllowed=()=>!!s&&!dead&&!busy&&!paused&&!help&&!powerPanel&&s.seat===human&&s.phase==='place';
+ const dragTargets=t=>dragAllowed()?legalMoves(s).filter(m=>m.type==='place'&&m.face===t.face):[];
+ const dragMaster=BoardDrag.mount(root,{
+  selector:'.lv-roll-group[data-lv-drag]',enabled:dragAllowed,revision:()=>s?.serial,anchor:'center',touchLift:25,
+  source:n=>{const face=+n.dataset.lvDrag,dice=s.rolled.filter(d=>d.face===face);return dice.length&&dragTargets({face}).length?{face,dice:dice.map(d=>({...d})),seat:s.seat,label:face+'눈 '+dice.length+'개'}:null},
+  ghost:t=>{const g=el('div');g.style.cssText='display:grid;grid-template-columns:repeat('+Math.min(t.dice.length,4)+',1fr);align-content:center;gap:2px;width:100%;height:100%';for(const d of t.dice){const n=boardDie(d.face,d.neutral?COLORS[5]:COLORS[t.seat],!!d.big);n.style.cssText='display:block;width:100%;height:auto;aspect-ratio:1;'+(d.big?'transform:scale(1.16)':'');g.append(n)}return g},
+  ghostSize:t=>({width:Math.min(4,t.dice.length)*34,height:Math.ceil(t.dice.length/4)*34}),
+  target:p=>{const n=BoardDrag.hitDOM(root,p,'[data-casino]');return n?{face:+n.dataset.casino}:null},
+  targets:dragTargets,key:a=>String(a.face),validate:(t,a)=>a.face===t.face&&dragTargets(t).some(m=>m.face===a.face),
+  preview:(t,a,v)=>{for(const n of root.querySelectorAll('[data-casino]'))n.classList.toggle('lv-drag-target',!!a&&v.ok&&+n.dataset.casino===a.face)},
+  commit:(t,a)=>{if(a.face!==t.face||!dragTargets(t).some(m=>m.face===a.face))return false;const before=s.serial;const action=act({type:'place',face:t.face});action.catch(e=>console.error('Vegas drag',e));return s.serial!==before}
+ });
  function moveLabel(m){const kind=m.kind==='big'?'대형':'일반';switch(m.action||m.type){
  case 'power':return m.face+'번 · '+kind;
  case 'close':return m.target+'번 카지노 폐쇄';case 'box-split':{const a=BOX_VALUES.filter((v,i)=>m.mask&(1<<i)),b=BOX_VALUES.filter((v,i)=>!(m.mask&(1<<i)));return a.map(v=>v/10000).join('·')+' / '+b.map(v=>v/10000).join('·');}case 'box-pick':return (m.pile+1)+'번 더미 ('+(s.pendingTile?.sizes?.[m.pile]??0)+'개)';case 'hide':return m.count+'개 숨기기';case 'guess':return m.count+'개 추측';
@@ -137,7 +151,7 @@ export function mount(container,ctx){
  if(dead)return;busy=false;render();schedule();
  }
  async function finish(){if(dead||finished||!isOver(s))return;finished=true;const res=result(s);await play(res.ranking.find(p=>p.seat===human)?.rank===1?'win':'lose',{el:root,text:'최종 정산',eventId:'lv:final'});if(!dead)ctx.finish(res);}
- window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);render();schedule();return {destroy(){dead=true;clearTimeout(timer);clearTimeout(speechTimer);clearTimeout(rollTimer);window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit);dice.destroy();clear();renderer.dispose();root.remove();}};
+ window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);render();schedule();return {destroy(){dead=true;dragMaster.destroy();clearTimeout(timer);clearTimeout(speechTimer);clearTimeout(rollTimer);window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit);dice.destroy();clear();renderer.dispose();root.remove();}};
 }
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,viewFor,mount};
 const CSS=`

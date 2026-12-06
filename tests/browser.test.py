@@ -636,7 +636,8 @@ try:
                 card.scroll_into_view_if_needed()
                 b = card.bounding_box(); x0, y0 = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
                 p2.mouse.move(x0, y0); p2.mouse.down(); p2.mouse.move(x0, y0 - 40, steps=4)
-                assert p2.locator(".g-sprawlopolis .sr-drag").count() == 1, "끌 때 손가락 위로 떠오르는 카드가 없음"
+                p2.locator(".ba-drag-ghost").wait_for(state="visible", timeout=2000)
+                assert p2.locator(".ba-drag-ghost").count() == 1 and p2.locator(".ba-drag-ghost svg").count() == 1, "공용 드래그 카드 미리보기가 없음"
                 pts = p2.evaluate("(() => [...document.querySelectorAll('.g-sprawlopolis .sr-hint')].map(h => { const r = h.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }))()")
                 assert pts, "끄는 동안 놓을 수 있는 칸 표시가 없음"
                 # 표시된 칸은 카드가 덮을 수 있는 칸 전체라서, 그중 하나라도 붙을 자리(미리보기)가 나오면 된다
@@ -655,7 +656,7 @@ try:
                 p2.mouse.move(x0, y0); p2.mouse.down(); p2.mouse.move(x0 + 5, 4, steps=8); p2.mouse.up()
                 p2.wait_for_timeout(400)
                 assert p2.inner_text(".g-sprawlopolis .sr-prog b") == n0, "도시 밖에서 놓았는데 카드가 놓임"
-                assert p2.locator(".g-sprawlopolis .sr-drag").count() == 0, "끌던 카드 그림이 남음"
+                assert p2.locator(".ba-drag-ghost").count() == 0, "공용 드래그 그림이 남음"
                 assert p2.locator(".g-sprawlopolis .sr-hand .sr-card").count() == 3, "손패가 줄었음"
             def sr_screen():
                 sr_start(3)

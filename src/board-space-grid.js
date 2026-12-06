@@ -31,9 +31,9 @@ function mountGrid(container,{bounds,cellSize=48,adapter,onPreview=()=>{},onCame
  function focusPlacement(){const p=placement.preview();if(!p)return;const b=S.cellBounds(p.cells,1);camera.focusRect(toWorld(b));invalidate();}
  listen(main,'keydown',e=>{const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]},p=placement.preview();if(arrows[e.key]){const [x,y]=arrows[e.key];if(p)placement.move(p.anchor.x+x,p.anchor.y+y);else camera.pan(-x*45,-y*45);invalidate();}else if(e.key==='Enter')placement.confirm();else if(e.key==='Escape')placement.cancel();else if(e.key.toLowerCase()==='r')placement.rotate();else if(e.key.toLowerCase()==='f')placement.flip();else if(e.key==='+'||e.key==='=')zoomBy(1.35);else if(e.key==='-')zoomBy(1/1.35);else if(e.key==='Home')reset();else return;e.preventDefault();});
  listen(mini,'pointerdown',e=>{const m=mini.getScreenCTM();if(!m)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());camera.focus(p.x,p.y);invalidate();});listen(mini,'keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();reset();}});
- function bindTray(el,getTile,getAnchor){
+ function bindTray(el,getTile,getAnchor,options={}){
   dragMaster?.destroy();
-  dragMaster=BoardDrag.mount(el,{selector:'button[data-id]',enabled:()=>adapter.enabled?.()??true,revision:()=>adapter.revision?.()??boardRev,anchor:'center',touchLift:34,
+  dragMaster=BoardDrag.mount(el,{selector:'button[data-id]',enabled:()=>adapter.enabled?.()??true,revision:()=>adapter.revision?.()??boardRev,anchor:'center',touchLift:options.touchLift??34,hitPoint:options.hitPoint,presentation:options.presentation,feedback:options.feedback,controlSelector:options.controlSelector,
    source:(node,e)=>getTile(e),tap:t=>select(t,getAnchor(t)),
    begin(t){dragBefore=placement.preview();select(t,getAnchor(t));return true;},
    ghost(t){const p=placement.preview();if(!p)return null;const b=S.cellBounds(p.cells);const g=svg('svg',{viewBox:`0 0 ${b.width*cellSize} ${b.height*cellSize}`,width:'100%',height:'100%'});for(const c of p.cells)drawCell({...c,x:c.x-b.x,y:c.y-b.y},g);return g;},
@@ -50,6 +50,6 @@ function mountGrid(container,{bounds,cellSize=48,adapter,onPreview=()=>{},onCame
  }
  const knownTiles=new Map();
  const ro=new ResizeObserver(()=>{if(stage.clientWidth&&stage.clientHeight){camera.resize(stage.clientWidth,stage.clientHeight);invalidate();}});ro.observe(stage);setBoard([],bounds,{preserveScale:false});
- return{stage,main,placement,camera,setBoard,select,bindTray,zoomBy,reset,focusPlacement,move(dx,dy){const p=placement.preview();if(p)placement.move(p.anchor.x+dx,p.anchor.y+dy);},destroy(){dead=true;ab.abort();gestures.destroy();ro.disconnect();if(frame)cancelAnimationFrame(frame);dragMaster?.destroy();stage.remove();}};
+ return{stage,main,placement,camera,setBoard,select,bindTray,transformDrag:key=>dragMaster?.transform(key)??false,zoomBy,reset,focusPlacement,move(dx,dy){const p=placement.preview();if(p)placement.move(p.anchor.x+dx,p.anchor.y+dy);},destroy(){dead=true;ab.abort();gestures.destroy();ro.disconnect();if(frame)cancelAnimationFrame(frame);dragMaster?.destroy();stage.remove();}};
 }
 export {mountGrid};
