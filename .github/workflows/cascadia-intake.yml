@@ -2,7 +2,7 @@ name: Cascadia intake
 on:
   push:
     branches: ['feat/cascadia-plus','fix/cascadia-portal-art','fix/cascadia-base-only','fix/cascadia-base-audit','fix/cascadia-restrictions','fix/cascadia-online','main']
-    paths: ['games/cascadia*','tests/cascadia*','.github/workflows/cascadia-intake.yml','precache.json']
+    paths: ['games/cascadia*','tests/cascadia*','.github/workflows/cascadia-intake.yml']
   workflow_dispatch:
 permissions:
   contents: read

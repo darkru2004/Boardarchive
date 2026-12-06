@@ -23,6 +23,12 @@
 - 배포 아티팩트에는 기존대로 tests/tools/docs/.github를 제외한다. Worker 실서버 검사는 기존 연결 workflow 유지.
 - 자동 회귀는 배포 성공이 확인된 동일 SHA에서 실행한다. 수동 비-main 실행은 배포 없는 정밀검수로 사용한다.
 
+## FAST RELEASE — 실제 실행 경로 (2026-12-06)
+- 일반 변경은 SDK release gate의 필수 최소 검사만 통과하면 즉시 병합한다. UI P0/Card V2의 일반 PR·개발 브랜치는 manifest 산출만 자동 수행하고, 해당 집중 브라우저/품질 검사는 main의 정확한 SHA 배포 성공 이후 SDK release에서 변경 경로별 호출한다. 의도적인 수동 workflow_dispatch 검사 및 고위험 영향 검사 예외는 유지한다.
+- 캐시 불일치 시 중앙 intake가 정확한 후보 precache.json을 로그와 exact-precache-repair 아티팩트로 제공하고 실패 상태를 유지한다. 최신 main과 동기화한 동일 후보의 지문만 반영한다. 별도 게임 검사 완료를 기다리지 않는다.
+- Cascadia/Carcassonne 검사에서 precache.json 단독 변경 트리거 제거. 실제 관련 파일 변경과 수동 검사 및 전체 회귀는 유지한다.
+- 자동 병합은 저장소의 native Allow auto-merge 및 main 보호 규칙(최소 SDK release gate, 최신 base 검증)을 활성화한 뒤 승인된 PR에 한해 설정한다. 현재 두 관리자 설정이 비활성화되어 있으므로 외부 인증 병합이나 GITHUB_TOKEN 우회 병합을 자동으로 실행하지 않는다. 일반 PR의 필수 gate 확인 후 즉시 병합하고 Pages 성공 SHA를 확인한다. 작업자는 배포 요청을 재차 요구하지 않는다.
+
 ## 관리자 설정 및 확인
 현재 실제 운영은 branch-source Pages 자동 배포가 동작하고 있다. 이 방식에서는 main 반영 직후 Pages가 자체 실행되므로 PR 안전 gate를 병합 전에 반드시 확인해야 한다. 워크플로가 이 관리자 설정을 변경하거나 보호 규칙을 우회하지 않는다.
 완전한 배포 차단을 강제하려면 저장소 관리자 화면에서 Pages Source를 GitHub Actions로 변경하고 Actions 변수 BA_PAGES_GATED=true를 설정하며, main 보호 규칙에서 SDK release gate를 요구한다. 두 배포 방식이 동시에 활성화되지 않도록 설정을 함께 확인한다. 관리 권한·실행 결과 확인 전에는 관리자 설정까지 전환 완료로 보고하지 않는다.
