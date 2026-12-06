@@ -30,7 +30,7 @@ with sync_playwright() as p:
      geometry=page.evaluate("""()=>{
        const root=document.querySelector('.g-7-wonders-duel'),draft=root.querySelector('.duel-draft'),d=draft.getBoundingClientRect();
        const cards=[...draft.querySelectorAll('.duel-card')].map(n=>n.getBoundingClientRect());
-       return {height:root.getBoundingClientRect().height,scroll:document.documentElement.scrollHeight,contained:cards.every(c=>c.left>=d.left-1&&c.right<=d.right+1&&c.top>=d.top-1&&c.bottom<=d.bottom+1)};
+       return {mode:root.dataset.duelMode,phase:window.latest?.duel.game.phase,revision:window.latest?.duel.revision,children:[...root.querySelector('.duel-body').children].map(n=>[n.className,n.getBoundingClientRect().height]),height:root.getBoundingClientRect().height,scroll:document.documentElement.scrollHeight,contained:cards.every(c=>c.left>=d.left-1&&c.right<=d.right+1&&c.top>=d.top-1&&c.bottom<=d.bottom+1)};
      }""")
      assert geometry['height']>=height-25 and geometry['scroll']<=height+2 and geometry['contained'],geometry
     # Prefer expansion actions so all visible paths are exercised.
