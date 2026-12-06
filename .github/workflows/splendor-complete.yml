@@ -27,3 +27,15 @@ jobs:
       - run: node --experimental-default-type=module tests/splendor.net.test.mjs
       - run: node --experimental-default-type=module --test tests/splendor-token.test.mjs
       - run: node tools/build.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: python tests/splendor-complete.browser.py
