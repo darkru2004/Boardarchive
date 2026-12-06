@@ -15,7 +15,7 @@ const CSS=`
 function mount(container,ctx){
  const doc=container.ownerDocument, root=doc.createElement('section');root.className='g-palm-island';const style=doc.createElement('style');style.textContent=CSS;container.append(style,root);
  let s=ctx.resumeState?.v===1&&Array.isArray(ctx.resumeState.deck)?ctx.resumeState:rules.newGame({rng:ctx.rng}), selected=null, action=null, paid=new Set(), release=null, disposed=false, sent=false;
- const fx=ctx.fx?.scope?.(root);
+ const fx=ctx.fx?.scope?.(root),ghosts=new Set();
  const art=ctx.artAt?.('building')||[], order=Object.keys(E.COUNTS);
  const el=(tag,cls,text)=>{let n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
  const btn=(text,fn,disabled=false,cls='')=>{let b=el('button',cls,text);b.type='button';b.disabled=disabled;b.onclick=fn;return b};
@@ -26,8 +26,8 @@ function mount(container,ctx){
  for(const a of ['store','rotate','flip'])b.append(el('div','pi-action-line',labels[a]+' '+costs(c.active[a])+(a==='store'&&c.active.store!==null?' → '+bundle(c.active.resources):'')));
  return b;}
  function inspect(c){const wrap=el('div','pi-list');for(let i=0;i<4;i++){const n=el('div','pi-card');n.append(el('b','',names[c.type]+' '+(i+1)),el('div','','★ '+defs[c.type][i].vp),el('small','','저장 '+costs(defs[c.type][i].store)),el('small','','자원 '+bundle(defs[c.type][i].resources)),el('small','','회전 '+costs(defs[c.type][i].rotate)),el('small','','뒤집기 '+costs(defs[c.type][i].flip)));wrap.append(n)}show('건물 발전 정보',wrap)}
- function apply(m){if(disposed||s.over)return;const old=root.querySelector('[data-active="'+(m.id||'')+'"]');if(old&&fx?.on){old.animate?.([{transform:'rotate(0deg)',opacity:1},{transform:m.action==='rotate'?'rotate(180deg)':m.action==='store'?'rotate(90deg)':m.action==='flip'?'rotateY(180deg)':'translateY(-10px)',opacity:.2}],{duration:180});}
- rules.applyMove(s,m);ctx.autosave?.(JSON.parse(JSON.stringify(s)));selected=null;action=null;paid.clear();release=null;draw();if(fx?.on)fx.play?.(s.over?'score':m.action==='store'?'gain':'place',{to:root,amount:s.over?E.score(s,defs):1});}
+ function apply(m){if(disposed||s.over)return;const old=root.querySelector('[data-active="'+(m.id||'')+'"]');let ghost=null,rect=null;if(old&&fx?.on&&old.animate){rect=old.getBoundingClientRect();ghost=old.cloneNode(true);ghost.removeAttribute('data-active');ghost.setAttribute('aria-hidden','true');ghost.inert=true;ghost.style.cssText='position:fixed;pointer-events:none;z-index:10000;margin:0;left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px;height:'+rect.height+'px';}
+ rules.applyMove(s,m);ctx.autosave?.(JSON.parse(JSON.stringify(s)));selected=null;action=null;paid.clear();release=null;draw();if(ghost){doc.body.append(ghost);ghosts.add(ghost);const a=ghost.animate([{transform:'none',opacity:1},{transform:m.action==='rotate'?'rotate(180deg) scale(.7)':m.action==='store'?'rotate(90deg) scale(.7)':m.action==='flip'?'rotateY(180deg) scale(.7)':'translateY(24px) scale(.7)',opacity:0}],{duration:260});const clean=()=>{ghost.remove();ghosts.delete(ghost)};a.onfinish=clean;a.oncancel=clean;}if(fx?.on)fx.play?.(s.over?'score':m.action==='store'?'gain':'place',{to:root,amount:s.over?E.score(s,defs):1});}
  function draw(){
  if(disposed)return;const v=E.project(s,defs);root.replaceChildren(dialog);const hud=el('div','pi-hud');hud.append(el('span','','라운드 '+v.round+' / 8'),el('span','','★ '+v.score+'점'),el('span','','남은 '+v.remaining+'장'));root.append(hud);
  if(s.phase==='setup'){const main=el('div','pi-main');main.append(el('div','','시작 전 덱 순서를 확인할 수 있어. 시작하면 앞 3장만 확인 가능.'));const list=el('div','pi-list');list.style.cssText='overflow:auto;min-height:0';for(const c of v.setup)list.append(btn(names[c.type],()=>c.type!=='round'&&inspect(c)));main.append(list);root.append(main,btn('게임 시작',()=>apply({action:'begin'})));return}
@@ -46,7 +46,7 @@ function mount(container,ctx){
  }else footer.append(el('div','pi-note','카드를 선택하고 저장·회전·뒤집기를 실행.'));
  root.append(footer);
  }
- draw();return{destroy(){disposed=true;dialog.close?.();root.remove();style.remove();fx?.dispose?.();}};
+ draw();return{destroy(){disposed=true;for(const g of ghosts)g.remove();ghosts.clear();dialog.close?.();root.remove();style.remove();fx?.dispose?.();}};
 }
 export default {meta,...rules,mount};
-export {definitions,DATA_STATUS};
+export {defs as definitions,DATA_STATUS};
