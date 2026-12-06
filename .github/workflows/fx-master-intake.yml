@@ -25,9 +25,6 @@ jobs:
           for f in kingdomino splendor sprawlopolis friday agentdecker maquis flip7 exploding-kittens uno embalming-girl; do node --experimental-default-type=module --check "games/$f.js"; done
           node --experimental-default-type=module --test tests/fx-sfx-contract.test.mjs tests/fxscenes.test.mjs tests/reset-fx-lifecycle.test.mjs tests/sounds.test.mjs tests/number-kit.test.mjs tests/assets.test.mjs tests/compat.test.mjs
           node tools/permanent-ids.mjs
-      - name: P0 card game rules, privacy and mount regressions
-        if: github.ref_name == 'maintenance/fx-master-card-p0'
-        run: node --experimental-default-type=module --test tests/flip7.test.mjs tests/flip7-net.test.mjs tests/exploding-kittens.test.mjs tests/exploding-kittens.net.test.mjs tests/uno.test.mjs tests/embalming-girl.test.mjs tests/embalming-girl-dialogue-mount.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -38,3 +35,27 @@ jobs:
       - name: P0 actual UNO card motion
         if: github.ref_name == 'maintenance/fx-master-card-p0'
         run: python tests/uno-card-flight.browser.py
+  p0-rules:
+    if: github.ref_name == 'maintenance/fx-master-card-p0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: P0 card game rules, privacy and mount regressions
+        run: node --experimental-default-type=module --test tests/flip7.test.mjs tests/flip7-net.test.mjs tests/exploding-kittens.test.mjs tests/exploding-kittens.net.test.mjs tests/uno.test.mjs tests/embalming-girl.test.mjs tests/embalming-girl-dialogue-mount.test.mjs
+  p0-uno-baseline:
+    if: github.ref_name == 'maintenance/fx-master-card-p0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d3b8c0433f6a5f426e431129218f37304e1132b1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unmodified main UNO AI baseline (no FX changes)
+        run: node --experimental-default-type=module --test tests/uno.test.mjs
