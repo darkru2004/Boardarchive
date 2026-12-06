@@ -1,0 +1,28 @@
+name: UI P1 board baseline
+on:
+  push:
+    branches: [maintenance/ui-p1-board-audit]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        viewport: ['412x915','390x844','1280x800']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: python tests/ui-p1-board.browser.py --shard 0 --viewport ${{ matrix.viewport }} --out audit-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: board-baseline-${{ matrix.viewport }}
+          path: audit-results
