@@ -15,6 +15,7 @@ export const enabledCards={
     "B",
     "C",
     "D",
+    "E",
     "F",
     "G",
     "KS"
@@ -24,8 +25,10 @@ export const enabledCards={
     "B",
     "C",
     "D",
+    "E",
     "F",
-    "G"
+    "G",
+    "KS"
   ],
   "hawk": [
     "A",
@@ -61,6 +64,8 @@ function makeScoring(enabled){
  const clusterPatterns=[[[0,0]],[[0,0],[1,0]],[[0,0],[1,0],[0,1]],[[0,0],[1,0],[0,1],[1,1]]];
  const ring=dirs.map(x=>x.slice()),ringPatterns=Array.from({length:6},(_,i)=>{const p=ring.slice(0,i+1),[q,r]=p[0];return p.map(([x,y])=>[x-q,y-r]);});
  const patternsFor={A:linePatterns,B:clusterPatterns,D:ringPatterns,F:[clusterPatterns[2]],G:clusterPatterns};
+ // Alternating straight directions, rotated or mirrored. Entire connected run must match.
+ function zigzag(g){if(g.length<=2)return true;const target=new Set(g);for(const k of g)for(let d=0;d<6;d++)for(const mirror of [-1,1]){let p=k;const seen=new Set([p]);for(let i=1;i<g.length;i++){p=add(p,(d+(i%2===0?mirror:0)+6)%6);if(!target.has(p)||seen.has(p))break;seen.add(p);}if(seen.size===g.length)return true;}return false;}
  function normalize(mode){if(mode==="family"||mode==="intermediate")return mode;const m=typeof mode==="string"?Object.fromEntries(animals.map(a=>[a,mode])):mode;if(!m||animals.some(a=>!enabled[a].includes(m[a])))throw Error("unsupported wildlife card selection");return Object.fromEntries(animals.map(a=>[a,m[a]]));}
  function score(b,mode,defs,edges){const selection=normalize(mode??"A"),at=k=>b[k]?.animal,ak=a=>Object.keys(b).filter(k=>at(k)===a),ag=a=>groups(ak(a)),around=g=>uniq(g.flatMap(near)).filter(k=>!g.includes(k)),adjAnimals=g=>around(g).filter(k=>at(k)),types=ks=>uniq(ks.map(at).filter(Boolean)),has=(k,h)=>defs[b[k]?.id]?.habitats.includes(h),counts=ks=>animals.map(a=>ks.filter(k=>at(k)===a).length),nonfox=ks=>counts(ks).slice(0,4),pairs=ks=>nonfox(ks).filter(n=>n>=2).length;
  if(typeof selection==="string")return Object.fromEntries(animals.map(a=>[a,sum(ag(a).map(g=>cap(selection==="family"?[0,2,5,9]:[0,0,5,8,12],g.length)))]));
@@ -84,6 +89,7 @@ function makeScoring(enabled){
  B:()=>pack(elks,shapes(elks,patternsFor.B,g=>[0,2,5,9,13][g.length])),
  C:()=>sum(ag("elk").map(g=>cap([0,2,4,7,10,14,18,23,28],g.length))),
  D:()=>pack(elks,shapes(elks,patternsFor.D,g=>[0,2,5,8,12,16,21][g.length])),
+ E:()=>cap([0,8,17,27],pack(elks,shapes(elks,[ringPatterns[2]],()=>1))),
  F:()=>pack(elks,shapes(elks,patternsFor.F,g=>13-adjAnimals(g).length)),
  G:()=>pack(elks,shapes(elks,patternsFor.G,g=>g.some(k=>has(k,"prairie"))?[0,3,6,10,14][g.length]:0)),
  KS:()=>Math.max(...[0,1,2].map(d=>cap([0,5,12,20,29],pack(elks,elks.filter(k=>at(add(k,d))==="elk").map(k=>[[k,add(k,d)],1])))))};
@@ -92,6 +98,8 @@ function makeScoring(enabled){
  B:()=>sum(salmon.map(g=>cap([0,2,4,9,11,17],g.length))),
  C:()=>sum(salmon.map(g=>cap([0,0,0,10,12,15],g.length))),
  D:()=>sum(salmon.filter(g=>g.length>=3).map(g=>g.length+adjAnimals(g).length)),
+ E:()=>sum(salmon.filter(zigzag).map(g=>cap([0,2,5,9,13,17,21],g.length))),
+ KS:()=>sum(salmon.filter(g=>g.length>=3).map(g=>sum(animals.filter(a=>a!=="salmon").flatMap(a=>groups(adjAnimals(g).filter(k=>at(k)===a)).map(group=>cap([0,1,3,5],group.length)))))),
  F:()=>sum(salmon.map(g=>cap([0,1,3,7,10,13,17,22],g.length)+adjAnimals(g).filter(k=>at(k)==="bear").length)),
  G:()=>sum(salmon.map(g=>cap([0,2,4,7,10,14],g.length)+g.filter(k=>has(k,"river")).length))};
  const hf={
@@ -115,6 +123,6 @@ function makeScoring(enabled){
  KS:()=>sum(foxes.map(k=>sum(uniq(nonfox(near(k)).filter(n=>n>=1&&n<=3)).map(n=>[0,1,2,2][n]))))};
  return {bear:bf[selection.bear](),elk:ef[selection.elk](),salmon:sf[selection.salmon](),hawk:hf[selection.hawk](),fox:ff[selection.fox]()};
  }
- return {normalize,score,pack,near,groups,shapes};
+ return {normalize,score,pack,near,groups,shapes,zigzag};
 }
 export const scoring=makeScoring(enabledCards);

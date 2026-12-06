@@ -4,7 +4,7 @@ import {data} from '../games/cascadia-data.mjs';
 function testStage3(rules,challenges,data){
  const assert=(v,m)=>{if(!v)throw Error(m)},rngFor=seed=>({next(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}});
  let games=0,turns=0,checks=0;const test=(v,m)=>{assert(v,m);checks++};
- test(challenges.scenarios.length===25,"25 definitions");test(challenges.scenarios.filter(c=>c.available).length===22,"22 active");
+ test(challenges.scenarios.length===25,"25 definitions");test(challenges.scenarios.filter(c=>c.available).length===25,"25 active");
  for(const c of challenges.scenarios){
  if(!c.available){let rejected=false;try{rules.newGame({players:[{seat:0}],rng:rngFor(1),options:{scenario:c.id}})}catch{rejected=true}test(rejected,"reject blocked");continue;}
  for(let seed=1;seed<=30;seed++){const rng=rngFor(seed),s=rules.newGame({players:[{seat:0}],rng,options:{scenario:c.id}});test(JSON.stringify(s.mode)===JSON.stringify(c.cards),"locked cards");test(!challenges.evaluate(s,0,rules).passed,"not passed early");
@@ -15,6 +15,6 @@ function testStage3(rules,challenges,data){
  const st=rules.newGame({players:[{seat:0}],rng,options:{scenario:"base-13"}});test(!challenges.evaluate(st,0,rules).passed,"terminal guard");
  const a=challenges.progress(["base-01","base-01","landmarks-01","bogus"]);test(a.base===1&&a.expansion===1,"unique progress");
  const tile=data.tiles.find(t=>t.habitats.length===1&&t.habitats[0]==="mountain").id,b=Object.fromEntries([0,1,2,5,6,7].map(q=>[`${q},0`,{id:tile,rotation:0,animal:null}]));test(rules.habitatScore(b,3).mountain===6,"exact three corridors");test(rules.habitatScore(b,4).mountain===0,"minimum 5");
- return{games,turns,checks,active:22,blocked:3};
+ return{games,turns,checks,active:25,blocked:0};
 }
 console.log(JSON.stringify(testStage3(rules,challenges,data)));

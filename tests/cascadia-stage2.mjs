@@ -39,10 +39,18 @@ function fixtures(scoring,enabled){
  assert(val([[0,0,"fox"],[1,0,"bear"],[0,1,"elk"],[-1,1,"elk"]],"fox","KS")===3,"fox KS");
  assert(scoring.pack(["a","b","c","d"],[[["a","b"],5],[["b","c"],9],[["c","d"],5]])===10,"optimal not greedy");
  for(const a of Object.keys(enabled))for(const c of enabled[a])assert(val([],a,c)===0,`${a} ${c} empty`);
- let rejects=0;for(const [a,c] of [["elk","E"],["salmon","E"],["salmon","KS"]])try{val([],a,c)}catch{rejects++}assert(rejects===3,"blocked unresolved");
+ assert(val([[1,-1,"elk"],[1,0,"elk"],[0,1,"elk"],[-1,1,"elk"],[-1,0,"elk"],[0,-1,"elk"]],"elk","E")===17,"elk two touching semicircles");
+ assert(val([[0,0,"elk"],[1,0,"elk"],[0,1,"elk"]],"elk","E")===0,"elk triangle not arc");
+ const zig=[[0,0,"salmon"],[1,0,"salmon"],[2,-1,"salmon"],[3,-1,"salmon"],[4,-2,"salmon"],[5,-2,"salmon"]];
+ assert(val(zig,"salmon","E")===21,"salmon six zigzag");
+ assert(val(zig.map(([q,r,a])=>[r,q,a]),"salmon","E")===21,"mirrored zigzag");
+ assert(val([[0,0,"salmon"],[1,0,"salmon"],[2,0,"salmon"]],"salmon","E")===0,"salmon straight not zigzag");
+ assert(val([[0,0,"salmon"],[1,0,"salmon"],[2,0,"salmon"],[0,1,"bear"],[1,1,"bear"],[3,0,"fox"]],"salmon","KS")===4,"promo pair and singleton");
+ assert(val([[0,0,"salmon"],[1,0,"salmon"],[0,1,"bear"]],"salmon","KS")===0,"promo short run");
+ let rejects=0;try{val([],"salmon","invalid")}catch{rejects++}assert(rejects===1,"reject unknown card");
  let seed=27;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};let evaluations=0;
  for(let i=0;i<400;i++){const rows=[];for(let q=-2;q<=2;q++)for(let r=-2;r<=2;r++)if(Math.abs(q+r)<=2&&rnd()<.9)rows.push([q,r,rnd()<.85?Object.keys(enabled)[Math.floor(rnd()*5)]:null,1+Math.floor(rnd()*3)]);
  const b=board(rows);for(const a of Object.keys(enabled))for(const c of enabled[a]){const m=Object.fromEntries(Object.keys(enabled).map(x=>[x,x===a?c:"A"]));const v=scoring.score(b,m,defs,edges)[a];assert(Number.isInteger(v)&&v>=0,"invalid score");evaluations++;}}
- return {checks,evaluations,cards:Object.values(enabled).flat().length,blocked:3};
+ return {checks,evaluations,cards:Object.values(enabled).flat().length,blocked:0};
 }
 console.log(JSON.stringify(fixtures(scoring,enabledCards)));
