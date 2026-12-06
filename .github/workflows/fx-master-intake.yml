@@ -1,13 +1,13 @@
 name: FX master focused intake
 on:
   push:
-    branches: ['maintenance/fx-master-legacy-six', 'maintenance/fx-master-card-p0', 'maintenance/fx-master-card-p1']
+    branches: ['maintenance/fx-master-legacy-six', 'maintenance/fx-master-card-p0', 'maintenance/fx-master-card-p1', 'maintenance/fx-master-card-p2']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   focused:
-    if: github.ref_name != 'maintenance/fx-master-card-p1'
+    if: github.ref_name != 'maintenance/fx-master-card-p1' && github.ref_name != 'maintenance/fx-master-card-p2'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -72,6 +72,23 @@ jobs:
       - name: Exact P1 manifest
         run: |
           for f in 6-nimmt skyjo lama bohnanza; do node --experimental-default-type=module --check "games/$f.js"; done
+          node tools/permanent-ids.mjs
+          node tools/build.mjs
+          echo FX_MASTER_MANIFEST_BEGIN
+          cat precache.json
+          echo FX_MASTER_MANIFEST_END
+  p2-manifest:
+    if: github.ref_name == 'maintenance/fx-master-card-p2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact P2 manifest
+        run: |
+          for f in sushigo ohanami point-salad the-game; do node --experimental-default-type=module --check "games/$f.js"; done
           node tools/permanent-ids.mjs
           node tools/build.mjs
           echo FX_MASTER_MANIFEST_BEGIN
