@@ -19,3 +19,10 @@ Las Vegas full V4: explicit largeBatch opt-in expands the shared D6 planner to 1
 - Host captures the setting on game launch and passes it in the existing netplay start.options.diceSpeed envelope; guests and rejoining guests use that value only for the room. Guest preferences are not overwritten. Older rooms without the option fall back to 1.
 - Pass ctx.diceSpeed to DiceCanvas; createDicePresenter already forwards it. Scale playback clock and watchdog only, never planner duration, seed, rules RNG, values, held state or network move timings. Yahtzee cup and Can't Stop inline spectator roll use the same multiplier. Local reduced-motion/fast mode remains honored; static board dice are unaffected.
 - No protocol/compatVersion bump; existing start options field is reused.
+
+
+## V4.1 P0 — roll lifecycle and worker failure containment
+- While rolling, a visibility change to hidden settles the already committed authoritative values immediately. A wall-clock watchdog also covers an absent/stalled animation frame and pending worker planning. Hidden initial rolls use the static path.
+- V4 worker unavailable/error/timeout uses static authoritative results, preserving valid held dice; never retry V4 planning synchronously on the UI thread. Normal visible worker playback remains unchanged. The planner/fallback reason is exposed on the canvas for diagnostics.
+- Settle, cancel and dispose clear the watchdog, visibility listener and frame; cancellation terminates a pending worker, and late responses cannot affect the new roll. No game rules, RNG, network protocol, assets or game layout change.
+- Regression: tests/dice-lifecycle.test.mjs (worker failure/unavailability, hidden, held, cancelled/late completion, normal playback, stalled frame, disposal). Physical device validation remains separate.
