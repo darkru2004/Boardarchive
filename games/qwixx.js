@@ -65,7 +65,7 @@ const val=(t,fin)=>{let v=evaluate(t,seat,fin?0:h,traits);if(fin)v+=score(t.play
 for(let m of a){let t=clone(s);t.pending=[];put(t,m);let fin=pop(t.locked)>=2,v=val(t,fin);
 if(s.phase==='white'&&seat===s.active&&!fin){v=-Infinity;for(let b of moves(t,seat,'color')){let u=clone(t);put(u,b);if(m.type==='pass'&&b.type==='pass')u.players[seat].penalty++;v=Math.max(v,val(u,pop(u.locked)>=2||u.players[seat].penalty>=4))}}
 else if(s.phase==='color'&&m.type==='pass'&&!s.marked){t.players[seat].penalty++;v=val(t,t.players[seat].penalty>=4||fin)}
-if(m.type==='mark'){let gap=m.i-last(m.r<4?s.players[seat].rows[m.r]:s.players[seat].bonus[m.r-4])-1;if(m.x!==undefined)v-=.7+(m.x-s.players[seat].exchange-1)*.24;v+=(risk-5)*.19*gap+(ag-5)*(m.r<4&&m.i===10?.7:0)-(pat-5)*.12*gap;if(skill<5)v+=.45*(5-skill)}
+if(m.type==='mark'){let gap=m.i-last(m.r<4?s.players[seat].rows[m.r]:s.players[seat].bonus[m.r-4])-1;if(m.x!==undefined)v-=.7+(m.x-s.players[seat].exchange-1)*.24;v+=Math.max(-.8,Math.min(.8,((risk-5)*.09-(pat-5)*.06)*gap))+(ag-5)*(m.r<4&&m.i===10?.35:0);if(skill<5)v+=.12*(5-skill)}
 v+=rng.next()*(.025+Math.pow(Math.max(0,7-skill),1.5)*.08);if(v>bv){bv=v;best=m}}
 return {move:best,reason:best.type==='pass'?'pass':best.r<4&&best.i===10?'lock':'mark'}}
 function result(s){let scores=s.players.map(score),sorted=scores.slice().sort((a,b)=>b-a);return {ranking:scores.map((score,seat)=>({seat,score,rank:sorted.indexOf(score)+1})).sort((a,b)=>a.rank-b.rank),summary:`${s.turn}턴 · ${s.reason==='lock'?'색상 잠금':'벌점 4회'} 종료 · 최고 ${sorted[0]}점`,detail:{mode:s.mode,turn:s.turn,locked:s.locked,players:s.players}}}
