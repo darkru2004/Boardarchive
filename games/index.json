@@ -7966,7 +7966,8 @@
             "hint": "도로와 철도가 연결된 교통망 풍경. 독자적 일러스트."
           }
         ]
-      }
+      },
+      "dialoguePack": true
     },
     {
       "id": "palm-island",
