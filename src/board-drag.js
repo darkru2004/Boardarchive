@@ -63,10 +63,19 @@ function mount(root,opts={}){
  listen(win,'keydown',e=>{if(!active?.live||active.keyboard)return;if(e.key==='Escape'){e.preventDefault();finish('escape');}else if(opts.transform&&['r','f'].includes(e.key.toLowerCase())&&!e.repeat){e.preventDefault();transformActive(e.key.toLowerCase());}});
  return {cancel:()=>finish('cancel'),transform:transformActive,refresh(){if(active&&!current(active))finish('stale');else if(active?.live){updateTargets(active,true);paint(active);}},reconcile(){if(pending)settle(pending,false,'resync',false);needsSync=false;},get pending(){return !!pending;},get needsSync(){return needsSync;},get active(){return !!active||!!pending||needsSync;},get dragging(){return !!active?.live;},destroy(){if(dead)return;dead=true;finish('destroy');if(pending)settle(pending,false,'destroy',false);ab.abort();clearReturn();status.remove();}};
 }
+// Snapshot the visible card once: ghost is portaled outside game-scoped styles.
+function visualClone(node){
+ if(!node)return null;const copy=node.cloneNode(true),win=node.ownerDocument.defaultView;
+ const props=['display','position','inset','top','right','bottom','left','width','height','min-width','min-height','max-width','max-height','aspect-ratio','box-sizing','padding','margin','border','border-radius','box-shadow','background','background-image','background-size','background-position','background-repeat','color','font','font-family','font-size','font-weight','line-height','text-align','white-space','text-shadow','letter-spacing','opacity','visibility','overflow','object-fit','object-position','transform','transform-origin','filter','z-index','align-items','justify-content','place-items','place-content','flex-direction','flex-wrap','gap','grid-template-columns','grid-template-rows','pointer-events'];
+ const from=[node,...node.querySelectorAll('*')],to=[copy,...copy.querySelectorAll('*')];
+ for(let i=0;i<from.length;i++){const target=to[i],cs=win.getComputedStyle(from[i]);for(const key of props){const v=cs.getPropertyValue(key);if(v)target.style.setProperty(key,v)}for(const key of ['id','name','tabindex','aria-grabbed'])target.removeAttribute(key);}
+ Object.assign(copy.style,{position:'relative',inset:'auto',width:'100%',height:'100%',minWidth:'0',minHeight:'0',maxWidth:'none',maxHeight:'none',margin:'0',transform:'none',pointerEvents:'none'});
+ return copy;
+}
 function hitDOM(root,p,selector='[data-drop]'){const el=root.ownerDocument.elementFromPoint(p.x,p.y)?.closest(selector);return el&&root.contains(el)?el:null;}
 function scrollAt(el,p,dt){const v=edge(p,el.getBoundingClientRect());el.scrollLeft+=v.x*dt;el.scrollTop+=v.y*dt;return v;}
 function nearest(p,candidates,maxDistance=22){let best=null,d=maxDistance;for(const c of candidates){if(!Number.isFinite(c.x)||!Number.isFinite(c.y))continue;const n=Math.hypot(c.x-p.x,c.y-p.y);if(n<=d&&(best===null||n<d)){best=c;d=n;}}return best;}
-return {mount,hitDOM,edge,scrollAt,inside,nearest};
+return {mount,hitDOM,edge,scrollAt,inside,nearest,visualClone};
 })();
 export {BoardDrag};
 export default BoardDrag;
