@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 // 프라이데이 (Friday) — 1인용 덱 빌딩. 카드는 Friedemann Friese 원작 규칙(룰북 v1)을 따른다.
 // 구조: [데이터] → [엔진: newGame/legalMoves/applyMove/result] → [봇] → [화면 mount]. 규칙은 엔진 전담, 화면은 그 위에 얹는다.
 // 카드 그림은 앱의 "카드 그림" 슬롯(ctx.art)에서 받고, 없으면 CSS로 그린 기본 카드가 나온다.
@@ -762,6 +763,18 @@ function mountFriday(self, container, ctx) {
   }
 
   // ----- 입력 -----
+const dragStyle=document.createElement('style');dragStyle.textContent=".g-friday .fr-hand [data-u],.g-friday .fr-pile-rob{touch-action:none;cursor:grab} .ba-stage-drop{outline:3px solid #f2d788!important;outline-offset:-3px}";root.append(dragStyle);
+const dragAllowed=()=>!!s&&!dead&&!finished&&!lock&&!s.over&&ov.hidden;
+const dragTargets=t=>{if(!dragAllowed())return [];return self.legalMoves(s).filter(m=>t.kind==='deck'?m.t==='draw':m.t==='dest'&&m.u===t.u).map(m=>({zone:t.kind==='deck'?'fight':'destroy',m}))};
+const dragMaster=BoardDrag.mount(root,{
+ selector:'.fr-pile-rob,.fr-hand [data-u]',keyboard:false,enabled:dragAllowed,revision:()=>JSON.stringify([s?.phase,s?.life,s?.rob.length,s?.fight?.lose?.picked,s?.fight?.left.length,s?.fight?.right.length]),anchor:'center',touchLift:24,
+ source:n=>{const t=n.matches('.fr-pile-rob')?{kind:'deck'}:{kind:'card',u:+n.dataset.u};return dragTargets(t).length?t:null},
+ ghost:(t,n)=>BoardDrag.visualClone(n.querySelector('.fr-stack .fr-c')||n),
+ target:p=>BoardDrag.hitDOM(root,p,'.fr-pile-disc')?{zone:'destroy'}:BoardDrag.hitDOM(root,p,'.fr-hand')?{zone:'fight'}:null,
+ targets:dragTargets,key:a=>a.zone,validate:(t,a)=>dragTargets(t).some(x=>x.zone===a.zone),
+ preview:(t,a,v)=>{root.querySelector('.fr-hand')?.classList.toggle('ba-stage-drop',!!a&&v.ok&&a.zone==='fight');root.querySelector('.fr-pile-disc')?.classList.toggle('ba-stage-drop',!!a&&v.ok&&a.zone==='destroy')},
+ commit:(t,a)=>{const m=dragTargets(t).find(x=>x.zone===a.zone);if(!m)return false;step(m.m);return true}
+});
   container.addEventListener('click', e => {
     if (dead) return; const t = e.target;
     const lv = t.closest('[data-lv]'); if (lv) { fx.sfx('tap'); return begin(+lv.dataset.lv); }
@@ -802,7 +815,7 @@ function mountFriday(self, container, ctx) {
   // ----- 시작 -----
   if (resumed) { logs.push({ t: '이어서 하기', cls: 'info' }); draw(); }
   else openLevel();
-  return { destroy() { dead = true; timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  return { destroy() { dead = true; dragMaster.destroy(); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
 const CSS = `
