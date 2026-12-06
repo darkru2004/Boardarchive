@@ -19,11 +19,13 @@ try:
           const rng=makeRng(8),players=[{seat:0,human:true,name:'나'},{seat:1,name:'AI',traits:{skill:5}}];
           const s=game.newGame({players,rng,options:{mode:'base'}});s.active=0;s.cursor=0;
           window.qx={saved:null};
-          window.qx.handle=game.mount(document.querySelector('#root'),{players,rng,resumeState:s,fast:false,delay:()=>60000,autosave:s=>window.qx.saved=s,finish:()=>{}});
+          window.qx.handle=game.mount(document.querySelector('#root'),{players,rng,resumeState:s,themeMaster:{mode:'v4',components:{dice:{owner:'v4',themeId:'industrial'}}},fast:false,delay:()=>60000,autosave:s=>window.qx.saved=s,finish:()=>{}});
         }""")
         page.get_by_role('button',name='주사위 굴리기',exact=True).click()
         page.wait_for_selector('.ba-dice-presenter canvas[data-dice-planner="worker"]',timeout=5000)
         assert int(page.locator('.ba-dice-presenter canvas').get_attribute('data-dice-plan-bytes'))==187*6*7*8
+        assert page.locator('.ba-dice-presenter canvas').get_attribute('data-dice-material')=='metal'
+        assert page.locator('.ba-dice-presenter canvas').get_attribute('data-dice-surface')=='felt'
         page.wait_for_function("!document.querySelector('.qx-status').textContent.includes('주사위 굴리는 중')",timeout=6000)
         assert len(page.evaluate('window.qx.saved.dice'))==6
         assert page.locator('.ba-dice-presenter canvas').count()==1
@@ -41,8 +43,8 @@ try:
           const next=document.createElement('div');root.append(next);adapter.attach(next,specs,{key:'locked'});
           assert(fallback.style.display!=='none','replaced fallback restored');assert(root.querySelectorAll('canvas').length===1,'persistent canvas');
           adapter.destroy();assert(next.style.display!=='none','destroy restores fallback');
-          const mixed=createDicePresenter({ctx:{diceSpeed:2}});await new Promise(resolve=>mixed.attach(next,flashSpecs([6,8]),{key:'mixed',animate:true,onSettled:resolve}));
-          assert(root.querySelector('canvas').dataset.dicePlanner!=='worker','D8 remains legacy');mixed.destroy();
+          const mixed=createDicePresenter({surface:'leather',ctx:{diceSpeed:2,themeMaster:{mode:'v4',components:{dice:{owner:'v4',themeId:'classic'}}}}});await new Promise(resolve=>mixed.attach(next,flashSpecs([6,8]),{key:'mixed',animate:true,onSettled:resolve}));
+          assert(root.querySelector('canvas').dataset.dicePlanner!=='worker','D8 remains legacy');assert(root.querySelector('canvas').dataset.diceSurface==='leather','explicit tray preserved');assert(root.querySelector('canvas').dataset.diceMaterial==='ivory','legacy D8 themed material');mixed.destroy();
           const canvas=document.createElement('canvas');canvas.style.cssText='width:360px;height:200px';root.append(canvas);
           const dice=new DiceCanvas(canvas,{visualProfile:'v4',diceSpeed:2,reducedMotion:false});
           const big=Array.from({length:12},(_,id)=>({id,result:id%6+1}));
@@ -51,7 +53,11 @@ try:
           assert(canvas.dataset.dicePlanner==='worker','large worker');
           assert(dice.world.width===10.8&&dice.world.height===5.8,'large tray dimensions');
           const bytes=+canvas.dataset.dicePlanBytes;assert(bytes===187*12*7*8,'packed bytes');dice.dispose();
-          return {lockedDice:specs.length,largeDice:out.results.length,bytes};
+          const {createVegasDice}=await import('/games/las-vegas-dice.js');
+          const vegas=createVegasDice({ctx:{diceSpeed:2,themeMaster:{mode:'v4',components:{dice:{owner:'v4',themeId:'fantasy'}}}}});
+          vegas.attach(next,big,{key:'theme-static'});
+          const themed=root.querySelector('.lv-dice-canvas');assert(themed.dataset.diceSurface==='leather'&&themed.dataset.diceMaterial==='crystal','Vegas V4 finish');vegas.destroy();
+          return {lockedDice:specs.length,largeDice:out.results.length,bytes,themed:true};
         }""")
         assert not errors,errors
         print('Dice P1 browser:',report)
