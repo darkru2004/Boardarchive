@@ -133,15 +133,15 @@ function fxAfter(s,before){
    if(b.length>a.length&&b.slice(0,a.length).every((c,k)=>c===a[k])){const c=b.at(-1),source=before.seats[i].cards[c]||before.seats[i].seat;fxScene('place',{from:source,to:el,node:fxNode(kind(c)),spin:0,power:1});fxLocal(el,'cue');}
   }
   if(i===0&&old.phase==='draw'&&old.active===0&&pl.hand.length>prior.hand.length){const cards=pl.hand.filter(c=>!prior.hand.includes(c)).map(fxCard).filter(Boolean);if(cards.length)fxScene('deal',{from:before.deck||shadow.querySelector('[data-deck]'),els:cards,node:fxBack(),flip:false,power:1});}
-  else if(i!==0&&old.phase==='draw'&&old.active===i&&pl.hand.length>prior.hand.length){fxCall('sfx','card.draw',{pitch:.9});}
+  else if(i!==0&&old.phase==='draw'&&old.active===i&&pl.hand.length>prior.hand.length){const dest=fxSeat(i);if(dest)fxScene('deal',{from:before.deck||shadow.querySelector('[data-deck]'),els:Array.from({length:Math.min(3,pl.hand.length-prior.hand.length)},()=>dest),node:fxBack(),flip:false,power:1});}
  }
- const harvest=events.filter(e=>e.type==='harvest');for(const e of harvest){const score=fxScore(e.p),field=before.seats[e.p]?.fields.find((r,j)=>old.players[e.p].fields[j].length&&!s.players[e.p].fields[j].length);if(e.gold>0){fxScene('gain',{el:score,from:field,amount:e.gold,node:fxImage('gold',24,24)||undefined,power:e.gold>=3?2:1});fxLocal(score,'cue');}else{fxCue(score,'res.loss','#e5a28c','0골드');fxCall('shake',score,3);}}
+ const harvest=events.filter(e=>e.type==='harvest');for(const e of harvest){const score=fxScore(e.p),field=before.seats[e.p]?.fields.find((r,j)=>old.players[e.p].fields[j].length&&!s.players[e.p].fields[j].length);if(e.gold>0){const popup=ctx?.numberMotion?.popup?.(score,e.gold,{art:true,suffix:'골드',size:e.gold>=3?40:28});fxScene('gain',{el:score,from:field,amount:popup?undefined:e.gold,count:e.gold,node:fxImage('gold',24,24)||undefined,power:e.gold>=3?2:1});fxLocal(score,'cue');}else{fxCue(score,'res.loss','#e5a28c','0골드');fxCall('shake',score,3);}}
  // One short negotiation cue per render. A counter is not a second rejection sound.
  const priority={accept:8,reject:7,intercept:6,improved:5,propose:4,competition:3,bid:2,miss:1};
  const e=events.filter(x=>priority[x.type]).sort((a,b)=>priority[b.type]-priority[a.type])[0];if(!e)return;
  const panel=$('trade').querySelector('.panel')||$('feed');
  if(e.type==='accept'){
-  const transfer=(from,to,cards)=>{if(!cards?.length)return;const dest=fxSeat(to)?.querySelector('.hand:last-child')||fxSeat(to);const source=before.seats[from]?.seat;if(source&&dest)fxCall('fly',{from:source,to:dest,node:fxNode(kind(cards[0])),dur:330,arc:.18,spin:0,hide:false,trail:false,land:false});};
+  const transfer=(from,to,cards)=>{if(!cards?.length)return;const dest=fxSeat(to)?.querySelector('.hand:last-child')||fxSeat(to);const source=before.seats[from]?.seat;if(source&&dest)cards.slice(0,4).forEach((c,i)=>fxCall('fly',{from:before.seats[from]?.cards[c]||source,to:dest,node:fxNode(kind(c)),dur:330,delay:i*65,arc:.18,spin:0,hide:false,trail:false,land:false}));};
   transfer(e.from,e.to,e.give);transfer(e.to,e.from,e.want);fxCue(panel,'res.gain','#d8d69a',e.give.length&&e.want.length?'거래 성립':'기부 성립');
  }else if(e.type==='reject'){fxCue(panel,'res.loss','#e5a28c','거절');fxCall('shake',panel,3);}
  else if(e.type==='intercept'||e.type==='improved'||e.depth){fxCue(panel,'ui.tap','#e6be72',e.type==='intercept'?'경쟁 거래':e.type==='improved'?'조건 개선':'역제안');}
