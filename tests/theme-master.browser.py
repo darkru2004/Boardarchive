@@ -36,6 +36,13 @@ try:
                 expect(page.locator('[data-ba-theme-master="4"][data-ba-theme-id="classic"]').first).to_be_attached()
                 expect(page.locator('[data-te-theme=classic]').first).to_be_attached()
                 assert page.locator('[data-v3-scope]').count()==0
+                if gid=='skyjo':
+                    # Real same-node reconciliation on pause/resume must preserve role paint.
+                    pause=page.locator('.g-skyjo [data-pause]')
+                    for _ in range(3):
+                        pause.click()
+                        expect(page.locator('.g-skyjo .sk-board[data-te-theme=classic]')).to_have_count(page.locator('.g-skyjo .sk-board').count())
+                        expect(page.locator('.g-skyjo [data-pause][data-te-theme=classic]')).to_be_attached()
                 vals=page.locator(selector).evaluate_all("""a=>a.map(e=>({mode:e.dataset.numberMode,theme:e.dataset.numberTheme,text:e.textContent,w:e.getBoundingClientRect().width}))""")
                 assert len(vals)>=minimum and all(v['mode']=='text' and v['theme']=='classic' and v['w']>0 and v['text'] for v in vals),vals
                 assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
