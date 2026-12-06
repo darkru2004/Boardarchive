@@ -133,7 +133,7 @@ export function mount(container,ctx){
   const gen=++rollGen;clearTimeout(rollTimeout);clearTimeout(rollHold);
   renderer?.cancel();rollPopup.hidden=true;inlineRolling=false;diceFaces.classList.remove('cs-inline-rolling');
   const actual=Array.isArray(values)?values.filter(v=>Number.isInteger(v)&&v>=1&&v<=6):[];
-  const settle=()=>{if(dead||gen!==rollGen)return;clearTimeout(rollTimeout);clearTimeout(rollHold);rollPopup.hidden=true;inlineRolling=false;diceFaces.classList.remove('cs-inline-rolling');renderDice(actual);busy=false;draw();schedule();};
+  const settle=()=>{if(dead||gen!==rollGen)return;clearTimeout(rollTimeout);clearTimeout(rollHold);rollPopup.hidden=true;inlineRolling=false;diceFaces.classList.remove('cs-inline-rolling');renderDice(actual);busy=false;draw();if(animate&&s.last?.type==='bust')resultFx(s.last);schedule();};
   if(!actual.length||!animate||fast||fx?.on===false||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){settle();return;}
   if(actor!==me){const ms=(host||guest?WATCH_SPEEDS[0].roll:WATCH_SPEEDS[watch].roll)/(ctx.diceSpeed||1);if(!ms){settle();return;}busy=!nonblocking;renderDice(actual);inlineRolling=true;diceFaces.style.setProperty('--cs-roll-ms',ms+'ms');diceFaces.classList.add('cs-inline-rolling');rollHold=setTimeout(settle,ms);return;}
   busy=true;rollPopup.hidden=false;rollTitle.textContent='주사위 굴리는 중';diceFaces.replaceChildren(el('span','cs-roll-hint','굴림 중…'));
@@ -148,24 +148,29 @@ export function mount(container,ctx){
    }).catch(settle);
   }catch{settle();}
  }
+ let lastResultSerial=-1;
+ function resultFx(last){if(!last||lastResultSerial===s.serial)return;lastResultSerial=s.serial;const eventId='cant-stop:'+s.serial,seat=last.seat;
+ if(last.type==='bust')play('eliminate',{el:seats.children[seat]||board,text:'추락!',power:2,eventId});
+ else if(last.type==='stop'){const won=last.won||[];for(const n of won){const el=cells.get(n+':'+E.height(n))?.cell;if(el)play('powerUp',{el,text:n+'번 정상!',power:1,eventId:eventId+':'+n});}if(won.length){const el=seats.children[seat]?.querySelector('b');if(el){const popup=ctx.numberMotion?.popup?.(el,won.length,{art:true,size:38,suffix:'봉우리'});if(!popup)fx?.float?.(el,'+'+won.length,{size:28});}}else play('gain',{el:seats.children[seat],power:1,eventId});}
+ }
  function act(m,bot=false,fromRemote=false){
   if(dead||!s||busy||paused||(!host&&help)||isOver(s)||!bot&&!fromRemote&&!canAct()||!legalMoves(s).some(a=>same(a,m)))return false;
   if(guest){if(!canAct())return false;waiting=true;if(!net.move({...m,seq:s.serial}))waiting=false;draw();return true;}
   const seat=s.seat,phase=s.phase;applyMove(s,m,ctx.rng);const last=s.last,eventId='cant-stop:'+s.serial;
   const roll=m.type==='roll'||m.type==='hazard-roll';
   if(phase==='decide'&&m.type==='roll')say(seat,'push');
-  if(last.type==='bust'){log(name(seat)+' · 추락');say(seat,'bust');play('loss',{el:board,amount:0,eventId});}
-  else if(last.type==='stop'){log(name(seat)+' · 저장 '+last.won.join(', '));say(seat,last.won.length?'summit':'bank');if(last.won.length)play('powerUp',{el:board,text:'정상 정복!',eventId});}
+  if(last.type==='bust'){log(name(seat)+' · 추락');say(seat,'bust');/* bust FX is emitted once after the result dice settle. */}
+  else if(last.type==='stop'){log(name(seat)+' · 저장 '+last.won.join(', '));say(seat,last.won.length?'summit':'bank');/* summit FX is anchored to the actual peak after draw. */}
   else if(m.type==='climb'){log(name(seat)+' · '+m.sums.join(' / ')+' 등반');try{fx?.sfx?.('tile.place')}catch{}}
   const values=roll?(last.dice??s.dice):m.type==='interstate'?s.dice:null;
   const animate=roll;busy=!!(animate&&!fromRemote&&values?.length&&!fast&&fx?.on!==false&&(seat===me||watch!==2));save();if(host&&isOver(s))net.end(result(s));draw();
-  if(values?.length)showDice(values,animate,seat,fromRemote);else {if(inlineRolling&&fromRemote)showDice(displayedDice,false);schedule();}
-  if(isOver(s)){play('win',{el:board,text:name(s.winner)+' 승리',eventId});finishTimer=setTimeout(finish,ctx.delay?.(1800)??1800);}
+  if(!roll)resultFx(last);if(values?.length)showDice(values,animate,seat,fromRemote);else {if(inlineRolling&&fromRemote)showDice(displayedDice,false);schedule();}
+  if(isOver(s)){play(s.winner===me?'win':'lose',{el:board,text:name(s.winner)+' 승리',eventId:eventId+':end'});finishTimer=setTimeout(finish,ctx.delay?.(1800)??1800);}
   return true;
  }
  const onResize=()=>{fit();};globalThis.visualViewport?.addEventListener('resize',onResize);globalThis.addEventListener?.('resize',onResize);
  if(host){offs.push(net.onMove((seat,m)=>remote(seat)&&remoteMoveOK(s,seat,m)?act(m,false,true):false),net.on('lost',seat=>{log(name(seat)+' · AI 인계');if(s)draw();schedule()}),net.on('restored',seat=>{clearTimeout(timer);timer=null;if(s)draw();schedule()}));}
- if(guest){offs.push(net.on('view',(v,r)=>{if(dead||r<rev||!v?.players)return;const before=s;rev=r;s=v;waiting=false;lost=false;if(!before)build();const changed=!before||before.serial!==s.serial;const last=s.last,anim=!!before&&changed&&(['roll','hazard-roll'].includes(last?.type)||(last?.type==='bust'&&['roll','decide'].includes(before.phase)));const values=last?.dice&&Array.isArray(last.dice)?last.dice:s.dice;const wasRolling=!rollPopup.hidden||inlineRolling;const actor=last?.seat??s.seat;if(!changed){draw();return;}busy=!!(anim&&actor===me&&values?.length&&!fast&&fx?.on!==false);draw();if(anim||last?.type==='interstate'||!before)showDice(values,anim,actor,actor!==me);else if(wasRolling)showDice(values.length?values:displayedDice,false);if(changed&&last?.type==='bust')play('loss',{el:board,amount:0,eventId:'cs:'+s.serial});if(changed&&last?.type==='stop'&&last.won.length)play('powerUp',{el:board,text:'정상 정복!',eventId:'cs:'+s.serial});}),net.on('reject',()=>{waiting=false;if(s)draw()}),net.on('lost',()=>{lost=true;waiting=false;if(s)draw()}),net.on('note',(k,d)=>{if(k==='say'&&Number.isInteger(d?.seat)&&typeof d?.t==='string'){speech=name(d.seat)+' · '+d.t.slice(0,160);log(speech);paintSpeech();clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';paintSpeech()},2400)}}),net.on('end',r=>{endRes=r;if(s){draw();finishTimer=setTimeout(finish,ctx.delay?.(1200)??1200)}}),net.on('takeover',()=>{if(s)draw()}),net.on('restored',()=>{if(s)draw()}));}
+ if(guest){offs.push(net.on('view',(v,r)=>{if(dead||r<rev||!v?.players)return;const before=s;rev=r;s=v;waiting=false;lost=false;if(!before)build();const changed=!before||before.serial!==s.serial;const last=s.last,anim=!!before&&changed&&(['roll','hazard-roll'].includes(last?.type)||(last?.type==='bust'&&['roll','decide'].includes(before.phase)));const values=last?.dice&&Array.isArray(last.dice)?last.dice:s.dice;const wasRolling=!rollPopup.hidden||inlineRolling;const actor=last?.seat??s.seat;if(!changed){draw();return;}busy=!!(anim&&actor===me&&values?.length&&!fast&&fx?.on!==false);draw();if(anim||last?.type==='interstate'||!before)showDice(values,anim,actor,actor!==me);else if(wasRolling)showDice(values.length?values:displayedDice,false);if(changed&&!anim)resultFx(last);if(isOver(s)&&before&&!isOver(before))play(s.winner===me?'win':'lose',{el:board,text:name(s.winner)+' 승리',eventId:'cs:'+s.serial+':end'});}),net.on('reject',()=>{waiting=false;if(s)draw()}),net.on('lost',()=>{lost=true;waiting=false;if(s)draw()}),net.on('note',(k,d)=>{if(k==='say'&&Number.isInteger(d?.seat)&&typeof d?.t==='string'){speech=name(d.seat)+' · '+d.t.slice(0,160);log(speech);paintSpeech();clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';paintSpeech()},2400)}}),net.on('end',r=>{endRes=r;if(s){draw();finishTimer=setTimeout(finish,ctx.delay?.(1200)??1200)}}),net.on('takeover',()=>{if(s)draw()}),net.on('restored',()=>{if(s)draw()}));}
  if(s){build();draw();if(s.dice.length)showDice(s.dice,false);if(host)save();schedule();}else setup();
  return {destroy(){dead=true;rollGen++;clearTimeout(timer);clearTimeout(speechTimer);clearTimeout(finishTimer);clearTimeout(rollTimeout);clearTimeout(rollHold);renderer?.dispose();token?.destroy();offs.forEach(f=>f?.());globalThis.visualViewport?.removeEventListener('resize',onResize);globalThis.removeEventListener?.('resize',onResize);root.remove();style.remove();}};
 }
