@@ -1,6 +1,6 @@
 import {h} from './ui.js';
 import {readMasterInputs,saveMasterChoice,MASTER_TRIAL_GAMES,MASTER_NETWORK_DEFAULT} from './theme-master-bridge.js';
-import {readMasterPreferences,commonBackground,masterAssignmentRows,PROFILES} from '../core/theme-master.js';
+import {readMasterPreferences,commonBackground,masterAssignmentRows,PROFILES,RECOMMENDED,masterFinish} from '../core/theme-master.js';
 import {THEME_IDS} from '../core/theme-spec.js';
 export function masterSettingsCard(app){
  const scope=h('select',{id:'themeV4Scope','aria-label':'V4 설정 범위'},h('option',{value:'all'},'적용 게임 전체'),...(app.games||[]).filter(g=>MASTER_TRIAL_GAMES.includes(g.id)).map(g=>h('option',{value:g.id},g.name)));
@@ -10,10 +10,23 @@ export function masterSettingsCard(app){
  const rows=masterAssignmentRows(app.allGames||app.games||[],MASTER_TRIAL_GAMES);
  const assignment=h('details',{id:'themeV4Assignment'},h('summary',{},'전체 배정표 · '+rows.filter(r=>r.status==='trial').length+'/'+rows.length+'종 적용'),...rows.map(r=>h('div',{'data-v4-assignment':r.gameId,class:'row wrap',style:'padding:4px 0;border-bottom:1px solid #8883'},h('span',{class:'grow'},r.name),h('small',{},(r.recommended?PROFILES[r.recommended].label:'기존')+' · '+({trial:'V4 적용',pending:'전환 미검증',hold:'보류'}[r.status])))));
  let prefs=null,busy=true;
- const preview=()=>{const p=commonBackground(choice.value==='inherit'?(prefs?.default||'classic'):choice.value);sample.style.background=p?p.image:'';sample.style.color=p?PROFILES[p.themeId].palette.text:'';sample.textContent=p?PROFILES[p.themeId].label+' · '+p.material:'게임별 추천 또는 기존 디자인';};
- const sync=()=>{const id=scope.value;const inherit=choice.querySelector('[value=inherit]');if(id!=='all'&&!inherit)choice.prepend(h('option',{value:'inherit'},'전체 설정 따름'));else if(id==='all'&&inherit)inherit.remove();choice.value=id==='all'?prefs?.default||'auto':prefs?.games[id]||'inherit';preview();};
- const save=h('button',{id:'themeV4Save',type:'button',class:'btn small go',disabled:true,onclick:async()=>{if(busy)return;busy=true;save.disabled=true;try{prefs=await saveMasterChoice(app,{scope:scope.value,value:choice.value});status.textContent='V4 설정 저장 완료 · 다음 입장부터 적용';sync()}catch(e){status.textContent=e.message}finally{busy=false;save.disabled=false}}},'설정 저장');
+ const pins=h('div',{id:'themeV4Pins'});
+ const preview=()=>{
+  let id=choice.value==='inherit'?(prefs?.default||'auto'):choice.value;
+  if(id==='auto')id=RECOMMENDED[scope.value];
+  const p=commonBackground(id),f=masterFinish(id),profile=PROFILES[id];
+  sample.style.background=p?p.image:'';sample.style.color=p?profile.palette.text:'';
+  sample.replaceChildren(h('strong',{},p?profile.label+' · '+p.material:'게임별 추천 또는 기존 디자인'));
+  if(p)sample.append(h('div',{style:'margin-top:6px;padding:8px;border-radius:'+f.radius+';background:'+f.panel+' , '+profile.palette.surface+';color:'+profile.palette.text},h('span',{},'플레이어 · 24점'),h('span',{style:'display:inline-block;margin-left:8px;padding:6px;border-radius:'+f.radius+';background-color:'+profile.palette.action+';background-image:'+f.button+';color:'+profile.palette.actionText},'확인')));
+ };
+ const showPins=()=>{
+  const map=scope.value==='all'?prefs?.components.all:prefs?.components.games[scope.value];
+  const labels={ui:'UI',font:'폰트',number:'숫자 FX',icon:'아이콘',background:'배경',dice:'주사위',token:'토큰',avatar:'캐릭터',bubble:'말풍선'};
+  pins.replaceChildren(h('small',{class:'muted'},'현재 범위의 기존 컴포넌트 지정: '+(Object.keys(map||{}).length||'없음')),...Object.entries(map||{}).map(([domain,value])=>h('div',{class:'row wrap'},h('span',{class:'grow'},labels[domain]+' · '+value),h('button',{type:'button',class:'btn small',disabled:busy,'data-v4-clear-pin':domain,onclick:async()=>{if(busy)return;busy=true;save.disabled=true;try{prefs=await saveMasterChoice(app,{scope:scope.value,clearDomain:domain});status.textContent='호환 지정 해제 완료 · 다음 입장부터 적용'}catch(e){status.textContent=e.message}finally{busy=false;save.disabled=false;sync()}}},'상속으로 복귀'))));
+ };
+ const sync=()=>{const id=scope.value;const inherit=choice.querySelector('[value=inherit]');if(id!=='all'&&!inherit)choice.prepend(h('option',{value:'inherit'},'전체 설정 따름'));else if(id==='all'&&inherit)inherit.remove();choice.value=id==='all'?prefs?.default||'auto':prefs?.games[id]||'inherit';preview();showPins();};
+ const save=h('button',{id:'themeV4Save',type:'button',class:'btn small go',disabled:true,onclick:async()=>{if(busy)return;busy=true;save.disabled=true;try{prefs=await saveMasterChoice(app,{scope:scope.value,value:choice.value});status.textContent='V4 설정 저장 완료 · 다음 입장부터 적용';sync()}catch(e){status.textContent=e.message}finally{busy=false;save.disabled=false;showPins()}}},'설정 저장');
  scope.addEventListener('change',sync);choice.addEventListener('change',preview);
- (async()=>{try{const p=readMasterPreferences(await readMasterInputs(app));if(!p.prefs)throw Error('기존 설정 확인 필요');prefs=p.prefs;sync();status.textContent='기존 설정 출처: '+p.source+' · 다음 입장부터 적용';busy=false;save.disabled=false}catch(e){status.textContent=e.message}})();
- return h('div',{class:'paper',id:'themeV4Trial'},h('h3',{},'THEME MASTER V4'),h('p',{class:'muted'},'일반 대전 '+MASTER_TRIAL_GAMES.length+'종 · 연결 대전 '+MASTER_NETWORK_DEFAULT.length+'종 기본 적용. 게임별 선택은 이곳에서 관리합니다. 기존 자산·설정은 보존합니다.'),h('div',{class:'row wrap'},scope,choice,save),sample,status,assignment,h('details',{},h('summary',{},'호환·비교 실행'),h('p',{class:'muted'},'아래 링크는 저장값을 바꾸지 않는 진단용입니다.'),h('div',{class:'row wrap'},h('a',{class:'btn small',href:'?themeV4=classic'},'CLASSIC 비교'),h('a',{class:'btn small',href:'?themeV4=auto'},'추천 비교'),h('a',{class:'btn small',href:'?themeV4=off'},'기존 디자인 비교'))));
+ (async()=>{try{const p=readMasterPreferences(await readMasterInputs(app));if(!p.prefs)throw Error('기존 설정 확인 필요');prefs=p.prefs;busy=false;sync();status.textContent='기존 설정 출처: '+p.source+' · 다음 입장부터 적용';busy=false;save.disabled=false}catch(e){status.textContent=e.message}})();
+ return h('div',{class:'paper',id:'themeV4Trial'},h('h3',{},'THEME MASTER V4'),h('p',{class:'muted'},'일반 대전 '+MASTER_TRIAL_GAMES.length+'종 · 연결 대전 '+MASTER_NETWORK_DEFAULT.length+'종 기본 적용. 게임별 선택은 이곳에서 관리합니다. 기존 자산·설정은 보존합니다.'),h('div',{class:'row wrap'},scope,choice,save),sample,status,h('details',{},h('summary',{},'기존 컴포넌트 지정 관리'),h('p',{class:'muted'},'지정한 항목만 해제합니다. 설치된 이미지·폰트와 다른 범위의 설정은 보존합니다.'),pins),assignment,h('details',{},h('summary',{},'호환·비교 실행'),h('p',{class:'muted'},'아래 링크는 저장값을 바꾸지 않는 진단용입니다.'),h('div',{class:'row wrap'},h('a',{class:'btn small',href:'?themeV4=classic'},'CLASSIC 비교'),h('a',{class:'btn small',href:'?themeV4=auto'},'추천 비교'),h('a',{class:'btn small',href:'?themeV4=off'},'기존 디자인 비교'))));
 }
