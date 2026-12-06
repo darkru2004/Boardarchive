@@ -83,6 +83,7 @@ jobs:
       - name: Shared SDK regressions
         if: matrix.shard == 'sdk'
         run: |
+          python tests/art-final.browser.py
           python tests/sdk-performance.browser.py
           python tests/fx-sfx-lifecycle.browser.py
           python tests/archive-catalog.browser.py

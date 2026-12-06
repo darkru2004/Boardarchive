@@ -18,11 +18,10 @@ export function registeredArtNumber(key, prefix, max) {
   return Number.isSafeInteger(n)&&n>=1&&n<=max?n:null;
 }
 export function requestedArtSlot(group, filename) {
-  if (group.max===1) return 1;
   const name=String(filename).toLowerCase().replace(/\.[a-z0-9]+$/,'');
   const id=group.id;
   const match=name===id?null:name.startsWith(id+'-')||name.startsWith(id+'_')?name.slice(id.length+1).match(/^(\d+)/):/^\d+$/.test(name)?[name,name]:null;
-  if (!match) return undefined;
+  if (!match) return group.max===1?1:undefined;
   const n=Number(match[1]);
   return Number.isSafeInteger(n)&&n>=1&&n<=group.max?n:null;
 }
