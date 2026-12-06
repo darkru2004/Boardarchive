@@ -1,5 +1,7 @@
 name: Card V2 focused intake
 on:
+  workflow_call:
+  workflow_dispatch:
   push:
     branches: ['feature/card-v2-motion', 'feature/card-v2-hand-piles']
   pull_request:
@@ -13,6 +15,7 @@ permissions:
   contents: read
 jobs:
   manifest:
+    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -27,6 +30,7 @@ jobs:
           cat precache.json
           echo CARD_V2_MANIFEST_END
   focused:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
