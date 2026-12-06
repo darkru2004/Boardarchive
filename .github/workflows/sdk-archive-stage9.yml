@@ -1,7 +1,7 @@
 name: SDK archive stage 9
 on:
   push:
-    branches: ['feature/sdk-archive-stage9']
+    branches: ['feature/sdk-archive-stage9', 'archive/category-master-20261206']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +14,14 @@ jobs:
         with:
           node-version: '22'
       - run: node --experimental-default-type=module --test tests/archive-catalog.test.mjs tests/assets.test.mjs
-      - run: node tools/build.mjs
+      - name: Build exact deployment manifest
+        run: |
+          node tools/build.mjs
+          cat precache.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-category-precache
+          path: precache.json
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 8
