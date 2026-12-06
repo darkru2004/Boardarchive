@@ -85,7 +85,7 @@ function trial(s,a){
 }
 function candidates(s){
  const p=s.p[s.turn],a=[{k:'end'}];
- for(const to of E.neighbors(s,p)){if(s.roads[to]==='toll'){for(let t=0;t<3;t++)if(p.cargo[t])a.push({k:'move',to,t});}else if(s.roads[to]==='loading')a.push({k:'move',to,load:true},{k:'move',to,load:false});else a.push({k:'move',to});}
+ for(const to of E.neighbors(s,p)){if(s.roads[to]==='toll'){a.push({k:'move',to});for(let t=0;t<3;t++)if(p.cargo[t])a.push({k:'move',to,t});}else if(s.roads[to]==='loading')a.push({k:'move',to},{k:'move',to,load:true},{k:'move',to,load:false});else a.push({k:'move',to});}
  for(let i=0;i<4;i++)for(let j=0;j<s.offers[i].length;j++){
   let c=s.offers[i][j];a.push({k:'take',i,j},{k:'take',i,j,free:true},{k:'invasive',i,j});
   for(let bonus=0;bonus<=Math.min(c.bonus,E.cap(p)-E.total(p.cargo));bonus++)a.push({k:'take',i,j,bonus});
@@ -115,7 +115,7 @@ export function botChoose(s,traits,rng){
  if(s.phase==='setup'){
   const h=s.hands[s.setupIndex],ids=[];let pts=0;
   for(const c of [...h].sort((a,b)=>a.need[1]+a.need[2]-b.need[1]-b.need[2]||b.points-a.points))if(pts+c.points<=6&&setupLegal(s,[...ids,c.id])){ids.push(c.id);pts+=c.points;}
-  return {move:{k:'setup',ids}};
+  return {move:{k:'setup',ids:h.filter(c=>ids.includes(c.id)).map(c=>c.id)}};
  }
  const p={...s.p[s.turn],traits:traits||s.p[s.turn].traits};let a=p.ap===0?(p.orders.find(c=>c.town===p.pos&&E.enough(p.cargo,c.need))?E.deliverAction(s,p,p.orders.find(c=>c.town===p.pos&&E.enough(p.cargo,c.need))):null):E.normalBot(s,p);
  if(a){a=JSON.parse(JSON.stringify(a));if(remoteMoveOK(s,s.turn,a))return {move:a};}return {move:{k:'end'}};

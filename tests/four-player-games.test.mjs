@@ -19,6 +19,9 @@ function check(g,s,v,seat){
   if(g.id==='qwixx')assert.equal(v.pending.length,0);
   if(g.id==='point-salad')assert.ok(v.piles.every(p=>p.slice(1).every(x=>x===null)));
   if(g.id==='flip7')assert.ok(!('deck' in v)&&!('pool' in v));
+  if(g.id==='mint-delivery'){assert.ok(v.stacks.every(masked)&&masked(v.unused));}
+  if(g.id==='bohnanza'){assert.ok(!('memory' in v)&&!('control' in v)&&!('cast' in v));assert.ok(!('rng' in v.board)&&!('deck' in v.board));for(let i=0;i<s.board.players.length;i++)if(i!==seat)assert.ok(!('hand' in v.board.players[i]));}
+  if(g.id==='embalming-girl'){assert.ok(!('seed' in v)&&!('journal' in v));assert.ok(v.hands.every((h,i)=>i===seat||masked(h)));assert.ok(v.private.every((p,i)=>i===seat||p.length===0));}
   if(g.id==='azul')assert.ok(!('bag' in v)&&!('discard' in v));
   projections++;
 }
@@ -34,7 +37,7 @@ for(const g of games.filter(g=>g.net)){
       const views=()=>{for(let i=0;i<n;i++)check(g,s,m.viewFor(s,i),i);};
       while(!m.isOver(s)&&k<1800){
         views();const legal=m.legalMoves(s);assert.ok(legal.length,g.id);
-        let mv=rng.pick(legal);
+        let mv=['mint-delivery','bohnanza'].includes(g.id)?m.botChoose(s,players[m.currentSeat(s)]?.traits||{},rng,{seat:m.currentSeat(s)}).move:rng.pick(legal);
         if(g.id==='the-game'&&legal.some(x=>x.kind==='end')&&rng.next()<.35)mv=legal.find(x=>x.kind==='end');
         if(g.id==='nothanks'){assert.ok(m.remoteMoveOK(s,s.turn,{action:mv,seq:s.seq||0}));for(let i=0;i<n;i++)if(i!==s.turn)assert.equal(m.remoteMoveOK(s,i,{action:mv,seq:s.seq||0}),false);}
         assert.notEqual(m.applyMove(s,mv,rng),false,g.id);k++;moves++;
