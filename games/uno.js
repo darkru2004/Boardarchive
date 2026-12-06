@@ -584,7 +584,7 @@ function mountUno(self, container, ctx) {
 
   // ----- 입력 -----
   const dragStyle=document.createElement('style');dragStyle.textContent='.g-uno:not(.uno-inspect-mode) .un-hand button[data-id].ok{touch-action:none;cursor:grab}.g-uno .un-disc.un-drag-target{outline:3px solid #fff1a2;outline-offset:3px;border-radius:8px}';root.append(dragStyle);
-  const dragAllowed=()=>!dead&&!inspectMode&&ov.hidden&&myTurn()&&['play','drawn'].includes(s.phase);
+  const dragAllowed=()=>!dead&&!(guest&&net.lost)&&!inspectMode&&ov.hidden&&myTurn()&&['play','drawn'].includes(s.phase);
   const playable=id=>dragAllowed()&&s.hands[hs].includes(id)&&legalMoves(s).some(m=>m.t==='play'&&m.id===id);
   const dragMaster=BoardDrag.mount(root,{
    selector:'.un-hand button[data-id]',enabled:dragAllowed,revision:()=>cardRevision,anchor:'center',touchLift:28,
@@ -594,8 +594,10 @@ function mountUno(self, container, ctx) {
    target:p=>BoardDrag.hitDOM(root,p,'.un-disc')?{zone:'discard'}:null,targets:()=>[{zone:'discard'}],key:t=>t.zone,
    validate:(t,a)=>a.zone==='discard'&&playable(t.id),
    preview:(t,a,v)=>discEl()?.classList.toggle('un-drag-target',!!a&&v.ok),
-   commit:(t,a)=>{if(a.zone!=='discard'||!playable(t.id))return false;if(!CARDS[t.id].color){colorPick(t.id);return !ov.hidden}const before=s.hands[hs].length;humanPlay(t.id,null);return guest?waiting:s.hands[hs].length===before-1}
+   ...BoardDrag.recoveryOptions(net),
+   commit:(t,a,{signal})=>{if(a.zone!=='discard'||!playable(t.id))return false;if(!CARDS[t.id].color){colorPick(t.id);return !ov.hidden}const before=s.hands[hs].length,moves=s.moves;if(guest)return BoardDrag.confirmView(net,()=>{humanPlay(t.id,null);return waiting;},v=>v.moves===moves+1&&v.ev?.some(e=>e.k==='play'&&e.seat===hs&&e.id===t.id),signal);humanPlay(t.id,null);return s.hands[hs].length===before-1}
   });
+ if(guest)offs.push(BoardDrag.watchRecovery(net,dragMaster));
   root.addEventListener('click', e => {
     if (dead) return;
     const t = e.target;

@@ -904,7 +904,7 @@ function mountSprawl(self, container, ctx) {
   root.addEventListener('pointerdown',e=>{if(e.target.closest('[data-a="rot"]')&&dragMaster?.dragging&&e.pointerType==='touch'){e.preventDefault();if(dragMaster.transform('r'))dragRotateAt=performance.now()}});
   dragMaster=BoardDrag.mount(root,{
     selector:'.sr-card[data-c]',enabled:()=>!dead&&!pan&&ov.hidden&&myTurn()&&!lock,revision:()=>s.moves+':'+s.turn+':'+s.mode,anchor:'center',touchLift:LIFT,controlSelector:'[data-a="rot"]',
-    source:n=>{const c=+n.dataset.c;return s.hands[hs].includes(c)?{c,label:'카드 '+c}:null},
+    source:n=>{const c=+n.dataset.c;return s.hands[hs].includes(c)?{c,label:'카드 '+c,oldSel:sel,oldRot:rot,oldAnchor:anchor?{...anchor}:null,rev:s.moves+':'+s.turn+':'+s.mode}:null},
     begin:t=>{if(sel!==t.c){sel=t.c;rot=0}anchor=null;drawHand();drawBoard();drawDock();snd('tap');return true},
     ghost:t=>{const n=document.createElement('div');n.innerHTML=cardSVG(cardOf(t.c),rot);n.style.cssText='width:100%;height:100%';n.firstElementChild.style.cssText='display:block;width:100%;height:100%';return n},
     ghostSize:(t,a)=>{const m=boardCanvas.querySelector('.sr-bsvg')?.getScreenCTM(),k=m?Math.hypot(m.a,m.b):1;return {width:2*BW*k,height:2*BH*k}},
@@ -914,7 +914,7 @@ function mountSprawl(self, container, ctx) {
     preview:(t,a)=>{anchor=a;drawBoard();drawDock()},
     transform:(t,key)=>{if(key!=='r')return false;rot=rot?0:1;drawHand();return true},
     commit:(t,a)=>{if(!myTurn()||lock||sel!==t.c||!legalInfo().ancSet.has(a.x+','+a.y))return false;const m=mv(t.c,a.x,a.y,rot);rot=0;if(fx.buzz)fx.buzz(8);return step(hs,m,'human',true)!==false},
-    end:(t,res)=>{if(!res.ok&&!dead){anchor=null;drawBoard();drawDock();drawHand()}}
+    end:(t,res)=>{if(!res.ok&&!dead){if(t.rev===s.moves+':'+s.turn+':'+s.mode&&res.reason!=='stale'&&res.reason!=='destroy'){sel=t.oldSel;rot=t.oldRot;anchor=t.oldAnchor;}else anchor=null;drawBoard();drawDock();drawHand()}}
   });
 
   // ----- 시작 -----
