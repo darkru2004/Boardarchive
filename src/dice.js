@@ -82,15 +82,35 @@ class DiceCanvas{
   if(this.disposed)return Promise.reject(Error('Disposed'));
   if(this.active)return Promise.reject(Error('Roll active'));
   // Values are already authoritative. Reduced motion need not run physics.
-  if(this.reducedMotion||options.instant){try{return Promise.resolve({status:'settled',results:this.show(specs,{held:options.held??[]})})}catch(error){return Promise.reject(error)}}
+  if(this.reducedMotion||options.instant||globalThis.document?.hidden){try{return Promise.resolve({status:'settled',results:this.show(specs,{held:options.held??[]})})}catch(error){return Promise.reject(error)}}
   const v4=options.engine==='v4'&&specs.length<=(options.largeBatch===true?12:6)&&specs.every(s=>(s.type??'d6')==='d6');
   const speed=this.diceSpeed;this.canvas.dataset.diceSpeed=String(speed);
   const previous=this.world,config={...dims(specs.length),surface:this.surface,...options};
   return new Promise((resolve,reject)=>{
-   const job={resolve,previous};this.active=job;
-   const fail=error=>{if(this.active===job)this.active=null;this.frame=0;reject(error)};
+   const doc=globalThis.document;
+   let watchdog=null;
+   const cleanup=()=>{clearTimeout(watchdog);doc?.removeEventListener?.('visibilitychange',onVisibility);if(this.frame)cancelAnimationFrame(this.frame);this.frame=0};
+   const job={resolve,previous,cleanup};this.active=job;
+   const release=()=>{if(this.active!==job)return false;cleanup();this.active=null;return true};
+   const fail=error=>{if(release())reject(error)};
+   // Never retry an expensive V4 plan on the UI thread after a worker failure.
+   // The game has already committed the values; presentation alone may be skipped.
+   const settleStatic=reason=>{
+    if(!release())return;
+    if(this.planRequest)this.closeWorker(Error('Dice roll settled: '+reason));
+    this.canvas.dataset.dicePlanner='static-fallback';
+    this.canvas.dataset.diceFallback=reason;
+    try{resolve({status:'settled',results:this.show(specs,{held:options.held??[]})})}catch(error){reject(error)}
+   };
+   const onVisibility=()=>{if(doc.hidden)settleStatic('hidden')};
+   doc?.addEventListener?.('visibilitychange',onVisibility);
+   // Independent of requestAnimationFrame, including a stall before the first frame.
+   const duration=Number.isFinite(config.duration)?Math.max(1,Math.min(5,config.duration)):(v4?1.55:2.1);
+   watchdog=setTimeout(()=>settleStatic('watchdog'),(duration/speed+.75)*1000+(v4?(config.largeBatch?900:350):0));
+   delete this.canvas.dataset.diceFallback;
    const begin=preparedPlan=>{
     if(this.active!==job||this.disposed)return;
+    if(v4&&!preparedPlan){settleStatic('worker-unavailable');return}
     let w;try{w=new (v4?DiceWorldV4:DiceWorld)(specs,{...config,preparedPlan})}catch(e){fail(e);return}
     this.world=w;if(v4)this.canvas.dataset.dicePlanner=preparedPlan?'worker':'sync';
     let prev=null,first=null;const drawGate=createFrameGate(this.fps);
@@ -98,21 +118,21 @@ class DiceCanvas{
      if(this.active!==job||this.disposed)return;
      try{
       if(first===null)first=t;
-      if(t-first>=(w.duration/speed+.5)*1000){if(v4){w.advance(w.duration);this.draw();this.active=null;this.frame=0;resolve({status:'settled',results:w.result()});return}this.active=null;this.frame=0;resolve({status:'settled',results:this.show(specs,{held:options.held??[]})});return}
+      if(t-first>=(w.duration/speed+.5)*1000){settleStatic('frame-deadline');return}
       if(prev!==null)w.advance(v4?Math.max(0,(t-prev)/1000)*speed:Math.min(Math.max(0,(t-prev)/1000),1/20)*speed);
       prev=t;if(drawGate(t)||w.done)this.draw();
-      if(w.done){this.active=null;this.frame=0;resolve({status:'settled',results:w.result()})}
+      if(w.done){const results=w.result();if(release())resolve({status:'settled',results})}
       else this.frame=requestAnimationFrame(tick);
      }catch(error){fail(error)}
     };
     try{this.frame=requestAnimationFrame(tick)}catch(error){fail(error)}
    };
-   if(v4)this.prepareV4(specs,config).then(begin,()=>begin(null));else begin(null)
+   if(v4)this.prepareV4(specs,config).then(begin,()=>settleStatic('worker-error'));else begin(null)
   })
  }
  cancel(){
   if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;
-  if(this.active){const {resolve,previous}=this.active;this.active=null;this.world=previous;if(this.planRequest){const p=this.planRequest;this.planRequest=null;clearTimeout(p.timer);p.reject(Error('Roll cancelled'))}
+  if(this.active){const {resolve,previous,cleanup}=this.active;this.active=null;cleanup?.();this.world=previous;if(this.planRequest)this.closeWorker(Error('Roll cancelled'));
    try{if(!this.disposed)this.draw()}catch{}finally{resolve({status:'cancelled',results:[]})}
   }
  }
