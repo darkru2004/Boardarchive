@@ -42,3 +42,37 @@ test('shark bypasses previous restriction and still triggers predator ability',(
 });
 
 test('all seven official setups have 16 unique cards and sea difficulty options',()=>{for(let layout=0;layout<layouts.length;layout++)for(const seaCount of [0,1,2]){const s=rules.newGame({rng:makeRng(18),layout,seaCount});assert.equal(Object.keys(s.board).length,16);assert.equal(new Set(Object.values(s.board).flat()).size,16);assert.equal(s.sea.length,seaCount)}});
+
+test('Friendly Waters dolphin reverses stacking and manta prevents ability',()=>{
+ const s=base({'0,0':[3],'1,0':[2]});s.sea=['dolphin','manta'];
+ const muted=rules.applyMove(s,{kind:'manta'});
+ const n=rules.applyMove(muted,{kind:'dolphin',a:'0,0',b:'1,0'});
+ assert.deepEqual(n.board['1,0'],[3,2]);assert.equal(n.pending.length,0);assert.equal(n.manta,false);assert.equal(n.sea.length,0);
+});
+test('octopus resolves a discarded lizard ability without consuming the turn',()=>{
+ const s=base({'0,0':[4],'1,0':[2],'2,0':[5]},[14]);s.sea=['octopus'];
+ const n=rules.applyMove(s,{kind:'octopus',a:'0,0'});
+ assert.deepEqual(n.discard,[4]);assert.equal(n.pending[0].kind,'discard');assert.deepEqual(n.next,[14]);assert.equal(n.turn,0);
+});
+test('Tough Skies owl retains exactly one random card and eagle preserves all piles',()=>{
+ const s=base({'0,0':[0,1,2],'1,0':[3],'2,0':[4]});s.sky=['owl','eagle'];s.random=42;
+ const n=rules.applyMove(s,{kind:'owl',a:'0,0'});assert.equal(n.board['0,0'].length,1);assert.equal(n.discard.length,2);
+ const m=rules.applyMove(n,{kind:'eagle',a:'0,0',b:'1,0',c:'2,0'});assert.deepEqual(Object.values(m.board).flat().sort(),Object.values(n.board).flat().sort());assert.equal(m.sky.length,0);
+ assert.deepEqual(rules.applyMove(s,{kind:'owl',a:'0,0'}),n);
+});
+test('buzzard restricts predators and incomplete sky objectives prevent wins',()=>{
+ const s=base({'0,0':[3],'1,0':[2],'2,0':[1]});s.sky=['buzzard'];
+ const n=rules.applyMove(s,{kind:'buzzard'});assert.equal(n.buzzard,3);
+ assert.ok(!rules.legalMoves(n).includes(JSON.stringify({kind:'eat',a:'1,0',b:'2,0'})));
+ assert.equal(rules.result(n).coop.won,false);
+ const m=rules.applyMove(n,{kind:'eat',a:'0,0',b:'1,0'});assert.equal(m.buzzard,2);
+});
+test('eight expansion combinations, 200 seeds each, preserve cards and terminate',()=>{
+ for(const friendly of [false,true])for(const tough of [0,1,2,3])for(let seed=1;seed<=200;seed++){
+  const rng=makeRng(seed);let s=rules.newGame({rng,friendly,tough,layout:seed%7}),steps=0;
+  while(!rules.isOver(s)){
+   assert.ok(++steps<=100);const move=rules.botChoose(s,null,rng).move;assert.ok(rules.legalMoves(s).includes(move));s=rules.applyMove(s,move);
+   const cards=[...Object.values(s.board).flat(),...s.discard];assert.equal(cards.length,16);assert.equal(new Set(cards).size,16);
+  }
+ }
+});
