@@ -1,16 +1,29 @@
 // Stage 5 released Flip7-only pilot, default AUTO. No settings migration.
-import {DOMAINS,THEME_IDS} from '../core/theme-v3-spec.js';
+import {DOMAINS,THEME_IDS,GEOMETRY} from '../core/theme-v3-spec.js';
 import {PREF_KEY,projectPreferences,setPreference,resolveThemeContext} from '../core/theme-v3-engine.js';
 import {THEME_PREF_KEY} from '../core/theme-spec.js';
 import {PILOT_KEY} from './theme-host.js';
 import {loadPrefs} from '../core/fonts.js';
 import {createV3Session} from './theme-v3-renderers.js';
+import {prepareMasterTrial} from './theme-master-bridge.js';
 export async function attachFlip7V3Pilot({app,entry,root,ctx,isCurrent=()=>true,motionOptions={}}){
  if(entry.id!=='flip7'||ctx.net||!isCurrent())return null;
+ const master=await prepareMasterTrial({app,entry,root});
  const requested=new URLSearchParams(root.ownerDocument.defaultView.location.search).get('themeV3')??'auto';
- if(requested!=='auto'&&!THEME_IDS.includes(requested))return null;
+ if(!master&&requested!=='auto'&&!THEME_IDS.includes(requested))return null;
  let session=null;
  try{
+  if(master){
+   // Reuse the existing Flip7 view/number renderer without a second decision or paint owner.
+   const context={...master.context,schemaVersion:3,mode:'v3',geometry:GEOMETRY,components:Object.fromEntries(DOMAINS.map(d=>[d,{...master.context.components[d],owner:'v3'}]))};
+   session=createV3Session({context,app,document:root.ownerDocument,motionOptions});
+   ctx.themeV3=session;ctx.themeMaster=master.context;
+   root.setAttribute('data-ba-theme-master','4');root.setAttribute('data-ba-theme-id',master.context.themeId);
+   const dispose=session.dispose;session.dispose=()=>{dispose();root.removeAttribute('data-ba-theme-master');root.removeAttribute('data-ba-theme-id');delete ctx.themeMaster;};
+   session.attachScope(root);const result=await session.ready;
+   if(!isCurrent()||!result?.numbers){session.dispose();delete ctx.themeV3;return null;}
+   return session;
+  }
   const raw=root.ownerDocument.defaultView.localStorage.getItem(PILOT_KEY);
   const settings={v3:await app.storage.get('settings',PREF_KEY),v2:await app.storage.get('settings',THEME_PREF_KEY),legacyUi:app.uiKitPrefs,pilot:raw===null?undefined:JSON.parse(raw)};
   const fontPrefs=await loadPrefs(app.storage);

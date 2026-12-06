@@ -11,6 +11,7 @@ import {presentationCard} from './options.js';
 import {prepareMasterTrial} from './theme-master-bridge.js';
 import {masterSettingsCard} from './theme-master-panel.js';
 import {commonBackground} from '../core/theme-master.js';
+import {masterRoleMap} from './theme-master-roles.js';
 
 export const PILOT_KEY='ba_theme_v2_pilot';
 const cssURL=new URL('./theme-host.css',import.meta.url).href;
@@ -105,7 +106,7 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
   if(!isCurrent())return null;
   link=loadLink(doc);if(!await link.ready||!isCurrent()){dispose();return null}
   const pool=createThemeImagePool();
-  adapter=createThemeAdapter({app,gameId:entry.id,prefs,root,fontPrefs,pool,builtins:master?Object.fromEntries(Object.entries(BUILTIN_UI).filter(([key])=>key.startsWith('skin:theme-')||(master.context.components.icon.themeId==='classic'&&key.startsWith('skin:ui-common:')))):themeBuiltins(choice.themeId),ownFontFamily:!!master,legacyOverrides:!isolatedLegacySkin(entry.id),preserveRole:role=>preserveLegacyRole(app,entry.id,role)});
+  adapter=createThemeAdapter({app,gameId:entry.id,prefs,root,fontPrefs,pool,builtins:master?Object.fromEntries(Object.entries(BUILTIN_UI).filter(([key])=>key.startsWith('skin:theme-')||(master.context.components.icon.themeId==='classic'&&key.startsWith('skin:ui-common:')))):themeBuiltins(choice.themeId),ownFontFamily:!!master,extraRoles:master?masterRoleMap(entry.id):null,legacyOverrides:!isolatedLegacySkin(entry.id),preserveRole:role=>preserveLegacyRole(app,entry.id,role)});
   // root was already attached by Stage 4; scope() obtains the same disposer.
   scope(root);
   const result=await adapter.ready;
