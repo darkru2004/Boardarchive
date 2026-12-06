@@ -1,4 +1,4 @@
-import {legalMoves,analyze,points,winners} from './engine.mjs';
+import {legalMoves,analyze,points,winners,messageChoices} from './engine.mjs';
 import {TILES} from './tiles.mjs';
 // Trait values are consumed from the shared roster, never rewritten. Style bonuses
 // are deliberately modest; legal actions only; no private future tile identities.
@@ -33,6 +33,8 @@ function assessPlacement(s,m,p){
 export function chooseCharacterMove(s,character,rng=Math.random){
  const moves=legalMoves(s);if(!moves.length)return null;const p=profile(character);
  if(p.random||moves.length===1||rng()<(11-p.skill)*.019)return rand(rng,moves);
+ if(s.phase==='message-track'){const q=s.messages,n=q.pending[0].points,t=q.tracks[s.seat];if(s.seat===q.turnSeat){const hits=t.map(v=>(v+n)%5===0);if(hits[0]!==hits[1])return moves[hits[0]?0:1];}return moves[t[0]%5<=t[1]%5?0:1];}
+ if(s.phase==='message-resolve'){const a=messageChoices(s).map(x=>({...x,v:x.points+(x.extra?(s.deck.length?3.5:0):0)+(x.move.type==='message-recall'?1.4:0)+rng()*(11-p.skill)*.15}));return a.sort((a,b)=>b.v-a.v)[0].move;}
  const noise=(11-p.skill)*.23;
  if(s.phase==='place'){
   // Sampled search rather than perfect exhaustive optimization. Weak bots
