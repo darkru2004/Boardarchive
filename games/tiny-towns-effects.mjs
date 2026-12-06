@@ -17,7 +17,9 @@ export function constructionChoices(board,card,freeTarget=false){
    consumed.sort((a,b)=>a-b);posts.sort((a,b)=>a-b);
    const targets=freeTarget||card.id==="shed"?[...emptyCells(board),...consumed].sort((a,b)=>a-b):consumed;
    for(const target of targets){
-    const move={kind:"build",cardId:card.id,consumed,posts,target};
+    const wild=card.id==="guildhall"?cells.find(c=>c.expected==="*"):null;
+    if(wild&&!RESOURCES.includes(board[wild.index]))continue;
+    const move={kind:"build",cardId:card.id,consumed,posts,target,...(wild?{resource:board[wild.index]}:{})};
     out.set(JSON.stringify(move),move);
    }
   }
@@ -28,7 +30,7 @@ export function applyConstruction(board,move){
  const next=board.slice();
  for(const i of move.consumed)next[i]=null;
  if(next[move.target]!==null)throw Error("Occupied build target");
- next[move.target]={buildingId:move.cardId};return next;
+ next[move.target]={buildingId:move.cardId,...(move.resource?{resource:move.resource}:{})};return next;
 }
 export function incomingChoices(board,named,{external=false,cavernLeft=0}={}){
  if(!RESOURCES.includes(named))throw Error("Invalid named resource");
@@ -36,6 +38,7 @@ export function incomingChoices(board,named,{external=false,cavernLeft=0}={}){
  for(const index of empty)out.push({kind:"place",index,resource:named});
  if(!external)return out;
  if(cavernLeft>0)out.push({kind:"cavern"});
+ if(board.some(c=>c?.buildingId==="statue-of-the-bondmaker"))board.forEach((c,at)=>{if(c?.buildingId==="cottage"&&!c.storedResource)out.push({kind:"bond-store",at});});
  if(board.some(c=>c?.buildingId==="factory"&&c.resource===named)){
   for(const resource of RESOURCES.filter(r=>r!==named))for(const index of empty)out.push({kind:"place",index,resource});
  }
@@ -56,6 +59,7 @@ export function incomingChoices(board,named,{external=false,cavernLeft=0}={}){
 export function applyIncoming(board,named,move){
  const b=board.slice();
  if(move.kind==="place")b[move.index]=move.resource;
+ if(move.kind==="bond-store")b[move.at]={...b[move.at],storedResource:named};
  if(move.kind==="warehouse-store")b[move.at]={...b[move.at],stored:[...(b[move.at].stored??[]),named]};
  if(move.kind==="warehouse-swap"||move.kind==="depot-use"){
   const c=b[move.at],stored=c.stored.slice(),old=stored[move.slot];
@@ -68,6 +72,7 @@ export function applyIncoming(board,named,move){
 export function constructionEvent(board,cardId,index){
  const c=board[index];if(c?.buildingId!==cardId)throw Error("Missing built card");
  switch(cardId){
+ case "shrine-of-the-elder-tree":return {kind:"record-count",index};
  case "factory":case "bank":return {kind:"mark-resource",index,cardId};
  case "depot":case "keep":return {kind:"stock-resources",index,remaining:3};
  case "cabin":return {kind:"extra-resource",remaining:1,optional:true};
@@ -75,6 +80,7 @@ export function constructionEvent(board,cardId,index){
  case "rice-paddy":return {kind:"free-housing",remaining:1};
  case "grove-university":return {kind:"free-building",remaining:1};
  case "bauers-woodland-academy":return {kind:"duplicate-building",remaining:2};
+ case "architects-guild":return {kind:"replace-building",remaining:2,optional:true,used:[]};
  case "bear-basilica":return {kind:"remove-resource",remaining:2,optional:true};
  default:return null;
  }
@@ -82,6 +88,7 @@ export function constructionEvent(board,cardId,index){
 export function eventChoices(board,event,publicCards){
  const empty=emptyCells(board),out=[];
  switch(event.kind){
+ case "record-count":return [{kind:"event-count"}];
  case "mark-resource":{
   const used=event.cardId==="bank"?board.filter(c=>c?.buildingId==="bank").map(c=>c.resource):[];
   return RESOURCES.filter(r=>!used.includes(r)).map(resource=>({kind:"event-mark",resource}));
@@ -91,6 +98,8 @@ export function eventChoices(board,event,publicCards){
   for(const resource of RESOURCES)for(const index of empty)out.push({kind:"event-place",index,resource});break;
  case "free-housing":case "free-building":
   for(const card of publicCards.filter(c=>c.type!=="monument"&&(event.kind!=="free-housing"||c.type==="housing")))for(const index of empty)out.push({kind:"event-build",index,cardId:card.id});break;
+ case "replace-building":
+  for(const card of publicCards.filter(c=>c.type!=="monument"))board.forEach((b,index)=>{if(isBuilding(b)&&publicCards.some(c=>c.id===b.buildingId)&&b.buildingId!==card.id&&!event.used.includes(index))out.push({kind:"event-replace",index,cardId:card.id});});break;
  case "duplicate-building":
   for(const card of publicCards.filter(c=>c.type!=="monument"&&board.some(b=>b?.buildingId===c.id)))for(const index of empty)out.push({kind:"event-build",index,cardId:card.id});break;
  case "remove-resource":
@@ -103,13 +112,14 @@ export function eventChoices(board,event,publicCards){
 export function applyEvent(board,event,move){
  const b=board.slice();
  if(move.kind==="event-done")return {board:b,events:[]};
+ if(move.kind==="event-count")b[event.index]={...b[event.index],builtCount:b.filter(isBuilding).length};
  if(move.kind==="event-mark")b[event.index]={...b[event.index],resource:move.resource};
  if(move.kind==="event-stock")b[event.index]={...b[event.index],stored:[...(b[event.index].stored??[]),move.resource]};
  if(move.kind==="event-place")b[move.index]=move.resource;
  if(move.kind==="event-remove")b[move.index]=null;
- if(move.kind==="event-build")b[move.index]={buildingId:move.cardId};
+ if(move.kind==="event-build"||move.kind==="event-replace")b[move.index]={buildingId:move.cardId};
  const events=[];
- if(move.kind==="event-build"){const next=constructionEvent(b,move.cardId,move.index);if(next)events.push(next);}
- if((event.remaining??1)>1)events.push({...event,remaining:event.remaining-1});
+ if(move.kind==="event-build"||move.kind==="event-replace"){const next=constructionEvent(b,move.cardId,move.index);if(next)events.push(next);}
+ if((event.remaining??1)>1)events.push({...event,remaining:event.remaining-1,...(move.kind==="event-replace"?{used:[...event.used,move.index]}:{})});
  return {board:b,events};
 }

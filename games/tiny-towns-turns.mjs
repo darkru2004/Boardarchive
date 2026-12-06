@@ -7,8 +7,9 @@ const lookup=new Map(CARDS.map(c=>[c.id,c]));
 const draftSet=["cottage","farm","well","chapel","tavern","bakery","trading-post"];
 // Only a conservative subset for exercising the turn protocol. No claim of a complete edition.
 const supported=new Set([...draftSet,"granary","greenhouse","orchard","shed","fountain","millstone","abbey","cloister","temple","almshouse","inn","market","tailor","theater","cabin","grove","rice-paddy","windmill","atrium","crypt","wall","church","meeting-house","oratory","priory","malt-house","wash-house","barbershop","bookstore","general-store","glaziery","depot","hospital"]);
-const supportedMonuments=new Set(["archive-of-the-second-age","barrett-castle","cathedral-of-caterina","fort-ironweed","grand-mausoleum-of-the-rodina","grove-university","mandras-palace","obelisk-of-the-crescent","silva-forum","sky-baths","starloom","bear-basilica","bauers-woodland-academy"]);
+const supportedMonuments=new Set(["shrine-of-the-elder-tree","archive-of-the-second-age","barrett-castle","cathedral-of-caterina","fort-ironweed","grand-mausoleum-of-the-rodina","grove-university","mandras-palace","obelisk-of-the-crescent","silva-forum","sky-baths","starloom","bear-basilica","bauers-woodland-academy"]);
 const has=(town,id)=>town.board.some(c=>c?.buildingId===id);
+const namedChoices=town=>{const banned=town.board.filter(c=>c?.buildingId==="bank").map(c=>c.resource);return RESOURCES.filter(r=>!banned.includes(r));};
 const card=id=>{const c=lookup.get(id);if(!c)throw Error("Unknown card");return c;};
 const active=s=>s.towns.flatMap((t,i)=>t.finishedRound===null?[i]:[]);
 const currentCards=s=>s.cardIds.map(card);
@@ -19,8 +20,8 @@ export function newDraftGame({playerCount=1,mode="solo",cardIds=draftSet,cavern=
  const s={draft:true,mode,cardIds:[...cardIds],cavern:!!cavern,round:0,master:0,seat:0,phase:"name",named:null,individual:false,events:[],done:[],towns:Array.from({length:playerCount},()=>({board:Array(16).fill(null),masterTurns:0,cavernLeft:cavern?2:0,finishedRound:null,monument:null,monumentOptions:[],monumentBuilt:false})),deck:mode==="solo"?startSolo(rng):mode==="town-hall"?startTownHall(rng):null};
  if(monumentEdition!==null){
   if(!["base","architects","mixed"].includes(monumentEdition))throw Error("Invalid monument edition");
-  if(mode==="solo")throw Error("Solo monument scoring remains unverified");
-  const deck=CARDS.filter(c=>supportedMonuments.has(c.id)&&(monumentEdition==="mixed"||c.edition===monumentEdition)).map(c=>c.id);
+  if(mode==="solo"&&monumentEdition!=="base")throw Error("Expansion solo remains unverified");
+  const deck=CARDS.filter(c=>supportedMonuments.has(c.id)&&(mode!=="solo"||!["fort-ironweed","starloom"].includes(c.id))&&(monumentEdition==="mixed"||c.edition===monumentEdition)).map(c=>c.id);
   if(deck.length<2*playerCount)throw Error("Not enough verified-in-draft monuments for this setup");
   for(let i=deck.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
   for(const t of s.towns)t.monumentOptions=deck.splice(0,2);
@@ -52,13 +53,13 @@ export function draftLegalMoves(s){
  if(s.phase==="over")return [];
  const t=s.towns[s.seat],b=t.board,cards=currentCards(s);
  if(s.phase==="choose-monument")return t.monumentOptions.map(cardId=>({kind:"choose-monument",cardId}));
- if(s.phase==="name")return s.mode==="solo"?s.deck.face.map((resource,slot)=>({kind:"name",slot})):RESOURCES.map(resource=>({kind:"name",resource}));
+ if(s.phase==="name")return s.mode==="solo"?s.deck.face.map((resource,slot)=>({kind:"name",slot})):namedChoices(t).map(resource=>({kind:"name",resource}));
  if(s.phase==="place"){
-  if(s.individual){if(active(s).length>1&&has(t,"fort-ironweed"))return [{kind:"fort-skip"}];return RESOURCES.flatMap(resource=>emptyCells(b).map(index=>({kind:"place",resource,index})));}
+  if(s.individual){if(active(s).length>1&&has(t,"fort-ironweed"))return [{kind:"fort-skip"}];return namedChoices(t).flatMap(resource=>emptyCells(b).map(index=>({kind:"place",resource,index})));}
   return incomingChoices(b,s.named,{external:external(s),cavernLeft:s.mode==="standard"?t.cavernLeft:0});
  }
  if(s.events.length)return eventChoices(b,s.events[0],cards);
- if(s.phase==="build"){const buildable=t.monument&&!t.monumentBuilt?[...cards,card(t.monument)]:cards;return [...buildable.flatMap(c=>constructionChoices(b,c,has(t,"obelisk-of-the-crescent"))),{kind:"end"}];}
+ if(s.phase==="build"){const buildable=(t.monument&&!t.monumentBuilt?[...cards,card(t.monument)]:cards).filter(c=>c.id!=="bank"||b.filter(x=>x?.buildingId==="bank").length<5);return [...buildable.flatMap(c=>constructionChoices(b,c,has(t,"obelisk-of-the-crescent"))),{kind:"end"}];}
  throw Error("Invalid phase");
 }
 export function draftApply(state,move,rng=Math.random){
