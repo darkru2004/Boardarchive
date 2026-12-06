@@ -106,7 +106,7 @@ async function present(m,i,old,from){
  if(s.settlement){
  log(`라운드 ${s.round} 정산`);
  try{await fx.play('roundEnd',{text:`ROUND ${s.round} 종료`});let w=s.settlement.winner;
- for(const [seat,n] of s.settlement.delta.entries()){if(!n)continue;const el=q('.lm-settle')?.querySelectorAll('.lm-line')[seat];if(!el)continue;const popup=ctx.numberMotion?.popup?.(el,n,{art:true,size:seat===H?38:28});await fx.play(n<0?'gain':'loss',{el,amount:popup?undefined:Math.abs(n),power:1});}
+ for(const [seat,n] of s.settlement.delta.entries()){if(!n)continue;const el=q('.lm-settle')?.querySelectorAll('.lm-line')[seat];if(!el)continue;const popup=ctx.numberMotion?.popup?.(el,n,{art:true,size:seat===H?38:28});if(!popup)fx.float(el,(n>0?'+':'')+n,{color:n<0?'#bdeba5':'#ff8a7a',size:26});await fx.play(n<0?'gain':'loss',{el,power:1});}
  if(w>=0&&s.points[w]<old[w])fx.float(q('.lm-settle'),`${nm(w)} 칩 반환`,{color:'#bdeba5',size:20});
  if(s.phase==='end')await fx.play(result(s).ranking.some(x=>x.seat===H&&x.rank===1)?'win':'lose',{el:q('.lm-settle'),text:'게임 종료'});
  }catch{}
