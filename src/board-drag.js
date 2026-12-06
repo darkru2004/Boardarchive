@@ -75,7 +75,7 @@ function visualClone(node){
 function hitDOM(root,p,selector='[data-drop]'){const el=root.ownerDocument.elementFromPoint(p.x,p.y)?.closest(selector);return el&&root.contains(el)?el:null;}
 function scrollAt(el,p,dt){const v=edge(p,el.getBoundingClientRect());el.scrollLeft+=v.x*dt;el.scrollTop+=v.y*dt;return v;}
 function nearest(p,candidates,maxDistance=22){let best=null,d=maxDistance;for(const c of candidates){if(!Number.isFinite(c.x)||!Number.isFinite(c.y))continue;const n=Math.hypot(c.x-p.x,c.y-p.y);if(n<=d&&(best===null||n<d)){best=c;d=n;}}return best;}
-return {mount,hitDOM,edge,scrollAt,inside,nearest,visualClone};
+return {mount,hitDOM,edge,scrollAt,inside,nearest,visualClone,frameSource:()=> '('+dragFactory.toString()+')()'};
 })();
 export {BoardDrag};
 export default BoardDrag;
