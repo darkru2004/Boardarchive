@@ -1,0 +1,29 @@
+name: Carcassonne prototype validation
+on:
+  push:
+    branches: [game/carcassonne-foundation]
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node prototypes/carcassonne/test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Browser smoke
+        run: |
+          python -m http.server 8765 > /tmp/carcassonne-http.log 2>&1 &
+          python prototypes/carcassonne/browser-smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: carcassonne-render-lab
+          path: carcassonne-lab-*.png
