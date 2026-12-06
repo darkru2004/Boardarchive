@@ -180,7 +180,8 @@ function createTokenRenderer(model){
     plan=next.tokens.filter(t=>stacks.plans.has(t.id)).map(t=>({t,z:zones.get(t.location.zoneId),layout:stacks.plans.get(t.id),parent:inventoryPlan.get(t.location.zoneId)?.parent||trayPlan.get(t.location.zoneId)?.parent||target(t,zones.get(t.location.zoneId))}));
    }catch{options.onDiagnostic?.('INVALID_TOKEN_VIEW');return {applied:false,reason:'invalid'};}
    const previous=view, animate=opts.animate!==false&&motion()&&previous&&next.revision===previous.revision+1;
-   const effects=animate?planTokenEvents(previous,next,opts.events):[];
+   const presentedIds=new Set(opts.presentedTokenIds??[]),presentedEvents=new Set(opts.presentedEventIds??[]);
+   const effects=animate?planTokenEvents(previous,next,opts.events).filter(e=>!presentedEvents.has(e.id)&&!(e.kind==='move'&&presentedIds.has(e.fromId))):[];
    const before=new Map();for(const ev of effects)if(ev.fromId)before.set(ev.fromId,entries.get(ev.fromId)?.n.getBoundingClientRect?.());
    stopEffects();try{input?.cancel?.();}catch{}
    const keys=new Set(plan.map(p=>p.t.id));
