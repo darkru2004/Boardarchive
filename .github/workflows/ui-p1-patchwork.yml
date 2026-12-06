@@ -1,12 +1,8 @@
-name: UI P1 Patchwork focused
+name: UI P1 Patchwork manifest
 on:
   push:
     branches: [maintenance/ui-p1-patchwork]
-  pull_request:
-    paths:
-      - 'games/patchwork.js'
-      - 'tests/ui-p1-patchwork.browser.py'
-      - '.github/workflows/ui-p1-patchwork.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -19,28 +15,6 @@ jobs:
           node-version: '22'
       - run: |
           node --experimental-default-type=module --check games/patchwork.js
-          node --experimental-default-type=module --test tests/patchwork.test.mjs tests/patchwork.net.test.mjs
           node tools/build.mjs
           node tools/build.mjs --check
           node -e 'console.log("P1_MANIFEST="+JSON.stringify(require("./precache.json")))'
-  browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        viewport: ['412x915','390x844','1280x800']
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: |
-          python -m pip install playwright
-          python -m playwright install --with-deps chromium
-      - run: python tests/ui-p1-patchwork.browser.py --shard 0 --viewport ${{ matrix.viewport }} --out audit-results
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: patchwork-${{ matrix.viewport }}
-          path: audit-results

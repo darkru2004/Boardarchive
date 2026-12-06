@@ -17,18 +17,21 @@ with sync_playwright() as pw:
     ctx = br.new_context(viewport={"width": 1100, "height": 900}, accept_downloads=True)
     ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.fulfill(status=200, body="", content_type="text/css"))
     page = ctx.new_page(); page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
-    page.goto(BASE + "#/settings"); page.wait_for_selector("#soundCard"); page.evaluate(SPY)
+    page.goto(BASE + "#/settings"); page.wait_for_selector("#soundCard", state="attached"); page.evaluate(SPY)
     FX = "async (a) => { const m = await import('/src/fx.js'); const s = await import('/src/sounds.js'); window.__fx = m.makeFx({ game: a.game }); return true; }"
     def open_mgr(sel="#soundAll"):
-        page.click(sel); page.wait_for_selector("#soundManager")
+        page.click('[data-st=assets]'); page.locator('#soundManagerCard details').evaluate('e=>e.open=true'); page.click(sel); page.wait_for_selector("#soundManager")
     def slot_input(sid): return f".snd-slot[data-s='{sid}'] input[type=file]"
     def close_mgr(): page.click("#soundManager .btn.go.grow"); page.wait_for_selector("#soundManager", state="detached")
     def play_spy(code, wait=700):
         page.evaluate("window.__spy.length = 0"); page.evaluate(code); page.wait_for_timeout(wait); return page.evaluate("window.__spy.slice()")
     def ui():
+        page.click('[data-st=general]')
         assert page.is_visible("#bgmOn") and page.is_visible("#voiceOn") and page.is_visible("#voiceVol")
-        n = page.eval_on_selector_all("#soundCard [data-bg]", "e => e.length"); assert n >= 5, n
-        txt = page.inner_text("#soundCard [data-bg=regicide-inferno]"); assert "전용 칸 0/83" in txt, txt
+#        asset manager rows are on the separate asset tab
+        page.click('[data-st=assets]');page.locator('#soundManagerCard details').evaluate('e=>e.open=true')
+        n = page.eval_on_selector_all("#soundManagerCard [data-bg]", "e => e.length"); assert n >= 5, n
+        txt = page.inner_text("#soundManagerCard [data-bg=regicide-inferno]"); assert "전용 칸 0/83" in txt, txt
     check("설정 소리 카드: BGM·목소리 조절, 게임별 줄에 전용 칸 수", ui)
     def common_file():
         open_mgr(); page.click("details[data-g=ui] summary")
@@ -54,8 +57,8 @@ with sync_playwright() as pw:
         assert page.evaluate("import('/src/fx.js').then(f => f.SoundHook.play(null, 'no.such.slot', null))") is None
     check("파일이 없으면 칸에 적힌 합성음으로(없는 칸은 건드리지 않음)", fallback)
     def game_scope():
-        page.goto(BASE + "#/settings"); page.wait_for_selector("#soundCard"); page.evaluate(SPY)
-        open_mgr("#soundCard [data-bg=regicide-inferno] button")
+        page.goto(BASE + "#/settings"); page.wait_for_selector("#soundCard", state="attached"); page.evaluate(SPY)
+        open_mgr("#soundManagerCard [data-bg=regicide-inferno] button")
         sm = page.inner_text("#soundSummary"); assert sm.startswith("채운 칸 1/"), ("공용에서 채워진 ui.tap 1칸만 세어짐", sm)
         gs = page.eval_on_selector_all("#soundManager details", "e => e.map(x => x.dataset.g)"); assert gs[0].startswith("g:"), gs
         page.click("details[data-g='g:직업별 공격'] summary")
@@ -78,8 +81,8 @@ with sync_playwright() as pw:
         page.click("#soundFailed .btn.go"); close_mgr()
     check("이름을 못 찾은 파일은 이유와 함께 알려 줌", failures)
     def voice():
-        page.goto(BASE + "#/settings"); page.wait_for_selector("#soundCard"); page.evaluate(SPY)
-        open_mgr("#soundCard [data-bg=regicide-inferno] button"); page.click("details[data-g='g:목소리: 마법사 적 (1순위)'] summary")
+        page.goto(BASE + "#/settings"); page.wait_for_selector("#soundCard", state="attached"); page.evaluate(SPY)
+        open_mgr("#soundManagerCard [data-bg=regicide-inferno] button"); page.click("details[data-g='g:목소리: 마법사 적 (1순위)'] summary")
         txt = page.inner_text(".snd-slot[data-s='vo.kalannar.enter']"); assert "불꽃 앞에서 무릎 꿇어라." in txt, txt
         page.set_input_files(slot_input("vo.kalannar.enter"), V); page.wait_for_selector(".snd-slot[data-s='vo.kalannar.enter'][data-n='1']"); close_mgr()
         page.evaluate(FX, {"game": "regicide-inferno"}); page.wait_for_timeout(600)
@@ -90,18 +93,18 @@ with sync_playwright() as pw:
         page.evaluate("window.__spy.length = 0; window.__fx.sfx('vo.kalannar.enter')"); page.wait_for_timeout(200); assert 0.9 not in page.evaluate("window.__spy"), "끈 목소리가 sfx로 샘"
         page.evaluate("localStorage.removeItem('ba_voice')")
         # 여왕 칸: 비어 있으면 시종(직업) 목소리, 채우면 여왕 것
-        open_mgr("#soundCard [data-bg=regicide-inferno] button"); page.click("details[data-g='g:목소리: 직업 왕 (시종·여왕 칸이 비면 이것)'] summary")
+        open_mgr("#soundManagerCard [data-bg=regicide-inferno] button"); page.click("details[data-g='g:목소리: 직업 왕 (시종·여왕 칸이 비면 이것)'] summary")
         page.set_input_files(slot_input("vo.cleric.enter"), V); page.wait_for_selector(".snd-slot[data-s='vo.cleric.enter'][data-n='1']")
         close_mgr(); page.evaluate(FX, {"game": "regicide-inferno"}); page.wait_for_timeout(600)
         r = page.evaluate("window.__fx.say(['vo.cleric-q.enter','vo.cleric.enter'])"); assert r["played"] and r["line"] == "빛이 너희의 죄를 심판하리라.", ("빈 여왕 칸 → 왕 목소리", r)
-        open_mgr("#soundCard [data-bg=regicide-inferno] button"); page.click("details[data-g='g:목소리: 직업 여왕'] summary")
+        open_mgr("#soundManagerCard [data-bg=regicide-inferno] button"); page.click("details[data-g='g:목소리: 직업 여왕'] summary")
         page.set_input_files(slot_input("vo.cleric-q.enter"), V); page.wait_for_selector(".snd-slot[data-s='vo.cleric-q.enter'][data-n='1']")
         close_mgr(); page.evaluate(FX, {"game": "regicide-inferno"}); page.wait_for_timeout(600)
         r = page.evaluate("window.__fx.say(['vo.cleric-q.enter','vo.cleric.enter'])"); assert r["played"] and r["line"] == "두려워 마라. 죽음 또한 축복이니.", ("채운 여왕 칸이 먼저", r)
     check("목소리: 대사(자막) 전달, 파일 없어도 자막, 설정에서 끄면 무음, 여왕 칸 비면 왕 목소리", voice)
     def bgm_switch():
-        page.goto(BASE + "#/settings"); page.wait_for_selector("#soundCard")
-        open_mgr("#soundCard [data-bg=regicide-inferno] button"); page.click("details[data-g='g:BGM'] summary")
+        page.goto(BASE + "#/settings"); page.wait_for_selector("#soundCard", state="attached")
+        open_mgr("#soundManagerCard [data-bg=regicide-inferno] button"); page.click("details[data-g='g:BGM'] summary")
         page.set_input_files(slot_input("bgm.mage"), MAGE); page.wait_for_selector(".snd-slot[data-s='bgm.mage'][data-n='1']"); close_mgr()
         open_mgr(); page.click("details[data-g=bgm] summary"); page.set_input_files(slot_input("bgm.main"), BGM); page.wait_for_selector(".snd-slot[data-s='bgm.main'][data-n='1']"); close_mgr()
         page.goto(BASE); page.wait_for_selector(".gcard[data-id=regicide-inferno]"); page.click(".gcard[data-id=regicide-inferno]"); page.wait_for_selector("#btnStart"); page.click("#btnStart")
@@ -123,9 +126,9 @@ with sync_playwright() as pw:
     check("목소리가 나는 동안 BGM이 줄었다가 돌아옴(덕킹)", ducking)
     def migrate():
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
-        pg.goto(BASE + "#/settings"); pg.wait_for_selector("#soundCard")
+        pg.goto(BASE + "#/settings"); pg.wait_for_selector("#soundCard", state="attached")
         pg.evaluate("window.__ba.storage.put('settings','bgm:splendor:win',{name:'old.mp3',size:4,dataUrl:'data:audio/mpeg;base64,AAECAw==',updatedAt:'2026-11-01T00:00:00Z'})")
-        pg.reload(); pg.wait_for_selector("#soundCard")
+        pg.reload(); pg.wait_for_selector("#soundCard", state="attached")
         pg.wait_for_function("window.__ba.storage.get('settings','snd:splendor:bgm.win').then(v => !!v && v.files[0].name === 'old.mp3' && v.files[0].size === 4)")
         assert pg.evaluate("window.__ba.storage.get('settings','bgm:splendor:win').then(v => v === undefined)"), "옛 칸이 남음"
         pg.evaluate("window.__ba.storage.del('settings','snd:splendor:bgm.win')"); pg.close()
