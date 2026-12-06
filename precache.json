@@ -1,5 +1,5 @@
 {
- "build": "43aaf75cc8",
+ "build": "801fdfcaf8",
  "at": "2026-12-06 09:48",
  "files": [
   "./",
@@ -16,6 +16,7 @@
   "core/aptitude.js",
   "core/archive-catalog.js",
   "core/art-residency.js",
+  "core/art-slot.js",
   "core/assets.js",
   "core/backup.js",
   "core/bgm.js",
