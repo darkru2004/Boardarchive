@@ -144,15 +144,21 @@ function mount(container, ctx) {
 
   const root = document.createElement('div'); root.className = 'g-six-nimmt';
   root.style.setProperty('--sn-accent', th.accent || '#f0bc65'); root.style.setProperty('--sn-table', th.table || '#24463d'); root.style.setProperty('--sn-table2', th.table2 || '#112923');
-  const style = document.createElement('style'); style.textContent = CSS + UI_CSS + UI_RACKS + "\n/* CLASSIC stage 4: role-based framing, preserve artwork and card hit targets. */\n[data-ui-theme] .g-six-nimmt :is(.sn-seat,.sn-board,.sn-log)[data-ui-role]:not(#_):not(#_){min-width:0;padding:6px;border-width:5px;isolation:auto}\n[data-ui-theme] .g-six-nimmt .sn-seat.sn-active[data-ui-role]{outline:2px solid var(--uik-accent);outline-offset:-3px}\n[data-ui-theme] .g-six-nimmt .sn-avatar[data-ui-role]{display:grid;place-items:center;box-sizing:border-box;flex:none;position:relative;width:38px;height:38px;aspect-ratio:1;padding:4px;border-radius:50%;overflow:visible;background:transparent!important}\n[data-ui-theme] .g-six-nimmt .sn-avatar[data-ui-role]>:is(.av,img){width:100%!important;height:100%!important;min-width:0;min-height:0;object-fit:cover;border-radius:50%;overflow:hidden;box-shadow:none}\n[data-ui-theme][data-ui-assets~=\"avatar-active\"] .g-six-nimmt .sn-avatar[data-ui-role=\"avatar-active\"],[data-ui-theme][data-ui-assets~=\"avatar-inactive\"] .g-six-nimmt .sn-avatar[data-ui-role=\"avatar-inactive\"],[data-ui-theme][data-ui-assets~=\"avatar-frame\"] .g-six-nimmt .sn-avatar[data-ui-role=\"avatar-frame\"]{border-color:transparent;box-shadow:none}\n[data-ui-theme] .g-six-nimmt .sn-score[data-ui-role]:not(#_):not(#_){padding:2px 5px;border-width:3px;min-height:22px;line-height:1.1;white-space:nowrap;flex:none;font-family:var(--fd,system-ui)}\n[data-ui-theme] .g-six-nimmt .sn-speech[data-ui-role]:not(#_):not(#_){background:#ead9b6;color:#2a2016;padding:3px 5px;border-width:4px;min-width:0;overflow-wrap:anywhere}\n[data-ui-theme] .g-six-nimmt .sn-speech[data-ui-role]:empty{visibility:hidden}\n[data-ui-theme] .g-six-nimmt :is(.sn-confirm,.sn-rowtake)[data-ui-role]:not(#_):not(#_){padding:4px 7px;border-width:5px;min-height:44px}\n@media(max-width:760px){[data-ui-theme] .g-six-nimmt :is(.sn-seat,.sn-board,.sn-log)[data-ui-role]:not(#_):not(#_){padding:3px;border-width:3px}[data-ui-theme] .g-six-nimmt .sn-avatar[data-ui-role]{width:28px;height:28px;padding:3px}[data-ui-theme] .g-six-nimmt .sn-score[data-ui-role]:not(#_):not(#_){min-height:19px;padding:1px 3px;border-width:2px}}\n\n[data-ui-theme] .g-six-nimmt .sn-speech[data-ui-role]:not(#_):not(#_){position:absolute;z-index:12}\n[data-ui-theme] .g-six-nimmt .sn-rowtake[hidden]{display:none!important}\n[data-ui-theme] .g-six-nimmt .sn-seat{min-width:0}\n[data-ui-theme] .g-six-nimmt .sn-cards>.sn-card,[data-ui-theme] .g-six-nimmt .sn-cards>.sn-empty{width:100%;height:auto;aspect-ratio:5/7}\n@media(min-width:900px){[data-ui-theme] .g-six-nimmt .sn-cards{max-width:min(100%,calc(5 * min(8.4dvh,12vw) + 32px))}}\n@media(max-width:760px){[data-ui-theme] .g-six-nimmt .sn-seat .sn-avatar[data-ui-role]{width:24px;height:24px;padding:2px}}\n"; style.textContent+=MOBILE_PORTRAIT_CSS; container.replaceChildren(style, root);
+  const style = document.createElement('style'); style.textContent = CSS + UI_CSS + UI_RACKS + "\n/* CLASSIC stage 4: role-based framing, preserve artwork and card hit targets. */\n[data-ui-theme] .g-six-nimmt :is(.sn-seat,.sn-board,.sn-log)[data-ui-role]:not(#_):not(#_){min-width:0;padding:6px;border-width:5px;isolation:auto}\n[data-ui-theme] .g-six-nimmt .sn-seat.sn-active[data-ui-role]{outline:2px solid var(--uik-accent);outline-offset:-3px}\n[data-ui-theme] .g-six-nimmt .sn-avatar[data-ui-role]{display:grid;place-items:center;box-sizing:border-box;flex:none;position:relative;width:38px;height:38px;aspect-ratio:1;padding:4px;border-radius:50%;overflow:visible;background:transparent!important}\n[data-ui-theme] .g-six-nimmt .sn-avatar[data-ui-role]>:is(.av,img){width:100%!important;height:100%!important;min-width:0;min-height:0;object-fit:cover;border-radius:50%;overflow:hidden;box-shadow:none}\n[data-ui-theme][data-ui-assets~=\"avatar-active\"] .g-six-nimmt .sn-avatar[data-ui-role=\"avatar-active\"],[data-ui-theme][data-ui-assets~=\"avatar-inactive\"] .g-six-nimmt .sn-avatar[data-ui-role=\"avatar-inactive\"],[data-ui-theme][data-ui-assets~=\"avatar-frame\"] .g-six-nimmt .sn-avatar[data-ui-role=\"avatar-frame\"]{border-color:transparent;box-shadow:none}\n[data-ui-theme] .g-six-nimmt .sn-score[data-ui-role]:not(#_):not(#_){padding:2px 5px;border-width:3px;min-height:22px;line-height:1.1;white-space:nowrap;flex:none;font-family:var(--fd,system-ui)}\n[data-ui-theme] .g-six-nimmt .sn-speech[data-ui-role]:not(#_):not(#_){background:#ead9b6;color:#2a2016;padding:3px 5px;border-width:4px;min-width:0;overflow-wrap:anywhere}\n[data-ui-theme] .g-six-nimmt .sn-speech[data-ui-role]:empty{visibility:hidden}\n[data-ui-theme] .g-six-nimmt :is(.sn-confirm,.sn-rowtake)[data-ui-role]:not(#_):not(#_){padding:4px 7px;border-width:5px;min-height:44px}\n@media(max-width:760px){[data-ui-theme] .g-six-nimmt :is(.sn-seat,.sn-board,.sn-log)[data-ui-role]:not(#_):not(#_){padding:3px;border-width:3px}[data-ui-theme] .g-six-nimmt .sn-avatar[data-ui-role]{width:28px;height:28px;padding:3px}[data-ui-theme] .g-six-nimmt .sn-score[data-ui-role]:not(#_):not(#_){min-height:19px;padding:1px 3px;border-width:2px}}\n\n[data-ui-theme] .g-six-nimmt .sn-speech[data-ui-role]:not(#_):not(#_){position:absolute;z-index:12}\n[data-ui-theme] .g-six-nimmt .sn-rowtake[hidden]{display:none!important}\n[data-ui-theme] .g-six-nimmt .sn-seat{min-width:0}\n[data-ui-theme] .g-six-nimmt .sn-cards>.sn-card,[data-ui-theme] .g-six-nimmt .sn-cards>.sn-empty{width:100%;height:auto;aspect-ratio:5/7}\n@media(min-width:900px){[data-ui-theme] .g-six-nimmt .sn-cards{max-width:min(100%,calc(5 * min(8.4dvh,12vw) + 32px))}}\n@media(max-width:760px){[data-ui-theme] .g-six-nimmt .sn-seat .sn-avatar[data-ui-role]{width:24px;height:24px;padding:2px}}\n"; style.textContent+=MOBILE_PORTRAIT_CSS+SN_FLIGHT_CSS; container.replaceChildren(style, root);
   const fx = ctx.fx ? ctx.fx.scope(root) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'scenes' ? [] : k === 'rect' || k === 'union' ? () => null : k === 'lock' || k === 'material' ? () => () => {} : () => Promise.resolve()) });
+  const flightHost=document.createElement('div');flightHost.className='sn-flight-portal';flightHost.setAttribute('aria-hidden','true');document.body.append(flightHost);
+  const flight=ctx.fx?.scope(flightHost)||fx;
   const arts = (ctx.artAt && ctx.artAt('cards')) || [], back = ctx.art && ctx.art('back')[0], bg = ctx.art && ctx.art('bg')[0];
   if (bg) root.style.backgroundImage = `linear-gradient(#10201b99,#10201bce),url("${bg}")`;
   const e = (tag, cls, t) => { const n = document.createElement(tag); if (cls) n.className = cls; const role=({'sn-seat':'panel-player','sn-board':'panel-standard','sn-log':'panel-log','sn-score':'counter-score','sn-speech':'bubble-speech','sn-confirm':'button-primary','sn-rowtake':'button-primary'})[(cls||'').split(' ')[0]]; if(role)n.dataset.uiRole=role; if (t != null) n.textContent = t; return n; };
   const q = sel => root.querySelector(sel);
   const name = i => (players[i].human ? '나' : players[i].name || '손님');
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ctx.delay ? ctx.delay(ms) : ms); timers.add(id); };
-  const scene = (k, o) => { try { return fx.play(k, o); } catch { return Promise.resolve(); } };
+  const scene = (k, o) => { try {
+    if(k==='play')return cardFlight(o.from,o.to,o.node||backCard(),{kind:'play'});
+    if(k==='deal')return dealFlight(o);
+    return fx.play(k,o);
+  } catch { return Promise.resolve(); } };
   function penaltyFx(el,points){const popup=ctx.numberMotion?.popup?.(el,points,{art:true,size:points>=10?42:30,suffix:' 벌점'});if(!popup)fx.float(el,'+'+points+' 벌점',{color:'#ff8a7a',size:28});return scene('loss',{el,power:points>=10?3:1});}
 
   // ----- 상태(혼자·방장) -----
@@ -185,6 +191,42 @@ function mount(container, ctx) {
     return el;
   }
   function backCard() { const el = e('div', 'sn-card sn-back', '6'); if (back) { el.textContent = ''; const im = e('img'); im.src = back; im.alt = '카드 뒷면'; el.append(im); } return el; }
+
+  // Explicit card-sized ghosts, never a percent-width card or cloned seat.
+  function visibleRect(el){
+    if(!el||el.nodeType===1&&!el.isConnected)return null;
+    const r=flight.rect(el);if(!r||![r.x,r.y,r.w,r.h].every(Number.isFinite)||r.w<=0||r.h<=0)return null;
+    let left=Math.max(0,r.x),right=Math.min(innerWidth,r.x+r.w),top=Math.max(0,r.y),bottom=Math.min(innerHeight,r.y+r.h);
+    const sc=el.nodeType===1?el.closest('.sn-hand,.sn-reveal'):null;
+    if(sc){const b=sc.getBoundingClientRect();left=Math.max(left,b.left);right=Math.min(right,b.right);top=Math.max(top,b.top);bottom=Math.min(bottom,b.bottom);}
+    return right>left&&bottom>top?{x:left,y:top,w:right-left,h:bottom-top}:null;
+  }
+  async function cardFlight(from,to,node,{kind='play',delay=0,dur=300}={}){
+    if(dead)return;
+    const a=visibleRect(from),b=visibleRect(to);
+    if(!a||!b)return;
+    if(delay)await flight.wait(delay);
+    if(dead)return;
+    flight.sfx(kind==='deal'?'card.deal':'card.slide');
+    if(!flight.on)return;
+    const cap=innerWidth<760?54:76;
+    const w=Math.max(16,Math.min(cap,innerWidth*.14,innerHeight*.10*5/7,kind==='collect'?38:b.w,b.h*5/7));
+    node.removeAttribute('data-skin');node.removeAttribute('data-card');node.removeAttribute('aria-label');
+    try{await flight.fly({from:a,to:b,node,size:{w,h:w*7/5},dur,arc:.08,spin:0,hide:false,flip:false,land:false,trail:false});}catch(err){if(!dead)console.warn('SN flight',err);}
+    if(!dead&&kind==='play')flight.sfx('card.slam');
+  }
+  async function dealFlight(o){
+    if(!flight.on||dead)return;
+    // The actual cards are already rendered. Use a few representative flights
+    // rather than fourteen simultaneous overlays across the whole screen.
+    const boardTargets=(o.els||[]).filter(el=>el.closest('.sn-board')&&visibleRect(el)).slice(0,2);
+    const handTargets=(o.els||[]).filter(el=>el.closest('.sn-hand')&&visibleRect(el)).slice(0,2);
+    const targets=[...boardTargets,...handTargets];
+    for(let i=0;i<targets.length;i+=2){
+      if(dead)return;
+      await Promise.all(targets.slice(i,i+2).map((el,j)=>cardFlight(q('.sn-deck .sn-card')||o.from,el,backCard(),{kind:'deal',delay:j*80,dur:260})));
+    }
+  }
 
   // ----- 판 그리기 -----
   const header = e('header', 'sn-header'), seatBox = e('section', 'sn-seats'), reveal = e('section', 'sn-reveal'), board = e('section', 'sn-board'),
@@ -348,7 +390,7 @@ const dragMaster=BoardDrag.mount(root,{
       anim = scene('play', { from, to: q(`.sn-row[data-row="${l.row}"] [data-card="${was}"]`), node: card(was), power: l.taken.length ? 2 : 1 });
       if (l.taken.length) {
         const sc = q(`.sn-seat[data-seat="${seat}"] .sn-score`);
-        anim = Promise.resolve(anim).then(() => !dead && Promise.all(capturedCards.slice(0,5).map((v,i)=>fx.fly({from:capturedFrom,to:sc,node:card(v),dur:320,delay:i*55,scale:.55,hide:false,trail:false,land:false}))))
+        anim = Promise.resolve(anim).then(() => !dead && Promise.all(capturedCards.slice(0,5).map((v,i)=>cardFlight(capturedFrom,sc,card(v),{kind:'collect',dur:240,delay:i*85}))))
           .then(() => !dead && penaltyFx(sc,l.points));
       }
     }
@@ -467,7 +509,7 @@ const dragMaster=BoardDrag.mount(root,{
   }
   return {
     destroy() {
-      dead = true; dragMaster.destroy(); timers.forEach(clearTimeout); material();
+      dead = true; flightHost.remove(); dragMaster.destroy(); timers.forEach(clearTimeout); material();
       offs.forEach(f => { try { f(); } catch {} });
       root.querySelectorAll('.fx-layer').forEach(x => x.remove()); container.replaceChildren();
     }
@@ -496,4 +538,20 @@ const MOBILE_PORTRAIT_CSS = `
 .g-six-nimmt.g-six-nimmt .sn-actions button,.g-six-nimmt.g-six-nimmt .sn-rowtake{min-height:44px}
 .g-six-nimmt.g-six-nimmt .sn-log{max-height:85px;overflow:auto}
 }
+`;
+
+const SN_FLIGHT_CSS=`
+.sn-flight-portal{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:12000!important;overflow:hidden!important;pointer-events:none!important;transform:none!important;filter:none!important;contain:none!important}
+.sn-flight-portal .fx-layer,.g-six-nimmt>.fx-layer{position:fixed!important;inset:0!important;pointer-events:none!important;overflow:hidden!important}
+.sn-flight-portal .fx-ghost.sn-card{position:fixed!important;left:0!important;top:0!important;margin:0!important;padding:2px;box-sizing:border-box;min-width:0!important;min-height:0!important;max-width:76px!important;max-height:107px!important;aspect-ratio:5/7;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;border:1px solid #a99a76;border-radius:5px;background:#fff4d8;color:#242c31;box-shadow:0 2px 4px #0006;container-type:inline-size;pointer-events:none!important;line-height:1}
+.sn-flight-portal .sn-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.sn-flight-portal .sn-num{font:900 clamp(12px,42cqw,32px) var(--fd,serif)}
+.sn-flight-portal .sn-corner{position:absolute;left:3px;top:3px;font:700 clamp(7px,18cqw,12px) var(--fd,serif)}
+.sn-flight-portal .sn-bulls{font-size:clamp(5px,10cqw,9px);color:#86452c;letter-spacing:-1px;margin-top:3px}
+.sn-flight-portal .sn-card.sn-tone-2{background:#d4eaf0;border-color:#70a5b0}
+.sn-flight-portal .sn-card.sn-tone-3{background:#e6efd0;border-color:#87a65f}
+.sn-flight-portal .sn-card.sn-tone-5{background:#f5d0c3;border-color:#cb7253}
+.sn-flight-portal .sn-card.sn-tone-7{background:#f5cd75;border-color:#e58a37}
+.sn-flight-portal .sn-card.sn-back{background:repeating-linear-gradient(45deg,#802c2b,#802c2b 5px,#542c35 5px,#542c35 10px);color:#fff1ca;font:900 20px var(--fd,serif)}
+@media(max-width:759px){.sn-flight-portal .fx-ghost.sn-card{max-width:54px!important;max-height:76px!important}}
 `;
