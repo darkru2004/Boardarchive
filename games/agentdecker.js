@@ -969,7 +969,7 @@ function mountAD(self, container, ctx) {
     else if ((ev.key === 'e' || ev.key === 'E' || ev.key === ' ') && s && !s.over && !s.pend && !ui.sheet && el.over.hidden) { ev.preventDefault(); run({ a: 'end' }); } };
   document.addEventListener('keydown', onKey);
   root.addEventListener('contextmenu', ev => { if (ev.target.closest('.ad-card')) ev.preventDefault(); });
-const dragStyle=document.createElement('style');dragStyle.textContent=".g-agentdecker .ad-hand [data-act=hand]{touch-action:none;cursor:grab} .ba-stage-drop{outline:3px solid #f2d788!important;outline-offset:-3px}";root.append(dragStyle);
+const dragStyle=document.createElement('style');dragStyle.textContent=".g-ad .ad-hand [data-act=hand]{touch-action:none;cursor:grab} .ba-stage-drop{outline:3px solid #f2d788!important;outline-offset:-3px}";root.append(dragStyle);
 const dragAllowed=()=>!dead&&!busy&&!s.over&&!s.pend&&!ui.sheet&&el.over.hidden;
 const dragTargets=t=>dragAllowed()&&s.hand[t.i]===t.u&&legalMoves(s).some(m=>m.c===t.i)?[{zone:'use'}]:[];
 const dragMaster=BoardDrag.mount(root,{
