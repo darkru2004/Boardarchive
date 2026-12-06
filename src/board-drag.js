@@ -18,7 +18,7 @@ function mount(root,opts={}){
  function clearReturn(){clearTimeout(returnTimer);returnGhost?.remove();returnGhost=null;}
  function safe(fn,...args){try{return fn?.(...args)}catch(e){opts.onError?.(e);return undefined}}
  function current(s){return allowed()&&(opts.revision?.()??null)===s.revision&&s.el.isConnected;}
- function createGhost(s){const g=doc.createElement('div');g.setAttribute('aria-hidden','true');g.className='ba-drag-ghost';g.style.cssText='position:fixed;left:0;top:0;pointer-events:none;z-index:2147483000;opacity:.94;will-change:transform;filter:drop-shadow(0 6px 9px #0008);';let child=safe(opts.ghost,s.data,s.el);if(!child){child=s.el.cloneNode(true);for(const n of [child,...child.querySelectorAll('*')]){n.removeAttribute('id');n.removeAttribute('name');n.removeAttribute('tabindex');}child.style.margin='0';child.style.width='100%';child.style.height='100%';}g.append(child);doc.body.append(g);s.ghost=g;}
+ function createGhost(s){const g=doc.createElement('div');g.setAttribute('aria-hidden','true');g.className='ba-drag-ghost';g.style.cssText='position:fixed;left:0;top:0;pointer-events:none;z-index:2147483000;opacity:.94;will-change:transform;filter:drop-shadow(0 6px 9px #0008);';let child=safe(opts.ghost,s.data,s.el);if(!child){child=s.el.cloneNode(true);for(const n of [child,...child.querySelectorAll('*')]){n.removeAttribute('id');n.removeAttribute('name');n.removeAttribute('tabindex');}child.style.margin='0';child.style.width='100%';child.style.height='100%';}g.inert=true;g.append(child);(doc.fullscreenElement||doc.body).append(g);s.ghost=g;}
  function aim(s){return {x:s.p.x,y:s.p.y-s.lift};}
  function hitPoint(s){const a=aim(s),p=safe(opts.hitPoint,{...a},s.data,s);return Number.isFinite(p?.x)&&Number.isFinite(p?.y)?p:a;}
  function feedback(type,s,extra={}){safe(opts.feedback,type,s.data,{session:s.seq,...extra});}
@@ -32,12 +32,12 @@ function mount(root,opts={}){
  function begin(s){if(!current(s)||safe(opts.begin,s.data,s.el)===false){finish('blocked');return false;}s.live=true;s.el.classList.add('ba-drag-source');s.el.setAttribute('aria-grabbed','true');if(!s.keyboard){createGhost(s);try{s.el.setPointerCapture(s.id)}catch{}s.time=win.performance.now();requestPaint();}updateTargets(s,true);feedback('pickup',s);announce('들기 · '+(s.data.label||s.data.id||''));return true;}
  function complete(s,ok,why,{animate=true}={}){
  if(s.ghost){const reduce=win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches??false;if(!ok&&animate&&s.el.isConnected&&!reduce){clearReturn();const r=s.el.getBoundingClientRect(),g=s.ghost;returnGhost=g;g.style.transition='transform 150ms ease-out,opacity 150ms';g.style.transform=`translate3d(${r.left}px,${r.top}px,0)`;g.style.opacity='.12';returnTimer=win.setTimeout(clearReturn,170);}else s.ghost.remove();}
- if(!dead&&why!=='stale'&&why!=='destroy')feedback(ok?'accepted':why==='rejected'?'rejected':'cancel',s,{reason:why});safe(opts.end,s.data,{ok,reason:why,session:s.seq});announce(ok?'배치 완료':'이동 종료 · '+why);if(s.keyboard&&s.el.isConnected)s.el.focus({preventScroll:true});return ok;
+ if(!dead&&why!=='stale'&&why!=='destroy')feedback(ok?'accepted':why==='rejected'?'rejected':'cancel',s,{reason:why});safe(opts.end,s.data,{ok,reason:why,session:s.seq,motionPresented:ok&&!s.keyboard});announce(ok?'배치 완료':'이동 종료 · '+why);if(s.keyboard&&s.el.isConnected)s.el.focus({preventScroll:true});return ok;
  }
  function settle(p,ok,why,uncertain=false){if(pending!==p)return;pending=null;win.clearTimeout(p.timer);if(!ok)p.abort.abort();needsSync=uncertain;if(p.async)safe(opts.onPending,false,{session:p.s.seq,reason:why,needsSync});complete(p.s,ok,why,{animate:!uncertain});}
  function submit(s,t){const abort=new AbortController();let result;
  const p={s,abort,timer:0};pending=p;
- try{result=opts.commit(s.data,t,{session:s.seq,revision:s.revision,signal:abort.signal});}catch(e){safe(opts.onError,e);settle(p,false,'commit-error',true);return false;}
+ try{result=opts.commit(s.data,t,{session:s.seq,revision:s.revision,signal:abort.signal,motionPresented:!s.keyboard&&!!s.ghost});}catch(e){safe(opts.onError,e);settle(p,false,'commit-error',true);return false;}
  if(pending!==p)return false;
  if(!result||typeof result.then!=='function'){settle(p,result===true,result===true?'accepted':'rejected');return result===true;}
  s.ghost?.remove();s.ghost=null;p.async=true;
