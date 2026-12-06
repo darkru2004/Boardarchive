@@ -8,7 +8,7 @@ async def main():
             page=await b.new_page(viewport={"width":w,"height":h})
             errors=[]
             page.on("pageerror",lambda e: errors.append(str(e)))
-            await page.goto("http://127.0.0.1:8765/")
+            await page.goto("http://127.0.0.1:8765/tests/cascadia-preview.html")
             await page.evaluate("""async () => {
                 const m=await import('/games/cascadia.js');
                 document.body.replaceChildren();
