@@ -16,7 +16,7 @@ const makeEngine = function makeEngine(){
    const promo=!!options.promo,n=players.length,start=Math.floor(rand(rng)*n);
    const s={players:players.map((_,seat)=>({seat,coins:5,city:{},landmarks:[]})),promo,start,seat:start,phase:'setup',setupTurns:0,turn:0,serial:0,market:[{},{},{}],decks:[[],[],[]],dice:[],last:[],extra:false,remainingSwaps:0,received:0,winner:null};
    for(const c of cards)if(!c.promo||promo)for(let i=0;i<c.count;i++)s.decks[c.row].push(c.id);
-   for(let i=0;i<3;i++){shuffle(s.decks[i],rng);refill(s,i)}return s;
+   for(let i=0;i<3;i++){shuffle(s.decks[i],rng);refill(s,i)}ensureStats(s);return s;
  }
  const currentSeat=s=>s.seat,isOver=s=>s.winner!==null;
  function price(s,id,seat=s.seat){const p=s.players[seat],c=C[id];if(c.row!==2)return c.cost;if(id==='loan'&&(p.landmarks.length||others(s,seat).some(i=>!s.players[i].landmarks.length)))return Infinity;return Math.max(0,c.cost[Math.min(p.landmarks.length,c.cost.length-1)]-(owns(p,'loan')?2:0)-(id==='launch'&&active(s,'observatory')?5:0))}
@@ -28,28 +28,43 @@ const makeEngine = function makeEngine(){
    return [{type:'pass'},...s.market.flatMap((m,row)=>s.phase==='setup'&&row===2?[]:Object.keys(m).filter(id=>price(s,id)<=p.coins).map(id=>({type:'buy',id})))]
  }
  const eq=(a,b)=>a.type===b?.type&&a.id===b.id&&a.dice===b.dice&&a.give===b.give&&a.take===b.take&&a.target===b.target;
- function event(s,kind,id,from,to,amount=0){s.last.push({kind,id,from,to,amount})}
+ // Public, bounded accounting only; never used by legality, RNG or AI.
+ function ensureStats(s){
+   if(s.stats)return s.stats;
+   return s.stats={partial:s.serial>0,rolls:Array(13).fill(0),players:s.players.map(p=>({seat:p.seat,opening:p.coins,bank:0,charged:0,paid:0,facilityCost:0,landmarkCost:0,park:0,rolls:Array(13).fill(0),one:0,two:0,doubles:0,cards:{},receivedFrom:Array(s.players.length).fill(0),paidTo:Array(s.players.length).fill(0)}))};
+ }
+ function statsCard(p,id){return p.cards[id]??(p.cards[id]={income:0,spent:0,built:0,activations:0,received:0,given:0})}
+ function activate(s,seat,id,n=1){if(n>0)statsCard(ensureStats(s).players[seat],id).activations+=n}
+ function event(s,kind,id,from,to,amount=0){
+   s.last.push({kind,id,from,to,amount});
+   const st=ensureStats(s),a=st.players[from],b=st.players[to];
+   if(kind==='coins'){statsCard(b,id).income+=amount;if(from==null)b.bank+=amount;else{b.charged+=amount;a.paid+=amount;b.receivedFrom[from]+=amount;a.paidTo[to]+=amount}}
+   if(kind==='buy'){const q=statsCard(a,id);q.spent+=amount;q.built++;if(C[id].row===2)a.landmarkCost+=amount;else a.facilityCost+=amount}
+   if(kind==='redistribute'){b.park+=amount;statsCard(b,id).income+=Math.max(0,amount)}
+   if(kind==='transfer'){statsCard(a,id).given++;statsCard(b,id).received++}
+   if(kind==='roll'){const total=s.dice.reduce((n,d)=>n+d,0);st.rolls[total]++;b.rolls[total]++;if(s.dice.length===1)b.one++;else{b.two++;if(s.dice[0]===s.dice[1])b.doubles++}}
+ }
  function cash(s,to,n,id,from=null){if(n<=0)return 0;const a=from==null?n:Math.min(n,s.players[from].coins);if(a<=0)return 0;if(from!=null)s.players[from].coins-=a;s.players[to].coins+=a;if(to===s.seat)s.received+=a;event(s,'coins',id,from,to,a);return a}
  function bonus(s,c){const b={grain:'farmers',gear:'forge',bread:'mall',cup:'soda'}[c.icon];return b&&active(s,b)?1:0}
  function transfer(s,from,to,id){const a=s.players[from],b=s.players[to];if(!count(a,id))throw Error('missing facility');if(--a.city[id]===0)delete a.city[id];b.city[id]=count(b,id)+1;event(s,'transfer',id,from,to)}
  function startBuild(s){if(s.players[s.seat].coins===0)cash(s,s.seat,1,'relief');s.phase='build'}
  function ongoing(s){
    const i=s.seat,p=s.players[i],sum=s.dice.reduce((a,b)=>a+b,0),double=s.dice.length===2&&s.dice[0]===s.dice[1];
-   if(active(s,'tech')&&sum===12)cash(s,i,8,'tech');
-   if(active(s,'renovation')&&sum===6)cash(s,i,iconCount(p,'cup'),'renovation');
-   if(double&&active(s,'temple'))for(const j of others(s,i))cash(s,i,2,'temple',j);
-   if(!s.received&&s.dice.length===2&&active(s,'charter'))cash(s,i,3,'charter');
-   if(!s.received&&s.dice.length===1&&active(s,'cityhall'))cash(s,i,2,'cityhall');
-   if(double&&active(s,'amusement'))s.extra=true;
-   if(double&&active(s,'moving')&&copies(p).length){s.phase='move-company';return}
+   if(active(s,'tech')&&sum===12){activate(s,i,'tech');cash(s,i,8,'tech')}
+   if(active(s,'renovation')&&sum===6){activate(s,i,'renovation');cash(s,i,iconCount(p,'cup'),'renovation')}
+   if(double&&active(s,'temple')){activate(s,i,'temple');for(const j of others(s,i))cash(s,i,2,'temple',j)}
+   if(!s.received&&s.dice.length===2&&active(s,'charter')){activate(s,i,'charter');cash(s,i,3,'charter')}
+   if(!s.received&&s.dice.length===1&&active(s,'cityhall')){activate(s,i,'cityhall');cash(s,i,2,'cityhall')}
+   if(double&&active(s,'amusement')){activate(s,i,'amusement');s.extra=true}
+   if(double&&active(s,'moving')&&copies(p).length){activate(s,i,'moving');s.phase='move-company';return}
    startBuild(s);
  }
  function income(s){
    const i=s.seat,p=s.players[i],sum=s.dice.reduce((a,b)=>a+b,0),hit=facilities.filter(c=>c.rolls.includes(sum));
-   for(const j of others(s,i))for(const c of hit.filter(c=>c.color==='red'))cash(s,j,count(s.players[j],c.id)*(c.pay+bonus(s,c)),c.id,i);
-   for(const q of s.players)for(const c of hit)if(c.color==='blue'||c.color==='green'&&q.seat===i){const n=count(q,c.id);if(n)cash(s,q.seat,n*(c.pay*(c.combo?iconCount(q,c.combo):1)+bonus(s,c)),c.id)}
+   for(const j of others(s,i))for(const c of hit.filter(c=>c.color==='red')){const n=count(s.players[j],c.id);if(n){activate(s,j,c.id,n);cash(s,j,n*(c.pay+bonus(s,c)),c.id,i)}}
+   for(const q of s.players)for(const c of hit)if(c.color==='blue'||c.color==='green'&&q.seat===i){const n=count(q,c.id);if(n){activate(s,q.seat,c.id,n);cash(s,q.seat,n*(c.pay*(c.combo?iconCount(q,c.combo):1)+bonus(s,c)),c.id)}}
    for(const c of hit.filter(c=>c.color==='purple')){
-     const n=count(p,c.id);if(!n)continue;
+     const n=count(p,c.id);if(!n)continue;activate(s,i,c.id,n);
      if(c.id==='stadium')for(const j of others(s,i))cash(s,i,3*n,c.id,j);
      if(c.id==='district')for(let k=0;k<n;k++)for(const j of others(s,i))if(s.players[j].coins>10)cash(s,i,Math.floor(s.players[j].coins/2),c.id,j);
      if(c.id==='business')s.remainingSwaps=n;
@@ -64,7 +79,7 @@ const makeEngine = function makeEngine(){
  function landmark(s,id){
    const i=s.seat,p=s.players[i];
    if(id==='launch'||p.landmarks.length===3){s.winner=i;s.phase='over';return}
-   if(id==='radio')s.extra=true;
+   if(C[id].scope==='once')activate(s,i,id);if(id==='radio')s.extra=true;
    if(id==='park'){const n=Math.ceil(s.players.reduce((a,b)=>a+b.coins,0)/s.players.length);for(const q of s.players){event(s,'redistribute',id,null,q.seat,n-q.coins);q.coins=n}}
    for(const j of others(s,i)){const q=s.players[j];let n=0;
      if(id==='exhibit'&&q.coins>10)n=Math.floor(q.coins/2);
@@ -74,7 +89,7 @@ const makeEngine = function makeEngine(){
  }
  function applyMove(s,m,rng){
    if(!legalMoves(s).some(a=>eq(a,m)))throw Error('illegal move '+JSON.stringify(m));
-   const i=s.seat,p=s.players[i];s.serial++;s.last=[];
+   ensureStats(s);const i=s.seat,p=s.players[i];s.serial++;s.last=[];
    if(m.type==='roll'){s.dice=Array.from({length:m.dice},()=>1+Math.floor(rand(rng)*6));s.received=0;s.extra=false;event(s,'roll',null,i,i);income(s);return}
    if(m.type==='swap'||m.type==='skip-swap'){
      if(m.type==='swap'){transfer(s,i,m.target,m.give);transfer(s,m.target,i,m.take)}
@@ -84,7 +99,7 @@ const makeEngine = function makeEngine(){
    const setup=s.phase==='setup';
    if(m.type==='buy'){const id=m.id,c=C[id],cost=price(s,id);p.coins-=cost;if(--s.market[c.row][id]===0)delete s.market[c.row][id];refill(s,c.row);event(s,'buy',id,i,i,cost);
      if(c.row===2){p.landmarks.push(id);landmark(s,id);if(isOver(s))return}else p.city[id]=count(p,id)+1;
-   }else if(!setup&&active(s,'airport'))cash(s,i,5,'airport');
+   }else if(!setup&&active(s,'airport')){activate(s,i,'airport');cash(s,i,5,'airport')}
    next(s,setup)
  }
  const prob=(rolls,d)=>rolls.reduce((a,n)=>a+(d===1?(n>=1&&n<=6?1/6:0):(n>=2&&n<=12?(6-Math.abs(7-n))/36:0)),0);
@@ -130,10 +145,20 @@ const makeEngine = function makeEngine(){
    for(const m of moves){const v=val(m)+rand(rng)*noise;if(v>score){best=m;score=v}}
    return {move:best,reason:best.type==='roll'?'수익과 징수 위험 비교':best.type==='buy'?'시설 수익과 승리 비용 비교':'현재 자산 유지 또는 교환'}
  }
- function result(s){const order=s.players.slice().sort((a,b)=>(b.seat===s.winner)-(a.seat===s.winner)||b.landmarks.length-a.landmarks.length||b.coins-a.coins);return {ranking:order.map((p,k)=>({seat:p.seat,rank:k+1,score:p.landmarks.length})),summary:'랜드마크 건설 경쟁',detail:{winner:s.winner,turn:s.turn,promo:s.promo}}}
- function viewFor(s,seat){const v=JSON.parse(JSON.stringify(s));v.deckCounts=v.decks.map(d=>d.length);delete v.decks;return v}
+ function settlement(s){
+   if(!s.stats)return null;
+   const st=s.stats;
+   return {partial:st.partial,rolls:st.rolls.slice(),players:st.players.map((p,i)=>{
+     const city=s.players[i],total=p.bank+p.charged+Math.max(0,p.park);
+     const rows=Object.entries(p.cards).map(([id,r])=>({id,...r,owned:C[id]?.row===2?(city.landmarks.includes(id)?1:0):city.city[id]||0})).sort((a,b)=>b.income-a.income||b.spent-a.spent||a.id.localeCompare(b.id));
+     // Park receipts and payments can occur in multiple parks only in future variants; current deck has one.
+     return {...p,cards:rows,total,final:city.coins,landmarks:city.landmarks.length};
+   })};
+ }
+ function result(s){const order=s.players.slice().sort((a,b)=>(b.seat===s.winner)-(a.seat===s.winner)||b.landmarks.length-a.landmarks.length||b.coins-a.coins);return {ranking:order.map((p,k)=>({seat:p.seat,rank:k+1,score:p.landmarks.length})),summary:'랜드마크 건설 경쟁',detail:{winner:s.winner,turn:s.turn,promo:s.promo,settlement:settlement(s)}}}
+ function viewFor(s,seat){const v=JSON.parse(JSON.stringify(s));v.deckCounts=v.decks.map(d=>d.length);delete v.decks;if(!isOver(s))delete v.stats;return v}
  function remoteMoveOK(s,seat,m){return !!s&&!isOver(s)&&s.seat===seat&&Number.isInteger(m?.seq)&&m.seq===s.serial&&legalMoves(s).some(a=>eq(a,m))}
- return {viewFor,remoteMoveOK,cards,C,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,price,iconCount,rollValue};
+ return {settlement,viewFor,remoteMoveOK,cards,C,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,price,iconCount,rollValue};
 };
 const engine=makeEngine();
-export const {viewFor,remoteMoveOK,cards,C,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,price,iconCount,rollValue}=engine;
+export const {settlement,viewFor,remoteMoveOK,cards,C,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,price,iconCount,rollValue}=engine;
