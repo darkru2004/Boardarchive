@@ -74,3 +74,6 @@ Art explicitly deferred. Verify both seat assignments across 120 deterministic v
 원본: [RELEASE-AUDIT.md](https://github.com/darkru2004/Boardarchive/blob/b09d85e239e7eb0d6a94998f77afeb058a8bccc6/docs/duel/RELEASE-AUDIT.md)
 
 상세 원작 대조 및 최신 주문서는 위 고정 원문 참조. 규칙/아트 변경 없음.
+
+## 미니빌 2 (Machi Koro 2)
+- 본판 40종 및 랜드마크 프로모 3종의 비용·효과 조사 원문: [고정 조사 기록](https://github.com/darkru2004/Boardarchive/blob/e2956dbd036bd5c2da3788f5a047c3b1892185e7/docs/TEMP-MACHI-KORO-2-CARDS.md). 실제 실행 데이터는 `games/machi-koro-2-engine.js`의 `cards` 및 처리 로직. 공식 규칙서와 실물 사진 출처는 조사 원문 참조. 임시 MD는 현행 문서 상한 및 자료 통합 규칙에 따라 엔진 데이터 전환 후 정리하고, 프로젝트 종료 시 이 임시 참조도 제거한다. 원작 이미지 파일 미포함.
