@@ -83,7 +83,6 @@ test('default and explicit routing read only, honor OFF and preserve unverified 
 });
 
 import {commonBackground,MASTER_TEXTURES} from '../core/theme-master.js';
-import {readFileSync} from 'node:fs';
 import {THEME_IDS} from '../core/theme-spec.js';
 test('all ten shared WebP textures are reused with procedural fallback and no geometry',()=>{
  const ids=new Set(Object.values(MASTER_TEXTURES).flatMap(x=>[x.table,x.ui]));assert.equal(ids.size,10);
