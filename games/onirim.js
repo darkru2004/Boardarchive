@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 const O=(function(){'use strict';
 const C=['red','blue','green','brown'], E=['book','glyphs','dreamcatchers','towers','premonitions','crossroads','oniverse'], EN=['잃어버린 발걸음의 책','문양','드림캐처','탑 (검증용 임시 데이터)','행복한 꿈과 어두운 예감','교차로와 막다른 길','오니버스의 문'], CN={red:'빨강',blue:'파랑',green:'초록',brown:'갈색',wild:'무지개'}, SN={sun:'☀ 태양',moon:'☾ 달',key:'⚿ 열쇠',glyph:'✧ 문양',door:'문',nightmare:'악몽',lost:'잃어버린 꿈',happy:'행복한 꿈',dead:'막다른 길',tower:'탑',denizen:'주민'}, DN=['건축가','망치새','사이클로봇','색채 혼돈','다람쥐 첩자','거울','작살 사냥꾼','회개한 보물지기'], PN=['빨강 문 2개: 덱의 빨강 장소 제거','초록 문 2개: 악몽 1장 림보','파랑 문 2개: 덱의 열쇠 2장 버림','갈색 문 2개: 획득한 문 1장 반환','같은 그림 문 2개: 1장 반환','문 5개: 예감 2개 공개','네 색 문: 행복한 꿈 제거','문 3개: 손패 교체 및 예감 공개'];
 const label=c=>c.type==='denizen'?DN[c.power]:c.type==='tower'?`${CN[c.color]} 탑 ${c.n} [${c.l||'·'}|${c.r||'·'}]`:`${CN[c.color]||''} ${SN[c.symbol]||c.symbol}`.trim();
@@ -86,8 +87,20 @@ else if(now.deck.length>before.deck)await play('shuffle',{el:q('.on-deck')});
 else if(now.hand.some(c=>!before.hand.includes(c.id)))await play('draw',{from:q('.on-deck'),to:q('.on-hand .on-card:last-child')});
 if(isOver(state)&&!finished&&!dead){finished=true;await play(now.status==='won'?'win':'lose',{el:root,text:now.status==='won'?'미궁 탈출':'꿈의 끝'});if(!dead)ctx.finish?.(result(state));}
 }catch(e){console.error(e);const p=q('.on-action');if(p)p.insertAdjacentHTML('beforeend','<p class="on-warning">'+esc(e.message)+'</p>');}finally{locked=false;if(!dead)root.querySelectorAll('button[data-i]').forEach(b=>b.disabled=false);}}
+const dragStyle=document.createElement('style');dragStyle.textContent='.g-onirim .on-handitem>.on-card{touch-action:none;cursor:grab}.g-onirim .on-drag-target{outline:3px solid #f0d48c;outline-offset:-2px;border-radius:6px}';container.append(dragStyle);
+const dragAllowed=()=>!!state&&!dead&&!finished&&!locked&&!isOver(state)&&game(state).prompt?.title==='행동 선택';
+const dragTargets=t=>{if(!dragAllowed())return [];const g=game(state);return (g.choiceValues||[]).flatMap((v,i)=>Array.isArray(v)&&String(v[1]?.id)===t.id&&['play','discard'].includes(v[0])?[{i,zone:v[0]==='discard'?'discard':'row',side:v[2]||''}]:[])};
+const dragMaster=BoardDrag.mount(root,{
+ selector:'.on-handitem>.on-card',enabled:dragAllowed,revision:()=>state?.actions.length,anchor:'center',touchLift:28,
+ source:n=>{const id=n.dataset.card;return dragTargets({id}).length?{id,label:n.textContent}:null},
+ ghost:(t,n)=>{const c=n.cloneNode(true);Object.assign(c.style,{width:'100%',height:'100%',margin:'0',transform:'none',display:'grid',placeContent:'center',backgroundSize:'100% 100%',borderRadius:'8px',color:'white'});return c},
+ target:(p,t)=>{const ts=dragTargets(t);if(BoardDrag.hitDOM(root,p,'[data-discard]'))return ts.find(a=>a.zone==='discard')||null;const row=BoardDrag.hitDOM(root,p,'.on-lab');if(!row)return null;const r=row.getBoundingClientRect(),side=p.x<r.left+r.width/2?'L':'R';return ts.find(a=>a.zone==='row'&&a.side===side)||ts.find(a=>a.zone==='row'&&!a.side)||null},
+ targets:dragTargets,key:a=>String(a.i),validate:(t,a)=>dragTargets(t).some(m=>m.i===a.i&&m.zone===a.zone),
+ preview:(t,a,v)=>{q('.on-lab')?.classList.toggle('on-drag-target',!!a&&v.ok&&a.zone==='row');q('[data-discard]')?.classList.toggle('on-drag-target',!!a&&v.ok&&a.zone==='discard')},
+ commit:(t,a)=>{if(!dragTargets(t).some(m=>m.i===a.i&&m.zone===a.zone))return false;const before=state.actions.length;const p=act(a.i,root.querySelector('.on-handitem button[data-i="'+a.i+'"]'));p.catch(e=>console.error('Onirim drag',e));return state.actions.length===before+1}
+});
 if(ctx.resumeState){try{state=ctx.resumeState;game(state);render();if(isOver(state)){finished=true;ctx.finish?.(result(state));}}catch{state=null;ctx.clearAutosave?.({discard:true});setup();}}else setup();
-return {destroy(){dead=true;container.replaceChildren();}};
+return {destroy(){dead=true;dragMaster.destroy();container.replaceChildren();}};
 }
 const CSS=String.raw`
 .g-onirim{--gold:#e2c384;--ink:#f2ecdf;--panel:#1b2336e8;box-sizing:border-box;min-height:calc(100dvh - 70px);padding:clamp(8px,1.5vw,20px);color:var(--ink);font-family:var(--fk,system-ui);background:radial-gradient(ellipse at top,#38304d,#111526 70%);background-size:cover;background-position:center;container-type:inline-size}
