@@ -42,10 +42,13 @@ export function createThemeImagePool({ImageClass=globalThis.Image,URLClass=globa
 
 // Record and restore only adapter-owned paint attributes and variables.
 function paintJournal(node){
- const attrs=new Map(),styles=new Map();
- return {attr(k,v){if(!attrs.has(k))attrs.set(k,node.getAttribute(k));if(v==null)node.removeAttribute(k);else node.setAttribute(k,String(v))},
-  css(k,v){if(!styles.has(k))styles.set(k,[node.style.getPropertyValue(k),node.style.getPropertyPriority?.(k)||'']);node.style.setProperty(k,v)},
-  restore(){for(const [k,v] of attrs){if(v===null)node.removeAttribute(k);else node.setAttribute(k,v)}for(const [k,[v,p]] of styles){if(v)node.style.setProperty(k,v,p);else node.style.removeProperty(k)}attrs.clear();styles.clear()}};
+ const attrs=new Map(),styles=new Map(),paintAttrs=new Map(),paintStyles=new Map();
+ const matchesStyle=(k,[v,p])=>node.style.getPropertyValue(k)===v&&(node.style.getPropertyPriority?.(k)||'')===p;
+ return {attr(k,v){if(!attrs.has(k))attrs.set(k,node.getAttribute(k));const value=v==null?null:String(v);if(value===null)node.removeAttribute(k);else node.setAttribute(k,value);paintAttrs.set(k,value)},
+  css(k,v){if(!styles.has(k))styles.set(k,[node.style.getPropertyValue(k),node.style.getPropertyPriority?.(k)||'']);node.style.setProperty(k,v);paintStyles.set(k,[node.style.getPropertyValue(k),node.style.getPropertyPriority?.(k)||''])},
+  missing(){return [...paintAttrs].some(([k,v])=>node.getAttribute(k)!==v)||[...paintStyles].some(([k,v])=>!matchesStyle(k,v))},
+  repair(){for(const [k,v] of paintAttrs)if(node.getAttribute(k)!==v){if(v===null)node.removeAttribute(k);else node.setAttribute(k,v)}for(const [k,v] of paintStyles)if(!matchesStyle(k,v))node.style.setProperty(k,...v)},
+  restore(){for(const [k,v] of attrs){if(v===null)node.removeAttribute(k);else node.setAttribute(k,v)}for(const [k,[v,p]] of styles){if(v)node.style.setProperty(k,v,p);else node.style.removeProperty(k)}attrs.clear();styles.clear();paintAttrs.clear();paintStyles.clear()}};
 }
 const roleOf=node=>node.getAttribute('data-ui-role')||node.getAttribute('data-ui-icon');
 const selector='[data-ui-role],[data-ui-icon]';
@@ -78,7 +81,7 @@ export function createThemeNumberAdapter(design,app,{factory=createNumberKit,doc
 
 // Root must be an explicit experiment scope without the legacy UI renderer attached.
 // Role hosts own their geometry and (for overlay art) position:relative.
-export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtins=BUILTIN_UI,legacyOverrides=false,observe=true,pool=createThemeImagePool(),fontPrefs,face,numberFactory,ImageClass,assetUrl=urlFor,preserveRole=()=>false}={}){
+export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtins=BUILTIN_UI,legacyOverrides=false,observe=true,pool=createThemeImagePool(),fontPrefs,face,numberFactory,ImageClass,assetUrl=urlFor,preserveRole=()=>false,ownFontFamily=false}={}){
  const design=resolveDesign(prefs,gameId,{legacyPrefs});
  const scopes=new Map();let dead=false,number=null,fonts=null;
  const inactive=design.mode!=='v2';
@@ -114,11 +117,12 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
   if(dead||inactive||scope.dead)return;
   const nodes=new Set([...(roleOf(scope.root)?[scope.root]:[]),...scope.root.querySelectorAll(selector)]);
   for(const [node,s] of scope.nodes)if(!nodes.has(node)||roleOf(node)!==s.id){release(s);scope.nodes.delete(node)}
-  for(const node of nodes)if(!scope.nodes.has(node)){const s=paint(node,roleOf(node));if(s)scope.nodes.set(node,s)}
+  for(const node of nodes){const previous=scope.nodes.get(node);if(previous){if(previous.journal.missing())previous.journal.repair()}else{const s=paint(node,roleOf(node));if(s)scope.nodes.set(node,s)}}
  }
  function applyFont(scope){
   if(!fonts||fonts.mode!=='v2'||scope.dead)return;
   for(const [names,slot] of [[['--fk','--ufk'],'body'],[['--fd','--ufd'],'title']])if(fonts[slot]?.css)for(const key of names)scope.font.css(key,fonts[slot].css);
+  if(ownFontFamily&&fonts.body?.css)scope.font.css('font-family',fonts.body.css);
  }
  function attachScope(element){
   if(dead||inactive||!element||typeof element.querySelectorAll!=='function')return ()=>{};
@@ -126,7 +130,12 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
   const scope={root:element,nodes:new Map(),font:paintJournal(element),observer:null,dead:false};
   scope.dispose=()=>{if(scope.dead)return;scope.dead=true;scope.observer?.disconnect();for(const s of scope.nodes.values())release(s);scope.nodes.clear();scope.font.restore();scopes.delete(element)};
   scopes.set(element,scope);scan(scope);applyFont(scope);
-  if(observe&&typeof MutationObserver==='function'){scope.observer=new MutationObserver(()=>scan(scope));scope.observer.observe(element,{subtree:true,childList:true,attributes:true,attributeFilter:['data-ui-role','data-ui-icon']})}
+  // Some game renderers reconcile all attributes on reused DOM nodes. Recover only
+  // adapter-owned paint, retaining image leases and leaving game geometry untouched.
+  if(observe&&typeof MutationObserver==='function'){
+   scope.observer=new MutationObserver(records=>{if(records.some(r=>r.type==='childList'||r.attributeName==='data-ui-role'||r.attributeName==='data-ui-icon'||scope.nodes.get(r.target)?.journal.missing()))scan(scope)});
+   scope.observer.observe(element,{subtree:true,childList:true,attributes:true,attributeFilter:['data-ui-role','data-ui-icon','data-te-role','data-te-theme','data-te-family','data-te-paint','data-te-source']});
+  }
   return scope.dispose;
  }
  const ready=(async()=>{

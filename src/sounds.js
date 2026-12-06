@@ -25,7 +25,11 @@ const listOf = scope => (S.app?.soundLists?.[scope] || S.app?.soundLists?.all ||
 export async function loadScope(app,scope){
  const bus=audioBus();if(!bus)return;
  return decodedScopes.load(scope,async valid=>{
-  const recs=await listScope(app.storage,scope),list=listOf(scope),m=new Map();
+  const list=listOf(scope),m=new Map();
+  const recs=await listScope(app.storage,scope,slot=>{
+   const def=list.slots.find(s=>s.id===slot);
+   return !(def?isBgmKind(def.kind):slot.startsWith('bgm.'));
+  });
   for(const [slot,rec] of recs){
    const def=list.slots.find(s=>s.id===slot);
    if((def&&isBgmKind(def.kind))||(!def&&/^bgm\\./.test(slot)))continue;

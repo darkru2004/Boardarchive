@@ -1,0 +1,34 @@
+// V4 rollout bridge. One decision, existing role renderer; not a second paint layer.
+import {resolveMaster,readMasterPreferences,chooseMasterTheme,PREF_KEY,DOMAINS} from '../core/theme-master.js';
+import {THEME_PREF_KEY,THEME_SPEC_VERSION,THEME_COMPONENTS,THEME_IDS} from '../core/theme-spec.js';
+import {PREF_KEY as V3_KEY} from '../core/theme-v3-engine.js';
+import {loadPrefs} from '../core/fonts.js';
+export const MASTER_TRIAL_GAMES=Object.freeze(['nothanks','splendor','patchwork','qwirkle','skyjo']);
+export function rendererPrefs(context){
+ if(context?.mode!=='v4'||!context.themeId||DOMAINS.some(d=>context.components[d]?.owner!=='v4'))return null;
+ return {schemaVersion:THEME_SPEC_VERSION,default:context.themeId,games:{},components:{all:Object.fromEntries(THEME_COMPONENTS.map(d=>[d,context.components[d].themeId])),games:{}}};
+}
+export async function readMasterInputs(app,storage=globalThis.localStorage){
+ const raw=storage?.getItem('ba_theme_v2_pilot');
+ return {v4:await app.storage.get('settings',PREF_KEY),v3:await app.storage.get('settings',V3_KEY),v2:await app.storage.get('settings',THEME_PREF_KEY),legacyUi:app.uiKitPrefs,pilot:raw==null?undefined:JSON.parse(raw)};
+}
+export async function prepareMasterTrial({app,entry,root}){
+ if(!MASTER_TRIAL_GAMES.includes(entry.id))return null;
+ const win=root.ownerDocument.defaultView;
+ const requested=new URLSearchParams(win.location.search).get('themeV4');
+ if(requested!=='auto'&&!THEME_IDS.includes(requested))return null;
+ try{
+  const settings=await readMasterInputs(app,win.localStorage),projection=readMasterPreferences(settings);
+  if(!projection.prefs)return null;
+  const input={gameId:entry.id,registry:app.allGames||app.games,fontPrefs:await loadPrefs(app.storage),presentationPrefs:app.presentationPrefs};
+  let context=resolveMaster({...input,settings});
+  // No preview over an explicit OFF, excluded game or partial domain opt-out.
+  if(!rendererPrefs(context))return null;
+  if(requested!=='auto'){
+   const prefs=chooseMasterTheme(projection.prefs,{scope:entry.id,value:requested});
+   context=resolveMaster({...input,settings:{v4:prefs}});
+  }
+  const prefs=rendererPrefs(context);
+  return prefs?{context,prefs,fontPrefs:input.fontPrefs}:null;
+ }catch(error){console.warn('V4 trial settings unavailable',error);return null}
+}
