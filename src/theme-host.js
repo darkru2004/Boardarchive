@@ -70,9 +70,9 @@ function loadLink(doc){
  doc.head.append(link);
  return {ready,dispose(){settle(false);link.remove()}};
 }
-export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,choice=readPilot()}){
+export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,choice=readPilot(),master:resolved}){
  const route={entry,root,network:!!ctx.net};
- const master=await prepareMasterTrial({app,...route});
+ const master=resolved===undefined?await prepareMasterTrial({app,...route}):resolved;
  if(!master&&masterRequest(route))return null;
  const auto=!master&&choice?.mode==='auto';
  choice=master?{version:1,gameId:entry.id,themeId:master.context.themeId}:automaticPilotChoice(app,entry.id,choice);

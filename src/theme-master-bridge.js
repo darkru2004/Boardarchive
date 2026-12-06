@@ -12,8 +12,8 @@ export async function readMasterInputs(app,storage=globalThis.localStorage){
  const raw=storage?.getItem('ba_theme_v2_pilot');
  return {v4:await app.storage.get('settings',PREF_KEY),v3:await app.storage.get('settings',V3_KEY),v2:await app.storage.get('settings',THEME_PREF_KEY),legacyUi:app.uiKitPrefs,pilot:raw==null?undefined:JSON.parse(raw)};
 }
-// Default only for the audited cohort. Connected play is released game by game.
-export const MASTER_NETWORK_DEFAULT=Object.freeze(['uno','flip7']);
+// Explicit cohort: registry contract checks that every supported connected title is covered.
+export const MASTER_NETWORK_DEFAULT=Object.freeze(['nothanks','kingdomino','splendor','exploding-kittens','uno','the-game','sushigo','flip7','skyjo','lama','six-nimmt','point-salad','qwixx','patchwork','azul','ticket-to-ride','yahtzee','draftosaurus','7-wonders-duel','duel-middle-earth','cascadia','cant-stop']);
 export function masterRequest({entry,root,network=false}){
  if(!MASTER_TRIAL_GAMES.includes(entry.id))return null;
  const query=new URLSearchParams(root.ownerDocument.defaultView.location.search);
