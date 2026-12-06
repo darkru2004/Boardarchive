@@ -3,7 +3,7 @@ import {mountGrid} from "../src/board-space-grid.js";
 import {BoardDrag} from "../src/board-drag.js";
 import {mountTokenEngine} from "../src/token-engine.js";
 function qwirkleCore(){
- const meta={id:"qwirkle",name:"쿼클",version:"0.3.0",players:{min:2,max:4},minutes:45,campaign:null,autosave:{schema:1}};
+ const meta={id:"qwirkle",name:"쿼클",version:"0.3.0",players:{min:2,max:4},minutes:45,campaign:null,autosave:{schema:1},net:{guests:1,multiGuests:3}};
  const key=(x,y)=>`${x},${y}`, xy=k=>k.split(",").map(Number), axes=[[1,0],[0,1]], dirs=[[1,0],[-1,0],[0,1],[0,-1]];
  const color=t=>Math.floor((t%36)/6),shape=t=>t%6,type=t=>t%36;
  const own=(b,x,y)=>b[key(x,y)]!==undefined;
@@ -147,6 +147,21 @@ function qwirkleCore(){
  return {meta,newGame,currentSeat:s=>s.seat,isOver:s=>s.over,legalMoves,applyMove,botChoose,result,viewFor,evaluate,placementsFor};
 }
 const engine=qwirkleCore();
+// Render only the recipient's tiles. Unknown tiles are count-only local placeholders;
+// never submit this projection to applyMove or use it for bot decisions.
+export function guestState(view,seat){
+ if(!view||!Array.isArray(view.seats)||!view.seats.includes(seat)||!Array.isArray(view.hand)||!Array.isArray(view.handCounts))throw Error("invalid Qwirkle view");
+ return {...view,hands:view.seats.map((i,j)=>i===seat?view.hand.slice():Array(view.handCounts[j]).fill(null)),bag:Array(view.bagCount).fill(null)};
+}
+export function remoteMoveOK(s,seat,m){
+ if(!s||s.over||s.seat!==seat||!m||typeof m!=="object")return false;
+ if(m.t==="place"){
+  const ps=m.placements;
+  return Array.isArray(ps)&&ps.length<=6&&ps.every(p=>p&&Number.isSafeInteger(p.id))&&new Set(ps.map(p=>p.x+","+p.y)).size===ps.length&&!!engine.evaluate(s,ps);
+ }
+ if(m.t==="exchange")return !!Object.keys(s.board).length&&Array.isArray(m.ids)&&m.ids.length>0&&m.ids.length<=s.bag.length&&new Set(m.ids).size===m.ids.length&&m.ids.every(id=>s.hands[s.seats.indexOf(seat)].includes(id));
+ return m.t==="pass"&&s.bag.length===0&&engine.placementsFor(s).length===0;
+}
 export const {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,viewFor,evaluate,placementsFor}=engine;
 
 const COLORS=['#b82f39','#d8751e','#e0b624','#388653','#3269bc','#8541a3'];
@@ -199,10 +214,11 @@ function mount(container,ctx){
  sizeViewport();window.addEventListener('resize',sizeViewport);vv?.addEventListener('resize',sizeViewport);
  const el=(tag,cls,parent,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;parent?.append(n);return n};
  const button=(parent,txt,action,kind='secondary')=>{const b=ctx.ui?.button?.(kind,{type:'button'},txt)||el('button','',null,txt);b.type='button';parent.append(b);b.addEventListener('click',action);return b};
- const players=ctx.players,me=players.find(p=>p.human)?.seat??players[0].seat;
- let s=ctx.resumeState?JSON.parse(JSON.stringify(ctx.resumeState)):engine.newGame({players,rng:ctx.rng});
+ const players=ctx.players,net=ctx.net,host=net?.role==="host",guest=net?.role==="guest",offs=[],me=guest?net.seat:(players.find(p=>p.human)?.seat??players[0].seat);
+ const remote=seat=>host&&net.isRemote(seat);let waiting=false,lost=!!net?.lost,lastRev=guest?net.rev:-1;
+ let s=guest?guestState(net.view,me):(!host&&ctx.resumeState?JSON.parse(JSON.stringify(ctx.resumeState)):engine.newGame({players,rng:ctx.rng}));
  let dead=false,finished=false,timer=0,speechTimer=0,selected=null,draft=[],exchange=false,exchangeIds=new Set(),candidates=[],revision=0,grid=null,token=null,drag=null,spoken=null;
- const idx=()=>s.seats.indexOf(me),human=()=>!dead&&!s.over&&s.seat===me&&players.find(p=>p.seat===me)?.human;
+ const idx=()=>s.seats.indexOf(me),human=()=>!dead&&!waiting&&!lost&&!s.over&&s.seat===me&&players.find(p=>p.seat===me)?.human;
  const pbar=el('div','qw-players',root);pbar.style.setProperty('--qw-n',s.seats.length);
  const heads=new Map();
  for(const seat of s.seats){
@@ -362,33 +378,37 @@ function mount(container,ctx){
   speechTimer=setTimeout(()=>{spoken?.remove();spoken=null},ctx.delay?.(2400)??2400);
  }
  function renderPlayers(){
-  for(const [seat,{head,score,countText}] of heads){countText.textContent=String(s.hands[s.seats.indexOf(seat)].length);head.dataset.current=String(s.seat===seat&&!s.over);const value=s.scores[s.seats.indexOf(seat)];if(ctx.numberMotion)ctx.numberMotion.bind(score,'qw-score-'+seat,value,{tier:'standard',semanticRole:'score-total',minDigits:3,duration:280});else score.textContent=value;}
+  for(const [seat,{head,score,countText}] of heads){countText.textContent=String(s.hands[s.seats.indexOf(seat)].length);head.querySelector(".qw-name").textContent=players.find(p=>p.seat===seat)?.name||("플레이어 "+(seat+1));head.dataset.current=String(s.seat===seat&&!s.over);const value=s.scores[s.seats.indexOf(seat)];if(ctx.numberMotion)ctx.numberMotion.bind(score,'qw-score-'+seat,value,{tier:'standard',semanticRole:'score-total',minDigits:3,duration:280});else score.textContent=value;}
  }
  function startTurn(){
-  draft=[];selected=null;targets=[];targetKeys.clear();exchange=false;exchangeIds.clear();grid.placement.cancel();candidates=human()?engine.placementsFor(s):[];
+  clearTimeout(timer);drag?.cancel();draft=[];selected=null;targets=[];targetKeys.clear();exchange=false;exchangeIds.clear();grid.placement.cancel();candidates=human()?engine.placementsFor(s):[];
   renderPlayers();renderBoardAndHand();
-  if(s.over){if(!finished){finished=true;effect(engine.result(s).ranking.some(x=>x.seat===me&&x.rank===1)?'win':'lose',{el:root});timer=setTimeout(()=>{if(!dead)ctx.finish?.(engine.result(s))},ctx.delay?.(1400)??1400)}return}
-  if(!human()){timer=setTimeout(()=>{if(dead||s.over)return;const p=players.find(p=>p.seat===s.seat)||{};const choice=engine.botChoose(s,p.traits,ctx.rng,{seat:s.seat,rivalSeats:p.rivalSeats,allySeats:p.allySeats});if(choice.move)play(choice.move,true)},ctx.delay?.(950)??950)}
+  if(s.over){const res=guest?net.result:engine.result(s);if(res&&!finished){finished=true;effect(res.ranking.some(x=>x.seat===me&&x.rank===1)?'win':'lose',{el:root});timer=setTimeout(()=>{if(!dead)ctx.finish?.(res)},ctx.delay?.(1400)??1400)}return}
+  if(!guest&&!human()&&!remote(s.seat)){const turn=s.turn,seat=s.seat;timer=setTimeout(()=>{if(dead||s.over||s.turn!==turn||s.seat!==seat||remote(seat)||human())return;const p=players.find(p=>p.seat===s.seat)||{};const choice=engine.botChoose(s,p.traits,ctx.rng,{seat:s.seat,rivalSeats:p.rivalSeats,allySeats:p.allySeats});if(choice.move)play(choice.move,true)},ctx.delay?.(950)??950)}
  }
- function play(m,ai){
-  if(dead||s.over)return;
+ function play(m,ai,fromRemote=false){
+  if(dead||s.over)return false;
+  if(guest){if(!human())return false;waiting=net.move(m);renderHand();updateStatus();return waiting}
+  if(host&&!fromRemote&&remote(s.seat))return false;
   const source=heads.get(s.seat)?.head.getBoundingClientRect();
-  try{engine.applyMove(s,m,ctx.rng)}catch(e){note.textContent='배치 오류: '+e.message;return}
-  const last=s.last,ps=last.placements||[],lines=last.qwirkles?completeLines(ps):[];if(ai&&fx?.on)for(const p of ps)pendingFlights.set(p.x+','+p.y,p.id);startTurn();
+  try{engine.applyMove(s,m,ctx.rng)}catch(e){note.textContent='배치 오류: '+e.message;return false}
+  const last=s.last,ps=last.placements||[],lines=last.qwirkles?completeLines(ps):[];if(ai&&fx?.on)for(const p of ps)pendingFlights.set(p.x+','+p.y,p.id);if(host)net.publish(s);startTurn();
   if(m.t==='place'){
    if(ai)ps.forEach((p,i)=>after(i*150,()=>tileFlight(p,source)));
    const delay=ai?460+150*Math.max(0,ps.length-1):80;
    after(delay,()=>{const total=last.score+(last.finishBonus||0),el=gridTile(ps[0])||heads.get(last.seat)?.score;if(total){const popup=ctx.numberMotion?.popup?.(el,total,{art:true,size:last.qwirkles?42:30});if(!popup)effect('score',{el,amount:total,power:1});}if(lines.length)shine(lines);});
   }else if(m.t==='exchange')effect('shuffle',{el:hand});
   if(ai&&(last.qwirkles||last.score>=7||m.t==='exchange'))speech(last.seat,last.qwirkles?'good':m.t==='exchange'?'bad':'good');
-  if(!s.over)ctx.autosave?.(JSON.parse(JSON.stringify(s)));
+  if(!host&&!s.over)ctx.autosave?.(JSON.parse(JSON.stringify(s)));return true;
  }
- startTurn();if(!s.over)ctx.autosave?.(JSON.parse(JSON.stringify(s)));
+ if(host){offs.push(net.onMove((seat,m)=>remote(seat)&&remoteMoveOK(s,seat,m)&&play(m,false,true)),net.on('lost',()=>{if(!dead&&!s.over)startTurn()}),net.on('restored',()=>{if(!dead&&!s.over)startTurn()}));net.publish(s)}
+ if(guest){offs.push(net.on('view',(v,r)=>{if(dead||r<lastRev)return;lastRev=r;lost=!!net.lost;waiting=false;s=guestState(v,me);startTurn()}),net.on('reject',()=>{waiting=false;startTurn()}),net.on('lost',()=>{lost=true;waiting=false;startTurn()}),net.on('end',()=>{if(!dead)startTurn()}),net.on('takeover',()=>{if(!dead)renderPlayers()}),net.on('restored',()=>{if(!dead)renderPlayers()}))}
+ startTurn();if(!net&&!s.over)ctx.autosave?.(JSON.parse(JSON.stringify(s)));
  art.ready.then(n=>{if(dead||!n)return;token.destroy();token=mountHand();renderBoardAndHand();}).catch(()=>{});
- return {destroy(){dead=true;window.removeEventListener('resize',sizeViewport);vv?.removeEventListener('resize',sizeViewport);clearTimeout(timer);clearTimeout(speechTimer);presentationJobs.forEach(clearTimeout);presentationJobs.clear();pendingFlights.clear();drag?.destroy();token?.destroy();grid?.destroy();fx?.cancel?.();root.remove()}};
+ return {destroy(){dead=true;offs.forEach(off=>off());window.removeEventListener('resize',sizeViewport);vv?.removeEventListener('resize',sizeViewport);clearTimeout(timer);clearTimeout(speechTimer);presentationJobs.forEach(clearTimeout);presentationJobs.clear();pendingFlights.clear();drag?.destroy();token?.destroy();grid?.destroy();fx?.cancel?.();root.remove()}};
 }
 
-export default {...engine,mount};
+export default {...engine,remoteMoveOK,mount};
 
 // MOBILE UI RESET stage 6: native portrait only.
 const MOBILE_PORTRAIT_CSS = `

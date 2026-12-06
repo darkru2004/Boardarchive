@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newActiveEntries,registryErrors,highRiskPaths,changedCompatibility} from '../tools/sdk-intake.mjs';
+import {newActiveEntries,registryErrors,highRiskPaths,changedCompatibility,connectionContractChanges,smokeContractCheck} from '../tools/sdk-intake.mjs';
 import {readFileSync} from 'node:fs';
 import {parseCoreSlice,coreCase,shardOwns,REGISTRY_SHARDS,NO_THANKS_SHARDS} from '../tools/sdk-native-plan.mjs';
 const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games;
@@ -86,7 +86,7 @@ test('fast release defers scoped ordinary browser QA until exact deployment and 
  }
 });
 
-import {classify,focusTests} from '../tools/sdk-release-scope.mjs';
+import {classify,focusTests,connectivityFocus,diceFocus,onlyNewThemeRecommendations} from '../tools/sdk-release-scope.mjs';
 test('FAST RELEASE V2 uses conservative lanes and never treats control/runtime as docs',()=>{
  const m=path=>({status:'M',path}),c=(...paths)=>classify(paths.map(m));
  assert.equal(c('docs/AI-GAME-RULES.md','docs/MULTIPLAYER-STANDARD.md'),'docs');
@@ -110,4 +110,41 @@ test('ordinary pushes do not fan out full regression; scheduled full uses deploy
  assert.ok(p.includes("git merge-base --is-ancestor"));
  assert.ok(p.includes("commit_sha:"));
  assert.equal((f.match(/ref: \$\{\{ inputs.commit_sha \|\| github.sha \}\}/g)||[]).length,3);
+});
+
+test('new offline registrations skip unrelated scopes but actual network and shared theme changes do not',()=>{
+ const m=path=>({status:'M',path}),old=[{id:'uno',file:'uno.js',net:{guests:1},players:{min:2,max:4},compatVersion:1}];
+ const next=[...old,{id:'tiny-fixture',file:'tiny-fixture.js',players:{min:1,max:6},compatVersion:1}];
+ const changes=[m('games/index.json'),m('core/theme-spec.js'),{status:'A',path:'games/tiny-fixture.js'}];
+ const before="export const RECOMMENDED=freezeDeep({\n uno:'retro',\n});\nexport const OTHER=1;\n";
+ const after=before.replace(" uno:'retro',"," 'tiny-fixture':'nature',\n uno:'retro',");
+ assert.equal(connectivityFocus(changes,old,next),false);
+ assert.equal(onlyNewThemeRecommendations(before,after,old,next),true);
+ assert.equal(diceFocus(changes,old,next,before,after),false);
+ assert.equal(diceFocus(changes,old,next,before,after.replace('OTHER=1','OTHER=2')),true);
+ assert.equal(diceFocus([...changes,m('src/dice.js')],old,next,before,after),true);
+ assert.equal(connectivityFocus([...changes,m('core/netplay.js')],old,next),true);
+ const connected=next.map(g=>g.id==='tiny-fixture'?{...g,net:{guests:1}}:g);
+ assert.equal(connectivityFocus(changes,old,connected),true);
+ assert.deepEqual(connectionContractChanges(old,connected),['tiny-fixture']);
+ assert.deepEqual(connectionContractChanges(old,next),[]);
+ assert.deepEqual(connectionContractChanges(old,[{...old[0],net:{guests:2}}]),['uno']);
+ assert.deepEqual(connectionContractChanges(old,[]),['uno']);
+ assert.equal(smokeContractCheck({},next[1],[]).ok,false);
+});
+test('full new-game contract runs after deployment and scheduled catch-up, not PR intake',()=>{
+ const i=readFileSync(new URL('../tools/sdk-intake.mjs',import.meta.url),'utf8');
+ const w=readFileSync(new URL('../.github/workflows/sdk-release.yml',import.meta.url),'utf8');
+ const p=readFileSync(new URL('../.github/workflows/sdk-periodic-regression.yml',import.meta.url),'utf8');
+ assert.ok(i.includes('full?contractCheck(mod,g,characters,{games:200}):smokeContractCheck'));
+ assert.ok(i.includes('games:1,count,seed:7'));
+ assert.ok(!w.slice(0,w.indexOf('  boot:')).includes('--full'));
+ assert.ok(w.slice(w.indexOf('  post_changed:')).includes('tools/sdk-intake.mjs "$BASE" --full'));
+ assert.ok(p.includes('tools/sdk-intake.mjs "$BASE" --full'));
+ assert.ok(p.includes('sdk-new-game-contract-checkpoint'));
+ for(const file of ['sdk-connectivity.yml','las-vegas.yml']){
+  const s=readFileSync(new URL('../.github/workflows/'+file,import.meta.url),'utf8');
+  assert.ok(s.includes("needs.scope.outputs.run == 'true'"));
+  assert.ok(s.includes('Select semantic change scope'));
+ }
 });

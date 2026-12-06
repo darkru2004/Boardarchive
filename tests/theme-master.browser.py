@@ -32,11 +32,11 @@ try:
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             try:
                 page.goto(url)
-                page.wait_for_selector('.gcard[data-id="'+gid+'"]')
+                page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
                 theme=page.evaluate("""async id=>{const m=await import('/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 page.evaluate("""theme=>{const c=document.createElement('canvas');c.width=800;c.height=960;const x=c.getContext('2d');x.fillStyle='#ffff00';x.fillRect(0,0,800,960);__ba.portraits.set('number:'+theme+':atlas',c.toDataURL());}""",theme)
-                page.click('.gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart')
+                page.click('#allGrid .gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart')
                 if gid=='nothanks' and page.locator("button[data-n='3']").count():page.locator("button[data-n='3']").click()
                 page.click('#btnStart')
                 if gid=='azul':page.locator('.az-setup [data-mode=classic]').click()
@@ -67,7 +67,7 @@ try:
             finally:context.close()
         context=browser.new_context(viewport={'width':390,'height':844})
         page=context.new_page();page.goto(url)
-        page.wait_for_selector('.gcard[data-id=nothanks]')
+        page.wait_for_selector('#allGrid .gcard[data-id=nothanks]')
         before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys[:-1])
         page.click('#nav a[data-tab=settings]');page.click('[data-st=deco]')
         expect(page.locator('#themeV4Save')).to_be_enabled()
@@ -79,19 +79,19 @@ try:
         assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys[:-1])
         saved=page.evaluate('__ba.storage.get("settings","themeMasterV4Prefs")')
         assert saved['schemaVersion']==4 and saved['games']['nothanks']=='classic',saved
-        page.goto(url);page.wait_for_selector('.gcard[data-id=nothanks]')
-        page.click('.gcard[data-id=nothanks]');page.wait_for_selector('#btnStart');page.click('#btnStart')
+        page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id=nothanks]')
+        page.click('#allGrid .gcard[data-id=nothanks]');page.wait_for_selector('#btnStart');page.click('#btnStart')
         expect(page.locator('[data-ba-theme-master="4"][data-ba-theme-id=classic]').first).to_be_attached()
         page.evaluate('window.__ba.activeGameCleanup?.()')
         print('PASS V4 explicit settings save / reload on default URL and legacy settings unchanged',flush=True)
-        page.goto(url);page.wait_for_selector('.gcard[data-id=nothanks]')
+        page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id=nothanks]')
         page.click('#nav a[data-tab=settings]');page.click('[data-st=deco]')
         expect(page.locator('#themeV4Save')).to_be_enabled()
         page.locator('#themeV4Scope').select_option('nothanks')
         page.locator('#themeV4Choice').select_option('off')
         page.click('#themeV4Save');expect(page.locator('#themeV4Status')).to_contain_text('저장 완료')
-        page.goto(url);page.wait_for_selector('.gcard[data-id=nothanks]')
-        page.click('.gcard[data-id=nothanks]');page.wait_for_selector('#btnStart');page.click('#btnStart')
+        page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id=nothanks]')
+        page.click('#allGrid .gcard[data-id=nothanks]');page.wait_for_selector('#btnStart');page.click('#btnStart')
         page.wait_for_selector('.g-nt2')
         assert page.locator('[data-ba-theme-master="4"],[data-ba-theme-v2],[data-v3-scope]').count()==0
         assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys[:-1])
@@ -103,8 +103,8 @@ try:
             context=browser.new_context(viewport={'width':390,'height':844})
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             try:
-                page.goto(url+'&themeV4='+theme);page.wait_for_selector('.gcard[data-id=nothanks]')
-                page.click('.gcard[data-id=nothanks]');page.wait_for_selector('#btnStart');page.click('#btnStart')
+                page.goto(url+'&themeV4='+theme);page.wait_for_selector('#allGrid .gcard[data-id=nothanks]')
+                page.click('#allGrid .gcard[data-id=nothanks]');page.wait_for_selector('#btnStart');page.click('#btnStart')
                 root=page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first
                 expect(root).to_be_attached()
                 score=page.locator('.nt2-ind [data-number-role=score-total]').first
@@ -132,10 +132,10 @@ try:
             context=browser.new_context(viewport={'width':390,'height':844})
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             try:
-                page.goto(url);page.wait_for_selector('.gcard[data-id="'+gid+'"]')
+                page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 theme=page.evaluate("""async id=>{const m=await import('/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
-                page.click('.gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart');page.click('#btnStart')
+                page.click('#allGrid .gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart');page.click('#btnStart')
                 scope=page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first
                 expect(scope).to_be_attached(timeout=15000)
                 roles=page.locator('[data-te-theme="'+theme+'"][data-te-role]')
@@ -168,10 +168,10 @@ try:
             context=browser.new_context(viewport={'width':390,'height':844})
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             try:
-                page.goto(url);page.wait_for_selector('.gcard[data-id="'+gid+'"]')
+                page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 theme=page.evaluate("""async id=>{const m=await import('/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
-                page.click('.gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart');page.click('#btnStart')
+                page.click('#allGrid .gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart');page.click('#btnStart')
                 scope=page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first
                 expect(scope).to_be_attached(timeout=15000)
                 if start:
@@ -196,9 +196,9 @@ try:
             context=browser.new_context(viewport={'width':390,'height':844})
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             try:
-                page.goto(url+'&'+query);page.wait_for_selector('.gcard[data-id=flip7]')
+                page.goto(url+'&'+query);page.wait_for_selector('#allGrid .gcard[data-id=flip7]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
-                page.click('.gcard[data-id=flip7]');page.wait_for_selector('#btnStart');page.click('#btnStart')
+                page.click('#allGrid .gcard[data-id=flip7]');page.wait_for_selector('#btnStart');page.click('#btnStart')
                 page.locator('.g-flip7 [data-mode=base]').click()
                 page.wait_for_selector('.f7-seat [data-v3-number-role=score-total]')
                 scores=page.locator('.f7-seat [data-v3-number-role=score-total]')

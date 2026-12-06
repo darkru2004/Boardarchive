@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {newDraftGame,draftApply,draftLegalMoves} from "../games/tiny-towns-turns.mjs";import {CARD_ART_SLOTS,TYPE_ART_SLOTS} from "../games/tiny-towns-art.mjs";
+test("all active towns place before construction",()=>{let s=newDraftGame({playerCount:2,mode:"standard",rng:()=>.42});for(let i=0;i<2;i++)s=draftApply(s,draftLegalMoves(s)[0],()=>.42);assert.equal(s.phase,"place");assert.equal(s.seat,1);s=draftApply(s,draftLegalMoves(s)[0],()=>.42);assert.equal(s.phase,"build");assert.equal(s.seat,0);});
+test("fixed artwork slot map",()=>{assert.equal(Object.keys(CARD_ART_SLOTS).length,70);assert.equal(new Set(Object.values(CARD_ART_SLOTS)).size,70);assert.equal(Object.keys(TYPE_ART_SLOTS).length,8);});
