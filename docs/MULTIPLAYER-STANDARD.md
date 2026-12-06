@@ -12,3 +12,21 @@
 - 신규 이식 완료 조건: 싱글 회귀, 2/3/4 인간(가능한 인원)+AI, 좌석별 정보 보호, 잘못된/지연된/동시 수, 연결 종료/대타/복귀, 확장 모드, 모바일/PC UI, 최신 main 병합 및 precache 갱신. 엔진 모의검증과 실제 로컬/외부망 브라우저 실전 검증은 별도 기록. 실제 미검증 기능은 베타로 기록. 기존 tests/four-player-games.test.mjs, tests/takeover.test.mjs, tests/reconnect.test.mjs, tests/online-integrated.test.mjs를 참고한다.
 - UI: 조건부 요소는 h() 또는 배열에서 null/undefined/false 제거 후 native replaceChildren/append 호출. 데이터 누락은 공백/대체 문구로 표시, literal null/undefined 금지. 공용 모달/버튼/테마 역할 사용, 좁은 화면 가로 넘침 및 중복 모달 검증.
 - 기준 현재 등록 15종: 노땡스!(4인간), 킹도미노(4인간), 스플렌더(4인간), 폭발 고양이(4인간), 우노(4인간), 더 게임(4인간), 스시고!(4인간), 플립 7(4인간), 스카이조(4인간), 라마(4인간), 젝스님트(4인간), 포인트 샐러드(4인간), 퀵스(4인간), 패치워크(2인간), 아줄(4인간). 새 게임은 목록을 최신 main에서 재조회한다. 180판 엔진 검수 및 45회 대타·복귀는 docs/ONLINE-REGRESSION.md 참조; 외부망 실기기 검증과 방장/새로고침 복구는 남아 있다.
+
+
+## SDK stage 6 — connection regression
+2026-12-05. Latest registry observed 16 active network titles, 15 up to four humans and Patchwork two. Ticket to Ride is now included. No game rule, AI, UI, protocol, server, or asset changes.
+- Native registered engine matrix, variants, takeover, private views, invalid moves, TTR dedicated map/person-count checks; actual results come from CI, not this plan.
+- Common mock protocol, simultaneous picks, reconnect, wrong credential rejection, disconnect isolation.
+- One real production Worker WSS room with four clients in Chromium, using candidate core modules under the permitted Pages origin. Room is temporary and closed on completion/failure. Tests shared transport and game-session projection with synthetic hands, not actual UNO game UI or separate physical devices. No room code or credential is logged.
+- Still separate: complete per-game UI multiplayer sessions, physical cross-network devices, sustained real-world network quality, actual bot scheduler in every mounted game. Host page reload or connection migration remains unsupported. No support expansion based on this audit.
+
+### 2026-12-06 연결 조사 기록 (현재 지원 수는 registry 확인)
+- Source inventory: main `d36bfb10`; games/index.json: 43 active entries, 22 network registrations (19 up to four humans, Patchwork and both Duel titles up to two). Registration is not live certification. Six additions since the 16-title audit: Yahtzee, Draftosaurus, Seven Wonders Duel, Duel Middle-earth, Cascadia and Can't Stop.
+- The registered and takeover engine matrices discover network entries dynamically. Run their current native CI plus actual per-game browser sessions; do not reuse the historic 180-game result as certification for new titles.
+- Recovered the private LAN signaling regression from retired PR #19 into tests/reconnect.test.mjs: distinct retry namespaces/keys, wrong credential isolation, stale request rejection and cancellation. No production traffic or protocol changes. Execution results must come from CI.
+- PR #110 rematch is unmerged and conflicts with current main. Historic native and browser jobs passed, but offline manifest intake failed (run 47523408073). Reconcile against current host lifecycle, family profiles, host dice settings and scoped resources; rebuild the exact manifest, then run high-risk predeployment checks. Do not merge stale branch wholesale.
+- Separate outstanding certification: physical cross-network devices, mobile suspension/reconnect, actual mounted bot schedulers, rematch and full-game per-title UI. Host reload recovery remains unsupported.
+
+- First run 47627819053: protocol passed including recovered signaling; 22-title takeover matrix passed 66/66; the four-player matrix stopped at Cascadia because its fixture supplied unsupported scoring mode `base`. Correct the fixture to official scoring set A, keep every game and existing seed/configuration. Rerun before certification.
+

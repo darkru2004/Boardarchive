@@ -138,7 +138,7 @@ const dragBoards=()=>[...root.querySelectorAll('#work svg[data-board]')].filter(
 const dragMaster=BoardDrag.mount(root,{
  selector:'#inventory [data-select]',enabled:dragAllowed,revision:()=>dragRevision,anchor:'center',touchLift:28,controlSelector:'#rotate,#flip',
  source:n=>{const i=+n.dataset.select;return g.inventory[i]?{i,label:'퍼즐 조각 '+i,oldSel:selected,oldRot:rot,oldFlip:flip}:null},
- begin:t=>{if(selected!==t.i){selected=t.i;rot=0;flip=false;}shape(t);clearDragPreview();return true},
+ begin:t=>{if(selected!==t.i){selected=t.i;rot=0;flip=false;}shape(t);$('rotate').disabled=$('flip').disabled=false;clearDragPreview();return true},
  ghost:t=>{const n=document.createElement('div');n.innerHTML=block(t.i,t.c);n.style.cssText='width:100%;height:100%';n.firstElementChild.style.cssText='width:100%;height:100%;display:block';return n},
  ghostSize:(t,a)=>{const m=(a?.svg||dragBoards()[0])?.getScreenCTM();const k=m?24*Math.hypot(m.a,m.b):18;return {width:k*t.w,height:k*t.h}},
  target:(p,t)=>{const svg=dragBoards().find(b=>BoardDrag.inside(p,b.getBoundingClientRect()));if(!svg)return null;let q=svg.createSVGPoint();q.x=p.x;q.y=p.y;q=q.matrixTransform(svg.getScreenCTM().inverse());const ax=(q.x-4)/24-t.w/2,ay=(q.y-4)/24-t.h/2;let best=null,dist=Infinity;for(const m of t.moves){if(m.id!==svg.dataset.board)continue;const d=(m.x-ax)**2+(m.y-ay)**2;if(d<dist){best=m;dist=d}}return {svg,x:best&&dist<=1?best.x:Math.round(ax),y:best&&dist<=1?best.y:Math.round(ay),move:best&&dist<=1?best:null}},

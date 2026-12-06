@@ -18,7 +18,7 @@ export function computeCardLayout(items,viewport,raw={}){
    const widest=Math.max(...boxes.map(b=>b.bw));const cols=Math.min(n,o.columns??Math.max(1,Math.floor((available+o.gap)/(widest+o.gap))));
    const colWidths=Array(cols).fill(0),rowHeights=Array(Math.ceil(n/cols)).fill(0);
    boxes.forEach((b,i)=>{let c=i%cols,r=Math.floor(i/cols);colWidths[c]=Math.max(colWidths[c],b.bw);rowHeights[r]=Math.max(rowHeights[r],b.bh);});
-   const starts=a=>a.map((_,i)=>a.slice(0,i).reduce((s,x)=>s+x+o.gap,0)),xs=starts(colWidths),ys=starts(rowHeights);
+   const starts=a=>{let offset=0;return a.map(v=>{const start=offset;offset+=v+o.gap;return start;});},xs=starts(colWidths),ys=starts(rowHeights);
    boxes.forEach((b,i)=>{let c=i%cols,r=Math.floor(i/cols);b.x=xs[c]+(colWidths[c]-b.bw)/2;b.y=ys[r]+(rowHeights[r]-b.bh)/2;});
   }else if(mode==='column'){
    const w=Math.max(...boxes.map(b=>b.bw));let y=0;boxes.forEach((b,i)=>{b.x=(w-b.bw)/2;b.y=y;y+=i===n-1?b.bh:Math.min(b.bh+o.gap,Math.max(o.minHitPx,b.bh*o.overlap));});
@@ -35,8 +35,18 @@ export function computeCardLayout(items,viewport,raw={}){
  }
  const fits=r=>r.width<=viewport.width+.01&&(viewport.height==null||r.height<=viewport.height+.01);
  let size=o.preferredCardPx,res=calculate(size);
- // Auto grid columns can change discretely: search all whole-pixel sizes, not a monotonic assumption.
- if(!fits(res)){let candidate=Math.floor(size);for(;candidate>o.minCardPx;candidate--){const r=calculate(candidate);if(fits(r)){size=candidate;res=r;break;}}if(candidate<=o.minCardPx){size=o.minCardPx;res=calculate(size);}}
+ // All layouts except auto-column grid have monotone extents. Keep the exact
+ // largest fitting integer contract, without hundreds of full-card allocations.
+ // Auto grid may change column count discretely; retain exhaustive search there.
+ if(!fits(res)){
+  let lo=Math.floor(o.minCardPx)+1,hi=Math.floor(size),best=o.minCardPx;
+  if(mode==='grid'&&o.columns===null){
+   for(let candidate=hi;candidate>=lo;candidate--){const r=calculate(candidate);if(fits(r)){best=candidate;res=r;break;}}
+  }else{
+   while(lo<=hi){const mid=Math.floor((lo+hi)/2),r=calculate(mid);if(fits(r)){best=mid;res=r;lo=mid+1;}else hi=mid-1;}
+  }
+  size=best;if(best===o.minCardPx)res=calculate(best);
+ }
  const width=Math.max(viewport.width,res.width),dx=p+Math.max(0,(width-res.width)/2);
  return {mode,cardPx:size,width,height:res.height,overflowX:res.width>viewport.width+.01,overflowY:viewport.height!=null&&res.height>viewport.height+.01,items:res.boxes.map(b=>({...b,x:b.x+dx,y:b.y+p+o.lift}))};
 }

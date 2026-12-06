@@ -4,7 +4,7 @@ import {readFileSync,existsSync} from 'node:fs';
 const root=new URL('../',import.meta.url);
 const read=path=>readFileSync(new URL(path,root),'utf8');
 test('canonical intake is discoverable from existing development entry points',()=>{
- for(const path of ['docs/AI-GAME-RULES.md','docs/OPERATION-RESET-SDK-1.0.md']) {
+ for(const path of ['docs/AI-GAME-RULES.md','docs/INDEX.md']) {
   const intro=read(path).slice(0,3000);
   for(const target of ['SDK-1.0-DEVELOPMENT.md','SDK-NEW-GAME-CHECKLIST.md'])assert.ok(intro.includes(']('+target+')'),path+' missing '+target);
  }

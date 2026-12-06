@@ -23,8 +23,8 @@ test('duplicate ID, unsafe entry, absent compat and theme fail',()=>{
 });
 
 test('presentation changes remain fast; storage, protocol, host and worker changes use high-risk checks',()=>{
- assert.deepEqual(highRiskPaths(['src/style.css','games/flip7.js','docs/AI-GAME-RULES.md','src/number-kit.js']),[]);
- const risky=['core/storage.js','core/backup.js','core/compat.js','core/netplay.js','src/host.js','src/netguest.js','workers/multiplayer.js','sw.js','games/foo/protocol.js'];
+ assert.deepEqual(highRiskPaths(['src/style.css','games/flip7.js','docs/AI-GAME-RULES.md','docs/MULTIPLAYER-STANDARD.md','docs/ONLINE-INTEGRATED.md','docs/ONLINE-REGRESSION.md','src/number-kit.js']),[]);
+ const risky=['core/storage.js','core/backup.js','core/compat.js','core/netplay.js','src/host.js','src/netguest.js','workers/multiplayer.js','sw.js','games/foo/protocol.js','docs/protocol.json'];
  assert.deepEqual(highRiskPaths(risky),risky);
  assert.deepEqual(changedCompatibility([{id:'a',compatVersion:1,net:true}],[{id:'a',compatVersion:2,net:true}]),['a']);
  assert.deepEqual(changedCompatibility([{id:'a',compatVersion:1,net:true}],[{id:'a',compatVersion:1,net:true,name:'renamed'}]),[]);

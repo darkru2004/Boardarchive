@@ -25,7 +25,7 @@ export function registryErrors(games){
 
 export function highRiskPaths(paths){
  const risky=/^(?:core\/(?:storage|backup|schema|compat|multiplayer|netplay|online-link|online-lobby|dice-sync|draftosaurus-online|runner|records|family-profile|family-ledger|theme-migration)\.js|src\/(?:app|host|netguest|netroom|netui|online-ui|family-profile-ui|assets|ek-bridge|pkg-link)\.js|(?:workers?|server|cloudflare|functions)\/|(?:wrangler[^/]*|sw\.js)$)/;
- return paths.filter(p=>risky.test(p)||/(?:^|\/)(?:migration|migrations|protocol|schema|save|storage|backup|restore|netplay|multiplayer|online)(?:[./_-]|$)/i.test(p));
+ return paths.filter(p=>!/^docs\/.*\.md$/i.test(p)&&(risky.test(p)||/(?:^|\/)(?:migration|migrations|protocol|schema|save|storage|backup|restore|netplay|multiplayer|online)(?:[./_-]|$)/i.test(p)));
 }
 export function changedCompatibility(previous,current){
  const old=new Map(previous.map(g=>[g.id,g]));

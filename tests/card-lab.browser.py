@@ -71,6 +71,34 @@ try:
   page.uncheck('#motion')
   assert ghost_after('draw')['active']==0
   assert not errors,errors
+  # Identical projections reuse geometry and DOM through 100 revisions.
+  page.evaluate("window.cardLab.reset()")
+  reuse=page.evaluate("""()=>{
+    const kit=window.cardLab.kit,first=document.querySelector('#hand .ba-card');
+    const before=kit.stats().layout;
+    document.getElementById('stress').click();
+    const after=kit.stats().layout;
+    return {same:first===document.querySelector('#hand .ba-card'),before,after};
+  }""")
+  assert reuse['same'] and reuse['before']==reuse['after'],reuse
+  # Synthetic pointer events check the suppression contract; not hardware touch certification.
+  touch=page.evaluate("""()=>{
+    const b=document.querySelector('#hand button.ba-card-hand-item'),kit=window.cardLab.kit;
+    const fire=(type,x)=>b.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:17,pointerType:'touch',isPrimary:true,clientX:x,clientY:20}));
+    fire('pointerdown',10);fire('pointermove',45);fire('pointerup',45);
+    b.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+    const moved=b.getAttribute('aria-pressed');
+    fire('pointerdown',10);fire('pointercancel',10);
+    b.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+    const cancelled=b.getAttribute('aria-pressed');
+    fire('pointerdown',10);fire('pointerup',10);
+    b.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+    const tapped=b.getAttribute('aria-pressed');
+    b.click();
+    return [moved,cancelled,tapped,b.getAttribute('aria-pressed')];
+  }""")
+  assert touch==['false','false','true','false'],touch
+  print('CARD V2 identical 100-revision geometry reuse and synthetic touch guard passed')
   # Public count changes physical thickness without new card identities.
   counts=page.evaluate("""()=>{
     const kit=window.cardLab.kit;let revision=kit.getView().revision;
