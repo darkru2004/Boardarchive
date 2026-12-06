@@ -113,4 +113,22 @@ for(const event of ['reject','lost','abort','send-failure']){
  h.emit('view',{},7);eq(drag.needsSync,false);off();eq(h.count(),0);
 }
 
+// Camera arbitration: a secondary finger alone cannot create a board tap;
+// disabling an active gesture releases captures without moving or selecting.
+{
+ const listeners=new Map(),captured=new Set();let enabled=true,taps=0,changes=0;
+ const el={addEventListener(k,fn){listeners.set(k,fn);},getBoundingClientRect(){return{left:0,top:0,width:300,height:300};},setPointerCapture(id){captured.add(id);},releasePointerCapture(id){captured.delete(id);}};
+ const cam=S.createCamera({width:1000,height:1000,viewportWidth:300,viewportHeight:300});
+ const g=S.bindGestures(el,cam,{enabled:()=>enabled,onTap:()=>taps++,onChange:()=>changes++});
+ const emit=(kind,e={})=>listeners.get(kind)?.({button:0,pointerId:1,isPrimary:true,clientX:150,clientY:150,preventDefault(){},...e});
+ emit('pointerdown',{pointerId:2,isPrimary:false});emit('pointerup',{pointerId:2,isPrimary:false});eq(taps,0);eq(captured.size,0);
+ emit('pointerdown');emit('pointerdown',{pointerId:2,isPrimary:false,clientX:190});eq(captured.size,2);
+ emit('pointermove',{pointerId:2,isPrimary:false,clientX:240});ok(cam.snapshot().zoom>1);eq(changes,1);
+ emit('pointerup',{pointerId:2,isPrimary:false});emit('pointerup');eq(taps,0);
+ captured.clear();emit('pointerdown');const old=cam.snapshot();enabled=false;emit('pointermove',{clientX:200});emit('pointerup');eq(captured.size,0);eq(cam.snapshot(),old);eq(taps,0);
+ enabled=true;emit('pointerdown');emit('pointerup');eq(taps,1);
+ emit('pointerdown');g.cancel();eq(captured.size,0);emit('pointerup');eq(taps,1);g.destroy();
+}
+eq(hitCandidates([{id:'left',points:[{x:0,y:0},{x:100,y:0}]},{id:'right',points:[{x:0,y:4},{x:100,y:4}]},{id:'hidden',x:50,y:2,hidden:true}],{x:50,y:2},2,22).map(x=>x.id),['left','right']);
+
 console.log('Board Interaction SDK assertions:',n);

@@ -117,8 +117,37 @@ try:
             assert page.locator('.tg-hand [data-card]').count()==before-1
             page.evaluate("window.mounted.destroy();window.fixture.close()")
             assert page.locator('.ba-drag-ghost').count()==0
+            # Overlapping routes require an explicit choice; stale candidates cannot select.
+            page.evaluate("""async()=>{const {mountBoardMap}=await import('/src/board-space-map.js');
+              const app=document.querySelector('#app');app.replaceChildren();app.style.cssText='height:340px;width:100%';
+              const route=(id,y)=>({id,kind:'route',label:id,points:[{x:10,y},{x:90,y}],color:'#aa8833',eligible:true});
+              const items=[route('route-a',49),route('route-b',51),{...route('blocked',50),disabled:true}];
+              window.picked=[];window.allow=true;window.manual=true;
+              window.map=mountBoardMap(app,{width:100,height:100,items,autoFocus:false,gestureEnabled:()=>window.manual,onSelect:id=>window.picked.push(id)});
+              window.mapItems=items;
+            }""")
+            page.locator('.bm-main').wait_for()
+            page.wait_for_function("window.map.getCamera().viewportWidth>1")
+            assert page.evaluate("window.map.chooseCandidates(['route-a','route-b','blocked'],()=>window.allow)")
+            assert page.locator('.bm-choices button.bm-choice').count()==3
+            assert page.evaluate("window.picked.length")==0
+            page.locator('.bm-choices button',has_text='route-b').click()
+            assert page.evaluate("window.picked")==['route-b']
+            assert page.evaluate("window.map.chooseCandidates(['route-a','route-b'],()=>window.allow)")
+            page.evaluate("window.allow=false")
+            page.locator('.bm-choices button',has_text='route-a').click()
+            assert page.evaluate("window.picked")==['route-b']
+            page.evaluate("window.manual=false")
+            before_zoom=page.evaluate("window.map.getCamera().zoom")
+            page.locator('.bm-main').focus()
+            page.keyboard.press('+')
+            assert page.evaluate("window.map.getCamera().zoom")==before_zoom
+            page.evaluate("window.manual=true")
+            page.keyboard.press('+')
+            assert page.evaluate("window.map.getCamera().zoom")>before_zoom
+            page.evaluate("window.map.destroy()")
             assert not errors,errors
-            print('PASS production and guest authority pilots',width,height,flush=True)
+            print('PASS production, guest authority and camera/route pilots',width,height,flush=True)
             page.close()
         browser.close()
 finally:
