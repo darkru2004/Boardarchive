@@ -23,16 +23,20 @@ function opportunities(board){
 function value(board,round,w){const s=score(board),o=opportunities(board),remaining=(7-round)/6;
  return s.network*w.network+(s.highway+s.railway)*w.long+s.center*w.center-s.errors*w.error+remaining*(o.free*w.frontier+o.exitDistance*.18-o.clashes*.6);
 }
-export function chooseMove(s,{style='balanced',rng=Math.random}={}){
+export function chooseMove(s,{style='balanced',rng=Math.random,traits={}}={}){
  if(s.finished)return null;
- const w=STYLES[style]||STYLES.balanced;
+ const baseStyle=STYLES[style]||STYLES.balanced;
+ const norm=(v,d=5)=>Number.isFinite(v)?Math.max(0,Math.min(10,v)):d;
+ const risk=(norm(traits.risk)-5)/5,patience=(norm(traits.patience)-5)/5,skill=(norm(traits.skill)-5)/5;
+ const w={...baseStyle,network:baseStyle.network*(1+.10*patience),long:baseStyle.long*(1+.12*risk),frontier:baseStyle.frontier*(1+.20*patience),error:baseStyle.error*(1-.22*risk),noise:baseStyle.noise*(1-.45*skill)};
+ if(traits.random===true){const legal=[];for(let die=0;die<4;die++)if(!s.used[die])for(const c of candidates(s.board,s.dice[die]))legal.push({die,...c});if(legal.length)return legal[Math.floor(rng()*legal.length)];return null;}
  let best=null,top=-Infinity;
  const base=value(s.board,s.round,w);
  function consider(move,cost=0){const ns=place(s,move);if(!ns)return;const v=value(ns.board,s.round,w)-base-cost+rng()*w.noise;if(v>top){top=v;best=move;}}
  for(let die=0;die<4;die++)if(!s.used[die])for(const c of candidates(s.board,s.dice[die]))consider({die,...c});
  // A special is optional. Save it unless it gives substantial benefit or unblocks mandatory dice.
  const remaining=3-s.specials.length,roundsLeft=8-s.round;
- const threshold=Math.max(0,2.5*(roundsLeft-remaining)/7);
+ const threshold=Math.max(0,2.5*(roundsLeft-remaining)/7*(1+.30*patience-.25*risk));
  for(const special of SPECIAL)if(availableSpecial(s,special))for(const c of candidates(s.board,special)){
  const ns=place(s,{special,...c});const gain=value(ns.board,s.round,w)-base;
  if(gain>threshold)consider({special,...c},threshold+1.2);
