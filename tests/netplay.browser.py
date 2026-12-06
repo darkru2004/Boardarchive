@@ -41,6 +41,7 @@ def open_pair(br):
         p.on("pageerror", lambda e, t=tag: errors.append(f"[{t}] pageerror: " + str(e)))
         p.on("console", lambda m, t=tag: errors.append(f"[{t}] console.error: " + m.text) if m.type == "error" and "ntfy" not in m.text and "ERR_" not in m.text else None)
         p.goto(BASE + "?fast=1"); p.wait_for_selector("#nav a")
+        p.evaluate("""async()=>{const a=__ba,c=document.createElement(\'canvas\');c.width=c.height=16;c.getContext(\'2d\').fillRect(0,0,16,16);const dataUrl=c.toDataURL();for(const key of [\'art:uno:fixture:01\',\'art:splendor:fixture:01\'])await a.storage.put(\'portraits\',key,{dataUrl});await a.loadPortraits()}""")
         pages.append(p)
     return pages
 def make_room(host, n=3):
@@ -74,7 +75,11 @@ with sync_playwright() as pw:
         room = make_room(host); assert re.fullmatch(r"\d{6}", room), room
         host.screenshot(path=f"{SHOTS}/host-room.png")
         join(guest, room)
-        host.wait_for_selector(f"{G} .un-hand button", timeout=30000); guest.wait_for_selector(f"{G} .un-hand button", timeout=30000)
+        host.wait_for_selector(f"{G} .un-hand [data-id]:visible", timeout=30000); guest.wait_for_selector(f"{G} .un-hand [data-id]:visible", timeout=30000)
+        for page in [host,guest]:
+            assert page.evaluate("__ba.artResidency().resident") == 1
+            assert page.evaluate("typeof __ba.portraits.get('art:uno:fixture:01')==='string'")
+            assert page.evaluate("typeof __ba.portraits.get('art:splendor:fixture:01')!=='string'")
         guest.screenshot(path=f"{SHOTS}/guest-start.png"); host.screenshot(path=f"{SHOTS}/host-start.png")
         assert host.locator(f"{G} .un-opp").count() == 2 and guest.locator(f"{G} .un-opp").count() == 2, "3인: 상대 2"
         names = guest.inner_text(f"{G} .un-opps")
@@ -113,11 +118,12 @@ with sync_playwright() as pw:
         guest.click("#btnGuestHome"); guest.wait_for_selector("#btnJoin")
         g2 = guest.evaluate("""() => new Promise(res => { const r = indexedDB.open('boardarchive'); r.onsuccess = () => { try { const q = r.result.transaction('records').objectStore('records').getAll(); q.onsuccess = () => res(q.result.length); } catch (e) { res(0); } }; r.onerror = () => res(0); })""")
         assert g2 == 0, "손님은 기록을 남기지 않음"
+        assert guest.evaluate("__ba.artResidency().resident")==0
         host.locator(".modal button", has_text="홈으로").click(); host.wait_for_selector("#btnJoin")
     check("방장에만 기록(손님 자리 표시) · 손님은 결과 보고 홈으로", t_records)
     def t_leave():
         room = make_room(host, 2); join(guest, room)
-        host.wait_for_selector(f"{G} .un-hand button", timeout=30000); guest.wait_for_selector(f"{G} .un-hand button", timeout=30000)
+        host.wait_for_selector(f"{G} .un-hand [data-id]:visible", timeout=30000); guest.wait_for_selector(f"{G} .un-hand [data-id]:visible", timeout=30000)
         guest.evaluate("document.querySelector('.gmenu .gp button:last-child') ? (document.querySelector('.gmenu .gp button:last-child').click(), document.querySelector('.gmenu .gp button:last-child').click()) : null")
         for _ in range(100):
             if guest.locator("#btnJoin").count(): break

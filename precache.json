@@ -1,6 +1,6 @@
 {
- "build": "0d4d83e76b",
- "at": "2026-12-06 07:19",
+ "build": "c34f6e1273",
+ "at": "2026-12-06 07:22",
  "files": [
   "./",
   "README.md",
@@ -15,6 +15,7 @@
   "core/achievements-v2.js",
   "core/aptitude.js",
   "core/archive-catalog.js",
+  "core/art-residency.js",
   "core/assets.js",
   "core/backup.js",
   "core/bgm.js",
