@@ -337,7 +337,7 @@ body:not(.playing) #nav a.on:before{display:none}
 
 /* Favorite shelf is a shortcut; full catalog cards get independent pin controls. */
 .archive-shell .archive-game-slot{position:relative;min-width:0;display:flex}
-.archive-shell .archive-game-slot>.gcard{width:100%;height:100%}
+.archive-shell .archive-game-slot>.gcard{width:100%;min-width:0;align-self:stretch}
 .archive-shell .archive-pin{position:absolute;z-index:2;right:6px;top:6px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:1px solid #c9b785aa;border-radius:10px;background:#101c2ae8;color:#e3dac8;font:25px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 6px #0004}
 .archive-shell .archive-pin.on{color:#ffdb85;border-color:#e3c281}
 .archive-shell .archive-pin:focus-visible{outline:2px solid #f1c97c;outline-offset:2px}
@@ -404,7 +404,7 @@ body:not(.playing) #nav a.on:before{display:none}
     gap:clamp(10px,.8vw,18px);
   }
   .archive-shell .archive-gallery #favGrid .gcard{max-width:100%}
-  .archive-shell .archive-gallery #favGrid .gcard .pic{aspect-ratio:5/3}
+  .archive-shell .archive-gallery #favGrid .gcard .pic{aspect-ratio:5/4}
   .archive-shell .archive-gallery #favGrid .gcard .meta{padding:3px 10px 5px}
   .archive-shell .archive-gallery #favGrid .gcard .st{padding-bottom:7px}
   .archive-shell .archive-gallery .gcard .ttl{font-size:clamp(14px,.9vw,19px)}
@@ -463,10 +463,11 @@ html.aa-icon-play #nav a[data-tab=home] .nav-symbol,
 html.aa-icon-album #nav a[data-tab=dex] .nav-symbol,
 html.aa-icon-record #nav a[data-tab=records] .nav-symbol,
 html.aa-icon-settings #nav a[data-tab=settings] .nav-symbol{width:29px;height:29px;background-size:contain;background-repeat:no-repeat;background-position:center;color:transparent;font-size:0}
-html.aa-frame-game .archive-shell #allGrid .gcard .pic:after,
-html.aa-frame-favorite .archive-shell #favGrid .gcard .pic:after{content:"";position:absolute;inset:0;background:var(--aa-frame-game,none) center/100% 100% no-repeat;pointer-events:none}
-html.aa-frame-favorite .archive-shell #favGrid .gcard .pic:after{background-image:var(--aa-frame-favorite)}
-.archive-shell .archive-list .gcard .pic:after{display:none}
+/* Imported 1000 × 800 frames share the exact gallery cover box. List thumbnails never carry gallery artwork. */
+.archive-shell .archive-gallery .gcard .pic{aspect-ratio:5/4;flex:0 0 auto;isolation:isolate}
+html.aa-frame-game .archive-shell .archive-gallery #allGrid .gcard .pic::after,
+html.aa-frame-favorite .archive-shell .archive-gallery #favGrid .gcard .pic::after{content:"";position:absolute;inset:0;background:var(--aa-frame-game,none) center/100% 100% no-repeat;pointer-events:none;z-index:1}
+html.aa-frame-favorite .archive-shell .archive-gallery #favGrid .gcard .pic::after{background-image:var(--aa-frame-favorite)}
 html.aa-medal-bronze .archive-medal[data-medal=bronze]{background-image:var(--aa-medal-bronze)}
 html.aa-medal-silver .archive-medal[data-medal=silver]{background-image:var(--aa-medal-silver)}
 html.aa-medal-gold .archive-medal[data-medal=gold]{background-image:var(--aa-medal-gold)}
