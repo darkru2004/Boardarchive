@@ -24,7 +24,8 @@ function createTokenRenderer(model){
   if(!root?.ownerDocument||!root.appendChild)throw Error('TOKEN_ROOT');
   const doc=root.ownerDocument, defs=model.definitions(options.definitions||[]), entries=new Map(), inventories=new Map(), trays=new Map();
   const selected=new Set(), numberJobs=new Map();let view=null,dead=false, prefs={motion:true,speed:1,quality:'normal'};
-  const fx=createTokenEffects(root,{fx:options.adapters?.fx,resolveDefinition:type=>defs.get(type),resolveArt:options.artFlight===true?(id=>resolveImage(id)):undefined,flightProfile:options.artFlight===true?options.flightProfile:undefined});
+  const fxOwner=options.fxOwner??'token';if(!['token','game'].includes(fxOwner))throw Error('TOKEN_FX_OWNER');
+  const fx=createTokenEffects(root,{fx:fxOwner==='token'?options.adapters?.fx:null,resolveDefinition:type=>defs.get(type),resolveArt:options.artFlight===true?(id=>resolveImage(id)):undefined,flightProfile:options.artFlight===true?options.flightProfile:undefined});
   const numbers=options.adapters?.numbers;
   const input=options.adapters?.input;
   const motion=()=>prefs.motion&&!doc.hidden&&!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
