@@ -149,12 +149,12 @@ export function mount(container,ctx){
  applyMove(s,m,ctx.rng);if(!host)save();const id='lv:'+s.serial;
  if(m.type==='roll'||m.type==='reroll'){record(name(who)+' 굴림: '+s.rolled.map(d=>d.face).join(', '));busy=false;render(true);if(host&&!busy)net.publish(s);schedule();return;}
  if(m.type==='place'){const picks=s.last.dice;record(name(who)+' · '+m.face+'번에 '+picks.length+'개');const c=s.casinos[m.face-1],tie=c.counts[who]>0&&c.counts.filter(x=>x===c.counts[who]).length>1;
- if(tie)speak(who,'tie','같은 개수네. 이번 판은 쉽게 못 가져가겠어.');else if(picks.length>=3)speak(who,'attack','이 카지노는 내가 노릴게.');else speak(who,'place','일단 여기 하나 챙겨 두자.');
- const node=el('div','lv-fly-dice');for(const d of picks){node.append(boardDie(d.face,d.neutral?COLORS[5]:COLORS[who],!!d.big));}await play('place',{from,to:target,node,eventId:id});}
+ if(tie){speak(who,'tie','같은 개수네. 이번 판은 쉽게 못 가져가겠어.');play('alert',{el:target,text:'동률 경쟁',power:1,eventId:id+':tie'});}else if(picks.length>=3)speak(who,'attack','이 카지노는 내가 노릴게.');else speak(who,'place','일단 여기 하나 챙겨 두자.');
+ const node=el('div','lv-fly-dice');for(const d of picks){node.append(boardDie(d.face,d.neutral?COLORS[5]:COLORS[who],!!d.big));}await play('place',{from,to:target,node,eventId:id,power:1});if(picks.length>=3&&target)ctx.numberMotion?.popup?.(target,picks.length,{art:true,size:30,suffix:'개'});}
  if(m.type==='tile'||m.type==='power'){record(name(who)+' · '+(m.action==='hide'?'토큰 숨김':m.action==='box-split'?'보상 더미 분할':m.action==='box-pick'?'보상 더미 선택':moveLabel(m)));}
  if(m.type==='pass'){record(name(who)+' · 칩 사용');try{fx?.sfx?.('ui.tap')}catch{}speak(who,'pass','이번 주사위는 넘길게.');}
  if(s.phase==='review'&&was!=='review'){for(const c of s.settlement){if(dead)return;const slot=root.querySelector('[data-casino="'+c.face+'"]');for(const i of c.eliminated){const g=slot?.querySelector('[data-owner="'+i+'"]');if(g){g.classList.add('lv-eliminated');await play('eliminate',{el:g,eventId:id+':tie:'+c.face+':'+i});}}
- for(const a of c.awards){const src=oldNotes.get(a.bill.id),dst=root.querySelector('[data-wallet="'+a.seat+'"]');if(src&&dst){await play('play',{from:src,to:dst,node:src.cloneNode(true),eventId:id+':bill:'+a.bill.id});src.style.visibility='hidden';}record(c.face+'번 · '+name(a.seat)+' '+money(a.bill.value));if(a.seat<s.players.length)speak(a.seat,'win','좋아, 지폐는 내 쪽으로.');}}
+ for(const a of c.awards){const src=oldNotes.get(a.bill.id),dst=root.querySelector('[data-wallet="'+a.seat+'"]');if(src&&dst){await play('play',{from:src,to:dst,node:src.cloneNode(true),eventId:id+':bill:'+a.bill.id});src.style.visibility='hidden';}if(dst){const popup=ctx.numberMotion?.popup?.(dst,a.bill.value,{art:true,prefix:'$',size:a.seat===human?38:26});play('score',{el:dst,amount:popup?undefined:money(a.bill.value),power:1,eventId:id+':award:'+a.bill.id});}record(c.face+'번 · '+name(a.seat)+' '+money(a.bill.value));if(a.seat<s.players.length)speak(a.seat,'win','좋아, 지폐는 내 쪽으로.');}}
  await play('roundEnd',{text:s.round+'라운드 정산',eventId:id+':round'});}
  if(dead)return;busy=false;render();if(host)net.publish(s);schedule();
  }

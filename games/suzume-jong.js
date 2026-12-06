@@ -313,12 +313,12 @@ export function mount(container,ctx){
   if(motionOK()&&hero.animate&&last.kind!=='draw'){hero.animate([{opacity:.4,transform:'scale(.91)'},{opacity:1,transform:'scale(1.025)',offset:.72},{opacity:1,transform:'scale(1)'}],{duration:yak?520:360,easing:'ease-out'});}
   const shown=showCut(cutKind,last,art);
   if(shown){}else if(last.kind==='draw')scene('roundEnd',{text:'유국',eventId:'sj-'+s.revision+'-settle'});
-  else if(mine||yak){scene('win',{el:hero,text:yak?'역만!':kind+'!',sub:last.wins.map(w=>nm(w.seat)).join(' · '),eventId:'sj-'+s.revision+'-settle'});if(yak)fxCall('shakeScreen',6,280);}
+  else if(mine){scene('win',{el:hero,text:yak?'역만!':kind+'!',sub:last.wins.map(w=>nm(w.seat)).join(' · '),eventId:'sj-'+s.revision+'-settle'});if(yak)fxCall('shakeScreen',6,280);}
   else{scene('roundEnd',{text:kind+'!',sub:last.wins.map(w=>nm(w.seat)).join(' · '),color:last.kind==='ron'?'#ffb18b':'#ffe2a0',eventId:'sj-'+s.revision+'-settle'});fxCall('shockwave',hero,{color:'#efc477',power:1.25});fxCall('burst',hero,{kind:'star',color:'#ffdc85',n:14,spread:75});fxCall('buzz',24);}
   const za={},zones=[];
   for(const w of last.wins){const row=el('section','sj-result-row'),hand=el('div','sj-result-hand'),key='winner-'+w.seat;row.append(el('div','',nm(w.seat)+' · '+w.detail.score+'점'+(w.seat===last.dealer?' + 친 2점':'')+' / 수령 '+w.received+'점'),hand,el('div','',w.detail.meldPoints.map(p=>p===1?'슌쯔 1':'커쯔 2').join(' + ')+' · '+w.detail.bonuses.map(b=>(bonusNames[b.key]??b.key)+' '+b.points).join(' + ')));panel.append(row);za[key]=hand;zones.push({id:key,tiles:w.detail.groups.flat().map((id,i)=>({...front(id),id:key+':'+i}))});}
-  const delta=last.delta.map((v,i)=>nm(i)+' '+(v>=0?'+':'')+v+' → '+s.scores[i]).join(' / ');panel.append(el('p','',delta),guest?el('span','','방장 진행 대기'):btn(s.round+1>=s.roundLimit?'최종 결과':'다음 국',()=>act('next',true),{primary:true}));
-  if(zones.length){resultKit=createTileKit(panel,{definitions,resolveArt,motion:false});resultKit.setView({revision:0,zones},{anchors:za,animate:false});for(const z of zones)decorate(za[z.id],z.tiles);}
+  const delta=el('p','sj-settlement-delta');for(const [i,v] of last.delta.entries()){const line=el('span','',nm(i)+' '+(v>=0?'+':'')+v+' → '+s.scores[i]);if(i)delta.append(' / ');delta.append(line);}panel.append(delta,guest?el('span','','방장 진행 대기'):btn(s.round+1>=s.roundLimit?'최종 결과':'다음 국',()=>act('next',true),{primary:true}));
+  for(const [i,v] of last.delta.entries())if(v)ctx.numberMotion?.popup?.(delta.children[i],v,{art:true,size:i===H?38:26});if(zones.length){resultKit=createTileKit(panel,{definitions,resolveArt,motion:false});resultKit.setView({revision:0,zones},{anchors:za,animate:false});for(const z of zones)decorate(za[z.id],z.tiles);}
  }
  function render(event=null){
   if(dead||!s)return;fit();

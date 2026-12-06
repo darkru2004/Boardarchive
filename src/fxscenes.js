@@ -35,12 +35,15 @@ export const SCENES = {
   // ── 카드·조각 움직임 ──
   // 덱(from)에서 카드들(els)을 차례로 깐다. flip:false면 뒷면 그대로
   async deal(fx, o) {
-    const els = [].concat(o.els || (o.to ? [o.to] : [])).filter(Boolean); if (!o.from || !els.length) return;
+    const all = [].concat(o.els || (o.to ? [o.to] : [])).flatMap(x=>x?.nodeType||!x?.[Symbol.iterator]?[x]:[...x]).filter(Boolean); if (!o.from || !all.length) return;
+    if(fx.on===false){fx.sfx('card.deal');return;}
+    const els=all.length>12?[...all.slice(0,11),all.at(-1)]:all;
     await Promise.all(els.map((c, i) => fx.wait(i * 85).then(() => {
+      if(fx.on===false)return;
       fx.sfx('card.deal', { pitch: 0.9 + Math.min(i, 8) * 0.05 });
       return fx.fly({ from: o.from, to: c, node: o.node || o.from, flip: o.flip !== false, dur: 420, arc: 0.16, spin: -6 + (i % 5) * 3, fromScale: 0.8 });
     })));
-    fx.sfx('ui.tap'); if (o.el) fx.ring(o.el, { color: '#fff2c4', power: 0.8 });
+    if(fx.on===false)return;fx.sfx('ui.tap'); if (o.el) fx.ring(o.el, { color: '#fff2c4', power: 0.8 });
   },
   // 덱(from)에서 한 장(to)을 뽑는다 — 날면서 뒤집혀 앞면으로
   async draw(fx, o) {
@@ -90,9 +93,12 @@ export const SCENES = {
   },
   // 공개 — 차례로 뒤집기(els 또는 el)
   async reveal(fx, o) {
-    const els = [].concat(o.els || o.el || []).filter(Boolean); if (!els.length) return;
-    for (const [i, e] of els.entries()) { fx.sfx('reveal', { pitch: 0.9 + Math.min(i, 6) * 0.1 }); fx.flip(e); if (i < els.length - 1) await fx.wait(220); }
-    await fx.wait(260);
+    const all = [].concat(o.els || o.el || []).flatMap(x=>x?.nodeType||!x?.[Symbol.iterator]?[x]:[...x]).filter(Boolean); if (!all.length) return;
+    if(fx.on===false){fx.sfx('reveal');return;}
+    const els=all.length>12?[...all.slice(0,11),all.at(-1)]:all;
+    const group=els.length>6?3:1;
+    for(let i=0;i<els.length;i+=group){if(fx.on===false)return;fx.sfx('reveal',{pitch:0.9+Math.min(i,6)*0.1});for(const e of els.slice(i,i+group))fx.flip(e);if(i+group<els.length)await fx.wait(220);}
+    await fx.wait(260);if(fx.on===false)return;
     if (lvOf(o) >= 2) { fx.sfx('fx.sparkle'); fx.ring(els[Math.floor(els.length / 2)], { color: o.color || '#ffd76a', power: 1.6 }); }
   },
 

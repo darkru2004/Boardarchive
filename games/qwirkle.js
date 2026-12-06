@@ -369,7 +369,7 @@ function mount(container,ctx){
   }catch{}finally{reveal();}
  }
  function completeLines(ps){const found=new Set(),lines=[];for(const p of ps)for(const [dx,dy] of [[1,0],[0,1]]){let x=p.x,y=p.y;while(s.board[(x-dx)+','+(y-dy)]!==undefined){x-=dx;y-=dy}const k=dx+':'+x+','+y;if(found.has(k))continue;found.add(k);const line=[];while(s.board[x+','+y]!==undefined){line.push({x,y});x+=dx;y+=dy}if(line.length===6)lines.push(line)}return lines;}
- function shine(lines){for(const line of lines)line.forEach((p,i)=>after(i*55,()=>{const n=gridTile(p);if(n)try{fx?.glow?.(n,{color:'#ffe9a5',dur:650,power:1.5})}catch{}}));effect('combo',{el:board,count:6*lines.length});try{fx?.banner?.('쿼클! +'+6*lines.length)}catch{}}
+ function shine(lines){for(const line of lines)line.forEach((p,i)=>after(i*55,()=>{const n=gridTile(p);if(n)try{fx?.glow?.(n,{color:'#ffe9a5',dur:650,power:1.5})}catch{}}));effect('combo',{el:gridTile(lines[0]?.[0])||board,count:Math.min(3,lines.length+1),text:'쿼클! '+lines.length+'줄'});}
 
  function speech(seat,key){
   clearTimeout(speechTimer);spoken?.remove();spoken=null;
@@ -396,7 +396,7 @@ function mount(container,ctx){
   if(m.t==='place'){
    if(ai)ps.forEach((p,i)=>after(i*150,()=>tileFlight(p,source)));
    const delay=ai?460+150*Math.max(0,ps.length-1):80;
-   after(delay,()=>{if(last.score)ctx.numberMotion?.popup?.(gridTile(ps[0])||heads.get(last.seat).score,last.score+(last.finishBonus||0),{kind:'score'});if(lines.length)shine(lines);});
+   after(delay,()=>{const total=last.score+(last.finishBonus||0),el=gridTile(ps[0])||heads.get(last.seat)?.score;if(total){const popup=ctx.numberMotion?.popup?.(el,total,{art:true,size:last.qwirkles?42:30});if(!popup)effect('score',{el,amount:total,power:1});}if(lines.length)shine(lines);});
   }else if(m.t==='exchange')effect('shuffle',{el:hand});
   if(ai&&(last.qwirkles||last.score>=7||m.t==='exchange'))speech(last.seat,last.qwirkles?'good':m.t==='exchange'?'bad':'good');
   if(!host&&!s.over)ctx.autosave?.(JSON.parse(JSON.stringify(s)));return true;
