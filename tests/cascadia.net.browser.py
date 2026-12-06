@@ -15,20 +15,23 @@ async def main():
    await page.wait_for_function("guest.view?.over || document.querySelectorAll('#host .ca-market-tile:not([disabled]),#guest .ca-market-tile:not([disabled])').length>0")
    if await page.evaluate("guest.view.over"):break
    seat=await page.evaluate("guest.view.active")
-   if seat==1:
-    rev=await page.evaluate("guest.rev")
-    await page.evaluate("guest.move(legal())")
-    await page.wait_for_function(f"guest.rev>{rev}")
-   else:
-    tile=page.locator("#host .ca-market-tile:not([disabled])").first
-    await tile.click()
-    await page.locator("#host .ca-empty").first.click()
-    await page.locator("#host").get_by_role("button",name="동물 반환",exact=True).click()
-    rev=await page.evaluate("guest.rev")
-    await page.locator("#host").get_by_role("button",name="배치 확정",exact=True).click()
-    await page.wait_for_function(f"guest.rev>{rev}")
+   root=page.locator("#guest" if seat==1 else "#host")
+   await root.locator(".ca-market-tile:not([disabled])").first.click()
+   cell=root.locator(".ca-empty").first
+   await cell.scroll_into_view_if_needed()
+   rect=await cell.bounding_box()
+   assert rect
+   await page.mouse.click(rect["x"]+rect["width"]/2,rect["y"]+rect["height"]/2)
+   await root.get_by_role("button",name="동물 반환",exact=True).click()
+   rev=await page.evaluate("guest.rev")
+   await root.get_by_role("button",name="배치 확정",exact=True).click()
+   await page.wait_for_function(f"guest.rev>{rev}")
   await page.wait_for_function("guest.result!==null")
-  assert await page.locator("#host .ca-panel").inner_text()==await page.locator("#guest .ca-panel").inner_text() or await page.evaluate("guest.view.over && guest.result.ranking.length===2")
+  assert await page.evaluate("guest.view.over && guest.result.ranking.length===2")
+  await page.locator("#guest").get_by_role("button",name="결과 기록",exact=True).click()
+  await page.locator("#host").get_by_role("button",name="결과 기록",exact=True).click()
+  await page.wait_for_function("done.length===2")
+  assert await page.evaluate("JSON.stringify(done[0])===JSON.stringify(done[1])")
   assert not errors,errors
   await br.close()
 if __name__=="__main__":
