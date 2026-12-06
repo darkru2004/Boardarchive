@@ -1,5 +1,6 @@
 import * as E from './for-northwood-engine.js';
-import {createCardRenderer} from '../src/card-renderer.js';
+import {createCardKit} from '../src/card-kit.js';
+import {mountGrid} from '../src/board-space-grid.js';
 import {BoardDrag} from '../src/board-drag.js';
 import {SCENARIOS,scenarioById} from './for-northwood-scenarios.js';
 const meta={id:'for-northwood',name:'포 노스우드!',version:'0.3.0',players:{min:1,max:1},minutes:20,campaign:null,autosave:{schema:1}};
@@ -28,26 +29,53 @@ function mount(container,ctx){
  const flightPortal=doc.createElement('div');flightPortal.setAttribute('aria-hidden','true');flightPortal.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:9500';(doc.fullscreenElement||doc.body).append(flightPortal);
  const flightFx=ctx.fx?.scope?.(flightPortal)||fx;let flying=false,flightEpoch=0;
  const art=(group,i=0)=>(ctx.artAt?.(group)||ctx.art?.(group)||[])[i];
- let state=null,dead=false,finished=false,revision=0,actions=[],selected=null,slot=null;let cardRenderer=null,cardHandles=[],tokens=null,drag=null,tokenRevision=0;
+ let state=null,dead=false,finished=false,revision=0,actions=[],selected=null,slot=null;let kit=null,map=null,tokens=null,drag=null,tokenRevision=0,cardRevision=0,cardKey=null,mapKey=null;
  const cardSuit=c=>state?E.cardSuit(state,c):E.suit(c);
  const fiefSuit=f=>f.id==null?0:typeof f.id==='number'?E.suit(f.id):E.character(f.id).suit;
  const cardLabel=c=>c>=32&&state?.scenario==='fall-4'?'야생 0 · '+name(E.cardCharacter(c)):label(c);
  function nodeCard(c){const n=doc.createElement('div');n.className='nw-card';const si=cardSuit(c);n.style.setProperty('--ink',colors[si]);const frame=art('dialogue-frame',si),symbol=art('suit',si);if(frame)n.style.backgroundImage='url('+JSON.stringify(frame)+')';n.innerHTML='<strong>'+E.value(c)+'</strong><span>'+(c>=32&&state?.scenario==='fall-4'?'W':symbols[si])+'</span><small>'+esc(c>=32?name(E.cardCharacter(c)):suits[si])+'</small>';if(c>=32){const image=art('character',E.character(E.cardCharacter(c)).slot-1);if(image){const im=doc.createElement('img');im.src=image;im.alt=name(E.cardCharacter(c));n.querySelector('span').replaceChildren(im)}}else if(symbol){const im=doc.createElement('img');im.src=symbol;im.alt=suits[si];n.querySelector('span').replaceChildren(im)}return n}
- // Shared renderer, with the native hand grid retained as the sole layout/input owner.
+ // The shared CardKit owns all card zones, layout, selection, stack and inspection.
  const definitions=Array.from({length:56},(_,i)=>({id:'d'+i,aspect:{width:5,height:7},renderer:'custom',label:label(i),fallback:{label:label(i),color:'#eee1bd'},material:'glare'}));
- try{cardRenderer=createCardRenderer({document:doc,definitions,backs:[{id:'common',label:'대화 카드 뒷면',aspect:{width:5,height:7},art:{group:'back',slot:1},color:'#775e37'}],resolveArt:r=>art(r.group,r.slot-1),factories:Object.fromEntries(definitions.map((d,i)=>[d.id,()=>nodeCard(i)])),onError:e=>console.warn('Northwood card renderer',e)})}catch{}
- function clearCards(){for(const h of cardHandles.splice(0))h.dispose()}
- function renderCard(c,back=false){if(cardRenderer){try{const h=cardRenderer.render(back?{id:'back-deck',face:'back',backKey:'common'}:{id:'d'+c,face:'front',definitionId:'d'+c});cardHandles.push(h);return h.element}catch{}}if(!back)return nodeCard(c);const n=doc.createElement('div');n.className='nw-card nw-cardback';n.textContent='❧';return n}
- // The original visiting component is represented by the common token engine.
- try{tokens=ctx.tokens?.mount?.(root,{definitions:[{type:'visit',kind:'marker',label:'현재 방문 영지',artKey:'token-marker-direction',size:22,material:'wood',fallback:{shape:'circle',color:'#e8bd64',glyph:'↓'}}],resolveAnchor:l=>q('[data-nw-marker="'+l.slot+'"]')||root,onDiagnostic:code=>console.warn('Northwood marker',code)})||null}catch{}
- function visitMarker(){const i=state.current;if(!tokens)return;const view={revision:++tokenRevision,zones:[{id:'fiefs',layout:'single'}],tokens:i==null?[]:[{id:'visiting',type:'visit',quantity:1,visibility:'public',location:{zoneId:'fiefs',slot:i},states:[],interactive:false}]};try{tokens.setView(view,{animate:false})}catch{}}
+ const table=q('.nw-table'),fiefHost=q('.nw-fiefs');
+ table.innerHTML='<div class="nw-pile"><button data-deck>덱 공개</button><div class="nw-deck-visual"></div></div><div class="nw-statement"></div><div class="nw-response" data-nw-drop></div><div class="nw-piles"><div data-pile="discard" class="nw-pile-top"></div><div data-pile="scored" class="nw-pile-top"></div></div>';
+ fiefHost.innerHTML='<div class="nw-map"></div><div class="nw-map-controls"><button data-fief-list>영지 목록</button><button data-map="in" aria-label="지도 확대">＋</button><button data-map="out" aria-label="지도 축소">−</button><button data-map="reset">전체</button></div>';
+ const mapHost=q('.nw-map');
+ const cardView=(card,zone,selectable=false)=>({id:zone==='hand'?'d'+card:zone+'-'+card,face:'front',definitionId:'d'+card,selectable,data:{suit:cardSuit(card)}});
+ kit=createCardKit({root,definitions,backs:[{id:'common',label:'대화 카드 뒷면',aspect:{width:5,height:7},art:{group:'back',slot:1},color:'#775e37'}],resolveArt:r=>art(r.group,r.slot-1),numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx,fxOwner:'game',factories:Object.fromEntries(definitions.map((d,i)=>[d.id,()=>nodeCard(i)])),onIntent(intent){if(dead||flying||!state||intent.type!=='activate')return;if(intent.zoneId==='hand')chooseCard(Number(intent.cardIds[0].slice(1)));},onError:e=>console.warn('Northwood card kit',e)});
+ kit.mountZone(handHost,{id:'hand',heightLimit:()=>Math.max(64,handHost.clientHeight-4)});
+ for(const [id,selector] of [['deck','.nw-deck-visual'],['statement','.nw-statement'],['response','.nw-response'],['discard','[data-pile="discard"]'],['scored','[data-pile="scored"]']])kit.mountZone(q(selector),{id,heightLimit:()=>Math.max(24,q(selector).clientHeight-28)});
+ function handAnchor(card){return kit.getAnchor('hand','d'+card)}
+ function handAnchors(){return (kit.getView()?.zones.find(z=>z.id==='hand')?.cards||[]).map(v=>kit.getAnchor('hand',v.id)).filter(Boolean)}
+ function syncCards(){const s=state,legal=legalMoves(s),ok=new Set(legal.flatMap(m=>m.cards||[m.card]).filter(c=>c!=null)),cards=['arrange','choose-rulers','choose-allies','choose-den'].includes(s.phase)?[]:s.hand.slice().sort((a,b)=>cardSuit(a)-cardSuit(b)||E.value(a)-E.value(b)||a-b);
+  const wide=root.clientWidth>=740,cols=wide?Math.max(1,cards.length):Math.min(6,Math.max(1,Math.ceil(cards.length/2)));
+  const zones=[{id:'hand',label:'내 손패',role:'hand',layout:'grid',columns:cols,order:'locked',selection:'multi',maxSelection:2,inspect:'front',cards:cards.map(card=>cardView(card,'hand',true)),minCardPx:44,preferredCardPx:wide?100:76,gap:4,padding:3,lift:4},
+   {id:'deck',label:'덱',role:'deck',layout:'stack',count:s.deck.length,backKey:'common'},
+   ...['statement','response'].map(id=>({id,label:id==='statement'?'통치자 발언':'내 응답',role:'combat',layout:'row',selection:'none',inspect:'front',cards:s[id]==null?[]:[cardView(s[id],id)],minCardPx:24,preferredCardPx:140,gap:0,padding:0,lift:0})),
+   ...['discard','scored'].map(id=>({id,label:id==='discard'?'버림':'득점',role:'discard',layout:'stack',selection:'none',inspect:'public-list',count:s[id].length,cards:s[id].map(card=>cardView(card,id)),minCardPx:20,preferredCardPx:34,gap:0,padding:0,lift:0}))];
+  const key=JSON.stringify(zones);if(key!==cardKey){if(kit.setView({revision:++cardRevision,zones,fullSync:true}))cardKey=key;}
+  kit.setSelection('hand',selected?(selected.cards||[selected.card]).filter(c=>c!=null).map(c=>'d'+c):[]);
+  for(const card of cards){const n=handAnchor(card);if(n){n.dataset.hand=String(card);n.classList.toggle('nw-ineligible',['respond','ability'].includes(s.phase)&&!ok.has(card));}}
+  kit.refreshLayout();
+ }
+ function selectFief(i){if(flying||!state)return;const m=legalMoves(state).find(m=>m.fief===i&&['visit','swap','relocate','copy-ruler','arrange','permanent-join','fox-join'].includes(m.type));if(m)move(m);else describe(state.fiefs[i].id)}
+ function listFiefs(){if(!state)return;const ms=legalMoves(state);setDialog('영지 목록',state.fiefs.map((f,i)=>{const m=ms.find(m=>m.fief===i&&['visit','swap','relocate','copy-ruler','arrange','permanent-join','fox-join'].includes(m.type));return '<section class="nw-fief-detail">'+artImage('fief',i)+(typeof f.id==='string'?artImage('character',E.character(f.id).slot-1):'')+'<b>'+f.target+' · '+esc(name(f.id))+' · ★'+f.stars+' · '+esc(info[f.status])+(f.spent?' · 소진':'')+'</b><p>'+esc(typeof f.id==='string'?abilityHelp(f.id):'')+'</p>'+(m?action(m,'영지 '+i+' 선택'):'')+'</section>'}).join(''))}
+ try{map=mountGrid(mapHost,{bounds:{x:0,y:0,width:4,height:2},cellSize:128,minCellPixels:44,autoFocus:false,gestureEnabled:()=>!dead&&!flying&&!dialog.open,adapter:{validate:()=>false,commit:()=>false,inspect:p=>{if(p.x>=0&&p.x<4&&p.y>=0&&p.y<2)selectFief(p.y*4+p.x)}}});}catch(e){console.warn('Northwood grid SDK',e)}
+ function syncMap(){const s=state,items=s.fiefs.map((f,i)=>({x:i%4,y:Math.floor(i/4),label:f.target+' '+(f.id==null?'?':symbols[fiefSuit(f)])+(typeof f.id==='string'?ranks[E.character(f.id).rank].slice(0,1):'')+' '+f.stars+'★',color:i===s.current?'#a58039':f.status==='friendly'?'#527a4a':f.status==='hostile'?'#744e47':'#3b5145'}));const key=JSON.stringify(items);if(map&&key!==mapKey){map.setBoard(items,{x:0,y:0,width:4,height:2},{preserveScale:mapKey!==null});mapKey=key}}
+ // One shared token view for the visit, ally availability and replacements.
+ try{tokens=ctx.tokens?.mount?.(root,{definitions:[
+ {type:'visit',kind:'marker',label:'현재 방문 영지',artKey:'token-marker-direction',size:22,material:'wood',fallback:{shape:'circle',color:'#e8bd64',glyph:'↓'}},
+ {type:'ally',kind:'marker',label:'동료 사용 가능',artKey:'token-state-active',size:18,material:'wood',fallback:{shape:'circle',color:'#719956',glyph:'✓'}},
+ {type:'spent',kind:'marker',label:'소진된 동료',artKey:'token-state-exhausted',size:18,material:'wood',fallback:{shape:'circle',color:'#82675b',glyph:'−'}},
+ {type:'sub',kind:'marker',label:'대체 동료',artKey:'token-marker-first',size:18,material:'wood',fallback:{shape:'circle',color:'#b98b43',glyph:'↔'}}
+ ],resolveAnchor:l=>q('[data-nw-token="'+l.zoneId+'"]')||root,onDiagnostic:code=>console.warn('Northwood token',code)})||null}catch{}
+ function visitMarker(){if(!tokens)return;const s=state,zones=[{id:'visit',layout:'single'},...s.allies.map((_,i)=>({id:'ally-'+i,layout:'single'}))];const entries=s.allies.map((_,i)=>({id:'ally-status-'+i,type:s.used[i]?'spent':s.subs?.[i]!=null||s.extraSubs?.[i]?'sub':'ally',quantity:1,visibility:'public',location:{zoneId:'ally-'+i,slot:0},states:s.used[i]?['exhausted']:['active'],interactive:false}));if(s.current!=null)entries.push({id:'visiting',type:'visit',quantity:1,visibility:'public',location:{zoneId:'visit',slot:0},states:[],interactive:false});try{tokens.setView({revision:++tokenRevision,zones,tokens:entries},{animate:false})}catch{}}
  const legalResponse=c=>state?.phase==='respond'&&legalMoves(state).some(m=>m.type==='respond'&&m.card===c);
- try{drag=BoardDrag.mount(root,{selector:'.nw-handcard',enabled:()=>!dead&&!flying&&state?.phase==='respond'&&!dialog.open,revision:()=>revision,keyboard:false,threshold:12,touchLift:0,source:el=>{const card=Number(el.dataset.hand);return legalResponse(card)?{id:'d'+card,card,label:cardLabel(card)}:null},target:p=>BoardDrag.hitDOM(root,p,'[data-nw-drop]')?{id:'response'}:null,targets:()=>[{id:'response'}],validate:(d,t)=>t.id==='response'&&legalResponse(d.card),ghost:(d,el)=>BoardDrag.visualClone(el),preview:(_d,t,v)=>q('.nw-response')?.classList.toggle('nw-drop-ready',!!t&&v.ok),highlightTargets:(_d,targets)=>q('.nw-response')?.classList.toggle('nw-drop-target',targets.some(t=>t.ok)),commit:(d,t)=>{if(t.id!=='response'||!legalResponse(d.card))return false;move({type:'respond',card:d.card},{dragged:true});return true},end:()=>{q('.nw-response')?.classList.remove('nw-drop-ready','nw-drop-target')},onError:e=>console.warn('Northwood drag',e)})}catch{}
+ try{drag=BoardDrag.mount(root,{selector:'.nw-hand .ba-card-hand-item',enabled:()=>!dead&&!flying&&state?.phase==='respond'&&!dialog.open,revision:()=>revision,keyboard:false,threshold:12,touchLift:0,source:el=>{const card=Number(el.dataset.hand);return legalResponse(card)?{id:'d'+card,card,label:cardLabel(card)}:null},target:p=>BoardDrag.hitDOM(root,p,'[data-nw-drop]')?{id:'response'}:null,targets:()=>[{id:'response'}],validate:(d,t)=>t.id==='response'&&legalResponse(d.card),ghost:(d,el)=>BoardDrag.visualClone(el),preview:(_d,t,v)=>q('.nw-response')?.classList.toggle('nw-drop-ready',!!t&&v.ok),highlightTargets:(_d,targets)=>q('.nw-response')?.classList.toggle('nw-drop-target',targets.some(t=>t.ok)),commit:(d,t)=>{if(t.id!=='response'||!legalResponse(d.card))return false;move({type:'respond',card:d.card},{dragged:true});return true},end:()=>{q('.nw-response')?.classList.remove('nw-drop-ready','nw-drop-target')},onError:e=>console.warn('Northwood drag',e)})}catch{}
  function role(n,id){if(n)ctx.ui?.role?.(n,id)}
- function skin(){role(q('.nw-status'),'panel-standard');role(q('.nw-score'),'counter-score');role(dialog,'panel-modal');for(const n of root.querySelectorAll('[data-action],[data-start]'))role(n,'button-primary');for(const n of root.querySelectorAll('[data-rules],[data-pile],[data-special]'))role(n,'button-secondary')}
+ function skin(){for(const n of root.querySelectorAll('.nw-status,.nw-hud,.nw-fiefs,.nw-table,.nw-allies,.nw-handlabel,.nw-controls'))role(n,'panel-standard');role(q('.nw-score'),'counter-score');role(dialog,'panel-modal');for(const n of root.querySelectorAll('[data-action],[data-start]'))role(n,'button-primary');for(const n of root.querySelectorAll('[data-rules],[data-special],[data-info],[data-options],[data-map],[data-fief-list],[data-deck],[data-inspect-hand],.ba-card-zone-browse,.ba-card-inspector-close'))role(n,'button-secondary');for(const n of root.querySelectorAll('.nw-ally button[data-ally]'))role(n,'panel-player');}
  function paintNumbers(){for(const n of root.querySelectorAll('[data-nw-number]')){const v=Number(n.dataset.nwNumber);if(Number.isFinite(v))ctx.numberMotion?.set?.(n,v,{tier:'text',image:false})}}
  function play(scene,args={}){try{Promise.resolve(fx?.play?.(scene,args)).catch(()=>{})}catch{}}
- function setDialog(title,html){dialog.innerHTML='<header><strong>'+esc(title)+'</strong><button data-close>닫기</button></header><div class="nw-dialogbody">'+html+'</div>';role(dialog,'panel-modal');role(dialog.querySelector('[data-close]'),'button-secondary');if(!dialog.open)dialog.showModal();dialog.querySelector('[data-close]').onclick=()=>dialog.close()}
+ function setDialog(title,html){dialog.innerHTML='<header><strong>'+esc(title)+'</strong><button data-close>닫기</button></header><div class="nw-dialogbody">'+html+'</div>';role(dialog,'panel-modal');role(dialog.querySelector('[data-close]'),'button-secondary');for(const n of dialog.querySelectorAll('[data-action]'))role(n,'button-primary');if(!dialog.open)dialog.showModal();dialog.querySelector('[data-close]').onclick=()=>dialog.close()}
  function action(m,t){const i=actions.push(m)-1;return '<button data-action="'+i+'">'+esc(t)+'</button>'}
  function artImage(group,i){const u=art(group,i);return u?'<img class="nw-art" src="'+esc(u)+'" alt="">':''}
  function describe(id){if(id==null)return;if(typeof id==='number'){setDialog('가판대',nodeCard(id).outerHTML);return}setDialog(name(id),artImage('character',E.character(id).slot-1)+'<p>'+esc(abilityHelp(id))+'</p>')}
@@ -59,8 +87,8 @@ function mount(container,ctx){
  // second face, no implicit destination clone, no default 20px ghost.
  function flightRect(el){const r=el?.getBoundingClientRect?.();return r&&r.width>0&&r.height>0?{x:r.left,y:r.top,w:r.width,h:r.height}:null}
  function snapshot(el){if(!el)return null;const r=flightRect(el);if(!r)return null;try{const node=BoardDrag.visualClone(el);Object.assign(node.style,{position:'fixed',left:'0px',top:'0px',right:'auto',bottom:'auto',width:r.w+'px',height:r.h+'px',minWidth:'0',minHeight:'0',maxWidth:'none',maxHeight:'none',margin:'0',transform:'none',opacity:'1',visibility:'visible',boxSizing:'border-box',pointerEvents:'none'});node.removeAttribute('data-hand');return {node,rect:r}}catch{return null}}
- function face(el){return el?.querySelector('.nw-card,.ba-card')||el}
- function pileSource(k){return face(k==='deck'?q('.nw-deck-visual'):q('[data-pile="'+k+'"] .nw-pile-top'))}
+ function face(el){if(!el)return null;return el.matches?.('.ba-card,.nw-card')?el:el.querySelector('.ba-card,.nw-card')||null}
+ function pileSource(k){return face(k==='deck'?q('.nw-deck-visual'):q('[data-pile="'+k+'"]'))}
  function flightJob(from,to,{source=null,sound='card.slide',delay=0,hide=[]}={}){
   if(!flightFx?.on)return null;const target=face(to),r=flightRect(target);if(!from||!r)return null;
   const shot=source||snapshot(target);if(!shot)return null;
@@ -80,13 +108,13 @@ function mount(container,ctx){
    await flightFx.fly({from:j.from,to:j.to,node:j.node,size:j.size,fromScale:j.fromScale,scale:j.scale,dur:300,arc:.12,spin:0,flip:false,hide:false,land:false,trail:false});
   }finally{restore(j)}})).finally(()=>{for(const [el,r] of concealed)el.style.opacity=r.opacity;concealed.clear();if(epoch===flightEpoch){flying=false;root.removeAttribute('aria-busy')}});
  }
- function dealHand(){const from=flightRect(pileSource('deck'));const jobs=[...handHost.querySelectorAll('.nw-handcard')].map((el,i)=>flightJob(from,el,{sound:'card.deal',delay:i*65}));return flyBatch(jobs)}
+ function dealHand(){const from=flightRect(pileSource('deck'));const jobs=handAnchors().map((el,i)=>flightJob(from,el,{sound:'card.deal',delay:i*65}));return flyBatch(jobs)}
  function move(m,{dragged=false}={}){
   if(dead||flying||!state||isOver(state)||!legalMoves(state).some(x=>JSON.stringify(x)===JSON.stringify(m)))return;
   const previous={phase:state.phase,score:state.scored.length,stars:state.stars,visits:state.visits,hand:state.hand.slice(),deck:state.deck.slice(),discard:state.discard.slice(),scored:state.scored.slice(),used:state.used.slice(),current:state.current};
   const fromPiles=Object.fromEntries(['deck','discard','scored'].map(k=>[k,flightRect(pileSource(k))]));
   applyMove(state,m,ctx.rng);
-  const removedShots=new Map(previous.hand.filter(card=>!state.hand.includes(card)).map(card=>{const el=handHost.querySelector('[data-hand="'+card+'"]');return [card,flightFx?.on?snapshot(face(el)):null]}));
+  const removedShots=new Map(previous.hand.filter(card=>!state.hand.includes(card)).map(card=>{const el=handAnchor(card);return [card,flightFx?.on?snapshot(face(el)):null]}));
   selected=null;slot=null;if(dialog.open)dialog.close();ctx.autosave?.(state);render();
   const response=q('.nw-response'),scoreTarget=q('[data-pile="scored"]'),discardTarget=q('[data-pile="discard"]');
   const added=state.hand.filter(card=>!previous.hand.includes(card)),removed=previous.hand.filter(card=>!state.hand.includes(card));
@@ -95,11 +123,11 @@ function mount(container,ctx){
    jobs.push(flightJob(fromPiles.deck,q('.nw-statement'),{sound:'card.draw'}));
   }else if(state.phase==='choose'&&previous.phase!=='choose'&&state.visits>=previous.visits){
    const from=flightRect(pileSource('deck'))||fromPiles.deck;
-   [...handHost.querySelectorAll('.nw-handcard')].forEach((el,i)=>jobs.push(flightJob(from,el,{sound:'card.deal',delay:i*65})));
+   handAnchors().forEach((el,i)=>jobs.push(flightJob(from,el,{sound:'card.deal',delay:i*65})));
   }else{
    if(m.type==='respond'){
     const shot=removedShots.get(m.card),pile=state.scored.includes(m.card)?scoreTarget:discardTarget;
-    if(!dragged&&shot){const top=pile?.querySelector('.nw-pile-top .ba-card');jobs.push(flightJob(shot.rect,response,{source:shot,hide:top?[top]:[]}))}
+    if(!dragged&&shot){const top=pile?.querySelector('.ba-card');jobs.push(flightJob(shot.rect,response,{source:shot,hide:top?[top]:[]}))}
     // A drag already moves its own ghost. Never launch a second flight for that card.
     else if(dragged)fx?.sfx?.('card.slam');
    }
@@ -107,14 +135,14 @@ function mount(container,ctx){
     if(m.type==='respond'&&card===m.card)continue;
     const shot=removedShots.get(card);if(!shot)continue;
     const pile=state.scored.includes(card)?scoreTarget:state.discard.includes(card)?discardTarget:null;
-    if(pile){const target=pile.querySelector('.nw-pile-top');if(target?.firstElementChild)jobs.push(flightJob(shot.rect,target,{source:shot,delay:jobs.length*65}));}
+    if(pile){const target=pile.querySelector('.ba-card');if(target)jobs.push(flightJob(shot.rect,target,{source:shot,delay:jobs.length*65}));}
    }
-   for(const card of added){const from=previous.scored.includes(card)?fromPiles.scored:previous.discard.includes(card)?fromPiles.discard:fromPiles.deck;const el=handHost.querySelector('[data-hand="'+card+'"]');jobs.push(flightJob(from,el,{sound:'card.draw',delay:jobs.length*65}));}
+   for(const card of added){const from=previous.scored.includes(card)?fromPiles.scored:previous.discard.includes(card)?fromPiles.discard:fromPiles.deck;const el=handAnchor(card);jobs.push(flightJob(from,el,{sound:'card.draw',delay:jobs.length*65}));}
   }
   const animation=flyBatch(jobs);
   if(!jobs.some(Boolean)&&(m.type==='ability'||m.type==='activate-character'))play('powerUp',{el:m.slot==null?q('.nw-status'):q('[data-ally="'+m.slot+'"]')||q('.nw-allies')});
   else if(m.type==='refresh')play('heal',{el:q('[data-ally="'+m.slot+'"]')});
-  if(state.current!==previous.current&&state.current!=null){const target=q('[data-nw-marker="'+state.current+'"]');if(target)fx?.pop?.(target,1.1)}
+  if(state.current!==previous.current&&state.current!=null){const target=q('[data-nw-token="visit"]');if(target)fx?.pop?.(target,1.1)}
   const scoreDelta=state.scored.length-previous.score;
   const ended=isOver(state),completedRevision=revision;
   void animation.then(()=>{if(dead||revision!==completedRevision)return;if(scoreDelta&&m.type!=='next'){ctx.numberMotion?.popup?.(scoreTarget,scoreDelta,{kind:'score',art:true,size:25});fx?.sfx?.(scoreDelta>0?'coin':'res.loss')}
@@ -122,34 +150,15 @@ function mount(container,ctx){
    if(ended&&!finished){finished=true;play(result(state).coop.won?'win':'lose',{el:root});ctx.finish?.(result(state))}
   });
  }
- function chooseCard(c){const a=legalMoves(state).filter(m=>m.card===c||m.cards?.includes(c));if(!a.length){setDialog('카드 확인',nodeCard(c).outerHTML);return}if(a.length===1){selected=a[0];render();return}chooseOptions('능력 대상 선택',a)}
- function hand(){
- const cards=['arrange','choose-rulers','choose-allies','choose-den'].includes(state.phase)?[]:state.hand.slice().sort((a,b)=>cardSuit(a)-cardSuit(b)||E.value(a)-E.value(b)||a-b);
- const legal=legalMoves(state),ok=new Set(legal.flatMap(m=>m.cards||[m.card]).filter(c=>c!=null));
- const scroll=handHost.scrollLeft;
- handHost.dataset.count=String(cards.length);handHost.style.setProperty('--nw-count',String(Math.max(1,cards.length)));
- handHost.replaceChildren(...cards.map(c=>{
-  const b=doc.createElement('button');b.type='button';b.className='nw-handcard';b.dataset.hand=String(c);b.setAttribute('aria-label',cardLabel(c));
-  b.setAttribute('aria-pressed',String(selected?.card===c||!!selected?.cards?.includes(c)));
-  b.classList.toggle('nw-selected',b.getAttribute('aria-pressed')==='true');
-  b.classList.toggle('nw-ineligible',['respond','ability'].includes(state.phase)&&!ok.has(c));
-  b.append(renderCard(c));return b;
- }));
- handHost.scrollLeft=scroll;
- }
- function render(){if(dead||!state)return;actions=[];revision++;clearCards();const s=state,moves=legalMoves(s),f=s.current===null?null:s.fiefs[s.current],tr=f?E.trump(s):null;
+ function chooseCard(c){const a=legalMoves(state).filter(m=>m.card===c||m.cards?.includes(c));if(!a.length){kit.inspect('hand','d'+c);return}if(a.length===1){selected=a[0];render();return}chooseOptions('능력 대상 선택',a)}
+ function render(){if(dead||!state)return;actions=[];revision++;table.hidden=false;fiefHost.hidden=false;handHost.hidden=false;const s=state,moves=legalMoves(s),f=s.current===null?null:s.fiefs[s.current],tr=f?E.trump(s):null;
  const delivery=s.scenario==='fall-2',goal=delivery?(s.challenge?6:5):s.difficulty,score=delivery?s.deliveries:s.stars;const cfg=scenarioById(s.scenario);q('.nw-hud').innerHTML='<span>방문 '+s.visits+'/'+(delivery&&s.challenge?7:8)+'</span><b class="nw-score">'+(delivery?'배송 ':'★ ')+'<span data-nw-number="'+score+'">'+score+'</span> / '+goal+'</b><button data-rules>규칙</button>';
- q('.nw-fiefs').innerHTML=s.fiefs.map((f,i)=>'<button class="nw-fief '+f.status+(i===s.current?' active':'')+'" data-fief="'+i+'" style="--ink:'+colors[fiefSuit(f)]+'">'+artImage('fief',i)+(typeof f.id==='string'?artImage('character',E.character(f.id).slot-1):'')+'<span>'+esc(name(f.id))+'</span><b>'+f.target+'</b><small>'+('★'.repeat(f.stars))+' '+(f.spent?'소진':info[f.status])+'</small><span class="nw-visit-marker" data-nw-marker="'+i+'"></span></button>').join('');
- q('.nw-status').innerHTML=(cfg?'<small>'+esc(cfg.name)+(s.challenge?' · 추가 도전':'')+'</small>':'')+'<span>'+esc(titles[s.phase]||s.phase)+'</span>'+(f?'<strong>'+symbols[tr]+' '+suits[tr]+' · '+(s.phase==='report'?s.last.score:E.visitScore(s))+' / '+f.target+(s.reverse?' ↑':'')+'</strong>':'')+(s.phase==='report'?'<b class="'+(s.last.won?'success':'failure')+'">'+(s.last.won?(delivery?'배송 성공':'설득 성공 ★ '+s.last.stars):'실패')+'</b>':'');
- q('.nw-table').innerHTML='<button class="nw-pile nw-deck" data-deck><div class="nw-deck-visual"></div><span>덱</span><b data-nw-number="'+s.deck.length+'">'+s.deck.length+'</b></button><div class="nw-statement"><span>통치자 발언</span></div><div class="nw-response" data-nw-drop><span>내 응답</span></div><div class="nw-piles"><button data-pile="discard">버림 <span class="nw-pile-top"></span><b data-nw-number="'+s.discard.length+'">'+s.discard.length+'</b></button><button data-pile="scored">득점 <span class="nw-pile-top"></span><b data-nw-number="'+s.scored.length+'">'+s.scored.length+'</b></button></div>';
- if(s.deck.length){const n=q('.nw-deck-visual');n.append(renderCard(null,true));n.style.setProperty('--nw-depth',Math.min(5,Math.ceil(s.deck.length/8))+'px')}
- if(s.statement!==null)q('.nw-statement').replaceChildren(renderCard(s.statement));
- if(s.response!==null)q('.nw-response').replaceChildren(renderCard(s.response));
- for(const k of ['discard','scored'])if(s[k].length)q('[data-pile="'+k+'"] .nw-pile-top').append(renderCard(s[k].at(-1)));
+ syncMap();
+ q('.nw-status').innerHTML=(cfg?'<small>'+esc(cfg.name)+(s.challenge?' · 추가 도전':'')+'</small>':'')+'<span>'+esc(titles[s.phase]||s.phase)+'</span>'+(f?'<strong><span data-nw-token="visit"></span>'+esc(name(f.id))+' · '+symbols[tr]+' '+suits[tr]+' · '+(s.phase==='report'?s.last.score:E.visitScore(s))+' / '+f.target+(s.reverse?' ↑':'')+'</strong>':'')+(s.phase==='report'?'<b class="'+(s.last.won?'success':'failure')+'">'+(s.last.won?(delivery?'배송 성공':'설득 성공 ★ '+s.last.stars):'실패')+'</b>':'');
 
- q('.nw-allies').innerHTML=s.allies.map((_,i)=>{const id=E.active(s,i),c=E.character(id);return '<div class="nw-ally'+(s.used[i]?' used':'')+'" style="--ink:'+colors[c.suit]+'"><button data-ally="'+i+'">'+artImage('character',c.slot-1)+'<b>'+symbols[c.suit]+' '+ranks[c.rank]+'</b><small>'+esc(s.used[i]?'사용 완료':abilityHelp(id))+'</small></button><button class="nw-info" data-info="'+i+'">ⓘ</button></div>'}).join('')+(s.scenario==='spring-3'?'<button data-special="den">여우 굴 '+s.den.length+'/4</button>':'')+(s.scenario==='spring-2'?'<button data-special="photos">사진 '+s.photos.length+'/8</button>':'')+(s.scenario==='winter-3'?'<button data-special="storage">보급 '+s.storage.length+'</button>':'')+(s.scenario==='fall-4'?'<button data-special="reserve">우호 '+s.reserve.length+'</button>':'')+(s.scenario==='winter-4'?'<button data-special="reserve">대기 동료 '+s.reserve.length+'</button>':'');
+ q('.nw-allies').innerHTML=s.allies.map((_,i)=>{const id=E.active(s,i),c=E.character(id);return '<div class="nw-ally'+(s.used[i]?' used':'')+'" style="--ink:'+colors[c.suit]+'"><button data-ally="'+i+'">'+artImage('character',c.slot-1)+'<b>'+symbols[c.suit]+' '+ranks[c.rank]+'</b><span class="nw-ally-token" data-nw-token="ally-'+i+'"></span><small>'+esc(s.used[i]?'사용 완료':abilityHelp(id))+'</small></button><button class="nw-info" data-info="'+i+'">ⓘ</button></div>'}).join('')+(s.scenario==='spring-3'?'<button data-special="den">여우 굴 '+s.den.length+'/4</button>':'')+(s.scenario==='spring-2'?'<button data-special="photos">사진 '+s.photos.length+'/8</button>':'')+(s.scenario==='winter-3'?'<button data-special="storage">보급 '+s.storage.length+'</button>':'')+(s.scenario==='fall-4'?'<button data-special="reserve">우호 '+s.reserve.length+'</button>':'')+(s.scenario==='winter-4'?'<button data-special="reserve">대기 동료 '+s.reserve.length+'</button>':'');
  q('.nw-handlabel').textContent='내 손패 '+s.hand.length+'장 · '+(s.phase==='respond'?'응답 카드 선택':s.phase==='ability'?'능력 대상 선택':'카드 확인');
- hand();
+ syncCards();
  let controls='';
  if(s.phase==='before'||s.phase==='reveal')controls=moves.filter(m=>['reveal','reverse','fox'].includes(m.type)).map(m=>action(m,actionLabel(m))).join('');
  if(['choose-rulers','choose-allies','choose-den'].includes(s.phase))controls='<button data-options="all">'+esc(titles[s.phase])+'</button>';
@@ -158,53 +167,73 @@ function mount(container,ctx){
  if(s.phase==='substitute'){controls=moves.some(m=>m.type==='begin')?action({type:'begin'},'방문 시작'):'';if(moves.some(m=>['permanent-join','roster-join','roster-remove','fox-join','reserve-sub'].includes(m.type)))controls+='<button data-options="all">동료 합류 / 교체</button>'}
  if(s.phase==='report')controls=moves.map(m=>action(m,m.type==='concede'?'포기하고 정산':(s.visits===(delivery&&s.challenge?7:8)||delivery&&s.deliveries>=goal)?'최종 정산':'다음 영지')).join('');
  if(s.phase==='ability'){const p=s.pending;controls='<span>'+esc(p.kind==='discard'?'버릴 카드 '+p.remaining+'장':p.kind==='score-high'?'최고값 카드 득점 처리':p.kind==='pair9'?'합이 9인 카드 2장 선택':p.kind==='swap-ruler'?'교환할 영지 선택':p.kind==='exchange'?'교환할 손패 선택':p.kind==='peek'?'확인한 카드 순서 유지':p.kind==='sum-discard'?'버릴 카드 값의 합: '+p.remaining:p.kind==='repeat-exchange'?'남은 교환 '+p.remaining+'회':p.kind==='relocate'?'이동할 미방문 영지 선택':p.kind==='refresh'?'회복할 동료 선택':p.kind==='pile-swap'?'같은 값 카드 교환 또는 종료':'능력 대상 선택')+'</span>';if(s.peek.length)controls+='<div class="nw-peek">'+s.peek.map(label).join(' · ')+'</div>';controls+=moves.filter(m=>m.card==null&&!m.cards&&!['swap','relocate','copy-ruler'].includes(m.type)).map(m=>action(m,actionLabel(m))).join('');if(moves.length)controls+='<button data-options="all">가능한 대상</button>'}
- if(selected)controls+=action(selected,'확정 · '+actionLabel(selected));
+ if(selected){controls+=action(selected,'확정 · '+actionLabel(selected));for(const card of selected.cards||[selected.card])if(card!=null)controls+='<button data-inspect-hand="'+card+'">카드 확대</button>'}
  q('.nw-controls').innerHTML=controls||'<span>'+esc(s.phase==='choose'?'미방문 영지를 눌러 이동':s.phase==='respond'?'카드를 선택하거나 응답 칸으로 끌어 놓아.':'')+'</span>';
  visitMarker();skin();paintNumbers();
  }
- function setup(){q('.nw-hud').innerHTML='<b>포 노스우드!</b>';q('.nw-status').innerHTML='<span>8개 영지의 통치자를 설득하세요.</span>';q('.nw-controls').innerHTML='<label>모드 <select data-mode><option value="full">정식판 · 24종</option><option value="intro">입문판 · 12종</option><option value="scenario">공식 시나리오 · 16종</option></select></label><label data-scenario-wrap hidden>시나리오 <select data-scenario>'+SCENARIOS.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.id+' · '+x.name)+'</option>').join('')+'</select></label><label data-challenge-wrap hidden><input type="checkbox" data-challenge> 추가 도전</label><label>난이도 <select data-difficulty><option value="16">일반 · 16점</option><option value="18">고급 · 18점</option><option value="20">완벽 · 20점</option></select></label><button data-start>시작</button>';q('.nw-table').innerHTML='<div class="nw-intro">손패에 맞는 영지를 고르고, 동료 능력으로 정확한 트릭 수를 맞추세요.</div>';const change=()=>{const active=q('[data-mode]').value==='scenario';q('[data-scenario-wrap]').hidden=!active;q('[data-challenge-wrap]').hidden=!active;q('[data-difficulty]').disabled=active;const cfg=scenarioById(q('[data-scenario]').value);q('.nw-status').textContent=active?cfg.name+' · '+cfg.summary+' / 도전: '+cfg.challenge:'8개 영지의 통치자를 설득하세요.'};q('[data-mode]').onchange=change;q('[data-scenario]').onchange=change;change();skin()}
- function click(e){if(flying||dead)return;const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('start'in d){state=newGame({rng:ctx.rng,options:{mode:q('[data-mode]').value,scenario:q('[data-mode]').value==='scenario'?q('[data-scenario]').value:null,challenge:q('[data-challenge]').checked,difficulty:Number(q('[data-difficulty]').value)}});ctx.autosave?.(state);render();void dealHand();return}if(!state)return;if('action'in d){const m=actions[Number(d.action)];if(m)move(m);return}if('options'in d){chooseOptions(titles[state.phase]||'선택',legalMoves(state));return}if('special'in d){if(d.special==='reserve'){setDialog('대기 동료',state.reserve.map(id=>'<p>'+esc(name(id))+' · '+esc(abilityHelp(id))+'</p>').join('')||'<p>없음</p>')}else pile(d.special,{den:'여우 굴',photos:'사진첩',storage:'보급 창고'}[d.special]);return}if('rules'in d){const cfg=scenarioById(state.scenario);setDialog(cfg?cfg.name:'게임 규칙','<p>목표 트릭 수와 정확히 같으면 별을 획득합니다. 같은 문양이 있다면 반드시 따라야 합니다. 일반 동료 능력은 발언 공개 전에 1명씩 사용합니다.</p>'+(cfg?'<p>'+esc(cfg.summary)+'</p><p>추가 도전: '+esc(cfg.challenge)+'</p>':''));return}if('pile'in d){pile(d.pile,d.pile==='scored'?'득점 카드':'버림 카드');return}if('deck'in d){if(['before','reveal'].includes(state.phase))move({type:'reveal'});return}if('info'in d){describe(E.active(state,Number(d.info)));return}if('fief'in d){const i=Number(d.fief),m=legalMoves(state).find(m=>m.fief===i&&['visit','swap','relocate','copy-ruler','arrange','permanent-join','fox-join'].includes(m.type));if(m)move(m);else describe(state.fiefs[i].id);return}if('ally'in d){const i=Number(d.ally);if(state.phase==='substitute'){slot=i;const choices=legalMoves(state).filter(m=>m.slot===i);setDialog('동료 교체 · '+name(E.active(state,i)),choices.map(m=>action(m,actionLabel(m))).join('')||'<p>아직 사용할 수 있는 우호 통치자가 없습니다.</p>');return}const choices=legalMoves(state).filter(m=>['ability','trade','capture'].includes(m.type)&&m.slot===i);if(choices.length)setDialog('능력 사용 · '+name(E.active(state,i)),'<p>'+esc(abilityHelp(E.active(state,i)))+'</p>'+choices.map(m=>action(m,m.type==='trade'?'가판대 거래':m.type==='capture'?'야생 카드 포획':'기본 능력 사용')).join(''));else describe(E.active(state,i));return}if('hand'in d)chooseCard(Number(d.hand))}
+ function setup(){q('.nw-hud').innerHTML='<b>포 노스우드!</b>';q('.nw-status').innerHTML='<span>8개 영지의 통치자를 설득하세요.</span>';q('.nw-controls').innerHTML='<label>모드 <select data-mode><option value="full">정식판 · 24종</option><option value="intro">입문판 · 12종</option><option value="scenario">공식 시나리오 · 16종</option></select></label><label data-scenario-wrap hidden>시나리오 <select data-scenario>'+SCENARIOS.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.id+' · '+x.name)+'</option>').join('')+'</select></label><label data-challenge-wrap hidden><input type="checkbox" data-challenge> 추가 도전</label><label>난이도 <select data-difficulty><option value="16">일반 · 16점</option><option value="18">고급 · 18점</option><option value="20">완벽 · 20점</option></select></label><button data-start>시작</button>';table.hidden=true;fiefHost.hidden=true;handHost.hidden=true;const change=()=>{const active=q('[data-mode]').value==='scenario';q('[data-scenario-wrap]').hidden=!active;q('[data-challenge-wrap]').hidden=!active;q('[data-difficulty]').disabled=active;const cfg=scenarioById(q('[data-scenario]').value);q('.nw-status').textContent=active?cfg.name+' · '+cfg.summary+' / 도전: '+cfg.challenge:'8개 영지의 통치자를 설득하세요.'};q('[data-mode]').onchange=change;q('[data-scenario]').onchange=change;change();skin()}
+ function click(e){if(flying||dead)return;const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('start'in d){state=newGame({rng:ctx.rng,options:{mode:q('[data-mode]').value,scenario:q('[data-mode]').value==='scenario'?q('[data-scenario]').value:null,challenge:q('[data-challenge]').checked,difficulty:Number(q('[data-difficulty]').value)}});ctx.autosave?.(state);render();void dealHand();return}if(!state)return;if('fiefList'in d){listFiefs();return}if('map'in d){if(d.map==='reset')map?.reset();else map?.zoomBy(d.map==='in'?1.3:1/1.3);return}if('action'in d){const m=actions[Number(d.action)];if(m)move(m);return}if('options'in d){chooseOptions(titles[state.phase]||'선택',legalMoves(state));return}if('special'in d){if(d.special==='reserve'){setDialog('대기 동료',state.reserve.map(id=>'<p>'+esc(name(id))+' · '+esc(abilityHelp(id))+'</p>').join('')||'<p>없음</p>')}else pile(d.special,{den:'여우 굴',photos:'사진첩',storage:'보급 창고'}[d.special]);return}if('rules'in d){const cfg=scenarioById(state.scenario);setDialog(cfg?cfg.name:'게임 규칙','<p>목표 트릭 수와 정확히 같으면 별을 획득합니다. 같은 문양이 있다면 반드시 따라야 합니다. 일반 동료 능력은 발언 공개 전에 1명씩 사용합니다.</p>'+(cfg?'<p>'+esc(cfg.summary)+'</p><p>추가 도전: '+esc(cfg.challenge)+'</p>':''));return}if('inspectHand'in d){kit.inspect('hand','d'+Number(d.inspectHand));return}if('deck'in d){if(['before','reveal'].includes(state.phase))move({type:'reveal'});return}if('info'in d){describe(E.active(state,Number(d.info)));return}if('ally'in d){const i=Number(d.ally);if(state.phase==='substitute'){slot=i;const choices=legalMoves(state).filter(m=>m.slot===i);setDialog('동료 교체 · '+name(E.active(state,i)),choices.map(m=>action(m,actionLabel(m))).join('')||'<p>아직 사용할 수 있는 우호 통치자가 없습니다.</p>');return}const choices=legalMoves(state).filter(m=>['ability','trade','capture'].includes(m.type)&&m.slot===i);if(choices.length)setDialog('능력 사용 · '+name(E.active(state,i)),'<p>'+esc(abilityHelp(E.active(state,i)))+'</p>'+choices.map(m=>action(m,m.type==='trade'?'가판대 거래':m.type==='capture'?'야생 카드 포획':'기본 능력 사용')).join(''));else describe(E.active(state,i));return}/* CardKit owns hand activation. */}
  root.addEventListener('click',click);
  if(ctx.resumeState){state=ctx.resumeState;E.assertState(state);render();if(isOver(state)){finished=true;ctx.finish?.(result(state))}}else setup();
- return {destroy(){dead=true;flightEpoch++;flightPortal.remove();root.removeEventListener('click',click);drag?.destroy?.();tokens?.destroy?.();clearCards();cardRenderer?.dispose?.();if(dialog.open)dialog.close();container.replaceChildren()}};
+ return {destroy(){dead=true;flightEpoch++;flightPortal.remove();root.removeEventListener('click',click);drag?.destroy?.();tokens?.destroy?.();map?.destroy?.();kit?.dispose?.();if(dialog.open)dialog.close();container.replaceChildren()}};
 }
 const CSS=String.raw`
 .g-for-northwood [hidden]{display:none!important}.g-for-northwood .nw-controls select{max-width:100%;font-size:12px}.g-for-northwood .nw-allies{max-height:140px;overflow-y:auto}.g-for-northwood .nw-dialog{max-height:min(85dvh,700px);overflow:auto}.g-for-northwood .nw-dialogbody>button{min-height:44px}.g-for-northwood .nw-status small{font-size:10px}
-.g-for-northwood{box-sizing:border-box;height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:0;overflow:hidden;padding:6px;display:grid;grid-template-rows:auto auto auto minmax(85px,1fr) auto auto minmax(80px,auto) auto;gap:5px;background:radial-gradient(ellipse at top,#425a38,#203a2c 75%);color:#fff5dc;font-family:var(--fk,system-ui);container-type:inline-size}
+.g-for-northwood{box-sizing:border-box;height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:0;overflow:hidden;padding:6px;display:grid;grid-template-rows:auto auto auto minmax(85px,1fr) auto auto minmax(80px,auto) auto;gap:5px;background:transparent;color:#fff5dc;font-family:var(--fk,system-ui);container-type:inline-size}
 .g-for-northwood *{box-sizing:border-box;min-width:0}.g-for-northwood button,.g-for-northwood select{font:inherit;min-height:44px;cursor:pointer;color:inherit;background:#344d3d;border:1px solid #b6a87880;border-radius:7px;padding:4px}.g-for-northwood button:focus-visible{outline:2px solid #ffd96c}.g-for-northwood .nw-hud{display:flex;align-items:center;justify-content:space-between;padding-right:40px;gap:6px}.g-for-northwood .nw-hud b{font:800 19px var(--fd,system-ui);color:#f6d98a}
-.g-for-northwood .nw-fiefs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.g-for-northwood .nw-fief{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;min-height:52px;padding:3px 4px;overflow:hidden;background:#334739;border-color:var(--ink);border-width:2px}.g-for-northwood .nw-fief span{font-size:10px;text-align:left;z-index:1}.g-for-northwood .nw-fief b{font:800 21px var(--fd,system-ui);text-align:right;z-index:1}.g-for-northwood .nw-fief small{grid-column:1/-1;font-size:9px;color:#ffe39a;z-index:1}.g-for-northwood .nw-fief.friendly{background:#527a4a}.g-for-northwood .nw-fief.hostile{opacity:.65;background:#69433c}.g-for-northwood .nw-fief.active{outline:2px solid #ffdb76;outline-offset:-2px}
 .g-for-northwood .nw-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:.45}.g-for-northwood .nw-status{display:grid;justify-items:center;align-content:center;background:#162e24b0;border-radius:7px;padding:5px;gap:2px;text-align:center;font-size:12px}.g-for-northwood .nw-status strong{font:800 clamp(18px,5cqw,25px) var(--fd,system-ui);color:#ffe09a}.g-for-northwood .nw-status .success{color:#b7f6ad}.g-for-northwood .nw-status .failure{color:#ffb4a0}
 .g-for-northwood .nw-table{display:flex;align-items:center;justify-content:center;gap:6px;min-height:0;overflow:hidden}.g-for-northwood .nw-statement,.g-for-northwood .nw-response{display:grid;place-items:center;height:100%;max-height:150px;aspect-ratio:5/7;border:1px dashed #b0af9290;border-radius:7px;font-size:10px;text-align:center;overflow:hidden}.g-for-northwood .nw-card{width:100%;height:100%;aspect-ratio:5/7;max-width:100%;border-radius:6px;background:#eee1bd center/100% 100%;border:2px solid var(--ink);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:3px;overflow:hidden}.g-for-northwood .nw-card strong{font:900 clamp(19px,6cqw,37px)/1 var(--fd,system-ui)}.g-for-northwood .nw-card span{font-size:clamp(18px,5cqw,33px);line-height:1}.g-for-northwood .nw-card img{height:26px;max-width:100%;object-fit:contain}.g-for-northwood .nw-card small{font-size:10px}.g-for-northwood .nw-pile,.g-for-northwood .nw-piles button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:44px;font-size:10px;overflow:hidden}.g-for-northwood .nw-pile b,.g-for-northwood .nw-piles b{font:800 18px var(--fd,system-ui);color:#f6d98a;z-index:1}.g-for-northwood .nw-piles{display:grid;gap:4px}
-.g-for-northwood .nw-allies{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.g-for-northwood .nw-ally{position:relative;min-height:76px;display:grid;grid-template-rows:1fr auto}.g-for-northwood .nw-ally button:first-child{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;overflow:hidden;border:2px solid var(--ink);background:#d7c5a0;color:#223b2d;min-height:64px}.g-for-northwood .nw-ally b{font-size:12px;z-index:1}.g-for-northwood .nw-ally small{font-size:10px;line-height:1.2;z-index:1}.g-for-northwood .nw-ally.used button:first-child{opacity:.5}.g-for-northwood .nw-info{min-height:28px!important;font-size:11px}.g-for-northwood .nw-handlabel{font-size:11px;display:flex;align-items:center}.g-for-northwood .nw-hand{min-height:86px;max-height:180px;overflow-x:auto;overflow-y:hidden;display:flex;gap:3px;align-items:center;touch-action:pan-x}.g-for-northwood .nw-handcard{flex:0 0 clamp(48px,16cqw,100px);aspect-ratio:5/7;padding:0;border:none;background:none;min-height:0}.g-for-northwood .nw-selected{outline:3px solid #ffdb76;outline-offset:-2px;border-radius:6px}.g-for-northwood .nw-ineligible{opacity:.45}.g-for-northwood .nw-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;min-height:44px;font-size:12px}.g-for-northwood .nw-controls button{flex:1 1 90px;background:#cbb17b;color:#1e3426;font-weight:800}.g-for-northwood .nw-peek{font-size:14px;color:#ffe29a}
+.g-for-northwood .nw-allies{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.g-for-northwood .nw-ally{position:relative;min-height:76px;display:grid;grid-template-rows:1fr auto}.g-for-northwood .nw-ally button:first-child{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;overflow:hidden;border:2px solid var(--ink);background:#d7c5a0;color:#223b2d;min-height:64px}.g-for-northwood .nw-ally b{font-size:12px;z-index:1}.g-for-northwood .nw-ally small{font-size:10px;line-height:1.2;z-index:1}.g-for-northwood .nw-ally.used button:first-child{opacity:.5}.g-for-northwood .nw-info{min-height:28px!important;font-size:11px}.g-for-northwood .nw-handlabel{font-size:11px;display:flex;align-items:center}.g-for-northwood .nw-hand{min-height:86px;max-height:180px;overflow-x:auto;overflow-y:hidden;display:flex;gap:3px;align-items:center;touch-action:pan-x}.g-for-northwood .nw-ineligible{opacity:.45}.g-for-northwood .nw-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;min-height:44px;font-size:12px}.g-for-northwood .nw-controls button{flex:1 1 90px;background:#cbb17b;color:#1e3426;font-weight:800}.g-for-northwood .nw-peek{font-size:14px;color:#ffe29a}
 .g-for-northwood .nw-dialog{width:min(92vw,480px);max-height:85dvh;background:#243c30;color:#f9edcf;border:1px solid #c3ad73;border-radius:12px;padding:12px}.g-for-northwood .nw-dialog::backdrop{background:#0009}.g-for-northwood .nw-dialog header{display:flex;justify-content:space-between;align-items:center;gap:6px}.g-for-northwood .nw-dialogbody{display:grid;gap:6px;overflow:auto}.g-for-northwood .nw-dialogbody .nw-art{position:static;max-height:180px;opacity:1}.g-for-northwood .nw-dialogbody .nw-card{max-width:140px;height:auto}.g-for-northwood .nw-pilegrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.g-for-northwood .nw-minicard{color:var(--ink);background:#eee1bd;border:1px solid var(--ink);border-radius:4px;padding:8px 3px;text-align:center}.g-for-northwood .nw-intro{max-width:400px;text-align:center;line-height:1.6}
-@container(min-width:740px){.g-for-northwood .nw-fiefs{grid-template-columns:repeat(8,minmax(0,1fr))}.g-for-northwood .nw-fief{min-height:85px}.g-for-northwood .nw-fief b{font-size:30px}.g-for-northwood .nw-table{gap:20px}.g-for-northwood .nw-statement,.g-for-northwood .nw-response{max-height:240px}.g-for-northwood .nw-allies{max-width:920px;width:100%;justify-self:center}.g-for-northwood .nw-ally button:first-child{min-height:95px}.g-for-northwood .nw-ally small{font-size:14px}.g-for-northwood .nw-hand{max-height:180px;justify-content:center}}
-/* Game-local hand: one native button per card. No nested scroll/absolute overlap or competing click handlers. */
-.g-for-northwood .nw-hand{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:clamp(52px,14.6cqw,80px);height:clamp(152px,43cqw,224px);min-height:0;max-height:none;gap:4px;overflow-x:auto;overflow-y:hidden;align-items:stretch;align-content:stretch;justify-content:start;padding:3px 3px 6px;touch-action:pan-x;overscroll-behavior-x:contain}
-.g-for-northwood .nw-hand .nw-handcard{width:100%;height:100%;min-height:0;max-height:none;min-width:0;padding:0;border:0;background:none;aspect-ratio:auto;position:relative;touch-action:pan-x;overflow:hidden}
-.g-for-northwood .nw-hand .nw-card{width:100%;height:100%;aspect-ratio:auto;min-height:0;padding:2px;gap:1px;border-width:2px}
-.g-for-northwood .nw-hand .nw-card strong{font-size:clamp(17px,5cqw,26px)}
-.g-for-northwood .nw-hand .nw-card span{font-size:clamp(14px,4cqw,22px)}
-.g-for-northwood .nw-hand .nw-card small{font-size:9px;line-height:1.1;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.g-for-northwood .nw-hand .nw-card img{height:20px}
-.g-for-northwood .nw-hand .nw-selected{outline:3px solid #ffdb76;outline-offset:-3px}
-.g-for-northwood .nw-hand[data-count="0"]{height:0;padding:0;display:none}
-.g-for-northwood .nw-hand[data-count="1"],.g-for-northwood .nw-hand[data-count="2"],.g-for-northwood .nw-hand[data-count="3"],.g-for-northwood .nw-hand[data-count="4"]{grid-template-rows:minmax(0,1fr);height:clamp(90px,27cqw,128px);grid-auto-columns:clamp(60px,19cqw,90px)}
-@container(min-width:740px){.g-for-northwood .nw-hand{grid-template-rows:minmax(0,1fr);grid-auto-columns:clamp(74px,9cqw,108px);height:150px;justify-content:safe center}}
-@media(max-height:560px){.g-for-northwood .nw-hand{grid-template-rows:minmax(0,1fr);height:80px;grid-auto-columns:54px}.g-for-northwood .nw-hand .nw-card strong{font-size:18px}.g-for-northwood .nw-hand .nw-card span{font-size:15px}}
+@container(min-width:740px){.g-for-northwood .nw-table{gap:20px}.g-for-northwood .nw-statement,.g-for-northwood .nw-response{max-height:240px}.g-for-northwood .nw-allies{max-width:920px;width:100%;justify-self:center}.g-for-northwood .nw-ally button:first-child{min-height:95px}.g-for-northwood .nw-ally small{font-size:14px}.g-for-northwood .nw-hand{max-height:180px;justify-content:center}}
 
-/* Shared card faces inside the already-fixed game-specific hand and table. */
-.g-for-northwood .nw-hand .ba-card,.g-for-northwood .nw-statement .ba-card,.g-for-northwood .nw-response .ba-card{width:100%;height:100%;max-height:100%;aspect-ratio:auto;pointer-events:none}
-.g-for-northwood .nw-hand .ba-card-body,.g-for-northwood .nw-statement .ba-card-body,.g-for-northwood .nw-response .ba-card-body{width:100%;height:100%;border-radius:6px}
-.g-for-northwood .nw-deck-visual{width:clamp(28px,8cqw,44px);aspect-ratio:5/7;position:relative;pointer-events:none;filter:drop-shadow(0 var(--nw-depth,0px) 0 #b6a27e)}
-.g-for-northwood .nw-deck-visual .ba-card{width:100%;height:100%}
-.g-for-northwood .nw-pile-top{display:block;width:clamp(19px,5.2cqw,31px);aspect-ratio:5/7;pointer-events:none}
-.g-for-northwood .nw-pile-top:empty{display:none}
-.g-for-northwood .nw-pile-top .nw-card{padding:0;border-width:1px;gap:0}
-.g-for-northwood .nw-pile-top .nw-card strong{font-size:11px}.g-for-northwood .nw-pile-top .nw-card span{font-size:8px}.g-for-northwood .nw-pile-top .nw-card small{display:none}.g-for-northwood .nw-pile-top .nw-card img{height:9px}
-.g-for-northwood .nw-visit-marker{position:absolute;left:2px;top:2px;z-index:5;pointer-events:none;width:22px;height:22px}.g-for-northwood .nw-visit-marker:empty{display:none}
-.g-for-northwood .nw-response.nw-drop-target{border:2px dashed #e9ce8a}.g-for-northwood .nw-response.nw-drop-ready{border:2px solid #ffe397;box-shadow:inset 0 0 10px #ffe39780}
-.g-for-northwood .nw-handcard.ba-drag-source{opacity:.4}
+/* Only the game-specific host sizes remain. Card geometry, stack, focus,
+   inspection, selection and grid/camera geometry belong to the SDKs. */
+.g-for-northwood{background:transparent;grid-template-rows:auto auto auto minmax(90px,1fr) auto auto auto auto}
+.g-for-northwood .nw-fiefs{display:flex;flex-direction:column;gap:2px;min-height:0}
+.g-for-northwood .nw-map{height:clamp(116px,31cqw,150px);min-height:116px;position:relative}
+.g-for-northwood .nw-map-controls{display:flex;gap:4px;justify-content:center}
+.g-for-northwood .nw-map-controls button{min-height:44px;padding:2px 8px;font-size:11px}
+.g-for-northwood .nw-table{min-height:90px}
+.g-for-northwood .nw-pile{flex:0 0 56px;min-width:0;align-self:stretch}
+.g-for-northwood .nw-deck-visual{height:54px;width:44px;position:relative}
+.g-for-northwood .nw-piles{width:64px;flex:0 0 64px;min-height:0;gap:2px;align-self:stretch}
+.g-for-northwood .nw-pile-top{height:100%;min-height:0}
+.g-for-northwood .nw-statement,.g-for-northwood .nw-response{display:block;width:clamp(55px,23cqw,146px);height:100%;max-height:200px;aspect-ratio:auto;min-height:0}
+.g-for-northwood .nw-hand{display:block;height:clamp(142px,44cqw,208px);min-height:0;max-height:none;overflow:hidden}
+.g-for-northwood .ba-card-zone{width:100%;min-width:0;min-height:0}
+.g-for-northwood .nw-hand .ba-card-zone-header{display:none}
+.g-for-northwood .nw-hand .ba-card-zone-body,.g-for-northwood .nw-hand .ba-card-zone-hand{min-width:0}
+.g-for-northwood button.ba-card-hand-item{min-height:0;padding:0;border:0;background:transparent;border-radius:0}
+.g-for-northwood .nw-hand .ba-card-hand-item{touch-action:pan-x}
+.g-for-northwood .nw-hand .nw-card strong{font-size:clamp(16px,25cqw,30px)}
+.g-for-northwood .nw-hand .nw-card span{font-size:clamp(13px,21cqw,24px)}
+.g-for-northwood .nw-hand .nw-card small{font-size:9px}
+.g-for-northwood .nw-hand .nw-card img{height:20px}
+.g-for-northwood .nw-ineligible{opacity:.45}
+.g-for-northwood .nw-table .ba-card-zone-header{font-size:10px;gap:2px;padding:0}
+.g-for-northwood .nw-table .ba-card-zone-browse{font-size:9px;min-height:20px;padding:1px}
+.g-for-northwood .nw-pile-top .ba-card-zone-header{flex-wrap:wrap}
+.g-for-northwood .nw-deck-visual .ba-card-zone-decor{width:32px;margin:auto}
+.g-for-northwood .nw-pile-top .nw-card{padding:0;border-width:1px}
+.g-for-northwood .nw-pile-top .nw-card strong{font-size:12px}.g-for-northwood .nw-pile-top .nw-card span{font-size:9px}.g-for-northwood .nw-pile-top .nw-card small{display:none}
+.g-for-northwood .nw-status [data-nw-token],.g-for-northwood .nw-ally-token{display:inline-flex;vertical-align:middle;pointer-events:none}
+.g-for-northwood .nw-ally-token{position:absolute;right:2px;top:2px;z-index:3}
+.g-for-northwood .nw-response.nw-drop-target{border:2px dashed #e9ce8a}.g-for-northwood .nw-response.nw-drop-ready{border:2px solid #ffe397}
 .g-for-northwood .nw-score{white-space:nowrap}
+@container(min-width:740px){.g-for-northwood .nw-map{height:140px}.g-for-northwood .nw-hand{height:150px}.g-for-northwood .nw-piles{width:80px;flex-basis:80px}}
+@media(max-height:700px){.g-for-northwood .nw-map{height:100px;min-height:100px}.g-for-northwood .nw-hand{height:136px}.g-for-northwood .nw-allies{max-height:90px}}
+
+.g-for-northwood .nw-fief-detail{border-bottom:1px solid #b9b08b;padding:5px}
+.g-for-northwood .nw-fief-detail .nw-art{width:48px;height:60px;object-fit:contain;vertical-align:middle}
+.g-for-northwood .nw-table .ba-card-zone-header{min-height:18px}
+.g-for-northwood .nw-deck-visual .ba-card-zone-decor{padding:2px 0 5px}
+.g-for-northwood .nw-pile-top .ba-card-zone-empty{padding:2px;font-size:9px}
+.g-for-northwood .nw-hand .ba-card-hand{height:100%;max-height:100%;touch-action:pan-x pan-y}
+.g-for-northwood .nw-hand .ba-card-hand-item{touch-action:pan-x pan-y}
+.g-for-northwood .nw-hand .ba-card-hand-item[data-hand]{touch-action:pan-x}
+.g-for-northwood .nw-hand .ba-card-hand-item:not(.nw-ineligible){touch-action:none}
+.g-for-northwood .nw-hand .ba-card-hand-item.ba-card-hand-selected{z-index:20}
 
 `;
 export {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount};
