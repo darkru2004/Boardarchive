@@ -142,3 +142,7 @@ fx.play('play', { from, to: q('.slot') });   // ③ 장면 한 줄 (기다리지
 - tests/sounds.test.mjs: 기존 저장·팩·별칭·슬롯 계약.
 - tests/fx-sfx-lifecycle.browser.py: 실제 Chromium AudioContext에 합성 WAV fixture 디코딩, 세션별 재생 정리, 효과음/목소리 OFF, 깨진 변형 이후 정확한 자막, 숫자 슬롯 보호. 실제 사용자 63종 음원/갤럭시 S25 재생 및 성능 실기는 별도.
 
+
+### 연출 마스터 전달: 카드 비행 레이아웃 격리 (2026-12-06)
+- 폭발 고양이: 게임의 직계 자식 position:relative 규칙이 공용 .fx-layer의 fixed를 덮어 flex에 참여할 수 있음. 일반 draw/deal은 from 노드 전체를 복제하고 move는 대상 패널에 착지/pop을 적용하므로 덱 버튼·상대 패널 전달 시 카드가 아닌 UI 전체가 흔들리거나 커질 수 있음.
+- 카드 담당 게임별 수정: body portal + 카드 전용 ghost + 명시적 크기/viewport 사각형 + hide:false, flip:false, land:false. 공용 FX 파일은 변경하지 않음. 연출 마스터는 다른 게임의 direct-child position 규칙, transform/contain 조상, 복제 대상 및 착지 대상 조사 요망. 장면 API가 card-only node 및 portal 좌표를 보장하도록 개선 검토. 기존 게임 규칙·AI·네트워크와 효과음 ID 유지.
