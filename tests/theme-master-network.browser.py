@@ -1,12 +1,14 @@
 """V4 normal URL in actual Archive host/guest screens; local RTC and optional live Worker.
 No protocol fixture edits. Guest themes intentionally differ. Never log room credentials."""
-import os, re, sys, time, subprocess, mimetypes
+import os, re, sys, time, subprocess, mimetypes, json
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 
 ROOT=Path(__file__).resolve().parent.parent
 LIVE=os.environ.get('THEME_NETWORK_LIVE')=='1'
+COHORT=os.environ.get('THEME_NETWORK_COHORT')=='1'
+REGISTRY={g['id']:g for g in json.loads((ROOT/'games/index.json').read_text())['games'] if g.get('net',{}).get('guests',0)>=1 and not g.get('retired') and not g.get('test')}
 PORT=8158
 RELAY=8202
 BASE='https://darkru2004.github.io/Boardarchive/' if LIVE else f'http://127.0.0.1:{PORT}/'
@@ -31,25 +33,35 @@ def open_page(browser,viewport,query=''):
             constructor(...args){super(...args);
               this.addEventListener('message',e=>{try{const m=JSON.parse(e.data);const w=window.__themeWs;w.received++;
                 if(m.type==='error')w.errors.push(String(m.error).slice(0,80));
-                const p=m.payload?.payload;if(m.type==='data'&&m.payload?.kind==='view'&&p?.view){const v=p.view;w.views.push({rev:p.rev,step:v.netStep,busy:v.netBusy,between:v.between,over:v.over});if(w.views.length>20)w.views.shift()}
+                const p=m.payload?.payload;if(m.type==='data'&&m.payload?.kind==='view'&&p?.view){const v=p.view;w.views.push({rev:p.rev,step:v.netStep,busy:v.netBusy,between:v.between,over:v.over,lobby:!!v.lobby});if(w.views.length>20)w.views.shift()}
               }catch{}});
               this.addEventListener('close',e=>window.__themeWs.closes.push({code:e.code,reason:e.reason.slice(0,100),clean:e.wasClean}));
             }
             send(data){window.__themeWs.sent++;return super.send(data)}
           };
         })()""")
-    else:c.add_init_script(f"window.__BA_RELAY='http://127.0.0.1:{RELAY}';")
+    else:
+        c.add_init_script(f"window.__BA_RELAY='http://127.0.0.1:{RELAY}';")
+        c.add_init_script("""(()=>{
+          const Native=window.RTCPeerConnection;window.__themeRtc={views:0};
+          const observe=ch=>ch.addEventListener('message',e=>{try{const m=JSON.parse(e.data);if(m.kind==='view'&&m.payload?.view&&!m.payload.view.lobby)window.__themeRtc.views++}catch{}});
+          window.RTCPeerConnection=class extends Native{
+            constructor(...args){super(...args);this.addEventListener('datachannel',e=>observe(e.channel))}
+            createDataChannel(...args){const ch=super.createDataChannel(...args);observe(ch);return ch}
+          };
+        })()""")
     c.route('https://fonts.googleapis.com/**',lambda r:r.fulfill(status=200,body='',content_type='text/css'))
     c.route('https://fonts.gstatic.com/**',lambda r:r.fulfill(status=200,body=''))
     p=c.new_page();errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     # Real Worker diagnosis must use the production timing, not 5ms bot delays.
-    p.goto(BASE+('?' if LIVE and os.environ.get('THEME_FLIP7_DIAG')=='1' else '?fast=1')+query);p.wait_for_selector('#allGrid .gcard')
+    p.goto(BASE+('?' if LIVE and (COHORT or os.environ.get('THEME_FLIP7_DIAG')=='1') else '?fast=1')+query);p.wait_for_selector('#allGrid .gcard')
     return c,p,errors
 def setup(host,guest,gid):
     host.locator('.gcard[data-id="'+gid+'"]').click()
     host.wait_for_selector('#setup .seat')
-    host.locator("button[data-n='3']").click()
+    n=max(2,REGISTRY[gid]['players']['min']) if COHORT else 3
+    host.locator(f"button[data-n='{n}']").click()
     host.click('#btnHostNet')
     if LIVE:
         host.click('#btnHostOnline')
@@ -70,6 +82,12 @@ def setup(host,guest,gid):
         assert re.fullmatch(r'\d{6}',code)
         guest.click('#btnJoin');guest.click('#btnJoinLocal')
         guest.locator('#netRoomInput').fill(code);guest.click('#netJoinGo')
+    if COHORT:
+        # The actual Archive host chooses any required default-mode screen.
+        expect(host.locator('[data-ba-theme-master="4"]').first).to_be_attached(timeout=30000)
+        starts={'flip7':'.g-flip7 [data-mode=base]','the-game':'.tg-setup [data-mode=base]','azul':'.az-setup [data-mode=classic]','qwixx':'.qx-mode-grid button','ticket-to-ride':'.g-ticket-to-ride #start','draftosaurus':'.d-setup > button','cascadia':'.ca-setup-grid > button','cant-stop':'.cs-setup > button.cs-primary'}
+        if gid in starts:host.locator(starts[gid]).first.click(timeout=30000)
+        return
     if gid=='flip7':
         host.locator('.g-flip7 [data-mode=base]').click(timeout=30000)
     screen='.g-uno .un-hand [data-id]:visible' if gid=='uno' else '.g-flip7 .f7-seat'
@@ -120,6 +138,7 @@ try:
         browser=p.chromium.launch(headless=True,args=['--no-sandbox','--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns'])
         diagnose=os.environ.get('THEME_FLIP7_DIAG')=='1'
         scenarios=[('flip7','casino','industrial',False),('flip7','casino','industrial',True)] if diagnose else [('uno','retro','classic',True)]
+        if COHORT:scenarios=[(gid,'classic','industrial',True) for gid in REGISTRY]
         failures=[]
         for gid,host_theme,guest_theme,v4 in scenarios:
             query='&themeV4=off' if gid=='flip7' and not v4 else ''
@@ -127,8 +146,25 @@ try:
             gc,g,ge=open_page(browser,{'width':390,'height':844},query)
             try:
                 g.evaluate("""async ([gid,theme])=>{const m=await import('./src/theme-master-bridge.js');await m.saveMasterChoice(__ba,{scope:gid,value:theme});}""",[gid,guest_theme])
+                if COHORT:
+                    h.evaluate("""async gid=>{const m=await import('./src/theme-master-bridge.js');await m.saveMasterChoice(__ba,{scope:gid,value:'classic'})}""",gid)
                 before=[prefs(h),prefs(g)]
                 setup(h,g,gid)
+                if COHORT:
+                    g.wait_for_function("window.__themeWs?.views.some(v=>!v.lobby)" if LIVE else "window.__themeRtc?.views>0",timeout=30000)
+                    for page,theme in [(h,host_theme),(g,guest_theme)]:
+                        expect(page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first).to_be_attached(timeout=20000)
+                        selector='[data-v3-theme="'+theme+'"]' if gid=='flip7' else '[data-te-theme="'+theme+'"]'
+                        expect(page.locator(selector+':visible').first).to_be_visible(timeout=20000)
+                        assert not page.locator('[data-ba-theme-master="4"][data-ba-theme-id]:not([data-ba-theme-id="'+theme+'"])').count(), 'mixed theme ownership'
+                    assert before==[prefs(h),prefs(g)],'settings changed'
+                    assert not he and not ge,(he,ge)
+                    if LIVE:
+                        for page in (h,g):
+                            w=page.evaluate('window.__themeWs')
+                            assert not w['closes'] and not w['errors'],w
+                    print('PASS V4_COHORT',gid,'live Worker' if LIVE else 'local WebRTC',flush=True)
+                    continue
                 for page,theme in [(h,host_theme),(g,guest_theme)]:
                     if not v4:
                         assert page.locator('[data-ba-theme-master="4"]').count()==0
@@ -185,6 +221,10 @@ try:
                 print('PASS connected',gid,'V4' if v4 else 'legacy','live Worker' if LIVE else 'local WebRTC','moves',moves,flush=True)
                 if diagnose and LIVE:print('FLIP7_TRANSPORT_OK',str([h.evaluate('window.__themeWs||null'),g.evaluate('window.__themeWs||null')]),flush=True)
             except Exception as exc:
+                if COHORT:
+                    failure={'game':gid,'error':str(exc)[:500],'pageErrors':[he,ge]}
+                    failures.append(failure);print('V4_COHORT_FAIL',str(failure),flush=True)
+                    continue
                 if not diagnose:raise
                 state=lambda page:page.evaluate("""()=>({action:document.querySelector('.f7-actionwrap')?.innerText,round:document.querySelector('.f7-round')?.innerText,remaining:document.querySelector('.f7-remain')?.innerText,totals:[...document.querySelectorAll('.f7-total')].map(e=>e.innerText),decision:document.querySelector('.f7-decision')?.innerText})""")
                 failure={'v4':v4,'error':str(exc)[:500],'host':state(h),'guest':state(g),'pageErrors':[he,ge],'transport':[h.evaluate('window.__themeWs||null'),g.evaluate('window.__themeWs||null')]}
@@ -192,7 +232,7 @@ try:
             finally:
                 clean(h);clean(g);hc.close();gc.close()
         browser.close()
-        if failures:raise AssertionError('Flip7 diagnosis failures: '+str(len(failures)))
+        if failures:raise AssertionError('Theme network failures: '+str(len(failures)))
 finally:
     if relay:relay.terminate();relay.wait(timeout=10)
     if srv:srv.terminate();srv.wait(timeout=10)
