@@ -46,7 +46,7 @@ class DiceCanvas{
  closeWorker(error=Error('Dice worker closed')){const p=this.planRequest;this.planRequest=null;if(p){clearTimeout(p.timer);p.reject(error)}this.worker?.terminate();this.worker=null}
  prepareV4(specs,options){
   this.openWorker();if(!this.worker)return Promise.resolve(null);
-  const id=++this.planSerial,held=(options.held??[]).map(({id,target,size,labels,p,q})=>({id,target,size,labels,p,q}));
+  const id=++this.planSerial,held=(options.held??[]).map(({id,type,target,size,labels,p,q})=>({id,type,target,size,labels,p,q}));
   const {seed,width,height,duration,surface,largeBatch}=options;
   return new Promise((resolve,reject)=>{const timer=setTimeout(()=>this.closeWorker(Error('Dice worker timeout')),largeBatch?900:350);this.planRequest={id,resolve,reject,timer};try{this.worker.postMessage({id,specs,options:{seed,width,height,duration,surface,held,largeBatch}})}catch(e){this.closeWorker(e)}});
  }
@@ -82,7 +82,7 @@ class DiceCanvas{
   if(this.active)return Promise.reject(Error('Roll active'));
   // Values are already authoritative. Reduced motion need not run physics.
   if(this.reducedMotion||options.instant){try{return Promise.resolve({status:'settled',results:this.show(specs,{held:options.held??[]})})}catch(error){return Promise.reject(error)}}
-  const v4=options.engine==='v4'&&specs.length<=(options.largeBatch===true?12:6)&&specs.every(s=>(s.type??'d6')==='d6');
+  const v4=options.engine==='v4'&&specs.length<=(options.largeBatch===true?12:6)&&specs.every(s=>['d6','d8'].includes(s.type??'d6'));
   const previous=this.world,config={...dims(specs.length),surface:this.surface,...options};
   return new Promise((resolve,reject)=>{
    const job={resolve,previous};this.active=job;

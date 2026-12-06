@@ -40,7 +40,28 @@ try:
             return {diceDraws:draws,fxPixels:pixels};
           }finally{d.dispose();window.requestAnimationFrame=raf;window.cancelAnimationFrame=caf}
         }""")
+        mixed=page.evaluate("""async()=>{
+          const {createDicePresenter,flashSpecs,qwixxSpecs}=await import('/src/dice-presenter.js');
+          const host=document.querySelector('#root'),slot=document.createElement('div');host.append(slot);
+          const fallback=document.createElement('div');fallback.textContent='original face';slot.append(fallback);
+          const assert=(v,m)=>{if(!v)throw Error(m)};
+          async function run(p,specs,key,compact=false){
+            await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('roll timed out')),6500);p.attach(fallback,specs,{key,animate:true,label:key,onSettled:()=>{clearTimeout(timer);resolve()}});const c=document.querySelector('.ba-dice-presenter canvas');assert(c?.dataset.dicePhysics==='v4','V4 not selected');assert(p.active,'not animating');if(compact){assert(getComputedStyle(fallback).display!=='none','compact fallback hidden');assert(c.getBoundingClientRect().height>=150,'compact rolling tray too small')}});
+            assert(!p.active,'roll still active');
+            const c=document.querySelector('.ba-dice-presenter canvas');
+            if(!compact)assert(c?.dataset.dicePlanner&&c.dataset.dicePhysics==='v4','planner fell back');
+            else assert(!c,'compact overlay retained');
+          }
+          const ctx={fast:false},fx={on:true,sfx(){}};
+          const normal=createDicePresenter({ctx,fx,height:'180px'});
+          try{await run(normal,qwixxSpecs([1,2,3,4,5,6]),'qwixx');await run(normal,flashSpecs([6,8]),'flash')}finally{normal.destroy()}
+          assert(getComputedStyle(fallback).display!=='none','fallback not restored');
+          const compact=createDicePresenter({ctx,fx,compact:true});
+          try{await run(compact,[{id:'placement',type:'d6',labels:['숲','초원','좌','우','빈','T×'],result:'숲'}],'draft',true)}finally{compact.destroy()}
+          assert(!document.querySelector('.ba-dice-presenter'),'presenter leaked');
+          return 'Qwixx / Flash Point / Draftosaurus V4';
+        }""")
         assert not errors,errors
-        print('SDK rendering regression:',report)
+        print('SDK rendering regression:',report,mixed)
         b.close()
 finally:srv.shutdown()

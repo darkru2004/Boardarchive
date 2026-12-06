@@ -217,7 +217,7 @@ export function mount(container,ctx){
   let previousTokens=null,previousShown=null;
   const mountToken=ctx.tokens?.mount||((n,o)=>mountTokenEngine(n,o));
   token=mountToken(root,{definitions:def,resolveArt:id=>artUrl(id),resolveAnchor:l=>anchors.get(l.anchorId)||root,artFlight:true,flightProfile:e=>e.kind==='gain'?{duration:300,arc:.1}:e.type==='pterodactyl'?{duration:520,arc:.32,spin:8,trail:'#9ee8d9'}:e.type==='plesiosaur'?{duration:400,arc:.07,trail:'#8bdeff'}:{duration:440,arc:.22,spin:0},afterLayout:()=>{riverLayout();layoutExpansionTokens()},adapters:{fx,numbers:ctx.numberMotion,input:{ownsPointer:true}},onIntent:e=>{if(e.kind==='activate')selectPiece(e.tokenId)}});
-  dice=createDicePresenter({ctx,fx,height:'38px',name:'배치 주사위'});
+  dice=createDicePresenter({ctx,fx,height:'38px',name:'배치 주사위',compact:true});
   function interactive(){return !dead&&!lost&&!waiting&&!panMode&&shown===me&&s.phase!=='done'&&!s.pending[me]}
   function selectPiece(id){if(!interactive()||!view?.choices.some(a=>a.id===id))return;selected=id;target=null;choice=null;selection()}
   function stageTarget(area,slot){if(!interactive()||!selected||!view.choices.some(a=>a.id===selected&&a.area===area&&(a.slot??null)===(slot??null)))return false;target={area,slot};choice=null;selection();return true}
