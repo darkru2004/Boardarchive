@@ -30,7 +30,7 @@ for(const g of games.filter(g=>g.net)){
     for(let seed=0;seed<3;seed++){
       const rng=makeRng(1000+seed+10*a);
       const players=Array.from({length:n},(_,i)=>({seat:i,human:i===seed%n,remote:i!==seed%n&&((i-seed%n+n)%n)<h,name:'P'+i,characterId:i<h?null:'bot',traits:{skill:5}}));
-      const s=m.newGame({players,rng,options:{mode:'base'}});let k=0;
+      const s=m.newGame({players,rng,options:{mode:g.id==='cascadia'?'A':'base'}});let k=0;
       const views=()=>{for(let i=0;i<n;i++)check(g,s,m.viewFor(s,i),i);};
       while(!m.isOver(s)&&k<1800){
         views();const legal=m.legalMoves(s);assert.ok(legal.length,g.id);
