@@ -27,7 +27,7 @@ const CSS=`
 @media(min-width:760px){.g-palm-island{max-width:1200px;padding:12px;gap:10px}.g-palm-island .pi-actions,.g-palm-island .pi-dock{grid-template-columns:repeat(4,minmax(0,1fr))}.g-palm-island .pi-res button{font-size:16px}}
 `;
 function mount(container,ctx){
- const doc=container.ownerDocument, root=doc.createElement('section');root.className='g-palm-island';const style=doc.createElement('style');style.textContent=CSS;container.append(style,root);
+ const doc=container.ownerDocument, root=doc.createElement('section');root.className='g-palm-island';const style=doc.createElement('style');style.textContent=CSS;const sheets=['card-kit.css','card-hand.css','card-zones.css','card-adapters.css'].map(name=>{const l=doc.createElement('link');l.rel='stylesheet';l.href=new URL('../src/'+name,import.meta.url).href;return l});container.append(...sheets,style,root);
  let s=ctx.resumeState?.v===1&&Array.isArray(ctx.resumeState.deck)?ctx.resumeState:rules.newGame({rng:ctx.rng}), selected=null, action=null, paid=new Set(), release=null, disposed=false, sent=false;
  const fx=ctx.fx?.scope?.(root);
  const art=ctx.artAt?.('building')||[], order=Object.keys(E.COUNTS);
@@ -66,7 +66,7 @@ function mount(container,ctx){
  function inspect(c){const wrap=el('div','pi-list');for(let i=0;i<4;i++){const n=el('div','pi-card');n.append(el('b','',names[c.type]+' '+(i+1)),el('div','','★ '+defs[c.type][i].vp),el('small','','저장 '+costs(defs[c.type][i].store)),el('small','','자원 '+bundle(defs[c.type][i].resources)),el('small','','회전 '+costs(defs[c.type][i].rotate)),el('small','','뒤집기 '+costs(defs[c.type][i].flip)));wrap.append(n)}show('건물 발전 정보',wrap)}
  function apply(m){
  if(disposed||s.over||!m)return;
- const old=kit.getAnchor('active',m.id),from=old&&fx?.rect?.(old),prev=s.deck.find(x=>x.id===m.id),oldRound=s.round;
+ const old=m.id?kit.getAnchor('active',m.id):null,from=old&&fx?.rect?.(old),prev=s.deck.find(x=>x.id===m.id),oldRound=s.round;
  const flight=prev&&from&&fx?.on?cardFace(prev.type,prev.face,{stored:prev.stored}):null;
  rules.applyMove(s,m);ctx.autosave?.(JSON.parse(JSON.stringify(s)));selected=null;action=null;paid.clear();release=null;draw();
  if(m.action!=='begin'){
@@ -83,7 +83,7 @@ function mount(container,ctx){
  }
  function draw(){
  if(disposed)return;const v=E.project(s,defs);board.replaceChildren();const hud=el('div','pi-hud');hud.append(el('span','','라운드 '+v.round+' / 8'),el('span','','★ '+v.score+'점'),el('span','','남은 '+v.remaining+'장'));board.append(hud);
- if(s.phase==='setup'){activeHost.remove();deckHost.remove();const main=el('div','pi-main');main.append(el('div','','시작 전 덱 순서를 확인할 수 있어. 시작하면 앞 3장만 확인 가능.'));const list=el('div','pi-list');list.style.cssText='overflow:auto;min-height:0';for(const c of v.setup)list.append(btn(names[c.type],()=>c.type!=='round'&&inspect(c)));main.append(list);board.append(main,btn('게임 시작',()=>apply({action:'begin'})));return}
+ if(s.phase==='setup'){activeHost.remove();deckHost.remove();const main=el('div','pi-main');main.style.gridTemplateRows='auto minmax(0,1fr)';main.append(el('div','','시작 전 덱 순서를 확인할 수 있어. 시작하면 앞 3장만 확인 가능.'));const list=el('div','pi-list');list.style.cssText='overflow:auto;min-height:0';for(const c of v.setup)list.append(btn(names[c.type],()=>c.type!=='round'&&inspect(c),c.type==='round'));main.append(list);board.append(main,btn('게임 시작',()=>apply({action:'begin'})));return}
  if(v.over){kit.cancel();const main=el('div','pi-main');const detail=el('div','pi-list');detail.style.cssText='overflow:auto;min-height:0';for(const c of v.final){detail.append(el('div','pi-card',names[c.type]+' · '+c.active.vp+'점'))}main.append(detail,el('b','',v.score+'점 · '+(v.score>=40?'탁월':v.score>=30?'우수':v.score>=20?'준수':v.score>=10?'개선 필요':'')));board.append(main,btn('결과 기록',()=>{if(sent)return;sent=true;ctx.clearAutosave?.();ctx.finish(rules.result(s))}));return}
  if(!v.top.slice(0,2).some(c=>c.id===selected&&!c.stored&&c.type!=='round'))selected=v.top[0].id;
  const main=el('div','pi-main');main.append(activeHost);
@@ -94,12 +94,12 @@ function mount(container,ctx){
  dock.append(btn('맨 앞 카드 패스',()=>apply(v.moves.find(m=>m.action==='pass'))));footer.append(dock);const info=btn('선택 카드 발전 정보',()=>{let c=v.top.find(c=>c.id===selected);if(c)inspect(c)});info.className='pi-action-confirm';
  if(action){const candidates=choices.filter(m=>m.action===action), same=candidates.filter(m=>m.pay.length===paid.size&&m.pay.every(id=>paid.has(id))), matching=same.filter(m=>!m.release||m.release===release);
  const c=v.top.find(c=>c.id===selected);const nf=action==='rotate'?[1,0,3,2][c.face]:action==='flip'?[3,2,1,0][c.face]:c.face;const after=defs[c.type][nf];footer.append(el('div','pi-note',labels[action]+' 비용: '+costs(c.active[action])+' · '+(same.length?'지불 가능':'저장 카드 선택')+(action!=='store'?' → 발전 면 '+(nf+1)+' · ★ '+after.vp:'')));
- if(same.some(m=>m.release)){const rr=el('div','pi-pay');for(const id of [...new Set(same.map(m=>m.release).filter(Boolean))]){const sc=v.stored.find(c=>c.id===id);rr.append(btn('해제: '+names[sc.type],()=>{release=id;draw()},false,release===id?'on':''))}footer.append(rr)}
+ if(same.some(m=>m.release)){const rr=el('div','pi-pay');for(const id of [...new Set(same.map(m=>m.release).filter(Boolean))]){const sc=v.stored.find(c=>c.id===id);rr.append(btn('해제: '+names[sc.type]+' '+bundle(sc.active.resources),()=>{release=id;dialog.close();draw()},false,release===id?'on':''))}footer.append(btn(release?'해제 카드: '+names[v.stored.find(c=>c.id===release)?.type]:'저장 한 장 해제 선택',()=>show('해제할 저장 카드',rr)));}
  footer.append(btn('행동 확정',()=>{if(matching.length)apply(matching[0])},!matching.length,'on'));
  }else footer.append(info);
  board.append(footer);syncCards(v);
  }
- draw();return{destroy(){disposed=true;kit.dispose();dialog.close?.();root.remove();style.remove();}};
+ draw();return{destroy(){disposed=true;kit.dispose();dialog.close?.();root.remove();style.remove();sheets.forEach(l=>l.remove());}};
 }
 export default {meta,...rules,mount};
 export {defs as definitions,DATA_STATUS};
