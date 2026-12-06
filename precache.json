@@ -1,6 +1,6 @@
 {
- "build": "bf383e03de",
- "at": "2026-12-06 00:38",
+ "build": "25203414c4",
+ "at": "2026-12-06 01:41",
  "files": [
   "./",
   "README.md",
@@ -107,10 +107,12 @@
   "games/duel/core/draft.mjs",
   "games/duel/core/search.mjs",
   "games/duel/core/transaction.mjs",
+  "games/duel/data/expansion-research.mjs",
   "games/duel/data/layouts.mjs",
   "games/duel/data/middle-earth-data.mjs",
   "games/duel/data/seven-solo-data.mjs",
   "games/duel/data/seven-wonders-data.mjs",
+  "games/duel/games/agora.mjs",
   "games/duel/games/middle.mjs",
   "games/duel/games/seven.mjs",
   "games/duel/games/shared.mjs",
