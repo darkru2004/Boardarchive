@@ -72,6 +72,7 @@ export function applyIncoming(board,named,move){
 export function constructionEvent(board,cardId,index){
  const c=board[index];if(c?.buildingId!==cardId)throw Error("Missing built card");
  switch(cardId){
+ case "guildhall":return c.resource?null:{kind:"guildhall-unresolved",index};
  case "bivouac-bazaar":return {kind:"bazaar-init",index};
  case "shrine-of-the-elder-tree":return {kind:"record-count",index};
  case "factory":case "bank":return {kind:"mark-resource",index,cardId};
@@ -89,6 +90,7 @@ export function constructionEvent(board,cardId,index){
 export function eventChoices(board,event,publicCards){
  const empty=emptyCells(board),out=[];
  switch(event.kind){
+ case "guildhall-unresolved":throw Error("Guildhall free placement rule is not verified");
  case "bazaar-init":return [{kind:"event-bazaar-init"}];
  case "bazaar-move":
   if(board[event.at]?.buildingId==="bivouac-bazaar")for(const index of empty.filter(i=>i%4===event.at%4||(i>>2)===(event.at>>2)))for(const resource of RESOURCES)out.push({kind:"event-bazaar",index,resource});break;

@@ -1,12 +1,12 @@
 // DEVELOPMENT ONLY: not registered in the archive. Card review and complete effects remain release blockers.
 import { CARDS,TYPES } from "./tiny-towns-data.mjs";
 import { RESOURCES,emptyCells,constructionChoices,applyConstruction,incomingChoices,applyIncoming,constructionEvent,eventChoices,applyEvent,alchemistChoices,bazaarEvent,keepNameChoices } from "./tiny-towns-effects.mjs";
-import { scoreTown } from "./tiny-towns-scoring.mjs";
+import { scoreTown,optimizeFeeding } from "./tiny-towns-scoring.mjs";
 import { startSolo,chooseSolo,startTownHall,nextTownHall,rankTowns } from "./tiny-towns-modes.mjs";
 const lookup=new Map(CARDS.map(c=>[c.id,c]));
 const draftSet=["cottage","farm","well","chapel","tavern","bakery","trading-post"];
 // Only a conservative subset for exercising the turn protocol. No claim of a complete edition.
-const supported=new Set([...draftSet,"granary","greenhouse","orchard","shed","fountain","millstone","abbey","cloister","temple","almshouse","inn","market","tailor","theater","cabin","grove","rice-paddy","windmill","atrium","crypt","wall","church","meeting-house","oratory","priory","malt-house","wash-house","barbershop","bookstore","general-store","glaziery","depot","hospital","keep"]);
+const supported=new Set([...draftSet,"granary","greenhouse","orchard","shed","fountain","millstone","abbey","cloister","temple","almshouse","inn","market","tailor","theater","cabin","grove","rice-paddy","windmill","atrium","crypt","wall","church","meeting-house","oratory","priory","malt-house","wash-house","barbershop","bookstore","general-store","glaziery","depot","hospital","keep","factory","warehouse","garden","grindstone","bistro","townhouse"]);
 const supportedMonuments=new Set(["alchemists-guild","bivouac-bazaar","shrine-of-the-elder-tree","archive-of-the-second-age","barrett-castle","cathedral-of-caterina","fort-ironweed","grand-mausoleum-of-the-rodina","grove-university","mandras-palace","obelisk-of-the-crescent","silva-forum","sky-baths","starloom","bear-basilica","bauers-woodland-academy"]);
 const has=(town,id)=>town.board.some(c=>c?.buildingId===id);
 const namedChoices=town=>{const banned=town.board.filter(c=>c?.buildingId==="bank").map(c=>c.resource);return RESOURCES.filter(r=>!banned.includes(r));};
@@ -14,10 +14,21 @@ const masterChoices=town=>{const held=keepNameChoices(town.board);return held.le
 const card=id=>{const c=lookup.get(id);if(!c)throw Error("Unknown card");return c;};
 const active=s=>s.towns.flatMap((t,i)=>t.finishedRound===null?[i]:[]);
 const currentCards=s=>s.cardIds.map(card);
-export function newDraftGame({playerCount=1,mode="solo",cardIds=draftSet,cavern=false,monumentEdition=null,rng=Math.random}={}){
+export function randomDraftCards({edition="base",mode="standard",rng=Math.random}={}){
+ if(!["base","architects","mixed"].includes(edition))throw Error("Unknown edition");
+ if(mode==="solo"&&edition!=="base")throw Error("Expansion solo is not verified");
+ return TYPES.map(type=>{
+  const pool=CARDS.filter(c=>c.type===type&&supported.has(c.id)&&(edition==="mixed"||c.edition===edition)&&(mode!=="solo"||!["inn","bank","feast-hall"].includes(c.id)));
+  if(!pool.length)throw Error("No supported card for "+type);
+  return pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))].id;
+ });
+}
+
+export function newDraftGame({playerCount=1,mode="solo",cardIds=null,edition=null,cavern=false,monumentEdition=null,rng=Math.random}={}){
  if(!Number.isInteger(playerCount)||playerCount<1||playerCount>6||!["solo","standard","town-hall"].includes(mode)||(mode==="solo")!==(playerCount===1))throw Error("Invalid draft mode");
+ cardIds=cardIds??(edition?randomDraftCards({edition,mode,rng}):draftSet);
  if(cardIds.length!==7||new Set(cardIds.map(id=>card(id).type)).size!==7||TYPES.some(t=>!cardIds.some(id=>card(id).type===t))||cardIds.some(id=>!supported.has(id)))throw Error("Unsupported draft setup");
- if(mode==="solo"&&cardIds.some(id=>["inn","bank"].includes(id)||card(id).edition!=="base"))throw Error("Unverified solo card");
+ if(mode==="solo"&&cardIds.some(id=>["inn","bank","feast-hall"].includes(id)||card(id).edition!=="base"))throw Error("Unverified solo card");
  const s={draft:true,mode,cardIds:[...cardIds],cavern:!!cavern,round:0,master:0,seat:0,phase:"name",named:null,individual:false,events:[],done:[],towns:Array.from({length:playerCount},()=>({board:Array(16).fill(null),masterTurns:0,cavernLeft:cavern?2:0,finishedRound:null,monument:null,monumentOptions:[],monumentBuilt:false})),deck:mode==="solo"?startSolo(rng):mode==="town-hall"?startTownHall(rng):null};
  if(monumentEdition!==null){
   if(!["base","architects","mixed"].includes(monumentEdition))throw Error("Invalid monument edition");
@@ -96,4 +107,10 @@ export function draftResults(s,assignments){
  if(s.phase!=="over"||!Array.isArray(assignments)||assignments.length!==s.towns.length)throw Error("Final food allocation required");
  const scores=s.towns.map((t,seat)=>{const right=s.towns[(seat+s.towns.length-1)%s.towns.length];const finishRank=1+s.towns.filter(o=>o.finishedRound<t.finishedRound).length;const result=scoreTown(t.board,assignments[seat],{finishRank,rightFeastHalls:right.board.filter(c=>c?.buildingId==="feast-hall").length});return {seat,score:result.total,detail:result,masterTurns:t.masterTurns,empty:t.board.filter(c=>!c?.buildingId).length,cottages:t.board.filter(c=>c?.buildingId==="cottage").length};});
  return {scores,ranking:scores.some(r=>r.score===null)?null:rankTowns(scores)};
+}
+
+export function autoDraftResults(s){
+ if(s.phase!=="over")throw Error("Game not over");
+ const choices=s.towns.map((t,seat)=>optimizeFeeding(t.board,{finishRank:1+s.towns.filter(o=>o.finishedRound<t.finishedRound).length,rightFeastHalls:s.towns[(seat+s.towns.length-1)%s.towns.length].board.filter(c=>c?.buildingId==="feast-hall").length}));
+ return {choices,...draftResults(s,choices.map(c=>c.assignment??{}))};
 }

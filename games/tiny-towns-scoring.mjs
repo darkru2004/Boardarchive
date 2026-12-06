@@ -124,3 +124,32 @@ function createScorer(types){
  return {feedingSources,validateFeeding,scoreTown};
 }
 export const { feedingSources,validateFeeding,scoreTown }=createScorer(Object.fromEntries(CARDS.map(c=>[c.id,c.type])));
+
+export function optimizeFeeding(board,ctx={}){
+ const sources=feedingSources(board),weight=i=>board[i]?.buildingId==="barrett-castle"?2:1;
+ let states=new Map([[0,{}]]);
+ for(const f of sources){
+  const options=new Map([[0,[]]]);
+  for(const list of f.options){
+   const walk=(k,mask,used,indices)=>{
+    if(k===list.length){options.set(mask,indices.slice());return;}
+    walk(k+1,mask,used,indices);
+    const i=list[k],w=weight(i);
+    if(used+w<=f.capacity){indices.push(i);walk(k+1,mask|(1<<i),used+w,indices);indices.pop();}
+   };walk(0,0,0,[]);
+  }
+  const next=new Map();
+  for(const [mask,assignment] of states)for(const [add,indices] of options){
+   if(mask&add)continue;const combined=mask|add;
+   if(!next.has(combined))next.set(combined,{...assignment,[f.index]:indices});
+  }
+  states=next;
+ }
+ let best=null;
+ for(const assignment of states.values()){
+  const result=scoreTown(board,assignment,ctx);
+  if(result.total===null)continue;
+  if(!best||result.total>best.result.total)best={assignment,result};
+ }
+ return best??{assignment:null,result:scoreTown(board,{},ctx)};
+}

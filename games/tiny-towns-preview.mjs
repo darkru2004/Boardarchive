@@ -1,6 +1,6 @@
 // Internal development preview. Not a production game module or registry entry.
 import { CARDS } from "./tiny-towns-data.mjs";
-import { newDraftGame,draftLegalMoves,draftApply,draftResults } from "./tiny-towns-turns.mjs";
+import { newDraftGame,draftLegalMoves,draftApply,autoDraftResults } from "./tiny-towns-turns.mjs";
 import { draftBotChoose } from "./tiny-towns-ai.mjs";
 import { feedingSources } from "./tiny-towns-scoring.mjs";
 const cards=new Map(CARDS.map(c=>[c.id,c]));
@@ -20,7 +20,7 @@ export function mountDraft(container,options={}){
  const btn=(txt,fn,cls="")=>{const e=el("button",cls,txt);e.type="button";e.onclick=fn;return e;};
  const root=el("section","tt-draft"),style=el("style");style.textContent=DRAFT_UI_CSS;root.append(style);container.append(root);
  const top=el("div","tt-top"),opps=el("div","tt-opponents"),main=el("div","tt-main"),market=el("div","tt-cards"),slot=el("div","tt-board-slot"),board=el("div","tt-board"),resources=el("div","tt-resources"),actions=el("div","tt-actions"),overlay=el("div","tt-overlay"),panel=el("div","tt-panel");overlay.hidden=true;overlay.append(panel);slot.append(board);main.append(market,slot);root.append(top,opps,main,resources,actions,overlay);
- const rng=options.rng??Math.random;let s=newDraftGame({playerCount:options.playerCount??1,mode:options.mode??"solo",monumentEdition:options.monumentEdition??null,rng}),selected=null,resource=null,watch=0,timer=null,dead=false,matchIndex=0,feeding=null;
+ const rng=options.rng??Math.random;let s=newDraftGame({playerCount:options.playerCount??1,mode:options.mode??"solo",edition:options.edition??null,monumentEdition:options.monumentEdition??null,rng}),selected=null,resource=null,watch=0,timer=null,dead=false,matchIndex=0,feeding=null;
  const own=()=>s.seat===0&&s.phase!=="over";
  const legal=()=>own()?draftLegalMoves(s):[];
  const apply=m=>{if(!own())return;advance(m);};
@@ -45,6 +45,6 @@ export function mountDraft(container,options={}){
  const special=ms.filter(m=>!["name","place","build","end"].includes(m.kind));const x=btn(s.events.length?"효과 처리":special.length?"특수 행동":"건설 "+new Set(ms.filter(m=>m.kind==="build").map(m=>m.cardId)).size+"종",()=>{if(special.length)showMoves(special);else show(ms.filter(m=>m.kind==="build").map(m=>btn(name(m.cardId)+" · "+(m.target+1)+"번",()=>apply(m))));});x.disabled=!own()||(!special.length&&!ms.some(m=>m.kind==="build"));actions.append(x);
  const end=btn(s.phase==="over"?"결과 보기":"턴 종료",()=>{if(s.phase==="over")result();else{const m=ms.find(m=>m.kind==="end");if(m)apply(m);}},"tt-primary");end.disabled=s.phase!=="over"&&!ms.some(m=>m.kind==="end");actions.append(end);
  }
- function result(){if(!feeding){feeding=s.towns.map(t=>{const used=new Set(),out={};for(const f of feedingSources(t.board)){const a=[];let cap=f.capacity;for(const i of (f.options.slice().sort((a,b)=>b.length-a.length)[0]??[])){const w=t.board[i]?.buildingId==="barrett-castle"?2:1;if(!used.has(i)&&cap>=w){used.add(i);a.push(i);cap-=w;}}out[f.index]=a;}return out;});}const r=draftResults(s,feeding);show([el("strong","","시험 정산 (임시 자동 식량 배분)"),...r.scores.map(t=>el("p","",(t.seat+1)+"번 · "+(t.score===null?"미확정":t.score+"점"))),btn("다시 시작",()=>{s=newDraftGame({playerCount:options.playerCount??1,mode:options.mode??"solo",monumentEdition:options.monumentEdition??null,rng});feeding=null;selected=null;watch=0;overlay.hidden=true;render();schedule();})]);}
+ function result(){const r=autoDraftResults(s);show([el("strong","","시험 정산 · 최적 식량 배분"),...r.scores.map(t=>el("p","",(t.seat+1)+"번 · "+(t.score===null?"미확정":t.score+"점"))),btn("다시 시작",()=>{s=newDraftGame({playerCount:options.playerCount??1,mode:options.mode??"solo",edition:options.edition??null,monumentEdition:options.monumentEdition??null,rng});feeding=null;selected=null;watch=0;overlay.hidden=true;render();schedule();})]);}
  render();schedule();return {destroy(){dead=true;clearTimeout(timer);root.remove();},getState:()=>JSON.parse(JSON.stringify(s))};
 }
