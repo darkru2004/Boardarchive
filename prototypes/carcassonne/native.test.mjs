@@ -44,7 +44,7 @@ const {chooseCharacterMove:msgBot}=await import('./strategy.mjs');
 const random=n=>()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
 let messagesSeen=new Set(),messageGames=0,messageActions=0;
 for(let i=0;i<24;i++){
- const rng=random(20261206+i),players=2+i%4;let s=msgNew({players,rng,messages:true,abbot:i%2===0});
+ const rng=random(20261206+i),players=2+i%4;let s=msgNew({players,rng,messages:true,abbot:i%2===0,largeMeeple:i%3===0});
  let steps=0;
  while(s.phase!=='over'){
   const ms=msgMoves(s),m=msgBot(s,{traits:{skill:5,patience:5,risk:5,aggression:5}},rng);assert(ms.some(q=>JSON.stringify(q)===JSON.stringify(m)));
@@ -55,7 +55,7 @@ for(let i=0;i<24;i++){
   assert.equal(s.messages.stack.length+Number(s.messages.card!==null),8);
   if(steps%9===0)s=JSON.parse(JSON.stringify(s));
  }
- assert(s.stock.every(x=>x===7));assert.equal(s.messages.card,null);messageGames++;messageActions+=steps;
+ assert(s.stock.every(x=>x===7));if(s.largeMeeples)assert(s.largeMeeples.every(x=>x===1));assert.equal(s.messages.card,null);messageGames++;messageActions+=steps;
 }
 function msgFixture(card){
  const s=msgNew({players:2,rng:random(7),messages:true});s.board={'0,0':{id:'C',r:0,m:{seat:0,g:0}},'3,0':{id:'U',r:0,m:{seat:0,g:0}},'6,0':{id:'B',r:0,m:{seat:0,g:1}},'9,0':{id:'B',r:0,m:{seat:0,g:0}}};
