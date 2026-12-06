@@ -533,7 +533,7 @@ export function makeFx({ fast = false, game = null } = {}) {
           if(connected)freezeGhostVisual(n,g);
           else if(scopeEl?.isConnected&&g.parentNode===null){
             // Brief off-flow staging retains game CSS for legacy HTML ghosts.
-            const stage=document.createElement('div');stage.setAttribute('aria-hidden','true');stage.inert=true;stage.style.cssText='position:fixed!important;left:-10000px!important;top:0!important;width:240px!important;height:300px!important;display:block!important;pointer-events:none!important;visibility:hidden!important;contain:layout paint!important;';
+            const stage=document.createElement('div');stage.setAttribute('aria-hidden','true');stage.inert=true;stage.style.cssText='position:fixed!important;left:-10000px!important;top:0!important;width:240px!important;height:300px!important;display:block!important;pointer-events:none!important;opacity:0!important;contain:layout paint!important;';
             try{scopeEl.append(stage);stage.append(g);freezeGhostVisual(g,g);}finally{g.remove();stage.remove();}
           }
           g.classList.add('fx-ghost');isolateGhost(g);getLayer().append(g);return g;
@@ -548,7 +548,7 @@ export function makeFx({ fast = false, game = null } = {}) {
           const w=Number(raw.w),h=Number(raw.h),factor=Math.min(1,Math.max(32,Math.min(240,window.innerWidth*.46))/w,Math.max(40,Math.min(300,window.innerHeight*.50))/h);
           src={w:w*factor,h:h*factor};
           if(![src.w,src.h].every(x=>Number.isFinite(x)&&x>0)){cleanup();return;}
-          for(const [k,v] of Object.entries({width:src.w+'px',height:src.h+'px'}))g.style.setProperty(k,v,'important');
+          for(const [k,v] of Object.entries({width:src.w+'px',height:src.h+'px'}))g.style.setProperty(k,v,'important');if(factor<1)g.style.setProperty('overflow','hidden','important');const cap=Math.min(240/src.w,300/src.h,window.innerWidth*.46/src.w,window.innerHeight*.50/src.h);scale=Math.max(.02,Math.min(Number.isFinite(scale)?scale:1,cap));fromScale=Math.max(.02,Math.min(Number.isFinite(fromScale)?fromScale:1,cap));
           // Never copy a whole seat/panel as the front of a card flight.
           const sw=src.w*scale,sh=src.h*scale,match=b.w/sw>.60&&b.w/sw<1.60&&b.h/sh>.60&&b.h/sh<1.60;
           if(flip&&isEl(to)&&match){face=mk(to);face.style.setProperty('width',src.w+'px','important');face.style.setProperty('height',src.h+'px','important');}
@@ -596,7 +596,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         }finally{if(cleanups.has(cleanup))cleanup()}
         if(off()||released)return;
         // 도착: 자리가 살짝 눌렸다 펴지고, 화려 단계에서는 먼지가 인다
-        if (land && isEl(to) && !fade) {
+        if (land && isEl(to) && to.isConnected && !fade) {
           anim(to, [{ transform: 'scale(1.06,.93)' }, { transform: 'scale(.98,1.02)', offset: 0.5 }, { transform: 'scale(1,1)' }], { duration: 170, easing: 'ease-out' });
           if (lv >= 3 && hideTo) api.dust(to, { n: 5, power: 0.6 });
         }
@@ -905,7 +905,7 @@ export function makeFx({ fast = false, game = null } = {}) {
 
     async function playCut(o) {
       const st = CUT_STYLES[o.style] || CUT_STYLES.light;
-      const tgs = [].concat(o.targets || []).filter(t => t && (isEl(t) ? t.isConnected : true));
+      const tgs = (o.targets&&typeof o.targets[Symbol.iterator]==='function'&&!isEl(o.targets)?Array.from(o.targets):[].concat(o.targets||[])).filter(t=>t&&(isEl(t)?t.isConnected:true));
       if (off()||released) return { shown: false, skipped: false };
       const mode = fxPrefs.cutscene, key = o.key || `${game || ''}:${o.title || ''}`;
       if (LV() < 2 || mode === 'off' || (mode === 'first' && cutSeen(key))) { await cutImpact(o, st, tgs); return { shown: false, skipped: false }; }
@@ -928,7 +928,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       const ghost = div('fx-cut-card'); Object.assign(ghost.style, { width: cw + 'px', height: ch + 'px' });
       if (o.img) { const im = new Image(); im.src = o.img; im.alt = ''; ghost.append(im); }
       else if (src) {
-        const k = cw / sr.w, c = src.cloneNode(true); c.removeAttribute('id');
+        const k = cw / sr.w, c = src.cloneNode(true); freezeGhostVisual(src,c); for(const n of [c,...c.querySelectorAll('*')]){n.removeAttribute('id');n.removeAttribute('tabindex');}c.inert=true;
         Object.assign(c.style, { width: sr.w + 'px', height: sr.h + 'px', margin: '0', transform: `scale(${k})`, transformOrigin: '0 0', visibility: 'visible', position: 'absolute', left: '0', top: '0', rotate: 'none', translate: 'none', scale: 'none' });
         ghost.style.overflow = 'visible'; ghost.append(c);
       } else ghost.append(div('fx-cut-ph', o.title || ''));
