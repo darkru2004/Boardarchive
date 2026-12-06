@@ -821,13 +821,14 @@ const game = {
       return {x:p.x-r.left,y:p.y-r.top};
     }
     dragMaster=BoardDrag.mount(root,{
-      selector:'[data-kd-drag]', enabled:canDrag, revision:dragRevision, anchor:'center',touchLift:24,
+      selector:'[data-kd-drag]', enabled:canDrag, revision:dragRevision, anchor:'center',touchLift:24,controlSelector:'[data-a="rot"]',
       source:node=>{
         const id=Number(node.dataset.kdDrag);
         if (!canDrag() || id!==s.prev[s.step].id) return null;
         return {id,d:ui.opts[ui.k]?.d??dragDir,label:id+'번 타일'};
       },
-      begin:()=>canDrag(),
+      begin:()=>{if(!canDrag())return false;const rot=dock.querySelector('[data-a="rot"]');if(rot)rot.disabled=false;return true;},
+      presentation:()=>({scale:1.025,tilt:0}),
       ghost:data=>{const g=el('div','');g.style.cssText='width:100%;height:100%';g.innerHTML=pairSvg(data.id,data.d);g.firstElementChild.style.cssText='display:block;width:100%;height:100%';return g;},
       ghostSize:data=>{const z=(camera?.snapshot().scale||.5)*100;return {width:z*(data.d%2?1:2),height:z*(data.d%2?2:1)};},
       target:(p,data)=>{
@@ -839,7 +840,7 @@ const game = {
       validate:(data,t)=>exactMove(t)?true:{ok:false,reason:'타일을 놓을 수 없는 위치'},
       preview:dragPreview,
       transform:(data,key)=>{if(key==='r'){data.d=(data.d+1)%4;dragDir=data.d;}},
-      targets:()=>myLegal(),
+      targets:data=>myLegal().filter(m=>m.d===data.d||exactMove({x:m.x+DX[m.d],y:m.y+DY[m.d],d:data.d})===m),
       reveal:t=>{if(camera){camera.focus((t.x+.5+DX[t.d]/2)*100,(t.y+.5+DY[t.d]/2)*100);paintCamera();}},
       autoPan:(data,p,dt)=>{
         const a=mapPoint(p);if(!a||!camera)return;
@@ -853,7 +854,7 @@ const game = {
         selectCell(cellsOf(m)[0],m);
         return true;
       },
-      end:clearDragPreview
+      end:()=>{clearDragPreview();const rot=dock.querySelector('[data-a="rot"]');if(rot)rot.disabled=!!ui.opts[ui.k]&&ui.opts.length<2;}
     });
     function draw() {
       if (!s) return;
@@ -1098,9 +1099,13 @@ const game = {
       if (ui.pick === i) return step(humanSeat, { t: 'pick', i }, 'human');     // 같은 타일을 한 번 더 누르면 확정
       ui.pick = i; draw();
     };
+    let dragRotateAt=-Infinity;
+    dock.addEventListener('pointerdown',e=>{const a=e.target.closest('[data-a="rot"]');if(!a||!dragMaster?.dragging||e.pointerType!=='touch')return;e.preventDefault();e.stopPropagation();if(dragMaster.transform('r'))dragRotateAt=performance.now();});
     dock.onclick = e => {
       const a = e.target.closest('[data-a]'); if (!a || a.disabled || !s || s.over || waiting || lost || seatNow(s) !== humanSeat) return;
       const k = a.dataset.a;
+      if(k==='rot'&&performance.now()-dragRotateAt<400)return;
+      if(k==='rot'&&dragMaster?.dragging){dragMaster.transform('r');return;}
       if (k === 'rot' && myLegal().length) { if (ui.opts.length>1) ui.k=(ui.k+1)%ui.opts.length; else if (!ui.opts.length) dragDir=(dragDir+1)%4; draw(); }
       else if (k === 'place' && ui.opts[ui.k]) step(humanSeat, ui.opts[ui.k], 'human');
       else if (k === 'discard') step(humanSeat, { t: 'discard' }, 'human');

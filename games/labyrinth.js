@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 // Labyrinth prototype. Original SVG/CSS, no copyrighted art.
 // Rule basis: Ravensburger 2017 base rules; loose tile mix provisional.
 import BoardSlide from '../core/board-slide.js';
@@ -188,7 +189,7 @@ function mount(container,ctx){
  }
  function render(){
   const me=local(),p=s.pieces[me],legal=moves(s),can=human()&&s.winner===null,total=(s.pieces[0].goals.length+s.pieces[0].found.length);
-  const message=s.winner!==null?'게임 종료':!can?esc(name(s.seat))+' · '+(s.phase==='slide'?'미로 밀기':'말 이동'):s.phase==='slide'?'타일을 돌리고 화살표를 누르세요':'초록색 칸으로 이동하세요';
+  const message=s.winner!==null?'게임 종료':!can?esc(name(s.seat))+' · '+(s.phase==='slide'?'미로 밀기':'말 이동'):s.phase==='slide'?'삽입 타일을 화살표로 끌거나 누르세요':'내 말을 초록색 칸으로 끌거나 누르세요';
   let html='<div class="lb-opponents" data-count="'+(s.pieces.length-1)+'">'+s.pieces.filter(q=>q.id!==me).map(player).join('')+'</div><div class="lb-status"><strong>턴 '+(s.turn+1)+'</strong><span>· '+message+'</span></div><div class="lb-stage"><div class="lb-board" aria-label="7×7 미로">';
   for(let y=-1;y<=7;y++)for(let x=-1;x<=7;x++){
    if(x>=0&&x<7&&y>=0&&y<7){
@@ -247,22 +248,41 @@ function mount(container,ctx){
   token.style.width=token.style.height=Math.max(14,points[0].w*.70)+'px';layer.append(line,token);if(pEl)pEl.style.visibility='hidden';sfx('ui.tap');
   animation=BoardSlide.animate({duration:Math.min(780,(points.length-1)*105),draw(t){const p=t*(points.length-1),i=Math.floor(p),a=points[i],b=points[Math.min(i+1,points.length-1)],f=p-i;token.style.left=a.cx+(b.cx-a.cx)*f+'px';token.style.top=a.cy+(b.cy-a.cy)*f+'px'},done:after});
  }
+ const dragStyle=document.createElement('style');dragStyle.textContent='.g-labyrinth .lb-spare,.g-labyrinth .lb-pawn.lb-me{touch-action:none;cursor:grab}.g-labyrinth .lb-pawn.lb-me{pointer-events:auto}.g-labyrinth .lb-drag-target{outline:3px solid #ffdc7c!important;outline-offset:-3px}';root.append(dragStyle);
+ const dragAllowed=()=>!dead&&!finished&&!moving&&human()&&s.winner===null;
+ const dragTargets=t=>!dragAllowed()?[]:moves(s).filter(m=>t.kind==='slide'?m.type==='slide'&&BoardSlide.rotateMask(s.spare.mask,m.rotation)===BoardSlide.rotateMask(s.spare.mask,rot):m.type==='walk');
+ const sameTarget=(a,m)=>a.type===m.type&&(a.type==='slide'?a.side===m.side&&a.index===m.index:a.x===m.x&&a.y===m.y);
+ const dragMaster=BoardDrag.mount(root,{
+  selector:'.lb-spare,.lb-pawn.lb-me',enabled:dragAllowed,revision:()=>[s.turn,s.seat,s.phase,s.ban,moving].join(':'),anchor:'center',touchLift:22,controlSelector:'[data-rotate]',
+  source:n=>n.matches('.lb-spare')&&s.phase==='slide'?{kind:'slide',label:'삽입 타일'}:n.matches('.lb-pawn.lb-me')&&s.phase==='walk'&&+n.dataset.seat===local()?{kind:'walk',label:'내 말'}:null,
+  ghost:t=>{const g=document.createElement('div');g.style.cssText='width:100%;height:100%;display:grid;place-items:center;position:relative';if(t.kind==='slide'){g.innerHTML=tileSVG({...s.spare,mask:BoardSlide.rotateMask(s.spare.mask,rot)});g.firstElementChild.style.cssText='width:100%;height:100%'}else{const p=document.createElement('span');p.style.cssText='display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:'+colors[local()]+';border:2px solid white;color:white;font-weight:bold';const u=art[pawnIds[local()]];if(u){p.style.backgroundImage='url('+JSON.stringify(u)+')';p.style.backgroundSize='contain';p.style.backgroundRepeat='no-repeat';p.style.backgroundPosition='center'}else p.textContent=String(local()+1);g.append(p)}return g},
+  ghostSize:t=>{const z=cell(0,0)?.getBoundingClientRect().width||40;return {width:z*(t.kind==='slide'?1:.7),height:z*(t.kind==='slide'?1:.7)}},
+  target:(p,t)=>{const n=BoardDrag.hitDOM(panel,p,t.kind==='slide'?'.lb-arrow':'.lb-cell');if(!n)return null;return t.kind==='slide'?{type:'slide',side:n.dataset.side,index:+n.dataset.index}:{type:'walk',x:+n.dataset.x,y:+n.dataset.y}},
+  targets:dragTargets,key:a=>a.type==='slide'?a.side+':'+a.index:a.x+','+a.y,
+  validate:(t,a)=>dragTargets(t).some(m=>sameTarget(a,m)),
+  preview:(t,a,v)=>{unhover();panel.querySelectorAll('.lb-drag-target').forEach(n=>n.classList.remove('lb-drag-target'));if(!a||!v.ok)return;if(a.type==='slide'){panel.querySelector('[data-side="'+a.side+'"][data-index="'+a.index+'"]')?.classList.add('lb-drag-target');for(const c of panel.querySelectorAll('.lb-cell'))if(+(a.side==='left'||a.side==='right'?c.dataset.y:c.dataset.x)===a.index)c.classList.add('lb-preview')}else cell(a.x,a.y)?.classList.add('lb-drag-target')},
+  transform:(t,key)=>{if(t.kind!=='slide'||key!=='r')return false;rot=(rot+1)%4;const n=panel.querySelector('.lb-spare');if(n)n.innerHTML=tile({...s.spare,mask:BoardSlide.rotateMask(s.spare.mask,rot)});return true},
+  commit:(t,a)=>{const m=dragTargets(t).find(m=>sameTarget(a,m));if(!m)return false;step(m);return true},
+  end:()=>{unhover();panel.querySelectorAll('.lb-drag-target').forEach(n=>n.classList.remove('lb-drag-target'))}
+ });
+ let dragRotateAt=-Infinity;
+ root.addEventListener('pointerdown',e=>{if(e.target.closest('[data-rotate]')&&dragMaster.dragging&&e.pointerType==='touch'){e.preventDefault();if(dragMaster.transform('r'))dragRotateAt=performance.now()}});
  function click(e){
   const b=e.target.closest('button');if(!b||b.disabled||finished||moving)return;
   if(b.dataset.mode){mode=({auto:'wide',wide:'portrait',portrait:'auto'})[mode];render();return}
   if(b.dataset.help){toast('타일 회전 → 가장자리 화살표 → 초록색 칸 선택');return}
   if(!human())return;
-  if(b.dataset.rotate){rot=(rot+1)%4;render();sfx('ui.tap');return}
+  if(b.dataset.rotate){if(performance.now()-dragRotateAt<400)return;if(dragMaster.dragging){dragMaster.transform('r');return}rot=(rot+1)%4;render();sfx('ui.tap');return}
   if(b.dataset.side){const mask=BoardSlide.rotateMask(s.spare.mask,rot),m=moves(s).find(q=>q.side===b.dataset.side&&q.index===Number(b.dataset.index)&&BoardSlide.rotateMask(s.spare.mask,q.rotation)===mask);if(m)step(m)}
   else if(b.dataset.x!==undefined)step({type:'walk',x:Number(b.dataset.x),y:Number(b.dataset.y)})
  }
- function hover(e){const b=e.target.closest('.lb-arrow:not(:disabled)');if(!b||moving)return;for(const el of panel.querySelectorAll('.lb-cell'))if((b.dataset.side==='left'||b.dataset.side==='right'?el.dataset.y:el.dataset.x)===b.dataset.index)el.classList.add('lb-preview')}
+ function hover(e){if(dragMaster.dragging)return;const b=e.target.closest('.lb-arrow:not(:disabled)');if(!b||moving)return;for(const el of panel.querySelectorAll('.lb-cell'))if((b.dataset.side==='left'||b.dataset.side==='right'?el.dataset.y:el.dataset.x)===b.dataset.index)el.classList.add('lb-preview')}
  function unhover(){panel.querySelectorAll('.lb-preview').forEach(el=>el.classList.remove('lb-preview'))}
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(requestLayout):null;observer?.observe(container);
  window.addEventListener('resize',requestLayout);window.visualViewport?.addEventListener('resize',requestLayout);document.addEventListener('fullscreenchange',requestLayout);
  panel.addEventListener('click',click);panel.addEventListener('pointerover',hover);panel.addEventListener('pointerout',unhover);
  if(ctx.resumeState?.board){render();requestLayout();schedule()}else{let count=3,home=false;const menu=document.createElement('div');menu.style.cssText='position:absolute;inset:0;z-index:20;background:#172e32;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center';menu.innerHTML='<strong>게임 모드</strong><button data-start="quick">퀵매치 시작</button><div>목표 보물 <select aria-label="목표 보물"><option>3</option><option>5</option>'+(ctx.players.length<=3?'<option>7</option>':'')+'</select>개</div><label><input type="checkbox"> 출발점 귀환</label><button data-start="classic">클래식 시작</button>';root.append(menu);layout();menu.querySelector('select').onchange=e=>count=Number(e.target.value);menu.querySelector('input').onchange=e=>home=e.target.checked;menu.onclick=e=>{const m=e.target.closest('[data-start]')?.dataset.start;if(!m)return;s=setup({players:ctx.players,rng:ctx.rng,options:{...ctx.options,quick:m==='quick',count,returnHome:home}});menu.remove();ctx.autosave?.(s);render();requestLayout();schedule()}}
- return {destroy(){dead=true;animation?.cancel();clearTimeout(timer);for(const id of fxTimers)clearTimeout(id);if(raf)window.cancelAnimationFrame(raf);observer?.disconnect();window.removeEventListener('resize',requestLayout);window.visualViewport?.removeEventListener('resize',requestLayout);document.removeEventListener('fullscreenchange',requestLayout);panel.removeEventListener('click',click);panel.removeEventListener('pointerover',hover);panel.removeEventListener('pointerout',unhover);root.querySelectorAll('.fx-layer').forEach(e=>e.remove());root.remove()}}
+ return {destroy(){dead=true;dragMaster.destroy();animation?.cancel();clearTimeout(timer);for(const id of fxTimers)clearTimeout(id);if(raf)window.cancelAnimationFrame(raf);observer?.disconnect();window.removeEventListener('resize',requestLayout);window.visualViewport?.removeEventListener('resize',requestLayout);document.removeEventListener('fullscreenchange',requestLayout);panel.removeEventListener('click',click);panel.removeEventListener('pointerover',hover);panel.removeEventListener('pointerout',unhover);root.querySelectorAll('.fx-layer').forEach(e=>e.remove());root.remove()}}
 }
 export default {meta:{id:'labyrinth',name:'라비린스',version:'0.2.0',players:{min:2,max:4},minutes:30,campaign:null,autosave:true},newGame:setup,currentSeat:s=>s.seat,isOver:s=>s.winner!==null,legalMoves:moves,applyMove:apply,botChoose:choose,result,mount};
 export {setup,moves,apply,choose,plan,HOME,referenceChoose,aiProfile,perceive};

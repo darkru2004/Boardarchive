@@ -131,7 +131,7 @@ export function mount(container,ctx){
   if(phase==='decide'&&m.type==='roll')say(seat,'push');
   if(last.type==='bust'){log(name(seat)+' · 추락');say(seat,'bust');play('loss',{el:board,amount:0,eventId});}
   else if(last.type==='stop'){log(name(seat)+' · 저장 '+last.won.join(', '));say(seat,last.won.length?'summit':'bank');if(last.won.length)play('powerUp',{el:board,text:'정상 정복!',eventId});}
-  else if(m.type==='climb'){log(name(seat)+' · '+m.sums.join(' / ')+' 등반');try{fx?.sfx?.('token.move')}catch{}}
+  else if(m.type==='climb'){log(name(seat)+' · '+m.sums.join(' / ')+' 등반');try{fx?.sfx?.('tile.place')}catch{}}
   const values=roll?(last.dice??s.dice):m.type==='interstate'?s.dice:null;
   const animate=roll&&!fromRemote;busy=!!(animate&&values?.length&&!fast&&fx?.on!==false);save();if(host&&isOver(s))net.end(result(s));draw();
   if(values?.length)showDice(values,animate);else schedule();

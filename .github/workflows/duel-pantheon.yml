@@ -1,0 +1,76 @@
+name: Duel expansion verification
+on:
+  push:
+    branches: [game/duel-expansion-v2]
+  pull_request:
+    paths:
+      - 'games/duel/**'
+      - 'tests/duel-pantheon.test.mjs'
+      - 'tests/duel-agora.test.mjs'
+      - 'tests/duel-combined.test.mjs'
+      - 'tests/duel-allies.test.mjs'
+      - 'tests/duel-expansion-ai.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check games/duel/games/seven.mjs
+      - run: node --experimental-default-type=module --test tests/duel-pantheon.test.mjs
+  agora:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check games/duel/games/agora.mjs
+      - run: node --experimental-default-type=module --test tests/duel-agora.test.mjs
+  combined:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-default-type=module --test tests/duel-combined.test.mjs
+  allies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check games/duel/games/allies.mjs && node --check games/duel/games/middle.mjs
+      - run: node --experimental-default-type=module --test tests/duel-allies.test.mjs
+  personality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-default-type=module --test tests/duel-expansion-ai.test.mjs
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node tools/build.mjs
+          echo DUEL_MANIFEST_BEGIN
+          cat precache.json
+          echo DUEL_MANIFEST_END
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-default-type=module --test tests/duel-archive.test.mjs tests/duel-official-solo.test.mjs tests/duel-character.test.mjs tests/duel-online.test.mjs tests/duel-release-audit.test.mjs

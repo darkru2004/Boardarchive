@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 // 레지사이드 인페르노 — 1인 전용 협력 카드 게임 (원작: Badgers from Mars). 비공식 개인용 이식.
 // 규칙은 한글 룰북(4쪽)을 그대로 옮겼다: 마법사(여관 결합·추방) · 성직자 · 음유시인 · 전사 · 성기사, 적 구역(점점 커지는 반격), 죽은 척하기, 동족 공격(합 12 이하)과 1인용 동료 카드·어릿광대.
 // 카드 번호 = 직업*20 + 숫자. 직업 0 마법사 · 1 성직자 · 2 음유시인 · 3 전사 · 4 성기사. 숫자 A=1 · J=11 · Q=12 · K=13. 어릿광대 100·101.
@@ -797,6 +798,18 @@ function mountInferno(self, container, ctx) {
   }
 
   // ----- 입력 -----
+  const dragStyle=document.createElement('style');dragStyle.textContent='.g-regicide-inferno .ri-hand [data-a="hand"]:not(.dim){touch-action:none;cursor:grab}.g-regicide-inferno .ri-drag-target{outline:3px solid #f2b967;outline-offset:-3px;border-radius:6px}';root.append(dragStyle);
+  const dragAllowed=()=>!!s&&!dead&&!s.over&&el.ov.hidden&&['play','dmg'].includes(s.phase);
+  const dragTargets=t=>{if(!dragAllowed()||!s.hand.includes(t.id))return [];if(s.phase==='play'&&(selC.includes(t.id)||extendable(t.id)))return [{zone:'attack'}];if(s.phase==='dmg'&&(selD.includes(t.id)||s.paid+selSum()<s.need&&ms().some(m=>m.t==='disc'&&m.c===t.id)))return [{zone:'discard'}];return []};
+  const dragMaster=BoardDrag.mount(root,{
+   selector:'.ri-hand [data-a="hand"][data-id]',enabled:dragAllowed,revision:()=>s?.moves+':'+s?.phase,anchor:'center',touchLift:28,
+   source:n=>{const id=+n.dataset.id;return dragTargets({id}).length?{id,label:'카드 '+id}:null},
+   ghost:(t,n)=>BoardDrag.visualClone(n),
+   target:p=>BoardDrag.hitDOM(root,p,'.ri-enemy,.ri-fl:last-child,[data-a="atk"]')?{zone:'attack'}:BoardDrag.hitDOM(root,p,'[data-pile="disc"],[data-a="dconf"]')?{zone:'discard'}:null,
+   targets:dragTargets,key:a=>a.zone,validate:(t,a)=>dragTargets(t).some(m=>m.zone===a.zone),
+   preview:(t,a,v)=>{el.enemy.classList.toggle('ri-drag-target',!!a&&v.ok&&a.zone==='attack');q('[data-pile="disc"]')?.classList.toggle('ri-drag-target',!!a&&v.ok&&a.zone==='discard')},
+   commit:(t,a)=>{if(!dragTargets(t).some(m=>m.zone===a.zone))return false;hint=null;if(a.zone==='attack'){if(!selC.includes(t.id))selC=selC.concat(t.id).sort((x,y)=>x-y);drawAux()}else if(!selD.includes(t.id))selD=selD.concat(t.id);safe(()=>fx.sfx('ui.select'));drawDock();drawHand();return true}
+  });
   root.addEventListener('click', e => {
     if (dead) return;
     const a = e.target.closest('[data-a]'); if (!a || a.disabled) return;
@@ -864,7 +877,7 @@ function mountInferno(self, container, ctx) {
   const rs = ctx.resumeState;
   if (rs && _t.validState(rs) && !rs.over) begin(rs); else begin(null);
   container._ri = { get state() { return s; }, run, draw, get sel() { return { selC, selD, selP }; } };   // 테스트용 손잡이
-  return { destroy() { dead = true; blobUrls.forEach(u => URL.revokeObjectURL(u)); keep.length = 0; window.removeEventListener('resize', onResize); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(n => n.remove()); container.innerHTML = ''; } };
+  return { destroy() { dead = true; dragMaster.destroy(); blobUrls.forEach(u => URL.revokeObjectURL(u)); keep.length = 0; window.removeEventListener('resize', onResize); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(n => n.remove()); container.innerHTML = ''; } };
 }
 
 const RI_CSS = `

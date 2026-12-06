@@ -270,6 +270,7 @@ export const LEGACY_ALIASES=Object.freeze({tactical:'industrial',mystic:'mystery
 // Aliases are read-only lookup candidates, NOT a storage migration.
 export function normalizeThemeId(id){return typeof id==='string'?(Object.hasOwn(THEME_PROFILES,id)?id:Object.hasOwn(LEGACY_ALIASES,id)?LEGACY_ALIASES[id]:null):null}
 export const RECOMMENDED=freezeDeep({
+ cascadia:'nature',
  '7-wonders-duel':'classic','duel-middle-earth':'fantasy',
  kingdomino:'classic',splendor:'classic',patchwork:'classic',qwirkle:'classic','suzume-jong':'classic',
  nothanks:'casino',flip7:'casino',yahtzee:'casino','las-vegas':'casino',uno:'retro',skyjo:'retro',

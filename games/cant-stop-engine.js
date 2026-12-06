@@ -5,7 +5,7 @@ export const columns=Array.from({length:11},(_,i)=>i+2);
 export const height=n=>13-2*Math.abs(n-7);
 export function pairings(d){return [[d[0]+d[1],d[2]+d[3]],[d[0]+d[2],d[1]+d[3]],[d[0]+d[3],d[1]+d[2]]];}
 export function newGame({players,options={},rng}){
- const n=players.length,mode=options.mode??(n>4?'extended':'classic');
+ const n=players.length,mode=options.mode==null||options.mode==='base'?(n>4?'extended':'classic'):options.mode;
  if(!['classic','long','quick','extended','highway'].includes(mode)||n<2||n>6||(n>4&&mode!=='extended'))throw Error('Unsupported mode/player count');
  const s={mode,players:players.map((p,i)=>({seat:i})),progress:players.map(()=>Array(13).fill(0)),claimed:Array(13).fill(null),active:{},seat:rng.int(n),phase:'roll',dice:[],target:mode==='quick'||n>4?2:mode==='long'?n===2?5:n===3?4:3:3,noRest:mode!=='highway'&&!!options.noRest,jump:mode!=='highway'&&!!options.jump,serial:0,turn:0,last:null,winner:null};
  if(mode==='highway')s.highway=highwaySetup(n,rng,options);return s;
