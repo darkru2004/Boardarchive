@@ -725,7 +725,7 @@ function mountSplendor(self, container, ctx) {
     const L = s.last;
     if (phase === 'act') {
       if (move.t === 'take' || move.t === 'take2') { SFX.take(); if(!sdkFlight)gemRects.forEach((r, k) => fly(r, gem(L.g[k], 'sp-flygem'), seat, k * 90, true)); }
-      else if (move.t === 'buy' || move.t === 'buyr') { SFX.buy(); fly(from, html, seat); const c = CARDS[L.id]; if (c.pts) later(() => floatText(seat, `+${c.pts}`), ctx.delay(500)); }
+      else if (move.t === 'buy' || move.t === 'buyr') { SFX.buy(); fly(from, html, seat); const c = CARDS[L.id]; if (c.pts) later(() => {const el=panelOf(seat);if(el&&fx){const popup=ctx.numberMotion?.popup?.(el,c.pts,{art:true,size:36});fx.play('score',{el,amount:popup?undefined:c.pts,power:c.pts>=3?3:1});}}, ctx.delay(500)); }
       else if (move.t === 'res' || move.t === 'resd') { SFX.res(); fly(from, html, seat); if (L.gold&&!sdkFlight) fly(goldRect, gem(5, 'sp-flygem'), seat, 150, true); }
       log(`${nameOf(seat)}: ${lastText(L)}${reason === 'block' ? ' · 견제' : ''}`);
       if (seat !== hs) {
@@ -734,7 +734,7 @@ function mountSplendor(self, container, ctx) {
       }
     } else if (move.t === 'discard') { log(`${nameOf(seat)}: ${GNAME[move.c]} 반납`, 'dim'); if (seat !== hs && s.phase !== 'discard') say(seat, 'bad'); }
     for (const f of s.fx) {
-      if (f.t === 'noble') { log(`${nameOf(f.seat)}: 귀족 방문 (+3점)`, 'good'); toast(`${nameOf(f.seat)} — 귀족 방문 +3`, 'gold'); later(() => { SFX.noble(); floatText(f.seat, '+3 귀족'); const pn = panelOf(f.seat); if (fx && pn) fx.burst(pn, { color: ['#f3cf63', '#ffffff', '#c58cff'], n: 16 }); }, ctx.delay(300)); if (f.seat !== hs) say(f.seat, 'good'); }
+      if (f.t === 'noble') { log(`${nameOf(f.seat)}: 귀족 방문 (+3점)`, 'good'); toast(`${nameOf(f.seat)} — 귀족 방문 +3`, 'gold'); later(() => { const pn=panelOf(f.seat);if(fx&&pn){const popup=ctx.numberMotion?.popup?.(pn,3,{art:true,size:40,suffix:' 귀족'});fx.play('score',{el:pn,amount:popup?undefined:3,power:3});} }, ctx.delay(300)); if (f.seat !== hs) say(f.seat, 'good'); }
       if (f.t === 'ending') { log(`${nameOf(f.seat)} ${after[f.seat]}점 도달! 이번 라운드까지만 진행해요.`, 'good'); toast('15점 도달 — 마지막 라운드!', 'red'); }
     }
     void wasEnding;
@@ -785,12 +785,12 @@ function mountSplendor(self, container, ctx) {
       if (old.phase === 'act' && L) {
         log(`${nameOf(L.seat)}: ${lastText(L)}`);
         if (L.t === 'take') { SFX.take(); if(!sdkFlight)gemRects.forEach((r, k) => fly(r, gem(L.g[k], 'sp-flygem'), L.seat, k * 90, true)); }
-        if (L.t === 'buy') { SFX.buy(); fly(from, html, L.seat); if (CARDS[L.id].pts) later(() => floatText(L.seat, '+' + CARDS[L.id].pts), ctx.delay(500)); }
+        if (L.t === 'buy') { SFX.buy(); fly(from, html, L.seat); if (CARDS[L.id].pts) later(() => {const el=panelOf(L.seat),n=CARDS[L.id].pts;if(el&&fx){const popup=ctx.numberMotion?.popup?.(el,n,{art:true,size:36});fx.play('score',{el,amount:popup?undefined:n,power:n>=3?3:1});}},ctx.delay(500)); }
         if (L.t === 'res') { SFX.res(); fly(from, html, L.seat); if (L.gold&&!sdkFlight) fly(goldRect, gem(5, 'sp-flygem'), L.seat, 150, true); }
       }
       for (const f of s.fx) {
         if (f.t === 'discard') log(`${nameOf(f.seat)}: ${GNAME[f.c]} 반납`, 'dim');
-        if (f.t === 'noble') { log(`${nameOf(f.seat)}: 귀족 방문 (+3점)`, 'good'); SFX.noble(); floatText(f.seat, '+3 귀족'); }
+        if (f.t === 'noble') { log(`${nameOf(f.seat)}: 귀족 방문 (+3점)`, 'good'); const pn=panelOf(f.seat);if(fx&&pn){const popup=ctx.numberMotion?.popup?.(pn,3,{art:true,size:40,suffix:' 귀족'});fx.play('score',{el:pn,amount:popup?undefined:3,power:3});} }
         if (f.t === 'ending') { log('15점 도달 — 마지막 라운드!', 'good'); toast('15점 도달 — 마지막 라운드!', 'red'); }
       }
     }
@@ -815,7 +815,7 @@ function mountSplendor(self, container, ctx) {
     res.ranking.forEach(r => { if (guest || ctx.players[r.seat].human || ctx.players[r.seat].remote) return; if (r.rank === 1) say(r.seat, 'win'); else if (r.seat === last.seat) say(r.seat, 'lose'); });
     log(meRank === 1 ? '당신의 승리!' : `${nameOf(res.ranking[0].seat)} 승리`, 'good');
     later(() => {
-      if (meRank === 1) { SFX.win(); confetti(); } else SFX.lose();
+      fx?.play(meRank===1?'win':'lose',{el:panelOf(hs)||root,board:root,text:meRank===1?'승리!':`${meRank}위`,sub:'최종 정산'});
       const rows = res.ranking.map(r => {
         const p = P(r.seat), b = bonusOf(p);
         return `<div class="sp-fr${r.rank === 1 ? ' first' : ''}" style="--pc:${colorOf(r.seat)}"><i>${r.rank}위</i><span class="sp-av" data-av="${r.seat}"></span>
