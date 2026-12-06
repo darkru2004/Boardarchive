@@ -75,8 +75,9 @@ export function mount(container,ctx){
  const name=i=>esc(ctx.players[i]?.name??('AI '+i));
  function precommit(){bots=s.players.map((_,i)=>i===me?null:E.botChoose(s,ctx.players[i]?.traits,ctx.rng,{seat:i}).move);}
  function draftGarden(){const g=s.gardens[me].map(a=>a.slice());dest.forEach((d,i)=>E.put(g,selected[i],d));return g;}
- function clearCards(){hand?.dispose();hand=null;for(const h of handles)h.dispose();handles=[];}
- function fit(){if(dead)return;const v=window.visualViewport,bottom=v?v.offsetTop+v.height:window.innerHeight,top=root.getBoundingClientRect().top;const h=Math.max(0,Math.floor(bottom-top)),w=root.clientWidth;if(h===lastHeight&&w===lastWidth)return;lastHeight=h;lastWidth=w;root.style.setProperty('--oh-h',h+'px');root.style.setProperty('--oh-hand-h',handLimit()+'px');if(hand){hand.setLayout(handLayout());hand.refreshLayout();}layoutPiles();}
+ function clearGardenCards(){for(const h of handles)h.dispose();handles=[];}
+ function clearCards(){hand?.dispose();hand=null;clearGardenCards();}
+ function fit(){if(dead)return;const v=window.visualViewport,bottom=v?v.offsetTop+v.height:window.innerHeight,top=root.getBoundingClientRect().top;const h=Math.max(0,Math.floor(bottom-top)),w=root.clientWidth;if(h===lastHeight&&w===lastWidth)return;lastHeight=h;lastWidth=w;root.style.setProperty('--oh-h',h+'px');root.style.setProperty('--oh-hand-h',handLimit()+'px');if(hand)hand.setLayout(handLayout());layoutPiles();}
  function handSize(){const w=lastWidth||root.clientWidth||360,h=lastHeight||window.innerHeight;return Math.max(42,Math.min(84,Math.floor((w-12)*.19),Math.floor(h*.105),Math.max(42,w-232)));}
  function handLimit(){return Math.ceil(handSize()*90/58)+14;}
  function handLayout(){const holder=body.querySelector('.oh-hand'),w=holder?.clientWidth||Math.max(0,(lastWidth||root.clientWidth)-16),n=phase==='pick'?s.hands[me].length:selected.length,size=handSize(),step=n>1?Math.min(size,(w-6-size)/(n-1)):size,tight=n>1&&size*n+4*(n-1)+6>w;if(holder)holder.dataset.tight=String(tight);return {mode:tight?'overlap':'row',minCardPx:size,preferredCardPx:size,gap:tight?0:4,padding:3,lift:8,minHitPx:24,overlap:Math.max(.05,Math.min(1,step/size))};}
@@ -101,7 +102,16 @@ export function mount(container,ctx){
  function updateSelection(){hand?.setSelection(selected.map(id));for(const el of body.querySelectorAll('.ba-card-hand-item')){const n=Number(el.dataset.handId.slice(8)),i=selected.indexOf(n);if(i>=0)el.dataset.ohOrder='✓'+(i+1);else delete el.dataset.ohOrder;}
  const st=body.querySelector('.oh-hand-status');if(st)st.innerHTML=status();const b=body.querySelector('[data-pick]');if(b)b.disabled=selected.length!==2||busy;const cl=body.querySelector('[data-clear]');if(cl)cl.disabled=!selected.length||busy;refreshPreview();}
  function activate(n){if(dead||busy||review||helpOpen||phase!=='pick')return;scoreDetail=null;showScoreDetail();if(selected.includes(n))selected=selected.filter(x=>x!==n);else if(selected.length<2)selected.push(n);else return;try{fx?.sfx?.('ui.tap');}catch{}updateSelection();}
- function render(){if(dead)return;clearCards();const garden=draftGarden(),active=phase==='place'?selected[dest.length]:null,round=review?review.round:s.round,turn=review||s.over?5:s.turn+1,opps=s.players.map((_,i)=>i).filter(i=>i!==me),disabled=busy?' disabled':'';root.style.setProperty('--oh-hand-h',handLimit()+'px');
+ function render(){if(dead)return;
+  // Retain the hand and keyed card handles while updating surrounding panels.
+  // Round settlement is the only path without a hand.
+  const previous=hand&&!review?body.querySelector('.oh-hand'):null;
+  const previousScroll=previous?.querySelector('.ba-card-hand');
+  const scrollLeft=previousScroll?.scrollLeft??0,scrollTop=previousScroll?.scrollTop??0;
+  const focused=previous?.contains(document.activeElement)?document.activeElement:null;
+  const focusId=focused?.closest('.ba-card-hand-item')?.dataset.handId;
+  if(previous){previous.remove();clearGardenCards();}else clearCards();
+  const garden=draftGarden(),active=phase==='place'?selected[dest.length]:null,round=review?review.round:s.round,turn=review||s.over?5:s.turn+1,opps=s.players.map((_,i)=>i).filter(i=>i!==me),disabled=busy?' disabled':'';root.style.setProperty('--oh-hand-h',handLimit()+'px');
  body.innerHTML='<div class="oh-head"><span>내 정원</span><span class="oh-progress">'+round+'R · '+turn+'/5 '+(round===2?'←':'→')+'</span><span class="oh-head-score" data-oh-score="'+me+'">'+s.scores[me]+'점</span></div>'+
  '<div class="oh-opponents" style="--oh-opp:'+opps.length+'">'+opps.map(oppHtml).join('')+'</div>'+countsHtml(garden,true)+
  '<div class="oh-gardens">'+garden.map((g,i)=>{const live=active!=null&&!review,low=live&&(!g.length||active<g[0]),high=live&&(!g.length||active>g[g.length-1]);return '<section class="oh-column"><div class="oh-column-title"><span>정원 '+(i+1)+'</span><small>'+g.length+'장</small></div><button class="oh-dest" data-dest="'+i+'" '+(!live?'hidden':'')+' '+(!low||busy?'disabled':'')+'>'+(g.length?'＋ '+g[0]+' 미만':'＋ 새 정원')+'</button><div class="oh-stack"><div class="oh-pile">'+g.map(n=>'<div class="oh-pile-slot '+(selected.slice(0,dest.length).includes(n)?'oh-garden-new':'')+'" data-oh-face="'+n+'"></div>').join('')+'</div>'+(!g.length?'<span class="oh-empty">빈 정원</span>':'')+'</div><button class="oh-dest" data-dest="'+i+'" '+(!live||!g.length?'hidden':'')+' '+(!high||busy?'disabled':'')+'>＋ '+(g.at(-1)??'')+' 초과</button></section>';}).join('')+'</div>'+
@@ -111,7 +121,15 @@ export function mount(container,ctx){
  for(const slot of body.querySelectorAll('[data-oh-face]')){const h=decorated.render(viewCard(+slot.dataset.ohFace));handles.push(h);slot.append(h.element);}
  if(ctx.avatar)for(const el of body.querySelectorAll('[data-oh-avatar]')){try{const a=ctx.avatar(+el.dataset.ohAvatar,22);if(a?.nodeType===1)el.replaceChildren(a);}catch{}}
  if(ctx.numberMotion?.bind)for(const el of body.querySelectorAll('[data-oh-score]'))ctx.numberMotion.bind(el,'ohanami-score-'+el.dataset.ohScore,s.scores[+el.dataset.ohScore],{tier:'standard',semanticRole:'score-total',minDigits:3,suffix:'점',popup:false});
- const holder=body.querySelector('.oh-hand');if(holder){hand=createCardHand(holder,{renderer:decorated,layout:handLayout(),heightLimit:handLimit,selection:'multi',maxSelection:2,order:'locked',onActivate:e=>activate(+e.id.slice(8)),onError:e=>console.warn('Ohanami hand',e)});hand.setCards((phase==='pick'?s.hands[me]:selected).map(n=>viewCard(n,phase==='pick'||phase==='place'&&n===selected[dest.length])));if(phase==='pick')updateSelection();else for(const el of holder.querySelectorAll('.ba-card-hand-item')){const n=+el.dataset.handId.slice(8),i=selected.indexOf(n);el.classList.toggle('oh-done',i<dest.length);el.classList.toggle('oh-active',i===dest.length&&phase==='place');}}
+ let holder=body.querySelector('.oh-hand');if(holder){
+   if(previous&&hand){holder.replaceWith(previous);holder=previous;hand.setLayout(handLayout());}
+   else hand=createCardHand(holder,{renderer:decorated,layout:handLayout(),heightLimit:handLimit,selection:'multi',maxSelection:2,order:'locked',onActivate:e=>activate(+e.id.slice(8)),onError:e=>console.warn('Ohanami hand',e)});
+   hand.setCards((phase==='pick'?s.hands[me]:selected).map(n=>viewCard(n,phase==='pick'||phase==='place'&&n===selected[dest.length])));
+   for(const el of holder.querySelectorAll('.ba-card-hand-item')){const n=+el.dataset.handId.slice(8),i=selected.indexOf(n);el.classList.toggle('oh-done',phase!=='pick'&&i>=0&&i<dest.length);el.classList.toggle('oh-active',phase==='place'&&i===dest.length);if(phase!=='pick')delete el.dataset.ohOrder;}
+   if(phase==='pick')updateSelection();else hand.setSelection([]);
+   if(previousScroll){previousScroll.scrollLeft=scrollLeft;previousScroll.scrollTop=scrollTop;}
+   if(focusId){const target=hand.getAnchor(focusId);if(target?.tagName==='BUTTON'&&document.activeElement!==target)target.focus({preventScroll:true});}
+  }else if(hand){hand.dispose();hand=null;}
  layoutPiles();refreshPreview();showScoreDetail();}
  function anchor(n){return body.querySelector('.oh-pile-slot[data-oh-face="'+n+'"] .ba-card');}
  async function place(d){if(dead||busy||phase!=='place')return;let g=draftGarden(),n=selected[dest.length];if(n==null||!E.put(g,n,d))return;const from=hand?.getAnchor(id(n))?.querySelector('.ba-card'),rect=from?fx?.rect?.(from):null,node=from?.cloneNode(true);if(node&&rect)Object.assign(node.style,{width:rect.w+'px',height:rect.h+'px',left:'0',top:'0',transform:'none'});dest.push(d);if(dest.length===2)phase='confirm';busy=true;render();try{if(rect&&node){if(d===-1)await play('discard',{from:rect,node});else{const to=anchor(n);if(to)await play('play',{from:rect,to,node,power:1});}}}finally{busy=false;if(!dead)render();}}

@@ -1,11 +1,13 @@
 name: Theme Master V4 foundation
 on:
   push:
-    branches: ['theme/v4-rebuild-foundation', 'theme/v4-classic-components', 'theme/v4-all-profiles', 'theme/v4-rollout-cohort', 'theme/v4-special-hosts']
+    branches: ['theme/v4-rebuild-foundation', 'theme/v4-classic-components', 'theme/v4-all-profiles', 'theme/v4-rollout-cohort', 'theme/v4-special-hosts', 'theme/v4-default-network']
   pull_request:
     paths:
       - 'core/theme-master.js'
       - 'src/theme-master-bridge.js'
+      - 'src/host.js'
+      - 'tests/theme-master-network.browser.py'
       - 'src/theme-master-roles.js'
       - 'src/theme-v3-flip7-host.js'
       - 'games/ohanami.js'
@@ -45,8 +47,29 @@ jobs:
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: python tests/theme-master.browser.py
+      - run: python tests/theme-host.browser.py
+      - run: python tests/theme-assignment.browser.py
+      - run: python tests/major-number.browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: v4-classic-actual-games
           path: /tmp/theme-master-v4
+  network:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/theme-master-network.browser.py
+      - run: python tests/theme-master-network.browser.py
+        if: github.event_name == 'pull_request'
+        env:
+          THEME_NETWORK_LIVE: '1'
