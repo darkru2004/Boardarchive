@@ -49,6 +49,7 @@
   "carcassonne",
   "cant-stop",
   "machi-koro-2",
+  "railroad-ink",
   "food-chain-island"
  ],
  "characters": [
@@ -1220,6 +1221,9 @@
    "coin": 3,
    "cover": 1
   },
+  "railroad-ink": {
+   "cover": 1
+  },
   "food-chain-island": {
    "frame": 1,
    "animal": 18,
@@ -1332,6 +1336,7 @@
   "carcassonne": 1,
   "cant-stop": 1,
   "machi-koro-2": 1,
+  "railroad-ink": 1,
   "food-chain-island": 1
  }
 }

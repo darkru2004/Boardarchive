@@ -42,3 +42,5 @@ test('shark bypasses previous restriction and still triggers predator ability',(
 });
 
 test('all seven official setups have 16 unique cards and sea difficulty options',()=>{for(let layout=0;layout<layouts.length;layout++)for(const seaCount of [0,1,2]){const s=rules.newGame({rng:makeRng(18),layout,seaCount});assert.equal(Object.keys(s.board).length,16);assert.equal(new Set(Object.values(s.board).flat()).size,16);assert.equal(s.sea.length,seaCount)}});
+
+test('shark replaces old next-turn rules, triggers new ones and is single-use',()=>{const s=base({'0,0':[15],'1,0':[3],'2,0':[9]},[14]);s.sea=['shark'];const n=rules.applyMove(s,{kind:'shark',a:'0,0',b:'1,0'});assert.deepEqual(n.next,[15]);assert.equal(n.sea.length,0);assert.ok(!rules.legalMoves(n).includes(JSON.stringify({kind:'eat',a:'1,0',b:'2,0'})))});
