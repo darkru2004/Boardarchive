@@ -24,6 +24,8 @@ import {canvasDpr,appendBounded} from '../core/render-budget.js';
 //                     ba_shake(화면 흔들림 '0'이면 끔) · ba_sfxvol(효과음 음량 0~100, 기본 80). 테스트(?fast=1)에서는 전부 꺼짐.
 
 const LS = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const motionStops=new Set();
+const notifyMotionStop=()=>{for(const stop of [...motionStops])try{stop()}catch{}};
 export const fxPrefs = {
   get level() { const v = LS('ba_fxlv'); return v == null ? 3 : Math.max(0, Math.min(3, Math.round(+v) || 0)); },
   get motion() { return LS('ba_fx') !== '0' && this.level > 0; },
@@ -36,8 +38,8 @@ export const fxPrefs = {
   get voiceVol() { const v = LS('ba_voicevol'); return v == null ? 0.9 : Math.max(0, Math.min(1, (+v || 0) / 100)); },
   get volume() { const v = LS('ba_sfxvol'); return v == null ? 0.8 : Math.max(0, Math.min(1, (+v || 0) / 100)); },
   get cutscene() { const v = LS('ba_cut'); return v === 'first' || v === 'off' ? v : 'all'; },   // 컷씬: all 항상 · first 처음만 · off 끔
-  set(k, on) { try { localStorage.setItem(k, on ? '1' : '0'); } catch {} if(k==='ba_sfx'){applyVolume();if(!on){stopSynth();SoundHook.stopSfx?.()}}if(k==='ba_voice')SoundHook.voiceChanged?.();if(k==='ba_haptic'&&!on){try{globalThis.navigator?.vibrate?.(0)}catch{}} },
-  setVal(k, v) { try { localStorage.setItem(k, String(v)); } catch {} if (k === 'ba_sfxvol') applyVolume(); if (k === 'ba_voicevol' && SoundHook.voiceChanged) SoundHook.voiceChanged(); }
+  set(k, on) { try { localStorage.setItem(k, on ? '1' : '0'); } catch {} if(k==='ba_sfx'){applyVolume();if(!on){stopSynth();SoundHook.stopSfx?.()}}if(k==='ba_voice')SoundHook.voiceChanged?.();if(k==='ba_haptic'&&!on){try{globalThis.navigator?.vibrate?.(0)}catch{}}if(k==='ba_fx'&&!on)notifyMotionStop(); },
+  setVal(k, v) { try { localStorage.setItem(k, String(v)); } catch {} if (k === 'ba_sfxvol') applyVolume(); if (k === 'ba_voicevol' && SoundHook.voiceChanged) SoundHook.voiceChanged(); if((k==='ba_fx'||k==='ba_fxlv')&&!this.motion)notifyMotionStop(); }
 };
 
 export const FX_PRESETS=Object.freeze({low:{level:1,speed:1.3,shake:false,cut:'off'},standard:{level:2,speed:1,shake:true,cut:'first'},high:{level:3,speed:1,shake:true,cut:'all'}});
@@ -403,7 +405,7 @@ function gyroOn() {
 export function makeFx({ fast = false, game = null } = {}) {
   const reduced = () => typeof window !== 'undefined' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let disposed=false;
-  const off = () => disposed || fast || !fxPrefs.motion || reduced();
+  const off = () => disposed || fast || !fxPrefs.motion || reduced() || globalThis.document?.hidden===true;
   const waits=new Set(),timers=new Set(),cleanups=new Set(),ownedSystems=new Set(),layers=new Set(),locks=new Set(),materials=new Map(),cuts=new Set();
   const scopes=new WeakMap(),soundOwner={},seenEvents=new Map();
   const wait=ms=>disposed?Promise.resolve():new Promise(resolve=>{let id;const done=()=>{clearTimeout(id);waits.delete(done);resolve()};waits.add(done);id=setTimeout(done,Math.max(0,ms))});
@@ -411,11 +413,11 @@ export function makeFx({ fast = false, game = null } = {}) {
   const safe=fn=>{try{fn()}catch{}};
   function clearParticles(){for(const s of ownedSystems){s.parts.length=0;safe(()=>s.ctx?.clearRect(0,0,s.cv.width,s.cv.height));}}
   function unlockAll(){for(const node of locks)node.remove();locks.clear();}
-  function dispose(){if(disposed)return;disposed=true;safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
+  function dispose(){if(disposed)return;disposed=true;motionStops.delete(stopVisual);globalThis.document?.removeEventListener?.('visibilitychange',stopVisual);safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
   function scopeFor(el){if(disposed)return NOFX;if(!el)return build(null);let api=scopes.get(el);if(!api){api=build(el);scopes.set(el,api)}return api;}
   const LV = () => (off() ? 0 : fxPrefs.level);
   const D = ms => ms / fxPrefs.speed;
-  const RUNNING = new Set();
+  const RUNNING = new Set();let activeFlights=0;
   const track = a => { RUNNING.add(a); a.finished.catch(() => {}).then(() => RUNNING.delete(a)); return a; };
   // 요소에 움직임을 더한다(composite add: 게임이 원래 준 기울기·위치 위에 얹힘)
   const anim = (el, frames, opts = {}) => {
@@ -507,7 +509,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         if (off()) return;
         const a = rectOf(from), b = rectOf(to); if (!a || !b) return;
         if (delay) await wait(D(delay));
-        if(off())return;
+        if(off()||activeFlights>=12)return;
         const lv = LV();
         const mk = n => {
           let g;
@@ -516,7 +518,7 @@ export function makeFx({ fast = false, game = null } = {}) {
           else g = document.createElement('div');
           g.classList.add('fx-ghost'); g.style.visibility = 'visible'; getLayer().append(g); return g;
         };
-        const g = mk(node), cloned = !!(node && node.isConnected);
+        const cloned = !!(node && node.isConnected),g = mk(node);
         let src;
         if (size) { src = { w: size.w, h: size.h }; Object.assign(g.style, { width: size.w + 'px', height: size.h + 'px', boxSizing: 'border-box' }); }
         else if (cloned) { src = rectOf(node); Object.assign(g.style, { width: src.w + 'px', height: src.h + 'px', boxSizing: 'border-box' }); }
@@ -528,7 +530,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         const sw = src.w * scale, sh = src.h * scale;
         const hideTo = hide === true || (hide === 'auto' && isEl(to) && !fade && b.w / sw > 0.7 && b.w / sw < 1.45 && b.h / sh > 0.7 && b.h / sh < 1.45);
         if (hideTo) hideEl(to);
-        const cleanup=()=>{g.remove();face?.remove();if(hideTo)showEl(to);cleanups.delete(cleanup)};cleanups.add(cleanup);
+        activeFlights++;const cleanup=()=>{if(!cleanups.delete(cleanup))return;activeFlights=Math.max(0,activeFlights-1);g.remove();face?.remove();if(hideTo)showEl(to)};cleanups.add(cleanup);
         try{
         const x0 = a.cx - src.w / 2, y0 = a.cy - src.h / 2, x1 = b.cx - src.w / 2, y1 = b.cy - src.h / 2;
         const dist = Math.hypot(x1 - x0, y1 - y0), lift = Math.max(26, dist * arc);
@@ -553,7 +555,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         const runs = [track(g.animate(frames, { duration: T, easing: 'linear', fill: 'forwards' }))];
         if (face) runs.push(track(face.animate(fframes, { duration: T, easing: 'linear', fill: 'forwards' })));
         // 잔상: 지나온 길에 빛 알갱이를 흘린다
-        const tc = trail === false || lv < 3 ? null : hex(trail || '#fff2c4');
+        const tc = trail === false || lv < 3 || activeFlights>4 ? null : hex(trail || '#fff2c4');
         if (tc) {
           const t0 = performance.now(), base = Math.max(3, Math.min(src.w, src.h) * scale * 0.16);
           const step = () => {
@@ -578,6 +580,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       },
       // 여러 개를 시간차로 (칩 촤르륵). 더미로 모이는 것이라 도착 자리는 숨기지 않는다.
       flyMany(n, opts, gap = 45) {
+        if(off())return Promise.resolve([]);n=Math.max(0,Math.min(12,Math.floor(Number(n)||0)));
         const jitter = () => ({ x: (Math.random() - 0.5) * 14, y: (Math.random() - 0.5) * 10 });
         return Promise.all(Array.from({ length: n }, (_, i) => {
           const a = rectOf(opts.from), j = jitter();
@@ -736,7 +739,7 @@ export function makeFx({ fast = false, game = null } = {}) {
           const finish=(commit)=>{if(done)return;done=true;if(frame)cancelAnimationFrame(frame);cleanups.delete(cancel);if(commit)set(to);res()};
           const cancel=()=>finish(false);cleanups.add(cancel);
           const step = () => {
-            if(disposed||!el.isConnected){finish(false);return}
+            if(disposed||!el.isConnected){finish(false);return}if(off()){finish(true);return}
             const t = clamp((performance.now() - t0) / T, 0, 1), v = Math.round(start + (to - start) * EASE.out(t));
             if (v !== last) { set(v); last = v; if (LV() >= 2) anim(el, [{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 120, composite: 'replace' }); }
             if (t < 1) frame=requestAnimationFrame(step); else { finish(true);api.pop(el,1.3); }
@@ -1039,7 +1042,10 @@ export function makeFx({ fast = false, game = null } = {}) {
     }
     return api;
   }
-  return build(null);
+  const main=build(null);
+  function stopVisual(){if(disposed||!off())return;for(const f of [...cuts])safe(f);main.skip();for(const detach of [...materials.values()])safe(detach);stopIdleFrame();}
+  motionStops.add(stopVisual);globalThis.document?.addEventListener?.('visibilitychange',stopVisual);
+  return main;
 }
 export const SFX_NAMES = Object.keys(SOUNDS);
 

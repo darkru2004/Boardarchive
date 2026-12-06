@@ -38,6 +38,11 @@ assert.equal(await q.play('constructor'),false);
 await q.play('turnStart',{mine:false,eventId:'turn-1'});assert.equal(sounds.length,5);
 q.dispose();
 const silent=makeFx({fast:true});silent.sfx('ui.tap');await silent.play('turnStart',{mine:false});silent.dispose();assert.equal(sounds.length,5);
+const offFx=makeFx({game:'flip7'}),beforeMass=sounds.length,targets=Array.from({length:40},()=>({nodeType:1}));
+await offFx.play('deal',{from:{x:0,y:0,w:1,h:1},els:targets,eventId:'mass-deal'});await offFx.play('deal',{from:{x:0,y:0,w:1,h:1},els:targets,eventId:'mass-deal'});
+await offFx.play('reveal',{els:targets});assert.deepEqual(sounds.slice(beforeMass).map(s=>s.name),['card.deal','reveal']);offFx.dispose();
+const flips=[],flights=[],stub={on:true,sfx(){},wait:()=>Promise.resolve(),flip:e=>flips.push(e),fly:o=>{flights.push(o.to);return Promise.resolve()},ring(){}};
+await SCENES.deal(stub,{from:{},els:targets});await SCENES.reveal(stub,{els:targets});assert.equal(flights.length,12);assert.equal(flips.length,12);assert.equal(flights.at(-1),targets.at(-1));assert.equal(flips.at(-1),targets.at(-1));
 SoundHook.play=prev;SoundHook.stopSfx=stop;SoundHook.stopVoice=voice;
 console.log('FX/SFX contracts: '+games.length+' active modules, '+n+' literal sound calls, '+Object.keys(SCENES).length+' scene definitions, explicit event dedupe and per-session ownership passed');
 

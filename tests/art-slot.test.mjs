@@ -42,3 +42,8 @@ test('explicit gallery cover wins, registered art cover is fallback, orphan art 
  map.set('game:a',a);assert.equal(coverSource(entry,map),'title');
  map.delete('game:a');assert.equal(coverSource({id:'a'},map),'none');
 });
+
+test('single-slot art rejects explicit out-of-range numbers but accepts unnumbered replacement',()=>{
+ const g={id:'frame',max:1};assert.equal(requestedArtSlot(g,'frame.png'),1);assert.equal(requestedArtSlot(g,'frame-01.png'),1);assert.equal(requestedArtSlot(g,'frame-02.png'),null);assert.equal(requestedArtSlot(g,'frame-00.png'),null);assert.equal(requestedArtSlot(g,'unrelated.png'),1);
+ assert.equal(requestedArtSlot({id:'num-0',max:1},'num-0.png'),1);
+});

@@ -72,6 +72,9 @@ jobs:
       - name: Exact P1 manifest
         run: |
           for f in 6-nimmt skyjo lama bohnanza; do node --experimental-default-type=module --check "games/$f.js"; done
+          node --experimental-default-type=module --check src/fx.js
+          node --experimental-default-type=module --check src/fxscenes.js
+          node --check tests/fx-sfx-contract.test.mjs
           node --check games/duel/presentation.mjs
           node --check games/duel/archive.mjs
           node tools/permanent-ids.mjs
