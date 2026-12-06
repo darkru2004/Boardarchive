@@ -47,7 +47,8 @@
     "duel-middle-earth",
     "cascadia",
     "carcassonne",
-    "cant-stop"
+    "cant-stop",
+    "machi-koro-2"
   ],
   "characters": [
     "rapi",
@@ -1209,6 +1210,14 @@
       "dice-tray": 1,
       "bg": 1,
       "cover": 1
+    },
+    "machi-koro-2": {
+      "frame": 8,
+      "building": 43,
+      "back": 3,
+      "symbol": 8,
+      "coin": 3,
+      "cover": 1
     }
   },
   "text": {
@@ -1315,6 +1324,7 @@
     "duel-middle-earth": 1,
     "cascadia": 1,
     "carcassonne": 1,
-    "cant-stop": 1
+    "cant-stop": 1,
+    "machi-koro-2": 1
   }
 }

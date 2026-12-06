@@ -1394,7 +1394,10 @@
     },
     {
       "id": "sprawlopolis",
-      "net": {"guests":1,"multiGuests":3},
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "sprawlopolis.js",
       "name": "스프롤로폴리스",
       "version": "2.0.1",
@@ -3395,7 +3398,10 @@
     },
     {
       "id": "thirteen-clues",
-      "net": {"guests":1,"multiGuests":3},
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "thirteen-clues.js",
       "name": "13클루",
       "version": "0.5.1",
@@ -4053,7 +4059,10 @@
     },
     {
       "id": "project-l",
-      "net": {"guests":1,"multiGuests":3},
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "project-l.js",
       "name": "프로젝트 L",
       "version": "0.4.7",
@@ -4204,7 +4213,10 @@
     },
     {
       "id": "flash-point",
-      "net": {"guests":1,"multiGuests":3},
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "flash-point.js",
       "name": "플래시 포인트",
       "version": "0.9.5",
@@ -4307,7 +4319,10 @@
     },
     {
       "id": "embalming-girl",
-      "net": {"guests":1,"multiGuests":3},
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "embalming-girl.js",
       "name": "차가운 그녀가 눈을 뜨기 전에",
       "version": "0.5.3",
@@ -5073,7 +5088,10 @@
     },
     {
       "id": "bohnanza",
-      "net": {"guests":1,"multiGuests":3},
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "bohnanza.js",
       "name": "보난자",
       "version": "0.6.1",
@@ -5344,7 +5362,10 @@
     },
     {
       "id": "mint-delivery",
-      "net": {"guests":1,"multiGuests":3},
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "retired": false,
       "file": "mint-delivery.js",
       "name": "민트 딜리버리",
@@ -6444,7 +6465,10 @@
     },
     {
       "id": "ohanami",
-      "net": {"guests":1,"multiGuests":3},
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "ohanami.js",
       "name": "오하나미",
       "version": "0.2.6",
@@ -6549,7 +6573,10 @@
     },
     {
       "id": "qwirkle",
-      "net": {"guests":1,"multiGuests":3},
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "qwirkle.js",
       "name": "쿼클",
       "version": "0.3.0",
@@ -6694,7 +6721,10 @@
     },
     {
       "id": "labyrinth",
-      "net": {"guests":1,"multiGuests":3},
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "labyrinth.js",
       "name": "라비린스",
       "version": "0.2.0",
@@ -7029,7 +7059,10 @@
     },
     {
       "id": "las-vegas",
-      "net": {"guests":1,"multiGuests":3},
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "las-vegas.js",
       "name": "라스베가스",
       "version": "0.2.0",
@@ -7130,7 +7163,10 @@
     },
     {
       "id": "suzume-jong",
-      "net": {"guests":1,"multiGuests":3},
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "file": "suzume-jong.js",
       "name": "참새작",
       "version": "0.2.4",
@@ -7793,6 +7829,90 @@
         "checked": "2026-12-06",
         "ratingSource": "https://games.delusions.de/",
         "weightSource": "https://boardgamegeek.com/boardgame/41"
+      }
+    },
+    {
+      "id": "machi-koro-2",
+      "file": "machi-koro-2.js",
+      "name": "미니빌 2",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 5
+      },
+      "minutes": 45,
+      "desc": "주사위로 시설 수익을 얻고 도시를 건설해 랜드마크 세 곳 또는 발사대를 완성하는 경쟁 게임. 기본판·공식 프로모.",
+      "theme": {
+        "accent": "#e5be75",
+        "table": "#604733",
+        "table2": "#2e241d",
+        "glyph": "🏙"
+      },
+      "wide": true,
+      "immersive": true,
+      "dialoguePack": true,
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
+      "category": "strategy",
+      "tags": [
+        "engine-building",
+        "dice",
+        "family"
+      ],
+      "art": {
+        "groups": [
+          {
+            "id": "frame",
+            "label": "카드 프레임 8종",
+            "w": 1000,
+            "h": 1400,
+            "max": 8,
+            "hint": "청·녹·적·보라·전체 지속 랜드마크·즉시 랜드마크·소유자 전용·프로모 순서. 내부 그림/문구 영역 투명, 숫자·글자 없음."
+          },
+          {
+            "id": "building",
+            "label": "시설 및 랜드마크 삽화 43종",
+            "w": 700,
+            "h": 650,
+            "max": 43,
+            "hint": "엔진 cards 배열의 slot 1~43 고정. 카드 프레임과 분리, 문구 없음."
+          },
+          {
+            "id": "back",
+            "label": "시장 덱 뒷면 3종",
+            "w": 1000,
+            "h": 1400,
+            "max": 3,
+            "hint": "저수치 시설·고수치 시설·랜드마크 순."
+          },
+          {
+            "id": "symbol",
+            "label": "시설 분류 심볼 8종",
+            "w": 256,
+            "h": 256,
+            "max": 8,
+            "hint": "밀·과일·꽃·톱니·빵·컵·기둥·콤보 순. 투명 PNG."
+          },
+          {
+            "id": "coin",
+            "label": "코인 3종",
+            "w": 256,
+            "h": 256,
+            "max": 3,
+            "hint": "1·5·10 코인 순, 투명 PNG."
+          },
+          {
+            "id": "cover",
+            "label": "아카이브 대문",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "독자적인 도시 일러스트. 제작사 로고 없음."
+          }
+        ]
       }
     }
   ],
