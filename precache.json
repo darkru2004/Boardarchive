@@ -1,6 +1,6 @@
 {
- "build": "a6b5cea765",
- "at": "2026-12-06 01:11",
+ "build": "945661684c",
+ "at": "2026-12-06 03:51",
  "files": [
   "./",
   "README.md",
@@ -96,6 +96,12 @@
   "games/agentdecker.js",
   "games/azul.js",
   "games/bohnanza.js",
+  "games/cascadia-ai.mjs",
+  "games/cascadia-challenges.mjs",
+  "games/cascadia-data.mjs",
+  "games/cascadia-rules.mjs",
+  "games/cascadia-scoring.mjs",
+  "games/cascadia.js",
   "games/draftosaurus.js",
   "games/duel-middle-earth.js",
   "games/duel/ai/character.mjs",
