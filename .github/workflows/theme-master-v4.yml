@@ -1,28 +1,7 @@
 name: Theme Master V4 foundation
 on:
-  push:
-    branches: ['theme/v4-rebuild-foundation', 'theme/v4-classic-components', 'theme/v4-all-profiles', 'theme/v4-rollout-cohort', 'theme/v4-special-hosts', 'theme/v4-default-network', 'theme/v4-production-audit', 'theme/v4-audit-network-diagnosis', 'theme/v4-final-integration']
-  pull_request:
-    paths:
-      - 'core/theme-master.js'
-      - 'src/theme-master-bridge.js'
-      - 'src/host.js'
-      - 'tests/theme-master-network.browser.py'
-      - 'src/theme-master-roles.js'
-      - 'src/theme-v3-flip7-host.js'
-      - 'games/ohanami.js'
-      - 'src/theme-master-panel.js'
-      - 'src/theme-host.css'
-      - 'src/theme-media-adapter.js'
-      - 'src/theme-host.js'
-      - 'src/theme-adapter.js'
-      - 'tests/theme-master.browser.py'
-      - 'tests/theme-master-audit.browser.py'
-      - 'tests/theme-master.test.mjs'
-      - '.github/workflows/theme-master-v4.yml'
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && github.run_id || github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
+  workflow_call:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -75,7 +54,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/theme-master-network.browser.py
       - run: python tests/theme-master-network.browser.py
-        if: github.event_name == 'pull_request'
+        if: github.event_name != 'workflow_dispatch'
         env:
           THEME_NETWORK_LIVE: '1'
   flip7-diagnosis:

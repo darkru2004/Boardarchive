@@ -1,29 +1,7 @@
 name: Board interaction intake
 on:
-  push:
-    branches: ['feature/board-interaction-v05-intake']
+  workflow_call:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'core/board-space.js'
-      - 'core/board-slide.js'
-      - 'src/board-drag.js'
-      - 'src/board-space-*.js'
-      - 'src/board-interaction.css'
-      - 'games/the-game.js'
-      - 'games/ticket-to-ride.js'
-      - 'games/cascadia.js'
-      - 'games/uno.js'
-      - 'games/skyjo.js'
-      - 'games/lama.js'
-      - 'games/duel/archive.mjs'
-      - 'games/duel/presentation.mjs'
-      - 'tests/cascadia.browser.py'
-      - '.github/workflows/board-interaction-intake.yml'
-      - 'tests/board-interaction.*'
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && github.run_id || github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:
@@ -33,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
