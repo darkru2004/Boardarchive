@@ -3,6 +3,7 @@
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {readFileSync} from 'node:fs';
+import {isDeepStrictEqual} from 'node:util';
 
 const isDoc=p=>/^docs\/[^\0]+\.md$/i.test(p);
 const isVisual=p=>/^(?:src|games)\/[^\0]+\.css$/i.test(p)||/^assets\/[^\0]+\.(?:png|jpe?g|webp|gif|avif|svg)$/i.test(p);
@@ -41,11 +42,46 @@ export function focusTests(changes,entries,files){
   changed.has(p)||[...prefixes].some(x=>p.slice(6).startsWith(x+'.')||p.slice(6).startsWith(x+'-'))
  )).sort();
 }
+// Mirror the two specialized workflow path scopes; unknown theme edits remain enabled.
+const netPath=p=>/^(?:core\/(?:netplay|multiplayer|online-[^/]+|compat)\.js|src\/(?:net[^/]*|online-ui|host)\.js|tests\/(?:[^/]*(?:netplay|reconnect|online|four-player)[^/]*\.test\.mjs|takeover\.test\.mjs|sdk-connectivity-registry\.test\.mjs|p[123]-network[^/]*|qwirkle[^/]*)|games\/(?:qwirkle|ohanami[^/]*|labyrinth|project-l|las-vegas[^/]*|suzume-jong[^/]*|thirteen-clues|flash-point|sprawlopolis|mint-delivery[^/]*|bohnanza[^/]*|embalming-girl)\.js|\.github\/workflows\/sdk-connectivity\.yml|tools\/sdk-release-scope\.mjs)$/.test(p);
+const dicePath=p=>/^(?:games\/(?:las-vegas[^/]*|flash-point|qwixx)\.js|src\/(?:dice|dice-fx|dice-presenter)\.js|core\/dice-v4-[^/]*\.js|tests\/(?:dice-finish\.test\.mjs|dice-v4-d8\.test\.mjs|dice-p1\.browser\.py|dice-lifecycle\.test\.mjs|las-vegas[^/]*)|data\/dialogue\/games\/las-vegas\.json|\.github\/workflows\/las-vegas\.yml|tools\/sdk-release-scope\.mjs)$/.test(p);
+const activeNet=entries=>entries.filter(g=>g.net&&!g.retired&&!g.test).sort((a,b)=>a.id.localeCompare(b.id));
+export function connectivityFocus(changes,previous,current){
+ if(changes.some(x=>netPath(x.path)))return true;
+ // A change to a connected entry (including removal/capacity) must retain coverage.
+ return changes.some(x=>x.path==='games/index.json')&&!isDeepStrictEqual(activeNet(previous),activeNet(current));
+}
+export function onlyNewThemeRecommendations(before,after,previous,current){
+ const old=new Set(previous.map(g=>g.id)),ids=new Set(current.filter(g=>!old.has(g.id)).map(g=>g.id));
+ if(!ids.size||before===after)return false;
+ const header='export const RECOMMENDED=freezeDeep({\n',start=after.indexOf(header);
+ if(start<0)return false;
+ const end=after.indexOf('\n});',start+header.length);
+ if(end<0)return false;
+ const body=after.slice(start+header.length,end+1),seen=new Set();
+ const filtered=body.split('\n').filter(line=>{
+  const m=line.match(/^\s*(?:'([a-z0-9-]+)'|([a-z0-9-]+)):\s*'[a-z0-9-]+'\s*,\s*$/);
+  const id=m&&(m[1]||m[2]);
+  if(!id||!ids.has(id))return true;
+  seen.add(id);return false;
+ }).join('\n');
+ return seen.size>0&&after.slice(0,start+header.length)+filtered+after.slice(end+1)===before;
+}
+export function diceFocus(changes,previous,current,before,after){
+ if(changes.some(x=>dicePath(x.path)))return true;
+ return changes.some(x=>x.path==='core/theme-spec.js')&&!onlyNewThemeRecommendations(before,after,previous,current);
+}
+
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const [base,mode]=process.argv.slice(2),changes=changesSince(base);
  if(mode==='--focus'){
   const games=JSON.parse(readFileSync('games/index.json','utf8')).games;
   const files=execFileSync('git',['ls-files','-z','tests'],{encoding:'utf8'}).split('\0').filter(Boolean);
   console.log(JSON.stringify(focusTests(changes,games,files)));
+ }else if(mode==='--connectivity'||mode==='--dice'){
+  const old=JSON.parse(execFileSync('git',['show',base+':games/index.json'],{encoding:'utf8'})),now=JSON.parse(readFileSync('games/index.json','utf8'));
+  const a=[...old.games,...(old.archivedGames||[])],b=[...now.games,...(now.archivedGames||[])];
+  if(mode==='--connectivity')console.log(connectivityFocus(changes,a,b));
+  else console.log(diceFocus(changes,a,b,execFileSync('git',['show',base+':core/theme-spec.js'],{encoding:'utf8'}),readFileSync('core/theme-spec.js','utf8')));
  }else console.log(classify(changes,{manual:mode==='--manual'}));
 }
