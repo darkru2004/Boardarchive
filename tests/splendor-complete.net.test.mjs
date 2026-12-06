@@ -3,13 +3,22 @@ import assert from 'node:assert/strict';
 import sp from '../games/splendor.js';
 import {makeRng} from '../core/rng.js';
 import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
-import {compatInfo,checkCompat} from '../core/compat.js';
+import {compatInfo,checkCompat,canResume} from '../core/compat.js';
 import {newExpansionGame,expansionLegalMoves,expansionApplyMove,expansionInvariant,expansionBotChoose,expansionRegistry as REG,expansionResult} from '../games/splendor/expansion-engine.js';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const tr={skill:8,aggression:6,risk:4,patience:7,targetMode:'leader'};
 const token='f'.repeat(32);
 const compat=compatInfo({id:'splendor',version:'2.0.0',compatVersion:2});
 assert(!checkCompat(compat,compatInfo({id:'splendor',version:'1.1.0',compatVersion:1})).ok);
+{
+ const entry={id:'splendor',version:'2.0.0',compatVersion:2};
+ const state=sp.newGame({players:[{human:true},{}],rng:makeRng(7)});
+ assert(canResume({gameId:'splendor',compatVersion:1,data:{state}},entry).ok);
+ assert(!canResume({gameId:'splendor',compatVersion:1,data:{state:{...state,v:2}}},entry).ok);
+ assert(!canResume({gameId:'other',compatVersion:1,data:{state}},entry).ok);
+ assert(!canResume({gameId:'splendor',compatVersion:1,data:{state:{...state,players:[]}}},entry).ok);
+ assert(!canResume({compatVersion:1,data:{state}},{id:'other',compatVersion:2}).ok);
+}
 function checkView(s,v,seat){
  assert.equal(v.mask,s.mask);assert.equal(v.turn,s.turn);
  assert(v.decks.every((d,i)=>d.length===s.decks[i].length&&d.every(x=>x===null)));
