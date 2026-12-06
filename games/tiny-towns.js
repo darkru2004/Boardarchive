@@ -21,7 +21,7 @@ export function mount(container,ctx){
  const players=ctx.players,guest=ctx.net?.role==="guest";let handle=null,setup=null;
  function start(options,initialState){
   const state=guest?null:initialState??newGame({players,options,rng:ctx.rng});
-  setup?.remove();setup=null;handle=mountDraft(container,{players,initialState:state,net:ctx.net,rng:random(ctx.rng),art:(g,n)=>(ctx.artAt?.(g)??ctx.art?.(g)??[])[n-1],fx:ctx.fx,delay:ctx.delay,choose:botChoose,result,finish:ctx.finish,onState:s=>{if(!ctx.net&&!isOver(s))ctx.autosave?.(s);},tokens:ctx.tokens,dialogue:ctx.dialogue,ui:ctx.ui,numbers:ctx.numbers,numberMotion:ctx.numberMotion,avatar:ctx.avatar});
+  setup?.remove();setup=null;handle=mountDraft(container,{players,initialState:state,net:ctx.net,rng:random(ctx.rng),art:(g,n)=>(ctx.artAt?.(g)??ctx.art?.(g)??[])[n-1],fx:ctx.fx,delay:ctx.delay,choose:botChoose,result,finish:ctx.finish,onState:s=>{if(!ctx.net&&!isOver(s))ctx.autosave?.(s);},tokens:ctx.tokens,dialogue:ctx.dialogue,ui:ctx.ui,numbers:ctx.numbers,numberMotion:ctx.numberMotion,avatar:ctx.avatar,readMs:ctx.readMs});
  }
  if(guest||ctx.resumeState)start({},ctx.resumeState);
  else{
