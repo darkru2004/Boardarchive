@@ -29,6 +29,12 @@
 - Cascadia/Carcassonne 검사에서 precache.json 단독 변경 트리거 제거. 실제 관련 파일 변경과 수동 검사 및 전체 회귀는 유지한다.
 - 자동 병합은 저장소의 native Allow auto-merge 및 main 보호 규칙(최소 SDK release gate, 최신 base 검증)을 활성화한 뒤 승인된 PR에 한해 설정한다. 현재 두 관리자 설정이 비활성화되어 있으므로 외부 인증 병합이나 GITHUB_TOKEN 우회 병합을 자동으로 실행하지 않는다. 일반 PR의 필수 gate 확인 후 즉시 병합하고 Pages 성공 SHA를 확인한다. 작업자는 배포 요청을 재차 요구하지 않는다.
 
+## FAST RELEASE V2 — 변경 범위별 게이트 및 통합 후검수 (2026-12-06)
+이 절은 이전의 매 배포 전체 회귀 요구에 우선한다. `tools/sdk-release-scope.mjs`가 실제 git diff를 분류한다. docs/ 내부 Markdown만 변경되면 문서 목록·링크 검증만 수행하고 Chromium·manifest·게임 등록 검사는 생략한다. 루트 README는 빌드 입력이며, 문서 규격 JSON/검사 도구/워크플로 및 불명 경로는 runtime으로 처리한다. 기존 CSS·이미지 수정만 있는 visual 변경은 문서 계약·정확한 manifest·정적 성능 예산·자산 계약을 확인하고 부팅/집중검사는 배포 뒤로 이동한다. 파일 추가/삭제·코드·데이터·호환 변경은 보수적으로 runtime으로 분류하고 변경 JS 문법·manifest·기존 등록/영구 ID/호환/부팅·고위험 안전 계약을 유지한다. 수동 SDK release는 runtime 전체 경로 유지.
+- main push는 Pages 성공 확인 뒤 변경 게임의 기존 네이티브·브라우저 테스트와 UI/card 경로별 후검수만 실행한다. visual은 부팅 smoke 후검수. 매 push의 34개 전체 회귀 fanout 제거.
+- [통합 전체 회귀](../.github/workflows/sdk-periodic-regression.yml)는 6시간마다 및 수동 실행 시 실제 성공한 운영 Pages SHA를 확인하고 동일 SHA의 23개 native·11개 browser 그룹 전체를 실행한다. 검사 내용·판수·기준은 유지. 실패·취소된 배포는 성공으로 처리하지 않으며 조회 실패도 명시적 실패. main의 새 커밋이 배포 중이면 배포 성공이 확인된 운영 버전을 대상으로 한다. 6시간은 초기 운영 주기이며 GitHub 스케줄 실행 시각은 보장되지 않는다.
+- 고위험 PR 전검수, 신규 게임 intake, 실제 Worker/게임 권위에 필요한 별도 검사 유지. 필수 gate 실패 무시 금지. 전체 회귀 실패는 별도 수정 대상이며 일반 변경의 선배포를 무관하게 막지 않는다.
+
 ## 관리자 설정 및 확인
 현재 실제 운영은 branch-source Pages 자동 배포가 동작하고 있다. 이 방식에서는 main 반영 직후 Pages가 자체 실행되므로 PR 안전 gate를 병합 전에 반드시 확인해야 한다. 워크플로가 이 관리자 설정을 변경하거나 보호 규칙을 우회하지 않는다.
 완전한 배포 차단을 강제하려면 저장소 관리자 화면에서 Pages Source를 GitHub Actions로 변경하고 Actions 변수 BA_PAGES_GATED=true를 설정하며, main 보호 규칙에서 SDK release gate를 요구한다. 두 배포 방식이 동시에 활성화되지 않도록 설정을 함께 확인한다. 관리 권한·실행 결과 확인 전에는 관리자 설정까지 전환 완료로 보고하지 않는다.
@@ -55,3 +61,9 @@
 SDK release intake에서 `node --test tests/docs-policy.test.mjs`와 `node tools/docs-policy.mjs`를 실행한다. 기존 검사와 배포 후 회귀 순서는 유지한다. Markdown 추가/삭제는 명시적 목록 변경과 문서 마스터 검토를 요구한다. 신규 생성은 사용자 명시 승인이 필수다. 현재 상한은 28개이며 신규 MD는 사용자 명시 승인 및 인덱스/허용 목록 변경이 필요하다.
 
 - 고위험 경로 분류는 실행 코드·실제 데이터/프로토콜 변경을 대상으로 하며 docs/ 내부의 Markdown만 제외한다. 문서 자동검사와 일반 필수 안전 검사는 유지한다. JSON 등 비-MD 규격 파일은 기존 고위험 분류에서 제외하지 않는다.
+
+
+## 개별 CI 중복 실행 관리
+- Las Vegas 개별 검사에서 precache.json 단독 변경을 실행 조건에서 제거한다. 실제 주사위·게임·테스트 변경 및 수동 검사는 유지하며 정확한 manifest는 중앙 intake에서 확인한다.
+- Las Vegas, Board interaction, Duel expansion, Theme V4, Archive stage 9, Art slot manifest는 동일 워크플로/이벤트/PR 또는 개발 브랜치의 이전 실행만 최신 커밋으로 대체한다. main 및 수동 검사 실행은 run ID로 격리하며 취소하지 않는다. 서로 다른 PR과 검사 종류는 분리한다. 검수 종류·범위·판수·합격 기준은 유지한다.
+- 캐시 지문 오류는 중앙 검사에서 제공한 정확한 후보와 최신 main을 대조해 해결한다. 실제 테스트 실패는 담당 마스터에 SHA와 재현 정보를 전달한다. FAST RELEASE V2 중앙 개편과는 별개다.

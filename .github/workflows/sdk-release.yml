@@ -13,7 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
-      high_risk: ${{ steps.risk.outputs.high_risk }}
+      lane: ${{ steps.lane.outputs.lane }}
+      high_risk: ${{ steps.risk.outputs.high_risk || 'false' }}
       ui_qa: ${{ steps.scope.outputs.ui_qa }}
       card_qa: ${{ steps.scope.outputs.card_qa }}
     steps:
@@ -32,11 +33,21 @@ jobs:
             BASE=$(git rev-parse HEAD^)
           fi
           echo "sha=$BASE" >> "$GITHUB_OUTPUT"
+      - name: Classify exact change set
+        id: lane
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then LANE=$(node tools/sdk-release-scope.mjs "$BASE" --manual); else LANE=$(node tools/sdk-release-scope.mjs "$BASE"); fi
+          echo "release lane=$LANE"
+          echo "lane=$LANE" >> "$GITHUB_OUTPUT"
       - name: Verify document inventory and local Markdown links
         run: |
           node --test tests/docs-policy.test.mjs
           node tools/docs-policy.mjs
       - name: Exact offline manifest (repair artifact on mismatch)
+        if: steps.lane.outputs.lane != 'docs'
         id: manifest
         run: |
           if ! node tools/build.mjs --check; then
@@ -53,9 +64,15 @@ jobs:
           path: precache.json
           retention-days: 3
       - name: Validate syntax and static performance budget
+        if: steps.lane.outputs.lane != 'docs'
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
         run: |
-          git ls-files -z -- '*.js' '*.mjs' | xargs -0 -r -n1 node --experimental-default-type=module --check
+          git diff --name-only --no-renames --diff-filter=ACMRT -z "$BASE" HEAD -- '*.js' '*.mjs' | xargs -0 -r -n1 node --experimental-default-type=module --check
           node --test tests/performance-budget.test.mjs
+      - name: Static presentation asset integrity
+        if: steps.lane.outputs.lane == 'visual'
+        run: node --experimental-default-type=module --test tests/assets.test.mjs
       - name: Select post-deploy focused quality scopes
         id: scope
         env:
@@ -65,6 +82,7 @@ jobs:
           if printf '%s\n' "$paths" | grep -Eq '^(games/(project-l|the-game)\.js|tests/ui-p0\.browser\.py|\.github/workflows/ui-p0\.yml)$'; then echo 'ui_qa=true' >> "$GITHUB_OUTPUT"; else echo 'ui_qa=false' >> "$GITHUB_OUTPUT"; fi
           if printf '%s\n' "$paths" | grep -Eq '^((src|core)/card-[^/]+\.(js|css)|tests/card-[^/]+|\.github/workflows/card-v2-intake\.yml)$'; then echo 'card_qa=true' >> "$GITHUB_OUTPUT"; else echo 'card_qa=false' >> "$GITHUB_OUTPUT"; fi
       - name: Registry, permanent IDs, compatibility and new game intake
+        if: steps.lane.outputs.lane == 'runtime'
         env:
           BASE: ${{ steps.base.outputs.sha }}
         run: |
@@ -72,6 +90,7 @@ jobs:
           node tools/permanent-ids.mjs
           node --experimental-default-type=module --test tests/sdk-release-gate.test.mjs tests/sdk-development-standard.test.mjs tests/assets.test.mjs tests/theme-assignment.test.mjs tests/compat.test.mjs
       - name: Detect high-risk changes
+        if: steps.lane.outputs.lane == 'runtime'
         id: risk
         env:
           BASE: ${{ steps.base.outputs.sha }}
@@ -80,6 +99,8 @@ jobs:
           echo "$RESULT"
           echo "high_risk=$(jq -r .highRisk <<< "$RESULT")" >> "$GITHUB_OUTPUT"
   boot:
+    needs: intake
+    if: needs.intake.result == 'success' && needs.intake.outputs.lane == 'runtime'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -138,6 +159,7 @@ jobs:
         env:
           INTAKE: ${{ needs.intake.result }}
           BOOT: ${{ needs.boot.result }}
+          LANE: ${{ needs.intake.outputs.lane }}
           RISK: ${{ needs.pre_risk.result }}
           HIGH: ${{ needs.intake.outputs.high_risk }}
           REQUIRE_RISK: ${{ github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions' }}
@@ -146,7 +168,11 @@ jobs:
         run: |
           echo "intake=$INTAKE boot=$BOOT highRisk=$HIGH risk=$RISK"
           test "$INTAKE" = success
-          test "$BOOT" = success
+          case "$LANE" in
+            runtime) test "$BOOT" = success ;;
+            docs|visual) test "$BOOT" = skipped; test "$HIGH" = false ;;
+            *) echo 'Unrecognized release lane'; exit 1 ;;
+          esac
           if [ "$REQUIRE_MODE" = true ]; then test "$MODE_RESULT" = success; fi
           if [ "$HIGH" = true ] && [ "$REQUIRE_RISK" = true ]; then
             test "$RISK" = success
@@ -210,7 +236,7 @@ jobs:
   post_regression:
     name: Post-deploy full regression
     needs: [gate, deploy, observe_pages]
-    if: always() && needs.gate.result == 'success' && github.event_name != 'pull_request' && ((github.ref == 'refs/heads/main' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')) || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'))
+    if: always() && needs.gate.result == 'success' && github.event_name == 'workflow_dispatch' && ((github.ref == 'refs/heads/main' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')) || github.ref != 'refs/heads/main')
     uses: ./.github/workflows/sdk-regression.yml
 
   post_ui:
@@ -224,3 +250,43 @@ jobs:
     needs: [intake, gate, deploy, observe_pages]
     if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.gate.result == 'success' && needs.intake.outputs.card_qa == 'true' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')
     uses: ./.github/workflows/card-v2-intake.yml
+
+  post_changed:
+    name: Post-deploy changed-game and visual quality
+    needs: [intake, gate, deploy, observe_pages]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.gate.result == 'success' && needs.intake.outputs.lane != 'docs' && (needs.deploy.result == 'success' || needs.observe_pages.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Select actual changed-game tests
+        id: focus
+        env:
+          BASE: ${{ github.event.before }}
+        run: |
+          node tools/sdk-release-scope.mjs "$BASE" --focus > "$RUNNER_TEMP/focus.json"
+          cat "$RUNNER_TEMP/focus.json"
+          echo "browser=$(jq -r 'any(.[]; endswith(\".browser.py\"))' "$RUNNER_TEMP/focus.json")" >> "$GITHUB_OUTPUT"
+      - name: Run changed-game native tests
+        run: |
+          mapfile -t files < <(jq -r '.[] | select(endswith(\".mjs\"))' "$RUNNER_TEMP/focus.json")
+          if [ "${#files[@]}" -gt 0 ]; then node --experimental-default-type=module --test "${files[@]}"; fi
+      - uses: actions/setup-python@v5
+        if: steps.focus.outputs.browser == 'true' || needs.intake.outputs.lane == 'visual'
+        with:
+          python-version: '3.12'
+      - name: Run changed-game browser tests or visual smoke
+        if: steps.focus.outputs.browser == 'true' || needs.intake.outputs.lane == 'visual'
+        env:
+          LANE: ${{ needs.intake.outputs.lane }}
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/google-chrome ]; then sudo ln -s "$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')" /usr/bin/google-chrome; fi
+          if [ "$LANE" = visual ]; then python tests/sdk-boot.browser.py; fi
+          while IFS= read -r file; do python "$file"; done < <(jq -r '.[] | select(endswith(\".browser.py\"))' "$RUNNER_TEMP/focus.json")

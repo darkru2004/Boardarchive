@@ -314,5 +314,21 @@ const MOBILE_FLIP7_CSS = `
 .g-flip7.g-flip7 .f7-log.f7-dialogue-log{order:5;block-size:auto;min-block-size:0;max-block-size:none;overflow:visible!important;padding:4px 6px!important}
 .g-flip7.g-flip7 .f7-log summary{min-height:24px;cursor:pointer;font-size:12px}
 .g-flip7.g-flip7 .f7-history{max-height:90px;height:auto;overflow:auto}
+/* Portrait: use the wide odd seat efficiently and keep card sizes and public information. */
+.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child){display:grid;grid-template-columns:minmax(100px,.85fr) minmax(0,1.5fr);grid-template-areas:"head cards" "progress cards" "stat stat";gap:2px 5px;align-items:center}
+.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child) .f7-head{grid-area:head}
+.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child) .f7-progress{grid-area:progress;margin:0}
+.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child) .f7-cards{grid-area:cards;min-width:0}
+.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child) .f7-stat{grid-area:stat;margin-top:0}
+.g-flip7.g-flip7 .f7-top{min-height:30px;padding-block:2px!important}
+.g-flip7.g-flip7 .f7-top>b{font-size:11px!important}
+.g-flip7.g-flip7 .f7-opponents .f7-seat .f7-progress{margin-block:2px}
+.g-flip7.g-flip7 .f7-opponents .f7-seat .f7-stat{margin-top:2px}
+.g-flip7.g-flip7 .f7-middle{grid-template-columns:max-content max-content minmax(0,1fr);justify-items:center;align-items:center;align-content:center;justify-content:stretch}
+.g-flip7.g-flip7 .f7-middle>.f7-message{grid-column:3;align-self:center;justify-content:center;min-width:0}
+.g-flip7.g-flip7 .f7-message .f7-floating-speech{inset:auto 0 calc(100% + 4px) auto!important;width:min(240px,80vw);max-width:none!important}
+.g-flip7.g-flip7 .f7-middle .f7-last{display:flex;align-items:center;justify-content:center}
+.g-flip7.g-flip7 .f7-middle>div:nth-child(-n+2){display:flex;flex-direction:column;align-items:center}
+.g-flip7.g-flip7 .f7-actionwrap:has(.f7-actions>button:nth-child(5)) .f7-actions{max-height:35dvh;overflow:auto;overscroll-behavior:contain}
 }
 `;

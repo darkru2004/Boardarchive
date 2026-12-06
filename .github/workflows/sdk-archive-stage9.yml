@@ -3,6 +3,9 @@ on:
   push:
     branches: ['feature/sdk-archive-stage9', 'archive/category-master-20261206', 'fix/archive-gallery-frame-alignment', 'fix/archive-p0-options', 'fix/archive-p1-catalog']
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:
