@@ -275,7 +275,7 @@ const dragStyle=document.createElement('style');dragStyle.textContent=".g-six-ni
 const dragAllowed=()=>!dead&&!finished&&localView()?.phase==='choose'&&localView()?.myChoice==null&&!(guest&&(net.lost||guestPend!=null));
 const dragLegal=t=>dragAllowed()&&(localView().hand.includes(t.card));
 const dragMaster=BoardDrag.mount(root,{
- selector:".sn-hand button[data-card]",enabled:dragAllowed,revision:()=>[localView()?.round,localView()?.trick,localView()?.phase,localView()?.myChoice].join(':'),anchor:'center',touchLift:24,
+ selector:".sn-hand button[data-card]",keyboard:false,enabled:dragAllowed,revision:()=>[localView()?.round,localView()?.trick,localView()?.phase,localView()?.myChoice].join(':'),anchor:'center',touchLift:24,
  source:n=>{const t={card:+n.dataset.card};return dragLegal(t)?t:null},
  ghost:(t,n)=>BoardDrag.visualClone(n),
  target:p=>BoardDrag.hitDOM(root,p,".sn-reveal")?{zone:'submit'}:null,
@@ -456,7 +456,7 @@ const dragMaster=BoardDrag.mount(root,{
   }
   return {
     destroy() {
-      dragMaster.destroy();      dead = true; timers.forEach(clearTimeout); material();
+      dead = true; dragMaster.destroy(); timers.forEach(clearTimeout); material();
       offs.forEach(f => { try { f(); } catch {} });
       root.querySelectorAll('.fx-layer').forEach(x => x.remove()); container.replaceChildren();
     }
