@@ -2,6 +2,9 @@ name: Art slot manifest
 on:
   push:
     branches: [fix/art-master-indexed-slots, fix/art-master-final-batch, fix/art-master-game-art, fix/art-master-alpha-composition, fix/art-master-closeout]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:
