@@ -23,13 +23,28 @@ def fixture(route):
     route.fulfill(status=200,content_type=kind,path=str(src))
 def open_page(browser,viewport,query=''):
     c=browser.new_context(viewport=viewport,service_workers='block')
-    if LIVE:c.route(BASE+'**',fixture)
+    if LIVE:
+        c.route(BASE+'**',fixture)
+        c.add_init_script("""(()=>{
+          const Native=window.WebSocket;window.__themeWs={sent:0,received:0,views:[],closes:[],errors:[]};
+          window.WebSocket=class extends Native{
+            constructor(...args){super(...args);
+              this.addEventListener('message',e=>{try{const m=JSON.parse(e.data);const w=window.__themeWs;w.received++;
+                if(m.type==='error')w.errors.push(String(m.error).slice(0,80));
+                const p=m.payload?.payload;if(m.type==='data'&&m.payload?.kind==='view'&&p?.view){const v=p.view;w.views.push({rev:p.rev,step:v.netStep,busy:v.netBusy,between:v.between,over:v.over});if(w.views.length>20)w.views.shift()}
+              }catch{}});
+              this.addEventListener('close',e=>window.__themeWs.closes.push({code:e.code,reason:e.reason.slice(0,100),clean:e.wasClean}));
+            }
+            send(data){window.__themeWs.sent++;return super.send(data)}
+          };
+        })()""")
     else:c.add_init_script(f"window.__BA_RELAY='http://127.0.0.1:{RELAY}';")
     c.route('https://fonts.googleapis.com/**',lambda r:r.fulfill(status=200,body='',content_type='text/css'))
     c.route('https://fonts.gstatic.com/**',lambda r:r.fulfill(status=200,body=''))
     p=c.new_page();errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
-    p.goto(BASE+'?fast=1'+query);p.wait_for_selector('#allGrid .gcard')
+    # Real Worker diagnosis must use the production timing, not 5ms bot delays.
+    p.goto(BASE+('?' if LIVE and os.environ.get('THEME_FLIP7_DIAG')=='1' else '?fast=1')+query);p.wait_for_selector('#allGrid .gcard')
     return c,p,errors
 def setup(host,guest,gid):
     host.locator('.gcard[data-id="'+gid+'"]').click()
@@ -124,7 +139,7 @@ try:
                         assert page.locator('[data-v3-scope]').count()==0
                 moves=[0,0]
                 done=False
-                for i in range(2000 if gid=='uno' else 600):
+                for i in range(2000 if gid=='uno' else 1800):
                     if gid=='uno':
                         finished=all(x.locator('.g-uno [data-a=finish]').count() for x in (h,g))
                         if finished:done=True;break
@@ -158,10 +173,11 @@ try:
                 assert before==[prefs(h),prefs(g)],'settings changed during play'
                 assert not he and not ge,'page errors'
                 print('PASS connected',gid,'V4' if v4 else 'legacy','live Worker' if LIVE else 'local WebRTC','moves',moves,flush=True)
+                if diagnose and LIVE:print('FLIP7_TRANSPORT_OK',str([h.evaluate('window.__themeWs||null'),g.evaluate('window.__themeWs||null')]),flush=True)
             except Exception as exc:
                 if not diagnose:raise
                 state=lambda page:page.evaluate("""()=>({action:document.querySelector('.f7-actionwrap')?.innerText,round:document.querySelector('.f7-round')?.innerText,remaining:document.querySelector('.f7-remain')?.innerText,totals:[...document.querySelectorAll('.f7-total')].map(e=>e.innerText),decision:document.querySelector('.f7-decision')?.innerText})""")
-                failure={'v4':v4,'error':str(exc)[:500],'host':state(h),'guest':state(g),'pageErrors':[he,ge]}
+                failure={'v4':v4,'error':str(exc)[:500],'host':state(h),'guest':state(g),'pageErrors':[he,ge],'transport':[h.evaluate('window.__themeWs||null'),g.evaluate('window.__themeWs||null')]}
                 failures.append(failure);print('FLIP7_DIAG_FAIL',str(failure),flush=True)
             finally:
                 clean(h);clean(g);hc.close();gc.close()

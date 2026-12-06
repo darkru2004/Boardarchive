@@ -1,0 +1,55 @@
+name: SDK scheduled deployed regression
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+  pages: read
+concurrency:
+  group: sdk-deployed-regression
+  cancel-in-progress: false
+jobs:
+  deployed:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolve latest successfully deployed production SHA
+        id: sha
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          MODE=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          if [ "$MODE" = legacy ]; then
+            SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=dynamic&status=success&branch=main&per_page=100" --jq '[.workflow_runs[] | select(.name == "pages build and deployment")] | sort_by(.id) | last | .head_sha // empty')
+          elif [ "$MODE" = workflow ]; then
+            SHA=""
+            for ID in $(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=100" --jq '.[].id'); do
+              STATE=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$ID/statuses?per_page=1" --jq '.[0].state // empty')
+              if [ "$STATE" = success ]; then
+                SHA=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$ID" --jq .sha)
+                break
+              fi
+            done
+          else
+            echo "Unsupported Pages mode: $MODE"; exit 1
+          fi
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$SHA" HEAD
+          echo "Verified production SHA: $SHA"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+  full:
+    name: Full regression of deployed SHA
+    needs: deployed
+    if: needs.deployed.result == 'success'
+    uses: ./.github/workflows/sdk-regression.yml
+    with:
+      commit_sha: ${{ needs.deployed.outputs.sha }}
