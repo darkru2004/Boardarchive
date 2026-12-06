@@ -6686,6 +6686,7 @@
     },
     {
       "id": "labyrinth",
+      "net": {"guests":1,"multiGuests":3},
       "file": "labyrinth.js",
       "name": "라비린스",
       "version": "0.2.0",
@@ -7020,6 +7021,7 @@
     },
     {
       "id": "las-vegas",
+      "net": {"guests":1,"multiGuests":3},
       "file": "las-vegas.js",
       "name": "라스베가스",
       "version": "0.2.0",
