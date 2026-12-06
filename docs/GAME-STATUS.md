@@ -6,6 +6,8 @@
 
 ## 1. 공용 엔진·SDK 적용 현황 (최우선 관리)
 
+> FX/SFX 열은 호출 방식의 조사 기록이다. 구형 호출도 최신 공용 엔진을 이용할 수 있으며 직접 SFX 호출이 없더라도 장면 FX의 자동 음향을 사용할 수 있다. 엔진 미적용이나 품질 미달로 단정하지 않는다. 연출 품질 지시는 하단 필수 지시 참조.
+
 기준: main 등록부 blob `ac8df3559100`, 이전 조사 이후 변경된 활성 게임 39개 진입점 참조 확인. 🟩 API 참조/등록 확인 · 🟨 부분/구형/시험 · · 직접 참조 미확인(미적용 확정 아님) · ➖ 제외/해당 없음 · ⏸ 중단/선택형. 호스트 제공과 개별 사용 및 실기 검수 구분. 선택적 호출(?.)도 집계하여 기존 수치와 측정법 차이 있음.
 
 | 시스템 | 이전 | 현재 직접 확인 | 상태 |
@@ -161,34 +163,48 @@
 - 레벨 8 (보류)
 - 실버 앤 골드 (자료 확보 전 보류)
 
-## 추천 (승인 대기) — 21개
+## 추천 (승인 대기) — 31개
 
-### 솔로·퍼즐
+추천 갱신: 2026-12-06 (KST). 분류 내 순서는 잠정 개발 우선순위. 1-A/1-B 동급. 신규 12종은 공개 제품/게임 정보로 확인했으며 링크 첨부. 실제 규칙·카드 데이터 확보, 자산 규모, AI 난도, 개발 가능성은 착수 전 별도 검토. 중경량은 목표 분류이며 BGG 웨이트 전수 재측정은 미실시.
+
+**다음 승인 추천 6종:** 캔트 스탑 · 푸드 체인 아일랜드 · 츠로 · 넘스터즈 · 레일로드 잉크 · 아크로폴리스.
+
+### 1-A. 솔로·퍼즐 (양산 우선) — 11개
 
 - 푸드 체인 아일랜드 (Food Chain Island)
-- 블랙 소나타 (Black Sonata)
 - ROVE
+- [넘스터즈 (Numbsters)](https://buttonshygames.itch.io/numbsters)
+- [언서마운터블 (Unsurmountable)](https://buttonshygames.com/products/unsurmountable)
+- [팜 아일랜드 (Palm Island)](https://portaldragon.com/products/palm-island)
+- [에인션트 렐름 (Ancient Realm)](https://buttonshygames.com/products/ancient-realm)
 - 어글리 그리폰 인 (Ugly Gryphon Inn)
 - 포 노스우드! (For Northwood!)
-- 로스트 익스페디션 (The Lost Expedition)
+- 블랙 소나타 (Black Sonata)
 - 트랭퀼리티 (Tranquility)
+- 로스트 익스페디션 (The Lost Expedition)
 
-### 가족용
+### 1-B. 가족용 (1-A와 동급) — 4개
 
-- 티켓 투 라이드: 첫 여행
-- 아벨 연대기
+- [캔트 스탑 (Can't Stop)](https://continuumgames.com/products/cant-stop)
+- [츠로 (Tsuro)](https://calliopegames.com/shop/tsuro-the-game-of-the-path/)
+- [레일로드 잉크 (Railroad Ink)](https://en.boardgamearena.com/gamepanel?game=railroadink)
+- [쿼리도 (Quoridor)](https://en.gigamic.com/modern-classics/107-quoridor.html)
 
-### 전략
+### 2. 중경량 전략·시스템 활용 — 11개
 
+- [아크로폴리스 (Akropolis)](https://boardgamegeek.com/boardgame/357563)
+- [타이니 타운 (Tiny Towns)](https://www.alderac.com/tiny-towns/)
+- [하모니즈 (Harmonies)](https://www.libellud.com/en/our-games/harmonies/)
 - 캐스캐디아
 - 스플렌더 듀얼
 - 카르카손
 - 스위치 앤 시그널 (Switch & Signal)
 - 큐리어스 카고 (Curious Cargo)
-- 익스프레스 루트 (Express Route)
 - 팩토리 퍼너 (Factory Funner)
+- 익스프레스 루트 (Express Route)
+- [킹덤 빌더 (Kingdom Builder)](https://en.boardgamearena.com/gamepanel?game=kingdombuilder)
 
-### 선별 검토
+### 3. 선별 검토 — 5개
 
 - 원 덱 던전 (One Deck Dungeon)
 - 호리파이드 (Horrified)
@@ -196,13 +212,28 @@
 - 콜트 익스프레스
 - 캡틴 소나
 
-> 과거 추천 후보 복원. 착수 승인 아님. 자료 확보·구현 난도 검토 후 선정. Under Falling Skies는 자료 확보 문제로 제외.
+### 추천 보류/중복 정리
+
+- 아벨 연대기: 기존 담당방 HOLD, 별도 보류(추천 합계 제외).
+- 티켓 투 라이드: 첫 여행: 기존 컬렉션 등록 설명에 포함되어 신규 추천에서 제외.
+- Under Falling Skies: 자료 확보 문제로 기존 제외 유지.
+
+> 모든 후보는 승인 대기. 순수 규칙·AI는 CHAT HIGH 우선, ASTRA는 심리전 등 특별한 경우만. 카드 50장 초과나 아트 대량 제작이 필요한 후보는 양산 우선순위 하향. 신규 게임은 공용 SDK 최대 활용. 이번 갱신은 추천 영역만 대상으로 하며 제작/SDK 매트릭스의 07:45 기준 수치는 변경하지 않는다. 최신 등록부에서 세븐 원더스 듀얼과 반지의 제왕: 가운데땅의 대결 추가 확인(추천 대상 아님).
 
 ## 개발 중단 — 3개 (등록부 제거, PR #96)
 
 - 러브레터
 - 레지사이드 (기본)
 - Quests Over Coffee
+
+### 필수 지시 — 기존 공용 엔진 최대 활용 및 실감형 연출 (2026-12-06)
+
+- 신규 게임 및 기존 게임 개선 시 최신 main의 공용 엔진과 FX/SFX 자산을 우선 조사하고, 게임에 적합한 기능을 최대한 활용한다. 동일 기능의 자체 엔진 재개발이나 단순 API 연결만으로 완료 처리 금지.
+- 카드 뽑기·배분·뒤집기·버리기·거래, 타일/패 이동·회전·착지, 토큰/자원 획득·지불, 주사위 굴림은 실제 출발점에서 도착점까지 자연스럽게 움직이도록 구현한다. 단순 순간이동·숫자 교체·깜빡임으로 대체하지 않는다(빠른 모드·효과 OFF 제외).
+- 충돌·착지·뒤집기와 효과음의 타이밍을 맞추고, 중요한 득점·콤보·화료·전투·승패에는 게임 특성에 맞는 강한 FX, 숫자 모션, 컷씬 등을 적극 활용한다. 일상 행동은 짧고 자연스럽게, 결정적 순간은 화려하고 실감 나게 연출한다.
+- 실물 보드게임의 무게감·관성·재질·쌓임을 지향한다. 공용 카드/타일/토큰/주사위/지도·드래그 엔진의 지원 범위 내에서 선택 적용하며, 게임 고유 레이아웃·규칙·AI·자산 ID·저장·연결 계약은 보존한다. V4 등 시험 엔진은 승인·검증된 대상에만 적용한다.
+- 모바일 S25 Ultra 기준 가독성, 조작 반응, 프레임 안정성 우선. 과도한 연출 대기, 중복 효과음, 입력 차단, 화면 밀림, 랙을 금지하고 효과 OFF·저사양·모션 감소 설정을 유지한다.
+- 검수는 호출 문법이 아니라 실제 화면에서의 움직임·타격감·음향·자연스러움·성능을 기준으로 한다. 구형 API도 최신 공용 엔진의 동작을 이용하면 미적용으로 판정하지 않는다. 적용 기능과 실제 검수 결과, 미적용 사유를 담당방 보고에 명시한다.
 
 ## 관리 원칙
 

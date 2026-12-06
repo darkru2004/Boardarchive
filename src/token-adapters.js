@@ -1,11 +1,13 @@
 /* Presentation-only effects; use the existing Archive FX implementation via an injected scope. */
-export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,safeArt}={}){
+export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,flightProfile}={}){
  const doc=root.ownerDocument,NS='http://www.w3.org/2000/svg';
  let host=null,scope=null,dead=false;
- const ghosts=new Set();
+ const ghosts=new Set(),hidden=new Map();
+ function reveal(n,record){if(hidden.get(n)!==record)return;hidden.delete(n);n.style.visibility=record.value;}
+ function hide(n){if(!n?.style||hidden.has(n))return null;const r={value:n.style.visibility};hidden.set(n,r);n.style.visibility='hidden';return ()=>reveal(n,r);}
  function cancel(){
   for(const g of ghosts){try{for(const a of g.getAnimations?.()||[])a.cancel();}catch{}g.remove();}
-  ghosts.clear();
+  ghosts.clear();for(const [n,r] of hidden)reveal(n,r);
  }
  function dispose(){if(dead)return;dead=true;cancel();host?.remove();host=null;scope=null;}
  function getScope(){
@@ -29,11 +31,14 @@ export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,safeArt
   const g=doc.createElement('div');g.setAttribute('class','ba-token-flight');g.setAttribute('aria-hidden','true');
   g.style.setProperty('--ba-flight-color',d.fallback.color);
   g.textContent=d.fallback.glyph;
+  // Opt-in artwork is resolved by the token renderer's existing safeArt gate.
+  // Only the public definition is used, never a private DOM node or identity.
+  const src=d.artKey&&resolveArt?.(d.artKey);if(src){g.textContent='';g.setAttribute('data-flight-art','true');Object.assign(g.style,{backgroundImage:'url('+JSON.stringify(src)+')',backgroundColor:'transparent',backgroundSize:'contain',backgroundPosition:'center',backgroundRepeat:'no-repeat',border:'0',borderRadius:'0',textShadow:'none'});}
   // Flight uses a neutral, single-piece visual derived only from the public definition.
   // The actual group's DOM (including owner/count/IDs) is never cloned.
   return g;
  }
- function play(events,before,after,{speed=1,quality='normal'}={}){
+ function play(events,before,after,{speed=1,quality='normal'}={},destinations){
   if(dead||!events.length||doc.hidden||doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
   const api=getScope();if(!api||api.on===false||typeof api.fly!=='function')return;
   for(const e of events){
@@ -44,15 +49,21 @@ export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,safeArt
    const count=quality==='low'?1:e.samples;
    for(let i=0;i<count&&ghosts.size<8;i++){
     const g=ghost(e);if(!g)continue;
-    const size=Math.max(16,Math.min(48,a.w,a.h,b.w,b.h));
+    const art=!!resolveArt&&g.getAttribute('data-flight-art')==='true';
+    const size=art?Math.max(16,Math.min(60,a.w,a.h)):Math.max(16,Math.min(48,a.w,a.h,b.w,b.h));
+    const clamp=(v,min,max,def)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):def;
+    let profile={};if(art)try{profile=flightProfile?.(e)||{}}catch{}
+    const restore=art&&count===1&&e.toId?hide(destinations?.get(e.toId)):null;
+    const cleanup=()=>{restore?.();ghosts.delete(g);g.remove()};
     ghosts.add(g);
     try{
      // No delayed FX jobs, no destination hiding, no shared skip(), no trail RAF.
-     const job=api.fly({from:{...a,x:a.x+i*3},to:{...b,x:b.x+i*3},node:g,size:{w:size,h:size},dur:Math.round(360/Math.max(.5,Math.min(2,speed))),arc:e.kind==='move'?.12:.22,spin:e.kind==='move'?0:45,hide:false,trail:false,land:false,fade:e.kind==='consume'});
-     Promise.resolve(job).catch(()=>{}).then(()=>{ghosts.delete(g);g.remove();});
-    }catch{ghosts.delete(g);g.remove();}
+     const job=api.fly({from:{...a,x:a.x+i*3},to:{...b,x:b.x+i*3},node:g,size:{w:size,h:size},dur:Math.round((art?clamp(profile.duration,200,650,440):360)/Math.max(.5,Math.min(2,speed))),arc:art?clamp(profile.arc,.02,.5,.22):e.kind==='move'?.12:.22,spin:art?clamp(profile.spin,-35,35,0):e.kind==='move'?0:45,hide:false,trail:art&&quality!=='low'&&/^#[0-9a-f]{6}$/i.test(profile.trail||'')?profile.trail:false,land:false,fade:e.kind==='consume',...(art?{scale:Math.max(.45,Math.min(1.5,Math.min(b.w,b.h)/size))}:{})});
+     Promise.resolve(job).catch(()=>{}).then(cleanup);
+    }catch{cleanup();}
    }
-   try{api.sfx?.(e.kind==='move'?'place':e.kind==='consume'?'chip':e.quantity>1?'chips':'chip');}catch{}
+   // The art-flight host owns its event-specific audio (no doubled landing).
+   if(!resolveArt)try{api.sfx?.(e.kind==='move'?'place':e.kind==='consume'?'chip':e.quantity>1?'chips':'chip');}catch{}
   }
  }
  return {play,cancel,dispose,stats:()=>({ghosts:ghosts.size})};
