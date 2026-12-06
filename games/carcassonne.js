@@ -6,7 +6,17 @@ import {chooseCharacterMove} from '../prototypes/carcassonne/strategy.mjs';
 import {mountCarcassonne} from '../prototypes/carcassonne/mount.js';
 const isSolo=s=>s.mode==='solo';
 const next=rng=>()=>rng.next();
+// Multiplayer: the host alone holds future tile order and RNG.
+export function viewFor(s,seat){
+ if(s.setup)return {setup:true,humanSeat:seat};
+ if(isSolo(s))throw Error('Solo is not a network mode');
+ const v=JSON.parse(JSON.stringify(s));v.deck=Array(s.deck.length).fill(null);v.humanSeat=seat;return v;
+}
+export function remoteMoveOK(s,seat,m){
+ return !!s&&!s.setup&&!isSolo(s)&&s.phase!=='over'&&s.seat===seat&&!!m&&typeof m==='object'&&baseMoves(s).some(q=>q.type===m.type&&q.k===m.k&&q.r===m.r&&q.g===m.g);
+}
 const game={
+ viewFor,
  meta:{id:'carcassonne',name:'카르카손',version:'0.1.0',players:{min:1,max:5},minutes:35,autosave:{schema:1}},
  newGame({players,options={},rng}){const s=players.length===1?newSolo({rng:next(rng),meeples:options.meeples??4}):baseNew({players:players.length,rng:next(rng),farmers:options.farmers!==false,abbot:options.abbot===true});s.v=1;s.characterIds=players.map(p=>p.characterId??null);return s;},
  currentSeat:s=>isSolo(s)?0:s.seat,
