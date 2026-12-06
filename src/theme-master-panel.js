@@ -17,7 +17,7 @@ export function masterSettingsCard(app){
   const p=commonBackground(id),f=masterFinish(id),profile=PROFILES[id];
   sample.style.background=p?p.image:'';sample.style.color=p?profile.palette.text:'';
   sample.replaceChildren(h('strong',{},p?profile.label+' · '+p.material:'게임별 추천 또는 기존 디자인'));
-  if(p)sample.append(h('div',{style:'margin-top:6px;padding:8px;border-radius:'+f.radius+';background:'+f.panel+' , '+profile.palette.surface+';color:'+profile.palette.text},h('span',{},'플레이어 · 24점'),h('span',{style:'display:inline-block;margin-left:8px;padding:6px;border-radius:'+f.radius+';background-color:'+profile.palette.action+';background-image:'+f.button+';color:'+profile.palette.actionText},'확인')));
+  if(p)sample.append(h('div',{style:'margin-top:6px;padding:8px;border-radius:'+f.radius+';background-color:'+profile.palette.surface+';background-image:'+f.panel+';color:'+profile.palette.text},h('span',{},'플레이어 · 24점'),h('span',{style:'display:inline-block;margin-left:8px;padding:6px;border-radius:'+f.radius+';background-color:'+profile.palette.accent+';background-image:'+f.button+';color:'+profile.palette.ink},'확인')));
  };
  const showPins=()=>{
   const map=scope.value==='all'?prefs?.components.all:prefs?.components.games[scope.value];
