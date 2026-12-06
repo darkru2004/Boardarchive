@@ -50,6 +50,36 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/card-lab.browser.py
       - run: python tests/sdk-boot.browser.py
-      - run: node --experimental-default-type=module --test tests/uno.test.mjs
-      - run: python tests/card-v2-pilot.browser.py
-      - run: python tests/ohanami-v2.browser.py
+  pilots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [card-v2-pilot, ohanami-v2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/${{ matrix.script }}.browser.py
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: e3238b173631dfeeefc590e6bdf853aba3ea9410
+          path: baseline
+      - name: Unmodified main UNO rules baseline
+        working-directory: baseline
+        run: node --experimental-default-type=module --test tests/uno.test.mjs
+      - name: Candidate UNO rules (do not hide baseline failures)
+        if: always()
+        run: node --experimental-default-type=module --test tests/uno.test.mjs
