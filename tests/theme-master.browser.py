@@ -68,7 +68,7 @@ try:
         page=context.new_page();page.goto(url)
         page.wait_for_selector('.gcard[data-id=nothanks]')
         before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys[:-1])
-        page.click('#nav a[data-tab=settings]');page.click('[data-st=deco]')
+        page.click('#nav a[data-tab=settings]');page.click('[data-st=advanced]')
         expect(page.locator('#themeV4Save')).to_be_enabled()
         assert page.locator('[data-v4-assignment]').count()==page.evaluate('(__ba.allGames||__ba.games).length')
         page.locator('#themeV4Scope').select_option('nothanks')
