@@ -65,6 +65,18 @@ export function checkCompat(mine, theirs) {
 export function canResume(saved, entry) {
   if (!saved || !saved.data) return { ok: false, reason: 'empty' };
   const was = saved.compatVersion != null ? saved.compatVersion : 1, now = compatOf(entry);
+  // Splendor COMPLETE adds a separate v2 state without changing classic v1
+  // rules. Permit only structurally recognizable classic saves from compat 1.
+  const st=saved.data.state;
+  if (entry?.id==='splendor' && now===2 && was===1 &&
+      (!saved.gameId || saved.gameId==='splendor') &&
+      st?.v===1 && Number.isInteger(st.n) && st.n>=2 && st.n<=4 &&
+      Number.isInteger(st.humanSeat) && st.humanSeat>=0 && st.humanSeat<st.n &&
+      Number.isInteger(st.turn) && st.turn>=0 && st.turn<st.n &&
+      !st.over && Array.isArray(st.players) && st.players.length===st.n &&
+      Array.isArray(st.table) && st.table.length===3 &&
+      Array.isArray(st.decks) && st.decks.length===3 &&
+      Array.isArray(st.supply) && st.supply.length===6) return {ok:true};
   if (was !== now) return { ok: false, reason: 'compat', message: `게임 규칙이 바뀌어서(규칙 버전 ${was} → ${now}) 이 저장은 이어할 수 없어요. 지우고 새로 시작해 주세요.` };
   return { ok: true };
 }
