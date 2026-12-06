@@ -114,8 +114,8 @@ export const COMPLETE_CSS = `
 .g-splendor .sp-v3-objective-score{position:absolute;top:10%;left:38%;width:24%;height:40%;font:bold calc(var(--cw)*.19)/1 var(--fd);color:#2e2117;text-align:center}
 .g-splendor .sp-v3-objective-cost{position:absolute;bottom:10%;left:10%;right:10%;height:38%;display:flex;align-items:center;justify-content:center;gap:2%}
 .g-splendor .sp-v3-objective-cost .sp-v3-cost-number{font-size:calc(var(--cw)*.13)}
-.g-splendor .sp-complete-noble.sp-noble-portrait{display:grid;grid-template-columns:56% 44%;grid-template-rows:34% 66%;padding:2px;gap:0;box-sizing:border-box;border:1px solid #c6a86b;border-radius:5px;background:#261e18;box-shadow:inset 0 0 0 1px #857052,0 2px 4px #0008}
-.g-splendor .sp-noble-portrait .sp-v3-noble-portrait{grid-column:1;grid-row:1 / 3;position:relative;inset:auto;min-width:0;min-height:0;background-size:contain;background-position:center;background-repeat:no-repeat}
+.g-splendor .sp-complete-noble.sp-noble-portrait{display:grid;align-items:stretch;justify-items:stretch;grid-template-columns:56% 44%;grid-template-rows:34% 66%;padding:2px;gap:0;box-sizing:border-box;border:1px solid #c6a86b;border-radius:5px;background:#261e18;box-shadow:inset 0 0 0 1px #857052,0 2px 4px #0008}
+.g-splendor .sp-noble-portrait .sp-v3-noble-portrait{grid-column:1;grid-row:1 / 3;align-self:stretch;justify-self:stretch;position:relative;inset:auto;min-width:0;min-height:0;background-size:contain;background-position:center;background-repeat:no-repeat}
 .g-splendor .sp-noble-portrait .sp-v3-objective-score{grid-column:2;grid-row:1;position:relative;inset:auto;width:100%;height:100%;display:grid;place-items:center;min-width:0;min-height:0;color:#ffe6a8;background:#d7bd8c20;font:bold calc(var(--cw)*.17)/1 var(--fd)}
 .g-splendor .sp-noble-portrait .sp-v3-objective-cost{grid-column:2;grid-row:2;position:relative;inset:auto;width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px;min-width:0;min-height:0;align-content:center}
 .g-splendor .sp-noble-portrait .sp-v3-objective-cost .sp-v3-chip{flex:0 0 42%;max-width:42%;height:auto;max-height:49%;aspect-ratio:1}

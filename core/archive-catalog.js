@@ -29,3 +29,9 @@ export function pinnedGames(order,pins){
  const byId=new Map(order.map(o=>[o.g.id,o]));
  return [...new Set(pins)].map(id=>byId.get(id)).filter(Boolean);
 }
+
+// Catalog taxonomy is independent of gameplay mode, engine, and persistent IDs.
+export const ARCHIVE_CATEGORIES=Object.freeze([['card','카드·손패'],['spatial','공간·배치'],['dice','주사위'],['strategy','전략·경제'],['map','지도·이동'],['mission','도전·미션'],['deduction','추리·심리·방탈출'],['other','미분류']]);
+export function archiveCategory(g){return ARCHIVE_CATEGORIES.some(([id])=>id===g.category)?g.category:'other';}
+export function matchesCategory(g,id){return id==='all'||archiveCategory(g)===id;}
+export function categoryGroups(rows){return ARCHIVE_CATEGORIES.map(([id,label])=>({id,label,rows:rows.filter(o=>archiveCategory(o.g)===id)})).filter(g=>g.rows.length);}

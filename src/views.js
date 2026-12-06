@@ -1,6 +1,6 @@
 import {familyProfileButton} from './family-profile-ui.js';
 import {loadFamily} from '../core/family-profile.js';
-import { gameActivity, matchesGame, matchesPlayers, orderedGames, pinnedGames } from '../core/archive-catalog.js';
+import { gameActivity, matchesGame, matchesPlayers, orderedGames, pinnedGames, ARCHIVE_CATEGORIES, matchesCategory, categoryGroups } from '../core/archive-catalog.js';
 import { h, avatar, modal, toast, fileToPortrait, fileToCover, downloadJson, fmtDate, pct, ornament, bubbles, dieSvg, lockSvg } from './ui.js';
 import { TRAIT_KEYS, TRAIT_LABELS, TARGET_LABELS, APP_VERSION, SCHEMA } from '../core/schema.js';
 import { drawSeats, DIFFICULTIES, DIFF_LABEL } from '../core/seating.js';
@@ -69,12 +69,16 @@ export async function homeView(app, root) {
   const resumes = new Map();
   for (const g of app.games) { try { const r = await loadCampaign(app.storage, g.id, AUTO_SLOT); if (r && r.data && Array.isArray(r.data.seats)) resumes.set(g.id, r); } catch {} }
   const wrap = h('div', {class:'archive-library'});
-  const FILTERS = [['all','전체',()=>true],['vs','경쟁',g=>g.mode!=='coop' && g.players.max>1],['coop','협력',g=>g.mode==='coop'],['solo','1인',g=>g.players.min===1],['wifi','멀티플레이',netGame],['favorite','즐겨찾기',g=>prefs.mode==='pin'?prefs.pins.includes(g.id):favs.some(o=>o.g.id===g.id)],['unplayed','미플레이',g=>!count(g.id)]];
+  const recentIds=new Set(order.slice(-8).map(o=>o.g.id)); // Registry append order; not a fabricated release date.
+  const FILTERS = [['all','전체',()=>true],['two','2인',g=>matchesPlayers(g,'2')],['solo-only','1인 전용',g=>g.players.max===1],['family','가족 추천',g=>g.tags?.includes('family')],['quick','15분 이하',g=>Number.isFinite(g.minutes)&&g.minutes<=15],['new','최근 등록 8종',g=>recentIds.has(g.id)],['vs','경쟁',g=>g.mode!=='coop' && g.players.max>1],['coop','협력',g=>g.mode==='coop'],['solo','1인',g=>g.players.min===1],['wifi','연결',netGame],['favorite','즐겨찾기',g=>prefs.mode==='pin'?prefs.pins.includes(g.id):favs.some(o=>o.g.id===g.id)],['unplayed','미플레이',g=>!count(g.id)]];
   const read = (key, fallback) => { try {return localStorage.getItem(key)||fallback;}catch{return fallback;} };
   const write = (key,value) => {try{localStorage.setItem(key,value);}catch{}};
   let hf=read('ba_homefilter','all'), layout=read('ba_homelayout','gallery');
   if(!FILTERS.some(f=>f[0]===hf))hf='all';
   if(layout!=='list')layout='gallery';
+  let category=read('ba_homecategory','all');
+  const categoryItems=[['all','전체 장르'],...ARCHIVE_CATEGORIES.filter(([id])=>app.games.some(g=>matchesCategory(g,id)))];
+  if(!categoryItems.some(([id])=>id===category))category='all';
   let query='', sort=read('ba_bggsort','default'), wf=read('ba_bggweight','all'), pf=read('ba_homeplayers','all');
   const PLAYER_FILTERS=[['all','전체 인원'],...Array.from({length:Math.max(4,...app.games.map(g=>g.players.max))},(_,i)=>[String(i+1),(i+1)+'인 가능'])];
   if(!PLAYER_FILTERS.some(x=>x[0]===pf))pf='all';
@@ -86,10 +90,11 @@ export async function homeView(app, root) {
   const chips=h('div',{class:'homechips',id:'homeFilter'},...FILTERS.map(([k,n,fn])=>h('button',{class:'btn small'+(hf===k?' on':''),'data-hf':k,'aria-pressed':String(hf===k),onclick:()=>{hf=k;write('ba_homefilter',k);drawCatalog();}},n,h('small',{},String(app.games.filter(fn).length)))));
   const modeButtons=h('div',{class:'archive-modes',role:'group','aria-label':'게임 목록 표시 방식'},...['gallery','list'].map(k=>h('button',{class:'btn small'+(layout===k?' on':''),'data-layout':k,'aria-pressed':String(layout===k),onclick:()=>{layout=k;write('ba_homelayout',k);drawCatalog();}},k==='gallery'?'갤러리':'목록')));
   const makeSelect=(id,label,items,value,change)=>{const el=h('select',{id,class:'archive-bgg-select','aria-label':label,onchange:e=>change(e.currentTarget.value)},...items.map(([v,t])=>h('option',{value:v},t)));el.value=value;return el;};
+  const categorySelect=makeSelect('archiveCategory','게임 장르',categoryItems,category,k=>{category=k;write('ba_homecategory',k);drawCatalog();});
   const sorting=makeSelect('archiveSort','게임 정렬',BGG_SORTS,sort,k=>{sort=k;write('ba_bggsort',k);drawCatalog();});
   const weightFilter=makeSelect('archiveWeight','웨이트 필터',BGG_FILTERS,wf,k=>{wf=k;write('ba_bggweight',k);drawCatalog();});
   const playerFilter=makeSelect('archivePlayers','인원 필터',PLAYER_FILTERS,pf,k=>{pf=k;write('ba_homeplayers',k);drawCatalog();});
-  const reset=h('button',{class:'btn small archive-reset',id:'archiveReset',onclick:()=>{query='';search.value='';hf='all';wf='all';pf='all';sort='default';weightFilter.value=wf;playerFilter.value=pf;sorting.value=sort;for(const [k,v] of [['ba_homefilter',hf],['ba_bggweight',wf],['ba_homeplayers',pf],['ba_bggsort',sort]])write(k,v);drawCatalog();}},'초기화');
+  const reset=h('button',{class:'btn small archive-reset',id:'archiveReset',onclick:()=>{query='';search.value='';hf='all';wf='all';pf='all';category='all';categorySelect.value=category;sort='default';weightFilter.value=wf;playerFilter.value=pf;sorting.value=sort;for(const [k,v] of [['ba_homefilter',hf],['ba_homecategory',category],['ba_bggweight',wf],['ba_homeplayers',pf],['ba_bggsort',sort]])write(k,v);drawCatalog();}},'초기화');
   const holder=h('div',{id:'setupHolder'});
   let returnFocus=null;
   const clearLegacy=()=>{if(holder.archiveLegacy){holder.archiveLegacy.destroy();holder.archiveLegacy=null;}};
@@ -125,14 +130,14 @@ export async function homeView(app, root) {
     for(const b of modeButtons.querySelectorAll('button')){const on=b.dataset.layout===layout;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}
     catalog.className='archive-catalog '+(layout==='list'?'archive-list':'archive-gallery');
     const fn=FILTERS.find(f=>f[0]===hf)[2];
-    const normal=orderedGames(order.filter(o=>fn(o.g)&&match(o.g)&&matchesWeight(o.g,wf)&&matchesPlayers(o.g,pf)),sort,activity,compareBgg);
-    const showFav=hf==='all'&&!query&&wf==='all'&&pf==='all';
-    reset.disabled=hf==='all'&&!query&&wf==='all'&&pf==='all'&&sort==='default';
+    const normal=orderedGames(order.filter(o=>fn(o.g)&&matchesCategory(o.g,category)&&match(o.g)&&matchesWeight(o.g,wf)&&matchesPlayers(o.g,pf)),sort,activity,compareBgg);
+    const showFav=hf==='all'&&category==='all'&&!query&&wf==='all'&&pf==='all';
+    reset.disabled=hf==='all'&&category==='all'&&!query&&wf==='all'&&pf==='all'&&sort==='default';
     catalog.replaceChildren(...[
       showFav&&favs.length?heading('즐겨찾기',prefs.mode==='pin'?'고정한 게임':'자주 하는 게임'):null,
       showFav&&favs.length?h('div',{class:'ggrid compact',id:'favGrid'},...favs.map(o=>gc(o,true))):null,
-      heading(hf==='all'?'전체 게임':FILTERS.find(f=>f[0]===hf)[1],`${normal.length}개 게임`),
-      h('div',{class:'ggrid',id:'allGrid'},...normal.map(catalogCard)),
+      heading(category==='all'?(hf==='all'?'전체 게임':FILTERS.find(f=>f[0]===hf)[1]):categoryItems.find(([id])=>id===category)[1],`${normal.length}개 게임`),
+      h('div',{class:'ggrid',id:'allGrid'},...(category==='all'&&sort==='default'&&!query?categoryGroups(normal).flatMap(group=>[h('h3',{class:'secH','data-category-heading':group.id,style:'grid-column:1 / -1;margin:12px 0 2px'},group.label,h('small',{},`${group.rows.length}종`)),...group.rows.map(catalogCard)]):normal.map(catalogCard))),
       !normal.length?h('p',{class:'archive-empty'},'검색 조건에 맞는 게임이 없어요.'):null].filter(Boolean));
   }
   // Native details stays closed on every home render; saves are not modified.
@@ -145,7 +150,7 @@ export async function homeView(app, root) {
         rc.ok?h('button',{class:'btn small go',onclick:()=>launchGame(app,g,d.seats,d.difficulty||null,r).catch(e=>toast('실행 오류: '+e.message))},'이어하기'):
         h('button',{class:'btn small',onclick:async()=>{await deleteCampaign(app.storage,id,AUTO_SLOT);toast('저장된 판을 지웠어요');app.render();}},'지우기'));
     }))));
-  wrap.append(h('div',{class:'archive-tools'},h('div',{class:'archive-search-row'},search,modeButtons),chips,h('div',{class:'archive-bgg-controls'},sorting,weightFilter,playerFilter,reset)),catalog);
+  wrap.append(h('div',{class:'archive-tools'},h('div',{class:'archive-search-row'},search,modeButtons),chips,h('div',{class:'archive-bgg-controls'},categorySelect,sorting,weightFilter,playerFilter,reset)),catalog);
   drawCatalog();
   root.append(wrap,layer);
 
