@@ -64,7 +64,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: [card-v2-pilot, ohanami-v2, card-v2-native]
+        script: [card-v2-pilot, ohanami-v2, card-v2-native, card-ek-flight]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
