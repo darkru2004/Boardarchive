@@ -17,6 +17,12 @@ jobs:
         run: CARCASSONNE_RUNS=200 node prototypes/carcassonne/test.mjs
       - name: Character strategy verification
         run: node prototypes/carcassonne/strategy.test.mjs
+      - name: Official solo challenge
+        run: node prototypes/carcassonne/solo.test.mjs
+      - name: Abbot mini-expansion
+        run: node prototypes/carcassonne/abbot.test.mjs
+      - name: Native Archive runner contract
+        run: node --experimental-default-type=module prototypes/carcassonne/native.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -25,8 +31,9 @@ jobs:
         run: |
           python -m http.server 8765 > /tmp/carcassonne-http.log 2>&1 &
           python prototypes/carcassonne/browser-smoke.py
+          python prototypes/carcassonne/native-browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: carcassonne-render-lab
-          path: carcassonne-lab-*.png
+          path: carcassonne-*.png
