@@ -1,6 +1,6 @@
 {
- "build": "93c9127b2e",
- "at": "2026-12-06 11:50",
+ "build": "bffbfe25f2",
+ "at": "2026-12-06 11:51",
  "files": [
   "./",
   "README.md",
@@ -99,6 +99,7 @@
   "games/7-wonders-duel.js",
   "games/agentdecker.js",
   "games/azul.js",
+  "games/bohnanza-network.js",
   "games/bohnanza.js",
   "games/cant-stop-engine.js",
   "games/cant-stop-highway.js",
@@ -152,6 +153,7 @@
   "games/las-vegas.js",
   "games/loveletter.js",
   "games/maquis.js",
+  "games/mint-delivery-engine.js",
   "games/mint-delivery.js",
   "games/nothanks-revival.js",
   "games/nothanks.js",
