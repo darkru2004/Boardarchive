@@ -52,6 +52,25 @@
 
 선택형 SDK도 해당 기믹이 존재하고 지원 가능하면 적용한다. 해당 없는 기능은 N/A 사유를 기록하고 무의미한 mount는 금지한다. API 호출 흔적만으로 정상 동작을 인정하지 않는다. [THEME-STANDARD.md](THEME-STANDARD.md)의 현행 V4 운영 계약을 적용하고, 신규 ID의 추천 테마와 대상 목록/명시적 역할을 확인한다. 구형 실험 기록 및 공용 배치 강제 적용 금지와 신규 게임의 현행 V4 적용 의무를 혼동하지 않는다. 화면의 위치/정보 위계는 게임이 결정한다.
 
+### 신규 게임 시작 도구 및 실제 적용 참고 (P1)
+
+`node tools/new-game-start.mjs <game-id>`는 14개 엔진 착수표를 출력한다. 최신 원격 main과 대조한 뒤 각 항목에 실제 행동·미사용 사유를 채운다. `--module`은 규칙 모듈/화면 생명주기 시작 코드를 표준출력으로 제공한다. 파일 생성·등록·자동 적용·배포 차단은 하지 않는다. 미구현 화면은 의도적으로 실패하며 완성 게임으로 등록하면 안 된다.
+
+| 기믹 | 실제 구현에서 먼저 읽을 위치 | 필수 연결 방식 |
+|---|---|---|
+| 손패·덱·시장 | [팜 아일랜드](../games/palm-island.js), [타이니 타운](../games/tiny-towns-preview.mjs) | createCardKit → mountZone → 공개 snapshot setView → dispose. 최초/복원에 과거 flight 금지. |
+| 카드 비행·토큰 획득 | [미니빌 2](../games/machi-koro-2.js) | createCardFXAdapter / createTokenEffects의 실제 anchor와 확정 사건 연결. 어댑터만 쓸 경우 렌더링 별도 판단. |
+| 지도·격자 | [레일로드 잉크](../games/railroad-ink.js), [푸드체인](../games/food-chain-island.js), [공용 격자](../src/board-space-grid.js) | BoardSpace 좌표·카메라 또는 mountGrid/mountBoardMap; 실제 터치 좌표·확대·축소·미니맵은 해당 기믹에 맞게 적용. |
+| 드래그 | [타이니 타운](../games/tiny-towns-preview.mjs), [포 노스우드](../games/for-northwood.js) | BoardDrag.mount의 source/target/validate/commit 및 revision. 클릭 대체 조작, destroy. |
+| 주사위 | [미니빌 2](../games/machi-koro-2.js), [레일로드 잉크](../games/railroad-ink.js) | 확정된 면을 createDicePresenter에 전달, 표시 RNG와 게임 RNG 분리. |
+| 토큰·상태 마커 | [포 노스우드](../games/for-northwood.js) | ctx.tokens.mount에 공개 정의/anchor를 전달, 확정 상태로 갱신·해제. |
+| 테마·정적 숫자·숫자 FX | [포 노스우드](../games/for-northwood.js), [테마 표준](THEME-STANDARD.md) | ctx.ui.role, V4 추천/대상 등록, 정적 폰트, 실제 점수 delta에 popup. |
+| FX/SFX·대사 | [미니빌 2](../games/machi-koro-2.js), [FX 규격](FX-GUIDE.md) | ctx.fx.scope(root), 확정 사건에 play/sfx, 고유 eventId로 ctx.dialogue.say, 중복 금지. |
+| AI·연결·연결망 | [레일로드 잉크](../games/railroad-ink.js), [미니빌 2 규칙](../games/machi-koro-2-engine.js) | legalMoves 내 botChoose, 승인 시 host 권위/viewFor, 연결망은 createNetwork. |
+| 두꺼운 패 | [타일 규격](TILE-ENGINE.md), [공용 타일](../src/tile-kit.js) | 공개 snapshot, 전용 zone, 실제 승인 event와 destroy. |
+
+예제는 참고 구현이지 전체 품질 합격 인증이 아니다. 게임별 특수 레이아웃·원작 비율·비공개 정보·기존 계약을 유지한다. 스캐폴드는 기본 생명주기만 제공하고 규칙·AI·실제 UI를 생성하지 않는다.
+
 ## 4. 구현 계약
 - 정식 모듈 기본: games/<id>.js, games/index.json, tests/<id>.test.mjs. 복잡한 순수 규칙은 필요한 경우 별도 모듈로 분리하되 하나의 등록 진입점을 유지한다. 새 통짜 HTML/iframe 패키지 방식 금지; 기존 예외는 그대로 유지.
 - default export: meta, newGame, currentSeat, isOver, legalMoves, applyMove, botChoose, result, mount. meta와 registry의 id/name/version/players 및 연결 지원 계약 확인. 기존 legacy net.guests와 registry multiGuests 확장 의미는 연결 표준을 따른다. result에는 ranking을 포함하고 ctx.finish(result)로 공용 기록/결과 처리. mount는 destroy 반환.
