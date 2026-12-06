@@ -12,10 +12,10 @@ const labelTheme=t=>FONT_PROFILES[t]?.label||t;
 export function optionsOverview(app,{design,assets}){
  const rows=assetInventory(app.games,app.portraits);
  const n=app.games.filter(g=>!!uiThemeFor(app.uiKitPrefs,g.id)).length;
- return h('div',{class:'paper',id:'optionsOverview'},h('h3',{},'자동 설정 현황'),
+ return h('div',{class:'paper',id:'optionsOverview'},h('h3',{},'빠른 설정'),
   h('div',{class:'muted'},'기존 UI 호환 대상 '+n+'/'+app.games.length+'종 · 대문 저장 '+rows.filter(r=>r.cover).length+'/'+rows.length+'종'),
   h('div',{class:'muted'},'설정은 자동을 기본으로, 필요할 때만 예외를 지정하세요. 실제 화면 적용과 자산 설치 여부는 서로 다른 항목입니다.'),
-  h('div',{class:'row wrap',style:'gap:6px;margin-top:8px'},h('button',{class:'btn small go',onclick:design},'디자인 관리'),h('button',{class:'btn small',onclick:assets},'자산·백업'),h('a',{class:'btn small',id:'uiLabGeneralLink',href:'#/uilab'},'UI LAB')));
+  h('div',{class:'row wrap',style:'gap:6px;margin-top:8px'},h('button',{class:'btn small go',onclick:design},'디자인 관리'),h('button',{class:'btn small',onclick:assets},'자산 관리')));
 }
 export function presentationCard(app,plainName,{onChange=()=>{}}={}){
  let scope='all',busy=false,legacyOpen=false;const box=h('div',{id:'presentationCard'});
@@ -38,11 +38,10 @@ export function presentationCard(app,plainName,{onChange=()=>{}}={}){
     diagnostic.replaceChildren(h('div',{},'정상 '+report.filter(r=>r.status==='ready').length+'/'+report.length+'종'),...report.map(r=>h('div',{'data-number-atlas-status':r.status},labelTheme(r.theme)+' · '+labels[r.status])));
    }catch(error){diagnostic.textContent='검사 실패: '+error.message}finally{check.disabled=false}
   }},'그림 숫자 팩 검사');
-  box.replaceChildren(h('h4',{},'테마 세부 설정'),h('label',{},'적용 범위',scopeSelect),
+  box.replaceChildren(h('h3',{},'숫자 FX 및 기존 UI 호환'),h('label',{},'적용 범위',scopeSelect),
    h('div',{style:'margin-top:8px'},h('label',{},'숫자 FX 표시',nums)),
    g?h('div',{class:'muted',style:'margin-top:8px'},'기존 UI 호환: '+(uiThemeFor(up,g.id)||'게임 고유 UI')+' · 숫자: '+textMode(numberMode(p,g.id))+' · 기존 추천 숫자 팩 '+labelTheme(theme)+' '+(safeAtlas(storedAtlas(app.portraits,theme))?'저장됨 (미검증)':'미설치 또는 형식 오류')):h('div',{class:'muted',style:'margin-top:8px'},'기존 UI 예외 '+app.games.filter(g=>!!up.games?.[g.id]).length+'종 · 숫자 예외 '+app.games.filter(g=>!!p?.numberGames?.[g.id]).length+'종'),
-   h('div',{class:'muted',style:'margin-top:6px'},'HUD 숫자와 점수 카운터는 선택된 폰트로 표시합니다. 공용 숫자 팩은 일시적인 FX 전용입니다. 카드·지폐 등 게임 고유 숫자 이미지는 이 설정의 영향을 받지 않습니다.'),check,diagnostic,legacy,
-   h('a',{class:'btn small',id:'uiLabLink',href:'#/uilab',style:'margin-top:8px'},'UI LAB · 고급 미리보기'));
+   h('div',{class:'muted',style:'margin-top:6px'},'HUD 숫자와 점수 카운터는 선택된 폰트로 표시합니다. 공용 숫자 팩은 일시적인 FX 전용입니다. 카드·지폐 등 게임 고유 숫자 이미지는 이 설정의 영향을 받지 않습니다.'),h('details',{id:'numberAtlasCheck'},h('summary',{},'그림 숫자 팩 진단'),check,diagnostic),legacy);
  }
  draw();return box;
 }
