@@ -2,6 +2,24 @@ name: SDK connectivity stage 6
 on:
   push:
     branches: ['test/sdk-connectivity-stage6']
+  pull_request:
+    branches: [main]
+    paths:
+      - 'core/netplay.js'
+      - 'core/multiplayer.js'
+      - 'core/online-*.js'
+      - 'core/compat.js'
+      - 'src/net*.js'
+      - 'src/online-ui.js'
+      - 'src/host.js'
+      - 'games/index.json'
+      - 'tests/*netplay*.test.mjs'
+      - 'tests/*reconnect*.test.mjs'
+      - 'tests/*online*.test.mjs'
+      - 'tests/*four-player*.test.mjs'
+      - 'tests/takeover.test.mjs'
+      - 'tests/sdk-connectivity-registry.test.mjs'
+      - '.github/workflows/sdk-connectivity.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,6 +44,8 @@ jobs:
           node-version: '22'
       - run: node --experimental-default-type=module --test tests/multiplayer.test.mjs tests/netplay.test.mjs tests/four-player-lan.test.mjs tests/four-player-concurrent.test.mjs tests/reconnect.test.mjs tests/reset-netplay.test.mjs tests/online-lobby.test.mjs tests/online-integrated.test.mjs
   live:
+    # Production Worker rooms are reserved for explicit/manual connectivity audits.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
