@@ -1,7 +1,7 @@
 name: Splendor COMPLETE development
 on:
   push:
-    branches: ['game/splendor-complete-v3']
+    branches: ['game/splendor-complete-v3', 'fix/splendor-complete-token-art']
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,3 +44,4 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium
       - run: python tests/splendor-complete.browser.py
+      - run: python tests/splendor-token.browser.py
