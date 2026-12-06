@@ -1,6 +1,6 @@
 {
- "build": "ee16feef99",
- "at": "2026-12-06 00:17",
+ "build": "954194cbe7",
+ "at": "2026-12-06 00:19",
  "files": [
   "./",
   "README.md",
@@ -114,6 +114,7 @@
   "games/duel/games/middle.mjs",
   "games/duel/games/seven.mjs",
   "games/duel/games/shared.mjs",
+  "games/duel/presentation.mjs",
   "games/embalming-girl.js",
   "games/exploding-kittens.js",
   "games/flash-point.js",
