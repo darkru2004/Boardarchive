@@ -894,10 +894,10 @@ function mountAD(self, container, ctx) {
         case 'exit': safe(() => { const from = snap[e.u + 'l']; const to = q('.ad-exit'); if (from && to) fx.fly({ from, to, node: `<div class="ad-card ob" style="width:80px;height:100px"></div>`, dur: 380, arc: -0.1, fade: true }); if (e.alarm) { const g = q('.ad-gauge'); fx.sfx('bad'); fx.shake(g, 5); fx.float(g, '+' + e.alarm, { color: '#ff6b6b', size: 22 }); fx.buzz(22); } }); break;
         case 'appear': safe(() => { const t = root.querySelector(`.ad-line .ad-card[data-u="${e.u}"]`); if (t) later(() => { fx.slam(t); fx.sfx('deal'); }, n++ * 90); }); break;
         case 'draw': safe(() => { fx.sfx('deal'); root.querySelectorAll('.ad-hs .ad-card').forEach((c, i, all) => { if (i >= all.length - e.n) later(() => fx.pop(c, 1.1), (i - (all.length - e.n)) * 70); }); }); break;
-        case 'equip': safe(() => { fx.sfx('gain'); const t = q('.ad-eq'); if (t) fx.burst(t, { color: ['#7fc0ff', '#ffffff'], n: 12 }); }); break;
-        case 'mission': safe(() => { fx.sfx('win'); fx.burst(q('.ad-top'), { color: ['#4aa3ff', '#ffe27a', '#ffffff'], n: 26, spread: 120 }); fx.buzz(40); }); break;
-        case 'siren': safe(() => { fx.sfx('bad'); fx.shake(q('.ad-linewrap'), 8); }); break;
-        case 'over': safe(() => fx.sfx(e.won ? 'win' : 'lose')); break;
+        case 'equip': safe(() => { const t=q('.ad-eq'); if(t)fx.play('powerUp',{el:t,power:1,text:'장비 획득',color:'#7fc0ff'}); }); break;
+        case 'mission': safe(() => { fx.play('powerUp',{el:q('.ad-top'),text:'임무 달성',power:3,color:'#4aa3ff'}); }); break;
+        case 'siren': safe(() => { fx.play('alert',{el:q('.ad-linewrap'),text:'경보 발령'}); }); break;
+        case 'over': safe(() => fx.play(e.won?'win':'lose',{el:root,text:e.won?'임무 성공':'임무 실패'})); break;
       }
     }
   }
