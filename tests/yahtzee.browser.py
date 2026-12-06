@@ -107,6 +107,39 @@ try:
         assert page.locator('.yz-physics').get_attribute('data-dice-planner')=='worker'
         print('PASS normal speed, worker planning, physical rolling, held position and stable canvas',flush=True)
         context.close()
+        context=browser.new_context(viewport={'width':390,'height':844})
+        context.route(re.compile(r'https://fonts\\.(googleapis|gstatic)\\.com/.*'),lambda r:r.fulfill(status=200,body='',content_type='text/css'))
+        page=context.new_page()
+        page.goto(f'http://127.0.0.1:{PORT}/#/settings')
+        page.locator('[data-st=general]').click()
+        page.locator('#archiveDiceSpeed').select_option('2')
+        page.wait_for_function("window.__ba.presentationPrefs.diceSpeed===2")
+        page.reload()
+        page.locator('#archiveDiceSpeed').wait_for()
+        assert page.locator('#archiveDiceSpeed').input_value()=='2'
+        page.locator('[data-tab=home]').click()
+        page.locator('.gcard[data-id=yahtzee]').first.click()
+        page.locator('#setup button[data-n="1"]').click()
+        page.locator('#btnStart').click()
+        page.locator('.yz-roll').click()
+        page.wait_for_function("document.querySelector('.yz-physics').dataset.diceSpeed==='2'")
+        page.wait_for_function("document.querySelector('.yz-die')&&!document.querySelector('.yz-die').disabled",timeout=2500)
+        results=page.evaluate("""async()=>{
+          const {DiceCanvas}=await import('./src/dice.js');
+          const result=[];
+          for(const engine of ['v4','legacy']) for(const speed of [.5,2]){
+            const c=document.createElement('canvas');c.style.cssText='position:fixed;width:320px;height:180px;top:0;left:0';document.body.append(c);
+            const d=new DiceCanvas(c,{diceSpeed:speed,visualProfile:engine,reducedMotion:false});const t=performance.now();
+            const out=await d.roll([{id:0,result:4,type:'d6'}],{duration:1.55,seed:25,engine});
+            result.push({engine,speed,ms:performance.now()-t,status:out.status,value:out.results[0].value});d.dispose();c.remove();
+          }return result;
+        }""")
+        for engine in ['v4','legacy']:
+            slow,fast=[x for x in results if x['engine']==engine]
+            assert slow['status']==fast['status']=='settled' and slow['value']==fast['value']==4,results
+            assert slow['ms']>fast['ms']*2,results
+        print('PASS archive dice speed persisted and V4/legacy playback timings',results,flush=True)
+        context.close()
         browser.close()
 finally:
     srv.terminate();srv.wait(timeout=5)
