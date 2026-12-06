@@ -196,3 +196,11 @@ await ok("재대결: 종료 뒤 참가자 이탈, 남은 참가자 동의로 링
   host.setRematchReady();guests[0].setRematchReady();await tick(20);
   const next=host.commitRematch();assert.deepEqual(next.map(x=>x.seat),[1]);assert.ok(next[0].link.ready);next[0].link.close();
 });
+
+await ok("재대결 후 재접속: 새 경기 인증·좌석·주사위 설정 유지",async()=>{
+ const compat=compatInfo(unoEntry),[a,b]=memoryLinkPair(),oldToken="a".repeat(32),token="b".repeat(32);
+ const players=[{seat:0,name:"Host"},{seat:1,name:"Guest",remote:true}];
+ const h=makeNetHost({guests:[{seat:1,link:a,resumeToken:token}],players,compat,rematch:true,round:1,options:{diceSpeed:2},viewFor:(s,i)=>({hand:s.hands[i]})});
+ const g=makeNetGuest({link:b,compat,rematch:true,round:1});h.publish({hands:[[1],[2]]});await tick(20);assert.equal(g.start.options.diceSpeed,2);assert.equal(g.start.resumeToken,token);assert.deepEqual(g.view,{hand:[2]});
+ b.close();await tick(20);const [x,y]=memoryLinkPair();assert.equal(h.reattach(1,x,oldToken),false);assert.ok(h.reattach(1,x,token));const next=makeNetGuest({link:y,compat,rematch:true,round:1});await tick(20);assert.equal(next.seat,1);assert.equal(next.round,1);assert.equal(next.start.options.diceSpeed,2);assert.deepEqual(next.view,{hand:[2]});h.close();
+});

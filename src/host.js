@@ -131,7 +131,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   // Wi-Fi 방장 세션: 손님에게는 그 자리에서 보이는 것만(viewFor) 보낸다. 방장 자신은 손님 화면에 '방장'으로 보인다.
   const diceSpeed=diceSpeedFor(app.presentationPrefs,net?.round?{options:{diceSpeed:net.diceSpeed}}:null);
   const reconnectGuests=net?net.guests.map(g=>({...g,resumeToken:reconnectSecret()})):[];
-  const netHost = net ? makeNetHost({ guests: reconnectGuests, viewFor: (st, seat) => mod.viewFor(st, seat), compat: compatInfo(entry),familyMatch,options:{diceSpeed},rematch:!['draftosaurus','cascadia','cant-stop'].includes(entry.id),round:net.round||0,
+  const netHost = net ? makeNetHost({ guests: reconnectGuests, viewFor: (st, seat) => mod.viewFor(st, seat), compat: compatInfo(entry),familyMatch,options:{diceSpeed},rematch:true,round:net.round||0,
     players: players.map(p => ({ seat: p.seat, name: p.human&&!p.profileBadge ? '방장' : p.name, color: p.human&&!p.profileBadge ? REMOTE_COLOR : p.color, initial: p.human&&!p.profileBadge ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
