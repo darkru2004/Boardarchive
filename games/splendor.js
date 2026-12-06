@@ -1,3 +1,4 @@
+import { expansionViewFor } from './splendor/expansion-engine.js';
 import {BoardDrag} from '../src/board-drag.js';
 import { mountModeChooser, mountExpansion } from './splendor/expansion-ui.js';
 import { createCompleteArt, completeCardHTML, completeNobleHTML, COMPLETE_CSS } from './splendor/complete-presentation.js';
@@ -265,6 +266,7 @@ function chooseNoble(s, seat) {
 
 // 멀티플레이: 덱 순서와 상대의 비공개 예약 카드 ID를 보내지 않는다.
 function viewFor(s, seat) {
+  if (s.v === 2) return expansionViewFor(s, seat);
   const v = JSON.parse(JSON.stringify(s));
   v.humanSeat = seat;
   v.decks = s.decks.map(d => Array(d.length).fill(null));
@@ -347,8 +349,13 @@ const game = {
   },
 
   mount(container, ctx) {
-    // Preserve classic networking and existing v1 saves. Expansion saves
-    // are handled by the independent local-only engine.
+    // Expansion negotiation requires game compatibility v2; retain the v1 classic engine.
+    if (ctx.net?.role === 'guest' && ctx.net.view?.v === 2) return mountExpansion(container, ctx, ctx.net.view.mask);
+    if (ctx.net?.role === 'host' && ctx.compat?.compatVersion >= 2) {
+      let active=null,dead=false;
+      const chooser=mountModeChooser(container,ctx,mask=>{if(!dead)active=mask?mountExpansion(container,ctx,mask):mountSplendor(this,container,ctx);},{network:true});
+      return {destroy(){dead=true;chooser.remove();active?.destroy();}};
+    }
     if (!ctx.net && ctx.resumeState?.v === 2) return mountExpansion(container, ctx, ctx.resumeState.mask, ctx.resumeState);
     let instance = mountSplendor(this, container, ctx), chooser = null, dead = false;
     if (!ctx.net && !ctx.resumeState) {
