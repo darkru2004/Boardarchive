@@ -38,4 +38,6 @@ export function mount(container,ctx){
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>{if(!dead){paint();skip.hidden=!moves().some(m=>m.kind==='unavailable')}}):null;observer?.observe(board);paint();skip.hidden=!moves().some(m=>m.kind==='unavailable');
  return {destroy(){dead=true;observer?.disconnect();drag.destroy();root.remove()}};
 }
-export default {...rules,mount};
+// Archive runner expects in-place transitions; UI and rules tests use the pure engine.
+export function applyMove(state,move){const next=rules.applyMove(state,move);Object.assign(state,next);return state}
+export default {...rules,applyMove,mount};
