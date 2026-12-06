@@ -420,6 +420,76 @@
             "h": 1280,
             "max": 1,
             "hint": "정사각 그림 1장(폰·PC 모두 가운데를 기준으로 맞춰 잘려요). 글자 없는 그림이 좋아요. 위에 어둡게 깔려서 카드가 잘 보여요. 없으면 기본 배경"
+          },
+          {
+            "id": "complete-universal-frame",
+            "label": "COMPLETE 공용 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "complete-card-bg",
+            "label": "COMPLETE 카드 배경",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "complete-illustration",
+            "label": "COMPLETE 일러스트 (레벨×5색)",
+            "w": 800,
+            "h": 800,
+            "max": 15
+          },
+          {
+            "id": "complete-cost-chip",
+            "label": "COMPLETE 비용 보석",
+            "w": 256,
+            "h": 256,
+            "max": 5
+          },
+          {
+            "id": "complete-orient-icon",
+            "label": "COMPLETE 동방 능력",
+            "w": 512,
+            "h": 512,
+            "max": 6
+          },
+          {
+            "id": "complete-post-icon",
+            "label": "COMPLETE 교역소 능력",
+            "w": 512,
+            "h": 512,
+            "max": 5
+          },
+          {
+            "id": "complete-score-digit",
+            "label": "COMPLETE 점수 숫자 0~9",
+            "w": 256,
+            "h": 256,
+            "max": 10
+          },
+          {
+            "id": "complete-cost-digit",
+            "label": "COMPLETE 비용 숫자 0~9",
+            "w": 256,
+            "h": 256,
+            "max": 10
+          },
+          {
+            "id": "complete-gem",
+            "label": "COMPLETE 생산 보석",
+            "w": 512,
+            "h": 512,
+            "max": 5
+          },
+          {
+            "id": "complete-objective",
+            "label": "COMPLETE 귀족·도시 프레임",
+            "w": 700,
+            "h": 500,
+            "max": 2
           }
         ]
       },
