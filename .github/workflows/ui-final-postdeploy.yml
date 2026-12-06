@@ -1,0 +1,56 @@
+name: UI final postdeploy audit
+on:
+  push:
+    branches: [maintenance/ui-final-postdeploy-audit]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 0
+            viewport: '412x915'
+          - shard: 1
+            viewport: '412x915'
+          - shard: 2
+            viewport: '412x915'
+          - shard: 3
+            viewport: '412x915'
+          - shard: 4
+            viewport: '412x915'
+          - shard: 5
+            viewport: '412x915'
+          - shard: 6
+            viewport: '412x915'
+          - shard: 7
+            viewport: '412x915'
+          - shard: 8
+            viewport: '412x915'
+          - shard: 0
+            viewport: '390x844'
+          - shard: 1
+            viewport: '390x844'
+          - shard: 2
+            viewport: '390x844'
+          - shard: 0
+            viewport: '1280x800'
+          - shard: 1
+            viewport: '1280x800'
+          - shard: 2
+            viewport: '1280x800'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: python tests/ui-final-postdeploy.browser.py --shard ${{ matrix.shard }} --viewport ${{ matrix.viewport }} --out audit-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-final-${{ matrix.shard }}-${{ matrix.viewport }}
+          path: audit-results
