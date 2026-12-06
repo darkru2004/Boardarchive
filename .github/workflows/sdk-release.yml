@@ -30,6 +30,10 @@ jobs:
             BASE=$(git rev-parse HEAD^)
           fi
           echo "sha=$BASE" >> "$GITHUB_OUTPUT"
+      - name: Verify document inventory and local Markdown links
+        run: |
+          node --test tests/docs-policy.test.mjs
+          node tools/docs-policy.mjs
       - name: Validate syntax and exact offline manifest
         run: |
           git ls-files -z -- '*.js' '*.mjs' | xargs -0 -r -n1 node --experimental-default-type=module --check
