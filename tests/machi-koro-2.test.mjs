@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cards,C,newGame,legalMoves,applyMove,botChoose,isOver,price} from '../games/machi-koro-2-engine.js';
+import {cards,C,newGame,legalMoves,applyMove,botChoose,isOver,price,viewFor,remoteMoveOK} from '../games/machi-koro-2-engine.js';
 const rngFor=(seed)=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 const game=(n=3,promo=false)=>newGame({players:Array.from({length:n},(_,seat)=>({seat})),options:{promo},rng:rngFor(123)});
 const inventory=s=>{const counts={};const add=(id,n=1)=>counts[id]=(counts[id]||0)+n;for(const d of s.decks)for(const id of d)add(id);for(const m of s.market)for(const [id,n] of Object.entries(m))add(id,n);for(const p of s.players){for(const [id,n] of Object.entries(p.city))add(id,n);for(const id of p.landmarks)add(id)}return counts};
@@ -25,7 +25,15 @@ assert.equal(cards.length,43);assert.equal(cards.reduce((a,c)=>a+c.count,0),109)
 for(let n=2;n<=5;n++)for(const promo of [false,true])for(let seed=0;seed<100;seed++){
  const rng=rngFor(1+seed+n*10000+(promo?100000:0));const s=newGame({players:Array.from({length:n},(_,seat)=>({seat})),options:{promo},rng});let step=0;
  while(!isOver(s)&&step++<1500){
-  const move=botChoose(s,{skill:1+step%10},rng).move;applyMove(s,move,rng);
+  const move=botChoose(s,{skill:1+step%10},rng).move;
+  const view=viewFor(s,s.seat);
+  assert.equal(Object.hasOwn(view,'decks'),false);
+  assert.deepEqual(view.deckCounts,s.decks.map(d=>d.length));
+  assert(legalMoves(view).some(a=>JSON.stringify(a)===JSON.stringify(move)));
+  assert(remoteMoveOK(s,s.seat,{...move,seq:s.serial}));
+  assert(!remoteMoveOK(s,(s.seat+1)%n,{...move,seq:s.serial}));
+  assert(!remoteMoveOK(s,s.seat,{...move,seq:s.serial-1}));
+  applyMove(s,move,rng);
   assert(s.players.every(p=>Number.isInteger(p.coins)&&p.coins>=0));const counts=inventory(s);for(const c of cards)assert.equal(counts[c.id]||0,c.promo&&!promo?0:c.count);
   assert.deepEqual(JSON.parse(JSON.stringify(s)),s);assert(s.market.every((m,row)=>Object.keys(m).length<=5&&(Object.keys(m).length===5||!s.decks[row].length)));
  }
