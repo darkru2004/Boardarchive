@@ -19,7 +19,7 @@ export async function attachFlip7V3Pilot({app,entry,root,ctx,isCurrent=()=>true,
   if(master){
    // Reuse the existing Flip7 view/number renderer without a second decision or paint owner.
    const context={...master.context,schemaVersion:3,mode:'v3',geometry:GEOMETRY,components:Object.fromEntries(DOMAINS.map(d=>[d,{...master.context.components[d],owner:'v3'}]))};
-   session=createV3Session({context,app,document:root.ownerDocument,motionOptions});
+   session=createV3Session({context,app,document:root.ownerDocument,motionOptions,master:true});
    ctx.themeV3=session;ctx.themeMaster=master.context;
    root.setAttribute('data-ba-theme-master','4');root.setAttribute('data-ba-theme-id',master.context.themeId);
    const dispose=session.dispose;session.dispose=()=>{dispose();root.removeAttribute('data-ba-theme-master');root.removeAttribute('data-ba-theme-id');delete ctx.themeMaster;};

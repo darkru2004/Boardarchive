@@ -2,6 +2,7 @@
 import {TYPE,NUMERIC_ROLES,cssVariables} from '../core/theme-v3-spec.js';
 import {profile,resolveRole,resolveNumeric,resolveMedia,describeContext} from '../core/theme-v3-engine.js';
 import {ROLES} from '../core/ui-kit.js';
+import {masterFinish,commonBackground} from '../core/theme-master.js';
 import {BUILTIN_UI} from './ui-builtins.js';
 import {createThemeImagePool,createThemeIcon} from './theme-adapter.js';
 import {createNumberKit,formatNumber} from './number-kit.js';
@@ -80,7 +81,7 @@ export function createV3Dice(context,{factory=createDicePresenter,ctx={},...opti
  return {choice:{...d,surface,material},attach:(node,specs,o)=>presenter.attach(node,specs.map(s=>material?{...s,material}:{...s}),o),destroy:()=>presenter.destroy(),get active(){return presenter.active}};
 }
 function texture(material){return ({wood:'repeating-linear-gradient(100deg,#ffffff04 0 1px,transparent 1px 8px)',felt:'radial-gradient(#ffffff0b 1px,transparent 1px)',print:'repeating-linear-gradient(0deg,#00000010 0 2px,transparent 2px 5px)',leather:'radial-gradient(ellipse at top,#ffffff06,transparent 65%)',metal:'repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 4px)',crystal:'linear-gradient(135deg,#ffffff0c,transparent 60%)',linen:'repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 4px)',paper:'radial-gradient(ellipse at center,#ffffff06,transparent 80%)'})[material]||'none'}
-export function createV3Session({context,app={},document:doc=globalThis.document,pool=createThemeImagePool(),builtins=BUILTIN_UI,face,allowLegacySlots=false,motionOptions={},observe=true}={}){
+export function createV3Session({context,app={},document:doc=globalThis.document,pool=createThemeImagePool(),builtins=BUILTIN_UI,face,allowLegacySlots=false,motionOptions={},observe=true,master=false}={}){
  if(!context||context.schemaVersion!==3)throw Error('V3 ThemeContext required');
  let dead=false,fonts={},numbers=null;
  const scopes=new Map(),sheets=new Map(),media=new Map(),dice=new Set();
@@ -104,6 +105,7 @@ export function createV3Session({context,app={},document:doc=globalThis.document
     const p=profile(context,id.startsWith('icon-')?'icon':id.startsWith('avatar-')?'avatar':id.startsWith('bubble-')?'bubble':'ui');
     j.attr('data-v3-role',id);j.attr('data-v3-owner','v3');j.attr('data-v3-theme',p.id);j.attr('data-v3-source',a.source);j.attr('data-v3-paint','procedural');
     palette(j,p);j.attr('data-v3-edge',p.finish.edge);j.css('--v3-texture',texture(p.finish.surface));j.css('--v3-radius',p.finish.radius+'px');
+    if(master){const f=masterFinish(p.id);if(f){j.attr('data-v3-master-finish','4');for(const k of ['panel','log','button','primary','danger','bubble','shadow'])j.css('--tm-'+k,f[k]);}}
     if(a.mode==='image'||a.mode==='builtin'){
      state.lease=pool.acquire(a.mode==='builtin'?assetUrl(a.record.url):a.record.dataUrl,{builtin:a.mode==='builtin'});
      state.lease.ready.then(ok=>{
@@ -154,7 +156,7 @@ export function createV3Session({context,app={},document:doc=globalThis.document
   if(![...scopes.keys()].some(root=>root===node||root.contains(node)))throw Error('media outside theme scope');
   if(domain==='background'&&doc.defaultView.getComputedStyle(node).backgroundImage!=='none')return ()=>{};
   const j=journal(node);j.attr('data-v3-media',domain);j.attr('data-v3-material',choice.material);
-  if(domain==='background'){j.css('background-color',profile(context,'background').palette.bg);j.css('background-image',texture(choice.material));if(choice.material==='felt')j.css('background-size','5px 5px')}
+  if(domain==='background'){const p=profile(context,'background'),f=master?commonBackground(p.id):null;j.css('background-color',p.palette.bg);j.css('background-image',f?.image||texture(choice.material));if(!f&&choice.material==='felt')j.css('background-size','5px 5px')}
   if(domain==='token')j.css('--v3-token-texture',texture(choice.material==='resin'?'crystal':choice.material));
   const close=()=>{j.restore();media.delete(node)};media.set(node,close);return close;
  }

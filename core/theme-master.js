@@ -64,7 +64,7 @@ export function numberArtPolicy({role,temporary=false,effect=false}={}){
  return role==='delta'&&temporary===true&&effect===true?'fx-atlas-eligible':'font';
 }
 
-// Common reusable code-rendered table finishes. No geometry or game art.
+// Shared existing Background Master textures. Theme-owned paint only; no geometry or game art.
 const FINISH_TEXTURES=Object.freeze({
  wood:'repeating-linear-gradient(103deg,#ffffff06 0 1px,transparent 1px 8px)',
  felt:'repeating-linear-gradient(45deg,#ffffff05 0 1px,transparent 1px 4px)',
@@ -77,10 +77,28 @@ const FINISH_TEXTURES=Object.freeze({
  linen:'repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 5px)',
  paper:'radial-gradient(ellipse at center,#ffffff09,transparent 80%)'
 });
+// One source image can serve different roles and multiple themes. No new image generation.
+export const MASTER_TEXTURES=freeze({
+ classic:{table:'wood_walnut',ui:'wood_walnut'},
+ casino:{table:'felt_green',ui:'felt_green'},
+ retro:{table:'wood_mahogany',ui:'felt_burgundy'},
+ casual:{table:'felt_navy',ui:'felt_navy'},
+ mystery:{table:'leather_black',ui:'leather_black'},
+ modern:{table:'linen_beige',ui:'linen_beige'},
+ industrial:{table:'leather_black',ui:'leather_black'},
+ fantasy:{table:'leather_brown',ui:'leather_brown'},
+ nature:{table:'wood_oak',ui:'wood_oak'},
+ vintage:{table:'parchment',ui:'parchment'}
+});
+const texturePath=id=>'assets/common/backgrounds/'+id+'.webp';
+const textureUrl=id=>'url("'+new URL('../'+texturePath(id),import.meta.url).href+'")';
+const tint=(color,alpha)=>'linear-gradient('+color+alpha+','+color+alpha+')';
+// The last layer is a safe procedural fallback if the WebP cannot be decoded.
+const textured=(id,color,alpha,light,fallback)=>[light==='none'?'linear-gradient(transparent,transparent)':light,tint(color,alpha),textureUrl(id),fallback].join(', ');
 export function commonBackground(themeId){
  if(!own(PROFILES,themeId))return null;
- const p=PROFILES[themeId],material=p.background.material;
- return freeze({themeId,material,color:p.palette.bg,image:FINISH_TEXTURES[material]+', linear-gradient(145deg,'+p.palette.surface+','+p.palette.bg+')'});
+ const p=PROFILES[themeId],material=p.background.material,id=MASTER_TEXTURES[themeId].table;
+ return freeze({themeId,material,asset:texturePath(id),color:p.palette.bg,image:textured(id,p.palette.bg,'99',FINISH_TEXTURES[material],'linear-gradient(145deg,'+p.palette.surface+','+p.palette.bg+')')});
 }
 
 // A single profile supplies every procedural role finish. Existing images remain preferred.
@@ -98,9 +116,14 @@ const BUTTON_FINISH=Object.freeze({
 });
 export function masterFinish(id){
  if(!own(PROFILES,id))return null;
- const p=PROFILES[id],f=p.finish;
- return freeze({themeId:id,material:f.surface,panel:FINISH_TEXTURES[f.surface],button:BUTTON_FINISH[id],radius:f.radius+'px',
- shadow:f.edge==='double'?'inset 0 0 0 2px '+p.palette.bg+', inset 0 0 0 3px '+p.palette.edge:f.edge==='soft'?'inset 0 2px #ffffff10, inset 0 -2px #00000015':'inset 0 1px #ffffff12'});
+ const p=PROFILES[id],f=p.finish,a=MASTER_TEXTURES[id].ui,c=p.palette;
+ const paint=(color,alpha,light)=>textured(a,color,alpha,light,'linear-gradient('+color+','+color+')');
+ const shadow=f.edge==='double'?'inset 0 0 0 1px '+c.bg+', inset 0 0 0 2px '+c.edge+', inset 0 3px 4px #ffffff12, inset 0 -3px 5px #0004':f.edge==='soft'?'inset 0 2px #ffffff30, inset 0 -3px #0003':'inset 0 1px #ffffff35, inset 0 -2px #0004';
+ return freeze({themeId:id,material:f.surface,asset:texturePath(a),
+  panel:paint(c.surface,'df',FINISH_TEXTURES[f.surface]),log:paint(c.bg,'df',FINISH_TEXTURES[f.surface]),
+  button:paint(c.surface,'df',BUTTON_FINISH[id]),primary:paint(c.accent,'ee',BUTTON_FINISH[id]),
+  danger:paint(c.danger,'f2',BUTTON_FINISH[id]),bubble:paint(c.bubble,'f2','linear-gradient(180deg,#ffffff12,transparent)'),
+  radius:f.radius+'px',shadow});
 }
 export function masterAssignmentRows(registry,trialIds=[]){
  return freeze(registry.map(g=>{
