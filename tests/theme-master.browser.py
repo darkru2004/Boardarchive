@@ -131,10 +131,12 @@ try:
                 root.evaluate("""e=>{const d=document.createElement('div');d.id='v4Probe';d.style.cssText='position:absolute;left:-10000px;top:0;width:180px;height:44px;box-sizing:border-box';d.dataset.uiRole='panel-standard';d.textContent='V4';e.append(d);}""")
                 probe=page.locator('#v4Probe')
                 expect(probe).to_have_attribute('data-te-theme',theme)
-                finish=probe.evaluate("""e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {theme:e.dataset.teTheme,panel:s.getPropertyValue('--tm-panel').trim(),button:s.getPropertyValue('--tm-button').trim(),radius:s.getPropertyValue('--tm-radius').trim(),paint:e.dataset.tePaint,w:r.width,h:r.height,bg:s.backgroundImage}}""")
+                finish=probe.evaluate("""e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {theme:e.dataset.teTheme,panel:s.getPropertyValue('--tm-panel').trim(),button:s.getPropertyValue('--tm-button').trim(),radius:s.getPropertyValue('--tm-radius').trim(),paint:e.dataset.tePaint,w:r.width,h:r.height,bg:s.backgroundImage,blend:s.backgroundBlendMode}}""")
                 assert finish['panel'] and finish['button'] and finish['radius'],finish
                 assert abs(finish['w']-180)<1 and abs(finish['h']-44)<1,finish
                 if theme!='classic':assert finish['paint']=='procedural',finish
+                if finish['paint']=='procedural':
+                    assert 'assets/common/backgrounds/' in finish['bg'] and 'overlay' in finish['blend'],finish
                 assert not errors,errors
                 for w,h in [(390,844),(430,932),(1280,800)]:
                     page.set_viewport_size({'width':w,'height':h})

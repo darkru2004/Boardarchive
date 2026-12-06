@@ -71,12 +71,13 @@ export function createThemeMediaAdapter({design,app={},presentationAdapter,pool=
   const existing=computed(node)?.backgroundImage||node.style.getPropertyValue('background-image');
   // Already painted game art/gradients stay intact unless the caller opts in to replace a decorative layer.
   if(preserveExisting&&existing&&existing!=='none')return noOp('existing');
-  const journal=styleJournal(node);
+  const journal=styleJournal(node),originalBlend=computed(node)?.backgroundBlendMode||'normal';
   let disposed=false,lease=null;
   const state={mode:'procedural',ready:null,dispose(){if(disposed)return;disposed=true;lease?.release();lease=null;journal.restore();backgrounds.delete(node)}};
   backgrounds.set(node,state);
   journal.set('background-color',p.palette.bg);
   journal.set('background-image',finish?.themeId===p.id&&typeof finish.image==='string'?finish.image:'linear-gradient(145deg,'+p.palette.surface+','+p.palette.bg+')');
+  if(finish?.themeId===p.id&&finish.blend)journal.set('background-blend-mode',finish.blend);
   const key=safeGroup(group)&&Number.isInteger(slot)&&slot>=1&&slot<=999?artKey(design.gameId,group,slot):null;
   const user=key?app.portraits?.get?.(key):null;
   const sources=[user,existingArt].filter((v,i,a)=>(dataImage(v)||localImage(v))&&a.indexOf(v)===i);
@@ -90,7 +91,7 @@ export function createThemeMediaAdapter({design,app={},presentationAdapter,pool=
      lease=pool.acquire(builtin?assetUrl(source):source,{builtin});
      const ok=await lease.ready;
      if(disposed||dead)return 'disposed';
-     if(ok){journal.set('background-image','url("'+lease.url+'")');state.mode=source===user?'user-art':'existing-art';return state.mode}
+     if(ok){journal.set('background-image','url("'+lease.url+'")');if(finish?.blend)journal.set('background-blend-mode',originalBlend);state.mode=source===user?'user-art':'existing-art';return state.mode}
     }catch{}
     lease?.release();lease=null;
    }

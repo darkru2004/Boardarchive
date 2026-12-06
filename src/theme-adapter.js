@@ -97,7 +97,7 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
   const asset=resolveRoleAsset(design,id,{records:app.skinRecs,builtins,legacyOverrides});
   journal.attr('data-te-role',id);journal.attr('data-te-family',profile.family);journal.attr('data-te-theme',profile.id);
   for(const [k,v] of Object.entries(profile.palette))journal.css('--te-'+kebab(k),v);
-  if(ownFontFamily){const finish=masterFinish(profile.id);if(finish)for(const k of ['panel','log','button','primary','danger','bubble','radius','shadow'])journal.css('--tm-'+k,finish[k]);}
+  if(ownFontFamily){const finish=masterFinish(profile.id);if(finish)for(const k of ['panel','log','button','primary','danger','bubble','radius','shadow','scale','blend','lightBlend','dangerBlend'])journal.css('--tm-'+k,finish[k]);}
   const state={id,journal,lease:null,dead:false,asset};
   journal.attr('data-te-paint','procedural');journal.attr('data-te-source',asset.source);
   if(asset.mode==='image'||asset.mode==='builtin'){

@@ -93,12 +93,34 @@ export const MASTER_TEXTURES=freeze({
 const texturePath=id=>'assets/common/backgrounds/'+id+'.webp';
 const textureUrl=id=>'url("'+new URL('../'+texturePath(id),import.meta.url).href+'")';
 const tint=(color,alpha)=>'linear-gradient('+color+alpha+','+color+alpha+')';
+const layerBlend=mode=>'normal,normal,'+mode+',normal';
+const SCALES=freeze({classic:620,casino:540,retro:580,casual:500,mystery:640,modern:480,industrial:600,fantasy:680,nature:700,vintage:560});
+// Contrast guard: evaluate both extremes of an arbitrary texture, including the
+// brightest/darkest possible highlight. Choose the least tint that preserves
+// 4.5:1 for the unchanged role text. No image analysis or runtime sampling.
+const rgb=hex=>hex.slice(1).match(/../g).map(n=>parseInt(n,16)/255);
+const lum=rgb=>rgb.reduce((a,v,i)=>a+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4),0);
+const ratio=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+const blendChannel=(b,s,mode)=>mode==='multiply'?b*s:mode==='soft-light'?(s<=.5?b-(1-2*s)*b*(1-b):b+(2*s-1)*((b<=.25?((16*b-12)*b+4)*b:Math.sqrt(b))-b)):b<=.5?2*b*s:1-2*(1-b)*(1-s);
+function guardedTint(color,ink,mode,{floor=.18,shine=.10,shade=.13}={}){
+ const base=rgb(color),text=lum(rgb(ink));
+ for(let byte=Math.ceil(floor*255);byte<=255;byte++){
+  const a=byte/255;
+  const lo=base.map(b=>(a*b+(1-a)*blendChannel(b,0,mode))*(1-shade));
+  const hi=base.map(b=>(a*b+(1-a)*blendChannel(b,1,mode))*(1-shine)+shine);
+  const l=lum(lo),h=lum(hi),contrast=text>=l&&text<=h?1:Math.min(ratio(text,l),ratio(text,h));
+  if(contrast>=4.5)return {alpha:byte.toString(16).padStart(2,'0'),contrast};
+ }
+ // Existing palette remains the fallback even for an unusually low-contrast theme.
+ return {alpha:'ff',contrast:ratio(text,lum(base))};
+}
 // The last layer is a safe procedural fallback if the WebP cannot be decoded.
 const textured=(id,color,alpha,light,fallback)=>[light==='none'?'linear-gradient(transparent,transparent)':light,tint(color,alpha),textureUrl(id),fallback].join(', ');
 export function commonBackground(themeId){
  if(!own(PROFILES,themeId))return null;
  const p=PROFILES[themeId],material=p.background.material,id=MASTER_TEXTURES[themeId].table;
- return freeze({themeId,material,asset:texturePath(id),color:p.palette.bg,image:textured(id,p.palette.bg,'99',FINISH_TEXTURES[material],'linear-gradient(145deg,'+p.palette.surface+','+p.palette.bg+')')});
+ const c=p.palette,guard=guardedTint(c.bg,c.text,'overlay',{floor:.18,shine:.04,shade:.04});
+ return freeze({themeId,material,asset:texturePath(id),color:c.bg,blend:layerBlend('overlay'),image:textured(id,c.bg,guard.alpha,FINISH_TEXTURES[material],'linear-gradient('+c.bg+','+c.bg+')')});
 }
 
 // A single profile supplies every procedural role finish. Existing images remain preferred.
@@ -117,13 +139,20 @@ const BUTTON_FINISH=Object.freeze({
 export function masterFinish(id){
  if(!own(PROFILES,id))return null;
  const p=PROFILES[id],f=p.finish,a=MASTER_TEXTURES[id].ui,c=p.palette;
- const paint=(color,alpha,light)=>textured(a,color,alpha,light,'linear-gradient('+color+','+color+')');
- const shadow=f.edge==='double'?'inset 0 0 0 1px '+c.bg+', inset 0 0 0 2px '+c.edge+', inset 0 3px 4px #ffffff12, inset 0 -3px 5px #0004':f.edge==='soft'?'inset 0 2px #ffffff30, inset 0 -3px #0003':'inset 0 1px #ffffff35, inset 0 -2px #0004';
- return freeze({themeId:id,material:f.surface,asset:texturePath(a),
-  panel:paint(c.surface,'df',FINISH_TEXTURES[f.surface]),log:paint(c.bg,'df',FINISH_TEXTURES[f.surface]),
-  button:paint(c.surface,'df',BUTTON_FINISH[id]),primary:paint(c.accent,'ee',BUTTON_FINISH[id]),
-  danger:paint(c.danger,'f2',BUTTON_FINISH[id]),bubble:paint(c.bubble,'f2','linear-gradient(180deg,#ffffff12,transparent)'),
-  radius:f.radius+'px',shadow});
+ const guards={},paint=(role,color,ink,mode,light,limits)=>{
+  const g=guardedTint(color,ink,mode,limits);guards[role]=g;
+  return textured(a,color,g.alpha,light,'linear-gradient('+color+','+color+')');
+ };
+ const materialLight=FINISH_TEXTURES[f.surface],buttonLight=BUTTON_FINISH[id];
+ // Wood/leather/felt retain their large-scale grain rather than being shrunk to noise.
+ const shadow=f.edge==='double'?'inset 0 0 0 1px '+c.bg+', inset 0 0 0 2px '+c.edge+', inset 0 3px 1px #ffffff45, inset 0 -3px 2px #0007, inset 0 0 12px #0002, 0 1px 2px #0004':f.edge==='soft'?'inset 0 2px 1px #ffffff45, inset 0 -3px 2px #0005, 0 1px 2px #0003':'inset 0 1px #ffffff60, inset 0 -2px #0006, 0 1px 2px #0004';
+ const quiet={floor:.18,shine:.04,shade:.04},bright={floor:.18,shine:.10,shade:.13};
+ return freeze({themeId:id,material:f.surface,asset:texturePath(a),scale:SCALES[id]+'px',
+  blend:layerBlend('overlay'),lightBlend:layerBlend('soft-light'),dangerBlend:layerBlend('multiply'),
+  panel:paint('panel',c.surface,c.text,'overlay',materialLight,quiet),log:paint('log',c.bg,c.text,'overlay',materialLight,quiet),
+  button:paint('button',c.surface,c.text,'overlay',buttonLight,bright),primary:paint('primary',c.accent,c.ink,'soft-light',buttonLight,bright),
+  danger:paint('danger',c.danger,c.dangerText,'multiply',buttonLight,bright),bubble:paint('bubble',c.bubble,c.bubbleInk,'soft-light','linear-gradient(180deg,#ffffff12,transparent)',bright),
+  guards,radius:f.radius+'px',shadow});
 }
 export function masterAssignmentRows(registry,trialIds=[]){
  return freeze(registry.map(g=>{
