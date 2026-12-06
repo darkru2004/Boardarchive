@@ -32,10 +32,10 @@ try:
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             try:
                 page.goto(url+'&themeV4=classic')
-                page.wait_for_selector('.gcard[data-id='+gid+']')
+                page.wait_for_selector('.gcard[data-id="'+gid+'"]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 page.evaluate("""()=>{const c=document.createElement('canvas');c.width=800;c.height=960;const x=c.getContext('2d');x.fillStyle='#ffff00';x.fillRect(0,0,800,960);__ba.portraits.set('number:classic:atlas',c.toDataURL());}""")
-                page.click('.gcard[data-id='+gid+']');page.wait_for_selector('#btnStart')
+                page.click('.gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart')
                 if gid=='nothanks' and page.locator("button[data-n='3']").count():page.locator("button[data-n='3']").click()
                 page.click('#btnStart')
                 if gid=='azul':page.locator('.az-setup [data-mode=classic]').click()
@@ -118,10 +118,10 @@ try:
             context=browser.new_context(viewport={'width':390,'height':844})
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             try:
-                page.goto(url+'&themeV4=auto');page.wait_for_selector('.gcard[data-id='+gid+']')
+                page.goto(url+'&themeV4=auto');page.wait_for_selector('.gcard[data-id="'+gid+'"]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 theme=page.evaluate("""async id=>{const m=await import('/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
-                page.click('.gcard[data-id='+gid+']');page.wait_for_selector('#btnStart');page.click('#btnStart')
+                page.click('.gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart');page.click('#btnStart')
                 scope=page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first
                 expect(scope).to_be_attached(timeout=15000)
                 roles=page.locator('[data-te-theme="'+theme+'"][data-te-role]')
@@ -154,10 +154,10 @@ try:
             context=browser.new_context(viewport={'width':390,'height':844})
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             try:
-                page.goto(url+'&themeV4=auto');page.wait_for_selector('.gcard[data-id='+gid+']')
+                page.goto(url+'&themeV4=auto');page.wait_for_selector('.gcard[data-id="'+gid+'"]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 theme=page.evaluate("""async id=>{const m=await import('/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
-                page.click('.gcard[data-id='+gid+']');page.wait_for_selector('#btnStart');page.click('#btnStart')
+                page.click('.gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart');page.click('#btnStart')
                 scope=page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first
                 expect(scope).to_be_attached(timeout=15000)
                 if start:
