@@ -89,8 +89,30 @@ function simulateChoice(s,i,m,scenario){
  let dessert=puddingScore(future),scores=plates.map((p,j)=>sum(Object.values(points(p)))+rolls[j]+dessert[j]);
  return scores;
 }
-export function botChoose(s,traits,rng,context={}){
- let i=context.seat??s.next,h=s.hands[i],forecasts={};
+function simpleDraft(s,traits,rng,i,skill){
+ const h=s.hands[i],p=s.plates[i],legal=movesFor(s,i),pat=(traits.patience??5)/10,risk=(traits.risk??5)/10,agg=(traits.aggression??5)/10;
+ const pool=rng.shuffle(legal.filter(m=>skill>=4||m.pick.length===1)).slice(0,skill*2+1);
+ const before=sum(Object.values(points(p))),remaining=h.length-1,rolls=s.plates.map(x=>maki(x.cards)),ps=s.plates.map(x=>x.pudding);let best=null;
+ for(const m of pool){
+  const q=cp(p),picked=m.pick.map(j=>h[j]);if(picked.length===2)removeChop(q);for(const k of picked)add(q,k);
+  let v=sum(Object.values(points(q)))-before;
+  for(const k of picked){
+   if(k==='tempura'&&remaining)v+=(1+skill*.12)*(1+pat*.25);
+   if(k==='sashimi'&&remaining>=2)v+=(.5+skill*.12)*(1+risk*.8);
+   if(k==='wasabi'&&remaining)v+=(.5+skill*.20)/(1+p.unused);
+   if(k==='chop'&&remaining)v+=skill>=4?1.2:.4;
+   if(k==='pudding')v+=.7+pat*.7;
+   if(k.startsWith('maki'))v+=+k.slice(-1)*(.35+agg*.14);
+  }
+  if(skill>=4){const rr=rolls.slice(),dd=ps.slice();rr[i]=maki(q.cards);dd[i]=q.pudding;v+=(makiScore(rr)[i]-makiScore(rolls)[i])*(remaining?.3:1)+(puddingScore(dd)[i]-puddingScore(ps)[i])*(s.round===3?.45:.15);}
+  if(m.pick.length===2)v-=remaining?.9:0;
+  v+=(rng.next()-.5)*(6-skill)*1.2;
+  if(!best||v>best.v)best={move:m,v,reason:picked.length===2?'combo':picked.includes('pudding')?'pudding':'pick'};
+ }
+ return {move:best.move,reason:best.reason,search:{examined:pool.length,trials:0}};
+}
+export function botChoose(s,traits={},rng,context={}){
+ let i=context.seat??s.next,h=s.hands[i],forecasts={};const level=Math.max(1,Math.min(10,Math.round(traits.skill??5)));if(traits.random||level===1)return {move:rng.pick(movesFor(s,i)),reason:'random'};if(level<=5)return simpleDraft(s,traits,rng,i,level);
  for(let k of ['tempura','sashimi','dumpling'])forecasts[k]=dist(distribution(s,i,x=>x===k,h));
  forecasts.nig=dist(distribution(s,i,x=>!!NIG[x],h));
  let skill=(traits.skill??5)/10,risk=(traits.risk??5)/10,agg=(traits.aggression??5)/10;
@@ -99,7 +121,7 @@ export function botChoose(s,traits,rng,context={}){
  candidates.sort((a,b)=>b.v-a.v);if(candidates.length===1)return {move:candidates[0].move,reason:candidates[0].reason};
  let shortlist=candidates.slice(0,skill>=.8?5:skill>=.6?4:3);
  // Preserve a few alternatives, including immediate completion and strong nigiri, even if baseline undervalues them.
- let n=s.players.length, trials=skill>=.8?8:skill>=.6?5:3;
+ let n=s.players.length, trials=level-2;
  let scenarios=Array.from({length:trials},()=>({hands:sampleHands(s,i,rng),noise:Array.from({length:h.length},()=>Array.from({length:n},()=>K.map(()=> (rng.next()-.5)*1.6))),dessert:Array.from({length:10},()=>[rng.next(),Math.floor(rng.next()*n)])}));
  let gap=Math.max(...s.scores)-s.scores[i], late=s.round===3;
  let best=null;
