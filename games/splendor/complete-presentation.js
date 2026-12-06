@@ -16,6 +16,14 @@ const names=['다이아몬드','사파이어','에메랄드','루비','오닉스
 const isImage=u=>typeof u==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
 // Use exact slots, not the legacy modulo/compacting artList behavior. Older hosts
 // with only art() may use a group only when its complete array is installed.
+export function completeArtUrl(ctx,group,index=0){
+  const max=sizes[group];
+  if(!max||!Number.isInteger(index)||index<0||index>=max)return '';
+  const exact=typeof ctx.artAt==='function';
+  const list=exact?ctx.artAt(group):ctx.art?.(group);
+  const url=Array.isArray(list)&&(exact||list.length===max)?list[index]:null;
+  return isImage(url)?url:'';
+}
 export function createCompleteArt(ctx,register) {
   const cache=new Map();
   function get(group,index=0){
@@ -23,9 +31,7 @@ export function createCompleteArt(ctx,register) {
     if(!max||!Number.isInteger(index)||index<0||index>=max)return '';
     const key=group+':'+index;
     if(cache.has(key))return cache.get(key);
-    const exact=typeof ctx.artAt==='function';
-    const list=exact?ctx.artAt(group):ctx.art?.(group);
-    const url=Array.isArray(list)&&(exact||list.length===max)?list[index]:null;
+    const url=completeArtUrl(ctx,group,index);
     const cls=isImage(url)?'sp-complete-'+group+'-'+index:'';
     if(cls)register(cls,url);
     cache.set(key,cls);

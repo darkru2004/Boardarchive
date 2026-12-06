@@ -1,7 +1,7 @@
 import { expansionViewFor } from './splendor/expansion-engine.js';
 import {BoardDrag} from '../src/board-drag.js';
 import { mountModeChooser, mountExpansion } from './splendor/expansion-ui.js';
-import { createCompleteArt, completeCardHTML, completeNobleHTML, COMPLETE_CSS } from './splendor/complete-presentation.js';
+import { createCompleteArt, completeArtUrl, completeCardHTML, completeNobleHTML, COMPLETE_CSS } from './splendor/complete-presentation.js';
 // 스플렌더 — 2~4인. 보석을 모아 카드를 사고, 카드 보너스로 더 비싼 카드를 사서 먼저 15점.
 // 카드 90장·귀족 10장은 공식 카드 목록(사용자 제공 PDF·표)과 같다. 규칙은 이 파일의 엔진이 전담하고, 봇은 합법 수 안에서만 고른다.
 // 색 순서(배열 번호): 0 다이아몬드(흰) · 1 사파이어(파랑) · 2 에메랄드(초록) · 3 루비(빨강) · 4 오닉스(검정) · 5 금(조커)
@@ -433,7 +433,7 @@ function mountSplendor(self, container, ctx) {
   let sel = { gems: [], card: null };
   let prevTable = new Set(s.table.flat());
 
-  container.innerHTML = `<style>${CSS}${MOBILE_SPLENDOR_CSS}${COMPLETE_CSS}</style>
+  container.innerHTML = `<style>${CSS}${MOBILE_SPLENDOR_CSS}${COMPLETE_CSS}${COMPLETE_TOKEN_CSS}</style>
     <div class="g-splendor" style="--acc:${th.accent || '#e7c15d'};--tb:${th.table || '#1b2547'};--tb2:${th.table2 || '#0b1026'}">
       <svg class="sp-defs" width="0" height="0" aria-hidden="true">${DEFS}</svg>
       <div data-ui-role="panel-standard" class="sp-top"><span class="sp-rd"></span><span class="sp-flag" hidden>마지막 라운드</span>
@@ -483,6 +483,12 @@ function mountSplendor(self, container, ctx) {
   // 스킨 그림에 점수·비용이 이미 그려져 있으면(그룹 'skin' 표식) 앱이 따로 그리는 점수·비용·귀족 조건은 끈다.
   const BAKED = !!(ctx.art && ctx.art('skin').length);
   const completeArt = createCompleteArt(ctx, (cls,url) => artStyle.append(`.g-splendor .${cls}{background-image:url("${url}")}\n`));
+  // COMPLETE chip faces have priority over legacy token skins, including the shared SDK.
+  const newChip = c => c<5 ? completeArt.get('complete-cost-chip',c) : '';
+  const newGem = c => c<5 ? completeArt.get('complete-gem',c) : '';
+  const tokenClass = c => newChip(c)||artCls('token-' + (c < 5 ? ART_COL[c] : 'y'),0);
+  const tokenColors = [...ART_COL,'y'];
+  const newTokenUrls=tokenColors.map((_,c)=>c<5?completeArtUrl(ctx,'complete-cost-chip',c):'');
   // Shared SDK is optional: native controls and the original visuals remain the fallback.
   let tokenEngine=null,tokenView=null;
   const tokenAnchors=new Map();
@@ -501,10 +507,10 @@ function mountSplendor(self, container, ctx) {
   }
   if(ctx.tokens?.mount){
     try{
-      const own=id=>!!ctx.art?.(id)?.[0];
+      const own=id=>!!newTokenUrls[tokenColors.indexOf(id.slice(6))]||!!ctx.art?.(id)?.[0];
       // Keep native game SFX, but use SDK flight geometry and bounded samples.
       const sdkFx=ctx.fx?{get on(){return ctx.fx.on;},scope(el){const f=ctx.fx.scope(el);return {get on(){return f.on;},fly:o=>f.fly(o),sfx(){}};}}:null;
-      tokenEngine=ctx.tokens.mount(root,{definitions:splendorTokenDefinitions(own),resolveAnchor:l=>tokenAnchors.get(l.zoneId),adapters:{fx:sdkFx}});
+      tokenEngine=ctx.tokens.mount(root,{definitions:splendorTokenDefinitions(own),resolveArt:id=>newTokenUrls[tokenColors.indexOf(id.slice(6))]||null,resolveAnchor:l=>tokenAnchors.get(l.zoneId),adapters:{fx:sdkFx}});
     }catch{disableTokens();}
   }
   function syncTokens(animate=false){
@@ -521,7 +527,7 @@ function mountSplendor(self, container, ctx) {
     }catch{disableTokens();return false;}
   }
   // ----- 그림 조각 -----
-  const gem = (c, cls = '') => `<svg class="sp-gem ${cls}" viewBox="0 0 40 40"><use href="#sp-g${c}"/></svg>`;
+  const gem = (c, cls = '') => newGem(c)?`<span class="sp-gem sp-new-gem ${cls} ${newGem(c)}" aria-hidden="true"></span>`:`<svg class="sp-gem ${cls}" viewBox="0 0 40 40"><use href="#sp-g${c}"/></svg>`;
   function cardHTML(id, o = {}) {
     const c = CARDS[id], b = o.bonus;
     const complete = completeCardHTML(c, o, completeArt, gem);
@@ -546,8 +552,8 @@ function mountSplendor(self, container, ctx) {
     return [0, 1, 2, 3, 4, 5].map(c => {
       const t = p.tok[c], bn = c < 5 ? b[c] : null;
       const tag = disc && t > 0 ? 'button' : 'span';
-      const tc = artCls('token-' + (c < 5 ? ART_COL[c] : 'y'), 0);   // 스킨의 6각 토큰 그림이 있으면 숫자 칸·보석 아이콘을 그걸로
-      const cb = tc ? `<b class="sp-cb hx ${tc}">${c < 5 ? bn : '★'}</b>` : c < 5 ? `<b class="sp-cb">${bn}</b>` : `<b class="sp-cb sp-gold">★</b>`;
+      const tc = tokenClass(c), gc=newGem(c);
+      const cb = gc ? `<b class="sp-cb sp-new-bonus">${gem(c)}<span>${bn}</span></b>` : tc ? `<b class="sp-cb hx ${tc}">${c < 5 ? bn : '★'}</b>` : c < 5 ? `<b class="sp-cb">${bn}</b>` : `<b class="sp-cb sp-gold">★</b>`;
       return `<${tag} class="sp-cc sp-k${c}${disc && t > 0 ? ' sp-dc' : ''}${!t && !bn ? ' zero' : ''}"${disc && t > 0 ? ` data-dc="${c}" aria-label="${GNAME[c]} ${t}개 반납"` : ''}>${cb}<span class="sp-ct">${live && tokenEngine ? `<span class="sp-token-slot" data-sp-token-slot="seat-${seat}-${c}"></span>` : ''}<span class="sp-legacy-icon${live && tokenEngine ? ' sp-replace-icon' : ''}">${tc ? `<i class="sp-hxm ${tc}"></i>` : gem(c)}</span>${t}</span></${tag}>`;
     }).join('');
   }
@@ -591,8 +597,8 @@ function mountSplendor(self, container, ctx) {
     const can = myTurn() && s.phase === 'act';
     bank.innerHTML = [0, 1, 2, 3, 4, 5].map(c => {
       const k = selGemCount(c);
-      const tc = artCls('token-' + (c < 5 ? ART_COL[c] : 'y'), 0);
-      return `<button class="sp-tok sp-k${c}${tc ? ' has-art ' + tc + (BAKED ? ' baked' : '') : ''}${k ? ' on' : ''}${s.supply[c] ? '' : ' none'}" data-g="${c}" aria-label="${GNAME[c]} ${s.supply[c]-k}개${k ? `, 선택 ${k}개` : ''}"${can ? '' : ' tabindex="-1"'}>${tokenEngine ? `<span class="sp-token-slot" data-sp-token-slot="bank-${c}"></span>` : ''}${tc ? '' : gem(c)}<b>${s.supply[c] - k}</b>${k ? `<i class="sp-plus">+${k}</i>` : ''}</button>`;
+      const tc = tokenClass(c);
+      return `<button class="sp-tok sp-k${c}${tc ? ' has-art ' + tc + (newChip(c) || BAKED ? ' baked' : '') : ''}${k ? ' on' : ''}${s.supply[c] ? '' : ' none'}" data-g="${c}" aria-label="${GNAME[c]} ${s.supply[c]-k}개${k ? `, 선택 ${k}개` : ''}"${can ? '' : ' tabindex="-1"'}>${tokenEngine ? `<span class="sp-token-slot" data-sp-token-slot="bank-${c}"></span>` : ''}${tc ? '' : gem(c)}<b>${s.supply[c] - k}</b>${k ? `<i class="sp-plus">+${k}</i>` : ''}</button>`;
     }).join('');
     bank.classList.toggle('live', can);attachTokenSlots(bank);
   }
@@ -1278,6 +1284,13 @@ ${PC_CSS}
 `;
 
 // Mobile UI Reset stage 3: native portrait layout only.
+const COMPLETE_TOKEN_CSS=`
+.g-splendor .sp-new-gem{display:inline-block;background-size:contain;background-position:center;background-repeat:no-repeat;flex:none}
+.g-splendor .sp-new-bonus{display:flex;align-items:center;justify-content:center;gap:2px;background:#171413a0!important;border:1px solid #c7a86b75}
+.g-splendor .sp-new-bonus .sp-gem{width:45%;height:80%;filter:none}
+.g-splendor .sp-hxm[class*="sp-complete-"]{background-size:contain;background-position:center;background-repeat:no-repeat}
+.g-splendor.sp-token-live .sp-tok.has-art{background-image:none!important}
+`;
 const MOBILE_SPLENDOR_CSS = `
 @media(max-width:700px) and (orientation:portrait){
 .g-splendor.g-splendor{--cw:min(calc(25cqw - 5px),max(48px,calc((100dvh - 440px)/4.8)),112px)!important;display:flex;flex-direction:column;gap:3px;padding:4px;min-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:visible}
