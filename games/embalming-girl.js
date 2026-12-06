@@ -770,8 +770,8 @@ function mount(container,ctx){
   if(dead||finished||!engine(s).result||revealStage>=2)return;
   revealStage++;s.revealStage=revealStage;if(revealStage===2){clearTimeout(replyTimer);finalTalk();}
   draw();save();
-  if(revealStage===1)fx?.play('reveal',{els:[...root.querySelectorAll('.eg-seat')],text:'감금 판정'});
-  else{fx?.play('reveal',{els:[...root.querySelectorAll('.eg-result-role')],text:'최종 정체 공개'});const won=engine(s).result.winners.includes(human);fx?.play(won?'win':'lose',{el:root.querySelector('.eg-handpanel'),text:won?'승리':'패배'});}
+  if(revealStage===1){const rows=[...root.querySelectorAll('.eg-reveal-role')];fx?.play('reveal',{els:rows,power:1});}
+  else{const won=engine(s).result.winners.includes(human);Promise.resolve(fx?.play('reveal',{els:[...root.querySelectorAll('.eg-result-role')],power:1})).then(()=>{if(!dead&&!finished&&revealStage===2)fx?.play(won?'win':'lose',{el:root.querySelector('.eg-handpanel'),text:won?'승리':'패배'});});}
  }
  function backs(n,mode=''){let e=el('div','eg-stack');for(let i=0;i<n;i++){let b=el('span','eg-back '+mode,String(i+1));art(b,slot('back'));e.append(b);}return e;}
  function card(c,fn){
@@ -817,10 +817,19 @@ function mount(container,ctx){
  function finish(){if(dead||finished)return;finished=true;ctx.clearAutosave?.();ctx.finish(result(s));}
  function act(m){
  if(dead||isOver(s))return;let g=engine(s),q=g.prompt,o=q.options.find(x=>x.id===m.id);if(!o)return;selected=null;const from=g.public.length;
+ const actor=root.querySelector(`.eg-seat[data-seat="${q.player}"]`),origin=q.kind==='action'?fx?.rect?.(actor?.querySelector('.eg-back')||actor):null;
+ // All submitted suspicion/combination cards stay face down, including AI actions.
+ const ghost=q.kind==='action'&&o.mode!=='skill'?backs(1,o.mode==='sus'?'eg-sus':'eg-emb').firstElementChild:null;
+ if(ghost){ghost.textContent='';Object.assign(ghost.style,{width:'48px',height:'67px',boxSizing:'border-box'});}
  applyMove(s,m,ctx.rng);drainPrivateSignals(s,ctx.players,human);
  if(g.public.length>from)publicTalk(from);
  draw();save();
- if(q.kind==='action'){const to=o.mode==='sus'?root.querySelector(`[data-seat="${o.target}"]`):root.querySelector('.eg-center');fx?.play(o.mode==='sus'?'hit':o.mode==='skill'?'powerUp':'play',{to,el:to,power:1,mine:q.player===human});}
+ if(q.kind==='action'){
+  if(o.mode==='skill'){const dst=root.querySelector(`.eg-seat[data-seat="${q.player}"]`);fx?.play('powerUp',{el:dst,text:EG.DATA[o.type][0]+' 특기',color:'#a6c6b7',power:1});}
+  else{const dst=o.mode==='sus'?root.querySelector(`.eg-seat[data-seat="${o.target}"] .eg-sus:last-child`):root.querySelector('.eg-center .eg-emb:last-child');
+   if(dst&&origin&&ghost)fx?.play('move',{from:origin,to:dst,node:ghost,power:1});else if(dst)fx?.play('place',{to:dst,power:1});
+  }
+ }
  if(isOver(s)){fx?.play('roundEnd',{text:'모든 정체 확정',sub:'최종 공개를 시작합니다.'});return;}pump();
  }
  function pump(){clearTimeout(timer);if(dead||paused||isOver(s)||currentSeat(s)===human)return;timer=setTimeout(()=>{if(dead||paused||isOver(s))return;const i=currentSeat(s),p=ctx.players[i];try{act(seededPolicy(s,p,i));}catch(e){paused=true;draw();content.append(el('p','',`AI 중단: ${e.message}`));}},ctx.delay?.(fastSpeech?180:1050)??(fastSpeech?180:1050));}

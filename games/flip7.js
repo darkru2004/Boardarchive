@@ -217,17 +217,26 @@ function mount(container,ctx){
   else if(e.type==="draw"&&s.players[i]?.status!=="bust"&&["zero","lucky"].includes(e.card?.t))voiced=say(i,e.card.t,null,false,eventId);
   if(!voiced&&!speech[i]){speaker=i>=0?name(i):"딜러";line=e.msg}render();
   const seat=el('[data-seat="'+i+'"]')||root,to=el('[data-seat="'+e.target+'"]')||seat;
-  if(e.type==="draw")await scene("draw",{from:el(".f7-pile"),to:seat.querySelector('[data-id="'+e.card.id+'"]')||el(".f7-last"),power:1});
-  else if(e.type==="bust")await scene("eliminate",{el:seat,power:2});
+  if(e.type==="draw"&&e.card){const dst=seat.querySelector('[data-id="'+e.card.id+'"]')||el('.f7-last [data-id="'+e.card.id+'"]');await scene("draw",{from:el(".f7-pile"),to:dst||seat,flip:!!dst,power:1});}
+  else if(e.type==="bust")await scene("eliminate",{el:seat,text:"BUST!",power:3});
   else if(e.type==="flip")await scene("combo",{el:seat,count:7,text:"FLIP 7!",power:3});
-  else if(e.type==="block")await scene("block",{to:seat});
-  else if(e.type==="action")await scene("play",{from:el(".f7-last"),to,power:1});
+  else if(e.type==="block")await scene("block",{to:seat,text:"두 번째 기회!",color:"#8fd6ff"});
+  else if(e.type==="action"){
+   // The event card is public. Never use a later event's face as the flying card.
+   if(Number.isInteger(e.target)&&e.card){const type=e.card.t,src=el(".f7-last .f7-card")||el(".f7-last");const ghost=card(e.card,true);
+    if(type==="chance")await scene("heal",{el:to,power:2});
+    else if(type==="freeze")await scene("block",{to,text:"동결",color:"#8fd6ff"});
+    else if(["one","three","four"].includes(type))await scene("hit",{to,from:src,node:ghost,power:1});
+    else if(e.card.k==="m")await scene(e.card.v<0||type==="div"?"loss":"powerUp",{el:to,power:1});
+    else await scene("play",{from:src,to,node:ghost,power:1});
+   }else await scene("reveal",{els:[seat.querySelector(".f7-cards .f7-card:last-child")||seat.querySelector(".f7-head")].filter(Boolean),power:1});
+  }
   else if(e.type==="loss")await scene("loss",{el:seat});
   else if(e.type==="discard")await scene("discard",{from:seat,to:el(".f7-last")});
   else if(e.type==="stay")await scene("score",{el:seat.querySelector(".f7-stat")||seat,amount:0,value:(ctx.numberMotion||v3)?undefined:F7.score(s.players[i],s.mode),power:1});
   else if(e.type==="shuffle")await scene("shuffle",{el:el(".f7-pile")});
   else if(e.type==="round")await scene("roundEnd",{text:e.msg});
-  else if(e.type==="score")await scene("roundEnd",{text:"라운드 정산"});
+  else if(e.type==="score"){for(const p of s.players.map((p,i)=>({p,i})).filter(x=>x.p.last!==0)){const anchor=el('[data-seat="'+p.i+'"] .f7-stat');ctx.numberMotion?.popup?.(anchor,p.p.last,{art:true,size:p.i===human?38:26});}await scene("roundEnd",{text:"라운드 정산"});}
  }
  async function complete(){if(done||dead||!s||guest&&(!guestEnd||guestPlaying))return;done=true;const res=guest?guestEnd:result(s),win=res.ranking.find(p=>p.rank===1)?.seat;if(!guest){for(const p of players)if(!person(p.seat)&&!p.remote)say(p.seat,p.seat===win?"win":"lose",null,true);if(host)net.end(res)}render();await scene(win===human?"win":"lose",{el:root,text:name(win)+" 승리"});if(!dead)ctx.finish(res)}
  async function perform(m){

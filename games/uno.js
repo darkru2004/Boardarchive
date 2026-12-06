@@ -453,17 +453,17 @@ function mountUno(self, container, ctx) {
           if(mine){const els=e.ids.map(handCard).filter(Boolean);await Promise.all(els.slice(0,8).map(async(el,i)=>{if(i)await wait(i*90);if(!dead)await flyCard(deckCard(),el,null,{draw:true,flip:true,dur:470});}));}
           else {await Promise.all(e.ids.slice(0,8).map(async(_,i)=>{if(i)await wait(i*85);if(!dead)await flyCard(deckCard(),seatEl(e.seat),null,{draw:true,hide:false,dur:420});}));}
           if(dead)return;
-          if (e.ids.length > 1) { fx.play('loss', { el: seatEl(e.seat), amount: e.ids.length }); if (!mine) say(e.seat, 'bad'); }
+          if (e.ids.length > 1) { const el=seatEl(e.seat),popup=ctx.numberMotion?.popup?.(el,e.ids.length,{art:true,suffix:'장',size:36}); fx.play('loss', { el, amount:popup?undefined:e.ids.length,power:1 }); if (!mine) say(e.seat, 'bad'); }
           await wait(fx.on?120:(e.ids.length > 1 ? 650 : 300)); break;
         }
         case 'skip': log(`${who} · ${e.plus ? '+2 · ' : ''}턴 건너뛰기`, 'ev'); fx.play('block', { to: seatEl(e.seat), text: 'SKIP' }); await wait(450); break;
-        case 'reverse': log('방향 전환', 'ev'); fx.play('alert', { el: table.querySelector('.un-dir'), text: 'REVERSE' }); await wait(500); break;
-        case 'uno': log(`${who} · UNO!`, 'good'); fx.play('alert', { el: seatEl(e.seat), text: 'UNO!' }); if (!mine) say(e.seat, 'good'); await wait(650); break;
-        case 'catch': log(`${nameOf(e.target)} · UNO 미선언 적발! 2장 벌칙`, 'bad'); fx.play('hit', { to: seatEl(e.target), from: seatEl(e.seat), amount: 2, text: '적발!' }); if (e.target !== hs) say(e.target, 'bad'); else if (e.seat !== hs) say(e.seat, 'block'); await wait(650); break;
+        case 'reverse': log('방향 전환', 'ev'); fx.play('powerUp', { el: table.querySelector('.un-dir'), text: '방향 전환', color:'#9bdcff',power:1 }); await wait(500); break;
+        case 'uno': log(`${who} · UNO!`, 'good'); fx.play('powerUp', { el: seatEl(e.seat), text: 'UNO!', color:'#ffd76a',power:2 }); if (!mine) say(e.seat, 'good'); await wait(650); break;
+        case 'catch': log(`${nameOf(e.target)} · UNO 미선언 적발! 2장 벌칙`, 'bad'); fx.play('alert', { el: seatEl(e.target), text: 'UNO 미선언 적발!' }); if (e.target !== hs) say(e.target, 'bad'); else if (e.seat !== hs) say(e.seat, 'block'); await wait(650); break;
         case 'challenge': {
           const txt = !e.yes ? '+4 수락' : e.guilty ? '이의 제기 성공 · 상대 +4' : '이의 제기 실패 · +6';
           log(`${who} · ${txt}`, 'ev');
-          fx.play(e.yes && e.guilty ? 'block' : 'crit', { to: seatEl(e.yes && e.guilty ? e.target : e.seat), amount: !e.yes ? 4 : e.guilty ? 4 : 6 });
+          if(e.yes&&e.guilty)fx.play('block',{to:seatEl(e.seat),text:'이의 제기 성공!'});else if(e.yes)fx.play('alert',{el:seatEl(e.seat),text:'이의 제기 실패'});
           if (e.yes && e.seat === hs) { await new Promise(res => { openOv(`<h3>${e.guilty ? '이의 제기 성공!' : '이의 제기 실패'}</h3><p>${esc(josa(nameOf(e.target), '이', '가'))} +4를 낸 직후의 손패</p><div class="un-reveal">${e.hand.map(id => renderCard(id)).join('') || '남은 카드 없음'}</div><button data-ui-role="button-primary" data-skin="button" class="un-btn go wide" data-a="close">계속</button>`, 'r'); ov._done = res; }); }
           else await wait(700);
           break;
@@ -609,7 +609,7 @@ function mountUno(self, container, ctx) {
       if (k === 'finish') { a.disabled = true; closeOv(); ctx.finish(ov._res || self.result(s)); return; }
       if (k === 'draw') { if (myTurn() && s.phase === 'play') { armed = false; step({ t: 'draw' }); } return; }
       if (k === 'pass') { if (myTurn() && s.phase === 'drawn') { armed = false; step({ t: 'pass' }); } return; }
-      if (k === 'uno') { armed = !armed; drawHand(); if (armed) fx.play('alert', { el: a, text: 'UNO!' }); return; }
+      if (k === 'uno') { armed = !armed; drawHand(); if (armed) fx.sfx('ui.confirm'); return; }
       if (k === 'sort') { sorted = !sorted; drawHand(); return; }
       if(k==='inspect-mode'){inspectMode=!inspectMode;root.classList.toggle('uno-inspect-mode',inspectMode);drawHand();return;}
       if (k === 'catch') { if (!busy && canCatch(s, hs)) step({ t: 'catch', by: hs }); return; }
