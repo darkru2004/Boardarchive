@@ -69,7 +69,7 @@ function visualClone(node){
  const props=['display','position','inset','top','right','bottom','left','width','height','min-width','min-height','max-width','max-height','aspect-ratio','box-sizing','padding','margin','border','border-radius','box-shadow','background','background-image','background-size','background-position','background-repeat','color','font','font-family','font-size','font-weight','line-height','text-align','white-space','text-shadow','letter-spacing','opacity','visibility','overflow','object-fit','object-position','transform','transform-origin','filter','z-index','align-items','justify-content','place-items','place-content','flex-direction','flex-wrap','gap','grid-template-columns','grid-template-rows','pointer-events'];
  const from=[node,...node.querySelectorAll('*')],to=[copy,...copy.querySelectorAll('*')];
  for(let i=0;i<from.length;i++){const target=to[i],cs=win.getComputedStyle(from[i]);for(const key of props){const v=cs.getPropertyValue(key);if(v)target.style.setProperty(key,v)}for(const key of ['id','name','tabindex','aria-grabbed'])target.removeAttribute(key);}
- Object.assign(copy.style,{position:'relative',inset:'auto',width:'100%',height:'100%',minWidth:'0',minHeight:'0',maxWidth:'none',maxHeight:'none',margin:'0',transform:'none',pointerEvents:'none'});
+ Object.assign(copy.style,{position:'relative',inset:'auto',width:'100%',height:'100%',minWidth:'0',minHeight:'0',maxWidth:'none',maxHeight:'none',margin:'0',transform:'none',opacity:'1',pointerEvents:'none'});
  return copy;
 }
 function hitDOM(root,p,selector='[data-drop]'){const el=root.ownerDocument.elementFromPoint(p.x,p.y)?.closest(selector);return el&&root.contains(el)?el:null;}
