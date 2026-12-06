@@ -19,6 +19,7 @@ try:
   assert total>=34,total
   page.locator('#archiveSearch').fill('플립7')
   assert page.locator('#allGrid [data-id="flip7"]').count()==1
+  page.locator('#archiveFilterToggle').click()
   page.locator('#archivePlayers').select_option('1')
   assert page.locator('#allGrid [data-id]').count()==0
   page.locator('#archiveReset').click()
@@ -31,6 +32,23 @@ try:
   page.locator('[data-hf="favorite"]').click()
   assert page.locator('#allGrid [data-id="uno"]').count()==1
   page.locator('#archiveReset').click()
+  assert page.locator('#archiveFilterStatus').inner_text().startswith(str(total)+' / ')
+  assert page.locator('#homeFilter [data-hf]').count()==12
+  assert page.locator('#archiveFilterToggle').get_attribute('aria-expanded')=='true'
+  page.locator('#archiveFilterToggle').click()
+  assert not page.locator('#archivePlayers').is_visible()
+  # All private art is simulated; no real user's images are overwritten.
+  page.evaluate("""()=>{const r=document.documentElement;const u='url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 120 80%27%3E%3Crect width=%27120%27 height=%2780%27 fill=%27%23bb8833%27/%3E%3C/svg%3E")';for(const id of ['banner-pc','bg-main','texture-panel','logo-wide','logo-emblem','icon-play','icon-album','icon-record','icon-settings']){r.classList.add('aa-'+id);r.style.setProperty('--aa-'+id,u)}}""")
+  assert page.evaluate("""()=>getComputedStyle(document.querySelector('.archive-hero')).backgroundImage.includes('data:image')""")
+  assert page.evaluate("""()=>getComputedStyle(document.querySelector('.archive-hero h1')).backgroundImage.includes('data:image')""")
+  for width,height in [(360,740),(390,844),(412,915),(768,1024),(1280,800),(1920,1080)]:
+   page.set_viewport_size({'width':width,'height':height})
+   assert page.evaluate("""()=>{const hero=document.querySelector('.archive-hero').getBoundingClientRect(),a=document.querySelector('#familyProfileButton').getBoundingClientRect(),b=document.querySelector('#btnJoin').getBoundingClientRect();return [a,b].every(x=>x.width>0&&x.height>=44&&x.left>=hero.left&&x.right<=hero.right+1&&x.bottom<=hero.bottom+1)&&!(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)}"""),(width,height,'hero actions')
+   assert page.evaluate("""()=>[...document.querySelectorAll('#nav .nav-symbol')].every(e=>{const b=e.getBoundingClientRect();return Math.abs(b.width-29)<1&&Math.abs(b.height-29)<1&&getComputedStyle(e).backgroundImage.includes('data:image')})"""),(width,height,'nav art')
+   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(width,height,'archive art overflow')
+  page.set_viewport_size({'width':390,'height':844})
+  page.evaluate("""()=>{const r=document.documentElement;r.classList.add('aa-banner-mobile');r.style.setProperty('--aa-banner-mobile',r.style.getPropertyValue('--aa-banner-pc'));}""")
+  assert page.evaluate("""()=>getComputedStyle(document.querySelector('.archive-hero')).backgroundImage.includes('data:image')""")
   # Synthetic transparent 5:4 frames exercise the private imported asset CSS path.
   page.evaluate("""() => {
     const root=document.documentElement;
@@ -40,6 +58,12 @@ try:
   for width,height in [(360,740),(390,844),(412,915),(768,1024),(1280,800),(1920,1080)]:
    page.set_viewport_size({'width':width,'height':height})
    page.locator('[data-layout="gallery"]').click()
+   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(width,height,'home overflow')
+   assert page.locator('#homeFilter [data-hf]:visible').count()==6
+   page.locator('#archiveFilterToggle').click()
+   assert page.locator('#homeFilter [data-hf]:visible').count()==12
+   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(width,height,'filter overflow')
+   page.locator('#archiveFilterToggle').click()
    assert page.evaluate("""() => {
      const pics=[...document.querySelectorAll('#allGrid .gcard .pic,#favGrid .gcard .pic')];
      return pics.length>0 && !!document.querySelector('#favGrid .pic') && pics.every(pic=>{
@@ -50,9 +74,16 @@ try:
    }"""),(width,height,'gallery frame')
    page.locator('[data-layout="list"]').click()
    assert page.evaluate("""() => [...document.querySelectorAll('#allGrid .pic,#favGrid .pic')].every(p=>getComputedStyle(p,'::after').content==='none')"""),(width,height,'list frame')
+   assert page.evaluate("""()=>[...document.querySelectorAll('#allGrid .archive-game-slot')].every(s=>{const pin=s.querySelector('.archive-pin').getBoundingClientRect(),title=s.querySelector('.ttl');return pin.right<=s.getBoundingClientRect().right&&parseFloat(getComputedStyle(title).paddingRight)>=44})"""),(width,height,'list pin clearance')
   page.set_viewport_size({'width':390,'height':844})
   page.locator('[data-layout="gallery"]').click()
+  page.locator('#archiveFilterToggle').click()
   page.locator('#archiveSort').select_option('name')
+  page.locator('#archiveFilterToggle').click()
+  assert '이름순' in page.locator('#archiveFilterStatus').inner_text()
+  page.reload();page.wait_for_selector('#allGrid')
+  assert page.locator('#archiveSort').input_value()=='name'
+  assert page.locator('#archiveFilterToggle').get_attribute('aria-expanded')=='true'
   assert page.locator('#allGrid [data-id]').count()==total
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   page.evaluate("location.hash='#/records'")
