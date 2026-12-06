@@ -24,7 +24,7 @@ export function draftBotChoose(s,traits={},rng=Math.random){
  memo.set(key,score);return score;}
  const place=(resource,index)=>{const n=b.slice();n[index]=resource;return value(n);};
  function bestResource(resource){let best=-1000;for(let i=0;i<16;i++)if(b[i]===null)best=Math.max(best,place(resource,i));return best;}
- const rated=moves.map(move=>{let v=0;
+ const rated=moves.map(move=>{let v=0;if(move.tiny)return {move,v:value(b)+(move.kind==="build"?2:.1)+(rng()-.5)*(1-skill)};
  switch(move.kind){
  case "name":v=bestResource(move.resource??s.deck.face[move.slot]);break;
  case "place":v=place(move.resource,move.index);break;
@@ -33,6 +33,9 @@ export function draftBotChoose(s,traits={},rng=Math.random){
  case "choose-monument":v=-byId.get(move.cardId).pattern.replace(/[./]/g,"").length*.4+bold*.3;break;
  case "event-place":v=place(move.resource,move.index);break;
  case "event-build":case "event-replace":{const n=b.slice();n[move.index]={buildingId:move.cardId};v=value(n)+.6;break;}
+ case "watch-build":v=value(b)+2;break;
+ case "watch-decline":v=value(b)-2;break;
+ case "watch-end":v=value(b)-.35;break;
  case "event-remove":{const n=b.slice();n[move.index]=null;v=value(n)+.5;break;}
  case "cavern":case "skip-resource":case "event-done":v=value(b)-(move.kind==="cavern"?1.5:.6);break;
  case "warehouse-swap":case "warehouse-store":case "depot-use":v=value(applyIncoming(b,s.named,move));break;

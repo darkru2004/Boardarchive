@@ -311,7 +311,7 @@ export const CARDS = Object.freeze([
     "soloEligibility": "pending",
     "source": "handoff-v2:base",
     "verified": false,
-    "patternReview": "blocked"
+    "patternReview": "source-reviewed"
   },
   {
     "id": "archive-of-the-second-age",

@@ -4,11 +4,12 @@ export const RESOURCES = Object.freeze([... "WYRGS"]);
 export const emptyCells = b => b.flatMap((c,i)=>c===null?[i]:[]);
 export const isBuilding = c => !!c?.buildingId;
 export function constructionChoices(board,card,freeTarget=false){
+ const size=Math.sqrt(board.length);if(![2,4].includes(size))throw Error("Invalid board size");
  const out=new Map();
  for(const shape of orientations(card.pattern)){
   const w=1+Math.max(...shape.map(p=>p.x)),h=1+Math.max(...shape.map(p=>p.y));
-  for(let y=0;y<=4-h;y++)for(let x=0;x<=4-w;x++){
-   const cells=shape.map(p=>({index:(y+p.y)*4+x+p.x,expected:p.r}));
+  for(let y=0;y<=size-h;y++)for(let x=0;x<=size-w;x++){
+   const cells=shape.map(p=>({index:(y+p.y)*size+x+p.x,expected:p.r}));
    const consumed=[],posts=[];
    if(!cells.every(({index,expected})=>{
     if(matchesResource(board[index],expected)){consumed.push(index);return true;}
@@ -38,7 +39,7 @@ export function incomingChoices(board,named,{external=false,cavernLeft=0}={}){
  for(const index of empty)out.push({kind:"place",index,resource:named});
  if(!external)return out;
  if(cavernLeft>0)out.push({kind:"cavern"});
- if(board.some(c=>c?.buildingId==="statue-of-the-bondmaker"))board.forEach((c,at)=>{if(c?.buildingId==="cottage"&&!c.storedResource)out.push({kind:"bond-store",at});});
+ if(board.some(c=>c?.buildingId==="statue-of-the-bondmaker"))board.forEach((c,at)=>{if(["cottage","cabin"].includes(c?.buildingId)&&!c.storedResource)out.push({kind:"bond-store",at});});
  if(board.some(c=>c?.buildingId==="factory"&&c.resource===named)){
   for(const resource of RESOURCES.filter(r=>r!==named))for(const index of empty)out.push({kind:"place",index,resource});
  }
@@ -72,7 +73,8 @@ export function applyIncoming(board,named,move){
 export function constructionEvent(board,cardId,index){
  const c=board[index];if(c?.buildingId!==cardId)throw Error("Missing built card");
  switch(cardId){
- case "guildhall":return c.resource?null:{kind:"guildhall-unresolved",index};
+ case "guildhall":return c.resource?null:{kind:"guildhall-mark",index};
+ case "opaleyes-watch":return {kind:"watch-reserve",index,remaining:3};
  case "bivouac-bazaar":return {kind:"bazaar-init",index};
  case "shrine-of-the-elder-tree":return {kind:"record-count",index};
  case "factory":case "bank":return {kind:"mark-resource",index,cardId};
@@ -90,7 +92,8 @@ export function constructionEvent(board,cardId,index){
 export function eventChoices(board,event,publicCards){
  const empty=emptyCells(board),out=[];
  switch(event.kind){
- case "guildhall-unresolved":throw Error("Guildhall free placement rule is not verified");
+ case "guildhall-mark":return RESOURCES.map(resource=>({kind:"event-mark",resource}));
+ case "watch-reserve":return publicCards.filter(c=>c.type!=="monument"&&!(board[event.index].reserved??[]).includes(c.id)).map(c=>({kind:"event-reserve",cardId:c.id}));
  case "bazaar-init":return [{kind:"event-bazaar-init"}];
  case "bazaar-move":
   if(board[event.at]?.buildingId==="bivouac-bazaar")for(const index of empty.filter(i=>i%4===event.at%4||(i>>2)===(event.at>>2)))for(const resource of RESOURCES)out.push({kind:"event-bazaar",index,resource});break;
@@ -103,11 +106,11 @@ export function eventChoices(board,event,publicCards){
  case "extra-resource":
   for(const resource of RESOURCES)for(const index of empty)out.push({kind:"event-place",index,resource});break;
  case "free-housing":case "free-building":
-  for(const card of publicCards.filter(c=>c.type!=="monument"&&(event.kind!=="free-housing"||c.type==="housing")))for(const index of empty)out.push({kind:"event-build",index,cardId:card.id});break;
+  for(const card of publicCards.filter(c=>c.type!=="monument"&&(event.kind!=="free-housing"||c.type==="housing")&&(c.id!=="bank"||board.filter(b=>b?.buildingId==="bank").length<5)))for(const index of empty)out.push({kind:"event-build",index,cardId:card.id});break;
  case "replace-building":
-  for(const card of publicCards.filter(c=>c.type!=="monument"))board.forEach((b,index)=>{if(isBuilding(b)&&publicCards.some(c=>c.id===b.buildingId)&&b.buildingId!==card.id&&!event.used.includes(index))out.push({kind:"event-replace",index,cardId:card.id});});break;
+  for(const card of publicCards.filter(c=>c.type!=="monument"&&(c.id!=="bank"||board.filter(b=>b?.buildingId==="bank").length<5)))board.forEach((b,index)=>{if(isBuilding(b)&&publicCards.some(c=>c.id===b.buildingId)&&b.buildingId!==card.id&&!event.used.includes(index))out.push({kind:"event-replace",index,cardId:card.id});});break;
  case "duplicate-building":
-  for(const card of publicCards.filter(c=>c.type!=="monument"&&board.some(b=>b?.buildingId===c.id)))for(const index of empty)out.push({kind:"event-build",index,cardId:card.id});break;
+  for(const card of publicCards.filter(c=>c.type!=="monument"&&board.some(b=>b?.buildingId===c.id)&&(c.id!=="bank"||board.filter(b=>b?.buildingId==="bank").length<5)))for(const index of empty)out.push({kind:"event-build",index,cardId:card.id});break;
  case "remove-resource":
   board.forEach((c,index)=>{if(RESOURCES.includes(c))out.push({kind:"event-remove",index});});break;
  default:throw Error("Unknown event");
@@ -121,6 +124,7 @@ export function applyEvent(board,event,move){
  if(move.kind==="event-bazaar-init")b[event.index]={...b[event.index],stored:[]};
  if(move.kind==="event-bazaar"){const c=b[event.at];b[event.at]=null;b[move.index]={...c,stored:[...(c.stored??[]),move.resource]};}
  if(move.kind==="event-count")b[event.index]={...b[event.index],builtCount:b.filter(isBuilding).length};
+ if(move.kind==="event-reserve")b[event.index]={...b[event.index],reserved:[...(b[event.index].reserved??[]),move.cardId]};
  if(move.kind==="event-mark")b[event.index]={...b[event.index],resource:move.resource};
  if(move.kind==="event-stock")b[event.index]={...b[event.index],stored:[...(b[event.index].stored??[]),move.resource]};
  if(move.kind==="event-place")b[move.index]=move.resource;
@@ -147,7 +151,7 @@ export function alchemistChoices(board,card,freeTarget=false){
      if(v?.buildingId==="trading-post"&&!(card.id==="guildhall"&&p.r==="*")){posts.push(i);return true;}return false;
     })||!consumed.length)continue;
     // Guildhall with waived wildcard remains locked pending a ruling.
-    if(card.id==="guildhall"&&!wildResource)continue;
+    // A waived wildcard carries no actual resource; resolve the designation as an explicit event.
     const miss=shape[omitted],mx=x+miss.x,my=y+miss.y,missing=mx<0||mx>3||my<0||my>3?null:my*4+mx;
     consumed.sort((a,b)=>a-b);posts.sort((a,b)=>a-b);
     const targets=(freeTarget?[...emptyCells(board),...consumed]:consumed).filter(i=>i!==missing);

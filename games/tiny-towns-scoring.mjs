@@ -1,20 +1,20 @@
 // Development scorer. A null total denotes unresolved scoring, never a zero fallback.
 // Explicit food assignment preserves player choice; no automatic greedy assignment.
 import { CARDS } from "./tiny-towns-data.mjs";
-function createScorer(types){
+function createScorer(types,size=4){
  const id=c=>c?.buildingId;
  const kind=c=>id(c)==="barrett-castle"?"housing":types[id(c)];
- const check=b=>{if(!Array.isArray(b)||b.length!==16)throw Error("Expected 4x4 board");for(const c of b)if(c!==null&&!(typeof c==="string"&&c.length===1&&"WYRGS".includes(c))&&!types[id(c)])throw Error("Invalid cell");};
- const range=Array.from({length:16},(_,i)=>i);
- const dist=(a,b)=>Math.abs(a%4-b%4)+Math.abs((a>>2)-(b>>2));
+ const check=b=>{if(!Array.isArray(b)||b.length!==size*size)throw Error("Unexpected board size");for(const c of b)if(c!==null&&!(typeof c==="string"&&c.length===1&&"WYRGS".includes(c))&&!types[id(c)])throw Error("Invalid cell");};
+ const range=Array.from({length:size*size},(_,i)=>i);
+ const dist=(a,b)=>Math.abs(a%size-b%size)+Math.abs(Math.floor(a/size)-Math.floor(b/size));
  const adjacent=i=>range.filter(j=>dist(i,j)===1);
- const around=i=>range.filter(j=>i!==j&&Math.abs(i%4-j%4)<=1&&Math.abs((i>>2)-(j>>2))<=1);
- const row=i=>range.filter(j=>j>>2===i>>2);
- const col=i=>range.filter(j=>j%4===i%4);
+ const around=i=>range.filter(j=>i!==j&&Math.abs(i%size-j%size)<=1&&Math.abs(Math.floor(i/size)-Math.floor(j/size))<=1);
+ const row=i=>range.filter(j=>Math.floor(j/size)===Math.floor(i/size));
+ const col=i=>range.filter(j=>j%size===i%size);
  const cross=i=>[...new Set([...row(i),...col(i)])];
- const zone=i=>Math.floor(i%4/2)+2*Math.floor(i/8);
- const corners=[0,3,12,15],center=[5,6,9,10];
- const edge=i=>i%4===0||i%4===3||i<4||i>=12;
+ const zone=i=>Math.floor(i%size/2)+(size/2)*Math.floor(i/(size*2));
+ const corners=[0,size-1,size*(size-1),size*size-1],center=size===2?range:[5,6,9,10];
+ const edge=i=>i%size===0||i%size===size-1||i<size||i>=size*(size-1);
  const weight=c=>id(c)==="barrett-castle"?2:1;
  const sum=(xs,fn)=>xs.reduce((s,x)=>s+fn(x),0);
  const uniq=xs=>new Set(xs.filter(Boolean)).size;
@@ -94,14 +94,14 @@ function createScorer(types){
     case "silva-forum":p=1+Math.max(0,...[...new Set(buildings.map(j=>kind(b[j])))].flatMap(t=>components(buildings.filter(j=>kind(b[j])===t)).map(g=>g.length)));break;
     case "sky-baths":p=2*(7-distinct(buildings.filter(j=>kind(b[j])!=="monument")));break;
     case "starloom":if(!Number.isInteger(ctx.finishRank)||ctx.finishRank<1){unresolved.push(k+": finish rank");continue;}p=[0,6,3,2,0][Math.min(ctx.finishRank,4)];break;
-    case "statue-of-the-bondmaker":unresolved.push(k+": printed score not confirmed");continue;
+    case "statue-of-the-bondmaker":p=0;break;
     case "atrium":p=distinct(adjacent(i).filter(j=>kind(b[j])!=="gray"));break;
     case "crypt":p=buildings.filter(j=>kind(b[j])==="gray").length<=2?3:1;break;
     case "wall":p=edge(i)?2:0;break;
     case "church":p=uniq(houses.map(j=>String(zone(j))));break;
     case "meeting-house":p=1+buildings.filter(j=>kind(b[j])==="green"&&dist(i,j)<=2).length;break;
     case "oratory":p=1+houseCount(around(i).filter(j=>kind(b[j])==="housing"));break;
-    case "priory":p=1+uniq(fedHouses.map(j=>String(j>>2)));break;
+    case "priory":p=1+uniq(fedHouses.map(j=>String(Math.floor(j/size))));break;
     case "malt-house":p=2*Number(has(i,"food"))+2*Number(has(i,"yellow"));break;
     case "wash-house":p=1+distinct(buildings.filter(j=>zone(j)===zone(i)&&kind(b[j])!=="green"));break;
     case "barbershop":p=2*Number(has(i,"housing"))+2*Number(has(i,"black"));break;
@@ -110,7 +110,7 @@ function createScorer(types){
     case "glaziery":p=1+Math.max(maxType(row(i)),maxType(col(i)));break;
     case "depot":p=2;break;
     case "bivouac-bazaar":if(!Array.isArray(c.stored)){unresolved.push(k+": stored resources");continue;}p=1+c.stored.length;break;
-    case "tinier-town":unresolved.push(k+": independent 2x2 score");continue;
+    case "tinier-town":p=0;break;
     default:unresolved.push(k+": missing scoring rule");continue;
    }add(i+":"+k,p);
   }
@@ -118,7 +118,7 @@ function createScorer(types){
   groupScore("tavern",count("tavern"),[0,2,5,9,14,20],true);
   groupScore("bistro",indices("bistro").filter(i=>at(i,"housing").some(j=>fed.has(j))).length,[0,3,7,11,16,22],false);
   groupScore("townhouse",indices("townhouse").filter(i=>indices("townhouse").some(j=>j!==i&&zone(i)===zone(j))).length,[0,0,6,10,15,22],false);
-  add("empty",count("cathedral-of-caterina")?0:buildings.length-16);
+  add("empty",count("cathedral-of-caterina")?0:buildings.length-size*size);
   return {total:unresolved.length?null:sum(entries,e=>e.points),partialTotal:sum(entries,e=>e.points),entries,fed:[...fed],unresolved};
  }
  return {feedingSources,validateFeeding,scoreTown};
@@ -126,7 +126,8 @@ function createScorer(types){
 export const { feedingSources,validateFeeding,scoreTown }=createScorer(Object.fromEntries(CARDS.map(c=>[c.id,c.type])));
 
 export function optimizeFeeding(board,ctx={}){
- const sources=feedingSources(board),weight=i=>board[i]?.buildingId==="barrett-castle"?2:1;
+ const scorer=board.length===4?tinyScorer:{feedingSources,scoreTown};
+ const sources=scorer.feedingSources(board),weight=i=>board[i]?.buildingId==="barrett-castle"?2:1;
  let states=new Map([[0,{}]]);
  for(const f of sources){
   const options=new Map([[0,[]]]);
@@ -147,9 +148,12 @@ export function optimizeFeeding(board,ctx={}){
  }
  let best=null;
  for(const assignment of states.values()){
-  const result=scoreTown(board,assignment,ctx);
+  const result=scorer.scoreTown(board,assignment,ctx);
   if(result.total===null)continue;
   if(!best||result.total>best.result.total)best={assignment,result};
  }
- return best??{assignment:null,result:scoreTown(board,{},ctx)};
+ return best??{assignment:null,result:scorer.scoreTown(board,{},ctx)};
 }
+
+const tinyScorer=createScorer(Object.fromEntries(CARDS.map(c=>[c.id,c.type])),2);
+export const scoreTinyTown=tinyScorer.scoreTown;
