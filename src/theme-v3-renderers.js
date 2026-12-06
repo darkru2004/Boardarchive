@@ -105,7 +105,7 @@ export function createV3Session({context,app={},document:doc=globalThis.document
     const p=profile(context,id.startsWith('icon-')?'icon':id.startsWith('avatar-')?'avatar':id.startsWith('bubble-')?'bubble':'ui');
     j.attr('data-v3-role',id);j.attr('data-v3-owner','v3');j.attr('data-v3-theme',p.id);j.attr('data-v3-source',a.source);j.attr('data-v3-paint','procedural');
     palette(j,p);j.attr('data-v3-edge',p.finish.edge);j.css('--v3-texture',texture(p.finish.surface));j.css('--v3-radius',p.finish.radius+'px');
-    if(master){const f=masterFinish(p.id);if(f){j.attr('data-v3-master-finish','4');for(const k of ['panel','log','button','primary','danger','bubble','shadow'])j.css('--tm-'+k,f[k]);}}
+    if(master){const f=masterFinish(p.id);if(f){j.attr('data-v3-master-finish','4');for(const k of ['panel','log','button','primary','danger','bubble','shadow','scale','blend','lightBlend','dangerBlend'])j.css('--tm-'+k,f[k]);}}
     if(a.mode==='image'||a.mode==='builtin'){
      state.lease=pool.acquire(a.mode==='builtin'?assetUrl(a.record.url):a.record.dataUrl,{builtin:a.mode==='builtin'});
      state.lease.ready.then(ok=>{
@@ -156,7 +156,7 @@ export function createV3Session({context,app={},document:doc=globalThis.document
   if(![...scopes.keys()].some(root=>root===node||root.contains(node)))throw Error('media outside theme scope');
   if(domain==='background'&&doc.defaultView.getComputedStyle(node).backgroundImage!=='none')return ()=>{};
   const j=journal(node);j.attr('data-v3-media',domain);j.attr('data-v3-material',choice.material);
-  if(domain==='background'){const p=profile(context,'background'),f=master?commonBackground(p.id):null;j.css('background-color',p.palette.bg);j.css('background-image',f?.image||texture(choice.material));if(!f&&choice.material==='felt')j.css('background-size','5px 5px')}
+  if(domain==='background'){const p=profile(context,'background'),f=master?commonBackground(p.id):null;j.css('background-color',p.palette.bg);j.css('background-image',f?.image||texture(choice.material));if(f)j.css('background-blend-mode',f.blend);if(!f&&choice.material==='felt')j.css('background-size','5px 5px')}
   if(domain==='token')j.css('--v3-token-texture',texture(choice.material==='resin'?'crystal':choice.material));
   const close=()=>{j.restore();media.delete(node)};media.set(node,close);return close;
  }

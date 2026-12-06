@@ -169,3 +169,11 @@ test('new game role maps target controls, not card or board selectors',()=>{
  }
  assert.ok(!masterRoleMap('palm-island').selector.includes('.pi-list'));
 });
+
+test('P1.2 blends visible texture for every profile with role-specific contrast guards',()=>{
+ for(const id of THEME_IDS){
+  const p=masterFinish(id);assert.equal(p.blend,'normal,normal,'+(id==='nature'||id==='vintage'?'multiply':id==='casual'?'soft-light':'overlay')+',normal');assert.equal(p.lightBlend,'normal,normal,soft-light,normal');assert.equal(p.dangerBlend,'normal,normal,multiply,normal');
+  assert.ok(parseInt(p.scale)>=480,id);assert.ok(parseInt(p.guards.panel.alpha,16)<180,id+' panel tint');assert.ok(parseInt(p.guards.button.alpha,16)<180,id+' button tint');
+  for(const [role,g] of Object.entries(p.guards)){assert.ok(g.contrast>=4.5,id+' '+role+' '+g.contrast);assert.ok(p[role].includes(g.alpha),id+' '+role);}
+ }
+});

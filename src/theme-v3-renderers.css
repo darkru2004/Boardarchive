@@ -22,9 +22,11 @@
 [data-v3-media=token]{background-image:var(--v3-token-texture,none)}
 
 /* Flip7 uses the same V4 finish only in its explicitly V4-owned session. */
-[data-v3-master-finish="4"][data-v3-paint="procedural"]:is([data-v3-role^="panel-"],[data-v3-role^="button-"],[data-v3-role^="counter-"],[data-v3-role^="bubble-"]):not([data-v3-role="panel-screen"]){background-image:var(--tm-panel);background-size:auto,auto,360px auto,auto;background-position:center;box-shadow:var(--tm-shadow)}
+[data-v3-master-finish="4"][data-v3-paint="procedural"]:is([data-v3-role^="panel-"],[data-v3-role^="button-"],[data-v3-role^="counter-"],[data-v3-role^="bubble-"]):where(:not([data-v3-role="panel-screen"])){background-image:var(--tm-panel);background-size:auto,auto,var(--tm-scale,540px) auto,auto;background-position:center;background-blend-mode:var(--tm-blend,normal);box-shadow:var(--tm-shadow)}
 [data-v3-master-finish="4"][data-v3-paint="procedural"][data-v3-role="panel-log"]{background-image:var(--tm-log)}
 [data-v3-master-finish="4"][data-v3-paint="procedural"][data-v3-role^="button-"]{background-image:var(--tm-button)}
-[data-v3-master-finish="4"][data-v3-paint="procedural"][data-v3-role="button-primary"]{background-image:var(--tm-primary)}
-[data-v3-master-finish="4"][data-v3-paint="procedural"][data-v3-role="button-danger"]{background-image:var(--tm-danger)}
-[data-v3-master-finish="4"][data-v3-paint="procedural"][data-v3-role^="bubble-"]{background-image:var(--tm-bubble);box-shadow:inset 0 0 0 1px var(--v3-edge)}
+[data-v3-master-finish="4"][data-v3-paint="procedural"][data-v3-role="button-primary"]{background-image:var(--tm-primary);background-blend-mode:var(--tm-lightBlend,normal)}
+[data-v3-master-finish="4"][data-v3-paint="procedural"][data-v3-role="button-danger"]{background-image:var(--tm-danger);background-blend-mode:var(--tm-dangerBlend,normal)}
+[data-v3-master-finish="4"][data-v3-paint="procedural"][data-v3-role^="bubble-"]{background-image:var(--tm-bubble);background-blend-mode:var(--tm-lightBlend,normal);box-shadow:inset 0 0 0 1px var(--v3-edge),inset 0 1px #ffffff40}
+
+[data-v3-owner=v3][data-v3-master-finish="4"][data-v3-edge=double][data-v3-paint=procedural]:is([data-v3-role^="panel-"],[data-v3-role^="button-"]):not([data-v3-role="panel-screen"]){box-shadow:var(--tm-shadow)}
