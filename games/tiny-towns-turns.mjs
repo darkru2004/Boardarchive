@@ -104,7 +104,7 @@ export function draftApply(state,move,rng=Math.random){
   s.phase="build";return s;
  }
  if(s.events.length){
-  const e=s.events.shift(),result=applyEvent(e.tiny?t.tiny:t.board,e,legal);if(e.tiny)t.tiny=result.board;else t.board=result.board;if(["event-build","event-replace"].includes(legal.kind))announce(s,s.seat,legal.cardId);s.events.unshift(...result.events.map(x=>e.tiny?{...x,tiny:true}:x));return s;
+  const e=s.events.shift(),result=applyEvent(e.tiny?t.tiny:t.board,e,legal);if(e.tiny)t.tiny=result.board;else t.board=result.board;if(!e.tiny&&["event-build","event-replace"].includes(legal.kind))announce(s,s.seat,legal.cardId);s.events.unshift(...result.events.map(x=>e.tiny?{...x,tiny:true}:x));return s;
  }
  if(legal.kind==="watch-decline"||legal.kind==="watch-build"){t.watchQueue.shift();if(legal.kind==="watch-build"){t.board[legal.index]={buildingId:legal.cardId};const e=constructionEvent(t.board,legal.cardId,legal.index),bz=bazaarEvent(t.board,legal.index);if(e)s.events.push(e);if(bz)s.events.push(bz);announce(s,s.seat,legal.cardId);}return s;}
  if(legal.kind==="watch-end"){t.finishedRound=emptyCells(t.board).length?null:s.round;nextSeat(s,rng);return s;}
@@ -112,7 +112,7 @@ export function draftApply(state,move,rng=Math.random){
   const key=legal.tiny?"tiny":"board";t[key]=applyConstruction(t[key],legal);
   if(card(legal.cardId).type==="monument"){t.monumentBuilt=true;if(legal.cardId==="tinier-town")t.tiny=Array(4).fill(null);}
   const e=constructionEvent(t[key],legal.cardId,legal.target),bz=legal.tiny?null:bazaarEvent(t.board,legal.target);
-  if(e)s.events.push(legal.tiny?{...e,tiny:true}:e);if(bz)s.events.push(bz);announce(s,s.seat,legal.cardId);return s;
+  if(e)s.events.push(legal.tiny?{...e,tiny:true}:e);if(bz)s.events.push(bz);if(!legal.tiny)announce(s,s.seat,legal.cardId);return s;
  }
  if(legal.kind==="end"){
   if(!emptyCells(t.board).length)t.finishedRound=s.round;

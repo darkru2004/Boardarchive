@@ -116,8 +116,8 @@ function createScorer(types,size=4){
   }
   groupScore("almshouse",count("almshouse"),[0,-1,5,-3,15,-5,26],true);
   groupScore("tavern",count("tavern"),[0,2,5,9,14,20],true);
-  groupScore("bistro",indices("bistro").filter(i=>at(i,"housing").some(j=>fed.has(j))).length,[0,3,7,11,16,22],false);
-  groupScore("townhouse",indices("townhouse").filter(i=>indices("townhouse").some(j=>j!==i&&zone(i)===zone(j))).length,[0,0,6,10,15,22],false);
+  groupScore("bistro",indices("bistro").filter(i=>at(i,"housing").some(j=>fed.has(j))).length,[0,3,7,11,16,22],true);
+  groupScore("townhouse",indices("townhouse").filter(i=>indices("townhouse").some(j=>j!==i&&zone(i)===zone(j))).length,[0,0,6,10,15,22],true);
   add("empty",count("cathedral-of-caterina")?0:buildings.length-size*size);
   return {total:unresolved.length?null:sum(entries,e=>e.points),partialTotal:sum(entries,e=>e.points),entries,fed:[...fed],unresolved};
  }
