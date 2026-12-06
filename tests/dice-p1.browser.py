@@ -43,8 +43,8 @@ try:
           const next=document.createElement('div');root.append(next);adapter.attach(next,specs,{key:'locked'});
           assert(fallback.style.display!=='none','replaced fallback restored');assert(root.querySelectorAll('canvas').length===1,'persistent canvas');
           adapter.destroy();assert(next.style.display!=='none','destroy restores fallback');
-          const mixed=createDicePresenter({surface:'leather',ctx:{diceSpeed:2,themeMaster:{mode:'v4',components:{dice:{owner:'v4',themeId:'classic'}}}}});await new Promise(resolve=>mixed.attach(next,flashSpecs([6,8]),{key:'mixed',animate:true,onSettled:resolve}));
-          assert(root.querySelector('canvas').dataset.dicePlanner!=='worker','D8 remains legacy');assert(root.querySelector('canvas').dataset.diceSurface==='leather','explicit tray preserved');assert(root.querySelector('canvas').dataset.diceMaterial==='ivory','legacy D8 themed material');mixed.destroy();
+          const mixed=createDicePresenter({engine:'v4',surface:'leather',ctx:{diceSpeed:2,themeMaster:{mode:'v4',components:{dice:{owner:'v4',themeId:'classic'}}}}});await new Promise(resolve=>mixed.attach(next,flashSpecs([6,8]),{key:'mixed',animate:true,onSettled:resolve}));
+          assert(root.querySelector('canvas').dataset.dicePlanner==='worker','D8 V4 worker');assert(+root.querySelector('canvas').dataset.dicePlanBytes===187*2*7*8,'D8 packed poses');assert(root.querySelector('canvas').dataset.diceSurface==='leather','explicit tray preserved');assert(root.querySelector('canvas').dataset.diceMaterial==='ivory','D8 themed material');await new Promise(resolve=>mixed.attach(next,flashSpecs([2,8]),{key:'mixed-held',animate:true,heldIds:[1],onSettled:resolve}));assert(root.querySelector('canvas').dataset.dicePlanner==='worker','held D8 reroll');mixed.destroy();
           const canvas=document.createElement('canvas');canvas.style.cssText='width:360px;height:200px';root.append(canvas);
           const dice=new DiceCanvas(canvas,{visualProfile:'v4',diceSpeed:2,reducedMotion:false});
           const big=Array.from({length:12},(_,id)=>({id,result:id%6+1}));
