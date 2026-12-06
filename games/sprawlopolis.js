@@ -283,7 +283,7 @@ function advance(s, seat) {   // 다음 차례: 왼쪽 이웃부터, 손패가 �
 }
 
 const game = {
-  meta: { id: 'sprawlopolis', name: '스프롤로폴리스', version: '2.0.1', players: { min: 1, max: 4 }, minutes: 15, campaign: null, autosave: { schema: 2 } },
+  meta: { id: 'sprawlopolis', name: '스프롤로폴리스', version: '2.0.1', players: { min: 1, max: 4 }, minutes: 15, campaign: null, autosave: { schema: 2 }, net: {guests:1,multiGuests:3} },
 
   newGame({ players, options, rng }) {
     const n = players.length;
@@ -301,6 +301,7 @@ const game = {
     s.placed.push({ c: first, x: 0, y: 0, rot: 0, by: -1 });
     return s;
   },
+  viewFor(s,seat){const v=JSON.parse(JSON.stringify(s));v.humanSeat=seat;v.hands=v.hands.map((h,i)=>i===seat?h:h.map(()=>null));v.deck=v.deck.map((c,i)=>i===v.deck.length-1?c:null);return v;},
   currentSeat: s => s.turn,
   isOver: s => s.over,
   legalMoves(s) {
@@ -478,6 +479,7 @@ const LIFT = 38;                                           // 드래그할 때 �
 
 function mountSprawl(self, container, ctx) {
   const rng = ctx.rng, th = ctx.theme || {}, n = ctx.players.length;
+  const net=ctx.net,host=net?.role==='host',guest=net?.role==='guest',offs=[],remote=seat=>host&&net.isRemote(seat);let waiting=false,lost=!!net?.lost,lastRev=guest?net.rev:-1,botTimer=null;
   const timers = new Set(), speech = {}, logs = [];
   let dead = false, finished = false, lock = false, started = false;
   let sel = null, rot = 0, anchor = null, hintCache = null, dragMaster = null;
@@ -488,8 +490,8 @@ function mountSprawl(self, container, ctx) {
   const hasArt=artGroups.some(g=>g.some(Boolean));
   let viewMode=hasArt?'board':'strategy';
   const resumed = validState(ctx.resumeState, n) && ctx.players[ctx.resumeState.humanSeat] && ctx.players[ctx.resumeState.humanSeat].human;
-  const s = resumed ? ctx.resumeState : self.newGame({ players: ctx.players, options: { mode: 'normal' }, rng });
-  const hs = s.humanSeat;
+  let s = guest?net.view:resumed ? ctx.resumeState : self.newGame({ players: ctx.players, options: { mode: 'normal' }, rng });
+  const hs = guest?net.seat:s.humanSeat;
   let seenHand = new Set(s.hands[hs]);
 
   container.innerHTML = `<style>${CSS}${"\n[data-ui-theme] .g-sprawlopolis .sr-boardtools button[data-ui-role]{min-width:0;min-height:32px;padding:4px 6px}\n[data-ui-theme] .g-sprawlopolis .sr-dock button[data-ui-role]{min-height:44px}\n[data-ui-theme] .g-sprawlopolis .sr-tb button[data-ui-role]{min-height:34px;padding:4px 7px}\n[data-ui-theme] .g-sprawlopolis .sr-prog[data-ui-role]{display:inline-flex;align-items:center;padding:3px 7px;gap:3px}\n[data-ui-theme] .g-sprawlopolis .sr-mate[data-ui-role]{min-width:0}\n[data-ui-theme] .g-sprawlopolis .sr-av[data-ui-role]{width:32px;height:32px;padding:3px;box-sizing:border-box;position:relative;flex:none;border-radius:50%}\n[data-ui-theme] .g-sprawlopolis .sr-av .av{width:100%;height:100%;border-radius:50%;overflow:hidden}\n[data-ui-theme] .g-sprawlopolis .sr-meter[data-ui-role]{padding:5px 9px}\n[data-ui-theme] .g-sprawlopolis .sr-sheet[data-ui-role]{max-height:90dvh;overflow:auto}\n[data-ui-theme] .g-sprawlopolis [hidden]{display:none!important}\n@media(max-width:420px){[data-ui-theme] .g-sprawlopolis .sr-boardtools button[data-ui-role]{padding:3px 5px;min-height:31px}}"}${MOBILE_PORTRAIT_CSS}</style>
@@ -522,7 +524,7 @@ function mountSprawl(self, container, ctx) {
   const nameOf = seat => (ctx.players[seat].human ? '나' : ctx.players[seat].name.split(' ').pop());
   const colorOf = seat => ctx.players[seat].color || '#888';
   const fillAv = box => box.querySelectorAll('[data-av]').forEach(e => { if (!e.firstChild) e.append(ctx.avatar(+e.dataset.av, 'css')); });
-  const myTurn = () => !s.over && s.turn === hs;
+  const myTurn = () => !s.over && !waiting && !lost && s.turn === hs;
   const D = ms => (ctx.delay ? ctx.delay(ms) : ms);
   const fx = ctx.fx ? ctx.fx.scope(root) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'rect' || k === 'union' ? () => null : () => Promise.resolve()) });
   const snd = name => fx.sfx(name);
@@ -538,7 +540,7 @@ function mountSprawl(self, container, ctx) {
   }
   function drawGoals() { goalsBox.innerHTML = goalChips(); }
   function drawMates() {
-    const mates = ctx.players.filter(p => !p.human);
+    const mates = ctx.players.filter(p => p.seat!==hs);
     matesBox.className = 'sr-mates n' + mates.length;
     matesBox.innerHTML = mates.map(pl => {
       const i = pl.seat, h = s.hands[i], sp = speech[i];
@@ -673,7 +675,7 @@ function mountSprawl(self, container, ctx) {
   }
   function log(t, cls = '') { logs.push({ t, cls }); if (logs.length > 120) logs.shift(); }
   function say(seat, key) {
-    if (ctx.players[seat].human || speech[seat]) return;
+    if (guest||ctx.players[seat].human||ctx.players[seat].remote||speech[seat]) return;
     const t = ctx.say(seat, key); if (!t) return;
     speech[seat] = { t, fresh: true };
     log(`「${nameOf(seat)}」 ${t}`, 'sp');
@@ -688,14 +690,17 @@ function mountSprawl(self, container, ctx) {
   }
 
   // ----- 진행 -----
-  function step(seat, move, reason, fromDrag = false) {
-    if (s.over) return;
+  function step(seat, move, reason, fromDrag = false, fromRemote=false) {
+    if (s.over||dead||!started||s.turn!==seat)return false;
+    if(guest){if(!myTurn())return false;waiting=net.move(move);sel=null;anchor=null;draw();return waiting}
+    if(host&&remote(seat)&&!fromRemote)return false;
+    if(!move||!Number.isInteger(move.x)||!Number.isInteger(move.y)||Math.abs(move.x)>28||Math.abs(move.y)>28||!self.legalMoves(s).some(a=>a.t===move.t&&a.c===move.c&&a.x===move.x&&a.y===move.y&&a.rot===move.rot))return false;
     const src = seat === hs ? rectOf(handBox.querySelector(`[data-c="${move.c}"]`)) : rectOf(panelOf(seat));
     const deckRect = rectOf(deckRow.querySelector('.sr-dtop'));
     const wasSel = sel; sel = null; anchor = null;
     self.applyMove(s, move);
     const E = s.fx.slice(), L = s.last;
-    if (!s.over && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
+    if(host)net.publish(s);else if (!s.over && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
     lock = seat === hs;
     draw();
     if (seat === hs) later(() => { lock = false; drawHand(); }, D(650));
@@ -730,14 +735,14 @@ function mountSprawl(self, container, ctx) {
       if (['good', 'goal', 'merge', 'road'].includes(reason) && rng.chance(0.55)) say(seat, 'good');
       else if (reason === 'bad') say(seat, 'bad');
     } else void wasSel;
-    if (s.over) return finish();
-    loop();
+    if(s.over){finish();return true;}
+    loop();return true;
   }
   function loop(first) {
-    if (dead || s.over || !started) return;
+    if(botTimer!==null){clearTimeout(botTimer);botTimer=null;}if (guest||dead || s.over || !started) return;
     const seat = s.turn, p = ctx.players[seat];
-    if (p.human) { if (fx.buzz) fx.buzz(12); return; }
-    later(() => {
+    if (p.human||remote(seat)) { if (fx.buzz) fx.buzz(12); return; }
+    const rev=s.moves;botTimer=setTimeout(() => {if(dead||s.over||s.turn!==seat||s.moves!==rev||remote(seat))return;
       const ch = self.botChoose(s, p.traits, rng, { seat, rivalSeats: p.rivalSeats, allySeats: p.allySeats });
       step(seat, ch.move, ch.reason);
     }, D(first ? 1900 : 1300));
@@ -753,9 +758,9 @@ function mountSprawl(self, container, ctx) {
       <p class="sr-fs ${won ? 'ok' : 'no'}">${won ? '목표 달성!' : `목표까지 ${target - sc.total}점 모자라요`}</p>`;
   }
   function finish() {
-    if (finished) return; finished = true;
-    if (ctx.clearAutosave) ctx.clearAutosave();
-    const res = self.result(s), won = res.coop.won;
+    if(finished)return;const res=guest?net.result:self.result(s);if(!res)return;finished=true;
+    if (!net&&ctx.clearAutosave) ctx.clearAutosave();
+    const won = res.coop.won;
     ctx.players.forEach(p => { if (!p.human) say(p.seat, won ? 'win' : 'lose'); });
     log(won ? '목표 달성! 도시 완성' : '목표에 닿지 못했어요', won ? 'good' : 'bad');
     later(() => {
@@ -791,7 +796,7 @@ function mountSprawl(self, container, ctx) {
       <div class="sr-modes">${['easy', 'normal', 'hard'].map(m => `<button class="sr-btn ${s.mode === m ? 'go' : ''}" data-mode="${m}"><b>${MODE_KO[m]}</b><small>${m === 'easy' ? '도로 감점 없음' : m === 'normal' ? '기본 규칙' : '블록은 가장 큰 덩어리 하나만'}</small></button>`).join('')}</div>
       <button class="sr-btn go wide" data-ui-role="button-primary" data-a="begin">시작</button>`, true);
   }
-  function begin() { if(started)return;started = true; closeOv(); drawTop(); drawMeter(); drawDeck(); if(ctx.autosave)ctx.autosave(JSON.parse(JSON.stringify(s)));snd('deal'); loop(true); }
+  function begin() { if(started)return;started = true; closeOv(); drawTop(); drawMeter(); drawDeck(); if(host){ctx.rememberRematchOptions?.({mode:s.mode,sets:s.sets});net.publish(s)}else if(ctx.autosave)ctx.autosave(JSON.parse(JSON.stringify(s)));snd('deal'); loop(true); }
 
   // ----- 입력 -----
   function pickAnchor(cx, cy) {
@@ -820,7 +825,7 @@ function mountSprawl(self, container, ctx) {
     const sayEl = t.closest('[data-say]');
     if (sayEl) { delete speech[+sayEl.dataset.say]; drawMates(); return; }
     const md = t.closest('[data-mode]');
-    if (md) { s.mode = md.dataset.mode; openModePick(); drawMeter(); drawDeck(); drawTop(); drawGoals(); snd('tap'); return; }
+    if (md) { if(guest)return;s.mode = md.dataset.mode; openModePick(); drawMeter(); drawDeck(); drawTop(); drawGoals(); snd('tap'); return; }
     const gl = t.closest('[data-goal]');
     if (gl) { snd('tap'); return openGoal(+gl.dataset.goal); }
     const a = t.closest('[data-a]');
@@ -899,7 +904,7 @@ function mountSprawl(self, container, ctx) {
   root.addEventListener('pointerdown',e=>{if(e.target.closest('[data-a="rot"]')&&dragMaster?.dragging&&e.pointerType==='touch'){e.preventDefault();if(dragMaster.transform('r'))dragRotateAt=performance.now()}});
   dragMaster=BoardDrag.mount(root,{
     selector:'.sr-card[data-c]',enabled:()=>!dead&&!pan&&ov.hidden&&myTurn()&&!lock,revision:()=>s.moves+':'+s.turn+':'+s.mode,anchor:'center',touchLift:LIFT,controlSelector:'[data-a="rot"]',
-    source:n=>{const c=+n.dataset.c;return s.hands[hs].includes(c)?{c,label:'카드 '+c}:null},
+    source:n=>{const c=+n.dataset.c;return s.hands[hs].includes(c)?{c,label:'카드 '+c,oldSel:sel,oldRot:rot,oldAnchor:anchor?{...anchor}:null,rev:s.moves+':'+s.turn+':'+s.mode}:null},
     begin:t=>{if(sel!==t.c){sel=t.c;rot=0}anchor=null;drawHand();drawBoard();drawDock();snd('tap');return true},
     ghost:t=>{const n=document.createElement('div');n.innerHTML=cardSVG(cardOf(t.c),rot);n.style.cssText='width:100%;height:100%';n.firstElementChild.style.cssText='display:block;width:100%;height:100%';return n},
     ghostSize:(t,a)=>{const m=boardCanvas.querySelector('.sr-bsvg')?.getScreenCTM(),k=m?Math.hypot(m.a,m.b):1;return {width:2*BW*k,height:2*BH*k}},
@@ -908,20 +913,22 @@ function mountSprawl(self, container, ctx) {
     validate:(t,a)=>myTurn()&&!lock&&sel===t.c&&s.hands[hs].includes(t.c)&&legalInfo().ancSet.has(a.x+','+a.y),
     preview:(t,a)=>{anchor=a;drawBoard();drawDock()},
     transform:(t,key)=>{if(key!=='r')return false;rot=rot?0:1;drawHand();return true},
-    commit:(t,a)=>{if(!myTurn()||lock||sel!==t.c||!legalInfo().ancSet.has(a.x+','+a.y))return false;const m=mv(t.c,a.x,a.y,rot);rot=0;if(fx.buzz)fx.buzz(8);step(hs,m,'human',true);return true},
-    end:(t,res)=>{if(!res.ok&&!dead){anchor=null;drawBoard();drawDock();drawHand()}}
+    commit:(t,a)=>{if(!myTurn()||lock||sel!==t.c||!legalInfo().ancSet.has(a.x+','+a.y))return false;const m=mv(t.c,a.x,a.y,rot);rot=0;if(fx.buzz)fx.buzz(8);return step(hs,m,'human',true)!==false},
+    end:(t,res)=>{if(!res.ok&&!dead){if(t.rev===s.moves+':'+s.turn+':'+s.mode&&res.reason!=='stale'&&res.reason!=='destroy'){sel=t.oldSel;rot=t.oldRot;anchor=t.oldAnchor;}else anchor=null;drawBoard();drawDock();drawHand()}}
   });
 
   // ----- 시작 -----
   log(resumed ? `이어서 하기 · ${placedCount()}/${totalCards}장` : `새 게임! ${n}인 · 목표 ${target}점`);
   draw();
-  if (resumed) { started = true; loop(true); }
+  if(host){offs.push(net.onMove((seat,m)=>started&&remote(seat)&&step(seat,m,'remote',false,true)),net.on('lost',()=>{if(!dead&&started){draw();loop()}}),net.on('restored',()=>{if(!dead&&started){draw();loop()}}));}
+  if(guest){started=true;offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;lastRev=rev;waiting=false;lost=!!net.lost;dragMaster.cancel();s=v;sel=null;anchor=null;hintCache=null;draw();if(s.over)finish()}),net.on('reject',()=>{waiting=false;draw()}),net.on('lost',()=>{lost=true;waiting=false;dragMaster.cancel();draw()}),net.on('end',()=>finish()),net.on('takeover',()=>draw()),net.on('restored',()=>draw()));}
+  else if (resumed) { started = true; if(host)net.publish(s);loop(true); }
   else {
-    if (ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
+    if (!net&&ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
     ctx.players.forEach((p, i) => { if (!p.human) later(() => say(i, 'start'), D(500 + i * 500)); });
     openModePick();
   }
-  return { destroy() { dead = true; if(pan){const id=pan.id;pan=null;try{boardCanvas.releasePointerCapture(id);}catch{}} dragMaster?.destroy(); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  return { destroy() { dead = true;offs.forEach(off=>off());clearTimeout(botTimer); if(pan){const id=pan.id;pan=null;try{boardCanvas.releasePointerCapture(id);}catch{}} dragMaster?.destroy(); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
 const CSS = `

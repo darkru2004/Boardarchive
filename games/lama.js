@@ -158,8 +158,10 @@ const dragMaster=BoardDrag.mount(root,{
  target:p=>BoardDrag.hitDOM(root,p,".lm-top")?{zone:'submit'}:null,
  targets:()=>[{zone:'submit'}],key:a=>a.zone,validate:(t,a)=>a.zone==='submit'&&dragLegal(t),
  preview:(t,a,v)=>root.querySelector(".lm-top")?.classList.toggle('ba-stage-drop',!!a&&v.ok),
- commit:(t,a)=>{if(a.zone!=='submit'||!dragLegal(t))return false;const before=s.seq||0;act({type:'play',v:t.v},q('.lm-hand [data-v="'+t.v+'"]')).catch(console.error);return guest?waiting:(s.seq||0)!==before;}
+ ...BoardDrag.recoveryOptions(net),
+ commit:(t,a,{signal})=>{if(a.zone!=='submit'||!dragLegal(t))return false;const before=s.seq||0,send=()=>act({type:'play',v:t.v},q('.lm-hand [data-v="'+t.v+'"]')).catch(console.error);if(guest)return BoardDrag.confirmView(net,()=>{send();return waiting;},v=>v.seq===before+1&&v.last?.type==='play'&&v.last.seat===H&&v.last.v===t.v,signal);send();return (s.seq||0)!==before;}
 });
+ if(guest)offs.push(BoardDrag.watchRecovery(net,dragMaster));
 return {destroy(){dead=true;dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});materialOff();for(const t of timers)clearTimeout(t);root.querySelectorAll('.fx-layer').forEach(e=>e.remove());container.replaceChildren();}};}
 
 const game={meta,newGame,currentSeat:s=>s.turn,isOver:s=>s.phase==='end',legalMoves,applyMove,botChoose,result,mount,viewFor,remoteMoveOK};

@@ -18,7 +18,33 @@ async def main():
                 window.testGame=m.mount(document.body,{players:[{seat:0,human:true,name:'나'}],rng:{next(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}},delay:()=>1,finish:r=>window.done=r,autosave:s=>window.saved=s});
             }""")
             await page.get_by_role("button",name="기본 A",exact=True).click()
-            for i in range(20):
+            # First pickup must show legal hexes without replacing the drag source.
+            tile=page.locator(".ca-market-tile").first
+            rect=await tile.bounding_box()
+            assert rect
+            assert await page.locator(".ca-empty").count()==0
+            x,y=rect["x"]+rect["width"]/2,rect["y"]+rect["height"]/2
+            await page.mouse.move(x,y)
+            await page.mouse.down()
+            await page.mouse.move(x+12,y,steps=3)
+            await page.wait_for_function("document.querySelectorAll('.ca-empty').length > 0")
+            await page.mouse.move(x,y)
+            await page.mouse.up()
+            await page.wait_for_function("document.querySelectorAll('.ca-empty').length === 0")
+            # A new pickup can stage a legal tile directly, without a prior click.
+            await page.mouse.move(x,y)
+            await page.mouse.down()
+            await page.mouse.move(x+12,y,steps=3)
+            await page.wait_for_function("document.querySelectorAll('.ca-empty').length > 0")
+            rect=await page.locator(".ca-empty").first.bounding_box()
+            assert rect
+            await page.mouse.move(rect["x"]+rect["width"]/2,rect["y"]+rect["height"]/2,steps=8)
+            await page.mouse.up()
+            await page.wait_for_function("document.querySelector('.ca-cell[data-preview=true]') !== null")
+            await page.get_by_role("button",name="동물 반환",exact=True).click()
+            await page.get_by_role("button",name="배치 확정",exact=True).click()
+            await page.wait_for_function("window.saved && window.saved.turn === 1")
+            for i in range(1,20):
                 await page.locator(".ca-market-tile").first.click()
                 # Actual camera input: DOM centers after map transformation.
                 target=page.locator(".ca-empty").first

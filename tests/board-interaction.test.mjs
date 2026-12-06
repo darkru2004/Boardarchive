@@ -89,4 +89,46 @@ eq(hitCandidates([{id:'a',points:[{x:0,y:0},{x:10,y:0}]},{id:'b',x:5,y:0,disable
   let resolve;const h=dragHarness({reduced:true,commit:()=>new Promise(r=>{resolve=r})});h.down();h.move();h.up();ok(h.drag.pending);h.down();h.move();h.up();eq(h.moves.length,1);resolve(true);await Promise.resolve();eq(h.drag.pending,false);eq(h.events,['pickup','accepted']);h.drag.destroy();
  }
 
+// Guest transport success is not a confirmed action; require matching authority evidence.
+function netHarness(){const listeners=new Map();let rev=7,syncs=0;const net={role:'guest',get rev(){return rev;},sync(){syncs++;return true;},on(kind,fn){let set=listeners.get(kind);if(!set)listeners.set(kind,set=new Set());set.add(fn);return ()=>set.delete(fn);}};return{net,emit(kind,...args){if(kind==='view')rev=args[1];for(const fn of [...(listeners.get(kind)||[])])fn(...args);},count:()=>[...listeners.values()].reduce((n,s)=>n+s.size,0),syncs:()=>syncs};}
+{
+ const h=netHarness(),abort=new AbortController();let settled=false,sends=0;
+ const p=D.confirmView(h.net,()=>{sends++;return true;},v=>v.id===4,abort.signal).then(v=>{settled=true;return v;});
+ h.emit('view',{id:4},7);h.emit('view',{id:5},8);await Promise.resolve();eq(settled,false);eq(sends,1);
+ h.emit('view',{id:4},9);eq(await p,true);eq(h.count(),0);
+}
+for(const event of ['reject','lost','abort','send-failure']){
+ const h=netHarness(),abort=new AbortController(),p=D.confirmView(h.net,()=>event!=='send-failure',()=>true,abort.signal);
+ if(event==='abort')abort.abort();else if(event!=='send-failure')h.emit(event);
+ eq(await p,false);eq(h.count(),0);
+}
+{
+ const h=netHarness(),abort=new AbortController(),p=D.confirmView(h.net,()=>true,()=>true,abort.signal);
+ h.emit('end');let failed=false;try{await p}catch{failed=true;}eq(failed,true);eq(h.count(),0);
+}
+{
+ const h=netHarness(),drag={needsSync:true,reconcile(){this.needsSync=false;}},off=D.watchRecovery(h.net,drag);
+ D.recoveryOptions(h.net).onPending(true,{needsSync:true});eq(h.syncs(),0);
+ D.recoveryOptions(h.net).onPending(false,{needsSync:true});eq(h.syncs(),1);
+ h.emit('view',{},7);eq(drag.needsSync,false);off();eq(h.count(),0);
+}
+
+// Camera arbitration: a secondary finger alone cannot create a board tap;
+// disabling an active gesture releases captures without moving or selecting.
+{
+ const listeners=new Map(),captured=new Set();let enabled=true,taps=0,changes=0;
+ const el={addEventListener(k,fn){listeners.set(k,fn);},getBoundingClientRect(){return{left:0,top:0,width:300,height:300};},setPointerCapture(id){captured.add(id);},releasePointerCapture(id){captured.delete(id);}};
+ const cam=S.createCamera({width:1000,height:1000,viewportWidth:300,viewportHeight:300});
+ const g=S.bindGestures(el,cam,{enabled:()=>enabled,onTap:()=>taps++,onChange:()=>changes++});
+ const emit=(kind,e={})=>listeners.get(kind)?.({button:0,pointerId:1,isPrimary:true,clientX:150,clientY:150,preventDefault(){},...e});
+ emit('pointerdown',{pointerId:2,isPrimary:false});emit('pointerup',{pointerId:2,isPrimary:false});eq(taps,0);eq(captured.size,0);
+ emit('pointerdown');emit('pointerdown',{pointerId:2,isPrimary:false,clientX:190});eq(captured.size,2);
+ emit('pointermove',{pointerId:2,isPrimary:false,clientX:240});ok(cam.snapshot().zoom>1);eq(changes,1);
+ emit('pointerup',{pointerId:2,isPrimary:false});emit('pointerup');eq(taps,0);
+ captured.clear();emit('pointerdown');const old=cam.snapshot();enabled=false;emit('pointermove',{clientX:200});emit('pointerup');eq(captured.size,0);eq(cam.snapshot(),old);eq(taps,0);
+ enabled=true;emit('pointerdown');emit('pointerup');eq(taps,1);
+ emit('pointerdown');g.cancel();eq(captured.size,0);emit('pointerup');eq(taps,1);g.destroy();
+}
+eq(hitCandidates([{id:'left',points:[{x:0,y:0},{x:100,y:0}]},{id:'right',points:[{x:0,y:4},{x:100,y:4}]},{id:'hidden',x:50,y:2,hidden:true}],{x:50,y:2},2,22).map(x=>x.id),['left','right']);
+
 console.log('Board Interaction SDK assertions:',n);

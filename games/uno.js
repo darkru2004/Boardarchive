@@ -385,14 +385,19 @@ function mountUno(self, container, ctx) {
     if (me.length !== 2) armed = false;
     const hint = act ? (me.length === 2 ? '한 장 남기기 전에 UNO! 를 눌러' : s.phase === 'drawn' ? '뽑은 카드만 낼 수 있어' : '빛나는 카드 = 낼 수 있는 카드') : s.phase === 'over' ? '게임 종료' : '상대 차례 · 잠시 기다려';
     const prev = handHost.querySelector('.ba-card-hand'), left = prev ? prev.scrollLeft : 0;
-    handHost.remove();
-    handBox.innerHTML = `<div class="un-hh"><span data-ui-role="avatar-frame" class="un-av me" data-av="${hs}"></span><div class="un-hi"><b>내 손패 · ${me.length}장</b><small>${esc(hint)}</small></div>
+    // Keep the actual hand mounted during header/sort/turn updates.
+    // A detached hand loses focus and native scroll position on mobile.
+    const next=document.createElement('template');
+    next.innerHTML = `<div class="un-hh"><span data-ui-role="avatar-frame" class="un-av me" data-av="${hs}"></span><div class="un-hi"><b>내 손패 · ${me.length}장</b><small>${esc(hint)}</small></div>
       <div class="un-tools"><button data-ui-role="button-danger" data-skin="button" class="un-btn catch" data-a="catch"${canCatch(s, hs) && !busy ? '' : ' hidden'}>적발!</button>
       <button data-ui-role="button-primary" data-skin="button" class="un-btn uno${armed ? ' on' : ''}" data-a="uno"${act && me.length === 2 ? '' : ' disabled'}>${armed ? 'UNO ✓' : 'UNO!'}</button>
       <button data-ui-role="button-secondary" data-skin="button" class="un-btn" data-a="pass"${act && s.phase === 'drawn' ? '' : ' disabled'}>턴 종료</button>
       <button data-ui-role="button-secondary" data-skin="button" class="un-btn" data-a="sort">${sorted ? '정렬 ✓' : '정렬'}</button><button class="un-btn" data-a="inspect-mode">${inspectMode?'확대 ✓':'확대'}</button></div></div>
       <div class="un-hand"></div>`;
-    handBox.querySelector(".un-hand").append(handHost);syncCards(list,can);
+    const oldHeader=handBox.querySelector('.un-hh'),oldHand=handBox.querySelector('.un-hand');
+    if(oldHeader&&oldHand?.contains(handHost))oldHeader.replaceWith(next.content.firstElementChild);
+    else{handBox.replaceChildren(next.content);handBox.querySelector('.un-hand').append(handHost);}
+    syncCards(list,can);
     handBox.querySelector('[data-av]').append(ctx.avatar(hs, 'css'));
     handBox.classList.toggle('on', act);
     const h = handHost.querySelector('.ba-card-hand'); if(h)h.scrollLeft=left;
@@ -579,7 +584,7 @@ function mountUno(self, container, ctx) {
 
   // ----- 입력 -----
   const dragStyle=document.createElement('style');dragStyle.textContent='.g-uno:not(.uno-inspect-mode) .un-hand button[data-id].ok{touch-action:none;cursor:grab}.g-uno .un-disc.un-drag-target{outline:3px solid #fff1a2;outline-offset:3px;border-radius:8px}';root.append(dragStyle);
-  const dragAllowed=()=>!dead&&!inspectMode&&ov.hidden&&myTurn()&&['play','drawn'].includes(s.phase);
+  const dragAllowed=()=>!dead&&!(guest&&net.lost)&&!inspectMode&&ov.hidden&&myTurn()&&['play','drawn'].includes(s.phase);
   const playable=id=>dragAllowed()&&s.hands[hs].includes(id)&&legalMoves(s).some(m=>m.t==='play'&&m.id===id);
   const dragMaster=BoardDrag.mount(root,{
    selector:'.un-hand button[data-id]',enabled:dragAllowed,revision:()=>cardRevision,anchor:'center',touchLift:28,
@@ -589,8 +594,10 @@ function mountUno(self, container, ctx) {
    target:p=>BoardDrag.hitDOM(root,p,'.un-disc')?{zone:'discard'}:null,targets:()=>[{zone:'discard'}],key:t=>t.zone,
    validate:(t,a)=>a.zone==='discard'&&playable(t.id),
    preview:(t,a,v)=>discEl()?.classList.toggle('un-drag-target',!!a&&v.ok),
-   commit:(t,a)=>{if(a.zone!=='discard'||!playable(t.id))return false;if(!CARDS[t.id].color){colorPick(t.id);return !ov.hidden}const before=s.hands[hs].length;humanPlay(t.id,null);return guest?waiting:s.hands[hs].length===before-1}
+   ...BoardDrag.recoveryOptions(net),
+   commit:(t,a,{signal})=>{if(a.zone!=='discard'||!playable(t.id))return false;if(!CARDS[t.id].color){colorPick(t.id);return !ov.hidden}const before=s.hands[hs].length,moves=s.moves;if(guest)return BoardDrag.confirmView(net,()=>{humanPlay(t.id,null);return waiting;},v=>v.moves===moves+1&&v.ev?.some(e=>e.k==='play'&&e.seat===hs&&e.id===t.id),signal);humanPlay(t.id,null);return s.hands[hs].length===before-1}
   });
+ if(guest)offs.push(BoardDrag.watchRecovery(net,dragMaster));
   root.addEventListener('click', e => {
     if (dead) return;
     const t = e.target;

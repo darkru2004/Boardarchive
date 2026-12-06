@@ -1,17 +1,12 @@
 name: UI P0 focused
 on:
-  push:
-    branches: [maintenance/ui-p0-projectl-thegame]
-  pull_request:
-    paths:
-      - 'games/project-l.js'
-      - 'games/the-game.js'
-      - 'tests/ui-p0.browser.py'
-      - '.github/workflows/ui-p0.yml'
+  workflow_call:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   manifest:
+    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +24,7 @@ jobs:
           name: p0-precache
           path: precache.json
   browser:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:

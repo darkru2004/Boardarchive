@@ -49,7 +49,7 @@ test('static numeric text and card identities are protected even when effect is 
  assert.equal(numberArtPolicy({role:'delta',effect:true}),'font');
 });
 
-import {rendererPrefs,prepareMasterTrial,MASTER_TRIAL_GAMES} from '../src/theme-master-bridge.js';
+import {rendererPrefs,prepareMasterTrial,MASTER_TRIAL_GAMES,readMasterInputs,saveMasterChoice} from '../src/theme-master-bridge.js';
 import {resolveDesign} from '../core/theme-engine.js';
 test('V4 bridge projects the exact decisions into a single compatible paint renderer',()=>{
  for(const gameId of MASTER_TRIAL_GAMES){
@@ -71,9 +71,11 @@ test('default and explicit routing read only, honor OFF and preserve unverified 
  root.ownerDocument.defaultView.localStorage.getItem=()=>null;
  root.ownerDocument.defaultView.location.search='';
  assert.equal((await prepareMasterTrial({app,entry:{id:'skyjo'},root})).context.themeId,RECOMMENDED.skyjo);
- assert.equal(await prepareMasterTrial({app,entry:{id:'skyjo'},root,network:true}),null);
+ assert.equal((await prepareMasterTrial({app,entry:{id:'skyjo'},root,network:true})).context.themeId,RECOMMENDED.skyjo);
  assert.equal((await prepareMasterTrial({app,entry:{id:'uno'},root,network:true})).context.themeId,RECOMMENDED.uno);
- assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root,network:true}),null);
+ assert.equal((await prepareMasterTrial({app,entry:{id:'flip7'},root,network:true})).context.themeId,RECOMMENDED.flip7);
+ root.ownerDocument.defaultView.location.search='?themeV4=classic';
+ assert.equal((await prepareMasterTrial({app,entry:{id:'flip7'},root,network:true})).context.themeId,'classic');
  root.ownerDocument.defaultView.location.search='?themeV4=off';
  assert.equal(await prepareMasterTrial({app,entry:{id:'skyjo'},root}),null);
  root.ownerDocument.defaultView.location.search='?themeV3=casino';
@@ -112,7 +114,7 @@ test('registry assignment separates recommended from tested and held games',()=>
 
 import {masterRoleMap} from '../src/theme-master-roles.js';
 test('V4 role bridges are opt-in allowlists, not blanket button painting',()=>{
- for(const id of ['labyrinth','las-vegas','suzume-jong','yahtzee','draftosaurus','cascadia','cant-stop','7-wonders-duel','duel-middle-earth']){
+ for(const id of ['labyrinth','las-vegas','suzume-jong','yahtzee','draftosaurus','cascadia','cant-stop','7-wonders-duel','duel-middle-earth','machi-koro-2','railroad-ink','palm-island','food-chain-island','for-northwood','tiny-towns']){
   const m=masterRoleMap(id);assert.ok(m.selector,id);assert.equal(m.role({matches:()=>false}),null);assert.ok(!m.selector.split(',').some(s=>s.trim()==='button')); 
  }
  assert.equal(masterRoleMap('project-l').selector,'');assert.equal(masterRoleMap('unknown').role({matches:()=>true}),null);
@@ -127,4 +129,41 @@ test('persisted master OFF and per-game OFF prevent V4 in default and explicit t
  assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root}),null);
  root.ownerDocument.defaultView.location.search='?themeV4=classic';
  assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root}),null);
+});
+
+test('all connected registry entries use the same default decision on both presentation paths',async()=>{
+ const {MASTER_NETWORK_DEFAULT}=await import('../src/theme-master-bridge.js');
+ const ids=registry.filter(g=>!g.retired&&!g.test&&g.net?.guests>=1&&MASTER_TRIAL_GAMES.includes(g.id)).map(g=>g.id).sort();
+ assert.deepEqual([...MASTER_NETWORK_DEFAULT].sort(),ids);
+ const root={ownerDocument:{defaultView:{location:{search:''},localStorage:{getItem:()=>null}}}};
+ const app={games:registry,storage:{get:async()=>undefined,put:async()=>{throw Error('unexpected write')}},uiKitPrefs:{default:'auto',games:{}}};
+ for(const id of ids){
+  const a=await prepareMasterTrial({app,entry:{id},root});
+  const b=await prepareMasterTrial({app,entry:{id},root,network:true});
+  assert.deepEqual(b,a,id);
+ }
+});
+
+test('saved V4 ignores damaged legacy pilot and no longer reads old decisions',async()=>{
+ const p=chooseMasterTheme(defaultMasterPrefs(),{scope:'skyjo',value:'nature'});
+ const reads=[];const app={games:registry,storage:{get:async(_,k)=>{reads.push(k);return p;}}};
+ const storage={getItem:()=>{throw Error('old storage unavailable')}};
+ assert.deepEqual(await readMasterInputs(app,storage),{v4:p});
+ assert.deepEqual(reads,['themeMasterV4Prefs']);
+ const root={ownerDocument:{defaultView:{location:{search:'?themeV4=auto'},localStorage:storage}}};
+ assert.equal((await prepareMasterTrial({app,entry:{id:'skyjo'},root})).context.themeId,RECOMMENDED.skyjo);
+ assert.equal(p.games.skyjo,'nature');
+});
+test('explicit pin release preserves disabled master, other pins and legacy settings',async()=>{
+ let p=enableMaster(readMasterPreferences({v2:{schemaVersion:2,default:'auto',games:{},components:{all:{font:'vintage',number:'classic'},games:{}}}}).prefs,false);
+ const app={storage:{get:async(_,k)=>{assert.equal(k,'themeMasterV4Prefs');return p},put:async(_,k,v)=>{assert.equal(k,'themeMasterV4Prefs');p=v}}};
+ await saveMasterChoice(app,{clearDomain:'font'});
+ assert.equal(p.enabled,false);assert.deepEqual(p.components.all,{number:'classic'});
+});
+
+test('new game role maps target controls, not card or board selectors',()=>{
+ for(const [id,selector,role] of [['palm-island','.pi-footer > button.on','button-primary'],['palm-island','.pi-dock > button','button-secondary'],['food-chain-island','.fci-sea > button[data-action="end"]','button-primary'],['railroad-ink','.ri-actions > button','button-secondary'],['for-northwood','.nw-controls > button[data-options]','button-primary'],['tiny-towns','.tt-top > button','button-secondary']]){
+  assert.equal(masterRoleMap(id).role({matches:s=>s.split(',').includes(selector)}),role,id);
+ }
+ assert.ok(!masterRoleMap('palm-island').selector.includes('.pi-list'));
 });

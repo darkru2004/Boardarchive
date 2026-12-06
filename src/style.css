@@ -786,3 +786,15 @@ html.aa-frame-game:not(.aa-frame-favorite) .archive-shell .archive-gallery #favG
  html.aa-banner-pc .archive-shell .archive-hero{background:linear-gradient(90deg,#0b1727db,#0b1727a6),var(--aa-banner-pc) center/cover no-repeat;min-height:180px}
  html.aa-logo-wide .archive-shell .archive-hero h1{width:min(100%,440px)}
 }
+
+/* Archive P3: mobile touch targets and compact preparation sheet. */
+@media(max-width:760px){
+ .archive-shell .archive-tools-p1 .archive-modes .btn,.archive-shell .archive-quick-filters .btn,.archive-shell .archive-extra-chips .btn,.archive-shell .archive-filter-actions .btn{min-height:44px}
+ .archive-shell .archive-setup-sheet{box-sizing:border-box;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:8px;overscroll-behavior:contain}
+ .archive-shell .archive-setup-sheet #setup{margin:0;padding:10px;transform:none}
+ .archive-shell .archive-setup-sheet #setup .row{flex-wrap:wrap;gap:6px}
+ .archive-shell .archive-setup-sheet #setup .btn,.archive-shell .archive-sheet-head .btn{min-height:44px}
+ .archive-shell .archive-settings .spane select{min-height:44px}
+ .archive-shell .gcard .meta{white-space:normal;overflow-wrap:anywhere}
+ .archive-shell .archive-duration{white-space:nowrap}
+}

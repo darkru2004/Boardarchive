@@ -825,7 +825,7 @@ const game = {
       source:node=>{
         const id=Number(node.dataset.kdDrag);
         if (!canDrag() || id!==s.prev[s.step].id) return null;
-        return {id,d:ui.opts[ui.k]?.d??dragDir,label:id+'번 타일'};
+        return {id,d:ui.opts[ui.k]?.d??dragDir,label:id+'번 타일',oldDir:dragDir,rev:dragRevision()};
       },
       begin:()=>{if(!canDrag())return false;const rot=dock.querySelector('[data-a="rot"]');if(rot)rot.disabled=false;return true;},
       presentation:()=>({scale:1.025,tilt:0}),
@@ -839,7 +839,7 @@ const game = {
       key:t=>t.x+','+t.y+','+t.d,
       validate:(data,t)=>exactMove(t)?true:{ok:false,reason:'타일을 놓을 수 없는 위치'},
       preview:dragPreview,
-      transform:(data,key)=>{if(key==='r'){data.d=(data.d+1)%4;dragDir=data.d;}},
+      transform:(data,key)=>{if(key!=='r')return false;data.d=(data.d+1)%4;dragDir=data.d;return true;},
       targets:data=>myLegal().filter(m=>m.d===data.d||exactMove({x:m.x+DX[m.d],y:m.y+DY[m.d],d:data.d})===m),
       reveal:t=>{if(camera){camera.focus((t.x+.5+DX[t.d]/2)*100,(t.y+.5+DY[t.d]/2)*100);paintCamera();}},
       autoPan:(data,p,dt)=>{
@@ -854,7 +854,7 @@ const game = {
         selectCell(cellsOf(m)[0],m);
         return true;
       },
-      end:()=>{clearDragPreview();const rot=dock.querySelector('[data-a="rot"]');if(rot)rot.disabled=!!ui.opts[ui.k]&&ui.opts.length<2;}
+      end:(data,res)=>{if(!res.ok&&res.reason!=='stale'&&res.reason!=='destroy'&&data.rev===dragRevision())dragDir=data.oldDir;clearDragPreview();const rot=dock.querySelector('[data-a="rot"]');if(rot)rot.disabled=!!ui.opts[ui.k]&&ui.opts.length<2;}
     });
     function draw() {
       if (!s) return;

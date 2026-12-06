@@ -27,6 +27,13 @@ try:
               check(qa('.oh-opp').length===n-1,'opponents always summarized');
               check(!q('[data-view]'),'no separate opponent view');
               check(qa('.oh-column').length===3,'own gardens');
+              const retained=q('.oh-hand .ba-card-hand'),first=q('.oh-hand button.ba-card-hand-item');
+              first.focus();
+              q('[data-help]').click();await tick();
+              check(q('.oh-hand .ba-card-hand')===retained&&q('.oh-hand button.ba-card-hand-item')===first,'help open retains hand nodes');
+              q('[data-help]').click();await tick();
+              check(q('.oh-hand .ba-card-hand')===retained&&q('.oh-hand button.ba-card-hand-item')===first,'help close retains hand nodes');
+              check(document.activeElement===first,'focus restored across panel refresh');
               const fixed={};const dims=el=>{const r=el.getBoundingClientRect();return [r.width,r.height,r.top]};const near=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<=1.5);
               const click=async el=>{check(!!el&&!el.disabled,'valid control');el.click();await tick();};
               for(let turn=0;turn<15;turn++){

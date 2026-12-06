@@ -1,4 +1,4 @@
-import {BoardDrag} from '../src/board-drag.js';
+import {reconcileVisibleCardNodes} from '../src/card-hand.js';
 // 폭발 고양이 — 정식 게임(2026-12-01 이식). 옛 개인용 패키지 v0.8(통짜 HTML)의 규칙·봇을 그대로 옮겼다.
 // 카드 56장: 폭발 고양이 4 · 해체 6 · 공격 4 · 건너뛰기 4 · 섞기 4 · 미래 보기 5 · 무효화 5 · 부탁 4 · 고양이 5종 × 4.
 // 준비: 각자 해체 1장 + 7장을 나눈 뒤 남은 해체 2장과 폭발 고양이 (인원-1)장을 덱에 섞고 나머지는 제외(원작 규칙).
@@ -373,12 +373,12 @@ function mountEK(self, container, ctx) {
   for (const t of [...TYPE_IDS, 'back', 'bg']) {
     const list = ctx.art ? ctx.art(t === 'back' || t === 'bg' ? t : artGroup(t)) : [];
     art[t] = list.length;
-    list.forEach((u, k) => { artCss += `.g-exploding-kittens .ek-a-${t}-${k}{background-image:url("${u}")}`; });
+    list.forEach((u, k) => { artCss += `.g-exploding-kittens .ek-a-${t}-${k},.ek-flight-portal .ek-a-${t}-${k}{background-image:url("${u}")}`; });
   }
   const artCls = id => { const t = typeOf(id), k = art[t]; return k ? ` has-art ek-a-${t}-${(numOf(id) - 1) % k}` : ''; };
 
   const stage5Css="\n/* CLASSIC stage 5: game-scoped layout guards; card artwork stays independent. */\n[data-ui-theme] .g-exploding-kittens [data-ui-role][hidden]{display:none!important}\n[data-ui-theme] .g-exploding-kittens .ek-av[data-ui-role]{position:relative;display:grid;place-items:center;box-sizing:border-box;flex:none;border-radius:50%;padding:4px;overflow:visible;aspect-ratio:1}\n[data-ui-theme] .g-exploding-kittens .ek-av[data-ui-role]>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0!important;border-radius:50%;overflow:hidden}\n[data-ui-theme] .g-exploding-kittens .ek-table[data-ui-role]:not(#_):not(#_){min-width:0;max-width:100%;isolation:auto}\n[data-ui-theme] .g-exploding-kittens [data-ui-role=\"panel-player\"]:not(#_):not(#_){min-width:0;isolation:auto}\n[data-ui-theme] .g-exploding-kittens [data-ui-role=\"counter-score\"]:not(#_):not(#_),[data-ui-theme] .g-exploding-kittens [data-ui-role=\"counter-resource\"]:not(#_):not(#_){padding:3px 6px;min-height:24px;max-width:100%;font-variant-numeric:tabular-nums}\n[data-ui-theme] .g-exploding-kittens [data-ui-role^=\"button-\"]:not(#_):not(#_){padding:5px 9px;min-height:44px;max-width:100%}\n[data-ui-theme] .g-exploding-kittens [data-ui-role=\"panel-modal\"]:not(#_):not(#_){max-width:100%;overflow:auto}\n[data-ui-theme] .g-exploding-kittens .ek-opp.on[data-ui-role],[data-ui-theme] .g-exploding-kittens .ek-handbox.on[data-ui-role]{outline:2px solid var(--acc);outline-offset:-2px}\n[data-ui-theme] .g-exploding-kittens .ek-say[data-ui-role]:not(#_):not(#_){position:absolute;left:6px;right:6px;top:calc(100% + 4px);z-index:6;color:var(--uik-light);padding:5px 7px;pointer-events:auto}\n[data-ui-theme] .g-exploding-kittens .ek-say[data-ui-role]::before{display:none}\n[data-ui-theme] .g-exploding-kittens .ek-tools{flex-wrap:wrap;min-width:0}\n[data-ui-theme] .g-exploding-kittens .ek-hh{flex-wrap:wrap;min-width:0}\n@media(max-width:599px){[data-ui-theme] .g-exploding-kittens .ek-opp[data-ui-role]:not(#_):not(#_){padding:4px;gap:4px}[data-ui-theme] .g-exploding-kittens .ek-av[data-ui-role]{width:30px;height:30px;padding:3px}[data-ui-theme] .g-exploding-kittens .ek-tools [data-ui-role^=\"button-\"]:not(#_):not(#_){font-size:12px;padding:4px 6px}[data-ui-theme] .g-exploding-kittens .ek-table[data-ui-role]:not(#_):not(#_){padding:6px}}\n";
-  container.innerHTML = `<style>${CSS}${UI_COMIC}${stage5Css}${artCss}${MOBILE_PORTRAIT_CSS}</style>
+  container.innerHTML = `<style>${CSS}${UI_COMIC}${stage5Css}${MOBILE_PORTRAIT_CSS}${EK_FLIGHT_CSS}${artCss}</style>
     <div class="g-exploding-kittens${art.bg ? ' ek-a-bg-0 has-bg' : ''}" style="--acc:${th.accent || '#f0b36a'};--tb:${th.table || '#5a2e24'};--tb2:${th.table2 || '#2e1612'}">
       <div class="ek-top"><span class="ek-pill"></span><span class="ek-tb"><button data-ui-role="button-secondary" data-skin="button" data-a="log">기록</button><button data-ui-role="button-secondary" data-skin="button" data-a="rules">규칙</button></span></div>
       <div class="ek-opps"></div>
@@ -390,6 +390,10 @@ function mountEK(self, container, ctx) {
   const q = x => container.querySelector(x);
   const root = q('.g-exploding-kittens'), pill = q('.ek-pill'), oppBox = q('.ek-opps'), table = q('.ek-table'), handBox = q('.ek-handbox'), actBox = q('.ek-act'), ov = q('.ek-ov');
   const fx = ctx.fx ? ctx.fx.scope(root) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'scenes' ? [] : k === 'rect' || k === 'union' ? () => null : k === 'lock' || k === 'material' ? () => () => {} : () => Promise.resolve()) });
+  // Flight is viewport-relative, outside the themed flex/overflow/transform tree.
+  // Only fresh card faces enter it; no live button, panel, hand or FX material clone.
+  const flightHost=document.createElement('div');flightHost.className='ek-flight-portal';flightHost.setAttribute('aria-hidden','true');document.body.append(flightHost);
+  const flight=ctx.fx?.scope(flightHost)||fx;
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ms); timers.add(id); return id; };
   const wait = ms => new Promise(res => later(res, ctx.delay(humanOut() ? Math.round(ms * 0.35) : ms)));
   const humanOut = () => !s.players[hs].alive && s.phase !== 'over';
@@ -405,6 +409,43 @@ function mountEK(self, container, ctx) {
     return `<div class="ek-card${artCls(id)}${cls}" data-skin="card" data-type="${t}" style="--ac:${d.color}"><b class="ek-cn">${d.name}</b><i class="ek-ci">${d.icon}</i><small class="ek-cd">${d.desc}</small></div>`;
   }
   const backHTML = (cls = '') => `<div class="ek-card ek-back${art.back ? ' has-art ek-a-back-0' : ''}${cls}" data-skin="card"><i class="ek-ci">🐾</i><small>CAT / BOOM</small></div>`;
+
+  const deckFace=()=>deckEl()?.querySelector('.ek-card');
+  const discardFace=()=>discEl()?.querySelector('.ek-card');
+  const seatAnchor=seat=>seat===hs?(handBox.querySelector('.ek-hand .ek-card:last-child')||handBox.querySelector('.ek-hh')):(seatEl(seat)?.querySelector('.ek-mini')||seatEl(seat));
+  const handFace=id=>handBox.querySelector(`[data-id="${id}"] .ek-card`);
+  function flightRect(target){
+    if(!target||target.nodeType===1&&!target.isConnected)return null;
+    const r=flight.rect(target);if(!r||![r.x,r.y,r.w,r.h].every(Number.isFinite)||r.w<=0||r.h<=0)return null;
+    // Off-screen hand cards land at the visible hand edge rather than outside the viewport.
+    const hand=target.nodeType===1?target.closest('.ek-hand'):null;
+    const clip=hand?.getBoundingClientRect();
+    const loX=Math.max(0,clip?.left??0),hiX=Math.min(innerWidth,clip?.right??innerWidth);
+    const loY=Math.max(0,clip?.top??0),hiY=Math.min(innerHeight,clip?.bottom??innerHeight);
+    if(hiX<=loX||hiY<=loY)return null;
+    const cx=Math.min(hiX,Math.max(loX,r.x+r.w/2)),cy=Math.min(hiY,Math.max(loY,r.y+r.h/2));
+    return {x:cx-r.w/2,y:cy-r.h/2,w:r.w,h:r.h};
+  }
+  async function flyCard(from,to,id=null,{kind='move',dur=440}={}){
+    if(dead)return;
+    flight.sfx(kind==='deal'?'card.deal':kind==='draw'?'card.draw':'card.slide');
+    if(!flight.on)return;
+    const a=flightRect(from),b=flightRect(to);if(!a||!b)return;
+    const targetCard=to?.nodeType===1&&to.classList.contains('ek-card');
+    const d=flight.rect(deckFace()),basis=targetCard?b.w:(d?.w||64);
+    const w=Math.max(28,Math.min(126,basis,innerWidth*.26,innerHeight*.20));
+    const node=document.createElement('div');node.innerHTML=id==null?backHTML():cardHTML(id);
+    const ghost=node.firstElementChild;ghost.removeAttribute('data-skin');ghost.style.setProperty('--cw',w+'px');
+    // Rect-to-rect explicitly disables SDK auto-hide, clone-on-flip and landing
+    // transforms. The board remains painted; only the independent ghost moves.
+    try{await flight.fly({from:a,to:b,node:ghost,size:{w,h:w*1.5},dur,arc:.18,spin:kind==='draw'||kind==='deal'?7:-7,hide:false,flip:false,land:false,trail:false});}
+    catch(e){if(!dead)console.warn('EK card flight',e);}
+    if(!dead&&kind!=='deal')flight.sfx(kind==='draw'?'card.flip':kind==='move'?'tile.place':'card.slam');
+  }
+  function dealCards(){
+    const ids=[...s.players[hs].hand];if(!flight.on)return;
+    return Promise.all(ids.map(async(id,i)=>{if(i)await flight.wait(i*85);if(!dead)await flyCard(deckFace(),handFace(id),null,{kind:'deal',dur:420});}));
+  }
 
   function log(t, cls = '') { logs.push({ t, cls }); if (logs.length > 150) logs.shift(); }
   function say(seat, key, relayed = null) {
@@ -454,10 +495,17 @@ function mountEK(self, container, ctx) {
       : one && !playableType(t0) ? (t0 === 'defuse' ? '폭탄을 뽑으면 자동 사용 · 같은 카드끼리 조합 가능' : t0 === 'nope' ? '상대 행동에 대응 · 같은 카드끼리 조합 가능' : '같은 이름 2장: 무작위 1장 · 3장: 원하는 카드 요청')
       : '카드를 누르면 설명 · 같은 이름 2~3장은 조합';
     const prev = handBox.querySelector('.ek-hand'), left = prev ? prev.scrollLeft : 0;
-    handBox.innerHTML = `<div class="ek-hh"><span data-ui-role="avatar-frame" class="ek-av me" data-av="${hs}"></span><div class="ek-hi"><b>내 손패 · ${me.hand.length}장</b><small>${esc(note)}</small></div>
+    const next=document.createElement('template');
+    next.innerHTML = `<div class="ek-hh"><span data-ui-role="avatar-frame" class="ek-av me" data-av="${hs}"></span><div class="ek-hi"><b>내 손패 · ${me.hand.length}장</b><small>${esc(note)}</small></div>
       <div class="ek-tools"><button data-ui-role="button-primary" data-skin="button" class="ek-btn go" data-a="use"${act && (combo || (one && playableType(t0))) ? '' : ' disabled'}>${combo ? `${sel.length}장 조합` : '사용'}</button>
       <button data-ui-role="button-secondary" data-skin="button" class="ek-btn" data-a="info"${one ? '' : ' disabled'}>설명</button><button data-ui-role="button-secondary" data-skin="button" class="ek-btn" data-a="clear"${sel.length ? '' : ' disabled'}>해제</button></div></div>
-      <div class="ek-hand">${me.hand.map(id => `<button class="ek-hc${sel.includes(id) ? ' on' : ''}${lastDraw === id ? ' fresh' : ''}" data-id="${id}" aria-pressed="${sel.includes(id)}" aria-label="${TYPES[typeOf(id)].name}">${cardHTML(id)}</button>`).join('') || '<p class="ek-dim">손패 없음</p>'}</div>`;
+      <div class="ek-hand"></div>`;
+    const header=handBox.querySelector('.ek-hh');
+    if(prev&&header)header.replaceWith(next.content.firstElementChild);else handBox.replaceChildren(next.content);
+    const hand=handBox.querySelector('.ek-hand');
+    reconcileVisibleCardNodes(hand,me.hand,{key:id=>id,create:id=>{
+      const b=document.createElement('button');b.className='ek-hc';b.dataset.id=id;b.setAttribute('aria-label',TYPES[typeOf(id)].name);b.innerHTML=cardHTML(id);return b;
+    },update:(b,id)=>{b.classList.toggle('on',sel.includes(id));b.classList.toggle('fresh',lastDraw===id);b.setAttribute('aria-pressed',String(sel.includes(id)));},empty:()=>{const n=document.createElement('p');n.className='ek-dim';n.textContent='손패 없음';return n;}});
     handBox.querySelector('[data-av]').append(ctx.avatar(hs, 'css'));
     handBox.classList.toggle('on', act);
     const h = handBox.querySelector('.ek-hand'); if (h) h.scrollLeft = left;
@@ -536,19 +584,19 @@ function mountEK(self, container, ctx) {
         case 'play': {
           const tgt = e.target == null ? '' : ` → ${nameOf(e.target)}`;
           log(`${who}: ${TYPES[e.type].name}${tgt}`, 'ev');
-          fx.play('play', { from: from || seatEl(e.seat), to: discEl(), node: cardHTML(e.ids[0]) });
+          void flyCard(from || seatAnchor(e.seat),discardFace(),e.ids[0],{kind:'play'});
           await showAct(who, TYPES[e.type].name + tgt, detailOf(e.type), e.ids, mine ? 900 : 1500); break;
         }
         case 'combo': {
           const tgt = ` → ${nameOf(e.target)}`, w = e.n === 3 ? ` · ${TYPES[e.wanted].name} 요청` : '';
           log(`${who}: ${TYPES[e.type].name} ${e.n}장 조합${tgt}${w}`, 'ev');
-          fx.play('play', { from: from || seatEl(e.seat), to: discEl(), node: cardHTML(e.ids[0]), power: e.n === 3 ? 3 : 2 });
+          void flyCard(from || seatAnchor(e.seat),discardFace(),e.ids[0],{kind:'play'});
           await showAct(who, `${e.n}장 조합${tgt}`, e.n === 2 ? '상대 카드 한 장을 무작위로 가져와.' : `${TYPES[e.wanted].name} 카드를 요청해.`, e.ids, mine ? 1000 : 1600); break;
         }
         case 'nope': {
           const re = e.nopes % 2 === 0;
           log(`${who}: ${re ? '재무효화!' : '무효화!'} (${e.nopes})`, 'ev');
-          fx.play('block', { to: discEl(), from: seatEl(e.seat), node:cardHTML(e.id), text:re?'재무효화!':'무효화!' });
+          void flyCard(seatAnchor(e.seat),discardFace(),e.id,{kind:'play',dur:300}); fx.play('block',{to:discardFace(),text:re?'재무효화!':'무효화!'});
           if (!mine) say(e.seat, 'block');
           await showAct(who, re ? '재무효화!' : '무효화!', re ? '취소된 효과가 다시 살아나.' : '카드 효과를 취소해.', [e.id], 1300); break;
         }
@@ -566,19 +614,19 @@ function mountEK(self, container, ctx) {
           const to = e.k === 'steal' ? e.seat : e.to, fromSeat = e.k === 'steal' ? e.from : e.seat;
           const see = (to === hs || fromSeat === hs) && typeof e.id==='string' && !!e.id, nm = see ? TYPES[typeOf(e.id)].name : '';
           log(`${nameOf(fromSeat)} → ${nameOf(to)}: 카드 1장${see ? ` (${nm})` : ''}`, 'ev');
-          fx.play('move', { from: seatEl(fromSeat), to: seatEl(to), node:see?cardHTML(e.id):backHTML(), power:1 });
+          void flyCard(seatAnchor(fromSeat),see&&to===hs?(handFace(e.id)||seatAnchor(to)):seatAnchor(to),see?e.id:null,{kind:'move',dur:360});
           if (fromSeat !== hs && e.k === 'steal') say(fromSeat, 'bad');
           await showAct('카드 이동', `${nameOf(fromSeat)} → ${nameOf(to)}`, see ? (to === hs ? `${josa(nm, '을', '를')} 받았어!` : `${josa(nm, '을', '를')} 넘겨줬어.`) : '가져간 카드는 비공개.', see ? [e.id] : [], 1100); break;
         }
         case 'nothing': log(`${nameOf(e.from)}: ${e.wanted ? '요청한 카드가 없음' : '줄 카드가 없음'}`); await showAct('카드 조합', e.wanted ? '요청한 카드가 없어' : '가져올 카드가 없어', '아무 카드도 가져가지 못했어.', [], 900); break;
         case 'draw':
           log(`${who}: 카드 1장 뽑음`);
-          if (mine) { lastDraw = e.id; drawHand(); const el = handBox.querySelector(`[data-id="${e.id}"] .ek-card`); fx.play('draw', { from: deckEl(), to: el }); await showAct('나', `뽑은 카드 · ${TYPES[typeOf(e.id)].name}`, '', [e.id], 800); }
-          else { fx.play('draw', { from: deckEl(), to: seatEl(e.seat), node:backHTML(), flip:false }); await wait(420); }
+          if (mine) { lastDraw = e.id; drawHand(); const el=handFace(e.id); void flyCard(deckFace(),el||seatAnchor(hs),null,{kind:'draw',dur:460}); await showAct('나', `뽑은 카드 · ${TYPES[typeOf(e.id)].name}`, '', [e.id], 800); }
+          else { void flyCard(deckFace(),seatAnchor(e.seat),null,{kind:'draw',dur:420}); await wait(420); }
           break;
         case 'bomb': log(`${who}: 폭발 고양이를 뽑았다!`, 'bad'); fx.play('alert', { el: seatEl(e.seat)||deckEl(), text: '폭발 고양이!', color:'#ff8a4e' }); await showAct(who, '폭발 고양이!', '폭탄을 뽑았어!', [e.id], 1400); break;
         case 'defuse': log(`${who}: 해체 카드 사용!`, 'good'); fx.play('block', { to: seatEl(e.seat), text:'폭탄 해체!', color:'#83e8a4' }); if (!mine) say(e.seat, 'good'); await showAct(who, '폭탄 해체!', '이번에는 살아남았어.', [e.id], 1100); break;
-        case 'insert': log(`${who}: 폭탄을 비밀리에 다시 넣음`); fx.play('move', { from: seatEl(e.seat), to: deckEl(), node:backHTML(), power:1 }); if (!mine) await showAct(who, '폭탄 다시 넣기', '위치는 비밀이야.', [], 800); break;
+        case 'insert': log(`${who}: 폭탄을 비밀리에 다시 넣음`); void flyCard(seatAnchor(e.seat),deckFace(),null,{kind:'move',dur:360}); if (!mine) await showAct(who, '폭탄 다시 넣기', '위치는 비밀이야.', [], 800); break;
         case 'out': log(`${who}: 폭발하여 탈락`, 'bad'); fx.play('eliminate', { el: seatEl(e.seat) }); if (!mine) say(e.seat, 'lose'); await showAct(who, '💥 폭발 · 탈락', '해체 카드가 없어 탈락했어.', [], 1500); break;
         case 'turn': fx.play('turnStart', { el: seatEl(e.seat), mine, text: mine ? '내 차례' : null, power: 1 }); break;
         case 'win': log(`${who} 승리!`, 'good'); break;
@@ -708,17 +756,32 @@ function mountEK(self, container, ctx) {
   }
 
   // ----- 입력 -----
-const dragStyle=document.createElement('style');dragStyle.textContent=".g-exploding-kittens .ek-hand .ek-hc{touch-action:pan-x;cursor:grab} .ba-stage-drop{outline:3px solid #f2d788!important;outline-offset:-3px}";root.append(dragStyle);
-const dragAllowed=()=>!dead&&ov.hidden&&myTurn()&&s.phase==='turn';
-const dragTargets=t=>dragAllowed()&&s.players[hs].hand.includes(t.id)?[{zone:'use'}]:[];
-const dragMaster=BoardDrag.mount(root,{
- selector:'.ek-hand [data-id]',keyboard:false,enabled:dragAllowed,revision:()=>[s.current,s.phase,s.players[hs].hand.join(',')].join(':'),anchor:'center',touchLift:24,
- source:n=>{const t={id:n.dataset.id};return dragTargets(t).length?t:null},
- ghost:(t,n)=>BoardDrag.visualClone(n.querySelector('.ek-card')||n),
- target:p=>BoardDrag.hitDOM(root,p,'.ek-disc,.ek-mid')?{zone:'use'}:null,targets:dragTargets,key:a=>a.zone,validate:(t,a)=>a.zone==='use'&&dragTargets(t).length>0,
- preview:(t,a,v)=>table.querySelector('.ek-disc')?.classList.toggle('ba-stage-drop',!!a&&v.ok),
- commit:(t,a)=>{if(a.zone!=='use'||!dragTargets(t).length)return false;if(!sel.includes(t.id)){if(sel.length&&typeOf(sel[0])===typeOf(t.id)&&sel.length<3)sel.push(t.id);else sel=[t.id]}drawHand();return true}
-});
+  // This hand is a horizontal scrolling list, not a drag-to-play surface.
+  // Native touch scrolling owns the gesture; mouse dragging scrolls the list.
+  // A moved/cancelled pointer cannot fall through into a card or action click.
+  const handInput=new AbortController();
+  const listenHand=(el,name,fn,opts={})=>el.addEventListener(name,fn,{...opts,signal:handInput.signal});
+  let swipe=null, suppressSwipeClick=false;
+  listenHand(root,'pointerdown',e=>{
+    if(e.isPrimary===false||e.button!==0)return;
+    suppressSwipeClick=false;swipe=null;
+    const hand=e.target.closest('.ek-hand');if(!hand||!handBox.contains(hand))return;
+    swipe={id:e.pointerId,x:e.clientX,y:e.clientY,left:hand.scrollLeft,hand,mouse:e.pointerType==='mouse',moved:false,horizontal:false};
+  },{capture:true,passive:true});
+  listenHand(window,'pointermove',e=>{
+    const p=swipe;if(!p||p.id!==e.pointerId)return;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    if(!p.moved&&Math.hypot(dx,dy)>=8){p.moved=true;p.horizontal=Math.abs(dx)>Math.abs(dy);suppressSwipeClick=true;}
+    if(p.mouse&&p.horizontal&&p.moved&&p.hand.isConnected){p.hand.scrollLeft=p.left-dx;if(e.cancelable)e.preventDefault();}
+  },{passive:false});
+  function endSwipe(e){if(!swipe||swipe.id!==e.pointerId)return;if(swipe.moved||e.type==='pointercancel')suppressSwipeClick=true;swipe=null;}
+  listenHand(window,'pointerup',endSwipe,{passive:true});
+  listenHand(window,'pointercancel',endSwipe,{passive:true});
+  listenHand(window,'blur',()=>{if(swipe?.moved)suppressSwipeClick=true;swipe=null;});
+  listenHand(root,'click',e=>{
+    if(suppressSwipeClick&&e.detail!==0){suppressSwipeClick=false;e.preventDefault();e.stopImmediatePropagation();}
+  },{capture:true});
+  listenHand(handBox,'dragstart',e=>{if(e.target.closest('.ek-hand'))e.preventDefault();});
   root.addEventListener('click', e => {
     if (dead) return;
     const t = e.target;
@@ -761,12 +824,12 @@ const dragMaster=BoardDrag.mount(root,{
   draw();
   if (host) net.publish(s);
   if (!resumed) {
-    fx.play('deal', { from: deckEl(), els: [...handBox.querySelectorAll('.ek-hc .ek-card')] });
+    void dealCards();
     if (!guest) ctx.players.forEach((p, i) => { if (!p.human && !p.remote) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
     if (!guest && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
   }
   if (s.phase === 'over') finish(); else loop(true);
-  return { destroy() { dead = true; dragMaster.destroy(); offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  return { destroy() { dead = true; flightHost.remove(); handInput.abort(); swipe=null; offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
 const UI_COMIC="\n/* UI-UPGRADE 3 — comic danger table */\n.g-exploding-kittens{font-family:var(--ufk,var(--fk,\"Malgun Gothic\",sans-serif));border-radius:4px;--ek-ink:#2a160f;--ek-edge:#ba8056}\n.g-exploding-kittens .ek-top{border-bottom:3px double var(--ek-edge);padding-bottom:6px}\n.g-exploding-kittens .ek-pill{font:900 clamp(14px,1.5vw,24px)/1.2 var(--ufd,var(--fd,Georgia,serif));border-radius:3px;border:1px solid #eab67d;border-bottom:4px solid #56241b;background:linear-gradient(#ab4b35,#702a22);color:#ffedce}\n.g-exploding-kittens .ek-tb button,.g-exploding-kittens .ek-btn{border-radius:4px;border:1px solid #ca9a72;border-bottom:4px solid #3f2117;background:linear-gradient(#69452f,#42261b);box-shadow:0 2px 3px #0005}\n.g-exploding-kittens .ek-opp,.g-exploding-kittens .ek-handbox{border:1px solid #a97656;border-top:3px solid #d08b5b;background:linear-gradient(145deg,#593827ee,#291710f5);border-radius:5px;box-shadow:0 3px 0 #25130d}\n.g-exploding-kittens .ek-opp.on,.g-exploding-kittens .ek-handbox.on{border-color:#f6bc73;box-shadow:0 0 0 1px #f6bc73,0 3px 0 #25130d}\n.g-exploding-kittens .ek-av,.g-exploding-kittens .ek-av .av{border-radius:4px}\n.g-exploding-kittens .ek-table{border:2px solid #c18b5e;border-bottom:6px solid #4f2c20;border-radius:8px;background:radial-gradient(ellipse,#744431d9,#301c15f2);box-shadow:inset 0 0 0 4px #4a2d20,0 4px 10px #0006}\n.g-exploding-kittens .ek-mid{padding:8px;border:1px solid #be8a60;background:#27160eb5;box-shadow:0 3px 0 #23130e}\n.g-exploding-kittens .ek-mid h2{font-family:var(--ufd,var(--fd,Georgia,serif));text-shadow:0 2px #391b10;white-space:normal}\n.g-exploding-kittens .ek-btn.go{background:linear-gradient(#ffd68b,#e6984d);border-color:#ffdfac;border-bottom-color:#9b5428;color:#301b10}\n.g-exploding-kittens .ek-btn.danger{background:linear-gradient(#e77767,#a83d31);border-bottom-color:#6f2b24;color:#fff4dc}\n.g-exploding-kittens .ek-hh{border-bottom:1px solid #bf895f77;padding-bottom:5px}\n.g-exploding-kittens .ek-card{box-shadow:0 3px 0 #c8a37e,0 5px 0 #573a2a,0 7px 9px #0006}\n.g-exploding-kittens .ek-sheet,.g-exploding-kittens .ek-actp{border-radius:5px;border:2px solid #d59b64}.g-exploding-kittens .ek-actp b{font-family:var(--ufd,var(--fd,Georgia,serif))}\n.g-exploding-kittens button:focus-visible{outline:3px solid #fff0b3;outline-offset:2px}\n@media(min-width:1000px){.g-exploding-kittens{--cw:clamp(90px,min(9vw,15dvh),160px)}.g-exploding-kittens .ek-table{grid-template-columns:minmax(120px,1fr) minmax(0,1.5fr) minmax(120px,1fr);justify-items:center;gap:clamp(12px,3vw,45px)}.g-exploding-kittens .ek-pile{--cw:clamp(125px,min(14vw,22dvh),230px)}.g-exploding-kittens .ek-mid{width:100%;max-width:520px}.g-exploding-kittens .ek-opp{padding:10px 12px}}\n@media(max-width:599px){.g-exploding-kittens{height:auto;min-height:max(560px,calc(100dvh - 12px))}.g-exploding-kittens .ek-top{order:0}.g-exploding-kittens .ek-table{order:1;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;padding:6px}.g-exploding-kittens .ek-handbox{order:2}.g-exploding-kittens .ek-opps{order:3}.g-exploding-kittens .ek-pile{--cw:clamp(58px,18vw,90px)}.g-exploding-kittens .ek-mid{padding:5px}.g-exploding-kittens .ek-mid h2{font-size:18px}.g-exploding-kittens .ek-mid p{font-size:11px}.g-exploding-kittens .ek-mid .ek-btn{padding:5px 7px;font-size:12px}.g-exploding-kittens .ek-hi small{white-space:normal}.g-exploding-kittens .ek-hh{flex-wrap:wrap}.g-exploding-kittens .ek-tools{margin-left:auto}.g-exploding-kittens .ek-tb button{min-height:44px}}\n@media(prefers-reduced-motion:reduce){.g-exploding-kittens .ek-actp{animation:none}.g-exploding-kittens .ek-hc{transition:none}}\n";
@@ -775,7 +838,7 @@ const CSS = `
   background:radial-gradient(120% 80% at 50% 38%,var(--tb),var(--tb2));border-radius:14px;overflow:hidden}
 .g-exploding-kittens.has-bg{background-size:cover;background-position:center}
 .g-exploding-kittens.has-bg:before{content:'';position:absolute;inset:0;background:#0007;pointer-events:none}
-.g-exploding-kittens>*{position:relative}
+.g-exploding-kittens>:not(.fx-layer){position:relative}
 .g-exploding-kittens button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .g-exploding-kittens .ek-top{display:flex;align-items:center;gap:8px;padding-right:44px;min-height:36px}
 .g-exploding-kittens .ek-pill{font-family:var(--fd);font-size:13px;letter-spacing:.04em;padding:6px 11px;border-radius:99px;background:#0006;border:1px solid #ffffff22;color:#ffd9a0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -830,9 +893,9 @@ const CSS = `
 .g-exploding-kittens .ek-hi small{font-size:11.5px;color:#e9c79f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-exploding-kittens .ek-tools{display:flex;gap:5px;flex:none}
 .g-exploding-kittens .ek-tools .ek-btn{padding:6px 10px;font-size:13px}
-.g-exploding-kittens .ek-hand{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px 4px 6px;scrollbar-width:thin}
+.g-exploding-kittens .ek-hand{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px 4px 6px;scrollbar-width:thin;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior-x:contain;user-select:none;-webkit-user-select:none}
 .g-exploding-kittens .ek-hand:before,.g-exploding-kittens .ek-hand:after{content:'';flex:1 0 0}
-.g-exploding-kittens .ek-hc{flex:none;border:0;background:none;padding:0;border-radius:10px;transition:translate .12s}
+.g-exploding-kittens .ek-hc{flex:none;border:0;background:none;padding:0;border-radius:10px;transition:translate .12s;touch-action:pan-x pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 .g-exploding-kittens .ek-hc.on{translate:0 -7px}
 .g-exploding-kittens .ek-hc.on .ek-card{outline:3px solid #ffe08a;outline-offset:2px;box-shadow:0 0 16px #ffd36a99}
 .g-exploding-kittens .ek-hc.fresh .ek-card{box-shadow:0 0 0 3px #8ee49b,0 0 14px #8ee49b88}
@@ -896,4 +959,21 @@ const MOBILE_PORTRAIT_CSS = `
 .g-exploding-kittens.g-exploding-kittens .ek-tools button{min-height:44px}
 .g-exploding-kittens.g-exploding-kittens .ek-ov{position:fixed;inset:0;z-index:120}
 }
+`;
+
+/* Keep even non-card scene layers out of the game flex layout. Card ghosts
+   use the body portal; theme transforms cannot change their coordinate system. */
+const EK_FLIGHT_CSS=`
+.g-exploding-kittens>.fx-layer{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;pointer-events:none!important;overflow:hidden!important;z-index:9000!important;flex:none!important}
+.ek-flight-portal{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;z-index:12000!important;pointer-events:none!important;overflow:hidden!important;transform:none!important;filter:none!important;contain:none!important}
+.ek-flight-portal .fx-layer{position:fixed!important;inset:0!important;pointer-events:none!important;overflow:hidden!important}
+.ek-flight-portal .fx-ghost{position:fixed!important;left:0!important;top:0!important;margin:0!important;translate:none!important;pointer-events:none!important;outline:0!important}
+.ek-flight-portal .ek-card{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:space-between;border-radius:9px;padding:calc(var(--cw)*.06) calc(var(--cw)*.05);text-align:center;overflow:hidden;background:radial-gradient(90% 60% at 50% 45%,#fffaf0,#f3e2c8);color:#2f1a10;border:3px solid var(--ac,#999);box-shadow:0 3px 8px #0009;background-size:cover;background-position:center;flex:none}
+.ek-flight-portal .ek-cn{font-family:var(--fd,serif);font-size:calc(var(--cw)*.13);line-height:1.1;color:var(--ac);filter:brightness(.7);word-break:keep-all}
+.ek-flight-portal .ek-ci{font-style:normal;font-size:calc(var(--cw)*.36);line-height:1}
+.ek-flight-portal .ek-cd{font-size:calc(var(--cw)*.095);line-height:1.15;color:#5b3b2a;word-break:keep-all}
+.ek-flight-portal .ek-back{background:radial-gradient(70% 55% at 50% 45%,#b4523a,#5e241a);border-color:#2a110c;color:#ffd7a8;justify-content:center;gap:6%}
+.ek-flight-portal .ek-back small{font-size:calc(var(--cw)*.09);letter-spacing:.1em;font-weight:800}
+.ek-flight-portal .ek-card.has-art{border-color:#fff;background-color:#fff}
+.ek-flight-portal .ek-card.has-art>*{visibility:hidden}
 `;

@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {CARDS} from "../games/tiny-towns-data.mjs";import {constructionChoices,constructionEvent,eventChoices} from "../games/tiny-towns-effects.mjs";import {scoreTinyTown} from "../games/tiny-towns-scoring.mjs";
+test("tiny town uses a separate 2x2 geometry and score",()=>{assert.ok(constructionChoices(["W","S",null,null],CARDS.find(c=>c.id==="well")).length);assert.equal(scoreTinyTown([{buildingId:"well"},{buildingId:"cottage"},null,null]).total,-1);});
+test("free guildhall has explicit resource designation",()=>{const b=Array(16).fill(null);b[0]={buildingId:"guildhall"};assert.equal(eventChoices(b,constructionEvent(b,"guildhall",0),[]).length,5);});

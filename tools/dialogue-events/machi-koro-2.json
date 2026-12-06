@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "gameId": "machi-koro-2",
+  "status": "adopted",
+  "events": {
+    "income": {
+      "target": "none",
+      "priority": "normal",
+      "meaning": "한 번의 굴림으로 발언자에게 3코인 이상 지급",
+      "trigger": "act: 확정된 공개 행동 및 정산",
+      "publicFacts": [
+        "한 번의 굴림으로 발언자에게 3코인 이상 지급"
+      ],
+      "forbidden": [
+        "미공개 덱 순서",
+        "실제 발생하지 않은 효과·의도"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "landmark": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "발언자가 랜드마크 건설",
+      "trigger": "act: 확정된 공개 행동 및 정산",
+      "publicFacts": [
+        "발언자가 랜드마크 건설"
+      ],
+      "forbidden": [
+        "미공개 덱 순서",
+        "실제 발생하지 않은 효과·의도"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "loss": {
+      "target": "none",
+      "priority": "normal",
+      "meaning": "굴림에서 발언자가 상대에게 코인 지급",
+      "trigger": "act: 확정된 공개 행동 및 정산",
+      "publicFacts": [
+        "굴림에서 발언자가 상대에게 코인 지급"
+      ],
+      "forbidden": [
+        "미공개 덱 순서",
+        "실제 발생하지 않은 효과·의도"
+      ],
+      "minLines": 1,
+      "pairs": []
+    }
+  }
+}

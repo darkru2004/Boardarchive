@@ -1,17 +1,7 @@
 name: Board interaction intake
 on:
-  push:
-    branches: ['feature/board-interaction-v05-intake']
-  pull_request:
-    paths:
-      - 'core/board-space.js'
-      - 'core/board-slide.js'
-      - 'src/board-drag.js'
-      - 'src/board-space-*.js'
-      - 'src/board-interaction.css'
-      - 'games/the-game.js'
-      - 'games/ticket-to-ride.js'
-      - 'tests/board-interaction.*'
+  workflow_call:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -20,22 +10,24 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: SDK native and multiplayer parity
-        run: node --experimental-default-type=module --test tests/board-interaction.test.mjs tests/the-game.net.test.mjs tests/ticket-to-ride.net.test.mjs tests/embalming-girl-dialogue-mount.test.mjs tests/sealed.test.mjs
       - name: Build exact manifest
         run: |
           node tools/build.mjs
-          cat precache.json
+          node -e 'console.log("BOARD_MANIFEST:"+JSON.stringify(JSON.parse(require("fs").readFileSync("precache.json","utf8"))))'
+      - name: SDK native and multiplayer parity
+        run: node --experimental-default-type=module --test tests/board-interaction.test.mjs tests/the-game.net.test.mjs tests/ticket-to-ride.net.test.mjs tests/embalming-girl-dialogue-mount.test.mjs tests/sealed.test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: interaction-precache
           path: precache.json
   pilots:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -45,3 +37,5 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium
       - run: python tests/board-interaction.browser.py
+      - run: python tests/cascadia.browser.py
+      - run: python tests/netplay.browser.py

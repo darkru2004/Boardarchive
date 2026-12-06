@@ -1,15 +1,6 @@
 name: Duel expansion verification
 on:
-  push:
-    branches: [game/duel-expansion-v2]
-  pull_request:
-    paths:
-      - 'games/duel/**'
-      - 'tests/duel-pantheon.test.mjs'
-      - 'tests/duel-agora.test.mjs'
-      - 'tests/duel-combined.test.mjs'
-      - 'tests/duel-allies.test.mjs'
-      - 'tests/duel-expansion-ai.test.mjs'
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read

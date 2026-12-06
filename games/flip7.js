@@ -1,5 +1,6 @@
 // FLIP 7 — Boardarchive module, v0.2 playtest engine port; no embedded art or audio.
 import { createFlip7V3View } from '../src/flip7-v3-view.js';
+import {reconcileVisibleCardNodes} from '../src/card-hand.js';
 const F7=(()=>{
 const clone=o=>JSON.parse(JSON.stringify(o));
 const names={freeze:'동결',three:'3장 강제',chance:'두 번째 기회',one:'마지막 한 장',four:'4장 강제',swap:'교환',steal:'훔치기',discard:'제거',zero:'THE ZERO',unlucky:'UNLUCKY 7',lucky:'LUCKY 13'};
@@ -161,7 +162,9 @@ function mount(container,ctx){
    x.querySelector(".f7-who b").textContent=name(i);x.classList.toggle("f7-active",s.pending?.i===i);x.querySelector(".f7-avatar").dataset.uiRole=s.pending?.i===i?"avatar-active":"avatar-inactive";x.classList.toggle("f7-bust",p.status==="bust");
    x.querySelector(".f7-status").textContent=(i===s.dealer?"D · ":"")+({active:"진행 중",stay:s.mode==="base"?"점수 확보":"멈춤 · 공격 가능",bust:"BUST"}[p.status])+((s.disconnectedSeats?.includes(i)||s.disconnected===i)?" · AI 인계":person(i)&&i!==human?" · 멀티플레이":"");
    const totalNode=x.querySelector(".f7-total");if(v3)v3.total(totalNode,i,p.total);else if(ctx.numberMotion)ctx.numberMotion.bind(totalNode,"f7-total-"+i,p.total,{tier:"hero",semanticRole:"score-total",minDigits:3,suffix:" / 200",duration:480});else totalNode.textContent=p.total+" / 200";x.querySelector(".f7-progress i").style.width=Math.max(0,Math.min(100,p.total/2))+"%";
-   const cards=x.querySelector(".f7-cards"),key=p.cards.map(c=>c.id).join(",");if(cards.dataset.key!==key){cards.dataset.key=key;cards.innerHTML=p.cards.map(c=>card(c)).join("")||'<small>카드 없음</small>'}
+   const cards=x.querySelector(".f7-cards"),faceKey=c=>JSON.stringify([c.id,c.k,c.t,c.v]),key=JSON.stringify(p.cards.map(faceKey));if(cards.dataset.key!==key){
+    reconcileVisibleCardNodes(cards,p.cards,{key:faceKey,create:c=>{const t=document.createElement('template');t.innerHTML=card(c);return document.importNode(t.content.firstElementChild,true);},empty:()=>{const n=document.createElement('small');n.textContent='카드 없음';return n;}});cards.dataset.key=key;
+   }
    const stat=x.querySelector(".f7-stat"),roundScore=s.between||s.over?p.last:v,tail="점 · "+n+"/7"+(s.between||s.over?"":" · 예상 "+(p.total+v)+"점");if(v3)v3.stats(stat,i,roundScore,n,s.between||s.over?null:p.total+v);else if(ctx.numberMotion){let slot=stat.querySelector(".f7-round-num");if(!slot){stat.replaceChildren(document.createTextNode("이번 판 "));slot=document.createElement("span");slot.className="f7-round-num";stat.append(slot,document.createTextNode(tail));}else stat.lastChild.textContent=tail;ctx.numberMotion.bind(slot,"f7-round-"+i,roundScore,{tier:"hero",semanticRole:"score-round",minDigits:2,duration:260,popup:i===human&&!s.between&&!s.over&&p.status!=="bust"});}else stat.textContent="이번 판 "+roundScore+tail;
   }
   const k=s.lastCard?.id??"-";if(k!==latestKey){latestKey=k;el(".f7-last").innerHTML=card(s.lastCard,true)}
@@ -311,5 +314,21 @@ const MOBILE_FLIP7_CSS = `
 .g-flip7.g-flip7 .f7-log.f7-dialogue-log{order:5;block-size:auto;min-block-size:0;max-block-size:none;overflow:visible!important;padding:4px 6px!important}
 .g-flip7.g-flip7 .f7-log summary{min-height:24px;cursor:pointer;font-size:12px}
 .g-flip7.g-flip7 .f7-history{max-height:90px;height:auto;overflow:auto}
+/* Portrait: use the wide odd seat efficiently and keep card sizes and public information. */
+.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child){display:grid;grid-template-columns:minmax(100px,.85fr) minmax(0,1.5fr);grid-template-areas:"head cards" "progress cards" "stat stat";gap:2px 5px;align-items:center}
+.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child) .f7-head{grid-area:head}
+.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child) .f7-progress{grid-area:progress;margin:0}
+.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child) .f7-cards{grid-area:cards;min-width:0}
+.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child) .f7-stat{grid-area:stat;margin-top:0}
+.g-flip7.g-flip7 .f7-top{min-height:30px;padding-block:2px!important}
+.g-flip7.g-flip7 .f7-top>b{font-size:11px!important}
+.g-flip7.g-flip7 .f7-opponents .f7-seat .f7-progress{margin-block:2px}
+.g-flip7.g-flip7 .f7-opponents .f7-seat .f7-stat{margin-top:2px}
+.g-flip7.g-flip7 .f7-middle{grid-template-columns:max-content max-content minmax(0,1fr);justify-items:center;align-items:center;align-content:center;justify-content:stretch}
+.g-flip7.g-flip7 .f7-middle>.f7-message{grid-column:3;align-self:center;justify-content:center;min-width:0}
+.g-flip7.g-flip7 .f7-message .f7-floating-speech{inset:auto 0 calc(100% + 4px) auto!important;width:min(240px,80vw);max-width:none!important}
+.g-flip7.g-flip7 .f7-middle .f7-last{display:flex;align-items:center;justify-content:center}
+.g-flip7.g-flip7 .f7-middle>div:nth-child(-n+2){display:flex;flex-direction:column;align-items:center}
+.g-flip7.g-flip7 .f7-actionwrap:has(.f7-actions>button:nth-child(5)) .f7-actions{max-height:35dvh;overflow:auto;overscroll-behavior:contain}
 }
 `;
