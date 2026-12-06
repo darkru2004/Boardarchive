@@ -906,11 +906,12 @@ function mountMQ(self, container, ctx) {
     for (const [l, o] of Object.entries(s.occ)) {
       const g = l.startsWith('goal'), x = XY[l][0] + (g ? 8.4 : NOACT.has(l) ? 0 : -4.2), y = XY[l][1] + (g ? 6.2 : 1.2);
       const bd = o.t === 'r' && o.acted ? `<span class="bd${o.pend && o.pend.red ? '' : ''}">✓</span>` : '';
-      h += `<div class="mq-pw" data-pw="${l}" ${o.t==='r'?'data-mq-worker="1"':''} style="left:${x}%;top:${y}%"><span class="sh"></span>${pawnImg(o.t, l)}${bd}</div>`;
+      h += `<div class="mq-pw" data-pw="${l}" ${o.t==='r'?'data-mq-worker="1" data-loc="'+l+'"':''} style="left:${x}%;top:${y}%"><span class="sh"></span>${pawnImg(o.t, l)}${bd}</div>`;
     }
     // 안가 대기 일꾼 / 카페 대기 일꾼
     for (let i = 0; i < s.pool; i++) h += `<div class="mq-pw" data-mq-pool="1" style="left:${XY.safe[0] + (i - (s.pool - 1) / 2) * 3.4}%;top:${XY.safe[1] + 0.4}%;--pw:${pw * 0.62}px"><span class="sh"></span>${pawnImg('r', 'h' + i)}</div>`;
     for (let i = 0; i < s.cafe; i++) h += `<div class="mq-pw" style="left:${XY.cafe[0] - 6.5 + i * 2.8}%;top:${XY.cafe[1] - 3.2}%;--pw:${pw * 0.5}px;opacity:.55"><span class="sh"></span>${pawnImg('r', 'c' + i)}</div>`;
+    h += '<span class="mq-drag-home" style="left:'+XY.safe[0]+'%;top:'+XY.safe[1]+'%" aria-hidden="true"></span>';
     return h + '</div>';
   }
 
@@ -1161,7 +1162,7 @@ function mountMQ(self, container, ctx) {
   const onChange = e => { const k = e.target && e.target.dataset && e.target.dataset.opt; if (!k) return; opts[k] = !!e.target.checked; saveOpts(); if (k !== 'balanced') draw(); };
   const onKey = e => { if (e.key === 'Escape') { if (ov && ov.k !== 'setup' && ov.k !== 'over') ov = null; else sel = null; draw(); } };
   let rt = 0; const onResize = () => { clearTimeout(rt); rt = setTimeout(() => { if (!dead) draw(); }, 80); };
-  const dragStyle=document.createElement('style');dragStyle.textContent='.g-maquis [data-mq-pool],.g-maquis [data-mq-worker]{pointer-events:auto;touch-action:none;cursor:grab}.g-maquis .mq-hot.mq-drag-target{outline:3px solid #f1d26d!important;outline-offset:-2px}.g-maquis .mq-safe-drag{outline:3px solid #e6d48b;outline-offset:3px}';root.append(dragStyle);
+  const dragStyle=document.createElement('style');dragStyle.textContent='.g-maquis [data-mq-pool],.g-maquis [data-mq-worker]{pointer-events:auto;touch-action:none;cursor:grab}.g-maquis .mq-hot.mq-drag-target{outline:3px solid #f1d26d!important;outline-offset:-2px}.g-maquis .mq-drag-home{position:absolute;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;z-index:5}.g-maquis .mq-drag-home.mq-safe-drag{outline:3px solid #e6d48b;outline-offset:3px;background:#e6d48b22}';root.append(dragStyle);
   const dragAllowed=()=>!!s&&!dead&&!finished&&!lock&&!ov&&!s.over;
   const dragTargets=t=>{if(!dragAllowed())return [];const ms=self.legalMoves(s);if(t.kind==='pool')return s.phase==='place'&&s.pool>0?ms.filter(m=>m.a==='place').map(m=>({loc:m.loc,move:m})):[];return s.phase==='action'&&s.occ[t.loc]?.t==='r'&&pathHome(s,t.loc)&&ms.some(m=>m.a==='retrieve'&&m.loc===t.loc)?[{loc:'safe',move:{a:'retrieve',loc:t.loc}}]:[]};
   const dragMaster=BoardDrag.mount(root,{
@@ -1170,7 +1171,7 @@ function mountMQ(self, container, ctx) {
    ghost:(t,n)=>BoardDrag.visualClone(n.querySelector('img')||n.querySelector('svg')||n),
    target:(p,t)=>{const board=root.querySelector('.mq-board'),r=board?.getBoundingClientRect();if(!r||!BoardDrag.inside(p,r))return null;if(t.kind==='worker'){const x=r.left+r.width*XY.safe[0]/100,y=r.top+r.height*XY.safe[1]/100;return Math.hypot(p.x-x,p.y-y)<Math.max(20,r.width*.09)?{loc:'safe'}:null}const n=BoardDrag.hitDOM(root,p,'[data-loc]');return n?{loc:n.dataset.loc}:null},
    targets:dragTargets,key:a=>a.loc,validate:(t,a)=>dragTargets(t).some(m=>m.loc===a.loc),
-   preview:(t,a,v)=>{for(const n of root.querySelectorAll('[data-loc]'))n.classList.toggle('mq-drag-target',!!a&&v.ok&&n.dataset.loc===a.loc);for(const n of root.querySelectorAll('[data-mq-pool]'))n.classList.toggle('mq-safe-drag',!!a&&v.ok&&a.loc==='safe')},
+   preview:(t,a,v)=>{for(const n of root.querySelectorAll('[data-loc]'))n.classList.toggle('mq-drag-target',!!a&&v.ok&&n.dataset.loc===a.loc);for(const n of root.querySelectorAll('.mq-drag-home'))n.classList.toggle('mq-safe-drag',!!a&&v.ok&&a.loc==='safe')},
    commit:(t,a)=>{const m=dragTargets(t).find(m=>m.loc===a.loc);if(!m)return false;const before=JSON.stringify([s.turn,s.phase,s.pool,s.occ]);run(m.move);return before!==JSON.stringify([s.turn,s.phase,s.pool,s.occ])}
   });
   root.addEventListener('click', onClick); root.addEventListener('change', onChange);
