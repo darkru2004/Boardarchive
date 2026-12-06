@@ -11,6 +11,11 @@
 - 적용 SDK(진입점·용도) / 미적용 SDK(이유):
 - 기존 코드·저장·영구 ID 변경 여부:
 
+## 아카이브 등록 필수
+- [ ] 기존 games/index.json에 주 category 1개 (card/spatial/dice/strategy/map/mission/deduction), 중복 없는 기믹 tags, 해당 시 family 태그 지정
+- [ ] 원작 BGG ID / 사용자 평균 평점 / 웨이트 / 판본 기준 / 확인일 기록. 자체 제작은 original:true 및 내부 추정 웨이트만 표시하고 가짜 BGG 평점 금지.
+- [ ] 기존 인원·시간·mode·net 계약 유지. 새 게임은 games 배열 끝에 등록, 중단은 archivedGames. 확장은 해당 게임 내 모드로 관리.
+
 ## 구현 확인
 - [ ] 규칙 엔진·AI·UI 분리, module/registry 계약 충족
 - [ ] 원작 판본별 승리/패배/정산/특수 규칙 테스트

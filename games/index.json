@@ -147,7 +147,13 @@
         "checked": "2026-12-02",
         "basis": "original"
       },
-      "dialoguePack": true
+      "dialoguePack": true,
+      "category": "card",
+      "tags": [
+        "push-your-luck",
+        "number",
+        "family"
+      ]
     },
     {
       "id": "kingdomino",
@@ -259,7 +265,13 @@
         "weight": 1.24,
         "checked": "2026-12-02",
         "basis": "original"
-      }
+      },
+      "category": "spatial",
+      "tags": [
+        "tile-placement",
+        "drafting",
+        "family"
+      ]
     },
     {
       "id": "splendor",
@@ -515,7 +527,12 @@
         "weight": 1.77,
         "checked": "2026-12-02",
         "basis": "original"
-      }
+      },
+      "category": "strategy",
+      "tags": [
+        "engine-building",
+        "set-collection"
+      ]
     },
     {
       "id": "regicide-inferno",
@@ -1368,7 +1385,12 @@
         "basis": "original-solo-adaptation",
         "url": "https://boardgamegeek.com/boardgamecompilation/460927/regicide-inferno",
         "ratingsCount": 61
-      }
+      },
+      "category": "mission",
+      "tags": [
+        "boss-battle",
+        "hand-management"
+      ]
     },
     {
       "id": "sprawlopolis",
@@ -1439,7 +1461,12 @@
             "max": 1
           }
         ]
-      }
+      },
+      "category": "spatial",
+      "tags": [
+        "tile-placement",
+        "cooperative"
+      ]
     },
     {
       "id": "friday",
@@ -1576,7 +1603,12 @@
         "weight": 2.16,
         "checked": "2026-12-02",
         "basis": "original"
-      }
+      },
+      "category": "mission",
+      "tags": [
+        "deck-building",
+        "survival"
+      ]
     },
     {
       "id": "agentdecker",
@@ -1625,7 +1657,12 @@
         "weight": 1.87,
         "checked": "2026-12-02",
         "basis": "original"
-      }
+      },
+      "category": "mission",
+      "tags": [
+        "deck-building",
+        "stealth"
+      ]
     },
     {
       "id": "maquis",
@@ -1738,7 +1775,12 @@
         "weight": 2.2,
         "checked": "2026-12-02",
         "basis": "original"
-      }
+      },
+      "category": "mission",
+      "tags": [
+        "worker-placement",
+        "stealth"
+      ]
     },
     {
       "id": "exploding-kittens",
@@ -1894,7 +1936,13 @@
         "weight": 1.08,
         "checked": "2026-12-02",
         "basis": "original"
-      }
+      },
+      "category": "card",
+      "tags": [
+        "push-your-luck",
+        "hand-management",
+        "family"
+      ]
     },
     {
       "id": "uno",
@@ -2106,7 +2154,13 @@
         "weight": 1.1,
         "checked": "2026-12-02",
         "basis": "original"
-      }
+      },
+      "category": "card",
+      "tags": [
+        "hand-management",
+        "shedding",
+        "family"
+      ]
     },
     {
       "id": "the-game",
@@ -2343,7 +2397,12 @@
         "weight": 1.24,
         "checked": "2026-12-02",
         "basis": "base"
-      }
+      },
+      "category": "mission",
+      "tags": [
+        "number",
+        "cooperative"
+      ]
     },
     {
       "id": "sushigo",
@@ -2491,7 +2550,13 @@
         "weight": 1.16,
         "checked": "2026-12-02",
         "basis": "original"
-      }
+      },
+      "category": "card",
+      "tags": [
+        "drafting",
+        "set-collection",
+        "family"
+      ]
     },
     {
       "id": "flip7",
@@ -2776,7 +2841,13 @@
         "checked": "2026-12-02",
         "basis": "base"
       },
-      "dialoguePack": true
+      "dialoguePack": true,
+      "category": "card",
+      "tags": [
+        "push-your-luck",
+        "number",
+        "family"
+      ]
     },
     {
       "id": "skyjo",
@@ -2988,7 +3059,13 @@
         "weight": 1.07,
         "checked": "2026-12-02",
         "basis": "original"
-      }
+      },
+      "category": "card",
+      "tags": [
+        "number",
+        "set-collection",
+        "family"
+      ]
     },
     {
       "id": "lama",
@@ -3112,7 +3189,13 @@
         "weight": 1.06,
         "checked": "2026-12-02",
         "basis": "original"
-      }
+      },
+      "category": "card",
+      "tags": [
+        "shedding",
+        "push-your-luck",
+        "family"
+      ]
     },
     {
       "id": "six-nimmt",
@@ -3171,7 +3254,13 @@
         "weight": 1.19,
         "checked": "2026-12-02",
         "basis": "original"
-      }
+      },
+      "category": "card",
+      "tags": [
+        "number",
+        "simultaneous",
+        "family"
+      ]
     },
     {
       "id": "point-salad",
@@ -3295,7 +3384,13 @@
         "weight": 1.16,
         "checked": "2026-12-02",
         "basis": "original"
-      }
+      },
+      "category": "card",
+      "tags": [
+        "drafting",
+        "set-collection",
+        "family"
+      ]
     },
     {
       "id": "thirteen-clues",
@@ -3366,7 +3461,11 @@
         "weight": 2,
         "checked": "2026-12-02",
         "basis": "original"
-      }
+      },
+      "category": "deduction",
+      "tags": [
+        "deduction"
+      ]
     },
     {
       "id": "sealed",
@@ -3943,7 +4042,12 @@
         "original": true,
         "estimatedWeight": 2,
         "note": "자체 제작 · 사건별 난이도가 달라지는 내부 추정치"
-      }
+      },
+      "category": "deduction",
+      "tags": [
+        "escape-room",
+        "story"
+      ]
     },
     {
       "id": "project-l",
@@ -4088,7 +4192,12 @@
         "weight": 1.56,
         "checked": "2026-12-02",
         "basis": "original"
-      }
+      },
+      "category": "spatial",
+      "tags": [
+        "polyomino",
+        "engine-building"
+      ]
     },
     {
       "id": "flash-point",
@@ -4185,7 +4294,12 @@
         "checked": "2026-12-02",
         "basis": "original"
       },
-      "dialoguePack": true
+      "dialoguePack": true,
+      "category": "mission",
+      "tags": [
+        "cooperative",
+        "rescue"
+      ]
     },
     {
       "id": "embalming-girl",
@@ -4290,6 +4404,20 @@
             "max": 1
           }
         ]
+      },
+      "category": "deduction",
+      "tags": [
+        "deduction",
+        "bluffing"
+      ],
+      "bgg": {
+        "id": 326054,
+        "rating": 6.92,
+        "weight": 1.64,
+        "basis": "original",
+        "checked": "2026-12-06",
+        "ratingSource": "https://boardgamegeek.com/boardgame/326054/leng-taibi-nu-gamu-jue-meruqian-ni-embalming-girl/ratings?comment=1&rated=1",
+        "weightSource": "https://boardgamegeek.com/boardgame/326054"
       }
     },
     {
@@ -4380,6 +4508,20 @@
             "hint": "문자와 카드 구획 없는 배경."
           }
         ]
+      },
+      "category": "mission",
+      "tags": [
+        "hand-management",
+        "survival"
+      ],
+      "bgg": {
+        "id": 156336,
+        "rating": 7,
+        "weight": 1.61,
+        "basis": "base",
+        "checked": "2026-12-06",
+        "ratingSource": "https://spielvibe.com/en/games/onirim-second-edition",
+        "weightSource": "https://boardgamegeek.com/boardgame/156336"
       }
     },
     {
@@ -4658,6 +4800,20 @@
             "hint": "Qwixx 공용 UI 아트"
           }
         ]
+      },
+      "category": "dice",
+      "tags": [
+        "roll-and-write",
+        "number"
+      ],
+      "bgg": {
+        "id": 131260,
+        "rating": 6.9,
+        "weight": 1.11,
+        "basis": "base",
+        "checked": "2026-12-06",
+        "ratingSource": "https://spielvibe.com/en/games/qwixx",
+        "weightSource": "https://boardgamegeek.com/boardgame/131260"
       }
     },
     {
@@ -4714,7 +4870,12 @@
       },
       "net": {
         "guests": 1
-      }
+      },
+      "category": "spatial",
+      "tags": [
+        "polyomino",
+        "economy"
+      ]
     },
     {
       "id": "orchard",
@@ -4763,6 +4924,20 @@
             "hint": "게임판 없는 배경"
           }
         ]
+      },
+      "category": "spatial",
+      "tags": [
+        "tile-placement",
+        "pattern-building"
+      ],
+      "bgg": {
+        "id": 245487,
+        "rating": 7.2,
+        "weight": 1.19,
+        "basis": "original",
+        "checked": "2026-12-06",
+        "ratingSource": "https://www.meeplegalaxy.com/products/orchards",
+        "weightSource": "https://boardgamegeek.com/boardgame/245487"
       }
     },
     {
@@ -4812,6 +4987,20 @@
             "hint": "게임판 없는 배경"
           }
         ]
+      },
+      "category": "spatial",
+      "tags": [
+        "tile-placement",
+        "pattern-building"
+      ],
+      "bgg": {
+        "id": 329873,
+        "rating": 7.4,
+        "weight": 1.32,
+        "basis": "original",
+        "checked": "2026-12-06",
+        "ratingSource": "https://games.delusions.de/",
+        "weightSource": "https://boardgamegeek.com/boardgame/329873"
       }
     },
     {
@@ -4861,6 +5050,20 @@
             "hint": "게임판 없는 배경"
           }
         ]
+      },
+      "category": "spatial",
+      "tags": [
+        "tile-placement",
+        "pattern-building"
+      ],
+      "bgg": {
+        "id": 373577,
+        "rating": 7.2,
+        "weight": 1.32,
+        "basis": "original",
+        "checked": "2026-12-06",
+        "ratingSource": "https://www.meeplegalaxy.com/products/forage-a-9-card-solitaire-game",
+        "weightSource": "https://boardgamegeek.com/boardgame/373577"
       }
     },
     {
@@ -4987,6 +5190,20 @@
             "max": 1
           }
         ]
+      },
+      "category": "strategy",
+      "tags": [
+        "negotiation",
+        "trading"
+      ],
+      "bgg": {
+        "id": 11,
+        "rating": 7.084,
+        "weight": 1.67,
+        "basis": "base",
+        "checked": "2026-12-06",
+        "ratingSource": "https://boardgamegeek.com/boardgame/11/bohnanza%3A/ratings",
+        "weightSource": "https://boardgamegeek.com/boardgame/11"
       }
     },
     {
@@ -5103,11 +5320,21 @@
       },
       "bgg": {
         "id": 230802,
-        "basis": "original"
+        "basis": "original",
+        "rating": 7.708,
+        "weight": 1.78,
+        "checked": "2026-12-06",
+        "ratingSource": "https://boardgamegeek.com/boardgame/230802/azul/ratings",
+        "weightSource": "https://boardgamegeek.com/boardgame/230802"
       },
       "net": {
         "guests": 3
-      }
+      },
+      "category": "spatial",
+      "tags": [
+        "drafting",
+        "pattern-building"
+      ]
     },
     {
       "id": "mint-delivery",
@@ -5880,6 +6107,20 @@
             "max": 1
           }
         ]
+      },
+      "category": "map",
+      "tags": [
+        "pick-up-and-deliver",
+        "route-building"
+      ],
+      "bgg": {
+        "id": 230251,
+        "rating": 6.2,
+        "weight": 1.64,
+        "basis": "original",
+        "checked": "2026-12-06",
+        "ratingSource": "https://spielvibe.com/en/games/mint-delivery",
+        "weightSource": "https://boardgamegeek.com/boardgame/230251"
       }
     },
     {
@@ -6178,6 +6419,20 @@
       "dialoguePack": true,
       "net": {
         "guests": 3
+      },
+      "category": "map",
+      "tags": [
+        "route-building",
+        "set-collection"
+      ],
+      "bgg": {
+        "id": 9209,
+        "rating": 7.4,
+        "weight": 1.82,
+        "basis": "base",
+        "checked": "2026-12-06",
+        "ratingSource": "https://www.meeplegalaxy.com/products/ticket-to-ride-usa",
+        "weightSource": "https://boardgamegeek.com/boardgame/9209"
       }
     },
     {
@@ -6268,7 +6523,21 @@
         ]
       },
       "wide": true,
-      "immersive": true
+      "immersive": true,
+      "category": "card",
+      "tags": [
+        "drafting",
+        "number"
+      ],
+      "bgg": {
+        "id": 270314,
+        "rating": 7.3,
+        "weight": 1.16,
+        "basis": "original",
+        "checked": "2026-12-06",
+        "ratingSource": "https://spielvibe.com/en/games/ohanami",
+        "weightSource": "https://boardgamegeek.com/boardgame/270314"
+      }
     },
     {
       "id": "qwirkle",
@@ -6397,6 +6666,21 @@
             "hint": "선택 자산, 실제 플레이 화면 제목줄 사용 금지"
           }
         ]
+      },
+      "category": "spatial",
+      "tags": [
+        "tile-placement",
+        "pattern-building",
+        "family"
+      ],
+      "bgg": {
+        "id": 25669,
+        "rating": 6.8,
+        "weight": 1.57,
+        "basis": "original",
+        "checked": "2026-12-06",
+        "ratingSource": "https://spielvibe.com/en/games/qwirkle",
+        "weightSource": "https://boardgamegeek.com/boardgame/25669"
       }
     },
     {
@@ -6716,6 +7000,21 @@
             "max": 1
           }
         ]
+      },
+      "category": "map",
+      "tags": [
+        "maze",
+        "route-building",
+        "family"
+      ],
+      "bgg": {
+        "id": 1219,
+        "rating": 6.4,
+        "weight": 1.34,
+        "basis": "original",
+        "checked": "2026-12-06",
+        "ratingSource": "https://spielvibe.com/en/games/labyrinth",
+        "weightSource": "https://boardgamegeek.com/boardgame/1219"
       }
     },
     {
@@ -6801,6 +7100,21 @@
             "hint": "슬롯 01~10 = 0~9, 11 = 콤마, 12 = $. 투명 PNG, 코드 합성. 기존 11슬롯도 지원."
           }
         ]
+      },
+      "category": "dice",
+      "tags": [
+        "dice-placement",
+        "area-majority",
+        "family"
+      ],
+      "bgg": {
+        "id": 117959,
+        "rating": 7.1,
+        "weight": 1.17,
+        "basis": "base",
+        "checked": "2026-12-06",
+        "ratingSource": "https://boardgameboy.com/games/las-vegas",
+        "weightSource": "https://boardgamegeek.com/boardgame/117959"
       }
     },
     {
@@ -6865,6 +7179,20 @@
             "hint": "1 마력, 2 베기, 3 별빛, 4 후광, 5 안개."
           }
         ]
+      },
+      "category": "card",
+      "tags": [
+        "set-collection",
+        "hand-management"
+      ],
+      "bgg": {
+        "id": 268665,
+        "rating": 6.97,
+        "weight": 1.67,
+        "basis": "original",
+        "checked": "2026-12-06",
+        "ratingSource": "https://boardgamegeek.com/browse/boardgame?rank=8127&rankobjectid=1&rankobjecttype=subtype&sort=rank",
+        "weightSource": "https://boardgamegeek.com/boardgame/268665"
       }
     },
     {
@@ -6951,7 +7279,21 @@
           }
         ]
       },
-      "dialoguePack": true
+      "dialoguePack": true,
+      "category": "dice",
+      "tags": [
+        "roll-and-write",
+        "push-your-luck"
+      ],
+      "bgg": {
+        "id": 2243,
+        "rating": 5.568,
+        "weight": 1.17,
+        "basis": "original",
+        "checked": "2026-12-06",
+        "ratingSource": "https://boardgamegeek.com/boardgame/2243/yahtzee/ratings?comment=1&rated=1",
+        "weightSource": "https://boardgamegeek.com/boardgame/2243"
+      }
     },
     {
       "id": "draftosaurus",
@@ -7117,6 +7459,21 @@
       "net": {
         "guests": 1,
         "multiGuests": 3
+      },
+      "category": "spatial",
+      "tags": [
+        "drafting",
+        "set-collection",
+        "family"
+      ],
+      "bgg": {
+        "id": 264055,
+        "rating": 7.1,
+        "weight": 1.24,
+        "basis": "base",
+        "checked": "2026-12-06",
+        "ratingSource": "https://spielvibe.com/en/games/draftosaurus",
+        "weightSource": "https://boardgamegeek.com/boardgame/264055"
       }
     },
     {
@@ -7142,6 +7499,21 @@
       "dialoguePack": true,
       "net": {
         "guests": 1
+      },
+      "category": "strategy",
+      "tags": [
+        "drafting",
+        "civilization",
+        "official-solo"
+      ],
+      "bgg": {
+        "id": 173346,
+        "rating": 8.1,
+        "weight": 2.23,
+        "basis": "base",
+        "checked": "2026-12-06",
+        "ratingSource": "https://spielvibe.com/en/games/7-wonders-duel",
+        "weightSource": "https://boardgamegeek.com/boardgame/173346"
       }
     },
     {
@@ -7167,6 +7539,20 @@
       "dialoguePack": true,
       "net": {
         "guests": 1
+      },
+      "category": "strategy",
+      "tags": [
+        "drafting",
+        "area-majority"
+      ],
+      "bgg": {
+        "id": 421006,
+        "rating": 8.3,
+        "weight": 2.07,
+        "basis": "base",
+        "checked": "2026-12-06",
+        "ratingSource": "https://games.delusions.de/games/421006",
+        "weightSource": "https://boardgamegeek.com/boardgame/421006"
       }
     },
     {
@@ -7272,6 +7658,21 @@
             "max": 1
           }
         ]
+      },
+      "category": "spatial",
+      "tags": [
+        "tile-placement",
+        "nature",
+        "pattern-building"
+      ],
+      "bgg": {
+        "id": 295947,
+        "rating": 7.9,
+        "weight": 1.84,
+        "basis": "base",
+        "checked": "2026-12-06",
+        "ratingSource": "https://spielvibe.com/en/games/cascadia",
+        "weightSource": "https://boardgamegeek.com/boardgame/295947"
       }
     },
     {
@@ -7365,6 +7766,21 @@
             "max": 1
           }
         ]
+      },
+      "category": "dice",
+      "tags": [
+        "push-your-luck",
+        "dice-combination",
+        "family"
+      ],
+      "bgg": {
+        "id": 41,
+        "rating": 6.9,
+        "weight": 1.14,
+        "basis": "base",
+        "checked": "2026-12-06",
+        "ratingSource": "https://games.delusions.de/",
+        "weightSource": "https://boardgamegeek.com/boardgame/41"
       }
     }
   ],
