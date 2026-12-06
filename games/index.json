@@ -6723,7 +6723,7 @@
       "id": "suzume-jong",
       "file": "suzume-jong.js",
       "name": "참새작",
-      "version": "0.2.2",
+      "version": "0.2.4",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -6763,6 +6763,22 @@
             "w": 1280,
             "h": 1280,
             "max": 1
+          },
+          {
+            "id": "cutin",
+            "label": "화료 컷인 4종",
+            "w": 1536,
+            "h": 768,
+            "max": 4,
+            "hint": "1 쯔모, 2 론, 3 역만, 4 유국. 투명 PNG."
+          },
+          {
+            "id": "cutfx",
+            "label": "컷인 효과 5종 (기본 내장, 선택 교체)",
+            "w": 512,
+            "h": 512,
+            "max": 5,
+            "hint": "1 마력, 2 베기, 3 별빛, 4 후광, 5 안개."
           }
         ]
       }
@@ -6857,7 +6873,7 @@
       "id": "draftosaurus",
       "file": "draftosaurus.js",
       "name": "드래프토사우루스",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "players": {
         "min": 2,
         "max": 5
@@ -7013,20 +7029,24 @@
           }
         ]
       },
-      "compatVersion": 1
+      "compatVersion": 1,
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      }
     },
     {
       "id": "7-wonders-duel",
       "file": "7-wonders-duel.js",
       "name": "세븐 원더스 듀얼",
-      "version": "0.9.0",
+      "version": "0.12.0",
       "compatVersion": 1,
       "players": {
         "min": 2,
         "max": 2
       },
       "minutes": 30,
-      "desc": "세 시대에 걸쳐 문명을 성장시키고 군사·과학·승점으로 경쟁하는 2인 카드 게임. 기본판 AI 대전.",
+      "desc": "세 시대에 걸쳐 문명을 성장시키고 군사·과학·승점으로 경쟁하는 2인 카드 게임. 기본판 AI 대전. · 공식 SOLO 지도자 5종.",
       "theme": {
         "accent": "#d8ad61",
         "table": "#473e2d",
@@ -7035,13 +7055,16 @@
       },
       "wide": true,
       "immersive": true,
-      "dialoguePack": true
+      "dialoguePack": true,
+      "net": {
+        "guests": 1
+      }
     },
     {
       "id": "duel-middle-earth",
       "file": "duel-middle-earth.js",
       "name": "반지의 제왕: 가운데땅의 대결",
-      "version": "0.9.0",
+      "version": "0.12.0",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -7057,7 +7080,10 @@
       },
       "wide": true,
       "immersive": true,
-      "dialoguePack": true
+      "dialoguePack": true,
+      "net": {
+        "guests": 1
+      }
     },
     {
       "id": "cascadia",

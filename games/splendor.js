@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 // 스플렌더 — 2~4인. 보석을 모아 카드를 사고, 카드 보너스로 더 비싼 카드를 사서 먼저 15점.
 // 카드 90장·귀족 10장은 공식 카드 목록(사용자 제공 PDF·표)과 같다. 규칙은 이 파일의 엔진이 전담하고, 봇은 합법 수 안에서만 고른다.
 // 색 순서(배열 번호): 0 다이아몬드(흰) · 1 사파이어(파랑) · 2 에메랄드(초록) · 3 루비(빨강) · 4 오닉스(검정) · 5 금(조커)
@@ -840,6 +841,18 @@ function mountSplendor(self, container, ctx) {
     SFX.pick(); drawBank(); drawDock(); drawBoard(); drawMe();
   }
   function humanMove(m) { if (lock || !myTurn() || !isLegal(m)) { SFX.err(); return; } step(hs, m, 'human'); }
+const dragStyle=document.createElement('style');dragStyle.textContent=".g-splendor [data-t],.g-splendor [data-r],.g-splendor [data-d],.g-splendor .sp-tok[data-g]{touch-action:none;cursor:grab} .ba-stage-drop{outline:3px solid #f2d788!important;outline-offset:-3px}";root.append(dragStyle);
+const dragAllowed=()=>!dead&&!lock&&myTurn()&&s.phase==='act'&&ov.hidden;
+const dragTargets=t=>{if(!dragAllowed())return [];if(t.k==='g'){const g=sel.gems,k=selGemCount(t.c);if(t.c>=5||s.supply[t.c]<=k||k>0&&!(g.length===1&&s.supply[t.c]>=4)||k===0&&(g.length>=3||g.length===2&&g[0]===g[1]))return [];return [{zone:'gems'}]}if(t.k==='t'){if(s.table[t.lv-1][t.i]!==t.id)return [];return [{zone:'buy',m:{t:'buy',lv:t.lv,i:t.i}},{zone:'reserve',m:{t:'res',lv:t.lv,i:t.i}}].filter(a=>isLegal(a.m))}if(t.k==='r')return P(hs).res[t.r]?.id===t.id&&isLegal({t:'buyr',r:t.r})?[{zone:'buy',m:{t:'buyr',r:t.r}}]:[];return isLegal({t:'resd',lv:t.lv})?[{zone:'reserve',m:{t:'resd',lv:t.lv}}]:[]};
+const dragMaster=BoardDrag.mount(root,{
+ selector:'[data-t],[data-r],[data-d],.sp-tok[data-g]',keyboard:false,enabled:dragAllowed,revision:()=>JSON.stringify([s.turn,s.phase,s.table,s.supply,P(hs).res]),anchor:'center',touchLift:24,
+ source:n=>{let t;if(n.hasAttribute('data-g'))t={k:'g',c:+n.dataset.g};else if(n.hasAttribute('data-t')){let [lv,i]=n.dataset.t.split(':').map(Number);t={k:'t',lv,i,id:s.table[lv-1][i]}}else if(n.hasAttribute('data-r')){const r=+n.dataset.r;t={k:'r',r,id:P(hs).res[r]?.id}}else t={k:'d',lv:+n.dataset.d};return dragTargets(t).length?t:null},
+ ghost:(t,n)=>BoardDrag.visualClone(n),
+ target:(p,t)=>{const n=BoardDrag.hitDOM(root,p,'.sp-mres,.sp-cols.big');return n?{zone:n.matches('.sp-mres')?'reserve':t.k==='g'?'gems':'buy'}:null},
+ targets:dragTargets,key:a=>a.zone,validate:(t,a)=>dragTargets(t).some(m=>m.zone===a.zone),
+ preview:(t,a,v)=>{meBox.querySelector('.sp-mres')?.classList.toggle('ba-stage-drop',!!a&&v.ok&&a.zone==='reserve');meBox.querySelector('.sp-cols.big')?.classList.toggle('ba-stage-drop',!!a&&v.ok&&a.zone!=='reserve')},
+ commit:(t,a)=>{const m=dragTargets(t).find(x=>x.zone===a.zone);if(!m)return false;if(t.k==='g'){clickGem(t.c);return true}sel={gems:[],card:t.k==='t'?{k:'t',lv:t.lv,i:t.i}:t.k==='r'?{k:'r',r:t.r}:{k:'d',lv:t.lv}};draw();toast(a.zone==='reserve'?'예약 버튼으로 확정하세요.':'구매 버튼으로 확정하세요.');return true}
+});
   root.addEventListener('click', e => {
     if (dead) return;
     const t = e.target;
@@ -892,7 +905,7 @@ function mountSplendor(self, container, ctx) {
   if (!resumed && !guest) ctx.players.forEach((p, i) => { if (!p.human && !p.remote) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
   if (!resumed && !guest && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
   if (s.over) finish(); else loop(true);
-  return { destroy() { dead = true; disableTokens(); offs.forEach(f => { try { f(); } catch {} }); window.removeEventListener('resize', fit); timers.forEach(clearTimeout); timers.clear(); } };
+  return { destroy() { dead = true; dragMaster.destroy(); disableTokens(); offs.forEach(f => { try { f(); } catch {} }); window.removeEventListener('resize', fit); timers.forEach(clearTimeout); timers.clear(); } };
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

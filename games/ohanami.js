@@ -1,3 +1,4 @@
+import {BoardDrag} from '../src/board-drag.js';
 import * as E from './ohanami-engine.js';
 import {createCardRenderer} from '../src/card-renderer.js';
 import {createCardHand} from '../src/card-hand.js';
@@ -110,12 +111,25 @@ export function mount(container,ctx){
  for(const slot of body.querySelectorAll('[data-oh-face]')){const h=decorated.render(viewCard(+slot.dataset.ohFace));handles.push(h);slot.append(h.element);}
  if(ctx.avatar)for(const el of body.querySelectorAll('[data-oh-avatar]')){try{const a=ctx.avatar(+el.dataset.ohAvatar,22);if(a?.nodeType===1)el.replaceChildren(a);}catch{}}
  if(ctx.numberMotion?.bind)for(const el of body.querySelectorAll('[data-oh-score]'))ctx.numberMotion.bind(el,'ohanami-score-'+el.dataset.ohScore,s.scores[+el.dataset.ohScore],{tier:'standard',semanticRole:'score-total',minDigits:3,suffix:'점',popup:false});
- const holder=body.querySelector('.oh-hand');if(holder){hand=createCardHand(holder,{renderer:decorated,layout:handLayout(),heightLimit:handLimit,selection:'multi',maxSelection:2,order:'locked',onActivate:e=>activate(+e.id.slice(8)),onError:e=>console.warn('Ohanami hand',e)});hand.setCards((phase==='pick'?s.hands[me]:selected).map(n=>viewCard(n,phase==='pick')));if(phase==='pick')updateSelection();else for(const el of holder.querySelectorAll('.ba-card-hand-item')){const n=+el.dataset.handId.slice(8),i=selected.indexOf(n);el.classList.toggle('oh-done',i<dest.length);el.classList.toggle('oh-active',i===dest.length&&phase==='place');}}
+ const holder=body.querySelector('.oh-hand');if(holder){hand=createCardHand(holder,{renderer:decorated,layout:handLayout(),heightLimit:handLimit,selection:'multi',maxSelection:2,order:'locked',onActivate:e=>activate(+e.id.slice(8)),onError:e=>console.warn('Ohanami hand',e)});hand.setCards((phase==='pick'?s.hands[me]:selected).map(n=>viewCard(n,phase==='pick'||phase==='place'&&n===selected[dest.length])));if(phase==='pick')updateSelection();else for(const el of holder.querySelectorAll('.ba-card-hand-item')){const n=+el.dataset.handId.slice(8),i=selected.indexOf(n);el.classList.toggle('oh-done',i<dest.length);el.classList.toggle('oh-active',i===dest.length&&phase==='place');}}
  layoutPiles();refreshPreview();showScoreDetail();}
  function anchor(n){return body.querySelector('.oh-pile-slot[data-oh-face="'+n+'"] .ba-card');}
  async function place(d){if(dead||busy||phase!=='place')return;let g=draftGarden(),n=selected[dest.length];if(n==null||!E.put(g,n,d))return;const from=hand?.getAnchor(id(n))?.querySelector('.ba-card'),rect=from?fx?.rect?.(from):null,node=from?.cloneNode(true);if(node&&rect)Object.assign(node.style,{width:rect.w+'px',height:rect.h+'px',left:'0',top:'0',transform:'none'});dest.push(d);if(dest.length===2)phase='confirm';busy=true;render();try{if(rect&&node){if(d===-1)await play('discard',{from:rect,node});else{const to=anchor(n);if(to)await play('play',{from:rect,to,node,power:1});}}}finally{busy=false;if(!dead)render();}}
  async function dealFx(){const els=[...body.querySelectorAll('.oh-hand .ba-card')];if(!els.length||!fx?.on)return;const incoming=(me-(s.round===2?-1:1)+s.players.length)%s.players.length,from=s.turn===0?body.querySelector('.oh-head'):body.querySelector('[data-oh-opp="'+incoming+'"]');if(!from)return;const back=renderer.render({id:'ohanami-back-fx',face:'back',backKey:'common'}),r=els[0].getBoundingClientRect();Object.assign(back.element.style,{width:r.width+'px',height:r.height+'px'});try{await play('deal',{from,els,node:back.element,flip:true});}finally{back.dispose();}}
  async function confirm(){if(dead||busy||phase!=='confirm')return;const m={cards:selected.slice(),dest:dest.slice()};if(!E.validate(s,me,m))return;for(let i=0;i<s.players.length;i++)E.applyMove(s,i===me?m:bots[i]);logs.push('R'+s.last.round+' · '+s.last.turn+'턴: '+s.last.placed.map((a,i)=>name(i)+' '+(a.join(', ')||'배치 없음')).join(' / '));review=s.last.settlement;selected=[];dest=[];phase='pick';if(!s.over&&!review)precommit();busy=true;render();try{if(review){await play('roundEnd',{text:review.round+'라운드 정산'});if(!dead)await Promise.all(review.gained.map((amount,i)=>amount?play('score',{el:body.querySelector('[data-oh-score="'+i+'"]'),amount,power:1}):Promise.resolve()));}else await dealFx();}finally{busy=false;if(!dead)render();}}
+ const dragStyle=document.createElement('style');dragStyle.textContent='.ohanami-v2 .oh-hand .oh-active{touch-action:none;cursor:grab}.ohanami-v2 .oh-drag-target{outline:3px solid #328e57!important;outline-offset:-3px}';root.append(dragStyle);
+ const dragAllowed=()=>!dead&&!busy&&!review&&!helpOpen&&!s.over&&phase==='place';
+ const dragTargets=t=>{if(!dragAllowed()||t.id!==selected[dest.length])return [];return [-1,0,1,2].filter(d=>E.put(draftGarden(),t.id,d)).map(d=>({d}))};
+ const dragMaster=BoardDrag.mount(root,{
+  selector:'.oh-hand .oh-active[data-hand-id]',enabled:dragAllowed,revision:()=>s.round+':'+s.turn+':'+phase+':'+dest.join(','),anchor:'center',touchLift:28,
+  source:n=>{const id=+n.dataset.handId.slice(8);return dragTargets({id}).length?{id,label:'카드 '+id}:null},
+  ghost:(t,n)=>BoardDrag.visualClone(n.querySelector('.ba-card')||n),
+  ghostSize:t=>{const r=hand?.getAnchor(id(t.id))?.querySelector('.ba-card')?.getBoundingClientRect();return r?{width:r.width,height:r.height}:null},
+  target:p=>{if(BoardDrag.hitDOM(root,p,'[data-discard]'))return {d:-1};const n=BoardDrag.hitDOM(root,p,'.oh-column');return n?{d:[...body.querySelectorAll('.oh-column')].indexOf(n)}:null},
+  targets:dragTargets,key:a=>String(a.d),validate:(t,a)=>dragTargets(t).some(m=>m.d===a.d),
+  preview:(t,a,v)=>{body.querySelectorAll('.oh-column').forEach((n,i)=>n.classList.toggle('oh-drag-target',!!a&&v.ok&&a.d===i));body.querySelector('[data-discard]')?.classList.toggle('oh-drag-target',!!a&&v.ok&&a.d===-1)},
+  commit:(t,a)=>{if(!dragTargets(t).some(m=>m.d===a.d))return false;const before=dest.length;const p=place(a.d);p.catch(e=>console.error('Ohanami drag',e));return dest.length===before+1}
+ });
  root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled||dead||busy)return;
  if(b.hasAttribute('data-help')){scoreDetail=null;helpOpen=!helpOpen;render();return;}if(helpOpen)return;
  if(b.hasAttribute('data-score-kind')){if(phase==='place')return;scoreDetail=scoreDetail===b.dataset.scoreKind?null:b.dataset.scoreKind;showScoreDetail();return;}if(b.hasAttribute('data-score-close')){scoreDetail=null;showScoreDetail();return;}scoreDetail=null;showScoreDetail();
@@ -128,7 +142,7 @@ export function mount(container,ctx){
  else if(b.hasAttribute('data-reset')){dest=[];phase='pick';render();}
  else if(b.hasAttribute('data-swap')&&!dest.length){selected.reverse();render();}
  else if(b.hasAttribute('data-confirm'))await confirm();});
- window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>{fit();layoutPiles();}):null;observer?.observe(root);precommit();fit();render();return {destroy(){dead=true;observer?.disconnect();clearCards();renderer.dispose();owned.forEach(u=>URL.revokeObjectURL(u));cache.clear();window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit);root.remove();}};
+ window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>{fit();layoutPiles();}):null;observer?.observe(root);precommit();fit();render();return {destroy(){dead=true;dragMaster.destroy();observer?.disconnect();clearCards();renderer.dispose();owned.forEach(u=>URL.revokeObjectURL(u));cache.clear();window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit);root.remove();}};
 }
 export default {...E,mount};
 
