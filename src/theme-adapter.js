@@ -1,5 +1,6 @@
 // Opt-in presentation adapters; not imported by the Archive host or any game.
 import {resolveDesign,profileFor,resolveRoleAsset,resolveNumberAsset,componentForRole} from '../core/theme-engine.js';
+import {masterFinish} from '../core/theme-master.js';
 import {ROLE_GEOMETRY} from '../core/theme-spec.js';
 import {ROLES,ICONS} from '../core/ui-kit.js';
 import {BUILTIN_UI} from './ui-builtins.js';
@@ -93,6 +94,7 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
   const asset=resolveRoleAsset(design,id,{records:app.skinRecs,builtins,legacyOverrides});
   journal.attr('data-te-role',id);journal.attr('data-te-family',profile.family);journal.attr('data-te-theme',profile.id);
   for(const [k,v] of Object.entries(profile.palette))journal.css('--te-'+kebab(k),v);
+  if(ownFontFamily){const finish=masterFinish(profile.id);if(finish)for(const k of ['panel','button','radius','shadow'])journal.css('--tm-'+k,finish[k]);}
   const state={id,journal,lease:null,dead:false,asset};
   journal.attr('data-te-paint','procedural');journal.attr('data-te-source',asset.source);
   if(asset.mode==='image'||asset.mode==='builtin'){
