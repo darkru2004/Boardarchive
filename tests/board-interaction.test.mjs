@@ -89,4 +89,28 @@ eq(hitCandidates([{id:'a',points:[{x:0,y:0},{x:10,y:0}]},{id:'b',x:5,y:0,disable
   let resolve;const h=dragHarness({reduced:true,commit:()=>new Promise(r=>{resolve=r})});h.down();h.move();h.up();ok(h.drag.pending);h.down();h.move();h.up();eq(h.moves.length,1);resolve(true);await Promise.resolve();eq(h.drag.pending,false);eq(h.events,['pickup','accepted']);h.drag.destroy();
  }
 
+// Guest transport success is not a confirmed action; require matching authority evidence.
+function netHarness(){const listeners=new Map();let rev=7,syncs=0;const net={role:'guest',get rev(){return rev;},sync(){syncs++;return true;},on(kind,fn){let set=listeners.get(kind);if(!set)listeners.set(kind,set=new Set());set.add(fn);return ()=>set.delete(fn);}};return{net,emit(kind,...args){if(kind==='view')rev=args[1];for(const fn of [...(listeners.get(kind)||[])])fn(...args);},count:()=>[...listeners.values()].reduce((n,s)=>n+s.size,0),syncs:()=>syncs};}
+{
+ const h=netHarness(),abort=new AbortController();let settled=false,sends=0;
+ const p=D.confirmView(h.net,()=>{sends++;return true;},v=>v.id===4,abort.signal).then(v=>{settled=true;return v;});
+ h.emit('view',{id:4},7);h.emit('view',{id:5},8);await Promise.resolve();eq(settled,false);eq(sends,1);
+ h.emit('view',{id:4},9);eq(await p,true);eq(h.count(),0);
+}
+for(const event of ['reject','lost','abort','send-failure']){
+ const h=netHarness(),abort=new AbortController(),p=D.confirmView(h.net,()=>event!=='send-failure',()=>true,abort.signal);
+ if(event==='abort')abort.abort();else if(event!=='send-failure')h.emit(event);
+ eq(await p,false);eq(h.count(),0);
+}
+{
+ const h=netHarness(),abort=new AbortController(),p=D.confirmView(h.net,()=>true,()=>true,abort.signal);
+ h.emit('end');let failed=false;try{await p}catch{failed=true;}eq(failed,true);eq(h.count(),0);
+}
+{
+ const h=netHarness(),drag={needsSync:true,reconcile(){this.needsSync=false;}},off=D.watchRecovery(h.net,drag);
+ D.recoveryOptions(h.net).onPending(true,{needsSync:true});eq(h.syncs(),0);
+ D.recoveryOptions(h.net).onPending(false,{needsSync:true});eq(h.syncs(),1);
+ h.emit('view',{},7);eq(drag.needsSync,false);off();eq(h.count(),0);
+}
+
 console.log('Board Interaction SDK assertions:',n);
