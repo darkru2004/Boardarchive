@@ -25,6 +25,19 @@ const num = v => (typeof v === 'number' && isFinite(v) ? v : typeof v === 'strin
 const plus = v => { const n = num(v); return n == null ? (v == null ? null : String(v)) : (n >= 0 ? '+' + n : String(n)); };
 const minus = v => { const n = num(v); return n == null ? (v == null ? null : String(v)) : '-' + Math.abs(n); };
 const isEl = x => !!(x && x.nodeType === 1);
+const listOf=x=>x==null?[]:isEl(x)||typeof x==='string'?[x]:typeof x[Symbol.iterator]==='function'?Array.from(x):[x];
+const BACK='<div style="width:54px;height:76px;border:2px solid #d9bf86;border-radius:6px;background:repeating-linear-gradient(135deg,#30445b 0 5px,#394f67 5px 10px);box-shadow:inset 0 0 0 3px #26364b;box-sizing:border-box"></div>';
+function cardAnchor(fx,el){if(!isEl(el)||!el.isConnected)return false;const r=fx.rect(el);if(!r||r.w<8||r.h<8||r.w/r.h<.35||r.w/r.h>1.5||r.w>220||r.h>300)return false;if(el.querySelectorAll?.('.ba-card,[data-card-id],.fx-layer').length>1)return false;return !/(?:^|[-_\s])(?:panel|seat|hand|zone|board|table|market)(?:$|[-_\s])/.test(String(el.className));}
+function cardTravel(fx,o,to,kind){
+ const a=fx.rect(o.from),b=fx.rect(to);if(!a||!b||!a.w||!a.h||!b.w||!b.h)return null;
+ const target=cardAnchor(fx,to),source=cardAnchor(fx,o.from),hint=target?b:source?a:null;
+ const raw=o.size||hint&&{w:hint.w,h:hint.h}||{w:54,h:76};
+ const w=Number(raw.w),h=Number(raw.h);if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)return null;
+ const k=Math.min(1,140/w,196/h),size={w:w*k,h:h*k};
+ const visual=o.node||(source?o.from:kind==='play'&&target?to:BACK);
+ return {from:o.from,to:target?to:b,node:visual,size,flip:target&&(kind==='draw'||kind==='deal')&&o.flip!==false,hide:target?'auto':false,land:false,trail:false,target};
+}
+
 const roll = (fx, o, sign) => {   // value가 있으면 숫자를 굴린다
   const v = num(o.value), a = num(o.amount); if (v == null || !o.el) return null;
   return fx.countTo(o.el, v, { from: a == null ? null : v - sign * Math.abs(a) });
@@ -35,10 +48,10 @@ export const SCENES = {
   // ── 카드·조각 움직임 ──
   // 덱(from)에서 카드들(els)을 차례로 깐다. flip:false면 뒷면 그대로
   async deal(fx, o) {
-    const els = [].concat(o.els || (o.to ? [o.to] : [])).filter(Boolean); if (!o.from || !els.length) return;
+    const els = listOf(o.els || o.to).filter(Boolean).slice(0,40); if (!o.from || !els.length) return;
     await Promise.all(els.map((c, i) => fx.wait(i * 85).then(() => {
       fx.sfx('card.deal', { pitch: 0.9 + Math.min(i, 8) * 0.05 });
-      return fx.fly({ from: o.from, to: c, node: o.node || o.from, flip: o.flip !== false, dur: 420, arc: 0.16, spin: -6 + (i % 5) * 3, fromScale: 0.8 });
+      const flight=cardTravel(fx,o,c,'deal');if(!flight)return;return fx.fly({...flight,dur:420,arc:.16,spin:-6+(i%5)*3,fromScale:.8});
     })));
     fx.sfx('ui.tap'); if (o.el) fx.ring(o.el, { color: '#fff2c4', power: 0.8 });
   },
@@ -46,17 +59,17 @@ export const SCENES = {
   async draw(fx, o) {
     if (!o.from || !o.to) return;
     fx.sfx('card.draw');
-    await fx.fly({ from: o.from, to: o.to, node: o.node || o.from, flip: o.flip !== false, dur: 460, arc: 0.2, spin: 8 });
-    fx.sfx('card.flip'); fx.glint(o.to);
+    const flight=cardTravel(fx,o,o.to,'draw');if(!flight)return;await fx.fly({...flight,dur:460,arc:.2,spin:8});
+    fx.sfx('card.flip'); if(flight.target)fx.glint(o.to);
     if (lvOf(o) >= 3) { fx.glow(o.to, o.color || '#ffd76a'); fx.burst(o.to, { kind: 'star', color: GOLD, n: 8 }); }
   },
   // 손패(from) → 놓는 자리(to). 탁! 강(3)이면 잠깐 멈춤 + 금빛 고리
   async play(fx, o) {
     if (!o.from || !o.to) return; const k = K(o);
     fx.sfx('card.slide');
-    await fx.fly({ from: o.from, to: o.to, node: o.node || o.from, dur: 440, arc: 0.24, spin: -8, land: false });
+    const flight=cardTravel(fx,o,o.to,'play');if(!flight)return;await fx.fly({...flight,dur:440,arc:.24,spin:-8});
     fx.sfx('card.slam'); fx.buzz(Math.round(14 * k));
-    const p = fx.slam(o.to, { power: 1.1 * k });
+    const p = flight.target?fx.slam(o.to,{power:1.1*k}):Promise.resolve();
     if (lvOf(o) >= 3) { await fx.hitstop(70); fx.shockwave(o.to, { color: o.color || '#ffd76a', power: 0.8 }); }
     return p;
   },
@@ -79,7 +92,7 @@ export const SCENES = {
     if (!o.from) return; const r = fx.rect(o.from); if (!r) return;
     fx.sfx('card.slide', { pitch: 0.85 });
     const to = o.to || { x: r.x + 30, y: r.y + 120, w: r.w, h: r.h };
-    return fx.fly({ from: o.from, to, node: o.node || o.from, dur: 420, arc: 0.1, spin: 24, scale: 0.8, fade: !o.to, hide: o.to ? 'auto' : false, trail: false });
+    const flight=cardTravel(fx,o,to,'discard');if(!flight)return;return fx.fly({...flight,dur:420,arc:.1,spin:24,scale:.8,fade:!o.to,hide:false});
   },
   // 덱 섞기 — 좌우로 촤라락
   async shuffle(fx, o) {
@@ -90,7 +103,7 @@ export const SCENES = {
   },
   // 공개 — 차례로 뒤집기(els 또는 el)
   async reveal(fx, o) {
-    const els = [].concat(o.els || o.el || []).filter(Boolean); if (!els.length) return;
+    const els = listOf(o.els || o.el).filter(e=>isEl(e)&&e.isConnected); if (!els.length) return;
     for (const [i, e] of els.entries()) { fx.sfx('reveal', { pitch: 0.9 + Math.min(i, 6) * 0.1 }); fx.flip(e); if (i < els.length - 1) await fx.wait(220); }
     await fx.wait(260);
     if (lvOf(o) >= 2) { fx.sfx('fx.sparkle'); fx.ring(els[Math.floor(els.length / 2)], { color: o.color || '#ffd76a', power: 1.6 }); }
