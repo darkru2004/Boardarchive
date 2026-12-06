@@ -1,6 +1,6 @@
 {
- "build": "8429a2a735",
- "at": "2026-12-06 14:38",
+ "build": "921187982c",
+ "at": "2026-12-06 14:36",
  "files": [
   "./",
   "README.md",
@@ -140,8 +140,6 @@
   "games/exploding-kittens.js",
   "games/flash-point.js",
   "games/flip7.js",
-  "games/food-chain-island-rules.js",
-  "games/food-chain-island.js",
   "games/forage.js",
   "games/friday.js",
   "games/grove.js",
@@ -166,6 +164,9 @@
   "games/ohanami.js",
   "games/onirim.js",
   "games/orchard.js",
+  "games/palm-island.js",
+  "games/palm-island/data.js",
+  "games/palm-island/engine.js",
   "games/patchwork.js",
   "games/point-salad.js",
   "games/project-l.js",

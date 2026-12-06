@@ -50,6 +50,7 @@
   "cant-stop",
   "machi-koro-2",
   "railroad-ink",
+  "palm-island",
   "food-chain-island"
  ],
  "characters": [
@@ -1224,6 +1225,10 @@
   "railroad-ink": {
    "cover": 1
   },
+  "palm-island": {
+   "cover": 1,
+   "building": 32
+  },
   "food-chain-island": {
    "frame": 1,
    "animal": 18,
@@ -1337,6 +1342,7 @@
   "cant-stop": 1,
   "machi-koro-2": 1,
   "railroad-ink": 1,
+  "palm-island": 1,
   "food-chain-island": 1
  }
 }
