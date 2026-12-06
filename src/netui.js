@@ -73,7 +73,7 @@ export function openJoin(app) {
     try {
       const { link, entry, compat } = await joinRoom({ win: window, room: input.value, slot: Number(slot.value), games: app.games, profile:localFamilyIdentity(app.familyProfiles), signal: ctl.signal, onStatus: t => { s.msg.textContent = t; } });
       s.msg.textContent = '다른 손님과 방장 화면을 기다리는 중…';
-      const session = makeNetGuest({ link, compat });
+      const session = makeNetGuest({link,compat,rematch:true});
       await new Promise((resolve, reject) => {
         const offs = [];let settled=false;
         const done = err => { if(settled)return;settled=true;clearTimeout(to); offs.forEach(off => off()); ctl.signal.removeEventListener('abort', abort); err ? reject(err) : resolve(); };

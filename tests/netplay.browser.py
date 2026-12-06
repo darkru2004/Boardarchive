@@ -115,12 +115,27 @@ with sync_playwright() as pw:
         net = [x for x in recs if isinstance(x, dict) and x.get("net")] if isinstance(recs, list) else []
         assert len(net) == 1, f"방장 기록 1개(net): {str(recs)[:200]}"
         assert any(p.get("remote") for p in net[0]["players"]), "손님 자리 기록"
+        # Both clients consent, cancellation does not close the room; then replay in-place.
+        guest.wait_for_selector("#btnRematch:not([disabled])"); host.wait_for_selector("#btnRematch:not([disabled])")
+        guest.click("#btnRematch"); guest.wait_for_function("document.querySelector('#btnRematch')?.textContent==='준비 취소'")
+        guest.click("#btnRematch"); guest.wait_for_function("document.querySelector('#btnRematch')?.textContent==='한 판 더'")
+        host.click("#btnRematch"); guest.click("#btnRematch")
+        for page in [host,guest]:
+            page.wait_for_selector("#btnRematch", state="detached", timeout=30000)
+            page.wait_for_selector(f"{G} .un-hand [data-id]:visible", timeout=30000)
+            assert page.locator(f"{G} .un-opp").count() == 2
+            assert not page.locator("#netRoom").count()
+        t_play()
+        guest.click(f"{G} [data-a=finish]"); guest.wait_for_selector("#btnGuestHome", timeout=5000)
+        host.click(f"{G} [data-a=finish]"); host.wait_for_selector(".modal .rank-row", timeout=5000)
+        recs2=host.evaluate("""() => new Promise(res => { const r=indexedDB.open('boardarchive'); r.onsuccess=()=>{const q=r.result.transaction('records').objectStore('records').getAll(); q.onsuccess=()=>res(q.result.map(x=>x.value||x));}; })""")
+        assert len([x for x in recs2 if x.get("net")]) == 2, "재대결 독립 기록 2개"
         guest.click("#btnGuestHome"); guest.wait_for_selector("#btnJoin")
         g2 = guest.evaluate("""() => new Promise(res => { const r = indexedDB.open('boardarchive'); r.onsuccess = () => { try { const q = r.result.transaction('records').objectStore('records').getAll(); q.onsuccess = () => res(q.result.length); } catch (e) { res(0); } }; r.onerror = () => res(0); })""")
         assert g2 == 0, "손님은 기록을 남기지 않음"
         assert guest.evaluate("__ba.artResidency().resident")==0
         host.locator(".modal button", has_text="홈으로").click(); host.wait_for_selector("#btnJoin")
-    check("방장에만 기록(손님 자리 표시) · 손님은 결과 보고 홈으로", t_records)
+    check("방장 기록 · 준비 취소 · 같은 방 재대결 · 독립 기록 · 홈 복귀", t_records)
     def t_leave():
         room = make_room(host, 2); join(guest, room)
         host.wait_for_selector(f"{G} .un-hand [data-id]:visible", timeout=30000); guest.wait_for_selector(f"{G} .un-hand [data-id]:visible", timeout=30000)

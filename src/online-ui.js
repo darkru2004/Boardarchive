@@ -97,7 +97,7 @@ export function openOnlineJoin(app,preset=null){
       const compat=compatInfo(entry),localBadge=wireFamilyProfile(localFamilyIdentity(app.familyProfiles)),hello={...compat,...(localBadge?{profile:localBadge}:{})};let answered=false,confirmed=false,bad=null;
       off=link.on('message',m=>{if(m.kind!=='lobby-check')return;const c=checkCompat(compat,m.payload);if(!c.ok){bad=Error(c.message);return;}confirmed=true;if(!answered){answered=true;try{link.send('lobby-hello',hello);}catch{}}});
       link.send('lobby-hello',hello);
-      session=makeNetGuest({link,compat});s.msg.textContent='참가 완료 · 방장이 게임을 시작할 때까지 기다리는 중…';
+      session=makeNetGuest({link,compat,rematch:true});s.msg.textContent='참가 완료 · 방장이 게임을 시작할 때까지 기다리는 중…';
       await waitFor(()=>{if(bad)throw bad;if(session.lost||!link.ready)throw Error('방장과 연결이 끊겼어요.');if(session.compat&&!session.compat.ok)throw Error(session.compat.message);return !!(confirmed&&session.start&&session.view);},fn=>{const a=[session.on('start',fn),session.on('view',fn),session.on('compat',fn),session.on('lost',fn),link.on('message',fn),room.on('status',fn)];return()=>a.forEach(f=>f());},ctl.signal,600000,'방장이 게임을 시작하지 않았어요.');
       off();if(closed){session.close();room.close();return;}transferred=true;closed=true;s.m.close();
       try{await launchGuestGame(app,entry,session,link);}catch(e){session.close();room.close();toast('실행 오류: '+e.message);}

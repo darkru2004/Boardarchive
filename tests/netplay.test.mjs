@@ -155,3 +155,52 @@ await ok("손님 화면 정보만으로 둔 수는 진짜 판에서도 합법(2~
 });
 
 console.log(`\n합계: ${pass}/${pass} 통과`);
+
+await ok("재대결: 전원 동의, 동일 링크, 이전 경기 수 거절, 세션 반복, 구버전 호환", async () => {
+  const pairs=[memoryLinkPair(),memoryLinkPair()];
+  const compat=compatInfo(unoEntry);
+  const players=[{seat:0,name:"방장",remote:true},{seat:1,name:"A",remote:true},{seat:2,name:"B",remote:true}];
+  const makeHost=(round,guests)=>makeNetHost({guests,players,viewFor:(s,seat)=>({seat,n:s.n}),compat,round,rematch:true});
+  let host=makeHost(0,pairs.map(([link],i)=>({seat:i+1,link})));
+  let guests=pairs.map(([,link])=>makeNetGuest({link,compat,rematch:true}));
+  for(let round=0;round<3;round++){
+    host.publish({n:round});await tick(25);
+    assert.ok(guests.every(g=>g.view.n===round));
+    assert.equal(host.setRematchReady(),false);
+    let accepted=0;host.onMove(()=>{accepted++;return true;});
+    if(round){pairs[0][1].send("move",{rev:host.rev,move:{x:1},round:round-1});await tick(10);assert.equal(accepted,0);assert.ok(guests[0].move({x:1}));await tick(10);assert.equal(accepted,1);}
+    host.end({summary:"round "+round});await tick(20);
+    assert.ok(host.rematchStatus.supported);
+    assert.ok(host.setRematchReady());assert.ok(guests[0].setRematchReady());await tick(10);
+    assert.equal(host.commitRematch(),null);
+    assert.ok(guests[1].setRematchReady());await tick(10);
+    assert.ok(guests[1].setRematchReady(false));await tick(10);
+    assert.equal(host.commitRematch(),null);
+    assert.ok(guests[1].setRematchReady());await tick(10);
+    const fresh=[];guests.forEach((g,i)=>g.on("rematch-start",next=>{assert.ok(g.detach());fresh[i]=makeNetGuest({link:pairs[i][1],compat,rematch:true,round:next});}));
+    const transfer=host.commitRematch();assert.equal(transfer.length,2);assert.equal(host.active,false);assert.equal(host.commitRematch(),null);
+    await tick(10);assert.equal(fresh.length,2);assert.ok(pairs.every(([l])=>l.ready));host=makeHost(round+1,transfer);guests=fresh;
+  }
+  host.close();
+  const [a,b]=memoryLinkPair(),oldHost=makeHost(0,[{seat:1,link:a}]),oldGuest=makeNetGuest({link:b,compat});
+  oldHost.publish({n:1});await tick(20);oldHost.end({summary:"legacy"});await tick(20);
+  assert.equal(oldGuest.result.summary,"legacy");assert.equal(oldHost.rematchStatus.supported,false);assert.equal(oldHost.commitRematch(),null);oldHost.close();
+});
+await ok("재대결: 종료 뒤 참가자 이탈, 남은 참가자 동의로 링크 승계",async()=>{
+  const links=[memoryLinkPair(),memoryLinkPair()];
+  const compat=compatInfo(unoEntry);
+  const host=makeNetHost({guests:links.map(([link],i)=>({seat:i+1,link})),players:[{seat:0},{seat:1,remote:true},{seat:2,remote:true}],compat,rematch:true,viewFor:(s,seat)=>({seat})});
+  const guests=links.map(([,link])=>makeNetGuest({link,compat,rematch:true}));
+  host.publish({});await tick(20);host.end({summary:"done"});await tick(20);
+  guests[1].close();await tick(20);assert.equal(host.rematchStatus.seats.length,1);
+  host.setRematchReady();guests[0].setRematchReady();await tick(20);
+  const next=host.commitRematch();assert.deepEqual(next.map(x=>x.seat),[1]);assert.ok(next[0].link.ready);next[0].link.close();
+});
+
+await ok("재대결 후 재접속: 새 경기 인증·좌석·주사위 설정 유지",async()=>{
+ const compat=compatInfo(unoEntry),[a,b]=memoryLinkPair(),oldToken="a".repeat(32),token="b".repeat(32);
+ const players=[{seat:0,name:"Host"},{seat:1,name:"Guest",remote:true}];
+ const h=makeNetHost({guests:[{seat:1,link:a,resumeToken:token}],players,compat,rematch:true,round:1,options:{diceSpeed:2},viewFor:(s,i)=>({hand:s.hands[i]})});
+ const g=makeNetGuest({link:b,compat,rematch:true,round:1});h.publish({hands:[[1],[2]]});await tick(20);assert.equal(g.start.options.diceSpeed,2);assert.equal(g.start.resumeToken,token);assert.deepEqual(g.view,{hand:[2]});
+ b.close();await tick(20);const [x,y]=memoryLinkPair();assert.equal(h.reattach(1,x,oldToken),false);assert.ok(h.reattach(1,x,token));const next=makeNetGuest({link:y,compat,rematch:true,round:1});await tick(20);assert.equal(next.seat,1);assert.equal(next.round,1);assert.equal(next.start.options.diceSpeed,2);assert.deepEqual(next.view,{hand:[2]});h.close();
+});
