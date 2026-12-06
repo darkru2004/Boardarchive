@@ -1,0 +1,5 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { newDraftGame,draftLegalMoves,draftApply,draftResults } from "../games/tiny-towns-turns.mjs";
+import { CARDS } from "../games/tiny-towns-data.mjs";
+test("two private monument choices, unique deals and one construction per town",()=>{let seed=15;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);let s=newDraftGame({mode:"standard",playerCount:3,monumentEdition:"mixed",rng});assert.equal(new Set(s.towns.flatMap(t=>t.monumentOptions)).size,6);for(let i=0;i<3;i++)s=draftApply(s,draftLegalMoves(s)[0],rng);assert.equal(s.phase,"name");let n=0;while(s.phase!=="over"&&n++<4000){const m=draftLegalMoves(s);assert.ok(m.length);s=draftApply(s,m.find(x=>x.kind==="build")??m[Math.floor(rng()*m.length)],rng);}assert.equal(s.phase,"over");for(const t of s.towns)assert.ok(t.board.filter(c=>CARDS.find(x=>x.id===c?.buildingId)?.type==="monument").length<=1);assert.ok(draftResults(s,s.towns.map(()=>({}))).ranking);});

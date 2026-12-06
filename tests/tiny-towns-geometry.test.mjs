@@ -1,0 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { CARDS, playableCards } from "../games/tiny-towns-data.mjs";
+import { orientations, matchesResource, findMatches, placeResource, buildOrdinary } from "../games/tiny-towns-geometry.mjs";
+test("catalog contains 40 base and 30 expansion candidates, none released",()=>{assert.equal(CARDS.length,70);assert.equal(new Set(CARDS.map(c=>c.id)).size,70);assert.equal(CARDS.filter(c=>c.edition==="base").length,40);assert.equal(playableCards().length,0);for(const c of CARDS)assert.ok(orientations(c.pattern).length);});
+test("rotations and reflections deduplicate",()=>{assert.equal(orientations("WS").length,4);assert.equal(orientations("YY/WW").length,4);assert.equal(orientations(".Y/RG").length,8);});
+test("pattern holes ignore occupied cells; construction removes only matching resources",()=>{const b=Array(16).fill(null);b[1]="Y";b[4]="R";b[5]="G";b[0]={buildingId:"farm"};assert.ok(findMatches(b,".Y/RG").some(m=>m.indices.join(",")==="1,4,5"));const n=buildOrdinary(b,".Y/RG",[1,4,5],4,"cottage");assert.equal(n[4].buildingId,"cottage");assert.equal(n[1],null);assert.equal(n[5],null);assert.equal(b[4],"R");assert.equal(n[0],b[0]);assert.throws(()=>buildOrdinary(b,".Y/RG",[1,4,5],0,"cottage"));});
+test("restricted wildcards and placement guards",()=>{assert.equal(matchesResource("R","X"),false);assert.equal(matchesResource("W","X"),true);assert.equal(matchesResource("G","*"),true);const b=Array(16).fill(null);const n=placeResource(b,0,"W");assert.equal(b[0],null);assert.throws(()=>placeResource(n,0,"S"));assert.throws(()=>placeResource(b,16,"W"));});
