@@ -8,7 +8,7 @@
 - 총괄이 후보와 우선순위를 정하고 사용자 승인 후 개별 게임방이 개발한다. 솔로/퍼즐과 초등 저학년 가족용 우선; 복잡한 전략·협상·심리전 AI는 별도 판단한다. 빠른 80% 완성은 장식 및 추가 모드의 범위 축소를 뜻하며 규칙 오류, 데이터 손상, 불법 수, 진행 중단을 허용하지 않는다.
 - GitHub darkru2004/Boardarchive 최신 main SHA를 고정해 시작한다. 게임별 브랜치, 해당 게임 파일 및 등록·테스트·추가 ID만 수정한다. 다른 게임의 규칙·AI·프로토콜·저장·기존 자산 ID 및 공용 엔진을 임의 변경하지 않는다. 공용 결함은 재현 사례와 작은 수정 PR을 총괄로 분리한다.
 - 새 엔진을 만들기 전에 아래 API를 조사하고 재사용 여부를 기록한다. 적용할 이유 없는 SDK는 N/A; 기존 엔진으로 구현할 수 없는 게임 규칙까지 억지로 공용화하지 않는다.
-- 사용자 승인 범위 안의 병합은 변경 대상 집중 검사·필수 안전 검사와 최신 main 충돌 검증 후 수행하고 운영 사이트 배포를 우선한다. 전체 정밀 회귀는 배포 후 진행한다. 데이터/연결 고위험 변경은 관련 정밀검사를 배포 전에 수행한다. [SDK-RELEASE-GATE.md](SDK-RELEASE-GATE.md)의 실제 전환 상태와 보호 규칙을 따른다. CI 실패·미실행을 완료로 기록하지 않는다. 새 게임은 기존 게임방과 중복 등록하지 않는다.
+- 사용자 승인 범위 안의 병합은 필수 최소 안전 확인과 최신 main 충돌 검증 후 즉시 운영 사이트에 배포한다. 변경 대상 집중 검사와 전체 정밀 회귀는 배포 성공 후 진행한다. 데이터/연결 고위험 변경은 관련 정밀검사를 배포 전에 수행한다. [SDK-RELEASE-GATE.md](SDK-RELEASE-GATE.md)의 실제 전환 상태와 보호 규칙을 따른다. CI 실패·미실행을 완료로 기록하지 않는다. 새 게임은 기존 게임방과 중복 등록하지 않는다.
 
 ## 2. 개발 순서 (게이트)
 | 단계 | 산출물 / 통과 조건 |
@@ -33,14 +33,15 @@
 | 지도·격자 | [src/board-space-map.js](../src/board-space-map.js) mountBoardMap, [src/board-space-grid.js](../src/board-space-grid.js) mountGrid | 지도/타일/격자 카메라, 좌표·팬/줌. 게임이 점유/합법 위치 소유 |
 | 드래그·슬라이딩 | [src/board-drag.js](../src/board-drag.js) BoardDrag.mount, [core/board-slide.js](../core/board-slide.js) BoardSlide | 이동/회전/삽입. 서버 송신만으로 성공 판정 금지. 클릭/키보드 대안 보존 |
 | 토큰·미니어처 | [src/token-host.js](../src/token-host.js) ctx.tokens.mount, [src/token-engine.js](../src/token-engine.js) | 자원·칩·말·트레이/스택. 공개 뷰만 전달, 게임별 자산 우선 |
-| 두꺼운 패 / 마작패 | [src/tile-kit.js](../src/tile-kit.js) createTileKit, [core/tile-model.js](../core/tile-model.js) | 앞/뒷면·두께·정렬·이동; 선택형, 비공개 패 식별자 보호. [TILE-ENGINE.md](TILE-ENGINE.md) |\n| 주사위 | [src/dice-presenter.js](../src/dice-presenter.js) createDicePresenter, [core/dice.js](../core/dice.js) | 확정된 값만 표시. 표시 RNG와 게임 RNG 분리, 첫/복원 뷰 정적 |
+| 두꺼운 패 / 마작패 | [src/tile-kit.js](../src/tile-kit.js) createTileKit, [core/tile-model.js](../core/tile-model.js) | 앞/뒷면·두께·정렬·이동; 선택형, 비공개 패 식별자 보호. [TILE-ENGINE.md](TILE-ENGINE.md) |
+| 주사위 | [src/dice-presenter.js](../src/dice-presenter.js) createDicePresenter, [core/dice.js](../core/dice.js) | 확정된 값만 표시. 표시 RNG와 게임 RNG 분리, 첫/복원 뷰 정적 |
 | FX·SFX·BGM | [src/fx.js](../src/fx.js), [src/fxscenes.js](../src/fxscenes.js), [core/sounds.json](../core/sounds.json) | ctx.fx.scope(root), fx.play, fx.sfx, ctx.bgm. 동일 사건 중복 효과 금지 |
 | 캐릭터·대사 | [core/characters.js](../core/characters.js), [core/dialogue.js](../core/dialogue.js) | 20인 원본 유지; 경쟁/심리전에는 사건별 대사, 솔로에 무의미한 강제 적용 금지 |
 | 연결망/물류 | [core/network-engine.js](../core/network-engine.js), [core/network-flow.js](../core/network-flow.js), [src/network-renderer.js](../src/network-renderer.js) | 그래프·노선·자원 흐름; 멀티플레이와 별개. 게임 규칙과 AI 검증 후 도입 |
 | 멀티플레이 | [core/netplay.js](../core/netplay.js), [core/online-link.js](../core/online-link.js), [src/netui.js](../src/netui.js) | 지원 대상으로 승인된 게임만. 방장 권위, 좌석별 뷰, 재접속/대타 |
 | 성능·수명 | [core/render-budget.js](../core/render-budget.js), [src/host.js](../src/host.js) | 공용 렌더 예산, destroy/dispose, 타이머·리스너·RAF 정리 |
 
-선택형 SDK는 실제 필요한 경우만 mount한다. 이미 이식된 게임이라도 API 호출 흔적만으로 정상 동작을 보증하지 않는다. [LAYOUT-SDK.md](LAYOUT-SDK.md)는 실험 참고용이다. 공용 배치 강제 적용 및 신규 게임 자동 활성화 금지. 화면의 위치/정보 위계는 게임이 결정한다.
+선택형 SDK는 실제 필요한 경우만 mount한다. 이미 이식된 게임이라도 API 호출 흔적만으로 정상 동작을 보증하지 않는다. [THEME-STANDARD.md](THEME-STANDARD.md)는 실험 참고용이다. 공용 배치 강제 적용 및 신규 게임 자동 활성화 금지. 화면의 위치/정보 위계는 게임이 결정한다.
 
 ## 4. 구현 계약
 - 정식 모듈 기본: games/<id>.js, games/index.json, tests/<id>.test.mjs. 복잡한 순수 규칙은 필요한 경우 별도 모듈로 분리하되 하나의 등록 진입점을 유지한다. 새 통짜 HTML/iframe 패키지 방식 금지; 기존 예외는 그대로 유지.
@@ -68,17 +69,17 @@
 - 검수는 호출 문법이 아니라 실제 화면에서의 움직임·타격감·음향·자연스러움·성능을 기준으로 한다. 구형 API도 최신 공용 엔진의 동작을 이용하면 미적용으로 판정하지 않는다. 적용 기능과 실제 검수 결과, 미적용 사유를 담당방 보고에 명시한다.
 
 ## 6. 기능별 상세 필독
-- 카드: [CARD-ENGINE.md](CARD-ENGINE.md). 지도·드래그·슬라이딩: [BOARD-INTERACTION-ENGINE.md](BOARD-INTERACTION-ENGINE.md). 연결망/물류: [NETWORK-ENGINE.md](NETWORK-ENGINE.md). 토큰: [TOKEN-ENGINE.md](TOKEN-ENGINE.md), [TOKEN-ENGINE-HOST-INTAKE.md](TOKEN-ENGINE-HOST-INTAKE.md). 주사위: [DICE-INTEGRATION.md](DICE-INTEGRATION.md).
-- 숫자: [NUMBER-KIT.md](NUMBER-KIT.md), AI-GAME-RULES 7-A/7-B의 최신 정책 우선. 테마: [THEME-ENGINE-V2.md](THEME-ENGINE-V2.md), [THEME-V3-STAGE5.md](THEME-V3-STAGE5.md); 실제 소스의 활성화 조건과 사용자 선택 우선.
-- FX/SFX: [SDK-FX-SFX.md](SDK-FX-SFX.md), [FX-GUIDE.md](FX-GUIDE.md). 공용 34 SFX 슬롯과 사용자 보유 63개 음원 파일은 다른 개념. 기존 ID/alias 사용; 동일 사건 fx.play와 sfx 이중 호출 금지. 이벤트 ID는 동일 사건에 동일 값, 다른 사건에 다른 값.
-- 대사: [SDK-DIALOGUE.md](SDK-DIALOGUE.md), [DIALOGUE-GUIDE.md](DIALOGUE-GUIDE.md). ctx.dialogue.say(seat,key,{eventId,targetSeat,fallback})와 선택형 createDisplay. ctx.readMs 기준; 인간/원격 참가자 봇 대사 생성 금지. 캐릭터 AI 수치 수정 없이 사건별 한국어 대사 작성.
-- 성능: [SDK-PERFORMANCE.md](SDK-PERFORMANCE.md). 주사위 약 60Hz 표시, FX 예산 및 캐시 상한 유지. 무한 RAF, 전체 DOM 재생성, 불필요한 연출 중첩 금지. 화면이 사라지면 자체 타이머/리스너/RAF/observer/애니메이션/Blob URL 해제. 실제 기기 성능 별도.
-- 연결: [MULTIPLAYER-STANDARD.md](MULTIPLAYER-STANDARD.md), [SDK-CONNECTIVITY.md](SDK-CONNECTIVITY.md). 사용자 용어 연결/멀티플레이, 온라인/로컬; QR/WIFI 표기 신규 도입 금지. 6자리 방번호, 최대 인간 4명(원작 2인 전용은 2명); 인원 지원을 검사한 뒤 등록. 방장만 상태·RNG를 소유, guest viewFor(state,seat)만 전달, 이전 연결의 행동 차단, 대타/재접속. 방장 새로고침 복구 미지원. 연결 미지원 게임에 강제 도입 금지.
+- 카드: [CARD-ENGINE.md](CARD-ENGINE.md). 지도·드래그·슬라이딩: [BOARD-INTERACTION-ENGINE.md](BOARD-INTERACTION-ENGINE.md). 연결망/물류: [NETWORK-ENGINE.md](NETWORK-ENGINE.md). 토큰: [TOKEN-ENGINE.md](TOKEN-ENGINE.md), [TOKEN-ENGINE.md](TOKEN-ENGINE.md). 주사위: [DICE-INTEGRATION.md](DICE-INTEGRATION.md).
+- 숫자: [NUMBER-KIT.md](NUMBER-KIT.md), AI-GAME-RULES 7-A/7-B의 최신 정책 우선. 테마: [THEME-STANDARD.md](THEME-STANDARD.md), [THEME-STANDARD.md](THEME-STANDARD.md); 실제 소스의 활성화 조건과 사용자 선택 우선.
+- FX/SFX: [FX-GUIDE.md](FX-GUIDE.md), [FX-GUIDE.md](FX-GUIDE.md). 공용 34 SFX 슬롯과 사용자 보유 63개 음원 파일은 다른 개념. 기존 ID/alias 사용; 동일 사건 fx.play와 sfx 이중 호출 금지. 이벤트 ID는 동일 사건에 동일 값, 다른 사건에 다른 값.
+- 대사: [DIALOGUE-GUIDE.md](DIALOGUE-GUIDE.md), [DIALOGUE-GUIDE.md](DIALOGUE-GUIDE.md). ctx.dialogue.say(seat,key,{eventId,targetSeat,fallback})와 선택형 createDisplay. ctx.readMs 기준; 인간/원격 참가자 봇 대사 생성 금지. 캐릭터 AI 수치 수정 없이 사건별 한국어 대사 작성.
+- 성능: [SDK-1.0-DEVELOPMENT.md](SDK-1.0-DEVELOPMENT.md). 주사위 약 60Hz 표시, FX 예산 및 캐시 상한 유지. 무한 RAF, 전체 DOM 재생성, 불필요한 연출 중첩 금지. 화면이 사라지면 자체 타이머/리스너/RAF/observer/애니메이션/Blob URL 해제. 실제 기기 성능 별도.
+- 연결: [MULTIPLAYER-STANDARD.md](MULTIPLAYER-STANDARD.md), [MULTIPLAYER-STANDARD.md](MULTIPLAYER-STANDARD.md). 사용자 용어 연결/멀티플레이, 온라인/로컬; QR/WIFI 표기 신규 도입 금지. 6자리 방번호, 최대 인간 4명(원작 2인 전용은 2명); 인원 지원을 검사한 뒤 등록. 방장만 상태·RNG를 소유, guest viewFor(state,seat)만 전달, 이전 연결의 행동 차단, 대타/재접속. 방장 새로고침 복구 미지원. 연결 미지원 게임에 강제 도입 금지.
 - 기존 UI 실험 문서의 "공용 배치", 옛 Wi-Fi, 과거 테스트 수·활성 목록은 역사적 맥락으로만 읽는다.
 
 ## 7. 필수 검사와 제출
 - [SDK-NEW-GAME-CHECKLIST.md](SDK-NEW-GAME-CHECKLIST.md)를 게임별 PR에 작성. N/A는 이유 필수. 브라우저 테스트는 390×844 등 재현용 viewport, 실기 S25 Ultra 결과와 구분.
-- 배포 전 변경 대상 단위/실제 동작, 문법·빌드·영구 ID·저장/연결 호환·부팅 안전 검사를 수행한다. 배포 후 전체 tests/core.test.mjs와 게임별/SDK/브라우저 회귀를 유지한다. 신규 게임 인원별 200판 및 고위험 변경 관련 정밀검사는 배포 전 필수. tests/assets.test.mjs, tests/compat.test.mjs와 해당 게임 집중 검사 선행; 고정 포트/공유 fixture 사용 시 격리.
+- 배포 전 문법·빌드·영구 ID·저장/연결 호환·강제 부팅 등 최소 안전 확인을 수행한다. 배포 후 변경 대상 집중 검사 및 전체 tests/core.test.mjs와 게임별/SDK/브라우저 회귀를 유지한다. 신규 게임 인원별 200판 및 고위험 변경 관련 정밀검사는 배포 전 필수. tests/assets.test.mjs, tests/compat.test.mjs와 해당 게임 집중 검사 선행; 고정 포트/공유 fixture 사용 시 격리.
 - 새 영구 ID는 node tools/permanent-ids.mjs --add 후 기존 ID 삭제 없는지 검토. 런타임 배포 파일 변경은 node tools/build.mjs로 precache.json 새로 생성(충돌 시 최신 main 기준 재생성). docs/tests/.github만 변경하는 작업은 빌드 입력이 아니므로 manifest 불필요.
 - PR에는 고정 기준 SHA, 변경 파일, 사용자 승인 범위, 확인한 원작 규칙, 선택/미사용 SDK, 통과/실패/미실행, 제한과 임의 결정, 설치 자산 필요 여부, 기기 검수 포인트를 기록한다.
 - 실제 실행과 소스 조사, 자동 대전과 UI 완주, 모의 네트워크와 실제 서버, 브라우저와 실기 검증을 혼용하지 않는다. [SDK-RELEASE-GATE.md](SDK-RELEASE-GATE.md)의 자동 검수 및 관리자 배포 설정을 따른다. 현재 문서 및 링크 검사만으로 게임의 품질을 인증하지 않는다.
@@ -100,7 +101,7 @@
 - 정적 에셋 중복·용량은 `node tools/performance-asset-audit.mjs`로 읽기 전용 조사한다. 동일 해시가 없는 파일은 임의 삭제하지 않으며, 설치된 사용자 이미지·소리 및 원본 품질을 보존한다.
 
 ### OPERATION LIGHTWEIGHT — 7~9차 장기 규모 및 자동 관리
-- [SDK-PERFORMANCE.md](SDK-PERFORMANCE.md)의 정적 용량 예산, 100개 가상 카탈로그/2,000 슬롯/200회 아트 상주 시험을 적용한다. 모든 신규 게임은 기존 release intake 정적 예산 및 배포 후 SDK 회귀를 통과해야 한다. 사용자의 설치 자산·게임 정체성·원본 ID는 보존한다.
+- [SDK-1.0-DEVELOPMENT.md](SDK-1.0-DEVELOPMENT.md)의 정적 용량 예산, 100개 가상 카탈로그/2,000 슬롯/200회 아트 상주 시험을 적용한다. 모든 신규 게임은 기존 release intake 정적 예산 및 배포 후 SDK 회귀를 통과해야 한다. 사용자의 설치 자산·게임 정체성·원본 ID는 보존한다.
 
 ### 아카이브 마스터 P0 (2026-12-06)
 - 설정을 플레이·아카이브·디자인·자산 관리·데이터 관리·고급 설정 6개로 분리한다. 기존 general/home/deco/data 저장 키와 기존 옵션/자산 ID는 보존한다. V2/V4 시험과 실험실은 고급에, 숫자 FX·폰트는 디자인에, JSON/그림/음원 설치는 자산 관리에, 백업/복원/저장 상태는 데이터 관리에 배치한다. 기존 호환 선택은 디자인에서 접어 표시한다.
@@ -110,8 +111,46 @@
 ## 문서·릴리스 마스터 관리 원칙 (2026-12-06)
 - 새로운 규칙·설계·검수 기준은 기존 담당 MD에 추가/수정한다. 단계별 작업 보고서·중간 실험·인수인계·완료 기록은 PR/커밋과 기존 담당 문서로 남기고 새 MD를 기본 산출물로 만들지 않는다. 새 규격 문서가 정말 필요한 경우 총괄/문서 마스터와 중복 여부를 확인한다.
 - 기존 규격의 유효한 계약을 통합하고 폐기 시 원본은 Git 이력의 고정 SHA 링크로 보존한다. 현행과 역사 기록을 분리하며 오래된 미병합·등록 수·검사 결과를 현재로 주장하지 않는다. 링크·실행 참조 및 동시 변경을 확인한 후 문서를 제거한다. 다른 마스터의 진행 중인 현행 계약은 임의 폐기하지 않는다.
-- 배포/검수 정책은 SDK-RELEASE-GATE.md, 게임 현황은 GAME-STATUS.md, UI는 UI-UPGRADE.md와 AI-GAME-RULES.md, 카드와 토큰은 각 대표 MD를 유지한다. 문서 수 증가는 목표가 아니다. 신규 MD 없이 기존 문서 갱신을 우선한다.
+- 배포/검수 정책은 SDK-RELEASE-GATE.md, 게임 현황은 GAME-STATUS.md, UI는 THEME-STANDARD.md와 AI-GAME-RULES.md, 카드와 토큰은 각 대표 MD를 유지한다. 문서 수 증가는 목표가 아니다. 신규 MD 없이 기존 문서 갱신을 우선한다.
 
 
 ### 문서 자동 관리
-- `tools/docs-policy.json`은 현행 추적 MD 목록 및 상한(현재 67개)을 관리한다. 기존 문서 수정을 우선한다. 새 MD/폐기 문서 부활은 문서 마스터와 검토 후 명시적으로 목록을 변경해야 하며, 감축할 때는 목록과 상한도 함께 낮춘다. `node tools/docs-policy.mjs`는 추적 Markdown 수·목록·로컬 MD 링크 대상을 검사한다. 승인 자체를 자동 증명하지는 않는다. 외부 링크, 문서 내 앵커 및 코드 경로는 별도 검수한다.
+- `tools/docs-policy.json`은 현행 추적 MD 목록 및 상한(현재 28개)을 관리한다. 기존 문서 수정을 우선한다. 새 MD/폐기 문서 부활은 문서 마스터와 검토 후 명시적으로 목록을 변경해야 하며, 감축할 때는 목록과 상한도 함께 낮춘다. `node tools/docs-policy.mjs`는 추적 Markdown 수·목록·로컬 MD 링크 대상을 검사한다. 승인 자체를 자동 증명하지는 않는다. 외부 링크, 문서 내 앵커 및 코드 경로는 별도 검수한다.
+
+
+## 성능·수명 현행 기준
+### SDK stage 5 — rendering budget
+2026-12-05. Focused source review: dice/presenter, FX/SFX, card hand/kit, board drag, network rendering, layout viewport, number motion, tokens, host/app lifecycle. Most already have explicit cleanup and frame batching; no blanket rewrite. Changes target verified structural hotspots, not measured device bottlenecks.
+- Dice simulation still advances on every animation callback; presentation draws at ~60 Hz maximum, always drawing the final state. Same-key presenter updates no longer redraw while a roll is running or reinsert an already positioned wrapper.
+- Canvas FX and WebGL limit backing pixels to approximately 2M on coarse-pointer screens (DPR <=1.5) and 4M elsewhere. 2D particle queue per surface retains newest 1024; shared glow-sprite cache retains at most 96 entries. These defaults are engineering choices, not measured S25 results. Extreme particle floods lose oldest cosmetic effects only.
+- Disposing the last active 2D FX surface cancels the shared pending animation callback without cancelling another owner's active effects.
+- No changes to game logic, AI, protocol, asset IDs, game layout, or user sound options. Map/card/token/drag behavior unchanged; their performance has not been physically benchmarked.
+- Test synthetic 120Hz rendering, authoritative dice faces, bounded pixels, scoped cleanup, existing unit/browser contracts. Real device FPS, long-session heap profile and broad game-by-game measurements remain separate.
+
+## OPERATION LIGHTWEIGHT 7~9차 — 100게임 및 장기 성능 기준 (2026-12-06)
+- 실제 Chromium 카탈로그 100개 항목(가상 등록은 메모리 내에서만), 검색·초기화·갤러리/목록 및 가로 넘침 검사. 100개 가상 게임/2,000개 게임 아트 슬롯 + 기존 2개 슬롯, 전체 100개 범위 2회 순환(200회), 동시 상주 20개/홈 0개 계약. 이는 가상 카탈로그/상주 테스트이지 실게임 100개 완주·실기 힙 시험이 아니다.
+- 고정 측정값을 저장하는 대신 배포 manifest를 매번 실제 파일 크기로 측정한다. 압축 전 바이트 기준, 임시 다운로드·개인 IndexedDB·브라우저 힙·외부 폰트는 제외한다.
+- 초기 엔지니어링 예산(1 MiB=1,048,576 bytes): 게임 디렉터리를 제외한 precache 3 MiB, games/ 전체 1 MiB + 등록 1종당 128 KiB, registry 64 KiB + 등록 1종당 8 KiB, 최대 개별 게임 파일 512 KiB(registry 제외), 주문형 assets/ui 전체 4 MiB. 등록 수는 활성/보관 ID 중복 제외. 예산은 100개를 상한으로 제한하지 않는다. 실제 사용자 기기 수치가 아닌 여유 있는 정적 배포 기준이다.
+- `node --test tests/performance-budget.test.mjs`는 모든 PR/main의 기존 release intake에서 빠르게 실행한다. 기존 전체 회귀는 배포 뒤 유지한다. 초과하면 먼저 공용 중복/불필요한 정적 파일을 조사하고, 불가피한 예외나 기준 변경은 사용자/총괄 승인과 기존 문서의 근거를 남긴다. 아트·게임 데이터를 임의 제거하거나 검사를 완화하지 않는다.
+- 기존 `node tools/performance-asset-audit.mjs`로 미디어 해시/용량 조사. 렌더 60Hz/픽셀 예산, 아트 cold index, FX/소리/주사위 수명, 캐시 6개 동시 다운로드 계약을 유지한다. 성능 실패는 담당 마스터에게 정확한 SHA·지표·재현 시나리오와 함께 넘긴다.
+- 실기 S25 Ultra에서 냉/온 시작, 대표 카드·지도·주사위·FX 게임의 FPS·발열·배터리·장시간 메모리를 별도 측정한다. 임시 Chromium 실행시간은 참고 지표이며 실기 SLA로 사용하지 않는다.
+
+
+## 아카이브 탐색·카테고리 계약
+### 역사적 작업 및 현행 기능 — SDK stage 9 — archive navigation
+2026-12-05. Latest main b98010c. Archive only, no existing game rules, AI, layout, protocol, saved data or asset IDs changed.
+- Existing home favorite shelf, BGG sorting, setup dialog, resume and settings retained.
+- Composable search (whitespace, punctuation, Unicode normalization), supported player count, weight and mode filters; all favorites including those beyond shelf limit, unplayed, recent/play count/name sort, one-click reset. Existing storage keys preserved; one new local preference ba_homeplayers. Favorite badge counts refresh after edits.
+- Activity count/last time computed in one pass, no record writes. Records search, played/unplayed filter and sorting; retired games remain visible when recorded.
+- Asset search normalization, missing-cover-or-group filter and result count. Group inventory is not full art slot verification.
+- Unit and Chromium tests, actual results in CI. Real S25 device, full installed asset set, large record library performance not certified.
+- Stage 8 is separate: legacy browser failures and admin activation remain unresolved; this branch must not overwrite that work.
+
+## 카테고리 마스터 (2026-12-06)
+- 주 장르 7개, 복수 기믹 tags; family는 내부 추천. 활성 등록 목록에서 자동 분류하며 미분류 fallback은 누락 표시용.
+- 기존 검색·인원·웨이트·정렬과 장르/빠른 선택 결합; 등록순 전체 보기만 장르별 그룹, 선택 정렬은 전체 순위 유지. 최근 등록 8종은 games 배열 끝 기준(과거 등록일 미확보, 실제 날짜로 표시하지 않음).
+- BGG 원작 사용자 평균과 웨이트, 판본 기준·출처 URL 저장. SEALED는 자체 제작 추정 웨이트 유지. 기존 데이터/게임 ID·AI·에셋 계약 변경 금지.
+
+
+## 공용 배경·문서 인덱스
+[현행 인덱스](INDEX.md)와 [아트 표준](ART-STANDARD.md), [테마·UI](THEME-STANDARD.md), [기록·가족](PLAYER-SYSTEMS.md), [게임별 근거](GAME-REFERENCES.md). 일반 배경은 기존 유지 및 공용 10종 선택, 지도·전용 게임판·시나리오 장소는 예외. 신규 MD는 사용자 명시 승인과 허용 목록 갱신 필수.

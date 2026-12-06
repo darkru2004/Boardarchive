@@ -1,0 +1,86 @@
+# 테마·UI·레이아웃 통합 표준
+
+현행 V4 및 게임별 화면 규격 우선. 구형 V2/V3는 아래 고정 기록으로만 참조한다. 최신 코드 및 실제 검증 범위를 확인한다.
+
+## THEME MASTER V4 — 통합 재건 (현행 개발 방향)
+
+2026-12-06 사용자 승인. 기존 Legacy/V2/V3를 대체하는 단일 표현 결정권을 설계한다. 아래 V2 기록은 역사적 호환 계약이며 운영 전환 완료 선언이 아니다.
+
+## V4 1단계 계약
+- `core/theme-master.js`: 단일 읽기 전용 결정 API, V4 설정 스키마, 기존 V2/V3/Legacy 투영 및 명시 OFF 보존. 이전 저장 키 삭제/자동 쓰기 금지. 기존 사용자 컴포넌트 핀은 명시 해제 전까지 호환 예외로 보존한다.
+- 기본 테마 추천은 기존 canonical ID와 자산 키를 유지한다. 하나의 선택으로 모든 비고정 표현 영역을 결정한다. 기존 게임 아트, 레이아웃, 카드 숫자 이미지, 구성품 고유 아트, 저장 데이터, AI, 연결 프로토콜은 변경 금지.
+- 정적 HUD 숫자는 폰트, 일시적 delta FX만 공용 숫자 아틀라스 후보. 폰트/아틀라스/배경 자산의 설치 자체를 테마 선택으로 간주하지 않는다.
+- 기존 V3 투영/프로필은 호환 의존으로 재사용하고 새 호스트를 중첩하지 않는다. 런타임 전환은 다음 단계에서 host/guest 공통 경로와 자산 resolver·renderer를 함께 검증한 뒤 진행. 현재 단계에는 기존 호스트 호출 및 저장소 변경 없음.
+- 검증: tests/theme-master.test.mjs 및 기존 V3·배정·숫자·자산·호환 계약; 실제 기기 및 사이트 품질은 별도. 이후 CLASSIC 실화면, 설정 UI, 공용 배경, 10개 프로필 및 전 게임 전환 후 구형 실행 경로 폐기.
+
+## V4 2~4단계 시험 연결
+- 기존 호스트의 호환 렌더러를 단일 경로로 재사용한다. V4 설정 읽기 → V4 결정 → 호환 역할 렌더러로 투영하며 별도 CSS를 중첩하지 않는다. `?themeV4=classic` 또는 `?themeV4=auto`에서 노땡스·스플렌더·패치워크·쿼클·스카이조만 시험 대상으로 삼는다. URL 없이 입장하면 운영 동작을 유지한다. 저장 키 자동 쓰기/이행 없음. 명시 OFF·부분 OFF는 시험하지 않는다.
+- 설정에 시험 실행 링크 추가. 기존 폰트 선택·공용 숫자 FX·UI 역할·배경 호환 경로 사용, 카드/게임 파일 수정 없음. 실제 Chromium 화면/점수·설정 불변 테스트와 스크린샷은 CI 검증 대상으로 추가. 별도 실기 디자인 합격 전 기본 전환하지 않는다.
+- 기존 렌더러와 핀은 아직 호환 계층으로 유지. V4 단일 설정 편집 및 10종 디자인 완성·전체 전환·구형 코드 폐기는 후속.
+
+## V4 CLASSIC 구성품·공용 배경·설정 시험
+- 기존 CLASSIC RC1 및 사용자 자산 우선, 코드형 원목/황동 보조 표현은 미설치 역할에 한정. 레이아웃·카드·버튼 치수 변경 없음.
+- 10종 공용 코드 재질 배경 카탈로그 `commonBackground`, 게임 고유 배경과 설치된 기존 아트 우선. 이미지 기반 공용 배경 묶음은 현 main에서 미확인, 별도 이미지 제작/설치 없음. 기존 배경이 없을 때만 호스트 보조 배경을 적용한다.
+- 설정 화면에서 명시 저장 시 V4 키만 기록하고 기존 키/자산을 보존. `?themeV4=saved` 시험 진입에서 선택을 읽으며 일반 진입은 기존 운영 경로 유지. 저장·재입장·기존 설정 불변 검사 추가. 아직 전 게임 기본 전환 아님.
+
+## V4 10종 재질·전 게임 배정 감사
+- `masterFinish` 단일 프로필에서 10종 패널/버튼 질감, 반경, 테두리 광택을 결정한다. 기존 RC1/사용자 이미지 우선, 게임 규칙·레이아웃·에셋 ID 불변. 재질만으로 10종 독립 신규 그림 세트의 완성으로 간주하지 않는다.
+- 최신 게임 등록표 전체를 권장 테마·시험 대상·전환 미검증·보류로 나누어 V4 설정에 표시한다. 기존 추천을 유지하고 명시 선택/OFF는 보존. 추가 시험 대상: 라마, 젝스님트, 스시고, 아줄, 보난자. 오하나미는 실제 입장 시 공용 역할 마크업이 없어 패널 표현이 적용되지 않는 것이 확인되어 전환 미검증으로 유지한다. 게임 코드 변경 없이 시험 대상만 조정했다. 기존 5종과 합계 10종. 실제 게임 호스트에서 10개 프로필과 정적 숫자/기하 및 설정 불변 검사를 수행한다. 기본 경로 자동 전환은 아직 하지 않는다.
+
+## V4 전환 후보 묶음
+- 기존 10종 점수/역할 시험에 오하나미 추가. 오하나미는 일반 조작 버튼에만 공용 역할 속성을 부여하고 정원/카드/규칙/AI는 보존한다.
+- 공용 역할 마크업이 확인된 후보 20종 중 19종을 추천 테마 입장 시험에 추가. 프로젝트 L은 신규 브라우저에서 원작 퍼즐 52종·블록 9종 설치 데이터가 없어 게임 진입이 중단되므로 실제 사용자 데이터로 검수할 때까지 전환 미검증으로 유지한다. 임의 데이터 주입 없음. 게임 시작 화면에 실제 V4 scope/role paint, 기존 설정 불변, 오류 및 종료 정리를 검사한다. 모드·시나리오 선택형은 입장 화면 검사이며 전체 경기 또는 확장 검증이 아니다.
+- Flip7 V3 전용 호스트 및 나머지 역할 미정의 게임은 별도 전환. 기본 운영 경로와 네트워크 프로토콜은 변경하지 않는다.
+
+## V4 특수 게임 역할 및 Flip7 전용 렌더러 연계
+- 9종 미연결 게임은 V4 전용 명시적 조작 버튼 selector map으로 공용 paint를 적용한다. 기존 data-ui-role을 추가하거나 legacy geometry CSS를 활성화하지 않는다. 카드·주사위·미플·게임판 셀 및 구성품은 제외. 게임 파일 수정 없음.
+- Flip7 오프라인은 V4 결정 컨텍스트를 기존 V3 전용 view/숫자 렌더러 계약으로 투영한다. V3의 기존 기본 진입과 URL은 유지하고 V4 시험은 단일 렌더러만 실행한다. 온라인 경로의 별도 검증 및 전용 렌더러 통일은 후속.
+- 신규 대상의 실제 기본 모드 입장, 조작 역할, 구성품 미변경, 설정 불변, 종료 정리 및 Flip7 구/신 시험 검증. 프로젝트 L은 설치 데이터 미확보로 계속 보류. 전체 경기/확장/실기 품질 검증은 별개.
+
+## V4 기본 경로 및 단계적 연결 적용
+- 검증된 40종 일반 대전의 일반 URL은 V4 저장/추천 선택을 기본으로 읽는다. 연결 기본은 실서버 통과한 우노부터, 나머지 연결 게임은 기존 호환 경로를 유지하며 명시 URL로 시험 가능. Project L/Agent Decker/Mint Delivery 유지. 게임 파일, 영구 ID, 저장 스키마, 연결 패킷·방장 권위 변경 없음.
+- Flip7은 일반 대전에서만 V4 전용 렌더러를 사용. 로컬 연결 시험은 통과했으나 운영 Worker 참가자 정산 화면 미도착으로 기본 연결과 명시 V4 연결 시험 모두 보류하고 기존 연결 호스트를 유지한다. 다른 기기의 테마 선택을 강제하지 않는다. 명시 V4 OFF 또는 해석 불가 시 자동 V2/V3 재활성화 금지. `?themeV4=off` 및 명시 `themeV3`는 구형 호환 진단 링크. 구형 설정 편집은 접힌 호환·진단 메뉴로 분리하며 삭제하지 않는다.
+- 기본 URL 40종, 저장 및 OFF, 기존 호환 진단, 실제 브라우저 로컬 중계 WebRTC 및 PR에서 운영 Worker WSS 우노 연결·조작·완주 시험. 후보 사이트 파일을 브라우저에서 로컬 제공하며 Worker는 실서비스. 임시방 종료, 코드/토큰 미출력. 다른 연결 게임·전체 경기/실기 품질은 별도 검수. 호환 렌더러 및 저장키는 아직 폐기하지 않는다.
+
+## UI 개선 — 현행 게임별 기준 및 과거 작업 추적
+
+2026-12-06 문서 통합. 최신 [AI-GAME-RULES.md](AI-GAME-RULES.md) 7장, [SDK-1.0-DEVELOPMENT.md](SDK-1.0-DEVELOPMENT.md), 테마 마스터의 현행 선택 정책이 우선. 과거 CLASSIC 자동 적용 대상/제외 목록과 작업 당시 버전·등록 수를 현재 배정으로 재사용하지 않는다. UI는 통일하지 않는다.
+
+## 현행 UI 합격 기준
+- Galaxy S25 Ultra 모바일 세로 전체화면의 실제 CSS viewport를 활용. 제목 제거는 중복 게임명만; 모드/지도/사건명·설정/규칙/모달·필수 정보·종료/BGM/연결 복귀는 유지. 기본 문서 스크롤 없음, 필요한 손패/지도/로그는 local scroll/zoom/overlay; essential 조작이 잘릴 경우 예외로 문서 스크롤. 전역 overflow:hidden으로 가리기 금지. 데스크톱/태블릿 및 필요한 가로 화면 별도 검증.
+- 말풍선은 transient non-modal overlay, 레이아웃 흐름 밖. 대사 때문에 상대·카드·버튼 위치가 변하지 않는다. 말풍선 전용 빈 칸 금지, 중요한 행동을 가리지 않으며 긴 대사 처리/기록 접근 유지. 더 게임의 협력 요청/발언 금지 같은 전술 정보는 지속 표시한다.
+- fullscreen은 document.documentElement, 기존 사용자 gesture/실패 안내 및 종료/재접속/정리 계약 유지. 중복 제어 UI 금지. native 각 게임 layout을 보존·개선; 공용 panel/role은 외곽에 선택 적용하고 카드·타일·드래그 대상·지도에 프레임/패딩 강제 금지. 테마 OFF 및 사용자 role override/legacy 호환은 현행 소스·테마 표준 기준. Shadow DOM 격리와 sandbox iframe 메시지 검증 유지.
+- 카드/보드/주사위/지도 비율과 아트, SVG viewBox/좌표/카메라/히트 테스트/drag-snap-rotation, 비공개 정보·규칙·AI·저장·영구 ID·연결을 변경하지 않는다. 게임별 핵심 행동·보드·내 카드 우선, 상대/기록은 필요에 따라 압축/확대. 가독성과 44 CSS px 터치 목표, 실제 조작 가능성 우선. 정적 HUD 숫자는 폰트.
+- 모바일 360×800/390×844/412×915/430×932 및 실기 S25 Ultra, 태블릿/PC/FHD/UHD/저높이 화면, 최대 인원/모드/확장/긴 손패·팝업·대사·drag·zoom·재접속/비공개 정보 확인. 정적 diff·자동 대전·모의 DOM·브라우저·실기는 구분하고 확인하지 않은 항목을 합격 처리 금지. 배포는 최신 SDK-RELEASE-GATE 기준.
+
+## 모바일 개편 2026-12-05의 게임별 핵심 기록
+- 제목/메뉴 정리(1~2), Flip7/UNO/스플렌더/킹도미노/퀵스(3): 카드·시장·왕국·점수판과 주사위 우선. No Thanks/Skyjo/LAMA/젝스님트/포인트샐러드/스시고/폭발고양이(4): 상대 압축, 주 카드판·내 손패 확대, 선택/팝업 보존.
+- 인페르노/프라이데이/오니림/에이전트데커/더 게임(5): 전투·덱·문·미션·네 더미 우선. 프로젝트L/패치워크/아줄/오차드·그로브·포리지/스파로폴리스/쿼클(6): 배치판 우선, 기존 좌표·드래그·카메라 보존.
+- 플래시포인트/마키/민트딜리버리/티켓투라이드(7): native 지도·노선·hit geometry 및 expert 조작 보존. 보난자/13클루/차그녀/SEALED/오하나미(8): 협상/수사/공개발언/사건 카드/정원 우선, 숨은 정보 및 잠금 보존. 단계별 정적 검토는 최신 실기 합격이 아니다.
+
+## 과거 CLASSIC 적용의 게임별 안전 계약
+- 라마·스카이조·포인트셀러드·젝스님트: 칩·3×4 보드·시장·4×5 행, 숨은 정보와 기존 카드 선택 보존. UNO·폭발고양이·스시고·플립7: 색 선택·NOPE·동시 공개·위험 판단/모드 보존. 노땡스·보난자·차그녀: 숨은 칩/패/역할·협상·발언 및 Shadow DOM 격리.
+- 프라이데이·오니림·더 게임: 원본 카드 합성, 확장, 협력 정보 유지. 프로젝트 L·스파로폴리스·오차드 3종: 좌표·카메라·드래그·레시피·주사위 보존. 퀵스·아줄·민트딜리버리: 트레이/모드·타일/슬롯·iframe 보안/지도 보존. 플래시포인트·SEALED·티켓투라이드: 맵·셀·노선·퍼즐·시나리오/보호자 잠금 유지. 인페르노·마키·13클루: 전투·순찰·수사 정보 보존. 과거의 배정/제외 기록은 아래 원문에서 확인하며 신규 강제 정책 아님.
+
+## 통합한 단계별 원본 (역사 기록, 신규 지침 아님)
+- 모바일: [MOBILE-UI-RESET-STAGE1](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE1.md) · [MOBILE-UI-RESET-STAGE2](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE2.md) · [MOBILE-UI-RESET-STAGE3](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE3.md) · [MOBILE-UI-RESET-STAGE4](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE4.md) · [MOBILE-UI-RESET-STAGE5](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE5.md) · [MOBILE-UI-RESET-STAGE6](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE6.md) · [MOBILE-UI-RESET-STAGE7](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE7.md) · [MOBILE-UI-RESET-STAGE8](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE8.md)
+- CLASSIC: [UI-CLASSIC-STAGE4](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE4.md) · [UI-CLASSIC-STAGE5](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE5.md) · [UI-CLASSIC-STAGE6](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE6.md) · [UI-CLASSIC-STAGE7](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE7.md) · [UI-CLASSIC-STAGE8](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE8.md) · [UI-CLASSIC-STAGE9](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE9.md) · [UI-CLASSIC-STAGE10](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE10.md) · [UI-CLASSIC-STAGE11-SELECTED](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE11-SELECTED.md)
+
+## 선택형 레이아웃 런타임 계약
+2026-12-05 (KST). Source: isolated review branch layout-review-v1; production integration branch layout-sdk-v1.
+## Runtime
+- core/layout-geometry.js, core/layout-panel-plan.js, src/layout-viewport.js, src/layout-engine.js, src/layout-presets.js, src/layout-zones.js, src/layout-panels.js, src/layout-policy.js, src/layout-game-adapters.js and scoped CSS.
+- src/layout-host.js: attachArchiveLayout({entry,host,menuMount,network,onError}); returns policy/getSnapshot/refresh/dispose or null. ctx.layout is presentation-only. Host attaches after successful game mount; disposes on exit/result. Existing guest and network host retain original UI pending network-specific verification.
+- All games default to their original layout. The 11 previously reviewed local IDs offer an explicitly optional experimental layout for the current play session only ("실험 배치 (선택)" / "원래 화면 복귀"). Legacy persisted enable flags are ignored. A new game always starts native. "화면 설정" controls density, orientation recommendation, optional panels and fullscreen. Failure returns to native presentation. Unknown/retired/remaining 21 active games preserve original layout. No forced orientation.
+- Direct: patchwork, flash-point, azul, uno, ticket-to-ride, splendor, project-l, six-nimmt, kingdomino. Shell only: maquis, mint-delivery; iframe sandbox unchanged. Existing card/dice/character/map/drag renderers own internals. No game data, AI, rules, network protocol, save schema or art changes.
+- Public APIs: createLayout, registerZone, updateZone, getZoneRect (client CSS px), subscribe, getSnapshot, setPreferences, setPanelState, refresh, dispose; createZoneLayouts, planHand, planOpponentSeats, placeDialogue; resolveLayoutPreset; createLayoutPreferences; createLayoutMenu.
+- Offline precache includes runtime files. Test fixtures and duplicate games from prior branches not imported. Only tests/layout-sdk.browser.py and branch-limited CI workflow accompany production intake.
+
+## 설계·검증 이력 (현행 지시 아님)
+- [THEME-ENGINE-V2](https://github.com/darkru2004/Boardarchive/blob/0d5e5fa00c866dae8243abe82ecf5865c35a2b5e/docs/THEME-ENGINE-V2.md)
+- [THEME-ENGINE-HOST-INTAKE](https://github.com/darkru2004/Boardarchive/blob/0d5e5fa00c866dae8243abe82ecf5865c35a2b5e/docs/THEME-ENGINE-HOST-INTAKE.md)
+- [THEME-ENGINE-PAINT-OWNERSHIP](https://github.com/darkru2004/Boardarchive/blob/0d5e5fa00c866dae8243abe82ecf5865c35a2b5e/docs/THEME-ENGINE-PAINT-OWNERSHIP.md)
+- [UI-KIT-SPEC](https://github.com/darkru2004/Boardarchive/blob/0d5e5fa00c866dae8243abe82ecf5865c35a2b5e/docs/UI-KIT-SPEC.md)
+- [UI-UPGRADE](https://github.com/darkru2004/Boardarchive/blob/0d5e5fa00c866dae8243abe82ecf5865c35a2b5e/docs/UI-UPGRADE.md)
+- [LAYOUT-ENGINE-SPEC](https://github.com/darkru2004/Boardarchive/blob/0d5e5fa00c866dae8243abe82ecf5865c35a2b5e/docs/LAYOUT-ENGINE-SPEC.md)
+- [LAYOUT-SDK](https://github.com/darkru2004/Boardarchive/blob/0d5e5fa00c866dae8243abe82ecf5865c35a2b5e/docs/LAYOUT-SDK.md)
