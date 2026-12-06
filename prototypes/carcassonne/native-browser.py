@@ -38,4 +38,13 @@ with sync_playwright() as p:
     assert not errors,errors
     page.screenshot(path="carcassonne-native-solo.png")
     print("PASS native module: setup, abbot option, placement, autosave/resume, solo full completion and result")
+    page.goto(base+"/native-lab.html?count=2")
+    page.get_by_label("전령 확장").check()
+    page.get_by_label("대형 미플만 (확장 1 일부)").check()
+    page.get_by_role("button",name="게임 시작").click()
+    state=page.evaluate("ccLab.saved()")
+    assert len(state['messages']['stack'])==8 and state['largeMeeples']==[1,1]
+    assert page.locator('.seat').count()==2
+    assert not errors,errors
+    print('PASS Messages and large meeple setup controls')
     browser.close()
