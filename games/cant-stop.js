@@ -4,7 +4,7 @@ import {DiceCanvas} from '../src/dice.js';
 import {makeDiceImpactV4} from '../src/dice-fx.js';
 import {presentationSeed} from '../src/dice-presenter.js';
 import {mountTokenEngine} from '../src/token-engine.js';
-export const meta={id:'cant-stop',name:'캔트 스탑',version:'0.3.0',compatVersion:1,players:{min:2,max:6},minutes:30,autosave:{schema:1}};
+export const meta={id:'cant-stop',name:'캔트 스탑',version:'0.4.0',compatVersion:1,players:{min:2,max:6},minutes:30,net:{guests:1,multiGuests:3},autosave:{schema:1}};
 export const {newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,viewFor}=E;
 const COLORS=['#cd5551','#428cd3','#66b77d','#e9b850','#ad83db','#ed9150'];
 const MODES={classic:'기본판',long:'장기전',quick:'퀵매치',extended:'5~6인 하우스룰',highway:'고속도로 확장 · 검수판'};
@@ -12,6 +12,7 @@ const SYMBOL={interstate:'▣',hazard:'!',detour:'↔',fast:'↑',delay:'↓',ma
 const FACES=['','⚀','⚁','⚂','⚃','⚄','⚅'];
 const clone=s=>JSON.parse(JSON.stringify(s));
 const same=(a,b)=>a.type===b?.type&&(a.sums??[]).join(',')===(b.sums??[]).join(',')&&a.id===b.id&&a.index===b.index;
+export const remoteMoveOK=(s,seat,m)=>!!s&&!isOver(s)&&s.seat===seat&&m?.seq===s.serial&&legalMoves(s).some(a=>same(a,m));
 export function tokenSnapshot(s){
  const tokens=[];
  for(const n of E.columns){
@@ -25,11 +26,13 @@ export function mount(container,ctx){
  const root=el('section','g-cant-stop'),style=el('style');style.textContent=CSS;container.append(style,root);
  const body=el('div','cs-body');root.append(body);
  const fx=ctx.fx?.scope?.(root),fast=ctx.fast===true||ctx.delay?.(100)===5;
- const H=ctx.players.findIndex(p=>p.human),me=H<0?0:H;
+ const net=ctx.net,host=net?.role==='host',guest=net?.role==='guest',remote=i=>host&&net.isRemote(i),offs=[];
+ const H=ctx.players.findIndex(p=>p.human),me=guest?net.seat:H<0?0:H;
+ let waiting=false,lost=!!net?.lost,rev=guest?net.rev:-1,endRes=null;
  const name=i=>i===me?'나':ctx.players[i]?.name??'좌석 '+(i+1);
  const art=(g,i=1)=>{const v=(ctx.artAt?.(g)??ctx.art?.(g))?.[i-1];return typeof v==='string'&&/^(data:image\/|blob:)/.test(v)?v:null;};
  const background=art('bg');if(background)root.style.backgroundImage='linear-gradient(#122b2866,#122b28bb),url("'+background.replace(/["\\\r\n]/g,'')+'")';
- let s=ctx.resumeState?clone(ctx.resumeState):null,dead=false,busy=false,paused=false,help=false,finished=false,timer=null,speechTimer=null,finishTimer=null,speech='',logs=[],renderer=null,token=null,previous=null,rollGen=0,mode='classic',noRest=false,jump=false;
+ let s=guest?(net.view?.players?net.view:null):(!host&&ctx.resumeState?clone(ctx.resumeState):null),dead=false,busy=false,paused=false,help=false,finished=false,timer=null,speechTimer=null,finishTimer=null,speech='',logs=[],renderer=null,token=null,previous=null,rollGen=0,mode='classic',noRest=false,jump=false;
  const anchors=new Map(),cells=new Map(),labels=new Map();
  const top=el('header','cs-top'),seats=el('div','cs-seats'),board=el('div','cs-board'),tray=el('div','cs-tray'),canvas=el('canvas','cs-canvas'),diceFaces=el('div','cs-dice'),status=el('div','cs-status'),actions=el('div','cs-actions'),items=el('div','cs-items'),bubble=el('div','cs-speech'),overlay=el('div','cs-overlay');
  canvas.setAttribute('aria-hidden','true');tray.append(canvas,diceFaces);
@@ -38,11 +41,11 @@ export function mount(container,ctx){
  const btn=(text,fn,disabled=false,cls='')=>{const b=el('button',cls,text);b.type='button';b.disabled=disabled;b.onclick=fn;return b};
  const log=t=>{logs.unshift(t);if(logs.length>80)logs.pop()};
  const play=(id,opts)=>{try{Promise.resolve(fx?.play?.(id,opts)).catch(()=>{})}catch{}};
- const say=(i,event)=>{if(i===me||ctx.players[i]?.remote)return;const t=ctx.dialogue?.say?.(i,event,{eventId:'cant-stop:'+s.serial+':'+event,fallback:event==='bust'?'bad':'good'});if(!t)return;speech=name(i)+' · '+t;log(speech);paintSpeech();clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';paintSpeech()},ctx.readMs?.(t)??2400)};
+ const say=(i,event)=>{if(guest||i===me||remote(i))return;const t=ctx.dialogue?.say?.(i,event,{eventId:'cant-stop:'+s.serial+':'+event,fallback:event==='bust'?'bad':'good'});if(!t)return;if(host)net.note('say',{seat:i,t});speech=name(i)+' · '+t;log(speech);paintSpeech();clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';paintSpeech()},ctx.readMs?.(t)??2400)};
  const paintSpeech=()=>{bubble.textContent=speech;bubble.hidden=!speech};
  const fit=()=>{if(dead)return;const v=globalThis.visualViewport;root.style.setProperty('--cs-height',Math.max(300,Math.floor((v?v.height+v.offsetTop:innerHeight)-root.getBoundingClientRect().top))+'px')};
  function setup(){
-  body.replaceChildren();const p=el('div','cs-setup');p.append(el('h2','','게임 모드'));
+  body.replaceChildren();if(guest){body.append(el('p','','방장 시작 대기 중'));return;}const p=el('div','cs-setup');p.append(el('h2','','게임 모드'));
   const n=ctx.players.length;mode=n>4?'extended':mode;
   for(const [m,label] of Object.entries(MODES)){if(n>4&&m!=='extended'||n<=4&&m==='extended')continue;const b=btn(label,()=>{mode=m;setup()},false,m===mode?'cs-picked':'');p.append(b);}
   if(mode!=='highway'){p.append(btn((noRest?'✓ ':'')+'강제 등반',()=>{noRest=!noRest;setup()}),btn((jump?'✓ ':'')+'점프',()=>{jump=!jump;setup()}));}
@@ -90,12 +93,12 @@ export function mount(container,ctx){
  function label(m){
   switch(m.type){case 'roll':return s.phase==='decide'?'계속 굴리기':'주사위 굴리기';case 'climb':return m.sums.join(' + ')+' 등반';case 'stop':return '멈추고 저장';case 'bust':return '이번 턴 포기';case 'bank':return '저장 확정';case 'resolve':{const c=s.highway.pending.queue[m.index];return c.n+'번 길 확인';}case 'direction':return ['위','아래','왼쪽','오른쪽'][m.index];case 'hazard-roll':return '장애물 판정 굴림';case 'hazard-check':return '장애물 판정 확정';case 'interstate':return (m.index+1)+'번 주사위 → '+s.highway.items[s.seat].find(x=>x.id===m.id)?.value;default:return m.type;}
  }
- function canAct(){return !dead&&!busy&&!paused&&!help&&!isOver(s)&&s.seat===me;}
+ function canAct(){return !!s&&!dead&&!busy&&!waiting&&!lost&&!paused&&!help&&!isOver(s)&&s.seat===me;}
  function draw(){
-  if(dead||!s)return;fit();top.replaceChildren(el('b','',MODES[s.mode]+' · 정상 '+s.target+'개'),btn(paused?'재개':'Ⅱ',()=>{paused=!paused;clearTimeout(timer);timer=null;draw();schedule()}),btn('규칙 / 기록',()=>{help=!help;draw();schedule()}));
+  if(dead||!s)return;fit();top.replaceChildren(el('b','',MODES[s.mode]+' · 정상 '+s.target+'개'));if(!host&&!guest)top.append(btn(paused?'재개':'Ⅱ',()=>{paused=!paused;clearTimeout(timer);timer=null;draw();schedule()}));top.append(btn('규칙 / 기록',()=>{help=!help;draw();schedule()}));
   seats.replaceChildren();for(const p of s.players){const card=el('div','cs-seat'+(s.seat===p.seat&&!isOver(s)?' cs-current':''));card.style.setProperty('--seat',COLORS[p.seat]);const av=ctx.avatar?.(p.seat,24);if(av?.nodeType===1)card.append(av);card.append(el('span','cs-name',name(p.seat)));const score=s.claimed.filter(x=>x===p.seat).length,b=el('b','',score+'/'+s.target);card.append(b);seats.append(card);try{ctx.numberMotion?.bind?.(b,'cs-summits-'+p.seat,score,{tier:'standard',semanticRole:'score-total',suffix:'/'+s.target,popup:false})}catch{}}
   paintBoard();const text={roll:'굴림 준비',choose:'주사위 조합 선택',decide:'계속할까, 멈출까?',resolve:'특수 타일 확인',roundabout:'이동 방향 선택','hazard-roll':'장애물 판정','hazard-check':'판정 결과 확인',over:'게임 종료'};
-  status.textContent=isOver(s)?name(s.winner)+' 승리!':name(s.seat)+' · '+text[s.phase]+(s.phase==='decide'?' · 등반자 '+Object.keys(s.active).length+'/'+(s.highway?.limit??3):'');
+  status.textContent=lost?'연결 끊김 · 재접속 필요':waiting?'전송 중…':isOver(s)?name(s.winner)+' 승리!':name(s.seat)+' · '+text[s.phase]+(s.phase==='decide'?' · 등반자 '+Object.keys(s.active).length+'/'+(s.highway?.limit??3):'');
   actions.replaceChildren();items.replaceChildren();const moves=legalMoves(s);
   if(isOver(s)){actions.append(btn('최종 결과',finish,false,'cs-primary'));for(const p of result(s).ranking)items.append(el('span','',p.rank+'위 '+name(p.seat)+' '+p.score+'개'));}
   else if(s.seat===me){for(const m of moves.filter(m=>m.type!=='interstate'))actions.append(btn(label(m),()=>act(m),!canAct(),m.type==='stop'||m.type==='bank'?'cs-bank':m.type==='roll'?'cs-primary':''));for(const m of moves.filter(m=>m.type==='interstate'))items.append(btn(label(m),()=>act(m),!canAct()));}
@@ -103,9 +106,9 @@ export function mount(container,ctx){
   if(s.highway&&!isOver(s)){const inv=s.highway.items[me];items.prepend(el('small','','내 아이템 '+(inv.length?inv.map(t=>t.value).join(' · '):'없음')));}
   paintSpeech();overlay.hidden=!help;if(help){overlay.replaceChildren(el('h3','','규칙 및 기록'),btn('닫기',()=>{help=false;draw();schedule()}),el('p','','주사위 네 개를 두 쌍으로 나누어 등반한다. 한 턴에 최대 세 등반로를 사용한다. 멈추면 저장하고, 이동할 수 없으면 이번 턴의 진전만 잃는다. 정상에 도착한 뒤 저장하면 그 길을 정복한다.'),...logs.map(t=>el('p','',t)));}
  }
- function save(){if(!isOver(s))ctx.autosave?.(clone(s));}
- function finish(){if(!finished&&isOver(s)){finished=true;ctx.finish?.(result(s));}}
- function schedule(){if(dead||!s||busy||help||paused||timer||isOver(s)||s.seat===me)return;timer=setTimeout(()=>{timer=null;if(dead||busy||paused||help||isOver(s)||s.seat===me)return;act(botChoose(s,ctx.players[s.seat]?.traits??{},ctx.rng).move,true)},ctx.delay?.(450)??450);}
+ function save(){if(guest)return;if(host)net.publish(s);else if(!isOver(s))ctx.autosave?.(clone(s));}
+ function finish(){if(!finished&&isOver(s)&&(!guest||endRes)){finished=true;ctx.finish?.(endRes??result(s));}}
+ function schedule(){if(dead||guest||!s||busy||(!host&&help)||paused||timer||isOver(s)||s.seat===me||remote(s.seat))return;timer=setTimeout(()=>{timer=null;if(dead||busy||paused||(!host&&help)||isOver(s)||s.seat===me||remote(s.seat))return;act(botChoose(s,ctx.players[s.seat]?.traits??{},ctx.rng).move,true)},ctx.delay?.(450)??450);}
  function showDice(values,animate){
   const gen=++rollGen;diceFaces.replaceChildren(...values.map(v=>el('span','cs-face',FACES[v])));if(!values.length){canvas.hidden=true;return;}
   const settle=()=>{if(dead||gen!==rollGen)return;busy=false;draw();schedule();};
@@ -115,8 +118,9 @@ export function mount(container,ctx){
   try{renderer.cancel();if(animate&&!fast&&fx?.on!==false&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){renderer.roll(specs,{seed:presentationSeed('cs:'+s.serial),duration:1.55,engine:'v4',onImpact:impact}).then(out=>{if(dead||gen!==rollGen)return;if(out.status!=='settled')renderer.show(specs);settle()}).catch(()=>{if(dead||gen!==rollGen)return;canvas.hidden=true;diceFaces.hidden=false;settle()});}else{renderer.show(specs);settle();}}
   catch{canvas.hidden=true;diceFaces.hidden=false;settle();}
  }
- function act(m,bot=false){
-  if(dead||busy||paused||help||isOver(s)||!bot&&!canAct()||!legalMoves(s).some(a=>same(a,m)))return false;
+ function act(m,bot=false,fromRemote=false){
+  if(dead||!s||busy||paused||(!host&&help)||isOver(s)||!bot&&!fromRemote&&!canAct()||!legalMoves(s).some(a=>same(a,m)))return false;
+  if(guest){if(!canAct())return false;waiting=true;if(!net.move({...m,seq:s.serial}))waiting=false;draw();return true;}
   const seat=s.seat,phase=s.phase;applyMove(s,m,ctx.rng);const last=s.last,eventId='cant-stop:'+s.serial;
   const roll=m.type==='roll'||m.type==='hazard-roll';
   if(phase==='decide'&&m.type==='roll')say(seat,'push');
@@ -124,14 +128,16 @@ export function mount(container,ctx){
   else if(last.type==='stop'){log(name(seat)+' · 저장 '+last.won.join(', '));say(seat,last.won.length?'summit':'bank');if(last.won.length)play('powerUp',{el:board,text:'정상 정복!',eventId});}
   else if(m.type==='climb'){log(name(seat)+' · '+m.sums.join(' / ')+' 등반');try{fx?.sfx?.('token.move')}catch{}}
   const values=roll?(last.dice??s.dice):m.type==='interstate'?s.dice:null;
-  busy=!!(roll&&values?.length&&!fast&&fx?.on!==false);save();draw();
-  if(values?.length)showDice(values,roll);else schedule();
+  const animate=roll&&!fromRemote;busy=!!(animate&&values?.length&&!fast&&fx?.on!==false);save();if(host&&isOver(s))net.end(result(s));draw();
+  if(values?.length)showDice(values,animate);else schedule();
   if(isOver(s)){play('win',{el:board,text:name(s.winner)+' 승리',eventId});finishTimer=setTimeout(finish,ctx.delay?.(1800)??1800);}
   return true;
  }
  const onResize=()=>{fit();};globalThis.visualViewport?.addEventListener('resize',onResize);globalThis.addEventListener?.('resize',onResize);
- if(s){build();draw();if(s.dice.length)showDice(s.dice,false);schedule();}else setup();
- return {destroy(){dead=true;rollGen++;clearTimeout(timer);clearTimeout(speechTimer);clearTimeout(finishTimer);renderer?.dispose();token?.destroy();globalThis.visualViewport?.removeEventListener('resize',onResize);globalThis.removeEventListener?.('resize',onResize);root.remove();style.remove();}};
+ if(host){offs.push(net.onMove((seat,m)=>remote(seat)&&remoteMoveOK(s,seat,m)?act(m,false,true):false),net.on('lost',seat=>{log(name(seat)+' · AI 인계');if(s)draw();schedule()}),net.on('restored',seat=>{clearTimeout(timer);timer=null;if(s)draw();schedule()}));}
+ if(guest){offs.push(net.on('view',(v,r)=>{if(dead||r<rev||!v?.players)return;const before=s;rev=r;s=v;waiting=false;lost=false;if(!before)build();const changed=!before||before.serial!==s.serial;const last=s.last,anim=!!before&&changed&&['roll','bust','hazard-roll'].includes(last?.type);const values=last?.dice??s.dice;busy=!!(anim&&values?.length&&!fast&&fx?.on!==false);draw();if(changed&&values?.length)showDice(values,anim);if(changed&&last?.type==='bust')play('loss',{el:board,amount:0,eventId:'cs:'+s.serial});if(changed&&last?.type==='stop'&&last.won.length)play('powerUp',{el:board,text:'정상 정복!',eventId:'cs:'+s.serial});}),net.on('reject',()=>{waiting=false;if(s)draw()}),net.on('lost',()=>{lost=true;waiting=false;if(s)draw()}),net.on('note',(k,d)=>{if(k==='say'&&Number.isInteger(d?.seat)&&typeof d?.t==='string'){speech=name(d.seat)+' · '+d.t.slice(0,160);log(speech);paintSpeech();clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';paintSpeech()},2400)}}),net.on('end',r=>{endRes=r;if(s){draw();finishTimer=setTimeout(finish,ctx.delay?.(1200)??1200)}}),net.on('takeover',()=>{if(s)draw()}),net.on('restored',()=>{if(s)draw()}));}
+ if(s){build();draw();if(s.dice.length)showDice(s.dice,false);if(host)save();schedule();}else setup();
+ return {destroy(){dead=true;rollGen++;clearTimeout(timer);clearTimeout(speechTimer);clearTimeout(finishTimer);renderer?.dispose();token?.destroy();offs.forEach(f=>f?.());globalThis.visualViewport?.removeEventListener('resize',onResize);globalThis.removeEventListener?.('resize',onResize);root.remove();style.remove();}};
 }
 const CSS=`
 .g-cant-stop{position:relative;color:#f8edd4;background:radial-gradient(ellipse at 50% 15%,#426b60,#142f2b 72%);background-size:cover;border-radius:12px;min-width:0;height:var(--cs-height,680px);max-height:100dvh;box-sizing:border-box;overflow:hidden;font-size:13px}
@@ -142,4 +148,4 @@ const CSS=`
 .cs-speech{position:absolute;left:8%;right:8%;top:22%;z-index:10;pointer-events:none;background:#101b19ed;border:1px solid #e6c48a;border-radius:12px;text-align:center;padding:9px 12px;box-shadow:0 6px 20px #0007}.cs-overlay{position:absolute;inset:3%;z-index:20;background:#172c28f7;border:1px solid #a5a78c;border-radius:12px;padding:12px;overflow:auto}.cs-setup{margin:auto;display:flex;flex-direction:column;gap:8px;width:min(95%,400px);overflow:auto}.cs-setup h2{font-size:20px;text-align:center}.cs-picked{outline:2px solid #e5c575}
 @media(min-width:700px){.cs-board{max-width:840px;width:100%;align-self:center;gap:7px;padding:8px}.cs-column{gap:4px}.cs-tile{font-size:14px}.cs-seats{max-width:840px;width:100%;align-self:center}.cs-seat{flex-direction:row;justify-content:center;padding:8px}.cs-seat .cs-name{font-size:12px}.cs-tray{width:min(100%,560px);align-self:center}.cs-actions{width:min(100%,640px);align-self:center}}
 `;
-export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,viewFor,mount};
+export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,viewFor,mount,remoteMoveOK};
