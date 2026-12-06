@@ -89,3 +89,10 @@
 - [docs/duel/PRESENTATION-SDK.md](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/duel/PRESENTATION-SDK.md)
 - [docs/duel/README.md](https://github.com/darkru2004/Boardarchive/blob/6b74d2f0415636a6aebc781757e09473f452f342/docs/duel/README.md)
 - [docs/duel/RELEASE-AUDIT.md](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/duel/RELEASE-AUDIT.md)
+
+
+## 신규 개발 진입점 P0 — 2026-12-07
+- [README 이전 원문](https://github.com/darkru2004/Boardarchive/blob/dd399cf065dbb8e60a446576bfcdf0943fe53cc7/README.md)
+- [SDK 이전 원문](https://github.com/darkru2004/Boardarchive/blob/dd399cf065dbb8e60a446576bfcdf0943fe53cc7/docs/SDK-1.0-DEVELOPMENT.md)
+- [카드 엔진 이전 통합 원문](https://github.com/darkru2004/Boardarchive/blob/dd399cf065dbb8e60a446576bfcdf0943fe53cc7/docs/CARD-ENGINE.md)
+- [토큰 엔진 이전 통합 원문](https://github.com/darkru2004/Boardarchive/blob/dd399cf065dbb8e60a446576bfcdf0943fe53cc7/docs/TOKEN-ENGINE.md)

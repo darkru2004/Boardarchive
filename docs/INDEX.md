@@ -12,8 +12,8 @@
 ## 채팅방 교체 (사용자 확정)
 모든 작업방은 컨텍스트 60% 도달/추정 시 사용자 요청 없이 교체 경고와 인수인계 전문을 제공한다. 정확한 사용률 미제공 시 보수적 판단으로 조기 인계하며 허위 측정 금지. [공통 규칙](AI-GAME-RULES.md) 및 [인수인계 양식](HANDOFF.md) 참조. 새 MD 생성 금지.
 
-## 필독
-[SDK 신규 개발 표준](SDK-1.0-DEVELOPMENT.md) → [체크리스트](SDK-NEW-GAME-CHECKLIST.md) → [상세 규칙](AI-GAME-RULES.md) → [릴리스 게이트](SDK-RELEASE-GATE.md). 사용자 최신 지시와 실제 코드/테스트가 과거 문서보다 우선. 기존 게임 규칙·AI·프로토콜·저장·자산 ID 보호.
+## 필독 — 신규 게임 착수 순서
+[SDK 신규 개발 표준](SDK-1.0-DEVELOPMENT.md) → [체크리스트](SDK-NEW-GAME-CHECKLIST.md) → [상세 규칙](AI-GAME-RULES.md) → [릴리스 게이트](SDK-RELEASE-GATE.md). 착수표는 실제 코드 작성 전 작성하고 동일 PR에 결과를 갱신한다. 사용자 최신 지시와 실제 코드/테스트가 과거 문서보다 우선. 기존 게임 규칙·AI·프로토콜·저장·자산 ID 보호.
 
 ## 공용 배경
 [공지 #155](https://github.com/darkru2004/Boardarchive/issues/155). 신규 일반 배경 재제작/복제 금지, 기존 배경 유지, 전용 게임판·지도·시나리오 장소 예외. `assets/common/backgrounds/`는 조사 시 미등록; CSS fallback. ID: `wood_walnut`, `wood_oak`, `wood_mahogany`, `felt_green`, `felt_burgundy`, `felt_navy`, `leather_brown`, `leather_black`, `linen_beige`, `parchment`.
