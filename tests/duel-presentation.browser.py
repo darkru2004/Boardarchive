@@ -21,8 +21,15 @@ with sync_playwright() as p:
                 assert page.locator('.duel-owned-row[data-owned="건물"]').count()==2
                 assert page.locator('.duel-owned-row[data-owned="불가사의"]').count()==2
                 assert page.locator('.duel-card[data-face=front] .duel-face b').first.inner_text()
-                page.locator('.duel-owned-row[data-owned="건물"] .duel-owned-all').first.click()
-                page.locator('dialog[open]').get_by_role('button',name='닫기',exact=True).click()
+                owned=page.locator('.duel-owned-row[data-owned="건물"][data-empty="false"] .duel-owned-all').first
+                if owned.count():
+                    owned.click()
+                    page.locator('dialog[open]').get_by_role('button',name='닫기',exact=True).click()
+                else:
+                    assert page.locator('.duel-city').filter(has_text='건물 0').count()==2
+                    wonder=page.locator('.duel-owned-row[data-owned="불가사의"][data-empty="false"] .duel-wonder').first
+                    wonder.click()
+                    page.locator('dialog[open]').get_by_role('button',name='닫기',exact=True).click()
             assert page.locator('.duel-token-anchor .ba-token').count()>0
             if gid=='duel-middle-earth':assert page.locator('.duel-map .bm-main').count()==1
             else:assert page.locator('.duel-military-cell').count()==19
