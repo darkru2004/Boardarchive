@@ -26,6 +26,13 @@ with sync_playwright() as p:
      page.get_by_role('button',name='최종 결과').click();break
     rev=page.evaluate('window.latest.duel.revision')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
+    if gid=='7-wonders-duel' and width<701:
+     geometry=page.evaluate("""()=>{
+       const root=document.querySelector('.g-7-wonders-duel'),draft=root.querySelector('.duel-draft'),d=draft.getBoundingClientRect();
+       const cards=[...draft.querySelectorAll('.duel-card')].map(n=>n.getBoundingClientRect());
+       return {height:root.getBoundingClientRect().height,scroll:document.documentElement.scrollHeight,contained:cards.every(c=>c.left>=d.left-1&&c.right<=d.right+1&&c.top>=d.top-1&&c.bottom<=d.bottom+1)};
+     }""")
+     assert geometry['height']>=height-25 and geometry['scroll']<=height+2 and geometry['contained'],geometry
     # Prefer expansion actions so all visible paths are exercised.
     ready=page.locator('.duel-exp-cell[data-ready=true]').first
     if ready.count() and page.evaluate('!window.latest.duel.flow'):
