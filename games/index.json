@@ -7159,7 +7159,11 @@
       "id": "cascadia",
       "file": "cascadia.js",
       "name": "캐스캐디아",
-      "version": "0.1.0",
+      "version": "0.1.1",
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "compatVersion": 1,
       "players": {
         "min": 1,
@@ -7257,38 +7261,10 @@
       }
     },
     {
-      "id": "carcassonne",
-      "file": "carcassonne.js",
-      "name": "카르카손",
-      "version": "0.1.0",
-      "players": {
-        "min": 1,
-        "max": 5
-      },
-      "compatVersion": 1,
-      "minutes": 35,
-      "desc": "도시·도로·농지를 연결하는 타일 게임. 기본판, 공식 솔로, 수도원장·전령 선택 규칙.",
-      "theme": {
-        "accent": "#d4b16b",
-        "table": "#425b38",
-        "table2": "#293c2e",
-        "glyph": "♜"
-      },
-      "wide": true,
-      "immersive": true,
-      "art": {
-        "groups": []
-      },
-      "net": {
-        "guests": 1,
-        "multiGuests": 3
-      }
-    },
-    {
       "id": "cant-stop",
       "file": "cant-stop.js",
       "name": "캔트 스탑",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -7499,6 +7475,28 @@
         "checked": "2026-12-02",
         "basis": "original"
       }
+    },
+    {
+      "id": "carcassonne",
+      "retired": true,
+      "file": "carcassonne.js",
+      "name": "카르카손",
+      "version": "0.1.0",
+      "players": {
+        "min": 1,
+        "max": 5
+      },
+      "compatVersion": 1,
+      "minutes": 35,
+      "desc": "개발 중단 · 실행 불가",
+      "theme": {
+        "accent": "#d4b16b",
+        "table": "#425b38",
+        "table2": "#293c2e",
+        "glyph": "♜"
+      },
+      "wide": true,
+      "immersive": true
     }
   ]
 }

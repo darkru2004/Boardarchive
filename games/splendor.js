@@ -540,7 +540,7 @@ function mountSplendor(self, container, ctx) {
       <div class="sp-cost">${pips}</div></div>`;
   }
   const backHTML = (lv, cnt, o = {}) => `<div class="sp-back sp-l${lv}${artCls('back-' + lv, 0) ? ' has-art ' + artCls('back-' + lv, 0) : ''}${o.cls || ''}"${o.attr || ''}><span class="sp-bk">${'◆'.repeat(lv)}</span><b>${LVNAME[lv]}</b>${cnt != null ? `<small>${cnt}</small>` : ''}</div>`;
-  const nobleHTML = (k, cls = '') => completeNobleHTML(NOBLES[k],k,cls,completeArt) || `<div class="sp-nb${artCls('noble', k) ? ' has-art ' + artCls('noble', k) + (BAKED ? ' baked' : '') : ''}${cls}"><svg class="sp-crown" viewBox="0 0 40 30"><use href="#sp-crown"/></svg><b>3</b><div class="sp-req">${NOBLES[k].map((r, i) => (r ? `<i class="sp-k${i}">${r}</i>` : '')).join('')}</div></div>`;
+  const nobleHTML = (k, cls = '') => (!artCls('noble', k) && completeNobleHTML(NOBLES[k],k,cls,completeArt)) || `<div class="sp-nb${artCls('noble', k) ? ' has-art ' + artCls('noble', k) + (BAKED ? ' baked' : '') : ''}${cls}"><svg class="sp-crown" viewBox="0 0 40 30"><use href="#sp-crown"/></svg><b>3</b><div class="sp-req">${NOBLES[k].map((r, i) => (r ? `<i class="sp-k${i}">${r}</i>` : '')).join('')}</div></div>`;
 
   // ----- 그리기 -----
   function drawTop() {
