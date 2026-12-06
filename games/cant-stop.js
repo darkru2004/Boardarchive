@@ -2,7 +2,7 @@ import * as E from './cant-stop-engine.js';
 import {directions} from './cant-stop-highway.js';
 import {DiceCanvas} from '../src/dice.js';
 import {makeDiceImpactV4} from '../src/dice-fx.js';
-import {presentationSeed} from '../src/dice-presenter.js';
+import {presentationSeed,resolveDiceFinish,applyDiceFinish} from '../src/dice-presenter.js';
 import {mountTokenEngine} from '../src/token-engine.js';
 export const meta={id:'cant-stop',name:'캔트 스탑',version:'0.4.2',compatVersion:1,players:{min:2,max:6},minutes:30,net:{guests:1,multiGuests:3},autosave:{schema:1}};
 export const {newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,viewFor}=E;
@@ -41,7 +41,7 @@ export function mount(container,ctx){
  rollPopup.hidden=true;rollPopup.setAttribute('role','dialog');rollPopup.setAttribute('aria-modal','true');rollPopup.setAttribute('aria-label','주사위 굴림');canvas.setAttribute('aria-hidden','true');
  rollStage.append(canvas);rollPanel.append(rollTitle,rollStage);rollPopup.append(rollPanel);tray.append(diceFaces);diceFaces.setAttribute('aria-live','polite');diceFaces.append(el('span','cs-roll-hint','주사위 대기'));
  const felt=art('dice-tray');if(felt)tray.style.backgroundImage='url("'+felt.replace(/["\\\r\n]/g,'')+'")';
- const impact=makeDiceImpactV4({fx,surface:()=> 'felt'});
+ const finishStyle=resolveDiceFinish(ctx),impact=makeDiceImpactV4({fx,surface:()=>finishStyle.surface,material:()=>finishStyle.material??'resin'});
  const btn=(text,fn,disabled=false,cls='')=>{const b=el('button',cls,text);b.type='button';b.disabled=disabled;b.onclick=fn;return b};
  const log=t=>{logs.unshift(t);if(logs.length>80)logs.pop()};
  const play=(id,opts)=>{try{Promise.resolve(fx?.play?.(id,opts)).catch(()=>{})}catch{}};
@@ -137,9 +137,9 @@ export function mount(container,ctx){
   if(!actual.length||!animate||fast||fx?.on===false||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){settle();return;}
   if(actor!==me){const ms=(host||guest?WATCH_SPEEDS[0].roll:WATCH_SPEEDS[watch].roll)/(ctx.diceSpeed||1);if(!ms){settle();return;}busy=!nonblocking;renderDice(actual);inlineRolling=true;diceFaces.style.setProperty('--cs-roll-ms',ms+'ms');diceFaces.classList.add('cs-inline-rolling');rollHold=setTimeout(settle,ms);return;}
   busy=true;rollPopup.hidden=false;rollTitle.textContent='주사위 굴리는 중';diceFaces.replaceChildren(el('span','cs-roll-hint','굴림 중…'));
-  const specs=actual.map((v,i)=>({id:i,type:'d6',result:v,size:.43,color:'#f4eee0',ink:'#242424',style:'pips',material:'resin'}));
+  const specs=applyDiceFinish(actual.map((v,i)=>({id:i,type:'d6',result:v,size:.43,color:'#f4eee0',ink:'#242424',style:'pips',material:'resin'})),finishStyle);
   try{
-   if(!renderer)renderer=new DiceCanvas(canvas,{surface:'felt',quality:'auto',fps:60,maxDpr:1.25,visualProfile:'v4',diceSpeed:ctx.diceSpeed});
+   if(!renderer)renderer=new DiceCanvas(canvas,{surface:finishStyle.surface,quality:'auto',fps:60,maxDpr:1.25,visualProfile:'v4',diceSpeed:ctx.diceSpeed});
    rollTimeout=setTimeout(()=>{if(dead||gen!==rollGen)return;renderer?.cancel();settle();},3200);
    renderer.roll(specs,{seed:presentationSeed('cs:'+s.serial),duration:1.55,engine:'v4',onImpact:impact}).then(out=>{
     if(dead||gen!==rollGen||rollPopup.hidden)return;

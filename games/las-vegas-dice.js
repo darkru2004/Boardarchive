@@ -1,7 +1,7 @@
 // Local adapter: V4 visuals and audio. The gameplay RNG is never called here.
 import {DiceCanvas} from '../src/dice.js';
 import {makeDiceImpactV4} from '../src/dice-fx.js';
-import {presentationSeed} from '../src/dice-presenter.js';
+import {presentationSeed,resolveDiceFinish,applyDiceFinish} from '../src/dice-presenter.js';
 import {makeStatic,rotate} from '../core/dice.js';
 const P={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
 const ns='http://www.w3.org/2000/svg';
@@ -27,12 +27,13 @@ export function boardDie(face,color,big=false){
 }
 export function createVegasDice({ctx,fx}){
  let renderer=null,canvas=null,wrap=null,key=null,gen=0,dead=false,failed=false,fallback=null;
- const impact=makeDiceImpactV4({fx,surface:()=> 'felt'});
+ const finishStyle=resolveDiceFinish(ctx),impact=makeDiceImpactV4({fx,surface:()=>finishStyle.surface,material:()=>finishStyle.material??'resin'});
  function attach(next,specs,{key:nextKey,animate=false,label='',onSettled=()=>{}}={}){
   if(dead||failed||!next?.parentNode)return false;fallback=next;
+  specs=applyDiceFinish(specs,finishStyle);
   if(!specs.length){gen++;renderer?.cancel();wrap?.remove();key=null;return false;}
   try{
-   if(!renderer){wrap=document.createElement('div');wrap.className='ba-dice-presenter lv-dice-v4';canvas=document.createElement('canvas');canvas.className='lv-dice-canvas';canvas.setAttribute('aria-hidden','true');wrap.append(canvas);renderer=new DiceCanvas(canvas,{surface:'felt',visualProfile:'v4',fps:60,maxDpr:1.25,diceSpeed:ctx.diceSpeed});}
+   if(!renderer){wrap=document.createElement('div');wrap.className='ba-dice-presenter lv-dice-v4';canvas=document.createElement('canvas');canvas.className='lv-dice-canvas';canvas.setAttribute('aria-hidden','true');wrap.append(canvas);renderer=new DiceCanvas(canvas,{surface:finishStyle.surface,visualProfile:'v4',fps:60,maxDpr:1.25,diceSpeed:ctx.diceSpeed});}
    if(wrap.parentNode!==next.parentNode)next.parentNode.insertBefore(wrap,next);wrap.setAttribute('aria-label',label);wrap.setAttribute('role','img');
    if(nextKey!==key){key=nextKey;const id=++gen;renderer.cancel();
     // Explicit opt-in to the shared V4 large-batch planner (all Vegas rolls, up to 12 D6).
