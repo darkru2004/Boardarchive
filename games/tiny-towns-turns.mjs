@@ -1,15 +1,16 @@
 // DEVELOPMENT ONLY: not registered in the archive. Card review and complete effects remain release blockers.
 import { CARDS,TYPES } from "./tiny-towns-data.mjs";
-import { RESOURCES,emptyCells,constructionChoices,applyConstruction,incomingChoices,applyIncoming,constructionEvent,eventChoices,applyEvent } from "./tiny-towns-effects.mjs";
+import { RESOURCES,emptyCells,constructionChoices,applyConstruction,incomingChoices,applyIncoming,constructionEvent,eventChoices,applyEvent,alchemistChoices,bazaarEvent,keepNameChoices } from "./tiny-towns-effects.mjs";
 import { scoreTown } from "./tiny-towns-scoring.mjs";
 import { startSolo,chooseSolo,startTownHall,nextTownHall,rankTowns } from "./tiny-towns-modes.mjs";
 const lookup=new Map(CARDS.map(c=>[c.id,c]));
 const draftSet=["cottage","farm","well","chapel","tavern","bakery","trading-post"];
 // Only a conservative subset for exercising the turn protocol. No claim of a complete edition.
-const supported=new Set([...draftSet,"granary","greenhouse","orchard","shed","fountain","millstone","abbey","cloister","temple","almshouse","inn","market","tailor","theater","cabin","grove","rice-paddy","windmill","atrium","crypt","wall","church","meeting-house","oratory","priory","malt-house","wash-house","barbershop","bookstore","general-store","glaziery","depot","hospital"]);
-const supportedMonuments=new Set(["shrine-of-the-elder-tree","archive-of-the-second-age","barrett-castle","cathedral-of-caterina","fort-ironweed","grand-mausoleum-of-the-rodina","grove-university","mandras-palace","obelisk-of-the-crescent","silva-forum","sky-baths","starloom","bear-basilica","bauers-woodland-academy"]);
+const supported=new Set([...draftSet,"granary","greenhouse","orchard","shed","fountain","millstone","abbey","cloister","temple","almshouse","inn","market","tailor","theater","cabin","grove","rice-paddy","windmill","atrium","crypt","wall","church","meeting-house","oratory","priory","malt-house","wash-house","barbershop","bookstore","general-store","glaziery","depot","hospital","keep"]);
+const supportedMonuments=new Set(["alchemists-guild","bivouac-bazaar","shrine-of-the-elder-tree","archive-of-the-second-age","barrett-castle","cathedral-of-caterina","fort-ironweed","grand-mausoleum-of-the-rodina","grove-university","mandras-palace","obelisk-of-the-crescent","silva-forum","sky-baths","starloom","bear-basilica","bauers-woodland-academy"]);
 const has=(town,id)=>town.board.some(c=>c?.buildingId===id);
 const namedChoices=town=>{const banned=town.board.filter(c=>c?.buildingId==="bank").map(c=>c.resource);return RESOURCES.filter(r=>!banned.includes(r));};
+const masterChoices=town=>{const held=keepNameChoices(town.board);return held.length?held:namedChoices(town).map(resource=>({kind:"name",resource}));};
 const card=id=>{const c=lookup.get(id);if(!c)throw Error("Unknown card");return c;};
 const active=s=>s.towns.flatMap((t,i)=>t.finishedRound===null?[i]:[]);
 const currentCards=s=>s.cardIds.map(card);
@@ -53,13 +54,13 @@ export function draftLegalMoves(s){
  if(s.phase==="over")return [];
  const t=s.towns[s.seat],b=t.board,cards=currentCards(s);
  if(s.phase==="choose-monument")return t.monumentOptions.map(cardId=>({kind:"choose-monument",cardId}));
- if(s.phase==="name")return s.mode==="solo"?s.deck.face.map((resource,slot)=>({kind:"name",slot})):namedChoices(t).map(resource=>({kind:"name",resource}));
+ if(s.phase==="name")return s.mode==="solo"?s.deck.face.map((resource,slot)=>({kind:"name",slot})):masterChoices(t);
  if(s.phase==="place"){
-  if(s.individual){if(active(s).length>1&&has(t,"fort-ironweed"))return [{kind:"fort-skip"}];return namedChoices(t).flatMap(resource=>emptyCells(b).map(index=>({kind:"place",resource,index})));}
+  if(s.individual){if(active(s).length>1&&has(t,"fort-ironweed"))return [{kind:"fort-skip"}];return masterChoices(t).flatMap(({resource,at,slot})=>emptyCells(b).map(index=>({kind:"place",resource,index,...(Number.isInteger(at)?{keepAt:at,keepSlot:slot}:{})})));}
   return incomingChoices(b,s.named,{external:external(s),cavernLeft:s.mode==="standard"?t.cavernLeft:0});
  }
  if(s.events.length)return eventChoices(b,s.events[0],cards);
- if(s.phase==="build"){const buildable=(t.monument&&!t.monumentBuilt?[...cards,card(t.monument)]:cards).filter(c=>c.id!=="bank"||b.filter(x=>x?.buildingId==="bank").length<5);return [...buildable.flatMap(c=>constructionChoices(b,c,has(t,"obelisk-of-the-crescent"))),{kind:"end"}];}
+ if(s.phase==="build"){const buildable=(t.monument&&!t.monumentBuilt?[...cards,card(t.monument)]:cards).filter(c=>c.id!=="bank"||b.filter(x=>x?.buildingId==="bank").length<5);return [...buildable.flatMap(c=>[...constructionChoices(b,c,has(t,"obelisk-of-the-crescent")),...alchemistChoices(b,c,has(t,"obelisk-of-the-crescent"))]),{kind:"end"}];}
  throw Error("Invalid phase");
 }
 export function draftApply(state,move,rng=Math.random){
@@ -68,10 +69,11 @@ export function draftApply(state,move,rng=Math.random){
  if(s.phase==="choose-monument"){t.monument=legal.cardId;t.monumentOptions=[];if(s.seat+1<s.towns.length)s.seat++;else beginRound(s,rng);return s;}
  if(s.phase==="name"){
   if(s.mode==="solo"){const n=chooseSolo(s.deck,legal.slot);s.deck=n.state;s.named=n.resource;}
-  else{s.named=legal.resource;t.masterTurns++;}
+  else{s.named=legal.resource;t.masterTurns++;if(Number.isInteger(legal.at)){const stored=t.board[legal.at].stored.slice();stored.splice(legal.slot,1);t.board[legal.at]={...t.board[legal.at],stored};}}
   s.phase="place";s.seat=active(s)[0];return s;
  }
  if(s.phase==="place"){
+  if(Number.isInteger(legal.keepAt)){const stored=t.board[legal.keepAt].stored.slice();stored.splice(legal.keepSlot,1);t.board[legal.keepAt]={...t.board[legal.keepAt],stored};}
   t.board=applyIncoming(t.board,s.named,legal);
   if(legal.kind==="cavern")t.cavernLeft--;
   s.phase="build";return s;
@@ -80,7 +82,7 @@ export function draftApply(state,move,rng=Math.random){
   const e=s.events.shift(),result=applyEvent(t.board,e,legal);t.board=result.board;s.events.unshift(...result.events);return s;
  }
  if(legal.kind==="build"){
-  t.board=applyConstruction(t.board,legal);if(card(legal.cardId).type==="monument")t.monumentBuilt=true;const e=constructionEvent(t.board,legal.cardId,legal.target);if(e)s.events.push(e);return s;
+  t.board=applyConstruction(t.board,legal);if(card(legal.cardId).type==="monument")t.monumentBuilt=true;const e=constructionEvent(t.board,legal.cardId,legal.target),bazaar=bazaarEvent(t.board,legal.target);if(e)s.events.push(e);if(bazaar)s.events.push(bazaar);return s;
  }
  if(legal.kind==="end"){
   if(!emptyCells(t.board).length)t.finishedRound=s.round;

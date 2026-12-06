@@ -72,6 +72,7 @@ export function applyIncoming(board,named,move){
 export function constructionEvent(board,cardId,index){
  const c=board[index];if(c?.buildingId!==cardId)throw Error("Missing built card");
  switch(cardId){
+ case "bivouac-bazaar":return {kind:"bazaar-init",index};
  case "shrine-of-the-elder-tree":return {kind:"record-count",index};
  case "factory":case "bank":return {kind:"mark-resource",index,cardId};
  case "depot":case "keep":return {kind:"stock-resources",index,remaining:3};
@@ -88,6 +89,9 @@ export function constructionEvent(board,cardId,index){
 export function eventChoices(board,event,publicCards){
  const empty=emptyCells(board),out=[];
  switch(event.kind){
+ case "bazaar-init":return [{kind:"event-bazaar-init"}];
+ case "bazaar-move":
+  if(board[event.at]?.buildingId==="bivouac-bazaar")for(const index of empty.filter(i=>i%4===event.at%4||(i>>2)===(event.at>>2)))for(const resource of RESOURCES)out.push({kind:"event-bazaar",index,resource});break;
  case "record-count":return [{kind:"event-count"}];
  case "mark-resource":{
   const used=event.cardId==="bank"?board.filter(c=>c?.buildingId==="bank").map(c=>c.resource):[];
@@ -112,6 +116,8 @@ export function eventChoices(board,event,publicCards){
 export function applyEvent(board,event,move){
  const b=board.slice();
  if(move.kind==="event-done")return {board:b,events:[]};
+ if(move.kind==="event-bazaar-init")b[event.index]={...b[event.index],stored:[]};
+ if(move.kind==="event-bazaar"){const c=b[event.at];b[event.at]=null;b[move.index]={...c,stored:[...(c.stored??[]),move.resource]};}
  if(move.kind==="event-count")b[event.index]={...b[event.index],builtCount:b.filter(isBuilding).length};
  if(move.kind==="event-mark")b[event.index]={...b[event.index],resource:move.resource};
  if(move.kind==="event-stock")b[event.index]={...b[event.index],stored:[...(b[event.index].stored??[]),move.resource]};
@@ -119,7 +125,41 @@ export function applyEvent(board,event,move){
  if(move.kind==="event-remove")b[move.index]=null;
  if(move.kind==="event-build"||move.kind==="event-replace")b[move.index]={buildingId:move.cardId};
  const events=[];
- if(move.kind==="event-build"||move.kind==="event-replace"){const next=constructionEvent(b,move.cardId,move.index);if(next)events.push(next);}
+ if(move.kind==="event-build"||move.kind==="event-replace"){const next=constructionEvent(b,move.cardId,move.index),bazaar=bazaarEvent(b,move.index);if(next)events.push(next);if(bazaar)events.push(bazaar);}
  if((event.remaining??1)>1)events.push({...event,remaining:event.remaining-1,...(move.kind==="event-replace"?{used:[...event.used,move.index]}:{})});
  return {board:b,events};
+}
+
+// Missing resource may be occupied, empty, or outside the board; it is never consumed.
+export function alchemistChoices(board,card,freeTarget=false){
+ if(!["orange","yellow","black"].includes(card.type)||!board.some(c=>c?.buildingId==="alchemists-guild"))return [];
+ const out=new Map();
+ for(const shape of orientations(card.pattern)){
+  for(let omitted=0;omitted<shape.length;omitted++){
+   const required=shape.filter((_,j)=>j!==omitted);
+   const minX=Math.min(...required.map(p=>p.x)),maxX=Math.max(...required.map(p=>p.x)),minY=Math.min(...required.map(p=>p.y)),maxY=Math.max(...required.map(p=>p.y));
+   for(let y=-minY;y<4-maxY;y++)for(let x=-minX;x<4-maxX;x++){
+    const consumed=[],posts=[];let wildResource=null;
+    if(!required.every(p=>{const i=(y+p.y)*4+x+p.x,v=board[i];
+     if(matchesResource(v,p.r)){consumed.push(i);if(p.r==="*"&&card.id==="guildhall")wildResource=v;return true;}
+     if(v?.buildingId==="trading-post"&&!(card.id==="guildhall"&&p.r==="*")){posts.push(i);return true;}return false;
+    })||!consumed.length)continue;
+    // Guildhall with waived wildcard remains locked pending a ruling.
+    if(card.id==="guildhall"&&!wildResource)continue;
+    const miss=shape[omitted],mx=x+miss.x,my=y+miss.y,missing=mx<0||mx>3||my<0||my>3?null:my*4+mx;
+    consumed.sort((a,b)=>a-b);posts.sort((a,b)=>a-b);
+    const targets=(freeTarget?[...emptyCells(board),...consumed]:consumed).filter(i=>i!==missing);
+    for(const target of targets){const m={kind:"build",cardId:card.id,consumed,posts,target,waived:true,missing,...(wildResource?{resource:wildResource}:{})};out.set(JSON.stringify(m),m);}
+   }
+  }
+ }
+ return [...out.values()];
+}
+export function bazaarEvent(board,builtIndex){
+ const at=board.findIndex(c=>c?.buildingId==="bivouac-bazaar");
+ if(at<0||at===builtIndex||Math.abs(at%4-builtIndex%4)+Math.abs((at>>2)-(builtIndex>>2))!==1)return null;
+ return {kind:"bazaar-move",optional:true,at};
+}
+export function keepNameChoices(board){
+ return board.flatMap((c,at)=>c?.buildingId==="keep"?(c.stored??[]).map((resource,slot)=>({kind:"name",resource,at,slot})):[]);
 }

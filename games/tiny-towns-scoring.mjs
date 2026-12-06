@@ -33,7 +33,7 @@ function createScorer(types){
    case "farm":options=[needs];capacity=4;break;
    case "granary":options=[near(i,around)];break;
    case "greenhouse":options=groups.length?groups:[[]];break;
-   case "orchard":options=[near(i,cross)];break;
+   case "orchard":options=[near(i,cross)];capacity=6;break;
    case "garden":options=[needs.filter(j=>near(j,adjacent).length===1)];break;
    case "grove":options=[needs.filter(edge)];capacity=5;break;
    case "rice-paddy":options=[needs];capacity=2;break;
@@ -83,7 +83,7 @@ function createScorer(types){
     case "tailor":p=1+byId(center,k).length;break;
     case "theater":p=distinct(cross(i).filter(j=>j!==i&&id(b[j])!==k));break;
     case "bank":case "keep":p=4;break;
-    case "warehouse":if(!Array.isArray(c.stored)||c.stored.length>3){unresolved.push(k+": stored resources");continue;}p=-c.stored.length;break;
+    case "warehouse":if(c.stored!==undefined&&(!Array.isArray(c.stored)||c.stored.length>3)){unresolved.push(k+": stored resources");continue;}p=-(c.stored??[]).length;break;
     case "archive-of-the-second-age":p=distinct(buildings.filter(j=>kind(b[j])!=="monument"));break;
     case "cathedral-of-caterina":p=2;break;
     case "fort-ironweed":p=7;break;
