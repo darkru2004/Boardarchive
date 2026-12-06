@@ -1,7 +1,7 @@
 name: SDK archive stage 9
 on:
   push:
-    branches: ['feature/sdk-archive-stage9', 'archive/category-master-20261206', 'fix/archive-gallery-frame-alignment', 'fix/archive-p0-options', 'fix/archive-p1-catalog']
+    branches: ['feature/sdk-archive-stage9', 'archive/category-master-20261206', 'fix/archive-gallery-frame-alignment', 'fix/archive-p0-options', 'fix/archive-p1-catalog', 'fix/archive-assets-unified']
   workflow_dispatch:
 permissions:
   contents: read

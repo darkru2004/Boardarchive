@@ -14,7 +14,7 @@ import { openArtManager } from './art.js';
 import { skinCard } from './skin.js';
 import { listFonts, saveFont, deleteFont, loadPrefs, savePref, isSafeFont, ALBUM_ID, FONT_MAX_BYTES, FONT_EXT, FONT_ALL, fontThemeScope, autoFontEnabled, saveFontMode } from '../core/fonts.js';
 import { applyAlbumFonts, forgetFace, clearFontFaces, applyFonts, FONT_PROFILES, fontThemeFor, fontScopeTheme } from './fontkit.js';
-import { soundCard, soundPackCard, runAssetImport, clearSoundCache } from './sounds.js';
+import { soundCard, soundPackCard, runAssetImport, clearSoundCache, soundAssetSummary, soundAssetLabel, openSoundManager } from './sounds.js';
 import { assetCard } from './assets.js';
 import {optionsOverview,themeMusicCard,diceSpeedCard} from './options.js';
 import {assetInventory,loadPresentationPrefs} from '../core/presentation-options.js';
@@ -372,7 +372,8 @@ export async function settingsView(app, root) {
     h('div', { class: 'muted', style: 'margin-top:6px' }, '카드·칩·타일이 날아가는 움직임, 효과음, 폰 진동. 진동은 안드로이드에서만 동작해요.')));
 
   P.general.append(diceSpeedCard(app));
-  P.general.append(h('h2', {}, '소리'), soundCard(app, app.games, plainName,P.assets),themeMusicCard(app,plainName));
+  const soundSummary=await soundAssetSummary(app).catch(()=>null);
+  P.general.append(h('h2', {}, '소리'), soundCard(app, app.games, plainName,P.assets,soundSummary),themeMusicCard(app,plainName));
   P.general.append(h('div', { class: 'muted', id: 'appBuild', style: 'font-size:11px;margin:10px 4px;text-align:right' }, app.build ? `앱 버전 ${app.build.at || ''} · ${app.build.build}` : '앱 버전 확인 중(새로 열면 표시)'));
   // 홈 화면: 자주 하는 게임 + 게임 타이틀 이미지
   const hp = await homePrefs(app);
@@ -400,24 +401,25 @@ export async function settingsView(app, root) {
   P.deco.append(h('h2',{},'게임 디자인'),master,h('div',{class:'paper'},presentation));
   P.advanced.append(h('h2',{},'개발 시험 및 진단'),h('div',{class:'paper',id:'archiveLabLinks'},h('h3',{},'시험장'),h('p',{class:'muted'},'운영 설정과 별개로 공용 기능을 검증하는 화면입니다.'),h('div',{class:'row wrap'},h('a',{class:'btn small go',id:'fxLabLink',href:'#/fxlab'},'연출 시험장'),h('a',{class:'btn small',id:'uiLabGeneralLink',href:'#/uilab'},'UI 시험장'))),pilot,h('div',{class:'paper',id:'tokenLabCard'},h('h3',{},'TOKEN ENGINE · 공용 토큰'),h('p',{class:'muted'},'독립 실험실. 기존 게임은 자동 변경되지 않아요. 자산·백업에서 공용 토큰 이미지 JSON을 가져오면 실험실에서 확인할 수 있어요.'),h('a',{class:'btn small',href:'token-lab/',target:'_blank',rel:'noopener',id:'tokenLabLink'},'TOKEN LAB 열기')));
   const inventory=assetInventory(app.games,app.portraits),inventoryById=new Map(inventory.map(r=>[r.id,r]));
-  const imageFilter=h('select',{id:'imageFilter'},h('option',{value:'all'},'전체 게임'),h('option',{value:'cover'},'대문 이미지 미설치'),h('option',{value:'art'},'미설치 슬롯 있음'),h('option',{value:'missing'},'미설치 자산 있음'));
+  const imageFilter=h('select',{id:'imageFilter'},h('option',{value:'all'},'전체 게임'),h('option',{value:'cover'},'대문 이미지 미설치'),h('option',{value:'art'},'미설치 슬롯 있음'),h('option',{value:'missing'},'미설치 그림 있음'),h('option',{value:'sound'},'게임별 음원 저장 있음'));
   const imageSearch=h('input',{type:'search',id:'imageSearch',placeholder:'게임 검색',style:'width:100%;max-width:100%;margin:6px 0'});
   const imageCount=h('small',{id:'imageCount',class:'muted','aria-live':'polite'});
   const imageRows=h('div',{});const renderImageRows=()=>{
    const q=imageSearch.value?.trim().toLowerCase()||'',filter=imageFilter.value;
-   const found=app.games.filter(g=>{const r=inventoryById.get(g.id);return matchesGame(g,q)&&(filter==='cover'?!r.cover:filter==='art'?r.images<r.slots:filter==='missing'?(!r.cover||r.images<r.slots):true)});
+   const found=app.games.filter(g=>{const r=inventoryById.get(g.id);return matchesGame(g,q)&&(filter==='cover'?!r.cover:filter==='art'?r.images<r.slots:filter==='missing'?(!r.cover||r.images<r.slots):filter==='sound'?(soundSummary?.byScope.get(g.id)?.size||0)>0:true)});
    imageCount.textContent=found.length+' / '+app.games.length+'종';
    imageRows.replaceChildren(...[...found.map(g=>{
     const r=inventoryById.get(g.id),has=r.cover;
-    return h('div',{class:'row wrap','data-g':g.id,style:'gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed #00000020'},
-      h('div',{class:'grow'},h('b',{},plainName(g.name)),h('small',{class:'muted',style:'display:block'},(r.coverSource==='title'?'대문 별도 이미지':r.coverSource==='slot'?'대문 아트 슬롯 사용':'대문 기본 표시')+' · 슬롯 '+r.images+'/'+r.slots+'장 · 그룹 전체 '+r.complete+'/'+r.groups+' · 일부 '+r.partial)),
-      g.art?h('button',{class:'btn small artb',onclick:()=>openArtManager(app,g).catch(e=>toast('그림 불러오기 실패: '+e.message))},'카드 그림'):null,
+    return h('div',{class:'archive-game-asset-row','data-g':g.id,'data-bg':g.id},
+      h('div',{class:'grow'},h('b',{},plainName(g.name)),h('small',{class:'muted',style:'display:block'},(r.coverSource==='title'?'대문 별도 이미지':r.coverSource==='slot'?'대문 아트 슬롯 사용':'대문 기본 표시')+' · 슬롯 '+r.images+'/'+r.slots+'장 · 그룹 전체 '+r.complete+'/'+r.groups+' · 일부 '+r.partial),h('small',{class:'muted snd-count'},soundAssetLabel(app,g.id,soundSummary))),
+      h('div',{class:'archive-asset-actions'},h('button',{class:'btn small sndb',onclick:()=>openSoundManager(app,g.id,plainName(g.name)+' · 소리')},'음원'),h('button',{class:'btn small asset-export-select',onclick:()=>{const sel=root.querySelector('#assetGame');if(sel){sel.value=g.id;sel.scrollIntoView({block:'center'});sel.focus({preventScroll:true});}}},'JSON 선택'),
+      g.art?h('button',{class:'btn small artb',onclick:()=>openArtManager(app,g).catch(e=>toast('그림 불러오기 실패: '+e.message))},'그림 관리'):null,
       h('button',{class:'btn small covb',onclick:()=>{coverIn.dataset.gid=g.id;coverIn.click()}},r.coverSource==='title'?'대문 바꾸기':r.coverSource==='slot'?'별도 대문 지정':'이미지 넣기'),
-      r.coverSource==='title'?h('button',{class:'btn small',onclick:async()=>{await app.storage.del('portraits',coverKey(g.id));app.portraits.delete(coverKey(g.id));toast('별도 대문을 지웠어요. 대문 아트가 있으면 사용합니다.');app.render()}},'별도 대문 지우기'):null);
+      r.coverSource==='title'?h('button',{class:'btn small',onclick:async()=>{await app.storage.del('portraits',coverKey(g.id));app.portraits.delete(coverKey(g.id));toast('별도 대문을 지웠어요. 대문 아트가 있으면 사용합니다.');app.render()}},'별도 대문 지우기'):null));
    }),found.length?null:h('div',{class:'muted'},'조건에 맞는 게임이 없어요.')].filter(node=>node!=null));
   };
   imageFilter.addEventListener('change',renderImageRows);imageSearch.addEventListener('input',renderImageRows);
-  const imagesPanel=h('div',{class:'paper',id:'gameImages'},h('h3',{},'게임 그림 설치 현황'),
+  const imagesPanel=h('div',{class:'paper',id:'gameImages'},h('h3',{},'게임별 설치 현황'),
    h('div',{class:'muted'},'대문 '+inventory.filter(r=>r.cover).length+'/'+inventory.length+'종 · 등록 슬롯 '+inventory.reduce((a,r)=>a+r.images,0)+'/'+inventory.reduce((a,r)=>a+r.slots,0)+'장 · 전체 설치 그룹 '+inventory.reduce((a,r)=>a+r.complete,0)+'/'+inventory.reduce((a,r)=>a+r.groups,0)+'개 · 일부 설치 그룹 '+inventory.reduce((a,r)=>a+r.partial,0)+'개'),
    h('div',{class:'muted'},'등록 가능한 슬롯의 저장 현황입니다. 선택·예비 슬롯도 포함되므로 게임 완성도는 아닙니다. 별도 대문이 없으면 등록된 대문 아트를 사용합니다.'),imageSearch,imageFilter,imageCount,imageRows,coverIn);
   renderImageRows();
@@ -520,7 +522,7 @@ export async function settingsView(app, root) {
   fontPanel.append(h('div',{class:'muted',style:'margin-bottom:8px'},'파일 없이도 게임 테마에 맞는 서체를 자동 적용합니다. 직접 올린 폰트는 테마 단위로 한 번만 선택하면 됩니다.'),controls,sample,
    h('div',{class:'row wrap',style:'gap:6px;margin-top:10px'},h('button',{class:'btn small go',id:'btnAddFont',onclick:()=>fontIn.click()},'폰트 파일 올리기'),h('small',{},'.ttf .otf .woff .woff2 · 6MB 이하')),library,fontIn);
   drawFonts();P.deco.append(h('h2',{},'자동 폰트'),fontPanel);
-  P.assets.append(h('h2',{},'게임 그림'),imagesPanel);
+  P.assets.querySelector('#soundManagerCard').append(imagesPanel);
   P.advanced.append(h('details',{id:'legacySkinSettings'},h('summary',{},'고급 · 기존 UI 틀 설정'),h('div',{class:'muted',style:'margin:6px 0'},'기존에 올린 틀은 보존됩니다. 공용 UI가 활성화된 일부 게임은 중복 테두리를 방지하기 위해 기존 틀을 표시하지 않습니다.'),skinCard(app,app.games,plainName)));
   // 이미지만 백업(초상화·게임 타이틀·카드 그림)
   const imgIn = h('input', { type: 'file', style: 'display:none', id: 'imagesFile', onchange: async e => {
@@ -540,7 +542,7 @@ export async function settingsView(app, root) {
     h('div', { class: 'muted', style: 'margin-top:8px' }, '가져오면 같은 이미지는 더 최근 것을 남기고 합쳐요. 기록은 그대로예요.'), imgIn));
 
   // 소리 팩(소리 파일만 zip으로)
-  P.data.append(await soundPackCard(app));
+  P.data.append(await soundPackCard(app,soundSummary));
 
 
   P.data.append(h('div', { class: 'paper', id: 'storageCard', style: '--r:.5deg' },

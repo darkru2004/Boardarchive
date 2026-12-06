@@ -786,3 +786,16 @@ html.aa-frame-game:not(.aa-frame-favorite) .archive-shell .archive-gallery #favG
  html.aa-banner-pc .archive-shell .archive-hero{background:linear-gradient(90deg,#0b1727db,#0b1727a6),var(--aa-banner-pc) center/cover no-repeat;min-height:180px}
  html.aa-logo-wide .archive-shell .archive-hero h1{width:min(100%,440px)}
 }
+
+/* Archive-only asset center: compact inventory and actions, no game art changes. */
+.archive-settings #soundManagerCard #gameImages{margin:14px 0 0;padding:10px 0 0;border:0;border-top:1px solid #c3b492;box-shadow:none;background:transparent}
+.archive-settings .archive-game-asset-row{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:10px 0;border-bottom:1px solid #c3b49266;min-width:0}
+.archive-settings .archive-game-asset-row small{display:block;line-height:1.55;margin-top:3px}
+.archive-settings .archive-asset-actions{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.archive-settings .archive-asset-actions .btn{min-height:38px;padding:6px 9px}
+.archive-settings .archive-art-inventory{padding:8px 0 12px;margin-bottom:8px;border-bottom:1px solid #c3b492}
+.archive-settings .archive-art-inventory summary{font-weight:700;cursor:pointer}
+.archive-settings .archive-art-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.archive-settings .archive-art-slot{padding:7px;border:1px solid #c3b49288;border-radius:7px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.archive-settings .archive-art-slot .asset-ready{color:#32634a;font-weight:700}
+@media(min-width:760px){.archive-settings .archive-art-slots{grid-template-columns:repeat(4,minmax(0,1fr))}.archive-settings .archive-game-asset-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}.archive-settings .archive-asset-actions{justify-content:flex-end}}

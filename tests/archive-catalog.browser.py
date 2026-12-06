@@ -98,6 +98,19 @@ try:
   page.locator('#imageSearch').fill('플립7')
   assert page.locator('#gameImages [data-g="flip7"]').count()==1
   assert page.locator('#imageCount').inner_text().startswith('1 /')
+  assert page.locator('#soundManagerCard [data-bg]').count()==1
+  assert page.locator('#gameImages [data-g="flip7"] .sndb').count()==1
+  assert page.locator('#archiveArtInventory [data-archive-art]').count()==18
+  page.locator('#gameImages [data-g="flip7"] .asset-export-select').click()
+  assert page.locator('#assetGame').input_value()=='flip7'
+  page.locator('#imageSearch').fill('')
+  assert page.locator('#soundManagerCard [data-bg]').count()==total
+  assert page.locator('#commonSoundStatus').inner_text().startswith('공용 칸 ')
+  page.locator('#imageFilter').select_option('sound')
+  assert page.locator('#gameImages [data-g]').count()==0
+  page.locator('#imageFilter').select_option('all')
+  assert page.locator('#gameImages [data-g]').count()==total
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
   print('Archive catalog browser passed: '+str(total)+' active entries; search, players, reset, favorite, records, assets, viewport')
   b.close()
