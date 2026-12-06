@@ -1,0 +1,23 @@
+name: Duel 20-character expansion league
+on:
+  push:
+    branches: [game/duel-expansion-v2]
+    paths:
+      - 'tests/duel-expansion-league.mjs'
+      - '.github/workflows/duel-expansion-league.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  league:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [pantheon, agora, combined, allies]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-default-type=module tests/duel-expansion-league.mjs ${{ matrix.mode }}
