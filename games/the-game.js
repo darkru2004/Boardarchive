@@ -186,7 +186,8 @@ function mount(container,ctx){
     const dragStyle=document.createElement('style');dragStyle.textContent='.g-the-game.tg-common-drag .tg-card:not(:disabled){touch-action:none;cursor:grab}.g-the-game .tg-pile.tg-drag-legal{outline:2px dashed #a9e6a0;outline-offset:-3px}.g-the-game .tg-pile.tg-drag-hover{outline:3px solid #a9e6a0;outline-offset:-3px}.g-the-game .tg-pile.tg-drag-invalid{outline:3px solid #e88a77;outline-offset:-3px}.g-the-game .ba-drag-source{opacity:.35}';root.append(dragStyle);
     const pileNodes=()=>Array.from(panel.querySelectorAll('[data-pile]'));
     boardDrag=BoardDrag.mount(root,{
-      selector:'button[data-card]', enabled:()=>!dead&&!!mine(), revision:()=>s?String(s.turn)+':'+s.serial+':'+s.total:null,
+      selector:'button[data-card]', enabled:()=>!dead&&!!mine(), revision:()=>s?String(s.turn)+':'+s.serial+':'+s.total+':'+Number(!!busy)+':'+Number(!!waiting)+':'+Number(!!netLost):null,
+      presentation:()=>({scale:1.04,tilt:-2}),
       source:el=>({id:Number(el.dataset.card),label:el.dataset.card+' 카드'}),
       target:p=>{const hit=BoardDrag.hitDOM(panel,p,'[data-pile]');return hit?{id:Number(hit.dataset.pile)}:null},
       targets:()=>pileNodes().map(el=>({id:Number(el.dataset.pile)})),
@@ -194,7 +195,7 @@ function mount(container,ctx){
       highlightTargets:(item,ts)=>{for(const el of pileNodes())el.classList.toggle('tg-drag-legal',ts.some(t=>t.ok&&t.target.id===Number(el.dataset.pile)))},
       preview:(item,target,verdict)=>{for(const el of pileNodes()){const hit=target&&Number(el.dataset.pile)===target.id;el.classList.toggle('tg-drag-hover',!!hit&&verdict.ok);el.classList.toggle('tg-drag-invalid',!!hit&&!verdict.ok)}},
       ghost:item=>{const card=document.createElement('div');card.textContent=String(item.id);card.style.cssText='display:grid;place-items:center;height:100%;border:2px solid #cbb794;border-radius:8px;background:#333d36;color:#fff4d8;font:bold 28px system-ui,sans-serif';return card},
-      commit:(item,target)=>{if(!mine()||!legal(s,item.id,target.id))return false;const before=s.total;const action=perform({kind:'play',n:item.id,i:target.id});action.catch(e=>console.error('The Game drag action',e));return s.total===before+1;},
+      commit:(item,target)=>{if(!mine()||!legal(s,item.id,target.id))return false;const before=s.total;const action=perform({kind:'play',n:item.id,i:target.id});action.catch(e=>console.error('The Game drag action',e));return s.total===before+1&&s.last?.n===item.id&&s.last?.i===target.id;},
       onError:e=>console.error('The Game drag adapter',e)
     });
   }else{
