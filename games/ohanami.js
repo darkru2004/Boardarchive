@@ -123,7 +123,7 @@ export function mount(container,ctx){
  const dragMaster=BoardDrag.mount(root,{
   selector:'.oh-hand .oh-active[data-hand-id]',enabled:dragAllowed,revision:()=>s.round+':'+s.turn+':'+phase+':'+dest.join(','),anchor:'center',touchLift:28,
   source:n=>{const id=+n.dataset.handId.slice(8);return dragTargets({id}).length?{id,label:'카드 '+id}:null},
-  ghost:(t,n)=>{const c=n.querySelector('.ba-card').cloneNode(true);Object.assign(c.style,{width:'100%',height:'100%',position:'relative',left:'0',top:'0',transform:'none',margin:'0'});return c},
+  ghost:(t,n)=>BoardDrag.visualClone(n.querySelector('.ba-card')||n),
   target:p=>{if(BoardDrag.hitDOM(root,p,'[data-discard]'))return {d:-1};const n=BoardDrag.hitDOM(root,p,'.oh-column');return n?{d:[...body.querySelectorAll('.oh-column')].indexOf(n)}:null},
   targets:dragTargets,key:a=>String(a.d),validate:(t,a)=>dragTargets(t).some(m=>m.d===a.d),
   preview:(t,a,v)=>{body.querySelectorAll('.oh-column').forEach((n,i)=>n.classList.toggle('oh-drag-target',!!a&&v.ok&&a.d===i));body.querySelector('[data-discard]')?.classList.toggle('oh-drag-target',!!a&&v.ok&&a.d===-1)},
