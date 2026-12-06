@@ -74,3 +74,12 @@
    Preserve a visible disabled/selected distinction without changing their geometry. */
 button:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role^="button-"]:not([data-ui-role]):is(:disabled,[aria-disabled="true"]){opacity:.52;filter:saturate(.45);cursor:not-allowed}
 button:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role^="button-"]:not([data-ui-role])[aria-pressed="true"]{outline:2px solid var(--te-accent);outline-offset:-3px}
+
+/* P1 shared WebP finish: only procedural V4 roles, never installed art or board geometry. */
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-paint="procedural"]:is([data-te-role^="button-"],[data-te-role^="panel-"],[data-te-role^="counter-"],[data-te-role^="bubble-"]):not([data-te-role="panel-screen"]){background-size:auto,auto,360px auto,auto!important;background-position:center!important;box-shadow:var(--tm-shadow,none)!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-paint="procedural"][data-te-role="panel-log"]{background-image:var(--tm-log,none)!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-paint="procedural"][data-te-role^="counter-"]{background-image:var(--tm-panel,none)!important;border-radius:var(--tm-radius,6px)!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-paint="procedural"][data-te-role="button-primary"]{background-image:var(--tm-primary,none)!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-paint="procedural"][data-te-role="button-danger"]{background-image:var(--tm-danger,none)!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-paint="procedural"][data-te-role^="bubble-"]{background-image:var(--tm-bubble,none)!important;box-shadow:inset 0 0 0 1px var(--te-edge)!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-paint="procedural"][data-te-role="avatar-frame"]{box-shadow:inset 0 0 0 1px var(--te-edge)!important}
