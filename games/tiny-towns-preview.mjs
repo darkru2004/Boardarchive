@@ -1,6 +1,6 @@
 // Internal development preview. Not a production game module or registry entry.
 import { CARDS } from "./tiny-towns-data.mjs";
-import { CARD_LABELS } from "./tiny-towns-labels.mjs";
+import { CARD_LABELS, CARD_DETAILS } from "./tiny-towns-labels.mjs";
 import { CARD_ART_SLOTS,TYPE_ART_SLOTS } from "./tiny-towns-art.mjs";
 import { newDraftGame,draftLegalMoves,draftApply,autoDraftResults } from "./tiny-towns-turns.mjs";
 import { draftBotChoose } from "./tiny-towns-ai.mjs";
@@ -50,6 +50,17 @@ body.playing:has(.g-tiny-towns) #app{height:100dvh;min-height:0;max-width:none;p
 .g-tiny-towns .tt-actions button{min-height:44px;font-size:clamp(12px,3.6cqw,16px);font-weight:600}
 .g-tiny-towns .tt-panel{max-height:94%;overflow:auto;overscroll-behavior:contain}
 .g-tiny-towns .tt-panel button{min-height:44px}
+.g-tiny-towns .tt-guide{display:grid;gap:10px;text-align:left;color:#fff4dc;line-height:1.6;font-size:15px;overflow-wrap:anywhere}
+.g-tiny-towns .tt-guide h3,.g-tiny-towns .tt-guide p{margin:0}
+.g-tiny-towns .tt-guide h3{font-size:19px;color:#ffe7a0}
+.g-tiny-towns .tt-guide-section{display:grid;gap:5px;padding:10px;border:1px solid #9d957855;border-radius:8px;background:#18261d44}
+.g-tiny-towns .tt-guide-section strong{font-size:13px;color:#ffdf90}
+.g-tiny-towns .tt-guide-row{display:grid;gap:5px;text-align:left;padding:10px!important;font-size:15px!important;line-height:1.35}
+.g-tiny-towns .tt-guide-row small{font-size:12px;color:#f7e4b6}
+.g-tiny-towns .tt-guide .tt-recipe{width:min(100%,110px);justify-self:center}
+.g-tiny-towns .tt-guide .tt-card{width:min(126px,45%);height:auto}
+.g-tiny-towns .tt-guide .tt-note{line-height:1.5;font-size:12px}
+.g-tiny-towns .tt-guide-select{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
 @media(min-width:760px) and (min-aspect-ratio:5/4){
  .g-tiny-towns .tt-main{grid-template-columns:minmax(0,36%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px}
  .g-tiny-towns .tt-cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:5px}
@@ -63,7 +74,22 @@ body.playing:has(.g-tiny-towns) #app{height:100dvh;min-height:0;max-width:none;p
 .g-tiny-towns .tt-cards.tt-kit{display:block;position:relative;overflow:hidden}
 .g-tiny-towns .tt-kit .ba-card-zone,.g-tiny-towns .tt-kit .ba-card-zone-body,.g-tiny-towns .tt-kit .ba-card-zone-hand{height:100%;width:100%;min-height:0;min-width:0}
 .g-tiny-towns .tt-kit .ba-card-zone-header,.g-tiny-towns .tt-kit .ba-card-zone-decor,.g-tiny-towns .tt-kit .ba-card-zone-empty{display:none}
-.g-tiny-towns .tt-kit .ba-card-hand{height:100%;overflow:hidden;touch-action:pan-y}
+.g-tiny-towns .tt-kit .ba-card-hand{position:relative;width:100%;height:100%;min-width:0;overflow:hidden;touch-action:pan-y;box-sizing:border-box}
+.g-tiny-towns .tt-kit .ba-card-hand-content{position:relative;min-width:100%;isolation:isolate}
+.g-tiny-towns .tt-kit .ba-card-hand-item{position:absolute;display:block;box-sizing:border-box;margin:0;overflow:visible;appearance:none}
+.g-tiny-towns .tt-kit .ba-card-hand-item>.ba-card{position:absolute;left:50%;top:50%;pointer-events:none}
+.g-tiny-towns .ba-card{isolation:isolate;display:block;box-sizing:border-box;aspect-ratio:var(--ba-card-ratio,0.7142857);container-type:inline-size}
+.g-tiny-towns .ba-card-body{position:absolute;left:50%;top:50%;width:var(--ba-card-inner-w,100%);height:var(--ba-card-inner-h,100%);transform:translate(-50%,-50%) rotate(var(--ba-card-rotation,0deg));overflow:hidden;border-radius:5px;box-sizing:border-box}
+.g-tiny-towns .ba-card-fallback[hidden],.g-tiny-towns .ba-card-zone [hidden]{display:none!important}
+.g-tiny-towns .ba-card-inspector{position:fixed;inset:0;margin:auto;width:min(94vw,520px);max-height:90dvh;overflow:auto;background:#243128;color:#fff5df;border:1px solid #b29b70;border-radius:12px;padding:12px}
+.g-tiny-towns .ba-card-inspector-panel{display:flex;flex-direction:column;align-items:center;gap:10px}
+.g-tiny-towns .ba-card-inspector-card{position:relative;width:min(100%,320px,calc(68dvh * 5 / 7))}
+.g-tiny-towns .ba-card-inspector-close{align-self:flex-end;min-height:44px;padding:6px 14px}
+.g-tiny-towns .ba-card-inspector::backdrop{background:#000a}
+.g-tiny-towns .tt-kit .tt-card-title{font-size:clamp(9px,12cqw,14px)}
+.g-tiny-towns .tt-kit .tt-card-hint{font-size:clamp(8px,10cqw,12px)}
+.g-tiny-towns .tt-kit .tt-card-middle{min-height:0}
+.g-tiny-towns .tt-kit .tt-recipe{width:min(74%,70px);max-height:100%}
 .g-tiny-towns .tt-kit .ba-card-hand-item{border:0;padding:0;background:none;border-radius:5px}
 .g-tiny-towns .tt-kit .ba-card-hand-item[data-tt-build=true]{touch-action:none;box-shadow:0 0 0 2px #e2a539}
 .g-tiny-towns .tt-kit .ba-card-hand-item[aria-pressed=true]{outline:2px solid #fbe07c;outline-offset:-2px}
@@ -90,7 +116,7 @@ body.playing:has(.g-tiny-towns) #app{height:100dvh;min-height:0;max-width:none;p
 export function mountDraft(container,options={}){
  const el=(tag,cls="",txt)=>{const e=document.createElement(tag);e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
  const btn=(txt,fn,cls="")=>{const e=el("button",cls,txt);e.type="button";e.onclick=fn;return e;};
- const root=el("section","tt-draft g-tiny-towns"),style=el("style");style.textContent=DRAFT_UI_CSS;root.append(style);container.append(root);
+ const root=el("section","tt-draft g-tiny-towns"),style=el("style");style.textContent=DRAFT_UI_CSS;const cardStyles=["card-kit.css","card-hand.css","card-zones.css","card-adapters.css"].map(file=>{const link=el("link");link.rel="stylesheet";link.href=new URL("../src/"+file,import.meta.url).href;return link;});root.append(...cardStyles,style);container.append(root);
  const top=el("div","tt-top"),opps=el("div","tt-opponents"),main=el("div","tt-main"),market=el("div","tt-cards"),slot=el("div","tt-board-slot"),board=el("div","tt-board"),resources=el("div","tt-resources"),actions=el("div","tt-actions"),overlay=el("div","tt-overlay"),panel=el("div","tt-panel");overlay.hidden=true;overlay.append(panel);const tokenLayer=el("div","tt-token-layer");slot.append(board,tokenLayer);main.append(market,slot);root.append(top,opps,main,resources,actions,overlay);
  const rng=options.rng??Math.random,players=options.players??Array.from({length:options.playerCount??1},(_,i)=>({seat:i,human:i===0,name:i===0?"나":"AI "+i})),me=Math.max(0,players.findIndex(p=>p.human&&!p.remote)),net=options.net??null,host=net?.role==="host",guest=net?.role==="guest",offs=[],fx=options.fx?.scope?.(root)??options.fx;const create=()=>newDraftGame({playerCount:players.length,mode:options.mode??(players.length===1?"solo":"standard"),edition:options.edition??null,monumentEdition:options.monumentEdition??null,rng});let tokenHandle=null,tokenRevision=0,cardKit=null,cardRevision=0;const anchors=new Map(),speech=new Map();let s=guest?null:options.initialState??create(),tinyView=false,selected=null,resource=null,watch=me,timer=null,dead=false,matchIndex=0,feeding=null,waiting=false,lost=false,lastRev=-1,revision=0,finalResult=null,finished=false;
  const remote=i=>!!(host&&net.isRemote(players[i]?.seat??i));
@@ -120,8 +146,14 @@ export function mountDraft(container,options={}){
  function recipe(c){const rows=c.pattern.split("/"),w=Math.max(...rows.map(r=>r.length));const n=el("div","tt-recipe");n.style.gridTemplateColumns="repeat("+w+",minmax(0,1fr))";n.style.gridTemplateRows="repeat("+rows.length+",minmax(0,1fr))";n.style.setProperty("--ratio",w+"/"+rows.length);for(const row of rows)for(let i=0;i<w;i++){const r=row[i]??".",p=el("i");p.dataset.empty=String(r===".");p.style.background=res[r]?.[1]??"transparent";n.append(p);}return n;}
  function face(c,click){const n=click?btn("",click,"tt-card"):el("div","tt-card");n.style.setProperty("--type",typeColor[c.type]);const title=el("span","tt-card-title",name(c.id)),middle=el("div","tt-card-middle"),hint=el("span","tt-card-hint",CARD_LABELS[c.id]?.[1]??hints[c.id]??"상세 규칙 검증 중");const frame=art("frame",TYPE_ART_SLOTS[c.type]);if(frame){n.style.backgroundImage="url("+JSON.stringify(frame)+")";n.style.backgroundSize="100% 100%";}const u=art("building-art",CARD_ART_SLOTS[c.id]);if(u){const image=el("img","tt-card-art");image.src=u;image.alt="";middle.append(image);}middle.append(recipe(c));n.append(title,middle,hint);return n;}
  function show(content){panel.replaceChildren(btn("닫기",()=>{overlay.hidden=true;}),...content);overlay.hidden=false;}
- function detail(c){if(cardKit?.inspect("buildings",c.id)){overlay.hidden=true;return;}show([face(c,()=>{}),el("strong","",name(c.id)),el("p","",CARD_LABELS[c.id]?.[1]??hints[c.id]??"상세 규칙"),el("p","tt-note","도안은 회전·반사할 수 있어.")]);}
- function activateCard(id){if(id==="tt-monument-choice"){if(s.phase==="choose-monument"&&own())show(legal().filter(m=>m.kind==="choose-monument").map(m=>face(cards.get(m.cardId),()=>apply(m))));return;}const c=cards.get(id);if(!c)return;const ms=legal();if(selected===id||!ms.some(m=>m.kind==="build"&&m.cardId===id&&!!m.tiny===tinyView))detail(c);else{selected=id;matchIndex=0;render();}}
+ function guideList(){const mine=s.towns[me],ids=[...s.cardIds,...(mine.monument?[mine.monument]:mine.monumentOptions??[])];show([el("strong","","이번 게임의 건물 설명"),el("p","tt-note","건물을 선택하면 상세 효과와 건설 방법을 볼 수 있어."),...ids.map(id=>{const c=cards.get(id),b=btn("",()=>detail(c,{back:guideList}),"tt-guide-row");b.append(el("strong","",name(id)),el("small","",CARD_LABELS[id]?.[1]??""));return b;})]);}
+ function detail(c,{back=guideList,choose=null}={}){if(!c)return;cardKit?.closeInspector();const g=el("article","tt-guide"),typeNames={housing:"파랑 · 주택",food:"빨강 · 식량",gray:"회색 · 보조 건물",orange:"주황 · 점수 건물",green:"초록 · 점수 건물",yellow:"노랑 · 점수 건물",black:"검정 · 자원 효과",monument:"보라 · 기념물"};g.append(el("h3","",name(c.id)),el("p","tt-note",typeNames[c.type]??""),face(c,null));
+ const section=(title,body)=>{const n=el("section","tt-guide-section");n.append(el("strong","",title),el("p","",body));return n;};
+ const counts={};for(const r of c.pattern.replaceAll("/",""))if(r!==".")counts[r]=(counts[r]??0)+1;
+ g.append(section("필요 자원",Object.entries(counts).map(([r,n])=>(res[r]?.[0]??r)+" "+n+"개").join(" · ")),section("효과와 점수",CARD_DETAILS[c.id]??"상세 설명 미확인"),section("건설 방법","위 도안처럼 자원을 배열해. 회전하거나 좌우 반전해도 돼. 도안에 해당하는 자원을 제거하고 사용한 자원 칸 하나에 건물을 놓아. 건물 효과가 허용하는 경우 다른 빈칸에도 놓을 수 있어."),el("p","tt-note","인접 = 상하좌우 4칸. 주변 8칸 = 대각선 포함. 식량 공급과 점수는 현재 게임 엔진의 구현 기준이며, 원작 대조 검증은 별도야."));
+ if(choose)g.append(btn("이 기념물 선택",()=>{overlay.hidden=true;choose();},"tt-primary"));if(back)g.append(btn("설명 목록으로",back));show([g]);}
+ function monumentChoices(){const ms=legal().filter(m=>m.kind==="choose-monument");show([el("strong","","기념물을 선택해"),...ms.map(m=>{const c=cards.get(m.cardId),n=el("div","tt-guide-section"),controls=el("div","tt-guide-select");n.append(el("strong","",name(c.id)),el("p","",CARD_LABELS[c.id]?.[1]??""));controls.append(btn("상세 설명",()=>detail(c,{back:monumentChoices,choose:()=>apply(m)})),btn("선택",()=>{overlay.hidden=true;apply(m);},"tt-primary"));n.append(controls);return n;})]);}
+ function activateCard(id){if(id==="tt-monument-choice"){if(s.phase==="choose-monument"&&own())monumentChoices();return;}const c=cards.get(id);if(!c)return;const ms=legal();if(selected===id||!ms.some(m=>m.kind==="build"&&m.cardId===id&&!!m.tiny===tinyView))detail(c);else{selected=id;matchIndex=0;render();}}
  function renderMarket(mine,ms){const ids=[...s.cardIds,mine.monument??"tt-monument-choice"];if(cardKit){const ok=cardKit.setView({revision:++cardRevision,zones:[{id:"buildings",role:"market",layout:"grid",columns:gridColumns(),minCardPx:24,preferredCardPx:300,padding:0,gap:4,lift:0,inspect:"front",order:"locked",selection:"single",cards:ids.map(id=>({id,definitionId:id,face:"front",selectable:true}))}]});if(ok){cardKit.setSelection("buildings",selected?[selected]:[]);for(const id of ids){const a=cardKit.getAnchor("buildings",id);if(a){a.dataset.card=id;a.dataset.ttBuild=String(ms.some(m=>m.kind==="build"&&m.cardId===id&&!!m.tiny===tinyView));if(id==="tt-monument-choice"){const label=a.querySelector(".tt-choice-label");if(label)label.textContent=s.phase==="choose-monument"?"기념물 선택":"기념물 없음";}}}return;}cardKit.dispose();cardKit=null;market.classList.remove("tt-kit");}market.replaceChildren();for(const id of ids){const c=cards.get(id),n=c?face(c,()=>activateCard(id)):btn(s.phase==="choose-monument"?"기념물 선택":"기념물 없음",()=>activateCard(id));n.dataset.card=id;n.dataset.selected=String(id===selected);n.dataset.build=String(ms.some(m=>m.kind==="build"&&m.cardId===id&&!!m.tiny===tinyView));n.dataset.ttBuild=n.dataset.build;market.append(n);}}
  try{const definitions=[...CARDS.map(c=>({id:c.id,label:name(c.id),renderer:"custom",aspect:{width:5,height:7},fallback:{label:name(c.id),color:typeColor[c.type]}})),{id:"tt-monument-choice",label:"기념물",renderer:"custom",aspect:{width:5,height:7}}];const factories=Object.fromEntries(CARDS.map(c=>[c.id,()=>face(c,null)]));factories["tt-monument-choice"]=()=>el("div","tt-card tt-choice-label","기념물 선택");cardKit=createCardKit({root,definitions,factories,fx,numbers:options.numbers,numberMotion:options.numberMotion,onIntent:i=>{if(i.type==="activate")activateCard(i.cardIds[0]);}});market.classList.add("tt-kit");cardKit.mountZone(market,{id:"buildings",heightLimit:()=>Math.max(0,market.clientHeight)});}catch{cardKit?.dispose();cardKit=null;market.classList.remove("tt-kit");}
  function showMoves(ms){show(ms.map(m=>btn(moveLabel(m),()=>apply(m))));}
@@ -137,7 +169,7 @@ export function mountDraft(container,options={}){
  board.replaceChildren();anchors.clear();const shown=tinyView&&t.tiny?t.tiny:t.board;board.style.gridTemplateColumns="repeat("+(shown.length===4?2:4)+",minmax(0,1fr))";board.style.gridTemplateRows=board.style.gridTemplateColumns;shown.forEach((v,i)=>{const n=btn("",()=>chooseBoard(i),"tt-cell");n.dataset.zone=String((Math.floor(i%4/2)+Math.floor(i/8))%2);n.dataset.index=String(i);anchors.set(String(i),n);n.dataset.legal=String(watch===me&&ms.some(m=>!!m.tiny===tinyView&&(m.kind==="place"&&m.index===i&&(!resource||m.resource===resource)||m.kind.startsWith("event-")&&(m.index===i||m.target===i)||m.kind==="watch-build"&&m.index===i)));n.dataset.match=String(watch===me&&builds.some(m=>m.consumed.includes(i)));n.dataset.target=String(watch===me&&builds.some(m=>m.target===i));n.setAttribute("aria-label",(i+1)+"번 칸 "+(typeof v==="string"?res[v]?.[0]:v?.buildingId?name(v.buildingId):"빈칸"));if(typeof v==="string")n.append(cube(v));else if(v?.buildingId){const c=cards.get(v.buildingId),p=el("span","tt-building",buildingGlyph[c?.type]??"⌂");p.style.setProperty("--type",typeColor[c?.type]??"#666");const token=art("building-token",TYPE_ART_SLOTS[c?.type]);if(token){p.textContent="";p.style.background="center / contain no-repeat url("+JSON.stringify(token)+")";p.style.clipPath="none";p.style.boxShadow="none";}n.append(p);}board.append(n);});
  syncTokens(shown);
  resources.replaceChildren();const offered=s.phase==="name"&&s.mode==="solo"?s.deck.face.map((r,i)=>[r,i]):Object.keys(res).slice(0,5).map(r=>[r,null]);for(const [r,i] of offered){const n=btn("",()=>{if(s.phase==="name"){const choices=ms.filter(m=>m.kind==="name"&&(i===null?m.resource===r:m.slot===i));if(choices.length===1)apply(choices[0]);else if(choices.length)showMoves(choices);}else{resource=r;render();}},"tt-resource");n.append(cube(r),el("span","",res[r][0]));n.dataset.resource=r;if(i!==null)n.dataset.slot=String(i);n.dataset.drag="resource";n.dataset.selected=String(resource===r||s.named===r);n.disabled=!own()||!["name","place"].includes(s.phase)||!ms.some(m=>s.phase==="name"?m.kind==="name"&&(i===null?m.resource===r:m.slot===i):m.kind==="place"&&m.resource===r);resources.append(n);}
- actions.replaceChildren(btn("카드 설명",()=>{if(selected)detail(cards.get(selected));else show(s.cardIds.map(id=>face(cards.get(id),()=>detail(cards.get(id)))));}));
+ actions.replaceChildren(btn("카드 설명",()=>{if(selected)detail(cards.get(selected));else guideList();}));
  const special=ms.filter(m=>m.tiny||!["name","place","build","end","watch-end"].includes(m.kind));const x=btn(s.events.length?"효과 처리":special.length?"특수 행동":"건설 "+new Set(ms.filter(m=>m.kind==="build").map(m=>m.cardId)).size+"종",()=>{if(special.length)showMoves(special);else show(ms.filter(m=>m.kind==="build").map(m=>btn(name(m.cardId)+" · "+(m.target+1)+"번",()=>apply(m))));});x.disabled=!own()||(!special.length&&!ms.some(m=>m.kind==="build"));actions.append(x);
  const end=btn(s.phase==="over"?"결과 보기":"턴 종료",()=>{if(s.phase==="over")result();else{const m=ms.find(m=>["end","watch-end"].includes(m.kind));if(m)apply(m);}},"tt-primary");end.disabled=s.phase!=="over"&&!ms.some(m=>["end","watch-end"].includes(m.kind));actions.append(end);for(const b of actions.children)uiRole(b,b===end?"button-primary":"button-normal");
  }
@@ -164,5 +196,5 @@ export function mountDraft(container,options={}){
  feedback:(kind)=>{if(kind==="pickup")fx?.sfx?.("pick");}
  });
  if(host&&s)net.publish(s);
- const resize=()=>{if(!dead&&s)render();};root.ownerDocument.defaultView?.addEventListener?.("resize",resize);render();schedule();return {destroy(){dead=true;root.ownerDocument.defaultView?.removeEventListener?.("resize",resize);cardKit?.dispose();clearTimeout(timer);for(const off of offs)try{off?.();}catch{}drag.destroy();tokenHandle?.destroy();fx?.cancel?.();root.remove();},getState:()=>JSON.parse(JSON.stringify(s))};
+ const resize=()=>{if(!dead&&s)render();};const refreshCards=()=>{if(!dead)cardKit?.refreshLayout();};for(const link of cardStyles)link.addEventListener("load",refreshCards,{once:true});root.ownerDocument.defaultView?.addEventListener?.("resize",resize);render();refreshCards();schedule();return {destroy(){dead=true;root.ownerDocument.defaultView?.removeEventListener?.("resize",resize);cardKit?.dispose();clearTimeout(timer);for(const off of offs)try{off?.();}catch{}drag.destroy();tokenHandle?.destroy();fx?.cancel?.();root.remove();},getState:()=>JSON.parse(JSON.stringify(s))};
 }
