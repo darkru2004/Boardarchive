@@ -1394,6 +1394,7 @@
     },
     {
       "id": "sprawlopolis",
+      "net": {"guests":1,"multiGuests":3},
       "file": "sprawlopolis.js",
       "name": "스프롤로폴리스",
       "version": "2.0.1",
@@ -3394,6 +3395,7 @@
     },
     {
       "id": "thirteen-clues",
+      "net": {"guests":1,"multiGuests":3},
       "file": "thirteen-clues.js",
       "name": "13클루",
       "version": "0.5.1",
@@ -4051,6 +4053,7 @@
     },
     {
       "id": "project-l",
+      "net": {"guests":1,"multiGuests":3},
       "file": "project-l.js",
       "name": "프로젝트 L",
       "version": "0.4.7",
@@ -4201,6 +4204,7 @@
     },
     {
       "id": "flash-point",
+      "net": {"guests":1,"multiGuests":3},
       "file": "flash-point.js",
       "name": "플래시 포인트",
       "version": "0.9.5",
@@ -4303,6 +4307,7 @@
     },
     {
       "id": "embalming-girl",
+      "net": {"guests":1,"multiGuests":3},
       "file": "embalming-girl.js",
       "name": "차가운 그녀가 눈을 뜨기 전에",
       "version": "0.5.3",
@@ -5068,6 +5073,7 @@
     },
     {
       "id": "bohnanza",
+      "net": {"guests":1,"multiGuests":3},
       "file": "bohnanza.js",
       "name": "보난자",
       "version": "0.6.1",
@@ -5338,6 +5344,7 @@
     },
     {
       "id": "mint-delivery",
+      "net": {"guests":1,"multiGuests":3},
       "retired": false,
       "file": "mint-delivery.js",
       "name": "민트 딜리버리",
@@ -6437,6 +6444,7 @@
     },
     {
       "id": "ohanami",
+      "net": {"guests":1,"multiGuests":3},
       "file": "ohanami.js",
       "name": "오하나미",
       "version": "0.2.6",
@@ -6541,6 +6549,7 @@
     },
     {
       "id": "qwirkle",
+      "net": {"guests":1,"multiGuests":3},
       "file": "qwirkle.js",
       "name": "쿼클",
       "version": "0.3.0",
@@ -6685,6 +6694,7 @@
     },
     {
       "id": "labyrinth",
+      "net": {"guests":1,"multiGuests":3},
       "file": "labyrinth.js",
       "name": "라비린스",
       "version": "0.2.0",
@@ -7019,6 +7029,7 @@
     },
     {
       "id": "las-vegas",
+      "net": {"guests":1,"multiGuests":3},
       "file": "las-vegas.js",
       "name": "라스베가스",
       "version": "0.2.0",
@@ -7119,6 +7130,7 @@
     },
     {
       "id": "suzume-jong",
+      "net": {"guests":1,"multiGuests":3},
       "file": "suzume-jong.js",
       "name": "참새작",
       "version": "0.2.4",
