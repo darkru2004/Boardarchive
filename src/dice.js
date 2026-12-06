@@ -26,7 +26,7 @@ function pipTile(label,ink){const key=label+':'+ink;let tile=pipCache.get(key);i
 let softShadow;
 function shadowTile(){if(softShadow)return softShadow;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'#000');gr.addColorStop(1,'#0000');g.fillStyle=gr;g.fillRect(0,0,64,64);softShadow=c;return c}
 function simpleMesh(shape){let m=simpleCache.get(shape);if(!m){m=shape.faces.map((f,i)=>({v:f.ids.map(j=>shape.vertices[j]),n:f.n,label:i}));simpleCache.set(shape,m)}return m}
-const dims=n=>n<=2?{width:6,height:4}:n<=6?{width:8.2,height:4.6}:{};
+const dims=n=>n<=2?{width:6,height:4}:n<=6?{width:8.2,height:4.6}:{width:10.8,height:5.8};
 let texture;function feltTexture(g){if(!texture){texture=document.createElement('canvas');texture.width=texture.height=64;const c=texture.getContext('2d'),im=c.createImageData(64,64);let seed=123;for(let i=0;i<im.data.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;let a=seed>>>24;im.data[i]=im.data[i+1]=im.data[i+2]=a>127?255:0;im.data[i+3]=Math.abs(a-127)*.20}c.putImageData(im,0,0)}return g.createPattern(texture,'repeat')}
 function mesh(shape,bevel){let cache=meshCache.get(shape);if(!cache)meshCache.set(shape,cache=new Map());if(cache.has(bevel))return cache.get(bevel);let fs=[],edges=new Map(),corners=new Map();shape.faces.forEach((f,i)=>{let vv=f.ids.map(j=>shape.vertices[j]),c=avg(vv),p=vv.map(v=>add(mul(v,1-bevel),mul(c,bevel)));fs.push({v:p,n:f.n,label:i});f.ids.forEach((j,k)=>{const l=f.ids[(k+1)%f.ids.length],key=[j,l].sort((a,b)=>a-b).join(':');if(!edges.has(key))edges.set(key,[]);edges.get(key).push({j,l,a:p[k],b:p[(k+1)%p.length]});if(!corners.has(j))corners.set(j,[]);corners.get(j).push(p[k])})});for(const es of edges.values()){if(es.length!==2)continue;const [a,b]=es;let v=[a.a,a.b,b.j===a.l?b.a:b.b,b.j===a.j?b.a:b.b];fs.push({v,n:unit(avg(v)),label:null})}for(const [j,v] of corners){let n=unit(shape.vertices[j]),u=unit(cross(n,Math.abs(n[0])<.8?[1,0,0]:[0,1,0])),w=cross(n,u),c=avg(v);v.sort((a,b)=>Math.atan2(dot(sub(a,c),w),dot(sub(a,c),u))-Math.atan2(dot(sub(b,c),w),dot(sub(b,c),u)));fs.push({v,n,label:null})}cache.set(bevel,fs);return fs}
 class DiceAudio{
@@ -107,12 +107,12 @@ class DiceCanvas{
    // Independent of requestAnimationFrame, including a stall before the first frame.
    const duration=Number.isFinite(config.duration)?Math.max(1,Math.min(5,config.duration)):(v4?1.55:2.1);
    watchdog=setTimeout(()=>settleStatic('watchdog'),(duration/speed+.75)*1000+(v4?(config.largeBatch?900:350):0));
-   delete this.canvas.dataset.diceFallback;
+   delete this.canvas.dataset.diceFallback;delete this.canvas.dataset.dicePlanBytes;
    const begin=preparedPlan=>{
     if(this.active!==job||this.disposed)return;
     if(v4&&!preparedPlan){settleStatic('worker-unavailable');return}
     let w;try{w=new (v4?DiceWorldV4:DiceWorld)(specs,{...config,preparedPlan})}catch(e){fail(e);return}
-    this.world=w;if(v4)this.canvas.dataset.dicePlanner=preparedPlan?'worker':'sync';
+    this.world=w;if(v4){this.canvas.dataset.dicePlanner='worker';this.canvas.dataset.dicePlanBytes=String(preparedPlan.packedFrames?.byteLength??0)}
     let prev=null,first=null;const drawGate=createFrameGate(this.fps);
     const tick=t=>{
      if(this.active!==job||this.disposed)return;

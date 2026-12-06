@@ -97,27 +97,46 @@ export function planDiceV4(specs, options={}) {
  return {dt,duration:total*dt,frames,events,targets:ds.map(d=>d.target),naturalFaces:settling.map((s,i)=>s?.face??ds[i].target)};
 }
 
+/** Transfer the worker's trajectory as one exact Float64 buffer; no pose quantization. */
+export function packDiceV4Plan(plan){
+ const {frames,...rest}=plan,frameCount=frames.length,dieCount=plan.targets.length;
+ const packedFrames=new Float64Array(frameCount*dieCount*7);
+ let offset=0;
+ for(const frame of frames)for(const die of frame){
+  packedFrames.set(die.p,offset);packedFrames.set(die.q,offset+3);offset+=7;
+ }
+ return {...rest,frameCount,dieCount,packedFrames};
+}
+
 /** Playback adapter for the existing Canvas renderer. V4 is opt-in, D6 only. */
 export class DiceWorldV4 {
  constructor(specs,options={}){
   this.width=options.width??8.2;this.height=options.height??4.6;
   this.plan=options.preparedPlan??planDiceV4(specs,{...options,width:this.width,height:this.height});
+  this.frameCount=this.plan.frames?.length??this.plan.frameCount;
+  if(this.plan.packedFrames&&(!(this.plan.packedFrames instanceof Float64Array)||this.plan.dieCount!==specs.length||!Number.isInteger(this.frameCount)||this.frameCount<2||this.plan.packedFrames.length!==this.frameCount*specs.length*7))throw Error('Invalid packed dice trajectory');
   this.duration=this.plan.duration;this.time=0;this.done=false;this.eventIndex=0;
   this.onImpact=options.onImpact??(()=>{});
   const old=new Map((options.held??[]).map(d=>[d.id,d]));
   this.dice=specs.map(s=>({...makeDie(s),held:old.has(s.id)}));
   this.sample(0);
  }
- sample(frame){const f=this.plan.frames[frame];for(let i=0;i<this.dice.length;i++){this.dice[i].p=f[i].p.slice();this.dice[i].q=f[i].q.slice()}}
+ sample(frame){
+  const packed=this.plan.packedFrames;
+  if(packed){
+   let k=frame*this.dice.length*7;
+   for(const d of this.dice){d.p=[packed[k],packed[k+1],packed[k+2]];d.q=[packed[k+3],packed[k+4],packed[k+5],packed[k+6]];k+=7}
+  }else{const f=this.plan.frames[frame];for(let i=0;i<this.dice.length;i++){this.dice[i].p=f[i].p.slice();this.dice[i].q=f[i].q.slice()}}
+ }
  advance(seconds){
   if(!Number.isFinite(seconds)||seconds<0)throw Error('Invalid time');
   if(this.done)return true;
   this.time=Math.min(this.duration,this.time+seconds);
-  const frame=Math.min(this.plan.frames.length-1,Math.floor(this.time/this.plan.dt+1e-7));
+  const frame=Math.min(this.frameCount-1,Math.floor(this.time/this.plan.dt+1e-7));
   this.sample(frame);
   const recent=[];while(this.eventIndex<this.plan.events.length&&this.plan.events[this.eventIndex].step<=frame){const e=this.plan.events[this.eventIndex++];if(frame-e.step<=8)recent.push(e)}
   recent.sort((a,b)=>b.strength-a.strength);for(const impact of recent.slice(0,2))try{this.onImpact(impact)}catch{}
-  this.done=frame===this.plan.frames.length-1;return this.done;
+  this.done=frame===this.frameCount-1;return this.done;
  }
  step(){return this.advance(this.plan.dt)}
  result(){return this.dice.map(d=>({id:d.id,faceIndex:d.target,value:d.labels[d.target]}))}
