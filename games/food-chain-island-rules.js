@@ -1,5 +1,5 @@
 // Food Chain Island — base rules prototype. Original art not included.
-// Rules: publisher rulebook and BGG FAQ; impossible mandatory discard/swap treated as no effect.
+// Rule candidate: publisher product descriptions and BGG FAQ summaries. Alternate layout coordinates and cross-expansion effect precedence still need original-source verification.
 export const animals=['식물','개미','거미','생쥐','도마뱀','쥐','박쥐','뱀','너구리','여우','스라소니','늑대','호랑이','악어','사자','북극곰'];
 export const abilities=['능력 없음','동물 하나를 1~3칸 이동','서로 다른 동물 두 개를 각각 1칸 이동','동물 하나를 1~2칸 이동','단독 카드 하나 제거','동물 하나를 2칸 이동','박쥐를 다른 빈칸으로 이동','두 동물의 위치 교환','다음 포식 차이가 1이면 단독 카드 제거','다음 포식은 대각선','다음 포식은 동물 하나를 직선으로 넘기','늑대를 1칸 이동','다음 포식은 2칸 거리','다음 포식은 먹잇감이 이동','다음 포식 차이는 1','다음 일반 포식에 북극곰 금지'];
 export const meta={id:'food-chain-island',name:'푸드체인 아일랜드',version:'0.1.0',players:{min:1,max:1},autosave:{schema:1}};
@@ -21,7 +21,7 @@ export function newGame({rng,players=[{seat:0}],seaCount=2,layout=0,friendly=fal
  const sky=tough?shuffled(Object.keys(skyNames),rng).slice(0,tough):[];
  return {v:1,seat:players[0]?.seat??0,board:Object.fromEntries(cards.map((n,i)=>[spaces[i],[n]])),sea,seaTotal:sea.length,layout,friendly,tough,sky,skyTotal:sky.length,buzzard:0,manta:false,random:tough?rng.int(4294967296):1,discard:[],next:[],pending:[],turn:0,ended:false};
 }
-export function bounds(s,pad=0){const p=Object.keys(s.board).map(xy);const xs=p.map(a=>a[0]),ys=p.map(a=>a[1]);return {x:Math.min(...xs)-pad,y:Math.min(...ys)-pad,width:Math.max(...xs)-Math.min(...xs)+1+pad*2,height:Math.max(...ys)-Math.min(...ys)+1+pad*2}}
+export function bounds(s,pad=0){const p=Object.keys(s.board).map(xy);if(!p.length)return {x:-pad,y:-pad,width:1+pad*2,height:1+pad*2};const xs=p.map(a=>a[0]),ys=p.map(a=>a[1]);return {x:Math.min(...xs)-pad,y:Math.min(...ys)-pad,width:Math.max(...xs)-Math.min(...xs)+1+pad*2,height:Math.max(...ys)-Math.min(...ys)+1+pad*2}}
 function canEat(s,a,b,sea=false){
  if(a===b||!s.board[a]||!s.board[b])return false;
  const n=top(s.board[a]),m=top(s.board[b]),d=n-m,[dx,dy]=dist(a,b),ns=sea?[]:s.next;
