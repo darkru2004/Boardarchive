@@ -94,7 +94,7 @@ for group,items in groups.items():
         url='https://upload.wikimedia.org/wikipedia/commons/'+h[0]+'/'+h[:2]+'/'+urllib.parse.quote(title)
         page='https://commons.wikimedia.org/wiki/File:'+urllib.parse.quote(title)
         last=None
-        for attempt in range(3):
+        for attempt in range(4):
             try:
                 endpoint=url if attempt!=1 else 'https://commons.wikimedia.org/wiki/Special:FilePath/'+urllib.parse.quote(title)
                 req=urllib.request.Request(endpoint,headers={'User-Agent':'BoardArchive personal historical-art packaging (https://github.com/darkru2004/Boardarchive)'})
@@ -103,7 +103,12 @@ for group,items in groups.items():
                 assert min(image.size)>=200
                 break
             except Exception as e:
-                last=e;time.sleep(2+attempt*3)
+                last=e
+                wait=15+15*attempt
+                if getattr(e,'code',0)==429:
+                    retry=e.headers.get('Retry-After','')
+                    wait=max(wait,int(retry) if retry.isdigit() else 30)
+                if attempt<3: time.sleep(wait)
         else: raise RuntimeError(name+': '+str(last))
         crop=ImageOps.fit(image,size,method=Image.Resampling.LANCZOS,centering=(.5,.25 if size[0]==512 else .5))
         buf=io.BytesIO();crop.save(buf,'PNG',optimize=True)
@@ -113,7 +118,7 @@ for group,items in groups.items():
         credits.append({'group':group,'slot':j+1,'name':name,'source':page,'credit':'Seoul Museum of History, Korea Open Government License Type 1 (cropped/resized)' if name=='Seoul' else 'Historical artwork; Wikimedia Commons source and license details at file page'})
         thumb=ImageOps.contain(crop,(192,155));x=index%5*200;y=index//5*180;preview.paste(thumb,(x+(200-thumb.width)//2,y));d.text((x+5,y+157),str(j+1)+' '+name,fill='white');index+=1
         print(group,j+1,name,image.size,'->',size,len(data),flush=True)
-        time.sleep(.3)
+        time.sleep(3)
 assert len(art['complete-noble-portrait'])==12 and len(art['complete-city-illustration'])==7
 package={'format':'boardarchive-assets','schemaVersion':1,'gameId':'splendor','assetVersion':'complete-objectives-v1','art':art}
 (out/'boardarchive-assets-splendor-objectives.json').write_text(json.dumps(package,separators=(',',':')),encoding='utf-8')
