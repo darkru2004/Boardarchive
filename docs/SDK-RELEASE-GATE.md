@@ -43,3 +43,7 @@
 - Duplicate branch push/PR regression runs removed after initial bootstrap; the PR merge-ref workflow was authoritative before merge, main push after merge under the historical policy. This avoids double-running the full suite on each update.
 
 - First measured fix: 390×844 fit, 412×780 exceeded by 19px, 360×740 exceeded by 11px. Add 35px to non-card budget for the second candidate; still require real Chromium results. No hidden overflow or test threshold changes.
+
+
+## 문서 관리 자동 검사 (2026-12-06)
+SDK release intake에서 `node --test tests/docs-policy.test.mjs`와 `node tools/docs-policy.mjs`를 실행한다. 기존 검사와 배포 후 회귀 순서는 유지한다. Markdown 추가/삭제는 명시적 목록 변경과 문서 마스터 검토를 요구한다. 현재 상한 67개는 감축 중 임시 상한이며 목표 수량이 아니다.

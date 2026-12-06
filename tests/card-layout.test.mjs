@@ -34,3 +34,11 @@ function runLayoutTests(assert){
  return passed;
 }
 console.log('card layout:',runLayoutTests(assert),'passed');
+
+// A single stack card must not reserve five nonexistent layers.
+const singleStack=computeCardLayout([{id:'a',aspect:1,selectable:false}],{width:120},{mode:'stack',padding:6,lift:0,minCardPx:60,preferredCardPx:60});
+assert.equal(singleStack.items[0].y,6);
+assert.equal(singleStack.height,72);
+const twoStack=computeCardLayout([{id:'a',aspect:1,selectable:false},{id:'b',aspect:1,selectable:false}],{width:120},{mode:'stack',padding:6,lift:0,minCardPx:60,preferredCardPx:60});
+assert.equal(twoStack.height,74);
+console.log('card stack geometry: 3 checks passed');
