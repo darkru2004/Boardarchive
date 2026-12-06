@@ -59,7 +59,7 @@ export function applyMove(s,m,rng){return applySeatMove(s,s.seat,m,rng);}
 export function viewFor(s,seat){return {...copy(s),players:s.players.map(p=>({seat:p.seat,characterId:p.characterId}))};}
 export function botChoose(s,traits={},rng,context={}){
  const seat=context.seat??s.seat,p=s.players[seat],style=styles[profiles[p.characterId]??0];
- const m=AI.chooseMove(s.boards[seat],{style,rng:rnd(rng)});
+ const m=AI.chooseMove(s.boards[seat],{style,rng:rnd(rng),traits});
  return {move:m?{type:'place',...m}:{type:'end'},reason:m?'route':'round'};
 }
 export function result(s){
@@ -187,7 +187,7 @@ export function mount(container,ctx){
   if(guest){if(!own())return false;waiting=true;const sent=net.move({...m,seq:s.seatRev[me]});if(!sent)waiting=false;render();return !!sent;}
   const before=s.round,oldDetail=E.score(s.boards[seat].board),oldScore=oldDetail.total,from=m.type==='place'&&seat===me?fx?.rect?.(pieces.get(m.special??'die:'+m.die)):null;const flight=m.type==='place'&&seat===me?pieces.get(m.special??'die:'+m.die)?.firstElementChild?.cloneNode(true):null;applySeatMove(s,seat,m,rng);rev++;
   const newDetail=E.score(s.boards[seat].board);if(seat===me){sel=null;hover=null;}else botSpeech(seat,m,oldDetail,newDetail);
-  if(s.round!==before)sel=null;
+  if(s.round!==before){sel=null;hover=null;placement.cancel();}
   save();if(host&&s.over)net.end(result(s));render();if(m.type==='place'&&seat===view){const to=world.querySelector('[data-x="'+m.x+'"][data-y="'+m.y+'"]');sound('place',{to,...(!dragged&&from&&flight?{from,node:flight}:{}),power:1,eventId:'ri:'+s.serial});}if(seat===me&&m.type==='place'){scoreFx(oldScore,newDetail.total);if(newDetail.network>oldDetail.network)sound('combo',{el:board,count:Math.max(2,(newDetail.network-oldDetail.network)/4+1),eventId:'ri:network:'+s.serial});else if(m.special)sound('powerUp',{el:board,text:'특별 노선',eventId:'ri:special:'+s.serial});}if(s.round!==before){sound('roundEnd',{text:'라운드 '+before+' 완료',eventId:'ri:round:'+before});showRoll();}
   if(s.over)finish();else schedule();return true;
  }
@@ -205,7 +205,7 @@ export function mount(container,ctx){
  const glyph={hStraight:'─',hCurve:'└',hT:'┬',rStraight:'═',rCurve:'╚',rT:'╦',overpass:'╪',stationStraight:'━■═',stationCurve:'└■'};
  function showRoll(){if(dead||waiting||s.over||lastRoll===s.round)return;lastRoll=s.round;if(ctx.fast||fx?.on===false)return;rolling=true;rollBox.hidden=false;rollFallback.replaceChildren();state().dice.forEach(id=>{const p=div('div','ri-piece',rollFallback);icon(p,id);});render();const specs=state().dice.map((id,i)=>({id:i,type:'d6',labels:(i===3?[...E.MIXED,...E.MIXED]:E.NORMAL).map(k=>glyph[k]),result:glyph[id],style:'number',color:'#f5ebd8',ink:'#344341',material:'resin'}));const done=()=>{if(dead)return;rolling=false;rollBox.hidden=true;render();};if(!presenter.attach(rollFallback,specs,{key:'ri:'+s.round,animate:true,label:state().dice.map(id=>LABEL[id]).join(' · '),onSettled:done}))done();}
  if(host){offs.push(net.onMove((seat,m)=>remote(seat)&&remoteMoveOK(s,seat,m)?act(m,seat,true):false),net.on('lost',()=>schedule()),net.on('restored',()=>{clearTimeout(timer);timer=null;schedule();}));}
- if(guest){offs.push(net.on('view',(v,r)=>{if(dead||r<netRev||!v?.boards)return;netRev=r;const old=s.round,oldSeatRev=s.seatRev[me];s=copy(v);waiting=false;lost=false;if(old!==s.round||oldSeatRev!==s.seatRev[me]){sel=null;hover=null;placement.cancel();}rev++;render();showRoll();finish();}),net.on('reject',()=>{waiting=false;render();}),net.on('lost',()=>{lost=true;waiting=false;render();}),net.on('note',(kind,d)=>{if(kind==='say'&&d?.t)bubble(d.seat,d.t);}),net.on('end',r=>{endRes=r;finish();}));}
+ if(guest){offs.push(net.on('view',(v,r)=>{if(dead||r<netRev||!v?.boards)return;netRev=r;const old=s.round,oldSeatRev=s.seatRev[me];s=copy(v);waiting=false;lost=false;if(old!==s.round||oldSeatRev!==s.seatRev[me]){sel=null;hover=null;placement.cancel();}rev++;render();showRoll();finish();}),net.on('reject',()=>{waiting=false;sel=null;hover=null;placement.cancel();render();}),net.on('lost',()=>{lost=true;waiting=false;render();}),net.on('note',(kind,d)=>{if(kind==='say'&&d?.t)bubble(d.seat,d.t);}),net.on('end',r=>{endRes=r;finish();}));}
  render();save();showRoll();schedule();
  return {destroy(){dead=true;clearTimeout(timer);display.dispose();ro?.disconnect();gestures.destroy();offs.forEach(f=>f());presenter.destroy();drag?.destroy();fx?.cancel?.();window.removeEventListener('resize',size);vv?.removeEventListener('resize',size);root.remove();}};
 }
