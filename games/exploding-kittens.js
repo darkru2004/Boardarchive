@@ -548,14 +548,14 @@ function mountEK(self, container, ctx) {
         case 'nope': {
           const re = e.nopes % 2 === 0;
           log(`${who}: ${re ? '재무효화!' : '무효화!'} (${e.nopes})`, 'ev');
-          fx.play('block', { to: discEl(), from: seatEl(e.seat) });
+          fx.play('block', { to: discEl(), from: seatEl(e.seat), node:cardHTML(e.id), text:re?'재무효화!':'무효화!' });
           if (!mine) say(e.seat, 'block');
           await showAct(who, re ? '재무효화!' : '무효화!', re ? '취소된 효과가 다시 살아나.' : '카드 효과를 취소해.', [e.id], 1300); break;
         }
         case 'cancel': log(`${actionName(e.type)} 취소 · ${josa(nameOf(e.seat), '의', '의')} 차례 계속`, 'ev'); await showAct('효과 판정', '카드 효과 취소', '원래 플레이어의 차례가 계속돼.', [], 900); break;
         case 'attack': {
           log(`${who}: 공격 → ${nameOf(e.to)} ${e.turns}턴`, 'ev');
-          fx.play('hit', { to: seatEl(e.to), from: seatEl(e.seat), amount: e.turns, power: e.turns > 2 ? 3 : 2 });
+          ctx.numberMotion?.popup?.(seatEl(e.to),e.turns,{art:true,suffix:'턴',size:36}); fx.play('hit', { to: seatEl(e.to), power: e.turns > 2 ? 3 : 2 });
           if (e.to !== hs) say(e.to, 'bad');
           await showAct(nameOf(e.to), `${e.turns}턴 연속!`, '공격 효과가 발동됐어.', [], 1000); break;
         }
@@ -564,9 +564,9 @@ function mountEK(self, container, ctx) {
         case 'peek': log(`${who}: 미래를 비밀리에 확인`); if (!mine) await showAct(who, '미래 확인', '위에서 3장을 비밀리에 확인해.', [], 850); break;
         case 'steal': case 'give': {
           const to = e.k === 'steal' ? e.seat : e.to, fromSeat = e.k === 'steal' ? e.from : e.seat;
-          const see = (to === hs || fromSeat === hs) && !!e.id, nm = see ? TYPES[typeOf(e.id)].name : '';
+          const see = (to === hs || fromSeat === hs) && typeof e.id==='string' && !!e.id, nm = see ? TYPES[typeOf(e.id)].name : '';
           log(`${nameOf(fromSeat)} → ${nameOf(to)}: 카드 1장${see ? ` (${nm})` : ''}`, 'ev');
-          fx.play('gain', { el: seatEl(to), from: seatEl(fromSeat), amount: 1 });
+          fx.play('move', { from: seatEl(fromSeat), to: seatEl(to), node:see?cardHTML(e.id):backHTML(), power:1 });
           if (fromSeat !== hs && e.k === 'steal') say(fromSeat, 'bad');
           await showAct('카드 이동', `${nameOf(fromSeat)} → ${nameOf(to)}`, see ? (to === hs ? `${josa(nm, '을', '를')} 받았어!` : `${josa(nm, '을', '를')} 넘겨줬어.`) : '가져간 카드는 비공개.', see ? [e.id] : [], 1100); break;
         }
@@ -574,11 +574,11 @@ function mountEK(self, container, ctx) {
         case 'draw':
           log(`${who}: 카드 1장 뽑음`);
           if (mine) { lastDraw = e.id; drawHand(); const el = handBox.querySelector(`[data-id="${e.id}"] .ek-card`); fx.play('draw', { from: deckEl(), to: el }); await showAct('나', `뽑은 카드 · ${TYPES[typeOf(e.id)].name}`, '', [e.id], 800); }
-          else { fx.play('draw', { from: deckEl(), to: seatEl(e.seat) }); await wait(420); }
+          else { fx.play('draw', { from: deckEl(), to: seatEl(e.seat), node:backHTML(), flip:false }); await wait(420); }
           break;
-        case 'bomb': log(`${who}: 폭발 고양이를 뽑았다!`, 'bad'); fx.play('alert', { el: deckEl(), text: '폭발 고양이!' }); await showAct(who, '폭발 고양이!', '폭탄을 뽑았어!', [e.id], 1400); break;
-        case 'defuse': log(`${who}: 해체 카드 사용!`, 'good'); fx.play('heal', { el: seatEl(e.seat) }); if (!mine) say(e.seat, 'good'); await showAct(who, '폭탄 해체!', '이번에는 살아남았어.', [e.id], 1100); break;
-        case 'insert': log(`${who}: 폭탄을 비밀리에 다시 넣음`); fx.play('place', { to: deckEl() }); if (!mine) await showAct(who, '폭탄 다시 넣기', '위치는 비밀이야.', [], 800); break;
+        case 'bomb': log(`${who}: 폭발 고양이를 뽑았다!`, 'bad'); fx.play('alert', { el: seatEl(e.seat)||deckEl(), text: '폭발 고양이!', color:'#ff8a4e' }); await showAct(who, '폭발 고양이!', '폭탄을 뽑았어!', [e.id], 1400); break;
+        case 'defuse': log(`${who}: 해체 카드 사용!`, 'good'); fx.play('block', { to: seatEl(e.seat), text:'폭탄 해체!', color:'#83e8a4' }); if (!mine) say(e.seat, 'good'); await showAct(who, '폭탄 해체!', '이번에는 살아남았어.', [e.id], 1100); break;
+        case 'insert': log(`${who}: 폭탄을 비밀리에 다시 넣음`); fx.play('move', { from: seatEl(e.seat), to: deckEl(), node:backHTML(), power:1 }); if (!mine) await showAct(who, '폭탄 다시 넣기', '위치는 비밀이야.', [], 800); break;
         case 'out': log(`${who}: 폭발하여 탈락`, 'bad'); fx.play('eliminate', { el: seatEl(e.seat) }); if (!mine) say(e.seat, 'lose'); await showAct(who, '💥 폭발 · 탈락', '해체 카드가 없어 탈락했어.', [], 1500); break;
         case 'turn': fx.play('turnStart', { el: seatEl(e.seat), mine, text: mine ? '내 차례' : null, power: 1 }); break;
         case 'win': log(`${who} 승리!`, 'good'); break;
