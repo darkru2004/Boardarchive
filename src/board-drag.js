@@ -6,7 +6,12 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function edge(p,r,margin=42,speed=480){const v=(n,a,b)=>n<a+margin?-speed*clamp((a+margin-n)/margin,0,1):n>b-margin?speed*clamp((n-b+margin)/margin,0,1):0;return inside(p,r)?{x:v(p.x,r.left,r.right),y:v(p.y,r.top,r.bottom)}:{x:0,y:0};}
 function mount(root,opts={}){
  if(!root||typeof opts.source!=='function'||typeof opts.target!=='function'||typeof opts.validate!=='function'||typeof opts.commit!=='function')throw TypeError('Missing drag adapter');
- const doc=root.ownerDocument,win=doc.defaultView,ab=new AbortController();let active=null,raf=0,dead=false,suppress=0,returnGhost=null,returnTimer=0,sequence=0,pending=null,needsSync=false;
+ // Optional input enhancement: a document without a browsing context (e.g. a
+ // detached document or click-contract DOM harness) must retain native clicks.
+ // Do not install listeners or create a live region without a real window.
+ const doc=root.ownerDocument,win=doc?.defaultView;
+ if(!win){const noop=()=>{};return {cancel:noop,transform:()=>false,refresh:noop,reconcile:noop,get pending(){return false},get needsSync(){return false},get active(){return false},get dragging(){return false},destroy:noop};}
+ const ab=new AbortController();let active=null,raf=0,dead=false,suppress=0,returnGhost=null,returnTimer=0,sequence=0,pending=null,needsSync=false;
  const listen=(n,k,f,o={})=>n.addEventListener(k,f,{...o,signal:ab.signal});
  const allowed=()=>!dead&&!pending&&!needsSync&&(opts.enabled?.()??true);const status=doc.createElement('div');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';root.append(status);
  function announce(s){if(status.isConnected===false&&root.isConnected)root.append(status);status.textContent=s;opts.announce?.(s);}

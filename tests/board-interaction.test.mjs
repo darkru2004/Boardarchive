@@ -30,6 +30,18 @@ eq(L.reachable([[{mask:2},{mask:8}]],{x:0,y:0}),[{x:0,y:0},{x:1,y:0}]);eq(L.reac
 let progress=[],done=0;L.animate({reduced:true,draw:t=>progress.push(t),done:()=>done++});eq(progress,[1]);eq(done,1);let callbacks=new Map(),id=0;const win={requestAnimationFrame(fn){callbacks.set(++id,fn);return id},cancelAnimationFrame(i){callbacks.delete(i)}};let a=L.animate({win,draw:t=>progress.push(t),done:()=>done++});a.cancel();eq(callbacks.size,0);eq(done,1);
 eq(hitCandidates([{id:'a',points:[{x:0,y:0},{x:10,y:0}]},{id:'b',x:5,y:0,disabled:true}],{x:5,y:1},2,4).map(x=>x.id),['a']);eq(typeof mountGrid,'function');
 
+ // The optional pointer enhancement must not break click-only / detached documents.
+ {
+  let sideEffects=0;
+  const adapter={source:()=>{sideEffects++;},target:()=>{sideEffects++;},validate:()=>{sideEffects++;},commit:()=>{sideEffects++;}};
+  for(const root of [{},{ownerDocument:{defaultView:null}}]){
+   const h=D.mount(root,adapter);
+   eq(h.active,false);eq(h.dragging,false);eq(h.pending,false);eq(h.needsSync,false);
+   eq(h.transform('r'),false);h.cancel();h.refresh();h.reconcile();h.destroy();h.destroy();
+   eq(sideEffects,0);
+  }
+  assert.throws(()=>D.mount({},{}),/Missing drag adapter/);n++;
+ }
  // Deterministic DOM/RAF harness; not a physical touch test.
  function dragHarness({autoPan=false,reduced=false,commit=()=>true}={}){
   const callbacks=new Map(),events=[],moves=[],hits=[];let frame=0,now=1000;
