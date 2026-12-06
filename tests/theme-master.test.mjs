@@ -64,7 +64,8 @@ test('trial is explicit, reads only, honors OFF and does not affect other titles
  const app={games:registry,storage:{get:async()=>undefined,put:async()=>{throw Error('must not write')}},uiKitPrefs:{default:'auto',games:{}}};
  const c=await prepareMasterTrial({app,entry:{id:'skyjo'},root});
  assert.equal(c.context.themeId,'classic');
- assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root}),null);
+ assert.equal((await prepareMasterTrial({app,entry:{id:'flip7'},root})).context.themeId,'classic');
+ assert.equal(await prepareMasterTrial({app,entry:{id:'project-l'},root}),null);
  root.ownerDocument.defaultView.localStorage.getItem=()=>JSON.stringify({version:1,mode:'off'});
  assert.equal(await prepareMasterTrial({app,entry:{id:'skyjo'},root}),null);
  root.ownerDocument.defaultView.localStorage.getItem=()=>null;
@@ -100,4 +101,12 @@ test('registry assignment separates recommended from tested and held games',()=>
  assert.equal(rows.find(r=>r.gameId==='mint-delivery').status,'hold');
  assert.equal(rows.find(r=>r.gameId==='agentdecker').status,'hold');
  console.log('V4 registry',JSON.stringify({total:rows.length,trial:rows.filter(r=>r.status==='trial').length,pending:rows.filter(r=>r.status==='pending').length,hold:rows.filter(r=>r.status==='hold').map(r=>r.gameId),themes:Object.fromEntries(THEME_IDS.map(id=>[id,rows.filter(r=>r.recommended===id).length]))}));
+});
+
+import {masterRoleMap} from '../src/theme-master-roles.js';
+test('V4 role bridges are opt-in allowlists, not blanket button painting',()=>{
+ for(const id of ['labyrinth','las-vegas','suzume-jong','yahtzee','draftosaurus','cascadia','cant-stop','7-wonders-duel','duel-middle-earth']){
+  const m=masterRoleMap(id);assert.ok(m.selector,id);assert.equal(m.role({matches:()=>false}),null);assert.ok(!m.selector.split(',').some(s=>s.trim()==='button')); 
+ }
+ assert.equal(masterRoleMap('project-l').selector,'');assert.equal(masterRoleMap('unknown').role({matches:()=>true}),null);
 });

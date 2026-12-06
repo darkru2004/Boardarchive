@@ -82,8 +82,10 @@ export function createThemeNumberAdapter(design,app,{factory=createNumberKit,doc
 
 // Root must be an explicit experiment scope without the legacy UI renderer attached.
 // Role hosts own their geometry and (for overlay art) position:relative.
-export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtins=BUILTIN_UI,legacyOverrides=false,observe=true,pool=createThemeImagePool(),fontPrefs,face,numberFactory,ImageClass,assetUrl=urlFor,preserveRole=()=>false,ownFontFamily=false}={}){
+export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtins=BUILTIN_UI,legacyOverrides=false,observe=true,pool=createThemeImagePool(),fontPrefs,face,numberFactory,ImageClass,assetUrl=urlFor,preserveRole=()=>false,ownFontFamily=false,extraRoles=null}={}){
  const design=resolveDesign(prefs,gameId,{legacyPrefs});
+ const scopedRole=node=>roleOf(node)||extraRoles?.role(node)||null;
+ const scopedSelector=extraRoles?.selector?selector+','+extraRoles.selector:selector;
  const scopes=new Map();let dead=false,number=null,fonts=null;
  const inactive=design.mode!=='v2';
  const numbers=()=>number;
@@ -117,9 +119,9 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
  const release=s=>{s.dead=true;s.lease?.release();s.journal.restore()};
  function scan(scope){
   if(dead||inactive||scope.dead)return;
-  const nodes=new Set([...(roleOf(scope.root)?[scope.root]:[]),...scope.root.querySelectorAll(selector)]);
-  for(const [node,s] of scope.nodes)if(!nodes.has(node)||roleOf(node)!==s.id){release(s);scope.nodes.delete(node)}
-  for(const node of nodes){const previous=scope.nodes.get(node);if(previous){if(previous.journal.missing())previous.journal.repair()}else{const s=paint(node,roleOf(node));if(s)scope.nodes.set(node,s)}}
+  const nodes=new Set([...(scopedRole(scope.root)?[scope.root]:[]),...scope.root.querySelectorAll(scopedSelector)]);
+  for(const [node,s] of scope.nodes)if(!nodes.has(node)||scopedRole(node)!==s.id){release(s);scope.nodes.delete(node)}
+  for(const node of nodes){const previous=scope.nodes.get(node);if(previous){if(previous.journal.missing())previous.journal.repair()}else{const s=paint(node,scopedRole(node));if(s)scope.nodes.set(node,s)}}
  }
  function applyFont(scope){
   if(!fonts||fonts.mode!=='v2'||scope.dead)return;
