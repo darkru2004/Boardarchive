@@ -5,6 +5,7 @@ import { migrateBgm } from '../core/sounds.js';
 import { parseCharacters, makeLookup } from '../core/characters.js';
 import { isSafePortrait } from '../core/backup.js';
 import { loadSkins } from './skin.js';
+import {loadPortraitIndex,loadGameArt,releaseGameArt,artResidency} from '../core/art-residency.js';
 import { h, toast } from './ui.js';
 import { applyAlbumFonts } from './fontkit.js';
 import { fxLabView } from './fxlab.js';
@@ -34,12 +35,13 @@ const app = {
   storage: null, characters: [], lookup: null, charErrors: [], charactersVersion: null,
   achievementDefs: [], games: [], portraits: new Map(), view: null, tab: 'home',
   async loadPortraits() {
-    const rows=await app.storage.all('portraits');
-    app.portraits.clear();
-    for (const { key, value } of rows) if (value && isSafePortrait(value.dataUrl)) app.portraits.set(key, value.dataUrl);
+    const rows=await loadPortraitIndex(app);
+    if(!rows)return;
     applyArchiveArt(app);
     await loadSkins(app, rows);
   },
+  loadGameArt(id){return loadGameArt(app,id);},
+  artResidency(){return artResidency(app);},
   // 주소에 #/가 없을 때(처음 연 직후) hash를 바꾸면 hashchange가 한 번 더 그려 직후에 연 자리 뽑기 패널을 지웠다 → 그 그리기가 끝날 때까지 기다린다
   goHome() {
     if (location.hash === '#/') return app.render();
@@ -59,6 +61,7 @@ const app = {
     const route = location.hash;
     try{app.activeGameCleanup?.()}catch(error){console.warn('Game cleanup failed',error)}
     app.activeGameCleanup=null;
+    releaseGameArt(app);
     const root = h('div', {class:'archive-shell'});
     document.body.classList.remove('playing', 'wide', 'immersive');
     document.querySelectorAll('.gmenu').forEach(e => e.remove());

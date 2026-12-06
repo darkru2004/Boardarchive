@@ -369,7 +369,7 @@ export async function settingsView(app, root) {
     const r=inventoryById.get(g.id),has=r.cover;
     return h('div',{class:'row wrap','data-g':g.id,style:'gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed #00000020'},
       h('div',{class:'grow'},h('b',{},plainName(g.name)),h('small',{class:'muted',style:'display:block'},(has?'대문 저장됨':'대문 기본 표시')+' · 그림 그룹 '+r.filled+'/'+r.groups+' · '+r.images+'장')),
-      g.art?h('button',{class:'btn small artb',onclick:()=>openArtManager(app,g)},'카드 그림'):null,
+      g.art?h('button',{class:'btn small artb',onclick:()=>openArtManager(app,g).catch(e=>toast('그림 불러오기 실패: '+e.message))},'카드 그림'):null,
       h('button',{class:'btn small covb',onclick:()=>{coverIn.dataset.gid=g.id;coverIn.click()}},has?'이미지 바꾸기':'이미지 넣기'),
       has?h('button',{class:'btn small',onclick:async()=>{await app.storage.del('portraits',coverKey(g.id));app.portraits.delete(coverKey(g.id));toast('타이틀 이미지를 지웠어요');app.render()}},'지우기'):null);
    }),found.length?null:h('div',{class:'muted'},'조건에 맞는 게임이 없어요.'));

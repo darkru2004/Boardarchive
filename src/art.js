@@ -5,13 +5,13 @@ import { h, modal, toast, fileToCover } from './ui.js';
 export const artKey = (gameId, group, n) => `art:${gameId}:${group}:${String(n).padStart(2, '0')}`;
 export function artList(app, gameId, group) {
   const pre = `art:${gameId}:${group}:`;
-  return [...app.portraits.keys()].filter(k => k.startsWith(pre)).sort().map(k => app.portraits.get(k));
+  return [...app.portraits.keys()].filter(k => k.startsWith(pre)).sort().map(k => app.portraits.get(k)).filter(v=>typeof v==='string');
 }
 // 번호 그대로의 칸 배열(빈 칸 null, 길이 = 가장 큰 번호). artList는 빈 칸을 건너뛰고 글자순(100번 이상에서 어긋남)이라
 // 카드 번호 = 그림 번호인 그룹(젝스님트 cards 1~104 등)은 이것을 쓴다.
 export function artSlots(app, gameId, group) {
   const pre = `art:${gameId}:${group}:`, out = [];
-  for (const k of app.portraits.keys()) { if (!k.startsWith(pre)) continue; const n = Number(k.slice(pre.length)); if (Number.isInteger(n) && n >= 1 && n <= 999) out[n - 1] = app.portraits.get(k); }
+  for (const k of app.portraits.keys()) { if (!k.startsWith(pre)) continue; const n = Number(k.slice(pre.length)); if (Number.isInteger(n) && n >= 1 && n <= 999) out[n - 1] = typeof app.portraits.get(k)==='string'?app.portraits.get(k):null; }
   return Array.from(out, x => x || null);
 }
 const slotsOf = (app, gameId, group) => [...app.portraits.keys()].filter(k => k.startsWith(`art:${gameId}:${group.id}:`)).sort();
@@ -27,7 +27,8 @@ function freeSlot(app, entry, grp) {
   return null;
 }
 
-export function openArtManager(app, entry) {
+export async function openArtManager(app, entry) {
+  if(app.loadGameArt&&!await app.loadGameArt(entry.id))return null;
   const groups = (entry.art && entry.art.groups) || [];
   let m;
   const body = h('div', { class: 'artm', id: 'artManager' });
