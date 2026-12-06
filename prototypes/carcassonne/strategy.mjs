@@ -45,8 +45,8 @@ export function chooseCharacterMove(s,character,rng=Math.random){
   }return choice;
  }
  const a=analyze(s.board);let best=.35+(10-p.risk)*.045,choice=moves[0];
- for(const m of moves){if(!['meeple','abbot','recall-abbot'].includes(m.type))continue;const c=m.type==='recall-abbot'?a.component(m.k,s.board[m.k].m.g):a.component(s.last,m.g);
-  const v=(m.type==='recall-abbot'?points(c,true)+1.2:m.type==='abbot'?value(c,s,p)-.4:value(c,s,p)-(c.open!==0||c.type==='field'?reserve(s,p):0))+(rng()-.5)*noise;
+ for(const m of moves){if(!['meeple','large-meeple','abbot','recall-abbot'].includes(m.type))continue;const c=m.type==='recall-abbot'?a.component(m.k,s.board[m.k].m.g):a.component(s.last,m.g);
+  const v=(m.type==='recall-abbot'?points(c,true)+1.2:m.type==='abbot'?value(c,s,p)-.4:m.type==='large-meeple'?value(c,s,p)+(c.type==='city'||c.type==='field'?.8:.1)-(c.open!==0||c.type==='field'?1.6:1.2):value(c,s,p)-(c.open!==0||c.type==='field'?reserve(s,p):0))+(rng()-.5)*noise;
   if(v>best){best=v;choice=m;}
  }return choice;
 }
