@@ -1,4 +1,19 @@
-# CARD ENGINE — Stage 02 API contract v1.0
+# CARD ENGINE — 현행 진입점 및 호환 규격
+
+2026-12-06 문서 통합. main 53ce6d6d74의 core/card-engine.js, card-layout.js, card-zones.js, card-interaction.js 및 src/card-kit.js, renderer/hand/inspector/adapters 존재와 createCardKit 공개 API를 확인했다. 아래 Stage 02 설계는 역사적 계약이며, 제안 경로·미구현·병합 보류 상태는 현행 증거가 아니다. 실제 구현과 최신 SDK/사용자 규칙을 우선한다.
+
+## 현재 사용 계약
+- createCardKit({root,definitions,backs,resolveArt,numbers,numberMotion,fx,fxOwner,allowDrop,factories,onIntent,onError}); mountZone, setView, inspect, connectInput, openPublicList, closeInspector, setSelection, setSort, getAnchor, getView, refreshLayout, cancel, stats, dispose. 게임의 실제 합법수/상태/AI/네트워크·숨은 정보는 게임 소유. FX 기본 소유자는 game; card opt-in과 중복 금지. allowDrop 기본 거부, 승인된 의도만 처리.
+- 공개 스냅샷 전체 사전 검증; 중복 ID/비공개 정보/잘못된 geometry 거부. 오래된 revision 무시, 최초/fullSync/gap은 FX 재생 금지. count-only는 공개 뒷면과 공개 수량만, unknown은 ?; top/list는 제공된 공개 데이터만. 정렬 잠금/선택/확대 권한 및 가려진 카드 접근성 유지. 원본 비율, 영구 자산 ID, 사용자 설치 그림 보존. 카드 자체를 공용 버튼 프레임으로 덮지 않는다.
+- renderer/hand/layout/zones/inspector/adapters와 해당 scoped CSS를 owning document/ShadowRoot에서 사용. 입력 adapter는 실제 권한과 revision 검사, pointer/click 충돌 방지, 해제 계약 준수. 공용 drag API를 확인해 연결하고 별도 제스처 엔진을 중복 제작하지 않는다. FX/숫자/자산 lease는 소유한 범위만 정리, 애니메이션이 게임 규칙 진행을 막지 않는다. 정적 HUD 숫자는 폰트, FX 숫자만 공용 이미지 후보(원본 카드 아트 보존). 실제 구현의 세부 파라미터/예산은 소스 우선.
+- UNO pilot은 규칙/AI/네트워크 view 원본 보존, native FX 소유, transform/clip 외부 flight 및 실제 motion-enabled 검증이 핵심이다. 과거 검증의 미실행 브라우저·실기·온라인·FPS를 현행 합격으로 간주하지 않는다. 실게임 적용 상태는 GAME-STATUS.md와 현재 소스에서 확인. tests/card-*.test.mjs 및 card-*.browser.py의 실제 존재·결과를 확인한다.
+
+## 통합한 단계별 원본 (역사 기록, 신규 지침 아님)
+[CARD-ENGINE-STAGE03](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE03.md) · [CARD-ENGINE-STAGE04](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE04.md) · [CARD-ENGINE-STAGE05](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE05.md) · [CARD-ENGINE-STAGE06](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE06.md) · [CARD-ENGINE-STAGE07](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE07.md) · [CARD-ENGINE-UNO-FLIGHT](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-UNO-FLIGHT.md) · [CARD-ENGINE-UNO-INTAKE](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-UNO-INTAKE.md)
+
+---
+
+## 역사적 설계 — CARD ENGINE — Stage 02 API contract v1.0
 2026-12-04 · Board Archive · feature/card-engine-v1
 Status: historical V1 contract. Renderer, hand, zones, interaction, adapters and opt-in kit now exist in main; runtime verification remains separate. See the V2 candidate checkpoint below.
 Stage 01: 35 registered entries, 36 game JS paths (including legacy No Thanks); static source survey, not runtime certification. S17/A6/B6/C6 are migration candidates, not a quality rating. Current game behavior and art ratios are not defects merely because they differ.
@@ -85,3 +100,8 @@ References: docs/FX-GUIDE.md, docs/NUMBER-KIT.md, src/host.js, src/art.js, src/u
 - Stage 02 motion candidate: render a fresh ghost from the committed visible card projection only; draw/deal/shuffle use a public back, transfers into a hidden or covered slot never reuse a prior front. Custom/vector factories are not invoked for ghost rendering. Art leases release on completion, cancellation and disposal. Preserve existing FX ownership, speed, reduced-motion and sound settings; no global skip/dispose.
 - UNO explicitly uses fxOwner:game; existing UNO flight path remains unchanged. Ohanami uses renderer/hand directly. A new card-owned motion adapter is not proof that any current game uses the new behavior.
 - Remaining: exact offline manifest generation, focused native/browser and lifecycle tests, physical mobile quality, true two-sided flip and multi-card shuffle, hand/deck/material improvement, opt-in per-game adapters. No claim of deployment or actual motion quality before verification.
+
+## 7. CARD ENGINE V2 — hand, pile and material (stage 03 candidate)
+- Stage 02 merged as 81adc7d1; Pages run 47634544572 succeeded. Its focused Chromium normal-motion tests passed; this is not physical handset certification.
+- Stage 03: fix single-card stack spacing; selection lift obeys the configured reserved space (0–8px); physical deck paper edges use bounded 0–10px thickness from public count only, no synthetic card identities. Unknown count has zero thickness. Fallback paper rim is static and does not overlay installed art or custom card factories.
+- Existing layouts, card ratios, game-owned effects, game rules, AI, save/network contracts and asset IDs are unchanged. Game-specific migration and performance tuning remain subsequent steps. Verify actual Chromium and production Pages separately.

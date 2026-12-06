@@ -1,4 +1,19 @@
-# TOKEN ENGINE v1 — 설계 및 개발 지침 (Stage 02)
+# TOKEN ENGINE — 현행 진입점 및 호환 규격
+
+2026-12-06 문서 통합. main 53ce6d6d74에서 core/token-model.js, src/token-engine.js, token-host.js, token-adapters.js, token-art.js 및 createTokenHost/mount 존재를 확인했다. 실제 사용은 SDK 표준의 ctx.tokens.mount와 [TOKEN-ENGINE-HOST-INTAKE.md](TOKEN-ENGINE-HOST-INTAKE.md)를 참고한다. 아래 Stage 02 설계의 구현 전·병합 금지·제안 경로 표기는 역사적 기록이며 현재 승인/실행 상태가 아니다.
+
+## 현재 사용 계약
+- 공개 상태만 투영. 게임의 자원 수량/합법수/배치/저장/AI/연결은 게임 소유. HTML/SVG keyed 렌더, 안전한 anchor 및 입력 intent; 키보드/클릭 보존. 위치·수량을 엔진이 직접 확정하지 않는다. 외부 입력 adapter와 포인터 중복 처리 금지, revision 검증, cancel/dispose. 전용 anchor/좌표와 SVG viewBox 보존.
+- single/vertical/fan/grid/slots/compact/masked, 실제 수량과 표현 수량 구분; 가려진 그룹의 수량 유추 금지. 슬롯 충돌/overflow 진단과 실제 수량을 표시 압축과 분리. 수평 슬롯은 게임 소유 local scroll. 세부 렌더 예산과 스택 제한은 최신 코드 우선.
+- 승인된 연속 revision만 move/transfer/gain/consume FX. 초기/오래된/gap·masked transition 재생 금지. 기존 fx.scope/fly/sfx와 numberMotion만 사용, 게임과 FX 중복 금지, 중립 ghost는 비공개 DOM 복사 금지. 소유한 동작·자원만 정리, reduced motion/hidden tab 존중. 정적 HUD는 폰트. optional art 우선순위 게임별 > 공용 > CSS/SVG fallback, 기존 ID/아트/저장 보존. Shadow/SVG/트레이 등의 실제 지원 여부는 코드 확인.
+- 스플렌더 pilot: 공개 supply/플레이어 토큰, 기존 버튼·금색 예약·반납·카드·선택 미리보기 유지. 전용 아트 재착색 금지, 구형 호스트 fallback, 승인된 delta에서만 transfer, 중복 gem flight 금지. 이전 pilot/LAB 검사는 현재 실기 합격을 의미하지 않는다. tests/token-*.test.mjs 및 token-lab.browser.py 실제 결과 확인.
+
+## 통합한 단계별 원본 (역사 기록, 신규 지침 아님)
+[TOKEN-ENGINE-STAGE03](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/TOKEN-ENGINE-STAGE03.md) · [TOKEN-ENGINE-STAGE04](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/TOKEN-ENGINE-STAGE04.md) · [TOKEN-ENGINE-STAGE05](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/TOKEN-ENGINE-STAGE05.md) · [TOKEN-ENGINE-STAGE06](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/TOKEN-ENGINE-STAGE06.md) · [TOKEN-SPLENDOR-PILOT](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/TOKEN-SPLENDOR-PILOT.md)
+
+---
+
+## 역사적 설계 — TOKEN ENGINE v1 — 설계 및 개발 지침 (Stage 02)
 작성: 2026-12-04 | 상태: 설계 확정 / 구현·이식·병합 전
 기준 main: 4222f324ab2bd9745e355874415aa5add8247f31
 지도 참고: feature/board-map-engine-v1 @ 073b458384d9b201984b848f4bf67c0b4a8dc852

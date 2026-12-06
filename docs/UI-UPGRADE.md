@@ -1,4 +1,30 @@
-# Board Archive UI 전면 개선 마스터 트래커
+# UI 개선 — 현행 게임별 기준 및 과거 작업 추적
+
+2026-12-06 문서 통합. 최신 [AI-GAME-RULES.md](AI-GAME-RULES.md) 7장, [SDK-1.0-DEVELOPMENT.md](SDK-1.0-DEVELOPMENT.md), 테마 마스터의 현행 선택 정책이 우선. 과거 CLASSIC 자동 적용 대상/제외 목록과 작업 당시 버전·등록 수를 현재 배정으로 재사용하지 않는다. UI는 통일하지 않는다.
+
+## 현행 UI 합격 기준
+- Galaxy S25 Ultra 모바일 세로 전체화면의 실제 CSS viewport를 활용. 제목 제거는 중복 게임명만; 모드/지도/사건명·설정/규칙/모달·필수 정보·종료/BGM/연결 복귀는 유지. 기본 문서 스크롤 없음, 필요한 손패/지도/로그는 local scroll/zoom/overlay; essential 조작이 잘릴 경우 예외로 문서 스크롤. 전역 overflow:hidden으로 가리기 금지. 데스크톱/태블릿 및 필요한 가로 화면 별도 검증.
+- 말풍선은 transient non-modal overlay, 레이아웃 흐름 밖. 대사 때문에 상대·카드·버튼 위치가 변하지 않는다. 말풍선 전용 빈 칸 금지, 중요한 행동을 가리지 않으며 긴 대사 처리/기록 접근 유지. 더 게임의 협력 요청/발언 금지 같은 전술 정보는 지속 표시한다.
+- fullscreen은 document.documentElement, 기존 사용자 gesture/실패 안내 및 종료/재접속/정리 계약 유지. 중복 제어 UI 금지. native 각 게임 layout을 보존·개선; 공용 panel/role은 외곽에 선택 적용하고 카드·타일·드래그 대상·지도에 프레임/패딩 강제 금지. 테마 OFF 및 사용자 role override/legacy 호환은 현행 소스·테마 표준 기준. Shadow DOM 격리와 sandbox iframe 메시지 검증 유지.
+- 카드/보드/주사위/지도 비율과 아트, SVG viewBox/좌표/카메라/히트 테스트/drag-snap-rotation, 비공개 정보·규칙·AI·저장·영구 ID·연결을 변경하지 않는다. 게임별 핵심 행동·보드·내 카드 우선, 상대/기록은 필요에 따라 압축/확대. 가독성과 44 CSS px 터치 목표, 실제 조작 가능성 우선. 정적 HUD 숫자는 폰트.
+- 모바일 360×800/390×844/412×915/430×932 및 실기 S25 Ultra, 태블릿/PC/FHD/UHD/저높이 화면, 최대 인원/모드/확장/긴 손패·팝업·대사·drag·zoom·재접속/비공개 정보 확인. 정적 diff·자동 대전·모의 DOM·브라우저·실기는 구분하고 확인하지 않은 항목을 합격 처리 금지. 배포는 최신 SDK-RELEASE-GATE 기준.
+
+## 모바일 개편 2026-12-05의 게임별 핵심 기록
+- 제목/메뉴 정리(1~2), Flip7/UNO/스플렌더/킹도미노/퀵스(3): 카드·시장·왕국·점수판과 주사위 우선. No Thanks/Skyjo/LAMA/젝스님트/포인트샐러드/스시고/폭발고양이(4): 상대 압축, 주 카드판·내 손패 확대, 선택/팝업 보존.
+- 인페르노/프라이데이/오니림/에이전트데커/더 게임(5): 전투·덱·문·미션·네 더미 우선. 프로젝트L/패치워크/아줄/오차드·그로브·포리지/스파로폴리스/쿼클(6): 배치판 우선, 기존 좌표·드래그·카메라 보존.
+- 플래시포인트/마키/민트딜리버리/티켓투라이드(7): native 지도·노선·hit geometry 및 expert 조작 보존. 보난자/13클루/차그녀/SEALED/오하나미(8): 협상/수사/공개발언/사건 카드/정원 우선, 숨은 정보 및 잠금 보존. 단계별 정적 검토는 최신 실기 합격이 아니다.
+
+## 과거 CLASSIC 적용의 게임별 안전 계약
+- 라마·스카이조·포인트셀러드·젝스님트: 칩·3×4 보드·시장·4×5 행, 숨은 정보와 기존 카드 선택 보존. UNO·폭발고양이·스시고·플립7: 색 선택·NOPE·동시 공개·위험 판단/모드 보존. 노땡스·보난자·차그녀: 숨은 칩/패/역할·협상·발언 및 Shadow DOM 격리.
+- 프라이데이·오니림·더 게임: 원본 카드 합성, 확장, 협력 정보 유지. 프로젝트 L·스파로폴리스·오차드 3종: 좌표·카메라·드래그·레시피·주사위 보존. 퀵스·아줄·민트딜리버리: 트레이/모드·타일/슬롯·iframe 보안/지도 보존. 플래시포인트·SEALED·티켓투라이드: 맵·셀·노선·퍼즐·시나리오/보호자 잠금 유지. 인페르노·마키·13클루: 전투·순찰·수사 정보 보존. 과거의 배정/제외 기록은 아래 원문에서 확인하며 신규 강제 정책 아님.
+
+## 통합한 단계별 원본 (역사 기록, 신규 지침 아님)
+- 모바일: [MOBILE-UI-RESET-STAGE1](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE1.md) · [MOBILE-UI-RESET-STAGE2](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE2.md) · [MOBILE-UI-RESET-STAGE3](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE3.md) · [MOBILE-UI-RESET-STAGE4](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE4.md) · [MOBILE-UI-RESET-STAGE5](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE5.md) · [MOBILE-UI-RESET-STAGE6](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE6.md) · [MOBILE-UI-RESET-STAGE7](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE7.md) · [MOBILE-UI-RESET-STAGE8](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/MOBILE-UI-RESET-STAGE8.md)
+- CLASSIC: [UI-CLASSIC-STAGE4](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE4.md) · [UI-CLASSIC-STAGE5](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE5.md) · [UI-CLASSIC-STAGE6](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE6.md) · [UI-CLASSIC-STAGE7](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE7.md) · [UI-CLASSIC-STAGE8](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE8.md) · [UI-CLASSIC-STAGE9](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE9.md) · [UI-CLASSIC-STAGE10](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE10.md) · [UI-CLASSIC-STAGE11-SELECTED](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/UI-CLASSIC-STAGE11-SELECTED.md)
+
+---
+
+## 역사적 트래커 — Board Archive UI 전면 개선 마스터 트래커
 기준일: 2026-12-03 KST. 기준: games/index.json 및 Flash Point v0.9.4 실제 코드.
 목표: 활성 28타이틀(기준작 1 + 개선 27)을 각 게임의 테마와 물리 컴포넌트 중심의 디지털 보드게임 UI로 개선. 숨김 3개는 복귀 시 동일 기준. 신규 등록 시 자동으로 작업 대상에 포함한다.
 상태: 계획 등록. 기준작도 실제 기기 시각 검수 전에는 최종 합격이 아니다. 아래는 작업 순서 제안이며 현재 품질 점수/검수 결과가 아니다.
