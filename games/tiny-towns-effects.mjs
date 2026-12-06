@@ -1,0 +1,112 @@
+// Draft rule helpers; these do not certify any card transcription.
+import { orientations, matchesResource } from "./tiny-towns-geometry.mjs";
+export const RESOURCES = Object.freeze([... "WYRGS"]);
+export const emptyCells = b => b.flatMap((c,i)=>c===null?[i]:[]);
+export const isBuilding = c => !!c?.buildingId;
+export function constructionChoices(board,card,freeTarget=false){
+ const out=new Map();
+ for(const shape of orientations(card.pattern)){
+  const w=1+Math.max(...shape.map(p=>p.x)),h=1+Math.max(...shape.map(p=>p.y));
+  for(let y=0;y<=4-h;y++)for(let x=0;x<=4-w;x++){
+   const cells=shape.map(p=>({index:(y+p.y)*4+x+p.x,expected:p.r}));
+   const consumed=[],posts=[];
+   if(!cells.every(({index,expected})=>{
+    if(matchesResource(board[index],expected)){consumed.push(index);return true;}
+    if(board[index]?.buildingId==="trading-post"){posts.push(index);return true;}return false;
+   })||!consumed.length)continue;
+   consumed.sort((a,b)=>a-b);posts.sort((a,b)=>a-b);
+   const targets=freeTarget||card.id==="shed"?[...emptyCells(board),...consumed].sort((a,b)=>a-b):consumed;
+   for(const target of targets){
+    const move={kind:"build",cardId:card.id,consumed,posts,target};
+    out.set(JSON.stringify(move),move);
+   }
+  }
+ }
+ return [...out.values()];
+}
+export function applyConstruction(board,move){
+ const next=board.slice();
+ for(const i of move.consumed)next[i]=null;
+ if(next[move.target]!==null)throw Error("Occupied build target");
+ next[move.target]={buildingId:move.cardId};return next;
+}
+export function incomingChoices(board,named,{external=false,cavernLeft=0}={}){
+ if(!RESOURCES.includes(named))throw Error("Invalid named resource");
+ const out=[],empty=emptyCells(board);
+ for(const index of empty)out.push({kind:"place",index,resource:named});
+ if(!external)return out;
+ if(cavernLeft>0)out.push({kind:"cavern"});
+ if(board.some(c=>c?.buildingId==="factory"&&c.resource===named)){
+  for(const resource of RESOURCES.filter(r=>r!==named))for(const index of empty)out.push({kind:"place",index,resource});
+ }
+ for(let at=0;at<board.length;at++){
+  const c=board[at];
+  if(c?.buildingId==="warehouse"){
+   const stored=c.stored??[];
+   if(stored.length<3)out.push({kind:"warehouse-store",at});
+   for(let slot=0;slot<stored.length;slot++)for(const index of empty)out.push({kind:"warehouse-swap",at,slot,index});
+  }
+  if(c?.buildingId==="depot"){
+   for(let slot=0;slot<(c.stored??[]).length;slot++)for(const index of empty)out.push({kind:"depot-use",at,slot,index});
+  }
+  if(c?.buildingId==="guildhall"&&c.resource===named)out.push({kind:"skip-resource",at});
+ }
+ return out;
+}
+export function applyIncoming(board,named,move){
+ const b=board.slice();
+ if(move.kind==="place")b[move.index]=move.resource;
+ if(move.kind==="warehouse-store")b[move.at]={...b[move.at],stored:[...(b[move.at].stored??[]),named]};
+ if(move.kind==="warehouse-swap"||move.kind==="depot-use"){
+  const c=b[move.at],stored=c.stored.slice(),old=stored[move.slot];
+  if(move.kind==="warehouse-swap")stored[move.slot]=named;else stored.splice(move.slot,1);
+  b[move.at]={...c,stored};b[move.index]=old;
+ }
+ return b;
+}
+// Explicit choices for the currently implemented construction-triggered effects.
+export function constructionEvent(board,cardId,index){
+ const c=board[index];if(c?.buildingId!==cardId)throw Error("Missing built card");
+ switch(cardId){
+ case "factory":case "bank":return {kind:"mark-resource",index,cardId};
+ case "depot":case "keep":return {kind:"stock-resources",index,remaining:3};
+ case "cabin":return {kind:"extra-resource",remaining:1,optional:true};
+ case "hospital":return {kind:"extra-resource",remaining:2,optional:false};
+ case "rice-paddy":return {kind:"free-housing",remaining:1};
+ case "grove-university":return {kind:"free-building",remaining:1};
+ case "bear-basilica":return {kind:"remove-resource",remaining:2,optional:true};
+ default:return null;
+ }
+}
+export function eventChoices(board,event,publicCards){
+ const empty=emptyCells(board),out=[];
+ switch(event.kind){
+ case "mark-resource":{
+  const used=event.cardId==="bank"?board.filter(c=>c?.buildingId==="bank").map(c=>c.resource):[];
+  return RESOURCES.filter(r=>!used.includes(r)).map(resource=>({kind:"event-mark",resource}));
+ }
+ case "stock-resources":return RESOURCES.map(resource=>({kind:"event-stock",resource}));
+ case "extra-resource":
+  for(const resource of RESOURCES)for(const index of empty)out.push({kind:"event-place",index,resource});break;
+ case "free-housing":case "free-building":
+  for(const card of publicCards.filter(c=>c.type!=="monument"&&(event.kind!=="free-housing"||c.type==="housing")))for(const index of empty)out.push({kind:"event-build",index,cardId:card.id});break;
+ case "remove-resource":
+  board.forEach((c,index)=>{if(RESOURCES.includes(c))out.push({kind:"event-remove",index});});break;
+ default:throw Error("Unknown event");
+ }
+ if(event.optional||!out.length)out.push({kind:"event-done"});
+ return out;
+}
+export function applyEvent(board,event,move){
+ const b=board.slice();
+ if(move.kind==="event-done")return {board:b,events:[]};
+ if(move.kind==="event-mark")b[event.index]={...b[event.index],resource:move.resource};
+ if(move.kind==="event-stock")b[event.index]={...b[event.index],stored:[...(b[event.index].stored??[]),move.resource]};
+ if(move.kind==="event-place")b[move.index]=move.resource;
+ if(move.kind==="event-remove")b[move.index]=null;
+ if(move.kind==="event-build")b[move.index]={buildingId:move.cardId};
+ const events=[];
+ if(move.kind==="event-build"){const next=constructionEvent(b,move.cardId,move.index);if(next)events.push(next);}
+ if((event.remaining??1)>1)events.push({...event,remaining:event.remaining-1});
+ return {board:b,events};
+}
