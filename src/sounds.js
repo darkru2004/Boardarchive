@@ -187,22 +187,43 @@ export function openSoundManager(app, scope, title) {
 function downloadBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 
 // 설정 > 일반: 소리 카드
-export function soundCard(app, games, plainName, assetsPanel=null) {
+// Settings use a single compact snapshot; never retain audio blobs in UI summaries.
+export async function soundAssetSummary(app){
+  const all=await listAll(app.storage),byScope=new Map();
+  let files=0,bytes=0;
+  for(const x of all){
+    if(!byScope.has(x.scope))byScope.set(x.scope,new Set());
+    byScope.get(x.scope).add(x.slot);
+    files+=x.rec.files.length;
+    bytes+=x.rec.files.reduce((n,f)=>n+(Number.isFinite(f.size)?f.size:0),0);
+  }
+  return {byScope,slots:all.length,files,bytes};
+}
+export function soundAssetLabel(app,scope,summary){
+  if(!summary)return '음원 현황 확인 불가';
+  const slots=app.soundLists?.[scope]?.slots||[],installed=summary.byScope.get(scope)||new Set();
+  const own=slots.filter(x=>x.own);
+  const n=slots.filter(x=>installed.has(x.id)).length;
+  if(scope==='all')return '공용 칸 '+n+'/'+slots.length;
+  return own.length?'전용 칸 '+own.filter(x=>installed.has(x.id)).length+'/'+own.length+' · 전체 저장 '+n+'칸':'게임별 저장 '+n+'칸';
+}
+export function soundCard(app, games, plainName, assetsPanel=null, summary=null) {
   const tog = (id, label, get, set) => h('button', { class: 'btn small' + (get() ? ' on' : ''), id, onclick: ev => { const on = !get(); set(on); ev.currentTarget.classList.toggle('on', on); ev.currentTarget.lastChild.textContent = on ? '켜짐' : '꺼짐'; } }, label + ' ', h('small', {}, get() ? '켜짐' : '꺼짐'));
   const slider = (id, val, on) => h('input', { type: 'range', id, min: 0, max: 100, value: Math.round(val * 100), style: 'flex:1;min-width:100px', oninput: e => on(e.target.value / 100) });
-  const rows = games.map(g => h('div', { class: 'row', 'data-bg': g.id, style: 'gap:6px;align-items:center;padding:5px 0;border-bottom:1px dashed #00000020' },
+  const rows = (assetsPanel?[]:games).map(g => h('div', { class: 'row', 'data-bg': g.id, style: 'gap:6px;align-items:center;padding:5px 0;border-bottom:1px dashed #00000020' },
     h('div', { class: 'grow' }, plainName(g.name), h('small', { class: 'muted snd-count', style: 'margin-left:6px' }, '')),
     h('button', { class: 'btn small', onclick: () => openSoundManager(app, g.id, `${plainName(g.name)} · 소리`) }, '이 게임 소리')));
-  listAll(app.storage).then(all => {
+  if(!assetsPanel)listAll(app.storage).then(all => {
     for (const r of rows) {
       const gid = r.dataset.bg, own = new Set(all.filter(x => x.scope === gid).map(x => x.slot)), list = listOf(gid);
       const n = list.slots.filter(s => own.has(s.id)).length, own2 = list.slots.filter(s => s.own).length;
       r.querySelector('.snd-count').textContent = own2 ? `전용 칸 ${list.slots.filter(s => s.own && own.has(s.id)).length}/${own2}` : (n ? `${n}칸` : '');
     }
   }).catch(() => {});
-  const manager=h('div',{class:'paper',id:'soundManagerCard'},h('h3',{},'음원 설치 및 관리'),
+  const manager=h('div',{class:'paper',id:'soundManagerCard'},h('h3',{},'게임별 자산 및 공용 음원'),
     h('div', { class: 'row wrap', style: 'gap:6px;margin-top:8px' }, h('button', { class: 'btn small go', id: 'soundAll', onclick: () => openSoundManager(app, 'all', '공용 소리 (모든 게임)') }, '공용 소리 넣기')),
-    h('details',{style:'margin-top:8px'},h('summary',{},'게임별 음원 관리 · '+games.length+'종'),...rows),
+    h('p',{class:'muted',id:'commonSoundStatus'},soundAssetLabel(app,'all',summary)),
+    assetsPanel?null:h('details',{style:'margin-top:8px'},h('summary',{},'게임별 음원 관리 · '+games.length+'종'),...rows),
     h('div', { class: 'muted', style: 'margin-top:6px' }, '효과음·BGM·목소리 파일을 넣을 수 있어요. 칸이 비어 있으면 합성음이 나거나 조용해요. 효과음 음량은 위 연출 조절판에 있어요. 폰으로 옮길 때는 데이터 관리의 소리 팩을 쓰세요.'));
   if(assetsPanel)assetsPanel.append(manager);
   return h('div', { class: 'paper', id: 'soundCard', style: '--r:-.3deg' },
@@ -233,9 +254,9 @@ export async function runAssetImport(app, files, defaultScope = 'all') {
 }
 
 // 설정 > 데이터: 소리 팩(zip) 내보내기·가져오기 (+ 예전 BGM 백업 가져오기)
-export async function soundPackCard(app) {
-  const all = await listAll(app.storage);
-  const files = all.reduce((a, x) => a + x.rec.files.length, 0), bytes = all.reduce((a, x) => a + x.rec.files.reduce((b, f) => b + (f.size || 0), 0), 0);
+export async function soundPackCard(app,summary=undefined) {
+  if(summary===undefined)summary=await soundAssetSummary(app).catch(()=>null);
+  const {slots,files,bytes}=summary||{slots:0,files:0,bytes:0};
   const pin = h('input', { type: 'file', multiple: true, style: 'display:none', id: 'packFile', onchange: async e => {
     const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
     try { await runAssetImport(app, fs, 'all'); app.render(); } catch (err) { toast(err.message); }
@@ -246,9 +267,9 @@ export async function soundPackCard(app) {
   } });
   return h('div', { class: 'paper taped', id: 'soundPackCard', style: '--r:-.4deg' },
     h('h3', {}, '③ 소리 팩', h('small', { style: 'margin-left:8px' }, 'zip')),
-    h('div', { class: 'muted', style: 'margin-bottom:10px' }, `저장된 소리 ${all.length}칸 · 파일 ${files}개 · 약 ${(bytes / 1048576).toFixed(1)}MB. 소리 파일만 zip 하나로 묶여요. 풀어 보면 파일 이름이 칸 id라서, 그대로 다시 올려도 알아서 분류돼요.`),
+    h('div', { class: 'muted', style: 'margin-bottom:10px' }, (summary?`저장된 소리 ${slots}칸 · 파일 ${files}개 · 약 ${(bytes / 1048576).toFixed(1)}MB. `:'음원 현황 확인 불가. ')+'소리 파일만 zip으로 묶어요. 파일 이름으로 자동 분류합니다.'),
     h('div', { class: 'row wrap' },
-      h('button', { class: 'btn go', id: 'btnExportPack', disabled: !all.length, onclick: async ev => {
+      h('button', { class: 'btn go', id: 'btnExportPack', disabled: summary!==null&&!slots, onclick: async ev => {
         const b = ev.currentTarget; b.disabled = true;
         try { const p = await exportPack(app.storage), d = new Date(), z = n => String(n).padStart(2, '0'); downloadBlob(p.blob, `boardarchive-sounds-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.zip`); toast(`소리 ${p.count}칸(파일 ${p.files}개)을 묶었어요`); } catch (err) { toast(err.message); }
         b.disabled = false;

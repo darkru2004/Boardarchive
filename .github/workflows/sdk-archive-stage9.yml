@@ -1,7 +1,7 @@
 name: SDK archive stage 9
 on:
   push:
-    branches: ['feature/sdk-archive-stage9', 'archive/category-master-20261206', 'fix/archive-gallery-frame-alignment', 'fix/archive-p0-options', 'fix/archive-p1-catalog']
+    branches: ['feature/sdk-archive-stage9', 'archive/category-master-20261206', 'fix/archive-gallery-frame-alignment', 'fix/archive-p0-options', 'fix/archive-p1-catalog', 'fix/archive-assets-unified']
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,3 +36,40 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/archive-catalog.browser.py
       - run: python tests/archive-p0.browser.py
+      - run: python tests/archive-record-dex.browser.py
+  extended_archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [records, home, sounds, shared]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: |
+          python -m playwright install --with-deps chromium
+          if [ ! -x /usr/bin/google-chrome ]; then sudo ln -s "$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')" /usr/bin/google-chrome; fi
+      - if: matrix.shard == 'records' || matrix.shard == 'home'
+        env:
+          BT_SHARD: ${{ matrix.shard }}
+          BT_DEBUG: '1'
+          SHOTS: /tmp/archive-shots
+        run: python tests/browser.test.py
+      - if: matrix.shard == 'sounds'
+        run: python tests/sounds.browser.py
+      - if: matrix.shard == 'shared'
+        run: |
+          python tests/sdk-lightweight.browser.py
+          python tests/sdk-performance.browser.py
+          python tests/netplay.browser.py
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: archive-final-${{ matrix.shard }}-screenshots
+          path: /tmp/archive-shots
+          if-no-files-found: ignore
+          retention-days: 3
