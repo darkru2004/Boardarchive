@@ -12,9 +12,11 @@ const maps=Object.freeze({
  '7-wonders-duel':[['button-primary','.g-duel button.duel-finish'],['button-secondary','.g-duel .duel-status > button']],
  'duel-middle-earth':[['button-primary','.g-duel button.duel-finish'],['button-secondary','.g-duel .duel-status > button']],
  'machi-koro-2':[['button-primary','.mk-start > button.mk-primary,.mk-dock > button.mk-primary'],['button-secondary','.mk-head > button,.mk-dock > button:not(.mk-primary),.mk-panel-head > button']],
- 'palm-island':[['button-primary','.pi-board > button,.pi-board button.pi-action-confirm'],['button-secondary','.pi-dialog > button,.pi-board .pi-main > .pi-list > button']],
- 'food-chain-island':[['button-primary','.fci-hud button[data-action="setup"]'],['button-secondary','.fci-hud button:not([data-action="setup"]),.fci-controls > button']],
- 'railroad-ink':[['button-primary','button.ri-end'],['button-secondary','.ri-zoom > button']]
+ 'palm-island':[['button-primary','.pi-board > button,.pi-footer > button.on'],['button-secondary','.pi-dialog > button,.pi-footer > button:not(.on),.pi-dock > button']],
+ 'food-chain-island':[['button-primary','.fci-hud button[data-action="setup"],.fci-sea > button[data-action="end"]'],['button-secondary','.fci-hud button:not([data-action="setup"]),.fci-controls > button,.fci-sheet > button']],
+ 'railroad-ink':[['button-primary','button.ri-end'],['button-secondary','.ri-zoom > button,.ri-actions > button']],
+ 'for-northwood':[['button-primary','.nw-controls > button[data-options]'],['button-secondary','.nw-info[data-info]']],
+ 'tiny-towns':[['button-secondary','.tt-top > button,.tt-panel > button:not(.tt-card)']]
 });
 export function masterRoleMap(gameId){
  const rules=Object.hasOwn(maps,gameId)?maps[gameId]:[];
