@@ -240,7 +240,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   ctx.toggleFullscreen=playMenu.toggleFullscreen;
   if(entry.immersive)layoutMenuMount=playMenu.panel;
   // Stage 5: mutually exclusive, offline-only Flip7 trial (default AUTO, URL off escape).
-  const pilotV3 = !netHost && !cup && await attachFlip7V3Pilot({app,entry,root:gameRoot,ctx,isCurrent:()=>!leaving&&app.activeGameCleanup===cleanup,
+  const pilotV3 = !cup && await attachFlip7V3Pilot({app,entry,root:gameRoot,ctx,isCurrent:()=>!leaving&&app.activeGameCleanup===cleanup,
     motionOptions:{enabled:()=>!app.fast&&fxPrefs.motion&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,speed:()=>fxPrefs.speed}});
   if(leaving||app.activeGameCleanup!==cleanup)return;
   if(!pilotV3){
@@ -352,6 +352,10 @@ export async function launchGuestGame(app, entry, session, link = null, identity
   if(entry.immersive)document.body.classList.add('immersive');
   guestMenu=mountArchivePlayMenu({exitBtn});
   ctx.toggleFullscreen=guestMenu.toggleFullscreen;
+  const pilotV3=await attachFlip7V3Pilot({app,entry,root:gameRoot,ctx,isCurrent:()=>!done&&app.activeGameCleanup===cleanup,
+    motionOptions:{enabled:()=>!app.fast&&fxPrefs.motion&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,speed:()=>fxPrefs.speed}});
+  if(done||app.activeGameCleanup!==cleanup)return;
+  if(!pilotV3){
   applySkins(app, entry.id, gameRoot);
   await applyFonts(app, entry.id, gameRoot);
   if(done||app.activeGameCleanup!==cleanup)return;
@@ -361,6 +365,7 @@ export async function launchGuestGame(app, entry, session, link = null, identity
   if(done||app.activeGameCleanup!==cleanup)return;
   numbers=ctx.numbers;
   ctx.numberMotion = numberMotion = createNumberMotion(numbers, { root:gameRoot, enabled:()=>!app.fast && fxPrefs.motion && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches, speed:()=>fxPrefs.speed });
+  }
   ctx.tokens = createTokenHost({app,ctx,root:gameRoot,preferences:()=>({motion:!app.fast&&fxPrefs.motion,quality:fxPrefs.level<2?'low':'normal',speed:1})});
   try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.dispose();try{session.close('mount-failed')}catch{}try{link?.close()}catch{}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   return instance;
