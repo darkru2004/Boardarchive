@@ -90,10 +90,10 @@ if(isOver(state)&&!finished&&!dead){finished=true;await play(now.status==='won'?
 const dragStyle=document.createElement('style');dragStyle.textContent='.g-onirim .on-handitem>.on-card{touch-action:none;cursor:grab}.g-onirim .on-drag-target{outline:3px solid #f0d48c;outline-offset:-2px;border-radius:6px}';container.append(dragStyle);
 const dragAllowed=()=>!!state&&!dead&&!finished&&!locked&&!isOver(state)&&game(state).prompt?.title==='행동 선택';
 const dragTargets=t=>{if(!dragAllowed())return [];const g=game(state);return (g.choiceValues||[]).flatMap((v,i)=>Array.isArray(v)&&String(v[1]?.id)===t.id&&['play','discard'].includes(v[0])?[{i,zone:v[0]==='discard'?'discard':'row',side:v[2]||''}]:[])};
-const dragMaster=BoardDrag.mount(root,{
- selector:'.on-handitem>.on-card',enabled:dragAllowed,revision:()=>state?.actions.length,anchor:'center',touchLift:28,
+const dragMaster=BoardDrag.mount(container,{
+ selector:'.g-onirim .on-handitem>.on-card',enabled:dragAllowed,revision:()=>state?.actions.length,anchor:'center',touchLift:28,
  source:n=>{const id=n.dataset.card;return dragTargets({id}).length?{id,label:n.textContent}:null},
- ghost:(t,n)=>{const c=n.cloneNode(true);Object.assign(c.style,{width:'100%',height:'100%',margin:'0',transform:'none',display:'grid',placeContent:'center',backgroundSize:'100% 100%',borderRadius:'8px',color:'white'});return c},
+ ghost:(t,n)=>BoardDrag.visualClone(n),
  target:(p,t)=>{const ts=dragTargets(t);if(BoardDrag.hitDOM(root,p,'[data-discard]'))return ts.find(a=>a.zone==='discard')||null;const row=BoardDrag.hitDOM(root,p,'.on-lab');if(!row)return null;const r=row.getBoundingClientRect(),side=p.x<r.left+r.width/2?'L':'R';return ts.find(a=>a.zone==='row'&&a.side===side)||ts.find(a=>a.zone==='row'&&!a.side)||null},
  targets:dragTargets,key:a=>String(a.i),validate:(t,a)=>dragTargets(t).some(m=>m.i===a.i&&m.zone===a.zone),
  preview:(t,a,v)=>{q('.on-lab')?.classList.toggle('on-drag-target',!!a&&v.ok&&a.zone==='row');q('[data-discard]')?.classList.toggle('on-drag-target',!!a&&v.ok&&a.zone==='discard')},
