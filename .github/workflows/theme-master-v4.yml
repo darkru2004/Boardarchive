@@ -1,11 +1,14 @@
 name: Theme Master V4 foundation
 on:
   push:
-    branches: ['theme/v4-rebuild-foundation']
+    branches: ['theme/v4-rebuild-foundation', 'theme/v4-classic-components']
   pull_request:
     paths:
       - 'core/theme-master.js'
       - 'src/theme-master-bridge.js'
+      - 'src/theme-master-panel.js'
+      - 'src/theme-host.css'
+      - 'src/theme-media-adapter.js'
       - 'src/theme-host.js'
       - 'src/theme-adapter.js'
       - 'tests/theme-master.browser.py'
@@ -21,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --experimental-default-type=module --test tests/theme-master.test.mjs tests/theme-adapter.test.mjs tests/theme-v3-engine.test.mjs tests/theme-assignment.test.mjs tests/number-kit.test.mjs tests/assets.test.mjs tests/compat.test.mjs
+      - run: node --experimental-default-type=module --test tests/theme-master.test.mjs tests/theme-adapter.test.mjs tests/theme-media-adapter.test.mjs tests/theme-v3-engine.test.mjs tests/theme-assignment.test.mjs tests/number-kit.test.mjs tests/assets.test.mjs tests/compat.test.mjs
       - run: |
           node tools/build.mjs
           node tools/build.mjs --check
