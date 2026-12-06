@@ -206,8 +206,8 @@ export function mount(container,ctx){
   if(kind==='yakuman'){fxCall('burst',content,{kind:'star',color:['#ffd76a','#fff3bb'],n:26,spread:100});fxCall('shakeScreen',5,260);}
   cutTimer=win.setTimeout(closeCut,duration);return true;
  }
- let resultKit=null,flight=null,flightUntil=0;const zoomMotions=new Set();
- const stopFlight=(complete=false)=>{if(flight){const f=flight;flight=null;f.anim?.cancel();f.target.classList.remove('sj-inflight');f.ghost.remove();if(complete)f.land();}flightUntil=0;};
+ let resultKit=null,flight=null,flightUntil=0,tileFlightFx=null;const zoomMotions=new Set();
+ const stopFlight=(complete=false)=>{if(flight){const f=flight;flight=null;tileFlightFx?.cancelFlights?.();if(complete)f.land();}flightUntil=0;};
  const fxCall=(name,...args)=>{try{const p=fx?.[name]?.(...args);p?.catch?.(()=>{});}catch{}};
  function tileSource(move,seat){
   if(move==='draw')return stock.lastElementChild?.getBoundingClientRect()??stock.getBoundingClientRect();
@@ -221,29 +221,16 @@ export function mount(container,ctx){
   stopFlight(true);const draw=event.kind==='draw',a=draw?(event.seat===H?ownhand:anchors['hand-'+event.seat]):anchors['river-'+event.seat];
   const target=[...a.children].find(t=>t.dataset.sjId===event.tileId);
   const land=()=>{if(dead)return;sound(draw?'card.draw':'card.slam');if(!draw&&motionOK()&&target?.isConnected){fxCall('ring',target,{color:'#efd49a',power:.8});fxCall('dust',target,{color:'#c7b47d',n:5,spread:30});fxCall('buzz',event.seat===H?15:7);}};
-  if(!motionOK()||!target?.animate||!event.source||!target.isConnected){land();return;}
-  // Replace only the active tile's common FLIP; other tiles keep Tile Kit motion.
-  for(const anim of target.getAnimations())anim.cancel();
-  const r=target.getBoundingClientRect(),src=event.source,rr=root.getBoundingClientRect();
-  if(!r.width||!r.height||!src.width||!src.height){land();return;}
-  const ghost=doc.createElement('div');ghost.className='ba-tile-v1 sj-flight';ghost.dataset.face=target.dataset.face;ghost.dataset.kind=event.kind;ghost.setAttribute('aria-hidden','true');
-  ghost.style.cssText='left:'+(r.left-rr.left)+'px;top:'+(r.top-rr.top)+'px;width:'+r.width+'px;height:'+r.height+'px;--ba-tile-width:'+r.width+'px;--ba-tile-edge:'+target.style.getPropertyValue('--ba-tile-edge');
-  const body=target.querySelector('.ba-tile-v1__body').cloneNode(true);
-  body.style.transform='translate(-50%,-50%) rotate('+(draw?0:parseFloat(target.style.getPropertyValue('--sj-angle'))||0)+'deg)';
-  ghost.append(body);root.append(ghost);target.classList.add('sj-inflight');
-  const dx=src.left+src.width/2-r.left-r.width/2,dy=src.top+src.height/2-r.top-r.height/2;
-  const start=Math.max(.35,Math.min(1.45,src.width/r.width)),dur=draw?390:340,arc=draw?20:26;
-  const transform=(x,y,scale,angle)=>'translate('+x+'px,'+y+'px) scale('+scale+') rotate('+angle+'deg)';
+  if(event.presented||!motionOK()||!target?.isConnected||!event.source){land();return;}
+  tileFlightFx??=ctx.fx?.scope?.(ownhand);
+  if(!tileFlightFx?.on||typeof tileFlightFx.fly!=='function'){land();return;}
+  const r=target.getBoundingClientRect(),src=event.source;if(!r.width||!r.height||!src.width||!src.height){land();return;}
+  if(tileFlightFx.claimMotion&&!tileFlightFx.claimMotion(event.id,'tile:'+event.tileId))return;
+  const start=Math.max(.35,Math.min(1.45,src.width/r.width)),dur=draw?390:340;
   if(!draw)sound('card.slide');
-  const anim=ghost.animate([
-   {transform:transform(dx,dy,start,draw?-18:10),opacity:1},
-   {transform:transform(dx*.48,dy*.48-arc,Math.max(1,start)*1.10,draw?12:-12),offset:.52},
-   {transform:transform(0,0,1.10,0),offset:.86},
-   {transform:transform(0,0,1,0)}
-  ],{duration:dur,easing:'cubic-bezier(.22,.65,.24,1)',fill:'both'});
-  const current={anim,ghost,target,land};flight=current;flightUntil=win.performance.now()+dur;
-  anim.onfinish=()=>{if(flight!==current)return;flight=null;flightUntil=0;ghost.remove();target.classList.remove('sj-inflight');land();};
-  anim.oncancel=()=>{if(flight===current){flight=null;flightUntil=0;ghost.remove();target.classList.remove('sj-inflight');}};
+  const current={target,land};flight=current;flightUntil=win.performance.now()+dur/(tileFlightFx.speed||1);
+  const done=()=>{if(flight!==current)return;flight=null;flightUntil=0;land();};
+  try{Promise.resolve(tileFlightFx.fly({from:src,to:target,node:target,size:{w:r.width,h:r.height},fromScale:start,scale:1,dur,arc:draw?.16:.19,spin:0,hide:true,flip:false,land:false,trail:false})).then(done,done);}catch{done();}
  }
  const stopZoom=()=>{for(const a of [...zoomMotions])a.cancel();zoomMotions.clear();};
  const motionOK=()=>fxPrefs.motion&&!doc.hidden&&!win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -336,7 +323,7 @@ export function mount(container,ctx){
   let hand=v.hands[H].filter(id=>id!==v.drawn).sort((a,b)=>R.typeOf(a)-R.typeOf(b)||a-b);if(v.drawn!==null&&v.hands[H].includes(v.drawn))hand.push(v.drawn);
   zones.push({id:'own',tiles:hand.map(id=>front(id,{pose:'standing',selectable:!modalKind&&canAct()&&moves.includes('discard:'+id),selected:id===selected}))});
   const zoomChanges=fitRivers();
-  root.dataset.motion=String(fxPrefs.motion);kit.setMotion(fxPrefs.motion);kit.setView({revision:v.revision,zones},{anchors,event,animate:!!event});for(const z of zones)decorate(anchors[z.id],z.tiles);
+  root.dataset.motion=String(fxPrefs.motion);kit.setMotion(fxPrefs.motion);kit.setView({revision:v.revision,zones},{anchors,event,animate:!!event,presentedTileIds:event?.tileId&&['draw','discard'].includes(event.kind)?[event.tileId]:[]});for(const z of zones)decorate(anchors[z.id],z.tiles);
   if(event?.kind==='shuffle'){stopFlight();stopZoom();}else{zoomRivers(zoomChanges,event);flyTile(event);}
   controls.replaceChildren();
   if(v.over){status.textContent='대전 종료';controls.append(btn('최종 결과',finish,{primary:true}));return;}
@@ -356,14 +343,14 @@ export function mount(container,ctx){
   target:p=>{const n=BoardDrag.hitDOM(rivers,p,'[data-sj-seat]');return n?{seat:+n.dataset.sjSeat}:null},
   targets:dragTargets,key:a=>String(a.seat),validate:(t,a)=>a.seat===H&&dragTargets(t).length>0,
   preview:(t,a,v)=>{anchors['river-'+H].classList.toggle('sj-drag-target',!!a&&v.ok&&a.seat===H)},
-  commit:(t,a)=>{if(a.seat!==H||!dragTargets(t).length)return false;const before=s.revision;act('discard:'+t.id);return guest?waiting:s.revision!==before}
+  commit:(t,a,meta)=>{if(a.seat!==H||!dragTargets(t).length)return false;const before=s.revision;act('discard:'+t.id,false,false,!!meta?.motionPresented);return guest?waiting:s.revision!==before}
  });
  function finish(){if(done||dead||!s?.over)return;const result=guest?net.result:R.result(s);if(!result)return;done=true;const won=result.ranking.find(p=>p.seat===H)?.rank===1;scene(won?'win':'lose',{el:root,text:'대전 종료',eventId:'sj-finish'});Promise.resolve(ctx.finish(result)).catch(()=>{});}
  function schedule(){if(timer!==null){win.clearTimeout(timer);timer=null;}if(guest||dead||done||!s||s.over||(!host&&modalKind)||s.phase==='result')return;const moves=R.legalMoves(s),seat=s.turn,rev=s.revision;const forced=s.phase==='ron'&&moves.length===1&&moves[0]==='pass';if(remote(seat)&&!forced||seat===H&&!forced)return;
   const ms=forced?45:s.phase==='draw'?220:s.phase==='discard'?380:160;
   timer=win.setTimeout(()=>{timer=null;if(dead||done||(!host&&modalKind)||!s||s.revision!==rev||s.turn!==seat||remote(seat)&&!forced)return;const move=forced?'pass':botChoose(s,ctx.players[seat]?.traits,ctx.rng).move;act(move,true);},Math.max(5,ctx.delay?.(ms)??ms,!forced&&motionOK()?flightUntil-win.performance.now()+30:0));
  }
- function act(move,automatic=false,fromRemote=false){
+ function act(move,automatic=false,fromRemote=false,presented=false){
   if(guest){if(dead||done||modalKind||!canAct()||!legal().includes(move)||move==='next')return false;waiting=net.move({action:move});render();return waiting}
   if(dead||done||!s||s.over||(!automatic&&!fromRemote&&s.turn!==H)||!R.legalMoves(s).includes(move))return false;
   if(host&&remote(s.turn)&&!fromRemote&&move!=='next'&&!(automatic&&s.phase==='ron'&&R.legalMoves(s).length===1&&move==='pass'))return false;
@@ -374,7 +361,7 @@ export function mount(container,ctx){
   R.applyMove(s,move,ctx.rng);
   const eid='sj-'+s.revision;let event=null;
   if(move==='draw'&&s.phase==='discard')event={id:eid,kind:'draw',seat,source,tileId:seat===H?token(s.drawn):'masked-'+s.round+'-'+seat+'-'+(s.hands[seat].length-1)};
-  if(move.startsWith('discard:')){lastDiscard=Number(move.slice(8));event={id:eid,kind:'discard',tileId:token(lastDiscard),seat,source};addLog(nm(seat)+' · '+R.tileLabel(lastDiscard)+' 버림');speak(seat,'discard',eid);}
+  if(move.startsWith('discard:')){lastDiscard=Number(move.slice(8));event={id:eid,kind:'discard',tileId:token(lastDiscard),seat,source,presented};addLog(nm(seat)+' · '+R.tileLabel(lastDiscard)+' 버림');speak(seat,'discard',eid);}
   if(move==='next'){clearResult();modalKind=null;modal.hidden=true;panel.replaceChildren();lastDiscard=null;if(!s.over){event={id:eid,kind:'shuffle'};addLog('다음 국 · 친 '+nm(s.dealer));}}
   if(s.phase==='result'&&s.last&&resultRound!==s.round){
    const r=s.last;addLog((r.kind==='draw'?'유국':r.kind==='ron'?'론':'쯔모')+' · '+r.wins.map(w=>nm(w.seat)+' +'+w.received).join(', '));
@@ -389,6 +376,6 @@ export function mount(container,ctx){
  if(host){offs.push(net.onMove((seat,m)=>remote(seat)&&s&&s.turn===seat&&typeof m?.action==='string'&&m.action!=='next'&&act(m.action,false,true)===true),net.on('lost',()=>{if(!dead&&s){render();schedule()}}),net.on('restored',()=>{if(!dead&&s){render();schedule()}}));}
  if(guest){modal.hidden=true;offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;lastRev=rev;waiting=false;lost=!!net.lost;selected=null;dragMaster.cancel();if(v.phase==='result'&&modalKind&&modalKind!=='result'){modalKind=null;modal.hidden=true;panel.replaceChildren();}if(v.phase!=='result'&&modalKind==='result'){clearResult();modalKind=null;modal.hidden=true;panel.replaceChildren();}s=v;render()}),net.on('reject',()=>{waiting=false;render()}),net.on('lost',()=>{lost=true;waiting=false;dragMaster.cancel();render()}),net.on('end',()=>finish()),net.on('takeover',()=>render()),net.on('restored',()=>render()));render();}
  else showSetup();
- return {destroy(){if(dead)return;dead=true;offs.forEach(off=>off());dragMaster.destroy();if(timer!==null)win.clearTimeout(timer);timer=null;stopFlight();stopZoom();doc.removeEventListener('visibilitychange',visibility);display?.dispose();clearResult();kit.destroy();fx?.dispose?.();win.removeEventListener('resize',resize);win.visualViewport?.removeEventListener('resize',resize);root.remove();}};
+ return {destroy(){if(dead)return;dead=true;offs.forEach(off=>off());dragMaster.destroy();if(timer!==null)win.clearTimeout(timer);timer=null;stopFlight();if(tileFlightFx&&tileFlightFx!==fx)tileFlightFx.releaseScope?.();stopZoom();doc.removeEventListener('visibilitychange',visibility);display?.dispose();clearResult();kit.destroy();fx?.dispose?.();win.removeEventListener('resize',resize);win.visualViewport?.removeEventListener('resize',resize);root.remove();}};
 }
 export default {meta,newGame:R.newGame,currentSeat:R.currentSeat,isOver:R.isOver,legalMoves:R.legalMoves,applyMove:R.applyMove,botChoose,result:R.result,viewFor:R.viewFor,mount};
