@@ -723,3 +723,66 @@ html.aa-medal-locked .archive-medal[data-medal=locked]{width:48px;height:48px;ba
 .archive-shell.archive-settings #presentationCard details{margin:10px 0;padding:8px;border:1px solid #9b8b7544;border-radius:8px}
 .archive-shell.archive-settings #presentationCard summary{cursor:pointer;font-weight:700}
 @media(min-width:760px){.archive-shell.archive-settings .settabs{grid-template-columns:repeat(6,minmax(0,1fr))}.archive-shell.archive-settings .spane>.paper{margin-bottom:0}}
+
+/* Archive P1: compact home controls; preserve artwork IDs and 5:4 gallery crop. */
+.archive-home .archive-account-row{display:flex;justify-content:flex-end;align-items:center;min-width:0}
+.archive-home .archive-account-row #familyProfileButton{margin:6px 0!important;min-height:38px;max-width:100%}
+.archive-shell .archive-tools.archive-tools-p1{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin:10px 0 12px;position:relative;top:auto;min-width:0}
+.archive-shell .archive-tools-p1 .archive-search-row{min-width:0;width:100%;max-width:none;flex-wrap:nowrap}
+.archive-shell .archive-tools-p1 .archive-modes{width:auto;flex:none}
+.archive-shell .archive-tools-p1 .archive-modes .btn{padding:7px 8px;min-height:42px;font-size:12px}
+.archive-shell .archive-quick-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.archive-shell .archive-quick-filters .btn,.archive-shell .archive-extra-chips .btn{min-width:0;white-space:normal;padding:7px 5px;min-height:36px;font-size:12px;line-height:1.2}
+.archive-shell .archive-extra-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px}
+.archive-shell .archive-filter-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.archive-shell #archiveFilterStatus{flex:1 1 100px;font-size:12px;color:#c6d1dc;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+.archive-shell .archive-filter-actions .btn{min-height:36px;white-space:nowrap}
+.archive-shell .archive-advanced-filters{border:1px solid #46566a;border-radius:10px;background:#19293b;padding:8px}
+.archive-shell .archive-advanced-filters[hidden],.archive-shell #archiveExtraFilters[hidden]{display:none!important}
+.archive-shell .archive-advanced-filters .archive-bgg-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.archive-shell .archive-filter-field{display:flex;flex-direction:column;gap:3px;min-width:0;color:#d9e4ec}
+.archive-shell .archive-filter-field select{width:100%;flex:auto}
+.archive-shell .archive-list .archive-game-slot .gcard .ttl,.archive-shell .archive-list .archive-game-slot .gcard .meta,.archive-shell .archive-list .archive-game-slot .gcard .st{padding-right:52px}
+.archive-shell .gcard .tag.coop{color:#36694a;background:#dce9d7}
+.archive-shell .archive-gallery .gcard .ttl{min-height:2.7em}
+.archive-shell .archive-gallery .gcard .st{margin-top:auto}
+@media(min-width:760px){.archive-shell .archive-quick-filters,.archive-shell .archive-extra-chips{grid-template-columns:repeat(6,minmax(0,1fr))}.archive-shell .archive-advanced-filters .archive-bgg-controls{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1000px) and (orientation:landscape){.archive-shell .archive-tools.archive-tools-p1{grid-template-columns:minmax(220px,1fr) minmax(0,1.5fr);align-items:start}.archive-shell .archive-tools-p1 .archive-search-row{grid-column:1}.archive-shell .archive-tools-p1 #homeFilter{grid-column:2}.archive-shell .archive-filter-actions,.archive-shell .archive-advanced-filters{grid-column:1/-1}}
+@media(max-width:760px){.archive-shell .archive-hero{padding:12px;gap:8px}.archive-shell .archive-hero h1{font-size:clamp(24px,6.5vw,32px)}.archive-shell .archive-hero p{font-size:11px}.archive-shell .archive-kicker{font-size:9px}.archive-shell .hero-score strong{font-size:24px}.archive-shell .archive-join{min-height:38px;padding:8px 10px}.archive-shell .archive-library{margin-top:8px}.archive-shell .archive-gallery #favGrid .gcard .ttl{min-height:2.7em}}
+
+/* Archive art & layout: independent of game themes and game HUD. */
+.archive-shell .archive-hero{isolation:isolate;min-width:0}
+.archive-shell .hero-copy{min-width:0}
+.archive-shell .hero-score{white-space:normal;max-width:132px}
+.archive-shell .archive-hero-actions{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:stretch;min-width:0}
+.archive-shell .archive-hero-actions>#familyProfileButton,.archive-shell .archive-hero-actions>.archive-join{grid-column:auto;justify-self:stretch;min-width:0;width:100%;margin:0!important;min-height:44px;justify-content:center;white-space:normal;text-align:center;overflow-wrap:anywhere}
+.archive-shell .archive-hero-actions>#familyProfileButton{background:#21354a;color:#f5efdf;border-color:#698095;display:flex!important}
+.archive-shell .archive-hero-actions>.archive-join{flex-direction:column;gap:3px;padding:7px 5px}
+.archive-shell .archive-hero-actions>.archive-join small{font-size:10px}
+.archive-shell .archive-hero-actions:has(> :only-child){grid-template-columns:minmax(0,1fr)}
+.archive-shell .archive-hero h1{overflow-wrap:anywhere}
+.archive-shell .archive-hero p{color:#e2e9ef}
+.archive-shell .top{min-width:0;flex-wrap:wrap}
+.archive-shell .brand{min-width:0;overflow-wrap:anywhere}
+.archive-shell .top .rec{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.archive-shell .paper{overflow-wrap:anywhere}
+.archive-shell .paper .row>*{min-width:0}
+.archive-shell .paper select{max-width:100%}
+.archive-shell .paper .btn{white-space:normal}
+body:not(.playing) #nav a .nav-symbol{display:grid;place-items:center;width:29px;height:29px;flex:none;line-height:1}
+body:not(.playing) #nav a:focus-visible{outline:2px solid #e3c281;outline-offset:-3px;border-radius:8px}
+body:not(.playing) #nav a.on .nav-symbol{filter:drop-shadow(0 0 3px #e3c28166)}
+/* One available banner may cover both orientations; installed orientation wins. */
+html.aa-banner-pc:not(.aa-banner-mobile) .archive-shell .archive-hero{background:linear-gradient(90deg,#0b1727db,#0b1727a6),var(--aa-banner-pc) center/cover no-repeat;min-height:142px}
+html.aa-banner-mobile .archive-shell .archive-hero{background:linear-gradient(90deg,#0b1727db,#0b1727a6),var(--aa-banner-mobile) center/cover no-repeat}
+html.aa-bg-main body:not(.playing):not(.immersive){background:linear-gradient(#101c2ab3,#101c2acc),var(--aa-bg-main) center/1024px repeat;background-attachment:scroll}
+html.aa-texture-panel body:not(.playing) #nav{background:linear-gradient(#142233c9,#142233de),var(--aa-texture-panel) center/512px repeat}
+html.aa-texture-panel .archive-shell .archive-setup-sheet{background:linear-gradient(#18293bc9,#18293bde),var(--aa-texture-panel) center/512px repeat}
+html.aa-logo-wide .archive-shell .archive-hero h1{width:min(100%,380px);aspect-ratio:3/1}
+html.aa-frame-game:not(.aa-frame-favorite) .archive-shell .archive-gallery #favGrid .gcard .pic::after{content:"";position:absolute;inset:0;background:var(--aa-frame-game) center/100% 100% no-repeat;pointer-events:none;z-index:1}
+@media(min-width:1000px) and (orientation:landscape){
+ .archive-shell .archive-hero{grid-template-columns:minmax(0,1fr) auto minmax(150px,220px)}
+ .archive-shell .archive-hero-actions{grid-column:3;grid-template-columns:minmax(0,1fr)}
+ html.aa-banner-pc .archive-shell .archive-hero{background:linear-gradient(90deg,#0b1727db,#0b1727a6),var(--aa-banner-pc) center/cover no-repeat;min-height:180px}
+ html.aa-logo-wide .archive-shell .archive-hero h1{width:min(100%,440px)}
+}
