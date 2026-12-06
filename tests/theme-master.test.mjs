@@ -73,7 +73,7 @@ test('default and explicit routing read only, honor OFF and preserve unverified 
  assert.equal((await prepareMasterTrial({app,entry:{id:'skyjo'},root})).context.themeId,RECOMMENDED.skyjo);
  assert.equal(await prepareMasterTrial({app,entry:{id:'skyjo'},root,network:true}),null);
  assert.equal((await prepareMasterTrial({app,entry:{id:'uno'},root,network:true})).context.themeId,RECOMMENDED.uno);
- assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root,network:true}),null);
+ assert.equal((await prepareMasterTrial({app,entry:{id:'flip7'},root,network:true})).context.themeId,RECOMMENDED.flip7);
  root.ownerDocument.defaultView.location.search='?themeV4=classic';
  assert.equal((await prepareMasterTrial({app,entry:{id:'flip7'},root,network:true})).context.themeId,'classic');
  root.ownerDocument.defaultView.location.search='?themeV4=off';

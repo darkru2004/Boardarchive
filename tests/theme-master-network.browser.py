@@ -89,6 +89,13 @@ def act_uno(page):
         b=root.locator(sel)
         if b.count() and b.first.is_visible():b.first.click(timeout=3000);return True
     return False
+def flip_settlement(page):
+    # Names are perspective-dependent. Compare scores and stable seat IDs.
+    rows=page.locator('.f7-endtable > div').all_text_contents()
+    values=sorted(tuple(int(n) for n in re.findall(r'[+\-]?\d+',row)[-2:]) for row in rows)
+    seats=page.locator('.f7-seat').evaluate_all("""a=>a.map(e=>[e.dataset.seat,e.querySelector('.f7-total')?.innerText||''])""")
+    totals={int(i):int(re.search(r'-?\d+',txt).group()) for i,txt in seats}
+    return {'rows':values,'seats':totals}
 def act_flip(page):
     # Prefer STAY when legal, to exercise both humans and settle in bounded time.
     b=page.locator('.f7-actionwrap button[data-m="1"]:not([disabled])')
@@ -115,7 +122,7 @@ try:
         scenarios=[('flip7','casino','industrial',False),('flip7','casino','industrial',True)] if diagnose else [('uno','retro','classic',True)]
         failures=[]
         for gid,host_theme,guest_theme,v4 in scenarios:
-            query='&themeV4=saved' if gid=='flip7' and v4 else '&themeV4=off' if gid=='flip7' else ''
+            query='&themeV4=off' if gid=='flip7' and not v4 else ''
             hc,h,he=open_page(browser,{'width':1280,'height':800},query)
             gc,g,ge=open_page(browser,{'width':390,'height':844},query)
             try:
@@ -149,9 +156,8 @@ try:
                         if h.locator('.f7-actionwrap .f7-endtable').count():
                             # Compare settlement text keyed by player name, independent of theme rendering.
                             g.wait_for_selector('.f7-actionwrap .f7-endtable',timeout=60000)
-                            a=sorted(h.locator('.f7-endtable > div').all_text_contents())
-                            b=sorted(g.locator('.f7-endtable > div').all_text_contents())
-                            assert a==b,'settlement totals differ'
+                            a=flip_settlement(h);b=flip_settlement(g)
+                            assert a==b,('settlement totals differ',a,b)
                             if all(moves):done=True;break
                             # A forced or bot-only round may end without both humans acting.
                             next_button=h.locator('.f7-actionwrap button[data-m]:not([disabled])')
@@ -165,9 +171,13 @@ try:
                     h.wait_for_timeout(30 if gid=='uno' else 90)
                 assert done and all(moves),(gid,'both sides must act and reach settlement',moves)
                 if gid=='flip7':
-                    a=sorted(h.locator('.f7-endtable > div').all_text_contents())
-                    b=sorted(g.locator('.f7-endtable > div').all_text_contents())
-                    assert a and a==b,'settlement totals differ'
+                    a=flip_settlement(h);b=flip_settlement(g)
+                    assert a['rows'] and a==b,('settlement totals differ',a,b)
+                    if LIVE:
+                        for page in (h,g):
+                            transport=page.evaluate('window.__themeWs')
+                            assert not transport['closes'] and not transport['errors'],transport
+                        assert any(v.get('between') and not v.get('busy') for v in g.evaluate('window.__themeWs.views')),'settled authoritative view absent'
                 else:
                     assert g.locator('.g-uno .un-opp [data-id]').count()==0
                 assert before==[prefs(h),prefs(g)],'settings changed during play'
