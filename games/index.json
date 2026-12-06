@@ -7088,7 +7088,7 @@
     {
       "id": "cascadia",
       "file": "cascadia.js",
-      "name": "캐스캐디아 PLUS",
+      "name": "캐스캐디아",
       "version": "0.1.0",
       "compatVersion": 1,
       "players": {
@@ -7096,7 +7096,7 @@
         "max": 4
       },
       "minutes": 35,
-      "desc": "서식지와 동물을 골라 육각형 생태계를 만들고 점수를 얻는 공간 퍼즐. 기본·추가 카드, 솔로 시나리오.",
+      "desc": "서식지와 동물을 골라 육각형 생태계를 만드는 기본판 공간 퍼즐. 1~4인, 솔로 시나리오.",
       "theme": {
         "accent": "#d5b66c",
         "table": "#365843",

@@ -1,57 +1,4 @@
-export const enabledCards={
-  "bear": [
-    "A",
-    "B",
-    "C",
-    "D",
-    "E",
-    "F",
-    "G",
-    "KS",
-    "EC"
-  ],
-  "elk": [
-    "A",
-    "B",
-    "C",
-    "D",
-    "E",
-    "F",
-    "G",
-    "KS"
-  ],
-  "salmon": [
-    "A",
-    "B",
-    "C",
-    "D",
-    "E",
-    "F",
-    "G",
-    "KS"
-  ],
-  "hawk": [
-    "A",
-    "B",
-    "C",
-    "D",
-    "E",
-    "F",
-    "G",
-    "KS",
-    "EC"
-  ],
-  "fox": [
-    "A",
-    "B",
-    "C",
-    "D",
-    "E",
-    "F",
-    "G",
-    "KS"
-  ]
-};
+export const enabledCards=Object.fromEntries(["bear","elk","salmon","hawk","fox"].map(a=>[a,Object.freeze(["A","B","C","D"])]));
 function makeScoring(enabled){
  const dirs=[[1,-1],[1,0],[0,1],[-1,1],[-1,0],[0,-1]],animals=Object.keys(enabled);
  const xy=k=>k.split(",").map(Number), key=(q,r)=>`${q},${r}`, add=(k,d)=>{const [q,r]=xy(k),[a,b]=dirs[d];return key(q+a,r+b)},near=k=>dirs.map((_,d)=>add(k,d));
@@ -78,49 +25,27 @@ function makeScoring(enabled){
  A:()=>cap([0,4,11,19,27],bears.filter(g=>g.length===2).length),
  B:()=>10*bears.filter(g=>g.length===3).length,
  C:()=>sum(bears.map(g=>[0,2,5,8][g.length]||0))+([1,2,3].every(n=>bears.some(g=>g.length===n))?3:0),
- D:()=>sum(bears.map(g=>[0,0,5,8,13][g.length]||0)),
- E:()=>3*bears.filter(g=>g.length===1&&near(g[0]).some(k=>!Object.hasOwn(b,k))).length,
- F:()=>12*bears.filter(g=>g.length>=3&&["elk","salmon","hawk","fox"].every(a=>types(adjAnimals(g)).includes(a))).length,
- G:()=>cap([0,5,12,20,29],bears.filter(g=>g.length===2&&g.some(k=>has(k,"forest"))).length),
- KS:()=>Math.max(...[1,2,3,4].map(n=>bears.filter(g=>g.length===n).length*[0,2,5,9,13][n])),
- EC:()=>cap(eco,bears.filter(g=>g.length===1&&near(g[0]).some(k=>at(k)==="salmon")).length)};
+ D:()=>sum(bears.map(g=>[0,0,5,8,13][g.length]||0))};
  const ef={
  A:()=>pack(elks,shapes(elks,patternsFor.A,g=>[0,2,5,9,13][g.length])),
  B:()=>pack(elks,shapes(elks,patternsFor.B,g=>[0,2,5,9,13][g.length])),
  C:()=>sum(ag("elk").map(g=>cap([0,2,4,7,10,14,18,23,28],g.length))),
- D:()=>pack(elks,shapes(elks,patternsFor.D,g=>[0,2,5,8,12,16,21][g.length])),
- E:()=>cap([0,8,17,27],pack(elks,shapes(elks,[ringPatterns[2]],()=>1))),
- F:()=>pack(elks,shapes(elks,patternsFor.F,g=>13-adjAnimals(g).length)),
- G:()=>pack(elks,shapes(elks,patternsFor.G,g=>g.some(k=>has(k,"prairie"))?[0,3,6,10,14][g.length]:0)),
- KS:()=>Math.max(...[0,1,2].map(d=>cap([0,5,12,20,29],pack(elks,elks.filter(k=>at(add(k,d))==="elk").map(k=>[[k,add(k,d)],1])))))};
+ D:()=>pack(elks,shapes(elks,patternsFor.D,g=>[0,2,5,8,12,16,21][g.length]))};
  const sf={
  A:()=>sum(salmon.map(g=>cap([0,2,5,8,12,16,20,25],g.length))),
  B:()=>sum(salmon.map(g=>cap([0,2,4,9,11,17],g.length))),
  C:()=>sum(salmon.map(g=>cap([0,0,0,10,12,15],g.length))),
- D:()=>sum(salmon.filter(g=>g.length>=3).map(g=>g.length+adjAnimals(g).length)),
- E:()=>sum(salmon.filter(zigzag).map(g=>cap([0,2,5,9,13,17,21],g.length))),
- KS:()=>sum(salmon.filter(g=>g.length>=3).map(g=>sum(animals.filter(a=>a!=="salmon").flatMap(a=>groups(adjAnimals(g).filter(k=>at(k)===a)).map(group=>cap([0,1,3,5],group.length)))))),
- F:()=>sum(salmon.map(g=>cap([0,1,3,7,10,13,17,22],g.length)+adjAnimals(g).filter(k=>at(k)==="bear").length)),
- G:()=>sum(salmon.map(g=>cap([0,2,4,7,10,14],g.length)+g.filter(k=>has(k,"river")).length))};
+ D:()=>sum(salmon.filter(g=>g.length>=3).map(g=>g.length+adjAnimals(g).length))};
  const hf={
  A:()=>cap([0,2,5,8,11,14,18,22,26],hawks.filter(isolated).length),
  B:()=>cap([0,0,5,9,12,16,20,24,28],hawks.filter(k=>isolated(k)&&sight.some(x=>x.from===k)).length),
  C:()=>3*lines.length,
- D:()=>pack(hawks,lines.map(x=>[[x.from,x.to],cap([0,4,7,9],types(x.between).filter(a=>a!=="hawk").length)])),
- E:()=>7*lines.filter(x=>sight.filter(y=>y.from===x.from).length===1&&sight.filter(y=>y.from===x.to).length===1).length,
- F:()=>cap([0,2,5,10,13,18,25],hawks.filter(k=>rays(k,"fox").length).length),
- G:()=>cap([0,7,14,22,31],pack(hawks,lines.filter(x=>uniq(x.between.flatMap(k=>defs[b[k]?.id]?.habitats||[])).length>=3).map(x=>[[x.from,x.to],1]))),
- KS:()=>{const n=uniq(hawks.flatMap(near)).filter(k=>!Object.hasOwn(b,k)).length;return [3,6,9,12,16,20,25,30].reduce((v,t,i)=>n>=t?[2,4,7,10,14,18,22,27][i]:v,0)},
- EC:()=>cap(eco,hawks.filter(k=>rays(k,"elk").length&&rays(k,"fox").length).length)};
+ D:()=>pack(hawks,lines.map(x=>[[x.from,x.to],cap([0,4,7,9],types(x.between).filter(a=>a!=="hawk").length)]))};
  const ff={
  A:()=>sum(foxes.map(k=>types(near(k)).length)),
  B:()=>sum(foxes.map(k=>cap([0,3,5,7],pairs(near(k))))),
  C:()=>sum(foxes.map(k=>Math.max(0,...nonfox(near(k))))),
- D:()=>pack(foxes,foxes.flatMap(k=>near(k).filter(n=>at(n)==="fox"&&k<n).map(n=>[[k,n],cap([0,5,7,9,11],pairs(around([k,n])))]))),
- E:()=>sum(foxes.map(k=>{const n=near(k).filter(n=>at(n)).length;return n===6?4:n>=4?2:0})),
- F:()=>4*foxes.filter(k=>types(near(k)).length===2).length,
- G:()=>sum(foxes.map(k=>uniq(near(k).map((n,d)=>b[n]?edges(b[n].id,b[n].rotation)[(d+3)%6]:null).filter(Boolean)).length)),
- KS:()=>sum(foxes.map(k=>sum(uniq(nonfox(near(k)).filter(n=>n>=1&&n<=3)).map(n=>[0,1,2,2][n]))))};
+ D:()=>pack(foxes,foxes.flatMap(k=>near(k).filter(n=>at(n)==="fox"&&k<n).map(n=>[[k,n],cap([0,5,7,9,11],pairs(around([k,n])))])))};
  return {bear:bf[selection.bear](),elk:ef[selection.elk](),salmon:sf[selection.salmon](),hawk:hf[selection.hawk](),fox:ff[selection.fox]()};
  }
  return {normalize,score,pack,near,groups,shapes,zigzag};
