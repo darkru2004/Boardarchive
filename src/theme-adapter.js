@@ -1,4 +1,4 @@
-// Opt-in presentation adapters; not imported by the Archive host or any game.
+// Shared presentation adapter used by the production V4 and legacy V2 paths.
 import {resolveDesign,profileFor,resolveRoleAsset,resolveNumberAsset,componentForRole} from '../core/theme-engine.js';
 import {masterFinish} from '../core/theme-master.js';
 import {ROLE_GEOMETRY} from '../core/theme-spec.js';
@@ -87,6 +87,7 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
  const scopedRole=node=>roleOf(node)||extraRoles?.role(node)||null;
  const scopedSelector=extraRoles?.selector?selector+','+extraRoles.selector:selector;
  const scopes=new Map();let dead=false,number=null,fonts=null;
+ const mapped=!!extraRoles?.selector;
  const inactive=design.mode!=='v2';
  const numbers=()=>number;
  const paint=(node,id)=>{
@@ -137,8 +138,15 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
   // Some game renderers reconcile all attributes on reused DOM nodes. Recover only
   // adapter-owned paint, retaining image leases and leaving game geometry untouched.
   if(observe&&typeof MutationObserver==='function'){
-   scope.observer=new MutationObserver(records=>{if(records.some(r=>r.type==='childList'||r.attributeName==='data-ui-role'||r.attributeName==='data-ui-icon'||scope.nodes.get(r.target)?.journal.missing()))scan(scope)});
-   scope.observer.observe(element,{subtree:true,childList:true,attributes:true,attributeFilter:['data-ui-role','data-ui-icon','data-te-role','data-te-theme','data-te-family','data-te-paint','data-te-source']});
+   // Score/text updates need no role discovery. Class-dependent explicit maps
+   // must also track controls promoted/demoted in place, including ancestor changes.
+   const structural=r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1);
+   scope.observer=new MutationObserver(records=>{
+    if(records.some(r=>r.type==='childList'?structural(r):r.attributeName==='data-ui-role'||r.attributeName==='data-ui-icon'||(mapped&&r.attributeName==='class')||scope.nodes.get(r.target)?.journal.missing()))scan(scope)
+   });
+   const attributeFilter=['data-ui-role','data-ui-icon','data-te-role','data-te-theme','data-te-family','data-te-paint','data-te-source'];
+   if(mapped)attributeFilter.push('class');
+   scope.observer.observe(element,{subtree:true,childList:true,attributes:true,attributeFilter});
   }
   return scope.dispose;
  }
