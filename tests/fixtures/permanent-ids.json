@@ -44,7 +44,8 @@
   "yahtzee",
   "draftosaurus",
   "7-wonders-duel",
-  "duel-middle-earth"
+  "duel-middle-earth",
+  "cascadia"
  ],
  "characters": [
   "rapi",
@@ -1169,6 +1170,18 @@
    "bg": 1,
    "cover": 1,
    "logo": 1
+  },
+  "cascadia": {
+   "habitat": 5,
+   "wildlife": 5,
+   "symbol": 5,
+   "pinecone": 1,
+   "hex-frame": 1,
+   "card-frame": 1,
+   "card-back": 1,
+   "bg": 1,
+   "cover": 1,
+   "logo": 1
   }
  },
  "text": {
@@ -1272,6 +1285,7 @@
   "yahtzee": 1,
   "draftosaurus": 1,
   "7-wonders-duel": 1,
-  "duel-middle-earth": 1
+  "duel-middle-earth": 1,
+  "cascadia": 1
  }
 }
