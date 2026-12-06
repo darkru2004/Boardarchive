@@ -19,7 +19,7 @@
 | D. 화면 | 게임별 모바일 세로 UI, PC/태블릿, 자산 없이 정상 플레이, 핵심 행동과 기록/결과 |
 | E. 아트 | 게임별 고정 ID 주문서, 프레임/그림/심볼/숫자 분리 여부, 합성·투명도·가독성 검사, 자산 JSON |
 | F. 이식 | 테마 추천·수치 역할·공용 효과/대사·저장/기록·영구 ID 추가, 필요할 때만 연결 |
-| G. 검수/배포 | 최신 main 및 변경 대상/필수 안전 검사, 빌드·병합·사이트 배포 확인, 배포 후 전체 규칙·브라우저 정밀 회귀; 고위험 예외 및 실기 미검증 명시 |
+| G. 검수/배포 | 최신 main 및 필수 최소 안전 확인, 빌드·병합·사이트 배포 확인, 배포 후 변경 대상 집중 검사 및 전체 규칙·브라우저 정밀 회귀; 고위험 예외 및 실기 미검증 명시 |
 
 규칙 엔진 및 UI는 아트가 오기 전에도 실행 가능해야 한다. 단계별로 같은 브랜치에서 이어갈 수 있다. 복잡한 AI가 필요한 경우 C를 독립 작업으로 분리하되 인터페이스와 규칙은 동결한다.
 
@@ -27,7 +27,7 @@
 | 시스템 | 현재 진입점 (main 기준) | 사용할 때 / 금지 |
 |---|---|---|
 | 규칙·AI·기록 | [core/runner.js](../core/runner.js), [src/host.js](../src/host.js) | 모든 신규 정식 게임의 기본 계약. 자체 홈/결과/저장 시스템 금지 |
-| 테마·UI·폰트 | [core/theme-spec.js](../core/theme-spec.js), [src/theme-host.js](../src/theme-host.js), [src/ui-kit.js](../src/ui-kit.js) | RECOMMENDED 등록, 사용자 OFF/선택 보존. V3는 현행 적용 대상만; 강제 전 게임 전환 금지 |
+| 테마·UI·폰트 | [core/theme-spec.js](../core/theme-spec.js), [src/theme-host.js](../src/theme-host.js), [src/ui-kit.js](../src/ui-kit.js) | RECOMMENDED 등록, 사용자 OFF/선택 보존. V4 운영 경로와 예외는 THEME-STANDARD 기준; V2/V3는 호환 경로, 강제 전환 금지 |
 | 주요 숫자 | [src/number-kit.js](../src/number-kit.js), [src/number-motion.js](../src/number-motion.js) | HUD 정적 숫자·카운터는 폰트; 공용 이미지 숫자는 일시적 FX 전용. 카드 숫자 아트 및 구성품 고유 이미지 변경 금지 |
 | 카드 | [src/card-kit.js](../src/card-kit.js) createCardKit, [core/card-engine.js](../core/card-engine.js) | 손패·덱·공개 영역·선택·확대가 필요한 게임에서 검토. 게임이 상태/비공개 정보 소유 |
 | 지도·격자 | [src/board-space-map.js](../src/board-space-map.js) mountBoardMap, [src/board-space-grid.js](../src/board-space-grid.js) mountGrid | 지도/타일/격자 카메라, 좌표·팬/줌. 게임이 점유/합법 위치 소유 |
@@ -70,7 +70,7 @@
 
 ## 6. 기능별 상세 필독
 - 카드: [CARD-ENGINE.md](CARD-ENGINE.md). 지도·드래그·슬라이딩: [BOARD-INTERACTION-ENGINE.md](BOARD-INTERACTION-ENGINE.md). 연결망/물류: [NETWORK-ENGINE.md](NETWORK-ENGINE.md). 토큰: [TOKEN-ENGINE.md](TOKEN-ENGINE.md), [TOKEN-ENGINE.md](TOKEN-ENGINE.md). 주사위: [DICE-INTEGRATION.md](DICE-INTEGRATION.md).
-- 숫자: [NUMBER-KIT.md](NUMBER-KIT.md), AI-GAME-RULES 7-A/7-B의 최신 정책 우선. 테마: [THEME-STANDARD.md](THEME-STANDARD.md), [THEME-STANDARD.md](THEME-STANDARD.md); 실제 소스의 활성화 조건과 사용자 선택 우선.
+- 숫자: [NUMBER-KIT.md](NUMBER-KIT.md), AI-GAME-RULES 7-A/7-B의 최신 정책 우선. 테마: [THEME-STANDARD.md](THEME-STANDARD.md); 실제 소스의 활성화 조건과 사용자 선택 우선.
 - FX/SFX: [FX-GUIDE.md](FX-GUIDE.md), [FX-GUIDE.md](FX-GUIDE.md). 공용 34 SFX 슬롯과 사용자 보유 63개 음원 파일은 다른 개념. 기존 ID/alias 사용; 동일 사건 fx.play와 sfx 이중 호출 금지. 이벤트 ID는 동일 사건에 동일 값, 다른 사건에 다른 값.
 - 대사: [DIALOGUE-GUIDE.md](DIALOGUE-GUIDE.md), [DIALOGUE-GUIDE.md](DIALOGUE-GUIDE.md). ctx.dialogue.say(seat,key,{eventId,targetSeat,fallback})와 선택형 createDisplay. ctx.readMs 기준; 인간/원격 참가자 봇 대사 생성 금지. 캐릭터 AI 수치 수정 없이 사건별 한국어 대사 작성.
 - 성능: [SDK-1.0-DEVELOPMENT.md](SDK-1.0-DEVELOPMENT.md). 주사위 약 60Hz 표시, FX 예산 및 캐시 상한 유지. 무한 RAF, 전체 DOM 재생성, 불필요한 연출 중첩 금지. 화면이 사라지면 자체 타이머/리스너/RAF/observer/애니메이션/Blob URL 해제. 실제 기기 성능 별도.
@@ -79,8 +79,8 @@
 
 ## 7. 필수 검사와 제출
 - [SDK-NEW-GAME-CHECKLIST.md](SDK-NEW-GAME-CHECKLIST.md)를 게임별 PR에 작성. N/A는 이유 필수. 브라우저 테스트는 390×844 등 재현용 viewport, 실기 S25 Ultra 결과와 구분.
-- 배포 전 문법·빌드·영구 ID·저장/연결 호환·강제 부팅 등 최소 안전 확인을 수행한다. 배포 후 변경 대상 집중 검사 및 전체 tests/core.test.mjs와 게임별/SDK/브라우저 회귀를 유지한다. 신규 게임 인원별 200판 및 고위험 변경 관련 정밀검사는 배포 전 필수. tests/assets.test.mjs, tests/compat.test.mjs와 해당 게임 집중 검사 선행; 고정 포트/공유 fixture 사용 시 격리.
-- 새 영구 ID는 node tools/permanent-ids.mjs --add 후 기존 ID 삭제 없는지 검토. 런타임 배포 파일 변경은 node tools/build.mjs로 precache.json 새로 생성(충돌 시 최신 main 기준 재생성). docs/tests/.github만 변경하는 작업은 빌드 입력이 아니므로 manifest 불필요.
+- 배포 전 문법·빌드·영구 ID·저장/연결 호환·강제 부팅 등 최소 안전 확인을 수행한다. 배포 후 변경 대상 집중 검사 및 전체 tests/core.test.mjs와 게임별/SDK/브라우저 회귀를 유지한다. 신규 게임 인원별 200판 및 고위험 변경 관련 정밀검사는 배포 전 필수. 공용 intake의 assets/compat 및 보호 규칙 유지; 일반 변경의 별도 게임 집중 검사는 배포 후; 고정 포트/공유 fixture 사용 시 격리.
+- 새 영구 ID는 node tools/permanent-ids.mjs --add 후 기존 ID 삭제 없는지 검토. 런타임 배포 파일 변경은 node tools/build.mjs로 precache.json 새로 생성(충돌 시 최신 main 기준 재생성). docs/tests/tools/.github만 변경하고 빌드 입력이 같으면 manifest 불필요. 루트 README.md도 실제 빌드 지문에 포함되므로 수정 시 재생성한다.
 - PR에는 고정 기준 SHA, 변경 파일, 사용자 승인 범위, 확인한 원작 규칙, 선택/미사용 SDK, 통과/실패/미실행, 제한과 임의 결정, 설치 자산 필요 여부, 기기 검수 포인트를 기록한다.
 - 실제 실행과 소스 조사, 자동 대전과 UI 완주, 모의 네트워크와 실제 서버, 브라우저와 실기 검증을 혼용하지 않는다. [SDK-RELEASE-GATE.md](SDK-RELEASE-GATE.md)의 자동 검수 및 관리자 배포 설정을 따른다. 현재 문서 및 링크 검사만으로 게임의 품질을 인증하지 않는다.
 
@@ -115,7 +115,7 @@
 
 
 ### 문서 자동 관리
-- `tools/docs-policy.json`은 현행 추적 MD 목록 및 상한(현재 28개)을 관리한다. 기존 문서 수정을 우선한다. 새 MD/폐기 문서 부활은 문서 마스터와 검토 후 명시적으로 목록을 변경해야 하며, 감축할 때는 목록과 상한도 함께 낮춘다. `node tools/docs-policy.mjs`는 추적 Markdown 수·목록·로컬 MD 링크 대상을 검사한다. 승인 자체를 자동 증명하지는 않는다. 외부 링크, 문서 내 앵커 및 코드 경로는 별도 검수한다.
+- `tools/docs-policy.json`은 현행 추적 MD 목록 및 상한(현재 28개)을 관리한다. 기존 문서 수정을 우선한다. 새 MD/폐기 문서 부활은 사용자 명시 승인 후 문서 마스터가 허용 목록 및 INDEX를 변경해야 하며, 감축할 때는 목록과 상한도 함께 낮춘다. `node tools/docs-policy.mjs`는 추적 Markdown 수·목록·로컬 MD 링크 대상을 검사한다. 승인 자체를 자동 증명하지는 않는다. 외부 링크, 문서 내 앵커 및 코드 경로는 별도 검수한다.
 
 
 ## 성능·수명 현행 기준
