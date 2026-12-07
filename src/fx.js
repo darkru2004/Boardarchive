@@ -450,6 +450,7 @@ export function makeFx({ fast = false, game = null } = {}) {
     const track=a=>{RUNNING.add(a);localAnimations.add(a);a.finished.catch(()=>{}).then(()=>{RUNNING.delete(a);localAnimations.delete(a)});return a;};
     const anim=(el,frames,opts={})=>{if(off()||released||!el?.animate)return Promise.resolve();let a;try{a=el.animate(frames,{composite:'add',...opts,duration:D(opts.duration||300)})}catch{try{a=el.animate(frames,{...opts,duration:D(opts.duration||300)})}catch{return Promise.resolve();}}return track(a).finished.catch(()=>{});};
     function cancelFlights(){flightEpoch++;for(const stop of [...localFlights])safe(stop);}
+    function cancelLocalEffects(){cancelFlights();for(const a of [...localAnimations])safe(()=>a.cancel());localAnimations.clear();if(sys){sys.parts.length=0;safe(()=>{sys.ctx?.setTransform(1,0,0,1,0,0);sys.ctx?.clearRect(0,0,sys.cv.width,sys.cv.height);});}if(GLC?.layer===layer&&!GLC.pin){GLC.fx.length=0;GLC.cv.style.display='none';}stopIdleFrame();}
     function claimMotion(eventId,subject=''){if(eventId==null)return true;if(disposed||released||!['string','number'].includes(typeof eventId)||String(eventId).length>160||String(subject).length>160)return false;const key=JSON.stringify([String(eventId),String(subject)]);if(motionClaims.has(key))return false;motionClaims.set(key,true);if(motionClaims.size>512)motionClaims.delete(motionClaims.keys().next().value);return true;}
     const getLayer = () => {
       ensureCss();
@@ -528,7 +529,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       get level() { return LV(); },
       get speed() { return fxPrefs.speed; },
       scope: scopeFor,
-      dispose, releaseScope, cancelFlights, claimMotion, useNumberMotion, ownPortal,
+      dispose, releaseScope, cancelFlights, cancelLocalEffects, claimMotion, useNumberMotion, ownPortal,
 
       // ── 날리기 v2 ──
       async fly({ from, to, node, size = null, dur = 430, arc = 0.22, spin = 0, scale = 1, fromScale = 1, delay = 0, fade = false, keep = 0, hide = 'auto', trail, flip = false, land = true } = {}) {
@@ -1098,7 +1099,7 @@ export const SFX_NAMES = Object.keys(SOUNDS);
 // 게임이 ctx.fx 없이 돌 때(자동 대전 등)를 위한 빈 도구
 export const NOFX = (() => {
   const nop = () => Promise.resolve();
-  const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, dispose() {}, releaseScope() {}, cancelFlights() {}, claimMotion:()=>false, useNumberMotion() {}, ownPortal:()=>()=>{}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
+  const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, dispose() {}, releaseScope() {}, cancelFlights() {}, cancelLocalEffects() {}, claimMotion:()=>false, useNumberMotion() {}, ownPortal:()=>()=>{}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
   for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait', 'anim', 'shockwave', 'aura', 'rays']) api[k] = nop;
   api.scope = () => api; return api;
 })();
