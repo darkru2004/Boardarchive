@@ -52,7 +52,7 @@ root.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>root.querySelect
 q('[data-start]').onclick=()=>{state=newGame({options:{mods:[...root.querySelectorAll('input:checked')].map(x=>x.value)},rng:ctx.rng});ctx.autosave?.(state);render();locked=true;const startCards=[...root.querySelectorAll('.on-hand .on-card')];root.querySelectorAll('button[data-i]').forEach(b=>b.disabled=true);Promise.resolve(deal(startCards)).catch(()=>{}).finally(()=>{locked=false;if(!dead)root.querySelectorAll('button[data-i]').forEach(b=>b.disabled=false);});};
 }
 function artFor(c){if(c.type==='door')return art('door',c.color==='wild'?4:O.C.indexOf(c.color));if(c.type==='location'&&c.symbol!=='dead')return art('location',c.color==='wild'?4:O.C.indexOf(c.color));if(c.type==='tower')return art('tower',O.C.indexOf(c.color));if(c.type==='denizen')return art('denizen',c.power);return art('special',['nightmare','lost','happy','dead'].indexOf(c.symbol));}
-function card(c){return '<div class="on-card" data-card="'+esc(c.id)+'" style="--c:'+ (COL[c.color]||COL.null)+'"><span class="on-symbol">'+(IC[c.symbol]||'◆')+'</span><span class="on-name">'+esc(O.label(c))+'</span></div>';}
+function card(c){const full=O.label(c),title=c.type==='location'&&c.color&&['sun','moon','key','glyph'].includes(c.symbol)?O.CN[c.color]+' '+O.SN[c.symbol].replace(/^[^가-힣]+/,''):full;return '<div class="on-card" data-card="'+esc(c.id)+'" aria-label="'+esc(full)+'" title="'+esc(full)+'" style="--c:'+ (COL[c.color]||COL.null)+'"><span class="on-symbol">'+(IC[c.symbol]||'◆')+'</span><span class="on-name">'+esc(title)+'</span></div>';}
 function list(a){return a.map(card).join('')||'<span class="on-empty">없음</span>';}
 function chip(s){return '<span class="on-chip">'+esc(s)+'</span>';}
 function section(title,body,cls=''){return '<section class="on-panel '+cls+'" data-ui-role="panel-standard"><h3>'+title+'</h3>'+body+'</section>';}
@@ -67,23 +67,25 @@ if(g.mods.includes('towers'))extras+=section('탑 · '+(g.aligned()?'완성':'�
 if(g.mods.includes('dreamcatchers'))extras+=section('드림캐처 · 안전장치 '+g.books,g.catches.map((p,i)=>'<p>캐처 '+(i+1)+' · '+(p.map(c=>chip(O.label(c))).join('')||'비어 있음')+'</p>').join(''));
 if(g.mods.includes('premonitions'))extras+=section('예감',g.active.map(i=>'<p>'+esc(O.PN[i])+'</p>').join('')+'<small>숨은 예감 '+g.hidden.length+'개</small>');
 if(g.mods.includes('oniverse'))extras+=section('주민',g.denizens.map(c=>chip(O.label(c))).join('')||'없음');
-let handHtml=hand(g.hand),stored=g.stored.length?'<div class="on-sub">보관 카드</div><div class="on-hand">'+hand(g.stored)+'</div>':'';
 if(!main||![...g.hand,...g.stored].some(c=>String(c.id)===selectedCard))selectedCard=null;
+let handHtml=hand(g.hand),stored=g.stored.length?'<div class="on-sub">보관 카드</div><div class="on-hand">'+hand(g.stored)+'</div>':'';
 let buttons=opts.map((_,i)=>used.has(i)?'':action(i)).join('');
 const priorRow=q('.on-row'),priorLeft=priorRow?.scrollLeft||0,priorEnd=!priorRow||priorRow.scrollWidth-priorRow.clientWidth-priorLeft<8;
-root.innerHTML='<div class="on-board '+(!main&&g.status==='playing'?'on-forced':'')+'"><div class="on-main"><header class="on-head"><div><small>ONIRIM · SOLO</small><strong>꿈의 미궁</strong></div><b>TURN '+(g.turn+1)+'</b></header>'+section('발견한 문 <b data-ui-role="counter-resource">'+'<span data-ba-major="score-total" data-ba-value="'+g.doors.length+'">'+g.doors.length+'</span> / '+g.target+'</b>','<div class="on-doors">'+doors+'</div>','on-doorpanel')+section('미궁','<div class="on-strip on-row">'+list(g.row)+'</div><small>연속 조합: '+esc(g.run.map(O.label).join(' → ')||'없음')+'</small>','on-lab')+section('손패','<div class="on-hand">'+handHtml+'</div>'+stored,'on-handpanel')+'</div><aside class="on-side"><div class="on-piles" data-ui-role="panel-standard"><div class="on-pile on-deck"><b>'+g.deck.length+'</b><small>덱</small></div><button class="on-pile" data-discard><b>'+g.discard.length+'</b><small>버림</small></button><div class="on-pile"><b>'+g.limbo.length+'</b><small>림보</small></div></div>'+section(esc(g.prompt?.title||'게임 종료'),(g.pending.length?'<div class="on-strip">'+list(g.pending)+'</div>':'')+(g.ordering.length?'<div class="on-strip on-ordering">'+list(g.ordering)+'</div>':'')+(g.pool.length?'<div class="on-strip on-pool">'+list(g.pool)+'</div>':'')+'<div class="on-options">'+buttons+'</div>'+(main?'<small class="on-help-desktop">손패 아래에서 배치 또는 버림 선택.</small><small class="on-help-mobile">카드 선택 후 행동 · 또는 미궁/버림으로 드래그</small>':''),'on-action')+ '<div class="on-info-tools"><button data-info="log">탐색 기록</button>'+(extras?'<button data-info="extra">확장 정보</button>':'')+'</div><div class="on-extras" data-info-panel="extra">'+extras+'</div><div class="on-history" data-info-panel="log">'+section('탐색 기록','<div class="on-log">'+g.log.slice(-12).reverse().map(s=>'<div>'+esc(s)+'</div>').join('')+'</div><details><summary>버림 더미 / 림보</summary>'+g.discard.map(c=>chip(O.label(c))).join('')+'<p>림보 '+g.limbo.map(c=>chip(O.label(c))).join('')+'</p></details>')+'</div></aside></div>';
+root.innerHTML='<div class="on-board '+(!main&&g.status==='playing'?'on-forced':'')+'"><div class="on-main"><header class="on-head"><div><small>ONIRIM · SOLO</small><strong>꿈의 미궁</strong></div><b>TURN '+(g.turn+1)+'</b></header>'+section('발견한 문 <b data-ui-role="counter-resource">'+'<span data-ba-major="score-total" data-ba-value="'+g.doors.length+'">'+g.doors.length+'</span> / '+g.target+'</b>','<div class="on-doors">'+doors+'</div>','on-doorpanel')+section('미궁','<div class="on-strip on-row">'+list(g.row)+'</div><small>연속 조합: '+esc(g.run.map(O.label).join(' → ')||'없음')+'</small>','on-lab')+section('손패','<div class="on-hand on-primary-hand">'+handHtml+'</div>'+stored,'on-handpanel')+'</div><aside class="on-side"><div class="on-piles" data-ui-role="panel-standard"><div class="on-pile on-deck"><b>'+g.deck.length+'</b><small>덱</small></div><button class="on-pile" data-discard><b>'+g.discard.length+'</b><small>버림</small></button><div class="on-pile"><b>'+g.limbo.length+'</b><small>림보</small></div></div>'+section(esc(g.prompt?.title||'게임 종료'),(g.pending.length?'<div class="on-strip">'+list(g.pending)+'</div>':'')+(g.ordering.length?'<div class="on-strip on-ordering">'+list(g.ordering)+'</div>':'')+(g.pool.length?'<div class="on-strip on-pool">'+list(g.pool)+'</div>':'')+'<div class="on-options">'+buttons+'</div>'+(main?'<small class="on-help-desktop">손패 아래에서 배치 또는 버림 선택.</small><div class="on-dock"><div class="on-dock-label" aria-live="polite">카드를 선택하세요</div><div class="on-dock-buttons"></div></div>':''),'on-action')+ '<div class="on-info-tools"><span class="on-turn">턴 '+(g.turn+1)+'</span><button data-info="log">탐색 기록</button>'+(extras?'<button data-info="extra">확장 정보</button>':'')+'</div><div class="on-extras" data-info-panel="extra">'+extras+'</div><div class="on-history" data-info-panel="log">'+section('탐색 기록','<div class="on-log">'+g.log.slice(-12).reverse().map(s=>'<div>'+esc(s)+'</div>').join('')+'</div><details><summary>버림 더미 / 림보</summary>'+g.discard.map(c=>chip(O.label(c))).join('')+'<p>림보 '+g.limbo.map(c=>chip(O.label(c))).join('')+'</p></details>')+'</div></aside></div>';
 ctx.numberMotion?.paintSlots?.(root);
 const byId=new Map([g.hand,g.row,g.doors,g.pending,g.ordering,g.stored,g.towers,g.pool].flat().map(c=>[c.id,c]));
 root.querySelectorAll('[data-card]').forEach(el=>{const c=byId.get(el.dataset.card);if(!c)return;const img=artFor(c),frame=art('frame');if(img||frame)el.style.backgroundImage=(frame?'url('+JSON.stringify(frame)+'),':'')+(img?'linear-gradient(transparent 35%,#111625b0),url('+JSON.stringify(img)+')':'linear-gradient(140deg,var(--c),#171b2c)');});
 const back=art('back');if(back)q('.on-deck').style.backgroundImage='linear-gradient(#161a2660,#161a2660),url('+JSON.stringify(back)+')';
 root.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>act(+b.dataset.i,b));
 const portrait=()=>matchMedia('(max-width:700px) and (orientation:portrait)').matches;
+const syncDock=()=>{const dock=q('.on-dock-buttons'),label=q('.on-dock-label');if(!dock||!label)return;const item=root.querySelector('.on-handitem[data-selected="true"]'),face=item?.querySelector('.on-card');label.textContent=face?.getAttribute('aria-label')||'카드를 선택하세요 · 드래그 가능';dock.replaceChildren();if(item){item.querySelectorAll('button[data-i]').forEach(source=>{const b=source.cloneNode(true);b.disabled=locked||source.disabled;b.onclick=()=>act(+b.dataset.i,b);dock.append(b);});}if(!dock.children.length){for(const t of ['배치','버림']){const b=document.createElement('button');b.textContent=t;b.disabled=true;dock.append(b);}}};
+syncDock();
 const syncInfo=()=>{root.querySelectorAll('[data-info-panel]').forEach(p=>p.classList.toggle('on-open',p.dataset.infoPanel===infoOpen));root.querySelectorAll('[data-info]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.info===infoOpen)));};
 root.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{infoOpen=infoOpen===b.dataset.info?'':b.dataset.info;syncInfo();});
 if(!main)infoOpen='';
 syncInfo();
 q('[data-discard]').onclick=()=>{let d=q('details');if(portrait()){infoOpen=infoOpen==='log'&&d.open?'':'log';d.open=!!infoOpen;syncInfo();}else{d.open=!d.open;if(d.open)d.scrollIntoView({block:'nearest'});}};
-root.querySelectorAll('.on-handitem>.on-card').forEach(el=>el.addEventListener('click',()=>{if(!portrait()||!main||locked)return;const item=el.parentElement;if(!item.querySelector('button[data-i]'))return;selectedCard=selectedCard===el.dataset.card?null:el.dataset.card;root.querySelectorAll('.on-handitem').forEach(n=>n.dataset.selected=String(n.querySelector('[data-card]')?.dataset.card===selectedCard));}));
+root.querySelectorAll('.on-handitem>.on-card').forEach(el=>el.addEventListener('click',()=>{if(!portrait()||!main||locked)return;const item=el.parentElement;if(!item.querySelector('button[data-i]'))return;selectedCard=selectedCard===el.dataset.card?null:el.dataset.card;root.querySelectorAll('.on-handitem').forEach(n=>n.dataset.selected=String(n.querySelector('[data-card]')?.dataset.card===selectedCard));syncDock();}));
 let row=q('.on-row');row.scrollLeft=priorEnd?row.scrollWidth:priorLeft;
 }
 // Presentation only: stable card IDs and public before/after snapshots.
@@ -157,64 +159,70 @@ const CSS=String.raw`
 export {newGame,legalMoves,applyMove,result,game};
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount};
 
-// MOBILE UI RESET stage 5: native portrait only.
+// Game-owned portrait geometry: fixed action and information zones, no global layout override.
 const MOBILE_PORTRAIT_CSS = `
-.g-onirim .on-info-tools,.g-onirim .on-help-mobile{display:none}
-
+.g-onirim .on-info-tools,.g-onirim .on-dock{display:none}
+.g-onirim .on-card .on-name{display:block;width:100%;max-width:100%;font-size:clamp(11px,1.1vw,16px);line-height:1.18;word-break:keep-all;overflow-wrap:anywhere;color:#fff8eb;background:#101525d9;border-radius:3px;padding:3px 2px;text-shadow:none;flex-shrink:0}
+.g-onirim .on-card .on-symbol{flex-shrink:0}
+.g-onirim .on-board{min-height:calc(100dvh - 90px)}
+.g-onirim .on-main{align-self:stretch;grid-template-rows:auto auto minmax(160px,1fr) auto}
+.g-onirim .on-lab{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.g-onirim .on-lab .on-strip{align-items:center;flex:1}
+.g-onirim .on-lab .on-card{flex-basis:clamp(82px,10vw,160px)}
 @media(max-width:700px) and (orientation:portrait){
-.g-onirim.g-onirim{box-sizing:border-box;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:4px}
-.g-onirim.g-onirim .on-board{grid-template-columns:minmax(0,1fr);gap:4px;min-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));align-content:start}
+.g-onirim.g-onirim{box-sizing:border-box;padding:4px;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.g-onirim.g-onirim .on-board{position:relative;grid-template-columns:minmax(0,1fr);grid-template-rows:48px auto minmax(110px,1fr) auto 108px 44px;gap:5px;min-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));align-items:stretch;align-content:stretch}
 .g-onirim.g-onirim :is(.on-main,.on-side){display:contents}
-.g-onirim.g-onirim .on-head{padding-right:43px;min-height:34px;justify-content:flex-end}
-.g-onirim.g-onirim .on-head>div:first-child{display:none}
-.g-onirim.g-onirim .on-panel{padding:4px!important;min-width:0}
-.g-onirim.g-onirim .on-panel h3{margin:0 0 3px;font-size:12px;line-height:1.25}
-.g-onirim.g-onirim .on-piles{gap:3px;padding:3px!important}
+.g-onirim.g-onirim .on-head{display:none}
+.g-onirim.g-onirim .on-panel{padding:5px!important;min-width:0;min-height:0}
+.g-onirim.g-onirim .on-panel h3{margin:0 0 3px;font-size:13px;line-height:1.25}
+.g-onirim.g-onirim .on-piles{grid-row:1;gap:4px;padding:0 44px 0 0!important;align-items:stretch}
 .g-onirim.g-onirim .on-pile{min-height:44px;flex-direction:row;gap:4px}
-.g-onirim.g-onirim .on-pile b{font-size:19px}
-.g-onirim.g-onirim .on-doors{grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
-.g-onirim.g-onirim .on-doors .on-card{padding:1px;font-size:10px}
-.g-onirim.g-onirim .on-doors .on-name{font-size:8px}
-.g-onirim.g-onirim .on-doors .on-symbol{font-size:14px}
+.g-onirim.g-onirim .on-pile b{font-size:21px}
+.g-onirim.g-onirim .on-doorpanel{grid-row:2}
+.g-onirim.g-onirim .on-doors{display:flex;overflow-x:auto;gap:4px;align-items:center}
+.g-onirim.g-onirim .on-doors .on-card{flex:1 0 46px;max-width:78px;padding:2px}
+.g-onirim.g-onirim .on-doors .on-name{font-size:11px}
+.g-onirim.g-onirim .on-doors .on-symbol{font-size:17px}
 .g-onirim.g-onirim .on-ghost small{display:none}
-.g-onirim.g-onirim .on-lab{min-height:0}
-.g-onirim.g-onirim .on-strip{min-height:0;gap:3px;padding:2px 0;overflow-x:auto}
-.g-onirim.g-onirim .on-strip .on-card{flex:0 0 clamp(43px,14vw,62px)}
-.g-onirim.g-onirim .on-hand{display:flex;gap:3px;overflow-x:auto;padding:2px 0;justify-content:safe center}
-.g-onirim.g-onirim .on-handitem{flex:0 0 clamp(59px,calc((100vw - 42px)/5),84px);min-width:0}
-.g-onirim.g-onirim .on-cardactions{gap:2px;margin-top:3px}
-.g-onirim.g-onirim .on-cardactions button{min-height:44px!important;padding:2px!important;font-size:11px!important}
-.g-onirim.g-onirim .on-options{gap:3px}
-.g-onirim.g-onirim .on-options button{min-height:44px}
-.g-onirim.g-onirim .on-log{max-height:42px;overflow:auto}
-.g-onirim.g-onirim details{margin-top:2px}
-.g-onirim.g-onirim .on-board{min-height:0;grid-template-rows:auto auto auto minmax(115px,1fr) auto auto auto;align-content:stretch}
-.g-onirim.g-onirim .on-head{grid-row:1}
-.g-onirim.g-onirim .on-piles{grid-row:2}
-.g-onirim.g-onirim .on-doorpanel{grid-row:3}
-.g-onirim.g-onirim .on-lab{grid-row:4;display:flex;flex-direction:column;justify-content:space-between;min-height:115px}
-.g-onirim.g-onirim .on-handpanel{grid-row:5}
-.g-onirim.g-onirim .on-action{grid-row:6}
-.g-onirim.g-onirim .on-info-tools{grid-row:7;display:flex;gap:4px}
-.g-onirim.g-onirim .on-info-tools button{flex:1;min-height:44px}
-.g-onirim.g-onirim .on-doors{display:flex;overflow-x:auto;gap:4px}
-.g-onirim.g-onirim .on-doors .on-card{flex:1 0 39px;max-width:65px}
-.g-onirim.g-onirim .on-doors .on-ghost{min-height:52px}
-.g-onirim.g-onirim .on-hand{display:flex;justify-content:safe center;gap:4px;overflow-x:auto;align-items:flex-start}
-.g-onirim.g-onirim .on-handitem{flex:1 0 calc((100% - 16px)/5);max-width:105px}
-.g-onirim.g-onirim .on-handitem>.on-card{min-height:0;cursor:pointer}
-.g-onirim.g-onirim .on-handitem[data-selected="true"]>.on-card{outline:3px solid #e2c384;outline-offset:-3px}
-.g-onirim.g-onirim .on-cardactions{display:none}
-.g-onirim.g-onirim .on-handitem[data-selected="true"] .on-cardactions{display:flex}
+.g-onirim.g-onirim .on-lab{grid-row:3;min-height:110px;display:flex;flex-direction:column;justify-content:space-between}
+.g-onirim.g-onirim .on-strip{min-height:0;gap:5px;padding:3px 0;overflow-x:auto;align-items:center}
+.g-onirim.g-onirim .on-strip .on-card{flex:0 0 clamp(76px,27vw,132px)}
+.g-onirim.g-onirim .on-lab .on-row{flex:1;align-items:center}
+.g-onirim.g-onirim .on-lab .on-empty{width:100%;text-align:center;color:#c7bdd5}
+.g-onirim.g-onirim .on-handpanel{grid-row:4;min-height:0;max-height:43dvh;overflow-y:auto}
+.g-onirim.g-onirim .on-hand{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:5px;overflow:visible}
+.g-onirim.g-onirim .on-handitem{flex:0 0 calc((100% - 10px)/3);max-width:126px;min-width:0}
+.g-onirim.g-onirim .on-primary-hand{min-height:calc(2 * min((100vw - 38px)/3,126px) * 1.4 + 5px)}
+.g-onirim.g-onirim .on-handitem>.on-card{width:100%;min-height:0;cursor:pointer;padding:4px}
+.g-onirim.g-onirim .on-handitem[data-selected="true"]>.on-card{outline:3px solid #ffdd91;outline-offset:-3px}
+.g-onirim.g-onirim .on-cardactions{display:none!important}
+.g-onirim.g-onirim .on-handitem .on-name,.g-onirim.g-onirim .on-strip .on-name{font-size:13px;line-height:1.2;padding:3px 2px}
+.g-onirim.g-onirim .on-action{grid-row:5;overflow-y:auto;min-height:0}
 .g-onirim.g-onirim .on-help-desktop{display:none}
-.g-onirim.g-onirim .on-help-mobile{display:block}
-.g-onirim.g-onirim .on-extras,.g-onirim.g-onirim .on-history{display:none}
-.g-onirim.g-onirim :is(.on-extras,.on-history).on-open{display:block;grid-column:1;position:relative;max-height:35dvh;overflow:auto;grid-row:8}
-.g-onirim.g-onirim .on-forced .on-action{grid-row:4;align-self:start;max-height:45dvh;overflow:auto;border:2px solid var(--gold)}
-.g-onirim.g-onirim .on-forced .on-lab{grid-row:6;min-height:90px}
-.g-onirim.g-onirim .on-board:not(.on-forced) .on-action:has(.on-options:empty) h3{display:none}
+.g-onirim.g-onirim .on-dock{display:flex;flex-direction:column;gap:3px}
+.g-onirim.g-onirim .on-dock-label{font-size:13px;line-height:1.2;color:#fff1cd;min-height:18px;text-align:center}
+.g-onirim.g-onirim .on-dock-buttons{display:flex;gap:4px}
+.g-onirim.g-onirim .on-dock-buttons button{flex:1;min-height:44px!important;padding:3px;font-size:14px}
+.g-onirim.g-onirim .on-options{gap:4px}
+.g-onirim.g-onirim .on-options button{min-height:44px}
 .g-onirim.g-onirim .on-options:empty{display:none}
-.g-onirim.g-onirim .on-log{max-height:20dvh}
-
+.g-onirim.g-onirim .on-board:not(.on-forced) .on-action h3{display:none}
+.g-onirim.g-onirim .on-board:not(.on-forced) .on-action .on-options:not(:empty){margin-top:4px}
+.g-onirim.g-onirim .on-board:not(.on-forced) .on-action{display:flex;flex-direction:column}
+.g-onirim.g-onirim .on-board:not(.on-forced) .on-action .on-dock{order:-1}
+.g-onirim.g-onirim .on-info-tools{grid-row:6;display:flex;align-items:center;gap:4px}
+.g-onirim.g-onirim .on-turn{font-size:12px;font-weight:700;min-width:48px;color:var(--gold);text-align:center}
+.g-onirim.g-onirim .on-info-tools button{flex:1;min-height:44px}
+.g-onirim.g-onirim .on-extras,.g-onirim.g-onirim .on-history{display:none}
+.g-onirim.g-onirim :is(.on-extras,.on-history).on-open{display:block;position:absolute;z-index:80;left:0;right:0;bottom:49px;max-height:55dvh;overflow:auto;background:#1b2336;border:1px solid var(--gold);border-radius:9px;padding:4px;box-shadow:0 8px 25px #0009}
+.g-onirim.g-onirim .on-forced .on-action{position:absolute;z-index:70;left:0;right:0;top:52px;max-height:65dvh;overflow:auto;border:2px solid var(--gold);background:#1b2336;box-shadow:0 8px 30px #000b}
+.g-onirim.g-onirim .on-log{max-height:30dvh}
+.g-onirim.g-onirim details{margin-top:3px}
+}
+@media(max-width:700px) and (orientation:portrait) and (max-height:780px){
+.g-onirim.g-onirim .on-handitem{max-width:102px}
+.g-onirim.g-onirim .on-primary-hand{min-height:calc(2 * min((100vw - 38px)/3,102px) * 1.4 + 5px)}
+.g-onirim.g-onirim .on-handpanel{max-height:42dvh}
 }
 `;
