@@ -889,15 +889,16 @@ function mountAD(self, container, ctx) {
     let n = 0;
     for (const e of evs) {
       switch (e.k) {
-        case 'play': safe(() => { fx.sfx('card'); const from = snap[e.u + 'h']; const to = q('.ad-pl'); if (from && to) fx.fly({ from, to, node: `<div class="ad-card hd" style="width:70px;height:90px"></div>`, dur: 300, arc: 0.2 }).then(() => fx.pop(to, 1.08)); }); break;
+        case 'play': safe(() => { fx.sfx('card'); const from = snap[e.u + 'h']; const to = q('.ad-pl .ps'); if (from && to) fx.fly({ from, to, node: `<div class="ad-card hd" style="width:70px;height:90px"></div>`, dur: 300, arc: 0.2,land:false }); }); break;
         case 'int': safe(() => { fx.sfx(e.o === 'd' ? 'pick' : 'slam'); if (e.o === 'd') { const from = snap[e.u + 'l']; const to = q('.ad-pl .pd') || q('.ad-pl'); if (from && to) fx.fly({ from, to, node: `<div class="ad-card ob" style="width:80px;height:100px"></div>`, dur: 360, arc: 0.25, scale: 0.5 }); } }); break;
-        case 'ko': safe(() => { const t = root.querySelector(`.ad-card.down[data-u="${e.u}"]`); if (t) { fx.flip(t); fx.shake(t, 4); } fx.sfx('slam'); fx.buzz(14); }); break;
-        case 'exit': safe(() => { const from = snap[e.u + 'l']; const to = q('.ad-exit'); if (from && to) fx.fly({ from, to, node: `<div class="ad-card ob" style="width:80px;height:100px"></div>`, dur: 380, arc: -0.1, fade: true }); if (e.alarm) { const g = q('.ad-gauge'); fx.sfx('bad'); fx.shake(g, 5); fx.float(g, '+' + e.alarm, { color: '#ff6b6b', size: 22 }); fx.buzz(22); } }); break;
+        case 'ko': safe(() => { const t = root.querySelector(`.ad-card.down[data-u="${e.u}"]`); if (t) { fx.flip(t); fx.play('cardAction',{el:t,kind:'stealthScan'}); } }); break;
+        case 'exit': safe(() => { const from = snap[e.u + 'l']; const to = q('.ad-exit'); if (from && to) fx.fly({ from, to, node: `<div class="ad-card ob" style="width:80px;height:100px"></div>`, dur: 380, arc: -0.1, fade: true }); if (e.alarm) { const g = q('.ad-gauge'); ctx.numberMotion?.popup?.(g,e.alarm,{art:true,kind:'health',size:28}) || fx.float(g,'+'+e.alarm,{color:'#ff6b6b',size:22}); fx.play('cardAction',{el:g,kind:'alarmSweep',sound:!evs.some(x=>x.k==='siren')}); } }); break;
+        case 'bin': case 'burn': safe(() => {const t=q('.ad-pl .pd');if(t)fx.play('cardAction',{el:t,kind:'cardErase'});}); break;
         case 'appear': safe(() => { const t = root.querySelector(`.ad-line .ad-card[data-u="${e.u}"]`); if (t) later(() => { fx.slam(t); fx.sfx('deal'); }, n++ * 90); }); break;
         case 'draw': safe(() => { fx.sfx('deal'); root.querySelectorAll('.ad-hs .ad-card').forEach((c, i, all) => { if (i >= all.length - e.n) later(() => fx.pop(c, 1.1), (i - (all.length - e.n)) * 70); }); }); break;
-        case 'equip': safe(() => { const t=q('.ad-eq'); if(t)fx.play('powerUp',{el:t,power:1,text:'장비 획득',color:'#7fc0ff'}); }); break;
-        case 'mission': safe(() => { fx.play('powerUp',{el:q('.ad-top'),text:'임무 달성',power:3,color:'#4aa3ff'}); }); break;
-        case 'siren': safe(() => { fx.play('alert',{el:q('.ad-linewrap'),text:'경보 발령'}); }); break;
+        case 'equip': safe(() => { const t=q('.ad-eq .ad-ec:last-child'); if(t)fx.play('cardAction',{el:t,kind:'equipmentLock',power:1}); }); break;
+        case 'mission': safe(() => { fx.play('cardAction',{el:q('.ad-gm'),kind:'seal',text:'임무 달성',power:1.4}); }); break;
+        case 'siren': safe(() => { fx.play('cardAction',{el:q('.ad-gauge'),kind:'alarmSweep',text:'경보 발령',power:1.4}); }); break;
         case 'over': safe(() => fx.play(e.won?'win':'lose',{el:root,text:e.won?'임무 성공':'임무 실패'})); break;
       }
     }
