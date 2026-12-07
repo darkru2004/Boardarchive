@@ -174,7 +174,7 @@ export const CUT_STYLES = {
 };
 const cutSeen = key => { try { return (JSON.parse(LS('ba_cut_seen') || '[]')).includes(key); } catch { return false; } };
 const cutMark = key => { try { const a = JSON.parse(LS('ba_cut_seen') || '[]').filter(k => k !== key); a.push(key); localStorage.setItem('ba_cut_seen', JSON.stringify(a.slice(-300))); } catch {} };
-let CUT_Q = Promise.resolve();   // 컷씬은 한 번에 하나씩 (겹치면 줄 세움)
+// Cutscene queue belongs to the current game session, not the whole application.
 
 // ---------- 화면에 띄우는 것들 ----------
 const CSS = `
@@ -416,7 +416,7 @@ export function makeFx({ fast = false, game = null } = {}) {
   let disposed=false;
   const off = () => disposed || fast || !fxPrefs.motion || reduced();
   const waits=new Set(),timers=new Set(),cleanups=new Set(),ownedSystems=new Set(),layers=new Set(),locks=new Set(),materials=new Map(),cuts=new Set();
-  const scopes=new WeakMap(),soundOwner={},seenEvents=new Map(),flightJobs=new Set(),motionClaims=new Map();let numberMotion=null;
+  const scopes=new WeakMap(),soundOwner={},seenEvents=new Map(),flightJobs=new Set(),motionClaims=new Map();let numberMotion=null,cutQueue=Promise.resolve(),cutPending=0,cutEpoch=0;const cutEvents=new Map();
   function useNumberMotion(api){if(!disposed)numberMotion=api||null;}
   const flightLimit=()=>LV()<=1?8:LV()===2?12:16;
   const wait=ms=>disposed?Promise.resolve():new Promise(resolve=>{let id;const done=()=>{clearTimeout(id);waits.delete(done);resolve()};waits.add(done);id=setTimeout(done,Math.max(0,ms))});
@@ -424,7 +424,7 @@ export function makeFx({ fast = false, game = null } = {}) {
   const safe=fn=>{try{fn()}catch{}};
   function clearParticles(){for(const s of ownedSystems){s.parts.length=0;safe(()=>s.ctx?.clearRect(0,0,s.cv.width,s.cv.height));}}
   function unlockAll(){for(const node of locks)node.remove();locks.clear();}
-  function dispose(){if(disposed)return;disposed=true;safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();motionClaims.clear();numberMotion=null;for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
+  function dispose(){if(disposed)return;disposed=true;safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();motionClaims.clear();cutEvents.clear();cutEpoch++;numberMotion=null;for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
   function scopeFor(el){if(disposed)return NOFX;if(!el)return build(null);let api=scopes.get(el);if(!api){api=build(el);scopes.set(el,api)}return api;}
   const LV = () => (off() ? 0 : fxPrefs.level);
   const D = ms => ms / fxPrefs.speed;
@@ -440,7 +440,7 @@ export function makeFx({ fast = false, game = null } = {}) {
 
   function build(scopeEl) {
     let layer = null, sys = null, released=false;
-    const localFlights=new Set();let flightEpoch=0;
+    const localFlights=new Set(),localCuts=new Set();let flightEpoch=0;
     function cancelFlights(){flightEpoch++;for(const stop of [...localFlights])safe(stop);}
     function claimMotion(eventId,subject=''){if(eventId==null)return true;if(disposed||released||!['string','number'].includes(typeof eventId)||String(eventId).length>160||String(subject).length>160)return false;const key=JSON.stringify([String(eventId),String(subject)]);if(motionClaims.has(key))return false;motionClaims.set(key,true);if(motionClaims.size>512)motionClaims.delete(motionClaims.keys().next().value);return true;}
     const getLayer = () => {
@@ -451,7 +451,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       if(layer.parentNode!==host)host.append(layer);
       return layer;
     };
-    function releaseScope(){if(released)return;released=true;cancelFlights();if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys);sys.cv.remove();sys=null;}if(layer){if(GLC?.layer===layer&&!GLC.pin){GLC.fx.length=0;GLC.cv.remove();GLC.layer=null;}layers.delete(layer);layer.remove();layer=null;}if(scopeEl)scopes.delete(scopeEl);stopIdleFrame();}
+    function releaseScope(){if(released)return;released=true;for(const stop of [...localCuts])safe(stop);cancelFlights();if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys);sys.cv.remove();sys=null;}if(layer){if(GLC?.layer===layer&&!GLC.pin){GLC.fx.length=0;GLC.cv.remove();GLC.layer=null;}layers.delete(layer);layer.remove();layer=null;}if(scopeEl)scopes.delete(scopeEl);stopIdleFrame();}
 
     const parts = () => { getLayer(); if (!sys || sys.cv.parentNode!==layer){if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys)}sys=makeSystem(layer);ownedSystems.add(sys)} return sys; };
     let cutSys = null;   // 컷씬 중에는 입자를 어두운 막 위(컷씬 전용 캔버스)에 그린다
@@ -797,8 +797,14 @@ export function makeFx({ fast = false, game = null } = {}) {
       // 화면을 누르면 건너뛴다(착탄 숫자는 그래도 띄운다). 설정이 '끔'·'처음만(이미 봄)'·세기 '줄임'이면 착탄만 짧게.
       // 돌려줌: { shown, skipped }
       cutscene(o = {}) {
-        const run = CUT_Q.then(() => playCut(o));
-        CUT_Q = run.catch(() => {});
+        if(disposed||released||fast)return Promise.resolve({shown:false,skipped:false});
+        const id=o.eventId!=null?String(o.eventId):null;
+        if(id&&cutEvents.has(id))return cutEvents.get(id);
+        const epoch=cutEpoch,queuedAt=performance.now(),compact=cutPending>0||o.compact===true||o.mine===false;
+        cutPending++;
+        const run=cutQueue.then(()=>{if(disposed||released||epoch!==cutEpoch)return {shown:false,skipped:true};return playCut({...o,compact:compact||performance.now()-queuedAt>1200});}).catch(()=>({shown:false,skipped:false})).finally(()=>{cutPending=Math.max(0,cutPending-1)});
+        cutQueue=run;
+        if(id&&id.length<=160){cutEvents.set(id,run);if(cutEvents.size>256)cutEvents.delete(cutEvents.keys().next().value);}
         return run;
       },
 
@@ -813,6 +819,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         }
       },
       skip() {   // 진행 중인 연출을 바로 끝 모습으로
+        cutEpoch++;for(const stop of [...cuts])safe(stop);numberMotion?.flush?.();
         for (const a of [...RUNNING]) { try { a.finish(); } catch { try { a.cancel(); } catch {} } }
         clearParticles();unlockAll();
         for(const f of [...waits])safe(f);
@@ -822,6 +829,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       lock() {   // 연출 중 입력을 막는다. 화면을 누르면 건너뛴다. 돌려받은 함수를 부르면 풀린다.
         if (off()) return () => {};
         const L = getLayer(), d = document.createElement('div'); d.className = 'fx-lock';
+        if(scopeEl?.isConnected){const r=rectOf(scopeEl);if(validFlightRect(r))Object.assign(d.style,{position:'fixed',inset:'auto',left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});}
         d.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); api.skip(); }, { capture: true });
         L.append(d);locks.add(d);return ()=>{locks.delete(d);d.remove()};
       },
@@ -900,23 +908,25 @@ export function makeFx({ fast = false, game = null } = {}) {
     };
 
     // 착탄만 짧게 (컷씬을 안 보여 줄 때, 건너뛰었을 때)
+    const cutTargets=o=>[...new Set(o.targets&&typeof o.targets[Symbol.iterator]==='function'&&!isEl(o.targets)?Array.from(o.targets):[].concat(o.targets||[]))].filter(t=>t&&(!isEl(t)||t.isConnected)&&validFlightRect(rectOf(t))).slice(0,8);
+    const cutNumber=(o,t,i,size)=>{const amount=Array.isArray(o.amounts)?o.amounts[i]:o.amount;if(o.popup===false||o.numberPresented||amount==null||amount==='')return;api.float(t,String(amount),{size,eventId:o.eventId,subject:o.numberSubjects?.[i],art:o.numberArt!==false});};
     const cutImpact = (o, st, tgs, { sound = true } = {}) => {
-      if (off()) return Promise.resolve();
-      if (sound) { api.sfx('cut.impact'); api.buzz(40); }
-      const amt = o.amount != null && o.amount !== '' ? String(o.amount) : null;
-      tgs.forEach(t => { api.ring(t, { color: st.c[0], power: 1.4 }); api.burst(t, { color: st.c, n: 14, spread: 70 }); if (amt) api.float(t, amt, { size: 30 }); });
-      return wait(D(450));
+      if(disposed||released||fast)return Promise.resolve();
+      if(sound){api.sfx('cut.impact');api.buzz(22);}
+      if(off())return Promise.resolve();
+      tgs.forEach((t,i)=>{if(isEl(t)&&!t.isConnected)return;api.ring(t,{color:st.c[0],power:1.2});api.burst(t,{color:st.c,n:10,spread:55});cutNumber(o,t,i,30);});
+      return Promise.resolve();
     };
 
     async function playCut(o) {
-      const st = CUT_STYLES[o.style] || CUT_STYLES.light;
-      const tgs = (o.targets&&typeof o.targets[Symbol.iterator]==='function'&&!isEl(o.targets)?Array.from(o.targets):[].concat(o.targets||[])).filter(t=>t&&(isEl(t)?t.isConnected:true));
-      if (off()||released) return { shown: false, skipped: false };
-      const mode = fxPrefs.cutscene, key = o.key || `${game || ''}:${o.title || ''}`;
-      if (LV() < 2 || mode === 'off' || (mode === 'first' && cutSeen(key))) { await cutImpact(o, st, tgs); return { shown: false, skipped: false }; }
+      const st = Object.hasOwn(CUT_STYLES,o.style)?CUT_STYLES[o.style]:CUT_STYLES.light;
+      const tgs=cutTargets(o);
+      if(disposed||released||fast)return {shown:false,skipped:false};
+      const mode=fxPrefs.cutscene,key=String(game||'')+':'+String(o.key??o.title??o.style??'skill');
+      if(off()||o.compact||LV()<2||mode==='off'||(mode==='first'&&cutSeen(key))||(isEl(o.card)&&!o.card.isConnected&&!o.img)) { await cutImpact(o, st, tgs); return { shown: false, skipped: false }; }
       cutMark(key);
 
-      const L = getLayer(), vw = window.innerWidth, vh = window.innerHeight, lv = LV(), pw = o.power || 1;
+      const L = getLayer(), vw = window.innerWidth, vh = window.innerHeight, lv=LV(),pw=Number.isFinite(o.power)?clamp(o.power,.5,1.5):1;
       const div = (cls, txt) => { const d = document.createElement('div'); d.className = cls; if (txt != null) d.textContent = txt; return d; };
       const ov = div('fx-cut'); ov.style.setProperty('--cb', st.bg + '88'); ov.style.setProperty('--cl', st.c[0] + '66'); ov.style.setProperty('--ct', st.c[2] === '#ffffff' ? st.c[1] : st.c[0]);
       const bg = div('fx-cut-bg'), lines = div('fx-cut-lines');
@@ -953,25 +963,26 @@ export function makeFx({ fast = false, game = null } = {}) {
       }
       let subt = null;
       const showLine = txt => {
-        if (!txt) return; if (!subt) { subt = div('fx-cut-subt'); ov.append(subt); }
+        if (!txt||skipped||disposed||released) return; if (!subt) { subt = div('fx-cut-subt'); ov.append(subt); }
         subt.textContent = txt; if (!skipped) track(subt.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: D(200), fill: 'forwards' }));
       };
       ov.append(div('fx-cut-hint', '누르면 건너뜀'));
 
       // 건너뛰기
-      let skipped = false, skipRes; const skipP = new Promise(r => { skipRes = r; });
-      const doSkip = e => { if (e) { e.preventDefault(); e.stopPropagation(); } if (skipped) return; skipped = true; skipRes(); api.skip(); };
-      ov.addEventListener('pointerdown', doSkip, { capture: true });
-      cuts.add(doSkip);
-      const w = ms => (skipped ? Promise.resolve() : Promise.race([wait(D(ms)), skipP]));
-      const A = (el, fr, op) => (skipped ? Promise.resolve() : track(el.animate(fr, { fill: 'forwards', ...op, duration: D(op.duration) })).finished.catch(() => {}));
+      let skipped=false,skipRes;const skipP=new Promise(r=>{skipRes=r}),cutAnimations=new Set(),voiceOwner={};
+      const doSkip=e=>{if(e){e.preventDefault();e.stopPropagation();}if(skipped)return;skipped=true;skipRes();for(const a of cutAnimations)safe(()=>a.cancel());mySys.parts.length=0;safe(()=>SoundHook.stopVoice?.(game,voiceOwner));};
+      const keySkip=e=>{if(e.key==='Escape')doSkip(e);};
+      ov.addEventListener('pointerdown',doSkip,{capture:true});document.addEventListener('keydown',keySkip,true);
+      cuts.add(doSkip);localCuts.add(doSkip);
+      const w=ms=>skipped?Promise.resolve():Promise.race([wait(D(ms)),skipP]);
+      const A=(el,fr,op)=>{if(skipped||disposed||released)return Promise.resolve();const a=track(el.animate(fr,{fill:'forwards',...op,duration:D(op.duration)}));cutAnimations.add(a);return Promise.race([a.finished.catch(()=>{}),skipP]);};
 
       L.append(ov); cutSys = mySys; if (src) hideEl(src);
       const g3 = lv >= 3 ? getGL() : null; if (g3) { ov.append(g3.cv); g3.pin = ov; }   // 빛 효과도 어두운 막 위에
       let impacted = false;
       try {
         // ① 어두워짐 + 카드가 가운데로
-        api.sfx('whoosh'); api.buzz(15);
+        api.sfx('card.slide'); api.buzz(15);
         A(bg, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
         if (lv >= 3) A(lines, [{ opacity: 0, transform: 'rotate(0deg) scale(1.3)' }, { opacity: 0.85, transform: 'rotate(8deg) scale(1)', offset: 0.3 }, { opacity: 0.5, transform: 'rotate(30deg) scale(.96)' }], { duration: 2600, easing: 'linear' });
         await A(ghost, [
@@ -980,14 +991,15 @@ export function makeFx({ fast = false, game = null } = {}) {
           { transform: center(0.97, 6, 1), filter: 'brightness(1.1)', offset: 0.86 },
           { transform: center(1, 0, 0), filter: 'brightness(1)' }
         ], { duration: 480, easing: 'cubic-bezier(.2,.8,.25,1)' });
-        api.sfx('slam'); api.ring(ghost, { color: st.c[0], power: 1.2 });
+        if(skipped)return {shown:true,skipped:true};
+        api.sfx('card.slam'); api.ring(ghost, { color: st.c[0], power: 1.2 });
         if (band) A(band, [{ opacity: 0, transform: 'scaleY(0) translateX(-30%)', letterSpacing: '.4em' }, { opacity: 1, transform: 'scaleY(1) translateX(0)', letterSpacing: 'normal' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' });
         if (!skipped) api.glint(ghost);
 
         // 대사: 목소리가 있으면 재생(자막은 칸의 대사), 없으면 글자 자막만
         let talk = Promise.resolve();
-        if (o.voice) talk = Promise.resolve(api.say(o.voice, { onLine: line => showLine(line || o.line) })).catch(() => null);
-        else if (o.line) showLine(o.line);
+        if(o.line)showLine(o.line);
+        if(o.voice&&SoundHook.say&&!skipped)talk=Promise.resolve(SoundHook.say(game,o.voice,{owner:voiceOwner,onLine:line=>showLine(line||o.line)})).catch(()=>null);
         const talkMin = o.line ? clamp(String(o.line).length * 55, 700, 2200) : 0;
 
         // ② 모으기: 빛 알갱이가 카드로 빨려 들어가고 카드가 떨며 빛난다
@@ -1011,6 +1023,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         await Promise.race([talk, wait(D(o.voice ? 3500 : 0)), skipP]);   // 목소리는 길어도 3.5초까지만 기다린다
 
         // ③ 발사: 카드가 앞으로 튀고, 배경이 걷히며 빛줄기가 대상으로
+        if(skipped)return {shown:true,skipped:true};
         api.sfx('cut.release'); api.buzz(25);
         if (g3 && !skipped) api.shockwave(ghost, { color: st.c[0], power: 0.9, dur: 600 });
         A(ghost, [{ transform: center(1.06), filter: `brightness(1.5) drop-shadow(0 0 30px ${st.c[0]})` }, { transform: center(1.2), filter: `brightness(2) drop-shadow(0 0 40px ${st.c[0]})`, offset: 0.35 }, { transform: center(1), filter: 'brightness(1)' }], { duration: 360, easing: 'ease-out' });
@@ -1045,12 +1058,10 @@ export function makeFx({ fast = false, game = null } = {}) {
           impacted = true;
           api.sfx('cut.impact'); api.buzz([30, 20, 60]);
           api.flash(st.flash, 0.5 * Math.min(1.4, pw), 320);
-          const amt = o.amount != null && o.amount !== '' ? String(o.amount) : null;
           if (g3) { if (tgs.length) tgs.forEach(t => api.shockwave(t, { color: st.c[0], power: 1.3 * pw })); else api.shockwave(ghost, { color: st.c[0], power: 2.2 * pw, dur: 900 }); }
-          tgs.forEach(t => { api.ring(t, { color: st.c[0], power: 1.6 * pw }); api.burst(t, { color: st.c, n: 18, spread: 80 }); if (st.kind !== 'star') api.burst(t, { kind: st.kind, color: st.kind === 'smoke' ? st.c[1] : st.c, n: 8 }); if (amt) api.float(t, amt, { size: 34 }); });
-          await api.hitstop(Math.round(110 * Math.min(1.3, pw)));
-          api.shakeScreen(9 * pw, 420);
-          tgs.forEach(t => api.shake(t, 12));
+          tgs.forEach((t,i)=>{if(isEl(t)&&!t.isConnected)return;api.ring(t,{color:st.c[0],power:1.6*pw});api.burst(t,{color:st.c,n:18,spread:80});if(st.kind!=='star')api.burst(t,{kind:st.kind,color:st.kind==='smoke'?st.c[1]:st.c,n:8});cutNumber(o,t,i,34);});
+          await w(Math.round(90*Math.min(1.3,pw)));
+          if(!skipped){api.shakeScreen(7*pw,320);tgs.forEach(t=>api.shake(t,9));}
         }
 
         // ⑤ 가라앉힘: 카드가 원래 자리로 돌아가고 막이 걷힌다
@@ -1058,13 +1069,13 @@ export function makeFx({ fast = false, game = null } = {}) {
         A(bg, [{ opacity: 0.35 }, { opacity: 0 }], { duration: 320, easing: 'ease-in' });
         await A(ghost, [{ transform: center(1), opacity: 1 }, { transform: home, opacity: sr ? 1 : 0 }], { duration: 360, easing: 'cubic-bezier(.5,0,.6,1)' });
       } finally {
-        ov.removeEventListener('pointerdown', doSkip, { capture: true });
+        ov.removeEventListener('pointerdown',doSkip,{capture:true});document.removeEventListener('keydown',keySkip,true);for(const a of cutAnimations)safe(()=>a.cancel());safe(()=>SoundHook.stopVoice?.(game,voiceOwner));localCuts.delete(doSkip);
         if (cutSys === mySys) cutSys = null;
         if (g3&&g3.pin===ov) { g3.pin = null; if (!disposed&&g3.cv.parentNode === ov) L.append(g3.cv); }
         ov.remove(); SYSTEMS.delete(mySys);ownedSystems.delete(mySys);cuts.delete(doSkip);
-        if (src) showEl(src);
+        if(src)showEl(src);
+        if(!disposed&&!released&&skipped&&!impacted)await cutImpact(o,st,tgs,{sound:true});
       }
-      if (!disposed && skipped && !impacted) await cutImpact(o, st, tgs, { sound: true });
       return { shown: true, skipped };
     }
     return api;
