@@ -283,6 +283,28 @@ function tick(now) {
         g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, size, 0, Math.PI * 2); g.fill();
       } else if (p.type === 'ring') {
         g.strokeStyle = p.color; g.lineWidth = Math.max(0.5, p.width * (1 - u)); g.beginPath(); g.arc(p.x, p.y, size, 0, Math.PI * 2); g.stroke();
+      } else if (p.type === 'dreamMist') {
+        g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.scale(1,.62);
+        const grad=g.createRadialGradient(0,0,0,0,0,size);grad.addColorStop(0,p.color);grad.addColorStop(.45,p.color+'99');grad.addColorStop(1,p.color+'00');
+        g.fillStyle=grad;g.beginPath();g.arc(0,0,size,0,Math.PI*2);g.fill();g.restore();
+      } else if (p.type === 'dreamRune'||p.type === 'dreamSigil') {
+        g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.strokeStyle=p.color;g.lineWidth=Math.max(.7,size*.075);g.lineJoin='round';g.lineCap='round';
+        if(p.type==='dreamSigil'){
+          g.beginPath();g.arc(0,0,size,0,Math.PI*2);g.stroke();
+          g.globalAlpha=a*.7;g.beginPath();g.arc(0,0,size*.82,0,Math.PI*2);g.stroke();g.globalAlpha=a;
+          for(let i=0;i<6;i++){const t=i*Math.PI/3;g.beginPath();g.moveTo(Math.cos(t)*size*.83,Math.sin(t)*size*.83);g.lineTo(Math.cos(t)*size*1.09,Math.sin(t)*size*1.09);g.stroke();}
+          for(let j=0;j<2;j++){g.beginPath();for(let i=0;i<3;i++){const t=i*2*Math.PI/3+j*Math.PI/3-Math.PI/2;g.lineTo(Math.cos(t)*size*.62,Math.sin(t)*size*.62);}g.closePath();g.stroke();}
+        }else{
+          g.beginPath();g.moveTo(0,-size);g.lineTo(size*.56,0);g.lineTo(0,size);g.lineTo(-size*.56,0);g.closePath();g.moveTo(-size*.8,0);g.lineTo(size*.8,0);g.stroke();
+        }
+        g.restore();
+      } else if(p.type==='dreamGate'){
+        g.save();g.translate(p.x,p.y);g.strokeStyle=p.color;g.fillStyle=p.color;g.lineWidth=Math.max(1,size*.055);
+        const w=size*.62,h=size,open=Math.sin(Math.min(1,u*1.4)*Math.PI/2)*w*.92;
+        g.beginPath();g.moveTo(-w,h*.7);g.lineTo(-w,-h*.26);g.quadraticCurveTo(-w,-h*.93,0,-h);g.quadraticCurveTo(w,-h*.93,w,-h*.26);g.lineTo(w,h*.7);g.stroke();
+        g.globalAlpha=a*.42;g.beginPath();g.moveTo(-w,h*.7);g.lineTo(-w,-h*.25);g.quadraticCurveTo(-w,-h*.84,0,-h*.9);g.quadraticCurveTo(w,-h*.84,w,-h*.25);g.lineTo(w,h*.7);g.closePath();g.fill();
+        g.globalAlpha=a;for(const side of [-1,1]){g.beginPath();g.moveTo(side*open,-h*.68);g.lineTo(side*w,-h*.25);g.lineTo(side*w,h*.7);g.lineTo(side*open,h*.7);g.closePath();g.stroke();}
+        g.restore();
       } else if (p.type === 'natureRipple') {
         g.save(); g.translate(p.x,p.y); g.scale(1,.48);
         g.strokeStyle=p.color; g.lineWidth=Math.max(1,p.width*(1-u)); g.beginPath(); g.arc(0,0,size,0,Math.PI*2); g.stroke(); g.restore();
@@ -733,6 +755,47 @@ export function makeFx({ fast = false, game = null } = {}) {
         emit(list);
         return lifeWait(life);
       },
+      // Dream/magic pack: short local effects in the same owned canvas.
+      dream(el,{kind='mist',power=1,color=null}={}){
+        if(off()||!el||(isEl(el)&&!el.isConnected))return Promise.resolve();
+        const r=rectOf(el);if(!validFlightRect(r)||r.x+r.w<=0||r.y+r.h<=0||r.x>=window.innerWidth||r.y>=window.innerHeight)return Promise.resolve();
+        const presets={
+          mist:['#a698d4','#d8c9ed',.48,7],
+          nightmare:['#39224e','#72508e',.68,13],
+          gate:['#d8b878','#fff1c6',.66,12],
+          key:['#91b5e9','#e5f1ff',.43,7],
+          seal:['#a4bde2','#e7e4ff',.55,9],
+          prophecy:['#af9de9','#f1dcff',.55,10],
+          dissolve:['#6b527e','#ba9abe',.48,9],
+          capture:['#b99bdd','#f1d1fa',.55,10],
+          spell:['#aa87e4','#f4dcff',.58,12],
+          escape:['#f4d18b','#fff6da',.78,18]
+        };
+        if(!Object.hasOwn(presets,kind))return Promise.resolve();
+        const [c1,c2,life,n]=presets[kind],cs=colors(color,[c1,c2]),main=cs[0],light=cs[1]||c2;
+        const strength=clamp(Number.isFinite(power)?power:1,.5,1.5),R=clamp(Math.min(r.w,r.h)*.55,13,kind==='escape'?65:44)*strength;
+        const speed=fxPrefs.speed,lv=LV(),count=Math.max(2,Math.round(n*(lv===1?.5:lv===3?1.25:1))),list=[];
+        const add=o=>list.push(P({...o,life:o.life/speed,vx:(o.vx||0)*speed,vy:(o.vy||0)*speed,drag:(o.drag??2)*speed,vr:(o.vr||0)*speed}));
+        const center={x:r.cx,y:r.cy};
+        const mist=(x,y,vx,vy,shade,s,alpha)=>add({x,y,vx,vy,life,size:s*.45,size2:s,type:'dreamMist',color:shade,rot:rnd(-.6,.6),vr:rnd(-.5,.5),alpha,add:false,fadeIn:true});
+        const sigil=(s,shrink=false)=>add({...center,type:'dreamSigil',size:R*s,size2:R*(shrink?.22:s*1.22),life,color:light,rot:0,vr:shrink?-1.5:.65,alpha:.86,add:true,fadeIn:true});
+        if(kind==='gate'||kind==='escape'){
+          add({...center,type:'dreamGate',size:R*.84,size2:R*1.22,life,color:light,alpha:.93,add:true,fadeIn:true});
+          add({...center,type:'dot',size:R*.3,size2:R*1.4,life,color:main,alpha:.42,fadeIn:true});
+        }
+        if(['seal','prophecy','capture','spell','key'].includes(kind))sigil(.9,kind==='seal'||kind==='capture');
+        for(let i=0;i<count;i++){
+          const t=i/count*Math.PI*2+rnd(-.2,.2),dx=Math.cos(t),dy=Math.sin(t),v=R*rnd(1.5,3.2);
+          if(kind==='nightmare'||kind==='mist'||kind==='dissolve'){
+            const outside=kind==='nightmare'?.24:.55;
+            mist(r.cx+dx*R*outside,r.cy+dy*R*outside,dx*v*.6,dy*v*.48-R*.2,i%2?main:light,R*rnd(.55,.95),kind==='nightmare'?.55:.29);
+            continue;
+          }
+          const inward=kind==='seal'||kind==='capture',edge=inward?R*1.15:R*.2;
+          add({x:r.cx+dx*edge,y:r.cy+dy*edge,vx:dx*v*(inward?-1:1),vy:dy*v*(inward?-1:1)-R*.3,drag:inward?1:2.1,life:life*rnd(.76,1),type:i%3===0?'dreamRune':'dot',size:R*rnd(.08,.18),size2:R*.035,color:i%2?light:main,rot:t,vr:.8,alpha:.9,add:true,fadeIn:true});
+        }
+        emit(list);return lifeWait(life);
+      },
       // Natural impact pack: shared particle canvas, no extra assets or persistent DOM.
       nature(el,{kind='grass',power=1,color=null}={}){
         if(off()||!el||(isEl(el)&&!el.isConnected))return Promise.resolve();
@@ -1161,6 +1224,6 @@ export const SFX_NAMES = Object.keys(SOUNDS);
 export const NOFX = (() => {
   const nop = () => Promise.resolve();
   const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, dispose() {}, releaseScope() {}, cancelFlights() {}, cancelLocalEffects() {}, claimMotion:()=>false, useNumberMotion() {}, ownPortal:()=>()=>{}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
-  for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'nature', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait', 'anim', 'shockwave', 'aura', 'rays']) api[k] = nop;
+  for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'nature', 'dream', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait', 'anim', 'shockwave', 'aura', 'rays']) api[k] = nop;
   api.scope = () => api; return api;
 })();
