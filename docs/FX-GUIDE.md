@@ -171,3 +171,13 @@ fx.play('play', { from, to: q('.slot') });   // ③ 장면 한 줄 (기다리지
 - `fx.play('dream',{el,kind,power?,color?,text?,sound?,eventId?})` 또는 시각 전용 `fx.dream(el,opts)`. 기존 캔버스·scope·예산·속도·OFF·자동 대전 계약 유지. 별도 이미지/엔진 없음. scene은 기존 사운드 ID 사용, 다른 사건 소유자가 재생하면 sound:false. 문양·안개·문 개방은 실제 카드/공개 위치 중심, UI를 바꾸지 않는다.
 - kind: mist 꿈 안개, nightmare 어둠 확산, gate 문 개방, key 열쇠 문양, seal 봉인, prophecy 예언, dissolve 소멸, capture 포획, spell 주문, escape 탈출. 결정적 사건의 짧은 입자만 사용. 정적 상태/재접속에는 재생하지 않는다.
 - 오니림: 확정 카드 이동 후 문 개방, 악몽 해결 후 새 악몽 등장 구분, 예언·확장 효과 및 마지막 탈출. 점수 숫자 모션과 기존 드래그·카드 배치 보존. UI 담당 병렬 작업의 CSS/마크업은 변경하지 않는다. 참새작의 전용 4종 컷인과 FX 자산은 후속 개선에서 보존 우선.
+
+
+## S4 9-1 스플렌더·참새작 집중 개선
+- 스플렌더: SDK 보석 아트 비행과 소리 소유권 분리, 구매 지불→카드 보너스 칸 착지→점수→귀족 방문 순서. 호스트/게스트 확정 사건 표현, 비공개 예약 뒷면 유지, 기존 규칙/AI/저장/아트 ID 유지. UI 갱신은 즉시, 연출만 비동기 처리.
+- 참새작: 쯔모/론/역만/유국 전용 컷인·이미지·마스크·설정 유지. 컷인 전용 scope를 닫기/숨은 탭/종료 시 해제. 기존 패 비행의 속도 설정 연동과 Tile Kit 중복 FLIP 제외. 게스트 연속 공개 revision 패 이동/컷인, 최초·재접속 결과 정적. 공용 FX 세션 전체 dispose 금지.
+
+
+## S4 9-2A 카드 사건 연출
+- `fx.play('cardAction',{el,kind,color?,text?,power?,direction?,sound?,eventId?})`: 공용 scope/캔버스/속도/입자 예산 유지, 국소 충격·파편·화살표·슬래시. 종류 break, reverse, skip, chain, penalty, reward, shield, charge, blast, steal. 카드나 실제 대상만 사용하며 전체 UI 흔들기/복제 금지. 숫자 팝업은 numberMotion 소유, 같은 사건 소리 중복 금지.
+- 폭발 고양이 기존 행동 카드 패널에 폭탄 긴장·해체·폭발 연동; 비공개 강탈 보존. 우노 방향 전환/UNO/벌칙. 플립7 버스트·성공·두 번째 기회/소멸, 패널 전체 비행 제거. 스카이조 실제 제거된 열 좌표. 라마 칩 감점/반납. 젝스님트 각 카드의 실제 시작 위치에서 회수 및 연쇄 착지. 게임 규칙/AI/프로토콜/CSS/에셋 ID 유지.

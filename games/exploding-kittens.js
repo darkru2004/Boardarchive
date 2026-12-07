@@ -576,8 +576,11 @@ function mountEK(self, container, ctx) {
     later(() => { if (token === my) actBox.hidden = true; }, ctx.delay(ms + 250));
     return wait(ms);
   }
+  let fxPresentSeq=0;
   async function present(evs, from) {
+    const batch=++fxPresentSeq;let ix=0;
     for (const e of evs) {
+      const eid='ek:'+batch+':'+ix++,action=(kind,el,text,power=2,sound=true)=>fx.play('cardAction',{kind,el,text,power,sound,eventId:eid+':'+kind});
       if (dead) return;
       const who = nameOf(e.seat), mine = e.seat === hs;
       switch (e.k) {
@@ -596,14 +599,14 @@ function mountEK(self, container, ctx) {
         case 'nope': {
           const re = e.nopes % 2 === 0;
           log(`${who}: ${re ? '재무효화!' : '무효화!'} (${e.nopes})`, 'ev');
-          void flyCard(seatAnchor(e.seat),discardFace(),e.id,{kind:'play',dur:300}); fx.play('block',{to:discardFace(),text:re?'재무효화!':'무효화!'});
+          await flyCard(seatAnchor(e.seat),discardFace(),e.id,{kind:'play',dur:300}); void action(re?'reverse':'shield',discardFace(),re?'재무효화!':'무효화!');
           if (!mine) say(e.seat, 'block');
           await showAct(who, re ? '재무효화!' : '무효화!', re ? '취소된 효과가 다시 살아나.' : '카드 효과를 취소해.', [e.id], 1300); break;
         }
         case 'cancel': log(`${actionName(e.type)} 취소 · ${josa(nameOf(e.seat), '의', '의')} 차례 계속`, 'ev'); await showAct('효과 판정', '카드 효과 취소', '원래 플레이어의 차례가 계속돼.', [], 900); break;
         case 'attack': {
           log(`${who}: 공격 → ${nameOf(e.to)} ${e.turns}턴`, 'ev');
-          ctx.numberMotion?.popup?.(seatEl(e.to),e.turns,{art:true,suffix:'턴',size:36}); fx.play('hit', { to: seatEl(e.to), power: e.turns > 2 ? 3 : 2 });
+          ctx.numberMotion?.popup?.(seatEl(e.to),e.turns,{art:true,suffix:'턴',size:36}); void action('penalty',seatAnchor(e.to),null,e.turns>2?3:2);
           if (e.to !== hs) say(e.to, 'bad');
           await showAct(nameOf(e.to), `${e.turns}턴 연속!`, '공격 효과가 발동됐어.', [], 1000); break;
         }
@@ -614,7 +617,7 @@ function mountEK(self, container, ctx) {
           const to = e.k === 'steal' ? e.seat : e.to, fromSeat = e.k === 'steal' ? e.from : e.seat;
           const see = (to === hs || fromSeat === hs) && typeof e.id==='string' && !!e.id, nm = see ? TYPES[typeOf(e.id)].name : '';
           log(`${nameOf(fromSeat)} → ${nameOf(to)}: 카드 1장${see ? ` (${nm})` : ''}`, 'ev');
-          void flyCard(seatAnchor(fromSeat),see&&to===hs?(handFace(e.id)||seatAnchor(to)):seatAnchor(to),see?e.id:null,{kind:'move',dur:360});
+          await flyCard(seatAnchor(fromSeat),see&&to===hs?(handFace(e.id)||seatAnchor(to)):seatAnchor(to),see?e.id:null,{kind:'move',dur:360}); void action('steal',seatAnchor(to),null,1,false);
           if (fromSeat !== hs && e.k === 'steal') say(fromSeat, 'bad');
           await showAct('카드 이동', `${nameOf(fromSeat)} → ${nameOf(to)}`, see ? (to === hs ? `${josa(nm, '을', '를')} 받았어!` : `${josa(nm, '을', '를')} 넘겨줬어.`) : '가져간 카드는 비공개.', see ? [e.id] : [], 1100); break;
         }
@@ -624,10 +627,10 @@ function mountEK(self, container, ctx) {
           if (mine) { lastDraw = e.id; drawHand(); const el=handFace(e.id); void flyCard(deckFace(),el||seatAnchor(hs),null,{kind:'draw',dur:460}); await showAct('나', `뽑은 카드 · ${TYPES[typeOf(e.id)].name}`, '', [e.id], 800); }
           else { void flyCard(deckFace(),seatAnchor(e.seat),null,{kind:'draw',dur:420}); await wait(420); }
           break;
-        case 'bomb': log(`${who}: 폭발 고양이를 뽑았다!`, 'bad'); fx.play('alert', { el: seatEl(e.seat)||deckEl(), text: '폭발 고양이!', color:'#ff8a4e' }); await showAct(who, '폭발 고양이!', '폭탄을 뽑았어!', [e.id], 1400); break;
-        case 'defuse': log(`${who}: 해체 카드 사용!`, 'good'); fx.play('block', { to: seatEl(e.seat), text:'폭탄 해체!', color:'#83e8a4' }); if (!mine) say(e.seat, 'good'); await showAct(who, '폭탄 해체!', '이번에는 살아남았어.', [e.id], 1100); break;
+        case 'bomb': log(`${who}: 폭발 고양이를 뽑았다!`, 'bad'); {const shown=showAct(who,'폭발 고양이!','폭탄을 뽑았어!',[e.id],1400);void action('charge',actBox.querySelector('.ek-card')||seatAnchor(e.seat),'위험!',3);await shown;} break;
+        case 'defuse': log(`${who}: 해체 카드 사용!`, 'good'); {const shown=showAct(who,'폭탄 해체!','이번에는 살아남았어.',[e.id],1100);void action('shield',actBox.querySelector('.ek-card')||seatAnchor(e.seat),'해체 성공',3);if(!mine)say(e.seat,'good');await shown;} break;
         case 'insert': log(`${who}: 폭탄을 비밀리에 다시 넣음`); void flyCard(seatAnchor(e.seat),deckFace(),null,{kind:'move',dur:360}); if (!mine) await showAct(who, '폭탄 다시 넣기', '위치는 비밀이야.', [], 800); break;
-        case 'out': log(`${who}: 폭발하여 탈락`, 'bad'); fx.play('eliminate', { el: seatEl(e.seat) }); if (!mine) say(e.seat, 'lose'); await showAct(who, '💥 폭발 · 탈락', '해체 카드가 없어 탈락했어.', [], 1500); break;
+        case 'out': log(`${who}: 폭발하여 탈락`, 'bad'); {const shown=showAct(who,'💥 폭발 · 탈락','해체 카드가 없어 탈락했어.',[],1500);void action('blast',actBox.querySelector('.ek-actp')||seatAnchor(e.seat),'폭발!',3);if(!mine)say(e.seat,'lose');await shown;} break;
         case 'turn': fx.play('turnStart', { el: seatEl(e.seat), mine, text: mine ? '내 차례' : null, power: 1 }); break;
         case 'win': log(`${who} 승리!`, 'good'); break;
       }
@@ -829,7 +832,7 @@ function mountEK(self, container, ctx) {
     if (!guest && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
   }
   if (s.phase === 'over') finish(); else loop(true);
-  return { destroy() { dead = true; flightHost.remove(); handInput.abort(); swipe=null; offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  return { destroy() { dead = true; flight?.releaseScope?.(); fx?.releaseScope?.(); flightHost.remove(); handInput.abort(); swipe=null; offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
 const UI_COMIC="\n/* UI-UPGRADE 3 — comic danger table */\n.g-exploding-kittens{font-family:var(--ufk,var(--fk,\"Malgun Gothic\",sans-serif));border-radius:4px;--ek-ink:#2a160f;--ek-edge:#ba8056}\n.g-exploding-kittens .ek-top{border-bottom:3px double var(--ek-edge);padding-bottom:6px}\n.g-exploding-kittens .ek-pill{font:900 clamp(14px,1.5vw,24px)/1.2 var(--ufd,var(--fd,Georgia,serif));border-radius:3px;border:1px solid #eab67d;border-bottom:4px solid #56241b;background:linear-gradient(#ab4b35,#702a22);color:#ffedce}\n.g-exploding-kittens .ek-tb button,.g-exploding-kittens .ek-btn{border-radius:4px;border:1px solid #ca9a72;border-bottom:4px solid #3f2117;background:linear-gradient(#69452f,#42261b);box-shadow:0 2px 3px #0005}\n.g-exploding-kittens .ek-opp,.g-exploding-kittens .ek-handbox{border:1px solid #a97656;border-top:3px solid #d08b5b;background:linear-gradient(145deg,#593827ee,#291710f5);border-radius:5px;box-shadow:0 3px 0 #25130d}\n.g-exploding-kittens .ek-opp.on,.g-exploding-kittens .ek-handbox.on{border-color:#f6bc73;box-shadow:0 0 0 1px #f6bc73,0 3px 0 #25130d}\n.g-exploding-kittens .ek-av,.g-exploding-kittens .ek-av .av{border-radius:4px}\n.g-exploding-kittens .ek-table{border:2px solid #c18b5e;border-bottom:6px solid #4f2c20;border-radius:8px;background:radial-gradient(ellipse,#744431d9,#301c15f2);box-shadow:inset 0 0 0 4px #4a2d20,0 4px 10px #0006}\n.g-exploding-kittens .ek-mid{padding:8px;border:1px solid #be8a60;background:#27160eb5;box-shadow:0 3px 0 #23130e}\n.g-exploding-kittens .ek-mid h2{font-family:var(--ufd,var(--fd,Georgia,serif));text-shadow:0 2px #391b10;white-space:normal}\n.g-exploding-kittens .ek-btn.go{background:linear-gradient(#ffd68b,#e6984d);border-color:#ffdfac;border-bottom-color:#9b5428;color:#301b10}\n.g-exploding-kittens .ek-btn.danger{background:linear-gradient(#e77767,#a83d31);border-bottom-color:#6f2b24;color:#fff4dc}\n.g-exploding-kittens .ek-hh{border-bottom:1px solid #bf895f77;padding-bottom:5px}\n.g-exploding-kittens .ek-card{box-shadow:0 3px 0 #c8a37e,0 5px 0 #573a2a,0 7px 9px #0006}\n.g-exploding-kittens .ek-sheet,.g-exploding-kittens .ek-actp{border-radius:5px;border:2px solid #d59b64}.g-exploding-kittens .ek-actp b{font-family:var(--ufd,var(--fd,Georgia,serif))}\n.g-exploding-kittens button:focus-visible{outline:3px solid #fff0b3;outline-offset:2px}\n@media(min-width:1000px){.g-exploding-kittens{--cw:clamp(90px,min(9vw,15dvh),160px)}.g-exploding-kittens .ek-table{grid-template-columns:minmax(120px,1fr) minmax(0,1.5fr) minmax(120px,1fr);justify-items:center;gap:clamp(12px,3vw,45px)}.g-exploding-kittens .ek-pile{--cw:clamp(125px,min(14vw,22dvh),230px)}.g-exploding-kittens .ek-mid{width:100%;max-width:520px}.g-exploding-kittens .ek-opp{padding:10px 12px}}\n@media(max-width:599px){.g-exploding-kittens{height:auto;min-height:max(560px,calc(100dvh - 12px))}.g-exploding-kittens .ek-top{order:0}.g-exploding-kittens .ek-table{order:1;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;padding:6px}.g-exploding-kittens .ek-handbox{order:2}.g-exploding-kittens .ek-opps{order:3}.g-exploding-kittens .ek-pile{--cw:clamp(58px,18vw,90px)}.g-exploding-kittens .ek-mid{padding:5px}.g-exploding-kittens .ek-mid h2{font-size:18px}.g-exploding-kittens .ek-mid p{font-size:11px}.g-exploding-kittens .ek-mid .ek-btn{padding:5px 7px;font-size:12px}.g-exploding-kittens .ek-hi small{white-space:normal}.g-exploding-kittens .ek-hh{flex-wrap:wrap}.g-exploding-kittens .ek-tools{margin-left:auto}.g-exploding-kittens .ek-tb button{min-height:44px}}\n@media(prefers-reduced-motion:reduce){.g-exploding-kittens .ek-actp{animation:none}.g-exploding-kittens .ek-hc{transition:none}}\n";

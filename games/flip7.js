@@ -219,11 +219,12 @@ function mount(container,ctx){
   else if(e.type==="stay"&&e.msg.includes("강제 종료"))voiced=say(i,"forced.stay",null,false,eventId);
   else if(e.type==="draw"&&s.players[i]?.status!=="bust"&&["zero","lucky"].includes(e.card?.t))voiced=say(i,e.card.t,null,false,eventId);
   if(!voiced&&!speech[i]){speaker=i>=0?name(i):"딜러";line=e.msg}render();
-  const seat=el('[data-seat="'+i+'"]')||root,to=el('[data-seat="'+e.target+'"]')||seat;
-  if(e.type==="draw"&&e.card){const dst=seat.querySelector('[data-id="'+e.card.id+'"]')||el('.f7-last [data-id="'+e.card.id+'"]');await scene("draw",{from:el(".f7-pile"),to:dst||seat,flip:!!dst,power:1});}
-  else if(e.type==="bust")await scene("eliminate",{el:seat,text:"BUST!",power:3});
-  else if(e.type==="flip")await scene("combo",{el:seat,count:7,text:"FLIP 7!",power:3});
-  else if(e.type==="block")await scene("block",{to:seat,text:"두 번째 기회!",color:"#8fd6ff"});
+  const seat=el('[data-seat="'+i+'"]')||root,to=el('[data-seat="'+e.target+'"]')||seat,anchor=seat.querySelector('.f7-cards .f7-card:last-child')||seat.querySelector('.f7-head')||seat;
+  const action=(kind,at,text,opts={})=>scene('cardAction',{kind,el:at,text,eventId:'f7:'+eventId+':'+kind,...opts});
+  if(e.type==="draw"&&e.card){const dst=seat.querySelector('[data-id="'+e.card.id+'"]')||el('.f7-last [data-id="'+e.card.id+'"]');if(dst)await scene("draw",{from:el(".f7-pile"),to:dst,flip:true,power:1});else fx.sfx?.('card.draw');}
+  else if(e.type==="bust")await action('blast',anchor,'BUST!',{power:3});
+  else if(e.type==="flip")await action('reward',seat.querySelector('.f7-stat')||anchor,'FLIP 7!',{power:3,color:['#ffd76a','#fff4d0']});
+  else if(e.type==="block")await action('shield',anchor,'두 번째 기회!',{color:'#8fd6ff'});
   else if(e.type==="action"){
    // The event card is public. Never use a later event's face as the flying card.
    if(Number.isInteger(e.target)&&e.card){const type=e.card.t,src=el(".f7-last .f7-card")||el(".f7-last");const ghost=card(e.card,true);
@@ -234,8 +235,8 @@ function mount(container,ctx){
     else await scene("play",{from:src,to,node:ghost,power:1});
    }else await scene("reveal",{els:[seat.querySelector(".f7-cards .f7-card:last-child")||seat.querySelector(".f7-head")].filter(Boolean),power:1});
   }
-  else if(e.type==="loss")await scene("loss",{el:seat});
-  else if(e.type==="discard")await scene("discard",{from:seat,to:el(".f7-last")});
+  else if(e.type==="loss")await action('break',anchor,'카드 초기화',{power:2});
+  else if(e.type==="discard")await action('break',anchor,null,{power:1});
   else if(e.type==="stay")await scene("score",{el:seat.querySelector(".f7-stat")||seat,amount:0,value:(ctx.numberMotion||v3)?undefined:F7.score(s.players[i],s.mode),power:1});
   else if(e.type==="shuffle")await scene("shuffle",{el:el(".f7-pile")});
   else if(e.type==="round")await scene("roundEnd",{text:e.msg});
@@ -275,7 +276,7 @@ function mount(container,ctx){
 
  if(!guest&&s){initBoard();render();if(s.over)complete();else schedule()}else if(!guest)panel.innerHTML='<div data-ui-role="panel-standard" class="f7-setup" data-skin="panel"><h2>FLIP 7</h2><p>모드를 선택하세요. 먼저 200점에 도달한 라운드의 최고 점수가 승리합니다.</p>'+Object.entries(MODES).map(([k,v])=>'<button data-ui-role="button-primary" data-mode="'+k+'" data-skin="button">'+v+'</button>').join("")+'</div>';
  v3?.refresh();
- return {destroy(){dead=true;offs.forEach(off=>off());guestEvents=[];clearTimeout(tick);Object.values(speechTimers).forEach(clearTimeout);materialOff();root.querySelectorAll(".fx-layer").forEach(x=>x.remove());root.remove()}}
+ return {destroy(){dead=true;offs.forEach(off=>off());guestEvents=[];clearTimeout(tick);Object.values(speechTimers).forEach(clearTimeout);materialOff();fx?.releaseScope?.();root.querySelectorAll(".fx-layer").forEach(x=>x.remove());root.remove()}}
 }
 
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,validNetMove};

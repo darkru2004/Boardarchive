@@ -283,6 +283,12 @@ function tick(now) {
         g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, size, 0, Math.PI * 2); g.fill();
       } else if (p.type === 'ring') {
         g.strokeStyle = p.color; g.lineWidth = Math.max(0.5, p.width * (1 - u)); g.beginPath(); g.arc(p.x, p.y, size, 0, Math.PI * 2); g.stroke();
+      } else if(p.type==='cardShard'||p.type==='cardArrow'||p.type==='cardSlash'){
+        g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.fillStyle=p.color;g.strokeStyle=p.color;g.lineWidth=Math.max(1,size*.16);g.lineCap='round';g.lineJoin='round';g.beginPath();
+        if(p.type==='cardShard'){g.moveTo(-size*.65,-size);g.lineTo(size*.65,-size*.7);g.lineTo(size*.25,size);g.lineTo(-size*.85,size*.45);g.closePath();g.fill();g.strokeStyle='#ffffff';g.lineWidth=.5;g.stroke();}
+        else if(p.type==='cardArrow'){g.arc(0,0,size,.3,Math.PI*1.65);g.stroke();const t=Math.PI*1.65,x=Math.cos(t)*size,y=Math.sin(t)*size;g.beginPath();g.moveTo(x+size*.26,y-size*.02);g.lineTo(x-size*.29,y-size*.32);g.lineTo(x-size*.13,y+size*.29);g.closePath();g.fill();}
+        else{g.moveTo(-size,-size*.44);g.lineTo(size*.9,-size*.13);g.lineTo(size,size*.44);g.lineTo(-size*.9,size*.13);g.closePath();g.fill();}
+        g.restore();
       } else if (p.type === 'dreamMist') {
         g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.scale(1,.62);
         const grad=g.createRadialGradient(0,0,0,0,0,size);grad.addColorStop(0,p.color);grad.addColorStop(.45,p.color+'99');grad.addColorStop(1,p.color+'00');
@@ -755,6 +761,20 @@ export function makeFx({ fast = false, game = null } = {}) {
         emit(list);
         return lifeWait(life);
       },
+      // Action-card shapes share the existing scoped canvas and budget.
+      cardAction(el,{kind='break',color=null,power=1,direction=1}={}){
+        if(off()||!el||(isEl(el)&&!el.isConnected))return Promise.resolve();
+        const r=rectOf(el);if(!validFlightRect(r)||r.x+r.w<=0||r.y+r.h<=0||r.x>=window.innerWidth||r.y>=window.innerHeight)return Promise.resolve();
+        const presets={break:['#fa795f','#ffd5a2','cardShard',.45,12],reverse:['#79d5ff','#e4f8ff','cardArrow',.42,2],skip:['#f4c477','#fff0c7','cardSlash',.35,3],chain:['#e9c87c','#fff2cf','cardShard',.36,6],penalty:['#ea7468','#ffd5b7','cardShard',.42,8],reward:['#a0db8f','#fff0bb','star',.48,10],shield:['#74dbb0','#e5fff0','cardArrow',.42,2],charge:['#ff9d59','#ffdb88','spark',.52,9],blast:['#ff653e','#ffdd8d','cardShard',.58,16],steal:['#a7b9f2','#e7f2ff','cardSlash',.32,4]};
+        if(!Object.hasOwn(presets,kind))return Promise.resolve();
+        const [a,b,type,life,n]=presets[kind],cs=colors(color,[a,b]),speed=fxPrefs.speed,lv=LV(),R=clamp(Math.min(r.w,r.h)*.5,10,43)*clamp(Number.isFinite(power)?power:1,.5,1.5),list=[];
+        const count=Math.max(1,Math.round(n*(lv===1?.55:lv===3?1.25:1)));
+        for(let i=0;i<count;i++){
+          const t=i/count*Math.PI*2+rnd(-.2,.2),v=R*rnd(2,4.5),fixed=type==='cardArrow'||type==='cardSlash',sz=fixed?R*(type==='cardArrow'?.68:.48):clamp(R*.21,3,9);
+          list.push(P({x:r.cx+(fixed?0:Math.cos(t)*R*.16),y:r.cy+(fixed?0:Math.sin(t)*R*.16),vx:fixed?0:Math.cos(t)*v*speed,vy:fixed?0:(Math.sin(t)*v-R*.5)*speed,ay:fixed?0:R*3*speed*speed,drag:2.4*speed,life:life/speed,size:sz,size2:fixed?sz*(1.4+i*.16):sz*.45,color:cs[i%cs.length],type,rot:type==='cardArrow'?i*Math.PI:fixed?-.55+i*.2:t,vr:(type==='cardArrow'?direction*4:fixed?0:rnd(-6,6))*speed,add:type!=='cardShard',alpha:.85,fadeIn:kind==='charge'}));
+        }
+        emit(list);return lifeWait(life);
+      },
       // Dream/magic pack: short local effects in the same owned canvas.
       dream(el,{kind='mist',power=1,color=null}={}){
         if(off()||!el||(isEl(el)&&!el.isConnected))return Promise.resolve();
@@ -1224,6 +1244,6 @@ export const SFX_NAMES = Object.keys(SOUNDS);
 export const NOFX = (() => {
   const nop = () => Promise.resolve();
   const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, dispose() {}, releaseScope() {}, cancelFlights() {}, cancelLocalEffects() {}, claimMotion:()=>false, useNumberMotion() {}, ownPortal:()=>()=>{}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
-  for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'nature', 'dream', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait', 'anim', 'shockwave', 'aura', 'rays']) api[k] = nop;
+  for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'nature', 'dream', 'cardAction', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait', 'anim', 'shockwave', 'aura', 'rays']) api[k] = nop;
   api.scope = () => api; return api;
 })();

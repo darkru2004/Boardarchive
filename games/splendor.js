@@ -497,8 +497,8 @@ function mountSplendor(self, container, ctx) {
     try{
       const own=id=>!!newTokenUrls[tokenColors.indexOf(id.slice(6))]||!!ctx.art?.(id)?.[0];
       // Keep native game SFX, but use SDK flight geometry and bounded samples.
-      const sdkFx=ctx.fx?{get on(){return ctx.fx.on;},scope(el){const f=ctx.fx.scope(el);return {get on(){return f.on;},fly:o=>f.fly(o),sfx(){}};}}:null;
-      tokenEngine=ctx.tokens.mount(root,{definitions:splendorTokenDefinitions(own),resolveArt:id=>newTokenUrls[tokenColors.indexOf(id.slice(6))]||null,resolveAnchor:l=>tokenAnchors.get(l.zoneId),adapters:{fx:sdkFx}});
+      const sdkFx=ctx.fx?{get on(){return ctx.fx.on;},scope(el){const f=ctx.fx.scope(el);return {get on(){return f.on;},fly:o=>f.fly(o),cancelFlights:()=>f.cancelFlights?.(),sfx(){}};}}:null;
+      tokenEngine=ctx.tokens.mount(root,{definitions:splendorTokenDefinitions(own),resolveArt:id=>newTokenUrls[tokenColors.indexOf(id.slice(6))]||null,resolveAnchor:l=>tokenAnchors.get(l.zoneId),artFlight:true,soundOwner:'game',flightProfile:()=>({duration:420,arc:.14,spin:10}),adapters:{fx:sdkFx}});
     }catch{disableTokens();}
   }
   function syncTokens(animate=false){
@@ -511,7 +511,7 @@ function mountSplendor(self, container, ctx) {
       const result=tokenEngine.setView(next,{animate:events.length>0,events});
       if(!result.applied)throw Error('SPLENDOR_TOKEN_RENDER');
       tokenView=next;root.classList.add('sp-token-live');
-      return events.length>0;
+      return events.length?{motionDone:result.motionDone||Promise.resolve()}:false;
     }catch{disableTokens();return false;}
   }
   // ----- 그림 조각 -----
@@ -661,15 +661,39 @@ function mountSplendor(self, container, ctx) {
     later(() => d.remove(), ctx.delay(2200));
   }
   function panelOf(seat) { return seat === hs ? meBox : oppBox.querySelector(`[data-seat="${seat}"]`); }
-  function fly(fromRect, html, seat, delay = 0, gemFly = false) {
-    const to = panelOf(seat); if (!fx || !fromRect || !to) return;
-    const size = gemFly ? { w: 30, h: 30 } : { w: fromRect.width, h: fromRect.height };
-    const box = document.createElement('div'); box.innerHTML = html;
-    const node = box.firstElementChild; if (!node) return;
-    if (!gemFly) node.style.setProperty('--cw', fromRect.width + 'px');
-    fx.fly({ from: fromRect, to, node, size, delay, dur: gemFly ? 520 : 600, scale: gemFly ? 0.8 : 0.32, fade: !gemFly, spin: gemFly ? 160 : 0 })
-      .then(() => { const t2 = panelOf(seat); if (t2 && fx) fx.pop(t2, 1.04); });
+  const gemColors=['#e6e1d9','#6faafa','#59c38c','#e76b76','#9993aa','#e8c567'];
+  const bonusAnchor=(seat,c)=>panelOf(seat)?.querySelector('.sp-cc.sp-k'+c+' .sp-cb');
+  const gemAnchor=(seat,c)=>panelOf(seat)?.querySelector('.sp-cc.sp-k'+c+' .sp-ct');
+  const scoreAnchor=seat=>panelOf(seat)?.querySelector('[data-ba-major="score-total"]');
+  const nobleAnchor=seat=>panelOf(seat)?.querySelector(seat===hs?'.sp-mi':'.sp-of')||scoreAnchor(seat);
+  const effectsLive=()=>!dead&&!lost&&!ctx.fast&&!document.hidden;
+  function flightTo(from,html,to,{gemFly=false,delay=0,scale=.52,noble=false}={}){
+    if(!effectsLive()||!fx?.on||!from||!to||!html)return Promise.resolve();
+    const tr=to.getBoundingClientRect?.();if(!tr?.width||!tr?.height||!from.width||!from.height)return Promise.resolve();
+    const w=gemFly?Math.min(34,Math.max(18,Math.min(from.width,from.height))):Math.min(150,Math.max(24,from.width));
+    const h=gemFly?w:noble?Math.min(150,Math.max(24,from.height)):w*1.4;
+    const wrap=document.createElement('div');wrap.innerHTML=html;const node=wrap.firstElementChild;if(!node)return Promise.resolve();
+    node.style.setProperty('--cw',w+'px');
+    return Promise.resolve(fx.fly({from,to:tr,node,size:{w,h},delay,dur:gemFly?400:noble?540:500,scale,fade:!gemFly,arc:gemFly?.12:.18,spin:gemFly?12:0,hide:false,trail:false,land:false})).catch(()=>{});
   }
+  function fly(from,html,seat,delay=0,gemFly=false,c=null){
+    const locate=()=>gemFly&&c!=null?gemAnchor(seat,c):panelOf(seat);
+    return flightTo(from,html,locate(),{gemFly,delay,scale:gemFly?.72:.42}).then(()=>{const at=locate();if(effectsLive()&&fx?.on&&at&&gemFly)fx.pop(at,1.07);});
+  }
+  function captureNobles(){return new Map(s.nobles.map((k,i)=>[k,{rect:nobBox.children[i]?.getBoundingClientRect(),html:nobleHTML(k)}]));}
+  function capturePayment(seat){return Array.from({length:6},(_,c)=>gemAnchor(seat,c)?.getBoundingClientRect());}
+  function paidFallback(L,origins){const jobs=[];for(let c=0;c<6;c++)if(L.paid?.[c]>0&&origins[c])for(let i=0;i<Math.min(2,L.paid[c]);i++)jobs.push(flightTo(origins[c],gem(c,'sp-flygem'),bank.querySelector('.sp-tok[data-g="'+c+'"]'),{gemFly:true,scale:.7,delay:i*55}));return Promise.allSettled(jobs);}
+  function pointsImpact(seat,amount,id){if(!effectsLive()||!fx?.on||!amount)return;const at=scoreAnchor(seat);if(!at)return;const popup=ctx.numberMotion?.popup?.(at,amount,{art:true,size:amount>=3?34:26});if(!popup)fx.float(at,'+'+amount,{color:'#ffe3a0',size:amount>=3?30:24,eventId:id,subject:'score'});fx.glow(at,'#ffe3a0');}
+  function purchase(L,from,html,sdk,origins,id){
+    if(!L||!effectsLive())return Promise.resolve();
+    const c=CARDS[L.id],seat=L.seat;if(L.paid?.some(n=>n>0))fx?.sfx?.('chip.many',{eventId:id,subject:'payment'});
+    return Promise.resolve(sdk?.motionDone||paidFallback(L,origins)).catch(()=>{}).then(()=>effectsLive()?flightTo(from,html,bonusAnchor(seat,c.col),{scale:.34}):null).then(()=>{
+      if(!effectsLive())return;fx?.sfx?.('card.slam',{eventId:id,subject:'purchase'});
+      const at=bonusAnchor(seat,c.col);if(fx?.on&&at){fx.pop(at,1.13);fx.glint(at);fx.burst(at,{kind:'star',color:[gemColors[c.col],'#fff6da'],n:c.pts>=3?9:4,spread:26,dur:400});}
+      if(c.pts){fx?.sfx?.('coin',{eventId:id,subject:'prestige'});pointsImpact(seat,c.pts,id);}
+    }).catch(()=>{});
+  }
+  function nobleVisit(f,origins,after,id){return Promise.resolve(after).catch(()=>{}).then(()=>{if(!effectsLive())return;const src=origins.get(f.k);return flightTo(src?.rect,src?.html,nobleAnchor(f.seat),{noble:true,scale:.42});}).then(()=>{if(!effectsLive())return;const at=nobleAnchor(f.seat);fx?.sfx?.('power.up',{eventId:id,subject:'noble'});if(fx?.on&&at){fx.glint(at);fx.burst(at,{kind:'star',color:['#f0ca73','#fff4cf'],n:12,spread:38,dur:600});fx.buzz(20,{eventId:id});}pointsImpact(f.seat,3,id);}).catch(()=>{});}
   function floatText(seat, t, color = '#ffe08a') { const to = panelOf(seat); if (fx && to) fx.float(to, t, { color, size: 28 }); }
   function confetti() {
     const box = document.createElement('div'); box.className = 'sp-conf';
@@ -712,7 +736,7 @@ function mountSplendor(self, container, ctx) {
     if (move.t === 'buy' || move.t === 'res') { from = rectSel(`[data-t="${move.lv}:${move.i}"]`); html = cardHTML(s.table[move.lv - 1][move.i]); }
     if (move.t === 'buyr') { from = seat === hs ? rectSel(`[data-r="${move.r}"]`) : rectSel(`.sp-opp[data-seat="${seat}"]`); html = cardHTML(P(seat).res[move.r].id); }
     if (move.t === 'resd') { const r = rectSel(`[data-d="${move.lv}"]`); from = r ? new DOMRect(r.x + r.width / 2 - 30, r.y + r.height / 2 - 42, 60, 84) : null; html = backHTML(move.lv); }
-    const goldRect = rectSel('.sp-tok[data-g="5"]');
+    const goldRect = rectSel('.sp-tok[data-g="5"]'),nobleOrigins=captureNobles(),paymentOrigins=capturePayment(seat);
     const before = s.players.map(pointsOf), leader = before.indexOf(Math.max(...before));
     const phase = s.phase, wasEnding = s.ending;
     self.applyMove(s, move);
@@ -722,11 +746,12 @@ function mountSplendor(self, container, ctx) {
     if (!s.over && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
     const sdkFlight=draw({animate:true});
     // 기록·소리·대사
-    const L = s.last;
+    const L = s.last,eid='sp:'+s.moves+':'+seat;
+    let purchaseJob=Promise.resolve();
     if (phase === 'act') {
-      if (move.t === 'take' || move.t === 'take2') { SFX.take(); if(!sdkFlight)gemRects.forEach((r, k) => fly(r, gem(L.g[k], 'sp-flygem'), seat, k * 90, true)); }
-      else if (move.t === 'buy' || move.t === 'buyr') { SFX.buy(); fly(from, html, seat); const c = CARDS[L.id]; if (c.pts) later(() => {const el=panelOf(seat);if(el&&fx){const popup=ctx.numberMotion?.popup?.(el,c.pts,{art:true,size:36});fx.play('score',{el,amount:popup?undefined:c.pts,power:c.pts>=3?3:1});}}, ctx.delay(500)); }
-      else if (move.t === 'res' || move.t === 'resd') { SFX.res(); fly(from, html, seat); if (L.gold&&!sdkFlight) fly(goldRect, gem(5, 'sp-flygem'), seat, 150, true); }
+      if (move.t === 'take' || move.t === 'take2') { SFX.take(); if(!sdkFlight)gemRects.forEach((r, k) => fly(r, gem(L.g[k], 'sp-flygem'), seat, k * 60, true,L.g[k])); }
+      else if (move.t === 'buy' || move.t === 'buyr') { purchaseJob=purchase(L,from,html,sdkFlight,paymentOrigins,eid); }
+      else if (move.t === 'res' || move.t === 'resd') { SFX.res(); fly(from, html, seat); if (L.gold&&!sdkFlight) fly(goldRect, gem(5, 'sp-flygem'), seat, 100, true,5); }
       log(`${nameOf(seat)}: ${lastText(L)}${reason === 'block' ? ' · 견제' : ''}`);
       if (seat !== hs) {
         if (reason === 'block') say(seat, 'block');
@@ -734,7 +759,7 @@ function mountSplendor(self, container, ctx) {
       }
     } else if (move.t === 'discard') { log(`${nameOf(seat)}: ${GNAME[move.c]} 반납`, 'dim'); if (seat !== hs && s.phase !== 'discard') say(seat, 'bad'); }
     for (const f of s.fx) {
-      if (f.t === 'noble') { log(`${nameOf(f.seat)}: 귀족 방문 (+3점)`, 'good'); toast(`${nameOf(f.seat)} — 귀족 방문 +3`, 'gold'); later(() => { const pn=panelOf(f.seat);if(fx&&pn){const popup=ctx.numberMotion?.popup?.(pn,3,{art:true,size:40,suffix:' 귀족'});fx.play('score',{el:pn,amount:popup?undefined:3,power:3});} }, ctx.delay(300)); if (f.seat !== hs) say(f.seat, 'good'); }
+      if (f.t === 'noble') { log(`${nameOf(f.seat)}: 귀족 방문 (+3점)`, 'good'); toast(`${nameOf(f.seat)} — 귀족 방문 +3`, 'gold'); nobleVisit(f,nobleOrigins,purchaseJob,eid+':noble:'+f.k); if (f.seat !== hs) say(f.seat, 'good'); }
       if (f.t === 'ending') { log(`${nameOf(f.seat)} ${after[f.seat]}점 도달! 이번 라운드까지만 진행해요.`, 'good'); toast('15점 도달 — 마지막 라운드!', 'red'); }
     }
     void wasEnding;
@@ -764,6 +789,7 @@ function mountSplendor(self, container, ctx) {
     lastRev = rev; waiting = false;
     const L = v.last;
     let from = null, html = '', gemRects = [], goldRect = null;
+    const nobleOrigins=consecutive?captureNobles():new Map(),paymentOrigins=consecutive&&L?capturePayment(L.seat):[];
     if (consecutive && old.phase === 'act' && L) {
       if (L.t === 'take') gemRects = L.g.map(c => rectSel(`.sp-tok[data-g="${c}"]`));
       if (L.t === 'buy' || L.t === 'res') {
@@ -782,15 +808,17 @@ function mountSplendor(self, container, ctx) {
     s = v; sel = { gems: [], card: null }; ov.hidden = true; ov.innerHTML = '';
     const sdkFlight=draw({animate:consecutive});
     if (consecutive) {
+      const eid='sp:'+s.moves+':'+(L?.seat??s.turn);
+      let purchaseJob=Promise.resolve();
       if (old.phase === 'act' && L) {
         log(`${nameOf(L.seat)}: ${lastText(L)}`);
-        if (L.t === 'take') { SFX.take(); if(!sdkFlight)gemRects.forEach((r, k) => fly(r, gem(L.g[k], 'sp-flygem'), L.seat, k * 90, true)); }
-        if (L.t === 'buy') { SFX.buy(); fly(from, html, L.seat); if (CARDS[L.id].pts) later(() => {const el=panelOf(L.seat),n=CARDS[L.id].pts;if(el&&fx){const popup=ctx.numberMotion?.popup?.(el,n,{art:true,size:36});fx.play('score',{el,amount:popup?undefined:n,power:n>=3?3:1});}},ctx.delay(500)); }
-        if (L.t === 'res') { SFX.res(); fly(from, html, L.seat); if (L.gold&&!sdkFlight) fly(goldRect, gem(5, 'sp-flygem'), L.seat, 150, true); }
+        if (L.t === 'take') { SFX.take(); if(!sdkFlight)gemRects.forEach((r, k) => fly(r, gem(L.g[k], 'sp-flygem'), L.seat, k * 60, true,L.g[k])); }
+        if (L.t === 'buy') { purchaseJob=purchase(L,from,html,sdkFlight,paymentOrigins,eid); }
+        if (L.t === 'res') { SFX.res(); fly(from, html, L.seat); if (L.gold&&!sdkFlight) fly(goldRect, gem(5, 'sp-flygem'), L.seat, 100, true,5); }
       }
       for (const f of s.fx) {
         if (f.t === 'discard') log(`${nameOf(f.seat)}: ${GNAME[f.c]} 반납`, 'dim');
-        if (f.t === 'noble') { log(`${nameOf(f.seat)}: 귀족 방문 (+3점)`, 'good'); const pn=panelOf(f.seat);if(fx&&pn){const popup=ctx.numberMotion?.popup?.(pn,3,{art:true,size:40,suffix:' 귀족'});fx.play('score',{el:pn,amount:popup?undefined:3,power:3});} }
+        if (f.t === 'noble') { log(`${nameOf(f.seat)}: 귀족 방문 (+3점)`, 'good'); nobleVisit(f,nobleOrigins,purchaseJob,eid+':noble:'+f.k); }
         if (f.t === 'ending') { log('15점 도달 — 마지막 라운드!', 'good'); toast('15점 도달 — 마지막 라운드!', 'red'); }
       }
     }
@@ -933,7 +961,7 @@ const dragMaster=BoardDrag.mount(root,{
   if (!resumed && !guest) ctx.players.forEach((p, i) => { if (!p.human && !p.remote) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
   if (!resumed && !guest && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
   if (s.over) finish(); else loop(true);
-  return { destroy() { dead = true; dragMaster.destroy(); disableTokens(); offs.forEach(f => { try { f(); } catch {} }); window.removeEventListener('resize', fit); timers.forEach(clearTimeout); timers.clear(); } };
+  return { destroy() { dead = true; dragMaster.destroy(); disableTokens(); fx?.releaseScope?.(); offs.forEach(f => { try { f(); } catch {} }); window.removeEventListener('resize', fit); timers.forEach(clearTimeout); timers.clear(); } };
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

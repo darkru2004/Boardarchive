@@ -159,7 +159,7 @@ function mount(container, ctx) {
     if(k==='deal')return dealFlight(o);
     return fx.play(k,o);
   } catch { return Promise.resolve(); } };
-  function penaltyFx(el,points){const popup=ctx.numberMotion?.popup?.(el,points,{art:true,size:points>=10?42:30,suffix:' 벌점'});if(!popup)fx.float(el,'+'+points+' 벌점',{color:'#ff8a7a',size:28});return scene('loss',{el,power:points>=10?3:1});}
+  function penaltyFx(el,points){const popup=ctx.numberMotion?.popup?.(el,points,{art:true,size:points>=10?42:30,suffix:' 벌점'});if(!popup)fx.float(el,'+'+points+' 벌점',{color:'#ff8a7a',size:28});return scene('cardAction',{el,kind:'penalty',power:points>=10?3:1});}
 
   // ----- 상태(혼자·방장) -----
   let s = null, V = null, gone = false, seq = 0, lastSeq = 0, guestPend = null, turnShown = '';
@@ -213,7 +213,7 @@ function mount(container, ctx) {
     const w=Math.max(16,Math.min(cap,innerWidth*.14,innerHeight*.10*5/7,kind==='collect'?38:b.w,b.h*5/7));
     node.removeAttribute('data-skin');node.removeAttribute('data-card');node.removeAttribute('aria-label');
     try{await flight.fly({from:a,to:b,node,size:{w,h:w*7/5},dur,arc:.08,spin:0,hide:false,flip:false,land:false,trail:false});}catch(err){if(!dead)console.warn('SN flight',err);}
-    if(!dead&&kind==='play')flight.sfx('card.slam');
+    if(!dead&&kind==='play'){flight.sfx('card.slam');if(to?.nodeType===1&&to.closest('.sn-row'))void fx.play('cardAction',{el:to,kind:'chain',sound:false,power:1});}
   }
   async function dealFlight(o){
     if(!flight.on||dead)return;
@@ -370,7 +370,7 @@ const dragMaster=BoardDrag.mount(root,{
     const from = phase === 'resolve' ? fx.rect(q(`.sn-revealitem[data-seat="${seat}"] .sn-card`))
       : phase === 'choose' ? fx.rect(q(`.sn-seat[data-seat="${seat}"]`)) : null;
     const capturedFrom = phase === 'resolve' && (target(s.rows, was) < 0 || s.rows[m.row].length === 5) ? fx.rect(q(`.sn-row[data-row="${m.row}"] .sn-cards`)) : null;
-    const capturedCards=capturedFrom?s.rows[m.row].slice():[];
+    const capturedCards=capturedFrom?s.rows[m.row].map(v=>({v,from:fx.rect(q(`.sn-row[data-row="${m.row}"] [data-card="${v}"]`))})):[];
     self.applyMove(s, m, ctx.rng);
     if (m.type === 'choose') { ev({ t: 'choose', seat }); if (s.phase === 'resolve') { ev({ t: 'reveal' }); log(`공개: ${s.queue.map(x => `${name(x.seat)} ${x.card}`).join(' · ')}`); } }
     if (m.type === 'place') {
@@ -390,7 +390,7 @@ const dragMaster=BoardDrag.mount(root,{
       anim = scene('play', { from, to: q(`.sn-row[data-row="${l.row}"] [data-card="${was}"]`), node: card(was), power: l.taken.length ? 2 : 1 });
       if (l.taken.length) {
         const sc = q(`.sn-seat[data-seat="${seat}"] .sn-score`);
-        anim = Promise.resolve(anim).then(() => !dead && Promise.all(capturedCards.slice(0,5).map((v,i)=>cardFlight(capturedFrom,sc,card(v),{kind:'collect',dur:240,delay:i*85}))))
+        anim = Promise.resolve(anim).then(() => !dead && Promise.all(capturedCards.slice(0,5).map(({v,from},i)=>cardFlight(from||capturedFrom,sc,card(v),{kind:'collect',dur:240,delay:i*65}))))
           .then(() => !dead && penaltyFx(sc,l.points));
       }
     }
@@ -509,7 +509,7 @@ const dragMaster=BoardDrag.mount(root,{
   }
   return {
     destroy() {
-      dead = true; flightHost.remove(); dragMaster.destroy(); timers.forEach(clearTimeout); material();
+      dead = true; flight?.releaseScope?.(); fx?.releaseScope?.(); flightHost.remove(); dragMaster.destroy(); timers.forEach(clearTimeout); material();
       offs.forEach(f => { try { f(); } catch {} });
       root.querySelectorAll('.fx-layer').forEach(x => x.remove()); container.replaceChildren();
     }
