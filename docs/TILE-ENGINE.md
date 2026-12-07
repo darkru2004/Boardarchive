@@ -26,3 +26,7 @@ kit.setView({revision:0,zones:[
 // on unmount:
 kit.destroy();
 ```
+
+
+### S3 이동 연출 연결
+- 연속 revision의 확정 사건만 FLIP과 onImpact를 재생한다. `setView(view,{anchors,event,presentedTileIds,presentedEventIds})`로 공용 FX 비행/드래그가 소유하는 패 이동을 제외한다. 참새작 패 비행은 공용 FX를 사용하고 패의 자체 FLIP 중복을 제외한다. 세부 표현 계약은 [FX-GUIDE.md](FX-GUIDE.md) 참조.
