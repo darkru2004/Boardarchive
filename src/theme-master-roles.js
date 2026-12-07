@@ -38,7 +38,422 @@ const maps=Object.freeze({
  'for-northwood':[['button-primary','.nw-controls > button[data-options]'],['button-secondary','.nw-info[data-info]']],
  'tiny-towns':[['button-secondary','.tt-top > button,.tt-panel > button:not(.tt-card)']]
 });
+// P2-P4: role-only additions. Existing native roles take precedence in theme-adapter.
+// Never tag board/card faces, dice, tiles, token art, player-coloured casino borders,
+// score-sheet cells or rule-coloured destinations. No style or layout writes here.
+const surfaceMaps=Object.freeze({
+  "labyrinth": [
+    [
+      "panel-player",
+      ".lb-player"
+    ],
+    [
+      "panel-standard",
+      ".lb-status"
+    ],
+    [
+      "panel-log",
+      ".lb-log"
+    ]
+  ],
+  "suzume-jong": [
+    [
+      "panel-player",
+      ".sj-player"
+    ],
+    [
+      "panel-modal",
+      ".sj-panel"
+    ],
+    [
+      "counter-score",
+      ".sj-seat-score,.sj-win-score"
+    ]
+  ],
+  "yahtzee": [
+    [
+      "panel-player",
+      ".yz-player"
+    ],
+    [
+      "counter-score",
+      ".yz-total"
+    ],
+    [
+      "panel-modal",
+      ".yz-dialog"
+    ]
+  ],
+  "draftosaurus": [
+    [
+      "panel-modal",
+      ".d-score-dialog"
+    ],
+    [
+      "counter-score",
+      ".d-score-total"
+    ],
+    [
+      "button-secondary",
+      "button.d-score-close,.d-score-tabs > button"
+    ]
+  ],
+  "cascadia": [
+    [
+      "panel-standard",
+      ".ca-head"
+    ],
+    [
+      "panel-modal",
+      ".ca-panel"
+    ]
+  ],
+  "cant-stop": [
+    [
+      "panel-modal",
+      ".cs-roll-panel"
+    ]
+  ],
+  "7-wonders-duel": [
+    [
+      "panel-player",
+      ".g-duel .duel-seat"
+    ],
+    [
+      "panel-standard",
+      ".g-duel .duel-panel:not(.duel-seat),.g-duel .duel-status"
+    ],
+    [
+      "counter-score",
+      ".g-duel .duel-count"
+    ],
+    [
+      "panel-log",
+      ".g-duel .duel-log"
+    ],
+    [
+      "panel-modal",
+      ".g-duel dialog"
+    ]
+  ],
+  "duel-middle-earth": [
+    [
+      "panel-player",
+      ".g-duel .duel-seat"
+    ],
+    [
+      "panel-standard",
+      ".g-duel .duel-panel:not(.duel-seat),.g-duel .duel-status"
+    ],
+    [
+      "counter-score",
+      ".g-duel .duel-count"
+    ],
+    [
+      "panel-log",
+      ".g-duel .duel-log"
+    ],
+    [
+      "panel-modal",
+      ".g-duel dialog"
+    ]
+  ],
+  "machi-koro-2": [
+    [
+      "panel-modal",
+      ".mk-panel"
+    ]
+  ],
+  "palm-island": [
+    [
+      "panel-modal",
+      ".pi-dialog"
+    ]
+  ],
+  "food-chain-island": [
+    [
+      "panel-standard",
+      ".fci-status"
+    ],
+    [
+      "panel-modal",
+      ".fci-sheet"
+    ]
+  ],
+  "railroad-ink": [
+    [
+      "panel-log",
+      ".ri-log-panel"
+    ]
+  ],
+  "for-northwood": [
+    [
+      "panel-standard",
+      ".nw-status"
+    ],
+    [
+      "panel-modal",
+      ".nw-dialog"
+    ]
+  ],
+  "tiny-towns": [
+    [
+      "panel-modal",
+      ".tt-panel"
+    ],
+    [
+      "panel-standard",
+      ".tt-result-detail"
+    ],
+    [
+      "counter-score",
+      ".tt-live-score-value"
+    ]
+  ],
+  "nothanks": [
+    [
+      "panel-player",
+      ".nt-seat"
+    ],
+    [
+      "panel-standard",
+      ".nt-result"
+    ],
+    [
+      "panel-log",
+      ".nt-log"
+    ],
+    [
+      "bubble-speech",
+      ".nt-say"
+    ]
+  ],
+  "splendor": [
+    [
+      "panel-standard",
+      ".sp-dock"
+    ],
+    [
+      "panel-log",
+      ".sp-log"
+    ]
+  ],
+  "patchwork": [
+    [
+      "panel-modal",
+      ".pw-log-dialog"
+    ]
+  ],
+  "qwirkle": [
+    [
+      "panel-player",
+      ".qw-player"
+    ],
+    [
+      "counter-score",
+      ".qw-score"
+    ],
+    [
+      "panel-standard",
+      ".qw-info"
+    ],
+    [
+      "bubble-speech",
+      ".qw-speech"
+    ]
+  ],
+  "skyjo": [
+    [
+      "panel-standard",
+      ".sk-header,.sk-info"
+    ],
+    [
+      "panel-log",
+      ".sk-log"
+    ]
+  ],
+  "lama": [
+    [
+      "panel-standard",
+      ".lm-status,.lm-header"
+    ]
+  ],
+  "six-nimmt": [
+    [
+      "panel-standard",
+      ".sn-header,.sn-status"
+    ]
+  ],
+  "sushigo": [
+    [
+      "panel-standard",
+      ".sg-top"
+    ]
+  ],
+  "azul": [
+    [
+      "panel-standard",
+      ".az-panel"
+    ],
+    [
+      "panel-log",
+      ".az-log"
+    ]
+  ],
+  "kingdomino": [
+    [
+      "panel-standard",
+      ".kd-dock"
+    ],
+    [
+      "panel-modal",
+      ".kd-sheet"
+    ]
+  ],
+  "regicide-inferno": [
+    [
+      "panel-standard",
+      ".ri-dock"
+    ],
+    [
+      "panel-modal",
+      ".ri-sheet"
+    ]
+  ],
+  "sprawlopolis": [
+    [
+      "panel-standard",
+      ".sr-dock"
+    ],
+    [
+      "panel-log",
+      ".sr-log"
+    ]
+  ],
+  "maquis": [
+    [
+      "panel-standard",
+      ".mq-top"
+    ]
+  ],
+  "exploding-kittens": [
+    [
+      "panel-modal",
+      ".ek-sheet"
+    ]
+  ],
+  "uno": [
+    [
+      "panel-standard",
+      ".un-status"
+    ],
+    [
+      "panel-modal",
+      ".un-sheet"
+    ]
+  ],
+  "the-game": [
+    [
+      "panel-standard",
+      ".tg-head,.tg-info"
+    ],
+    [
+      "panel-log",
+      ".tg-log"
+    ]
+  ],
+  "point-salad": [
+    [
+      "panel-standard",
+      ".ps-top,.ps-status,.ps-panel"
+    ],
+    [
+      "panel-log",
+      ".ps-log"
+    ]
+  ],
+  "thirteen-clues": [
+    [
+      "panel-standard",
+      ".tc-actions"
+    ]
+  ],
+  "flash-point": [
+    [
+      "panel-standard",
+      ".fp-stats,.fp-activebar"
+    ]
+  ],
+  "embalming-girl": [
+    [
+      "panel-modal",
+      ".eg-card-modal"
+    ],
+    [
+      "button-secondary",
+      "button.eg-modal-close"
+    ]
+  ],
+  "onirim": [
+    [
+      "button-secondary",
+      ".on-info-tools > button"
+    ],
+    [
+      "counter-resource",
+      ".on-turn"
+    ],
+    [
+      "panel-log",
+      ".on-log"
+    ]
+  ],
+  "qwixx": [
+    [
+      "panel-log",
+      ".qx-log"
+    ],
+    [
+      "counter-score",
+      ".qx-score"
+    ]
+  ],
+  "orchard": [
+    [
+      "panel-standard",
+      ".harvest-ui > header"
+    ]
+  ],
+  "grove": [
+    [
+      "panel-standard",
+      ".harvest-ui > header"
+    ]
+  ],
+  "forage": [
+    [
+      "panel-standard",
+      ".harvest-ui > header"
+    ]
+  ],
+  "ticket-to-ride": [
+    [
+      "panel-standard",
+      ".g-ticket-to-ride .mapbar"
+    ]
+  ],
+  "flip7": [
+    [
+      "panel-standard",
+      ".f7-top"
+    ],
+    [
+      "counter-resource",
+      ".f7-round"
+    ]
+  ]
+});
 export function masterRoleMap(gameId){
- const rules=Object.hasOwn(maps,gameId)?maps[gameId]:[];
+ const rules=[...(Object.hasOwn(maps,gameId)?maps[gameId]:[]),...(Object.hasOwn(surfaceMaps,gameId)?surfaceMaps[gameId]:[])];
  return {selector:rules.map(([,s])=>s).join(','),role:node=>rules.find(([,s])=>node?.matches?.(s))?.[0]||null};
 }
