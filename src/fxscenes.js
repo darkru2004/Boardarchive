@@ -258,14 +258,14 @@ export const SCENES = {
   // Local card events: never shake the whole board or clone player panels.
   async cardAction(fx,o){
     const el=o.el||o.to,kind=o.kind||'break';
-    const sounds={break:'card.slam',reverse:'card.slide',skip:'block',chain:'tile.place',penalty:'res.loss',reward:'res.gain',shield:'block',charge:'alert',blast:'eliminate',steal:'card.slide'};
+    const sounds={break:'card.slam',reverse:'card.slide',skip:'block',chain:'tile.place',penalty:'res.loss',reward:'res.gain',shield:'block',charge:'alert',blast:'eliminate',steal:'card.slide',foodCombo:'fx.sparkle',absorb:'res.gain',consume:'res.loss',grow:'power.up',trickWin:'card.slam',trickLoss:'card.slide',scoreChain:'fx.sparkle'};
     if(!Object.hasOwn(sounds,kind))return;
     if(o.sound!==false)fx.sfx(sounds[kind],{eventId:o.eventId,subject:kind,gain:kind==='chain'?.55:.85});
     if(!el||!fx.on)return;
-    const colors={blast:'#ff754b',charge:'#ff9b58',penalty:'#ff8b7b',reward:'#c3ed9b',shield:'#90e6bf',reverse:'#a8e6ff',break:'#ffd4a3',skip:'#ffe2a4',chain:'#ffe0a0',steal:'#c5d8ff'};
+    const colors={blast:'#ff754b',charge:'#ff9b58',penalty:'#ff8b7b',reward:'#c3ed9b',shield:'#90e6bf',reverse:'#a8e6ff',break:'#ffd4a3',skip:'#ffe2a4',chain:'#ffe0a0',steal:'#c5d8ff',foodCombo:'#ffcf86',absorb:'#b9f5da',consume:'#e2c5a1',grow:'#a9e99a',trickWin:'#ffe1a0',trickLoss:'#aebed2',scoreChain:'#ffe4a0'};
     const color=Array.isArray(o.color)?o.color[0]:o.color||colors[kind];
     if(o.text)fx.float(el,o.text,{color,size:kind==='blast'||kind==='reward'?23:18,dy:-28,dur:560,eventId:o.eventId,subject:'label',art:false});
-    if(['blast','shield','reward','charge'].includes(kind))fx.ring(el,{color,power:kind==='blast'?1.35:.85});
+    if(['blast','shield','reward','charge','foodCombo','grow','trickWin','scoreChain'].includes(kind))fx.ring(el,{color,power:kind==='blast'?1.35:.85});
     if(kind==='blast'){fx.burst(el,{kind:'smoke',color:'#6c463a',n:7,spread:40,dur:600});fx.buzz(38,{eventId:o.eventId});}
     if(kind==='charge'||kind==='shield')fx.buzz(kind==='charge'?[14,28,14]:16,{eventId:o.eventId});
     if(kind==='penalty'&&o.power>=3)fx.buzz(24,{eventId:o.eventId});
