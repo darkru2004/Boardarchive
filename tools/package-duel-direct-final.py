@@ -1,7 +1,7 @@
 import pathlib,json,io,time,urllib.request
 from PIL import Image,ImageOps,ImageDraw
 from concurrent.futures import ThreadPoolExecutor
-sources={"glassworks":"https://blog.cmog.org/sites/blog.cmog.org/files/styles/max_width_1536/public/media/images/furnace.jpg?itok=pgbg6zbb","wood-reserve":"https://media.bible.art/41495543-c0b7-4aae-b459-560164ab958f-thumbnail.jpg","drying-room":"https://historyrise.com/wp-content/uploads/2023/11/how-to-make-papyrus-paper-ancient-egypt.jpg"}
+sources={"glassworks":"https://www.gommecourt-et-environs.fr/articles/bonnieres-les-guinets/scene-vie-verrier-guinets.jpg","drying-room":"https://actualitte.com/uploads/images/papyrus-fabrication-60c1ca44625ad312973108.png"}
 out=pathlib.Path("duel-direct-output");out.mkdir(exist_ok=True)
 def collect(item):
  k,url=item
