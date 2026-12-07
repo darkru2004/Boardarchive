@@ -144,8 +144,22 @@ export function mount(container,ctx){
  q('.nt2-inspect').onclick=()=>{inspect=!inspect;q('.nt2-analysis').classList.toggle('open',inspect);q('.nt2-inspect').textContent=inspect?'진단 닫기':'AI 진단';if(inspect)showAnalysis()};
  q('.nt2-export').onclick=()=>{const blob=new Blob([JSON.stringify({version:meta.version,players:players.map(p=>({name:p.name,traits:p.traits,characterId:p.characterId})),trace,over:s.over,result:s.over?result(s):null},null,2)],{type:'application/json'});const u=URL.createObjectURL(blob),a=el('a');a.href=u;a.download='nothanks-ai-trace.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
  if(net){q('.nt2-inspect').hidden=true;q('.nt2-export').hidden=true;q('.nt2-inspect').onclick=null;q('.nt2-export').onclick=null;}
- function play(scene,opts){try{Promise.resolve(fx.play(scene,opts)).catch(()=>{})}catch{}}
- function step(move,ch={}){if(dead||s.over||!legalMoves(s).includes(move))return;if(guest){if(waiting||lost||s.turn!==human)return;waiting=true;if(!net.move({action:move,seq:s.seq||0}))waiting=false;render();return;}const i=s.turn,card=s.card,pot=s.pot,c=s.chips[i],d=marginal(s.cards[i],card),why=ch.reason||(!c?'forced':'human'),beforeCard=fx.rect(cardEl),beforePot=fx.rect(potEl),beforeSeat=fx.rect(seatEls.get(i)),ghost=cardEl.cloneNode(true);const entry={name:name(i),seat:i,card,pot,chips:c,move,reason:why,analysis:ch.analysis};const speechEvent=dialogueEvent(s,move,why,players);if(!net&&!players[i].human)lastAnalysis=entry;if(!net)trace.push({...entry,publicCards:s.cards.map(a=>a.slice()),chipCounts:s.chips.slice(),remaining:s.deck.length});applyMove(s,move);s.seq=(s.seq||0)+1;s.last={seat:i,card,pot,move};if(host)net.publish(s);actions[i]={cls:why==='forced'?'forced':move,txt:move==='pass'?'노땡스 · −1칩':card+' 받음 · +'+pot+'칩'+(why==='block'?' · 가로채기':'')};log(short(i)+'  '+(move==='pass'?'노땡스 · 칩 1 지불':card+' 받음 · 칩 '+pot+' 획득'));if(speechEvent&&!players[i].human&&!players[i].remote){const {key,...opts}=speechEvent;say(i,key,null,{...opts,eventId:s.seq})}render();if(move==='pass'){play('gain',{el:potEl,from:beforeSeat,amount:1,value:s.pot,power:1,mine:false})}else{play('play',{from:beforeCard,to:seatEls.get(i).querySelector('.nt2-cards'),node:ghost,power:1,mine:i===human});if(pot)later(()=>play('gain',{el:seatEls.get(i),from:beforePot,amount:pot,power:1,mine:i===human}),delay(90));if(!s.over)later(()=>play('draw',{from:q('.nt2-deck'),to:cardEl,power:1}),delay(140));}if(s.over){finish();return}later(()=>play('turnStart',{el:seatEls.get(s.turn),mine:s.turn===s.humanSeat,power:1,text:s.turn===s.humanSeat?'내 차례':undefined}),delay(100));loop()}
+ function play(scene,opts){try{return Promise.resolve(fx.play(scene,opts)).catch(()=>{})}catch{return Promise.resolve()}}
+ function chipAnchor(i){return seatEls.get(i)?.querySelector('[data-ui-role="counter-resource"] b')||seatEls.get(i)?.querySelector('.nt2-avatar');}
+ function presentMove({seat,card,pot,move,delta,beforeCard,beforePot,beforeSeat,ghost}){
+  const seq=s.seq||0,event='nt:'+seq,seatEl=seatEls.get(seat);
+  if(move==='pass'){void play('gain',{el:q('.nt2-pottop b'),from:beforeSeat,amount:1,count:1,power:1,eventId:event+':pass'});return;}
+  const cards=[...seatEl.querySelectorAll('.nt2-smcard')],target=cards.find(e=>Number(e.textContent)===card),score=seatEl.querySelector('[data-ui-role="counter-score"] b');
+  if(target&&beforeCard){const tr=fx.rect(target);void play('play',{from:beforeCard,to:target,node:ghost,size:tr?{w:tr.w,h:tr.w*7/5}:undefined,power:1,mine:seat===human,eventId:event+':take'}).then(()=>{
+   if(dead||s.seq!==seq)return;
+   const now=[...seatEls.get(seat).querySelectorAll('.nt2-smcard')],linked=now.find(e=>Number(e.textContent)===card);
+   if(linked&&s.cards[seat].some(v=>v===card-1||v===card+1))void play('cardAction',{el:linked,kind:'chain',sound:false,power:1,eventId:event+':chain'});
+  });}
+  if(pot)void play('gain',{el:chipAnchor(seat),from:beforePot,amount:pot,power:1,eventId:event+':chips'});
+  if(delta&&score){ctx.numberMotion?.popup?.(score,delta,{art:true,size:25,suffix:delta>0?' 벌점':' 감소'});void play('cardAction',{el:score,kind:delta>0?'penalty':'reward',power:1,sound:false,eventId:event+':score'});}
+  if(!s.over)later(()=>{if(s.seq===seq)void play('draw',{from:q('.nt2-deck'),to:cardEl,power:1,eventId:event+':draw'});},delay(140));
+ }
+ function step(move,ch={}){if(dead||s.over||!legalMoves(s).includes(move))return;if(guest){if(waiting||lost||s.turn!==human)return;waiting=true;if(!net.move({action:move,seq:s.seq||0}))waiting=false;render();return;}const i=s.turn,card=s.card,pot=s.pot,c=s.chips[i],d=marginal(s.cards[i],card),why=ch.reason||(!c?'forced':'human'),beforeCard=fx.rect(cardEl),beforePot=fx.rect(potEl),beforeSeat=fx.rect(chipAnchor(i)),ghost=cardEl.cloneNode(true);const entry={name:name(i),seat:i,card,pot,chips:c,move,reason:why,analysis:ch.analysis};const speechEvent=dialogueEvent(s,move,why,players);if(!net&&!players[i].human)lastAnalysis=entry;if(!net)trace.push({...entry,publicCards:s.cards.map(a=>a.slice()),chipCounts:s.chips.slice(),remaining:s.deck.length});applyMove(s,move);s.seq=(s.seq||0)+1;s.last={seat:i,card,pot,move};if(host)net.publish(s);actions[i]={cls:why==='forced'?'forced':move,txt:move==='pass'?'노땡스 · −1칩':card+' 받음 · +'+pot+'칩'+(why==='block'?' · 가로채기':'')};log(short(i)+'  '+(move==='pass'?'노땡스 · 칩 1 지불':card+' 받음 · 칩 '+pot+' 획득'));if(speechEvent&&!players[i].human&&!players[i].remote){const {key,...opts}=speechEvent;say(i,key,null,{...opts,eventId:s.seq})}render();presentMove({seat:i,card,pot,move,delta:d,beforeCard,beforePot,beforeSeat,ghost});if(s.over){finish();return}later(()=>play('turnStart',{el:seatEls.get(s.turn),mine:s.turn===s.humanSeat,power:1,text:s.turn===s.humanSeat?'내 차례':undefined}),delay(100));loop()}
  function finish(){if(finished)return;finished=true;let r=guest&&endRes?endRes:result(s),f=q('.nt2-final');if(!guest){const lastRank=Math.max(...r.ranking.map(x=>x.rank));for(const x of r.ranking)if(x.rank===1||x.rank===lastRank){say(x.seat,x.rank===1?'win':'lose',null,{eventId:'end'});renderSeat(x.seat);}}if(host)net.end(r);f.replaceChildren(el('h3','',r.ranking.some(x=>x.seat===human&&x.rank===1)?'승리!':'최종 순위'),...r.ranking.map(x=>{const a=el('div','nt2-finalrow'+(x.rank===1?' win':''));a.append(el('b','',x.rank+'위 '+name(x.seat)),el('span','',cardScore(s.cards[x.seat])+' − '+s.chips[x.seat]+' = '+x.score));return a}));f.classList.add('open');play(r.ranking.some(x=>x.seat===human&&x.rank===1)?'win':'lose',{el:me,board:root,text:'게임 종료'});later(()=>ctx.finish?.(r),delay(3500))}
  function loop(){
  if(dead||guest||s.over||s.turn===human||botBusy||(host&&net.isRemote(s.turn)))return;
@@ -162,7 +176,7 @@ export function mount(container,ctx){
  if(guest)offs.push(net.on('view',(v,rev)=>{
  if(dead||!v||rev<=lastRev)return;
  const old=s,last=v.last,consecutive=v.seq===(old.seq||0)+1;
- const beforeCard=fx.rect(cardEl),beforePot=fx.rect(potEl),ghost=cardEl.cloneNode(true);
+ const beforeCard=fx.rect(cardEl),beforePot=fx.rect(potEl),beforeSeat=last?fx.rect(chipAnchor(last.seat)):null,ghost=cardEl.cloneNode(true);
  lastRev=rev;s=v;waiting=false;
  if(consecutive&&last){
   const {seat,card,pot,move}=last;
@@ -171,9 +185,8 @@ export function mount(container,ctx){
  }
  render();
  if(consecutive&&last){
-  const {seat,pot,move}=last;
-  if(move==='pass')play('gain',{el:potEl,from:fx.rect(seatEls.get(seat)),amount:1,value:s.pot,power:1});
-  else{play('play',{from:beforeCard,to:seatEls.get(seat).querySelector('.nt2-cards'),node:ghost,power:1,mine:seat===human});if(pot)later(()=>play('gain',{el:seatEls.get(seat),from:beforePot,amount:pot,power:1}),delay(90));if(!s.over)later(()=>play('draw',{from:q('.nt2-deck'),to:cardEl}),delay(140));}
+  const {seat,card,pot,move}=last;
+  presentMove({seat,card,pot,move,delta:move==='take'?marginal(old.cards[seat],card):0,beforeCard,beforePot,beforeSeat,ghost});
  }
  if(s.over)finish();
  }),net.on('reject',()=>{waiting=false;render()}),net.on('lost',()=>{waiting=false;lost=true;render()}),
