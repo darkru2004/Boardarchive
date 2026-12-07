@@ -199,6 +199,18 @@ export function mountDraft(container,options={}){
   show(nodes);
  }
 
+ function presentTownChanges(old,seat,tiny,rev,skipPlacement=false){
+  if(dead||!old?.towns?.[seat]||watch!==seat||tinyView!==tiny)return;
+  const a=tiny?old.towns[seat].tiny:old.towns[seat].board,b=tiny?s.towns[seat].tiny:s.towns[seat].board;if(!a||!b)return;
+  const event='town:'+rev+':'+seat+':'+Number(tiny),target=i=>{const cell=anchors.get(String(i));return cell?.querySelector('.ba-token')??cell?.querySelector('.tt-cube,.tt-building')??cell;};
+  let builds=0;
+  b.forEach((v,i)=>{const p=a[i],el=target(i);if(!el)return;
+   if(v?.buildingId&&p?.buildingId!==v.buildingId){void fx?.play?.("cardAction",{el,kind:"buildRise",power:2,eventId:event+":build:"+i});builds++;}
+   else if(typeof p==="string"&&typeof v!=="string"){void fx?.play?.("cardAction",{el,kind:"consume",sound:false,power:1,eventId:event+":consume:"+i});}
+   else if(!skipPlacement&&typeof v==="string"&&v!==p){void fx?.play?.("cardAction",{el,kind:"tileJoin",power:1,eventId:event+":cube:"+i});}
+  });
+  if(builds){try{const before=projected(old,seat,tiny),after=projected(s,seat,tiny);if(!skipPlacement&&Number.isFinite(before)&&Number.isFinite(after)&&before!==after)options.numberMotion?.popup?.(scoreValue,after-before,{art:true,size:26,prefix:"예상 ",suffix:"점"});}catch{}}
+ }
  function advance(m){if(dead||guest||!s)return;const seat=s.seat,shownBefore=watch===seat&&!!m.tiny===tinyView,idx=m.index??m.target,oldState=s;
  const isPlace=["place","event-place","warehouse-swap","depot-use"].includes(m.kind),isBuild=["build","event-build","event-replace","watch-build"].includes(m.kind);
  const source=isPlace?resources.querySelector('[data-resource="'+(m.resource??s.named)+'"]'):isBuild?anchors.get(String(m.consumed?.[0]??idx)):null;
@@ -206,6 +218,7 @@ export function mountDraft(container,options={}){
  let oldScore=null;if(shownBefore&&isBuild)try{oldScore=projected(s,seat,!!m.tiny);}catch{}
  s=draftApply(s,m,rng);revision++;selected=null;resource=null;matchIndex=0;if(seat===me||s.seat===me){watch=me;tinyView=false;}overlay.hidden=true;cardKit?.closeInspector();guideInspector?.close();render();options.onState?.(s);if(host)net.publish(s);
  if(watch===seat&&!!m.tiny===tinyView&&(isPlace||isBuild)&&Number.isInteger(idx)){const dest=anchors.get(String(idx)),target=dest?.querySelector(".ba-token")??dest?.querySelector(".tt-cube,.tt-building")??dest;try{if(target){const visual=BoardDrag.visualClone(target);const travel=from&&from.width&&from.height?from:null;void fx?.play?.("place",{from:travel,to:target,node:visual,spin:0});if(isBuild){const nextScore=projected(s,seat,!!m.tiny);if(oldScore!==null&&nextScore!==null&&nextScore!==oldScore)options.numberMotion?.popup?.(dest,nextScore-oldScore,{art:true,size:26,prefix:"예상 ",suffix:"점"});}}}catch{}}
+ presentTownChanges(oldState,seat,!!m.tiny,revision,true);
  if(seat!==me&&!players[seat]?.human&&!remote(seat)&&(isBuild||m.kind==="name"||m.kind==="cavern"||m.kind==="event-remove")){try{const key=isBuild?"good":m.kind==="name"?"turn":"bad",line=options.dialogue?.say?.(players[seat]?.seat??seat,key,{eventId:"tiny-towns-"+revision,fallback:isBuild?"good":"think"});if(typeof line==="string"){if(dialogueDisplay)dialogueDisplay.show(seat,line);else refreshSpeech(seat,line);}}catch{}}
  if(s.phase==="over"){finalResult=options.result?.(s)??null;if(host&&finalResult?.ranking)net.end(finalResult);}schedule();}
  function schedule(){clearTimeout(timer);if(guest||dead||!s||s.phase==="over"||own()||remote(s.seat)||players[s.seat]?.human)return;timer=setTimeout(()=>{if(dead||!s||s.phase==="over"||remote(s.seat)||players[s.seat]?.human)return;const p=players[s.seat],traits=p?.traits??{};const c=options.choose?.(s,traits,rng,p)??draftBotChoose(s,{skill:(traits.skill??6.5)/10,planning:(traits.patience??6)/10,risk:(traits.risk??5)/10},rng);advance(c.move??c);},options.delay?.(500)??500);}
@@ -272,7 +285,7 @@ export function mountDraft(container,options={}){
  const end=btn(s.phase==="over"?"결과 보기":"턴 종료",()=>{if(s.phase==="over")result();else{const m=ms.find(m=>["end","watch-end"].includes(m.kind));if(m)apply(m);}},"tt-primary");end.disabled=s.phase!=="over"&&!ms.some(m=>["end","watch-end"].includes(m.kind));actions.append(end);for(const b of actions.children)uiRole(b,b===end?"button-primary":"button-normal");
  }
  function result(){if(guest&&!finalResult)return;const r=guest?finalResult:(options.result?.(s)??autoDraftResults(s));const rows=r.scores??r.ranking??[];const summaryRows=rows.map(t=>{const d=el("details","tt-result-detail"),head=el("summary","tt-result-line"),label=el("span","",players.find(p=>p.seat===t.seat)?.name??players[t.seat]?.name??(t.seat+1)+"번"),score=el("span","tt-phase-number",t.score===null?"미확정":t.score+"점");head.append(label,score);d.append(head);if(Number.isFinite(t.score))try{options.numberMotion?.bind?.(score,"tt-final-"+t.seat,t.score,{tier:"standard",suffix:"점",animate:false});}catch{}const add=(detail,title)=>{if(!detail)return;d.append(el("strong","",title));const groups=new Map();for(const e of detail.entries??[]){const id=e.key.includes(":")?e.key.split(":")[1]:e.key;groups.set(id,(groups.get(id)??0)+e.points);}for(const [id,pts] of groups){const row=el("div","tt-result-line");row.append(el("span","",id==="empty"?"빈칸 감점":name(id)),el("span","tt-phase-number",(pts>0?"+":"")+pts+"점"));d.append(row);}d.append(el("p","tt-note","식량 공급 "+(detail.fed?.length??0)+"칸"));};add(t.detail,"내 마을");add(t.tiny,"작은 마을");return d;});show([el("strong","","최종 정산 · 최적 식량 배분"),...summaryRows,...(options.finish&&r.ranking?[btn("결과 기록",()=>{if(!finished){finished=true;options.finish(r);}})]:!net?[btn("다시 시작",()=>{s=create();feeding=null;selected=null;watch=me;overlay.hidden=true;render();schedule();})]:[])]);}
- function receive(v,rev){if(dead||!v||rev<lastRev)return;waiting=false;lost=false;lastRev=rev;if(v.setup){s=null;render();return;}s=v;selected=null;resource=null;watch=me;tinyView=false;render();}
+ function receive(v,rev){if(dead||!v||rev<lastRev)return;const old=s,consecutive=lastRev>=0&&rev===lastRev+1;waiting=false;lost=false;lastRev=rev;if(v.setup){s=null;render();return;}s=v;selected=null;resource=null;watch=me;tinyView=false;render();if(consecutive&&old&&!old.setup)presentTownChanges(old,me,false,'net:'+rev);}
  if(host){offs.push(net.onMove((seat,m)=>{const i=players.findIndex(p=>p.seat===seat);if(dead||!remote(i)||!remoteMoveOK(s,i,m))return false;advance(m);return true;}),net.on("lost",()=>{render();schedule();}),net.on("restored",()=>{render();schedule();}));}
  if(guest){offs.push(net.on("view",receive),net.on("reject",()=>{waiting=false;render();}),net.on("lost",()=>{lost=true;waiting=false;render();}),net.on("restored",()=>{lost=false;render();}),net.on("end",r=>{finalResult=r;if(s?.phase==="over")render();}));finalResult=net.result??null;receive(net.view,net.rev??0);}
  const dragMoves=(d,i)=>{

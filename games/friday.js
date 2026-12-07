@@ -713,6 +713,7 @@ function mountFriday(self, container, ctx) {
     if (lock || !s || s.over || !self.legalMoves(s).some(x=>JSON.stringify(x)===JSON.stringify(m))) return;
     const oldPhase=s.phase, oldRef=s.fight ? JSON.stringify(s.fight.ref) : '';
     const deckRect = rectOf('.fr-pile-rob .fr-stack');
+    const before = { battle: rectOf('.fr-hz .fr-c'), cards: new Map(Array.from(main.querySelectorAll('.fr-hand [data-u]'),el=>[Number(el.dataset.u),fx.rect(el)])) };
     self.applyMove(s, m, rng); sel = null; detail = null; sortSel = []; ov._sort = null;
     const E = s.ev.slice(); save();
     if (!(s.fight && s.fight.pend && s.fight.pend.k === 'sort')) closeOv();
@@ -726,23 +727,25 @@ function mountFriday(self, container, ctx) {
         else if(a.top<b.top) main.scrollTop-=b.top-a.top+12;
       }
     }
-    animate(E, deckRect);
+    animate(E, deckRect, before);
     if (s.over) finish();
   }
-  function animate(E, deckRect) {
+  function animate(E, deckRect, before) {
+    const erased=new Set();
     let delay = 0;
     for (const e of E) {
       if (e.k === 'draw') {
         const el = container.querySelector(`.fr-hand [data-u="${e.u}"]`); if (!el) continue;
         later(() => { fx.sfx('deal'); if (!el.isConnected) return; if (deckRect) { el.style.visibility='hidden'; const reveal=()=>{el.style.visibility='';}; later(reveal,D(500)); Promise.resolve(fx.fly({ from: deckRect,to:el,node:backHTML('mini'),dur:260,arc:.15 })).then(()=>{reveal(); if(el.isConnected) fx.pop(el);},reveal); } else fx.pop(el); }, D(delay)); delay += 70;
       } else if (e.k === 'life') { const el = q('.fr-life'); later(() => { const popup = ctx.numberMotion?.popup?.(el,e.d,{art:true,kind:'health',size:30}); fx.play(e.d>0?'heal':'loss',{el,amount:popup?undefined:e.d,power:1}); }, D(80)); }
-      else if (e.k === 'destroy' || e.k === 'gone') { const el = container.querySelector(`[data-u="${e.u}"]`); if (el) later(() => { fx.shake(el, 6); fx.sfx('bad'); }, D(60)); }
-      else if (e.k === 'win') { later(() => { fx.play(e.pirate?'powerUp':'gain',{el:main,power:e.pirate?3:1,text:e.pirate?'해적 격파':undefined}); }, D(40)); say(e.pirate ? '해적을 쓰러뜨렸다!' : '위험을 이겼다! 새 카드를 얻었어요', 'good'); }
-      else if (e.k === 'lose') { later(() => { fx.play('alert',{el:main,power:1}); }, D(40)); say(`일부러 졌어요 (생명 −${e.miss})`, 'bad'); }
+      else if (e.k === 'destroy' || e.k === 'gone') { if(erased.has(e.u))continue;erased.add(e.u);const el = container.querySelector(`.fr-hand [data-u="${e.u}"]`) || before.cards.get(e.u); if (el) fx.play('cardAction',{el,kind:'cardErase'}); }
+      else if (e.k === 'copy' || e.k === 'double' || e.k === 'use') { if(e.k==='use'&&E.some(x=>['copy','double','destroy','out','under'].includes(x.k)))continue;const el=q(`.fr-hand [data-u="${e.u}"]`);if(el)fx.play('cardAction',{el,kind:e.k==='use'?'equipmentLock':'charge',power:.8}); }
+      else if (e.k === 'win') { later(() => { if(before.battle)fx.play('cardAction',{el:before.battle,kind:e.pirate?'pirateFlag':'battleClash',power:e.pirate?1.4:1}); }, D(40)); say(e.pirate ? '해적을 쓰러뜨렸다!' : '위험을 이겼다! 새 카드를 얻었어요', 'good'); }
+      else if (e.k === 'lose') { later(() => { if(before.battle)fx.play('cardAction',{el:before.battle,kind:'trickLoss',power:1}); }, D(40)); say(`일부러 졌어요 (생명 −${e.miss})`, 'bad'); }
       else if (e.k === 'step') say(`${STEP_KO[e.step]} 단계가 시작됐어요`, 'info');
       else if (e.k === 'shuffle') say('카드 더미가 바닥나 버린 카드를 섞었어요', 'info');
       else if (e.k === 'age') say('노화 카드가 더미에 섞였어요…', 'bad');
-      else if (e.k === 'dead') later(() => fx.sfx('out'), D(60));
+      else if (e.k === 'dead') { /* final lose scene owns sound */ }
     }
   }
   function finish() {

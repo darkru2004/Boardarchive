@@ -29,11 +29,11 @@ const listOf=x=>x==null?[]:isEl(x)||typeof x==='string'?[x]:typeof x[Symbol.iter
 const BACK='<div style="width:54px;height:76px;border:2px solid #d9bf86;border-radius:6px;background:repeating-linear-gradient(135deg,#30445b 0 5px,#394f67 5px 10px);box-shadow:inset 0 0 0 3px #26364b;box-sizing:border-box"></div>';
 function cardAnchor(fx,el){if(!isEl(el)||!el.isConnected)return false;const r=fx.rect(el);if(!r||r.w<8||r.h<8||r.w/r.h<.35||r.w/r.h>1.5||r.w>220||r.h>300)return false;if(el.querySelectorAll?.('.ba-card,[data-card-id],.fx-layer').length>1)return false;return !/(?:^|[-_\s])(?:panel|seat|hand|zone|board|table|market)(?:$|[-_\s])/.test(String(el.className));}
 function cardTravel(fx,o,to,kind){
- const a=fx.rect(o.from),b=fx.rect(to);if(!a||!b||!a.w||!a.h||!b.w||!b.h)return null;
+ const a=fx.rect(o.from),b=fx.rect(to);if(!a||!b||[a,b].some(r=>![r.x,r.y,r.w,r.h].every(Number.isFinite)||r.w<=0||r.h<=0)||isEl(o.from)&&!o.from.isConnected||isEl(to)&&!to.isConnected)return null;
  const target=cardAnchor(fx,to),source=cardAnchor(fx,o.from),hint=target?b:source?a:null;
  const raw=o.size||hint&&{w:hint.w,h:hint.h}||{w:54,h:76};
  const w=Number(raw.w),h=Number(raw.h);if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)return null;
- const k=Math.min(1,140/w,196/h),size={w:w*k,h:h*k};
+ const k=Math.min(1,140/w,196/h,Math.max(16,(globalThis.innerWidth||globalThis.window?.innerWidth||390)*.36)/w,Math.max(24,(globalThis.innerHeight||globalThis.window?.innerHeight||844)*.34)/h),size={w:w*k,h:h*k};
  const visual=o.node||(source?o.from:kind==='play'&&target?to:BACK);
  return {from:o.from,to:target?to:b,node:visual,size,flip:target&&(kind==='draw'||kind==='deal')&&o.flip!==false,hide:target?'auto':false,land:false,trail:false,target};
 }
@@ -51,24 +51,21 @@ export const SCENES = {
   async deal(fx, o) {
     const els = listOf(o.els || o.to).filter(Boolean).slice(0,40); if (!o.from || !els.length) return;
     await Promise.all(els.map((c, i) => fx.wait(i * 85).then(() => {
-      fx.sfx('card.deal', { pitch: 0.9 + Math.min(i, 8) * 0.05 });
-      const flight=cardTravel(fx,o,c,'deal');if(!flight)return;return fx.fly({...flight,dur:420,arc:.16,spin:-6+(i%5)*3,fromScale:.8});
+      const flight=cardTravel(fx,o,c,'deal');if(!flight)return;fx.sfx('card.deal', { pitch: 0.9 + Math.min(i, 8) * 0.05 });return fx.fly({...flight,dur:420,arc:.16,spin:-6+(i%5)*3,fromScale:.8});
     })));
     fx.sfx('ui.tap'); if (o.el) fx.ring(o.el, { color: '#fff2c4', power: 0.8 });
   },
   // 덱(from)에서 한 장(to)을 뽑는다 — 날면서 뒤집혀 앞면으로
   async draw(fx, o) {
     if (!o.from || !o.to) return;
-    fx.sfx('card.draw');
-    const flight=cardTravel(fx,o,o.to,'draw');if(!flight)return;await fx.fly({...flight,dur:460,arc:.2,spin:8});
+    const flight=cardTravel(fx,o,o.to,'draw');if(!flight)return;fx.sfx('card.draw');await fx.fly({...flight,dur:460,arc:.2,spin:8});
     fx.sfx('card.flip'); if(flight.target)fx.glint(o.to);
     if (lvOf(o) >= 3) { fx.glow(o.to, o.color || '#ffd76a'); fx.burst(o.to, { kind: 'star', color: GOLD, n: 8 }); }
   },
   // 손패(from) → 놓는 자리(to). 탁! 강(3)이면 잠깐 멈춤 + 금빛 고리
   async play(fx, o) {
     if (!o.from || !o.to) return; const k = K(o);
-    fx.sfx('card.slide');
-    const flight=cardTravel(fx,o,o.to,'play');if(!flight)return;await fx.fly({...flight,dur:440,arc:.24,spin:-8});
+    const flight=cardTravel(fx,o,o.to,'play');if(!flight)return;fx.sfx('card.slide');await fx.fly({...flight,dur:440,arc:.24,spin:-8});
     fx.sfx('card.slam'); fx.buzz(Math.round(14 * k));
     const p = flight.target?fx.slam(o.to,{power:1.1*k}):Promise.resolve();
     if (lvOf(o) >= 3) { await fx.hitstop(70); fx.shockwave(o.to, { color: o.color || '#ffd76a', power: 0.8 }); }
@@ -258,18 +255,19 @@ export const SCENES = {
   // Local card events: never shake the whole board or clone player panels.
   async cardAction(fx,o){
     const el=o.el||o.to,kind=o.kind||'break';
-    const sounds={break:'card.slam',reverse:'card.slide',skip:'block',chain:'tile.place',penalty:'res.loss',reward:'res.gain',shield:'block',charge:'alert',blast:'eliminate',steal:'card.slide',foodCombo:'fx.sparkle',absorb:'res.gain',consume:'res.loss',grow:'power.up',trickWin:'card.slam',trickLoss:'card.slide',scoreChain:'fx.sparkle',tileJoin:'tile.place',stitch:'tile.place',ceramicCrack:'res.loss',territory:'fx.sparkle',seal:'power.up',wildLanding:'tile.place'};
+    const sounds={break:'card.slam',reverse:'card.slide',skip:'block',chain:'tile.place',penalty:'res.loss',reward:'res.gain',shield:'block',charge:'alert',blast:'eliminate',steal:'card.slide',foodCombo:'fx.sparkle',absorb:'res.gain',consume:'res.loss',grow:'power.up',trickWin:'card.slam',trickLoss:'card.slide',scoreChain:'fx.sparkle',tileJoin:'tile.place',stitch:'tile.place',ceramicCrack:'res.loss',territory:'fx.sparkle',seal:'power.up',wildLanding:'tile.place',roadFlow:'card.slide',harvest:'res.gain',pest:'res.loss',predation:'card.slam',buildRise:'power.up',stamp:'ui.tap',rowLock:'block',cashAward:'res.gain',dicePattern:'power.up',summit:'win.sting',fall:'res.loss',railFlow:'card.slide',tradeDeal:'card.slide',incomePulse:'res.gain',delivery:'power.up',battleClash:"hit.heavy",pirateFlag:"power.up",cardErase:"card.slide",stealthScan:"block",alarmSweep:"alert",equipmentLock:"power.up",patrolSweep:"tile.place",reverseLink:"power.up",clueLens:"fx.sparkle",evidenceThread:"power.up",lockRelease:"power.up",roomReveal:"reveal",suspicionMark:"alert",ritualJoin:"power.up",fireFront:"alert",smokeCurl:"tile.place",waterJet:"block",rescueBeacon:"res.gain",wallCollapse:"hit.heavy",trainCouple:"tile.place",mazeShift:"tile.place",treasureBloom:"power.up",scienceOrbit:"power.up",militaryAdvance:"hit.light",wonderRise:"power.up",ringJourney:"power.up",fortressClaim:"tile.place"};
     if(!Object.hasOwn(sounds,kind))return;
-    if(o.sound!==false)fx.sfx(sounds[kind],{eventId:o.eventId,subject:kind,gain:kind==='chain'?.55:.85});
-    if(!el||!fx.on)return;
-    const colors={blast:'#ff754b',charge:'#ff9b58',penalty:'#ff8b7b',reward:'#c3ed9b',shield:'#90e6bf',reverse:'#a8e6ff',break:'#ffd4a3',skip:'#ffe2a4',chain:'#ffe0a0',steal:'#c5d8ff',foodCombo:'#ffcf86',absorb:'#b9f5da',consume:'#e2c5a1',grow:'#a9e99a',trickWin:'#ffe1a0',trickLoss:'#aebed2',scoreChain:'#ffe4a0',tileJoin:'#c8eaf0',stitch:'#ecd4ac',ceramicCrack:'#dbe5ec',territory:'#b2d4a0',seal:'#efcf86',wildLanding:'#b8a482'};
+    const rect=fx.rect(el);if(!rect||![rect.x,rect.y,rect.w,rect.h].every(Number.isFinite)||rect.w<=0||rect.h<=0||isEl(el)&&!el.isConnected)return;
+    if(o.sound!==false)fx.sfx(sounds[kind],{eventId:o.eventId,subject:o.subject||kind,gain:kind==='chain'?.55:.78});
+    if(!fx.on)return;
+    const colors={blast:'#ff754b',charge:'#ff9b58',penalty:'#ff8b7b',reward:'#c3ed9b',shield:'#90e6bf',reverse:'#a8e6ff',break:'#ffd4a3',skip:'#ffe2a4',chain:'#ffe0a0',steal:'#c5d8ff',foodCombo:'#ffcf86',absorb:'#b9f5da',consume:'#e2c5a1',grow:'#a9e99a',trickWin:'#ffe1a0',trickLoss:'#aebed2',scoreChain:'#ffe4a0',tileJoin:'#c8eaf0',stitch:'#ecd4ac',ceramicCrack:'#dbe5ec',territory:'#b2d4a0',seal:'#efcf86',wildLanding:'#b8a482',roadFlow:'#ffe7b1',harvest:'#f6d78a',pest:'#b8a38e',predation:'#ffc179',buildRise:'#f0d39a',stamp:'#c3f7db',rowLock:'#f3d889',cashAward:'#e5da94',dicePattern:'#e0d9ff',summit:'#ffdc95',fall:'#c1a995',railFlow:'#b1e4ff',tradeDeal:'#e9d2a0',incomePulse:'#ffe5a5',delivery:'#b7f2d2',battleClash:"#fff0ce",pirateFlag:"#fff1c2",cardErase:"#f6ead8",stealthScan:"#d7f9e4",alarmSweep:"#ffdfb7",equipmentLock:"#e3f5ff",patrolSweep:"#fff2bc",reverseLink:"#e4fff4",clueLens:"#fff3cb",evidenceThread:"#f5edcc",lockRelease:"#fff3d6",roomReveal:"#fff1ca",suspicionMark:"#ffe1ec",ritualJoin:"#d9ffe8",fireFront:"#ffdc91",smokeCurl:"#dce1e4",waterJet:"#e2faff",rescueBeacon:"#eeffd6",wallCollapse:"#efdcbd",trainCouple:"#fff2c7",mazeShift:"#fff1d1",treasureBloom:"#fff8cf",scienceOrbit:"#e5fff3",militaryAdvance:"#ffe0b0",wonderRise:"#fff4d0",ringJourney:"#fff1b1",fortressClaim:"#f1e8ba"};
     const color=Array.isArray(o.color)?o.color[0]:o.color||colors[kind];
     if(o.text)fx.float(el,o.text,{color,size:kind==='blast'||kind==='reward'?23:18,dy:-28,dur:560,eventId:o.eventId,subject:'label',art:false});
-    if(['blast','shield','reward','charge','foodCombo','grow','trickWin','scoreChain','tileJoin','territory','seal'].includes(kind))fx.ring(el,{color,power:kind==='blast'?1.35:.85});
+    if(['blast','shield','reward','charge','seal','cashAward','summit'].includes(kind))fx.ring(el,{color,power:kind==='blast'?1.25:.75});
     if(kind==='blast'){fx.burst(el,{kind:'smoke',color:'#6c463a',n:7,spread:40,dur:600});fx.buzz(38,{eventId:o.eventId});}
     if(kind==='charge'||kind==='shield')fx.buzz(kind==='charge'?[14,28,14]:16,{eventId:o.eventId});
     if(kind==='penalty'&&o.power>=3)fx.buzz(24,{eventId:o.eventId});
-    return fx.cardAction(el,{kind,color:o.color,power:lvOf(o)>=3?1.25:lvOf(o)===1?.75:1,direction:o.direction});
+    return fx.cardAction(el,{kind,color:o.color,power:Math.max(.5,Math.min(1.5,Number(o.power)||1)),direction:Number.isFinite(o.direction)?o.direction:1});
   },
   // Dream effects own their optional sound; caller can opt out for a shared event.
   dream(fx,o){
@@ -299,7 +297,7 @@ export const SCENE_DOC = {
   powerUp: ['강화·버프(기운이 감돎)', 'el, amount?, text?'], combo: ['연속(숫자가 클수록 큼)', 'el, count'], hit: ['피격(날아가 때림)', 'to, from?, amount, power?'],
   crit: ['치명타(번쩍·충격파·큰 흔들림)', 'to, from?, amount'], block: ['막기(푸른 방패)', 'to, from?, amount?'], eliminate: ['탈락·격파', 'el'],
   alert: ['경고(위험·마감)', 'el?, text?'], impact: ['화면 전체 쿵', 'el?'], turnStart: ['턴 시작(mine:false면 조용히)', 'text?, el?, mine?'],
-  cardAction: ['카드 사건 전용 국소 연출', 'el, kind, color?, text?, power?, direction?, sound?, eventId?'],
+  cardAction: ['카드 사건 전용 국소 연출', 'el, kind, color?, text?, power?, direction?, sound?, eventId?, subject?'],
   dream: ['꿈·마법·악몽 연출', 'el, kind, power?, color?, text?, sound?, eventId?'],
   nature: ['자연·생태 입자', 'el, kind, power?, color?, eventId?'],
   roundEnd: ['라운드 띠', 'text?, sub?'], win: ['승리', 'el, text?'], lose: ['패배', 'el, board?'], cutscene: ['스킬 컷씬', 'card, title, targets, amount, style …']

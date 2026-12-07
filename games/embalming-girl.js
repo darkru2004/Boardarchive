@@ -833,9 +833,9 @@ function mount(container,ctx){
  if(g.public.length>from)publicTalk(from);
  draw();save();if(host)net.publish(s);
  if(q.kind==='action'){
-  if(o.mode==='skill'){const dst=root.querySelector(`.eg-seat[data-seat="${q.player}"]`);fx?.play('powerUp',{el:dst,text:EG.DATA[o.type][0]+' 특기',color:'#a6c6b7',power:1});}
+  if(o.mode==='skill'){const dst=root.querySelector(`.eg-seat[data-seat="${q.player}"] .eg-ident`);if(dst)fx?.play('cardAction',{el:dst,kind:'ritualJoin',text:EG.DATA[o.type][0]+' 특기',power:1});}
   else{const dst=o.mode==='sus'?root.querySelector(`.eg-seat[data-seat="${o.target}"] .eg-sus:last-child`):root.querySelector('.eg-center .eg-emb:last-child');
-   if(dst&&origin&&ghost)fx?.play('move',{from:origin,to:dst,node:ghost,power:1});else if(dst)fx?.play('place',{to:dst,power:1});
+   if(dst&&origin&&ghost)Promise.resolve(fx?.play('play',{from:origin,to:dst,node:ghost,power:1})).then(()=>{if(!dead&&dst.isConnected)fx?.play('cardAction',{el:dst,kind:o.mode==='sus'?'suspicionMark':'ritualJoin',sound:false});});else if(dst)fx?.play('cardAction',{el:dst,kind:o.mode==='sus'?'suspicionMark':'ritualJoin'});
   }
  }
  if(isOver(s)){fx?.play('roundEnd',{text:'모든 정체 확정',sub:'최종 공개를 시작합니다.'});return true;}pump();return true;
@@ -856,7 +856,7 @@ function mount(container,ctx){
  if(!net)drainPrivateSignals(s,ctx.players,human);
  if(!guest&&!ctx.resumeState){const start=engine(s).start,first=Array.from({length:s.n},(_,i)=>(start+i)%s.n).find(bot);if(first!==undefined)say({seat:first,key:'intro',eventId:'intro'});}
  if(host){offs.push(net.onMove((seat,m)=>remote(seat)&&currentSeat(s)===seat&&act(m,false,true)),net.on('lost',()=>{s.cast=castFor(ctx.players);draw();pump()}),net.on('restored',()=>{s.cast=castFor(ctx.players);draw();pump()}));net.publish(s)}
- else if(guest){offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;lastRev=rev;waiting=false;lost=!!net.lost;selected=null;dragMaster.cancel();s=v;speech=v.speechHistory||[];draw()}),net.on('reject',()=>{waiting=false;draw()}),net.on('lost',()=>{lost=true;waiting=false;dragMaster.cancel();draw()}),net.on('end',()=>draw()),net.on('takeover',()=>draw()),net.on('restored',()=>draw()))}
+ else if(guest){offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;const old=s,continuous=lastRev>=0&&rev===lastRev+1;lastRev=rev;waiting=false;lost=!!net.lost;selected=null;dragMaster.cancel();s=v;speech=v.speechHistory||[];draw();if(continuous&&old&&!old.result){const add=(el,kind)=>{if(el)fx?.play('cardAction',{el,kind,power:.85})};for(let i=0;i<v.n;i++){if(v.sus[i].length>old.sus[i].length)add(root.querySelector(`.eg-seat[data-seat="${i}"] .eg-sus:last-child`),'suspicionMark');if(v.used[i].length>old.used[i].length)add(root.querySelector(`.eg-seat[data-seat="${i}"] .eg-ident`),'ritualJoin');}if(v.emb.length>old.emb.length)add(root.querySelector('.eg-center .eg-emb:last-child'),'ritualJoin');}}),net.on('reject',()=>{waiting=false;draw()}),net.on('lost',()=>{lost=true;waiting=false;dragMaster.cancel();draw()}),net.on('end',()=>draw()),net.on('takeover',()=>draw()),net.on('restored',()=>draw()))}
  draw();save();pump();
  const speechClock=setInterval(()=>{if(!dead){for(const [i,b] of bubbles)if(b.until<=Date.now())bubbles.delete(i);for(const seat of root.querySelectorAll('.eg-seat'))if(!bubbles.has(Number(seat.dataset.seat)))seat.querySelector('.eg-bubble-slot')?.replaceChildren();}},500);
  return {destroy(){dead=true;offs.forEach(off=>off());dragMaster.destroy();clearTimeout(timer);clearTimeout(replyTimer);clearInterval(speechClock);root.remove();}};
