@@ -310,6 +310,18 @@ function tick(now) {
           const n=12;g.setLineDash([q*.13,q*.12]);g.beginPath();for(let j=0;j<=Math.floor(ease*n);j++){const a=j/n*Math.PI*2-Math.PI/2,x=Math.cos(a)*q*.86,y=Math.sin(a)*q*.7;j?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();g.setLineDash([]);
         }else if(k==='ceramicCrack'){
           const branches=[[[0,-.9],[.12,-.2],[-.18,.16],[.17,.8]],[[.12,-.2],[.65,-.45]], [[-.18,.16],[-.8,.38]],[[.02,.45],[.7,.7]]];for(const line of branches){const n=Math.max(2,Math.ceil(ease*line.length));path(line.slice(0,n).map(([x,y])=>[x*q,y*q]));}
+        }else if(k==='roadFlow'){
+          g.rotate(p.direction||0);const x=-q+2*q*ease;g.lineWidth=q*.085;path([[-q,-q*.24],[x,-q*.24]]);path([[-q,q*.24],[x,q*.24]]);
+          for(let j=0;j<3;j++){const z=x-j*q*.36;if(z<-q)continue;path([[z-q*.16,-q*.12],[z,0],[z-q*.16,q*.12]]);}
+        }else if(k==='harvest'){
+          const h=q*.72*ease;path([[0,q*.65],[0,-h]]);for(let j=0;j<3;j++){const phase=Math.max(0,Math.min(1,u*4-j*.6));if(!phase)continue;const dir=j%2?-1:1,x=dir*q*.42*phase,y=q*.33-j*q*.38;g.beginPath();g.ellipse(x,y,q*.23*phase,q*.3*phase,dir*.4,0,Math.PI*2);g.fill();path([[x,y-q*.24*phase],[x+dir*q*.12,y-q*.37*phase]]);} 
+        }else if(k==='pest'){
+          const a=q*.18*Math.sin(u*23);g.translate(a,0);g.beginPath();g.ellipse(0,0,q*.48,q*.32,0,0,Math.PI*2);g.fill();for(const sign of [-1,1]){g.beginPath();g.arc(sign*q*.28,-q*.34,q*.18,0,Math.PI*2);g.stroke();}g.beginPath();g.moveTo(q*.45,0);g.quadraticCurveTo(q*.95,q*.1,q*.8,q*.55);g.stroke();
+        }else if(k==='predation'){
+          const gap=q*(1-.7*ease);for(let j=0;j<2;j++){const sign=j?1:-1;g.beginPath();g.moveTo(-q*.86,sign*gap);for(let i=0;i<5;i++){const x=q*(-.8+i*.4);g.lineTo(x+q*.14,sign*(gap-q*.23));g.lineTo(x+q*.3,sign*gap);}g.stroke();}if(u>.25){g.beginPath();g.arc(0,0,q*(.35+.7*pulse),0,Math.PI*2);g.stroke();}
+        }else if(k==='buildRise'){
+          const height=q*(.18+.86*ease),bottom=q*.56,top=bottom-height;g.lineWidth=q*.075;path([[-q*.72,bottom],[-q*.72,top],[0,top-q*.38],[q*.72,top],[q*.72,bottom],[-q*.72,bottom]]);
+          if(ease>.5){path([[-q*.16,bottom],[-q*.16,bottom-q*.32],[q*.16,bottom-q*.32],[q*.16,bottom]]);path([[-q*.55,top+q*.18],[-q*.29,top+q*.18],[-q*.29,top+q*.43],[-q*.55,top+q*.43],[-q*.55,top+q*.18]]);}
         }else if(k==='territory'||k==='seal'||k==='wildLanding'){
           if(k==='wildLanding'){for(let j=0;j<4;j++){const an=(j-1.5)*.62-Math.PI/2;g.beginPath();g.ellipse(Math.cos(an)*R,Math.sin(an)*R,q*.15,q*.21,an,0,Math.PI*2);g.fill();}g.beginPath();g.ellipse(0,q*.14,q*.37,q*.28,0,0,Math.PI*2);g.fill();}
           else{g.beginPath();for(let j=0;j<=6;j++){const an=j*Math.PI/3-Math.PI/2,x=Math.cos(an)*R,y=Math.sin(an)*R;j?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();if(k==='seal')path([[-q*.45,0],[-q*.08,q*.33],[q*.52,-q*.47]]);}
@@ -797,7 +809,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       cardAction(el,{kind='break',color=null,power=1,direction=1}={}){
         if(off()||!el||(isEl(el)&&!el.isConnected))return Promise.resolve();
         const r=rectOf(el);if(!validFlightRect(r)||r.x+r.w<=0||r.y+r.h<=0||r.x>=window.innerWidth||r.y>=window.innerHeight)return Promise.resolve();
-        const presets={break:['#fa795f','#ffd5a2','cardShard',.45,12],reverse:['#79d5ff','#e4f8ff','cardArrow',.42,2],skip:['#f4c477','#fff0c7','cardSlash',.35,3],chain:['#e9c87c','#fff2cf','cardShard',.36,6],penalty:['#ea7468','#ffd5b7','cardShard',.42,8],reward:['#a0db8f','#fff0bb','star',.48,10],shield:['#74dbb0','#e5fff0','cardArrow',.42,2],charge:['#ff9d59','#ffdb88','spark',.52,9],blast:['#ff653e','#ffdd8d','cardShard',.58,16],steal:['#a7b9f2','#e7f2ff','cardSlash',.32,4],foodCombo:['#ffad63','#fff0b7','star',.56,12],absorb:['#83d4c2','#e9fff0','dot',.46,12],consume:['#d5b28a','#ffe6ba','dot',.42,9],grow:['#79ce75','#fff4bc','star',.62,12],trickWin:['#f0c46c','#fff3cc','cardShard',.48,10],trickLoss:['#a6b5c9','#e2e8f1','cardSlash',.34,3],scoreChain:['#ffcf67','#fff6d3','spark',.48,11],tileJoin:['#b8e8f0','#fff6c9','spark',.55,7],stitch:['#d5bb91','#fff0ce','spark',.65,4],ceramicCrack:['#d9e3ed','#fff3db','cardShard',.58,11],territory:['#8bc8a2','#f3e8a0','dot',.6,8],seal:['#e3bc69','#fff2c0','star',.65,10],wildLanding:['#ad9369','#d5e3a2','cardShard',.52,7]};
+        const presets={break:['#fa795f','#ffd5a2','cardShard',.45,12],reverse:['#79d5ff','#e4f8ff','cardArrow',.42,2],skip:['#f4c477','#fff0c7','cardSlash',.35,3],chain:['#e9c87c','#fff2cf','cardShard',.36,6],penalty:['#ea7468','#ffd5b7','cardShard',.42,8],reward:['#a0db8f','#fff0bb','star',.48,10],shield:['#74dbb0','#e5fff0','cardArrow',.42,2],charge:['#ff9d59','#ffdb88','spark',.52,9],blast:['#ff653e','#ffdd8d','cardShard',.58,16],steal:['#a7b9f2','#e7f2ff','cardSlash',.32,4],foodCombo:['#ffad63','#fff0b7','star',.56,12],absorb:['#83d4c2','#e9fff0','dot',.46,12],consume:['#d5b28a','#ffe6ba','dot',.42,9],grow:['#79ce75','#fff4bc','star',.62,12],trickWin:['#f0c46c','#fff3cc','cardShard',.48,10],trickLoss:['#a6b5c9','#e2e8f1','cardSlash',.34,3],scoreChain:['#ffcf67','#fff6d3','spark',.48,11],tileJoin:['#b8e8f0','#fff6c9','spark',.55,7],stitch:['#d5bb91','#fff0ce','spark',.65,4],ceramicCrack:['#d9e3ed','#fff3db','cardShard',.58,11],territory:['#8bc8a2','#f3e8a0','dot',.6,8],seal:['#e3bc69','#fff2c0','star',.65,10],wildLanding:['#ad9369','#d5e3a2','cardShard',.52,7],roadFlow:['#e9d6a5','#fff3d0','spark',.52,5],harvest:['#f0c76b','#b1e78b','star',.65,9],pest:['#a99b86','#e8d7bd','cardShard',.49,5],predation:['#ffbc70','#ffe1a4','cardSlash',.43,4],buildRise:['#eacb88','#fff2cd','cardShard',.68,11]};
         if(!Object.hasOwn(presets,kind))return Promise.resolve();
         const [a,b,type,life,n]=presets[kind],cs=colors(color,[a,b]),speed=fxPrefs.speed,lv=LV(),R=clamp(Math.min(r.w,r.h)*.5,10,43)*clamp(Number.isFinite(power)?power:1,.5,1.5),list=[];
         const count=Math.max(1,Math.round(n*(lv===1?.55:lv===3?1.25:1)));
@@ -805,8 +817,8 @@ export function makeFx({ fast = false, game = null } = {}) {
           const t=i/count*Math.PI*2+rnd(-.2,.2),v=R*rnd(2,4.5),fixed=type==='cardArrow'||type==='cardSlash',sz=fixed?R*(type==='cardArrow'?.68:.48):clamp(R*.21,3,9),inward=kind==='absorb'||kind==='consume',edge=inward?R*.9:R*.16,dir=inward?-1:1;
           list.push(P({x:r.cx+(fixed?0:Math.cos(t)*edge),y:r.cy+(fixed?0:Math.sin(t)*edge),vx:fixed?0:Math.cos(t)*(inward?R*3:v)*speed*dir,vy:fixed?0:(Math.sin(t)*(inward?R*3:v)*dir-(inward?0:R*.5))*speed,ay:fixed||inward?0:R*3*speed*speed,drag:(inward?1.2:2.4)*speed,life:life/speed,size:sz,size2:fixed?sz*(1.4+i*.16):sz*.45,color:cs[i%cs.length],type,rot:type==='cardArrow'?i*Math.PI:fixed?-.55+i*.2:t,vr:(type==='cardArrow'?direction*4:fixed?0:rnd(-6,6))*speed,add:type!=='cardShard',alpha:.85,fadeIn:kind==='charge'||inward}));
         }
-        if(['foodCombo','absorb','consume','grow','trickWin','trickLoss','scoreChain','tileJoin','stitch','ceramicCrack','territory','seal','wildLanding'].includes(kind)){
-          list.push(P({x:r.cx,y:r.cy,drag:0,life:(life+.16)/speed,size:R*.84,size2:R*.84,color:cs[0],type:'eventGlyph',kind,add:false,alpha:.95,fadePow:.6}));
+        if(['foodCombo','absorb','consume','grow','trickWin','trickLoss','scoreChain','tileJoin','stitch','ceramicCrack','territory','seal','wildLanding','roadFlow','harvest','pest','predation','buildRise'].includes(kind)){
+          list.push(P({x:r.cx,y:r.cy,drag:0,life:(life+.16)/speed,size:R*.84,size2:R*.84,color:cs[0],type:'eventGlyph',kind,direction,add:false,alpha:.95,fadePow:.6}));
         }
         emit(list);return lifeWait(life+(list.some(p=>p.type==='eventGlyph')?.16:0));
       },
