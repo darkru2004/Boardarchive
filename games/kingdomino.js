@@ -491,6 +491,8 @@ const game = {
     const imageSymbol = (body, u, forest = false) => u ? '<image href="' + u + '" width="100" height="100" preserveAspectRatio="xMidYMid slice"' + (forest ? ' style="filter:hue-rotate(25deg) saturate(1.15) brightness(0.92)"' : '') + '/>' : body;
     let defs = DEFS.replace(/(<symbol id="kd-c([1-6])([0-2])"[^>]*>)([\s\S]*?)(<\/symbol>)/g, (_, open, t, v, body, close) =>
       open + imageSymbol(body, safeImage(artAt(terrainGroups[+t])[+v]), +t === 2) + close);
+    // Terrain-only crossfade at confirmed matching edges; crowns and input remain above it.
+    defs = defs.replace('</defs>', '<linearGradient id="kd-blend-x"><stop stop-color="white"/><stop offset=".13" stop-color="black"/><stop offset="1" stop-color="black"/></linearGradient><linearGradient id="kd-blend-y" x2="0" y2="1"><stop stop-color="white"/><stop offset=".13" stop-color="black"/><stop offset="1" stop-color="black"/></linearGradient><mask id="kd-seam-x" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#kd-blend-x)"/></mask><mask id="kd-seam-y" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#kd-blend-y)"/></mask></defs>');
     const castleArt = safeImage(artAt('castle')[0]), crownArt = safeImage(artAt('crown')[0]);
     if (castleArt) defs = defs.replace(/(<symbol id="kd-castle"[^>]*>)([\s\S]*?)(<\/symbol>)/, (_, open, body, close) => open + imageSymbol(body, castleArt) + '<rect x="3" y="3" width="94" height="94" rx="5" fill="none" stroke="currentColor" stroke-width="6"/>' + close);
     if (crownArt) defs = defs.replace('</defs>', '<symbol id="kd-art-crown" viewBox="0 0 100 100"><image href="' + crownArt + '" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></symbol></defs>');
@@ -658,7 +660,7 @@ const game = {
     function boardSvg(b, seat, o = {}) {
       const size = s.size, W = 2 * size - 1, g = b.g, v = viewOf(b, o.play);
       const fx0 = b.x1 - size + 1, fx1 = b.x0 + size - 1, fy0 = b.y1 - size + 1, fy1 = b.y0 + size - 1;
-      let slots = '', cells = '', edges = '', hl = '', taps = '', ghost = '';
+      let slots = '', cells = '', edges = '', seams = '', crowns = '', hl = '', taps = '', ghost = '';
       const ghostAt = {}; if (o.ghost) o.ghost.forEach(c => { ghostAt[c.i] = c.k; });
       for (let r = 0; r < v.rows; r++) for (let cx = 0; cx < v.cols; cx++) {
         const x = v.x0 + cx, y = v.y0 + r, i = y * W + x, k = g[i], px = cx * 100, py = r * 100;
@@ -669,8 +671,11 @@ const game = {
         } else {
           const t = k & 7;
           cells += t === CASTLE ? `<use href="#kd-castle" x="${px}" y="${py}" width="100" height="100" style="color:${colorOf(seat)}"/>`
-            : `<use href="#kd-c${t}${k >> 5}" x="${px}" y="${py}" width="100" height="100"${o.fresh && o.fresh.includes(i) ? ' class="kd-new"' : ''}/>${renderCrowns((k >> 3) & 3, px, py)}`;
+            : `<use href="#kd-c${t}${k >> 5}" x="${px}" y="${py}" width="100" height="100"${o.fresh && o.fresh.includes(i) ? ' class="kd-new"' : ''}/>`;
+          if(t!==CASTLE)crowns += renderCrowns((k >> 3) & 3, px, py);
           const kr = x + 1 < W ? g[i + 1] : 0, kd = y + 1 < W ? g[i + W] : 0, kl = x > 0 ? g[i - 1] : 0, ku = y > 0 ? g[i - W] : 0;
+          if(t!==CASTLE&&kr&&(kr&7)===t)seams += `<g transform="translate(${px+100} ${py})"><g mask="url(#kd-seam-x)"><use href="#kd-c${t}${k>>5}" width="100" height="100" transform="translate(100 0) scale(-1 1)"/></g></g>`;
+          if(t!==CASTLE&&kd&&(kd&7)===t)seams += `<g transform="translate(${px} ${py+100})"><g mask="url(#kd-seam-y)"><use href="#kd-c${t}${k>>5}" width="100" height="100" transform="translate(0 100) scale(1 -1)"/></g></g>`;
           if (!kr || (kr & 7) !== t) edges += `M${px + 100} ${py}v100`;
           if (!kd || (kd & 7) !== t) edges += `M${px} ${py + 100}h100`;
           if (!kl) edges += `M${px} ${py}v100`;
@@ -679,7 +684,7 @@ const game = {
         if (ghostAt[i] != null) { const gk = ghostAt[i]; ghost += `<g class="kd-ghost"><use href="#kd-c${gk & 7}${gk >> 5}" x="${px}" y="${py}" width="100" height="100"/>${renderCrowns((gk >> 3) & 3, px, py)}<rect x="${px + 3}" y="${py + 3}" width="94" height="94" rx="6" class="kd-gr"/></g>`; }
         if (o.tap && feas) taps += `<rect x="${px}" y="${py}" width="100" height="100" fill="transparent" data-i="${i}"/>`;
       }
-      return `<svg viewBox="-4 -4 ${v.cols * 100 + 8} ${v.rows * 100 + 8}" class="kd-svg" ${o.play ? `style="--kd-ratio:${(v.cols*100+8)/(v.rows*100+8)}"` : ''}>${slots}${cells}<path d="${edges}" class="kd-edge"/>${hl}${ghost}${taps}</svg>`;
+      return `<svg viewBox="-4 -4 ${v.cols * 100 + 8} ${v.rows * 100 + 8}" class="kd-svg" ${o.play ? `style="--kd-ratio:${(v.cols*100+8)/(v.rows*100+8)}"` : ''}>${slots}${cells}<g pointer-events="none">${seams}</g>${crowns}<path d="${edges}" class="kd-edge"/>${hl}${ghost}${taps}</svg>`;
     }
     const tileSvg = id => {
       const [ta, ca, tb, cb] = TILES[id];
