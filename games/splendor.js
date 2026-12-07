@@ -421,7 +421,7 @@ function mountSplendor(self, container, ctx) {
   let sel = { gems: [], card: null };
   let prevTable = new Set(s.table.flat());
 
-  container.innerHTML = `<style>${CSS}${MOBILE_SPLENDOR_CSS}${COMPLETE_CSS}${COMPLETE_TOKEN_CSS}${OPEN_TABLE_CSS}</style>
+  container.innerHTML = `<style>${CSS}${MOBILE_SPLENDOR_CSS}${COMPLETE_CSS}${COMPLETE_TOKEN_CSS}${OPEN_TABLE_CSS}${STABLE_HUD_CSS}</style>
     <div class="g-splendor" style="--acc:${th.accent || '#e7c15d'};--tb:${th.table || '#1b2547'};--tb2:${th.table2 || '#0b1026'}">
       <svg class="sp-defs" width="0" height="0" aria-hidden="true">${DEFS}</svg>
       <div class="sp-top"><span class="sp-rd"></span><span class="sp-flag" hidden>마지막 라운드</span>
@@ -440,6 +440,7 @@ function mountSplendor(self, container, ctx) {
   const colorOf = seat => ctx.players[seat].color || '#888';
   const fillAv = box => box.querySelectorAll('[data-av]').forEach(e => { if (!e.firstChild) e.append(ctx.avatar(+e.dataset.av, 'css')); });
   root.classList.toggle('sp-imm', !!ctx.immersive);
+  root.style.setProperty('--sp-opp-count', String(Math.max(1,n-1)));
   const bgArr = ctx.art ? ctx.art('bg') : [];   // 게임판 배경 그림(없으면 기본 배경)
   if (bgArr?.[0]) { root.classList.add('sp-bg'); root.style.setProperty('--sp-table-art', `url("${bgArr[0]}")`); }
   // PC(큰 화면): 카드·패널·글자를 화면 크기에 비례해 함께 키운다(--k)
@@ -551,7 +552,7 @@ function mountSplendor(self, container, ctx) {
     oppBox.innerHTML = opp.map(pl => {
       const i = pl.seat, p = P(i), sp = speech[i];
       return `<div data-skin="panel" data-ui-role="panel-player" class="sp-opp${!s.over && s.turn === i ? ' turn' : ''}" data-seat="${i}" style="--pc:${colorOf(i)}">
-        <div class="sp-oh"><span class="sp-av" data-av="${i}"></span><b class="sp-on">${nameOf(i)}</b><span data-ui-role="counter-score" class="sp-op"><span data-ba-major="score-total" data-ba-value="${pointsOf(p)}" data-ba-size="20" data-ba-digits="2">${pointsOf(p)}</span></span></div>
+        <div class="sp-oh"><span class="sp-av" data-av="${i}"></span><b class="sp-on">${nameOf(i)}</b><span class="sp-op sp-prestige"><svg aria-hidden="true" class="sp-score-crown" viewBox="0 0 40 30"><use href="#sp-crown"/></svg><span data-ba-major="score-total" data-ba-value="${pointsOf(p)}" data-ba-size="20" data-ba-digits="2">${pointsOf(p)}</span></span></div>
         <div class="sp-cols">${cellsHTML(i, false, true)}</div>
         <div class="sp-of"><span>카드 ${p.cards.length}</span><span>예약 ${p.res.length}</span><span>귀족 ${p.nobles.length}</span><span>보석 ${tokTotal(p)}</span></div>
         ${sp ? `<div data-ui-role="bubble-speech" class="sp-say${sp.fresh ? ' pop' : ''}" data-say="${i}">${esc(sp.t)}</div>` : ''}
@@ -636,7 +637,7 @@ function mountSplendor(self, container, ctx) {
       else parts.push(msg(s.ending ? '마지막 차례예요!' : '내 차례', '보석을 고르거나(다른 색 3개 · 같은 색 2개) 카드를 누르세요'));
     }
     dock.className = 'sp-dock' + (myTurn() ? ' mine' : '');
-    dock.innerHTML = parts.join('');
+    dock.innerHTML = parts[0] + '<div class="sp-actions">' + (parts.slice(1).join('') || '<span class="sp-idle-action">취소</span><span class="sp-idle-action">확대</span><span class="sp-idle-action">예약</span><span class="sp-idle-action">구매</span>') + '</div>';
   }
   function drawMe() {
     const p = P(hs);
@@ -648,7 +649,7 @@ function mountSplendor(self, container, ctx) {
     }).join('');
     meBox.className = 'sp-me' + (myTurn() ? ' turn' : '');
     meBox.setAttribute("data-skin", "panel");
-    meBox.innerHTML = `<div class="sp-mh"><span class="sp-av" data-av="${hs}"></span><b>나</b><span data-ui-role="counter-score" class="sp-mp"><span data-ba-major="score-total" data-ba-value="${pointsOf(p)}" data-ba-size="20" data-ba-digits="2">${pointsOf(p)}</span><small>점</small></span>
+    meBox.innerHTML = `<div class="sp-mh"><span class="sp-av" data-av="${hs}"></span><b>나</b><span class="sp-mp sp-prestige"><svg aria-hidden="true" class="sp-score-crown" viewBox="0 0 40 30"><use href="#sp-crown"/></svg><span data-ba-major="score-total" data-ba-value="${pointsOf(p)}" data-ba-size="20" data-ba-digits="2">${pointsOf(p)}</span><small>점</small></span>
         <span class="sp-mi">${p.nobles.length ? `귀족 ${p.nobles.length}` : ''}</span><span class="sp-mi">카드 ${p.cards.length}</span><span class="sp-mi${tokTotal(p) > 10 ? ' bad' : ''}">보석 ${tokTotal(p)}/10</span></div>
       <div class="sp-mrow"><div class="sp-cols big">${cellsHTML(hs, true, true)}</div><div class="sp-mres">${res}</div></div>`;
     fillAv(meBox);attachTokenSlots(meBox);ctx.numberMotion?.paintSlots?.(meBox);
@@ -1369,5 +1370,66 @@ const OPEN_TABLE_CSS = `
  .g-splendor.g-splendor .sp-dock .sp-msg{flex:1 0 100%;min-width:0;text-align:center;padding:0}
  .g-splendor.g-splendor .sp-dock .sp-msg :is(b,small){white-space:normal;overflow:visible;text-overflow:clip;justify-content:center}
  .g-splendor.g-splendor .sp-dock .sp-btn{flex:1 1 0;min-width:0;min-height:44px;padding:4px 2px;font-size:12px;white-space:normal}
+}
+`;
+
+/* S3: fixed portrait HUD; decoration never determines playfield geometry. */
+const STABLE_HUD_CSS = `
+.g-splendor:not(.sx-root) .sp-prestige{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px;flex:none;min-width:32px;min-height:34px;padding:10px 3px 0;color:#ffe7a5;text-shadow:0 1px 3px #000;background:radial-gradient(ellipse,#73512377,transparent 72%);border:0;box-shadow:none;isolation:isolate}
+.g-splendor:not(.sx-root) .sp-score-crown{position:absolute;width:20px;height:15px;top:-2px;left:50%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 1px 1px #000)}
+.g-splendor:not(.sx-root) .sp-prestige::before,.g-splendor:not(.sx-root) .sp-prestige::after{content:"";position:absolute;bottom:2px;width:10px;height:17px;border-bottom:2px solid #b68a43;pointer-events:none}
+.g-splendor:not(.sx-root) .sp-prestige::before{left:0;border-left:2px solid #c9a45b;border-radius:0 0 0 90%;transform:rotate(-13deg)}
+.g-splendor:not(.sx-root) .sp-prestige::after{right:0;border-right:2px solid #c9a45b;border-radius:0 0 90% 0;transform:rotate(13deg)}
+.g-splendor:not(.sx-root) .sp-actions{display:flex;gap:5px;align-items:stretch;justify-content:center;min-width:0;flex-wrap:wrap}
+.g-splendor:not(.sx-root) .sp-idle-action{display:none}
+.g-splendor:not(.sx-root) .sp-cc.zero{opacity:.72}
+.g-splendor:not(.sx-root) .sp-cc.zero .sp-ct{color:#d1cbbd}
+.g-splendor:not(.sx-root) .sp-me:not([data-te-role]){background:linear-gradient(125deg,#20374c,#10202e)}
+.g-splendor:not(.sx-root) .sp-me[data-te-theme="classic"][data-te-paint="procedural"]{background-image:linear-gradient(125deg,#20374ce8,#10202ee8)!important}
+.g-splendor:not(.sx-root) .sp-row>.sp-back.sp-l1{--bk1:#254b83;--bk2:#11263e}
+.g-splendor:not(.sx-root) .sp-row>.sp-back.sp-l2{--bk1:#32664b;--bk2:#142d22}
+.g-splendor:not(.sx-root) .sp-row>.sp-back.sp-l3{--bk1:#893c3c;--bk2:#3d151b}
+.g-splendor:not(.sx-root) .sp-row>.sp-back:not(.sp-empty)::before{position:absolute;left:50%;top:12%;transform:translateX(-50%);font:700 calc(var(--cw)*.24)/1 var(--fd);color:#ffe8a8;text-shadow:0 1px 3px #000;pointer-events:none}
+.g-splendor:not(.sx-root) .sp-row>.sp-l1.sp-back:not(.sp-empty)::before{content:"I"}
+.g-splendor:not(.sx-root) .sp-row>.sp-l2.sp-back:not(.sp-empty)::before{content:"II"}
+.g-splendor:not(.sx-root) .sp-row>.sp-l3.sp-back:not(.sp-empty)::before{content:"III"}
+.g-splendor:not(.sx-root) .sp-row>.sp-back.has-art{background-size:100% 100%}
+.g-splendor:not(.sx-root) .sp-row>.sp-back small{position:absolute;bottom:5%;left:50%;right:auto;transform:translateX(-50%);min-width:24px;padding:2px 5px;text-align:center;border-radius:10px;background:#1e140cd9;color:#fff2cc;font:700 max(12px,calc(var(--cw)*.17))/1.1 var(--fd);text-shadow:0 1px 2px #000}
+.g-splendor:not(.sx-root) .sp-row>.sp-card:not(.sel):not(.can),.g-splendor:not(.sx-root) .sp-nb{box-shadow:0 3px 5px #140c08b0,0 1px 1px #120a08}
+.g-splendor:not(.sx-root) .sp-tok{filter:drop-shadow(0 2px 2px #180e0a99)}
+@media(max-width:700px) and (orientation:portrait){
+ .g-splendor.g-splendor:not(.sx-root){--cw:min(calc((100cqw - 18px)/5),max(40px,calc((100dvh - 282px - var(--sp-opp-count,3)*48px)/5)),126px)!important;gap:4px;justify-content:flex-start}
+ .g-splendor.g-splendor:not(.sx-root) .sp-top{height:44px;flex:0 0 44px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opps{flex:none;gap:4px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp{height:44px;display:grid;grid-template-columns:minmax(106px,.95fr) minmax(0,2fr);grid-template-rows:24px 12px;gap:0 5px;align-items:center;padding:3px 5px!important;overflow:visible}
+ .g-splendor.g-splendor:not(.sx-root) .sp-oh{grid-column:1;grid-row:1/3;gap:3px;align-items:center}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-av{width:34px;height:39px;margin-top:-5px;border-radius:7px;position:relative;z-index:1;box-shadow:0 2px 4px #0009,0 0 0 1px var(--pc)}
+ .g-splendor.g-splendor:not(.sx-root) .sp-av>*{border-radius:inherit!important;object-fit:cover}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-on{font-size:11px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-op{font-size:19px;min-width:29px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-cols{grid-column:2;grid-row:1;align-self:center;gap:1px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-cb{height:12px;line-height:1;font-size:10px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-ct{font-size:10px;line-height:1}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-of{grid-column:2;grid-row:2;font-size:9px;line-height:12px;gap:3px;justify-content:flex-end}
+ .g-splendor.g-splendor:not(.sx-root) .sp-nobles{height:calc(var(--cw)*.8 + 4px);flex:0 0 calc(var(--cw)*.8 + 4px);align-items:center}
+ .g-splendor.g-splendor:not(.sx-root) .sp-board{flex:1 0 auto;justify-content:center}
+ .g-splendor.g-splendor:not(.sx-root) .sp-row{height:calc(var(--cw)*1.4)}
+ .g-splendor.g-splendor:not(.sx-root) .sp-row>.sp-slot{height:calc(var(--cw)*1.4)}
+ .g-splendor.g-splendor:not(.sx-root) .sp-bank{flex:none;min-height:52px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-me{flex:none}
+ .g-splendor.g-splendor:not(.sx-root) .sp-me .sp-av{width:38px;height:42px;border-radius:8px;margin-top:-9px;position:relative;z-index:1}
+ .g-splendor.g-splendor:not(.sx-root) .sp-mh{min-height:36px;margin-bottom:2px;gap:4px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-mh .sp-mi{white-space:nowrap;font-size:10px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-mres{flex:none}
+ .g-splendor.g-splendor:not(.sx-root) .sp-mres>.sp-rslot,.g-splendor.g-splendor:not(.sx-root) .sp-mres>.sp-mini{--cw:min(11.5cqw,52px);width:var(--cw);height:calc(var(--cw)*1.4)}
+ .g-splendor.g-splendor:not(.sx-root) .sp-mrow{min-height:calc(min(11.5cqw,52px)*1.4)}
+ .g-splendor.g-splendor:not(.sx-root) .sp-dock{flex:0 0 104px;height:104px;min-height:104px;max-height:104px;display:grid;grid-template-rows:46px 44px;align-content:center;justify-content:stretch;gap:4px;padding:3px!important}
+ .g-splendor.g-splendor:not(.sx-root) .sp-dock .sp-msg{height:46px;min-height:0;justify-content:center;gap:1px;line-height:1.2}
+ .g-splendor.g-splendor:not(.sx-root) .sp-dock .sp-msg b{font-size:12px;line-height:1.2}
+ .g-splendor.g-splendor:not(.sx-root) .sp-dock .sp-msg small{font-size:11px;line-height:1.2;display:block}
+ .g-splendor.g-splendor:not(.sx-root) .sp-dock .sp-need{justify-content:center;flex-wrap:wrap}
+ .g-splendor.g-splendor:not(.sx-root) .sp-actions{height:44px;min-height:44px;display:flex;flex-wrap:nowrap;gap:4px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-actions .sp-btn{height:44px;flex:1 1 0;min-width:0;max-height:44px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-idle-action{display:grid;place-items:center;flex:1 1 0;min-width:0;border:1px solid #ae95674d;border-radius:6px;color:#c5b59a80;font-size:12px;background:#140c0755;pointer-events:none}
 }
 `;
