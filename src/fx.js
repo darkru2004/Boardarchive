@@ -417,7 +417,7 @@ export function makeFx({ fast = false, game = null } = {}) {
   const hidden=()=>globalThis.document?.hidden===true;
   const off = () => disposed || fast || hidden() || !fxPrefs.motion || reduced();
   const waits=new Set(),timers=new Set(),cleanups=new Set(),ownedSystems=new Set(),layers=new Set(),locks=new Set(),materials=new Map(),cuts=new Set();
-  const scopes=new WeakMap(),soundOwner={},seenEvents=new Map(),flightJobs=new Set(),motionClaims=new Map();let numberMotion=null,cutQueue=Promise.resolve(),cutPending=0,cutEpoch=0;const cutEvents=new Map(),audioEvents=new Map();let recentAudio=[],lastBuzz=-Infinity;
+  const scopes=new WeakMap(),scopeRecords=new Set(),soundOwner={},seenEvents=new Map(),flightJobs=new Set(),motionClaims=new Map();let rootApi=null;let numberMotion=null,cutQueue=Promise.resolve(),cutPending=0,cutEpoch=0;const cutEvents=new Map(),audioEvents=new Map();let recentAudio=[],lastBuzz=-Infinity;
   function claimAudio(kind,eventId,subject=''){if(eventId==null)return true;if(!['string','number'].includes(typeof eventId)||String(eventId).length>160)return false;const key=JSON.stringify([kind,String(eventId),String(subject)]);if(audioEvents.has(key))return false;audioEvents.set(key,true);if(audioEvents.size>512)audioEvents.delete(audioEvents.keys().next().value);return true;}
   function useNumberMotion(api){if(!disposed)numberMotion=api||null;}
   const flightLimit=()=>LV()<=1?8:LV()===2?12:16;
@@ -426,8 +426,8 @@ export function makeFx({ fast = false, game = null } = {}) {
   const safe=fn=>{try{fn()}catch{}};
   function clearParticles(){for(const s of ownedSystems){s.parts.length=0;safe(()=>s.ctx?.clearRect(0,0,s.cv.width,s.cv.height));}}
   function unlockAll(){for(const node of locks)node.remove();locks.clear();}
-  function dispose(){if(disposed)return;disposed=true;safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();motionClaims.clear();cutEvents.clear();audioEvents.clear();recentAudio=[];cutEpoch++;numberMotion=null;for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
-  function scopeFor(el){if(disposed)return NOFX;if(!el)return build(null);let api=scopes.get(el);if(!api){api=build(el);scopes.set(el,api)}return api;}
+  function dispose(){if(disposed)return;disposed=true;globalThis.document?.removeEventListener?.('visibilitychange',onVisibility);globalThis.document?.removeEventListener?.('fullscreenchange',onFullscreen);for(const rec of [...scopeRecords])safe(rec.release);scopeRecords.clear();safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();motionClaims.clear();cutEvents.clear();audioEvents.clear();recentAudio=[];cutEpoch++;numberMotion=null;for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
+  function scopeFor(el){if(disposed)return NOFX;for(const rec of [...scopeRecords])if(rec.el){if(rec.el.isConnected)rec.connected=true;else if(rec.connected)rec.release();}if(!el)return rootApi??=build(null);let api=scopes.get(el);if(!api){api=build(el);scopes.set(el,api)}return api;}
   const LV = () => (off() ? 0 : fxPrefs.level);
   const D = ms => ms / fxPrefs.speed;
   const RUNNING = new Set();
@@ -442,7 +442,10 @@ export function makeFx({ fast = false, game = null } = {}) {
 
   function build(scopeEl) {
     let layer = null, sys = null, released=false;
-    const localFlights=new Set(),localCuts=new Set();let flightEpoch=0;
+    const localFlights=new Set(),localCuts=new Set(),localAnimations=new Set(),localLocks=new Set(),localMaterials=new Set();let flightEpoch=0;
+    const rec={el:scopeEl,connected:!!scopeEl?.isConnected,release:releaseScope,cancel:cancelFlights};scopeRecords.add(rec);
+    const track=a=>{RUNNING.add(a);localAnimations.add(a);a.finished.catch(()=>{}).then(()=>{RUNNING.delete(a);localAnimations.delete(a)});return a;};
+    const anim=(el,frames,opts={})=>{if(off()||released||!el?.animate)return Promise.resolve();let a;try{a=el.animate(frames,{composite:'add',...opts,duration:D(opts.duration||300)})}catch{try{a=el.animate(frames,{...opts,duration:D(opts.duration||300)})}catch{return Promise.resolve();}}return track(a).finished.catch(()=>{});};
     function cancelFlights(){flightEpoch++;for(const stop of [...localFlights])safe(stop);}
     function claimMotion(eventId,subject=''){if(eventId==null)return true;if(disposed||released||!['string','number'].includes(typeof eventId)||String(eventId).length>160||String(subject).length>160)return false;const key=JSON.stringify([String(eventId),String(subject)]);if(motionClaims.has(key))return false;motionClaims.set(key,true);if(motionClaims.size>512)motionClaims.delete(motionClaims.keys().next().value);return true;}
     const getLayer = () => {
@@ -450,19 +453,19 @@ export function makeFx({ fast = false, game = null } = {}) {
       const host=fxPortalParent();
       if(!layer){layer=document.createElement('div');layer.className='fx-layer';layer.setAttribute('aria-hidden','true');for(const [k,v] of Object.entries({position:'fixed',inset:'0',margin:'0',width:'auto',height:'auto','pointer-events':'none',overflow:'hidden','z-index':'9000'}))layer.style.setProperty(k,v,'important');layers.add(layer);
         if(scopeEl?.isConnected){const c=getComputedStyle(scopeEl);for(const k of ['--fd','--fk','font-family','color']){const v=c.getPropertyValue(k);if(v)layer.style.setProperty(k,v);}}}
-      if(layer.parentNode!==host)host.append(layer);
+      if(layer.parentNode!==host)host.append(layer);if(scopeEl?.isConnected)rec.connected=true;
       return layer;
     };
-    function releaseScope(){if(released)return;released=true;for(const stop of [...localCuts])safe(stop);cancelFlights();if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys);sys.cv.remove();sys=null;}if(layer){if(GLC?.layer===layer&&!GLC.pin){GLC.fx.length=0;GLC.cv.remove();GLC.layer=null;}layers.delete(layer);layer.remove();layer=null;}if(scopeEl)scopes.delete(scopeEl);stopIdleFrame();}
+    function releaseScope(){if(released)return;released=true;scopeRecords.delete(rec);for(const stop of [...localCuts])safe(stop);cancelFlights();for(const a of [...localAnimations])safe(()=>a.cancel());localAnimations.clear();for(const n of localLocks){locks.delete(n);n.remove();}localLocks.clear();for(const el of localMaterials)if(materials.has(el))safe(materials.get(el));localMaterials.clear();if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys);sys.cv.remove();sys=null;}if(layer){if(GLC?.layer===layer&&!GLC.pin){GLC.fx.length=0;GLC.cv.remove();GLC.layer=null;}layers.delete(layer);layer.remove();layer=null;}if(scopeEl)scopes.delete(scopeEl);stopIdleFrame();}
 
     const parts = () => { getLayer(); if (!sys || sys.cv.parentNode!==layer){if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys)}sys=makeSystem(layer);ownedSystems.add(sys)} return sys; };
     let cutSys = null;   // 컷씬 중에는 입자를 어두운 막 위(컷씬 전용 캔버스)에 그린다
-    const emit = list => { if (off() || !list.length) return; const s = cutSys && cutSys.cv.isConnected ? cutSys : parts(); appendBounded(s.parts,list,1024); kick(); };
+    const emit=list=>{if(off()||released||!list.length)return;const s=cutSys&&cutSys.cv.isConnected?cutSys:parts();appendBounded(s.parts,list,LV()===3?384:LV()===2?192:96);kick();};
     const colors = (c, def) => (Array.isArray(c) ? c : c ? [c] : def).map(hex);
     const lifeWait = sec => wait(D(sec * 1000));
     // WebGL 캔버스(이 게임판 전용, 처음 쓸 때 만든다). 세기 '화려'(3)에서만 쓴다.
     const getGL = () => {
-      if (GL_BROKEN || LV() < 3) return null;
+      if (released||GL_BROKEN || LV() < 3) return null;
       if (!GLC) GLC = makeGL(); if (!GLC) return null;
       const L = getLayer();
       if (GLC.pin && GLC.pin.isConnected) return GLC;   // 컷씬 막 안에 붙어 있는 동안은 옮기지 않는다
@@ -608,6 +611,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       },
       // 여러 개를 시간차로 (칩 촤르륵). 더미로 모이는 것이라 도착 자리는 숨기지 않는다.
       flyMany(n, opts, gap = 45) {
+        n=Number.isFinite(n)?Math.max(0,Math.min(flightLimit(),Math.floor(n))):0;if(!n||off()||released)return Promise.resolve([]);
         const jitter = () => ({ x: (Math.random() - 0.5) * 14, y: (Math.random() - 0.5) * 10 });
         return Promise.all(Array.from({ length: n }, (_, i) => {
           const a = rectOf(opts.from), j = jitter();
@@ -715,7 +719,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       },
       glint(el) {   // 광택이 비스듬히 쓸고 지나감
         if (off() || LV() < 2) return Promise.resolve(); const r = rectOf(el); if (!r || !r.w) return Promise.resolve();
-        const box = document.createElement('div'); box.className = 'fx-glint'; Object.assign(box.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', borderRadius: getComputedStyle(el).borderRadius });
+        const box = document.createElement('div'); box.className = 'fx-glint'; Object.assign(box.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', borderRadius: isEl(el)?getComputedStyle(el).borderRadius:'6px' });
         const bar = document.createElement('i'); box.append(bar); getLayer().append(box);
         return track(bar.animate([{ transform: `translateX(${-r.w * 0.6}px)` }, { transform: `translateX(${r.w * 1.3}px)` }], { duration: D(520), easing: 'cubic-bezier(.4,0,.2,1)' })).finished.catch(() => {}).then(() => box.remove());
       },
@@ -724,20 +728,19 @@ export function makeFx({ fast = false, game = null } = {}) {
       shakeScreen(power = 6, dur = 320) {   // 게임 화면 전체가 흔들림 (설정에서 끌 수 있음)
         if (off() || !fxPrefs.screenShake || LV() < 2) return Promise.resolve();
         const host = scopeEl && scopeEl.isConnected ? scopeEl : null; if (!host) return Promise.resolve();
-        const kids = [...host.children].filter(c => !c.classList.contains('fx-layer'));   // 연출 층은 빼고 흔든다(유령이 튀지 않게)
+        const kids=[...host.children].filter(c=>!c.classList.contains('fx-layer')&&!['STYLE','SCRIPT','LINK'].includes(c.tagName)).slice(0,24);   // 연출 층은 빼고 흔든다(유령이 튀지 않게)
         const ph = rnd(0, 6);
         const fr = springFrames(t => { const d = (1 - t) ** 2; return { transform: `translate(${Math.sin(t * 38 + ph) * power * d}px,${Math.cos(t * 31 + ph) * power * 0.8 * d}px)` }; }, 24);
         // 흔드는 동안 화면 밖으로 삐져나온 부분 때문에 가로 스크롤이 생기지 않게 잘라 둔다(원래 overflow가 visible일 때만)
-        const clip = CLIPS.has(host) || getComputedStyle(host).overflowX === 'visible';
-        if (clip) { CLIPS.set(host, (CLIPS.get(host) || 0) + 1); host.style.overflow = 'clip'; }
+        const clip=CLIPS.has(host)||getComputedStyle(host).overflowX==='visible';
+        if(clip){const old=CLIPS.get(host)||{count:0,value:host.style.overflow};old.count++;CLIPS.set(host,old);host.style.overflow='clip';}
         return Promise.all(kids.map(k => anim(k, fr, { duration: dur, easing: 'linear' }))).finally(() => {
-          if (!clip) return; const n = (CLIPS.get(host) || 1) - 1;
-          if (n <= 0) { CLIPS.delete(host); host.style.overflow = ''; } else CLIPS.set(host, n);
+          if(!clip)return;const old=CLIPS.get(host);if(old&&--old.count<=0){CLIPS.delete(host);if(host.style.overflow==='clip')host.style.overflow=old.value;}
         });
       },
       hitstop(ms = 70) {   // 맞는 순간 모든 움직임이 잠깐 멈춤 (타격감의 핵심)
-        if (off() || LV() < 2) return Promise.resolve();
-        const all = [...RUNNING].filter(a=>a.playState==='running');
+        if(off()||released||LV()<2)return Promise.resolve();ms=Number.isFinite(ms)?clamp(ms,0,150):70;
+        const all=[...localAnimations].filter(a=>a.playState==='running');
         all.forEach(a => { try { a.pause(); } catch {} });
         frozenUntil = performance.now() + ms;
         return wait(ms).then(()=>{if(!disposed)all.forEach(a=>{if(a.playState==='paused')safe(()=>a.play())})});
@@ -821,7 +824,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         }
       },
       skip() {   // 진행 중인 연출을 바로 끝 모습으로
-        cutEpoch++;for(const stop of [...cuts])safe(stop);numberMotion?.flush?.();
+        cutEpoch++;for(const stop of [...cuts])safe(stop);for(const rec of [...scopeRecords])safe(rec.cancel);numberMotion?.flush?.();
         for (const a of [...RUNNING]) { try { a.finish(); } catch { try { a.cancel(); } catch {} } }
         clearParticles();unlockAll();
         for(const f of [...waits])safe(f);
@@ -829,11 +832,11 @@ export function makeFx({ fast = false, game = null } = {}) {
         frozenUntil = 0;
       },
       lock() {   // 연출 중 입력을 막는다. 화면을 누르면 건너뛴다. 돌려받은 함수를 부르면 풀린다.
-        if (off()) return () => {};
+        if (off()||released) return () => {};
         const L = getLayer(), d = document.createElement('div'); d.className = 'fx-lock';
         if(scopeEl?.isConnected){const r=rectOf(scopeEl);if(validFlightRect(r))Object.assign(d.style,{position:'fixed',inset:'auto',left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});}
         d.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); api.skip(); }, { capture: true });
-        L.append(d);locks.add(d);return ()=>{locks.delete(d);d.remove()};
+        L.append(d);locks.add(d);localLocks.add(d);return ()=>{locks.delete(d);localLocks.delete(d);d.remove()};
       },
 
       // ── 4단계: 장면 묶음 · 재질 · WebGL ──
@@ -859,9 +862,9 @@ export function makeFx({ fast = false, game = null } = {}) {
       //   게임이 카드를 다시 그리면(새 요소) 다시 붙인다. 세기 '줄임' 이하·움직임 끔이면 아무것도 안 함.
       material(target, o = {}) {
         for(const [el,detach] of materials)if(!el.isConnected)detach();
-        if(disposed)return ()=>{};
+        if(disposed||released)return ()=>{};
         const els = isEl(target) ? [target] : [...(target || [])].filter(isEl);
-        const offs = els.map(el => attachMat(el, o)); return () => offs.forEach(f => f());
+        const offs=els.map(el=>{localMaterials.add(el);return attachMat(el,o);});return ()=>{offs.forEach(f=>f());els.forEach(el=>localMaterials.delete(el));};
       },
       // WebGL 빛 효과 (세기 '화려'에서. 안 되면 캔버스 효과로 대신)
       shockwave(el, { color = '#ffffff', power = 1, dur = 720 } = {}) {   // 색이 갈라지는 충격파 고리
@@ -1083,7 +1086,9 @@ export function makeFx({ fast = false, game = null } = {}) {
     }
     return api;
   }
-  return build(null);
+  function onVisibility(){if(!hidden())return;rootApi?.skip();safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);safe(()=>globalThis.navigator?.vibrate?.(0));}
+  function onFullscreen(){const parent=fxPortalParent();if(!parent||disposed)return;for(const l of layers)if(l.parentNode!==parent)parent.append(l);}
+  rootApi=build(null);if(!fast){globalThis.document?.addEventListener?.('visibilitychange',onVisibility);globalThis.document?.addEventListener?.('fullscreenchange',onFullscreen);}return rootApi;
 }
 export const SFX_NAMES = Object.keys(SOUNDS);
 
