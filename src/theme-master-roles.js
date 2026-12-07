@@ -4,7 +4,7 @@
 const maps=Object.freeze({
  // P1: existing UI surfaces only. Cards, rule/status colours, and geometry remain game-owned.
  friday:[
-  ['panel-standard','.g-friday .fr-hud,.g-friday .fr-status,.g-friday .fr-dock,.g-friday .fr-gauge,.g-friday .fr-row,.g-friday .fr-preview,.g-friday .fr-handcard:not(.fr-target) .fr-cardinfo'],
+  ['panel-standard','.g-friday .fr-hud,.g-friday .fr-status,.g-friday .fr-dock,.g-friday .fr-gauge,.g-friday .fr-row,.g-friday .fr-preview,.g-friday .fr-offer,.g-friday .fr-handcard:not(.fr-target) .fr-cardinfo'],
   ['counter-score','.g-friday .fr-gnum > span']
  ],
  ohanami:[
@@ -26,7 +26,7 @@ const maps=Object.freeze({
  'las-vegas':[['button-primary','.lv-setup > button,.lv-actions > button'],['button-secondary','.lv-top > button,.lv-help > button,.lv-choices > button:not(.lv-casino):not(.lv-box-token):not(.lv-box-pile)']],
  'suzume-jong':[['button-primary','.sj-panel > button.sj-primary,.sj-controls > button.sj-primary'],['button-secondary','.sj-head > button,.sj-panel > button:not(.sj-primary),.sj-controls > button:not(.sj-primary)']],
  yahtzee:[['button-primary','button.yz-roll,button.yz-bank'],['button-secondary','button.yz-info,button.yz-pause']],
- draftosaurus:[['button-primary','.d-setup > button,button.d-confirm'],['button-secondary','button.d-reset,.d-map-nav > button']],
+ draftosaurus:[['button-primary','.g-drafto .d-setup > button,.g-drafto button.d-confirm,.g-drafto button.d-roll-button,.g-drafto button.d-roll-close'],['button-secondary','.g-drafto button.d-reset,.g-drafto .d-map-nav > button,.g-drafto .d-zoom > button,.g-drafto .d-marine-buttons > button'],['panel-player','.g-drafto button.d-player'],['panel-standard','.g-drafto .d-setup,.g-drafto .d-status,.g-drafto .d-die'],['bubble-speech','.g-drafto .d-speech'],['panel-modal','.g-drafto .d-roll-tray']],
  cascadia:[['button-primary','.ca-setup-grid > button,button.ca-confirm'],['button-secondary','.ca-top > button,.ca-zoom > button,.ca-actions > button:not(.ca-confirm),button.ca-close']],
  'cant-stop':[['button-primary','.cs-setup > button.cs-primary,.cs-actions > button.cs-primary'],['button-secondary','.cs-setup > button:not(.cs-primary),.cs-top > button,.cs-actions > button:not(.cs-primary):not(.cs-bank),.cs-overlay > button']],
  '7-wonders-duel':[['button-primary','.g-duel button.duel-finish'],['button-secondary','.g-duel .duel-status > button']],
@@ -397,7 +397,7 @@ const surfaceMaps=Object.freeze({
   "onirim": [
     [
       "button-secondary",
-      ".on-info-tools > button"
+      ".on-info-tools > button,.on-dock-buttons > button:not([data-ui-role])"
     ],
     [
       "counter-resource",

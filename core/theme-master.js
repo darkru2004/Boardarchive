@@ -201,11 +201,11 @@ export function masterFrameKit(id,role){
  const family=MASTER_FRAME_FAMILY[id],ornament=ornamentFamily(id);
  if(['button-normal','button-primary','button-secondary','button-danger'].includes(role)){
   const assets=Object.fromEntries(BUTTON_STATES.map(state=>[state,frameAsset('button-'+family+'-'+state)]));
-  return freeze({kind:'button',family,assets,slice:family==='ornate'?'38 62 38 62':family==='playful'?'32 50 32 50':'30 45 30 45',width:family==='ornate'?'5px 8px':'4px 7px'});
+  return freeze({kind:'button',family,assets,slice:family==='ornate'?'38 62 38 62':family==='playful'?'32 50 32 50':'30 45 30 45',width:family==='ornate'?'4px 5px':'3px 4px'});
  }
  if(PANEL_ROLES.has(role)){
   const small=role.startsWith('counter-')||role.startsWith('bubble-')||role==='decor-bar';
-  return freeze({kind:'panel',family,assets:{normal:frameAsset('panel-'+family)},slice:family==='minimal'?'44':'72',width:small?'4px':'8px'});
+  return freeze({kind:'panel',family,assets:{normal:frameAsset('panel-'+family)},slice:family==='minimal'?'44':'72',width:small?'2px':'5px'});
  }
  if(['avatar-frame','avatar-active','avatar-inactive'].includes(role)){
   const state=role==='avatar-active'?'active':role==='avatar-inactive'?'inactive':'normal';
