@@ -21,6 +21,25 @@ export function readMasterPreferences({v4,...legacy}={}){
  const old=projectPreferences(legacy);
  return freeze({...old,prefs:old.prefs?toV4(old.prefs):null});
 }
+// V4 typography is part of the effective UI theme; old font records stay readable by legacy.
+export function masterFontPrefs(raw={}){
+ return Object.fromEntries(Object.keys(PROFILES).filter(id=>plain(raw?.['_theme:'+id])).map(id=>['_theme:'+id,{...raw['_theme:'+id]}]));
+}
+const SANS='system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+const SERIF='"Noto Serif KR","Nanum Myeongjo","Batang","AppleMyungjo",Georgia,serif';
+const MASTER_TYPE=freeze({
+ classic:{body:SERIF,display:'Georgia,'+SERIF,weight:700},
+ casino:{body:SANS,display:'Georgia,'+SERIF,weight:800},
+ retro:{body:SANS,display:'"Courier New",'+SANS,weight:700},
+ casual:{body:'"Arial Rounded MT Bold","Trebuchet MS",'+SANS,display:'"Arial Rounded MT Bold","Trebuchet MS",'+SANS,weight:800},
+ mystery:{body:SERIF,display:'"Nanum Myeongjo",'+SERIF,weight:700},
+ modern:{body:'Arial,'+SANS,display:'Arial,'+SANS,weight:700},
+ industrial:{body:SANS,display:'"Consolas","Courier New",'+SANS,weight:700},
+ fantasy:{body:SERIF,display:'"Cormorant Garamond",'+SERIF,weight:700},
+ nature:{body:SANS,display:'"Trebuchet MS",Georgia,'+SANS,weight:700},
+ vintage:{body:SERIF,display:'"Nanum Myeongjo","Cormorant Garamond",'+SERIF,weight:700}
+});
+export function masterTypography(id){return own(MASTER_TYPE,id)?MASTER_TYPE[id]:null}
 // Explicit edits only. Existing component pins are retained until individually cleared.
 export function chooseMasterTheme(raw,{scope='all',value}={}){
  const p=toV3(raw);if(!p)throw Error('valid V4 settings required');
@@ -37,7 +56,16 @@ export function clearCompatibilityPin(raw,{scope='all',domain}={}){
 export function resolveMaster({settings={},...inputs}={}){
  const projection=readMasterPreferences(settings);
  // Invalid records stay delegated, rather than accidentally enabling a legacy AUTO.
- const context=resolveThemeContext({...inputs,settings:{v3:projection.prefs?toV3(projection.prefs):null}});
+ const p0=projection.prefs?toV3(projection.prefs):null;
+ const initial=resolveThemeContext({...inputs,settings:{v3:p0}});
+ const ui=initial.components.ui;
+ let context=initial;
+ if(p0&&ui.owner==='v3'){
+  const effective=setPreference(p0,{scope:initial.gameId,domain:'font',value:ui.themeId});
+  context=resolveThemeContext({...inputs,fontPrefs:masterFontPrefs(inputs.fontPrefs),settings:{v3:effective}});
+ }
+ const typography=ui.owner==='v3'?masterTypography(ui.themeId):null;
+ const font=context.font&&typography?{...context.font,body:{...context.font.body,fallback:typography.body},display:{...context.font.display,fallback:typography.display}}:context.font;
  const components=Object.fromEntries(DOMAINS.map(d=>{
   const c=context.components[d];
   return [d,{...c,owner:c.owner==='v3'?'v4':'legacy'}];
@@ -49,8 +77,8 @@ export function resolveMaster({settings={},...inputs}={}){
  const themeId=active?primary:null;
  return freeze({schemaVersion:VERSION,gameId:id,mode:active?'v4':'legacy',themeId,requested,
   recommended:context.recommended,settingsSource:projection.source,review:projection.review,
-  components,font:context.font,numeric:context.numeric,
-  compatibilityPins:DOMAINS.filter(d=>components[d].scope?.endsWith('component')),
+  components,font,numeric:context.numeric,typography,
+  compatibilityPins:DOMAINS.filter(d=>d!=='font'&&components[d].scope?.endsWith('component')),
   // Deliberately do not expose V3 geometry: each game owns its layout.
   preserveGameArt:true,preserveLayout:true});
 }
