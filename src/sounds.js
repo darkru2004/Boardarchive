@@ -78,9 +78,9 @@ function say(scope, id, { force = false, onLine = null, owner = undefined } = {}
   const src = bus.AC.createBufferSource(), g = bus.AC.createGain(); src.buffer = e.bufs[idx] || e.bufs[0]; g.gain.value = e.gain; src.connect(g); g.connect(S.vg);
   return new Promise(res => {
     let done=false,timer=null;duckBgm(true);
-    const fin=(played=true)=>{if(done)return;done=true;clearTimeout(timer);duckBgm(false);if(S.voice?.src===src)S.voice=null;try{src.disconnect();g.disconnect()}catch{}res({line,played})};
-    src.onended=()=>fin();S.voice={src,scope,owner,stop:()=>{try{src.stop()}catch{}fin()}};
-    timer=setTimeout(()=>fin(),src.buffer.duration*1000+600);
+    const fin=(played=true)=>{if(done)return;done=true;clearTimeout(timer);if(S.voice?.src===src){S.voice=null;duckBgm(false);}src.onended=null;try{src.disconnect();g.disconnect()}catch{}res({line,played})};
+    src.onended=()=>fin();const stop=()=>{try{src.stop()}catch{}fin(false)};S.voice={src,scope,owner,stop};
+    timer=setTimeout(stop,src.buffer.duration*1000+600);
     try{src.start(bus.AC.currentTime+0.005)}catch{fin(false)}
   });
 }
