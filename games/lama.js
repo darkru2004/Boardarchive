@@ -99,15 +99,15 @@ async function present(m,i,old,from){
  try{
  if(m.type==='play')await fx.play('play',{from,to:q('.lm-top'),node:card(m.v),power:1});
  else if(m.type==='draw'){const dest=i===H?q('.lm-hand')?.lastElementChild:plate?.querySelector('.lm-mini .lm-back:last-of-type');await fx.play('draw',{from:fx.rect(q('.lm-deck')),to:dest||plate||q('.lm-table'),node:back(),flip:false,power:1});}
- else if(m.type==='quit')await fx.play('block',{to:plate||q('.lm-table'),text:'포기 · 점수 확정',color:'#b9b6a5'});
+ else if(m.type==='quit')await fx.play('cardAction',{kind:'skip',el:plate||q('.lm-table'),text:'포기 · 점수 확정',color:'#b9b6a5',power:1});
  else await fx.play('deal',{from:q('.lm-deck'),els:[...root.querySelectorAll('.lm-hand .lm-card')]});
  }catch{}
  if(dead)return;
  if(s.settlement){
  log(`라운드 ${s.round} 정산`);
  try{await fx.play('roundEnd',{text:`ROUND ${s.round} 종료`});let w=s.settlement.winner;
- for(const [seat,n] of s.settlement.delta.entries()){if(!n)continue;const el=q('.lm-settle')?.querySelectorAll('.lm-line')[seat];if(!el)continue;const popup=ctx.numberMotion?.popup?.(el,n,{art:true,size:seat===H?38:28});if(!popup)fx.float(el,(n>0?'+':'')+n,{color:n<0?'#bdeba5':'#ff8a7a',size:26});await fx.play(n<0?'gain':'loss',{el,power:1});}
- if(w>=0&&s.points[w]<old[w])fx.float(q('.lm-settle'),`${nm(w)} 칩 반환`,{color:'#bdeba5',size:20});
+ for(const [seat,n] of s.settlement.delta.entries()){if(!n)continue;const el=q('.lm-settle')?.querySelectorAll('.lm-line')[seat];if(!el)continue;const popup=ctx.numberMotion?.popup?.(el,n,{art:true,size:seat===H?38:28});if(!popup)fx.float(el,(n>0?'+':'')+n,{color:n<0?'#bdeba5':'#ff8a7a',size:26});await fx.play('cardAction',{kind:n<0?'reward':'penalty',el,power:n>=10||n<=-10?2:1,eventId:'lm:'+s.round+':settle:'+seat});}
+ if(w>=0&&s.points[w]<old[w]){const at=q('.lm-settle')?.querySelectorAll('.lm-line')[w];if(at)fx.float(at,`${old[w]-s.points[w]}점 칩 반환`,{color:'#bdeba5',size:17,dur:600});}
  if(s.phase==='end')await fx.play(result(s).ranking.some(x=>x.seat===H&&x.rank===1)?'win':'lose',{el:q('.lm-settle'),text:'게임 종료'});
  }catch{}
  }
@@ -162,7 +162,7 @@ const dragMaster=BoardDrag.mount(root,{
  commit:(t,a,{signal})=>{if(a.zone!=='submit'||!dragLegal(t))return false;const before=s.seq||0,send=()=>act({type:'play',v:t.v},q('.lm-hand [data-v="'+t.v+'"]')).catch(console.error);if(guest)return BoardDrag.confirmView(net,()=>{send();return waiting;},v=>v.seq===before+1&&v.last?.type==='play'&&v.last.seat===H&&v.last.v===t.v,signal);send();return (s.seq||0)!==before;}
 });
  if(guest)offs.push(BoardDrag.watchRecovery(net,dragMaster));
-return {destroy(){dead=true;dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});materialOff();for(const t of timers)clearTimeout(t);root.querySelectorAll('.fx-layer').forEach(e=>e.remove());container.replaceChildren();}};}
+return {destroy(){dead=true;dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});materialOff();fx?.releaseScope?.();for(const t of timers)clearTimeout(t);root.querySelectorAll('.fx-layer').forEach(e=>e.remove());container.replaceChildren();}};}
 
 const game={meta,newGame,currentSeat:s=>s.turn,isOver:s=>s.phase==='end',legalMoves,applyMove,botChoose,result,mount,viewFor,remoteMoveOK};
 const lines={rapi:['손실을 여기서 확정하겠습니다.','한 장 더 확인하겠습니다.','계산대로입니다.'],edel:['이 손실은 감수하겠습니다.','아직 물러설 때가 아닙니다.','순조롭군요.'],yuno:['이번엔 그만할래♡','한 장만 더 뽑아 볼까♡','해냈다♡'],yukiteru:['으... 이 정도에서 그만할래.','한 장만 더 뽑아도 괜찮겠지?','다행이다... 다 냈어.'],scarlet:['이쯤에서 잔을 내려놓겠소.','허허, 한 장 더 보겠소.','깔끔하게 끝났구려.'],frieren:['음, 여기까지 할게.','한 장 더 뽑아 볼까.','음, 다 냈네.'],fern:['여기서 마무리하겠습니다.','아직 기회가 있습니다.','다 냈습니다.'],stark:['으... 더 뽑는 건 무섭다.','한 장 더! 할 수 있겠지?','해, 해냈다!'],levi:['여기서 끊는다.','한 장 더 확인하지.','정리는 끝났다.'],eren:['쳇, 이번 라운드는 접는다.','아직 안 끝났어!','좋았어, 다 냈다!'],mikasa:['여기까지 할게요.','한 장 더 확인할게요.','됐어요.'],erwin:['이번 손실은 받아들이지.','걸어 볼 가치가 있네.','계산대로다.']};

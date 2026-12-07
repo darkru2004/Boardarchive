@@ -251,10 +251,10 @@ async function present(m,seat,prevPhase,prevFin,from,heldRect){
  try{
  if(m.type==='swap'&&Number.isFinite(last?.old)&&from)await fx.play('discard',{from,to:q('[data-pile="discard"] .sk-card'),node:card({up:true,v:last.old})});
  if(m.type==='flip'&&Number.isFinite(last?.drawn)&&heldRect)await fx.play('discard',{from:heldRect,to:q('[data-pile="discard"] .sk-card'),node:card({up:true,v:last.drawn})});
- await fx.play(scene,opts);
- if(last?.cleared?.length&&prevPhase==='held'){const anchor=q(`[data-board="${seat}"]`);await fx.play('combo',{el:anchor,count:last.cleared.length*3,text:'세로줄 제거!'});}
+ if(m.type==='swap'&&slot?.classList.contains('sk-empty')){const at=q(`[data-board="${seat}"] [data-i="${m.i}"]`);if(heldRect&&at)await fx.play('play',{from:heldRect,to:at,node:card({up:true,v:last?.value}),power:1});}else await fx.play(scene,opts);
+ if(last?.cleared?.length&&prevPhase==='held'){await Promise.all(last.cleared.flatMap(c=>colIds(c.col).map((i,k)=>fx.play('cardAction',{el:q(`[data-board="${seat}"] [data-i="${i}"]`),kind:'break',text:k===1?'세로줄 제거!':null,sound:k===0,power:2,eventId:'sk:'+s.seq+':clear:'+i}))));}
  if(s.finisher!==null&&prevFin===null)await fx.play('alert',{el:q(`[data-board="${s.finisher}"]`),text:'마지막 턴'});
- if(s.phase==='summary'){await fx.play('roundEnd',{text:`ROUND ${s.round} 종료`});for(let i=0;i<s.n;i++){const n=s.scoring?.points?.[i];if(n)ctx.numberMotion?.popup?.(q(`[data-board="${i}"] .sk-points`),n,{art:true,size:i===me?38:26});}}
+ if(s.phase==='summary'){await fx.play('roundEnd',{text:`ROUND ${s.round} 종료`});for(let i=0;i<s.n;i++){const n=s.scoring?.points?.[i];if(n){const at=q(`[data-board="${i}"] .sk-points [data-ba-major]`);ctx.numberMotion?.popup?.(at,n,{art:true,size:i===me?38:26});void fx.play('cardAction',{el:at,kind:n>0?'penalty':'reward',sound:false,power:1,eventId:'sk:'+s.seq+':score:'+i});}}}
  }catch{}
 }
 function sourceRect(m,seat){return fx.rect(q(m.type==='deck'?'[data-pile="deck"] .sk-card':m.type==='discard'?'[data-pile="discard"] .sk-card':`[data-board="${seat}"] [data-i="${m.i}"]`));}
