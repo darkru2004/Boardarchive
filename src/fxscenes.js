@@ -165,12 +165,12 @@ export const SCENES = {
   },
   // 연속 — count가 클수록 커짐
   combo(fx, o) {
-    const el = o.el; if (!el) return; const c = Math.max(2, num(o.count) ?? num(o.amount) ?? 2);
-    fx.sfx('fx.sparkle', { pitch: Math.min(1.6, 0.9 + c * 0.08) }); fx.buzz(10 + c * 4);
+    const el=o.el;if(!el)return;const c=num(o.count)??num(o.amount)??2;if(c<2)return;const intensity=Math.min(6,c);
+    fx.sfx('fx.sparkle',{pitch:Math.min(1.4,.9+intensity*.08)});fx.buzz(10+intensity*4);
     floatNumber(fx,el,o.text||`${c} COMBO`,o,{size:Math.min(44,22+c*3),color:o.color||'#ffd76a'});
-    fx.burst(el, { kind: 'star', color: GOLD, n: 6 + c * 2 }); fx.ring(el, { color: o.color || '#ffd76a', power: 0.8 + c * 0.15 });
-    if (c >= 3) { fx.shockwave(el, { color: o.color || '#ffd76a', power: Math.min(1.5, c * 0.25) }); fx.shakeScreen(Math.min(8, c * 1.5), 260); }
-    return fx.pop(el, 1.12 + Math.min(0.2, c * 0.03));
+    fx.burst(el,{kind:'star',color:GOLD,n:6+intensity*2});fx.ring(el,{color:o.color||'#ffd76a',power:.8+intensity*.15});
+    if(c>=3&&o.mine!==false){fx.shockwave(el,{color:o.color||'#ffd76a',power:Math.min(1.5,intensity*.25)});if(lvOf(o)>=3&&c>=5)fx.shakeScreen(Math.min(6,intensity),220);}
+    return fx.pop(el,1.12+Math.min(.15,intensity*.03));
   },
 
   // ── 전투 ──
@@ -180,9 +180,7 @@ export const SCENES = {
     if (o.from) { fx.sfx('card.slide'); await fx.fly({ from: o.from, to: e, node: o.node || o.from, dur: 340, arc: 0.12, scale: 0.75, hide: false, land: false, trail: '#ffb38a' }); }
     fx.sfx(strong ? 'hit.heavy' : 'hit.light'); fx.buzz(Math.round(28 * k));
     fx.ring(e, { color: o.color || '#ff5a4e', power: 1.2 * k }); fx.burst(e, { color: o.color ? [o.color, '#ffffff'] : RED, n: Math.round(12 * k), spread: 60 });
-    fx.flash('#ff2a1a', 0.16 * k);
-    await fx.hitstop(Math.round(70 * k));
-    fx.shakeScreen(6 * k); if (txt) floatNumber(fx,e,txt,o,{size:26+4*lvOf(o)});
+    if(strong&&o.mine!==false){fx.flash('#ff2a1a',.12*k);await fx.hitstop(Math.round(55*k));fx.shakeScreen(4*k,220);} if (txt) floatNumber(fx,e,txt,o,{size:26+4*lvOf(o)});
     const r = roll(fx, { ...o, el: e }, -1);
     await fx.shake(e, 10 * k); return r;
   },
@@ -191,12 +189,10 @@ export const SCENES = {
     const e = o.to || o.el; if (!e) return; const txt = minus(o.amount);
     if (o.from) { fx.sfx('card.slide', { pitch: 0.9 }); await fx.fly({ from: o.from, to: e, node: o.node || o.from, dur: 300, arc: 0.08, scale: 0.8, hide: false, land: false, trail: '#ffffff' }); }
     fx.sfx('hit.heavy'); fx.sfx('alert', { pitch: 1.2 }); fx.buzz([40, 30, 80]);
-    fx.flash('#ffffff', 0.55, 200);
+    if(o.mine!==false)fx.flash('#ffffff',.25,200);
     fx.shockwave(e, { color: o.color || '#ff5a4e', power: 1.4 });
     fx.burst(e, { color: RED, n: 22, spread: 90 }); fx.burst(e, { kind: 'star', color: ['#ffffff', '#ffd76a'], n: 8 });
-    await fx.hitstop(140);
-    fx.flash('#ff2a1a', 0.25);
-    fx.shakeScreen(12, 480);
+    if(o.mine!==false){await fx.hitstop(95);fx.shakeScreen(7,300);}
     if (txt) floatNumber(fx,e,txt+'!',o,{size:40});
     fx.float(e, o.text || 'CRITICAL', { size: 16, dy: -86, color: '#ffffff' });
     const r = roll(fx, { ...o, el: e }, -1);
@@ -227,7 +223,7 @@ export const SCENES = {
   // 경고(위험·마감 임박)
   alert(fx, o) {
     fx.sfx('alert'); fx.buzz([20, 40, 20]);
-    fx.flash('#ff8a2a', 0.14);
+    if(o.mine!==false&&lvOf(o)>=3)fx.flash('#ff8a2a',.10);
     if (o.el) { fx.glow(o.el, o.color || '#ff6b2f'); fx.shake(o.el, 5); }
     return o.text ? fx.banner(o.text, { sub: o.sub || 'WARNING', color: o.color || '#ffb38a', hold: 500 }) : fx.wait(300);
   },
