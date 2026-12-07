@@ -21,16 +21,16 @@ export function masterSettingsCard(app){
   if(p){
    const frameStyle=role=>{
     const kit=masterFrameKit(id,role),v=masterFrameVars(kit);
-    return 'border:1px solid '+profile.palette.edge+';border-image:'+v['--tm-frame-normal']+' '+kit.slice+'/'+kit.width+' stretch;';
+    return 'border:1px solid transparent;border-image:'+v['--tm-frame-normal']+' '+kit.slice+'/'+kit.width+' stretch;';
    };
    const controls=h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin-top:8px'});
    const frame=masterFrameKit(id,'button-primary'),vars=masterFrameVars(frame);
    const states=[['normal','기본'],['hover','호버'],['pressed','눌림'],['selected','선택'],['disabled','비활성']];
-   for(const [state,label] of states)controls.append(h('span',{style:'display:inline-block;padding:8px 12px;border:1px solid '+profile.palette.edge+';border-image:'+vars['--tm-frame-'+state]+' '+frame.slice+'/'+frame.width+' stretch;background-color:'+profile.palette.accent+';background-image:'+f.primary+';background-size:auto,auto,'+f.scale+' auto,auto;background-blend-mode:'+f.lightBlend+';color:'+profile.palette.ink},label));
+   for(const [state,label] of states)controls.append(h('span',{style:'display:inline-block;padding:8px 12px;border:1px solid transparent;border-image:'+vars['--tm-frame-'+state]+' '+frame.slice+'/'+frame.width+' stretch;background-color:'+profile.palette.accent+';background-image:'+f.primary+';background-size:auto,auto,'+f.scale+' auto,auto;background-blend-mode:'+f.lightBlend+';color:'+profile.palette.ink},label));
    const divider=masterFrameVars(masterFrameKit(id,'decor-divider'))['--tm-frame-normal'];
    const line=h('div',{style:'height:14px;margin:5px 0;background:'+divider+' center/100% 100% no-repeat'});
    const portrait=h('span',{style:'display:inline-grid;place-items:center;width:40px;height:40px;margin-right:6px;vertical-align:middle;background:'+masterFrameVars(masterFrameKit(id,'avatar-active'))['--tm-frame-normal']+' center/contain no-repeat;color:'+profile.palette.text+';font-family:'+type.display+';font-weight:'+type.weight},'24');
-   sample.append(h('div',{style:'margin-top:6px;padding:12px;border-radius:'+f.radius+';background-color:'+profile.palette.surface+';background-image:'+f.panel+';background-size:auto,auto,'+f.scale+' auto,auto;background-blend-mode:'+f.blend+';box-shadow:'+f.shadow+';color:'+profile.palette.text+';'+frameStyle('panel-standard')},portrait,h('span',{},'플레이어 · 24점'),line,controls));
+   sample.append(h('div',{style:'margin-top:6px;padding:12px;border-radius:'+f.radius+';background-color:'+profile.palette.surface+';background-image:'+f.panel+';background-size:auto,auto,'+f.scale+' auto,auto;background-blend-mode:'+f.blend+';box-shadow:0 1px 2px #0003;color:'+profile.palette.text+';'+frameStyle('panel-standard')},portrait,h('span',{},'플레이어 · 24점'),line,controls));
   }
  };
  const showPins=()=>{

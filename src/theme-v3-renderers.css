@@ -42,3 +42,7 @@
 [data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="corner"][data-v3-paint="procedural"][data-corner="top-right"]::after{transform:scaleX(-1)}
 [data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="corner"][data-v3-paint="procedural"][data-corner="bottom-left"]::after{transform:scaleY(-1)}
 [data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="corner"][data-v3-paint="procedural"][data-corner="bottom-right"]::after{transform:scale(-1)}
+
+/* V4 only: image rim replaces procedural inset rim. */
+[data-v3-master-finish="4"][data-v3-owner="v3"][data-v3-paint="procedural"]:is([data-v3-frame="button"],[data-v3-frame="panel"]){border-color:transparent;box-shadow:0 1px 2px #0003;background-clip:padding-box;border-image-outset:0}
+[data-v3-master-finish="4"][data-v3-owner="v3"][data-v3-paint="procedural"][data-v3-frame="button"]:not(:focus-visible){outline:none}

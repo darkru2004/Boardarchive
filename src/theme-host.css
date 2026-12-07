@@ -108,3 +108,31 @@ button:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role^
 [data-ba-theme-master="4"] .g-friday .fr-toast{background:var(--uik-bg);color:var(--uik-light);border:1px solid var(--uik-edge)}
 [data-ba-theme-master="4"] .g-friday .fr-opt{background-color:color-mix(in srgb,var(--uik-bg) 65%,transparent)}
 [data-ba-theme-master="4"] .g-friday .fr-opt.sel{border-color:var(--uik-accent);box-shadow:0 0 12px var(--uik-accent)}
+
+/* P3.1 single image rim: no overlapping procedural inset rim; retain geometry. */
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-paint="procedural"]:is([data-te-frame="button"],[data-te-frame="panel"]){border-color:transparent!important;box-shadow:0 1px 2px #0003!important;background-clip:padding-box!important;border-image-outset:0!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-paint="procedural"][data-te-frame="button"]:not(:focus-visible){outline:none!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-paint="procedural"][data-te-frame="button"]:is([aria-pressed="true"],[aria-selected="true"],[data-selected="true"],.on):not(:disabled):not([aria-disabled="true"]):not(:active){border-image-source:var(--tm-frame-selected,var(--tm-frame-normal))!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-paint="procedural"][data-te-frame="avatar"]{box-shadow:none!important;border-color:transparent!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-paint="procedural"][data-te-frame="avatar"][data-te-role="avatar-active"]{outline:1px solid var(--te-accent)!important;outline-offset:-1px}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-paint="procedural"][data-te-frame="panel"][data-te-role="panel-player"]:is(.sn-active,.on,[data-active="true"]){outline:2px solid var(--te-accent)!important;outline-offset:-2px}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-paint="procedural"][data-te-frame="panel"]:is([data-te-role^="counter-"],[data-te-role^="bubble-"]){border-image-width:2px!important}
+/* Compact Onirim controls must stay inside the action lane. */
+[data-ba-theme-master="4"] .g-onirim :is(.on-dock-buttons,.on-info-tools,.on-cardactions,.on-options,.on-controls)>button[data-te-role]{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;padding-inline:4px!important;border-image-width:2px 3px!important}
+[data-ba-theme-master="4"] .g-onirim :is(.on-dock-buttons,.on-info-tools){min-width:0;max-width:100%;flex-wrap:wrap}
+[data-ba-theme-master="4"] .g-onirim :is(.on-dock-buttons,.on-info-tools)>button{flex:1 1 0;min-width:0}
+[data-ba-theme-master="4"] .g-onirim .on-handitem{min-width:0}
+/* Draftosaurus: chrome only, preserve park, pens, dice and token art. */
+[data-ba-theme-master="4"] .g-drafto{font-family:var(--fk,inherit);color:var(--uik-light)}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-paint="procedural"][data-te-frame="panel"].d-player{border-image-width:3px!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-paint="procedural"].d-player[data-active="true"]{outline:2px solid var(--te-accent)!important;outline-offset:-2px}
+[data-ba-theme-master="4"] .g-drafto :is(.d-score,.d-score-total strong,.d-score-value){font-family:var(--fd,inherit);font-variant-numeric:tabular-nums}
+[data-ba-theme-master="4"] .g-drafto :is(.d-score-hint,.d-score-row small,.d-score-section,.d-die-title,.d-ready){color:inherit}
+[data-ba-theme-master="4"] .g-drafto .d-score-row{border-bottom-color:var(--uik-edge)}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-paint="procedural"].d-confirm{background-color:var(--te-accent)!important;color:var(--te-ink)!important}
+[data-ba-theme-master="4"] .g-drafto :is(.d-setup,.d-actions) select{background-color:var(--uik-surface);color:var(--uik-light);border-color:var(--uik-edge)}
+[data-ba-theme-master="4"] .g-drafto :is(.d-map-nav,.d-zoom) button[data-te-role]{min-width:0;box-sizing:border-box;border-image-width:2px 3px!important}
+/* One surface behind the hazard selection, never paint the cards themselves. */
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-paint="procedural"].fr-offer{border-image-width:4px!important;border-style:solid;border-width:0;box-shadow:none!important}
+[data-ba-theme-master="4"] .g-friday .fr-offer .fr-opt{background-color:transparent;border-color:transparent;box-shadow:none}
+[data-ba-theme-master="4"] .g-friday .fr-offer .fr-opt.sel{border-color:var(--uik-accent);box-shadow:0 0 8px var(--uik-accent)}
