@@ -1060,7 +1060,7 @@ function mountMQ(self, container, ctx) {
   function animate(E) {
     let t = 0; const P = l => q(`[data-pw="${l}"]`); const location=l=>P(l)||q(`[data-loc="${l}"]`);
     for (const e of E) {
-      if (e.k === 'place') { const el = P(e.loc); if (el) fx.play('cardAction',{el,kind:'stealthScan',sound:false,power:.75}); }
+      if (e.k === 'place') { const el = P(e.loc); if (el) fx.play('cardAction',{el,kind:'stealthScan',power:.75}); }
       else if (e.k === 'patrol' || (e.k === 'arrest' && e.how === 'place')) {
         const el = P(e.loc); if (!el) continue;
         el.style.visibility = 'hidden'; const d0 = t; t += 230;
