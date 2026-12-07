@@ -37,7 +37,7 @@ function result(s){const g=game(s),won=g.status==='won',score=g.doors.length;ret
 const COL={red:'#a84a56',blue:'#416caa',green:'#418267',brown:'#9b7747',wild:'#795c9c',null:'#4d5169'},IC={sun:'☀',moon:'☾',key:'⚿',glyph:'✧',door:'▥',nightmare:'◉',tower:'♜',lost:'◇',dead:'×',happy:'✦',denizen:'♟'};
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function mount(container,ctx){
-let state=null,dead=false,finished=false,locked=false;
+let state=null,dead=false,finished=false,locked=false,infoOpen='',selectedCard=null;
 container.innerHTML='<style>'+CSS+"[data-ui-theme] .g-onirim .on-panel[data-ui-role]:not(#_):not(#_){min-width:0;padding:9px}[data-ui-theme] .g-onirim .on-setup[data-ui-role]:not(#_):not(#_){min-width:0}[data-ui-theme] .g-onirim .on-cardactions button[data-ui-role]:not(#_):not(#_){min-height:40px;min-width:0;padding:3px 1px;white-space:normal;font-size:12px;line-height:1.15}[data-ui-theme] .g-onirim .on-options button[data-ui-role]:not(#_):not(#_){min-height:44px;padding:5px 8px;overflow-wrap:anywhere}[data-ui-theme] .g-onirim .on-piles[data-ui-role]:not(#_):not(#_){padding:5px;min-width:0}[data-ui-theme] .g-onirim .on-pile{min-width:0}[data-ui-theme] .g-onirim .on-doorpanel h3 b[data-ui-role]:not(#_):not(#_){padding:2px 6px;min-height:24px}[data-ui-theme] .g-onirim .on-card{aspect-ratio:5/7}[data-ui-theme] .g-onirim .on-action small{color:inherit}@media(max-width:700px){[data-ui-theme] .g-onirim .on-doors{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}[data-ui-theme] .g-onirim .on-doors .on-name{font-size:11px}[data-ui-theme] .g-onirim .on-doors .on-symbol{font-size:20px}[data-ui-theme] .g-onirim .on-ghost small{display:block}[data-ui-theme] .g-onirim .on-hand{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}[data-ui-theme] .g-onirim .on-panel[data-ui-role]:not(#_):not(#_){padding:5px}}"+MOBILE_PORTRAIT_CSS+'</style><div class="g-onirim"></div>';
 const root=container.querySelector('.g-onirim');
 const portal=document.createElement('div');portal.setAttribute('aria-hidden','true');portal.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:12000;overflow:hidden;transform:none;contain:none';document.body.append(portal);
@@ -59,7 +59,7 @@ function section(title,body,cls=''){return '<section class="on-panel '+cls+'" da
 function render(){
 if(dead||!state)return;const g=game(state),main=g.prompt?.title==='행동 선택',opts=g.prompt?.options||[],values=g.choiceValues||[],used=new Set();
 const action=(i,short)=>{used.add(i);return '<button data-ui-role="'+(short==='버림'?'button-danger':'button-primary')+'" data-i="'+i+'" '+(locked?'disabled':'')+'>'+esc(short||opts[i])+'</button>';};
-const hand=(a)=>a.map(c=>{let buttons='';if(main)values.forEach((v,i)=>{if(Array.isArray(v)&&v[1]?.id===c.id){buttons+=action(i,v[0]==='discard'?'버림':v[2]==='L'?'왼쪽':v[2]==='R'?'오른쪽':'배치');}});return '<div class="on-handitem">'+card(c)+'<div class="on-cardactions">'+buttons+'</div></div>';}).join('');
+const hand=(a)=>a.map(c=>{let buttons='';if(main)values.forEach((v,i)=>{if(Array.isArray(v)&&v[1]?.id===c.id){buttons+=action(i,v[0]==='discard'?'버림':v[2]==='L'?'왼쪽':v[2]==='R'?'오른쪽':'배치');}});return '<div class="on-handitem" data-selected="'+(selectedCard===String(c.id))+'">'+card(c)+'<div class="on-cardactions">'+buttons+'</div></div>';}).join('');
 const doors=Array.from({length:g.target},(_,i)=>g.doors[i]?card(g.doors[i]):'<div class="on-card on-ghost"><span>▥</span><small>미발견</small></div>').join('');
 let extras='';
 if(g.mods.includes('book'))extras+=section('목표 순서','<div class="on-goals">'+g.goals.map(x=>chip((x.door?'✓ ':'')+O.CN[x.color])).join('')+'</div>');
@@ -68,16 +68,23 @@ if(g.mods.includes('dreamcatchers'))extras+=section('드림캐처 · 안전장�
 if(g.mods.includes('premonitions'))extras+=section('예감',g.active.map(i=>'<p>'+esc(O.PN[i])+'</p>').join('')+'<small>숨은 예감 '+g.hidden.length+'개</small>');
 if(g.mods.includes('oniverse'))extras+=section('주민',g.denizens.map(c=>chip(O.label(c))).join('')||'없음');
 let handHtml=hand(g.hand),stored=g.stored.length?'<div class="on-sub">보관 카드</div><div class="on-hand">'+hand(g.stored)+'</div>':'';
+if(!main||![...g.hand,...g.stored].some(c=>String(c.id)===selectedCard))selectedCard=null;
 let buttons=opts.map((_,i)=>used.has(i)?'':action(i)).join('');
-root.innerHTML='<div class="on-board"><div class="on-main"><header class="on-head"><div><small>ONIRIM · SOLO</small><strong>꿈의 미궁</strong></div><b>TURN '+(g.turn+1)+'</b></header>'+section('발견한 문 <b data-ui-role="counter-resource">'+'<span data-ba-major="score-total" data-ba-value="'+g.doors.length+'">'+g.doors.length+'</span> / '+g.target+'</b>','<div class="on-doors">'+doors+'</div>','on-doorpanel')+section('미궁','<div class="on-strip on-row">'+list(g.row)+'</div><small>연속 조합: '+esc(g.run.map(O.label).join(' → ')||'없음')+'</small>','on-lab')+section('손패','<div class="on-hand">'+handHtml+'</div>'+stored,'on-handpanel')+'</div><aside class="on-side"><div class="on-piles" data-ui-role="panel-standard"><div class="on-pile on-deck"><b>'+g.deck.length+'</b><small>덱</small></div><button class="on-pile" data-discard><b>'+g.discard.length+'</b><small>버림</small></button><div class="on-pile"><b>'+g.limbo.length+'</b><small>림보</small></div></div>'+section(esc(g.prompt?.title||'게임 종료'),(g.pending.length?'<div class="on-strip">'+list(g.pending)+'</div>':'')+(g.ordering.length?'<div class="on-strip on-ordering">'+list(g.ordering)+'</div>':'')+(g.pool.length?'<div class="on-strip on-pool">'+list(g.pool)+'</div>':'')+'<div class="on-options">'+buttons+'</div>'+(main?'<small>손패 아래에서 배치 또는 버림 선택.</small>':''),'on-action')+extras+section('탐색 기록','<div class="on-log">'+g.log.slice(-12).reverse().map(s=>'<div>'+esc(s)+'</div>').join('')+'</div><details><summary>버림 더미 / 림보</summary>'+g.discard.map(c=>chip(O.label(c))).join('')+'<p>림보 '+g.limbo.map(c=>chip(O.label(c))).join('')+'</p></details>')+'</aside></div>';
+const priorRow=q('.on-row'),priorLeft=priorRow?.scrollLeft||0,priorEnd=!priorRow||priorRow.scrollWidth-priorRow.clientWidth-priorLeft<8;
+root.innerHTML='<div class="on-board '+(!main&&g.status==='playing'?'on-forced':'')+'"><div class="on-main"><header class="on-head"><div><small>ONIRIM · SOLO</small><strong>꿈의 미궁</strong></div><b>TURN '+(g.turn+1)+'</b></header>'+section('발견한 문 <b data-ui-role="counter-resource">'+'<span data-ba-major="score-total" data-ba-value="'+g.doors.length+'">'+g.doors.length+'</span> / '+g.target+'</b>','<div class="on-doors">'+doors+'</div>','on-doorpanel')+section('미궁','<div class="on-strip on-row">'+list(g.row)+'</div><small>연속 조합: '+esc(g.run.map(O.label).join(' → ')||'없음')+'</small>','on-lab')+section('손패','<div class="on-hand">'+handHtml+'</div>'+stored,'on-handpanel')+'</div><aside class="on-side"><div class="on-piles" data-ui-role="panel-standard"><div class="on-pile on-deck"><b>'+g.deck.length+'</b><small>덱</small></div><button class="on-pile" data-discard><b>'+g.discard.length+'</b><small>버림</small></button><div class="on-pile"><b>'+g.limbo.length+'</b><small>림보</small></div></div>'+section(esc(g.prompt?.title||'게임 종료'),(g.pending.length?'<div class="on-strip">'+list(g.pending)+'</div>':'')+(g.ordering.length?'<div class="on-strip on-ordering">'+list(g.ordering)+'</div>':'')+(g.pool.length?'<div class="on-strip on-pool">'+list(g.pool)+'</div>':'')+'<div class="on-options">'+buttons+'</div>'+(main?'<small class="on-help-desktop">손패 아래에서 배치 또는 버림 선택.</small><small class="on-help-mobile">카드 선택 후 행동 · 또는 미궁/버림으로 드래그</small>':''),'on-action')+ '<div class="on-info-tools"><button data-info="log">탐색 기록</button>'+(extras?'<button data-info="extra">확장 정보</button>':'')+'</div><div class="on-extras" data-info-panel="extra">'+extras+'</div><div class="on-history" data-info-panel="log">'+section('탐색 기록','<div class="on-log">'+g.log.slice(-12).reverse().map(s=>'<div>'+esc(s)+'</div>').join('')+'</div><details><summary>버림 더미 / 림보</summary>'+g.discard.map(c=>chip(O.label(c))).join('')+'<p>림보 '+g.limbo.map(c=>chip(O.label(c))).join('')+'</p></details>')+'</div></aside></div>';
 ctx.numberMotion?.paintSlots?.(root);
 const byId=new Map([g.hand,g.row,g.doors,g.pending,g.ordering,g.stored,g.towers,g.pool].flat().map(c=>[c.id,c]));
 root.querySelectorAll('[data-card]').forEach(el=>{const c=byId.get(el.dataset.card);if(!c)return;const img=artFor(c),frame=art('frame');if(img||frame)el.style.backgroundImage=(frame?'url('+JSON.stringify(frame)+'),':'')+(img?'linear-gradient(transparent 35%,#111625b0),url('+JSON.stringify(img)+')':'linear-gradient(140deg,var(--c),#171b2c)');});
 const back=art('back');if(back)q('.on-deck').style.backgroundImage='linear-gradient(#161a2660,#161a2660),url('+JSON.stringify(back)+')';
 root.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>act(+b.dataset.i,b));
-q('[data-discard]').onclick=()=>{let d=q('details');d.open=!d.open;if(d.open)d.scrollIntoView({block:'nearest'});};
-let row=q('.on-row');row.scrollLeft=row.scrollWidth;
-if(!main&&g.status==='playing'&&root.clientWidth<700)q('.on-action').scrollIntoView({block:'nearest'});
+const portrait=()=>matchMedia('(max-width:700px) and (orientation:portrait)').matches;
+const syncInfo=()=>{root.querySelectorAll('[data-info-panel]').forEach(p=>p.classList.toggle('on-open',p.dataset.infoPanel===infoOpen));root.querySelectorAll('[data-info]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.info===infoOpen)));};
+root.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{infoOpen=infoOpen===b.dataset.info?'':b.dataset.info;syncInfo();});
+if(!main)infoOpen='';
+syncInfo();
+q('[data-discard]').onclick=()=>{let d=q('details');if(portrait()){infoOpen=infoOpen==='log'&&d.open?'':'log';d.open=!!infoOpen;syncInfo();}else{d.open=!d.open;if(d.open)d.scrollIntoView({block:'nearest'});}};
+root.querySelectorAll('.on-handitem>.on-card').forEach(el=>el.addEventListener('click',()=>{if(!portrait()||!main||locked)return;const item=el.parentElement;if(!item.querySelector('button[data-i]'))return;selectedCard=selectedCard===el.dataset.card?null:el.dataset.card;root.querySelectorAll('.on-handitem').forEach(n=>n.dataset.selected=String(n.querySelector('[data-card]')?.dataset.card===selectedCard));}));
+let row=q('.on-row');row.scrollLeft=priorEnd?row.scrollWidth:priorLeft;
 }
 // Presentation only: stable card IDs and public before/after snapshots.
 const cardEl=id=>[...root.querySelectorAll('.on-card[data-card]')].find(e=>e.dataset.card===id);
@@ -151,6 +158,8 @@ export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,r
 
 // MOBILE UI RESET stage 5: native portrait only.
 const MOBILE_PORTRAIT_CSS = `
+.g-onirim .on-info-tools,.g-onirim .on-help-mobile{display:none}
+
 @media(max-width:700px) and (orientation:portrait){
 .g-onirim.g-onirim{box-sizing:border-box;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:4px}
 .g-onirim.g-onirim .on-board{grid-template-columns:minmax(0,1fr);gap:4px;min-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));align-content:start}
@@ -178,5 +187,33 @@ const MOBILE_PORTRAIT_CSS = `
 .g-onirim.g-onirim .on-options button{min-height:44px}
 .g-onirim.g-onirim .on-log{max-height:42px;overflow:auto}
 .g-onirim.g-onirim details{margin-top:2px}
+.g-onirim.g-onirim .on-board{min-height:0;grid-template-rows:auto auto auto minmax(115px,1fr) auto auto auto;align-content:stretch}
+.g-onirim.g-onirim .on-head{grid-row:1}
+.g-onirim.g-onirim .on-piles{grid-row:2}
+.g-onirim.g-onirim .on-doorpanel{grid-row:3}
+.g-onirim.g-onirim .on-lab{grid-row:4;display:flex;flex-direction:column;justify-content:space-between;min-height:115px}
+.g-onirim.g-onirim .on-handpanel{grid-row:5}
+.g-onirim.g-onirim .on-action{grid-row:6}
+.g-onirim.g-onirim .on-info-tools{grid-row:7;display:flex;gap:4px}
+.g-onirim.g-onirim .on-info-tools button{flex:1;min-height:44px}
+.g-onirim.g-onirim .on-doors{display:flex;overflow-x:auto;gap:4px}
+.g-onirim.g-onirim .on-doors .on-card{flex:1 0 39px;max-width:65px}
+.g-onirim.g-onirim .on-doors .on-ghost{min-height:52px}
+.g-onirim.g-onirim .on-hand{display:flex;justify-content:safe center;gap:4px;overflow-x:auto;align-items:flex-start}
+.g-onirim.g-onirim .on-handitem{flex:1 0 calc((100% - 16px)/5);max-width:105px}
+.g-onirim.g-onirim .on-handitem>.on-card{min-height:0;cursor:pointer}
+.g-onirim.g-onirim .on-handitem[data-selected="true"]>.on-card{outline:3px solid #e2c384;outline-offset:-3px}
+.g-onirim.g-onirim .on-cardactions{display:none}
+.g-onirim.g-onirim .on-handitem[data-selected="true"] .on-cardactions{display:flex}
+.g-onirim.g-onirim .on-help-desktop{display:none}
+.g-onirim.g-onirim .on-help-mobile{display:block}
+.g-onirim.g-onirim .on-extras,.g-onirim.g-onirim .on-history{display:none}
+.g-onirim.g-onirim :is(.on-extras,.on-history).on-open{display:block;grid-column:1;position:relative;max-height:35dvh;overflow:auto;grid-row:8}
+.g-onirim.g-onirim .on-forced .on-action{grid-row:4;align-self:start;max-height:45dvh;overflow:auto;border:2px solid var(--gold)}
+.g-onirim.g-onirim .on-forced .on-lab{grid-row:6;min-height:90px}
+.g-onirim.g-onirim .on-board:not(.on-forced) .on-action:has(.on-options:empty) h3{display:none}
+.g-onirim.g-onirim .on-options:empty{display:none}
+.g-onirim.g-onirim .on-log{max-height:20dvh}
+
 }
 `;
