@@ -576,9 +576,12 @@ const game = {
       const sc = srcR && tgt ? Math.max(0.25, Math.min(1.2, Math.max(tgt.w, tgt.h) / Math.max(srcR.w, srcR.h))) : 0.5;
       fx.sfx('card');
       fx.fly({ from: srcR, to: tgt, node: srcNode, size: srcR && { w: srcR.w, h: srcR.h }, dur: 430, arc: 0.25, spin: -10, scale: sc }).then(() => {
-        fx.play('place', { to: bd, power: 1 });
+        if(dead)return;
+        const anchor=[...cells].filter(e=>e.isConnected);
+        if(anchor.length){fx.sfx('tile.place');for(const cell of anchor){void fx.play('cardAction',{el:cell,kind:'tileJoin',sound:false,power:1});}}
+        else if(tgt)void fx.play('cardAction',{el:tgt,kind:'tileJoin',power:1});
         if (gain !== 0 && !ctx.numberMotion?.popup?.(bd, gain, {art:true,size:gain>=8?38:26})) fx.float(tgt, `${gain >= 0 ? '+' : ''}${gain}`, { color: gain >= 8 ? '#ffd76a' : gain > 0 ? '#bfe9b5' : '#d9d9d9', size: gain >= 8 ? 26 : 19 });
-        if (gain >= 8) fx.play('score', {el:bd,power:3});
+        if (gain >= 8 && tgt) fx.play('cardAction', {el:tgt,kind:'territory',power:2,sound:false});
       });
     }
     // 새 줄이 깔릴 때: 타일이 한 장씩 뒤집혀 '파라락'

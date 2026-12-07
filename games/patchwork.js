@@ -166,6 +166,13 @@ $('logs').innerHTML=s.logs.slice(-12).reverse().map(l=>`<div>${esc(l)}</div>`).j
 function save(){if(!net&&!s.done)ctx.autosave?.(copy(s))}
 function resetSelection(){sel=null;ori=0;pos=null;}
 function finishGame(r){if(dead||finished||!r)return;finished=true;if(!net)ctx.clearAutosave?.();effect(r.ranking.find(x=>x.seat===me)?.rank===1?'win':'lose');if(host)net.end(r);ctx.finish?.(r);}
+function presentPatch(seat,oldGrid,oldCash,oldBonus){
+ const p=s.players[seat],board=seat===me?$('me'):$('other'),cells=p.grid.flatMap((id,i)=>id>=0&&oldGrid[i]<0?[board.querySelector('[data-cell="'+i+'"]')]:[]).filter(Boolean);
+ if(cells.length){effect('cardAction',{el:cells[0],kind:'stitch',power:1});for(const el of cells.slice(1))void effect('cardAction',{el,kind:'stitch',sound:false,power:1});}
+ const delta=p.cash-oldCash,anchor=board.querySelector('[data-ui-role="counter-resource"] [data-ba-major="resource"]');
+ if(delta&&anchor){ctx.numberMotion?.popup?.(anchor,delta,{art:true,size:25});effect('cardAction',{el:anchor,kind:delta>0?'absorb':'consume',power:1});}
+ if(oldBonus!==s.bonus&&s.bonus===seat)effect('cardAction',{el:board.querySelector('[data-ba-major="score-total"]'),kind:'seal',text:'7 × 7 완성',power:2});
+}
 function act(a,ai=false,fromRemote=false){
   if(dead||finished||!s)return false;
   if(guest){
@@ -176,15 +183,14 @@ function act(a,ai=false,fromRemote=false){
   }
   const seat=s.turn;
   if(fromRemote?(!remote(seat)||!remoteMoveOK(s,seat,a)):ai?(seat===me||remote(seat)):!human())return false;
-  const oldBonus=s.bonus,oldCash=s.players[seat].cash;
+  const oldBonus=s.bonus,oldCash=s.players[seat].cash,oldGrid=s.players[seat].grid.slice();
   if(!applyMove(s,a))return false;
   if(ai&&!ctx.players[seat]?.remote&&(s.bonus!==oldBonus&&s.bonus===seat||a.kind==='pass'&&s.players[seat].cash-oldCash>=5)){
     const l=ctx.say?.(seat,'good');if(typeof l==='string'){line=l;if(host)net.note('say',{seat,t:l});}
   }
-  resetSelection();const scene=a.kind==='pass'?'gain':'place';const mine=seat===me;
-  effect(scene,{to:root.querySelector(mine?'.pw-me':'.pw-other'),mine});if(s.bonus!==oldBonus)effect('score',{mine});
+  resetSelection();
   save();if(host){net.publish(s);net.note('action',{seat,kind:a.kind,bonus:s.bonus!==oldBonus});}
-  render();schedule();return true;
+  render();presentPatch(seat,oldGrid,oldCash,oldBonus);schedule();return true;
 }
 function schedule(){
   clearTimeout(timer);timer=null;if(dead||finished||!s)return;
@@ -218,7 +224,7 @@ $('details').addEventListener('toggle',()=>{if($('details').open&&!dragMaster.dr
 function cancelInteraction(){dragMaster.cancel();resetSelection();}
 function receiveView(v,rev){
   if(dead||finished||!v||!Number.isInteger(rev)||rev<=lastRev)return;
-  cancelInteraction();lastRev=rev;s=v;waiting=false;me=net.seat;render();schedule();
+  const old=s,consecutive=lastRev>=0&&rev===lastRev+1;cancelInteraction();lastRev=rev;s=v;waiting=false;me=net.seat;render();if(consecutive&&old)for(let i=0;i<s.players.length;i++)presentPatch(i,old.players[i].grid,old.players[i].cash,old.bonus);schedule();
 }
 if(host){
   offs.push(net.onMove((seat,m)=>{if(dead||finished||!remote(seat)||!remoteMoveOK(s,seat,m))return false;return act(m,false,true)}));
@@ -228,7 +234,7 @@ if(host){
 if(guest){
   offs.push(net.on('view',receiveView),net.on('reject',()=>{if(dead||finished)return;waiting=false;cancelInteraction();render();$('hint').textContent='행동이 거절됐어. 다시 선택해 줘.';}),
     net.on('note',(type,d)=>{if(dead||finished||!d)return;if(type==='say'&&d.seat!==me&&typeof d.t==='string'){line=d.t;const speech=$('other').querySelector('.pw-speech');if(speech)speech.textContent=line;}
-      if(type==='action'&&Number.isInteger(d.seat)){const mine=d.seat===me;effect(d.kind==='pass'?'gain':'place',{to:root.querySelector(mine?'.pw-me':'.pw-other'),mine});if(d.bonus)effect('score',{mine});}}),
+      /* Confirmed state differences own presentation; action note retained for protocol compatibility. */}),
     net.on('end',r=>{endRes=r;finishGame(r)}),net.on('lost',()=>{if(dead||finished)return;lost=true;waiting=false;cancelInteraction();render();if(!s)$('status').textContent='연결이 끊겼어.';}));
   if(s)receiveView(s,net.rev);else $('status').textContent='방장 화면을 기다리는 중…';
 }else{save();render();schedule();}

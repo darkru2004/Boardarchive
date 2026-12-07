@@ -165,11 +165,15 @@ function mount(container,ctx){
   const animation=flyBatch(jobs);
   if(!jobs.some(Boolean)&&(m.type==='ability'||m.type==='activate-character'))play('powerUp',{el:m.slot==null?q('.nw-status'):q('[data-ally="'+m.slot+'"]')||q('.nw-allies')});
   else if(m.type==='refresh')play('heal',{el:q('[data-ally="'+m.slot+'"]')});
-  if(state.current!==previous.current&&state.current!=null){const target=q('[data-nw-token="visit"]');if(target)fx?.pop?.(target,1.1)}
+  if(state.current!==previous.current&&state.current!=null){const target=q('[data-nw-token="visit"]');if(target)play('cardAction',{el:target,kind:'grow',text:'방문',sound:false,power:1,eventId:'nw:visit:'+state.visits+':'+state.current})}
   const scoreDelta=state.scored.length-previous.score;
   const ended=isOver(state),completedRevision=revision;
-  void animation.then(()=>{if(dead||revision!==completedRevision)return;if(scoreDelta&&m.type!=='next'){ctx.numberMotion?.popup?.(scoreTarget,scoreDelta,{kind:'score',art:true,size:25});fx?.sfx?.(scoreDelta>0?'coin':'res.loss')}
-   if(state.visits>previous.visits){const won=state.last.won,delta=state.stars-previous.stars;play(won?'gain':'loss',{el:q('.nw-status')});if(delta)ctx.numberMotion?.popup?.(q('.nw-score'),delta,{kind:'score',art:true,size:34,prefix:'★ '});}
+  void animation.then(()=>{if(dead||revision!==completedRevision)return;
+   const event='nw:'+completedRevision;
+   if(m.type==='respond'){const won=state.scored.includes(m.card),target=(won?scoreTarget:discardTarget)?.querySelector('.ba-card')||response?.querySelector('.ba-card');if(target)play('cardAction',{el:target,kind:won?'trickWin':'trickLoss',sound:false,eventId:event+':trick',power:1});}
+   if((m.type==='ability'||m.type==='activate-character')&&jobs.some(Boolean))play('cardAction',{el:q('[data-ally="'+m.slot+'"]')||q('.nw-allies'),kind:'grow',sound:false,eventId:event+':ability',power:1});
+   if(scoreDelta&&m.type!=='next'){ctx.numberMotion?.popup?.(scoreTarget,scoreDelta,{kind:'score',art:true,size:25});fx?.sfx?.(scoreDelta>0?'coin':'res.loss')}
+   if(state.visits>previous.visits){const won=state.last.won,delta=state.stars-previous.stars;play('cardAction',{el:q('.nw-status strong')||q('.nw-score'),kind:won?'foodCombo':'trickLoss',text:won?'목표 달성':'목표 미달',power:2,eventId:event+':visit'});if(delta)ctx.numberMotion?.popup?.(q('.nw-score'),delta,{kind:'score',art:true,size:34,prefix:'★ '});}
    if(ended&&!finished){finished=true;play(result(state).coop.won?'win':'lose',{el:root});ctx.finish?.(result(state))}
   });
  }

@@ -365,11 +365,11 @@ function mount(container,ctx){
    if(r.right<clip.left||r.left>clip.right||r.bottom<clip.top||r.top>clip.bottom){grid.camera.focus((p.x+.5)*48,(p.y+.5)*48);grid.zoomBy(1);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));to=gridTile(p);if(!to||dead)return;r=to.getBoundingClientRect();}
    const a=rectOf(from),b=rectOf(r),size=Math.max(14,Math.min(58,Math.max(b.w,b.h)));
    await fx.fly({from:a,to:b,node:flightNode(p.id),size:{w:size,h:size},dur:460,arc:.24,spin:12,scale:Math.min(1,b.w/size),hide:false,land:false,trail:false});
-   reveal();if(dead)return;to=gridTile(p);if(to){fx.sfx?.('tile.place');fx.buzz?.(10);fx.ring?.(to,{color:colorOf(p.id)});fx.slam?.(to,{power:.9});}
+   reveal();if(dead)return;to=gridTile(p);if(to){fx.sfx?.('tile.place');fx.buzz?.(10);void effect('cardAction',{el:to,kind:'tileJoin',color:colorOf(p.id),sound:false,power:1});}
   }catch{}finally{reveal();}
  }
  function completeLines(ps){const found=new Set(),lines=[];for(const p of ps)for(const [dx,dy] of [[1,0],[0,1]]){let x=p.x,y=p.y;while(s.board[(x-dx)+','+(y-dy)]!==undefined){x-=dx;y-=dy}const k=dx+':'+x+','+y;if(found.has(k))continue;found.add(k);const line=[];while(s.board[x+','+y]!==undefined){line.push({x,y});x+=dx;y+=dy}if(line.length===6)lines.push(line)}return lines;}
- function shine(lines){for(const line of lines)line.forEach((p,i)=>after(i*55,()=>{const n=gridTile(p);if(n)try{fx?.glow?.(n,{color:'#ffe9a5',dur:650,power:1.5})}catch{}}));effect('combo',{el:board,count:6*lines.length});try{fx?.banner?.('쿼클! +'+6*lines.length)}catch{}}
+ function shine(lines){for(const [j,line] of lines.entries())line.forEach((p,i)=>after(j*70+i*65,()=>{const n=gridTile(p);if(n)void effect('cardAction',{el:n,kind:i===line.length-1?'seal':'territory',color:'#ffe9a5',sound:i===line.length-1,power:i===line.length-1?2:1});}));try{fx?.banner?.('쿼클! +'+6*lines.length)}catch{}}
 
  function speech(seat,key){
   clearTimeout(speechTimer);spoken?.remove();spoken=null;
