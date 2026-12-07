@@ -1,11 +1,12 @@
 /* Presentation-only effects; use the existing Archive FX implementation via an injected scope. */
 export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,flightProfile,soundOwner=resolveArt?'game':'token'}={}){
  const doc=root.ownerDocument,NS='http://www.w3.org/2000/svg';
- let host=null,scope=null,dropPortal=null,dead=false;
+ let host=null,scope=null,dropPortal=null,dead=false,generation=0;
  const ghosts=new Set(),hidden=new Map();
  function reveal(n,record){if(hidden.get(n)!==record)return;hidden.delete(n);n.style.visibility=record.value;}
  function hide(n){if(!n?.style||hidden.has(n))return null;const r={value:n.style.visibility};hidden.set(n,r);n.style.visibility='hidden';return ()=>reveal(n,r);}
  function cancel(){
+  generation++;
   if(scope&&scope!==fx)scope.cancelFlights?.();
   for(const g of ghosts){try{for(const a of g.getAnimations?.()||[])a.cancel();}catch{}g.remove();}
   ghosts.clear();for(const [n,r] of hidden)reveal(n,r);
@@ -39,14 +40,17 @@ export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,flightP
   // The actual group's DOM (including owner/count/IDs) is never cloned.
   return g;
  }
- function play(events,before,after,{speed=1,quality='normal',motion=true}={},destinations){
-  if(dead||!events.length||doc.hidden)return;
-  const api=getScope();if(!api)return;const animate=motion&&api.on!==false&&typeof api.fly==='function'&&!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  for(const e of events){
+ function play(events,before,after,{speed=1,quality='normal',motion=true,origins,phases,beforePhase}={},destinations){
+  if(dead||!events.length||doc.hidden)return Promise.resolve();
+  const api=getScope();if(!api)return Promise.resolve();const epoch=generation;const animate=motion&&api.on!==false&&typeof api.fly==='function'&&!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const phaseOf=e=>phases?.get?.(e.id)??0;const groups=[...new Set(events.map(phaseOf))].sort((a,b)=>a-b);const pendingHides=new Map();
+  if(animate&&resolveArt&&groups.length>1)for(const e of events){if(phaseOf(e)>groups[0]&&e.toId&&e.samples===1){const restore=hide(destinations?.get(e.toId));if(restore)pendingHides.set(e.id,restore);}}
+  async function runPhase(phase){const jobs=[];for(const e of events.filter(e=>phaseOf(e)===phase)){
+   if(dead||epoch!==generation)break;
    if(soundOwner==='token')try{api.sfx?.(e.kind==='move'?'tile.place':e.kind==='consume'?'chip.one':e.quantity>1?'chip.many':'chip.one',{eventId:e.id,subject:'token'});}catch{}
    if(!animate)continue;
    let a=rect(before.get(e.fromId)),b=rect(after.get(e.toId));
-   if(e.kind==='gain'&&b)a={...b,y:b.y-32};
+   if(e.kind==='gain'&&b)a=rect(origins?.get?.(e.id))||{...b,y:b.y-32};
    if(e.kind==='consume'&&a)b={...a,y:a.y-32};
    if(!a||!b)continue;
    if(api.claimMotion&&!api.claimMotion(e.id,'token:'+(e.toId??e.fromId)))continue;
@@ -57,18 +61,19 @@ export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,flightP
     const size=art?Math.max(16,Math.min(60,a.w,a.h)):Math.max(16,Math.min(48,a.w,a.h,b.w,b.h));
     const clamp=(v,min,max,def)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):def;
     let profile={};if(art)try{profile=flightProfile?.(e)||{}}catch{}
-    const restore=art&&count===1&&e.toId?hide(destinations?.get(e.toId)):null;
+    const restore=art&&count===1&&e.toId?(pendingHides.get(e.id)||hide(destinations?.get(e.toId))):null;
     const cleanup=()=>{restore?.();ghosts.delete(g);g.remove()};
     ghosts.add(g);
     try{
      // No delayed FX jobs, no destination hiding, no shared skip(), no trail RAF.
      const job=api.fly({from:{...a,x:a.x+i*3},to:{...b,x:b.x+i*3},node:g,size:{w:size,h:size},dur:Math.round((art?clamp(profile.duration,200,650,440):360)/Math.max(.5,Math.min(2,speed))),arc:art?clamp(profile.arc,.02,.5,.22):e.kind==='move'?.12:.22,spin:art?clamp(profile.spin,-35,35,0):e.kind==='move'?0:45,hide:false,trail:art&&quality!=='low'&&/^#[0-9a-f]{6}$/i.test(profile.trail||'')?profile.trail:false,land:false,fade:e.kind==='consume',...(art?{scale:Math.max(.45,Math.min(1.5,Math.min(b.w,b.h)/size))}:{})});
-     Promise.resolve(job).catch(()=>{}).then(cleanup);
+     jobs.push(Promise.resolve(job).catch(()=>{}).then(cleanup));
     }catch{cleanup();}
    }
    // The art-flight host owns its event-specific audio (no doubled landing).
 
-  }
+  }await Promise.allSettled(jobs);}
+  return (async()=>{try{for(const phase of groups){if(dead||epoch!==generation)break;if(beforePhase)await beforePhase(phase);if(dead||epoch!==generation)break;await runPhase(phase);}}finally{for(const restore of pendingHides.values())restore();}})();
  }
  return {play,cancel,dispose,stats:()=>({ghosts:ghosts.size})};
 }
