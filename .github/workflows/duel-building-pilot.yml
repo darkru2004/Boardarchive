@@ -1,0 +1,24 @@
+name: Duel artwork crop pilot
+on:
+  push:
+    branches: ['art/duel-building-pilot']
+    paths: ['tools/package-duel-building-pilot.py', '.github/workflows/duel-building-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  crop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - run: python tools/package-duel-building-pilot.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: duel-building-pilot
+          path: duel-pilot-output/
+          retention-days: 2
