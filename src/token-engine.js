@@ -231,10 +231,11 @@ function createTokenRenderer(model){
    view=next;
    // Opt-in host layout pass, before measuring real landing positions.
    try{options.afterLayout?.()}catch{options.onDiagnostic?.('TOKEN_AFTER_LAYOUT')}
+   let motionDone=Promise.resolve();
    if(confirmed){
     const after=new Map();for(const ev of effects)if(ev.toId)after.set(ev.toId,entries.get(ev.toId)?.n.getBoundingClientRect?.());
     const destinations=options.artFlight===true?new Map(effects.filter(e=>e.toId).map(e=>[e.toId,entries.get(e.toId)?.n])):undefined;
-    try{fx.play(effects,before,after,{...prefs,motion:!!animate},destinations);}catch{fx.cancel();}
+    try{motionDone=Promise.resolve(fx.play(effects,before,after,{...prefs,motion:!!animate,origins:opts.origins,phases:opts.effectPhases,beforePhase:opts.beforePhase},destinations)).catch(()=>{});}catch{fx.cancel();}
     if(animate&&typeof numbers?.count==='function'){
      const old=new Map(previous.tokens.map(t=>[t.id,t]));
      for(const e of entries.values()){
@@ -245,7 +246,7 @@ function createTokenRenderer(model){
      }
     }
    }
-   return {applied:true,revision:next.revision};
+   return {applied:true,revision:next.revision,motionDone};
   }
   function setSelection(ids=[]){if(dead)return;stopNumbers();selected.clear();for(const id of ids){const e=entries.get(id);if(e&&model.canInteract(e.token))selected.add(id);}for(const e of entries.values())paint(e,e.token,e.zone);}
   function cancel(){if(dead)return;stopEffects();try{input?.cancel?.();}catch{}setSelection([]);}
