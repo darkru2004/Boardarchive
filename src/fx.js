@@ -76,8 +76,8 @@ const EASE = {
 // ---------- 소리: 파일 없이 합성 (WebAudio) ----------
 // 바로 소리(dry) + 울림(reverb) 두 갈래 → 압축기 → 스피커. 재생할 때마다 음 높이를 살짝 바꿔 같은 소리 반복 느낌을 줄인다.
 export const SoundHook = { play: null, say: null, voiceChanged: null, stopVoice:null, stopSfx:null };   // 소리 파일 재생기(src/sounds.js)가 채워 넣는다. 비어 있으면 합성음만.
-let comp = null, AC = null, master = null, dry = null, verb = null, noiseBuf = null, PITCH = 1, synthOwner;
-const synthSources=new Set();
+let comp = null, AC = null, master = null, dry = null, verb = null, noiseBuf = null, PITCH = 1, synthOwner,SYNTH_GAIN=1;
+const synthSources=new Set(),MAX_SYNTH_SOURCES=96;
 function stopSynth(owner){for(const rec of [...synthSources])if(owner===undefined||rec.owner===owner)rec.stop()}
 function trackSynth(src,nodes){let done=false;const finish=()=>{if(done)return;done=true;synthSources.delete(rec);src.onended=null;for(const n of nodes)try{n.disconnect()}catch{}};const rec={owner:synthOwner,stop(){try{src.stop()}catch{}finish()}};synthSources.add(rec);src.onended=finish;return finish;}
 function audio() {
@@ -103,14 +103,14 @@ if (typeof window !== 'undefined') {   // 폰은 첫 터치 이후에만 소리�
 }
 function out(g, rev) { g.connect(dry); if (rev) { const s = AC.createGain(); s.gain.value = rev; g.connect(s); s.connect(verb);return [s]; }return []; }
 function tone(t0, { f = 440, f2 = null, dur = 0.12, type = 'sine', vol = 0.3, attack = 0.003, rev = 0, lp = 0 }) {
-  const o = AC.createOscillator(), g = AC.createGain(); f *= PITCH; if (f2) f2 *= PITCH;
+  if(synthSources.size>=MAX_SYNTH_SOURCES)return;vol*=SYNTH_GAIN;const o = AC.createOscillator(), g = AC.createGain(); f *= PITCH; if (f2) f2 *= PITCH;
   o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   let n = o; if (lp) { const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); n = fl; }
   n.connect(g); const finish=trackSynth(o,[o,n,g,...out(g,rev)]);try{o.start(t0);o.stop(t0+dur+0.03)}catch{finish()}
 }
 function noise(t0, { dur = 0.08, vol = 0.3, type = 'bandpass', f = 2500, f2 = null, q = 1.2, attack = 0.001, rev = 0 }) {
-  const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
+  if(synthSources.size>=MAX_SYNTH_SOURCES)return;vol*=SYNTH_GAIN;const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
   s.buffer = noiseBuf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
   fl.type = type; fl.frequency.setValueAtTime(f * PITCH, t0); if (f2) fl.frequency.exponentialRampToValueAtTime(f2 * PITCH, t0 + dur); fl.Q.value = q;
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -414,9 +414,11 @@ function gyroOn() {
 export function makeFx({ fast = false, game = null } = {}) {
   const reduced = () => typeof window !== 'undefined' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let disposed=false;
-  const off = () => disposed || fast || !fxPrefs.motion || reduced();
+  const hidden=()=>globalThis.document?.hidden===true;
+  const off = () => disposed || fast || hidden() || !fxPrefs.motion || reduced();
   const waits=new Set(),timers=new Set(),cleanups=new Set(),ownedSystems=new Set(),layers=new Set(),locks=new Set(),materials=new Map(),cuts=new Set();
-  const scopes=new WeakMap(),soundOwner={},seenEvents=new Map(),flightJobs=new Set(),motionClaims=new Map();let numberMotion=null,cutQueue=Promise.resolve(),cutPending=0,cutEpoch=0;const cutEvents=new Map();
+  const scopes=new WeakMap(),soundOwner={},seenEvents=new Map(),flightJobs=new Set(),motionClaims=new Map();let numberMotion=null,cutQueue=Promise.resolve(),cutPending=0,cutEpoch=0;const cutEvents=new Map(),audioEvents=new Map();let recentAudio=[],lastBuzz=-Infinity;
+  function claimAudio(kind,eventId,subject=''){if(eventId==null)return true;if(!['string','number'].includes(typeof eventId)||String(eventId).length>160)return false;const key=JSON.stringify([kind,String(eventId),String(subject)]);if(audioEvents.has(key))return false;audioEvents.set(key,true);if(audioEvents.size>512)audioEvents.delete(audioEvents.keys().next().value);return true;}
   function useNumberMotion(api){if(!disposed)numberMotion=api||null;}
   const flightLimit=()=>LV()<=1?8:LV()===2?12:16;
   const wait=ms=>disposed?Promise.resolve():new Promise(resolve=>{let id;const done=()=>{clearTimeout(id);waits.delete(done);resolve()};waits.add(done);id=setTimeout(done,Math.max(0,ms))});
@@ -424,7 +426,7 @@ export function makeFx({ fast = false, game = null } = {}) {
   const safe=fn=>{try{fn()}catch{}};
   function clearParticles(){for(const s of ownedSystems){s.parts.length=0;safe(()=>s.ctx?.clearRect(0,0,s.cv.width,s.cv.height));}}
   function unlockAll(){for(const node of locks)node.remove();locks.clear();}
-  function dispose(){if(disposed)return;disposed=true;safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();motionClaims.clear();cutEvents.clear();cutEpoch++;numberMotion=null;for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
+  function dispose(){if(disposed)return;disposed=true;safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();motionClaims.clear();cutEvents.clear();audioEvents.clear();recentAudio=[];cutEpoch++;numberMotion=null;for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
   function scopeFor(el){if(disposed)return NOFX;if(!el)return build(null);let api=scopes.get(el);if(!api){api=build(el);scopes.set(el,api)}return api;}
   const LV = () => (off() ? 0 : fxPrefs.level);
   const D = ms => ms / fxPrefs.speed;
@@ -879,9 +881,10 @@ export function makeFx({ fast = false, game = null } = {}) {
       },
 
       // ── 소리·진동 ──
-      sfx(name, { pitch = null, gain = 1 } = {}) {
-        if (disposed || fast || !fxPrefs.sound) return;
-        gain=Number.isFinite(gain)?Math.max(0,Math.min(1,gain)):1;if(gain===0)return;
+      sfx(name,{pitch=null,gain=1,eventId,subject,priority='normal'}={}) {
+        if(disposed||released||fast||hidden()||!fxPrefs.sound||typeof name!=='string')return;
+        gain=Number.isFinite(gain)?Math.max(0,Math.min(1,gain)):1;if(!gain||!claimAudio('sfx:'+name,eventId,subject))return;
+        const t=performance.now();recentAudio=recentAudio.filter(x=>t-x<100);if(recentAudio.length>=(priority==='high'?12:8))return;recentAudio.push(t);pitch=Number.isFinite(pitch)?clamp(pitch,.5,2):null;
         let fn = Object.hasOwn(SOUNDS,name)?SOUNDS[name]:null, base = 1;
         if (SoundHook.play) {   // 사용자 소리 파일이 있으면 그것을, 칸이 합성음을 지정했으면 그 합성음을
           let r = null; try { r = SoundHook.play(game, name, pitch, soundOwner, gain); } catch { r = null; }
@@ -892,12 +895,12 @@ export function makeFx({ fast = false, game = null } = {}) {
         if (!fn) return;
         try {
           const a = audio(); if (!a) return; if (a.state === 'suspended') a.resume().catch(()=>{});
-          synthOwner=soundOwner;PITCH = (pitch ?? rnd(0.95, 1.05)) * base; fn(a.currentTime + 0.005, gain);
-        } catch {} finally { PITCH=1;synthOwner=undefined; }
+          synthOwner=soundOwner;PITCH=(pitch??rnd(.95,1.05))*base;SYNTH_GAIN=gain;fn(a.currentTime+.005,1);
+        } catch {} finally { PITCH=1;SYNTH_GAIN=1;synthOwner=undefined; }
       },
       // 목소리: 재생이 끝나면 풀리는 Promise. 파일이 없거나 목소리를 껐으면 바로 풀린다. {line}은 자막용 대사.
-      say(id, opts) { if (disposed || fast || !SoundHook.say) return Promise.resolve({ line: null }); try { return Promise.resolve(SoundHook.say(game,id,{...opts,owner:soundOwner})).catch(()=>({line:null,played:false})); } catch { return Promise.resolve({ line: null }); } },
-      buzz(ms = 12) { if (disposed || fast || !fxPrefs.haptic) return; try { navigator.vibrate && navigator.vibrate(ms); } catch {} },
+      say(id, opts) { if (disposed || released || fast || hidden() || !SoundHook.say || !claimAudio('voice:'+String(id),opts?.eventId,opts?.subject)) return Promise.resolve({ line: null,played:false }); try { return Promise.resolve(SoundHook.say(game,id,{...opts,owner:soundOwner})).catch(()=>({line:null,played:false})); } catch { return Promise.resolve({ line: null }); } },
+      buzz(ms=12,{eventId,subject}={}){if(disposed||released||fast||hidden()||!fxPrefs.haptic)return;const t=performance.now();if(t-lastBuzz<40||!claimAudio('buzz',eventId,subject))return;const pattern=Array.isArray(ms)?ms.slice(0,7).map(v=>Number.isFinite(v)?clamp(v,0,100):0):Number.isFinite(ms)?clamp(ms,0,100):0;lastBuzz=t;try{globalThis.navigator?.vibrate?.(pattern)}catch{}},
       wait: ms => (off() ? Promise.resolve() : wait(D(ms))),
       rect: rectOf,
       union(els) {
@@ -912,7 +915,7 @@ export function makeFx({ fast = false, game = null } = {}) {
     const cutNumber=(o,t,i,size)=>{const amount=Array.isArray(o.amounts)?o.amounts[i]:o.amount;if(o.popup===false||o.numberPresented||amount==null||amount==='')return;api.float(t,String(amount),{size,eventId:o.eventId,subject:o.numberSubjects?.[i],art:o.numberArt!==false});};
     const cutImpact = (o, st, tgs, { sound = true } = {}) => {
       if(disposed||released||fast)return Promise.resolve();
-      if(sound){api.sfx('cut.impact');api.buzz(22);}
+      if(sound){api.sfx('cut.impact',{eventId:o.eventId,priority:'high'});api.buzz(22,{eventId:o.eventId});}
       if(off())return Promise.resolve();
       tgs.forEach((t,i)=>{if(isEl(t)&&!t.isConnected)return;api.ring(t,{color:st.c[0],power:1.2});api.burst(t,{color:st.c,n:10,spread:55});cutNumber(o,t,i,30);});
       return Promise.resolve();
@@ -1056,7 +1059,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         // ④ 착탄: 번쩍 → 잠깐 멈춤 → 흔들림
         if (!skipped) {
           impacted = true;
-          api.sfx('cut.impact'); api.buzz([30, 20, 60]);
+          api.sfx('cut.impact',{eventId:o.eventId,priority:'high'});api.buzz([30,20,60],{eventId:o.eventId});
           api.flash(st.flash, 0.5 * Math.min(1.4, pw), 320);
           if (g3) { if (tgs.length) tgs.forEach(t => api.shockwave(t, { color: st.c[0], power: 1.3 * pw })); else api.shockwave(ghost, { color: st.c[0], power: 2.2 * pw, dur: 900 }); }
           tgs.forEach((t,i)=>{if(isEl(t)&&!t.isConnected)return;api.ring(t,{color:st.c[0],power:1.6*pw});api.burst(t,{color:st.c,n:18,spread:80});if(st.kind!=='star')api.burst(t,{kind:st.kind,color:st.kind==='smoke'?st.c[1]:st.c,n:8});cutNumber(o,t,i,34);});
