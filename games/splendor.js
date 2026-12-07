@@ -441,6 +441,14 @@ function mountSplendor(self, container, ctx) {
   const fillAv = box => box.querySelectorAll('[data-av]').forEach(e => { if (!e.firstChild) e.append(ctx.avatar(+e.dataset.av, 'css')); });
   root.classList.toggle('sp-imm', !!ctx.immersive);
   root.style.setProperty('--sp-opp-count', String(Math.max(1,n-1)));
+  // Actual shared art; keep installed card/portrait images untouched.
+  for (const [key,path] of Object.entries({
+    '--sp-portrait-cloth':'felt_navy',
+    '--sp-deck-cloth-1':'felt_navy',
+    '--sp-deck-cloth-2':'felt_green',
+    '--sp-deck-cloth-3':'felt_burgundy',
+  })) root.style.setProperty(key, 'url("' + new URL('../assets/common/backgrounds/'+path+'.webp', import.meta.url).href + '")');
+
   const bgArr = ctx.art ? ctx.art('bg') : [];   // 게임판 배경 그림(없으면 기본 배경)
   if (bgArr?.[0]) { root.classList.add('sp-bg'); root.style.setProperty('--sp-table-art', `url("${bgArr[0]}")`); }
   // PC(큰 화면): 카드·패널·글자를 화면 크기에 비례해 함께 키운다(--k)
@@ -552,7 +560,7 @@ function mountSplendor(self, container, ctx) {
     oppBox.innerHTML = opp.map(pl => {
       const i = pl.seat, p = P(i), sp = speech[i];
       return `<div data-skin="panel" data-ui-role="panel-player" class="sp-opp${!s.over && s.turn === i ? ' turn' : ''}" data-seat="${i}" style="--pc:${colorOf(i)}">
-        <div class="sp-oh"><span class="sp-av" data-av="${i}"></span><b class="sp-on">${nameOf(i)}</b><span class="sp-op sp-prestige"><svg aria-hidden="true" class="sp-score-crown" viewBox="0 0 40 30"><use href="#sp-crown"/></svg><span data-ba-major="score-total" data-ba-value="${pointsOf(p)}" data-ba-size="20" data-ba-digits="2">${pointsOf(p)}</span></span></div>
+        <div class="sp-oh"><span class="sp-av" data-av="${i}"></span><b class="sp-on">${nameOf(i)}</b><span class="sp-op"><span data-ba-major="score-total" data-ba-value="${pointsOf(p)}" data-ba-size="20" data-ba-digits="2">${pointsOf(p)}</span></span></div>
         <div class="sp-cols">${cellsHTML(i, false, true)}</div>
         <div class="sp-of"><span>카드 ${p.cards.length}</span><span>예약 ${p.res.length}</span><span>귀족 ${p.nobles.length}</span><span>보석 ${tokTotal(p)}</span></div>
         ${sp ? `<div data-ui-role="bubble-speech" class="sp-say${sp.fresh ? ' pop' : ''}" data-say="${i}">${esc(sp.t)}</div>` : ''}
@@ -649,7 +657,7 @@ function mountSplendor(self, container, ctx) {
     }).join('');
     meBox.className = 'sp-me' + (myTurn() ? ' turn' : '');
     meBox.setAttribute("data-skin", "panel");
-    meBox.innerHTML = `<div class="sp-mh"><span class="sp-av" data-av="${hs}"></span><b>나</b><span class="sp-mp sp-prestige"><svg aria-hidden="true" class="sp-score-crown" viewBox="0 0 40 30"><use href="#sp-crown"/></svg><span data-ba-major="score-total" data-ba-value="${pointsOf(p)}" data-ba-size="20" data-ba-digits="2">${pointsOf(p)}</span><small>점</small></span>
+    meBox.innerHTML = `<div class="sp-mh"><span class="sp-av" data-av="${hs}"></span><b>나</b><span class="sp-mp"><span data-ba-major="score-total" data-ba-value="${pointsOf(p)}" data-ba-size="20" data-ba-digits="2">${pointsOf(p)}</span><small>점</small></span>
         <span class="sp-mi">${p.nobles.length ? `귀족 ${p.nobles.length}` : ''}</span><span class="sp-mi">카드 ${p.cards.length}</span><span class="sp-mi${tokTotal(p) > 10 ? ' bad' : ''}">보석 ${tokTotal(p)}/10</span></div>
       <div class="sp-mrow"><div class="sp-cols big">${cellsHTML(hs, true, true)}</div><div class="sp-mres">${res}</div></div>`;
     fillAv(meBox);attachTokenSlots(meBox);ctx.numberMotion?.paintSlots?.(meBox);
@@ -1375,11 +1383,6 @@ const OPEN_TABLE_CSS = `
 
 /* S3: fixed portrait HUD; decoration never determines playfield geometry. */
 const STABLE_HUD_CSS = `
-.g-splendor:not(.sx-root) .sp-prestige{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:2px;flex:none;min-width:32px;min-height:34px;padding:10px 3px 0;color:#ffe7a5;text-shadow:0 1px 3px #000;background:radial-gradient(ellipse,#73512377,transparent 72%);border:0;box-shadow:none;isolation:isolate}
-.g-splendor:not(.sx-root) .sp-score-crown{position:absolute;width:20px;height:15px;top:-2px;left:50%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 1px 1px #000)}
-.g-splendor:not(.sx-root) .sp-prestige::before,.g-splendor:not(.sx-root) .sp-prestige::after{content:"";position:absolute;bottom:2px;width:10px;height:17px;border-bottom:2px solid #b68a43;pointer-events:none}
-.g-splendor:not(.sx-root) .sp-prestige::before{left:0;border-left:2px solid #c9a45b;border-radius:0 0 0 90%;transform:rotate(-13deg)}
-.g-splendor:not(.sx-root) .sp-prestige::after{right:0;border-right:2px solid #c9a45b;border-radius:0 0 90% 0;transform:rotate(13deg)}
 .g-splendor:not(.sx-root) .sp-actions{display:flex;gap:5px;align-items:stretch;justify-content:center;min-width:0;flex-wrap:wrap}
 .g-splendor:not(.sx-root) .sp-idle-action{display:none}
 .g-splendor:not(.sx-root) .sp-cc.zero{opacity:.72}
@@ -1432,4 +1435,16 @@ const STABLE_HUD_CSS = `
  .g-splendor.g-splendor:not(.sx-root) .sp-actions .sp-btn{height:44px;flex:1 1 0;min-width:0;max-height:44px}
  .g-splendor.g-splendor:not(.sx-root) .sp-idle-action{display:grid;place-items:center;flex:1 1 0;min-width:0;border:1px solid #ae95674d;border-radius:6px;color:#c5b59a80;font-size:12px;background:#140c0755;pointer-events:none}
 }
+
+.g-splendor:not(.sx-root) :is(.sp-op,.sp-mp){display:inline-flex;align-items:baseline;justify-content:center;gap:2px;flex:none;min-width:28px;padding:0 2px;font-family:var(--fd);font-weight:700;font-variant-numeric:tabular-nums;color:#f8e9c8;background:none;border:0;box-shadow:none;text-shadow:0 1px 2px #000a}
+.g-splendor:not(.sx-root) .sp-mp small{font-size:10px;font-weight:500}
+.g-splendor:not(.sx-root) :is(.sp-oh,.sp-mh)>.sp-av{background:#172533 var(--sp-portrait-cloth) center/cover no-repeat;isolation:isolate;overflow:hidden;border:1px solid #b9a17c;box-shadow:0 2px 4px #0007}
+.g-splendor:not(.sx-root) :is(.sp-oh,.sp-mh)>.sp-av>*{position:relative;box-sizing:border-box;background-color:transparent!important;object-fit:contain;object-position:center bottom}
+.g-splendor:not(.sx-root) .sp-row>.sp-back.sp-l1{--sp-deck-cloth:var(--sp-deck-cloth-1)}
+.g-splendor:not(.sx-root) .sp-row>.sp-back.sp-l2{--sp-deck-cloth:var(--sp-deck-cloth-2)}
+.g-splendor:not(.sx-root) .sp-row>.sp-back.sp-l3{--sp-deck-cloth:var(--sp-deck-cloth-3)}
+.g-splendor:not(.sx-root) .sp-row>.sp-back:not(.has-art):not(.sp-empty){background:var(--bk2) var(--sp-deck-cloth) center/cover no-repeat}
+.g-splendor:not(.sx-root) .sp-row>.sp-back:not(.sp-empty){outline:1px solid #bca078;outline-offset:1px;box-shadow:0 3px 0 #382719,0 5px 7px #0009}
+.g-splendor:not(.sx-root) .sp-row>.sp-back.sel{outline:2px solid var(--acc);outline-offset:1px}
+.g-splendor:not(.sx-root) .sp-row>.sp-back small{z-index:1;bottom:4%;background:#1a1410e6;border:1px solid #9e8053;border-radius:4px;min-width:25px;padding:2px 4px}
 `;
