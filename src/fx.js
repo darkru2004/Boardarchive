@@ -908,7 +908,7 @@ export function makeFx({ fast = false, game = null } = {}) {
     };
 
     // 착탄만 짧게 (컷씬을 안 보여 줄 때, 건너뛰었을 때)
-    const cutTargets=o=>[...new Set(o.targets&&typeof o.targets[Symbol.iterator]==='function'&&!isEl(o.targets)?Array.from(o.targets):[].concat(o.targets||[]))].filter(t=>t&&(!isEl(t)||t.isConnected)&&validFlightRect(rectOf(t))).slice(0,8);
+    const cutTargets=o=>{const raw=o.targets&&typeof o.targets[Symbol.iterator]==='function'&&!isEl(o.targets)?Array.from(o.targets):[].concat(o.targets||[]),seen=new Set();return raw.map((t,i)=>({t,i})).filter(({t})=>{if(!t||seen.has(t)||(isEl(t)&&!t.isConnected)||!validFlightRect(rectOf(t)))return false;seen.add(t);return true;}).slice(0,8);};
     const cutNumber=(o,t,i,size)=>{const amount=Array.isArray(o.amounts)?o.amounts[i]:o.amount;if(o.popup===false||o.numberPresented||amount==null||amount==='')return;api.float(t,String(amount),{size,eventId:o.eventId,subject:o.numberSubjects?.[i],art:o.numberArt!==false});};
     const cutImpact = (o, st, tgs, { sound = true } = {}) => {
       if(disposed||released||fast)return Promise.resolve();
@@ -920,7 +920,7 @@ export function makeFx({ fast = false, game = null } = {}) {
 
     async function playCut(o) {
       const st = Object.hasOwn(CUT_STYLES,o.style)?CUT_STYLES[o.style]:CUT_STYLES.light;
-      const tgs=cutTargets(o);
+      const selected=cutTargets(o),tgs=selected.map(x=>x.t);o={...o,amounts:Array.isArray(o.amounts)?selected.map(x=>o.amounts[x.i]):undefined,numberSubjects:Array.isArray(o.numberSubjects)?selected.map(x=>o.numberSubjects[x.i]):undefined};
       if(disposed||released||fast)return {shown:false,skipped:false};
       const mode=fxPrefs.cutscene,key=String(game||'')+':'+String(o.key??o.title??o.style??'skill');
       if(off()||o.compact||LV()<2||mode==='off'||(mode==='first'&&cutSeen(key))||(isEl(o.card)&&!o.card.isConnected&&!o.img)) { await cutImpact(o, st, tgs); return { shown: false, skipped: false }; }
@@ -1034,7 +1034,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         const travel = 300;
         if (tgs.length) {
           for (const t of tgs) {
-            const r = rectOf(t); if (!r) continue;
+            if(isEl(t)&&!t.isConnected)continue;const r=rectOf(t);if(!validFlightRect(r))continue;
             const dx = r.cx - cx, dy = r.cy - cy, dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
             const beam = div('fx-cut-beam');
             Object.assign(beam.style, { width: dist + 'px', background: `linear-gradient(90deg,${st.c[0]}00,${st.c[0]} 18%,#ffffff 55%,${st.c[1]})`, boxShadow: `0 0 18px 4px ${st.c[0]}aa` });
@@ -1071,7 +1071,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       } finally {
         ov.removeEventListener('pointerdown',doSkip,{capture:true});document.removeEventListener('keydown',keySkip,true);for(const a of cutAnimations)safe(()=>a.cancel());safe(()=>SoundHook.stopVoice?.(game,voiceOwner));localCuts.delete(doSkip);
         if (cutSys === mySys) cutSys = null;
-        if (g3&&g3.pin===ov) { g3.pin = null; if (!disposed&&g3.cv.parentNode === ov) L.append(g3.cv); }
+        if(g3&&g3.pin===ov){g3.pin=null;if(!disposed&&!released&&g3.cv.parentNode===ov)L.append(g3.cv);else if(g3.cv.parentNode===ov){g3.cv.remove();g3.layer=null;g3.fx.length=0;}}
         ov.remove(); SYSTEMS.delete(mySys);ownedSystems.delete(mySys);cuts.delete(doSkip);
         if(src)showEl(src);
         if(!disposed&&!released&&skipped&&!impacted)await cutImpact(o,st,tgs,{sound:true});
