@@ -255,6 +255,8 @@ export const SCENES = {
     if (o.el) fx.burst(o.el, { kind: 'smoke', n: 8, color: '#5a5a62' });
     return fx.banner(o.text || '패배', { sub: o.sub ?? 'DEFEAT', color: '#aab3c2', hold: 900 });
   },
+  // 자연/생태 연출은 시각 효과만 담당한다. 소리는 사건의 기존 소유자가 재생한다.
+  nature(fx,o){return fx.nature(o.el||o.to,{kind:o.kind,power:o.power,color:o.color});},
   // 스킬 컷씬 — o를 fx.cutscene에 그대로(card, title, sub, line, voice, targets, amount, style, img, key)
   cutscene(fx, o) { return fx.cutscene({ ...o, card: o.card || o.from || o.el, targets: o.targets || o.els || (o.to ? [o.to] : []) }); }
 };
@@ -271,6 +273,7 @@ export const SCENE_DOC = {
   powerUp: ['강화·버프(기운이 감돎)', 'el, amount?, text?'], combo: ['연속(숫자가 클수록 큼)', 'el, count'], hit: ['피격(날아가 때림)', 'to, from?, amount, power?'],
   crit: ['치명타(번쩍·충격파·큰 흔들림)', 'to, from?, amount'], block: ['막기(푸른 방패)', 'to, from?, amount?'], eliminate: ['탈락·격파', 'el'],
   alert: ['경고(위험·마감)', 'el?, text?'], impact: ['화면 전체 쿵', 'el?'], turnStart: ['턴 시작(mine:false면 조용히)', 'text?, el?, mine?'],
+  nature: ['자연·생태 입자', 'el, kind, power?, color?, eventId?'],
   roundEnd: ['라운드 띠', 'text?, sub?'], win: ['승리', 'el, text?'], lose: ['패배', 'el, board?'], cutscene: ['스킬 컷씬', 'card, title, targets, amount, style …']
 };
 

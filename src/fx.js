@@ -283,6 +283,30 @@ function tick(now) {
         g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, size, 0, Math.PI * 2); g.fill();
       } else if (p.type === 'ring') {
         g.strokeStyle = p.color; g.lineWidth = Math.max(0.5, p.width * (1 - u)); g.beginPath(); g.arc(p.x, p.y, size, 0, Math.PI * 2); g.stroke();
+      } else if (p.type === 'natureRipple') {
+        g.save(); g.translate(p.x,p.y); g.scale(1,.48);
+        g.strokeStyle=p.color; g.lineWidth=Math.max(1,p.width*(1-u)); g.beginPath(); g.arc(0,0,size,0,Math.PI*2); g.stroke(); g.restore();
+      } else if (['leaf','grass','petal','stone','drop','wind','shell'].includes(p.type)) {
+        g.save(); g.translate(p.x,p.y); g.rotate(p.rot); g.fillStyle=p.color;
+        g.beginPath();
+        if(p.type==='leaf'){
+          g.moveTo(-size,0);g.quadraticCurveTo(-size*.2,-size*1.05,size,0);g.quadraticCurveTo(size*.1,size*.8,-size,0);
+          g.fill();g.strokeStyle='#e0edb8';g.lineWidth=.6;g.beginPath();g.moveTo(-size*.65,0);g.lineTo(size*.7,0);g.stroke();
+        }else if(p.type==='grass'){
+          g.moveTo(-size*.32,size);g.quadraticCurveTo(-size*.8,0,size*.4,-size*1.4);g.quadraticCurveTo(0,-size*.1,size*.25,size);g.closePath();g.fill();
+        }else if(p.type==='petal'){
+          g.moveTo(0,size*.75);g.bezierCurveTo(-size*1.2,-size*.05,-size*.75,-size,0,-size*.65);g.bezierCurveTo(size*.8,-size,size*1.1,-size*.1,0,size*.75);g.fill();
+        }else if(p.type==='drop'){
+          g.moveTo(0,-size*1.45);g.quadraticCurveTo(size*1.35,size*.55,0,size);g.quadraticCurveTo(-size*1.35,size*.55,0,-size*1.45);g.fill();
+          g.fillStyle='#effcff';g.beginPath();g.ellipse(-size*.28,size*.1,size*.22,size*.45,0,0,Math.PI*2);g.fill();
+        }else if(p.type==='wind'){
+          g.strokeStyle=p.color;g.lineWidth=Math.max(1,size*.18);g.lineCap='round';g.moveTo(-size*1.6,size*.15);g.bezierCurveTo(-size*.35,-size*.65,size*.75,size*.5,size*1.4,-size*.1);g.stroke();
+        }else{
+          const points=p.type==='shell'?[[-.9,-.6],[-.35,-.15],[0,-.85],[.45,-.2],[.9,-.5],[.6,.65],[-.55,.85]]:[[-.8,-.25],[-.25,-.8],[.65,-.55],[.9,.25],[.1,.8],[-.65,.55]];
+          points.forEach(([x,y],i)=>i?g.lineTo(x*size,y*size):g.moveTo(x*size,y*size));g.closePath();g.fill();
+          g.strokeStyle=p.type==='shell'?'#b7a077':'#6f6553';g.lineWidth=.65;g.stroke();
+        }
+        g.restore();
       } else if (p.type === 'flare') {   // 가운데 번쩍
         const sp = glowSprite(p.color); g.drawImage(sp, p.x - size, p.y - size, size * 2, size * 2);
       }
@@ -709,6 +733,43 @@ export function makeFx({ fast = false, game = null } = {}) {
         emit(list);
         return lifeWait(life);
       },
+      // Natural impact pack: shared particle canvas, no extra assets or persistent DOM.
+      nature(el,{kind='grass',power=1,color=null}={}){
+        if(off()||!el||(isEl(el)&&!el.isConnected))return Promise.resolve();
+        const r=rectOf(el);if(!validFlightRect(r))return Promise.resolve();
+        const presets={
+          grass:['grass',['#7fa940','#b4d46b','#4f8b43'],9,.52],
+          leaf:['leaf',['#578d45','#a2c763','#749d49'],10,.66],
+          splash:['drop',['#75c8e8','#c0f1ff','#529fce'],12,.56],
+          ripple:['natureRipple',['#b3ebff','#6bbfd9'],2,.56],
+          earth:['smoke',['#b6a17c','#d8c49a','#a38c68'],8,.55],
+          petal:['petal',['#e89ab4','#f8d5c6','#f6e5ae'],10,.68],
+          stone:['stone',['#ae9e89','#c9b9a0','#8f8374'],8,.46],
+          wind:['wind',['#e4f4ea','#b9dcd8','#f9fff4'],7,.54],
+          hatch:['shell',['#f6ecd1','#e2c999','#fff5df'],9,.62],
+          life:['dot',['#d3f4a0','#f4efb2','#91c66e'],11,.68]
+        };
+        if(!Object.hasOwn(presets,kind))return Promise.resolve();
+        const [type,defaults,n,life]=presets[kind],cs=colors(color,defaults),lv=LV(),speed=fxPrefs.speed;
+        const strength=clamp(Number.isFinite(power)?power:1,.5,1.5),radius=clamp(Math.min(r.w,r.h)*.5,9,31)*strength;
+        const count=Math.max(1,Math.round(n*(lv===1?.55:lv===3?1.25:1))),list=[];
+        const push=o=>list.push(P({...o,life:o.life/speed,vx:(o.vx||0)*speed,vy:(o.vy||0)*speed,ay:(o.ay||0)*speed*speed,drag:(o.drag??2)*speed,vr:(o.vr||0)*speed}));
+        const ripple=(i=0)=>push({x:r.cx,y:r.cy+radius*.25,size:radius*(.35+i*.17),size2:radius*(1.45+i*.45),life,drag:0,color:cs[i%cs.length],type:'natureRipple',width:2.2-i*.4,alpha:.8,add:false,fadePow:1});
+        if(kind==='ripple'){for(let i=0;i<count;i++)ripple(i);emit(list);return lifeWait(life);}
+        if(kind==='splash')ripple();
+        for(let i=0;i<count;i++){
+          const angle=i/count*Math.PI*2+rnd(-.3,.3),side=Math.cos(angle),up=Math.sin(angle),v=radius* rnd(2.2,4.3),sz=clamp(radius*.18,2,5)*rnd(.8,1.3),c=cs[i%cs.length];
+          const o={x:r.cx+side*radius*.12,y:r.cy+radius*.12,vx:side*v,vy:up*v*.45-radius*1.7,ay:radius*7,drag:2.6,life:life*rnd(.78,1),size:sz,size2:sz*.65,color:c,type,rot:rnd(-Math.PI,Math.PI),vr:rnd(-5,5),alpha:.92,add:false};
+          if(kind==='grass'||kind==='leaf'){o.vy-=radius*.4;o.ay=radius*3;o.drag=2;}
+          if(kind==='petal'){o.ay=radius*1.4;o.vy=-radius*rnd(1.2,2.7);o.drag=1.7;}
+          if(kind==='earth'){o.vy=-radius*rnd(.4,1.1);o.ay=0;o.drag=4;o.size=sz*1.25;o.size2=sz*3.4;o.alpha=.48;o.fadeIn=true;}
+          if(kind==='wind'){o.vx=radius*rnd(2.6,4.6);o.vy=-radius*rnd(.2,1.2);o.ay=0;o.rot=-.23;o.vr=0;o.size=sz*2.1;o.size2=sz*2.7;}
+          if(kind==='life'){o.vy=-radius*rnd(1.5,3.4);o.ay=0;o.add=true;o.fadeIn=true;o.size=sz*1.4;o.size2=0;}
+          if(kind==='hatch'||kind==='stone'){o.ay=radius*10;o.vy=-radius*rnd(2,4);}
+          push(o);
+        }
+        emit(list);return lifeWait(life);
+      },
       dust(el, { n = 8, power = 1, color = '#d8ccb4' } = {}) {   // 바닥에 닿을 때 양옆으로 퍼지는 먼지
         if (off() || LV() < 2) return Promise.resolve(); const r = rectOf(el); if (!r) return Promise.resolve();
         const c = hex(color), list = [];
@@ -1100,6 +1161,6 @@ export const SFX_NAMES = Object.keys(SOUNDS);
 export const NOFX = (() => {
   const nop = () => Promise.resolve();
   const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, dispose() {}, releaseScope() {}, cancelFlights() {}, cancelLocalEffects() {}, claimMotion:()=>false, useNumberMotion() {}, ownPortal:()=>()=>{}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
-  for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait', 'anim', 'shockwave', 'aura', 'rays']) api[k] = nop;
+  for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'nature', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait', 'anim', 'shockwave', 'aura', 'rays']) api[k] = nop;
   api.scope = () => api; return api;
 })();
