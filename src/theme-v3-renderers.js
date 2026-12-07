@@ -72,7 +72,7 @@ export function createV3Numbers(context,app,{doc=globalThis.document,fonts=()=>(
   for(const b of bound.values())if(b.node?.parentNode===b.parent)b.parent.replaceChildren(...b.before);
   bound.clear();for(const n of standalone)n.remove();standalone.clear();
  }
- return {render:(role,value,o={})=>{if(dead)throw Error('disposed');const n=render(value,{...o,semanticRole:role,tier:o.art?'hero':'standard'});standalone.add(n);return n},update:(node,role,value,o={})=>{if(!nodes.has(node))throw Error('numeric node not owned');return update(node,value,{...o,semanticRole:role,tier:o.art?'hero':'standard'})},bind,ready:kit.ready,popup:(anchor,value,o={})=>motion.popup(anchor,value,o),flush:motion.flush,stats:motion.stats,dispose,get status(){return raw.status}};
+ return {render:(role,value,o={})=>{if(dead)throw Error('disposed');const n=render(value,{...o,semanticRole:role,tier:o.art?'hero':'standard'});standalone.add(n);return n},update:(node,role,value,o={})=>{if(!nodes.has(node))throw Error('numeric node not owned');return update(node,value,{...o,semanticRole:role,tier:o.art?'hero':'standard'})},bind,ready:kit.ready,popup:(anchor,value,o={})=>motion.popup(anchor,value,o),float:motion.float,countText:motion.countText,flush:motion.flush,stats:motion.stats,dispose,get status(){return raw.status}};
 }
 export function createV3Dice(context,{factory=createDicePresenter,ctx={},...options}={}){
  const d=resolveMedia(context,'dice');if(d.owner!=='v3')return null;
