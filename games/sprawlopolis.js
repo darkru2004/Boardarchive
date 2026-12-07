@@ -1,4 +1,5 @@
 import {BoardDrag} from '../src/board-drag.js';
+import {mountSvgBoard} from '../src/board-space-grid.js';
 // 스프롤로폴리스 — 협력/솔로 도시 건설 카드 게임 (1~4인). 규칙(배치·도로·블록 점수·카드 넘기기)은 공식 룰북 기준.
 // 카드 18장(앞면)과 점수 조건 18종(뒷면)은 원본 카드 사진을 옮겨 만들었다. 카드 한 장 = 가로로 긴 2×2 블록(구역 네 종류가 하나씩), 도로는 블록 한가운데를 지난다.
 // 앞면과 뒷면이 같은 카드끼리 짝이 맞는지는 사진에 없어서 번호 순서대로 짝지었다(게임에는 영향 없음). 확장팩은 SETS에 데이터만 더하면 됨.
@@ -484,7 +485,7 @@ function mountSprawl(self, container, ctx) {
   let dead = false, finished = false, lock = false, started = false;
   let sel = null, rot = 0, anchor = null, hintCache = null, dragMaster = null;
   let boardKey='', previewKey='', previewScores=new Map();
-  let zoom=1,camera=null,baseView=null,panMode=false,pan=null,noBoardClickUntil=0,inspected=null;
+  let zoom=1,panMode=false,inspected=null;
   const artGroups=ZONES.map(z=>{const group=ctx.artAt?.('zone-'+z.toLowerCase())||ctx.art?.('zone-'+z.toLowerCase())||[];return Array.from({length:3},(_,i)=>safeArt(group[i]));});
   const artDefs=artGroups.flatMap((list,z)=>list.map((u,i)=>u?'<image id="sr-art-'+z+'-'+i+'" width="'+BW+'" height="'+BH+'" preserveAspectRatio="none" href="'+u+'"/>':'')).join('');
   const hasArt=artGroups.some(g=>g.some(Boolean));
@@ -561,17 +562,19 @@ function mountSprawl(self, container, ctx) {
     hintCache = { moves: s.moves, anc, ancSet: new Set(anc.map(a => a.join(','))), cells, g };
     return hintCache;
   }
-  function applyCamera(){
-    const svg=boardCanvas.querySelector('.sr-bsvg');if(!svg||!baseView)return;
-    const [x,y,w,h]=baseView,vw=w/zoom,vh=h/zoom;
-    const clamp=(v,l,u)=>Math.max(l,Math.min(u,v));camera=camera||[x+w/2,y+h/2];
-    camera=[clamp(camera[0],x+vw/2,x+w-vw/2),clamp(camera[1],y+vh/2,y+h-vh/2)];
-    svg.setAttribute('viewBox',[camera[0]-vw/2,camera[1]-vh/2,vw,vh].join(' '));
+  const viewport=mountSvgBoard(boardCanvas,{maxZoom:6,gestureEnabled:()=>!dead&&ov.hidden&&!dragMaster?.active,onCamera:c=>{
+    zoom=c.zoom;
     boardTools.querySelector('[data-a="zoom-reset"]').textContent=Math.round(zoom*100)+'%';
     boardTools.querySelector('[data-a="zoom-out"]').disabled=zoom<=1.001;
-    boardTools.querySelector('[data-a="zoom-in"]').disabled=zoom>=4;
-  }
-  function setZoom(v){zoom=Math.max(1,Math.min(4,v));if(zoom===1)camera=null;applyCamera();}
+    boardTools.querySelector('[data-a="zoom-in"]').disabled=zoom>=5.999;
+  },onTap:p=>{if(panMode||dead||dragMaster?.active||!ov.hidden)return;
+    const x=Math.floor(p.x/BW),y=Math.floor(p.y/BH);
+    if(sel==null){inspectAt(x,y);return;}
+    if(!myTurn()||lock)return;
+    const next=pickAnchor(x,y);if(!next){snd('bad');return;}
+    anchor=next;snd('place');if(fx.buzz)fx.buzz(6);drawBoard();drawDock();
+  }});
+  function setZoom(v){viewport.setZoom(v);}
   function inspectAt(x,y){const k=x+','+y;inspected=s.cells[k]==null?null:k;drawInspection();}
   function drawInspection(){
     const el=boardCanvas.querySelector('.sr-inspect');if(!el)return;
@@ -591,9 +594,10 @@ function mountSprawl(self, container, ctx) {
   function drawBoard(){
     const hints=sel!=null&&myTurn(),key=s.moves+':'+hints;
     if(boardKey!==key||!boardCanvas.querySelector('.sr-bsvg')){
-      boardCanvas.innerHTML=boardSVG(s,hints?legalInfo().cells:null);
-      baseView=boardCanvas.querySelector('.sr-bsvg').getAttribute('viewBox').split(' ').map(Number);
-      if(zoom===1)camera=null;applyCamera();boardKey=key;previewKey='';
+      const tpl=document.createElement('template');tpl.innerHTML=boardSVG(s,hints?legalInfo().cells:null);
+      const svg=tpl.content.firstElementChild,[x,y,width,height]=svg.getAttribute('viewBox').split(' ').map(Number);
+      const miniCells=Object.entries(s.cells).map(([k,v])=>{const [cx,cy]=k.split(',').map(Number);return{x:cx*BW,y:cy*BH,width:BW,height:BH,color:ZONE_COLOR[v>>4]};});
+      viewport.setBoard(svg,{x,y,width,height},miniCells);boardKey=key;previewKey='';
     }
     drawInspection();
     const g=boardCanvas.querySelector('.sr-preview');
@@ -807,16 +811,9 @@ function mountSprawl(self, container, ctx) {
     const [x, y] = cands[(at + 1) % cands.length];
     return { x, y };
   }
-  const toBoard = (clientX, clientY) => {   // 화면 좌표 → 판 위의 칸 좌표(소수)
-    const svg = boardBox.querySelector('.sr-bsvg'); if (!svg) return null;
-    const m = svg.getScreenCTM(); if (!m) return null;
-    const pt = svg.createSVGPoint(); pt.x = clientX; pt.y = clientY;
-    const p = pt.matrixTransform(m.inverse()),v=svg.viewBox.baseVal;
-    if(p.x<v.x||p.x>v.x+v.width||p.y<v.y||p.y>v.y+v.height)return null;
-    return { fx: p.x / BW, fy: p.y / BH };
-  };
+  const toBoard=(clientX,clientY)=>{const p=viewport.clientToWorld({x:clientX,y:clientY});return p?{fx:p.x/BW,fy:p.y/BH}:null;};
   root.addEventListener('click', e => {
-    if (dead || pan) return;
+    if (dead) return;
     const t = e.target;
     if(t.closest('[data-a="rot"]')&&performance.now()-dragRotateAt<400)return;
     if(dragMaster?.dragging){if(t.closest('[data-a="rot"]'))dragMaster.transform('r');return;}
@@ -856,36 +853,7 @@ function mountSprawl(self, container, ctx) {
       snd('tap'); if (fx.buzz) fx.buzz(6);
       drawBoard(); drawHand(); drawDock(); return;
     }
-    const svg=t.closest('.sr-bsvg');
-    if(svg&&(panMode||performance.now()<noBoardClickUntil))return;
-    if(svg&&sel==null){const p=toBoard(e.clientX,e.clientY);if(p)inspectAt(Math.floor(p.fx),Math.floor(p.fy));return;}
-    if (svg && sel != null && myTurn() && !lock) {
-      const p = toBoard(e.clientX, e.clientY); if (!p) return;
-      const next = pickAnchor(Math.floor(p.fx), Math.floor(p.fy));
-      if (!next) { snd('bad'); return; }
-      anchor = next; snd('place'); if (fx.buzz) fx.buzz(6);
-      drawBoard(); drawDock();
-    }
   });
-
-  // Camera gestures are separate from card dragging.
-  boardCanvas.addEventListener('wheel',e=>{
-    if(dragMaster?.active||pan||!ov.hidden)return;
-    e.preventDefault();setZoom(zoom*(e.deltaY<0?1.15:1/1.15));
-  },{passive:false});
-  boardCanvas.addEventListener('pointerdown',e=>{
-    if(!panMode||dragMaster?.active||pan||!e.isPrimary||e.button>0||!ov.hidden||!baseView)return;
-    const m=boardCanvas.querySelector('.sr-bsvg')?.getScreenCTM();if(!m)return;
-    pan={id:e.pointerId,x:e.clientX,y:e.clientY,c:camera.slice(),scale:Math.hypot(m.a,m.b)};
-    try{boardCanvas.setPointerCapture(e.pointerId);}catch{}
-    e.preventDefault();
-  });
-  boardCanvas.addEventListener('pointermove',e=>{
-    if(!pan||e.pointerId!==pan.id)return;
-    camera=[pan.c[0]-(e.clientX-pan.x)/pan.scale,pan.c[1]-(e.clientY-pan.y)/pan.scale];applyCamera();
-  });
-  function stopPan(e){if(!pan||e.pointerId!==pan.id)return;pan=null;noBoardClickUntil=performance.now()+250;try{boardCanvas.releasePointerCapture(e.pointerId);}catch{}}
-  for(const ev of ['pointerup','pointercancel','lostpointercapture'])boardCanvas.addEventListener(ev,stopPan);
 
   // ----- 끌어서 놓기 -----
   // 손패의 카드를 누른 채 움직이면 손가락 위로 카드가 떠오르고, 도시 위에서는 가장 가까운 놓을 수 있는 자리에 붙어 미리 보인다. 손을 떼면 그 자리에 놓는다.
@@ -903,12 +871,13 @@ function mountSprawl(self, container, ctx) {
   let dragRotateAt=-Infinity;
   root.addEventListener('pointerdown',e=>{if(e.target.closest('[data-a="rot"]')&&dragMaster?.dragging&&e.pointerType==='touch'){e.preventDefault();if(dragMaster.transform('r'))dragRotateAt=performance.now()}});
   dragMaster=BoardDrag.mount(root,{
-    selector:'.sr-card[data-c]',enabled:()=>!dead&&!pan&&ov.hidden&&myTurn()&&!lock,revision:()=>s.moves+':'+s.turn+':'+s.mode,anchor:'center',touchLift:LIFT,controlSelector:'[data-a="rot"]',
+    selector:'.sr-card[data-c]',enabled:()=>!dead&&ov.hidden&&myTurn()&&!lock,revision:()=>s.moves+':'+s.turn+':'+s.mode,anchor:'center',touchLift:LIFT,controlSelector:'[data-a="rot"]',
     source:n=>{const c=+n.dataset.c;return s.hands[hs].includes(c)?{c,label:'카드 '+c,oldSel:sel,oldRot:rot,oldAnchor:anchor?{...anchor}:null,rev:s.moves+':'+s.turn+':'+s.mode}:null},
-    begin:t=>{if(sel!==t.c){sel=t.c;rot=0}anchor=null;drawHand();drawBoard();drawDock();snd('tap');return true},
+    begin:t=>{viewport.cancelGesture();if(sel!==t.c){sel=t.c;rot=0}anchor=null;drawHand();drawBoard();drawDock();snd('tap');return true},
     ghost:t=>{const n=document.createElement('div');n.innerHTML=cardSVG(cardOf(t.c),rot);n.style.cssText='width:100%;height:100%';n.firstElementChild.style.cssText='display:block;width:100%;height:100%';return n},
     ghostSize:(t,a)=>{const m=boardCanvas.querySelector('.sr-bsvg')?.getScreenCTM(),k=m?Math.hypot(m.a,m.b):1;return {width:2*BW*k,height:2*BH*k}},
-    target:p=>{const svg=boardCanvas.querySelector('.sr-bsvg');if(!svg||!BoardDrag.inside(p,svg.getBoundingClientRect()))return null;const q=toBoard(p.x,p.y),v=svg.viewBox.baseVal;if(!q||q.fx*BW<v.x||q.fx*BW>v.x+v.width||q.fy*BH<v.y||q.fy*BH>v.y+v.height)return null;return nearestAnchor(q.fx,q.fy)},
+    target:p=>{const q=toBoard(p.x,p.y);return q?nearestAnchor(q.fx,q.fy):null},
+    autoPan:(t,p,dt)=>viewport.edgePan(p,dt),
     targets:()=>legalInfo().anc.map(([x,y])=>({x,y})),key:a=>a.x+','+a.y,
     validate:(t,a)=>myTurn()&&!lock&&sel===t.c&&s.hands[hs].includes(t.c)&&legalInfo().ancSet.has(a.x+','+a.y),
     preview:(t,a)=>{anchor=a;drawBoard();drawDock()},
@@ -928,7 +897,7 @@ function mountSprawl(self, container, ctx) {
     ctx.players.forEach((p, i) => { if (!p.human) later(() => say(i, 'start'), D(500 + i * 500)); });
     openModePick();
   }
-  return { destroy() { dead = true;offs.forEach(off=>off());clearTimeout(botTimer); if(pan){const id=pan.id;pan=null;try{boardCanvas.releasePointerCapture(id);}catch{}} dragMaster?.destroy(); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  return { destroy() { dead = true;offs.forEach(off=>off());clearTimeout(botTimer); dragMaster?.destroy();viewport.destroy(); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
 const CSS = `
@@ -1085,7 +1054,7 @@ const CSS = `
 /* City art and readability layers. Road strokes remain above all zone markings. */
 .g-sprawlopolis .sr-board{display:grid;grid-template-rows:auto minmax(0,1fr);place-items:stretch;gap:3px;background:var(--sr-bg,linear-gradient(#152c30,#102024)) center/cover}
 .g-sprawlopolis .sr-boardcanvas{min-width:0;min-height:0;overflow:hidden}
-.g-sprawlopolis .sr-boardcanvas .sr-bsvg{width:100%;height:100%}
+.g-sprawlopolis .sr-boardcanvas .sr-bsvg{width:100%;height:100%;touch-action:none}.g-sprawlopolis .sr-boardcanvas .bs-mini{z-index:2}
 .g-sprawlopolis .sr-boardtools{display:flex;align-items:center;justify-content:space-between;gap:3px;flex-wrap:wrap;padding:2px 3px;background:#102126dc;border-radius:7px}
 .g-sprawlopolis .sr-views,.g-sprawlopolis .sr-zoom{display:flex;align-items:center;gap:3px;flex-shrink:0}
 .g-sprawlopolis .sr-boardtools button{font-size:11px;min-height:29px;min-width:29px;padding:3px 6px;border:1px solid #b4d4d44d;border-radius:5px;background:#162f35;color:#f1f7f4}

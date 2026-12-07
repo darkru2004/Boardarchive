@@ -53,4 +53,32 @@ function mountGrid(container,{bounds,cellSize=48,adapter,onPreview=()=>{},onCame
  const ro=new ResizeObserver(()=>{if(stage.clientWidth&&stage.clientHeight){camera.resize(stage.clientWidth,stage.clientHeight);invalidate();}});ro.observe(stage);setBoard([],bounds,{preserveScale:false});
  return{stage,main,placement,camera,setBoard,select,bindTray,transformDrag:key=>dragMaster?.transform(key)??false,zoomBy,reset,focusPlacement,move(dx,dy){const p=placement.preview();if(p)placement.move(p.anchor.x+dx,p.anchor.y+dy);},destroy(){dead=true;ab.abort();gestures.destroy();ro.disconnect();if(frame)cancelAnimationFrame(frame);dragMaster?.destroy();stage.remove();}};
 }
-export {mountGrid};
+// Shared viewport for boards with their own artwork/geometry (rectangles, roads, overlapping cards).
+// The game supplies its rendered SVG and world-space minimap cells; camera/input stay in the SDK.
+function mountSvgBoard(container,{maxZoom=8,gestureEnabled=()=>true,onCamera=()=>{},onTap=()=>{}}={}){
+ const stage=document.createElement('div');stage.className='bs-stage';container.append(stage);
+ const surface=document.createElement('div');surface.className='bs-main';surface.tabIndex=0;surface.setAttribute('role','region');surface.setAttribute('aria-label','게임판. 이동, 핀치 확대, 방향키, 전체 보기');stage.append(surface);
+ const mini=svg('svg',{class:'bs-mini',role:'button',tabindex:0,'aria-label':'미니맵'},stage),cells=svg('g',{},mini),view=svg('rect',{fill:'#f6e3a2','fill-opacity':.16,stroke:'#ffe3a2','stroke-width':2,'vector-effect':'non-scaling-stroke','pointer-events':'none'},mini);mini.style.display='none';
+ const camera=S.createCamera({width:1,height:1,viewportWidth:1,viewportHeight:1,maxZoom,padding:0});
+ const ab=new AbortController(),listen=(el,n,f,o={})=>el.addEventListener(n,f,{...o,signal:ab.signal});
+ let board=null,dead=false,frame=0;
+ const attr=(el,a)=>{for(const [k,v] of Object.entries(a))el.setAttribute(k,String(v));};
+ function measure(){const r=surface.getBoundingClientRect(),c=camera.snapshot();if(r.width>0&&r.height>0&&(Math.abs(r.width-c.viewportWidth)>.01||Math.abs(r.height-c.viewportHeight)>.01))camera.resize(r.width,r.height);return r;}
+ function paint(){if(dead||!board)return;measure();const c=camera.snapshot(),b=c.bounds,v=camera.visible(),x=Math.max(b.x,v.x1),y=Math.max(b.y,v.y1);attr(board,{viewBox:`${v.x1} ${v.y1} ${v.x2-v.x1} ${v.y2-v.y1}`});attr(view,{x,y,width:Math.max(0,Math.min(b.x+b.width,v.x2)-x),height:Math.max(0,Math.min(b.y+b.height,v.y2)-y)});mini.style.display=c.zoom<1.05?'none':'';onCamera(c);}
+ function invalidate(){if(!frame&&!dead)frame=requestAnimationFrame(()=>{frame=0;paint();});}
+ const enabled=()=>!dead&&!!board&&gestureEnabled();
+ const inBounds=p=>{const b=camera.snapshot().bounds;return p.x>=b.x&&p.y>=b.y&&p.x<=b.x+b.width&&p.y<=b.y+b.height;};
+ const hit=(p,r)=>p.x>=r.left&&p.x<=r.right&&p.y>=r.top&&p.y<=r.bottom;
+ const gestures=S.bindGestures(surface,camera,{enabled,onChange:paint,onTap:p=>{const q=camera.screenToWorld(p.x,p.y);if(inBounds(q))onTap(q);}});
+ function setBoard(next,bounds,items=[]){if(dead)return;const fit=!board||camera.snapshot().zoom<1.05;board=next;surface.replaceChildren(board);measure();camera.setBounds(bounds,{preserveScale:!fit});if(fit)camera.reset();attr(mini,{viewBox:`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`});cells.replaceChildren();for(const p of items)svg('rect',{x:p.x,y:p.y,width:p.width,height:p.height,fill:p.color||'#729783',stroke:'#263b30','stroke-width':.7},cells);paint();}
+ function setZoom(z){if(!enabled())return;measure();if(z<=1)camera.reset();else camera.zoomAt(z);paint();}
+ function clientToWorld(p){if(!board||dead)return null;const r=measure();if(!hit(p,r)||mini.style.display!=='none'&&hit(p,mini.getBoundingClientRect()))return null;const q=camera.screenToWorld(p.x-r.left,p.y-r.top);return inBounds(q)?q:null;}
+ function edgePan(p,dt){if(!board||dead||camera.snapshot().zoom<1.05)return;const r=measure();if(!hit(p,r)||mini.style.display!=='none'&&hit(p,mini.getBoundingClientRect()))return;const v=S.edgeVelocity({x:p.x-r.left,y:p.y-r.top},r.width,r.height);if(v.x||v.y){camera.pan(v.x*dt,v.y*dt);paint();}}
+ listen(mini,'pointerdown',e=>{if(!enabled()||e.button>0)return;const m=mini.getScreenCTM();if(!m)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());camera.focus(p.x,p.y);paint();e.preventDefault();});
+ listen(mini,'keydown',e=>{if(enabled()&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setZoom(1);}});
+ listen(surface,'keydown',e=>{if(!enabled())return;const keys={ArrowLeft:[45,0],ArrowRight:[-45,0],ArrowUp:[0,45],ArrowDown:[0,-45]};if(keys[e.key]){camera.pan(...keys[e.key]);paint();}else if(e.key==='+'||e.key==='=')setZoom(camera.snapshot().zoom*1.35);else if(e.key==='-')setZoom(camera.snapshot().zoom/1.35);else if(e.key==='Home')setZoom(1);else return;e.preventDefault();});
+ const ro=new ResizeObserver(invalidate);ro.observe(surface);
+ return {stage,surface,mini,camera,setBoard,setZoom,clientToWorld,edgePan,cancelGesture:gestures.cancel,destroy(){if(dead)return;dead=true;ab.abort();gestures.destroy();ro.disconnect();if(frame)cancelAnimationFrame(frame);stage.remove();}};
+}
+
+export {mountGrid,mountSvgBoard};
