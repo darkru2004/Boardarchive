@@ -92,7 +92,7 @@ export function mount(container,ctx){
   choices.clear();waiting=false;selected=[];dest=[];phase='pick';review=s.last.settlement;helpOpen=false;
   logs.push('R'+round+' · '+(turn+1)+'턴: '+s.last.placed.map((a,i)=>name(i)+' '+(a.join(', ')||'배치 없음')).join(' / '));
   if(!s.over)precommit();
-  net.publish({...s,netReadySeats:[...choices.keys()]});render();
+  net.publish({...s,netReadySeats:[...choices.keys()]});render();gardenFx();
  }
  function submitDraft(seat,m){
   if(!host||s.over||!Number.isInteger(seat)||seat<0||seat>=s.players.length||choices.has(seat)||!E.validate(s,seat,m))return false;
@@ -158,9 +158,15 @@ export function mount(container,ctx){
   }else if(hand){hand.dispose();hand=null;}
  layoutPiles();refreshPreview();showScoreDetail();if(net&&!canChoose()&&!review)for(const b of body.querySelectorAll('[data-clear],[data-pick],[data-reset],[data-swap],[data-confirm],[data-dest],[data-discard]'))b.disabled=true;}
  function anchor(n){return body.querySelector('.oh-pile-slot[data-oh-face="'+n+'"] .ba-card');}
+ let gardenFxEvent='';
+ function gardenFx(){const last=s.last;if(!last)return;const event='oh:'+last.round+':'+last.turn;if(gardenFxEvent===event)return;gardenFxEvent=event;
+ const kinds={water:'ripple',plant:'leaf',stone:'stone',sakura:'petal'};
+ for(const n of last.placed[me]||[]){const el=anchor(n);if(el)void play('nature',{el,kind:kinds[E.kind(n)],power:1.2,eventId:event+':'+n});}
+ for(let i=0;i<s.players.length;i++){if(i===me||!last.placed[i]?.length)continue;const el=body.querySelector('[data-oh-opp="'+i+'"] .oh-range');if(el)void play('nature',{el,kind:kinds[E.kind(last.placed[i][0])],power:.65,eventId:event+':opp:'+i});}
+ }
  async function place(d){if(dead||busy||!canChoose()||phase!=='place')return;let g=draftGarden(),n=selected[dest.length];if(n==null||!E.put(g,n,d))return;const from=hand?.getAnchor(id(n))?.querySelector('.ba-card'),rect=from?fx?.rect?.(from):null,node=from?.cloneNode(true);if(node&&rect)Object.assign(node.style,{width:rect.w+'px',height:rect.h+'px',left:'0',top:'0',transform:'none'});dest.push(d);if(dest.length===2)phase='confirm';busy=true;render();try{if(rect&&node){if(d===-1)await play('discard',{from:rect,node});else{const to=anchor(n);if(to)await play('play',{from:rect,to,node,power:1});}}}finally{busy=false;if(!dead)render();}}
  async function dealFx(){const els=[...body.querySelectorAll('.oh-hand .ba-card')];if(!els.length||!fx?.on)return;const incoming=(me-(s.round===2?-1:1)+s.players.length)%s.players.length,from=s.turn===0?body.querySelector('.oh-head'):body.querySelector('[data-oh-opp="'+incoming+'"]');if(!from)return;const back=renderer.render({id:'ohanami-back-fx',face:'back',backKey:'common'}),r=els[0].getBoundingClientRect();Object.assign(back.element.style,{width:r.width+'px',height:r.height+'px'});try{await play('deal',{from,els,node:back.element,flip:true});}finally{back.dispose();}}
- async function confirm(){if(dead||busy||!canChoose()||phase!=='confirm')return;const m={cards:selected.slice(),dest:dest.slice()};if(!E.validate(s,me,m))return;if(net){if(guest){waiting=net.move(m);if(waiting){selected=[];dest=[];phase='pick';render();}}else submitDraft(me,m);return;}for(let i=0;i<s.players.length;i++)E.applyMove(s,i===me?m:bots[i]);logs.push('R'+s.last.round+' · '+s.last.turn+'턴: '+s.last.placed.map((a,i)=>name(i)+' '+(a.join(', ')||'배치 없음')).join(' / '));review=s.last.settlement;selected=[];dest=[];phase='pick';if(!s.over&&!review)precommit();busy=true;render();try{if(review){await play('roundEnd',{text:review.round+'라운드 정산'});if(!dead)await Promise.all(review.gained.map((amount,i)=>amount?play('score',{el:body.querySelector('[data-oh-score="'+i+'"]'),amount,power:1}):Promise.resolve()));}else await dealFx();}finally{busy=false;if(!dead)render();}}
+ async function confirm(){if(dead||busy||!canChoose()||phase!=='confirm')return;const m={cards:selected.slice(),dest:dest.slice()};if(!E.validate(s,me,m))return;if(net){if(guest){waiting=net.move(m);if(waiting){selected=[];dest=[];phase='pick';render();}}else submitDraft(me,m);return;}for(let i=0;i<s.players.length;i++)E.applyMove(s,i===me?m:bots[i]);logs.push('R'+s.last.round+' · '+s.last.turn+'턴: '+s.last.placed.map((a,i)=>name(i)+' '+(a.join(', ')||'배치 없음')).join(' / '));review=s.last.settlement;selected=[];dest=[];phase='pick';if(!s.over&&!review)precommit();busy=true;render();gardenFx();try{if(review){await play('roundEnd',{text:review.round+'라운드 정산'});if(!dead)await Promise.all(review.gained.map((amount,i)=>amount?play('score',{el:body.querySelector('[data-oh-score="'+i+'"]'),amount,power:1}):Promise.resolve()));}else await dealFx();}finally{busy=false;if(!dead)render();}}
  const dragStyle=document.createElement('style');dragStyle.textContent='.ohanami-v2 .oh-hand .oh-active{touch-action:none;cursor:grab}.ohanami-v2 .oh-drag-target{outline:3px solid #328e57!important;outline-offset:-3px}';root.append(dragStyle);
  const dragAllowed=()=>!dead&&!busy&&!review&&!helpOpen&&canChoose()&&phase==='place';
  const dragTargets=t=>{if(!dragAllowed()||t.id!==selected[dest.length])return [];return [-1,0,1,2].filter(d=>E.put(draftGarden(),t.id,d)).map(d=>({d}))};
@@ -192,7 +198,7 @@ export function mount(container,ctx){
   precommit();net.publish({...s,netReadySeats:[...choices.keys()]});
  }else if(guest){
   review=s.last?.settlement??null;
-  offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;const changed=rev>lastRev;lastRev=rev;lost=!!net.lost;waiting=!!v.submitted;dragMaster.cancel();s=v;if(changed){selected=[];dest=[];phase='pick';review=s.last?.settlement??null;helpOpen=false;busy=false;}render()}),net.on('reject',()=>{waiting=!!net.view?.submitted;selected=[];dest=[];phase='pick';render()}),net.on('lost',()=>{lost=true;dragMaster.cancel();render()}),net.on('end',()=>{finishNetwork()}),net.on('takeover',()=>render()),net.on('restored',()=>render()));
+  offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;const changed=rev>lastRev,old=s.last,now=v.last,consecutive=now&&(!old?now.round===1&&now.turn===1:now.round===old.round?now.turn===old.turn+1:now.round===old.round+1&&now.turn===1&&!!old.settlement);lastRev=rev;lost=!!net.lost;waiting=!!v.submitted;dragMaster.cancel();s=v;if(changed){selected=[];dest=[];phase='pick';review=s.last?.settlement??null;helpOpen=false;busy=false;}render();if(changed&&consecutive)gardenFx()}),net.on('reject',()=>{waiting=!!net.view?.submitted;selected=[];dest=[];phase='pick';render()}),net.on('lost',()=>{lost=true;dragMaster.cancel();render()}),net.on('end',()=>{finishNetwork()}),net.on('takeover',()=>render()),net.on('restored',()=>render()));
  }else precommit();
  fit();render();return {destroy(){dead=true;offs.forEach(off=>off());dragMaster.destroy();observer?.disconnect();clearCards();renderer.dispose();owned.forEach(u=>URL.revokeObjectURL(u));cache.clear();window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit);root.remove();}};
 }
