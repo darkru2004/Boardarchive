@@ -283,6 +283,38 @@ function tick(now) {
         g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, size, 0, Math.PI * 2); g.fill();
       } else if (p.type === 'ring') {
         g.strokeStyle = p.color; g.lineWidth = Math.max(0.5, p.width * (1 - u)); g.beginPath(); g.arc(p.x, p.y, size, 0, Math.PI * 2); g.stroke();
+      } else if(p.type==='eventGlyph'){
+        g.save();g.translate(p.x,p.y);g.lineCap='round';g.lineJoin='round';g.strokeStyle=p.color;g.fillStyle=p.color;
+        const q=p.size, t=Math.min(1,u*2.6), ease=1-(1-t)**3, pulse=Math.sin(Math.PI*u), R=q*(.68+.32*ease), k=p.kind;
+        g.lineWidth=Math.max(1,q*.055);g.globalAlpha=Math.min(1,p.alpha*Math.min(1,u*8)*Math.min(1,(1-u)*4));
+        const path=pts=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};
+        if(k==='foodCombo'){
+          g.beginPath();g.ellipse(0,q*.17,R,R*.42,0,0,Math.PI*2);g.stroke();
+          for(let j=-1;j<=1;j++){g.beginPath();g.moveTo(j*q*.32,q*.03);g.bezierCurveTo(j*q*.32-q*.25,-q*.25,j*q*.32+q*.24,-q*.42,j*q*.32,-q*(.48+.45*ease));g.stroke();}
+          if(u>.22){g.lineWidth=q*.045;g.beginPath();g.ellipse(0,q*.17,R*(1+.23*pulse),R*.5,0,0,Math.PI*2);g.stroke();}
+        }else if(k==='absorb'||k==='consume'){
+          for(let j=0;j<3;j++){const ang=j*Math.PI*2/3+u*Math.PI*1.8,rad=q*(1-.7*ease);g.beginPath();g.arc(0,0,Math.max(q*.15,rad),ang,ang+Math.PI*.46);g.stroke();const x=Math.cos(ang)*rad,y=Math.sin(ang)*rad;g.beginPath();g.arc(x,y,q*.08,0,Math.PI*2);g.fill();}
+          g.beginPath();g.arc(0,0,q*(.08+.2*pulse),0,Math.PI*2);g.fill();
+        }else if(k==='grow'){
+          const h=q*(.25+ease*.9);path([[0,q*.52],[0,q*.52-h]]);for(let j=0;j<3;j++){const y=q*.32-j*h*.26,dir=j%2?1:-1;g.beginPath();g.moveTo(0,y);g.quadraticCurveTo(dir*q*.52*ease,y-q*.4,dir*q*.6*ease,y-q*.22);g.quadraticCurveTo(dir*q*.24*ease,y+q*.08,0,y);g.fill();}
+          if(u>.28)path([[-q*.42,-q*.62],[0,-q*.94],[q*.42,-q*.62]]);
+        }else if(k==='trickWin'||k==='trickLoss'){
+          const sign=k==='trickWin'?1:-1,dy=q*(1-ease)*sign*.55;g.translate(0,dy);
+          if(sign>0){path([[-q*.78,-q*.05],[-q*.28,q*.47],[q*.7,-q*.65]]);g.beginPath();g.arc(0,0,R,Math.PI*.2,Math.PI*1.8);g.stroke();}
+          else{for(let j=0;j<2;j++){const x=(j-.5)*q*.52;path([[x-q*.24,-q*.48],[x+q*.24,0],[x-q*.24,q*.48]]);}}
+        }else if(k==='scoreChain'){
+          for(let j=0;j<3;j++){const step=Math.max(0,Math.min(1,u*4-j*.65));if(!step)continue;const x=(j-1)*q*.55,y=q*(.52-.45*j);g.beginPath();g.arc(x,y,q*.15*step,0,Math.PI*2);g.fill();if(j&&step>.3)path([[x-q*.55,y+q*.45],[x-q*.1,y+q*.06]]);}
+        }else if(k==='tileJoin'){
+          const d=q*.45*(1-ease);for(const sign of [-1,1]){const x=sign*(q*.47+d);path([[x-sign*q*.36,-q*.64],[x+sign*q*.36,-q*.64],[x+sign*q*.36,q*.64],[x-sign*q*.36,q*.64]]);}if(u>.3)path([[0,-q*.62],[0,q*.62]]);
+        }else if(k==='stitch'){
+          const n=12;g.setLineDash([q*.13,q*.12]);g.beginPath();for(let j=0;j<=Math.floor(ease*n);j++){const a=j/n*Math.PI*2-Math.PI/2,x=Math.cos(a)*q*.86,y=Math.sin(a)*q*.7;j?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();g.setLineDash([]);
+        }else if(k==='ceramicCrack'){
+          const branches=[[[0,-.9],[.12,-.2],[-.18,.16],[.17,.8]],[[.12,-.2],[.65,-.45]], [[-.18,.16],[-.8,.38]],[[.02,.45],[.7,.7]]];for(const line of branches){const n=Math.max(2,Math.ceil(ease*line.length));path(line.slice(0,n).map(([x,y])=>[x*q,y*q]));}
+        }else if(k==='territory'||k==='seal'||k==='wildLanding'){
+          if(k==='wildLanding'){for(let j=0;j<4;j++){const an=(j-1.5)*.62-Math.PI/2;g.beginPath();g.ellipse(Math.cos(an)*R,Math.sin(an)*R,q*.15,q*.21,an,0,Math.PI*2);g.fill();}g.beginPath();g.ellipse(0,q*.14,q*.37,q*.28,0,0,Math.PI*2);g.fill();}
+          else{g.beginPath();for(let j=0;j<=6;j++){const an=j*Math.PI/3-Math.PI/2,x=Math.cos(an)*R,y=Math.sin(an)*R;j?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();if(k==='seal')path([[-q*.45,0],[-q*.08,q*.33],[q*.52,-q*.47]]);}
+        }
+        g.restore();
       } else if(p.type==='cardShard'||p.type==='cardArrow'||p.type==='cardSlash'){
         g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.fillStyle=p.color;g.strokeStyle=p.color;g.lineWidth=Math.max(1,size*.16);g.lineCap='round';g.lineJoin='round';g.beginPath();
         if(p.type==='cardShard'){g.moveTo(-size*.65,-size);g.lineTo(size*.65,-size*.7);g.lineTo(size*.25,size);g.lineTo(-size*.85,size*.45);g.closePath();g.fill();g.strokeStyle='#ffffff';g.lineWidth=.5;g.stroke();}
@@ -765,7 +797,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       cardAction(el,{kind='break',color=null,power=1,direction=1}={}){
         if(off()||!el||(isEl(el)&&!el.isConnected))return Promise.resolve();
         const r=rectOf(el);if(!validFlightRect(r)||r.x+r.w<=0||r.y+r.h<=0||r.x>=window.innerWidth||r.y>=window.innerHeight)return Promise.resolve();
-        const presets={break:['#fa795f','#ffd5a2','cardShard',.45,12],reverse:['#79d5ff','#e4f8ff','cardArrow',.42,2],skip:['#f4c477','#fff0c7','cardSlash',.35,3],chain:['#e9c87c','#fff2cf','cardShard',.36,6],penalty:['#ea7468','#ffd5b7','cardShard',.42,8],reward:['#a0db8f','#fff0bb','star',.48,10],shield:['#74dbb0','#e5fff0','cardArrow',.42,2],charge:['#ff9d59','#ffdb88','spark',.52,9],blast:['#ff653e','#ffdd8d','cardShard',.58,16],steal:['#a7b9f2','#e7f2ff','cardSlash',.32,4],foodCombo:['#ffad63','#fff0b7','star',.56,12],absorb:['#83d4c2','#e9fff0','dot',.46,12],consume:['#d5b28a','#ffe6ba','dot',.42,9],grow:['#79ce75','#fff4bc','star',.62,12],trickWin:['#f0c46c','#fff3cc','cardShard',.48,10],trickLoss:['#a6b5c9','#e2e8f1','cardSlash',.34,3],scoreChain:['#ffcf67','#fff6d3','spark',.48,11]};
+        const presets={break:['#fa795f','#ffd5a2','cardShard',.45,12],reverse:['#79d5ff','#e4f8ff','cardArrow',.42,2],skip:['#f4c477','#fff0c7','cardSlash',.35,3],chain:['#e9c87c','#fff2cf','cardShard',.36,6],penalty:['#ea7468','#ffd5b7','cardShard',.42,8],reward:['#a0db8f','#fff0bb','star',.48,10],shield:['#74dbb0','#e5fff0','cardArrow',.42,2],charge:['#ff9d59','#ffdb88','spark',.52,9],blast:['#ff653e','#ffdd8d','cardShard',.58,16],steal:['#a7b9f2','#e7f2ff','cardSlash',.32,4],foodCombo:['#ffad63','#fff0b7','star',.56,12],absorb:['#83d4c2','#e9fff0','dot',.46,12],consume:['#d5b28a','#ffe6ba','dot',.42,9],grow:['#79ce75','#fff4bc','star',.62,12],trickWin:['#f0c46c','#fff3cc','cardShard',.48,10],trickLoss:['#a6b5c9','#e2e8f1','cardSlash',.34,3],scoreChain:['#ffcf67','#fff6d3','spark',.48,11],tileJoin:['#b8e8f0','#fff6c9','spark',.55,7],stitch:['#d5bb91','#fff0ce','spark',.65,4],ceramicCrack:['#d9e3ed','#fff3db','cardShard',.58,11],territory:['#8bc8a2','#f3e8a0','dot',.6,8],seal:['#e3bc69','#fff2c0','star',.65,10],wildLanding:['#ad9369','#d5e3a2','cardShard',.52,7]};
         if(!Object.hasOwn(presets,kind))return Promise.resolve();
         const [a,b,type,life,n]=presets[kind],cs=colors(color,[a,b]),speed=fxPrefs.speed,lv=LV(),R=clamp(Math.min(r.w,r.h)*.5,10,43)*clamp(Number.isFinite(power)?power:1,.5,1.5),list=[];
         const count=Math.max(1,Math.round(n*(lv===1?.55:lv===3?1.25:1)));
@@ -773,7 +805,10 @@ export function makeFx({ fast = false, game = null } = {}) {
           const t=i/count*Math.PI*2+rnd(-.2,.2),v=R*rnd(2,4.5),fixed=type==='cardArrow'||type==='cardSlash',sz=fixed?R*(type==='cardArrow'?.68:.48):clamp(R*.21,3,9),inward=kind==='absorb'||kind==='consume',edge=inward?R*.9:R*.16,dir=inward?-1:1;
           list.push(P({x:r.cx+(fixed?0:Math.cos(t)*edge),y:r.cy+(fixed?0:Math.sin(t)*edge),vx:fixed?0:Math.cos(t)*(inward?R*3:v)*speed*dir,vy:fixed?0:(Math.sin(t)*(inward?R*3:v)*dir-(inward?0:R*.5))*speed,ay:fixed||inward?0:R*3*speed*speed,drag:(inward?1.2:2.4)*speed,life:life/speed,size:sz,size2:fixed?sz*(1.4+i*.16):sz*.45,color:cs[i%cs.length],type,rot:type==='cardArrow'?i*Math.PI:fixed?-.55+i*.2:t,vr:(type==='cardArrow'?direction*4:fixed?0:rnd(-6,6))*speed,add:type!=='cardShard',alpha:.85,fadeIn:kind==='charge'||inward}));
         }
-        emit(list);return lifeWait(life);
+        if(['foodCombo','absorb','consume','grow','trickWin','trickLoss','scoreChain','tileJoin','stitch','ceramicCrack','territory','seal','wildLanding'].includes(kind)){
+          list.push(P({x:r.cx,y:r.cy,drag:0,life:(life+.16)/speed,size:R*.84,size2:R*.84,color:cs[0],type:'eventGlyph',kind,add:false,alpha:.95,fadePow:.6}));
+        }
+        emit(list);return lifeWait(life+.16);
       },
       // Dream/magic pack: short local effects in the same owned canvas.
       dream(el,{kind='mist',power=1,color=null}={}){
