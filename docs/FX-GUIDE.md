@@ -181,3 +181,10 @@ fx.play('play', { from, to: q('.slot') });   // ③ 장면 한 줄 (기다리지
 ## S4 9-2A 카드 사건 연출
 - `fx.play('cardAction',{el,kind,color?,text?,power?,direction?,sound?,eventId?})`: 공용 scope/캔버스/속도/입자 예산 유지, 국소 충격·파편·화살표·슬래시. 종류 break, reverse, skip, chain, penalty, reward, shield, charge, blast, steal. 카드나 실제 대상만 사용하며 전체 UI 흔들기/복제 금지. 숫자 팝업은 numberMotion 소유, 같은 사건 소리 중복 금지.
 - 폭발 고양이 기존 행동 카드 패널에 폭탄 긴장·해체·폭발 연동; 비공개 강탈 보존. 우노 방향 전환/UNO/벌칙. 플립7 버스트·성공·두 번째 기회/소멸, 패널 전체 비행 제거. 스카이조 실제 제거된 열 좌표. 라마 칩 감점/반납. 젝스님트 각 카드의 실제 시작 위치에서 회수 및 연쇄 착지. 게임 규칙/AI/프로토콜/CSS/에셋 ID 유지.
+
+
+## S5 9-2B · 9-3A (2026-12-07, 작업 브랜치)
+- 공용 `fx.play('cardAction',{el,kind,power?,color?,sound?,eventId?})`에 foodCombo / absorb / consume / grow / trickWin / trickLoss / scoreChain 및 tileJoin / stitch / ceramicCrack / territory / seal / wildLanding 추가. 기존 Canvas와 scope, 입자 예산, 속도, OFF 및 기존 SFX 슬롯 재사용. 중심 glyph는 음식 증기·접시, 자원 나선 수렴, 잎의 성장, 승리 체크/패배 화살표, 연쇄 노드, 타일 결합, 바느질, 균열, 영역 육각형, 인장, 발자국으로 구분. 별도 엔진·이미지 없음.
+- 9-2B: 노땡스 실제 카드·칩 좌표/연속 카드, 스시고 공개 조합·푸딩/카드 분배, 포인트 셀러드 카드 이동·채소·조건 변화, 오하나미 확정 정원 자연 효과, 팜 아일랜드 자원 변화/성장과 토큰 SDK 소유권, 포 노스우드 트릭/영지 방문 연결.
+- 9-3A 1차 연결: 킹도미노 배치/영토, 쿼클 6개 순차 활성화, 아줄 타일/초과 파편, 패치워크 신규 천 칸/단추, 캐스캐디아 타일·동물 착지, 프로젝트 L 로컬 배치/보상/완성. 실제 지형 경계 블렌딩, 캐스캐디아 게스트와 프로젝트 L 상대·게스트 사건 표현은 별도 개선 대상으로 남음.
+- 사용자 지시: 신규 FX는 고유한 움직임을 갖도록 구현. 작업 브랜치에 누적하고 별도 승인 전 병합·사이트 배포 금지. UI 마스터 수정 및 규칙·AI·네트워크·자산 ID 유지. 브라우저·실기·배포 검수 미실시; 구현 상태와 실기 합격을 구분한다.
