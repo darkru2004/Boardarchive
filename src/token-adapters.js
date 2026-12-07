@@ -1,7 +1,7 @@
 /* Presentation-only effects; use the existing Archive FX implementation via an injected scope. */
 export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,flightProfile,soundOwner=resolveArt?'game':'token'}={}){
  const doc=root.ownerDocument,NS='http://www.w3.org/2000/svg';
- let host=null,scope=null,dead=false;
+ let host=null,scope=null,dropPortal=null,dead=false;
  const ghosts=new Set(),hidden=new Map();
  function reveal(n,record){if(hidden.get(n)!==record)return;hidden.delete(n);n.style.visibility=record.value;}
  function hide(n){if(!n?.style||hidden.has(n))return null;const r={value:n.style.visibility};hidden.set(n,r);n.style.visibility='hidden';return ()=>reveal(n,r);}
@@ -10,17 +10,17 @@ export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,flightP
   for(const g of ghosts){try{for(const a of g.getAnimations?.()||[])a.cancel();}catch{}g.remove();}
   ghosts.clear();for(const [n,r] of hidden)reveal(n,r);
  }
- function dispose(){if(dead)return;dead=true;cancel();if(scope&&scope!==fx)scope.releaseScope?.();host?.remove();host=null;scope=null;}
+ function dispose(){if(dead)return;dead=true;cancel();if(scope&&scope!==fx)scope.releaseScope?.();dropPortal?.();dropPortal=null;host?.remove();host=null;scope=null;}
  function getScope(){
   if(!fx||dead)return null;
   if(scope&&host?.isConnected!==false){const parent=doc.fullscreenElement||doc.body;if(parent&&host.parentNode!==parent)parent.appendChild(host);return scope;}
-  if(host){host.remove();host=null;scope=null;}
+  if(host){if(scope!==fx)scope?.releaseScope?.();dropPortal?.();dropPortal=null;host.remove();host=null;scope=null;}
   // Use an owned HTML subtree. Do not skip/destroy a shared game FX scope.
   if(root.isConnected===false)return null;
   const parent=doc.fullscreenElement||doc.body;
   if(!parent||!fx.scope)return null;
-  host=doc.createElement('div');host.setAttribute('class','ba-token-fx-host');host.setAttribute('aria-hidden','true');host.inert=true;host.style.cssText='position:fixed!important;inset:0!important;width:0!important;height:0!important;pointer-events:none!important;overflow:visible!important;';parent.appendChild(host);
-  try{scope=fx.scope(host);}catch{host.remove();host=null;return null;}if(!scope){host.remove();host=null;}return scope;
+  host=doc.createElement('div');host.setAttribute('class','ba-token-fx-host');host.setAttribute('aria-hidden','true');host.inert=true;host.style.cssText='position:fixed!important;inset:0!important;width:0!important;height:0!important;pointer-events:none!important;overflow:visible!important;';parent.appendChild(host);dropPortal=fx.ownPortal?.(host);
+  try{scope=fx.scope(host);}catch{dropPortal?.();dropPortal=null;host.remove();host=null;return null;}if(!scope){dropPortal?.();dropPortal=null;host.remove();host=null;}return scope;
  }
  function rect(r){
   if(!r)return null;
