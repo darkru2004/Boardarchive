@@ -74,7 +74,7 @@ export const baseArtCss=`
 .duel-asset-name{left:34%;right:6%;top:4.8%;height:13%;display:grid;place-items:center;font-weight:900;font-size:6.8cqw;overflow-wrap:anywhere;text-shadow:0 1px #ffefc8}
 .duel-asset-age{left:4%;width:28%;top:4%;height:13%;display:grid;place-items:center;font-family:Georgia,serif;font-size:11cqw;font-weight:900;color:#fff2b7;text-shadow:1px 1px #22170c,-1px -1px #22170c}
 .duel-asset-face[data-color=yellow] .duel-asset-age,.duel-asset-face[data-color=grey] .duel-asset-age{color:#321d08;text-shadow:0 1px #ffecae}
-.duel-asset-costs{left:4.3%;width:14%;top:23%;height:48%;display:flex;flex-direction:column;align-items:center;gap:1%;overflow:hidden}
+.duel-asset-costs{left:4.3%;width:14%;top:23%;height:46%;display:flex;flex-direction:column;align-items:center;gap:.4%;overflow:hidden}
 .duel-asset-chip{display:inline-flex;align-items:center;justify-content:center;flex-direction:column;min-width:0;position:relative;line-height:1}
 .duel-asset-icon{object-fit:contain!important;display:block;width:12cqw;height:10cqw;max-width:100%}
 .duel-asset-num{font:900 5.6cqw/1 Georgia,serif;color:#33200a;text-shadow:0 1px #fff3c2}
@@ -83,19 +83,19 @@ export const baseArtCss=`
 .duel-asset-effect-item{display:flex;flex-wrap:wrap;min-width:0;flex:1 1 0;align-items:center;justify-content:center;gap:.6cqw}
 .duel-asset-effect-item .duel-asset-chip{flex-direction:row}
 .duel-asset-effect-item .duel-asset-icon{width:12cqw;height:13cqw}
-.duel-asset-effect-item .duel-asset-num{color:inherit;text-shadow:inherit;font-size:9cqw}
+.duel-asset-vp .duel-asset-num{position:absolute;inset:0;display:grid;place-items:center;font-size:7cqw!important}\n.duel-asset-effect-item .duel-asset-num{color:inherit;text-shadow:inherit;font-size:9cqw}
 .duel-asset-label{display:block;font-size:3.5cqw;font-weight:800}
 .duel-asset-sep{font-size:6cqw}
 .duel-asset-face[data-color=yellow] .duel-asset-effects,.duel-asset-face[data-color=grey] .duel-asset-effects,.duel-asset-wonder .duel-asset-effects{color:#2e1b08;text-shadow:0 1px #fff1c7}
 .duel-asset-wonder{aspect-ratio:10/7;height:auto}
 .duel-asset-wonder .duel-asset-name{top:2%;left:23%;right:23%;height:12%;font-size:5cqw}
 .duel-asset-wonder .duel-asset-illustration{left:3%;width:94%;top:12%;height:62%}
-.duel-asset-wonder .duel-asset-costs{left:5%;right:5%;width:auto;height:13%;top:76%;flex-direction:row;justify-content:center;gap:2%;background:#f5dfaf}
+.duel-asset-wonder .duel-asset-costs{left:5%;right:5%;width:auto;height:9.5%;top:75.5%;flex-direction:row;justify-content:center;gap:2%;background:#f5dfaf}
 .duel-asset-wonder .duel-asset-costs .duel-asset-chip{flex-direction:row}
 .duel-asset-wonder .duel-asset-costs .duel-asset-icon{width:6cqw;height:6cqw}
 .duel-asset-wonder .duel-asset-costs .duel-asset-num{font-size:4.2cqw}
-.duel-asset-wonder .duel-asset-effects{top:89%;height:9%;color:#2e1b08;gap:1%}
-.duel-asset-wonder .duel-asset-effect-item .duel-asset-icon{width:6cqw;height:5cqw}
+.duel-asset-wonder .duel-asset-effects{top:85%;height:12%;color:#2e1b08;gap:1%}
+.duel-asset-wonder .duel-asset-effect-item .duel-asset-icon{width:5.5cqw;height:4.5cqw}
 .duel-asset-wonder .duel-asset-effect-item .duel-asset-num{font-size:5cqw}
 .duel-asset-wonder .duel-asset-label{font-size:2.7cqw}
 .duel-asset-back{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
