@@ -25,7 +25,7 @@ function createTokenRenderer(model){
   const doc=root.ownerDocument, defs=model.definitions(options.definitions||[]), entries=new Map(), inventories=new Map(), trays=new Map();
   const selected=new Set(), numberJobs=new Map();let view=null,dead=false, prefs={motion:true,speed:1,quality:'normal'};
   const fxOwner=options.fxOwner??'token';if(!['token','game'].includes(fxOwner))throw Error('TOKEN_FX_OWNER');
-  const fx=createTokenEffects(root,{fx:fxOwner==='token'?options.adapters?.fx:null,resolveDefinition:type=>defs.get(type),resolveArt:options.artFlight===true?(id=>resolveImage(id)):undefined,flightProfile:options.artFlight===true?options.flightProfile:undefined});
+  const fx=createTokenEffects(root,{fx:fxOwner==='token'?options.adapters?.fx:null,resolveDefinition:type=>defs.get(type),resolveArt:options.artFlight===true?(id=>resolveImage(id)):undefined,flightProfile:options.artFlight===true?options.flightProfile:undefined,soundOwner:options.soundOwner??(options.artFlight===true?'game':'token')});
   const numbers=options.adapters?.numbers;
   const input=options.adapters?.input;
   const motion=()=>prefs.motion&&!doc.hidden&&!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -179,9 +179,9 @@ function createTokenRenderer(model){
     }
     plan=next.tokens.filter(t=>stacks.plans.has(t.id)).map(t=>({t,z:zones.get(t.location.zoneId),layout:stacks.plans.get(t.id),parent:inventoryPlan.get(t.location.zoneId)?.parent||trayPlan.get(t.location.zoneId)?.parent||target(t,zones.get(t.location.zoneId))}));
    }catch{options.onDiagnostic?.('INVALID_TOKEN_VIEW');return {applied:false,reason:'invalid'};}
-   const previous=view, animate=opts.animate!==false&&motion()&&previous&&next.revision===previous.revision+1;
+   const previous=view,confirmed=opts.animate!==false&&previous&&next.revision===previous.revision+1,animate=confirmed&&motion();
    const presentedIds=new Set(opts.presentedTokenIds??[]),presentedEvents=new Set(opts.presentedEventIds??[]);
-   const effects=animate?planTokenEvents(previous,next,opts.events).filter(e=>!presentedEvents.has(e.id)&&!(e.kind==='move'&&presentedIds.has(e.fromId))):[];
+   const effects=confirmed?planTokenEvents(previous,next,opts.events).filter(e=>!presentedEvents.has(e.id)&&!(e.kind==='move'&&presentedIds.has(e.fromId))):[];
    const before=new Map();for(const ev of effects)if(ev.fromId)before.set(ev.fromId,entries.get(ev.fromId)?.n.getBoundingClientRect?.());
    stopEffects();try{input?.cancel?.();}catch{}
    const keys=new Set(plan.map(p=>p.t.id));
@@ -231,11 +231,11 @@ function createTokenRenderer(model){
    view=next;
    // Opt-in host layout pass, before measuring real landing positions.
    try{options.afterLayout?.()}catch{options.onDiagnostic?.('TOKEN_AFTER_LAYOUT')}
-   if(animate){
+   if(confirmed){
     const after=new Map();for(const ev of effects)if(ev.toId)after.set(ev.toId,entries.get(ev.toId)?.n.getBoundingClientRect?.());
     const destinations=options.artFlight===true?new Map(effects.filter(e=>e.toId).map(e=>[e.toId,entries.get(e.toId)?.n])):undefined;
-    try{fx.play(effects,before,after,prefs,destinations);}catch{fx.cancel();}
-    if(typeof numbers?.count==='function'){
+    try{fx.play(effects,before,after,{...prefs,motion:!!animate},destinations);}catch{fx.cancel();}
+    if(animate&&typeof numbers?.count==='function'){
      const old=new Map(previous.tokens.map(t=>[t.id,t]));
      for(const e of entries.values()){
       const a=old.get(e.token.id),b=e.token,node=e.countNode;
