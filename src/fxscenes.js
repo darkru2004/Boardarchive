@@ -39,9 +39,10 @@ function cardTravel(fx,o,to,kind){
 }
 
 const roll = (fx, o, sign) => {   // value가 있으면 숫자를 굴린다
-  const v = num(o.value), a = num(o.amount); if (v == null || !o.el) return null;
+  const v = num(o.value), a = num(o.amount); if (o.count===false||o.numberPresented===true||v == null || !o.el) return null;
   return fx.countTo(o.el, v, { from: a == null ? null : v - sign * Math.abs(a) });
 };
+const floatNumber=(fx,anchor,text,o,style={})=>{if(o.popup===false||o.numberPresented===true||text==null)return;return fx.float(anchor,text,{...style,eventId:o.eventId,subject:o.numberSubject,art:o.numberArt!==false});};
 const dim = (fx, els, ms) => els.forEach(c => fx.anim(c, [{ filter: 'grayscale(0) brightness(1)' }, { filter: 'grayscale(.9) brightness(.7)', offset: 0.25 }, { filter: 'grayscale(.9) brightness(.7)', offset: 0.85 }, { filter: 'grayscale(0) brightness(1)' }], { duration: ms, composite: 'replace' }));
 
 export const SCENES = {
@@ -120,7 +121,7 @@ export const SCENES = {
     } else {
       fx.sfx('res.gain'); fx.glow(el, o.color || '#ffd76a'); fx.burst(el, { kind: 'star', color: o.color ? [o.color, '#ffffff'] : GOLD, n: 9 });
     }
-    fx.buzz(12); if (txt) fx.float(el, txt, { size: 24 + 4 * lvOf(o), color: o.color });
+    fx.buzz(12); if (txt) floatNumber(fx,el,txt,o,{size:24+4*lvOf(o),color:o.color});
     return roll(fx, { ...o, el }, 1);
   },
   // 손해 — 붉게 흔들림
@@ -128,7 +129,7 @@ export const SCENES = {
     const el = o.el || o.to; if (!el) return; const txt = minus(o.amount);
     fx.sfx('res.loss'); fx.buzz(25);
     if (lvOf(o) >= 2) fx.flash('#ff2a1a', 0.12 * K(o));
-    if (txt) fx.float(el, txt, { size: 26 });
+    if (txt) floatNumber(fx,el,txt,o,{size:26});
     fx.shake(el, 8 * K(o));
     return roll(fx, { ...o, el }, -1);
   },
@@ -137,7 +138,7 @@ export const SCENES = {
     const el = o.el; if (!el) return; const txt = plus(o.amount);
     fx.sfx('coin'); fx.sfx('fx.sparkle');
     fx.glow(el, o.color || '#ffd76a'); fx.burst(el, { kind: 'star', color: GOLD, n: 12 });
-    if (txt) fx.float(el, txt, { size: 32, color: o.color });
+    if (txt) floatNumber(fx,el,txt,o,{size:32,color:o.color});
     if (lvOf(o) >= 3) fx.rays(el, { color: o.color || '#ffd76a', power: 0.8, dur: 1300 });
     return roll(fx, o, 1);
   },
@@ -147,7 +148,7 @@ export const SCENES = {
     fx.sfx('heal'); fx.buzz(10);
     fx.aura(el, { color: o.color || '#7dff9a', power: 0.6 * K(o), dur: 1000 });
     fx.burst(el, { kind: 'ember', color: GREEN, n: 14, dur: 900 });
-    if (txt) fx.float(el, txt, { size: 28, color: '#7dff9a' });
+    if (txt) floatNumber(fx,el,txt,o,{size:28,color:'#7dff9a',kind:'health'});
     fx.pop(el, 1.1);
     return roll(fx, { ...o, el }, 1);
   },
@@ -159,14 +160,14 @@ export const SCENES = {
     fx.burst(el, { kind: 'ember', color: o.color ? [o.color, '#ffffff'] : GOLD, n: 16, dur: 1000 });
     await fx.wait(220);
     fx.pop(el, 1.16); fx.ring(el, { color: o.color || '#ffd76a', power: 1.2 });
-    const t = o.text ?? plus(o.amount); if (t) fx.float(el, t, { size: 26, color: o.color || '#ffd76a' });
+    const t = o.text ?? plus(o.amount); if (t) floatNumber(fx,el,t,o,{size:26,color:o.color||'#ffd76a'});
     return roll(fx, { ...o, el }, 1);
   },
   // 연속 — count가 클수록 커짐
   combo(fx, o) {
     const el = o.el; if (!el) return; const c = Math.max(2, num(o.count) ?? num(o.amount) ?? 2);
     fx.sfx('fx.sparkle', { pitch: Math.min(1.6, 0.9 + c * 0.08) }); fx.buzz(10 + c * 4);
-    fx.float(el, o.text || `${c} COMBO`, { size: Math.min(44, 22 + c * 3), color: o.color || '#ffd76a' });
+    floatNumber(fx,el,o.text||`${c} COMBO`,o,{size:Math.min(44,22+c*3),color:o.color||'#ffd76a'});
     fx.burst(el, { kind: 'star', color: GOLD, n: 6 + c * 2 }); fx.ring(el, { color: o.color || '#ffd76a', power: 0.8 + c * 0.15 });
     if (c >= 3) { fx.shockwave(el, { color: o.color || '#ffd76a', power: Math.min(1.5, c * 0.25) }); fx.shakeScreen(Math.min(8, c * 1.5), 260); }
     return fx.pop(el, 1.12 + Math.min(0.2, c * 0.03));
@@ -181,7 +182,7 @@ export const SCENES = {
     fx.ring(e, { color: o.color || '#ff5a4e', power: 1.2 * k }); fx.burst(e, { color: o.color ? [o.color, '#ffffff'] : RED, n: Math.round(12 * k), spread: 60 });
     fx.flash('#ff2a1a', 0.16 * k);
     await fx.hitstop(Math.round(70 * k));
-    fx.shakeScreen(6 * k); if (txt) fx.float(e, txt, { size: 26 + 4 * lvOf(o) });
+    fx.shakeScreen(6 * k); if (txt) floatNumber(fx,e,txt,o,{size:26+4*lvOf(o)});
     const r = roll(fx, { ...o, el: e }, -1);
     await fx.shake(e, 10 * k); return r;
   },
@@ -196,7 +197,7 @@ export const SCENES = {
     await fx.hitstop(140);
     fx.flash('#ff2a1a', 0.25);
     fx.shakeScreen(12, 480);
-    if (txt) fx.float(e, txt + '!', { size: 40 });
+    if (txt) floatNumber(fx,e,txt+'!',o,{size:40});
     fx.float(e, o.text || 'CRITICAL', { size: 16, dy: -86, color: '#ffffff' });
     const r = roll(fx, { ...o, el: e }, -1);
     await fx.shake(e, 14); return r;
