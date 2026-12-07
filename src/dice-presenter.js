@@ -23,7 +23,7 @@ export function createDicePresenter({ctx={},fx=null,surface,height='clamp(155px,
  const v4=engine==='v4';
  const impact=makeDiceImpactV4({fx,surface:()=>surface,material:()=>finish.material??'resin'});
  function fail(){failed=true;renderer?.dispose();wrap?.remove();if(currentFallback)currentFallback.style.display=''}
- function attach(fallback,specs,{key:nextKey,animate=false,heldIds=[],label='',onSettled=()=>{},allowLegacyFallback=false}={}){
+ function attach(fallback,specs,{key:nextKey,animate=false,heldIds=[],label='',onSettled=()=>{},allowLegacyFallback=false,notifyStatic=false}={}){
   if(closed||failed||!fallback?.parentNode)return false;if(currentFallback&&currentFallback!==fallback)currentFallback.style.display='';currentFallback=fallback;
   specs=applyDiceFinish(specs,finish);
   if(!specs.length){gen++;renderer?.cancel();key=null;wrap?.remove();fallback.style.display='';return false}
@@ -34,7 +34,7 @@ export function createDicePresenter({ctx={},fx=null,surface,height='clamp(155px,
     const retained=validHeld?held:[];
     const restore=()=>{if(closed||id!==gen)return;try{renderer.show(specs,{held:retained})}catch{fail()}};
     if(canAnimate)renderer.roll(specs,{engine:v4?'v4':'legacy',...(v4?{duration:1.55}:{}),seed:presentationSeed(nextKey),held:retained,onImpact:impact,allowLegacyFallback}).then(out=>{if(out.status!=='settled')restore()}).catch(restore).finally(()=>{if(!closed&&id===gen)onSettled()});
-    else {renderer.show(specs,{held:retained});Promise.resolve().then(()=>{if(!closed&&id===gen)onSettled()});}
+    else {renderer.show(specs,{held:retained});if(notifyStatic)Promise.resolve().then(()=>{if(!closed&&id===gen)onSettled()});}
    }else if(!renderer.active)renderer.draw();
    fallback.style.display='none';return true;
   }catch(e){fail();return false}
