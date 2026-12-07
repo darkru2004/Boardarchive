@@ -249,8 +249,8 @@ function tick(now) {
   let alive = 0;
   for (const s of SYSTEMS) {
     if (!s.cv.isConnected || !s.ctx) { SYSTEMS.delete(s); continue; }
-    if(!s.parts.length)continue;
-    const r = s.layer.getBoundingClientRect(), dpr = canvasDpr(r.width,r.height,window.devicePixelRatio||1,window.matchMedia?.('(pointer: coarse)')?.matches===true);
+    if(!s.parts.length){if(s.dirty){s.ctx.setTransform(1,0,0,1,0,0);s.ctx.clearRect(0,0,s.cv.width,s.cv.height);s.dirty=false;}continue;}
+    s.dirty=true;const r = s.layer.getBoundingClientRect(), dpr = canvasDpr(r.width,r.height,window.devicePixelRatio||1,window.matchMedia?.('(pointer: coarse)')?.matches===true);
     const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
     if (s.cv.width !== W || s.cv.height !== H) { s.cv.width = W; s.cv.height = H; }
     const g = s.ctx; g.setTransform(dpr, 0, 0, dpr, -r.left * dpr, -r.top * dpr); g.clearRect(r.left, r.top, r.width, r.height);
@@ -288,7 +288,7 @@ function tick(now) {
       }
     }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    alive += s.parts.length;
+    alive+=s.parts.length;if(!s.parts.length&&s.dirty){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,s.cv.width,s.cv.height);s.dirty=false;}
   }
   if (alive) rafId = requestAnimationFrame(tick); else lastT = 0;
 }
@@ -415,7 +415,8 @@ export function makeFx({ fast = false, game = null } = {}) {
   const reduced = () => typeof window !== 'undefined' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let disposed=false;
   const hidden=()=>globalThis.document?.hidden===true;
-  const off = () => disposed || fast || hidden() || !fxPrefs.motion || reduced();
+  const sessionOff=()=>disposed||fast||hidden()||!fxPrefs.motion||reduced();
+  const off=sessionOff;
   const waits=new Set(),timers=new Set(),cleanups=new Set(),ownedSystems=new Set(),layers=new Set(),locks=new Set(),materials=new Map(),cuts=new Set();
   const scopes=new WeakMap(),scopeRecords=new Set(),soundOwner={},seenEvents=new Map(),flightJobs=new Set(),motionClaims=new Map();let rootApi=null;let numberMotion=null,cutQueue=Promise.resolve(),cutPending=0,cutEpoch=0;const cutEvents=new Map(),audioEvents=new Map();let recentAudio=[],lastBuzz=-Infinity;
   function claimAudio(kind,eventId,subject=''){if(eventId==null)return true;if(!['string','number'].includes(typeof eventId)||String(eventId).length>160)return false;const key=JSON.stringify([kind,String(eventId),String(subject)]);if(audioEvents.has(key))return false;audioEvents.set(key,true);if(audioEvents.size>512)audioEvents.delete(audioEvents.keys().next().value);return true;}
@@ -442,6 +443,7 @@ export function makeFx({ fast = false, game = null } = {}) {
 
   function build(scopeEl) {
     let layer = null, sys = null, released=false;
+    const off=()=>released||sessionOff();
     const localFlights=new Set(),localCuts=new Set(),localAnimations=new Set(),localLocks=new Set(),localMaterials=new Set();let flightEpoch=0;
     const rec={el:scopeEl,connected:!!scopeEl?.isConnected,release:releaseScope,cancel:cancelFlights};scopeRecords.add(rec);
     const track=a=>{RUNNING.add(a);localAnimations.add(a);a.finished.catch(()=>{}).then(()=>{RUNNING.delete(a);localAnimations.delete(a)});return a;};
@@ -752,7 +754,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       },
       // 숫자 굴러 올라가기: 요소 안의 첫 숫자 글자만 바꾼다(옆의 다른 글자는 그대로)
       countTo(el, to, { from = null, dur = 650, color = null } = {}) {
-        if (disposed || !el) return Promise.resolve();
+        if(disposed||released||!el)return Promise.resolve();
         // Numeric slots own their glyphs and text; never rewrite an adjacent label or a newer score.
         const managed='[data-number-role],[data-number-mode],[data-ba-major],[data-v3-number-role]';
         if(el.closest?.(managed)||el.querySelector?.(managed))return Promise.resolve();
@@ -817,7 +819,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       // 순서 잇기: 함수는 실행하고(돌려준 Promise를 기다림), 숫자는 그만큼 기다린다. 배열 안 배열은 동시에.
       async seq(steps) {
         for (const s of steps) {
-          if(disposed)break;
+          if(disposed||released)break;
           if (typeof s === 'number') await api.wait(s);
           else if (Array.isArray(s)) await Promise.all(s.map(f => (typeof f === 'function' ? f() : null)));
           else if (typeof s === 'function') await s();
@@ -842,7 +844,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       // ── 4단계: 장면 묶음 · 재질 · WebGL ──
       // 공용 장면 실행. 모르는 이름이면 false. 장면 안에서 오류가 나도 게임으로 던지지 않는다.
       play(name, o = {}) {
-        if(disposed||released)return Promise.resolve(false);
+        if(disposed||released||hidden())return Promise.resolve(false);
         const key = Object.hasOwn(SCENE_ALIAS,name)?SCENE_ALIAS[name]:name, sc = Object.hasOwn(SCENES,key)?SCENES[key]:null;
         if (!sc) { if (!WARNED.has(name)) { WARNED.add(name); console.warn('fx.play: 모르는 장면 이름', name, '— 쓸 수 있는 이름:', SCENE_NAMES.join(' ')); } return Promise.resolve(false); }
         // Optional stable event ID. Distinct intentional moves remain distinct; no time-window guessing.
