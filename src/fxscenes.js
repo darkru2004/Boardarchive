@@ -33,7 +33,7 @@ function cardTravel(fx,o,to,kind){
  const target=cardAnchor(fx,to),source=cardAnchor(fx,o.from),hint=target?b:source?a:null;
  const raw=o.size||hint&&{w:hint.w,h:hint.h}||{w:54,h:76};
  const w=Number(raw.w),h=Number(raw.h);if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)return null;
- const k=Math.min(1,140/w,196/h,Math.max(16,innerWidth*.36)/w,Math.max(24,innerHeight*.34)/h),size={w:w*k,h:h*k};
+ const k=Math.min(1,140/w,196/h,Math.max(16,(globalThis.innerWidth||globalThis.window?.innerWidth||390)*.36)/w,Math.max(24,(globalThis.innerHeight||globalThis.window?.innerHeight||844)*.34)/h),size={w:w*k,h:h*k};
  const visual=o.node||(source?o.from:kind==='play'&&target?to:BACK);
  return {from:o.from,to:target?to:b,node:visual,size,flip:target&&(kind==='draw'||kind==='deal')&&o.flip!==false,hide:target?'auto':false,land:false,trail:false,target};
 }
@@ -297,7 +297,7 @@ export const SCENE_DOC = {
   powerUp: ['강화·버프(기운이 감돎)', 'el, amount?, text?'], combo: ['연속(숫자가 클수록 큼)', 'el, count'], hit: ['피격(날아가 때림)', 'to, from?, amount, power?'],
   crit: ['치명타(번쩍·충격파·큰 흔들림)', 'to, from?, amount'], block: ['막기(푸른 방패)', 'to, from?, amount?'], eliminate: ['탈락·격파', 'el'],
   alert: ['경고(위험·마감)', 'el?, text?'], impact: ['화면 전체 쿵', 'el?'], turnStart: ['턴 시작(mine:false면 조용히)', 'text?, el?, mine?'],
-  cardAction: ['카드 사건 전용 국소 연출', 'el, kind, color?, text?, power?, direction?, sound?, eventId?'],
+  cardAction: ['카드 사건 전용 국소 연출', 'el, kind, color?, text?, power?, direction?, sound?, eventId?, subject?'],
   dream: ['꿈·마법·악몽 연출', 'el, kind, power?, color?, text?, sound?, eventId?'],
   nature: ['자연·생태 입자', 'el, kind, power?, color?, eventId?'],
   roundEnd: ['라운드 띠', 'text?, sub?'], win: ['승리', 'el, text?'], lose: ['패배', 'el, board?'], cutscene: ['스킬 컷씬', 'card, title, targets, amount, style …']
