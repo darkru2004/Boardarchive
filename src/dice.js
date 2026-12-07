@@ -111,16 +111,17 @@ class DiceCanvas{
    delete this.canvas.dataset.diceFallback;delete this.canvas.dataset.dicePlanBytes;
    const begin=preparedPlan=>{
     if(this.active!==job||this.disposed)return;
-    if(v4&&!preparedPlan){settleStatic('worker-unavailable');return}
-    let w;try{w=new (v4?DiceWorldV4:DiceWorld)(specs,{...config,preparedPlan})}catch(e){fail(e);return}
-    this.world=w;if(v4){this.canvas.dataset.dicePlanner='worker';this.canvas.dataset.dicePlanBytes=String(preparedPlan.packedFrames?.byteLength??0)}
+    const useV4=v4&&!!preparedPlan;
+    if(v4&&!useV4&&!(options.allowLegacyFallback===true&&specs.length===1)){settleStatic('worker-unavailable');return}
+    let w;try{w=new (useV4?DiceWorldV4:DiceWorld)(specs,{...config,preparedPlan})}catch(e){fail(e);return}
+    this.world=w;if(useV4){this.canvas.dataset.dicePlanner='worker';this.canvas.dataset.dicePlanBytes=String(preparedPlan.packedFrames?.byteLength??0)}else if(v4)this.canvas.dataset.dicePlanner='single-die-legacy';
     let prev=null,first=null;const drawGate=createFrameGate(this.fps);
     const tick=t=>{
      if(this.active!==job||this.disposed)return;
      try{
       if(first===null)first=t;
       if(t-first>=(w.duration/speed+.5)*1000){settleStatic('frame-deadline');return}
-      if(prev!==null)w.advance(v4?Math.max(0,(t-prev)/1000)*speed:Math.min(Math.max(0,(t-prev)/1000),1/20)*speed);
+      if(prev!==null)w.advance(useV4?Math.max(0,(t-prev)/1000)*speed:Math.min(Math.max(0,(t-prev)/1000),1/20)*speed);
       prev=t;if(drawGate(t)||w.done)this.draw();
       if(w.done){const results=w.result();if(release())resolve({status:'settled',results})}
       else this.frame=requestAnimationFrame(tick);
@@ -128,7 +129,7 @@ class DiceCanvas{
     };
     try{this.frame=requestAnimationFrame(tick)}catch(error){fail(error)}
    };
-   if(v4)this.prepareV4(specs,config).then(begin,()=>settleStatic('worker-error'));else begin(null)
+   if(v4)this.prepareV4(specs,config).then(begin,()=>options.allowLegacyFallback===true&&specs.length===1?begin(null):settleStatic('worker-error'));else begin(null)
   })
  }
  cancel(){
