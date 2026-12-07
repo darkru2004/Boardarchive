@@ -20,12 +20,12 @@ test('game choice and master off apply consistently without mutating settings',(
  assert.equal(resolve('flip7',{v4:enableMaster(q,false)}).mode,'legacy');
  assert.equal(resolve('flip7',{v4:chooseMasterTheme(q,{scope:'flip7',value:'off'})}).mode,'legacy');
 });
-test('legacy explicit pins survive until explicitly cleared',()=>{
+test('legacy font pins are preserved but V4 follows UI theme',()=>{
  const old={schemaVersion:2,default:'auto',games:{},components:{all:{font:'vintage'},games:{}}};
  const p=readMasterPreferences({v2:old}).prefs;
  const c=resolve('ticket-to-ride',{v4:p});
- assert.equal(c.themeId,'industrial');assert.equal(c.components.font.themeId,'vintage');
- assert.deepEqual(c.compatibilityPins,['font']);
+ assert.equal(c.themeId,'industrial');assert.equal(c.components.font.themeId,'industrial');
+ assert.deepEqual(c.compatibilityPins,[]);assert.equal(p.components.all.font,'vintage');
  assert.equal(resolve('ticket-to-ride',{v4:clearCompatibilityPin(p,{domain:'font'})}).components.font.themeId,'industrial');
  assert.equal(old.components.all.font,'vintage');
 });
@@ -194,4 +194,16 @@ test('P2 frame kit maps ten profiles to 35 actual hollow WebP assets without cha
  assert.equal(seen.size,35);
  for(const path of seen){const b=readFileSync(new URL('../'+path,import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');}
  assert.equal(masterFrameKit('unknown','button-normal'),null);
+});
+
+import {masterTypography,masterFontPrefs} from '../core/theme-master.js';
+test('V4 typography ignores independent old font theme and game overrides',()=>{
+ const saved=readMasterPreferences({v2:{schemaVersion:2,default:'auto',games:{},components:{all:{font:'modern'},games:{friday:{font:'retro'}}}}}).prefs;
+ const fonts={friday:{body:'oldgame'},_all:{body:'oldglobal',mode:'original'},'_theme:vintage':{body:'vintagefont',title:'vintagetitle'}};
+ const c=resolve('friday',{v4:saved},{fontPrefs:fonts});
+ assert.equal(c.components.ui.themeId,'vintage');assert.equal(c.components.font.themeId,'vintage');
+ assert.equal(c.typography,masterTypography('vintage'));assert.equal(c.font.body.candidates[0].id,'vintagefont');assert.equal(c.font.display.candidates[0].id,'vintagetitle');
+ assert.deepEqual(Object.keys(masterFontPrefs(fonts)),['_theme:vintage']);assert.equal(saved.components.games.friday.font,'retro');
+ for(const id of THEME_IDS){const t=masterTypography(id);assert.ok(t.body&&t.display&&t.weight);}
+ assert.ok(masterRoleMap('friday').selector.includes('.fr-hud'));
 });

@@ -97,3 +97,14 @@ button:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role^
 :is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="corner"][data-te-paint="procedural"][data-corner="top-right"]::after{transform:scaleX(-1)}
 :is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="corner"][data-te-paint="procedural"][data-corner="bottom-left"]::after{transform:scaleY(-1)}
 :is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="corner"][data-te-paint="procedural"][data-corner="bottom-right"]::after{transform:scale(-1)}
+
+/* Friday: only ordinary UI surfaces, never card faces or stage art. */
+[data-ba-theme-master="4"] .g-friday{--acc:var(--uik-accent)!important;--tb:var(--uik-surface)!important;--tb2:var(--uik-bg)!important;color:var(--uik-light);font-family:var(--fk,inherit)}
+[data-ba-theme-master="4"] .g-friday:not(.fr-has-bg){background-color:var(--uik-bg);background-image:var(--tm-table,linear-gradient(var(--uik-surface),var(--uik-bg)));background-blend-mode:var(--tm-table-blend,normal);background-size:auto,auto,cover,auto}
+[data-ba-theme-master="4"] .g-friday :is(.fr-plabel,.fr-section-title,.fr-preview-label,.fr-fs,.fr-hint,.fr-gnote){color:var(--uik-light)}
+[data-ba-theme-master="4"] .g-friday .fr-life small{color:var(--uik-light)}
+[data-ba-theme-master="4"] .g-friday :is(.fr-count,.fr-gnum b,.fr-plabel b,.fr-score td:last-child,.fr-cardinfo>b){font-family:var(--fd,inherit);font-weight:var(--tm-number-weight,700);font-variant-numeric:tabular-nums}
+[data-ba-theme-master="4"] .g-friday .fr-gauge.ok{border-color:#6fe08a!important}
+[data-ba-theme-master="4"] .g-friday .fr-toast{background:var(--uik-bg);color:var(--uik-light);border:1px solid var(--uik-edge)}
+[data-ba-theme-master="4"] .g-friday .fr-opt{background-color:color-mix(in srgb,var(--uik-bg) 65%,transparent)}
+[data-ba-theme-master="4"] .g-friday .fr-opt.sel{border-color:var(--uik-accent);box-shadow:0 0 12px var(--uik-accent)}
