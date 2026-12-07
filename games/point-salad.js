@@ -88,11 +88,11 @@ function mount(container,ctx){
  const op=(c,i)=>{let u=art('operators',i);return `<span class="ps-op">${u?`<img src="${esc(u)}" alt="${esc(c)}">`:esc(c)}</span>`};
  function rule(c){switch(c.kind){case'linear':return c.terms.map(([v,w])=>`<span>${ico(v)} ${w<0?op('−',1):op('+',0)}${num(Math.abs(w))}</span>`).join(' ');case'set':return `<span>${c.req.flatMap((n,v)=>n?[ico(v)+(n>1?op('×',2)+num(n):'')]:[]).join(op('+',0))}</span><span>${op('=',3)} ${num(c.p)}점</span>`;case'most':case'fewest':return `<span>${c.v===6?'전체':ico(c.v)} ${c.kind==='most'?'최다':'최소'}</span><span>${num(c.p)}점</span>`;case'parity':return `${ico(c.v)}<span>짝수 ${num(7)} / 홀수 ${num(3)}</span>`;case'threshold':return `${num(c.n)}장 이상<br>종류마다 ${num(c.p)}점`;case'missing':return `없는 종류마다<br>${num(5)}점`;}}
  function card(id,type,attrs='',sel=false,disabled=false,sub=''){if(id==null)return '<div class="ps-card ps-empty">·</div>';const c=deck[id],u=art(type==='point'?'frame-score':'frame-veg');return `<button data-skin="card" class="ps-card ${type==='veg'?'ps-veg':''} ${sel?'ps-select':''}" style="--pc:${colors[c.back]}" ${attrs} ${disabled?'disabled':''} aria-label="${esc(type==='point'?ruleText(c)+' / '+names[c.back]:names[c.back])}">${u?`<img class="ps-face" src="${esc(u)}" alt="" draggable="false">`:''}<span class="ps-label">${type==='point'?'POINT':'VEG'}</span>${type==='point'?`<span class="ps-corner">${ico(c.back)}</span><div class="ps-rule">${rule(c)}</div>`:`<span class="ps-vegicon">${ico(c.back)}</span>`}${sub?`<span class="ps-sub">${esc(sub)}</span>`:''}</button>`;}
- function counts(p){return `<div class="ps-counts">${p.veg.map((n,v)=>`<span class="ps-count" title="${names[v]}">${ico(v)} ${n}</span>`).join('')}</div>`}
+ function counts(p){return `<div class="ps-counts">${p.veg.map((n,v)=>`<span class="ps-count" data-fx-veg="${v}" title="${names[v]}">${ico(v)} ${n}</span>`).join('')}</div>`}
  function panel(p,own){let active=!isOver(s)&&s.current===p.id,opps=opponents(s,p.id),scoreFor=id=>showScore||isOver(s)?points(deck[id],p.veg,opps.map(o=>o.veg))+'점':'';
- const ownVeg=own&&desktop?p.veg.map((n,v)=>`<div class="ps-ownedveg ${n?'':'ps-zero'}">${card(v*18,'veg','',false,true)}<span class="ps-badge">${n}</span></div>`).join(''):'';
- const ownedRules=own?p.rules.map(id=>card(id,'point',`data-flip="${id}"`,false,!(human()&&s.phase==='flip'&&!s.flipped&&!busy),scoreFor(id))).join(''):'';
- const rivalRules=!own&&desktop?p.rules.map(id=>card(id,'point','',false,true,scoreFor(id))).join(''):'';
+ const ownVeg=own&&desktop?p.veg.map((n,v)=>`<div data-fx-veg="${v}" class="ps-ownedveg ${n?'':'ps-zero'}">${card(v*18,'veg','',false,true)}<span class="ps-badge">${n}</span></div>`).join(''):'';
+ const ownedRules=own?p.rules.map(id=>card(id,'point',`data-flip="${id}" data-fx-rule="${id}"`,false,!(human()&&s.phase==='flip'&&!s.flipped&&!busy),scoreFor(id))).join(''):'';
+ const rivalRules=!own&&desktop?p.rules.map(id=>card(id,'point',`data-fx-rule="${id}"`,false,true,scoreFor(id))).join(''):'';
  return `<section data-ui-role="panel-player" data-player="${p.id}" data-skin="panel" class="ps-panel ${own?'ps-own':''} ${active?'ps-active':''}"><div class="ps-person"><span data-ui-role="${active?'avatar-active':'avatar-inactive'}" data-avatar="${p.id}"></span><b>${esc(name(p.id))}</b><strong data-ui-role="counter-score">${showScore||isOver(s)?`<span data-ba-major="score-total" data-ba-value="${score(p,opps)}">${score(p,opps)}</span>점`:''}</strong></div>${counts(p)}${own?`<div class="ps-desktop"><div class="ps-zone-title">보유 채소 <small>${sum(p.veg)}장</small></div><div class="ps-vegcollection">${ownVeg}</div><div class="ps-zone-title" style="margin-top:12px">내 점수 카드 <small>${p.rules.length}장</small></div></div><div class="ps-hand" data-scroll="own">${ownedRules||'<span class="ps-empty-note">점수 카드 없음</span>'}</div><div class="ps-controls">${human()&&s.phase==='flip'?`<button data-ui-role="button-primary" class="ps-btn" data-end ${busy?'disabled':''}>턴 종료</button>`:''}</div>`:`<div class="ps-desktop"><div class="ps-zone-title">점수 카드 <small>${p.rules.length}장</small></div><div class="ps-rivalcards" data-scroll="rival-${p.id}">${rivalRules||'<span class="ps-empty-note">점수 카드 없음</span>'}</div></div><details class="ps-details" data-detail="${p.id}" ${openSeats.has(p.id)?'open':''}><summary>점수 조건 ${p.rules.length}장</summary>${p.rules.map(id=>`<div>${esc(ruleText(deck[id]))}</div>`).join('')||'없음'}</details>`}</section>`;}
  function describe(a){if(!a)return '시장을 살피는 중';return `${name(a.player)} · ${a.type==='point'?'점수 카드 '+ruleText(deck[a.ids[0]]):a.ids.map(id=>names[deck[id].back]).join(' + ')} 획득${a.flip!=null?' · '+names[deck[a.flip].back]+'로 전환':''}`}
  function render(){if(dead)return;let draft=human()&&s.phase==='draft'&&!busy,moves=draft?legalMoves(s):[],nveg=s.market.filter(x=>x!=null).length,ok=selected&&moves.some(m=>m.type===selected.type&&m.slots.join()===selected.slots.join());let market='<div class="ps-market-label">점수 카드 · 1장 선택</div>'+s.piles.map((p,i)=>`<div class="ps-slot">${card(p[0],'point',`data-type="point" data-slot="${i}"`,selected?.type==='point'&&selected.slots.includes(i),!draft)}<span class="ps-pilecount">${p.length}장</span></div>`).join('')+'<div class="ps-market-label">채소 카드 · 최대 2장 선택</div>'+s.market.map((id,i)=>`<div class="ps-slot">${card(id,'veg',`data-type="veg" data-slot="${i}"`,selected?.type==='veg'&&selected.slots.includes(i),!draft)}</div>`).join('');
@@ -107,22 +107,47 @@ function mount(container,ctx){
  timer=setTimeout(runBot,ctx.delay?.(600)??600);
  }
  function runBot(){if(dead||guest||busy||human()||isOver(s)||(host&&net.isRemote(s.current)))return;let p=ctx.players[s.current],a=api.botChoose(s,p.traits,ctx.rng,{seat:s.current,rivalSeats:p.rivalSeats,allySeats:p.allySeats});perform(a.move,a.reason);}
- async function present(m,seat,from){
- try{if(m.type==='point'||m.type==='veg')await fx?.play?.('draw',{from,to:q(`[data-player="${seat}"]`)});
- if(m.type==='flip')await fx?.play?.('reveal',{els:[q(`[data-player="${seat}"]`)].filter(Boolean)});
- if(m.type==='end'&&!isOver(s))await fx?.play?.('turnStart',{el:q(`[data-player="${s.current}"]`),mine:human()});}catch{}
+ function fxCapture(old,m,seat,next=null){
+ const shots=[];const capture=(el,id)=>{if(!el)return;const from=fx?.rect?.(el);if(from)shots.push({from,node:el.cloneNode(true),id});};
+ if(m.type==='point'||m.type==='veg'){
+ const slots=m.slots||next?.last?.slots||[];for(const i of slots){const id=m.type==='point'?old.piles[i]?.[0]:old.market[i];if(id!=null)capture(q('[data-type="'+m.type+'"][data-slot="'+i+'"]'),id);}
+ }else if(m.type==='flip'){const id=m.id??next?.last?.flip;if(id!=null)capture(q('[data-player="'+seat+'"] [data-fx-rule="'+id+'"]'),id);}
+ return {shots,old:old.players.map(p=>({id:p.id,veg:p.veg.slice(),rules:p.rules.slice()}))};
+ }
+ async function present(m,seat,capture){
+ try{
+ if(m.type==='end'){if(!isOver(s))await fx?.play?.('turnStart',{el:q('[data-player="'+s.current+'"] [data-avatar]'),mine:human()});return;}
+ const event='ps:'+(s.seq||0),panel=q('[data-player="'+seat+'"]'),player=s.players[seat],old=capture.old[seat];
+ if(!panel||!old)return;
+ const visible=(selector)=>[...panel.querySelectorAll(selector)].find(e=>e.getClientRects().length);
+ const targetVeg=v=>visible('[data-fx-veg="'+v+'"]');
+ const changes=player.veg.map((n,v)=>n-old.veg[v]);
+ const newRule=player.rules.find(id=>!old.rules.includes(id));
+ const ruleAnchor=newRule==null?null:visible('[data-fx-rule="'+newRule+'"]')||panel.querySelector('.ps-details summary');
+ const flights=capture.shots.map((shot,i)=>{const to=m.type==='point'?ruleAnchor:targetVeg(deck[shot.id].back);if(!to)return Promise.resolve();return fx?.play?.('play',{from:shot.from,to,node:shot.node,size:{w:Math.min(95,shot.from.w),h:Math.min(95,shot.from.w)*7/5},power:1,eventId:event+':card:'+i});});
+ await Promise.all(flights);
+ if(dead)return;
+ if(m.type==='point'&&ruleAnchor)void fx?.play?.('cardAction',{el:ruleAnchor,kind:'reward',sound:false,eventId:event+':rule',power:1});
+ changes.forEach((n,v)=>{const el=targetVeg(v);if(n>0&&el)void fx?.play?.('cardAction',{el,kind:m.type==='flip'?'grow':'absorb',color:colors[v],sound:false,eventId:event+':veg:'+v,power:1});});
+ if(showScore){const oldOpp=capture.old.filter(p=>p.id!==seat).map(p=>p.veg),newOpp=opponents(s,seat).map(p=>p.veg);
+ const changed=player.rules.map(id=>({id,delta:points(deck[id],player.veg,newOpp)-(old.rules.includes(id)?points(deck[id],old.veg,oldOpp):0)})).filter(x=>x.delta!==0);
+ for(const {id,delta} of changed.slice(0,6)){const el=visible('[data-fx-rule="'+id+'"] .ps-sub');if(el)void fx?.play?.('cardAction',{el,kind:delta>0?'scoreChain':'penalty',sound:false,eventId:event+':condition:'+id,power:1});}
+ const delta=score(player,opponents(s,seat))-old.rules.reduce((n,id)=>n+points(deck[id],old.veg,oldOpp),0),el=panel.querySelector('[data-ba-major="score-total"]');
+ if(delta&&el){ctx.numberMotion?.popup?.(el,delta,{art:true,size:25});void fx?.play?.('cardAction',{el,kind:delta>0?'scoreChain':'penalty',eventId:event+':score',power:1});}
+ }
+ }catch{}
  }
  function say(seat,line){if(!line)return;bubble=`${name(seat)}: ${line}`;bubbleUntil=Date.now()+(ctx.readMs?.(line)??3500);if(host)net.note('say',{seat,t:line});}
  async function perform(m,reason=''){
  if(dead||busy||!legalMoves(s).some(x=>JSON.stringify(x)===JSON.stringify(m)))return;
  if(guest){if(!human())return;waiting=true;if(!net.move({...m,seq:s.seq||0}))waiting=false;render();return;}
- busy=true;let seat=s.current,from=m.slots?fx?.rect?.(q(`[data-type="${m.type}"][data-slot="${m.slots[0]}"]`)):null;
+ busy=true;let seat=s.current,capture=fxCapture(s,m,seat);
  applyMove(s,m);s.seq=(s.seq||0)+1;s.event={type:m.type,seat};
  if(host){net.publish(s);if(isOver(s))net.end(result(s));}
  if(!net)ctx.autosave?.(s);selected=null;
  if(!ctx.players[seat].human&&!ctx.players[seat].remote&&m.type!=='end'){
  let key=reason==='block'?'block':reason==='good'||reason==='convert'?'good':'start',line=ctx.say?.(seat,key)||({block:'필요한 재료를 먼저 챙겨야지.',good:'이 조합이면 점수가 오르겠어.',convert:'이 카드는 재료로 쓰는 게 낫겠네.',plan:'앞으로 쓸 조건부터 챙기자.',collect:'재료를 조금 더 모아야겠어.'}[reason]);say(seat,line);}
- render();await present(m,seat,from);if(dead)return;busy=false;render();
+ render();await present(m,seat,capture);if(dead)return;busy=false;render();
  if(queued){let x=queued;queued=null;if(net.isRemote(x.seat)){let a=remoteMove(s,x.seat,x.m);if(a){perform(a);return;}}}
  schedule();
  }
@@ -133,8 +158,8 @@ function mount(container,ctx){
  async function pump(){
  if(pumping||dead)return;pumping=true;
  while(inbox.length&&!dead){const {v,rev}=inbox.shift();if(rev<=lastRev)continue;
- const consecutive=v.seq===(s.seq||0)+1;lastRev=rev;s=v;waiting=false;selected=null;busy=true;render();
- if(consecutive&&v.event)await present(v.event,v.event.seat,null);
+ const consecutive=v.seq===(s.seq||0)+1,capture=consecutive&&v.event?fxCapture(s,v.event,v.event.seat,v):null;lastRev=rev;s=v;waiting=false;selected=null;busy=true;render();
+ if(capture)await present(v.event,v.event.seat,capture);
  }
  pumping=false;busy=false;if(!dead)render();
  }
