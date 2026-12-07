@@ -43,7 +43,7 @@ export function createCardFXAdapter({root,fx,getAnchor,renderVisual,onError=()=>
    if(active.size>=maxGhosts)break;
    const to=measure(p.toZone,p.id),from=p.from;if(!from&&!to)continue;
    const sound={deal:'card.deal',draw:'card.draw',play:'card.play',discard:'card.slide',shuffle:'card.shuffle',reveal:'card.flip',transfer:'card.slide',reorder:'card.slide',remove:'card.slide'}[p.type];
-   const soundOnce=()=>{if(dead||epoch!==generation||sounded.has(p.eventId))return;sounded.add(p.eventId);try{s.sfx?.(sound);}catch(e){report(e);}};
+   const soundOnce=()=>{if(dead||epoch!==generation||sounded.has(p.eventId))return;sounded.add(p.eventId);try{s.sfx?.(sound,{eventId:p.eventId,subject:'card'});}catch(e){report(e);}};
    if(!s.on||root.getRootNode?.()?.host||typeof s.fly!=='function'){soundOnce();continue;}
    const stationary=['shuffle','reveal','reorder'].includes(p.type);
    if((!from||!to&&!['remove','discard'].includes(p.type))&&!stationary){soundOnce();continue;}
