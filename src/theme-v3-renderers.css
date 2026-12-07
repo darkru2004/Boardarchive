@@ -30,3 +30,15 @@
 [data-v3-master-finish="4"][data-v3-paint="procedural"][data-v3-role^="bubble-"]{background-image:var(--tm-bubble);background-blend-mode:var(--tm-lightBlend,normal);box-shadow:inset 0 0 0 1px var(--v3-edge),inset 0 1px #ffffff40}
 
 [data-v3-owner=v3][data-v3-master-finish="4"][data-v3-edge=double][data-v3-paint=procedural]:is([data-v3-role^="panel-"],[data-v3-role^="button-"]):not([data-v3-role="panel-screen"]){box-shadow:var(--tm-shadow)}
+
+/* P2: hollow image frame never fills the existing textured surface or changes layout. */
+:is([data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="button"][data-v3-paint="procedural"],[data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="panel"][data-v3-paint="procedural"]){border-image-source:var(--tm-frame-normal,none);border-image-slice:var(--tm-frame-slice);border-image-width:var(--tm-frame-width);border-image-repeat:stretch;border-image-outset:0}
+@media(hover:hover){[data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="button"][data-v3-paint="procedural"]:hover:not(:disabled):not([aria-disabled="true"]){border-image-source:var(--tm-frame-hover,var(--tm-frame-normal))}}
+[data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="button"][data-v3-paint="procedural"]:is([aria-pressed="true"],[aria-selected="true"],[data-selected="true"]):not(:disabled):not([aria-disabled="true"]){border-image-source:var(--tm-frame-selected,var(--tm-frame-normal))}
+[data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="button"][data-v3-paint="procedural"]:active:not(:disabled):not([aria-disabled="true"]){border-image-source:var(--tm-frame-pressed,var(--tm-frame-normal))}
+[data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="button"][data-v3-paint="procedural"]:is(:disabled,[aria-disabled="true"]){border-image-source:var(--tm-frame-disabled,var(--tm-frame-normal))}
+:is([data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="avatar"][data-v3-paint="procedural"],[data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="corner"][data-v3-paint="procedural"])::after{content:"";position:absolute;inset:0;pointer-events:none;background:var(--tm-frame-normal) center/100% 100% no-repeat;z-index:2}
+[data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="divider"][data-v3-paint="procedural"]{background:var(--tm-frame-normal) center/100% 100% no-repeat}
+[data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="corner"][data-v3-paint="procedural"][data-corner="top-right"]::after{transform:scaleX(-1)}
+[data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="corner"][data-v3-paint="procedural"][data-corner="bottom-left"]::after{transform:scaleY(-1)}
+[data-v3-master-finish="4"][data-v3-role][data-v3-owner="v3"][data-v3-frame="corner"][data-v3-paint="procedural"][data-corner="bottom-right"]::after{transform:scale(-1)}

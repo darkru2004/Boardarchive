@@ -1,6 +1,6 @@
 // Shared presentation adapter used by the production V4 and legacy V2 paths.
 import {resolveDesign,profileFor,resolveRoleAsset,resolveNumberAsset,componentForRole} from '../core/theme-engine.js';
-import {masterFinish} from '../core/theme-master.js';
+import {masterFinish,masterFrameKit,masterFrameVars} from '../core/theme-master.js';
 import {ROLE_GEOMETRY} from '../core/theme-spec.js';
 import {ROLES,ICONS} from '../core/ui-kit.js';
 import {BUILTIN_UI} from './ui-builtins.js';
@@ -98,9 +98,16 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
   journal.attr('data-te-role',id);journal.attr('data-te-family',profile.family);journal.attr('data-te-theme',profile.id);
   for(const [k,v] of Object.entries(profile.palette))journal.css('--te-'+kebab(k),v);
   if(ownFontFamily){const finish=masterFinish(profile.id);if(finish)for(const k of ['panel','log','button','primary','danger','bubble','radius','shadow','scale','blend','lightBlend','dangerBlend'])journal.css('--tm-'+k,finish[k]);}
+  const frame=ownFontFamily?masterFrameKit(profile.id,id):null;
+  if(frame){
+   journal.attr('data-te-frame',frame.kind);
+   for(const [key,value] of Object.entries(masterFrameVars(frame,path=>'url("'+assetUrl(path)+'")')))journal.css(key,value);
+  }
   const state={id,journal,lease:null,dead:false,asset};
-  journal.attr('data-te-paint','procedural');journal.attr('data-te-source',asset.source);
-  if(asset.mode==='image'||asset.mode==='builtin'){
+  journal.attr('data-te-paint','procedural');journal.attr('data-te-source',frame&&asset.mode!=='image'?'v4-frame-kit':asset.source);
+  // User-installed role art keeps precedence. Only V4 default RC1 roles covered
+  // by the new kit switch to the hollow frame; original RC1 and legacy stay intact.
+  if(asset.mode==='image'||(asset.mode==='builtin'&&!frame)){
    const source=asset.mode==='builtin'?assetUrl(asset.record.url):asset.record.dataUrl;
    state.lease=pool.acquire(source,{builtin:asset.mode==='builtin'});
    state.lease.ready.then(ok=>{
@@ -144,7 +151,7 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
    scope.observer=new MutationObserver(records=>{
     if(records.some(r=>r.type==='childList'?structural(r):r.attributeName==='data-ui-role'||r.attributeName==='data-ui-icon'||(mapped&&r.attributeName==='class')||scope.nodes.get(r.target)?.journal.missing()))scan(scope)
    });
-   const attributeFilter=['data-ui-role','data-ui-icon','data-te-role','data-te-theme','data-te-family','data-te-paint','data-te-source'];
+   const attributeFilter=['data-ui-role','data-ui-icon','data-te-role','data-te-theme','data-te-family','data-te-paint','data-te-source','data-te-frame'];
    if(mapped)attributeFilter.push('class');
    scope.observer.observe(element,{subtree:true,childList:true,attributes:true,attributeFilter});
   }

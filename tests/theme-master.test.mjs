@@ -177,3 +177,21 @@ test('P1.2 blends visible texture for every profile with role-specific contrast 
   for(const [role,g] of Object.entries(p.guards)){assert.ok(g.contrast>=4.5,id+' '+role+' '+g.contrast);assert.ok(p[role].includes(g.alpha),id+' '+role);}
  }
 });
+
+import {masterFrameKit,masterFrameVars,MASTER_FRAME_FAMILY} from '../core/theme-master.js';
+test('P2 frame kit maps ten profiles to 35 actual hollow WebP assets without changing permanent roles',()=>{
+ const seen=new Set();
+ const roles=['button-normal','button-primary','button-secondary','button-danger','panel-standard','panel-player','panel-modal','panel-log','panel-table','bubble-speech','bubble-thought','counter-score','counter-resource','counter-health','decor-bar','avatar-frame','avatar-active','avatar-inactive','decor-divider','decor-corner'];
+ for(const id of THEME_IDS){
+  assert.ok(MASTER_FRAME_FAMILY[id]);
+  for(const role of roles){
+   const kit=masterFrameKit(id,role),vars=masterFrameVars(kit);assert.ok(kit,role);assert.ok(vars['--tm-frame-normal']);
+   if(kit.kind==='button')assert.deepEqual(Object.keys(kit.assets),['normal','hover','pressed','selected','disabled']);
+   for(const path of Object.values(kit.assets)){assert.match(path,/^assets\/ui\/v4-p2\/[a-z-]+\.webp$/);seen.add(path);}
+  }
+  for(const role of ['slot-card','slot-deck','icon-home','panel-screen','not-a-role'])assert.equal(masterFrameKit(id,role),null);
+ }
+ assert.equal(seen.size,35);
+ for(const path of seen){const b=readFileSync(new URL('../'+path,import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');}
+ assert.equal(masterFrameKit('unknown','button-normal'),null);
+});

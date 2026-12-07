@@ -156,6 +156,44 @@ export function masterFinish(id){
   danger:paint('danger',c.danger,c.dangerText,'multiply',buttonLight,bright),bubble:paint('bubble',c.bubble,c.bubbleInk,'soft-light','linear-gradient(180deg,#ffffff12,transparent)',bright),
   guards,radius:f.radius+'px',shadow});
 }
+
+// P2: 35 versioned, hollow frame artworks; the material layer and semantic text stay V4-owned.
+// No modification to permanent role IDs, user art records, game geometry or legacy RC1.
+export const MASTER_FRAME_FAMILY=freeze({
+ classic:'ornate',casino:'ornate',retro:'playful',casual:'playful',mystery:'ornate',
+ modern:'minimal',industrial:'minimal',fantasy:'ornate',nature:'playful',vintage:'ornate'
+});
+const ornamentFamily=id=>id==='fantasy'?'fantasy':id==='nature'?'nature':id==='modern'||id==='industrial'?'industrial':'ornate';
+const frameAsset=name=>'assets/ui/v4-p2/'+name+'.webp';
+const frameURL=path=>'url("'+new URL('../'+path,import.meta.url).href+'")';
+const BUTTON_STATES=['normal','hover','pressed','selected','disabled'];
+const PANEL_ROLES=new Set(['panel-standard','panel-player','panel-modal','panel-log','panel-table','decor-bar','bubble-speech','bubble-thought','counter-score','counter-resource','counter-health']);
+export function masterFrameKit(id,role){
+ if(!own(MASTER_FRAME_FAMILY,id)||typeof role!=='string')return null;
+ const family=MASTER_FRAME_FAMILY[id],ornament=ornamentFamily(id);
+ if(['button-normal','button-primary','button-secondary','button-danger'].includes(role)){
+  const assets=Object.fromEntries(BUTTON_STATES.map(state=>[state,frameAsset('button-'+family+'-'+state)]));
+  return freeze({kind:'button',family,assets,slice:family==='ornate'?'38 62 38 62':family==='playful'?'32 50 32 50':'30 45 30 45',width:family==='ornate'?'5px 8px':'4px 7px'});
+ }
+ if(PANEL_ROLES.has(role)){
+  const small=role.startsWith('counter-')||role.startsWith('bubble-')||role==='decor-bar';
+  return freeze({kind:'panel',family,assets:{normal:frameAsset('panel-'+family)},slice:family==='minimal'?'44':'72',width:small?'4px':'8px'});
+ }
+ if(['avatar-frame','avatar-active','avatar-inactive'].includes(role)){
+  const state=role==='avatar-active'?'active':role==='avatar-inactive'?'inactive':'normal';
+  return freeze({kind:'avatar',family,assets:{normal:frameAsset('avatar-'+family+'-'+state)}});
+ }
+ if(role==='decor-corner'||role==='decor-divider')return freeze({kind:role==='decor-corner'?'corner':'divider',family,assets:{normal:frameAsset((role==='decor-corner'?'corner-':'divider-')+ornament)}});
+ return null;
+}
+export function masterFrameVars(kit,assetURL=frameURL){
+ if(!kit)return {};
+ const vars=Object.fromEntries(Object.entries(kit.assets).map(([state,path])=>['--tm-frame-'+state,assetURL(path)]));
+ if(kit.slice)vars['--tm-frame-slice']=kit.slice;
+ if(kit.width)vars['--tm-frame-width']=kit.width;
+ return vars;
+}
+
 export function masterAssignmentRows(registry,trialIds=[]){
  return freeze(registry.map(g=>{
   const c=resolveMaster({gameId:g.id,registry});
