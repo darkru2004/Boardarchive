@@ -1,9 +1,15 @@
 {
- "build": "d243bdb2e1",
- "at": "2026-12-06 20:06",
+ "build": "d152a974ec",
+ "at": "2026-12-07",
  "files": [
   "./",
   "README.md",
+  "assets/draftosaurus-original/aerial-a.webp",
+  "assets/draftosaurus-original/aerial-b.webp",
+  "assets/draftosaurus-original/board-summer.webp",
+  "assets/draftosaurus-original/board-winter.webp",
+  "assets/draftosaurus-original/marina-fork.webp",
+  "assets/draftosaurus-original/marina-straight.webp",
   "assets/suzume-jong/fx/circle_05.png",
   "assets/suzume-jong/fx/magic_03.png",
   "assets/suzume-jong/fx/slash_02.png",

@@ -68,12 +68,12 @@ export function createCardKit({root,definitions=[],backs=[],resolveArt,numbers,n
    try{if(fresh||!m.body.hidden)hand.refreshLayout();}catch(e){report(e);}
   }};
  }
- function setView(raw){
+ function setView(raw,{presentedCardIds=[],presentedEventIds=[]}={}){
   if(dead||busy)return false;busy=true;const txs=[];
   try{
    const next=normalizeSnapshot(raw,current,renderer.validateView);if(!next)return false;
    for(const m of mounts.values())txs.push(prepareMount(m,next.zones.find(z=>z.id===m.id),next.animate));
-   const plans=fxOwner==='card'?actions.capture(current,next):[];cancelInput();actions.cancel();clearMaterials();
+   const plans=fxOwner==='card'?actions.capture(current,next,{presentedCardIds,presentedEventIds}):[];cancelInput();actions.cancel();clearMaterials();
    // All schema/geometry/renderer staging completed before committing any zone.
    current=next;closeList();inspector.reconcile();
    for(const tx of txs)tx.commit();refreshMaterials();actions.play(plans);return true;

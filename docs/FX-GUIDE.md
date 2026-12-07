@@ -9,7 +9,7 @@ mount(container, ctx) {
   const root = /* 게임 루트 .g-<id> 요소 */;
   const fx = ctx.fx ? ctx.fx.scope(root) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'scenes' ? [] : k === 'rect' || k === 'union' ? () => null : k === 'lock' || k === 'material' ? () => () => {} : () => Promise.resolve()) });
   …
-  return { destroy() { container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+  return { destroy() { fx.releaseScope?.(); } }; // 호스트가 세션 전체를 정리한다.
 }
 ```
 - 게임 파일에서 `fx.js`를 **import하지 않는다.** 아카이브가 `ctx.fx`로 준다. 위 Proxy는 `ctx.fx`가 없는 곳(제작방·자동 대전)에서 게임이 죽지 않게 하는 대역이다.
@@ -101,7 +101,7 @@ fx.play('play', { from, to: q('.slot') });   // ③ 장면 한 줄 (기다리지
 - 1차 후보: 킹도미노, 스플렌더, 스프롤로폴리스, 프라이데이, 에이전트 데커, 마키. 사용자 지시로 레지사이드 인페르노 제외. 이동 기하·게임 고유 연출·SDK 토큰 이동 및 규칙/AI/자산 ID 유지, 중요 사건을 공용 장면으로 연결.
 - 점수·체력·자원 팝업은 `ctx.numberMotion?.popup?.(anchor, delta, {art:true})` 사용. 팝업이 생성된 경우 동일 숫자를 scene의 amount로 중복 표시하지 않는다. 복합 HUD나 카드에는 value를 넘겨 텍스트를 덮어쓰지 않는다. 장면의 필수 대상(예: reveal의 비어 있지 않은 els, draw의 from/to)을 검수한다.
 - 단순 호출 개수는 품질 합격 근거가 아니다. 사람/봇/연결 참가자의 행동, 실제 대상, 빠른 연속 행동, FX OFF, 소리 OFF, 종료 정리 및 그림 숫자 팩 유무를 구분한다. 기존 FX_GUIDE를 갱신하며 별도 MD를 양산하지 않는다.
-- 6종의 변경은 집중 문법/공용 계약 및 브라우저 검사 후 정확한 manifest와 함께 배포한다. 사용자 설치 자산·S25 Ultra 실제 재생은 별도 상태로 보고한다.
+- 6종의 변경은 당시 작업 기록이며 현재 배포 순서는 최신 사용자 지시 및 릴리스 운영 문서를 따른다. 사용자 설치 자산·S25 Ultra 실제 재생은 별도 상태로 보고한다.
 
 ### 4단계 P0 카드 게임 (2026-12-06)
 - 플립7: 공개 이벤트 카드와 실제 도착 카드의 ID 일치, 동결/강제 뽑기/두 번째 기회/증감 효과 구분, 라운드별 그림 숫자 팝업.
@@ -146,3 +146,15 @@ fx.play('play', { from, to: q('.slot') });   // ③ 장면 한 줄 (기다리지
 ### 연출 마스터 전달: 카드 비행 레이아웃 격리 (2026-12-06)
 - 폭발 고양이: 게임의 직계 자식 position:relative 규칙이 공용 .fx-layer의 fixed를 덮어 flex에 참여할 수 있음. 일반 draw/deal은 from 노드 전체를 복제하고 move는 대상 패널에 착지/pop을 적용하므로 덱 버튼·상대 패널 전달 시 카드가 아닌 UI 전체가 흔들리거나 커질 수 있음.
 - 카드 담당 게임별 수정: body portal + 카드 전용 ghost + 명시적 크기/viewport 사각형 + hide:false, flip:false, land:false. 공용 FX 파일은 변경하지 않음. 연출 마스터는 다른 게임의 direct-child position 규칙, transform/contain 조상, 복제 대상 및 착지 대상 조사 요망. 장면 API가 card-only node 및 portal 좌표를 보장하도록 개선 검토. 기존 게임 규칙·AI·네트워크와 효과음 ID 유지.
+
+
+## 통합 연출 마스터 S3 — 공용 표현 계약 (2026-12-07)
+- **게임 로직과 표현 분리.** 확정 상태/행동에서 공개된 사건만 연출한다. 최초 진입·복원·재동기화·정렬·단순 리사이즈는 재생하지 않는다. 플레이어별 공개 정보만 사용. 연결 프로토콜/저장/AI/영구 ID 변경 금지.
+- **사건당 표현 소유자 한 명.** 카드 kit `fxOwner:'card'|'game'`(기본 game), token kit `fxOwner:'token'|'game'`(기본 token), `soundOwner:'token'|'game'`(기존 artFlight 기본 game 유지). 카드·패·토큰과 게임이 같은 이동을 동시에 재생하지 않는다. 드래그 commit의 `motionPresented`를 확정 행동에 연결하고, setView의 `presentedCardIds` / `presentedTokenIds` / `presentedTileIds` 또는 `presentedEventIds`로 이미 보여 준 이동을 제외한다. 새로 뽑은 카드처럼 다른 사건은 억제하지 않는다.
+- **실제 위치.** 변경 전 출발 rect, 변경 후 실제 도착 물체 rect. 전체 손패/좌석/덱 버튼/보드 복제를 금지한다. 실제 카드 이미지·공개 뒷면·단일 토큰만 사용. 공용 `fx.fly`는 viewport 포털과 크기/동시 처리 예산을 갖는다. 별도 body 포털이 필요하면 `fx.ownPortal(node)`의 반환 해제 함수를 보관한다. 자체 비행/숫자 엔진을 새로 만들지 않는다.
+- **고유 사건 ID.** 확정 revision + 행동 종류 + 대상 등 안정된 ID. `fx.play(name,{eventId,...})`, `fx.claimMotion(eventId,subject)`, `fx.sfx(slot,{eventId,subject})`, `fx.buzz(ms,{eventId,subject})` 사용. ID는 재생 시각이나 랜덤값으로 새로 만들지 않는다. 의도된 서로 다른 효과는 고유 subject 또는 ID로 구분한다.
+- **숫자 단일 소유.** 정적 HUD/점수/자원은 텍스트 폰트. 임시 델타만 숫자 atlas 사용. 기존 `fx.float`의 숫자/치명타/콤보는 호스트 숫자 모션으로 연결되고 일반 글자는 기존 FX 사용. 직접 `numberMotion.popup` 또는 `bind(...,{popup:true})`가 이미 표시했다면 장면에 `numberPresented:true` 또는 `popup:false` 전달. `count:false`는 카운트만 생략한다. 숫자 카운트는 전용 슬롯에 맡기고 복합 HUD의 임의 텍스트는 수정하지 않는다.
+- **컷씬.** 결정적 사건만 `fx.cutscene({eventId,key,card,img,title,targets,amount,amounts,style,mine,compact})`. 사건 ID는 재생 중복용, key는 처음만 설정용. 봇/대기 중 사건은 짧은 착탄. 여러 대상의 실제 수치는 amounts로 대응. 스킵/종료 때 해당 컷씬 자원과 음성을 회수한다. 숨은 카드/값은 연출에도 금지. 이미지 없는 경우 기존 카드/텍스트 fallback.
+- **SFX/음성/진동.** 기존 core/sounds.json ID 사용, 영구 ID 변경 금지. 움직임 OFF와 소리 OFF는 독립. 카드 이동·착지/주사위 충돌/득점 시점에 기존 슬롯 사용, 수동 호출과 장면 중복 금지. 자막/음성의 소유자 및 종료 경로 명시. 빠른 반복 재생은 공용 예산으로 제한한다. 자동대전 fast는 연출/음향 없음.
+- **수명.** SDK dispose/destroy 필수. 어댑터의 `cancelFlights`/ `releaseScope`는 자기 영역만 해제. `fx.skip`는 게임 세션 전체이므로 카드/토큰 어댑터에서 호출 금지. 게임 루트 밖의 공용 포털은 호스트 FX가 회수한다. 숨은 탭, 전체화면 전환, 재시작 및 종료 대응. S3 기본 상한: 동시 비행 8/12/16, scope별 입자 96/192/384, 숫자 카운터 24·팝업 6, 일반 효과음 100ms당 8회(우선 효과 최대 12회), 합성 소스 96. 이는 초기 구현 정책이며 실기 측정 후 조정할 수 있다.
+- **완료 판정.** 단순 import, API 호출 횟수, 이미지 존재 여부는 적용 완료 근거가 아니다. 게임별 실제 행동 → 좌표/대상 → 공용 API → 중복 여부 → 현 상태를 보고한다. 로컬·봇·게스트 분리 및 사용자가 선택한 설정에 따라 확인한다. 신규 CI/배포 게이트를 만들지 않는다. 사용자 지시대로 작업 완료 후 운영 배포, 정밀검수는 이후에 진행한다. 공용 코드 반영과 사이트 배포·실기 합격은 각각 별도 상태로 보고한다.

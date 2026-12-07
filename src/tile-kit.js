@@ -48,23 +48,23 @@ export function createTileKit(root,{definitions=[],geometry,resolveArt,onIntent,
   const artKey=d?d.art:backArt;
   if(artKey){let url=null;try{url=safeTileArt(resolveArt?.(artKey),doc.baseURI);}catch{}if(url){const img=doc.createElement('img');img.alt='';img.draggable=false;img.addEventListener('error',()=>img.remove(),{once:true});img.src=url;e.face.append(img);}}
  }
- function setView(view,{anchors,event=null,animate:doAnimate=true}={}){
+ function setView(view,{anchors,event=null,animate:doAnimate=true,presentedTileIds=[],presentedEventIds=[]}={}){
   if(dead)return false;
   if(!Number.isSafeInteger(view?.revision)||view.revision<0)throw new TypeError('invalid tile revision');
   if(view.revision<revision)return false;
   const zones=tileZones(view.zones,defs),targets=new Map();
   for(const z of zones){const anchor=anchors instanceof Map?anchors.get(z.id):Object.hasOwn(anchors??{},z.id)?anchors[z.id]:null;if(!anchor||anchor.ownerDocument!==doc||!root.contains(anchor)||anchor===root||anchor===style||[...nodes.values()].some(e=>e.el.contains(anchor)))throw new TypeError('invalid tile anchor');if([...targets.values()].includes(anchor))throw new TypeError('duplicate tile anchor');targets.set(z.id,anchor);}
-  const previous=revision,forward=view.revision>previous&&previous>=0,canMove=forward&&doAnimate&&animateOK(),before=new Map();
+  const previous=revision,forward=previous>=0&&view.revision===previous+1,canMove=forward&&doAnimate&&animateOK(),before=new Map(),presented=new Set(presentedTileIds),excluded=new Set(presentedEventIds);if(!forward&&view.revision>previous)cancelAll();
   if(canMove)for(const [id,e] of nodes){cancel(id);before.set(id,e.el.getBoundingClientRect());}
   const live=new Set(zones.flatMap(z=>z.tiles.map(v=>v.id)));
   for(const [id,e] of nodes)if(!live.has(id))remove(id,e);
   for(const z of zones){const anchor=targets.get(z.id);let last=null;for(const v of z.tiles){let e=nodes.get(v.id);if(!e){e=make(v.id);nodes.set(v.id,e);}paint(e,v);if(last){if(last.nextElementSibling!==e.el)last.after(e.el);}else if(anchor.firstElementChild!==e.el)anchor.prepend(e.el);last=e.el;}}
   revision=view.revision;
-  if(canMove)for(const [id,e] of nodes){const a=before.get(id),b=e.el.getBoundingClientRect();if(a){const dx=a.left-b.left,dy=a.top-b.top;if(Math.abs(dx)+Math.abs(dy)>1)animate(id,e.el,[{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}]);}else if(event?.tileId===id&&event.kind==='draw')animate(id,e.el,[{opacity:0,transform:'translateY(-12px)'},{opacity:1,transform:'none'}]);}
+  if(canMove)for(const [id,e] of nodes){if(presented.has(id)||event?.tileId===id&&excluded.has(event.id))continue;const a=before.get(id),b=e.el.getBoundingClientRect();if(a){const dx=a.left-b.left,dy=a.top-b.top;if(Math.abs(dx)+Math.abs(dy)>1)animate(id,e.el,[{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}]);}else if(event?.tileId===id&&event.kind==='draw')animate(id,e.el,[{opacity:0,transform:'translateY(-12px)'},{opacity:1,transform:'none'}]);}
   if(forward&&event&&typeof event.id==='string'&&event.id.length<=160&&['draw','discard','reveal','shuffle','place'].includes(event.kind)&&!seenEvents.has(event.id)){
    seenEvents.add(event.id);if(seenEvents.size>256)seenEvents.delete(seenEvents.values().next().value);
    if(event.kind==='shuffle'&&canMove){let i=0;for(const e of nodes.values())if(e.v.face==='back'&&i++<24)animate(e.v.id,e.el,[{transform:'translateX(0)'},{transform:'translateX('+((i%2?1:-1)*5)+'px)'},{transform:'none'}]);}
-   if(doAnimate&&!doc.hidden)onImpact?.({id:event.id,kind:event.kind,tileId:typeof event.tileId==='string'&&live.has(event.tileId)?event.tileId:null});
+   if(doAnimate&&!doc.hidden&&!excluded.has(event.id))onImpact?.({id:event.id,kind:event.kind,tileId:typeof event.tileId==='string'&&live.has(event.tileId)?event.tileId:null});
   }
   return true;
  }

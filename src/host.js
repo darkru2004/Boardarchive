@@ -46,6 +46,7 @@ async function attachGamePresentation({app,entry,root,ctx,isCurrent,allowSpecial
     if(!isCurrent())return false;
     ctx.numberMotion=createNumberMotion(ctx.numbers,{root,...motionOptions});
   }
+  ctx.fx?.useNumberMotion?.(special?special.numbers:ctx.numberMotion);
   return true;
 }
 

@@ -23,3 +23,7 @@
 - Follow-up: horizontal hand swipe incorrectly started BoardDrag after its 7px movement threshold (ghost + rejected-drop return). Remove only EK's optional drag-to-select adapter; tap/keyboard selection and explicit use remain. Native touch pan, horizontal mouse scroll and moved/cancelled-pointer click suppression; no shared BoardDrag/FX or gameplay changes. Add touch/mouse gesture and click-selection checks to the existing post-deploy browser test. Physical touch-device verification outstanding.
 
 - Six Nimmt card-flight hotfix: native percent-width detached ghosts and generic landing/flip/row collection risk oversize overlays. Use isolated viewport portal, explicit 5:7 dimensions capped 54px mobile/76px desktop, low arc, zero spin, no trail/auto-hide/live clone. Initial deal shows at most four representative flights in pairs; real cards remain mounted. Local/host/guest all use the same presentation adapter; public/private data, game rules, AI, network and static layout unchanged. Visual verification pending.
+
+
+### S3 이동 연출 연결
+- `setView(snapshot,{presentedCardIds,presentedEventIds})`: 확정 드래그/다른 표현 소유자가 이미 보여 준 이동만 생략한다. 정렬·초기 상태·복원은 정적. `fxOwner`는 게임 또는 카드 한 쪽만 선택한다. 공용 포털 및 개별 취소는 [FX-GUIDE.md](FX-GUIDE.md) 계약을 따른다.

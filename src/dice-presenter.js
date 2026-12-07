@@ -23,7 +23,7 @@ export function createDicePresenter({ctx={},fx=null,surface,height='clamp(155px,
  const v4=engine==='v4';
  const impact=makeDiceImpactV4({fx,surface:()=>surface,material:()=>finish.material??'resin'});
  function fail(){failed=true;renderer?.dispose();wrap?.remove();if(currentFallback)currentFallback.style.display=''}
- function attach(fallback,specs,{key:nextKey,animate=false,heldIds=[],label='',onSettled=()=>{}}={}){
+ function attach(fallback,specs,{key:nextKey,animate=false,heldIds=[],label='',onSettled=()=>{},allowLegacyFallback=false,notifyStatic=false}={}){
   if(closed||failed||!fallback?.parentNode)return false;if(currentFallback&&currentFallback!==fallback)currentFallback.style.display='';currentFallback=fallback;
   specs=applyDiceFinish(specs,finish);
   if(!specs.length){gen++;renderer?.cancel();key=null;wrap?.remove();fallback.style.display='';return false}
@@ -33,13 +33,13 @@ export function createDicePresenter({ctx={},fx=null,surface,height='clamp(155px,
    if(nextKey!==key){key=nextKey;const id=++gen;renderer.cancel();const canAnimate=animate&&!ctx.fast&&fx?.on!==false;const old=renderer.world?.dice||[],held=heldIds.map(id=>old.find(d=>d.id===id)).filter(Boolean);const validHeld=held.every(d=>specs.some(s=>s.id===d.id&&d.labels[d.target]===s.result))&&held.length===heldIds.length;
     const retained=validHeld?held:[];
     const restore=()=>{if(closed||id!==gen)return;try{renderer.show(specs,{held:retained})}catch{fail()}};
-    if(canAnimate)renderer.roll(specs,{engine:v4?'v4':'legacy',...(v4?{duration:1.55}:{}),seed:presentationSeed(nextKey),held:retained,onImpact:impact}).then(out=>{if(out.status!=='settled')restore()}).catch(restore).finally(()=>{if(!closed&&id===gen)onSettled()});
-    else renderer.show(specs,{held:retained});
+    if(canAnimate)renderer.roll(specs,{engine:v4?'v4':'legacy',...(v4?{duration:1.55}:{}),seed:presentationSeed(nextKey),held:retained,onImpact:impact,allowLegacyFallback}).then(out=>{if(out.status!=='settled')restore()}).catch(restore).finally(()=>{if(!closed&&id===gen)onSettled()});
+    else {renderer.show(specs,{held:retained});if(notifyStatic)Promise.resolve().then(()=>{if(!closed&&id===gen)onSettled()});}
    }else if(!renderer.active)renderer.draw();
    fallback.style.display='none';return true;
   }catch(e){fail();return false}
  }
- return {attach,destroy(){closed=true;gen++;renderer?.dispose();wrap?.remove();if(currentFallback)currentFallback.style.display=''},get active(){return !!renderer?.active}};
+ return {attach,cancel(){gen++;key=null;renderer?.cancel();},destroy(){closed=true;gen++;renderer?.dispose();wrap?.remove();if(currentFallback)currentFallback.style.display=''},get active(){return !!renderer?.active}};
 }
 const safe=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function shade(c,f){return /^#[0-9a-f]{6}$/i.test(c)?'#'+[1,3,5].map(i=>Math.round(Math.min(255,parseInt(c.slice(i,i+2),16)*f)).toString(16).padStart(2,'0')).join(''):'#596652'}

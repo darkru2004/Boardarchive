@@ -52,6 +52,17 @@ const rectOf = x => {
     get cx() { return this.x + this.w / 2; }, get cy() { return this.y + this.h / 2; } };
 };
 const isEl = x => !!(x && x.nodeType === 1);
+// One viewport-space overlay, never a normal-flow child of a game.
+const fxPortalParent = () => document.fullscreenElement || document.body;
+const validFlightRect = r => !!r && [r.x,r.y,r.w,r.h].every(Number.isFinite) && r.w>0 && r.h>0;
+const GHOST_PROPS='display position inset top right bottom left width height min-width min-height max-width max-height aspect-ratio box-sizing padding margin border border-radius box-shadow background background-image background-size background-position background-repeat color font font-family font-size font-weight line-height text-align white-space text-shadow letter-spacing opacity visibility overflow object-fit object-position transform transform-origin filter z-index align-items justify-content place-items place-content flex flex-direction flex-wrap gap grid-template-columns grid-template-rows fill stroke stroke-width'.split(' ');
+function freezeGhostVisual(source,ghost){
+  if(!source?.isConnected||!ghost)return;
+  const a=[source,...source.querySelectorAll('*')],b=[ghost,...ghost.querySelectorAll('*')],win=source.ownerDocument.defaultView;
+  for(let i=0;i<Math.min(a.length,b.length,96);i++){const n=b[i];if(!n.style)continue;const c=win.getComputedStyle(a[i]);for(const k of GHOST_PROPS){const v=c.getPropertyValue(k);if(v)n.style.setProperty(k,v);}for(let j=0;j<c.length;j++){const k=c[j];if(k.startsWith('--')&&/^--(?:fd|fk|ba-|c$|ink|gold|card)/.test(k)){const v=c.getPropertyValue(k);if(v)n.style.setProperty(k,v);}}}
+}
+function isolateGhost(g){for(const n of [g,...g.querySelectorAll('*')]){for(const k of ['id','name','tabindex','aria-grabbed','autofocus'])n.removeAttribute(k);if(n.style)n.style.setProperty('pointer-events','none','important');}g.setAttribute('aria-hidden','true');g.inert=true;for(const [k,v] of Object.entries({position:'fixed',left:'0',top:'0',right:'auto',bottom:'auto',margin:'0','min-width':'0','min-height':'0','max-width':'none','max-height':'none',transform:'none',visibility:'visible',opacity:'1','box-sizing':'border-box','transform-origin':'50% 50%'}))g.style.setProperty(k,v,['transform','opacity','visibility'].includes(k)?'':'important');}
+
 
 // ---------- 곡선 ----------
 const EASE = {
@@ -65,8 +76,8 @@ const EASE = {
 // ---------- 소리: 파일 없이 합성 (WebAudio) ----------
 // 바로 소리(dry) + 울림(reverb) 두 갈래 → 압축기 → 스피커. 재생할 때마다 음 높이를 살짝 바꿔 같은 소리 반복 느낌을 줄인다.
 export const SoundHook = { play: null, say: null, voiceChanged: null, stopVoice:null, stopSfx:null };   // 소리 파일 재생기(src/sounds.js)가 채워 넣는다. 비어 있으면 합성음만.
-let comp = null, AC = null, master = null, dry = null, verb = null, noiseBuf = null, PITCH = 1, synthOwner;
-const synthSources=new Set();
+let comp = null, AC = null, master = null, dry = null, verb = null, noiseBuf = null, PITCH = 1, synthOwner,SYNTH_GAIN=1;
+const synthSources=new Set(),MAX_SYNTH_SOURCES=96;
 function stopSynth(owner){for(const rec of [...synthSources])if(owner===undefined||rec.owner===owner)rec.stop()}
 function trackSynth(src,nodes){let done=false;const finish=()=>{if(done)return;done=true;synthSources.delete(rec);src.onended=null;for(const n of nodes)try{n.disconnect()}catch{}};const rec={owner:synthOwner,stop(){try{src.stop()}catch{}finish()}};synthSources.add(rec);src.onended=finish;return finish;}
 function audio() {
@@ -92,14 +103,14 @@ if (typeof window !== 'undefined') {   // 폰은 첫 터치 이후에만 소리�
 }
 function out(g, rev) { g.connect(dry); if (rev) { const s = AC.createGain(); s.gain.value = rev; g.connect(s); s.connect(verb);return [s]; }return []; }
 function tone(t0, { f = 440, f2 = null, dur = 0.12, type = 'sine', vol = 0.3, attack = 0.003, rev = 0, lp = 0 }) {
-  const o = AC.createOscillator(), g = AC.createGain(); f *= PITCH; if (f2) f2 *= PITCH;
+  if(synthSources.size>=MAX_SYNTH_SOURCES)return;vol*=SYNTH_GAIN;const o = AC.createOscillator(), g = AC.createGain(); f *= PITCH; if (f2) f2 *= PITCH;
   o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   let n = o; if (lp) { const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); n = fl; }
   n.connect(g); const finish=trackSynth(o,[o,n,g,...out(g,rev)]);try{o.start(t0);o.stop(t0+dur+0.03)}catch{finish()}
 }
 function noise(t0, { dur = 0.08, vol = 0.3, type = 'bandpass', f = 2500, f2 = null, q = 1.2, attack = 0.001, rev = 0 }) {
-  const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
+  if(synthSources.size>=MAX_SYNTH_SOURCES)return;vol*=SYNTH_GAIN;const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
   s.buffer = noiseBuf; s.playbackRate.value = 0.8 + Math.random() * 0.4;
   fl.type = type; fl.frequency.setValueAtTime(f * PITCH, t0); if (f2) fl.frequency.exponentialRampToValueAtTime(f2 * PITCH, t0 + dur); fl.Q.value = q;
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -163,7 +174,7 @@ export const CUT_STYLES = {
 };
 const cutSeen = key => { try { return (JSON.parse(LS('ba_cut_seen') || '[]')).includes(key); } catch { return false; } };
 const cutMark = key => { try { const a = JSON.parse(LS('ba_cut_seen') || '[]').filter(k => k !== key); a.push(key); localStorage.setItem('ba_cut_seen', JSON.stringify(a.slice(-300))); } catch {} };
-let CUT_Q = Promise.resolve();   // 컷씬은 한 번에 하나씩 (겹치면 줄 세움)
+// Cutscene queue belongs to the current game session, not the whole application.
 
 // ---------- 화면에 띄우는 것들 ----------
 const CSS = `
@@ -238,8 +249,8 @@ function tick(now) {
   let alive = 0;
   for (const s of SYSTEMS) {
     if (!s.cv.isConnected || !s.ctx) { SYSTEMS.delete(s); continue; }
-    if(!s.parts.length)continue;
-    const r = s.layer.getBoundingClientRect(), dpr = canvasDpr(r.width,r.height,window.devicePixelRatio||1,window.matchMedia?.('(pointer: coarse)')?.matches===true);
+    if(!s.parts.length){if(s.dirty){s.ctx.setTransform(1,0,0,1,0,0);s.ctx.clearRect(0,0,s.cv.width,s.cv.height);s.dirty=false;}continue;}
+    s.dirty=true;const r = s.layer.getBoundingClientRect(), dpr = canvasDpr(r.width,r.height,window.devicePixelRatio||1,window.matchMedia?.('(pointer: coarse)')?.matches===true);
     const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
     if (s.cv.width !== W || s.cv.height !== H) { s.cv.width = W; s.cv.height = H; }
     const g = s.ctx; g.setTransform(dpr, 0, 0, dpr, -r.left * dpr, -r.top * dpr); g.clearRect(r.left, r.top, r.width, r.height);
@@ -277,7 +288,7 @@ function tick(now) {
       }
     }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    alive += s.parts.length;
+    alive+=s.parts.length;if(!s.parts.length&&s.dirty){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,s.cv.width,s.cv.height);s.dirty=false;}
   }
   if (alive) rafId = requestAnimationFrame(tick); else lastT = 0;
 }
@@ -403,16 +414,22 @@ function gyroOn() {
 export function makeFx({ fast = false, game = null } = {}) {
   const reduced = () => typeof window !== 'undefined' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let disposed=false;
-  const off = () => disposed || fast || !fxPrefs.motion || reduced();
-  const waits=new Set(),timers=new Set(),cleanups=new Set(),ownedSystems=new Set(),layers=new Set(),locks=new Set(),materials=new Map(),cuts=new Set();
-  const scopes=new WeakMap(),soundOwner={},seenEvents=new Map();
+  const hidden=()=>globalThis.document?.hidden===true;
+  const sessionOff=()=>disposed||fast||hidden()||!fxPrefs.motion||reduced();
+  const off=sessionOff;
+  const waits=new Set(),timers=new Set(),cleanups=new Set(),ownedSystems=new Set(),layers=new Set(),portalNodes=new Set(),locks=new Set(),materials=new Map(),cuts=new Set();
+  const scopes=new WeakMap(),scopeRecords=new Set(),soundOwner={},seenEvents=new Map(),flightJobs=new Set(),motionClaims=new Map();let rootApi=null;let numberMotion=null,cutQueue=Promise.resolve(),cutPending=0,cutEpoch=0;const cutEvents=new Map(),audioEvents=new Map();let recentAudio=[],lastBuzz=-Infinity;
+  function claimAudio(kind,eventId,subject=''){if(eventId==null)return true;if(!['string','number'].includes(typeof eventId)||String(eventId).length>160)return false;const key=JSON.stringify([kind,String(eventId),String(subject)]);if(audioEvents.has(key))return false;audioEvents.set(key,true);if(audioEvents.size>512)audioEvents.delete(audioEvents.keys().next().value);return true;}
+  function useNumberMotion(api){if(!disposed)numberMotion=api||null;}
+  function ownPortal(node){if(disposed||!node?.remove)return ()=>{};portalNodes.add(node);return ()=>{portalNodes.delete(node);node.remove();};}
+  const flightLimit=()=>LV()<=1?8:LV()===2?12:16;
   const wait=ms=>disposed?Promise.resolve():new Promise(resolve=>{let id;const done=()=>{clearTimeout(id);waits.delete(done);resolve()};waits.add(done);id=setTimeout(done,Math.max(0,ms))});
   const later=(fn,ms)=>{if(disposed)return;const id=setTimeout(()=>{timers.delete(id);if(!disposed)fn()},ms);timers.add(id)};
   const safe=fn=>{try{fn()}catch{}};
   function clearParticles(){for(const s of ownedSystems){s.parts.length=0;safe(()=>s.ctx?.clearRect(0,0,s.cv.width,s.cv.height));}}
   function unlockAll(){for(const node of locks)node.remove();locks.clear();}
-  function dispose(){if(disposed)return;disposed=true;safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
-  function scopeFor(el){if(disposed)return NOFX;if(!el)return build(null);let api=scopes.get(el);if(!api){api=build(el);scopes.set(el,api)}return api;}
+  function dispose(){if(disposed)return;disposed=true;globalThis.document?.removeEventListener?.('visibilitychange',onVisibility);globalThis.document?.removeEventListener?.('fullscreenchange',onFullscreen);for(const rec of [...scopeRecords])safe(rec.release);scopeRecords.clear();safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();motionClaims.clear();cutEvents.clear();audioEvents.clear();recentAudio=[];cutEpoch++;numberMotion=null;for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();for(const n of portalNodes)n.remove();portalNodes.clear();}
+  function scopeFor(el){if(disposed)return NOFX;for(const rec of [...scopeRecords])if(rec.el){if(rec.el.isConnected)rec.connected=true;else if(rec.connected)rec.release();}if(!el)return rootApi??=build(null);let api=scopes.get(el);if(!api){api=build(el);scopes.set(el,api)}return api;}
   const LV = () => (off() ? 0 : fxPrefs.level);
   const D = ms => ms / fxPrefs.speed;
   const RUNNING = new Set();
@@ -426,21 +443,33 @@ export function makeFx({ fast = false, game = null } = {}) {
   const springFrames = (fn, n = 24) => Array.from({ length: n + 1 }, (_, i) => ({ ...fn(i / n), offset: i / n }));
 
   function build(scopeEl) {
-    let layer = null, sys = null;
+    let layer = null, sys = null, released=false;
+    const off=()=>released||sessionOff();
+    const localFlights=new Set(),localCuts=new Set(),localAnimations=new Set(),localLocks=new Set(),localMaterials=new Set();let flightEpoch=0;
+    const rec={el:scopeEl,connected:!!scopeEl?.isConnected,release:releaseScope,cancel:cancelFlights};scopeRecords.add(rec);
+    const track=a=>{RUNNING.add(a);localAnimations.add(a);a.finished.catch(()=>{}).then(()=>{RUNNING.delete(a);localAnimations.delete(a)});return a;};
+    const anim=(el,frames,opts={})=>{if(off()||released||!el?.animate)return Promise.resolve();let a;try{a=el.animate(frames,{composite:'add',...opts,duration:D(opts.duration||300)})}catch{try{a=el.animate(frames,{...opts,duration:D(opts.duration||300)})}catch{return Promise.resolve();}}return track(a).finished.catch(()=>{});};
+    function cancelFlights(){flightEpoch++;for(const stop of [...localFlights])safe(stop);}
+    function cancelLocalEffects(){cancelFlights();for(const a of [...localAnimations])safe(()=>a.cancel());localAnimations.clear();if(sys){sys.parts.length=0;safe(()=>{sys.ctx?.setTransform(1,0,0,1,0,0);sys.ctx?.clearRect(0,0,sys.cv.width,sys.cv.height);});}if(GLC?.layer===layer&&!GLC.pin){GLC.fx.length=0;GLC.cv.style.display='none';}stopIdleFrame();}
+    function claimMotion(eventId,subject=''){if(eventId==null)return true;if(disposed||released||!['string','number'].includes(typeof eventId)||String(eventId).length>160||String(subject).length>160)return false;const key=JSON.stringify([String(eventId),String(subject)]);if(motionClaims.has(key))return false;motionClaims.set(key,true);if(motionClaims.size>512)motionClaims.delete(motionClaims.keys().next().value);return true;}
     const getLayer = () => {
       ensureCss();
-      const host = scopeEl || document.body;
-      if (!layer || layer.parentNode !== host) { if(layer){layers.delete(layer);layer.remove()} if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys)} layer = document.createElement('div'); layer.className = 'fx-layer'; host.append(layer); layers.add(layer);sys = null; }
+      const host=fxPortalParent();
+      if(!layer){layer=document.createElement('div');layer.className='fx-layer';layer.setAttribute('aria-hidden','true');for(const [k,v] of Object.entries({position:'fixed',inset:'0',margin:'0',width:'auto',height:'auto','pointer-events':'none',overflow:'hidden','z-index':'9000'}))layer.style.setProperty(k,v,'important');layers.add(layer);
+        if(scopeEl?.isConnected){const c=getComputedStyle(scopeEl);for(const k of ['--fd','--fk','font-family','color']){const v=c.getPropertyValue(k);if(v)layer.style.setProperty(k,v);}}}
+      if(layer.parentNode!==host)host.append(layer);if(scopeEl?.isConnected)rec.connected=true;
       return layer;
     };
+    function releaseScope(){if(released)return;released=true;scopeRecords.delete(rec);for(const stop of [...localCuts])safe(stop);cancelFlights();for(const a of [...localAnimations])safe(()=>a.cancel());localAnimations.clear();for(const n of localLocks){locks.delete(n);n.remove();}localLocks.clear();for(const el of localMaterials)if(materials.has(el))safe(materials.get(el));localMaterials.clear();if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys);sys.cv.remove();sys=null;}if(layer){if(GLC?.layer===layer&&!GLC.pin){GLC.fx.length=0;GLC.cv.remove();GLC.layer=null;}layers.delete(layer);layer.remove();layer=null;}if(scopeEl)scopes.delete(scopeEl);stopIdleFrame();}
+
     const parts = () => { getLayer(); if (!sys || sys.cv.parentNode!==layer){if(sys){ownedSystems.delete(sys);SYSTEMS.delete(sys)}sys=makeSystem(layer);ownedSystems.add(sys)} return sys; };
     let cutSys = null;   // 컷씬 중에는 입자를 어두운 막 위(컷씬 전용 캔버스)에 그린다
-    const emit = list => { if (off() || !list.length) return; const s = cutSys && cutSys.cv.isConnected ? cutSys : parts(); appendBounded(s.parts,list,1024); kick(); };
+    const emit=list=>{if(off()||released||!list.length)return;const s=cutSys&&cutSys.cv.isConnected?cutSys:parts();appendBounded(s.parts,list,LV()===3?384:LV()===2?192:96);kick();};
     const colors = (c, def) => (Array.isArray(c) ? c : c ? [c] : def).map(hex);
     const lifeWait = sec => wait(D(sec * 1000));
     // WebGL 캔버스(이 게임판 전용, 처음 쓸 때 만든다). 세기 '화려'(3)에서만 쓴다.
     const getGL = () => {
-      if (GL_BROKEN || LV() < 3) return null;
+      if (released||GL_BROKEN || LV() < 3) return null;
       if (!GLC) GLC = makeGL(); if (!GLC) return null;
       const L = getLayer();
       if (GLC.pin && GLC.pin.isConnected) return GLC;   // 컷씬 막 안에 붙어 있는 동안은 옮기지 않는다
@@ -496,39 +525,47 @@ export function makeFx({ fast = false, game = null } = {}) {
     }
 
     const api = {
-      get on() { return !off(); },
+      get on() { return !released && !off(); },
       get level() { return LV(); },
       get speed() { return fxPrefs.speed; },
       scope: scopeFor,
-      dispose,
+      dispose, releaseScope, cancelFlights, cancelLocalEffects, claimMotion, useNumberMotion, ownPortal,
 
       // ── 날리기 v2 ──
       async fly({ from, to, node, size = null, dur = 430, arc = 0.22, spin = 0, scale = 1, fromScale = 1, delay = 0, fade = false, keep = 0, hide = 'auto', trail, flip = false, land = true } = {}) {
-        if (off()) return;
-        const a = rectOf(from), b = rectOf(to); if (!a || !b) return;
-        if (delay) await wait(D(delay));
-        if(off())return;
-        const lv = LV();
-        const mk = n => {
-          let g;
-          if (typeof n === 'string') { const d = document.createElement('div'); d.innerHTML = n; g = d.firstElementChild || d; }
-          else if (n && n.cloneNode) g = n.isConnected ? n.cloneNode(true) : n;
-          else g = document.createElement('div');
-          g.classList.add('fx-ghost'); g.style.visibility = 'visible'; getLayer().append(g); return g;
+        if (off()||released) return;
+        const a=rectOf(from),b=rectOf(to);if(!validFlightRect(a)||!validFlightRect(b))return;
+        const epoch=flightEpoch;if(delay)await wait(D(delay));
+        if(off()||released||epoch!==flightEpoch||flightJobs.size>=flightLimit())return;
+        const lv=LV();
+        const source=isEl(node)&&node.isConnected?node:null;
+        const mk=n=>{
+          let g;if(typeof n==='string'){const d=document.createElement('div');d.innerHTML=n;g=d.firstElementChild||d;}else if(n?.cloneNode)g=n.isConnected?n.cloneNode(true):n;else g=document.createElement('div');
+          const connected=isEl(n)&&n.isConnected;
+          if(connected)freezeGhostVisual(n,g);
+          else if(scopeEl?.isConnected&&g.parentNode===null){
+            // Brief off-flow staging retains game CSS for legacy HTML ghosts.
+            const stage=document.createElement('div');stage.setAttribute('aria-hidden','true');stage.inert=true;stage.style.cssText='position:fixed!important;left:-10000px!important;top:0!important;width:240px!important;height:300px!important;display:block!important;pointer-events:none!important;opacity:0!important;contain:layout paint!important;';
+            try{scopeEl.append(stage);stage.append(g);freezeGhostVisual(g,g);}finally{g.remove();stage.remove();}
+          }
+          g.classList.add('fx-ghost');isolateGhost(g);getLayer().append(g);return g;
         };
-        const g = mk(node), cloned = !!(node && node.isConnected);
+        let g=null,face=null,hideTo=false,finished=false;const runs=[];
+        const cleanup=()=>{if(finished)return;finished=true;for(const x of runs)safe(()=>x.cancel());g?.remove();face?.remove();if(hideTo)showEl(to);localFlights.delete(cleanup);flightJobs.delete(cleanup);cleanups.delete(cleanup);};
+        flightJobs.add(cleanup);localFlights.add(cleanup);cleanups.add(cleanup);
         let src;
-        if (size) { src = { w: size.w, h: size.h }; Object.assign(g.style, { width: size.w + 'px', height: size.h + 'px', boxSizing: 'border-box' }); }
-        else if (cloned) { src = rectOf(node); Object.assign(g.style, { width: src.w + 'px', height: src.h + 'px', boxSizing: 'border-box' }); }
-        else { const r = g.getBoundingClientRect(); src = { w: r.width || 20, h: r.height || 20 }; }
-        // 날면서 뒤집기: 도착 자리의 모습(앞면)을 하나 더 만들어 가운데에서 바꿔 낀다
-        let face = null;
-        if (flip && isEl(to)) { face = mk(to); Object.assign(face.style, { width: src.w + 'px', height: src.h + 'px', boxSizing: 'border-box' }); }
-        // 도착 자리 숨김: 같은 크기쯤의 자리로 날아가는 경우(카드가 자리에 내려앉는 경우)만
-        const sw = src.w * scale, sh = src.h * scale;
-        const hideTo = hide === true || (hide === 'auto' && isEl(to) && !fade && b.w / sw > 0.7 && b.w / sw < 1.45 && b.h / sh > 0.7 && b.h / sh < 1.45);
-        if (hideTo) hideEl(to);
-        const cleanup=()=>{g.remove();face?.remove();if(hideTo)showEl(to);cleanups.delete(cleanup)};cleanups.add(cleanup);
+        try{
+          g=mk(node);const measured=source?rectOf(source):rectOf(g);
+          const raw=size&&size.w>0&&size.h>0?size:validFlightRect(measured)?measured:{w:Math.min(a.w,64),h:Math.min(a.h,90)};
+          const w=Number(raw.w),h=Number(raw.h),factor=Math.min(1,Math.max(32,Math.min(240,window.innerWidth*.46))/w,Math.max(40,Math.min(300,window.innerHeight*.50))/h);
+          src={w:w*factor,h:h*factor};
+          if(![src.w,src.h].every(x=>Number.isFinite(x)&&x>0)){cleanup();return;}
+          for(const [k,v] of Object.entries({width:src.w+'px',height:src.h+'px'}))g.style.setProperty(k,v,'important');if(factor<1)g.style.setProperty('overflow','hidden','important');const cap=Math.min(240/src.w,300/src.h,window.innerWidth*.46/src.w,window.innerHeight*.50/src.h);scale=Math.max(.02,Math.min(Number.isFinite(scale)?scale:1,cap));fromScale=Math.max(.02,Math.min(Number.isFinite(fromScale)?fromScale:1,cap));
+          // Never copy a whole seat/panel as the front of a card flight.
+          const sw=src.w*scale,sh=src.h*scale,match=b.w/sw>.60&&b.w/sw<1.60&&b.h/sh>.60&&b.h/sh<1.60;
+          if(flip&&isEl(to)&&match){face=mk(to);face.style.setProperty('width',src.w+'px','important');face.style.setProperty('height',src.h+'px','important');}
+          hideTo=isEl(to)&&match&&!fade&&(hide===true||hide==='auto');if(hideTo)hideEl(to);
+        }catch(e){cleanup();return;}
         try{
         const x0 = a.cx - src.w / 2, y0 = a.cy - src.h / 2, x1 = b.cx - src.w / 2, y1 = b.cy - src.h / 2;
         const dist = Math.hypot(x1 - x0, y1 - y0), lift = Math.max(26, dist * arc);
@@ -550,7 +587,7 @@ export function makeFx({ fast = false, game = null } = {}) {
           if (face) fframes.push({ transform: tr, opacity: t > 0.5 ? op : 0, filter: sh, offset: t });
         }
         const T = D(dur);
-        const runs = [track(g.animate(frames, { duration: T, easing: 'linear', fill: 'forwards' }))];
+        runs.push(track(g.animate(frames, { duration: T, easing: 'linear', fill: 'forwards' })));
         if (face) runs.push(track(face.animate(fframes, { duration: T, easing: 'linear', fill: 'forwards' })));
         // 잔상: 지나온 길에 빛 알갱이를 흘린다
         const tc = trail === false || lv < 3 ? null : hex(trail || '#fff2c4');
@@ -569,15 +606,16 @@ export function makeFx({ fast = false, game = null } = {}) {
         try { await Promise.all(runs.map(r => r.finished)); } catch {}
         if (keep) await wait(D(keep));
         }finally{if(cleanups.has(cleanup))cleanup()}
-        if(off())return;
+        if(off()||released||epoch!==flightEpoch)return;
         // 도착: 자리가 살짝 눌렸다 펴지고, 화려 단계에서는 먼지가 인다
-        if (land && isEl(to) && !fade) {
+        if (land && isEl(to) && to.isConnected && !fade) {
           anim(to, [{ transform: 'scale(1.06,.93)' }, { transform: 'scale(.98,1.02)', offset: 0.5 }, { transform: 'scale(1,1)' }], { duration: 170, easing: 'ease-out' });
           if (lv >= 3 && hideTo) api.dust(to, { n: 5, power: 0.6 });
         }
       },
       // 여러 개를 시간차로 (칩 촤르륵). 더미로 모이는 것이라 도착 자리는 숨기지 않는다.
       flyMany(n, opts, gap = 45) {
+        n=Number.isFinite(n)?Math.max(0,Math.min(flightLimit(),Math.floor(n))):0;if(!n||off()||released)return Promise.resolve([]);
         const jitter = () => ({ x: (Math.random() - 0.5) * 14, y: (Math.random() - 0.5) * 10 });
         return Promise.all(Array.from({ length: n }, (_, i) => {
           const a = rectOf(opts.from), j = jitter();
@@ -633,8 +671,9 @@ export function makeFx({ fast = false, game = null } = {}) {
         ], { duration: 900, easing: 'ease-out', composite: 'replace' });
       },
       // 숫자·글자가 통 튀어나와 떠오름. '-'로 시작하면 붉게 떨림
-      float(el, text, { color = null, size = 24, dy = -52, dur = 950 } = {}) {
-        if (off()) return Promise.resolve(); const r = rectOf(el); if (!r) return Promise.resolve();
+      float(el, text, { color = null, size = 24, dy = -52, dur = 950, ...options } = {}) {
+        if (off()||released) return Promise.resolve(); const r = rectOf(el); if (!r) return Promise.resolve();
+        if(numberMotion?.float){const handled=numberMotion.float(el,text,{color,size,dy,dur,...options});if(handled!==null&&handled!==undefined)return handled;}
         const neg = /^[-−]/.test(String(text)); color = color || (neg ? '#ff6b5e' : '#ffd76a');
         const f = document.createElement('div'); f.className = 'fx-float'; f.textContent = text;
         Object.assign(f.style, { left: r.cx + 'px', top: r.cy + 'px', color, fontSize: size + 'px' });
@@ -684,7 +723,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       },
       glint(el) {   // 광택이 비스듬히 쓸고 지나감
         if (off() || LV() < 2) return Promise.resolve(); const r = rectOf(el); if (!r || !r.w) return Promise.resolve();
-        const box = document.createElement('div'); box.className = 'fx-glint'; Object.assign(box.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', borderRadius: getComputedStyle(el).borderRadius });
+        const box = document.createElement('div'); box.className = 'fx-glint'; Object.assign(box.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', borderRadius: isEl(el)?getComputedStyle(el).borderRadius:'6px' });
         const bar = document.createElement('i'); box.append(bar); getLayer().append(box);
         return track(bar.animate([{ transform: `translateX(${-r.w * 0.6}px)` }, { transform: `translateX(${r.w * 1.3}px)` }], { duration: D(520), easing: 'cubic-bezier(.4,0,.2,1)' })).finished.catch(() => {}).then(() => box.remove());
       },
@@ -693,20 +732,19 @@ export function makeFx({ fast = false, game = null } = {}) {
       shakeScreen(power = 6, dur = 320) {   // 게임 화면 전체가 흔들림 (설정에서 끌 수 있음)
         if (off() || !fxPrefs.screenShake || LV() < 2) return Promise.resolve();
         const host = scopeEl && scopeEl.isConnected ? scopeEl : null; if (!host) return Promise.resolve();
-        const kids = [...host.children].filter(c => !c.classList.contains('fx-layer'));   // 연출 층은 빼고 흔든다(유령이 튀지 않게)
+        const kids=[...host.children].filter(c=>!c.classList.contains('fx-layer')&&!['STYLE','SCRIPT','LINK'].includes(c.tagName)).slice(0,24);   // 연출 층은 빼고 흔든다(유령이 튀지 않게)
         const ph = rnd(0, 6);
         const fr = springFrames(t => { const d = (1 - t) ** 2; return { transform: `translate(${Math.sin(t * 38 + ph) * power * d}px,${Math.cos(t * 31 + ph) * power * 0.8 * d}px)` }; }, 24);
         // 흔드는 동안 화면 밖으로 삐져나온 부분 때문에 가로 스크롤이 생기지 않게 잘라 둔다(원래 overflow가 visible일 때만)
-        const clip = CLIPS.has(host) || getComputedStyle(host).overflowX === 'visible';
-        if (clip) { CLIPS.set(host, (CLIPS.get(host) || 0) + 1); host.style.overflow = 'clip'; }
+        const clip=CLIPS.has(host)||getComputedStyle(host).overflowX==='visible';
+        if(clip){const old=CLIPS.get(host)||{count:0,value:host.style.overflow};old.count++;CLIPS.set(host,old);host.style.overflow='clip';}
         return Promise.all(kids.map(k => anim(k, fr, { duration: dur, easing: 'linear' }))).finally(() => {
-          if (!clip) return; const n = (CLIPS.get(host) || 1) - 1;
-          if (n <= 0) { CLIPS.delete(host); host.style.overflow = ''; } else CLIPS.set(host, n);
+          if(!clip)return;const old=CLIPS.get(host);if(old&&--old.count<=0){CLIPS.delete(host);if(host.style.overflow==='clip')host.style.overflow=old.value;}
         });
       },
       hitstop(ms = 70) {   // 맞는 순간 모든 움직임이 잠깐 멈춤 (타격감의 핵심)
-        if (off() || LV() < 2) return Promise.resolve();
-        const all = [...RUNNING].filter(a=>a.playState==='running');
+        if(off()||released||LV()<2)return Promise.resolve();ms=Number.isFinite(ms)?clamp(ms,0,150):70;
+        const all=[...localAnimations].filter(a=>a.playState==='running');
         all.forEach(a => { try { a.pause(); } catch {} });
         frozenUntil = performance.now() + ms;
         return wait(ms).then(()=>{if(!disposed)all.forEach(a=>{if(a.playState==='paused')safe(()=>a.play())})});
@@ -718,10 +756,11 @@ export function makeFx({ fast = false, game = null } = {}) {
       },
       // 숫자 굴러 올라가기: 요소 안의 첫 숫자 글자만 바꾼다(옆의 다른 글자는 그대로)
       countTo(el, to, { from = null, dur = 650, color = null } = {}) {
-        if (disposed || !el) return Promise.resolve();
+        if(disposed||released||!el)return Promise.resolve();
         // Numeric slots own their glyphs and text; never rewrite an adjacent label or a newer score.
         const managed='[data-number-role],[data-number-mode],[data-ba-major],[data-v3-number-role]';
         if(el.closest?.(managed)||el.querySelector?.(managed))return Promise.resolve();
+        if(numberMotion?.countText)return numberMotion.countText(el,to,{from,duration:dur,color});
         const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let tn = null;
         while (walk.nextNode()) if (/-?\d/.test(walk.currentNode.data)) { tn = walk.currentNode; break; }
         if (!tn) return Promise.resolve();
@@ -767,8 +806,14 @@ export function makeFx({ fast = false, game = null } = {}) {
       // 화면을 누르면 건너뛴다(착탄 숫자는 그래도 띄운다). 설정이 '끔'·'처음만(이미 봄)'·세기 '줄임'이면 착탄만 짧게.
       // 돌려줌: { shown, skipped }
       cutscene(o = {}) {
-        const run = CUT_Q.then(() => playCut(o));
-        CUT_Q = run.catch(() => {});
+        if(disposed||released||fast)return Promise.resolve({shown:false,skipped:false});
+        const id=o.eventId!=null?String(o.eventId):null;
+        if(id&&cutEvents.has(id))return cutEvents.get(id);
+        const epoch=cutEpoch,queuedAt=performance.now(),compact=cutPending>0||o.compact===true||o.mine===false;
+        cutPending++;
+        const run=cutQueue.then(()=>{if(disposed||released||epoch!==cutEpoch)return {shown:false,skipped:true};return playCut({...o,compact:compact||performance.now()-queuedAt>1200});}).catch(()=>({shown:false,skipped:false})).finally(()=>{cutPending=Math.max(0,cutPending-1)});
+        cutQueue=run;
+        if(id&&id.length<=160){cutEvents.set(id,run);if(cutEvents.size>256)cutEvents.delete(cutEvents.keys().next().value);}
         return run;
       },
 
@@ -776,13 +821,14 @@ export function makeFx({ fast = false, game = null } = {}) {
       // 순서 잇기: 함수는 실행하고(돌려준 Promise를 기다림), 숫자는 그만큼 기다린다. 배열 안 배열은 동시에.
       async seq(steps) {
         for (const s of steps) {
-          if(disposed)break;
+          if(disposed||released)break;
           if (typeof s === 'number') await api.wait(s);
           else if (Array.isArray(s)) await Promise.all(s.map(f => (typeof f === 'function' ? f() : null)));
           else if (typeof s === 'function') await s();
         }
       },
       skip() {   // 진행 중인 연출을 바로 끝 모습으로
+        cutEpoch++;for(const stop of [...cuts])safe(stop);for(const rec of [...scopeRecords])safe(rec.cancel);numberMotion?.flush?.();
         for (const a of [...RUNNING]) { try { a.finish(); } catch { try { a.cancel(); } catch {} } }
         clearParticles();unlockAll();
         for(const f of [...waits])safe(f);
@@ -790,16 +836,17 @@ export function makeFx({ fast = false, game = null } = {}) {
         frozenUntil = 0;
       },
       lock() {   // 연출 중 입력을 막는다. 화면을 누르면 건너뛴다. 돌려받은 함수를 부르면 풀린다.
-        if (off()) return () => {};
+        if (off()||released) return () => {};
         const L = getLayer(), d = document.createElement('div'); d.className = 'fx-lock';
+        if(scopeEl?.isConnected){const r=rectOf(scopeEl);if(validFlightRect(r))Object.assign(d.style,{position:'fixed',inset:'auto',left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});}
         d.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); api.skip(); }, { capture: true });
-        L.append(d);locks.add(d);return ()=>{locks.delete(d);d.remove()};
+        L.append(d);locks.add(d);localLocks.add(d);return ()=>{locks.delete(d);localLocks.delete(d);d.remove()};
       },
 
       // ── 4단계: 장면 묶음 · 재질 · WebGL ──
       // 공용 장면 실행. 모르는 이름이면 false. 장면 안에서 오류가 나도 게임으로 던지지 않는다.
       play(name, o = {}) {
-        if(disposed)return Promise.resolve(false);
+        if(disposed||released||hidden())return Promise.resolve(false);
         const key = Object.hasOwn(SCENE_ALIAS,name)?SCENE_ALIAS[name]:name, sc = Object.hasOwn(SCENES,key)?SCENES[key]:null;
         if (!sc) { if (!WARNED.has(name)) { WARNED.add(name); console.warn('fx.play: 모르는 장면 이름', name, '— 쓸 수 있는 이름:', SCENE_NAMES.join(' ')); } return Promise.resolve(false); }
         // Optional stable event ID. Distinct intentional moves remain distinct; no time-window guessing.
@@ -819,9 +866,9 @@ export function makeFx({ fast = false, game = null } = {}) {
       //   게임이 카드를 다시 그리면(새 요소) 다시 붙인다. 세기 '줄임' 이하·움직임 끔이면 아무것도 안 함.
       material(target, o = {}) {
         for(const [el,detach] of materials)if(!el.isConnected)detach();
-        if(disposed)return ()=>{};
+        if(disposed||released)return ()=>{};
         const els = isEl(target) ? [target] : [...(target || [])].filter(isEl);
-        const offs = els.map(el => attachMat(el, o)); return () => offs.forEach(f => f());
+        const offs=els.map(el=>{localMaterials.add(el);return attachMat(el,o);});return ()=>{offs.forEach(f=>f());els.forEach(el=>localMaterials.delete(el));};
       },
       // WebGL 빛 효과 (세기 '화려'에서. 안 되면 캔버스 효과로 대신)
       shockwave(el, { color = '#ffffff', power = 1, dur = 720 } = {}) {   // 색이 갈라지는 충격파 고리
@@ -841,9 +888,10 @@ export function makeFx({ fast = false, game = null } = {}) {
       },
 
       // ── 소리·진동 ──
-      sfx(name, { pitch = null, gain = 1 } = {}) {
-        if (disposed || fast || !fxPrefs.sound) return;
-        gain=Number.isFinite(gain)?Math.max(0,Math.min(1,gain)):1;if(gain===0)return;
+      sfx(name,{pitch=null,gain=1,eventId,subject,priority='normal'}={}) {
+        if(disposed||released||fast||hidden()||!fxPrefs.sound||typeof name!=='string')return;
+        gain=Number.isFinite(gain)?Math.max(0,Math.min(1,gain)):1;if(!gain||!claimAudio('sfx:'+name,eventId,subject))return;
+        const t=performance.now();recentAudio=recentAudio.filter(x=>t-x<100);if(recentAudio.length>=(priority==='high'?12:8))return;recentAudio.push(t);pitch=Number.isFinite(pitch)?clamp(pitch,.5,2):null;
         let fn = Object.hasOwn(SOUNDS,name)?SOUNDS[name]:null, base = 1;
         if (SoundHook.play) {   // 사용자 소리 파일이 있으면 그것을, 칸이 합성음을 지정했으면 그 합성음을
           let r = null; try { r = SoundHook.play(game, name, pitch, soundOwner, gain); } catch { r = null; }
@@ -854,12 +902,12 @@ export function makeFx({ fast = false, game = null } = {}) {
         if (!fn) return;
         try {
           const a = audio(); if (!a) return; if (a.state === 'suspended') a.resume().catch(()=>{});
-          synthOwner=soundOwner;PITCH = (pitch ?? rnd(0.95, 1.05)) * base; fn(a.currentTime + 0.005, gain);
-        } catch {} finally { PITCH=1;synthOwner=undefined; }
+          synthOwner=soundOwner;PITCH=(pitch??rnd(.95,1.05))*base;SYNTH_GAIN=gain;fn(a.currentTime+.005,1);
+        } catch {} finally { PITCH=1;SYNTH_GAIN=1;synthOwner=undefined; }
       },
       // 목소리: 재생이 끝나면 풀리는 Promise. 파일이 없거나 목소리를 껐으면 바로 풀린다. {line}은 자막용 대사.
-      say(id, opts) { if (disposed || fast || !SoundHook.say) return Promise.resolve({ line: null }); try { return Promise.resolve(SoundHook.say(game,id,{...opts,owner:soundOwner})).catch(()=>({line:null,played:false})); } catch { return Promise.resolve({ line: null }); } },
-      buzz(ms = 12) { if (disposed || fast || !fxPrefs.haptic) return; try { navigator.vibrate && navigator.vibrate(ms); } catch {} },
+      say(id, opts) { if (disposed || released || fast || hidden() || !SoundHook.say || !claimAudio('voice:'+String(id),opts?.eventId,opts?.subject)) return Promise.resolve({ line: null,played:false }); try { return Promise.resolve(SoundHook.say(game,id,{...opts,owner:soundOwner})).catch(()=>({line:null,played:false})); } catch { return Promise.resolve({ line: null }); } },
+      buzz(ms=12,{eventId,subject}={}){if(disposed||released||fast||hidden()||!fxPrefs.haptic)return;const t=performance.now();if(t-lastBuzz<40||!claimAudio('buzz',eventId,subject))return;const pattern=Array.isArray(ms)?ms.slice(0,7).map(v=>Number.isFinite(v)?clamp(v,0,100):0):Number.isFinite(ms)?clamp(ms,0,100):0;lastBuzz=t;try{globalThis.navigator?.vibrate?.(pattern)}catch{}},
       wait: ms => (off() ? Promise.resolve() : wait(D(ms))),
       rect: rectOf,
       union(els) {
@@ -870,23 +918,25 @@ export function makeFx({ fast = false, game = null } = {}) {
     };
 
     // 착탄만 짧게 (컷씬을 안 보여 줄 때, 건너뛰었을 때)
+    const cutTargets=o=>{const raw=o.targets&&typeof o.targets[Symbol.iterator]==='function'&&!isEl(o.targets)?Array.from(o.targets):[].concat(o.targets||[]),seen=new Set();return raw.map((t,i)=>({t,i})).filter(({t})=>{if(!t||seen.has(t)||(isEl(t)&&!t.isConnected)||!validFlightRect(rectOf(t)))return false;seen.add(t);return true;}).slice(0,8);};
+    const cutNumber=(o,t,i,size)=>{const amount=Array.isArray(o.amounts)?o.amounts[i]:o.amount;if(o.popup===false||o.numberPresented||amount==null||amount==='')return;api.float(t,String(amount),{size,eventId:o.eventId,subject:o.numberSubjects?.[i],art:o.numberArt!==false});};
     const cutImpact = (o, st, tgs, { sound = true } = {}) => {
-      if (off()) return Promise.resolve();
-      if (sound) { api.sfx('cut.impact'); api.buzz(40); }
-      const amt = o.amount != null && o.amount !== '' ? String(o.amount) : null;
-      tgs.forEach(t => { api.ring(t, { color: st.c[0], power: 1.4 }); api.burst(t, { color: st.c, n: 14, spread: 70 }); if (amt) api.float(t, amt, { size: 30 }); });
-      return wait(D(450));
+      if(disposed||released||fast)return Promise.resolve();
+      if(sound){api.sfx('cut.impact',{eventId:o.eventId,priority:'high'});api.buzz(22,{eventId:o.eventId});}
+      if(off())return Promise.resolve();
+      tgs.forEach((t,i)=>{if(isEl(t)&&!t.isConnected)return;api.ring(t,{color:st.c[0],power:1.2});api.burst(t,{color:st.c,n:10,spread:55});cutNumber(o,t,i,30);});
+      return Promise.resolve();
     };
 
     async function playCut(o) {
-      const st = CUT_STYLES[o.style] || CUT_STYLES.light;
-      const tgs = [].concat(o.targets || []).filter(t => t && (isEl(t) ? t.isConnected : true));
-      if (off()) return { shown: false, skipped: false };
-      const mode = fxPrefs.cutscene, key = o.key || `${game || ''}:${o.title || ''}`;
-      if (LV() < 2 || mode === 'off' || (mode === 'first' && cutSeen(key))) { await cutImpact(o, st, tgs); return { shown: false, skipped: false }; }
+      const st = Object.hasOwn(CUT_STYLES,o.style)?CUT_STYLES[o.style]:CUT_STYLES.light;
+      const selected=cutTargets(o),tgs=selected.map(x=>x.t);o={...o,amounts:Array.isArray(o.amounts)?selected.map(x=>o.amounts[x.i]):undefined,numberSubjects:Array.isArray(o.numberSubjects)?selected.map(x=>o.numberSubjects[x.i]):undefined};
+      if(disposed||released||fast)return {shown:false,skipped:false};
+      const mode=fxPrefs.cutscene,key=String(game||'')+':'+String(o.key??o.title??o.style??'skill');
+      if(off()||o.compact||LV()<2||mode==='off'||(mode==='first'&&cutSeen(key))||(isEl(o.card)&&!o.card.isConnected&&!o.img)) { await cutImpact(o, st, tgs); return { shown: false, skipped: false }; }
       cutMark(key);
 
-      const L = getLayer(), vw = window.innerWidth, vh = window.innerHeight, lv = LV(), pw = o.power || 1;
+      const L = getLayer(), vw = window.innerWidth, vh = window.innerHeight, lv=LV(),pw=Number.isFinite(o.power)?clamp(o.power,.5,1.5):1;
       const div = (cls, txt) => { const d = document.createElement('div'); d.className = cls; if (txt != null) d.textContent = txt; return d; };
       const ov = div('fx-cut'); ov.style.setProperty('--cb', st.bg + '88'); ov.style.setProperty('--cl', st.c[0] + '66'); ov.style.setProperty('--ct', st.c[2] === '#ffffff' ? st.c[1] : st.c[0]);
       const bg = div('fx-cut-bg'), lines = div('fx-cut-lines');
@@ -903,7 +953,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       const ghost = div('fx-cut-card'); Object.assign(ghost.style, { width: cw + 'px', height: ch + 'px' });
       if (o.img) { const im = new Image(); im.src = o.img; im.alt = ''; ghost.append(im); }
       else if (src) {
-        const k = cw / sr.w, c = src.cloneNode(true); c.removeAttribute('id');
+        const k = cw / sr.w, c = src.cloneNode(true); freezeGhostVisual(src,c); for(const n of [c,...c.querySelectorAll('*')]){n.removeAttribute('id');n.removeAttribute('tabindex');}c.inert=true;
         Object.assign(c.style, { width: sr.w + 'px', height: sr.h + 'px', margin: '0', transform: `scale(${k})`, transformOrigin: '0 0', visibility: 'visible', position: 'absolute', left: '0', top: '0', rotate: 'none', translate: 'none', scale: 'none' });
         ghost.style.overflow = 'visible'; ghost.append(c);
       } else ghost.append(div('fx-cut-ph', o.title || ''));
@@ -923,25 +973,26 @@ export function makeFx({ fast = false, game = null } = {}) {
       }
       let subt = null;
       const showLine = txt => {
-        if (!txt) return; if (!subt) { subt = div('fx-cut-subt'); ov.append(subt); }
+        if (!txt||skipped||disposed||released) return; if (!subt) { subt = div('fx-cut-subt'); ov.append(subt); }
         subt.textContent = txt; if (!skipped) track(subt.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: D(200), fill: 'forwards' }));
       };
       ov.append(div('fx-cut-hint', '누르면 건너뜀'));
 
       // 건너뛰기
-      let skipped = false, skipRes; const skipP = new Promise(r => { skipRes = r; });
-      const doSkip = e => { if (e) { e.preventDefault(); e.stopPropagation(); } if (skipped) return; skipped = true; skipRes(); api.skip(); };
-      ov.addEventListener('pointerdown', doSkip, { capture: true });
-      cuts.add(doSkip);
-      const w = ms => (skipped ? Promise.resolve() : Promise.race([wait(D(ms)), skipP]));
-      const A = (el, fr, op) => (skipped ? Promise.resolve() : track(el.animate(fr, { fill: 'forwards', ...op, duration: D(op.duration) })).finished.catch(() => {}));
+      let skipped=false,skipRes;const skipP=new Promise(r=>{skipRes=r}),cutAnimations=new Set(),voiceOwner={};
+      const doSkip=e=>{if(e){e.preventDefault();e.stopPropagation();}if(skipped)return;skipped=true;skipRes();for(const a of cutAnimations)safe(()=>a.cancel());mySys.parts.length=0;safe(()=>SoundHook.stopVoice?.(game,voiceOwner));};
+      const keySkip=e=>{if(e.key==='Escape')doSkip(e);};
+      ov.addEventListener('pointerdown',doSkip,{capture:true});document.addEventListener('keydown',keySkip,true);
+      cuts.add(doSkip);localCuts.add(doSkip);
+      const w=ms=>skipped?Promise.resolve():Promise.race([wait(D(ms)),skipP]);
+      const A=(el,fr,op)=>{if(skipped||disposed||released)return Promise.resolve();const a=track(el.animate(fr,{fill:'forwards',...op,duration:D(op.duration)}));cutAnimations.add(a);return Promise.race([a.finished.catch(()=>{}),skipP]);};
 
       L.append(ov); cutSys = mySys; if (src) hideEl(src);
       const g3 = lv >= 3 ? getGL() : null; if (g3) { ov.append(g3.cv); g3.pin = ov; }   // 빛 효과도 어두운 막 위에
       let impacted = false;
       try {
         // ① 어두워짐 + 카드가 가운데로
-        api.sfx('whoosh'); api.buzz(15);
+        api.sfx('card.slide'); api.buzz(15);
         A(bg, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
         if (lv >= 3) A(lines, [{ opacity: 0, transform: 'rotate(0deg) scale(1.3)' }, { opacity: 0.85, transform: 'rotate(8deg) scale(1)', offset: 0.3 }, { opacity: 0.5, transform: 'rotate(30deg) scale(.96)' }], { duration: 2600, easing: 'linear' });
         await A(ghost, [
@@ -950,14 +1001,15 @@ export function makeFx({ fast = false, game = null } = {}) {
           { transform: center(0.97, 6, 1), filter: 'brightness(1.1)', offset: 0.86 },
           { transform: center(1, 0, 0), filter: 'brightness(1)' }
         ], { duration: 480, easing: 'cubic-bezier(.2,.8,.25,1)' });
-        api.sfx('slam'); api.ring(ghost, { color: st.c[0], power: 1.2 });
+        if(skipped)return {shown:true,skipped:true};
+        api.sfx('card.slam'); api.ring(ghost, { color: st.c[0], power: 1.2 });
         if (band) A(band, [{ opacity: 0, transform: 'scaleY(0) translateX(-30%)', letterSpacing: '.4em' }, { opacity: 1, transform: 'scaleY(1) translateX(0)', letterSpacing: 'normal' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' });
         if (!skipped) api.glint(ghost);
 
         // 대사: 목소리가 있으면 재생(자막은 칸의 대사), 없으면 글자 자막만
         let talk = Promise.resolve();
-        if (o.voice) talk = Promise.resolve(api.say(o.voice, { onLine: line => showLine(line || o.line) })).catch(() => null);
-        else if (o.line) showLine(o.line);
+        if(o.line)showLine(o.line);
+        if(o.voice&&SoundHook.say&&!skipped)talk=Promise.resolve(SoundHook.say(game,o.voice,{owner:voiceOwner,onLine:line=>showLine(line||o.line)})).catch(()=>null);
         const talkMin = o.line ? clamp(String(o.line).length * 55, 700, 2200) : 0;
 
         // ② 모으기: 빛 알갱이가 카드로 빨려 들어가고 카드가 떨며 빛난다
@@ -981,6 +1033,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         await Promise.race([talk, wait(D(o.voice ? 3500 : 0)), skipP]);   // 목소리는 길어도 3.5초까지만 기다린다
 
         // ③ 발사: 카드가 앞으로 튀고, 배경이 걷히며 빛줄기가 대상으로
+        if(skipped)return {shown:true,skipped:true};
         api.sfx('cut.release'); api.buzz(25);
         if (g3 && !skipped) api.shockwave(ghost, { color: st.c[0], power: 0.9, dur: 600 });
         A(ghost, [{ transform: center(1.06), filter: `brightness(1.5) drop-shadow(0 0 30px ${st.c[0]})` }, { transform: center(1.2), filter: `brightness(2) drop-shadow(0 0 40px ${st.c[0]})`, offset: 0.35 }, { transform: center(1), filter: 'brightness(1)' }], { duration: 360, easing: 'ease-out' });
@@ -991,7 +1044,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         const travel = 300;
         if (tgs.length) {
           for (const t of tgs) {
-            const r = rectOf(t); if (!r) continue;
+            if(isEl(t)&&!t.isConnected)continue;const r=rectOf(t);if(!validFlightRect(r))continue;
             const dx = r.cx - cx, dy = r.cy - cy, dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
             const beam = div('fx-cut-beam');
             Object.assign(beam.style, { width: dist + 'px', background: `linear-gradient(90deg,${st.c[0]}00,${st.c[0]} 18%,#ffffff 55%,${st.c[1]})`, boxShadow: `0 0 18px 4px ${st.c[0]}aa` });
@@ -1013,14 +1066,12 @@ export function makeFx({ fast = false, game = null } = {}) {
         // ④ 착탄: 번쩍 → 잠깐 멈춤 → 흔들림
         if (!skipped) {
           impacted = true;
-          api.sfx('cut.impact'); api.buzz([30, 20, 60]);
+          api.sfx('cut.impact',{eventId:o.eventId,priority:'high'});api.buzz([30,20,60],{eventId:o.eventId});
           api.flash(st.flash, 0.5 * Math.min(1.4, pw), 320);
-          const amt = o.amount != null && o.amount !== '' ? String(o.amount) : null;
           if (g3) { if (tgs.length) tgs.forEach(t => api.shockwave(t, { color: st.c[0], power: 1.3 * pw })); else api.shockwave(ghost, { color: st.c[0], power: 2.2 * pw, dur: 900 }); }
-          tgs.forEach(t => { api.ring(t, { color: st.c[0], power: 1.6 * pw }); api.burst(t, { color: st.c, n: 18, spread: 80 }); if (st.kind !== 'star') api.burst(t, { kind: st.kind, color: st.kind === 'smoke' ? st.c[1] : st.c, n: 8 }); if (amt) api.float(t, amt, { size: 34 }); });
-          await api.hitstop(Math.round(110 * Math.min(1.3, pw)));
-          api.shakeScreen(9 * pw, 420);
-          tgs.forEach(t => api.shake(t, 12));
+          tgs.forEach((t,i)=>{if(isEl(t)&&!t.isConnected)return;api.ring(t,{color:st.c[0],power:1.6*pw});api.burst(t,{color:st.c,n:18,spread:80});if(st.kind!=='star')api.burst(t,{kind:st.kind,color:st.kind==='smoke'?st.c[1]:st.c,n:8});cutNumber(o,t,i,34);});
+          await w(Math.round(90*Math.min(1.3,pw)));
+          if(!skipped){api.shakeScreen(7*pw,320);tgs.forEach(t=>api.shake(t,9));}
         }
 
         // ⑤ 가라앉힘: 카드가 원래 자리로 돌아가고 막이 걷힌다
@@ -1028,25 +1079,27 @@ export function makeFx({ fast = false, game = null } = {}) {
         A(bg, [{ opacity: 0.35 }, { opacity: 0 }], { duration: 320, easing: 'ease-in' });
         await A(ghost, [{ transform: center(1), opacity: 1 }, { transform: home, opacity: sr ? 1 : 0 }], { duration: 360, easing: 'cubic-bezier(.5,0,.6,1)' });
       } finally {
-        ov.removeEventListener('pointerdown', doSkip, { capture: true });
+        ov.removeEventListener('pointerdown',doSkip,{capture:true});document.removeEventListener('keydown',keySkip,true);for(const a of cutAnimations)safe(()=>a.cancel());safe(()=>SoundHook.stopVoice?.(game,voiceOwner));localCuts.delete(doSkip);
         if (cutSys === mySys) cutSys = null;
-        if (g3&&g3.pin===ov) { g3.pin = null; if (!disposed&&g3.cv.parentNode === ov) L.append(g3.cv); }
+        if(g3&&g3.pin===ov){g3.pin=null;if(!disposed&&!released&&g3.cv.parentNode===ov)L.append(g3.cv);else if(g3.cv.parentNode===ov){g3.cv.remove();g3.layer=null;g3.fx.length=0;}}
         ov.remove(); SYSTEMS.delete(mySys);ownedSystems.delete(mySys);cuts.delete(doSkip);
-        if (src) showEl(src);
+        if(src)showEl(src);
+        if(!disposed&&!released&&skipped&&!impacted)await cutImpact(o,st,tgs,{sound:true});
       }
-      if (!disposed && skipped && !impacted) await cutImpact(o, st, tgs, { sound: true });
       return { shown: true, skipped };
     }
     return api;
   }
-  return build(null);
+  function onVisibility(){if(!hidden())return;rootApi?.skip();safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);safe(()=>globalThis.navigator?.vibrate?.(0));}
+  function onFullscreen(){const parent=fxPortalParent();if(!parent||disposed)return;for(const l of [...layers,...portalNodes])if(l.isConnected&&l.parentNode!==parent)parent.append(l);}
+  rootApi=build(null);if(!fast){globalThis.document?.addEventListener?.('visibilitychange',onVisibility);globalThis.document?.addEventListener?.('fullscreenchange',onFullscreen);}return rootApi;
 }
 export const SFX_NAMES = Object.keys(SOUNDS);
 
 // 게임이 ctx.fx 없이 돌 때(자동 대전 등)를 위한 빈 도구
 export const NOFX = (() => {
   const nop = () => Promise.resolve();
-  const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, dispose() {}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
+  const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, dispose() {}, releaseScope() {}, cancelFlights() {}, cancelLocalEffects() {}, claimMotion:()=>false, useNumberMotion() {}, ownPortal:()=>()=>{}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
   for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait', 'anim', 'shockwave', 'aura', 'rays']) api[k] = nop;
   api.scope = () => api; return api;
 })();

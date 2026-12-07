@@ -25,20 +25,34 @@ const num = v => (typeof v === 'number' && isFinite(v) ? v : typeof v === 'strin
 const plus = v => { const n = num(v); return n == null ? (v == null ? null : String(v)) : (n >= 0 ? '+' + n : String(n)); };
 const minus = v => { const n = num(v); return n == null ? (v == null ? null : String(v)) : '-' + Math.abs(n); };
 const isEl = x => !!(x && x.nodeType === 1);
+const listOf=x=>x==null?[]:isEl(x)||typeof x==='string'?[x]:typeof x[Symbol.iterator]==='function'?Array.from(x):[x];
+const BACK='<div style="width:54px;height:76px;border:2px solid #d9bf86;border-radius:6px;background:repeating-linear-gradient(135deg,#30445b 0 5px,#394f67 5px 10px);box-shadow:inset 0 0 0 3px #26364b;box-sizing:border-box"></div>';
+function cardAnchor(fx,el){if(!isEl(el)||!el.isConnected)return false;const r=fx.rect(el);if(!r||r.w<8||r.h<8||r.w/r.h<.35||r.w/r.h>1.5||r.w>220||r.h>300)return false;if(el.querySelectorAll?.('.ba-card,[data-card-id],.fx-layer').length>1)return false;return !/(?:^|[-_\s])(?:panel|seat|hand|zone|board|table|market)(?:$|[-_\s])/.test(String(el.className));}
+function cardTravel(fx,o,to,kind){
+ const a=fx.rect(o.from),b=fx.rect(to);if(!a||!b||!a.w||!a.h||!b.w||!b.h)return null;
+ const target=cardAnchor(fx,to),source=cardAnchor(fx,o.from),hint=target?b:source?a:null;
+ const raw=o.size||hint&&{w:hint.w,h:hint.h}||{w:54,h:76};
+ const w=Number(raw.w),h=Number(raw.h);if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)return null;
+ const k=Math.min(1,140/w,196/h),size={w:w*k,h:h*k};
+ const visual=o.node||(source?o.from:kind==='play'&&target?to:BACK);
+ return {from:o.from,to:target?to:b,node:visual,size,flip:target&&(kind==='draw'||kind==='deal')&&o.flip!==false,hide:target?'auto':false,land:false,trail:false,target};
+}
+
 const roll = (fx, o, sign) => {   // value가 있으면 숫자를 굴린다
-  const v = num(o.value), a = num(o.amount); if (v == null || !o.el) return null;
+  const v = num(o.value), a = num(o.amount); if (o.count===false||o.numberPresented===true||v == null || !o.el) return null;
   return fx.countTo(o.el, v, { from: a == null ? null : v - sign * Math.abs(a) });
 };
+const floatNumber=(fx,anchor,text,o,style={})=>{if(o.popup===false||o.numberPresented===true||text==null)return;return fx.float(anchor,text,{...style,eventId:o.eventId,subject:o.numberSubject,art:o.numberArt!==false});};
 const dim = (fx, els, ms) => els.forEach(c => fx.anim(c, [{ filter: 'grayscale(0) brightness(1)' }, { filter: 'grayscale(.9) brightness(.7)', offset: 0.25 }, { filter: 'grayscale(.9) brightness(.7)', offset: 0.85 }, { filter: 'grayscale(0) brightness(1)' }], { duration: ms, composite: 'replace' }));
 
 export const SCENES = {
   // ── 카드·조각 움직임 ──
   // 덱(from)에서 카드들(els)을 차례로 깐다. flip:false면 뒷면 그대로
   async deal(fx, o) {
-    const els = [].concat(o.els || (o.to ? [o.to] : [])).filter(Boolean); if (!o.from || !els.length) return;
+    const els = listOf(o.els || o.to).filter(Boolean).slice(0,40); if (!o.from || !els.length) return;
     await Promise.all(els.map((c, i) => fx.wait(i * 85).then(() => {
       fx.sfx('card.deal', { pitch: 0.9 + Math.min(i, 8) * 0.05 });
-      return fx.fly({ from: o.from, to: c, node: o.node || o.from, flip: o.flip !== false, dur: 420, arc: 0.16, spin: -6 + (i % 5) * 3, fromScale: 0.8 });
+      const flight=cardTravel(fx,o,c,'deal');if(!flight)return;return fx.fly({...flight,dur:420,arc:.16,spin:-6+(i%5)*3,fromScale:.8});
     })));
     fx.sfx('ui.tap'); if (o.el) fx.ring(o.el, { color: '#fff2c4', power: 0.8 });
   },
@@ -46,17 +60,17 @@ export const SCENES = {
   async draw(fx, o) {
     if (!o.from || !o.to) return;
     fx.sfx('card.draw');
-    await fx.fly({ from: o.from, to: o.to, node: o.node || o.from, flip: o.flip !== false, dur: 460, arc: 0.2, spin: 8 });
-    fx.sfx('card.flip'); fx.glint(o.to);
+    const flight=cardTravel(fx,o,o.to,'draw');if(!flight)return;await fx.fly({...flight,dur:460,arc:.2,spin:8});
+    fx.sfx('card.flip'); if(flight.target)fx.glint(o.to);
     if (lvOf(o) >= 3) { fx.glow(o.to, o.color || '#ffd76a'); fx.burst(o.to, { kind: 'star', color: GOLD, n: 8 }); }
   },
   // 손패(from) → 놓는 자리(to). 탁! 강(3)이면 잠깐 멈춤 + 금빛 고리
   async play(fx, o) {
     if (!o.from || !o.to) return; const k = K(o);
     fx.sfx('card.slide');
-    await fx.fly({ from: o.from, to: o.to, node: o.node || o.from, dur: 440, arc: 0.24, spin: -8, land: false });
+    const flight=cardTravel(fx,o,o.to,'play');if(!flight)return;await fx.fly({...flight,dur:440,arc:.24,spin:-8});
     fx.sfx('card.slam'); fx.buzz(Math.round(14 * k));
-    const p = fx.slam(o.to, { power: 1.1 * k });
+    const p = flight.target?fx.slam(o.to,{power:1.1*k}):Promise.resolve();
     if (lvOf(o) >= 3) { await fx.hitstop(70); fx.shockwave(o.to, { color: o.color || '#ffd76a', power: 0.8 }); }
     return p;
   },
@@ -79,7 +93,7 @@ export const SCENES = {
     if (!o.from) return; const r = fx.rect(o.from); if (!r) return;
     fx.sfx('card.slide', { pitch: 0.85 });
     const to = o.to || { x: r.x + 30, y: r.y + 120, w: r.w, h: r.h };
-    return fx.fly({ from: o.from, to, node: o.node || o.from, dur: 420, arc: 0.1, spin: 24, scale: 0.8, fade: !o.to, hide: o.to ? 'auto' : false, trail: false });
+    const flight=cardTravel(fx,o,to,'discard');if(!flight)return;return fx.fly({...flight,dur:420,arc:.1,spin:24,scale:.8,fade:!o.to,hide:false});
   },
   // 덱 섞기 — 좌우로 촤라락
   async shuffle(fx, o) {
@@ -90,7 +104,7 @@ export const SCENES = {
   },
   // 공개 — 차례로 뒤집기(els 또는 el)
   async reveal(fx, o) {
-    const els = [].concat(o.els || o.el || []).filter(Boolean); if (!els.length) return;
+    const els = listOf(o.els || o.el).filter(e=>isEl(e)&&e.isConnected); if (!els.length) return;
     for (const [i, e] of els.entries()) { fx.sfx('reveal', { pitch: 0.9 + Math.min(i, 6) * 0.1 }); fx.flip(e); if (i < els.length - 1) await fx.wait(220); }
     await fx.wait(260);
     if (lvOf(o) >= 2) { fx.sfx('fx.sparkle'); fx.ring(els[Math.floor(els.length / 2)], { color: o.color || '#ffd76a', power: 1.6 }); }
@@ -107,7 +121,7 @@ export const SCENES = {
     } else {
       fx.sfx('res.gain'); fx.glow(el, o.color || '#ffd76a'); fx.burst(el, { kind: 'star', color: o.color ? [o.color, '#ffffff'] : GOLD, n: 9 });
     }
-    fx.buzz(12); if (txt) fx.float(el, txt, { size: 24 + 4 * lvOf(o), color: o.color });
+    fx.buzz(12); if (txt) floatNumber(fx,el,txt,o,{size:24+4*lvOf(o),color:o.color});
     return roll(fx, { ...o, el }, 1);
   },
   // 손해 — 붉게 흔들림
@@ -115,7 +129,7 @@ export const SCENES = {
     const el = o.el || o.to; if (!el) return; const txt = minus(o.amount);
     fx.sfx('res.loss'); fx.buzz(25);
     if (lvOf(o) >= 2) fx.flash('#ff2a1a', 0.12 * K(o));
-    if (txt) fx.float(el, txt, { size: 26 });
+    if (txt) floatNumber(fx,el,txt,o,{size:26});
     fx.shake(el, 8 * K(o));
     return roll(fx, { ...o, el }, -1);
   },
@@ -124,7 +138,7 @@ export const SCENES = {
     const el = o.el; if (!el) return; const txt = plus(o.amount);
     fx.sfx('coin'); fx.sfx('fx.sparkle');
     fx.glow(el, o.color || '#ffd76a'); fx.burst(el, { kind: 'star', color: GOLD, n: 12 });
-    if (txt) fx.float(el, txt, { size: 32, color: o.color });
+    if (txt) floatNumber(fx,el,txt,o,{size:32,color:o.color});
     if (lvOf(o) >= 3) fx.rays(el, { color: o.color || '#ffd76a', power: 0.8, dur: 1300 });
     return roll(fx, o, 1);
   },
@@ -134,7 +148,7 @@ export const SCENES = {
     fx.sfx('heal'); fx.buzz(10);
     fx.aura(el, { color: o.color || '#7dff9a', power: 0.6 * K(o), dur: 1000 });
     fx.burst(el, { kind: 'ember', color: GREEN, n: 14, dur: 900 });
-    if (txt) fx.float(el, txt, { size: 28, color: '#7dff9a' });
+    if (txt) floatNumber(fx,el,txt,o,{size:28,color:'#7dff9a',kind:'health'});
     fx.pop(el, 1.1);
     return roll(fx, { ...o, el }, 1);
   },
@@ -146,17 +160,17 @@ export const SCENES = {
     fx.burst(el, { kind: 'ember', color: o.color ? [o.color, '#ffffff'] : GOLD, n: 16, dur: 1000 });
     await fx.wait(220);
     fx.pop(el, 1.16); fx.ring(el, { color: o.color || '#ffd76a', power: 1.2 });
-    const t = o.text ?? plus(o.amount); if (t) fx.float(el, t, { size: 26, color: o.color || '#ffd76a' });
+    const t = o.text ?? plus(o.amount); if (t) floatNumber(fx,el,t,o,{size:26,color:o.color||'#ffd76a'});
     return roll(fx, { ...o, el }, 1);
   },
   // 연속 — count가 클수록 커짐
   combo(fx, o) {
-    const el = o.el; if (!el) return; const c = Math.max(2, num(o.count) ?? num(o.amount) ?? 2);
-    fx.sfx('fx.sparkle', { pitch: Math.min(1.6, 0.9 + c * 0.08) }); fx.buzz(10 + c * 4);
-    fx.float(el, o.text || `${c} COMBO`, { size: Math.min(44, 22 + c * 3), color: o.color || '#ffd76a' });
-    fx.burst(el, { kind: 'star', color: GOLD, n: 6 + c * 2 }); fx.ring(el, { color: o.color || '#ffd76a', power: 0.8 + c * 0.15 });
-    if (c >= 3) { fx.shockwave(el, { color: o.color || '#ffd76a', power: Math.min(1.5, c * 0.25) }); fx.shakeScreen(Math.min(8, c * 1.5), 260); }
-    return fx.pop(el, 1.12 + Math.min(0.2, c * 0.03));
+    const el=o.el;if(!el)return;const c=num(o.count)??num(o.amount)??2;if(c<2)return;const intensity=Math.min(6,c);
+    fx.sfx('fx.sparkle',{pitch:Math.min(1.4,.9+intensity*.08)});fx.buzz(10+intensity*4);
+    floatNumber(fx,el,o.text||`${c} COMBO`,o,{size:Math.min(44,22+c*3),color:o.color||'#ffd76a'});
+    fx.burst(el,{kind:'star',color:GOLD,n:6+intensity*2});fx.ring(el,{color:o.color||'#ffd76a',power:.8+intensity*.15});
+    if(c>=3&&o.mine!==false){fx.shockwave(el,{color:o.color||'#ffd76a',power:Math.min(1.5,intensity*.25)});if(lvOf(o)>=3&&c>=5)fx.shakeScreen(Math.min(6,intensity),220);}
+    return fx.pop(el,1.12+Math.min(.15,intensity*.03));
   },
 
   // ── 전투 ──
@@ -166,9 +180,7 @@ export const SCENES = {
     if (o.from) { fx.sfx('card.slide'); await fx.fly({ from: o.from, to: e, node: o.node || o.from, dur: 340, arc: 0.12, scale: 0.75, hide: false, land: false, trail: '#ffb38a' }); }
     fx.sfx(strong ? 'hit.heavy' : 'hit.light'); fx.buzz(Math.round(28 * k));
     fx.ring(e, { color: o.color || '#ff5a4e', power: 1.2 * k }); fx.burst(e, { color: o.color ? [o.color, '#ffffff'] : RED, n: Math.round(12 * k), spread: 60 });
-    fx.flash('#ff2a1a', 0.16 * k);
-    await fx.hitstop(Math.round(70 * k));
-    fx.shakeScreen(6 * k); if (txt) fx.float(e, txt, { size: 26 + 4 * lvOf(o) });
+    if(strong&&o.mine!==false){fx.flash('#ff2a1a',.12*k);await fx.hitstop(Math.round(55*k));fx.shakeScreen(4*k,220);} if (txt) floatNumber(fx,e,txt,o,{size:26+4*lvOf(o)});
     const r = roll(fx, { ...o, el: e }, -1);
     await fx.shake(e, 10 * k); return r;
   },
@@ -177,13 +189,11 @@ export const SCENES = {
     const e = o.to || o.el; if (!e) return; const txt = minus(o.amount);
     if (o.from) { fx.sfx('card.slide', { pitch: 0.9 }); await fx.fly({ from: o.from, to: e, node: o.node || o.from, dur: 300, arc: 0.08, scale: 0.8, hide: false, land: false, trail: '#ffffff' }); }
     fx.sfx('hit.heavy'); fx.sfx('alert', { pitch: 1.2 }); fx.buzz([40, 30, 80]);
-    fx.flash('#ffffff', 0.55, 200);
+    if(o.mine!==false)fx.flash('#ffffff',.25,200);
     fx.shockwave(e, { color: o.color || '#ff5a4e', power: 1.4 });
     fx.burst(e, { color: RED, n: 22, spread: 90 }); fx.burst(e, { kind: 'star', color: ['#ffffff', '#ffd76a'], n: 8 });
-    await fx.hitstop(140);
-    fx.flash('#ff2a1a', 0.25);
-    fx.shakeScreen(12, 480);
-    if (txt) fx.float(e, txt + '!', { size: 40 });
+    if(o.mine!==false){await fx.hitstop(95);fx.shakeScreen(7,300);}
+    if (txt) floatNumber(fx,e,txt+'!',o,{size:40});
     fx.float(e, o.text || 'CRITICAL', { size: 16, dy: -86, color: '#ffffff' });
     const r = roll(fx, { ...o, el: e }, -1);
     await fx.shake(e, 14); return r;
@@ -213,7 +223,7 @@ export const SCENES = {
   // 경고(위험·마감 임박)
   alert(fx, o) {
     fx.sfx('alert'); fx.buzz([20, 40, 20]);
-    fx.flash('#ff8a2a', 0.14);
+    if(o.mine!==false&&lvOf(o)>=3)fx.flash('#ff8a2a',.10);
     if (o.el) { fx.glow(o.el, o.color || '#ff6b2f'); fx.shake(o.el, 5); }
     return o.text ? fx.banner(o.text, { sub: o.sub || 'WARNING', color: o.color || '#ffb38a', hold: 500 }) : fx.wait(300);
   },
