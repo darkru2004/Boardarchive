@@ -1,5 +1,5 @@
 {
- "build": "d152a974ec",
+ "build": "drafto-tokens-r1",
  "at": "2026-12-07",
  "files": [
   "./",
@@ -10,6 +10,14 @@
   "assets/draftosaurus-original/board-winter.webp",
   "assets/draftosaurus-original/marina-fork.webp",
   "assets/draftosaurus-original/marina-straight.webp",
+  "assets/draftosaurus-tokens/diplodocus.png",
+  "assets/draftosaurus-tokens/parasaurolophus.png",
+  "assets/draftosaurus-tokens/plesiosaur.png",
+  "assets/draftosaurus-tokens/pterodactyl.png",
+  "assets/draftosaurus-tokens/spinosaurus.png",
+  "assets/draftosaurus-tokens/stegosaurus.png",
+  "assets/draftosaurus-tokens/trex.png",
+  "assets/draftosaurus-tokens/triceratops.png",
   "assets/suzume-jong/fx/circle_05.png",
   "assets/suzume-jong/fx/magic_03.png",
   "assets/suzume-jong/fx/slash_02.png",

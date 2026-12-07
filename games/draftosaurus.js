@@ -204,6 +204,11 @@ body.immersive .g-drafto .d-players{padding-right:40px}
 .g-drafto .d-roll-tray .ba-dice-presenter div{display:none}
 @media (orientation:landscape) and (max-height:500px){.g-drafto .d-roll-tray{gap:3px;padding:6px}.g-drafto .d-roll-tray .ba-dice-presenter canvas{height:clamp(85px,31dvh,160px)!important}.g-drafto .d-roll-note{min-height:0}.g-drafto .d-roll-close{min-height:36px}.g-drafto .d-roll-heading{font-size:12px}}
 
+/* Full-size character silhouettes inside existing hit areas. */
+.g-drafto .d-base:not(.d-portrait) .d-pieces .ba-token-piece{transform:scale(.80)}
+.g-drafto .d-base:not(.d-portrait) .d-river .ba-token-piece{transform:scale(.57)}
+.g-drafto .d-exp:not(.d-illustrated) .ba-token-piece{transform:scale(.80)}
+
 `;
 export function mount(container,ctx){
  const root=document.createElement('section');root.className='g-drafto';container.append(root);const style=document.createElement('style');style.textContent=styleText;root.append(style);
@@ -213,7 +218,7 @@ export function mount(container,ctx){
  const publisher=host?createDraftPublisher(net):null;
  let waiting=false,lost=!!net?.lost,guestEnd=guest?net.result:null,wake=()=>{},syncState=()=>{},lastNetworkRev=-1;
  const remote=i=>host&&net.isRemote(i);
- const artUrl=id=>{if(ORIGINAL_BOARDS.has(id))return new URL('../assets/draftosaurus-original/'+id+'.webp',import.meta.url).href;const v=ctx.art?.(id)?.[0];return typeof v==='string'&&v.trim()?v:null};
+ const artUrl=id=>{if(ORIGINAL_BOARDS.has(id))return new URL('../assets/draftosaurus-original/'+id+'.webp',import.meta.url).href;if(core.types.includes(id))return new URL('../assets/draftosaurus-tokens/'+id+'.png',import.meta.url).href;const v=ctx.art?.(id)?.[0];return typeof v==='string'&&v.trim()?v:null};
  const applyArt=(node,id)=>{const url=artUrl(id);if(url){node.style.backgroundImage='url('+JSON.stringify(url)+')';node.classList.add('d-has-art');node.dataset.artId=id;}};applyArt(root,'bg');
  const shortName=t=>({trex:'티라노',stegosaurus:'스테고',triceratops:'트리케라',parasaurolophus:'파라사우',spinosaurus:'스피노',diplodocus:'디플로'}[t]||t);
  const effectLabel=e=>({egg0:'알1',egg1:'알2',free:'주사위 면제',neighbor:'왼쪽 익룡×3',3:'3점',7:'7점'}[e]||core.names[core.types.indexOf(e.slice(8))]+' 우리×1');
