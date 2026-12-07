@@ -21,6 +21,25 @@ export function readMasterPreferences({v4,...legacy}={}){
  const old=projectPreferences(legacy);
  return freeze({...old,prefs:old.prefs?toV4(old.prefs):null});
 }
+// V4 typography is part of the effective UI theme; old font records stay readable by legacy.
+export function masterFontPrefs(raw={}){
+ return Object.fromEntries(Object.keys(PROFILES).filter(id=>plain(raw?.['_theme:'+id])).map(id=>['_theme:'+id,{...raw['_theme:'+id]}]));
+}
+const SANS='system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+const SERIF='"Noto Serif KR","Nanum Myeongjo","Batang","AppleMyungjo",Georgia,serif';
+const MASTER_TYPE=freeze({
+ classic:{body:SERIF,display:'Georgia,'+SERIF,weight:700},
+ casino:{body:SANS,display:'Georgia,'+SERIF,weight:800},
+ retro:{body:SANS,display:'"Courier New",'+SANS,weight:700},
+ casual:{body:'"Arial Rounded MT Bold","Trebuchet MS",'+SANS,display:'"Arial Rounded MT Bold","Trebuchet MS",'+SANS,weight:800},
+ mystery:{body:SERIF,display:'"Nanum Myeongjo",'+SERIF,weight:700},
+ modern:{body:'Arial,'+SANS,display:'Arial,'+SANS,weight:700},
+ industrial:{body:SANS,display:'"Consolas","Courier New",'+SANS,weight:700},
+ fantasy:{body:SERIF,display:'"Cormorant Garamond",'+SERIF,weight:700},
+ nature:{body:SANS,display:'"Trebuchet MS",Georgia,'+SANS,weight:700},
+ vintage:{body:SERIF,display:'"Nanum Myeongjo","Cormorant Garamond",'+SERIF,weight:700}
+});
+export function masterTypography(id){return own(MASTER_TYPE,id)?MASTER_TYPE[id]:null}
 // Explicit edits only. Existing component pins are retained until individually cleared.
 export function chooseMasterTheme(raw,{scope='all',value}={}){
  const p=toV3(raw);if(!p)throw Error('valid V4 settings required');
@@ -37,7 +56,16 @@ export function clearCompatibilityPin(raw,{scope='all',domain}={}){
 export function resolveMaster({settings={},...inputs}={}){
  const projection=readMasterPreferences(settings);
  // Invalid records stay delegated, rather than accidentally enabling a legacy AUTO.
- const context=resolveThemeContext({...inputs,settings:{v3:projection.prefs?toV3(projection.prefs):null}});
+ const p0=projection.prefs?toV3(projection.prefs):null;
+ const initial=resolveThemeContext({...inputs,settings:{v3:p0}});
+ const ui=initial.components.ui;
+ let context=initial;
+ if(p0&&ui.owner==='v3'){
+  const effective=setPreference(p0,{scope:initial.gameId,domain:'font',value:ui.themeId});
+  context=resolveThemeContext({...inputs,fontPrefs:masterFontPrefs(inputs.fontPrefs),settings:{v3:effective}});
+ }
+ const typography=ui.owner==='v3'?masterTypography(ui.themeId):null;
+ const font=context.font&&typography?{...context.font,body:{...context.font.body,fallback:typography.body},display:{...context.font.display,fallback:typography.display}}:context.font;
  const components=Object.fromEntries(DOMAINS.map(d=>{
   const c=context.components[d];
   return [d,{...c,owner:c.owner==='v3'?'v4':'legacy'}];
@@ -49,8 +77,8 @@ export function resolveMaster({settings={},...inputs}={}){
  const themeId=active?primary:null;
  return freeze({schemaVersion:VERSION,gameId:id,mode:active?'v4':'legacy',themeId,requested,
   recommended:context.recommended,settingsSource:projection.source,review:projection.review,
-  components,font:context.font,numeric:context.numeric,
-  compatibilityPins:DOMAINS.filter(d=>components[d].scope?.endsWith('component')),
+  components,font,numeric:context.numeric,typography,
+  compatibilityPins:DOMAINS.filter(d=>d!=='font'&&components[d].scope?.endsWith('component')),
   // Deliberately do not expose V3 geometry: each game owns its layout.
   preserveGameArt:true,preserveLayout:true});
 }
@@ -156,6 +184,44 @@ export function masterFinish(id){
   danger:paint('danger',c.danger,c.dangerText,'multiply',buttonLight,bright),bubble:paint('bubble',c.bubble,c.bubbleInk,'soft-light','linear-gradient(180deg,#ffffff12,transparent)',bright),
   guards,radius:f.radius+'px',shadow});
 }
+
+// P2: 35 versioned, hollow frame artworks; the material layer and semantic text stay V4-owned.
+// No modification to permanent role IDs, user art records, game geometry or legacy RC1.
+export const MASTER_FRAME_FAMILY=freeze({
+ classic:'ornate',casino:'ornate',retro:'playful',casual:'playful',mystery:'ornate',
+ modern:'minimal',industrial:'minimal',fantasy:'ornate',nature:'playful',vintage:'ornate'
+});
+const ornamentFamily=id=>id==='fantasy'?'fantasy':id==='nature'?'nature':id==='modern'||id==='industrial'?'industrial':'ornate';
+const frameAsset=name=>'assets/ui/v4-p2/'+name+'.webp';
+const frameURL=path=>'url("'+new URL('../'+path,import.meta.url).href+'")';
+const BUTTON_STATES=['normal','hover','pressed','selected','disabled'];
+const PANEL_ROLES=new Set(['panel-standard','panel-player','panel-modal','panel-log','panel-table','decor-bar','bubble-speech','bubble-thought','counter-score','counter-resource','counter-health']);
+export function masterFrameKit(id,role){
+ if(!own(MASTER_FRAME_FAMILY,id)||typeof role!=='string')return null;
+ const family=MASTER_FRAME_FAMILY[id],ornament=ornamentFamily(id);
+ if(['button-normal','button-primary','button-secondary','button-danger'].includes(role)){
+  const assets=Object.fromEntries(BUTTON_STATES.map(state=>[state,frameAsset('button-'+family+'-'+state)]));
+  return freeze({kind:'button',family,assets,slice:family==='ornate'?'38 62 38 62':family==='playful'?'32 50 32 50':'30 45 30 45',width:family==='ornate'?'5px 8px':'4px 7px'});
+ }
+ if(PANEL_ROLES.has(role)){
+  const small=role.startsWith('counter-')||role.startsWith('bubble-')||role==='decor-bar';
+  return freeze({kind:'panel',family,assets:{normal:frameAsset('panel-'+family)},slice:family==='minimal'?'44':'72',width:small?'4px':'8px'});
+ }
+ if(['avatar-frame','avatar-active','avatar-inactive'].includes(role)){
+  const state=role==='avatar-active'?'active':role==='avatar-inactive'?'inactive':'normal';
+  return freeze({kind:'avatar',family,assets:{normal:frameAsset('avatar-'+family+'-'+state)}});
+ }
+ if(role==='decor-corner'||role==='decor-divider')return freeze({kind:role==='decor-corner'?'corner':'divider',family,assets:{normal:frameAsset((role==='decor-corner'?'corner-':'divider-')+ornament)}});
+ return null;
+}
+export function masterFrameVars(kit,assetURL=frameURL){
+ if(!kit)return {};
+ const vars=Object.fromEntries(Object.entries(kit.assets).map(([state,path])=>['--tm-frame-'+state,assetURL(path)]));
+ if(kit.slice)vars['--tm-frame-slice']=kit.slice;
+ if(kit.width)vars['--tm-frame-width']=kit.width;
+ return vars;
+}
+
 export function masterAssignmentRows(registry,trialIds=[]){
  return freeze(registry.map(g=>{
   const c=resolveMaster({gameId:g.id,registry});

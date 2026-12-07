@@ -38,10 +38,10 @@ export function presentationCard(app,plainName,{onChange=()=>{}}={}){
     diagnostic.replaceChildren(h('div',{},'정상 '+report.filter(r=>r.status==='ready').length+'/'+report.length+'종'),...report.map(r=>h('div',{'data-number-atlas-status':r.status},labelTheme(r.theme)+' · '+labels[r.status])));
    }catch(error){diagnostic.textContent='검사 실패: '+error.message}finally{check.disabled=false}
   }},'그림 숫자 팩 검사');
-  box.replaceChildren(h('h3',{},'숫자 FX 및 기존 UI 호환'),h('label',{},'적용 범위',scopeSelect),
+  box.replaceChildren(h('h3',{},'연출 · 숫자 FX'),h('label',{},'적용 범위',scopeSelect),
    h('div',{style:'margin-top:8px'},h('label',{},'숫자 FX 표시',nums)),
    g?h('div',{class:'muted',style:'margin-top:8px'},'기존 UI 호환: '+(uiThemeFor(up,g.id)||'게임 고유 UI')+' · 숫자: '+textMode(numberMode(p,g.id))+' · 기존 추천 숫자 팩 '+labelTheme(theme)+' '+(safeAtlas(storedAtlas(app.portraits,theme))?'저장됨 (미검증)':'미설치 또는 형식 오류')):h('div',{class:'muted',style:'margin-top:8px'},'기존 UI 예외 '+app.games.filter(g=>!!up.games?.[g.id]).length+'종 · 숫자 예외 '+app.games.filter(g=>!!p?.numberGames?.[g.id]).length+'종'),
-   h('div',{class:'muted',style:'margin-top:6px'},'HUD 숫자와 점수 카운터는 선택된 폰트로 표시합니다. 공용 숫자 팩은 일시적인 FX 전용입니다. 카드·지폐 등 게임 고유 숫자 이미지는 이 설정의 영향을 받지 않습니다.'),h('details',{id:'numberAtlasCheck'},h('summary',{},'그림 숫자 팩 진단'),check,diagnostic),legacy);
+   h('div',{class:'muted',style:'margin-top:6px'},'HUD 숫자와 점수 카운터는 V4 테마의 일반 서체로 표시합니다. 공용 숫자 팩은 일시적인 FX 전용입니다. 카드·지폐 등 게임 고유 숫자 이미지는 이 설정의 영향을 받지 않습니다.'),h('details',{id:'numberAtlasCheck'},h('summary',{},'그림 숫자 팩 진단'),check,diagnostic),legacy);
  }
  draw();return box;
 }

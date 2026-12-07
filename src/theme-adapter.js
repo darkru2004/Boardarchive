@@ -1,6 +1,6 @@
 // Shared presentation adapter used by the production V4 and legacy V2 paths.
 import {resolveDesign,profileFor,resolveRoleAsset,resolveNumberAsset,componentForRole} from '../core/theme-engine.js';
-import {masterFinish} from '../core/theme-master.js';
+import {masterFinish,masterFrameKit,masterFrameVars,masterTypography,masterFontPrefs,commonBackground} from '../core/theme-master.js';
 import {ROLE_GEOMETRY} from '../core/theme-spec.js';
 import {ROLES,ICONS} from '../core/ui-kit.js';
 import {BUILTIN_UI} from './ui-builtins.js';
@@ -54,11 +54,13 @@ function paintJournal(node){
 const roleOf=node=>node.getAttribute('data-ui-role')||node.getAttribute('data-ui-icon');
 const selector='[data-ui-role],[data-ui-icon]';
 const validFace=v=>typeof v==='string'&&/^baf-[a-z0-9]{2,24}$/.test(v);
-export async function resolveThemeFonts(design,app,{prefs,face=ensureFace}={}){
+export async function resolveThemeFonts(design,app,{prefs,face=ensureFace,master=false}={}){
  const p=profileFor(design,'font');if(!p)return {mode:design?.mode==='legacy'?'legacy':'off',body:null,title:null};
  let selected=prefs;
  if(selected===undefined)try{selected=await loadPrefs(app.storage)}catch{selected={}}
- const defaults=FONT_PROFILES[p.id]||{body:p.font.body,title:p.font.display};
+ const type=master?masterTypography(p.id):null;
+ if(master)selected=masterFontPrefs(selected);
+ const defaults=type?{body:type.body,title:type.display}:FONT_PROFILES[p.id]||{body:p.font.body,title:p.font.display};
  const choose=async slot=>{
   for(const id of fontCandidates(selected,design.gameId,p.id,slot)){
    try{const name=await face(app,id);if(validFace(name))return {css:"'"+name+"',"+defaults.body,source:'user',id}}catch{}
@@ -68,14 +70,22 @@ export async function resolveThemeFonts(design,app,{prefs,face=ensureFace}={}){
  const [body,title]=await Promise.all(['body','title'].map(choose));return {mode:'v2',themeId:p.id,body,title};
 }
 
-export function createThemeNumberAdapter(design,app,{factory=createNumberKit,document:doc=globalThis.document,ImageClass=globalThis.Image,customTitle=null}={}){
+export function createThemeNumberAdapter(design,app,{factory=createNumberKit,document:doc=globalThis.document,ImageClass=globalThis.Image,customTitle=null,staticTheme=null}={}){
  const selected=resolveNumberAsset(design,app?.portraits),p=profileFor(design,'number');
  if(!p)return {mode:selected.mode,kit:null,ready:()=>Promise.resolve(false),dispose:()=>{}};
  const textOnly=numberMode(app?.presentationPrefs,design.gameId)==='text';
  // Read-only projection accepts the resolver's validated record without changing the Map.
  const projected={...app,portraits:{get:key=>key===selected.key&&selected.mode==='image'?selected.dataUrl:undefined}};
  const kit=factory(projected,design.gameId,{theme:p.id,document:doc,ImageClass});
- const decorate=(node,options={})=>{if(options.tier!=='text'&&node.getAttribute('data-number-mode')==='text')node.style.fontFamily=customTitle||'var(--ufd,var(--fd,'+p.font.display+'))';return node};
+ const type=masterTypography(staticTheme);
+ const decorate=(node,options={})=>{
+  const fx=options.semanticRole==='delta'&&options.effect===true;
+  if(type&&!fx&&node.getAttribute('data-number-mode')==='text'){
+   node.setAttribute('data-number-theme',staticTheme);
+   if(options.tier!=='text'||options.semanticRole){node.style.fontFamily=customTitle||'var(--ufd,var(--fd,'+type.display+'))';node.style.fontWeight=String(type.weight);}
+  }else if(!type&&options.tier!=='text'&&node.getAttribute('data-number-mode')==='text')node.style.fontFamily=customTitle||'var(--ufd,var(--fd,'+p.font.display+'))';
+  return node;
+ };
  return {mode:textOnly?'text':selected.mode,themeId:p.id,kit,ready:()=>kit.ready(),
   render:(v,o={})=>decorate(kit.render(v,o),o),update:(n,v,o={})=>decorate(kit.update(n,v,o),o),dispose:()=>kit.dispose()};
 }
@@ -98,9 +108,16 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
   journal.attr('data-te-role',id);journal.attr('data-te-family',profile.family);journal.attr('data-te-theme',profile.id);
   for(const [k,v] of Object.entries(profile.palette))journal.css('--te-'+kebab(k),v);
   if(ownFontFamily){const finish=masterFinish(profile.id);if(finish)for(const k of ['panel','log','button','primary','danger','bubble','radius','shadow','scale','blend','lightBlend','dangerBlend'])journal.css('--tm-'+k,finish[k]);}
+  const frame=ownFontFamily?masterFrameKit(profile.id,id):null;
+  if(frame){
+   journal.attr('data-te-frame',frame.kind);
+   for(const [key,value] of Object.entries(masterFrameVars(frame,path=>'url("'+assetUrl(path)+'")')))journal.css(key,value);
+  }
   const state={id,journal,lease:null,dead:false,asset};
-  journal.attr('data-te-paint','procedural');journal.attr('data-te-source',asset.source);
-  if(asset.mode==='image'||asset.mode==='builtin'){
+  journal.attr('data-te-paint','procedural');journal.attr('data-te-source',frame&&asset.mode!=='image'?'v4-frame-kit':asset.source);
+  // User-installed role art keeps precedence. Only V4 default RC1 roles covered
+  // by the new kit switch to the hollow frame; original RC1 and legacy stay intact.
+  if(asset.mode==='image'||(asset.mode==='builtin'&&!frame)){
    const source=asset.mode==='builtin'?assetUrl(asset.record.url):asset.record.dataUrl;
    state.lease=pool.acquire(source,{builtin:asset.mode==='builtin'});
    state.lease.ready.then(ok=>{
@@ -127,7 +144,12 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
  function applyFont(scope){
   if(!fonts||fonts.mode!=='v2'||scope.dead)return;
   for(const [names,slot] of [[['--fk','--ufk'],'body'],[['--fd','--ufd'],'title']])if(fonts[slot]?.css)for(const key of names)scope.font.css(key,fonts[slot].css);
-  if(ownFontFamily&&fonts.body?.css)scope.font.css('font-family',fonts.body.css);
+  if(ownFontFamily&&fonts.body?.css){
+   scope.font.css('font-family',fonts.body.css);
+   const ui=profileFor(design,'ui'),type=masterTypography(ui?.id),bg=commonBackground(ui?.id);
+   if(type)scope.font.css('--tm-number-weight',String(type.weight));
+   if(bg){scope.font.css('--tm-table',bg.image);scope.font.css('--tm-table-blend',bg.blend);}
+  }
  }
  function attachScope(element){
   if(dead||inactive||!element||typeof element.querySelectorAll!=='function')return ()=>{};
@@ -144,7 +166,7 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
    scope.observer=new MutationObserver(records=>{
     if(records.some(r=>r.type==='childList'?structural(r):r.attributeName==='data-ui-role'||r.attributeName==='data-ui-icon'||(mapped&&r.attributeName==='class')||scope.nodes.get(r.target)?.journal.missing()))scan(scope)
    });
-   const attributeFilter=['data-ui-role','data-ui-icon','data-te-role','data-te-theme','data-te-family','data-te-paint','data-te-source'];
+   const attributeFilter=['data-ui-role','data-ui-icon','data-te-role','data-te-theme','data-te-family','data-te-paint','data-te-source','data-te-frame'];
    if(mapped)attributeFilter.push('class');
    scope.observer.observe(element,{subtree:true,childList:true,attributes:true,attributeFilter});
   }
@@ -152,10 +174,10 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
  }
  const ready=(async()=>{
   if(inactive||dead)return null;
-  fonts=await resolveThemeFonts(design,app,{prefs:fontPrefs,face});
+  fonts=await resolveThemeFonts(design,app,{prefs:fontPrefs,face,master:ownFontFamily});
   if(dead)return null;
   for(const s of scopes.values())applyFont(s);
-  number=createThemeNumberAdapter(design,app,{factory:numberFactory,document:root?.ownerDocument||globalThis.document,ImageClass,customTitle:fonts.title?.css||null});
+  number=createThemeNumberAdapter(design,app,{factory:numberFactory,document:root?.ownerDocument||globalThis.document,ImageClass,customTitle:fonts.title?.css||null,staticTheme:ownFontFamily?profileFor(design,'ui')?.id:null});
   return {fonts,number};
  })();
  if(root)attachScope(root);

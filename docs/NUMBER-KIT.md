@@ -102,3 +102,6 @@ Regicide Inferno now separates the large HP readout from a thin progress bar. HE
 ## Regicide Inferno consistency v4
 
 All live numeric HUD readouts (HP/max HP, attack/shield, turns, four pile counts, enemy-zone total), selection preview values, damage payment/selection counts, jester attack, pile/detail dialogs and end summary now use the same HERO fantasy atlas. Static informational values snap; live counters retain motion. Numeric combat popups (damage, multiplier, shield, recovery, retaliation, attack increase) use atlas artwork with plain-text labels and legacy FX fallback. Rules prose, logs, card faces and fallback card indices remain intact. Pile FX reads counts from state instead of rendered text. The shared popup helper adds optional prefix/suffix, signed:false, glyphPrefix:'×', offsetY, and an async atlas-ready repaint guarded by popup lifetime. 10 extra mocked popup tests. Browser/device visual validation remains required; import the common asset JSON on the device.
+
+
+**2026-12-07 소유권:** 일반 정적 숫자 서체는 테마 마스터가 활성 UI 테마로 결정. 아틀라스·FX 선택 및 렌더링·모션·팝업·카운트업은 통합 연출 마스터 단독 담당. 기존 숫자 FX 데이터/계약 유지. 디자인 탭의 독립 숫자 테마 선택 금지.

@@ -85,3 +85,26 @@ button:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role^
 :is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-theme][data-te-paint="procedural"][data-te-role][data-te-role="button-danger"]{background-image:var(--tm-danger,none)!important;background-blend-mode:var(--tm-dangerBlend,normal)!important}
 :is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-theme][data-te-paint="procedural"][data-te-role][data-te-role^="bubble-"]{background-image:var(--tm-bubble,none)!important;background-blend-mode:var(--tm-lightBlend,normal)!important;box-shadow:inset 0 0 0 1px var(--te-edge),inset 0 1px #ffffff40!important}
 :is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-theme][data-te-paint="procedural"][data-te-role][data-te-role="avatar-frame"]{box-shadow:inset 0 0 0 1px var(--te-edge)!important}
+
+/* P2: hollow image frame never fills the existing textured surface or changes layout. */
+:is(:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="button"][data-te-paint="procedural"],:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="panel"][data-te-paint="procedural"]){border-image-source:var(--tm-frame-normal,none)!important;border-image-slice:var(--tm-frame-slice)!important;border-image-width:var(--tm-frame-width)!important;border-image-repeat:stretch!important;border-image-outset:0!important}
+@media(hover:hover){:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="button"][data-te-paint="procedural"]:hover:not(:disabled):not([aria-disabled="true"]){border-image-source:var(--tm-frame-hover,var(--tm-frame-normal))!important}}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="button"][data-te-paint="procedural"]:is([aria-pressed="true"],[aria-selected="true"],[data-selected="true"]):not(:disabled):not([aria-disabled="true"]){border-image-source:var(--tm-frame-selected,var(--tm-frame-normal))!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="button"][data-te-paint="procedural"]:active:not(:disabled):not([aria-disabled="true"]){border-image-source:var(--tm-frame-pressed,var(--tm-frame-normal))!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="button"][data-te-paint="procedural"]:is(:disabled,[aria-disabled="true"]){border-image-source:var(--tm-frame-disabled,var(--tm-frame-normal))!important}
+:is(:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="avatar"][data-te-paint="procedural"],:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="corner"][data-te-paint="procedural"])::after{content:""!important;position:absolute;inset:0;pointer-events:none;background:var(--tm-frame-normal) center/100% 100% no-repeat!important;z-index:2}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="divider"][data-te-paint="procedural"]{background:var(--tm-frame-normal) center/100% 100% no-repeat!important}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="corner"][data-te-paint="procedural"][data-corner="top-right"]::after{transform:scaleX(-1)}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="corner"][data-te-paint="procedural"][data-corner="bottom-left"]::after{transform:scaleY(-1)}
+:is([data-ba-theme-master="4"],[data-ba-theme-master="4"] *)[data-te-role][data-te-theme][data-te-frame="corner"][data-te-paint="procedural"][data-corner="bottom-right"]::after{transform:scale(-1)}
+
+/* Friday: only ordinary UI surfaces, never card faces or stage art. */
+[data-ba-theme-master="4"] .g-friday{--acc:var(--uik-accent)!important;--tb:var(--uik-surface)!important;--tb2:var(--uik-bg)!important;color:var(--uik-light);font-family:var(--fk,inherit)}
+[data-ba-theme-master="4"] .g-friday:not(.fr-has-bg){background-color:var(--uik-bg);background-image:var(--tm-table,linear-gradient(var(--uik-surface),var(--uik-bg)));background-blend-mode:var(--tm-table-blend,normal);background-size:auto,auto,cover,auto}
+[data-ba-theme-master="4"] .g-friday :is(.fr-plabel,.fr-section-title,.fr-preview-label,.fr-fs,.fr-hint,.fr-gnote){color:var(--uik-light)}
+[data-ba-theme-master="4"] .g-friday .fr-life small{color:var(--uik-light)}
+[data-ba-theme-master="4"] .g-friday :is(.fr-count,.fr-gnum b,.fr-plabel b,.fr-score td:last-child,.fr-cardinfo>b){font-family:var(--fd,inherit);font-weight:var(--tm-number-weight,700);font-variant-numeric:tabular-nums}
+[data-ba-theme-master="4"] .g-friday .fr-gauge.ok{border-color:#6fe08a!important}
+[data-ba-theme-master="4"] .g-friday .fr-toast{background:var(--uik-bg);color:var(--uik-light);border:1px solid var(--uik-edge)}
+[data-ba-theme-master="4"] .g-friday .fr-opt{background-color:color-mix(in srgb,var(--uik-bg) 65%,transparent)}
+[data-ba-theme-master="4"] .g-friday .fr-opt.sel{border-color:var(--uik-accent);box-shadow:0 0 12px var(--uik-accent)}
