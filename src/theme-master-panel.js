@@ -1,6 +1,6 @@
 import {h} from './ui.js';
 import {readMasterInputs,saveMasterChoice,MASTER_TRIAL_GAMES,MASTER_NETWORK_DEFAULT} from './theme-master-bridge.js';
-import {readMasterPreferences,commonBackground,masterAssignmentRows,PROFILES,RECOMMENDED,masterFinish} from '../core/theme-master.js';
+import {readMasterPreferences,commonBackground,masterAssignmentRows,PROFILES,RECOMMENDED,masterFinish,masterFrameKit,masterFrameVars} from '../core/theme-master.js';
 import {THEME_IDS} from '../core/theme-spec.js';
 export function masterSettingsCard(app){
  const scope=h('select',{id:'themeV4Scope','aria-label':'V4 설정 범위'},h('option',{value:'all'},'적용 게임 전체'),...(app.games||[]).filter(g=>MASTER_TRIAL_GAMES.includes(g.id)).map(g=>h('option',{value:g.id},g.name)));
@@ -17,7 +17,20 @@ export function masterSettingsCard(app){
   const p=commonBackground(id),f=masterFinish(id),profile=PROFILES[id];
   sample.style.backgroundImage=p?p.image:'';sample.style.backgroundBlendMode=p?p.blend:'';sample.style.backgroundColor=p?p.color:'';sample.style.backgroundSize=p?'auto,auto,cover,auto':'';sample.style.color=p?profile.palette.text:'';
   sample.replaceChildren(h('strong',{},p?profile.label+' · '+p.asset.split('/').at(-1).replace('.webp',''):'게임별 추천 또는 기존 디자인'));
-  if(p)sample.append(h('div',{style:'margin-top:6px;padding:8px;border-radius:'+f.radius+';background-color:'+profile.palette.surface+';background-image:'+f.panel+';background-size:auto,auto,'+f.scale+' auto,auto;background-blend-mode:'+f.blend+';box-shadow:'+f.shadow+';color:'+profile.palette.text},h('span',{},'플레이어 · 24점'),h('span',{style:'display:inline-block;margin-left:8px;padding:6px;border-radius:'+f.radius+';background-color:'+profile.palette.accent+';background-image:'+f.primary+';background-size:auto,auto,'+f.scale+' auto,auto;background-blend-mode:'+f.lightBlend+';box-shadow:'+f.shadow+';color:'+profile.palette.ink},'확인')));
+  if(p){
+   const frameStyle=role=>{
+    const kit=masterFrameKit(id,role),v=masterFrameVars(kit);
+    return 'border:1px solid '+profile.palette.edge+';border-image:'+v['--tm-frame-normal']+' '+kit.slice+'/'+kit.width+' stretch;';
+   };
+   const controls=h('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin-top:8px'});
+   const frame=masterFrameKit(id,'button-primary'),vars=masterFrameVars(frame);
+   const states=[['normal','기본'],['hover','호버'],['pressed','눌림'],['selected','선택'],['disabled','비활성']];
+   for(const [state,label] of states)controls.append(h('span',{style:'display:inline-block;padding:8px 12px;border:1px solid '+profile.palette.edge+';border-image:'+vars['--tm-frame-'+state]+' '+frame.slice+'/'+frame.width+' stretch;background-color:'+profile.palette.accent+';background-image:'+f.primary+';background-size:auto,auto,'+f.scale+' auto,auto;background-blend-mode:'+f.lightBlend+';color:'+profile.palette.ink},label));
+   const divider=masterFrameVars(masterFrameKit(id,'decor-divider'))['--tm-frame-normal'];
+   const line=h('div',{style:'height:14px;margin:5px 0;background:'+divider+' center/100% 100% no-repeat'});
+   const portrait=h('span',{style:'display:inline-grid;place-items:center;width:40px;height:40px;margin-right:6px;vertical-align:middle;background:'+masterFrameVars(masterFrameKit(id,'avatar-active'))['--tm-frame-normal']+' center/contain no-repeat;color:'+profile.palette.text},'24');
+   sample.append(h('div',{style:'margin-top:6px;padding:12px;border-radius:'+f.radius+';background-color:'+profile.palette.surface+';background-image:'+f.panel+';background-size:auto,auto,'+f.scale+' auto,auto;background-blend-mode:'+f.blend+';box-shadow:'+f.shadow+';color:'+profile.palette.text+';'+frameStyle('panel-standard')},portrait,h('span',{},'플레이어 · 24점'),line,controls));
+  }
  };
  const showPins=()=>{
   const map=scope.value==='all'?prefs?.components.all:prefs?.components.games[scope.value];
