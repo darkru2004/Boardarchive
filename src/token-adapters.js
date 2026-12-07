@@ -1,5 +1,5 @@
 /* Presentation-only effects; use the existing Archive FX implementation via an injected scope. */
-export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,flightProfile}={}){
+export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,flightProfile,soundOwner=resolveArt?'game':'token'}={}){
  const doc=root.ownerDocument,NS='http://www.w3.org/2000/svg';
  let host=null,scope=null,dead=false;
  const ghosts=new Set(),hidden=new Map();
@@ -12,7 +12,7 @@ export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,flightP
  }
  function dispose(){if(dead)return;dead=true;cancel();if(scope&&scope!==fx)scope.releaseScope?.();host?.remove();host=null;scope=null;}
  function getScope(){
-  if(!fx||fx.on===false||dead)return null;
+  if(!fx||dead)return null;
   if(scope&&host?.isConnected!==false){const parent=doc.fullscreenElement||doc.body;if(parent&&host.parentNode!==parent)parent.appendChild(host);return scope;}
   if(host){host.remove();host=null;scope=null;}
   // Use an owned HTML subtree. Do not skip/destroy a shared game FX scope.
@@ -39,10 +39,12 @@ export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,flightP
   // The actual group's DOM (including owner/count/IDs) is never cloned.
   return g;
  }
- function play(events,before,after,{speed=1,quality='normal'}={},destinations){
-  if(dead||!events.length||doc.hidden||doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
-  const api=getScope();if(!api||api.on===false||typeof api.fly!=='function')return;
+ function play(events,before,after,{speed=1,quality='normal',motion=true}={},destinations){
+  if(dead||!events.length||doc.hidden)return;
+  const api=getScope();if(!api)return;const animate=motion&&api.on!==false&&typeof api.fly==='function'&&!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   for(const e of events){
+   if(soundOwner==='token')try{api.sfx?.(e.kind==='move'?'tile.place':e.kind==='consume'?'chip.one':e.quantity>1?'chip.many':'chip.one',{eventId:e.id,subject:'token'});}catch{}
+   if(!animate)continue;
    let a=rect(before.get(e.fromId)),b=rect(after.get(e.toId));
    if(e.kind==='gain'&&b)a={...b,y:b.y-32};
    if(e.kind==='consume'&&a)b={...a,y:a.y-32};
@@ -65,7 +67,7 @@ export function createTokenEffects(root,{fx,resolveDefinition,resolveArt,flightP
     }catch{cleanup();}
    }
    // The art-flight host owns its event-specific audio (no doubled landing).
-   if(!resolveArt)try{api.sfx?.(e.kind==='move'?'place':e.kind==='consume'?'chip':e.quantity>1?'chips':'chip');}catch{}
+
   }
  }
  return {play,cancel,dispose,stats:()=>({ghosts:ghosts.size})};
