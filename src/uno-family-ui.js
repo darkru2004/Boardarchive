@@ -8,7 +8,7 @@ const PAL={red:'#d53746',yellow:'#d8a018',green:'#218957',blue:'#3274c6'};
 const PACKS={stack:'스택',reverse:'리버스',swap:'스왑',speed:'스피드',billie:'빌리 아일리시',defense:'디펜스'};
 const NAMES={skip:'스킵',reverse:'방향 전환',draw2:'+2',draw4:'+4',wild:'와일드',wild4:'와일드 +4',stack1:'스택 +1',stack2:'스택 +2',wildStack3:'와일드 스택 +3',wildStackNumber:'와일드 랜덤 스택',reverseDraw2:'리버스 +2',reverseSkip:'리버스 스킵',wildPowerReverse:'파워 리버스',wildNoU:'NO U',swap1:'한 장 교환',refreshHand:'손패 새로 뽑기',wildForceTrade:'두 손패 교환',wildPassHands:'손패 돌리기',wildDoubleSpeed:'스피드 +2',revealHands:'손패 공개',wildPassColor:'색상 카드 전달',trickWild:'트릭 와일드',wildColorChallenge:'색상 챌린지',wildBlock:'방어',wildBlockRebound:'반격 +1',wildBlockDeflect:'벌칙 넘기기',wildRedirect:'대상 지정',wildDraw2:'와일드 +2',wildDraw4:'와일드 +4',wildSkip:'와일드 스킵',wildSkip2:'두 명 스킵',wildReverse:'와일드 리버스',wildTargetDraw2:'대상 +2',wildForcedSwap:'손패 교환',skipEveryone:'전원 스킵',discardAll:'같은 색 전부 버리기',wildReverseDraw4:'리버스 +4',wildColorRoulette:'색상 룰렛',wildDraw6:'와일드 +6',wildDraw10:'와일드 +10',wildDiscardAll:'색상 전부 버리기',wildReverseDraw8:'리버스 +8',wildFinalAttack:'최후의 공격',wildSuddenDeath:'서든데스',doubleDraw2:'더블 +2'};
 const SYMBOL={skip:'⊘',reverse:'⇄',draw2:'+2',draw4:'+4',wild:'W',wild4:'+4',stack1:'+1',stack2:'+2',wildStack3:'+3',wildStackNumber:'+?',reverseDraw2:'⇄+2',reverseSkip:'⇄⊘',wildPowerReverse:'⇄↺',wildNoU:'NO U',swap1:'↔1',refreshHand:'↻',wildForceTrade:'↔',wildPassHands:'⟳',wildDoubleSpeed:'»»',revealHands:'공개',wildPassColor:'색↔',trickWild:'TRICK',wildColorChallenge:'색?',wildBlock:'BLOCK',wildBlockRebound:'↶+1',wildBlockDeflect:'↪',wildRedirect:'◎',wildDraw2:'+2',wildDraw4:'+4',wildSkip:'⊘',wildSkip2:'⊘⊘',wildReverse:'⇄',wildTargetDraw2:'◎+2',wildForcedSwap:'↔',skipEveryone:'⟳',discardAll:'ALL',wildReverseDraw4:'⇄+4',wildColorRoulette:'색?',wildDraw6:'+6',wildDraw10:'+10',wildDiscardAll:'ALL',wildReverseDraw8:'⇄+8',wildFinalAttack:'FINAL',wildSuddenDeath:'24',doubleDraw2:'2+2'};
-const ACTION={draw:'카드 뽑기',discard:'버린 카드 가져오기',pass:'턴 종료',crash:'스피드 실패',accept:'벌칙 수락',challenge:'이의 제기',declare:'UNO!',catch:'UNO 적발',spin:'룰렛 돌리기',continue:'계속',noGroup:'버리지 않기',group:'종류 선택',pick:'카드 선택',unpick:'선택 취소',commit:'버리기 확정',warTop:'맨 위 카드 선택',nextRound:'다음 라운드',mercy:'생존 코인 사용',eliminate:'탈락 수락',coinSetup:'코인 선택',roulette:'색상 선택',showColor:'색상 공개',failColor:'해당 색 없음',reveal:'뒤집기',replace:'교체',reject:'뽑은 카드 버리고 뒤집기',clear:'열 제거',end:'턴 종료',double:'공격 대상 선택',done:'정산 확정',raceClaim:'UNO SPIN!'};
+const ACTION={color:'색상 선택',draw:'카드 뽑기',discard:'버린 카드 가져오기',pass:'턴 종료',crash:'스피드 실패',accept:'벌칙 수락',challenge:'이의 제기',declare:'UNO!',catch:'UNO 적발',spin:'룰렛 돌리기',continue:'계속',noGroup:'버리지 않기',group:'종류 선택',pick:'카드 선택',unpick:'선택 취소',commit:'버리기 확정',warTop:'맨 위 카드 선택',nextRound:'다음 라운드',mercy:'생존 코인 사용',eliminate:'탈락 수락',coinSetup:'코인 선택',roulette:'색상 선택',showColor:'색상 공개',failColor:'해당 색 없음',reveal:'뒤집기',replace:'교체',reject:'뽑은 카드 버리고 뒤집기',clear:'열 제거',end:'턴 종료',double:'공격 대상 선택',done:'정산 확정',raceClaim:'UNO SPIN!'};
 const WHEEL={almost:'2장만 남기기',number:'같은 숫자 버리기',color:'같은 색 버리기',red:'빨강까지 뽑기',blue:'파랑까지 뽑기',trade:'손패 교환',show:'손패 공개',war:'숫자 대결',race:'UNO SPIN 외치기'};
 const LABEL={play:'카드 내기',drawn:'뽑은 카드 선택',reaction:'공격 대응',stack:'누적 공격 대응',forced:'뽑은 카드 제출',overflow:'25장 탈락 위기',coinSetup:'코인 선택',roulette:'색상 선택',color:'색상 선택',colorChallenge:'색상 챌린지',spin:'룰렛 차례',wheelGroup:'버릴 종류 선택',wheelSelect:'버릴 카드 선택',warTop:'대결 결과',race:'UNO SPIN!',show:'손패 공개',setup:'첫 카드 공개',draw:'카드 가져오기',replace:'카드 교체',post:'열 제거 또는 턴 종료',action:'공격 대상 선택',finalClear:'최종 열 제거',roundEnd:'라운드 종료'};
 const key=id=>'card:'+String(id);
@@ -62,7 +62,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const hid=(p,i,row)=>'hidden:'+p+':'+i+':'+row;
  const golfSlots=new Map();
  function gridZone(view,p,id,ms,preferred){
-  const g=view.grids[p]||[],cards=[];golfSlots.clearIfHand?.();
+  const g=view.grids[p]||[],cards=[];
   for(let row=0;row<2;row++)for(let index=0;index<g.length;index++){
    const c=g[index][row],cid=c.up?key(c.id):hid(p,index,row);
    const selectable=id==='hand'&&ms.some(m=>m.index===index&&(m.row===row||m.t==='clear'));
@@ -181,6 +181,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  }
  const fields=['t','color','target','a','b','discardColor','gift','double','top','group','side','uno'];
  function fieldLabel(field,value){
+  if(kind==='golf'&&field==='top')return value===0?'위 카드':'아래 카드';
   if(field==='t')return ACTION[value]||NAMES[value]||value;
   if(field==='color'||field==='discardColor')return CN[value]||String(value);
   if(['target','a','b'].includes(field))return name(value);
@@ -265,7 +266,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   offs.push(net.onMove((seat,m)=>{
    if(dead||!remote(seat)||!s||m?.rev!==s.rev)return false;
    if(m.t==='raceClaim'&&s.phase==='race')return resolveRace(seat);
-   return m.t==='familyMove'&&s.turn===seat&&performAuthority(m.move);
+   return m.t==='familyMove'&&s.phase!=='race'&&s.turn===seat&&performAuthority(m.move);
   }),net.on('lost',()=>{clearRace();schedule();}));
  }
  if(guest){
