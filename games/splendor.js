@@ -421,13 +421,13 @@ function mountSplendor(self, container, ctx) {
   let sel = { gems: [], card: null };
   let prevTable = new Set(s.table.flat());
 
-  container.innerHTML = `<style>${CSS}${MOBILE_SPLENDOR_CSS}${COMPLETE_CSS}${COMPLETE_TOKEN_CSS}</style>
+  container.innerHTML = `<style>${CSS}${MOBILE_SPLENDOR_CSS}${COMPLETE_CSS}${COMPLETE_TOKEN_CSS}${OPEN_TABLE_CSS}</style>
     <div class="g-splendor" style="--acc:${th.accent || '#e7c15d'};--tb:${th.table || '#1b2547'};--tb2:${th.table2 || '#0b1026'}">
       <svg class="sp-defs" width="0" height="0" aria-hidden="true">${DEFS}</svg>
-      <div data-ui-role="panel-standard" class="sp-top"><span class="sp-rd"></span><span class="sp-flag" hidden>마지막 라운드</span>
+      <div class="sp-top"><span class="sp-rd"></span><span class="sp-flag" hidden>마지막 라운드</span>
         <span class="sp-tb"><button data-ui-role="button-secondary" data-skin="button" data-a="log" title="진행 기록">기록</button><button data-ui-role="button-secondary" data-skin="button" data-a="rules" title="규칙">규칙</button></span></div>
-      <div class="sp-l"><div class="sp-opps"></div><div data-ui-role="panel-standard" class="sp-nobles"></div></div>
-      <div class="sp-c"><div data-ui-role="panel-standard" class="sp-board"></div><div data-ui-role="panel-standard" class="sp-bank"></div></div>
+      <div class="sp-l"><div class="sp-opps"></div><div class="sp-nobles"></div></div>
+      <div class="sp-c"><div class="sp-board"></div><div class="sp-bank"></div></div>
       <div class="sp-r"><div data-ui-role="panel-standard" class="sp-dock"></div><div data-ui-role="panel-player" class="sp-me"></div></div>
       <div class="sp-ov" hidden></div>
       <div class="sp-toasts"></div>
@@ -441,7 +441,7 @@ function mountSplendor(self, container, ctx) {
   const fillAv = box => box.querySelectorAll('[data-av]').forEach(e => { if (!e.firstChild) e.append(ctx.avatar(+e.dataset.av, 'css')); });
   root.classList.toggle('sp-imm', !!ctx.immersive);
   const bgArr = ctx.art ? ctx.art('bg') : [];   // 게임판 배경 그림(없으면 기본 배경)
-  if (bgArr && bgArr.length) { root.classList.add('sp-bg'); root.style.backgroundImage = `linear-gradient(#0005,#000a),url("${bgArr[0]}")`; root.style.backgroundSize = 'cover'; root.style.backgroundPosition = 'center'; root.style.backgroundAttachment = 'local'; }
+  if (bgArr?.[0]) { root.classList.add('sp-bg'); root.style.setProperty('--sp-table-art', `url("${bgArr[0]}")`); }
   // PC(큰 화면): 카드·패널·글자를 화면 크기에 비례해 함께 키운다(--k)
   const fit = () => { const k = Math.max(0.85, Math.min(3, Math.min(innerHeight / 780, innerWidth / 1300))); root.style.setProperty('--k', k.toFixed(3)); };
   fit(); window.addEventListener('resize', fit);
@@ -604,7 +604,7 @@ function mountSplendor(self, container, ctx) {
   const isLegal = m => self.legalMoves(s).some(x => JSON.stringify(x) === JSON.stringify(m));
   function drawDock() {
     const parts = [];
-    const msg = (b, sm) => `<div data-skin="panel" data-ui-role="panel-standard" class="sp-msg"><b>${b}</b>${sm ? `<small>${sm}</small>` : ''}</div>`;
+    const msg = (b, sm) => `<div class="sp-msg"><b>${b}</b>${sm ? `<small>${sm}</small>` : ''}</div>`;
     const btn = (a, label, on = true, cls = '') => `<button data-ui-role="${cls==='go'?'button-primary':'button-secondary'}" data-skin="button" class="sp-btn ${cls}" data-a="${a}"${on ? '' : ' disabled'}>${label}</button>`;
     if (s.over) parts.push(msg('게임이 끝났어요'));
     else if (lost || waiting) parts.push(msg(lost ? '방장과 연결이 끊겼어요.' : '방장 응답 대기 중…'));
@@ -1329,5 +1329,45 @@ const MOBILE_SPLENDOR_CSS = `
 .g-splendor.g-splendor .sp-dock .sp-btn{min-height:44px}
 .g-splendor.g-splendor .sp-me{padding:4px!important}
 .g-splendor.g-splendor .sp-ov:not([hidden]){position:fixed;inset:0;z-index:120}
+}
+`;
+
+/* S3 open-table pilot: visual surfaces are not framed UI panels.
+   Keep all native controls, card art, slots, token/drag anchors and game state. */
+const OPEN_TABLE_CSS = `
+.g-splendor:not(.sx-root){background:radial-gradient(ellipse at 50% 18%,#86572b55,transparent 58%),repeating-linear-gradient(1deg,#ffdd9810 0 1px,transparent 1px 15px),linear-gradient(#38261a,#704523 45%,#352013);background-size:cover;background-position:center;color:#fff1d5}
+.g-splendor.sp-bg:not(.sx-root){background-image:linear-gradient(#160c0618,#160c0608 65%,#160c0640),var(--sp-table-art);background-size:cover;background-position:center;background-repeat:no-repeat}
+.g-splendor:not(.sx-root) :is(.sp-top,.sp-nobles,.sp-board,.sp-bank,.sp-msg){background:transparent;border:0;box-shadow:none;border-image:none}
+.g-splendor:not(.sx-root) .sp-top{color:#fff1d5;text-shadow:0 1px 3px #000}
+.g-splendor:not(.sx-root) .sp-msg{color:#fff1d5;text-shadow:0 1px 3px #000}
+.g-splendor:not(.sx-root) .sp-slot{border:0;background:#160d0920;box-shadow:inset 0 0 0 1px #f9d49430}
+.g-splendor:not(.sx-root) .sp-opp,.g-splendor:not(.sx-root) .sp-me{min-width:0}
+@media(max-width:700px) and (orientation:portrait){
+ .g-splendor.g-splendor:not(.sx-root){--cw:min(calc((100cqw - 18px)/5),max(42px,calc((100dvh - 430px)/4.2)),126px)!important;gap:4px;padding:4px 5px 6px;min-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));justify-content:space-between}
+ .g-splendor.sp-bg:not(.sx-root){background-size:100% 100%}
+ .g-splendor.g-splendor .sp-top{order:0;min-height:44px}
+ .g-splendor.g-splendor .sp-opps{order:1;grid-template-columns:1fr!important;gap:3px}
+ .g-splendor.g-splendor .sp-opp{display:grid;grid-template-columns:minmax(72px,.9fr) minmax(0,2fr);align-items:center;gap:2px 5px;padding:4px 5px!important}
+ .g-splendor.g-splendor .sp-oh{margin:0;min-width:0}
+ .g-splendor.g-splendor .sp-av{width:26px;height:26px}
+ .g-splendor.g-splendor .sp-on{font-size:12px}
+ .g-splendor.g-splendor .sp-op{font-size:19px}
+ .g-splendor.g-splendor .sp-opp .sp-cols{gap:2px}
+ .g-splendor.g-splendor .sp-opp .sp-cb{height:15px;max-width:100%;font-size:11px}
+ .g-splendor.g-splendor .sp-opp .sp-of{grid-column:1/-1;display:flex;margin:0;font-size:10px;justify-content:flex-end;gap:8px}
+ .g-splendor.g-splendor .sp-opps.n3 .sp-of span:last-child{display:inline}
+ .g-splendor.g-splendor .sp-nobles{order:2;--cw:min(23cqw,100px)!important;min-height:0;flex:none;padding:2px!important;gap:4px}
+ .g-splendor.g-splendor .sp-board{order:3;flex:1 0 auto;justify-content:center;gap:5px;padding:0!important}
+ .g-splendor.g-splendor .sp-row{gap:3px;align-items:center;justify-content:center;width:100%}
+ .g-splendor.g-splendor .sp-row>.sp-back{display:flex;width:var(--cw);height:calc(var(--cw)*1.4);flex:none;box-shadow:0 3px 0 #5d4026,0 5px 0 #c9aa78,0 7px 8px #000a}
+ .g-splendor.g-splendor .sp-row>.sp-back.sp-empty{box-shadow:none}
+ .g-splendor.g-splendor .sp-decks{display:none}
+ .g-splendor.g-splendor .sp-bank{order:4;flex:none;gap:5px;padding:5px 4px 9px!important;justify-content:space-evenly}
+ .g-splendor.g-splendor .sp-tok{width:min(12cqw,48px);height:min(12cqw,48px)}
+ .g-splendor.g-splendor .sp-me{order:5;padding:5px!important;flex:none}
+ .g-splendor.g-splendor .sp-dock{order:6;flex:none;min-height:68px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:4px}
+ .g-splendor.g-splendor .sp-dock .sp-msg{flex:1 0 100%;min-width:0;text-align:center;padding:0}
+ .g-splendor.g-splendor .sp-dock .sp-msg :is(b,small){white-space:normal;overflow:visible;text-overflow:clip;justify-content:center}
+ .g-splendor.g-splendor .sp-dock .sp-btn{flex:1 1 0;min-width:0;min-height:44px;padding:4px 2px;font-size:12px;white-space:normal}
 }
 `;
