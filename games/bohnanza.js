@@ -1038,19 +1038,19 @@ function fxAfter(s,before){
   const pl=s.players[i],prior=old.players[i];
   for(let j=0;j<pl.fields.length;j++){
    const a=prior.fields[j],b=pl.fields[j],el=fxField(i,j);
-   if(b.length>a.length&&b.slice(0,a.length).every((c,k)=>c===a[k])){const c=b.at(-1),source=before.seats[i].cards[c]||before.seats[i].seat;fxScene('place',{from:source,to:el,node:fxNode(kind(c)),spin:0,power:1});fxLocal(el,'cue');}
+   if(b.length>a.length&&b.slice(0,a.length).every((c,k)=>c===a[k])){const c=b.at(-1),source=before.seats[i].cards[c]||before.seats[i].seat;fxScene('place',{from:source,to:el,node:fxNode(kind(c)),spin:0,power:1});fxScene('cardAction',{el,kind:'grow',color:colors[kind(c)],sound:false,power:1});fxLocal(el,'cue');}
   }
   if(i===0&&old.phase==='draw'&&old.active===0&&pl.hand.length>prior.hand.length){const cards=pl.hand.filter(c=>!prior.hand.includes(c)).map(fxCard).filter(Boolean);if(cards.length)fxScene('deal',{from:before.deck||shadow.querySelector('[data-deck]'),els:cards,node:fxBack(),flip:false,power:1});}
   else if(i!==0&&old.phase==='draw'&&old.active===i&&pl.hand.length>prior.hand.length){const dest=fxSeat(i);if(dest)fxScene('deal',{from:before.deck||shadow.querySelector('[data-deck]'),els:Array.from({length:Math.min(3,pl.hand.length-prior.hand.length)},()=>dest),node:fxBack(),flip:false,power:1});}
  }
- const harvest=events.filter(e=>e.type==='harvest');for(const e of harvest){const score=fxScore(e.p),field=before.seats[e.p]?.fields.find((r,j)=>old.players[e.p].fields[j].length&&!s.players[e.p].fields[j].length);if(e.gold>0){const popup=ctx?.numberMotion?.popup?.(score,e.gold,{art:true,suffix:'골드',size:e.gold>=3?40:28});fxScene('gain',{el:score,from:field,amount:popup?undefined:e.gold,count:e.gold,node:fxImage('gold',24,24)||undefined,power:e.gold>=3?2:1});fxLocal(score,'cue');}else{fxCue(score,'res.loss','#e5a28c','0골드');fxCall('shake',score,3);}}
+ const harvest=events.filter(e=>e.type==='harvest');for(const e of harvest){const score=fxScore(e.p),field=before.seats[e.p]?.fields.find((r,j)=>old.players[e.p].fields[j].length&&!s.players[e.p].fields[j].length);if(e.gold>0){if(field)fxScene('cardAction',{el:field,kind:'harvest',sound:false,power:1.4});const popup=ctx?.numberMotion?.popup?.(score,e.gold,{art:true,suffix:'골드',size:e.gold>=3?40:28});fxScene('gain',{el:score,from:field,amount:popup?undefined:e.gold,count:e.gold,node:fxImage('gold',24,24)||undefined,power:e.gold>=3?2:1});fxLocal(score,'cue');}else{fxCue(score,'res.loss','#e5a28c','0골드');fxCall('shake',score,3);}}
  // One short negotiation cue per render. A counter is not a second rejection sound.
  const priority={accept:8,reject:7,intercept:6,improved:5,propose:4,competition:3,bid:2,miss:1};
  const e=events.filter(x=>priority[x.type]).sort((a,b)=>priority[b.type]-priority[a.type])[0];if(!e)return;
  const panel=$('trade').querySelector('.panel')||$('feed');
  if(e.type==='accept'){
   const transfer=(from,to,cards)=>{if(!cards?.length)return;const dest=fxSeat(to)?.querySelector('.hand:last-child')||fxSeat(to);const source=before.seats[from]?.seat;if(source&&dest)cards.slice(0,4).forEach((c,i)=>fxCall('fly',{from:before.seats[from]?.cards[c]||source,to:dest,node:fxNode(kind(c)),dur:330,delay:i*65,arc:.18,spin:0,hide:false,trail:false,land:false}));};
-  transfer(e.from,e.to,e.give);transfer(e.to,e.from,e.want);fxCue(panel,'res.gain','#d8d69a',e.give.length&&e.want.length?'거래 성립':'기부 성립');
+  transfer(e.from,e.to,e.give);transfer(e.to,e.from,e.want);fxScene('cardAction',{el:panel.querySelector('h2')||panel,kind:'tradeDeal',text:e.give.length&&e.want.length?'거래 성립':'기부 성립',power:1.5});
  }else if(e.type==='reject'){fxCue(panel,'res.loss','#e5a28c','거절');fxCall('shake',panel,3);}
  else if(e.type==='intercept'||e.type==='improved'||e.depth){fxCue(panel,'ui.tap','#e6be72',e.type==='intercept'?'경쟁 거래':e.type==='improved'?'조건 개선':'역제안');}
  else if(e.type==='competition'){fxCue(panel,'ui.tap','#e6be72','경쟁 입찰');}
@@ -1355,9 +1355,10 @@ function mountNetwork(){
   const res=guest?net.result:N.result(st);if(!res){draftNotice='방장 결과 확정 대기';renderNet();return;}
   finished=true;ctx.finish?.(res);
  }
+ let lastFxView=null;
  function renderNet(){
   if(dead)return;
-  v=authority?N.viewFor(st,me):st;if(!v)return;
+  v=authority?N.viewFor(st,me):st;if(!v)return;const previous=lastFxView,changed=previous&&v.serial===previous.serial+1;lastFxView=v;
   const s=v.board,d=v.decision,own=!lost&&!waiting&&!d.auto&&d.seat===me&&s.phase!=='ended',mine=s.players[me];
   const ph={plant:'손패 심기',trade:'협상',pending:'의무 재배',draw:'보충',ended:'최종 순위'};
   actions=[];names=hostPlayers.map(p=>p.name);
@@ -1373,7 +1374,7 @@ function mountNetwork(){
     }}
     return '<div class="field '+(art.field?'has-field-art':'')+'" data-field="'+j+'">'+fieldContents(f,j)+'<div class="btns">'+ctrl+'</div></div>';
    }).join('');
-   return '<section class="panel '+(d.seat===i?'active':'')+'" data-ui-role="panel-player" data-seat="'+i+'"><h2>'+badge+playerName(i)+' · <span data-ui-role="counter-score" class="'+(art.gold?'gold-icon':'')+'">'+pl.coinCount+'골드</span></h2><div class="fields">'+fields+'</div><p class="muted">손패 '+pl.handCount+'장'+(local?' · 왼쪽부터 심기':' · 비공개')+'</p>'+(local?tiles(pl.hand):'')+(pl.pending.length?'<b>의무 재배</b>'+tiles(pl.pending):'')+'</section>';
+   return '<section class="panel '+(d.seat===i?'active':'')+'" data-ui-role="panel-player" data-seat="'+i+'"><h2>'+badge+playerName(i)+' · <span data-ui-role="counter-score" data-score class="'+(art.gold?'gold-icon':'')+'">'+pl.coinCount+'골드</span></h2><div class="fields">'+fields+'</div><p class="muted">손패 '+pl.handCount+'장'+(local?' · 왼쪽부터 심기':' · 비공개')+'</p>'+(local?tiles(pl.hand):'')+(pl.pending.length?'<b>의무 재배</b>'+tiles(pl.pending):'')+'</section>';
   }
   $('mine').innerHTML=seatPanel(mine,me);$('bots').innerHTML=s.players.map((p,i)=>i===me?'':seatPanel(p,i)).join('');
   for(const el of shadow.querySelectorAll('[data-avatar]')){const avatar=ctx.avatar?.(+el.dataset.avatar,ctx.ui?.theme?'css':38);if(avatar instanceof Node)el.replaceChildren(avatar);}
@@ -1408,6 +1409,7 @@ function mountNetwork(){
   $('feed').innerHTML=v.events.slice(-28).reverse().map(e=>'<div class="entry"><small>'+e.turn+'턴 · '+playerName(e.p??e.from??s.active)+'</small> <b>'+esc(e.label)+'</b><div class="fact">'+esc(e.detail)+'</div></div>').join('');
   $('actions').textContent=s.log.slice(-30).reverse().map(e=>e.turn+'턴 · '+e.message).join(' / ');$('msg').textContent=draftNotice;
   ctx.numberMotion?.paintSlots?.($('mine'));ctx.numberMotion?.paintSlots?.($('bots'));
+  if(changed){const old=previous.board,event='bn:'+v.serial;for(let i=0;i<s.players.length;i++){const p=s.players[i],o=old.players[i];for(let j=0;j<p.fields.length;j++){const el=fxField(i,j),a=o.fields[j],b=p.fields[j];if(!el||!a||!b)continue;if(b.length>a.length)fxScene('cardAction',{el,kind:'grow',sound:false,eventId:event+':plant:'+i+':'+j});else if(a.length&&!b.length)fxScene('cardAction',{el,kind:'harvest',sound:false,eventId:event+':harvest:'+i+':'+j});}const delta=p.coinCount-o.coinCount,el=fxScore(i);if(delta&&el){ctx.numberMotion?.popup?.(el,delta,{art:true,suffix:'골드',size:28});fxScene('cardAction',{el,kind:delta>0?'cashAward':'consume',eventId:event+':gold:'+i});}if(p.pending.length>o.pending.length&&s.phase==='trade'){const el=fxSeat(i)?.querySelector('.hand:last-child [data-bean]');if(el)fxScene('cardAction',{el,kind:'tradeDeal',sound:false,eventId:event+':trade:'+i});}}}
  }
  function click(e){const node=e.target.closest('[data-click]');if(!node||node.disabled||dead)return;const fn=actions[Number(node.dataset.click)];if(typeof fn==='function'){try{fxCall('sfx','ui.tap');fn()}catch(err){draftNotice=err.message;renderNet()}}}
  shadow.addEventListener('click',click);

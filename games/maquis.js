@@ -1058,24 +1058,24 @@ function mountMQ(self, container, ctx) {
 
   // ----- 연출 (규칙과 무관: 화면에서만) -----
   function animate(E) {
-    let t = 0; const P = l => q(`[data-pw="${l}"]`);
+    let t = 0; const P = l => q(`[data-pw="${l}"]`); const location=l=>P(l)||q(`[data-loc="${l}"]`);
     for (const e of E) {
-      if (e.k === 'place') { const el = P(e.loc); if (el) fx.play('place',{to:el,power:1}); }
+      if (e.k === 'place') { const el = P(e.loc); if (el) fx.play('cardAction',{el,kind:'stealthScan',power:.75}); }
       else if (e.k === 'patrol' || (e.k === 'arrest' && e.how === 'place')) {
         const el = P(e.loc); if (!el) continue;
         el.style.visibility = 'hidden'; const d0 = t; t += 230;
-        later(() => { el.style.visibility = ''; fx.sfx(e.k === 'arrest' ? 'bad' : 'slam'); fx.slam(el); if (e.k === 'arrest') { fx.shake(el, 8); fx.burst(el, { color: ['#ff6b5f', '#fff'], n: 10, spread: 50 }); fx.buzz(14); } }, d0 + 140);
-      } else if (e.k === 'arrest') { later(() => { const b=q('.mq-board');if(b)fx.play('alert',{el:b,text:'체포!',power:1}); }, t + 60); t += 200; }
-      else if (e.k === 'shoot') { later(() => { fx.sfx('slam'); const b = q('.mq-board'); if (b) { fx.shake(b, 5); fx.burst(b, { color: ['#ffd34d', '#ff6b5f', '#fff'], n: 16, spread: 80 }); } fx.buzz(16); }, t + 40); t += 180; }
+        later(() => { el.style.visibility = ''; if(el.isConnected)fx.play('cardAction',{el,kind:e.k==='arrest'?'alarmSweep':'patrolSweep',power:e.k==='arrest'?1.25:.85}); }, d0 + 140);
+      } else if (e.k === 'arrest') { later(() => { const b=location(e.loc);if(b)fx.play('cardAction',{el:b,kind:'alarmSweep',text:'체포!',power:1}); }, t + 60); t += 200; }
+      else if (e.k === 'shoot') { later(() => { const b=location(e.loc);if(b)fx.play('cardAction',{el:b,kind:'battleClash',power:1}); }, t + 40); t += 180; }
       else if (e.k === 'gain') { later(() => { let first=true;for(const [r,n] of Object.entries(e.gain)){const el=q(`[data-res="${r}"]`);if(!el||!n)continue;const popup=ctx.numberMotion?.popup?.(el,n,{art:true,size:28});if(first){fx.play('gain',{el,amount:popup?undefined:n,power:1});first=false;}else if(!popup)fx.float(el,'+'+n,{color:'#6fe08a'});} }, t + 60); t += 120; }
-      else if (e.k === 'success') { later(() => { const el=q('.mq-gc');if(el)fx.play('powerUp',{el,text:'임무 달성',power:3}); }, t + 60); t += 260; }
+      else if (e.k === 'success') { later(() => { const el=q('.mq-gc');if(el)fx.play('cardAction',{el,kind:'seal',text:'임무 달성',power:1.35}); }, t + 60); t += 260; }
       else if (e.k === 'tile') { later(() => { fx.sfx('deal'); const el = q('.mq-tilebd') || q('.mq-ph'); if (el) fx.slam(el); }, t + 40); t += 160; }
       else if (e.k === 'airdrop') { later(() => { fx.sfx('chips'); const el = q(`[data-air="${e.loc}"]`); if (el) fx.slam(el); }, t + 40); t += 140; }
       else if (e.k === 'recruit') { later(() => { fx.sfx('gain'); const el = q('.mq-wk'); if (el) fx.pop(el, 1.15); }, t + 40); t += 120; }
       else if (e.k === 'morale') { later(() => { fx.sfx(e.d > 0 ? 'gain' : 'bad'); const el = q('.mq-tk i.on'); if (el) { fx.pop(el, 1.4); fx.float(el, (e.d > 0 ? '+' : '') + e.d, { color: e.d > 0 ? '#6fe08a' : '#ff8a7a' }); } }, t + 40); t += 160; }
       else if (e.k === 'marker' && e.hit) { later(() => fx.sfx('bad'), t + 20); }
       else if (e.k === 'turn' && e.turn > 1) { later(() => tmsg(`${e.turn}일차 — 순찰 ${e.nP}명${e.sol ? ` (군인 ${e.sol})` : ''}`), t + 30); }
-      else if (e.k === 'home') { later(() => fx.sfx('tap'), t + 10); t += 60; }
+      else if (e.k === 'home') { const el=location(e.loc);if(el)fx.play('cardAction',{el,kind:'stealthScan',sound:false,power:.65});t+=60; }
       else if (e.k === 'over') { const win = e.outcome === 'win'; later(() => { fx.play(win?'win':'lose',{el:root,text:win?'저항 성공':'저항 실패',sub:'임무 종료'}); }, t + 300); t += 900; }
     }
     if (t > 0) { lock = true; later(() => { lock = false; }, Math.min(2200, t + 200)); }

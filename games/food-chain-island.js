@@ -183,15 +183,14 @@ export function mount(container,ctx){
   const to=(dest&&at(dest))||(m.a&&at(m.a))||board;
   // Card adapter owns all flights and card sounds; semantic effects never replay a flight.
   if(m.kind==='eat'||m.kind==='shark'){
-   fx?.ring?.(to,{color:m.kind==='shark'?'#70d8ff':'#b4e583',power:1.2});
-   fx?.burst?.(to,{kind:'star',color:['#fff0ad','#bcefa2'],n:8});
+   if(to!==board){void fx?.play?.('cardAction',{el:to,kind:'predation',color:m.kind==='shark'?'#70d8ff':'#e3b974',power:2,sound:false});if(m.kind==='shark')void fx?.play?.('nature',{el:to,kind:'splash',power:1});}
    if(n!==null&&n>0){const special=next.pending.length>old.pending.length||next.next.length>0;if(special){fx?.glow?.(q('.fci-status'),'#f4dc96');fx?.sfx?.('power.up')}}
-  }else if(m.kind==='whaleMove'){fx?.ring?.(to,{color:'#74d9ed',power:1.5});fx?.sfx?.('power.up')}
+  }else if(m.kind==='whaleMove'){if(to!==board){void fx?.play?.('nature',{el:to,kind:'ripple',power:1.4});void fx?.play?.('cardAction',{el:to,kind:'wildLanding',color:'#74d9ed',power:1});}}
   else if(m.kind==='swap'){fx?.ring?.(to,{color:'#a5d8ed',power:1});if(at(m.a))fx?.ring?.(at(m.a),{color:'#a5d8ed',power:1})}
-  else if(m.kind==='move')fx?.glow?.(to,'#b8efaa');
+  else if(m.kind==='move'&&to!==board)void fx?.play?.('cardAction',{el:to,kind:'wildLanding',sound:false,power:1});
   else if(m.kind==='discard')fx?.burst?.(to,{color:'#cfb99a',n:5});
   if(left<oldLeft)ctx.numberMotion?.popup?.(q('[data-left]'),left-oldLeft,{kind:'score',color:'#c5f0ad',art:true,size:32});
-  if(oldLeft>3&&left<=3&&!s.ended)fx?.play?.('combo',{el:q('[data-rank]'),count:3,text:'승리 기준 달성',power:1});
+  if(oldLeft>3&&left<=3&&!s.ended)fx?.play?.('cardAction',{el:q('[data-rank]'),kind:'seal',text:'승리 기준 달성',power:2});
   if(s.ended){fx?.play?.(rules.result(s).coop.won?'win':'lose',{el:root});if(!assisted&&!sent){sent=true;ctx.clearAutosave?.();ctx.finish?.(rules.result(s))}else if(assisted)ctx.clearAutosave?.({discard:true})}
   return true;
  }

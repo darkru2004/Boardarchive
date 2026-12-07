@@ -248,15 +248,15 @@ export function mount(container,ctx){
      const rr=e.kind==='redistribute'&&e.amount<0?rect(coinAnchor(fromSeat)):coinFrom,tt=rect(coinAnchor(toSeat));if(!n||!rr||!tt)continue;
      for(const {type,qty} of denom(n)){if(!qty)continue;const fromId='f'+k+type,toId='t'+k+type;before.set(fromId,rr);after.set(toId,tt);coins.push({kind:'move',type,fromId,toId,quantity:qty,samples:Math.min(3,qty)})}
    }
-   cardFX.play(moves);coinFX.play(coins,before,after,{quality:fx?.level===1?'low':'normal'});
+   cardFX.play(moves);coinFX.play(coins,before,after,{quality:fx?.level===1?'low':'normal'});for(const {e,k} of plans)if(e.kind==='buy'&&E.C[e.id]?.row!==2){const el=cardAnchor(e.to,e.id);if(el)void play('cardAction',{el,kind:'buildRise',sound:false,power:1,eventId:'mk:'+serial+':build:'+k});}
    // One effect per activated public facility group, one signed popup per seat and direction.
-   for(const h of [...hits.values()].slice(0,8)){const target=cardAnchor(h.seat,h.id);if(!target)continue;const face=target.querySelector?.('.ba-card-body')||target;fx?.glint?.(face);fx?.ring?.(target,{color:'#ffda77',power:.65});}
-   for(const [seat,{gain,loss}] of flows){const target=coinAnchor(seat);if(!target)continue;if(gain){ctx.numberMotion?.popup?.(target,gain,{kind:'resource',size:gain>=10?33:24,offsetY:-14,largeThreshold:10,art:true});if(gain>=10){fx?.ring?.(target,{color:'#ffdb70',power:1.5});fx?.burst?.(target,{kind:'coin',n:10,color:'#ffdb70',spread:50})}}if(loss)ctx.numberMotion?.popup?.(target,-loss,{kind:'resource',size:22,offsetY:gain?14:-8,art:false});}
+   for(const h of [...hits.values()].slice(0,8)){const target=cardAnchor(h.seat,h.id);if(!target)continue;const face=target.querySelector?.('.ba-card-body')||target;void play('cardAction',{el:face,kind:'incomePulse',sound:false,power:1,eventId:'mk:'+serial+':facility:'+h.seat+':'+h.id});}
+   for(const [seat,{gain,loss}] of flows){const target=coinAnchor(seat);if(!target)continue;if(gain){ctx.numberMotion?.popup?.(target,gain,{kind:'resource',size:gain>=10?33:24,offsetY:-14,largeThreshold:10,art:true});void play('cardAction',{el:target,kind:'cashAward',sound:false,power:gain>=10?1.5:1,eventId:'mk:'+serial+':gain:'+seat});}if(loss){ctx.numberMotion?.popup?.(target,-loss,{kind:'resource',size:22,offsetY:gain?14:-8,art:false});void play('cardAction',{el:target,kind:'consume',sound:false,power:1,eventId:'mk:'+serial+':loss:'+seat});}}
    const mine=flows.get(me),largest=Math.max(0,...[...flows.values()].map(f=>f.gain));
    // Card movement owns card audio; this branch owns settlement audio, never duplicate adapter sound.
    if(largest>0)fx?.sfx?.(largest>=10?'chip.many':'res.gain');else if(mine?.loss||flows.size)fx?.sfx?.('res.loss');
-   if(hits.size>=3&&largest>=8)fx?.burst?.(coinAnchor(me)||status,{kind:'spark',color:'#ffe6a0',n:12});
-   if(landmark&&!E.isOver(s)){const anchor=cardAnchor(landmark.from,landmark.id);play('powerUp',{el:anchor,text:E.C[landmark.id].name+' 완성',power:landmark.from===me?2:1,eventId:'mk-landmark-'+serial});}
+   if(hits.size>=3&&largest>=8){for(const [seat,flow] of flows)if(flow.gain>=8)void play('cardAction',{el:coinAnchor(seat),kind:'scoreChain',sound:false,power:1.5,eventId:'mk:'+serial+':chain:'+seat});}
+   if(landmark&&!E.isOver(s)){const anchor=cardAnchor(landmark.from,landmark.id);play('cardAction',{el:anchor,kind:'buildRise',text:E.C[landmark.id].name+' 완성',power:landmark.from===me?2:1,eventId:'mk-landmark-'+serial});}
    if(E.isOver(s)){
      const win=()=>{if(!dead&&s.serial===serial)play(s.winner===me?'win':'lose',{el:coinAnchor(s.winner)||root,board:root,text:name(s.winner)+' 승리',eventId:'mk-win-'+serial})};
      if(landmark?.id==='launch'&&s.winner===me)void play('cutscene',{card:cardAnchor(landmark.from,landmark.id),title:'발사대 완성',sub:'즉시 승리',style:'light',power:3,key:'mk-launch',eventId:'mk-launch-'+serial}).then(win);else win();
