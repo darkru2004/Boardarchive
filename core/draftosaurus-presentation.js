@@ -36,7 +36,7 @@ export function draftTokenEvents(previous,next,{before,after,seat,previousSeat,s
  if(event.hatch){const eggs=before.parks[seat].eggs;for(const b of now.values())if(!anchor(b).startsWith('hand:')&&eggs.includes(b.id))gain(b)}
  // Animate actual newly revealed local pieces on both deal and exchange.
  // Opponent hands remain private; no inferred source identity or duplicate IDs.
- if(after.phase==='draft'){const fresh=[...now.values()].filter(t=>anchor(t).startsWith('hand:')&&!old.has(t.id));for(const b of fresh.slice(0,after.round>before.round?2:3))gain(b)}
+ if(after.phase==='draft'){const fresh=[...now.values()].filter(t=>anchor(t).startsWith('hand:')&&!old.has(t.id));for(const b of fresh.slice(0,Math.max(0,8-out.length)))gain(b)}
  return out.slice(0,8);
 }
 
