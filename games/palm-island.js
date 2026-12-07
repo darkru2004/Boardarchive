@@ -147,14 +147,18 @@ function mount(container,ctx){
  for(const id of [...(m.pay||[]),...(m.release?[m.release]:[])]){const i=before.stored.findIndex(c=>c.id===id);if(i>=0)pendingCardEvents.push({id:'pay-'+(s.turn+1)+'-'+id,type:'transfer',fromZone:'stored-'+i,toZone:'deck',cardIds:['stored-'+id]});}
  rules.applyMove(s,m);ctx.autosave?.(JSON.parse(JSON.stringify(s)));selected=null;action=null;paid.clear();release=null;draw();
  if(m.action!=='begin'){
- const storedTarget=board.querySelector('[data-stored="'+m.id+'"]'),target=m.action==='store'&&storedTarget?storedTarget:deckHost;
+ const storedTarget=kit.getAnchor('stored-'+E.project(s,defs).stored.findIndex(c=>c.id===m.id),'stored-'+m.id),target=m.action==='store'&&storedTarget?storedTarget:deckHost;
+ const event='pi:'+s.turn+':'+m.action;
+ const after=E.project(s,defs);
+ for(const k of Object.keys(res)){const total=v=>v.stored.reduce((a,c)=>a+(c.active.resources[k]||0),0),diff=total(after)-total(before);if(diff&&resourceAnchors[k]?.isConnected)void fx?.play?.('cardAction',{el:resourceAnchors[k],kind:diff>0?'absorb':'consume',sound:false,eventId:event+':'+k,power:1});}
+ if(special)void fx?.play?.('cardAction',{el:target,kind:m.action==='store'?'absorb':'grow',sound:false,eventId:event+':card',power:1});
  const to=fx?.rect?.(target);
  if(flight&&to&&fx?.fly){
  const scale=Math.max(.15,Math.min(.75,to.w/from.w,to.h/from.h));
  Promise.resolve(fx.fly({from,to,node:flight,size:{w:from.w,h:from.h},dur:320,spin:m.action==='store'?90:m.action==='rotate'?180:0,flip:m.action==='flip',scale,hide:false,land:false,trail:false})).catch(()=>{});
  }
  if(special)fx?.sfx?.(m.action==='store'?'card.play':'card.flip');
- const delta=E.score(s,defs)-oldScore,scoreAnchor=board.querySelector('.pi-score');if(delta&&scoreAnchor){motion?.popup?.(scoreAnchor,delta,{kind:'score',art:true,size:28,prefix:'★ '});fx?.glint?.(scoreAnchor);fx?.sfx?.(delta>0?'coin':'res.loss');}
+ const delta=E.score(s,defs)-oldScore,scoreAnchor=board.querySelector('.pi-score');if(delta&&scoreAnchor){motion?.popup?.(scoreAnchor,delta,{kind:'score',art:true,size:28,prefix:'★ '});void fx?.play?.('cardAction',{el:scoreAnchor,kind:delta>0?'scoreChain':'penalty',eventId:event+':score',power:1});}
  if(s.over)fx?.play?.('score',{el:scoreAnchor||board});
  else if(s.round!==oldRound)fx?.play?.('roundEnd',{text:'라운드 '+oldRound+' 종료',sub:'다음 라운드 '+s.round+' / 8'});
  }
