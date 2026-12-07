@@ -183,7 +183,7 @@ export function mount(container,ctx){
   const to=(dest&&at(dest))||(m.a&&at(m.a))||board;
   // Card adapter owns all flights and card sounds; semantic effects never replay a flight.
   if(m.kind==='eat'||m.kind==='shark'){
-   if(to!==board){void fx?.play?.('cardAction',{el:to,kind:'predation',color:m.kind==='shark'?'#70d8ff':'#e3b974',power:2});if(m.kind==='shark')void fx?.play?.('nature',{el:to,kind:'splash',power:1});}
+   if(to!==board){void fx?.play?.('cardAction',{el:to,kind:'predation',color:m.kind==='shark'?'#70d8ff':'#e3b974',power:2,sound:false});if(m.kind==='shark')void fx?.play?.('nature',{el:to,kind:'splash',power:1});}
    if(n!==null&&n>0){const special=next.pending.length>old.pending.length||next.next.length>0;if(special){fx?.glow?.(q('.fci-status'),'#f4dc96');fx?.sfx?.('power.up')}}
   }else if(m.kind==='whaleMove'){if(to!==board){void fx?.play?.('nature',{el:to,kind:'ripple',power:1.4});void fx?.play?.('cardAction',{el:to,kind:'wildLanding',color:'#74d9ed',power:1});}}
   else if(m.kind==='swap'){fx?.ring?.(to,{color:'#a5d8ed',power:1});if(at(m.a))fx?.ring?.(at(m.a),{color:'#a5d8ed',power:1})}
