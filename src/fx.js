@@ -808,7 +808,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         if(['foodCombo','absorb','consume','grow','trickWin','trickLoss','scoreChain','tileJoin','stitch','ceramicCrack','territory','seal','wildLanding'].includes(kind)){
           list.push(P({x:r.cx,y:r.cy,drag:0,life:(life+.16)/speed,size:R*.84,size2:R*.84,color:cs[0],type:'eventGlyph',kind,add:false,alpha:.95,fadePow:.6}));
         }
-        emit(list);return lifeWait(life+.16);
+        emit(list);return lifeWait(life+(list.some(p=>p.type==='eventGlyph')?.16:0));
       },
       // Dream/magic pack: short local effects in the same owned canvas.
       dream(el,{kind='mist',power=1,color=null}={}){
