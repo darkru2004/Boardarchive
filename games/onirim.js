@@ -71,14 +71,14 @@ if(!main||![...g.hand,...g.stored].some(c=>String(c.id)===selectedCard))selected
 let handHtml=hand(g.hand),stored=g.stored.length?'<div class="on-sub">보관 카드</div><div class="on-hand">'+hand(g.stored)+'</div>':'';
 let buttons=opts.map((_,i)=>used.has(i)?'':action(i)).join('');
 const priorRow=q('.on-row'),priorLeft=priorRow?.scrollLeft||0,priorEnd=!priorRow||priorRow.scrollWidth-priorRow.clientWidth-priorLeft<8;
-root.innerHTML='<div class="on-board '+(!main&&g.status==='playing'?'on-forced':'')+'"><div class="on-main"><header class="on-head"><div><small>ONIRIM · SOLO</small><strong>꿈의 미궁</strong></div><b>TURN '+(g.turn+1)+'</b></header>'+section('발견한 문 <b data-ui-role="counter-resource">'+'<span data-ba-major="score-total" data-ba-value="'+g.doors.length+'">'+g.doors.length+'</span> / '+g.target+'</b>','<div class="on-doors">'+doors+'</div>','on-doorpanel')+section('미궁','<div class="on-strip on-row">'+list(g.row)+'</div><small>연속 조합: '+esc(g.run.map(O.label).join(' → ')||'없음')+'</small>','on-lab')+section('손패','<div class="on-hand on-primary-hand">'+handHtml+'</div>'+stored,'on-handpanel')+'</div><aside class="on-side"><div class="on-piles" data-ui-role="panel-standard"><div class="on-pile on-deck"><b>'+g.deck.length+'</b><small>덱</small></div><button class="on-pile" data-discard><b>'+g.discard.length+'</b><small>버림</small></button><div class="on-pile"><b>'+g.limbo.length+'</b><small>림보</small></div></div>'+section(esc(g.prompt?.title||'게임 종료'),(g.pending.length?'<div class="on-strip">'+list(g.pending)+'</div>':'')+(g.ordering.length?'<div class="on-strip on-ordering">'+list(g.ordering)+'</div>':'')+(g.pool.length?'<div class="on-strip on-pool">'+list(g.pool)+'</div>':'')+'<div class="on-options">'+buttons+'</div>'+(main?'<small class="on-help-desktop">손패 아래에서 배치 또는 버림 선택.</small><div class="on-dock"><div class="on-dock-label" aria-live="polite">카드를 선택하세요</div><div class="on-dock-buttons"></div></div>':''),'on-action')+ '<div class="on-info-tools"><span class="on-turn">턴 '+(g.turn+1)+'</span><button data-info="log">탐색 기록</button>'+(extras?'<button data-info="extra">확장 정보</button>':'')+'</div><div class="on-extras" data-info-panel="extra">'+extras+'</div><div class="on-history" data-info-panel="log">'+section('탐색 기록','<div class="on-log">'+g.log.slice(-12).reverse().map(s=>'<div>'+esc(s)+'</div>').join('')+'</div><details><summary>버림 더미 / 림보</summary>'+g.discard.map(c=>chip(O.label(c))).join('')+'<p>림보 '+g.limbo.map(c=>chip(O.label(c))).join('')+'</p></details>')+'</div></aside></div>';
+root.innerHTML='<div class="on-board '+(!main&&g.status==='playing'?'on-forced':'')+'"><div class="on-main"><header class="on-head"><div><small>ONIRIM · SOLO</small><strong>꿈의 미궁</strong></div><b>TURN '+(g.turn+1)+'</b></header>'+section('발견한 문 <b data-ui-role="counter-resource">'+'<span data-ba-major="score-total" data-ba-value="'+g.doors.length+'">'+g.doors.length+'</span> / '+g.target+'</b>','<div class="on-doors">'+doors+'</div>','on-doorpanel')+section('미궁','<div class="on-strip on-row">'+list(g.row)+'</div><small>연속 조합: '+esc(g.run.map(O.label).join(' → ')||'없음')+'</small>','on-lab')+section('손패','<div class="on-hand on-primary-hand">'+handHtml+'</div>'+stored,'on-handpanel')+'</div><aside class="on-side"><div class="on-piles" data-ui-role="panel-standard"><div class="on-pile on-deck"><b>'+g.deck.length+'</b><small>덱</small></div><button class="on-pile" data-discard><b>'+g.discard.length+'</b><small>버림</small></button><div class="on-pile"><b>'+g.limbo.length+'</b><small>림보</small></div></div>'+section(esc(g.prompt?.title||'게임 종료'),(g.pending.length?'<div class="on-strip">'+list(g.pending)+'</div>':'')+(g.ordering.length?'<div class="on-strip on-ordering">'+list(g.ordering)+'</div>':'')+(g.pool.length?'<div class="on-strip on-pool">'+list(g.pool)+'</div>':'')+'<div class="on-options">'+buttons+'</div>'+(main?'<small class="on-help-desktop">손패 아래에서 배치 또는 버림 선택.</small><div class="on-dock"><div class="on-dock-buttons"></div></div>':''),'on-action')+ '<div class="on-info-tools"><span class="on-turn">턴 '+(g.turn+1)+'</span><button data-info="log">탐색 기록</button>'+(extras?'<button data-info="extra">확장 정보</button>':'')+'</div><div class="on-extras" data-info-panel="extra">'+extras+'</div><div class="on-history" data-info-panel="log">'+section('탐색 기록','<div class="on-log">'+g.log.slice(-12).reverse().map(s=>'<div>'+esc(s)+'</div>').join('')+'</div><details><summary>버림 더미 / 림보</summary>'+g.discard.map(c=>chip(O.label(c))).join('')+'<p>림보 '+g.limbo.map(c=>chip(O.label(c))).join('')+'</p></details>')+'</div></aside></div>';
 ctx.numberMotion?.paintSlots?.(root);
 const byId=new Map([g.hand,g.row,g.doors,g.pending,g.ordering,g.stored,g.towers,g.pool].flat().map(c=>[c.id,c]));
 root.querySelectorAll('[data-card]').forEach(el=>{const c=byId.get(el.dataset.card);if(!c)return;const img=artFor(c),frame=art('frame');if(img||frame)el.style.backgroundImage=(frame?'url('+JSON.stringify(frame)+'),':'')+(img?'linear-gradient(transparent 35%,#111625b0),url('+JSON.stringify(img)+')':'linear-gradient(140deg,var(--c),#171b2c)');});
 const back=art('back');if(back)q('.on-deck').style.backgroundImage='linear-gradient(#161a2660,#161a2660),url('+JSON.stringify(back)+')';
 root.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>act(+b.dataset.i,b));
 const portrait=()=>matchMedia('(max-width:700px) and (orientation:portrait)').matches;
-const syncDock=()=>{const dock=q('.on-dock-buttons'),label=q('.on-dock-label');if(!dock||!label)return;const item=root.querySelector('.on-handitem[data-selected="true"]'),face=item?.querySelector('.on-card');label.textContent=face?.getAttribute('aria-label')||'카드를 선택하세요 · 드래그 가능';dock.replaceChildren();if(item){item.querySelectorAll('button[data-i]').forEach(source=>{const b=source.cloneNode(true);b.disabled=locked||source.disabled;b.onclick=()=>act(+b.dataset.i,b);dock.append(b);});}if(!dock.children.length){for(const t of ['배치','버림']){const b=document.createElement('button');b.textContent=t;b.disabled=true;dock.append(b);}}};
+const syncDock=()=>{const dock=q('.on-dock-buttons');if(!dock)return;const item=root.querySelector('.on-handitem[data-selected="true"]');dock.replaceChildren();if(item){item.querySelectorAll('button[data-i]').forEach(source=>{const b=source.cloneNode(true);b.disabled=locked||source.disabled;b.onclick=()=>act(+b.dataset.i,b);dock.append(b);});}if(!dock.children.length){for(const t of ['카드 선택 후 배치','버림']){const b=document.createElement('button');b.textContent=t;b.disabled=true;dock.append(b);}}};
 syncDock();
 const syncInfo=()=>{root.querySelectorAll('[data-info-panel]').forEach(p=>p.classList.toggle('on-open',p.dataset.infoPanel===infoOpen));root.querySelectorAll('[data-info]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.info===infoOpen)));};
 root.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>{infoOpen=infoOpen===b.dataset.info?'':b.dataset.info;syncInfo();});
@@ -171,7 +171,7 @@ const MOBILE_PORTRAIT_CSS = `
 .g-onirim .on-lab .on-card{flex-basis:clamp(82px,10vw,160px)}
 @media(max-width:700px) and (orientation:portrait){
 .g-onirim.g-onirim{box-sizing:border-box;padding:4px;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-.g-onirim.g-onirim .on-board{position:relative;grid-template-columns:minmax(0,1fr);grid-template-rows:48px auto minmax(110px,1fr) auto 108px 44px;gap:5px;min-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));align-items:stretch;align-content:stretch}
+.g-onirim.g-onirim .on-board{position:relative;grid-template-columns:minmax(0,1fr);grid-template-rows:48px auto minmax(110px,1fr) auto minmax(54px,auto) 44px;gap:5px;min-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));align-items:stretch;align-content:stretch}
 .g-onirim.g-onirim :is(.on-main,.on-side){display:contents}
 .g-onirim.g-onirim .on-head{display:none}
 .g-onirim.g-onirim .on-panel{padding:5px!important;min-width:0;min-height:0}
@@ -181,7 +181,7 @@ const MOBILE_PORTRAIT_CSS = `
 .g-onirim.g-onirim .on-pile b{font-size:21px}
 .g-onirim.g-onirim .on-doorpanel{grid-row:2}
 .g-onirim.g-onirim .on-doors{display:flex;overflow-x:auto;gap:4px;align-items:center}
-.g-onirim.g-onirim .on-doors .on-card{flex:1 0 46px;max-width:78px;padding:2px}
+.g-onirim.g-onirim .on-doors .on-card{flex:1 0 calc((100% - 28px)/8);max-width:78px;padding:2px}
 .g-onirim.g-onirim .on-doors .on-name{font-size:11px}
 .g-onirim.g-onirim .on-doors .on-symbol{font-size:17px}
 .g-onirim.g-onirim .on-ghost small{display:none}
@@ -190,7 +190,7 @@ const MOBILE_PORTRAIT_CSS = `
 .g-onirim.g-onirim .on-strip .on-card{flex:0 0 clamp(76px,27vw,132px)}
 .g-onirim.g-onirim .on-lab .on-row{flex:1;align-items:center}
 .g-onirim.g-onirim .on-lab .on-empty{width:100%;text-align:center;color:#c7bdd5}
-.g-onirim.g-onirim .on-handpanel{grid-row:4;min-height:0;max-height:43dvh;overflow-y:auto}
+.g-onirim.g-onirim .on-handpanel{grid-row:4;min-height:0;overflow:visible}
 .g-onirim.g-onirim .on-hand{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:5px;overflow:visible}
 .g-onirim.g-onirim .on-handitem{flex:0 0 calc((100% - 10px)/3);max-width:126px;min-width:0}
 .g-onirim.g-onirim .on-primary-hand{min-height:calc(2 * min((100vw - 38px)/3,126px) * 1.4 + 5px)}
@@ -198,10 +198,9 @@ const MOBILE_PORTRAIT_CSS = `
 .g-onirim.g-onirim .on-handitem[data-selected="true"]>.on-card{outline:3px solid #ffdd91;outline-offset:-3px}
 .g-onirim.g-onirim .on-cardactions{display:none!important}
 .g-onirim.g-onirim .on-handitem .on-name,.g-onirim.g-onirim .on-strip .on-name{font-size:13px;line-height:1.2;padding:3px 2px}
-.g-onirim.g-onirim .on-action{grid-row:5;overflow-y:auto;min-height:0}
+.g-onirim.g-onirim .on-action{grid-row:5;overflow:visible;min-height:0}
 .g-onirim.g-onirim .on-help-desktop{display:none}
 .g-onirim.g-onirim .on-dock{display:flex;flex-direction:column;gap:3px}
-.g-onirim.g-onirim .on-dock-label{font-size:13px;line-height:1.2;color:#fff1cd;min-height:18px;text-align:center}
 .g-onirim.g-onirim .on-dock-buttons{display:flex;gap:4px}
 .g-onirim.g-onirim .on-dock-buttons button{flex:1;min-height:44px!important;padding:3px;font-size:14px}
 .g-onirim.g-onirim .on-options{gap:4px}
@@ -216,13 +215,12 @@ const MOBILE_PORTRAIT_CSS = `
 .g-onirim.g-onirim .on-info-tools button{flex:1;min-height:44px}
 .g-onirim.g-onirim .on-extras,.g-onirim.g-onirim .on-history{display:none}
 .g-onirim.g-onirim :is(.on-extras,.on-history).on-open{display:block;position:absolute;z-index:80;left:0;right:0;bottom:49px;max-height:55dvh;overflow:auto;background:#1b2336;border:1px solid var(--gold);border-radius:9px;padding:4px;box-shadow:0 8px 25px #0009}
-.g-onirim.g-onirim .on-forced .on-action{position:absolute;z-index:70;left:0;right:0;top:52px;max-height:65dvh;overflow:auto;border:2px solid var(--gold);background:#1b2336;box-shadow:0 8px 30px #000b}
+.g-onirim.g-onirim .on-forced .on-action{position:absolute;z-index:70;left:0;right:0;top:52px;max-height:calc(100dvh - 115px);overflow:auto;border:2px solid var(--gold);background:#1b2336;box-shadow:0 8px 30px #000b}
 .g-onirim.g-onirim .on-log{max-height:30dvh}
 .g-onirim.g-onirim details{margin-top:3px}
 }
 @media(max-width:700px) and (orientation:portrait) and (max-height:780px){
 .g-onirim.g-onirim .on-handitem{max-width:102px}
 .g-onirim.g-onirim .on-primary-hand{min-height:calc(2 * min((100vw - 38px)/3,102px) * 1.4 + 5px)}
-.g-onirim.g-onirim .on-handpanel{max-height:42dvh}
 }
 `;
