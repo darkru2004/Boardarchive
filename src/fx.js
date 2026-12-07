@@ -416,14 +416,15 @@ export function makeFx({ fast = false, game = null } = {}) {
   let disposed=false;
   const off = () => disposed || fast || !fxPrefs.motion || reduced();
   const waits=new Set(),timers=new Set(),cleanups=new Set(),ownedSystems=new Set(),layers=new Set(),locks=new Set(),materials=new Map(),cuts=new Set();
-  const scopes=new WeakMap(),soundOwner={},seenEvents=new Map(),flightJobs=new Set(),motionClaims=new Map();
+  const scopes=new WeakMap(),soundOwner={},seenEvents=new Map(),flightJobs=new Set(),motionClaims=new Map();let numberMotion=null;
+  function useNumberMotion(api){if(!disposed)numberMotion=api||null;}
   const flightLimit=()=>LV()<=1?8:LV()===2?12:16;
   const wait=ms=>disposed?Promise.resolve():new Promise(resolve=>{let id;const done=()=>{clearTimeout(id);waits.delete(done);resolve()};waits.add(done);id=setTimeout(done,Math.max(0,ms))});
   const later=(fn,ms)=>{if(disposed)return;const id=setTimeout(()=>{timers.delete(id);if(!disposed)fn()},ms);timers.add(id)};
   const safe=fn=>{try{fn()}catch{}};
   function clearParticles(){for(const s of ownedSystems){s.parts.length=0;safe(()=>s.ctx?.clearRect(0,0,s.cv.width,s.cv.height));}}
   function unlockAll(){for(const node of locks)node.remove();locks.clear();}
-  function dispose(){if(disposed)return;disposed=true;safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();motionClaims.clear();for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
+  function dispose(){if(disposed)return;disposed=true;safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();motionClaims.clear();numberMotion=null;for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
   function scopeFor(el){if(disposed)return NOFX;if(!el)return build(null);let api=scopes.get(el);if(!api){api=build(el);scopes.set(el,api)}return api;}
   const LV = () => (off() ? 0 : fxPrefs.level);
   const D = ms => ms / fxPrefs.speed;
@@ -519,7 +520,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       get level() { return LV(); },
       get speed() { return fxPrefs.speed; },
       scope: scopeFor,
-      dispose, releaseScope, cancelFlights, claimMotion,
+      dispose, releaseScope, cancelFlights, claimMotion, useNumberMotion,
 
       // ── 날리기 v2 ──
       async fly({ from, to, node, size = null, dur = 430, arc = 0.22, spin = 0, scale = 1, fromScale = 1, delay = 0, fade = false, keep = 0, hide = 'auto', trail, flip = false, land = true } = {}) {
@@ -660,8 +661,9 @@ export function makeFx({ fast = false, game = null } = {}) {
         ], { duration: 900, easing: 'ease-out', composite: 'replace' });
       },
       // 숫자·글자가 통 튀어나와 떠오름. '-'로 시작하면 붉게 떨림
-      float(el, text, { color = null, size = 24, dy = -52, dur = 950 } = {}) {
-        if (off()) return Promise.resolve(); const r = rectOf(el); if (!r) return Promise.resolve();
+      float(el, text, { color = null, size = 24, dy = -52, dur = 950, ...options } = {}) {
+        if (off()||released) return Promise.resolve(); const r = rectOf(el); if (!r) return Promise.resolve();
+        if(numberMotion?.float){const handled=numberMotion.float(el,text,{color,size,dy,dur,...options});if(handled!==null&&handled!==undefined)return handled;}
         const neg = /^[-−]/.test(String(text)); color = color || (neg ? '#ff6b5e' : '#ffd76a');
         const f = document.createElement('div'); f.className = 'fx-float'; f.textContent = text;
         Object.assign(f.style, { left: r.cx + 'px', top: r.cy + 'px', color, fontSize: size + 'px' });
@@ -749,6 +751,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         // Numeric slots own their glyphs and text; never rewrite an adjacent label or a newer score.
         const managed='[data-number-role],[data-number-mode],[data-ba-major],[data-v3-number-role]';
         if(el.closest?.(managed)||el.querySelector?.(managed))return Promise.resolve();
+        if(numberMotion?.countText)return numberMotion.countText(el,to,{from,duration:dur,color});
         const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let tn = null;
         while (walk.nextNode()) if (/-?\d/.test(walk.currentNode.data)) { tn = walk.currentNode; break; }
         if (!tn) return Promise.resolve();
@@ -1073,7 +1076,7 @@ export const SFX_NAMES = Object.keys(SOUNDS);
 // 게임이 ctx.fx 없이 돌 때(자동 대전 등)를 위한 빈 도구
 export const NOFX = (() => {
   const nop = () => Promise.resolve();
-  const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, dispose() {}, releaseScope() {}, cancelFlights() {}, claimMotion:()=>false, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
+  const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, dispose() {}, releaseScope() {}, cancelFlights() {}, claimMotion:()=>false, useNumberMotion() {}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
   for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait', 'anim', 'shockwave', 'aura', 'rays']) api[k] = nop;
   api.scope = () => api; return api;
 })();
