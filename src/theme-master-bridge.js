@@ -1,5 +1,5 @@
 // V4 rollout bridge. One decision, existing role renderer; not a second paint layer.
-import {resolveMaster,readMasterPreferences,chooseMasterTheme,enableMaster,clearCompatibilityPin,PREF_KEY,DOMAINS} from '../core/theme-master.js';
+import {resolveMaster,readMasterPreferences,chooseMasterTheme,enableMaster,clearCompatibilityPin,PREF_KEY,DOMAINS,masterFontPrefs} from '../core/theme-master.js';
 import {THEME_PREF_KEY,THEME_SPEC_VERSION,THEME_COMPONENTS,THEME_IDS} from '../core/theme-spec.js';
 import {PREF_KEY as V3_KEY} from '../core/theme-v3-engine.js';
 import {loadPrefs} from '../core/fonts.js';
@@ -44,7 +44,7 @@ export async function prepareMasterTrial({app,entry,root,network=false}){
    context=resolveMaster({...input,settings:{v4:prefs}});
   }
   const prefs=rendererPrefs(context);
-  return prefs?{context,prefs,fontPrefs:input.fontPrefs}:null;
+  return prefs?{context,prefs,fontPrefs:masterFontPrefs(input.fontPrefs)}:null;
  }catch(error){console.warn('V4 trial settings unavailable',error);return null}
 }
 

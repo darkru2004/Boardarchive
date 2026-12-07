@@ -2,7 +2,7 @@
 import {TYPE,NUMERIC_ROLES,cssVariables} from '../core/theme-v3-spec.js';
 import {profile,resolveRole,resolveNumeric,resolveMedia,describeContext} from '../core/theme-v3-engine.js';
 import {ROLES} from '../core/ui-kit.js';
-import {masterFinish,commonBackground,masterFrameKit,masterFrameVars} from '../core/theme-master.js';
+import {masterFinish,commonBackground,masterFrameKit,masterFrameVars,masterTypography} from '../core/theme-master.js';
 import {BUILTIN_UI} from './ui-builtins.js';
 import {createThemeImagePool,createThemeIcon} from './theme-adapter.js';
 import {createNumberKit,formatNumber} from './number-kit.js';
@@ -34,7 +34,7 @@ export async function loadContextFonts(context,app,{face=ensureFace}={}){
  };
  const [body,display]=await Promise.all(['body','display'].map(select));return {body,display};
 }
-export function createV3Numbers(context,app,{doc=globalThis.document,fonts=()=>({}),factory=createNumberKit,ImageClass=globalThis.Image,motionOptions={}}={}){
+export function createV3Numbers(context,app,{doc=globalThis.document,fonts=()=>({}),factory=createNumberKit,ImageClass=globalThis.Image,motionOptions={},master=false}={}){
  if(!context.numeric)return null;
  const key=context.numeric.atlasKey,source=app.portraits?.get?.(key),url=typeof source==='string'?source:source?.dataUrl;
  const records=new Map([[key,url]]);
@@ -50,9 +50,11 @@ export function createV3Numbers(context,app,{doc=globalThis.document,fonts=()=>(
   raw.update(node,r.text,{tier:art?'hero':'standard',image:art,effect:art,semanticRole:role,size:r.type.size,color:o.color,minDigits:o.minDigits});
   node.setAttribute('data-v3-number-role',role);node.setAttribute('data-v3-number-owner','v3');
   node.setAttribute('data-v3-number-source',node.getAttribute('data-number-mode')==='atlas'?'selected-theme-atlas':'theme-font');
-  const chosen=fonts()[r.type.font==='numericText'?'body':'display'];
-  node.style.fontFamily=chosen?.css||'var(--'+(r.type.font==='numericText'?'fk':'fd')+','+r.type.fontFamily+')';
-  node.style.fontWeight=String(r.type.weight);node.style.lineHeight=String(r.type.line);
+  const type=master&&role!=='delta'?masterTypography(context.components.ui.themeId):null;
+  const chosen=fonts()[type?'display':r.type.font==='numericText'?'body':'display'];
+  if(type)node.setAttribute('data-number-theme',context.components.ui.themeId);
+  node.style.fontFamily=chosen?.css||'var(--'+(type||r.type.font!=='numericText'?'fd':'fk')+','+(type?type.display:r.type.fontFamily)+')';
+  node.style.fontWeight=String(type?type.weight:r.type.weight);node.style.lineHeight=String(r.type.line);
   return node;
  }
  function render(value,o){const node=doc.createElement('span');node.className='ba-number';nodes.add(node);return update(node,value,o)}
@@ -166,6 +168,6 @@ export function createV3Session({context,app={},document:doc=globalThis.document
   if(domain==='token')j.css('--v3-token-texture',texture(choice.material==='resin'?'crystal':choice.material));
   const close=()=>{j.restore();media.delete(node)};media.set(node,close);return close;
  }
- const ready=(async()=>{if(context.mode!=='v3')return null;const loaded=await loadContextFonts(context,app,{face});if(dead)return null;fonts=loaded;for(const s of scopes.values())applyFont(s);numbers=createV3Numbers(context,app,{doc,fonts:()=>fonts,motionOptions});return {fonts,numbers}})();
+ const ready=(async()=>{if(context.mode!=='v3')return null;const loaded=await loadContextFonts(context,app,{face});if(dead)return null;fonts=loaded;for(const s of scopes.values())applyFont(s);numbers=createV3Numbers(context,app,{doc,fonts:()=>fonts,motionOptions,master});return {fonts,numbers}})();
  return {context,ready,attachScope,refresh:()=>{for(const s of scopes.values())scan(s)},attachBackground:node=>attachMedia(node,'background'),attachToken:node=>attachMedia(node,'token'),createIcon:(id,label)=>createThemeIcon(doc,id,label),portrait:(id,size,who)=>avatar(app,id,size,who),createDice(options={}){if(dead)return null;const d=createV3Dice(context,options);if(d)dice.add(d);return d},get numbers(){return numbers},diagnostics:()=>({context:describeContext(context),fonts:Object.fromEntries(Object.entries(fonts).map(([k,v])=>[k,v?{source:v.source,id:v.id||null,css:v.css}:null])),scopes:scopes.size,roles:[...scopes.values()].reduce((n,s)=>n+s.nodes.size,0),...pool.stats()}),dispose(){if(dead)return;dead=true;numbers?.dispose();for(const d of dice)d.destroy();dice.clear();for(const close of [...media.values()])close();for(const s of [...scopes.values()])s.dispose();}};
 }

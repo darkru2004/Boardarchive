@@ -403,7 +403,8 @@ export async function settingsView(app, root) {
     h('div', { class: 'muted', style: 'margin-top:6px' }, hp.mode === 'pin' ? '고정한 순서대로 홈 위쪽에 나와요.' : '자동: 많이 한 게임이 위에 나와요. 아직 안 한 게임은 목록 순서대로 채워요.')));
   // Compose each existing control once. Reparenting preserves its listeners and saved preference keys.
   const pilot=themePilotCard(app),presentation=presentationCard(app,plainName),master=masterSettingsCard(app);
-  P.deco.append(h('h2',{},'게임 디자인'),master,h('div',{class:'paper'},presentation));
+  P.deco.append(h('h2',{},'게임 디자인'),master);
+  P.general.append(h('div',{class:'paper'},presentation));
   P.advanced.append(h('h2',{},'개발 시험 및 진단'),h('div',{class:'paper',id:'archiveLabLinks'},h('h3',{},'시험장'),h('p',{class:'muted'},'운영 설정과 별개로 공용 기능을 검증하는 화면입니다.'),h('div',{class:'row wrap'},h('a',{class:'btn small go',id:'fxLabLink',href:'#/fxlab'},'연출 시험장'),h('a',{class:'btn small',id:'uiLabGeneralLink',href:'#/uilab'},'UI 시험장'))),pilot,h('div',{class:'paper',id:'tokenLabCard'},h('h3',{},'TOKEN ENGINE · 공용 토큰'),h('p',{class:'muted'},'독립 실험실. 기존 게임은 자동 변경되지 않아요. 자산·백업에서 공용 토큰 이미지 JSON을 가져오면 실험실에서 확인할 수 있어요.'),h('a',{class:'btn small',href:'token-lab/',target:'_blank',rel:'noopener',id:'tokenLabLink'},'TOKEN LAB 열기')));
   const inventory=assetInventory(app.games,app.portraits),inventoryById=new Map(inventory.map(r=>[r.id,r]));
   const imageFilter=h('select',{id:'imageFilter'},h('option',{value:'all'},'전체 게임'),h('option',{value:'cover'},'대문 이미지 미설치'),h('option',{value:'art'},'미설치 슬롯 있음'),h('option',{value:'missing'},'미설치 자산 있음'));
@@ -496,7 +497,7 @@ export async function settingsView(app, root) {
     }
     if (ok) toast(`폰트 ${ok}개를 저장했어요`); app.render();
   } });
-  let fontScope=FONT_ALL, previewSeq=0;
+  let fontScope=ALBUM_ID, previewSeq=0;
   const fontPanel=h('div',{class:'paper',id:'fontsCard',style:'--r:-.3deg'});
   const sample=h('div',{style:'border:1px solid #b4a07b;border-radius:8px;padding:12px;margin-top:10px;background:#faf3e3;color:#3b3023;overflow:hidden;min-height:100px'},h('strong',{style:'font-family:var(--fd);font-size:24px'},'게임 제목 · BOARD GAME'),h('div',{style:'font-family:var(--fk);font-size:14px;margin-top:6px'},'카드를 선택하고 차례를 진행하세요.'),h('div',{style:'font-family:var(--fd);font-size:30px;font-weight:700;font-variant-numeric:tabular-nums'},'123 · 45 / 6'));
   const controls=h('div',{});
@@ -508,24 +509,20 @@ export async function settingsView(app, root) {
     await reloadPrefs();if(gid===ALBUM_ID)await applyAlbumFonts(app);drawFonts();toast('폰트 설정을 저장했어요');
    }},h('option',{value:'',selected:!(fprefs[fontScope]||{})[slot]},slot==='title'?'자동 / 본문 상속':'자동 / 상속'),...fonts.map(f=>h('option',{value:f.id,selected:(fprefs[fontScope]||{})[slot]===f.id},f.name)));
    const select=h('select',{id:'fontScope',onchange:e=>{fontScope=e.target.value;drawFonts()}},
-    h('option',{value:FONT_ALL,selected:fontScope===FONT_ALL},'전체 공통'),
     h('option',{value:ALBUM_ID,selected:fontScope===ALBUM_ID},'앨범 (홈·기록·설정)'),
-    h('optgroup',{label:'테마별 일괄 적용'},...Object.entries(FONT_PROFILES).map(([t,p])=>h('option',{value:fontThemeScope(t),selected:fontScope===fontThemeScope(t)},p.label+' · '+app.games.filter(g=>fontThemeFor(g.id)===t).length+'종'))),
-    h('optgroup',{label:'개별 게임 예외'},...app.games.map(g=>h('option',{value:g.id,selected:fontScope===g.id},plainName(g.name)+(fprefs[g.id]?' · 직접 지정':'')))));
-   const mode=h('select',{id:'fontAutoMode',onchange:async e=>{await saveFontMode(app.storage,e.target.value);await reloadPrefs();drawFonts();toast('자동 폰트 모드를 저장했어요')}},
-    h('option',{value:'auto',selected:autoFontEnabled(fprefs)},'자동 추천 (기본)'),h('option',{value:'original',selected:!autoFontEnabled(fprefs)},'기존 게임 서체 유지'));
-   controls.replaceChildren(h('label',{},'기본 폰트 정책',mode),h('div',{style:'margin-top:8px'},h('label',{},'적용 범위',select)),
+    h('optgroup',{label:'테마 서체 자산 등록'},...Object.entries(FONT_PROFILES).map(([t,p])=>h('option',{value:fontThemeScope(t),selected:fontScope===fontThemeScope(t)},p.label))));
+   controls.replaceChildren(h('div',{style:'margin-top:8px'},h('label',{},'서체 파일 등록 대상',select)),
     h('div',{class:'muted',style:'margin:6px 0'},theme?'자동 추천: '+FONT_PROFILES[theme].label:fontScope===ALBUM_ID?'앨범은 독립 설정':'전체 공통 사용자 지정 · 클래식 예시 미리보기'),
     h('div',{class:'row',style:'gap:8px;align-items:flex-start'},h('label',{class:'grow'},'본문·대사',field('body')),h('label',{class:'grow'},'제목·강조 숫자',field('title'))),
-    h('small',{},'개별 지정 > 테마 지정 > 전체 공통 > 자동 추천. 이미 지정한 폰트는 유지됩니다.'));
+    h('small',{},'V4는 선택된 테마의 등록 서체 또는 기본 서체만 사용합니다. 기존 게임/전체 지정은 구형 경로용으로 보존합니다.'));
    const seq=++previewSeq,temp=document.createElement('div');
    applyFonts(app,fontScope===FONT_ALL?fontThemeScope('classic'):fontScope,temp,fontScope===FONT_ALL?{...fprefs,[fontThemeScope('classic')]:{}}:fprefs).then(()=>{if(seq!==previewSeq)return;for(const k of ['--fk','--fd','--ufk','--ufd']){const v=temp.style.getPropertyValue(k);if(v)sample.style.setProperty(k,v);else sample.style.removeProperty(k)}}).catch(()=>{});
   };
   const library=h('details',{style:'margin-top:10px'},h('summary',{},'직접 올린 폰트 관리 · '+fonts.length+'개'),
    ...fonts.map(f=>h('div',{class:'row','data-f':f.id,style:'gap:6px;align-items:center;padding:4px 0'},h('div',{class:'grow'},f.name,h('small',{style:'margin-left:6px'},(f.size/1048576).toFixed(1)+'MB')),h('button',{class:'btn small',onclick:async()=>{await deleteFont(app.storage,f.id);forgetFace(f.id);await applyAlbumFonts(app);toast('폰트를 지웠어요');app.render()}},'지우기'))));
-  fontPanel.append(h('div',{class:'muted',style:'margin-bottom:8px'},'파일 없이도 게임 테마에 맞는 서체를 자동 적용합니다. 직접 올린 폰트는 테마 단위로 한 번만 선택하면 됩니다.'),controls,sample,
+  fontPanel.append(h('div',{class:'muted',style:'margin-bottom:8px'},'일반 폰트와 정적 숫자는 V4 테마를 따릅니다. 이곳은 테마용 서체 파일과 앨범용 서체 자산 등록 전용입니다.'),controls,sample,
    h('div',{class:'row wrap',style:'gap:6px;margin-top:10px'},h('button',{class:'btn small go',id:'btnAddFont',onclick:()=>fontIn.click()},'폰트 파일 올리기'),h('small',{},'.ttf .otf .woff .woff2 · 6MB 이하')),library,fontIn);
-  drawFonts();P.deco.append(h('h2',{},'자동 폰트'),fontPanel);
+  drawFonts();P.assets.append(h('h2',{},'서체 자산 관리'),fontPanel);
   P.assets.append(h('h2',{},'게임 그림'),imagesPanel);
   P.advanced.append(h('details',{id:'legacySkinSettings'},h('summary',{},'고급 · 기존 UI 틀 설정'),h('div',{class:'muted',style:'margin:6px 0'},'기존에 올린 틀은 보존됩니다. 공용 UI가 활성화된 일부 게임은 중복 테두리를 방지하기 위해 기존 틀을 표시하지 않습니다.'),skinCard(app,app.games,plainName)));
   // 이미지만 백업(초상화·게임 타이틀·카드 그림)

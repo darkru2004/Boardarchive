@@ -2,6 +2,7 @@
 // No blanket button tagging: dice, cards, tokens, cells, board areas stay game-owned.
 // The adapter paints directly, never adds data-ui-role or invokes legacy layout CSS.
 const maps=Object.freeze({
+ friday:[['panel-standard','.g-friday .fr-hud,.g-friday .fr-dock,.g-friday .fr-gauge,.g-friday .fr-row,.g-friday .fr-preview']],
  labyrinth:[['button-primary','.g-labyrinth button[data-start]'],['button-secondary','.g-labyrinth button[data-mode],.g-labyrinth button[data-help],.g-labyrinth button.lb-rotate']],
  'las-vegas':[['button-primary','.lv-setup > button,.lv-actions > button'],['button-secondary','.lv-top > button,.lv-help > button,.lv-choices > button:not(.lv-casino):not(.lv-box-token):not(.lv-box-pile)']],
  'suzume-jong':[['button-primary','.sj-panel > button.sj-primary,.sj-controls > button.sj-primary'],['button-secondary','.sj-head > button,.sj-panel > button:not(.sj-primary),.sj-controls > button:not(.sj-primary)']],
