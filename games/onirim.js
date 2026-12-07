@@ -101,6 +101,7 @@ const actionAnchor=()=>q('.on-action h3')||q('.on-action');
 async function act(i,el,dragged=false){if(locked||dead||!state||isOver(state))return;const g=game(state),before=snapshot(g),choice=g.prompt.options[i],value=g.choiceValues?.[i],old=new Map([...root.querySelectorAll('.on-card[data-card]')].map(e=>[e.dataset.card,{rect:box(e),face:face(e)}])),deck=box(q('.on-deck'));locked=true;
 try{applyMove(state,{i});ctx.autosave?.(state);render();const now=game(state),after=snapshot(now),eid='onirim-'+state.actions.length;
 const scene=(n,o={})=>dead?Promise.resolve():play(n,{...o,eventId:eid+'-'+n+'-'+(o.eventKey||'')});
+const dream=(kind,el,o={})=>scene('dream',{...o,el,kind,eventKey:o.eventKey||kind});
 const placed=added([...after.row,...after.towers],[...before.row,...before.towers]),discarded=added(after.discard,before.discard),gained=added(after.doors,before.doors),lost=added(before.doors,after.doors);
 const dealt=added([...after.hand,...after.stored],[...before.hand,...before.stored]),pending=added(after.pending,before.pending),revealed=added(after.pool,[...before.pool,...before.ordering]);
 const moved=new Set();
@@ -109,27 +110,27 @@ for(const c of placed){const target=cardEl(c.id),source=old.get(c.id);if(!target
 for(const c of discarded.filter(c=>old.has(c.id)).slice(0,5)){if(moved.has(c.id)||dragged&&c.id===value?.[1]?.id)continue;const source=old.get(c.id);moved.add(c.id);jobs.push(flight(source.rect,box(q('[data-discard]')),source.face,'discard'));}
 await Promise.all(jobs);if(dead)return;
 const comboCard=placed.find(c=>c.type==='location'),run=comboCard?[...before.run,comboCard]:[],colors=run.filter(c=>c.color!=='wild').map(c=>c.color);
-if(run.length>=3&&colors.length>=2&&new Set(colors).size===1&&after.run.length===0)await scene('combo',{el:cardEl(comboCard.id)||q('.on-lab h3'),count:3,text:'같은 색 미궁 완성',color:COL[colors[0]]});
-for(const c of gained){const target=cardEl(c.id);if(target)await flight(old.get(c.id)?.rect||deck,target,face(target),'draw');}
+if(run.length>=3&&colors.length>=2&&new Set(colors).size===1&&after.run.length===0)await dream('spell',cardEl(comboCard.id)||q('.on-lab h3'),{text:'미궁 연결',color:[COL[colors[0]],'#e8d9ff'],power:1.05});
+const spentKey=discarded.find(c=>c.symbol==='key'&&(before.hand.some(x=>x.id===c.id)||before.stored.some(x=>x.id===c.id)));
 const delta=after.doors.length-before.doors.length,score=q('.on-doorpanel [data-ba-major]');
-if(gained.length){const target=cardEl(gained.at(-1).id)||score;await scene('powerUp',{el:target,text:'문 발견',color:COL[gained.at(-1).color]||'#e2c384',power:2});}
-if(lost.length)await scene('loss',{el:score,eventKey:'door-return'});
+const resolvedNightmare=before.pending.some(c=>c.type==='nightmare'&&!after.pending.some(x=>x.id===c.id));
+if(resolvedNightmare)await dream('seal',actionAnchor(),{text:spentKey?'열쇠로 악몽 봉인':'악몽 대응 완료',eventKey:'resolved-nightmare'});
+if(spentKey&&before.title.startsWith('문 등장')&&gained.length)await dream('key',cardEl(gained[0].id)||actionAnchor(),{sound:false});
+for(const c of gained){const target=cardEl(c.id);if(target)await flight(old.get(c.id)?.rect||deck,target,face(target),'draw');await dream('gate',target||score,{text:'문 개방',color:[COL[c.color]||'#e2c384','#fff1c6'],power:1.25,eventKey:'door-'+c.id});}
+if(lost.length)await Promise.all(lost.map((c,k)=>dream('dissolve',old.get(c.id)?.rect||score,{text:k===0?'문 반환':undefined,sound:k===0,eventKey:'door-return-'+c.id})));
 if(delta&&score){let popup=null;try{popup=ctx.numberMotion?.popup?.(score,delta,{art:true});}catch{}if(!popup&&fx?.on)try{fx.float?.(score,(delta>0?'+':'')+delta,{color:delta>0?'#e2c384':'#ff8a85'});}catch{}}
 const entering=after.title!==before.title,newNightmare=pending.find(c=>c.type==='nightmare');
-if(newNightmare){const target=cardEl(newNightmare.id)||actionAnchor();await scene('alert',{el:target,text:'악몽 출현',sub:'대응 방법 선택',color:'#a98adf'});}
-else if(pending.length){const els=pending.map(c=>cardEl(c.id)).filter(Boolean);if(els.length)await scene('reveal',{els,power:1,eventKey:'pending'});}
-const spentKey=discarded.find(c=>c.symbol==='key'&&(before.hand.some(x=>x.id===c.id)||before.stored.some(x=>x.id===c.id)));
-if(spentKey&&(before.title==='악몽 대응'||before.title.startsWith('문 등장')))await scene('block',{el:before.title==='악몽 대응'?actionAnchor():cardEl(gained[0]?.id)||actionAnchor(),text:before.title==='악몽 대응'?'열쇠로 악몽 봉인':'열쇠로 문 열기',color:'#b9e3ff'});
-else if(before.title==='악몽 대응'&&after.pending.every(c=>c.type!=='nightmare')&&!newNightmare)await scene('block',{el:actionAnchor(),text:'악몽 대응 완료'});
+if(newNightmare){const target=cardEl(newNightmare.id)||actionAnchor();await dream('nightmare',target,{text:'악몽 출현',power:1.25,eventKey:newNightmare.id});}
+else if(pending.length){const els=pending.map(c=>cardEl(c.id)).filter(Boolean);await Promise.all(els.slice(0,4).map((e,k)=>dream('mist',e,{sound:k===0,eventKey:'pending-'+k})));}
 if(revealed.length){const els=revealed.map(c=>cardEl(c.id)).filter(Boolean);if(els.length)await scene('reveal',{els:els.slice(0,7),color:'#b8a0ef',power:1,eventKey:'pool'});}
-if(spentKey&&revealed.length)await scene('powerUp',{el:q('.on-action h3'),text:'열쇠 예언',color:'#c9b1ff',eventKey:'prophecy'});
+if(spentKey&&revealed.length)await dream('prophecy',actionAnchor(),{text:'열쇠 예언',sound:false});
 const ordered=added(after.ordering,before.ordering);if(ordered.length){const e=cardEl(ordered.at(-1).id);if(e)await scene('place',{to:e,power:1,eventKey:'reorder'});}
 const logs=now.log.slice(before.log);
 const expansion=logs.includes('드림캐처 과부하')?['alert','드림캐처 과부하']:after.catches.some((a,k)=>a.length>(before.catches[k]?.length||0))?['powerUp','드림캐처 포획']:before.catches.some((a,k)=>a.length>(after.catches[k]?.length||0))?['heal','드림캐처 해방']:added(after.denizens,before.denizens).length?['powerUp','주민 영입']:before.title==='행동 선택'&&value?.[0]==='denizen'?['powerUp','주민 능력']:before.title==='행동 선택'&&value?.[0]==='spell'?['powerUp','주문 발동']:before.title==='행동 선택'&&value?.[0]==='escape'?['powerUp','교차로 탈출']:entering&&after.title==='어두운 예감 발동'?['alert','어두운 예감']:before.title==='행복한 꿈'?['heal','행복한 꿈']:placed.some(c=>c.type==='tower')?['powerUp','탑 배치']:before.title==='탑 파괴 또는 가짜 파괴'&&after.towers.length<before.towers.length?['loss','탑 붕괴']:spentKey==null&&revealed.length&&discarded.some(c=>c.symbol==='glyph')?['powerUp','문양 탐색']:null;
-if(expansion){const [name,text]=expansion;await scene(name,{el:actionAnchor(),text,color:'#c0a8e8',eventKey:'expansion'});}
+if(expansion){const [name,text]=expansion;const kind=text==='드림캐처 포획'?'capture':text==='드림캐처 해방'?'seal':text==='문양 탐색'?'prophecy':name==='alert'?'nightmare':name==='loss'?'dissolve':name==='heal'?'mist':'spell';await dream(kind,actionAnchor(),{text,eventKey:'expansion'});}
 if(after.deck>before.deck&&!gained.length)await scene('shuffle',{el:q('.on-deck')});
 await Promise.all(dealt.filter(c=>!old.has(c.id)||!moved.has(c.id)).slice(0,5).map((c,k)=>{const target=cardEl(c.id);return target?flight(old.get(c.id)?.rect||deck,target,face(target),'draw',k*65):null;}));
-if(isOver(state)&&!finished&&!dead){finished=true;await scene(now.status==='won'?'win':'lose',{el:q('.on-doorpanel'),board:q('.on-board'),text:now.status==='won'?'미궁 탈출':'꿈의 끝'});if(!dead)ctx.finish?.(result(state));}
+if(isOver(state)&&!finished&&!dead){finished=true;if(now.status==='won'){await dream('escape',q('.on-doorpanel'),{power:1.4,text:'미궁 탈출'});}else{await dream('nightmare',q('.on-doorpanel'),{power:1.15,text:'꿈의 끝',sound:false,eventKey:'end'});await scene('lose',{el:q('.on-doorpanel'),board:q('.on-board'),text:'꿈의 끝'});}if(!dead)ctx.finish?.(result(state));}
 }catch(e){console.error(e);const p=q('.on-action');if(p)p.insertAdjacentHTML('beforeend','<p class="on-warning">'+esc(e.message)+'</p>');}finally{locked=false;if(!dead)root.querySelectorAll('button[data-i]').forEach(b=>b.disabled=false);}}
 const dragStyle=document.createElement('style');dragStyle.textContent='.g-onirim .on-handitem>.on-card{touch-action:none;cursor:grab}.g-onirim .on-drag-target{outline:3px solid #f0d48c;outline-offset:-2px;border-radius:6px}';container.append(dragStyle);
 const dragAllowed=()=>!!state&&!dead&&!finished&&!locked&&!isOver(state)&&game(state).prompt?.title==='행동 선택';
@@ -144,7 +145,7 @@ const dragMaster=BoardDrag.mount(container,{
  commit:(t,a)=>{if(!dragTargets(t).some(m=>m.i===a.i&&m.zone===a.zone))return false;const before=state.actions.length;const p=act(a.i,root.querySelector('.on-handitem button[data-i="'+a.i+'"]'),true);p.catch(e=>console.error('Onirim drag',e));return state.actions.length===before+1}
 });
 if(ctx.resumeState){try{state=ctx.resumeState;game(state);render();if(isOver(state)){finished=true;ctx.finish?.(result(state));}}catch{state=null;ctx.clearAutosave?.({discard:true});setup();}}else setup();
-return {destroy(){dead=true;dragMaster.destroy();portal.remove();container.replaceChildren();}};
+return {destroy(){dead=true;dragMaster.destroy();fx?.releaseScope?.();portal.remove();container.replaceChildren();}};
 }
 const CSS=String.raw`
 .g-onirim{--gold:#e2c384;--ink:#f2ecdf;--panel:#1b2336e8;box-sizing:border-box;min-height:calc(100dvh - 70px);padding:clamp(8px,1.5vw,20px);color:var(--ink);font-family:var(--fk,system-ui);background:radial-gradient(ellipse at top,#38304d,#111526 70%);background-size:cover;background-position:center;container-type:inline-size}
