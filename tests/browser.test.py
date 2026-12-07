@@ -615,6 +615,21 @@ try:
                 p2.click(".gcard[data-id=sprawlopolis]"); p2.wait_for_selector("#setup .seat"); p2.click(f"button[data-n='{n}']")
                 assert p2.locator("#setup .seat").count() == n and p2.locator("#setup .seat.me").count() == 1, f"{n}인 좌석"
                 p2.click("#btnStart"); p2.wait_for_selector(".g-sprawlopolis [data-a=begin]")
+            def sr_camera():
+                base = ".g-sprawlopolis"
+                board = p2.locator(base + " .sr-bsvg")
+                mini = p2.locator(base + " .bs-mini")
+                assert p2.locator(base + " .sr-boardcanvas .bs-stage").count() == 1
+                before = board.get_attribute("viewBox")
+                p2.click(base + " [data-a=zoom-in]")
+                mini.wait_for(state="visible")
+                assert board.get_attribute("viewBox") != before
+                assert mini.locator("g rect").count() > 0
+                mini.click()
+                p2.click(base + " [data-a=zoom-reset]")
+                mini.wait_for(state="hidden")
+                assert p2.locator(base + " [data-a=zoom-reset]").inner_text() == "100%"
+                assert board.get_attribute("viewBox") == before
             def sr_turn():
                 """내 차례에 카드 한 장을 도시에 놓는다. 실제 클릭 가능한 위치를 이용한다."""
                 p2.locator(".g-sprawlopolis .sr-hand .sr-card.live").first.click()
@@ -666,6 +681,7 @@ try:
                 p2.click(".g-sprawlopolis [data-mode=easy]"); p2.click(".g-sprawlopolis [data-a=begin]")
                 p2.wait_for_selector(".g-sprawlopolis .sr-ov",state="hidden")
                 assert "쉬움" in p2.inner_text(".g-sprawlopolis .sr-top"), "난이도 선택이 반영되지 않음"
+                sr_camera()
                 m = p2.evaluate("({v: document.documentElement.scrollWidth > innerWidth + 1, board: !!document.querySelector('.g-sprawlopolis .sr-bsvg'), cells: document.querySelectorAll('.g-sprawlopolis .sr-bsvg rect').length})")
                 assert not m["v"] and m["board"] and m["cells"] >= 4, "화면 구성 " + str(m)
                 p2.wait_for_selector(".g-sprawlopolis .sr-dock.mine", timeout=30000)
