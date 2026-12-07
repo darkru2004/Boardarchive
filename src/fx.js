@@ -417,17 +417,18 @@ export function makeFx({ fast = false, game = null } = {}) {
   const hidden=()=>globalThis.document?.hidden===true;
   const sessionOff=()=>disposed||fast||hidden()||!fxPrefs.motion||reduced();
   const off=sessionOff;
-  const waits=new Set(),timers=new Set(),cleanups=new Set(),ownedSystems=new Set(),layers=new Set(),locks=new Set(),materials=new Map(),cuts=new Set();
+  const waits=new Set(),timers=new Set(),cleanups=new Set(),ownedSystems=new Set(),layers=new Set(),portalNodes=new Set(),locks=new Set(),materials=new Map(),cuts=new Set();
   const scopes=new WeakMap(),scopeRecords=new Set(),soundOwner={},seenEvents=new Map(),flightJobs=new Set(),motionClaims=new Map();let rootApi=null;let numberMotion=null,cutQueue=Promise.resolve(),cutPending=0,cutEpoch=0;const cutEvents=new Map(),audioEvents=new Map();let recentAudio=[],lastBuzz=-Infinity;
   function claimAudio(kind,eventId,subject=''){if(eventId==null)return true;if(!['string','number'].includes(typeof eventId)||String(eventId).length>160)return false;const key=JSON.stringify([kind,String(eventId),String(subject)]);if(audioEvents.has(key))return false;audioEvents.set(key,true);if(audioEvents.size>512)audioEvents.delete(audioEvents.keys().next().value);return true;}
   function useNumberMotion(api){if(!disposed)numberMotion=api||null;}
+  function ownPortal(node){if(disposed||!node?.remove)return ()=>{};portalNodes.add(node);return ()=>{portalNodes.delete(node);node.remove();};}
   const flightLimit=()=>LV()<=1?8:LV()===2?12:16;
   const wait=ms=>disposed?Promise.resolve():new Promise(resolve=>{let id;const done=()=>{clearTimeout(id);waits.delete(done);resolve()};waits.add(done);id=setTimeout(done,Math.max(0,ms))});
   const later=(fn,ms)=>{if(disposed)return;const id=setTimeout(()=>{timers.delete(id);if(!disposed)fn()},ms);timers.add(id)};
   const safe=fn=>{try{fn()}catch{}};
   function clearParticles(){for(const s of ownedSystems){s.parts.length=0;safe(()=>s.ctx?.clearRect(0,0,s.cv.width,s.cv.height));}}
   function unlockAll(){for(const node of locks)node.remove();locks.clear();}
-  function dispose(){if(disposed)return;disposed=true;globalThis.document?.removeEventListener?.('visibilitychange',onVisibility);globalThis.document?.removeEventListener?.('fullscreenchange',onFullscreen);for(const rec of [...scopeRecords])safe(rec.release);scopeRecords.clear();safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();motionClaims.clear();cutEvents.clear();audioEvents.clear();recentAudio=[];cutEpoch++;numberMotion=null;for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();}
+  function dispose(){if(disposed)return;disposed=true;globalThis.document?.removeEventListener?.('visibilitychange',onVisibility);globalThis.document?.removeEventListener?.('fullscreenchange',onFullscreen);for(const rec of [...scopeRecords])safe(rec.release);scopeRecords.clear();safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);seenEvents.clear();motionClaims.clear();cutEvents.clear();audioEvents.clear();recentAudio=[];cutEpoch++;numberMotion=null;for(const f of [...cuts])safe(f);for(const f of [...waits])safe(f);for(const id of timers)clearTimeout(id);timers.clear();for(const a of RUNNING)safe(()=>a.cancel());RUNNING.clear();for(const f of [...cleanups])safe(f);cleanups.clear();for(const detach of [...materials.values()])safe(detach);materials.clear();unlockAll();clearParticles();for(const s of ownedSystems){SYSTEMS.delete(s);s.cv.remove()}ownedSystems.clear();stopIdleFrame();if(GLC&&layers.has(GLC.layer)){if(GLC.raf)cancelAnimationFrame(GLC.raf);GLC.raf=0;GLC.fx.length=0;GLC.last=0;GLC.pin=null;GLC.layer=null;GLC.cv.remove();}for(const l of layers)l.remove();layers.clear();for(const n of portalNodes)n.remove();portalNodes.clear();}
   function scopeFor(el){if(disposed)return NOFX;for(const rec of [...scopeRecords])if(rec.el){if(rec.el.isConnected)rec.connected=true;else if(rec.connected)rec.release();}if(!el)return rootApi??=build(null);let api=scopes.get(el);if(!api){api=build(el);scopes.set(el,api)}return api;}
   const LV = () => (off() ? 0 : fxPrefs.level);
   const D = ms => ms / fxPrefs.speed;
@@ -527,7 +528,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       get level() { return LV(); },
       get speed() { return fxPrefs.speed; },
       scope: scopeFor,
-      dispose, releaseScope, cancelFlights, claimMotion, useNumberMotion,
+      dispose, releaseScope, cancelFlights, claimMotion, useNumberMotion, ownPortal,
 
       // ── 날리기 v2 ──
       async fly({ from, to, node, size = null, dur = 430, arc = 0.22, spin = 0, scale = 1, fromScale = 1, delay = 0, fade = false, keep = 0, hide = 'auto', trail, flip = false, land = true } = {}) {
@@ -1089,7 +1090,7 @@ export function makeFx({ fast = false, game = null } = {}) {
     return api;
   }
   function onVisibility(){if(!hidden())return;rootApi?.skip();safe(()=>SoundHook.stopVoice?.(game,soundOwner));safe(()=>SoundHook.stopSfx?.(soundOwner));stopSynth(soundOwner);safe(()=>globalThis.navigator?.vibrate?.(0));}
-  function onFullscreen(){const parent=fxPortalParent();if(!parent||disposed)return;for(const l of layers)if(l.parentNode!==parent)parent.append(l);}
+  function onFullscreen(){const parent=fxPortalParent();if(!parent||disposed)return;for(const l of [...layers,...portalNodes])if(l.isConnected&&l.parentNode!==parent)parent.append(l);}
   rootApi=build(null);if(!fast){globalThis.document?.addEventListener?.('visibilitychange',onVisibility);globalThis.document?.addEventListener?.('fullscreenchange',onFullscreen);}return rootApi;
 }
 export const SFX_NAMES = Object.keys(SOUNDS);
@@ -1097,7 +1098,7 @@ export const SFX_NAMES = Object.keys(SOUNDS);
 // 게임이 ctx.fx 없이 돌 때(자동 대전 등)를 위한 빈 도구
 export const NOFX = (() => {
   const nop = () => Promise.resolve();
-  const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, dispose() {}, releaseScope() {}, cancelFlights() {}, claimMotion:()=>false, useNumberMotion() {}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
+  const api = { on: false, level: 0, speed: 1, scenes: SCENE_NAMES.slice(), union: () => null, rect: () => null, sfx() {}, say: () => Promise.resolve({ line: null }), buzz() {}, skip() {}, dispose() {}, releaseScope() {}, cancelFlights() {}, claimMotion:()=>false, useNumberMotion() {}, ownPortal:()=>()=>{}, lock: () => () => {}, material: () => () => {}, play: () => Promise.resolve(false), cutscene: () => Promise.resolve({ shown: false, skipped: false }) };
   for (const k of ['fly', 'flyMany', 'pop', 'slam', 'shake', 'flip', 'glow', 'float', 'burst', 'dust', 'ring', 'glint', 'shakeScreen', 'hitstop', 'flash', 'countTo', 'banner', 'seq', 'wait', 'anim', 'shockwave', 'aura', 'rays']) api[k] = nop;
   api.scope = () => api; return api;
 })();
