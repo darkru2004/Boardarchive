@@ -458,7 +458,7 @@ function boardSVG(s, hint) {
   if (hint) for (const k of hint) { const [x, y] = k.split(',').map(Number); out += `<rect class="sr-hint" x="${x * BW + 2}" y="${y * BH + 2}" width="${BW - 4}" height="${BH - 4}" rx="3"/>`; }
   const owners=new Map();
   for(const p of s.placed)for(const c of cellsOf(cardOf(p.c),p.rot))owners.set((p.x+c.dx)+','+(p.y+c.dy),variantOf(p.c));
-  for(const [k,v] of Object.entries(s.cells)){const [x,y]=k.split(',').map(Number);out+=cellSVG(v>>4,v&15,x*BW,y*BH,owners.get(k)||0);}
+  for(const [k,v] of Object.entries(s.cells)){const [x,y]=k.split(',').map(Number);out+=cellSVG(v>>4,v&15,x*BW,y*BH,owners.get(k)||0,` data-city-cell="${k}"`);}
   out+='<g class="sr-breaks" pointer-events="none">';
   for(const [k,v] of Object.entries(s.cells)){
     const [x,y]=k.split(',').map(Number);
@@ -689,6 +689,17 @@ function mountSprawl(self, container, ctx) {
     root.append(box); later(() => box.remove(), 3400);
   }
 
+  function presentCity(L,revision){
+    if(!L||dead)return;const event='city:'+revision,placed=cellsOf(cardOf(L.c),L.rot);
+    for(const c of placed){const x=L.x+c.dx,y=L.y+c.dy,k=x+','+y,v=s.cells[k],el=boardCanvas.querySelector('[data-city-cell="'+k+'"]');if(!el||v==null)continue;
+      const roads=[[0,-1,1,4,-Math.PI/2],[1,0,2,8,0],[0,1,4,1,Math.PI/2],[-1,0,8,2,Math.PI]];
+      const joined=roads.find(([dx,dy,bit,op])=>(v&bit)&&((s.cells[(x+dx)+','+(y+dy)]??0)&op));
+      if(joined)void fx.play('cardAction',{el,kind:'roadFlow',direction:joined[4],sound:false,power:1,eventId:event+':road:'+k});
+      else if(roads.some(([dx,dy])=>s.cells[(x+dx)+','+(y+dy)]!=null&&(s.cells[(x+dx)+','+(y+dy)]>>4)===(v>>4)))void fx.play('cardAction',{el,kind:'territory',color:ZONE_COLOR[v>>4],sound:false,power:1,eventId:event+':zone:'+k});
+    }
+    const mt=meter.querySelector('[data-ba-major="score-total"]');
+    if(mt&&L.gain!==0){const popup=ctx.numberMotion?.popup?.(mt,L.gain,{art:true,size:30});if(!popup)fx.float(mt,(L.gain>0?'+':'')+L.gain,{size:24});void fx.play('cardAction',{el:mt,kind:L.gain<0?'penalty':'scoreChain',power:L.gain>=4?2:1,eventId:event+':score'});}
+  }
   // ----- 진행 -----
   function step(seat, move, reason, fromDrag = false, fromRemote=false) {
     if (s.over||dead||!started||s.turn!==seat)return false;
@@ -712,12 +723,7 @@ function mountSprawl(self, container, ctx) {
     else if (tgt) tgt.classList.add('sr-settle');
     const who = nameOf(seat);
     log(`${who}: 카드 ${move.c}번을 놓음 (${L.gain >= 0 ? '+' : ''}${L.gain}점${L.covered ? ` · ${L.covered}칸 덮음` : ''})`, L.gain < 0 ? 'bad' : 'good');
-    later(() => {
-      const svg = boardBox.querySelector('.sr-bsvg'); snd('slam'); if (svg && !fromDrag) fx.shake(svg, 3);
-      fx.buzz(12);
-      if (L.gain !== 0) {const popup=ctx.numberMotion?.popup?.(boardBox,L.gain,{art:true,size:34});fx.play(L.gain<0?'loss':L.gain>=4?'score':'gain',{el:boardBox,amount:popup?undefined:L.gain,power:L.gain>=4?3:1});}
-      const mt = meter.querySelector('b'); if (mt) fx.pop(mt, 1.3);
-    }, D(fromDrag ? 100 : 430));
+    const placementRevision=s.moves;later(() => {if(s.moves!==placementRevision)return;snd('slam');fx.buzz(12);presentCity(L,placementRevision);}, D(fromDrag ? 100 : 430));
     // 남은 카드 넘기기 · 새 카드 뽑기
     let t = 520;
     for (const f of E) {
@@ -921,7 +927,7 @@ function mountSprawl(self, container, ctx) {
   log(resumed ? `이어서 하기 · ${placedCount()}/${totalCards}장` : `새 게임! ${n}인 · 목표 ${target}점`);
   draw();
   if(host){offs.push(net.onMove((seat,m)=>started&&remote(seat)&&step(seat,m,'remote',false,true)),net.on('lost',()=>{if(!dead&&started){draw();loop()}}),net.on('restored',()=>{if(!dead&&started){draw();loop()}}));}
-  if(guest){started=true;offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;lastRev=rev;waiting=false;lost=!!net.lost;dragMaster.cancel();s=v;sel=null;anchor=null;hintCache=null;draw();if(s.over)finish()}),net.on('reject',()=>{waiting=false;draw()}),net.on('lost',()=>{lost=true;waiting=false;dragMaster.cancel();draw()}),net.on('end',()=>finish()),net.on('takeover',()=>draw()),net.on('restored',()=>draw()));}
+  if(guest){started=true;offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;const oldMoves=s?.moves,consecutive=v.moves===oldMoves+1;lastRev=rev;waiting=false;lost=!!net.lost;dragMaster.cancel();s=v;sel=null;anchor=null;hintCache=null;draw();if(consecutive)presentCity(s.last,s.moves);if(s.over)finish()}),net.on('reject',()=>{waiting=false;draw()}),net.on('lost',()=>{lost=true;waiting=false;dragMaster.cancel();draw()}),net.on('end',()=>finish()),net.on('takeover',()=>draw()),net.on('restored',()=>draw()));}
   else if (resumed) { started = true; if(host)net.publish(s);loop(true); }
   else {
     if (!net&&ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
