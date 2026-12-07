@@ -1,0 +1,105 @@
+import base from './data/seven-wonders-data.mjs';
+const ids=a=>a.map(x=>x.id).sort();
+export const baseArtSlots=Object.freeze({
+ 'building-illustration':ids(base.cards),'wonder-illustration':ids(base.wonders),
+ 'building-frame':['blue','brown','grey','green','purple','red','yellow'],
+ 'wonder-frame':['common'],'resource':['clay','glass','papyrus','stone','wood'],
+ 'effect':['cards','coin','destroy','extra_turn','military','trade','vp','wonder'],
+ 'science-candidate':['compass','mortar','quill','scale','sphere','sundial','wheel'],
+ 'chain-candidate':['amphora','barrel','book','column','drop','gear','helmet','horse','lamp','lyre','mask','moon','sun','sword','target','temple','wall'],
+ 'age-back':['1','2','3'],'progress':ids(base.progressTokens),
+ 'military-pawn':['shared'],'military-pawn-variant':['blue'],'military-penalty':['2','5'],'progress-back':['common'],
+ 'coin-denomination-candidate':['1','3','6'],
+ 'scene':['background-landscape','background-portrait','cover-landscape','cover-portrait','military-track']
+});
+export function baseArt(ctx,group,key){
+ const n=baseArtSlots[group]?.indexOf(String(key))??-1;
+ if(n<0)return null;
+ const url=ctx.art?.(group)?.[n];return typeof url==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(url)?url:null;
+}
+const categories={brown:'원자재',grey:'가공품',blue:'문명',red:'군사',green:'과학',yellow:'상업',purple:'길드',wonder:'불가사의'};
+const science={triangle:'compass',wheel:'wheel',quill:'quill',mortar:'mortar',sundial:'sundial',globe:'sphere',law:'scale'};
+const resourceNames={wood:'목재',clay:'점토',stone:'석재',glass:'유리',papyrus:'파피루스'};
+export function renderBaseArtCard({doc,ctx,card,label,describe,wonder=false}){
+ if(!card)return null;
+ const image=baseArt(ctx,wonder?'wonder-illustration':'building-illustration',card.id);
+ const frame=baseArt(ctx,wonder?'wonder-frame':'building-frame',wonder?'common':card.color);
+ if(!image||!frame)return null;
+ const el=(tag,cls,txt)=>{const n=doc.createElement(tag);n.className=cls;if(txt!=null)n.textContent=txt;return n;};
+ const addImg=(parent,src,cls,alt='')=>{if(!src)return null;const n=el('img',cls);n.src=src;n.alt=alt;n.draggable=false;parent.append(n);return n;};
+ const n=el('div','duel-asset-face'+(wonder?' duel-asset-wonder':''));n.dataset.color=card.color||'wonder';n.setAttribute('role','img');n.setAttribute('aria-label',label(card.id)+' · '+describe(card));
+ addImg(n,image,'duel-asset-illustration');addImg(n,frame,'duel-asset-frame');
+ n.append(el('span','duel-asset-name',label(card.id)));
+ if(!wonder)n.append(el('span','duel-asset-age',['','I','II','III'][card.stage]||''));
+ const costs=el('div','duel-asset-costs'),effect=el('div','duel-asset-effects');
+ function chip(parent,g,k,value,alt){const x=el('span','duel-asset-chip');if(!addImg(x,baseArt(ctx,g,k),'duel-asset-icon',alt))x.append(el('span','duel-asset-label',alt));if(value!=null)x.append(el('b','duel-asset-num',String(value)));parent.append(x);return x;}
+ function resource(parent,k,value){return chip(parent,'resource',k,value,resourceNames[k]||k);}
+ function symbol(parent,k,value,alt){return chip(parent,'effect',k,value,alt);}
+ if(card.cost?.coins)symbol(costs,'coin',card.cost.coins,'주화');
+ for(const [k,v] of Object.entries(card.cost?.resources||{}))resource(costs,k,v);
+ if(!costs.children.length)costs.append(el('span','duel-asset-free','무료'));
+ if(card.chainFrom)costs.append(el('span','duel-asset-chain','연결: '+label(card.chainFrom)));
+ const next=base.cards.filter(c=>c.chainFrom===card.id);
+ if(next.length)costs.append(el('span','duel-asset-chain','후속: '+next.map(c=>label(c.id)).join('/')));
+ for(const e of card.effects||[]){
+  const block=el('span','duel-asset-effect-item');
+  switch(e.op){
+   case 'produce':resource(block,e.resource,e.amount);break;
+   case 'produce_choice':e.resources.forEach((k,i)=>{if(i)block.append(el('b','duel-asset-sep','/'));resource(block,k,null);});block.append(el('small','duel-asset-label',e.amount+'개 선택'));break;
+   case 'trade_discount':e.resources.forEach(k=>resource(block,k,null));symbol(block,'coin',e.price,'구매');block.append(el('small','duel-asset-label','구매 가격'));break;
+   case 'science':chip(block,'science-candidate',science[e.symbol],null,'과학');break;
+   case 'vp':symbol(block,'vp',e.amount,'승점').classList.add('duel-asset-vp');break;
+   case 'shields':symbol(block,'military',e.amount,'군사');break;
+   case 'coins':symbol(block,'coin',e.amount,'주화');break;
+   case 'coins_per_own':block.append(el('small','duel-asset-label','내 '+categories[e.category]+'당'));symbol(block,'coin',e.amount,'주화');break;
+   case 'coins_per_max_city':case 'vp_per_max_city':block.append(el('small','duel-asset-label','많은 도시 '+e.categories.map(k=>categories[k]).join('/')+'당'));symbol(block,e.op==='coins_per_max_city'?'coin':'vp',e.amount,e.op==='coins_per_max_city'?'주화':'승점');break;
+   case 'vp_richest_city':block.append(el('small','duel-asset-label','부유한 도시 주화 '+e.divisor+'당'));symbol(block,'vp',1,'승점');break;
+   case 'opponent_loses_coins':block.append(el('small','duel-asset-label','상대'));symbol(block,'coin','−'+e.amount,'주화 감소');break;
+   case 'extra_turn':symbol(block,'extra_turn',null,'추가 차례');block.append(el('small','duel-asset-label','추가 차례'));break;
+   case 'destroy_enemy_card':symbol(block,'destroy',null,'제거');block.append(el('small','duel-asset-label','상대 '+categories[e.color]+' 제거'));break;
+   case 'choose_unused_progress':block.append(el('small','duel-asset-label','미사용 진보 '+e.draw+'개 중 선택'));break;
+   case 'build_discard_free':symbol(block,'cards',null,'버린 카드');block.append(el('small','duel-asset-label','버린 카드 무료 건설'));break;
+   default:block.append(el('small','duel-asset-label',describe(card)));
+  }
+  effect.append(block);
+ }
+ n.append(costs,effect);return n;
+}
+export const baseArtCss=`
+.duel-asset-face{position:relative;width:100%;height:100%;aspect-ratio:5/7;container-type:inline-size;overflow:hidden;isolation:isolate;text-align:center;color:#30200d;font-family:var(--ba-font-body,serif);line-height:1.05;pointer-events:none}
+.duel-asset-face .duel-asset-frame,.duel-asset-face .duel-asset-illustration{position:absolute;display:block;object-fit:cover;margin:0;border:0;max-width:none;max-height:none}
+.duel-asset-frame{inset:0;width:100%;height:100%;z-index:1;object-fit:fill!important}
+.duel-asset-illustration{left:20%;top:18%;width:77%;height:56%;z-index:0}
+.duel-asset-name,.duel-asset-age,.duel-asset-costs,.duel-asset-effects{position:absolute;z-index:2;box-sizing:border-box}
+.duel-asset-name{left:34%;right:6%;top:4.8%;height:13%;display:grid;place-items:center;font-weight:900;font-size:6.8cqw;overflow-wrap:anywhere;text-shadow:0 1px #ffefc8}
+.duel-asset-age{left:4%;width:28%;top:4%;height:13%;display:grid;place-items:center;font-family:Georgia,serif;font-size:11cqw;font-weight:900;color:#fff2b7;text-shadow:1px 1px #22170c,-1px -1px #22170c}
+.duel-asset-face[data-color=yellow] .duel-asset-age,.duel-asset-face[data-color=grey] .duel-asset-age{color:#321d08;text-shadow:0 1px #ffecae}
+.duel-asset-costs{left:4.3%;width:14%;top:23%;height:46%;display:flex;flex-direction:column;align-items:center;gap:.4%;overflow:hidden}
+.duel-asset-chip{display:inline-flex;align-items:center;justify-content:center;flex-direction:column;min-width:0;position:relative;line-height:1}
+.duel-asset-icon{object-fit:contain!important;display:block;width:12cqw;height:10cqw;max-width:100%}
+.duel-asset-num{font:900 5.6cqw/1 Georgia,serif;color:#33200a;text-shadow:0 1px #fff3c2}
+.duel-asset-free,.duel-asset-chain{font-size:3.1cqw;font-weight:800;overflow-wrap:anywhere}
+.duel-asset-effects{left:6%;right:6%;top:75.8%;height:20%;display:flex;align-items:center;justify-content:center;gap:2%;color:#fff8d8;text-shadow:0 1px 2px #211306;font-weight:800}
+.duel-asset-effect-item{display:flex;flex-wrap:wrap;min-width:0;flex:1 1 0;align-items:center;justify-content:center;gap:.6cqw}
+.duel-asset-effect-item .duel-asset-chip{flex-direction:row}
+.duel-asset-effect-item .duel-asset-icon{width:12cqw;height:13cqw}
+.duel-asset-vp .duel-asset-num{position:absolute;inset:0;display:grid;place-items:center;font-size:7cqw!important}\n.duel-asset-effect-item .duel-asset-num{color:inherit;text-shadow:inherit;font-size:9cqw}
+.duel-asset-label{display:block;font-size:3.5cqw;font-weight:800}
+.duel-asset-sep{font-size:6cqw}
+.duel-asset-face[data-color=yellow] .duel-asset-effects,.duel-asset-face[data-color=grey] .duel-asset-effects,.duel-asset-wonder .duel-asset-effects{color:#2e1b08;text-shadow:0 1px #fff1c7}
+.duel-asset-wonder{aspect-ratio:10/7;height:auto}
+.duel-asset-wonder .duel-asset-name{top:2%;left:23%;right:23%;height:12%;font-size:5cqw}
+.duel-asset-wonder .duel-asset-illustration{left:3%;width:94%;top:12%;height:62%}
+.duel-asset-wonder .duel-asset-costs{left:5%;right:5%;width:auto;height:9.5%;top:75.5%;flex-direction:row;justify-content:center;gap:2%;background:#f5dfaf}
+.duel-asset-wonder .duel-asset-costs .duel-asset-chip{flex-direction:row}
+.duel-asset-wonder .duel-asset-costs .duel-asset-icon{width:6cqw;height:6cqw}
+.duel-asset-wonder .duel-asset-costs .duel-asset-num{font-size:4.2cqw}
+.duel-asset-wonder .duel-asset-effects{top:85%;height:12%;color:#2e1b08;gap:1%}
+.duel-asset-wonder .duel-asset-effect-item .duel-asset-icon{width:5.5cqw;height:4.5cqw}
+.duel-asset-wonder .duel-asset-effect-item .duel-asset-num{font-size:5cqw}
+.duel-asset-wonder .duel-asset-label{font-size:2.7cqw}
+.duel-asset-back{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.duel-exp-dialog-card>.duel-asset-face{width:min(260px,85vw);height:auto;margin:6px auto}
+.duel-exp-dialog-card>.duel-asset-wonder{width:min(440px,85vw)}
+.duel-wonder>.duel-asset-wonder{width:100%;height:auto}
+`;

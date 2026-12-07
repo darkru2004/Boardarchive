@@ -7562,6 +7562,138 @@
         "checked": "2026-12-06",
         "ratingSource": "https://spielvibe.com/en/games/7-wonders-duel",
         "weightSource": "https://boardgamegeek.com/boardgame/173346"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "building-illustration",
+            "label": "건물 일러스트",
+            "w": 600,
+            "h": 600,
+            "max": 73,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "wonder-illustration",
+            "label": "불가사의 일러스트",
+            "w": 700,
+            "h": 400,
+            "max": 12,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "building-frame",
+            "label": "건물 프레임",
+            "w": 500,
+            "h": 700,
+            "max": 7,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "wonder-frame",
+            "label": "불가사의 프레임",
+            "w": 700,
+            "h": 490,
+            "max": 1,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "resource",
+            "label": "자원",
+            "w": 192,
+            "h": 192,
+            "max": 5,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "effect",
+            "label": "효과",
+            "w": 192,
+            "h": 192,
+            "max": 8,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "science-candidate",
+            "label": "과학 심볼",
+            "w": 192,
+            "h": 192,
+            "max": 7,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "chain-candidate",
+            "label": "연결 심볼 후보",
+            "w": 192,
+            "h": 192,
+            "max": 17,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "age-back",
+            "label": "시대 뒷면",
+            "w": 500,
+            "h": 700,
+            "max": 3,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "progress",
+            "label": "진보 토큰",
+            "w": 256,
+            "h": 256,
+            "max": 10,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "military-pawn",
+            "label": "군사 말",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "military-pawn-variant",
+            "label": "군사 말 예비",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "military-penalty",
+            "label": "군사 페널티",
+            "w": 256,
+            "h": 256,
+            "max": 2,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "progress-back",
+            "label": "진보 뒷면",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "coin-denomination-candidate",
+            "label": "주화 후보",
+            "w": 256,
+            "h": 256,
+            "max": 3,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          },
+          {
+            "id": "scene",
+            "label": "배경 및 대문",
+            "w": 1600,
+            "h": 900,
+            "max": 5,
+            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+          }
+        ]
       }
     },
     {
