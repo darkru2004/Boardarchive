@@ -4,6 +4,7 @@ import {activeBadge,profileBadge,localFamilyIdentity} from '../core/family-profi
 // 게임 실행기: 게임 모듈을 불러와 ctx를 만들어 주고, 끝나면 기록 저장·업적 판정·결과 화면을 처리한다.
 import { makeRng } from '../core/rng.js';
 import { artList, artSlots } from './art.js';
+import { commonStandingArt } from '../core/character-standing.js';
 import { loadText, textFor } from '../core/assets.js';
 import { compatInfo, compatOf, canResume } from '../core/compat.js';
 import { applyFonts } from './fontkit.js';
@@ -216,6 +217,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     rng: makeRng(),
     avatar: (seat, size) => trackedAvatar(app,players,seat,size),
     net: netHost,                             // Wi-Fi 방장일 때만(core/netplay.js makeNetHost). 혼자 하는 판은 null
+    standingArt: id => commonStandingArt(app.portraits,id),
     art: group => artList(app, entry.id, group),   // 사용자가 올린 일러스트 주소 배열(없으면 [])
     artAt: group => artSlots(app, entry.id, group),   // 번호 그대로(빈 칸 null): artAt('cards')[n-1] = n번 그림. 100장 넘는 그룹·일부만 넣은 경우용
     text: textFor(strings),                   // 원작 문구(자산 JSON): ctx.text('키', '직접 쓴 요약') — 없으면 요약을 그대로
@@ -315,6 +317,7 @@ export async function launchGuestGame(app, entry, session, link = null, identity
     session, entry, players, fast: app.fast,dialogueSpeed:fxPrefs.dialogueSpeed,
     fx: makeFx({ fast: app.fast, game: entry.id }),
     avatar: (seat, size) => trackedAvatar(app,players,seat,size),
+    standingArt: id => commonStandingArt(app.portraits,id),
     art: group => artList(app, entry.id, group),
     artAt: group => artSlots(app, entry.id, group),
     onFinish: result => {if(!done)showGuestResult(app, entry, players, result, leave)}
