@@ -156,7 +156,7 @@ el.querySelectorAll('.pw-cell').forEach(cell=>{const has=ghost.has(+cell.dataset
 btn('confirm').disabled=!yes;
 $('hint').textContent=lost?'연결이 끊겼어. 나가기를 눌러 줘.':waiting?'방장 확인 대기 중…':!human()?'상대 행동 중':s.pending?(pos?(yes?'가죽 배치 가능':'빈칸에 놓아 줘.'):'가죽 조각을 끌거나 빈칸을 선택해.'):sel===null?'조각을 끌어 놓거나 선택 후 배치해.':pos?(yes?'배치 가능 · 확정':'겹치거나 보드 밖이야.'):'보드에 놓을 위치를 선택해.';
 }
-function render(){if(dead||!s)return;if(human()&&s.pending&&sel!==33){sel=33;ori=0;pos=null}let p=s.players[s.turn];$('status').innerHTML=`<span>${s.done?'게임 종료':esc(name(s.turn))+' 차례'}${host&&remote(s.turn)?' · 손님 대기':''}${host&&net.isLost?.(1-me)?' · 연결 종료 / AI 인계':''}${guest&&waiting?' · 전송 중':''}${guest&&lost?' · 연결 종료':''}${s.pending?' · 가죽 '+s.pending+'개':''}</span><span>${s.bonus<0?'7×7 보너스 미획득':esc(name(s.bonus))+' +7'}</span>`;drawBoard(me,$('me'));drawBoard(1-me,$('other'));
+let standingTurn=null;function render(){if(dead||!s)return;const turn=s.done?null:s.turn;if(turn!==standingTurn){if(standingTurn!==null)ctx.standingAvatars?.set(standingTurn,0);standingTurn=turn;if(turn!==null)ctx.standingAvatars?.set(turn,2);}if(human()&&s.pending&&sel!==33){sel=33;ori=0;pos=null}let p=s.players[s.turn];$('status').innerHTML=`<span>${s.done?'게임 종료':esc(name(s.turn))+' 차례'}${host&&remote(s.turn)?' · 손님 대기':''}${host&&net.isLost?.(1-me)?' · 연결 종료 / AI 인계':''}${guest&&waiting?' · 전송 중':''}${guest&&lost?' · 연결 종료':''}${s.pending?' · 가죽 '+s.pending+'개':''}</span><span>${s.bonus<0?'7×7 보너스 미획득':esc(name(s.bonus))+' +7'}</span>`;drawBoard(me,$('me'));drawBoard(1-me,$('other'));
 $('track').innerHTML=Array.from({length:54},(_,k)=>`<div class="pw-step ${PAY.includes(k)?'pw-pay':''} ${s.leather.includes(k)?'pw-leather':''}">${k}${s.players.map((a,i)=>a.time===k?`<i class="pw-marker pw-${i===me?0:1}"></i>`:'').join('')}</div>`).join('');
 $('patches').innerHTML=(human()&&s.pending)?`<button class="pw-btn pw-patch pw-selected" data-pick="33">${icon(tiles[33])}<small>가죽 ${s.pending}개</small><small>즉시 배치</small></button>`:s.market.slice(0,3).map(id=>{let t=tiles[id],ok=human()&&!s.pending&&p.cash>=t.cost&&t.placements.some(q=>!(q.mask&board(p)));return `<button class="pw-btn pw-patch ${sel===id?'pw-selected':''}" data-pick="${id}" ${ok?'':'disabled'}>${icon(t,sel===id?ori:0)}<small>단추 ${t.cost} · 시간 ${t.time}</small><small>수입 +${t.income}</small></button>`}).join('');
 paintPreview();
@@ -165,7 +165,7 @@ $('details').querySelector('summary').textContent=`전체 시장 (${s.market.len
 $('logs').innerHTML=s.logs.slice(-12).reverse().map(l=>`<div>${esc(l)}</div>`).join('')}
 function save(){if(!net&&!s.done)ctx.autosave?.(copy(s))}
 function resetSelection(){sel=null;ori=0;pos=null;}
-function finishGame(r){if(dead||finished||!r)return;finished=true;if(!net)ctx.clearAutosave?.();effect(r.ranking.find(x=>x.seat===me)?.rank===1?'win':'lose');if(host)net.end(r);ctx.finish?.(r);}
+function finishGame(r){if(dead||finished||!r)return;finished=true;ctx.standingAvatars?.finish(r);if(!net)ctx.clearAutosave?.();effect(r.ranking.find(x=>x.seat===me)?.rank===1?'win':'lose');if(host)net.end(r);ctx.finish?.(r);}
 function presentPatch(seat,oldGrid,oldCash,oldBonus){
  const p=s.players[seat],board=seat===me?$('me'):$('other'),cells=p.grid.flatMap((id,i)=>id>=0&&oldGrid[i]<0?[board.querySelector('[data-cell="'+i+'"]')]:[]).filter(Boolean);
  if(cells.length){effect('cardAction',{el:cells[0],kind:'stitch',power:1});for(const el of cells.slice(1))void effect('cardAction',{el,kind:'stitch',sound:false,power:1});}
