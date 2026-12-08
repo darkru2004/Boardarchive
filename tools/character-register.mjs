@@ -45,7 +45,7 @@ function plan(name,id,state){
   // Direct literal calls can be discovered, wrapper/dynamic event calls cannot be assumed.
   const srcPath='games/'+g.file,src=exists(srcPath)?readFileSync(join(root,srcPath),'utf8'):'';
   const direct=[...src.matchAll(/\bctx(?:\?\.|\.)say\s*\(\s*[^,\n]+,\s*['"]([a-z][a-z0-9._-]*)['"]/g)].map(m=>m[1]);
-  const legacy=[...new Set([...legacyKeys,...direct])].filter(k=>!LINE_KEYS.includes(k)).sort();
+  const legacy=[...new Set([...legacyKeys,...direct.filter(k=>!LINE_KEYS.includes(k))])].sort();
   const events=Object.fromEntries(Object.entries(pack?.events||{}).map(([key,e])=>{
    const s=spec?.events?.[key];
    return [key,{minLines:minFor(e,s),meaning:s?.meaning||null,trigger:s?.trigger||null,publicFacts:s?.publicFacts||[],forbidden:s?.forbidden||[],target:e.target||'optional',examples:Object.values(e.lines||{}).slice(0,3)}];
