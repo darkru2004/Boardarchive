@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newFamily,validateFamily,saveFamily,loadFamily,activeBadge,profileBadge,attachFamilyBadges} from '../core/family-profile.js';
+import {newFamily,validateFamily,saveFamily,loadFamily,activeBadge,profileBadge,attachFamilyBadges,wireFamilyProfile} from '../core/family-profile.js';
 import {createMemoryStorage} from '../core/storage.js';
 import {guestPlayers} from '../src/netguest.js';
 test('two independent profiles persist and switch without touching records',async()=>{
@@ -23,4 +23,17 @@ test('randomized seat mapping preserves rules and old-client fallback',()=>{
  assert.deepEqual(attachFamilyBadges(seats,null,[]),seats);
  const start={seat:0,players:[{seat:0,remote:true,name:b.name,color:b.color,initial:b.initial},{seat:1,remote:true,name:a.name,color:a.color,initial:a.initial}]};
  assert.equal(guestPlayers(start,b)[0].name,b.name);assert.equal(guestPlayers(start,b)[1].name,a.name);assert.equal(guestPlayers(start)[0].name,'나');
+});
+
+test('portrait selection persists separately from AI identity and existing wire format',async()=>{
+ const storage=createMemoryStorage(),f=newFamily(),p=f.profiles[0];
+ p.avatarCharacterId='frieren';f.profiles[1].avatarCharacterId='usagi';
+ await saveFamily(storage,f);const saved=await loadFamily(storage);
+ assert.equal(saved.profiles[0].avatarCharacterId,'frieren');assert.equal(saved.profiles[1].avatarCharacterId,'usagi');
+ assert.equal(activeBadge(saved).avatarCharacterId,'frieren');
+ assert.deepEqual(wireFamilyProfile({...p,role:'parent'}),{name:p.name,color:p.color,initial:p.initial,role:'parent'});
+ assert.equal(profileBadge({...p,avatarCharacterId:'<script>'}).avatarCharacterId,undefined);
+ const [human,bot]=attachFamilyBadges([{human:true,characterId:null},{human:false,characterId:'frieren'}],p);
+ assert.equal(human.characterId,null);assert.equal(human.profileBadge.avatarCharacterId,'frieren');assert.equal(bot.characterId,'frieren');
+ delete p.avatarCharacterId;await saveFamily(storage,f);assert.equal(activeBadge(await loadFamily(storage)).avatarCharacterId,undefined);
 });

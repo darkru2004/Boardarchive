@@ -16,11 +16,13 @@ export function h(tag, attrs, ...kids) {
   return e;
 }
 
-// who: 캐릭터가 아닌 자리(Wi-Fi 손님 등)의 {color, initial}. 주면 characterId 대신 이걸로 그린다.
+// who: 인간/연결 자리의 배지. 선택한 초상화는 AI characterId와 독립이다.
 export function avatar(app, characterId, size = 44, who = null) {
   if (who) characterId = null;
   const c = who ? { color: who.color || '#e0563a', initial: who.initial || '손' } : characterId ? (app.lookup(characterId)||{color:'#687d75',initial:'AI'}) : { color: '#2a7de1', initial: '나' };
-  const img = characterId ? app.portraits.get(characterId) : null;
+  const chosen=who?.profileBadge?.avatarCharacterId??who?.avatarCharacterId;
+  const portraitId=typeof chosen==='string'&&app.characters?.some(card=>card.id===chosen&&card.status!=='retired')?chosen:null;
+  const img = characterId ? app.portraits.get(characterId) : portraitId ? (app.portraits.get(portraitId)||app.portraits.get('standing:'+portraitId+':neutral')) : null;
   const dim = typeof size === 'number' ? `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px;` : '';
   const e = h('div', { class: 'av', style: `${dim}--c:${c.color}` }, img ? null : c.initial);
   if (img) e.style.backgroundImage = `url("${img}")`;
