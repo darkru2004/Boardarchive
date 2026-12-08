@@ -290,6 +290,44 @@ const css=`
  .g-7-wonders-duel .duel-draft .duel-card,.g-7-wonders-duel .duel-draft .duel-peek{--dw:max(1px,min(calc((100cqw - 4px - var(--duel-gaps)*2px)/var(--duel-cols)),calc((100cqh - 4px)/var(--duel-height-factor))));--ds:clamp(calc(var(--dh)*.45),calc((100cqh - var(--dh) - 4px)/max(1,var(--rows))),calc(var(--dh)*.85));--duel-offset:max(0px,calc((100cqh - var(--dh) - var(--rows)*var(--ds))/2))}
 }
 @media(min-width:1000px){.g-7-wonders-duel .duel-seat .duel-city{flex:1 1 auto}.g-7-wonders-duel .duel-seat>strong{flex:0 1 auto}}
+
+/* Table surfaces are game elements, not generic UI panels. */
+.g-duel.g-7-wonders-duel .duel-status{border:0!important;border-image:none!important;box-shadow:none!important;background:none!important;border-radius:0!important;padding-left:5px}
+.g-duel.g-7-wonders-duel .duel-seat{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;align-items:center;column-gap:6px;row-gap:3px}
+.g-7-wonders-duel .duel-seat>.seven-avatar{grid-column:1;grid-row:1}
+.g-7-wonders-duel .duel-seat>strong{grid-column:2;grid-row:1;text-align:left}
+.g-7-wonders-duel .duel-seat>.duel-count{grid-row:1;min-height:25px;padding:0 3px;border:0!important;border-image:none!important;box-shadow:none!important}
+.g-7-wonders-duel .duel-seat>.duel-count[data-duel-coin]{grid-column:4}
+.g-7-wonders-duel .duel-seat>.duel-city{grid-column:1/-1;grid-row:2;width:100%;justify-content:space-between}
+.g-7-wonders-duel .duel-seat>.duel-owned-row{grid-row:3;height:58px;min-height:58px;max-height:58px;width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;align-self:start}
+.g-7-wonders-duel .duel-seat>.seven-stacks{--stack-height:58px;--stack-card-w:29px;--stack-step:7px;grid-column:1/3}
+.g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]{grid-column:3/5}
+.g-7-wonders-duel .duel-seat>.duel-owned-row[data-empty=true]{display:none}
+.g-7-wonders-duel .duel-seat>.seven-stacks:has(+[data-empty=true]),.g-7-wonders-duel .duel-seat>.seven-stacks[data-empty=true]+.duel-owned-row{grid-column:1/-1}
+.g-7-wonders-duel .duel-seat>.duel-owned-row .duel-owned-all{background:#292019c4!important;border:0!important}
+.g-7-wonders-duel .duel-seat>.duel-owned-row .duel-wonder{height:56px;min-height:44px;max-height:58px;flex:0 0 64px;background:#3c2c1bcc;border:1px solid #c2a47490}
+.g-7-wonders-duel .duel-seat .seven-stack .seven-stack-effect{font-size:8px;line-height:var(--stack-step)}
+.g-7-wonders-duel .duel-seat .seven-stack-title{font-size:8px}
+.g-7-wonders-duel .duel-seat .duel-city .seven-resource{gap:1px;padding:0 1px!important}
+.g-7-wonders-duel .duel-seat .duel-city .seven-resource img{width:20px;height:20px}
+.g-7-wonders-duel .duel-seat .duel-city [data-duel-science]{margin-left:0}
+.g-7-wonders-duel .duel-speech{position:absolute;top:100%;left:5px}
+@media(max-width:700px) and (orientation:portrait){
+ .g-7-wonders-duel .duel-seat{grid-template-columns:34px minmax(0,1fr) auto auto}
+ .g-7-wonders-duel .duel-seat>.seven-stacks{grid-column:1/3}
+ .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]{grid-column:3/5}
+ .g-7-wonders-duel .duel-seat>.seven-stacks:has(+[data-empty=true]),.g-7-wonders-duel .duel-seat>.seven-stacks[data-empty=true]+.duel-owned-row{grid-column:1/-1}
+ .g-7-wonders-duel .duel-seat>.duel-city{font-size:10px;gap:1px}
+ .g-7-wonders-duel .duel-seat>.duel-owned-row{height:54px;min-height:54px;max-height:54px}
+ .g-7-wonders-duel .duel-seat>.seven-stacks{--stack-height:54px;--stack-card-w:28px}
+}
+@media(min-width:1000px){
+ .g-7-wonders-duel .duel-seat{grid-template-columns:34px minmax(100px,1fr) auto auto minmax(240px,2fr)}
+ .g-7-wonders-duel .duel-seat>.duel-city{grid-column:5;grid-row:1}
+ .g-7-wonders-duel .duel-seat>.seven-stacks{grid-column:1/4}
+ .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]{grid-column:4/6}
+ .g-7-wonders-duel .duel-seat>.seven-stacks:has(+[data-empty=true]),.g-7-wonders-duel .duel-seat>.seven-stacks[data-empty=true]+.duel-owned-row{grid-column:1/-1}
+}
 `;
 export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,data,colors,names,showDef,cost,desc,getView,human,quote,sale,openOwned,selectCard,commit,commitDrag=commit,selectSpecial}){
  const doc=root.ownerDocument,el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
