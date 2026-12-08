@@ -396,7 +396,6 @@ const css=`
 .g-7-wonders-duel .seven-map-tools button{min-height:30px!important;min-width:30px;padding:3px 2px!important;font:700 11px/1 system-ui;background:#211b13ec!important;border:1px solid #bcaa83;color:#fff4d3}
 .g-7-wonders-duel .seven-map-tools button[aria-pressed=true]{background:#376e86!important}
 .g-7-wonders-duel .seven-map-mini{z-index:6;right:38px;top:3px;width:78px;height:56px;background:#201910dd}
-.g-7-wonders-duel .seven-map-world .duel-card:disabled{pointer-events:none}
 .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]>.duel-wonder{position:relative;display:block!important;padding:0!important;overflow:hidden;border-radius:4px;min-width:48px;max-width:none}
 .g-7-wonders-duel .seven-wonder-thumb{position:relative;display:block;width:100%;height:100%;overflow:hidden;background:#543d26}
 .g-7-wonders-duel .seven-wonder-thumb>img{width:100%;height:100%;object-fit:cover;display:block}
