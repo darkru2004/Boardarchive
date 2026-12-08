@@ -168,4 +168,12 @@ export const baseArtCss=`
 .g-7-wonders-duel .duel-asset-wonder .duel-asset-costs .duel-asset-num,.g-7-wonders-duel .duel-asset-wonder .duel-asset-effects .duel-asset-num{font-family:Georgia,"Times New Roman",serif;font-size:clamp(7px,5cqw,22px)}
 .g-7-wonders-duel .duel-asset-wonder .duel-asset-label,.g-7-wonders-duel .duel-asset-wonder .duel-asset-free{font-size:clamp(6px,3.3cqw,15px)}
 .g-7-wonders-duel .duel-exp-dialog-card>.duel-asset-wonder{max-width:100%}
+
+/* Wonder effect row: leave safe insets inside the gold frame and avoid clipped first/last effects. */
+.g-7-wonders-duel .duel-asset-wonder .duel-asset-effects{left:7%;right:7%;top:85.5%;height:10%;align-items:center;gap:2%;overflow:hidden}
+.g-7-wonders-duel .duel-asset-wonder .duel-asset-effect-item{flex:1 1 0;min-width:0;flex-wrap:nowrap;gap:1px}
+.g-7-wonders-duel .duel-asset-wonder .duel-asset-effect-item .duel-asset-icon{width:clamp(10px,5.5cqw,28px);height:clamp(10px,5.5cqw,28px)}
+.g-7-wonders-duel .duel-asset-wonder .duel-asset-effect-item .duel-asset-num{font-size:clamp(8px,4.5cqw,22px)}
+.g-7-wonders-duel .duel-asset-wonder .duel-asset-vp .duel-asset-num{font-size:clamp(8px,3.6cqw,17px)!important}
+.g-7-wonders-duel .duel-asset-wonder .duel-asset-effect-item .duel-asset-label{min-width:0;font-size:clamp(6px,2.8cqw,13px);white-space:normal;overflow-wrap:anywhere}
 `;
