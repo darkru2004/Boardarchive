@@ -111,110 +111,6 @@
       "notes": "99 or above unavailable; blocked quartet exchange; floor zero; reverse in 2-player is zero unless responding to play2; play2 nonstacking."
     },
     {
-      "id": "ono99-1980",
-      "game": "ono-99",
-      "status": "pending-primary-rules",
-      "players": [
-        2,
-        8
-      ],
-      "hand": 4,
-      "expected": 54,
-      "groups": [
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 2,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 3,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 4,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 5,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 6,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 7,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 8,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 9,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 10,
-          "value": 10,
-          "color": null
-        },
-        {
-          "kind": "hold",
-          "count": 4,
-          "value": null,
-          "color": null
-        },
-        {
-          "kind": "reverse",
-          "count": 6,
-          "value": null,
-          "color": null
-        },
-        {
-          "kind": "minus10",
-          "count": 4,
-          "value": -10,
-          "color": null
-        },
-        {
-          "kind": "play2",
-          "count": 2,
-          "value": null,
-          "color": null
-        },
-        {
-          "kind": "blocked",
-          "count": 4,
-          "value": null,
-          "color": null
-        }
-      ],
-      "sources": [
-        "https://boardgamegeek.com/boardgame/7803/ono-99",
-        "https://www.pagat.com/adders/98.html",
-        "https://boardgamegeek.com/thread/349599/ono-99-rules",
-        "https://www.geekyhobbies.com/how-to-play-ono-99-card-game-rules-and-instructions/"
-      ],
-      "notes": "Exact 54 counts cross-checked; full primary 1980 text not retrieved. 1986 Dutch sheet has differing reverse count; do not merge editions."
-    },
-    {
       "id": "lobo77-2019",
       "game": "lobo-77",
       "status": "selected",
@@ -350,407 +246,6 @@
         "https://blog.amigo-spiele.de/content/ap/rule/03910-DE-AmigoRule.pdf"
       ],
       "notes": "3 chips, fourth loss elimination; 11–66 repeat total also costs chip; >=77 ends round; x2 plays two then draws two; negative allowed."
-    },
-    {
-      "id": "lobo77-1993",
-      "game": "lobo-77",
-      "status": "selected",
-      "players": [
-        2,
-        8
-      ],
-      "hand": 5,
-      "expected": 56,
-      "groups": [
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 2,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 3,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 4,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 5,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 6,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 7,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 8,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 9,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 8,
-          "value": 10,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 1,
-          "value": 11,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 1,
-          "value": 22,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 1,
-          "value": 33,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 1,
-          "value": 44,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 1,
-          "value": 55,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 1,
-          "value": 66,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 1,
-          "value": 76,
-          "color": null
-        },
-        {
-          "kind": "number",
-          "count": 4,
-          "value": 0,
-          "color": null
-        },
-        {
-          "kind": "minus10",
-          "count": 4,
-          "value": -10,
-          "color": null
-        },
-        {
-          "kind": "play2",
-          "count": 4,
-          "value": null,
-          "color": null
-        },
-        {
-          "kind": "reverse",
-          "count": 5,
-          "value": null,
-          "color": null
-        }
-      ],
-      "sources": [
-        "https://blog.amigo-spiele.de/content/ap/rule/03910-ES-AmigoRule.pdf"
-      ],
-      "notes": "Spanish/Portuguese source confirms one chip at >=77; English translation conflicts. Keep edition evidence separate."
-    },
-    {
-      "id": "dos-2018",
-      "game": "dos",
-      "status": "selected",
-      "players": [
-        2,
-        4
-      ],
-      "hand": 7,
-      "expected": 108,
-      "groups": [
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 1,
-          "color": "red"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 3,
-          "color": "red"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 4,
-          "color": "red"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 5,
-          "color": "red"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 6,
-          "color": "red"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 7,
-          "color": "red"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 8,
-          "color": "red"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 9,
-          "color": "red"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 10,
-          "color": "red"
-        },
-        {
-          "kind": "wildNumber",
-          "count": 2,
-          "value": null,
-          "color": "red"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 1,
-          "color": "yellow"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 3,
-          "color": "yellow"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 4,
-          "color": "yellow"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 5,
-          "color": "yellow"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 6,
-          "color": "yellow"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 7,
-          "color": "yellow"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 8,
-          "color": "yellow"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 9,
-          "color": "yellow"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 10,
-          "color": "yellow"
-        },
-        {
-          "kind": "wildNumber",
-          "count": 2,
-          "value": null,
-          "color": "yellow"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 1,
-          "color": "green"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 3,
-          "color": "green"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 4,
-          "color": "green"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 5,
-          "color": "green"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 6,
-          "color": "green"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 7,
-          "color": "green"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 8,
-          "color": "green"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 9,
-          "color": "green"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 10,
-          "color": "green"
-        },
-        {
-          "kind": "wildNumber",
-          "count": 2,
-          "value": null,
-          "color": "green"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 1,
-          "color": "blue"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 3,
-          "color": "blue"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 4,
-          "color": "blue"
-        },
-        {
-          "kind": "number",
-          "count": 3,
-          "value": 5,
-          "color": "blue"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 6,
-          "color": "blue"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 7,
-          "color": "blue"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 8,
-          "color": "blue"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 9,
-          "color": "blue"
-        },
-        {
-          "kind": "number",
-          "count": 2,
-          "value": 10,
-          "color": "blue"
-        },
-        {
-          "kind": "wildNumber",
-          "count": 2,
-          "value": null,
-          "color": "blue"
-        },
-        {
-          "kind": "wildDos",
-          "count": 12,
-          "value": 2,
-          "color": null
-        }
-      ],
-      "sources": [
-        "https://service.mattel.com/instruction_sheets/FRM36-DOS.pdf",
-        "https://service.mattel.com/instruction_sheets/GCY94-Eng.pdf"
-      ],
-      "notes": "Center row matches by number or sum; color bonuses; 200 points; Splash same rules and 108-card inventory."
     },
     {
       "id": "dos-2023",
@@ -1086,11 +581,36 @@
       "id": "ono99-1986",
       "reason": "Dutch source has an inconsistent inventory; no guessed card.",
       "source": "https://spelarch.vives.be/PDFspelregels/4315.pdf"
+    },
+    {
+      "id": "ono99-1980",
+      "reason": "User scope decision 2026-12-08: modern editions only; no legacy mode.",
+      "sources": [
+        "https://boardgamegeek.com/boardgame/7803/ono-99",
+        "https://www.pagat.com/adders/98.html",
+        "https://boardgamegeek.com/thread/349599/ono-99-rules",
+        "https://www.geekyhobbies.com/how-to-play-ono-99-card-game-rules-and-instructions/"
+      ]
+    },
+    {
+      "id": "lobo77-1993",
+      "reason": "User scope decision 2026-12-08: modern editions only; no legacy mode.",
+      "sources": [
+        "https://blog.amigo-spiele.de/content/ap/rule/03910-ES-AmigoRule.pdf"
+      ]
+    },
+    {
+      "id": "dos-2018",
+      "reason": "User scope decision 2026-12-08: modern editions only; no legacy mode.",
+      "sources": [
+        "https://service.mattel.com/instruction_sheets/FRM36-DOS.pdf",
+        "https://service.mattel.com/instruction_sheets/GCY94-Eng.pdf"
+      ]
     }
   ],
   "engineSelection": {
     "card": "core/card-engine.js, src/card-kit.js, src/card-hand.js, src/card-inspector.js, src/card-adapters.js; deal, play, draw, zoom, discard, hand layout",
-    "token": "ctx.tokens.mount for Lobo and eligible vintage ONO chips",
+    "token": "ctx.tokens.mount for Lobo 77 life chips; not applicable to modern ONO 99 or DOS.",
     "ui": "ctx.ui.role, theme V4, fixed mobile zones; no global layout forcing",
     "numbers": "ctx.numbers.render/update static; ctx.numberMotion for confirmed sum changes",
     "fx": "ctx.fx.scope(root), fx.play, fx.sfx; single owner per event",
@@ -1103,5 +623,6 @@
     "dice": "N/A: no dice",
     "networkGraph": "N/A: no graph mechanics"
   },
-  "release": "One branch, no catalog registration or main deployment in P0; integrate all three before release. No existing IDs or protocol changes."
+  "release": "One branch, no catalog registration or main deployment in P0; integrate all three before release. No existing IDs or protocol changes.",
+  "editionPolicy": "One modern edition per game; no edition selector or legacy rules. User approval 2026-12-08."
 }
