@@ -60,7 +60,7 @@ export function mount(container,ctx){
    const sym=symbolNames.indexOf(d.row===2?'major':d.icon)+1,hasFrame=!!art('frame',slot),heading=hasFrame?'#ffffff':'#202b36';
    // Keep the layer order fixed across art and fallback for sizing in game-local CSS.
    const layers=[
-     layer('illustration',art('building',d.slot)?'art':'icon',[.046,.2143,.908,.4036],art('building',d.slot)?artRef('building',d.slot):icons[d.id]||'▣'),
+     {...layer('illustration',art('building',d.slot)?'art':'icon',[.024,.176,.952,.464],art('building',d.slot)?artRef('building',d.slot):icons[d.id]||'▣'),fit:d.row===2?'contain':'cover'},
      {...layer('frame','art',[0,0,1,1],artRef('frame',slot)),fit:'cover'},
      layer('roll','text',[.065,.0271,.665,.0679],d.row===2?'★':d.rolls.join('·'),heading),
      layer('name','text',[.065,.0979,.665,.0686],d.name,heading),
