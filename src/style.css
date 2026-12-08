@@ -800,27 +800,9 @@ html.aa-frame-game:not(.aa-frame-favorite) .archive-shell .archive-gallery #favG
 }
 
 /* Static neutral portraits: character-specific eye-line framing, independent of full standing art. */
-.av.ba-profile-standing{background-size:var(--ba-portrait-size,100%) auto;background-position:center var(--ba-portrait-y,15%);background-repeat:no-repeat}
-.av.ba-profile-standing[data-ba-portrait="rapi"]{--ba-portrait-size:94%;--ba-portrait-y:90.9%}
-.av.ba-profile-standing[data-ba-portrait="edel"]{--ba-portrait-size:100%;--ba-portrait-y:-21%}
-.av.ba-profile-standing[data-ba-portrait="yuno"]{--ba-portrait-size:100%;--ba-portrait-y:3%}
-.av.ba-profile-standing[data-ba-portrait="yukiteru"]{--ba-portrait-size:100%;--ba-portrait-y:36%}
-.av.ba-profile-standing[data-ba-portrait="scarlet"]{--ba-portrait-size:96%;--ba-portrait-y:12.7%}
-.av.ba-profile-standing[data-ba-portrait="frieren"]{--ba-portrait-size:100%;--ba-portrait-y:-42%}
-.av.ba-profile-standing[data-ba-portrait="fern"]{--ba-portrait-size:100%;--ba-portrait-y:21%}
-.av.ba-profile-standing[data-ba-portrait="stark"]{--ba-portrait-size:100%;--ba-portrait-y:12%}
-.av.ba-profile-standing[data-ba-portrait="levi"]{--ba-portrait-size:100%;--ba-portrait-y:21%}
-.av.ba-profile-standing[data-ba-portrait="eren"]{--ba-portrait-size:100%;--ba-portrait-y:33%}
-.av.ba-profile-standing[data-ba-portrait="mikasa"]{--ba-portrait-size:115%;--ba-portrait-y:41.3%}
-.av.ba-profile-standing[data-ba-portrait="erwin"]{--ba-portrait-size:124%;--ba-portrait-y:39.2%}
-.av.ba-profile-standing[data-ba-portrait="shinchan"]{--ba-portrait-size:108%;--ba-portrait-y:83.6%}
-.av.ba-profile-standing[data-ba-portrait="chiikawa"]{--ba-portrait-size:100%;--ba-portrait-y:60%}
-.av.ba-profile-standing[data-ba-portrait="hachiware"]{--ba-portrait-size:100%;--ba-portrait-y:75%}
-.av.ba-profile-standing[data-ba-portrait="usagi"]{--ba-portrait-size:96%;--ba-portrait-y:101.9%}
-.av.ba-profile-standing[data-ba-portrait="yunseo"]{--ba-portrait-size:104%;--ba-portrait-y:46%}
-.av.ba-profile-standing[data-ba-portrait="hitori"]{--ba-portrait-size:110%;--ba-portrait-y:63.6%}
-.av.ba-profile-standing[data-ba-portrait="ryo"]{--ba-portrait-size:108%;--ba-portrait-y:61.5%}
-.av.ba-profile-standing[data-ba-portrait="kita"]{--ba-portrait-size:110%;--ba-portrait-y:56.6%}
+.av.ba-profile-standing{background-size:100% auto;background-position:center 15%;background-repeat:no-repeat}
+/* The common framing engine supplies a normalized canvas. Square profile crops use the same eye line. */
+.av.ba-framed-portrait:not([data-ba-standing]){background-size:100% auto;background-position:center 15%}
 .hero .av.ba-profile-standing{background-size:contain;background-position:center bottom}
 
 /* S4: preserve existing seat geometry; only installed standing art loses its avatar frame. */
@@ -998,3 +980,6 @@ html.aa-frame-game:not(.aa-frame-favorite) .archive-shell .archive-gallery #favG
 .g-duel .duel-seat[data-standing-active=true]>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),.sx-root .sx-player.turn>b>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_){filter:drop-shadow(0 0 4px #ffd66f) drop-shadow(0 2px 2px #0007)!important}
 .g-splendor:not(.sx-root) .sp-av.sp-standing:not(#_):not(#_):not(#_):not(#_):not(#_),.g-splendor:not(.sx-root) .sp-av:has(>.av:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_){background:none!important;border-color:transparent!important;border-image:none!important;border-radius:0!important;box-shadow:none!important}
 .g-splendor:not(.sx-root) .sp-me .sp-av.sp-standing>img:not(#_):not(#_):not(#_):not(#_):not(#_){width:100%!important;height:100%!important;object-fit:contain!important;object-position:center bottom!important;clip-path:none!important;border-radius:0!important}
+
+/* Preserve the shared frame even in the older image-based Splendor renderer. */
+.g-splendor.g-splendor:not(.sx-root) .sp-av.sp-standing>img:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){width:100%!important;height:100%!important;object-fit:contain!important;object-position:center bottom!important;clip-path:none!important;border-radius:0!important}
