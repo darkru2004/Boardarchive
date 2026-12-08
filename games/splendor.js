@@ -209,6 +209,26 @@ function chooseAct(s, seat, tr, rng, info) {
     if (P.winSense && myPts + gain >= WIN_PTS) v += 200 + gain * 10;
     return { m, c, gain, v: jitter(v, rng, P.noise) };
   });
+  // At the end of the final round there is no future discount income.
+  if (P.skill >= 9 && s.ending && buys.length) {
+    const top = buys.slice().sort((a,z) => z.gain-a.gain || z.v-a.v)[0];
+    if (top.gain > 0) return { move:top.m, reason:myPts+top.gain>=WIN_PTS?'win':top.c.pts>=3?'big':'buy' };
+  }
+  // Lv.10 can buy a rival's sole visible winning card instead of leaving it open.
+  // Ignore hidden reserves completely; a known open winning reserve invalidates this defense.
+  if (P.skill === 10 && s.n === 2 && !s.ending) {
+    const opp = blockTargets(s,seat,tr,info)[0];
+    if (opp != null) {
+      const o=s.players[opp], ob=bonusOf(o), op=pointsOf(o);
+      const wins=c=>canAfford(o,ob,c)&&op+c.pts+(nobleAfter(s,ob,c)?3:0)>=WIN_PTS;
+      const threats=s.table.flat().filter(id=>id!=null).map(id=>CARDS[id]).filter(wins);
+      const knownReserve=o.res.some(q=>q.open&&wins(CARDS[q.id]));
+      if (threats.length===1&&!knownReserve) {
+        const buy=buys.find(x=>x.m.t==='buy'&&x.c.id===threats[0].id);
+        if (buy) return {move:buy.m,reason:'block'};
+      }
+    }
+  }
   // 2) 가로채기: 상대가 바로 살 수 있는 큰 카드(또는 그걸로 이길 카드)를 예약
   if ((P.skill <= 1 || P.skill >= 5) && p.res.length < 3) {
     let blk = null, bp = 0;
@@ -284,6 +304,24 @@ function chooseDiscard(s, seat, tr, rng) {
   const p = s.players[seat], b = bonusOf(p), t = aiTarget(s, seat, botParams(tr), rng);
   const want = [0, 0, 0, 0, 0];
   if (t) for (let i = 0; i < 5; i++) want[i] = Math.max(0, t.cost[i] - b[i]);
+  // Lv.8+: when returning gems, preserve useful alternative purchases as well as the main goal.
+  if ((tr.skill??5) >= 8) {
+    const all=s.table.flat().filter(id=>id!=null).map(id=>CARDS[id]).concat(p.res.map(x=>CARDS[x.id]));
+    const before=c=>Math.max(0,shortOf(p,b,c).tot-p.tok[5]);
+    let pick=null,bv=-Infinity;
+    for (let k=0;k<5;k++) if(p.tok[k]>0) {
+      const tok=p.tok.slice();tok[k]--;
+      let harm=0;
+      for(const c of all){
+        const d=before(c),after=Math.max(0,shortOf({...p,tok},b,c).tot-tok[5]);
+        harm+=(after-d)*(c.pts+1)/((1+d)*(1+d));
+      }
+      const primary=t?Math.max(0,shortOf({...p,tok},b,t).tot-tok[5])-before(t):0;
+      const v=-2*harm-primary+p.tok[k]*.02;
+      if(v>bv){bv=v;pick=k;}
+    }
+    if(pick!=null)return {move:{t:'discard',c:pick},reason:'discard'};
+  }
   let best = -1, bs = -1e9;
   for (let c = 0; c < 5; c++) if (p.tok[c] > 0) { const v = p.tok[c] - want[c] + rng.next() * 0.01; if (v > bs) { bs = v; best = c; } }
   if (best < 0) best = 5;
