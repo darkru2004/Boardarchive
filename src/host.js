@@ -160,7 +160,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     players: players.map(p => ({ seat: p.seat, name: p.human&&!p.profileBadge ? '방장' : p.name, color: p.human&&!p.profileBadge ? REMOTE_COLOR : p.color, initial: p.human&&!p.profileBadge ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
-  const standing=createStandingAvatars({players,commonArt:id=>commonStandingArt(app.portraits,id),refresh:seat=>refreshPortraits(app,players,gameRoot,seat,standing),enabled:entry.id!=='splendor'||!!netHost});
+  const standing=createStandingAvatars({players,commonArt:id=>commonStandingArt(app.portraits,id),refresh:seat=>refreshPortraits(app,players,gameRoot,seat,standing)});
   let instance = null, finished = false, leaving=false, confirmExit = false, layoutMenuMount=null, playMenu=null;
   const replacements=netHost?createTakeoverManager({players,seats,characters:app.characters,gameId:entry.id,rng:makeRng()}):null;
   const reconnectJobs=new Map(),reconnectSeen=new Map();
