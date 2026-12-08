@@ -119,6 +119,7 @@ function refreshPortraits(app,players,root,seat,standing=null){
     const fresh=trackedAvatar(app,players,seat,size,standing);
     node.style.setProperty('--c',fresh.style.getPropertyValue('--c'));node.style.backgroundImage=fresh.style.backgroundImage;
     node.textContent=fresh.textContent;
+    node.classList.toggle('ba-profile-standing',fresh.classList.contains('ba-profile-standing'));
     if(fresh.dataset.baStanding||node.dataset.baStanding){for(const prop of ['backgroundSize','backgroundPosition','backgroundRepeat'])node.style[prop]=fresh.style[prop];if(fresh.dataset.baStanding){node.dataset.baStanding='1';node.dataset.standingMood=fresh.dataset.standingMood;}else{delete node.dataset.baStanding;delete node.dataset.standingMood;}}
     for(const key of ['title','aria-label']){if(fresh.hasAttribute(key))node.setAttribute(key,fresh.getAttribute(key));else if(node.dataset.baTakeover==='1')node.removeAttribute(key)}
     node.dataset.baTakeover=players[seat]?.takeover?'1':'0';

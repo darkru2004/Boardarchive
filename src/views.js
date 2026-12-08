@@ -1,5 +1,6 @@
+import {characterPortrait} from '../core/character-standing.js';
 import {familyProfileButton} from './family-profile-ui.js';
-import {loadFamily} from '../core/family-profile.js';
+import {loadFamily,activeBadge} from '../core/family-profile.js';
 import { gameActivity, matchesGame, matchesPlayers, orderedGames, pinnedGames, ARCHIVE_CATEGORIES, matchesCategory, categoryGroups } from '../core/archive-catalog.js';
 import { h, avatar, modal, toast, fileToPortrait, fileToCover, downloadJson, fmtDate, pct, ornament, bubbles, dieSvg, lockSvg } from './ui.js';
 import { TRAIT_KEYS, TRAIT_LABELS, TARGET_LABELS, APP_VERSION, SCHEMA } from '../core/schema.js';
@@ -271,7 +272,7 @@ export function setupPanel(app, entry, count, holder) {
       entry.mode === 'coop' ? h('div', { class: 'muted', style: 'margin:6px 0' }, '협력 게임: 캐릭터들이 한 팀이에요. 난이도는 게임 안에서 고릅니다.') : count===1 ? null : h('div', { class: 'cnt diff' }, h('small', { style: 'margin-right:6px' }, '난이도'), ...DIFFICULTIES.map(d =>
         h('button', { class: 'btn small' + (d === diff ? ' on' : ''), 'data-d': d, onclick: () => { diff = d; try { localStorage.setItem('ba_diff', d); } catch {} seats = draw(); render(); } }, DIFF_LABEL[d]))),
       h('div', { class: 'seats', style: 'background:#00000030;padding:12px 6px 8px' }, ...seats.map(s => h('div', { class: 'th seat' + (s.human ? ' me' : '') },
-        avatar(app, s.characterId, 58), s.human ? '나' : app.lookup(s.characterId).name.split(' ').pop(), h('small', {}, `${s.seat + 1}번 자리`)))),
+        avatar(app, s.characterId, 58, s.human?activeBadge(app.familyProfiles):null), s.human ? '나' : app.lookup(s.characterId).name.split(' ').pop(), h('small', {}, `${s.seat + 1}번 자리`)))),
       h('div', { class: 'muted', style: 'margin-bottom:10px' }, count===1?'혼자 플레이합니다.':entry.mode === 'coop' || diff === 'random' ? '함께할 캐릭터와 자리 순서는 판마다 무작위로 정해져요. 1번 자리부터 시작합니다.' : `${DIFF_LABEL[diff]}: 이 게임에서 실력이 ${diff === 'easy' ? '낮은' : diff === 'hard' ? '높은' : '중간인'} 캐릭터들이 앉아요. (봇 수준은 그대로)`),
       h('div', { class: 'row' },
         h('button', { class: 'btn small', id: 'btnRec', onclick: () => { location.hash = '#/records/' + entry.id; } }, '기록', h('small', {}, 'RECORD')),
@@ -333,11 +334,12 @@ export async function dexView(app, root) {
       app.portraits.set(sel.id, dataUrl); toast('초상화를 저장했어요'); app.render();
     } catch (err) { toast('이미지를 읽지 못했어요: ' + err.message); }
   } });
+  const profileArt=characterPortrait(app.portraits,sel.id);
   const heroAv = avatar(app, sel.id, 'css');
   root.append(h('div', { class: 'dexstage' },
     h('div', { class: 'pol sel hero', style: 'cursor:default' },
       h('div', { class: 'no' }, rank), h('div', { class: 'st' }, rivals.length ? `RIVAL · ${rivals.join(', ')}` : ''),
-      h('div', { class: 'pic' }, heroAv, app.portraits.has(sel.id) ? null : h('span', { class: 'lbl' }, 'PORTRAIT')),
+      h('div', { class: 'pic' }, heroAv, profileArt ? null : h('span', { class: 'lbl' }, 'PORTRAIT')),
       h('div', { class: 'ttl' }, sel.name), h('div', { class: 'meta' }, TARGET_LABELS[sel.traits.targetMode])),
     h('div', { class: 'paper sheet' }, h('h4', {}, sel.name),
       h('div', { class: 'rk' }, `기본 실력 ${sel.traits.skill} · ${rank}등급 · ${profile.played}전 · ${profile.experience.label}`),
@@ -345,8 +347,8 @@ export async function dexView(app, root) {
     line ? h('div', { class: 'paper taped quote' }, line, h('em', {}, sel.lines.win ? '이겼을 때' : '시작할 때')) : null,
     ornament(80, 'left:44%;top:300px'), ...bubbles([['82%', '70px', 14], ['87%', '52px', 8], ['4%', '300px', 10]])));
   root.append(h('div', { class: 'row', style: 'justify-content:center;margin:6px 0 18px' },
-    h('button', { class: 'btn go small', onclick: () => input.click() }, app.portraits.has(sel.id) ? '초상화 바꾸기' : '초상화 넣기'),
-    app.portraits.has(sel.id) ? h('button', { class: 'btn small', onclick: async () => { await app.storage.del('portraits', sel.id); app.portraits.delete(sel.id); toast('초상화를 지웠어요'); app.render(); } }, '지우기') : null, input));
+    h('button', { class: 'btn go small', onclick: () => input.click() }, profileArt?.standing?'예비 초상화 설정':app.portraits.has(sel.id) ? '초상화 바꾸기' : '초상화 넣기'),
+    app.portraits.has(sel.id) ? h('button', { class: 'btn small', onclick: async () => { await app.storage.del('portraits', sel.id); app.portraits.delete(sel.id); toast('초상화를 지웠어요'); app.render(); } }, profileArt?.standing?'예비 초상화 지우기':'지우기') : null, input));
   root.append(h('div', { class: 'thumbs', style: 'background:#00000026;padding:14px 8px 10px' }, ...app.characters.map(c =>
     h('button', { class: 'th dex' + (c.id === sel.id ? ' on' : ''), 'data-id': c.id, onclick: () => { app.dexSel = c.id; app.render(); } },
       avatar(app, c.id, 62), c.name.split(' ').pop(), h('small', {}, c.status === 'retired' ? '퇴역' : profiles[c.id].played ? `${profiles[c.id].played}전 · ${profiles[c.id].experience.label}` : '미대면')))));

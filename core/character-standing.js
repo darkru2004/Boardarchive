@@ -11,6 +11,13 @@ export function commonStandingArt(portraits,id){
 export function validStandingArt(list){
   return Array.isArray(list)&&list.length===STANDING_MOODS.length&&Array.from(list).every(u=>typeof u==='string'&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(u));
 }
+// The neutral standing asset is also the canonical static profile; old portraits remain intact.
+export function characterPortrait(portraits,id){
+  if(!standingGroup(id))return null;
+  const src=portraits.get(standingKey(id,'neutral'));
+  if(typeof src==='string'&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(src))return {src,standing:true};
+  const fallback=portraits.get(id);return fallback?{src:fallback,standing:false}:null;
+}
 // Game adapters supply public events only. Result always outranks reaction and turn.
 export function standingMood({result=null,reaction=null,thinking=false,positive=false}={}){
   if(result==='win')return 1;
