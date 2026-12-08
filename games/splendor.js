@@ -113,6 +113,7 @@ function endTurn(s, seat) {
 function botParams(tr) {
   const sk = tr.skill ?? 5, ag = tr.aggression ?? 5, rk = tr.risk ?? 5, pa = tr.patience ?? 5;
   return {
+    skill: sk,
     noise: Math.max(0, (10 - sk) * 0.025),            // 평가값 흔들림
     slip: 0,              // 가끔 엉뚱한 수(실력 5 이하에서만)
     ptw: 12 - (pa - 5) * 0.7,                         // 점수 가중치
@@ -142,6 +143,8 @@ function aiTarget(s, seat, P, rng) {
   for (const c of all) {
     const def = Math.max(0, shortOf(p, b, c).tot - p.tok[5]);
     let v = late ? (c.pts * 4 + 1) / (def + 1) : (c.pts * P.tw + 1 + nobleHelp(s, b, c) * P.nw) / (def + 1);
+    // Novice: visible points and missing gems, not long-term noble forecasts.
+    if (P.skill <= 4) v = (c.pts * 2 + 1) / (1 + def);
     v = jitter(v, rng, P.noise * 1.5);
     if (v > bs) { bs = v; best = c; }
   }
@@ -182,6 +185,8 @@ function chooseAct(s, seat, tr, rng, info) {
     const nb = nobleAfter(s, b, c);
     const gain = c.pts + (nb ? 3 : 0);
     let v = c.pts * P.ptw + nobleHelp(s, b, c) * P.nw * 1.5 + synergy(s, b, c) * P.syn - spent * 0.3 + (c.lv === 1 ? 0.5 : 0) + (nb ? 30 : 0) + (m.t === 'buyr' ? 2 : 0);
+    // Keep immediate noble rewards and winning moves, but distinguish planning depth.
+    if (P.skill <= 4) v = c.pts * 5 - spent + (nb ? 30 : 0);
     if (P.late && maxPts(s) >= 11) v += c.pts * 6;
     if (P.winSense && myPts + gain >= WIN_PTS) v += 200 + gain * 10;
     return { m, c, gain, v: jitter(v, rng, P.noise) };
