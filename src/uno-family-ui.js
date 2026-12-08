@@ -310,8 +310,9 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   commit:(t,a)=>{if(kind==='golf'){const at=golfSlots.get(a.id),m=legal().find(m=>m.t==='replace'&&m.index===at?.index&&m.row===at?.row);return m?perform(m):false;}activate('hand',t.id);return true;}
  });
  if(guest)offs.push(BoardDrag.watchRecovery(net,drag));
- if(s){render(false);syncFinish();}
+ if(s){render(false);syncFinish();if(!guest)schedule();}
  else if(!guest&&ctx.resumeState?.family===kind&&ctx.resumeState.n===ctx.players.length){s=ctx.resumeState;render(false);schedule();}
+ else if(!guest&&ctx.unoFamilyOptions)start(ctx.unoFamilyOptions);
  else if(!guest)configure();
  else status.textContent='방장 설정 중';
  return {destroy(){dead=true;clearTimeout(botTimer);clearRace();for(const off of offs)try{off?.();}catch{}drag?.destroy();coinKit?.destroy();kit.dispose();fx?.releaseScope?.();root.remove();st.remove();}};
