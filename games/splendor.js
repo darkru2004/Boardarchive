@@ -441,7 +441,7 @@ function mountSplendor(self, container, ctx) {
   const colorOf = seat => ctx.players[seat].color || '#888';
   // Shared standing renderer: layout and public game-event adapter stay local.
   const standing = createStandingRenderer({
-    players:ctx.players,art:ctx.art,avatar:ctx.avatar,enabled:!net,className:'sp-standing',
+    players:ctx.players,art:ctx.artAt||ctx.art,commonArt:ctx.standingArt,avatar:ctx.avatar,enabled:!net,className:'sp-standing',
     mood:seat=>standingMood({
       result:s.over?(self.result(s).ranking.find(r=>r.seat===seat)?.rank===1?'win':'lose'):null,
       reaction:speech[seat]?.key,
