@@ -393,10 +393,13 @@ jobs:
         run: |
           node tools/sdk-release-scope.mjs "$BASE" --focus > "$RUNNER_TEMP/focus.json"
           cat "$RUNNER_TEMP/focus.json"
-          echo "browser=$(jq -r 'any(.[]; endswith(\".browser.py\"))' "$RUNNER_TEMP/focus.json")" >> "$GITHUB_OUTPUT"
+          browser=$(jq -r 'any(.[]; endswith(".browser.py"))' "$RUNNER_TEMP/focus.json")
+          jq -r '.[] | select(endswith(".mjs"))' "$RUNNER_TEMP/focus.json" > "$RUNNER_TEMP/focus-native.txt"
+          jq -r '.[] | select(endswith(".browser.py"))' "$RUNNER_TEMP/focus.json" > "$RUNNER_TEMP/focus-browser.txt"
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
       - name: Run changed-game native tests
         run: |
-          mapfile -t files < <(jq -r '.[] | select(endswith(\".mjs\"))' "$RUNNER_TEMP/focus.json")
+          mapfile -t files < "$RUNNER_TEMP/focus-native.txt"
           if [ "${#files[@]}" -gt 0 ]; then node --experimental-default-type=module --test "${files[@]}"; fi
       - uses: actions/setup-python@v5
         if: steps.focus.outputs.browser == 'true' || needs.intake.outputs.lane == 'visual'
@@ -411,4 +414,4 @@ jobs:
           python -m playwright install --with-deps chromium
           if [ ! -x /usr/bin/google-chrome ]; then sudo ln -s "$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')" /usr/bin/google-chrome; fi
           if [ "$LANE" = visual ]; then python tests/sdk-boot.browser.py; fi
-          while IFS= read -r file; do python "$file"; done < <(jq -r '.[] | select(endswith(\".browser.py\"))' "$RUNNER_TEMP/focus.json")
+          while IFS= read -r file; do python "$file"; done < "$RUNNER_TEMP/focus-browser.txt"
