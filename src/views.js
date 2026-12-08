@@ -51,11 +51,12 @@ export async function homeView(app, root) {
     homePrefs(app),
     Promise.all(app.games.map(async g=>{try{return [g.id,await loadCampaign(app.storage,g.id,AUTO_SLOT)];}catch{return [g.id,null];}}))
   ]);
+  const catalogGames=app.games.filter(g=>g.variantOf!=='uno');
   const ov = overall(recs), gs = gameStats(recs), cs = coopStats(recs).byGame;
   root.append(h('header', {class:'archive-hero'},
     h('div', {class:'hero-copy'}, h('div',{class:'archive-kicker'},'THE BOARD GAME CLUB'),
       h('h1',{},'Board Archive'),h('p',{},'나만의 보드게임 컬렉션')),
-    h('div',{class:'hero-score'},h('span',{},'누적 플레이'),h('strong',{},recs.length),h('small',{},`${ov.wins}승 · ${app.games.length}개 게임`)),
+    h('div',{class:'hero-score'},h('span',{},'누적 플레이'),h('strong',{},recs.length),h('small',{},`${ov.wins}승 · ${catalogGames.length}개 게임`)),
     h('div',{class:'archive-hero-actions'},familyProfileButton(app),
       app.games.some(netGame) ? h('button',{class:'btn go archive-join archive-multi-join',id:'btnJoin',onclick:()=>openMultiplayerJoin(app)},'연결 참가',h('small',{},'온라인 · 로컬')) : null)));
   if (recs.length - meta.recordsAt >= BACKUP_NUDGE_EVERY) {
@@ -64,7 +65,7 @@ export async function homeView(app, root) {
   const st = (g) => (g.mode === 'coop' ? (cs[g.id] && { wins: cs[g.id].wins }) : gs[g.id]);
   const activity=gameActivity(recs);
   const count = id => activity.get(id)?.count || 0;
-  const order = app.games.map((g, i) => ({ g, i }));
+  const order = catalogGames.map((g, i) => ({ g, i }));
   function getFavorites() {
     if (prefs.mode === 'pin') return pinnedGames(order,prefs.pins).slice(0,prefs.count);
     const ranked = order.filter(o => count(o.g.id) > 0).sort((a,b) => count(b.g.id)-count(a.g.id) || a.i-b.i);
@@ -82,19 +83,19 @@ export async function homeView(app, root) {
   if(!FILTERS.some(f=>f[0]===hf))hf='all';
   if(layout!=='list')layout='gallery';
   let category=read('ba_homecategory','all');
-  const categoryItems=[['all','전체 장르'],...ARCHIVE_CATEGORIES.filter(([id])=>app.games.some(g=>matchesCategory(g,id)))];
+  const categoryItems=[['all','전체 장르'],...ARCHIVE_CATEGORIES.filter(([id])=>catalogGames.some(g=>matchesCategory(g,id)))];
   if(!categoryItems.some(([id])=>id===category))category='all';
   let query='', sort=read('ba_bggsort','default'), wf=read('ba_bggweight','all'), pf=read('ba_homeplayers','all');
-  const PLAYER_FILTERS=[['all','전체 인원'],...Array.from({length:Math.max(4,...app.games.map(g=>g.players.max))},(_,i)=>[String(i+1),(i+1)+'인 가능'])];
+  const PLAYER_FILTERS=[['all','전체 인원'],...Array.from({length:Math.max(4,...catalogGames.map(g=>g.players.max))},(_,i)=>[String(i+1),(i+1)+'인 가능'])];
   if(!PLAYER_FILTERS.some(x=>x[0]===pf))pf='all';
   if(!BGG_SORTS.some(x=>x[0]===sort))sort='default';
   if(!BGG_FILTERS.some(x=>x[0]===wf))wf='all';
   const catalog=h('div',{id:'archiveCatalog'});
   const search=h('input',{id:'archiveSearch',type:'search',placeholder:'게임 이름 검색','aria-label':'게임 이름 검색',autocomplete:'off',oninput:e=>{query=e.currentTarget.value.trim().toLowerCase();drawCatalog();}});
-  const match=g=>matchesGame(g,query);
+  const match=g=>matchesGame(g,query)||(g.id==='uno'&&app.games.some(v=>v.variantOf==='uno'&&matchesGame(v,query)));
   // Keep every existing filter and preference key. Only common choices occupy the first row.
   const QUICK_IDS=['all','favorite','solo','two','coop','wifi'];
-  const chip=([k,n,fn])=>h('button',{class:'btn small'+(hf===k?' on':''),'data-hf':k,'aria-pressed':String(hf===k),onclick:()=>{hf=k;write('ba_homefilter',k);drawCatalog();}},n,h('small',{},String(app.games.filter(fn).length)));
+  const chip=([k,n,fn])=>h('button',{class:'btn small'+(hf===k?' on':''),'data-hf':k,'aria-pressed':String(hf===k),onclick:()=>{hf=k;write('ba_homefilter',k);drawCatalog();}},n,h('small',{},String(catalogGames.filter(fn).length)));
   const chips=h('div',{id:'homeFilter',class:'archive-filter-groups'},h('div',{class:'homechips archive-quick-filters'},...QUICK_IDS.map(id=>chip(FILTERS.find(f=>f[0]===id)))));
   const extraChips=h('div',{class:'homechips archive-extra-chips'},...FILTERS.filter(f=>!QUICK_IDS.includes(f[0])).map(chip));
   chips.append(extraChips);
@@ -146,7 +147,7 @@ export async function homeView(app, root) {
     gc(o,false),h('button',{class:'archive-pin'+(selected(o.g.id)?' on':''),'data-pin':o.g.id,'aria-pressed':String(selected(o.g.id)),'aria-label':o.g.name+' 즐겨찾기 '+(selected(o.g.id)?'해제':'고정'),title:prefs.mode==='auto'?'직접 고정 모드로 전환':'즐겨찾기 고정/해제',onclick:()=>togglePin(o.g.id)},selected(o.g.id)?'★':'☆'));
   const heading=(title,sub)=>h('h2',{class:'secH'},title,h('small',{},sub));
   function drawCatalog(){
-    for(const b of chips.querySelectorAll('button')){const on=b.dataset.hf===hf;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));const f=FILTERS.find(x=>x[0]===b.dataset.hf);b.querySelector('small').textContent=String(app.games.filter(f[2]).length);}
+    for(const b of chips.querySelectorAll('button')){const on=b.dataset.hf===hf;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));const f=FILTERS.find(x=>x[0]===b.dataset.hf);b.querySelector('small').textContent=String(catalogGames.filter(f[2]).length);}
     for(const b of modeButtons.querySelectorAll('button')){const on=b.dataset.layout===layout;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}
     catalog.className='archive-catalog '+(layout==='list'?'archive-list':'archive-gallery');
     const fn=FILTERS.find(f=>f[0]===hf)[2];
@@ -251,9 +252,26 @@ export function setupPanel(app, entry, count, holder) {
   let diff = (() => { try { const d = localStorage.getItem('ba_diff'); return DIFFICULTIES.includes(d) ? d : 'random'; } catch { return 'random'; } })();
   const draw = () => drawSeats({ characters: app.characters, count, rng, difficulty: diff, gameId: entry.id });
   let seats = draw();
-  // Only Splendor exposes this launch-time choice; no registry or wire format changes.
+  // UNO add-ons have a separate internal identity so legacy base-game rooms and saves never consume expansion state.
+  const unoVariant=app.games.find(g=>g.id==='uno-expansion'&&g.variantOf==='uno');
+  const unoBase=app.games.find(g=>g.id==='uno');
+  const unoOptions=()=>!unoBase||!unoVariant||!['uno','uno-expansion'].includes(entry.id)?null:h('div',{id:'unoSetupMode',style:'margin:8px 0 12px;padding:8px;border:1px solid #a68c58;border-radius:8px'},
+    h('b',{},'게임 모드 선택'),
+    h('div',{class:'cnt',style:'flex-wrap:wrap;gap:4px;margin-top:6px'},...[unoBase,unoVariant].map(mode=>h('button',{type:'button',class:'btn small'+(entry.id===mode.id?' on':''),'aria-pressed':String(entry.id===mode.id),onclick:()=>{if(entry.id!==mode.id)app.startSetup(mode,Math.min(mode.players.max,count),holder);}},mode.id==='uno'?'기본판':'확장팩 6종'))),
+    h('small',{class:'muted'},entry.id==='uno'?'기존 규칙 및 저장 그대로':'아래에서 원하는 확장팩을 선택합니다. 기본판과 별도 저장·연결.'));
+  // Splendor launch-time choice.
   let splendorMask=entry.id==='splendor'&&Number.isInteger(entry.splendorExpansionMask)?entry.splendorExpansionMask&15:0;
-  const launchEntry=()=>entry.id==='splendor'?{...entry,splendorExpansionMask:splendorMask}:entry;
+  const unoPacks=[['stack','스택'],['reverse','리버스'],['swap','스왑'],['speed','스피드'],['billie','빌리 아일리시'],['defense','디펜스']];
+  let unoChosen=new Set(['stack']),mercyExpanded=false,spinSingle=false;
+  const familyOptions=()=>entry.id==='uno-expansion'?{packs:[...unoChosen]}:entry.id==='uno-no-mercy'?{expanded:mercyExpanded}:entry.id==='uno-spin'?{singleRound:spinSingle}:null;
+  const launchEntry=()=>entry.id==='splendor'?{...entry,splendorExpansionMask:splendorMask}:familyOptions()?{...entry,unoFamilyOptions:familyOptions()}:entry;
+  const unoPackOptions=()=>entry.id==='uno-expansion'?h('div',{id:'unoPackChoices',class:'cnt',style:'flex-wrap:wrap;gap:4px'},
+    ...unoPacks.map(([id,label])=>h('button',{type:'button',class:'btn small'+(unoChosen.has(id)?' on':''),'data-uno-pack':id,'aria-pressed':String(unoChosen.has(id)),onclick:()=>{if(unoChosen.has(id)){if(unoChosen.size>1)unoChosen.delete(id);}else unoChosen.add(id);render();}},label)),
+    h('button',{type:'button',class:'btn small'+(unoChosen.size===6?' on':''),onclick:()=>{unoChosen=new Set(unoPacks.map(([id])=>id));render();}},'전체 확장'),
+    h('small',{class:'muted',style:'width:100%'},(108+16*unoChosen.size)+'장 · '+unoChosen.size+'종 선택')):null;
+  const unoIndependentOptions=()=>entry.id==='uno-no-mercy'||entry.id==='uno-spin'?h('div',{id:'unoIndependentMode',style:'margin:8px 0 12px'},
+    h('b',{},'게임 모드 선택'),
+    h('div',{class:'cnt'},...[false,true].map(v=>{const mercy=entry.id==='uno-no-mercy',selected=mercy?mercyExpanded:spinSingle;return h('button',{class:'btn small'+(selected===v?' on':''),type:'button','aria-pressed':String(selected===v),onclick:()=>{if(mercy)mercyExpanded=v;else spinSingle=v;render();}},mercy?(v?'전용 확장 포함':'기본판'):(v?'한 라운드':'500점 정식 게임'));}))):null;
   const splendorOptions=()=>entry.id!=='splendor'?null:h('div',{id:'splendorSetupMode',style:'margin:8px 0 12px;padding:8px;border:1px solid #a68c58;border-radius:8px'},
     h('b',{},'게임 모드 선택'),
     h('div',{class:'cnt',style:'flex-wrap:wrap;gap:4px;margin-top:6px'},
@@ -266,6 +284,9 @@ export function setupPanel(app, entry, count, holder) {
     box.replaceChildren(...[
       h('h3', {}, `${plainName(entry.name)} · 자리 뽑기`),
       h('div',{class:'archive-bgg-detail'},bggLabel(entry),entry.bgg?.id?h('a',{href:entry.bgg.url||'https://boardgamegeek.com/boardgame/'+entry.bgg.id,target:'_blank',rel:'noopener noreferrer'},'BGG 원작 ↗'):null,entry.bgg?.basis==='base'||entry.bgg?.basis==='original-solo-adaptation'?h('small',{},'원작 기본판 기준'):entry.bgg?.original?h('small',{},'웨이트는 내부 추정치'):null),
+      unoOptions(),
+      unoPackOptions(),
+      unoIndependentOptions(),
       splendorOptions(),
       h('div', { class: 'cnt' }, ...Array.from({ length: maxN - entry.players.min + 1 }, (_, i) => entry.players.min + i).map(n =>
         h('button', { class: 'btn small' + (n === count ? ' on' : ''), 'data-n': n, onclick: () => { count = n; seats = draw(); render(); } }, `${n}인`))),
