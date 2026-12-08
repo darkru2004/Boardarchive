@@ -9,7 +9,7 @@ import {newGolf,golfMoves,applyGolf,chooseGolf,golfView,golfResult,checkGolf} fr
 import {mountFamily} from '../src/uno-family-ui.js';
 const classic=createClassicFamily(CLASSIC);
 const config={
- classic:{id:'uno',name:'우노 확장',max:10,minutes:15,definitions:[...CLASSIC,...Object.values(CLASSIC_PACKS).flat()],init:classic.newGame,moves:classic.legalMoves,apply:classic.applyMove,choose:classic.botChoose,view:classic.viewFor,result:classic.result,check:classic.check,
+ classic:{id:'uno-expansion',name:'우노 확장팩',max:10,minutes:15,definitions:[...CLASSIC,...Object.values(CLASSIC_PACKS).flat()],init:classic.newGame,moves:classic.legalMoves,apply:classic.applyMove,choose:classic.botChoose,view:classic.viewFor,result:classic.result,check:classic.check,
  text:'기본 우노의 색상·숫자·기호 일치 규칙에 선택한 확장을 추가합니다. 스택은 공격 누적, 리버스는 방향 전환과 반격, 스왑은 손패 교환, 스피드는 연속 카드 제출, 빌리 아일리시는 색상 전달·챌린지·공개, 디펜스는 공격 방어입니다. 내 손패가 한 장이 되면 UNO를 선언하세요.'},
  'all-wild':{id:'uno-all-wild',name:'우노 올 와일드',max:10,minutes:10,definitions:ALL_WILD,init:newAllWild,moves:allWildMoves,apply:applyAllWild,choose:chooseAllWild,view:allWildView,result:allWildResult,check:checkAllWild,
  text:'모든 카드가 와일드라 색상과 숫자를 맞출 필요가 없습니다. 스킵, 리버스, +2, +4, 지정 공격, 손패 교환을 사용하세요. 한 장 남으면 UNO를 선언하고, 손패를 먼저 비우면 이깁니다.'},
@@ -24,10 +24,11 @@ export function createFamilyGame(kind){
  const c=config[kind];if(!c)throw Error('Unknown UNO family variant');
  const raceMove={t:'raceResolve'};
  const game={
-  meta:{id:c.id,name:c.name,version:'0.1.0',players:{min:2,max:c.max},minutes:c.minutes,campaign:null,autosave:{schema:1},net:{guests:1,multiGuests:3}},
+  meta:{id:c.id,name:c.name,version:'0.1.0',compatVersion:1,players:{min:2,max:c.max},minutes:c.minutes,campaign:null,autosave:{schema:1},net:{guests:1,multiGuests:3}},
   rulesText:c.text,
   newGame({players,rng,options={}}){
-   const s=c.init({players,rng,...options});s.family=kind;s.rev=0;return s;
+   const opts=kind==='classic'&&options.packs===undefined?{...options,packs:['stack']}:options;
+   const s=c.init({players,rng,...opts});s.family=kind;s.rev=0;return s;
   },
   currentSeat:s=>s.turn,isOver:s=>s.phase==='over',
   legalMoves(s){return kind==='spin'&&s.phase==='race'?[raceMove]:c.moves(s);},
