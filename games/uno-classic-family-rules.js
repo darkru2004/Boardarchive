@@ -88,10 +88,11 @@ export function createClassicFamily(base){
  function reacts(s,id){
   const c=card(s,id),q=s.pending;
   if(q.kind==='draw'){
+   if(q.deflected)return false; // A Defense response is not itself a new Draw/Skip card.
    if(c.kind==='wildNoU'||block.has(c.kind))return true;
    if(stackKinds.has(c.kind))return q.stack||!c.color||c.color===s.color;
   }
-  return q.kind==='skip'&&(c.kind==='wildBlock'||c.kind==='wildBlockDeflect');
+  return !q.deflected&&q.kind==='skip'&&(c.kind==='wildBlock'||c.kind==='wildBlockDeflect');
  }
  function moves(s){
   if(s.phase==='over')return [];
@@ -203,7 +204,7 @@ export function createClassicFamily(base){
      s.dir*=-1;take(s,q.source,q.amount,rng);emit(s,'reverse',{seat:p,dir:s.dir});advance(s,next(s,p));break;
     }
     if(k==='wildBlockRebound'){take(s,q.source,q.amount+1,rng);advance(s,next(s,p));break;}
-    if(k==='wildBlockDeflect'){s.pending={...q,challenge:false};s.turn=next(s,p);break;}
+    if(k==='wildBlockDeflect'){s.pending={...q,challenge:false,deflected:true};s.turn=next(s,p);break;}
     if(k==='wildRedirect'){take(s,m.target,q.amount,rng);advance(s,next(s,p));break;}
     advance(s,next(s,p));break;
    }
