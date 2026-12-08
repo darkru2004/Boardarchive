@@ -155,5 +155,35 @@ test(G, '기록용 요약(detail)에 좌석별 완성 왕국이 작게 담기고
   for (const k of r.detail.k) { eq(k.c.length, k.w * k.h * 2); assert(k.w >= 1 && k.w <= 5 && k.h >= 1 && k.h <= 5, '크기'); assert(k.c.includes('70'), '성 없음'); }
   assert(JSON.stringify(r.detail).length < 4000, '요약이 너무 큼');
 });
+await test(G, '인간형 난이도: 두 보너스를 켠 동일 덱/균형 좌석에서 초보와 고수의 계획 능력 구분',()=>{
+  const N=40,levels=[2,4,7,10],stats=Object.fromEntries(levels.map(k=>[k,{score:0,both:0,complete:0,center:0}]));
+  for(let i=0;i<N;i++){
+    const seed=120800+Math.floor(i/4),players=Array.from({length:4},(_,seat)=>({seat,human:false}));
+    const s=kd.newGame({players,options:{duel:false,mk:true,harmony:true},rng:makeRng(seed)});
+    const rngs=players.map(p=>makeRng(seed*17+p.seat));let steps=0;
+    while(!kd.isOver(s)){
+      assert(++steps<=150,'진행 제한');const seat=kd.currentSeat(s),skill=levels[(seat+i)%4];
+      const before=JSON.stringify(s),ch=kd.botChoose(s,T({skill}),rngs[seat],info(seat));
+      eq(JSON.stringify(s),before,'AI 상태 변경 금지');
+      assert(kd.legalMoves(s).some(m=>JSON.stringify(m)===JSON.stringify(ch.move)),'불법 수');
+      kd.applyMove(s,ch.move);
+    }
+    s.boards.forEach((b,seat)=>{const x=stats[levels[(seat+i)%4]],d=scoreBoard(b,s.size,s.opts);x.score+=d.total;x.both+=Number(d.centered&&d.complete);x.complete+=Number(d.complete);x.center+=Number(d.centered);});
+  }
+  const low=stats[2],high=stats[10];assert((high.score-low.score)/N>=23,JSON.stringify(stats));
+  assert(low.both/N<=.3&&high.both/N>=.7,JSON.stringify(stats));
+  assert(stats[4].score>low.score&&stats[7].score>stats[4].score,JSON.stringify(stats));
+  console.log('kingdomino difficulty pilot',JSON.stringify(stats));
+});
+await test(G,'초보도 미공개 타일 순서를 사용하지 않고 합법 수만 선택',()=>{
+  const rng=makeRng(77),s=kd.newGame({players:P(4),options:{mk:true,harmony:true},rng});
+  for(let i=0;i<32;i++){
+    const seat=kd.currentSeat(s),hidden=JSON.parse(JSON.stringify(s));hidden.deck.reverse();
+    const t=T({skill:i%2?2:4}),a=kd.botChoose(s,t,makeRng(i+99),info(seat)),b=kd.botChoose(hidden,t,makeRng(i+99),info(seat));
+    eq(a,b);assert(kd.legalMoves(s).some(m=>JSON.stringify(m)===JSON.stringify(a.move)));
+    kd.applyMove(s,a.move);
+  }
+});
+
 process.exit(report('킹도미노 테스트') ? 1 : 0);
 
