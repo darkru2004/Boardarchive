@@ -1,3 +1,4 @@
+import { createStandingRenderer, standingMood } from '../core/character-standing.js';
 import { expansionViewFor } from './splendor/expansion-engine.js';
 import {BoardDrag} from '../src/board-drag.js';
 import { mountModeChooser, mountExpansion } from './splendor/expansion-ui.js';
@@ -438,35 +439,17 @@ function mountSplendor(self, container, ctx) {
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ms); timers.add(id); return id; };
   const nameOf = seat => (ctx.players[seat].human ? '나' : ctx.players[seat].name.split(' ').pop());
   const colorOf = seat => ctx.players[seat].color || '#888';
-  // S3 pilot: personal standing-art slot, local presentation only.
-  // Fixed asset order: neutral, happy, thinking, surprised, defeated.
-  const standingArt = ctx.art?.('standing-frieren') || [];
-  const standingReady = !net && standingArt.length === 5 && standingArt.every(u=>typeof u==='string' && /^data:image\/(webp|png|jpeg);base64,/.test(u));
-  const standingSeat = seat => standingReady && !ctx.players[seat]?.human && ctx.players[seat]?.characterId === 'frieren';
-  const standingMood = seat => {
-    if (s.over) return (self.result(s).ranking.find(r=>r.seat===seat)?.rank===1)?1:4;
-    const reaction=speech[seat]?.key;
-    if (reaction==='good'||reaction==='win') return 1;
-    if (reaction==='bad'||reaction==='overtaken'||reaction==='lose') return 3;
-    if (s.turn===seat) return 2;
-    if (s.last?.seat===seat && s.last.t==='buy') return 1;
-    return 0;
-  };
-  const fillAv = box => box.querySelectorAll('[data-av]').forEach(e => {
-    if (e.firstChild) return;
-    const seat=+e.dataset.av;
-    if (standingSeat(seat)) {
-      const mood=standingMood(seat), img=document.createElement('img');
-      e.classList.add('sp-standing');
-      e.dataset.standingMood=String(mood);
-      img.src=standingArt[mood];img.alt='프리렌';img.draggable=false;
-      img.addEventListener('error',()=>{e.classList.remove('sp-standing');delete e.dataset.standingMood;e.replaceChildren(ctx.avatar(seat,'css'));},{once:true});
-      e.append(img);
-    } else e.append(ctx.avatar(seat,'css'));
+  // Shared standing renderer: layout and public game-event adapter stay local.
+  const standing = createStandingRenderer({
+    players:ctx.players,art:ctx.art,avatar:ctx.avatar,enabled:!net,className:'sp-standing',
+    mood:seat=>standingMood({
+      result:s.over?(self.result(s).ranking.find(r=>r.seat===seat)?.rank===1?'win':'lose'):null,
+      reaction:speech[seat]?.key,
+      thinking:s.turn===seat,
+      positive:s.last?.seat===seat&&s.last.t==='buy'
+    })
   });
-  // Warm the browser image cache once; do not delay game entry.
-  const standingPreloads = standingReady ? standingArt.map(src=>{const img=new Image();img.src=src;return img;}) : [];
-
+  const fillAv = standing.fill;
   root.classList.toggle('sp-imm', !!ctx.immersive);
   root.style.setProperty('--sp-opp-count', String(Math.max(1,n-1)));
   // Actual shared art; keep installed card/portrait images untouched.
@@ -998,7 +981,7 @@ const dragMaster=BoardDrag.mount(root,{
   if (!resumed && !guest) ctx.players.forEach((p, i) => { if (!p.human && !p.remote) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
   if (!resumed && !guest && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
   if (s.over) finish(); else loop(true);
-  return { destroy() { dead = true; dragMaster.destroy(); disableTokens(); fx?.releaseScope?.(); offs.forEach(f => { try { f(); } catch {} }); window.removeEventListener('resize', fit); timers.forEach(clearTimeout); timers.clear(); standingPreloads.length=0; } };
+  return { destroy() { dead = true; dragMaster.destroy(); disableTokens(); fx?.releaseScope?.(); offs.forEach(f => { try { f(); } catch {} }); window.removeEventListener('resize', fit); timers.forEach(clearTimeout); timers.clear(); standing.dispose(); } };
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
