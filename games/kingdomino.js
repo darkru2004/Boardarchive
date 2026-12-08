@@ -596,7 +596,7 @@ const game = {
       return e; };
     const buttonIcon = (button,id) => { if(ctx.ui?.theme)button.prepend(ctx.ui.icon(id)); return button; };
     let shownHuman=-1;
-    const drawSelf=(turn)=>{const av=q('.kd-self-av');if(!ctx.ui?.theme)return;
+    const drawSelf=(turn)=>{const av=q('.kd-self-av');if(!av)return;
       if(shownHuman!==humanSeat){shownHuman=humanSeat;av.replaceChildren(ctx.avatar(humanSeat,'css'));}
       av.dataset.uiRole=turn===humanSeat?'avatar-active':'avatar-frame';
     };
@@ -907,8 +907,10 @@ const game = {
       },
       end:(data,res)=>{if(!res.ok&&res.reason!=='stale'&&res.reason!=='destroy'&&data.rev===dragRevision())dragDir=data.oldDir;clearDragPreview();const rot=dock.querySelector('[data-a="rot"]');if(rot)rot.disabled=!!ui.opts[ui.k]&&ui.opts.length<2;}
     });
+    let standingTurn=null;
     function draw() {
       if (!s) return;
+      const shownTurn=s.over?null:seatNow(s);if(shownTurn!==standingTurn){if(standingTurn!==null&&!speech[standingTurn])ctx.standingAvatars?.set(standingTurn,0);standingTurn=shownTurn;if(shownTurn!==null&&!speech[shownTurn])ctx.standingAvatars?.set(shownTurn,2);}
       // A remote state change or a redraw must never keep a stale pointer session alive.
       dragMaster?.cancel();
       legalKey='';
@@ -1112,6 +1114,7 @@ const game = {
     function finish() {
       if (finished) return; finished = true;
       const res = guest && endRes ? endRes : self.result(s), best = res.ranking[0].score, last = res.ranking[res.ranking.length - 1];
+      ctx.standingAvatars?.finish(res);
       if (host) net.end(res);
       res.ranking.forEach(r => { if (guest || ctx.players[r.seat].human || ctx.players[r.seat].remote) return; if (r.rank === 1) say(r.seat, 'win'); else if (r.seat === last.seat) say(r.seat, 'lose'); });
       log(res.ranking[0].seat === humanSeat ? `당신의 승리! ${best}점` : `${nameOf(res.ranking[0].seat)} 승리 · ${best}점`);
