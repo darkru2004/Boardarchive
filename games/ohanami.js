@@ -89,7 +89,7 @@ export function mount(container,ctx){
  }
  const canChoose=()=>!waiting&&!lost&&!s.over;
  function refreshDraft(){if(host)net.refreshState({...s,netReadySeats:[...choices.keys()]});}
- function finishNetwork(){if(dead||finished||!s.over)return;const r=guest?net.result:E.result(s);if(!r)return;finished=true;ctx.finish(r);}
+ function finishNetwork(){if(dead||finished||!s.over)return;const r=guest?net.result:E.result(s);if(!r)return;finished=true;ctx.standingAvatars?.finish(r);ctx.finish(r);}
  function resolveDraft(){
   if(!host||s.over||choices.size!==s.players.length)return;
   // Apply existing rule actions in their original seat order, only after collection.
@@ -134,7 +134,7 @@ export function mount(container,ctx){
  function updateSelection(){hand?.setSelection(selected.map(id));for(const el of body.querySelectorAll('.ba-card-hand-item')){const n=Number(el.dataset.handId.slice(8)),i=selected.indexOf(n);if(i>=0)el.dataset.ohOrder='✓'+(i+1);else delete el.dataset.ohOrder;}
  const st=body.querySelector('.oh-hand-status');if(st)st.innerHTML=status();const b=body.querySelector('[data-pick]');if(b)b.disabled=selected.length!==2||busy||!canChoose();const cl=body.querySelector('[data-clear]');if(cl)cl.disabled=!selected.length||busy||!canChoose();refreshPreview();}
  function activate(n){if(dead||busy||review||helpOpen||!canChoose()||phase!=='pick')return;scoreDetail=null;showScoreDetail();if(selected.includes(n))selected=selected.filter(x=>x!==n);else if(selected.length<2)selected.push(n);else return;try{fx?.sfx?.('ui.tap');}catch{}updateSelection();}
- function render(){if(dead)return;
+ let standingPhase=null;function render(){if(dead)return;const mood=s.over||review||busy?0:2;if(mood!==standingPhase){standingPhase=mood;ctx.standingAvatars?.set(me,mood);}if(s.over){const res=guest?net.result:E.result(s);if(res)ctx.standingAvatars?.finish(res);}
   // Retain the hand and keyed card handles while updating surrounding panels.
   // Round settlement is the only path without a hand.
   const previous=hand&&!review?body.querySelector('.oh-hand'):null;
@@ -144,7 +144,7 @@ export function mount(container,ctx){
   const focusId=focused?.closest('.ba-card-hand-item')?.dataset.handId;
   if(previous){previous.remove();clearGardenCards();}else clearCards();
   const garden=draftGarden(),active=phase==='place'?selected[dest.length]:null,round=review?review.round:s.round,turn=review||s.over?5:s.turn+1,opps=s.players.map((_,i)=>i).filter(i=>i!==me),disabled=busy?' disabled':'';root.style.setProperty('--oh-hand-h',handLimit()+'px');
- body.innerHTML='<div class="oh-head"><span>내 정원</span><span class="oh-progress">'+round+'R · '+turn+'/5 '+(round===2?'←':'→')+'</span><span class="oh-head-score" data-oh-score="'+me+'">'+s.scores[me]+'점</span></div>'+
+ body.innerHTML='<div class="oh-head"><span class="oh-own-name"><span class="oh-avatar" data-oh-avatar="'+me+'"></span>내 정원</span><span class="oh-progress">'+round+'R · '+turn+'/5 '+(round===2?'←':'→')+'</span><span class="oh-head-score" data-oh-score="'+me+'">'+s.scores[me]+'점</span></div>'+
  '<div class="oh-opponents" style="--oh-opp:'+opps.length+'">'+opps.map(oppHtml).join('')+'</div>'+countsHtml(garden,true)+
  '<div class="oh-gardens">'+garden.map((g,i)=>{const live=active!=null&&!review,low=live&&(!g.length||active<g[0]),high=live&&(!g.length||active>g[g.length-1]);return '<section class="oh-column"><div class="oh-column-title"><span>정원 '+(i+1)+'</span><small>'+g.length+'장</small></div><button class="oh-dest" data-dest="'+i+'" '+(!live?'hidden':'')+' '+(!low||busy?'disabled':'')+'>'+(g.length?'＋ '+g[0]+' 미만':'＋ 새 정원')+'</button><div class="oh-stack"><div class="oh-pile">'+g.map(n=>'<div class="oh-pile-slot '+(selected.slice(0,dest.length).includes(n)?'oh-garden-new':'')+'" data-oh-face="'+n+'"></div>').join('')+'</div>'+(!g.length?'<span class="oh-empty">빈 정원</span>':'')+'</div><button class="oh-dest" data-dest="'+i+'" '+(!live||!g.length?'hidden':'')+' '+(!high||busy?'disabled':'')+'>＋ '+(g.at(-1)??'')+' 초과</button></section>';}).join('')+'</div>'+
  (review?'<div class="oh-review"><strong>'+review.round+'라운드 정산</strong>'+review.gained.map((p,i)=>'<p>'+name(i)+' +'+p+'점 / '+review.scores[i]+'점</p>').join('')+'<button data-ui-role="button-primary" class="oh-primary" data-next'+disabled+'>'+(s.over?'최종 결과':'다음 라운드')+'</button></div>':
