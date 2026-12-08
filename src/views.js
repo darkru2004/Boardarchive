@@ -257,10 +257,20 @@ export function setupPanel(app, entry, count, holder) {
   const unoOptions=()=>!unoBase||!unoVariant||!['uno','uno-expansion'].includes(entry.id)?null:h('div',{id:'unoSetupMode',style:'margin:8px 0 12px;padding:8px;border:1px solid #a68c58;border-radius:8px'},
     h('b',{},'게임 모드 선택'),
     h('div',{class:'cnt',style:'flex-wrap:wrap;gap:4px;margin-top:6px'},...[unoBase,unoVariant].map(mode=>h('button',{type:'button',class:'btn small'+(entry.id===mode.id?' on':''),'aria-pressed':String(entry.id===mode.id),onclick:()=>{if(entry.id!==mode.id)app.startSetup(mode,Math.min(mode.players.max,count),holder);}},mode.id==='uno'?'기본판':'확장팩 6종'))),
-    h('small',{class:'muted'},entry.id==='uno'?'기존 규칙 및 저장 그대로':'게임 진입 후 원하는 확장팩을 선택합니다. 기본판과 별도 저장·연결.'));
+    h('small',{class:'muted'},entry.id==='uno'?'기존 규칙 및 저장 그대로':'아래에서 원하는 확장팩을 선택합니다. 기본판과 별도 저장·연결.'));
   // Splendor launch-time choice.
   let splendorMask=entry.id==='splendor'&&Number.isInteger(entry.splendorExpansionMask)?entry.splendorExpansionMask&15:0;
-  const launchEntry=()=>entry.id==='splendor'?{...entry,splendorExpansionMask:splendorMask}:entry;
+  const unoPacks=[['stack','스택'],['reverse','리버스'],['swap','스왑'],['speed','스피드'],['billie','빌리 아일리시'],['defense','디펜스']];
+  let unoChosen=new Set(['stack']),mercyExpanded=false,spinSingle=false;
+  const familyOptions=()=>entry.id==='uno-expansion'?{packs:[...unoChosen]}:entry.id==='uno-no-mercy'?{expanded:mercyExpanded}:entry.id==='uno-spin'?{singleRound:spinSingle}:null;
+  const launchEntry=()=>entry.id==='splendor'?{...entry,splendorExpansionMask:splendorMask}:familyOptions()?{...entry,unoFamilyOptions:familyOptions()}:entry;
+  const unoPackOptions=()=>entry.id==='uno-expansion'?h('div',{id:'unoPackChoices',class:'cnt',style:'flex-wrap:wrap;gap:4px'},
+    ...unoPacks.map(([id,label])=>h('button',{type:'button',class:'btn small'+(unoChosen.has(id)?' on':''),'data-uno-pack':id,'aria-pressed':String(unoChosen.has(id)),onclick:()=>{if(unoChosen.has(id)){if(unoChosen.size>1)unoChosen.delete(id);}else unoChosen.add(id);render();}},label)),
+    h('button',{type:'button',class:'btn small'+(unoChosen.size===6?' on':''),onclick:()=>{unoChosen=new Set(unoPacks.map(([id])=>id));render();}},'전체 확장'),
+    h('small',{class:'muted',style:'width:100%'},(108+16*unoChosen.size)+'장 · '+unoChosen.size+'종 선택')):null;
+  const unoIndependentOptions=()=>entry.id==='uno-no-mercy'||entry.id==='uno-spin'?h('div',{id:'unoIndependentMode',style:'margin:8px 0 12px'},
+    h('b',{},'게임 모드 선택'),
+    h('div',{class:'cnt'},...[false,true].map(v=>{const mercy=entry.id==='uno-no-mercy',selected=mercy?mercyExpanded:spinSingle;return h('button',{class:'btn small'+(selected===v?' on':''),type:'button','aria-pressed':String(selected===v),onclick:()=>{if(mercy)mercyExpanded=v;else spinSingle=v;render();}},mercy?(v?'전용 확장 포함':'기본판'):(v?'한 라운드':'500점 정식 게임'));}))):null;
   const splendorOptions=()=>entry.id!=='splendor'?null:h('div',{id:'splendorSetupMode',style:'margin:8px 0 12px;padding:8px;border:1px solid #a68c58;border-radius:8px'},
     h('b',{},'게임 모드 선택'),
     h('div',{class:'cnt',style:'flex-wrap:wrap;gap:4px;margin-top:6px'},
@@ -274,6 +284,8 @@ export function setupPanel(app, entry, count, holder) {
       h('h3', {}, `${plainName(entry.name)} · 자리 뽑기`),
       h('div',{class:'archive-bgg-detail'},bggLabel(entry),entry.bgg?.id?h('a',{href:entry.bgg.url||'https://boardgamegeek.com/boardgame/'+entry.bgg.id,target:'_blank',rel:'noopener noreferrer'},'BGG 원작 ↗'):null,entry.bgg?.basis==='base'||entry.bgg?.basis==='original-solo-adaptation'?h('small',{},'원작 기본판 기준'):entry.bgg?.original?h('small',{},'웨이트는 내부 추정치'):null),
       unoOptions(),
+      unoPackOptions(),
+      unoIndependentOptions(),
       splendorOptions(),
       h('div', { class: 'cnt' }, ...Array.from({ length: maxN - entry.players.min + 1 }, (_, i) => entry.players.min + i).map(n =>
         h('button', { class: 'btn small' + (n === count ? ' on' : ''), 'data-n': n, onclick: () => { count = n; seats = draw(); render(); } }, `${n}인`))),
