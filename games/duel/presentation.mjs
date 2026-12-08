@@ -471,6 +471,72 @@ const css=`
 .g-7-wonders-duel dialog:not(.ba-card-inspector)>h3,.g-7-wonders-duel dialog:not(.ba-card-inspector) p{overflow-wrap:anywhere;max-width:100%;min-width:0}
 .g-7-wonders-duel dialog:not(.ba-card-inspector) .duel-exp-dialog-card>.duel-asset-wonder,.g-7-wonders-duel dialog:not(.ba-card-inspector) .duel-exp-dialog-card>.seven-wonder-fallback{width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;aspect-ratio:10/7;display:block;margin:4px auto!important}
 .g-7-wonders-duel dialog:not(.ba-card-inspector)>button:last-child{display:block;width:100%;margin:6px 0 0!important}
+
+/* One-line title scaled to its actual thumbnail width. */
+.g-7-wonders-duel .seven-wonder-thumb{container-type:inline-size}
+.g-7-wonders-duel .seven-wonder-title{white-space:nowrap!important;overflow:hidden!important;overflow-wrap:normal!important;word-break:keep-all!important;font-size:clamp(5px,min(14cqw,calc(92cqw / var(--wonder-name-units,8))),13px)!important;line-height:1.15;padding:2px 1px}
+.g-7-wonders-duel .seven-wonder-nav{display:grid;gap:4px;margin-bottom:6px}
+.g-7-wonders-duel .seven-wonder-nav-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.g-7-wonders-duel .seven-wonder-nav-row>small{grid-column:1/-1;font-size:11px;color:#f9e9c8}
+.g-7-wonders-duel .seven-wonder-nav-row>.seven-wonder-nav-button{display:block;position:relative;min-width:0!important;width:100%;min-height:0!important;height:auto;aspect-ratio:1.6;padding:0!important;margin:0!important;overflow:hidden}
+.g-7-wonders-duel .seven-wonder-nav-button[data-current=true]{outline:2px solid #ffda79;outline-offset:-2px}
+.g-7-wonders-duel dialog.seven-wonder-inspect>h3{margin:0 0 7px;font-size:16px}
+.g-7-wonders-duel .seven-wonder-inspect-card p{margin:3px 0}
+.g-7-wonders-duel dialog.seven-wonder-inspect .seven-wonder-inspect-card>.duel-asset-wonder{max-width:min(100%,calc(50dvh * 10 / 7))!important}
+@media(orientation:landscape) and (min-width:550px){
+ /* Center dominates; left/right cities remain compact and cannot impose track heights. */
+ .g-duel.g-7-wonders-duel{height:calc(100dvh - 4px - env(safe-area-inset-bottom))!important;min-height:0!important;max-height:100dvh!important;padding:2px!important;gap:0!important;overflow:hidden}
+ .g-7-wonders-duel .duel-body{display:grid!important;width:100%;height:100%;min-height:0;min-width:0;grid-template-columns:minmax(86px,16fr) minmax(0,68fr) minmax(86px,16fr);grid-template-rows:30px auto minmax(0,1fr) auto;gap:2px;align-items:stretch;overflow:hidden}
+ .g-7-wonders-duel .duel-status{grid-column:1/-1;grid-row:1;min-height:0!important;height:30px!important;max-height:30px!important;padding:0 36px 0 3px!important}
+ .g-7-wonders-duel .duel-status button{min-height:24px!important;height:26px!important}
+ .g-7-wonders-duel .duel-opponent{grid-column:1;grid-row:2/5}
+ .g-7-wonders-duel .duel-seat:not(.duel-opponent){grid-column:3;grid-row:2/5}
+ .g-duel.g-7-wonders-duel .duel-seat{min-height:0!important;max-height:100%;min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:3px!important}
+ .g-7-wonders-duel .duel-seat>.seven-avatar{width:23px!important;height:23px!important;align-self:center}
+ .g-7-wonders-duel .duel-seat>strong{text-align:center;flex:0 0 auto;font-size:10px!important;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .g-7-wonders-duel .duel-seat>.duel-count{min-height:16px!important;height:16px!important;flex:0 0 auto;justify-content:center!important;font-size:10px!important}
+ .g-7-wonders-duel .duel-seat>.duel-city{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:0 0 auto;gap:1px;min-height:0!important}
+ .g-7-wonders-duel .duel-seat>.duel-city .seven-resource{padding:0!important;justify-content:center;gap:1px}
+ .g-7-wonders-duel .duel-seat>.duel-city .seven-resource img{width:12px;height:12px}
+ .g-7-wonders-duel .duel-seat>.duel-city .seven-resource-value{font-size:10px}
+ .g-7-wonders-duel .duel-seat>.duel-city [data-duel-science]{font-size:8px!important;padding:0!important}
+ .g-7-wonders-duel .duel-seat>.seven-stacks{flex:0 0 34px;height:34px;min-height:34px;max-height:34px;--stack-height:34px;--stack-card-w:20px;--stack-step:5px;width:100%!important}
+ .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]{flex:1 1 0;width:100%!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:18px repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:2px;min-height:0!important;max-height:none!important;height:auto!important;overflow:hidden;align-self:stretch;align-items:stretch}
+ .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]>.duel-owned-all{min-height:0!important;height:18px!important;font-size:9px!important;padding:0!important}
+ .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]>.duel-wonder{height:100%!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;width:100%;min-width:0}
+ .g-7-wonders-duel .duel-seat>.seven-city-summary{display:none!important}
+ .g-7-wonders-duel .duel-track{grid-column:2;grid-row:2;min-height:0;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(65px,29%);grid-template-rows:20px 23px;gap:1px;align-items:center;padding:2px!important}
+ .g-7-wonders-duel .duel-military-label{grid-column:1/-1;grid-row:1;margin:0!important;height:20px;font-size:9px!important}
+ .g-7-wonders-duel .duel-military-label>span{padding:0!important}
+ .g-7-wonders-duel .duel-military{grid-column:1;grid-row:2;height:22px!important}
+ .g-7-wonders-duel .duel-progress{grid-column:2;grid-row:2;height:22px!important;min-height:0!important;max-height:22px!important;gap:1px;flex-wrap:nowrap}
+ .g-7-wonders-duel .duel-progress-item{height:22px;flex:1;min-width:0;padding:0!important;gap:0}
+ .g-7-wonders-duel .duel-progress-item button{position:absolute;width:100%;height:100%;min-height:0!important;opacity:0;padding:0}
+ .g-7-wonders-duel .duel-progress-item{position:relative}
+ .g-7-wonders-duel .duel-progress-item .duel-token-anchor{width:17px;min-width:0;flex:1;pointer-events:none}
+ .g-7-wonders-duel .duel-draft{grid-column:2;grid-row:3;height:100%!important;min-height:0!important;max-height:none!important;align-self:stretch}
+ .g-7-wonders-duel .duel-dropbar{grid-column:2;grid-row:4;min-height:0;align-self:end}
+ .g-7-wonders-duel .duel-actions{grid-column:2;grid-row:4;min-height:0;align-self:end}
+ .g-7-wonders-duel .duel-dropbar:empty,.g-7-wonders-duel .duel-actions[data-phase=idle],.g-7-wonders-duel .duel-actions:empty{display:none!important}
+ .g-7-wonders-duel .duel-body:has(.duel-actions[data-phase=selected]) .duel-dropbar{grid-column:2;grid-row:4;align-self:start;padding-bottom:31px}
+ .g-7-wonders-duel .duel-actions[data-phase=selected]{z-index:2;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px!important}
+ .g-7-wonders-duel .duel-actions[data-phase=selected] button{min-height:28px!important;height:28px;padding:2px!important;font-size:10px!important}
+ .g-7-wonders-duel .seven-select-line .seven-selected{min-height:0!important;padding:2px!important;line-height:1.05}
+ .g-7-wonders-duel .seven-select-line .seven-selected b,.g-7-wonders-duel .seven-select-line .seven-selected small{font-size:10px!important;line-height:1.1!important}
+ .g-7-wonders-duel .seven-select-line button{min-height:26px!important;min-width:38px;font-size:10px!important}
+ .g-7-wonders-duel .seven-drag-zones span{min-height:25px!important}
+ .g-7-wonders-duel .duel-actions[data-phase=wonder-draft]{grid-column:2;grid-row:3/5;height:100%;max-height:none!important;overflow:auto}
+ .g-7-wonders-duel .duel-expansions{grid-column:2;grid-row:3;align-self:start;max-height:40px;overflow:auto;z-index:3;background:#211a13e8}
+ .g-7-wonders-duel .duel-body:has(.duel-expansions) .duel-draft{margin-top:42px;height:calc(100% - 42px)!important}
+ .g-7-wonders-duel .duel-body>.duel-muted{grid-column:2;grid-row:2;align-self:start;display:none}
+ .g-7-wonders-duel dialog.seven-wonder-inspect{width:min(78vw,670px)!important}
+ .g-7-wonders-duel dialog.seven-wonder-inspect[open]{display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,2fr);gap:5px}
+ .g-7-wonders-duel dialog.seven-wonder-inspect>h3{grid-column:1/-1}
+ .g-7-wonders-duel .seven-wonder-nav{grid-column:1;grid-row:2;align-self:start}
+ .g-7-wonders-duel .seven-wonder-nav-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .g-7-wonders-duel .seven-wonder-inspect-card{grid-column:2;grid-row:2}
+ .g-7-wonders-duel dialog.seven-wonder-inspect>button:last-child{grid-column:1/-1}
+}
 `;
 export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,data,colors,names,showDef,cost,desc,getView,human,quote,sale,openOwned,selectCard,commit,commitDrag=commit,selectSpecial}){
  const doc=root.ownerDocument,el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -528,7 +594,7 @@ export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,da
   return {snapshot:()=>({...camera.snapshot(),stage,pitch}),destroy(){dead=true;ab.abort();gestures.destroy();ro.disconnect();}};
  }
  function wonderFace(id){const d=special[id],a=renderBaseArtCard({doc,ctx,card:d,label:showDef,describe:desc,wonder:true});if(a)return a;const fallback=el('div','seven-wonder-fallback');const src=baseArt(ctx,'wonder-illustration',id);if(src){const im=el('img');im.src=src;im.alt=showDef(id);im.draggable=false;fallback.append(im);}fallback.append(el('strong','',showDef(id)));return fallback;}
- function wonderThumb(id,built){const tile=el('span','seven-wonder-thumb');const src=baseArt(ctx,'wonder-illustration',id);if(src){const img=el('img');img.src=src;img.alt='';img.draggable=false;tile.append(img);}tile.append(el('span','seven-wonder-title',showDef(id)));if(built)tile.append(el('span','seven-wonder-built','✓'));return tile;}
+ function wonderThumb(id,built){const tile=el('span','seven-wonder-thumb');const src=baseArt(ctx,'wonder-illustration',id);if(src){const img=el('img');img.src=src;img.alt='';img.draggable=false;tile.append(img);}const title=el('span','seven-wonder-title',showDef(id));title.style.setProperty('--wonder-name-units',String(Math.max(4,Array.from(showDef(id)).reduce((n,c)=>n+(/\s/.test(c)?.42:1),0))));tile.append(title);if(built)tile.append(el('span','seven-wonder-built','✓'));return tile;}
  function city(panel,p,seat,g){const n=el('div','duel-city');if(isSeven){
  const first=panel.firstElementChild;if(first&&first.tagName!=='STRONG')first.classList.add('seven-avatar');else{const a=el('span','seven-avatar',seat===human?'나':'AI');a.setAttribute('aria-hidden','true');panel.prepend(a);}
  
@@ -570,5 +636,5 @@ export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,da
  if(!isSeven)for(const [id,v] of Object.entries(b.board)){const old=a.board[id],node=root.querySelector('[data-duel-region="'+id+'"]');if(!old||!node)continue;if(v.fortress!==old.fortress)play(node,v.fortress===null?'wallCollapse':'fortressClaim');else if(v.units.some((n,i)=>n>old.units[i]))play(node,'militaryAdvance',{power:.9});else if(v.units.some((n,i)=>n<old.units[i]))play(node,'battleClash',{power:.8});}
  const revealed=b.stage===a.stage?b.draft.filter(d=>d.face==='front'&&a.draft.some(x=>x.id===d.id&&x.face==='back')).map(d=>[...root.querySelectorAll('.duel-card')].find(n=>n.dataset.slot===d.slotId)).filter(Boolean):[];if(revealed.length)fx.play?.('reveal',{els:revealed,power:1});if(after.result&&!before.result){const winner=after.result.winner;if(winner!==null)fx.play?.(winner===human?'win':'lose',{el:seat(human)});else play(seat(human),'seal');}}
 
- return {begin,draft,city,track,dropbar,wonderFace,finish,capture,effect,destroy(){disposed=true;draftMap?.destroy();offRecovery?.();drag.destroy();mapHandle?.destroy();token?.destroy();inspector.dispose();renderer.dispose();}};
+ return {begin,draft,city,track,dropbar,wonderFace,wonderThumb,finish,capture,effect,destroy(){disposed=true;draftMap?.destroy();offRecovery?.();drag.destroy();mapHandle?.destroy();token?.destroy();inspector.dispose();renderer.dispose();}};
 }
