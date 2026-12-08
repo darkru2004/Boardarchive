@@ -537,6 +537,20 @@ const css=`
  .g-7-wonders-duel .seven-wonder-inspect-card{grid-column:2;grid-row:2}
  .g-7-wonders-duel dialog.seven-wonder-inspect>button:last-child{grid-column:1/-1}
 }
+
+@media(orientation:landscape) and (min-width:550px){
+ .g-duel.g-7-wonders-duel .duel-body>.duel-track{display:grid!important;padding:2px!important;min-width:0;overflow:visible}
+ .g-duel.g-7-wonders-duel .duel-body>.duel-draft{grid-column:2;grid-row:3;min-height:0!important;min-width:0}
+ .g-duel.g-7-wonders-duel .duel-body>.duel-seat{min-height:0!important}
+ .g-7-wonders-duel .seven-map-tools button{min-height:18px!important;height:18px!important;max-height:18px!important;font-size:9px!important}
+ .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]>.duel-owned-all{grid-column:1/-1;max-width:none!important;width:100%!important}
+ .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]>.duel-wonder{max-width:none!important}
+ .g-7-wonders-duel .duel-seat>.seven-stacks[data-empty=true]{display:none!important}
+ .g-7-wonders-duel .duel-progress-item .duel-token-anchor{min-height:18px!important;height:18px!important}
+ .g-7-wonders-duel .duel-actions[data-phase=choice]{grid-row:4;max-height:70px!important;overflow:auto}
+ .g-7-wonders-duel .duel-body:has(.duel-draft[data-empty=true]) .duel-actions[data-phase=wonder-draft]{grid-row:3/5;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:20px minmax(0,1fr)!important}
+ .g-7-wonders-duel .duel-draft-wonder{min-height:0!important;overflow:hidden}
+}
 `;
 export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,data,colors,names,showDef,cost,desc,getView,human,quote,sale,openOwned,selectCard,commit,commitDrag=commit,selectSpecial}){
  const doc=root.ownerDocument,el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
