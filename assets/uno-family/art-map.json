@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "partial-approved-only",
+  "status": "partial-s2-registered",
   "branch": "game/uno-family-bundle",
   "pathBase": "repository-root",
   "artKeyFormat": "art:<gameId>:<group>:01",
@@ -334,6 +334,303 @@
       "bytes": 157275,
       "transparentPixels": 0.38831,
       "gitBlobSha": "8d8bfe6513176ae5f8b806fd7b03df1f06a0067d"
+    },
+    "icon-wildPassColor": {
+      "path": "assets/uno-family/icon-wildPassColor.png",
+      "source": "a_clean_png_style_icon_illustration_on_a_transpare.png",
+      "note": "R04 approved; isolated",
+      "width": 384,
+      "height": 384,
+      "sha256": "a4f0e04412061fb9ddfabae798b333b887982d694643ef2e838e51532854dd8f",
+      "bytes": 156838,
+      "transparentPixels": 0.4848,
+      "gitBlobSha": "6d8e17f815e2c5b71a278956011d2fb80c95995a"
+    },
+    "icon-trickWild": {
+      "path": "assets/uno-family/icon-trickWild.png",
+      "source": "a_clean_png_style_icon_illustration_on_a_transpare.png",
+      "note": "R04 approved; isolated",
+      "width": 384,
+      "height": 384,
+      "sha256": "9a8bbd2e66fa4e1269d2e8d27446d47f4f4fd5285fbac5ee26e0299b7789cedc",
+      "bytes": 175632,
+      "transparentPixels": 0.41533,
+      "gitBlobSha": "b1126114b97fc2169b212c03bdd27e74086a36b0"
+    },
+    "icon-wildBlock": {
+      "path": "assets/uno-family/icon-wildBlock.png",
+      "source": "a_crisp_high_detail_3d_cartoon_style_icon_on_a_tr.png",
+      "note": "R05 shield; source touches bottom edge; padded",
+      "width": 384,
+      "height": 384,
+      "sha256": "0e84a84477c6e23fb1db3e3e16197cb75d9a0f7948efb5aed2f46fe466f06469",
+      "bytes": 182801,
+      "transparentPixels": 0.40643,
+      "gitBlobSha": "184096728c0f34c057f9e25820861be8749e9c29"
+    },
+    "icon-skipEveryone": {
+      "path": "assets/uno-family/icon-skipEveryone.png",
+      "source": "a_clean_high_contrast_colorful_vector_cartoon_st.png",
+      "note": "R07 independent symbol; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "58b0b8e93a2fef74e7eb194e4b1b839520da9448cc09a047bcc94fffd2a5ceaf",
+      "bytes": 159155,
+      "transparentPixels": 0.44716,
+      "gitBlobSha": "c8918d4bfe57d1931b4e002d196b89c16dcab90b"
+    },
+    "icon-discardAll": {
+      "path": "assets/uno-family/icon-discardAll.png",
+      "source": "a_clean_high_contrast_colorful_vector_cartoon_st.png",
+      "note": "R07 independent symbol; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "1d9887bc69ec97967dadcd91b9d4dc8b816a63f12e3199e05069fd8f9487a7b8",
+      "bytes": 161656,
+      "transparentPixels": 0.4325,
+      "gitBlobSha": "62ba695eb45bb60aaae9d968605708d4468fe405"
+    },
+    "icon-wildColorRoulette": {
+      "path": "assets/uno-family/icon-wildColorRoulette.png",
+      "source": "a_clean_high_contrast_colorful_vector_cartoon_st.png",
+      "note": "R07 independent symbol; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "afc2244cba12b28b921c5d991fe551998635f817ce8443bf71b8ce47fbb10445",
+      "bytes": 172675,
+      "transparentPixels": 0.40817,
+      "gitBlobSha": "e00b20073233416baa53c78d6cb92394aaf7e964"
+    },
+    "icon-wildDiscardAll": {
+      "path": "assets/uno-family/icon-wildDiscardAll.png",
+      "source": "a_clean_high_contrast_colorful_vector_cartoon_st.png",
+      "note": "R07 independent symbol; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "16e87318ae0cf562dc2805e4de53d147fda4ba54d2ab47f02b3462bed6d61d2e",
+      "bytes": 176993,
+      "transparentPixels": 0.37857,
+      "gitBlobSha": "b2b1c98b8c91949d82ad9f86531f137f228a534e"
+    },
+    "icon-doubleDraw2": {
+      "path": "assets/uno-family/icon-doubleDraw2.png",
+      "source": "a_clean_high_quality_vector_3d_styled_set_of_four.png",
+      "note": "R08 provisional; padded, source edge contact on some icons",
+      "width": 384,
+      "height": 384,
+      "sha256": "e58e30b149844cdb565232a5dca5bec78cf97f96911f8fc50a2d5c9deaf620bb",
+      "bytes": 132463,
+      "transparentPixels": 0.55701,
+      "gitBlobSha": "cb51a60b7e7e7c439d093b3f35fd498494b0bb34"
+    },
+    "icon-mark-spin": {
+      "path": "assets/uno-family/icon-mark-spin.png",
+      "source": "a_clean_high_quality_vector_3d_styled_set_of_four.png",
+      "note": "R08 provisional; padded, source edge contact on some icons",
+      "width": 384,
+      "height": 384,
+      "sha256": "866b229864dc7804a248956ed1bf2dbecd87d19863a50c72a2ee48a06e79315f",
+      "bytes": 160710,
+      "transparentPixels": 0.38502,
+      "gitBlobSha": "814759ca275eba9e3b8ccb5c42e2a469bd5f72c1"
+    },
+    "icon-mark-speed": {
+      "path": "assets/uno-family/icon-mark-speed.png",
+      "source": "a_clean_high_quality_vector_3d_styled_set_of_four.png",
+      "note": "R08 provisional; padded, source edge contact on some icons",
+      "width": 384,
+      "height": 384,
+      "sha256": "4575704a3068505e2bdf0c7566ca62ab9d9d691b0dc72dd5ab1ef1490cbb9e61",
+      "bytes": 150868,
+      "transparentPixels": 0.46269,
+      "gitBlobSha": "dff695c4099c399256e88519756f392c04e83f5c"
+    },
+    "icon-mark-replay": {
+      "path": "assets/uno-family/icon-mark-replay.png",
+      "source": "a_clean_high_quality_vector_3d_styled_set_of_four.png",
+      "note": "R08 provisional; padded, source edge contact on some icons",
+      "width": 384,
+      "height": 384,
+      "sha256": "7a7b3084f7fff55c27b4ef27655f235a294e1e5e3ff9536e69fdc29e229a8ed8",
+      "bytes": 167821,
+      "transparentPixels": 0.41473,
+      "gitBlobSha": "9915d3d6ac303bda0058199c4e4d5541b82fe3ca"
+    },
+    "number-0": {
+      "path": "assets/uno-family/number-0.png",
+      "source": "a_clean_high_contrast_png_sprite_sheet_on_a_trans.png",
+      "note": "R09 original sheet; isolated",
+      "width": 384,
+      "height": 384,
+      "sha256": "236f39f68f8953f6d8cd053fe8cfc6f4f6697f5599df1232282f5071e0c0ded4",
+      "bytes": 113869,
+      "transparentPixels": 0.43697,
+      "gitBlobSha": "ed94a32afe03d890ccdaf429c74111abe16b8532"
+    },
+    "number-1": {
+      "path": "assets/uno-family/number-1.png",
+      "source": "a_clean_high_contrast_png_sprite_sheet_on_a_trans.png",
+      "note": "R09 original sheet; isolated",
+      "width": 384,
+      "height": 384,
+      "sha256": "ad2ea730544c42fb9770cab0008bd001009a124c5b8cbff98402b89bfee8b405",
+      "bytes": 79302,
+      "transparentPixels": 0.62248,
+      "gitBlobSha": "a46caa1dc9aef468dd40361f60aade8e16883ebd"
+    },
+    "number-2": {
+      "path": "assets/uno-family/number-2.png",
+      "source": "a_clean_high_contrast_png_sprite_sheet_on_a_trans.png",
+      "note": "R09 original sheet; isolated",
+      "width": 384,
+      "height": 384,
+      "sha256": "a0c2c7e7d6cd53e981754c60662a0aebc9ecde5242a4a8baeab3de33ac44747e",
+      "bytes": 113787,
+      "transparentPixels": 0.45137,
+      "gitBlobSha": "162b91f956f7fe8c5e43ef87e15663ae820eef95"
+    },
+    "number-3": {
+      "path": "assets/uno-family/number-3.png",
+      "source": "a_clean_png_sprite_sheet_on_transparent_background.png",
+      "note": "R09 image numeral; 3/4 replacement sheet",
+      "width": 384,
+      "height": 384,
+      "sha256": "f5c389c8b371850f6126acae938d461c4fd955d70b238f363e7d77d5e8bb0c28",
+      "bytes": 98978,
+      "transparentPixels": 0.47922,
+      "gitBlobSha": "ad818ece63fb33a543f0c7793c6b1edd9a85a3ff"
+    },
+    "number-4": {
+      "path": "assets/uno-family/number-4.png",
+      "source": "a_clean_png_sprite_sheet_on_transparent_background.png",
+      "note": "R09 image numeral; 3/4 replacement sheet",
+      "width": 384,
+      "height": 384,
+      "sha256": "fa7deb11b4d0046b62b0419dbf65fce5191df3f4ccb5667694ffa77410481a10",
+      "bytes": 91944,
+      "transparentPixels": 0.50907,
+      "gitBlobSha": "f6bb96eff8b3b8d700da2f0e562bda5bffdf8a82"
+    },
+    "number-5": {
+      "path": "assets/uno-family/number-5.png",
+      "source": "a_clean_high_contrast_png_sprite_sheet_on_a_trans.png",
+      "note": "R09 original sheet; isolated",
+      "width": 384,
+      "height": 384,
+      "sha256": "2dddce33c4bf88ebdad47ad74844b9167fff2c7969eb4c1ba017bec598d59591",
+      "bytes": 109370,
+      "transparentPixels": 0.4755,
+      "gitBlobSha": "156ff03326d8082793438d62bb113b1abd14be55"
+    },
+    "number-6": {
+      "path": "assets/uno-family/number-6.png",
+      "source": "a_clean_high_contrast_png_sprite_sheet_on_a_trans.png",
+      "note": "R09 original sheet; isolated",
+      "width": 384,
+      "height": 384,
+      "sha256": "839df9ce57350947d2216de1b573556cfbba59981d67d34b81df2239f360447f",
+      "bytes": 106958,
+      "transparentPixels": 0.49966,
+      "gitBlobSha": "8fd0938b1a913c0f9dc206cb5143e0382bea9c0a"
+    },
+    "number-7": {
+      "path": "assets/uno-family/number-7.png",
+      "source": "a_clean_high_contrast_png_sprite_sheet_on_a_trans.png",
+      "note": "R09 original sheet; isolated",
+      "width": 384,
+      "height": 384,
+      "sha256": "b964d49a14e7db39427abab8b5b0836030fbdc8e828484fbba30e1be56b5512c",
+      "bytes": 94812,
+      "transparentPixels": 0.54507,
+      "gitBlobSha": "cf7bd585c8058ee0b0329fe4005bf46102f6c341"
+    },
+    "number-8": {
+      "path": "assets/uno-family/number-8.png",
+      "source": "a_clean_high_contrast_png_sprite_sheet_on_a_trans.png",
+      "note": "R09 original sheet; isolated",
+      "width": 384,
+      "height": 384,
+      "sha256": "44d90579964a2111c362e0e840c4779bb21881ad56d1de2b867d6c81fc822a83",
+      "bytes": 118299,
+      "transparentPixels": 0.42442,
+      "gitBlobSha": "8d64277cbb2c381fc037c61ddabf8a84dd8c7f01"
+    },
+    "number-9": {
+      "path": "assets/uno-family/number-9.png",
+      "source": "a_clean_high_contrast_png_sprite_sheet_on_a_trans.png",
+      "note": "R09 original sheet; isolated",
+      "width": 384,
+      "height": 384,
+      "sha256": "1a68e63741e99f247639f7e8cde781cf1e9ca88a26b4edfe826d5288d3b66bc2",
+      "bytes": 113516,
+      "transparentPixels": 0.45242,
+      "gitBlobSha": "f6731c64e226fca03ecfa4432b38135b2df59400"
+    },
+    "number-10": {
+      "path": "assets/uno-family/number-10.png",
+      "source": "a_clean_high_contrast_png_sprite_sheet_on_a_trans.png",
+      "note": "R09 original sheet; isolated",
+      "width": 384,
+      "height": 384,
+      "sha256": "fdbcfb7c7519f0981214a31ea19340478488f5cdecb397a8d6f790867daad7c8",
+      "bytes": 124424,
+      "transparentPixels": 0.40529,
+      "gitBlobSha": "dc7af300729720a1230ed1299823dc5da3b90f51"
+    },
+    "back-classic": {
+      "path": "assets/uno-family/back-classic.png",
+      "source": "a_clean_vector_like_illustration_of_five_separate.png",
+      "note": "R10 accepted by user; split and resized",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "e1471fee46937af04287368d40419586ad634addb1f41a17d147637a494bbd95",
+      "bytes": 1139378,
+      "transparentPixels": 0.01434,
+      "gitBlobSha": "d83e7e2bf93662ae203f3a6e820283691828427c"
+    },
+    "back-all-wild": {
+      "path": "assets/uno-family/back-all-wild.png",
+      "source": "a_clean_vector_like_illustration_of_five_separate.png",
+      "note": "R10 accepted by user; split and resized",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "2f2c915bed72470d1af6e9bf728af15d9dca18bb447ca815f78533fbefd09fb2",
+      "bytes": 1352934,
+      "transparentPixels": 0.01507,
+      "gitBlobSha": "dcecc63d39d811b8aec1e7515b788b229240a1b5"
+    },
+    "back-deathmatch": {
+      "path": "assets/uno-family/back-deathmatch.png",
+      "source": "a_clean_vector_like_illustration_of_five_separate.png",
+      "note": "R10 accepted by user; split and resized",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "a46d9f4b1089f3dd909c7fcf6de13aa6fa8bfdc9a61368605a393d07bd789d77",
+      "bytes": 1264485,
+      "transparentPixels": 0.01361,
+      "gitBlobSha": "04a873ea815af9c3109c070ec776868b09391238"
+    },
+    "back-spin": {
+      "path": "assets/uno-family/back-spin.png",
+      "source": "a_clean_vector_like_illustration_of_five_separate.png",
+      "note": "R10 accepted by user; split and resized",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "69359bbd6ebb2bb67150068be3289feb3a09b1baf23333b827612fad47dd64c3",
+      "bytes": 1321091,
+      "transparentPixels": 0.01337,
+      "gitBlobSha": "d33ff28f69ed8a3fc88c563bf4d9030a5f8609d3"
+    },
+    "back-golf": {
+      "path": "assets/uno-family/back-golf.png",
+      "source": "a_clean_vector_like_illustration_of_five_separate.png",
+      "note": "R10 accepted by user; split and resized",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "7aab0d102107f754b1d3d8c6cb16cc59770a5f00ab0b3017647c8b1b13da7048",
+      "bytes": 1217482,
+      "transparentPixels": 0.01415,
+      "gitBlobSha": "3d3b4e6afaee90f3e32f16d31db77f0e12b04852"
     }
   },
   "slots": {
@@ -696,6 +993,86 @@
       "path": "assets/uno-family/icon-draw2.png",
       "width": 384,
       "height": 384
+    },
+    "art:uno-expansion:icon-wildPassColor:01": {
+      "path": "assets/uno-family/icon-wildPassColor.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-trickWild:01": {
+      "path": "assets/uno-family/icon-trickWild.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-wildBlock:01": {
+      "path": "assets/uno-family/icon-wildBlock.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-no-mercy:icon-skipEveryone:01": {
+      "path": "assets/uno-family/icon-skipEveryone.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-no-mercy:icon-discardAll:01": {
+      "path": "assets/uno-family/icon-discardAll.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-no-mercy:icon-wildColorRoulette:01": {
+      "path": "assets/uno-family/icon-wildColorRoulette.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-no-mercy:icon-wildDiscardAll:01": {
+      "path": "assets/uno-family/icon-wildDiscardAll.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-spin:icon-mark-spin:01": {
+      "path": "assets/uno-family/icon-mark-spin.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-mark-speed:01": {
+      "path": "assets/uno-family/icon-mark-speed.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-golf:icon-mark-replay:01": {
+      "path": "assets/uno-family/icon-mark-replay.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno:back:01": {
+      "path": "assets/uno-family/back-classic.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-expansion:back:01": {
+      "path": "assets/uno-family/back-classic.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-all-wild:back:01": {
+      "path": "assets/uno-family/back-all-wild.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-no-mercy:back:01": {
+      "path": "assets/uno-family/back-deathmatch.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-spin:back:01": {
+      "path": "assets/uno-family/back-spin.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-golf:back:01": {
+      "path": "assets/uno-family/back-golf.png",
+      "width": 1000,
+      "height": 1400
     }
   },
   "frameVariants": {
@@ -708,19 +1085,39 @@
     }
   },
   "excluded": [
-    "icon-wildPassColor",
-    "icon-trickWild",
-    "icon-wildBlock",
-    "icon-mark-speed",
     "icon-wildSkip2",
     "icon-wildTargetDraw2",
-    "R07 unique No Mercy icons",
-    "R08 unique Golf / special marks",
-    "R09 numerals",
-    "R10 backs",
+    "icon-wildReverseDraw4",
+    "icon-wildDraw6",
+    "icon-wildDraw10",
+    "icon-wildReverseDraw8",
+    "icon-wildFinalAttack",
+    "icon-wildSuddenDeath",
+    "icon-doubleDraw2 (provisional artwork; verify effect depiction)",
     "R11 coins",
     "R12 wheel and pointer",
     "R13 covers"
   ],
-  "integrationNote": "Registration and mapping only; existing runtime, art IDs, rules and user-installed art unchanged. Assets are generated-art PNGs. No deployment."
+  "integrationNote": "Registration and mapping only. Prior approved assets and existing slots preserved. Runtime integration of PNGs, image numerals and backs remains pending; no merge or deployment.",
+  "numeralImages": {
+    "0": "assets/uno-family/number-0.png",
+    "1": "assets/uno-family/number-1.png",
+    "2": "assets/uno-family/number-2.png",
+    "3": "assets/uno-family/number-3.png",
+    "4": "assets/uno-family/number-4.png",
+    "5": "assets/uno-family/number-5.png",
+    "6": "assets/uno-family/number-6.png",
+    "7": "assets/uno-family/number-7.png",
+    "8": "assets/uno-family/number-8.png",
+    "9": "assets/uno-family/number-9.png",
+    "10": "assets/uno-family/number-10.png"
+  },
+  "s2Notes": [
+    "R06: existing five aliases retained; wildSkip2 and wildTargetDraw2 remain missing",
+    "R08: 4 icons provisional pending runtime confirmation; doubleDraw2 art contains +2 rather than ×2",
+    "R09: 3/4 use replacement art with slightly different outline; 6/9 direction marks not added",
+    "R10: user-approved card backs are not all rotationally symmetric",
+    "R11–R13 not produced",
+    "Runtime art-map consumption not changed; integration pending"
+  ]
 }
