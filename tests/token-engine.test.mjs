@@ -8,14 +8,14 @@ function runRendererTests(renderer,check){
   remove(){if(this.parentNode){this.parentNode.children=this.parentNode.children.filter(n=>n!==this);this.parentNode=null;}}
   replaceChildren(){for(const n of [...this.children])n.remove();}
   setAttribute(k,v){this.attributes[k]=String(v);}
-  removeAttribute(k){delete this.attributes[k];}
+  getAttribute(k){return this.attributes[k]??null;} removeAttribute(k){delete this.attributes[k];}
   addEventListener(k,f){this.listeners.set(k,f);}
   removeEventListener(k,f){if(this.listeners.get(k)===f)this.listeners.delete(k);}
   contains(n){return n===this||this.children.some(c=>c.contains(n));}
   getBoundingClientRect(){return {left:0,top:0,width:44,height:44};}
  }
  const doc={baseURI:'https://example.test/',createElement(t){return new N(this,t);},createElementNS(ns,t){return new N(this,t,ns);}};
- const root=doc.createElement('div'),svg=doc.createElementNS(NS,'svg');root.appendChild(svg);
+ doc.body=doc.createElement('body');const root=doc.createElement('div'),svg=doc.createElementNS(NS,'svg');doc.body.appendChild(root);root.appendChild(svg);
  const defs=[{type:'ruby',kind:'chip',label:'루비',artKey:'ruby'},{type:'pawn',kind:'pawn',fallback:{shape:'pawn'}}];
  let intents=[],diagnostics=[];
  const e=renderer.mountTokenEngine(root,{definitions:defs,resolveAnchor:l=>l.boardId?svg:root,resolveArt:()=> 'javascript:alert(1)',onIntent:x=>intents.push(x),onDiagnostic:x=>diagnostics.push(x)});
@@ -79,9 +79,9 @@ function runRendererTests(renderer,check){
  check('cancel settles latest counts',numCalls.filter(c=>c[0]==='set').slice(-2).map(c=>c[1]).sort().join(',')==='3,8');
  engine.setView(snap(3,[x,y]),{animate:true,events:[ev]});check('gap no replay',flights.length===6);
  engine.setPreferences({motion:false});engine.setView(snap(4,[{...x,quantity:3},{...y,quantity:8}]),{animate:true,events:[ev]});check('motion off no replay',flights.length===6&&engine.stats().numberJobs===0);
- engine.destroy();check('owned FX host removed',root.children.length===1);
+ engine.destroy();check('owned FX host removed',root.children.length===1&&doc.body.children.length===1);
  const broken=renderer.mountTokenEngine(root,{definitions:defs,adapters:{fx:{on:true,scope(){throw Error('broken scope');}}}});
- broken.setView(snap(0,[x,y]));check('failed FX does not break commit',broken.setView(snap(1,[{...x,quantity:3},{...y,quantity:8}]),{events:[ev]}).applied&&broken.getRevision()===1);broken.destroy();check('failed FX host cleaned',root.children.length===1);
+ broken.setView(snap(0,[x,y]));check('failed FX does not break commit',broken.setView(snap(1,[{...x,quantity:3},{...y,quantity:8}]),{events:[ev]}).applied&&broken.getRevision()===1);broken.destroy();check('failed FX host cleaned',root.children.length===1&&doc.body.children.length===1);
  const urls=[],good='data:image/png;base64,AAAA',all=n=>[n,...n.children.flatMap(all)],find=(n,cls)=>all(n).filter(x=>(x.attributes.class||'').split(' ').includes(cls));
  const artEngine=renderer.mountTokenEngine(root,{definitions:[{type:'ruby',kind:'chip',artKey:'token-chip-plastic',tint:'resource',base:'hex',fallback:{color:'#ad4348'}},{type:'pawn',kind:'pawn',artKey:'token-wood-pawn',base:'round',tint:'owner'}],resolveAnchor:l=>l.boardId?svg:root,resolveArt:(id,t)=>{urls.push([id,t?.visibility]);return good;}});
  const av={...t,quantity:1,states:['protected','injured']};
