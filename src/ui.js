@@ -28,6 +28,7 @@ export function avatar(app, characterId, size = 44, who = null) {
   const dim = typeof size === 'number' ? `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px;` : '';
   const e = h('div', { class: 'av'+(portrait?.standing?' ba-profile-standing':''), style: `${dim}--c:${c.color}` }, img ? null : c.initial);
   if (img) e.style.backgroundImage = `url("${img}")`;
+  if (portrait?.standing) e.dataset.baPortrait=characterId||portraitId;
   return e;
 }
 
