@@ -62,7 +62,7 @@ function mount(container,ctx){
  const name=i=>i===H?'나':ctx.players.find(p=>p.seat===i)?.name||'좌석 '+(i+1),remote=i=>host&&net.isRemote(i);
  const log=t=>{logs.unshift(t);if(logs.length>40)logs.pop()};
  const play=(key,opts)=>{try{Promise.resolve(fx?.play(key,opts)).catch(()=>{})}catch{}};
- function notify(seat,key,eventId){if(guest||seat===H||remote(seat))return;const p=ctx.players.find(p=>p.seat===seat);if(!p?.characterId)return;let t=ctx.dialogue?.say?.(seat,key,{eventId,fallback:key==='zero'?'bad':key==='win'?'win':key==='lose'?'lose':'good'});if(typeof t!=='string'||!t)return;speech=name(seat)+' · '+t;log(speech);if(host)net.note('say',{seat,t});clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';if(!dead)root.querySelector('.yz-speech')?.remove()},ctx.readMs?.(t)??2400)}
+ function notify(seat,key,eventId){if(seat===H){ctx.standingAvatars?.set(seat,key==='zero'?3:key==='lose'?4:1);return;}if(guest||remote(seat))return;const p=ctx.players.find(p=>p.seat===seat);if(!p?.characterId)return;let t=ctx.dialogue?.say?.(seat,key,{eventId,fallback:key==='zero'?'bad':key==='win'?'win':key==='lose'?'lose':'good'});if(typeof t!=='string'||!t)return;speech=name(seat)+' · '+t;log(speech);if(host)net.note('say',{seat,t});clearTimeout(speechTimer);speechTimer=setTimeout(()=>{speech='';if(!dead)root.querySelector('.yz-speech')?.remove()},ctx.readMs?.(t)??2400)}
  function scoreEvent(previous,next){const a=next.last;if(a?.type!=='score')return null;const prev=previous.players.find(p=>p.seat===a.seat),p=next.players.find(p=>p.seat===a.seat);return a.extra?'bonus':a.key==='yahtzee'&&a.points===50?'yahtzee':!totals(prev).bonus&&totals(p).bonus?'upper':a.points>0&&['small','large'].includes(a.key)?'straight':a.points===0?'zero':'bank'}
  function scoreFx(kind){const a=s.last;if(!a||!kind)return;const score=root.querySelector('[data-yz-seat="'+a.seat+'"] .yz-total'),cell=a.seat===H?root.querySelector('.yz-score[data-key="'+a.key+'"]'):null,el=cell||score,eventId='yahtzee:'+seq(s)+':'+kind;if(!el)return;
   if(kind==='yahtzee'||kind==='bonus'||kind==='upper'){const text=kind==='yahtzee'?'YAHTZEE!':kind==='bonus'?'BONUS +100':'상단 보너스 +35';play('cardAction',{el,kind:'dicePattern',text,power:2,eventId});if(kind==='yahtzee'||kind==='bonus')celebrate(text);}
@@ -80,9 +80,11 @@ function mount(container,ctx){
  function updateSpeech(){let node=root.querySelector('.yz-speech');if(!speech){node?.remove();return}if(!node){node=e('div','yz-speech');root.append(node)}node.textContent=speech}
  function pipFace(v){const shared=ctx.kit?.dieSvg?.(v,76);if(shared instanceof Node){shared.classList.add('yz-face');shared.setAttribute('aria-hidden','true');return shared}const face=e('span','yz-face yz-pips');const patterns=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];for(let i=0;i<9;i++)face.append(e('i',patterns[v||0].includes(i)?'on':''));if(!v)face.classList.add('yz-empty');return face}
  function settleRoll(){busy=false;delete tray.dataset.rolling;syncControls();positionDice();schedule()}
+ let standingTurn=null;
  function draw(animate=false){
   if(dead)return;if(!s){root.replaceChildren(e('p','','방장 시작 대기 중'));return}
   const me=s.players.find(p=>p.seat===H)||s.players[0],active=currentSeat(s),over=isOver(s),mine=active===H&&!over,enabled=mine&&!busy&&!waiting&&!lost;
+  const turn=over?null:active;if(turn!==standingTurn){if(standingTurn!==null)ctx.standingAvatars?.set(standingTurn,0);standingTurn=turn;if(turn!==null)ctx.standingAvatars?.set(turn,2);}if(over)ctx.standingAvatars?.finish(endRes||result(s));
   const legal=enabled?legalMoves(s):[],available=new Map(legal.filter(a=>a.type==='score').map(a=>[a.key,a])),tot=totals(me);
   const bar=e('header','yz-bar');bar.append(e('strong','',over?'13 / 13 완료':Math.min(13,Math.floor(s.turn/s.players.length)+1)+' / 13 라운드'),e('span','',over?'정산 완료':lost?'연결 끊김':waiting?'응답 대기':name(active)+' 차례'));
   if(!guest&&s.players.length>1)bar.append(btn('yz-pause',paused?'▶':'Ⅱ',()=>{paused=!paused;clearTimeout(timer);timer=null;draw();schedule()}));
