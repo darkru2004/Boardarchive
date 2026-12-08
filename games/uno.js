@@ -311,15 +311,20 @@ function mountUno(self, container, ctx) {
   for(const c of CARDS){const id=typeOf(c.id);if(types.has(id))continue;types.add(id);definitions.push({id,aspect:{width:5,height:7},renderer:'custom',label:nameCard(c.id),material:'glare'});factories[id]=()=>{const t=document.createElement('template');t.innerHTML=renderCard(c.id);return document.importNode(t.content.firstElementChild,true);};}
   const cardKit=createCardKit({root,definitions,backs:[{id:'common',aspect:{width:5,height:7},label:'뒷면'}],numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx:ctx.fx,fxOwner:'game',factories,onError:e=>console.error('CARD SDK',e)});
   let mounted=false,cardRevision=0,inspectMode=false;
+  // Keep the previous public discard visible until the incoming flight lands.
+  let discardDuringFlight=null;
+  const captureDiscard=()=>({top:s.dis.at(-1),count:s.dis.length,color:s.color});
+  function holdDiscard(before,events){discardDuringFlight=events?.some(e=>e.k==='play')?before:null;}
+  function settleDiscard(){if(!discardDuringFlight)return;discardDuringFlight=null;if(!dead)draw();}
   function syncCards(list,can){
     if(!mounted){cardKit.mountZone(handHost,{id:'hand',heightLimit:()=>innerHeight<560?112:Math.min(208,Math.max(112,innerHeight*.22))});cardKit.mountZone(deckHost,{id:'deck'});cardKit.mountZone(discardHost,{id:'discard'});mounted=true;}
     const mode=list.length<=8?'fan':'overlap',size=innerHeight<560?52:Math.max(56,Math.min(104,innerWidth*.19)),pileSize=innerHeight<560?54:Math.max(56,Math.min(142,innerWidth*.23));
     const front=(id,selectable)=>({id:'u'+id,face:'front',definitionId:typeOf(id),selectable});
-    const top=s.dis.at(-1);
+    const top=discardDuringFlight?discardDuringFlight.top:s.dis.at(-1);
     const ok=cardKit.setView({revision:++cardRevision,zones:[
       {id:'hand',role:'hand',layout:mode,selection:'single',order:'locked',inspect:'front',cards:list.map(id=>front(id,can.has(id))),minCardPx:48,preferredCardPx:size,minHitPx:44,overlap:.64,fanAngle:11,gap:5,padding:7},
       {id:'deck',role:'deck',count:s.deck.length,layout:'stack',minCardPx:48,preferredCardPx:pileSize,backKey:'common'},
-      {id:'discard',role:'discard',layout:'stack',count:s.dis.length,cards:top==null?[]:[front(top,false)],minCardPx:48,preferredCardPx:pileSize,inspect:'front'}
+      {id:'discard',role:'discard',layout:'stack',count:discardDuringFlight?.count??s.dis.length,cards:top==null?[]:[front(top,false)],minCardPx:48,preferredCardPx:pileSize,inspect:'front'}
     ]});
     if(!ok)throw new Error('UNO preview view rejected');
     const back=deckHost.querySelector('.ba-card[data-face=back] .ba-card-body');
@@ -372,13 +377,14 @@ function mountUno(self, container, ctx) {
   function drawTable() {
     const can = myTurn() && s.phase === 'play';
     const L = logs.filter(l => l.cls !== 'say').slice(-1)[0];
+    const shownColor=discardDuringFlight?discardDuringFlight.color:s.color;
     deckHost.remove();discardHost.remove();
     table.innerHTML = `<div data-ui-role="panel-standard" class="un-ring" data-skin="panel">
       <div class="un-piles">
         <svg class="un-route${s.dir===1?'':' ccw'}" viewBox="0 0 320 200" preserveAspectRatio="none" aria-hidden="true"><path d="M42 122 Q16 66 74 32 M100 22 Q174 1 242 32 M270 50 Q308 93 278 148 M244 170 Q158 198 76 169" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M61 27 L77 30 68 45 M229 22 L245 33 227 37 M278 131 L276 151 292 140 M94 160 L73 169 93 177" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div class="un-deck" role="button" tabindex="${can?0:-1}" data-a="draw" aria-label="카드 뽑기" aria-disabled="${!can}"${can ? '' : ' disabled'}><div class="uno-deck-mount"></div><small>덱 ${s.deck.length}장</small></div>
         <div class="un-dir${s.dir === 1 ? '' : ' ccw'}" title="진행 방향">${s.dir === 1 ? '↻' : '↺'}</div>
-        <div class="un-disc"><div class="uno-discard-mount"></div><small class="un-color"><i style="background:${PAL[s.color] || '#999'}"></i>${CN[s.color] || '색 선택 전'}</small></div>
+        <div class="un-disc"><div class="uno-discard-mount"></div><small class="un-color"><i style="background:${PAL[shownColor] || '#999'}"></i>${CN[shownColor] || '색 선택 전'}</small></div>
       </div>
       <div class="un-status">${esc(statusText())}</div><div class="un-last">${L ? esc(L.t) : '&nbsp;'}</div></div>`;
     table.querySelector(".uno-deck-mount").append(deckHost);table.querySelector(".uno-discard-mount").append(discardHost);
@@ -457,8 +463,10 @@ function mountUno(self, container, ctx) {
         case 'play': {
           const c = CARDS[e.id];
           log(`${who} · ${nameCard(e.id)}${c.color ? '' : ' → ' + CN[e.color]}`);
-          await flyCard(from || seatEl(e.seat),discardCard(),e.id,{dur:460});
+          try{await flyCard(from || seatEl(e.seat),discardCard(),e.id,{dur:460,hide:false});}
+          finally{settleDiscard();}
           if(dead)return;
+          if(fx.on)fx.slam(discardCard(),{power:.65});
           if (!c.color) fx.play('powerUp', { el: discEl().querySelector('.un-color'), text: CN[e.color], color: PAL[e.color] });
           await wait(fx.on?110:(mine?380:620)); break;
         }
@@ -494,11 +502,13 @@ function mountUno(self, container, ctx) {
     if (guest) { if (!waiting && net.move(move)) { waiting = true; closeOv(); draw(); } return; }   // 손님: 방장에게 보내고 새 화면을 기다린다
     const from = fromEl ? fx.rect(fromEl.querySelector('.ba-card')||fromEl) : null;
     busy = true; closeOv();
+    const beforeDiscard=captureDiscard();
     self.applyMove(s, move, rng);
+    holdDiscard(beforeDiscard,s.ev);
     if (host) net.publish(s);
     if (s.phase !== 'over' && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
     draw();
-    try { await present(s.ev.slice(), from); } catch (e) { console.error(e); }
+    try { await present(s.ev.slice(), from); } catch (e) { console.error(e); } finally {settleDiscard();}
     busy = false;
     if (dead) return;
     after();
@@ -529,10 +539,12 @@ function mountUno(self, container, ctx) {
     while (inbox.length && !dead) {
       const v = inbox.shift();
       busy = true; waiting = false; closeOv();
+      const beforeDiscard=captureDiscard();
       for (const k of Object.keys(s)) delete s[k];
       Object.assign(s, v);
+      holdDiscard(beforeDiscard,s.ev);
       draw();
-      try { await present((s.ev || []).slice(), null); } catch (e) { console.error(e); }
+      try { await present((s.ev || []).slice(), null); } catch (e) { console.error(e); } finally {settleDiscard();}
       busy = false;
       if (dead) break;
       after();
@@ -633,7 +645,7 @@ function mountUno(self, container, ctx) {
     const hc = t.closest('.un-hand [data-id]');
     if(hc&&inspectMode){cardKit.inspect('hand','u'+hc.dataset.id);return;}
     if (hc && hc.matches('button') && !hc.disabled && myTurn()) { const id = +hc.dataset.id; if (CARDS[id].color) humanPlay(id, null); else colorPick(id); return; }
-    if(t.closest('.uno-discard-mount')){const id=s.dis.at(-1);if(id!=null)cardKit.inspect('discard','u'+id);return;}
+    if(t.closest('.uno-discard-mount')){if(discardDuringFlight)return;const id=s.dis.at(-1);if(id!=null)cardKit.inspect('discard','u'+id);return;}
     if (t === ov && !ov.dataset.keep) closeOv();
   });
 
