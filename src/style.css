@@ -971,3 +971,24 @@ html.aa-frame-game:not(.aa-frame-favorite) .archive-shell .archive-gallery #favG
 .g-qwirkle .qw-player[data-current=true] .qw-av>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
 .g-labyrinth .lb-active .lb-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
 .g-tiny-towns .tt-opp[data-active=true] .tt-player-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_){filter:drop-shadow(0 0 4px #ffd66f) drop-shadow(0 2px 2px #0008)!important}
+
+/* S4 batch 6: existing character slots, preserve map and role art. */
+.ri-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-ticket-to-ride .ttr-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-flash-point .fp-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-suzume-jong .sj-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_){padding:0!important;background:transparent!important;border-color:transparent!important;border-image:none!important;border-radius:0!important;box-shadow:none!important;outline:none!important}
+.ri-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.ri-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-ticket-to-ride .ttr-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-ticket-to-ride .ttr-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-flash-point .fp-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-flash-point .fp-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-suzume-jong .sj-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-suzume-jong .sj-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::after{content:none!important;display:none!important}
+.ri-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-ticket-to-ride .ttr-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-flash-point .fp-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-suzume-jong .sj-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_){width:100%!important;height:100%!important;margin:0!important;background-color:transparent!important;background-size:contain!important;background-position:center bottom!important;background-repeat:no-repeat!important;border-radius:0!important;box-shadow:none!important;border-color:transparent!important;filter:drop-shadow(0 2px 2px #0006)}
+.g-ticket-to-ride .player.active .ttr-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-flash-point .fp-active .fp-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-suzume-jong [data-turn=true] .sj-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_){filter:drop-shadow(0 0 4px #ffd66f) drop-shadow(0 2px 2px #0008)!important}
