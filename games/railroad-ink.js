@@ -173,8 +173,8 @@ export function mount(container,ctx){
  else if(t.id.startsWith('special'))sound('cardAction',{el,kind:'territory',text:'특별 노선',power:1,eventId:event+':special'});
  }
  function scoreFx(before,after){const delta=after-before;if(delta)ctx.numberMotion?.popup?.(sum,delta,{art:true,size:delta>=4?34:24});}
- function render(){
-  if(dead)return;root.style.setProperty('--ri-seats',s.players.length);
+ let standingKey=null;function render(){
+  if(dead)return;const mood=s.over||s.ready[me]?0:2,key=s.round+':'+mood;if(key!==standingKey){standingKey=key;ctx.standingAvatars?.set(me,mood);}root.style.setProperty('--ri-seats',s.players.length);
   const b=s.boards[view],sc=E.score(b.board),my=state();
   roundLabel.textContent=(view===me?'내 보드':(ctx.players[view]?.name??'상대')+' 보드')+' · '+s.round+'/7';if(ctx.numberMotion?.bind)ctx.numberMotion.bind(sum,'ri-score-'+view,sc.total,{tier:'standard',suffix:'점',animate:false});else sum.textContent=sc.total+'점';sum.title='연결 '+sc.network+' · 도로 '+sc.highway+' · 철도 '+sc.railway+' · 중앙 '+sc.center+' · 오류 −'+sc.errors;
   seats.replaceChildren();for(const p of s.players){const btn=div('button','ri-seat',seats);btn.type='button';btn.setAttribute('aria-pressed',String(p.seat===view));btn.dataset.me=String(p.seat===me);const avBox=div('div','ri-avatar',btn),av=ctx.avatar?.(p.seat,22);if(av?.nodeType===1)avBox.append(av);else avBox.textContent=p.seat===me?'나':'AI';const name=p.seat===me?'나':ctx.players[p.seat]?.name??'상대 '+(p.seat+1);div('span','ri-name',btn,name);div('b','ri-progress',btn,s.over||s.ready[p.seat]?'완료':s.boards[p.seat].used.filter(Boolean).length+'/4');btn.title=name+' · '+(s.ready[p.seat]?'완료':'배치 중');btn.onclick=()=>{view=p.seat;sel=null;hover=null;placement.cancel();render()};}
@@ -186,7 +186,7 @@ export function mount(container,ctx){
   status.textContent=view!==me?'상대 게임판 · 나를 눌러 돌아오기':lost?'연결 끊김':waiting?'동기화 중':rolling?'주사위 굴리는 중':s.ready[me]?'다른 플레이어 완료 대기':sel?LABEL[selectedId()]+' · 초록 칸에 배치':E.canEnd(my)?'배치 완료 · 특별 노선 또는 종료':'노선을 선택하고 게임판에 배치';
  }
  function commit(t,x,y,dragged=false){if(!same(t,sel)||!legalAt(t,x,y))return false;placement.move(x,y);placingDrag=dragged;try{return placement.confirm();}finally{placingDrag=false;}}
- function finish(){if(s.over&&!finished&&(!guest||endRes)){finished=true;const res=endRes??result(s);sound(res.ranking.find(p=>p.seat===me)?.rank===1?'win':'lose',{el:board,text:'노선 완성!',eventId:'ri:finish'});ctx.finish?.(res);}}
+ function finish(){if(s.over&&!finished&&(!guest||endRes)){finished=true;const res=endRes??result(s);ctx.standingAvatars?.finish(res);sound(res.ranking.find(p=>p.seat===me)?.rank===1?'win':'lose',{el:board,text:'노선 완성!',eventId:'ri:finish'});ctx.finish?.(res);}}
  function act(m,seat=me,fromRemote=false,dragged=false){
   if(dead||!validSeatMove(s,seat,m))return false;
   if(guest){if(!own())return false;waiting=true;const sent=net.move({...m,seq:s.seatRev[me]});if(!sent)waiting=false;render();return !!sent;}
