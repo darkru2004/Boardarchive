@@ -178,7 +178,6 @@ await test('옛 패키지', '폭발 고양이 패키지 JSON을 넣으면 카드
   eq(r2.failed.length, 1); assert(/우노/.test(r2.failed[0].why));
 });
 
-process.exit(
 await test('대용량 이미지 백업','단일/분할 파일이 기존 형식과 호환되고 모든 그림과 폰트 설정이 복원된다',async()=>{
   const st=createMemoryStorage();
   for(let i=0;i<25;i++)await st.put('portraits','art:uno:card:'+String(i).padStart(2,'0'),{dataUrl:PNG,updatedAt:'2026-01-01',slice:i});
@@ -200,4 +199,4 @@ await test('대용량 이미지 백업','단일/분할 파일이 기존 형식�
   }
 });
 
-report('자산 JSON 통합') ? 1 : 0);
+process.exit(report('자산 JSON 통합') ? 1 : 0);
