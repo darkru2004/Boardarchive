@@ -2,8 +2,14 @@
 // Slot order is a permanent asset contract. Existing avatar remains the fallback.
 export const STANDING_MOODS=Object.freeze(['neutral','happy','thinking','surprised','defeated']);
 export const standingGroup=id=>typeof id==='string'&&/^[a-z0-9-]+$/.test(id)?'standing-'+id:null;
+// Shared images use existing portraits storage and common asset JSON.
+export const standingKey=(id,mood)=>standingGroup(id)&&STANDING_MOODS.includes(mood)?'standing:'+id+':'+mood:null;
+export function commonStandingArt(portraits,id){
+  if(!standingGroup(id))return [];
+  return STANDING_MOODS.map(mood=>portraits.get(standingKey(id,mood))||null);
+}
 export function validStandingArt(list){
-  return Array.isArray(list)&&list.length===STANDING_MOODS.length&&Array.from(list).every(u=>typeof u==='string'&&/^data:image\/(webp|png|jpeg);base64,/.test(u));
+  return Array.isArray(list)&&list.length===STANDING_MOODS.length&&Array.from(list).every(u=>typeof u==='string'&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(u));
 }
 // Game adapters supply public events only. Result always outranks reaction and turn.
 export function standingMood({result=null,reaction=null,thinking=false,positive=false}={}){
@@ -15,14 +21,15 @@ export function standingMood({result=null,reaction=null,thinking=false,positive=
   if(positive)return 1;
   return 0;
 }
-export function createStandingRenderer({players,art,avatar,enabled=true,mood=()=>0,className='ba-standing',selector='[data-av]',seatOf=e=>Number(e.dataset.av)}){
+export function createStandingRenderer({players,art,commonArt,avatar,enabled=true,mood=()=>0,className='ba-standing',selector='[data-av]',seatOf=e=>Number(e.dataset.av)}){
   const cache=new Map(), preloads=[];
   let disposed=false;
   function artFor(seat){
     const p=players[seat], group=standingGroup(p?.characterId);
     if(disposed||!enabled||!p||p.human||p.remote||!group)return null;
     if(!cache.has(group)){
-      const list=art?.(group);
+      const common=commonArt?.(p.characterId);
+      const list=validStandingArt(common)?common:art?.(group);
       const pack=validStandingArt(list)?list.slice():null;
       cache.set(group,pack);
       if(pack&&typeof Image!=='undefined')for(const src of pack){const img=new Image();img.src=src;preloads.push(img);}
