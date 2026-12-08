@@ -371,6 +371,14 @@ const css=`
  .g-7-wonders-duel .duel-actions[data-phase=idle]{display:none}
  .g-7-wonders-duel .duel-seat:not(.duel-opponent)>.seven-city-summary{min-height:26px}
 }
+
+.g-7-wonders-duel .duel-draft .duel-card[data-face=front]:disabled{opacity:1!important}
+.g-7-wonders-duel .duel-draft .duel-card[data-face=front]:disabled .ba-card-body{filter:saturate(.82) brightness(.94)}
+.g-7-wonders-duel .seven-city-summary button:nth-child(2),.g-7-wonders-duel .seven-city-summary button:nth-child(6){color:#21180e!important}
+.g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]>.duel-owned-all{flex:0 0 40px;min-width:40px;max-width:40px}
+.g-7-wonders-duel .duel-seat>.seven-stacks[data-empty=true]+.duel-owned-row[data-owned="불가사의"]>.duel-wonder{flex:1 1 0;min-width:0;max-width:none;font-size:11px!important;padding:2px!important}
+.g-7-wonders-duel .seven-select-line .seven-selected{min-height:40px}
+.g-7-wonders-duel .duel-status>strong{font-size:12px!important}
 `;
 export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,data,colors,names,showDef,cost,desc,getView,human,quote,sale,openOwned,selectCard,commit,commitDrag=commit,selectSpecial}){
  const doc=root.ownerDocument,el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
