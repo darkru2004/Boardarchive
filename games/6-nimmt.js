@@ -233,8 +233,12 @@ function mount(container, ctx) {
     status = e('div', 'sn-status'), hand = e('section', 'sn-hand'), actions = e('div', 'sn-actions'), logbox = e('details', 'sn-log');
   root.append(header, seatBox, reveal, board, status, hand, actions, logbox);
 
+  let standingSeat=null;
   function draw(v) {
     if (!v) return;
+    // Only public resolution and the local decision phase; never expose another seat's hidden choice.
+    const shownSeat=v.phase==='resolve'?v.queue[0]?.seat??null:v.phase==='choose'&&!v.chose[v.you]?v.you:null;
+    if(shownSeat!==standingSeat){if(standingSeat!==null)ctx.standingAvatars?.set(standingSeat,0);standingSeat=shownSeat;if(shownSeat!==null)ctx.standingAvatars?.set(shownSeat,2);}
     material();
     const head = v.queue[0], low = v.phase === 'resolve' && head && target(v.rows, head.card) < 0;
     const myPick = guest ? (v.myChoice != null ? v.myChoice : guestPend) : v.myChoice;
@@ -431,7 +435,7 @@ const dragMaster=BoardDrag.mount(root,{
 
   function finish() {
     if (finished) return; finished = true;
-    const r = self.result(s), won = r.ranking.find(x => x.seat === me)?.rank === 1;
+    const r = self.result(s), won = r.ranking.find(x => x.seat === me)?.rank === 1;ctx.standingAvatars?.finish(r);
     const top = r.ranking.find(x => x.rank === 1 && !players[x.seat].human && !players[x.seat].remote); if (top) say(top.seat, 'win', null);
     publish(); if (host) net.end(r); draw(localView());
     scene('roundEnd', { text: `ROUND ${s.round} 정산` });
@@ -478,7 +482,7 @@ const dragMaster=BoardDrag.mount(root,{
     if (v.phase === 'resolve' && v.queue[0] && v.queue[0].seat === v.you && target(v.rows, v.queue[0].card) < 0) scene('alert', { el: board, text: '가져갈 줄 선택' });
     if (v.over && !finished) {
       finished = true; draw(V);
-      const won = v.result.ranking.find(x => x.seat === v.you)?.rank === 1;
+      const won = v.result.ranking.find(x => x.seat === v.you)?.rank === 1;ctx.standingAvatars?.finish(v.result);
       later(() => { scene(won ? 'win' : 'lose', { el: q(`.sn-seat[data-seat="${v.you}"]`) }); later(() => ctx.finish(v.result), 1300); }, 900);
     }
   }
