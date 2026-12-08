@@ -1,6 +1,7 @@
 import {listFamilyEntries,familyStats,familyProgress} from '../core/family-ledger.js';
 import {h,avatar,modal,toast} from './ui.js';
 import {newFamily,saveFamily,activeFamilyProfile,PROFILE_COLORS,PROFILE_ICONS} from '../core/family-profile.js';
+import {activeOnly} from '../core/characters.js';
 
 export function familyProfileButton(app) {
   const p=activeFamilyProfile(app.familyProfiles);
@@ -40,10 +41,16 @@ export function openFamilyProfiles(app) {
       const name=h('input',{type:'text',maxlength:12,value:p.name,'aria-label':'닉네임',style:'width:100%;box-sizing:border-box;'});
       name.oninput=()=>{p.name=name.value;};
       const icon=h('select',{'aria-label':'아바타'},...PROFILE_ICONS.map(x=>h('option',{value:x,selected:x===p.initial},x)));
-      icon.onchange=()=>{p.initial=icon.value;render();};
+      icon.onchange=()=>{p.initial=icon.value;delete p.avatarCharacterId;render();};
       const colors=h('select',{'aria-label':'대표 색상'},...PROFILE_COLORS.map((x,i)=>h('option',{value:x,selected:x===p.color},['파랑','분홍','초록','주황','보라','갈색'][i])));
       colors.onchange=()=>{p.color=colors.value;render();};
-      return h('div',{class:'paper',style:'margin-bottom:8px;--r:0deg;'},h('div',{class:'row',style:'align-items:center;gap:8px'},avatar(app,null,44,p),h('div',{class:'grow'},name),h('button',{class:'btn small'+(draft.activeId===p.id?' on':''),type:'button','aria-pressed':draft.activeId===p.id?'true':'false',onclick:()=>{draft.activeId=p.id;render();}},draft.activeId===p.id?'선택됨':'선택')),h('div',{class:'row',style:'gap:8px;margin-top:8px;'},icon,colors));
+      const roster=activeOnly(app.characters||[]);
+      const selected=roster.find(c=>c.id===p.avatarCharacterId);
+      const pick=id=>{if(id)p.avatarCharacterId=id;else delete p.avatarCharacterId;render();};
+      const options=h('div',{style:'display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px;margin-top:8px;'},
+        h('button',{class:'btn small',type:'button','aria-pressed':!selected?'true':'false',onclick:()=>pick(null),style:'display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;'},avatar(app,null,42,{color:p.color,initial:p.initial}),'이모지'),
+        ...roster.map(c=>h('button',{class:'btn small'+(selected?.id===c.id?' on':''),type:'button','aria-label':c.name+' 초상화','aria-pressed':selected?.id===c.id?'true':'false',onclick:()=>pick(c.id),style:'display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:5px 2px;'},avatar(app,null,42,{color:c.color,initial:c.initial,avatarCharacterId:c.id}),h('span',{style:'font-size:11px;line-height:1.2;overflow-wrap:anywhere;'},c.name))));
+      return h('div',{class:'paper',style:'margin-bottom:8px;--r:0deg;'},h('div',{class:'row',style:'align-items:center;gap:8px'},avatar(app,null,44,p),h('div',{class:'grow'},name),h('button',{class:'btn small'+(draft.activeId===p.id?' on':''),type:'button','aria-pressed':draft.activeId===p.id?'true':'false',onclick:()=>{draft.activeId=p.id;render();}},draft.activeId===p.id?'선택됨':'선택')),h('div',{class:'row',style:'gap:8px;margin-top:8px;'},icon,colors),h('details',{style:'margin-top:8px;'},h('summary',{},'캐릭터 초상화 · '+(selected?.name||'이모지')),options));
     }));
   }
   save.onclick=async()=>{if(saving)return;saving=true;save.disabled=true;try{app.familyProfiles=await saveFamily(app.storage,draft);m.close();toast('프로필을 저장했어요.');app.render();}catch(e){msg.textContent=e.message;}finally{saving=false;save.disabled=false;}};

@@ -1,5 +1,5 @@
 // Device-local family profiles. No login, real names, photographs or server account required.
-import { uuid } from './schema.js';
+import { uuid, ID_RE } from './schema.js';
 export const FAMILY_KEY = 'familyProfiles.v1';
 export const PROFILE_COLORS = Object.freeze(['#2a7de1','#a44983','#357c68','#aa6736','#6753a4','#806848']);
 export const PROFILE_ICONS = Object.freeze(['🐻','🐰','🦊','🐱','🐼','🐯','★','◆']);
@@ -12,7 +12,8 @@ export function cleanProfileName(value) {
 export function profileBadge(value) {
   const name=cleanProfileName(value?.name);
   if(!name||!PROFILE_COLORS.includes(value?.color)||!PROFILE_ICONS.includes(value?.initial))return null;
-  return {name,color:value.color,initial:value.initial};
+  const avatarCharacterId=value.avatarCharacterId;
+  return {name,color:value.color,initial:value.initial,...(typeof avatarCharacterId==='string'&&ID_RE.test(avatarCharacterId)?{avatarCharacterId}:{})};
 }
 const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9-]{8,80}$/.test(id);
 export function validateFamily(value) {
@@ -50,5 +51,7 @@ export function localFamilyIdentity(family){
 }
 export function wireFamilyProfile(value){
   const badge=profileBadge(value);if(!badge)return null;
-  return {...badge,...(validFamilyRole(value.role)?{role:value.role}:{})};
+  // Portrait selection is device-local; keep the existing network contract unchanged.
+  const {name,color,initial}=badge;
+  return {name,color,initial,...(validFamilyRole(value.role)?{role:value.role}:{})};
 }
