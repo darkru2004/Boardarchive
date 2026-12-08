@@ -76,7 +76,8 @@ export function standingEventMood(key){
 export function createStandingAvatars({players,commonArt,refresh=()=>{},enabled=true,ImageCtor=globalThis.Image,setTimer=setTimeout,clearTimer=clearTimeout}){
   const packs=new Map(),moods=new Map(),timers=new Map(),decoded=new Map(),locked=new Set();
   let disposed=false;
-  const bot=seat=>{const p=players[seat];return enabled&&p&&!p.human&&!p.remote&&p.characterId?p:null;};
+  // Local profile art is presentation-only, never an AI identity or a remote protocol field.
+  const artId=seat=>{const p=players[seat];if(!enabled||!p||p.remote)return null;const id=p.human?(p.profileBadge?.avatarCharacterId??p.avatarCharacterId):p.characterId;return standingGroup(id)?id:null;};
   function packFor(id){
     if(!packs.has(id)){const pack=commonArt(id);packs.set(id,validStandingArt(pack)?pack:null);}
     return packs.get(id);
@@ -92,7 +93,7 @@ export function createStandingAvatars({players,commonArt,refresh=()=>{},enabled=
   }
   function paint(node,seat){
     if(disposed)return node;
-    const p=bot(seat),pack=p&&packFor(p.characterId),index=moods.get(seat)??0;
+    const id=artId(seat),pack=id&&packFor(id),index=moods.get(seat)??0;
     if(!pack)return node;
     let src=pack[index];
     if(!request(src,seat)){src=pack[0];if(!request(src,seat))return node;}
@@ -101,7 +102,7 @@ export function createStandingAvatars({players,commonArt,refresh=()=>{},enabled=
   }
   function cancel(seat){if(timers.has(seat)){clearTimer(timers.get(seat));timers.delete(seat);}}
   function set(seat,index,{persistent=false}={}){
-    if(disposed||!bot(seat)||locked.has(seat)||!Number.isInteger(index)||index<0||index>4)return;
+    if(disposed||!artId(seat)||locked.has(seat)||!Number.isInteger(index)||index<0||index>4)return;
     cancel(seat);moods.set(seat,index);if(persistent)locked.add(seat);refresh(seat);
     if(index!==0&&!persistent)timers.set(seat,setTimer(()=>{timers.delete(seat);if(!disposed&&!locked.has(seat)){moods.set(seat,0);refresh(seat);}},2600));
   }

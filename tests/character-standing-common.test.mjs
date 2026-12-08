@@ -27,3 +27,10 @@ test('neutral is canonical profile and old portrait stays available as fallback'
  assert.deepEqual(characterPortrait(images,'bot'),{src:neutral,standing:true});assert.equal(images.get('bot'),old);
  images.set('standing:bot:neutral','invalid');assert.deepEqual(characterPortrait(images,'bot'),{src:old,standing:false});assert.equal(characterPortrait(images,'missing'),null);
 });
+
+test('local chosen profile uses standing moods without assigning an AI identity',()=>{
+ const players=[{human:true,characterId:null,profileBadge:{avatarCharacterId:'chosen'}},{human:true,characterId:'bot'},{remote:true,profileBadge:{avatarCharacterId:'chosen'}}];
+ const requested=[];const c=createStandingAvatars({players,commonArt:id=>{requested.push(id);return pack;},ImageCtor:null,setTimer:()=>1,clearTimer:()=>{}});
+ assert.equal(c.paint(node(),0).dataset.standingMood,'0');c.set(0,2);assert.equal(c.paint(node(),0).dataset.standingMood,'2');c.finish({ranking:[{seat:0,rank:1}]});assert.equal(c.paint(node(),0).dataset.standingMood,'1');
+ assert.equal(c.paint(node(),1).textContent,'AI');assert.equal(c.paint(node(),2).textContent,'AI');assert.deepEqual(requested,['chosen']);assert.equal(players[0].characterId,null);c.dispose();
+});
