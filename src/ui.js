@@ -1,4 +1,5 @@
 import {characterPortrait} from '../core/character-standing.js';
+import {framedSource,prepareFrame} from '../core/character-framing.js';
 // 화면 도우미. 텍스트는 항상 textContent로 넣어 데이터(캐릭터 이름·대사)가 코드로 해석되지 않게 한다.
 export function h(tag, attrs, ...kids) {
   const e = document.createElement(tag);
@@ -28,7 +29,12 @@ export function avatar(app, characterId, size = 44, who = null) {
   const dim = typeof size === 'number' ? `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px;` : '';
   const e = h('div', { class: 'av'+(portrait?.standing?' ba-profile-standing':''), style: `${dim}--c:${c.color}` }, img ? null : c.initial);
   if (img) e.style.backgroundImage = `url("${img}")`;
-  if (portrait?.standing) e.dataset.baPortrait=characterId||portraitId;
+  if (portrait?.standing) {
+    const id=characterId||portraitId;e.dataset.baPortrait=id;
+    const src=framedSource(id,'neutral',img);e.style.backgroundImage=`url("${src}")`;
+    if(src!==img)e.classList.add('ba-framed-portrait');
+    else prepareFrame(id,'neutral',img).then(url=>{if(url!==img&&!e.dataset.baStanding&&e.dataset.baPortrait===id){e.style.backgroundImage=`url("${url}")`;e.classList.add('ba-framed-portrait');}});
+  }
   return e;
 }
 

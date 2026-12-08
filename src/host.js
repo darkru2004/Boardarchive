@@ -1,3 +1,4 @@
+import {prepareCharacterFrames} from '../core/character-framing.js';
 import {diceSpeedFor} from '../core/presentation-options.js';
 import {newFamilyMatch,saveFamilyEntry} from '../core/family-ledger.js';
 import {activeBadge,profileBadge,localFamilyIdentity} from '../core/family-profile.js';
@@ -120,6 +121,7 @@ function refreshPortraits(app,players,root,seat,standing=null){
     node.style.setProperty('--c',fresh.style.getPropertyValue('--c'));node.style.backgroundImage=fresh.style.backgroundImage;
     node.textContent=fresh.textContent;
     node.classList.toggle('ba-profile-standing',fresh.classList.contains('ba-profile-standing'));
+    node.classList.toggle('ba-framed-portrait',fresh.classList.contains('ba-framed-portrait'));
     if(fresh.dataset.baPortrait)node.dataset.baPortrait=fresh.dataset.baPortrait;else delete node.dataset.baPortrait;
     if(fresh.dataset.baStanding||node.dataset.baStanding){for(const prop of ['backgroundSize','backgroundPosition','backgroundRepeat'])node.style[prop]=fresh.style[prop];if(fresh.dataset.baStanding){node.dataset.baStanding='1';node.dataset.standingMood=fresh.dataset.standingMood;}else{delete node.dataset.baStanding;delete node.dataset.standingMood;}}
     for(const key of ['title','aria-label']){if(fresh.hasAttribute(key))node.setAttribute(key,fresh.getAttribute(key));else if(node.dataset.baTakeover==='1')node.removeAttribute(key)}
@@ -271,6 +273,8 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   ctx.toggleFullscreen=playMenu.toggleFullscreen;
   if(entry.immersive)layoutMenuMount=playMenu.panel;
   if(!await attachGamePresentation({app,entry,root:gameRoot,ctx,isCurrent:()=>!leaving&&app.activeGameCleanup===cleanup,allowSpecial:!cup}))return;
+  await prepareCharacterFrames(app.portraits,players.filter(p=>!p.remote).map(p=>p.human?(p.profileBadge?.avatarCharacterId??p.avatarCharacterId):p.characterId));
+  if(leaving||app.activeGameCleanup!==cleanup)return;
   ctx.tokens = createTokenHost({app,ctx,root:gameRoot,preferences:()=>({motion:!app.fast&&fxPrefs.motion,quality:fxPrefs.level<2?'low':'normal',speed:1})});
   try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;playMenu?.dispose();stopReconnect();bgm.destroy();netHost?.close('mount-failed');if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close()}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   if(!leaving&&!finished&&app.activeGameCleanup===cleanup){try{ctx.layout=attachArchiveLayout({entry,host:gameRoot,menuMount:layoutMenuMount,network:!!netHost});}catch(error){console.warn('Layout integration skipped',error)}}
@@ -374,6 +378,8 @@ export async function launchGuestGame(app, entry, session, link = null, identity
   guestMenu=mountArchivePlayMenu({exitBtn});
   ctx.toggleFullscreen=guestMenu.toggleFullscreen;
   if(!await attachGamePresentation({app,entry,root:gameRoot,ctx,isCurrent:()=>!done&&app.activeGameCleanup===cleanup}))return;
+  await prepareCharacterFrames(app.portraits,players.filter(p=>!p.remote).map(p=>p.human?(p.profileBadge?.avatarCharacterId??p.avatarCharacterId):p.characterId));
+  if(done||app.activeGameCleanup!==cleanup)return;
   ctx.tokens = createTokenHost({app,ctx,root:gameRoot,preferences:()=>({motion:!app.fast&&fxPrefs.motion,quality:fxPrefs.level<2?'low':'normal',speed:1})});
   try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.dispose();try{session.close('mount-failed')}catch{}try{link?.close()}catch{}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   return instance;

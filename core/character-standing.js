@@ -1,3 +1,4 @@
+import {framedSource} from './character-framing.js';
 // Optional character standing renderer. Art/presentation only; never mutates game state.
 // Slot order is a permanent asset contract. Existing avatar remains the fallback.
 export const STANDING_MOODS=Object.freeze(['neutral','happy','thinking','surprised','defeated']);
@@ -6,7 +7,7 @@ export const standingGroup=id=>typeof id==='string'&&/^[a-z0-9-]+$/.test(id)?'st
 export const standingKey=(id,mood)=>standingGroup(id)&&STANDING_MOODS.includes(mood)?'standing:'+id+':'+mood:null;
 export function commonStandingArt(portraits,id){
   if(!standingGroup(id))return [];
-  return STANDING_MOODS.map(mood=>portraits.get(standingKey(id,mood))||null);
+  return STANDING_MOODS.map(mood=>framedSource(id,mood,portraits.get(standingKey(id,mood)))||null);
 }
 export function validStandingArt(list){
   return Array.isArray(list)&&list.length===STANDING_MOODS.length&&Array.from(list).every(u=>typeof u==='string'&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(u));
