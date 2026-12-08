@@ -163,7 +163,7 @@ export async function importImages(storage, obj) {
 // Read a legacy image JSON one property at a time. No file.text() or
 // aggregate JSON.parse(), even for files above the engine's string limit.
 // First pass validates the entire syntax and format before any storage writes.
-async function scanImageBackup(file,{onImage=async()=>{},onFonts=async()=>{},onProgress=()=>{},chunkBytes=1024*1024}={}){
+async function scanImageBackup(file,{onImage=async()=>{},onFonts=async()=>{},onProgress=()=>{}}={}){
  const reader=file.stream().getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
  let buf='',pos=0,ended=false,bytes=0,count=0,format=null,schema=null,hasData=false,hasPortraits=false;
  const bad=()=>new Error('이미지 백업 JSON이 손상되었거나 끝까지 다운로드되지 않았어요.');
