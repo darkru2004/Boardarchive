@@ -3,7 +3,7 @@
   "profileVersion": "1.0.0",
   "source": {
     "path": "data/characters.json",
-    "dataVersion": 8,
+    "dataVersion": 9,
     "policy": "현재 아카이브 설정이 최우선. 원작 설정의 신규 단정이나 기존 수치·대사·관계 변경 금지."
   },
   "authoring": {
