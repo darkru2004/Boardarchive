@@ -1,4 +1,4 @@
-import {openCharacterFraming} from './character-framing-ui.js';
+import {openCharacterFraming,openCharacterExchange} from './character-framing-ui.js';
 import {characterPortrait} from '../core/character-standing.js';
 import {familyProfileButton} from './family-profile-ui.js';
 import {loadFamily,activeBadge} from '../core/family-profile.js';
@@ -370,6 +370,7 @@ export async function dexView(app, root) {
     ornament(80, 'left:44%;top:300px'), ...bubbles([['82%', '70px', 14], ['87%', '52px', 8], ['4%', '300px', 10]])));
   root.append(h('div', { class: 'row', style: 'justify-content:center;margin:6px 0 18px' },
     profileArt?.standing ? h('button',{class:'btn small',onclick:()=>openCharacterFraming(app,sel)},'캐릭터 위치·크기 보정') : null,
+    h('button',{class:'btn small',onclick:()=>openCharacterExchange(app)},'캐릭터 JSON 관리'),
     h('button', { class: 'btn go small', onclick: () => input.click() }, profileArt?.standing?'예비 초상화 설정':app.portraits.has(sel.id) ? '초상화 바꾸기' : '초상화 넣기'),
     app.portraits.has(sel.id) ? h('button', { class: 'btn small', onclick: async () => { await app.storage.del('portraits', sel.id); app.portraits.delete(sel.id); toast('초상화를 지웠어요'); app.render(); } }, profileArt?.standing?'예비 초상화 지우기':'지우기') : null, input));
   root.append(h('div', { class: 'thumbs', style: 'background:#00000026;padding:14px 8px 10px' }, ...app.characters.map(c =>

@@ -65,3 +65,50 @@ export async function prepareCharacterFrames(portraits,ids){
   // Only selected game participants are prepared before mounting, not the entire library at startup.
   for(const id of new Set(ids.filter(Boolean)))await Promise.all(moods.map(m=>prepareFrame(id,m,portraits.get('standing:'+id+':'+m))));
 }
+
+ // Portable calibration files contain only explicit overrides, never image or game data.
+export const CALIBRATION_FORMAT='boardarchive-character-framing';
+export const REVIEW_FORMAT='boardarchive-character-review';
+export function exportCalibrations(ids){
+  const entries=[];
+  for(const id of new Set(ids))for(const mood of moods){const v=calibration(id,mood);if(v)entries.push({id,mood,...v});}
+  return {format:CALIBRATION_FORMAT,version:1,entries};
+}
+export function parseCalibrationFile(data,ids){
+  if(!data||data.format!==CALIBRATION_FORMAT||data.version!==1||!Array.isArray(data.entries))throw Error('캐릭터 보정값 전용 JSON이 아니에요.');
+  const allowed=new Set(ids),seen=new Set(),entries=[];
+  if(data.entries.length>allowed.size*moods.length)throw Error('보정값 개수가 너무 많아요.');
+  for(const v of data.entries){
+    if(!v||typeof v.id!=='string'||!allowed.has(v.id)||!moods.includes(v.mood)||!validCalibration(v))throw Error('알 수 없는 캐릭터·표정 또는 잘못된 보정값이 있어요.');
+    const k=key(v.id,v.mood);if(seen.has(k))throw Error('중복 보정값이 있어요: '+k);seen.add(k);
+    entries.push({id:v.id,mood:v.mood,x:v.x,y:v.y,zoom:v.zoom});
+  }
+  return entries;
+}
+export function importCalibrations(data,ids,storage=globalThis.localStorage){
+  const entries=parseCalibrationFile(data,ids);
+  const next={...overrides};
+  for(const v of entries)next[key(v.id,v.mood)]={x:v.x,y:v.y,zoom:v.zoom};
+  if(!storage)throw Error('이 기기에 보정값을 저장할 수 없어요.');
+  // Validate everything and persist once before changing live state.
+  storage.setItem(SETTINGS,JSON.stringify(next));
+  overrides=next;
+  for(const v of entries)cache.delete(key(v.id,v.mood));
+  return {count:entries.length,characters:new Set(entries.map(v=>v.id)).size};
+}
+export function buildCharacterReview(characters,portraits){
+  const rows=[],missing=[];
+  let images=0,encodedChars=0;
+  for(const c of characters){
+    if(!c||typeof c.id!=='string'||!/^[a-z0-9-]+$/.test(c.id))continue;
+    const art={},frames={};
+    for(const mood of moods){
+      const src=portraits.get('standing:'+c.id+':'+mood);
+      if(typeof src==='string'&&/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(src)){art[mood]=src;images++;encodedChars+=src.length;}
+      else missing.push({id:c.id,mood});
+      const v=calibration(c.id,mood);if(v)frames[mood]=v;
+    }
+    rows.push({id:c.id,name:String(c.name||c.id),images:art,calibration:frames});
+  }
+  return {format:REVIEW_FORMAT,version:1,frame:{width:FRAME_WIDTH,height:FRAME_HEIGHT,eyeX:EYE_X,eyeY:EYE_Y},moods:[...moods],counts:{characters:rows.length,images,expected:rows.length*moods.length,missing:missing.length,encodedChars},missing,characters:rows};
+}
