@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, assert, eq, throws, report } from './harness.mjs';
 import { createMemoryStorage } from '../core/storage.js';
-import { parseImages, importImages, parseBgm, importBgm } from '../core/backup.js';
+import { parseImages, importImages, exportImageBackupParts, parseBgm, importBgm } from '../core/backup.js';
 import { importSoundFiles, migrateBgm, getSlotRec, putSlotFiles, setSlotGain, sndKey } from '../core/sounds.js';
 import { ASSETS_FORMAT, ASSETS_SCHEMA, makeAssetCtx, importAssetFiles, importAssets, parseAssets, exportGameAssets, exportCommonAssets, loadText, textFor } from '../core/assets.js';
 import { currentIds, diffIds, readSnapshot } from '../tools/permanent-ids.mjs';
@@ -178,4 +178,26 @@ await test('옛 패키지', '폭발 고양이 패키지 JSON을 넣으면 카드
   eq(r2.failed.length, 1); assert(/우노/.test(r2.failed[0].why));
 });
 
-process.exit(report('자산 JSON 통합') ? 1 : 0);
+process.exit(
+await test('대용량 이미지 백업','단일/분할 파일이 기존 형식과 호환되고 모든 그림과 폰트 설정이 복원된다',async()=>{
+  const st=createMemoryStorage();
+  for(let i=0;i<25;i++)await st.put('portraits','art:uno:card:'+String(i).padStart(2,'0'),{dataUrl:PNG,updatedAt:'2026-01-01',slice:i});
+  await st.put('settings','font:font01',{id:'font01',name:'Test',dataUrl:'data:font/woff2;base64,AAAA',updatedAt:'2026-01-01'});
+  await st.put('settings','fontPrefs',{_all:{body:'font01'}});
+  const readOnly={...st,all:async()=>{throw Error('must not load whole store');}};
+  for(const split of [false,true]){
+    const files=[];let last;
+    for await(const p of exportImageBackupParts(readOnly,{split,partBytes:1024})){
+      files.push(Object.assign(p.blob,{name:'part'+p.part+'.json'}));last=p;
+      const o=parseImages(await p.blob.text());eq(o.format,'boardarchive-images');
+    }
+    assert(last.done);eq(last.processed,25);assert(split?files.length>1:files.length===1);
+    const target=createMemoryStorage(),result=await importAssetFiles(target,files,ctx());
+    eq(result.failed,[]);eq(result.portraits,25);
+    eq(await target.all('portraits'),await st.all('portraits'));
+    eq(await target.get('settings','fontPrefs'),await st.get('settings','fontPrefs'));
+    eq(await target.get('settings','font:font01'),await st.get('settings','font:font01'));
+  }
+});
+
+report('자산 JSON 통합') ? 1 : 0);

@@ -20,7 +20,8 @@ export const isSafeFont = d => typeof d === 'string' && /^data:font\/(ttf|otf|wo
 export const fontKey = id => 'font:' + id;
 
 export async function listFonts(storage) {
-  return (await storage.all('settings')).filter(x => x.key.startsWith('font:')).map(x => x.value).sort((a, b) => (a.updatedAt || '').localeCompare(b.updatedAt || ''));
+  const keys=(await storage.keys('settings')).filter(k=>typeof k==='string'&&k.startsWith('font:'));
+  return (await storage.getMany('settings',keys)).map(x=>x.value).filter(Boolean).sort((a,b)=>(a.updatedAt||'').localeCompare(b.updatedAt||''));
 }
 export const getFont = (storage, id) => storage.get('settings', fontKey(id));
 export const saveFont = (storage, rec) => storage.put('settings', fontKey(rec.id), rec);

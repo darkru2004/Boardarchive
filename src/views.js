@@ -8,7 +8,7 @@ import { drawSeats, DIFFICULTIES, DIFF_LABEL } from '../core/seating.js';
 import { makeRng } from '../core/rng.js';
 import { listRecords } from '../core/records.js';
 import { filterByDifficulty, overall, gameStats, characterStats, botStats, coopStats, isCoop, computeAchievements } from '../core/stats.js';
-import { exportBackup, parseBackup, importBackup, migrateBackup, exportImages, isSafePortrait } from '../core/backup.js';
+import { exportBackup, parseBackup, importBackup, migrateBackup, exportImageBackupParts, isSafePortrait } from '../core/backup.js';
 import {artCoverKey} from '../core/art-slot.js';
 import { activeOnly } from '../core/characters.js';
 import { openArtManager } from './art.js';
@@ -549,21 +549,48 @@ export async function settingsView(app, root) {
   P.assets.append(h('h2',{},'게임 그림'),imagesPanel);
   P.advanced.append(h('details',{id:'legacySkinSettings'},h('summary',{},'고급 · 기존 UI 틀 설정'),h('div',{class:'muted',style:'margin:6px 0'},'기존에 올린 틀은 보존됩니다. 공용 UI가 활성화된 일부 게임은 중복 테두리를 방지하기 위해 기존 틀을 표시하지 않습니다.'),skinCard(app,app.games,plainName)));
   // 이미지만 백업(초상화·게임 타이틀·카드 그림)
-  const imgIn = h('input', { type: 'file', style: 'display:none', id: 'imagesFile', onchange: async e => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try { await runAssetImport(app, [f], 'all'); app.render(); } catch (err) { toast(err.message); }   // 예전 이미지 JSON·자산 JSON 모두
+  const imgIn = h('input', { type: 'file', multiple:true, style: 'display:none', id: 'imagesFile', onchange: async e => {
+    const files=[...e.target.files];e.target.value='';if(!files.length)return;
+    try { await runAssetImport(app, files, 'all'); app.render(); } catch (err) { toast(err.message); }
   } });
+  function openImageExport(split){
+    const status=h('div',{class:'muted',role:'status','aria-live':'polite'},'이미지 목록을 읽는 중…');
+    const actions=h('div',{class:'row wrap'}),nextButton=h('button',{class:'btn',disabled:true},'다음 파일 준비');
+    const d=new Date(),z=n=>String(n).padStart(2,'0');
+    const base='boardarchive-images-'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds());
+    let closed=false,busy=false,url=null,clicked=false;
+    const release=()=>{if(url){const old=url;url=null;setTimeout(()=>URL.revokeObjectURL(old),60000);}};
+    const iterator=exportImageBackupParts(app.storage,{split,cancelled:()=>closed,onProgress:(n,total)=>{if(!closed)status.textContent='백업 준비 중 '+n+' / '+total;}});
+    const m=modal(h('div',{class:'artm'},h('h3',{},split?'이미지 분할 백업':'이미지 전체 백업'),
+      h('p',{class:'muted'},split?'파일마다 저장 버튼을 직접 누르세요. 모두 저장한 뒤 한꺼번에 가져올 수 있어요.':'준비가 끝나면 저장 버튼을 눌러 주세요. 실패하면 분할 백업을 사용하세요.'),
+      status,actions,h('div',{class:'row',style:'margin-top:12px'},h('button',{class:'btn',onclick:()=>m.close()},'닫기'))),
+      {onClose:()=>{closed=true;release();if(!busy)iterator.return().catch(()=>{});}});
+    async function prepare(){
+      if(closed||busy)return;busy=true;clicked=false;release();actions.replaceChildren();status.textContent='파일 준비 중…';
+      try{
+        const step=await iterator.next();if(closed)return;
+        if(step.done){status.textContent='모든 파일 준비 완료';return;}
+        const p=step.value;url=URL.createObjectURL(p.blob);
+        const filename=base+(split?'-part'+String(p.part).padStart(3,'0'):'')+'.json';
+        const link=h('a',{class:'btn go',href:url,download:filename},'파일 저장 ('+(p.blob.size/1048576).toFixed(1)+'MB)');
+        status.textContent=(split?'파일 '+p.part+' · ':'')+'이미지 '+p.processed+' / '+p.total+' · 저장할 준비 완료';
+        nextButton.disabled=true;
+        link.addEventListener('click',()=>{clicked=true;if(!closed){nextButton.disabled=false;status.textContent=p.done?'마지막 파일 다운로드 요청 완료. 다운로드 목록을 확인하세요.':'다운로드 요청 완료. 저장을 확인하고 다음 파일을 준비하세요.';}});
+        actions.append(link);if(!p.done)actions.append(nextButton);
+      }catch(err){if(!closed){status.textContent='백업 준비 실패: '+(err?.message||String(err))+(split?'':' · 분할 내보내기를 이용하세요.');}}
+      finally{busy=false;if(closed)iterator.return().catch(()=>{});}
+    }
+    nextButton.addEventListener('click',()=>{if(clicked)prepare();});
+    prepare();
+  }
   P.data.append(h('div', { class: 'paper taped', id: 'imagesCard', style: '--r:.5deg' },
     h('h3', {}, '② 이미지 백업', h('small', { style: 'margin-left:8px' }, '그림·폰트·UI 틀')),
     h('div', { class: 'muted', style: 'margin-bottom:10px' }, `캐릭터 초상화 · 게임 타이틀 · 카드 그림 · UI 틀 ${app.portraits.size}개와 폰트 ${fonts.length}개. 기록·BGM은 들어가지 않아요.`),
     h('div', { class: 'row wrap' },
-      h('button', { class: 'btn go', id: 'btnExportImages', onclick: async () => {
-        const b = await exportImages(app.storage), d = new Date(), z = n => String(n).padStart(2, '0');
-        downloadJson(b, `boardarchive-images-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.json`);
-        toast('이미지 파일을 만들었어요');
-      } }, '이미지만 내보내기', h('small', {}, 'EXPORT')),
+      h('button', { class: 'btn go', id: 'btnExportImages', onclick: () => openImageExport(app.portraits.size>=500) }, '이미지만 내보내기', h('small', {}, app.portraits.size>=500?'대용량 분할 백업':'EXPORT')),
+      h('button', { class: 'btn small', onclick: () => openImageExport(app.portraits.size<500) }, app.portraits.size>=500?'단일 JSON':'분할 JSON'),
       h('button', { class: 'btn', onclick: () => imgIn.click() }, '이미지만 가져오기', h('small', {}, 'IMPORT'))),
-    h('div', { class: 'muted', style: 'margin-top:8px' }, '가져오면 같은 이미지는 더 최근 것을 남기고 합쳐요. 기록은 그대로예요.'), imgIn));
+    h('div', { class: 'muted', style: 'margin-top:8px' }, '대용량은 여러 JSON으로 나눠 저장해요. 분할 파일을 모두 선택해서 가져오세요. 같은 이미지는 더 최근 것을 남기고 합쳐요. 기록은 그대로예요.'), imgIn));
 
   // 소리 팩(소리 파일만 zip으로)
   P.data.append(await soundPackCard(app));
