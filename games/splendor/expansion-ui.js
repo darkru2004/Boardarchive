@@ -133,8 +133,11 @@ export function mountExpansion(container,ctx,mask,resume=null){
     const c=selected.kind==='card'?REG.get(selected.id):null;
     return '<div class="sx-overlay"><section><h3>'+esc(c?cardName(c.id):deckName(selected.d)+' 덱')+'</h3>'+(c?'<div class="sx-zoom">'+cardHTML(c.id)+'</div><p>'+esc(EFFECT_LABELS[c.effect]||'')+(c.sacrifice?' · '+NAMES[c.sacrifice.color]+' 카드 2장 희생':'')+'</p>':'')+'<div class="sx-options">'+(actionButtons(selectedMoves(ms))||'<small>현재 가능한 행동 없음</small>')+'</div>'+btn('닫기','close')+'</section></div>';
   }
+  let lastStandingTurn=null;
   function render(){
     if(dead)return;
+    if(s.over)ctx.standingAvatars?.finish(expansionResult(s));
+    else if(lastStandingTurn!==s.turn){if(lastStandingTurn!==null)ctx.standingAvatars?.set(lastStandingTurn,0);lastStandingTurn=s.turn;ctx.standingAvatars?.set(s.turn,2);}
     actionList=[];
     const ms=legal(),p=me(),orient=hasModule(mask,'orient');
     const rows=[2,1,0].map(lv=>'<div class="sx-market-row"><small class="sx-level">'+(lv+1)+'</small>'+s.market[lv].map(id=>cardButton(id)).join('')+(orient?s.market[lv+3].map(id=>cardButton(id)).join(''):'')+'</div>').join('');
@@ -152,6 +155,7 @@ export function mountExpansion(container,ctx,mask,resume=null){
       +(isMine()&&s.phase==='reserve-choice'?'<div class="sx-private">'+s.reservePending.ids.map(id=>cardButton(id)).join('')+'</div>':'')
       +'<div class="sx-self">'+playerHTML(p,hs)+'<div class="sx-reserves">'+p.res.map(r=>cardButton(r.id)).join('')+'</div></div>'
       +modal(ms)+(s.over?'<div class="sx-overlay"><section><h2>게임 종료</h2>'+expansionResult(s).ranking.map(r=>'<p>'+r.rank+'위 '+name(r.seat)+' · '+r.score+'점</p>').join('')+btn('기록 저장하고 마치기','finish')+'</section></div>':'');
+    for(const el of root.querySelectorAll('.sx-player[data-seat] > b')){const seat=Number(el.parentElement.dataset.seat),av=ctx.avatar?.(seat,24);if(av?.nodeType===1){el.style.display='flex';el.style.alignItems='center';el.style.gap='4px';av.style.flex='none';el.prepend(av);}}
   }
   function step(m){
     if(dead||s.over||guest)return false;
