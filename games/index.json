@@ -8291,6 +8291,262 @@
             "h": 1280,
             "max": 1,
             "hint": "선택 자산 · 없으면 공용 카드 렌더러로 합성"
+          },
+          {
+            "id": "frame-red",
+            "label": "red 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-yellow",
+            "label": "yellow 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-green",
+            "label": "green 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-blue",
+            "label": "blue 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-wild",
+            "label": "wild 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-skip",
+            "label": "skip 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-reverse",
+            "label": "reverse 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-draw2",
+            "label": "draw2 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wild",
+            "label": "wild 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wild4",
+            "label": "wild4 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-stack1",
+            "label": "stack1 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-stack2",
+            "label": "stack2 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildStack3",
+            "label": "wildStack3 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildStackNumber",
+            "label": "wildStackNumber 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-reverseDraw2",
+            "label": "reverseDraw2 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-reverseSkip",
+            "label": "reverseSkip 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildPowerReverse",
+            "label": "wildPowerReverse 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildNoU",
+            "label": "wildNoU 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-swap1",
+            "label": "swap1 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-refreshHand",
+            "label": "refreshHand 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildForceTrade",
+            "label": "wildForceTrade 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildPassHands",
+            "label": "wildPassHands 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildDoubleSpeed",
+            "label": "wildDoubleSpeed 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-revealHands",
+            "label": "revealHands 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildPassColor",
+            "label": "wildPassColor 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-trickWild",
+            "label": "trickWild 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildColorChallenge",
+            "label": "wildColorChallenge 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildBlock",
+            "label": "wildBlock 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildBlockRebound",
+            "label": "wildBlockRebound 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildBlockDeflect",
+            "label": "wildBlockDeflect 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildRedirect",
+            "label": "wildRedirect 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-mark-speed",
+            "label": "mark-speed 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
           }
         ]
       },
@@ -8350,6 +8606,78 @@
             "h": 1280,
             "max": 1,
             "hint": "선택 자산 · 없으면 공용 카드 렌더러로 합성"
+          },
+          {
+            "id": "frame-wild",
+            "label": "wild 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wild",
+            "label": "wild 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildDraw2",
+            "label": "wildDraw2 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildSkip",
+            "label": "wildSkip 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildReverse",
+            "label": "wildReverse 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildSkip2",
+            "label": "wildSkip2 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildTargetDraw2",
+            "label": "wildTargetDraw2 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildDraw4",
+            "label": "wildDraw4 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildForcedSwap",
+            "label": "wildForcedSwap 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
           }
         ]
       },
@@ -8432,6 +8760,166 @@
             "h": 512,
             "max": 1,
             "hint": "선택 자산 · 없으면 공용 카드 렌더러로 합성"
+          },
+          {
+            "id": "frame-red",
+            "label": "red 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-yellow",
+            "label": "yellow 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-green",
+            "label": "green 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-blue",
+            "label": "blue 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-wild",
+            "label": "wild 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-draw2",
+            "label": "draw2 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-skip",
+            "label": "skip 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-reverse",
+            "label": "reverse 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-skipEveryone",
+            "label": "skipEveryone 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-draw4",
+            "label": "draw4 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-discardAll",
+            "label": "discardAll 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildReverseDraw4",
+            "label": "wildReverseDraw4 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildColorRoulette",
+            "label": "wildColorRoulette 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildDraw6",
+            "label": "wildDraw6 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildDraw10",
+            "label": "wildDraw10 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildDiscardAll",
+            "label": "wildDiscardAll 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildReverseDraw8",
+            "label": "wildReverseDraw8 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildFinalAttack",
+            "label": "wildFinalAttack 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wildSuddenDeath",
+            "label": "wildSuddenDeath 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-mark-replay",
+            "label": "mark-replay 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
           }
         ]
       },
@@ -8498,6 +8986,94 @@
             "h": 1000,
             "max": 1,
             "hint": "선택 자산 · 없으면 공용 카드 렌더러로 합성"
+          },
+          {
+            "id": "frame-red",
+            "label": "red 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-yellow",
+            "label": "yellow 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-green",
+            "label": "green 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-blue",
+            "label": "blue 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-wild",
+            "label": "wild 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-draw2",
+            "label": "draw2 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-skip",
+            "label": "skip 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-reverse",
+            "label": "reverse 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wild",
+            "label": "wild 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-wild4",
+            "label": "wild4 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-mark-spin",
+            "label": "mark-spin 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
           }
         ]
       },
@@ -8556,6 +9132,70 @@
             "h": 1280,
             "max": 1,
             "hint": "선택 자산 · 없으면 공용 카드 렌더러로 합성"
+          },
+          {
+            "id": "frame-red",
+            "label": "red 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-yellow",
+            "label": "yellow 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-green",
+            "label": "green 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "frame-blue",
+            "label": "blue 카드 프레임",
+            "w": 1000,
+            "h": 1400,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-reverse",
+            "label": "reverse 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-skip",
+            "label": "skip 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-draw2",
+            "label": "draw2 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
+          },
+          {
+            "id": "icon-doubleDraw2",
+            "label": "doubleDraw2 카드 심볼",
+            "w": 384,
+            "h": 384,
+            "max": 1,
+            "hint": "공용 CardKit 합성 · 미설치 시 내장 벡터 자산 사용"
           }
         ]
       },
