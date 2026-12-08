@@ -169,8 +169,8 @@ export function mount(container,ctx){
    if(modal)close();
    act({type:'roll',dice:n});
  }
- function draw(){
-   if(dead||!s)return;fit();const actor=s.seat,p=s.players[me<0?actor:me];drawDock();
+ let standingTurn=null;function draw(){
+   if(dead||!s)return;const turn=E.isOver(s)?null:s.seat;if(turn!==standingTurn){if(standingTurn!==null)ctx.standingAvatars?.set(standingTurn,0);standingTurn=turn;if(turn!==null)ctx.standingAvatars?.set(turn,2);}if(E.isOver(s)&&(!guest||endRes))ctx.standingAvatars?.finish(endRes??E.result(s));fit();const actor=s.seat,p=s.players[me<0?actor:me];drawDock();
    head.replaceChildren(el('strong','',s.phase==='setup'?'초기 건설 '+(Math.floor(s.setupTurns/s.players.length)+1)+'/3':'턴 '+s.turn+' · '+(s.promo?'프로모':'기본')),...(host||guest?[]:[button(paused?'재개':'Ⅱ',()=>{paused=!paused;clearTimeout(timer);timer=null;draw();schedule()})]),button('기록',history));
    seats.replaceChildren();wallets.clear();for(const q of s.players.filter(q=>q.seat!==me)){const b=button('',()=>cityPanel(q.seat),false,'mk-seat'+(actor===q.seat?' mk-current':''));b.dataset.seat=q.seat;b.dataset.uiRole='panel-player';const portrait=el('span','mk-portrait'),a=ctx.avatar?.(q.seat,32);if(a?.nodeType===1)portrait.append(a);else portrait.textContent='♟';b.append(portrait);const money=el('b','mk-balance'),wallet=el('div','mk-wallet mk-wallet-other');wallets.set(q.seat,wallet);balance(money,q.seat,q.coins);b.append(el('span','mk-seat-name',name(q.seat)),money,el('span','mk-stars','★'.repeat(q.landmarks.length)+'☆'.repeat(Math.max(0,3-q.landmarks.length))),wallet);b.title=name(q.seat)+' · 시설 '+Object.values(q.city).reduce((n,v)=>n+v,0)+'개 · 랜드마크 '+q.landmarks.length+'/3';seats.append(b)}
    try{syncCards()}catch(error){console.error('MK card presentation',error)}
