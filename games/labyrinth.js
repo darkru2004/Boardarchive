@@ -197,7 +197,8 @@ function mount(container,ctx){
   const n=p.goals[0],id=tid(n);
   return (art[id]?'<span class="lb-goal-token lb-art"><span style="'+avar(id)+'"></span></span>':'<span class="lb-goal-token">'+n+'</span>')+'<span class="lb-goal-text">'+esc(treasureNames[n-1]||('보물 '+n+'번'))+'<br>남은 '+p.goals.length+'개</span>';
  }
- function render(){
+ let standingTurn=null;function render(){
+  const turn=s.winner!==null?null:s.seat;if(turn!==standingTurn){if(standingTurn!==null)ctx.standingAvatars?.set(standingTurn,0);standingTurn=turn;if(turn!==null)ctx.standingAvatars?.set(turn,2);}
   const me=local(),p=s.pieces[me],legal=moves(s),can=human()&&s.winner===null,total=(s.pieces[0].goals.length+s.pieces[0].found.length);
   const message=s.winner!==null?'게임 종료':!can?esc(name(s.seat))+' · '+(s.phase==='slide'?'미로 밀기':'말 이동'):s.phase==='slide'?'삽입 타일을 화살표로 끌거나 누르세요':'내 말을 초록색 칸으로 끌거나 누르세요';
   let html='<div class="lb-opponents" data-count="'+(s.pieces.length-1)+'">'+s.pieces.filter(q=>q.id!==me).map(player).join('')+'</div><div class="lb-status"><strong>턴 '+(s.turn+1)+'</strong><span>· '+message+'</span></div><div class="lb-stage"><div class="lb-board" aria-label="7×7 미로">';
@@ -228,7 +229,7 @@ function mount(container,ctx){
  function toast(text,complete=false){const el=document.createElement('div');el.className='lb-toast';if(complete&&art['symbol-complete']){const img=document.createElement('img');img.src=art['symbol-complete'];el.append(img)}el.append(document.createTextNode(text));layer.append(el);later(()=>el.remove(),850)}
  function schedule(){
   clearTimeout(timer);if(dead||finished||moving||!started)return;
-  if(s.winner!==null){const res=guest?net.result:result(s);if(!res)return;finished=true;const won=!!ctx.players[s.winner]?.human;scene(won?'win':'lose',{el:panel.querySelector('.lb-self'),text:name(s.winner)+' 승리'}).then(()=>{if(!dead)ctx.finish?.(res)});return}
+  if(s.winner!==null){const res=guest?net.result:result(s);if(!res)return;finished=true;ctx.standingAvatars?.finish(res);const won=!!ctx.players[s.winner]?.human;scene(won?'win':'lose',{el:panel.querySelector('.lb-self'),text:name(s.winner)+' 승리'}).then(()=>{if(!dead)ctx.finish?.(res)});return}
   if(!guest&&!human()&&!remote(s.seat)){const seat=s.seat,phase=s.phase,turn=s.turn;timer=setTimeout(()=>{if(!dead&&!moving&&!remote(seat)&&s.seat===seat&&s.phase===phase&&s.turn===turn){const pick=(self?.botChoose??choose)(s,ctx.players[s.seat]?.traits,ctx.rng,{seat:s.seat,rivalSeats:s.pieces.filter(p=>p.id!==s.seat).map(p=>p.id),allySeats:[]});if(pick?.move)step(pick.move)}},400)}
  }
  function step(m,fromRemote=false){
@@ -254,7 +255,7 @@ function mount(container,ctx){
   const token=document.createElement('div'),pid=pawnIds[seat];token.className='lb-motion-token '+(art[pid]?'lb-art ':'')+(seat===local()?'lb-me':'');token.style.cssText='--lb-seat:'+colors[seat]+';'+(art[pid]?avar(pid):'');token.innerHTML=(art[pid]?'<span class="lb-pawn-figure"></span>':'')+'<span class="lb-pawn-number">'+(seat+1)+'</span>';
   const ns='http://www.w3.org/2000/svg',line=document.createElementNS(ns,'svg');line.classList.add('lb-path');const poly=document.createElementNS(ns,'polyline');poly.setAttribute('points',points.map(q=>q.cx+','+q.cy).join(' '));poly.setAttribute('fill','none');poly.setAttribute('stroke',colors[seat]);poly.setAttribute('stroke-width','3');poly.setAttribute('stroke-dasharray','5 4');poly.setAttribute('stroke-linecap','round');line.append(poly);
   function after(){token.remove();line.remove();if(pEl)pEl.style.visibility='';if(dead)return;
-   if(gained){toast(name(seat)+' · 보물 획득!',true);scene('cardAction',{el:dest,kind:'treasureBloom',power:mine?1.4:.9});ctx.numberMotion?.popup?.(dest,1,{art:true})}
+   if(gained){ctx.standingAvatars?.set(seat,1);toast(name(seat)+' · 보물 획득!',true);scene('cardAction',{el:dest,kind:'treasureBloom',power:mine?1.4:.9});ctx.numberMotion?.popup?.(dest,1,{art:true})}
    if(s.winner===null){scene('turnStart',{el:panel.querySelector('.lb-active'),text:human()?'내 차례':'',mine:human(),power:1})}
    if(gained&&!reduced)later(done,320);else done();
   }
