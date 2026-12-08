@@ -288,7 +288,7 @@ function mountUno(self, container, ctx) {
   const skin = loadUnoArt(ctx);
   const renderCard = (id, cls = '') => cardWithArt(id, skin.art, cls);
   const stage5Css="\n/* CLASSIC stage 5: game-scoped layout guards; card artwork stays independent. */\n[data-ui-theme] .g-uno [data-ui-role][hidden]{display:none!important}\n[data-ui-theme] .g-uno .un-av[data-ui-role]{position:relative;display:grid;place-items:center;box-sizing:border-box;flex:none;border-radius:50%;padding:4px;overflow:visible;aspect-ratio:1}\n[data-ui-theme] .g-uno .un-av[data-ui-role]>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0!important;border-radius:50%;overflow:hidden}\n[data-ui-theme] .g-uno .un-ring[data-ui-role]:not(#_):not(#_){min-width:0;max-width:100%;isolation:auto}\n[data-ui-theme] .g-uno [data-ui-role=\"panel-player\"]:not(#_):not(#_){min-width:0;isolation:auto}\n[data-ui-theme] .g-uno [data-ui-role=\"counter-score\"]:not(#_):not(#_),[data-ui-theme] .g-uno [data-ui-role=\"counter-resource\"]:not(#_):not(#_){padding:3px 6px;min-height:24px;max-width:100%;font-variant-numeric:tabular-nums}\n[data-ui-theme] .g-uno [data-ui-role^=\"button-\"]:not(#_):not(#_){padding:5px 9px;min-height:44px;max-width:100%}\n[data-ui-theme] .g-uno [data-ui-role=\"panel-modal\"]:not(#_):not(#_){max-width:100%;overflow:auto}\n[data-ui-theme] .g-uno .un-opp.on[data-ui-role],[data-ui-theme] .g-uno .un-handbox.on[data-ui-role]{outline:2px solid var(--acc);outline-offset:-2px}\n[data-ui-theme] .g-uno .un-say[data-ui-role]:not(#_):not(#_){position:absolute;left:6px;right:6px;top:calc(100% + 4px);z-index:6;color:var(--uik-light);padding:5px 7px;pointer-events:auto}\n[data-ui-theme] .g-uno .un-say[data-ui-role]::before{display:none}\n[data-ui-theme] .g-uno .un-tools{flex-wrap:wrap;min-width:0}\n[data-ui-theme] .g-uno .un-hh{flex-wrap:wrap;min-width:0}\n@media(max-width:599px){[data-ui-theme] .g-uno .un-opp[data-ui-role]:not(#_):not(#_){padding:4px;gap:4px}[data-ui-theme] .g-uno .un-av[data-ui-role]{width:30px;height:30px;padding:3px}[data-ui-theme] .g-uno .un-tools [data-ui-role^=\"button-\"]:not(#_):not(#_){font-size:12px;padding:4px 6px}[data-ui-theme] .g-uno .un-ring[data-ui-role]:not(#_):not(#_){padding:6px}}\n[data-ui-theme] .g-uno .un-btn.uno.on[data-ui-role]{outline:2px solid #fff4b0;outline-offset:-3px}\n";
-  container.innerHTML = `<style>${CSS}${UI_RETRO}${stage5Css}${UNO_CARD_PILOT_CSS}${MOBILE_UNO_CSS}${skin.art.back ? `.g-uno .un-fan i{background:url("${skin.art.back}") center/cover;box-shadow:none}` : ''}${bg.length ? `.g-uno.has-bg{background-image:linear-gradient(#0008,#0008),url("${bg[0]}")}` : ''}</style>
+  container.innerHTML = `<style>${CSS}${UI_RETRO}${stage5Css}${UNO_CARD_PILOT_CSS}${MOBILE_UNO_CSS}${UNO_STANDING_CSS}${skin.art.back ? `.g-uno .un-fan i{background:url("${skin.art.back}") center/cover;box-shadow:none}` : ''}${bg.length ? `.g-uno.has-bg{background-image:linear-gradient(#0008,#0008),url("${bg[0]}")}` : ''}</style>
     <div class="g-uno${bg.length ? ' has-bg' : ''}" style="--acc:${th.accent || '#ffd451'};--tb:${th.table || '#245840'};--tb2:${th.table2 || '#112b20'}">
       <div class="un-top"><span class="un-pill"></span><span class="un-tb"><button data-ui-role="button-secondary" data-skin="button" data-a="log">기록</button><button data-ui-role="button-secondary" data-skin="button" data-a="rules">규칙</button></span></div>
       <div class="un-opps"></div>
@@ -343,7 +343,11 @@ function mountUno(self, container, ctx) {
   }
 
   // ----- 그리기 -----
+  let lastStandingTurn=null;
   function drawOpps() {
+    // Public turn only; speech reactions remain visible on repeated renders.
+    const turn=s.phase==='over'?null:s.turn;
+    if(turn!==lastStandingTurn){if(lastStandingTurn!==null&&!speech[lastStandingTurn])ctx.standingAvatars?.set(lastStandingTurn,0);lastStandingTurn=turn;if(turn!==null&&turn!==hs&&!speech[turn])ctx.standingAvatars?.set(turn,2);}
     // 앉은 순서대로(나 다음 사람부터) — 방향 화살표와 함께 보면 다음 차례를 알 수 있다
     const order = Array.from({ length: n - 1 }, (_, i) => (hs + 1 + i) % n);
     oppBox.style.setProperty('--k', n - 1);
@@ -556,6 +560,7 @@ function mountUno(self, container, ctx) {
     finished = true;
     if (ctx.clearAutosave) ctx.clearAutosave();
     const res = guest ? endRes : self.result(s), me = res.ranking.find(r => r.seat === hs);
+    ctx.standingAvatars?.finish(res);
     if (host) net.end(res);
     log(`${josa(nameOf(s.winner), '이', '가')} 이겼다! +${s.gain}점`, 'good');
     res.ranking.forEach(r => { if (r.seat === hs) return; if (r.rank === 1) say(r.seat, 'win'); else if (r.rank === n) say(r.seat, 'lose'); });
@@ -757,4 +762,28 @@ const MOBILE_UNO_CSS = `
 .g-uno.g-uno .un-tools .un-btn{min-height:44px}
 .g-uno.g-uno .un-ov{position:fixed;inset:0;z-index:120}
 }
+`;
+
+// Character stage: portrait silhouettes have reserved space, never overlap cards or controls.
+// Only the UNO opponent zone changes; other seats and the card layout keep their existing roles.
+const UNO_STANDING_CSS = `
+.g-uno.g-uno .un-opps:has(.ba-profile-standing,.av[data-ba-standing]){align-items:stretch;isolation:isolate}
+.g-uno.g-uno .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:4px;min-height:88px;overflow:visible}
+.g-uno.g-uno .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing])>.un-av{width:100%!important;height:84px!important;min-width:0!important;max-width:100%!important;aspect-ratio:auto!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;overflow:visible!important}
+[data-ui-theme] .g-uno.g-uno .un-opp>.un-av[data-ui-role]:has(>.ba-profile-standing,>.av[data-ba-standing]){background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+.g-uno.g-uno .un-opp>.un-av:has(>.ba-profile-standing,>.av[data-ba-standing])::before,.g-uno.g-uno .un-opp>.un-av:has(>.ba-profile-standing,>.av[data-ba-standing])::after{display:none!important}
+.g-uno.g-uno .un-opp>.un-av>.av:is(.ba-profile-standing,[data-ba-standing]){width:100%!important;height:100%!important;border-radius:0!important;background-color:transparent!important;background-size:contain!important;background-position:center bottom!important;background-repeat:no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 2px 2px #0006);pointer-events:none}
+.g-uno.g-uno .un-opp .un-oi{min-width:0}
+.g-uno.g-uno .un-opp .un-oi b{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+@media(max-width:700px) and (orientation:portrait){
+.g-uno.g-uno .un-opps:has(.ba-profile-standing,.av[data-ba-standing]) .un-opp{min-height:104px}
+.g-uno.g-uno .un-opps:has(.ba-profile-standing,.av[data-ba-standing]) .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing]){grid-template-columns:minmax(0,1fr);grid-template-rows:76px auto;align-content:start;justify-items:center;gap:1px}
+.g-uno.g-uno .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing])>.un-av{height:76px!important}
+.g-uno.g-uno .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing])>.un-oi{width:100%;min-width:0;align-items:center;text-align:center;gap:1px}
+.g-uno.g-uno .un-opp .un-oi b{font-size:11px}
+.g-uno.g-uno .un-opp .un-fan{height:15px;max-width:100%}
+.g-uno.g-uno .un-opp .un-fan i{width:8px;height:12px;margin-right:-4px}
+}
+@media(min-width:900px){.g-uno.g-uno .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing]){grid-template-columns:minmax(0,100px) minmax(0,1fr);min-height:112px}.g-uno.g-uno .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing])>.un-av{height:104px!important}}
+@media(orientation:landscape) and (max-height:560px){.g-uno.g-uno .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing]){min-height:64px}.g-uno.g-uno .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing])>.un-av{height:60px!important}}
 `;
