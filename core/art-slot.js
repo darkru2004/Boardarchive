@@ -19,7 +19,7 @@ export function registeredArtNumber(key, prefix, max) {
 }
 export function requestedArtSlot(group, filename) {
   const name=String(filename).toLowerCase().replace(/\.[a-z0-9]+$/,'');
-  const id=group.id;
+  const id=group.id.toLowerCase();
   const match=name===id?null:name.startsWith(id+'-')||name.startsWith(id+'_')?name.slice(id.length+1).match(/^(\d+)/):/^\d+$/.test(name)?[name,name]:null;
   if (!match) return group.max===1?1:undefined;
   const n=Number(match[1]);
@@ -31,3 +31,8 @@ export function coverSource(entry, portraits) {
   const key=artCoverKey(entry);
   return key&&portraits?.get(key)?'slot':'none';
 }
+
+// Existing UNO family slots use camelCase semantic names. Preserve exact keys;
+// only the filename matcher is case-insensitive. No storage migration.
+export const isArtGroupId=id=>typeof id==='string'&&/^[A-Za-z0-9-]{1,40}$/.test(id);
+export const isStoredArtKey=key=>typeof key==='string'&&key.length<=80&&/^art:[a-z0-9-]+:[A-Za-z0-9-]{1,40}:\d{2,3}$/.test(key);
