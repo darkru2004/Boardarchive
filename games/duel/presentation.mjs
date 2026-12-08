@@ -5,6 +5,7 @@ import {createCardInspector} from '../../src/card-inspector.js';
 import {mountTokenEngine} from '../../src/token-engine.js';
 import {mountBoardMap} from '../../src/board-space-map.js';
 import {BoardSpace} from '../../core/board-space.js';
+import sevenLayouts from './data/layouts.mjs';
 import {BoardDrag} from '../../src/board-drag.js';
 const pos={lindon:[46,47],arnor:[130,36],rhovanion:[263,57],enedwaith:[115,123],rohan:[235,137],gondor:[181,208],mordor:[339,168]};
 const glyph={brown:'◆',grey:'◇',yellow:'●',blue:'★',red:'⚔',green:'✦',purple:'♜',senator:'♟'};
@@ -600,6 +601,32 @@ const css=`
  .g-7-wonders-duel .seven-select-line{height:100%;min-height:0;overflow:hidden}
  .g-7-wonders-duel .seven-select-line .seven-selected b,.g-7-wonders-duel .seven-select-line .seven-selected small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 }
+
+/* Fixed game windows: no content-driven resizing during an age or a normal turn. */
+@media(max-width:700px) and (orientation:portrait){
+ .g-duel.g-7-wonders-duel{--seven-owned-h:clamp(66px,12dvh,92px);--seven-opp-row:48px;--seven-wonder-h:54px}
+ .g-duel.g-7-wonders-duel .duel-body>.duel-draft.seven-map-mounted{flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important}
+ .g-duel.g-7-wonders-duel .duel-body>.duel-seat:not(.duel-opponent){flex:0 0 auto!important;grid-template-rows:var(--seven-owned-h) 34px 24px var(--seven-wonder-h);align-content:start}
+ .g-duel.g-7-wonders-duel .duel-seat:not(.duel-opponent)>.seven-stacks{height:var(--seven-owned-h)!important;min-height:var(--seven-owned-h)!important;max-height:var(--seven-owned-h)!important}
+ .g-duel.g-7-wonders-duel .duel-seat:not(.duel-opponent) .seven-stack-card{--stack-card-w:max(1px,min(calc(100cqw - 4px),calc((100cqh - 16px)/2.38)));--stack-step:calc(var(--stack-card-w)*.49)}
+ .g-duel.g-7-wonders-duel .duel-seat:not(.duel-opponent)>.duel-owned-row[data-owned="불가사의"]{height:var(--seven-wonder-h)!important;min-height:var(--seven-wonder-h)!important;max-height:var(--seven-wonder-h)!important}
+ .g-duel.g-7-wonders-duel .duel-seat:not(.duel-opponent)>.duel-owned-row[data-owned="불가사의"]>.duel-wonder{height:calc(var(--seven-wonder-h) - 2px)!important;min-height:0!important;max-height:calc(var(--seven-wonder-h) - 2px)!important}
+ .g-duel.g-7-wonders-duel .duel-body>.duel-opponent{flex:0 0 auto!important;grid-template-rows:34px 24px var(--seven-opp-row)}
+ .g-duel.g-7-wonders-duel .duel-opponent>.seven-stacks{grid-column:1/4!important;grid-row:3;display:flex!important;width:100%!important;--stack-height:var(--seven-opp-row);--stack-card-w:25px;height:var(--seven-opp-row)!important;min-height:var(--seven-opp-row)!important;max-height:var(--seven-opp-row)!important}
+ .g-duel.g-7-wonders-duel .duel-opponent>.duel-owned-row[data-owned="불가사의"]{grid-column:4/7!important;grid-row:3;height:var(--seven-opp-row)!important;min-height:var(--seven-opp-row)!important;max-height:var(--seven-opp-row)!important;width:100%!important}
+ .g-duel.g-7-wonders-duel .duel-opponent>.duel-owned-row[data-owned="불가사의"]>.duel-wonder{flex:0 0 48px!important;min-width:48px!important;max-width:48px!important;height:46px!important;min-height:0!important;max-height:46px!important}
+ .g-duel.g-7-wonders-duel .duel-body:has(.seven-map-mounted)>.duel-dropbar{display:flex!important;box-sizing:border-box!important;height:48px!important;min-height:48px!important;max-height:48px!important;flex:0 0 48px!important;overflow:hidden}
+ .g-duel.g-7-wonders-duel .duel-body:has(.seven-map-mounted)>.duel-actions:not([data-phase=choice]){display:grid!important;box-sizing:border-box!important;height:36px!important;min-height:36px!important;max-height:36px!important;flex:0 0 36px!important;overflow:hidden}
+ .g-duel.g-7-wonders-duel .duel-body:has(.seven-map-mounted)>.duel-actions[data-phase=choice]{height:84px!important;min-height:84px!important;max-height:84px!important;flex:0 0 84px!important;overflow:auto}
+ .g-duel.g-7-wonders-duel .duel-body:has(.seven-map-mounted):has(.duel-actions[data-phase=choice])>.duel-dropbar{display:none!important}
+}
+@media(orientation:landscape) and (min-width:550px){
+ .g-duel.g-7-wonders-duel .duel-seat>.seven-stacks[data-empty=true]{display:flex!important;visibility:hidden}
+ .g-duel.g-7-wonders-duel .duel-body:has(.seven-map-mounted)>.duel-dropbar{display:flex!important;height:66px!important;min-height:66px!important;max-height:66px!important;box-sizing:border-box!important;align-self:stretch;padding:0 0 30px!important}
+ .g-duel.g-7-wonders-duel .duel-body:has(.seven-map-mounted)>.duel-actions:not([data-phase=choice]){display:grid!important;height:28px!important;min-height:28px!important;max-height:28px!important;align-self:end;overflow:hidden}
+ .g-duel.g-7-wonders-duel .duel-body:has(.seven-map-mounted)>.duel-actions[data-phase=choice]{height:66px!important;min-height:66px!important;max-height:66px!important;overflow:auto}
+ .g-duel.g-7-wonders-duel .duel-body:has(.seven-map-mounted):has(.duel-actions[data-phase=choice])>.duel-dropbar{visibility:hidden}
+}
 `;
 export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,data,colors,names,showDef,cost,desc,getView,human,quote,sale,openOwned,selectCard,commit,commitDrag=commit,selectSpecial}){
  const doc=root.ownerDocument,el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -623,19 +650,19 @@ export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,da
  const drag=BoardDrag.mount(root,{selector:'.duel-card:enabled,[data-duel-army]',enabled:()=>!disposed&&legal().length>0,revision:()=>getView()?.revision??null,...BoardDrag.recoveryOptions(ctx.net),source:n=>n.dataset.duelArmy?{army:n.dataset.duelArmy}:{slot:n.dataset.slot},target:(p,s)=>{const n=BoardDrag.hitDOM(root,p,s.army?'[data-duel-region]':'[data-duel-drop]');return n?s.army?{region:n.dataset.duelRegion}:{kind:n.dataset.duelDrop}:null;},targets:s=>[...root.querySelectorAll(s.army?'[data-duel-region]':'[data-duel-drop]')].map(n=>s.army?{region:n.dataset.duelRegion}:{kind:n.dataset.duelDrop}),validate:(s,t)=>resolveDrop(s,t).length>0,commit:(s,t,{signal})=>{const a=resolveDrop(s,t);if(a.length===1){return commitDrag(a[0],signal);}if(a.length>1){if(t.kind==='special')selectSpecial(s.slot);else selectCard(s.slot);return true;}return false;},highlightTargets:(s,ts)=>{for(const {target,ok} of ts){const n=[...root.querySelectorAll(s.army?'[data-duel-region]':'[data-duel-drop]')].find(x=>s.army?x.dataset.duelRegion===target.region:x.dataset.duelDrop===target.kind);if(n)n.dataset.valid=String(ok);}},end:()=>root.querySelectorAll('[data-valid]').forEach(n=>delete n.dataset.valid)});
  const offRecovery=BoardDrag.watchRecovery(ctx.net,drag);
  function begin(){if(draftMap){draftCameraState=draftMap.snapshot();draftMap.destroy();draftMap=null;}draftSpec=null;inspector.reconcile();for(const h of handles.splice(0))h.dispose();anchors.clear();zones.length=0;pieces.length=0;mapHandle?.destroy();mapHandle=null;mapNode=null;mapData=[];origin=null;}
- function draft(v,selected){const g=v.game,n=el('div','duel-draft');const rows=Math.max(0,...g.draft.map(d=>d.row));n.style.setProperty('--rows',String(rows));if(isSeven){const cols=Math.max(1,...g.draft.map(d=>Math.abs(d.x)+1));n.style.setProperty('--duel-cols',String(cols));n.style.setProperty('--duel-gaps',String(cols-1));const v8=hasV8Frames(ctx)&&!g.pantheon&&!g.agora&&g.draft.every(d=>d.face!=='front'||(baseArt(ctx,'building-illustration',d.definitionId)&&isFrameV8(baseArt(ctx,'building-frame',cards[d.definitionId]?.color))));n.dataset.frameLayout=v8?'v8':'legacy';n.style.setProperty('--duel-height-factor',String(1.4*(1+(v8?.35:.46)*rows)));n.dataset.empty=String(!g.draft.length);}if(!g.draft.length){n.style.height='0';return n;}
+ function draft(v,selected){const g=v.game,n=el('div','duel-draft');const rows=Math.max(0,...g.draft.map(d=>d.row));n.style.setProperty('--rows',String(rows));if(isSeven){const cols=Math.max(1,...g.draft.map(d=>Math.abs(d.x)+1));n.style.setProperty('--duel-cols',String(cols));n.style.setProperty('--duel-gaps',String(cols-1));const v8=hasV8Frames(ctx)&&!g.pantheon&&!g.agora&&Object.values(cards).filter(c=>c.stage===g.stage&&!c.senator).every(c=>baseArt(ctx,'building-illustration',c.id)&&isFrameV8(baseArt(ctx,'building-frame',c.color)));n.dataset.frameLayout=v8?'v8':'legacy';n.style.setProperty('--duel-height-factor',String(1.4*(1+(v8?.35:.46)*rows)));n.dataset.empty=String(!g.draft.length);}if(!g.draft.length){n.style.height='0';return n;}
  for(const d of g.draft){if(d.face==='empty')continue;const b=el('button','duel-card');b.type='button';b.dataset.face=d.face;b.dataset.slot=d.slotId;b.dataset.chosen=String(selected===d.slotId);b.disabled=!d.selectable;b.style.left='calc(50% + '+d.x/2+' * var(--duel-pitch, var(--dw)))';b.style.top='calc(var(--duel-offset, 0px) + '+d.row+' * var(--ds))';b.style.zIndex=String(d.row+1);b.onclick=()=>selectCard(d.slotId);const h=renderer.render(projection(d));handles.push(h);b.append(h.element);if(d.face==='back'){const src=isSeven?baseArt(ctx,'age-back',g.stage):null;if(src){const img=el('img','duel-asset-back');img.src=src;img.alt='시대 '+g.stage;h.element.querySelector('.ba-card-body').append(img);}else h.element.querySelector('.ba-card-body').append(el('div','duel-back-art',['I','II','III'][g.stage-1]));h.element.querySelector('.ba-card-fallback').hidden=true;}else{b.title=showDef(d.definitionId)+' · '+desc(cards[d.definitionId]);b.setAttribute('aria-label',showDef(d.definitionId));}const token=g.pantheon?.tokens?.[d.slotId];if(token!==undefined||g.allies?.slots.includes(d.slotId)){const badge=el('span','duel-card-badge',g.allies?.slots.includes(d.slotId)?'✦':typeof token==='number'?String(token):'◇');badge.title=g.allies?.slots.includes(d.slotId)?'힘 토큰':typeof token==='number'?'공물 '+token:'신화 토큰';b.append(badge);}if(g.allies?.forced?.some(f=>f?.slot===d.slotId)){const forced=el('span','duel-card-badge','!');forced.style.top='auto';forced.style.bottom='-4px';forced.title='그리마 강제 카드';b.append(forced);}n.append(b);if(isSeven&&d.face==='front'&&!d.selectable){const peek=el('button','duel-peek');peek.type='button';peek.dataset.peekSlot=d.slotId;peek.style.left=b.style.left;peek.style.top=b.style.top;peek.style.zIndex=b.style.zIndex;peek.setAttribute('aria-label',showDef(d.definitionId)+' 확대');peek.onclick=()=>inspector.inspect('draft',d.id);n.append(peek);}}
  if(isSeven)draftSpec={node:n,slots:g.draft.filter(d=>d.face!=='empty'),layout:g.draft,stage:g.stage,pitch:n.dataset.frameLayout==='v8'?.35:.46};return n;}
  // Render DOM cards with the shared BoardSpace camera; native card and BoardDrag inputs remain intact.
  function mountDraftMap(spec){
-  const {node,slots,stage,pitch}=spec;if(!slots.length)return null;const layoutKey=JSON.stringify([stage,pitch,slots.map(d=>[d.slotId,d.row,d.x])]);
-  // Fit the remaining cards, retaining their relative positions and a minimum world width
-  // so a lone card never grows into a fullscreen obstacle.
+  const {node,slots,stage,pitch}=spec;if(!slots.length)return null;const layoutKey=JSON.stringify([stage,pitch]);
+  // A fixed world for the entire age. Removing a card never moves or scales survivors.
   const W=100,H=140,DX=102,DY=H*pitch;
-  const x0=Math.min(...slots.map(d=>d.x/2*DX-W/2)),x1=Math.max(...slots.map(d=>d.x/2*DX+W/2)),r0=Math.min(...slots.map(d=>d.row)),r1=Math.max(...slots.map(d=>d.row));
+  const layout=sevenLayouts[stage-1]??spec.layout;
+  const x0=Math.min(...layout.map(d=>d.x/2*DX-W/2)),x1=Math.max(...layout.map(d=>d.x/2*DX+W/2)),r0=Math.min(...layout.map(d=>d.row)),r1=Math.max(...layout.map(d=>d.row));
   const width=Math.max(320,x1-x0+4),height=H+(r1-r0)*DY+4,win=doc.defaultView;
   const cx=d=>(width-x1+x0)/2-x0+d.x/2*DX,cy=d=>2+(d.row-r0)*DY;
-  node.style.setProperty('--seven-draft-aspect',String((width+10)/(height+10)));
+  // The viewport is sized by the fixed screen layout, not by card count.
   const viewport=el('div','seven-map-viewport'),pan=el('div','seven-map-pan'),world=el('div','seven-map-world'),tools=el('div','seven-map-tools');
   world.style.cssText='width:'+width+'px;height:'+height+'px';
   for(const c of [...node.children]){const d=slots.find(q=>q.slotId===(c.dataset.slot||c.dataset.peekSlot));if(!d)continue;c.style.left=cx(d)+'px';c.style.top=cy(d)+'px';world.append(c);}
