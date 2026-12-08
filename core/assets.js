@@ -174,7 +174,7 @@ export async function exportGameAssets(storage, gameId, ctx, { assetVersion } = 
   for (const { key, value } of await storage.all('portraits')) {
     if (key === `game:${gameId}` && value && value.dataUrl) { images[key] = imageOut(value); continue; }
     if (!key.startsWith(pre) || !value || !value.dataUrl) continue;
-    const m = /^([a-z0-9-]+):(\d{2,3})$/.exec(key.slice(pre.length)); if (!m) continue;
+    const m = /^([A-Za-z0-9-]{1,40}):(\d{2,3})$/.exec(key.slice(pre.length)); if (!m) continue;
     (art[m[1]] ||= [])[+m[2] - 1] = value.dataUrl;
   }
   for (const g of Object.keys(art)) art[g] = Array.from(art[g], x => x || null);

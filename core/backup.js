@@ -1,4 +1,5 @@
 import { exportFonts, importFonts } from './fonts.js';
+import {isStoredArtKey} from './art-slot.js';
 import { SCHEMA, APP_VERSION, validateRecord } from './schema.js';
 import { BGM_MAX_BYTES } from './bgm.js';
 import {exportFamilyBackup,validateFamilyBackup,importFamilyBackup} from './family-ledger.js';
@@ -149,7 +150,7 @@ export function validateImages(obj) {
 export async function importImages(storage, obj) {
   const sum = { added: 0, updated: 0, kept: 0, invalid: 0 };
   for (const [key, v] of Object.entries(obj.data.portraits)) {
-    if (!/^[a-z0-9:-]{2,80}$/.test(key) || !v || !isSafePortrait(v.dataUrl)) { sum.invalid++; continue; }
+    if ((!/^[a-z0-9:-]{2,80}$/.test(key) && !isStoredArtKey(key)) || !v || !isSafePortrait(v.dataUrl)) { sum.invalid++; continue; }
     const cur = await storage.get('portraits', key);
     if (!cur) { await storage.put('portraits', key, v); sum.added++; }
     else if ((v.updatedAt || '') > (cur.updatedAt || '')) { await storage.put('portraits', key, v); sum.updated++; }

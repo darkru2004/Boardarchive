@@ -87,7 +87,7 @@ export async function openArtManager(app, entry) {
     const byLen = groups.slice().sort((a, b) => b.id.length - a.id.length);
     for (const f of files) {
       const name = f.name.toLowerCase().replace(/\.[a-z0-9]+$/, '');
-      const g = byLen.find(x => name === x.id || name.startsWith(x.id + '-') || name.startsWith(x.id + '_'));
+      const g = byLen.find(x => {const id=x.id.toLowerCase();return name===id||name.startsWith(id+'-')||name.startsWith(id+'_');});
       if (!g) { miss++; continue; }
       const requested=requestedArtSlot(g,f.name);
       const n=requested===undefined?freeSlot(app,entry,g):requested;

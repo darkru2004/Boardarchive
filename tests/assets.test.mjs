@@ -7,6 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, assert, eq, throws, report } from './harness.mjs';
 import { createMemoryStorage } from '../core/storage.js';
+import {isArtGroupId,requestedArtSlot} from '../core/art-slot.js';
 import { parseImages, importImages, exportImageBackupParts, parseBgm, importBgm } from '../core/backup.js';
 import { importSoundFiles, migrateBgm, getSlotRec, putSlotFiles, setSlotGain, sndKey } from '../core/sounds.js';
 import { ASSETS_FORMAT, ASSETS_SCHEMA, makeAssetCtx, importAssetFiles, importAssets, parseAssets, exportGameAssets, exportCommonAssets, loadText, textFor } from '../core/assets.js';
@@ -90,7 +91,7 @@ await test('영구 ID', '검사기가 실제로 잡아냄: 칸 삭제 · 이름 
 });
 await test('영구 ID', '소리 칸 id·그림 그룹 id 형식이 저장 키 규칙에 맞음(자산 JSON 키로 쓸 수 있음)', () => {
   for (const [sc, ids] of Object.entries(CUR.sound)) for (const id of ids) assert(/^[a-z0-9._-]{1,80}$/.test(id), `${sc}:${id}`);
-  for (const [g, gs] of Object.entries(CUR.art)) for (const id of Object.keys(gs)) assert(/^[a-z0-9-]{1,40}$/.test(id), `${g}:${id}`);
+  for (const [g, gs] of Object.entries(CUR.art)) for (const id of Object.keys(gs)) assert(isArtGroupId(id), `${g}:${id}`);
 });
 
 // ============ 3. 통합 형식 ============
@@ -209,5 +210,24 @@ await test('대용량 가져오기','전체 파일 문자열 읽기 없이 백�
  const result=await importAssetFiles(st,[make(blob)],ctx(),{streamThreshold:0});
  eq(result.failed,[]);eq(result.portraits,2);eq(await st.get('portraits','rapi'),rec);eq(await st.get('settings','fontPrefs'),{_all:{body:'font01'}});
  const again=await importAssetFiles(st,[make(blob)],ctx(),{streamThreshold:0});eq(again.failed,[]);eq(again.portraits,0);
+});
+await test('우노 자산 ID','camelCase 그림 그룹의 기존 키 보존 및 게임/이미지 백업 왕복',async()=>{
+  const st=createMemoryStorage(),gameId='uno-expansion',group='icon-wildStack3',key='art:'+gameId+':'+group+':01';
+  const rec={dataUrl:PNG,updatedAt:'2026-12-01'};
+  eq(requestedArtSlot({id:group,max:1},'ICON-WILDSTACK3-01.PNG'),1);
+  eq(requestedArtSlot({id:group,max:1},'ICON-WILDSTACK3-02.PNG'),null);
+  await st.put('portraits',key,rec);
+  const pack=await exportGameAssets(st,gameId,ctx());
+  eq(pack.art[group],[PNG]);
+  const target=createMemoryStorage();
+  eq((await importAssets(target,pack,ctx())).art,1);
+  assert(await target.get('portraits',key));
+  const target2=createMemoryStorage();
+  for await(const p of exportImageBackupParts(st)){
+    const file=Object.assign(p.blob,{name:'images.json'});
+    eq((await importAssetFiles(target2,[file],ctx(),{streamThreshold:0})).failed,[]);
+  }
+  eq(await target2.get('portraits',key),rec);
+  assert(!(await target2.get('portraits',key.toLowerCase())));
 });
 process.exit(report('자산 JSON 통합') ? 1 : 0);
