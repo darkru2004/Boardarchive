@@ -1,0 +1,53 @@
+// UNO family adapter regression: does not add a release gate.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {makeRng} from '../core/rng.js';
+import {compatInfo,checkCompat} from '../core/compat.js';
+import legacy from '../games/uno.js';
+import expansion from '../games/uno-expansion.js';
+import allWild from '../games/uno-all-wild.js';
+import mercy from '../games/uno-no-mercy.js';
+import spin from '../games/uno-spin.js';
+import golf from '../games/uno-golf.js';
+import {CLASSIC_PACKS} from '../games/uno-family-decks.js';
+const entries=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url),'utf8')).games;
+const players=Array.from({length:4},(_,seat)=>({seat,human:seat===0}));
+const stable=moves=>moves.map(m=>JSON.stringify(m)).sort();
+const opts=[
+ [expansion,{packs:Object.keys(CLASSIC_PACKS)}],
+ [allWild,{}],[mercy,{expanded:false}],[mercy,{expanded:true}],
+ [spin,{singleRound:true}],[golf,{}]
+];
+test('classic legacy and nested expansion have distinct room and save identities',()=>{
+ const base=entries.find(e=>e.id==='uno'),add=entries.find(e=>e.id==='uno-expansion');
+ assert.equal(legacy.meta.id,base.id);
+ assert.equal(base.compatVersion,1);
+ assert.equal(add.variantOf,'uno');
+ assert.equal(expansion.meta.id,add.id);
+ assert.equal(checkCompat(compatInfo(base),compatInfo(add)).code,'game');
+ assert.equal(checkCompat(compatInfo(add),compatInfo(add)).ok,true);
+ assert.equal(legacy._t.CARDS.length,108);
+});
+test('new UNO registry and module metadata agree',()=>{
+ for(const [game] of opts){
+  const entry=entries.find(e=>e.id===game.meta.id);
+  assert.ok(entry);
+  for(const k of ['id','version','compatVersion','minutes','players','net'])assert.deepEqual(entry[k],game.meta[k],game.meta.id+': '+k);
+ }
+});
+test('projected current-seat state allows the same moves as authoritative state',()=>{
+ for(const [game,options] of opts){
+  const rng=makeRng(29);
+  const s=game.newGame({players,rng,options});
+  let steps=0;
+  while(!game.isOver(s)&&steps++<6000){
+   const seat=game.currentSeat(s),v=game.viewFor(s,seat);
+   assert.deepEqual(stable(game.legalMoves(v)),stable(game.legalMoves(s)),game.meta.id+' '+s.phase);
+   const {move}=game.botChoose(s,{},rng);
+   game.applyMove(s,move,rng);s.rev++;
+   game._t.check(s);
+  }
+  assert.ok(game.isOver(s),game.meta.id);
+ }
+});
