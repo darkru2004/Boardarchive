@@ -26,8 +26,7 @@ function extra(s,p,count,rng){
 function roundStart(s,rng,first){
   s.deck=rng.shuffle(GOLF.map(c=>c.id));s.dis=[];s.held=null;s.source=null;s.dir=1;s.turn=first;s.first=first;s.phase='setup';s.uno=null;s.finalQueue=[];s.action=null;
   s.grids=Array.from({length:s.n},()=>Array.from({length:3},()=>[cell(s.deck.pop()),cell(s.deck.pop())]));
-  const idx=s.deck.findLastIndex(id=>numeric(D.get(id)));
-  s.dis.push(s.deck.splice(idx,1)[0]);emit(s,'roundStart',{round:s.round,seat:first});
+  do{s.dis.push(s.deck.pop());}while(!numeric(D.get(s.dis.at(-1))));emit(s,'roundStart',{round:s.round,seat:first});
 }
 export function newGolf({players,rng}){
   const n=players.length;if(n<2||n>8)throw Error('Golf: 2–8 players');
@@ -84,6 +83,7 @@ function afterAction(s,p,q){
   s.turn=q;s.phase='draw';s.action=null;
 }
 function applyTop(s,p,rng){
+  if(!s.dis.length){afterAction(s,p,next(s,p));return;}
   const kind=D.get(s.dis.at(-1)).kind;
   let q=next(s,p);
   if(kind==='reverse'){s.dir*=-1;q=next(s,p);emit(s,'reverse',{seat:p,dir:s.dir});}
