@@ -109,7 +109,7 @@ export async function unlockNew(app) {
 // Mark generated portraits so games that cache DOM nodes can replace them on a handoff.
 function trackedAvatar(app,players,seat,size,standing=null){
   const p=players[seat];
-  const node=p?.characterId?avatar(app,p.characterId,size):avatar(app,null,size,p?.human&&!p?.profileBadge?null:p);
+  const node=p?.human?avatar(app,null,size,p.profileBadge||p.avatarCharacterId?p:null):p?.characterId?avatar(app,p.characterId,size):avatar(app,null,size,p);
   node.dataset.baSeat=String(seat);node.dataset.baSize=String(size??44);node.dataset.baTakeover=p?.takeover?'1':'0';if(p?.takeover){node.title=p.name+' · 대타 AI';node.setAttribute('aria-label',node.title);}
   return standing?standing.paint(node,seat):node;
 }
