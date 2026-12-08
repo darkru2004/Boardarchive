@@ -155,8 +155,12 @@ function mount(container,ctx){
   if(q.t==="swap"&&first===null){const ids=[...new Set(ms.flatMap(m=>[m.id,m.id2]))];return '<div class="f7-prompt">교환할 첫 번째 카드 선택</div><div class="f7-actions">'+ids.map(id=>{const p=s.players.find(p=>p.cards.some(c=>c.id===id));return '<button data-ui-role="button-secondary" data-first="'+id+'">'+esc(name(p.seat)+" · "+F7.label(p.cards.find(c=>c.id===id)))+'</button>'}).join("")+'</div>'}
   return '<div class="f7-prompt">'+esc(q.t==="effect"?F7.label(q.c)+" · 받을 사람 선택":q.t==="bonus"?"FLIP 7 보너스 선택":q.t==="steal"?"훔칠 카드 선택":q.t==="swap"?"교환할 두 번째 카드 선택":"제거할 카드 선택")+'</div><div class="f7-actions">'+ms.map((m,i)=>q.t!=="swap"||m.id===first||m.id2===first?'<button data-ui-role="button-secondary" data-m="'+i+'">'+esc(desc(m))+'</button>':"").join("")+(q.t==="swap"?'<button data-ui-role="button-secondary" data-back>다시 선택</button>':"")+'</div>';
  }
+ let standingTurn=null,standingRound=null;const standingStatuses=new Map();
  function render(){
   if(!s||dead)return;if(!el(".f7-round"))initBoard();
+  if(standingRound!==s.round){standingRound=s.round;standingStatuses.clear();standingTurn=null;players.forEach(p=>ctx.standingAvatars?.set(p.seat,0));}
+  const turn=s.over||s.between?null:s.pending?.i??null;if(turn!==standingTurn){if(standingTurn!==null&&!speech[standingTurn])ctx.standingAvatars?.set(standingTurn,0);standingTurn=turn;if(turn!==null&&!speech[turn])ctx.standingAvatars?.set(turn,2);}
+  for(const p of s.players){const prev=standingStatuses.get(p.seat);if(prev!==p.status){standingStatuses.set(p.seat,p.status);if(p.status==='bust')ctx.standingAvatars?.set(p.seat,3);else if(p.status==='stay')ctx.standingAvatars?.set(p.seat,1);}}
   if(v3)v3.header(s.round,guest?s.deckCount:s.deck.length);else{setText(".f7-round","ROUND "+s.round+" · 200점");setText(".f7-remain",(guest?s.deckCount:s.deck.length)+"장 남음");}
   for(let i=0;i<s.players.length;i++){const p=s.players[i],x=el('[data-seat="'+i+'"]'),v=F7.score(p,s.mode),n=F7.count(p);
    x.querySelector(".f7-who b").textContent=name(i);x.classList.toggle("f7-active",s.pending?.i===i);x.querySelector(".f7-avatar").dataset.uiRole=s.pending?.i===i?"avatar-active":"avatar-inactive";x.classList.toggle("f7-bust",p.status==="bust");
@@ -242,7 +246,7 @@ function mount(container,ctx){
   else if(e.type==="round")await scene("roundEnd",{text:e.msg});
   else if(e.type==="score"){for(const p of s.players.map((p,i)=>({p,i})).filter(x=>x.p.last!==0)){const anchor=el('[data-seat="'+p.i+'"] .f7-stat');ctx.numberMotion?.popup?.(anchor,p.p.last,{art:true,size:p.i===human?38:26});}await scene("roundEnd",{text:"라운드 정산"});}
  }
- async function complete(){if(done||dead||!s||guest&&(!guestEnd||guestPlaying))return;done=true;const res=guest?guestEnd:result(s),win=res.ranking.find(p=>p.rank===1)?.seat;if(!guest){for(const p of players)if(!person(p.seat)&&!p.remote)say(p.seat,p.seat===win?"win":"lose",null,true);if(host)net.end(res)}render();await scene(win===human?"win":"lose",{el:root,text:name(win)+" 승리"});if(!dead)ctx.finish(res)}
+ async function complete(){if(done||dead||!s||guest&&(!guestEnd||guestPlaying))return;done=true;const res=guest?guestEnd:result(s),win=res.ranking.find(p=>p.rank===1)?.seat;ctx.standingAvatars?.finish(res);if(!guest){for(const p of players)if(!person(p.seat)&&!p.remote)say(p.seat,p.seat===win?"win":"lose",null,true);if(host)net.end(res)}render();await scene(win===human?"win":"lose",{el:root,text:name(win)+" 승리"});if(!dead)ctx.finish(res)}
  async function perform(m){
   if(dead||busy||lost||!s)return;
   if(guest){if(waiting||guestPlaying||s.netBusy||s.pending?.i!==human)return;waiting=true;notice="";first=null;if(!net.move(m)){waiting=false;notice="전송 실패 · 다시 눌러 줘."}render();return}

@@ -321,7 +321,9 @@ export default {
       return box;
     }
 
+    let standingTurn=null;
     function draw() {
+      const turn=s.over?null:s.turn;if(turn!==standingTurn){if(standingTurn!==null&&!speech[standingTurn])ctx.standingAvatars?.set(standingTurn,0);standingTurn=turn;if(turn!==null&&!speech[turn])ctx.standingAvatars?.set(turn,2);}
       const reveal = s.over;
       seatsBox.replaceChildren(...ctx.players.map((p, i) => {
         const plate = el('div', 'nt-seat' + (p.human ? ' me' : '') + (!s.over && s.turn === i ? ' turn' : ''));
@@ -424,6 +426,7 @@ export default {
     function finish() {
       if (finished) return; finished = true;
       const res = self.result(s);
+      ctx.standingAvatars?.finish(res);
       const best = res.ranking[0].score, last = res.ranking[res.ranking.length - 1];
       res.ranking.forEach(r => {
         if (ctx.players[r.seat].human) return;
