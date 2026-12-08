@@ -164,7 +164,6 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     players: players.map(p => ({ seat: p.seat, name: p.human&&!p.profileBadge ? '방장' : p.name, color: p.human&&!p.profileBadge ? REMOTE_COLOR : p.color, initial: p.human&&!p.profileBadge ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
-  await prepareCharacterFrames(app.portraits,players.filter(p=>!p.remote).map(p=>p.human?(p.profileBadge?.avatarCharacterId??p.avatarCharacterId):p.characterId));
   const standing=createStandingAvatars({players,commonArt:id=>commonStandingArt(app.portraits,id),refresh:seat=>refreshPortraits(app,players,gameRoot,seat,standing)});
   let instance = null, finished = false, leaving=false, confirmExit = false, layoutMenuMount=null, playMenu=null;
   const replacements=netHost?createTakeoverManager({players,seats,characters:app.characters,gameId:entry.id,rng:makeRng()}):null;
@@ -274,6 +273,8 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   ctx.toggleFullscreen=playMenu.toggleFullscreen;
   if(entry.immersive)layoutMenuMount=playMenu.panel;
   if(!await attachGamePresentation({app,entry,root:gameRoot,ctx,isCurrent:()=>!leaving&&app.activeGameCleanup===cleanup,allowSpecial:!cup}))return;
+  await prepareCharacterFrames(app.portraits,players.filter(p=>!p.remote).map(p=>p.human?(p.profileBadge?.avatarCharacterId??p.avatarCharacterId):p.characterId));
+  if(leaving||app.activeGameCleanup!==cleanup)return;
   ctx.tokens = createTokenHost({app,ctx,root:gameRoot,preferences:()=>({motion:!app.fast&&fxPrefs.motion,quality:fxPrefs.level<2?'low':'normal',speed:1})});
   try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;playMenu?.dispose();stopReconnect();bgm.destroy();netHost?.close('mount-failed');if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close()}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   if(!leaving&&!finished&&app.activeGameCleanup===cleanup){try{ctx.layout=attachArchiveLayout({entry,host:gameRoot,menuMount:layoutMenuMount,network:!!netHost});}catch(error){console.warn('Layout integration skipped',error)}}
@@ -314,7 +315,6 @@ export async function launchGuestGame(app, entry, session, link = null, identity
   if(app.loadGameArt&&!await app.loadGameArt(entry.id))throw Error('게임 그림 불러오기가 취소됐어요');
   const players = guestPlayers(session.start,profileBadge(identity));
   const root = h('div', {}), gameRoot = h('div', {});
-  await prepareCharacterFrames(app.portraits,players.filter(p=>!p.remote).map(p=>p.human?(p.profileBadge?.avatarCharacterId??p.avatarCharacterId):p.characterId));
   const standing=createStandingAvatars({players,commonArt:id=>commonStandingArt(app.portraits,id),refresh:seat=>refreshPortraits(app,players,gameRoot,seat,standing)});
   let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null;
   const cleanup = () => { if(done)return;done = true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.dispose(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
@@ -378,6 +378,8 @@ export async function launchGuestGame(app, entry, session, link = null, identity
   guestMenu=mountArchivePlayMenu({exitBtn});
   ctx.toggleFullscreen=guestMenu.toggleFullscreen;
   if(!await attachGamePresentation({app,entry,root:gameRoot,ctx,isCurrent:()=>!done&&app.activeGameCleanup===cleanup}))return;
+  await prepareCharacterFrames(app.portraits,players.filter(p=>!p.remote).map(p=>p.human?(p.profileBadge?.avatarCharacterId??p.avatarCharacterId):p.characterId));
+  if(done||app.activeGameCleanup!==cleanup)return;
   ctx.tokens = createTokenHost({app,ctx,root:gameRoot,preferences:()=>({motion:!app.fast&&fxPrefs.motion,quality:fxPrefs.level<2?'low':'normal',speed:1})});
   try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.dispose();try{session.close('mount-failed')}catch{}try{link?.close()}catch{}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
   return instance;
