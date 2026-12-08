@@ -1484,7 +1484,21 @@ const STABLE_HUD_CSS = `
 .g-splendor:not(.sx-root) .sp-opp:has(.sp-standing){overflow:visible}
 .g-splendor:not(.sx-root) .sp-fr .sp-standing,.g-splendor:not(.sx-root) .sp-dh .sp-standing{width:46px;height:54px}
 @media(max-width:700px) and (orientation:portrait){
- .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-av.sp-standing{width:36px;height:39px;flex:none}
- .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-av.sp-standing>img{width:125%!important;height:118%!important;object-position:center 12%}
+ /* Enlarge the paint, not the vertical flow. The extra horizontal portrait
+    lane is reserved only for an installed standing character. */
+ .g-splendor.g-splendor:not(.sx-root) .sp-opps.n1{--sp-portrait-width:81px;--sp-portrait-height:64px;--sp-portrait-slot:67px;--sp-portrait-info:clamp(137px,39%,166px)}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opps.n2{--sp-portrait-width:72px;--sp-portrait-height:60px;--sp-portrait-slot:60px;--sp-portrait-info:clamp(130px,37%,156px)}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opps.n3{--sp-portrait-width:63px;--sp-portrait-height:56px;--sp-portrait-slot:53px;--sp-portrait-info:clamp(120px,35%,146px)}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp:has(.sp-standing){grid-template-columns:minmax(0,var(--sp-portrait-info)) minmax(0,1fr);overflow:visible}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-av.sp-standing{width:var(--sp-portrait-slot,53px);height:39px;flex:none;overflow:visible;margin-top:-5px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-av.sp-standing>img{width:var(--sp-portrait-width,63px)!important;height:var(--sp-portrait-height,56px)!important;left:50%;bottom:0;object-fit:cover;object-position:center 9%;clip-path:none}
+ /* An upper opponent occupies the same column. Crop the lower character
+    to a face-first view instead of painting over the upper portrait. */
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp:not(:first-child) .sp-av.sp-standing>img{height:46px!important;object-position:center 12%}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp:has(.sp-standing) .sp-oh{gap:5px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp:has(.sp-standing) .sp-on{position:relative;z-index:2}
+ @media(max-width:350px){
+  .g-splendor.g-splendor:not(.sx-root) .sp-opps:is(.n1,.n2,.n3){--sp-portrait-width:60px;--sp-portrait-slot:51px;--sp-portrait-info:115px}
+ }
 }
 `;
