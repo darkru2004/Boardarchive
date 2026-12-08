@@ -15,9 +15,9 @@ const config={
  text:'모든 카드가 와일드라 색상과 숫자를 맞출 필요가 없습니다. 스킵, 리버스, +2, +4, 지정 공격, 손패 교환을 사용하세요. 한 장 남으면 UNO를 선언하고, 손패를 먼저 비우면 이깁니다.'},
  mercy:{id:'uno-no-mercy',name:'우노 데스매치',max:6,minutes:20,definitions:[...NO_MERCY,...MERCY_EXPANSION],init:newMercy,moves:mercyMoves,apply:applyMercy,choose:chooseMercy,view:mercyView,result:mercyResult,check:checkMercy,
  text:'낼 카드가 없으면 낼 수 있는 카드를 뽑을 때까지 뽑습니다. 공격은 직전 카드 이상의 수량으로 누적합니다. 손패 25장 이상이면 탈락하며 마지막 생존자 또는 손패를 먼저 비운 사람이 이깁니다. 7은 손패 교환, 0은 손패 순환. 확장에서는 시작할 때 생존 또는 공격 코인을 선택하고 한 번만 사용합니다.'},
- spin:{id:'uno-spin',name:'우노 스핀',max:10,minutes:25,definitions:SPIN,init:newSpin,moves:spinMoves,apply:applySpin,choose:chooseSpin,view:spinView,result:spinResult,check:checkSpin,
+ spin:{id:'uno-spin',name:'우노 스핀',max:10,minutes:30,definitions:SPIN,init:newSpin,moves:spinMoves,apply:applySpin,choose:chooseSpin,view:spinView,result:spinResult,check:checkSpin,
  text:'스핀 표시가 있는 숫자 카드를 내면 다음 플레이어가 자신의 차례 대신 룰렛을 돌립니다. 룰렛은 카드 버리기, 색상까지 뽑기, 손패 교환, 손패 공개, 숫자 대결, UNO SPIN 외치기 중 하나입니다. 정식 게임은 라운드 점수 500점에 먼저 도달하면 승리합니다.'},
- golf:{id:'uno-golf',name:'우노 골프',max:8,minutes:30,definitions:GOLF,init:newGolf,moves:golfMoves,apply:applyGolf,choose:chooseGolf,view:golfView,result:golfResult,check:checkGolf,
+ golf:{id:'uno-golf',name:'우노 골프',max:8,minutes:25,definitions:GOLF,init:newGolf,moves:golfMoves,apply:applyGolf,choose:chooseGolf,view:golfView,result:golfResult,check:checkGolf,
  text:'6장의 카드를 2×3으로 놓습니다. 뽑은 카드를 격자의 카드와 교체하거나 버리고 뒷면 카드 하나를 뒤집습니다. 버림 더미에서 가져온 카드는 반드시 교체해야 합니다. 세로로 색상 또는 숫자가 같은 두 장은 제거할 수 있습니다. +2 공격은 상대에게 새 열을 추가합니다. 누군가 모든 카드를 공개하면 라운드가 끝나고, 9라운드의 총점이 가장 낮으면 승리합니다.'}
 };
 export function createFamilyGame(kind){
