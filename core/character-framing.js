@@ -1,6 +1,7 @@
-// Character framing V1: derived art only. Source data URLs and storage keys are never rewritten.
-// All outputs share a 3:4 canvas, eye line and uniform scale; game owners choose slot size only.
-export const FRAME_WIDTH=288,FRAME_HEIGHT=384,EYE_X=.5,EYE_Y=.29;
+// Character framing V2: derived art only. Source data URLs and storage keys are never rewritten.
+// All outputs share a 3:4 canvas. Face scale takes priority over soft eye placement; game owners choose slot size only.
+export const FRAME_WIDTH=288,FRAME_HEIGHT=384,EYE_X=.5,EYE_Y=.34;
+export const MAX_VERTICAL_NUDGE=.11;
 const moods=['neutral','happy','thinking','surprised','defeated'];
 // Migration of the old screenshot-based CSS estimates, NOT measured facial landmarks.
 const legacy={rapi:[.94,.909],edel:[1,-.21],yuno:[1,.03],yukiteru:[1,.36],scarlet:[.96,.127],frieren:[1,-.42],fern:[1,.21],stark:[1,.12],levi:[1,.21],eren:[1,.33],mikasa:[1.15,.413],erwin:[1.24,.392],shinchan:[1.08,.836],chiikawa:[1,.60],hachiware:[1,.75],usagi:[.96,1.019],yunseo:[1.04,.46],hitori:[1.10,.636],ryo:[1.08,.615],kita:[1.10,.566]};
@@ -30,11 +31,14 @@ export function setCalibration(id,mood,value){
   return true;
 }
 export function frameGeometry(w,h,b,anchor){
-  const ex=clamp(anchor.x*w,0,w),ey=clamp(anchor.y*h,0,h),tx=FRAME_WIDTH*EYE_X,ty=FRAME_HEIGHT*EYE_Y,pad=4;
-  // Uniform transform, keep hair/ears and side silhouettes inside the canvas.
-  // Bottom can crop at chest/waist; never stretch the character.
-  const scale=Math.max(.001,Math.min(FRAME_WIDTH/w*anchor.zoom,(tx-pad)/Math.max(1,ex-b.left),(FRAME_WIDTH-tx-pad)/Math.max(1,b.right-ex),(ty-pad)/Math.max(1,ey-b.top)));
-  return {scale,x:tx-ex*scale,y:ty-ey*scale};
+  const ex=clamp(anchor.x*w,0,w),ey=clamp(anchor.y*h,0,h);
+  // Size first: never shrink for hats, long ears, hair, accessories or wide shoulders.
+  // Use a bounded downward nudge to preserve more headroom and reduce short-bust gaps.
+  // Eye placement is secondary; edge cropping is allowed, original art is untouched.
+  const scale=FRAME_WIDTH/w*anchor.zoom;
+  const x=FRAME_WIDTH*EYE_X-ex*scale,baseY=FRAME_HEIGHT*EYE_Y-ey*scale;
+  const nudge=Math.min(FRAME_HEIGHT*MAX_VERTICAL_NUDGE,Math.max(0,4-(baseY+b.top*scale),FRAME_HEIGHT-(baseY+b.bottom*scale)));
+  return {scale,x,y:baseY+nudge};
 }
 export function inspectFrame(image,id,mood){
   const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;
