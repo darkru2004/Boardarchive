@@ -77,7 +77,7 @@ await test('name-first registration installs a synthetic character across the li
  const run=(...args)=>spawnSync(process.execPath,['--experimental-default-type=module',join(temp,'tools/character-register.mjs'),...args],{cwd:temp,encoding:'utf8'});
  const jsonRun=(...args)=>{const r=run(...args);assert.equal(r.status,0,r.stderr);return JSON.parse(r.stdout);};
  try{
-  for(const dir of ['data','games','core'])cpSync(join(repo,dir),join(temp,dir),{recursive:true});
+  for(const dir of ['data','games','core','src'])cpSync(join(repo,dir),join(temp,dir),{recursive:true});
   mkdirSync(join(temp,'tools'),{recursive:true});
   for(const p of ['character-register.mjs','build.mjs','dialogue-events'])cpSync(join(repo,'tools',p),join(temp,'tools',p),{recursive:true});
   cpSync(join(repo,'sw.js'),join(temp,'sw.js'));writeFileSync(join(temp,'precache.json'),'{}');

@@ -10,8 +10,12 @@ test('confirmed placement flies exactly the selected public token, no replay',()
  assert.ok(core.submit(s,0,move,s.turn));assert.ok(core.submit(s,1,core.choices(s,1).find(a=>a.area==='river'),s.turn));
  const after=core.viewFor(s,0),b=snap(after,2),opts={before,after,seat:0,previousSeat:0,shown:0};
  const events=draftTokenEvents(a,b,opts);
- assert.equal(events.length,1);assert.equal(events[0].from,move.id);assert.equal(events[0].to,move.id);
- assert.equal(planTokenEvents(tokenModel.normalize(a,defs),tokenModel.normalize(b,defs),events).length,1);
+ const placed=events.filter(e=>e.kind==='move');
+ assert.equal(placed.length,1);assert.equal(placed[0].from,move.id);assert.equal(placed[0].to,move.id);
+ const fresh=events.filter(e=>e.kind==='gain');
+ assert.ok(fresh.length<=8-placed.length);assert.equal(new Set(events.map(e=>e.id)).size,events.length);
+ for(const e of fresh){assert.ok(!a.tokens.some(t=>t.id===e.to));assert.ok(b.tokens.some(t=>t.id===e.to&&t.location.anchorId.startsWith('hand:')&&t.visibility==='public'))}
+ assert.equal(planTokenEvents(tokenModel.normalize(a,defs),tokenModel.normalize(b,defs),events).length,events.length);
  assert.deepEqual(draftTokenEvents(a,b,{...opts,previousSeat:1}),[]);
  assert.deepEqual(draftTokenEvents(a,b,{...opts,shown:1}),[]);
  assert.deepEqual(draftTokenEvents(a,b,{...opts,before:after}),[]);

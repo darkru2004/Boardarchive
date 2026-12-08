@@ -45,7 +45,12 @@ function plan(name,id,state){
   // Direct literal calls can be discovered, wrapper/dynamic event calls cannot be assumed.
   const srcPath='games/'+g.file,src=exists(srcPath)?readFileSync(join(root,srcPath),'utf8'):'';
   const direct=[...src.matchAll(/\bctx(?:\?\.|\.)say\s*\(\s*[^,\n]+,\s*['"]([a-z][a-z0-9._-]*)['"]/g)].map(m=>m[1]);
-  const legacy=[...new Set([...legacyKeys,...direct.filter(k=>!LINE_KEYS.includes(k))])].sort();
+  // Shared UNO adapter calls ctx.say for draw/UNO/win, with common good/bad keys.
+  // Resolve the actual shared presenter instead of treating thin variant wrappers as missing.
+  const family=/from ['"]\.\/uno-family-game\.js['"]/.test(src);
+  const familySource=family&&exists('src/uno-family-ui.js')?readFileSync(join(root,'src/uno-family-ui.js'),'utf8'):'';
+  const familyKeys=familySource.includes("ctx.say?.(e.seat,e.k==='draw'?'bad':'good')")?['bad','good']:[];
+  const legacy=[...new Set([...legacyKeys,...direct.filter(k=>!LINE_KEYS.includes(k)),...familyKeys])].sort();
   const events=Object.fromEntries(Object.entries(pack?.events||{}).map(([key,e])=>{
    const s=spec?.events?.[key];
    return [key,{minLines:minFor(e,s),meaning:s?.meaning||null,trigger:s?.trigger||null,publicFacts:s?.publicFacts||[],forbidden:s?.forbidden||[],target:e.target||'optional',examples:Object.values(e.lines||{}).slice(0,3)}];

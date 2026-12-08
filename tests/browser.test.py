@@ -98,7 +98,7 @@ try:
             def complete_catalog():
                 page.wait_for_selector("#allGrid .gcard[data-id=nothanks]")
                 ids = page.eval_on_selector_all("#allGrid .gcard", "els => els.map(e => e.dataset.id)")
-                expected = page.evaluate("""async () => {const {categoryGroups}=await import('/core/archive-catalog.js');return categoryGroups(window.__ba.games.map((g,i)=>({g,i}))).flatMap(group=>group.rows.map(o=>o.g.id));}""")
+                expected = page.evaluate("""async () => {const {categoryGroups}=await import('/core/archive-catalog.js');return categoryGroups(window.__ba.games.filter(g=>g.variantOf!=='uno').map((g,i)=>({g,i}))).flatMap(group=>group.rows.map(o=>o.g.id));}""")
                 assert ids == expected and len(ids)==len(set(ids)), (ids,expected)
                 assert "stop-test" not in ids
                 assert set(page.eval_on_selector_all("#favGrid .gcard", "els => els.map(e => e.dataset.id)")).issubset(ids)
@@ -769,7 +769,7 @@ try:
                 p4.wait_for_selector('#familyProfileButton'); p4.click('#familyProfileButton')
                 p4.wait_for_selector('#familyProfileSheet #familyLevel'); assert 'Lv. 1' in p4.inner_text('#familyLevel')
                 p4.locator('#familyProfileSheet input[aria-label="닉네임"]').nth(1).fill('토끼')
-                p4.locator('#familyProfileSheet button[aria-pressed="false"]').click(); p4.click('#familyProfileSave')
+                p4.get_by_role('button',name='선택',exact=True).click(); p4.click('#familyProfileSave')
                 p4.wait_for_function("document.querySelector('#familyProfileButton')?.textContent.includes('토끼')")
                 p4.reload(); p4.wait_for_function("document.querySelector('#familyProfileButton')?.textContent.includes('토끼')")
                 p4.evaluate("window.__ba.storage.del('settings','familyProfiles.v1')"); p4.reload(); p4.wait_for_selector('#familyProfileButton')
