@@ -279,7 +279,7 @@ export const RECOMMENDED=freezeDeep({
  'tiny-towns':'nature',
  '7-wonders-duel':'classic','duel-middle-earth':'fantasy',
  kingdomino:'classic',splendor:'classic',patchwork:'classic',qwirkle:'classic','suzume-jong':'classic',
- nothanks:'casino',flip7:'casino',yahtzee:'casino','las-vegas':'casino',uno:'retro',skyjo:'retro',
+ nothanks:'casino',flip7:'casino',yahtzee:'casino','las-vegas':'casino',uno:'retro','uno-expansion':'retro','uno-all-wild':'retro','uno-no-mercy':'retro','uno-spin':'retro','uno-golf':'retro',skyjo:'retro',
  'exploding-kittens':'casual',sushigo:'casual',lama:'casual','six-nimmt':'casual',
  sealed:'mystery','embalming-girl':'mystery','thirteen-clues':'mystery','the-game':'mystery',
  'project-l':'modern',azul:'modern',qwixx:'modern',
