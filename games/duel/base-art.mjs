@@ -114,9 +114,9 @@ export const baseArtCss=`
 .duel-asset-wonder .duel-asset-effect-item .duel-asset-num{font-size:clamp(11px,5cqw,23px)}
 .duel-asset-wonder .duel-asset-label{font-size:clamp(9px,3.2cqw,15px)}
 /* The draft overlaps the lower part of each preceding row. Keep name + principal effects inside the exposed upper 46%. */
-.g-7-wonders-duel .duel-draft .duel-asset-face:not(.duel-asset-wonder) .duel-asset-name{left:4%;right:4%;top:3%;height:20%;background:#ffe8b6;border-radius:3px;color:#201509;font-size:clamp(9px,15cqw,18px);line-height:1.02;z-index:4;display:flex;align-items:center;justify-content:center}
+.g-7-wonders-duel .duel-draft .duel-asset-face:not(.duel-asset-wonder) .duel-asset-name{left:4%;right:4%;top:2%;height:22%;background:#ffe8b6;border-radius:3px;color:#201509;font-size:clamp(9px,15cqw,18px);line-height:1.02;z-index:4;display:flex;align-items:center;justify-content:center}
 .g-7-wonders-duel .duel-draft .duel-asset-face:not(.duel-asset-wonder) .duel-asset-age{display:none}
-.g-7-wonders-duel .duel-draft .duel-asset-face:not(.duel-asset-wonder) .duel-asset-effects{left:4%;right:4%;top:24%;height:19%;background:#231b13ef;border-radius:3px;color:#fff4d7!important;text-shadow:none!important;gap:1%;z-index:4;overflow:hidden;padding:0 1px}
+.g-7-wonders-duel .duel-draft .duel-asset-face:not(.duel-asset-wonder) .duel-asset-effects{left:4%;right:4%;top:25%;height:19%;background:#231b13ef;border-radius:3px;color:#fff4d7!important;text-shadow:none!important;gap:1%;z-index:4;overflow:hidden;padding:0 1px}
 .g-7-wonders-duel .duel-draft .duel-asset-effects .duel-asset-effect-item{flex:0 1 auto;gap:1px}
 .g-7-wonders-duel .duel-draft .duel-asset-effects .duel-asset-icon{width:clamp(10px,19cqw,22px);height:clamp(10px,19cqw,22px)}
 .g-7-wonders-duel .duel-draft .duel-asset-effects .duel-asset-num{font-size:clamp(10px,17cqw,20px)!important;color:#fff!important}
