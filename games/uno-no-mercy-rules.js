@@ -62,9 +62,8 @@ export function newMercy({players,rng,expanded=false}){
   const deck=rng.shuffle(decks[+expanded].map(c=>c.id)),hands=players.map(()=>[]);
   for(let j=0;j<7;j++)for(const h of hands)h.push(deck.pop());
   const dealer=rng.pick(players.map((_,i)=>i)),s={v:1,expanded,n,deck,hands,dis:[],out:[],active:players.map(()=>true),knocked:players.map(()=>false),coins:players.map(()=>expanded?null:'spent'),dealer,turn:(dealer+1)%n,first:(dealer+1)%n,dir:1,color:null,phase:expanded?'coinSetup':'play',pending:null,forced:null,uno:[],overflow:[],resume:null,winner:null,ev:[]};
-  const index=s.deck.findLastIndex(id=>num(card(s,id))&&!card(s,id).replay);
-  if(index<0)throw Error('Missing opening number');
-  s.dis.push(s.deck.splice(index,1)[0]);s.color=card(s,s.dis[0]).color;
+  do{s.dis.push(s.deck.pop());}while(!num(card(s,s.dis.at(-1)))||card(s,s.dis.at(-1)).replay);
+  s.color=card(s,s.dis.at(-1)).color;
   checkMercy(s);return s;
 }
 function playOptions(s,p,ids,stack=false){
@@ -141,7 +140,7 @@ export function applyMercy(s,m,rng){
     }
     case 'draw':{
       s.uno=[];
-      const ids=take(s,p,available(s),rng,id=>match(s,id)),id=ids.at(-1);
+      const ids=take(s,p,available(s),rng,id=>match(s,id)||s.hands[p].length>=25),id=ids.at(-1);
       if(s.hands[p].length>=25){resolveOverflow(s,[p],{turn:next(s,p),phase:'play'});}
       else if(id&&match(s,id)){s.forced=id;s.phase='forced';}
       else {s.turn=next(s,p);s.phase='play';emit(s,'exhausted',{seat:p});}
@@ -185,7 +184,7 @@ export function applyMercy(s,m,rng){
         emit(s,'reveal',{seat:p,ids:s.hands[p].slice()});
         const count=s.hands[p].filter(id=>!num(card(s,id))).length;
         take(s,q,count>=7?25:count,rng);affected.push(q);
-        if(count>=7)for(const seat of live(s))if(seat!==q&&seat!==p){take(s,seat,5,rng);affected.push(seat);}
+        if(count>=7)for(const seat of live(s))if(seat!==q){take(s,seat,5,rng);affected.push(seat);}
         q=next(s,q);
       }
       if(kind==='wildSuddenDeath'){
