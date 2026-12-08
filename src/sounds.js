@@ -216,8 +216,8 @@ export function soundCard(app, games, plainName, assetsPanel=null) {
 
 // 자산 가져오기 하나의 입구: 자산 JSON(boardarchive-assets) · 예전 이미지 JSON · 소리 팩(zip/JSON) · 예전 BGM JSON · 소리 파일. 형식은 알아서 판별.
 export const assetCtx = app => makeAssetCtx(app.allGames, app.soundCatalog);
-export async function runAssetImport(app, files, defaultScope = 'all') {
-  const r = await importAssetFiles(app.storage, files, assetCtx(app), { defaultScope });
+export async function runAssetImport(app, files, defaultScope = 'all', options={}) {
+  const r = await importAssetFiles(app.storage, files, assetCtx(app), { ...options, defaultScope });
   for (const sc of r.scopes) { forget(sc); loadScope(app, sc).catch(() => {}); }
   if (r.portraits) await app.loadPortraits();
   const done = [r.portraits && `그림 ${r.portraits}개`, r.sound && `소리 ${r.sound}칸`, r.text && `문구 ${r.text}개`].filter(Boolean);

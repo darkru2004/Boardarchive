@@ -14,7 +14,7 @@
 // 가져오기 원칙: 모르는 게임은 거절, 모르는 칸·그룹·키는 경고만 하고 건너뜀, 빠진 칸은 기본 그래픽·합성음 그대로(일부 설치 가능).
 // 같은 칸은 새 파일 내용으로 바뀐다(설치). 파일에 없는 칸은 건드리지 않는다.
 // 옛 형식 3종(boardarchive-images · boardarchive-sound-pack(JSON/zip) · boardarchive-bgm)도 importAssetFiles 하나로 계속 읽는다.
-import { isSafePortrait, validateImages, importImages, parseBgm, importBgm, IMAGES_FORMAT, BGM_FORMAT, BACKUP_FORMAT } from './backup.js';
+import { isSafePortrait, validateImages, importImages, importLargeImageBackup, parseBgm, importBgm, IMAGES_FORMAT, BGM_FORMAT, BACKUP_FORMAT } from './backup.js';
 import { slotsFor, putSlotFiles, setSlotGain, listScope, importSoundFiles, migrateBgm, isBgmKind } from './sounds.js';
 import { exportFonts, importFonts } from './fonts.js';
 import { BGM_MIME } from './bgm.js';
@@ -191,7 +191,7 @@ export async function exportCommonAssets(storage, ctx, { assetVersion } = {}) {
 // ---------- 어떤 파일이든 하나의 입구 ----------
 // files: Blob(+name) 목록. JSON은 형식을 보고 나누고, zip·소리 파일은 소리 칸 분류로 보낸다.
 // → { items:[{name, kind}], failed:[{name, why}], warnings:[], portraits, sound, text, scopes:[바뀐 소리 범위] }
-export async function importAssetFiles(storage, files, ctx, { defaultScope = 'all' } = {}) {
+export async function importAssetFiles(storage, files, ctx, { defaultScope = 'all', onProgress=()=>{}, streamThreshold=32*1024*1024 } = {}) {
   const out = { items: [], failed: [], warnings: [], portraits: 0, sound: 0, text: 0, scopes: [] }, batch = [], scopes = new Set();
   for (const f of files) {
     const name = f.name || '파일';
@@ -199,8 +199,27 @@ export async function importAssetFiles(storage, files, ctx, { defaultScope = 'al
     const isZip = headB[0] === 0x50 && headB[1] === 0x4b;
     const isJson = !isZip && (headB[0] === 0x7b || /\.json$/i.test(name) || f.type === 'application/json');
     if (!isJson) { batch.push(f); out.items.push({ name, kind: 'sound-files' }); continue; }
+    let largeImage=false;
+    if(f.size>=streamThreshold){
+      try{
+        const prefix=await f.slice(0,65536).text();
+        largeImage=/"format"\s*:\s*"boardarchive-images"/.test(prefix);
+      }catch(e){out.failed.push({name,why:'파일 머리말을 읽지 못했어요: '+(e?.message||e)});continue;}
+    }
+    if(largeImage){
+      try{
+        const result=await importLargeImageBackup(storage,f,{onProgress:p=>onProgress({...p,name})});
+        out.portraits+=result.added+result.updated;
+        if(result.invalid)out.warnings.push(name+': 이미지 '+result.invalid+'개 건너뜀');
+        out.items.push({name,kind:'images',kept:result.kept});
+      }catch(e){out.portraits+=e.partialImages||0;out.failed.push({name,why:e.message||'대용량 파일을 읽지 못했어요'});}
+      continue;
+    }
+    let raw;
+    try { raw=await f.text(); } catch(e){out.failed.push({name,why:'파일을 읽지 못했어요: '+(e?.message||e)});continue;}
     let o;
-    try { o = JSON.parse(await f.text()); } catch { out.failed.push({ name, why: 'JSON 형식이 아니에요' }); continue; }
+    try { o=JSON.parse(raw); } catch { out.failed.push({ name, why: 'JSON 형식이 아니거나 파일이 손상됐어요' }); continue; }
+    raw=null;
     const fmt = o && o.format;
     try {
       if (fmt === ASSETS_FORMAT) {

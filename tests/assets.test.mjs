@@ -199,4 +199,15 @@ await test('대용량 이미지 백업','단일/분할 파일이 기존 형식�
   }
 });
 
+await test('대용량 가져오기','전체 파일 문자열 읽기 없이 백업 복원, 손상된 파일은 저장 전에 거절',async()=>{
+ const st=createMemoryStorage(),rec={dataUrl:PNG,updatedAt:'2026-01-01',slice:7};
+ const data={format:'boardarchive-images',schemaVersion:1,data:{portraits:{rapi:rec,'skin:panel':rec},fonts:{fonts:{font01:{id:'font01',dataUrl:'data:font/woff2;base64,AAAA'}},prefs:{_all:{body:'font01'}}}}};
+ const blob=JSON.stringify(data);
+ const make=t=>{const b=Object.assign(new Blob([t]),{name:'large.json'});b.text=()=>{throw Error('whole text forbidden');};b.stream=()=>{const bytes=new TextEncoder().encode(t);let at=0;return new ReadableStream({pull(c){if(at===bytes.length){c.close();return;}const end=Math.min(bytes.length,at+13);c.enqueue(bytes.slice(at,end));at=end;}});};return b;};
+ const broken=await importAssetFiles(st,[make(blob.slice(0,-1))],ctx(),{streamThreshold:0});
+ eq(broken.failed.length,1);eq((await st.keys('portraits')).length,0);
+ const result=await importAssetFiles(st,[make(blob)],ctx(),{streamThreshold:0});
+ eq(result.failed,[]);eq(result.portraits,2);eq(await st.get('portraits','rapi'),rec);eq(await st.get('settings','fontPrefs'),{_all:{body:'font01'}});
+ const again=await importAssetFiles(st,[make(blob)],ctx(),{streamThreshold:0});eq(again.failed,[]);eq(again.portraits,0);
+});
 process.exit(report('자산 JSON 통합') ? 1 : 0);

@@ -549,9 +549,19 @@ export async function settingsView(app, root) {
   P.assets.append(h('h2',{},'게임 그림'),imagesPanel);
   P.advanced.append(h('details',{id:'legacySkinSettings'},h('summary',{},'고급 · 기존 UI 틀 설정'),h('div',{class:'muted',style:'margin:6px 0'},'기존에 올린 틀은 보존됩니다. 공용 UI가 활성화된 일부 게임은 중복 테두리를 방지하기 위해 기존 틀을 표시하지 않습니다.'),skinCard(app,app.games,plainName)));
   // 이미지만 백업(초상화·게임 타이틀·카드 그림)
+  let importingImages=false;
   const imgIn = h('input', { type: 'file', multiple:true, style: 'display:none', id: 'imagesFile', onchange: async e => {
-    const files=[...e.target.files];e.target.value='';if(!files.length)return;
-    try { await runAssetImport(app, files, 'all'); app.render(); } catch (err) { toast(err.message); }
+    const files=[...e.target.files];e.target.value='';if(!files.length||importingImages)return;
+    importingImages=true;
+    const status=h('p',{role:'status','aria-live':'polite'},'파일을 읽는 중…');
+    const panel=modal(h('div',{class:'artm'},h('h3',{},'이미지 가져오기'),status,h('p',{class:'muted'},'대용량 백업은 먼저 파일 전체의 구조를 확인한 뒤 이미지를 저장해요. 앱을 닫지 마세요.')));
+    try {
+      await runAssetImport(app, files, 'all',{onProgress:p=>{
+        status.textContent=(p.stage==='validate'?'파일 확인 ':'이미지 저장 ')+Math.min(100,Math.floor(p.read/Math.max(1,p.total)*100))+'% · '+p.count+'개';
+      }});
+      app.render();
+    } catch (err) { toast(err.message); }
+    finally{importingImages=false;panel.close();}
   } });
   function openImageExport(split){
     const status=h('div',{class:'muted',role:'status','aria-live':'polite'},'이미지 목록을 읽는 중…');
