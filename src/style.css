@@ -861,3 +861,38 @@ html.aa-frame-game:not(.aa-frame-favorite) .archive-shell .archive-gallery #favG
 .g-six-nimmt .sn-active .av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
 .g-exploding-kittens .ek-opp.on .ek-av>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
 .g-exploding-kittens .ek-handbox.on .ek-av>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){filter:drop-shadow(0 0 4px #ffd66f) drop-shadow(0 2px 2px #0007)!important}
+
+/* S4 low-risk batch 2: only standing portraits, keep board geometry. */
+.g-sushigo .sg-face:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-point-salad .ps-person [data-avatar]:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.ohanami-v2 .oh-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-qwixx .qx-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-las-vegas .lv-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){padding:0!important;background:transparent!important;border-color:transparent!important;border-image:none!important;border-radius:0!important;box-shadow:none!important;outline:none!important}
+.g-sushigo .sg-face:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-sushigo .sg-face:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-point-salad .ps-person [data-avatar]:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-point-salad .ps-person [data-avatar]:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.ohanami-v2 .oh-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.ohanami-v2 .oh-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-qwixx .qx-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-qwixx .qx-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-las-vegas .lv-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-las-vegas .lv-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after{content:none!important;display:none!important}
+.g-sushigo .sg-face>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-point-salad .ps-person [data-avatar]>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.ohanami-v2 .oh-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-qwixx .qx-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-las-vegas .lv-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-cant-stop .cs-seat>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background-color:transparent!important;background-size:contain!important;background-position:center bottom!important;background-repeat:no-repeat!important;border-radius:0!important;box-shadow:none!important;border-color:transparent!important;filter:drop-shadow(0 2px 2px #0006)}
+.g-sushigo .sg-face>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-point-salad .ps-person [data-avatar]>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.ohanami-v2 .oh-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-qwixx .qx-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-las-vegas .lv-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){width:100%!important;height:100%!important;margin:0!important}
+.ohanami-v2 .oh-own-name{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.ohanami-v2 .oh-own-name .oh-avatar{width:22px;height:26px}
+.ohanami-v2 .oh-avatar:empty{display:none}
+.g-point-salad .ps-active [data-avatar]>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-qwixx .qx-active .qx-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-las-vegas .lv-active .lv-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-cant-stop .cs-current>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){filter:drop-shadow(0 0 4px #ffd66f) drop-shadow(0 2px 2px #0008)!important}
