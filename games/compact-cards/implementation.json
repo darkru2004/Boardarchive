@@ -1,0 +1,27 @@
+{
+  "phase": "P1-P2 draft",
+  "checks": [
+    {
+      "id": "ono-99",
+      "count": 60,
+      "maxMoves": 74
+    },
+    {
+      "id": "lobo-77",
+      "count": 84,
+      "maxMoves": 481
+    },
+    {
+      "id": "dos",
+      "count": 36,
+      "maxMoves": 79
+    }
+  ],
+  "limitations": [
+    "UI/card kit/token/FX/network registration not implemented yet",
+    "DOS digital interpretations: reverse resolves before combined penalties; mixed skip/wild play two takes both penalties; two wild play two cards share minimum two and accumulate penalty; choose top order for sum match; next seat has DOS catch window; single drawn card only.",
+    "ONO -10 invalid below zero; blocked exchange counts as one play when forced twice; reverse redirects play2 before first ordinary card.",
+    "Lobo automatic refill avoids missed-draw physical timing rule."
+  ],
+  "next": "P4-P6 card kit UI, token chips, character presentation, online authority and event integration"
+}
