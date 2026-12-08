@@ -255,11 +255,46 @@ const css=`
  .g-7-wonders-duel .duel-owned-row.seven-stacks{--stack-height:84px;--stack-card-w:44px;--stack-step:10px;flex:1 1 48%;width:48%}
  .g-7-wonders-duel .duel-owned-row[data-owned="불가사의"]{flex:1 1 48%;width:48%}
 }
+
+/* Phase 1: an open game table, not a dashboard. Seven only. */
+.g-duel.g-7-wonders-duel{border:0!important;border-radius:0!important;background-color:#35291f!important;color:#fff4df;--seven-shade:linear-gradient(180deg,#17110e72 0%,#211a1440 28%,#20191026 62%,#17110e85 100%)}
+.g-duel.g-7-wonders-duel[data-seven-bg]{background-image:var(--seven-shade),var(--seven-portrait)!important;background-size:cover!important;background-position:center!important}
+@media(orientation:landscape){.g-duel.g-7-wonders-duel[data-seven-bg]{background-image:var(--seven-shade),var(--seven-landscape)!important}}
+.g-duel.g-7-wonders-duel .duel-body>.duel-panel{background:transparent!important;background-image:none!important;border:0!important;border-image:none!important;box-shadow:none!important;border-radius:0!important}
+.g-duel.g-7-wonders-duel .duel-body>.duel-panel::before,.g-duel.g-7-wonders-duel .duel-body>.duel-panel::after{content:none!important}
+.g-7-wonders-duel .duel-seat{--seat-accent:#81c9ea;position:relative;gap:2px 5px;padding:2px 3px!important;text-shadow:0 1px 3px #000,0 0 6px #0008}
+.g-7-wonders-duel .duel-seat.duel-opponent{--seat-accent:#e5a08d}
+.g-7-wonders-duel .duel-seat .seven-avatar{box-sizing:border-box;flex:0 0 34px;width:34px!important;height:34px!important;border-radius:50%!important;overflow:hidden;border:2px solid var(--seat-accent)!important;box-shadow:0 1px 4px #0009;display:grid;place-items:center;color:#fff;background:#34291f}
+.g-7-wonders-duel .seven-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.g-7-wonders-duel .duel-seat>strong{font-size:13px;color:var(--seat-accent);flex:1 1 45px;min-width:0;overflow-wrap:anywhere}
+.g-7-wonders-duel .duel-seat>.duel-count{flex:0 0 auto;gap:3px;background:transparent!important;font-variant-numeric:tabular-nums}
+.g-7-wonders-duel .duel-seat .duel-city{flex:1 1 100%;gap:3px;min-height:24px;height:auto;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.g-7-wonders-duel .duel-city .seven-resource{display:inline-flex;align-items:center;gap:2px;padding:1px 3px!important;border:0!important;background:transparent!important;box-shadow:none!important;font-variant-numeric:tabular-nums;min-height:22px}
+.g-7-wonders-duel .seven-resource img{width:19px;height:19px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 2px #0009)}
+.g-7-wonders-duel .seven-resource .seven-resource-value{padding:0!important;color:#fff4df;font-weight:800;font-family:var(--fd,system-ui);font-size:12px}
+.g-7-wonders-duel .duel-city [data-duel-science]{background:#294d3baa!important;margin-left:auto}
+.g-7-wonders-duel .duel-status{gap:4px;text-shadow:0 1px 3px #000}
+.g-7-wonders-duel .duel-status strong{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.g-7-wonders-duel .duel-status button{padding:2px 5px!important;line-height:1.1}
+.g-7-wonders-duel .duel-track .duel-military-label{color:#fff0d0;text-shadow:0 1px 2px #000}
+.g-7-wonders-duel .duel-draft{background:transparent!important;border:0!important;box-shadow:none!important}
+.g-7-wonders-duel .duel-draft .duel-card[data-face=front]:disabled .ba-card-body{filter:brightness(.88) saturate(.92)}
+.g-7-wonders-duel .duel-draft .duel-card:enabled{outline-offset:0}
+@media(max-width:700px) and (orientation:portrait){
+ .g-duel.g-7-wonders-duel{padding:2px 3px!important}
+ .g-7-wonders-duel .duel-body{gap:2px}
+ .g-7-wonders-duel .duel-status{min-height:44px;gap:2px;padding-right:36px}
+ .g-7-wonders-duel .duel-status strong{font-size:11px;white-space:normal;overflow:visible}
+ .g-7-wonders-duel .duel-seat{min-height:34px!important}
+ .g-7-wonders-duel .duel-seat .duel-city{min-height:23px;height:23px}
+ .g-7-wonders-duel .duel-draft .duel-card,.g-7-wonders-duel .duel-draft .duel-peek{--dw:max(1px,min(calc((100cqw - 4px - var(--duel-gaps)*2px)/var(--duel-cols)),calc((100cqh - 4px)/var(--duel-height-factor))));--ds:clamp(calc(var(--dh)*.45),calc((100cqh - var(--dh) - 4px)/max(1,var(--rows))),calc(var(--dh)*.85));--duel-offset:max(0px,calc((100cqh - var(--dh) - var(--rows)*var(--ds))/2))}
+}
+@media(min-width:1000px){.g-7-wonders-duel .duel-seat .duel-city{flex:1 1 auto}.g-7-wonders-duel .duel-seat>strong{flex:0 1 auto}}
 `;
 export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,data,colors,names,showDef,cost,desc,getView,human,quote,sale,openOwned,selectCard,commit,commitDrag=commit,selectSpecial}){
  const doc=root.ownerDocument,el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  for(const path of ['src/card-kit.css','src/board-interaction.css','src/token-engine.css']){const l=el('link');l.rel='stylesheet';l.href=path;root.append(l);}
- if(isSeven){const bg=baseArt(ctx,'scene','background-portrait');if(bg)root.style.setProperty('background-image','linear-gradient(#1a130d66,#1a130d66),url("'+bg+'")','important');if(bg){root.style.backgroundSize='cover';root.style.backgroundPosition='center';}} const st=el('style');st.textContent=css+(isSeven?baseArtCss:'');root.append(st);
+ if(isSeven){const portrait=baseArt(ctx,'scene','background-portrait'),landscape=baseArt(ctx,'scene','background-landscape');if(portrait||landscape){root.dataset.sevenBg='true';root.style.setProperty('--seven-portrait','url("'+(portrait||landscape)+'")');root.style.setProperty('--seven-landscape','url("'+(landscape||portrait)+'")');}} const st=el('style');st.textContent=css+(isSeven?baseArtCss:'');root.append(st);
  const definitions=Object.values(cards).map(c=>({id:c.id,aspect:{width:5,height:7},renderer:'custom',label:showDef(c.id),fallback:{label:showDef(c.id),color:colors[c.color]??'#444444'}}));
  const factories=Object.fromEntries(Object.values(cards).map(c=>[c.id,()=>{if(isSeven){const a=renderBaseArtCard({doc,ctx,card:c,label:showDef,describe:desc});if(a)return a;}const n=el('div','duel-face');if(isSeven){n.classList.add('seven-face');const head=c.effects?.map(sevenMini).filter(Boolean).slice(0,2).join(' · ')|| (c.senator?'원로원':glyph[c.color]??'◆');n.append(el('div','seven-card-head',head),el('b','',showDef(c.id)),el('small','seven-card-cost',sevenCardCost(c)+(c.chainFrom?' · 연계':'')),el('small','seven-card-effect',desc(c)));}else n.append(el('small','',cost(c)),el('b','',/^\d-\d+$/.test(c.name??'')?c.name:showDef(c.id)),el('span','duel-symbol',glyph[c.color]??'◆'),el('small','',desc(c)));return n;}]));
  const backs=[1,2,3].map(i=>({id:'age-'+i,aspect:{width:5,height:7},label:['I','II','III'][i-1],color:isSeven?'#58462f':'#364838'}));
@@ -282,11 +317,13 @@ export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,da
  for(const d of g.draft){if(d.face==='empty')continue;const b=el('button','duel-card');b.type='button';b.dataset.face=d.face;b.dataset.slot=d.slotId;b.dataset.chosen=String(selected===d.slotId);b.disabled=!d.selectable;b.style.left='calc(50% + '+d.x/2+' * var(--duel-pitch, var(--dw)))';b.style.top='calc(var(--duel-offset, 0px) + '+d.row+' * var(--ds))';b.style.zIndex=String(d.row+1);b.onclick=()=>selectCard(d.slotId);const h=renderer.render(projection(d));handles.push(h);b.append(h.element);if(d.face==='back'){const src=isSeven?baseArt(ctx,'age-back',g.stage):null;if(src){const img=el('img','duel-asset-back');img.src=src;img.alt='시대 '+g.stage;h.element.querySelector('.ba-card-body').append(img);}else h.element.querySelector('.ba-card-body').append(el('div','duel-back-art',['I','II','III'][g.stage-1]));h.element.querySelector('.ba-card-fallback').hidden=true;}else{b.title=showDef(d.definitionId)+' · '+desc(cards[d.definitionId]);b.setAttribute('aria-label',showDef(d.definitionId));}const token=g.pantheon?.tokens?.[d.slotId];if(token!==undefined||g.allies?.slots.includes(d.slotId)){const badge=el('span','duel-card-badge',g.allies?.slots.includes(d.slotId)?'✦':typeof token==='number'?String(token):'◇');badge.title=g.allies?.slots.includes(d.slotId)?'힘 토큰':typeof token==='number'?'공물 '+token:'신화 토큰';b.append(badge);}if(g.allies?.forced?.some(f=>f?.slot===d.slotId)){const forced=el('span','duel-card-badge','!');forced.style.top='auto';forced.style.bottom='-4px';forced.title='그리마 강제 카드';b.append(forced);}n.append(b);if(isSeven&&d.face==='front'&&!d.selectable){const peek=el('button','duel-peek');peek.type='button';peek.style.left=b.style.left;peek.style.top=b.style.top;peek.style.zIndex=b.style.zIndex;peek.setAttribute('aria-label',showDef(d.definitionId)+' 확대');peek.onclick=()=>inspector.inspect('draft',d.id);n.append(peek);}}
  return n;}
  function city(panel,p,seat,g){const n=el('div','duel-city');if(isSeven){
+ const first=panel.firstElementChild;if(first&&first.tagName!=='STRONG')first.classList.add('seven-avatar');else{const a=el('span','seven-avatar',seat===human?'나':'AI');a.setAttribute('aria-hidden','true');panel.prepend(a);}
+ 
  const fixed={},science=new Set(),choices=[];for(const id of [...p.cards,...(p.built??[]).map(w=>w.id),...(p.progress??[])]){for(const e of (cards[id]??special[id]??tokens[id])?.effects??[]){if(e.op==='produce')fixed[e.resource]=(fixed[e.resource]??0)+e.amount;if(e.op==='produce_choice')for(let i=0;i<e.amount;i++)choices.push(e.resources.map(k=>names[k]??k).join('/'));if(e.op==='science')science.add(e.symbol);}}
  if(p.progress?.includes('law')||p.divinities?.includes('ishtar'))science.add('law');if(p.snakeSymbol)science.add(p.snakeSymbol);
- for(const k of ['wood','stone','clay','glass','papyrus']){const x=el('span','',sevenRes[k]+' '+(fixed[k]??0));x.style.background='#594831';x.title=names[k]+' '+(fixed[k]??0)+' 생산';n.append(x);}
+ for(const k of ['wood','stone','clay','glass','papyrus']){const label=names[k]??k,value=fixed[k]??0,x=el('span','seven-resource');x.title=label+' '+value+' 생산';x.setAttribute('aria-label',x.title);const src=baseArt(ctx,'resource',k);if(src){const img=el('img');img.src=src;img.alt=label;img.draggable=false;x.append(img);}else x.append(el('span','',label));x.append(el('span','seven-resource-value',String(value)));n.append(x);}
  if(choices.length){const x=el('span','','선택 생산 '+choices.length);x.title=choices.join(' · ');n.append(x);}
- if(!p.cards.length)n.append(el('span','','건물 0'));if(!p.wonders?.length)n.append(el('span','','불가사의 0'));const sci=el('span','','과학 '+science.size+'/6 '+[...science].map(x=>sevenSci[x]??'✦').join(''));sci.dataset.duelScience='1';sci.style.background=colors.green;sci.title=[...science].map(showDef).join(' · ');n.append(sci);
+ const sci=el('span','','과학 '+science.size+'/6 '+[...science].map(x=>sevenSci[x]??'✦').join(''));sci.dataset.duelScience='1';sci.style.background=colors.green;sci.title=[...science].map(showDef).join(' · ');n.append(sci);
  }if(!isSeven)for(const c of Object.keys(glyph)){const k=p.cards.filter(id=>cards[id]?.color===c).length;if(k){const x=el('span','',glyph[c]+' '+k);x.style.background=colors[c];x.title=names[c]??c;n.append(x);}}if(isSeven&&p.progress?.length){const b=el('button','duel-progress-owned','진보 '+p.progress.length);b.type='button';b.onclick=()=>openOwned(p.progress,'보유 진보 토큰');n.append(b);}if(p.protectedCoins)n.append(el('span','','보호 '+p.protectedCoins));if(p.divinities?.length)n.append(el('span','','신 '+p.divinities.length));if(g.allies)n.append(el('span','','힘 '+g.allies.power[seat]));if(!isSeven&&p.races?.length)n.append(el('span','','종족 '+p.races.length));panel.append(n);if(isSeven){
  const makeRow=(ids,title,wonder=false)=>{const row=el('div','duel-owned-row');row.dataset.owned=title;row.dataset.empty=String(!ids.length);const all=el('button','duel-owned-all',title+' '+ids.length);all.type='button';all.onclick=()=>openOwned(ids,title);row.append(all);if(!ids.length)row.append(el('span','duel-owned-empty','아직 없음'));for(const id of ids){const b=el('button',wonder?'duel-wonder':'duel-owned-card',showDef(id));b.type='button';b.onclick=()=>openOwned([id],showDef(id));if(wonder){const built=p.built?.some(x=>x.id===id);b.dataset.definition=id;b.dataset.built=String(!!built);b.textContent+=(built?' ✓':'');}else b.style.background=colors[cards[id]?.color]??'#4e493b';const short=(cards[id]??special[id]??tokens[id])?.effects?.map(sevenMini).filter(Boolean).slice(0,2).join(' · ');if(short)b.append(el('small','',short));row.append(b);}panel.append(row);};
  const stackRow=el('div','duel-owned-row seven-stacks');stackRow.dataset.owned='건물';stackRow.dataset.empty=String(!p.cards.length);
