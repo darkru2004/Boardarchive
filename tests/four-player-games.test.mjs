@@ -46,9 +46,10 @@ for(const g of games.filter(g=>g.net)){
       const views=()=>{for(let i=0;i<n;i++)check(g,s,m.viewFor(s,i),i);};
       while(!m.isOver(s)&&k<1800){
         views();const legal=m.legalMoves(s);assert.ok(legal.length,g.id);
-        let mv=['labyrinth','project-l','thirteen-clues','mint-delivery','bohnanza','suzume-jong','flash-point'].includes(g.id)?m.botChoose(s,players[m.currentSeat(s)]?.traits||{skill:5},rng,{seat:m.currentSeat(s)}).move:rng.pick(legal);
+        let mv=['labyrinth','project-l','thirteen-clues','mint-delivery','bohnanza','suzume-jong','flash-point','uno-expansion','uno-all-wild','uno-no-mercy','uno-spin','uno-golf'].includes(g.id)?m.botChoose(s,players[m.currentSeat(s)]?.traits||{skill:5},rng,{seat:m.currentSeat(s)}).move:rng.pick(legal);
         if(g.id==='the-game'&&legal.some(x=>x.kind==='end')&&rng.next()<.35)mv=legal.find(x=>x.kind==='end');
         if(g.id==='nothanks'){assert.ok(m.remoteMoveOK(s,s.turn,{action:mv,seq:s.seq||0}));for(let i=0;i<n;i++)if(i!==s.turn)assert.equal(m.remoteMoveOK(s,i,{action:mv,seq:s.seq||0}),false);}
+        assert.ok(legal.some(a=>JSON.stringify(a)===JSON.stringify(mv)),g.id+' bot selected an illegal move');
         assert.notEqual(m.applyMove(s,mv,rng),false,g.id);k++;moves++;
       }
       assert.ok(m.isOver(s),g.id+' did not complete');views();gamesPlayed++;
