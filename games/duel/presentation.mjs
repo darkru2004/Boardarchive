@@ -293,19 +293,19 @@ const css=`
 
 /* Table surfaces are game elements, not generic UI panels. */
 .g-duel.g-7-wonders-duel .duel-status{border:0!important;border-image:none!important;box-shadow:none!important;background:none!important;border-radius:0!important;padding-left:5px}
-.g-duel.g-7-wonders-duel .duel-seat{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;align-items:center;column-gap:6px;row-gap:3px}
+.g-duel.g-7-wonders-duel .duel-seat{display:grid;grid-template-columns:34px repeat(5,minmax(0,1fr));align-items:center;column-gap:6px;row-gap:3px}
 .g-7-wonders-duel .duel-seat>.seven-avatar{grid-column:1;grid-row:1}
-.g-7-wonders-duel .duel-seat>strong{grid-column:2;grid-row:1;text-align:left}
-.g-7-wonders-duel .duel-seat>.duel-count{grid-row:1;min-height:25px;padding:0 3px;border:0!important;border-image:none!important;box-shadow:none!important}
-.g-7-wonders-duel .duel-seat>.duel-count[data-duel-coin]{grid-column:4}
+.g-7-wonders-duel .duel-seat>strong{grid-column:2/5;grid-row:1;text-align:left}
+.g-7-wonders-duel .duel-seat>.duel-count{grid-row:1;grid-column:5;min-height:25px;padding:0 3px;border:0!important;border-image:none!important;box-shadow:none!important}
+.g-7-wonders-duel .duel-seat>.duel-count[data-duel-coin]{grid-column:6}
 .g-7-wonders-duel .duel-seat>.duel-city{grid-column:1/-1;grid-row:2;width:100%;justify-content:space-between}
 .g-7-wonders-duel .duel-seat>.duel-owned-row{grid-row:3;height:58px;min-height:58px;max-height:58px;width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;align-self:start}
-.g-7-wonders-duel .duel-seat>.seven-stacks{--stack-height:58px;--stack-card-w:29px;--stack-step:7px;grid-column:1/3}
-.g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]{grid-column:3/5}
+.g-7-wonders-duel .duel-seat>.seven-stacks{--stack-height:58px;--stack-card-w:29px;--stack-step:7px;grid-column:1/4}
+.g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]{grid-column:4/7}
 .g-7-wonders-duel .duel-seat>.duel-owned-row[data-empty=true]{display:none}
 .g-7-wonders-duel .duel-seat>.seven-stacks:has(+[data-empty=true]),.g-7-wonders-duel .duel-seat>.seven-stacks[data-empty=true]+.duel-owned-row{grid-column:1/-1}
 .g-7-wonders-duel .duel-seat>.duel-owned-row .duel-owned-all{background:#292019c4!important;border:0!important}
-.g-7-wonders-duel .duel-seat>.duel-owned-row .duel-wonder{height:56px;min-height:44px;max-height:58px;flex:0 0 64px;background:#3c2c1bcc;border:1px solid #c2a47490}
+.g-7-wonders-duel .duel-seat>.duel-owned-row .duel-wonder{height:52px;min-height:44px;max-height:52px;flex:0 0 64px;background:#3c2c1bcc;border:1px solid #c2a47490}
 .g-7-wonders-duel .duel-seat .seven-stack .seven-stack-effect{font-size:8px;line-height:var(--stack-step)}
 .g-7-wonders-duel .duel-seat .seven-stack-title{font-size:8px}
 .g-7-wonders-duel .duel-seat .duel-city .seven-resource{gap:1px;padding:0 1px!important}
@@ -313,19 +313,19 @@ const css=`
 .g-7-wonders-duel .duel-seat .duel-city [data-duel-science]{margin-left:0}
 .g-7-wonders-duel .duel-speech{position:absolute;top:100%;left:5px}
 @media(max-width:700px) and (orientation:portrait){
- .g-7-wonders-duel .duel-seat{grid-template-columns:34px minmax(0,1fr) auto auto}
- .g-7-wonders-duel .duel-seat>.seven-stacks{grid-column:1/3}
- .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]{grid-column:3/5}
+ .g-7-wonders-duel .duel-seat{grid-template-columns:34px repeat(5,minmax(0,1fr))}
+ .g-7-wonders-duel .duel-seat>.seven-stacks{grid-column:1/4}
+ .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]{grid-column:4/7}
  .g-7-wonders-duel .duel-seat>.seven-stacks:has(+[data-empty=true]),.g-7-wonders-duel .duel-seat>.seven-stacks[data-empty=true]+.duel-owned-row{grid-column:1/-1}
  .g-7-wonders-duel .duel-seat>.duel-city{font-size:10px;gap:1px}
  .g-7-wonders-duel .duel-seat>.duel-owned-row{height:54px;min-height:54px;max-height:54px}
  .g-7-wonders-duel .duel-seat>.seven-stacks{--stack-height:54px;--stack-card-w:28px}
 }
 @media(min-width:1000px){
- .g-7-wonders-duel .duel-seat{grid-template-columns:34px minmax(100px,1fr) auto auto minmax(240px,2fr)}
- .g-7-wonders-duel .duel-seat>.duel-city{grid-column:5;grid-row:1}
+ .g-7-wonders-duel .duel-seat{grid-template-columns:34px minmax(45px,1fr) minmax(30px,1fr) minmax(30px,1fr) auto auto minmax(240px,2fr)}
+ .g-7-wonders-duel .duel-seat>.duel-city{grid-column:7;grid-row:1}
  .g-7-wonders-duel .duel-seat>.seven-stacks{grid-column:1/4}
- .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]{grid-column:4/6}
+ .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]{grid-column:4/8}
  .g-7-wonders-duel .duel-seat>.seven-stacks:has(+[data-empty=true]),.g-7-wonders-duel .duel-seat>.seven-stacks[data-empty=true]+.duel-owned-row{grid-column:1/-1}
 }
 `;
