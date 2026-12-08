@@ -1,4 +1,4 @@
-// Stage 13 research draft. Original factual descriptors; not runtime opcodes. Do not enable until unresolved fields and tests are closed.
+// Expansion reference descriptors. Runtime values and verification provenance are distinct; unresolved archival evidence is not a rule change.
 export default {
   "schema": 1,
   "stage": 13,
@@ -15,7 +15,12 @@ export default {
     "secondaryB": "https://github.com/MC-freshman/7-Wonders-Duel-game/tree/main/docs/rules",
     "officialWonderArt": "https://cdn.svc.asmodee.net/production-rprod/storage/extensions/7WD-pantheon/duel-pantheon-central-droit-fr-1594921300mbKD0.png",
     "secondaryLayout": "https://github.com/koenheltzel/bga-sevenwondersduel/blob/develop/modules/php/Draftpool.php",
-    "secondarySenateSetup": "https://github.com/koenheltzel/bga-sevenwondersduel/blob/develop/modules/php/States/GameSetupTrait.php"
+    "secondarySenateSetup": "https://github.com/koenheltzel/bga-sevenwondersduel/blob/develop/modules/php/States/GameSetupTrait.php",
+    "conspiracyFaces15": "https://ludopedia.com.br/jogo/7-wonders-duel/imagens/300120",
+    "conspiracyFaceCoup": "https://static.lelekan.ua/image/cache/catalog/igri/7-chudes-duel-agora/duel_agora_8s-800x800.jpg",
+    "combinedPlayedLayout": "https://note.com/hpiero/n/n9de7d014750f",
+    "combinedAge1Image": "https://assets.st-note.com/production/uploads/images/67406797/picture_pc_d1b8a6008b33daa1cac4c9af80dadea6.jpeg?width=1200",
+    "combinedAge2Image": "https://assets.st-note.com/production/uploads/images/67407891/picture_pc_e2daecca6ad36f48f2e1d33731eea950.jpeg?width=1200"
   },
   "pantheon": {
     "mythologies": [
@@ -298,7 +303,7 @@ export default {
       3,
       2
     ],
-    "politicianSectionsStatus": "Provisional 2/3/2 from BGA implementation Material.php; competing source explicitly uses an approximation. No original seven-card spread inspected.",
+    "politicianSectionsStatus": "Accepted digital reference: BGA Material.php IDs 74–75 left, 76–78 center, 79–80 right, 81–86 conspirators. Official rulebook confirms seven politicians in three sections and six conspirators. Full physical seven-card spread still unverified.",
     "layoutRows": [
       [
         3,
@@ -486,7 +491,7 @@ export default {
           "move_influence"
         ],
         "noExchangeFallback": "place_influence",
-        "thenStatus": "BGA secondary says move; official FAQ explicitly says place when no exchange. Actual card icon remains to verify."
+        "thenStatus": "Physical Coercion face (Portuguese Coerção) confirms exchange followed by move; official FAQ confirms place instead when exchange impossible."
       },
       {
         "id": "insider-influence",
@@ -501,7 +506,7 @@ export default {
         "preserveInstant": true
       }
     ],
-    "conspiracyMappingStatus": "BGA Material.php mappings; official rulebook pp17–19 verifies effect categories, FAQ controls errata. Property Fraud target is the original top row (official diagram and BGA Draftpool::getLastRowBuildings), not all available cards. Coercion icon and complete name/effect face mapping not directly verified.",
+    "conspiracyMappingStatus": "All sixteen named faces cross-checked: Portuguese 15-card photograph plus English Coup product photograph; official rulebook pp17–19 decodes icons; FAQ governs exceptions. Current sixteen mappings unchanged. Property Fraud uses original far/top row, not all available cards.",
     "decrees": [
       {
         "id": "discount-yellow",
@@ -693,11 +698,11 @@ export default {
     },
     "ready": false,
     "remaining": [
-      "Verify combined token slots against original player aid; secondary BGA implementation provides exact candidate.",
-      "Verify senator counts and conspiracy name/icon mapping from original components.",
-      "Regression: Zeus takes token; Anubis/Sabotage preserve instant effects; Coercion snake removal, paired science ordering and simultaneous science tie; Curia exception; temple chains interact with decrees."
+      "Original physical player aid image for archival authenticity (runtime layout corroborated by BGA screenshots).",
+      "Original physical seven-politician spread for archival authenticity (2/3/2 corroborated by BGA source).",
+      "Regression: Anubis/Sabotage preserve instant effects; Coercion snake removal, paired science ordering and simultaneous science tie; temple chains interact with decrees."
     ],
-    "tokenSlotsStatus": "Provisional transcription of BGA Draftpool.php zero-based row-major positions 4,6,12,14,17 / 7,9,12 mapped to centered half-card x coordinates. Official physical player aid not located.",
+    "tokenSlotsStatus": "Cross-checked BGA Draftpool.php indices against actual BGA match screenshots (note.com, Age I and Age II). Age I row 2 positions 2,4; row 4 positions 1,3,6. Age II row 2 positions 1,3,6. Physical aid card itself not located.",
     "faqCases": {
       "coercionSciencePairOrder": "active_then_other",
       "coercionBothSixScience": "tie",
@@ -982,12 +987,11 @@ export default {
     ]
   },
   "verification": {
-    "date": "2026-12-06",
-    "status": "research only; base game unchanged",
+    "date": "2026-12-08",
+    "status": "Seven expansion data cross-checked; physical authenticity limits and separate Allies research retained; existing runtime values unchanged.",
     "remaining": [
-      "Original combined player aid",
-      "Original politician multiplicities",
-      "Original conspiracy face mapping and Coercion icon",
+      "Original combined physical player aid (runtime positions corroborated)",
+      "Original physical politician multiplicities (digital reference accepted)",
       "Original base-game component authenticity gate",
       "Allies edge-case execution tests"
     ]

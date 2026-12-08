@@ -47,7 +47,7 @@ export function takeCard(draft,slotId){
 }
 export function draftView(draft,{selectable=true}={}){
   const {layout,byId}=shape(draft),open=new Set(availableSlots(draft));
-  return layout.map(s=>{const v=byId.get(s.id),base={id:`age${draft.stage}:${s.id}`,slotId:s.id,row:s.row,x:s.x};if(v.cardId===null)return {...base,face:'empty'};if(!v.faceUp)return {...base,face:'back',backKey:`age-${draft.stage}`,selectable:false};return {...base,face:'front',definitionId:v.cardId,selectable:selectable&&open.has(s.id)};});
+  return layout.map(s=>{const v=byId.get(s.id),base={id:`age${draft.stage}:${s.id}`,slotId:s.id,row:s.row,x:s.x};if(v.cardId===null)return {...base,face:'empty'};if(!v.faceUp)return {...base,face:'back',backKey:draft.layout==='agora'&&/^(politician-|conspirator-)/.test(v.cardId)?'agora-senator':`age-${draft.stage}`,selectable:false};return {...base,face:'front',definitionId:v.cardId,selectable:selectable&&open.has(s.id)};});
 }
 // Card SDK receives only these explicit public fields, not draft state or private identifiers.
 export function cardViews(draft,options){return draftView(draft,options).filter(v=>v.face!=='empty').map(v=>v.face==='front'?{id:v.id,face:'front',definitionId:v.definitionId,selectable:v.selectable}:{id:v.id,face:'back',backKey:v.backKey,selectable:false});}
