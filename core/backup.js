@@ -100,9 +100,47 @@ export async function exportImages(storage) {
   for (const { key, value } of await storage.all('portraits')) portraits[key] = value;
   return { format: IMAGES_FORMAT, schemaVersion: 1, appVersion: APP_VERSION, exportedAt: new Date().toISOString(), data: { portraits, ...(await fontPart(storage)) } };
 }
+
+// Large image exports: read small IDB batches, serialize individual records and
+// assemble Blob chunks, never one giant JS string. Each split is a legacy v1 JSON.
+export async function* exportImageBackupParts(storage,{split=false,partBytes=16*1024*1024,onProgress=()=>{},cancelled=()=>false}={}){
+  if(!Number.isFinite(partBytes)||partBytes<256)throw new Error('백업 분할 크기 오류');
+  const keys=await storage.keys('portraits'),total=keys.length;
+  const at=new Date().toISOString();
+  const header=JSON.stringify({format:IMAGES_FORMAT,schemaVersion:1,appVersion:APP_VERSION,exportedAt:at}).slice(0,-1)+',"data":{"portraits":{';
+  const tail=fonts=>'}'+(fonts?',"fonts":'+JSON.stringify(fonts):'')+'}}';
+  const part=await fontPart(storage),fonts=part.fonts;
+  let partNo=0,processed=0,count=0,segments=[],pending=[],pendingBytes=0,size=0;
+  const flush=()=>{if(pending.length){segments.push(new Blob(pending));pending=[];pendingBytes=0;}};
+  const finish=(fontData,done)=>{flush();const blob=new Blob([header,...segments,tail(fontData)],{type:'application/json'});const out={blob,part:++partNo,count,processed,total,done};segments=[];size=0;count=0;return out;};
+  if(cancelled())return;
+  // Keep every font and its preferences together, to preserve cross-font references.
+  if(split&&fonts){yield finish(fonts,total===0);if(!total||cancelled())return;}
+  for(let start=0;start<total;start+=8){
+    if(cancelled())return;
+    const rows=await storage.getMany('portraits',keys.slice(start,start+8));
+    for(const {key,value} of rows){
+      if(cancelled())return;
+      if(value===undefined)throw new Error('백업 중 이미지 목록이 변경됐어요. 다시 시도하세요.');
+      const entry=new Blob([JSON.stringify(String(key)),':',JSON.stringify(value)]);
+      if(split&&count&&size+entry.size+1+header.length+2>partBytes){
+        yield finish(null,false);if(cancelled())return;
+      }
+      if(count){pending.push(',');pendingBytes++;size++;}
+      pending.push(entry);pendingBytes+=entry.size;size+=entry.size;count++;processed++;
+      if(pendingBytes>=8*1024*1024)flush();
+    }
+    onProgress(processed,total);
+  }
+  if(!cancelled()&&(count||!partNo))yield finish(split?null:fonts,true);
+}
+
 export function parseImages(text) {
   let obj;
   try { obj = JSON.parse(text); } catch { throw new Error('이미지 파일을 읽을 수 없습니다 (JSON 형식이 아님)'); }
+  return validateImages(obj);
+}
+export function validateImages(obj) {
   if (!obj || obj.format !== IMAGES_FORMAT) throw new Error('이 앱의 이미지 백업 파일이 아닙니다 (설정의 "이미지만 내보내기"로 만든 파일이 필요해요)');
   if (!obj.data || typeof obj.data.portraits !== 'object' || !obj.data.portraits) throw new Error('이미지 파일 내용이 손상되었습니다');
   return obj;

@@ -14,7 +14,7 @@
 // 가져오기 원칙: 모르는 게임은 거절, 모르는 칸·그룹·키는 경고만 하고 건너뜀, 빠진 칸은 기본 그래픽·합성음 그대로(일부 설치 가능).
 // 같은 칸은 새 파일 내용으로 바뀐다(설치). 파일에 없는 칸은 건드리지 않는다.
 // 옛 형식 3종(boardarchive-images · boardarchive-sound-pack(JSON/zip) · boardarchive-bgm)도 importAssetFiles 하나로 계속 읽는다.
-import { isSafePortrait, parseImages, importImages, parseBgm, importBgm, IMAGES_FORMAT, BGM_FORMAT, BACKUP_FORMAT } from './backup.js';
+import { isSafePortrait, validateImages, importImages, parseBgm, importBgm, IMAGES_FORMAT, BGM_FORMAT, BACKUP_FORMAT } from './backup.js';
 import { slotsFor, putSlotFiles, setSlotGain, listScope, importSoundFiles, migrateBgm, isBgmKind } from './sounds.js';
 import { exportFonts, importFonts } from './fonts.js';
 import { BGM_MIME } from './bgm.js';
@@ -209,7 +209,7 @@ export async function importAssetFiles(storage, files, ctx, { defaultScope = 'al
         if (r.sound) scopes.add(r.gameId);
         out.items.push({ name, kind: 'assets', gameId: r.gameId });
       } else if (fmt === IMAGES_FORMAT) {
-        const r = await importImages(storage, parseImages(JSON.stringify(o)));
+        const r = await importImages(storage, validateImages(o));
         out.portraits += r.added + r.updated; if (r.invalid) out.warnings.push(`${name}: 이미지 ${r.invalid}개 건너뜀`);
         out.items.push({ name, kind: 'images', kept: r.kept });
       } else if (fmt === SOUND_PACK_FORMAT) {
