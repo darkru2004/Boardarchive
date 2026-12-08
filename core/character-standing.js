@@ -32,11 +32,11 @@ export function createStandingRenderer({players,art,commonArt,avatar,enabled=tru
   const cache=new Map(), preloads=[];
   let disposed=false;
   function artFor(seat){
-    const p=players[seat], group=standingGroup(p?.characterId);
-    if(disposed||!enabled||!p||p.human||p.remote||!group)return null;
+    const p=players[seat], id=p?.human?(p.profileBadge?.avatarCharacterId??p.avatarCharacterId):p?.characterId, group=standingGroup(id);
+    if(disposed||!enabled||!p||p.remote||!group)return null;
     if(!cache.has(group)){
-      const common=commonArt?.(p.characterId);
-      const list=validStandingArt(common)?common:art?.(group);
+      const common=commonArt?.(id);
+      const list=validStandingArt(common)?common:p.human?null:art?.(group);
       const pack=validStandingArt(list)?list.slice():null;
       cache.set(group,pack);
       if(pack&&typeof Image!=='undefined')for(const src of pack){const img=new Image();img.src=src;preloads.push(img);}
