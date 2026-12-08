@@ -1,5 +1,5 @@
 {
-  "phase": "P4-P6 candidate",
+  "phase": "P4-P6 open-table source review",
   "actual": {
     "cardKit": "createCardKit mountZone/setView/setSelection/inspect/refreshLayout; hand, deck, discard, opponent count-only; shared event adapter owns movement/SFX",
     "token": "ctx.tokens.mount life chips on Lobo; setView and destroy",
@@ -17,5 +17,21 @@
     "No autosave flag yet",
     "UI uses fallback code-composed cards, art not generated",
     "Validate compact card rule interpretations against official text before full certification"
-  ]
+  ],
+  "reference": "Latest main 22e73d9 games/splendor.js OPEN_TABLE_CSS and STABLE_HUD_CSS",
+  "review": {
+    "fixed": [
+      "Decorative theme panels removed from game surface/status/seat; only controls/portrait/modal are semantic roles",
+      "Stable mobile action dock, opponent rows, card hand and table slots",
+      "Central pile flex slot height and count-only opponent card geometry",
+      "Larger 1:1 portrait; selected and playable contrast",
+      "Scoped FX root, staged landing/attack/threshold/round/win events; card kit owns card move and SFX; token animation owner game",
+      "Numeric threshold on central total, chip penalty and elimination; DOS combo/call/catch",
+      "Scoped timers and resize cleanup"
+    ],
+    "stillUnverified": [
+      "Real S25 Ultra/PC layout, initial deal animation, browser FX and sound playback, network interactions",
+      "No local browser run in this turn; no registration/deployment yet"
+    ]
+  }
 }
