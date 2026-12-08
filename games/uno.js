@@ -288,8 +288,9 @@ function mountUno(self, container, ctx) {
   const skin = loadUnoArt(ctx);
   const renderCard = (id, cls = '') => cardWithArt(id, skin.art, cls);
   const stage5Css="\n/* CLASSIC stage 5: game-scoped layout guards; card artwork stays independent. */\n[data-ui-theme] .g-uno [data-ui-role][hidden]{display:none!important}\n[data-ui-theme] .g-uno .un-av[data-ui-role]{position:relative;display:grid;place-items:center;box-sizing:border-box;flex:none;border-radius:50%;padding:4px;overflow:visible;aspect-ratio:1}\n[data-ui-theme] .g-uno .un-av[data-ui-role]>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0!important;border-radius:50%;overflow:hidden}\n[data-ui-theme] .g-uno .un-ring[data-ui-role]:not(#_):not(#_){min-width:0;max-width:100%;isolation:auto}\n[data-ui-theme] .g-uno [data-ui-role=\"panel-player\"]:not(#_):not(#_){min-width:0;isolation:auto}\n[data-ui-theme] .g-uno [data-ui-role=\"counter-score\"]:not(#_):not(#_),[data-ui-theme] .g-uno [data-ui-role=\"counter-resource\"]:not(#_):not(#_){padding:3px 6px;min-height:24px;max-width:100%;font-variant-numeric:tabular-nums}\n[data-ui-theme] .g-uno [data-ui-role^=\"button-\"]:not(#_):not(#_){padding:5px 9px;min-height:44px;max-width:100%}\n[data-ui-theme] .g-uno [data-ui-role=\"panel-modal\"]:not(#_):not(#_){max-width:100%;overflow:auto}\n[data-ui-theme] .g-uno .un-opp.on[data-ui-role],[data-ui-theme] .g-uno .un-handbox.on[data-ui-role]{outline:2px solid var(--acc);outline-offset:-2px}\n[data-ui-theme] .g-uno .un-say[data-ui-role]:not(#_):not(#_){position:absolute;left:6px;right:6px;top:calc(100% + 4px);z-index:6;color:var(--uik-light);padding:5px 7px;pointer-events:auto}\n[data-ui-theme] .g-uno .un-say[data-ui-role]::before{display:none}\n[data-ui-theme] .g-uno .un-tools{flex-wrap:wrap;min-width:0}\n[data-ui-theme] .g-uno .un-hh{flex-wrap:wrap;min-width:0}\n@media(max-width:599px){[data-ui-theme] .g-uno .un-opp[data-ui-role]:not(#_):not(#_){padding:4px;gap:4px}[data-ui-theme] .g-uno .un-av[data-ui-role]{width:30px;height:30px;padding:3px}[data-ui-theme] .g-uno .un-tools [data-ui-role^=\"button-\"]:not(#_):not(#_){font-size:12px;padding:4px 6px}[data-ui-theme] .g-uno .un-ring[data-ui-role]:not(#_):not(#_){padding:6px}}\n[data-ui-theme] .g-uno .un-btn.uno.on[data-ui-role]{outline:2px solid #fff4b0;outline-offset:-3px}\n";
-  container.innerHTML = `<style>${CSS}${UI_RETRO}${stage5Css}${UNO_CARD_PILOT_CSS}${MOBILE_UNO_CSS}${UNO_STANDING_CSS}${UNO_OPEN_TABLE_CSS}${skin.art.back ? `.g-uno .un-fan i{background:url("${skin.art.back}") center/cover;box-shadow:none}` : ''}${bg.length ? `.g-uno.has-bg{background-image:linear-gradient(#0008,#0008),url("${bg[0]}")}` : ''}</style>
+  container.innerHTML = `<style>${CSS}${UI_RETRO}${stage5Css}${UNO_CARD_PILOT_CSS}${MOBILE_UNO_CSS}${UNO_STANDING_CSS}${UNO_OPEN_TABLE_CSS}${UNO_TABLE_STAGE_CSS}${skin.art.back ? `.g-uno .un-fan i{background:url("${skin.art.back}") center/cover;box-shadow:none}` : ''}${bg.length ? `.g-uno.has-bg{background-image:linear-gradient(#0008,#0008),url("${bg[0]}")}` : ''}</style>
     <div class="g-uno${bg.length ? ' has-bg' : ''}" style="--acc:${th.accent || '#ffd451'};--tb:${th.table || '#245840'};--tb2:${th.table2 || '#112b20'}">
+      <div class="un-stage" aria-hidden="true"></div>
       <div class="un-top"><span class="un-pill"></span><span class="un-tb"><button data-ui-role="button-secondary" data-skin="button" data-a="log">기록</button><button data-ui-role="button-secondary" data-skin="button" data-a="rules">규칙</button></span></div>
       <div class="un-opps"></div>
       <div class="un-table"></div>
@@ -312,11 +313,11 @@ function mountUno(self, container, ctx) {
   let mounted=false,cardRevision=0,inspectMode=false;
   function syncCards(list,can){
     if(!mounted){cardKit.mountZone(handHost,{id:'hand',heightLimit:()=>innerHeight<560?112:Math.min(208,Math.max(112,innerHeight*.22))});cardKit.mountZone(deckHost,{id:'deck'});cardKit.mountZone(discardHost,{id:'discard'});mounted=true;}
-    const mode='overlap',size=innerHeight<560?52:Math.max(56,Math.min(104,innerWidth*.17)),pileSize=innerHeight<560?54:Math.max(56,Math.min(142,innerWidth*.20));
+    const mode=list.length<=8?'fan':'overlap',size=innerHeight<560?52:Math.max(56,Math.min(104,innerWidth*.19)),pileSize=innerHeight<560?54:Math.max(56,Math.min(142,innerWidth*.23));
     const front=(id,selectable)=>({id:'u'+id,face:'front',definitionId:typeOf(id),selectable});
     const top=s.dis.at(-1);
     const ok=cardKit.setView({revision:++cardRevision,zones:[
-      {id:'hand',role:'hand',layout:mode,selection:'single',order:'locked',inspect:'front',cards:list.map(id=>front(id,can.has(id))),minCardPx:48,preferredCardPx:size,minHitPx:44,overlap:.68,gap:5,padding:4},
+      {id:'hand',role:'hand',layout:mode,selection:'single',order:'locked',inspect:'front',cards:list.map(id=>front(id,can.has(id))),minCardPx:48,preferredCardPx:size,minHitPx:44,overlap:.64,fanAngle:11,gap:5,padding:7},
       {id:'deck',role:'deck',count:s.deck.length,layout:'stack',minCardPx:48,preferredCardPx:pileSize,backKey:'common'},
       {id:'discard',role:'discard',layout:'stack',count:s.dis.length,cards:top==null?[]:[front(top,false)],minCardPx:48,preferredCardPx:pileSize,inspect:'front'}
     ]});
@@ -350,12 +351,12 @@ function mountUno(self, container, ctx) {
     if(turn!==lastStandingTurn){if(lastStandingTurn!==null&&!speech[lastStandingTurn])ctx.standingAvatars?.set(lastStandingTurn,0);lastStandingTurn=turn;if(turn!==null&&turn!==hs&&!speech[turn])ctx.standingAvatars?.set(turn,2);}
     // 앉은 순서대로(나 다음 사람부터) — 방향 화살표와 함께 보면 다음 차례를 알 수 있다
     const order = Array.from({ length: n - 1 }, (_, i) => (hs + 1 + i) % n);
-    oppBox.style.setProperty('--k', n - 1);
-    oppBox.innerHTML = order.map(seat => {
+    oppBox.style.setProperty('--k', n - 1);oppBox.dataset.opponents=String(n-1);
+    oppBox.innerHTML = order.map((seat,index) => {
       const k = s.hands[seat].length, on = s.phase !== 'over' && s.turn === seat;
-      return `<div data-ui-role="panel-player" class="un-opp${on ? ' on' : ''}${s.winner === seat ? ' win' : ''}" data-seat="${seat}" style="--pc:${ctx.players[seat].color || '#888'}">
+      return `<div data-ui-role="panel-player" class="un-opp${on ? ' on' : ''}${s.winner === seat ? ' win' : ''}" data-seat="${seat}" style="--pc:${ctx.players[seat].color || '#888'};--seat-drop:${n===2?0:Math.abs(2*index/(n-2)-1)}">
         <span data-ui-role="${on?'avatar-active':'avatar-inactive'}" class="un-av" data-av="${seat}"></span>
-        <div class="un-oi"><b>${esc(nameOf(seat))}</b><span class="un-fan">${Array.from({ length: Math.min(k, 8) }, () => '<i></i>').join('')}<em>${k}</em></span>${k === 1 ? '<u>UNO</u>' : ''}</div>
+        <div class="un-oi"><b>${esc(nameOf(seat))}</b><span class="un-fan">${Array.from({ length: Math.min(k, 4) }, () => '<i></i>').join('')}<em>${k}</em></span>${k === 1 ? '<u>UNO</u>' : ''}</div>
         ${speech[seat] ? `<div data-ui-role="bubble-speech" class="un-say" data-say="${seat}">${esc(speech[seat])}</div>` : ''}</div>`;
     }).join('');
     oppBox.querySelectorAll('[data-av]').forEach(e => e.append(ctx.avatar(+e.dataset.av, 'css')));
@@ -374,6 +375,7 @@ function mountUno(self, container, ctx) {
     deckHost.remove();discardHost.remove();
     table.innerHTML = `<div data-ui-role="panel-standard" class="un-ring" data-skin="panel">
       <div class="un-piles">
+        <svg class="un-route${s.dir===1?'':' ccw'}" viewBox="0 0 320 200" preserveAspectRatio="none" aria-hidden="true"><path d="M42 122 Q16 66 74 32 M100 22 Q174 1 242 32 M270 50 Q308 93 278 148 M244 170 Q158 198 76 169" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M61 27 L77 30 68 45 M229 22 L245 33 227 37 M278 131 L276 151 292 140 M94 160 L73 169 93 177" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div class="un-deck" role="button" tabindex="${can?0:-1}" data-a="draw" aria-label="카드 뽑기" aria-disabled="${!can}"${can ? '' : ' disabled'}><div class="uno-deck-mount"></div><small>덱 ${s.deck.length}장</small></div>
         <div class="un-dir${s.dir === 1 ? '' : ' ccw'}" title="진행 방향">${s.dir === 1 ? '↻' : '↺'}</div>
         <div class="un-disc"><div class="uno-discard-mount"></div><small class="un-color"><i style="background:${PAL[s.color] || '#999'}"></i>${CN[s.color] || '색 선택 전'}</small></div>
@@ -800,4 +802,61 @@ const UNO_OPEN_TABLE_CSS = `
 .g-uno.g-uno .un-opp.on .un-oi b::before,.g-uno.g-uno .un-handbox.on .un-hi b::before{content:'▸ ';color:#ffe18b}
 .g-uno.g-uno :is(.un-status,.un-color){background:transparent;border-color:transparent;box-shadow:none}
 .g-uno.g-uno :is(.un-top,.un-hh){border-color:transparent}
+`;
+
+const UNO_TABLE_STAGE_CSS = `
+/* Code-only scene, no new assets. */
+.g-uno.g-uno{isolation:isolate}
+.g-uno.g-uno .un-stage{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;border-radius:inherit;background:radial-gradient(ellipse at 50% 30%,#306180 0,#15374d 50%,#0b2338 100%)}
+.g-uno.g-uno .un-stage::before{content:'';position:absolute;left:50%;top:11%;width:min(125%,1000px);height:76%;transform:translateX(-50%);border-radius:50%;box-sizing:border-box;border:clamp(12px,3.4vw,30px) solid #a2693a;background:radial-gradient(ellipse at 48% 43%,#b98a57 0%,#98704b 49%,#6d4934 100%);box-shadow:0 8px 0 #593822,0 15px 25px #0008,inset 0 0 0 3px #684226,inset 0 0 32px #3e231b66,0 0 0 3px #d5a068}
+.g-uno.g-uno .un-stage::after{content:'';position:absolute;left:50%;top:12%;width:min(119%,960px);height:74%;transform:translateX(-50%);border:2px solid #edbd8055;border-radius:50%;box-sizing:border-box}
+.g-uno.g-uno :is(.un-top,.un-opps,.un-table,.un-handbox){position:relative}
+.g-uno.g-uno .un-opps{padding-block:4px 0;align-items:start;gap:4px}
+.g-uno.g-uno .un-opp{align-self:start;justify-items:center;text-align:center;margin-top:calc(var(--seat-drop,0)*clamp(12px,4dvh,36px));overflow:visible}
+.g-uno.g-uno .un-opp>.un-av>.av{filter:drop-shadow(0 3px 3px #0007)}
+.g-uno.g-uno .un-opp>.un-oi{align-items:center;overflow:visible}
+.g-uno.g-uno .un-opp .un-oi b{font-weight:850;color:#fff6df;text-shadow:0 1px 3px #000,0 0 5px #0009}
+.g-uno.g-uno .un-opp .un-fan{height:36px;justify-content:center;max-width:100%;padding-left:5px}
+.g-uno.g-uno .un-opp .un-fan i{width:clamp(16px,5vw,27px);height:clamp(23px,7vw,37px);margin-right:-8px;flex:none;box-shadow:0 2px 4px #0008;transform:rotate(-8deg);border:1px solid #fff9;border-radius:3px}
+.g-uno.g-uno .un-opp .un-fan i:nth-of-type(even){transform:rotate(7deg)}
+.g-uno.g-uno .un-opp .un-fan em{margin-left:11px;color:#fff2be;text-shadow:0 1px 4px #000;font-size:13px}
+.g-uno.g-uno .un-opp.on>.un-av>.av{filter:drop-shadow(0 0 5px #ffd76d) drop-shadow(0 0 9px #ffbd4a88)!important}
+.g-uno.g-uno .un-piles{position:relative;isolation:isolate;--pw:clamp(62px,min(26vw,15dvh),142px);gap:clamp(12px,6vw,64px);padding:10px 4px}
+.g-uno.g-uno .un-route{position:absolute;inset:-16% -11%;width:122%;height:132%;z-index:-1;pointer-events:none;color:#ffe298a6;filter:drop-shadow(0 2px 3px #704117a6)}
+.g-uno.g-uno .un-route.ccw{transform:scaleX(-1)}
+.g-uno.g-uno .un-dir{font-size:clamp(18px,5vw,30px);color:#fff2c3;opacity:.85}
+.g-uno.g-uno :is(.un-deck,.un-disc){width:var(--pw);flex:0 0 var(--pw)}
+.g-uno.g-uno :is(.un-deck,.un-disc) .ba-card-zone-decor{padding:2px 4px 10px}
+.g-uno.g-uno :is(.un-deck,.un-disc) .ba-card{max-width:100%;filter:drop-shadow(0 6px 5px #39221388)}
+.g-uno.g-uno .un-deck:not([disabled]) .ba-card{outline:0;filter:drop-shadow(0 0 4px #ffd77d) drop-shadow(0 6px 5px #39221388)}
+.g-uno.g-uno .un-status{background:#573921c9!important;border:1px solid #e4b476!important;border-radius:12px!important;color:#fff6dc!important;padding:5px 10px!important}
+.g-uno.g-uno .un-tools .un-btn.uno:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){border-radius:50%!important;min-width:56px;width:56px;height:56px;border:3px solid #e7b556!important;border-image:none!important;background:radial-gradient(circle at 36% 25%,#ff7861,#c52d31 57%,#831e28)!important;color:#fff4d5!important;box-shadow:0 4px 0 #713920,0 5px 7px #0007,inset 0 2px 3px #ffdf9e88!important;padding:0!important;text-shadow:0 1px 2px #581414}
+.g-uno.g-uno .un-tools .un-btn.uno.on:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){box-shadow:0 0 12px #ffd55b,0 4px 0 #713920!important}
+.g-uno.g-uno .un-tools .un-btn.uno:disabled{opacity:.58}
+.g-uno.g-uno .un-hand .ba-card-hand-item>.ba-card{filter:drop-shadow(0 3px 3px #0007)}
+.g-uno.g-uno .un-hand .ba-card-hand-item.ok>.ba-card{filter:drop-shadow(0 0 3px #ffdf83) drop-shadow(0 3px 3px #0006)}
+@media(max-width:700px) and (orientation:portrait){
+.g-uno.g-uno .un-opps{min-height:clamp(135px,21dvh,185px)}
+.g-uno.g-uno .un-opp{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(62px,10dvh,94px) auto;align-content:start;justify-items:center;gap:0}
+.g-uno.g-uno .un-opp>.un-av:has(.ba-profile-standing,[data-ba-standing]){height:clamp(62px,10dvh,94px)!important}
+.g-uno.g-uno .un-opp>.un-av:not(:has(.ba-profile-standing,[data-ba-standing])){align-self:center;width:44px!important;height:44px!important}
+.g-uno.g-uno .un-opp>.un-oi{width:100%;min-width:0}
+.g-uno.g-uno .un-opp .un-fan{height:30px}
+.g-uno.g-uno .un-opp .un-fan i{width:clamp(13px,4.2vw,22px);height:clamp(19px,5.8vw,31px);margin-right:-6px}
+.g-uno.g-uno .un-opp .un-fan em{margin-left:8px;font-size:12px}
+.g-uno.g-uno .un-opps:is([data-opponents="5"],[data-opponents="6"],[data-opponents="7"],[data-opponents="8"],[data-opponents="9"]) .un-fan i:nth-of-type(n+3){display:none}
+.g-uno.g-uno .un-piles{--pw:clamp(72px,min(26vw,15dvh),126px);gap:clamp(10px,4vw,24px)}
+.g-uno.g-uno .un-handbox{gap:3px}
+.g-uno.g-uno .un-tools{align-items:center;gap:3px}
+.g-uno.g-uno .un-hi small{white-space:normal}
+}
+@media(orientation:landscape) and (max-height:560px){
+.g-uno.g-uno .un-stage::before{top:8%;height:81%;width:90%}
+.g-uno.g-uno .un-stage::after{top:9%;height:79%;width:86%}
+.g-uno.g-uno .un-opp{margin-top:0}
+.g-uno.g-uno .un-opp .un-fan{height:19px}
+.g-uno.g-uno .un-opp .un-fan i{height:17px;width:12px}
+.g-uno.g-uno .un-piles{--pw:clamp(48px,10vw,76px);padding:0}
+.g-uno.g-uno .un-tools .un-btn.uno:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){height:44px;width:44px;min-width:44px}
+}
 `;
