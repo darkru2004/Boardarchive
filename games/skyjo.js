@@ -269,7 +269,7 @@ async function perform(m,reason=''){
  if(!players[seat]?.human&&!players[seat]?.remote&&prevPhase==='held'){
  const cleared=s.last?.cleared||[],event=cleared.length?(cleared.some(c=>c.value>=5)?'high_combo':'combo'):s.finisher===seat&&prevFin===null?'finish':reason==='delay'?'delay':prevFin!==null?'last_turn':null;
  const good=m.type==='swap'&&s.last.old>s.last.value,key=event?(event==='delay'?'block':'good'):good?'good':m.type==='flip'&&s.last.value>=9?'bad':null;
- say(seat,event&&strategyLines[players[seat].characterId]?.[event]||key&&ctx.say?.(seat,key));}
+ say(seat,event&&(ctx.say?.(seat,event)||strategyLines[players[seat].characterId]?.[event])||key&&ctx.say?.(seat,key));}
  show();await present(m,seat,prevPhase,prevFin,from,heldRect);if(dead)return;
  busy=false;show();if(s.seat!==seat&&s.phase!=='summary')fx.play('turnStart',{el:q(`[data-board="${s.seat}"]`),mine:s.seat===me});
  if(queued){const x=queued;queued=null;if(net.isRemote(x.seat)&&remoteMoveOK(s,x.seat,x.m)){perform({type:x.m.type,i:x.m.i});return;}}
