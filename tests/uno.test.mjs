@@ -104,8 +104,9 @@ await test(G, '봇: 다음 사람이 2장 이하면 공격 카드 우선 · +4�
   const s2 = setup(2, { topId: find('red', '9'), hands: [[w4, r3, find('blue', '4')], [find('green', '3')]] });
   for (let k = 0; k < 20; k++) assert(uno.botChoose(s2, T(), makeRng(k), { seat: 0 }).move.id !== w4, '블러핑 +4');
   const s3 = setup(2, { topId: find('red', '9'), hands: [[r3, find('red', '4')], [find('green', '3'), find('blue', '1'), find('blue', '2')]] });
-  let said = 0; for (let k = 0; k < 40; k++) if (uno.botChoose(s3, T(), makeRng(k), { seat: 0 }).move.uno) said++;
-  assert(said >= 36, `UNO 외침 ${said}/40`);
+  // Preserve the 90% requirement with a less noisy deterministic sample.
+  let said = 0; for (let k = 0; k < 400; k++) if (uno.botChoose(s3, T(), makeRng(k), { seat: 0 }).move.uno) said++;
+  assert(said >= 360, `UNO 외침 ${said}/400`);
 });
 await test(G, '봇은 남의 손패·덱 순서를 보지 않는다(같은 공개 정보면 같은 결정)', () => {
   for (let k = 0; k < 40; k++) {
