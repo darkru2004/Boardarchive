@@ -102,4 +102,29 @@ export const baseArtCss=`
 .duel-exp-dialog-card>.duel-asset-face{width:min(260px,85vw);height:auto;margin:6px auto}
 .duel-exp-dialog-card>.duel-asset-wonder{width:min(440px,85vw)}
 .duel-wonder>.duel-asset-wonder{width:100%;height:auto}
+
+/* Keep the actual card frame and illustration. Game-rendered text uses a readable ink layer. */
+.duel-asset-face{font-family:system-ui,sans-serif;font-weight:700}
+.duel-asset-name{font-family:system-ui,sans-serif;font-weight:850;font-size:clamp(10px,8.5cqw,24px);line-height:1.08;color:#261a0c;text-shadow:none;word-break:keep-all;overflow-wrap:anywhere;padding:0 1px}
+.duel-asset-num{font-family:system-ui,sans-serif;font-weight:850;font-size:clamp(10px,8.5cqw,24px);text-shadow:none}
+.duel-asset-free,.duel-asset-chain,.duel-asset-label{font-family:system-ui,sans-serif;font-weight:750;font-size:clamp(9px,5.4cqw,16px);line-height:1.1;text-shadow:none}
+.duel-asset-effect-item .duel-asset-num{font-size:clamp(11px,10cqw,27px)}
+.duel-asset-wonder .duel-asset-name{font-size:clamp(11px,5.2cqw,23px)}
+.duel-asset-wonder .duel-asset-costs .duel-asset-num{font-size:clamp(10px,4.5cqw,20px)}
+.duel-asset-wonder .duel-asset-effect-item .duel-asset-num{font-size:clamp(11px,5cqw,23px)}
+.duel-asset-wonder .duel-asset-label{font-size:clamp(9px,3.2cqw,15px)}
+/* The draft overlaps the lower part of each preceding row. Keep name + principal effects inside the exposed upper 46%. */
+.g-7-wonders-duel .duel-draft .duel-asset-face:not(.duel-asset-wonder) .duel-asset-name{left:4%;right:4%;top:2%;height:22%;background:#ffe8b6;border-radius:3px;color:#201509;font-size:clamp(9px,15cqw,18px);line-height:1.02;z-index:4;display:flex;align-items:center;justify-content:center}
+.g-7-wonders-duel .duel-draft .duel-asset-face:not(.duel-asset-wonder) .duel-asset-age{display:none}
+.g-7-wonders-duel .duel-draft .duel-asset-face:not(.duel-asset-wonder) .duel-asset-effects{left:4%;right:4%;top:25%;height:19%;background:#231b13ef;border-radius:3px;color:#fff4d7!important;text-shadow:none!important;gap:1%;z-index:4;overflow:hidden;padding:0 1px}
+.g-7-wonders-duel .duel-draft .duel-asset-effects .duel-asset-effect-item{flex:0 1 auto;gap:1px}
+.g-7-wonders-duel .duel-draft .duel-asset-effects .duel-asset-icon{width:clamp(10px,19cqw,22px);height:clamp(10px,19cqw,22px)}
+.g-7-wonders-duel .duel-draft .duel-asset-effects .duel-asset-num{font-size:clamp(10px,17cqw,20px)!important;color:#fff!important}
+.g-7-wonders-duel .duel-draft .duel-asset-effects .duel-asset-vp .duel-asset-num{font-size:clamp(8px,13cqw,17px)!important;color:#231608!important}
+.g-7-wonders-duel .duel-draft .duel-asset-effects .duel-asset-label{font-size:clamp(8px,11cqw,14px);color:#fff;line-height:1.05}
+.g-7-wonders-duel .duel-draft .duel-asset-costs{left:4%;right:4%;width:auto;top:auto;bottom:4%;height:18%;flex-direction:row;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px;background:#fff0cfe8;border-radius:3px;padding:1px;z-index:4}
+.g-7-wonders-duel .duel-draft .duel-asset-costs .duel-asset-chip{flex-direction:row}
+.g-7-wonders-duel .duel-draft .duel-asset-costs .duel-asset-icon{width:clamp(9px,14cqw,18px);height:clamp(9px,14cqw,18px)}
+.g-7-wonders-duel .duel-draft .duel-asset-costs .duel-asset-num,.g-7-wonders-duel .duel-draft .duel-asset-free{font-size:clamp(9px,14cqw,17px);color:#25190d}
+.g-7-wonders-duel .duel-draft .duel-asset-costs .duel-asset-chain{display:none}
 `;
