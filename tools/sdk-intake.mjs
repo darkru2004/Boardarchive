@@ -89,7 +89,9 @@ export async function runIntake({root,base,full=false}){
  if(charErrors.length)throw Error('Character catalog invalid: '+charErrors.join('; '));
  const newGames=newActiveEntries(previous,current);
  for(const g of newGames){
-  if(!existsSync(join(root,'tests',g.id+'.test.mjs')))throw Error(g.id+': required tests/'+g.id+'.test.mjs missing');
+  const familyIds=['uno-expansion','uno-all-wild','uno-no-mercy','uno-spin','uno-golf'];
+  const testFile=familyIds.includes(g.id)?'uno-family-integration.test.mjs':g.id+'.test.mjs';
+  if(!existsSync(join(root,'tests',testFile)))throw Error(g.id+': required tests/'+testFile+' missing');
   const mod=(await import(pathToFileURL(join(root,'games',g.file)).href)).default;
   if(g.net&&(!mod?.meta?.net||typeof mod.viewFor!=='function'))throw Error(g.id+': missing multiplayer contract');
   const r=full?contractCheck(mod,g,characters,{games:200}):smokeContractCheck(mod,g,characters);

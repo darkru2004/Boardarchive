@@ -64,6 +64,9 @@ self.addEventListener('fetch', e => {
       const hit = await c.match(cacheKey, { ignoreSearch: true });
       if (hit) return hit;
       if (req.mode === 'navigate') { const idx = await c.match('index.html'); if (idx) return idx; }
+      if (/\/assets\/(?:ui\/|common\/backgrounds\/)/.test(u.pathname) && req.destination === 'image') {
+        return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',{headers:{'Content-Type':'image/svg+xml','Cache-Control':'no-store'}});
+      }
       throw new Error('오프라인이며 캐시에 없음');
     }
   })());

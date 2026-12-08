@@ -20,8 +20,8 @@ test('one theme owner, preserve semantic dice and game tray art',()=>{
  assert.deepEqual(resolveDiceFinish(),{surface:'felt',material:null});
 });
 test('material-aware shared sound uses existing slots and bounded gain, respects mute and burst cap',()=>{
- let now=0,kind='resin',tray='felt',sounds=[];
- const fx={on:true,sfx:(id,options)=>sounds.push({id,...options})};
+ let now=0,kind='resin',tray='felt',sounds=[],muted=false;
+ const fx={on:true,sfx:(id,options)=>{if(!muted)sounds.push({id,...options})}};
  const impact=makeDiceImpactV4({fx,clock:()=>now,material:()=>kind,surface:()=>tray});
  const e={kind:'die',id:0,strength:3};
  impact(e);assert.equal(sounds[0].id,'dice.clack');const resin=sounds[0];
@@ -29,9 +29,10 @@ test('material-aware shared sound uses existing slots and bounded gain, respects
  now=101;kind='metal';impact(e);assert(sounds[1].pitch>resin.pitch);assert(sounds[1].gain>resin.gain);
  now=202;kind='wood';impact(e);assert(sounds[2].pitch<resin.pitch);assert(sounds[2].gain<resin.gain);
  now=303;for(let id=0;id<12;id++)impact({...e,id});assert.equal(sounds.length,7);
- now=404;fx.on=false;impact(e);assert.equal(sounds.length,7);
- fx.on=true;now=505;kind='invalid';tray='wood';impact({kind:'floor',id:1,strength:100});assert.equal(sounds.at(-1).id,'dice.floor');
- now=606;impact({kind:'wall',id:1,strength:2});assert.equal(sounds.at(-1).id,'dice.wall');
- now=707;impact({kind:'settle',id:1,strength:2});assert.equal(sounds.at(-1).id,'dice.settle');
+ now=404;fx.on=false;impact(e);assert.equal(sounds.length,8,'motion off does not mute independent audio');
+ now=505;muted=true;impact(e);assert.equal(sounds.length,8);muted=false;
+ fx.on=true;now=606;kind='invalid';tray='wood';impact({kind:'floor',id:1,strength:100});assert.equal(sounds.at(-1).id,'dice.floor');
+ now=707;impact({kind:'wall',id:1,strength:2});assert.equal(sounds.at(-1).id,'dice.wall');
+ now=808;impact({kind:'settle',id:1,strength:2});assert.equal(sounds.at(-1).id,'dice.settle');
  for(const s of sounds){assert(s.pitch>=.65&&s.pitch<=1.45);assert(s.gain>=0&&s.gain<=.92)}
 });

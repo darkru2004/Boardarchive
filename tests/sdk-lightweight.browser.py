@@ -84,7 +84,7 @@ try:
   # Actual catalog UI with 100 in-memory entries; never register fake games on disk.
   catalog=page.evaluate("""async()=>{
     const a=__ba,base=a.games.slice(),sample=base.find(g=>g.id==='uno');
-    a.games=base.slice(0,100);
+    a.games=base.filter(g=>g.variantOf!=='uno').slice(0,100);
     for(let i=a.games.length;i<100;i++)a.games.push({...sample,id:'perf-fixture-'+i,name:'Performance Fixture '+i});
     const start=performance.now();await a.render();
     return {count:a.games.length,renderMs:performance.now()-start};

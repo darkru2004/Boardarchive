@@ -98,7 +98,7 @@ try:
             def complete_catalog():
                 page.wait_for_selector("#allGrid .gcard[data-id=nothanks]")
                 ids = page.eval_on_selector_all("#allGrid .gcard", "els => els.map(e => e.dataset.id)")
-                expected = page.evaluate("""async () => {const {categoryGroups}=await import('/core/archive-catalog.js');return categoryGroups(window.__ba.games.map((g,i)=>({g,i}))).flatMap(group=>group.rows.map(o=>o.g.id));}""")
+                expected = page.evaluate("""async () => {const {categoryGroups}=await import('/core/archive-catalog.js');return categoryGroups(window.__ba.games.filter(g=>g.variantOf!=='uno').map((g,i)=>({g,i}))).flatMap(group=>group.rows.map(o=>o.g.id));}""")
                 assert ids == expected and len(ids)==len(set(ids)), (ids,expected)
                 assert "stop-test" not in ids
                 assert set(page.eval_on_selector_all("#favGrid .gcard", "els => els.map(e => e.dataset.id)")).issubset(ids)
@@ -309,13 +309,13 @@ try:
                     if p2.locator("[data-a=take]:enabled").count():
                         p2.click("[data-a=take]"); moves += 1
                         for _ in range(20):
-                            if p2.locator(".g-nt2 .fx-layer .fx-ghost").count(): seen_ghost = True; break
+                            if p2.locator(".fx-layer .fx-ghost").count(): seen_ghost = True; break
                             p2.wait_for_timeout(15)
                     p2.wait_for_timeout(60)
                 assert moves == 3, f"내 차례가 3번 오지 않음 ({moves})"
                 assert seen_ghost, "받기를 눌렀는데 날아가는 카드가 보이지 않음"
                 p2.wait_for_timeout(900)
-                assert p2.locator(".g-nt2 .fx-layer .fx-ghost").count() == 0, "연출이 끝난 뒤에도 유령 카드가 남음"
+                assert p2.locator(".fx-layer .fx-ghost").count() == 0, "연출이 끝난 뒤에도 유령 카드가 남음"
                 leave(p2)
                 assert p2.locator(".fx-layer").count() == 0, "게임에서 나왔는데 연출 층이 남음"
             check("연출", "실제 속도에서 받기를 누르면 카드가 내 자리로 날아가고, 끝나면 흔적 없이 사라진다", fx_real)
@@ -769,7 +769,7 @@ try:
                 p4.wait_for_selector('#familyProfileButton'); p4.click('#familyProfileButton')
                 p4.wait_for_selector('#familyProfileSheet #familyLevel'); assert 'Lv. 1' in p4.inner_text('#familyLevel')
                 p4.locator('#familyProfileSheet input[aria-label="닉네임"]').nth(1).fill('토끼')
-                p4.locator('#familyProfileSheet button[aria-pressed="false"]').click(); p4.click('#familyProfileSave')
+                p4.get_by_role('button',name='선택',exact=True).click(); p4.click('#familyProfileSave')
                 p4.wait_for_function("document.querySelector('#familyProfileButton')?.textContent.includes('토끼')")
                 p4.reload(); p4.wait_for_function("document.querySelector('#familyProfileButton')?.textContent.includes('토끼')")
                 p4.evaluate("window.__ba.storage.del('settings','familyProfiles.v1')"); p4.reload(); p4.wait_for_selector('#familyProfileButton')
@@ -881,7 +881,7 @@ try:
                 fonts=sorted(glob.glob("/usr/share/fonts/truetype/**/*.ttf",recursive=True))
                 assert fonts, "CI에 검수용 TTF 폰트 없음"
                 ttf=next((p for p in fonts if p.endswith("DejaVuSans.ttf")),fonts[0])
-                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#fontsCard")
+                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=assets]"); p4.wait_for_selector("#fontsCard")
                 p4.set_input_files("#fontFile", ttf); p4.wait_for_selector("#fontsCard [data-f]", state="attached")
                 badf = os.path.join(tempfile.mkdtemp(), "broken.ttf"); open(badf, "wb").write(b"not a font")
                 old_input=p4.locator("#fontFile").element_handle()
@@ -890,10 +890,10 @@ try:
                 p4.wait_for_selector("#fontsCard")
                 assert p4.locator("#fontsCard [data-f]").count() == 1, "깨진 폰트가 저장됨"
                 fid = p4.get_attribute("#fontsCard [data-f]", "data-f")
-                p4.select_option("#fontScope", "splendor")
+                p4.select_option("#fontScope", "_theme:classic")
                 p4.select_option("#fontsCard select[data-slot=body]", fid)
-                p4.wait_for_function("async id=> (await window.__ba.storage.get('settings','fontPrefs'))?.splendor?.body === id",arg=fid)
-                p4.wait_for_function("id=>document.querySelector('#fontsCard select[data-slot=body][data-g=splendor]')?.value===id",arg=fid)
+                p4.wait_for_function("async id=> (await window.__ba.storage.get('settings','fontPrefs'))?.['_theme:classic']?.body === id",arg=fid)
+                p4.wait_for_function("id=>document.querySelector('#fontsCard select[data-slot=body][data-g=\"_theme:classic\"]')?.value===id",arg=fid)
                 p4.select_option("#fontScope", "_album")
                 p4.select_option("#fontsCard select[data-slot=title]", fid)
                 p4.wait_for_function("async id=> (await window.__ba.storage.get('settings','fontPrefs'))?._album?.title===id",arg=fid)
@@ -905,13 +905,15 @@ try:
                 assert p4.evaluate("document.fonts.check(\"12px 'baf-%s'\")" % fid), "폰트가 로드되지 않음"
                 assert "baf-" in p4.evaluate("getComputedStyle(document.querySelector('.g-splendor')).fontFamily"), "게임 글자에 적용 안 됨"
                 leave(p4); p4.wait_for_selector(".gcard[data-id=splendor]")
-                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=deco]"); p4.wait_for_selector("#fontsCard")
+                p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=assets]"); p4.wait_for_selector("#fontsCard")
                 p4.click("#settabs [data-st=data]")
-                with p4.expect_download() as dl: p4.click("#btnExportImages")
-                o = json.loads(open(dl.value.path(), encoding="utf-8").read()); assert fid in o["data"]["fonts"]["fonts"] and o["data"]["fonts"]["prefs"]["splendor"]["body"] == fid
-                p4.click("#settabs [data-st=deco]")
+                p4.click("#btnExportImages"); p4.wait_for_selector(".modal a[download]")
+                with p4.expect_download() as dl: p4.click(".modal a[download]")
+                p4.get_by_role("button",name="닫기",exact=True).click()
+                o = json.loads(open(dl.value.path(), encoding="utf-8").read()); assert fid in o["data"]["fonts"]["fonts"] and o["data"]["fonts"]["prefs"]["_theme:classic"]["body"] == fid
+                p4.click("#settabs [data-st=assets]")
                 open_details(p4,"#fontsCard details"); p4.click("#fontsCard [data-f] .btn"); p4.wait_for_function("!document.querySelector('#fontsCard [data-f]')")
-                prefs = p4.evaluate("window.__ba.storage.get('settings','fontPrefs')"); assert not prefs or not prefs.get("splendor"), prefs
+                prefs = p4.evaluate("window.__ba.storage.get('settings','fontPrefs')"); assert not prefs or not prefs.get("_theme:classic"), prefs
                 assert not p4.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--fd').includes('baf-')"), "앨범 폰트가 안 풀림"
             check("폰트", "폰트 파일을 올리면 저장되고(깨진 파일은 거부), 게임·앨범에 따로 적용되며 백업에 들어가고, 지우면 선택도 함께 풀린다", fonts_ui)
             def skin_ui():
@@ -929,7 +931,9 @@ try:
                 leave(p4); p4.wait_for_selector(".gcard[data-id=splendor]")
                 p4.goto(BASE + "?fast=1#/settings"); p4.wait_for_selector("#settabs"); p4.click("#settabs [data-st=advanced]"); open_details(p4,"#legacySkinSettings"); p4.wait_for_selector("#skinCard")
                 p4.click("#settabs [data-st=data]")
-                with p4.expect_download() as dl: p4.click("#btnExportImages")
+                p4.click("#btnExportImages"); p4.wait_for_selector(".modal a[download]")
+                with p4.expect_download() as dl: p4.click(".modal a[download]")
+                p4.get_by_role("button",name="닫기",exact=True).click()
                 o = json.loads(open(dl.value.path(), encoding="utf-8").read()); assert "skin:all:screen" in o["data"]["portraits"] and o["data"]["portraits"]["skin:all:screen"]["d"] == 30
                 p4.click("#settabs [data-st=advanced]"); p4.select_option("#skinScope", "all")
                 for sl in ("screen", "panel"): p4.click(f"#skinCard [data-slot={sl}] .btn:has-text('지우기')"); p4.wait_for_selector(f"#skinCard [data-slot={sl}] .skprev", state="detached")
@@ -959,7 +963,9 @@ try:
             def img_backup():
                 p4.click("#nav a[data-tab=settings]"); p4.click("#settabs [data-st=data]"); p4.wait_for_selector("#imagesCard")
                 p4.click("#settabs [data-st=data]")
-                with p4.expect_download() as dl: p4.click("#btnExportImages")
+                p4.click("#btnExportImages"); p4.wait_for_selector(".modal a[download]")
+                with p4.expect_download() as dl: p4.click(".modal a[download]")
+                p4.get_by_role("button",name="닫기",exact=True).click()
                 path = dl.value.path(); txt = open(path, encoding="utf-8").read(); o = json.loads(txt)
                 assert o["format"] == "boardarchive-images" and "records" not in o["data"] and len(o["data"]["portraits"]) >= 1, list(o["data"].keys())
                 n0 = p4.evaluate("window.__ba.portraits.size"); nrec = p4.evaluate("window.__ba.storage.all('records').then(a => a.length)")

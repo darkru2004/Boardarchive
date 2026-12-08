@@ -42,7 +42,7 @@ SoundHook.play=prev;SoundHook.stopSfx=stop;SoundHook.stopVoice=voice;
 console.log('FX/SFX contracts: '+games.length+' active modules, '+n+' literal sound calls, '+Object.keys(SCENES).length+' scene definitions, explicit event dedupe and per-session ownership passed');
 
 const legacyCoverage={
- 'kingdomino.js':['place','reveal','score'],
+ 'kingdomino.js':['place','reveal'],
  'splendor.js':['score'],
  'sprawlopolis.js':['loss','score'],
  'friday.js':['heal','loss','powerUp'],
@@ -55,4 +55,6 @@ for(const [file,events] of Object.entries(legacyCoverage)){
  assert.match(s,/fx\??\.play\s*\(/,file+' common scene adapter missing');
  assert.match(s,/'win'\s*:\s*'lose'/,file+' terminal scene missing');
 }
+const kd=readFileSync(new URL('../games/kingdomino.js',import.meta.url),'utf8');
+assert.match(kd,/numberMotion\?\.popup\?\.\(bd, gain/,'Kingdomino shared score popup missing');assert.match(kd,/fx\.float\(tgt, `\$\{gain/,'Kingdomino score fallback missing');
 console.log('FX master: six legacy integration source contracts passed (static only)');
