@@ -137,7 +137,7 @@ function mount(container,ctx){
  const speechLines=new Map();
  function paintSpeech(seat,text){if(dead)return;const target=panel.querySelector('[data-lb-speech-seat="'+seat+'"]');if(!target)return;target.querySelector('.lb-speech')?.remove();if(text){const b=document.createElement('span');b.className='lb-speech';b.dataset.uiRole='bubble-speech';b.textContent=text;target.append(b);}}
  const speechDisplay=ctx.dialogue?.createDisplay?.({onChange:(seat,line)=>{if(line)speechLines.set(seat,line);else speechLines.delete(seat);paintSpeech(seat,line);},readMs:ctx.readMs});
- function speak(seat,key,eventId){if(guest||seat===local()||ctx.players[seat]?.human||ctx.players[seat]?.remote||remote(seat))return;const line=ctx.dialogue?.say?.(seat,key,{eventId,fallback:key})??ctx.say?.(seat,key);if(typeof line==='string'&&line){speechDisplay?.show(seat,line);if(host)net.note('say',{seat,t:line});}}
+ function speak(seat,key,eventId){if(guest||seat===local()||ctx.players[seat]?.human||ctx.players[seat]?.remote||remote(seat))return;const line=ctx.dialogue?.say?ctx.dialogue.say(seat,key,{eventId,fallback:key}):ctx.say?.(seat,key);if(typeof line==='string'&&line){speechDisplay?.show(seat,line);if(host)net.note('say',{seat,t:line});}}
  if(guest)offs.push(net.on('note',(type,d)=>{if(type==='say'&&Number.isInteger(d?.seat)&&ctx.players[d.seat]&&!ctx.players[d.seat].human&&!ctx.players[d.seat].remote&&typeof d.t==='string')speechDisplay?.show(d.seat,d.t.slice(0,80));}));
  
  const layer=document.createElement('div');layer.className='lb-fx-layer';layer.setAttribute('aria-live','polite');root.append(layer);
