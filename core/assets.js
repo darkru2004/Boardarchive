@@ -199,7 +199,14 @@ export async function importAssetFiles(storage, files, ctx, { defaultScope = 'al
     const isZip = headB[0] === 0x50 && headB[1] === 0x4b;
     const isJson = !isZip && (headB[0] === 0x7b || /\.json$/i.test(name) || f.type === 'application/json');
     if (!isJson) { batch.push(f); out.items.push({ name, kind: 'sound-files' }); continue; }
+    let largeImage=false;
     if(f.size>=streamThreshold){
+      try{
+        const prefix=await f.slice(0,65536).text();
+        largeImage=/"format"\s*:\s*"boardarchive-images"/.test(prefix);
+      }catch(e){out.failed.push({name,why:'파일 머리말을 읽지 못했어요: '+(e?.message||e)});continue;}
+    }
+    if(largeImage){
       try{
         const result=await importLargeImageBackup(storage,f,{onProgress:p=>onProgress({...p,name})});
         out.portraits+=result.added+result.updated;
