@@ -8,12 +8,12 @@ test('resolved river placement only, no duplicate on same turn or season change'
  for(let i=0;i<s.n;i++)assert.ok(core.submit(s,i,core.choices(s,i).find(a=>a.area==='river'),s.turn));
  const after=snapshot(s),e=draftEffects(before,after,0);assert.equal(e.water,true);assert.equal(e.anchor,'river');assert.equal(e.delta,1);assert.equal(draftEffects(after,after,0),null);
  const calls=[];const fx={on:true,level:3,...Object.fromEntries(['sfx','ring','burst','dust','float','glow','buzz','play'].map(k=>[k,(...a)=>calls.push([k,...a])]))};
- playDraftEffects(fx,e,k=>k,'score');assert.ok(calls.some(x=>x[0]==='ring'&&x[1]==='river'));assert.ok(calls.some(x=>x[0]==='float'&&x[2]==='+1'));
+ playDraftEffects(fx,e,k=>k,'score');assert.ok(calls.some(x=>x[0]==='play'&&x[1]==='nature'&&x[2].el==='river'&&x[2].kind==='splash'));assert.ok(calls.some(x=>x[0]==='float'&&x[2]==='+1'));
 });
 test('all special effects bounded and honor FX off',()=>{
  const e={anchor:'m:1:0',type:'pterodactyl',water:false,aerial:true,pair:true,hatch:true,hatchAnchor:'trio',marine:[1,2,3,4,5].map(to=>({to})),complete:true,delta:9,roundEnd:true,round:2};
  const calls=[],fx={on:true,level:3,...Object.fromEntries(['sfx','ring','burst','dust','float','glow','buzz','play'].map(k=>[k,(...a)=>calls.push([k,...a])]))};
- playDraftEffects(fx,e,k=>k,'score',{eventId:'test'});assert.ok(calls.some(x=>x[0]==='float'&&x[2]==='부화!'));assert.ok(calls.some(x=>x[0]==='float'&&x[2]==='우리 완성!'));assert.equal(calls.filter(x=>x[0]==='ring'&&String(x[1]).startsWith('marine:')).length,3);assert.ok(calls.some(x=>x[0]==='play'&&x[1]==='roundEnd'));
+ playDraftEffects(fx,e,k=>k,'score',{eventId:'test'});assert.ok(calls.some(x=>x[0]==='float'&&x[2]==='부화!'));assert.ok(calls.some(x=>x[0]==='float'&&x[2]==='우리 완성!'));assert.equal(calls.filter(x=>x[0]==='play'&&x[1]==='nature'&&x[2].kind==='ripple'&&String(x[2].el).startsWith('marine:')).length,3);assert.ok(calls.some(x=>x[0]==='play'&&x[1]==='roundEnd'));
  calls.length=0;fx.on=false;playDraftEffects(fx,e,k=>k,'score');assert.deepEqual(calls.map(x=>x[0]),['sfx']);
 });
 test('real engine derives effects for varied completed games, without state mutation',()=>{

@@ -17,7 +17,8 @@ try:
   page.wait_for_selector('#allGrid .gcard',timeout=20000)
   assert page.locator('#nav a').count()==4
   ids=page.eval_on_selector_all('#allGrid .gcard','els => els.map(e=>e.dataset.id)')
-  expected=page.evaluate('window.__ba.games.map(g=>g.id)')
+  expected=page.evaluate("window.__ba.games.filter(g=>g.variantOf!=='uno').map(g=>g.id)")
+  assert page.evaluate("window.__ba.games.filter(g=>g.variantOf==='uno').every(g=>g.id==='uno-expansion')")
   assert len(ids)==len(set(ids)) and sorted(ids)==sorted(expected),(ids,expected)
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors

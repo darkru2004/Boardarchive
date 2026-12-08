@@ -355,7 +355,7 @@ await test('게임 모듈 규격', 'games/index.json의 모든 게임 파일이 
     const imported = await import(`../games/${g.file}`), m = imported.default;
     // Existing independent engines use their own rule API, not the turn-runner interface.
     // Their dedicated harvest tests and browser mount checks run separately in CI.
-    if (['orchard','grove','forage','mint-delivery','bohnanza'].includes(g.id)) {
+    if (['orchard','grove','forage'].includes(g.id)) {
       assert(m?.meta && typeof m.mount==='function', `${g.id}: mount/meta missing`);
       for(const f of ['id','name','version']) eq(m.meta[f],g[f]);
       eq(m.meta.players,g.players);

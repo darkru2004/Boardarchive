@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {FONT_ALL,ALBUM_ID,fontThemeScope,fontCandidates,savePref,saveFontMode,deleteFont,importFonts,exportFonts,autoFontEnabled} from '../core/fonts.js';
 import {FONT_PROFILES,fontThemeFor,resolveFonts,applyFonts,forgetFace} from '../src/fontkit.js';
 import {readFileSync} from 'node:fs';
-function storage(){const m=new Map();return {get:async(s,k)=>m.get(k),put:async(s,k,v)=>m.set(k,v),del:async(s,k)=>m.delete(k),all:async()=>[...m].map(([key,value])=>({key,value}))}}
+import {createMemoryStorage} from '../core/storage.js';
+const storage=()=>createMemoryStorage();
 const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url),'utf8')).games.filter(g=>!g.retired);
 test('active games have font profiles',()=>{for(const g of games)assert.ok(FONT_PROFILES[fontThemeFor(g.id)]);assert.equal(fontThemeFor('ticket-to-ride'),'vintage')});
 test('scope priority and legacy body-to-title inheritance',()=>{const p={uno:{body:'game'},[fontThemeScope('retro')]:{body:'theme',title:'themeTitle'},[FONT_ALL]:{body:'all',title:'allTitle'},[ALBUM_ID]:{body:'album'}};assert.deepEqual(fontCandidates(p,'uno','retro','title'),['game','themeTitle','theme','allTitle','all']);assert.deepEqual(fontCandidates(p,'uno','retro','body'),['game','theme','all']);assert.deepEqual(fontCandidates(p,ALBUM_ID,null,'title'),['album'])});
