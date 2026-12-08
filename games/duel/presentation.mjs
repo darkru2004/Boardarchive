@@ -551,6 +551,32 @@ const css=`
  .g-7-wonders-duel .duel-body:has(.duel-draft[data-empty=true]) .duel-actions[data-phase=wonder-draft]{grid-row:3/5;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:20px minmax(0,1fr)!important}
  .g-7-wonders-duel .duel-draft-wonder{min-height:0!important;overflow:hidden}
 }
+
+/* Owned buildings use the existing artwork renderer, not a second card design. */
+.g-7-wonders-duel .seven-stack-group{display:none}
+.g-7-wonders-duel .seven-stack-art .duel-asset-face{width:100%;height:100%}
+.g-7-wonders-duel .seven-stack-art .duel-asset-face .duel-asset-name{max-width:none}
+.g-7-wonders-duel .seven-stack-art .duel-asset-face[data-frame-layout=v8] .duel-asset-name{font-size:clamp(4px,min(13cqw,calc(74cqw / var(--title-units,4))),14px)}
+.g-7-wonders-duel .seven-stack-art .duel-asset-face[data-frame-layout=v8] .duel-asset-effects .duel-asset-num{font-size:clamp(5px,16cqw,15px)!important}
+.g-7-wonders-duel .seven-stack-art .duel-asset-face[data-frame-layout=v8] .duel-asset-effects .duel-asset-icon{width:17cqw;height:17cqw}
+.g-7-wonders-duel .seven-stack[data-empty=true]{display:none}
+@media(max-width:700px) and (orientation:portrait){
+ .g-duel.g-7-wonders-duel .duel-body>.duel-draft.seven-map-mounted{flex:0 1 auto!important;height:calc((100vw - 18px) / var(--seven-draft-aspect,1.8))!important;min-height:0!important;width:100%;max-width:100%;align-self:stretch}
+ .g-duel.g-7-wonders-duel .duel-body>.duel-seat:not(.duel-opponent){flex:1 1 auto!important;min-height:0!important;grid-template-rows:minmax(34px,1fr) auto auto auto;align-content:stretch;align-items:center;gap:3px}
+ .g-7-wonders-duel .duel-seat:not(.duel-opponent)>.seven-avatar,.g-7-wonders-duel .duel-seat:not(.duel-opponent)>strong,.g-7-wonders-duel .duel-seat:not(.duel-opponent)>.duel-count{grid-row:2}
+ .g-7-wonders-duel .duel-seat:not(.duel-opponent)>.duel-city{grid-row:3}
+ .g-7-wonders-duel .duel-seat:not(.duel-opponent)>.duel-owned-row[data-owned="불가사의"]{grid-column:1/-1!important;grid-row:4;display:flex;width:100%!important}
+ .g-7-wonders-duel .duel-seat:not(.duel-opponent)>.duel-owned-row[data-owned="불가사의"][data-empty=true]{display:none!important}
+ .g-duel.g-7-wonders-duel .duel-seat:not(.duel-opponent)>.seven-stacks{grid-column:1/-1!important;grid-row:1;display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;align-self:stretch;align-items:stretch;gap:2px;width:100%!important;height:100%!important;min-height:34px!important;max-height:none!important;overflow:hidden}
+ .g-duel.g-7-wonders-duel .duel-seat:not(.duel-opponent)>.seven-stacks:has(.seven-stack[data-color=senator]){grid-template-columns:repeat(8,minmax(0,1fr))}
+ .g-7-wonders-duel .duel-seat:not(.duel-opponent)>.seven-stacks>.duel-owned-all{display:none!important}
+ .g-duel.g-7-wonders-duel .duel-seat:not(.duel-opponent)>.seven-stacks>.seven-stack{container-type:size;display:block!important;width:100%;height:100%;min-width:0!important;min-height:0!important;max-width:none!important;background:#201b16b8!important;border:1px solid #b29b7155;border-radius:4px}
+ .g-7-wonders-duel .duel-seat:not(.duel-opponent) .seven-stack[data-empty=true]{background:#251e1877!important}
+ .g-7-wonders-duel .duel-seat:not(.duel-opponent) .seven-stack-group{display:block;position:absolute;top:2px;left:0;right:0;font:700 9px/1.05 system-ui,sans-serif;color:#f5e3c1;white-space:nowrap;text-align:center;z-index:6}
+ .g-7-wonders-duel .duel-seat:not(.duel-opponent) .seven-stack-card{--stack-card-w:max(1px,min(calc(100cqw - 4px),calc((100cqh - 14px) / (1.4 + (var(--stack-visible,1) - 1)*.49))));--stack-step:calc(var(--stack-card-w)*.49);top:calc(12px + var(--stack-i)*var(--stack-step));border:0;background:var(--stack-color)}
+ .g-7-wonders-duel .duel-seat:not(.duel-opponent) .seven-stack-count{font-size:11px;line-height:13px}
+ .g-7-wonders-duel .duel-seat:not(.duel-opponent) .seven-stack[data-empty=true] .seven-stack-count{left:0;right:0;bottom:0;margin:auto;width:max-content;background:none;border:0;color:#b7a58b}
+}
 `;
 export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,data,colors,names,showDef,cost,desc,getView,human,quote,sale,openOwned,selectCard,commit,commitDrag=commit,selectSpecial}){
  const doc=root.ownerDocument,el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -579,15 +605,20 @@ export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,da
  if(isSeven)draftSpec={node:n,slots:g.draft.filter(d=>d.face!=='empty'),layout:g.draft,stage:g.stage,pitch:n.dataset.frameLayout==='v8'?.35:.46};return n;}
  // Render DOM cards with the shared BoardSpace camera; native card and BoardDrag inputs remain intact.
  function mountDraftMap(spec){
-  const {node,slots,layout,stage,pitch}=spec;if(!slots.length)return null;
-  const W=100,H=140,DX=102,DY=H*pitch,columns=Math.max(1,...layout.map(d=>Math.abs(d.x)+1)),rows=Math.max(0,...layout.map(d=>d.row));
-  const width=columns*DX,height=H+rows*DY,win=doc.defaultView;
+  const {node,slots,stage,pitch}=spec;if(!slots.length)return null;
+  // Fit the remaining cards, retaining their relative positions and a minimum world width
+  // so a lone card never grows into a fullscreen obstacle.
+  const W=100,H=140,DX=102,DY=H*pitch;
+  const x0=Math.min(...slots.map(d=>d.x/2*DX-W/2)),x1=Math.max(...slots.map(d=>d.x/2*DX+W/2)),r0=Math.min(...slots.map(d=>d.row)),r1=Math.max(...slots.map(d=>d.row));
+  const width=Math.max(320,x1-x0+4),height=H+(r1-r0)*DY+4,win=doc.defaultView;
+  const cx=d=>(width-x1+x0)/2-x0+d.x/2*DX,cy=d=>2+(d.row-r0)*DY;
+  node.style.setProperty('--seven-draft-aspect',String((width+10)/(height+10)));
   const viewport=el('div','seven-map-viewport'),pan=el('div','seven-map-pan'),world=el('div','seven-map-world'),tools=el('div','seven-map-tools');
   world.style.cssText='width:'+width+'px;height:'+height+'px';
-  for(const c of [...node.children]){const d=slots.find(q=>q.slotId===(c.dataset.slot||c.dataset.peekSlot));if(!d)continue;c.style.left=(width/2+d.x/2*DX)+'px';c.style.top=(d.row*DY)+'px';world.append(c);}
+  for(const c of [...node.children]){const d=slots.find(q=>q.slotId===(c.dataset.slot||c.dataset.peekSlot));if(!d)continue;c.style.left=cx(d)+'px';c.style.top=cy(d)+'px';world.append(c);}
   const ns='http://www.w3.org/2000/svg',svg=(tag,attrs,parent)=>{const a=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))a.setAttribute(k,String(v));parent?.append(a);return a;};
   const mini=svg('svg',{class:'bs-mini seven-map-mini',viewBox:'0 0 '+width+' '+height,tabindex:0,role:'button','aria-label':'피라미드 미니맵'},null);
-  for(const d of slots)svg('rect',{x:width/2+d.x/2*DX-W/2,y:d.row*DY,width:W,height:H,rx:4,fill:d.face==='back'?'#28516a':colors[cards[d.definitionId]?.color]||'#bea778',stroke:'#efdfba','stroke-width':2},mini);
+  for(const d of slots)svg('rect',{x:cx(d)-W/2,y:cy(d),width:W,height:H,rx:4,fill:d.face==='back'?'#28516a':colors[cards[d.definitionId]?.color]||'#bea778',stroke:'#efdfba','stroke-width':2},mini);
   const mv=svg('rect',{fill:'#fff3c3','fill-opacity':.18,stroke:'#fff3c3','stroke-width':2,'vector-effect':'non-scaling-stroke','pointer-events':'none'},mini);
   const plus=el('button','','＋'),minus=el('button','','－'),reset=el('button','','전체'),move=el('button','','이동');for(const button of [plus,minus,reset,move])button.type='button';
   plus.setAttribute('aria-label','피라미드 확대');minus.setAttribute('aria-label','피라미드 축소');reset.setAttribute('aria-label','피라미드 전체 보기');move.setAttribute('aria-pressed','false');tools.append(plus,minus,reset,move);
@@ -622,13 +653,13 @@ export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,da
  const stackRow=el('div','duel-owned-row seven-stacks');stackRow.dataset.owned='건물';stackRow.dataset.empty=String(!p.cards.length);
  const all=el('button','duel-owned-all','건물 '+p.cards.length);all.type='button';all.onclick=()=>openOwned(p.cards,'보유 건물');stackRow.append(all);
  const groupNames={brown:'원자재',grey:'가공품',blue:'문명',red:'군사',green:'과학',yellow:'상업',purple:'길드',senator:'정치'};
- for(const c of Object.keys(groupNames)){const ids=p.cards.filter(id=>(cards[id]?.senator?'senator':cards[id]?.color)===c);if(!ids.length)continue;
-  const stack=el('button','seven-stack');stack.type='button';stack.dataset.color=c;stack.dataset.count=String(ids.length);stack.setAttribute('aria-label',groupNames[c]+' 건물 '+ids.length+'장');stack.title=ids.map(showDef).join(' / ');stack.onclick=()=>openOwned(ids,groupNames[c]+' 건물 '+ids.length+'장');
-  const visible=ids.slice(-3);for(const [i,id] of visible.entries()){const d=cards[id],card=el('span','seven-stack-card');card.dataset.definition=id;card.style.setProperty('--stack-i',String(i));card.style.setProperty('--stack-color',colors[c]??'#4e493b');
-   const e=d.effects?.map(sevenMini).filter(Boolean).slice(0,1).join('')||glyph[c]||'◆';card.append(el('span','seven-stack-effect',e),el('span','seven-stack-title',showDef(id)));stack.append(card);}
-  stack.append(el('span','seven-stack-count',ids.length>visible.length?'+'+(ids.length-visible.length):String(ids.length)));stackRow.append(stack);
+ for(const c of Object.keys(groupNames)){const ids=p.cards.filter(id=>(cards[id]?.senator?'senator':cards[id]?.color)===c);if(!ids.length&&(seat!==human||c==='senator'))continue;
+  const stack=el('button','seven-stack');stack.type='button';stack.dataset.color=c;stack.dataset.count=String(ids.length);stack.dataset.empty=String(!ids.length);stack.append(el('span','seven-stack-group',groupNames[c]));stack.setAttribute('aria-label',groupNames[c]+' 건물 '+ids.length+'장');stack.title=ids.map(showDef).join(' / ');stack.onclick=()=>openOwned(ids,groupNames[c]+' 건물 '+ids.length+'장');
+  const visible=ids.slice(-3);stack.style.setProperty('--stack-visible',String(Math.max(1,visible.length)));for(const [i,id] of visible.entries()){const d=cards[id],card=el('span','seven-stack-card');card.dataset.definition=id;card.style.setProperty('--stack-i',String(i));card.style.setProperty('--stack-color',colors[c]??'#4e493b');
+   const e=d.effects?.map(sevenMini).filter(Boolean).slice(0,1).join('')||glyph[c]||'◆';const art=renderBaseArtCard({doc,ctx,card:d,label:showDef,describe:desc});if(art){card.classList.add('seven-stack-art');card.append(art);}else card.append(el('span','seven-stack-effect',e),el('span','seven-stack-title',showDef(id)));stack.append(card);}
+  stack.append(el('span','seven-stack-count',String(ids.length)));stackRow.append(stack);
   }panel.append(stackRow);makeRow(p.wonders??[],'불가사의',true);
- if(seat===human){const summary=el('div','seven-city-summary');for(const c of ['brown','grey','blue','red','green','yellow','purple']){const ids=p.cards.filter(id=>cards[id]?.color===c&&!cards[id]?.senator);const b=el('button','',({brown:'원자재',grey:'가공품',blue:'문명',red:'군사',green:'과학',yellow:'상업',purple:'길드'})[c]);b.type='button';b.style.setProperty('--city-color',colors[c]??'#54432b');b.dataset.empty=String(!ids.length);b.append(el('span','',String(ids.length)));b.title=groupNames[c]+' '+ids.length+'장';b.onclick=()=>openOwned(ids,groupNames[c]+' 건물');summary.append(b);}panel.append(summary);}
+
  }const coin=el('span','duel-count');coin.dataset.duelCoin=String(seat);anchor('coin-'+seat,coin,'coin',isSeven?Number(p.coins>0):p.coins);coin.append(el('span','',String(p.coins)));return coin;}
  function track(v){const g=v.game,n=el('div','duel-panel duel-track');
  if(isSeven){const lab=el('div','duel-military-label');lab.append(el('span','','상대 우세'),el('span','','군사 전선'),el('span','','내 우세'));n.append(lab);const line=el('div','duel-military');for(let j=-9;j<=9;j++){const i=human===0?j:-j;const x=el('span','duel-military-cell',i===0?'0':Math.abs(i));x.dataset.military=String(i);x.title='군사 '+i;if(i===g.military){x.dataset.current='true';anchor('military',x,'military',1,null,'single');}if(g.pantheon?.minerva===i){x.style.outline='1px solid #dfcb81';x.title+=' · 미네르바';}line.append(x);}n.append(line);const progress=el('div','duel-progress');for(const id of g.progressDisplay){const x=el('span','duel-progress-item');x.title=showDef(id);anchor('progress-'+id,x,'progress-'+id,1,null,'single');const b=el('button','',showDef(id));b.type='button';b.onclick=()=>openOwned([id],showDef(id));x.append(b);progress.append(x);}n.append(progress);}
