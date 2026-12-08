@@ -327,9 +327,9 @@ export function mount(container,ctx){
   const delta=last.delta.map((v,i)=>nm(i)+' '+(v>=0?'+':'')+v+' → '+s.scores[i]).join(' / ');panel.append(el('p','',delta),guest?el('span','','방장 진행 대기'):btn(s.round+1>=s.roundLimit?'최종 결과':'다음 국',()=>act('next',true),{primary:true}));
   if(zones.length){resultKit=createTileKit(panel,{definitions,resolveArt,motion:false});resultKit.setView({revision:0,zones},{anchors:za,animate:false});for(const z of zones)decorate(za[z.id],z.tiles);}
  }
- function render(event=null,animateResult=true){
+ let standingTurn=null;function render(event=null,animateResult=true){
   if(dead||!s)return;fit();
-  const v=guest?s:R.viewFor(s,H),moves=v.moves,roundIndex=s.round%s.n,wind=Math.floor(s.round/s.n);
+  const v=guest?s:R.viewFor(s,H),moves=v.moves;const turn=s.over||v.phase==='result'||v.phase==='ron'?null:v.turn;if(turn!==standingTurn){if(standingTurn!==null)ctx.standingAvatars?.set(standingTurn,0);standingTurn=turn;if(turn!==null)ctx.standingAvatars?.set(turn,2);}const roundIndex=s.round%s.n,wind=Math.floor(s.round/s.n);
   roundLabel.textContent=(s.mode==='quick'?'빠른':s.mode==='beginner'?'입문':'정식')+' · '+(names[wind]??'동')+' '+(roundIndex+1)+'국 / '+s.roundLimit;
   stockLabel.textContent='남은 패 '+v.stockCount;
   const zones=[{id:'stock',tiles:Array.from({length:Math.min(12,v.stockCount)},(_,i)=>back('stock-'+s.round+'-'+i,'flat'))},{id:'dora',tiles:[front(v.dora)]}];
@@ -365,7 +365,7 @@ export function mount(container,ctx){
   preview:(t,a,v)=>{anchors['river-'+H].classList.toggle('sj-drag-target',!!a&&v.ok&&a.seat===H)},
   commit:(t,a)=>{if(a.seat!==H||!dragTargets(t).length)return false;const before=s.revision;act('discard:'+t.id);return guest?waiting:s.revision!==before}
  });
- function finish(){if(done||dead||!s?.over)return;const result=guest?net.result:R.result(s);if(!result)return;done=true;const won=result.ranking.find(p=>p.seat===H)?.rank===1;scene(won?'win':'lose',{el:root,text:'대전 종료',eventId:'sj-finish'});Promise.resolve(ctx.finish(result)).catch(()=>{});}
+ function finish(){if(done||dead||!s?.over)return;const result=guest?net.result:R.result(s);if(!result)return;done=true;ctx.standingAvatars?.finish(result);const won=result.ranking.find(p=>p.seat===H)?.rank===1;scene(won?'win':'lose',{el:root,text:'대전 종료',eventId:'sj-finish'});Promise.resolve(ctx.finish(result)).catch(()=>{});}
  function schedule(){if(timer!==null){win.clearTimeout(timer);timer=null;}if(guest||dead||done||!s||s.over||(!host&&modalKind)||s.phase==='result')return;const moves=R.legalMoves(s),seat=s.turn,rev=s.revision;const forced=s.phase==='ron'&&moves.length===1&&moves[0]==='pass';if(remote(seat)&&!forced||seat===H&&!forced)return;
   const ms=forced?45:s.phase==='draw'?220:s.phase==='discard'?380:160;
   timer=win.setTimeout(()=>{timer=null;if(dead||done||(!host&&modalKind)||!s||s.revision!==rev||s.turn!==seat||remote(seat)&&!forced)return;const move=forced?'pass':botChoose(s,ctx.players[seat]?.traits,ctx.rng).move;act(move,true);},Math.max(5,ctx.delay?.(ms)??ms,!forced&&motionOK()?flightUntil-win.performance.now()+30:0));
