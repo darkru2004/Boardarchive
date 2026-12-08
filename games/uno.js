@@ -353,7 +353,7 @@ function mountUno(self, container, ctx) {
   function drawOpps() {
     // Public turn only; speech reactions remain visible on repeated renders.
     const turn=s.phase==='over'?null:s.turn;
-    if(turn!==lastStandingTurn){if(lastStandingTurn!==null&&!speech[lastStandingTurn])ctx.standingAvatars?.set(lastStandingTurn,0);lastStandingTurn=turn;if(turn!==null&&turn!==hs&&!speech[turn])ctx.standingAvatars?.set(turn,2);}
+    if(turn!==lastStandingTurn){if(lastStandingTurn!==null&&!speech[lastStandingTurn])ctx.standingAvatars?.set(lastStandingTurn,0);lastStandingTurn=turn;if(turn!==null&&!speech[turn])ctx.standingAvatars?.set(turn,2);}
     // 앉은 순서대로(나 다음 사람부터) — 방향 화살표와 함께 보면 다음 차례를 알 수 있다
     const order = Array.from({ length: n - 1 }, (_, i) => (hs + 1 + i) % n);
     oppBox.style.setProperty('--k', n - 1);oppBox.dataset.opponents=String(n-1);
@@ -475,13 +475,13 @@ function mountUno(self, container, ctx) {
           if(mine){const els=e.ids.map(handCard).filter(Boolean);await Promise.all(els.slice(0,8).map(async(el,i)=>{if(i)await wait(i*90);if(!dead)await flyCard(deckCard(),el,null,{draw:true,flip:true,dur:470});}));}
           else {await Promise.all(e.ids.slice(0,8).map(async(_,i)=>{if(i)await wait(i*85);if(!dead)await flyCard(deckCard(),seatEl(e.seat),null,{draw:true,hide:false,dur:420});}));}
           if(dead)return;
-          if(e.ids.length>1){const el=seatEl(e.seat),popup=ctx.numberMotion?.popup?.(el,e.ids.length,{art:true,suffix:'장',size:36});void action('penalty',el,popup?null:'+'+e.ids.length+'장',{power:e.ids.length>=4?3:2});if(!mine)say(e.seat,'bad');}
+          if(e.ids.length>1){if(mine)ctx.standingAvatars?.set(hs,3);const el=seatEl(e.seat),popup=ctx.numberMotion?.popup?.(el,e.ids.length,{art:true,suffix:'장',size:36});void action('penalty',el,popup?null:'+'+e.ids.length+'장',{power:e.ids.length>=4?3:2});if(!mine)say(e.seat,'bad');}
           await wait(fx.on?120:(e.ids.length > 1 ? 650 : 300)); break;
         }
         case 'skip': log(`${who} · ${e.plus ? '+2 · ' : ''}턴 건너뛰기`, 'ev'); void action('skip',seatEl(e.seat),'SKIP',{sound:!e.plus}); await wait(450); break;
         case 'reverse': log('방향 전환', 'ev'); void action('reverse',table.querySelector('.un-dir'),'방향 전환',{direction:e.dir||s.dir,color:'#9bdcff'}); await wait(500); break;
-        case 'uno': log(`${who} · UNO!`, 'good'); void action('reward',seatEl(e.seat),'UNO!',{color:['#ffd76a','#fff4d0'],power:3}); if (!mine) say(e.seat, 'good'); await wait(650); break;
-        case 'catch': log(`${nameOf(e.target)} · UNO 미선언 적발! 2장 벌칙`, 'bad'); void action('charge',seatEl(e.target),'미선언 적발!',{power:2}); if (e.target !== hs) say(e.target, 'bad'); else if (e.seat !== hs) say(e.seat, 'block'); await wait(650); break;
+        case 'uno': if(mine)ctx.standingAvatars?.set(hs,1);log(`${who} · UNO!`, 'good'); void action('reward',seatEl(e.seat),'UNO!',{color:['#ffd76a','#fff4d0'],power:3}); if (!mine) say(e.seat, 'good'); await wait(650); break;
+        case 'catch': if(e.target===hs)ctx.standingAvatars?.set(hs,3);log(`${nameOf(e.target)} · UNO 미선언 적발! 2장 벌칙`, 'bad'); void action('charge',seatEl(e.target),'미선언 적발!',{power:2}); if (e.target !== hs) say(e.target, 'bad'); else if (e.seat !== hs) say(e.seat, 'block'); await wait(650); break;
         case 'challenge': {
           const txt = !e.yes ? '+4 수락' : e.guilty ? '이의 제기 성공 · 상대 +4' : '이의 제기 실패 · +6';
           log(`${who} · ${txt}`, 'ev');
@@ -871,4 +871,12 @@ const UNO_TABLE_STAGE_CSS = `
 .g-uno.g-uno .un-piles{--pw:clamp(48px,10vw,76px);padding:0}
 .g-uno.g-uno .un-tools .un-btn.uno:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){height:44px;width:44px;min-width:44px}
 }
+
+/* Local chosen character is a participant, not a tiny framed account badge. */
+.g-uno.g-uno .un-hh>.un-av.me:has(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){width:58px!important;height:76px!important;min-width:58px!important;aspect-ratio:auto!important;padding:0!important;border:0!important;border-image:none!important;border-radius:0!important;box-shadow:none!important;outline:none!important;background:none!important;overflow:visible!important}
+.g-uno.g-uno .un-hh>.un-av.me:has(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,.g-uno.g-uno .un-hh>.un-av.me:has(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after{content:none!important;display:none!important}
+.g-uno.g-uno .un-hh>.un-av.me>.av:is(.ba-profile-standing,[data-ba-standing]){width:100%!important;height:100%!important;border-radius:0!important;background-color:transparent!important;background-size:contain!important;background-position:center bottom!important;background-repeat:no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 3px 3px #0007)}
+.g-uno.g-uno .un-handbox.on .un-hh>.un-av.me>.av:is(.ba-profile-standing,[data-ba-standing]){filter:drop-shadow(0 0 5px #ffd76d) drop-shadow(0 0 9px #ffbd4a88)!important}
+@media(min-width:900px){.g-uno.g-uno .un-hh>.un-av.me:has(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){width:78px!important;height:104px!important;min-width:78px!important}}
+@media(orientation:landscape) and (max-height:560px){.g-uno.g-uno .un-hh>.un-av.me:has(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){width:42px!important;height:54px!important;min-width:42px!important}}
 `;
