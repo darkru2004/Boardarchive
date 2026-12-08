@@ -896,3 +896,48 @@ html.aa-frame-game:not(.aa-frame-favorite) .archive-shell .archive-gallery #favG
 .g-qwixx .qx-active .qx-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
 .g-las-vegas .lv-active .lv-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
 .g-cant-stop .cs-current>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){filter:drop-shadow(0 0 4px #ffd66f) drop-shadow(0 2px 2px #0008)!important}
+
+/* S4 low-risk batch 3: keep game boards and ownership markers untouched. */
+.g-skyjo .sk-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-the-game .tg-person [data-avatar]:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-the-game .tg-own-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-machi-koro-2 .mk-portrait:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-project-l .pl-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-kd .kd-oh .kd-av:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-kd .kd-self-av:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-drafto .d-av:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){padding:0!important;background:transparent!important;border-color:transparent!important;border-image:none!important;border-radius:0!important;box-shadow:none!important;outline:none!important}
+.g-skyjo .sk-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-skyjo .sk-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-the-game .tg-person [data-avatar]:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-the-game .tg-person [data-avatar]:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-the-game .tg-own-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-the-game .tg-own-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-machi-koro-2 .mk-portrait:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-machi-koro-2 .mk-portrait:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-project-l .pl-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-project-l .pl-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-kd .kd-oh .kd-av:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-kd .kd-oh .kd-av:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-kd .kd-self-av:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-kd .kd-self-av:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-drafto .d-av:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-drafto .d-av:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after{content:none!important;display:none!important}
+.g-skyjo .sk-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-the-game .tg-person [data-avatar]>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-the-game .tg-own-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-machi-koro-2 .mk-portrait>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-project-l .pl-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-kd .kd-oh .kd-av>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-kd .kd-self-av>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-drafto .d-av>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){width:100%!important;height:100%!important;margin:0!important;background-color:transparent!important;background-size:contain!important;background-position:center bottom!important;background-repeat:no-repeat!important;border-radius:0!important;box-shadow:none!important;border-color:transparent!important;filter:drop-shadow(0 2px 2px #0006)}
+.g-the-game .tg-head>b{display:flex;align-items:center;gap:3px}
+.g-the-game .tg-own-avatar{display:inline-flex;width:22px;height:26px;flex:none}
+.g-the-game .tg-own-avatar:empty{display:none}
+.g-kd .kd-self-av:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){display:grid!important;place-items:center;width:30px;height:30px;flex:0 0 30px}
+.g-skyjo .sk-active .sk-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-the-game .tg-current [data-avatar]>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-machi-koro-2 .mk-current .mk-portrait>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-project-l .seat.active .pl-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-kd .kd-opp.turn .kd-av>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-kd .kd-self-av[data-ui-role='avatar-active']>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-drafto .d-player[data-active=true] .d-av>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){filter:drop-shadow(0 0 4px #ffd66f) drop-shadow(0 2px 2px #0008)!important}
