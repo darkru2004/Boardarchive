@@ -1,0 +1,726 @@
+{
+  "schemaVersion": 1,
+  "status": "partial-approved-only",
+  "branch": "game/uno-family-bundle",
+  "pathBase": "repository-root",
+  "artKeyFormat": "art:<gameId>:<group>:01",
+  "assets": {
+    "frame-red": {
+      "path": "assets/uno-family/frame-red.png",
+      "source": "a_clean_high_resolution_centered_graphic_of_a_si.png",
+      "note": "approved A01",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "b5dc441e3c21e3fb06accae6668385863890ee3992cd0b16293b0e357c031930",
+      "bytes": 1680664,
+      "transparentPixels": 0.03903,
+      "gitBlobSha": "febaebf3b4d5c61b84b5e9a885a9541237233f8b"
+    },
+    "frame-yellow": {
+      "path": "assets/uno-family/frame-yellow.png",
+      "source": "a_clean_high_resolution_centered_graphic_of_a_si.png",
+      "note": "A01 hue recolor; ivory and alpha preserved",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "e8bb58884b8efab22d983a3e7913c5e3489c21f09adff879dfa310858c448ba8",
+      "bytes": 1717472,
+      "transparentPixels": 0.03903,
+      "gitBlobSha": "5c28211c5bad938ba87a8842a78b3a973a274c77"
+    },
+    "frame-green": {
+      "path": "assets/uno-family/frame-green.png",
+      "source": "a_clean_high_resolution_centered_graphic_of_a_si.png",
+      "note": "A01 hue recolor; ivory and alpha preserved",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "99d92cd9d2037e95eec77d8b615857e4d2ddb0e9051f3b9025bec283d8820bba",
+      "bytes": 1742646,
+      "transparentPixels": 0.03903,
+      "gitBlobSha": "b9d42991adcafc753666b88b606e55f8cffa2fe8"
+    },
+    "frame-blue": {
+      "path": "assets/uno-family/frame-blue.png",
+      "source": "a_clean_high_resolution_centered_graphic_of_a_si.png",
+      "note": "A01 hue recolor; ivory and alpha preserved",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "5cbe4e9291df1eecc8d79442d92bb3a9c518cea284383903540e3aa7e5324015",
+      "bytes": 1752833,
+      "transparentPixels": 0.03903,
+      "gitBlobSha": "0c41466d200263f6bf6a886af06394cd95d1491d"
+    },
+    "frame-wild-plain": {
+      "path": "assets/uno-family/frame-wild-plain.png",
+      "source": "a_clean_high_quality_digital_card_template_in_the.png",
+      "note": "approved A01 plain wild; conditional alternate for ordinary wild",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "9b03a43257ad7947ccd207e42cda85c65886288e50419ac676abde066f3f1c80",
+      "bytes": 1806695,
+      "transparentPixels": 0.04121,
+      "gitBlobSha": "716ce93cfc2408cf4cc6c19aeabf20ec6f3f4a6d"
+    },
+    "frame-wild": {
+      "path": "assets/uno-family/frame-wild.png",
+      "source": "a_clean_high_detail_vector_3d_styled_card_graphic.png",
+      "note": "approved A01 special wild; default existing slot",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "ab0b5ac60620196bc538eb0c1844b1098b3e3802893b510c965ad8991d00a57c",
+      "bytes": 1527740,
+      "transparentPixels": 0.03058,
+      "gitBlobSha": "f4372c262d1e8ea3bb8ad46f091b926f2abaca92"
+    },
+    "icon-skip": {
+      "path": "assets/uno-family/icon-skip.png",
+      "source": "a_crisp_high_detail_vector_3d_style_icon_sheet_on.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "3f0e274f7d0ddcd136437657785b145cd0748bbee7663ab6d042fefaf9cfd520",
+      "bytes": 133806,
+      "transparentPixels": 0.45719,
+      "gitBlobSha": "8b5997d32b6f2a0136fbb6ecf5585726f34dad93"
+    },
+    "icon-reverse": {
+      "path": "assets/uno-family/icon-reverse.png",
+      "source": "a_crisp_high_detail_vector_3d_style_icon_sheet_on.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "782ffe48746bc29a288a2d7052b07ba3286cd06a0bc9c681c9002179a18d8361",
+      "bytes": 108446,
+      "transparentPixels": 0.60287,
+      "gitBlobSha": "0d9160d97bda84687540360442578f95452ec4ac"
+    },
+    "icon-draw2": {
+      "path": "assets/uno-family/icon-draw2.png",
+      "source": "a_crisp_high_detail_vector_3d_style_icon_sheet_on.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "cb3464d0d0e994dd99b9fc86a2365c46dab762fa6561a9283853d99a8bc60472",
+      "bytes": 135226,
+      "transparentPixels": 0.40634,
+      "gitBlobSha": "5beb6d2703ad562b597ede797b7fe70588dc04f8"
+    },
+    "icon-draw4": {
+      "path": "assets/uno-family/icon-draw4.png",
+      "source": "a_crisp_high_detail_vector_3d_style_icon_sheet_on.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "870518a710ce47ce8cc124e63c3cc836c030b82a53a599a9c0b824a1edb060e9",
+      "bytes": 146591,
+      "transparentPixels": 0.45083,
+      "gitBlobSha": "c2bc28c16a9ae03fe77ecbf4b9c63339c4d9f240"
+    },
+    "icon-wild": {
+      "path": "assets/uno-family/icon-wild.png",
+      "source": "a_crisp_high_detail_vector_3d_style_icon_sheet_on.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "154fde68810579309ccd95792621bbeb9a2874d5350ba2930273b01ca275a453",
+      "bytes": 154909,
+      "transparentPixels": 0.39497,
+      "gitBlobSha": "614de32467820ec9042a443a0866651a3cb26264"
+    },
+    "icon-wild4": {
+      "path": "assets/uno-family/icon-wild4.png",
+      "source": "a_crisp_high_detail_vector_3d_style_icon_sheet_on.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "c3fa3887f07be917fbded5bfa719dccc014c09cb6de6eeb3570b0def35e73edf",
+      "bytes": 154266,
+      "transparentPixels": 0.43324,
+      "gitBlobSha": "c3352eb4a649b49184abaf3ce26d5a0678c93852"
+    },
+    "icon-stack1": {
+      "path": "assets/uno-family/icon-stack1.png",
+      "source": "a_clean_graphic_png_style_illustration_on_a_transp.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "a83c82c7e0d885c51bb1dfd515a83737341cd3be5d1a288e2fe322424b204bd8",
+      "bytes": 152654,
+      "transparentPixels": 0.40864,
+      "gitBlobSha": "3651a28f96ae1550fcba6a9b1aae94a5ced683bb"
+    },
+    "icon-stack2": {
+      "path": "assets/uno-family/icon-stack2.png",
+      "source": "a_clean_graphic_png_style_illustration_on_a_transp.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "21a463d9cc3116f6852c2e9cf20dd682ebb088de3c4fb22655394e432b6ec829",
+      "bytes": 132553,
+      "transparentPixels": 0.55225,
+      "gitBlobSha": "4180ae84c914e70fcdfb02a0afb5eb632493559c"
+    },
+    "icon-wildStack3": {
+      "path": "assets/uno-family/icon-wildStack3.png",
+      "source": "a_clean_graphic_png_style_illustration_on_a_transp.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "368bcffb587c58bb7cb8968220aa44417c54ca1705cb11df3f238b1ed57d0d74",
+      "bytes": 179918,
+      "transparentPixels": 0.38009,
+      "gitBlobSha": "e6f98aefb38db7cecd1d58a2b7a1a8b07d84c3a6"
+    },
+    "icon-wildStackNumber": {
+      "path": "assets/uno-family/icon-wildStackNumber.png",
+      "source": "a_clean_graphic_png_style_illustration_on_a_transp.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "2b9f326fb89f94a2e3ff2099cfd5f4f9ae67166868f3979d0de800dc5340e6f9",
+      "bytes": 173752,
+      "transparentPixels": 0.43081,
+      "gitBlobSha": "30614e45ab1915157cab26308c09d1d6497a611b"
+    },
+    "icon-reverseDraw2": {
+      "path": "assets/uno-family/icon-reverseDraw2.png",
+      "source": "a_clean_png_style_graphic_with_transparent_backgro.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "d4d1da717596d0fb122840d7edfe3d06662d9fdfa6160b2b9df0418d68d97129",
+      "bytes": 157075,
+      "transparentPixels": 0.4467,
+      "gitBlobSha": "b9c0bb013bda867dbcf464e5f185f8ceb22ad470"
+    },
+    "icon-reverseSkip": {
+      "path": "assets/uno-family/icon-reverseSkip.png",
+      "source": "a_clean_png_style_graphic_with_transparent_backgro.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "72019663b7734ef74e9833ba7001af1876347e030a8f1fd75805e2dab2b10e74",
+      "bytes": 145856,
+      "transparentPixels": 0.50019,
+      "gitBlobSha": "d699d794ab00cb82d238938075ed6b132aa25791"
+    },
+    "icon-wildPowerReverse": {
+      "path": "assets/uno-family/icon-wildPowerReverse.png",
+      "source": "a_clean_png_style_graphic_with_transparent_backgro.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "94e6b149e6743dacf90633c526dd6d65320c139851717a6621b153a46debaaba",
+      "bytes": 167651,
+      "transparentPixels": 0.46575,
+      "gitBlobSha": "e16b7c5d472e2279003a8ec931a8a6b784068128"
+    },
+    "icon-wildNoU": {
+      "path": "assets/uno-family/icon-wildNoU.png",
+      "source": "a_clean_png_style_graphic_with_transparent_backgro.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "a89b78daa63e89b47ed3e20a762667a477b3db1b9e232e30713914b42bc18abb",
+      "bytes": 168229,
+      "transparentPixels": 0.38064,
+      "gitBlobSha": "ff48f3465e6044586a1eeac7a5199bf6ff2ec960"
+    },
+    "icon-wildForceTrade": {
+      "path": "assets/uno-family/icon-wildForceTrade.png",
+      "source": "a_clean_high_contrast_glossy_cartoon_vector_icon.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "850daabb6890a0e9b6c22f972d1c9f1f3a0b4bb8a390257a74213cd8a4fe7f40",
+      "bytes": 123515,
+      "transparentPixels": 0.64754,
+      "gitBlobSha": "3af8a522fbc806dc8bcf1501a033a2de325365e4"
+    },
+    "icon-wildPassHands": {
+      "path": "assets/uno-family/icon-wildPassHands.png",
+      "source": "a_clean_high_contrast_glossy_cartoon_vector_icon.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "aa0c5c54b46855b96e66abad569c040d55b52c0ab2f09afa11edcac9caea147e",
+      "bytes": 134355,
+      "transparentPixels": 0.603,
+      "gitBlobSha": "d881f5f9a9f19c6d1851004e4a0c49d73a4a436e"
+    },
+    "icon-wildDoubleSpeed": {
+      "path": "assets/uno-family/icon-wildDoubleSpeed.png",
+      "source": "a_clean_high_contrast_glossy_cartoon_vector_icon.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "269ef13f0a9c7f95091af6c649e86597ca0527acee06da20ac22b618a803c1f7",
+      "bytes": 114458,
+      "transparentPixels": 0.63011,
+      "gitBlobSha": "e341dd8a05d6f367ac2e99f39e03ec3171bd054b"
+    },
+    "icon-revealHands": {
+      "path": "assets/uno-family/icon-revealHands.png",
+      "source": "a_clean_png_style_game_icon_sheet_transparent_bac.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "97d77051f4689171500e5e0cedfadaa0d0b8dd9c395536c03d7fef7c5b8ed628",
+      "bytes": 134477,
+      "transparentPixels": 0.53387,
+      "gitBlobSha": "a890d7283e1d30e069d419d76bd0b0ee1f036a2c"
+    },
+    "icon-wildColorChallenge": {
+      "path": "assets/uno-family/icon-wildColorChallenge.png",
+      "source": "a_clean_png_style_game_icon_sheet_transparent_bac.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "6204513cc49ac0d42a111f1cfc5cd723e5da70f1feee151f99ed55cd2fda46fb",
+      "bytes": 131505,
+      "transparentPixels": 0.53107,
+      "gitBlobSha": "bbeffcb31ccb82ad2e2c76002e0e76aaf14c3111"
+    },
+    "icon-wildRedirect": {
+      "path": "assets/uno-family/icon-wildRedirect.png",
+      "source": "a_clean_png_style_game_icon_sheet_transparent_bac.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "260062f18616babaac326958f99b9ba2f7a302c7856016911a9de0d055f19d4c",
+      "bytes": 147382,
+      "transparentPixels": 0.54632,
+      "gitBlobSha": "0fbb52de52c342a2e70717a496d8ccd18c38da37"
+    },
+    "icon-refreshHand": {
+      "path": "assets/uno-family/icon-refreshHand.png",
+      "source": "a_clean_png_style_game_icon_sheet_transparent_bac.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "b55b72b541d9954c2e47299c9c97eda422064a81f1bf6615c1db7b1edf2404ae",
+      "bytes": 137205,
+      "transparentPixels": 0.54462,
+      "gitBlobSha": "e4b1da225450e9b81bb0282234e4ac9298300dd0"
+    },
+    "icon-wildBlockRebound": {
+      "path": "assets/uno-family/icon-wildBlockRebound.png",
+      "source": "a_vibrant_high_contrast_glossy_cartoon_game_icon.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "cff4d074c94c26fbb349cb4e005be0f37dce818f7a256824e6da4429940eb71d",
+      "bytes": 165240,
+      "transparentPixels": 0.42293,
+      "gitBlobSha": "fde5a4983192c1c0301574cae9e39ae1f24d479a"
+    },
+    "icon-wildBlockDeflect": {
+      "path": "assets/uno-family/icon-wildBlockDeflect.png",
+      "source": "a_vibrant_high_contrast_glossy_cartoon_game_icon.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "695e5ccaa7cddb5cb13038fd0d2e16ae3ef7af58cccbbf8729d4e39badc14d5b",
+      "bytes": 161833,
+      "transparentPixels": 0.43586,
+      "gitBlobSha": "3e4025253799442ffaa621561071ba5faea92bb6"
+    },
+    "icon-swap1": {
+      "path": "assets/uno-family/icon-swap1.png",
+      "source": "a_clean_png_graphic_sheet_on_a_transparent_backgro.png",
+      "note": "approved / rechecked icon; isolated alpha components; exterior haze removed",
+      "width": 384,
+      "height": 384,
+      "sha256": "11477da47a80b1ef6c0ea89f2a4dccfe6e7a33f8f0e50ae5483cd13d84fbb229",
+      "bytes": 157275,
+      "transparentPixels": 0.38831,
+      "gitBlobSha": "8d8bfe6513176ae5f8b806fd7b03df1f06a0067d"
+    }
+  },
+  "slots": {
+    "art:uno:frame-red:01": {
+      "path": "assets/uno-family/frame-red.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno:frame-yellow:01": {
+      "path": "assets/uno-family/frame-yellow.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno:frame-green:01": {
+      "path": "assets/uno-family/frame-green.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno:frame-blue:01": {
+      "path": "assets/uno-family/frame-blue.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno:frame-wild:01": {
+      "path": "assets/uno-family/frame-wild.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno:icon-skip:01": {
+      "path": "assets/uno-family/icon-skip.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno:icon-reverse:01": {
+      "path": "assets/uno-family/icon-reverse.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno:icon-draw2:01": {
+      "path": "assets/uno-family/icon-draw2.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno:icon-wild:01": {
+      "path": "assets/uno-family/icon-wild.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno:icon-wild4:01": {
+      "path": "assets/uno-family/icon-wild4.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:frame-red:01": {
+      "path": "assets/uno-family/frame-red.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-expansion:frame-yellow:01": {
+      "path": "assets/uno-family/frame-yellow.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-expansion:frame-green:01": {
+      "path": "assets/uno-family/frame-green.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-expansion:frame-blue:01": {
+      "path": "assets/uno-family/frame-blue.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-expansion:frame-wild:01": {
+      "path": "assets/uno-family/frame-wild.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-expansion:icon-skip:01": {
+      "path": "assets/uno-family/icon-skip.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-reverse:01": {
+      "path": "assets/uno-family/icon-reverse.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-draw2:01": {
+      "path": "assets/uno-family/icon-draw2.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-wild:01": {
+      "path": "assets/uno-family/icon-wild.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-wild4:01": {
+      "path": "assets/uno-family/icon-wild4.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-stack1:01": {
+      "path": "assets/uno-family/icon-stack1.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-stack2:01": {
+      "path": "assets/uno-family/icon-stack2.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-wildStack3:01": {
+      "path": "assets/uno-family/icon-wildStack3.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-wildStackNumber:01": {
+      "path": "assets/uno-family/icon-wildStackNumber.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-reverseDraw2:01": {
+      "path": "assets/uno-family/icon-reverseDraw2.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-reverseSkip:01": {
+      "path": "assets/uno-family/icon-reverseSkip.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-wildPowerReverse:01": {
+      "path": "assets/uno-family/icon-wildPowerReverse.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-wildNoU:01": {
+      "path": "assets/uno-family/icon-wildNoU.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-wildForceTrade:01": {
+      "path": "assets/uno-family/icon-wildForceTrade.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-wildPassHands:01": {
+      "path": "assets/uno-family/icon-wildPassHands.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-wildDoubleSpeed:01": {
+      "path": "assets/uno-family/icon-wildDoubleSpeed.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-revealHands:01": {
+      "path": "assets/uno-family/icon-revealHands.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-wildColorChallenge:01": {
+      "path": "assets/uno-family/icon-wildColorChallenge.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-wildRedirect:01": {
+      "path": "assets/uno-family/icon-wildRedirect.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-refreshHand:01": {
+      "path": "assets/uno-family/icon-refreshHand.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-wildBlockRebound:01": {
+      "path": "assets/uno-family/icon-wildBlockRebound.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-wildBlockDeflect:01": {
+      "path": "assets/uno-family/icon-wildBlockDeflect.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-expansion:icon-swap1:01": {
+      "path": "assets/uno-family/icon-swap1.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-all-wild:frame-wild:01": {
+      "path": "assets/uno-family/frame-wild.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-all-wild:icon-wild:01": {
+      "path": "assets/uno-family/icon-wild.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-all-wild:icon-wildDraw2:01": {
+      "path": "assets/uno-family/icon-draw2.png",
+      "width": 384,
+      "height": 384,
+      "reusedFrom": "icon-draw2"
+    },
+    "art:uno-all-wild:icon-wildDraw4:01": {
+      "path": "assets/uno-family/icon-wild4.png",
+      "width": 384,
+      "height": 384,
+      "reusedFrom": "icon-wild4"
+    },
+    "art:uno-all-wild:icon-wildSkip:01": {
+      "path": "assets/uno-family/icon-skip.png",
+      "width": 384,
+      "height": 384,
+      "reusedFrom": "icon-skip"
+    },
+    "art:uno-all-wild:icon-wildReverse:01": {
+      "path": "assets/uno-family/icon-reverse.png",
+      "width": 384,
+      "height": 384,
+      "reusedFrom": "icon-reverse"
+    },
+    "art:uno-all-wild:icon-wildForcedSwap:01": {
+      "path": "assets/uno-family/icon-wildForceTrade.png",
+      "width": 384,
+      "height": 384,
+      "reusedFrom": "icon-wildForceTrade"
+    },
+    "art:uno-no-mercy:frame-red:01": {
+      "path": "assets/uno-family/frame-red.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-no-mercy:frame-yellow:01": {
+      "path": "assets/uno-family/frame-yellow.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-no-mercy:frame-green:01": {
+      "path": "assets/uno-family/frame-green.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-no-mercy:frame-blue:01": {
+      "path": "assets/uno-family/frame-blue.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-no-mercy:frame-wild:01": {
+      "path": "assets/uno-family/frame-wild.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-no-mercy:icon-draw2:01": {
+      "path": "assets/uno-family/icon-draw2.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-no-mercy:icon-skip:01": {
+      "path": "assets/uno-family/icon-skip.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-no-mercy:icon-reverse:01": {
+      "path": "assets/uno-family/icon-reverse.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-no-mercy:icon-draw4:01": {
+      "path": "assets/uno-family/icon-draw4.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-spin:frame-red:01": {
+      "path": "assets/uno-family/frame-red.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-spin:frame-yellow:01": {
+      "path": "assets/uno-family/frame-yellow.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-spin:frame-green:01": {
+      "path": "assets/uno-family/frame-green.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-spin:frame-blue:01": {
+      "path": "assets/uno-family/frame-blue.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-spin:frame-wild:01": {
+      "path": "assets/uno-family/frame-wild.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-spin:icon-skip:01": {
+      "path": "assets/uno-family/icon-skip.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-spin:icon-reverse:01": {
+      "path": "assets/uno-family/icon-reverse.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-spin:icon-draw2:01": {
+      "path": "assets/uno-family/icon-draw2.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-spin:icon-wild:01": {
+      "path": "assets/uno-family/icon-wild.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-spin:icon-wild4:01": {
+      "path": "assets/uno-family/icon-wild4.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-golf:frame-red:01": {
+      "path": "assets/uno-family/frame-red.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-golf:frame-yellow:01": {
+      "path": "assets/uno-family/frame-yellow.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-golf:frame-green:01": {
+      "path": "assets/uno-family/frame-green.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-golf:frame-blue:01": {
+      "path": "assets/uno-family/frame-blue.png",
+      "width": 1000,
+      "height": 1400
+    },
+    "art:uno-golf:icon-reverse:01": {
+      "path": "assets/uno-family/icon-reverse.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-golf:icon-skip:01": {
+      "path": "assets/uno-family/icon-skip.png",
+      "width": 384,
+      "height": 384
+    },
+    "art:uno-golf:icon-draw2:01": {
+      "path": "assets/uno-family/icon-draw2.png",
+      "width": 384,
+      "height": 384
+    }
+  },
+  "frameVariants": {
+    "ordinaryWild": {
+      "existingSlotGroup": "frame-wild",
+      "cardKind": "wild",
+      "path": "assets/uno-family/frame-wild-plain.png",
+      "suppressIcon": "icon-wild",
+      "note": "Alternate approved frame; no new registered ID. Apply only when runtime supports per-kind frame selection."
+    }
+  },
+  "excluded": [
+    "icon-wildPassColor",
+    "icon-trickWild",
+    "icon-wildBlock",
+    "icon-mark-speed",
+    "icon-wildSkip2",
+    "icon-wildTargetDraw2",
+    "R07 unique No Mercy icons",
+    "R08 unique Golf / special marks",
+    "R09 numerals",
+    "R10 backs",
+    "R11 coins",
+    "R12 wheel and pointer",
+    "R13 covers"
+  ],
+  "integrationNote": "Registration and mapping only; existing runtime, art IDs, rules and user-installed art unchanged. Assets are generated-art PNGs. No deployment."
+}
