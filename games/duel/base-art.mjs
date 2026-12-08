@@ -239,7 +239,7 @@ export function renderBaseArtCard({doc,ctx,card,label,describe,wonder=false}){
   }
   effect.append(block);
  }
- if(!effect.children.length)effect.append(el('span','duel-asset-label',describe(card)));n.append(costs,effect);return n;
+ if(!effect.children.length&&!base.cards.some(c=>c.id===card.id)&&!base.wonders.some(c=>c.id===card.id))effect.append(el('span','duel-asset-label',describe(card)));n.append(costs,effect);return n;
 }
 export const baseArtCss=`
 .duel-asset-face{position:relative;width:100%;height:100%;aspect-ratio:5/7;container-type:inline-size;overflow:hidden;isolation:isolate;text-align:center;color:#30200d;font-family:var(--ba-font-body,serif);line-height:1.05;pointer-events:none}
