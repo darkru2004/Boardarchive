@@ -136,7 +136,7 @@ export function mountExpansion(container,ctx,mask,resume=null){
   let lastStandingTurn=null;
   function render(){
     if(dead)return;
-    if(s.over)ctx.standingAvatars?.finish(expansionResult(s));
+    if(s.over&&(!guest||endResult))ctx.standingAvatars?.finish(guest?endResult:expansionResult(s));
     else if(lastStandingTurn!==s.turn){if(lastStandingTurn!==null)ctx.standingAvatars?.set(lastStandingTurn,0);lastStandingTurn=s.turn;ctx.standingAvatars?.set(s.turn,2);}
     actionList=[];
     const ms=legal(),p=me(),orient=hasModule(mask,'orient');
