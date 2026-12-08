@@ -1412,10 +1412,10 @@ const STABLE_HUD_CSS = `
 .g-splendor:not(.sx-root) .sp-row>.sp-card:not(.sel):not(.can),.g-splendor:not(.sx-root) .sp-nb{box-shadow:0 3px 5px #140c08b0,0 1px 1px #120a08}
 .g-splendor:not(.sx-root) .sp-tok{filter:drop-shadow(0 2px 2px #180e0a99)}
 @media(max-width:700px) and (orientation:portrait){
- .g-splendor.g-splendor:not(.sx-root){--cw:min(calc((100cqw - 18px)/5),max(40px,calc((100dvh - 282px - var(--sp-opp-count,3)*48px)/5)),126px)!important;gap:4px;justify-content:flex-start}
- .g-splendor.g-splendor:not(.sx-root) .sp-top{height:44px;flex:0 0 44px}
- .g-splendor.g-splendor:not(.sx-root) .sp-opps{flex:none;gap:4px}
- .g-splendor.g-splendor:not(.sx-root) .sp-opp{height:44px;display:grid;grid-template-columns:minmax(106px,.95fr) minmax(0,2fr);grid-template-rows:24px 12px;gap:0 5px;align-items:center;padding:3px 5px!important;overflow:visible}
+ .g-splendor.g-splendor:not(.sx-root){--cw:min(calc((100cqw - 18px)/5),max(40px,calc((100dvh - 372px - var(--sp-opp-count,3)*42px - env(safe-area-inset-top) - env(safe-area-inset-bottom))/4.2)),126px)!important;gap:3px;justify-content:flex-start}
+ .g-splendor.g-splendor:not(.sx-root) .sp-top{height:34px;min-height:34px;flex:0 0 34px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opps{flex:none;gap:3px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp{box-sizing:border-box;height:38px;min-height:38px;display:grid;grid-template-columns:minmax(106px,.95fr) minmax(0,2fr);grid-template-rows:21px 11px;gap:0 5px;align-items:center;padding:2px 5px!important;overflow:visible}
  .g-splendor.g-splendor:not(.sx-root) .sp-oh{grid-column:1;grid-row:1/3;gap:3px;align-items:center}
  .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-av{width:34px;height:39px;margin-top:-5px;border-radius:7px;position:relative;z-index:1;box-shadow:0 2px 4px #0009,0 0 0 1px var(--pc)}
  .g-splendor.g-splendor:not(.sx-root) .sp-av>*{border-radius:inherit!important;object-fit:cover}
@@ -1425,20 +1425,20 @@ const STABLE_HUD_CSS = `
  .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-cb{height:12px;line-height:1;font-size:10px}
  .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-ct{font-size:10px;line-height:1}
  .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-of{grid-column:2;grid-row:2;font-size:9px;line-height:12px;gap:3px;justify-content:flex-end}
- .g-splendor.g-splendor:not(.sx-root) .sp-nobles{height:calc(var(--cw)*.8 + 4px);flex:0 0 calc(var(--cw)*.8 + 4px);align-items:center}
+ .g-splendor.g-splendor:not(.sx-root) .sp-nobles{--cw:min(24cqw,76px)!important;height:52px;flex:0 0 52px;align-items:center}
  .g-splendor.g-splendor:not(.sx-root) .sp-board{flex:1 0 auto;justify-content:center}
  .g-splendor.g-splendor:not(.sx-root) .sp-row{height:calc(var(--cw)*1.4)}
  .g-splendor.g-splendor:not(.sx-root) .sp-row>.sp-slot{height:calc(var(--cw)*1.4)}
- .g-splendor.g-splendor:not(.sx-root) .sp-bank{flex:none;min-height:52px}
- .g-splendor.g-splendor:not(.sx-root) .sp-me{flex:none}
+ .g-splendor.g-splendor:not(.sx-root) .sp-bank{flex:none;min-height:46px;padding:2px 4px 4px!important}
+ .g-splendor.g-splendor:not(.sx-root) .sp-me{flex:none;padding:3px!important}
  .g-splendor.g-splendor:not(.sx-root) .sp-me .sp-av{width:38px;height:42px;border-radius:8px;margin-top:-9px;position:relative;z-index:1}
- .g-splendor.g-splendor:not(.sx-root) .sp-mh{min-height:36px;margin-bottom:2px;gap:4px}
+ .g-splendor.g-splendor:not(.sx-root) .sp-mh{min-height:30px;margin-bottom:2px;gap:4px}
  .g-splendor.g-splendor:not(.sx-root) .sp-mh .sp-mi{white-space:nowrap;font-size:10px}
  .g-splendor.g-splendor:not(.sx-root) .sp-mres{flex:none}
- .g-splendor.g-splendor:not(.sx-root) .sp-mres>.sp-rslot,.g-splendor.g-splendor:not(.sx-root) .sp-mres>.sp-mini{--cw:min(11.5cqw,52px);width:var(--cw);height:calc(var(--cw)*1.4)}
- .g-splendor.g-splendor:not(.sx-root) .sp-mrow{min-height:calc(min(11.5cqw,52px)*1.4)}
- .g-splendor.g-splendor:not(.sx-root) .sp-dock{flex:0 0 104px;height:104px;min-height:104px;max-height:104px;display:grid;grid-template-rows:46px 44px;align-content:center;justify-content:stretch;gap:4px;padding:3px!important}
- .g-splendor.g-splendor:not(.sx-root) .sp-dock .sp-msg{height:46px;min-height:0;justify-content:center;gap:1px;line-height:1.2}
+ .g-splendor.g-splendor:not(.sx-root) .sp-mres>.sp-rslot,.g-splendor.g-splendor:not(.sx-root) .sp-mres>.sp-mini{--cw:min(9.5cqw,42px);width:var(--cw);height:calc(var(--cw)*1.4)}
+ .g-splendor.g-splendor:not(.sx-root) .sp-mrow{min-height:calc(min(9.5cqw,42px)*1.4)}
+ .g-splendor.g-splendor:not(.sx-root) .sp-dock{box-sizing:border-box;flex:0 0 84px;height:84px;min-height:84px;display:grid;grid-template-rows:minmax(0,1fr) 44px;align-content:center;justify-content:stretch;gap:3px;padding:3px!important}
+ .g-splendor.g-splendor:not(.sx-root) .sp-dock .sp-msg{height:auto;min-height:0;justify-content:center;gap:1px;line-height:1.2}
  .g-splendor.g-splendor:not(.sx-root) .sp-dock .sp-msg b{font-size:12px;line-height:1.2}
  .g-splendor.g-splendor:not(.sx-root) .sp-dock .sp-msg small{font-size:11px;line-height:1.2;display:block}
  .g-splendor.g-splendor:not(.sx-root) .sp-dock .sp-need{justify-content:center;flex-wrap:wrap}
