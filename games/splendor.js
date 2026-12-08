@@ -338,6 +338,57 @@ function chooseNoble(s, seat) {
   return { move: { t: 'noble', k: best }, reason: 'pick' };
 }
 
+
+ // S4: visible purchase-route estimation; no hidden draw or reservation identities.
+ function routeAct(s,seat,tr,baseline){
+  const p=s.players[seat],b=bonusOf(p),pts=pointsOf(p),moves=actMoves(s),pa=tr.patience??5;
+  if(baseline.reason==='win'||(baseline.reason==='block'&&maxPts(s)>=10)||s.ending)return baseline;
+  const all=s.table.flat().filter(id=>id!=null).map(id=>CARDS[id]).concat(p.res.map(r=>CARDS[r.id]));
+  const takes=moves.filter(m=>m.t==='take'||m.t==='take2');
+  function distance(c,b,t){
+    const d=c.cost.map((x,i)=>Math.max(0,x-b[i]-t[i]));
+    let gold=t[5];
+    while(gold>0&&Math.max(...d)>0){d[d.indexOf(Math.max(...d))]--;gold--;}
+    return Math.max(sum(d)/3,Math.max(...d)/2)+d.reduce((a,x,i)=>a+(s.supply[i]===0?x*.3:0),0);
+  }
+  const early=Math.max(0,1-pts/15);
+  const ep=3*(maxPts(s)>=11?.35:1)*(.4+.6*early)*(1+(pa-5)*.05);
+  function worth(c){
+    const nb=b.slice();nb[c.col]++;
+    const immediate=s.nobles.some(k=>nobleOk(nb,k))?3:0;
+    let noble=0;for(const k of s.nobles){
+      const d=sum(NOBLES[k].map((n,i)=>Math.max(0,n-b[i])));
+      if(NOBLES[k][c.col]>b[c.col])noble=Math.max(noble,1/(1+d));
+    }
+    let synergy=0;for(const q of all)if(q.id!==c.id&&q.cost[c.col]>b[c.col])synergy+=(q.pts+1)/(2+sum(q.cost));
+    return {value:c.pts+immediate+ep*(1+.5*synergy+noble),gain:c.pts+immediate};
+  }
+  let best=null,bestV=-Infinity;
+  for(const c of all){
+    const d=distance(c,b,p.tok),req=sum(c.cost.map((x,i)=>Math.max(0,x-b[i])));
+    if(req>10)continue;
+    const v=worth(c);
+    const buy=moves.find(m=>m.t==='buy'&&s.table[m.lv-1][m.i]===c.id||m.t==='buyr'&&p.res[m.r].id===c.id);
+    let first=buy,afterD=d;
+    if(!first){
+      if(!takes.length||d===0)continue;
+      let bv=-Infinity;
+      for(const m of takes){
+        const tok=p.tok.slice();for(const k of m.t==='take'?m.g:[m.c,m.c])tok[k]++;
+        if(sum(tok)>10)continue;
+        const nd=distance(c,b,tok),score=d-nd;
+        if(score>bv){bv=score;first=m;afterD=nd;}
+      }
+      if(!first||afterD>=d)continue;
+    }
+    const turns=buy?1:2+afterD;
+    let val=v.value/(turns+.2*Math.max(0,req-3));
+    if(pts+v.gain>=15)val+=10/turns;
+    if(val>bestV){bestV=val;best={move:first,reason:buy?(v.gain>=3?'big':'buy'):first.t};}
+  }
+  return best||baseline;
+ }
+
 // 멀티플레이: 덱 순서와 상대의 비공개 예약 카드 ID를 보내지 않는다.
 function viewFor(s, seat) {
   if (s.v === 2) return expansionViewFor(s, seat);
@@ -409,7 +460,8 @@ const game = {
   },
   botChoose(s, traits, rng, info) {
     const seat = s.turn, inf = info || {};
-    const r = s.phase === 'discard' ? chooseDiscard(s, seat, traits, rng) : s.phase === 'noble' ? chooseNoble(s, seat) : chooseAct(s, seat, traits, rng, inf);
+    let r = s.phase === 'discard' ? chooseDiscard(s, seat, traits, rng) : s.phase === 'noble' ? chooseNoble(s, seat) : chooseAct(s, seat, traits, rng, inf);
+    if(s.phase==='act'&&r.move&&(traits.skill??5)>=8)r=routeAct(s,seat,traits,r);
     if (!r.move) { const ms = this.legalMoves(s); return { move: rng.pick(ms), reason: 'fallback' }; }
     return r;
   },
