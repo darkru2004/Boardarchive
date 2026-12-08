@@ -55,3 +55,54 @@ export function createStandingRenderer({players,art,commonArt,avatar,enabled=tru
   if(enabled)players.forEach((_,seat)=>artFor(seat));
   return {fill,dispose(){disposed=true;cache.clear();preloads.length=0;}};
 }
+
+// Common fixed-slot standing presentation. Does not alter game-owned geometry or rules.
+// Only explicit public event keys are mapped; unknown events leave the portrait alone.
+export function standingEventMood(key){
+  if(key==='start')return 0;
+  if(key==='good'||key==='win')return 1;
+  if(key==='thinking')return 2;
+  if(key==='bad'||key==='overtaken')return 3;
+  if(key==='lose')return 4;
+  return null;
+}
+export function createStandingAvatars({players,commonArt,refresh=()=>{},enabled=true,ImageCtor=globalThis.Image,setTimer=setTimeout,clearTimer=clearTimeout}){
+  const packs=new Map(),moods=new Map(),timers=new Map(),decoded=new Map(),locked=new Set();
+  let disposed=false;
+  const bot=seat=>{const p=players[seat];return enabled&&p&&!p.human&&!p.remote&&p.characterId?p:null;};
+  function packFor(id){
+    if(!packs.has(id)){const pack=commonArt(id);packs.set(id,validStandingArt(pack)?pack:null);}
+    return packs.get(id);
+  }
+  function request(src,seat){
+    let record=decoded.get(src);
+    if(record){if(record.state==='pending')record.seats.add(seat);return record.state==='ready';}
+    if(!ImageCtor){decoded.set(src,{state:'ready'});return true;}
+    record={state:'pending',seats:new Set([seat]),img:new ImageCtor()};decoded.set(src,record);
+    const settle=state=>{if(disposed)return;record.state=state;record.img=null;for(const s of record.seats)refresh(s);record.seats.clear();};
+    record.img.onload=()=>settle('ready');record.img.onerror=()=>settle('failed');record.img.src=src;
+    return record.state==='ready';
+  }
+  function paint(node,seat){
+    if(disposed)return node;
+    const p=bot(seat),pack=p&&packFor(p.characterId),index=moods.get(seat)??0;
+    if(!pack)return node;
+    let src=pack[index];
+    if(!request(src,seat)){src=pack[0];if(!request(src,seat))return node;}
+    node.textContent='';node.style.backgroundImage='url("'+src+'")';node.style.backgroundSize='contain';node.style.backgroundPosition='center bottom';node.style.backgroundRepeat='no-repeat';
+    node.dataset.baStanding='1';node.dataset.standingMood=String(src===pack[index]?index:0);return node;
+  }
+  function cancel(seat){if(timers.has(seat)){clearTimer(timers.get(seat));timers.delete(seat);}}
+  function set(seat,index,{persistent=false}={}){
+    if(disposed||!bot(seat)||locked.has(seat)||!Number.isInteger(index)||index<0||index>4)return;
+    cancel(seat);moods.set(seat,index);if(persistent)locked.add(seat);refresh(seat);
+    if(index!==0&&!persistent)timers.set(seat,setTimer(()=>{timers.delete(seat);if(!disposed&&!locked.has(seat)){moods.set(seat,0);refresh(seat);}},2600));
+  }
+  function event(seat,key){const index=standingEventMood(key);if(index!==null)set(seat,index,{persistent:key==='win'||key==='lose'});}
+  function finish(result){
+    if(typeof result?.coop?.won==='boolean')players.forEach((_,seat)=>set(seat,result.coop.won?1:4,{persistent:true}));
+    else for(const row of Array.isArray(result?.ranking)?result.ranking:[])if(Number.isInteger(row.rank)&&row.rank>0)set(row.seat,row.rank===1?1:4,{persistent:true});
+  }
+  function reset(seat){cancel(seat);locked.delete(seat);moods.delete(seat);if(!disposed)refresh(seat);}
+  return {paint,event,set,finish,reset,dispose(){disposed=true;for(const seat of timers.keys())cancel(seat);for(const rec of decoded.values())if(rec.img){rec.img.onload=null;rec.img.onerror=null;}decoded.clear();packs.clear();moods.clear();locked.clear();}};
+}

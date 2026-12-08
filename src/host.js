@@ -4,7 +4,7 @@ import {activeBadge,profileBadge,localFamilyIdentity} from '../core/family-profi
 // 게임 실행기: 게임 모듈을 불러와 ctx를 만들어 주고, 끝나면 기록 저장·업적 판정·결과 화면을 처리한다.
 import { makeRng } from '../core/rng.js';
 import { artList, artSlots } from './art.js';
-import { commonStandingArt } from '../core/character-standing.js';
+import { commonStandingArt, createStandingAvatars } from '../core/character-standing.js';
 import { loadText, textFor } from '../core/assets.js';
 import { compatInfo, compatOf, canResume } from '../core/compat.js';
 import { applyFonts } from './fontkit.js';
@@ -27,7 +27,7 @@ import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core
 // 이어하기(자동 저장) 슬롯 이름. meta.autosave가 있는 게임만 쓴다. 판이 끝나면 지운다.
 export const AUTO_SLOT = 'auto';
 // Presentation lifetimes are separate from the rule engine and network session.
-function disposePresentation(ctx){for(const item of [ctx?.dialogue,ctx?.tokens,ctx?.layout,ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui,ctx?.themeV3]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
+function disposePresentation(ctx){for(const item of [ctx?.standingAvatars,ctx?.dialogue,ctx?.tokens,ctx?.layout,ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui,ctx?.themeV3]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
 
 // One shared presentation intake for solo, host and guest. The legacy base kit
 // remains the compatibility API for game-owned controls, installed skins and OFF.
@@ -107,18 +107,19 @@ export async function unlockNew(app) {
 
 // 멀티플레이 참가자 자리가 있는 판인지
 // Mark generated portraits so games that cache DOM nodes can replace them on a handoff.
-function trackedAvatar(app,players,seat,size){
+function trackedAvatar(app,players,seat,size,standing=null){
   const p=players[seat];
   const node=p?.characterId?avatar(app,p.characterId,size):avatar(app,null,size,p?.human&&!p?.profileBadge?null:p);
   node.dataset.baSeat=String(seat);node.dataset.baSize=String(size??44);node.dataset.baTakeover=p?.takeover?'1':'0';if(p?.takeover){node.title=p.name+' · 대타 AI';node.setAttribute('aria-label',node.title);}
-  return node;
+  return standing?standing.paint(node,seat):node;
 }
-function refreshPortraits(app,players,root,seat){
+function refreshPortraits(app,players,root,seat,standing=null){
   for(const node of root.querySelectorAll('[data-ba-seat="'+seat+'"]')){
     const size=node.dataset.baSize==='css'?'css':Number(node.dataset.baSize)||44;
-    const fresh=trackedAvatar(app,players,seat,size);
+    const fresh=trackedAvatar(app,players,seat,size,standing);
     node.style.setProperty('--c',fresh.style.getPropertyValue('--c'));node.style.backgroundImage=fresh.style.backgroundImage;
     node.textContent=fresh.textContent;
+    if(fresh.dataset.baStanding||node.dataset.baStanding){for(const prop of ['backgroundSize','backgroundPosition','backgroundRepeat'])node.style[prop]=fresh.style[prop];if(fresh.dataset.baStanding){node.dataset.baStanding='1';node.dataset.standingMood=fresh.dataset.standingMood;}else{delete node.dataset.baStanding;delete node.dataset.standingMood;}}
     for(const key of ['title','aria-label']){if(fresh.hasAttribute(key))node.setAttribute(key,fresh.getAttribute(key));else if(node.dataset.baTakeover==='1')node.removeAttribute(key)}
     node.dataset.baTakeover=players[seat]?.takeover?'1':'0';
   }
@@ -159,6 +160,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     players: players.map(p => ({ seat: p.seat, name: p.human&&!p.profileBadge ? '방장' : p.name, color: p.human&&!p.profileBadge ? REMOTE_COLOR : p.color, initial: p.human&&!p.profileBadge ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
+  const standing=createStandingAvatars({players,commonArt:id=>commonStandingArt(app.portraits,id),refresh:seat=>refreshPortraits(app,players,gameRoot,seat,standing),enabled:entry.id!=='splendor'||!!netHost});
   let instance = null, finished = false, leaving=false, confirmExit = false, layoutMenuMount=null, playMenu=null;
   const replacements=netHost?createTakeoverManager({players,seats,characters:app.characters,gameId:entry.id,rng:makeRng()}):null;
   const reconnectJobs=new Map(),reconnectSeen=new Map();
@@ -169,14 +171,14 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
       if(finished||netHost.ended)return;
       const info=replacements.take(seat);if(!info)return;
       netHost.takeover(info);
-      refreshPortraits(app,players,gameRoot,seat);
+      standing.reset(seat);
       toast(info.originalName+' 연결 끊김 · '+info.name+' 대타 참전');
       const guest=reconnectGuests.find(g=>g.seat===seat);if(!guest||onlineRoom||reconnectJobs.has(seat))return;
       const ctl=new AbortController();reconnectJobs.set(seat,ctl);
       if(!reconnectSeen.has(seat))reconnectSeen.set(seat,new Set());
       hostReconnect({entry,token:guest.resumeToken,signal:ctl.signal,seen:reconnectSeen.get(seat),onLink:(link,token)=>{if(finished||!netHost.reattach(seat,link,token))return false;if(reconnectJobs.get(seat)===ctl)reconnectJobs.delete(seat);return true;}}).catch(()=>{}).finally(()=>{if(reconnectJobs.get(seat)===ctl)reconnectJobs.delete(seat);});
     });
-    netHost.on('restored',seat=>{replacements.restore(seat);refreshPortraits(app,players,gameRoot,seat);toast(players[seat].name+' 재접속 · 조작권 반환');});
+    netHost.on('restored',seat=>{replacements.restore(seat);standing.reset(seat);toast(players[seat].name+' 재접속 · 조작권 반환');});
     if(onlineRoom){
       const tryRestore=(slot,link)=>{const g=reconnectGuests.find(x=>x.slot===slot);if(g&&!finished&&netHost.isLost(g.seat))netHost.reattach(g.seat,link,g.resumeToken);};
       onlineOff=onlineRoom.on('peer',tryRestore);
@@ -215,14 +217,15 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     bgm,                                      // BGM 재생기(실행기가 알아서 틀어 주므로 게임은 보통 쓰지 않는다)
     fx: makeFx({ fast: app.fast, game: entry.id }),           // 공통 이펙트(움직임·소리·진동). 게임에서 ctx.fx.scope(게임루트)로 사용
     rng: makeRng(),
-    avatar: (seat, size) => trackedAvatar(app,players,seat,size),
+    avatar: (seat, size) => trackedAvatar(app,players,seat,size,standing),
     net: netHost,                             // Wi-Fi 방장일 때만(core/netplay.js makeNetHost). 혼자 하는 판은 null
+    standingAvatars:standing,
     standingArt: id => commonStandingArt(app.portraits,id),
     art: group => artList(app, entry.id, group),   // 사용자가 올린 일러스트 주소 배열(없으면 [])
     artAt: group => artSlots(app, entry.id, group),   // 번호 그대로(빈 칸 null): artAt('cards')[n-1] = n번 그림. 100장 넘는 그룹·일부만 넣은 경우용
     text: textFor(strings),                   // 원작 문구(자산 JSON): ctx.text('키', '직접 쓴 요약') — 없으면 요약을 그대로
-    say: dialogue.legacy,                      // 기존 게임의 호출 방식 유지
-    dialogue: { say: dialogue.say, createDisplay: dialogue.createDisplay, dispose: dialogue.dispose },           // v2: 공개 이벤트 + 대상 + 발언 정책
+    say: (seat,key)=>{const line=dialogue.legacy(seat,key);standing.event(seat,key);return line;},
+    dialogue: { say: (seat,key,options)=>{const line=dialogue.say(seat,key,options);standing.event(seat,key);return line;}, createDisplay: dialogue.createDisplay, dispose: dialogue.dispose },           // v2: 공개 이벤트 + 대상 + 발언 정책
     // 이어하기: 게임이 수를 둘 때마다 상태를 저장하고(autosave), 다음에 '이어하기'로 열면 resumeState로 돌려준다
     resumeState: resume && resume.data ? resume.data.state : null,
     autosave: auto ? (state => { if (!finished) saveCampaign(app.storage, { gameId: entry.id, slot: autoSlot, gameVersion: mod.meta.version, compatVersion, saveSchema: mod.meta.autosave.schema || 1, data: { state, seats, difficulty, ...(cup?{clubCup:cup}:{}) } }).catch(() => {}); }) : null,
@@ -234,7 +237,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
       save: (slot, data, saveSchema = 1) => saveCampaign(app.storage, { gameId: entry.id, slot, gameVersion: mod.meta.version, compatVersion, saveSchema, data })
     },
     async finish(result) {
-      if (finished) return; finished = true;stopReconnect();
+      if (finished) return; finished = true;stopReconnect();standing.finish(result);
       if (netHost) netHost.end(result);         // 손님도 결과 화면으로(게임이 먼저 보냈으면 그대로)
       let rec;
       try {
@@ -305,6 +308,7 @@ export async function launchGuestGame(app, entry, session, link = null, identity
   if(app.loadGameArt&&!await app.loadGameArt(entry.id))throw Error('게임 그림 불러오기가 취소됐어요');
   const players = guestPlayers(session.start,profileBadge(identity));
   const root = h('div', {}), gameRoot = h('div', {});
+  const standing=createStandingAvatars({players,commonArt:id=>commonStandingArt(app.portraits,id),refresh:seat=>refreshPortraits(app,players,gameRoot,seat,standing)});
   let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null;
   const cleanup = () => { if(done)return;done = true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.dispose(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
   const leave=()=>{cleanup();return app.goHome()};
@@ -316,15 +320,17 @@ export async function launchGuestGame(app, entry, session, link = null, identity
   const ctx = guestCtx({
     session, entry, players, fast: app.fast,dialogueSpeed:fxPrefs.dialogueSpeed,
     fx: makeFx({ fast: app.fast, game: entry.id }),
-    avatar: (seat, size) => trackedAvatar(app,players,seat,size),
+    avatar: (seat, size) => trackedAvatar(app,players,seat,size,standing),
     standingArt: id => commonStandingArt(app.portraits,id),
     art: group => artList(app, entry.id, group),
     artAt: group => artSlots(app, entry.id, group),
-    onFinish: result => {if(!done)showGuestResult(app, entry, players, result, leave)}
+    onFinish: result => {if(!done){standing.finish(result);showGuestResult(app, entry, players, result, leave)}}
   });
+  ctx.standingAvatars=standing;
+  ctx.standingArt=id=>commonStandingArt(app.portraits,id);
   ctx.immersive = !!entry.immersive;
-  session.on('takeover',info=>{if(done)return;applyGuestTakeover(players,info);refreshPortraits(app,players,gameRoot,info.seat);toast((info.originalName||'손님')+' 연결 끊김 · '+info.name+' 대타 참전');});
-  session.on('restored',info=>{if(done)return;applyGuestRestore(players,info);refreshPortraits(app,players,gameRoot,info.seat);toast(info.name+' 재접속 · 조작권 반환');});
+  session.on('takeover',info=>{if(done)return;applyGuestTakeover(players,info);standing.reset(info.seat);toast((info.originalName||'손님')+' 연결 끊김 · '+info.name+' 대타 참전');});
+  session.on('restored',info=>{if(done)return;applyGuestRestore(players,info);standing.reset(info.seat);toast(info.name+' 재접속 · 조작권 반환');});
   const reconnectBtn=h('button',{class:'btn go',hidden:true,style:'position:fixed;z-index:10000;top:8px;left:50%;transform:translateX(-50%);max-width:90vw;'},'재접속');
   root.append(reconnectBtn);
   reconnectBtn.onclick=async()=>{
@@ -353,7 +359,7 @@ export async function launchGuestGame(app, entry, session, link = null, identity
   const showLost=why=>{if(done||ctx._ended)return;const can=why!=='bye'&&!!session.start?.resumeToken;reconnectBtn.hidden=!can;toast(can?'연결 끊김 · AI가 대신 진행 중. 재접속을 누르세요.':'방장과 연결이 끊겼어요.');};
   session.on('lost',showLost);
   if(session.lost)showLost('closed');
-  const recordGuestEnd=result=>{ctx._ended=true;reconnectBtn.hidden=true;reconnectCtl?.abort();if(identity&&session.start?.familyMatch&&session.familyEnd)saveFamilyEntry(app.storage,{identity,match:session.start.familyMatch,end:session.familyEnd,result,seat:session.seat,gameId:entry.id,gameVersion:mod.meta.version,network:true}).catch(e=>toast('개인 전적 저장 실패: '+e.message));};
+  const recordGuestEnd=result=>{standing.finish(result);ctx._ended=true;reconnectBtn.hidden=true;reconnectCtl?.abort();if(identity&&session.start?.familyMatch&&session.familyEnd)saveFamilyEntry(app.storage,{identity,match:session.start.familyMatch,end:session.familyEnd,result,seat:session.seat,gameId:entry.id,gameVersion:mod.meta.version,network:true}).catch(e=>toast('개인 전적 저장 실패: '+e.message));};
   session.on('end',recordGuestEnd);
   if(session.result)recordGuestEnd(session.result);
   loadScope(app, entry.id).catch(() => {});
