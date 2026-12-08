@@ -967,7 +967,7 @@ main[data-ui-theme] button[data-ui-role]:not(#_):not(#_){min-height:44px;padding
 main[data-ui-theme] .fp-speech[data-ui-role]:not(#_):not(#_){overflow-wrap:anywhere;padding:5px 7px}
 main[data-ui-theme] [data-ui-role][hidden]{display:none!important}
 @media(max-width:650px){main[data-ui-theme] [data-ui-role="panel-player"]:not(#_):not(#_){padding:6px}main[data-ui-theme] .badge[data-ui-role]{width:30px;height:30px;padding:3px}}
-`;shadow.append(sharedStyle);
+`;sharedStyle.textContent+=`\n.badge:has(>.av:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_){padding:0!important;background:transparent!important;border-color:transparent!important;border-image:none!important;border-radius:0!important;box-shadow:none!important;outline:none!important}.badge:has(>.av:is(.ba-profile-standing,[data-ba-standing]))::before,.badge:has(>.av:is(.ba-profile-standing,[data-ba-standing]))::after{content:none!important;display:none!important}.badge>.av:is(.ba-profile-standing,[data-ba-standing]){width:100%!important;height:100%!important;background-color:transparent!important;background-size:contain!important;background-position:center bottom!important;background-repeat:no-repeat!important;border-radius:0!important;box-shadow:none!important}.badge[data-ui-role=avatar-active]>.av:is(.ba-profile-standing,[data-ba-standing]){filter:drop-shadow(0 0 4px #ffd66f)}\n`;shadow.append(sharedStyle);
 shadow.querySelector('#status')?.setAttribute('data-ui-role','panel-standard');
 shadow.querySelector('#feed')?.parentElement?.setAttribute('data-ui-role','panel-log');
 for(const b of shadow.querySelectorAll('header button'))b.dataset.uiRole='button-secondary';
@@ -1280,7 +1280,7 @@ function tiles(cards,fn=null,selected=()=>false){return '<div class="hand">'+car
 function panel(pl,p){
  const s=table.s,mine=p===0,card=s.phase==='plant'&&s.active===0?pl.hand[0]:s.phase==='pending'?(pl.pending.includes(chosen)?chosen:pl.pending[0]):null;
  const controls=!s.offer&&mode===''&&!(s.phase==='trade'&&table.bids.length);
- const badge=mine?'':'<span data-ui-role="'+(s.active===p?'avatar-active':'avatar-frame')+'" data-avatar="'+p+'" class="badge" style="--c:'+table.seats[p].card.color+'">'+table.seats[p].card.initial+'</span>';
+ const badge='<span data-ui-role="'+(s.active===p?'avatar-active':'avatar-frame')+'" data-avatar="'+p+'" class="badge" style="--c:'+table.seats[p].card.color+'">'+table.seats[p].card.initial+'</span>';
  return '<section data-ui-role="panel-player" data-seat="'+p+'" class="panel '+(s.active===p?'active':'')+'"><h2>'+badge+person(p)+' · <span data-ui-role="counter-score" data-score class="'+(art.gold?'gold-icon':'')+'">'+'<span data-ba-major="score-total" data-ba-value="'+pl.coins.length+'">'+pl.coins.length+'</span>골드</span></h2><div class="fields">'+pl.fields.map((f,j)=>'<div data-field="'+j+'" class="field '+(art.field?'has-field-art':'')+'">'+fieldContents(f,j)+(mine?'<div class="btns">'+button('심기',"plant("+j+")",!card||!B.legalFields(s,0,card).includes(j)||!controls)+button('수확',"doAction({type:\'harvest\',field:"+j+"})",!B.canHarvest(s,0,j)||!controls)+'</div>':'')+'</div>').join('')+'</div><p class="muted">손패 '+pl.hand.length+'장'+(mine?' · 왼쪽부터 심기':' · 비공개')+'</p>'+(mine?tiles(pl.hand):'')+(pl.pending.length?'<b>의무 재배</b>'+tiles(pl.pending,mine?c=>"chosen='"+c+"';render()":null,c=>mine&&c===(chosen||pl.pending[0])):'')+'</section>';
 }
 function plant(i){const s=table.s,c=s.phase==='plant'?s.players[0].hand[0]:chosen||s.players[0].pending[0];doAction({type:s.phase==='plant'?'plantHand':'plantPending',card:c,field:i});}
@@ -1353,19 +1353,19 @@ function mountNetwork(){
  function finishNet(){
   if(finished||!v?.board.ranking)return;
   const res=guest?net.result:N.result(st);if(!res){draftNotice='방장 결과 확정 대기';renderNet();return;}
-  finished=true;ctx.finish?.(res);
+  finished=true;ctx.standingAvatars?.finish(res);ctx.finish?.(res);
  }
- let lastFxView=null;
+ let netStandingTurn=null,lastFxView=null;
  function renderNet(){
   if(dead)return;
   v=authority?N.viewFor(st,me):st;if(!v)return;const previous=lastFxView,changed=previous&&v.serial===previous.serial+1;lastFxView=v;
-  const s=v.board,d=v.decision,own=!lost&&!waiting&&!d.auto&&d.seat===me&&s.phase!=='ended',mine=s.players[me];
+  const s=v.board,d=v.decision;const shown=s.phase==='ended'||d.auto?null:hostPlayers[d.seat]?.seat??null;if(shown!==netStandingTurn){if(netStandingTurn!==null)ctx.standingAvatars?.set(netStandingTurn,0);netStandingTurn=shown;if(shown!==null)ctx.standingAvatars?.set(shown,2);}const own=!lost&&!waiting&&!d.auto&&d.seat===me&&s.phase!=='ended',mine=s.players[me];
   const ph={plant:'손패 심기',trade:'협상',pending:'의무 재배',draw:'보충',ended:'최종 순위'};
   actions=[];names=hostPlayers.map(p=>p.name);
   const status=s.phase==='ended'?'게임 종료':lost?'연결 끊김':waiting?'행동 확인 중':d.auto?'협상 진행 중':playerName(d.seat)+' 결정 중';
   $('status').innerHTML='<b>'+s.turn+'턴 · '+playerName(s.active)+' · '+ph[s.phase]+'</b> <small><span data-deck class="'+(art.back?'deck-art':'')+'">덱 '+s.deckCount+'장</span> · 소진 '+s.exhaustions+'/3 · '+status+'</small>';
   function seatPanel(pl,i){
-   const local=i===me,badge=local?'':'<span class="badge" data-ui-role="avatar-inactive" data-avatar="'+i+'">P'+(i+1)+'</span>';
+   const local=i===me,badge='<span class="badge" data-ui-role="'+(s.phase!=='ended'&&!d.auto&&d.seat===i?'avatar-active':'avatar-inactive')+'" data-avatar="'+i+'">P'+(i+1)+'</span>';
    const fields=pl.fields.map((f,j)=>{
     let ctrl='';
     if(local&&own){for(const a of v.moves.filter(a=>a.field===j)){
@@ -1428,10 +1428,10 @@ function mountNetwork(){
  return {destroy(){dead=true;clearTimeout(networkTimer);drag.destroy();offs.forEach(off=>off());shadow.removeEventListener('click',click);fxReset();fxAnchor.remove();disposeSharedUi();host.remove();}};
 }
 
-function paintAvatars(){for(const el of shadow.querySelectorAll('[data-avatar]')){const p=+el.dataset.avatar,av=ctx?.avatar?.(hostPlayers[p]?.seat,ctx?.ui?.theme?'css':38);if(av instanceof Node)el.replaceChildren(av);}for(const el of shadow.querySelectorAll('.players .panel')){const i=[...shadow.querySelectorAll('.players .panel')].indexOf(el)+1;const e=feed.find(x=>x.p===i&&x.voice);if(e){const bubble=document.createElement('p');bubble.className='fp-speech';bubble.dataset.uiRole='bubble-speech';bubble.textContent=e.voice;el.querySelector('h2')?.after(bubble);}}}
+let localStandingTurn=null;function paintAvatars(){const turn=table.s.phase==='ended'?null:hostPlayers[table.s.active]?.seat??null;if(turn!==localStandingTurn){if(localStandingTurn!==null)ctx?.standingAvatars?.set(localStandingTurn,0);localStandingTurn=turn;if(turn!==null)ctx?.standingAvatars?.set(turn,2);}for(const el of shadow.querySelectorAll('[data-avatar]')){const p=+el.dataset.avatar,av=ctx?.avatar?.(hostPlayers[p]?.seat,ctx?.ui?.theme?'css':38);if(av instanceof Node)el.replaceChildren(av);}for(const el of shadow.querySelectorAll('.players .panel')){const i=[...shadow.querySelectorAll('.players .panel')].indexOf(el)+1;const e=feed.find(x=>x.p===i&&x.voice);if(e){const bubble=document.createElement('p');bubble.className='fp-speech';bubble.dataset.uiRole='bubble-speech';bubble.textContent=e.voice;el.querySelector('h2')?.after(bubble);}}}
 function persist(){if(!ctx||restoring||sent||dead)return;try{const state={};for(const [k,v] of Object.entries(table))if(!['onEvent','onDecision','onProbe','seats','mem','human','humanSeats'].includes(k))state[k]=v;const data={version:1,ids:hostPlayers.map(p=>p.characterId||'human'),state,mem:table.mem,feed,paused,done,hadTurn,partner,mode,give:[...give],ask,chosen};ctx.autosave?.(JSON.parse(JSON.stringify(data,(_,v)=>v instanceof Set?{__set:[...v]}:v)));}catch(e){console.warn('bohnanza autosave',e);}}
 function restore(){const saved=ctx?.resumeState;try{if(saved?.version===1&&JSON.stringify(saved.ids)===JSON.stringify(hostPlayers.map(p=>p.characterId||'human'))){const d=JSON.parse(JSON.stringify(saved),(_,v)=>v&&Object.hasOwn(v,'__set')?new Set(v.__set):v);B.assertState(d.state.s);Object.assign(table,d.state);table.mem=d.mem.map(m=>Object.assign(new BeanMemory(table.seats.length),m));feed=d.feed||[];paused=!!d.paused;done=!!d.done;hadTurn=d.hadTurn;partner=d.partner;mode=d.mode||'';give=new Set(d.give);ask=d.ask||[];chosen=d.chosen;}}catch(e){console.warn('bohnanza restore',e);}fxEvents=[];fxPrevious=null;fxFresh=!saved;restoring=false;render();}
-function finishGame(){if(sent||table.s.phase!=='ended')return;sent=true;const ranking=table.s.ranking.map((r,i)=>({seat:hostPlayers[r.player].seat,rank:i+1,score:r.coins}));ctx.clearAutosave?.();ctx.finish?.({ranking,summary:'보난자 · '+names[table.s.ranking[0].player]+' 승리',detail:{turns:table.s.turn}});}
+function finishGame(){if(sent||table.s.phase!=='ended')return;sent=true;const ranking=table.s.ranking.map((r,i)=>({seat:hostPlayers[r.player].seat,rank:i+1,score:r.coins}));ctx.standingAvatars?.finish({ranking});ctx.clearAutosave?.();ctx.finish?.({ranking,summary:'보난자 · '+names[table.s.ranking[0].player]+' 승리',detail:{turns:table.s.turn}});}
 function handle(code){const exact={'pauseGame()':pauseGame,'newGame()':newGame,'endTrade()':endTrade,'respond(true)':()=>respond(true),'respond(false)':()=>respond(false),'send()':send,'clearDraft();render()':()=>{clearDraft();render()},'table.bids=[];table.picked=true;render()':()=>{table.bids=[];table.picked=true;render()},'finishGame()':finishGame};if(exact[code])return exact[code]();let m;if(m=code.match(/^draft\('([a-z]+)'\)$/))return draft(m[1]);if(m=code.match(/^plant\((\d+)\)$/))return plant(+m[1]);if(m=code.match(/^selectBid\((\d+)\)$/))return selectBid(+m[1]);if(m=code.match(/^toggle\('([a-z]+-\d+)'\)$/))return toggle(m[1]);if(m=code.match(/^add\('([a-z]+)'\)$/))return add(m[1]);if(m=code.match(/^ask\.splice\((\d+),1\);render\(\)$/)){ask.splice(+m[1],1);return render()}if(m=code.match(/^chosen='([a-z]+-\d+)';render\(\)$/)){chosen=m[1];return render()}if(m=code.match(/^doAction\(\{type:'harvest',field:(\d+)\}\)$/))return doAction({type:'harvest',field:+m[1]});if(m=code.match(/^doAction\(\{type:'(endPlant|draw)'\}\)$/))return doAction({type:m[1]});if(code.startsWith("table.act({type:'cancel'")){if(table.s.offer?.from===0){table.act({type:'cancel',player:0});table.depth=0;table.previous=null;notice='제안을 취소했어.';return render()}}throw Error('unknown UI action '+code);}
 const dragStyle=document.createElement('style');dragStyle.textContent='#mine [data-bean]{touch-action:pan-x;cursor:grab}#mine [data-field].ba-stage-drop{outline:3px solid #e8cc82;outline-offset:-3px}';shadow.append(dragStyle);
 const dragAllowed=()=>!dead&&!mode&&!table.s.offer&&((table.s.phase==='plant'&&table.s.active===0)||table.s.phase==='pending'&&table.s.players[0].pending.length>0);
