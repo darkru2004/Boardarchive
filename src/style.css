@@ -798,3 +798,7 @@ html.aa-frame-game:not(.aa-frame-favorite) .archive-shell .archive-gallery #favG
  .archive-shell .gcard .meta{white-space:normal;overflow-wrap:anywhere}
  .archive-shell .archive-duration{white-space:nowrap}
 }
+
+/* Shared neutral standing as static character profile; preserve existing avatar bounds. */
+.av.ba-profile-standing{background-size:cover;background-position:center 15%;background-repeat:no-repeat}
+.hero .av.ba-profile-standing{background-size:contain;background-position:center bottom}

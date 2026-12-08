@@ -1,3 +1,4 @@
+import {characterPortrait} from '../core/character-standing.js';
 // 화면 도우미. 텍스트는 항상 textContent로 넣어 데이터(캐릭터 이름·대사)가 코드로 해석되지 않게 한다.
 export function h(tag, attrs, ...kids) {
   const e = document.createElement(tag);
@@ -22,9 +23,10 @@ export function avatar(app, characterId, size = 44, who = null) {
   const c = who ? { color: who.color || '#e0563a', initial: who.initial || '손' } : characterId ? (app.lookup(characterId)||{color:'#687d75',initial:'AI'}) : { color: '#2a7de1', initial: '나' };
   const chosen=who?.profileBadge?.avatarCharacterId??who?.avatarCharacterId;
   const portraitId=typeof chosen==='string'&&app.characters?.some(card=>card.id===chosen&&card.status!=='retired')?chosen:null;
-  const img = characterId ? app.portraits.get(characterId) : portraitId ? (app.portraits.get(portraitId)||app.portraits.get('standing:'+portraitId+':neutral')) : null;
+  const portrait=characterPortrait(app.portraits,characterId||portraitId);
+  const img=portrait?.src;
   const dim = typeof size === 'number' ? `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px;` : '';
-  const e = h('div', { class: 'av', style: `${dim}--c:${c.color}` }, img ? null : c.initial);
+  const e = h('div', { class: 'av'+(portrait?.standing?' ba-profile-standing':''), style: `${dim}--c:${c.color}` }, img ? null : c.initial);
   if (img) e.style.backgroundImage = `url("${img}")`;
   return e;
 }

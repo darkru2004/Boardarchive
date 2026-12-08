@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createStandingAvatars,standingEventMood} from '../core/character-standing.js';
+import {createStandingAvatars,standingEventMood,characterPortrait} from '../core/character-standing.js';
 const pack=Array.from({length:5},(_,i)=>'data:image/webp;base64,'+['AAAA','BBBB','CCCC','DDDD','EEEE'][i]);
 const node=()=>({textContent:'AI',style:{},dataset:{}});
 test('shared fixed-slot portraits use public mood events and keep humans unchanged',()=>{
@@ -19,4 +19,11 @@ test('incomplete art and disabled specialized renderer retain original avatar',(
  for(const [enabled,p] of [[true,pack.slice(0,4)],[false,pack]]){
   const c=createStandingAvatars({players:[{characterId:'bot'}],commonArt:()=>p,enabled,ImageCtor:null});assert.equal(c.paint(node(),0).textContent,'AI');c.dispose();
  }
+});
+
+test('neutral is canonical profile and old portrait stays available as fallback',()=>{
+ const old='data:image/jpeg;base64,AAAA', neutral=pack[0];const images=new Map([['bot',old]]);
+ assert.deepEqual(characterPortrait(images,'bot'),{src:old,standing:false});images.set('standing:bot:neutral',neutral);
+ assert.deepEqual(characterPortrait(images,'bot'),{src:neutral,standing:true});assert.equal(images.get('bot'),old);
+ images.set('standing:bot:neutral','invalid');assert.deepEqual(characterPortrait(images,'bot'),{src:old,standing:false});assert.equal(characterPortrait(images,'missing'),null);
 });
