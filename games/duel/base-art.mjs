@@ -41,7 +41,7 @@ export function renderBaseArtCard({doc,ctx,card,label,describe,wonder=false}){
  const addImg=(parent,src,cls,alt='')=>{if(!src)return null;const n=el('img',cls);n.src=src;n.alt=alt;n.draggable=false;parent.append(n);return n;};
  const n=el('div','duel-asset-face'+(wonder?' duel-asset-wonder':''));n.dataset.color=card.color||'wonder';const v8=!wonder&&isFrameV8(frame);if(v8)n.dataset.frameLayout='v8';n.setAttribute('role','img');n.setAttribute('aria-label',label(card.id)+' · '+describe(card));
  addImg(n,image,'duel-asset-illustration');addImg(n,frame,'duel-asset-frame');
- const title=el('span','duel-asset-name',label(card.id));if(v8){title.style.setProperty('--title-units',String(Math.max(4,Array.from(label(card.id)).length)));title.title=label(card.id);}n.append(title);
+ const title=el('span','duel-asset-name',label(card.id));if(v8||wonder){title.style.setProperty('--title-units',String(Math.max(4,Array.from(label(card.id)).length)));title.title=label(card.id);}n.append(title);
  if(!wonder)n.append(el('span','duel-asset-age',['','I','II','III'][card.stage]||''));
  const costs=el('div','duel-asset-costs'),effect=el('div','duel-asset-effects');
  function chip(parent,g,k,value,alt){const x=el('span','duel-asset-chip');if(!addImg(x,baseArt(ctx,g,k),'duel-asset-icon',alt))x.append(el('span','duel-asset-label',alt));if(value!=null)x.append(el('b','duel-asset-num',String(value)));parent.append(x);return x;}
@@ -160,4 +160,12 @@ export const baseArtCss=`
 .g-7-wonders-duel .duel-asset-face[data-frame-layout=v8] .duel-asset-costs .duel-asset-num{font:800 clamp(8px,13cqw,27px)/1 Georgia,"Times New Roman",serif;color:#fff7dc!important;text-shadow:0 1px 2px #201408}
 .g-7-wonders-duel .duel-asset-face[data-frame-layout=v8] .duel-asset-free,.g-7-wonders-duel .duel-asset-face[data-frame-layout=v8] .duel-asset-costs .duel-asset-label{font:700 clamp(7px,11cqw,22px)/1.05 var(--ufk,var(--fk,serif));color:#fff7dc!important;text-shadow:0 1px 2px #201408}
 .g-7-wonders-duel .duel-asset-face[data-frame-layout=v8] .duel-asset-chain{display:none}
+
+/* Wonder art must remain visible even when the legacy horizontal frame has an opaque aperture. */
+.g-7-wonders-duel .duel-asset-wonder .duel-asset-illustration{left:7%;top:15%;width:86%;height:57%;z-index:2;object-fit:cover!important;border-radius:2px}
+.g-7-wonders-duel .duel-asset-wonder .duel-asset-name{left:10%;right:10%;top:2%;height:12%;z-index:3;font-family:var(--ufd,var(--fd,serif));font-size:clamp(7px,min(6.5cqw,calc(76cqw / var(--title-units,4))),26px);line-height:1;white-space:nowrap;color:#29180c}
+.g-7-wonders-duel .duel-asset-wonder .duel-asset-costs,.g-7-wonders-duel .duel-asset-wonder .duel-asset-effects{z-index:3;overflow:hidden}
+.g-7-wonders-duel .duel-asset-wonder .duel-asset-costs .duel-asset-num,.g-7-wonders-duel .duel-asset-wonder .duel-asset-effects .duel-asset-num{font-family:Georgia,"Times New Roman",serif;font-size:clamp(7px,5cqw,22px)}
+.g-7-wonders-duel .duel-asset-wonder .duel-asset-label,.g-7-wonders-duel .duel-asset-wonder .duel-asset-free{font-size:clamp(6px,3.3cqw,15px)}
+.g-7-wonders-duel .duel-exp-dialog-card>.duel-asset-wonder{max-width:100%}
 `;
