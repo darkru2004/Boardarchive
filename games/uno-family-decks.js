@@ -76,12 +76,12 @@ export const SOURCES=Object.freeze({
   swap:['https://service.mattel.com/instruction_sheets/JCV59-Swap.pdf','https://cardgameuno.fandom.com/wiki/UNO_Swap_Pack'],
   speed:['https://service.mattel.com/instruction_sheets/JCV57-Speed.pdf','https://cardgameuno.fandom.com/wiki/UNO_Speed_Pack'],
   billie:['https://service.mattel.com/instruction_sheets/JHG45_English.pdf','https://cardgameuno.fandom.com/wiki/UNO_Billie_Eilish_Pack'],
-  defense:['https://manuals.plus/m/54928635506f6eb485a71c88f6fc569746c78e69c5fe5ceba2b4c22d0814f1c0','https://matteluno.fandom.com/wiki/Uno_Add-On_Packs'],
-  'all-wild':['https://boardgamegeek.com/boardgame/352997','https://cardgameuno.fandom.com/wiki/UNO_All_Wild%21'],
-  'no-mercy':['https://service.mattel.com/instruction_sheets/HVW18-Eng.pdf','https://www.reddit.com/r/unocardgame/comments/1uqxy3u/help/'],
+  defense:['https://manuals.plus/m/54928635506f6eb485a71c88f6fc569746c78e69c5fe5ceba2b4c22d0814f1c0','https://www.target.com/p/-/A-94788180','https://matteluno.fandom.com/wiki/Uno_Add-On_Packs'],
+  'all-wild':['https://boardgamegeek.com/boardgame/352997','https://gigazine.net/news/20220514-uno-all-wild/','https://cardgameuno.fandom.com/wiki/UNO_All_Wild%21'],
+  'no-mercy':['https://service.mattel.com/instruction_sheets/HVW18-Eng.pdf','https://www.reddit.com/r/unocardgame/comments/1uqxy3u/help/','https://boardgamegeek.com/thread/3703982/whats-the-card-count','https://steamcommunity.com/sharedfiles/filedetails/?id=3099720582'],
   'spin-2005':['https://service.mattel.com/instruction_sheets/J3719.pdf'],
   golf:['https://service.mattel.com/instruction_sheets/JGM11_DOM.pdf','https://matteluno.fandom.com/wiki/Uno_Golf'],
-  'mercy-expansion':['https://service.mattel.com/instruction_sheets/JJB29_English.pdf','https://boardgamegeek.com/boardgame/450636/uno-show-em-no-mercy-expansion-pack']
+  'mercy-expansion':['https://service.mattel.com/instruction_sheets/JJB29_English.pdf','https://www.reddit.com/r/unocardgame/comments/1iu2s9h/details_about_uno_no_mercy_expansion_packjjb29/','https://boardgamegeek.com/boardgame/450636/uno-show-em-no-mercy-expansion-pack']
 });
 // Never mutate classic v1 CARDS. Copy its existing IDs only when assembling
 // an isolated expansion state. Unknown or repeated pack IDs fail closed.
