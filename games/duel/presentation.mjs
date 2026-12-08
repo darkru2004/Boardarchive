@@ -388,14 +388,14 @@ const css=`
 
 /* Seven: shared board camera, local DOM artwork layer. */
 .g-7-wonders-duel .duel-draft.seven-map-mounted{overflow:hidden;touch-action:none;min-height:0;isolation:isolate}
-.g-7-wonders-duel .seven-map-pan{position:absolute;inset:0;touch-action:none;z-index:0}
+.g-7-wonders-duel .seven-map-viewport{position:absolute;inset:0 36px 0 0;overflow:hidden;touch-action:none}.g-7-wonders-duel .seven-map-pan{position:absolute;inset:0;touch-action:none;z-index:0}
 .g-7-wonders-duel .seven-map-world{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;z-index:1;--dw:100px;--dh:140px}
 .g-7-wonders-duel .duel-draft.seven-map-mounted .seven-map-world .duel-card,.g-7-wonders-duel .duel-draft.seven-map-mounted .seven-map-world .duel-peek{--dw:100px;--dh:140px;pointer-events:auto;width:100px!important;height:140px!important}
 .g-7-wonders-duel .duel-draft[data-map-moving=true] .seven-map-pan{z-index:3;cursor:grab}
-.g-7-wonders-duel .seven-map-tools{position:absolute;bottom:3px;right:3px;display:flex;gap:2px;z-index:6}
-.g-7-wonders-duel .seven-map-tools button{min-height:30px!important;min-width:30px;padding:3px 6px!important;font:700 11px/1 system-ui;background:#211b13ec!important;border:1px solid #bcaa83;color:#fff4d3}
+.g-7-wonders-duel .seven-map-tools{position:absolute;bottom:3px;right:2px;display:flex;flex-direction:column;gap:2px;z-index:6}
+.g-7-wonders-duel .seven-map-tools button{min-height:30px!important;min-width:30px;padding:3px 2px!important;font:700 11px/1 system-ui;background:#211b13ec!important;border:1px solid #bcaa83;color:#fff4d3}
 .g-7-wonders-duel .seven-map-tools button[aria-pressed=true]{background:#376e86!important}
-.g-7-wonders-duel .seven-map-mini{z-index:6;right:3px;top:3px;width:78px;height:56px;background:#201910dd}
+.g-7-wonders-duel .seven-map-mini{z-index:6;right:38px;top:3px;width:78px;height:56px;background:#201910dd}
 .g-7-wonders-duel .seven-map-world .duel-card:disabled{pointer-events:none}
 .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]>.duel-wonder{position:relative;display:block!important;padding:0!important;overflow:hidden;border-radius:4px;min-width:48px;max-width:none}
 .g-7-wonders-duel .seven-wonder-thumb{position:relative;display:block;width:100%;height:100%;overflow:hidden;background:#543d26}
@@ -446,6 +446,19 @@ const css=`
  .g-7-wonders-duel .duel-military{height:24px}
  .g-7-wonders-duel .duel-progress{height:28px;min-height:28px;max-height:28px}
 }
+
+.g-7-wonders-duel .duel-body>.duel-draft[data-empty=true]{display:none!important}
+.g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"][data-empty=true]{display:none!important}
+.g-7-wonders-duel .duel-draft-wonder>.duel-asset-wonder{min-height:0}
+.g-7-wonders-duel .duel-exp-dialog-card>.seven-wonder-fallback{width:min(360px,85vw);margin:5px auto}
+.g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]>.duel-owned-all{color:#fff3d4}
+@media(orientation:landscape) and (max-height:450px){
+ .g-7-wonders-duel .seven-map-tools button{min-height:26px!important;font-size:10px}
+ .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]{grid-auto-rows:minmax(34px,1fr)}
+ .g-7-wonders-duel .duel-seat>.duel-owned-row[data-owned="불가사의"]>.duel-wonder{min-height:34px!important;max-height:64px!important}
+ .g-7-wonders-duel .duel-seat>.seven-stacks{height:42px;min-height:42px;max-height:42px;--stack-height:42px}
+ .g-7-wonders-duel .duel-draft-wonder>span{font-size:10px}
+}
 `;
 export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,data,colors,names,showDef,cost,desc,getView,human,quote,sale,openOwned,selectCard,commit,commitDrag=commit,selectSpecial}){
  const doc=root.ownerDocument,el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -477,7 +490,7 @@ export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,da
   const {node,slots,stage,pitch}=spec;if(!slots.length)return null;
   const W=100,H=140,DX=102,DY=H*pitch,columns=Math.max(1,...slots.map(d=>Math.abs(d.x)+1)),rows=Math.max(0,...slots.map(d=>d.row));
   const width=columns*DX,height=H+rows*DY,win=doc.defaultView;
-  const pan=el('div','seven-map-pan'),world=el('div','seven-map-world'),tools=el('div','seven-map-tools');
+  const viewport=el('div','seven-map-viewport'),pan=el('div','seven-map-pan'),world=el('div','seven-map-world'),tools=el('div','seven-map-tools');
   world.style.cssText='width:'+width+'px;height:'+height+'px';
   for(const c of [...node.children]){const d=slots.find(q=>q.slotId===(c.dataset.slot||c.dataset.peekSlot));if(!d)continue;c.style.left=(width/2+d.x/2*DX)+'px';c.style.top=(d.row*DY)+'px';world.append(c);}
   const ns='http://www.w3.org/2000/svg',svg=(tag,attrs,parent)=>{const a=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))a.setAttribute(k,String(v));parent?.append(a);return a;};
@@ -486,12 +499,12 @@ export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,da
   const mv=svg('rect',{fill:'#fff3c3','fill-opacity':.18,stroke:'#fff3c3','stroke-width':2,'vector-effect':'non-scaling-stroke','pointer-events':'none'},mini);
   const plus=el('button','','＋'),minus=el('button','','－'),reset=el('button','','전체'),move=el('button','','이동');for(const button of [plus,minus,reset,move])button.type='button';
   plus.setAttribute('aria-label','피라미드 확대');minus.setAttribute('aria-label','피라미드 축소');reset.setAttribute('aria-label','피라미드 전체 보기');move.setAttribute('aria-pressed','false');tools.append(plus,minus,reset,move);
-  node.append(pan,world,mini,tools);node.classList.add('seven-map-mounted');
-  const camera=BoardSpace.createCamera({width,height,viewportWidth:Math.max(1,node.clientWidth),viewportHeight:Math.max(1,node.clientHeight),padding:5,maxZoom:4});
+  viewport.append(pan,world);node.append(viewport,mini,tools);node.classList.add('seven-map-mounted');
+  const camera=BoardSpace.createCamera({width,height,viewportWidth:Math.max(1,viewport.clientWidth),viewportHeight:Math.max(1,viewport.clientHeight),padding:5,maxZoom:4});
   const ab=new AbortController(),listen=(t,n,f,o={})=>t.addEventListener(n,f,{...o,signal:ab.signal});
   let moving=false,dead=false;
   function paint(){if(dead)return;const c=camera.snapshot(),p=camera.worldToScreen(0,0);world.style.transform='translate('+p.x+'px,'+p.y+'px) scale('+c.scale+')';const v=camera.visible(),x=Math.max(0,v.x1),y=Math.max(0,v.y1);for(const [k,q] of Object.entries({x,y,width:Math.max(0,Math.min(width,v.x2)-x),height:Math.max(0,Math.min(height,v.y2)-y)}))mv.setAttribute(k,q);mini.style.display=c.zoom>1.05?'':'none';minus.disabled=c.zoom<=1.01;reset.disabled=c.zoom<=1.01;}
-  function size(){if(node.clientWidth&&node.clientHeight){camera.resize(node.clientWidth,node.clientHeight);paint();}}
+  function size(){if(viewport.clientWidth&&viewport.clientHeight){camera.resize(viewport.clientWidth,viewport.clientHeight);paint();}}
   if(draftCameraState?.stage===stage&&draftCameraState.pitch===pitch&&draftCameraState.zoom>1.05)camera.focus(draftCameraState.x,draftCameraState.y,draftCameraState.zoom);
   const gestures=BoardSpace.bindGestures(pan,camera,{enabled:()=>!dead&&!drag.active&&!root.querySelector('dialog[open]'),onChange:paint});
   function zoom(f){camera.zoomAt(camera.snapshot().zoom*f);paint();}
@@ -499,8 +512,8 @@ export function createDuelPresentation({root,ctx,isSeven,cards,special,tokens,da
   listen(move,'click',()=>{moving=!moving;node.dataset.mapMoving=String(moving);move.setAttribute('aria-pressed',String(moving));});
   listen(mini,'pointerdown',e=>{if(drag.active)return;const m=mini.getScreenCTM();if(!m)return;const p=new win.DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());camera.focus(p.x,p.y);paint();e.preventDefault();});
   listen(mini,'keydown',e=>{if(e.key==='Enter'||e.key===' '){camera.reset();paint();e.preventDefault();}});
-  listen(node,'wheel',e=>{if(e.target===pan||drag.active||e.target.closest('.seven-map-tools'))return;const r=node.getBoundingClientRect();camera.zoomAt(camera.snapshot().zoom*Math.exp(-e.deltaY*(e.deltaMode===1?.025:.0015)),e.clientX-r.left,e.clientY-r.top);paint();e.preventDefault();},{passive:false});
-  const ro=new win.ResizeObserver(size);ro.observe(node);size();
+  listen(node,'wheel',e=>{if(e.target===pan||drag.active||e.target.closest('.seven-map-tools'))return;const r=viewport.getBoundingClientRect();camera.zoomAt(camera.snapshot().zoom*Math.exp(-e.deltaY*(e.deltaMode===1?.025:.0015)),e.clientX-r.left,e.clientY-r.top);paint();e.preventDefault();},{passive:false});
+  const ro=new win.ResizeObserver(size);ro.observe(viewport);size();
   return {snapshot:()=>({...camera.snapshot(),stage,pitch}),destroy(){dead=true;ab.abort();gestures.destroy();ro.disconnect();}};
  }
  function wonderFace(id){const d=special[id],a=renderBaseArtCard({doc,ctx,card:d,label:showDef,describe:desc,wonder:true});if(a)return a;const fallback=el('div','seven-wonder-fallback');const src=baseArt(ctx,'wonder-illustration',id);if(src){const im=el('img');im.src=src;im.alt=showDef(id);im.draggable=false;fallback.append(im);}fallback.append(el('strong','',showDef(id)));return fallback;}
