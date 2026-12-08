@@ -1,4 +1,4 @@
-// Shared UNO family game mount (development branch only).
+// Shared UNO family game mount.
 // CardKit owns all card presentation and card-motion; BoardDrag owns drag input.
 import {createCardKit} from './card-kit.js';
 import {BoardDrag} from './board-drag.js';
@@ -17,13 +17,40 @@ const type=c=>[c.set||'classic',c.color||'wild',c.kind,c.speed||0,c.spin?'spin':
 const css=`
 .uf-root .ba-card-layer-text{font-family:system-ui,sans-serif;font-weight:900;line-height:1;overflow:hidden}.uf-root .ba-card-layer-text:nth-of-type(3){font-size:clamp(9px,14cqw,28px)}.uf-root .ba-card-layer-text:nth-of-type(4){font-size:clamp(16px,40cqw,66px)}.uf-wheel img{width:clamp(54px,13vh,104px);aspect-ratio:1;object-fit:contain;display:block}.uf-wheel:not([hidden]){display:flex;align-items:center;gap:6px}.uf-wheel span{max-width:120px;font-size:12px;font-weight:750}
 
-.uf-root{--uf-accent:var(--acc,#ffda72);position:relative;box-sizing:border-box;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:6px;height:100%;min-height:0;max-height:100%;width:100%;overflow:hidden;padding:6px;color:#fff;background:radial-gradient(ellipse at center,var(--tb,#215d46),var(--tb2,#112e25));isolation:isolate}
+.uf-root{--uf-accent:var(--acc,#ffda72);position:relative;box-sizing:border-box;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:6px;height:calc(100vh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:0;max-height:none;width:100%;overflow:hidden;padding:6px;color:#fff;background:radial-gradient(ellipse at center,var(--tb,#215d46),var(--tb2,#112e25));isolation:isolate}
 .uf-root *{box-sizing:border-box;min-width:0}.uf-root button{font:inherit;cursor:pointer}.uf-root button:disabled{cursor:default;opacity:.55}.uf-top,.uf-info,.uf-tools{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}.uf-info{font-size:12px}.uf-top strong{font-size:14px}.uf-btn{min-height:40px;padding:5px 10px;border:1px solid #ffffff50;border-radius:8px;background:#142e25;color:#fff;font-weight:650;white-space:normal}.uf-btn.active,.uf-btn.primary{background:#f6d778;color:#211807;border-color:#e7c35a}
 .uf-seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:4px;max-height:122px;overflow:auto}.uf-seat{display:flex;align-items:center;gap:4px;position:relative;padding:4px;border-radius:8px;background:#0003;border:1px solid transparent;min-height:36px}.uf-seat.on{border-color:#ffdb65;background:#ffffff14}.uf-seat.out{opacity:.5}.uf-av{width:26px;height:26px;flex:none;overflow:hidden;border-radius:50%}.uf-seat-name{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uf-seat-value{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}.uf-seat-copy{flex:1}.uf-bubble{position:absolute;left:4px;right:4px;top:100%;padding:4px;border-radius:4px;background:#1d3029;z-index:4;pointer-events:none;font-size:11px}
 .uf-center{display:grid;align-content:center;justify-items:center;min-height:0;overflow:hidden;gap:6px}.uf-piles{display:grid;grid-template-columns:repeat(2,minmax(76px,130px));justify-content:center;gap:16px;width:100%}.uf-piles.held{grid-template-columns:repeat(3,minmax(62px,106px));gap:6px}.uf-pile{width:100%;min-height:0}.uf-pile .ba-card-zone-header{font-size:11px;white-space:nowrap}.uf-pile .ba-card-zone{background:transparent}.uf-status{font-size:13px;font-weight:700;text-align:center;min-height:18px}.uf-wheel{font-size:14px;background:#142e25;border:1px solid #ffdb65;border-radius:12px;padding:6px 10px;text-align:center;max-width:95%}.uf-own{min-height:0;padding:3px;display:grid;gap:3px;overflow:hidden}.uf-own .ba-card-zone-header{font-size:12px}.uf-own .ba-card-zone{background:none}.uf-card .ba-card-body{border:2px solid #fff7e3}.uf-root .ba-card-body{border:2px solid #fff7e3}.uf-root .ba-card-layer-text{color:white;text-shadow:0 1px 2px #0009}.uf-root .ba-card-layer:nth-of-type(2){font-size:clamp(10px,25cqw,48px)}.uf-root .ba-card-hand-item:focus-visible{outline:2px solid #ffd369;outline-offset:1px}.uf-root button.ba-card-hand-item{touch-action:none;cursor:grab}.uf-root .ba-card-hand-selected .ba-card-body{outline:2px solid #ffd369;outline-offset:1px}.uf-actions{display:flex;flex-wrap:wrap;gap:4px;max-height:120px;overflow:auto;align-content:start}.uf-actions .uf-btn{flex:1 0 auto}.uf-sheet{position:absolute;z-index:20;left:5px;right:5px;bottom:5px;max-height:70%;overflow:auto;padding:10px;border:1px solid #ffdb65;border-radius:12px;background:#172f26;box-shadow:0 -6px 24px #0009}.uf-sheet[hidden]{display:none}.uf-sheet h3{font-size:15px;margin:0 0 8px}.uf-sheet .uf-actions{max-height:none}.uf-config{position:absolute;inset:0;z-index:30;background:#142e25;display:grid;place-items:center;padding:12px;overflow:auto}.uf-config[hidden]{display:none}.uf-config-box{width:min(100%,400px);display:grid;gap:8px}.uf-config-row{display:flex;gap:8px;align-items:center;min-height:42px;padding:4px 8px;background:#fff1;border-radius:8px}.uf-config-row input{width:20px;height:20px}.uf-grid{width:100%;overflow:auto;min-height:0}.uf-grid .ba-card-zone-header{display:none}.uf-grid .ba-card-zone-body{min-height:0}.uf-coins{display:flex;gap:3px;align-items:center}.uf-token{min-width:44px;min-height:44px}.uf-note{font-size:11px;color:#d9e6df}.uf-log{display:grid;gap:4px;font-size:13px;max-height:50vh;overflow:auto}.uf-drag-over{outline:2px solid #ffdb65;border-radius:9px}
 @media(max-height:600px){.uf-seats{max-height:80px}.uf-seat{min-height:28px}.uf-av{width:20px;height:20px}.uf-root{gap:3px;padding:3px}.uf-btn{min-height:36px;padding:3px 6px}.uf-actions{max-height:90px}.uf-piles{gap:6px}.uf-wheel{padding:3px}.uf-info{font-size:11px}}
 
 .uf-root .ba-card-layer-text{font-weight:900;text-shadow:0 1px 1px #0004}.uf-root .ba-card-layer-text:nth-of-type(3){font-size:clamp(9px,14cqw,26px)}.uf-root .ba-card-layer-text:nth-of-type(4){font-size:clamp(16px,40cqw,66px);text-shadow:none}.uf-root .ba-card-layer-text:nth-last-child(2){font-size:clamp(7px,9.5cqw,20px);line-height:1}.uf-root .ba-card-layer-text:last-child{font-size:clamp(8px,12cqw,23px);transform:rotate(180deg)}.uf-root .ba-card-layer-text[style*="23%"]{text-shadow:none}
+/* Family-only geometry; shared CardKit styles are attached for this mount. */
+.uf-root{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto}
+.uf-root .uf-top{padding-right:40px;flex-wrap:nowrap}
+.uf-root .uf-top>strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.uf-root .uf-tools{flex:0 0 auto;flex-wrap:nowrap;gap:4px}
+.uf-root .uf-tools .uf-btn{min-height:34px;padding:3px 6px;font-size:12px}
+.uf-root .uf-seats{grid-template-columns:repeat(var(--uf-seat-cols,3),minmax(0,1fr));max-height:none;overflow:hidden}
+.uf-root .uf-center{grid-template-columns:minmax(0,1fr);align-content:safe center;width:100%}
+.uf-root .uf-center>[hidden],.uf-root .uf-coins:empty{display:none!important}
+.uf-root .uf-piles{grid-template-columns:repeat(2,minmax(0,130px));align-items:start;gap:clamp(8px,4vw,24px)}
+.uf-root .uf-piles.held{grid-template-columns:repeat(3,minmax(0,106px));gap:6px}
+.uf-root .uf-pile .ba-card-zone-header{min-height:20px;padding:0 4px}
+.uf-root .uf-pile .ba-card-zone-decor{padding:14px 0 8px}
+.uf-root .uf-pile .ba-card-zone-decor>.ba-card{width:min(100%,var(--uf-pile-w,84px))}
+.uf-root .uf-own{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;align-content:start;width:100%;padding:4px}
+.uf-root .uf-hand-host{width:100%;min-width:0;min-height:0}
+.uf-root .uf-own .ba-card-zone-header{display:none}
+.uf-root .ba-card-hand,.uf-root .ba-card-zone-body,.uf-root .ba-card-zone-hand{width:100%;min-width:0}
+.uf-root .ba-card-hand{overflow-x:auto;overflow-y:hidden}
+.uf-root .ba-card-hand-item{margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;min-width:0!important;min-height:0!important}
+.uf-root .ba-card-body{border:0}
+.uf-root .ba-card-layer-text:nth-of-type(3){font-size:clamp(9px,20cqw,30px)}
+.uf-root .ba-card-layer-text:nth-of-type(4){font-size:clamp(16px,56cqw,68px)}
+.uf-root .ba-card-layer-text:last-child{font-size:clamp(7px,13cqw,22px)}
+.uf-root .uf-actions{min-height:40px}
+@media(max-width:600px){.uf-root .uf-seat{min-height:30px;padding:3px;gap:3px}.uf-root .uf-av{width:23px;height:23px}.uf-root .uf-seat-value{font-size:12px}.uf-root .uf-seat-name{font-size:10px}.uf-root .uf-actions .uf-btn{min-height:38px}}
+@media(max-height:520px){.uf-root .uf-seat{min-height:24px}.uf-root .uf-tools .uf-btn{min-height:28px}.uf-root .uf-top{gap:3px}.uf-root .uf-actions .uf-btn{min-height:30px}}
 `;
 export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const doc=container.ownerDocument,win=doc.defaultView,root=doc.createElement('div');root.className='uf-root g-'+game.meta.id;
@@ -36,7 +63,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const seats=append(root,'div','uf-seats'),center=append(root,'div','uf-center'),status=append(center,'div','uf-status'),wheel=append(center,'div','uf-wheel');
  const piles=append(center,'div','uf-piles'),deckHost=append(piles,'div','uf-pile'),discardHost=append(piles,'div','uf-pile'),heldHost=append(piles,'div','uf-pile');
  const opponentGrid=append(center,'div','uf-grid'),own=append(root,'div','uf-own');own.dataset.uiRole='panel-player';
- const ownInfo=append(own,'div','uf-info'),handHost=append(own,'div',kind==='golf'?'uf-grid':''),coins=append(own,'div','uf-coins');
+ const ownInfo=append(own,'div','uf-info'),handHost=append(own,'div','uf-hand-host'+(kind==='golf'?' uf-grid':'')),coins=append(own,'div','uf-coins');
  const actions=append(root,'div','uf-actions'),sheet=append(root,'section','uf-sheet');sheet.hidden=true;sheet.dataset.uiRole='panel-modal';sheet.setAttribute('role','dialog');
  const config=append(root,'div','uf-config');config.hidden=true;
  const net=ctx.net||null,host=net?.role==='host',guest=net?.role==='guest',localSeat=guest?net.seat:(ctx.players.find(p=>p.human)?.seat??0);
@@ -65,7 +92,12 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   return {id,aspect:A,renderer:'layers',label:labelFor(c),fallback:{color:PAL[c.color]||'#222735'},layers};
  });
  const kit=createCardKit({root,definitions:cardDefs,backs:[{id:'common',aspect:A,label:'UNO',color:'#242631',art:{group:'back',slot:1}}],numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx:ctx.fx,fxOwner:'card',resolveArt:r=>artwork.resolve(r.group),onIntent:i=>{if(i.type==='activate')activate(i.zoneId,i.cardIds[0]);},onError:e=>console.error('UNO family card kit',e)});
- const height=()=>Math.max(85,Math.min(180,(root.clientHeight||win?.innerHeight||600)*.23));
+ // Load the existing SDK CSS for this game mount rather than duplicating the engine.
+ const cardStyles=['card-kit.css','card-hand.css','card-zones.css','card-adapters.css'].map(file=>{
+  const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./'+file,import.meta.url).href;
+  link.addEventListener('load',()=>{if(!dead)kit.refreshLayout();},{once:true});doc.head.append(link);return link;
+ });
+ const height=()=>Math.max(74,Math.min(180,(root.clientHeight||win?.innerHeight||600)*.23));
  kit.mountZone(handHost,{id:'hand',heightLimit:kind==='golf'?()=>Math.max(120,Math.min(300,(root.clientHeight||600)*.38)):height});
  for(const [el,id] of [[deckHost,'deck'],[discardHost,'discard'],[heldHost,'held'],[opponentGrid,'opponent']])kit.mountZone(el,{id,heightLimit:()=>Math.max(65,Math.min(155,(root.clientHeight||600)*.22))});
  const canAct=()=>!!s&&!dead&&!waiting&&!finished&&s.phase!=='over'&&s.turn===localSeat;
@@ -86,7 +118,8 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  }
  function cardZones(v,ms){
   golfSlots.clear();
-  const topId=v.dis.at(-1),pileSize=Math.max(48,Math.min(94,(root.clientWidth||360)*.18));
+  const topId=v.dis.at(-1),pileSize=Math.max(48,Math.min(110,(root.clientWidth||360)*.24,(root.clientHeight||600)*.17));
+  piles.style.setProperty('--uf-pile-w',pileSize+'px');
   const zones=[
    {id:'deck',role:'deck',layout:'stack',count:v.deck.length,backKey:'common',preferredCardPx:pileSize,minCardPx:44},
    {id:'discard',role:'discard',layout:'stack',count:v.dis.length,cards:topId!=null?[front(topId)]:[],inspect:'front',preferredCardPx:pileSize,minCardPx:44}
@@ -99,7 +132,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
    else if(v.phase==='replace')zones.push({id:'held',role:'deck',label:'뽑은 카드',layout:'stack',count:1,preferredCardPx:pileSize,minCardPx:44});
   }else{
    const h=v.hands[localSeat]||[],can=new Set(ms.filter(m=>m.id!=null).map(m=>m.id));
-   zones.push({id:'hand',role:'hand',label:'내 손패',layout:'overlap',order:'display',selection:'single',inspect:'front',cards:h.map(id=>front(id,inspect||can.has(id))),minCardPx:48,preferredCardPx:Math.max(52,Math.min(92,(root.clientWidth||360)*.19)),minHitPx:44,overlap:.7,gap:4,padding:3});
+   zones.push({id:'hand',role:'hand',label:'내 손패',layout:'overlap',order:'display',selection:'single',inspect:'front',cards:h.map(id=>front(id,inspect||can.has(id))),minCardPx:48,preferredCardPx:Math.max(52,Math.min(92,(root.clientWidth||360)*.19)),minHitPx:36,overlap:.58,gap:4,padding:3});
    if(v.revealUntil!=null||v.phase==='show'){
     const target=selectedOpp!=null&&selectedOpp!==localSeat?selectedOpp:(v.turn!==localSeat?v.turn:(localSeat+1)%v.n),reveal=v.hands[target];
     const explicit=v.phase==='show'&&target===v.turn?(v.ev||[]).find(e=>e.k==='showHand')?.ids:null;
@@ -136,6 +169,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  }
  function renderSeats(v){
   seats.replaceChildren();
+  seats.style.setProperty('--uf-seat-cols',String(Math.min(v.n,v.n<=4?v.n:v.n<=6?3:5)));
   for(let p=0;p<v.n;p++){
    const el=append(seats,'button','uf-seat'+(p===v.turn?' on':'')+(v.active&&!v.active[p]?' out':''));
    el.type='button';el.dataset.seat=String(p);el.dataset.uiRole='panel-player';
@@ -328,5 +362,5 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  else if(!guest&&ctx.unoFamilyOptions)start(ctx.unoFamilyOptions);
  else if(!guest)configure();
  else status.textContent='방장 설정 중';
- return {destroy(){dead=true;clearTimeout(botTimer);clearRace();for(const off of offs)try{off?.();}catch{}drag?.destroy();coinKit?.destroy();kit.dispose();artwork.dispose();fx?.releaseScope?.();root.remove();st.remove();}};
+ return {destroy(){dead=true;clearTimeout(botTimer);clearRace();for(const off of offs)try{off?.();}catch{}drag?.destroy();coinKit?.destroy();kit.dispose();for(const link of cardStyles)link.remove();artwork.dispose();fx?.releaseScope?.();root.remove();st.remove();}};
 }
