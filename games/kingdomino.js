@@ -272,16 +272,17 @@ function noviceBest(b,id,E,traits,rng,moves=placements(b,E.size,id)){
   let best=null;
   for(const m of rng.shuffle(moves).slice(0,count)){
     const x2=m.x+DX[m.d],y2=m.y+DY[m.d];
-    let links=0;
+    let links=0,nearCrowns=0;
     for(const [x,y,t,ex,ey] of [[m.x,m.y,ta,x2,y2],[x2,y2,tb,m.x,m.y]]){
       for(let d=0;d<4;d++){
         const nx=x+DX[d],ny=y+DY[d];
         if(nx<0||ny<0||nx>=W||ny>=W||(nx===ex&&ny===ey))continue;
-        if((g[ny*W+nx]&7)===t)links++;
+        if((g[ny*W+nx]&7)===t){links++;nearCrowns+=(g[ny*W+nx]>>3)&3;}
       }
     }
     const centered=Math.max(c0-Math.min(b.x0,m.x,x2),Math.max(b.x1,m.x,x2)-c0,c0-Math.min(b.y0,m.y,y2),Math.max(b.y1,m.y,y2)-c0)<=half;
-    const v=tryEval(b,id,m,E)+links*(.35+.07*traits.patience)+(centered&&E.bonusMK?(1+.65*traits.skill):0);
+    const base=evalBoard(b,E), exactGain=tryEval(b,id,m,E)-base;
+    const v=exactGain*Math.max(.10,(traits.skill-2)*.23+.10)+links*(1.2+.10*traits.patience)+nearCrowns*.5+(centered&&E.bonusMK?(.5+.38*traits.skill):0);
     if(!best||v>best.v)best={m,v};
   }
   return best;
@@ -290,11 +291,10 @@ function novicePick(s,seat,traits,rng,free){
   const E=noviceEnv(s,traits),board=cloneBoard(s.boards[seat]);
   const pending=(s.init?[]:s.prev.slice(s.step+1).filter(e=>e.seat===seat).map(e=>e.id)).concat(s.line.filter(e=>e.seat===seat).map(e=>e.id));
   for(const id of pending){const p=noviceBest(board,id,E,traits,rng);if(p)applyPlace(board,s.size,id,p.m);else board.disc++;}
-  const base=evalBoard(board,E);
   let best=null;
   for(const i of free){
     const id=s.line[i].id,p=noviceBest(board,id,E,traits,rng),crowns=TILES[id][1]+TILES[id][3];
-    const v=(p?p.v-base:-12)+crowns*(.6+.10*traits.risk)+(s.deck.length?(.12+.10*traits.patience)*(3-i):0);
+    const v=(p?p.v:-12)+crowns*(.35+.08*traits.risk)+(s.deck.length?(.35+.12*traits.patience)*(3-i):0);
     if(!best||v>best.v)best={i,v};
   }
   return {move:{t:'pick',i:best.i},reason:'normal'};
