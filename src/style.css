@@ -941,3 +941,33 @@ html.aa-frame-game:not(.aa-frame-favorite) .archive-shell .archive-gallery #favG
 .g-kd .kd-opp.turn .kd-av>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
 .g-kd .kd-self-av[data-ui-role='avatar-active']>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
 .g-drafto .d-player[data-active=true] .d-av>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){filter:drop-shadow(0 0 4px #ffd66f) drop-shadow(0 2px 2px #0008)!important}
+
+/* S4 batch 5: standing portraits only; preserve board and touch geometry. */
+.g-patchwork .pw-head [data-avatar]:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-azul .az-head [data-avatar]:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-qwirkle .qw-av:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-labyrinth .lb-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-tiny-towns .tt-player-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_){padding:0!important;background:transparent!important;border-color:transparent!important;border-image:none!important;border-radius:0!important;box-shadow:none!important;outline:none!important}
+.g-patchwork .pw-head [data-avatar]:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-patchwork .pw-head [data-avatar]:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-azul .az-head [data-avatar]:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-azul .az-head [data-avatar]:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-qwirkle .qw-av:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-qwirkle .qw-av:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-labyrinth .lb-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-labyrinth .lb-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::after,
+.g-tiny-towns .tt-player-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-tiny-towns .tt-player-avatar:has(>:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_):not(#_):not(#_)::after{content:none!important;display:none!important}
+.g-patchwork .pw-head [data-avatar]>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-azul .az-head [data-avatar]>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-qwirkle .qw-av>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-labyrinth .lb-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-tiny-towns .tt-player-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_){width:100%!important;height:100%!important;margin:0!important;background-color:transparent!important;background-size:contain!important;background-position:center bottom!important;background-repeat:no-repeat!important;border-radius:0!important;box-shadow:none!important;border-color:transparent!important;filter:drop-shadow(0 2px 2px #0006)}
+.g-cascadia .ca-head>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_){background-color:transparent!important;background-size:contain!important;background-position:center bottom!important;border-radius:0!important;box-shadow:none!important}
+.g-tiny-towns .tt-own-avatar{width:24px;height:28px;display:grid;place-items:center;flex:none}
+.g-patchwork .pw-active .pw-head [data-avatar]>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-azul .az-active .az-head [data-avatar]>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-cascadia .ca-head[data-active=true]>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-qwirkle .qw-player[data-current=true] .qw-av>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-labyrinth .lb-active .lb-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_),
+.g-tiny-towns .tt-opp[data-active=true] .tt-player-avatar>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_):not(#_):not(#_):not(#_){filter:drop-shadow(0 0 4px #ffd66f) drop-shadow(0 2px 2px #0008)!important}
