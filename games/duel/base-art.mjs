@@ -170,6 +170,9 @@ export const expansionArtSlots=Object.freeze({
  ],
  "agora-decree-back": [
   "common"
+ ],
+ "agora-senator-back": [
+  "common"
  ]
 });
 export function baseArt(ctx,group,key){

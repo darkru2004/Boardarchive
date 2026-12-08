@@ -32,3 +32,11 @@ test('Combined varied 160 games, exact restores, information isolation and actio
  totals.games++;if(activated&&triggered)totals.both++;totals.wins[s.result.reason]=(totals.wins[s.result.reason]??0)+1;for(const c of s.game.players.flatMap(p=>p.conspiracies).filter(c=>c.used))totals.usedConspiracies[c.id]=(totals.usedConspiracies[c.id]??0)+1;}
  assert.ok(totals.both>0);console.log('COMBINED AUDIT',JSON.stringify(totals));
 });
+
+test('Combined placement positions independently match recorded BGA Age I/II boards',()=>{
+ const expected={1:['r1x-1','r1x3','r3x-5','r3x-1','r3x5'],2:['r1x-5','r1x-1','r1x5']};
+ assert.deepEqual(research.combined.tokenSlots,expected);
+ assert.equal(research.agora.conspiracies.length,16);
+ const coercion=research.agora.conspiracies.find(c=>c.id==='coercion');assert.deepEqual(coercion.colors,['blue','green']);assert.deepEqual(coercion.then,['move_influence']);assert.equal(coercion.noExchangeFallback,'place_influence');
+ const coup=research.agora.conspiracies.find(c=>c.id==='coup');assert.equal(coup.amount,2);
+});

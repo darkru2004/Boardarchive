@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSeven,createSevenAgora,createSevenCombined,seven,sevenCost,sevenScore} from '../games/duel/games/seven.mjs';
 import {agoraDefinitions,controller,controlCount} from '../games/duel/games/agora.mjs';
-import {agoraLayouts,availableSlots,takeCard} from '../games/duel/core/draft.mjs';
+import {agoraLayouts,availableSlots,takeCard,draftView,createAgoraDraft} from '../games/duel/core/draft.mjs';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const legal=s=>seven.legalActions(s,seven.actor(s));
 const act=(s,a)=>{const r=seven.dispatch(s,{seat:seven.actor(s),revision:s.revision,action:a});assert.ok(r.ok,r.error);return r.state;};
@@ -64,4 +64,12 @@ test('Curia Julia triggers Turn of Events after a foundation uncovers a facedown
   }
   assert.equal(discards,2);assert.deepEqual(seven.restore(clone(s)),s);
  }
+});
+
+test('Physical senator deck counts and public back type (not hidden identity)',()=>{
+ const politicians=agoraDefinitions.cards.filter(c=>c.section!==null),conspirators=agoraDefinitions.cards.filter(c=>c.section===null);
+ assert.deepEqual([0,1,2].map(i=>politicians.filter(c=>c.section===i).length),[2,3,2]);assert.equal(conspirators.length,6);
+ const ids=Array.from({length:25},(_,i)=>'building-'+i);ids[3]='politician-0-1';ids[4]='conspirator-1';
+ const d=createAgoraDraft(1,ids),v=draftView(d);for(const i of [3,4]){assert.equal(v[i].face,'back');assert.equal(v[i].backKey,'agora-senator');assert.equal(v[i].definitionId,undefined);assert.equal(v[i].cardId,undefined);}
+ assert.equal(v[5].backKey,'age-1');
 });
