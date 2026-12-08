@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": 9,
+  "dataVersion": 10,
   "characters": [
     {
       "id": "rapi",
@@ -154,6 +154,95 @@
             "good": [
               "타일 배치 성과를 확보했습니다.",
               "이번 줄은 효율적으로 채웠습니다."
+            ]
+          }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "도시 확장에 성과가 있습니다."
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "협력에 도움이 되는 선택입니다."
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "재료와 조건의 효율을 확보했습니다."
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "추리 실패. 단서를 재검토합니다."
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "이불 제작에 유리한 성과입니다."
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "배송 자원 운용이 순조롭습니다."
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "타일 연결로 점수를 확보했습니다."
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "서식지 배치가 유효했습니다."
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "점수 부담을 줄였습니다."
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "초밥 조합에 성과가 있습니다."
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "현재 상태로는 불리합니다. 계속합니다."
+            ],
+            "lama.refund": [
+              "벌점 칩 반환 기회를 노리겠습니다."
+            ],
+            "lama.quit": [
+              "추가 손실을 피하겠습니다."
+            ],
+            "lama.draw": [
+              "한 장 보충합니다."
+            ],
+            "lama.clear": [
+              "손패 소진. 완료했습니다."
             ]
           }
         }
@@ -317,6 +406,95 @@
             "good": [
               "타일 배치가 제 계산대로군요.",
               "이 연결에서 점수를 챙겼어요."
+            ]
+          }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "도시가 우리 계획대로 성장하는군요."
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "이 선택이면 모두의 기회가 늘겠군요."
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "재료와 점수 조건을 잘 활용했군요."
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "추론에 오류가 있었군요. 다시 검토하죠."
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "좋아요. 이불 제작에 진전이 있군요."
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "배송 계획이 진척됐군요."
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "좋은 연결이군요. 점수를 챙겼어요."
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "이 배치로 서식지를 개선했어요."
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "높은 점수 부담을 줄여 나가겠어요."
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "좋아요. 이 접시는 제 몫이군요."
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "불리한 상태로 물러설 순 없어요."
+            ],
+            "lama.refund": [
+              "벌점 칩을 반환할 기회를 잡겠어요."
+            ],
+            "lama.quit": [
+              "여기서 손실을 확정하겠어요."
+            ],
+            "lama.draw": [
+              "한 장 더 가져가죠."
+            ],
+            "lama.clear": [
+              "손패를 모두 비웠어요. 만족스럽군요."
             ]
           }
         }
@@ -513,6 +691,95 @@
               "봐, 이 배치 마음에 들어!"
             ]
           }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "우리 도시가 멋져졌어♡"
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "헤헤, 같이 할 수 있는 좋은 수였지?"
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "내 샐러드가 더 맛있어졌어♡"
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "어라? 범인이 아니었어?"
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "내 이불 만들기가 잘되고 있어♡"
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "민트 배송도 나 잘하지?"
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "타일이 예쁘게 붙었어♡"
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "동물들이 잘 지낼 자리를 골랐어!"
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "점수가 줄었네! 좋아♡"
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "맛있는 초밥이 내 접시에 왔어!"
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "아직 안 끝낼래. 더 해 볼래♡"
+            ],
+            "lama.refund": [
+              "칩 하나 돌려줄 수 있으면 좋겠어!"
+            ],
+            "lama.quit": [
+              "이만 그만할래. 다음 판에 같이 해♡"
+            ],
+            "lama.draw": [
+              "한 장 더! 뭐가 나올까?"
+            ],
+            "lama.clear": [
+              "카드 다 냈어! 봤지?♡"
+            ]
+          }
         }
       }
     },
@@ -695,6 +962,95 @@
               "어떻게든 점수가 됐네..."
             ]
           }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "어, 도시가 꽤 괜찮게 붙었네."
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "다행이다... 도움이 된 것 같아."
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "어, 이 조합이 점수가 되는구나!"
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "으... 추리가 빗나갔어."
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "이불 만드는 데 도움이 됐네..."
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "민트 운반이 잘되고 있어... 다행이야."
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "어, 타일 점수가 꽤 나왔어!"
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "여기 배치가 도움이 됐나 봐."
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "와, 점수 부담이 줄었어..."
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "초밥을 잘 골랐나 봐."
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "으, 지금 그만두면 안 될 것 같아."
+            ],
+            "lama.refund": [
+              "칩을 돌려줄 기회가 생기면 좋겠어."
+            ],
+            "lama.quit": [
+              "더 받기 전에 여기서 그만할래."
+            ],
+            "lama.draw": [
+              "어, 한 장만 더 뽑을게."
+            ],
+            "lama.clear": [
+              "다 냈어...? 내가?"
+            ]
+          }
         }
       }
     },
@@ -855,6 +1211,95 @@
             "good": [
               "아름다운 타일 줄이 되었구려.",
               "이 벽에 색이 살아나는군."
+            ]
+          }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "도시 한 귀퉁이를 잘 이어 붙였구려."
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "함께 힘을 보태니 길이 열리는구려."
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "제법 훌륭한 샐러드가 되겠소."
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "흠, 단서를 헛짚었구려."
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "이불을 짓는 재미도 있구려."
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "배송에 좋은 흐름이 생겼소."
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "타일 줄이 잘 이어졌구려."
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "동물의 터전을 마련하는 맛도 있구려."
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "무거운 점수 부담을 덜었소."
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "허허, 초밥 고르는 맛이 좋구려."
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "이대로 물러나기엔 아쉽소."
+            ],
+            "lama.refund": [
+              "벌점 칩을 돌려줄 기회를 보겠소."
+            ],
+            "lama.quit": [
+              "이쯤에서 패를 거두겠소."
+            ],
+            "lama.draw": [
+              "한 장 더 받아 보겠소."
+            ],
+            "lama.clear": [
+              "패를 모두 비웠구려."
             ]
           }
         }
@@ -1057,6 +1502,95 @@
             "good": [
               "타일이 잘 이어졌네.",
               "음, 이 배치는 괜찮아."
+            ]
+          }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "음, 도시가 잘 이어졌네."
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "이 정도면 다른 사람도 도움이 되겠네."
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "샐러드 조합, 괜찮네."
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "어라, 단서가 맞지 않았네."
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "이불 만들기가 순조롭네."
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "민트 운반도 제법 잘되네."
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "타일이 잘 이어졌네."
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "음, 이 서식지는 괜찮아."
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "점수 부담이 좀 줄었네."
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "이 초밥 조합은 괜찮네."
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "조금 더 해 봐도 되겠네."
+            ],
+            "lama.refund": [
+              "칩을 돌려줄 기회를 기다려 볼까."
+            ],
+            "lama.quit": [
+              "음, 이쯤이면 됐어."
+            ],
+            "lama.draw": [
+              "한 장 더 뽑을게."
+            ],
+            "lama.clear": [
+              "어라, 패가 다 없어졌네."
             ]
           }
         }
@@ -1269,6 +1803,95 @@
               "이 배치는 만족스럽습니다."
             ]
           }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "도시 배치가 괜찮았네요."
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "협력에 유효한 선택이었습니다."
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "재료를 효율적으로 활용했네요."
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "추리가 틀렸습니다. 다시 확인하죠."
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "이불 제작에 도움이 됐네요."
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "배송이 순조롭습니다."
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "타일 배치 점수가 좋네요."
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "서식지 구성이 좋아졌습니다."
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "점수 부담을 덜었네요."
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "초밥 선택이 괜찮았습니다."
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "아직 종료하기에는 아쉽습니다."
+            ],
+            "lama.refund": [
+              "칩 반환 기회를 조금 더 보겠습니다."
+            ],
+            "lama.quit": [
+              "여기서 멈추겠습니다."
+            ],
+            "lama.draw": [
+              "한 장 더 뽑겠습니다."
+            ],
+            "lama.clear": [
+              "손패를 모두 냈습니다."
+            ]
+          }
         }
       }
     },
@@ -1463,6 +2086,95 @@
             "good": [
               "와, 타일이 쫙 이어졌어!",
               "이 정도면 꽤 잘 붙인 거지?"
+            ]
+          }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "오, 우리 도시 꽤 커졌는데?"
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "오! 이거 도움이 된 거지?"
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "와, 샐러드 점수 잘 나오겠는데?"
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "으아, 내가 잘못 짚었어!"
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "오, 이불 만들기가 순조로운데?"
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "좋아, 민트 운반 잘되고 있어!"
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "와, 타일 점수 괜찮게 나왔다!"
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "오, 여기에 배치하길 잘했어!"
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "휴, 높은 점수 부담 덜었다!"
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "오! 초밥 잘 골랐는데?"
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "으, 이대로 포기하긴 싫은데!"
+            ],
+            "lama.refund": [
+              "칩 하나 돌려줄 기회가 있을지도!"
+            ],
+            "lama.quit": [
+              "으, 더 뽑기는 겁난다. 그만할게."
+            ],
+            "lama.draw": [
+              "한 장만 더... 괜찮겠지?"
+            ],
+            "lama.clear": [
+              "우와! 카드 다 냈다!"
             ]
           }
         }
@@ -1676,6 +2388,95 @@
               "타일 배치는 됐다."
             ]
           }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "도시 연결, 괜찮군."
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "도움이 되는 수였군."
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "재료 조합은 됐다."
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "쳇, 추리가 빗나갔군."
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "이불 제작은 순조롭다."
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "배송 준비는 됐어."
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "타일 배치는 괜찮군."
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "서식지 배치, 나쁘지 않아."
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "점수 부담을 덜었다."
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "초밥 조합은 나쁘지 않군."
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "아직 접을 때가 아니야."
+            ],
+            "lama.refund": [
+              "칩을 반환할 기회를 잡는다."
+            ],
+            "lama.quit": [
+              "여기까지다."
+            ],
+            "lama.draw": [
+              "한 장 더."
+            ],
+            "lama.clear": [
+              "손패 정리 끝."
+            ]
+          }
         }
       }
     },
@@ -1865,6 +2666,95 @@
             "good": [
               "좋아! 타일이 제대로 이어졌어!",
               "이 배치로 점수를 더 쌓는다."
+            ]
+          }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "좋아! 도시를 더 넓혀 보자!"
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "좋아! 다 같이 끝까지 가는 거야!"
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "이 조합으로 점수를 더 얻겠어!"
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "틀렸다고? 다시 알아내겠어!"
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "좋아! 이불 제작을 끝까지 밀어붙이자!"
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "민트 운반도 끝까지 해내겠어!"
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "좋아! 타일이 제대로 이어졌어!"
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "이 서식지를 더 키워 간다!"
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "좋아! 점수 부담을 줄인다!"
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "이 초밥 조합으로 승부한다!"
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "이대로 끝낼 순 없어!"
+            ],
+            "lama.refund": [
+              "칩을 돌려줄 기회를 놓치지 않겠어!"
+            ],
+            "lama.quit": [
+              "이번엔 여기까지. 다음에 만회한다."
+            ],
+            "lama.draw": [
+              "한 장 더 뽑는다!"
+            ],
+            "lama.clear": [
+              "다 냈어! 해냈다!"
             ]
           }
         }
@@ -2066,6 +2956,95 @@
               "이 배치에서 점수를 얻었습니다."
             ]
           }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "도시 배치가 잘 됐습니다."
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "도움이 되는 수였습니다."
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "점수 조건에 도움이 됐습니다."
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "추리가 틀렸네요. 단서를 확인하겠습니다."
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "이불 제작이 진전됐습니다."
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "민트 배송이 순조롭습니다."
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "타일 연결에서 점수를 얻었습니다."
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "서식지 구성이 나아졌습니다."
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "점수 부담을 줄였습니다."
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "초밥 조합이 괜찮습니다."
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "아직 포기할 때가 아닙니다."
+            ],
+            "lama.refund": [
+              "칩 반환 기회를 기다리겠습니다."
+            ],
+            "lama.quit": [
+              "이쯤에서 멈추겠습니다."
+            ],
+            "lama.draw": [
+              "한 장 더 뽑겠습니다."
+            ],
+            "lama.clear": [
+              "카드를 모두 냈습니다."
+            ]
+          }
         }
       }
     },
@@ -2249,6 +3228,95 @@
               "좋은 배치가 점수로 돌아왔네."
             ]
           }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "도시 확장에 도움이 되는 배치군."
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "팀에 좋은 기회를 마련했군."
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "재료 활용이 점수로 이어지겠군."
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "가설이 틀렸군. 증거부터 다시 보지."
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "이불 제작에 성과가 있었군."
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "배송 운용이 효율적이군."
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "이 타일 연결은 성과가 있네."
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "서식지 배치가 유효했군."
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "부담을 낮춘 선택이군."
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "접시 구성이 제법 유리하군."
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "물러서기에는 아직 이르네."
+            ],
+            "lama.refund": [
+              "칩 반환 기회에 투자해 보지."
+            ],
+            "lama.quit": [
+              "이 정도 손실은 감수하지."
+            ],
+            "lama.draw": [
+              "한 장 더 확보하지."
+            ],
+            "lama.clear": [
+              "손패를 비웠군. 좋은 성과야."
+            ]
+          }
         }
       }
     },
@@ -2365,6 +3433,95 @@
             "good": [
               "색깔 벽이 예쁘다~!",
               "타일 붙이기 성공이지롱!"
+            ]
+          }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "짱구 도시가 커졌지롱!"
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "우리 힘을 합쳤다! 짠!"
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "샐러드에 드레싱도 주세요~"
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "범인이 아니었네! 탐정 짱구 실패~"
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "이불 만들기 재밌다~!"
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "민트 배달부 짱구 출동~"
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "타일 줄이 쭉 이어졌지롱!"
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "동물들아, 집이 생겼어~!"
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "큰 숫자 부담 줄였지롱!"
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "초밥 더 주세요~!"
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "아직 더 놀 거야~!"
+            ],
+            "lama.refund": [
+              "칩 돌려주면 가벼워지겠다~"
+            ],
+            "lama.quit": [
+              "짱구는 여기까지~"
+            ],
+            "lama.draw": [
+              "카드 한 장 주세요!"
+            ],
+            "lama.clear": [
+              "카드 없다! 짱구 승리 직전~"
             ]
           }
         }
@@ -2503,6 +3660,95 @@
               "으응...! (완성된 배치에 웃는다)"
             ]
           }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "와아...! (도시를 가리킨다)"
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "으응! (고개를 끄덕인다)"
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "와아! (채소를 꼭 쥔다)"
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "으우... (단서를 다시 본다)"
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "에헤...! (이불을 바라본다)"
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "와아! (민트를 가리킨다)"
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "와앗! (타일 줄을 본다)"
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "와아...! (동물을 바라본다)"
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "에헤...! (점수를 보고 웃는다)"
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "와아! (접시를 바라본다)"
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "으, 응...! (다시 손을 뻗는다)"
+            ],
+            "lama.refund": [
+              "와아...! (칩을 바라본다)"
+            ],
+            "lama.quit": [
+              "우우... (손을 거둔다)"
+            ],
+            "lama.draw": [
+              "으응... (카드를 뽑는다)"
+            ],
+            "lama.clear": [
+              "와아아! (빈 손을 바라본다)"
+            ]
+          }
         }
       }
     },
@@ -2638,6 +3884,95 @@
               "이렇게 붙이면 점수가 나는구나!"
             ]
           }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "도시가 잘 이어졌네!"
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "우리 같이 잘 해낸 것 같아!"
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "채소 조합이 괜찮았네!"
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "앗, 단서가 틀렸구나. 다시 찾아보자!"
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "이불 만들기가 잘되고 있어!"
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "민트 배달도 잘되고 있네!"
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "타일이 쭉 이어졌어!"
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "동물한테 좋은 자리가 됐네!"
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "점수가 줄어서 다행이야!"
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "초밥을 잘 골랐나 봐!"
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "조금만 더 해 보자!"
+            ],
+            "lama.refund": [
+              "칩을 돌려줄 기회가 있으면 좋겠다!"
+            ],
+            "lama.quit": [
+              "여기까지 해도 괜찮겠어."
+            ],
+            "lama.draw": [
+              "한 장 더 뽑아 볼게!"
+            ],
+            "lama.clear": [
+              "다 냈어! 해냈다!"
+            ]
+          }
         }
       }
     },
@@ -2769,6 +4104,95 @@
               "야하아! (색깔 줄을 보고 뛴다)"
             ]
           }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "야하! (도시를 가리킨다)"
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "우라! (고개를 크게 끄덕인다)"
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "하아! (채소를 가리킨다)"
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "우우우! (단서를 다시 본다)"
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "야하아! (이불을 가리킨다)"
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "우라아! (민트를 가리킨다)"
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "하아! (타일 줄을 가리킨다)"
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "야하! (동물 쪽으로 뛴다)"
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "우라! (점수를 가리킨다)"
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "하아아! (접시를 가리킨다)"
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "우라아아! (카드 쪽으로 손을 뻗는다)"
+            ],
+            "lama.refund": [
+              "야하! (칩을 흔든다)"
+            ],
+            "lama.quit": [
+              "푸루루! (손을 거둔다)"
+            ],
+            "lama.draw": [
+              "우라! (카드를 뽑는다)"
+            ],
+            "lama.clear": [
+              "야하아아! (빈 손을 흔든다)"
+            ]
+          }
         }
       }
     },
@@ -2885,6 +4309,95 @@
             "good": [
               "예쁜 타일이야!",
               "나 잘 붙였어!"
+            ]
+          }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "도시 커졌다!"
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "우리 잘했어!"
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "채소 좋아!"
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "아니야? 다시 할래!"
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "이불 좋아!"
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "민트 배달 좋아!"
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "타일 많이 붙였다!"
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "동물 집이다!"
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "점수 줄었다!"
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "초밥 좋아!"
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "나 더 할래!"
+            ],
+            "lama.refund": [
+              "칩 돌려줄래!"
+            ],
+            "lama.quit": [
+              "나 이제 그만!"
+            ],
+            "lama.draw": [
+              "나 한 장 더!"
+            ],
+            "lama.clear": [
+              "카드 다 냈다!"
             ]
           }
         }
@@ -3060,6 +4573,95 @@
             "good": [
               "어, 타일 배치가 잘됐네요.",
               "점수가 나니까 안심돼요..."
+            ]
+          }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "저, 도시 배치에 도움이 됐나요...?"
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "저도 조금은 도움이 된 것 같아요..."
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "채소 조합이 생각보다 괜찮네요..."
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "으... 제가 완전히 잘못 생각했네요."
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "이불은 혼자 만들기도 좋네요..."
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "저, 민트 배송이 잘되고 있어요..."
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "어, 타일이 잘 이어졌어요...!"
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "동물 놓을 자리가 괜찮았네요..."
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "휴... 점수 부담이 좀 줄었어요."
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "초밥을 잘 고른 것 같네요..."
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "저, 조금 더 해 볼게요..."
+            ],
+            "lama.refund": [
+              "칩을 돌려줄 수 있으면 좋겠어요..."
+            ],
+            "lama.quit": [
+              "으... 저는 여기까지만 할게요."
+            ],
+            "lama.draw": [
+              "카, 카드 한 장 더 뽑겠습니다."
+            ],
+            "lama.clear": [
+              "어...? 제가 다 냈네요!"
             ]
           }
         }
@@ -3253,6 +4855,95 @@
             "good": [
               "타일 배열, 제법 예술이네.",
               "벽을 채웠어. 인테리어 성공."
+            ]
+          }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "도시가 커졌네. 임대료는 없겠지."
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "팀에 도움이 됐네. 오늘 할 일 끝."
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "샐러드 한 접시. 가성비 괜찮네."
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "추리 실패. 탐정 수입은 없겠네."
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "이불은 직접 만드는 게 절약이지."
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "민트 배송, 운임은 받아야지."
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "타일 연결. 점수가 알차네."
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "동물 집은 잘 지었네. 월세는 무료."
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "숫자 부담을 덜었어. 지갑도 그랬으면."
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "초밥 조합, 괜찮은 식사네."
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "여기서 접으면 손해지. 더 간다."
+            ],
+            "lama.refund": [
+              "칩 반환은 놓칠 수 없지."
+            ],
+            "lama.quit": [
+              "손실은 여기까지만."
+            ],
+            "lama.draw": [
+              "한 장 더. 공짜는 아니군."
+            ],
+            "lama.clear": [
+              "손패가 텅 비었어. 가볍다."
             ]
           }
         }
@@ -3453,6 +5144,95 @@
             "good": [
               "타일이 멋지게 이어졌어요!",
               "색도 점수도 잘 나왔네요!"
+            ]
+          }
+        },
+        "sprawlopolis": {
+          "lines": {
+            "good": [
+              "도시가 더 멋지게 이어졌어요!"
+            ]
+          }
+        },
+        "the-game": {
+          "lines": {
+            "good": [
+              "함께 좋은 수를 만들었네요!"
+            ]
+          }
+        },
+        "point-salad": {
+          "lines": {
+            "good": [
+              "채소 조합이 정말 괜찮네요!"
+            ]
+          }
+        },
+        "thirteen-clues": {
+          "lines": {
+            "bad": [
+              "앗, 추리가 틀렸어요! 다시 볼게요."
+            ]
+          }
+        },
+        "patchwork": {
+          "lines": {
+            "good": [
+              "이불 만들기가 잘되고 있어요!"
+            ]
+          }
+        },
+        "mint-delivery": {
+          "lines": {
+            "good": [
+              "민트 배송이 순조롭네요!"
+            ]
+          }
+        },
+        "qwirkle": {
+          "lines": {
+            "good": [
+              "타일 연결이 멋지게 됐어요!"
+            ]
+          }
+        },
+        "cascadia": {
+          "lines": {
+            "good": [
+              "동물들이 지낼 곳이 좋아졌어요!"
+            ]
+          }
+        },
+        "skyjo": {
+          "lines": {
+            "good": [
+              "와, 점수 부담을 줄였어요!"
+            ]
+          }
+        },
+        "sushigo": {
+          "lines": {
+            "good": [
+              "초밥 조합이 정말 좋네요!"
+            ]
+          }
+        },
+        "lama": {
+          "lines": {
+            "lama.comeback": [
+              "아직 조금 더 해 볼게요!"
+            ],
+            "lama.refund": [
+              "칩을 반환할 기회를 노려 볼게요!"
+            ],
+            "lama.quit": [
+              "저는 여기서 멈출게요!"
+            ],
+            "lama.draw": [
+              "한 장 더 뽑아 볼게요!"
+            ],
+            "lama.clear": [
+              "와! 카드를 모두 냈어요!"
             ]
           }
         }
