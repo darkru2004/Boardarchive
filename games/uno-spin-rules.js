@@ -146,7 +146,7 @@ export function applySpin(s,m,rng){
   const c=D.get(m.id);discard(s,p,[m.id],m.id,m.color);mark(s,[p],p,m.uno);s.drawn=null;
   if(!s.hands[p].length)s.endPending=p;
   if(c.spin){s.turn=next(s,p);s.phase='spin';break;}
-  if(c.kind==='reverse'){s.dir*=-1;emit(s,'reverse',{seat:p,dir:s.dir});if(s.n===2){finishTurn(s,next(s,p));break;}}
+  if(c.kind==='reverse'){s.dir*=-1;emit(s,'reverse',{seat:p,dir:s.dir});}
   if(c.kind==='draw2'||c.kind==='wild4'){const q=next(s,p);take(s,q,c.kind==='draw2'?2:4,rng);finishTurn(s,q);}
   else if(c.kind==='skip')finishTurn(s,next(s,p));
   else finishTurn(s,p);
