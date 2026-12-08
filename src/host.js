@@ -1,3 +1,4 @@
+import {prepareCharacterFrames} from '../core/character-framing.js';
 import {diceSpeedFor} from '../core/presentation-options.js';
 import {newFamilyMatch,saveFamilyEntry} from '../core/family-ledger.js';
 import {activeBadge,profileBadge,localFamilyIdentity} from '../core/family-profile.js';
@@ -120,6 +121,7 @@ function refreshPortraits(app,players,root,seat,standing=null){
     node.style.setProperty('--c',fresh.style.getPropertyValue('--c'));node.style.backgroundImage=fresh.style.backgroundImage;
     node.textContent=fresh.textContent;
     node.classList.toggle('ba-profile-standing',fresh.classList.contains('ba-profile-standing'));
+    node.classList.toggle('ba-framed-portrait',fresh.classList.contains('ba-framed-portrait'));
     if(fresh.dataset.baPortrait)node.dataset.baPortrait=fresh.dataset.baPortrait;else delete node.dataset.baPortrait;
     if(fresh.dataset.baStanding||node.dataset.baStanding){for(const prop of ['backgroundSize','backgroundPosition','backgroundRepeat'])node.style[prop]=fresh.style[prop];if(fresh.dataset.baStanding){node.dataset.baStanding='1';node.dataset.standingMood=fresh.dataset.standingMood;}else{delete node.dataset.baStanding;delete node.dataset.standingMood;}}
     for(const key of ['title','aria-label']){if(fresh.hasAttribute(key))node.setAttribute(key,fresh.getAttribute(key));else if(node.dataset.baTakeover==='1')node.removeAttribute(key)}
@@ -162,6 +164,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     players: players.map(p => ({ seat: p.seat, name: p.human&&!p.profileBadge ? '방장' : p.name, color: p.human&&!p.profileBadge ? REMOTE_COLOR : p.color, initial: p.human&&!p.profileBadge ? '방' : p.initial, remote: p.human || !!p.remote, characterId: p.characterId })) }) : null;
   const root = h('div', {});
   const gameRoot = h('div', {});
+  await prepareCharacterFrames(app.portraits,players.filter(p=>!p.remote).map(p=>p.human?(p.profileBadge?.avatarCharacterId??p.avatarCharacterId):p.characterId));
   const standing=createStandingAvatars({players,commonArt:id=>commonStandingArt(app.portraits,id),refresh:seat=>refreshPortraits(app,players,gameRoot,seat,standing)});
   let instance = null, finished = false, leaving=false, confirmExit = false, layoutMenuMount=null, playMenu=null;
   const replacements=netHost?createTakeoverManager({players,seats,characters:app.characters,gameId:entry.id,rng:makeRng()}):null;
@@ -311,6 +314,7 @@ export async function launchGuestGame(app, entry, session, link = null, identity
   if(app.loadGameArt&&!await app.loadGameArt(entry.id))throw Error('게임 그림 불러오기가 취소됐어요');
   const players = guestPlayers(session.start,profileBadge(identity));
   const root = h('div', {}), gameRoot = h('div', {});
+  await prepareCharacterFrames(app.portraits,players.filter(p=>!p.remote).map(p=>p.human?(p.profileBadge?.avatarCharacterId??p.avatarCharacterId):p.characterId));
   const standing=createStandingAvatars({players,commonArt:id=>commonStandingArt(app.portraits,id),refresh:seat=>refreshPortraits(app,players,gameRoot,seat,standing)});
   let instance = null, done = false, confirmExit = false, reconnectCtl=null, guestMenu=null;
   const cleanup = () => { if(done)return;done = true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.dispose(); try { session.close(); } catch {} try { link && link.close(); } catch {} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
