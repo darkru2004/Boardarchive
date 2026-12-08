@@ -377,13 +377,14 @@ function mount(container,ctx){
   spoken=el('span','qw-speech',heads.get(seat).head,text);
   speechTimer=setTimeout(()=>{spoken?.remove();spoken=null},ctx.delay?.(2400)??2400);
  }
- function renderPlayers(){
+ let standingTurn=null;function renderPlayers(){
+  const turn=s.over?null:s.seat;if(turn!==standingTurn){if(standingTurn!==null)ctx.standingAvatars?.set(standingTurn,0);standingTurn=turn;if(turn!==null)ctx.standingAvatars?.set(turn,2);}
   for(const [seat,{head,score,countText}] of heads){countText.textContent=String(s.hands[s.seats.indexOf(seat)].length);head.querySelector(".qw-name").textContent=players.find(p=>p.seat===seat)?.name||("플레이어 "+(seat+1));head.dataset.current=String(s.seat===seat&&!s.over);const value=s.scores[s.seats.indexOf(seat)];if(ctx.numberMotion)ctx.numberMotion.bind(score,'qw-score-'+seat,value,{tier:'standard',semanticRole:'score-total',minDigits:3,duration:280});else score.textContent=value;}
  }
  function startTurn(){
   clearTimeout(timer);drag?.cancel();draft=[];selected=null;targets=[];targetKeys.clear();exchange=false;exchangeIds.clear();grid.placement.cancel();candidates=human()?engine.placementsFor(s):[];
   renderPlayers();renderBoardAndHand();
-  if(s.over){const res=guest?net.result:engine.result(s);if(res&&!finished){finished=true;effect(res.ranking.some(x=>x.seat===me&&x.rank===1)?'win':'lose',{el:root});timer=setTimeout(()=>{if(!dead)ctx.finish?.(res)},ctx.delay?.(1400)??1400)}return}
+  if(s.over){const res=guest?net.result:engine.result(s);if(res&&!finished){finished=true;ctx.standingAvatars?.finish(res);effect(res.ranking.some(x=>x.seat===me&&x.rank===1)?'win':'lose',{el:root});timer=setTimeout(()=>{if(!dead)ctx.finish?.(res)},ctx.delay?.(1400)??1400)}return}
   if(!guest&&!human()&&!remote(s.seat)){const turn=s.turn,seat=s.seat;timer=setTimeout(()=>{if(dead||s.over||s.turn!==turn||s.seat!==seat||remote(seat)||human())return;const p=players.find(p=>p.seat===s.seat)||{};const choice=engine.botChoose(s,p.traits,ctx.rng,{seat:s.seat,rivalSeats:p.rivalSeats,allySeats:p.allySeats});if(choice.move)play(choice.move,true)},ctx.delay?.(950)??950)}
  }
  function play(m,ai,fromRemote=false){
