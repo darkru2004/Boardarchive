@@ -35,7 +35,7 @@ export function openCharacterFraming(app,character){
   select.addEventListener('change',load);
   save.addEventListener('click',()=>{if(anchor&&setCalibration(id,select.value,anchor)){changed=true;info.textContent='수동 보정값 저장 완료. 다른 표정도 선택해 보정할 수 있어요.';}});
   reset.addEventListener('click',()=>{if(setCalibration(id,select.value,null)){changed=true;load();}});
-  const content=h('div',{},h('h3',{},character.name+' · 공용 프레이밍'),h('p',{class:'muted'},'원본에서 두 눈 사이 중심을 누르고 크기를 조절하세요. 노란 점선이 공통 눈높이입니다.'),select,
+  const content=h('div',{},h('h3',{},character.name+' · 공용 프레이밍'),h('p',{class:'muted'},'인물 크기를 먼저 맞추고 눈 중심을 조정하세요. 노란 점선은 참고 눈높이입니다. 모자·귀·어깨가 잘리더라도 확대율을 유지합니다.'),select,
     h('div',{style:'display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;align-items:start'},h('div',{},h('small',{},'원본 · 눈 중심 선택'),original),h('div',{},h('small',{},'공용 프레임 미리보기'),framed)),
     h('label',{},'가로 중심',x),h('label',{},'눈높이',y),h('label',{},'인물 크기',zoom),info,h('div',{class:'row wrap'},save,reset,h('button',{class:'btn small',onclick:()=>dialog.close()},'닫기')));
   const dialog=modal(content,{onClose:()=>{closed=true;revision++;if(changed){prepareFrame(id,'neutral',app.portraits.get(standingKey(id,'neutral'))).finally(()=>app.render());}}});
