@@ -98,7 +98,7 @@ export function createStandingAvatars({players,commonArt,refresh=()=>{},enabled=
     cancel(seat);moods.set(seat,index);if(persistent)locked.add(seat);refresh(seat);
     if(index!==0&&!persistent)timers.set(seat,setTimer(()=>{timers.delete(seat);if(!disposed&&!locked.has(seat)){moods.set(seat,0);refresh(seat);}},2600));
   }
-  function event(seat,key){const index=standingEventMood(key);if(index!==null)set(seat,index,{persistent:key==='win'||key==='lose'});}
+  function event(seat,key){const index=standingEventMood(key);if(index!==null)set(seat,index);}
   function finish(result){
     if(typeof result?.coop?.won==='boolean')players.forEach((_,seat)=>set(seat,result.coop.won?1:4,{persistent:true}));
     else for(const row of Array.isArray(result?.ranking)?result.ranking:[])if(Number.isInteger(row.rank)&&row.rank>0)set(row.seat,row.rank===1?1:4,{persistent:true});
