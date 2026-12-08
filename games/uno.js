@@ -786,4 +786,17 @@ const UNO_STANDING_CSS = `
 }
 @media(min-width:900px){.g-uno.g-uno .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing]){grid-template-columns:minmax(0,100px) minmax(0,1fr);min-height:112px}.g-uno.g-uno .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing])>.un-av{height:104px!important}}
 @media(orientation:landscape) and (max-height:560px){.g-uno.g-uno .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing]){min-height:64px}.g-uno.g-uno .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing])>.un-av{height:60px!important}}
+
+/* Equal-height portrait stage: preserve the head, crop only the bottom of the torso. */
+.g-uno.g-uno .un-opps:has(.ba-profile-standing,.av[data-ba-standing]) .un-opp{align-items:start}
+.g-uno.g-uno .un-opp>.un-av:has(>.ba-profile-standing,>.av[data-ba-standing]){container-type:size;align-self:start;overflow:hidden!important;outline:none!important}
+[data-ba-theme-master="4"] .g-uno.g-uno .un-opp>.un-av[data-ui-role]:has(>.ba-profile-standing,>.av[data-ba-standing]):not(#_):not(#_){outline:none!important;background:none!important;border:0!important;box-shadow:none!important}
+[data-ba-theme-master="4"] .g-uno.g-uno .un-opp>.un-av[data-ui-role]:has(>.ba-profile-standing,>.av[data-ba-standing]):not(#_):not(#_)::after{content:none!important;display:none!important}
+.g-uno.g-uno .un-opp>.un-av>.av:is(.ba-profile-standing,[data-ba-standing]){background-size:min(100%,101.25cqh) auto!important;background-position:center top!important;background-origin:content-box!important;background-repeat:no-repeat!important}
+@media(max-width:700px) and (orientation:portrait){
+.g-uno.g-uno .un-opps:has(.ba-profile-standing,.av[data-ba-standing]) .un-opp{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:82px auto;align-content:start;justify-items:center;gap:1px;min-height:110px}
+.g-uno.g-uno .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing])>.un-av{height:82px!important}
+.g-uno.g-uno .un-opps:has(.ba-profile-standing,.av[data-ba-standing]) .un-opp>.un-av:not(:has(.ba-profile-standing,[data-ba-standing])){align-self:start;margin-top:10px}
+.g-uno.g-uno .un-opps:has(.ba-profile-standing,.av[data-ba-standing]) .un-opp>.un-oi{width:100%;min-width:0;align-items:center;text-align:center}
+}
 `;
