@@ -678,7 +678,8 @@ function mountSplendor(self, container, ctx) {
       <div class="sp-mrow"><div class="sp-cols big">${cellsHTML(hs, true, true)}</div><div class="sp-mres">${res}</div></div>`;
     fillAv(meBox);attachTokenSlots(meBox);ctx.numberMotion?.paintSlots?.(meBox);
   }
-  function draw({animate=false}={}) { drawTop(); drawOpps(); drawNobles(); drawBoard(); drawBank(); drawDock(); drawMe(); return syncTokens(animate); }
+  let standingTurn=null;
+  function draw({animate=false}={}) { const turn=s.over?null:s.turn;if(turn!==standingTurn){if(standingTurn!==null)ctx.standingAvatars?.set(standingTurn,0);standingTurn=turn;if(turn!==null)ctx.standingAvatars?.set(turn,2);}drawTop(); drawOpps(); drawNobles(); drawBoard(); drawBank(); drawDock(); drawMe(); return syncTokens(animate); }
 
   // ----- 연출 -----
   function toast(t, cls = '') {
@@ -863,7 +864,7 @@ function mountSplendor(self, container, ctx) {
   function finish() {
     if (finished) return; finished = true;
     if (ctx.clearAutosave) ctx.clearAutosave();
-    const res = guest && endRes ? endRes : self.result(s), meRank = res.ranking.find(r => r.seat === hs).rank, last = res.ranking[res.ranking.length - 1];
+    const res = guest && endRes ? endRes : self.result(s);ctx.standingAvatars?.finish(res);const meRank = res.ranking.find(r => r.seat === hs).rank, last = res.ranking[res.ranking.length - 1];
     if (host) net.end(res);
     res.ranking.forEach(r => { if (guest || ctx.players[r.seat].human || ctx.players[r.seat].remote) return; if (r.rank === 1) say(r.seat, 'win'); else if (r.seat === last.seat) say(r.seat, 'lose'); });
     log(meRank === 1 ? '당신의 승리!' : `${nameOf(res.ranking[0].seat)} 승리`, 'good');
