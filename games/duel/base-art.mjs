@@ -15,7 +15,7 @@ export const baseArtSlots=Object.freeze({
 export function baseArt(ctx,group,key){
  const n=baseArtSlots[group]?.indexOf(String(key))??-1;
  if(n<0)return null;
- const url=ctx.art?.(group)?.[n];return typeof url==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(url)?url:null;
+ const url=(ctx.artAt ? ctx.artAt(group) : ctx.art?.(group))?.[n];return typeof url==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(url)?url:null;
 }
 const categories={brown:'원자재',grey:'가공품',blue:'문명',red:'군사',green:'과학',yellow:'상업',purple:'길드',wonder:'불가사의'};
 const science={triangle:'compass',wheel:'wheel',quill:'quill',mortar:'mortar',sundial:'sundial',globe:'sphere',law:'scale'};

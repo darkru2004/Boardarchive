@@ -116,18 +116,6 @@ const surfaceMaps=Object.freeze({
   ],
   "7-wonders-duel": [
     [
-      "panel-player",
-      ".g-duel .duel-seat"
-    ],
-    [
-      "panel-standard",
-      ".g-duel .duel-panel:not(.duel-seat),.g-duel .duel-status"
-    ],
-    [
-      "counter-score",
-      ".g-duel .duel-count"
-    ],
-    [
       "panel-log",
       ".g-duel .duel-log"
     ],
