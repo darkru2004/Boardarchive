@@ -65,3 +65,59 @@ await test('backward clock resets cooldown but not already spoken IDs',()=>{let 
 await test('session disposal disables both APIs and removes pending display timers',()=>{const {d}=make();let callbacks=[],cancelled=[],changes=[];const display=d.createDisplay({onChange:(...x)=>changes.push(x),setTimer:cb=>(callbacks.push(cb),callbacks.length),clearTimer:id=>cancelled.push(id)});display.show(1,'first');display.show(1,'second');assert.equal(display.get(1),'second');callbacks[0]();assert.equal(display.get(1),'second');callbacks[1]();assert.equal(display.get(1),null);display.show(2,'third');d.dispose();d.dispose();callbacks[2]();assert.equal(display.get(2),null);assert.equal(display.show(1,'late'),false);assert.equal(d.say(1,'end.win'),null);assert.equal(d.legacy(1,'start'),null);assert.deepEqual(changes,[[1,'first'],[1,'second'],[1,null],[2,'third']]);assert.ok(cancelled.includes(3));});
 await test('all registered dialogue packs valid for current roster',()=>{const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games;let total=0;for(const g of games.filter(g=>g.dialoguePack)){const p=JSON.parse(readFileSync(new URL('../data/dialogue/games/'+g.id+'.json',import.meta.url)));assert.deepEqual(validateDialoguePack(p,g.id,ids),[],g.id);total+=Object.keys(p.events).length;}assert.ok(total>0);console.log('registered events',total,'roster',ids.length);});
 console.log('Dialogue v2: '+count+' checks passed');
+
+import { cpSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+await test('name-first registration installs a synthetic character across the live catalogue in an isolated copy',()=>{
+ const repo=fileURLToPath(new URL('../',import.meta.url)),temp=mkdtempSync(join(tmpdir(),'ba-character-'));
+ const read=p=>JSON.parse(readFileSync(join(temp,p),'utf8'));
+ const run=(...args)=>spawnSync(process.execPath,['--experimental-default-type=module',join(temp,'tools/character-register.mjs'),...args],{cwd:temp,encoding:'utf8'});
+ const jsonRun=(...args)=>{const r=run(...args);assert.equal(r.status,0,r.stderr);return JSON.parse(r.stdout);};
+ try{
+  for(const dir of ['data','games','core'])cpSync(join(repo,dir),join(temp,dir),{recursive:true});
+  mkdirSync(join(temp,'tools'),{recursive:true});
+  for(const p of ['character-register.mjs','build.mjs','dialogue-events'])cpSync(join(repo,'tools',p),join(temp,'tools',p),{recursive:true});
+  cpSync(join(repo,'sw.js'),join(temp,'sw.js'));writeFileSync(join(temp,'precache.json'),'{}');
+  const before=read('data/characters.json'),profiles=read('data/dialogue/profiles.json'),order=jsonRun('plan','등록 시험 캐릭터','fixture-character');
+  const active=read('games/index.json').games.filter(g=>!g.retired&&g.players?.max>1);
+  assert.equal(order.games.length,active.length);
+  assert.deepEqual(order.games.filter(g=>!g.registeredPack&&!g.legacyKeys.length),[]);
+  const lines=(k,n)=>Array.from({length:n},(_,i)=>'시험 '+k+' '+(i+1));
+  const c={...order.outputContract.character,color:'#506070',initial:'시',bio:'격리된 등록 구조 시험용',lines:Object.fromEntries(order.commonKeys.map(k=>[k,lines(k,2)]))};
+  const profile={archetype:'시험',voice:'시험',play:'시험',emotion:'시험',address:'시험',contrast:'시험',targetAddress:{},avoid:['가','나','다'],motifs:['라','마']};
+  const bundle={schemaVersion:1,stamp:order.stamp,character:c,profile,gameLines:{},legacyLines:{}},priorPacks={};
+  for(const g of order.games){
+   if(g.registeredPack){priorPacks[g.id]=read('data/dialogue/games/'+g.id+'.json');bundle.gameLines[g.id]=Object.fromEntries(Object.entries(g.events).map(([k,e])=>[k,lines(k,e.minLines)]));}
+   if(g.legacyKeys.length)bundle.legacyLines[g.id]=Object.fromEntries(g.legacyKeys.map(k=>[k,lines(k,2)]));
+  }
+  const path=join(temp,'bundle.json');writeFileSync(path,JSON.stringify(bundle));const checked=jsonRun('check',path);
+  assert.equal(checked.multiplayerCatalog,active.length);assert.deepEqual(checked.hookReview,[]);
+  assert.deepEqual(read('data/characters.json'),before);
+  const applied=run('apply',path);assert.equal(applied.status,0,applied.stderr);
+  const after=read('data/characters.json'),nextProfiles=read('data/dialogue/profiles.json');
+  assert.deepEqual(after.characters.slice(0,-1),before.characters);
+  assert.equal(after.characters.at(-1).id,c.id);assert.equal(after.dataVersion,before.dataVersion+1);
+  for(const [id,p] of Object.entries(profiles.profiles))assert.deepEqual(nextProfiles.profiles[id],p);
+  const parsed=parseCharacters(after);assert.deepEqual(parsed.errors,[]);
+  const lookup=makeLookup(parsed.characters);
+  for(const g of order.games){
+   const pack=g.registeredPack?read('data/dialogue/games/'+g.id+'.json'):null;
+   if(pack){
+    assert.deepEqual(validateDialoguePack(pack,g.id,parsed.characters.map(c=>c.id)),[]);
+    for(const [k,e] of Object.entries(pack.events)){
+     assert.deepEqual(e.lines[c.id],bundle.gameLines[g.id][k]);
+     const { [c.id]:discard,...rest }=e.lines;
+     assert.deepEqual({...e,lines:rest},priorPacks[g.id].events[k]);
+    }
+   }
+   const d=makeDialogue({gameId:g.id,players:[{seat:0,characterId:c.id}],lookup,pack,random:()=>0});
+   for(const k of g.legacyKeys)assert.ok(d.legacy(0,k),g.id+'/'+k);
+   d.dispose();
+  }
+  assert.notEqual(run('apply',path).status,0);assert.deepEqual(read('data/characters.json'),after);
+  assert.ok(read('precache.json').build);
+ }finally{rmSync(temp,{recursive:true,force:true});}
+});

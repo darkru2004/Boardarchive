@@ -51,7 +51,7 @@ function plan(name,id,state){
    return [key,{minLines:minFor(e,s),meaning:s?.meaning||null,trigger:s?.trigger||null,publicFacts:s?.publicFacts||[],forbidden:s?.forbidden||[],target:e.target||'optional',examples:Object.values(e.lines||{}).slice(0,3)}];
   }));
   return {id:g.id,name:g.name,description:g.desc,source:srcPath,registeredPack:!!pack,
-   legacyKeys:legacy,events,unregisteredSpec:!pack&&spec?spec.events:null,
+   legacyKeys:legacy,legacyExamples:Object.fromEntries(legacy.map(k=>[k,roster.characters.flatMap(c=>(c.gameTweaks?.[g.id]?.lines?.[k]||[])).slice(0,4)])),events,unregisteredSpec:!pack&&spec?spec.events:null,
    sourceHints:src.split('\n').filter(l=>/\b(?:ctx(?:\?\.|\.)say|dialogue(?:\?\.|\.)say)\s*\(/.test(l)).slice(0,30).map(l=>l.trim().slice(0,300)),
    coverage:pack?'registered-pack':legacy.length?'legacy-specific':'shared-lines-or-hook-review'};
  });
