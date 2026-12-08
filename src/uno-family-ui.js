@@ -2,6 +2,7 @@
 // CardKit owns all card presentation and card-motion; BoardDrag owns drag input.
 import {createCardKit} from './card-kit.js';
 import {BoardDrag} from './board-drag.js';
+import {createUnoFamilyArt,UNO_ART_KINDS} from './uno-family-art.js';
 const A={width:5,height:7};
 const CN={red:'빨강',yellow:'노랑',green:'초록',blue:'파랑'};
 const PAL={red:'#d53746',yellow:'#d8a018',green:'#218957',blue:'#3274c6'};
@@ -14,6 +15,8 @@ const LABEL={play:'카드 내기',drawn:'뽑은 카드 선택',reaction:'공격 
 const key=id=>'card:'+String(id);
 const type=c=>[c.set||'classic',c.color||'wild',c.kind,c.speed||0,c.spin?'spin':'',c.replay?'replay':'',c.points??''].join(':');
 const css=`
+.uf-root .ba-card-layer-text{font-family:system-ui,sans-serif;font-weight:900;line-height:1;overflow:hidden}.uf-root .ba-card-layer-text:nth-of-type(3){font-size:clamp(9px,14cqw,28px)}.uf-root .ba-card-layer-text:nth-of-type(4){font-size:clamp(16px,40cqw,66px)}.uf-wheel img{width:clamp(54px,13vh,104px);aspect-ratio:1;object-fit:contain;display:block}.uf-wheel:not([hidden]){display:flex;align-items:center;gap:6px}.uf-wheel span{max-width:120px;font-size:12px;font-weight:750}
+
 .uf-root{--uf-accent:var(--acc,#ffda72);position:relative;box-sizing:border-box;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:6px;height:100%;min-height:0;max-height:100%;width:100%;overflow:hidden;padding:6px;color:#fff;background:radial-gradient(ellipse at center,var(--tb,#215d46),var(--tb2,#112e25));isolation:isolate}
 .uf-root *{box-sizing:border-box;min-width:0}.uf-root button{font:inherit;cursor:pointer}.uf-root button:disabled{cursor:default;opacity:.55}.uf-top,.uf-info,.uf-tools{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}.uf-info{font-size:12px}.uf-top strong{font-size:14px}.uf-btn{min-height:40px;padding:5px 10px;border:1px solid #ffffff50;border-radius:8px;background:#142e25;color:#fff;font-weight:650;white-space:normal}.uf-btn.active,.uf-btn.primary{background:#f6d778;color:#211807;border-color:#e7c35a}
 .uf-seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:4px;max-height:122px;overflow:auto}.uf-seat{display:flex;align-items:center;gap:4px;position:relative;padding:4px;border-radius:8px;background:#0003;border:1px solid transparent;min-height:36px}.uf-seat.on{border-color:#ffdb65;background:#ffffff14}.uf-seat.out{opacity:.5}.uf-av{width:26px;height:26px;flex:none;overflow:hidden;border-radius:50%}.uf-seat-name{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uf-seat-value{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}.uf-seat-copy{flex:1}.uf-bubble{position:absolute;left:4px;right:4px;top:100%;padding:4px;border-radius:4px;background:#1d3029;z-index:4;pointer-events:none;font-size:11px}
@@ -41,17 +44,25 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const name=p=>p===localSeat?'나':ctx.players[p]?.name||('플레이어 '+(p+1));
  const cname=id=>{const c=byId.get(id);if(!c)return '카드';return (c.color?CN[c.color]+' ':'')+(NAMES[c.kind]||c.kind)+(c.spin?' · 스핀':'')+(c.speed?' · 속도 +'+c.speed:'');};
  const labelFor=c=>cname(c.id);
+ const artwork=createUnoFamilyArt(ctx,kind,win),icons=new Set(UNO_ART_KINDS);
  const types=new Map();for(const c of definitions)if(!types.has(type(c)))types.set(type(c),c);
  const cardDefs=[...types].map(([id,c])=>{
-  const sym=SYMBOL[c.kind]||c.kind,extra=c.spin?'SPIN':c.speed?'속도 +'+c.speed:c.replay?'한 번 더':c.points!=null?c.points+'점':'';
-  return {id,aspect:A,renderer:'layers',label:labelFor(c),fallback:{color:PAL[c.color]||'#222735'},layers:[
-   {id:'face',kind:'art',rect:[0,0,1,1],art:{group:'card-'+id.replace(/:/g,'-'),slot:1}},
-   {id:'corner',kind:'text',rect:[.06,.03,.30,.20],text:String(sym),color:'#ffffff'},
-   {id:'symbol',kind:'text',rect:[.06,.24,.88,.46],text:String(sym),color:'#ffffff'},
-   {id:'label',kind:'text',rect:[.07,.70,.86,.22],text:extra||NAMES[c.kind]||'',color:'#ffffff'}
-  ]};
+  const sym=SYMBOL[c.kind]||c.kind,number=/^\d+$/.test(c.kind),hasIcon=icons.has(c.kind),plus=String(sym).match(/\+(?:\d+|\?)/)?.[0]||(c.kind==='doubleDraw2'?'+2×2':null);
+  const mark=c.spin?'mark-spin':c.speed?'mark-speed':c.replay?'mark-replay':null;
+  const corner=number?c.kind:plus||({wild:'W',wildNoU:'NU',wildSkip2:'⊘2',wildPowerReverse:'⇄',wildSuddenDeath:'24'}[c.kind])||String(sym).slice(0,3);
+  const extra=c.spin?'SPIN':c.speed?'속도 +'+c.speed:c.replay?'한 번 더':c.points!=null?c.points+'점':'';
+  const layers=[
+   {id:'frame',kind:'art',rect:[0,0,1,1],art:{group:'frame-'+(c.color||'wild'),slot:1}},
+   {id:'corner',kind:'text',rect:[.07,.045,.33,.15],text:corner,color:'#ffffff'},
+   ...(hasIcon?[{id:'icon',kind:'art',rect:[.22,.23,.56,.42],art:{group:'icon-'+c.kind,slot:1}}]:[{id:'symbol',kind:'text',rect:[.13,.25,.74,.46],text:String(sym),color:'#17202f'}]),
+   ...(hasIcon&&plus?[{id:'attack',kind:'text',rect:[.19,.64,.62,.15],text:plus,color:'#17202f'}]:[]),
+   ...(mark?[{id:'mark',kind:'art',rect:[.69,.055,.22,.16],art:{group:'icon-'+mark,slot:1}}]:[]),
+   {id:'caption',kind:'text',rect:[.08,.81,.84,.12],text:extra||(!number?NAMES[c.kind]||'':''),color:'#ffffff'},
+   {id:'corner2',kind:'text',rect:[.68,.9,.25,.08],text:corner,color:'#ffffff'}
+  ];
+  return {id,aspect:A,renderer:'layers',label:labelFor(c),fallback:{color:PAL[c.color]||'#222735'},layers};
  });
- const kit=createCardKit({root,definitions:cardDefs,backs:[{id:'common',aspect:A,label:'UNO',color:'#242631',art:{group:'back',slot:1}}],numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx:ctx.fx,fxOwner:'card',resolveArt:r=>ctx.artAt?.(r.group)?.[r.slot-1]||ctx.art?.(r.group)?.[r.slot-1]||null,onIntent:i=>{if(i.type==='activate')activate(i.zoneId,i.cardIds[0]);},onError:e=>console.error('UNO family card kit',e)});
+ const kit=createCardKit({root,definitions:cardDefs,backs:[{id:'common',aspect:A,label:'UNO',color:'#242631',art:{group:'back',slot:1}}],numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx:ctx.fx,fxOwner:'card',resolveArt:r=>artwork.resolve(r.group),onIntent:i=>{if(i.type==='activate')activate(i.zoneId,i.cardIds[0]);},onError:e=>console.error('UNO family card kit',e)});
  const height=()=>Math.max(85,Math.min(180,(root.clientHeight||win?.innerHeight||600)*.23));
  kit.mountZone(handHost,{id:'hand',heightLimit:kind==='golf'?()=>Math.max(120,Math.min(300,(root.clientHeight||600)*.38)):height});
  for(const [el,id] of [[deckHost,'deck'],[discardHost,'discard'],[heldHost,'held'],[opponentGrid,'opponent']])kit.mountZone(el,{id,heightLimit:()=>Math.max(65,Math.min(155,(root.clientHeight||600)*.22))});
@@ -156,7 +167,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   const v=guest?s:game.viewFor(s,localSeat),ms=legal(),zones=cardZones(v,ms);
   info.textContent=name(v.turn)+' 차례'+(v.color?' · '+CN[v.color]:'')+(v.dir===-1?' · ↶':' · ↷');
   status.textContent=v.phase==='over'?'게임 종료':(LABEL[v.phase]||v.phase)+(v.pending?' · '+(v.pending.total??v.pending.amount??0)+'장':'')+(v.speed!=null?' · 속도 '+v.speed+' / '+v.played+'장':'')+(v.round?' · '+v.round+'/9':'');
-  wheel.hidden=!v.wheel&&v.phase!=='spin';wheel.textContent=v.wheel?WHEEL[v.wheel.kind]||v.wheel.kind:'스핀 카드! 룰렛을 돌려요';
+  wheel.hidden=!v.wheel&&v.phase!=='spin';if(!wheel.hidden){const label=v.wheel?WHEEL[v.wheel.kind]||v.wheel.kind:'스핀 카드! 룰렛을 돌려요';const url=artwork.wheel(v.wheel?.kind);const img=doc.createElement('img');img.alt='룰렛';if(url)img.src=url;const caption=doc.createElement('span');caption.textContent=label;wheel.replaceChildren(...(url?[img,caption]:[caption]));}else wheel.replaceChildren();
   ownInfo.textContent=kind==='golf'?'내 누적 점수 '+v.totals[localSeat]+'점':'내 카드 '+v.hands[localSeat].length+'장';
   heldHost.hidden=!zones.some(z=>z.id==='held');piles.classList.toggle('held',!heldHost.hidden);opponentGrid.hidden=!zones.some(z=>z.id==='opponent');
   renderSeats(v);mountCoins(v);
