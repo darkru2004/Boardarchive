@@ -7536,7 +7536,7 @@
    "id": "7-wonders-duel",
    "file": "7-wonders-duel.js",
    "name": "세븐 원더스 듀얼",
-   "version": "0.13.1",
+   "version": "0.14.0",
    "compatVersion": 1,
    "players": {
     "min": 2,
@@ -7700,6 +7700,198 @@
       "h": 900,
       "max": 5,
       "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+     },
+     {
+      "id": "solo-leader",
+      "label": "SOLO 지도자",
+      "w": 600,
+      "h": 600,
+      "max": 5,
+      "hint": "고정 ID 순서: caesar / aristotle / hammurabi / bilkis / cleopatra"
+     },
+     {
+      "id": "solo-frame",
+      "label": "SOLO 프레임",
+      "w": 500,
+      "h": 700,
+      "max": 3,
+      "hint": "고정 ID 순서: leader / decision / back"
+     },
+     {
+      "id": "pantheon-divinity",
+      "label": "판테온 신·관문",
+      "w": 600,
+      "h": 600,
+      "max": 16,
+      "hint": "고정 ID 순서: enki / ishtar / nisaba / astarte / baal / tanit / aphrodite / hades / zeus / anubis / isis / ra / mars / minerva / neptune / gate"
+     },
+     {
+      "id": "pantheon-temple",
+      "label": "판테온 대신전",
+      "w": 600,
+      "h": 600,
+      "max": 5,
+      "hint": "고정 ID 순서: temple-mesopotamian / temple-phoenician / temple-greek / temple-egyptian / temple-roman"
+     },
+     {
+      "id": "pantheon-wonder",
+      "label": "판테온 불가사의",
+      "w": 700,
+      "h": 400,
+      "max": 2,
+      "hint": "고정 ID 순서: sanctuary / divine-theater"
+     },
+     {
+      "id": "pantheon-back",
+      "label": "신화별 신 카드 뒷면",
+      "w": 500,
+      "h": 700,
+      "max": 5,
+      "hint": "고정 ID 순서: mesopotamian / phoenician / greek / egyptian / roman"
+     },
+     {
+      "id": "pantheon-myth",
+      "label": "신화 토큰",
+      "w": 256,
+      "h": 256,
+      "max": 5,
+      "hint": "고정 ID 순서: mesopotamian / phoenician / greek / egyptian / roman"
+     },
+     {
+      "id": "pantheon-offering",
+      "label": "공물 토큰",
+      "w": 256,
+      "h": 256,
+      "max": 3,
+      "hint": "고정 ID 순서: 2 / 3 / 4"
+     },
+     {
+      "id": "pantheon-progress",
+      "label": "판테온 진보",
+      "w": 256,
+      "h": 256,
+      "max": 3,
+      "hint": "고정 ID 순서: mysticism / poliorcetics / engineering"
+     },
+     {
+      "id": "pantheon-marker",
+      "label": "판테온 특수 말",
+      "w": 256,
+      "h": 256,
+      "max": 2,
+      "hint": "고정 ID 순서: snake / minerva"
+     },
+     {
+      "id": "pantheon-board",
+      "label": "판테온 보드",
+      "w": 1400,
+      "h": 400,
+      "max": 1,
+      "hint": "고정 ID 순서: common"
+     },
+     {
+      "id": "pantheon-frame",
+      "label": "신 카드 프레임",
+      "w": 500,
+      "h": 700,
+      "max": 1,
+      "hint": "고정 ID 순서: common"
+     },
+     {
+      "id": "agora-senator",
+      "label": "아고라 의원",
+      "w": 600,
+      "h": 600,
+      "max": 13,
+      "hint": "고정 ID 순서: politician-0-1 / politician-0-2 / politician-1-1 / politician-1-2 / politician-1-3 / politician-2-1 / politician-2-2 / conspirator-1 / conspirator-2 / conspirator-3 / conspirator-4 / conspirator-5 / conspirator-6"
+     },
+     {
+      "id": "agora-conspiracy",
+      "label": "아고라 음모",
+      "w": 700,
+      "h": 490,
+      "max": 16,
+      "hint": "고정 ID 순서: extortion / blackmail / expropriation / swindle / obscurantism / coup / property-fraud / treason / political-maneuver / espionage / turn-of-events / embezzlement / foreclosure / coercion / insider-influence / sabotage"
+     },
+     {
+      "id": "agora-wonder",
+      "label": "아고라 불가사의",
+      "w": 700,
+      "h": 400,
+      "max": 2,
+      "hint": "고정 ID 순서: curia-julia / knossos"
+     },
+     {
+      "id": "agora-decree",
+      "label": "아고라 법령",
+      "w": 256,
+      "h": 256,
+      "max": 16,
+      "hint": "고정 ID 순서: discount-yellow / discount-red / discount-green / wonder-discount / income-blue / income-green / income-yellow / income-red / income-wonder / trade-brown / trade-grey / senate-blue / shield / discard-income / borrow-chain / conspirator-replay"
+     },
+     {
+      "id": "agora-progress",
+      "label": "아고라 진보",
+      "w": 256,
+      "h": 256,
+      "max": 2,
+      "hint": "고정 ID 순서: corruption / organized-crime"
+     },
+     {
+      "id": "agora-influence",
+      "label": "아고라 영향력",
+      "w": 256,
+      "h": 256,
+      "max": 2,
+      "hint": "고정 ID 순서: 0 / 1"
+     },
+     {
+      "id": "agora-military",
+      "label": "아고라 군사 토큰",
+      "w": 256,
+      "h": 256,
+      "max": 2,
+      "hint": "고정 ID 순서: 3 / 6"
+     },
+     {
+      "id": "agora-board",
+      "label": "원로원 보드",
+      "w": 1400,
+      "h": 400,
+      "max": 1,
+      "hint": "고정 ID 순서: common"
+     },
+     {
+      "id": "agora-senator-frame",
+      "label": "의원 프레임",
+      "w": 500,
+      "h": 700,
+      "max": 1,
+      "hint": "고정 ID 순서: common"
+     },
+     {
+      "id": "agora-conspiracy-frame",
+      "label": "음모 프레임",
+      "w": 700,
+      "h": 490,
+      "max": 1,
+      "hint": "고정 ID 순서: common"
+     },
+     {
+      "id": "agora-conspiracy-back",
+      "label": "음모 뒷면",
+      "w": 700,
+      "h": 490,
+      "max": 1,
+      "hint": "고정 ID 순서: common"
+     },
+     {
+      "id": "agora-decree-back",
+      "label": "법령 뒷면",
+      "w": 256,
+      "h": 256,
+      "max": 1,
+      "hint": "고정 ID 순서: common"
      }
     ]
    }

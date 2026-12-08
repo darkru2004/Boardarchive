@@ -12,8 +12,172 @@ export const baseArtSlots=Object.freeze({
  'coin-denomination-candidate':['1','3','6'],
  'scene':['background-landscape','background-portrait','cover-landscape','cover-portrait','military-track']
 });
+// Separate expansion groups: never reorder base slots.
+export const expansionArtSlots=Object.freeze({
+ "solo-leader": [
+  "caesar",
+  "aristotle",
+  "hammurabi",
+  "bilkis",
+  "cleopatra"
+ ],
+ "solo-frame": [
+  "leader",
+  "decision",
+  "back"
+ ],
+ "pantheon-divinity": [
+  "enki",
+  "ishtar",
+  "nisaba",
+  "astarte",
+  "baal",
+  "tanit",
+  "aphrodite",
+  "hades",
+  "zeus",
+  "anubis",
+  "isis",
+  "ra",
+  "mars",
+  "minerva",
+  "neptune",
+  "gate"
+ ],
+ "pantheon-temple": [
+  "temple-mesopotamian",
+  "temple-phoenician",
+  "temple-greek",
+  "temple-egyptian",
+  "temple-roman"
+ ],
+ "pantheon-wonder": [
+  "sanctuary",
+  "divine-theater"
+ ],
+ "pantheon-back": [
+  "mesopotamian",
+  "phoenician",
+  "greek",
+  "egyptian",
+  "roman"
+ ],
+ "pantheon-myth": [
+  "mesopotamian",
+  "phoenician",
+  "greek",
+  "egyptian",
+  "roman"
+ ],
+ "pantheon-offering": [
+  "2",
+  "3",
+  "4"
+ ],
+ "pantheon-progress": [
+  "mysticism",
+  "poliorcetics",
+  "engineering"
+ ],
+ "pantheon-marker": [
+  "snake",
+  "minerva"
+ ],
+ "pantheon-board": [
+  "common"
+ ],
+ "pantheon-frame": [
+  "common"
+ ],
+ "agora-senator": [
+  "politician-0-1",
+  "politician-0-2",
+  "politician-1-1",
+  "politician-1-2",
+  "politician-1-3",
+  "politician-2-1",
+  "politician-2-2",
+  "conspirator-1",
+  "conspirator-2",
+  "conspirator-3",
+  "conspirator-4",
+  "conspirator-5",
+  "conspirator-6"
+ ],
+ "agora-conspiracy": [
+  "extortion",
+  "blackmail",
+  "expropriation",
+  "swindle",
+  "obscurantism",
+  "coup",
+  "property-fraud",
+  "treason",
+  "political-maneuver",
+  "espionage",
+  "turn-of-events",
+  "embezzlement",
+  "foreclosure",
+  "coercion",
+  "insider-influence",
+  "sabotage"
+ ],
+ "agora-wonder": [
+  "curia-julia",
+  "knossos"
+ ],
+ "agora-decree": [
+  "discount-yellow",
+  "discount-red",
+  "discount-green",
+  "wonder-discount",
+  "income-blue",
+  "income-green",
+  "income-yellow",
+  "income-red",
+  "income-wonder",
+  "trade-brown",
+  "trade-grey",
+  "senate-blue",
+  "shield",
+  "discard-income",
+  "borrow-chain",
+  "conspirator-replay"
+ ],
+ "agora-progress": [
+  "corruption",
+  "organized-crime"
+ ],
+ "agora-influence": [
+  "0",
+  "1"
+ ],
+ "agora-military": [
+  "3",
+  "6"
+ ],
+ "agora-board": [
+  "common"
+ ],
+ "agora-senator-frame": [
+  "common"
+ ],
+ "agora-conspiracy-frame": [
+  "common"
+ ],
+ "agora-conspiracy-back": [
+  "common"
+ ],
+ "agora-decree-back": [
+  "common"
+ ]
+});
 export function baseArt(ctx,group,key){
- const n=baseArtSlots[group]?.indexOf(String(key))??-1;
+ if(!ctx)return null;
+ const requested=String(key),aliases={'building-illustration':['pantheon-temple','agora-senator'],'wonder-illustration':['pantheon-wonder','agora-wonder'],'progress':['pantheon-progress','agora-progress']};
+ if(group==='building-frame'&&requested==='senator')return baseArt(ctx,'agora-senator-frame','common');
+ if(baseArtSlots[group]&&!baseArtSlots[group].includes(requested)){const found=aliases[group]?.find(g=>expansionArtSlots[g].includes(requested));if(found)return baseArt(ctx,found,requested);}
+ const n=(baseArtSlots[group]??expansionArtSlots[group])?.indexOf(requested)??-1;
  if(n<0)return null;
  const url=(ctx.artAt ? ctx.artAt(group) : ctx.art?.(group))?.[n];return typeof url==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(url)?url:null;
 }
@@ -49,7 +213,7 @@ export function renderBaseArtCard({doc,ctx,card,label,describe,wonder=false}){
  function symbol(parent,k,value,alt){return chip(parent,'effect',k,value,alt);}
  if(card.cost?.coins)symbol(costs,'coin',card.cost.coins,'주화');
  for(const [k,v] of Object.entries(card.cost?.resources||{}))resource(costs,k,v);
- if(!costs.children.length)costs.append(el('span','duel-asset-free','무료'));
+ if(card.senator)costs.append(el('span','duel-asset-free','보유 의원 수만큼 주화'));else if(!costs.children.length)costs.append(el('span','duel-asset-free','무료'));
  if(card.chainFrom)costs.append(el('span','duel-asset-chain','연결: '+label(card.chainFrom)));
  const next=base.cards.filter(c=>c.chainFrom===card.id);
  if(next.length)costs.append(el('span','duel-asset-chain','후속: '+next.map(c=>label(c.id)).join('/')));if(v8&&(card.chainFrom||next.length)){const mark=el('span','duel-asset-linkmark','↔');mark.title=[card.chainFrom?'연계: '+label(card.chainFrom):'',next.length?'후속: '+next.map(c=>label(c.id)).join('/'):''].filter(Boolean).join(' · ');n.append(mark);}
@@ -75,7 +239,7 @@ export function renderBaseArtCard({doc,ctx,card,label,describe,wonder=false}){
   }
   effect.append(block);
  }
- n.append(costs,effect);return n;
+ if(!effect.children.length&&!base.cards.some(c=>c.id===card.id)&&!base.wonders.some(c=>c.id===card.id))effect.append(el('span','duel-asset-label',describe(card)));n.append(costs,effect);return n;
 }
 export const baseArtCss=`
 .duel-asset-face{position:relative;width:100%;height:100%;aspect-ratio:5/7;container-type:inline-size;overflow:hidden;isolation:isolate;text-align:center;color:#30200d;font-family:var(--ba-font-body,serif);line-height:1.05;pointer-events:none}
