@@ -8396,7 +8396,7 @@
    "id": "ono-99",
    "file": "ono-99.js",
    "name": "오노 99",
-   "version": "0.1.0",
+   "version": "0.1.1",
    "compatVersion": 1,
    "players": {
     "min": 2,
@@ -8446,6 +8446,20 @@
       "w": 512,
       "h": 512,
       "max": 4
+     },
+     {
+      "id": "digit",
+      "label": "카드 숫자 0~9",
+      "w": 384,
+      "h": 384,
+      "max": 10
+     },
+     {
+      "id": "glyph",
+      "label": "카드 기호 + − × 방향 스킵 !",
+      "w": 384,
+      "h": 384,
+      "max": 6
      }
     ]
    }
@@ -8454,7 +8468,7 @@
    "id": "lobo-77",
    "file": "lobo-77.js",
    "name": "로보 77",
-   "version": "0.1.0",
+   "version": "0.1.1",
    "compatVersion": 1,
    "players": {
     "min": 2,
@@ -8511,6 +8525,20 @@
       "w": 512,
       "h": 512,
       "max": 1
+     },
+     {
+      "id": "digit",
+      "label": "카드 숫자 0~9",
+      "w": 384,
+      "h": 384,
+      "max": 10
+     },
+     {
+      "id": "glyph",
+      "label": "카드 기호 + − × 방향 스킵 !",
+      "w": 384,
+      "h": 384,
+      "max": 6
      }
     ]
    }
@@ -8519,7 +8547,7 @@
    "id": "dos",
    "file": "dos.js",
    "name": "DOS",
-   "version": "0.1.0",
+   "version": "0.1.1",
    "compatVersion": 1,
    "players": {
     "min": 2,
@@ -8568,6 +8596,20 @@
       "label": "특수 카드 심볼",
       "w": 512,
       "h": 512,
+      "max": 6
+     },
+     {
+      "id": "digit",
+      "label": "카드 숫자 0~9",
+      "w": 384,
+      "h": 384,
+      "max": 10
+     },
+     {
+      "id": "glyph",
+      "label": "카드 기호 + − × 방향 스킵 !",
+      "w": 384,
+      "h": 384,
       "max": 6
      }
     ]

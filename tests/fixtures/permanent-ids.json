@@ -1277,20 +1277,26 @@
    "bg": 1,
    "frame": 1,
    "back": 1,
-   "symbol": 4
+   "symbol": 4,
+   "digit": 10,
+   "glyph": 6
   },
   "lobo-77": {
    "bg": 1,
    "frame": 1,
    "back": 1,
    "symbol": 3,
-   "life": 1
+   "life": 1,
+   "digit": 10,
+   "glyph": 6
   },
   "dos": {
    "bg": 1,
    "frame": 5,
    "back": 1,
-   "symbol": 6
+   "symbol": 6,
+   "digit": 10,
+   "glyph": 6
   }
  },
  "text": {
