@@ -186,4 +186,23 @@ await test(G, '상태는 JSON 왕복 후에도 그대로 이어진다 (이어하
   eq(JSON.stringify(s), JSON.stringify(s2));
 });
 
+
+await test(G, 'S4: 레벨별 공개 덱 순서 독립, 상태 불변 및 합법 선택', () => {
+  for (let seed=1;seed<=12;seed++) {
+    const s=fresh(3,seed), r=makeRng(seed*11);
+    for(let k=0;k<36&&!sp.isOver(s);k++){
+      for(let skill=2;skill<=10;skill++){
+        const before=JSON.stringify(s), altered=JSON.parse(before);
+        altered.decks.forEach(d=>d.reverse());
+        const a=sp.botChoose(s,T({skill}),makeRng(seed+k),info(s.turn));
+        const b=sp.botChoose(altered,T({skill}),makeRng(seed+k),info(s.turn));
+        eq(a,b,'hidden deck order');
+        eq(JSON.stringify(s),before,'state mutation');
+        assert(sp.legalMoves(s).some(m=>JSON.stringify(m)===JSON.stringify(a.move)),'illegal choice');
+      }
+      sp.applyMove(s,sp.botChoose(s,T({skill:2+(k%9)}),r,info(s.turn)).move);
+    }
+  }
+});
+
 process.exit(report('스플렌더 테스트') ? 1 : 0);

@@ -133,6 +133,7 @@ function synergy(s, b, card) {
   return n;
 }
 const maxPts = s => Math.max(...s.players.map(pointsOf));
+function myFinish(s,p,b,c){return pointsOf(p)+c.pts+(nobleAfter(s,b,c)?3:0)>=WIN_PTS;}
 // 지금 노릴 카드 하나: 점수·귀족 도움 ÷ (모자란 보석 + 1)
 function aiTarget(s, seat, P, rng) {
   const p = s.players[seat], b = bonusOf(p), late = P.late && maxPts(s) >= 11;
@@ -144,7 +145,20 @@ function aiTarget(s, seat, P, rng) {
     const def = Math.max(0, shortOf(p, b, c).tot - p.tok[5]);
     let v = late ? (c.pts * 4 + 1) / (def + 1) : (c.pts * P.tw + 1 + nobleHelp(s, b, c) * P.nw) / (def + 1);
     // Novice: visible points and missing gems, not long-term noble forecasts.
-    if (P.skill <= 4) v = (c.pts * 2 + 1) / (1 + def);
+    if (P.skill === 2) {
+      // S4 C2: a beginner aims at visible points, not long-range colour synergies.
+      const req=sum(c.cost.map((n,i)=>Math.max(0,n-b[i])));
+      v = (c.pts * 5 + 1) / (1 + def * .25) / (1+Math.max(0,req-10));
+    } else if (P.skill === 3) v = (c.pts * 1.5 + 1.8) / (1 + def);
+    else if (P.skill <= 4) v = (c.pts * 2 + 1) / (1 + def);
+    else if (P.skill === 5) v = late ? (c.pts*4+1)/(def+1) : (c.pts*2+1+nobleHelp(s,b,c)*1.2)/(def+1);
+    else if (P.skill === 6) v = late ? (c.pts*4+1)/(def+1) : (c.pts*2+1+nobleHelp(s,b,c)*2.6)/(def+1);
+    if(P.skill===8){
+      const miss=shortOf(p,b,c).miss;
+      const scarcity=miss.reduce((a,n,i)=>a+(s.supply[i]===0?n:0),0);
+      v/=1+scarcity*.08;
+    }
+    if(P.skill===10&&myFinish(s,p,b,c))v+=12/(1+def);
     v = jitter(v, rng, P.noise * 1.5);
     if (v > bs) { bs = v; best = c; }
   }
@@ -186,13 +200,17 @@ function chooseAct(s, seat, tr, rng, info) {
     const gain = c.pts + (nb ? 3 : 0);
     let v = c.pts * P.ptw + nobleHelp(s, b, c) * P.nw * 1.5 + synergy(s, b, c) * P.syn - spent * 0.3 + (c.lv === 1 ? 0.5 : 0) + (nb ? 30 : 0) + (m.t === 'buyr' ? 2 : 0);
     // Keep immediate noble rewards and winning moves, but distinguish planning depth.
-    if (P.skill <= 4) v = c.pts * 5 - spent + (nb ? 30 : 0);
+    if (P.skill === 2) v = c.pts * 5 - spent * .35 + (nb ? 10 : 0);
+    else if (P.skill === 3) v = c.pts * 4 - spent + (nb ? 20 : 0);
+    else if (P.skill <= 4) v = c.pts * 5 - spent + (nb ? 30 : 0);
+    else if(P.skill===5)v=c.pts*P.ptw+nobleHelp(s,b,c)*2+synergy(s,b,c)*.65-spent*.6+(nb?30:0);
+    else if(P.skill===6)v=c.pts*P.ptw+nobleHelp(s,b,c)*4+synergy(s,b,c)*1.2-spent*.45+(nb?30:0);
     if (P.late && maxPts(s) >= 11) v += c.pts * 6;
     if (P.winSense && myPts + gain >= WIN_PTS) v += 200 + gain * 10;
     return { m, c, gain, v: jitter(v, rng, P.noise) };
   });
   // 2) 가로채기: 상대가 바로 살 수 있는 큰 카드(또는 그걸로 이길 카드)를 예약
-  if (p.res.length < 3) {
+  if ((P.skill <= 1 || P.skill >= 5) && p.res.length < 3) {
     let blk = null, bp = 0;
     for (const o of blockTargets(s, seat, tr, info)) {
       const op = s.players[o], ob = bonusOf(op), oPts = pointsOf(op);
@@ -208,7 +226,7 @@ function chooseAct(s, seat, tr, rng, info) {
     }
     const bestBuy = buys.reduce((a, x) => (!a || x.v > a.v ? x : a), null);
     const urgent = bp >= 100 && P.winSense && !(bestBuy && myPts + bestBuy.gain >= WIN_PTS);
-    if (blk && (urgent ? rng.chance(Math.max(0.6, P.block)) : (!bestBuy || bestBuy.c.pts === 0) && s.supply[5] > 0 && rng.chance(P.block))) {
+    if (blk && (urgent ? (P.skill===10&&s.n===2 ? true : rng.chance(Math.max(0.6, P.block))) : (P.skill<=1||P.skill>=7) && (!bestBuy || bestBuy.c.pts === 0) && s.supply[5] > 0 && rng.chance(P.block))) {
       return { move: find(m => m.t === 'res' && m.lv === blk.lv && m.i === blk.i), reason: 'block' };
     }
   }
@@ -226,6 +244,18 @@ function chooseAct(s, seat, tr, rng, info) {
   if (t && takes.length) {
     const miss = shortOf(p, b, t).miss;
     const need = [0, 1, 2, 3, 4].filter(c => miss[c] > 0 && s.supply[c] > 0).sort((x, y) => miss[y] - miss[x]);
+    if (P.skill>=9&&need.length){
+      // Compare both legal collection patterns by remaining gem turns and overflow.
+      let best=null,bv=-Infinity;
+      for(const m of takes){
+        const gems=m.t==='take'?m.g:[m.c,m.c],tok=p.tok.slice();gems.forEach(c=>tok[c]++);
+        const rem=miss.map((n,i)=>Math.max(0,n-(tok[i]-p.tok[i])));
+        const d=Math.max(0,sum(rem)-p.tok[5]),mx=Math.max(0,Math.max(...rem)-p.tok[5]);
+        const v=-(Math.max(d/3,mx/2)*6+d*.1)-Math.max(0,sum(tok)-10)*1.1+gems.reduce((a,c)=>a+Math.max(0,2-p.tok[c])*.03,0);
+        if(v>bv){bv=v;best=m;}
+      }
+      if(best)return {move:best,reason:best.t};
+    }
     if (need.length === 1 && miss[need[0]] >= 2) { const m2 = find(m => m.t === 'take2' && m.c === need[0]); if (m2) return { move: m2, reason: 'take2' }; }
     if (need.length) {
       // 필요한 색을 최대한 포함하고, 나머지는 다른 카드에 쓸모 있는 색
@@ -234,7 +264,7 @@ function chooseAct(s, seat, tr, rng, info) {
       let bm = null, bv = -1e9;
       for (const m of takes) {
         if (m.t !== 'take') continue;
-        const v = m.g.reduce((a, c) => a + (miss[c] > 0 ? 100 : 0) + want[c] * 0.1, 0) + rng.next() * 0.01;
+        const v = m.g.reduce((a, c) => a + (miss[c] > 0 ? 100 : 0) + (P.skill===2 ? Math.max(0,2-p.tok[c])*.1 : want[c]*.1), 0) + rng.next() * 0.01;
         if (v > bv) { bv = v; bm = m; }
       }
       if (bm) return { move: bm, reason: 'take' };
