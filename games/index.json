@@ -8396,8 +8396,8 @@
    "id": "ono-99",
    "file": "ono-99.js",
    "name": "오노 99",
-   "version": "0.1.2",
-   "compatVersion": 1,
+   "version": "0.1.3",
+   "compatVersion": 2,
    "players": {
     "min": 2,
     "max": 6
@@ -8468,7 +8468,7 @@
    "id": "lobo-77",
    "file": "lobo-77.js",
    "name": "로보 77",
-   "version": "0.1.2",
+   "version": "0.1.3",
    "compatVersion": 1,
    "players": {
     "min": 2,
@@ -8547,7 +8547,7 @@
    "id": "dos",
    "file": "dos.js",
    "name": "DOS",
-   "version": "0.1.2",
+   "version": "0.1.3",
    "compatVersion": 1,
    "players": {
     "min": 2,

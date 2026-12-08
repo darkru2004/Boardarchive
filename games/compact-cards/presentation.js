@@ -18,7 +18,7 @@ export function wrapCompact(rules,meta){
 }
 function mountCompact(game,meta,validNetMove,container,ctx){
  const doc=container.ownerDocument,isDos=meta.id==='dos',isLobo=meta.id==='lobo-77',limit=isLobo?77:99,net=ctx.net,guest=net?.role==='guest',host=net?.role==='host',players=ctx.players,hs=guest?net.seat:players.findIndex(p=>p.human);
- let state=guest?net.view:game.newGame({players,rng:ctx.rng}),dead=false,done=false,waiting=false,lost=false,timer=null,rev=0,tokenRev=0,guestEnd=null,selected=[],call=false,inspectMode=false,assist=true,notice='',lastSeq=-1,lastViewRev=-1,finishTimer=null;
+ let state=guest?net.view:game.newGame({players,rng:ctx.rng}),dead=false,done=false,waiting=false,lost=false,timer=null,rev=0,tokenRev=0,guestEnd=null,selected=[],call=false,inspectMode=false,notice='',lastSeq=-1,lastViewRev=-1,finishTimer=null;
  const off=[],speechTimers=new Map(),root=node(doc,'div','cc-trio g-'+meta.id);let fx=null;const cueTimers=new Set();
  const style=node(doc,'style');style.textContent=CSS;root.append(style);root.dataset.game=meta.id;root.dataset.opponents=String(players.length-1);const cols=players.length===2?1:players.length<=4?2:3;root.style.setProperty('--cc-cols',String(cols));root.style.setProperty('--cc-opponent-h',(players.length===2?68:Math.ceil((players.length-1)/cols)*(isLobo?54:38)+4)+'px');
  const bg=artSlot(ctx,'bg',1);if(bg){root.style.backgroundImage='url('+JSON.stringify(bg)+')';root.style.backgroundSize='cover';root.style.backgroundPosition='center';}
@@ -47,7 +47,7 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  const addPile=(id,l)=>{let box=node(doc,'div','cc-pile'),slot=node(doc,'div'),caption=node(doc,'div','cc-pile-color',l);box.dataset.pile=id;box.append(slot,caption);piles.append(box);zones.set(id,slot);return {box,slot,caption};};
  const deck=addPile('deck','덱'),discard=Array.from({length:isDos?2:1},(_,i)=>addPile('pile'+i,isDos?'더미 '+(i+1):'버린 카드'));zones.set('hand',hand);
  role(sheet,'panel-modal');
- const kit=createCardKit({root,definitions,backs:[{id:'common',label:'카드 뒷면',aspect:{width:5,height:7},color:'#354753',art:{group:'back',slot:1}}],resolveArt:r=>artSlot(ctx,r.group,r.slot),numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx:ctx.fx,fxOwner:'card',factories,onIntent(it){if(it.type!=='activate'||it.zoneId!=='hand')return;const id=Number(it.cardIds[0].slice(1));if(inspectMode||!myTurn()||!legalIds().has(id)){kit.inspect('hand','c'+id);return;}select(id);},onError:e=>console.error(meta.id,'card kit',e)});
+ const kit=createCardKit({root,definitions,backs:[{id:'common',label:'카드 뒷면',aspect:{width:5,height:7},color:'#354753',art:{group:'back',slot:1}}],resolveArt:r=>artSlot(ctx,r.group,r.slot),numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx:ctx.fx,fxOwner:'card',factories,onIntent(it){if(it.type!=='activate'||it.zoneId!=='hand')return;const id=Number(it.cardIds[0].slice(1));if(inspectMode||!myTurn()){kit.inspect('hand','c'+id);return;}select(id);},onError:e=>console.error(meta.id,'card kit',e)});
  for(const [id,el] of zones)kit.mountZone(el,{id,heightLimit:()=>id==='hand'?Math.max(48,hand.clientHeight-4):id.startsWith('opp')?Math.max(18,el.clientHeight-4):Math.max(50,el.clientHeight-5)});
  let token=null;
  if(isLobo&&ctx.tokens?.mount)token=ctx.tokens.mount(root,{definitions:[{type:'life',kind:'chip',label:'생명칩',artKey:'life',size:14,material:'wood',fallback:{shape:'circle',color:'#eac45d',glyph:'♥'}}],fxOwner:'game',soundOwner:'game',resolveAnchor:l=>seats[Number(l.zoneId.slice(4))]?.chip||root,onDiagnostic:code=>console.warn(meta.id,'token',code)});
@@ -56,29 +56,29 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  const legalIds=()=>new Set(legal().filter(m=>m.type==='play').flatMap(idsOf));
  const close=()=>{modal.hidden=true;sheet.replaceChildren();};
  function show(title,content){sheet.replaceChildren(node(doc,'h3','',title),...content,button('닫기',close));modal.hidden=false;}
- function rulesHelp(){let lines=isDos?['두 더미에 숫자 또는 색이 맞는 카드를 내요. 같은 색 숫자 두 장의 합도 맞출 수 있어요.','두 더미 모두에 카드를 낼 수 있어요. 손패가 두 장 이하로 줄면 DOS를 선언해요.','×2 공격을 받으면 카드 두 장을 내거나 벌칙을 받습니다.']:isLobo?['누적 합이 77 이상이면 라운드가 끝나고 생명칩을 잃어요.','11, 22, 33, 44, 55, 66에도 생명칩을 잃어요.','생명칩이 없는 상태에서 벌칙을 받으면 탈락해요.']:['99 이상이 되는 카드는 낼 수 없어요. 낼 수 있는 카드가 없으면 탈락해요.','99 카드는 낼 수 없지만 네 장이 모이면 교환해요.','×2 공격과 방향 전환을 활용해 상대를 곤란하게 만들어요.'];show('게임 방법',lines.map(t=>node(doc,'p','',t)));}
+ function rulesHelp(){let lines=isDos?['두 더미에 숫자 또는 색이 맞는 카드를 내요. 같은 색 숫자 두 장의 합도 맞출 수 있어요.','두 더미 모두에 카드를 낼 수 있어요. 손패가 두 장 이하로 줄면 DOS를 선언해요.','×2 공격을 받으면 카드 두 장을 내거나 벌칙을 받습니다.']:isLobo?['누적 합이 77 이상이면 라운드가 끝나고 생명칩을 잃어요.','11, 22, 33, 44, 55, 66에도 생명칩을 잃어요.','생명칩이 없는 상태에서 벌칙을 받으면 탈락해요.']:['직접 암산하고 카드를 제출하세요. 합계가 99 이상이 되면 탈락하고, 다음 사람은 이전 합계에서 이어가요.','합계는 음수가 될 수 없어요. 전용 99 카드는 제출할 수 없지만 네 장이 모이면 교환해요.','×2 공격과 방향 전환을 활용해 상대를 곤란하게 만들어요.'];show('게임 방법',lines.map(t=>node(doc,'p','',t)));}
  tools.append(button('규칙',rulesHelp),button('확대',e=>{inspectMode=!inspectMode;e.currentTarget.textContent=inspectMode?'확대 켜짐':'확대';sync();}));
- if(!isDos)tools.append(button('계산',e=>{assist=!assist;e.currentTarget.textContent=assist?'계산':'계산 끔';renderControls();}));
+
  function sameIds(a,b){return a.length===b.length&&a.every(x=>b.includes(x));}
  function exact(){return legal().filter(m=>m.type==='play'&&(!isDos||m.call===call)&&sameIds(idsOf(m),selected));}
- function select(id){if(!myTurn())return;if(!isDos){selected=selected[0]===id?[]:[id];}else{let a=selected.includes(id)?selected.filter(v=>v!==id):[...selected,id];selected=legal().some(m=>m.type==='play'&&a.every(v=>idsOf(m).includes(v)))?a:[id];}syncSelection();renderControls();}
+ function select(id){if(!myTurn())return;notice='';if(!isDos){selected=selected[0]===id?[]:[id];}else{selected=selected.includes(id)?selected.filter(v=>v!==id):selected.length<4?[...selected,id]:selected;}syncSelection();renderControls();}
  function syncSelection(){kit.setSelection('hand',selected.map(id=>'c'+id));}
  function moveLabel(m){if(!m.plays)return label(game.cards[m.id]);return m.plays.map(q=>'더미 '+(q.pile+1)+' · '+q.ids.map(id=>symbol(game.cards[id])).join('+')+(q.color?' · '+COLOR_NAMES[q.color]:'')).join(' / ');}
- function confirm(){let m=exact();if(!m.length)return;if(m.length===1){perform(isDos?{...m[0],call}:m[0]);return;}show('제출 위치 / 색 선택',m.map(x=>button(moveLabel(x),()=>{close();perform({...x,call});},'button-primary')));}
+ function confirm(){if(!selected.length)return;let m=exact();if(!m.length){notice=isDos?'선택한 카드는 맞지 않아요. 다시 선택하세요.':game.cards[selected[0]]?.kind==='blocked'?'전용 99 카드는 제출할 수 없어요.':'이 특수 카드는 지금 제출할 수 없어요.';renderControls();return;}if(m.length===1){perform(isDos?{...m[0],call}:m[0]);return;}show('제출 위치 / 색 선택',m.map(x=>button(moveLabel(x),()=>{close();perform({...x,call});},'button-primary')));}
  function renderControls(){actions.replaceChildren();actions.style.setProperty('--cc-actions','3');if(!state){status.textContent='방장과 연결 중';return;}if(done)return;
- if(!isDos){const val=selected.length&&assist?game.preview(state,selected[0]):null;preview.textContent=typeof val==='number'?'예상 합계 '+val:'';}else preview.textContent=state.pending?'두 장 이상 내거나 벌칙을 받아요':selected.length?'선택 '+selected.length+'장':'숫자·색상 또는 두 숫자의 합';
+ preview.textContent=isDos&&state.pending?'두 장 이상 내거나 벌칙을 받아요':'';
  if(lost){status.textContent='방장과 연결이 끊겼어요';return;}if(waiting){status.textContent='상대 기기 확인 중';return;}
  const t=state.turn;status.textContent=notice|| (state.phase==='round'?'라운드 종료':state.phase==='catch'?name(state.call)+' DOS 선언 확인':state.out?.[hs]?'탈락 · 관전 중':(t===hs?'내 차례':name(t)+' 차례')+(state.need===2?' · '+(2-state.played)+'장 제출':''));
  if(!myTurn()){actions.append(node(doc,'div','cc-idle',state.out?.[hs]?'관전 중':'상대 차례'));return;}
  const moves=legal();
  if(isDos&&state.phase==='play'){let c=button(call?'DOS 선언 ✓':'DOS!',()=>{call=!call;renderControls();},call?'button-primary':'button-secondary');actions.append(c);}
- if(moves.some(m=>m.type==='play')){let b=button(selected.length?'제출 '+selected.length+'장':'카드 제출',confirm,'button-primary');b.classList.add('cc-main');b.disabled=!exact().length;actions.append(b);if(isDos&&selected.length)actions.append(button('선택 취소',()=>{selected=[];syncSelection();renderControls();}));}
+ if(state.phase==='play'&&(isDos||moves.some(m=>m.type==='play'))){let b=button(selected.length?'제출 '+selected.length+'장':'카드 제출',confirm,'button-primary');b.classList.add('cc-main');b.disabled=!selected.length;actions.append(b);if(isDos&&selected.length)actions.append(button('선택 취소',()=>{selected=[];syncSelection();renderControls();}));}
  for(const m of moves.filter(m=>m.type!=='play')){if(m.type==='penalty')actions.append(button('벌칙 '+state.pending+'장',()=>perform(m),'button-primary'));else actions.append(button(LABELS[m.type]||m.type,()=>perform(m),m.type==='draw'?'button-secondary':'button-primary'));}actions.style.setProperty('--cc-actions',String(Math.max(1,actions.children.length)));
  }
  function front(id,selectable=false){return {id:'c'+id,face:'front',definitionId:cardType(game.cards[id]),selectable};}
  function eventZone(i){return i===hs?'hand':'opp'+i;}
  function cardEvents(last){if(!last||last.seq!==state.seq)return [];let out=[],base=meta.id+':'+state.seq;
- if(last.type==='play'){let played=isDos?last.plays||[]:[{pile:0,ids:[last.id]}];for(let q of played){if(!q.ids?.length)continue;out.push({id:base+':play:'+q.pile,type:'play',fromZone:eventZone(last.seat),toZone:'pile'+q.pile,...(last.seat===hs?{cardIds:q.ids.map(id=>'c'+id)}:{publicCount:q.ids.length})});}}
+ if(last.type==='play'&&!last.failed){let played=isDos?last.plays||[]:[{pile:0,ids:[last.id]}];for(let q of played){if(!q.ids?.length)continue;out.push({id:base+':play:'+q.pile,type:'play',fromZone:eventZone(last.seat),toZone:'pile'+q.pile,...(last.seat===hs?{cardIds:q.ids.map(id=>'c'+id)}:{publicCount:q.ids.length})});}}
  const draws=isDos?last.draws||[]:last.draw?.length?[{seat:last.seat,ids:last.draw}]:[];for(let d of draws){if(!d.ids.length)continue;out.push({id:base+':draw:'+d.seat,type:'draw',fromZone:'deck',toZone:eventZone(d.seat),...(d.seat===hs?{cardIds:d.ids.filter(id=>id!=null).map(id=>'c'+id)}:{publicCount:d.ids.length})});}
  // A played pair can have a buried member that was not visible in this projection.
  const known=new Set([...(kit.getView()?.zones||[]).flatMap(z=>z.cards.map(c=>c.id)),...(state.hands[hs]||[]).map(id=>'c'+id),...(isDos?state.piles:[state.dis]).map(a=>a.at(-1)).filter(id=>id!=null).map(id=>'c'+id)]);
@@ -91,8 +91,8 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  const ps=isDos?state.piles:[state.dis];for(let i=0;i<ps.length;i++){let a=ps[i],top=a.at(-1);z.push({id:'pile'+i,label:isDos?'더미 '+(i+1):'버린 카드',role:'discard',layout:'stack',count:a.length,cards:top==null?[]:[front(top)],inspect:'front',minCardPx:Math.min(40,pileWidth),preferredCardPx:pileWidth});}
  for(let i=0;i<players.length;i++)if(i!==hs)z.push({id:'opp'+i,label:'상대 손패',role:'deck',count:state.hands[i]?.length??0,layout:'stack',backKey:'common',minCardPx:16,preferredCardPx:23,gap:0,padding:0});
  if(!kit.setView({revision:++rev,zones:z,events,fullSync}))console.error(meta.id,'card view rejected',rev);
- syncSelection();for(let id of cards){let a=kit.getAnchor('hand','c'+id);if(a){a.classList.toggle('cc-unplayable',active&&!can.has(id)&&!inspectMode);a.classList.toggle('cc-playable',active&&can.has(id)&&!inspectMode);}}
- for(let i=0;i<discard.length;i++){let c=isDos?state.colors[i]:null;discard[i].caption.textContent=isDos?'더미 '+(i+1)+(c?' · '+COLOR_NAMES[c]:''):'버린 카드';discard[i].box.classList.toggle('cc-target',isDos&&selected.length>0&&exact().some(m=>m.plays.some(p=>p.pile===i)));if(c)discard[i].caption.style.color=COLORS[c]==='#e6b526'?'#ffe084':'#fff';}
+ syncSelection();for(let id of cards){let a=kit.getAnchor('hand','c'+id);if(a){a.classList.remove('cc-unplayable','cc-playable');}}
+ for(let i=0;i<discard.length;i++){let c=isDos?state.colors[i]:null;discard[i].caption.textContent=isDos?'더미 '+(i+1)+(c?' · '+COLOR_NAMES[c]:''):'버린 카드';discard[i].box.classList.remove('cc-target');if(c)discard[i].caption.style.color=COLORS[c]==='#e6b526'?'#ffe084':'#fff';}
  }
  function render(e=[],full=false,animateFrom=null){if(!state){renderControls();return;}for(let i=0;i<players.length;i++){let p=seats[i];p.nm.textContent=name(i);p.ct.textContent=(state.out?.[i]?'탈락 · ':'')+(state.hands[i]?.length??0)+'장';p.chip.setAttribute('aria-label',isLobo?'생명칩 '+state.chips[i]+'개':'');p.box.classList.toggle('active',state.turn===i);p.box.classList.toggle('out',!!state.out?.[i]);}
  if(isDos){total.textContent='DOS';total.style.fontSize='clamp(34px,6dvh,58px)';}else{const value=state.total;total.classList.toggle('danger',value>=limit-12);if(animateFrom!=null&&animateFrom!==value&&ctx.numberMotion?.count){ctx.numberMotion.count(total,value,{from:animateFrom,forceFrom:true,tier:'text',image:false,color:value>=limit-12?'#ff9082':'#fff1c3',duration:350});ctx.numberMotion.popup?.(total,value-animateFrom,{eventId:meta.id+':'+state.seq,art:true,size:32});}else if(ctx.numberMotion?.set)ctx.numberMotion.set(total,value,{tier:'text',image:false,color:value>=limit-12?'#ff9082':'#fff1c3'});else total.textContent=String(value);}
@@ -107,15 +107,15 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  const at=(ms,fn)=>cue(ms,()=>{if(state.seq===seq||game.isOver(state))fn();});
  const action=(el,kind,power,key,sound=true)=>scene('cardAction',{el,kind,power,eventId:eventId+':'+key,sound,direction:state.dir});
  const attack=kinds.some(k=>['play2','wildPlay2','draw2','skip'].includes(k)),reverse=kinds.includes('reverse'),decrease=!isDos&&last.after<last.before;
- if(last.type==='play')at(120,()=>action(anchor,'break',1,'land',false));
- if(!isDos&&last.after!==last.before){if(decrease){at(160,()=>{action(total,'shield',1.4,'relief');speech(actor,'good','위기 탈출!',seq);});}else if(!last.eliminated&&!last.chipLost&&last.after>=limit-12&&(before?.total??0)<limit-12)at(250,()=>scene('alert',{el:total,text:'위험!',power:2,eventId:eventId+':danger'}));}
- if(reverse)at(220,()=>{action(anchor,'reverse',1.5,'reverse');if(before?.need===2&&!before?.played&&state.need===2)action(seats[target].box,'shield',1.4,'counter',false);speech(actor,'attack',before?.need===2?'반사!':'방향을 바꿀게!',seq);});
- if(attack)at(reverse?360:230,()=>{action(seats[target].box,'charge',1.5,'attack');action(anchor,'chain',1.4,'chain',false);speech(actor,'attack','이번엔 네 차례야!',seq);});
+ if(last.type==='play'&&!last.failed)at(120,()=>action(anchor,'break',1,'land',false));
+ if(!isDos&&!last.failed&&last.after!==last.before){if(decrease){at(160,()=>{action(total,'shield',1.4,'relief');speech(actor,'good','위기 탈출!',seq);});}else if(!last.eliminated&&!last.chipLost&&last.after>=limit-12&&(before?.total??0)<limit-12)at(250,()=>scene('alert',{el:total,text:'위험!',power:2,eventId:eventId+':danger'}));}
+ if(reverse&&!last.failed)at(220,()=>{action(anchor,'reverse',1.5,'reverse');if(before?.need===2&&!before?.played&&state.need===2)action(seats[target].box,'shield',1.4,'counter',false);speech(actor,'attack',before?.need===2?'반사!':'방향을 바꿀게!',seq);});
+ if(attack&&!last.failed)at(reverse?360:230,()=>{action(seats[target].box,'charge',1.5,'attack');action(anchor,'chain',1.4,'chain',false);speech(actor,'attack','이번엔 네 차례야!',seq);});
  if(isDos&&cardIds.length>=2&&!attack)at(210,()=>{action(anchor,'chain',1.5,'combo');speech(actor,'good','두 장 이상 성공!',seq);});
  if(isDos&&last.type==='catch')at(180,()=>action(seats[(last.draws||[])[0]?.seat??target].box,'penalty',1.5,'catch'));
  if(isDos&&last.type==='penalty')at(220,()=>action(seats[actor].box,'penalty',1.5,'penalty'));
  if(isDos&&last.called)at(330,()=>action(seats[actor].box,'reward',1.2,'dos',false));
- if(last.eliminated){at(190,()=>{scene('eliminate',{el:total,eventId:eventId+':out'});action(seats[actor].box,'blast',1.5,'seat-out',false);speech(actor,'lose','앗, 탈락했어!',seq);});}
+ if(last.failed&&last.rejected){notice='제출 결과 '+last.after+' · 음수는 불가능해요.';renderControls();at(120,()=>scene('alert',{el:total,text:'음수 불가',eventId:eventId+':negative'}));}if(last.eliminated){if(last.failed){notice=name(actor)+' · '+last.before+' → '+last.after+' · 탈락';renderControls();at(100,()=>scene('alert',{el:total,text:String(last.after),power:2,eventId:eventId+':attempt'}));}at(190,()=>{scene('eliminate',{el:total,eventId:eventId+':out'});action(seats[actor].box,'blast',1.5,'seat-out',false);speech(actor,'lose','앗, 탈락했어!',seq);});}
  else if(last.chipLost){at(180,()=>{action(seats[actor].chip,'penalty',1.5,'chip');action(total,'blast',1.5,'threshold',false);speech(actor,'hurt','내 생명칩!',seq);});}
  if(state.phase==='round')at(480,()=>scene('roundEnd',{text:'라운드 종료',eventId:eventId+':round'}));
  }
