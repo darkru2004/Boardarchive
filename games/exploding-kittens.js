@@ -457,7 +457,9 @@ function mountEK(self, container, ctx) {
   }
 
   // ----- 그리기 -----
+  let standingTurn=null;
   function drawOpps() {
+    const turn=s.phase==='over'?null:currentSeat(s);if(turn!==standingTurn){if(standingTurn!==null&&!speech[standingTurn])ctx.standingAvatars?.set(standingTurn,0);standingTurn=turn;if(turn!==null&&!speech[turn])ctx.standingAvatars?.set(turn,2);}
     oppBox.style.setProperty('--k', n - 1);
     oppBox.innerHTML = s.players.map((p, seat) => {
       if (seat === hs) return '';
@@ -627,10 +629,10 @@ function mountEK(self, container, ctx) {
           if (mine) { lastDraw = e.id; drawHand(); const el=handFace(e.id); void flyCard(deckFace(),el||seatAnchor(hs),null,{kind:'draw',dur:460}); await showAct('나', `뽑은 카드 · ${TYPES[typeOf(e.id)].name}`, '', [e.id], 800); }
           else { void flyCard(deckFace(),seatAnchor(e.seat),null,{kind:'draw',dur:420}); await wait(420); }
           break;
-        case 'bomb': log(`${who}: 폭발 고양이를 뽑았다!`, 'bad'); {const shown=showAct(who,'폭발 고양이!','폭탄을 뽑았어!',[e.id],1400);void action('charge',actBox.querySelector('.ek-card')||seatAnchor(e.seat),'위험!',3);await shown;} break;
-        case 'defuse': log(`${who}: 해체 카드 사용!`, 'good'); {const shown=showAct(who,'폭탄 해체!','이번에는 살아남았어.',[e.id],1100);void action('shield',actBox.querySelector('.ek-card')||seatAnchor(e.seat),'해체 성공',3);if(!mine)say(e.seat,'good');await shown;} break;
+        case 'bomb': if(mine)ctx.standingAvatars?.set(hs,3);log(`${who}: 폭발 고양이를 뽑았다!`, 'bad'); {const shown=showAct(who,'폭발 고양이!','폭탄을 뽑았어!',[e.id],1400);void action('charge',actBox.querySelector('.ek-card')||seatAnchor(e.seat),'위험!',3);await shown;} break;
+        case 'defuse': if(mine)ctx.standingAvatars?.set(hs,1);log(`${who}: 해체 카드 사용!`, 'good'); {const shown=showAct(who,'폭탄 해체!','이번에는 살아남았어.',[e.id],1100);void action('shield',actBox.querySelector('.ek-card')||seatAnchor(e.seat),'해체 성공',3);if(!mine)say(e.seat,'good');await shown;} break;
         case 'insert': log(`${who}: 폭탄을 비밀리에 다시 넣음`); void flyCard(seatAnchor(e.seat),deckFace(),null,{kind:'move',dur:360}); if (!mine) await showAct(who, '폭탄 다시 넣기', '위치는 비밀이야.', [], 800); break;
-        case 'out': log(`${who}: 폭발하여 탈락`, 'bad'); {const shown=showAct(who,'💥 폭발 · 탈락','해체 카드가 없어 탈락했어.',[],1500);void action('blast',actBox.querySelector('.ek-actp')||seatAnchor(e.seat),'폭발!',3);if(!mine)say(e.seat,'lose');await shown;} break;
+        case 'out': if(mine)ctx.standingAvatars?.set(hs,4);log(`${who}: 폭발하여 탈락`, 'bad'); {const shown=showAct(who,'💥 폭발 · 탈락','해체 카드가 없어 탈락했어.',[],1500);void action('blast',actBox.querySelector('.ek-actp')||seatAnchor(e.seat),'폭발!',3);if(!mine)say(e.seat,'lose');await shown;} break;
         case 'turn': fx.play('turnStart', { el: seatEl(e.seat), mine, text: mine ? '내 차례' : null, power: 1 }); break;
         case 'win': log(`${who} 승리!`, 'good'); break;
       }
@@ -714,7 +716,7 @@ function mountEK(self, container, ctx) {
   function finish() {
     if (finished) return; finished = true;
     if (ctx.clearAutosave) ctx.clearAutosave();
-    const res = guest && endRes ? endRes : self.result(s), me = res.ranking.find(r => r.seat === hs);
+    const res = guest && endRes ? endRes : self.result(s), me = res.ranking.find(r => r.seat === hs);ctx.standingAvatars?.finish(res);
     if (host) net.end(res);
     res.ranking.forEach(r => { if (r.seat !== hs && r.rank === 1) say(r.seat, 'win'); });
     fx.play(me.rank === 1 ? 'win' : 'lose', { el: me.rank === 1 ? handBox : seatEl(s.winner), text: me.rank === 1 ? '살아남았다!' : null });
