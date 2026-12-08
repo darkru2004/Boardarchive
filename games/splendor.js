@@ -438,7 +438,35 @@ function mountSplendor(self, container, ctx) {
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ms); timers.add(id); return id; };
   const nameOf = seat => (ctx.players[seat].human ? '나' : ctx.players[seat].name.split(' ').pop());
   const colorOf = seat => ctx.players[seat].color || '#888';
-  const fillAv = box => box.querySelectorAll('[data-av]').forEach(e => { if (!e.firstChild) e.append(ctx.avatar(+e.dataset.av, 'css')); });
+  // S3 pilot: personal standing-art slot, local presentation only.
+  // Fixed asset order: neutral, happy, thinking, surprised, defeated.
+  const standingArt = ctx.art?.('standing-frieren') || [];
+  const standingReady = !net && standingArt.length === 5 && standingArt.every(u=>typeof u==='string' && /^data:image\/(webp|png|jpeg);base64,/.test(u));
+  const standingSeat = seat => standingReady && !ctx.players[seat]?.human && ctx.players[seat]?.characterId === 'frieren';
+  const standingMood = seat => {
+    if (s.over) return (self.result(s).ranking.find(r=>r.seat===seat)?.rank===1)?1:4;
+    const reaction=speech[seat]?.key;
+    if (reaction==='good'||reaction==='win') return 1;
+    if (reaction==='bad'||reaction==='overtaken'||reaction==='lose') return 3;
+    if (s.turn===seat) return 2;
+    if (s.last?.seat===seat && s.last.t==='buy') return 1;
+    return 0;
+  };
+  const fillAv = box => box.querySelectorAll('[data-av]').forEach(e => {
+    if (e.firstChild) return;
+    const seat=+e.dataset.av;
+    if (standingSeat(seat)) {
+      const mood=standingMood(seat), img=document.createElement('img');
+      e.classList.add('sp-standing');
+      e.dataset.standingMood=String(mood);
+      img.src=standingArt[mood];img.alt='프리렌';img.draggable=false;
+      img.addEventListener('error',()=>{e.classList.remove('sp-standing');delete e.dataset.standingMood;e.replaceChildren(ctx.avatar(seat,'css'));},{once:true});
+      e.append(img);
+    } else e.append(ctx.avatar(seat,'css'));
+  });
+  // Warm the browser image cache once; do not delay game entry.
+  const standingPreloads = standingReady ? standingArt.map(src=>{const img=new Image();img.src=src;return img;}) : [];
+
   root.classList.toggle('sp-imm', !!ctx.immersive);
   root.style.setProperty('--sp-opp-count', String(Math.max(1,n-1)));
   // Actual shared art; keep installed card/portrait images untouched.
@@ -723,7 +751,7 @@ function mountSplendor(self, container, ctx) {
     if (seat === hs || ctx.players[seat].human || ctx.players[seat].remote || speech[seat]) return;
     const t = relayed || (!guest && ctx.say(seat, key)); if (!t) return;
     if (host) net.note('say', { seat, t });
-    speech[seat] = { t, fresh: true };
+    speech[seat] = { t, fresh: true, key };
     log(`「${nameOf(seat)}」 ${t}`, 'sp');
     drawOpps();
     later(() => { delete speech[seat]; drawOpps(); }, ctx.readMs(t));
@@ -970,7 +998,7 @@ const dragMaster=BoardDrag.mount(root,{
   if (!resumed && !guest) ctx.players.forEach((p, i) => { if (!p.human && !p.remote) later(() => say(i, 'start'), ctx.delay(300 + i * 500)); });
   if (!resumed && !guest && ctx.autosave) ctx.autosave(JSON.parse(JSON.stringify(s)));
   if (s.over) finish(); else loop(true);
-  return { destroy() { dead = true; dragMaster.destroy(); disableTokens(); fx?.releaseScope?.(); offs.forEach(f => { try { f(); } catch {} }); window.removeEventListener('resize', fit); timers.forEach(clearTimeout); timers.clear(); } };
+  return { destroy() { dead = true; dragMaster.destroy(); disableTokens(); fx?.releaseScope?.(); offs.forEach(f => { try { f(); } catch {} }); window.removeEventListener('resize', fit); timers.forEach(clearTimeout); timers.clear(); standingPreloads.length=0; } };
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -1447,4 +1475,16 @@ const STABLE_HUD_CSS = `
 .g-splendor:not(.sx-root) .sp-row>.sp-back:not(.sp-empty){outline:1px solid #bca078;outline-offset:1px;box-shadow:0 3px 0 #382719,0 5px 7px #0009}
 .g-splendor:not(.sx-root) .sp-row>.sp-back.sel{outline:2px solid var(--acc);outline-offset:1px}
 .g-splendor:not(.sx-root) .sp-row>.sp-back small{z-index:1;bottom:4%;background:#1a1410e6;border:1px solid #9e8053;border-radius:4px;min-width:25px;padding:2px 4px}
+
+/* Art-only character standing: paint extends above the stable avatar anchor.
+   Do not change panel height or touch targets. */
+.g-splendor:not(.sx-root) .sp-av.sp-standing{position:relative;overflow:visible;isolation:isolate;background:var(--sp-portrait-cloth) center/cover no-repeat;border:1px solid #aa9474;border-radius:5px;box-shadow:0 2px 3px #0006}
+.g-splendor:not(.sx-root) .sp-av.sp-standing>img{position:absolute;display:block;left:50%;bottom:0;width:140%!important;height:152%!important;max-width:none;max-height:none;object-fit:contain;object-position:center bottom;transform:translateX(-50%);border-radius:0!important;background:transparent!important;pointer-events:none;filter:drop-shadow(0 1px 1px #0005)}
+.g-splendor:not(.sx-root) .sp-opp .sp-av.sp-standing>img{width:130%!important;height:133%!important;object-fit:cover;object-position:center 13%;clip-path:inset(0 0 0 0 round 3px)}
+.g-splendor:not(.sx-root) .sp-opp:has(.sp-standing){overflow:visible}
+.g-splendor:not(.sx-root) .sp-fr .sp-standing,.g-splendor:not(.sx-root) .sp-dh .sp-standing{width:46px;height:54px}
+@media(max-width:700px) and (orientation:portrait){
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-av.sp-standing{width:36px;height:39px;flex:none}
+ .g-splendor.g-splendor:not(.sx-root) .sp-opp .sp-av.sp-standing>img{width:125%!important;height:118%!important;object-position:center 12%}
+}
 `;
