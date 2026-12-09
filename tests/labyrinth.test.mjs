@@ -29,8 +29,9 @@ console.log({completed,limited,meanTurns:turns/120});assert.equal(limited,0,'AI 
  // Difficulty regression: actual selected moves must respect cognitive budgets,
  // without modifying rules, state or private opponent goals.
  assert.equal(game.botChoose,choose);
- const budgets=[1,2,2,3,6,8,8,10,12,18];
- const depths=[2,3,4,5,6,8,10,12,15,18];
+ // S4: approved strategy bands retain exact cognitive budgets, now by representative policy.
+ const budgets=[1,2,2,8,8,8,10,10,18,18];
+ const depths=[2,3,3,8,8,8,12,12,18,18];
  for(let skill=1;skill<=10;skill++){
   const prof=aiProfile({skill});
   assert.equal(prof.directions*prof.rotations,budgets[skill-1]);

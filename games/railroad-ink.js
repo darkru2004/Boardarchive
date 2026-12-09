@@ -58,6 +58,7 @@ export function applySeatMove(s,seat,m,rng){
 export function applyMove(s,m,rng){return applySeatMove(s,s.seat,m,rng);}
 export function viewFor(s,seat){return {...copy(s),players:s.players.map(p=>({seat:p.seat,characterId:p.characterId}))};}
 export function botChoose(s,traits={},rng,context={}){
+ if(s.players.length>1){const raw=traits.skill??5;if(raw>1)traits={...traits,skill:raw<=3?2:raw<=6?5:raw<=8?8:10};}
  const seat=context.seat??s.seat,p=s.players[seat],style=styles[profiles[p.characterId]??0];
  const m=AI.chooseMove(s.boards[seat],{style,rng:rnd(rng),traits});
  return {move:m?{type:'place',...m}:{type:'end'},reason:m?'route':'round'};

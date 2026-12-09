@@ -117,7 +117,7 @@ export function botChoose(s,traits,rng){
   for(const c of [...h].sort((a,b)=>a.need[1]+a.need[2]-b.need[1]-b.need[2]||b.points-a.points))if(pts+c.points<=6&&setupLegal(s,[...ids,c.id])){ids.push(c.id);pts+=c.points;}
   return {move:{k:'setup',ids:h.filter(c=>ids.includes(c.id)).map(c=>c.id)}};
  }
- const p={...s.p[s.turn],traits:traits||s.p[s.turn].traits};let a=p.ap===0?(p.orders.find(c=>c.town===p.pos&&E.enough(p.cargo,c.need))?E.deliverAction(s,p,p.orders.find(c=>c.town===p.pos&&E.enough(p.cargo,c.need))):null):E.normalBot(s,p);
+ const source=traits||s.p[s.turn].traits,raw=source?.skill??5;const p={...s.p[s.turn],traits:source&&raw>1?{...source,skill:raw<=3?2:raw<=6?5:raw<=8?8:10}:source};let a=p.ap===0?(p.orders.find(c=>c.town===p.pos&&E.enough(p.cargo,c.need))?E.deliverAction(s,p,p.orders.find(c=>c.town===p.pos&&E.enough(p.cargo,c.need))):null):E.normalBot(s,p);
  if(a){a=JSON.parse(JSON.stringify(a));if(remoteMoveOK(s,s.turn,a))return {move:a};}return {move:{k:'end'}};
 }
 export function viewFor(s,seat){

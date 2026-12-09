@@ -15,7 +15,7 @@ export const currentSeat=s=>s.phase==="over"?-1:s.seats?.[s.seat]??s.seat;
 export const isOver=s=>s.phase==="over";
 export const legalMoves=draftLegalMoves;
 export function applyMove(s,m,rng){const next=draftApply(s,m,random(rng));Object.assign(s,next);return s;}
-export function botChoose(s,t={},rng,opts={}){const r=random(rng);if(t.random){const moves=legalMoves(s);return {move:moves[Math.floor(r()*moves.length)],reason:"무작위 성향"};}return draftBotChoose(s,{skill:(t.skill??5)/10,planning:(t.patience??5)/10,risk:(t.risk??5)/10},r);}
+export function botChoose(s,t={},rng,opts={}){if(s.towns.length>1){const raw=t.skill??5;if(raw>1)t={...t,skill:raw<=3?2:raw<=6?5:raw<=8?8:10};}const r=random(rng);if(t.random){const moves=legalMoves(s);return {move:moves[Math.floor(r()*moves.length)],reason:"무작위 성향"};}return draftBotChoose(s,{skill:(t.skill??5)/10,planning:(t.patience??5)/10,risk:(t.risk??5)/10},r);}
 export function result(s){const r=autoDraftResults(s),seat=i=>s.seats?.[i]??i;return {ranking:r.ranking?.map(x=>({seat:seat(x.seat),rank:x.rank,score:x.score}))??null,scores:r.scores.map(x=>({seat:seat(x.seat),score:x.score,detail:x.detail,tiny:x.tiny})),summary:"타이니 타운 정산",...(s.towns.length===1?{mode:"solo"}:{})};}
 export function mount(container,ctx){
  const players=ctx.players,guest=ctx.net?.role==="guest";let handle=null,setup=null;
