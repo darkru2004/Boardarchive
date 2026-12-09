@@ -107,7 +107,7 @@ function mount(container,ctx){
 .g-flip7 .f7-floating-speech .f7-line{font-size:inherit;line-height:inherit}
 @media(min-width:1000px){.g-flip7 .f7-log.f7-dialogue-log{block-size:100px;min-block-size:100px;max-block-size:100px}}
 `;
- style.textContent+=MOBILE_FLIP7_CSS+FLIP7_TABLE_REFERENCE_CSS+FLIP7_OPEN_ART_CSS+FLIP7_VIEWPORT_CSS;
+ style.textContent+=MOBILE_FLIP7_CSS+FLIP7_TABLE_REFERENCE_CSS+FLIP7_OPEN_ART_CSS+FLIP7_VIEWPORT_CSS+FLIP7_ROUND_SURFACE_CSS;
  const panel=document.createElement("div");panel.className="f7-panel";root.append(panel);
  const v3=ctx.themeV3?.numbers?createFlip7V3View(root,panel,ctx.themeV3):null;
  const fx=ctx.fx?ctx.fx.scope(root):new Proxy({}, {get:(_,k)=>k==="rect"?()=>null:k==="material"||k==="lock"?()=>()=>{}:()=>Promise.resolve()});
@@ -149,8 +149,8 @@ function mount(container,ctx){
   if(lost)return '<div class="f7-prompt">방장과 연결이 끊겼어.</div>';
   if(waiting)return '<div class="f7-prompt">방장 응답 기다리는 중…</div>';
   if(guest&&(s.netBusy||guestPlaying))return '<div class="f7-prompt">카드 처리 중…</div>';
-  if(s.between&&guest)return '<div class="f7-banner">라운드 종료 · 방장이 다음 라운드를 시작해</div><div class="f7-endtable">'+s.players.slice().sort((a,b)=>b.total-a.total).map(p=>'<div>'+esc(name(p.seat))+' · '+(p.last>=0?"+":"")+p.last+'<b>'+p.total+'점</b></div>').join("")+'</div>';
-  if(s.over||s.between)return '<div class="f7-banner">'+(s.over?"게임 종료":"라운드 종료")+'</div><div class="f7-endtable">'+s.players.slice().sort((a,b)=>b.total-a.total).map(p=>'<div>'+esc(name(p.seat))+' · '+(p.last>=0?"+":"")+p.last+'<b>'+p.total+'점</b></div>').join("")+'</div>'+(s.over?"":'<button data-ui-role="button-primary" class="f7-primary" data-m="0" data-skin="button" '+(busy?"disabled":"")+'>다음 라운드</button>');
+  if(s.between&&guest)return '<div class="f7-round-summary"><div class="f7-banner">라운드 종료 · 방장이 다음 라운드를 시작해</div><div class="f7-endtable">'+s.players.slice().sort((a,b)=>b.total-a.total).map(p=>'<div>'+esc(name(p.seat))+' · '+(p.last>=0?"+":"")+p.last+'<b>'+p.total+'점</b></div>') .join("")+'</div></div>';
+  if(s.over||s.between)return '<div class="f7-round-summary"><div class="f7-banner">'+(s.over?"게임 종료":"라운드 종료")+'</div><div class="f7-endtable">'+s.players.slice().sort((a,b)=>b.total-a.total).map(p=>'<div>'+esc(name(p.seat))+' · '+(p.last>=0?"+":"")+p.last+'<b>'+p.total+'점</b></div>').join("")+'</div></div>'+(s.over?"":'<button data-ui-role="button-primary" class="f7-primary f7-next-round" data-m="0" data-skin="button" '+(busy?"disabled":"")+'>'+(busy?"정산 중…":"다음 라운드")+'</button>');
   const q=s.pending;if(!q||q.i!==human||busy)return '<div class="f7-prompt">'+(q&&q.i!==human?esc(name(q.i))+" 생각 중…":"카드 처리 중…")+'</div>';
   const ms=legalMoves(s);if(q.t==="turn")return '<div class="f7-actions f7-turn-actions"><button data-ui-role="button-primary" class="f7-primary" data-m="0" data-skin="button">한 장 더 <small>HIT</small></button><button data-ui-role="button-secondary" data-m="1" data-skin="button" '+(ms.length<2?"disabled":"")+'>멈춤 <small>STAY</small></button></div>'+(ms.length<2?'<small>THE ZERO · 반드시 HIT</small>':"");
   if(q.t==="swap"&&first===null){const ids=[...new Set(ms.flatMap(m=>[m.id,m.id2]))];return '<div class="f7-prompt">교환할 첫 번째 카드 선택</div><div class="f7-actions">'+ids.map(id=>{const p=s.players.find(p=>p.cards.some(c=>c.id===id));return '<button data-ui-role="button-secondary" data-first="'+id+'">'+esc(name(p.seat)+" · "+F7.label(p.cards.find(c=>c.id===id)))+'</button>'}).join("")+'</div>'}
@@ -258,7 +258,7 @@ function mount(container,ctx){
   if(dead||busy||lost||!s)return;
   if(guest){if(waiting||guestPlaying||s.netBusy||s.pending?.i!==human)return;waiting=true;notice="";first=null;if(!net.move(m)){waiting=false;notice="전송 실패 · 다시 눌러 줘."}render();return}
   busy=true;first=null;reaction="";notice="";applyMove(s,m,ctx.rng);s.netStep=(s.netStep||0)+1;save();render();
-  for(const e of s.events.slice()){if(dead)return;await animate(e)}if(dead)return;busy=false;if(host)save();render();if(s.over)complete();else schedule()
+  try{for(const e of s.events.slice()){if(dead)return;try{await animate(e)}catch(error){console.warn("Flip7 presentation skipped",error)}}}finally{busy=false;if(!dead){if(host)save();render();if(s.over)complete();else schedule()}}
  }
  function schedule(){clearTimeout(tick);if(guest||dead||busy||!s||s.over||s.between)return;const ms=legalMoves(s),i=currentSeat(s);if(s.pending&&person(i))return;tick=setTimeout(()=>{
   if(guest||dead||busy||s.pending&&person(i))return;const p=players[i];const c=ms.length===1?{move:ms[0],reason:"forced"}:botChoose(s,p?.traits,ctx.rng,{seat:i,rivalSeats:p?.rivalSeats,allySeats:p?.allySeats});
@@ -524,5 +524,28 @@ const FLIP7_VIEWPORT_CSS=`
 @media(max-width:700px) and (orientation:portrait) and (max-height:700px){
  .g-flip7.g-flip7 .f7-panel:has(.f7-round){--f7-portrait-w:26px;--f7-portrait-h:34px;gap:3px!important}
  .g-flip7.g-flip7 .f7-mine{--f7-portrait-w:30px;--f7-portrait-h:40px}
+}
+`;
+
+/* P2.2: a shallow translucent seat surface; end-of-round summary is separate from the action. */
+const FLIP7_ROUND_SURFACE_CSS=`
+.g-flip7.g-flip7 .f7-seat:not([data-v3-paint="image"]):not([data-te-paint="image"]):not(#_):not(#_):not(#_):not(#_){
+ background:linear-gradient(155deg,#ffffff16,#13273424 56%,#07162048)!important;
+ border-color:transparent!important;border-image:none!important;border-radius:8px!important;
+ box-shadow:inset 0 1px 1px #ffffff26,inset 0 -1px 2px #0002,0 2px 0 #101d272e,0 4px 6px #0003!important;
+}
+.g-flip7.g-flip7 .f7-seat.f7-active:not([data-v3-paint="image"]):not([data-te-paint="image"]):not(#_):not(#_):not(#_):not(#_){
+ background:linear-gradient(155deg,#ffe0a41c,#13273424 56%,#07162048)!important;
+ box-shadow:inset 0 1px 1px #ffe4aa45,0 2px 0 #101d272e,0 4px 7px #0003!important;
+}
+.g-flip7.g-flip7 .f7-seat.f7-bust:not([data-v3-paint="image"]):not([data-te-paint="image"]):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(155deg,#6b444230,#07162040)!important}
+.g-flip7.g-flip7 .f7-next-round{min-height:44px!important;touch-action:manipulation;position:relative;z-index:2}
+@media(max-width:700px) and (orientation:portrait){
+ .g-flip7.g-flip7 .f7-actionwrap:has(.f7-round-summary){position:relative;display:flex;align-items:stretch;justify-content:center;overflow:visible!important;z-index:10;min-height:0!important}
+ .g-flip7.g-flip7 .f7-actionwrap .f7-round-summary{position:absolute;bottom:calc(100% + 4px);left:3px;right:3px;max-height:34dvh;overflow:auto;overscroll-behavior:contain;padding:6px 9px;background:linear-gradient(150deg,#263c4aee,#142430f5);border-radius:8px;box-shadow:inset 0 1px 1px #ffffff25,0 4px 12px #0007;color:#fff1d5}
+ .g-flip7.g-flip7 .f7-round-summary .f7-banner{padding:2px 0 4px;font-size:12px;color:#ffe2a7!important}
+ .g-flip7.g-flip7 .f7-round-summary .f7-endtable{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;font-size:11px}
+ .g-flip7.g-flip7 .f7-round-summary .f7-endtable>div{display:flex;flex-wrap:wrap;gap:2px 4px;border-bottom:1px solid #ffffff18;padding:3px 0}
+ .g-flip7.g-flip7 .f7-actionwrap .f7-next-round{flex:1;width:100%;height:100%;min-height:44px!important;margin:0!important;pointer-events:auto!important}
 }
 `;
