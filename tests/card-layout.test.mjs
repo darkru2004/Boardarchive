@@ -57,3 +57,11 @@ for(const mode of ['row','fan','overlap','column','stack','grid'])for(const widt
  assert.deepEqual(actual,expected);
 }
 console.log('card exact layout oracle: 72 checks passed');
+
+const scatterCards=mk=>mk.map(id=>({id,aspect:5/7,selectable:false}));
+const scatterOpt={mode:'scatter-stack',minCardPx:50,preferredCardPx:50,padding:2,lift:0};
+const scatterA=computeCardLayout(scatterCards(['a','b','c']),{width:120},scatterOpt);
+const scatterB=computeCardLayout(scatterCards(['b','c','d']),{width:120},scatterOpt);
+for(const id of ['b','c']){const a=scatterA.items.find(v=>v.id===id),b=scatterB.items.find(v=>v.id===id);assert.deepEqual([a.x,a.y,a.angle],[b.x,b.y,b.angle]);}
+assert.equal(scatterA.height,scatterB.height);
+assert.equal(computeCardLayout([{id:'a',aspect:1,selectable:true}],{width:100},{mode:'scatter-stack'}).mode,'column');

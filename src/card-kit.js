@@ -19,7 +19,7 @@ export function createCardKit({root,definitions=[],backs=[],resolveArt,numbers,n
  function clearMaterials(){for(const [el,off] of materials){try{off();}catch{}el.classList.remove('ba-card-material-active');}materials.clear();}
  const getZone=id=>current?.zones.find(z=>z.id===id);
  const getCard=(zone,id)=>getZone(zone)?.cards.find(c=>c.id===id);
- const canInspect=(zone,v)=>{const z=getZone(zone);return v.face==='front'&&(z?.inspect==='public-list'||z?.inspect==='front'&&projectZone(z).cards.some(c=>c.id===v.id));};
+ const canInspect=(zone,v)=>{const z=getZone(zone);return v.face==='front'&&(z?.inspect==='public-list'||z?.inspect==='front'&&(z.layout.mode==='scatter-stack'?z.cards.at(-1)?.id===v.id:projectZone(z).cards.some(c=>c.id===v.id)));};
  const inspector=createCardInspector({root,renderer,getCard,canInspect,onError:report,onClose:refreshMaterials});
  const node=(tag,cls,text)=>{const n=doc.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  function emit(type,zone,ids,extra={}){if(dead||busy||!current)return false;if(type==='activate'&&suppressClick){suppressClick=false;return false;}const raw={type,zoneId:zone,cardIds:ids,revision:current.revision,...extra};const intent=type==='inspect'?Object.freeze({...raw,cardIds:Object.freeze(ids.slice())}):planCardIntents(current,raw,allowDrop);if(!intent)return false;try{onIntent(intent);return true;}catch(e){report(e);return false;}}

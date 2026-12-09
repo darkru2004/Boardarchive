@@ -1,5 +1,5 @@
 export function layoutOptions(raw={}){
- const mode=raw.mode??'row';if(!['fan','row','overlap','grid','stack','column'].includes(mode))throw new TypeError('invalid layout mode');
+ const mode=raw.mode??'row';if(!['fan','row','overlap','grid','stack','scatter-stack','column'].includes(mode))throw new TypeError('invalid layout mode');
  const num=(v,d,min,max)=>{v=v??d;if(!Number.isFinite(v)||v<min||v>max)throw new TypeError('invalid layout option');return v};
  const minCardPx=num(raw.minCardPx,48,16,600),preferredCardPx=num(raw.preferredCardPx,84,minCardPx,1000);
  const columns=raw.columns??null;if(columns!==null&&(!Number.isSafeInteger(columns)||columns<1||columns>104))throw new TypeError('invalid columns');
@@ -9,10 +9,12 @@ export function layoutOptions(raw={}){
 export function computeCardLayout(items,viewport,raw={}){
  const o=layoutOptions(raw);if(!Array.isArray(items)||!viewport||!Number.isFinite(viewport.width)||viewport.width<0||viewport.width>100000||viewport.height!=null&&(!Number.isFinite(viewport.height)||viewport.height<0||viewport.height>100000))throw new TypeError('invalid layout input');
  const ids=new Set();for(const item of items){if(!item||typeof item.id!=='string'||!item.id||ids.has(item.id)||!Number.isFinite(item.aspect)||item.aspect<.01||item.aspect>100)throw new TypeError('invalid layout card');ids.add(item.id);}
- const n=items.length,mode=o.mode==='stack'&&items.some(x=>x.selectable)?'column':o.mode,p=o.padding,available=Math.max(0,viewport.width-2*p);
+ const n=items.length,mode=['stack','scatter-stack'].includes(o.mode)&&items.some(x=>x.selectable)?'column':o.mode,p=o.padding,available=Math.max(0,viewport.width-2*p);
  if(!n)return {mode,items:[],width:0,height:0,cardPx:o.preferredCardPx,overflowX:false,overflowY:false};
+ // Public instance ID determines the pose; no RNG or state mutation.
+ function pose(id){let hash=2166136261;for(const c of id){hash=Math.imul(hash^c.charCodeAt(0),16777619)>>>0;}return {angle:(hash%2001)/100-10,dx:((hash>>>11)%1001)/1000-.5,dy:((hash>>>21)%1001)/1000-.5};}
  function calculate(size){
-  const boxes=items.map((item,i)=>{const a=item.aspect,w=size*Math.max(1,a),h=size*Math.max(1,1/a),t=mode==='fan'&&n>1?(2*i/(n-1)-1)*o.fanAngle:0,r=t*Math.PI/180,c=Math.abs(Math.cos(r)),s=Math.abs(Math.sin(r));return {id:item.id,w,h,angle:t,bw:w*c+h*s,bh:h*c+w*s,x:0,y:0,z:i+1};});
+  const boxes=items.map((item,i)=>{const a=item.aspect,w=size*Math.max(1,a),h=size*Math.max(1,1/a),t=mode==='scatter-stack'?pose(item.id).angle:mode==='fan'&&n>1?(2*i/(n-1)-1)*o.fanAngle:0,r=t*Math.PI/180,c=Math.abs(Math.cos(r)),s=Math.abs(Math.sin(r));return {id:item.id,w,h,angle:t,bw:w*c+h*s,bh:h*c+w*s,x:0,y:0,z:i+1};});
   let width=0,height=0;
   if(mode==='grid'){
    const widest=Math.max(...boxes.map(b=>b.bw));const cols=Math.min(n,o.columns??Math.max(1,Math.floor((available+o.gap)/(widest+o.gap))));
@@ -22,6 +24,12 @@ export function computeCardLayout(items,viewport,raw={}){
    boxes.forEach((b,i)=>{let c=i%cols,r=Math.floor(i/cols);b.x=xs[c]+(colWidths[c]-b.bw)/2;b.y=ys[r]+(rowHeights[r]-b.bh)/2;});
   }else if(mode==='column'){
    const w=Math.max(...boxes.map(b=>b.bw));let y=0;boxes.forEach((b,i)=>{b.x=(w-b.bw)/2;b.y=y;y+=i===n-1?b.bh:Math.min(b.bh+o.gap,Math.max(o.minHitPx,b.bh*o.overlap));});
+  }else if(mode==='scatter-stack'){
+   // Fixed envelope keeps the pile and each card stable when other cards enter/leave.
+   const w=Math.max(...boxes.map(b=>b.w)),h=Math.max(...boxes.map(b=>b.h)),r=10*Math.PI/180;
+   const envelopeW=w+h*Math.sin(r)+size*.18,envelopeH=h+w*Math.sin(r)+size*.14;
+   boxes.forEach(b=>{const p=pose(b.id);b.x=(envelopeW-b.bw)/2+p.dx*size*.18;b.y=(envelopeH-b.bh)/2+p.dy*size*.14;});
+   width=envelopeW;height=envelopeH;
   }else if(mode==='stack'){
    const w=Math.max(...boxes.map(b=>b.bw)),h=Math.max(...boxes.map(b=>b.bh)),maxDepth=Math.min(5,n-1);boxes.forEach((b,i)=>{const depth=Math.min(maxDepth,n-1-i);b.x=(w-b.bw)/2+depth*2;b.y=(h-b.bh)/2+(maxDepth-depth)*2;});
   }else{
