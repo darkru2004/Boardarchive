@@ -83,7 +83,9 @@
 /* Archive shell pilot: coherent physical materials, existing archive palette.
    Separate from in-game themes; no DOM measuring or game-card styling. */
 body:not(.playing) :is(.archive-shell[data-archive-surface="on"]:not(.archive-fxlab):not(.archive-uilab) .btn:not(.gcard):not(.gcard *):not([data-ui-surface]):not([role="switch"]),#nav[data-archive-surface="on"] a[data-tab]):not(#_){
- --surface-face:#e9e1d0;--uik-accent:#e3c281;
+ --surface-face:var(--archive-face,#e9e1d0);--uik-accent:#e3c281;
+ /* Pair face and ink in the same role/state rule; do not inherit stale text colors. */
+ color:var(--archive-ink,#30271e)!important;
  /* Resolve role colors HERE, not on the ancestor that supplies the profile.
     Custom-property references in inherited shadow values otherwise resolve to the ancestor fallback. */
  --archive-edge:color-mix(in srgb,var(--surface-face) 76%,#151b22);
@@ -101,14 +103,14 @@ body:not(.playing) :is(.archive-shell[data-archive-surface="on"]:not(.archive-fx
 }
 body:not(.playing) .archive-shell[data-archive-surface="on"] :is(.archive-modes,.homechips,.settabs) .btn,
 body:not(.playing) .archive-shell[data-archive-surface="on"] #familyProfileButton,
-body:not(.playing) #nav[data-archive-surface="on"] a[data-tab]{--surface-face:#24354a}
+body:not(.playing) #nav[data-archive-surface="on"] a[data-tab]{--archive-face:#24354a;--archive-ink:#f2f5f8}
 body:not(.playing) #nav[data-archive-surface="on"] a[data-tab]{background:#24354a}
-body:not(.playing) #nav[data-archive-surface="on"] a[data-tab].on{--surface-face:#394d60;background:#394d60}
-body:not(.playing) .archive-shell[data-archive-surface="on"] .btn:is(.go,.primary,.on,[aria-pressed="true"]){--surface-face:#e3c281}
-body:not(.playing) .archive-shell[data-archive-surface="on"] .btn.warn{--surface-face:#984f47}
+body:not(.playing) #nav[data-archive-surface="on"] a[data-tab].on{--archive-face:#394d60;--archive-ink:#ffe0a0;background:#394d60}
+body:not(.playing) .archive-shell[data-archive-surface="on"] .btn:is(.go,.primary,.on,[aria-pressed="true"],[aria-selected="true"]){--archive-face:#e3c281;--archive-ink:#242019}
+body:not(.playing) .archive-shell[data-archive-surface="on"] .btn.warn{--archive-face:#984f47;--archive-ink:#fff8ed}
 body:not(.playing) :is(.archive-shell[data-archive-surface="on"]:not(.archive-fxlab):not(.archive-uilab) .btn:not(.gcard):not(.gcard *):not([data-ui-surface]):not([role="switch"]),#nav[data-archive-surface="on"] a[data-tab]):not(#_):is(.on,[aria-pressed="true"],[aria-selected="true"]):not(:disabled):not([aria-disabled="true"]){box-shadow:var(--surface-selected)!important}
 body:not(.playing) :is(.archive-shell[data-archive-surface="on"]:not(.archive-fxlab):not(.archive-uilab) .btn:not(.gcard):not(.gcard *):not([data-ui-surface]):not([role="switch"]),#nav[data-archive-surface="on"] a[data-tab]):not(#_):active:not(:disabled):not([aria-disabled="true"]){transform:none!important;translate:0 var(--surface-press-y,4px);box-shadow:var(--surface-pressed)!important}
-body:not(.playing) :is(.archive-shell[data-archive-surface="on"]:not(.archive-fxlab):not(.archive-uilab) .btn:not(.gcard):not(.gcard *):not([data-ui-surface]):not([role="switch"]),#nav[data-archive-surface="on"] a[data-tab]):not(#_):is(:disabled,[aria-disabled="true"]){opacity:.6;filter:saturate(.55);translate:none}
+body:not(.playing) :is(.archive-shell[data-archive-surface="on"]:not(.archive-fxlab):not(.archive-uilab) .btn:not(.gcard):not(.gcard *):not([data-ui-surface]):not([role="switch"]),#nav[data-archive-surface="on"] a[data-tab]):not(#_):is(:disabled,[aria-disabled="true"]){opacity:1!important;filter:none!important;translate:none}
 @media(hover:hover){body:not(.playing) :is(.archive-shell[data-archive-surface="on"]:not(.archive-fxlab):not(.archive-uilab) .btn:not(.gcard):not(.gcard *):not([data-ui-surface]):not([role="switch"]),#nav[data-archive-surface="on"] a[data-tab]):not(#_):hover:not(:disabled):not([aria-disabled="true"]){filter:brightness(1.08)}}
 /* Keep button sidewalls inside the existing bottom navigation height. */
 @media(max-width:999px){body:not(.playing) #nav[data-archive-surface="on"] a[data-tab]{margin:2px 3px 6px;padding-top:5px;padding-bottom:3px;min-width:0}}
@@ -145,10 +147,15 @@ body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-shee
 }
 body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet .btn{
  font-family:var(--archive-setup-font)!important;font-weight:700;
- --surface-face:#c5c2ad;color:#242b30;
+ --archive-face:#c5c2ad;--archive-ink:#242b30;
 }
-body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet .btn:is(.go,.primary,.on,[aria-pressed="true"]){
- --surface-face:#d9b77a;color:#29241d;
+body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet .btn:is(.go,.primary,.on,[aria-pressed="true"],[aria-selected="true"]){
+ --archive-face:#d9b77a;--archive-ink:#29241d;
 }
-body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet .btn.warn{--surface-face:#984f47;color:#fff}
+body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet .btn.warn{--archive-face:#984f47;--archive-ink:#fff8ed}
 body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet .btn small{color:inherit;opacity:.78;font-family:inherit}
+
+/* Label contrast follows the actual face, including nested English captions and counts.
+   A disabled control has a muted face, not a translucent unreadable label. */
+body:not(.playing) :is(.archive-shell[data-archive-surface="on"]:not(.archive-fxlab):not(.archive-uilab) .btn:not(.gcard):not(.gcard *):not([data-ui-surface]):not([role="switch"]),#nav[data-archive-surface="on"] a[data-tab]):not(#_) small{color:inherit!important;opacity:1!important}
+body:not(.playing) :is(.archive-shell[data-archive-surface="on"]:not(.archive-fxlab):not(.archive-uilab) .btn:not(.gcard):not(.gcard *):not([data-ui-surface]):not([role="switch"]),#nav[data-archive-surface="on"] a[data-tab]):not(#_):is(:disabled,[aria-disabled="true"]){--archive-face:#a9aaa4;--archive-ink:#282c30;box-shadow:inset 0 1px 1px #ffffff30,0 2px 0 #797d77!important;cursor:not-allowed}
