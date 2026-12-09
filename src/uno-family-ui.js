@@ -171,15 +171,15 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  // portal, audio, motion claims and cleanup. No duplicate CardKit auto-flight.
  const motionArt=createCardArtPool({resolveArt,baseURI:doc.baseURI,onError:report});
  const motionRenderer=createCardRenderer({document:doc,definitions:cardDefs,backs,acquireArt:motionArt.acquire,onError:report});
- const seatAnchor=p=>{const e=seats.querySelector('[data-seat="'+p+'"]');return e?.querySelector('.uf-seat-fan i:last-child')||e?.querySelector('.uf-av')||e;};
+ const seatAnchor=p=>{const e=seats.querySelector('[data-seat="'+p+'"]');const fan=e?.querySelector('.uf-seat-fan i:last-child');return fan?.getBoundingClientRect().width>0?fan:e?.querySelector('.uf-av')||e;};
  function anchor(zone,id){
   if(!zone)return null;
   if(zone.startsWith('seat:'))return seatAnchor(Number(zone.slice(5)));
-  if(id!=null){const e=kit.getAnchor(zone,id);if(e?.isConnected)return e.querySelector('.ba-card')||e;}
+  if(id!=null){const e=kit.getAnchor(zone,id);if(e?.isConnected&&e.getBoundingClientRect().width>0)return e.querySelector('.ba-card')||e;}
   const host={hand:handHost,deck:deckHost,discard:discardHost,held:heldHost,opponent:opponentGrid}[zone];
-  return host?.querySelector('.ba-card-zone-decor:not([hidden]) .ba-card')||host?.querySelector('.ba-card-hand-item:last-child .ba-card')||host||null;
+  return host?.querySelector('.ba-card-zone:not([hidden]) .ba-card-zone-decor:not([hidden]) .ba-card')||host?.querySelector('.ba-card-zone:not([hidden]) .ba-card-zone-body:not([hidden]) .ba-card-hand-item:last-child .ba-card')||host||null;
  }
- const motion=createCardFXAdapter({root,fx:ctx.fx,getAnchor:anchor,renderVisual:motionRenderer.renderMotion,onError:report,maxGhosts:12});
+ const motion=createCardFXAdapter({root,fx:ctx.fx,getAnchor:anchor,renderVisual:v=>{const h=motionRenderer.renderMotion(v);const corner=h?.element?.querySelector('[data-face="front"] .ba-card-layer:nth-of-type(5)')||h?.element?.querySelector('.ba-card[data-face="front"] .ba-card-layer:nth-of-type(5)');if(corner)corner.style.transform='rotate(180deg)';return h;},onError:report,maxGhosts:12});
  let lastPublic=null,lastMotionRev=null,pendingDeal=false;
  // Load the existing SDK CSS for this game mount rather than duplicating the engine.
  const cardStyles=['card-kit.css','card-hand.css','card-zones.css','card-adapters.css'].map(file=>{
@@ -251,7 +251,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
    if(plans.length>=12)return;
    const source=from||rect(anchor(fromZone,sourceId));
    if(!source)return;
-   plans.push({eventId,type,id:targetId,fromZone,toZone,from:source,visual,power});
+   plans.push({eventId:eventId+':'+plans.length,type,id:targetId,fromZone,toZone,from:source,visual,power});
   };
   const deal=(eid)=>{for(let p=0;p<v.n;p++)if(v.active?.[p]!==false){const count=kind==='golf'?(v.grids[p]?.length||0)*2:v.hands[p]?.length||0;if(count)add(eid,'deal','deck',zoneFor(p));}};
   for(const [i,e] of (v.ev||[]).entries()){
@@ -285,7 +285,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  function initialDeal(v){
   const from=rect(anchor('deck',null));if(!from)return;
   const plans=[];
-  for(let p=0;p<v.n;p++)if(v.active?.[p]!==false&&(kind==='golf'?v.grids[p]?.length:v.hands[p]?.length))plans.push({eventId:'uno:initial:deal',type:'deal',id:null,fromZone:'deck',toZone:zoneFor(p),from,visual:motionBack(),power:1});
+  for(let p=0;p<v.n;p++)if(v.active?.[p]!==false&&(kind==='golf'?v.grids[p]?.length:v.hands[p]?.length))plans.push({eventId:'uno:initial:deal:'+p,type:'deal',id:null,fromZone:'deck',toZone:zoneFor(p),from,visual:motionBack(),power:1});
   motion.play(plans);
  }
  function mountCoins(v){
@@ -403,18 +403,33 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   }else for(const m of list)button(box,m.id!=null?cname(m.id):ACTION[m.t]||'선택',()=>perform(m));
   button(sheet,'취소',closeSheet);
  }
+ let lastPresentedRev=null,lastPresentedTurn=null;
  function present(ev){
-  for(const e of ev||[]){
-   const who=e.seat==null?'':name(e.seat),text=(e.k==='draw'?who+' '+e.ids.length+'장 뽑기':e.k==='play'||e.k==='react'?who+' · '+cname(e.id):e.k==='uno'?who+' UNO!':e.k==='spin'?'룰렛 · '+WHEEL[e.kind]:e.k==='eliminate'?who+' 탈락':e.k==='roundScore'||e.k==='score'?'라운드 정산':e.k==='reverse'?'방향 전환':e.k==='catch'?name(e.target)+' UNO 적발':e.k==='win'?who+' 승리':null);
+  const v=guest?s:game.viewFor(s,localSeat),rev=v.rev??revision;
+  if(lastPresentedRev===rev)return;lastPresentedRev=rev;
+  const seat=p=>seats.querySelector('[data-seat="'+p+'"]'),scene=(kind,el,options={})=>{if(el)void fx?.play?.(kind,{el,...options});};
+  if(lastPresentedTurn!==v.turn&&v.phase!=='over'){fx?.sfx?.(v.turn===localSeat?'turn.mine':'turn.other',{eventId:'uno:turn:'+rev,subject:'turn'});lastPresentedTurn=v.turn;}
+  for(const [i,e] of (ev||[]).entries()){
+   const who=e.seat==null?'':name(e.seat),el=seat(e.seat),eventId='uno:effect:'+rev+':'+i,amount=e.ids?.length??0;
+   const text=e.k==='draw'?who+' '+amount+'장 뽑기':e.k==='play'||e.k==='react'?who+' · '+cname(e.id):e.k==='discard'||e.k==='discardAll'?who+' '+amount+'장 버리기':e.k==='uno'?who+' UNO!':e.k==='spin'?'룰렛 · '+WHEEL[e.kind]:e.k==='eliminate'?who+' 탈락':e.k==='roundScore'||e.k==='score'?'라운드 정산':e.k==='reverse'?'방향 전환':e.k==='catch'?name(e.target)+' UNO 적발':e.k==='win'?who+' 승리':e.k==='coin'?who+' 코인 사용':e.k==='swap'||e.k==='swapOne'?'손패 교환':e.k==='rotateHands'||e.k==='passHands'||e.k==='tradeHands'?'손패 돌리기':e.k==='clear'?who+' 열 제거':null;
    if(text){log.push(text);if(log.length>100)log.shift();}
-   if(e.k==='draw'&&e.ids.length>1){const anchor=seats.querySelector('[data-seat="'+e.seat+'"]');ctx.numberMotion?.popup?.(anchor,e.ids.length,{art:true,suffix:'장'});void fx?.play?.('penalty',{el:anchor,power:2});}
-   if(e.k==='reverse')void fx?.play?.('reverse',{el:info,direction:e.dir,text:'방향 전환'});
-   if(e.k==='uno')void fx?.play?.('reward',{el:seats.querySelector('[data-seat="'+e.seat+'"]'),text:'UNO!',power:2});
-   if(e.k==='win')void fx?.play?.('win',{el:status,text:who+' 승리'});
-   if(e.k==='roundScore'||e.k==='score')void fx?.play?.('roundEnd',{el:status,text:'라운드 종료'});
-   if(e.k==='spin')void fx?.play?.('powerUp',{el:wheel,text:WHEEL[e.kind]});
-   if(e.seat!=null&&e.seat!==localSeat&&!ctx.players[e.seat]?.remote&&['draw','uno','win'].includes(e.k)){
-    const speech=ctx.say?.(e.seat,e.k==='draw'?'bad':'good');if(speech){const el=seats.querySelector('[data-seat="'+e.seat+'"]');if(el)append(el,'span','uf-bubble',speech);}
+   if((e.k==='draw'||e.k==='roulette'||e.k==='extraColumns')&&amount>1){ctx.numberMotion?.popup?.(el,amount,{art:true,suffix:'장'});scene('penalty',el,{power:2,eventId});}
+   else if(e.k==='reverse')scene('reverse',info,{direction:e.dir,text:'방향 전환',eventId});
+   else if(e.k==='uno')scene('reward',el,{text:'UNO!',power:2,eventId});
+   else if(e.k==='win')scene('win',status,{text:who+' 승리',eventId});
+   else if(e.k==='roundScore'||e.k==='score'){scene('roundEnd',status,{text:'라운드 종료',eventId});if(e.k==='roundScore'&&e.gain)ctx.numberMotion?.popup?.(el,e.gain,{art:true,suffix:'점'});else if(Array.isArray(e.scores))e.scores.forEach((score,p)=>{if(score)ctx.numberMotion?.popup?.(seat(p),score,{art:true,suffix:'점'});});}
+   else if(e.k==='spin')scene('powerUp',wheel,{text:WHEEL[e.kind],eventId});
+   else if(e.k==='skip')scene('skip',el,{text:'건너뛰기',eventId});
+   else if(e.k==='eliminate')scene('eliminate',el,{eventId});
+   else if(e.k==='coin')scene(e.side==='mercy'?'shield':'powerUp',el,{text:e.side==='mercy'?'생존':'공격 강화',eventId});
+   else if(e.k==='challenge')scene(e.guilty?'shield':'penalty',el,{text:e.guilty?'이의 제기 성공':'이의 제기 실패',eventId});
+   else if(e.k==='catch')scene('charge',seat(e.target),{text:'UNO 적발',eventId});
+   else if(e.k==='crash')scene('penalty',el,{text:'스피드 실패',eventId});
+   else if(e.k==='discardAll'||e.k==='clear')scene('reward',el,{text:e.k==='clear'?'열 제거':'카드 버리기',eventId});
+   else if(e.k==='react'&&byId.get(e.id)?.kind?.startsWith('wildBlock'))scene('shield',el,{eventId});
+   if(Number.isInteger(e.seat)&&e.seat!==localSeat&&!ctx.players[e.seat]?.remote){
+    const mood=e.k==='eliminate'?'lose':e.k==='win'?'win':e.k==='uno'||e.k==='clear'?'good':(e.k==='draw'&&amount>1)||e.k==='crash'?'bad':null;
+    if(mood){const line=ctx.say?.(e.seat,mood);if(line&&el){append(el,'span','uf-bubble',line);log.push(who+' · '+line);if(log.length>100)log.shift();}}
    }
   }
  }
