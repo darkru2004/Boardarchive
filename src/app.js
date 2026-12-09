@@ -75,7 +75,16 @@ const app = {
     // Non-blocking refresh, including immediately after asset import.
     void refreshArchiveButtonFX(app);
   },
-  loadGameArt(id){return loadGameArt(app,id);},
+  async loadGameArt(id){
+    if(!app.fast&&['uno','uno-expansion','uno-all-wild','uno-no-mercy','uno-spin','uno-golf'].includes(id)&&globalThis.navigator?.onLine!==false){
+      const tried=app.unoArtRecoveryTried??=new Set();
+      if(!tried.has(id)){
+        tried.add(id);
+        try{const {repairUnoFamilySymbols}=await import('./uno-family-art-repair.js');await repairUnoFamilySymbols(app,()=>{},{gameId:id,timeoutMs:4500,reload:false});}catch(error){console.warn('UNO local artwork recovery:',error);}
+      }
+    }
+    return loadGameArt(app,id);
+  },
   artResidency(){return artResidency(app);},
   // 주소에 #/가 없을 때(처음 연 직후) hash를 바꾸면 hashchange가 한 번 더 그려 직후에 연 자리 뽑기 패널을 지웠다 → 그 그리기가 끝날 때까지 기다린다
   goHome() {
