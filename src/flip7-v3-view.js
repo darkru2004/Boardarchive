@@ -48,8 +48,8 @@ export function createFlip7V3View(root,panel,session){
   numbers.bind(x.r,'f7-header-round','turn',round);numbers.bind(x.t,'f7-header-target','objective',200);numbers.bind(y,'f7-header-deck','deck-remaining',remain);
  }
  function total(parent,i,value){
-  const x=get(parent,()=>{const a=slot(),b=slot();parent.replaceChildren(a,label('/'),b);return {a,b}});
-  numbers.bind(x.a,'f7-score-'+i,'score-total',value,{minDigits:3});numbers.bind(x.b,'f7-target-'+i,'score-target',200);
+  const x=get(parent,()=>{const a=slot();parent.replaceChildren(a,label('점'));return {a}});
+  numbers.bind(x.a,'f7-score-'+i,'score-total',value);
  }
  function stats(parent,i,value,count,projected){
   const x=get(parent,()=>{const make=(title)=>{const p=el('span','f7-v3-stat'),n=slot();p.append(label(title),n);return {p,n}};const a=make('이번 판'),b=make('수집'),c=make('예상');parent.replaceChildren(a.p,b.p,c.p);return {a,b,c}});
