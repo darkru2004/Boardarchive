@@ -107,7 +107,7 @@ function mount(container,ctx){
 .g-flip7 .f7-floating-speech .f7-line{font-size:inherit;line-height:inherit}
 @media(min-width:1000px){.g-flip7 .f7-log.f7-dialogue-log{block-size:100px;min-block-size:100px;max-block-size:100px}}
 `;
- style.textContent+=MOBILE_FLIP7_CSS+FLIP7_TABLE_REFERENCE_CSS+FLIP7_OPEN_ART_CSS;
+ style.textContent+=MOBILE_FLIP7_CSS+FLIP7_TABLE_REFERENCE_CSS+FLIP7_OPEN_ART_CSS+FLIP7_VIEWPORT_CSS;
  const panel=document.createElement("div");panel.className="f7-panel";root.append(panel);
  const v3=ctx.themeV3?.numbers?createFlip7V3View(root,panel,ctx.themeV3):null;
  const fx=ctx.fx?ctx.fx.scope(root):new Proxy({}, {get:(_,k)=>k==="rect"?()=>null:k==="material"||k==="lock"?()=>()=>{}:()=>Promise.resolve()});
@@ -167,7 +167,12 @@ function mount(container,ctx){
    x.querySelector(".f7-who b").textContent=name(i);x.classList.toggle("f7-active",s.pending?.i===i);x.querySelector(".f7-avatar").dataset.uiRole=s.pending?.i===i?"avatar-active":"avatar-inactive";x.classList.toggle("f7-bust",p.status==="bust");x.classList.toggle("f7-stayed",p.status==="stay");
    x.querySelector(".f7-status").textContent=(i===s.dealer?"D · ":"")+({active:"진행 중",stay:s.mode==="base"?"점수 확보":"멈춤 · 공격 가능",bust:"BUST"}[p.status])+((s.disconnectedSeats?.includes(i)||s.disconnected===i)?" · AI 인계":person(i)&&i!==human?" · 멀티플레이":"");
    const totalNode=x.querySelector(".f7-total");if(v3)v3.total(totalNode,i,p.total);else if(ctx.numberMotion)ctx.numberMotion.bind(totalNode,"f7-total-"+i,p.total,{tier:"hero",semanticRole:"score-total",minDigits:3,suffix:" / 200",duration:480});else totalNode.textContent=p.total+" / 200";x.querySelector(".f7-progress i").style.width=Math.max(0,Math.min(100,p.total/2))+"%";
-   const cards=x.querySelector(".f7-cards"),faceKey=c=>JSON.stringify([c.id,c.k,c.t,c.v]),key=JSON.stringify(p.cards.map(faceKey));if(cards.dataset.key!==key){
+   const cards=x.querySelector(".f7-cards");
+   // Keep the reserved card area stable; scale the full public hand inside it.
+   const cols=i===human?7:players.length===4||players.length===6?4:5;
+   cards.style.setProperty("--f7-cols",String(cols));
+   cards.style.setProperty("--f7-rows",String(Math.max(1,Math.ceil(p.cards.length/cols))));
+   const faceKey=c=>JSON.stringify([c.id,c.k,c.t,c.v]),key=JSON.stringify(p.cards.map(faceKey));if(cards.dataset.key!==key){
     reconcileVisibleCardNodes(cards,p.cards,{key:faceKey,create:c=>{const t=document.createElement('template');t.innerHTML=card(c);return document.importNode(t.content.firstElementChild,true);},empty:()=>{const n=document.createElement('small');n.textContent='카드 없음';return n;}});cards.dataset.key=key;
    }
    if(i===human){const collect=el(".f7-collection");if(collect){collect.classList.toggle("f7-collection-bust",p.status==="bust");collect.querySelectorAll(".f7-collection-track i").forEach((bar,j)=>bar.classList.toggle("on",j<n));setText(".f7-collection-count",n+" / 7");}}
@@ -461,4 +466,58 @@ const FLIP7_OPEN_ART_CSS=`
 }
 @media(min-width:1000px){.g-flip7.g-flip7 .f7-panel:has(.f7-round){--f7-portrait-w:62px;--f7-portrait-h:80px}}
 @media(orientation:landscape) and (max-height:560px){.g-flip7.g-flip7 .f7-panel:has(.f7-round){--f7-portrait-w:35px;--f7-portrait-h:46px}}
+`;
+
+/* P2.1: one portrait viewport. 6 players = three across, two flanking the central deck.
+   No page clipping: only genuinely long action lists and history use local scrolling. */
+const FLIP7_VIEWPORT_CSS=`
+@media(max-width:700px) and (orientation:portrait){
+ body.playing:has(.g-flip7 .f7-round) #app{min-height:0!important;padding: max(4px,env(safe-area-inset-top)) 4px calc(6px + env(safe-area-inset-bottom))!important}
+ .g-flip7.g-flip7:has(.f7-round){height:calc(100dvh - max(4px,env(safe-area-inset-top)) - 6px - env(safe-area-inset-bottom));min-height:0!important;padding:4px!important}
+ .g-flip7.g-flip7 .f7-panel:has(.f7-round){height:100%;min-height:0!important;max-height:100%;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px!important;align-items:stretch;--f7-portrait-w:32px;--f7-portrait-h:42px}
+ .g-flip7.g-flip7[data-f7-opponents="2"] .f7-panel:has(.f7-round){grid-template-areas:"top top top top top top" "o1 o1 o1 o2 o2 o2" "mid mid mid mid mid mid" "collection collection collection collection collection collection" "mine mine mine mine mine mine" "actions actions actions actions actions actions" "log log log log log log";grid-template-rows:30px minmax(0,1fr) minmax(0,.64fr) 22px minmax(126px,1.05fr) 66px 26px}
+ .g-flip7.g-flip7[data-f7-opponents="3"] .f7-panel:has(.f7-round){grid-template-areas:"top top top top top top" "o1 o1 o2 o2 o3 o3" "mid mid mid mid mid mid" "collection collection collection collection collection collection" "mine mine mine mine mine mine" "actions actions actions actions actions actions" "log log log log log log";grid-template-rows:30px minmax(0,1fr) minmax(0,.64fr) 22px minmax(126px,1.05fr) 66px 26px}
+ .g-flip7.g-flip7[data-f7-opponents="4"] .f7-panel:has(.f7-round){grid-template-areas:"top top top top top top" "o1 o1 o1 o2 o2 o2" "mid mid mid mid mid mid" "o3 o3 o3 o4 o4 o4" "collection collection collection collection collection collection" "mine mine mine mine mine mine" "actions actions actions actions actions actions" "log log log log log log";grid-template-rows:30px minmax(0,1fr) minmax(0,.58fr) minmax(0,1fr) 22px minmax(126px,1.1fr) 66px 26px}
+ .g-flip7.g-flip7[data-f7-opponents="5"] .f7-panel:has(.f7-round){grid-template-areas:"top top top top top top" "o1 o1 o2 o2 o3 o3" "o4 o4 mid mid o5 o5" "collection collection collection collection collection collection" "mine mine mine mine mine mine" "actions actions actions actions actions actions" "log log log log log log";grid-template-rows:30px minmax(0,1fr) minmax(0,1fr) 22px minmax(126px,1fr) 66px 26px}
+ .g-flip7.g-flip7 .f7-top{min-height:0!important;flex-wrap:nowrap;padding:1px 40px 1px 3px!important}
+ .g-flip7.g-flip7 .f7-top>b{display:none}
+ .g-flip7.g-flip7 .f7-top :is(.f7-round,.f7-remain){white-space:nowrap;flex-wrap:nowrap;font-size:10px!important}
+ .g-flip7.g-flip7 .f7-seat,.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child){display:grid!important;grid-column:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "cards" "stat";gap:2px;min-height:0;min-width:0;align-items:stretch;padding:2px!important}
+ .g-flip7.g-flip7 .f7-seat .f7-head{grid-area:head;min-height:var(--f7-portrait-h);align-content:center}
+ .g-flip7.g-flip7 .f7-seat .f7-stat{grid-area:stat;min-width:0;font-size:10px!important;line-height:1.1!important;margin:0!important;gap:1px 4px!important;justify-content:space-between;align-content:center}
+ .g-flip7.g-flip7 .f7-opponents .f7-stat .f7-v3-stat:nth-child(3){display:none} /* projected = total + current, both retained */
+ .g-flip7.g-flip7 .f7-seat .f7-who b{font-size:11px!important;line-height:1.15!important}
+ .g-flip7.g-flip7 .f7-seat .f7-who small{font-size:9px!important;line-height:1.1!important}
+ .g-flip7.g-flip7 .f7-seat .f7-total{line-height:1!important}
+ .g-flip7.g-flip7 .f7-seat .f7-cards,.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child) .f7-cards{
+ grid-area:cards;display:grid!important;container-type:size;grid-template-columns:repeat(var(--f7-cols,5),minmax(0,1fr));grid-template-rows:repeat(var(--f7-rows,1),minmax(0,1fr));gap:2px;min-height:0!important;min-width:0;padding:1px 0!important;overflow:visible!important;align-items:center;justify-items:center
+ }
+ .g-flip7.g-flip7 .f7-seat .f7-cards>small{grid-column:1/-1;align-self:center;justify-self:center;font-size:10px}
+ .g-flip7.g-flip7 .f7-seat .f7-cards>.f7-card,.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child) .f7-card{width:min(100%,calc((100cqh - (var(--f7-rows,1) - 1)*2px)/var(--f7-rows,1)/1.4))!important;max-width:100%;min-width:0;aspect-ratio:5/7;height:auto;align-self:center;font-size:clamp(10px,3.7vw,18px)}
+ .g-flip7.g-flip7 .f7-mine .f7-cards>.f7-card{font-size:clamp(16px,6vw,28px)}
+ .g-flip7.g-flip7 .f7-seat .f7-cards>.f7-special{font-size:8px}
+ .g-flip7.g-flip7 .f7-mine{--f7-portrait-w:36px;--f7-portrait-h:48px}
+ .g-flip7.g-flip7 .f7-mine .f7-head{min-height:var(--f7-portrait-h)}
+ .g-flip7.g-flip7 .f7-middle{min-height:0!important;min-width:0;gap:5px;padding:2px!important;align-items:center;align-content:center}
+ .g-flip7.g-flip7 .f7-middle :is(.f7-pile,.f7-latest){width:clamp(34px,10vw,60px);font-size:18px}
+ .g-flip7.g-flip7 .f7-middle>.f7-message{min-height:0}
+ .g-flip7.g-flip7 .f7-middle .f7-decision{font-size:11px!important;line-height:1.15!important;block-size:2.3em!important;min-height:0!important;max-height:2.3em!important}
+ .g-flip7.g-flip7 .f7-middle .f7-floating-speech{max-height:52px!important;inset:auto 0 calc(100% + 3px) auto!important;width:min(240px,80vw)}
+ .g-flip7.g-flip7[data-f7-opponents="5"] .f7-middle{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:2px}
+ .g-flip7.g-flip7[data-f7-opponents="5"] .f7-middle>.f7-message{grid-column:1/-1;width:100%;text-align:center}
+ .g-flip7.g-flip7[data-f7-opponents="5"] .f7-middle :is(.f7-pile,.f7-latest){width:clamp(30px,8vw,48px)}
+ .g-flip7.g-flip7[data-f7-opponents="5"] .f7-middle>div:nth-child(-n+2)>small{font-size:9px;line-height:1.1}
+ .g-flip7.g-flip7 .f7-collection{padding:0 3px;min-height:0}
+ .g-flip7.g-flip7 .f7-actionwrap{min-height:0!important;max-height:100%;padding:2px 3px 8px!important;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ .g-flip7.g-flip7 .f7-turn-actions{height:100%;align-items:stretch}
+ .g-flip7.g-flip7 .f7-turn-actions button{min-height:44px!important;height:auto;flex:1 1 43%;font-size:16px!important;padding:3px 5px!important}
+ .g-flip7.g-flip7 .f7-actionwrap:has(.f7-actions>button:nth-child(5)) .f7-actions{max-height:none;overflow:visible}
+ .g-flip7.g-flip7 .f7-log.f7-dialogue-log{position:relative;min-height:0!important;max-height:26px!important;overflow:visible!important;padding:0 5px!important;z-index:8}
+ .g-flip7.g-flip7 .f7-log summary{min-height:24px;line-height:24px}
+ .g-flip7.g-flip7 .f7-log[open] .f7-history{position:absolute;bottom:100%;left:0;right:0;max-height:34dvh;height:auto;overflow:auto;background:#142637f5;color:#fff2dc;padding:9px;border-radius:6px;box-shadow:0 4px 12px #0008}
+}
+@media(max-width:700px) and (orientation:portrait) and (max-height:700px){
+ .g-flip7.g-flip7 .f7-panel:has(.f7-round){--f7-portrait-w:26px;--f7-portrait-h:34px;gap:3px!important}
+ .g-flip7.g-flip7 .f7-mine{--f7-portrait-w:30px;--f7-portrait-h:40px}
+}
 `;
