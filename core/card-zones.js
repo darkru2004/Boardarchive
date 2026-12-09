@@ -54,9 +54,9 @@ export function publicPileThickness(count){
  return 10;
 }
 export function projectZone(zone){
- const stack=zone.layout.mode==='stack'&&!zone.cards.some(c=>c.selectable),pile=zone.role==='deck'||zone.role==='discard';
+ const scatter=zone.layout.mode==='scatter-stack'&&!zone.cards.some(c=>c.selectable),stack=(zone.layout.mode==='stack'||scatter)&&!zone.cards.some(c=>c.selectable),pile=zone.role==='deck'||zone.role==='discard';
  const top=zone.cards.at(-1)??null;
  // Public count does not create logical instances. A decorative back is rendered separately.
- const cards=stack?(top?[top]:[]):zone.cards.slice();
+ const cards=scatter?zone.cards.slice(-5):stack?(top?[top]:[]):zone.cards.slice();
  return Object.freeze({cards:Object.freeze(cards),placeholder:stack&&!top&&zone.count!==null&&zone.count>0,depth:stack?Math.min(5,Math.max(0,(zone.count??(top?1:0))-1)):0,thickness:stack?publicPileThickness(zone.count):0,empty:zone.count===0||!pile&&!zone.cards.length,publicList:zone.inspect==='public-list'?Object.freeze(zone.cards.filter(c=>c.face==='front')):Object.freeze([])});
 }
