@@ -264,6 +264,14 @@ export function setupPanel(app, entry, count, holder) {
   let splendorMask=entry.id==='splendor'&&Number.isInteger(entry.splendorExpansionMask)?entry.splendorExpansionMask&15:0;
   const unoPacks=[['stack','스택'],['reverse','리버스'],['swap','스왑'],['speed','스피드'],['billie','빌리 아일리시'],['defense','디펜스']];
   let unoChosen=new Set(['stack']),mercyExpanded=false,spinSingle=false;
+  let repairingUnoArt=false,unoArtProgress='';
+  const unoArtRepair=()=>!['uno','uno-expansion','uno-all-wild','uno-no-mercy','uno-spin','uno-golf'].includes(entry.id)?null:h('div',{class:'row',style:'gap:6px;align-items:center'},
+    h('button',{type:'button',class:'btn small',disabled:repairingUnoArt,id:'unoRepairSymbols',onclick:async()=>{
+      if(repairingUnoArt)return;repairingUnoArt=true;unoArtProgress='확인 중';render();
+      try{const {repairUnoFamilySymbols}=await import('./uno-family-art-repair.js');const result=await repairUnoFamilySymbols(app,(n,total)=>{unoArtProgress=n+'/'+total;render();});unoArtProgress='복구 '+(result.added+result.updated)+'칸 · 기존 '+(result.already+result.kept)+'칸'+(result.failed?' · 실패 '+result.failed+'종':'');toast(unoArtProgress);}
+      catch(error){unoArtProgress='복구 실패: '+error.message;toast(unoArtProgress);}
+      finally{repairingUnoArt=false;render();}
+    }},repairingUnoArt?'심볼 복구 중':'누락 심볼 복구'),h('small',{class:'muted'},unoArtProgress||'제작 PNG만 복구 · 기존 이미지 유지'));
   const familyOptions=()=>entry.id==='uno-expansion'?{packs:[...unoChosen]}:entry.id==='uno-no-mercy'?{expanded:mercyExpanded}:entry.id==='uno-spin'?{singleRound:spinSingle}:null;
   const launchEntry=()=>entry.id==='splendor'?{...entry,splendorExpansionMask:splendorMask}:familyOptions()?{...entry,unoFamilyOptions:familyOptions()}:entry;
   const unoPackOptions=()=>entry.id==='uno-expansion'?h('div',{id:'unoPackChoices',class:'cnt',style:'flex-wrap:wrap;gap:4px'},
@@ -288,6 +296,7 @@ export function setupPanel(app, entry, count, holder) {
       unoOptions(),
       unoPackOptions(),
       unoIndependentOptions(),
+      unoArtRepair(),
       splendorOptions(),
       h('div', { class: 'cnt' }, ...Array.from({ length: maxN - entry.players.min + 1 }, (_, i) => entry.players.min + i).map(n =>
         h('button', { class: 'btn small' + (n === count ? ' on' : ''), 'data-n': n, onclick: () => { count = n; seats = draw(); render(); } }, `${n}인`))),
