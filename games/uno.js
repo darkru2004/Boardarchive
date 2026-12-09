@@ -217,41 +217,34 @@ export default game;
 /*__UI__*/
 import {createCardKit} from '../src/card-kit.js';
 import {UNO_CARD_PILOT_CSS} from '../src/uno-card-pilot-style.js';
+import {iconSVG,backSVG} from '../src/uno-family-art.js';
 
 // ---------- 화면: "초록 펠트 카드 테이블" ----------
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const PAL = { red: '#e83c43', yellow: '#f5bd29', green: '#26985e', blue: '#3279dc' };
-const SYM = { skip: '⊘', reverse: '⇄', draw2: '+2', wild: 'W', wild4: '+4' };
-// 카드 그림은 코드로 그린 SVG(v1.0 그대로). 뒷면은 상표 글자 없이 무늬만.
-export function cardSVG(id, cls = '') {
-  if (id == null) return `<span class="un-card back${cls}" role="img" aria-label="뒷면"><svg viewBox="0 0 100 140"><rect width="100" height="140" rx="9" fill="#fffdf7"/><rect x="5" y="5" width="90" height="130" rx="6" fill="#171b20"/><ellipse cx="50" cy="70" rx="34" ry="51" fill="#d82e3b" transform="rotate(27 50 70)"/><g fill="#ffdf4c" transform="rotate(27 50 70)"><circle cx="50" cy="48" r="5"/><circle cx="50" cy="70" r="7"/><circle cx="50" cy="92" r="5"/></g></svg></span>`;
-  const c = CARDS[id], k = c.kind, clr = PAL[c.color] || '#171b20', sy = SYM[k] ?? k;
-  const mid = c.color
-    ? `<ellipse cx="50" cy="70" rx="31" ry="49" fill="#fffaf1" transform="rotate(26 50 70)"/><text x="50" y="${k === 'reverse' ? 83 : 86}" text-anchor="middle" font-size="${k === 'draw2' ? 43 : 57}" font-weight="950" fill="${clr}">${sy}</text>`
-    : `<g transform="rotate(26 50 70)"><ellipse cx="50" cy="70" rx="32" ry="49" fill="#fff"/><path d="M50 24 A29 46 0 0 0 21 70 H50Z" fill="${PAL.red}"/><path d="M50 24 A29 46 0 0 1 79 70 H50Z" fill="${PAL.yellow}"/><path d="M21 70 A29 46 0 0 0 50 116 V70Z" fill="${PAL.green}"/><path d="M79 70 A29 46 0 0 1 50 116 V70Z" fill="${PAL.blue}"/></g><text x="50" y="84" text-anchor="middle" font-size="37" font-weight="950" fill="white" stroke="#20242b" stroke-width="3" paint-order="stroke">${sy}</text>`;
-  return `<span class="un-card${cls}" role="img" aria-label="${nameCard(id)}"><svg viewBox="0 0 100 140"><rect width="100" height="140" rx="9" fill="#fffdf7"/><rect x="5" y="5" width="90" height="130" rx="6" fill="${clr}"/>${mid}<g fill="#fff" font-size="19" font-weight="900"><text x="11" y="26">${sy}</text><text x="11" y="26" transform="rotate(180 50 70)">${sy}</text></g></svg></span>`;
-}
-// 자산팩 v1: 슬롯 이름은 영구 유지. 없는 그림은 기존 SVG 또는 기본 심볼로 표시.
-const ART_KEYS = [...COLORS.map(c => 'frame-' + c), 'frame-wild', ...Array.from({ length: 10 }, (_, i) => 'num-' + i), ...Object.keys(SYM).map(k => 'icon-' + k), 'back'];
-export function cardWithArt(id, art = {}, cls = '') {
-  const image = (u, x, y, w, h) => '<image href="' + esc(u) + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" preserveAspectRatio="xMidYMid meet"/>';
-  if (id == null) {
-    if (!art.back) return cardSVG(id, cls);
-    return '<span class="un-card back' + cls + '" role="img" aria-label="뒷면"><svg viewBox="0 0 100 140">' + image(art.back, 0, 0, 100, 140) + '</svg></span>';
-  }
-  const c = CARDS[id], k = c.kind, frame = art['frame-' + (c.color || 'wild')];
-  const icon = art[(Object.hasOwn(SYM, k) ? 'icon-' : 'num-') + k];
-  if (!frame && !icon) return cardSVG(id, cls);
-  const clr = PAL[c.color] || '#171b20', sy = SYM[k] ?? k;
-  const base = frame ? image(frame, 0, 0, 100, 140)
-    : '<rect width="100" height="140" rx="9" fill="#fffdf7"/><rect x="5" y="5" width="90" height="130" rx="6" fill="' + clr + '"/><ellipse cx="50" cy="70" rx="32" ry="49" fill="#fffaf1" transform="rotate(26 50 70)"/>';
-  const center = icon ? image(icon, 5, 25, 90, 90)
-    : '<text x="50" y="85" text-anchor="middle" font-size="' + (sy.length > 1 ? 38 : 56) + '" font-weight="950" fill="' + clr + '" stroke="#211b17" stroke-width="1.4" paint-order="stroke">' + sy + '</text>';
-  // +4 중앙은 4색 카드 그림, 코너에는 작아도 읽을 수 있는 +4 표시.
-  const corner = k === 'wild4' || k === 'draw2' || !icon
-    ? '<text x="10" y="25" font-size="18" font-weight="950" fill="#fff2cf" stroke="#211b17" stroke-width="1.8" paint-order="stroke">' + sy + '</text>'
-    : image(icon, 4, 4, 30, 30);
-  return '<span class="un-card' + cls + '" role="img" aria-label="' + esc(nameCard(id)) + '"><svg viewBox="0 0 100 140">' + base + center + corner + '<g transform="rotate(180 50 70)">' + corner + '</g></svg></span>';
+const SYM = { skip: '⊘', reverse: '⇄', draw2: '+2', wild: '', wild4: '+4' };
+const ART_KEYS = [...COLORS.map(c => 'frame-' + c), 'frame-wild', ...Array.from({length:10},(_,i)=>'num-'+i), ...Object.keys(SYM).map(k=>'icon-'+k), 'back'];
+// Printed card faces: 5:7 blank frame, one central pictogram, mirrored corner
+// marks. Card names remain accessible metadata, never painted as action codes.
+export function cardSVG(id,cls=''){return cardWithArt(id,{},cls);}
+export function cardWithArt(id,art={},cls=''){
+ const image=(u,x,y,w,h)=>'<image href="'+esc(u)+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid meet"/>';
+ const nested=(xml,x,y,w,h)=>xml?xml.replace(/^<svg[^>]*>/,'<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" viewBox="0 0 100 100">'):'';
+ const glyph=(value,x,y,w,h)=>{
+  const png=/^\d$/.test(value)?art['num-'+value]:null;
+  if(png)return image(png,x,y,w,h);
+  const size=value.length>1?w*.66:w*.90;
+  const direction=value==='6'||value==='9';
+  return '<text x="'+(x+w/2)+'" y="'+(y+h*.78)+'" text-anchor="middle" font-family="Arial,sans-serif" font-style="italic" font-size="'+size+'" font-weight="900" fill="#fffaf2" stroke="#211b17" stroke-width="'+(w*.055)+'" stroke-linejoin="round" paint-order="stroke">'+esc(value)+'</text>'+(direction?'<path d="M'+(x+w*.28)+' '+(y+h*.88)+' h'+(w*.44)+'" stroke="#211b17" stroke-width="'+(w*.04)+'" stroke-linecap="round"/>':'');
+ };
+ const pictogram=(kind,x,y,w,h)=>art['icon-'+kind]?image(art['icon-'+kind],x,y,w,h):nested(iconSVG(kind),x,y,w,h);
+ if(id==null)return '<span class="un-card back'+cls+'" role="img" aria-label="뒷면">'+(art.back?'<svg viewBox="0 0 100 140">'+image(art.back,0,0,100,140)+'</svg>':backSVG('classic'))+'</span>';
+ const c=CARDS[id],k=c.kind,numeric=/^\d+$/.test(k),clr=PAL[c.color]||'#171b20',frame=art['frame-'+(c.color||'wild')];
+ const face=frame?image(frame,0,0,100,140):'<rect width="100" height="140" rx="9" fill="#fffdf7"/><rect x="5" y="5" width="90" height="130" rx="6" fill="'+clr+'"/><ellipse cx="50" cy="70" rx="34" ry="49" fill="#fffaf1" transform="rotate(26 50 70)"/>';
+ const mid=numeric?glyph(k,12,28,76,84):pictogram(k,12,28,76,84);
+ const amount=k==='draw2'?'+2':k==='wild4'?'+4':null;
+ const corner=numeric?glyph(k,5.5,3.5,25,25.2):amount?glyph(amount,5.5,3.5,25,25.2):pictogram(k,5.5,3.5,25,25.2);
+ return '<span class="un-card'+cls+'" role="img" aria-label="'+esc(nameCard(id))+'"><svg viewBox="0 0 100 140">'+face+mid+corner+'<g transform="rotate(180 50 70)">'+corner+'</g></svg></span>';
 }
 // base64를 매번 DOM에 복제하지 않도록 게임 진입 시 자산당 한 번만 Blob URL 생성.
 function loadUnoArt(ctx) {
