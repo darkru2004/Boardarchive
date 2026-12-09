@@ -1,5 +1,5 @@
 // Explicit, local-only recovery of previously approved UNO family PNG artwork.
-// No automatic network request, no overwrite of existing valid artwork.
+// Recovery may be requested explicitly or by the UNO game art loader; never overwrite valid local artwork.
 import {importImages,isSafePortrait} from '../core/backup.js';
 const ROOT='https://raw.githubusercontent.com/darkru2004/Boardarchive/57fa65ebcd356c6201dc0b8f7ea65e7c2572178e/';
 const SLOTS=Object.freeze({
@@ -58,20 +58,52 @@ const SLOTS=Object.freeze({
  "art:uno-no-mercy:icon-wildDiscardAll:01": "assets/uno-family/icon-wildDiscardAll.png",
  "art:uno-spin:icon-mark-spin:01": "assets/uno-family/icon-mark-spin.png",
  "art:uno-expansion:icon-mark-speed:01": "assets/uno-family/icon-mark-speed.png",
- "art:uno-no-mercy:icon-mark-replay:01": "assets/uno-family/icon-mark-replay.png"
+ "art:uno-no-mercy:icon-mark-replay:01": "assets/uno-family/icon-mark-replay.png",
+ "art:uno:frame-red:01": "assets/uno-family/frame-red.png",
+ "art:uno:frame-yellow:01": "assets/uno-family/frame-yellow.png",
+ "art:uno:frame-green:01": "assets/uno-family/frame-green.png",
+ "art:uno:frame-blue:01": "assets/uno-family/frame-blue.png",
+ "art:uno:frame-wild:01": "assets/uno-family/frame-wild.png",
+ "art:uno-expansion:frame-red:01": "assets/uno-family/frame-red.png",
+ "art:uno-expansion:frame-yellow:01": "assets/uno-family/frame-yellow.png",
+ "art:uno-expansion:frame-green:01": "assets/uno-family/frame-green.png",
+ "art:uno-expansion:frame-blue:01": "assets/uno-family/frame-blue.png",
+ "art:uno-expansion:frame-wild:01": "assets/uno-family/frame-wild.png",
+ "art:uno-all-wild:frame-wild:01": "assets/uno-family/frame-wild.png",
+ "art:uno-no-mercy:frame-red:01": "assets/uno-family/frame-red.png",
+ "art:uno-no-mercy:frame-yellow:01": "assets/uno-family/frame-yellow.png",
+ "art:uno-no-mercy:frame-green:01": "assets/uno-family/frame-green.png",
+ "art:uno-no-mercy:frame-blue:01": "assets/uno-family/frame-blue.png",
+ "art:uno-no-mercy:frame-wild:01": "assets/uno-family/frame-wild.png",
+ "art:uno-spin:frame-red:01": "assets/uno-family/frame-red.png",
+ "art:uno-spin:frame-yellow:01": "assets/uno-family/frame-yellow.png",
+ "art:uno-spin:frame-green:01": "assets/uno-family/frame-green.png",
+ "art:uno-spin:frame-blue:01": "assets/uno-family/frame-blue.png",
+ "art:uno-spin:frame-wild:01": "assets/uno-family/frame-wild.png",
+ "art:uno-golf:frame-red:01": "assets/uno-family/frame-red.png",
+ "art:uno-golf:frame-yellow:01": "assets/uno-family/frame-yellow.png",
+ "art:uno-golf:frame-green:01": "assets/uno-family/frame-green.png",
+ "art:uno-golf:frame-blue:01": "assets/uno-family/frame-blue.png",
+ "art:uno:back:01": "assets/uno-family/back-classic.png",
+ "art:uno-expansion:back:01": "assets/uno-family/back-classic.png",
+ "art:uno-all-wild:back:01": "assets/uno-family/back-all-wild.png",
+ "art:uno-no-mercy:back:01": "assets/uno-family/back-deathmatch.png",
+ "art:uno-spin:back:01": "assets/uno-family/back-spin.png",
+ "art:uno-golf:back:01": "assets/uno-family/back-golf.png"
 });
 const pngUrl=blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
-export async function repairUnoFamilySymbols(app,onProgress=()=>{}){
+export async function repairUnoFamilySymbols(app,onProgress=()=>{},{gameId=null,timeoutMs=12000,reload=true}={}){
  const registered=new Set(app.games.flatMap(g=>(g.art?.groups||[]).map(x=>'art:'+g.id+':'+x.id+':01')));
- const keys=Object.keys(SLOTS).filter(k=>registered.has(k));
+ const keys=Object.keys(SLOTS).filter(k=>registered.has(k)&&(!gameId||k.startsWith('art:'+gameId+':')));
  const rows=await app.storage.getMany('portraits',keys);
  const existing=new Map(rows.map(r=>[r.key,r.value]));
  const missing=keys.filter(k=>!isSafePortrait(existing.get(k)?.dataUrl));
  const groups=new Map();for(const k of missing){const p=SLOTS[k];if(!groups.has(p))groups.set(p,[]);groups.get(p).push(k);}
- const paths=[...groups.keys()],portraits={},failed=[];let completed=0;
+ const paths=[...groups.keys()],portraits={},failed=[];let completed=0;const deadline=Date.now()+timeoutMs;
  for(let i=0;i<paths.length;i+=4)await Promise.all(paths.slice(i,i+4).map(async p=>{
-  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),Math.max(1,deadline-Date.now()));
   try{
+   if(Date.now()>=deadline)throw Error('Recovery deadline');
    const response=await fetch(ROOT+p,{signal:ctl.signal});if(!response.ok)throw Error('HTTP '+response.status);
    const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length<24||bytes.length>4*1024*1024||![137,80,78,71,13,10,26,10].every((n,i)=>bytes[i]===n))throw Error('Invalid PNG');
    const dataUrl=await pngUrl(new Blob([bytes],{type:'image/png'}));if(!isSafePortrait(dataUrl))throw Error('Invalid image data');
@@ -82,6 +114,7 @@ export async function repairUnoFamilySymbols(app,onProgress=()=>{}){
  const latest=new Map((await app.storage.getMany('portraits',Object.keys(portraits))).map(r=>[r.key,r.value]));
  for(const k of Object.keys(portraits))if(isSafePortrait(latest.get(k)?.dataUrl))delete portraits[k];
  const summary=await importImages(app.storage,{format:'boardarchive-images',schemaVersion:1,data:{portraits}});
- await app.loadPortraits();
+ if(reload)await app.loadPortraits();
+ else for(const k of Object.keys(portraits)){const v=await app.storage.get('portraits',k);if(isSafePortrait(v?.dataUrl))app.portraits.set(k,v.dataUrl);}
  return {...summary,failed:failed.length,already:keys.length-missing.length,total:keys.length};
 }
