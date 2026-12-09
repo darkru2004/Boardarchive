@@ -107,7 +107,7 @@ function mount(container,ctx){
 .g-flip7 .f7-floating-speech .f7-line{font-size:inherit;line-height:inherit}
 @media(min-width:1000px){.g-flip7 .f7-log.f7-dialogue-log{block-size:100px;min-block-size:100px;max-block-size:100px}}
 `;
- style.textContent+=MOBILE_FLIP7_CSS+FLIP7_TABLE_REFERENCE_CSS+FLIP7_OPEN_ART_CSS+FLIP7_VIEWPORT_CSS+FLIP7_ROUND_SURFACE_CSS;
+ style.textContent+=MOBILE_FLIP7_CSS+FLIP7_TABLE_REFERENCE_CSS+FLIP7_OPEN_ART_CSS+FLIP7_VIEWPORT_CSS+FLIP7_ROUND_SURFACE_CSS+FLIP7_DECK_ART_CSS;
  const panel=document.createElement("div");panel.className="f7-panel";root.append(panel);
  const v3=ctx.themeV3?.numbers?createFlip7V3View(root,panel,ctx.themeV3):null;
  const fx=ctx.fx?ctx.fx.scope(root):new Proxy({}, {get:(_,k)=>k==="rect"?()=>null:k==="material"||k==="lock"?()=>()=>{}:()=>Promise.resolve()});
@@ -116,7 +116,7 @@ function mount(container,ctx){
  const remote=i=>host&&net.isRemote(i),person=i=>i===human||remote(i)||(guest&&players[i]?.remote);
  let waiting=false,lost=false,guestRev=-1,guestStep=-1,guestEnd=null,guestPlaying=false,guestEvents=[],notice="";
 
- let s=guest?null:ctx.resumeState||null,busy=false,dead=false,done=false,tick=null,first=null,latestKey="",actionsKey="",speech={},speechOrder=[],lastSpeech={},speechTimers={},speechLog=[],decision="",speaker="딜러",line="",reaction="",materialOff=()=>{};
+ let s=guest?null:ctx.resumeState||null,busy=false,dead=false,done=false,tick=null,first=null,latestKey="",revealCard=null,actionsKey="",speech={},speechOrder=[],lastSpeech={},speechTimers={},speechLog=[],decision="",speaker="딜러",line="",reaction="",materialOff=()=>{};
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const el=q=>panel.querySelector(q), delay=ms=>ctx.delay?.(ms)??ms;
  const artCache=new Map();function art(k){if(!artCache.has(k))artCache.set(k,ctx.art?.(k)?.[0]||"");return artCache.get(k)}
@@ -134,15 +134,15 @@ function mount(container,ctx){
   const digits=val.split("").map(d=>image(op[d]?"op-"+op[d]:"digit-"+d,"f7-glyph")||esc(d)).join("");
   return '<span class="f7-card '+(big?'f7-latest ':'')+(special?'f7-special ':'')+(c.k==="m"?'f7-mod ':'')+(frame?'f7-has-frame ':'')+'" data-id="'+c.id+'" data-v="'+c.v+'" title="'+esc(text)+'" data-skin="card">'+(frame?'<img class="f7-frame" src="'+esc(frame)+'" alt="" draggable="false">':"")+(c.k==="a"?ic||'<b>'+esc(text)+'</b>':'<span class="f7-digits">'+digits+'</span>'+ (special?(ic||'<small>'+esc(text)+'</small>'):""))+'</span>';
  }
- function seatShell(i){const p=players[i];return '<section data-ui-role="panel-player" class="f7-seat '+(i===human?'f7-mine':'')+'" data-seat="'+i+'" data-skin="panel"><div class="f7-head"><span data-ui-role="avatar-frame" class="f7-avatar" data-avatar="'+i+'"></span><div class="f7-who"><b>'+esc(name(i))+'</b><small class="f7-status"></small></div><strong data-ui-role="counter-score" class="f7-total"></strong></div><div class="f7-progress"><i></i></div><div class="f7-cards"></div><div class="f7-stat"></div></section>'}
+ function seatShell(i){const p=players[i];return '<section data-ui-role="panel-player" class="f7-seat '+(i===human?'f7-mine':'')+'" data-seat="'+i+'" data-skin="panel"><span class="f7-seat-watermark" aria-hidden="true"></span><div class="f7-head"><span data-ui-role="avatar-frame" class="f7-avatar" data-avatar="'+i+'"></span><div class="f7-who"><b>'+esc(name(i))+'</b><small class="f7-status"></small></div><strong data-ui-role="counter-score" class="f7-total"></strong></div><div class="f7-progress"><i></i></div><div class="f7-cards"></div><div class="f7-stat"></div></section>'}
  function initBoard(){
   root.classList.toggle("f7-vengeance",s.mode!=="base");
   root.dataset.f7Opponents=String(players.length-1);
   const bg=art(modeKey("bg"))||art("bg");root.classList.toggle("f7-has-bg",!!bg);root.style.backgroundImage=bg?'url("'+bg.replace(/["\\\n\r]/g,"")+'")':'';
   const back=art(modeKey("back"))||art("back");
-  panel.innerHTML='<div class="f7-top"><b>'+esc(MODES[s.mode])+'</b><span class="f7-round"></span><span class="f7-remain"></span></div><div class="f7-opponents">'+players.filter(p=>p.seat!==human).map(p=>seatShell(p.seat)).join("")+'</div><div data-ui-role="panel-standard" class="f7-middle"><div><div class="f7-pile" data-skin="card">'+(back?'<img class="f7-frame" src="'+esc(back)+'" alt="" draggable="false">':"F7")+'</div><small>DRAW</small></div><div><div class="f7-last"></div><small>최근 카드</small></div><div class="f7-message"><div data-ui-role="bubble-speech" class="f7-speech f7-floating-speech" role="status" aria-live="polite" hidden><b class="f7-speaker"></b><span class="f7-line"></span></div><small class="f7-decision"></small></div></div><div class="f7-collection" role="status" aria-label="숫자 카드 수"><span>FLIP 7 · 숫자 카드</span><div class="f7-collection-track" aria-hidden="true">'+Array.from({length:7},()=>'<i></i>').join('')+'</div><b class="f7-collection-count">0 / 7</b></div>'+seatShell(human)+'<div class="f7-actionwrap"></div><details data-ui-role="panel-log" class="f7-log f7-dialogue-log" data-skin="panel" '+(matchMedia("(max-width:700px) and (orientation:portrait)").matches?"":"open")+'><summary>진행 기록</summary><div class="f7-history" tabindex="0" aria-label="플레이 기록"></div></details>';
+  panel.innerHTML='<div class="f7-top"><b>'+esc(MODES[s.mode])+'</b><span class="f7-round"></span><span class="f7-remain"></span></div><div class="f7-opponents">'+players.filter(p=>p.seat!==human).map(p=>seatShell(p.seat)).join("")+'</div><div data-ui-role="panel-standard" class="f7-middle"><div class="f7-deck-zone"><div class="f7-pile" data-skin="card">'+(back?'<img class="f7-frame" src="'+esc(back)+'" alt="" draggable="false">':"F7")+'</div><small>덱</small><div class="f7-reveal" hidden><div class="f7-last"></div></div></div><div class="f7-message"><div data-ui-role="bubble-speech" class="f7-speech f7-floating-speech" role="status" aria-live="polite" hidden><b class="f7-speaker"></b><span class="f7-line"></span></div><small class="f7-decision"></small></div></div><div class="f7-collection" role="status" aria-label="숫자 카드 수"><span>FLIP 7 · 숫자 카드</span><div class="f7-collection-track" aria-hidden="true">'+Array.from({length:7},()=>'<i></i>').join('')+'</div><b class="f7-collection-count">0 / 7</b></div>'+seatShell(human)+'<div class="f7-actionwrap"></div><details data-ui-role="panel-log" class="f7-log f7-dialogue-log" data-skin="panel" '+(matchMedia("(max-width:700px) and (orientation:portrait)").matches?"":"open")+'><summary>진행 기록</summary><div class="f7-history" tabindex="0" aria-label="플레이 기록"></div></details>';
   for(const x of panel.querySelectorAll("[data-avatar]")){const i=+x.dataset.avatar,a=ctx.avatar?.(i,44);if(a)x.append(a);else{x.textContent=players[i]?.initial||"AI";x.style.background=players[i]?.color||"#536f62"}}
-  v3?.board();latestKey="";actionsKey="";
+  v3?.board();latestKey="";revealCard=null;actionsKey="";
  }
  function desc(m){const q=s.pending;if(m.t==="target")return name(m.j)+" · "+F7.score(s.players[m.j],s.mode)+"점";if(m.t==="bonus")return m.j===q.i?"내게 +15점":name(m.j)+" −15점";if(m.t==="card")return name(m.j)+" · "+F7.label(s.players[m.j].cards.find(c=>c.id===m.id));if(m.t==="swap")return name(m.j)+" "+F7.label(s.players[m.j].cards.find(c=>c.id===m.id))+" ↔ "+name(m.k)+" "+F7.label(s.players[m.k].cards.find(c=>c.id===m.id2));return m.t}
  function actionHTML(){
@@ -157,6 +157,12 @@ function mount(container,ctx){
   return '<div class="f7-prompt">'+esc(q.t==="effect"?F7.label(q.c)+" · 받을 사람 선택":q.t==="bonus"?"FLIP 7 보너스 선택":q.t==="steal"?"훔칠 카드 선택":q.t==="swap"?"교환할 두 번째 카드 선택":"제거할 카드 선택")+'</div><div class="f7-actions">'+ms.map((m,i)=>q.t!=="swap"||m.id===first||m.id2===first?'<button data-ui-role="button-secondary" data-m="'+i+'">'+esc(desc(m))+'</button>':"").join("")+(q.t==="swap"?'<button data-ui-role="button-secondary" data-back>다시 선택</button>':"")+'</div>';
  }
  let standingTurn=null,standingRound=null;const standingStatuses=new Map();
+ function renderReveal(){
+  const wrap=el(".f7-reveal"),node=el(".f7-last");if(!wrap||!node||!s)return;
+  const c=revealCard||(s.pending?.t==="effect"?s.pending.c:null),key=c?JSON.stringify([c.id,c.k,c.t,c.v]):"-";
+  if(key!==latestKey){latestKey=key;node.innerHTML=c?card(c,true):"";}wrap.hidden=!c;
+ }
+ function syncSeatWatermark(seat){const mark=seat.querySelector(".f7-seat-watermark"),avatar=seat.querySelector(".f7-avatar>.av");if(!mark)return;const image=avatar?.style.backgroundImage||"";if(mark.style.backgroundImage!==image)mark.style.backgroundImage=image;}
  function render(){
   if(!s||dead)return;if(!el(".f7-round"))initBoard();
   if(standingRound!==s.round){standingRound=s.round;standingStatuses.clear();standingTurn=null;players.forEach(p=>ctx.standingAvatars?.set(p.seat,0));}
@@ -164,6 +170,7 @@ function mount(container,ctx){
   for(const p of s.players){const prev=standingStatuses.get(p.seat);if(prev!==p.status){standingStatuses.set(p.seat,p.status);if(p.status==='bust')ctx.standingAvatars?.set(p.seat,3);else if(p.status==='stay')ctx.standingAvatars?.set(p.seat,1);}}
   if(v3)v3.header(s.round,guest?s.deckCount:s.deck.length);else{setText(".f7-round","ROUND "+s.round+" · 200점");setText(".f7-remain",(guest?s.deckCount:s.deck.length)+"장 남음");}
   for(let i=0;i<s.players.length;i++){const p=s.players[i],x=el('[data-seat="'+i+'"]'),v=F7.score(p,s.mode),n=F7.count(p);
+   syncSeatWatermark(x);
    x.querySelector(".f7-who b").textContent=name(i);x.classList.toggle("f7-active",s.pending?.i===i);x.querySelector(".f7-avatar").dataset.uiRole=s.pending?.i===i?"avatar-active":"avatar-inactive";x.classList.toggle("f7-bust",p.status==="bust");x.classList.toggle("f7-stayed",p.status==="stay");
    x.querySelector(".f7-status").textContent=(i===s.dealer?"D · ":"")+({active:"진행 중",stay:s.mode==="base"?"점수 확보":"멈춤 · 공격 가능",bust:"BUST"}[p.status])+((s.disconnectedSeats?.includes(i)||s.disconnected===i)?" · AI 인계":person(i)&&i!==human?" · 멀티플레이":"");
    const totalNode=x.querySelector(".f7-total");if(v3)v3.total(totalNode,i,p.total);else if(ctx.numberMotion)ctx.numberMotion.bind(totalNode,"f7-total-"+i,p.total,{tier:"hero",semanticRole:"score-total",minDigits:3,suffix:" / 200",duration:480});else totalNode.textContent=p.total+" / 200";x.querySelector(".f7-progress i").style.width=Math.max(0,Math.min(100,p.total/2))+"%";
@@ -178,7 +185,7 @@ function mount(container,ctx){
    if(i===human){const collect=el(".f7-collection");if(collect){collect.classList.toggle("f7-collection-bust",p.status==="bust");collect.querySelectorAll(".f7-collection-track i").forEach((bar,j)=>bar.classList.toggle("on",j<n));setText(".f7-collection-count",n+" / 7");}}
    const stat=x.querySelector(".f7-stat"),roundScore=s.between||s.over?p.last:v,tail="점 · "+n+"/7"+(s.between||s.over?"":" · 예상 "+(p.total+v)+"점");if(v3)v3.stats(stat,i,roundScore,n,s.between||s.over?null:p.total+v);else if(ctx.numberMotion){let slot=stat.querySelector(".f7-round-num");if(!slot){stat.replaceChildren(document.createTextNode("이번 판 "));slot=document.createElement("span");slot.className="f7-round-num";stat.append(slot,document.createTextNode(tail));}else stat.lastChild.textContent=tail;ctx.numberMotion.bind(slot,"f7-round-"+i,roundScore,{tier:"hero",semanticRole:"score-round",minDigits:2,duration:260,popup:i===human&&!s.between&&!s.over&&p.status!=="bust"});}else stat.textContent="이번 판 "+roundScore+tail;
   }
-  const k=s.lastCard?.id??"-";if(k!==latestKey){latestKey=k;el(".f7-last").innerHTML=card(s.lastCard,true)}
+  renderReveal();
   const message=notice||decision||s.log[0]||"진행 중";root.classList.toggle("f7-local-turn",!s.over&&!s.between&&!busy&&!waiting&&!lost&&s.pending?.i===human);setText(".f7-decision",message);el(".f7-decision").title=message;
   const talking=speechOrder.findLast(i=>!!speech[i]),bubble=el(".f7-floating-speech");bubble.hidden=talking===undefined;
   if(talking!==undefined){setText(".f7-speaker",name(talking));setText(".f7-line",speech[talking]);bubble.title=name(talking)+" : "+speech[talking];}
@@ -222,6 +229,8 @@ function mount(container,ctx){
  }
  async function scene(n,o){try{await fx.play(n,o)}catch{}}
  async function animate(e){const i=e.seat;decision=e.msg;let voiced=false;const eventId=++speechSeq;
+  revealCard=e.card&&(e.type==="action"||(e.type==="draw"&&!s.players[i]?.cards.some(c=>c.id===e.card.id)))?e.card:null;
+  try{
   if(e.type==="bust"){voiced=say(i,"bust",null,true,eventId);observe(i,"bust.other",eventId)}
   else if(e.type==="flip")voiced=say(i,"flip",null,true,eventId);
   else if(e.type==="block")voiced=say(i,"rescue",null,true,eventId);
@@ -252,6 +261,7 @@ function mount(container,ctx){
   else if(e.type==="shuffle")await scene("shuffle",{el:el(".f7-pile")});
   else if(e.type==="round")await scene("roundEnd",{text:e.msg});
   else if(e.type==="score"){for(const p of s.players.map((p,i)=>({p,i})).filter(x=>x.p.last!==0)){const anchor=el('[data-seat="'+p.i+'"] .f7-stat');ctx.numberMotion?.popup?.(anchor,p.p.last,{art:true,size:p.i===human?38:26});}await scene("roundEnd",{text:"라운드 정산"});}
+  }finally{revealCard=null;if(!dead)renderReveal();}
  }
  async function complete(){if(done||dead||!s||guest&&(!guestEnd||guestPlaying))return;done=true;const res=guest?guestEnd:result(s),win=res.ranking.find(p=>p.rank===1)?.seat;ctx.standingAvatars?.finish(res);if(!guest){for(const p of players)if(!person(p.seat)&&!p.remote)say(p.seat,p.seat===win?"win":"lose",null,true);if(host)net.end(res)}render();await scene(win===human?"win":"lose",{el:root,text:name(win)+" 승리"});if(!dead)ctx.finish(res)}
  async function perform(m){
@@ -547,5 +557,30 @@ const FLIP7_ROUND_SURFACE_CSS=`
  .g-flip7.g-flip7 .f7-round-summary .f7-endtable{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;font-size:11px}
  .g-flip7.g-flip7 .f7-round-summary .f7-endtable>div{display:flex;flex-wrap:wrap;gap:2px 4px;border-bottom:1px solid #ffffff18;padding:3px 0}
  .g-flip7.g-flip7 .f7-actionwrap .f7-next-round{flex:1;width:100%;height:100%;min-height:44px!important;margin:0!important;pointer-events:auto!important}
+}
+`;
+
+/* P2.3: deck-first public presentation and a low-opacity participant watermark. */
+const FLIP7_DECK_ART_CSS=`
+.g-flip7.g-flip7 .f7-seat .f7-seat-watermark{position:absolute;inset:1px;border-radius:inherit;background-position:right 26%;background-size:auto 190%;background-repeat:no-repeat;opacity:.12;pointer-events:none;mask-image:linear-gradient(90deg,transparent 8%,#000 65%);z-index:0}
+.g-flip7.g-flip7 .f7-seat>:is(.f7-head,.f7-cards,.f7-stat){position:relative;z-index:1}
+.g-flip7.g-flip7 .f7-seat.f7-active .f7-seat-watermark{opacity:.16}
+.g-flip7.g-flip7 .f7-seat:is([data-v3-paint="image"],[data-te-paint="image"]) .f7-seat-watermark{display:none}
+.g-flip7.g-flip7 .f7-deck-zone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;flex:none}
+.g-flip7.g-flip7 .f7-middle .f7-deck-zone>.f7-pile{width:clamp(76px,12vw,140px)}
+.g-flip7.g-flip7 .f7-reveal{position:absolute;right:-5px;top:0;z-index:3;pointer-events:none}
+.g-flip7.g-flip7 .f7-reveal[hidden]{display:none!important}
+.g-flip7.g-flip7 .f7-reveal .f7-latest{width:clamp(42px,7vw,82px);transform:rotate(6deg);box-shadow:0 3px 9px #0009,0 0 5px #ffe2a788}
+@media(max-width:700px) and (orientation:portrait){
+ .g-flip7.g-flip7 .f7-middle{container-type:size;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr);gap:6px;align-items:center;justify-items:center}
+ .g-flip7.g-flip7 .f7-middle>.f7-deck-zone{grid-column:1;grid-row:1;width:100%;height:100%;min-height:0}
+ .g-flip7.g-flip7 .f7-middle>.f7-message{grid-column:2!important;grid-row:1;min-width:0;text-align:left;align-items:stretch}
+ .g-flip7.g-flip7 .f7-middle .f7-deck-zone>.f7-pile{width:min(120px,42cqw,max(30px,calc((100cqh - 16px)/1.4)))!important;flex:none}
+ .g-flip7.g-flip7 .f7-middle .f7-reveal{top:4px;right:0}
+ .g-flip7.g-flip7 .f7-middle .f7-reveal .f7-latest{width:min(58px,25cqw,max(22px,calc((100cqh - 14px)/1.8)))!important}
+ .g-flip7.g-flip7[data-f7-opponents="5"] .f7-middle{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto;gap:2px}
+ .g-flip7.g-flip7[data-f7-opponents="5"] .f7-middle>.f7-message{grid-column:1!important;grid-row:2;text-align:center}
+ .g-flip7.g-flip7[data-f7-opponents="5"] .f7-middle .f7-deck-zone>.f7-pile{width:min(88px,84cqw,max(28px,calc((100cqh - 42px)/1.4)))!important}
+ .g-flip7.g-flip7[data-f7-opponents="5"] .f7-middle .f7-reveal .f7-latest{width:min(45px,44cqw,max(22px,calc((100cqh - 42px)/1.8)))!important}
 }
 `;
