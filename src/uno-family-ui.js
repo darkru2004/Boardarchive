@@ -1,6 +1,8 @@
 // Shared UNO family game mount.
 // CardKit owns all card presentation and card-motion; BoardDrag owns drag input.
 import {createCardKit} from './card-kit.js';
+import {createCardFXAdapter,createCardArtPool} from './card-adapters.js';
+import {createCardRenderer} from './card-renderer.js';
 import {BoardDrag} from './board-drag.js';
 import {createUnoFamilyArt} from './uno-family-art.js';
 const A={width:5,height:7};
@@ -160,9 +162,25 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   if(mark)layers.push(art('modifier','icon-'+mark,[.72,.04,.22,.15]));
   // Golf printed values are not the HUD; only special-card point values require an extra mark.
   if(c.points!=null&&!numeric)layers.push(art('points','glyph-'+c.points,[.09,.81,.21,.15]));
-  return {id,aspect:A,renderer:'layers',label:labelFor(c),fallback:{color:PAL[c.color]||'#222735'},layers};
+  return {id,aspect:A,renderer:'layers',material:'glare',label:labelFor(c),fallback:{color:PAL[c.color]||'#222735'},layers};
  });
- const kit=createCardKit({root,definitions:cardDefs,backs:[{id:'common',aspect:A,label:'뒷면',color:'#242631',art:{group:'back',slot:1}}],numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx:ctx.fx,fxOwner:'card',resolveArt:r=>artwork.resolve(r.group),onIntent:i=>{if(i.type==='activate')activate(i.zoneId,i.cardIds[0]);},onError:e=>console.error('UNO family card kit',e)});
+ const backs=[{id:'common',aspect:A,label:'뒷면',color:'#242631',art:{group:'back',slot:1}}];
+ const resolveArt=r=>artwork.resolve(r.group),report=e=>console.error('UNO family card kit',e);
+ const kit=createCardKit({root,definitions:cardDefs,backs,numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx:ctx.fx,fxOwner:'game',resolveArt,onIntent:i=>{if(i.type==='activate')activate(i.zoneId,i.cardIds[0]);},onError:report});
+ // The game supplies public seat anchors; the shared SDK owns flight rendering,
+ // portal, audio, motion claims and cleanup. No duplicate CardKit auto-flight.
+ const motionArt=createCardArtPool({resolveArt,baseURI:doc.baseURI,onError:report});
+ const motionRenderer=createCardRenderer({document:doc,definitions:cardDefs,backs,acquireArt:motionArt.acquire,onError:report});
+ const seatAnchor=p=>{const e=seats.querySelector('[data-seat="'+p+'"]');return e?.querySelector('.uf-seat-fan i:last-child')||e?.querySelector('.uf-av')||e;};
+ function anchor(zone,id){
+  if(!zone)return null;
+  if(zone.startsWith('seat:'))return seatAnchor(Number(zone.slice(5)));
+  if(id!=null){const e=kit.getAnchor(zone,id);if(e?.isConnected)return e.querySelector('.ba-card')||e;}
+  const host={hand:handHost,deck:deckHost,discard:discardHost,held:heldHost,opponent:opponentGrid}[zone];
+  return host?.querySelector('.ba-card-zone-decor:not([hidden]) .ba-card')||host?.querySelector('.ba-card-hand-item:last-child .ba-card')||host||null;
+ }
+ const motion=createCardFXAdapter({root,fx:ctx.fx,getAnchor:anchor,renderVisual:motionRenderer.renderMotion,onError:report,maxGhosts:12});
+ let lastPublic=null,lastMotionRev=null,pendingDeal=false;
  // Load the existing SDK CSS for this game mount rather than duplicating the engine.
  const cardStyles=['card-kit.css','card-hand.css','card-zones.css','card-adapters.css'].map(file=>{
   const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./'+file,import.meta.url).href;
@@ -176,7 +194,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const front=(id,selectable=false)=>({id:key(id),face:'front',definitionId:type(byId.get(id)),selectable});
  const back=(id,selectable=false)=>({id,face:'back',backKey:'common',selectable});
  const hid=(p,i,row)=>'hidden:'+p+':'+i+':'+row;
- const golfSlots=new Map();
+ const golfSlots=new Map();let shownOpponent=null;
  function gridZone(view,p,id,ms,preferred){
   const g=view.grids[p]||[],cards=[];
   for(let row=0;row<2;row++)for(let index=0;index<g.length;index++){
@@ -198,7 +216,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   if(kind==='golf'){
    zones.push(gridZone(v,localSeat,'hand',ms,Math.max(44,Math.min(82,(root.clientWidth||360)/5))));
    const other=selectedOpp!=null&&selectedOpp!==localSeat?selectedOpp:(v.turn!==localSeat?v.turn:(localSeat+1)%v.n);
-   zones.push(gridZone(v,other,'opponent',[],Math.max(30,Math.min(52,(root.clientWidth||360)/8))));
+   shownOpponent=other;zones.push(gridZone(v,other,'opponent',[],Math.max(30,Math.min(52,(root.clientWidth||360)/8))));
    if(v.held!=null)zones.push({id:'held',role:'custom',label:'뽑은 카드',layout:'stack',cards:[front(v.held)],inspect:'front',preferredCardPx:pileSize,minCardPx:44});
    else if(v.phase==='replace')zones.push({id:'held',role:'deck',label:'뽑은 카드',layout:'stack',count:1,preferredCardPx:pileSize,minCardPx:44});
   }else{
@@ -213,21 +231,62 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   }
   return zones;
  }
- function cardEvents(zones,ev){
-  if(firstSnapshot||!kit.getView())return [];
-  const prev=kit.getView().zones,oldZone=id=>prev.find(z=>z.id===id),newZone=id=>zones.find(z=>z.id===id);
-  const known=new Set([...prev,...zones].flatMap(z=>(z.cards??[]).map(c=>c.id))),events=[];
-  for(const [i,e] of (ev||[]).entries()){
-   const id='ev:'+revision+':'+i;
-   if((e.k==='play'||e.k==='react')&&newZone('discard')?.cards.some(c=>c.id===key(e.id))){
-    events.push({id,type:'play',...(e.seat===localSeat&&oldZone('hand')?.cards.some(c=>c.id===key(e.id))?{fromZone:'hand'}:{}),toZone:'discard',cardIds:[key(e.id)]});
-   }else if(e.k==='draw'&&e.seat===localSeat&&kind!=='golf'){
-    const ids=e.ids.filter(x=>x!=null&&known.has(key(x))).map(key);
-    if(ids.length)events.push({id,type:'draw',fromZone:'deck',toZone:'hand',cardIds:ids,publicCount:ids.length});
-   }else if(e.k==='replace'&&e.seat===localSeat&&known.has(key(e.id)))events.push({id,type:'transfer',fromZone:'held',toZone:'hand',cardIds:[key(e.id)]});
-   else if(e.k==='recycle')events.push({id,type:'shuffle',fromZone:'discard',toZone:'deck'});
+ // Only public view data may enter presentation. Opponent hand/deck IDs
+ // remain hidden even when a transfer or draw event contains a count.
+ const motionBack=()=>({id:'__motion__',face:'back',backKey:'common'});
+ const motionFace=id=>id!=null&&byId.has(id)?{id:'__motion__',face:'front',definitionId:type(byId.get(id)),selectable:false}:motionBack();
+ const zoneFor=p=>p===localSeat?'hand':'seat:'+p;
+ function rect(el){
+  const q=el?.getBoundingClientRect?.();if(!q||!el.isConnected||q.width<2||q.height<2)return null;
+  return {x:q.left,y:q.top,w:q.width,h:q.height};
+ }
+ function captureMoves(v,previous,zones,changed){
+  if(!changed||!previous||v.rev===lastMotionRev)return [];
+  if(Number.isInteger(v.rev)&&Number.isInteger(previous.rev)&&v.rev!==previous.rev+1)return [];
+  const plans=[],publicDiscard=new Set(v.dis.filter(x=>x!=null));
+  const publicGrid=(p,i,j)=>v.grids?.[p]?.[i]?.[j];
+  const gridZoneFor=p=>p===localSeat?'hand':(previous?.shownOpponent===p&&zones.some(z=>z.id==='opponent')?'opponent':zoneFor(p));
+  const gridId=(p,i,j,view)=>{const c=view.grids?.[p]?.[i]?.[j];return c?.up?key(c.id):hid(p,i,j);};
+  const add=(eventId,type,fromZone,toZone,{sourceId=null,targetId=null,visual=motionBack(),power=1,from=null}={})=>{
+   if(plans.length>=12)return;
+   const source=from||rect(anchor(fromZone,sourceId));
+   if(!source)return;
+   plans.push({eventId,type,id:targetId,fromZone,toZone,from:source,visual,power});
+  };
+  const deal=(eid)=>{for(let p=0;p<v.n;p++)if(v.active?.[p]!==false){const count=kind==='golf'?(v.grids[p]?.length||0)*2:v.hands[p]?.length||0;if(count)add(eid,'deal','deck',zoneFor(p));}};
+  for(const [i,e] of (v.ev||[]).entries()){
+   const eid='uno:'+String(v.rev??revision)+':'+i,p=e.seat,z=Number.isInteger(p)?zoneFor(p):null;
+   const moveDiscard=(id,which='play')=>add(eid,which,z,'discard',{sourceId:p===localSeat&&id!=null?key(id):null,targetId:id!=null&&v.dis.at(-1)===id?key(id):null,visual:publicDiscard.has(id)?motionFace(id):motionBack()});
+   switch(e.k){
+    case 'play':case 'react':if(z)moveDiscard(e.id);break;
+    case 'discard':case 'discardAll':if(z)for(const id of [...(e.ids||[])].sort((a,b)=>(a===e.top)-(b===e.top)).slice(-4))moveDiscard(id,e.k==='discard'&&e.ids.length===1?'play':'discard');break;
+    case 'draw':if(z){const ids=e.ids||[];for(const id of ids.slice(0,4))add(eid,'draw','deck',z,{targetId:p===localSeat&&id!=null?key(id):null,power:ids.length>3?2:1});}break;
+    case 'recycle':add(eid,'shuffle','deck','deck');break;
+    case 'swapOne':if(z&&Number.isInteger(e.target)){add(eid,'transfer',z,zoneFor(e.target));add(eid,'transfer',zoneFor(e.target),z);}break;
+    case 'swap':{const a=e.a??p,b=e.b??e.target;if(Number.isInteger(a)&&Number.isInteger(b)){add(eid,'transfer',zoneFor(a),zoneFor(b));add(eid,'transfer',zoneFor(b),zoneFor(a));}break;}
+    case 'passHands':case 'rotateHands':case 'passColor':for(let q=0;q<v.n;q++){if(v.active?.[q]===false||e.k==='passColor'&&!e.counts?.[q])continue;let target=(q+(e.dir??v.dir??1)+v.n)%v.n;for(let j=0;j<v.n&&v.active?.[target]===false;j++)target=(target+(e.dir??v.dir??1)+v.n)%v.n;add(eid,'transfer',zoneFor(q),zoneFor(target));}break;
+    case 'tradeHands':for(let q=0;q<v.n;q++)add(eid,'transfer',zoneFor(q),zoneFor((q+(v.dir??1)+v.n)%v.n));break;
+    case 'refresh':if(z)add(eid,'discard',z,'discard');break;
+    case 'roulette':if(z)for(const id of (e.ids||[]).slice(0,4))add(eid,'draw','deck',z,{targetId:p===localSeat&&id!=null?key(id):null});break;
+    case 'stackNumber':for(const id of (e.ids||[]).slice(0,3))add(eid,'draw','deck','discard',{visual:publicDiscard.has(id)?motionFace(id):motionBack()});break;
+    case 'eliminate':if(z)add(eid,'remove',z,null);break;
+    case 'roundStart':deal(eid);break;
+    case 'take':if(z)add(eid,'draw',e.source==='discard'?'discard':'deck',p===localSeat?'held':z,{visual:e.source==='discard'?motionFace(e.id):motionBack()});break;
+    case 'replace':if(z){const dest=gridZoneFor(p),oldId=gridId(p,e.index,e.row,previous),c=publicGrid(p,e.index,e.row);add(eid,'discard',dest,'discard',{sourceId:oldId,visual:publicDiscard.has(e.old)?motionFace(e.old):motionBack()});add(eid,'transfer',p===localSeat?'held':z,dest,{targetId:c?.up?key(c.id):null,visual:c?.up?motionFace(c.id):motionBack()});}break;
+    case 'clear':if(z)for(const id of (e.ids||[]).slice(0,2))add(eid,'discard',gridZoneFor(p),'discard',{sourceId:key(id),visual:publicDiscard.has(id)?motionFace(id):motionBack()});break;
+    case 'extraColumns':if(z)for(const id of (e.ids||[]).slice(0,4))add(eid,'draw','deck',gridZoneFor(p));break;
+    case 'reveal':if(z&&kind==='golf'){const c=publicGrid(p,e.index,e.row);if(c?.up)add(eid,'reveal',gridZoneFor(p),gridZoneFor(p),{sourceId:gridId(p,e.index,e.row,previous),targetId:key(c.id),visual:motionFace(c.id)});}break;
+    case 'allReveal':if(z&&kind==='golf'){for(const [i,col] of (v.grids[p]||[]).entries())for(const [j,c] of col.entries())if(c.up&&!previous.grids?.[p]?.[i]?.[j]?.up)add(eid,'reveal',gridZoneFor(p),gridZoneFor(p),{sourceId:gridId(p,i,j,previous),targetId:key(c.id),visual:motionFace(c.id)});}break;
+    case 'warReveal':for(const c of (e.cards||[]).slice(0,8))if(Number.isInteger(c.p))add(eid,'reveal',zoneFor(c.p),zoneFor(c.p),{visual:motionFace(c.id)});break;
+   }
   }
-  return events;
+  return plans;
+ }
+ function initialDeal(v){
+  const from=rect(anchor('deck',null));if(!from)return;
+  const plans=[];
+  for(let p=0;p<v.n;p++)if(v.active?.[p]!==false&&(kind==='golf'?v.grids[p]?.length:v.hands[p]?.length))plans.push({eventId:'uno:initial:deal',type:'deal',id:null,fromZone:'deck',toZone:zoneFor(p),from,visual:motionBack(),power:1});
+  motion.play(plans);
  }
  function mountCoins(v){
   if(kind!=='mercy'||!v.expanded||!ctx.tokens)return;
@@ -289,7 +348,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  function render(changed=true){
   if(dead||!s)return;
   config.hidden=true;
-  const v=guest?s:game.viewFor(s,localSeat),ms=legal(),zones=cardZones(v,ms);
+  const v=guest?s:game.viewFor(s,localSeat),ms=legal();shownOpponent=null;const zones=cardZones(v,ms),plans=captureMoves(v,lastPublic,zones,changed);
   info.textContent=(v.phase==='over'?'게임 종료':name(v.turn)+' 차례')+(orbit?'':(v.color?' · '+CN[v.color]:'')+(v.dir===-1?' · ↶':' · ↷'));
   root.dataset.myTurn=String(v.turn===localSeat&&v.phase!=='over');
   route.classList.toggle('ccw',v.dir===-1);colorInfo.hidden=!orbit||!v.color;colorDot.style.setProperty('--uf-current',PAL[v.color]||'#888');colorText.textContent=(CN[v.color]||'색 선택')+(v.dir===-1?' · ↺':' · ↻');
@@ -299,9 +358,10 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   heldHost.hidden=!zones.some(z=>z.id==='held');piles.classList.toggle('held',!heldHost.hidden);opponentGrid.hidden=!zones.some(z=>z.id==='opponent');
   root.classList.toggle('uf-compact',orbit&&(!wheel.hidden||!opponentGrid.hidden||v.n>10));
   renderSeats(v);mountCoins(v);
-  const snapshot={revision:++revision,zones,events:changed?cardEvents(zones,v.ev):[],fullSync:firstSnapshot||!changed};
-  if(!kit.setView(snapshot))status.textContent='카드 화면 동기화 오류';
-  firstSnapshot=false;
+  const snapshot={revision:++revision,zones,events:[],fullSync:firstSnapshot||!changed};
+  if(!kit.setView(snapshot)){status.textContent='카드 화면 동기화 오류';return;}
+  if(changed){motion.play(plans);lastMotionRev=v.rev;}if(pendingDeal){pendingDeal=false;initialDeal(v);}
+  lastPublic={rev:v.rev,grids:v.grids,shownOpponent};firstSnapshot=false;
   deckHost.onclick=()=>{const m=legal().find(m=>m.t==='draw');if(m)perform(m);};
   discardHost.onclick=()=>{const m=legal().find(m=>m.t==='discard');if(m)perform(m);else if(v.dis.length)kit.inspect('discard',key(v.dis.at(-1)));};
   renderControls();
@@ -416,7 +476,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  }
  function start(opts){
   if(guest||s)return;
-  s=game.newGame({players:ctx.players,rng:ctx.rng,options:opts});s.rev=0;config.hidden=true;publish();after();
+  s=game.newGame({players:ctx.players,rng:ctx.rng,options:opts});s.rev=0;pendingDeal=true;config.hidden=true;publish();after();
  }
  function configure(){
   config.replaceChildren();config.hidden=false;const box=append(config,'div','uf-config-box');
@@ -454,5 +514,5 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  else if(!guest&&ctx.unoFamilyOptions)start(ctx.unoFamilyOptions);
  else if(!guest)configure();
  else status.textContent='방장 설정 중';
- return {destroy(){dead=true;clearTimeout(botTimer);clearRace();for(const off of offs)try{off?.();}catch{}drag?.destroy();coinKit?.destroy();kit.dispose();for(const link of cardStyles)link.remove();artwork.dispose();fx?.releaseScope?.();root.remove();st.remove();}};
+ return {destroy(){dead=true;clearTimeout(botTimer);clearRace();for(const off of offs)try{off?.();}catch{}drag?.destroy();coinKit?.destroy();motion.dispose();motionRenderer.dispose();motionArt.dispose();kit.dispose();for(const link of cardStyles)link.remove();artwork.dispose();fx?.releaseScope?.();root.remove();st.remove();}};
 }
