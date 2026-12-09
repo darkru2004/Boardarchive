@@ -1,7 +1,7 @@
 import {h} from './ui.js';
 import {surfaceProfile} from '../core/ui-surface.js';
 import {readMasterInputs,saveMasterChoice,MASTER_TRIAL_GAMES,MASTER_NETWORK_DEFAULT} from './theme-master-bridge.js';
-import {readMasterPreferences,commonBackground,masterAssignmentRows,PROFILES,RECOMMENDED,masterFinish,masterFrameKit,masterFrameVars,masterTypography} from '../core/theme-master.js';
+import {readMasterPreferences,commonBackground,masterAssignmentRows,PROFILES,RECOMMENDED,masterFinish,masterTypography} from '../core/theme-master.js';
 import {THEME_IDS} from '../core/theme-spec.js';
 export function masterSettingsCard(app){
  const scope=h('select',{id:'themeV4Scope','aria-label':'V4 설정 범위'},h('option',{value:'all'},'적용 게임 전체'),...(app.games||[]).filter(g=>MASTER_TRIAL_GAMES.includes(g.id)).map(g=>h('option',{value:g.id},g.name)));
@@ -21,24 +21,16 @@ export function masterSettingsCard(app){
   sample.style.backgroundImage=p?p.image:'';sample.style.backgroundBlendMode=p?p.blend:'';sample.style.backgroundColor=p?p.color:'';sample.style.backgroundSize=p?'auto,auto,cover,auto':'';sample.style.color=p?profile.palette.text:'';
   sample.replaceChildren(h('strong',{},p?profile.label+' · '+p.asset.split('/').at(-1).replace('.webp',''):'게임별 추천 또는 기존 디자인'));
   if(p){
-   const frameStyle=role=>{
-    const kit=masterFrameKit(id,role),v=masterFrameVars(kit);
-    return 'border:1px solid transparent;border-image:'+v['--tm-frame-normal']+' '+kit.slice+'/'+kit.width+' stretch;';
-   };
-   const controls=h('div',{class:'ba-surface-legacy-controls',style:'display:flex;gap:6px;flex-wrap:wrap;margin-top:8px'});
-   const frame=masterFrameKit(id,'button-primary'),vars=masterFrameVars(frame);
-   const states=[['normal','기본'],['hover','호버'],['pressed','눌림'],['selected','선택'],['disabled','비활성']];
-   for(const [state,label] of states)controls.append(h('span',{style:'display:inline-block;padding:8px 12px;border:1px solid transparent;border-image:'+vars['--tm-frame-'+state]+' '+frame.slice+'/'+frame.width+' stretch;background-color:'+profile.palette.accent+';background-image:'+f.primary+';background-size:auto,auto,'+f.scale+' auto,auto;background-blend-mode:'+f.lightBlend+';color:'+profile.palette.ink},label));
-   // Render the shared surface contract with the same V4 hollow rim and real button states.
+   // Live preview uses the same frameless material surfaces as every V4 theme.
    const surfaceNode=(tag,role,label,attrs={})=>{
-    const surface=surfaceProfile(id,role),kit=masterFrameKit(id,role),v=masterFrameVars(kit),pal=profile.palette;
+    const surface=surfaceProfile(id,role),pal=profile.palette;
     const paint=role==='button-primary'?'primary':role==='button-danger'?'danger':role.startsWith('button-')?'button':role.startsWith('bubble-')?'bubble':'panel';
     const bg=paint==='primary'?pal.accent:paint==='danger'?pal.danger:paint==='bubble'?pal.bubble:pal.surface;
     const ink=paint==='primary'?pal.ink:paint==='danger'?pal.dangerText:paint==='bubble'?pal.bubbleInk:pal.text;
-    const style='border:1px solid transparent;border-image:'+v['--tm-frame-normal']+' '+kit.slice+'/'+kit.width+' stretch;background-color:'+bg+';background-image:'+f[paint]+';background-size:auto,auto,'+f.scale+' auto,auto;background-blend-mode:'+(paint==='primary'||paint==='bubble'?f.lightBlend:paint==='danger'?f.dangerBlend:f.blend)+';border-radius:'+f.radius+';color:'+ink+';--surface-face:'+bg+';--uik-accent:'+pal.accent+';'+Object.entries({...surface.vars,...v}).map(([k,val])=>k+':'+val).join(';');
+    const style='border:1px solid transparent;background-color:'+bg+';background-image:'+f[paint]+';background-size:auto,auto,'+f.scale+' auto,auto;background-blend-mode:'+(paint==='primary'||paint==='bubble'?f.lightBlend:paint==='danger'?f.dangerBlend:f.blend)+';border-radius:'+f.radius+';color:'+ink+';--surface-face:'+bg+';--uik-accent:'+pal.accent+';'+Object.entries(surface.vars).map(([k,val])=>k+':'+val).join(';');
     return h(tag,{'data-ui-surface':'on','data-ba-surface':surface.material,'data-ba-surface-kind':surface.kind,'data-surface-preview':'true','data-surface-frame':'off',style,...attrs},label);
    };
-   const elevated=h('div',{class:'ba-surface-preview','data-font-preview':id==='classic'?'game':'default'},h('small',{},'입체 UI V1.5 · '+({wood:'원목',brass:'황동',soft:'소프트'}[surfaceProfile(id,'button-normal').material])+' · 프레임 없음 / 눌러보기'));
+   const elevated=h('div',{class:'ba-surface-preview','data-font-preview':id==='classic'?'game':'default'},h('small',{},'입체 UI V1.7 · '+({wood:'원목',brass:'황동',soft:'소프트'}[surfaceProfile(id,'button-normal').material])+' · 프레임 없음 / 눌러보기'));
    if(id==='classic'){
     const fontChoice=h('select',{'aria-label':'클래식 미리보기 글꼴'},h('option',{value:'game'},'던파 연단된 칼날'),h('option',{value:'default'},'Noto Serif KR'));
     fontChoice.addEventListener('change',()=>{elevated.dataset.fontPreview=fontChoice.value;});
@@ -49,10 +41,7 @@ export function masterSettingsCard(app){
    const panel=surfaceNode('div','panel-modal','대화상자');
    panel.append(h('div',{class:'ba-surface-preview-controls',style:'margin-top:8px'},surfaceNode('span','counter-score','24점'),surfaceNode('span','bubble-speech','내 차례야!')));
    elevated.append(h('div',{class:'ba-surface-preview-controls'},surfaceNode('button','button-normal','기본',{type:'button'}),toggle,surfaceNode('button','button-danger','취소',{type:'button'}),surfaceNode('button','button-secondary','비활성',{type:'button',disabled:true})),panel);
-   const divider=masterFrameVars(masterFrameKit(id,'decor-divider'))['--tm-frame-normal'];
-   const line=h('div',{style:'height:14px;margin:5px 0;background:'+divider+' center/100% 100% no-repeat'});
-   const portrait=h('span',{style:'display:inline-grid;place-items:center;width:40px;height:40px;margin-right:6px;vertical-align:middle;background:'+masterFrameVars(masterFrameKit(id,'avatar-active'))['--tm-frame-normal']+' center/contain no-repeat;color:'+profile.palette.text+';font-family:'+type.display+';font-weight:'+type.weight},'24');
-   sample.append(h('div',{class:'ba-surface-legacy',style:'margin-top:6px;padding:12px;border-radius:'+f.radius+';background-color:'+profile.palette.surface+';background-image:'+f.panel+';background-size:auto,auto,'+f.scale+' auto,auto;background-blend-mode:'+f.blend+';box-shadow:0 1px 2px #0003;color:'+profile.palette.text+';'+frameStyle('panel-standard')},portrait,h('span',{},'플레이어 · 24점'),line,controls),elevated);
+   sample.append(elevated);
   }
  };
  const showPins=()=>{
