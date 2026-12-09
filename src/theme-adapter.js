@@ -1,7 +1,7 @@
 // Shared presentation adapter used by the production V4 and legacy V2 paths.
 import {resolveDesign,profileFor,resolveRoleAsset,resolveNumberAsset,componentForRole} from '../core/theme-engine.js';
 import {surfaceProfile} from '../core/ui-surface.js';
-import {masterFinish,masterFrameKit,masterFrameVars,masterTypography,masterFontPrefs,commonBackground} from '../core/theme-master.js';
+import {masterFinish,masterFrameKit,masterTypography,masterFontPrefs,commonBackground} from '../core/theme-master.js';
 import {ROLE_GEOMETRY} from '../core/theme-spec.js';
 import {ROLES,ICONS} from '../core/ui-kit.js';
 import {BUILTIN_UI} from './ui-builtins.js';
@@ -113,15 +113,16 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
   if(ownFontFamily){const finish=masterFinish(profile.id);if(finish)for(const k of ['panel','log','button','primary','danger','bubble','radius','shadow','scale','blend','lightBlend','dangerBlend'])journal.css('--tm-'+k,finish[k]);}
   const surface=ownFontFamily?surfaceProfile(profile.id,id):null;
   if(surface){journal.attr('data-ba-surface',surface.material);journal.attr('data-ba-surface-kind',surface.kind);for(const [key,value] of Object.entries(surface.vars))journal.css(key,value);
-   if(gameId==='uno'&&profile.id==='classic'&&node.hasAttribute('data-uno-surface')){journal.attr('data-ui-surface','on');journal.attr('data-surface-frame','off');}
+   journal.attr('data-ui-surface','on');journal.attr('data-surface-frame','off');
   }
   const frame=ownFontFamily?masterFrameKit(profile.id,id):null;
   if(frame){
    journal.attr('data-te-frame',frame.kind);
-   for(const [key,value] of Object.entries(masterFrameVars(frame,path=>'url("'+assetUrl(path)+'")')))journal.css(key,value);
+   // Retain the semantic frame kind for existing layout/selection rules, not its artwork.
+   journal.attr('data-surface-frame','off');
   }
   const state={id,journal,lease:null,dead:false,asset};
-  journal.attr('data-te-paint','procedural');journal.attr('data-te-source',frame&&asset.mode!=='image'?'v4-frame-kit':asset.source);
+  journal.attr('data-te-paint','procedural');journal.attr('data-te-source',frame&&asset.mode!=='image'?'v4-frameless':asset.source);
   // User-installed role art keeps precedence. Only V4 default RC1 roles covered
   // by the new kit switch to the hollow frame; original RC1 and legacy stay intact.
   if(asset.mode==='image'||(asset.mode==='builtin'&&!frame)){
