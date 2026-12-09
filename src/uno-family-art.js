@@ -94,6 +94,14 @@ export function createUnoFamilyArt(ctx,kind,win){
  function user(group){try{return ctx.artAt?.(group)?.[0]||ctx.art?.(group)?.[0]||null;}catch{return null;}}
  function resolve(group){
   const installed=user(group);if(installed)return installed;
+  if(group.startsWith('glyph-')){
+   const value=group.slice(6);
+   if(/^\d$/.test(value)){const png=user('num-'+value);if(png)return png;}
+   if(!/^(?:\d{1,2}|\+\d{1,2}|\+\?|×2)$/.test(value))return null;
+   const size=value.length===1?76:value.length===2?54:40;
+   const baseline=value==='6'||value==='9'?73:77;
+   return make(group,svg(100,100,'<text x="50" y="'+baseline+'" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-style="italic" font-size="'+size+'" fill="#fffaf2" stroke="#211b17" stroke-width="6" stroke-linejoin="round" paint-order="stroke">'+value+'</text>'+((value==='6'||value==='9')?path('M32 86 H68','#211b17',5):'')));
+  }
   if(group==='back')return make('back:'+kind,backSVG(kind));
   if(group.startsWith('frame-'))return make(group,frameSVG(group.slice(6)));
   if(group.startsWith('icon-'))return make(group,iconSVG(group.slice(5)));
