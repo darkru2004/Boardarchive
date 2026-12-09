@@ -576,7 +576,9 @@
    "icon-wild4": 1,
    "back": 1,
    "ui-click-flash": 1,
-   "ui-confirm-ring": 1
+   "ui-confirm-ring": 1,
+   "num-plus": 1,
+   "num-times": 1
   },
   "the-game": {
    "frame": 1,
