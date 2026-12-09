@@ -13,6 +13,9 @@ export function artList(app, gameId, group) {
 export function artSlots(app, gameId, group) {
   const pre = `art:${gameId}:${group}:`, out = [];
   for (const k of app.portraits.keys()) { if (!k.startsWith(pre)) continue; const n = Number(k.slice(pre.length)); if (Number.isInteger(n) && n >= 1 && n <= 999) out[n - 1] = typeof app.portraits.get(k)==='string'?app.portraits.get(k):null; }
+  if(!out[0]&&['uno-expansion','uno-all-wild','uno-no-mercy','uno-spin','uno-golf'].includes(gameId)&&/^num-[0-9]$/.test(group)){
+    const shared=app.portraits.get(artKey('uno',group,1));if(typeof shared==='string')out[0]=shared;
+  }
   return Array.from(out, x => x || null);
 }
 const slotsOf = (app, gameId, group) => {const pre=`art:${gameId}:${group.id}:`,num=k=>registeredArtNumber(k,pre,group.max);return [...app.portraits.keys()].filter(k=>num(k)!==null&&app.portraits.get(k)).sort((a,b)=>num(a)-num(b));};
