@@ -51,6 +51,16 @@ const css=`
 .uf-root .uf-actions{min-height:40px}
 @media(max-width:600px){.uf-root .uf-seat{min-height:30px;padding:3px;gap:3px}.uf-root .uf-av{width:23px;height:23px}.uf-root .uf-seat-value{font-size:12px}.uf-root .uf-seat-name{font-size:10px}.uf-root .uf-actions .uf-btn{min-height:38px}}
 @media(max-height:520px){.uf-root .uf-seat{min-height:24px}.uf-root .uf-tools .uf-btn{min-height:28px}.uf-root .uf-top{gap:3px}.uf-root .uf-actions .uf-btn{min-height:30px}}
+/* UNO family cards: explicit layer geometry instead of order-dependent caption sizing. */
+.uf-root .ba-card-layer-text{font-family:system-ui,sans-serif!important;font-weight:900!important;line-height:1!important;white-space:nowrap!important;overflow-wrap:normal!important;text-shadow:0 1px 2px #0008}
+.uf-root .ba-card-layer-text:nth-of-type(3){font-size:clamp(7px,20cqw,60px)!important;transform:none!important}
+.uf-root .ba-card-layer-text:nth-of-type(4){font-size:clamp(12px,56cqw,220px)!important;text-shadow:none}
+.uf-root .ba-card-layer-text[style*="65%"]{font-size:clamp(8px,19cqw,70px)!important;text-shadow:none}
+.uf-root .ba-card-layer-text[style*="79%"]{font-size:clamp(6px,10cqw,36px)!important}
+.uf-root .ba-card-layer-text:last-child{font-size:clamp(7px,20cqw,60px)!important;transform:rotate(180deg)!important}
+.uf-root .uf-own .ba-card-hand-item:not(button) .ba-card{filter:brightness(.72)}
+.uf-root .uf-own button.ba-card-hand-item .ba-card{filter:drop-shadow(0 0 3px #ffd66c)}
+
 `;
 export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const doc=container.ownerDocument,win=doc.defaultView,root=doc.createElement('div');root.className='uf-root g-'+game.meta.id;
@@ -76,18 +86,20 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const artwork=createUnoFamilyArt(ctx,kind,win),icons=new Set(UNO_ART_KINDS);
  const types=new Map();for(const c of definitions)if(!types.has(type(c)))types.set(type(c),c);
  const cardDefs=[...types].map(([id,c])=>{
-  const sym=SYMBOL[c.kind]||c.kind,number=/^\d+$/.test(c.kind),hasIcon=icons.has(c.kind),plus=String(sym).match(/\+(?:\d+|\?)/)?.[0]||(c.kind==='doubleDraw2'?'+2×2':null);
+  const sym=SYMBOL[c.kind]||c.kind,number=/^\d+$/.test(c.kind),hasIcon=icons.has(c.kind);
+  const plus=c.kind==='doubleDraw2'?'+2×2':String(sym).match(/\+(?:\d+|\?)/)?.[0]||null;
   const mark=c.spin?'mark-spin':c.speed?'mark-speed':c.replay?'mark-replay':null;
   const corner=number?c.kind:plus||({wild:'W',wildNoU:'NU',wildSkip2:'⊘2',wildPowerReverse:'⇄',wildSuddenDeath:'24'}[c.kind])||String(sym).slice(0,3);
-  const extra=c.spin?'SPIN':c.speed?'속도 +'+c.speed:c.replay?'한 번 더':c.points!=null?c.points+'점':'';
+  const installed=hasIcon&&(ctx.artAt?.('icon-'+c.kind)?.[0]||ctx.art?.('icon-'+c.kind)?.[0]);
+  const extra=c.points!=null?c.points+'점':'';
   const layers=[
    {id:'frame',kind:'art',rect:[0,0,1,1],art:{group:'frame-'+(c.color||'wild'),slot:1}},
-   {id:'corner',kind:'text',rect:[.07,.045,.33,.15],text:corner,color:'#ffffff'},
-   ...(hasIcon?[{id:'icon',kind:'art',rect:[.22,.23,.56,.42],art:{group:'icon-'+c.kind,slot:1}}]:[{id:'symbol',kind:'text',rect:[.13,.25,.74,.46],text:String(sym),color:'#17202f'}]),
-   ...(hasIcon&&plus?[{id:'attack',kind:'text',rect:[.19,.64,.62,.15],text:plus,color:'#17202f'}]:[]),
-   ...(mark?[{id:'mark',kind:'art',rect:[.69,.055,.22,.16],art:{group:'icon-'+mark,slot:1}}]:[]),
-   {id:'caption',kind:'text',rect:[.08,.81,.84,.12],text:extra||(!number?NAMES[c.kind]||'':''),color:'#ffffff'},
-   {id:'corner2',kind:'text',rect:[.68,.9,.25,.08],text:corner,color:'#ffffff'}
+   {id:'corner',kind:'text',rect:[.045,.035,.29,.15],text:corner,color:'#ffffff'},
+   ...(hasIcon?[{id:'icon',kind:'art',rect:[.14,installed ? .20 : .23,.72,installed ? .57 : plus ? .43 : .53],art:{group:'icon-'+c.kind,slot:1}}]:[{id:'symbol',kind:'text',rect:[.12,.22,.76,.55],text:String(sym),color:'#17202f'}]),
+   ...(hasIcon&&plus&&!installed?[{id:'attack',kind:'text',rect:[.23,.65,.54,.12],text:plus,color:'#17202f'}]:[]),
+   ...(mark?[{id:'mark',kind:'art',rect:[.70,.045,.22,.16],art:{group:'icon-'+mark,slot:1}}]:[]),
+   ...(extra?[{id:'caption',kind:'text',rect:[.19,.79,.62,.09],text:extra,color:'#ffffff'}]:[]),
+   {id:'corner2',kind:'text',rect:[.665,.815,.29,.15],text:corner,color:'#ffffff'}
   ];
   return {id,aspect:A,renderer:'layers',label:labelFor(c),fallback:{color:PAL[c.color]||'#222735'},layers};
  });
@@ -97,7 +109,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./'+file,import.meta.url).href;
   link.addEventListener('load',()=>{if(!dead)kit.refreshLayout();},{once:true});doc.head.append(link);return link;
  });
- const height=()=>Math.max(74,Math.min(180,(root.clientHeight||win?.innerHeight||600)*.23));
+ const height=()=>Math.max(100,Math.min(240,(root.clientHeight||win?.innerHeight||600)*.31));
  kit.mountZone(handHost,{id:'hand',heightLimit:kind==='golf'?()=>Math.max(120,Math.min(300,(root.clientHeight||600)*.38)):height});
  for(const [el,id] of [[deckHost,'deck'],[discardHost,'discard'],[heldHost,'held'],[opponentGrid,'opponent']])kit.mountZone(el,{id,heightLimit:()=>Math.max(65,Math.min(155,(root.clientHeight||600)*.22))});
  const canAct=()=>!!s&&!dead&&!waiting&&!finished&&s.phase!=='over'&&s.turn===localSeat;
@@ -132,7 +144,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
    else if(v.phase==='replace')zones.push({id:'held',role:'deck',label:'뽑은 카드',layout:'stack',count:1,preferredCardPx:pileSize,minCardPx:44});
   }else{
    const h=v.hands[localSeat]||[],can=new Set(ms.filter(m=>m.id!=null).map(m=>m.id));
-   zones.push({id:'hand',role:'hand',label:'내 손패',layout:'overlap',order:'display',selection:'single',inspect:'front',cards:h.map(id=>front(id,inspect||can.has(id))),minCardPx:48,preferredCardPx:Math.max(52,Math.min(92,(root.clientWidth||360)*.19)),minHitPx:36,overlap:.58,gap:4,padding:3});
+   zones.push({id:'hand',role:'hand',label:'내 손패',layout:'overlap',order:'display',selection:'single',inspect:'front',cards:h.map(id=>front(id,inspect||can.has(id))),minCardPx:70,preferredCardPx:Math.max(80,Math.min(124,(root.clientWidth||360)*.26)),minHitPx:48,overlap:.72,gap:4,padding:3});
    if(v.revealUntil!=null||v.phase==='show'){
     const target=selectedOpp!=null&&selectedOpp!==localSeat?selectedOpp:(v.turn!==localSeat?v.turn:(localSeat+1)%v.n),reveal=v.hands[target];
     const explicit=v.phase==='show'&&target===v.turn?(v.ev||[]).find(e=>e.k==='showHand')?.ids:null;
