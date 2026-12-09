@@ -64,11 +64,12 @@ const css=`
 /* P1/P2: UNO family table stage; geometry only, existing art and CardKit retained. */
 .uf-root.uf-orbit{grid-template-rows:auto minmax(0,1fr) auto auto;gap:4px;padding:5px}
 .uf-root.uf-orbit .uf-stage{position:relative;isolation:isolate;min-height:0;display:grid;grid-template: minmax(0,1fr)/minmax(0,1fr);overflow:hidden}
-.uf-root.uf-orbit .uf-stage::before{content:'';position:absolute;inset:4% 2% 3%;border-radius:48%;border:1px solid #ffffff18;background:#0000000a;pointer-events:none;z-index:-1}
+
 .uf-root.uf-orbit .uf-seats{position:absolute;inset:0;display:block;z-index:2;overflow:visible;pointer-events:none}
 .uf-root.uf-orbit .uf-seat{position:absolute;left:var(--seat-x);top:var(--seat-y);transform:translate(-50%,-50%);width:clamp(56px,19vw,105px);height:auto;min-height:0;display:grid;grid-template-columns:1fr;justify-items:center;gap:1px;padding:0 2px;pointer-events:auto;background:none!important;border:0!important;box-shadow:none!important;outline:0!important;border-radius:0!important;color:#fff}
-.uf-root.uf-orbit .uf-seat .uf-av{width:clamp(35px,11vw,62px);height:clamp(38px,7.8dvh,70px);border-radius:9px;display:grid;place-items:center;overflow:visible;position:relative}
-.uf-root.uf-orbit .uf-seat .uf-av>.av{max-width:100%;max-height:100%;filter:drop-shadow(0 2px 3px #0008)}
+.uf-root.uf-orbit .uf-seat .uf-av{width:clamp(46px,15vw,76px);height:clamp(46px,8.5dvh,78px);border-radius:9px;display:grid;place-items:center;overflow:visible;position:relative}
+.uf-root.uf-orbit .uf-seat>.uf-av>.av:not(#_):not(#_){display:grid!important;place-items:center;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%;max-height:100%;flex:none!important;margin:0!important;aspect-ratio:auto!important;background-size:cover;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 2px 3px #0008)}
+.uf-root.uf-orbit .uf-seat>.uf-av>.av:is(.ba-profile-standing,[data-ba-standing]):not(#_):not(#_){border-radius:0!important;background-color:transparent!important;background-size:contain!important;background-position:center bottom!important;background-repeat:no-repeat!important;box-shadow:none!important}
 .uf-root.uf-orbit .uf-seat .uf-av :is(.ba-profile-standing,[data-ba-standing]){max-width:100%;max-height:100%;object-fit:contain}
 .uf-root.uf-orbit .uf-seat.on .uf-av{filter:drop-shadow(0 0 6px #ffd46f) drop-shadow(0 0 10px #ffb44477)}
 .uf-root.uf-orbit .uf-seat-copy{max-width:100%;display:grid;justify-items:center;gap:0}
@@ -239,13 +240,13 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  }
  let lastStandingTurn=null;
  const positions={
-  1:[[50,14]],2:[[22,16],[78,16]],3:[[14,48],[50,13],[86,48]],
-  4:[[14,67],[22,16],[78,16],[86,67]],
-  5:[[13,67],[13,33],[50,12],[87,33],[87,67]],
-  6:[[13,73],[13,41],[29,13],[71,13],[87,41],[87,73]],
-  7:[[13,73],[13,41],[20,13],[50,13],[80,13],[87,41],[87,73]],
-  8:[[13,75],[13,53],[13,29],[32,11],[68,11],[87,29],[87,53],[87,75]],
-  9:[[13,75],[13,53],[13,31],[18,10],[50,10],[82,10],[87,31],[87,53],[87,75]]
+  1:[[50,17]],2:[[22,17],[78,17]],3:[[14,48],[50,17],[86,48]],
+  4:[[14,66],[22,17],[78,17],[86,66]],
+  5:[[13,65],[13,34],[50,16],[87,34],[87,65]],
+  6:[[13,72],[13,40],[29,16],[71,16],[87,40],[87,72]],
+  7:[[13,72],[13,40],[20,15],[50,15],[80,15],[87,40],[87,72]],
+  8:[[13,74],[13,50],[13,27],[34,15],[66,15],[87,27],[87,50],[87,74]],
+  9:[[13,74],[13,50],[13,27],[23,14],[50,14],[77,14],[87,27],[87,50],[87,74]]
  };
  function renderSeats(v){
   const turn=v.phase==='over'?null:v.turn;
@@ -259,8 +260,8 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
    const el=append(seats,'button','uf-seat'+(active?' on':'')+(v.active&&!v.active[p]?' out':'')+(me?' me':''));
    el.type='button';el.dataset.seat=String(p);el.dataset.one=String(count===1);
    if(!orbit)el.dataset.uiRole='panel-player';
-   if(orbit){const [x,y]=me?[50,90]:(coords[i]||[50,12]);el.style.setProperty('--seat-x',x+'%');el.style.setProperty('--seat-y',y+'%');}
-   const av=append(el,'span','uf-av');try{const a=ctx.avatar?.(p,orbit?'css':26);if(a?.nodeType)av.append(a);}catch{}
+   if(orbit){const [x,y]=me?[50,86]:(coords[i]||[50,12]);el.style.setProperty('--seat-x',x+'%');el.style.setProperty('--seat-y',y+'%');}
+   const av=append(el,'span','uf-av');try{const a=ctx.avatar?.(p,orbit?56:26);if(a?.nodeType)av.append(a);}catch{}
    const copy=append(el,'div','uf-seat-copy');append(copy,'div','uf-seat-name',name(p));
    const value=kind==='golf'?v.totals[p]+'점 · '+v.grids[p].length+'열':v.active&&!v.active[p]?'탈락':count+'장'+(v.scores?' · '+v.scores[p]+'점':'');
    append(copy,'div','uf-seat-value',value);el.setAttribute('aria-label',name(p)+' '+value+(active?' · 차례':''));
