@@ -80,12 +80,22 @@
 [data-ba-theme-master="4"][data-ba-theme-id="classic"] .g-uno .un-tools{row-gap:8px}
 @media(prefers-reduced-motion:reduce){[data-ba-theme-master="4"][data-ba-theme-id="classic"] .g-uno [data-uno-surface][data-ui-surface="on"][data-ba-surface-kind="button"]:not(#_):not(#_):not(#_):active{translate:none!important;transform:none!important;transition:none!important}}
 
-/* Archive shell pilot: same CLASSIC physical surface, existing archive palette.
+/* Archive shell pilot: coherent physical materials, existing archive palette.
    Separate from in-game themes; no DOM measuring or game-card styling. */
 body:not(.playing) :is(.archive-shell[data-archive-surface="on"]:not(.archive-fxlab):not(.archive-uilab) .btn:not(.gcard):not(.gcard *):not([data-ui-surface]):not([role="switch"]),#nav[data-archive-surface="on"] a[data-tab]):not(#_){
  --surface-face:#e9e1d0;--uik-accent:#e3c281;
+ /* Resolve role colors HERE, not on the ancestor that supplies the profile.
+    Custom-property references in inherited shadow values otherwise resolve to the ancestor fallback. */
+ --archive-edge:color-mix(in srgb,var(--surface-face) 76%,#151b22);
+ --archive-base:color-mix(in srgb,var(--surface-face) 58%,#151b22);
+ --archive-bevel:inset 0 1px 1px #ffffff36,inset 0 -2px 3px #00000024;
+ --surface-rest:var(--archive-bevel),0 2px 0 var(--archive-edge),0 5px 0 var(--archive-edge),0 6px 0 var(--archive-base),0 8px 5px #00000025;
+ --surface-pressed:inset 0 2px 4px #00000036,0 1px 0 var(--archive-edge),0 2px 0 var(--archive-base),0 3px 3px #00000020;
+ --surface-selected:var(--surface-rest),0 0 7px #e3c28165;
+ background-image:linear-gradient(165deg,#ffffff18 0%,transparent 38%,#0000000d 100%)!important;
+ background-color:var(--surface-face)!important;
  border-image:none!important;border-color:transparent!important;
- border-radius:var(--surface-radius,5px)!important;
+ border-radius:7px!important;
  box-shadow:var(--surface-rest)!important;
  transition:box-shadow 120ms ease,translate 120ms ease,filter 120ms ease;
 }
@@ -103,3 +113,42 @@ body:not(.playing) :is(.archive-shell[data-archive-surface="on"]:not(.archive-fx
 /* Keep button sidewalls inside the existing bottom navigation height. */
 @media(max-width:999px){body:not(.playing) #nav[data-archive-surface="on"] a[data-tab]{margin:2px 3px 6px;padding-top:5px;padding-bottom:3px;min-width:0}}
 @media(prefers-reduced-motion:reduce){body:not(.playing) :is(.archive-shell[data-archive-surface="on"] .btn,#nav[data-archive-surface="on"] a[data-tab]):not(#_){transition:none!important;translate:none!important}}
+
+/* Game preparation: one visual family, not white paper cards with dark floating pedestals.
+   Keep existing sheet/seat geometry, scrolling, and all setup actions. */
+body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet{
+ --archive-setup-font:DNFForgedBlade,"Noto Serif KR","Nanum Myeongjo",serif;
+ font-family:var(--archive-setup-font);
+ font-weight:500;
+ border-color:#7f775f!important;
+ box-shadow:inset 0 1px 1px #ffffff20,inset 0 -2px 4px #0005,0 4px 0 #0f1c2b,0 12px 24px #0005!important;
+ border-radius:12px;
+}
+body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet .archive-sheet-head>b{
+ font-family:var(--archive-setup-font);font-weight:700;color:#f1d399;
+}
+body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet #setupHolder>.paper{
+ --ink:#e8ddc4;--ink2:#c3c2b7;
+ background:linear-gradient(155deg,#334759,#26384b 62%,#223247);
+ color:var(--ink);border:1px solid #657583;border-radius:9px;
+ box-shadow:inset 0 1px 1px #ffffff19,inset 0 -2px 3px #00000025,0 3px 0 #172634,0 5px 5px #00000026;
+ font-family:var(--archive-setup-font);
+}
+body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet #setupHolder>.paper :is(h2,h3,h4){color:#f1d399;font-family:var(--archive-setup-font);font-weight:700}
+body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet #setupHolder>.paper .muted{color:#d3cbbb}
+body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet #setupHolder>.paper .archive-bgg-detail{color:#e3c281}
+body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet #setupHolder>.paper .archive-bgg-detail a{color:#bcd5e2}
+body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet #setup .seats{
+ background:linear-gradient(155deg,#172638,#223448)!important;
+ border:1px solid #42596c;
+ box-shadow:inset 0 2px 5px #00000036;
+}
+body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet .btn{
+ font-family:var(--archive-setup-font)!important;font-weight:700;
+ --surface-face:#c5c2ad;color:#242b30;
+}
+body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet .btn:is(.go,.primary,.on,[aria-pressed="true"]){
+ --surface-face:#d9b77a;color:#29241d;
+}
+body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet .btn.warn{--surface-face:#984f47;color:#fff}
+body:not(.playing) .archive-shell[data-archive-surface="on"] .archive-setup-sheet .btn small{color:inherit;opacity:.78;font-family:inherit}
