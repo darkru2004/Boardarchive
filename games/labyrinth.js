@@ -56,7 +56,6 @@ function referenceChoose(s,traits={},rng){
   [4,2,8,18],[4,2,10,12],[5,2,12,8],[6,2,15,5],[6,3,18,3]
  ];
  function aiProfile(traits={}){
-  const raw=traits.skill??5;if(raw>1)traits={...traits,skill:raw<=3?2:raw<=6?6:raw<=8?8:10};
   const sk=Number(traits.skill),skill=Math.max(1,Math.min(10,Number.isFinite(sk)?Math.round(sk):5));
   const [directions,rotations,depth,error]=HUMAN_AI[skill-1];
   const stat=(k)=>Number.isFinite(Number(traits[k]))?Math.max(0,Math.min(10,Number(traits[k]))):5;
