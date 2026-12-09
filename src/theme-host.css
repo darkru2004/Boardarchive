@@ -1,3 +1,4 @@
+@import url("./ui-surface.css");
 /* V2 owns paint for data-te-role elements. Legacy compatibility selectors
    provide geometry only. Do not repaint game-owned card or board art. */
 :is([data-ba-theme-v2],[data-ba-theme-v2] *):where([data-te-role]:is([data-te-role^="button-"],[data-te-role^="panel-"],[data-te-role^="bubble-"]):not([data-te-role="panel-screen"])){
