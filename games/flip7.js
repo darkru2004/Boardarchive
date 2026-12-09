@@ -562,9 +562,9 @@ const FLIP7_ROUND_SURFACE_CSS=`
 
 /* P2.3: deck-first public presentation and a low-opacity participant watermark. */
 const FLIP7_DECK_ART_CSS=`
-.g-flip7.g-flip7 .f7-seat .f7-seat-watermark{position:absolute;inset:1px;border-radius:inherit;background-position:right 26%;background-size:auto 190%;background-repeat:no-repeat;opacity:.12;pointer-events:none;mask-image:linear-gradient(90deg,transparent 8%,#000 65%);z-index:0}
+.g-flip7.g-flip7 .f7-seat .f7-seat-watermark{position:absolute;inset:1px;border-radius:inherit;background-position:right 26%;background-size:auto 190%;background-repeat:no-repeat;opacity:.20;pointer-events:none;mask-image:linear-gradient(90deg,transparent 8%,#000 65%);z-index:0}
 .g-flip7.g-flip7 .f7-seat>:is(.f7-head,.f7-cards,.f7-stat){position:relative;z-index:1}
-.g-flip7.g-flip7 .f7-seat.f7-active .f7-seat-watermark{opacity:.16}
+.g-flip7.g-flip7 .f7-seat.f7-active .f7-seat-watermark{opacity:.26}
 .g-flip7.g-flip7 .f7-seat:is([data-v3-paint="image"],[data-te-paint="image"]) .f7-seat-watermark{display:none}
 .g-flip7.g-flip7 .f7-deck-zone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;flex:none}
 .g-flip7.g-flip7 .f7-middle .f7-deck-zone>.f7-pile{width:clamp(76px,12vw,140px)}
