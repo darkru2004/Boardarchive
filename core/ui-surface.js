@@ -34,3 +34,14 @@ export function surfaceProfile(theme,role){
   '--surface-focus':accent
  })});
 }
+
+// V4 default: shared/theme decoration is not a reason to restore a frame.
+// Explicit game-specific artwork and functional slots/icons remain game-owned.
+export function isFramelessRole(role){
+ return typeof role==='string'&&(/^(button|panel|bubble|counter|avatar)-/.test(role)||['decor-bar','decor-corner','decor-divider','decor-badge'].includes(role));
+}
+export function suppressSharedFrame(role,asset,gameId){
+ if(!isFramelessRole(role))return false;
+ // A per-game explicitly installed role image is not a shared theme decoration.
+ return !(asset?.mode==='image'&&typeof asset.key==='string'&&asset.key.startsWith('skin:'+gameId+':')&&gameId!=='all');
+}

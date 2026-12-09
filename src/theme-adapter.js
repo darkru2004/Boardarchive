@@ -1,6 +1,6 @@
 // Shared presentation adapter used by the production V4 and legacy V2 paths.
 import {resolveDesign,profileFor,resolveRoleAsset,resolveNumberAsset,componentForRole} from '../core/theme-engine.js';
-import {surfaceProfile} from '../core/ui-surface.js';
+import {surfaceProfile,isFramelessRole,suppressSharedFrame} from '../core/ui-surface.js';
 import {masterFinish,masterFrameKit,masterTypography,masterFontPrefs,commonBackground} from '../core/theme-master.js';
 import {ROLE_GEOMETRY} from '../core/theme-spec.js';
 import {ROLES,ICONS} from '../core/ui-kit.js';
@@ -107,7 +107,9 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
   const component=componentForRole(id),profile=profileFor(design,component);
   if(!profile||preserveRole(id))return null;
   const journal=paintJournal(node);
-  const asset=resolveRoleAsset(design,id,{records:app.skinRecs,builtins,legacyOverrides});
+  const resolved=resolveRoleAsset(design,id,{records:app.skinRecs,builtins,legacyOverrides});
+  const frameless=ownFontFamily&&suppressSharedFrame(id,resolved,gameId);
+  const asset=frameless?{mode:'procedural',source:'v4-frameless'}:resolved;
   journal.attr('data-te-role',id);journal.attr('data-te-family',profile.family);journal.attr('data-te-theme',profile.id);
   for(const [k,v] of Object.entries(profile.palette))journal.css('--te-'+kebab(k),v);
   if(ownFontFamily){const finish=masterFinish(profile.id);if(finish)for(const k of ['panel','log','button','primary','danger','bubble','radius','shadow','scale','blend','lightBlend','dangerBlend'])journal.css('--tm-'+k,finish[k]);}
@@ -115,6 +117,7 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
   if(surface){journal.attr('data-ba-surface',surface.material);journal.attr('data-ba-surface-kind',surface.kind);for(const [key,value] of Object.entries(surface.vars))journal.css(key,value);
    journal.attr('data-ui-surface','on');journal.attr('data-surface-frame','off');
   }
+  if(ownFontFamily&&isFramelessRole(id))journal.attr('data-surface-frame','off');
   const frame=ownFontFamily?masterFrameKit(profile.id,id):null;
   if(frame){
    journal.attr('data-te-frame',frame.kind);
