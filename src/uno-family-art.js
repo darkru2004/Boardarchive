@@ -88,6 +88,24 @@ export function wheelSVG(selected){
 }
 // Resolve user-installed slots first; otherwise use the built-in vector assets.
 // Object URLs are scoped to a mount and revoked only after CardKit/token disposal.
+// A compact copy of the approved PNG sprite sheet is the offline fallback.
+// All printed glyphs are image components; no SVG text or font-based attack value.
+const GLYPH_ATLAS='data:image/png;base64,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';
+export const unoGlyphSlot=c=>'num-'+(c==='+'?'plus':c==='×'?'times':c);
+export function unoGlyphMarkup(value,x,y,w,h,lookup=()=>null){
+ const chars=[...String(value)];if(!chars.length||!chars.every(c=>/^[0-9+×]$/.test(c)))return '';
+ const cell=Math.min(h,w/(1+(chars.length-1)*.82)),step=cell*.82;
+ const left=x+(w-cell-step*(chars.length-1))/2,top=y+(h-cell)/2;
+ return chars.map((c,i)=>{
+  const px=left+i*step,src=lookup(unoGlyphSlot(c));
+  if(typeof src==='string'&&/^(?:blob:|data:image\/(?:png|jpeg|webp);base64,)/.test(src)){
+   const safe=src.replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[ch]));
+   return '<image href="'+safe+'" x="'+px+'" y="'+top+'" width="'+cell+'" height="'+cell+'" preserveAspectRatio="xMidYMid meet"/>';
+  }
+  const n=c==='+'?10:c==='×'?11:Number(c);
+  return '<svg x="'+px+'" y="'+top+'" width="'+cell+'" height="'+cell+'" viewBox="'+(n%4*48)+' '+(Math.floor(n/4)*48)+' 48 48" overflow="hidden"><image href="'+GLYPH_ATLAS+'" width="192" height="144"/></svg>';
+ }).join('');
+}
 export function createUnoFamilyArt(ctx,kind,win){
  const urls=new Map(),U=win?.URL,B=win?.Blob;
  function make(key,xml){if(!xml||!U?.createObjectURL||!B)return null;if(!urls.has(key))urls.set(key,U.createObjectURL(new B([xml],{type:'image/svg+xml'})));return urls.get(key);}
@@ -96,11 +114,9 @@ export function createUnoFamilyArt(ctx,kind,win){
   const installed=user(group);if(installed)return installed;
   if(group.startsWith('glyph-')){
    const value=group.slice(6);
-   if(/^\d$/.test(value)){const png=user('num-'+value);if(png)return png;}
-   if(!/^(?:\d{1,2}|\+\d{1,2}|\+\?|×2)$/.test(value))return null;
-   const size=value.length===1?76:value.length===2?54:40;
-   const baseline=value==='6'||value==='9'?73:77;
-   return make(group,svg(100,100,'<text x="50" y="'+baseline+'" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-style="italic" font-size="'+size+'" fill="#fffaf2" stroke="#211b17" stroke-width="6" stroke-linejoin="round" paint-order="stroke">'+value+'</text>'+((value==='6'||value==='9')?path('M32 86 H68','#211b17',5):'')));
+   if(!/^[0-9+×]{1,3}$/.test(value))return null;
+   if(value.length===1){const png=user(unoGlyphSlot(value));if(png)return png;}
+   return make(group,svg(100,100,unoGlyphMarkup(value,0,0,100,100,user)));
   }
   if(group==='back')return make('back:'+kind,backSVG(kind));
   if(group.startsWith('frame-'))return make(group,frameSVG(group.slice(6)));
