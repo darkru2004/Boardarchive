@@ -7,9 +7,13 @@ const N=Number(process.argv[2]??40), seed=Number(process.argv[3]??92000);
 if(!Number.isSafeInteger(N)||N<2||N%2||!Number.isSafeInteger(seed)||seed<0)throw Error('Use even positive games-per-pair and a nonnegative integer seed.');
 const T=skill=>({skill,aggression:5,risk:5,patience:5,bluff:3,targetMode:'none'});
 const matrix=[];
-for(let lo=2;lo<10;lo++){
-  const row=[];
-  for(let hi=lo+1;hi<=10;hi++){
+const mode=process.argv[4]??'levels';
+if(!['levels','tiers'].includes(mode))throw Error('mode must be levels or tiers');
+const levels=mode==='tiers'?[2,6,8,10]:[2,3,4,5,6,7,8,9,10];
+for(let a=0;a<levels.length-1;a++){
+  const lo=levels[a],row=[];
+  for(let b=a+1;b<levels.length;b++){
+    const hi=levels[b];
     let wins=0, delta=0, rounds=0, errors=0, firstError=null;
     for(let i=0;i<N;i++){
       const h=i%2, sd=seed+Math.floor(i/2);
@@ -36,5 +40,5 @@ for(let lo=2;lo<10;lo++){
 }
 const hash=path=>createHash('sha256').update(readFileSync(new URL(path,import.meta.url))).digest('hex');
 const failures=matrix.reduce((a,r)=>a+r.row.reduce((b,x)=>b+x.errors,0),0);
-console.log(JSON.stringify({gameId:'splendor',mode:'base',players:2,source:hash('../games/splendor.js'),rngSource:hash('../core/rng.js'),gamesPerPair:N,seed,total:N*36,failures,matrix},null,2));
+console.log(JSON.stringify({gameId:'splendor',mode:'base',players:2,source:hash('../games/splendor.js'),rngSource:hash('../core/rng.js'),gamesPerPair:N,seed,comparisonMode:mode,total:N*levels.length*(levels.length-1)/2,failures,matrix},null,2));
 if(failures)process.exitCode=1;

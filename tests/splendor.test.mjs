@@ -205,4 +205,18 @@ await test(G, 'S4: 레벨별 공개 덱 순서 독립, 상태 불변 및 합법 
   }
 });
 
+await test(G, 'S4: 표시 실력 구간 내 동일 정책, 원본 성향 불변', () => {
+  for(let seed=1;seed<=12;seed++){
+    const s=fresh(2,seed), r=makeRng(seed*31);
+    for(let k=0;k<30&&!sp.isOver(s);k++){
+      for(const band of [[2,3],[4,5,6],[7,8],[9,10]]){
+        const traits=T({skill:band[0],aggression:2+seed%8,patience:2+seed%8,risk:2+seed%8});
+        const before=JSON.stringify(traits), a=sp.botChoose(s,traits,makeRng(k+1),info(s.turn));
+        eq(JSON.stringify(traits),before);
+        for(const skill of band.slice(1))eq(sp.botChoose(s,{...traits,skill},makeRng(k+1),info(s.turn)),a);
+      }
+      sp.applyMove(s,sp.botChoose(s,T({skill:8}),r,info(s.turn)).move);
+    }
+  }
+});
 process.exit(report('스플렌더 테스트') ? 1 : 0);

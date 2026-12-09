@@ -459,6 +459,11 @@ const game = {
     }
   },
   botChoose(s, traits, rng, info) {
+    // S4: retain displayed 1–10 skill and all personality traits.
+    // One tactical policy per band; no forced win-rate ordering inside a band.
+    // Lv.1 and the common randomAware wrapper retain their original paths.
+    const skill=traits.skill??5;
+    if(skill>1)traits={...traits,skill:skill<=3?2:skill<=6?6:skill<=8?8:10};
     const seat = s.turn, inf = info || {};
     let r = s.phase === 'discard' ? chooseDiscard(s, seat, traits, rng) : s.phase === 'noble' ? chooseNoble(s, seat) : chooseAct(s, seat, traits, rng, inf);
     if(s.phase==='act'&&r.move&&(traits.skill??5)>=8)r=routeAct(s,seat,traits,r);
