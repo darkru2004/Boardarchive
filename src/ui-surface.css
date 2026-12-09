@@ -46,3 +46,6 @@
 #themeV4Material .ba-surface-legacy{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 #themeV4Material .ba-surface-legacy-controls{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;max-width:100%}
 #themeV4Material .ba-surface-legacy-controls>span{min-width:0;max-width:100%;box-sizing:border-box;text-align:center;overflow-wrap:anywhere}
+
+/* V1.3 frameless comparison: no decorative rim in any button state. Keep depth. */
+[data-ui-surface="on"][data-ba-surface][data-ba-surface-kind][data-surface-frame="off"]:not([data-te-paint="image"]):not([data-v3-paint="image"]):not(#_):not(#_){border-image:none!important;border-color:transparent!important;background-clip:border-box!important;}
