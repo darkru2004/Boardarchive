@@ -20,7 +20,7 @@ export function createButtonArtFX(ctx,fx,doc=globalThis.document){
   const release=fx.ownPortal?.(im);let finished=false;
   const clear=()=>{if(finished)return;finished=true;active.delete(clear);release?.();im.remove();};active.add(clear);
   const frames=kind==='confirm'?[{transform:'translate(-50%,-50%) scale(.55)',opacity:.15},{transform:'translate(-50%,-50%) scale(.94)',opacity:.85,offset:.24},{transform:'translate(-50%,-50%) scale(1.45)',opacity:0}]:[{transform:'translate(-50%,-50%) scale(.35)',opacity:.3},{transform:'translate(-50%,-50%) scale(.9)',opacity:.92,offset:.22},{transform:'translate(-50%,-50%) scale(1.22)',opacity:0}];
-  try{Promise.resolve(fx.anim(im,frames,{duration:kind==='confirm'?300:150,easing:'ease-out'})).finally(clear).catch(()=>{});}catch{clear();}
+  try{Promise.resolve(fx.anim(im,frames,{duration:kind==='confirm'?300:150,easing:'ease-out',composite:'replace'})).finally(clear).catch(()=>{});}catch{clear();}
   return true;
  }
  return {play,dispose(){dead=true;for(const clear of [...active])clear();}};
