@@ -1,0 +1,33 @@
+/* UI SURFACE V1. An explicit data-ui-surface="on" is required.
+   No decoration on game boards, player slots, cards, user-installed image paint or OFF paths.
+   Shadow and translate never change layout size. Existing V4 9-slice is the sole rim. */
+[data-ui-surface="on"][data-ba-surface][data-ba-surface-kind]:not([data-te-paint="image"]):not([data-v3-paint="image"]):not(#_){
+ box-shadow:var(--surface-rest)!important;
+}
+[data-ui-surface="on"][data-ba-surface][data-ba-surface-kind="button"]:not([data-te-paint="image"]):not([data-v3-paint="image"]):not(#_){
+ transition:box-shadow 120ms ease,translate 120ms ease,filter 120ms ease;
+}
+@media(hover:hover){
+ [data-ui-surface="on"][data-ba-surface][data-ba-surface-kind="button"]:not([data-te-paint="image"]):not([data-v3-paint="image"]):not(#_):hover:not(:disabled):not([aria-disabled="true"]){filter:brightness(1.08)}
+}
+[data-ui-surface="on"][data-ba-surface][data-ba-surface-kind="button"]:not([data-te-paint="image"]):not([data-v3-paint="image"]):not(#_):is([aria-pressed="true"],[aria-selected="true"],[data-selected="true"],.on):not(:disabled):not([aria-disabled="true"]){
+ box-shadow:var(--surface-selected)!important;
+}
+[data-ui-surface="on"][data-ba-surface][data-ba-surface-kind="button"]:not([data-te-paint="image"]):not([data-v3-paint="image"]):not(#_):active:not(:disabled):not([aria-disabled="true"]){
+ translate:0 var(--surface-press-y,2px);box-shadow:var(--surface-pressed)!important;
+}
+[data-ui-surface="on"][data-ba-surface][data-ba-surface-kind="button"]:not([data-te-paint="image"]):not([data-v3-paint="image"]):not(#_):is(:disabled,[aria-disabled="true"]){
+ opacity:.6;filter:saturate(.55);translate:none;
+}
+[data-ui-surface="on"][data-ba-surface][data-ba-surface-kind="button"]:not([data-te-paint="image"]):not([data-v3-paint="image"]):not(#_):focus-visible{
+ outline:2px solid var(--surface-focus)!important;outline-offset:3px!important;
+}
+@media(prefers-reduced-motion:reduce){
+ [data-ui-surface="on"][data-ba-surface][data-ba-surface-kind="button"]:not(#_){transition:none!important;translate:none!important;transform:none!important}
+}
+/* Standalone settings sample uses the exact same finishing rules. */
+.ba-surface-preview{display:grid;gap:12px;padding:8px 3px 12px;min-width:0}
+.ba-surface-preview-controls{display:flex;flex-wrap:wrap;gap:9px}
+.ba-surface-preview [data-ba-surface-kind="button"]{min-height:44px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer}
+.ba-surface-preview [data-ba-surface-kind="panel"]{padding:12px;min-width:0}
+.ba-surface-preview [data-ba-surface-kind="counter"],.ba-surface-preview [data-ba-surface-kind="bubble"]{display:inline-block;padding:5px 9px;max-width:100%;overflow-wrap:anywhere}
