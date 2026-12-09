@@ -38,7 +38,12 @@ export function masterSettingsCard(app){
     const style='border:1px solid transparent;border-image:'+v['--tm-frame-normal']+' '+kit.slice+'/'+kit.width+' stretch;background-color:'+bg+';background-image:'+f[paint]+';background-size:auto,auto,'+f.scale+' auto,auto;background-blend-mode:'+(paint==='primary'||paint==='bubble'?f.lightBlend:paint==='danger'?f.dangerBlend:f.blend)+';border-radius:'+f.radius+';color:'+ink+';--surface-face:'+bg+';--uik-accent:'+pal.accent+';'+Object.entries({...surface.vars,...v}).map(([k,val])=>k+':'+val).join(';');
     return h(tag,{'data-ui-surface':'on','data-ba-surface':surface.material,'data-ba-surface-kind':surface.kind,'data-surface-preview':'true','data-surface-frame':'off',style,...attrs},label);
    };
-   const elevated=h('div',{class:'ba-surface-preview'},h('small',{},'입체 UI V1.4 · '+({wood:'원목',brass:'황동',soft:'소프트'}[surfaceProfile(id,'button-normal').material])+' · 프레임 없음 / 눌러보기'+(id==='classic'?' · Noto Serif KR':'')+''));
+   const elevated=h('div',{class:'ba-surface-preview','data-font-preview':id==='classic'?'game':'default'},h('small',{},'입체 UI V1.5 · '+({wood:'원목',brass:'황동',soft:'소프트'}[surfaceProfile(id,'button-normal').material])+' · 프레임 없음 / 눌러보기'));
+   if(id==='classic'){
+    const fontChoice=h('select',{'aria-label':'클래식 미리보기 글꼴'},h('option',{value:'game'},'던파 연단된 칼날'),h('option',{value:'default'},'Noto Serif KR'));
+    fontChoice.addEventListener('change',()=>{elevated.dataset.fontPreview=fontChoice.value;});
+    elevated.append(h('label',{class:'ba-surface-font-switch'},'글꼴 비교 ',fontChoice),h('small',{style:'font:11px system-ui,sans-serif'},'연단된 칼날 © 2023 NEOPLE Inc.'));
+   }
    const toggle=surfaceNode('button','button-primary','선택',{type:'button','aria-pressed':'false'});
    toggle.addEventListener('click',()=>toggle.setAttribute('aria-pressed',String(toggle.getAttribute('aria-pressed')!=='true')));
    const panel=surfaceNode('div','panel-modal','대화상자');
