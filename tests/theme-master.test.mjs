@@ -218,3 +218,7 @@ test('Surface V1 is paint-only, uses existing themes and excludes game geometry'
  }
  assert.equal(surfaceProfile('constructor','button-normal'),null);
 });
+
+test('Surface V1.1 expands the existing image rim without changing geometry',()=>{
+ for(const id of THEME_IDS){const b=surfaceProfile(id,'button-primary'),p=surfaceProfile(id,'panel-modal'),c=surfaceProfile(id,'counter-score');assert.ok(parseInt(b.vars['--surface-rim'])>=9);assert.ok(parseInt(p.vars['--surface-rim'])>=10);assert.ok(parseInt(c.vars['--surface-rim'])>=6);assert.equal(b.vars['--surface-press-y'],'4px');assert.notEqual(b.vars['--surface-rest'],b.vars['--surface-pressed']);}
+});
