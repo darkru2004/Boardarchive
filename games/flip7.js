@@ -107,7 +107,7 @@ function mount(container,ctx){
 .g-flip7 .f7-floating-speech .f7-line{font-size:inherit;line-height:inherit}
 @media(min-width:1000px){.g-flip7 .f7-log.f7-dialogue-log{block-size:100px;min-block-size:100px;max-block-size:100px}}
 `;
- style.textContent+=MOBILE_FLIP7_CSS;
+ style.textContent+=MOBILE_FLIP7_CSS+FLIP7_TABLE_REFERENCE_CSS;
  const panel=document.createElement("div");panel.className="f7-panel";root.append(panel);
  const v3=ctx.themeV3?.numbers?createFlip7V3View(root,panel,ctx.themeV3):null;
  const fx=ctx.fx?ctx.fx.scope(root):new Proxy({}, {get:(_,k)=>k==="rect"?()=>null:k==="material"||k==="lock"?()=>()=>{}:()=>Promise.resolve()});
@@ -137,9 +137,10 @@ function mount(container,ctx){
  function seatShell(i){const p=players[i];return '<section data-ui-role="panel-player" class="f7-seat '+(i===human?'f7-mine':'')+'" data-seat="'+i+'" data-skin="panel"><div class="f7-head"><span data-ui-role="avatar-frame" class="f7-avatar" data-avatar="'+i+'"></span><div class="f7-who"><b>'+esc(name(i))+'</b><small class="f7-status"></small></div><strong data-ui-role="counter-score" class="f7-total"></strong></div><div class="f7-progress"><i></i></div><div class="f7-cards"></div><div class="f7-stat"></div></section>'}
  function initBoard(){
   root.classList.toggle("f7-vengeance",s.mode!=="base");
+  root.dataset.f7Opponents=String(players.length-1);
   const bg=art(modeKey("bg"))||art("bg");if(bg)root.style.backgroundImage='linear-gradient(#101c1c65,#101c1cba),url("'+bg.replace(/["\\\n\r]/g,"")+'")';
   const back=art(modeKey("back"))||art("back");
-  panel.innerHTML='<div class="f7-top"><b>'+esc(MODES[s.mode])+'</b><span class="f7-round"></span><span class="f7-remain"></span></div><div class="f7-opponents">'+players.filter(p=>p.seat!==human).map(p=>seatShell(p.seat)).join("")+'</div><div data-ui-role="panel-standard" class="f7-middle"><div><div class="f7-pile" data-skin="card">'+(back?'<img class="f7-frame" src="'+esc(back)+'" alt="" draggable="false">':"F7")+'</div><small>DRAW</small></div><div><div class="f7-last"></div><small>최근 카드</small></div><div class="f7-message"><div data-ui-role="bubble-speech" class="f7-speech f7-floating-speech" role="status" aria-live="polite" hidden><b class="f7-speaker"></b><span class="f7-line"></span></div><small class="f7-decision"></small></div></div>'+seatShell(human)+'<div class="f7-actionwrap"></div><details data-ui-role="panel-log" class="f7-log f7-dialogue-log" data-skin="panel" '+(matchMedia("(max-width:700px) and (orientation:portrait)").matches?"":"open")+'><summary>진행 기록</summary><div class="f7-history" tabindex="0" aria-label="플레이 기록"></div></details>';
+  panel.innerHTML='<div class="f7-top"><b>'+esc(MODES[s.mode])+'</b><span class="f7-round"></span><span class="f7-remain"></span></div><div class="f7-opponents">'+players.filter(p=>p.seat!==human).map(p=>seatShell(p.seat)).join("")+'</div><div data-ui-role="panel-standard" class="f7-middle"><div><div class="f7-pile" data-skin="card">'+(back?'<img class="f7-frame" src="'+esc(back)+'" alt="" draggable="false">':"F7")+'</div><small>DRAW</small></div><div><div class="f7-last"></div><small>최근 카드</small></div><div class="f7-message"><div data-ui-role="bubble-speech" class="f7-speech f7-floating-speech" role="status" aria-live="polite" hidden><b class="f7-speaker"></b><span class="f7-line"></span></div><small class="f7-decision"></small></div></div><div class="f7-collection" role="status" aria-label="숫자 카드 수"><span>FLIP 7 · 숫자 카드</span><div class="f7-collection-track" aria-hidden="true">'+Array.from({length:7},()=>'<i></i>').join('')+'</div><b class="f7-collection-count">0 / 7</b></div>'+seatShell(human)+'<div class="f7-actionwrap"></div><details data-ui-role="panel-log" class="f7-log f7-dialogue-log" data-skin="panel" '+(matchMedia("(max-width:700px) and (orientation:portrait)").matches?"":"open")+'><summary>진행 기록</summary><div class="f7-history" tabindex="0" aria-label="플레이 기록"></div></details>';
   for(const x of panel.querySelectorAll("[data-avatar]")){const i=+x.dataset.avatar,a=ctx.avatar?.(i,30);if(a)x.append(a);else{x.textContent=players[i]?.initial||"AI";x.style.background=players[i]?.color||"#536f62"}}
   v3?.board();latestKey="";actionsKey="";
  }
@@ -151,7 +152,7 @@ function mount(container,ctx){
   if(s.between&&guest)return '<div class="f7-banner">라운드 종료 · 방장이 다음 라운드를 시작해</div><div class="f7-endtable">'+s.players.slice().sort((a,b)=>b.total-a.total).map(p=>'<div>'+esc(name(p.seat))+' · '+(p.last>=0?"+":"")+p.last+'<b>'+p.total+'점</b></div>').join("")+'</div>';
   if(s.over||s.between)return '<div class="f7-banner">'+(s.over?"게임 종료":"라운드 종료")+'</div><div class="f7-endtable">'+s.players.slice().sort((a,b)=>b.total-a.total).map(p=>'<div>'+esc(name(p.seat))+' · '+(p.last>=0?"+":"")+p.last+'<b>'+p.total+'점</b></div>').join("")+'</div>'+(s.over?"":'<button data-ui-role="button-primary" class="f7-primary" data-m="0" data-skin="button" '+(busy?"disabled":"")+'>다음 라운드</button>');
   const q=s.pending;if(!q||q.i!==human||busy)return '<div class="f7-prompt">'+(q&&q.i!==human?esc(name(q.i))+" 생각 중…":"카드 처리 중…")+'</div>';
-  const ms=legalMoves(s);if(q.t==="turn")return '<div class="f7-actions"><button data-ui-role="button-primary" class="f7-primary" data-m="0" data-skin="button">HIT · 한 장 더</button><button data-ui-role="button-secondary" data-m="1" data-skin="button" '+(ms.length<2?"disabled":"")+'>STAY · 멈춤</button></div>'+(ms.length<2?'<small>THE ZERO · 반드시 HIT</small>':"");
+  const ms=legalMoves(s);if(q.t==="turn")return '<div class="f7-actions f7-turn-actions"><button data-ui-role="button-primary" class="f7-primary" data-m="0" data-skin="button">한 장 더 <small>HIT</small></button><button data-ui-role="button-secondary" data-m="1" data-skin="button" '+(ms.length<2?"disabled":"")+'>멈춤 <small>STAY</small></button></div>'+(ms.length<2?'<small>THE ZERO · 반드시 HIT</small>':"");
   if(q.t==="swap"&&first===null){const ids=[...new Set(ms.flatMap(m=>[m.id,m.id2]))];return '<div class="f7-prompt">교환할 첫 번째 카드 선택</div><div class="f7-actions">'+ids.map(id=>{const p=s.players.find(p=>p.cards.some(c=>c.id===id));return '<button data-ui-role="button-secondary" data-first="'+id+'">'+esc(name(p.seat)+" · "+F7.label(p.cards.find(c=>c.id===id)))+'</button>'}).join("")+'</div>'}
   return '<div class="f7-prompt">'+esc(q.t==="effect"?F7.label(q.c)+" · 받을 사람 선택":q.t==="bonus"?"FLIP 7 보너스 선택":q.t==="steal"?"훔칠 카드 선택":q.t==="swap"?"교환할 두 번째 카드 선택":"제거할 카드 선택")+'</div><div class="f7-actions">'+ms.map((m,i)=>q.t!=="swap"||m.id===first||m.id2===first?'<button data-ui-role="button-secondary" data-m="'+i+'">'+esc(desc(m))+'</button>':"").join("")+(q.t==="swap"?'<button data-ui-role="button-secondary" data-back>다시 선택</button>':"")+'</div>';
  }
@@ -163,16 +164,17 @@ function mount(container,ctx){
   for(const p of s.players){const prev=standingStatuses.get(p.seat);if(prev!==p.status){standingStatuses.set(p.seat,p.status);if(p.status==='bust')ctx.standingAvatars?.set(p.seat,3);else if(p.status==='stay')ctx.standingAvatars?.set(p.seat,1);}}
   if(v3)v3.header(s.round,guest?s.deckCount:s.deck.length);else{setText(".f7-round","ROUND "+s.round+" · 200점");setText(".f7-remain",(guest?s.deckCount:s.deck.length)+"장 남음");}
   for(let i=0;i<s.players.length;i++){const p=s.players[i],x=el('[data-seat="'+i+'"]'),v=F7.score(p,s.mode),n=F7.count(p);
-   x.querySelector(".f7-who b").textContent=name(i);x.classList.toggle("f7-active",s.pending?.i===i);x.querySelector(".f7-avatar").dataset.uiRole=s.pending?.i===i?"avatar-active":"avatar-inactive";x.classList.toggle("f7-bust",p.status==="bust");
+   x.querySelector(".f7-who b").textContent=name(i);x.classList.toggle("f7-active",s.pending?.i===i);x.querySelector(".f7-avatar").dataset.uiRole=s.pending?.i===i?"avatar-active":"avatar-inactive";x.classList.toggle("f7-bust",p.status==="bust");x.classList.toggle("f7-stayed",p.status==="stay");
    x.querySelector(".f7-status").textContent=(i===s.dealer?"D · ":"")+({active:"진행 중",stay:s.mode==="base"?"점수 확보":"멈춤 · 공격 가능",bust:"BUST"}[p.status])+((s.disconnectedSeats?.includes(i)||s.disconnected===i)?" · AI 인계":person(i)&&i!==human?" · 멀티플레이":"");
    const totalNode=x.querySelector(".f7-total");if(v3)v3.total(totalNode,i,p.total);else if(ctx.numberMotion)ctx.numberMotion.bind(totalNode,"f7-total-"+i,p.total,{tier:"hero",semanticRole:"score-total",minDigits:3,suffix:" / 200",duration:480});else totalNode.textContent=p.total+" / 200";x.querySelector(".f7-progress i").style.width=Math.max(0,Math.min(100,p.total/2))+"%";
    const cards=x.querySelector(".f7-cards"),faceKey=c=>JSON.stringify([c.id,c.k,c.t,c.v]),key=JSON.stringify(p.cards.map(faceKey));if(cards.dataset.key!==key){
     reconcileVisibleCardNodes(cards,p.cards,{key:faceKey,create:c=>{const t=document.createElement('template');t.innerHTML=card(c);return document.importNode(t.content.firstElementChild,true);},empty:()=>{const n=document.createElement('small');n.textContent='카드 없음';return n;}});cards.dataset.key=key;
    }
+   if(i===human){const collect=el(".f7-collection");if(collect){collect.classList.toggle("f7-collection-bust",p.status==="bust");collect.querySelectorAll(".f7-collection-track i").forEach((bar,j)=>bar.classList.toggle("on",j<n));setText(".f7-collection-count",n+" / 7");}}
    const stat=x.querySelector(".f7-stat"),roundScore=s.between||s.over?p.last:v,tail="점 · "+n+"/7"+(s.between||s.over?"":" · 예상 "+(p.total+v)+"점");if(v3)v3.stats(stat,i,roundScore,n,s.between||s.over?null:p.total+v);else if(ctx.numberMotion){let slot=stat.querySelector(".f7-round-num");if(!slot){stat.replaceChildren(document.createTextNode("이번 판 "));slot=document.createElement("span");slot.className="f7-round-num";stat.append(slot,document.createTextNode(tail));}else stat.lastChild.textContent=tail;ctx.numberMotion.bind(slot,"f7-round-"+i,roundScore,{tier:"hero",semanticRole:"score-round",minDigits:2,duration:260,popup:i===human&&!s.between&&!s.over&&p.status!=="bust"});}else stat.textContent="이번 판 "+roundScore+tail;
   }
   const k=s.lastCard?.id??"-";if(k!==latestKey){latestKey=k;el(".f7-last").innerHTML=card(s.lastCard,true)}
-  const message=notice||decision||s.log[0]||"진행 중";setText(".f7-decision",message);el(".f7-decision").title=message;
+  const message=notice||decision||s.log[0]||"진행 중";root.classList.toggle("f7-local-turn",!s.over&&!s.between&&!busy&&!waiting&&!lost&&s.pending?.i===human);setText(".f7-decision",message);el(".f7-decision").title=message;
   const talking=speechOrder.findLast(i=>!!speech[i]),bubble=el(".f7-floating-speech");bubble.hidden=talking===undefined;
   if(talking!==undefined){setText(".f7-speaker",name(talking));setText(".f7-line",speech[talking]);bubble.title=name(talking)+" : "+speech[talking];}
   else{setText(".f7-speaker","");setText(".f7-line","");bubble.removeAttribute("title");}
@@ -335,5 +337,69 @@ const MOBILE_FLIP7_CSS = `
 .g-flip7.g-flip7 .f7-middle .f7-last{display:flex;align-items:center;justify-content:center}
 .g-flip7.g-flip7 .f7-middle>div:nth-child(-n+2){display:flex;flex-direction:column;align-items:center}
 .g-flip7.g-flip7 .f7-actionwrap:has(.f7-actions>button:nth-child(5)) .f7-actions{max-height:35dvh;overflow:auto;overscroll-behavior:contain}
+}
+`;
+
+// Reference-table P0: responsive public presentation, no rules or new art.
+const FLIP7_TABLE_REFERENCE_CSS=`
+.g-flip7.g-flip7 .f7-collection{display:flex;align-items:center;gap:8px;min-width:0;padding:5px 8px;color:#ffe1a0;font-size:11px;font-weight:700}
+.g-flip7.g-flip7 .f7-collection-track{flex:1;min-width:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;height:9px}
+.g-flip7.g-flip7 .f7-collection-track i{border-radius:3px;background:#ffffff20;box-shadow:inset 0 1px 3px #0004}
+.g-flip7.g-flip7 .f7-collection-track i.on{background:linear-gradient(#ffe5a1,#c9953f)}
+.g-flip7.g-flip7 .f7-collection-bust{opacity:.55}
+.g-flip7.g-flip7 .f7-collection-count{white-space:nowrap;font-variant-numeric:tabular-nums}
+.g-flip7.g-flip7 .f7-turn-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.15}
+.g-flip7.g-flip7 .f7-turn-actions button small{font-size:10px;opacity:.85;font-weight:500;color:inherit}
+.g-flip7.g-flip7 .f7-turn-actions button[data-m="1"]{order:-1}
+.g-flip7.g-flip7 .f7-stayed .f7-status{color:#a8e9bf!important}
+.g-flip7.g-flip7 .f7-bust .f7-status{color:#ffb0a1!important}
+.g-flip7.g-flip7 .f7-local-turn .f7-decision{color:#ffe5ac!important;font-weight:700}
+.g-flip7.g-flip7 :is(.f7-top,.f7-middle,.f7-actionwrap,.f7-log,.f7-seat,.f7-total):not([data-v3-paint="image"]):not([data-te-paint="image"]):not(#_):not(#_){border-color:transparent!important;border-image:none!important}
+.g-flip7.g-flip7 :is(.f7-top,.f7-middle,.f7-actionwrap,.f7-log,.f7-total):not([data-v3-paint="image"]):not([data-te-paint="image"]):not(#_):not(#_){background:transparent!important;box-shadow:none!important}
+.g-flip7.g-flip7 .f7-seat:not([data-v3-paint="image"]):not([data-te-paint="image"]):not(#_):not(#_){box-shadow:inset 0 1px 1px #ffffff14,0 3px 6px #0004!important;border-radius:8px!important}
+.g-flip7.g-flip7 .f7-seat.f7-active:not([data-v3-paint="image"]):not([data-te-paint="image"]):not(#_):not(#_){outline:none!important;box-shadow:0 0 0 1px #ffe1a088,0 0 10px #ffe1a044!important}
+.g-flip7.g-flip7 .f7-seat.f7-bust:not([data-v3-paint="image"]):not([data-te-paint="image"]):not(#_):not(#_){outline:none!important;filter:saturate(.65)}
+.g-flip7.g-flip7 .f7-bust .f7-head{border-bottom:0!important}
+.g-flip7.g-flip7 .f7-round,.g-flip7.g-flip7 .f7-remain{background:transparent;border:0}
+.g-flip7.g-flip7 .f7-progress{border:0;background:#0004}
+.g-flip7.g-flip7 .f7-message{border:0!important}
+@media(min-width:1000px){.g-flip7.g-flip7 .f7-panel:not(:has(.f7-setup)){grid-template-areas:'top top' 'opp mid' 'opp collection' 'opp mine' 'opp actions' 'log log'}.g-flip7.g-flip7 .f7-collection{grid-area:collection}}
+@media(max-width:999px){.g-flip7.g-flip7 .f7-collection{order:2}}
+@media(max-width:700px) and (orientation:portrait){
+ .g-flip7.g-flip7 .f7-panel:has(.f7-round){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"top top" "o1 o2" "mid mid" "o3 o4" "o5 o5" "collection collection" "mine mine" "actions actions" "log log";grid-template-rows:auto auto minmax(92px,1fr) auto auto auto auto auto auto;gap:5px!important;align-items:stretch}
+ .g-flip7[data-f7-opponents="2"] .f7-panel:has(.f7-round){grid-template-areas:"top top" "o1 o2" "mid mid" "collection collection" "mine mine" "actions actions" "log log";grid-template-rows:auto auto minmax(112px,1fr) auto auto auto auto}
+ .g-flip7[data-f7-opponents="3"] .f7-panel:has(.f7-round){grid-template-areas:"top top" "o1 o2" "mid mid" "o3 o3" "collection collection" "mine mine" "actions actions" "log log";grid-template-rows:auto auto minmax(100px,1fr) auto auto auto auto auto}
+ .g-flip7[data-f7-opponents="4"] .f7-panel:has(.f7-round){grid-template-areas:"top top" "o1 o2" "mid mid" "o3 o4" "collection collection" "mine mine" "actions actions" "log log";grid-template-rows:auto auto minmax(92px,1fr) auto auto auto auto auto}
+ .g-flip7.g-flip7 .f7-top{grid-area:top;min-height:28px;padding:2px 40px 2px 4px!important}
+ .g-flip7.g-flip7 .f7-top>b{font-size:10px!important}
+ .g-flip7.g-flip7 .f7-opponents{display:contents!important}
+ .g-flip7.g-flip7 .f7-opponents>.f7-seat:nth-child(1){grid-area:o1}
+ .g-flip7.g-flip7 .f7-opponents>.f7-seat:nth-child(2){grid-area:o2}
+ .g-flip7.g-flip7 .f7-opponents>.f7-seat:nth-child(3){grid-area:o3}
+ .g-flip7.g-flip7 .f7-opponents>.f7-seat:nth-child(4){grid-area:o4}
+ .g-flip7.g-flip7 .f7-opponents>.f7-seat:nth-child(5){grid-area:o5}
+ .g-flip7.g-flip7 .f7-middle{grid-area:mid;display:grid!important;grid-template-columns:max-content max-content minmax(0,1fr);justify-content:stretch;align-content:center;gap:8px;min-height:92px;padding:4px 8px!important}
+ .g-flip7.g-flip7 :is(.f7-pile,.f7-latest){width:clamp(54px,min(19vw,10dvh),83px)}
+ .g-flip7.g-flip7 .f7-middle>.f7-message{grid-column:3;min-height:42px}
+ .g-flip7.g-flip7 .f7-middle .f7-decision{font-size:12px;block-size:2.6em;min-height:2.6em;max-height:2.6em}
+ .g-flip7.g-flip7 .f7-mine{grid-area:mine;width:100%;margin:0;padding:5px!important}
+ .g-flip7.g-flip7 .f7-collection{grid-area:collection;padding:3px 5px}
+ .g-flip7.g-flip7 .f7-actionwrap{grid-area:actions;position:static;min-height:60px;padding:3px 3px 9px!important}
+ .g-flip7.g-flip7 .f7-log.f7-dialogue-log{grid-area:log;padding:1px 5px!important}
+ .g-flip7.g-flip7 .f7-seat .f7-head{display:flex;flex-wrap:nowrap;gap:4px}
+ .g-flip7.g-flip7 .f7-seat .f7-who{min-width:0;flex:1}
+ .g-flip7.g-flip7 .f7-seat .f7-total{flex:none;font-size:13px!important;padding:0!important;white-space:nowrap}
+ .g-flip7.g-flip7 .f7-seat .f7-progress{height:3px;margin:2px 0}
+ .g-flip7.g-flip7 .f7-opponents .f7-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;overflow:visible;min-height:32px;align-items:start}
+ .g-flip7.g-flip7 .f7-opponents .f7-card{width:100%;font-size:clamp(13px,4.4vw,20px);min-width:0}
+ .g-flip7.g-flip7 .f7-opponents .f7-card.f7-special{font-size:7px}
+ .g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child){display:grid;grid-template-columns:minmax(100px,.9fr) minmax(0,1.5fr);gap:3px 6px}
+ .g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child) .f7-cards{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .g-flip7.g-flip7 .f7-mine .f7-cards{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;overflow:visible;min-height:64px}
+ .g-flip7.g-flip7 .f7-mine .f7-card{width:100%;font-size:clamp(24px,7vw,32px);min-width:0}
+ .g-flip7.g-flip7 .f7-mine .f7-stat{font-size:12px!important}
+ .g-flip7.g-flip7 .f7-turn-actions{gap:9px}
+ .g-flip7.g-flip7 .f7-turn-actions button{min-height:54px;font-size:17px!important}
+ .g-flip7.g-flip7 .f7-actionwrap:has(.f7-actions>button:nth-child(5)) .f7-actions{max-height:26dvh}
 }
 `;
