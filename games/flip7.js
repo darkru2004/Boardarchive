@@ -162,7 +162,7 @@ function mount(container,ctx){
   const c=revealCard||(s.pending?.t==="effect"?s.pending.c:null),key=c?JSON.stringify([c.id,c.k,c.t,c.v]):"-";
   if(key!==latestKey){latestKey=key;node.innerHTML=c?card(c,true):"";}wrap.hidden=!c;
  }
- function syncSeatWatermark(seat){const mark=seat.querySelector(".f7-seat-watermark"),avatar=seat.querySelector(".f7-avatar>.av");if(!mark)return;const image=avatar?.style.backgroundImage||"";if(mark.style.backgroundImage!==image)mark.style.backgroundImage=image;}
+ function syncSeatWatermark(seat){const mark=seat.querySelector(".f7-seat-watermark"),avatar=seat.querySelector(".f7-avatar>.av");if(!mark)return;const image=avatar?.style.backgroundImage||"";if(mark.style.backgroundImage!==image)mark.style.backgroundImage=image;mark.classList.toggle("f7-watermark-standing",!!avatar?.matches(".ba-profile-standing,[data-ba-standing]"));}
  function render(){
   if(!s||dead)return;if(!el(".f7-round"))initBoard();
   if(standingRound!==s.round){standingRound=s.round;standingStatuses.clear();standingTurn=null;players.forEach(p=>ctx.standingAvatars?.set(p.seat,0));}
@@ -562,7 +562,15 @@ const FLIP7_ROUND_SURFACE_CSS=`
 
 /* P2.3: deck-first public presentation and a low-opacity participant watermark. */
 const FLIP7_DECK_ART_CSS=`
-.g-flip7.g-flip7 .f7-seat .f7-seat-watermark{position:absolute;inset:1px;border-radius:inherit;background-position:right 26%;background-size:auto 190%;background-repeat:no-repeat;opacity:.20;pointer-events:none;mask-image:linear-gradient(90deg,transparent 8%,#000 65%);z-index:0}
+.g-flip7.g-flip7 .f7-seat .f7-seat-watermark{position:absolute;inset:1px 1px 1px auto;width:68%;border-radius:inherit;background-position:center;background-size:contain;background-repeat:no-repeat;opacity:.20;pointer-events:none;mask-image:linear-gradient(90deg,transparent 0%,#000 34%,#000 100%);z-index:0}
+/* Standing frame eye anchor is x=.5, y=.34 (core/character-framing.js).
+   145% image height with top alignment puts the eyes at ~49% of the seat height.
+   Center within the watermark region, rather than pinning the image's edge. */
+.g-flip7.g-flip7 .f7-seat .f7-seat-watermark.f7-watermark-standing{background-size:auto 145%;background-position:center top}
+.g-flip7.g-flip7 .f7-mine .f7-seat-watermark{width:56%}
+@media(max-width:700px) and (orientation:portrait){
+ .g-flip7.g-flip7:is([data-f7-opponents="3"],[data-f7-opponents="5"]) .f7-opponents .f7-seat .f7-seat-watermark{width:100%;mask-image:linear-gradient(90deg,transparent 0%,#000 30%,#000 100%)}
+}
 .g-flip7.g-flip7 .f7-seat>:is(.f7-head,.f7-cards,.f7-stat){position:relative;z-index:1}
 .g-flip7.g-flip7 .f7-seat.f7-active .f7-seat-watermark{opacity:.26}
 .g-flip7.g-flip7 .f7-seat:is([data-v3-paint="image"],[data-te-paint="image"]) .f7-seat-watermark{display:none}
