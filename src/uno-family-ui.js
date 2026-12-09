@@ -145,7 +145,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  function cardEvents(zones,ev){
   if(firstSnapshot||!kit.getView())return [];
   const prev=kit.getView().zones,oldZone=id=>prev.find(z=>z.id===id),newZone=id=>zones.find(z=>z.id===id);
-  const known=new Set([...prev,...zones].flatMap(z=>z.cards.map(c=>c.id))),events=[];
+  const known=new Set([...prev,...zones].flatMap(z=>(z.cards??[]).map(c=>c.id))),events=[];
   for(const [i,e] of (ev||[]).entries()){
    const id='ev:'+revision+':'+i;
    if((e.k==='play'||e.k==='react')&&newZone('discard')?.cards.some(c=>c.id===key(e.id))){
