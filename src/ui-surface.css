@@ -54,3 +54,13 @@
 #themeV4Material[data-preview-theme="classic"] .ba-surface-preview{font-family:"Noto Serif KR","Nanum Myeongjo",Batang,serif;font-weight:400;line-height:1.5}
 #themeV4Material[data-preview-theme="classic"] .ba-surface-preview [data-ba-surface-kind="button"]{font-family:inherit;font-weight:600;letter-spacing:.025em}
 #themeV4Material[data-preview-theme="classic"] .ba-surface-preview [data-ba-surface-kind="counter"]{font-weight:700;font-variant-numeric:tabular-nums}
+
+/* DNF Forged Blade official webfont, unmodified. Copyright (c) 2023 NEOPLE Inc.
+   https://df.nexon.com/data/font/dnfforgedblade — preview only, not a global font override. */
+@font-face{font-family:DNFForgedBlade;font-style:normal;font-weight:500;font-display:swap;src:url("https://cdn.df.nexon.com/img/common/font/DNFForgedBlade-Medium.otf") format("opentype")}
+@font-face{font-family:DNFForgedBlade;font-style:normal;font-weight:700;font-display:swap;src:url("https://cdn.df.nexon.com/img/common/font/DNFForgedBlade-Bold.otf") format("opentype")}
+#themeV4Material[data-preview-theme="classic"] .ba-surface-preview[data-font-preview="game"]{font-family:DNFForgedBlade,"Noto Serif KR","Nanum Myeongjo",serif;font-weight:500}
+#themeV4Material[data-preview-theme="classic"] .ba-surface-preview[data-font-preview="game"] [data-ba-surface-kind="button"]{font-weight:700;letter-spacing:0}
+#themeV4Material[data-preview-theme="classic"] .ba-surface-preview[data-font-preview="game"] [data-ba-surface-kind="counter"]{font-weight:700;font-variant-numeric:tabular-nums}
+.ba-surface-font-switch{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;font-family:system-ui,sans-serif;font-size:12px}
+.ba-surface-font-switch select{min-width:0;max-width:100%;font:inherit;color:#262019;background:#f1e5cf;border:1px solid #967d5c;border-radius:4px;padding:6px}
