@@ -174,3 +174,13 @@ body:not(.playing) :is(.archive-shell[data-archive-surface="on"]:not(.archive-fx
 :is([data-te-paint="procedural"],[data-v3-paint="procedural"])[data-surface-frame="off"][data-ui-surface="on"][data-ba-surface-kind="button"]:not(#_):not(#_):not(#_):focus-visible{outline:2px solid var(--surface-focus)!important;outline-offset:3px!important}
 :is([data-te-paint="procedural"][data-te-role="avatar-active"],[data-v3-paint="procedural"][data-v3-role="avatar-active"])[data-surface-frame="off"]:not(#_):not(#_){outline:1px solid var(--te-accent,var(--v3-accent,#e3c281))!important;outline-offset:-1px}
 @media(prefers-reduced-motion:reduce){:is([data-te-paint="procedural"],[data-v3-paint="procedural"])[data-surface-frame="off"][data-ui-surface="on"][data-ba-surface-kind="button"]:not(#_):not(#_):not(#_):active{translate:none!important;transition:none!important}}
+
+/* V1.8: all default V4 chrome, including screen-level frames outside the old frame kit.
+   Keep actual installed per-game art, rule slots and selection/keyboard outlines. */
+:is([data-te-role][data-te-paint="procedural"],[data-v3-role][data-v3-paint="procedural"])[data-surface-frame="off"]:not(#_):not(#_):not(#_):not(#_){
+ border-image:none!important;border-color:transparent!important;
+}
+:is([data-te-role="panel-screen"][data-te-paint="procedural"],[data-v3-role="panel-screen"][data-v3-paint="procedural"])[data-surface-frame="off"]:not(#_):not(#_):not(#_):not(#_){
+ box-shadow:none!important;
+}
+:is([data-te-role="panel-screen"][data-te-paint="procedural"],[data-v3-role="panel-screen"][data-v3-paint="procedural"],[data-te-role="decor-badge"][data-te-paint="procedural"],[data-v3-role="decor-badge"][data-v3-paint="procedural"])[data-surface-frame="off"]:not(#_):not(#_):not(#_)::after{content:none!important;background:none!important;border:0!important}
