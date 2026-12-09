@@ -1,3 +1,4 @@
+import {isFramelessRole} from '../core/ui-surface.js';
 // Host intake: explicitly selected local pilot only. No migration/storage writes.
 import {THEME_IDS,AUTO_EXCLUDED,THEME_PREF_KEY,RECOMMENDED,THEME_PROFILES} from '../core/theme-spec.js';
 import {automaticThemePlan,automaticPilotChoice,automaticThemeRow,AUTO_RENDER_HOLD} from '../core/theme-assignment.js';
@@ -106,7 +107,9 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
   if(!isCurrent())return null;
   link=loadLink(doc);if(!await link.ready||!isCurrent()){dispose();return null}
   const pool=createThemeImagePool();
-  adapter=createThemeAdapter({app,gameId:entry.id,prefs,root,fontPrefs,pool,builtins:master?Object.fromEntries(Object.entries(BUILTIN_UI).filter(([key])=>key.startsWith('skin:theme-')||(master.context.components.icon.themeId==='classic'&&key.startsWith('skin:ui-common:')))):themeBuiltins(choice.themeId),ownFontFamily:!!master,extraRoles:master?masterRoleMap(entry.id):null,legacyOverrides:!isolatedLegacySkin(entry.id),preserveRole:role=>preserveLegacyRole(app,entry.id,role)});
+  // Only an explicitly installed per-game legacy state may keep its old painter.
+  const preserve=role=>preserveLegacyRole(app,entry.id,role)&&(!master||!isFramelessRole(role)||resolveKitAsset(app.skinRecs,entry.id,legacyUiTheme(app.uiKitPrefs,entry.id),role,{legacyOverrides:!isolatedLegacySkin(entry.id)})?.key?.startsWith('skin:'+entry.id+':'));
+  adapter=createThemeAdapter({app,gameId:entry.id,prefs,root,fontPrefs,pool,builtins:master?Object.fromEntries(Object.entries(BUILTIN_UI).filter(([key])=>key.startsWith('skin:theme-')||(master.context.components.icon.themeId==='classic'&&key.startsWith('skin:ui-common:')))):themeBuiltins(choice.themeId),ownFontFamily:!!master,extraRoles:master?masterRoleMap(entry.id):null,legacyOverrides:!isolatedLegacySkin(entry.id),preserveRole:preserve});
   // root was already attached by Stage 4; scope() obtains the same disposer.
   scope(root);
   const result=await adapter.ready;
@@ -114,7 +117,7 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
   media=createThemeMediaAdapter({design:adapter.design,app,presentationAdapter:adapter,pool});
   // Do not load/paint CLASSIC frame assets underneath V2. Only a legacy
   // button with explicitly installed alternate states keeps legacy ownership.
-  restoreUiPaint=oldUi.delegatePaint(ROLE_IDS.filter(role=>preserveLegacyRole(app,entry.id,role)));
+  restoreUiPaint=oldUi.delegatePaint(ROLE_IDS.filter(preserve));
   const wrap=Object.create(oldUi);
   const shadowOwners=new Map();
   wrap.attachShadowScope=(shadow,element)=>{
