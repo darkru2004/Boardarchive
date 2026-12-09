@@ -6,6 +6,9 @@ const makeAI=()=>{
  const all=p=>[...Object.values(p.areas).flat().filter(Boolean),...Object.values(p.mountains),...Object.keys(p.marine)];
  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
  function choose(view,seat,difficulty='normal',traits={}){
+ // S4 competitive AI bands; character ratings and personality remain intact.
+ const rawSkill=traits?.skill??5;if(rawSkill>1)traits={...traits,skill:rawSkill<=3?2:rawSkill<=6?5:rawSkill<=8?8:10};
+
   const opts=view.choices;if(!opts.length)return null;
   const p=view.parks[seat],areas=p.areas,own=all(p),remaining=Math.max(0,(view.mode.marina?14:12)-p.placed);
   const trait=k=>clamp(Number.isFinite(Number(traits[k]))?Number(traits[k]):5,0,10);

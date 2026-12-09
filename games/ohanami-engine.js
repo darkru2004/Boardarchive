@@ -25,7 +25,10 @@ function coverage(g){return g.some(a=>!a.length)?120:120-Math.max(0,Math.min(...
 // Ohanami-local archetypes. Shared character traits remain unchanged.
 const profiles={rapi:'stable',edel:'counter',yuno:'collector',yukiteru:'stable',scarlet:'balanced',frieren:'collector',fern:'stable',stark:'stable',levi:'counter',eren:'collector',mikasa:'counter',erwin:'balanced',shinchan:'collector',chiikawa:'stable',hachiware:'balanced',usagi:'collector',yunseo:'balanced',hitori:'balanced',ryo:'counter',kita:'counter'};
 const botProfile=id=>Object.hasOwn(profiles,id)?profiles[id]:'balanced';
-function botChoose(s,traits={},rng,context={}){const i=context.seat??s.next,g=s.gardens[i],h=s.hands[i],r=s.round,c=count(g),n=s.players.length,remaining=30-(r-1)*10-s.turn*2-2,opp=s.gardens[(i+(r===2?-1:1)+n)%n],oc=count(opp);const skill=Math.max(0,Math.min(1,(traits.skill??5)/10)),risk=(traits.risk??5)/10,ag=(traits.aggression??5)/10;
+function botChoose(s,traits={},rng,context={}){
+ // S4 competitive AI bands; character ratings and personality remain intact.
+ const rawSkill=traits?.skill??5;if(rawSkill>1)traits={...traits,skill:rawSkill<=3?2:rawSkill<=6?5:rawSkill<=8?8:10};
+const i=context.seat??s.next,g=s.gardens[i],h=s.hands[i],r=s.round,c=count(g),n=s.players.length,remaining=30-(r-1)*10-s.turn*2-2,opp=s.gardens[(i+(r===2?-1:1)+n)%n],oc=count(opp);const skill=Math.max(0,Math.min(1,(traits.skill??5)/10)),risk=(traits.risk??5)/10,ag=(traits.aggression??5)/10;
 const profile=botProfile(s.players[i].characterId),params={stable:[.16,.20],balanced:[.27,.25],collector:[.43,.25],counter:[.25,.48]}[profile];
 // Only public gardens are observed; no access to opponents' hands or pending moves.
 const threats=s.gardens.map((a,j)=>j===i?0:count(a).sakura),next=(i+(r===2?-1:1)+n)%n;

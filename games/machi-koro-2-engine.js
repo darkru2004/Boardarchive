@@ -124,6 +124,9 @@ const makeEngine = function makeEngine(){
    if(d<1&&c.rolls[0]>6)val*=.7;return val;
  }
  function botChoose(s,traits={},rng){
+ // S4 competitive AI bands; character ratings and personality remain intact.
+ const rawSkill=traits?.skill??5;if(rawSkill>1)traits={...traits,skill:rawSkill<=3?2:rawSkill<=6?5:rawSkill<=8?8:10};
+
    const moves=legalMoves(s),i=s.seat,p=s.players[i],skill=Math.max(1,Math.min(10,Number(traits.skill)||5)),noise=(11-skill)*.07;
    if(!moves.length)throw Error('no legal bot move');
    if(traits.random)return {move:moves[Math.floor(rand(rng)*moves.length)],reason:'무작위 선택'};

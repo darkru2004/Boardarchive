@@ -105,6 +105,9 @@ function qwirkleCore(){
   return s;
  }
  function botChoose(s,traits={},rng,opts={}){
+ // S4 competitive AI bands; character ratings and personality remain intact.
+ const rawSkill=traits?.skill??5;if(rawSkill>1)traits={...traits,skill:rawSkill<=3?2:rawSkill<=6?5:rawSkill<=8?8:10};
+
   const moves=legalMoves(s),p=moves.filter(m=>m.t==="place");
   if(!moves.length)return {move:null,reason:"over"};
   const h=s.hands[index(s)],skill=Math.max(1,Math.min(10,Number(traits.skill)||5));
