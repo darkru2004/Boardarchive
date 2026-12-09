@@ -11,6 +11,7 @@ import { applyAlbumFonts } from './fontkit.js';
 import { fxLabView } from './fxlab.js';
 import {makeFx} from './fx.js';
 import {createButtonArtFX} from './button-art-fx.js';
+import {surfaceProfile} from '../core/ui-surface.js';
 import { loadUiKitPrefs } from './ui-kit.js';
 import {loadPresentationPrefs} from '../core/presentation-options.js';
 import { homeView, dexView, recordsView, gameRecordsView, settingsView, setupPanel } from './views.js?v=multiplayer-ui-20261204';
@@ -55,6 +56,13 @@ function onArchiveButtonClick(e){
  archiveButtonFX.play(el,kind,e);
 }
 
+// Archive shell is independent from the game theme adapter; reuse its surface profile.
+function archiveSurface(node){
+ const profile=surfaceProfile('classic','button-normal');
+ node.setAttribute('data-archive-surface','on');
+ for(const [key,value] of Object.entries(profile.vars))node.style.setProperty(key,value);
+}
+
 const app = {
   fast: new URLSearchParams(location.search).has('fast'),
   storage: null, characters: [], lookup: null, charErrors: [], charactersVersion: null,
@@ -90,6 +98,7 @@ const app = {
     app.activeGameCleanup=null;
     releaseGameArt(app);
     const root = h('div', {class:'archive-shell'});
+    archiveSurface(root);
     document.body.classList.remove('playing', 'wide', 'immersive');
     document.querySelectorAll('.gmenu').forEach(e => e.remove());
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -113,7 +122,8 @@ const app = {
 
 function renderNav() {
   const items = [['home', 'PLAY', '게임'], ['dex', 'ALBUM', '도감'], ['records', 'RECORD', '기록'], ['settings', 'OPTION', '설정']];
-  document.getElementById('nav').replaceChildren(...items.map(([k, en, ko]) =>
+  const nav=document.getElementById('nav');archiveSurface(nav);
+  nav.replaceChildren(...items.map(([k, en, ko]) =>
     h('a', { href: k === 'home' ? '#/' : `#/${k}`, class: app.tab === k ? 'on' : '', 'data-tab': k }, h('span',{class:'nav-symbol','aria-hidden':'true'}, ({home:'▦',dex:'♙',records:'▤',settings:'⚙'})[k]), ko, h('small', {}, en))));
 }
 
