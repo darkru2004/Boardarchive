@@ -179,8 +179,8 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   const host={hand:handHost,deck:deckHost,discard:discardHost,held:heldHost,opponent:opponentGrid}[zone];
   return host?.querySelector('.ba-card-zone:not([hidden]) .ba-card-zone-decor:not([hidden]) .ba-card')||host?.querySelector('.ba-card-zone:not([hidden]) .ba-card-zone-body:not([hidden]) .ba-card-hand-item:last-child .ba-card')||host||null;
  }
- const motion=createCardFXAdapter({root,fx:ctx.fx,getAnchor:anchor,renderVisual:v=>{const h=motionRenderer.renderMotion(v);const corner=h?.element?.querySelector('[data-face="front"] .ba-card-layer:nth-of-type(5)')||h?.element?.querySelector('.ba-card[data-face="front"] .ba-card-layer:nth-of-type(5)');if(corner)corner.style.transform='rotate(180deg)';return h;},onError:report,maxGhosts:12});
- let lastPublic=null,lastMotionRev=null,pendingDeal=false;
+ const motion=createCardFXAdapter({root,fx:ctx.fx,getAnchor:anchor,renderVisual:v=>{const h=motionRenderer.renderMotion(v);const corner=v?.face==='front'?h?.element?.querySelector('.ba-card-layer:nth-of-type(5)'):null;if(corner)corner.style.transform='rotate(180deg)';return h;},onError:report,maxGhosts:12});
+ let lastPublic=null,lastMotionRev=null,pendingDeal=false,lastCoinSide=null;
  // Load the existing SDK CSS for this game mount rather than duplicating the engine.
  const cardStyles=['card-kit.css','card-hand.css','card-zones.css','card-adapters.css'].map(file=>{
   const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./'+file,import.meta.url).href;
@@ -238,7 +238,8 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const zoneFor=p=>p===localSeat?'hand':'seat:'+p;
  function rect(el){
   const q=el?.getBoundingClientRect?.();if(!q||!el.isConnected||q.width<2||q.height<2)return null;
-  return {x:q.left,y:q.top,w:q.width,h:q.height};
+  const x=Math.max(0,q.left),y=Math.max(0,q.top),right=Math.min(win?.innerWidth??q.right,q.right),bottom=Math.min(win?.innerHeight??q.bottom,q.bottom);if(right-x<2||bottom-y<2)return null;
+  return {x,y,w:right-x,h:bottom-y};
  }
  function captureMoves(v,previous,zones,changed){
   if(!changed||!previous||v.rev===lastMotionRev)return [];
@@ -292,10 +293,16 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   if(kind!=='mercy'||!v.expanded||!ctx.tokens)return;
   if(!coinKit){
    const defs=['mercy','noMercy','spent','unknown'].filter(k=>k!=='unknown').map(k=>({type:k,kind:'chip',material:'metal',size:28,label:k==='mercy'?'생존 코인':k==='noMercy'?'공격 코인':'사용 완료',artKey:'coin-'+k,fallback:{shape:'circle',color:k==='mercy'?'#bd994b':k==='noMercy'?'#d95e58':'#777777',glyph:k==='mercy'?'7':k==='noMercy'?'×2':'✓'}}));
-   coinKit=ctx.tokens.mount(coins,{definitions:defs,fxOwner:'token',resolveArt:group=>artwork.resolve(group)});
+   coinKit=ctx.tokens.mount(coins,{definitions:defs,fxOwner:'token',soundOwner:'game',resolveArt:group=>artwork.resolve(group)});
   }
-  const side=v.coins[localSeat];
-  coinKit.setView({revision:++coinRevision,zones:[{id:'coin',layout:'single'}],tokens:side?[{id:'coin:'+localSeat,type:side,quantity:1,location:{zoneId:'coin'},visibility:'public',owner:localSeat,interactive:false}]:[]});
+  const side=['mercy','noMercy','spent'].includes(v.coins[localSeat])?v.coins[localSeat]:null;
+  const coinId=side=>'coin:'+localSeat+(side==='spent'?':spent':'');
+  const events=[];
+  if(coinRevision>0&&side!==lastCoinSide){
+   if(lastCoinSide&&lastCoinSide!=='spent'&&side==='spent')events.push({id:'uno:coin:'+v.rev,kind:'consume',type:lastCoinSide,quantity:1,from:coinId(lastCoinSide)});
+   else if(!lastCoinSide&&side&&side!=='spent')events.push({id:'uno:coin:'+v.rev,kind:'gain',type:side,quantity:1,to:coinId(side)});
+  }
+  coinKit.setView({revision:++coinRevision,zones:[{id:'coin',layout:'single'}],tokens:side?[{id:coinId(side),type:side,quantity:1,location:{zoneId:'coin'},visibility:'public',owner:localSeat,interactive:false}]:[]},{events});lastCoinSide=side;
  }
  let lastStandingTurn=null;
  const positions={
@@ -456,7 +463,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   },ctx.delay?.(420)??420);
  }
  function publish(){if(host)net.publish(s);else ctx.autosave?.(JSON.parse(JSON.stringify(s)));}
- function after(){render(true);present((guest?s:game.viewFor(s,localSeat)).ev);syncFinish();schedule();}
+ function after(){const gap=guest&&lastPublic&&Number.isInteger(lastPublic.rev)&&Number.isInteger(s.rev)&&s.rev!==lastPublic.rev+1;render(!gap);if(!gap)present((guest?s:game.viewFor(s,localSeat)).ev);syncFinish();schedule();}
  function performAuthority(m){
   if(dead||!s||finished||!game.legalMoves(s).some(x=>JSON.stringify(x)===JSON.stringify(m)))return false;
   closeSheet();armed=false;game.applyMove(s,m,ctx.rng);s.rev=(s.rev||0)+1;publish();after();return true;
