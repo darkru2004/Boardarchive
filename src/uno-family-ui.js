@@ -61,17 +61,73 @@ const css=`
 .uf-root .uf-own .ba-card-hand-item:not(button) .ba-card{filter:brightness(.72)}
 .uf-root .uf-own button.ba-card-hand-item .ba-card{filter:drop-shadow(0 0 3px #ffd66c)}
 
+/* P1/P2: UNO family table stage; geometry only, existing art and CardKit retained. */
+.uf-root.uf-orbit{grid-template-rows:auto minmax(0,1fr) auto auto;gap:4px;padding:5px}
+.uf-root.uf-orbit .uf-stage{position:relative;isolation:isolate;min-height:0;display:grid;grid-template: minmax(0,1fr)/minmax(0,1fr);overflow:hidden}
+.uf-root.uf-orbit .uf-stage::before{content:'';position:absolute;inset:4% 2% 3%;border-radius:48%;border:1px solid #ffffff18;background:#0000000a;pointer-events:none;z-index:-1}
+.uf-root.uf-orbit .uf-seats{position:absolute;inset:0;display:block;z-index:2;overflow:visible;pointer-events:none}
+.uf-root.uf-orbit .uf-seat{position:absolute;left:var(--seat-x);top:var(--seat-y);transform:translate(-50%,-50%);width:clamp(56px,19vw,105px);height:auto;min-height:0;display:grid;grid-template-columns:1fr;justify-items:center;gap:1px;padding:0 2px;pointer-events:auto;background:none!important;border:0!important;box-shadow:none!important;outline:0!important;border-radius:0!important;color:#fff}
+.uf-root.uf-orbit .uf-seat .uf-av{width:clamp(35px,11vw,62px);height:clamp(38px,7.8dvh,70px);border-radius:9px;display:grid;place-items:center;overflow:visible;position:relative}
+.uf-root.uf-orbit .uf-seat .uf-av>.av{max-width:100%;max-height:100%;filter:drop-shadow(0 2px 3px #0008)}
+.uf-root.uf-orbit .uf-seat .uf-av :is(.ba-profile-standing,[data-ba-standing]){max-width:100%;max-height:100%;object-fit:contain}
+.uf-root.uf-orbit .uf-seat.on .uf-av{filter:drop-shadow(0 0 6px #ffd46f) drop-shadow(0 0 10px #ffb44477)}
+.uf-root.uf-orbit .uf-seat-copy{max-width:100%;display:grid;justify-items:center;gap:0}
+.uf-root.uf-orbit .uf-seat-name{max-width:100%;font-size:clamp(10px,2.8vw,13px);font-weight:800;line-height:1.15;padding:2px 4px;border-radius:5px;background:#152d35dd;text-shadow:0 1px 2px #000;color:#fff;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.uf-root.uf-orbit .uf-seat.on .uf-seat-name{background:#f3d06d;color:#39280f;text-shadow:none}
+.uf-root.uf-orbit .uf-seat-value{position:absolute;right:1px;top:0;padding:2px 4px;min-width:20px;background:#234d66;color:white;border:1px solid #ffffff7a;border-radius:5px;font-size:11px;line-height:1.15;box-shadow:0 2px 3px #0005}
+.uf-root.uf-orbit .uf-seat[data-one="true"] .uf-seat-value{background:#b32f36;color:#fff0c7;box-shadow:0 0 6px #ffc14d}
+.uf-root.uf-orbit .uf-seat-fan{position:relative;width:38px;height:25px;display:flex;justify-content:center;margin-top:2px;pointer-events:none}
+.uf-root.uf-orbit .uf-seat-fan i{display:block;width:18px;height:25px;flex:none;margin:0 -4px;border-radius:3px;background:var(--uf-back-art,#293e48) center/100% 100% no-repeat;box-shadow:0 1px 2px #0007;transform:rotate(calc((var(--fan-i) - 1)*11deg))}
+.uf-root.uf-orbit .uf-seat.me .uf-seat-fan{display:none}
+.uf-root.uf-orbit .uf-center{position:relative;align-self:center;justify-self:center;width:57%;min-width:0;overflow:visible;gap:4px;z-index:1}
+.uf-root.uf-orbit .uf-center .uf-piles{grid-template-columns:repeat(2,minmax(0,var(--uf-pile-w,84px)));gap:clamp(5px,2vw,15px);width:100%;isolation:isolate;position:relative;align-items:center}
+.uf-root.uf-orbit .uf-pile .ba-card-zone-decor{padding:3px 0 7px}
+.uf-root.uf-orbit .uf-pile .ba-card-zone-header{justify-content:center;font-size:10px;padding:0;min-height:15px;gap:2px}
+.uf-root.uf-orbit .uf-pile .ba-card-zone-count{margin:0}
+.uf-root.uf-orbit .uf-route{position:absolute;inset:-8% -7%;width:114%;height:116%;color:#fbdc8880;z-index:-1;pointer-events:none;filter:drop-shadow(0 0 3px #ffd37f55)}
+.uf-root.uf-orbit .uf-route.ccw{transform:scaleX(-1)}
+.uf-root .uf-color{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:800;line-height:1.25}
+.uf-root .uf-color-dot{width:20px;height:20px;border:2px solid #fff8;border-radius:50%;background:var(--uf-current,#808a8a);box-shadow:0 2px 4px #0005}
+.uf-root .uf-color[hidden],.uf-root .uf-route[hidden]{display:none!important}
+.uf-root.uf-orbit .uf-status{font-size:clamp(11px,3.1vw,15px);line-height:1.3;min-height:0;max-width:100%;color:#fff3d1;text-shadow:0 1px 3px #000}
+.uf-root.uf-orbit[data-my-turn="true"] .uf-status{color:#ffe07a}
+.uf-root.uf-orbit .uf-own:not(#_):not(#_):not(#_){background:none!important;background-image:none!important;border:0!important;border-image:none!important;box-shadow:none!important;outline:0!important;padding:0 2px!important}
+.uf-root.uf-orbit .uf-own::before,.uf-root.uf-orbit .uf-own::after{display:none!important;content:none!important}
+.uf-root.uf-orbit .uf-own .ba-card-hand{padding-top:5px}
+.uf-root.uf-orbit .uf-own .ba-card-hand-item:not(button) .ba-card{filter:brightness(.84)}
+.uf-root.uf-orbit .uf-own button.ba-card-hand-item .ba-card{margin-top:-3px;filter:drop-shadow(0 0 4px #ffde7d)}
+.uf-root.uf-orbit .uf-actions{max-height:88px;gap:6px;align-items:center}
+.uf-root.uf-orbit .uf-actions .uf-btn:not(#_):not(#_){min-height:44px;border-radius:12px!important;font-size:14px;font-weight:800}
+.uf-root.uf-orbit .uf-actions .uf-uno:not(#_):not(#_):not(#_):not(#_){flex:0 0 58px;min-width:58px;width:58px;height:48px;padding:0!important;border:2px solid #ffd879!important;border-radius:50%!important;background:#b62c34!important;background-image:radial-gradient(circle at 36% 24%,#f56c57,#b3212b 65%,#7e1822)!important;color:#fff7cf!important;box-shadow:0 3px 0 #67212a,0 5px 8px #0006!important;text-shadow:0 1px 2px #6b1717}
+.uf-root.uf-orbit .uf-actions .uf-uno.active:not(#_):not(#_){box-shadow:0 0 10px #ffe06b,0 3px 0 #67212a!important}
+.uf-root.uf-orbit .uf-actions .uf-draw:not(#_):not(#_){flex:1 1 100px;min-height:44px;background:#edc76b!important;color:#30220d!important;border-color:#ffe29c!important}
+.uf-root.uf-orbit .uf-actions .uf-accept:not(#_):not(#_){flex:1 1 100px;background:#e2a94e!important;color:#39250f!important}
+.uf-root.uf-orbit.uf-compact .uf-stage{grid-template-rows:auto minmax(0,1fr);gap:3px}
+.uf-root.uf-orbit.uf-compact .uf-stage::before{display:none}
+.uf-root.uf-orbit.uf-compact .uf-seats{position:relative;inset:auto;display:grid;grid-template-columns:repeat(var(--uf-seat-cols,3),minmax(0,1fr));gap:2px;max-height:90px;overflow:auto;pointer-events:auto}
+.uf-root.uf-orbit.uf-compact .uf-seat{position:relative;left:auto;top:auto;transform:none;width:100%;grid-template-columns:26px minmax(0,1fr);min-height:32px;align-items:center;gap:2px}
+.uf-root.uf-orbit.uf-compact .uf-seat .uf-av{width:25px;height:28px}
+.uf-root.uf-orbit.uf-compact .uf-seat .uf-seat-value{position:static;font-size:10px;padding:0 2px}
+.uf-root.uf-orbit.uf-compact .uf-seat-fan{display:none}
+.uf-root.uf-orbit.uf-compact .uf-center{width:100%;overflow:auto;max-height:100%}
+@media(max-height:580px){.uf-root.uf-orbit:not(.uf-compact) .uf-seat .uf-av{height:34px;width:34px}.uf-root.uf-orbit:not(.uf-compact) .uf-seat-fan{height:18px}.uf-root.uf-orbit:not(.uf-compact) .uf-seat-fan i{width:13px;height:18px}.uf-root.uf-orbit .uf-actions .uf-uno:not(#_):not(#_):not(#_):not(#_){height:40px;flex-basis:48px;min-width:48px;width:48px}}
+@media(orientation:landscape) and (max-height:520px){.uf-root.uf-orbit .uf-stage{grid-template-rows:auto minmax(0,1fr);gap:2px}.uf-root.uf-orbit .uf-stage::before{display:none}.uf-root.uf-orbit .uf-seats{position:relative;display:grid;grid-template-columns:repeat(var(--uf-seat-cols,5),minmax(0,1fr));max-height:56px;overflow:auto;pointer-events:auto}.uf-root.uf-orbit .uf-seat{position:relative;left:auto;top:auto;transform:none;width:100%;grid-template-columns:24px minmax(0,1fr);gap:2px}.uf-root.uf-orbit .uf-seat .uf-av{width:24px;height:24px}.uf-root.uf-orbit .uf-seat .uf-seat-value{position:static;font-size:10px;padding:0}.uf-root.uf-orbit .uf-seat-fan{display:none}.uf-root.uf-orbit .uf-center{width:100%;overflow:auto;max-height:100%}.uf-root.uf-orbit .uf-actions{max-height:44px}}
+
 `;
 export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
- const doc=container.ownerDocument,win=doc.defaultView,root=doc.createElement('div');root.className='uf-root g-'+game.meta.id;
+ const doc=container.ownerDocument,win=doc.defaultView,root=doc.createElement('div');root.className='uf-root g-'+game.meta.id+(kind==='golf'?'':' uf-orbit');
  const node=(tag,cls,text)=>{const el=doc.createElement(tag);el.className=cls;if(text!=null)el.textContent=text;return el;};
  const append=(p,tag,cls,text)=>{const e=node(tag,cls,text);p.append(e);return e;};
  const button=(p,label,fn,primary=false)=>{const b=append(p,'button','uf-btn'+(primary?' primary':''),label);b.type='button';b.dataset.uiRole=primary?'button-primary':'button-secondary';b.addEventListener('click',fn);return b;};
  const st=node('style','',css);container.replaceChildren(st,root);
  if(ctx.theme){root.style.setProperty('--tb',ctx.theme.table||'#215d46');root.style.setProperty('--tb2',ctx.theme.table2||'#112e25');}
  const top=append(root,'div','uf-top'),info=append(top,'strong',''),tools=append(top,'div','uf-tools');
- const seats=append(root,'div','uf-seats'),center=append(root,'div','uf-center'),status=append(center,'div','uf-status'),wheel=append(center,'div','uf-wheel');
+ const orbit=kind!=='golf',stage=orbit?append(root,'div','uf-stage'):root;
+ const seats=append(stage,'div','uf-seats'),center=append(stage,'div','uf-center'),status=append(center,'div','uf-status'),wheel=append(center,'div','uf-wheel');
  const piles=append(center,'div','uf-piles'),deckHost=append(piles,'div','uf-pile'),discardHost=append(piles,'div','uf-pile'),heldHost=append(piles,'div','uf-pile');
+ const route=doc.createElementNS('http://www.w3.org/2000/svg','svg');route.setAttribute('class','uf-route');route.setAttribute('viewBox','0 0 240 160');route.setAttribute('aria-hidden','true');route.setAttribute('preserveAspectRatio','none');
+ const line=doc.createElementNS(route.namespaceURI,'path');line.setAttribute('d','M28 111 Q3 65 45 27 L37 45 M45 27 L25 28 M79 16 Q132 1 184 28 L166 29 M184 28 L178 12 M210 49 Q234 96 196 133 L202 114 M196 133 L216 129 M166 146 Q110 159 58 136 L76 136 M58 136 L64 152');line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','3.5');line.setAttribute('stroke-linecap','round');line.setAttribute('stroke-linejoin','round');route.append(line);piles.prepend(route);route.hidden=!orbit;
+ const colorInfo=append(center,'div','uf-color'),colorDot=append(colorInfo,'span','uf-color-dot'),colorText=append(colorInfo,'span','');colorInfo.hidden=true;
  const opponentGrid=append(center,'div','uf-grid'),own=append(root,'div','uf-own');own.dataset.uiRole='panel-player';
  const ownInfo=append(own,'div','uf-info'),handHost=append(own,'div','uf-hand-host'+(kind==='golf'?' uf-grid':'')),coins=append(own,'div','uf-coins');
  const actions=append(root,'div','uf-actions'),sheet=append(root,'section','uf-sheet');sheet.hidden=true;sheet.dataset.uiRole='panel-modal';sheet.setAttribute('role','dialog');
@@ -84,6 +140,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const cname=id=>{const c=byId.get(id);if(!c)return '카드';return (c.color?CN[c.color]+' ':'')+(NAMES[c.kind]||c.kind)+(c.spin?' · 스핀':'')+(c.speed?' · 속도 +'+c.speed:'');};
  const labelFor=c=>cname(c.id);
  const artwork=createUnoFamilyArt(ctx,kind,win);
+ if(orbit){const bg=ctx.artAt?.('bg')?.[0]||ctx.art?.('bg')?.[0];if(typeof bg==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(bg)){root.style.backgroundImage='url("'+bg+'")';root.style.backgroundSize='cover';root.style.backgroundPosition='center';}const b=artwork.resolve('back');if(b)stage.style.setProperty('--uf-back-art','url("'+b+'")');}
  const types=new Map();for(const c of definitions)if(!types.has(type(c)))types.set(type(c),c);
  const cardDefs=[...types].map(([id,c])=>{
   const numeric=/^\d+$/.test(c.kind);
@@ -110,7 +167,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./'+file,import.meta.url).href;
   link.addEventListener('load',()=>{if(!dead)kit.refreshLayout();},{once:true});doc.head.append(link);return link;
  });
- const height=()=>Math.max(100,Math.min(240,(root.clientHeight||win?.innerHeight||600)*.31));
+ const height=()=>Math.max(82,Math.min(210,(root.clientHeight||win?.innerHeight||600)*(win?.innerHeight<520 ? .22 : .27)));
  kit.mountZone(handHost,{id:'hand',heightLimit:kind==='golf'?()=>Math.max(120,Math.min(300,(root.clientHeight||600)*.38)):height});
  for(const [el,id] of [[deckHost,'deck'],[discardHost,'discard'],[heldHost,'held'],[opponentGrid,'opponent']])kit.mountZone(el,{id,heightLimit:()=>Math.max(65,Math.min(155,(root.clientHeight||600)*.22))});
  const canAct=()=>!!s&&!dead&&!waiting&&!finished&&s.phase!=='over'&&s.turn===localSeat;
@@ -131,7 +188,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  }
  function cardZones(v,ms){
   golfSlots.clear();
-  const topId=v.dis.at(-1),pileSize=Math.max(48,Math.min(110,(root.clientWidth||360)*.24,(root.clientHeight||600)*.17));
+  const topId=v.dis.at(-1),pileSize=Math.max(40,Math.min(128,(root.clientWidth||360)*(orbit ? .225 : .24),(root.clientHeight||600)*.145));
   piles.style.setProperty('--uf-pile-w',pileSize+'px');
   const zones=[
    {id:'deck',role:'deck',layout:'stack',count:v.deck.length,backKey:'common',preferredCardPx:pileSize,minCardPx:44},
@@ -145,7 +202,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
    else if(v.phase==='replace')zones.push({id:'held',role:'deck',label:'뽑은 카드',layout:'stack',count:1,preferredCardPx:pileSize,minCardPx:44});
   }else{
    const h=v.hands[localSeat]||[],can=new Set(ms.filter(m=>m.id!=null).map(m=>m.id));
-   zones.push({id:'hand',role:'hand',label:'내 손패',layout:'overlap',order:'display',selection:'single',inspect:'front',cards:h.map(id=>front(id,inspect||can.has(id))),minCardPx:70,preferredCardPx:Math.max(80,Math.min(124,(root.clientWidth||360)*.26)),minHitPx:48,overlap:.72,gap:4,padding:3});
+   zones.push({id:'hand',role:'hand',label:'내 손패',layout:h.length<=7?'fan':'overlap',fanAngle:9,order:'display',selection:'single',inspect:'front',cards:h.map(id=>front(id,inspect||can.has(id))),minCardPx:56,preferredCardPx:Math.max(74,Math.min(142,(root.clientWidth||360)*.27)),minHitPx:44,overlap:.52,gap:4,padding:3});
    if(v.revealUntil!=null||v.phase==='show'){
     const target=selectedOpp!=null&&selectedOpp!==localSeat?selectedOpp:(v.turn!==localSeat?v.turn:(localSeat+1)%v.n),reveal=v.hands[target];
     const explicit=v.phase==='show'&&target===v.turn?(v.ev||[]).find(e=>e.k==='showHand')?.ids:null;
@@ -180,23 +237,41 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   const side=v.coins[localSeat];
   coinKit.setView({revision:++coinRevision,zones:[{id:'coin',layout:'single'}],tokens:side?[{id:'coin:'+localSeat,type:side,quantity:1,location:{zoneId:'coin'},visibility:'public',owner:localSeat,interactive:false}]:[]});
  }
+ let lastStandingTurn=null;
+ const positions={
+  1:[[50,14]],2:[[22,16],[78,16]],3:[[14,48],[50,13],[86,48]],
+  4:[[14,67],[22,16],[78,16],[86,67]],
+  5:[[13,67],[13,33],[50,12],[87,33],[87,67]],
+  6:[[13,73],[13,41],[29,13],[71,13],[87,41],[87,73]],
+  7:[[13,73],[13,41],[20,13],[50,13],[80,13],[87,41],[87,73]],
+  8:[[13,75],[13,53],[13,29],[32,11],[68,11],[87,29],[87,53],[87,75]],
+  9:[[13,75],[13,53],[13,31],[18,10],[50,10],[82,10],[87,31],[87,53],[87,75]]
+ };
  function renderSeats(v){
+  const turn=v.phase==='over'?null:v.turn;
+  if(turn!==lastStandingTurn){if(lastStandingTurn!==null)ctx.standingAvatars?.set?.(lastStandingTurn,0);if(turn!==null)ctx.standingAvatars?.set?.(turn,2);lastStandingTurn=turn;}
   seats.replaceChildren();
   seats.style.setProperty('--uf-seat-cols',String(Math.min(v.n,v.n<=4?v.n:v.n<=6?3:5)));
-  for(let p=0;p<v.n;p++){
-   const el=append(seats,'button','uf-seat'+(p===v.turn?' on':'')+(v.active&&!v.active[p]?' out':''));
-   el.type='button';el.dataset.seat=String(p);el.dataset.uiRole='panel-player';
-   const av=append(el,'span','uf-av');try{const a=ctx.avatar?.(p,26);if(a?.nodeType)av.append(a);}catch{}
+  const order=Array.from({length:v.n},(_,i)=>(localSeat+1+i)%v.n);
+  const coords=positions[v.n-1]||[];
+  for(const [i,p] of order.entries()){
+   const me=p===localSeat,active=v.phase!=='over'&&p===v.turn,count=kind==='golf'?0:(v.hands[p]?.length??0);
+   const el=append(seats,'button','uf-seat'+(active?' on':'')+(v.active&&!v.active[p]?' out':'')+(me?' me':''));
+   el.type='button';el.dataset.seat=String(p);el.dataset.one=String(count===1);
+   if(!orbit)el.dataset.uiRole='panel-player';
+   if(orbit){const [x,y]=me?[50,90]:(coords[i]||[50,12]);el.style.setProperty('--seat-x',x+'%');el.style.setProperty('--seat-y',y+'%');}
+   const av=append(el,'span','uf-av');try{const a=ctx.avatar?.(p,orbit?'css':26);if(a?.nodeType)av.append(a);}catch{}
    const copy=append(el,'div','uf-seat-copy');append(copy,'div','uf-seat-name',name(p));
-   const value=kind==='golf'?v.totals[p]+'점 · '+v.grids[p].length+'열':v.active&&!v.active[p]?'탈락':(v.hands[p]?.length??0)+'장'+(v.scores?' · '+v.scores[p]+'점':'');
-   append(copy,'div','uf-seat-value',value);
-   if(p!==localSeat)el.addEventListener('click',()=>{selectedOpp=p;render(false);});
+   const value=kind==='golf'?v.totals[p]+'점 · '+v.grids[p].length+'열':v.active&&!v.active[p]?'탈락':count+'장'+(v.scores?' · '+v.scores[p]+'점':'');
+   append(copy,'div','uf-seat-value',value);el.setAttribute('aria-label',name(p)+' '+value+(active?' · 차례':''));
+   if(orbit&&!me&&count>0){const fan=append(el,'span','uf-seat-fan');fan.setAttribute('aria-hidden','true');for(let j=0;j<Math.min(count,3);j++){const card=append(fan,'i','');card.style.setProperty('--fan-i',String(j));}}
+   if(!me)el.addEventListener('click',()=>{selectedOpp=p;render(false);});
   }
  }
  function renderControls(){
   actions.replaceChildren();
   const ms=legal();
-  const uno=button(actions,'UNO!',()=>{armed=!armed;renderControls();});uno.classList.toggle('active',armed);
+  const uno=button(actions,'UNO!',()=>{armed=!armed;renderControls();});uno.classList.add('uf-uno');uno.classList.toggle('active',armed);
   uno.disabled=!canAct()||kind==='golf'&&!ms.some(m=>m.t==='end')||kind==='mercy'&&s?.phase==='coinSetup';
   if(s?.phase==='race'&&!waiting&&!finished){button(actions,'UNO SPIN!',()=>claimRace(),true);return;}
   const groups=new Map();
@@ -207,18 +282,21 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   }
   for(const [t,moves] of groups){
    if(t==='declare'&&armed){button(actions,'UNO 선언',()=>perform(moves[0]),true);continue;}
-   const opts=preferUno(moves);button(actions,ACTION[t]||t,()=>selectMoves(opts),['draw','spin','accept','nextRound','end'].includes(t));
+   const opts=preferUno(moves);const b=button(actions,ACTION[t]||t,()=>selectMoves(opts),['draw','spin','accept','nextRound','end'].includes(t));if(t==='draw')b.classList.add('uf-draw');if(t==='accept')b.classList.add('uf-accept');
   }
  }
  function render(changed=true){
   if(dead||!s)return;
   config.hidden=true;
   const v=guest?s:game.viewFor(s,localSeat),ms=legal(),zones=cardZones(v,ms);
-  info.textContent=name(v.turn)+' 차례'+(v.color?' · '+CN[v.color]:'')+(v.dir===-1?' · ↶':' · ↷');
-  status.textContent=v.phase==='over'?'게임 종료':(LABEL[v.phase]||v.phase)+(v.pending?' · '+(v.pending.total??v.pending.amount??0)+'장':'')+(v.speed!=null?' · 속도 '+v.speed+' / '+v.played+'장':'')+(v.round?' · '+v.round+'/9':'');
+  info.textContent=(v.phase==='over'?'게임 종료':name(v.turn)+' 차례')+(orbit?'':(v.color?' · '+CN[v.color]:'')+(v.dir===-1?' · ↶':' · ↷'));
+  root.dataset.myTurn=String(v.turn===localSeat&&v.phase!=='over');
+  route.classList.toggle('ccw',v.dir===-1);colorInfo.hidden=!orbit||!v.color;colorDot.style.setProperty('--uf-current',PAL[v.color]||'#888');colorText.textContent=(CN[v.color]||'색 선택')+(v.dir===-1?' · ↺':' · ↻');
+  status.textContent=v.phase==='over'?'게임 종료':(LABEL[v.phase]||v.phase)+(v.pending?' · '+(v.pending.total??v.pending.amount??0)+'장':'')+(v.speed>1||v.played>0?' · 속도 '+v.speed+' / '+v.played+'장':'')+(v.round?' · '+v.round+'/9':'');
   wheel.hidden=!v.wheel&&v.phase!=='spin';if(!wheel.hidden){const label=v.wheel?WHEEL[v.wheel.kind]||v.wheel.kind:'스핀 카드! 룰렛을 돌려요';const url=artwork.wheel(v.wheel?.kind);const img=doc.createElement('img');img.alt='룰렛';if(url)img.src=url;const caption=doc.createElement('span');caption.textContent=label;wheel.replaceChildren(...(url?[img,caption]:[caption]));}else wheel.replaceChildren();
   ownInfo.textContent=kind==='golf'?'내 누적 점수 '+v.totals[localSeat]+'점':'내 카드 '+v.hands[localSeat].length+'장';
   heldHost.hidden=!zones.some(z=>z.id==='held');piles.classList.toggle('held',!heldHost.hidden);opponentGrid.hidden=!zones.some(z=>z.id==='opponent');
+  root.classList.toggle('uf-compact',orbit&&(!wheel.hidden||!opponentGrid.hidden||v.n>10));
   renderSeats(v);mountCoins(v);
   const snapshot={revision:++revision,zones,events:changed?cardEvents(zones,v.ev):[],fullSync:firstSnapshot||!changed};
   if(!kit.setView(snapshot))status.textContent='카드 화면 동기화 오류';
