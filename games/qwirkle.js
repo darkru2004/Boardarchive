@@ -132,7 +132,9 @@ function qwirkleCore(){
    }
    return penalty;
   }
-  const ranked=p.map(m=>{
+  // S4: a beginner compares a bounded set of visible feasible placements; opening is unchanged.
+  const observed=skill===2&&Object.keys(s.board).length&&p.length>40?rng.shuffle(p).slice(0,40):p;
+  const ranked=observed.map(m=>{
    const remaining=h.filter(id=>!m.placements.some(q=>q.id===id));
    const finish=!s.bag.length&&!remaining.length?6:0;
    let value=m.score+finish+.15*m.placements.length;
