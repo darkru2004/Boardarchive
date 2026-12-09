@@ -1,5 +1,6 @@
 // Shared presentation adapter used by the production V4 and legacy V2 paths.
 import {resolveDesign,profileFor,resolveRoleAsset,resolveNumberAsset,componentForRole} from '../core/theme-engine.js';
+import {surfaceProfile} from '../core/ui-surface.js';
 import {masterFinish,masterFrameKit,masterFrameVars,masterTypography,masterFontPrefs,commonBackground} from '../core/theme-master.js';
 import {ROLE_GEOMETRY} from '../core/theme-spec.js';
 import {ROLES,ICONS} from '../core/ui-kit.js';
@@ -108,6 +109,8 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
   journal.attr('data-te-role',id);journal.attr('data-te-family',profile.family);journal.attr('data-te-theme',profile.id);
   for(const [k,v] of Object.entries(profile.palette))journal.css('--te-'+kebab(k),v);
   if(ownFontFamily){const finish=masterFinish(profile.id);if(finish)for(const k of ['panel','log','button','primary','danger','bubble','radius','shadow','scale','blend','lightBlend','dangerBlend'])journal.css('--tm-'+k,finish[k]);}
+  const surface=ownFontFamily?surfaceProfile(profile.id,id):null;
+  if(surface){journal.attr('data-ba-surface',surface.material);journal.attr('data-ba-surface-kind',surface.kind);for(const [key,value] of Object.entries(surface.vars))journal.css(key,value);}
   const frame=ownFontFamily?masterFrameKit(profile.id,id):null;
   if(frame){
    journal.attr('data-te-frame',frame.kind);

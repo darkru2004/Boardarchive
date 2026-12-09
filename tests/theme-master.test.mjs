@@ -207,3 +207,14 @@ test('V4 typography ignores independent old font theme and game overrides',()=>{
  for(const id of THEME_IDS){const t=masterTypography(id);assert.ok(t.body&&t.display&&t.weight);}
  assert.ok(masterRoleMap('friday').selector.includes('.fr-hud'));
 });
+
+import {surfaceProfile} from '../core/ui-surface.js';
+test('Surface V1 is paint-only, uses existing themes and excludes game geometry',()=>{
+ for(const id of THEME_IDS){
+  for(const role of ['button-normal','button-primary','button-secondary','button-danger','panel-standard','panel-modal','panel-log','bubble-speech','bubble-thought','counter-score','counter-resource','counter-health']){
+   const p=surfaceProfile(id,role);assert.ok(p);assert.ok(['wood','brass','soft'].includes(p.material));assert.ok(p.vars['--surface-rest']);assert.ok(Object.isFrozen(p.vars));
+  }
+  for(const role of ['panel-screen','panel-player','panel-table','slot-card','slot-deck','avatar-active','decor-bar','constructor'])assert.equal(surfaceProfile(id,role),null);
+ }
+ assert.equal(surfaceProfile('constructor','button-normal'),null);
+});
