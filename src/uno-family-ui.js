@@ -116,6 +116,13 @@ const css=`
 @media(max-height:580px){.uf-root.uf-orbit:not(.uf-compact) .uf-seat .uf-av{height:34px;width:34px}.uf-root.uf-orbit:not(.uf-compact) .uf-seat-fan{height:18px}.uf-root.uf-orbit:not(.uf-compact) .uf-seat-fan i{width:13px;height:18px}.uf-root.uf-orbit .uf-actions .uf-uno:not(#_):not(#_):not(#_):not(#_){height:40px;flex-basis:48px;min-width:48px;width:48px}}
 @media(orientation:landscape) and (max-height:520px){.uf-root.uf-orbit .uf-stage{grid-template-rows:auto minmax(0,1fr);gap:2px}.uf-root.uf-orbit .uf-stage::before{display:none}.uf-root.uf-orbit .uf-seats{position:relative;display:grid;grid-template-columns:repeat(var(--uf-seat-cols,5),minmax(0,1fr));max-height:56px;overflow:auto;pointer-events:auto}.uf-root.uf-orbit .uf-seat{position:relative;left:auto;top:auto;transform:none;width:100%;grid-template-columns:24px minmax(0,1fr);gap:2px}.uf-root.uf-orbit .uf-seat .uf-av{width:24px;height:24px}.uf-root.uf-orbit .uf-seat .uf-seat-value{position:static;font-size:10px;padding:0}.uf-root.uf-orbit .uf-seat-fan{display:none}.uf-root.uf-orbit .uf-center{width:100%;overflow:auto;max-height:100%}.uf-root.uf-orbit .uf-actions{max-height:44px}}
 
+/* Portrait table alignment: enlarge slightly and bottom-anchor the image,
+   so a cover image can move upward even when there is no vertical crop. */
+.uf-root.uf-orbit.uf-table-art{background-size:cover;background-position:center center;background-repeat:no-repeat}
+@media(orientation:portrait) and (max-aspect-ratio:3/5){
+ .uf-root.uf-orbit.uf-table-art{background-size:auto 105%;background-position:center bottom}
+}
+
 `;
 export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const doc=container.ownerDocument,win=doc.defaultView,root=doc.createElement('div');root.className='uf-root g-'+game.meta.id+(kind==='golf'?'':' uf-orbit');
@@ -143,7 +150,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const cname=id=>{const c=byId.get(id);if(!c)return '카드';return (c.color?CN[c.color]+' ':'')+(NAMES[c.kind]||c.kind)+(c.spin?' · 스핀':'')+(c.speed?' · 속도 +'+c.speed:'');};
  const labelFor=c=>cname(c.id);
  const artwork=createUnoFamilyArt(ctx,kind,win);
- if(orbit){const bg=ctx.artAt?.('bg')?.[0]||ctx.art?.('bg')?.[0];if(typeof bg==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(bg)){root.style.backgroundImage='url("'+bg+'")';root.style.backgroundSize='cover';root.style.backgroundPosition='center';}const b=artwork.resolve('back');if(b)stage.style.setProperty('--uf-back-art','url("'+b+'")');}
+ if(orbit){const bg=ctx.artAt?.('bg')?.[0]||ctx.art?.('bg')?.[0];if(typeof bg==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(bg)){root.style.backgroundImage='url("'+bg+'")';root.classList.add('uf-table-art');}const b=artwork.resolve('back');if(b)stage.style.setProperty('--uf-back-art','url("'+b+'")');}
  const types=new Map();for(const c of definitions)if(!types.has(type(c)))types.set(type(c),c);
  const cardDefs=[...types].map(([id,c])=>{
   const numeric=/^\d+$/.test(c.kind);
@@ -326,7 +333,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
    const el=append(seats,'button','uf-seat'+(active?' on':'')+(v.active&&!v.active[p]?' out':'')+(me?' me':''));
    el.type='button';el.dataset.seat=String(p);el.dataset.one=String(count===1);
    if(!orbit)el.dataset.uiRole='panel-player';
-   if(orbit){const [x,y]=me?[50,86]:(coords[i]||[50,12]);el.style.setProperty('--seat-x',x+'%');el.style.setProperty('--seat-y',y+'%');}
+   if(orbit){const [x,y]=me?[50,86]:(coords[i]||[50,12]);const down=me?0:y<=20?5:y<=55?3:2;el.style.setProperty('--seat-x',x+'%');el.style.setProperty('--seat-y',(y+down)+'%');}
    const av=append(el,'span','uf-av');try{const a=ctx.avatar?.(p,orbit?56:26);if(a?.nodeType)av.append(a);}catch{}
    const copy=append(el,'div','uf-seat-copy');append(copy,'div','uf-seat-name',name(p));
    const value=kind==='golf'?v.totals[p]+'점 · '+v.grids[p].length+'열':v.active&&!v.active[p]?'탈락':count+'장'+(v.scores?' · '+v.scores[p]+'점':'');
