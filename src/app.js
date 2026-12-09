@@ -9,6 +9,8 @@ import {loadPortraitIndex,loadGameArt,releaseGameArt,artResidency} from '../core
 import { h, toast } from './ui.js';
 import { applyAlbumFonts } from './fontkit.js';
 import { fxLabView } from './fxlab.js';
+import {makeFx} from './fx.js';
+import {createButtonArtFX} from './button-art-fx.js';
 import { loadUiKitPrefs } from './ui-kit.js';
 import {loadPresentationPrefs} from '../core/presentation-options.js';
 import { homeView, dexView, recordsView, gameRecordsView, settingsView, setupPanel } from './views.js?v=multiplayer-ui-20261204';
@@ -30,6 +32,29 @@ function showArchiveLoading(){
 import {openOnlineJoin} from './online-ui.js';
 import {parseInvite} from '../core/online-lobby.js';
 
+// Reuse the exact two installed UNO trial images, without hydrating other game artwork.
+const ARCHIVE_FX_GROUPS=['ui-click-flash','ui-confirm-ring'];
+let archiveFx=null,archiveButtonFX=null,archiveFxGeneration=0;
+async function refreshArchiveButtonFX(app){
+ const generation=++archiveFxGeneration;
+ try{
+  const rows=await app.storage.getMany('portraits',ARCHIVE_FX_GROUPS.map(g=>'art:uno:'+g+':01'));
+  if(generation!==archiveFxGeneration)return;
+  const art=new Map(rows.filter(r=>isSafePortrait(r.value?.dataUrl)).map(r=>[r.key,r.value.dataUrl]));
+  archiveButtonFX?.dispose();archiveButtonFX=null;
+  if(!art.size)return;
+  archiveFx??=makeFx({fast:app.fast,game:'all'});
+  archiveButtonFX=createButtonArtFX({artAt:g=>[art.get('art:uno:'+g+':01')||null]},archiveFx);
+ }catch(error){console.warn('Archive button FX unavailable',error);}
+}
+function onArchiveButtonClick(e){
+ if(!archiveButtonFX||!e.isTrusted||e.defaultPrevented||document.body.classList.contains('playing'))return;
+ const el=e.target?.closest?.('#nav a[data-tab],.archive-shell button,.archive-shell a.btn');
+ if(!el||el.disabled||el.closest('[inert],[aria-disabled="true"],[hidden]')||el.classList.contains('gcard')||el.closest('.gcard')||el.matches('[role="switch"]'))return;
+ const kind=el.matches('.btn.go,.btn.primary,[data-ui-role="button-primary"]')?'confirm':'tap';
+ archiveButtonFX.play(el,kind,e);
+}
+
 const app = {
   fast: new URLSearchParams(location.search).has('fast'),
   storage: null, characters: [], lookup: null, charErrors: [], charactersVersion: null,
@@ -39,6 +64,8 @@ const app = {
     if(!rows)return;
     applyArchiveArt(app);
     await loadSkins(app, rows);
+    // Non-blocking refresh, including immediately after asset import.
+    void refreshArchiveButtonFX(app);
   },
   loadGameArt(id){return loadGameArt(app,id);},
   artResidency(){return artResidency(app);},
@@ -121,6 +148,7 @@ async function boot() {
     app.view.replaceChildren(h('div', { class: 'banner' }, '앱을 시작하지 못했습니다: ' + e.message));
     loading?.remove(); console.error(e); return;
   }
+  document.addEventListener('click',onArchiveButtonClick,true);
   window.addEventListener('hashchange', () => { app.lastRender = app.render(); });
   window.__ba = app;                          // 자동 테스트·점검용
   try { await app.render(); } finally { loading?.remove(); }
