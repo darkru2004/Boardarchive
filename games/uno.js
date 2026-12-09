@@ -319,7 +319,8 @@ function mountUno(self, container, ctx) {
     if(!mounted){cardKit.mountZone(handHost,{id:'hand',heightLimit:()=>innerHeight<560?112:Math.min(208,Math.max(112,innerHeight*.22))});cardKit.mountZone(deckHost,{id:'deck'});cardKit.mountZone(discardHost,{id:'discard'});mounted=true;}
     const mode=list.length<=8?'fan':'overlap',size=innerHeight<560?52:Math.max(56,Math.min(104,innerWidth*.19)),pileSize=innerHeight<560?54:Math.max(56,Math.min(142,innerWidth*.23));
     const front=(id,selectable)=>({id:'u'+id,face:'front',definitionId:typeOf(id),selectable});
-    const visibleDiscard=discardDuringFlight?discardDuringFlight.cards:s.dis.slice(-5);
+    const ownVisible=new Set(list);
+    const visibleDiscard=(discardDuringFlight?discardDuringFlight.cards:s.dis.slice(-5)).filter(id=>!ownVisible.has(id));
     const ok=cardKit.setView({revision:++cardRevision,zones:[
       {id:'hand',role:'hand',layout:mode,selection:'single',order:'locked',inspect:'front',cards:list.map(id=>front(id,can.has(id))),minCardPx:48,preferredCardPx:size,minHitPx:44,overlap:.64,fanAngle:11,gap:5,padding:7},
       {id:'deck',role:'deck',count:s.deck.length,layout:'stack',minCardPx:48,preferredCardPx:pileSize,backKey:'common'},
@@ -826,7 +827,6 @@ const UNO_TABLE_STAGE_CSS = `
 .g-uno.g-uno .un-opp .un-oi b{font-weight:850;color:#fff6df;text-shadow:0 1px 3px #000,0 0 5px #0009}
 .g-uno.g-uno .un-opp .un-fan{height:36px;justify-content:center;max-width:100%;padding-left:5px}
 .g-uno.g-uno .un-opp .un-fan i{width:clamp(16px,5vw,27px);height:clamp(23px,7vw,37px);margin-right:-8px;flex:none;box-shadow:0 2px 4px #0008;transform:rotate(-8deg);border:1px solid #fff9;border-radius:3px}
-.g-uno.g-uno .un-opp .un-fan i:nth-of-type(even){transform:rotate(7deg)}
 .g-uno.g-uno .un-opp .un-fan em{margin-left:11px;color:#fff2be;text-shadow:0 1px 4px #000;font-size:13px}
 .g-uno.g-uno .un-opp.on>.un-av>.av{filter:drop-shadow(0 0 5px #ffd76d) drop-shadow(0 0 9px #ffbd4a88)!important}
 .g-uno.g-uno .un-piles{position:relative;isolation:isolate;--pw:clamp(62px,min(26vw,15dvh),142px);gap:clamp(12px,6vw,64px);padding:10px 4px}
