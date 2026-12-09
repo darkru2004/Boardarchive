@@ -48,8 +48,12 @@ const newGame=({players,rng,mode='classic'})=>E.create(players.length,mode,Math.
 const result=s=>({ranking:s.players.map((b,seat)=>({seat,score:b.score,rank:1+s.players.filter(o=>o.score>b.score||(o.score===b.score&&E.bonuses(o).rows>E.bonuses(b).rows)).length})),summary:s.players.map(b=>b.score).join(' : '),detail:{mode:s.mode,round:s.round,penalties:s.players.map(b=>b.penalties),bonuses:s.players.map(b=>b.bonus)}});
 const same=(a,b)=>a.type===b.type&&(a.type==='wall'?a.row===b.row&&a.col===b.col:a.src===b.src&&a.color===b.color&&a.row===b.row);
 function botChoose(s,t={},rng,opts={}){
+ // S4: displayed 1–10 ratings stay intact; four competitive policy bands.
+ const raw=t.skill??5;if(raw>1)t={...t,skill:raw<=3?2:raw<=6?5:raw<=8?8:10};
  const v=E.publicView(s),acts=E.legal(v),skill=t.skill??5,agg=(t.aggression??5)/10,risk=(t.risk??5)/10,pat=(t.patience??5)/10,level=skill>=7?'hard':skill<=3?'easy':'normal';
  if(!acts.length)return {move:null,reason:'none'};
+ // Local mount also calls this closure directly, bypassing the common randomAware wrapper.
+ if(t.random)return {move:acts[Math.floor(rand(rng)*acts.length)],reason:'random'};
  const base=AI.choose(v,level,()=>rand(rng));
  if(v.phase==='wall'||acts.length===1)return {move:base,reason:'wall'};
  const avail=v.center.slice();v.factories.forEach(f=>f.forEach((n,c)=>avail[c]+=n));
