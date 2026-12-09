@@ -88,14 +88,15 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const cardDefs=[...types].map(([id,c])=>{
   const numeric=/^\d+$/.test(c.kind);
   const center=numeric?'glyph-'+c.kind:'icon-'+c.kind;
-  const amount={draw2:'+2',draw4:'+4',wild4:'+4',stack1:'+1',stack2:'+2',wildStack3:'+3',wildStackNumber:'+?',reverseDraw2:'+2',wildBlockRebound:'+1',wildDraw2:'+2',wildDraw4:'+4',wildTargetDraw2:'+2',wildReverseDraw4:'+4',wildDraw6:'+6',wildDraw10:'+10',wildReverseDraw8:'+8',doubleDraw2:'×2'}[c.kind];
+  const amount={draw2:'+2',draw4:'+4',wild4:'+4',stack1:'+1',stack2:'+2',wildStack3:'+3',reverseDraw2:'+2',wildBlockRebound:'+1',wildDraw2:'+2',wildDraw4:'+4',wildTargetDraw2:'+2',wildReverseDraw4:'+4',wildDraw6:'+6',wildDraw10:'+10',wildReverseDraw8:'+8',doubleDraw2:'×2'}[c.kind];
   const corner=amount?'glyph-'+amount:center;
+  const cornerWidth=amount?.length>=3?.35:.28;
   const art=(id,group,rect)=>({id,kind:'art',rect,art:{group,slot:1}});
   const layers=[
    art('frame','frame-'+(c.color||'wild'),[0,0,1,1]),
    art('face',center,[.12,.20,.76,.60]),
-   art('corner-top',corner,[.055,.025,.25,.18]),
-   art('corner-bottom',corner,[.695,.795,.25,.18])
+   art('corner-top',corner,[.045,.025,cornerWidth,.18]),
+   art('corner-bottom',corner,[.955-cornerWidth,.795,cornerWidth,.18])
   ];
   const mark=c.spin?'mark-spin':c.speed?'mark-speed':c.replay?'mark-replay':null;
   if(mark)layers.push(art('modifier','icon-'+mark,[.72,.04,.22,.15]));
