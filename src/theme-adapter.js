@@ -62,6 +62,8 @@ export async function resolveThemeFonts(design,app,{prefs,face=ensureFace,master
  const type=master?masterTypography(p.id):null;
  if(master)selected=masterFontPrefs(selected);
  const defaults=type?{body:type.body,title:type.display}:FONT_PROFILES[p.id]||{body:p.font.body,title:p.font.display};
+ // CLASSIC UNO pilot: only the built-in fallback changes; installed fonts remain first.
+ if(master&&design.gameId==='uno'&&p.id==='classic'){defaults.body='DNFForgedBlade,'+defaults.body;defaults.title='DNFForgedBlade,'+defaults.title;}
  const choose=async slot=>{
   for(const id of fontCandidates(selected,design.gameId,p.id,slot)){
    try{const name=await face(app,id);if(validFace(name))return {css:"'"+name+"',"+defaults.body,source:'user',id}}catch{}
@@ -110,7 +112,9 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
   for(const [k,v] of Object.entries(profile.palette))journal.css('--te-'+kebab(k),v);
   if(ownFontFamily){const finish=masterFinish(profile.id);if(finish)for(const k of ['panel','log','button','primary','danger','bubble','radius','shadow','scale','blend','lightBlend','dangerBlend'])journal.css('--tm-'+k,finish[k]);}
   const surface=ownFontFamily?surfaceProfile(profile.id,id):null;
-  if(surface){journal.attr('data-ba-surface',surface.material);journal.attr('data-ba-surface-kind',surface.kind);for(const [key,value] of Object.entries(surface.vars))journal.css(key,value);}
+  if(surface){journal.attr('data-ba-surface',surface.material);journal.attr('data-ba-surface-kind',surface.kind);for(const [key,value] of Object.entries(surface.vars))journal.css(key,value);
+   if(gameId==='uno'&&profile.id==='classic'&&node.hasAttribute('data-uno-surface')){journal.attr('data-ui-surface','on');journal.attr('data-surface-frame','off');}
+  }
   const frame=ownFontFamily?masterFrameKit(profile.id,id):null;
   if(frame){
    journal.attr('data-te-frame',frame.kind);
@@ -169,7 +173,7 @@ export function createThemeAdapter({app={},gameId,prefs,legacyPrefs,root,builtin
    scope.observer=new MutationObserver(records=>{
     if(records.some(r=>r.type==='childList'?structural(r):r.attributeName==='data-ui-role'||r.attributeName==='data-ui-icon'||(mapped&&r.attributeName==='class')||scope.nodes.get(r.target)?.journal.missing()))scan(scope)
    });
-   const attributeFilter=['data-ui-role','data-ui-icon','data-te-role','data-te-theme','data-te-family','data-te-paint','data-te-source','data-te-frame'];
+   const attributeFilter=['data-ui-role','data-ui-icon','data-te-role','data-te-theme','data-te-family','data-te-paint','data-te-source','data-te-frame','data-ui-surface','data-surface-frame','data-ba-surface','data-ba-surface-kind'];
    if(mapped)attributeFilter.push('class');
    scope.observer.observe(element,{subtree:true,childList:true,attributes:true,attributeFilter});
   }

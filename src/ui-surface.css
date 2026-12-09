@@ -64,3 +64,18 @@
 #themeV4Material[data-preview-theme="classic"] .ba-surface-preview[data-font-preview="game"] [data-ba-surface-kind="counter"]{font-weight:700;font-variant-numeric:tabular-nums}
 .ba-surface-font-switch{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;font-family:system-ui,sans-serif;font-size:12px}
 .ba-surface-font-switch select{min-width:0;max-width:100%;font:inherit;color:#262019;background:#f1e5cf;border:1px solid #967d5c;border-radius:4px;padding:6px}
+
+/* CLASSIC UNO pilot: scoped semantic controls, no cards, board or participant panels. */
+[data-ba-theme-master="4"][data-ba-theme-id="classic"] .g-uno [data-uno-surface][data-ui-surface="on"][data-te-paint="procedural"]:not(#_):not(#_):not(#_){
+ border-image:none!important;border-color:transparent!important;background-clip:border-box!important;border-radius:var(--surface-radius,4px)!important;
+}
+[data-ba-theme-master="4"][data-ba-theme-id="classic"] .g-uno [data-uno-surface][data-ui-surface="on"][data-te-paint="procedural"]:not(#_):not(#_):not(#_):not(:active){
+ box-shadow:var(--surface-rest)!important;
+}
+[data-ba-theme-master="4"][data-ba-theme-id="classic"] .g-uno [data-uno-surface][data-ui-surface="on"][data-te-paint="procedural"][data-ba-surface-kind="button"]:not(#_):not(#_):not(#_){
+ font-family:var(--fd,inherit)!important;font-weight:700;
+}
+[data-ba-theme-master="4"][data-ba-theme-id="classic"] .g-uno [data-uno-surface][data-ui-surface="on"][data-te-paint="procedural"][data-ba-surface-kind="button"]:not(#_):not(#_):not(#_):is(.on,[aria-pressed="true"],[aria-selected="true"]):not(:active):not(:disabled):not([aria-disabled="true"]){box-shadow:var(--surface-selected)!important}
+[data-ba-theme-master="4"][data-ba-theme-id="classic"] .g-uno [data-uno-surface][data-ui-surface="on"][data-te-paint="procedural"][data-ba-surface-kind="button"]:not(#_):not(#_):not(#_):active:not(:disabled):not([aria-disabled="true"]){box-shadow:var(--surface-pressed)!important;transform:none!important;translate:0 var(--surface-press-y,4px)}
+[data-ba-theme-master="4"][data-ba-theme-id="classic"] .g-uno .un-tools{row-gap:8px}
+@media(prefers-reduced-motion:reduce){[data-ba-theme-master="4"][data-ba-theme-id="classic"] .g-uno [data-uno-surface][data-ui-surface="on"][data-ba-surface-kind="button"]:not(#_):not(#_):not(#_):active{translate:none!important;transform:none!important;transition:none!important}}
