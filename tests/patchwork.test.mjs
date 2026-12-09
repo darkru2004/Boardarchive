@@ -26,3 +26,21 @@ const snapshot=JSON.stringify(overlap);
 assert.equal(mod.applyMove(overlap,{kind:'leather',x:0,y:0}),false);
 assert.equal(JSON.stringify(overlap),snapshot);
 console.log('Patchwork: 1225 snap coordinates and invalid drop atomicity OK');
+
+// S4: rating bands share policies without mutating character traits or game state.
+for(let seed=1;seed<=6;seed++){
+  const state=mod.newGame({players,rng:makeRng(seed)}),r=makeRng(seed*17);
+  for(let k=0;k<16&&!mod.isOver(state);k++){
+    const before=JSON.stringify(state);
+    for(const band of [[2,3],[4,5,6],[7,8],[9,10]]){
+      const tr={...chars[seed].traits,random:false,skill:band[0]},tb=JSON.stringify(tr);
+      const a=mod.botChoose(state,tr,makeRng(k+99));
+      assert.equal(JSON.stringify(tr),tb);
+      for(const skill of band.slice(1))assert.deepEqual(mod.botChoose(state,{...tr,skill},makeRng(k+99)),a);
+      assert(mod.legalMoves(state).some(m=>JSON.stringify(m)===JSON.stringify(a.move)));
+    }
+    assert.equal(JSON.stringify(state),before);
+    assert(mod.applyMove(state,mod.botChoose(state,{skill:8},r).move));
+  }
+}
+console.log('Patchwork: S4 strategy band equivalence and immutability OK');

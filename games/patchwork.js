@@ -27,15 +27,18 @@ if(a.kind!=='buy'||!Number.isInteger(a.id))return false;let j=s.market.indexOf(a
 function result(s){let a=score(s,0),b=score(s,1),w=a===b?s.firstEnd:a>b?0:1;return {ranking:[0,1].map(seat=>({seat,rank:seat===w?1:2,score:score(s,seat)})),summary:`${a} : ${b}`,detail:{empty:s.players.map(p=>81-p.area),income:s.players.map(p=>p.income),bonus:s.bonus}}}
 const neighbors=b=>(((b&~L)>>1n)|((b&~R)<<1n)|(b>>9n)|(b<<9n))&FULL;
 function spatial(b){let e=FULL^b;return .13*count(b&EDGE)-.18*count(neighbors(b)&e)-2.1*count(e&~neighbors(e))}
-function botChoose(s,t={},rng){let p=s.players[s.turn],opp=s.players[1-s.turn],b=board(p),skill=Math.max(1,Math.min(10,t.skill??5)),pat=(t.patience??5)/10,risk=(t.risk??5)/10,agg=(t.aggression??5)/10;
+function botChoose(s,t={},rng){
+// S4: character ratings remain 1–10; competitive policies use four bands.
+const rawSkill=t.skill??5;if(rawSkill>1)t={...t,skill:rawSkill<=3?2:rawSkill<=6?5:rawSkill<=8?8:10};
+let p=s.players[s.turn],opp=s.players[1-s.turn],b=board(p),skill=Math.max(1,Math.min(10,t.skill??5)),pat=(t.patience??5)/10,risk=(t.risk??5)/10,agg=(t.aggression??5)/10;
 if(t.random){let m=legalMoves(s);return {move:m[Math.floor(rand(rng)*m.length)],reason:'random'}}
-const base=spatial(b),remain=PAY.filter(k=>k>p.time).length,sp=.35+.045*skill+.22*pat,noise=(11-skill)*.105, areaW=1.82+.28*risk, incomeW=.79+.32*pat, timeW=.73+.19*agg;
+const base=spatial(b),remain=PAY.filter(k=>k>p.time).length,sp=skill===2?.22+.15*pat:.35+.045*skill+.22*pat,noise=(11-skill)*.105, areaW=1.82+.28*risk, incomeW=.79+.32*pat, timeW=.73+.19*agg;
 let best=-Infinity,chosen=null,reason='pass';
 function rank(a,v,r){v+=(rand(rng)-.5)*noise;if(v>best){best=v;chosen=a;reason=r}}
 if(s.pending){for(let q of tiles[33].placements){if(q.mask&b)continue;let nb=b|q.mask;rank(leather(q),sp*(spatial(nb)-base)+(s.bonus<0&&windows.some(m=>(nb&m)===m)?7:0),'leather')}return {move:chosen,reason}}
 const dpass=Math.min(END,opp.time+1)-p.time;rank({kind:'pass'},(dpass>=3?.3:0)+(.5-risk)*.5,'pass');
-for(let id of s.market.slice(0,3)){let tile=tiles[id];if(tile.cost>p.cash)continue;let d=Math.min(tile.time,END-p.time),net=areaW*tile.area-tile.cost+incomeW*tile.income*remain-d;
-let econ=net/Math.pow(d,timeW)+(p.time<24?tile.income*(.2+.5*pat):0)-(p.cash-tile.cost<2&&p.time+d<(PAY.find(k=>k>p.time)??END)?(.2+.7*(1-risk)):0);
+for(let id of s.market.slice(0,3)){let tile=tiles[id];if(tile.cost>p.cash)continue;let d=Math.min(tile.time,END-p.time),net=areaW*tile.area-tile.cost+incomeW*tile.income*(skill===2?Math.min(remain,3):remain)-d;
+let econ=net/Math.pow(d,skill===2?.5:timeW)+(p.time<24?tile.income*(.2+.5*pat):0)-(p.cash-tile.cost<2&&p.time+d<(PAY.find(k=>k>p.time)??END)?(.2+.7*(1-risk)):0);
 if(s.leather.some(k=>p.time<k&&k<=p.time+d))econ+=.45+.55*agg;
 if(p.time+d<=opp.time)econ+=.15+.35*agg;
 let options=tile.placements.filter(q=>!(q.mask&b));if(!options.length)continue;
