@@ -217,26 +217,20 @@ export default game;
 /*__UI__*/
 import {createCardKit} from '../src/card-kit.js';
 import {UNO_CARD_PILOT_CSS} from '../src/uno-card-pilot-style.js';
-import {iconSVG,backSVG} from '../src/uno-family-art.js';
+import {iconSVG,backSVG,unoGlyphMarkup} from '../src/uno-family-art.js';
 
 // ---------- 화면: "초록 펠트 카드 테이블" ----------
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const PAL = { red: '#e83c43', yellow: '#f5bd29', green: '#26985e', blue: '#3279dc' };
 const SYM = { skip: '⊘', reverse: '⇄', draw2: '+2', wild: '', wild4: '+4' };
-const ART_KEYS = [...COLORS.map(c => 'frame-' + c), 'frame-wild', ...Array.from({length:10},(_,i)=>'num-'+i), ...Object.keys(SYM).map(k=>'icon-'+k), 'back'];
+const ART_KEYS = [...COLORS.map(c => 'frame-' + c), 'frame-wild', ...Array.from({length:10},(_,i)=>'num-'+i), 'num-plus', 'num-times', ...Object.keys(SYM).map(k=>'icon-'+k), 'back'];
 // Printed card faces: 5:7 blank frame, one central pictogram, mirrored corner
 // marks. Card names remain accessible metadata, never painted as action codes.
 export function cardSVG(id,cls=''){return cardWithArt(id,{},cls);}
 export function cardWithArt(id,art={},cls=''){
  const image=(u,x,y,w,h)=>'<image href="'+esc(u)+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid meet"/>';
  const nested=(xml,x,y,w,h)=>xml?xml.replace(/^<svg[^>]*>/,'<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" viewBox="0 0 100 100">'):'';
- const glyph=(value,x,y,w,h)=>{
-  const png=/^\d$/.test(value)?art['num-'+value]:null;
-  if(png)return image(png,x,y,w,h);
-  const size=value.length>1?w*.66:w*.90;
-  const direction=value==='6'||value==='9';
-  return '<text x="'+(x+w/2)+'" y="'+(y+h*.78)+'" text-anchor="middle" font-family="Arial,sans-serif" font-style="italic" font-size="'+size+'" font-weight="900" fill="#fffaf2" stroke="#211b17" stroke-width="'+(w*.055)+'" stroke-linejoin="round" paint-order="stroke">'+esc(value)+'</text>'+(direction?'<path d="M'+(x+w*.28)+' '+(y+h*.88)+' h'+(w*.44)+'" stroke="#211b17" stroke-width="'+(w*.04)+'" stroke-linecap="round"/>':'');
- };
+ const glyph=(value,x,y,w,h)=>unoGlyphMarkup(value,x,y,w,h,key=>art[key]);
  const pictogram=(kind,x,y,w,h)=>art['icon-'+kind]?image(art['icon-'+kind],x,y,w,h):nested(iconSVG(kind),x,y,w,h);
  if(id==null)return '<span class="un-card back'+cls+'" role="img" aria-label="뒷면">'+(art.back?'<svg viewBox="0 0 100 140">'+image(art.back,0,0,100,140)+'</svg>':backSVG('classic'))+'</span>';
  const c=CARDS[id],k=c.kind,numeric=/^\d+$/.test(k),clr=PAL[c.color]||'#171b20',frame=art['frame-'+(c.color||'wild')];
