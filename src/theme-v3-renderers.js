@@ -3,7 +3,7 @@ import {TYPE,NUMERIC_ROLES,cssVariables} from '../core/theme-v3-spec.js';
 import {profile,resolveRole,resolveNumeric,resolveMedia,describeContext} from '../core/theme-v3-engine.js';
 import {ROLES} from '../core/ui-kit.js';
 import {surfaceProfile} from '../core/ui-surface.js';
-import {masterFinish,commonBackground,masterFrameKit,masterFrameVars,masterTypography} from '../core/theme-master.js';
+import {masterFinish,commonBackground,masterFrameKit,masterTypography} from '../core/theme-master.js';
 import {BUILTIN_UI} from './ui-builtins.js';
 import {createThemeImagePool,createThemeIcon} from './theme-adapter.js';
 import {createNumberKit,formatNumber} from './number-kit.js';
@@ -110,12 +110,12 @@ export function createV3Session({context,app={},document:doc=globalThis.document
     palette(j,p);j.attr('data-v3-edge',p.finish.edge);j.css('--v3-texture',texture(p.finish.surface));j.css('--v3-radius',p.finish.radius+'px');
     if(master){const f=masterFinish(p.id);if(f){j.attr('data-v3-master-finish','4');for(const k of ['panel','log','button','primary','danger','bubble','shadow','scale','blend','lightBlend','dangerBlend'])j.css('--tm-'+k,f[k]);}}
     const surface=master?surfaceProfile(p.id,id):null;
-    if(surface){j.attr('data-ba-surface',surface.material);j.attr('data-ba-surface-kind',surface.kind);for(const [key,value] of Object.entries(surface.vars))j.css(key,value);}
+    if(surface){j.attr('data-ba-surface',surface.material);j.attr('data-ba-surface-kind',surface.kind);j.attr('data-ui-surface','on');j.attr('data-surface-frame','off');for(const [key,value] of Object.entries(surface.vars))j.css(key,value);}
     const frame=master?masterFrameKit(p.id,id):null;
     if(frame){
      j.attr('data-v3-frame',frame.kind);
-     for(const [key,value] of Object.entries(masterFrameVars(frame)))j.css(key,value);
-     if(a.mode!=='image')j.attr('data-v3-source','v4-frame-kit');
+     j.attr('data-surface-frame','off');
+     if(a.mode!=='image')j.attr('data-v3-source','v4-frameless');
     }
     if(a.mode==='image'||(a.mode==='builtin'&&!frame)){
      state.lease=pool.acquire(a.mode==='builtin'?assetUrl(a.record.url):a.record.dataUrl,{builtin:a.mode==='builtin'});
