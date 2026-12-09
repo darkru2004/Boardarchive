@@ -450,6 +450,9 @@ const game = {
     else if (++s.step >= s.prev.length) s.over = true;
   },
   botChoose(s, traits, rng, info) {
+    // S4: four competitive strategy bands; character skill ratings/traits stay unchanged.
+    const skill=traits.skill??5;
+    if(skill>1)traits={...traits,skill:skill<=3?2:skill<=6?5:skill<=8?8:10};
     const seat = (info && info.seat != null) ? info.seat : seatNow(s);
     return s.phase === 'pick' ? choosePick(s, seat, traits, rng, info) : choosePlace(s, seat, traits, rng);
   },

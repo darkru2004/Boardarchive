@@ -185,5 +185,23 @@ await test(G,'초보도 미공개 타일 순서를 사용하지 않고 합법 �
   }
 });
 
+await test(G,'S4: 표시 실력 구간 내 동일 전략, 성향과 상태 불변',()=>{
+  for(let seed=1;seed<=4;seed++){
+    const s=kd.newGame({players:P(2),options:{duel:false,mk:true,harmony:true},rng:makeRng(seed)});
+    const r=makeRng(seed*17);
+    for(let k=0;k<20&&!kd.isOver(s);k++){
+      const seat=kd.currentSeat(s),before=JSON.stringify(s);
+      for(const band of [[2,3],[4,5,6],[7,8],[9,10]]){
+        const tr=T({skill:band[0],aggression:2+seed,patience:2+seed,risk:2+seed}),original=JSON.stringify(tr);
+        const a=kd.botChoose(s,tr,makeRng(k+99),info(seat));
+        eq(JSON.stringify(tr),original);
+        for(const skill of band.slice(1))eq(kd.botChoose(s,{...tr,skill},makeRng(k+99),info(seat)),a);
+        assert(kd.legalMoves(s).some(m=>JSON.stringify(m)===JSON.stringify(a.move)));
+      }
+      eq(JSON.stringify(s),before);
+      kd.applyMove(s,kd.botChoose(s,T({skill:8}),r,info(seat)).move);
+    }
+  }
+});
 process.exit(report('킹도미노 테스트') ? 1 : 0);
 
