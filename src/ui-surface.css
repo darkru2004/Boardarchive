@@ -49,3 +49,8 @@
 
 /* V1.3 frameless comparison: no decorative rim in any button state. Keep depth. */
 [data-ui-surface="on"][data-ba-surface][data-ba-surface-kind][data-surface-frame="off"]:not([data-te-paint="image"]):not([data-v3-paint="image"]):not(#_):not(#_){border-image:none!important;border-color:transparent!important;background-clip:border-box!important;}
+
+/* CLASSIC: load one Korean serif family for the frameless sample, with role weights. */
+#themeV4Material[data-preview-theme="classic"] .ba-surface-preview{font-family:"Noto Serif KR","Nanum Myeongjo",Batang,serif;font-weight:400;line-height:1.5}
+#themeV4Material[data-preview-theme="classic"] .ba-surface-preview [data-ba-surface-kind="button"]{font-family:inherit;font-weight:600;letter-spacing:.025em}
+#themeV4Material[data-preview-theme="classic"] .ba-surface-preview [data-ba-surface-kind="counter"]{font-weight:700;font-variant-numeric:tabular-nums}
