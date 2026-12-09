@@ -1,4 +1,4 @@
-/* UI SURFACE V1.1. An explicit data-ui-surface="on" is required.
+/* UI SURFACE V1.2. An explicit data-ui-surface="on" is required.
    No decoration on game boards, player slots, cards, user-installed image paint or OFF paths.
    Shadow and translate never change layout size. Existing V4 9-slice is the sole rim. */
 [data-ui-surface="on"][data-ba-surface][data-ba-surface-kind]:not([data-te-paint="image"]):not([data-v3-paint="image"]):not(#_){
@@ -6,6 +6,8 @@
  /* Enlarge the existing single image rim, not the layout border box. */
  border-image-width:var(--surface-rim)!important;
  border-image-outset:0!important;
+ border-radius:var(--surface-radius,4px)!important;
+ background-clip:padding-box!important;
 }
 [data-ui-surface="on"][data-ba-surface][data-ba-surface-kind="button"]:not([data-te-paint="image"]):not([data-v3-paint="image"]):not(#_){
  transition:box-shadow 120ms ease,translate 120ms ease,filter 120ms ease;
@@ -29,13 +31,18 @@
  [data-ui-surface="on"][data-ba-surface][data-ba-surface-kind="button"]:not(#_){transition:none!important;translate:none!important;transform:none!important}
 }
 /* Standalone settings sample uses the exact same finishing rules. */
-.ba-surface-preview{display:grid;gap:18px;padding:8px 3px 16px;min-width:0}
-.ba-surface-preview-controls{display:flex;flex-wrap:wrap;gap:14px 10px}
-.ba-surface-preview [data-ba-surface-kind="button"]{min-height:52px;padding:13px 17px;box-sizing:border-box;font:inherit;font-weight:700;cursor:pointer}
-.ba-surface-preview [data-ba-surface-kind="panel"]{padding:19px;min-width:0;box-sizing:border-box}
+.ba-surface-preview{display:grid;grid-template-columns:minmax(0,1fr);gap:15px;padding:8px 3px 12px;min-width:0;max-width:100%;box-sizing:border-box}
+.ba-surface-preview-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;min-width:0;max-width:100%}
+.ba-surface-preview [data-ba-surface-kind="button"]{min-width:0;max-width:100%;min-height:52px;padding:11px 10px;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;font:inherit;font-weight:700;cursor:pointer}
+.ba-surface-preview [data-ba-surface-kind="panel"]{padding:15px;min-width:0;max-width:100%;box-sizing:border-box}
 .ba-surface-preview [data-ba-surface-kind="counter"],.ba-surface-preview [data-ba-surface-kind="bubble"]{display:inline-block;padding:9px 12px;box-sizing:border-box;max-width:100%;overflow-wrap:anywhere}
 
 @media(hover:hover){[data-surface-preview="true"][data-ba-surface-kind="button"]:hover:not(:disabled){border-image-source:var(--tm-frame-hover)!important}}
 [data-surface-preview="true"][data-ba-surface-kind="button"][aria-pressed="true"]:not(:disabled){border-image-source:var(--tm-frame-selected)!important}
 [data-surface-preview="true"][data-ba-surface-kind="button"]:active:not(:disabled){border-image-source:var(--tm-frame-pressed)!important}
 [data-surface-preview="true"][data-ba-surface-kind="button"]:disabled{border-image-source:var(--tm-frame-disabled)!important;cursor:not-allowed}
+
+#themeV4Material{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+#themeV4Material .ba-surface-legacy{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+#themeV4Material .ba-surface-legacy-controls{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;max-width:100%}
+#themeV4Material .ba-surface-legacy-controls>span{min-width:0;max-width:100%;box-sizing:border-box;text-align:center;overflow-wrap:anywhere}
