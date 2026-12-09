@@ -52,3 +52,8 @@ assert.equal(projectZone(normalizeZone({id:'deck',role:'deck'})).thickness,0);
 assert.equal(projectZone(normalizeZone({id:'deck',role:'deck',count:100})).thickness,10);
 assert.equal(projectZone(normalizeZone({id:'hand',role:'hand',count:100})).thickness,0);
 console.log('card public pile thickness: 4 checks passed');
+
+const scatter=normalizeZone({id:'discard',role:'discard',layout:'scatter-stack',count:10,cards:Array.from({length:7},(_,i)=>({id:'c'+i,face:'front',definitionId:'red',selectable:false}))});
+assert.deepEqual(projectZone(scatter).cards.map(c=>c.id),['c2','c3','c4','c5','c6']);
+const hiddenScatter=projectZone(normalizeZone({id:'deck',role:'deck',layout:'scatter-stack',count:70}));
+assert.equal(hiddenScatter.placeholder,true);assert.equal(hiddenScatter.cards.length,0);
