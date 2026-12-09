@@ -2149,6 +2149,22 @@
             "hint": "투명 PNG"
           },
           {
+            "id": "ui-click-flash",
+            "label": "UI 클릭 플래시",
+            "w": 512,
+            "h": 341,
+            "max": 1,
+            "hint": "투명 클릭 빛 FX"
+          },
+          {
+            "id": "ui-confirm-ring",
+            "label": "UI 확정 파동",
+            "w": 512,
+            "h": 341,
+            "max": 1,
+            "hint": "투명 확정 빛 FX"
+          },
+          {
             "id": "back",
             "label": "카드 뒷면",
             "w": 1000,
