@@ -17,6 +17,7 @@ export function masterSettingsCard(app){
   if(id==='auto')id=RECOMMENDED[scope.value]||'classic';
   const p=commonBackground(id),f=masterFinish(id),profile=PROFILES[id],type=masterTypography(id);
   sample.style.fontFamily=type?.body||'';
+  sample.dataset.previewTheme=id||'';
   sample.style.backgroundImage=p?p.image:'';sample.style.backgroundBlendMode=p?p.blend:'';sample.style.backgroundColor=p?p.color:'';sample.style.backgroundSize=p?'auto,auto,cover,auto':'';sample.style.color=p?profile.palette.text:'';
   sample.replaceChildren(h('strong',{},p?profile.label+' · '+p.asset.split('/').at(-1).replace('.webp',''):'게임별 추천 또는 기존 디자인'));
   if(p){
@@ -37,7 +38,7 @@ export function masterSettingsCard(app){
     const style='border:1px solid transparent;border-image:'+v['--tm-frame-normal']+' '+kit.slice+'/'+kit.width+' stretch;background-color:'+bg+';background-image:'+f[paint]+';background-size:auto,auto,'+f.scale+' auto,auto;background-blend-mode:'+(paint==='primary'||paint==='bubble'?f.lightBlend:paint==='danger'?f.dangerBlend:f.blend)+';border-radius:'+f.radius+';color:'+ink+';--surface-face:'+bg+';--uik-accent:'+pal.accent+';'+Object.entries({...surface.vars,...v}).map(([k,val])=>k+':'+val).join(';');
     return h(tag,{'data-ui-surface':'on','data-ba-surface':surface.material,'data-ba-surface-kind':surface.kind,'data-surface-preview':'true','data-surface-frame':'off',style,...attrs},label);
    };
-   const elevated=h('div',{class:'ba-surface-preview'},h('small',{},'입체 UI V1.3 · '+({wood:'원목',brass:'황동',soft:'소프트'}[surfaceProfile(id,'button-normal').material])+' · 프레임 없음 / 눌러보기'));
+   const elevated=h('div',{class:'ba-surface-preview'},h('small',{},'입체 UI V1.4 · '+({wood:'원목',brass:'황동',soft:'소프트'}[surfaceProfile(id,'button-normal').material])+' · 프레임 없음 / 눌러보기'+(id==='classic'?' · Noto Serif KR':'')+''));
    const toggle=surfaceNode('button','button-primary','선택',{type:'button','aria-pressed':'false'});
    toggle.addEventListener('click',()=>toggle.setAttribute('aria-pressed',String(toggle.getAttribute('aria-pressed')!=='true')));
    const panel=surfaceNode('div','panel-modal','대화상자');

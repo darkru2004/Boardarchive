@@ -28,7 +28,7 @@ export function masterFontPrefs(raw={}){
 const SANS='system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
 const SERIF='"Noto Serif KR","Nanum Myeongjo","Batang","AppleMyungjo",Georgia,serif';
 const MASTER_TYPE=freeze({
- classic:{body:SERIF,display:'Georgia,'+SERIF,weight:700},
+ classic:{body:SERIF,display:SERIF,weight:700},
  casino:{body:SANS,display:'Georgia,'+SERIF,weight:800},
  retro:{body:SANS,display:'"Courier New",'+SANS,weight:700},
  casual:{body:'"Arial Rounded MT Bold","Trebuchet MS",'+SANS,display:'"Arial Rounded MT Bold","Trebuchet MS",'+SANS,weight:800},
