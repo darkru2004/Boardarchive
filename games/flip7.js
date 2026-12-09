@@ -482,7 +482,12 @@ const FLIP7_VIEWPORT_CSS=`
  .g-flip7.g-flip7 .f7-top{min-height:0!important;flex-wrap:nowrap;padding:1px 40px 1px 3px!important}
  .g-flip7.g-flip7 .f7-top>b{display:none}
  .g-flip7.g-flip7 .f7-top :is(.f7-round,.f7-remain){white-space:nowrap;flex-wrap:nowrap;font-size:10px!important}
- .g-flip7.g-flip7 .f7-seat,.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child){display:grid!important;grid-column:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "cards" "stat";gap:2px;min-height:0;min-width:0;align-items:stretch;padding:2px!important}
+ .g-flip7.g-flip7 .f7-seat,.g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child){display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "cards" "stat";gap:2px;min-height:0;min-width:0;align-items:stretch;padding:2px!important}
+ .g-flip7.g-flip7[data-f7-opponents] .f7-opponents>.f7-seat:nth-child(1){grid-area:o1}
+ .g-flip7.g-flip7[data-f7-opponents] .f7-opponents>.f7-seat:nth-child(2){grid-area:o2}
+ .g-flip7.g-flip7[data-f7-opponents] .f7-opponents>.f7-seat:nth-child(3){grid-area:o3}
+ .g-flip7.g-flip7[data-f7-opponents] .f7-opponents>.f7-seat:nth-child(4){grid-area:o4}
+ .g-flip7.g-flip7[data-f7-opponents] .f7-opponents>.f7-seat:nth-child(5){grid-area:o5}
  .g-flip7.g-flip7 .f7-seat .f7-head{grid-area:head;min-height:var(--f7-portrait-h);align-content:center}
  .g-flip7.g-flip7 .f7-seat .f7-stat{grid-area:stat;min-width:0;font-size:10px!important;line-height:1.1!important;margin:0!important;gap:1px 4px!important;justify-content:space-between;align-content:center}
  .g-flip7.g-flip7 .f7-opponents .f7-stat .f7-v3-stat:nth-child(3){display:none} /* projected = total + current, both retained */
