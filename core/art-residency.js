@@ -3,10 +3,11 @@
 import {isSafePortrait} from './backup.js';
 export const COLD_ART=Symbol('installed game art, not resident');
 export const isGameArt=key=>typeof key==='string'&&key.startsWith('art:');
+const unoFamily=id=>['uno-expansion','uno-all-wild','uno-no-mercy','uno-spin','uno-golf'].includes(id);
+const belongs=(key,id)=>id!==null&&(key.startsWith('art:'+id+':')||(unoFamily(id)&&/^art:uno:num-[0-9]:01$/.test(key)));
 export function releaseGameArt(app,keep=null){
  app.artGeneration=(app.artGeneration||0)+1;
- const prefix=keep===null?null:'art:'+keep+':';
- for(const key of app.portraits.keys())if(isGameArt(key)&&(!prefix||!key.startsWith(prefix)))app.portraits.set(key,COLD_ART);
+ for(const key of app.portraits.keys())if(isGameArt(key)&&!belongs(key,keep))app.portraits.set(key,COLD_ART);
  return app.artGeneration;
 }
 export async function loadPortraitIndex(app){
@@ -21,8 +22,7 @@ export async function loadPortraitIndex(app){
 }
 export async function loadGameArt(app,id){
  const epoch=releaseGameArt(app,id);
- const prefix='art:'+id+':';
- const keys=[...app.portraits.keys()].filter(k=>isGameArt(k)&&k.startsWith(prefix)&&app.portraits.get(k)===COLD_ART);
+ const keys=[...app.portraits.keys()].filter(k=>isGameArt(k)&&belongs(k,id)&&app.portraits.get(k)===COLD_ART);
  const rows=await app.storage.getMany('portraits',keys);
  if(epoch!==app.artGeneration)return false;
  for(const {key,value} of rows){
