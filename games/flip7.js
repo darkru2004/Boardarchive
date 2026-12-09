@@ -107,7 +107,7 @@ function mount(container,ctx){
 .g-flip7 .f7-floating-speech .f7-line{font-size:inherit;line-height:inherit}
 @media(min-width:1000px){.g-flip7 .f7-log.f7-dialogue-log{block-size:100px;min-block-size:100px;max-block-size:100px}}
 `;
- style.textContent+=MOBILE_FLIP7_CSS+FLIP7_TABLE_REFERENCE_CSS;
+ style.textContent+=MOBILE_FLIP7_CSS+FLIP7_TABLE_REFERENCE_CSS+FLIP7_OPEN_ART_CSS;
  const panel=document.createElement("div");panel.className="f7-panel";root.append(panel);
  const v3=ctx.themeV3?.numbers?createFlip7V3View(root,panel,ctx.themeV3):null;
  const fx=ctx.fx?ctx.fx.scope(root):new Proxy({}, {get:(_,k)=>k==="rect"?()=>null:k==="material"||k==="lock"?()=>()=>{}:()=>Promise.resolve()});
@@ -138,10 +138,10 @@ function mount(container,ctx){
  function initBoard(){
   root.classList.toggle("f7-vengeance",s.mode!=="base");
   root.dataset.f7Opponents=String(players.length-1);
-  const bg=art(modeKey("bg"))||art("bg");if(bg)root.style.backgroundImage='linear-gradient(#101c1c65,#101c1cba),url("'+bg.replace(/["\\\n\r]/g,"")+'")';
+  const bg=art(modeKey("bg"))||art("bg");root.classList.toggle("f7-has-bg",!!bg);root.style.backgroundImage=bg?'url("'+bg.replace(/["\\\n\r]/g,"")+'")':'';
   const back=art(modeKey("back"))||art("back");
   panel.innerHTML='<div class="f7-top"><b>'+esc(MODES[s.mode])+'</b><span class="f7-round"></span><span class="f7-remain"></span></div><div class="f7-opponents">'+players.filter(p=>p.seat!==human).map(p=>seatShell(p.seat)).join("")+'</div><div data-ui-role="panel-standard" class="f7-middle"><div><div class="f7-pile" data-skin="card">'+(back?'<img class="f7-frame" src="'+esc(back)+'" alt="" draggable="false">':"F7")+'</div><small>DRAW</small></div><div><div class="f7-last"></div><small>최근 카드</small></div><div class="f7-message"><div data-ui-role="bubble-speech" class="f7-speech f7-floating-speech" role="status" aria-live="polite" hidden><b class="f7-speaker"></b><span class="f7-line"></span></div><small class="f7-decision"></small></div></div><div class="f7-collection" role="status" aria-label="숫자 카드 수"><span>FLIP 7 · 숫자 카드</span><div class="f7-collection-track" aria-hidden="true">'+Array.from({length:7},()=>'<i></i>').join('')+'</div><b class="f7-collection-count">0 / 7</b></div>'+seatShell(human)+'<div class="f7-actionwrap"></div><details data-ui-role="panel-log" class="f7-log f7-dialogue-log" data-skin="panel" '+(matchMedia("(max-width:700px) and (orientation:portrait)").matches?"":"open")+'><summary>진행 기록</summary><div class="f7-history" tabindex="0" aria-label="플레이 기록"></div></details>';
-  for(const x of panel.querySelectorAll("[data-avatar]")){const i=+x.dataset.avatar,a=ctx.avatar?.(i,30);if(a)x.append(a);else{x.textContent=players[i]?.initial||"AI";x.style.background=players[i]?.color||"#536f62"}}
+  for(const x of panel.querySelectorAll("[data-avatar]")){const i=+x.dataset.avatar,a=ctx.avatar?.(i,44);if(a)x.append(a);else{x.textContent=players[i]?.initial||"AI";x.style.background=players[i]?.color||"#536f62"}}
   v3?.board();latestKey="";actionsKey="";
  }
  function desc(m){const q=s.pending;if(m.t==="target")return name(m.j)+" · "+F7.score(s.players[m.j],s.mode)+"점";if(m.t==="bonus")return m.j===q.i?"내게 +15점":name(m.j)+" −15점";if(m.t==="card")return name(m.j)+" · "+F7.label(s.players[m.j].cards.find(c=>c.id===m.id));if(m.t==="swap")return name(m.j)+" "+F7.label(s.players[m.j].cards.find(c=>c.id===m.id))+" ↔ "+name(m.k)+" "+F7.label(s.players[m.k].cards.find(c=>c.id===m.id2));return m.t}
@@ -402,4 +402,63 @@ const FLIP7_TABLE_REFERENCE_CSS=`
  .g-flip7.g-flip7 .f7-turn-actions button{min-height:54px;font-size:17px!important}
  .g-flip7.g-flip7 .f7-actionwrap:has(.f7-actions>button:nth-child(5)) .f7-actions{max-height:26dvh}
 }
+`;
+
+/* P2: open background and fixed character/card footprints. Existing art only. */
+const FLIP7_OPEN_ART_CSS=`
+.g-flip7.g-flip7.f7-has-bg{background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+.g-flip7.g-flip7 .f7-panel:has(.f7-round){--f7-portrait-w:48px;--f7-portrait-h:62px;--f7-label-shadow:0 1px 2px #000,0 0 5px #0009}
+.g-flip7.g-flip7 .f7-seat:not([data-v3-paint="image"]):not([data-te-paint="image"]):not(#_):not(#_):not(#_):not(#_){
+ background:transparent!important;border-color:transparent!important;border-image:none!important;box-shadow:none!important;outline:none!important
+}
+.g-flip7.g-flip7 .f7-seat.f7-active:not([data-v3-paint="image"]):not([data-te-paint="image"]):not(#_):not(#_):not(#_):not(#_){box-shadow:none!important;outline:none!important}
+.g-flip7.g-flip7 .f7-seat .f7-head{display:grid!important;grid-template-columns:var(--f7-portrait-w) minmax(0,1fr) auto;align-items:center;gap:4px;min-height:var(--f7-portrait-h);padding:0 1px;background:none!important;border:0!important}
+.g-flip7.g-flip7 .f7-seat .f7-avatar{grid-column:1;grid-row:1;align-self:end;width:var(--f7-portrait-w)!important;height:var(--f7-portrait-h)!important;min-width:var(--f7-portrait-w);aspect-ratio:auto!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent;box-shadow:none!important;overflow:visible!important}
+.g-flip7.g-flip7 .f7-seat .f7-avatar:has(>.av:is(.ba-profile-standing,[data-ba-standing])):not(#_):not(#_):not(#_){background:none!important;outline:none!important;border-image:none!important}
+.g-flip7.g-flip7 .f7-seat .f7-avatar:has(>.av:is(.ba-profile-standing,[data-ba-standing]))::before,.g-flip7.g-flip7 .f7-seat .f7-avatar:has(>.av:is(.ba-profile-standing,[data-ba-standing]))::after{content:none!important;display:none!important}
+.g-flip7.g-flip7 .f7-seat .f7-avatar>.av:is(.ba-profile-standing,[data-ba-standing]){width:100%!important;height:100%!important;background-size:contain!important;background-position:center bottom!important;background-repeat:no-repeat!important;background-color:transparent!important;border-radius:0!important;border:0!important;box-shadow:none!important;filter:drop-shadow(0 2px 3px #0008)}
+.g-flip7.g-flip7 .f7-seat .f7-avatar>.av:not(.ba-profile-standing):not([data-ba-standing]){width:80%!important;height:auto!important;aspect-ratio:1;border-radius:50%!important;align-self:center}
+.g-flip7.g-flip7 .f7-active .f7-avatar>.av{filter:drop-shadow(0 0 4px #ffd778) drop-shadow(0 0 8px #ffd77888)!important}
+.g-flip7.g-flip7 .f7-seat .f7-who{grid-column:2;grid-row:1;min-width:0;line-height:1.2}
+.g-flip7.g-flip7 .f7-seat .f7-total{grid-column:3;grid-row:1;justify-self:end;white-space:nowrap;background:none!important;box-shadow:none!important;border:0!important;padding:0!important;color:#ffe5a7!important}
+.g-flip7.g-flip7 :is(.f7-who,.f7-total,.f7-stat,.f7-collection,.f7-top,.f7-decision,.f7-middle>div>small,.f7-log summary,.f7-prompt){color:#fff1d5;text-shadow:var(--f7-label-shadow)}
+.g-flip7.g-flip7 .f7-who :is(b,small),.g-flip7.g-flip7 .f7-stat :is(span,.ba-number){color:inherit;text-shadow:var(--f7-label-shadow)}
+.g-flip7.g-flip7 .f7-who .f7-status{font-size:10px;color:#d6e0df}
+.g-flip7.g-flip7 .f7-active .f7-who b{color:#ffdf92}
+.g-flip7.g-flip7 .f7-seat.f7-stayed .f7-status{color:#a8e9bf!important}
+.g-flip7.g-flip7 .f7-seat.f7-bust .f7-status{color:#ffb0a1!important}
+.g-flip7.g-flip7 .f7-seat .f7-progress{display:none} /* score is already printed beside the name */
+.g-flip7.g-flip7 .f7-seat .f7-stat{margin-top:3px;line-height:1.2;gap:3px 6px}
+.g-flip7.g-flip7 .f7-seat .f7-cards{padding:2px 0 4px;align-content:start}
+.g-flip7.g-flip7 .f7-card.f7-has-frame{border:0!important;background:transparent!important;box-shadow:0 2px 4px #0008;border-radius:4px}
+.g-flip7.g-flip7 .f7-card .f7-frame{object-fit:fill}
+.g-flip7.g-flip7 .f7-card .f7-digits{height:66%;max-width:90%;align-items:center;line-height:1}
+.g-flip7.g-flip7 .f7-card .f7-glyph{object-fit:contain;max-width:100%;min-width:0}
+.g-flip7.g-flip7 .f7-card.f7-special .f7-digits{height:39%}
+.g-flip7.g-flip7 .f7-card.f7-special .f7-icon{object-fit:contain}
+.g-flip7.g-flip7 .f7-card.f7-special b{overflow-wrap:anywhere;max-width:100%}
+.g-flip7.g-flip7 .f7-pile:has(>.f7-frame){border:0!important;background:none!important}
+.g-flip7.g-flip7 .f7-collection{background:transparent!important;border:0!important;box-shadow:none!important}
+.g-flip7.g-flip7 .f7-mine .f7-stat .f7-v3-stat:nth-child(2){display:none} /* collection track directly above */
+@media(max-width:700px) and (orientation:portrait){
+ .g-flip7.g-flip7 .f7-panel:has(.f7-round){--f7-portrait-w:36px;--f7-portrait-h:48px;gap:4px!important}
+ .g-flip7.g-flip7 .f7-seat{padding:2px 3px!important}
+ .g-flip7.g-flip7 .f7-seat .f7-head{grid-template-columns:var(--f7-portrait-w) minmax(0,1fr);grid-template-rows:1fr auto;gap:0 4px;min-height:var(--f7-portrait-h)}
+ .g-flip7.g-flip7 .f7-seat .f7-avatar{grid-column:1;grid-row:1/3}
+ .g-flip7.g-flip7 .f7-seat .f7-who{grid-column:2;grid-row:1;align-self:end}
+ .g-flip7.g-flip7 .f7-seat .f7-total{grid-column:2;grid-row:2;justify-self:start;align-self:start;font-size:13px!important}
+ .g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child){grid-template-areas:"head cards" "stat cards";grid-template-columns:minmax(90px,.9fr) minmax(0,1.5fr);align-items:center}
+ .g-flip7.g-flip7 .f7-opponents .f7-cards{display:flex;flex-wrap:wrap;gap:2px;min-height:34px}
+ .g-flip7.g-flip7 .f7-opponents .f7-card{width:calc((100% - 8px)/5);max-width:36px;aspect-ratio:5/7}
+ .g-flip7.g-flip7 .f7-opponents>.f7-seat:last-child:nth-child(odd):not(:only-child) .f7-card{width:calc((100% - 10px)/6)}
+ .g-flip7.g-flip7 .f7-mine{--f7-portrait-w:42px;--f7-portrait-h:56px}
+ .g-flip7.g-flip7 .f7-mine .f7-head{grid-template-columns:var(--f7-portrait-w) minmax(0,1fr) auto;grid-template-rows:auto;min-height:var(--f7-portrait-h)}
+ .g-flip7.g-flip7 .f7-mine .f7-avatar{grid-row:1}
+ .g-flip7.g-flip7 .f7-mine .f7-who{align-self:center}
+ .g-flip7.g-flip7 .f7-mine .f7-total{grid-column:3;grid-row:1;align-self:center;justify-self:end;font-size:18px!important}
+ .g-flip7.g-flip7 .f7-mine .f7-cards{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;min-height:60px}
+ .g-flip7.g-flip7 .f7-mine .f7-card{width:100%;max-width:100%;font-size:clamp(22px,7vw,34px)}
+}
+@media(min-width:1000px){.g-flip7.g-flip7 .f7-panel:has(.f7-round){--f7-portrait-w:62px;--f7-portrait-h:80px}}
+@media(orientation:landscape) and (max-height:560px){.g-flip7.g-flip7 .f7-panel:has(.f7-round){--f7-portrait-w:35px;--f7-portrait-h:46px}}
 `;
