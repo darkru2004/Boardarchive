@@ -166,6 +166,11 @@ function createAI(rules,profiles){
  const shuffled=(a,rng)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng.next()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a};
  const profile=id=>profiles[id]||neutral;
  function botChoose(s,traits={},rng,context={}){
+ // S4: competitive strategy bands only; solo scenarios and restrictions retain their policy.
+ if(!s.over&&s.seats.length>=2&&!s.restriction&&!s.scenario){
+  if(traits.random){const legal=rules.legalMoves(s);return {move:legal[Math.floor(rng.next()*legal.length)],reason:"random",candidates:legal.length};}
+  const raw=traits.skill??5;if(raw>1)traits={...traits,skill:raw<=3?2:raw<=6?5:raw<=8?8:10};
+ }
  if(s.over)throw Error("game ended");const i=s.active,b=s.boards[i],id=context.characterId??s.players?.[i]?.characterId, [fav,hab,focus,plan,saving,deny]=profile(id);
  const skill=clamp((traits.skill??5)/10),risk=clamp((traits.risk??5)/10),patience=clamp((traits.patience??5)/10),remaining=(s.rounds??20)-Math.floor(s.turn/s.seats.length),early=remaining/(s.rounds??20);
  const oldH=rules.habitatScore(b,s.restriction),oldW=rules.wildlifeFor(s,b,i,true),front=rules.frontier(b),cost=s.restriction===8?2:1,canPay=s.nature[i]>=cost;
