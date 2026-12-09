@@ -4,7 +4,7 @@ import {isSafePortrait} from './backup.js';
 export const COLD_ART=Symbol('installed game art, not resident');
 export const isGameArt=key=>typeof key==='string'&&key.startsWith('art:');
 const unoFamily=id=>['uno-expansion','uno-all-wild','uno-no-mercy','uno-spin','uno-golf'].includes(id);
-const belongs=(key,id)=>id!==null&&(key.startsWith('art:'+id+':')||(unoFamily(id)&&/^art:uno:num-[0-9]:01$/.test(key)));
+const belongs=(key,id)=>id!==null&&(key.startsWith('art:'+id+':')||(unoFamily(id)&&/^art:uno:num-(?:[0-9]|plus|times):01$/.test(key)));
 export function releaseGameArt(app,keep=null){
  app.artGeneration=(app.artGeneration||0)+1;
  for(const key of app.portraits.keys())if(isGameArt(key)&&!belongs(key,keep))app.portraits.set(key,COLD_ART);
