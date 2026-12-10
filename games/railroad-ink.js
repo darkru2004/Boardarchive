@@ -60,7 +60,7 @@ export function viewFor(s,seat){return {...copy(s),players:s.players.map(p=>({se
 export function botChoose(s,traits={},rng,context={}){
  if(s.players.length>1){const raw=traits.skill??5;if(raw>1)traits={...traits,skill:raw<=3?2:raw<=6?5:raw<=8?8:10};}
  const seat=context.seat??s.seat,p=s.players[seat],style=styles[profiles[p.characterId]??0];
- const m=AI.chooseMove(s.boards[seat],{style,rng:rnd(rng),traits});
+ const m=AI.chooseMove(s.boards[seat],{style,rng:rnd(rng),traits,competitive:s.players.length>1});
  return {move:m?{type:'place',...m}:{type:'end'},reason:m?'route':'round'};
 }
 export function result(s){

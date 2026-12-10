@@ -20,15 +20,30 @@ function opportunities(board){
  }}
  return {free,clashes,exitDistance};
 }
+// Public-board frontier heuristic: distinct exit-bearing networks and unclaimed exits.
+function potential(board){
+ const parent=Array.from({length:196},(_,i)=>i),root=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i},join=(a,b)=>{parent[root(a)]=root(b)};
+ const open=[],exits=[];
+ for(let i=0;i<49;i++){const t=board[i],x=i%7,y=(i/7)|0;if(!t){for(let d=0;d<4;d++){let type=exitAt(x,y,d);if(type!=='-')open.push({x,y,d,type,k:-1,exit:true})}continue;}
+ const p=ports(t.id,t.rotation,t.flip);for(let d=0;d<4;d++){if(p[d]==='-')continue;for(let j=0;j<d;j++)if(p[j]!=='-'&&(t.id!=='overpass'||p[d]===p[j]))join(i*4+d,i*4+j);
+ let nx=x+D[d][0],ny=y+D[d][1];if(nx<0||nx>6||ny<0||ny>6){if(exitAt(x,y,d)===p[d])exits.push(i*4+d);continue;}let j=ny*7+nx,n=board[j];if(!n)open.push({x:nx,y:ny,d:(d+2)%4,type:p[d],k:i*4+d});else if(ports(n.id,n.rotation,n.flip)[(d+2)%4]===p[d])join(i*4+d,j*4+(d+2)%4);
+ }}
+ const counts=new Map();for(const k of exits){let z=root(k);counts.set(z,(counts.get(z)||0)+1)}
+ let merit=0;const best=new Map();
+ for(const a of open){if(a.exit)continue;const k=root(a.k),n=counts.get(k)||0;if(!n)continue;for(const b of open){if(a===b||a.type!==b.type||!b.exit&&root(b.k)===k||!b.exit&&!counts.get(root(b.k)))continue;const dist=Math.abs(a.x-b.x)+Math.abs(a.y-b.y);if(dist>4||dist===0&&a.d===b.d)continue;let v=1/(1+dist);best.set(k,Math.max(best.get(k)||0,v));}}
+ for(const v of best.values())merit+=v;
+ return {merit,exits:exits.length};
+}
 function value(board,round,w){const s=score(board),o=opportunities(board),remaining=(7-round)/6;
+ if(w.expert){const p=potential(board);return s.total+(7-round)/6*(p.merit*6+p.exits*.8+o.free*.75-o.clashes*.6+.20*(s.network*(w.network-1.3)+(s.highway+s.railway)*(w.long-1)+s.center*(w.center-1)-s.errors*(w.error-.65)));}
  return s.network*w.network+(s.highway+s.railway)*w.long+s.center*w.center-s.errors*w.error+remaining*(o.free*w.frontier+o.exitDistance*.18-o.clashes*.6);
 }
-export function chooseMove(s,{style='balanced',rng=Math.random,traits={}}={}){
+export function chooseMove(s,{style='balanced',rng=Math.random,traits={},competitive=false}={}){
  if(s.finished)return null;
  const baseStyle=STYLES[style]||STYLES.balanced;
  const norm=(v,d=5)=>Number.isFinite(v)?Math.max(0,Math.min(10,v)):d;
  const risk=(norm(traits.risk)-5)/5,patience=(norm(traits.patience)-5)/5,skill=(norm(traits.skill)-5)/5;
- const w={...baseStyle,network:baseStyle.network*(1+.10*patience),long:baseStyle.long*(1+.12*risk),frontier:baseStyle.frontier*(1+.20*patience),error:baseStyle.error*(1-.22*risk),noise:baseStyle.noise*(1-.45*skill)};
+ const w={...baseStyle,expert:competitive&&skill>=.4,network:baseStyle.network*(1+.10*patience),long:baseStyle.long*(1+.12*risk),frontier:baseStyle.frontier*(1+.20*patience),error:baseStyle.error*(1-.22*risk),noise:baseStyle.noise*(1-.45*skill)};
  if(traits.random===true){const legal=[];for(let die=0;die<4;die++)if(!s.used[die])for(const c of candidates(s.board,s.dice[die]))legal.push({die,...c});if(legal.length)return legal[Math.floor(rng()*legal.length)];return null;}
  let best=null,top=-Infinity;
  const base=value(s.board,s.round,w);
