@@ -59,3 +59,11 @@ test('Stack limit applies only to newly created games containing Stack',()=>{
  assert.throws(()=>create(10,['reverse','stack']),/최대 6인/);
  assert.equal(create(10,['reverse']).n,10);
 });
+
+test('Stack house limit counts committed actions and finishes after the existing attack chain',()=>{
+ const rng=makeRng(93),s=expansion.newGame({players:Array.from({length:6},()=>({})),rng,options:{packs:['stack']}});
+ let steps=0;
+ while(!expansion.isOver(s)&&steps<500){const m=expansion.botChoose(s,{},rng).move;expansion.applyMove(s,m,rng);steps++;assert.equal(s.stackActions,steps);expansion._t.check(s);if(steps>=300&&!expansion.isOver(s))assert.ok(['reaction','colorChallenge'].includes(s.phase));}
+ assert.ok(expansion.isOver(s));assert.ok(s.limitEnd);assert.ok(steps>=300&&steps<500);assert.equal(expansion.result(s).ranking[0].seat,s.winner);assert.equal(s.hands[s.winner].length,Math.min(...s.hands.map(h=>h.length)));assert.equal(expansion.viewFor(s,0).stackLimit,300);
+ const other=expansion.newGame({players,rng:makeRng(1),options:{packs:['reverse']}});assert.equal(other.stackActions,undefined);
+});
