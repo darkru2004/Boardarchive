@@ -51,3 +51,11 @@ test('projected current-seat state allows the same moves as authoritative state'
   assert.ok(game.isOver(s),game.meta.id);
  }
 });
+
+test('Stack limit applies only to newly created games containing Stack',()=>{
+ const create=(n,packs)=>expansion.newGame({players:Array.from({length:n},()=>({})),rng:makeRng(77),options:{packs}});
+ assert.equal(create(6,['stack']).n,6);
+ assert.throws(()=>create(7,['stack']),/최대 6인/);
+ assert.throws(()=>create(10,['reverse','stack']),/최대 6인/);
+ assert.equal(create(10,['reverse']).n,10);
+});
