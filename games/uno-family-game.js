@@ -10,7 +10,7 @@ import {mountFamily} from '../src/uno-family-ui.js';
 const classic=createClassicFamily(CLASSIC);
 const config={
  classic:{id:'uno-expansion',name:'우노 확장팩',max:10,minutes:15,definitions:[...CLASSIC,...Object.values(CLASSIC_PACKS).flat()],init:classic.newGame,moves:classic.legalMoves,apply:classic.applyMove,choose:classic.botChoose,view:classic.viewFor,result:classic.result,check:classic.check,
- text:'기본 우노의 색상·숫자·기호 일치 규칙에 선택한 확장을 추가합니다. 스택은 공격 누적, 리버스는 방향 전환과 반격, 스왑은 손패 교환, 스피드는 연속 카드 제출, 빌리 아일리시는 색상 전달·챌린지·공개, 디펜스는 공격 방어입니다. 내 손패가 한 장이 되면 UNO를 선언하세요.'},
+ text:'기본 우노의 색상·숫자·기호 일치 규칙에 선택한 확장을 추가합니다. 스택은 공격 누적, 리버스는 방향 전환과 반격, 스왑은 손패 교환, 스피드는 연속 카드 제출, 빌리 아일리시는 색상 전달·챌린지·공개, 디펜스는 공격 방어입니다. 내 손패가 한 장이 되면 UNO를 선언하세요. 스택 포함 신규 게임은 최대 6인, 300행동 제한(하우스룰): 진행 중인 공격 정산 후 손패 수, 손패 점수, 진행 방향 순으로 순위를 정합니다.'},
  'all-wild':{id:'uno-all-wild',name:'우노 올 와일드',max:10,minutes:10,definitions:ALL_WILD,init:newAllWild,moves:allWildMoves,apply:applyAllWild,choose:chooseAllWild,view:allWildView,result:allWildResult,check:checkAllWild,
  text:'모든 카드가 와일드라 색상과 숫자를 맞출 필요가 없습니다. 스킵, 리버스, +2, +4, 지정 공격, 손패 교환을 사용하세요. 한 장 남으면 UNO를 선언하고, 손패를 먼저 비우면 이깁니다.'},
  mercy:{id:'uno-no-mercy',name:'우노 데스매치',max:6,minutes:20,definitions:[...NO_MERCY,...MERCY_EXPANSION],init:newMercy,moves:mercyMoves,apply:applyMercy,choose:chooseMercy,view:mercyView,result:mercyResult,check:checkMercy,
