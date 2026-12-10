@@ -53,6 +53,7 @@ def make_room(host, n=3):
     return host.inner_text("#netRoom").strip()
 def join(guest, room):
     guest.click("#btnJoin"); guest.click("#btnJoinLocal"); guest.fill("#netRoomInput", room); guest.click("#netJoinGo")
+    host.click("#netLocalStart", timeout=30000)
 
 with sync_playwright() as pw:
     br = pw.chromium.launch(executable_path="/usr/bin/google-chrome", headless=True, args=["--no-sandbox", "--allow-loopback-in-peer-connection", "--disable-features=WebRtcHideLocalIpsWithMdns"])

@@ -5,8 +5,7 @@ import {applyUiKit,uiRole} from './ui-kit.js';
 import {createOnlineRoom,joinOnlineRoom} from '../core/online-link.js';
 import {onlineGuestLimit,inviteURL,readySlots,mapGuests} from '../core/online-lobby.js';
 import {compatInfo,checkCompat} from '../core/compat.js';
-import {drawSeats} from '../core/seating.js';
-import {makeRng} from '../core/rng.js';
+import {createSeatSetup} from './seat-setup.js';
 import {makeNetGuest} from '../core/netplay.js';
 import {launchGame,launchGuestGame} from './host.js';
 
@@ -42,13 +41,15 @@ export function openOnlineHost(app,entry,count,difficulty){
       uiRole(start,'button-primary');
       const code=h('div',{id:'onlineRoom',style:'font-family:var(--fd);font-size:44px;letter-spacing:6px;text-align:center;margin:12px 0'},room.code);
       const url=inviteURL(location.href,entry.id,room.code);
+      const editor=createSeatSetup({app,entry,count,difficulty,onChange:valid=>{start.disabled=starting||!readySlots(room,approved).length||room.locked||!room.ready||!valid;}});
       s.body.replaceChildren(h('div',{class:'muted'},entry.name+' · 총 '+count+'인'),code,
-        h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn grow',onclick:()=>copyText(room.code)},'방 번호 복사'),h('button',{class:'btn grow',onclick:()=>copyText(url)},'초대 링크 복사')),slots,h('div',{class:'row',style:'margin-top:12px'},start));
+        h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},h('button',{class:'btn grow',onclick:()=>copyText(room.code)},'방 번호 복사'),h('button',{class:'btn grow',onclick:()=>copyText(url)},'초대 링크 복사')),slots,editor.el,h('div',{class:'row',style:'margin-top:12px'},start));
       function render(){
         if(closed)return;
-        const ready=readySlots(room,approved);
+        const ready=readySlots(room,approved).sort((a,b)=>a-b);
+        if(!starting)editor.update(ready);
         slots.replaceChildren(h('div',{class:'multi-seat'},h('b',{},'방장 · '+(localBadge?.name||'나')),h('span',{class:'multi-seat-state'},'접속 완료')),...room.presence.filter(p=>p.seat>0).map(p=>h('div',{class:'multi-seat'},h('span',{class:'grow'},(badges.get(p.seat)?.name||'참가자 '+p.seat)+' · '+(problems.get(p.seat)||(!p.reserved?'빈자리':!p.online?'연결 끊김':ready.includes(p.seat)?'준비 완료':'버전 확인 중'))),p.reserved&&!starting&&!room.locked?h('button',{class:'btn small',onclick:()=>{try{room.kick(p.seat);}catch(e){s.msg.textContent=e.message;}}},'내보내기'):null)));
-        start.disabled=starting||!ready.length||room.locked||!room.ready;
+        start.disabled=starting||!ready.length||room.locked||!room.ready||!editor.valid();
         s.msg.textContent=starting?'게임 시작 준비 중…':'인간 '+(1+ready.length)+'명 · AI '+(count-1-ready.length)+'명';
       }
       function watch(slot,link){
@@ -60,13 +61,13 @@ export function openOnlineHost(app,entry,count,difficulty){
       for(const p of room.presence)if(p.seat>0&&room.getPeer(p.seat))watch(p.seat,room.getPeer(p.seat));
       render();
       start.onclick=async()=>{
-        if(starting||closed)return;const chosen=readySlots(room,approved);if(!chosen.length)return;starting=true;render();
+        if(starting||closed)return;const chosen=readySlots(room,approved).sort((a,b)=>a-b);if(!chosen.length)return;editor.update(chosen);if(!editor.valid())return;const chosenSeats=editor.getSeats();starting=true;editor.setLocked(true);render();
         try{
           // Kick unapproved reservations before locking. Game participants remain fixed.
           room.lock(chosen);
           await waitFor(()=>{if(!room.ready)throw Error('서버 연결이 끊겼어요.');return room.locked;},fn=>room.on('presence',fn),ctl.signal,10000,'방 잠금에 실패했어요.');
           if(room.presence.some(p=>p.seat>0&&p.reserved!==chosen.includes(p.seat))||chosen.some(x=>!room.getPeer(x)?.ready||approved.get(x)!==room.getPeer(x)))throw Error('참가자가 나갔어요. 새 방을 만들어 주세요.');
-          const seats=attachFamilyBadges(drawSeats({characters:app.characters,count,rng:makeRng(),difficulty:difficulty||'random',gameId:entry.id,guests:chosen.length}),localBadge,chosen.map(slot=>badges.get(slot)));
+          const seats=attachFamilyBadges(chosenSeats,localBadge,chosen.map(slot=>badges.get(slot)));
           const guests=mapGuests(seats,chosen,room);
           clean();transferred=true;closed=true;s.m.close();
           try{await launchGame(app,entry,seats,entry.mode==='coop'?null:difficulty,null,{guests,onlineRoom:room});}catch(e){endRoom(room);toast('실행 오류: '+e.message);}
