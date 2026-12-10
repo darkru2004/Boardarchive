@@ -30,3 +30,8 @@
 
 - First run 47627819053: protocol passed including recovered signaling; 22-title takeover matrix passed 66/66; the four-player matrix stopped at Cascadia because its fixture supplied unsupported scoring mode `base`. Correct the fixture to official scoring set A, keep every game and existing seed/configuration. Rerun before certification.
 
+
+## S4 공용 좌석 V2
+- 온라인·로컬 방장 준비 화면 공통 좌석 설정: 분산(기본), 랜덤, 직접 교환, 다시 배치. 인간끼리 인접 금지(선택) 적용 시 원형 좌석 양 끝 포함 인접 0을 강제. 인간 H명에는 총 2H석 이상 필요(인간 1명 예외). 불가능한 구성은 시작 차단/안내, 2~3인 옵션 비활성. 직접 교환도 제약 준수.
+- 실제 준비된 참가자 슬롯의 정렬 순서와 guest ID를 분리. 참가자 구성 변경 때만 좌석 재생성; 게임 시작 이후 좌석 고정. 참가자 재연결·대타·가족 배지·상성은 확정 좌석 기준. 전송/Worker/게임 규칙 변경 없음. 로컬도 연결 완료 후 방장이 시작 버튼으로 확정. UI 번호는 원형 게임 좌석 순서이며 개별 게임의 시각 배치 및 방향은 게임 규칙을 따른다.
+- 본 작업은 AI 작업과 분리한 브랜치에서 진행. 공용 엔진 및 모의 연결 매핑 검증, 실제 전체 게임/UI 실기 및 배포 전 상태는 별도로 보고.

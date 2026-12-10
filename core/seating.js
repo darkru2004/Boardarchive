@@ -50,3 +50,38 @@ export function allySeatsFor(card, seats) {
   const m = new Map((card.relations || []).filter(r => r.type === 'ally').map(r => [r.id, r.strength || 1]));
   return seats.filter(s => !s.human && !s.remote && m.has(s.characterId) && s.characterId !== card.id).map(s => ({ seat: s.seat, strength: m.get(s.characterId) }));
 }
+
+
+// Lobby-only layout. Game seat IDs remain contiguous; remote guest IDs travel with identities.
+const humanSeat=s=>!!(s.human||s.remote);
+export const canSeparateHumans=(count,humans)=>humans<=1||count>=humans*2;
+export function humanAdjacency(seats){
+  if(seats.length<2)return 0;
+  return seats.reduce((n,s,i)=>n+Number(humanSeat(s)&&humanSeat(seats[(i+1)%seats.length])),0);
+}
+export function layoutSeats(seats,rng,mode='spread',strict=false){
+  const n=seats.length,people=seats.filter(humanSeat),bots=seats.filter(s=>!humanSeat(s)),h=people.length;
+  if(strict&&!canSeparateHumans(n,h))throw Error('인간끼리 인접하지 않으려면 AI가 더 필요해요.');
+  if(mode==='random'&&!strict)return rng.shuffle(seats).map((s,seat)=>({...s,seat}));
+  if(mode==='manual'&&(!strict||!humanAdjacency(seats)))return seats.map((s,seat)=>({...s,seat}));
+  let positions=[];
+  if(mode==='random'&&strict){
+    const valid=[];
+    function walk(start,pick){
+      if(pick.length===h){if(!pick.includes(0)||!pick.includes(n-1))valid.push(pick);return;}
+      for(let i=start;i<n;i++)walk(i+2,[...pick,i]);
+    }
+    if(h<=1)positions=h?[rng.int(n)]:[];else{walk(0,[]);positions=valid[rng.int(valid.length)];}
+  }else{
+    const offset=rng.int(n);
+    positions=Array.from({length:h},(_,i)=>(offset+Math.floor(i*n/h))%n);
+  }
+  const ps=rng.shuffle(people),bs=rng.shuffle(bots),at=new Set(positions);
+  return Array.from({length:n},(_,seat)=>({... (at.has(seat)?ps.shift():bs.shift()),seat}));
+}
+export function swapGameSeats(seats,a,b,strict=false){
+  if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<0||a>=seats.length||b>=seats.length)throw Error('잘못된 좌석이에요.');
+  const out=seats.map((s,i)=>({...seats[i===a?b:i===b?a:i],seat:i}));
+  if(strict&&humanAdjacency(out))throw Error('인간끼리 인접할 수 없어요.');
+  return out;
+}

@@ -4,8 +4,7 @@ import { h, modal, toast } from './ui.js';
 import {applyUiKit,uiRole} from './ui-kit.js';
 import { hostGroup, joinRoom, ROOM_WAIT_MS } from './netroom.js';
 import { makeNetGuest } from '../core/netplay.js';
-import { drawSeats } from '../core/seating.js';
-import { makeRng } from '../core/rng.js';
+import {createSeatSetup} from './seat-setup.js';
 import { launchGame, launchGuestGame } from './host.js';
 import {openOnlineHost,openOnlineJoin} from './online-ui.js';
 import {onlineGuestLimit} from '../core/online-lobby.js';
@@ -30,27 +29,34 @@ export function openHostRoom(app, entry, count, difficulty, guestCount = 1) {
   if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > maxNetGuests(entry, count)) return toast('이 게임에서 지원하는 로컬 인원을 확인해 주세요.');
   const ctl = new AbortController();
   const identity=localFamilyIdentity(app.familyProfiles);
-  const seats = drawSeats({ characters: app.characters, count, rng: makeRng(), difficulty: difficulty || 'random', gameId: entry.id, guests: guestCount });
   const s = sheet(app,entry.id,'로컬 방 만들기', '방을 준비하고 있어요…', () => stop());
-  let closed = false, links = [];
+  let closed = false, links = [], connected = null;
   const stop = () => { if (closed) return; closed = true; ctl.abort(); links.forEach(l => l.close()); s.m.close(); };
   s.cancel.onclick = stop;
   const status = h('div', { id: 'netSlotStatus', class: 'muted' });
+  const start=h('button',{id:'netLocalStart',class:'btn go grow',disabled:true},'게임 시작');uiRole(start,'button-primary');
+  const editor=createSeatSetup({app,entry,count,difficulty,initialSlots:Array.from({length:guestCount},(_,i)=>i+1),onChange:valid=>{start.disabled=!connected||!valid||closed;}});
+  start.onclick=async()=>{
+    if(closed||!connected||!editor.valid())return;
+    if(links.some(l=>!l.ready)){s.msg.textContent='연결이 끊겼어요. 방을 다시 만들어 주세요.';start.disabled=true;return;}
+    const seats=editor.getSeats(),guests=connected;
+    const mapping=guests.map(g=>({seat:seats.find(x=>x.remote&&x.guest===g.slot-1).seat,link:g.link}));
+    closed=true;s.m.close();
+    try{await launchGame(app,entry,attachFamilyBadges(seats,identity,Array.from({length:guestCount},(_,i)=>wireFamilyProfile(guests.find(g=>g.slot===i+1)?.guestHello?.profile))),entry.mode==='coop'?null:difficulty,null,{guests:mapping});}
+    catch(e){links.forEach(l=>l.close());toast(e.message||'게임을 시작하지 못했어요.');}
+  };
   hostGroup({ win: window, entry, guestCount, signal: ctl.signal,
     onStatus: (states, ready) => {
       status.replaceChildren(...states.map((t,i) => h('div', {}, '손님 ' + (i+1) + ' · ' + t)));
-      s.msg.textContent = '연결 ' + ready + '/' + guestCount + ' · 모두 연결되면 시작해요.';
+      s.msg.textContent = '연결 ' + ready + '/' + guestCount + ' · 모두 연결되면 좌석을 확정하고 시작하세요.';
     },
     onRoom: room => s.body.replaceChildren(
       h('div', { style: 'font-family:var(--fd);font-size:44px;letter-spacing:6px;text-align:center;margin:12px 0', id: 'netRoom' }, room),
-      h('div', { class: 'muted' }, count + '인 · 인간 ' + (guestCount+1) + '명 · AI ' + (count-guestCount-1) + '명. 같은 네트워크에서 동일 방 번호와 서로 다른 손님 번호를 선택하세요.'), status) })
+      h('div', { class: 'muted' }, count + '인 · 인간 ' + (guestCount+1) + '명 · AI ' + (count-guestCount-1) + '명. 같은 네트워크에서 동일 방 번호와 서로 다른 손님 번호를 선택하세요.'), status,editor.el,h('div',{class:'row',style:'margin-top:8px'},start)) })
     .then(async ({ guests }) => {
       links = guests.map(g => g.link);
       if (closed || links.some(l => !l.ready)) { links.forEach(l => l.close()); if (!closed) throw Error('연결이 끊겼어요.'); return; }
-      const mapping = guests.map(g => ({ seat: seats.find(x => x.remote && x.guest === g.slot - 1).seat, link: g.link }));
-      closed = true; s.m.close();
-      try { await launchGame(app, entry, attachFamilyBadges(seats,identity,Array.from({length:guestCount},(_,i)=>wireFamilyProfile(guests.find(g=>g.slot===i+1)?.guestHello?.profile))), entry.mode === 'coop' ? null : difficulty, null, { guests: mapping }); }
-      catch (e) { links.forEach(l => l.close()); toast(e.message || '게임을 시작하지 못했어요.'); }
+      connected=guests;start.disabled=!editor.valid();s.msg.textContent='연결 완료 · 좌석을 확인하고 게임을 시작하세요.';
     })
     .catch(e => { links.forEach(l => l.close()); if (closed) return; s.msg.textContent = e.message; s.cancel.textContent = '닫기'; });
 }
@@ -115,7 +121,7 @@ export function openMultiplayerJoin(app){
 export function openMultiplayerHost(app,entry,count,difficulty){
   const max=maxNetGuests(entry,count);if(max<1)return toast('멀티플레이 인원을 확인해 주세요.');
   const options=[];
-  if(onlineGuestLimit(entry,count)>0)options.push({id:'btnHostOnline',label:'온라인 방 만들기',desc:'자동 좌석 · 초대 링크 · 빈자리 AI',primary:true,open:()=>openOnlineHost(app,entry,count,difficulty)});
+  if(onlineGuestLimit(entry,count)>0)options.push({id:'btnHostOnline',label:'온라인 방 만들기',desc:'좌석 설정 · 초대 링크 · 빈자리 AI',primary:true,open:()=>openOnlineHost(app,entry,count,difficulty)});
   options.push({id:'btnHostLocal',label:'로컬 방 만들기',desc:'같은 네트워크에서 직접 연결',open:()=>{
     if(max===1)return openHostRoom(app,entry,count,difficulty,1);
     chooseTransport(app,entry.id,'로컬 참가 인원',Array.from({length:max},(_,i)=>({id:'localGuests'+(i+1),label:'인간 '+(i+2)+'명',desc:'AI '+(count-i-2)+'명',open:()=>openHostRoom(app,entry,count,difficulty,i+1)})));

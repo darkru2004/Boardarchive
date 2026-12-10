@@ -82,6 +82,7 @@ def setup(host,guest,gid):
         assert re.fullmatch(r'\d{6}',code)
         guest.click('#btnJoin');guest.click('#btnJoinLocal')
         guest.locator('#netRoomInput').fill(code);guest.click('#netJoinGo')
+        host.click('#netLocalStart',timeout=30000)
     if COHORT:
         # The actual Archive host chooses any required default-mode screen.
         expect(host.locator('[data-ba-theme-master="4"]').first).to_be_attached(timeout=30000)
