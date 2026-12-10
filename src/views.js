@@ -277,7 +277,7 @@ export function setupPanel(app, entry, count, holder) {
   const unoPackOptions=()=>entry.id==='uno-expansion'?h('div',{id:'unoPackChoices',class:'cnt',style:'flex-wrap:wrap;gap:4px'},
     ...unoPacks.map(([id,label])=>h('button',{type:'button',class:'btn small'+(unoChosen.has(id)?' on':''),'data-uno-pack':id,'aria-pressed':String(unoChosen.has(id)),onclick:()=>{if(unoChosen.has(id)){if(unoChosen.size>1)unoChosen.delete(id);}else unoChosen.add(id);render();}},label)),
     h('button',{type:'button',class:'btn small'+(unoChosen.size===6?' on':''),onclick:()=>{unoChosen=new Set(unoPacks.map(([id])=>id));render();}},'전체 확장'),
-    h('small',{class:'muted',style:'width:100%'},(108+16*unoChosen.size)+'장 · '+unoChosen.size+'종 선택'+(unoChosen.has('stack')?' · 스택 포함 최대 6인':''))):null;
+    h('small',{class:'muted',style:'width:100%'},(108+16*unoChosen.size)+'장 · '+unoChosen.size+'종 선택'+(unoChosen.has('stack')?' · 스택 최대 6인 / 300행동 제한':''))):null;
   const unoIndependentOptions=()=>entry.id==='uno-no-mercy'||entry.id==='uno-spin'?h('div',{id:'unoIndependentMode',style:'margin:8px 0 12px'},
     h('b',{},'게임 모드 선택'),
     h('div',{class:'cnt'},...[false,true].map(v=>{const mercy=entry.id==='uno-no-mercy',selected=mercy?mercyExpanded:spinSingle;return h('button',{class:'btn small'+(selected===v?' on':''),type:'button','aria-pressed':String(selected===v),onclick:()=>{if(mercy)mercyExpanded=v;else spinSingle=v;render();}},mercy?(v?'전용 확장 포함':'기본판'):(v?'한 라운드':'500점 정식 게임'));}))):null;
