@@ -1,6 +1,6 @@
 {
- "build": "bb3c983917",
- "at": "2026-12-09 10:34",
+ "build": "e9493cbdd3",
+ "at": "2026-12-10 22:53",
  "files": [
   "./",
   "README.md",
@@ -326,6 +326,7 @@
   "src/pkg-ui.js",
   "src/recviews.js",
   "src/relationshipview.js",
+  "src/seat-setup.js",
   "src/skin.js",
   "src/sounds.js",
   "src/style.css",
