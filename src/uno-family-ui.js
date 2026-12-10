@@ -512,10 +512,12 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   append(box,'strong','',game.meta.name+' 설정');
   if(kind==='classic'){
    const chosen=new Set(options.packs||['stack']);
+   const stackAllowed=ctx.players.length<=6;
+   if(!stackAllowed){chosen.delete('stack');append(box,'small','uf-note','스택 포함 게임은 최대 6인까지 가능합니다.');}
    for(const [id,label] of Object.entries(PACKS)){
-    const line=append(box,'label','uf-config-row'),c=append(line,'input','');c.type='checkbox';c.checked=chosen.has(id);line.append(doc.createTextNode(label));c.onchange=()=>c.checked?chosen.add(id):chosen.delete(id);
+    const line=append(box,'label','uf-config-row'),c=append(line,'input','');c.type='checkbox';c.checked=chosen.has(id);c.disabled=id==='stack'&&!stackAllowed;line.append(doc.createTextNode(label));c.onchange=()=>c.checked?chosen.add(id):chosen.delete(id);
    }
-   button(box,'게임 시작',()=>start({packs:[...chosen]}),true);
+   button(box,'게임 시작',()=>{if(!chosen.size){if(!box.querySelector('.uf-pack-error'))append(box,'small','uf-pack-error','확장팩을 하나 이상 선택하세요.');return;}start({packs:[...chosen]});},true);
   }else if(kind==='mercy'){
    button(box,'기본판',()=>start({expanded:false}),true);button(box,'전용 확장 포함',()=>start({expanded:true}),true);
   }else if(kind==='spin'){
