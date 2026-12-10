@@ -50,6 +50,7 @@ export function createClassicFamily(base){
  }
  function newGame({players,rng,packs=[]}){
   const n=players.length;if(n<2||n>10)throw Error('Classic UNO: 2–10 players');
+  if(packs.includes('stack')&&n>6)throw Error('스택 포함 게임은 최대 6인까지 가능합니다.');
   const catalog=defs(base,packs),deck=rng.shuffle(catalog.deck.map(c=>c.id)),hands=players.map(()=>[]);
   const dealer=rng.pick(players.map((_,i)=>i));
   const s={v:1,n,packs:packs.slice().sort(),deck,dis:[],hands,dealer,turn:(dealer+1)%n,dir:1,color:null,phase:'play',speed:1,quota:1,speedUp:0,played:0,drawn:null,pending:null,uno:[],winner:null,revealUntil:null,challenge:null,ev:[]};
