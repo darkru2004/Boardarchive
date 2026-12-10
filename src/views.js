@@ -277,7 +277,7 @@ export function setupPanel(app, entry, count, holder) {
   const unoPackOptions=()=>entry.id==='uno-expansion'?h('div',{id:'unoPackChoices',class:'cnt',style:'flex-wrap:wrap;gap:4px'},
     ...unoPacks.map(([id,label])=>h('button',{type:'button',class:'btn small'+(unoChosen.has(id)?' on':''),'data-uno-pack':id,'aria-pressed':String(unoChosen.has(id)),onclick:()=>{if(unoChosen.has(id)){if(unoChosen.size>1)unoChosen.delete(id);}else unoChosen.add(id);render();}},label)),
     h('button',{type:'button',class:'btn small'+(unoChosen.size===6?' on':''),onclick:()=>{unoChosen=new Set(unoPacks.map(([id])=>id));render();}},'전체 확장'),
-    h('small',{class:'muted',style:'width:100%'},(108+16*unoChosen.size)+'장 · '+unoChosen.size+'종 선택')):null;
+    h('small',{class:'muted',style:'width:100%'},(108+16*unoChosen.size)+'장 · '+unoChosen.size+'종 선택'+(unoChosen.has('stack')?' · 스택 포함 최대 6인':''))):null;
   const unoIndependentOptions=()=>entry.id==='uno-no-mercy'||entry.id==='uno-spin'?h('div',{id:'unoIndependentMode',style:'margin:8px 0 12px'},
     h('b',{},'게임 모드 선택'),
     h('div',{class:'cnt'},...[false,true].map(v=>{const mercy=entry.id==='uno-no-mercy',selected=mercy?mercyExpanded:spinSingle;return h('button',{class:'btn small'+(selected===v?' on':''),type:'button','aria-pressed':String(selected===v),onclick:()=>{if(mercy)mercyExpanded=v;else spinSingle=v;render();}},mercy?(v?'전용 확장 포함':'기본판'):(v?'한 라운드':'500점 정식 게임'));}))):null;
@@ -290,6 +290,8 @@ export function setupPanel(app, entry, count, holder) {
     h('small',{class:'muted',id:'splendorModeSummary'},splendorMask?'기본판 + '+[[1,'대도시'],[2,'교역소'],[4,'성채'],[8,'동방무역']].filter(([bit])=>splendorMask&bit).map(([,name])=>name).join(' · '):'기본판으로 시작'));
   const box = h('div', { class: 'paper taped', id: 'setup', style: '--r:.5deg' });
   const render = () => {
+    const allowedMax=entry.id==='uno-expansion'&&unoChosen.has('stack')?Math.min(maxN,6):maxN;
+    if(count>allowedMax){count=allowedMax;seats=draw();}
     box.replaceChildren(...[
       h('h3', {}, `${plainName(entry.name)} · 자리 뽑기`),
       h('div',{class:'archive-bgg-detail'},bggLabel(entry),entry.bgg?.id?h('a',{href:entry.bgg.url||'https://boardgamegeek.com/boardgame/'+entry.bgg.id,target:'_blank',rel:'noopener noreferrer'},'BGG 원작 ↗'):null,entry.bgg?.basis==='base'||entry.bgg?.basis==='original-solo-adaptation'?h('small',{},'원작 기본판 기준'):entry.bgg?.original?h('small',{},'웨이트는 내부 추정치'):null),
@@ -298,7 +300,7 @@ export function setupPanel(app, entry, count, holder) {
       unoIndependentOptions(),
       unoArtRepair(),
       splendorOptions(),
-      h('div', { class: 'cnt' }, ...Array.from({ length: maxN - entry.players.min + 1 }, (_, i) => entry.players.min + i).map(n =>
+      h('div', { class: 'cnt' }, ...Array.from({ length: allowedMax - entry.players.min + 1 }, (_, i) => entry.players.min + i).map(n =>
         h('button', { class: 'btn small' + (n === count ? ' on' : ''), 'data-n': n, onclick: () => { count = n; seats = draw(); render(); } }, `${n}인`))),
       entry.mode === 'coop' ? h('div', { class: 'muted', style: 'margin:6px 0' }, '협력 게임: 캐릭터들이 한 팀이에요. 난이도는 게임 안에서 고릅니다.') : count===1 ? null : h('div', { class: 'cnt diff' }, h('small', { style: 'margin-right:6px' }, '난이도'), ...DIFFICULTIES.map(d =>
         h('button', { class: 'btn small' + (d === diff ? ' on' : ''), 'data-d': d, onclick: () => { diff = d; try { localStorage.setItem('ba_diff', d); } catch {} seats = draw(); render(); } }, DIFF_LABEL[d]))),
