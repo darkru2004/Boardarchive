@@ -123,6 +123,7 @@ const css=`
  .uf-root.uf-orbit.uf-table-art{background-size:auto 105%;background-position:center bottom}
 }
 
+.uf-countdown{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;background:#142e25e8;color:#fff;padding:4px 9px;border-radius:999px;white-space:nowrap}.uf-countdown[data-warning="true"]{background:#a53324;color:#fff}.uf-countdown[hidden]{display:none}
 `;
 export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const doc=container.ownerDocument,win=doc.defaultView,root=doc.createElement('div');root.className='uf-root g-'+game.meta.id+(kind==='golf'?'':' uf-orbit');
@@ -133,7 +134,8 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  if(ctx.theme){root.style.setProperty('--tb',ctx.theme.table||'#215d46');root.style.setProperty('--tb2',ctx.theme.table2||'#112e25');}
  const top=append(root,'div','uf-top'),info=append(top,'strong',''),tools=append(top,'div','uf-tools');
  const orbit=kind!=='golf',stage=orbit?append(root,'div','uf-stage'):root;
- const seats=append(stage,'div','uf-seats'),center=append(stage,'div','uf-center'),status=append(center,'div','uf-status'),wheel=append(center,'div','uf-wheel');
+ const seats=append(stage,'div','uf-seats'),center=append(stage,'div','uf-center'),status=append(center,'div','uf-status'),countdown=append(center,'div','uf-countdown'),wheel=append(center,'div','uf-wheel');
+ countdown.hidden=true;countdown.setAttribute('aria-label','스택 제한 남은 행동 수');
  const piles=append(center,'div','uf-piles'),deckHost=append(piles,'div','uf-pile'),discardHost=append(piles,'div','uf-pile'),heldHost=append(piles,'div','uf-pile');
  const route=doc.createElementNS('http://www.w3.org/2000/svg','svg');route.setAttribute('class','uf-route');route.setAttribute('viewBox','0 0 240 160');route.setAttribute('aria-hidden','true');route.setAttribute('preserveAspectRatio','none');
  const line=doc.createElementNS(route.namespaceURI,'path');line.setAttribute('d','M28 111 Q3 65 45 27 L37 45 M45 27 L25 28 M79 16 Q132 1 184 28 L166 29 M184 28 L178 12 M210 49 Q234 96 196 133 L202 114 M196 133 L216 129 M166 146 Q110 159 58 136 L76 136 M58 136 L64 152');line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','3.5');line.setAttribute('stroke-linecap','round');line.setAttribute('stroke-linejoin','round');route.append(line);if(orbit)piles.prepend(route);
@@ -367,6 +369,8 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
   root.dataset.myTurn=String(v.turn===localSeat&&v.phase!=='over');
   route.classList.toggle('ccw',v.dir===-1);colorInfo.hidden=!orbit||!v.color;colorDot.style.setProperty('--uf-current',PAL[v.color]||'#888');colorText.textContent=(CN[v.color]||'색 선택')+(v.dir===-1?' · ↺':' · ↻');
   status.textContent=v.phase==='over'?'게임 종료':(LABEL[v.phase]||v.phase)+(v.pending?' · '+(v.pending.total??v.pending.amount??0)+'장':'')+(v.speed>1||v.played>0?' · 속도 '+v.speed+' / '+v.played+'장':'')+(v.round?' · '+v.round+'/9':'');
+  const limited=Number.isSafeInteger(v.stackActions)&&Number.isSafeInteger(v.stackLimit);
+  const remaining=limited?Math.max(0,v.stackLimit-v.stackActions):0;countdown.hidden=!limited;countdown.dataset.warning=String(limited&&remaining<=30);countdown.textContent=v.limitEnd?'행동 제한 종료':v.phase==='over'?'남은 행동 '+remaining:remaining===0?'0 · 공격 정산 중':'남은 행동 '+remaining;
   wheel.hidden=!v.wheel&&v.phase!=='spin';if(!wheel.hidden){const label=v.wheel?WHEEL[v.wheel.kind]||v.wheel.kind:'스핀 카드! 룰렛을 돌려요';const url=artwork.wheel(v.wheel?.kind);const img=doc.createElement('img');img.alt='룰렛';if(url)img.src=url;const caption=doc.createElement('span');caption.textContent=label;wheel.replaceChildren(...(url?[img,caption]:[caption]));}else wheel.replaceChildren();
   ownInfo.textContent=kind==='golf'?'내 누적 점수 '+v.totals[localSeat]+'점':'내 카드 '+v.hands[localSeat].length+'장';
   heldHost.hidden=!zones.some(z=>z.id==='held');piles.classList.toggle('held',!heldHost.hidden);opponentGrid.hidden=!zones.some(z=>z.id==='opponent');
@@ -428,6 +432,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
    const text=e.k==='draw'?who+' '+amount+'장 뽑기':e.k==='play'||e.k==='react'?who+' · '+cname(e.id):e.k==='discard'||e.k==='discardAll'?who+' '+amount+'장 버리기':e.k==='uno'?who+' UNO!':e.k==='spin'?'룰렛 · '+WHEEL[e.kind]:e.k==='eliminate'?who+' 탈락':e.k==='roundScore'||e.k==='score'?'라운드 정산':e.k==='reverse'?'방향 전환':e.k==='catch'?name(e.target)+' UNO 적발':e.k==='win'?who+' 승리':e.k==='coin'?who+' 코인 사용':e.k==='swap'||e.k==='swapOne'?'손패 교환':e.k==='rotateHands'||e.k==='passHands'||e.k==='tradeHands'?'손패 돌리기':e.k==='clear'?who+' 열 제거':null;
    if(text){log.push(text);if(log.length>100)log.shift();}
    if((e.k==='draw'||e.k==='roulette'||e.k==='extraColumns')&&amount>1){ctx.numberMotion?.popup?.(el,amount,{art:true,suffix:'장'});scene('penalty',el,{power:2,eventId});}
+   else if(e.k==='stackLimit'){log.push('300행동 제한 · 손패 수 및 점수 정산');}
    else if(e.k==='reverse')scene('reverse',info,{direction:e.dir,text:'방향 전환',eventId});
    else if(e.k==='uno')scene('reward',el,{text:'UNO!',power:2,eventId});
    else if(e.k==='win')scene('win',status,{text:who+' 승리',eventId});
