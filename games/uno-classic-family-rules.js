@@ -10,6 +10,8 @@ const emit=(s,k,x={})=>s.ev.push({k,...x});
 const next=(s,p,k=1)=>(p+s.dir*k+s.n*4)%s.n;
 const numeric=c=>/^\d+$/.test(c.kind);
 const available=s=>s.deck.length+s.dis.length-1;
+const STACK_LIMIT=300;
+const limitReached=s=>Number.isSafeInteger(s.stackActions)&&s.stackActions>=STACK_LIMIT;
 function defs(base,packs){
  let byPack=cache.get(base);if(!byPack){byPack=new Map();cache.set(base,byPack);}
  const key=packs.slice().sort().join(',');
@@ -37,6 +39,12 @@ export function createClassicFamily(base){
  function finish(s,p){
   s.phase='over';s.winner=p;s.pending=null;s.uno=[];s.revealUntil=null;emit(s,'win',{seat:p});
  }
+ function handValues(s){return s.hands.map(h=>h.reduce((a,id)=>{const c=card(s,id);return a+(numeric(c)?+c.kind:c.color?20:50);},0));}
+ function limitRanking(s,values){return values.map((_,i)=>i).sort((a,b)=>s.hands[a].length-s.hands[b].length||values[a]-values[b]||((a-s.turn)*s.dir+s.n)%s.n-((b-s.turn)*s.dir+s.n)%s.n);}
+ function finishLimit(s){
+  const order=limitRanking(s,handValues(s));s.limitOrder=order;s.limitEnd=true;
+  emit(s,'stackLimit',{seat:order[0],actions:s.stackActions});finish(s,order[0]);
+ }
  function advance(s,p){
   const empty=s.hands.findIndex(h=>!h.length);if(empty>=0){finish(s,empty);return;}
   s.turn=p;s.phase='play';s.drawn=null;s.pending=null;s.played=0;s.quota=s.speed;s.speedUp=0;
@@ -53,7 +61,7 @@ export function createClassicFamily(base){
   if(packs.includes('stack')&&n>6)throw Error('스택 포함 게임은 최대 6인까지 가능합니다.');
   const catalog=defs(base,packs),deck=rng.shuffle(catalog.deck.map(c=>c.id)),hands=players.map(()=>[]);
   const dealer=rng.pick(players.map((_,i)=>i));
-  const s={v:1,n,packs:packs.slice().sort(),deck,dis:[],hands,dealer,turn:(dealer+1)%n,dir:1,color:null,phase:'play',speed:1,quota:1,speedUp:0,played:0,drawn:null,pending:null,uno:[],winner:null,revealUntil:null,challenge:null,ev:[]};
+  const s={v:1,n,packs:packs.slice().sort(),deck,dis:[],hands,dealer,turn:(dealer+1)%n,dir:1,color:null,phase:'play',speed:1,quota:1,speedUp:0,played:0,drawn:null,pending:null,uno:[],winner:null,revealUntil:null,challenge:null,ev:[],...(packs.includes('stack')?{stackActions:0,stackLimit:STACK_LIMIT}:{})};
   for(let j=0;j<7;j++)for(const h of hands)h.push(deck.pop());
   // Opening add-on effects are not defined in every pack sheet. Use base
   // classic opening cards only; flag this policy before enabling gameplay.
@@ -101,6 +109,7 @@ export function createClassicFamily(base){
   if(s.uno.includes(p))out.push({t:'declare'});
   if(s.phase==='color')return C.map(color=>({t:'color',color}));
   if(s.phase==='reaction'){
+   if(limitReached(s))out.length=0; // finish the existing chain only; no unrelated declarations or catches
    out.push(...playOptions(s,p,h.filter(id=>reacts(s,id)),'reaction'),{t:'accept'});
    if(s.pending.challenge)out.push({t:'challenge'});return out;
   }
@@ -170,6 +179,7 @@ export function createClassicFamily(base){
  function applyMove(s,m,rng){
   if(!moves(s).some(x=>equal(x,m)))throw Error('Illegal classic add-on move');
   s.ev=[];const p=s.turn;
+  if(Number.isSafeInteger(s.stackActions))s.stackActions++;
   switch(m.t){
    case 'catch':s.uno=s.uno.filter(q=>q!==m.target);take(s,m.target,2,rng);emit(s,'catch',{seat:p,target:m.target});break;
    case 'declare':s.uno=s.uno.filter(q=>q!==p);emit(s,'uno',{seat:p});break;
@@ -218,6 +228,7 @@ export function createClassicFamily(base){
     break;
    }
   }
+  if(s.phase!=='over'&&limitReached(s)&&s.phase!=='reaction'&&s.phase!=='colorChallenge')finishLimit(s);
   check(s);
  }
  function viewFor(s,seat){
@@ -247,9 +258,9 @@ export function createClassicFamily(base){
   return {move:ms.map(m=>[m,score(m)]).sort((a,b)=>b[1]-a[1])[0]?.[0],reason:'classic-packs'};
  }
  function result(s){
-  const values=s.hands.map(h=>h.reduce((a,id)=>{const c=card(s,id);return a+(numeric(c)?+c.kind:c.color?20:50);},0));
-  const gain=values.reduce((a,b)=>a+b,0)-values[s.winner],seats=values.map((_,i)=>i).sort((a,b)=>a===s.winner?-1:b===s.winner?1:values[a]-values[b]||a-b);
-  return {ranking:seats.map((seat,i)=>({seat,rank:i+1,score:seat===s.winner?gain:-values[seat]})),summary:'+'+gain+'점',detail:{values,gain,packs:s.packs}};
+  const values=handValues(s);
+  const gain=values.reduce((a,b)=>a+b,0)-values[s.winner],seats=s.limitEnd?s.limitOrder:values.map((_,i)=>i).sort((a,b)=>a===s.winner?-1:b===s.winner?1:values[a]-values[b]||a-b);
+  return {ranking:seats.map((seat,i)=>({seat,rank:i+1,score:seat===s.winner?gain:-values[seat]})),summary:(s.limitEnd?'300행동 제한 · ':'')+'+'+gain+'점',detail:{values,gain,packs:s.packs,...(s.limitEnd?{limitEnd:true,actions:s.stackActions,handCounts:s.hands.map(h=>h.length)}:{})}};
  }
  return {newGame,legalMoves:moves,applyMove,botChoose,viewFor,result,check};
 }
