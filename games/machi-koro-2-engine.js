@@ -123,6 +123,15 @@ const makeEngine = function makeEngine(){
    if(c.icon!=='combo')for(const k of facilities.filter(k=>k.combo===c.icon))val+=count(p,k.id)*k.pay*Math.max(prob(k.rolls,1),prob(k.rolls,2))*.8;
    if(d<1&&c.rolls[0]>6)val*=.7;return val;
  }
+ // Estimate marginal public income across an entire table rotation, including combo and dice changes.
+ function economy(s,i){
+ const p=s.players[i],d=rollValue(s,i,2)>rollValue(s,i,1)?2:1;let v=rollValue(s,i,d);
+ for(const j of others(s,i)){const q=s.players[j],prefer=rollValue(s,j,2)>rollValue(s,j,1)?2:1;
+ for(const c of facilities){const n=count(p,c.id);if(!n)continue;const chance=prob(c.rolls,prefer)*.85+prob(c.rolls,3-prefer)*.15;
+ if(c.color==='blue')v+=chance*n*(c.pay+bonus(s,c));if(c.color==='red')v+=chance*Math.min(q.coins+2,n*(c.pay+bonus(s,c)));}}
+ return v;
+ }
+ function marginal(s,i,c){const p=s.players[i],before=economy(s,i),city={...p.city,[c.id]:count(p,c.id)+1},ns={...s,players:s.players.map((q,j)=>j===i?{...q,city}:q)};return economy(ns,i)-before;}
  function botChoose(s,traits={},rng){
  // S4 competitive AI bands; character ratings and personality remain intact.
  const rawSkill=traits?.skill??5;if(rawSkill>1)traits={...traits,skill:rawSkill<=3?2:rawSkill<=6?5:rawSkill<=8?8:10};
@@ -139,10 +148,10 @@ const makeEngine = function makeEngine(){
      if(m.type==='pass')return s.phase==='setup'?.12:active(s,'airport')?1.5:.45+p.landmarks.length*.4;
      const c=C[m.id],cost=price(s,c.id);
      if(c.row===2){if(c.id==='launch'||p.landmarks.length===2)return 1000;return 5.8+p.landmarks.length*2-patience*.35+ (c.id==='loan'?1.8:c.id==='radio'?1.4:c.id==='french'?1:0)-cost*.11}
-     const power=cardValue(s,i,c),existing=Object.values(p.city).reduce((a,b)=>a+b,0);
+     const power=skill>=9?marginal(s,i,c):cardValue(s,i,c),existing=Object.values(p.city).reduce((a,b)=>a+b,0);
      if(s.phase==='setup')return power*2.6-cost*.35+(c.rolls[0]<=6?.5:0);
      const urgency=others(s,i).some(j=>s.players[j].landmarks.length===2)?1:0;
-     return power*(existing<5?2.9:1.8)-cost*(.29+patience*.06)-existing*.15-p.landmarks.length*.8-urgency*.4+(c.color==='red'||c.color==='purple'?aggression*.38:0)+(c.rolls[0]>6?risk*.3:0);
+     return power*(skill>=9?(existing<7?4.8:3.0):skill>=7?(existing<7?4.2:2.6):skill>=4?(existing<6?3.3:2.0):(existing<5?2.9:1.8))-cost*(.29+patience*.06)-existing*.15-p.landmarks.length*.8-urgency*.4+(c.color==='red'||c.color==='purple'?aggression*.38:0)+(c.rolls[0]>6?risk*.3:0);
    }
    let best=moves[0],score=-Infinity;
    for(const m of moves){const v=val(m)+rand(rng)*noise;if(v>score){best=m;score=v}}
