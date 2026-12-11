@@ -10,11 +10,13 @@ import {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,botRng} f
 const COLORS=["#467bdd","#e15a58","#55a16a","#e8b34e","#ae75ce","#e99251","#46b7b7","#e9e3d0"];
 const HORSE_COLORS={blue:"#458bd7",orange:"#dd8541",red:"#d2524d",black:"#33363c"};
 const hLabel=id=>HORSES.find(h=>h.id===id)?.label||String(id);
+const hName=id=>HORSES.find(h=>h.id===id)?.name||hLabel(id);
+const hFull=id=>hLabel(id)+" "+hName(id);
 const VIP_LABEL={complimentary:"환영 포인트","snake-boxcars":"2·12 보너스",favorite:"선호 경주마","side-bet":"추가 순위 보너스","high-roller":"하이롤러",bold:"대담한 선택","last-minute":"막판 선택",piggyback:"동승 토큰","extra-token":"추가 토큰"};
 const EXOTIC_LABEL={"tight-race":"접전","late-start":"늦은 출발","photo-finish":"사진 판정","by-a-nose":"코 차이","blow-out":"압도적 승리"};
 const EXOTIC_DESC={"tight-race":"모든 말 6칸 이상","late-start":"2마리 이상 3칸 이하","photo-finish":"3위 결승선 3칸 이내","by-a-nose":"2위 결승선 1칸 차이","blow-out":"2위 결승선 5칸 초과"};
-const vipText=c=>({complimentary:"즉시 보너스 포인트","snake-boxcars":"합계 2·12마다 +1",favorite:hLabel(c.horse)+"번 이동마다 +1, 7번 우승 시 소멸","side-bet":(c.horses||[]).map(hLabel).join("·")+"번 순위 보너스","high-roller":"우승 칸 색상별 추가 배율",bold:"성공 +2 / 실패 -1","last-minute":"마감 이후에도 배치",piggyback:c.value+" 토큰으로 점유 칸 이용","extra-token":c.value+" 토큰 / 추가 손실 "+c.extraLoss+(c.waiveSpotLoss?" / 칸 손실 면제":"")}[c.kind]||"");
-const desc=a=>a.kind==="prop"?hLabel(a.horse)+" > "+a.opponents.map(hLabel).join("·"):a.kind==="exotic"?EXOTIC_LABEL[a.cardId||a.id]:a.kind==="color"?({blue:"파랑",orange:"주황",red:"빨강"}[a.color]||a.color)+" 우승":a.kind==="rank-worse"?"7번 5위 이하":hLabel(a.horse)+"번 "+({win:"우승",place:"2위 이내",show:"3위 이내"}[a.kind]||"");
+const vipText=c=>({complimentary:"즉시 보너스 포인트","snake-boxcars":"합계 2·12마다 +1",favorite:hName(c.horse)+" 이동마다 +1, 이퀴녹스 우승 시 소멸","side-bet":(c.horses||[]).map(hName).join("·")+" 순위 보너스","high-roller":"우승 칸 색상별 추가 배율",bold:"성공 +2 / 실패 -1","last-minute":"마감 이후에도 배치",piggyback:c.value+" 토큰으로 점유 칸 이용","extra-token":c.value+" 토큰 / 추가 손실 "+c.extraLoss+(c.waiveSpotLoss?" / 칸 손실 면제":"")}[c.kind]||"");
+const desc=a=>a.kind==="prop"?hLabel(a.horse)+" > "+a.opponents.map(hLabel).join("·"):a.kind==="exotic"?EXOTIC_LABEL[a.cardId||a.id]:a.kind==="color"?({blue:"파랑",orange:"주황",red:"빨강"}[a.color]||a.color)+" 우승":a.kind==="rank-worse"?"이퀴녹스 5위 이하":hFull(a.horse)+" "+({win:"우승",place:"2위 이내",show:"3위 이내"}[a.kind]||"");
 const points=a=>"×"+a.multiplier+(a.loss?" / −"+a.loss:"");
 export {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result};
 
@@ -43,7 +45,7 @@ export function mount(container,ctx){
   n.style.setProperty("--seat-color",COLORS[p.seat]);const avatar=ctx.avatar?.(p.seat,"css");if(avatar)av.append(avatar);else av.textContent=p.name.slice(0,1);const speech=el("span","rsb-speech");speech.hidden=true;const info=el("div","rsb-seat-info");info.append(name,score);n.append(av,info,speech);if(p.seat===human){n.classList.add("rsb-self");ownSeat.append(n);}else seats.append(n);seatNodes.push(score);speechNodes.push(speech);
  }
  for(const h of HORSES){
-  const row=el("div","rsb-lane"),label=el("b","rsb-horse-label",h.label),track=el("div","rsb-track");
+  const row=el("div","rsb-lane"),label=el("b","rsb-horse-label"),track=el("div","rsb-track");label.append(el("span","rsb-horse-no",h.label),el("span","rsb-horse-name",h.name));label.title=h.label+" "+h.name;
   label.style.background=HORSE_COLORS[h.color];const cells=[];
   for(let j=0;j<=15;j++){const c=el("div","rsb-cell");if(j===10)c.classList.add("rsb-redline");if(j===15)c.classList.add("rsb-finish");anchor("horse-"+h.id+"-"+j,c);track.append(c);cells.push(c);}
   row.append(label,track);race.append(row);horseNodes.set(h.id,cells);
@@ -52,7 +54,7 @@ export function mount(container,ctx){
  function setTab(v){tab=v;normal.hidden=v!=="normal";special.hidden=v!=="special";vipZone.hidden=v!=="vip";vipTab.classList.toggle("rsb-on",v==="vip");normalTab.classList.toggle("rsb-on",v==="normal");specialTab.classList.toggle("rsb-on",v==="special");kit?.refreshLayout();}
  function makeSpot(a,parent){
   const b=el("button","rsb-spot"),label=el("span","rsb-spot-label",a.kind==="show"||a.kind==="place"||a.kind==="win"?"×"+a.multiplier:desc(a)+" ×"+a.multiplier),loss=el("small","rsb-loss",a.loss?"−"+a.loss:""),chip=anchor("spot-"+a.id,el("span","rsb-chip-anchor"));
-  b.type="button";b.dataset.spot=a.id;b.title=desc(a)+" "+points(a);b.append(label,loss,chip);b.onclick=()=>{if(chosen)place(chosen,a.id);};parent.append(b);spotNodes.set(a.id,{b,chip});return b;
+  b.type="button";b.dataset.spot=a.id;b.title=(a.kind==="prop"?hFull(a.horse)+" > "+a.opponents.map(hFull).join(" · "):desc(a))+" "+points(a);b.setAttribute("aria-label",b.title);b.append(label,loss,chip);b.onclick=()=>{if(chosen)place(chosen,a.id);};parent.append(b);spotNodes.set(a.id,{b,chip});return b;
  }
  function buildBoard(){
   if(roundKey===String(s.round))return;
@@ -60,7 +62,7 @@ export function mount(container,ctx){
   const header=el("div","rsb-matrix");header.append(el("span","","말"),el("span","rsb-col2","3위 이내"),el("span","rsb-col2","2위 이내"),el("span","rsb-col3","우승"));normal.append(header);
   const all=spotsFor(s);
   for(const h of HORSES){
-   const row=el("div","rsb-matrix"),n=el("b","rsb-board-horse",h.label);n.style.background=HORSE_COLORS[h.color];row.append(n);for(const a of all.filter(a=>a.horse===h.id&&a.column!==undefined))makeSpot(a,row);normal.append(row);
+   const row=el("div","rsb-matrix"),n=el("b","rsb-board-horse");n.append(el("span","rsb-horse-no",h.label),el("span","rsb-horse-name",h.name));n.title=h.label+" "+h.name;n.style.background=HORSE_COLORS[h.color];row.append(n);for(const a of all.filter(a=>a.horse===h.id&&a.column!==undefined))makeSpot(a,row);normal.append(row);
   }
   const color=el("div","rsb-color");for(const a of all.filter(a=>a.kind==="color"||a.kind==="rank-worse"))makeSpot(a,color);normal.append(color);
   for(const a of all.filter(a=>a.kind==="prop"||a.kind==="exotic"))makeSpot(a,specialSpots);
@@ -73,7 +75,7 @@ export function mount(container,ctx){
   for(const t of owned){const b=el("button","rsb-token"),a=anchor("tray-"+t.id,el("span","rsb-chip-anchor"));b.type="button";b.dataset.token=t.id;b.title="토큰 "+t.value;b.append(a);b.onclick=()=>{if(b.disabled)return;chosen=chosen===t.id?null:t.id;render(false);};tray.append(b);trayNodes.set(t.id,b);}
   boardKey=key;
  }
- const tokenDefs=[...HORSES.map(h=>({type:"horse-"+h.id,kind:"miniature",label:h.label+"번 말",size:12,artKey:"horse-"+h.id,material:"wood",fallback:{shape:"pawn",color:HORSE_COLORS[h.color],glyph:h.label}})),...s.players.flatMap(p=>[2,3,4,5,6,7].map(v=>({type:"chip-"+p.seat+"-"+v,kind:"chip",label:p.name+" "+v,size:23,artKey:"bet-chip-"+v,material:"plastic",fallback:{shape:"circle",color:COLORS[p.seat],glyph:String(v)}})))];
+ const tokenDefs=[...HORSES.map(h=>({type:"horse-"+h.id,kind:"miniature",label:h.label+" "+h.name,size:12,artKey:"horse-"+h.id,material:"wood",fallback:{shape:"pawn",color:HORSE_COLORS[h.color],glyph:h.label}})),...s.players.flatMap(p=>[2,3,4,5,6,7].map(v=>({type:"chip-"+p.seat+"-"+v,kind:"chip",label:p.name+" "+v,size:23,artKey:"bet-chip-"+v,material:"plastic",fallback:{shape:"circle",color:COLORS[p.seat],glyph:String(v)}})))];
  try{tokens=ctx.tokens?.mount?.(root,{definitions:tokenDefs,resolveAnchor:l=>anchors.get(l.zoneId),resolveArt:(id)=>id.startsWith("horse-")?ctx.artAt?.("horses")?.[HORSES.findIndex(h=>"horse-"+h.id===id)]:null,onDiagnostic:code=>console.warn("RSB token",code)})||null;}catch(e){console.warn("RSB tokens",e);}
  function syncTokens(){
   const zones=[],entries=[];const add=(z,t)=>{zones.push({id:z,layout:"single"});if(t)entries.push({...t,quantity:1,visibility:"public",location:{zoneId:z,slot:0},interactive:false});};
@@ -87,7 +89,7 @@ export function mount(container,ctx){
  }
  const allCards=[...PROP_CARDS.map(c=>({...c,kind:"prop"})),...EXOTIC_CARDS.map(c=>({...c,kind:"exotic"})),...VIP_CARDS];
  const cardName=c=>c.kind==="prop"?desc(c):c.kind==="exotic"?EXOTIC_LABEL[c.id]:VIP_LABEL[c.kind];
- const cardBody=c=>c.kind==="prop"?points(c):c.kind==="exotic"?EXOTIC_DESC[c.id]+" · "+points(c):vipText(c);
+ const cardBody=c=>c.kind==="prop"?hName(c.horse)+" > "+c.opponents.map(hName).join("·")+" / "+points(c):c.kind==="exotic"?EXOTIC_DESC[c.id]+" · "+points(c):vipText(c);
  const definitions=allCards.map(c=>({id:c.id,label:cardName(c),aspect:{width:5,height:7},renderer:"custom",material:"glare"}));
  const factories=Object.fromEntries(allCards.map(c=>[c.id,()=>{const n=el("div","rsb-card-face");n.append(el("b","",cardName(c)),el("span","",cardBody(c)));return n;}]));
  const kit=createCardKit({root,definitions,factories,numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx,fxOwner:"game",onIntent(intent){
@@ -125,7 +127,7 @@ export function mount(container,ctx){
   msg.textContent=paused?"일시정지":s.phase==="race"?(chosen?"배치할 칸을 선택":"토큰을 선택하거나 드래그"):"경주 결과와 VIP는 자동 진행에 맞춰 표시";
   action.hidden=s.phase!=="ready";action.textContent="경주 출발";
   modal.hidden=!["vip","result"].includes(s.phase);modalCards.hidden=s.phase!=="vip";modalButton.hidden=s.phase!=="result";
-  if(s.phase==="result"){const last=s.history.at(-1);modalTitle.textContent=hLabel(last.winner)+"번 우승";modalDetail.textContent=last.summary.map(p=>s.players[p.seat].name+" "+(p.score-p.scoreBefore>=0?"+":"")+(p.score-p.scoreBefore)+"점").join(" · ");modalButton.textContent=s.round===4?"최종 결과":"다음 경주";}
+  if(s.phase==="result"){const last=s.history.at(-1);modalTitle.textContent=hFull(last.winner)+" 우승";modalDetail.textContent=last.summary.map(p=>s.players[p.seat].name+" "+(p.score-p.scoreBefore>=0?"+":"")+(p.score-p.scoreBefore)+"점").join(" · ");modalButton.textContent=s.round===4?"최종 결과":"다음 경주";}
   if(s.phase==="vip"){modalTitle.textContent="VIP 1장 선택";modalDetail.textContent=s.players[human].offer.length?"다음 경주부터 적용":"다른 참가자 선택 중";}
   setTab(tab);syncTokens();syncDice(animate);
  }
@@ -208,6 +210,20 @@ body.immersive .g-rsb{height:calc(100dvh - 14px - env(safe-area-inset-top) - env
 .g-rsb .rsb-msg{font-size:10px}
 @media(min-width:900px){.g-rsb{--rsb-opponent-h:clamp(90px,16dvh,140px);--rsb-track-h:clamp(95px,15dvh,140px);--rsb-own-h:clamp(76px,12dvh,112px);grid-template-rows:var(--rsb-opponent-h) 38px var(--rsb-track-h) 30px minmax(0,1fr) var(--rsb-own-h);gap:6px}.g-rsb .rsb-seats{width:min(100%,900px);justify-self:center}.g-rsb .rsb-seat{grid-template-rows:minmax(0,1fr) 22px}.g-rsb .rsb-name,.g-rsb .rsb-score{font-size:14px}.g-rsb .rsb-avatar>.av{max-width:110px}.g-rsb .rsb-lane{grid-template-columns:44px minmax(0,1fr)}.g-rsb .rsb-matrix{grid-template-columns:44px repeat(7,minmax(0,1fr))}.g-rsb .rsb-spot-label{font-size:18px}.g-rsb .rsb-loss{font-size:13px}.g-rsb .rsb-footer{grid-template-columns:100px minmax(0,1fr)}.g-rsb .rsb-token{width:44px}.g-rsb .rsb-color .rsb-spot-label{font-size:13px}}
 @media(max-height:550px) and (orientation:landscape){.g-rsb{--rsb-opponent-h:50px;--rsb-track-h:70px;--rsb-own-h:46px;grid-template-rows:50px 28px 70px 22px minmax(0,1fr) 46px;gap:2px;padding:2px}.g-rsb .rsb-hud{height:28px}.g-rsb .rsb-normal{grid-template-rows:12px repeat(9,minmax(0,1fr)) 18px;gap:1px}.g-rsb .rsb-spot-label{font-size:10px}.g-rsb .rsb-loss{font-size:8px}.g-rsb .rsb-name,.g-rsb .rsb-score{font-size:9px}.g-rsb .rsb-token{width:26px}.g-rsb .rsb-footer{grid-template-columns:48px minmax(0,1fr)}}
+
+/* Horse names are presentation-only; retain numbered betting identifiers. */
+.g-rsb .rsb-lane{grid-template-columns:clamp(80px,25vw,102px) minmax(0,1fr)}
+.g-rsb .rsb-matrix{grid-template-columns:clamp(80px,25vw,102px) repeat(7,minmax(0,1fr))}
+.g-rsb .rsb-horse-label{display:flex;align-items:center;justify-content:flex-start;gap:2px;padding:0 2px;overflow:hidden;font-size:8px;white-space:nowrap}
+.g-rsb .rsb-board-horse{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;line-height:1.05;padding:0 1px;min-width:0;overflow:hidden}
+.g-rsb .rsb-horse-no{font-weight:900;flex:none}
+.g-rsb .rsb-horse-name{font-weight:700;font-size:9px;white-space:nowrap;min-width:0}
+.g-rsb .rsb-horse-label .rsb-horse-name{font-size:8px}
+.g-rsb .rsb-matrix .rsb-spot{flex-direction:column;gap:0;line-height:1}
+.g-rsb .rsb-matrix .rsb-spot-label{font-size:clamp(11px,3.5vw,16px)}
+.g-rsb .rsb-matrix .rsb-loss{font-size:8px}
+@media(min-width:900px){.g-rsb .rsb-lane{grid-template-columns:138px minmax(0,1fr)}.g-rsb .rsb-matrix{grid-template-columns:138px repeat(7,minmax(0,1fr))}.g-rsb .rsb-horse-name,.g-rsb .rsb-horse-label .rsb-horse-name{font-size:12px}.g-rsb .rsb-horse-label{font-size:10px}.g-rsb .rsb-matrix .rsb-spot{flex-direction:row;gap:5px}.g-rsb .rsb-matrix .rsb-spot-label{font-size:18px}.g-rsb .rsb-matrix .rsb-loss{font-size:12px}}
+@media(max-height:550px) and (orientation:landscape){.g-rsb .rsb-board-horse{flex-direction:row;gap:3px}.g-rsb .rsb-matrix .rsb-spot{flex-direction:row;gap:2px}.g-rsb .rsb-matrix .rsb-spot-label{font-size:10px}.g-rsb .rsb-horse-name{font-size:8px}}
 
 `;
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount};
