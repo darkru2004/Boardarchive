@@ -243,7 +243,14 @@ function mount(container,ctx){
   const seat=el('[data-seat="'+i+'"]')||root,to=el('[data-seat="'+e.target+'"]')||seat,anchor=seat.querySelector('.f7-cards .f7-card:last-child')||seat.querySelector('.f7-head')||seat;
   const action=(kind,at,text,opts={})=>scene('cardAction',{kind,el:at,text,eventId:'f7:'+eventId+':'+kind,...opts});
   if(e.type==="draw"&&e.card){const dst=seat.querySelector('[data-id="'+e.card.id+'"]')||el('.f7-last [data-id="'+e.card.id+'"]');if(dst)await scene("draw",{from:el(".f7-pile"),to:dst,flip:true,power:1});else fx.sfx?.('card.draw');}
-  else if(e.type==="bust")await action('blast',anchor,'BUST!',{power:3});
+  else if(e.type==="bust"){
+   // Actual public bust event only, including forced draws; second-chance blocks are separate.
+   const av=seat.querySelector('.f7-avatar .av')||seat.querySelector('.f7-avatar');
+   const portrait=ctx.standingAvatars?.reactionArt?.(i),bg=av?.style.backgroundImage;
+   const fallback=bg?.startsWith('url(')?bg.slice(4,-1).replace(/^['"]|['"]$/g,''):null,img=portrait||fallback;
+   await action('blast',anchor,'BUST!',{power:3});
+   if(!dead)await scene('cutscene',{eventId:'f7:'+eventId+':bust-reaction',key:'flip7-bust',reaction:true,style:'fire',title:'BUST!',sub:name(i),line:voiced&&speech[i]?speech[i]:'앗, 터졌다!',...(img?{img}:{card:av||anchor})});
+  }
   else if(e.type==="flip")await action('reward',seat.querySelector('.f7-stat')||anchor,'FLIP 7!',{power:3,color:['#ffd76a','#fff4d0']});
   else if(e.type==="block")await action('shield',anchor,'두 번째 기회!',{color:'#8fd6ff'});
   else if(e.type==="action"){
