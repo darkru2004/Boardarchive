@@ -131,7 +131,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const node=(tag,cls,text)=>{const el=doc.createElement(tag);el.className=cls;if(text!=null)el.textContent=text;return el;};
  const append=(p,tag,cls,text)=>{const e=node(tag,cls,text);p.append(e);return e;};
  const button=(p,label,fn,primary=false)=>{const b=append(p,'button','uf-btn'+(primary?' primary':''),label);b.type='button';b.dataset.uiRole=primary?'button-primary':'button-secondary';b.addEventListener('click',fn);return b;};
- const st=node('style','',css+(kind==='classic'?FAMILY_PARTY_CSS:''));container.replaceChildren(st,root);
+ const st=node('style','',css+(kind!=='golf'?FAMILY_PARTY_CSS:''));container.replaceChildren(st,root);
  if(ctx.theme){root.style.setProperty('--tb',ctx.theme.table||'#215d46');root.style.setProperty('--tb2',ctx.theme.table2||'#112e25');}
  const top=append(root,'div','uf-top'),info=append(top,'strong',''),tools=append(top,'div','uf-tools');
  const orbit=kind!=='golf',stage=orbit?append(root,'div','uf-stage'):root;
@@ -217,7 +217,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  }
  function cardZones(v,ms){
   golfSlots.clear();
-  const party=kind==='classic'&&root.dataset.cardUiPreset==='2',topId=v.dis.at(-1),pileSize=Math.max(40,Math.min(party?146:128,(root.clientWidth||360)*(party?.32:orbit?.225:.24),(root.clientHeight||600)*(party?.18:.145)));
+  const party=kind!=='golf'&&root.dataset.cardUiPreset==='2',topId=v.dis.at(-1),pileSize=Math.max(40,Math.min(party?146:128,(root.clientWidth||360)*(party?.32:orbit?.225:.24),(root.clientHeight||600)*(party?.18:.145)));
   piles.style.setProperty('--uf-pile-w',pileSize+'px');
   const zones=[
    {id:'deck',role:'deck',layout:'stack',count:v.deck.length,backKey:'common',preferredCardPx:pileSize,minCardPx:44},
@@ -337,7 +337,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
    el.type='button';el.dataset.seat=String(p);el.dataset.one=String(count===1);
    if(!orbit)el.dataset.uiRole='panel-player';
    if(orbit){const [x,y]=me?[50,86]:(coords[i]||[50,12]);const down=me?0:y<=20?5:y<=55?3:2;el.style.setProperty('--seat-x',x+'%');el.style.setProperty('--seat-y',(y+down)+'%');}
-   const av=append(el,'span','uf-av');try{const a=ctx.avatar?.(p,orbit?56:26);if(a?.nodeType){av.append(a);if(kind==='classic'){const mark=append(el,'span','uf-party-watermark');mark.setAttribute('aria-hidden','true');mark.style.backgroundImage=a.style.backgroundImage||'';mark.classList.toggle('standing',a.matches('.ba-profile-standing,[data-ba-standing]'));}}}catch{}
+   const av=append(el,'span','uf-av');try{const a=ctx.avatar?.(p,orbit?56:26);if(a?.nodeType){av.append(a);if(kind!=='golf'){const mark=append(el,'span','uf-party-watermark');mark.setAttribute('aria-hidden','true');mark.style.backgroundImage=a.style.backgroundImage||'';mark.classList.toggle('standing',a.matches('.ba-profile-standing,[data-ba-standing]'));}}}catch{}
    const copy=append(el,'div','uf-seat-copy');append(copy,'div','uf-seat-name',name(p));
    const value=kind==='golf'?v.totals[p]+'점 · '+v.grids[p].length+'열':v.active&&!v.active[p]?'탈락':count+'장'+(v.scores?' · '+v.scores[p]+'점':'');
    append(copy,'div','uf-seat-value',value);el.setAttribute('aria-label',name(p)+' '+value+(active?' · 차례':''));
@@ -551,7 +551,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  else if(!guest&&ctx.unoFamilyOptions)start(ctx.unoFamilyOptions);
  else if(!guest)configure();
  else status.textContent='방장 설정 중';
- const cardUi=kind==='classic'?attachCardUiPreset(root,game.meta.id,{defaultPreset:1,onChange:()=>{if(!dead&&s)render(false);kit.refreshLayout();}}):null;if(cardUi?.current===2&&s)render(false);kit.refreshLayout();
+ const cardUi=kind!=='golf'?attachCardUiPreset(root,game.meta.id,{defaultPreset:1,onChange:()=>{if(!dead&&s)render(false);kit.refreshLayout();}}):null;if(cardUi?.current===2&&s)render(false);kit.refreshLayout();
  return {destroy(){dead=true;cardUi?.dispose();clearTimeout(botTimer);clearRace();for(const off of offs)try{off?.();}catch{}drag?.destroy();coinKit?.destroy();motion.dispose();motionRenderer.dispose();motionArt.dispose();kit.dispose();for(const link of cardStyles)link.remove();artwork.dispose();fx?.releaseScope?.();root.remove();st.remove();}};
 }
 

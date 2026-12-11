@@ -1,3 +1,4 @@
+import {attachCardUiPreset} from '../src/card-ui-presets.js';
 // 노땡스! — 카드를 받을지, 칩 1개를 내고 넘길지. 낮은 점수가 승리.
 // 규칙: 3~35 카드 중 9장을 뺀 24장. 내 차례에 카드를 "받기"(카드+그 위의 칩 전부) 또는 "노땡스"(칩 1개를 내고 넘김).
 //       연속된 숫자는 가장 낮은 카드만 점수로 센다. 최종 점수 = 카드 점수 − 남은 칩. 칩이 0이면 반드시 받아야 한다.
@@ -242,7 +243,7 @@ export default {
     const speech = {};              // seat → { t, fresh }  (캐릭터마다 자기 말풍선)
     const logs = [];
 
-    container.innerHTML = `<style>${CSS}</style>
+    container.innerHTML = `<style>${CSS}${NT_PARTY_CSS}</style>
       <div class="g-nt" style="--acc:${th.accent || '#d9b25a'};--felt:${th.table || '#1f4d3a'};--felt2:${th.table2 || '#153a2b'}">
         <div class="nt-bar"><span class="nt-deck"></span><span class="nt-chips">시작 칩 ${startChips(s.n)}개</span></div>
         <div class="nt-seats"></div>
@@ -333,7 +334,7 @@ export default {
         const info = el('div', 'nt-info');
         info.append(el('div', 'nt-nm', p.human ? '나' : p.name.split(' ').pop()));
         const st = el('div', 'nt-st'); st.append(coin(), (p.human || reveal) ? `${s.chips[i]}` : '?', `  ·  ${cardScore(s.cards[i])}점`);
-        info.append(st); top.append(av, info);
+        info.append(st); top.append(av, info);const mark=el('span','nt-party-mark');mark.setAttribute('aria-hidden','true');mark.style.backgroundImage=av.style.backgroundImage||'';mark.classList.toggle('standing',av.matches('.ba-profile-standing,[data-ba-standing]'));plate.append(mark);
         const cards = el('div', 'nt-cards');
         sorted.forEach((v, k) => { const c = el('span', `nt-c tone-${cardTone(v)}${k > 0 && sorted[k - 1] === v - 1 ? ' dim' : ''}`, String(v)); c.dataset.value = v; cards.append(c); });
         plate.append(top, cards);
@@ -462,7 +463,8 @@ export default {
     later(() => { fx.flip(cardEl); fx.sfx('deal'); [...seatsBox.children].forEach((pl, i) => later(() => { fx.slam(pl); fx.sfx('tap'); }, 90 * i)); }, 60);
     ctx.players.forEach((p, i) => { if (!p.human) later(() => say(i, 'start'), ctx.delay(300 + i * 450)); });
     loop(true);
-    return { destroy() { dead = true; timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
+    const cardUi=attachCardUiPreset(q('.g-nt'),'nothanks',{defaultPreset:2});
+    return { destroy() { dead = true; cardUi.dispose(); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
   }
 };
 
@@ -775,4 +777,27 @@ const CSS = `
  .g-nt .nt-card i{font-size:10px!important}
 }
 
+`;
+
+const NT_PARTY_CSS=`
+.g-nt .nt-party-mark{display:none}
+
+.g-nt.g-nt[data-card-ui-preset="2"] .nt-seat:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){position:relative;isolation:isolate;background:linear-gradient(155deg,#ffffff18,#142b3029 54%,#09171c50)!important;border:0!important;border-image:none!important;border-radius:9px!important;box-shadow:inset 0 1px 1px #ffffff29,0 2px 0 #071b222f,0 3px 5px #0003!important}
+.g-nt.g-nt[data-card-ui-preset="2"] .nt-seat.turn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(155deg,#ffdb8f26,#142b3029 54%,#09171c50)!important;box-shadow:inset 0 1px 1px #ffe7aa55,0 2px 0 #071b2230,0 3px 5px #0003!important}
+.g-nt.g-nt[data-card-ui-preset="2"] .nt-table:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important;border:0!important;border-image:none!important;box-shadow:none!important}
+.g-nt.g-nt[data-card-ui-preset="2"] .nt-party-mark{display:block;position:absolute;inset:1px 1px 1px auto;width:70%;background-size:contain;background-position:center top;background-repeat:no-repeat;opacity:.2;mask-image:linear-gradient(90deg,transparent,#000 35%);z-index:-1;pointer-events:none}
+.g-nt.g-nt[data-card-ui-preset="2"] .nt-party-mark.standing{background-size:auto 145%}
+
+.g-nt.g-nt[data-card-ui-preset="2"] .nt-table:before{content:none}
+.g-nt.g-nt[data-card-ui-preset="2"] .nt-seat.me{box-shadow:inset 0 1px 1px #fff5,0 3px 5px #0004!important}
+@media(orientation:portrait) and (max-width:700px){
+ .g-nt.g-nt[data-card-ui-preset="2"] .nt-seats{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+ .g-nt.g-nt[data-card-ui-preset="2"] .nt-seat{grid-column:span 2;min-height:0}
+ .g-nt.g-nt[data-card-ui-preset="2"] .nt-seat.me{grid-column:1/-1;order:1}
+ .g-nt.g-nt[data-card-ui-preset="2"] .nt-top .av:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){width:34px!important;height:38px!important;border:0!important;box-shadow:none!important}
+ .g-nt.g-nt[data-card-ui-preset="2"] .nt-top .av:is(.ba-profile-standing,[data-ba-standing]){background-size:contain!important;background-position:center bottom!important;border-radius:0!important}
+ .g-nt.g-nt[data-card-ui-preset="2"] .nt-table{margin:6px 0;padding:6px 3px!important;min-height:0}
+ .g-nt.g-nt[data-card-ui-preset="2"] .nt-card{width:clamp(86px,30vw,146px);height:auto;aspect-ratio:5/7}
+ .g-nt.g-nt[data-card-ui-preset="2"] .nt-acts{gap:5px}
+}
 `;
