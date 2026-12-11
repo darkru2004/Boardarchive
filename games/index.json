@@ -8928,6 +8928,10 @@
       "file": "lobo-77.js",
       "name": "로보 77",
       "version": "0.1.2",
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
       "compatVersion": 1,
       "players": {
         "min": 2,
