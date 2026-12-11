@@ -234,28 +234,73 @@ async function prepareArt(){
   const bg=art('bg');if(bg){root.style.backgroundImage='url('+JSON.stringify(bg)+')';root.style.backgroundSize='cover';}
   if(!busy)show();
 }
-function card(c,{select=false,last=false,button=false,idx=-1,seat=-1}={}){const v=c?.up?c.v:null,empty=!c,back=c&&!c.up,asset=empty?null:back?art('back'):art(v<0?'frame-negative':v===0?'frame-zero':v<=4?'frame-low':v<=8?'frame-mid':'frame-high'),num=empty||back?null:art('number-'+(v<0?'m'+(-v):v));const cl=`sk-card${empty?' sk-empty':back?' sk-back':''}${select?' sk-select':''}${last?' sk-last':''}`;const content=empty?'·':back?'✦':`<span class="sk-corner">${v}</span>${num?`<img class="sk-number-art" src="${esc(num)}" alt="${v}" draggable="false">`:`<span class="sk-num">${v}</span>`}`;return `<${button?'button':'div'} class="${cl}" data-skin="card" style="--sk-card:${cardColor(v)}" ${idx>=0?`data-i="${idx}" data-seat="${seat}"`:''} ${button&&!select?'disabled':''} ${button?`aria-label="${empty?'제거됨':back?'미공개':v} 카드 ${idx+1}"`:''}>${asset?`<span class="sk-art" style="background-image:url(&quot;${esc(asset)}&quot;)"></span>`:''}${content}</${button?'button':'div'}>`;}
+function card(c,{select=false,last=false,button=false,idx=-1,seat=-1}={}){const v=c?.up?c.v:null,empty=!c,back=c&&!c.up,asset=empty?null:back?art('back'):art(v<0?'frame-negative':v===0?'frame-zero':v<=4?'frame-low':v<=8?'frame-mid':'frame-high'),num=empty||back?null:art('number-'+(v<0?'m'+(-v):v));const cl=`sk-card${empty?' sk-empty':back?' sk-back':''}${select?' sk-select':''}${last?' sk-last':''}`;const content=empty?'·':back?(asset?'':'✦'):`${num?`<img class="sk-corner sk-corner-art" src="${esc(num)}" alt="" aria-hidden="true" draggable="false"><img class="sk-number-art" src="${esc(num)}" alt="${v}" draggable="false">`:`<span class="sk-num">${v}</span>`}`;return `<${button?'button':'div'} class="${cl}" data-skin="card" style="--sk-card:${cardColor(v)}" ${idx>=0?`data-i="${idx}" data-seat="${seat}"`:''} ${button&&!select?'disabled':''} ${button?`aria-label="${empty?'제거됨':back?'미공개':v} 카드 ${idx+1}"`:''}>${asset?`<span class="sk-art" style="background-image:url(&quot;${esc(asset)}&quot;)"></span>`:''}${content}</${button?'button':'div'}>`;}
 function board(i){const own=i===me,b=s.boards[i],active=s.seat===i&&!s.over&&s.phase!=='summary',select=own&&active&&!busy&&!waiting&&!lost,legal=select?legalMoves(s):[];return `<section data-ui-role="panel-player" class="sk-board ${own?'sk-me':''} ${active?'sk-active':''}" data-skin="panel" data-board="${i}"><div class="sk-person"><span data-ui-role="${active?'avatar-active':'avatar-inactive'}" class="sk-avatar" data-avatar="${i}" style="background:${esc(players[i].color||'#516c7e')}">${esc(players[i].initial||name(i).slice(0,1))}</span><b>${esc(name(i))}${active?' · 차례':''}</b><span data-ui-role="counter-score" class="sk-points"><span data-ba-major="score-total" data-ba-value="${s.totals[i]}">${s.totals[i]}</span>점</span><span class="sk-visible">공개 ${sum(b.filter(c=>c?.up).map(c=>c.v))}점 · 미공개 ${countHidden(b)}장</span></div><div class="sk-grid">${b.map((c,j)=>card(c,{idx:j,seat:i,button:own,select:legal.some(m=>m.i===j&&(s.phase==='setup'||m.type===(flip?'flip':'swap'))),last:s.last?.seat===i&&s.last?.i===j&&!busy})).join('')}</div></section>`;}
 let standingTurn=null;function show(){if(dead)return;const turn=s.over||s.phase==='summary'?null:s.seat;if(turn!==standingTurn){if(standingTurn!==null)ctx.standingAvatars?.set(standingTurn,0);standingTurn=turn;if(turn!==null)ctx.standingAvatars?.set(turn,2);}if(s.over&&(!guest||endRes))ctx.standingAvatars?.finish(guest?endRes:result(s));const own=s.seat===me,allow=own&&!busy&&!waiting&&!lost&&!s.over,summary=s.phase==='summary',held=s.phase==='held',source=s.phase==='source';const moves=legalMoves(s);let info=summary?'라운드 정산':s.phase==='setup'?`${name(s.seat)} · 처음 두 장 공개`:held?own?(s.source==='discard'?'가져온 카드를 교체할 자리를 선택':flip?'뒤집을 미공개 카드를 선택':'교체할 카드 선택 또는 버리고 공개'):`${name(s.seat)} · 카드 선택 중`:`${name(s.seat)} · ${own?'카드 더미를 선택':'카드 뽑는 중'}`;if(s.finisher!==null&&!summary)info+=` · 마지막 턴 ${s.remaining}명`;if(paused)info+=' · AI 정지 중';if(lost&&!s.over)info='방장과 연결이 끊겼어요.';else if(waiting)info='방장 응답 대기 중…';
 const pile=(id,c,label,enabled)=>`<button class="sk-pile ${id==='held'&&!held?'sk-placeholder':''} ${enabled?'sk-click':''}" data-pile="${id}" ${enabled?'':'disabled'} aria-label="${esc(label)}">${card(c)}<span>${esc(label)}</span></button>`;
-const final=s.scoring;template.innerHTML=`<div class="sk-header"><span class="sk-title">SKYJO</span><span>ROUND ${s.round}　·　100점 종료</span>${guest?'':`<button data-ui-role="button-secondary" class="sk-button" data-pause aria-pressed="${paused}">${paused?'AI 재개':'AI 정지'}</button>`}</div><div class="sk-rivals ${s.n>4?'sk-many':''}">${players.filter(p=>p.seat!==me).map(p=>board(p.seat)).join('')}</div><div data-ui-role="panel-standard" class="sk-center"><div class="sk-info" role="status">${esc(info)}</div><div class="sk-piles">${pile('deck',s.deck.length||s.discard.length>1?{up:false}:null,`뽑기 ${s.deck.length}장`,allow&&source&&moves.some(m=>m.type==='deck'))}${pile('held',held?{up:own||s.source==='discard',v:own||s.source==='discard'?s.held:null}:null,'가져온 카드',allow&&held)}${pile('discard',s.discard.length?{up:true,v:top(s.discard)}:null,'버린 카드',allow&&source&&moves.some(m=>m.type==='discard'))}</div>${held&&allow&&s.source==='deck'?`<div class="sk-mode"><button data-ui-role="button-secondary" data-mode="swap" class="sk-button ${!flip?'sk-on':''}">카드 교체</button><button data-ui-role="button-secondary" data-mode="flip" class="sk-button ${flip?'sk-on':''}">버리고 공개</button></div>`:''}<div class="sk-log">${esc(log)}${bubble&&Date.now()<bubbleUntil?`<div data-ui-role="bubble-speech" class="sk-bubble">${esc(bubble)}</div>`:''}</div><div class="sk-standings" aria-label="누적 점수">${players.slice().sort((a,b)=>s.totals[a.seat]-s.totals[b.seat]||a.seat-b.seat).map(p=>`<div class="sk-standing"><span>${esc(name(p.seat))}</span><span class="sk-standing-track"><i class="sk-standing-fill" style="--sk-progress:${Math.max(0,Math.min(100,s.totals[p.seat]))}%"></i></span><b><span data-ba-major="score-total" data-ba-value="${s.totals[p.seat]}">${s.totals[p.seat]}</span>점</b></div>`).join('')}</div></div>${board(me)}${summary&&final?`<section data-ui-role="panel-standard" class="sk-scorebox" data-skin="panel"><h3>${s.over?'최종 결과':`ROUND ${s.round} 종료`}</h3><div class="sk-scoreline"><b>플레이어</b><b>라운드</b><b>누적</b></div>${players.map(p=>`<div class="sk-scoreline"><span>${esc(name(p.seat))}${final.finisher===p.seat?' ★':''}</span><span><span data-ba-major="score-round" data-ba-value="${final.points[p.seat]}">${final.points[p.seat]}</span>${final.penalty&&final.finisher===p.seat?' ×2':''}</span><b data-ba-major="score-final" data-ba-value="${s.totals[p.seat]}">${s.totals[p.seat]}</b></div>`).join('')}${final.penalty?`<p class="sk-penalty">${esc(name(final.finisher))}: 최저점 실패, 양수 점수 두 배</p>`:''}${guest&&!s.over?'<p>방장이 다음 라운드를 시작하면 이어집니다.</p>':`<button data-ui-role="button-primary" class="sk-button" data-next ${busy?'disabled':''}>${s.over?'최종 결과 확인':'다음 라운드'}</button>`}</section>`:''}`;
+root.classList.toggle('sk-settling',summary&&busy);const final=s.scoring;template.innerHTML=`<div class="sk-header"><span class="sk-round-label">라운드 ${s.round}</span><span>100점 종료</span>${guest?'':`<button data-ui-role="button-secondary" class="sk-button" data-pause aria-pressed="${paused}">${paused?'AI 재개':'AI 정지'}</button>`}</div><div class="sk-rivals ${s.n>4?'sk-many':''}">${players.filter(p=>p.seat!==me).map(p=>board(p.seat)).join('')}</div><div data-ui-role="panel-standard" class="sk-center"><div class="sk-info" role="status">${esc(info)}</div><div class="sk-piles">${pile('deck',s.deck.length||s.discard.length>1?{up:false}:null,`뽑기 ${s.deck.length}장`,allow&&source&&moves.some(m=>m.type==='deck'))}${pile('held',held?{up:own||s.source==='discard',v:own||s.source==='discard'?s.held:null}:null,'가져온 카드',allow&&held)}${pile('discard',s.discard.length?{up:true,v:top(s.discard)}:null,'버린 카드',allow&&source&&moves.some(m=>m.type==='discard'))}</div>${held&&allow&&s.source==='deck'?`<div class="sk-mode"><button data-ui-role="button-secondary" data-mode="swap" class="sk-button ${!flip?'sk-on':''}">카드 교체</button><button data-ui-role="button-secondary" data-mode="flip" class="sk-button ${flip?'sk-on':''}">버리고 공개</button></div>`:''}<div class="sk-log">${esc(log)}${bubble&&Date.now()<bubbleUntil?`<div data-ui-role="bubble-speech" class="sk-bubble">${esc(bubble)}</div>`:''}</div><div class="sk-standings" aria-label="누적 점수">${players.slice().sort((a,b)=>s.totals[a.seat]-s.totals[b.seat]||a.seat-b.seat).map(p=>`<div class="sk-standing"><span>${esc(name(p.seat))}</span><span class="sk-standing-track"><i class="sk-standing-fill" style="--sk-progress:${Math.max(0,Math.min(100,s.totals[p.seat]))}%"></i></span><b><span data-ba-major="score-total" data-ba-value="${s.totals[p.seat]}">${s.totals[p.seat]}</span>점</b></div>`).join('')}</div></div>${board(me)}${summary&&final?`<section data-ui-role="panel-standard" class="sk-scorebox" data-skin="panel"><h3>${s.over?'최종 결과':`ROUND ${s.round} 종료`}</h3><div class="sk-scoreline"><b>플레이어</b><b>이번 벌점</b><b>누적</b></div>${players.map(p=>`<div class="sk-scoreline"><span>${esc(name(p.seat))}${final.finisher===p.seat?' ★':''}</span><span class="sk-round-score">${final.penalty&&final.finisher===p.seat?`<small class="sk-double">${final.raw[p.seat]} × 2 = </small>`:'' }<span data-ba-major="score-round" data-ba-value="${final.points[p.seat]}">${final.points[p.seat]}</span></span><b data-ba-major="score-final" data-ba-value="${s.totals[p.seat]}">${s.totals[p.seat]}</b></div>`).join('')}${final.penalty?`<p class="sk-penalty">${esc(name(final.finisher))}: 최저점 실패, 양수 점수 두 배</p>`:''}${guest&&!s.over?'<p>방장이 다음 라운드를 시작하면 이어집니다.</p>':`<button data-ui-role="button-primary" class="sk-button" data-next ${busy?'disabled':''}>${s.over?'최종 결과 확인':'다음 라운드'}</button>`}</section>`:''}`;
 skPatchChildren(body,template.content);ctx.numberMotion?.paintSlots?.(body);
-if(ctx.avatar)for(const el of body.querySelectorAll('[data-avatar]')){if(avatarNodes.has(el))continue;avatarNodes.add(el);try{const a=ctx.avatar(Number(el.dataset.avatar),ctx.ui?.theme?'css':22);if(a?.nodeType){el.replaceChildren(a);paintCardUiPortrait(el.closest('.sk-board'),a);}}catch{}}
+if(ctx.avatar)for(const el of body.querySelectorAll('[data-avatar]')){if(!avatarNodes.has(el)){avatarNodes.add(el);try{const a=ctx.avatar(Number(el.dataset.avatar),ctx.ui?.theme?'css':34);if(a?.nodeType)el.replaceChildren(a);}catch{}}syncPortrait(el);}
+}
+function syncPortrait(el){
+ const a=el?.querySelector('.av')||el?.firstElementChild,b=el?.closest('.sk-board');if(!b||!a)return;
+ paintCardUiPortrait(b,a);b.style.setProperty('--ba-card-ui-portrait-size',a.matches('.ba-profile-standing,[data-ba-standing]')?'auto 130%':'auto 95%');
+}
+// Host standing refresh can replace or repaint the existing avatar without a turn.
+const portraitObserver=new MutationObserver(records=>{const seats=new Set();for(const r of records){const el=r.target.nodeType===1?r.target.closest('[data-avatar]'):null;if(el)seats.add(el);}for(const el of seats)if(el.isConnected)syncPortrait(el);});
+portraitObserver.observe(body,{subtree:true,childList:true,attributes:true,attributeFilter:['style','data-ba-standing']});
+function makeFace(c){const t=document.createElement('template');t.innerHTML=card(c);return t.content.firstElementChild;}
+async function flyFace(scene,opts,c){
+ const a=fx.rect(opts.from),b=fx.rect(opts.to);if(!a||!b||a.w<=0||a.h<=0||b.w<=0||b.h<=0)return;
+ // Stage the exact face at the same 5:7 size used by cardTravel. No clipped
+ // detached HTML ghost or stale face after incremental DOM reconciliation.
+ const w=Math.floor(Math.min(100,b.w,b.h/1.4,window.innerWidth*.36,window.innerHeight*.34/1.4));
+ if(w<8)return;const h=w*1.4,stage=document.createElement('div'),face=makeFace(c);
+ stage.setAttribute('aria-hidden','true');stage.inert=true;stage.style.cssText='position:fixed;left:-10000px;top:0;opacity:0;pointer-events:none;width:'+w+'px;height:'+h+'px';
+ face.style.setProperty('width',w+'px','important');face.style.setProperty('height',h+'px','important');face.style.fontSize=Math.max(10,w*.52)+'px';stage.append(face);root.append(stage);
+ try{await fx.play(scene,{...opts,node:face,size:{w,h}});}finally{stage.remove();}
+}
+async function celebrateColumn(seat,c,final=false){
+ const slots=colIds(c.col).map(i=>q(`[data-board="${seat}"] [data-i="${i}"]`)).filter(Boolean);if(slots.length!==3)return;
+ const eventId='sk:'+s.seq+':column:'+seat+':'+c.col+(final?':final':'');
+ if(!fx.on){await fx.play('cardAction',{el:slots[1],kind:'seal',power:1.5,eventId});return;}
+ const faces=slots.map(slot=>{const face=makeFace({up:true,v:c.value});face.classList.add('sk-clear-face');face.setAttribute('aria-hidden','true');face.inert=true;slot.append(face);return face;});
+ try{
+  ctx.standingAvatars?.set(seat,1);
+  const middle=faces[1];fx.burst?.(middle,{kind:'star',color:['#fff4cf','#ffd76a','#f0b747'],n:18,spread:80,dur:520});
+  await Promise.all(faces.map((face,k)=>fx.play('cardAction',{el:face,kind:'seal',text:k===1?'3장 제거!':null,sound:k===1,power:1.5,color:'#ffdb83',eventId,subject:'column-'+k})));
+  if(!dead)await Promise.all(faces.map((face,k)=>fx.anim(face,[{opacity:1,transform:'scale(1)'},{opacity:1,transform:'translateY('+((1-k)*8)+'px) scale(1.08)',offset:.3},{opacity:0,transform:'translateY('+((1-k)*16)+'px) scale(.12)'}],{duration:280})));
+ }finally{faces.forEach(face=>face.remove());}
+
 }
 function schedule(){clearTimeout(timer);if(dead||guest||paused||busy||s.over||s.phase==='summary'||s.seat===me||(host&&net.isRemote(s.seat)))return;const seat=s.seat;timer=setTimeout(()=>{if(dead||paused||busy||s.seat!==seat||s.phase==='summary'||s.over||(host&&net.isRemote(seat)))return;const p=players[seat];const {move,reason}=botChoose(s,p.traits,ctx.rng,{seat,rivalSeats:p.rivalSeats,allySeats:p.allySeats});perform(move,reason);},ctx.delay?.(s.phase==='setup'?220:s.phase==='held'?650:470)??470);}
 function describe(l){const n=name(l.seat);if(l.type==='initial')return `${n}: ${l.value} 공개`;if(l.type==='deck')return `${n}: 뽑기 더미에서 한 장`;if(l.type==='discard')return `${n}: 버린 카드 ${l.value} 획득`;let x=l.type==='swap'?`${n}: ${l.old} → ${l.value} 교체`:`${n}: ${l.drawn} 버리고 ${l.value} 공개`;if(l.cleared?.length)x+=` · ${l.cleared.map(c=>`${c.value} 세 장 제거`).join(', ')}`;return x;}
 function say(seat,line){if(!line)return;bubble=`${name(seat)}: ${line}`;bubbleUntil=Date.now()+(ctx.readMs?.(line)??3500);if(host)net.note('say',{seat,t:line});}
 async function present(m,seat,prevPhase,prevFin,from,heldRect){
- const slot=q(`[data-board="${seat}"] [data-i="${m.i}"]`);const scene=m.type==='deck'||m.type==='discard'?'draw':m.type==='initial'||m.type==='flip'?'reveal':m.type==='swap'?'play':'deal';
- const held=q('[data-pile="held"] .sk-card'),last=s.last;
- const opts=scene==='draw'?{from,to:held,node:m.type==='deck'?card({up:false}):card({up:true,v:last?.value}),flip:!held?.classList.contains('sk-back'),power:1}:scene==='reveal'?{els:slot&&!slot.classList.contains('sk-empty')?[slot]:[],power:1}:scene==='play'?{from:heldRect,to:slot,node:card({up:true,v:last?.value}),power:1}:{from:q('[data-pile="deck"] .sk-card'),els:[...root.querySelectorAll('.sk-grid .sk-card')],flip:false,power:1};
+ const slot=q(`[data-board="${seat}"] [data-i="${m.i}"]`),held=q('[data-pile="held"] .sk-card'),discard=q('[data-pile="discard"] .sk-card'),last=s.last;
  try{
- if(m.type==='swap'&&Number.isFinite(last?.old)&&from)await fx.play('discard',{from,to:q('[data-pile="discard"] .sk-card'),node:card({up:true,v:last.old})});
- if(m.type==='flip'&&Number.isFinite(last?.drawn)&&heldRect)await fx.play('discard',{from:heldRect,to:q('[data-pile="discard"] .sk-card'),node:card({up:true,v:last.drawn})});
- if(m.type==='swap'&&slot?.classList.contains('sk-empty')){const at=q(`[data-board="${seat}"] [data-i="${m.i}"]`);if(heldRect&&at)await fx.play('play',{from:heldRect,to:at,node:card({up:true,v:last?.value}),power:1});}else await fx.play(scene,opts);
- if(last?.cleared?.length&&prevPhase==='held'){await Promise.all(last.cleared.flatMap(c=>colIds(c.col).map((i,k)=>fx.play('cardAction',{el:q(`[data-board="${seat}"] [data-i="${i}"]`),kind:'break',text:k===1?'세로줄 제거!':null,sound:k===0,power:2,eventId:'sk:'+s.seq+':clear:'+i}))));}
- if(s.finisher!==null&&prevFin===null)await fx.play('alert',{el:q(`[data-board="${s.finisher}"]`),text:'마지막 턴'});
- if(s.phase==='summary'){await fx.play('roundEnd',{text:`ROUND ${s.round} 종료`});for(let i=0;i<s.n;i++){const n=s.scoring?.points?.[i];if(n){const at=q(`[data-board="${i}"] .sk-points [data-ba-major]`);ctx.numberMotion?.popup?.(at,n,{art:true,size:i===me?38:26});void fx.play('cardAction',{el:at,kind:n>0?'penalty':'reward',sound:false,power:1,eventId:'sk:'+s.seq+':score:'+i});}}}
+  if(m.type==='deck'||m.type==='discard'){
+   const c=m.type==='deck'?{up:false}:{up:true,v:last?.value};
+   await flyFace('draw',{from,to:held,flip:m.type==='deck'&&!held?.classList.contains('sk-back'),power:1},c);
+  }else if(m.type==='initial'||m.type==='flip'){
+   if(m.type==='flip'&&Number.isFinite(last?.drawn)&&heldRect)await flyFace('discard',{from:heldRect,to:discard},{up:true,v:last.drawn});
+   if(slot&&!slot.classList.contains('sk-empty'))await fx.play('reveal',{els:[slot],power:1});
+  }else if(m.type==='swap'){
+   if(Number.isFinite(last?.old)&&from)await flyFace('discard',{from,to:discard},{up:true,v:last.old});
+   if(heldRect&&slot)await flyFace('play',{from:heldRect,to:slot,power:1},{up:true,v:last?.value});
+  }else if(m.type==='next'){
+   await fx.play('deal',{from:q('[data-pile="deck"] .sk-card'),els:[...root.querySelectorAll('.sk-me .sk-grid .sk-card:not(.sk-empty)')],flip:false,power:1});
+  }
+  if(dead)return;
+  if(last?.cleared?.length&&prevPhase==='held')for(const c of last.cleared){await celebrateColumn(seat,c);if(dead)return;}
+  if(s.finisher!==null&&prevFin===null)await fx.play('alert',{el:q(`[data-board="${s.finisher}"]`),text:'마지막 턴'});
+  if(s.phase==='summary'){
+   const finalClears=s.scoring?.finalClears||[];
+   for(let j=0;j<finalClears.length&&!dead;j+=3)await Promise.all(finalClears.slice(j,j+3).map(c=>celebrateColumn(c.seat,c,true)));
+   if(dead)return;
+   await fx.play('roundEnd',{text:`ROUND ${s.round} 종료`});
+   for(let i=0;i<s.n;i++){const n=s.scoring?.points?.[i];if(n){const at=q(`[data-board="${i}"] .sk-points [data-ba-major]`);const popup=ctx.numberMotion?.popup?.(at,n,{art:true,size:i===me?38:26});if(!popup)fx.float?.(at,(n>0?'+':'')+n,{size:i===me?30:22,color:n>0?'#ffb1a2':'#bdeba5'});void fx.play('cardAction',{el:at,kind:n>0?'penalty':'reward',sound:false,power:1,eventId:'sk:'+s.seq+':score:'+i});}}
+  }
  }catch{}
 }
 function sourceRect(m,seat){return fx.rect(q(m.type==='deck'?'[data-pile="deck"] .sk-card':m.type==='discard'?'[data-pile="discard"] .sk-card':`[data-board="${seat}"] [data-i="${m.i}"]`));}
@@ -308,7 +353,7 @@ const dragMaster=BoardDrag.mount(root,{
  commit:(t,a,{signal})=>{if(t.id!==s.held||!dragTargets().some(m=>m.i===a.i))return false;const before=s.seq||0,send=()=>perform({type:'swap',i:a.i}).catch(e=>console.error('Skyjo drag',e));if(guest)return BoardDrag.confirmView(net,()=>{send();return waiting;},v=>v.seq===before+1&&v.event?.type==='swap'&&v.event.seat===me&&v.event.i===a.i,signal);send();return (s.seq||0)!==before}
 });
  if(guest)offs.push(BoardDrag.watchRecovery(net,dragMaster));
-body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);if(busy){b.textContent=paused?'AI 재개':'AI 정지';b.setAttribute('aria-pressed',String(paused));}else{show();if(!paused)schedule();}return;}if(busy||waiting)return;if(b.hasAttribute('data-next')){if(s.over){if(!ended){ended=true;fx.play(result(s).ranking.find(p=>p.seat===me).rank===1?'win':'lose',{el:q('.sk-me')});ctx.finish(guest&&endRes?endRes:result(s));}}else if(!guest)perform({type:'next'});return;}if(lost||s.seat!==me)return;if(b.dataset.mode){flip=b.dataset.mode==='flip';show();return;}const m=b.dataset.pile?{type:b.dataset.pile}:{type:s.phase==='setup'?'initial':flip?'flip':'swap',i:Number(b.dataset.i)};if(legalMoves(s).some(a=>a.type===m.type&&a.i===m.i))perform(m);});show();if(host)net.publish(s);schedule();prepareArt().catch(()=>{});const cardUi=attachCardUiPreset(root,'skyjo',{defaultPreset:2,css:SK_PARTY_CSS});return {destroy(){dead=true;cardUi.dispose();dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);container.replaceChildren();for(const url of ownedUrls)URL.revokeObjectURL(url);ownedUrls.clear();artCache.clear();}};}
+body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);if(busy){b.textContent=paused?'AI 재개':'AI 정지';b.setAttribute('aria-pressed',String(paused));}else{show();if(!paused)schedule();}return;}if(busy||waiting)return;if(b.hasAttribute('data-next')){if(s.over){if(!ended){ended=true;fx.play(result(s).ranking.find(p=>p.seat===me).rank===1?'win':'lose',{el:q('.sk-me')});ctx.finish(guest&&endRes?endRes:result(s));}}else if(!guest)perform({type:'next'});return;}if(lost||s.seat!==me)return;if(b.dataset.mode){flip=b.dataset.mode==='flip';show();return;}const m=b.dataset.pile?{type:b.dataset.pile}:{type:s.phase==='setup'?'initial':flip?'flip':'swap',i:Number(b.dataset.i)};if(legalMoves(s).some(a=>a.type===m.type&&a.i===m.i))perform(m);});show();if(host)net.publish(s);schedule();prepareArt().catch(()=>{});const cardUi=attachCardUiPreset(root,'skyjo',{defaultPreset:2,css:SK_PARTY_CSS+SK_FINISH_CSS});return {destroy(){dead=true;portraitObserver.disconnect();fx.releaseScope?.();cardUi.dispose();dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);container.replaceChildren();for(const url of ownedUrls)URL.revokeObjectURL(url);ownedUrls.clear();artCache.clear();}};}
 
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,remoteMoveOK};
 
@@ -333,7 +378,7 @@ const MOBILE_PORTRAIT_CSS = `
 
 const SK_PARTY_CSS=`
 
-.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-board:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not([data-v3-paint="image"]):not([data-te-paint="image"]){background:linear-gradient(155deg,#ffffff18,#142b3040 54%,#09171c60),var(--ba-card-ui-portrait,none) right center / var(--ba-card-ui-portrait-size,auto 95%) no-repeat!important;border:0!important;border-image:none!important;border-radius:9px!important;box-shadow:inset 0 1px 1px #ffffff29,0 2px 0 #071b222f,0 3px 5px #0003!important}
+.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-board:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not([data-v3-paint="image"]):not([data-te-paint="image"]){background:linear-gradient(155deg,#ffffff18,#142b3040 54%,#09171c60),var(--ba-card-ui-portrait,none) right 35% / var(--ba-card-ui-portrait-size,auto 95%) no-repeat!important;border:0!important;border-image:none!important;border-radius:9px!important;box-shadow:inset 0 1px 1px #ffffff29,0 2px 0 #071b222f,0 3px 5px #0003!important}
 .g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-board.sk-active:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){outline:2px solid #ffd989;outline-offset:-2px}
 .g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-center:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 
@@ -347,4 +392,60 @@ const SK_PARTY_CSS=`
  .g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-pile{width:clamp(58px,20vw,90px)}
 }
 
+`;
+
+/* SKYJO S1 candidate: independent portrait layout and readable score arithmetic. */
+const SK_FINISH_CSS=`
+.g-skyjo.g-skyjo .sk-header{border:0;padding-bottom:0}
+.g-skyjo.g-skyjo .sk-round-label{font-weight:800;color:#ffe6ac}
+.g-skyjo.g-skyjo .sk-avatar:has(>.av:is(.ba-profile-standing,[data-ba-standing])){background:none!important;border:0!important;padding:0!important;border-radius:0!important;overflow:visible!important}
+.g-skyjo.g-skyjo .sk-avatar>.av:is(.ba-profile-standing,[data-ba-standing]){width:100%!important;height:100%!important;border-radius:0!important;background-size:contain!important;background-position:center bottom!important;background-color:transparent!important;box-shadow:none!important}
+.g-skyjo.g-skyjo .sk-card>.sk-corner-art{display:block;position:absolute;left:5%;top:3%;width:24%;height:21%;object-fit:contain;pointer-events:none;z-index:2}
+.g-skyjo.g-skyjo .sk-card>.sk-clear-face{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:5;pointer-events:none;box-shadow:0 0 10px #ffdc87}
+.g-skyjo.g-skyjo .sk-scoreline{grid-template-columns:minmax(0,1fr) minmax(88px,1fr) minmax(45px,.6fr);align-items:center}
+.g-skyjo.g-skyjo .sk-round-score{font-variant-numeric:tabular-nums;white-space:nowrap}
+.g-skyjo.g-skyjo .sk-double{color:#903d29;font-weight:800;font-size:.85em}
+.g-skyjo.g-skyjo.sk-settling .sk-scorebox{visibility:hidden;pointer-events:none}
+@media(max-width:700px) and (orientation:portrait){
+ body.playing:has(.g-skyjo) #app{min-height:0!important;padding:max(4px,env(safe-area-inset-top)) 4px calc(6px + env(safe-area-inset-bottom))!important}
+ .g-skyjo.g-skyjo{height:calc(100dvh - max(4px,env(safe-area-inset-top)) - 6px - env(safe-area-inset-bottom));min-height:0!important;padding:4px!important;gap:4px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(0,1fr) minmax(0,.85fr) minmax(0,1.35fr);--sk-rcols:3;--sk-rrows:1}
+ .g-skyjo.g-skyjo[data-count="2"]{--sk-rcols:1}
+ .g-skyjo.g-skyjo[data-count="3"]{--sk-rcols:2}
+ .g-skyjo.g-skyjo[data-count="5"]{--sk-rcols:2;--sk-rrows:2;grid-template-rows:44px minmax(0,1.35fr) minmax(0,.85fr) minmax(0,1.35fr)}
+ .g-skyjo.g-skyjo:is([data-count="6"],[data-count="7"]){--sk-rrows:2;grid-template-rows:44px minmax(0,1.4fr) minmax(0,.85fr) minmax(0,1.3fr)}
+ .g-skyjo.g-skyjo[data-count="8"]{--sk-rcols:4;--sk-rrows:2;grid-template-rows:44px minmax(0,1.4fr) minmax(0,.85fr) minmax(0,1.3fr)}
+ .g-skyjo.g-skyjo .sk-header{grid-row:1;min-height:0;padding:0 44px 0 3px;gap:4px;font-size:11px}
+ .g-skyjo.g-skyjo .sk-header .sk-button{min-height:44px;white-space:nowrap;padding:2px 5px}
+ .g-skyjo.g-skyjo .sk-rivals,.g-skyjo.g-skyjo .sk-rivals.sk-many,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-rivals,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-rivals.sk-many{grid-row:2;order:1;display:grid;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(var(--sk-rcols),minmax(0,1fr));grid-template-rows:repeat(var(--sk-rrows),minmax(0,1fr));max-height:none;min-height:0;overflow:visible;gap:3px;padding:0}
+ .g-skyjo.g-skyjo .sk-rivals .sk-board,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-rivals .sk-board:only-child{min-width:0;max-width:none;width:100%;height:100%;min-height:0;container-type:size;display:grid;grid-template-rows:30px minmax(0,1fr);gap:2px;padding:3px!important}
+ .g-skyjo.g-skyjo .sk-rivals .sk-board:only-child{width:min(100%,220px);justify-self:center}
+ .g-skyjo.g-skyjo .sk-rivals .sk-person{display:grid;grid-template-columns:20px minmax(0,1fr) auto;grid-template-rows:1fr 1fr;align-items:center;gap:0 2px;margin:0;padding:0;min-height:0}
+ .g-skyjo.g-skyjo .sk-rivals .sk-avatar{grid-row:1/3;width:20px!important;height:28px!important;font-size:10px}
+ .g-skyjo.g-skyjo .sk-rivals .sk-person b{grid-column:2;grid-row:1;max-width:none;font-size:10px;white-space:nowrap}
+ .g-skyjo.g-skyjo .sk-rivals .sk-points{grid-column:3;grid-row:1/3;font-size:10px;margin:0}
+ .g-skyjo.g-skyjo .sk-rivals .sk-visible{display:block;grid-column:2;grid-row:2;font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .g-skyjo.g-skyjo .sk-rivals .sk-grid{width:min(100%,max(0px,calc((100cqh - 36px)*.95238 + 1px)));max-width:none;min-width:0;gap:1px;margin:auto}
+ .g-skyjo.g-skyjo .sk-rivals .sk-card{min-width:0;min-height:0;width:100%;aspect-ratio:5/7;border-radius:3px;font-size:clamp(8px,10cqw,18px)}
+ .g-skyjo.g-skyjo .sk-rivals .sk-corner-art{display:none}
+ .g-skyjo.g-skyjo .sk-center,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-center{grid-row:3;order:2;min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;align-items:center;gap:2px;padding:2px!important}
+ .g-skyjo.g-skyjo .sk-info{font-size:11px;line-height:1.15;min-height:0;padding:2px 4px}
+ .g-skyjo.g-skyjo .sk-piles{container-type:size;height:100%;min-height:0;max-width:none;gap:clamp(8px,4vw,22px);align-items:center}
+ .g-skyjo.g-skyjo .sk-pile,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-pile{width:min(25cqw,86px,max(16px,calc((100cqh - 17px)/1.4)));gap:1px;flex:none;font-size:9px}
+ .g-skyjo.g-skyjo .sk-pile .sk-card{width:100%;min-height:0;aspect-ratio:5/7;font-size:clamp(10px,5vw,27px)}
+ .g-skyjo.g-skyjo .sk-pile>span{padding:0;border:0;line-height:1.1;white-space:nowrap}
+ .g-skyjo.g-skyjo .sk-pile.sk-placeholder{display:flex;opacity:.3}
+ .g-skyjo.g-skyjo .sk-mode{grid-row:3;width:100%;gap:4px}
+ .g-skyjo.g-skyjo .sk-mode .sk-button{flex:1;min-height:44px;font-size:12px;padding:3px}
+ .g-skyjo.g-skyjo .sk-log{grid-row:4;font-size:10px;line-height:1.15;min-height:0;max-width:100%;padding:2px 4px;overflow:visible}
+ .g-skyjo.g-skyjo .sk-standings{display:none}
+ .g-skyjo.g-skyjo .sk-me,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-me{grid-row:4;order:3;container-type:size;display:grid;grid-template-rows:36px minmax(0,1fr);min-height:0;height:100%;width:100%;max-width:none;gap:3px;padding:4px!important}
+ .g-skyjo.g-skyjo .sk-me .sk-person{display:grid;grid-template-columns:30px minmax(0,1fr) auto;grid-template-rows:1fr 1fr;gap:0 4px;margin:0;padding:0}
+ .g-skyjo.g-skyjo .sk-me .sk-avatar{grid-row:1/3;width:30px!important;height:36px!important}
+ .g-skyjo.g-skyjo .sk-me .sk-person b{grid-column:2;grid-row:1}
+ .g-skyjo.g-skyjo .sk-me .sk-points{grid-column:3;grid-row:1/3;margin:0;font-size:15px}
+ .g-skyjo.g-skyjo .sk-me .sk-visible{display:block;grid-column:2;grid-row:2;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .g-skyjo.g-skyjo .sk-me .sk-grid{width:min(100%,max(0px,calc((100cqh - 45px)*.95238 + 2px)));max-width:none;min-width:0;gap:3px;margin:auto}
+ .g-skyjo.g-skyjo .sk-me .sk-grid .sk-card{width:100%;min-width:0;min-height:0;aspect-ratio:5/7;font-size:clamp(12px,5vw,32px)}
+ .g-skyjo.g-skyjo .sk-scorebox{width:min(94vw,420px);max-height:88dvh;overflow:auto;padding:10px}
+}
 `;
