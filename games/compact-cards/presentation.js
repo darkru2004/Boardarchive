@@ -86,10 +86,10 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  return out.map(e=>e.cardIds?{...e,cardIds:e.cardIds.filter(id=>known.has(id))}:e);
  }
  function sync(events=[],fullSync=false){if(!state)return;
- const cards=state.hands[hs]||[],can=legalIds(),active=myTurn(),width=hand.clientWidth||root.clientWidth,pc=Math.max(40,Math.min(140,(hand.clientHeight-14)*5/7,(width-8-Math.max(0,Math.min(cards.length,7)-1)*3)/Math.max(1,Math.min(cards.length,7))));const pileWidth=Math.max(25,isLobo?Math.min(176,...[deck,...discard].map(p=>Math.min((p.slot.clientHeight-6)*5/7,p.slot.clientWidth-4))):Math.min(132,(deck.slot.clientHeight-8)*5/7,deck.slot.clientWidth-8));root.style.setProperty('--cc-pile-card',pileWidth+'px');
+ const cards=state.hands[hs]||[],can=legalIds(),active=myTurn(),width=hand.clientWidth||root.clientWidth,pc=Math.max(40,Math.min(140,(hand.clientHeight-14)*5/7,(width-8-Math.max(0,Math.min(cards.length,7)-1)*3)/Math.max(1,Math.min(cards.length,7))));const pileWidth=Math.max(16,isLobo?Math.floor(Math.min(146,...[deck,...discard].map(p=>Math.min((p.slot.clientHeight-8)/(1.4+Math.sin(Math.PI/18)+.14),(p.slot.clientWidth-8)/(1+1.4*Math.sin(Math.PI/18)+.18))))):Math.max(25,Math.min(132,(deck.slot.clientHeight-8)*5/7,deck.slot.clientWidth-8)));root.style.setProperty('--cc-pile-card',pileWidth+'px');
  const z=[{id:'hand',label:'내 카드',role:'hand',layout:'row',selection:isDos?'multi':'single',maxSelection:isDos?4:1,order:'locked',inspect:'front',cards:cards.filter(id=>id!=null).map(id=>front(id,true)),minCardPx:40,preferredCardPx:pc,minHitPx:44,gap:3,padding:2},
  {id:'deck',label:'덱',role:'deck',count:state.deck?.length??state.deckCount??0,layout:'stack',backKey:'common',minCardPx:Math.min(36,pileWidth),preferredCardPx:pileWidth}];
- const ps=isDos?state.piles:[state.dis];for(let i=0;i<ps.length;i++){let a=ps[i],top=a.at(-1);z.push({id:'pile'+i,label:isDos?'더미 '+(i+1):'버린 카드',role:'discard',layout:'stack',count:a.length,cards:top==null?[]:[front(top)],inspect:'front',minCardPx:Math.min(40,pileWidth),preferredCardPx:pileWidth});}
+ const ps=isDos?state.piles:[state.dis];for(let i=0;i<ps.length;i++){let a=ps[i],top=a.at(-1);z.push({id:'pile'+i,label:isDos?'더미 '+(i+1):'버린 카드',role:'discard',layout:isLobo?'scatter-stack':'stack',count:a.length,cards:isLobo?a.slice(-5).map(id=>front(id)):top==null?[]:[front(top)],inspect:'front',minCardPx:Math.min(40,pileWidth),preferredCardPx:pileWidth,...(isLobo?{padding:0,lift:0}:{})});}
  for(let i=0;i<players.length;i++)if(i!==hs)z.push({id:'opp'+i,label:'상대 손패',role:'deck',count:state.hands[i]?.length??0,layout:'stack',backKey:'common',minCardPx:16,preferredCardPx:23,gap:0,padding:0});
  if(!kit.setView({revision:++rev,zones:z,events,fullSync}))console.error(meta.id,'card view rejected',rev);
  syncSelection();for(let id of cards){let a=kit.getAnchor('hand','c'+id);if(a){a.classList.toggle('cc-unplayable',active&&!can.has(id)&&!inspectMode);a.classList.toggle('cc-playable',active&&can.has(id)&&!inspectMode);}}
@@ -161,6 +161,9 @@ const LOBO_ORBIT_CSS=`
 .cc-trio.cc-trio[data-game="lobo-77"] .cc-me .cc-watermark{width:58%}
 .cc-trio.cc-trio[data-game="lobo-77"] .cc-state{background:transparent!important;box-shadow:none!important;border:0!important;color:#fff0d2!important;text-shadow:0 1px 3px #000}
 .cc-trio.cc-trio[data-game="lobo-77"] .cc-pile-color{font-size:10px;text-shadow:0 1px 3px #000}
+.cc-trio.cc-trio[data-game="lobo-77"] .cc-pile[data-pile="deck"] .ba-card-zone-decor{padding-bottom:0}
+.cc-trio.cc-trio[data-game="lobo-77"] .cc-pile[data-pile="deck"] .ba-card-zone-decor>.ba-card{width:var(--cc-pile-card);max-width:100%;aspect-ratio:5/7}
+.cc-trio.cc-trio[data-game="lobo-77"] .cc-pile .ba-card-zone{align-content:center}
 @media(orientation:portrait){
  body.playing:has(.cc-trio[data-game="lobo-77"]) #app{min-height:0!important;padding-bottom:calc(4px + env(safe-area-inset-bottom))!important}
  .cc-trio.cc-trio[data-game="lobo-77"]{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(78px,.85fr) minmax(0,1fr) minmax(0,1fr) 48px minmax(84px,24%) 48px;gap:5px;padding:4px}
