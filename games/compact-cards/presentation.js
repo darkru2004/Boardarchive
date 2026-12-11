@@ -1,3 +1,4 @@
+import {attachCardUiPreset} from '../../src/card-ui-presets.js';
 import {createCardKit} from '../../src/card-kit.js';
 
 const COLORS={red:'#c42c43',yellow:'#e6b526',green:'#258454',blue:'#2767ba'};
@@ -22,7 +23,7 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  let modePending=isLobo&&!guest, state=guest?net.view:modePending?null:game.newGame({players,rng:ctx.rng}),dead=false,done=false,waiting=false,lost=false,timer=null,rev=0,tokenRev=0,guestEnd=null,selected=[],call=false,inspectMode=false,notice='',lastSeq=-1,lastViewRev=-1,finishTimer=null;
  const off=[],speechTimers=new Map(),root=node(doc,'div','cc-trio g-'+meta.id);let fx=null;const cueTimers=new Set();
  const isOno=meta.id==='ono-99',party=isLobo||isOno;
- const style=node(doc,'style');style.textContent=CSS+STANDING_CSS+(party?ADDER_ORBIT_CSS:'');root.append(style);root.dataset.game=meta.id;root.dataset.opponents=String(players.length-1);const cols=Math.min(3,Math.max(1,players.length-1));root.style.setProperty('--cc-cols',String(cols));root.style.setProperty('--cc-rows',String(Math.ceil((players.length-1)/cols)));
+ const style=node(doc,'style');style.textContent=CSS+STANDING_CSS+(party?ADDER_ORBIT_CSS+ADDER_PRESET_ONE_CSS:'');root.append(style);root.dataset.game=meta.id;root.dataset.opponents=String(players.length-1);const cols=Math.min(3,Math.max(1,players.length-1));root.style.setProperty('--cc-cols',String(cols));root.style.setProperty('--cc-rows',String(Math.ceil((players.length-1)/cols)));
  const bg=artSlot(ctx,'bg',1);if(bg){if(party)root.classList.add('cc-lobo-installed-bg');root.style.backgroundImage='url('+JSON.stringify(bg)+')';root.style.backgroundSize='cover';root.style.backgroundPosition='center';}
  const cardStyles=['card-kit.css','card-hand.css','card-zones.css','card-adapters.css'].map(file=>{const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('../../src/'+file,import.meta.url).href;doc.head.append(link);return link;});
  container.append(root);fx=ctx.fx?.scope?.(root)||ctx.fx;const opps=node(doc,'div','cc-opps'),middle=node(doc,'div','cc-middle'),meter=node(doc,'div','cc-meter'),total=node(doc,'strong','cc-total'),preview=node(doc,'div','cc-preview'),status=node(doc,'div','cc-state'),piles=node(doc,'div','cc-piles'),mybar=node(doc,'div','cc-mybar'),me=node(doc,'div','cc-me'),tools=node(doc,'div','cc-mini-actions'),hand=node(doc,'div','cc-hand'),actions=node(doc,'div','cc-actions'),modal=node(doc,'div','cc-modal'),sheet=node(doc,'div','cc-sheet');modal.hidden=true;modal.append(sheet);modal.addEventListener('click',e=>{if(e.target===modal&&!modePending)close();});
@@ -138,7 +139,8 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  if(state){lastSeq=state.seq;render([],true);if(host)publish();if(!guest)schedule();}else renderControls();
  if(modePending){const startMode=quickEnd=>{if(dead||!modePending)return;modePending=false;state=game.newGame({players,rng:ctx.rng,options:{quickEnd}});close();lastSeq=state.seq;render([],true);publish();schedule();};sheet.replaceChildren(node(doc,'h3','','게임 종료 방식'),button('클래식 · 최후의 생존자',()=>startMode(false),'button-primary'),button('빠른 종료 · 첫 탈락 즉시 종료',()=>startMode(true),'button-primary'),node(doc,'p','','빠른 종료: 남은 생명칩 순위 · 동률은 공동 순위'));modal.hidden=false;}
  let resizeFrame=0;const win=doc.defaultView;function fit(){if(dead)return;const top=container.getBoundingClientRect().top,viewport=win?.visualViewport,avail=Math.floor((viewport?.height||win?.innerHeight||800)+(viewport?.offsetTop||0)-Math.max(0,top)-8);if(Number.isFinite(avail)&&avail>220)root.style.setProperty('--cc-available',avail+'px');if(state)sync([],true);kit.refreshLayout();}function queueFit(){if(dead||resizeFrame)return;resizeFrame=win.requestAnimationFrame(()=>{resizeFrame=0;fit();});}const ro=win?.ResizeObserver?new win.ResizeObserver(queueFit):null;ro?.observe(container);win?.addEventListener('resize',queueFit);win?.visualViewport?.addEventListener('resize',queueFit);for(const link of cardStyles)link.addEventListener('load',queueFit);fit();
- return {destroy(){dead=true;clearTimeout(timer);clearTimeout(finishTimer);clearTimeout(totalFadeTimer);if(resizeFrame)doc.defaultView?.cancelAnimationFrame?.(resizeFrame);for(const t of cueTimers)clearTimeout(t);cueTimers.clear();for(const t of speechTimers.values())clearTimeout(t);for(const f of off)if(typeof f==='function')f();ro?.disconnect();win?.removeEventListener('resize',queueFit);win?.visualViewport?.removeEventListener('resize',queueFit);for(const link of cardStyles)link.remove();kit.dispose();token?.destroy();fx?.releaseScope?.();root.remove();}};
+ const cardUi=party?attachCardUiPreset(root,meta.id,{defaultPreset:2,onChange:queueFit}):null;if(cardUi)queueFit();
+ return {destroy(){dead=true;cardUi?.dispose();clearTimeout(timer);clearTimeout(finishTimer);clearTimeout(totalFadeTimer);if(resizeFrame)doc.defaultView?.cancelAnimationFrame?.(resizeFrame);for(const t of cueTimers)clearTimeout(t);cueTimers.clear();for(const t of speechTimers.values())clearTimeout(t);for(const f of off)if(typeof f==='function')f();ro?.disconnect();win?.removeEventListener('resize',queueFit);win?.visualViewport?.removeEventListener('resize',queueFit);for(const link of cardStyles)link.remove();kit.dispose();token?.destroy();fx?.releaseScope?.();root.remove();}};
 }
 
 /* LOBO 77 only: preserve shared CardKit, lifecycle and game rules.
@@ -227,5 +229,25 @@ const ADDER_ORBIT_CSS=`
  .cc-trio.cc-trio[data-game="ono-99"] .cc-middle{grid-template-rows:minmax(56px,.28fr) minmax(0,1fr)}
  .cc-trio.cc-trio[data-game="ono-99"] .cc-meter{gap:1px}
  .cc-trio.cc-trio[data-game="ono-99"] .cc-mini-actions button{min-width:44px;font-size:10px}
+}
+`;
+
+const ADDER_PRESET_ONE_CSS=`
+/* UI 1: UNO-style top opponent grid and a framed center. Rules and transient totals stay unchanged. */
+.cc-trio.cc-trio[data-card-ui-preset="1"] :is(.cc-seat,.cc-me){background:#122539bb!important;border:1px solid #ffffff35!important;box-shadow:0 2px 4px #0004!important;border-radius:10px}
+.cc-trio.cc-trio[data-card-ui-preset="1"] :is(.cc-seat,.cc-me).active{outline:2px solid var(--cc-accent);outline-offset:-2px}
+.cc-trio.cc-trio[data-card-ui-preset="1"] .cc-watermark{display:none}
+.cc-trio.cc-trio[data-card-ui-preset="1"]::before{background:none;box-shadow:none}
+.cc-trio.cc-trio[data-card-ui-preset="1"] .cc-middle{border:1px solid #ffffff24;border-radius:28px;background:#152a3629;box-shadow:inset 0 1px 8px #0003}
+@media(orientation:portrait){
+ .cc-trio.cc-trio[data-card-ui-preset="1"][data-opponents]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,calc(var(--cc-rows,1)*clamp(55px,10dvh,82px))) minmax(0,1fr) 48px minmax(84px,24%) 48px}
+ .cc-trio.cc-trio[data-card-ui-preset="1"][data-opponents] .cc-opps{display:grid;grid-column:1;grid-row:1;grid-template-columns:repeat(var(--cc-cols,1),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);padding-right:0;gap:4px}
+ .cc-trio.cc-trio[data-card-ui-preset="1"][data-opponents] .cc-opps .cc-seat[data-orbit]{grid-column:auto;grid-row:auto;min-height:0;max-width:none}
+ .cc-trio.cc-trio[data-card-ui-preset="1"][data-opponents] .cc-middle{display:grid;grid-column:1;grid-row:2;grid-template-rows:minmax(45px,.26fr) minmax(0,1fr);padding:3px;min-height:0}
+ .cc-trio.cc-trio[data-card-ui-preset="1"][data-opponents] .cc-meter{grid-column:1;grid-row:1}
+ .cc-trio.cc-trio[data-card-ui-preset="1"][data-opponents] .cc-piles{grid-column:1;grid-row:2}
+ .cc-trio.cc-trio[data-card-ui-preset="1"][data-opponents] .cc-mybar{grid-column:1;grid-row:3}
+ .cc-trio.cc-trio[data-card-ui-preset="1"][data-opponents] .cc-hand{grid-column:1;grid-row:4}
+ .cc-trio.cc-trio[data-card-ui-preset="1"][data-opponents] .cc-actions{grid-column:1;grid-row:5}
 }
 `;
