@@ -112,6 +112,8 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  function present(last,before){if(!last||last.seq!==state.seq||lastSeq>=state.seq)return;lastSeq=state.seq;const seq=state.seq,eventId=meta.id+':'+seq,cardIds=isDos?(last.plays||[]).flatMap(q=>q.ids):last.id===undefined?[]:[last.id],kinds=cardIds.map(id=>game.cards[id]?.kind),actor=last.seat,target=state.turn,anchor=discard[isDos?(last.plays?.at(-1)?.pile??0):0]?.box||piles;
  const at=(ms,fn)=>cue(ms,()=>{if(state.seq===seq||game.isOver(state))fn();});
  const action=(el,kind,power,key,sound=true)=>scene('cardAction',{el,kind,power,eventId:eventId+':'+key,sound,direction:state.dir});
+ const bust=isLobo&&last.type==='play'&&last.chipLost&&last.after>77;
+ if(bust&&seats[actor]){const av=seats[actor].av;const portrait=ctx.standingAvatars?.reactionArt?.(actor);ctx.standingAvatars?.set(actor,4);const shown=av.querySelector('.av')||av;const bg=shown.style.backgroundImage;const fallback=bg?.startsWith('url(')?bg.slice(4,-1).replace(/^['"]|['"]$/g,''):null;const img=portrait||fallback;scene('cutscene',{eventId:eventId+':bust',key:'lobo77-bust',reaction:true,style:'fire',title:'77 초과! · '+last.after,sub:name(actor),line:'망했다!',...(img?{img}:{card:shown})});}
  const attack=kinds.some(k=>['play2','wildPlay2','draw2','skip'].includes(k)),reverse=kinds.includes('reverse'),decrease=!isDos&&last.after<last.before;
  if(last.type==='play')at(120,()=>action(anchor,'break',1,'land',false));
  if(!isDos&&last.after!==last.before){if(decrease){at(160,()=>{action(total,'shield',1.4,'relief');speech(actor,'good','위기 탈출!',seq);});}else if(!last.eliminated&&!last.chipLost&&last.after>=limit-12&&(before?.total??0)<limit-12)at(250,()=>scene('alert',{el:total,text:'위험!',power:2,eventId:eventId+':danger'}));}
@@ -122,8 +124,8 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  if(isDos&&last.type==='penalty')at(220,()=>{if(actor===hs)ctx.standingAvatars?.set(hs,3);action(seats[actor].box,'penalty',1.5,'penalty');});
  if(isDos&&last.called)at(330,()=>{if(actor===hs)ctx.standingAvatars?.set(hs,1);action(seats[actor].box,'reward',1.2,'dos',false);});
  if(last.eliminated){at(190,()=>{scene('eliminate',{el:total,eventId:eventId+':out'});action(seats[actor].box,'blast',1.5,'seat-out',false);speech(actor,'lose','앗, 탈락했어!',seq);});}
- else if(last.chipLost){at(180,()=>{if(actor===hs)ctx.standingAvatars?.set(hs,3);action(seats[actor].chip,'penalty',1.5,'chip');action(total,'blast',1.5,'threshold',false);speech(actor,'hurt','내 생명칩!',seq);});}
- if(state.phase==='round')at(480,()=>scene('roundEnd',{text:'라운드 종료',eventId:eventId+':round'}));
+ else if(last.chipLost){at(180,()=>{if(actor===hs&&!bust)ctx.standingAvatars?.set(hs,3);action(seats[actor].chip,'penalty',1.5,'chip');action(total,'blast',1.5,'threshold',false);speech(actor,'hurt','내 생명칩!',seq);});}
+ if(state.phase==='round')at(bust?1100:480,()=>scene('roundEnd',{text:'라운드 종료',eventId:eventId+':round'}));
  }
  function publish(){if(host)net.publish(state);}
  function schedule(){clearTimeout(timer);timer=null;if(dead||done||guest||!state||game.isOver(state))return;let i=state.turn;if(i===hs||net?.isRemote?.(i))return;const seq=state.seq,gen=net?.ownershipVersion?.(i);timer=setTimeout(()=>{timer=null;if(dead||done||state.seq!==seq||state.turn!==i||net?.isRemote?.(i)||gen!==net?.ownershipVersion?.(i))return;const p=players[i];let ch=game.botChoose(state,p?.traits||{},ctx.rng,{seat:i,rivalSeats:p?.rivalSeats,allySeats:p?.allySeats});perform(ch.move,true);},Math.max(480,ctx.delay?.(850)??850));}

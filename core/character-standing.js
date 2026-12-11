@@ -113,5 +113,5 @@ export function createStandingAvatars({players,commonArt,refresh=()=>{},enabled=
     else for(const row of Array.isArray(result?.ranking)?result.ranking:[])if(Number.isInteger(row.rank)&&row.rank>0)set(row.seat,row.rank===1?1:4,{persistent:true});
   }
   function reset(seat){cancel(seat);locked.delete(seat);moods.delete(seat);if(!disposed)refresh(seat);}
-  return {paint,event,set,finish,reset,dispose(){disposed=true;for(const seat of timers.keys())cancel(seat);for(const rec of decoded.values())if(rec.img){rec.img.onload=null;rec.img.onerror=null;}decoded.clear();packs.clear();moods.clear();locked.clear();}};
+  return {paint,event,set,finish,reset,reactionArt(seat){const id=artId(seat);return id?packFor(id)?.[4]||null:null;},dispose(){disposed=true;for(const seat of timers.keys())cancel(seat);for(const rec of decoded.values())if(rec.img){rec.img.onload=null;rec.img.onerror=null;}decoded.clear();packs.clear();moods.clear();locked.clear();}};
 }
