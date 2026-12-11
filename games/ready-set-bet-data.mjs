@@ -54,3 +54,23 @@ export const VIP_CARDS=Object.freeze(vip);
 export const SIDE_PAY=Object.freeze({5:[10,8,3],6:[6,4,2],8:[6,4,2],9:[10,8,3]});
 export const VIP_GRANT=Object.freeze([9,6,4]);
 export const HIGH_ROLLER_BONUS=Object.freeze({blue:3,orange:2,red:1,black:0});
+
+// Board photo: https://misutmeeple.com/2023/02/resena-ready-set-bet/
+// Seven cells per horse: SHOW x2, PLACE x2, WIN x3.
+// Multipliers and red-circle presence transcribed; tiny loss numerals need final review.
+// provisionalLoss is deliberately distinct from verified original card data.
+const boardRows={
+ 3:[[4,4,5,5,7,8,9],[4,3,4,3,2,2,2]],
+ 4:[[3,3,4,4,5,6,7],[3,0,1,0,1,0,0]],
+ 5:[[2,2,2,3,4,4,5],[2,0,2,2,2,0,0]],
+ 6:[[1,1,2,2,3,3,3],[2,0,1,1,1,1,0]],
+ 7:[[1,1,2,2,3,3,3],[2,1,2,2,2,2,1]],
+ 8:[[1,1,2,2,3,3,3],[2,0,1,1,1,1,0]],
+ 9:[[2,2,2,3,4,4,5],[2,0,2,2,2,0,0]],
+ 10:[[3,3,4,4,5,6,7],[3,0,1,0,1,0,0]],
+ 11:[[4,4,5,5,7,8,9],[4,3,4,3,2,2,2]]
+};
+export const BOARD_SPOTS=Object.freeze(HORSES.flatMap(h=>boardRows[h.id][0].map((multiplier,column)=>Object.freeze({
+ id:"board-"+h.id+"-"+column,horse:h.id,column,kind:column<2?"show":column<4?"place":"win",
+ multiplier,loss:boardRows[h.id][1][column],provisionalLoss:true
+}))));
