@@ -1,3 +1,4 @@
+import {attachLiveBackground} from './live-background.js';
 import {prepareCharacterFrames} from '../core/character-framing.js';
 import {diceSpeedFor} from '../core/presentation-options.js';
 import {newFamilyMatch,saveFamilyEntry} from '../core/family-ledger.js';
@@ -28,7 +29,7 @@ import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core
 // 이어하기(자동 저장) 슬롯 이름. meta.autosave가 있는 게임만 쓴다. 판이 끝나면 지운다.
 export const AUTO_SLOT = 'auto';
 // Presentation lifetimes are separate from the rule engine and network session.
-function disposePresentation(ctx){for(const item of [ctx?.standingAvatars,ctx?.dialogue,ctx?.tokens,ctx?.layout,ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui,ctx?.themeV3]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
+function disposePresentation(ctx){for(const item of [ctx?.liveBackground,ctx?.standingAvatars,ctx?.dialogue,ctx?.tokens,ctx?.layout,ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui,ctx?.themeV3]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
 
 // One shared presentation intake for solo, host and guest. The legacy base kit
 // remains the compatibility API for game-owned controls, installed skins and OFF.
@@ -277,6 +278,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   if(leaving||app.activeGameCleanup!==cleanup)return;
   ctx.tokens = createTokenHost({app,ctx,root:gameRoot,preferences:()=>({motion:!app.fast&&fxPrefs.motion,quality:fxPrefs.level<2?'low':'normal',speed:1})});
   try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;playMenu?.dispose();stopReconnect();bgm.destroy();netHost?.close('mount-failed');if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close()}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
+  if(!leaving&&!finished&&app.activeGameCleanup===cleanup){try{ctx.liveBackground=attachLiveBackground({app,entry,host:gameRoot,menu:playMenu});}catch(error){console.warn('Live background skipped',error)}}
   if(!leaving&&!finished&&app.activeGameCleanup===cleanup){try{ctx.layout=attachArchiveLayout({entry,host:gameRoot,menuMount:layoutMenuMount,network:!!netHost});}catch(error){console.warn('Layout integration skipped',error)}}
   (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has) { bgmBtn.hidden = false; bgmBtn.textContent = bgmPrefs.on ? '♪ 켜짐' : '♪ 꺼짐'; } }).catch(() => {});
   if(!mod.meta.managesBgm) bgm.play('main').catch(() => {});   // 'main' 칸에 파일이 있을 때만 반복 재생
@@ -382,6 +384,7 @@ export async function launchGuestGame(app, entry, session, link = null, identity
   if(done||app.activeGameCleanup!==cleanup)return;
   ctx.tokens = createTokenHost({app,ctx,root:gameRoot,preferences:()=>({motion:!app.fast&&fxPrefs.motion,quality:fxPrefs.level<2?'low':'normal',speed:1})});
   try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { done=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;reconnectCtl?.abort();guestMenu?.dispose();try{session.close('mount-failed')}catch{}try{link?.close()}catch{}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
+  if(!done&&app.activeGameCleanup===cleanup){try{ctx.liveBackground=attachLiveBackground({app,entry,host:gameRoot,menu:guestMenu});}catch(error){console.warn('Live background skipped',error)}}
   return instance;
 }
 
