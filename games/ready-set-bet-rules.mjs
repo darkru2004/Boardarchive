@@ -73,7 +73,8 @@ export function betOutcome(spot,token,race,vip=[]){
  const won=spotWins(spot,race);
  const roller=spot.kind==="win"?vip.filter(c=>c.kind==="high-roller").length*(HIGH_ROLLER_BONUS[horseById.get(spot.horse).color]||0):0;
  const bold=vip.filter(c=>c.kind==="bold").length;
- return {won,delta:won?token.value*(spot.multiplier+roller)+2*bold:-(token.waiveSpotLoss?0:spot.loss)-(token.extraLoss||0)-bold};
+ const delta=won?token.value*(spot.multiplier+roller)+2*bold:-(token.waiveSpotLoss?0:spot.loss)-(token.extraLoss||0)-bold;
+ return {won,delta:delta||0};
 }
 export function settleBets({race,spots,bets,seat,tokens,vip=[],score=0}){
  const results=bets.filter(b=>b.seat===seat).map(b=>({...b,...betOutcome(spots.find(s=>s.id===b.spotId),tokens.find(t=>t.id===b.tokenId),race,vip)}));
