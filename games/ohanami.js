@@ -1,3 +1,4 @@
+import {attachCardUiPreset,paintCardUiPortrait} from '../src/card-ui-presets.js';
 import {BoardDrag} from '../src/board-drag.js';
 import * as E from './ohanami-engine.js';
 import {createCardRenderer} from '../src/card-renderer.js';
@@ -151,7 +152,7 @@ export function mount(container,ctx){
  '<div class="oh-hand-area"><div class="oh-preview" role="status" aria-live="polite" hidden></div><div class="oh-hand-status">'+status()+'</div><div class="oh-hand"></div></div><div class="oh-actions">'+(phase==='pick'?'<button data-ui-role="button-secondary" data-clear>선택 취소</button><button data-ui-role="button-primary" data-pick class="oh-primary">2장 선택 완료</button>':phase==='place'?'<button data-ui-role="button-secondary" data-reset'+disabled+'>다시 선택</button><button data-ui-role="button-danger" data-discard'+disabled+'>버리기</button><button data-ui-role="button-secondary" data-swap '+(dest.length||busy?'disabled':'')+'>순서 변경</button>':'<button data-ui-role="button-secondary" data-reset'+disabled+'>배치 수정</button><button data-ui-role="button-primary" class="oh-primary" data-confirm'+disabled+'>배치 확정</button>')+'<button data-ui-role="button-secondary" class="oh-help-button" data-help aria-label="규칙 및 기록"'+disabled+'>?</button></div>')+
  (helpOpen?'<aside class="oh-help" role="dialog" aria-label="규칙 및 기록"><button data-ui-role="button-secondary" data-help>닫기</button>'+(artUrl('logo')?'<img src="'+artUrl('logo')+'" alt="OHANAMI">':'')+'<h3>점수 규칙 · 플레이 기록</h3><p>물 매 라운드 3점 / 식물 2·3라운드 4점 / 바위 3라운드 7점 / 벚꽃 최종 누적 (최대 120점)</p>'+logs.slice(-15).reverse().map(x=>'<p>'+x+'</p>').join('')+'</aside>':'');
  for(const slot of body.querySelectorAll('[data-oh-face]')){const h=decorated.render(viewCard(+slot.dataset.ohFace));handles.push(h);slot.append(h.element);}
- if(ctx.avatar)for(const el of body.querySelectorAll('[data-oh-avatar]')){try{const a=ctx.avatar(+el.dataset.ohAvatar,22);if(a?.nodeType===1)el.replaceChildren(a);}catch{}}
+ if(ctx.avatar)for(const el of body.querySelectorAll('[data-oh-avatar]')){try{const a=ctx.avatar(+el.dataset.ohAvatar,22);if(a?.nodeType===1){el.replaceChildren(a);paintCardUiPortrait(el.closest('.oh-opp')||el.closest('.oh-head'),a);}}catch{}}
  for(const [seat,line] of speechLines)paintSpeech(seat,line);
  if(ctx.numberMotion?.bind)for(const el of body.querySelectorAll('[data-oh-score]'))ctx.numberMotion.bind(el,'ohanami-score-'+el.dataset.ohScore,s.scores[+el.dataset.ohScore],{tier:'standard',semanticRole:'score-total',minDigits:3,suffix:'점',popup:false});
  let holder=body.querySelector('.oh-hand');if(holder){
@@ -208,7 +209,7 @@ export function mount(container,ctx){
   review=s.last?.settlement??null;
   offs.push(net.on('view',(v,rev)=>{if(dead||rev<lastRev)return;const changed=rev>lastRev,old=s.last,now=v.last,consecutive=now&&(!old?now.round===1&&now.turn===1:now.round===old.round?now.turn===old.turn+1:now.round===old.round+1&&now.turn===1&&!!old.settlement);lastRev=rev;lost=!!net.lost;waiting=!!v.submitted;dragMaster.cancel();s=v;if(changed){selected=[];dest=[];phase='pick';review=s.last?.settlement??null;helpOpen=false;busy=false;}render();if(changed&&consecutive)gardenFx()}),net.on('reject',()=>{waiting=!!net.view?.submitted;selected=[];dest=[];phase='pick';render()}),net.on('lost',()=>{lost=true;dragMaster.cancel();render()}),net.on('end',()=>{finishNetwork()}),net.on('takeover',()=>render()),net.on('restored',()=>render()));
  }else precommit();
- fit();render();return {destroy(){dead=true;speechDisplay?.dispose();speechLines.clear();offs.forEach(off=>off());dragMaster.destroy();observer?.disconnect();clearCards();renderer.dispose();owned.forEach(u=>URL.revokeObjectURL(u));cache.clear();window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit);root.remove();}};
+ fit();render();const cardUi=attachCardUiPreset(root,'ohanami',{defaultPreset:2,css:OH_PARTY_CSS,onChange:fit});fit();return {destroy(){dead=true;cardUi.dispose();speechDisplay?.dispose();speechLines.clear();offs.forEach(off=>off());dragMaster.destroy();observer?.disconnect();clearCards();renderer.dispose();owned.forEach(u=>URL.revokeObjectURL(u));cache.clear();window.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('resize',fit);root.remove();}};
 }
 export default {...E,mount};
 
@@ -233,4 +234,23 @@ const MOBILE_PORTRAIT_CSS = `
 .ohanami-v2.ohanami-v2 .oh-review{padding:4px}
 .ohanami-v2.ohanami-v2 .oh-help{overflow:auto}
 }
+`;
+
+const OH_PARTY_CSS=`
+
+.ohanami-v2.ohanami-v2[data-card-ui-preset="2"] :is(.oh-opp,.oh-head):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not([data-v3-paint="image"]):not([data-te-paint="image"]){background:linear-gradient(145deg,#fff9e9e8,#f5e5c6d4),var(--ba-card-ui-portrait,none) right center / var(--ba-card-ui-portrait-size,auto 95%) no-repeat!important;border:0!important;border-image:none!important;border-radius:10px!important;box-shadow:inset 0 1px 1px #fff9,0 2px 0 #75593630,0 3px 5px #48351c30!important;color:#302d27}
+
+
+
+.ohanami-v2.ohanami-v2[data-card-ui-preset="2"] .oh-column:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#fff9e54d!important;border:1px solid #8f9d7850!important;border-radius:9px!important;box-shadow:none!important}
+.ohanami-v2.ohanami-v2[data-card-ui-preset="2"] .oh-hand-area{background:transparent}
+.ohanami-v2.ohanami-v2[data-card-ui-preset="2"] .oh-hand-status{background:#fff8e6ab;border:0}
+@media(max-width:700px) and (orientation:portrait){
+ .ohanami-v2.ohanami-v2[data-card-ui-preset="2"] .oh-opponents{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+ .ohanami-v2.ohanami-v2[data-card-ui-preset="2"] .oh-opp{grid-column:span 2;padding:3px}
+ .ohanami-v2.ohanami-v2[data-card-ui-preset="2"] .oh-opp:only-child{grid-column:2/6}
+ .ohanami-v2.ohanami-v2[data-card-ui-preset="2"] .oh-opponents:has(.oh-opp:nth-child(2):last-child) .oh-opp{grid-column:span 3}
+ .ohanami-v2.ohanami-v2[data-card-ui-preset="2"] .oh-gardens{gap:4px}
+}
+
 `;

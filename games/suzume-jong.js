@@ -1,3 +1,4 @@
+import {attachCardUiPreset,paintCardUiPortrait} from '../src/card-ui-presets.js';
 import {BoardDrag} from '../src/board-drag.js';
 import * as R from './suzume-jong-rules.js';
 import {botChoose as choose} from './suzume-jong-ai.js';
@@ -166,7 +167,7 @@ export function mount(container,ctx){
  const bubble=el('div','sj-bubble');bubble.hidden=true;bubble.setAttribute('aria-live','polite');
  const modal=el('div','sj-modal'),panel=el('div','sj-panel');modal.append(panel);
  const anchors={stock,dora,own:ownhand},seats=[],riverLabels=[],riverCounts=[];
- function identity(i,area){const id=el('div','sj-identity'),av=el('span','sj-avatar',nm(i).slice(0,1)),name=el('span','sj-name',nm(i)),scoreWrap=el('span','sj-seat-score'),stick=el('i','sj-stick'),score=el('span','','40');scoreWrap.append(stick,score);id.append(av,name);if(i===H){id.append(scoreWrap);area.append(id);}else{area.append(id,scoreWrap);}try{const a=ctx.avatar?.(i,24);if(a?.nodeType===1)av.replaceChildren(a);}catch{}seats[i]={area,name,score};}
+ function identity(i,area){const id=el('div','sj-identity'),av=el('span','sj-avatar',nm(i).slice(0,1)),name=el('span','sj-name',nm(i)),scoreWrap=el('span','sj-seat-score'),stick=el('i','sj-stick'),score=el('span','','40');scoreWrap.append(stick,score);id.append(av,name);if(i===H){id.append(scoreWrap);area.append(id);}else{area.append(id,scoreWrap);}try{const a=ctx.avatar?.(i,24);if(a?.nodeType===1){av.replaceChildren(a);paintCardUiPortrait(area,a);}}catch{}seats[i]={area,name,score};}
  for(let k=1;k<N;k++){const i=(H+k)%N,p=el('section','sj-player'),hand=el('div','sj-handback');identity(i,p);p.append(hand);people.append(p);anchors['hand-'+i]=hand;}
  identity(H,own);own.append(ownhand,controls);
  for(let k=1;k<=N;k++){const i=(H+k)%N,p=el('section','sj-river'),title=el('div','sj-river-label'),label=el('span','',nm(i)),count=el('span','','0'),tiles=el('div','sj-river-tiles');title.append(label,count);p.append(title,tiles);rivers.append(p);anchors['river-'+i]=tiles;tiles.dataset.sjSeat=String(i);riverLabels[i]=label;riverCounts[i]=count;}
@@ -402,6 +403,26 @@ export function mount(container,ctx){
   }
   if(event)stopFlight(true);lastRev=rev;waiting=false;lost=!!net.lost;selected=null;dragMaster.cancel();if(v.phase==='result'&&modalKind&&modalKind!=='result'){modalKind=null;modal.hidden=true;panel.replaceChildren();}if(v.phase!=='result'&&modalKind==='result'){clearResult();modalKind=null;modal.hidden=true;panel.replaceChildren();}s=v;render(event,contiguous)}),net.on('reject',()=>{waiting=false;render()}),net.on('lost',()=>{lost=true;waiting=false;dragMaster.cancel();render()}),net.on('end',()=>finish()),net.on('takeover',()=>render()),net.on('restored',()=>render(null,false)));render(null,false);}
  else showSetup();
- return {destroy(){if(dead)return;dead=true;offs.forEach(off=>off());dragMaster.destroy();if(timer!==null)win.clearTimeout(timer);timer=null;stopFlight();stopZoom();doc.removeEventListener('visibilitychange',visibility);display?.dispose();clearResult();kit.destroy();fx?.releaseScope?.();win.removeEventListener('resize',resize);win.visualViewport?.removeEventListener('resize',resize);root.remove();}};
+ const cardUi=attachCardUiPreset(root,'suzume-jong',{defaultPreset:2,css:SJ_PARTY_CSS});
+ return {destroy(){if(dead)return;dead=true;cardUi.dispose();offs.forEach(off=>off());dragMaster.destroy();if(timer!==null)win.clearTimeout(timer);timer=null;stopFlight();stopZoom();doc.removeEventListener('visibilitychange',visibility);display?.dispose();clearResult();kit.destroy();fx?.releaseScope?.();win.removeEventListener('resize',resize);win.visualViewport?.removeEventListener('resize',resize);root.remove();}};
 }
 export default {meta,newGame:R.newGame,currentSeat:R.currentSeat,isOver:R.isOver,legalMoves:R.legalMoves,applyMove:R.applyMove,botChoose,result:R.result,viewFor:R.viewFor,mount};
+
+const SJ_PARTY_CSS=`
+
+.g-suzume-jong.g-suzume-jong[data-card-ui-preset="2"] :is(.sj-player,.sj-own):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not([data-v3-paint="image"]):not([data-te-paint="image"]){background:linear-gradient(155deg,#ffffff18,#142b3040 54%,#09171c60),var(--ba-card-ui-portrait,none) right center / var(--ba-card-ui-portrait-size,auto 95%) no-repeat!important;border:0!important;border-image:none!important;border-radius:9px!important;box-shadow:inset 0 1px 1px #ffffff29,0 2px 0 #071b222f,0 3px 5px #0003!important}
+.g-suzume-jong.g-suzume-jong[data-card-ui-preset="2"] .sj-player[data-turn=true]:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){outline:2px solid #ffd989;outline-offset:-2px}
+.g-suzume-jong.g-suzume-jong[data-card-ui-preset="2"] .sj-center:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+
+.g-suzume-jong.g-suzume-jong[data-card-ui-preset="2"] .sj-avatar{border-radius:6px;background:transparent}
+.g-suzume-jong.g-suzume-jong[data-card-ui-preset="2"] .sj-avatar>.av:is(.ba-profile-standing,[data-ba-standing]){background-size:contain!important;border-radius:0!important}
+@media(max-width:700px) and (orientation:portrait){
+ .g-suzume-jong.g-suzume-jong[data-card-ui-preset="2"] .sj-people{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+ .g-suzume-jong.g-suzume-jong[data-card-ui-preset="2"] .sj-player{grid-column:span 2;gap:2px;padding:3px}
+ .g-suzume-jong.g-suzume-jong[data-card-ui-preset="2"] .sj-player:only-child{grid-column:2/6}
+ .g-suzume-jong.g-suzume-jong[data-card-ui-preset="2"] .sj-people:has(.sj-player:nth-child(2):last-child) .sj-player,.g-suzume-jong.g-suzume-jong[data-card-ui-preset="2"] .sj-people:has(.sj-player:nth-child(4):last-child) .sj-player{grid-column:span 3}
+ .g-suzume-jong.g-suzume-jong[data-card-ui-preset="2"] .sj-center{padding:2px;gap:4px}
+ .g-suzume-jong.g-suzume-jong[data-card-ui-preset="2"] .sj-own{padding:3px}
+}
+
+`;
