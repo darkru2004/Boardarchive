@@ -10,7 +10,7 @@
 
 ## 카드 UI 프리셋 — 사용자 지정 (2026-12-11)
 
-신규 카드게임 UI 설계 및 기존 UI 개선 시 다음 **두 가지 실게임 레퍼런스 프리셋**을 사용한다. 기준 스냅샷: main `7767dfc0742443d79bd4922b41c7cca9806688fe`. 이 분류는 UI 레이아웃·시각 연출의 설계 기준이며, 런타임 테마 선택 옵션이나 기존 `src/layout-presets.js`의 ID를 변경하는 지시가 아니다.
+신규 카드게임 UI 설계 및 기존 UI 개선 시 다음 **두 가지 실게임 레퍼런스 프리셋**을 사용한다. 기준 스냅샷: main `7767dfc0742443d79bd4922b41c7cca9806688fe`. 이 분류는 UI 레이아웃·시각 연출의 설계 기준이다. 사용자 추가 승인으로 4개 기준 게임에서만 플레이 중 ☰ 메뉴의 카드 UI 1/2 전환을 지원한다. 기존 `src/layout-presets.js`의 ID 및 테마 설정은 변경하지 않는다.
 
 | 프리셋 | 기준 게임 | 설계 방향 |
 |---|---|---|
@@ -21,6 +21,8 @@
 - 프리셋은 기존 실게임 UI를 기준으로 선택하는 설계 레퍼런스이며 화면 복제나 일괄 통일이 아니다. 신규 게임 착수표에 선택한 프리셋과 변형 사유를 기록한다. 게임별 규칙·카드 배치·공개 정보·조작·AI·네트워크 및 사용자 설치 자산은 그대로 보존한다.
 - 숫자 숨김/페이드아웃, 생명칩, 빠른 종료, 컷씬 조건 등은 각 게임의 고유 규칙·사용자 승인에 따른다. 프리셋 2라는 이유만으로 다른 게임에 강제 적용하지 않는다.
 - 모바일 세로 한 화면, 불필요한 테두리·빈 공간 최소화, PC/태블릿 대응은 공통 기준. 기존 게임 재분류·UI 교체 또는 프리셋 3 신설은 별도 사용자 지시로 진행한다.
+
+- 런타임 전환: [카드 UI 선택기](../src/card-ui-presets.js). 기기·게임별 로컬 선호만 저장하며 게임 상태/연결/저장 데이터와 독립. 우노 기본 1, 로보77·오노99·플립7 기본 2. 다른 게임에 자동 전파하지 않는다. 교차 프리셋은 각 게임의 고유 UI에 맞춘 레이아웃·패널 변형이며 원본을 강제로 복제하지 않는다.
 
 ## 통합한 단계별 원본 (역사 기록, 신규 지침 아님)
 [CARD-ENGINE-STAGE03](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE03.md) · [CARD-ENGINE-STAGE04](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE04.md) · [CARD-ENGINE-STAGE05](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE05.md) · [CARD-ENGINE-STAGE06](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE06.md) · [CARD-ENGINE-STAGE07](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE07.md) · [CARD-ENGINE-UNO-FLIGHT](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-UNO-FLIGHT.md) · [CARD-ENGINE-UNO-INTAKE](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-UNO-INTAKE.md)

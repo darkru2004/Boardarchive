@@ -1,3 +1,4 @@
+import {attachCardUiPreset} from '../src/card-ui-presets.js';
 // FLIP 7 — Boardarchive module, v0.2 playtest engine port; no embedded art or audio.
 import { createFlip7V3View } from '../src/flip7-v3-view.js';
 import {reconcileVisibleCardNodes} from '../src/card-hand.js';
@@ -107,7 +108,7 @@ function mount(container,ctx){
 .g-flip7 .f7-floating-speech .f7-line{font-size:inherit;line-height:inherit}
 @media(min-width:1000px){.g-flip7 .f7-log.f7-dialogue-log{block-size:100px;min-block-size:100px;max-block-size:100px}}
 `;
- style.textContent+=MOBILE_FLIP7_CSS+FLIP7_TABLE_REFERENCE_CSS+FLIP7_OPEN_ART_CSS+FLIP7_VIEWPORT_CSS+FLIP7_ROUND_SURFACE_CSS+FLIP7_DECK_ART_CSS;
+ style.textContent+=MOBILE_FLIP7_CSS+FLIP7_TABLE_REFERENCE_CSS+FLIP7_OPEN_ART_CSS+FLIP7_VIEWPORT_CSS+FLIP7_ROUND_SURFACE_CSS+FLIP7_DECK_ART_CSS+FLIP7_PRESET_ONE_CSS;
  const panel=document.createElement("div");panel.className="f7-panel";root.append(panel);
  const v3=ctx.themeV3?.numbers?createFlip7V3View(root,panel,ctx.themeV3):null;
  const fx=ctx.fx?ctx.fx.scope(root):new Proxy({}, {get:(_,k)=>k==="rect"?()=>null:k==="material"||k==="lock"?()=>()=>{}:()=>Promise.resolve()});
@@ -297,7 +298,8 @@ function mount(container,ctx){
 
  if(!guest&&s){initBoard();render();if(s.over)complete();else schedule()}else if(!guest)panel.innerHTML='<div data-ui-role="panel-standard" class="f7-setup" data-skin="panel"><h2>FLIP 7</h2><p>모드를 선택하세요. 먼저 200점에 도달한 라운드의 최고 점수가 승리합니다.</p>'+Object.entries(MODES).map(([k,v])=>'<button data-ui-role="button-primary" data-mode="'+k+'" data-skin="button">'+v+'</button>').join("")+'</div>';
  v3?.refresh();
- return {destroy(){dead=true;offs.forEach(off=>off());guestEvents=[];clearTimeout(tick);Object.values(speechTimers).forEach(clearTimeout);materialOff();fx?.releaseScope?.();root.querySelectorAll(".fx-layer").forEach(x=>x.remove());root.remove()}}
+ const cardUi=attachCardUiPreset(root,'flip7',{defaultPreset:2,onChange:()=>v3?.refresh()});
+ return {destroy(){dead=true;cardUi.dispose();offs.forEach(off=>off());guestEvents=[];clearTimeout(tick);Object.values(speechTimers).forEach(clearTimeout);materialOff();fx?.releaseScope?.();root.querySelectorAll(".fx-layer").forEach(x=>x.remove());root.remove()}}
 }
 
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,validNetMove};
@@ -590,5 +592,21 @@ const FLIP7_DECK_ART_CSS=`
  .g-flip7.g-flip7[data-f7-opponents="5"] .f7-middle>.f7-message{grid-column:1!important;grid-row:2;text-align:center}
  .g-flip7.g-flip7[data-f7-opponents="5"] .f7-middle .f7-deck-zone>.f7-pile{width:min(88px,84cqw,max(28px,calc((100cqh - 42px)/1.4)))!important}
  .g-flip7.g-flip7[data-f7-opponents="5"] .f7-middle .f7-reveal .f7-latest{width:min(45px,44cqw,max(22px,calc((100cqh - 42px)/1.8)))!important}
+}
+`;
+
+const FLIP7_PRESET_ONE_CSS=`
+/* UI 1: conventional framed opponent grid; all public cards and scores remain visible. */
+.g-flip7.g-flip7[data-card-ui-preset="1"] .f7-seat:not([data-v3-paint="image"]):not([data-te-paint="image"]){background:#142b30bd!important;border:1px solid #ffffff35!important;border-radius:10px;box-shadow:0 2px 5px #0005!important}
+.g-flip7.g-flip7[data-card-ui-preset="1"] .f7-seat.f7-active{outline:2px solid #ffda87;outline-offset:-2px}
+.g-flip7.g-flip7[data-card-ui-preset="1"] .f7-seat-watermark{display:none}
+.g-flip7.g-flip7[data-card-ui-preset="1"] .f7-middle{background:#142b3045!important;border:1px solid #ffffff2a!important;border-radius:20px;box-shadow:inset 0 1px 8px #0003!important}
+@media(orientation:portrait){
+ .g-flip7.g-flip7[data-card-ui-preset="1"][data-f7-opponents] .f7-panel:has(.f7-round){grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "opp" "mid" "collection" "mine" "actions" "log";grid-template-rows:30px minmax(0,1.1fr) minmax(0,.65fr) 22px minmax(100px,1fr) 66px 26px}
+ .g-flip7.g-flip7[data-card-ui-preset="1"][data-f7-opponents] .f7-opponents{grid-area:opp;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:4px;min-height:0}
+ .g-flip7.g-flip7[data-card-ui-preset="1"][data-f7-opponents] .f7-opponents>.f7-seat:nth-child(n){grid-area:auto;min-height:0;grid-template-areas:"head" "cards" "stat";grid-template-columns:minmax(0,1fr)}
+ .g-flip7.g-flip7[data-card-ui-preset="1"][data-f7-opponents="1"] .f7-opponents{grid-template-columns:1fr}
+ .g-flip7.g-flip7[data-card-ui-preset="1"][data-f7-opponents="5"] .f7-opponents{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .g-flip7.g-flip7[data-card-ui-preset="1"][data-f7-opponents="5"] .f7-middle{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)}
 }
 `;
