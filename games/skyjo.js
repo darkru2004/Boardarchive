@@ -353,7 +353,7 @@ const dragMaster=BoardDrag.mount(root,{
  commit:(t,a,{signal})=>{if(t.id!==s.held||!dragTargets().some(m=>m.i===a.i))return false;const before=s.seq||0,send=()=>perform({type:'swap',i:a.i}).catch(e=>console.error('Skyjo drag',e));if(guest)return BoardDrag.confirmView(net,()=>{send();return waiting;},v=>v.seq===before+1&&v.event?.type==='swap'&&v.event.seat===me&&v.event.i===a.i,signal);send();return (s.seq||0)!==before}
 });
  if(guest)offs.push(BoardDrag.watchRecovery(net,dragMaster));
-body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);if(busy){b.textContent=paused?'AI 재개':'AI 정지';b.setAttribute('aria-pressed',String(paused));}else{show();if(!paused)schedule();}return;}if(busy||waiting)return;if(b.hasAttribute('data-next')){if(s.over){if(!ended){ended=true;fx.play(result(s).ranking.find(p=>p.seat===me).rank===1?'win':'lose',{el:q('.sk-me')});ctx.finish(guest&&endRes?endRes:result(s));}}else if(!guest)perform({type:'next'});return;}if(lost||s.seat!==me)return;if(b.dataset.mode){flip=b.dataset.mode==='flip';show();return;}const m=b.dataset.pile?{type:b.dataset.pile}:{type:s.phase==='setup'?'initial':flip?'flip':'swap',i:Number(b.dataset.i)};if(legalMoves(s).some(a=>a.type===m.type&&a.i===m.i))perform(m);});show();if(host)net.publish(s);schedule();prepareArt().catch(()=>{});const cardUi=attachCardUiPreset(root,'skyjo',{defaultPreset:2,css:SK_PARTY_CSS+SK_FINISH_CSS+SK_COMPACT_BOARDS_CSS+SK_CARD_SCALE_CSS+SK_OWN_BOARD_CSS+SK_RIVAL_READABLE_CSS});return {destroy(){dead=true;portraitObserver.disconnect();fx.releaseScope?.();cardUi.dispose();dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);container.replaceChildren();for(const url of ownedUrls)URL.revokeObjectURL(url);ownedUrls.clear();artCache.clear();}};}
+body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);if(busy){b.textContent=paused?'AI 재개':'AI 정지';b.setAttribute('aria-pressed',String(paused));}else{show();if(!paused)schedule();}return;}if(busy||waiting)return;if(b.hasAttribute('data-next')){if(s.over){if(!ended){ended=true;fx.play(result(s).ranking.find(p=>p.seat===me).rank===1?'win':'lose',{el:q('.sk-me')});ctx.finish(guest&&endRes?endRes:result(s));}}else if(!guest)perform({type:'next'});return;}if(lost||s.seat!==me)return;if(b.dataset.mode){flip=b.dataset.mode==='flip';show();return;}const m=b.dataset.pile?{type:b.dataset.pile}:{type:s.phase==='setup'?'initial':flip?'flip':'swap',i:Number(b.dataset.i)};if(legalMoves(s).some(a=>a.type===m.type&&a.i===m.i))perform(m);});show();if(host)net.publish(s);schedule();prepareArt().catch(()=>{});const cardUi=attachCardUiPreset(root,'skyjo',{defaultPreset:2,css:SK_PARTY_CSS+SK_FINISH_CSS+SK_COMPACT_BOARDS_CSS+SK_SCROLL_CSS});return {destroy(){dead=true;portraitObserver.disconnect();fx.releaseScope?.();cardUi.dispose();dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);container.replaceChildren();for(const url of ownedUrls)URL.revokeObjectURL(url);ownedUrls.clear();artCache.clear();}};}
 
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,remoteMoveOK};
 
@@ -406,48 +406,7 @@ const SK_FINISH_CSS=`
 .g-skyjo.g-skyjo .sk-round-score{font-variant-numeric:tabular-nums;white-space:nowrap}
 .g-skyjo.g-skyjo .sk-double{color:#903d29;font-weight:800;font-size:.85em}
 .g-skyjo.g-skyjo.sk-settling .sk-scorebox{visibility:hidden;pointer-events:none}
-@media(max-width:700px) and (orientation:portrait){
- body.playing:has(.g-skyjo) #app{min-height:0!important;padding:max(4px,env(safe-area-inset-top)) 4px calc(6px + env(safe-area-inset-bottom))!important}
- .g-skyjo.g-skyjo{height:calc(100dvh - max(4px,env(safe-area-inset-top)) - 6px - env(safe-area-inset-bottom));min-height:0!important;padding:4px!important;gap:4px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(0,1fr) minmax(0,.85fr) minmax(0,1.35fr);--sk-rcols:3;--sk-rrows:1}
- .g-skyjo.g-skyjo[data-count="2"]{--sk-rcols:1}
- .g-skyjo.g-skyjo[data-count="3"]{--sk-rcols:2}
- .g-skyjo.g-skyjo[data-count="5"]{--sk-rcols:2;--sk-rrows:2;grid-template-rows:44px minmax(0,1.35fr) minmax(0,.85fr) minmax(0,1.35fr)}
- .g-skyjo.g-skyjo:is([data-count="6"],[data-count="7"]){--sk-rrows:2;grid-template-rows:44px minmax(0,1.4fr) minmax(0,.85fr) minmax(0,1.3fr)}
- .g-skyjo.g-skyjo[data-count="8"]{--sk-rcols:4;--sk-rrows:2;grid-template-rows:44px minmax(0,1.4fr) minmax(0,.85fr) minmax(0,1.3fr)}
- .g-skyjo.g-skyjo .sk-header{grid-row:1;min-height:0;padding:0 44px 0 3px;gap:4px;font-size:11px}
- .g-skyjo.g-skyjo .sk-header .sk-button{min-height:44px;white-space:nowrap;padding:2px 5px}
- .g-skyjo.g-skyjo .sk-rivals,.g-skyjo.g-skyjo .sk-rivals.sk-many,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-rivals,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-rivals.sk-many{grid-row:2;order:1;display:grid;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(var(--sk-rcols),minmax(0,1fr));grid-template-rows:repeat(var(--sk-rrows),minmax(0,1fr));max-height:none;min-height:0;overflow:visible;gap:3px;padding:0}
- .g-skyjo.g-skyjo .sk-rivals .sk-board,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-rivals .sk-board:only-child{min-width:0;max-width:none;width:100%;height:100%;min-height:0;container-type:size;display:grid;grid-template-rows:30px minmax(0,1fr);gap:2px;padding:3px!important}
- .g-skyjo.g-skyjo .sk-rivals .sk-board:only-child{width:min(100%,220px);justify-self:center}
- .g-skyjo.g-skyjo .sk-rivals .sk-person{display:grid;grid-template-columns:20px minmax(0,1fr) auto;grid-template-rows:1fr 1fr;align-items:center;gap:0 2px;margin:0;padding:0;min-height:0}
- .g-skyjo.g-skyjo .sk-rivals .sk-avatar{grid-row:1/3;width:20px!important;height:28px!important;font-size:10px}
- .g-skyjo.g-skyjo .sk-rivals .sk-person b{grid-column:2;grid-row:1;max-width:none;font-size:10px;white-space:nowrap}
- .g-skyjo.g-skyjo .sk-rivals .sk-points{grid-column:3;grid-row:1/3;font-size:10px;margin:0}
- .g-skyjo.g-skyjo .sk-rivals .sk-visible{display:block;grid-column:2;grid-row:2;font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .g-skyjo.g-skyjo .sk-rivals .sk-grid{width:min(100%,max(0px,calc((100cqh - 36px)*.95238 + 1px)));max-width:none;min-width:0;gap:1px;margin:auto}
- .g-skyjo.g-skyjo .sk-rivals .sk-card{min-width:0;min-height:0;width:100%;aspect-ratio:5/7;border-radius:3px;font-size:clamp(8px,10cqw,18px)}
- .g-skyjo.g-skyjo .sk-rivals .sk-corner-art{display:none}
- .g-skyjo.g-skyjo .sk-center,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-center{grid-row:3;order:2;min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;align-items:center;gap:2px;padding:2px!important}
- .g-skyjo.g-skyjo .sk-info{font-size:11px;line-height:1.15;min-height:0;padding:2px 4px}
- .g-skyjo.g-skyjo .sk-piles{container-type:size;height:100%;min-height:0;max-width:none;gap:clamp(8px,4vw,22px);align-items:center}
- .g-skyjo.g-skyjo .sk-pile,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-pile{width:min(25cqw,86px,max(16px,calc((100cqh - 17px)/1.4)));gap:1px;flex:none;font-size:9px}
- .g-skyjo.g-skyjo .sk-pile .sk-card{width:100%;min-height:0;aspect-ratio:5/7;font-size:clamp(10px,5vw,27px)}
- .g-skyjo.g-skyjo .sk-pile>span{padding:0;border:0;line-height:1.1;white-space:nowrap}
- .g-skyjo.g-skyjo .sk-pile.sk-placeholder{display:flex;opacity:.3}
- .g-skyjo.g-skyjo .sk-mode{grid-row:3;width:100%;gap:4px}
- .g-skyjo.g-skyjo .sk-mode .sk-button{flex:1;min-height:44px;font-size:12px;padding:3px}
- .g-skyjo.g-skyjo .sk-log{grid-row:4;font-size:10px;line-height:1.15;min-height:0;max-width:100%;padding:2px 4px;overflow:visible}
- .g-skyjo.g-skyjo .sk-standings{display:none}
- .g-skyjo.g-skyjo .sk-me,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-me{grid-row:4;order:3;container-type:size;display:grid;grid-template-rows:36px minmax(0,1fr);min-height:0;height:100%;width:100%;max-width:none;gap:3px;padding:4px!important}
- .g-skyjo.g-skyjo .sk-me .sk-person{display:grid;grid-template-columns:30px minmax(0,1fr) auto;grid-template-rows:1fr 1fr;gap:0 4px;margin:0;padding:0}
- .g-skyjo.g-skyjo .sk-me .sk-avatar{grid-row:1/3;width:30px!important;height:36px!important}
- .g-skyjo.g-skyjo .sk-me .sk-person b{grid-column:2;grid-row:1}
- .g-skyjo.g-skyjo .sk-me .sk-points{grid-column:3;grid-row:1/3;margin:0;font-size:15px}
- .g-skyjo.g-skyjo .sk-me .sk-visible{display:block;grid-column:2;grid-row:2;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .g-skyjo.g-skyjo .sk-me .sk-grid{width:min(100%,max(0px,calc((100cqh - 45px)*.95238 + 2px)));max-width:none;min-width:0;gap:3px;margin:auto}
- .g-skyjo.g-skyjo .sk-me .sk-grid .sk-card{width:100%;min-width:0;min-height:0;aspect-ratio:5/7;font-size:clamp(12px,5vw,32px)}
- .g-skyjo.g-skyjo .sk-scorebox{width:min(94vw,420px);max-height:88dvh;overflow:auto;padding:10px}
-}
+
 `;
 
 /* Local board density pass: dedicate height to cards, not empty rival panels.
@@ -457,37 +416,6 @@ const SK_COMPACT_BOARDS_CSS=`
 .g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-board{position:relative;isolation:isolate}
 .g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-watermark{display:block;position:absolute;inset:2px;z-index:-1;pointer-events:none;border-radius:inherit;background-image:var(--ba-card-ui-portrait,none);background-repeat:no-repeat;background-position:right 35%;background-size:var(--ba-card-ui-portrait-size,auto 95%);opacity:.17}
 .g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-board>.sk-person,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-board>.sk-grid{position:relative;z-index:1}
-@media(max-width:700px) and (orientation:portrait){
- .g-skyjo.g-skyjo{
-  --sk-center-h:clamp(166px,28dvh,252px);
-  --sk-rival-h:min(190px,calc((100vw - 28px)/var(--sk-rcols)*1.05 + 22px),max(72px,calc((100dvh - 44px - var(--sk-center-h) - 190px - 34px)/var(--sk-rrows))));
- }
- .g-skyjo.g-skyjo[data-count]{grid-template-rows:44px calc(var(--sk-rival-h)*var(--sk-rrows) + (var(--sk-rrows) - 1)*3px) var(--sk-center-h) minmax(0,1fr)}
- .g-skyjo.g-skyjo[data-count="2"]{--sk-rcols:2;--sk-rrows:1}
- .g-skyjo.g-skyjo[data-count="5"]{--sk-rcols:3;--sk-rrows:2}
- .g-skyjo.g-skyjo .sk-rivals,.g-skyjo.g-skyjo .sk-rivals.sk-many,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-rivals,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-rivals.sk-many{grid-template-columns:repeat(calc(var(--sk-rcols)*2),minmax(0,1fr));grid-template-rows:repeat(var(--sk-rrows),minmax(0,1fr));align-items:stretch;gap:3px}
- .g-skyjo.g-skyjo .sk-rivals>.sk-board,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-rivals>.sk-board:only-child{grid-column:span 2;grid-row:auto;width:100%;min-width:0;max-width:none;grid-template-rows:22px minmax(0,1fr);padding:2px!important;gap:1px}
- .g-skyjo.g-skyjo[data-count="2"] .sk-rivals>.sk-board{grid-column:2/4}
- .g-skyjo.g-skyjo[data-count="5"] .sk-rivals>.sk-board:nth-child(4){grid-column:3/5}
- .g-skyjo.g-skyjo[data-count="6"] .sk-rivals>.sk-board:nth-child(4){grid-column:2/4}
- .g-skyjo.g-skyjo[data-count="8"] .sk-rivals>.sk-board:nth-child(5){grid-column:2/4}
- .g-skyjo.g-skyjo .sk-rivals .sk-person{grid-template-columns:17px minmax(0,1fr) auto;grid-template-rows:22px;gap:0 2px;min-height:0;white-space:nowrap}
- .g-skyjo.g-skyjo .sk-rivals .sk-avatar{grid-row:1;width:17px!important;height:22px!important}
- .g-skyjo.g-skyjo .sk-rivals .sk-person b{grid-column:2;grid-row:1;font-size:10px;max-width:none;align-self:center}
- .g-skyjo.g-skyjo .sk-rivals .sk-points{grid-column:3;grid-row:1;font-size:11px;min-height:0;padding:0 1px}
- .g-skyjo.g-skyjo .sk-rivals .sk-visible{display:none}
- .g-skyjo.g-skyjo .sk-rivals .sk-grid{grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,max(0px,calc((100cqh - 25px)*.95238 - 1px)));gap:1px;margin:0 auto;align-self:center}
- .g-skyjo.g-skyjo .sk-rivals .sk-card{box-shadow:0 1px 2px #0005;font-size:clamp(9px,10cqw,20px)}
- .g-skyjo.g-skyjo .sk-center,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-center{grid-template-rows:18px minmax(0,1fr) 44px 16px;gap:2px;padding:1px!important}
- .g-skyjo.g-skyjo .sk-info{grid-row:1;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 3px;font-size:11px}
- .g-skyjo.g-skyjo .sk-piles{grid-row:2;gap:clamp(8px,3vw,18px);padding:1px 0;align-items:center}
- .g-skyjo.g-skyjo .sk-pile,.g-skyjo.g-skyjo[data-card-ui-preset="2"] .sk-pile{width:min(28cqw,110px,max(16px,calc((100cqh - 13px)/1.4)));gap:1px;font-size:10px}
- .g-skyjo.g-skyjo .sk-pile .sk-card{font-size:clamp(15px,6vw,35px)}
- .g-skyjo.g-skyjo .sk-log{grid-row:4;min-height:0;height:16px;padding:1px 3px;line-height:14px;white-space:nowrap;text-overflow:ellipsis}
- .g-skyjo.g-skyjo .sk-mode{grid-row:3}
- .g-skyjo.g-skyjo .sk-me .sk-grid{width:min(100%,max(0px,calc((100cqh - 45px)*.95238 + 2px)))}
- .g-skyjo.g-skyjo .sk-bubble{white-space:normal}
-}
 @media(min-width:800px) and (orientation:landscape){
  .g-skyjo.g-skyjo .sk-center .sk-pile{width:min(29cqw,33cqh,260px)}
  .g-skyjo.g-skyjo .sk-center .sk-info{min-height:1.6em}
@@ -495,202 +423,63 @@ const SK_COMPACT_BOARDS_CSS=`
 }
 `;
 
-/* Explicit tracks prevent size-contained children from collapsing their grid's
-   intrinsic width. Scale by the available region, not by text-label width. */
-const SK_CARD_SCALE_CSS=`
+
+/* User-approved SKYJO mobile exception: one vertical scroll surface, actual
+   card faces and intrinsic card height. No viewport-based shrinking. */
+const SK_SCROLL_CSS=`
 @media(max-width:700px) and (orientation:portrait){
+ body.playing:has(.g-skyjo) #app{min-height:0!important;padding:max(4px,env(safe-area-inset-top)) 4px calc(6px + env(safe-area-inset-bottom))!important}
  .g-skyjo.g-skyjo[data-count]{
-  --sk-center-h:clamp(182px,29dvh,270px);
-  --sk-rival-h:min(210px,calc((100vw - 28px)/var(--sk-rcols)*1.05 + 40px),max(84px,calc((100dvh - 44px - var(--sk-center-h) - 228px - 34px)/var(--sk-rrows))));
-  --sk-rival-head:38px;--sk-own-head:58px;
-  justify-items:stretch;align-items:stretch;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+  height:calc(100dvh - max(4px,env(safe-area-inset-top)) - 6px - env(safe-area-inset-bottom));
+  min-height:0!important;max-height:none;padding:5px!important;gap:7px;
+  overflow-x:hidden;overflow-y:auto!important;overscroll-behavior-y:contain;touch-action:pan-y;
  }
- .g-skyjo.g-skyjo[data-count="2"]{--sk-rcols:2}
- .g-skyjo.g-skyjo[data-count="5"]{--sk-rcols:2}
- .g-skyjo.g-skyjo[data-count="5"] .sk-rivals>.sk-board:nth-child(4){grid-column:span 2}
- .g-skyjo.g-skyjo[data-count]:is([data-count="6"],[data-count="7"],[data-count="8"]){--sk-rival-head:30px}
- .g-skyjo.g-skyjo[data-count] .sk-rivals>.sk-board{
-  grid-template-columns:minmax(0,1fr);grid-template-rows:var(--sk-rival-head) minmax(0,1fr);justify-items:stretch;align-items:stretch;justify-content:stretch;
- }
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-person{
-  width:100%;grid-template-columns:calc(var(--sk-rival-head)*.78) minmax(0,1fr) auto;grid-template-rows:1fr;gap:2px;align-items:center;
- }
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-avatar{
-  width:calc(var(--sk-rival-head)*.78)!important;height:var(--sk-rival-head)!important;min-width:0;max-width:none;
- }
- .g-skyjo.g-skyjo[data-count] .sk-avatar>.av,.g-skyjo.g-skyjo[data-count] .sk-avatar>img{
-  width:100%!important;height:100%!important;min-width:0;min-height:0;object-fit:contain;
- }
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid{
-  width:min(100%,max(0px,calc((100cqh - var(--sk-rival-head) - 3px)*.95238 - 1px)))!important;max-width:none!important;justify-self:center;align-self:center;
- }
+ .g-skyjo.g-skyjo[data-count] .sk-header{order:0;flex:0 0 auto;min-height:44px}
  .g-skyjo.g-skyjo[data-count] .sk-center{
-  width:100%;grid-template-columns:minmax(0,1fr)!important;justify-content:stretch!important;justify-items:stretch!important;align-items:stretch;grid-template-rows:20px minmax(0,1fr) 44px 18px;
- }
- .g-skyjo.g-skyjo[data-count] .sk-info,.g-skyjo.g-skyjo[data-count] .sk-log{
-  width:100%;max-width:none;justify-self:stretch;text-align:center;
+  order:1;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;
+  width:100%;height:auto;max-height:none;container-type:normal;gap:5px;
  }
  .g-skyjo.g-skyjo[data-count] .sk-piles{
-  width:100%!important;max-width:none!important;min-width:0;justify-self:stretch;justify-content:center;container-type:normal;gap:clamp(9px,4vw,22px);
+  width:100%;height:auto;max-width:none;container-type:normal;gap:12px;
  }
- .g-skyjo.g-skyjo[data-count] .sk-pile{
-  width:min(27vw,120px,max(30px,calc((var(--sk-center-h) - 104px)/1.4)))!important;max-width:none!important;flex:0 0 auto;gap:2px;
+ .g-skyjo.g-skyjo[data-count] .sk-pile{width:clamp(65px,23vw,100px)!important;flex:none}
+ .g-skyjo.g-skyjo[data-count] .sk-pile.sk-placeholder{display:flex;opacity:.35}
+ .g-skyjo.g-skyjo[data-count] .sk-pile .sk-card{width:100%;height:auto;aspect-ratio:5/7}
+ .g-skyjo.g-skyjo[data-count] .sk-mode{width:100%}
+ .g-skyjo.g-skyjo[data-count] .sk-mode .sk-button{flex:1;min-height:44px}
+ .g-skyjo.g-skyjo[data-count] .sk-me{order:2;flex:0 0 auto;width:100%;max-width:none}
+ .g-skyjo.g-skyjo[data-count] .sk-rivals,.g-skyjo.g-skyjo[data-count] .sk-rivals.sk-many{
+  order:3;flex:0 0 auto;width:100%;display:grid;grid-auto-flow:row;
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-columns:auto;grid-template-rows:none;
+  max-height:none;overflow:visible;gap:6px;scroll-snap-type:none;padding:1px;
  }
- .g-skyjo.g-skyjo[data-count] .sk-pile .sk-card{
-  width:100%!important;height:auto!important;max-width:none!important;aspect-ratio:5/7;flex:none;
+ .g-skyjo.g-skyjo[data-count="2"] .sk-rivals{grid-template-columns:minmax(0,1fr)}
+ .g-skyjo.g-skyjo[data-count] .sk-board{
+  display:flex;flex-direction:column;container-type:normal;width:100%;height:auto;min-width:0;
+  min-height:0;max-width:none;gap:5px;padding:6px!important;justify-content:flex-start;
  }
- .g-skyjo.g-skyjo[data-count] .sk-pile>span{width:100%;font-size:11px}
- .g-skyjo.g-skyjo[data-count] .sk-me{
-  width:100%!important;max-width:none!important;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--sk-own-head) minmax(0,1fr);justify-content:stretch;justify-items:stretch;align-items:stretch;
+ .g-skyjo.g-skyjo[data-count] .sk-rivals>.sk-board:only-child{width:100%;max-width:none}
+ .g-skyjo.g-skyjo[data-count] .sk-person{
+  display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-rows:1fr 1fr;
+  align-items:center;gap:0 4px;margin:0;min-height:52px;
  }
- .g-skyjo.g-skyjo[data-count] .sk-me .sk-person{
-  width:100%;grid-template-columns:46px minmax(0,1fr) auto;grid-template-rows:1fr 1fr;gap:0 5px;
+ .g-skyjo.g-skyjo[data-count] .sk-person .sk-avatar{grid-column:1;grid-row:1/3;width:40px!important;height:52px!important}
+ .g-skyjo.g-skyjo[data-count] .sk-person b{grid-column:2;grid-row:1;font-size:12px;max-width:none}
+ .g-skyjo.g-skyjo[data-count] .sk-person .sk-points{grid-column:3;grid-row:1/3;font-size:14px;margin:0;padding:0 2px!important}
+ .g-skyjo.g-skyjo[data-count] .sk-visible{display:block;grid-column:2;grid-row:2;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .g-skyjo.g-skyjo[data-count] .sk-grid{
+  width:100%!important;max-width:none!important;height:auto!important;
+  grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:none;
+  gap:3px;margin:0 auto;
  }
- .g-skyjo.g-skyjo[data-count] .sk-me .sk-avatar{
-  width:46px!important;height:58px!important;grid-row:1/3;
+ .g-skyjo.g-skyjo[data-count] .sk-grid .sk-card{
+  width:100%!important;height:auto!important;min-height:0;aspect-ratio:5/7;
  }
- .g-skyjo.g-skyjo[data-count] .sk-me .sk-grid{
-  width:min(100%,max(0px,calc((100cqh - var(--sk-own-head) - 5px)*.95238 - 1px)))!important;max-width:none!important;min-width:0;justify-self:center;align-self:center;gap:3px;
- }
- .g-skyjo.g-skyjo[data-count] .sk-me .sk-grid .sk-card{
-  width:100%!important;max-width:none!important;min-height:0;min-width:0;aspect-ratio:5/7;
- }
-}
-`;
-
-/* Own board first: keep physical 4x3 order and 5:7 faces; use the remaining
-   viewport for rivals and the shared piles instead of shrinking own cards. */
-const SK_OWN_BOARD_CSS=`
-@media(max-width:700px) and (orientation:portrait){
- .g-skyjo.g-skyjo[data-count]{
-  --sk-center-h:clamp(142px,19dvh,174px);
-  --sk-own-head:40px;
-  --sk-own-target:min(calc((100vw - 30px)*1.05 + 52px),58dvh);
-  --sk-rival-h:clamp(74px,calc((100dvh - 76px - var(--sk-center-h) - var(--sk-own-target) - (var(--sk-rrows) - 1)*3px)/var(--sk-rrows)),168px);
-  --sk-rival-head:clamp(22px,4dvh,34px);
-  grid-template-rows:44px calc(var(--sk-rival-h)*var(--sk-rrows) + (var(--sk-rrows) - 1)*3px) var(--sk-center-h) minmax(0,1fr);
- }
- .g-skyjo.g-skyjo[data-count]:is([data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"]){--sk-rival-head:24px}
- .g-skyjo.g-skyjo[data-count] .sk-me.sk-board{
-  padding:3px!important;gap:2px;grid-template-rows:var(--sk-own-head) minmax(0,1fr);
- }
- .g-skyjo.g-skyjo[data-count] .sk-me .sk-person{
-  grid-template-columns:32px minmax(0,1fr) auto;grid-template-rows:1fr 1fr;min-height:0;
- }
- .g-skyjo.g-skyjo[data-count] .sk-me .sk-avatar{
-  width:32px!important;height:40px!important;
- }
- .g-skyjo.g-skyjo[data-count] .sk-me .sk-grid{
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  width:min(100%,max(0px,calc((100cqh - var(--sk-own-head) - 2px - 6px)*.95238 + 9px)))!important;
-  gap:3px;margin:0 auto;align-self:center;justify-self:center;
- }
- .g-skyjo.g-skyjo[data-count] .sk-me .sk-grid .sk-card{
-  height:auto!important;aspect-ratio:5/7;font-size:clamp(18px,7.5vw,38px);
- }
- .g-skyjo.g-skyjo[data-count] .sk-center{
-  grid-template-rows:18px minmax(0,1fr) 16px;gap:2px;
- }
- .g-skyjo.g-skyjo[data-count] .sk-center:has(>.sk-mode){
-  grid-template-columns:minmax(0,1fr) clamp(92px,26vw,122px)!important;
- }
- .g-skyjo.g-skyjo[data-count] .sk-center .sk-info{grid-row:1;grid-column:1/-1}
- .g-skyjo.g-skyjo[data-count] .sk-center .sk-log{grid-row:3;grid-column:1/-1}
- .g-skyjo.g-skyjo[data-count] .sk-center .sk-piles{
-  grid-row:2;grid-column:1;container-type:size;gap:4px;padding:0;
- }
- .g-skyjo.g-skyjo[data-count] .sk-center .sk-pile{
-  width:min(30cqw,max(18px,calc((100cqh - 17px)/1.4)),92px)!important;gap:1px;
- }
- .g-skyjo.g-skyjo[data-count] .sk-center .sk-pile>span{font-size:10px}
- .g-skyjo.g-skyjo[data-count] .sk-center .sk-mode{
-  grid-row:2;grid-column:2;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:3px;
- }
- .g-skyjo.g-skyjo[data-count] .sk-center .sk-mode .sk-button{
-  flex:0 0 auto;min-height:44px;width:100%;padding:2px!important;font-size:11px;
- }
-}
-`;
-
-/* Rivals are observation boards, not playable hands. Compact score tiles retain
-   the 4x3 slot order and original numeral art; own and center cards stay 5:7. */
-const SK_RIVAL_READABLE_CSS=`
-@media(max-width:700px) and (orientation:portrait){
- .g-skyjo.g-skyjo[data-count]{
-  --sk-own-target:min(calc((100vw - 30px)*1.05 + 52px),54dvh);
-  --sk-rival-h:clamp(122px,calc((100dvh - 76px - var(--sk-center-h) - var(--sk-own-target))/var(--sk-rrows)),168px);
-  --sk-rival-head:42px;
- }
- .g-skyjo.g-skyjo[data-count="2"]{--sk-rcols:1}
- .g-skyjo.g-skyjo[data-count]:is([data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"]){
-  --sk-own-target:min(calc((100vw - 30px)*1.05 + 52px),48dvh);
-  --sk-rival-h:clamp(90px,calc((100dvh - 76px - var(--sk-center-h) - var(--sk-own-target) - 3px)/2),114px);
-  --sk-rival-head:29px;
- }
- .g-skyjo.g-skyjo[data-count] .sk-rivals>.sk-board{
-  grid-column:span 2!important;min-width:0;min-height:0;gap:2px;
-  border-width:1px!important;padding:3px!important;border-radius:5px;
- }
- .g-skyjo.g-skyjo[data-count="6"] .sk-rivals>.sk-board:nth-child(4){grid-column:2/4!important}
- .g-skyjo.g-skyjo[data-count="8"] .sk-rivals>.sk-board:nth-child(5){grid-column:2/4!important}
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-person{
-  grid-template-columns:calc(var(--sk-rival-head)*.8) minmax(0,1fr);
-  grid-template-rows:1fr 1fr;gap:0 3px;border:0;margin:0;
- }
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-avatar{
-  grid-row:1/3;grid-column:1;width:calc(var(--sk-rival-head)*.8)!important;
-  height:var(--sk-rival-head)!important;min-width:0;
- }
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-person b{
-  grid-row:1;grid-column:2;font-size:12px;line-height:1;max-width:none;
- }
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-person .sk-points{
-  grid-row:2;grid-column:2;justify-self:start;align-self:center;
-  font-size:13px!important;line-height:1;min-height:0!important;margin:0;
-  padding:0 2px!important;border:0!important;
- }
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid{
-  width:100%!important;height:100%;max-width:none!important;
-  min-height:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
-  gap:2px;margin:0;align-self:stretch;
- }
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-card{
-  width:100%!important;height:100%!important;max-height:none;aspect-ratio:auto;
-  min-width:0;min-height:0;border-radius:3px;border:1px solid #ffffff50!important;
-  box-shadow:none;text-shadow:0 1px 2px #000a;
-  background:var(--sk-card)!important;font-size:clamp(12px,5vw,21px)!important;
- }
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-card:before,
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-art,
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-corner-art{display:none}
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-number-art{
-  width:94%;height:94%;object-fit:contain;
- }
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-back{
-  background:#34465e!important;color:#c7d5df;font-size:0!important;
- }
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-back:before{
-  display:grid;place-items:center;content:'◆';position:absolute;inset:0;border:0;
-  font-size:10px;color:#a9bfd5;
- }
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-empty{
-  background:#10292844!important;border:1px dashed #ffffff35!important;
- }
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-last{outline:2px solid #fff;outline-offset:-2px}
- .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-active{outline:2px solid #ffdb8a!important;outline-offset:-2px}
- .g-skyjo.g-skyjo[data-count="2"] .sk-rivals>.sk-board:only-child{
-  grid-template-columns:minmax(88px,.8fr) minmax(0,1.2fr);grid-template-rows:minmax(0,1fr);
-  width:100%;max-width:none;gap:7px;
- }
- .g-skyjo.g-skyjo[data-count="2"] .sk-rivals .sk-person{
-  grid-template-columns: minmax(0,1fr);grid-template-rows:minmax(0,1fr) 16px 18px;justify-items:center;
- }
- .g-skyjo.g-skyjo[data-count="2"] .sk-rivals .sk-avatar{
-  grid-row:1;grid-column:1;width:100%!important;height:100%!important;max-width:74px;
- }
- .g-skyjo.g-skyjo[data-count="2"] .sk-rivals .sk-person b{grid-row:2;grid-column:1}
- .g-skyjo.g-skyjo[data-count="2"] .sk-rivals .sk-person .sk-points{grid-row:3;grid-column:1;justify-self:center}
- .g-skyjo.g-skyjo[data-count]:is([data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"]) .sk-rivals .sk-person b{font-size:10px}
- .g-skyjo.g-skyjo[data-count]:is([data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"]) .sk-rivals .sk-person .sk-points{font-size:11px!important}
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-card{font-size:clamp(14px,4.6vw,22px)}
+ .g-skyjo.g-skyjo[data-count] .sk-me .sk-card{font-size:clamp(24px,8vw,42px)}
+ .g-skyjo.g-skyjo[data-count] .sk-number-art{width:80%;height:78%}
+ .g-skyjo.g-skyjo[data-count] .sk-me .sk-grid{gap:5px}
+ .g-skyjo.g-skyjo[data-count] .sk-scorebox{max-height:85dvh;overflow:auto}
 }
 `;
