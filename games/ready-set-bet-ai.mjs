@@ -1,6 +1,6 @@
 // Public information only. The caller supplies an independent bot RNG.
-import {HORSES,VIP_GRANT} from "./ready-set-bet-data.mjs";
-import {advanceRace,spotWins,betTokens,betOutcome} from "./ready-set-bet-rules.mjs";
+import {HORSES,VIP_GRANT,HIGH_ROLLER_BONUS} from "./ready-set-bet-data.mjs";
+import {advanceRace,spotWins,betTokens} from "./ready-set-bet-rules.mjs";
 import {spotsFor,legalBets,legalVip} from "./ready-set-bet-game.mjs";
 const random=rng=>typeof rng==="function"?rng():rng.next();
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -70,8 +70,10 @@ export function chooseBet(s,seat,traits,rng){
  const tokenById=new Map(tokens.map(t=>[t.id,t]));
  const scored=m=>{
   const a=byId.get(m.spotId),t=tokenById.get(m.tokenId),prob=chances.get(a.id);
-  const loss=(t.waiveSpotLoss?0:a.loss)+(t.extraLoss||0);
-  const gain=t.value*a.multiplier;
+  const bold=p.vip.filter(c=>c.kind==="bold").length;
+  const roller=a.kind==="win"?p.vip.filter(c=>c.kind==="high-roller").length*(HIGH_ROLLER_BONUS[HORSES.find(h=>h.id===a.horse).color]||0):0;
+  const loss=(t.waiveSpotLoss?0:a.loss)+(t.extraLoss||0)+bold;
+  const gain=t.value*(a.multiplier+roller)+2*bold;
   const same=a.horse==null?0:s.bets.filter(b=>b.seat===seat&&byId.get(b.spotId)?.horse===a.horse).length;
   const ev=prob*gain-(1-prob)*loss;
   const conservative=(5-risk)*.15*(1-prob)*gain;
