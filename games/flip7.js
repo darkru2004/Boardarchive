@@ -572,10 +572,11 @@ const FLIP7_ROUND_SURFACE_CSS=`
 /* P2.3: deck-first public presentation and a low-opacity participant watermark. */
 const FLIP7_DECK_ART_CSS=`
 .g-flip7.g-flip7 .f7-seat .f7-seat-watermark{position:absolute;inset:1px 1px 1px auto;width:68%;border-radius:inherit;background-position:center;background-size:contain;background-repeat:no-repeat;opacity:.20;pointer-events:none;mask-image:linear-gradient(90deg,transparent 0%,#000 34%,#000 100%);z-index:0}
-/* Standing frame eye anchor is x=.5, y=.34 (core/character-framing.js).
-   145% image height with top alignment puts the eyes at ~49% of the seat height.
-   Center within the watermark region, rather than pinning the image's edge. */
-.g-flip7.g-flip7 .f7-seat .f7-seat-watermark.f7-watermark-standing{background-size:auto 145%;background-position:center top}
+/* Flip7-only watermark framing: lift eyes into the upper-middle of the panel.
+   The common 3:4 frame has eye y=.34, with up to .11 downward nudge.
+   At 130% height and 35% vertical alignment, eyes sit at 34–48% of the panel.
+   Keep the same horizontal anchor for wide, narrow and local seats. */
+.g-flip7.g-flip7 .f7-seat .f7-seat-watermark.f7-watermark-standing{background-size:auto 130%;background-position:50% 35%}
 .g-flip7.g-flip7 .f7-mine .f7-seat-watermark{width:56%}
 @media(max-width:700px) and (orientation:portrait){
  .g-flip7.g-flip7:is([data-f7-opponents="3"],[data-f7-opponents="5"]) .f7-opponents .f7-seat .f7-seat-watermark{width:100%;mask-image:linear-gradient(90deg,transparent 0%,#000 30%,#000 100%)}
