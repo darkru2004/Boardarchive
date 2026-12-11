@@ -1,6 +1,6 @@
 {
- "build": "e4ed240d05",
- "at": "2026-12-11 04:43",
+ "build": "99d4ad72a1",
+ "at": "2026-12-11 05:43",
  "files": [
   "./",
   "README.md",
@@ -312,6 +312,7 @@
   "src/layout-viewport.js",
   "src/layout-zones.js",
   "src/leagueview.js",
+  "src/live-background.js",
   "src/masteryview.js",
   "src/netguest.js",
   "src/netroom.js",
