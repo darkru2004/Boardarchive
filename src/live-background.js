@@ -7,8 +7,8 @@ const TEXTURES=Object.freeze([
 // One logical background, three independent compositions. Common asset JSON imports
 // use gameId:"all", images["background:bg01:phone"] (and :tablet-portrait / :tablet-landscape).
 export const BACKGROUND_SETS=Object.freeze([
- ['bg01','파티'],['bg02','동화'],['bg03','자연'],['bg04','카페'],
- ['bg05','판타지'],['bg06','우주'],['bg07','레트로'],['bg08','모던']
+ ['bg01','파티랜드'],['bg02','보드게임 카페'],['bg03','우주'],['bg04','심해'],
+ ['bg05','마법 도서관']
 ]);
 export const BACKGROUND_VARIANTS=Object.freeze(['phone','tablet-portrait','tablet-landscape']);
 export function backgroundVariant(width,height){
