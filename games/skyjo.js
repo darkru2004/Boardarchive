@@ -353,7 +353,7 @@ const dragMaster=BoardDrag.mount(root,{
  commit:(t,a,{signal})=>{if(t.id!==s.held||!dragTargets().some(m=>m.i===a.i))return false;const before=s.seq||0,send=()=>perform({type:'swap',i:a.i}).catch(e=>console.error('Skyjo drag',e));if(guest)return BoardDrag.confirmView(net,()=>{send();return waiting;},v=>v.seq===before+1&&v.event?.type==='swap'&&v.event.seat===me&&v.event.i===a.i,signal);send();return (s.seq||0)!==before}
 });
  if(guest)offs.push(BoardDrag.watchRecovery(net,dragMaster));
-body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);if(busy){b.textContent=paused?'AI 재개':'AI 정지';b.setAttribute('aria-pressed',String(paused));}else{show();if(!paused)schedule();}return;}if(busy||waiting)return;if(b.hasAttribute('data-next')){if(s.over){if(!ended){ended=true;fx.play(result(s).ranking.find(p=>p.seat===me).rank===1?'win':'lose',{el:q('.sk-me')});ctx.finish(guest&&endRes?endRes:result(s));}}else if(!guest)perform({type:'next'});return;}if(lost||s.seat!==me)return;if(b.dataset.mode){flip=b.dataset.mode==='flip';show();return;}const m=b.dataset.pile?{type:b.dataset.pile}:{type:s.phase==='setup'?'initial':flip?'flip':'swap',i:Number(b.dataset.i)};if(legalMoves(s).some(a=>a.type===m.type&&a.i===m.i))perform(m);});show();if(host)net.publish(s);schedule();prepareArt().catch(()=>{});const cardUi=attachCardUiPreset(root,'skyjo',{defaultPreset:2,css:SK_PARTY_CSS+SK_FINISH_CSS+SK_COMPACT_BOARDS_CSS+SK_CARD_SCALE_CSS});return {destroy(){dead=true;portraitObserver.disconnect();fx.releaseScope?.();cardUi.dispose();dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);container.replaceChildren();for(const url of ownedUrls)URL.revokeObjectURL(url);ownedUrls.clear();artCache.clear();}};}
+body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);if(busy){b.textContent=paused?'AI 재개':'AI 정지';b.setAttribute('aria-pressed',String(paused));}else{show();if(!paused)schedule();}return;}if(busy||waiting)return;if(b.hasAttribute('data-next')){if(s.over){if(!ended){ended=true;fx.play(result(s).ranking.find(p=>p.seat===me).rank===1?'win':'lose',{el:q('.sk-me')});ctx.finish(guest&&endRes?endRes:result(s));}}else if(!guest)perform({type:'next'});return;}if(lost||s.seat!==me)return;if(b.dataset.mode){flip=b.dataset.mode==='flip';show();return;}const m=b.dataset.pile?{type:b.dataset.pile}:{type:s.phase==='setup'?'initial':flip?'flip':'swap',i:Number(b.dataset.i)};if(legalMoves(s).some(a=>a.type===m.type&&a.i===m.i))perform(m);});show();if(host)net.publish(s);schedule();prepareArt().catch(()=>{});const cardUi=attachCardUiPreset(root,'skyjo',{defaultPreset:2,css:SK_PARTY_CSS+SK_FINISH_CSS+SK_COMPACT_BOARDS_CSS+SK_CARD_SCALE_CSS+SK_OWN_BOARD_CSS});return {destroy(){dead=true;portraitObserver.disconnect();fx.releaseScope?.();cardUi.dispose();dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);container.replaceChildren();for(const url of ownedUrls)URL.revokeObjectURL(url);ownedUrls.clear();artCache.clear();}};}
 
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,remoteMoveOK};
 
@@ -554,6 +554,60 @@ const SK_CARD_SCALE_CSS=`
  }
  .g-skyjo.g-skyjo[data-count] .sk-me .sk-grid .sk-card{
   width:100%!important;max-width:none!important;min-height:0;min-width:0;aspect-ratio:5/7;
+ }
+}
+`;
+
+/* Own board first: keep physical 4x3 order and 5:7 faces; use the remaining
+   viewport for rivals and the shared piles instead of shrinking own cards. */
+const SK_OWN_BOARD_CSS=`
+@media(max-width:700px) and (orientation:portrait){
+ .g-skyjo.g-skyjo[data-count]{
+  --sk-center-h:clamp(142px,19dvh,174px);
+  --sk-own-head:40px;
+  --sk-own-target:min(calc((100vw - 30px)*1.05 + 52px),58dvh);
+  --sk-rival-h:clamp(74px,calc((100dvh - 76px - var(--sk-center-h) - var(--sk-own-target) - (var(--sk-rrows) - 1)*3px)/var(--sk-rrows)),168px);
+  --sk-rival-head:clamp(22px,4dvh,34px);
+  grid-template-rows:44px calc(var(--sk-rival-h)*var(--sk-rrows) + (var(--sk-rrows) - 1)*3px) var(--sk-center-h) minmax(0,1fr);
+ }
+ .g-skyjo.g-skyjo[data-count]:is([data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"]){--sk-rival-head:24px}
+ .g-skyjo.g-skyjo[data-count] .sk-me.sk-board{
+  padding:3px!important;gap:2px;grid-template-rows:var(--sk-own-head) minmax(0,1fr);
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-me .sk-person{
+  grid-template-columns:32px minmax(0,1fr) auto;grid-template-rows:1fr 1fr;min-height:0;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-me .sk-avatar{
+  width:32px!important;height:40px!important;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-me .sk-grid{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  width:min(100%,max(0px,calc((100cqh - var(--sk-own-head) - 2px - 6px)*.95238 + 9px)))!important;
+  gap:3px;margin:0 auto;align-self:center;justify-self:center;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-me .sk-grid .sk-card{
+  height:auto!important;aspect-ratio:5/7;font-size:clamp(18px,7.5vw,38px);
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-center{
+  grid-template-rows:18px minmax(0,1fr) 16px;gap:2px;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-center:has(>.sk-mode){
+  grid-template-columns:minmax(0,1fr) clamp(92px,26vw,122px)!important;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-center .sk-info{grid-row:1;grid-column:1/-1}
+ .g-skyjo.g-skyjo[data-count] .sk-center .sk-log{grid-row:3;grid-column:1/-1}
+ .g-skyjo.g-skyjo[data-count] .sk-center .sk-piles{
+  grid-row:2;grid-column:1;container-type:size;gap:4px;padding:0;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-center .sk-pile{
+  width:min(30cqw,max(18px,calc((100cqh - 17px)/1.4)),92px)!important;gap:1px;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-center .sk-pile>span{font-size:10px}
+ .g-skyjo.g-skyjo[data-count] .sk-center .sk-mode{
+  grid-row:2;grid-column:2;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:3px;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-center .sk-mode .sk-button{
+  flex:0 0 auto;min-height:44px;width:100%;padding:2px!important;font-size:11px;
  }
 }
 `;
