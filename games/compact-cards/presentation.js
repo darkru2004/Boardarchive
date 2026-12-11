@@ -19,7 +19,7 @@ export function wrapCompact(rules,meta){
 }
 function mountCompact(game,meta,validNetMove,container,ctx){
  const doc=container.ownerDocument,isDos=meta.id==='dos',isLobo=meta.id==='lobo-77',limit=isLobo?77:99,net=ctx.net,guest=net?.role==='guest',host=net?.role==='host',players=ctx.players,hs=guest?net.seat:players.findIndex(p=>p.human);
- let modePending=isLobo&&!guest, state=guest?net.view:modePending?null:game.newGame({players,rng:ctx.rng}),dead=false,done=false,waiting=false,lost=false,timer=null,rev=0,tokenRev=0,guestEnd=null,selected=[],call=false,inspectMode=false,assist=!isLobo,notice='',lastSeq=-1,lastViewRev=-1,finishTimer=null;
+ let modePending=isLobo&&!guest, state=guest?net.view:modePending?null:game.newGame({players,rng:ctx.rng}),dead=false,done=false,waiting=false,lost=false,timer=null,rev=0,tokenRev=0,guestEnd=null,selected=[],call=false,inspectMode=false,notice='',lastSeq=-1,lastViewRev=-1,finishTimer=null;
  const off=[],speechTimers=new Map(),root=node(doc,'div','cc-trio g-'+meta.id);let fx=null;const cueTimers=new Set();
  const isOno=meta.id==='ono-99',party=isLobo||isOno;
  const style=node(doc,'style');style.textContent=CSS+STANDING_CSS+(party?ADDER_ORBIT_CSS:'');root.append(style);root.dataset.game=meta.id;root.dataset.opponents=String(players.length-1);const cols=Math.min(3,Math.max(1,players.length-1));root.style.setProperty('--cc-cols',String(cols));root.style.setProperty('--cc-rows',String(Math.ceil((players.length-1)/cols)));
@@ -60,7 +60,6 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  function show(title,content){sheet.replaceChildren(node(doc,'h3','',title),...content,button('닫기',close));modal.hidden=false;}
  function rulesHelp(){let lines=isDos?['두 더미에 숫자 또는 색이 맞는 카드를 내요. 같은 색 숫자 두 장의 합도 맞출 수 있어요.','두 더미 모두에 카드를 낼 수 있어요. 손패가 두 장 이하로 줄면 DOS를 선언해요.','×2 공격을 받으면 카드 두 장을 내거나 벌칙을 받습니다.']:isLobo?['누적 합이 77 이상이면 라운드가 끝나고 생명칩을 잃어요.','11, 22, 33, 44, 55, 66에도 생명칩을 잃어요.','생명칩이 없는 상태에서 벌칙을 받으면 탈락해요.',state?.quickEnd?'빠른 종료: 첫 탈락 즉시 종료. 남은 칩이 많을수록 높은 순위, 동률은 공동 순위.':'클래식: 마지막 생존자가 승리해요.']:['99 이상이 되는 카드는 낼 수 없어요. 낼 수 있는 카드가 없으면 탈락해요.','99 카드는 낼 수 없지만 네 장이 모이면 교환해요.','×2 공격과 방향 전환을 활용해 상대를 곤란하게 만들어요.'];show('게임 방법',lines.map(t=>node(doc,'p','',t)));}
  tools.append(button('규칙',rulesHelp),button('확대',e=>{inspectMode=!inspectMode;e.currentTarget.textContent=inspectMode?'확대 켜짐':'확대';sync();}));
- if(!isDos&&!isLobo)tools.append(button('계산',e=>{assist=!assist;e.currentTarget.textContent=assist?'계산':'계산 끔';renderControls();}));
  function sameIds(a,b){return a.length===b.length&&a.every(x=>b.includes(x));}
  function exact(){return legal().filter(m=>m.type==='play'&&(!isDos||m.call===call)&&sameIds(idsOf(m),selected));}
  function select(id){if(!myTurn())return;if(!isDos){selected=selected[0]===id?[]:[id];}else{let a=selected.includes(id)?selected.filter(v=>v!==id):[...selected,id];selected=legal().some(m=>m.type==='play'&&a.every(v=>idsOf(m).includes(v)))?a:[id];}syncSelection();renderControls();}
@@ -68,7 +67,7 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  function moveLabel(m){if(!m.plays)return label(game.cards[m.id]);return m.plays.map(q=>'더미 '+(q.pile+1)+' · '+q.ids.map(id=>symbol(game.cards[id])).join('+')+(q.color?' · '+COLOR_NAMES[q.color]:'')).join(' / ');}
  function confirm(){let m=exact();if(!m.length)return;if(m.length===1){perform(isDos?{...m[0],call}:m[0]);return;}show('제출 위치 / 색 선택',m.map(x=>button(moveLabel(x),()=>{close();perform({...x,call});},'button-primary')));}
  function renderControls(){actions.replaceChildren();actions.style.setProperty('--cc-actions','3');if(!state){status.textContent=modePending?'종료 방식 선택':'방장과 연결 중';return;}if(done)return;
- if(isLobo){preview.textContent='';preview.hidden=true;}else if(!isDos){const val=selected.length&&assist?game.preview(state,selected[0]):null;preview.textContent=typeof val==='number'?'예상 합계 '+val:'';}else preview.textContent=state.pending?'두 장 이상 내거나 벌칙을 받아요':selected.length?'선택 '+selected.length+'장':'숫자·색상 또는 두 숫자의 합';
+ if(party){preview.textContent='';preview.hidden=true;}else preview.textContent=state.pending?'두 장 이상 내거나 벌칙을 받아요':selected.length?'선택 '+selected.length+'장':'숫자·색상 또는 두 숫자의 합';
  if(lost){status.textContent='방장과 연결이 끊겼어요';return;}if(waiting){status.textContent='상대 기기 확인 중';return;}
  const t=state.turn;status.textContent=notice|| (state.phase==='round'?'라운드 종료':state.phase==='catch'?name(state.call)+' DOS 선언 확인':state.out?.[hs]?'탈락 · 관전 중':(t===hs?'내 차례':name(t)+' 차례')+(state.need===2?' · '+(2-state.played)+'장 제출':''));
  if(!myTurn()){actions.append(node(doc,'div','cc-idle',state.out?.[hs]?'관전 중':'상대 차례'));return;}
@@ -100,10 +99,10 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  // Party-style rounded live number; the card artwork remains untouched.
  const writeLoboTotal=value=>{if(ctx.numbers?.update){ctx.numbers.update(total,value,{tier:'text',image:false});return true;}total.textContent=String(value);return true;};
  function bouncePartyTotal(){if(!party)return;fx?.anim?.(total,[{transform:'translateY(0) scale(1)'},{transform:'translateY(-9px) scale(1.18,.91)',offset:.22},{transform:'translateY(1px) scale(.92,1.13)',offset:.46},{transform:'translateY(-5px) scale(1.08,.98)',offset:.65},{transform:'translateY(0) scale(.98,1.03)',offset:.83},{transform:'translateY(0) scale(1)'}],{duration:540,easing:'ease-out',composite:'replace'});}
- function revealLoboTotal(){if(!isLobo||!state||lastVisibleTotalSeq===state.seq)return;lastVisibleTotalSeq=state.seq;clearTimeout(totalFadeTimer);total.classList.remove('cc-total-faded');totalFadeTimer=setTimeout(()=>{if(!dead)total.classList.add('cc-total-faded');},1600);}
+ function revealPartyTotal(){if(!party||!state||lastVisibleTotalSeq===state.seq)return;lastVisibleTotalSeq=state.seq;clearTimeout(totalFadeTimer);total.classList.remove('cc-total-faded');totalFadeTimer=setTimeout(()=>{if(!dead)total.classList.add('cc-total-faded');},1600);}
  function render(e=[],full=false,animateFrom=null){if(!state){renderControls();return;}const turn=game.isOver(state)?null:state.turn;if(turn!==lastStandingTurn){if(lastStandingTurn!==null&&!seats[lastStandingTurn]?.sp.textContent)ctx.standingAvatars?.set(lastStandingTurn,0);lastStandingTurn=turn;if(turn!==null&&!seats[turn]?.sp.textContent)ctx.standingAvatars?.set(turn,2);}for(let i=0;i<players.length;i++){let p=seats[i];p.nm.textContent=name(i);if(party){const mark=p.box.querySelector('.cc-watermark'),avatar=p.av.querySelector('.av');if(mark){const image=avatar?.style.backgroundImage||'';if(mark.style.backgroundImage!==image)mark.style.backgroundImage=image;mark.classList.toggle('standing',!!avatar?.matches('.ba-profile-standing,[data-ba-standing]'));}}p.ct.textContent=(state.out?.[i]?'탈락 · ':'')+(state.hands[i]?.length??0)+'장';p.chip.setAttribute('aria-label',isLobo?'생명칩 '+state.chips[i]+'개':'');p.box.classList.toggle('active',state.turn===i);p.box.classList.toggle('out',!!state.out?.[i]);}
  if(isDos){total.textContent='DOS';total.style.fontSize='clamp(34px,6dvh,58px)';}else{const value=state.total;total.classList.toggle('danger',value>=limit-12);if(animateFrom!=null&&animateFrom!==value&&ctx.numberMotion?.count){ctx.numberMotion.count(total,value,{from:animateFrom,forceFrom:true,tier:'text',image:false,color:value>=limit-12?'#ff9082':'#fff1c3',duration:party?460:350,...(party?{writer:writeLoboTotal}:{})});if(party&&value>animateFrom)bouncePartyTotal();ctx.numberMotion.popup?.(total,value-animateFrom,{eventId:meta.id+':'+state.seq,art:!party,size:32});}else if(ctx.numberMotion?.set)ctx.numberMotion.set(total,value,{tier:'text',image:false,color:value>=limit-12?'#ff9082':'#fff1c3',...(party?{writer:writeLoboTotal}:{})});else if(party)writeLoboTotal(value);else total.textContent=String(value);}
- revealLoboTotal();
+ revealPartyTotal();
  if(token)token.setView({revision:++tokenRev,zones:seats.map((_,i)=>({id:'chip'+i,layout:'compact'})),tokens:state.chips.flatMap((n,i)=>Array.from({length:n},(_,k)=>({id:'life'+i+'-'+k,type:'life',quantity:1,owner:null,visibility:'public',location:{zoneId:'chip'+i,slot:k},interactive:false})))},{animate:!full});
  sync(e,full);renderControls();
  }
@@ -150,8 +149,8 @@ const ADDER_ORBIT_CSS=`
 .cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"]) .cc-total.danger{color:#ffb09b!important}
 .cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"]) .cc-total[data-number-mode="atlas"]{filter:drop-shadow(0 2px 3px #0009);justify-content:center}
 .cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"]) .cc-total.danger[data-number-mode="atlas"]{filter:drop-shadow(0 0 5px #ff584d) drop-shadow(0 2px 3px #0009)}
-.cc-trio.cc-trio[data-game="lobo-77"] .cc-total.cc-total-faded{opacity:0}
-.cc-trio.cc-trio[data-game="lobo-77"] .cc-preview{display:none!important}
+.cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"]) .cc-total.cc-total-faded{opacity:0}
+.cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"]) .cc-preview{display:none!important}
 @media(prefers-reduced-motion:reduce){.cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"]) .cc-total{transition:none}}
 
 .cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"]){--cc-lobo-seat-bg:linear-gradient(155deg,#ffffff18,#142b3029 54%,#09171c50);--cc-lobo-seat-shadow:inset 0 1px 1px #ffffff29,0 2px 0 #071b222f,0 3px 5px #0003;text-shadow:0 1px 3px #0008}
@@ -213,7 +212,7 @@ const ADDER_ORBIT_CSS=`
  .cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"])::before{inset:9% 27% 9% 25%}
 }
 
-/* ONO 99 uses the same party layout, but keeps its public total and optional preview. */
+/* ONO 99 uses the same party layout and temporary total reveal. */
 .cc-trio.cc-trio[data-game="ono-99"]{--cc-lobo-seat-bg:linear-gradient(155deg,#ffffff22,#283b6029 54%,#141e4050);--cc-lobo-seat-shadow:inset 0 1px 1px #ffffff29,0 2px 0 #1420402f,0 3px 5px #0003}
 .cc-trio.cc-trio[data-game="ono-99"]::before{background:radial-gradient(ellipse at 50% 35%,#7198c52b,#273c6933)}
 .cc-trio.cc-trio.cc-lobo-installed-bg[data-game="ono-99"]::before{background:radial-gradient(ellipse,#7198c50d,#273c6910)}
@@ -225,7 +224,7 @@ const ADDER_ORBIT_CSS=`
  .cc-trio.cc-trio[data-game="ono-99"] .cc-seat .cc-avatar{grid-row:1/3}
  .cc-trio.cc-trio[data-game="ono-99"] .cc-me{grid-template-rows:repeat(2,minmax(0,1fr))}
  .cc-trio.cc-trio[data-game="ono-99"] .cc-me .cc-avatar{grid-row:1/3}
- .cc-trio.cc-trio[data-game="ono-99"] .cc-middle{grid-template-rows:minmax(83px,.36fr) minmax(0,1fr)}
+ .cc-trio.cc-trio[data-game="ono-99"] .cc-middle{grid-template-rows:minmax(56px,.28fr) minmax(0,1fr)}
  .cc-trio.cc-trio[data-game="ono-99"] .cc-meter{gap:1px}
  .cc-trio.cc-trio[data-game="ono-99"] .cc-mini-actions button{min-width:44px;font-size:10px}
 }
