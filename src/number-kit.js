@@ -66,7 +66,7 @@ export function createNumberKit(app,gameId,{theme:override,ImageClass=globalThis
    const color=typeof options.color==='string'?options.color:'';
    const fontSize=Number.isFinite(options.size)?Math.max(8,Math.min(160,options.size)):null;
    const minDigits=Number.isInteger(options.minDigits)?Math.max(0,Math.min(12,options.minDigits)):0;
-   const wants=useAtlas&&tier!=='text'&&options.effect===true&&options.semanticRole==='delta'&&canUseAtlas(text)&&options.image!==false&&!color;
+   const wants=useAtlas&&tier!=='text'&&options.effect===true&&(options.semanticRole==='delta'||(gameId==='lobo-77'&&options.semanticRole==='transient-total'))&&canUseAtlas(text)&&options.image!==false&&!color;
    // Refresh the latest value once decoding finishes, including static render() users.
    if(wants&&(status==='idle'||status==='loading')){
      const already=pendingPaint.has(node);pendingPaint.set(node,{value,options:{...options}});

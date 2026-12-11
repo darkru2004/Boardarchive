@@ -44,6 +44,10 @@ check(kit.render(-10,{tier:'hero',semanticRole:'score-total',image:false}).attri
 check(kit.render(0,{tier:'hero',semanticRole:'health',color:'red'}).attributes['data-number-mode']==='text','semantic color preserved');
 check(kit.render(10,{tier:'hero',semanticRole:'score-total',effect:true}).attributes['data-number-mode']==='text','FX marker cannot convert score total');
 check(kit.render(10,{tier:'hero',semanticRole:'delta',effect:true}).attributes['data-number-mode']==='atlas','explicit FX delta');
+check(kit.render(10,{tier:'hero',semanticRole:'transient-total',effect:true}).attributes['data-number-mode']==='text','other games cannot opt into LOBO total');
+const loboKit=k.createNumberKit(app,'lobo-77',{document:doc,ImageClass:I});await loboKit.ready();
+check(loboKit.render(66,{tier:'hero',semanticRole:'transient-total',effect:true}).attributes['data-number-mode']==='atlas','LOBO temporary total atlas');
+check(loboKit.render(66,{tier:'hero',semanticRole:'transient-total'}).attributes['data-number-mode']==='text','LOBO persistent total stays text');loboKit.dispose();
 const textKit=k.createNumberKit({...app,presentationPrefs:{numberDefault:'text'}},'flip7',{document:doc,ImageClass:I});
 check(!await textKit.ready()&&textKit.render(123,{tier:'hero',semanticRole:'score-total'}).attributes['data-number-mode']==='text','user text only');textKit.dispose();
 kit.dispose();check(!await kit.ready(),'dispose');
