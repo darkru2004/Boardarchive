@@ -670,7 +670,8 @@
    "icon-discard": 1,
    "icon-zero": 1,
    "icon-unlucky": 1,
-   "icon-lucky": 1
+   "icon-lucky": 1,
+   "flip-success": 1
   },
   "skyjo": {
    "frame-negative": 1,

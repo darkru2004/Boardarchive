@@ -251,7 +251,40 @@ function mount(container,ctx){
    await action('blast',anchor,'BUST!',{power:3});
    if(!dead)await scene('cutscene',{eventId:'f7:'+eventId+':bust-reaction',key:'flip7-bust',reaction:true,style:'fire',title:'BUST!',sub:name(i),line:voiced&&speech[i]?speech[i]:'앗, 터졌다!',...(img?{img}:{card:av||anchor})});
   }
-  else if(e.type==="flip")await action('reward',seat.querySelector('.f7-stat')||anchor,'FLIP 7!',{power:3,color:['#ffd76a','#fff4d0']});
+  else if(e.type==="flip"){
+   // Only a confirmed public FLIP 7 event celebrates; no replay on static reconnect.
+   const p=players[i],id=p?.human?(p.profileBadge?.avatarCharacterId??p.avatarCharacterId):p?.characterId;
+   const happy=!p?.remote&&id?ctx.standingArt?.(id)?.[1]:null;
+   ctx.standingAvatars?.set(i,1);
+   const av=seat.querySelector('.f7-avatar .av')||seat.querySelector('.f7-avatar'),bg=av?.style.backgroundImage;
+   const fallback=bg?.startsWith('url(')?bg.slice(4,-1).replace(/^['"]|['"]$/g,''):null;
+   const portrait=happy||fallback,spot=seat.querySelector('.f7-stat')||anchor;
+   const eid='f7:'+eventId+':flip-success',gold=['#ffe187','#fff4d0','#e5a63b','#ffffff'];
+   fx.sfx?.('win.sting',{eventId:eid,priority:'high'});
+   if(fx.on){
+    fx.ring?.(spot,{color:'#ffd76a',power:1.5});
+    fx.burst?.(spot,{kind:'star',color:gold,n:18,spread:105,dur:720});
+    if(fx.level>=2)fx.burst?.(seat,{kind:'confetti',color:gold,n:24,spread:150,dur:850});
+   }
+   await action('reward',spot,'FLIP 7!',{power:1.5,color:'#ffd76a',sound:false});
+   if(!dead&&fx.on&&fx.level>=2){
+    // Local art slot: compose the success emblem with the actual actor, not a fixed illustration.
+    const badge=art('flip-success');let img=portrait;
+    if(badge&&portrait){
+     const load=async src=>{const im=new Image();im.src=src;await im.decode();return im;};
+     let timeout;try{
+      const images=await Promise.race([Promise.all([load(portrait),load(badge)]),new Promise(resolve=>{timeout=setTimeout(()=>resolve(null),600);})]);
+      if(images&&!dead){const [person,mark]=images,cv=document.createElement('canvas');cv.width=640;cv.height=820;const g=cv.getContext('2d');
+       const scale=Math.min(640/person.naturalWidth,650/person.naturalHeight),w=person.naturalWidth*scale,h=person.naturalHeight*scale;
+       g.drawImage(person,(640-w)/2,Math.max(0,650-h),w,h);
+       const mw=620,mh=mw*mark.naturalHeight/mark.naturalWidth;
+       g.drawImage(mark,(640-mw)/2,820-mh,mw,mh);img=cv.toDataURL('image/webp',.90);
+      }
+     }catch{}finally{clearTimeout(timeout);}
+    }
+    if(!dead)await scene('cutscene',{eventId:eid+':cut',key:'flip7-success',reaction:true,style:'light',title:'FLIP 7!',sub:name(i),line:voiced&&speech[i]?speech[i]:'일곱 장 성공!',...(img?{img}:{card:av||anchor})});
+   }
+  }
   else if(e.type==="block")await action('shield',anchor,'두 번째 기회!',{color:'#8fd6ff'});
   else if(e.type==="action"){
    // The event card is public. Never use a later event's face as the flying card.
