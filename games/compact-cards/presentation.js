@@ -39,10 +39,11 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  const definitions=[...types].map(([id,c])=>{const slot=frameFor(c),frame=artSlot(ctx,'frame',slot),sym=symbolFor(c),icon=sym&&artSlot(ctx,'symbol',sym),txt=symbol(c)??label(c),ink=frame?'#14253d':'#ffffff',layers=[];
  if(frame)layers.push({id:'frame',kind:'art',rect:[0,0,1,1],art:{group:'frame',slot},fit:'contain'});
  const addGlyphs=(prefix,rect)=>{const parts=Array.from(txt).map(glyphSlot);if(parts.length&&parts.every(p=>p&&artSlot(ctx,p.group,p.slot))){let [x,y,w,h]=rect,step=w/parts.length;parts.forEach((art,i)=>layers.push({id:prefix+'-'+i,kind:'art',rect:[x+i*step,y,step,h],art,fit:'contain'}));return true;}return false;};
- // Center and corners use the exact user-installed digit/glyph slots. Keep text fallback for incomplete packs.
+ // Center and corners prefer installed digit/glyph art. The party-card corners are art-only;
+ // keep a readable center fallback so incomplete local art never makes cards unplayable.
  if(!addGlyphs('main',[.16,.27,.68,.46])){if(icon)layers.push({id:'symbol',kind:'art',rect:[.18,.24,.64,.52],art:{group:'symbol',slot:sym},fit:'contain'});else layers.push({id:'main',kind:'text',rect:[.16,.27,.68,.46],text:txt,color:ink});}
- if(!addGlyphs('tl',[.065,.045,.17,.13]))layers.push({id:'corner-tl',kind:'text',rect:[.065,.045,.17,.13],text:txt,color:ink});
- if(!addGlyphs('br',[.765,.825,.17,.13]))layers.push({id:'corner-br',kind:'text',rect:[.765,.825,.17,.13],text:txt,color:ink});
+ const corner=(id,rect)=>{if(addGlyphs(id,rect))return;if(party){if(icon)layers.push({id:'corner-'+id+'-art',kind:'art',rect,art:{group:'symbol',slot:sym},fit:'contain'});return;}layers.push({id:'corner-'+id,kind:'text',rect,text:txt,color:ink});};
+ corner('tl',[.065,.045,.17,.13]);corner('br',[.765,.825,.17,.13]);
  return {id,label:label(c),renderer:'layers',material:'none',aspect:{width:5,height:7},fallback:{color:frame?'#f8f5ee':COLORS[c.color]||'#354b69',label:label(c)},layers};});
  const factories={};
  const seats=[],zones=new Map();function seatBox(i,isMe){let box=isMe?me:node(doc,'div','cc-seat');box.dataset.seat=String(i);if((party||isDos)&&!isMe)box.dataset.orbit=String(opps.children.length+1);let av=node(doc,'div','cc-avatar'),nm=node(doc,'div','cc-name',name(i)),ct=node(doc,'div','cc-count'),chip=node(doc,'div','cc-chiphost'),sp=node(doc,'div','cc-speech');if(ctx.avatar){let a=ctx.avatar(i,'css');if(a)av.append(a);}if(party||isDos){const watermark=node(doc,'span','cc-watermark');watermark.setAttribute('aria-hidden','true');box.append(watermark);}box.append(av,nm,ct);if(isLobo)box.append(chip);box.append(sp);let opp=null;if(!isMe){opp=node(doc,'div','cc-opp-pile');box.append(opp);opps.append(box);zones.set('opp'+i,opp);}seats[i]={box,av,nm,ct,chip,sp,opp};}
@@ -146,8 +147,11 @@ function mountCompact(game,meta,validNetMove,container,ctx){
 /* LOBO 77 only: preserve shared CardKit, lifecycle and game rules.
    Existing installed backdrop stays visible; the oval is a restrained scene surface, not a blocking panel. */
 const ADDER_ORBIT_CSS=`
+/* Shared LAMA numeric reference; installed card art takes priority over the readable center fallback. */
+.cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"]) .ba-card-layer-text{font-family:var(--ba-lama-number-font,var(--fd,system-ui))!important;font-weight:900!important}
+.cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"]) .ba-card-layer-text{font-size:clamp(12px,36cqw,64px)}
 /* Memory challenge: announce the actual total on each new public state, then fade without reflow. */
-.cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"]) .cc-total{opacity:1;transition:opacity 450ms ease;font-family:"Arial Rounded MT Bold","Trebuchet MS","Noto Sans",system-ui,sans-serif!important;font-weight:950!important;letter-spacing:.015em;paint-order:stroke fill;-webkit-text-stroke:2px #542b25;text-shadow:0 3px 0 #542b25,0 5px 6px #0005;color:#fff5bb!important;justify-content:center;transform-origin:50% 75%}
+.cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"]) .cc-total{opacity:1;transition:opacity 450ms ease;font-family:var(--ba-lama-number-font,var(--fd,system-ui))!important;font-weight:900!important;letter-spacing:.015em;paint-order:stroke fill;-webkit-text-stroke:2px #542b25;text-shadow:0 3px 0 #542b25,0 5px 6px #0005;color:#fff5bb!important;justify-content:center;transform-origin:50% 75%}
 .cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"]) .cc-total.danger{color:#ffb09b!important}
 .cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"]) .cc-total[data-number-mode="atlas"]{filter:drop-shadow(0 2px 3px #0009);justify-content:center}
 .cc-trio.cc-trio:is([data-game="lobo-77"],[data-game="ono-99"]) .cc-total.danger[data-number-mode="atlas"]{filter:drop-shadow(0 0 5px #ff584d) drop-shadow(0 2px 3px #0009)}

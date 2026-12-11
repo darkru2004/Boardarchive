@@ -28,6 +28,8 @@
 
 - B그룹 추가: 스시고·참새작·스카이조·우노 골프·오하나미·포인트 샐러드 기본 2, 젝스님트·보난자 기본 1. 공개 배열/타일/거래/시장과 선택·비공개 정보 계약을 유지하며 패널과 배치를 게임별로 변형한다. 실제 20개 게임의 UI 1/2 전환 및 인원별 모바일 품질 검수는 별도 후속 작업으로 남긴다.
 
+- 공용 라마 숫자체: `src/fontkit.js`의 `LAMA_NUMBER_FONT` (캐주얼 제목 폰트). 로보77·오노99는 라마의 실제 제목 폰트 선택(기기 등록 폰트 포함)을 `--ba-lama-number-font`로 참조한다. 카드 중앙 합계·미등록 아트의 중앙 숫자에 사용. 카드 모서리는 등록된 `digit`/`glyph` 또는 `symbol` 이미지로만 구성하며 누락 시 코드 숫자를 겹치지 않는다. 중앙의 최소 가독성 대체 표시는 유지한다. 기존 자산 ID와 사용자 폰트 파일은 변경하지 않는다.
+
 ## 통합한 단계별 원본 (역사 기록, 신규 지침 아님)
 [CARD-ENGINE-STAGE03](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE03.md) · [CARD-ENGINE-STAGE04](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE04.md) · [CARD-ENGINE-STAGE05](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE05.md) · [CARD-ENGINE-STAGE06](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE06.md) · [CARD-ENGINE-STAGE07](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-STAGE07.md) · [CARD-ENGINE-UNO-FLIGHT](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-UNO-FLIGHT.md) · [CARD-ENGINE-UNO-INTAKE](https://github.com/darkru2004/Boardarchive/blob/53ce6d6d74817b22b368f2265ff1c91f45d7387e/docs/CARD-ENGINE-UNO-INTAKE.md)
 

@@ -23,11 +23,13 @@ export async function ensureFace(app,id){
 const SANS='system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
 const SERIF='"Nanum Myeongjo","Noto Serif KR","Batang","AppleMyungjo",serif';
 const ELEGANT='"Cormorant Garamond",Georgia,'+SERIF;
+// LAMA number reference: reuse the original casual title stack, not a new font file.
+export const LAMA_NUMBER_FONT='"Arial Rounded MT Bold","Trebuchet MS",'+SANS;
 export const FONT_PROFILES=Object.freeze({
  classic:{label:'클래식',body:SANS,title:ELEGANT},
  casino:{label:'카지노',body:SANS,title:'Georgia,"Cormorant Garamond",'+SERIF},
  retro:{label:'레트로',body:SANS,title:'"Courier New",'+SANS},
- casual:{label:'캐주얼',body:SANS,title:'"Arial Rounded MT Bold","Trebuchet MS",'+SANS},
+ casual:{label:'캐주얼',body:SANS,title:LAMA_NUMBER_FONT},
  mystery:{label:'미스터리',body:SANS,title:'"Nanum Myeongjo",Georgia,'+SERIF},
  modern:{label:'모던',body:SANS,title:'Arial,'+SANS},
  industrial:{label:'산업',body:SANS,title:'"Consolas","Courier New",'+SANS},
@@ -48,6 +50,11 @@ export async function resolveFonts(app,gameId,prefs){
 }
 export async function applyFonts(app,gameId,el,prefs){
  const r=await resolveFonts(app,gameId,prefs);
+ // Reuse LAMA's actual title selection (including a locally installed custom font).
+ if(gameId==='lobo-77'||gameId==='ono-99'){
+  const lama=await resolveFonts(app,'lama',prefs);
+  el.style.setProperty('--ba-lama-number-font',lama.title.css||LAMA_NUMBER_FONT);
+ }else el.style.removeProperty('--ba-lama-number-font');
  const set=(names,css)=>{for(const n of names){if(css)el.style.setProperty(n,css);else el.style.removeProperty(n)}};
  set(['--fk','--ufk'],r.body.css);set(['--fd','--ufd'],r.title.css);
  if(gameId!==ALBUM_ID)el.style.fontFamily=r.body.css||'';
