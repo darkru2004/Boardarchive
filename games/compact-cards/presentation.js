@@ -86,7 +86,7 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  return out.map(e=>e.cardIds?{...e,cardIds:e.cardIds.filter(id=>known.has(id))}:e);
  }
  function sync(events=[],fullSync=false){if(!state)return;
- const cards=state.hands[hs]||[],can=legalIds(),active=myTurn(),width=hand.clientWidth||root.clientWidth,pc=Math.max(40,Math.min(140,(hand.clientHeight-14)*5/7,(width-8-Math.max(0,Math.min(cards.length,7)-1)*3)/Math.max(1,Math.min(cards.length,7))));const pileWidth=Math.max(25,Math.min(isLobo?146:132,(deck.slot.clientHeight-8)*5/7,deck.slot.clientWidth-8));root.style.setProperty('--cc-pile-card',pileWidth+'px');
+ const cards=state.hands[hs]||[],can=legalIds(),active=myTurn(),width=hand.clientWidth||root.clientWidth,pc=Math.max(40,Math.min(140,(hand.clientHeight-14)*5/7,(width-8-Math.max(0,Math.min(cards.length,7)-1)*3)/Math.max(1,Math.min(cards.length,7))));const pileWidth=Math.max(25,isLobo?Math.min(176,...[deck,...discard].map(p=>Math.min((p.slot.clientHeight-6)*5/7,p.slot.clientWidth-4))):Math.min(132,(deck.slot.clientHeight-8)*5/7,deck.slot.clientWidth-8));root.style.setProperty('--cc-pile-card',pileWidth+'px');
  const z=[{id:'hand',label:'내 카드',role:'hand',layout:'row',selection:isDos?'multi':'single',maxSelection:isDos?4:1,order:'locked',inspect:'front',cards:cards.filter(id=>id!=null).map(id=>front(id,true)),minCardPx:40,preferredCardPx:pc,minHitPx:44,gap:3,padding:2},
  {id:'deck',label:'덱',role:'deck',count:state.deck?.length??state.deckCount??0,layout:'stack',backKey:'common',minCardPx:Math.min(36,pileWidth),preferredCardPx:pileWidth}];
  const ps=isDos?state.piles:[state.dis];for(let i=0;i<ps.length;i++){let a=ps[i],top=a.at(-1);z.push({id:'pile'+i,label:isDos?'더미 '+(i+1):'버린 카드',role:'discard',layout:'stack',count:a.length,cards:top==null?[]:[front(top)],inspect:'front',minCardPx:Math.min(40,pileWidth),preferredCardPx:pileWidth});}
@@ -165,7 +165,7 @@ const LOBO_ORBIT_CSS=`
  body.playing:has(.cc-trio[data-game="lobo-77"]) #app{min-height:0!important;padding-bottom:calc(4px + env(safe-area-inset-bottom))!important}
  .cc-trio.cc-trio[data-game="lobo-77"]{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(78px,.85fr) minmax(0,1fr) minmax(0,1fr) 48px minmax(84px,24%) 48px;gap:5px;padding:4px}
  .cc-trio.cc-trio[data-game="lobo-77"] .cc-opps{display:contents}
- .cc-trio.cc-trio[data-game="lobo-77"] .cc-middle{grid-column:1/-1;grid-row:2/4;grid-template-rows:minmax(52px,.4fr) minmax(0,1fr);gap:2px;align-self:stretch}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-middle{grid-column:1/-1;grid-row:2/4;grid-template-rows:minmax(56px,.28fr) minmax(0,1fr);gap:2px;align-self:stretch}
  .cc-trio.cc-trio[data-game="lobo-77"] .cc-mybar{grid-column:1/-1;grid-row:4}
  .cc-trio.cc-trio[data-game="lobo-77"] .cc-hand{grid-column:1/-1;grid-row:5}
  .cc-trio.cc-trio[data-game="lobo-77"] .cc-actions{grid-column:1/-1;grid-row:6}
@@ -190,7 +190,13 @@ const LOBO_ORBIT_CSS=`
  .cc-trio.cc-trio[data-game="lobo-77"]:is([data-opponents="4"],[data-opponents="5"],[data-opponents="6"],[data-opponents="7"]) .cc-middle{grid-column:3/5}
  .cc-trio.cc-trio[data-game="lobo-77"]:is([data-opponents="4"],[data-opponents="5"]) .cc-seat[style],.cc-trio.cc-trio[data-game="lobo-77"] .cc-seat{align-content:center}
  .cc-trio.cc-trio[data-game="lobo-77"] .cc-piles{gap:5px}
- .cc-trio.cc-trio[data-game="lobo-77"] .cc-pile{flex:0 1 min(42%,146px)}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-pile{flex:0 1 min(48%,176px)}
+ /* 5–6 players: use the vacant lower table row for both full-size piles. */
+ .cc-trio.cc-trio[data-game="lobo-77"]:is([data-opponents="4"],[data-opponents="5"]) .cc-middle{display:contents}
+ .cc-trio.cc-trio[data-game="lobo-77"]:is([data-opponents="4"],[data-opponents="5"]) .cc-meter{grid-column:3/5;grid-row:2}
+ .cc-trio.cc-trio[data-game="lobo-77"]:is([data-opponents="4"],[data-opponents="5"]) .cc-piles{grid-column:1/-1;grid-row:3}
+ /* 7–8 players: keep every seat and widen the narrow central table lane. */
+ .cc-trio.cc-trio[data-game="lobo-77"]:is([data-opponents="6"],[data-opponents="7"]){grid-template-columns:1fr 1fr 1.5fr 1.5fr 1fr 1fr}
  .cc-trio.cc-trio[data-game="lobo-77"] .cc-total{font-size:clamp(32px,10cqw,62px)!important}
  .cc-trio.cc-trio[data-game="lobo-77"] .cc-preview,.cc-trio.cc-trio[data-game="lobo-77"] .cc-state{font-size:11px;line-height:1.15}
  .cc-trio.cc-trio[data-game="lobo-77"] .cc-mini-actions{gap:3px}
