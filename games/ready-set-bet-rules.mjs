@@ -1,8 +1,8 @@
 // Pure race and bet evaluation. UI, scheduling, RNG and persistence stay outside this module.
 import {HORSES, HIGH_ROLLER_BONUS, SIDE_PAY} from "./ready-set-bet-data.mjs";
 export const FINISH=15;
-// Track illustration places the red line at roughly two thirds of the track.
-// Verify exact boundary against the physical board before registration.
+// Physical track photo: red line between space 9 and 10.
+// https://misutmeeple.com/2023/02/resena-ready-set-bet/
 export const DEFAULT_RED_LINE=10;
 const horseById=new Map(HORSES.map(h=>[h.id,h]));
 const validDie=n=>Number.isInteger(n)&&n>=1&&n<=6;
@@ -62,12 +62,14 @@ export function canPlace({race,spots,bets,seat,tokenId,spotId,tokens,vip=[]}){
  if(spot.kind==="exotic"&&bets.some(b=>b.seat===seat&&spots.find(s=>s.id===b.spotId)?.cardId===spot.cardId))return false;
  const occupying=bets.filter(b=>b.spotId===spotId);
  if(!occupying.length)return true;
- return occupying.length===1&&occupying[0].seat!==seat&&vip.some(c=>c.kind==="piggyback"&&c.value===token.value)&&!bets.some(b=>b.seat===seat&&b.piggyback);
+ return occupying.length===1&&occupying[0].seat!==seat&&vip.some(c=>c.kind==="piggyback"&&c.value===token.value&&!bets.some(b=>b.seat===seat&&b.piggybackCard===c.id));
 }
 export function placeBet(args){
  if(!canPlace(args))throw new Error("Illegal bet");
  const {bets,seat,tokenId,spotId}=args;
- return [...bets,{seat,tokenId,spotId,piggyback:bets.some(b=>b.spotId===spotId)}];
+ const piggyback=bets.some(b=>b.spotId===spotId);
+ const piggybackCard=piggyback?args.vip.find(c=>c.kind==="piggyback"&&c.value===args.tokens.find(t=>t.id===tokenId).value&&!bets.some(b=>b.seat===seat&&b.piggybackCard===c.id)).id:null;
+ return [...bets,{seat,tokenId,spotId,piggyback,piggybackCard}];
 }
 export function betOutcome(spot,token,race,vip=[]){
  const won=spotWins(spot,race);
