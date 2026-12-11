@@ -35,3 +35,21 @@ export const ARCHIVE_CATEGORIES=Object.freeze([['card','카드·손패'],['spati
 export function archiveCategory(g){return ARCHIVE_CATEGORIES.some(([id])=>id===g.category)?g.category:'other';}
 export function matchesCategory(g,id){return id==='all'||archiveCategory(g)===id;}
 export function categoryGroups(rows){return ARCHIVE_CATEGORIES.map(([id,label])=>({id,label,rows:rows.filter(o=>archiveCategory(o.g)===id)})).filter(g=>g.rows.length);}
+
+// Only a catalog projection: engine IDs, artwork, saves and room compatibility never change.
+export const UNO_MODES=Object.freeze(['uno','uno-expansion','uno-all-wild','uno-no-mercy','uno-spin','uno-golf']);
+export function catalogId(id,games){return games.find(g=>g.id===id)?.variantOf==='uno'&&games.some(g=>g.id==='uno'&&!g.retired)?'uno':id;}
+export function catalogModes(games,id){return id==='uno'?UNO_MODES.map(k=>games.find(g=>g.id===k&&!g.retired&&!g.test)).filter(Boolean):games.filter(g=>g.id===id);}
+export function catalogEntries(games){
+ return games.filter(g=>catalogId(g.id,games)===g.id).map(g=>{
+  if(g.id!=='uno')return g;
+  const modes=catalogModes(games,g.id);
+  return {...g,players:{min:Math.min(...modes.map(m=>m.players.min)),max:Math.max(...modes.map(m=>m.players.max))}};
+ });
+}
+export function catalogRecords(records,games){return records.map(r=>{const id=catalogId(r.gameId,games);return id===r.gameId?r:{...r,gameId:id};});}
+export function catalogPins(pins,games){return [...new Set(pins.map(id=>catalogId(id,games)))];}
+export function catalogLaunch(games,id,query='',players='all'){
+ const modes=catalogModes(games,id),eligible=modes.filter(g=>matchesPlayers(g,players));
+ return eligible.find(g=>matchesGame(g,query))||eligible[0]||modes[0];
+}

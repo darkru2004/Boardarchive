@@ -9205,6 +9205,7 @@
     },
     {
       "id": "uno-all-wild",
+      "variantOf": "uno",
       "file": "uno-all-wild.js",
       "name": "우노 올 와일드",
       "version": "0.1.0",
@@ -9335,6 +9336,7 @@
     },
     {
       "id": "uno-no-mercy",
+      "variantOf": "uno",
       "file": "uno-no-mercy.js",
       "name": "우노 데스매치",
       "version": "0.1.0",
@@ -9577,6 +9579,7 @@
     },
     {
       "id": "uno-spin",
+      "variantOf": "uno",
       "file": "uno-spin.js",
       "name": "우노 스핀",
       "version": "0.1.0",
@@ -9731,6 +9734,7 @@
     },
     {
       "id": "uno-golf",
+      "variantOf": "uno",
       "file": "uno-golf.js",
       "name": "우노 골프",
       "version": "0.1.0",
