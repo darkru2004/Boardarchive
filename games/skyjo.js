@@ -353,7 +353,7 @@ const dragMaster=BoardDrag.mount(root,{
  commit:(t,a,{signal})=>{if(t.id!==s.held||!dragTargets().some(m=>m.i===a.i))return false;const before=s.seq||0,send=()=>perform({type:'swap',i:a.i}).catch(e=>console.error('Skyjo drag',e));if(guest)return BoardDrag.confirmView(net,()=>{send();return waiting;},v=>v.seq===before+1&&v.event?.type==='swap'&&v.event.seat===me&&v.event.i===a.i,signal);send();return (s.seq||0)!==before}
 });
  if(guest)offs.push(BoardDrag.watchRecovery(net,dragMaster));
-body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);if(busy){b.textContent=paused?'AI 재개':'AI 정지';b.setAttribute('aria-pressed',String(paused));}else{show();if(!paused)schedule();}return;}if(busy||waiting)return;if(b.hasAttribute('data-next')){if(s.over){if(!ended){ended=true;fx.play(result(s).ranking.find(p=>p.seat===me).rank===1?'win':'lose',{el:q('.sk-me')});ctx.finish(guest&&endRes?endRes:result(s));}}else if(!guest)perform({type:'next'});return;}if(lost||s.seat!==me)return;if(b.dataset.mode){flip=b.dataset.mode==='flip';show();return;}const m=b.dataset.pile?{type:b.dataset.pile}:{type:s.phase==='setup'?'initial':flip?'flip':'swap',i:Number(b.dataset.i)};if(legalMoves(s).some(a=>a.type===m.type&&a.i===m.i))perform(m);});show();if(host)net.publish(s);schedule();prepareArt().catch(()=>{});const cardUi=attachCardUiPreset(root,'skyjo',{defaultPreset:2,css:SK_PARTY_CSS+SK_FINISH_CSS+SK_COMPACT_BOARDS_CSS+SK_CARD_SCALE_CSS+SK_OWN_BOARD_CSS});return {destroy(){dead=true;portraitObserver.disconnect();fx.releaseScope?.();cardUi.dispose();dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);container.replaceChildren();for(const url of ownedUrls)URL.revokeObjectURL(url);ownedUrls.clear();artCache.clear();}};}
+body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);if(busy){b.textContent=paused?'AI 재개':'AI 정지';b.setAttribute('aria-pressed',String(paused));}else{show();if(!paused)schedule();}return;}if(busy||waiting)return;if(b.hasAttribute('data-next')){if(s.over){if(!ended){ended=true;fx.play(result(s).ranking.find(p=>p.seat===me).rank===1?'win':'lose',{el:q('.sk-me')});ctx.finish(guest&&endRes?endRes:result(s));}}else if(!guest)perform({type:'next'});return;}if(lost||s.seat!==me)return;if(b.dataset.mode){flip=b.dataset.mode==='flip';show();return;}const m=b.dataset.pile?{type:b.dataset.pile}:{type:s.phase==='setup'?'initial':flip?'flip':'swap',i:Number(b.dataset.i)};if(legalMoves(s).some(a=>a.type===m.type&&a.i===m.i))perform(m);});show();if(host)net.publish(s);schedule();prepareArt().catch(()=>{});const cardUi=attachCardUiPreset(root,'skyjo',{defaultPreset:2,css:SK_PARTY_CSS+SK_FINISH_CSS+SK_COMPACT_BOARDS_CSS+SK_CARD_SCALE_CSS+SK_OWN_BOARD_CSS+SK_RIVAL_READABLE_CSS});return {destroy(){dead=true;portraitObserver.disconnect();fx.releaseScope?.();cardUi.dispose();dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);container.replaceChildren();for(const url of ownedUrls)URL.revokeObjectURL(url);ownedUrls.clear();artCache.clear();}};}
 
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,remoteMoveOK};
 
@@ -609,5 +609,88 @@ const SK_OWN_BOARD_CSS=`
  .g-skyjo.g-skyjo[data-count] .sk-center .sk-mode .sk-button{
   flex:0 0 auto;min-height:44px;width:100%;padding:2px!important;font-size:11px;
  }
+}
+`;
+
+/* Rivals are observation boards, not playable hands. Compact score tiles retain
+   the 4x3 slot order and original numeral art; own and center cards stay 5:7. */
+const SK_RIVAL_READABLE_CSS=`
+@media(max-width:700px) and (orientation:portrait){
+ .g-skyjo.g-skyjo[data-count]{
+  --sk-own-target:min(calc((100vw - 30px)*1.05 + 52px),54dvh);
+  --sk-rival-h:clamp(122px,calc((100dvh - 76px - var(--sk-center-h) - var(--sk-own-target))/var(--sk-rrows)),168px);
+  --sk-rival-head:42px;
+ }
+ .g-skyjo.g-skyjo[data-count="2"]{--sk-rcols:1}
+ .g-skyjo.g-skyjo[data-count]:is([data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"]){
+  --sk-own-target:min(calc((100vw - 30px)*1.05 + 52px),48dvh);
+  --sk-rival-h:clamp(90px,calc((100dvh - 76px - var(--sk-center-h) - var(--sk-own-target) - 3px)/2),114px);
+  --sk-rival-head:29px;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-rivals>.sk-board{
+  grid-column:span 2!important;min-width:0;min-height:0;gap:2px;
+  border-width:1px!important;padding:3px!important;border-radius:5px;
+ }
+ .g-skyjo.g-skyjo[data-count="6"] .sk-rivals>.sk-board:nth-child(4){grid-column:2/4!important}
+ .g-skyjo.g-skyjo[data-count="8"] .sk-rivals>.sk-board:nth-child(5){grid-column:2/4!important}
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-person{
+  grid-template-columns:calc(var(--sk-rival-head)*.8) minmax(0,1fr);
+  grid-template-rows:1fr 1fr;gap:0 3px;border:0;margin:0;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-avatar{
+  grid-row:1/3;grid-column:1;width:calc(var(--sk-rival-head)*.8)!important;
+  height:var(--sk-rival-head)!important;min-width:0;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-person b{
+  grid-row:1;grid-column:2;font-size:12px;line-height:1;max-width:none;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-person .sk-points{
+  grid-row:2;grid-column:2;justify-self:start;align-self:center;
+  font-size:13px!important;line-height:1;min-height:0!important;margin:0;
+  padding:0 2px!important;border:0!important;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid{
+  width:100%!important;height:100%;max-width:none!important;
+  min-height:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
+  gap:2px;margin:0;align-self:stretch;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-card{
+  width:100%!important;height:100%!important;max-height:none;aspect-ratio:auto;
+  min-width:0;min-height:0;border-radius:3px;border:1px solid #ffffff50!important;
+  box-shadow:none;text-shadow:0 1px 2px #000a;
+  background:var(--sk-card)!important;font-size:clamp(12px,5vw,21px)!important;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-card:before,
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-art,
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-corner-art{display:none}
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-number-art{
+  width:94%;height:94%;object-fit:contain;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-back{
+  background:#34465e!important;color:#c7d5df;font-size:0!important;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-back:before{
+  display:grid;place-items:center;content:'◆';position:absolute;inset:0;border:0;
+  font-size:10px;color:#a9bfd5;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-empty{
+  background:#10292844!important;border:1px dashed #ffffff35!important;
+ }
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-grid .sk-last{outline:2px solid #fff;outline-offset:-2px}
+ .g-skyjo.g-skyjo[data-count] .sk-rivals .sk-active{outline:2px solid #ffdb8a!important;outline-offset:-2px}
+ .g-skyjo.g-skyjo[data-count="2"] .sk-rivals>.sk-board:only-child{
+  grid-template-columns:minmax(88px,.8fr) minmax(0,1.2fr);grid-template-rows:minmax(0,1fr);
+  width:100%;max-width:none;gap:7px;
+ }
+ .g-skyjo.g-skyjo[data-count="2"] .sk-rivals .sk-person{
+  grid-template-columns: minmax(0,1fr);grid-template-rows:minmax(0,1fr) 16px 18px;justify-items:center;
+ }
+ .g-skyjo.g-skyjo[data-count="2"] .sk-rivals .sk-avatar{
+  grid-row:1;grid-column:1;width:100%!important;height:100%!important;max-width:74px;
+ }
+ .g-skyjo.g-skyjo[data-count="2"] .sk-rivals .sk-person b{grid-row:2;grid-column:1}
+ .g-skyjo.g-skyjo[data-count="2"] .sk-rivals .sk-person .sk-points{grid-row:3;grid-column:1;justify-self:center}
+ .g-skyjo.g-skyjo[data-count]:is([data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"]) .sk-rivals .sk-person b{font-size:10px}
+ .g-skyjo.g-skyjo[data-count]:is([data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"]) .sk-rivals .sk-person .sk-points{font-size:11px!important}
 }
 `;
