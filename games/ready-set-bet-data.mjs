@@ -3,15 +3,15 @@
 // Prop values use the conversation's research ledger, not a complete independent deck scan.
 // The five explicitly authorized replacements are flagged "house". Stable IDs are local.
 export const HORSES = Object.freeze([
-  {id:3,label:"2/3",color:"blue",bonus:3},
-  {id:4,label:"4",color:"blue",bonus:3},
-  {id:5,label:"5",color:"orange",bonus:2},
-  {id:6,label:"6",color:"red",bonus:1},
-  {id:7,label:"7",color:"black",bonus:0},
-  {id:8,label:"8",color:"red",bonus:1},
-  {id:9,label:"9",color:"orange",bonus:2},
-  {id:10,label:"10",color:"blue",bonus:3},
-  {id:11,label:"11/12",color:"blue",bonus:3}
+  {id:3,label:"2/3",name:"딥 본드",color:"blue",bonus:3},
+  {id:4,label:"4",name:"메이쇼 타바루",color:"blue",bonus:3},
+  {id:5,label:"5",name:"마스커레드 볼",color:"orange",bonus:2},
+  {id:6,label:"6",name:"티엠 오페라 오",color:"red",bonus:1},
+  {id:7,label:"7",name:"이퀴녹스",color:"black",bonus:0},
+  {id:8,label:"8",name:"키타산 블랙",color:"red",bonus:1},
+  {id:9,label:"9",name:"오르페브르",color:"orange",bonus:2},
+  {id:10,label:"10",name:"타스티에라",color:"blue",bonus:3},
+  {id:11,label:"11/12",name:"골드쉽",color:"blue",bonus:3}
 ].map(Object.freeze));
 const blue=[3,4,10,11],orange=[5,9];
 const researched=[
