@@ -1,3 +1,4 @@
+import {attachCardUiPreset,paintCardUiPortrait} from '../src/card-ui-presets.js';
 import {BoardDrag} from '../src/board-drag.js';
 import {reconcileVisibleCardNodes} from '../src/card-hand.js';
 // 젝스님트(6 nimmt!) — 기본 규칙 2~10인 + 멀티플레이 대전(사람 2명 + 봇).
@@ -251,7 +252,7 @@ function mount(container, ctx) {
       const isMe = i === v.you, rem = players[i] && players[i].remote;
       const n = e('div', 'sn-seat' + (isMe ? ' sn-me' : '') + (v.phase === 'resolve' && head && head.seat === i ? ' sn-active' : '') + (v.phase === 'choose' && !v.chose[i] && !players[i].human && !isBot(i) ? ' sn-waiting' : ''));
       n.dataset.seat = i; n.setAttribute('data-skin', 'panel');
-      const av = ctx.avatar && ctx.avatar(i, ctx.ui?.theme?'css':32); if (av) { if(ctx.ui?.theme){const frame=e('span','sn-avatar');frame.dataset.uiRole=v.phase==='resolve'&&head&&head.seat===i?'avatar-active':'avatar-inactive';frame.append(av);n.append(frame);}else n.append(av); }
+      const av = ctx.avatar && ctx.avatar(i, ctx.ui?.theme?'css':32); if (av) { if(ctx.ui?.theme){const frame=e('span','sn-avatar');frame.dataset.uiRole=v.phase==='resolve'&&head&&head.seat===i?'avatar-active':'avatar-inactive';frame.append(av);n.append(frame);}else n.append(av);paintCardUiPortrait(n,av); }
       const txt = e('div', 'sn-seattext'), nm = e('b', '', name(i));
       if (rem) n.classList.add('sn-remote');
       const info = e('small', 'sn-seatdetail', `손패 ${v.handCounts[i]} · 회수 ${v.pile[i][0]}장 · +${v.pile[i][1]}`);
@@ -511,9 +512,10 @@ const dragMaster=BoardDrag.mount(root,{
     Promise.resolve(scene('deal', { from: q('.sn-deck .sn-card'), els: [...board.querySelectorAll('.sn-card'), ...hand.children], flip: true })).catch(() => {})
       .then(() => { if (!dead) { busy = false; refresh(); pump(); } });
   }
+  const cardUi=attachCardUiPreset(root,'six-nimmt',{defaultPreset:1,css:SN_PARTY_CSS});
   return {
     destroy() {
-      dead = true; flight?.releaseScope?.(); fx?.releaseScope?.(); flightHost.remove(); dragMaster.destroy(); timers.forEach(clearTimeout); material();
+      dead = true; cardUi.dispose(); flight?.releaseScope?.(); fx?.releaseScope?.(); flightHost.remove(); dragMaster.destroy(); timers.forEach(clearTimeout); material();
       offs.forEach(f => { try { f(); } catch {} });
       root.querySelectorAll('.fx-layer').forEach(x => x.remove()); container.replaceChildren();
     }
@@ -558,4 +560,24 @@ const SN_FLIGHT_CSS=`
 .sn-flight-portal .sn-card.sn-tone-7{background:#f5cd75;border-color:#e58a37}
 .sn-flight-portal .sn-card.sn-back{background:repeating-linear-gradient(45deg,#802c2b,#802c2b 5px,#542c35 5px,#542c35 10px);color:#fff1ca;font:900 20px var(--fd,serif)}
 @media(max-width:759px){.sn-flight-portal .fx-ghost.sn-card{max-width:54px!important;max-height:76px!important}}
+`;
+
+const SN_PARTY_CSS=`
+
+.g-six-nimmt.g-six-nimmt[data-card-ui-preset="2"] .sn-seat:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not([data-v3-paint="image"]):not([data-te-paint="image"]){background:linear-gradient(155deg,#ffffff18,#142b3040 54%,#09171c60),var(--ba-card-ui-portrait,none) right center / var(--ba-card-ui-portrait-size,auto 95%) no-repeat!important;border:0!important;border-image:none!important;border-radius:9px!important;box-shadow:inset 0 1px 1px #ffffff29,0 2px 0 #071b222f,0 3px 5px #0003!important}
+.g-six-nimmt.g-six-nimmt[data-card-ui-preset="2"] .sn-seat.sn-active:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){outline:2px solid #ffd989;outline-offset:-2px}
+.g-six-nimmt.g-six-nimmt[data-card-ui-preset="2"] .sn-board:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+
+.g-six-nimmt.g-six-nimmt[data-card-ui-preset="2"] .sn-row:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#16352d75!important;border:1px solid #ffffff22!important;border-radius:9px!important;box-shadow:none!important}
+.g-six-nimmt.g-six-nimmt[data-card-ui-preset="2"] .sn-row.sn-full{border-color:#f7a874!important}
+.g-six-nimmt.g-six-nimmt[data-card-ui-preset="2"] .sn-reveal{background:#ffffff08;border:0}
+.g-six-nimmt.g-six-nimmt[data-card-ui-preset="2"] .sn-rowinfo{background:transparent}
+@media(max-width:700px) and (orientation:portrait){
+ .g-six-nimmt.g-six-nimmt[data-card-ui-preset="2"] .sn-seats{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ .g-six-nimmt.g-six-nimmt[data-card-ui-preset="2"] .sn-seats:has(.sn-seat:nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .g-six-nimmt.g-six-nimmt[data-card-ui-preset="2"] .sn-seat{padding:3px!important}
+ .g-six-nimmt.g-six-nimmt[data-card-ui-preset="2"] .sn-board{gap:3px;padding:3px!important}
+ .g-six-nimmt.g-six-nimmt[data-card-ui-preset="2"] .sn-row{gap:3px}
+}
+
 `;

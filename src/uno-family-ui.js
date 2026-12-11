@@ -131,7 +131,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  const node=(tag,cls,text)=>{const el=doc.createElement(tag);el.className=cls;if(text!=null)el.textContent=text;return el;};
  const append=(p,tag,cls,text)=>{const e=node(tag,cls,text);p.append(e);return e;};
  const button=(p,label,fn,primary=false)=>{const b=append(p,'button','uf-btn'+(primary?' primary':''),label);b.type='button';b.dataset.uiRole=primary?'button-primary':'button-secondary';b.addEventListener('click',fn);return b;};
- const st=node('style','',css+(kind!=='golf'?FAMILY_PARTY_CSS:''));container.replaceChildren(st,root);
+ const st=node('style','',css+(kind!=='golf'?FAMILY_PARTY_CSS:GOLF_PARTY_CSS));container.replaceChildren(st,root);
  if(ctx.theme){root.style.setProperty('--tb',ctx.theme.table||'#215d46');root.style.setProperty('--tb2',ctx.theme.table2||'#112e25');}
  const top=append(root,'div','uf-top'),info=append(top,'strong',''),tools=append(top,'div','uf-tools');
  const orbit=kind!=='golf',stage=orbit?append(root,'div','uf-stage'):root;
@@ -337,7 +337,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
    el.type='button';el.dataset.seat=String(p);el.dataset.one=String(count===1);
    if(!orbit)el.dataset.uiRole='panel-player';
    if(orbit){const [x,y]=me?[50,86]:(coords[i]||[50,12]);const down=me?0:y<=20?5:y<=55?3:2;el.style.setProperty('--seat-x',x+'%');el.style.setProperty('--seat-y',(y+down)+'%');}
-   const av=append(el,'span','uf-av');try{const a=ctx.avatar?.(p,orbit?56:26);if(a?.nodeType){av.append(a);if(kind!=='golf'){const mark=append(el,'span','uf-party-watermark');mark.setAttribute('aria-hidden','true');mark.style.backgroundImage=a.style.backgroundImage||'';mark.classList.toggle('standing',a.matches('.ba-profile-standing,[data-ba-standing]'));}}}catch{}
+   const av=append(el,'span','uf-av');try{const a=ctx.avatar?.(p,orbit?56:26);if(a?.nodeType){av.append(a);{const mark=append(el,'span','uf-party-watermark');mark.setAttribute('aria-hidden','true');mark.style.backgroundImage=a.style.backgroundImage||'';mark.classList.toggle('standing',a.matches('.ba-profile-standing,[data-ba-standing]'));}}}catch{}
    const copy=append(el,'div','uf-seat-copy');append(copy,'div','uf-seat-name',name(p));
    const value=kind==='golf'?v.totals[p]+'점 · '+v.grids[p].length+'열':v.active&&!v.active[p]?'탈락':count+'장'+(v.scores?' · '+v.scores[p]+'점':'');
    append(copy,'div','uf-seat-value',value);el.setAttribute('aria-label',name(p)+' '+value+(active?' · 차례':''));
@@ -551,7 +551,7 @@ export function mountFamily(game,container,ctx,{kind,definitions,options={}}){
  else if(!guest&&ctx.unoFamilyOptions)start(ctx.unoFamilyOptions);
  else if(!guest)configure();
  else status.textContent='방장 설정 중';
- const cardUi=kind!=='golf'?attachCardUiPreset(root,game.meta.id,{defaultPreset:1,onChange:()=>{if(!dead&&s)render(false);kit.refreshLayout();}}):null;if(cardUi?.current===2&&s)render(false);kit.refreshLayout();
+ const cardUi=attachCardUiPreset(root,game.meta.id,{defaultPreset:kind==='golf'?2:1,onChange:()=>{if(!dead&&s)render(false);kit.refreshLayout();}});if(cardUi?.current===2&&s)render(false);kit.refreshLayout();
  return {destroy(){dead=true;cardUi?.dispose();clearTimeout(botTimer);clearRace();for(const off of offs)try{off?.();}catch{}drag?.destroy();coinKit?.destroy();motion.dispose();motionRenderer.dispose();motionArt.dispose();kit.dispose();for(const link of cardStyles)link.remove();artwork.dispose();fx?.releaseScope?.();root.remove();st.remove();}};
 }
 
@@ -587,4 +587,23 @@ const FAMILY_PARTY_CSS=`
  .uf-root.uf-orbit[data-card-ui-preset="2"]:not(.uf-compact):is([data-uf-opponents="6"],[data-uf-opponents="7"],[data-uf-opponents="8"],[data-uf-opponents="9"]) .uf-seat-fan{display:none}
  .uf-root.uf-orbit[data-card-ui-preset="2"]:not(.uf-compact):is([data-uf-opponents="6"],[data-uf-opponents="7"],[data-uf-opponents="8"],[data-uf-opponents="9"]) .uf-seat{grid-template-rows:1fr}
 }
+`;
+
+const GOLF_PARTY_CSS=`
+
+.uf-root.g-uno-golf[data-card-ui-preset="2"] :is(.uf-seat,.uf-own):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not([data-v3-paint="image"]):not([data-te-paint="image"]){background:linear-gradient(155deg,#ffffff18,#142b3040 54%,#09171c60),var(--ba-card-ui-portrait,none) right center / var(--ba-card-ui-portrait-size,auto 95%) no-repeat!important;border:0!important;border-image:none!important;border-radius:9px!important;box-shadow:inset 0 1px 1px #ffffff29,0 2px 0 #071b222f,0 3px 5px #0003!important}
+.uf-root.g-uno-golf[data-card-ui-preset="2"] .uf-seat.on:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){outline:2px solid #ffd989;outline-offset:-2px}
+.uf-root.g-uno-golf[data-card-ui-preset="2"] .uf-center:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+
+.uf-root.g-uno-golf .uf-party-watermark{display:none}
+.uf-root.g-uno-golf[data-card-ui-preset="2"] .uf-party-watermark{display:block;position:absolute;inset:0 0 0 auto;width:68%;background-size:contain;background-position:center;background-repeat:no-repeat;opacity:.20;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 35%);z-index:0}
+.uf-root.g-uno-golf[data-card-ui-preset="2"] .uf-seat>.uf-av,.uf-root.g-uno-golf[data-card-ui-preset="2"] .uf-seat>.uf-seat-copy{position:relative;z-index:1}
+@media(max-width:700px) and (orientation:portrait){
+ .uf-root.g-uno-golf[data-card-ui-preset="2"] .uf-seats{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+ .uf-root.g-uno-golf[data-card-ui-preset="2"] .uf-seat{grid-column:span 2;min-width:0}
+ .uf-root.g-uno-golf[data-card-ui-preset="2"] .uf-seat.me{grid-column:1/-1;order:1}
+ .uf-root.g-uno-golf[data-card-ui-preset="2"] .uf-seat .uf-av{width:28px;height:32px}
+ .uf-root.g-uno-golf[data-card-ui-preset="2"] .uf-own{padding:4px}
+}
+
 `;

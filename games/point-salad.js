@@ -1,3 +1,4 @@
+import {attachCardUiPreset,paintCardUiPortrait} from '../src/card-ui-presets.js';
 import {BoardDrag} from '../src/board-drag.js';
 // Point Salad: numerical rules and original UI; no original art/audio or text assets.
 const meta={"id":"point-salad","name":"포인트 샐러드","version":"0.4.1","compatVersion":1,"net":{"guests":1},"players":{"min":2,"max":6},"minutes":20,"campaign":null,"autosave":{"schema":1}};
@@ -100,7 +101,7 @@ function mount(container,ctx){
  body.innerHTML=`<div class="ps-top"><b>POINT SALAD</b><span>남은 ${remaining(s)}장 · ${s.turn+1}턴</span>${guest?'':`<button data-ui-role="button-secondary" class="ps-btn" data-pause>${paused?'AI 재개':'AI 정지'}</button><button data-ui-role="button-secondary" class="ps-btn" data-step ${!paused||human()||busy||isOver(s)||(host&&net.isRemote(s.current))?'disabled':''}>1수</button>`}</div><div class="ps-rivals" data-scroll="rivals">${s.players.filter(p=>p.id!==me).map(p=>panel(p,false)).join('')}</div><section data-ui-role="panel-standard" class="ps-center" data-scroll="center"><div class="ps-status">${isOver(s)?'최종 점수':lost?'방장과 연결 끊김':waiting?'방장 응답 대기 중…':human()?s.phase==='draft'?`점수 카드 1장 또는 채소 ${Math.min(2,nveg)}장`:s.flipped?'전환 완료 · 턴 종료':'내 점수 카드 1장 전환 가능 · 또는 턴 종료':esc(name(s.current))+' 차례'+(paused?' · 정지':'')}</div><div class="ps-market">${market}</div><div class="ps-controls"><button data-ui-role="button-secondary" class="ps-btn" data-clear ${!selected||!draft?'disabled':''}>선택 취소</button><button data-ui-role="button-primary" class="ps-btn" data-confirm ${ok?'':'disabled'}>선택 확정</button><button data-ui-role="button-secondary" class="ps-btn" data-score>${showScore?'점수 숨김':'점수 표시'}</button></div></section>${panel(s.players[me],true)}<div data-ui-role="panel-log" class="ps-log" data-skin="panel">${esc(describe(s.last))}${bubble&&Date.now()<bubbleUntil?`<div data-ui-role="bubble-speech" class="ps-bubble">${esc(bubble)}</div>`:''}${s.log.slice(0,5).map(a=>`<div>${a.turn}. ${esc(describe(a))}</div>`).join('')}</div>${isOver(s)?'<button data-ui-role="button-primary" class="ps-btn" data-finish>최종 결과 확인</button>':''}`;
  ctx.numberMotion?.paintSlots?.(body);
  for(const el of body.querySelectorAll('[data-scroll]')){const pos=scrolls.get(el.dataset.scroll);if(pos){el.scrollLeft=pos[0];el.scrollTop=pos[1];}}
- for(const el of body.querySelectorAll('[data-avatar]')){try{let a=ctx.avatar?.(+el.dataset.avatar,ctx.ui?.theme?'css':22);if(a?.nodeType)el.replaceChildren(a);}catch{}}
+ for(const el of body.querySelectorAll('[data-avatar]')){try{let a=ctx.avatar?.(+el.dataset.avatar,ctx.ui?.theme?'css':22);if(a?.nodeType){el.replaceChildren(a);paintCardUiPortrait(el.closest('.ps-panel'),a);}}catch{}}
  }
  function schedule(){
  clearTimeout(timer);if(dead||guest||busy||paused||human()||isOver(s)||(host&&net.isRemote(s.current)))return;
@@ -181,7 +182,7 @@ const dragMaster=BoardDrag.mount(root,{
  commit:(t,a)=>{if(a.zone!=='submit'||!dragLegal(t))return false;if(t.type==='point')selected={type:t.type,slots:[t.i]};else{let a=selected?.type==='veg'?selected.slots.slice():[];if(!a.includes(t.i)){if(a.length<2)a.push(t.i);else a=[t.i]}selected={type:'veg',slots:a.sort((a,b)=>a-b)}}render();return true;}
 });
 body.addEventListener('click',e=>{let b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);render();schedule();return;}if(b.hasAttribute('data-step')){if(paused)runBot();return;}if(b.hasAttribute('data-score')){showScore=!showScore;render();return;}if(b.hasAttribute('data-finish')){if(!ended&&isOver(s)){ended=true;ctx.finish(guest&&endRes?endRes:result(s));}return;}if(busy||!human())return;if(b.hasAttribute('data-clear')){selected=null;render();return;}if(b.hasAttribute('data-confirm')){let m=legalMoves(s).find(x=>x.type===selected?.type&&x.slots?.join()===selected.slots.join());if(m)perform(m);return;}if(b.hasAttribute('data-end')){perform({type:'end'});return;}if(b.hasAttribute('data-flip')){perform({type:'flip',id:+b.dataset.flip});return;}if(b.dataset.type){let type=b.dataset.type,i=+b.dataset.slot;if(type==='point')selected={type,slots:[i]};else{let a=selected?.type==='veg'?selected.slots.slice():[];if(a.includes(i))a=a.filter(x=>x!==i);else if(a.length<2)a.push(i);else a=[i];selected=a.length?{type,slots:a.sort((a,b)=>a-b)}:null;}render();}});
- render();if(host)net.publish(s);schedule();return {destroy(){dead=true;dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);media?.removeEventListener?.('change',resize);for(const url of objectUrls)URL.revokeObjectURL(url);container.replaceChildren();}};
+ render();if(host)net.publish(s);schedule();const cardUi=attachCardUiPreset(root,'point-salad',{defaultPreset:2,css:PS_PARTY_CSS});return {destroy(){dead=true;cardUi.dispose();dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);media?.removeEventListener?.('change',resize);for(const url of objectUrls)URL.revokeObjectURL(url);container.replaceChildren();}};
 }
 const api={meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,remoteMove};
 export {deck,points,score,remaining};
@@ -222,4 +223,23 @@ const MOBILE_PORTRAIT_CSS = `
 .g-point-salad.g-point-salad .ps-hand:has(>.ps-empty-note:only-child){min-height:24px;align-items:center;padding:2px}
 .g-point-salad.g-point-salad .ps-own .ps-hand{max-width:100%}
 }
+`;
+
+const PS_PARTY_CSS=`
+
+.g-point-salad.g-point-salad[data-card-ui-preset="2"] .ps-panel:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not([data-v3-paint="image"]):not([data-te-paint="image"]){background:linear-gradient(155deg,#ffffff18,#142b3040 54%,#09171c60),var(--ba-card-ui-portrait,none) right center / var(--ba-card-ui-portrait-size,auto 95%) no-repeat!important;border:0!important;border-image:none!important;border-radius:9px!important;box-shadow:inset 0 1px 1px #ffffff29,0 2px 0 #071b222f,0 3px 5px #0003!important}
+.g-point-salad.g-point-salad[data-card-ui-preset="2"] .ps-panel.ps-active:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){outline:2px solid #ffd989;outline-offset:-2px}
+
+
+.g-point-salad.g-point-salad[data-card-ui-preset="2"] .ps-person{border:0}
+.g-point-salad.g-point-salad[data-card-ui-preset="2"] .ps-market-label{background:transparent;border:0;text-shadow:0 1px 2px #000}
+@media(max-width:700px) and (orientation:portrait){
+ .g-point-salad.g-point-salad[data-card-ui-preset="2"] .ps-rivals{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+ .g-point-salad.g-point-salad[data-card-ui-preset="2"] .ps-rivals>.ps-panel{grid-column:span 2}
+ .g-point-salad.g-point-salad[data-card-ui-preset="2"] .ps-rivals>.ps-panel:only-child{grid-column:2/6}
+ .g-point-salad.g-point-salad[data-card-ui-preset="2"] .ps-rivals:has(>.ps-panel:nth-child(2):last-child)>.ps-panel,.g-point-salad.g-point-salad[data-card-ui-preset="2"] .ps-rivals:has(>.ps-panel:nth-child(4):last-child)>.ps-panel{grid-column:span 3}
+ .g-point-salad.g-point-salad[data-card-ui-preset="2"] .ps-rivals:has(>.ps-panel:nth-child(5):last-child)>.ps-panel:nth-child(n+4){grid-column:span 3}
+ .g-point-salad.g-point-salad[data-card-ui-preset="2"] .ps-market{gap:4px}
+}
+
 `;
