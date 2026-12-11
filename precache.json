@@ -1,6 +1,6 @@
 {
- "build": "4164fc8692",
- "at": "2026-12-11 02:59",
+ "build": "377a0b9cd0",
+ "at": "2026-12-11 03:03",
  "files": [
   "./",
   "README.md",
@@ -283,6 +283,7 @@
   "src/card-kit.css",
   "src/card-kit.js",
   "src/card-renderer.js",
+  "src/card-ui-presets.js",
   "src/card-zones.css",
   "src/character-framing-ui.js",
   "src/dice-fx.js",
