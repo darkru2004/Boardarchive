@@ -277,7 +277,7 @@ function mountUno(self, container, ctx) {
   const skin = loadUnoArt(ctx);
   const renderCard = (id, cls = '') => cardWithArt(id, skin.art, cls);
   const stage5Css="\n/* CLASSIC stage 5: game-scoped layout guards; card artwork stays independent. */\n[data-ui-theme] .g-uno [data-ui-role][hidden]{display:none!important}\n[data-ui-theme] .g-uno .un-av[data-ui-role]{position:relative;display:grid;place-items:center;box-sizing:border-box;flex:none;border-radius:50%;padding:4px;overflow:visible;aspect-ratio:1}\n[data-ui-theme] .g-uno .un-av[data-ui-role]>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0!important;border-radius:50%;overflow:hidden}\n[data-ui-theme] .g-uno .un-ring[data-ui-role]:not(#_):not(#_){min-width:0;max-width:100%;isolation:auto}\n[data-ui-theme] .g-uno [data-ui-role=\"panel-player\"]:not(#_):not(#_){min-width:0;isolation:auto}\n[data-ui-theme] .g-uno [data-ui-role=\"counter-score\"]:not(#_):not(#_),[data-ui-theme] .g-uno [data-ui-role=\"counter-resource\"]:not(#_):not(#_){padding:3px 6px;min-height:24px;max-width:100%;font-variant-numeric:tabular-nums}\n[data-ui-theme] .g-uno [data-ui-role^=\"button-\"]:not(#_):not(#_){padding:5px 9px;min-height:44px;max-width:100%}\n[data-ui-theme] .g-uno [data-ui-role=\"panel-modal\"]:not(#_):not(#_){max-width:100%;overflow:auto}\n[data-ui-theme] .g-uno .un-opp.on[data-ui-role],[data-ui-theme] .g-uno .un-handbox.on[data-ui-role]{outline:2px solid var(--acc);outline-offset:-2px}\n[data-ui-theme] .g-uno .un-say[data-ui-role]:not(#_):not(#_){position:absolute;left:6px;right:6px;top:calc(100% + 4px);z-index:6;color:var(--uik-light);padding:5px 7px;pointer-events:auto}\n[data-ui-theme] .g-uno .un-say[data-ui-role]::before{display:none}\n[data-ui-theme] .g-uno .un-tools{flex-wrap:wrap;min-width:0}\n[data-ui-theme] .g-uno .un-hh{flex-wrap:wrap;min-width:0}\n@media(max-width:599px){[data-ui-theme] .g-uno .un-opp[data-ui-role]:not(#_):not(#_){padding:4px;gap:4px}[data-ui-theme] .g-uno .un-av[data-ui-role]{width:30px;height:30px;padding:3px}[data-ui-theme] .g-uno .un-tools [data-ui-role^=\"button-\"]:not(#_):not(#_){font-size:12px;padding:4px 6px}[data-ui-theme] .g-uno .un-ring[data-ui-role]:not(#_):not(#_){padding:6px}}\n[data-ui-theme] .g-uno .un-btn.uno.on[data-ui-role]{outline:2px solid #fff4b0;outline-offset:-3px}\n";
-  container.innerHTML = `<style>${CSS}${UI_RETRO}${stage5Css}${UNO_CARD_PILOT_CSS}${MOBILE_UNO_CSS}${UNO_STANDING_CSS}${UNO_OPEN_TABLE_CSS}${UNO_TABLE_STAGE_CSS}${UNO_PRESET_TWO_CSS}${bg.length ? `.g-uno.has-bg{background-image:url("${bg[0]}")}` : ''}</style>
+  container.innerHTML = `<style>${CSS}${UI_RETRO}${stage5Css}${UNO_CARD_PILOT_CSS}${MOBILE_UNO_CSS}${UNO_STANDING_CSS}${UNO_OPEN_TABLE_CSS}${UNO_TABLE_STAGE_CSS}${UNO_PRESET_TWO_CSS}${UNO_PRESET_TWO_PARITY_CSS}${bg.length ? `.g-uno.has-bg{background-image:url("${bg[0]}")}` : ''}</style>
     <div class="g-uno${bg.length ? ' has-bg' : ''}" style="--acc:${th.accent || '#ffd451'};--tb:${th.table || '#245840'};--tb2:${th.table2 || '#112b20'}">
       <div class="un-top"><span class="un-pill"></span><span class="un-tb"><button data-ui-role="button-secondary" data-skin="button" data-uno-surface data-a="log">기록</button><button data-ui-role="button-secondary" data-skin="button" data-uno-surface data-a="rules">규칙</button></span></div>
       <div class="un-opps"></div>
@@ -307,7 +307,7 @@ function mountUno(self, container, ctx) {
   function settleDiscard(){if(!discardDuringFlight)return;discardDuringFlight=null;if(!dead)draw();}
   function syncCards(list,can){
     if(!mounted){cardKit.mountZone(handHost,{id:'hand',heightLimit:()=>innerHeight<560?112:Math.min(208,Math.max(112,innerHeight*.22))});cardKit.mountZone(deckHost,{id:'deck'});cardKit.mountZone(discardHost,{id:'discard'});mounted=true;}
-    const mode=list.length<=8?'fan':'overlap',size=innerHeight<560?52:Math.max(56,Math.min(104,innerWidth*.19)),pileSize=innerHeight<560?54:Math.max(56,Math.min(142,innerWidth*.23));
+    const party=root.dataset.cardUiPreset==='2',mode=list.length<=8?'fan':'overlap',size=innerHeight<560?52:Math.max(56,Math.min(party?140:104,innerWidth*(party?.24:.19))),pileSize=innerHeight<560?54:Math.max(56,Math.min(party?146:142,innerWidth*(party?.32:.23),party?innerHeight*.19:Infinity));
     const front=(id,selectable)=>({id:'u'+id,face:'front',definitionId:typeOf(id),selectable});
     const ownVisible=new Set(list);
     const visibleDiscard=(discardDuringFlight?discardDuringFlight.cards:s.dis.slice(-5)).filter(id=>!ownVisible.has(id));
@@ -390,7 +390,7 @@ function mountUno(self, container, ctx) {
     // Keep the actual hand mounted during header/sort/turn updates.
     // A detached hand loses focus and native scroll position on mobile.
     const next=document.createElement('template');
-    next.innerHTML = `<div class="un-hh"><span data-ui-role="avatar-frame" class="un-av me" data-av="${hs}"></span><div class="un-hi"><b>내 손패 · ${me.length}장</b><small>${esc(hint)}</small></div>
+    next.innerHTML = `<div class="un-hh"><span class="un-preset-watermark" aria-hidden="true"></span><span data-ui-role="avatar-frame" class="un-av me" data-av="${hs}"></span><div class="un-hi"><b>내 손패 · ${me.length}장</b><small>${esc(hint)}</small></div>
       <div class="un-tools"><button data-ui-role="button-danger" data-skin="button" data-uno-surface class="un-btn catch" data-a="catch"${canCatch(s, hs) && !busy ? '' : ' hidden'}>적발!</button>
       <button data-ui-role="button-primary" data-skin="button" class="un-btn uno${armed ? ' on' : ''}" data-a="uno"${act && me.length === 2 ? '' : ' disabled'}>${armed ? 'UNO ✓' : 'UNO!'}</button>
       <button data-ui-role="button-secondary" data-skin="button" data-uno-surface class="un-btn" data-a="pass"${act && s.phase === 'drawn' ? '' : ' disabled'}>턴 종료</button>
@@ -400,7 +400,7 @@ function mountUno(self, container, ctx) {
     if(oldHeader&&oldHand?.contains(handHost))oldHeader.replaceWith(next.content.firstElementChild);
     else{handBox.replaceChildren(next.content);handBox.querySelector('.un-hand').append(handHost);}
     syncCards(list,can);
-    handBox.querySelector('[data-av]').append(ctx.avatar(hs, 'css'));
+    const ownAvatar=ctx.avatar(hs,'css');if(ownAvatar){handBox.querySelector('[data-av]').append(ownAvatar);const mark=handBox.querySelector('.un-preset-watermark');if(mark)mark.style.backgroundImage=ownAvatar.style.backgroundImage||'';}
     handBox.classList.toggle('on', act);
     const h = handHost.querySelector('.ba-card-hand'); if(h)h.scrollLeft=left;
   }
@@ -657,7 +657,7 @@ function mountUno(self, container, ctx) {
     const evs=(s.ev||[]).filter(e=>e.k!=='start');deal.then(()=>dead?null:present(evs)).catch(console.error).finally(()=>{if(dead)return;busy=false;draw();loop(true);});
   } else loop(true);
   lastTurn = s.turn;
-  const cardUi=attachCardUiPreset(root,'uno',{defaultPreset:1,onChange:()=>cardKit.refreshLayout()});cardKit.refreshLayout();
+  const cardUi=attachCardUiPreset(root,'uno',{defaultPreset:1,onChange:()=>{if(!dead){drawHand();cardKit.refreshLayout();}}});if(cardUi.current===2)drawHand();cardKit.refreshLayout();
   return { destroy() { dead = true;cardUi.dispose();buttonFX.dispose();dragMaster.destroy();flight?.releaseScope?.();fx?.releaseScope?.();flightHost.remove();cardKit.dispose(); offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); skin.release(); container.querySelectorAll('.fx-layer').forEach(e => e.remove()); } };
 }
 
@@ -904,5 +904,41 @@ const UNO_PRESET_TWO_CSS=`
  .g-uno.g-uno[data-card-ui-preset="2"] .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing]){grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:1fr;align-items:center;gap:2px}
  .g-uno.g-uno[data-card-ui-preset="2"] .un-opp:has(>.un-av>.ba-profile-standing,>.un-av>.av[data-ba-standing])>.un-av{height:clamp(40px,8dvh,66px)!important}
  .g-uno.g-uno[data-card-ui-preset="2"] .un-opps .un-oi{align-items:center;text-align:center}
+}
+`;
+
+// UI 2 parity pass: defeat the existing high-specificity transparent-surface reset.
+const UNO_PRESET_TWO_PARITY_CSS=`
+.g-uno.g-uno[data-card-ui-preset="2"] :is(.un-opp,.un-hh):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){position:relative;isolation:isolate;background:linear-gradient(155deg,#ffffff18,#142b3029 54%,#09171c50)!important;border:0!important;border-image:none!important;box-shadow:inset 0 1px 1px #ffffff29,0 2px 0 #071b222f,0 3px 5px #0003!important;border-radius:9px!important}
+.g-uno.g-uno[data-card-ui-preset="2"] .un-opp.on:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.g-uno.g-uno[data-card-ui-preset="2"] .un-handbox.on .un-hh:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(155deg,#ffdb8f26,#142b3029 54%,#09171c50)!important;box-shadow:inset 0 1px 1px #ffe7aa55,0 2px 0 #071b2230,0 3px 5px #0003!important}
+.g-uno.g-uno[data-card-ui-preset="2"] .un-handbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),.g-uno.g-uno[data-card-ui-preset="2"] .un-ring:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important}
+.g-uno.g-uno[data-card-ui-preset="2"] .un-opp .un-preset-watermark,.g-uno.g-uno[data-card-ui-preset="2"] .un-hh .un-preset-watermark{opacity:.22;background-size:contain;background-position:center top;z-index:-1}
+.g-uno.g-uno[data-card-ui-preset="2"] .un-opp:has(.ba-profile-standing) .un-preset-watermark,.g-uno.g-uno[data-card-ui-preset="2"] .un-hh:has(.ba-profile-standing) .un-preset-watermark{background-size:auto 145%}
+.g-uno.g-uno[data-card-ui-preset="2"] .un-status:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important;border:0!important;box-shadow:none!important;text-shadow:0 1px 3px #000;color:#fff0d2!important}
+.g-uno.g-uno[data-card-ui-preset="2"] .un-last{color:#fff0d2;text-shadow:0 1px 3px #000}
+@media(orientation:portrait) and (max-width:700px){
+ body.playing:has(.g-uno.g-uno[data-card-ui-preset="2"]) #app{min-height:0!important;padding-bottom:calc(4px + env(safe-area-inset-bottom))!important}
+ .g-uno.g-uno[data-card-ui-preset="2"]{height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:0!important;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:40px minmax(64px,13%) minmax(0,1fr) minmax(145px,36%);gap:5px;padding:4px;overflow:visible}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-top{grid-row:1;min-height:0}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-opps{grid-row:2;min-height:0;align-items:stretch;padding:0}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-opp:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){display:grid;grid-template-columns:minmax(24px,39%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-content:center;align-items:center;justify-items:stretch;padding:3px!important;min-height:0!important}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-opp>.un-av:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){width:100%!important;max-width:100%!important;height:100%!important;max-height:85px!important;min-width:0!important;aspect-ratio:auto!important;padding:0!important}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-opp>.un-av>.av{object-fit:contain}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-opp>.un-oi{align-items:center;justify-content:center;min-width:0;gap:2px}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-opp .un-oi b{font-size:clamp(10px,2.8vw,14px);line-height:1.1}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-opp .un-fan{--back-w:clamp(12px,4vw,20px);height:calc(var(--back-w)*1.4 + 5px)}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-table{grid-row:3;min-height:0;align-items:stretch;justify-items:stretch}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-ring:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){display:grid;grid-template-rows:minmax(28px,auto) minmax(0,1fr) minmax(15px,auto);align-items:center;justify-items:center;width:100%;height:100%;min-height:0;padding:3px!important;gap:4px}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-status{grid-row:1;font-size:13px;padding:2px 4px!important}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-piles{grid-row:2;--pw:clamp(48px,min(32vw,19dvh),146px);gap:clamp(4px,3vw,16px);padding:0;max-width:100%;min-height:0}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-route{opacity:.18}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-last{grid-row:3;font-size:11px;min-width:0}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-handbox{grid-row:4;display:grid;grid-template-rows:auto minmax(0,1fr);align-content:stretch;padding:0!important;min-height:0}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-hh:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;gap:2px 4px;padding:3px!important;min-height:0}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-hh>.un-av.me:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){grid-column:1;grid-row:1;width:44px!important;height:44px!important;min-width:0!important}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-hh>.un-hi{grid-column:2;grid-row:1;min-width:0}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-hh>.un-tools{grid-column:1/-1;grid-row:2;justify-content:center;flex-wrap:wrap;margin:0;gap:3px}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-tools .un-btn{min-height:44px;font-size:11px;padding:3px 5px}
+ .g-uno.g-uno[data-card-ui-preset="2"] .un-hand{min-height:0;align-items:center;padding:4px 0 2px}
 }
 `;
