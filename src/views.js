@@ -2,7 +2,7 @@ import {openCharacterFraming,openCharacterExchange} from './character-framing-ui
 import {characterPortrait} from '../core/character-standing.js';
 import {familyProfileButton} from './family-profile-ui.js';
 import {loadFamily,activeBadge} from '../core/family-profile.js';
-import { gameActivity, matchesGame, matchesPlayers, orderedGames, pinnedGames, ARCHIVE_CATEGORIES, matchesCategory, categoryGroups } from '../core/archive-catalog.js';
+import { gameActivity, matchesGame, matchesPlayers, orderedGames, pinnedGames, ARCHIVE_CATEGORIES, matchesCategory, categoryGroups, catalogEntries, catalogRecords, catalogPins, catalogModes, catalogLaunch } from '../core/archive-catalog.js';
 import { h, avatar, modal, toast, fileToPortrait, fileToCover, downloadJson, fmtDate, pct, ornament, bubbles, dieSvg, lockSvg } from './ui.js';
 import { TRAIT_KEYS, TRAIT_LABELS, TARGET_LABELS, APP_VERSION, SCHEMA } from '../core/schema.js';
 import { drawSeats, DIFFICULTIES, DIFF_LABEL } from '../core/seating.js';
@@ -52,8 +52,9 @@ export async function homeView(app, root) {
     homePrefs(app),
     Promise.all(app.games.map(async g=>{try{return [g.id,await loadCampaign(app.storage,g.id,AUTO_SLOT)];}catch{return [g.id,null];}}))
   ]);
-  const catalogGames=app.games.filter(g=>g.variantOf!=='uno');
-  const ov = overall(recs), gs = gameStats(recs), cs = coopStats(recs).byGame;
+  const catalogGames=catalogEntries(app.games);
+  const catalogRecs=catalogRecords(recs,app.games);
+  const ov = overall(recs), gs = gameStats(catalogRecs), cs = coopStats(recs).byGame;
   root.append(h('header', {class:'archive-hero'},
     h('div', {class:'hero-copy'}, h('div',{class:'archive-kicker'},'THE BOARD GAME CLUB'),
       h('h1',{},'Board Archive'),h('p',{},'나만의 보드게임 컬렉션')),
@@ -64,7 +65,7 @@ export async function homeView(app, root) {
     root.append(h('div', { class: 'paper taped banner', style: '--r:-1deg' }, `마지막 백업 이후 ${recs.length - meta.recordsAt}판이 쌓였어요. 설정에서 백업 파일을 만들어 두세요.`));
   }
   const st = (g) => (g.mode === 'coop' ? (cs[g.id] && { wins: cs[g.id].wins }) : gs[g.id]);
-  const activity=gameActivity(recs);
+  const activity=gameActivity(catalogRecs);
   const count = id => activity.get(id)?.count || 0;
   const order = catalogGames.map((g, i) => ({ g, i }));
   function getFavorites() {
@@ -93,7 +94,7 @@ export async function homeView(app, root) {
   if(!BGG_FILTERS.some(x=>x[0]===wf))wf='all';
   const catalog=h('div',{id:'archiveCatalog'});
   const search=h('input',{id:'archiveSearch',type:'search',placeholder:'게임 이름 검색','aria-label':'게임 이름 검색',autocomplete:'off',oninput:e=>{query=e.currentTarget.value.trim().toLowerCase();drawCatalog();}});
-  const match=g=>matchesGame(g,query)||(g.id==='uno'&&app.games.some(v=>v.variantOf==='uno'&&matchesGame(v,query)));
+  const match=g=>catalogModes(app.games,g.id).some(m=>matchesGame(m,query));
   // Keep every existing filter and preference key. Only common choices occupy the first row.
   const QUICK_IDS=['all','favorite','solo','two','coop','wifi'];
   const chip=([k,n,fn])=>h('button',{class:'btn small'+(hf===k?' on':''),'data-hf':k,'aria-pressed':String(hf===k),onclick:()=>{hf=k;write('ba_homefilter',k);drawCatalog();}},n,h('small',{},String(catalogGames.filter(fn).length)));
@@ -125,7 +126,7 @@ export async function homeView(app, root) {
     h('section',{class:'archive-setup-sheet',role:'dialog','aria-modal':'true','aria-label':'게임 준비'},
       h('div',{class:'archive-sheet-head'},h('b',{},'게임 준비'),h('button',{class:'btn small',id:'closeSetup',onclick:closeSetup,'aria-label':'게임 준비 닫기'},'닫기 ×')),holder));
   const prepare=fn=>{returnFocus=document.activeElement;clearLegacy();fn();layer.querySelector('#closeSetup').focus({preventScroll:true});};
-  const gc=(o,compact)=>gameCard(app,o.g,o.i,st(o.g),compact,resumes.has(o.g.id)&&canResume(resumes.get(o.g.id),o.g).ok,()=>prepare(()=>app.startSetup(o.g,o.g.players.min,holder)));
+  const gc=(o,compact)=>gameCard(app,o.g,o.i,st(o.g),compact,catalogModes(app.games,o.g.id).some(m=>resumes.has(m.id)&&canResume(resumes.get(m.id),m).ok),()=>prepare(()=>{const entry=catalogLaunch(app.games,o.g.id,query,pf)||app.games.find(g=>g.id===o.g.id);const requested=pf==='all'?entry.players.min:Number(pf);const count=Math.max(entry.players.min,Math.min(entry.players.max,activeOnly(app.characters).length+1,requested));app.startSetup(entry,count,holder);}));
   // The full catalog is always complete; the shortcut shelf is independent.
   let pinBusy=false;
   const selected=id=>prefs.mode==='pin'?prefs.pins.includes(id):favs.some(o=>o.g.id===id);
@@ -183,7 +184,7 @@ export async function homeView(app, root) {
 // 홈 표시 설정: mode 'auto'(플레이 횟수 순) | 'pin'(직접 고정), count 6|8, pins [gameId]
 export async function homePrefs(app) {
   const p = (await app.storage.get('settings', 'homePrefs')) || {};
-  return { mode: p.mode === 'pin' ? 'pin' : 'auto', count: p.count === 8 ? 8 : 6, pins: Array.isArray(p.pins) ? p.pins : [] };
+  return { mode: p.mode === 'pin' ? 'pin' : 'auto', count: p.count === 8 ? 8 : 6, pins: Array.isArray(p.pins) ? catalogPins(p.pins,app.games) : [] };
 }
 const coverKey = id => 'game:' + id;
 // Coalesce duplicate gallery cards; do not retain encoded images outside rendered nodes.
@@ -253,13 +254,13 @@ export function setupPanel(app, entry, count, holder) {
   let diff = (() => { try { const d = localStorage.getItem('ba_diff'); return DIFFICULTIES.includes(d) ? d : 'random'; } catch { return 'random'; } })();
   const draw = () => drawSeats({ characters: app.characters, count, rng, difficulty: diff, gameId: entry.id });
   let seats = draw();
-  // UNO add-ons have a separate internal identity so legacy base-game rooms and saves never consume expansion state.
-  const unoVariant=app.games.find(g=>g.id==='uno-expansion'&&g.variantOf==='uno');
-  const unoBase=app.games.find(g=>g.id==='uno');
-  const unoOptions=()=>!unoBase||!unoVariant||!['uno','uno-expansion'].includes(entry.id)?null:h('div',{id:'unoSetupMode',style:'margin:8px 0 12px;padding:8px;border:1px solid #a68c58;border-radius:8px'},
-    h('b',{},'게임 모드 선택'),
-    h('div',{class:'cnt',style:'flex-wrap:wrap;gap:4px;margin-top:6px'},...[unoBase,unoVariant].map(mode=>h('button',{type:'button',class:'btn small'+(entry.id===mode.id?' on':''),'aria-pressed':String(entry.id===mode.id),onclick:()=>{if(entry.id!==mode.id)app.startSetup(mode,Math.min(mode.players.max,count),holder);}},mode.id==='uno'?'기본판':'확장팩 6종'))),
-    h('small',{class:'muted'},entry.id==='uno'?'기존 규칙 및 저장 그대로':'아래에서 원하는 확장팩을 선택합니다. 기본판과 별도 저장·연결.'));
+  // Each mode keeps its independent runtime/record/save/connection identity.
+  const unoModes=catalogModes(app.games,'uno');
+  const unoLabels={'uno':'기본판','uno-expansion':'확장팩 6종','uno-all-wild':'올 와일드','uno-no-mercy':'데스매치','uno-spin':'스핀','uno-golf':'골프'};
+  const unoOptions=()=>!unoModes.some(m=>m.id===entry.id)||unoModes.length<2?null:h('div',{id:'unoSetupMode',style:'margin:8px 0 12px;padding:8px;border:1px solid #a68c58;border-radius:8px'},
+    h('b',{},'우노 모드 선택'),
+    h('div',{class:'cnt',style:'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:6px'},...unoModes.map(mode=>h('button',{type:'button',class:'btn small'+(entry.id===mode.id?' on':''),'data-uno-mode':mode.id,style:'min-height:44px;white-space:normal;min-width:0;padding:5px','aria-pressed':String(entry.id===mode.id),onclick:()=>{if(entry.id!==mode.id)app.startSetup(mode,Math.max(mode.players.min,Math.min(mode.players.max,count)),holder);}},unoLabels[mode.id]||mode.name))),
+    h('small',{class:'muted'},entry.desc||'모드별 규칙·저장·기록·연결 유지'));
   // Splendor launch-time choice.
   let splendorMask=entry.id==='splendor'&&Number.isInteger(entry.splendorExpansionMask)?entry.splendorExpansionMask&15:0;
   const unoPacks=[['stack','스택'],['reverse','리버스'],['swap','스왑'],['speed','스피드'],['billie','빌리 아일리시'],['defense','디펜스']];
@@ -431,7 +432,7 @@ export async function settingsView(app, root) {
       h('button', { class: 'btn small' + (hp.mode === 'pin' ? ' on' : ''), 'data-hm': 'pin', onclick: () => { hp.mode = 'pin'; saveHp(); } }, '직접 고정')),
     h('div', { class: 'row wrap', style: 'gap:6px;align-items:center;margin-top:6px' }, h('small', {}, '표시 개수'),
       ...[6, 8].map(n => h('button', { class: 'btn small' + (hp.count === n ? ' on' : ''), 'data-hc': n, onclick: () => { hp.count = n; saveHp(); } }, `${n}개`))),
-    hp.mode === 'pin' ? h('div', { style: 'margin-top:10px' }, ...app.games.map(g => {
+    hp.mode === 'pin' ? h('div', { style: 'margin-top:10px' }, ...catalogEntries(app.games).map(g => {
       const pinned = hp.pins.includes(g.id);
       return h('div', { class: 'row', 'data-g': g.id, style: 'gap:6px;align-items:center;padding:5px 0;border-bottom:1px dashed #00000020' },
         h('div', { class: 'grow' }, plainName(g.name)),

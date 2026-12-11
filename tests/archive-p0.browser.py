@@ -18,8 +18,13 @@ try:
    assert not bad,bad
   ids=page.evaluate('__ba.games.map(g=>g.id)')
   for gid in ids:
-   page.locator('#allGrid .gcard[data-id="'+gid+'"]').click()
+   parent=page.evaluate('(id)=>__ba.games.find(g=>g.id===id)?.variantOf||id',gid)
+   page.locator('#allGrid .gcard[data-id="'+parent+'"]').click()
    page.wait_for_selector('#setup')
+   if parent!=gid:
+    page.locator('#unoSetupMode [data-uno-mode="'+gid+'"]').click()
+    assert page.locator('#unoSetupMode [data-uno-mode="'+gid+'"]').get_attribute('aria-pressed')=='true'
+    assert page.locator('#allGrid .gcard[data-id="'+gid+'"]').count()==0
    no_raw()
    page.locator('#closeSetup').click()
   page.evaluate("location.hash='#/settings'");page.wait_for_selector('#settabs')
