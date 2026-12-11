@@ -288,12 +288,17 @@ function mount(container,ctx){
   else if(e.type==="block")await action('shield',anchor,'두 번째 기회!',{color:'#8fd6ff'});
   else if(e.type==="action"){
    // The event card is public. Never use a later event's face as the flying card.
-   if(Number.isInteger(e.target)&&e.card){const type=e.card.t,src=el(".f7-last .f7-card")||el(".f7-last");const ghost=card(e.card,true);
+   if(Number.isInteger(e.target)&&e.card){const type=e.card.t;
+    // Freeze the actual visible face at its rendered size. A detached card HTML
+    // ghost misses the reveal container's responsive sizing and crops its art.
+    const face=el(".f7-last .f7-card"),rect=face?.getBoundingClientRect();
+    const src=face?.isConnected&&face.dataset.id===String(e.card.id)&&rect?.width>0&&rect?.height>0?face:null;
     if(type==="chance")await scene("heal",{el:to,power:2});
     else if(type==="freeze")await scene("block",{to,text:"동결",color:"#8fd6ff"});
-    else if(["one","three","four"].includes(type))await scene("hit",{to,from:src,node:ghost,power:1});
+    else if(["one","three","four"].includes(type))await scene("hit",{to,...(src?{from:src,node:src}:{}),power:1});
     else if(e.card.k==="m")await scene(e.card.v<0||type==="div"?"loss":"powerUp",{el:to,power:1});
-    else await scene("play",{from:src,to,node:ghost,power:1});
+    else if(src)await scene("play",{from:src,to,node:src,power:1});
+    else await scene("reveal",{els:[to],power:1});
    }else await scene("reveal",{els:[seat.querySelector(".f7-cards .f7-card:last-child")||seat.querySelector(".f7-head")].filter(Boolean),power:1});
   }
   else if(e.type==="loss")await action('break',anchor,'카드 초기화',{power:2});
