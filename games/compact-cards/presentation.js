@@ -21,8 +21,8 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  const doc=container.ownerDocument,isDos=meta.id==='dos',isLobo=meta.id==='lobo-77',limit=isLobo?77:99,net=ctx.net,guest=net?.role==='guest',host=net?.role==='host',players=ctx.players,hs=guest?net.seat:players.findIndex(p=>p.human);
  let state=guest?net.view:game.newGame({players,rng:ctx.rng}),dead=false,done=false,waiting=false,lost=false,timer=null,rev=0,tokenRev=0,guestEnd=null,selected=[],call=false,inspectMode=false,assist=true,notice='',lastSeq=-1,lastViewRev=-1,finishTimer=null;
  const off=[],speechTimers=new Map(),root=node(doc,'div','cc-trio g-'+meta.id);let fx=null;const cueTimers=new Set();
- const style=node(doc,'style');style.textContent=CSS+STANDING_CSS;root.append(style);root.dataset.game=meta.id;root.dataset.opponents=String(players.length-1);const cols=Math.min(3,Math.max(1,players.length-1));root.style.setProperty('--cc-cols',String(cols));root.style.setProperty('--cc-rows',String(Math.ceil((players.length-1)/cols)));
- const bg=artSlot(ctx,'bg',1);if(bg){root.style.backgroundImage='url('+JSON.stringify(bg)+')';root.style.backgroundSize='cover';root.style.backgroundPosition='center';}
+ const style=node(doc,'style');style.textContent=CSS+STANDING_CSS+(isLobo?LOBO_ORBIT_CSS:'');root.append(style);root.dataset.game=meta.id;root.dataset.opponents=String(players.length-1);const cols=Math.min(3,Math.max(1,players.length-1));root.style.setProperty('--cc-cols',String(cols));root.style.setProperty('--cc-rows',String(Math.ceil((players.length-1)/cols)));
+ const bg=artSlot(ctx,'bg',1);if(bg){if(isLobo)root.classList.add('cc-lobo-installed-bg');root.style.backgroundImage='url('+JSON.stringify(bg)+')';root.style.backgroundSize='cover';root.style.backgroundPosition='center';}
  const cardStyles=['card-kit.css','card-hand.css','card-zones.css','card-adapters.css'].map(file=>{const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('../../src/'+file,import.meta.url).href;doc.head.append(link);return link;});
  container.append(root);fx=ctx.fx?.scope?.(root)||ctx.fx;const opps=node(doc,'div','cc-opps'),middle=node(doc,'div','cc-middle'),meter=node(doc,'div','cc-meter'),total=node(doc,'strong','cc-total'),preview=node(doc,'div','cc-preview'),status=node(doc,'div','cc-state'),piles=node(doc,'div','cc-piles'),mybar=node(doc,'div','cc-mybar'),me=node(doc,'div','cc-me'),tools=node(doc,'div','cc-mini-actions'),hand=node(doc,'div','cc-hand'),actions=node(doc,'div','cc-actions'),modal=node(doc,'div','cc-modal'),sheet=node(doc,'div','cc-sheet');modal.hidden=true;modal.append(sheet);modal.addEventListener('click',e=>{if(e.target===modal)close();});
  meter.append(total,preview,status);middle.append(meter,piles);mybar.append(me,tools);root.append(opps,middle,mybar,hand,actions,modal);
@@ -43,12 +43,12 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  if(!addGlyphs('br',[.765,.825,.17,.13]))layers.push({id:'corner-br',kind:'text',rect:[.765,.825,.17,.13],text:txt,color:ink});
  return {id,label:label(c),renderer:'layers',material:'none',aspect:{width:5,height:7},fallback:{color:frame?'#f8f5ee':COLORS[c.color]||'#354b69',label:label(c)},layers};});
  const factories={};
- const seats=[],zones=new Map();function seatBox(i,isMe){let box=isMe?me:node(doc,'div','cc-seat');box.dataset.seat=String(i);let av=node(doc,'div','cc-avatar'),nm=node(doc,'div','cc-name',name(i)),ct=node(doc,'div','cc-count'),chip=node(doc,'div','cc-chiphost'),sp=node(doc,'div','cc-speech');if(ctx.avatar){let a=ctx.avatar(i,'css');if(a)av.append(a);}box.append(av,nm,ct);if(isLobo)box.append(chip);box.append(sp);let opp=null;if(!isMe){opp=node(doc,'div','cc-opp-pile');box.append(opp);opps.append(box);zones.set('opp'+i,opp);}seats[i]={box,av,nm,ct,chip,sp,opp};}
+ const seats=[],zones=new Map();function seatBox(i,isMe){let box=isMe?me:node(doc,'div','cc-seat');box.dataset.seat=String(i);if(isLobo&&!isMe)box.dataset.orbit=String(opps.children.length+1);let av=node(doc,'div','cc-avatar'),nm=node(doc,'div','cc-name',name(i)),ct=node(doc,'div','cc-count'),chip=node(doc,'div','cc-chiphost'),sp=node(doc,'div','cc-speech');if(ctx.avatar){let a=ctx.avatar(i,'css');if(a)av.append(a);}if(isLobo){const watermark=node(doc,'span','cc-watermark');watermark.setAttribute('aria-hidden','true');box.append(watermark);}box.append(av,nm,ct);if(isLobo)box.append(chip);box.append(sp);let opp=null;if(!isMe){opp=node(doc,'div','cc-opp-pile');box.append(opp);opps.append(box);zones.set('opp'+i,opp);}seats[i]={box,av,nm,ct,chip,sp,opp};}
  for(let i=0;i<players.length;i++)if(i!==hs)seatBox(i,false);seatBox(hs,true);
  const addPile=(id,l)=>{let box=node(doc,'div','cc-pile'),slot=node(doc,'div'),caption=node(doc,'div','cc-pile-color',l);box.dataset.pile=id;box.append(slot,caption);piles.append(box);zones.set(id,slot);return {box,slot,caption};};
  const deck=addPile('deck','덱'),discard=Array.from({length:isDos?2:1},(_,i)=>addPile('pile'+i,isDos?'더미 '+(i+1):'버린 카드'));zones.set('hand',hand);
- role(sheet,'panel-modal');
- const kit=createCardKit({root,definitions,backs:[{id:'common',label:'카드 뒷면',aspect:{width:5,height:7},color:'#354753',art:{group:'back',slot:1}}],resolveArt:r=>artSlot(ctx,r.group,r.slot),numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx:ctx.fx,fxOwner:'card',factories,onIntent(it){if(it.type!=='activate'||it.zoneId!=='hand')return;const id=Number(it.cardIds[0].slice(1));if(inspectMode||!myTurn()||!legalIds().has(id)){kit.inspect('hand','c'+id);return;}select(id);},onError:e=>console.error(meta.id,'card kit',e)});
+ role(sheet,'panel-modal');if(isLobo)role(status,'counter-resource');
+ const kit=createCardKit({root,definitions,backs:[{id:'common',label:'카드 뒷면',aspect:{width:5,height:7},color:isLobo?'#203e3c':'#354753',art:{group:'back',slot:1}}],resolveArt:r=>artSlot(ctx,r.group,r.slot),numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx:ctx.fx,fxOwner:'card',factories,onIntent(it){if(it.type!=='activate'||it.zoneId!=='hand')return;const id=Number(it.cardIds[0].slice(1));if(inspectMode||!myTurn()||!legalIds().has(id)){kit.inspect('hand','c'+id);return;}select(id);},onError:e=>console.error(meta.id,'card kit',e)});
  for(const [id,el] of zones)kit.mountZone(el,{id,heightLimit:()=>id==='hand'?Math.max(48,hand.clientHeight-4):id.startsWith('opp')?Math.max(18,el.clientHeight-4):Math.max(50,el.clientHeight-5)});
  let token=null;
  if(isLobo&&ctx.tokens?.mount)token=ctx.tokens.mount(root,{definitions:[{type:'life',kind:'chip',label:'생명칩',artKey:'life',size:14,material:'wood',fallback:{shape:'circle',color:'#eac45d',glyph:'♥'}}],fxOwner:'game',soundOwner:'game',resolveAnchor:l=>seats[Number(l.zoneId.slice(4))]?.chip||root,onDiagnostic:code=>console.warn(meta.id,'token',code)});
@@ -86,7 +86,7 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  return out.map(e=>e.cardIds?{...e,cardIds:e.cardIds.filter(id=>known.has(id))}:e);
  }
  function sync(events=[],fullSync=false){if(!state)return;
- const cards=state.hands[hs]||[],can=legalIds(),active=myTurn(),width=hand.clientWidth||root.clientWidth,pc=Math.max(40,Math.min(140,(hand.clientHeight-14)*5/7,(width-8-Math.max(0,Math.min(cards.length,7)-1)*3)/Math.max(1,Math.min(cards.length,7))));const pileWidth=Math.max(25,Math.min(132,(deck.slot.clientHeight-8)*5/7,deck.slot.clientWidth-8));root.style.setProperty('--cc-pile-card',pileWidth+'px');
+ const cards=state.hands[hs]||[],can=legalIds(),active=myTurn(),width=hand.clientWidth||root.clientWidth,pc=Math.max(40,Math.min(140,(hand.clientHeight-14)*5/7,(width-8-Math.max(0,Math.min(cards.length,7)-1)*3)/Math.max(1,Math.min(cards.length,7))));const pileWidth=Math.max(25,Math.min(isLobo?146:132,(deck.slot.clientHeight-8)*5/7,deck.slot.clientWidth-8));root.style.setProperty('--cc-pile-card',pileWidth+'px');
  const z=[{id:'hand',label:'내 카드',role:'hand',layout:'row',selection:isDos?'multi':'single',maxSelection:isDos?4:1,order:'locked',inspect:'front',cards:cards.filter(id=>id!=null).map(id=>front(id,true)),minCardPx:40,preferredCardPx:pc,minHitPx:44,gap:3,padding:2},
  {id:'deck',label:'덱',role:'deck',count:state.deck?.length??state.deckCount??0,layout:'stack',backKey:'common',minCardPx:Math.min(36,pileWidth),preferredCardPx:pileWidth}];
  const ps=isDos?state.piles:[state.dis];for(let i=0;i<ps.length;i++){let a=ps[i],top=a.at(-1);z.push({id:'pile'+i,label:isDos?'더미 '+(i+1):'버린 카드',role:'discard',layout:'stack',count:a.length,cards:top==null?[]:[front(top)],inspect:'front',minCardPx:Math.min(40,pileWidth),preferredCardPx:pileWidth});}
@@ -96,7 +96,7 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  for(let i=0;i<discard.length;i++){let c=isDos?state.colors[i]:null;discard[i].caption.textContent=isDos?'더미 '+(i+1)+(c?' · '+COLOR_NAMES[c]:''):'버린 카드';discard[i].box.classList.toggle('cc-target',isDos&&selected.length>0&&exact().some(m=>m.plays.some(p=>p.pile===i)));if(c)discard[i].caption.style.color=COLORS[c]==='#e6b526'?'#ffe084':'#fff';}
  }
  let lastStandingTurn=null;
- function render(e=[],full=false,animateFrom=null){if(!state){renderControls();return;}const turn=game.isOver(state)?null:state.turn;if(turn!==lastStandingTurn){if(lastStandingTurn!==null&&!seats[lastStandingTurn]?.sp.textContent)ctx.standingAvatars?.set(lastStandingTurn,0);lastStandingTurn=turn;if(turn!==null&&!seats[turn]?.sp.textContent)ctx.standingAvatars?.set(turn,2);}for(let i=0;i<players.length;i++){let p=seats[i];p.nm.textContent=name(i);p.ct.textContent=(state.out?.[i]?'탈락 · ':'')+(state.hands[i]?.length??0)+'장';p.chip.setAttribute('aria-label',isLobo?'생명칩 '+state.chips[i]+'개':'');p.box.classList.toggle('active',state.turn===i);p.box.classList.toggle('out',!!state.out?.[i]);}
+ function render(e=[],full=false,animateFrom=null){if(!state){renderControls();return;}const turn=game.isOver(state)?null:state.turn;if(turn!==lastStandingTurn){if(lastStandingTurn!==null&&!seats[lastStandingTurn]?.sp.textContent)ctx.standingAvatars?.set(lastStandingTurn,0);lastStandingTurn=turn;if(turn!==null&&!seats[turn]?.sp.textContent)ctx.standingAvatars?.set(turn,2);}for(let i=0;i<players.length;i++){let p=seats[i];p.nm.textContent=name(i);if(isLobo){const mark=p.box.querySelector('.cc-watermark'),avatar=p.av.querySelector('.av');if(mark){const image=avatar?.style.backgroundImage||'';if(mark.style.backgroundImage!==image)mark.style.backgroundImage=image;mark.classList.toggle('standing',!!avatar?.matches('.ba-profile-standing,[data-ba-standing]'));}}p.ct.textContent=(state.out?.[i]?'탈락 · ':'')+(state.hands[i]?.length??0)+'장';p.chip.setAttribute('aria-label',isLobo?'생명칩 '+state.chips[i]+'개':'');p.box.classList.toggle('active',state.turn===i);p.box.classList.toggle('out',!!state.out?.[i]);}
  if(isDos){total.textContent='DOS';total.style.fontSize='clamp(34px,6dvh,58px)';}else{const value=state.total;total.classList.toggle('danger',value>=limit-12);if(animateFrom!=null&&animateFrom!==value&&ctx.numberMotion?.count){ctx.numberMotion.count(total,value,{from:animateFrom,forceFrom:true,tier:'text',image:false,color:value>=limit-12?'#ff9082':'#fff1c3',duration:350});ctx.numberMotion.popup?.(total,value-animateFrom,{eventId:meta.id+':'+state.seq,art:true,size:32});}else if(ctx.numberMotion?.set)ctx.numberMotion.set(total,value,{tier:'text',image:false,color:value>=limit-12?'#ff9082':'#fff1c3'});else total.textContent=String(value);}
  if(token)token.setView({revision:++tokenRev,zones:seats.map((_,i)=>({id:'chip'+i,layout:'compact'})),tokens:state.chips.flatMap((n,i)=>Array.from({length:n},(_,k)=>({id:'life'+i+'-'+k,type:'life',quantity:1,owner:null,visibility:'public',location:{zoneId:'chip'+i,slot:k},interactive:false})))},{animate:!full});
  sync(e,full);renderControls();
@@ -132,3 +132,57 @@ function mountCompact(game,meta,validNetMove,container,ctx){
  let resizeFrame=0;const win=doc.defaultView;function fit(){if(dead)return;const top=container.getBoundingClientRect().top,viewport=win?.visualViewport,avail=Math.floor((viewport?.height||win?.innerHeight||800)+(viewport?.offsetTop||0)-Math.max(0,top)-8);if(Number.isFinite(avail)&&avail>220)root.style.setProperty('--cc-available',avail+'px');if(state)sync([],true);kit.refreshLayout();}function queueFit(){if(dead||resizeFrame)return;resizeFrame=win.requestAnimationFrame(()=>{resizeFrame=0;fit();});}const ro=win?.ResizeObserver?new win.ResizeObserver(queueFit):null;ro?.observe(container);win?.addEventListener('resize',queueFit);win?.visualViewport?.addEventListener('resize',queueFit);for(const link of cardStyles)link.addEventListener('load',queueFit);fit();
  return {destroy(){dead=true;clearTimeout(timer);clearTimeout(finishTimer);if(resizeFrame)doc.defaultView?.cancelAnimationFrame?.(resizeFrame);for(const t of cueTimers)clearTimeout(t);cueTimers.clear();for(const t of speechTimers.values())clearTimeout(t);for(const f of off)if(typeof f==='function')f();ro?.disconnect();win?.removeEventListener('resize',queueFit);win?.visualViewport?.removeEventListener('resize',queueFit);for(const link of cardStyles)link.remove();kit.dispose();token?.destroy();fx?.releaseScope?.();root.remove();}};
 }
+
+/* LOBO 77 only: preserve shared CardKit, lifecycle and game rules.
+   Existing installed backdrop stays visible; the oval is a restrained scene surface, not a blocking panel. */
+const LOBO_ORBIT_CSS=`
+.cc-trio.cc-trio[data-game="lobo-77"]{--cc-lobo-seat-bg:linear-gradient(155deg,#ffffff18,#142b3029 54%,#09171c50);--cc-lobo-seat-shadow:inset 0 1px 1px #ffffff29,0 2px 0 #071b222f,0 3px 5px #0003;text-shadow:0 1px 3px #0008}
+.cc-trio.cc-trio[data-game="lobo-77"]::before{content:"";position:absolute;inset:12% 2% 23%;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,#426e5750,#142f286b);box-shadow:inset 0 2px 12px #0003,0 5px 10px #0003;z-index:-1;pointer-events:none}
+.cc-trio.cc-trio.cc-lobo-installed-bg[data-game="lobo-77"]::before{background:radial-gradient(ellipse,#416d4716,#102e201c);box-shadow:inset 0 1px 8px #0002,0 3px 8px #0002}
+.cc-trio.cc-trio[data-game="lobo-77"] :is(.cc-seat,.cc-me){background:var(--cc-lobo-seat-bg)!important;box-shadow:var(--cc-lobo-seat-shadow)!important;border:0!important;border-radius:9px;isolation:isolate}
+.cc-trio.cc-trio[data-game="lobo-77"] :is(.cc-seat,.cc-me).active{background:linear-gradient(155deg,#ffdb8f26,#142b3029 54%,#09171c50)!important;box-shadow:inset 0 1px 1px #ffe7aa55,0 2px 0 #071b2230,0 3px 5px #0003!important}
+.cc-trio.cc-trio[data-game="lobo-77"] .cc-watermark{position:absolute;inset:1px 1px 1px auto;width:70%;background-size:contain;background-position:center;background-repeat:no-repeat;border-radius:inherit;mask-image:linear-gradient(90deg,transparent,#000 35%);opacity:.20;z-index:-1;pointer-events:none}
+.cc-trio.cc-trio[data-game="lobo-77"] .cc-watermark.standing{background-size:auto 145%;background-position:center top}
+.cc-trio.cc-trio[data-game="lobo-77"] .active>.cc-watermark{opacity:.26}
+.cc-trio.cc-trio[data-game="lobo-77"] .cc-me .cc-watermark{width:58%}
+.cc-trio.cc-trio[data-game="lobo-77"] .cc-state{background:transparent!important;box-shadow:none!important;border:0!important;color:#fff0d2!important;text-shadow:0 1px 3px #000}
+.cc-trio.cc-trio[data-game="lobo-77"] .cc-pile-color{font-size:10px;text-shadow:0 1px 3px #000}
+@media(orientation:portrait){
+ body.playing:has(.cc-trio[data-game="lobo-77"]) #app{min-height:0!important;padding-bottom:calc(4px + env(safe-area-inset-bottom))!important}
+ .cc-trio.cc-trio[data-game="lobo-77"]{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(78px,.85fr) minmax(0,1fr) minmax(0,1fr) 48px minmax(84px,24%) 48px;gap:5px;padding:4px}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-opps{display:contents}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-middle{grid-column:1/-1;grid-row:2/4;grid-template-rows:minmax(52px,.4fr) minmax(0,1fr);gap:2px;align-self:stretch}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-mybar{grid-column:1/-1;grid-row:4}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-hand{grid-column:1/-1;grid-row:5}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-actions{grid-column:1/-1;grid-row:6}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-seat{width:100%;max-width:none;align-self:stretch;grid-template-columns:minmax(26px,39%) minmax(0,1fr) 17px;grid-template-rows:minmax(13px,1fr) minmax(12px,1fr) 16px;gap:1px 2px;padding:3px;min-width:0}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-seat .cc-avatar{grid-row:1/4;min-width:0;min-height:0}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-seat .cc-speech{position:absolute;grid-column:auto;grid-row:auto;inset:100% 0 auto 0;margin:auto;max-height:28px;z-index:8}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-seat .cc-name{font-size:clamp(10px,2.8cqw,14px);line-height:1.1}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-seat .cc-count{font-size:11px}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-seat .cc-chiphost{gap:1px}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-seat .cc-chiphost>.ba-token{width:12px!important;height:12px!important;min-width:12px!important;min-height:12px!important;max-width:12px!important;max-height:12px!important;flex-basis:12px!important}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-seat .cc-chiphost .ba-token-visual{width:12px!important;height:12px!important}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-seat[data-orbit="1"]{grid-column:1/3;grid-row:1}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-seat[data-orbit="2"]{grid-column:3/5;grid-row:1}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-seat[data-orbit="3"]{grid-column:5/7;grid-row:1}
+ .cc-trio.cc-trio[data-game="lobo-77"][data-opponents="1"] .cc-seat[data-orbit="1"]{grid-column:2/6}
+ .cc-trio.cc-trio[data-game="lobo-77"]:is([data-opponents="2"],[data-opponents="4"],[data-opponents="6"]) .cc-seat[data-orbit="1"]{grid-column:1/4}
+ .cc-trio.cc-trio[data-game="lobo-77"]:is([data-opponents="2"],[data-opponents="4"],[data-opponents="6"]) .cc-seat[data-orbit="2"]{grid-column:4/7}
+ .cc-trio.cc-trio[data-game="lobo-77"]:is([data-opponents="4"],[data-opponents="6"]) .cc-seat[data-orbit="3"],.cc-trio.cc-trio[data-game="lobo-77"]:is([data-opponents="5"],[data-opponents="7"]) .cc-seat[data-orbit="4"]{grid-column:1/3;grid-row:2}
+ .cc-trio.cc-trio[data-game="lobo-77"]:is([data-opponents="4"],[data-opponents="6"]) .cc-seat[data-orbit="4"],.cc-trio.cc-trio[data-game="lobo-77"]:is([data-opponents="5"],[data-opponents="7"]) .cc-seat[data-orbit="5"]{grid-column:5/7;grid-row:2}
+ .cc-trio.cc-trio[data-game="lobo-77"][data-opponents="6"] .cc-seat[data-orbit="5"],.cc-trio.cc-trio[data-game="lobo-77"][data-opponents="7"] .cc-seat[data-orbit="6"]{grid-column:1/3;grid-row:3}
+ .cc-trio.cc-trio[data-game="lobo-77"][data-opponents="6"] .cc-seat[data-orbit="6"],.cc-trio.cc-trio[data-game="lobo-77"][data-opponents="7"] .cc-seat[data-orbit="7"]{grid-column:5/7;grid-row:3}
+ .cc-trio.cc-trio[data-game="lobo-77"]:is([data-opponents="4"],[data-opponents="5"],[data-opponents="6"],[data-opponents="7"]) .cc-middle{grid-column:3/5}
+ .cc-trio.cc-trio[data-game="lobo-77"]:is([data-opponents="4"],[data-opponents="5"]) .cc-seat[style],.cc-trio.cc-trio[data-game="lobo-77"] .cc-seat{align-content:center}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-piles{gap:5px}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-pile{flex:0 1 min(42%,146px)}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-total{font-size:clamp(32px,10cqw,62px)!important}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-preview,.cc-trio.cc-trio[data-game="lobo-77"] .cc-state{font-size:11px;line-height:1.15}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-mini-actions{gap:3px}
+ .cc-trio.cc-trio[data-game="lobo-77"] .cc-seat .cc-watermark{width:100%}
+}
+@media(orientation:landscape) and (max-height:650px){
+ .cc-trio.cc-trio[data-game="lobo-77"]::before{inset:9% 27% 9% 25%}
+}
+`;
