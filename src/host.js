@@ -211,6 +211,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     gameId: entry.id,
     ...(['uno-expansion','uno-no-mercy','uno-spin'].includes(entry.id)&&entry.unoFamilyOptions?{unoFamilyOptions:JSON.parse(JSON.stringify(entry.unoFamilyOptions))}:{}),
     ...(entry.id==='splendor'&&Number.isInteger(entry.splendorExpansionMask)?{splendorExpansionMask:entry.splendorExpansionMask&15}:{}),
+    ...(entry.id==='lobo-77'?{loboQuickEnd:entry.loboQuickEnd===true}:{}),
     diceSpeed,
     compat: compatInfo(entry),                // 대전 호환 정보 {gameId, version, compatVersion, protocolVersion} — 멀티플레이 세션에 그대로 넘긴다
     players,

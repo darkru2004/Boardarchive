@@ -273,7 +273,9 @@ export function setupPanel(app, entry, count, holder) {
       finally{repairingUnoArt=false;render();}
     }},repairingUnoArt?'심볼 복구 중':'누락 심볼 복구'),h('small',{class:'muted'},unoArtProgress||'제작 PNG만 복구 · 기존 이미지 유지'));
   const familyOptions=()=>entry.id==='uno-expansion'?{packs:[...unoChosen]}:entry.id==='uno-no-mercy'?{expanded:mercyExpanded}:entry.id==='uno-spin'?{singleRound:spinSingle}:null;
-  const launchEntry=()=>entry.id==='splendor'?{...entry,splendorExpansionMask:splendorMask}:familyOptions()?{...entry,unoFamilyOptions:familyOptions()}:entry;
+  let loboQuickEnd=entry.id==='lobo-77'&&entry.loboQuickEnd===true;
+  const loboOptions=()=>entry.id!=='lobo-77'?null:h('div',{id:'loboSetupMode',style:'margin:8px 0 12px'},h('b',{},'게임 종료 방식'),h('div',{class:'cnt'},...[false,true].map(quick=>h('button',{type:'button',class:'btn small'+(quick===loboQuickEnd?' on':''),'aria-pressed':String(quick===loboQuickEnd),'data-lobo-quick':String(quick),onclick:()=>{loboQuickEnd=quick;render();}},quick?'빠른 종료':'클래식'))),h('small',{class:'muted'},loboQuickEnd?'첫 탈락 즉시 종료 · 남은 칩 순위 · 동률 공동 순위':'공식 룰 · 최후의 생존자 1명'));
+  const launchEntry=()=>entry.id==='lobo-77'?{...entry,loboQuickEnd}:entry.id==='splendor'?{...entry,splendorExpansionMask:splendorMask}:familyOptions()?{...entry,unoFamilyOptions:familyOptions()}:entry;
   const unoPackOptions=()=>entry.id==='uno-expansion'?h('div',{id:'unoPackChoices',class:'cnt',style:'flex-wrap:wrap;gap:4px'},
     ...unoPacks.map(([id,label])=>h('button',{type:'button',class:'btn small'+(unoChosen.has(id)?' on':''),'data-uno-pack':id,'aria-pressed':String(unoChosen.has(id)),onclick:()=>{if(unoChosen.has(id)){if(unoChosen.size>1)unoChosen.delete(id);}else unoChosen.add(id);render();}},label)),
     h('button',{type:'button',class:'btn small'+(unoChosen.size===6?' on':''),onclick:()=>{unoChosen=new Set(unoPacks.map(([id])=>id));render();}},'전체 확장'),
@@ -300,6 +302,7 @@ export function setupPanel(app, entry, count, holder) {
       unoIndependentOptions(),
       unoArtRepair(),
       splendorOptions(),
+      loboOptions(),
       h('div', { class: 'cnt' }, ...Array.from({ length: allowedMax - entry.players.min + 1 }, (_, i) => entry.players.min + i).map(n =>
         h('button', { class: 'btn small' + (n === count ? ' on' : ''), 'data-n': n, onclick: () => { count = n; seats = draw(); render(); } }, `${n}인`))),
       entry.mode === 'coop' ? h('div', { class: 'muted', style: 'margin:6px 0' }, '협력 게임: 캐릭터들이 한 팀이에요. 난이도는 게임 안에서 고릅니다.') : count===1 ? null : h('div', { class: 'cnt diff' }, h('small', { style: 'margin-right:6px' }, '난이도'), ...DIFFICULTIES.map(d =>
