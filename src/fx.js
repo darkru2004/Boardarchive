@@ -1201,7 +1201,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       const selected=cutTargets(o),tgs=selected.map(x=>x.t);o={...o,amounts:Array.isArray(o.amounts)?selected.map(x=>o.amounts[x.i]):undefined,numberSubjects:Array.isArray(o.numberSubjects)?selected.map(x=>o.numberSubjects[x.i]):undefined};
       if(disposed||released||fast)return {shown:false,skipped:false};
       const mode=fxPrefs.cutscene,key=String(game||'')+':'+String(o.key??o.title??o.style??'skill');
-      if(off()||o.compact||LV()<2||mode==='off'||(mode==='first'&&cutSeen(key))||(isEl(o.card)&&!o.card.isConnected&&!o.img)) { await cutImpact(o, st, tgs); return { shown: false, skipped: false }; }
+      if(off()||o.compact||LV()<2||mode==='off'||(mode==='first'&&cutSeen(key))||(isEl(o.card)&&!o.card.isConnected&&!o.img)) { if(!o.reaction)await cutImpact(o, st, tgs); return { shown: false, skipped: false }; }
       cutMark(key);
 
       const L = getLayer(), vw = window.innerWidth, vh = window.innerHeight, lv=LV(),pw=Number.isFinite(o.power)?clamp(o.power,.5,1.5):1;
@@ -1219,7 +1219,7 @@ export function makeFx({ fast = false, game = null } = {}) {
       const cw = Math.min(vw * 0.52, 270, (vh * 0.42) / ratio), ch = cw * ratio;
       // 카드는 처음부터 '큰 크기'로 만든다(작은 것을 키우면 흐려진다). 복제한 카드는 안쪽에서 한 번만 키워 둔다.
       const ghost = div('fx-cut-card'); Object.assign(ghost.style, { width: cw + 'px', height: ch + 'px' });
-      if (o.img) { const im = new Image(); im.src = o.img; im.alt = ''; ghost.append(im); }
+      if (o.img) { const im = new Image(); im.src = o.img; im.alt = ''; if(o.reaction)im.style.objectFit='contain'; ghost.append(im); }
       else if (src) {
         const k = cw / sr.w, c = src.cloneNode(true); freezeGhostVisual(src,c); for(const n of [c,...c.querySelectorAll('*')]){n.removeAttribute('id');n.removeAttribute('tabindex');}c.inert=true;
         Object.assign(c.style, { width: sr.w + 'px', height: sr.h + 'px', margin: '0', transform: `scale(${k})`, transformOrigin: '0 0', visibility: 'visible', position: 'absolute', left: '0', top: '0', rotate: 'none', translate: 'none', scale: 'none' });
@@ -1259,6 +1259,16 @@ export function makeFx({ fast = false, game = null } = {}) {
       const g3 = lv >= 3 ? getGL() : null; if (g3) { ov.append(g3.cv); g3.pin = ov; }   // 빛 효과도 어두운 막 위에
       let impacted = false;
       try {
+        // Brief portrait reaction: existing overlay, skip and disposal; no duplicate penalty sound.
+        if(o.reaction===true){
+          A(bg,[{opacity:0},{opacity:.85}],{duration:150});
+          if(band){band.style.opacity='1';band.style.color='#ffb7a8';}
+          showLine(o.line);
+          await A(ghost,[{transform:center(.65,0,-8),opacity:0},{transform:center(1.12,0,4),opacity:1,offset:.65},{transform:center(1),opacity:1}],{duration:180,easing:'ease-out'});
+          if(!skipped){api.ring(ghost,{color:st.c[0],power:1.2});api.burst(ghost,{kind:'star',color:st.c,n:12,dur:450});await A(ghost,[{transform:center(1,0,-3)},{transform:center(1,0,3)},{transform:center(1,0,-2)},{transform:center(1)}],{duration:160});await w(480);}
+          if(!skipped){A(bg,[{opacity:.85},{opacity:0}],{duration:180});if(band)A(band,[{opacity:1},{opacity:0}],{duration:180});if(subt)A(subt,[{opacity:1},{opacity:0}],{duration:180});await A(ghost,[{transform:center(1),opacity:1},{transform:center(.88,0,-4),opacity:0}],{duration:180});}
+          return {shown:true,skipped};
+        }
         // ① 어두워짐 + 카드가 가운데로
         api.sfx('card.slide'); api.buzz(15);
         A(bg, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
@@ -1352,7 +1362,7 @@ export function makeFx({ fast = false, game = null } = {}) {
         if(g3&&g3.pin===ov){g3.pin=null;if(!disposed&&!released&&g3.cv.parentNode===ov)L.append(g3.cv);else if(g3.cv.parentNode===ov){g3.cv.remove();g3.layer=null;g3.fx.length=0;}}
         ov.remove(); SYSTEMS.delete(mySys);ownedSystems.delete(mySys);cuts.delete(doSkip);
         if(src)showEl(src);
-        if(!disposed&&!released&&skipped&&!impacted)await cutImpact(o,st,tgs,{sound:true});
+        if(!disposed&&!released&&skipped&&!impacted&&!o.reaction)await cutImpact(o,st,tgs,{sound:true});
       }
       return { shown: true, skipped };
     }
