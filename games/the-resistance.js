@@ -1,10 +1,11 @@
 import {newGame,currentSeat,isOver,legalMoves,applyMove,viewFor,result} from './the-resistance/rules.js';
 import {botChoose,observe} from './the-resistance/ai.js';
-import {discussionOpen,recordClaim,closeDiscussion,discussionView,planClaim,claimText,publicClaims,planTheory,planReply,theoryText,replyText} from './the-resistance/psy.js';
+import {discussionOpen,recordClaim,closeDiscussion,discussionView,planClaim,claimText,publicClaims,planTheory,planReply,theoryText} from './the-resistance/psy.js';
+import {theoryDialogue,replyDialogue,singleClaimDialogue,claimReaction,mutualDispute} from './the-resistance/dialogue.js';
 import {createCardKit} from '../src/card-kit.js';
 import {modal} from '../src/ui.js';
 
-const meta={id:'the-resistance',name:'더 레지스탕스',version:'0.3.0',compatVersion:1,players:{min:5,max:10},minutes:30,autosave:{schema:1}};
+const meta={id:'the-resistance',name:'더 레지스탕스',version:'0.3.1',compatVersion:1,players:{min:5,max:10},minutes:30,autosave:{schema:1}};
 const clone=x=>JSON.parse(JSON.stringify(x));
 const labels={resistance:'저항군',spy:'스파이',approve:'찬성',reject:'반대',success:'성공',fail:'실패'};
 const colors={resistance:'#295b8a',spy:'#8b303d',approve:'#315b89',reject:'#8b303d',success:'#295b8a',fail:'#8b303d'};
@@ -90,23 +91,23 @@ function mount(container,ctx){
  const firstBot=(excluded=[])=>ctx.players.find(p=>bot(p.seat)&&!excluded.includes(p.seat))?.seat;
  const renderLine=(seat,key,eventId,target)=>bot(seat)?ctx.dialogue?.render?.(seat,key,{eventId,...(target===undefined?{}:{targetSeat:target})}):null;
  const claimId=c=>'claim-'+c.round+'-'+c.attempt+'-'+c.speaker+(c.replyTo===undefined?'':'-reply');
- function claimEvent(c){
-  const claims=publicClaims(s),at=claims.findIndex(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.speaker);
-  const counter=claims.slice(0,at<0?claims.length:at).some(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.target&&[x.target,x.partner].includes(c.speaker)&&x.kind==='suspect');
-  const m=s.missions.filter(x=>x.round<c.round&&x.team.includes(c.target)).at(-1);
-  if(c.kind==='suspect')return counter?'claim.counter':m&&!m.success?'claim.failed_member':'claim.suspect';
-  return m?.success?'claim.success_member':'claim.defend';
- }
  const speechText=c=>{
   if(c.speaker===me)return c.partner!==undefined?person(c.target)+'·'+person(c.partner)+' 두 사람이 스파이 같아.':person(c.target)+(c.kind==='suspect'?'을 의심해.':'을 옹호해.');
-  if(c.partner!==undefined)return theoryText(c,person,view());
-  if(c.replyTo!==undefined)return replyText(c,person,publicClaims(s));
-  const line=renderLine(c.speaker,claimEvent(c),claimId(c),c.target);
-  return line||claimText(c,person,publicClaims(s),s.missions);
+  const claims=publicClaims(s);
+  if(c.partner!==undefined){
+   const d=theoryDialogue(c,s.missions,s.history,person),line=renderLine(c.speaker,d.key,claimId(c));
+   return line?d.prefix+' '+line:theoryText(c,person,view());
+  }
+  if(c.replyTo!==undefined){
+   const d=replyDialogue(c,claims,person),line=renderLine(c.speaker,d.key,claimId(c),c.target);
+   return d.prefix+' '+(line||(c.kind==='suspect'?'이 사람을 의심해.':'이 사람을 옹호해.'));
+  }
+  const line=renderLine(c.speaker,singleClaimDialogue(c,claims,s.missions),claimId(c),c.target);
+  return line||claimText(c,person,claims,s.missions);
  };
- function note(seat,key,id,target){
+ function note(seat,key,id,target,prefix=''){
   const line=renderLine(seat,key,id,target);
-  return line?{seat,text:line,target:target??null}:null;
+  return line?{seat,text:prefix?prefix+' '+line:line,target:target??null}:null;
  }
  function showNotes(items){notes.push(...items.filter(Boolean));}
  function noteHeader(x){return nm(x.seat)+' → '+(x.target==null?'전체':nm(x.target));}
@@ -133,8 +134,9 @@ function mount(container,ctx){
   const notes=[note(h.leader,key,id)];
   if(h.leader===me){
    const on=h.team.find(i=>bot(i)),off=firstBot(h.team);
-   if(on!==undefined)notes.push({seat:on,target:me,text:person(me)+'이 나를 '+(h.team.length)+'인 원정대에 넣었네. '+h.team.map(person).join('·')+' 조합의 투표를 지켜볼게.'});
-   if(off!==undefined)notes.push({seat:off,target:me,text:'나는 빠졌네. '+h.team.map(person).join('·')+'을 선택한 이유가 궁금해. 결과를 보고 판단하겠어.'});
+   const prefix=h.team.length+'인 원정대: '+h.team.map(person).join('·')+'.';
+   if(on!==undefined)notes.push(note(on,'team.included',id,me,prefix));
+   if(off!==undefined)notes.push(note(off,'team.excluded',id,me,prefix));
   }
   if(s.n>=7&&h.round===3&&h.attempt===1)notes.push(note(firstBot([h.leader]),'mission.two_fails_rule',id));
   return notes;
@@ -142,18 +144,26 @@ function mount(container,ctx){
  function voteNotes(h){
   const id='vote-'+h.round+'-'+h.attempt,seat=bot(h.leader)?h.leader:firstBot();
   const key=!h.approved&&h.attempt===4?'team.four_rejections':h.approved?'team.approved':'team.rejected';
-  const notes=[note(seat,key,id)];
+  const notes=[note(key==='team.four_rejections'?seat:h.leader,key,id)];
   // Compare only fully revealed votes with actual public claims on this proposal.
   const candidates=publicClaims(s).filter(c=>c.round===h.round&&c.attempt===h.attempt&&[c.target,c.partner].some(i=>h.team.includes(i))).map(c=>{
    const conflict=c.kind==='suspect'?h.votes[c.speaker]:!h.votes[c.speaker];
    return {c,conflict,key:conflict?(c.kind==='suspect'?'psy.vote_conflict_suspect':'psy.vote_conflict_defend'):'psy.vote_consistent'};
   }).sort((a,b)=>Number(b.conflict)-Number(a.conflict));
   const human=candidates.find(x=>x.c.speaker===me);
-  if(human){const observer=firstBot([seat]);if(observer!==undefined)notes.push({seat:observer,target:me,text:person(me)+'은 '+[human.c.target,human.c.partner].filter(i=>i!==undefined).map(person).join('·')+(human.c.kind==='suspect'?'을 의심했는데 ':'을 옹호했는데 ')+(h.votes[me]?'찬성':'반대')+'했네. '+(human.conflict?'발언과 투표가 어긋난 이유가 궁금해.':'발언과 이번 투표는 일치해.')});}
-  else {const observer=firstBot([seat]);if(observer!==undefined)notes.push({seat:observer,target:me,text:person(me)+'은 이번 원정대에 '+(h.votes[me]?'찬성':'반대')+'했네. '+(h.approved?'임무 결과와 함께 기억해 둘게.':'다음 제안에서 어떤 사람을 고르는지 보겠어.')});}
-  const observed=candidates.find(x=>x.c.speaker!==me&&firstBot([seat,x.c.speaker])!==undefined);
-  if(observed)notes.push(note(firstBot([seat,observed.c.speaker]),observed.key,id,observed.c.speaker));
-  else notes.push(note(firstBot([seat]),h.approved?'psy.invite_test':'psy.mediate',id));
+  const observer=firstBot([seat]);
+  if(human&&observer!==undefined){
+   const c=human.c,subject=[c.target,c.partner].filter(i=>i!==undefined).map(person).join('·');
+   const prefix='공개 발언: '+subject+(c.kind==='suspect'?' 의심':' 옹호')+' / 투표: '+(h.votes[me]?'찬성':'반대')+'.';
+   notes.push(note(observer,human.key,id,me,prefix));
+  }else if(observer!==undefined){
+   const prefix=(h.round+1)+'차 '+h.attempt+'번째 원정대 투표: '+(h.votes[me]?'찬성':'반대')+'.';
+   notes.push(note(observer,h.votes[me]?'vote.human_approve':'vote.human_reject',id,me,prefix));
+  }
+  const observed=candidates.find(x=>x.c.speaker!==me&&firstBot([seat,observer,x.c.speaker])!==undefined);
+  if(observed)notes.push(note(firstBot([seat,observer,observed.c.speaker]),observed.key,id,observed.c.speaker));
+  else if(h.approved)notes.push(note(firstBot([seat,observer]),'psy.invite_test',id));
+  else if(mutualDispute(publicClaims(s).filter(c=>c.round===h.round&&c.attempt===h.attempt)))notes.push(note(firstBot([seat,observer]),'psy.mediate',id));
   return notes;
  }
  function missionNotes(m){
@@ -173,14 +183,19 @@ function mount(container,ctx){
  }
  function speak(seat,target,kind,extra={}){
   const c=recordClaim(s,seat,target,kind,extra);if(!c)return false;
-  const prior=currentClaims().slice(0,-1),same=prior.filter(x=>x.target===c.target&&x.kind==='suspect').length;
+  const prior=currentClaims().slice(0,-1);
   showNotes([{seat,text:speechText(c),target:c.replyTo??(c.partner!==undefined?null:c.target)}]);
   if(seat===me)replyPending=c;
   else if(!fast&&c.partner!==undefined&&!prior.some(x=>x.speaker!==me&&x.partner!==undefined))botReplyPending=c;
   if(c.replyTo!==undefined){draw();save();return true;}
   // Additional remarks are presentation, not extra evidence or hidden ballot announcements.
-  if(seat!==me&&c.partner===undefined&&!fast&&kind==='suspect'&&bot(target)&&!prior.some(x=>x.speaker===target))showNotes([note(target,'psy.deny',claimId(c),seat)]);
-  else if(seat!==me&&c.partner===undefined&&!fast&&kind==='suspect'&&same>=1){const observer=firstBot([seat,target]);showNotes([note(observer,'psy.warn_bandwagon',claimId(c),seat)]);}
+  if(!fast&&c.partner===undefined){
+   const reaction=claimReaction(c,publicClaims(s));
+   if(reaction){
+    const observer=firstBot([seat,target]),prefix=reaction.accused===undefined?'공개 발언 대상: '+person(target)+'.':person(reaction.accused)+' 의심 발언: '+reaction.count+'명.';
+    showNotes([note(observer,reaction.key,claimId(c),reaction.subject,prefix)]);
+   }else if(seat!==me&&kind==='suspect'&&bot(target)&&!prior.some(x=>x.speaker===target))showNotes([note(target,'psy.deny',claimId(c),seat)]);
+  }
   draw();save();return true;
  }
  function humanSpeak(target,kind,extra={}){if(dead||paused||!showRole||!discussionOpen(s))return;popup?.close();if(speak(me,target,kind,extra))pump();}
