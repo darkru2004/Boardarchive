@@ -1,6 +1,6 @@
 {
- "build": "e089fdfda0",
- "at": "2026-12-12 12:45",
+ "build": "b0aaa6f109",
+ "at": "2026-12-12 13:04",
  "files": [
   "./",
   "README.md",
@@ -133,6 +133,7 @@
   "games/dialogue/qwixx.json",
   "games/dialogue/railroad-ink.json",
   "games/dialogue/suzume-jong.json",
+  "games/dialogue/the-resistance.json",
   "games/dialogue/ticket-to-ride.json",
   "games/dialogue/yahtzee.json",
   "games/dos.js",
