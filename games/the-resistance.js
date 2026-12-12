@@ -4,7 +4,7 @@ import {discussionOpen,recordClaim,closeDiscussion,discussionView,planClaim,clai
 import {createCardKit} from '../src/card-kit.js';
 import {modal} from '../src/ui.js';
 
-const meta={id:'the-resistance',name:'더 레지스탕스',version:'0.2.1',compatVersion:1,players:{min:5,max:10},minutes:30,autosave:{schema:1}};
+const meta={id:'the-resistance',name:'더 레지스탕스',version:'0.2.2',compatVersion:1,players:{min:5,max:10},minutes:30,autosave:{schema:1}};
 const clone=x=>JSON.parse(JSON.stringify(x));
 const labels={resistance:'저항군',spy:'스파이',approve:'찬성',reject:'반대',success:'성공',fail:'실패'};
 const colors={resistance:'#295b8a',spy:'#8b303d',approve:'#315b89',reject:'#8b303d',success:'#295b8a',fail:'#8b303d'};
@@ -53,7 +53,7 @@ function mount(container,ctx){
  const nm=i=>ctx.players[i]?.human?'나':ctx.players[i]?.name||'P'+(i+1);
  const me=ctx.players.find(p=>p.human)?.seat??0;
  const s=ctx.resumeState?clone(ctx.resumeState):newGame({players:ctx.players,rng:ctx.rng});
- let dead=false,finished=false,paused=false,fast=false,timer=null,revision=0,selected=[],showRole=false,popup=null,error='',lastSeq=-1;
+ let dead=false,finished=false,paused=false,fast=false,timer=null,revision=0,selected=[],showRole=false,popup=null,error='',lastSeq=-1,notes=[],activeNote=null,noteUntil=0;
  const fx=ctx.fx?.scope?.(root);
  const background=ctx.artAt?.('bg')?.[0]||ctx.art?.('bg')?.[0];if(background)root.style.backgroundImage='url('+JSON.stringify(background)+')';
  const body=el('div','rs-body');root.append(body);
@@ -77,9 +77,11 @@ function mount(container,ctx){
   const id=intent.cardIds[0]?.replace('choice-','');if(id)submitChoice(id);
  }});
  cards.mountZone(roleZone,{id:'role',heightLimit:66});cards.mountZone(choiceZone,{id:'choice',heightLimit:94});
- const display=ctx.dialogue?.createDisplay?.({readMs:ctx.readMs,onChange:(seat,line)=>{if(!dead&&seats[seat])seats[seat].bubble.textContent=line||'';}});
+ const readTime=text=>{const ms=Number(ctx.readMs?.(text));return fast?Math.min(900,Number.isFinite(ms)?ms:900):Number.isFinite(ms)?ms:3500;};
+ const display=ctx.dialogue?.createDisplay?.({readMs:readTime,onChange:(seat,line)=>{if(!dead&&seats[seat])seats[seat].bubble.textContent=line||'';}});
  const view=()=>viewFor(s,me);
- const mine=()=>!dead&&!finished&&!paused&&showRole&&!isOver(s)&&!discussionOpen(s)&&currentSeat(s)===me;
+ const reading=()=>!!activeNote||notes.length>0;
+ const mine=()=>!dead&&!finished&&!paused&&!reading()&&showRole&&!isOver(s)&&!discussionOpen(s)&&currentSeat(s)===me;
  const currentClaims=()=>publicClaims(s).filter(c=>c.round===s.round&&c.attempt===s.rejections+1);
  const bot=i=>!!ctx.players[i]&&!ctx.players[i].human&&!ctx.players[i].remote;
  const firstBot=(excluded=[])=>ctx.players.find(p=>bot(p.seat)&&!excluded.includes(p.seat))?.seat;
@@ -101,10 +103,11 @@ function mount(container,ctx){
   const line=renderLine(seat,key,id,target);
   return line?{seat,text:targetText(line,target)}:null;
  }
- function showNotes(notes){
-  const valid=notes.filter(Boolean);
-  for(const x of valid)display?.show(x.seat,x.text);
-  if(valid.length)talk.textContent=valid.map(x=>nm(x.seat)+': '+x.text).join(' / ');
+ function showNotes(items){notes.push(...items.filter(Boolean));}
+ function presentNote(){
+  activeNote=notes.shift()||null;display?.clear();
+  if(activeNote){display?.show(activeNote.seat,activeNote.text);noteUntil=Date.now()+readTime(activeNote.text);}
+  draw();
  }
  function appendNotes(item,notes){for(const x of notes.filter(Boolean))item.append(el('p','',nm(x.seat)+': '+x.text));}
  function proposalNotes(h){
@@ -112,13 +115,14 @@ function mount(container,ctx){
   const same=prev&&prev.team.length===h.team.length&&prev.team.every(i=>h.team.includes(i));
   const key=prev?(same?'team.same':'team.changed'):'team.propose',id='proposal-'+h.round+'-'+h.attempt;
   const notes=[note(h.leader,key,id)];
+  if(h.leader===me)notes.push(note(firstBot(),'psy.invite_test',id));
   if(s.n>=7&&h.round===3&&h.attempt===1)notes.push(note(firstBot([h.leader]),'mission.two_fails_rule',id));
   return notes;
  }
  function voteNotes(h){
   const id='vote-'+h.round+'-'+h.attempt,seat=bot(h.leader)?h.leader:firstBot();
   const key=!h.approved&&h.attempt===4?'team.four_rejections':h.approved?'team.approved':'team.rejected';
-  const notes=[note(key==='team.four_rejections'?seat:h.leader,key,id)];
+  const notes=[note(seat,key,id)];
   // Compare only fully revealed votes with actual public claims on this proposal.
   const candidates=publicClaims(s).filter(c=>c.round===h.round&&c.attempt===h.attempt&&h.team.includes(c.target)).map(c=>{
    const conflict=c.kind==='suspect'?h.votes[c.speaker]:!h.votes[c.speaker];
@@ -126,6 +130,7 @@ function mount(container,ctx){
   }).sort((a,b)=>Number(b.conflict)-Number(a.conflict));
   const observed=candidates.find(x=>firstBot([seat,x.c.speaker])!==undefined);
   if(observed)notes.push(note(firstBot([seat,observed.c.speaker]),observed.key,id,observed.c.speaker));
+  else notes.push(note(firstBot([seat]),h.approved?'psy.invite_test':'psy.mediate',id));
   return notes;
  }
  function missionNotes(m){
@@ -143,7 +148,15 @@ function mount(container,ctx){
    return note(seat,'end.'+role+(role===s.winner?'_win':'_lose'),'end-'+s.seq);
   });
  }
- function speak(seat,target,kind){const c=recordClaim(s,seat,target,kind);if(!c)return false;display?.show(seat,speechText(c));draw();save();return true;}
+ function speak(seat,target,kind){
+  const c=recordClaim(s,seat,target,kind);if(!c)return false;
+  const prior=currentClaims().slice(0,-1),same=prior.filter(x=>x.target===c.target&&x.kind==='suspect').length;
+  showNotes([{seat,text:speechText(c)}]);
+  // Additional remarks are presentation, not extra evidence or hidden ballot announcements.
+  if(!fast&&kind==='suspect'&&bot(target)&&!prior.some(x=>x.speaker===target))showNotes([note(target,'psy.deny',claimId(c),seat)]);
+  else if(!fast&&kind==='suspect'&&same>=1){const observer=firstBot([seat,target]);showNotes([note(observer,'psy.warn_bandwagon',claimId(c),seat)]);}
+  draw();save();return true;
+ }
  function humanSpeak(target,kind){if(dead||paused||!showRole||!discussionOpen(s))return;popup?.close();if(speak(me,target,kind))pump();}
  function startVote(){if(dead||paused||!showRole||!closeDiscussion(s))return;clearTimeout(timer);draw();save();pump();}
  function selectSeat(i){
@@ -202,17 +215,18 @@ function mount(container,ctx){
   else status.textContent='비밀 임무 수행 · '+v.submitted+'/'+v.team.length+'명 제출';
   talk.textContent=error||(v.phase==='mission'?'임무 카드는 모두 낼 때까지 비공개':m&&v.phase==='team'?'직전 임무 '+(m.success?'성공':'실패')+' · 실패 카드 '+m.fails+'장':last?'직전 투표 '+(last.approved?'가결':'부결')+' · 찬성 '+last.votes.filter(Boolean).length+'명':'원정대 선정과 투표를 보고 상대를 판단하세요.');
   if(showRole&&discussionOpen(s)){const c=currentClaims().at(-1);talk.textContent=c?nm(c.speaker)+': '+speechText(c):'캐릭터를 터치해 의심하거나 옹호할 수 있어.';}
+  if(activeNote&&!error)talk.textContent=nm(activeNote.seat)+': '+activeNote.text;
   actions.replaceChildren();controls.replaceChildren();
   if(!showRole){actions.append(button('내 역할 공개',()=>{showRole=true;draw();pump();},'primary'));}
-  else if(v.winner){actions.append(button('결과 및 기록',finish,'primary'));}
+  else if(v.winner){const b=button('결과 및 기록',finish,'primary');b.disabled=reading();actions.append(b);}
   else if(discussionOpen(s)){const b=button('토론 종료 · 투표 시작',startVote,'primary');b.disabled=paused;actions.append(b);if(!currentClaims().some(c=>c.speaker===me))actions.append(el('small','rs-discussion-hint','캐릭터 터치 → 발언'));}
   else if(local&&v.phase==='team'){
    const b=button('원정대 확정 '+selected.length+'/'+v.teamSize,()=>{if(selected.length===v.teamSize)act({type:'team',team:selected.slice()});},'primary');b.disabled=selected.length!==v.teamSize;actions.append(b);
   }else if(local&&v.phase==='vote'){actions.append(button('찬성',()=>submitChoice('approve'),'primary'),button('반대',()=>submitChoice('reject'),'danger'));}
   else if(local&&v.phase==='mission'){actions.append(button('성공',()=>submitChoice('success'),'primary'));if(v.role==='spy')actions.append(button('실패',()=>submitChoice('fail'),'danger'));}
-  else actions.append(el('span','rs-wait',paused?'AI 일시 정지':nm(v.currentSeat)+' 선택 중'));
+  else actions.append(el('span','rs-wait',paused?'AI 일시 정지':reading()?'발언 듣는 중':nm(v.currentSeat)+' 선택 중'));
   controls.append(button('공개 기록',history),button('규칙',help));
-  if(!v.winner&&showRole){controls.append(button(paused?'AI 재개':'AI 정지',()=>{paused=!paused;draw();pump();}),button(fast?'보통 속도':'빠르게',()=>{fast=!fast;draw();pump();}));}
+  if(showRole&&(!v.winner||reading())){controls.append(button(paused?'AI 재개':'AI 정지',()=>{paused=!paused;draw();pump();}),button(fast?'보통 속도':'빠르게',()=>{fast=!fast;if(activeNote)noteUntil=Date.now()+readTime(activeNote.text);draw();pump();}));}
   // Presentation revisions are independent from authoritative sequence.
   const rev=revision++;
   cards.setView(cardSnapshot(discussionOpen(s)?{...v,currentSeat:-1}:v,rev,showRole));choiceZone.hidden=!(local&&(v.phase==='vote'||v.phase==='mission'));
@@ -228,21 +242,26 @@ function mount(container,ctx){
   if(s.history.length>hist){const h=s.history.at(-1);fx?.play?.('reveal',{els:seats.map(x=>x.node),power:1,eventId:'vote-'+s.seq});showNotes(voteNotes(h));}
   if(s.missions.length>missions){const x=s.missions.at(-1);fx?.play?.('roundEnd',{text:x.success?'임무 성공':'임무 실패',sub:'실패 카드 '+x.fails+'장',eventId:'mission-'+s.seq});showNotes(missionNotes(x));}
   else if(before==='team'){fx?.sfx?.('card.slide',{eventId:'team-'+s.seq});showNotes(proposalNotes({round:s.round,attempt:s.rejections+1,leader:actor,team:s.team}));}
-  if(isOver(s)){showNotes(endNotes());fx?.play?.(s.winner===s.roles[me]?'win':'lose',{el:center,text:labels[s.winner]+' 승리',eventId:'end-'+s.seq});return;}
+  if(isOver(s)){showNotes(endNotes());fx?.play?.(s.winner===s.roles[me]?'win':'lose',{el:center,text:labels[s.winner]+' 승리',eventId:'end-'+s.seq});}
+  draw();
   pump();
  }
  function pump(){
-  clearTimeout(timer);timer=null;if(dead||finished||paused||!showRole||isOver(s))return;
+  clearTimeout(timer);timer=null;if(dead||finished||paused||!showRole)return;
+  if(activeNote&&Date.now()<noteUntil){timer=setTimeout(pump,Math.max(1,noteUntil-Date.now()));return;}
+  if(activeNote){activeNote=null;display?.clear();}
+  if(notes.length){presentNote();timer=setTimeout(pump,Math.max(1,noteUntil-Date.now()));return;}
+  draw();if(isOver(s))return;
   if(discussionOpen(s)){
-   const claims=currentClaims(),botCount=claims.filter(c=>c.speaker!==me).length,limit=claims.some(c=>c.speaker===me)?3:2;
+   const claims=currentClaims(),botCount=claims.filter(c=>c.speaker!==me).length,limit=Math.min(s.n-1,fast?3:Math.max(4,Math.ceil((s.n-1)*.65)));
    if(botCount>=limit)return;
    const accused=claims.at(-1)?.target;
    const order=[accused,...Array.from({length:s.n},(_,i)=>(s.leader+i)%s.n)];
    const speaker=order.find(i=>Number.isInteger(i)&&i!==me&&!claims.some(c=>c.speaker===i));if(speaker===undefined)return;
-   const seq=s.seq;timer=setTimeout(()=>{if(dead||paused||s.seq!==seq||!discussionOpen(s))return;const p=ctx.players[speaker],v=discussionView(s,viewFor(s,speaker));const c=planClaim(v,p?.traits||{},observe(v,p?.traits||{}),ctx.rng);if(c)speak(speaker,c.target,c.kind);pump();},ctx.delay?.(fast?80:900)??900);return;
+   const seq=s.seq;timer=setTimeout(()=>{if(dead||paused||s.seq!==seq||!discussionOpen(s))return;const p=ctx.players[speaker],v=discussionView(s,viewFor(s,speaker));const c=planClaim(v,p?.traits||{},observe(v,p?.traits||{}),ctx.rng);if(c)speak(speaker,c.target,c.kind);pump();},ctx.delay?.(fast?100:950)??950);return;
   }
   if(currentSeat(s)===me)return;
-  const seq=s.seq,seat=currentSeat(s),ms=fast?65:s.phase==='team'?850:250;
+  const seq=s.seq,seat=currentSeat(s),ms=fast?130:s.phase==='team'?2200:s.phase==='vote'?850:1200;
   timer=setTimeout(()=>{if(dead||finished||paused||s.seq!==seq||currentSeat(s)!==seat)return;try{const p=ctx.players[seat];act(botChoose(s,p?.traits||{},ctx.rng,{seat}).move);}catch(e){paused=true;error='AI 중단: '+e.message;draw();}},ctx.delay?.(ms)??ms);
  }
  draw();save();
