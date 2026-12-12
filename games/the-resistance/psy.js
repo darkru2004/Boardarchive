@@ -52,7 +52,7 @@ export function socialModel(v,model,level){
  // Preserve impossible worlds and certain roles. Speech is bounded soft evidence.
  if(model.worlds){
   const worlds=model.worlds.map(x=>{let delta=0;for(let i=0;i<v.n;i++)if(x.mask&(1<<i))delta+=signal.adjustment[i];
-   let pair=0;for(const c of actualClaims(v))if(c.partner!==undefined&&c.speaker!==v.seat&&v.round-c.round<=1&&(x.mask&(1<<c.target))&&(x.mask&(1<<c.partner)))pair+=signal.credibility[c.speaker]*(1-.65*model.probabilities[c.speaker])*(c.round===v.round?.35:.12);
+   let pair=0;for(const c of actualClaims(v))if(c.kind==='suspect'&&c.partner!==undefined&&c.speaker!==v.seat&&v.round-c.round<=1&&(x.mask&(1<<c.target))&&(x.mask&(1<<c.partner)))pair+=signal.credibility[c.speaker]*(1-.65*model.probabilities[c.speaker])*(c.round===v.round?.35:.12);
    return {mask:x.mask,w:x.w*Math.exp(delta+Math.min(.65,pair))};});
   const sum=worlds.reduce((a,x)=>a+x.w,0),p=Array(v.n).fill(0);
   if(sum>0){for(const x of worlds){x.w/=sum;for(let i=0;i<v.n;i++)if(x.mask&(1<<i))p[i]+=x.w;}return {worlds,probabilities:p,social:signal};}
