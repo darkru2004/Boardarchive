@@ -10182,6 +10182,126 @@
           }
         ]
       }
+    },
+    {
+      "id": "the-resistance",
+      "file": "the-resistance.js",
+      "name": "더 레지스탕스",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 5,
+        "max": 10
+      },
+      "minutes": 30,
+      "desc": "비밀 진영을 배정받고 원정대를 선정해 찬반 투표와 임무를 수행하는 심리전. 기본 AI 싱글 플레이.",
+      "theme": {
+        "accent": "#c9ad65",
+        "table": "#293b4c",
+        "table2": "#15202b",
+        "glyph": "?"
+      },
+      "wide": true,
+      "immersive": true,
+      "category": "deduction",
+      "tags": [
+        "deduction",
+        "bluffing"
+      ],
+      "bgg": {
+        "id": 41114,
+        "weight": 1.59,
+        "checked": "2026-12-12",
+        "basis": "original"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "card-resistance",
+            "label": "카드 저항군",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "card-spy",
+            "label": "카드 스파이",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "card-approve",
+            "label": "카드 찬성",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "card-reject",
+            "label": "카드 반대",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "card-success",
+            "label": "카드 성공",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "card-fail",
+            "label": "카드 실패",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "back",
+            "label": "비밀 카드 뒷면",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "bg",
+            "label": "게임 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1
+          },
+          {
+            "id": "leader",
+            "label": "대장",
+            "w": 256,
+            "h": 256,
+            "max": 1
+          },
+          {
+            "id": "team",
+            "label": "원정대",
+            "w": 256,
+            "h": 256,
+            "max": 1
+          },
+          {
+            "id": "mission-success",
+            "label": "임무 성공",
+            "w": 256,
+            "h": 256,
+            "max": 1
+          },
+          {
+            "id": "mission-fail",
+            "label": "임무 실패",
+            "w": 256,
+            "h": 256,
+            "max": 1
+          }
+        ]
+      }
     }
   ],
   "archivedGames": [
