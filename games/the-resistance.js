@@ -1,0 +1,191 @@
+import {newGame,currentSeat,isOver,legalMoves,applyMove,viewFor,result} from './the-resistance/rules.js';
+import {botChoose} from './the-resistance/ai.js';
+import {createCardKit} from '../src/card-kit.js';
+import {modal} from '../src/ui.js';
+
+const meta={id:'the-resistance',name:'더 레지스탕스',version:'0.1.0',compatVersion:1,players:{min:5,max:10},minutes:30,autosave:{schema:1}};
+const clone=x=>JSON.parse(JSON.stringify(x));
+const labels={resistance:'저항군',spy:'스파이',approve:'찬성',reject:'반대',success:'성공',fail:'실패'};
+const colors={resistance:'#295b8a',spy:'#8b303d',approve:'#315b89',reject:'#8b303d',success:'#295b8a',fail:'#8b303d'};
+const definitions=Object.keys(labels).map(id=>({id,label:labels[id],renderer:'image',art:{group:'card-'+id,slot:1},fallback:{label:labels[id],color:colors[id]}}));
+const backs=[{id:'common',label:'비밀 카드',art:{group:'back',slot:1},color:'#243443'}];
+const tokenDefinitions=[
+ {type:'leader',kind:'marker',label:'대장',size:26,artKey:'leader',fallback:{color:'#b28a32',glyph:'장'}},
+ {type:'team',kind:'marker',label:'원정대',size:22,artKey:'team',fallback:{color:'#36699a',glyph:'✓'}},
+ {type:'success',kind:'marker',label:'임무 성공',size:32,artKey:'mission-success',fallback:{color:'#295b8a',glyph:'✓'}},
+ {type:'fail',kind:'marker',label:'임무 실패',size:32,artKey:'mission-fail',fallback:{color:'#8b303d',glyph:'×'}},
+ {type:'pending',kind:'marker',label:'미진행',size:27,fallback:{color:'#566473',glyph:'·'}}
+];
+function cardSnapshot(v,revision,showRole){
+ const own=showRole?[{id:'own-role',face:'front',definitionId:v.role,selectable:false}]:[{id:'own-role-hidden',face:'back',backKey:'common',selectable:false}];
+ let options=[];
+ if(v.currentSeat===v.seat&&showRole){
+  if(v.phase==='vote')options=['approve','reject'];
+  if(v.phase==='mission')options=v.role==='spy'?['success','fail']:['success'];
+ }
+ const cards=options.map(id=>({id:'choice-'+id,face:'front',definitionId:id,selectable:true}));
+ return {revision,zones:[
+  {id:'role',role:'custom',label:'내 비밀 역할',layout:'row',selection:'none',inspect:'front',cards:own,minCardPx:36,preferredCardPx:52},
+  {id:'choice',role:'hand',label:'비밀 선택',layout:'row',selection:'single',inspect:'none',cards,minCardPx:44,preferredCardPx:78}
+ ]};
+}
+function tokenSnapshot(v,revision,selected=[]){
+ const zones=[],tokens=[];
+ const add=(id,type,zone)=>tokens.push({id,type,quantity:1,visibility:'public',location:{zoneId:zone}});
+ for(let i=0;i<5;i++){
+  const zone='mission-'+i;zones.push({id:zone});
+  const m=v.missions.find(x=>x.round===i);add(zone,m?m.success?'success':'fail':'pending',zone);
+ }
+ for(let i=0;i<v.n;i++){
+  const leader='leader-'+i,team='team-'+i;zones.push({id:leader},{id:team});
+  if(i===v.leader)add('leader','leader',leader);
+  if((v.phase==='team'?selected:v.team).includes(i))add('team-'+i,'team',team);
+ }
+ return {revision,zones,tokens};
+}
+function mount(container,ctx){
+ const doc=container.ownerDocument,root=doc.createElement('div');root.className='g-resistance';container.replaceChildren(root);
+ const style=doc.createElement('style');style.textContent=CSS;root.append(style);
+ const el=(tag,cl='',text)=>{const n=doc.createElement(tag);if(cl)n.className=cl;if(text!==undefined)n.textContent=text;return n;};
+ const role=(n,r)=>{n.dataset.uiRole=r;return n;};
+ const button=(text,fn,kind='secondary')=>{const b=role(el('button','rs-btn',text),'button-'+kind);b.type='button';b.onclick=fn;return b;};
+ const nm=i=>ctx.players[i]?.human?'나':ctx.players[i]?.name||'P'+(i+1);
+ const me=ctx.players.find(p=>p.human)?.seat??0;
+ const s=ctx.resumeState?clone(ctx.resumeState):newGame({players:ctx.players,rng:ctx.rng});
+ let dead=false,finished=false,paused=false,fast=false,timer=null,revision=0,selected=[],showRole=false,popup=null,error='',lastSeq=-1;
+ const fx=ctx.fx?.scope?.(root);
+ const background=ctx.artAt?.('bg')?.[0]||ctx.art?.('bg')?.[0];if(background)root.style.backgroundImage='url('+JSON.stringify(background)+')';
+ const body=el('div','rs-body');root.append(body);
+ const top=el('div','rs-top'),missions=el('div','rs-missions'),reject=el('div','rs-reject'),grid=el('div','rs-grid'),center=role(el('section','rs-center'),'panel-standard'),status=el('div','rs-status'),talk=el('div','rs-talk'),actions=el('div','rs-actions'),bottom=el('div','rs-bottom'),roleZone=el('div','rs-role-zone'),choiceZone=el('div','rs-choice-zone'),controls=el('div','rs-controls');
+ top.append(missions,reject);center.append(status,talk);bottom.append(roleZone,choiceZone);body.append(top,grid,center,bottom,actions,controls);
+ const anchors=new Map(),missionNodes=[],seats=[];
+ for(let i=0;i<5;i++){
+  const n=el('div','rs-mission'),mark=el('div','rs-marker'),caption=el('span','',String(i+1)+'차');n.append(caption,mark);missions.append(n);anchors.set('mission-'+i,mark);missionNodes.push(n);
+ }
+ for(let i=0;i<s.n;i++){
+  const node=role(el('button','rs-seat'),'panel-player');node.type='button';node.dataset.seat=i;
+  const av=el('div','rs-avatar'),avatar=ctx.avatar?.(i,ctx.ui?.theme?'css':50);if(avatar)av.append(avatar);else av.textContent=nm(i).slice(0,1);
+  const name=el('b','rs-name',nm(i)),marks=el('div','rs-marks'),leader=el('span','rs-seat-marker'),team=el('span','rs-seat-marker'),detail=el('small','rs-detail'),bubble=role(el('div','rs-bubble'),'bubble-speech');
+  marks.append(leader,team);node.append(av,name,marks,detail,bubble);grid.append(node);anchors.set('leader-'+i,leader);anchors.set('team-'+i,team);seats.push({node,detail,bubble,leader,team});
+  node.onclick=()=>selectSeat(i);
+ }
+ grid.dataset.count=String(s.n);
+ const token=ctx.tokens?.mount?.(root,{definitions:tokenDefinitions,resolveAnchor:l=>anchors.get(l.zoneId),fxOwner:'game',soundOwner:'game'});
+ const cards=createCardKit({root,definitions,backs,resolveArt:ref=>ctx.artAt?.(ref.group)?.[ref.slot-1]||ctx.art?.(ref.group)?.[ref.slot-1]||null,numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx,fxOwner:'game',onIntent:intent=>{
+  if(intent.type!=='activate'||intent.zoneId!=='choice')return;
+  const id=intent.cardIds[0]?.replace('choice-','');if(id)submitChoice(id);
+ }});
+ cards.mountZone(roleZone,{id:'role',heightLimit:66});cards.mountZone(choiceZone,{id:'choice',heightLimit:94});
+ const display=ctx.dialogue?.createDisplay?.({readMs:ctx.readMs,onChange:(seat,line)=>{if(!dead&&seats[seat])seats[seat].bubble.textContent=line||'';}});
+ const say=(seat,key,eventId)=>{if(ctx.players[seat]?.human)return;const line=ctx.dialogue?.say?.(seat,key,{eventId});if(line)display?.show(seat,line);};
+ const view=()=>viewFor(s,me);
+ const mine=()=>!dead&&!finished&&!paused&&showRole&&!isOver(s)&&currentSeat(s)===me;
+ function selectSeat(i){
+  if(!mine()||s.phase!=='team'){openSeat(i);return;}
+  if(selected.includes(i))selected=selected.filter(x=>x!==i);else if(selected.length<view().teamSize)selected=[...selected,i].sort((a,b)=>a-b);
+  draw();
+ }
+ function openPopup(content){popup?.close();popup=modal(content,{onClose:()=>{popup=null;}});}
+ function closeButton(){return button('닫기',()=>popup?.close());}
+ function openSeat(i){
+  const v=view(),box=el('div','rs-popup');box.append(el('h3','',nm(i)));
+  if(showRole&&(i===me||v.knownSpies.includes(i)||v.revealedRoles))box.append(el('p','',labels[v.revealedRoles?.[i]||(i===me?v.role:'spy')]));
+  box.append(el('p','',v.leader===i?'현재 대장':'참가자'),el('p','','원정대 참여 '+v.missions.filter(m=>m.team.includes(i)).length+'회'));
+  for(const h of v.history.slice(-8).reverse())box.append(el('p','',(h.round+1)+'차 · '+(h.votes[i]?'찬성':'반대')+' · '+(h.approved?'가결':'부결')));
+  box.append(closeButton());openPopup(box);
+ }
+ function history(){
+  const v=view(),box=el('div','rs-popup');box.append(el('h3','','공개 기록'));
+  if(!v.history.length)box.append(el('p','','아직 공개된 투표가 없어.'));
+  for(const h of v.history.slice().reverse()){
+   const item=el('section','rs-history-row');item.append(el('b','',(h.round+1)+'차 / '+h.attempt+'번째 제안 · '+(h.approved?'가결':'부결')),el('p','','대장 '+nm(h.leader)+' · 원정대 '+h.team.map(nm).join(', ')),el('p','','찬성: '+h.votes.flatMap((x,i)=>x?[nm(i)]:[]).join(', ')),el('p','','반대: '+h.votes.flatMap((x,i)=>!x?[nm(i)]:[]).join(', ')));
+   const m=h.approved&&v.missions.find(x=>x.round===h.round);if(m)item.append(el('p','',(m.success?'임무 성공':'임무 실패')+' · 실패 카드 '+m.fails+'장'));
+   box.append(item);
+  }
+  box.append(closeButton());openPopup(box);
+ }
+ function help(){
+  const v=view(),box=el('div','rs-popup');box.append(el('h3','','게임 방법'),el('p','','대장이 원정대를 고르면 전원이 비밀리에 찬반 투표한다. 과반 찬성 시 원정대만 임무 카드를 낸다.'),el('p','','저항군은 성공 카드만, 스파이는 성공 또는 실패 카드를 낼 수 있다. 임무 실패 카드의 제출자는 공개하지 않는다.'),el('p','','임무 3회 성공은 저항군 승리, 3회 실패 또는 연속 5회 부결은 스파이 승리. 7인 이상 4차 임무는 실패 카드 2장 필요.'),el('p','','현재 필요한 인원: '+v.teamSize+'명 · 실패 조건: '+v.failThreshold+'장'),closeButton());openPopup(box);
+ }
+ function submitChoice(id){
+  if(!mine())return;
+  const moves=legalMoves(s),m=s.phase==='vote'?moves.find(m=>m.approve===(id==='approve')):s.phase==='mission'?moves.find(m=>m.fail===(id==='fail')):null;
+  if(m&&((s.phase==='vote'&&['approve','reject'].includes(id))||(s.phase==='mission'&&['success','fail'].includes(id))))act(m);
+ }
+ function save(){if(!dead&&!finished)ctx.autosave?.(clone(s));}
+ function finish(){if(dead||finished||!isOver(s))return;finished=true;clearTimeout(timer);ctx.finish(result(s));}
+ function draw(){
+  if(dead)return;const v=view(),local=mine(),chosen=v.phase==='team'?selected:v.team,last=v.history.at(-1),m=v.missions.at(-1);
+  for(let i=0;i<5;i++){const n=missionNodes[i],done=v.missions.find(x=>x.round===i);n.dataset.state=done?done.success?'success':'fail':i===v.round&&!v.winner?'active':'pending';n.title=done?(done.success?'성공':'실패')+' · 실패 카드 '+done.fails+'장':String(i+1)+'차 임무';}
+  reject.replaceChildren(el('span','','연속 부결 '+v.rejections+'/5'));for(let i=0;i<5;i++)reject.append(el('i',i<v.rejections?'on':''));
+  for(let i=0;i<v.n;i++){
+   const {node,detail}=seats[i];node.classList.toggle('active',v.currentSeat===i&&!v.winner);node.classList.toggle('selected',chosen.includes(i));node.setAttribute('aria-pressed',String(chosen.includes(i)));node.setAttribute('aria-label',nm(i)+(chosen.includes(i)?' 원정대':''));
+   detail.textContent=v.revealedRoles?labels[v.revealedRoles[i]]:showRole&&v.knownSpies.includes(i)?'스파이':i===me?'내 자리':last?last.votes[i]?'찬성':'반대':'';
+  }
+  if(!showRole)status.textContent='비밀 역할을 확인하세요';
+  else if(v.winner)status.textContent=labels[v.winner]+' 승리!';
+  else if(v.phase==='team')status.textContent=(v.round+1)+'차 임무 · '+nm(v.leader)+' 원정대 선정 '+(local?selected.length+'/':'')+v.teamSize+'명';
+  else if(v.phase==='vote')status.textContent='원정대 찬반 투표 · '+v.submitted+'/'+v.n+'명 제출';
+  else status.textContent='비밀 임무 수행 · '+v.submitted+'/'+v.team.length+'명 제출';
+  talk.textContent=error||(v.phase==='mission'?'임무 카드는 모두 낼 때까지 비공개':m&&v.phase==='team'?'직전 임무 '+(m.success?'성공':'실패')+' · 실패 카드 '+m.fails+'장':last?'직전 투표 '+(last.approved?'가결':'부결')+' · 찬성 '+last.votes.filter(Boolean).length+'명':'원정대 선정과 투표를 보고 상대를 판단하세요.');
+  actions.replaceChildren();controls.replaceChildren();
+  if(!showRole){actions.append(button('내 역할 공개',()=>{showRole=true;draw();pump();},'primary'));}
+  else if(v.winner){actions.append(button('결과 및 기록',finish,'primary'));}
+  else if(local&&v.phase==='team'){
+   const b=button('원정대 확정 '+selected.length+'/'+v.teamSize,()=>{if(selected.length===v.teamSize)act({type:'team',team:selected.slice()});},'primary');b.disabled=selected.length!==v.teamSize;actions.append(b);
+  }else if(local&&v.phase==='vote'){actions.append(button('찬성',()=>submitChoice('approve'),'primary'),button('반대',()=>submitChoice('reject'),'danger'));}
+  else if(local&&v.phase==='mission'){actions.append(button('성공',()=>submitChoice('success'),'primary'));if(v.role==='spy')actions.append(button('실패',()=>submitChoice('fail'),'danger'));}
+  else actions.append(el('span','rs-wait',paused?'AI 일시 정지':nm(v.currentSeat)+' 선택 중'));
+  controls.append(button('공개 기록',history),button('규칙',help));
+  if(!v.winner&&showRole){controls.append(button(paused?'AI 재개':'AI 정지',()=>{paused=!paused;draw();pump();}),button(fast?'보통 속도':'빠르게',()=>{fast=!fast;draw();pump();}));}
+  // Presentation revisions are independent from authoritative sequence.
+  const rev=revision++;
+  cards.setView(cardSnapshot(v,rev,showRole));choiceZone.hidden=!(local&&(v.phase==='vote'||v.phase==='mission'));
+  if(token)token.setView(tokenSnapshot(v,rev,selected),{animate:false});
+  else for(let i=0;i<v.n;i++){seats[i].leader.textContent=i===v.leader?'장':'';seats[i].team.textContent=chosen.includes(i)?'✓':'';}
+  roleZone.classList.toggle('rs-hidden-role',!showRole);
+ }
+ function act(m){
+  if(dead||finished||isOver(s))return;
+  const before=s.phase,actor=currentSeat(s),hist=s.history.length,missions=s.missions.length;
+  try{applyMove(s,m,ctx.rng);}catch(e){error='선택 오류: '+e.message;paused=true;draw();return;}
+  selected=[];draw();save();
+  if(s.history.length>hist){const h=s.history.at(-1);fx?.play?.('reveal',{els:seats.map(x=>x.node),power:1,eventId:'vote-'+s.seq});say(h.leader,h.approved?'team.approved':'team.rejected','vote-'+s.seq);}
+  if(s.missions.length>missions){const x=s.missions.at(-1);fx?.play?.('roundEnd',{text:x.success?'임무 성공':'임무 실패',sub:'실패 카드 '+x.fails+'장',eventId:'mission-'+s.seq});say(x.leader,x.success?'mission.success':'mission.fail','mission-'+s.seq);}
+  else if(before==='team'){fx?.sfx?.('card.slide',{eventId:'team-'+s.seq});say(actor,'team.propose','team-'+s.seq);}
+  if(isOver(s)){fx?.play?.(s.winner===s.roles[me]?'win':'lose',{el:center,text:labels[s.winner]+' 승리',eventId:'end-'+s.seq});return;}
+  pump();
+ }
+ function pump(){
+  clearTimeout(timer);timer=null;if(dead||finished||paused||!showRole||isOver(s)||currentSeat(s)===me)return;
+  const seq=s.seq,seat=currentSeat(s),ms=fast?65:s.phase==='team'?850:250;
+  timer=setTimeout(()=>{if(dead||finished||paused||s.seq!==seq||currentSeat(s)!==seat)return;try{const p=ctx.players[seat];act(botChoose(s,p?.traits||{},ctx.rng,{seat}).move);}catch(e){paused=true;error='AI 중단: '+e.message;draw();}},ctx.delay?.(ms)??ms);
+ }
+ draw();save();
+ return {destroy(){if(dead)return;dead=true;clearTimeout(timer);popup?.close();display?.dispose?.();cards.dispose();token?.destroy();fx?.releaseScope?.();root.remove();}};
+}
+const CSS=`
+.g-resistance{box-sizing:border-box;width:100%;height:100%;min-height:0;max-height:100dvh;color:#f0f3f7;background:#15202b center/cover no-repeat;font:14px system-ui;overflow:hidden}
+.g-resistance .rs-body{box-sizing:border-box;height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;gap:5px;padding:6px 44px 6px 6px;background:#10192375}
+.g-resistance .rs-top{display:grid;gap:3px}.g-resistance .rs-missions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.g-resistance .rs-mission{border:1px solid #536476;border-radius:7px;background:#20303e;display:flex;flex-direction:column;align-items:center;min-width:0;font-size:11px;padding:2px}
+.g-resistance .rs-mission[data-state=active]{outline:2px solid #d6b75c;outline-offset:-2px}.g-resistance .rs-mission[data-state=success]{background:#1d4a72}.g-resistance .rs-mission[data-state=fail]{background:#672b36}
+.g-resistance .rs-marker{min-width:44px;min-height:44px;display:grid;place-items:center}.g-resistance .rs-reject{display:flex;align-items:center;gap:5px;font-size:11px;padding:0 3px}.g-resistance .rs-reject i{width:9px;height:9px;border-radius:50%;background:#536476}.g-resistance .rs-reject i.on{background:#dd6360}
+.g-resistance .rs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:4px;min-height:0}
+.g-resistance .rs-grid[data-count="5"],.g-resistance .rs-grid[data-count="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g-resistance .rs-grid[data-count="8"],.g-resistance .rs-grid[data-count="9"],.g-resistance .rs-grid[data-count="10"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g-resistance .rs-seat[data-ui-role]{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto;grid-template-columns:minmax(0,1fr);align-items:center;justify-items:center;padding:3px!important;min-height:0;min-width:0;background:#293b4cbd;color:inherit;border:1px solid #637689;border-radius:9px;cursor:pointer;overflow:visible}
+.g-resistance .rs-seat.active{outline:2px solid #edc970;outline-offset:-2px}.g-resistance .rs-seat.selected{box-shadow:inset 0 0 0 2px #71a9e4}
+.g-resistance .rs-avatar{width:min(100%,90px);height:100%;min-height:0;display:grid;place-items:center;overflow:hidden}.g-resistance .rs-avatar>.av{width:100%!important;height:100%!important;min-height:0;min-width:0;margin:0!important;border-radius:7px;background-size:cover}
+.g-resistance .rs-name{font-size:clamp(11px,3vw,15px);max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.g-resistance .rs-detail{font-size:10px;min-height:12px;color:#d9e6f3}
+.g-resistance .rs-marks{position:absolute;top:0;right:0;display:flex;flex-direction:column;pointer-events:none}.g-resistance .rs-seat-marker{width:27px;height:28px;display:grid;place-items:center}
+.g-resistance .rs-seat-marker .ba-token{transform-origin:top right}.g-resistance .rs-bubble{position:absolute;z-index:8;bottom:100%;left:0;right:0;padding:4px!important;font-size:11px;pointer-events:none;background:#e4e8ee;color:#17202b;overflow-wrap:anywhere;border-radius:6px}.g-resistance .rs-bubble:empty{display:none}
+.g-resistance .rs-center[data-ui-role]{min-height:0;padding:5px!important;background:#1b2938d9;border:1px solid #657587;border-radius:7px}.g-resistance .rs-status{font-weight:700;font-size:13px}.g-resistance .rs-talk{font-size:11px;color:#ccd8e4;line-height:1.25;min-height:14px}
+.g-resistance .rs-bottom{display:grid;grid-template-columns:minmax(70px,1fr) minmax(0,2fr);gap:4px;align-items:center;min-height:0}.g-resistance .rs-role-zone,.g-resistance .rs-choice-zone{min-width:0;max-height:112px;overflow:hidden}.g-resistance .ba-card-zone-header{font-size:10px}.g-resistance .ba-card-zone-count{display:none}.g-resistance .rs-hidden-role{opacity:.8}
+.g-resistance .rs-actions,.g-resistance .rs-controls{display:flex;gap:4px;align-items:center;min-width:0}.g-resistance .rs-btn[data-ui-role]{flex:1;min-width:0;min-height:40px;padding:4px!important;font-size:12px;border-radius:6px;white-space:normal;color:inherit;background:#314459;border:1px solid #71859b;cursor:pointer}.g-resistance .rs-btn[data-ui-role=button-primary]{background:#2d6494}.g-resistance .rs-btn[data-ui-role=button-danger]{background:#883a43}.g-resistance .rs-btn:disabled{opacity:.45;cursor:default}.g-resistance .rs-controls .rs-btn{min-height:34px;font-size:10px}.g-resistance .rs-wait{flex:1;text-align:center;min-height:35px;display:grid;place-items:center}
+.rs-popup{max-height:75dvh;overflow:auto}.rs-popup p{margin:5px 0;font-size:13px}.rs-history-row{padding:8px;border-bottom:1px solid #8885}
+@media(orientation:landscape){.g-resistance .rs-body{grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;gap:5px}.g-resistance .rs-top{grid-column:1/-1}.g-resistance .rs-grid{grid-column:1;grid-row:2/5;grid-template-columns:repeat(5,minmax(0,1fr))!important}.g-resistance .rs-center{grid-column:2;grid-row:2}.g-resistance .rs-bottom{grid-column:2;grid-row:3}.g-resistance .rs-actions{grid-column:2;grid-row:4}.g-resistance .rs-controls{grid-column:1/-1;grid-row:5}.g-resistance .rs-avatar{width:min(100%,110px)}}
+`;
+const game={meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,viewFor,result,mount};
+export {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,viewFor,result,mount,cardSnapshot,tokenSnapshot};
+export default game;

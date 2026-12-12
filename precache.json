@@ -1,6 +1,6 @@
 {
- "build": "9b05b43219",
- "at": "2026-12-12 06:36",
+ "build": "8da0378bbf",
+ "at": "2026-12-12 11:41",
  "files": [
   "./",
   "README.md",
@@ -233,6 +233,9 @@
   "games/suzume-jong-rules.js",
   "games/suzume-jong.js",
   "games/the-game.js",
+  "games/the-resistance.js",
+  "games/the-resistance/ai.js",
+  "games/the-resistance/rules.js",
   "games/thirteen-clues.js",
   "games/ticket-to-ride.js",
   "games/tiny-towns-ai.mjs",
