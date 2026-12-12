@@ -235,7 +235,7 @@ function mount(container, ctx) {
   root.append(header, seatBox, reveal, board, status, hand, actions, logbox);
 
   let handHintActive=false;
-  function updateHandHint(){if(!handHintActive)return;const cards=[...hand.children].filter(el=>el.classList.contains('sn-card')),rect=hand.getBoundingClientRect();const visible=cards.filter(el=>{const r=el.getBoundingClientRect();return Math.min(r.right,rect.right)-Math.max(r.left,rect.left)>r.width*.5;});const first=cards.indexOf(visible[0])+1,last=cards.indexOf(visible.at(-1))+1;const more=hand.scrollWidth>hand.clientWidth+2;status.textContent='내 카드 '+cards.length+'장'+(more?' · '+(first>0?first+'–'+last+'번째 · ':'')+'← 좌우로 밀기 →':'');}
+  function updateHandHint(){if(!handHintActive)return;const cards=[...hand.children].filter(el=>el.classList.contains('sn-card')),rect=hand.getBoundingClientRect();const visible=cards.filter(el=>{const r=el.getBoundingClientRect();return Math.min(r.right,rect.right)-Math.max(r.left,rect.left)>r.width*.5;});const first=cards.indexOf(visible[0])+1,last=cards.indexOf(visible.at(-1))+1;const more=hand.scrollWidth>hand.clientWidth+2;const hint=status.querySelector('.sn-handhint');if(hint)hint.textContent='내 카드 '+cards.length+'장'+(more?' · '+(first>0?first+'–'+last+'번째 · ':'')+'↔':'');}
   hand.addEventListener('scroll',updateHandHint,{passive:true});
   let standingSeat=null;
   function draw(v) {
@@ -318,11 +318,14 @@ function mount(container, ctx) {
       : `공개를 기다리는 중… (${v.chose.filter(Boolean).length}/${v.n})`;
     status.classList.toggle('sn-alert', !!(low && head.seat === v.you));
     handHintActive=canPick;
-    if(canPick)updateHandHint();
-
+    status.classList.toggle('sn-inline-choice',canPick);
     actions.replaceChildren();
     if (canPick) {
-      const b = e('button', 'sn-confirm', selected == null ? '낼 카드 한 장을 고르세요' : `${selected}번 제출`); b.setAttribute('data-skin', 'button'); b.disabled = selected == null; b.onclick = () => submit(selected); actions.append(b);
+      const hint=e('span','sn-handhint');
+      hint.title='손패는 좌우로 밀어서 확인할 수 있어요.';
+      if(selected==null){status.replaceChildren(e('span','sn-pickprompt','낼 카드 한 장을 고르세요'),hint);}
+      else{const b=e('button','sn-confirm sn-inline-submit',`${selected}번 제출`);b.setAttribute('data-skin','button');b.onclick=()=>submit(selected);status.replaceChildren(b,hint);}
+      updateHandHint();
     } else if (v.phase === 'round' && !guest) {
       const b = e('button', 'sn-confirm', '다음 라운드'); b.setAttribute('data-skin', 'button'); b.disabled = busy; b.onclick = () => act({ type: 'next' }); actions.append(b);
     }
@@ -517,7 +520,7 @@ const dragMaster=BoardDrag.mount(root,{
     Promise.resolve(scene('deal', { from: q('.sn-deck .sn-card'), els: [...board.querySelectorAll('.sn-card'), ...hand.children], flip: true })).catch(() => {})
       .then(() => { if (!dead) { busy = false; refresh(); pump(); } });
   }
-  const cardUi=attachCardUiPreset(root,'six-nimmt',{defaultPreset:1,css:SN_PARTY_CSS+SN_FINAL_CSS});
+  const cardUi=attachCardUiPreset(root,'six-nimmt',{defaultPreset:1,css:SN_PARTY_CSS+SN_FINAL_CSS+SN_INLINE_SUBMIT_CSS});
   return {
     destroy() {
       dead = true; cardUi.dispose(); flight?.releaseScope?.(); fx?.releaseScope?.(); flightHost.remove(); dragMaster.destroy(); timers.forEach(clearTimeout); material();
@@ -626,5 +629,17 @@ const SN_FINAL_CSS=`
  }
  .g-six-nimmt.g-six-nimmt .sn-actions:empty{display:none}
  .g-six-nimmt.g-six-nimmt .sn-hand{scrollbar-width:thin;scrollbar-color:#c7a971 #342921;touch-action:pan-x}
+}
+`;
+
+const SN_INLINE_SUBMIT_CSS=`
+.g-six-nimmt.g-six-nimmt .sn-actions:empty{display:none!important}
+.g-six-nimmt.g-six-nimmt .sn-status.sn-inline-choice{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:0 4px}
+.g-six-nimmt.g-six-nimmt .sn-pickprompt{flex:1;min-width:0;text-align:left}
+.g-six-nimmt.g-six-nimmt .sn-handhint{flex:0 0 auto;white-space:nowrap;font-size:11px;color:#e4d5b9;font-weight:500}
+.g-six-nimmt.g-six-nimmt .sn-inline-submit[data-ui-role]:not(#_):not(#_){flex:1;min-width:0!important;min-height:44px!important;max-width:260px;padding:2px 8px!important;font-size:13px;line-height:1.1}
+@media(max-width:700px) and (orientation:portrait){
+ .g-six-nimmt.g-six-nimmt .sn-status.sn-inline-choice{min-height:44px;gap:4px}
+ .g-six-nimmt.g-six-nimmt .sn-handhint{font-size:10px}
 }
 `;
