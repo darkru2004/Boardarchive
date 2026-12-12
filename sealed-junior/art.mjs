@@ -1,0 +1,73 @@
+function artModule(){
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=(x,y,w,h,f,st='none',rx=5)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" stroke="${st}" stroke-width="1.5"/>`;
+const O=(x,y,r,f,st='none',w=1.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${st}" stroke-width="${w}"/>`;
+const P=(d,f,st='none',w=2)=>`<path d="${d}" fill="${f}" stroke="${st}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const T=(x,y,t,z=13,f='#58412f',w=600)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${z}" font-family="system-ui,sans-serif" font-weight="${w}" fill="${f}">${esc(t)}</text>`;
+const G=(x,y,s,v)=>`<g transform="translate(${x} ${y}) scale(${s})">${v}</g>`;
+const star=(x,y,r,f='#ffd35c',st='#b57937')=>`<polygon points="${Array.from({length:10},(_,i)=>{let a=-Math.PI/2+i*Math.PI/5,k=i%2?r*.43:r;return `${(x+Math.cos(a)*k).toFixed(1)},${(y+Math.sin(a)*k).toFixed(1)}`}).join(' ')}" fill="${f}" stroke="${st}" stroke-width="2" stroke-linejoin="round"/>`;
+const drop=(x,y,s=1)=>G(x,y,s,P('M0 -12Q-11 2 -8 8Q0 18 8 8Q11 2 0 -12Z','#79cbe1','#418da9')+P('M-3 1Q-6 5 -3 8','none','#e5faff',2));
+const tag=(x,y,i)=>R(x-14,y-11,28,22,'#fff9df','#9b734a',4)+T(x,y+5,String(i).padStart(2,'0'),14,'#493b2a',800);
+const shadow=(x,y,rx,ry)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#584431" opacity=".14"/>`;
+const symbol=(k,x,y,s=1)=>G(x,y,s,({triangle:P('M0 -21L23 19H-23Z','#f4c951','#ae823a'),square:R(-19,-19,38,38,'#a8bcf1','#6476b6',3),circle:O(0,0,20,'#6dcae6','#458da7'),star:star(0,0,25,'#f9aece','#b76b9a'),tree:P('M-5 12H6V24H-5Z','#8e6847')+P('M0 -27L24 4H13L27 16H-27L-13 4H-24Z','#74ab77','#3c8059'),flower:Array.from({length:6},(_,i)=>O(Math.cos(i*Math.PI/3)*14,Math.sin(i*Math.PI/3)*14,10,'#ee9cb7','#c47b96')).join('')+O(0,0,9,'#ffe18a'),pond:`<ellipse cx="0" cy="7" rx="27" ry="15" fill="#73c9e3" stroke="#4f9fb1" stroke-width="2"/>`+P('M-20 3q8 -5 16 0m1 9q9 -5 17 0','none','#e5f8f4',2)})[k]||'');
+const bunting=(x,y,scale=1)=>G(x,y,scale,P('M0 0Q120 28 240 0','none','#a7784c',2)+P('M24 9L50 14L37 42Z','#f5cc60','#b58b4d')+P('M107 19h29v31h-29Z','#82cce4','#4d8ca1')+O(121.5,33,8,'#e7faff')+P('M188 14h30v28l-15 -8 -15 8Z','#eaa1bc','#bd7194')+star(203,26,10,'#fff3b6','#a76f70'));
+const tree=(x,y,s=1)=>G(x,y,s,shadow(0,62,39,8)+R(-7,-5,14,65,'#a77a50','#876242',3)+O(-24,-7,29,'#8ebd82','#6b9f6c')+O(22,-8,30,'#a8cc83','#70a16a')+O(0,-32,36,'#94c786','#72a470')+O(-9,-42,9,'#bedc9c'));
+const flower=(x,y,s=1)=>G(x,y,s,P('M0 0V23m0 -7q12 -9 15 -5','none','#56895e',2)+symbol('flower',0,0,.28));
+const door=(x,y,w,h,color)=>R(x,y,w,h,'#b58257','#885b3b',4)+R(x+5,y+5,w-10,h-5,color,'#865a42',4)+R(x+11,y+12,w-22,h*.33,'#f3e3b2','#9c7854',3)+P(`M${x+10} ${y+h*.62}H${x+w-10}`,'none','#9b7355',2)+O(x+w-14,y+h*.55,4,'#d9a949','#875d3e');
+const windowArt=(x,y,w,h)=>R(x,y,w,h,'#c19264','#895f41',6)+R(x+5,y+5,w-10,h-10,'#b8dfec','#89694c',4)+P(`M${x+w/2} ${y+5}V${y+h-5}M${x+5} ${y+h/2}H${x+w-5}`,'none','#a98861',3)+P(`M${x+11} ${y+h*.4}l${w*.2} -12m0 12l${w*.2} -12`,'none','#e7f7ff',3);
+const wood=(x,y,w,h)=>R(x,y,w,h,'#c69562','#9b7249',4)+P(`M${x+7} ${y+h*.25}q${w*.4} -7 ${w*.78} 0M${x+8} ${y+h*.72}q${w*.5} 8 ${w*.8} 0`,'none','#ac8256',1);
+const fox=(x,y,s=1,happy=false)=>G(x,y,s,shadow(0,67,54,10)+P('M25 43q70 -42 58 -2q-13 37 -61 20Z','#e5a06b','#af714b')+P('M67 19q25 0 16 21q-7 18 -27 23Z','#fff2d3','#b88a69')+P('M-23 17Q-45 45 -34 64H29Q43 34 21 17Z','#77a8b1','#507b86')+P('M-42 -17L-39 -71L-8 -39M42 -17L39 -71L8 -39','#d98956','#ad693f',3)+P('M-36 -56L-19 -37L-34 -28M36 -56L19 -37L34 -28','#f5c5a5')+O(0,-13,45,'#eaa16b','#b77d4f',2)+P('M-41 -3Q-25 4 0 12Q25 4 41 -3Q31 35 0 34Q-31 35 -41 -3Z','#fff2da','#c48d62')+O(-15,-14,4,'#514238')+O(15,-14,4,'#514238')+O(0,8,5,'#5a4038')+P(happy?'M-10 17q10 14 20 0':'M-10 23q10 -8 20 0','none','#654b40',2)+O(-25,-1,6,'#ebad9d')+O(25,-1,6,'#ebad9d'));
+const mayor=(x,y,s=1,happy=false)=>G(x,y,s,shadow(0,67,45,8)+P('M-30 15Q-45 43 -31 64H31Q43 43 30 15Z','#9a82b7','#746093')+O(-32,-43,18,'#c39e77','#94714f')+O(32,-43,18,'#c39e77','#94714f')+O(0,-10,45,'#d6b48d','#a17d5a',2)+O(0,9,23,'#f4e0c1')+O(-15,-16,4,'#4c3c2e')+O(15,-16,4,'#4c3c2e')+O(0,2,5,'#554133')+P(happy?'M-10 15q10 12 20 0':'M-9 17q9 -5 18 0','none','#674d37',2)+R(-34,-61,68,13,'#5b608b','#444a74',4)+R(-24,-79,48,22,'#7c83b0','#4b507e',3)+O(0,42,5,'#f4d171'));
+const wheel=(x,y,r)=>shadow(x,y+r+4,r,6)+O(x,y,r,'#a47851','#755537',3)+O(x,y,r*.72,'#edcb8b','#9e7447',2)+Array.from({length:6},(_,i)=>{let a=i*Math.PI/3;return P(`M${x+Math.cos(a)*r*.24} ${y+Math.sin(a)*r*.24}L${x+Math.cos(a)*r*.66} ${y+Math.sin(a)*r*.66}`,'none','#ac8050',5)}).join('')+star(x,y,r*.23,'#694b37','#593d2b');
+const box=(x,y,w,h,kind='star')=>shadow(x+w/2,y+h+3,w*.56,6)+R(x,y,w,h,kind==='star'?'#d9aa6c':'#d87b76','#9f6745',4)+P(`M${x} ${y+14}H${x+w}M${x+9} ${y}V${y+h}M${x+w-9} ${y}V${y+h}`,'none','#ac8050',2)+symbol(kind==='star'?'star':'flower',x+w/2,y+h*.57,.58);
+const cart=(x,y,s=1,broken=false)=>G(x,y,s,shadow(83,111,92,10)+P('M8 44H160L144 90H22Z','#d6a66e','#936742',3)+P('M15 51H151M21 69H148','none','#a47a4b',2)+P('M158 44L183 14H205','none','#855b40',5)+wheel(44,90,23)+(broken?star(129,89,12,'#765440','#4a392b'):wheel(129,90,23))+box(35,4,86,43));
+const lamp=(x,y,s=1,wet=false,lit=false)=>G(x,y,s,shadow(0,77,62,9)+(lit?`<circle cx="0" cy="-15" r="78" fill="#ffe7a4" opacity=".36"/><circle cx="0" cy="-15" r="61" fill="#fff0a1" opacity=".38"/>`:'')+P('M-34 47L-52 68Q0 84 52 68L34 47Z',wet?'#8796a3':'#d9aa63','#aa7946',2)+R(-14,18,28,40,'#be9254','#8a6941',4)+star(0,-17,52,lit?'#fff5b3':'#f5d47d','#c0954d')+star(0,-17,37,lit?'#fffbcf':'#f9e6ac','#d7ac58')+O(-7,-24,6,'#fff6d6')+(wet?drop(-29,66,.65)+drop(24,70,.75):''));
+const base=(x,y,s=1,wet=false)=>G(x,y,s,shadow(0,40,69,9)+P('M-45 -6L-67 29Q0 48 67 29L45 -6Z',wet?'#9aaeb5':'#d9ae70','#9a7b55',3)+star(0,0,37,wet?'#6d8798':'#f7d37e','#ad8a56')+(wet?drop(-40,24,.9)+drop(32,26,.8):''));
+const bell=(x,y,s=1,rung=false)=>G(x,y,s,shadow(0,67,48,8)+P('M-9 -59H9V-38H-9Z','#bc8d45','#8f6739')+P('M-40 36Q-26 22 -26 -8Q-27 -40 0 -43Q27 -40 26 -8Q26 22 40 36Z','#dfb45e','#9e773d',3)+P('M-16 -26Q-24 -5 -15 20','none','#fff1b0',5)+O(0,42,9,'#a77c40')+P('M-43 36Q0 48 43 36','none','#a27437',4)+(rung?P('M-51 -20q-12 16 -8 34M51 -20q12 16 8 34M-68 -29q-17 24 -9 48M68 -29q17 24 9 48','none','#d7985e',4):''));
+const paper=(title,rows,extra='')=>shadow(162,252,106,9)+R(54,19,212,231,'#e0c79a','#b38b59',7)+R(47,12,212,231,'#fff8e6','#c19c6c',5)+T(153,42,title,16,'#765335',800)+P('M65 53H240','none','#d0b992',1.5)+rows.map((x,i)=>T(153,76+i*23,x,13,'#6c543b')).join('')+extra;
+const sky=()=>R(0,0,320,270,'#cce8ec')+O(277,31,20,'#ffe6a1')+O(44,43,16,'#fff8ed')+O(65,38,21,'#fff8ed')+O(86,45,14,'#fff8ed')+P('M0 149Q85 108 148 156Q239 111 320 152V270H0Z','#a7cb91')+P('M0 177Q145 146 320 174V270H0Z','#c2d7a3')+P('M130 270Q119 220 161 180H201Q151 229 220 270Z','#e8caa1');
+const indoor=()=>R(0,0,320,270,'#f5e5c5')+R(0,0,320,164,'#eddec2')+P('M0 164H320V270H0Z','#d7af7e')+P('M0 163H320','none','#bc9161',4)+Array.from({length:8},(_,i)=>P(`M${i*49-18} 270L${78+i*23} 165`,'none','#c69c70',1.5)).join('')+windowArt(128,16,67,55);
+const shelf=(x,y,w,h)=>wood(x,y,w,h)+R(x+7,y+7,w-14,h-14,'#f3dbac','#a77b4c',3)+P(`M${x+7} ${y+h/2}H${x+w-7}`,'none','#a6784f',5);
+function scene(id,s,marks=true){const t=(x,y,n)=>marks?tag(x,y,n):'',has=i=>s.seen.includes(i);let v='';
+if(id===1){v=sky()+tree(20,97,.77)+tree(300,104,.72)+bunting(40,5,1)+R(5,82,96,92,'#e1ac84','#ac7854',5)+P('M0 84L53 43L106 84Z','#a97461','#865445')+door(25,102,51,73,'#e5c68c')+T(50,97,'준비실',11)+t(49,131,3)+R(218,82,96,92,'#d8b383','#aa7950',4)+P('M210 84L266 45L320 84Z','#83a98b','#5b8c74')+door(241,102,51,73,'#d8d3a0')+T(267,97,'작업실',11)+t(266,131,4)+P('M102 160Q160 142 218 160V200H102Z','#ceb188','#a98861')+R(120,117,82,43,'#b99a75','#95774f',5)+drop(150,109,.5)+t(162,147,7)+t(104,207,9)+t(148,45,11)+fox(68,217,.48,s.cleared)+t(68,257,10)+mayor(259,215,.49,s.cleared)+t(259,257,31)+T(171,219,'정원',11)+t(190,238,5);}
+if(id===3){v=indoor()+shelf(16,68,100,102)+box(29,81,34,29,'flower')+box(69,81,34,29)+R(163,79,139,118,'#bc9567','#987248',5)+R(174,90,117,96,'#e4c88b','#9d784d',3)+(has(13)?R(178,94,109,88,'#8d7357')+wheel(206,125,20)+R(241,108,35,42,'#fff2d1','#bd9e75'):G(233,129,.35,symbol('triangle',-92,0)+symbol('circle',-30,0)+symbol('square',30,0)+symbol('star',92,0)))+t(231,179,has(13)?13:12)+bunting(21,19,.36)+T(159,231,'축제 준비실',15);}
+if(id===4){v=indoor()+shelf(25,70,270,122)+base(78,111,.4)+R(132,80,56,40,'#fff8df','#ac8b62')+star(159,101,13)+wheel(239,106,22)+R(45,145,49,23,'#a8b8a0','#7c907f')+P('M158 159h70','none','#9a7350',7)+t(157,185,16)+wood(69,207,180,27)+flower(25,240,.6)+T(159,256,'모모의 작업실',14);}
+if(id===5){v=sky()+tree(31,99,.84)+tree(278,101,.62)+symbol('pond',226,191,1.5)+Array.from({length:7},(_,i)=>flower(25+i*42,245-(i%2)*10,.65)).join('')+P('M165 120L165 92L210 92L210 120Z','#bb905e','#9d774e')+T(187,109,'길 안내',12)+t(185,132,23)+door(239,52,63,113,'#b8c6a1')+P('M234 55L270 23L307 55Z','#a890b8','#826f98')+t(270,107,s.seen.includes(6)?6:24)+cart(36,123,.66,!has(20))+t(102,190,has(20)?20:19)+box(151,188,53,37,'flower')+t(178,228,34);}
+if(id===6){v=sky()+P('M64 179H256V245H64Z','#e1bb82','#ab8251')+P('M92 35H228V179H92Z','#f1ddad','#b18e60',3)+P('M82 39L160 6L238 39Z','#aa8fbd','#866b9b')+P('M111 57H209V126H111Z','#a5c4c5','#927a59',3)+bell(160,95,.52,has(29))+t(206,100,has(29)?29:28)+(has(27)?lamp(160,164,.61,false,true):base(160,170,.58))+t(219,189,has(27)?27:26)+flower(40,242,.8)+flower(282,242,.8);}
+return v;}
+function detail(id,s,C){let v=R(0,0,320,270,'#f1e8d3')+shadow(160,249,110,10);
+switch(id){
+case 2:v+=paper('나의 축제 임무',['꼬마 대장에게 부탁해!'],G(83,121,.48,lamp(0,0,1))+P('M118 124h30l-8 -6m8 6l-8 6','none','#af8052',3)+G(175,121,.45,bell(0,0,1))+P('M202 124h24l-8 -6m8 6l-8 6','none','#af8052',3)+star(238,121,17)+T(153,208,'별등을 켜고 종을 울려요',13));break;
+case 7:v+=wood(68,143,184,47)+base(160,130,.85,true)+P('M57 38H263V56H57Z','#b68a63','#916640')+drop(124,78,.9)+drop(181,96,.75)+R(119,202,82,29,'#fff3d3','#ad885b')+tag(160,218,8);break;
+case 8:v+=paper('모모의 안전 안내',['젖은 별등은 켜지 마세요!'],base(101,135,.48,true)+P('M71 103l58 64m0-64l-58 64','none','#cf7370',4)+base(212,135,.48)+O(212,131,39,'none','#73a27b',4)+T(153,214,'수리공 모모',13));break;
+case 9:v+=P('M0 76Q135 43 320 90V270H0Z','#d8c4a2')+P('M42 250Q153 193 166 155T260 42M94 259Q208 196 208 161T297 71','none','#a28665',8)+Array.from({length:7},(_,i)=>P(`M${48+i*28} ${247-i*29}l15 6M${93+i*28} ${256-i*29}l15 6`,'none','#846d54',2)).join('')+P('M243 93L277 56l-25 4m25 -4l-4 24','none','#73936d',5)+T(244,36,'정원 쪽',14);break;
+case 10:v+=fox(157,142,1.25,false)+R(181,22,106,35,'#fff7e5','#c4a77c',8)+T(234,44,'운반표를 봐 줘!',12);break;
+case 11:v+=P('M20 70Q160 93 300 70','none','#b18454',4)+[75,160,245].map((x,i)=>R(x-33,83,66,92,['#f7df96','#a9ddec','#f2bfda'][i],'#be9e7b',5)+symbol(['triangle','circle','star'][i],x,128,1.02)).join('')+P('M44 213H274l-15 -8m15 8l-15 8','none','#9e7c56',3)+T(159,239,'왼쪽에서 오른쪽',14);break;
+case 12:case 13:v+=R(49,27,222,213,'#c99e6a','#9c7149',8)+R(61,39,198,189,id===12?'#e9d49e':'#9c825f','#99754c',6)+(id===12?[['triangle',93],['square',137],['circle',181],['star',225]].map(([k,x])=>R(x-19,96,38,49,'#fff5dc','#b59871',6)+symbol(k,x,120,.55)).join('')+T(160,68,'축제 깃발 순서',16)+R(129,177,62,27,'#d8b078','#9c7149'):wheel(111,135,48)+R(178,87,60,86,'#fff3d0','#b79467')+T(208,110,'운반표',12)+tag(111,194,14)+tag(208,195,15));break;
+case 14:v+=wheel(160,130,88);break;
+case 15:v+=paper('별등 운반표',['보리에게 부탁해!','별등을 정원으로 옮겨 줘.'],box(95,130,78,51)+P('M178 156h53l-11 -7m11 7l-11 7','none','#8bab83',4)+T(153,220,'수리공 모모',14));break;
+case 16:v+=shelf(31,26,258,207)+R(53,49,86,71,'#fff2d0','#ae8e61')+star(96,85,19)+base(218,82,.55)+tag(95,146,17)+tag(219,146,18)+P('M54 194h91m31 0h85','none','#94744e',9);break;
+case 17:v+=paper('별등 수리 방법',['젖은 받침을 빼고 바꿔요.'],lamp(95,129,.48,true)+P('M137 130h34l-9 -7m9 7l-9 7','none','#967452',3)+base(211,141,.48)+T(153,214,'같은 별 모양을 맞춰요',13));break;
+case 18:v+=base(160,119,1.3,false);break;
+case 19:case 20:v+=cart(39,62,1.12,id===19)+(id===20?tag(128,98,21):'');break;
+case 21:v+=box(42,106,236,117)+lamp(160,111,1.04,true);break;
+case 22:v+=lamp(160,137,1.28,false);break;
+case 23:v+=R(102,44,116,143,'#be9462','#9a754b',8)+R(112,54,96,122,'#e9d8b1','#af8f64')+T(160,82,'별빛 탑',15)+P('M134 112H186l-13 -11m13 11l-13 11','none','#849b74',4)+tag(160,151,25)+wood(151,187,18,62);break;
+case 24:v+=door(62,17,196,235,'#acc8a9')+T(160,46,'별빛 탑 입구',17)+R(86,88,148,108,'#fff5d9','#a8885f',8)+[['tree',110],['flower',145],['pond',180],['star',215]].map(([k,x])=>symbol(k,x,134,.53)).join('')+T(160,179,'지도 그림 순서',13);break;
+case 25:v+=R(10,10,300,250,'#eaf1d2','#a0b38a',8)+P('M36 216H108V146H190V74H277','none','#e1bb8b',16)+P('M108 146H43V70M190 74V22','none','#d1c69f',12)+P('M31 61l24 23m0-23L31 84M178 21l24 19m0-19l-24 19','none','#bb7774',3)+R(12,200,59,31,'#fff7df','#b2a27b')+T(41,221,'출발',12)+symbol('tree',108,185,.7)+symbol('pond',148,146,.72)+symbol('star',190,100,.7)+symbol('flower',43,104,.64)+R(249,46,46,41,'#b7a2c7','#8a739f')+P('M244 48L272 23L300 48Z','#ac8cb6','#81648a')+T(272,72,'탑',12)+T(160,249,'출발점에서 길을 따라가요',13);break;
+case 26:v+=base(160,130,1.2)+star(160,115,35,'#8e745c','#705a46')+T(160,225,'별등을 꽂는 자리',15);break;
+case 27:v+=lamp(160,130,1.25,false,true);break;
+case 28:case 29:v+=bell(160,129,1.55,id===29)+(id===29?star(62,60,17)+star(257,75,14)+star(246,208,17):'');break;
+case 30:v+=mayor(101,143,.93,true)+fox(224,143,.93,true)+star(163,55,18)+T(160,247,'함께 웃는 두 친구',15);break;
+case 31:v+=mayor(160,138,1.24,s.cleared);break;
+case 32:case 33:v+=R(43,35,234,181,'#fff2d8','#c8a879',12)+O(160,105,39,'#f0c987','#c99c56',2)+T(160,120,'?',45,'#9c713c',800)+T(160,178,'다시 해도 괜찮아!',18);break;
+case 34:v+=box(75,67,170,141,'flower')+flower(119,49,1)+flower(159,40,1)+flower(200,49,1);break;
+case 35:v+=sky()+bunting(37,17,1.03)+lamp(160,132,.8,false,true)+mayor(78,207,.55,true)+fox(241,207,.55,s.cleared)+T(160,255,'축제 준비 완료!',17);break;
+case 36:v+=base(160,124,1.25,true)+drop(101,204,.8)+drop(220,201,.8);break;
+default:v+=paper(C[id][1],[]);
+}return v;}
+function art(id,s,C,marks=true){let v=C[id][0]==='place'?scene(id,s,marks):detail(id,s,C);return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 270" role="img" aria-label="${esc(C[id][1])}">${v}</svg>`;}
+function icon(k){return `<svg viewBox="-32 -32 64 64" aria-hidden="true">${symbol(k,0,0,1)}</svg>`;}
+return {art,icon};
+}
+export {artModule};
