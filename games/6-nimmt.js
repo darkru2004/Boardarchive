@@ -1,4 +1,5 @@
 import {attachCardUiPreset} from '../src/card-ui-presets.js';
+import {fxPrefs} from '../src/fx.js';
 import {BoardDrag} from '../src/board-drag.js';
 import {reconcileVisibleCardNodes} from '../src/card-hand.js';
 // 젝스님트(6 nimmt!) — 기본 규칙 2~10인 + 멀티플레이 대전(사람 2명 + 봇).
@@ -145,7 +146,7 @@ function mount(container, ctx) {
 
   const root = document.createElement('div'); root.className = 'g-six-nimmt';
   root.style.setProperty('--sn-accent', th.accent || '#f0bc65'); root.style.setProperty('--sn-table', th.table || '#24463d'); root.style.setProperty('--sn-table2', th.table2 || '#112923');
-  const style = document.createElement('style'); style.textContent = CSS + UI_CSS + UI_RACKS + "\n/* CLASSIC stage 4: role-based framing, preserve artwork and card hit targets. */\n[data-ui-theme] .g-six-nimmt :is(.sn-seat,.sn-board,.sn-log)[data-ui-role]:not(#_):not(#_){min-width:0;padding:6px;border-width:5px;isolation:auto}\n[data-ui-theme] .g-six-nimmt .sn-seat.sn-active[data-ui-role]{outline:2px solid var(--uik-accent);outline-offset:-3px}\n[data-ui-theme] .g-six-nimmt .sn-avatar[data-ui-role]{display:grid;place-items:center;box-sizing:border-box;flex:none;position:relative;width:38px;height:38px;aspect-ratio:1;padding:4px;border-radius:50%;overflow:visible;background:transparent!important}\n[data-ui-theme] .g-six-nimmt .sn-avatar[data-ui-role]>:is(.av,img){width:100%!important;height:100%!important;min-width:0;min-height:0;object-fit:cover;border-radius:50%;overflow:hidden;box-shadow:none}\n[data-ui-theme][data-ui-assets~=\"avatar-active\"] .g-six-nimmt .sn-avatar[data-ui-role=\"avatar-active\"],[data-ui-theme][data-ui-assets~=\"avatar-inactive\"] .g-six-nimmt .sn-avatar[data-ui-role=\"avatar-inactive\"],[data-ui-theme][data-ui-assets~=\"avatar-frame\"] .g-six-nimmt .sn-avatar[data-ui-role=\"avatar-frame\"]{border-color:transparent;box-shadow:none}\n[data-ui-theme] .g-six-nimmt .sn-score[data-ui-role]:not(#_):not(#_){padding:2px 5px;border-width:3px;min-height:22px;line-height:1.1;white-space:nowrap;flex:none;font-family:var(--fd,system-ui)}\n[data-ui-theme] .g-six-nimmt .sn-speech[data-ui-role]:not(#_):not(#_){background:#ead9b6;color:#2a2016;padding:3px 5px;border-width:4px;min-width:0;overflow-wrap:anywhere}\n[data-ui-theme] .g-six-nimmt .sn-speech[data-ui-role]:empty{visibility:hidden}\n[data-ui-theme] .g-six-nimmt :is(.sn-confirm,.sn-rowtake)[data-ui-role]:not(#_):not(#_){padding:4px 7px;border-width:5px;min-height:44px}\n@media(max-width:760px){[data-ui-theme] .g-six-nimmt :is(.sn-seat,.sn-board,.sn-log)[data-ui-role]:not(#_):not(#_){padding:3px;border-width:3px}[data-ui-theme] .g-six-nimmt .sn-avatar[data-ui-role]{width:28px;height:28px;padding:3px}[data-ui-theme] .g-six-nimmt .sn-score[data-ui-role]:not(#_):not(#_){min-height:19px;padding:1px 3px;border-width:2px}}\n\n[data-ui-theme] .g-six-nimmt .sn-speech[data-ui-role]:not(#_):not(#_){position:absolute;z-index:12}\n[data-ui-theme] .g-six-nimmt .sn-rowtake[hidden]{display:none!important}\n[data-ui-theme] .g-six-nimmt .sn-seat{min-width:0}\n[data-ui-theme] .g-six-nimmt .sn-cards>.sn-card,[data-ui-theme] .g-six-nimmt .sn-cards>.sn-empty{width:100%;height:auto;aspect-ratio:5/7}\n@media(min-width:900px){[data-ui-theme] .g-six-nimmt .sn-cards{max-width:min(100%,calc(5 * min(8.4dvh,12vw) + 32px))}}\n@media(max-width:760px){[data-ui-theme] .g-six-nimmt .sn-seat .sn-avatar[data-ui-role]{width:24px;height:24px;padding:2px}}\n"; style.textContent+=MOBILE_PORTRAIT_CSS+SN_FLIGHT_CSS; container.replaceChildren(style, root);
+  const style = document.createElement('style'); style.textContent = CSS + UI_CSS + UI_RACKS + "\n/* CLASSIC stage 4: role-based framing, preserve artwork and card hit targets. */\n[data-ui-theme] .g-six-nimmt :is(.sn-seat,.sn-board,.sn-log)[data-ui-role]:not(#_):not(#_){min-width:0;padding:6px;border-width:5px;isolation:auto}\n[data-ui-theme] .g-six-nimmt .sn-seat.sn-active[data-ui-role]{outline:2px solid var(--uik-accent);outline-offset:-3px}\n[data-ui-theme] .g-six-nimmt .sn-avatar[data-ui-role]{display:grid;place-items:center;box-sizing:border-box;flex:none;position:relative;width:38px;height:38px;aspect-ratio:1;padding:4px;border-radius:50%;overflow:visible;background:transparent!important}\n[data-ui-theme] .g-six-nimmt .sn-avatar[data-ui-role]>:is(.av,img){width:100%!important;height:100%!important;min-width:0;min-height:0;object-fit:cover;border-radius:50%;overflow:hidden;box-shadow:none}\n[data-ui-theme][data-ui-assets~=\"avatar-active\"] .g-six-nimmt .sn-avatar[data-ui-role=\"avatar-active\"],[data-ui-theme][data-ui-assets~=\"avatar-inactive\"] .g-six-nimmt .sn-avatar[data-ui-role=\"avatar-inactive\"],[data-ui-theme][data-ui-assets~=\"avatar-frame\"] .g-six-nimmt .sn-avatar[data-ui-role=\"avatar-frame\"]{border-color:transparent;box-shadow:none}\n[data-ui-theme] .g-six-nimmt .sn-score[data-ui-role]:not(#_):not(#_){padding:2px 5px;border-width:3px;min-height:22px;line-height:1.1;white-space:nowrap;flex:none;font-family:var(--fd,system-ui)}\n[data-ui-theme] .g-six-nimmt .sn-speech[data-ui-role]:not(#_):not(#_){background:#ead9b6;color:#2a2016;padding:3px 5px;border-width:4px;min-width:0;overflow-wrap:anywhere}\n[data-ui-theme] .g-six-nimmt .sn-speech[data-ui-role]:empty{visibility:hidden}\n[data-ui-theme] .g-six-nimmt :is(.sn-confirm,.sn-rowtake)[data-ui-role]:not(#_):not(#_){padding:4px 7px;border-width:5px;min-height:44px}\n@media(max-width:760px){[data-ui-theme] .g-six-nimmt :is(.sn-seat,.sn-board,.sn-log)[data-ui-role]:not(#_):not(#_){padding:3px;border-width:3px}[data-ui-theme] .g-six-nimmt .sn-avatar[data-ui-role]{width:28px;height:28px;padding:3px}[data-ui-theme] .g-six-nimmt .sn-score[data-ui-role]:not(#_):not(#_){min-height:19px;padding:1px 3px;border-width:2px}}\n\n[data-ui-theme] .g-six-nimmt .sn-speech[data-ui-role]:not(#_):not(#_){position:absolute;z-index:12}\n[data-ui-theme] .g-six-nimmt .sn-rowtake[hidden]{display:none!important}\n[data-ui-theme] .g-six-nimmt .sn-seat{min-width:0}\n[data-ui-theme] .g-six-nimmt .sn-cards>.sn-card,[data-ui-theme] .g-six-nimmt .sn-cards>.sn-empty{width:100%;height:auto;aspect-ratio:5/7}\n@media(min-width:900px){[data-ui-theme] .g-six-nimmt .sn-cards{max-width:min(100%,calc(5 * min(8.4dvh,12vw) + 32px))}}\n@media(max-width:760px){[data-ui-theme] .g-six-nimmt .sn-seat .sn-avatar[data-ui-role]{width:24px;height:24px;padding:2px}}\n"; style.textContent+=MOBILE_PORTRAIT_CSS+SN_FLIGHT_CSS+SN_BULL_CSS; container.replaceChildren(style, root);
   const fx = ctx.fx ? ctx.fx.scope(root) : new Proxy({}, { get: (t, k) => (k === 'on' ? false : k === 'scenes' ? [] : k === 'rect' || k === 'union' ? () => null : k === 'lock' || k === 'material' ? () => () => {} : () => Promise.resolve()) });
   const flightHost=document.createElement('div');flightHost.className='sn-flight-portal';flightHost.setAttribute('aria-hidden','true');document.body.append(flightHost);
   const flight=ctx.fx?.scope(flightHost)||fx;
@@ -160,6 +161,27 @@ function mount(container, ctx) {
     if(k==='deal')return dealFlight(o);
     return fx.play(k,o);
   } catch { return Promise.resolve(); } };
+  let stopBull=null,bullShown=false;
+  async function bullCut(seat,points){
+    if(dead||!fx.on||fx.level<2||fxPrefs.cutscene==='off'||(fxPrefs.cutscene==='first'&&bullShown)||!Element.prototype.animate||document.hidden)return;
+    stopBull?.();bullShown=true;
+    const victim=ctx.avatar?.(seat,140);if(!victim)return;
+    const overlay=e('div','sn-bull-overlay'),stage=e('div','sn-bull-stage'),bull=e('div','sn-bull-charger'),person=e('div','sn-bull-victim'),impact=e('div','sn-bull-impact');
+    const art=ctx.artAt?.('bull-charge')?.[0]||ctx.art?.('bull-charge')?.[0];
+    if(art){const img=e('img');img.src=art;img.alt='';bull.append(img);}else bull.append(e('span','','🐂'));
+    person.append(victim);impact.append(e('span','','✦'),e('span','','✧'),e('span','','✦'));
+    const label=e('div','sn-bull-label',name(seat)+' · 황소 돌진!');stage.append(bull,person,impact,label);overlay.append(stage);overlay.setAttribute('aria-hidden','true');(document.fullscreenElement||document.body).append(overlay);
+    const release=fx.ownPortal?.(overlay),anims=[];let stopped=false;const cleanup=()=>{if(stopped)return;stopped=true;for(const a of anims)try{a.cancel()}catch{};release?.();overlay.remove();document.removeEventListener('visibilitychange',hidden);document.removeEventListener('keydown',key);if(stopBull===cleanup)stopBull=null;};
+    const hidden=()=>{if(document.hidden)cleanup()},key=ev=>{if(ev.key==='Escape')cleanup()};stopBull=cleanup;overlay.addEventListener('pointerdown',ev=>{ev.stopPropagation();cleanup()},{once:true});document.addEventListener('visibilitychange',hidden);document.addEventListener('keydown',key);
+    const duration=(seat===me?(points>=8?1100:850):650)/fx.speed,turns=points>=8?720:360;
+    const run=(node,frames)=>{const a=node.animate(frames,{duration,fill:'both',easing:'linear'});anims.push(a);return a.finished.catch(()=>{});};
+    try{await Promise.all([
+      run(bull,[{transform:'translateX(-115%) scale(.85)',opacity:0,offset:0},{transform:'translateX(-24%) scale(.9)',opacity:1,offset:.18},{transform:'translateX(2%) scale(1.04)',offset:.34},{transform:'translateX(48%) scale(.93)',opacity:1,offset:.55},{transform:'translateX(110%) scale(.8)',opacity:0,offset:.9},{opacity:0,offset:1}]),
+      run(person,[{transform:'translate(0,0) rotate(0deg)',offset:0},{transform:'translate(0,0) rotate(0deg)',offset:.34},{transform:'translate(12%,-24%) rotate(95deg)',offset:.49},{transform:'translate(40%,5%) rotate('+turns*.72+'deg)',offset:.75},{transform:'translate(50%,18%) rotate('+turns+'deg)',offset:1}]),
+      run(impact,[{opacity:0,transform:'scale(.25)',offset:0},{opacity:0,offset:.32},{opacity:1,transform:'scale(1.1)',offset:.38},{opacity:0,transform:'scale(1.8)',offset:.68},{opacity:0,offset:1}]),
+      run(overlay,[{opacity:0,offset:0},{opacity:1,offset:.12},{opacity:1,offset:.86},{opacity:0,offset:1}])
+    ]);}finally{cleanup();}
+  }
   function penaltyFx(el,points){const popup=ctx.numberMotion?.popup?.(el,points,{art:true,size:points>=10?42:30,suffix:' 벌점'});if(!popup)fx.float(el,'+'+points+' 벌점',{color:'#ff8a7a',size:28});return scene('cardAction',{el,kind:'penalty',power:points>=10?3:1});}
 
   // ----- 상태(혼자·방장) -----
@@ -404,7 +426,7 @@ const dragMaster=BoardDrag.mount(root,{
       if (l.taken.length) {
         const sc = q(`.sn-seat[data-seat="${seat}"] .sn-score`);
         anim = Promise.resolve(anim).then(() => !dead && Promise.all(capturedCards.slice(0,5).map(({v,from},i)=>cardFlight(from||capturedFrom,sc,card(v),{kind:'collect',dur:240,delay:i*65}))))
-          .then(() => !dead && penaltyFx(sc,l.points));
+          .then(() => !dead && bullCut(seat,l.points)).then(() => !dead && penaltyFx(q(`.sn-seat[data-seat="${seat}"] .sn-score`),l.points));
       }
     }
     if (m.type === 'next') anim = scene('deal', { from: q('.sn-deck .sn-card'), els: [...board.querySelectorAll('.sn-card'), ...hand.children], flip: true });
@@ -461,7 +483,7 @@ const dragMaster=BoardDrag.mount(root,{
     else if (x.t === 'reveal') scene('reveal', { els: [...reveal.querySelectorAll('.sn-card')] });
     else if (x.t === 'place') {
       const p = scene('play', { from: q(`.sn-revealitem[data-seat="${x.seat}"] .sn-card`), to: q(`.sn-row[data-row="${x.row}"] [data-card="${x.card}"]`), node: card(x.card), power: x.taken ? 2 : 1 });
-      if (x.taken) { const sc = q(`.sn-seat[data-seat="${x.seat}"] .sn-score`); Promise.resolve(p).then(() => !dead && penaltyFx(sc,x.points)); }
+      if (x.taken) { const sc = q(`.sn-seat[data-seat="${x.seat}"] .sn-score`); Promise.resolve(p).then(() => !dead && bullCut(x.seat,x.points)).then(() => !dead && penaltyFx(q(`.sn-seat[data-seat="${x.seat}"] .sn-score`),x.points)); }
     } else if (x.t === 'next') scene('deal', { from: q('.sn-deck .sn-card'), els: [...board.querySelectorAll('.sn-card'), ...hand.children], flip: true });
     if (v.phase === 'round' && x.t === 'place') scene('roundEnd', { text: `ROUND ${v.round} 정산` });
   }
@@ -523,7 +545,7 @@ const dragMaster=BoardDrag.mount(root,{
   const cardUi=attachCardUiPreset(root,'six-nimmt',{defaultPreset:1,css:SN_PARTY_CSS+SN_FINAL_CSS+SN_INLINE_SUBMIT_CSS});
   return {
     destroy() {
-      dead = true; cardUi.dispose(); flight?.releaseScope?.(); fx?.releaseScope?.(); flightHost.remove(); dragMaster.destroy(); timers.forEach(clearTimeout); material();
+      dead = true; stopBull?.(); cardUi.dispose(); flight?.releaseScope?.(); fx?.releaseScope?.(); flightHost.remove(); dragMaster.destroy(); timers.forEach(clearTimeout); material();
       offs.forEach(f => { try { f(); } catch {} });
       root.querySelectorAll('.fx-layer').forEach(x => x.remove()); container.replaceChildren();
     }
@@ -642,4 +664,16 @@ const SN_INLINE_SUBMIT_CSS=`
  .g-six-nimmt.g-six-nimmt .sn-status.sn-inline-choice{min-height:44px;gap:4px}
  .g-six-nimmt.g-six-nimmt .sn-handhint{font-size:10px}
 }
+`;
+
+const SN_BULL_CSS=`
+.sn-bull-overlay{position:fixed;inset:0;z-index:13000;display:grid;place-items:center;background:#170d0bd9;overflow:hidden;touch-action:none;pointer-events:auto}
+.sn-bull-stage{position:relative;width:min(94vw,720px);height:min(54dvh,420px);overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 44% 75%,#a2643455,transparent 65%);border-radius:16px}
+.sn-bull-charger{position:absolute;left:0;top:8%;width:68%;height:80%;display:grid;place-items:center;z-index:2}
+.sn-bull-charger img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 8px #0009)}
+.sn-bull-charger>span{font-size:clamp(90px,28vw,220px);transform:scaleX(-1)}
+.sn-bull-victim{position:absolute;left:61%;top:24%;width:25%;height:58%;display:grid;place-items:center;z-index:3;transform-origin:50% 65%}
+.sn-bull-victim>.av{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;background-size:contain!important;background-position:center bottom!important;background-repeat:no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.sn-bull-impact{position:absolute;left:58%;top:30%;width:22%;height:28%;z-index:4;display:flex;align-items:center;justify-content:center;gap:4px;color:#ffd671;font-size:clamp(24px,7vw,55px);text-shadow:0 0 14px #ff803a;pointer-events:none}
+.sn-bull-label{position:absolute;bottom:3%;left:0;right:0;text-align:center;color:#ffdf9a;font:bold clamp(16px,4vw,28px) var(--fd,serif);text-shadow:0 2px 6px #000}
 `;
