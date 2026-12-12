@@ -88,8 +88,8 @@ export function mount(container,ctx){
   for(const t of owned){const b=el("button","rsb-token"),a=anchor("tray-"+t.id,el("span","rsb-chip-anchor"));b.type="button";b.dataset.token=t.id;b.title="토큰 "+t.value;b.append(a);b.onclick=()=>{if(b.disabled)return;chosen=chosen===t.id?null:t.id;render(false);};tray.append(b);trayNodes.set(t.id,b);}
   boardKey=key;
  }
- const tokenDefs=[...HORSES.map(h=>({type:"horse-"+h.id,kind:"miniature",label:h.label+" "+h.name,size:12,artKey:"horse-"+h.id,material:"wood",fallback:{shape:"pawn",color:HORSE_COLORS[h.color],glyph:h.label}})),...s.players.flatMap(p=>[2,3,4,5,6,7].map(v=>({type:"chip-"+p.seat+"-"+v,kind:"chip",label:p.name+" "+v,size:23,artKey:"token-chip-casino",tint:"resource",material:"plastic",fallback:{shape:"circle",color:COLORS[p.seat],glyph:String(v)}})))];
- try{tokens=ctx.tokens?.mount?.(root,{definitions:tokenDefs,resolveAnchor:l=>anchors.get(l.zoneId),resolveArt:(id)=>id.startsWith("horse-")?art("horses",["blue","orange","red","black"].indexOf(HORSES.find(h=>"horse-"+h.id===id)?.color)):null,onDiagnostic:code=>console.warn("RSB token",code)})||null;}catch(e){console.warn("RSB tokens",e);}
+ const tokenDefs=[...HORSES.map(h=>({type:"horse-"+h.id,kind:"miniature",label:h.label+" "+h.name,size:12,artKey:"horse-"+h.id,material:"wood",fallback:{shape:"pawn",color:HORSE_COLORS[h.color],glyph:h.label}})),...s.players.flatMap(p=>[2,3,4,5,6,7].map(v=>({type:"chip-"+p.seat+"-"+v,kind:"chip",label:p.name+" "+v,size:23,artKey:"token-chip-casino",tint:art("bet-chip")?"none":"resource",material:"plastic",fallback:{shape:"circle",color:COLORS[p.seat],glyph:String(v)}})))];
+ try{tokens=ctx.tokens?.mount?.(root,{definitions:tokenDefs,resolveAnchor:l=>anchors.get(l.zoneId),resolveArt:(id)=>id.startsWith("horse-")?art("horses",["blue","orange","red","black"].indexOf(HORSES.find(h=>"horse-"+h.id===id)?.color)):id==="token-chip-casino"?art("bet-chip"):null,onDiagnostic:code=>console.warn("RSB token",code)})||null;}catch(e){console.warn("RSB tokens",e);}
  function syncTokens(){
   const zones=[],entries=[];const add=(z,t)=>{zones.push({id:z,layout:"single"});if(t)entries.push({...t,quantity:1,visibility:"public",location:{zoneId:z,slot:0},interactive:false});};
   for(const h of HORSES)add("horse-"+h.id+"-"+s.race.positions[h.id],{id:"horse-"+h.id,type:"horse-"+h.id});
@@ -99,7 +99,7 @@ export function mount(container,ctx){
   let ok=false;try{ok=!!tokens?.setView({revision:++tokenRevision,zones,tokens:entries},{animate:false})?.applied;}catch(e){console.warn(e);}
   for(const n of anchors.values())n.querySelectorAll(".rsb-token-fallback").forEach(x=>x.remove());
   for(const n of anchors.values())n.querySelectorAll(".rsb-chip-value").forEach(x=>x.remove());
-  if(ok)for(const n of anchors.values()){for(const node of n.querySelectorAll(".ba-token")){if(!node.closest(".rsb-chip-anchor"))continue;const fallbackGlyph=node.querySelector(".ba-token-fallback")?.textContent;if(!fallbackGlyph)continue;node.append(el("span","rsb-chip-value",fallbackGlyph));}}
+  if(ok){const byId=new Map(entries.map(t=>[t.id,t]));for(const n of anchors.values())for(const node of n.querySelectorAll(".ba-token")){if(!node.closest(".rsb-chip-anchor"))continue;const t=byId.get(node.dataset.tokenId);if(!t||!t.type.startsWith("chip-"))continue;const value=Number(t.type.split("-").at(-1)),numberArt=art("chip-number",value-1);node.classList.toggle("rsb-premium-chip",!!art("bet-chip"));node.style.setProperty("--rsb-chip-owner",COLORS[t.owner]);const label=el("span","rsb-chip-value");if(numberArt){const img=el("img","rsb-chip-number");img.src=numberArt;img.alt=String(value);img.draggable=false;img.onerror=()=>{label.textContent=String(value);};label.append(img);}else label.textContent=String(value);node.append(label);}}
   if(!ok)for(const t of entries){const n=anchors.get(t.location.zoneId),d=tokenDefs.find(d=>d.type===t.type);if(n&&d){const x=el("span","rsb-token-fallback",d.fallback.glyph);x.style.background=d.fallback.color;n.append(x);}}
  }
  const allCards=[...PROP_CARDS.map(c=>({...c,kind:"prop"})),...EXOTIC_CARDS.map(c=>({...c,kind:"exotic"})),...VIP_CARDS];
@@ -289,6 +289,8 @@ body.immersive .g-rsb{height:calc(100dvh - 14px - env(safe-area-inset-top) - env
 .g-rsb .rsb-horse-overlay{position:absolute;inset:0;z-index:40;background:#0008;display:grid;place-items:center}
 .g-rsb .rsb-horse-panel{width:min(90%,330px);padding:15px;display:grid;gap:10px;background:#173a2e;border:1px solid #d0b37a;border-radius:8px;text-align:center;font-size:13px}
 .g-rsb .rsb-horse-title{font-size:18px;border-bottom:3px solid;padding:5px}.g-rsb .rsb-horse-close{min-height:32px}
+
+.g-rsb .rsb-premium-chip .ba-token-image{border-radius:50%;border:2px solid var(--rsb-chip-owner);box-sizing:border-box;object-fit:contain}.g-rsb .rsb-premium-chip .rsb-chip-value{color:#18130b;text-shadow:none}.g-rsb .rsb-chip-number{width:58%;height:58%;object-fit:contain;pointer-events:none}.g-rsb .rsb-premium-chip .ba-token-owner{display:none}
 
 `;
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount};
