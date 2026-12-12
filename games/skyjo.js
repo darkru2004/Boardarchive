@@ -1,4 +1,5 @@
 import {attachCardUiPreset,paintCardUiPortrait} from '../src/card-ui-presets.js';
+import {fxPrefs} from '../src/fx.js';
 import {BoardDrag} from '../src/board-drag.js';
 // Boardarchive SKYJO classic, phase 1. All game randomness uses supplied rng.
 const meta={id:'skyjo',name:'스카이조',version:'0.4.1',compatVersion:1,net:{guests:1},players:{min:2,max:8},minutes:30,campaign:null,autosave:{schema:1}};
@@ -217,7 +218,7 @@ function remoteMoveOK(s,seat,m){return !!m&&!s.over&&s.phase!=='summary'&&s.seat
 function mount(container,ctx){
  const net=ctx.net||null,host=net?.role==='host',guest=net?.role==='guest',offs=[],inbox=[];
  let waiting=false,lost=!!(guest&&net.lost),lastRev=guest?net.rev:-1,pumping=false,queued=null,endRes=null;
- let s=guest?net.view:(!net&&ctx.resumeState)||newGame({players:ctx.players,rng:ctx.rng});const root=document.createElement('div');root.className='g-skyjo'+(ctx.immersive?' sk-immersive':'');root.dataset.count=String(s.n);container.replaceChildren(root);const style=document.createElement('style');style.textContent=css+UI_MATS+"\n/* CLASSIC stage 4: role-based framing, preserve artwork and card hit targets. */\n[data-ui-theme] .g-skyjo :is(.sk-board,.sk-center,.sk-scorebox)[data-ui-role]:not(#_):not(#_){min-width:0;padding:6px;border-width:5px;isolation:auto}\n[data-ui-theme] .g-skyjo .sk-board.sk-active[data-ui-role]{outline:2px solid var(--uik-accent);outline-offset:-3px}\n[data-ui-theme] .g-skyjo .sk-avatar[data-ui-role]{display:grid;place-items:center;box-sizing:border-box;flex:none;position:relative;width:38px;height:38px;aspect-ratio:1;padding:4px;border-radius:50%;overflow:visible;background:transparent!important}\n[data-ui-theme] .g-skyjo .sk-avatar[data-ui-role]>:is(.av,img){width:100%!important;height:100%!important;min-width:0;min-height:0;object-fit:cover;border-radius:50%;overflow:hidden;box-shadow:none}\n[data-ui-theme][data-ui-assets~=\"avatar-active\"] .g-skyjo .sk-avatar[data-ui-role=\"avatar-active\"],[data-ui-theme][data-ui-assets~=\"avatar-inactive\"] .g-skyjo .sk-avatar[data-ui-role=\"avatar-inactive\"],[data-ui-theme][data-ui-assets~=\"avatar-frame\"] .g-skyjo .sk-avatar[data-ui-role=\"avatar-frame\"]{border-color:transparent;box-shadow:none}\n[data-ui-theme] .g-skyjo .sk-points[data-ui-role]:not(#_):not(#_){padding:2px 5px;border-width:3px;min-height:22px;line-height:1.1;white-space:nowrap;flex:none;font-family:var(--fd,system-ui)}\n[data-ui-theme] .g-skyjo .sk-bubble[data-ui-role]:not(#_):not(#_){background:#ead9b6;color:#2a2016;padding:3px 5px;border-width:4px;min-width:0;overflow-wrap:anywhere}\n[data-ui-theme] .g-skyjo .sk-bubble[data-ui-role]:empty{visibility:hidden}\n[data-ui-theme] .g-skyjo .sk-button[data-ui-role]:not(#_):not(#_){padding:4px 7px;border-width:5px;min-height:44px}\n@media(max-width:760px){[data-ui-theme] .g-skyjo :is(.sk-board,.sk-center,.sk-scorebox)[data-ui-role]:not(#_):not(#_){padding:3px;border-width:3px}[data-ui-theme] .g-skyjo .sk-avatar[data-ui-role]{width:28px;height:28px;padding:3px}[data-ui-theme] .g-skyjo .sk-points[data-ui-role]:not(#_):not(#_){min-height:19px;padding:1px 3px;border-width:2px}}\n\n[data-ui-theme] .g-skyjo .sk-points[data-ui-role]:not(#_):not(#_){font-size:clamp(11px,2.2vw,24px)}\n[data-ui-theme] .g-skyjo .sk-person{min-width:0}\n@media(min-width:800px) and (orientation:landscape){[data-ui-theme] .g-skyjo .sk-board .sk-avatar[data-ui-role]{width:min(var(--sk-head),clamp(28px,9cqw,72px));height:min(var(--sk-head),clamp(28px,9cqw,72px))}[data-ui-theme] .g-skyjo .sk-me .sk-grid{width:min(100%,calc((100cqh - var(--sk-head) - 3 * var(--sk-card-gap)) * .95238 + 3 * var(--sk-card-gap)))}}\n";style.textContent+=MOBILE_PORTRAIT_CSS;root.append(style);const body=document.createElement('div');body.style.display='contents';root.append(body);const fx=ctx.fx?ctx.fx.scope(root):new Proxy({}, {get:(t,k)=>k==='on'?false:k==='rect'||k==='union'?()=>null:k==='lock'||k==='material'?()=>()=>{}:()=>Promise.resolve()});const players=ctx.players,me=guest?net.seat:(players.find(p=>p.human)?.seat??0);let dead=false,busy=false,paused=false,timer=null,flip=false,log='처음에 카드 두 장을 공개하세요.',bubble='',bubbleUntil=0,ended=false;const q=x=>root.querySelector(x);const name=i=>players[i]?.human?'나':players[i]?.name??`AI ${i}`;const artCache=new Map(),ownedUrls=new Set(),avatarNodes=new WeakSet(),template=document.createElement('template');const art=k=>artCache.get(k)||null;
+ let s=guest?net.view:(!net&&ctx.resumeState)||newGame({players:ctx.players,rng:ctx.rng});const root=document.createElement('div');root.className='g-skyjo'+(ctx.immersive?' sk-immersive':'');root.dataset.count=String(s.n);container.replaceChildren(root);const style=document.createElement('style');style.textContent=css+UI_MATS+"\n/* CLASSIC stage 4: role-based framing, preserve artwork and card hit targets. */\n[data-ui-theme] .g-skyjo :is(.sk-board,.sk-center,.sk-scorebox)[data-ui-role]:not(#_):not(#_){min-width:0;padding:6px;border-width:5px;isolation:auto}\n[data-ui-theme] .g-skyjo .sk-board.sk-active[data-ui-role]{outline:2px solid var(--uik-accent);outline-offset:-3px}\n[data-ui-theme] .g-skyjo .sk-avatar[data-ui-role]{display:grid;place-items:center;box-sizing:border-box;flex:none;position:relative;width:38px;height:38px;aspect-ratio:1;padding:4px;border-radius:50%;overflow:visible;background:transparent!important}\n[data-ui-theme] .g-skyjo .sk-avatar[data-ui-role]>:is(.av,img){width:100%!important;height:100%!important;min-width:0;min-height:0;object-fit:cover;border-radius:50%;overflow:hidden;box-shadow:none}\n[data-ui-theme][data-ui-assets~=\"avatar-active\"] .g-skyjo .sk-avatar[data-ui-role=\"avatar-active\"],[data-ui-theme][data-ui-assets~=\"avatar-inactive\"] .g-skyjo .sk-avatar[data-ui-role=\"avatar-inactive\"],[data-ui-theme][data-ui-assets~=\"avatar-frame\"] .g-skyjo .sk-avatar[data-ui-role=\"avatar-frame\"]{border-color:transparent;box-shadow:none}\n[data-ui-theme] .g-skyjo .sk-points[data-ui-role]:not(#_):not(#_){padding:2px 5px;border-width:3px;min-height:22px;line-height:1.1;white-space:nowrap;flex:none;font-family:var(--fd,system-ui)}\n[data-ui-theme] .g-skyjo .sk-bubble[data-ui-role]:not(#_):not(#_){background:#ead9b6;color:#2a2016;padding:3px 5px;border-width:4px;min-width:0;overflow-wrap:anywhere}\n[data-ui-theme] .g-skyjo .sk-bubble[data-ui-role]:empty{visibility:hidden}\n[data-ui-theme] .g-skyjo .sk-button[data-ui-role]:not(#_):not(#_){padding:4px 7px;border-width:5px;min-height:44px}\n@media(max-width:760px){[data-ui-theme] .g-skyjo :is(.sk-board,.sk-center,.sk-scorebox)[data-ui-role]:not(#_):not(#_){padding:3px;border-width:3px}[data-ui-theme] .g-skyjo .sk-avatar[data-ui-role]{width:28px;height:28px;padding:3px}[data-ui-theme] .g-skyjo .sk-points[data-ui-role]:not(#_):not(#_){min-height:19px;padding:1px 3px;border-width:2px}}\n\n[data-ui-theme] .g-skyjo .sk-points[data-ui-role]:not(#_):not(#_){font-size:clamp(11px,2.2vw,24px)}\n[data-ui-theme] .g-skyjo .sk-person{min-width:0}\n@media(min-width:800px) and (orientation:landscape){[data-ui-theme] .g-skyjo .sk-board .sk-avatar[data-ui-role]{width:min(var(--sk-head),clamp(28px,9cqw,72px));height:min(var(--sk-head),clamp(28px,9cqw,72px))}[data-ui-theme] .g-skyjo .sk-me .sk-grid{width:min(100%,calc((100cqh - var(--sk-head) - 3 * var(--sk-card-gap)) * .95238 + 3 * var(--sk-card-gap)))}}\n";style.textContent+=MOBILE_PORTRAIT_CSS+SK_ROUND_CUT_CSS;root.append(style);const body=document.createElement('div');body.style.display='contents';root.append(body);const fx=ctx.fx?ctx.fx.scope(root):new Proxy({}, {get:(t,k)=>k==='on'?false:k==='rect'||k==='union'?()=>null:k==='lock'||k==='material'?()=>()=>{}:()=>Promise.resolve()});const players=ctx.players,me=guest?net.seat:(players.find(p=>p.human)?.seat??0);let dead=false,busy=false,paused=false,timer=null,flip=false,log='처음에 카드 두 장을 공개하세요.',bubble='',bubbleUntil=0,ended=false;const q=x=>root.querySelector(x);const name=i=>players[i]?.human?'나':players[i]?.name??`AI ${i}`;const artCache=new Map(),ownedUrls=new Set(),avatarNodes=new WeakSet(),template=document.createElement('template');const art=k=>artCache.get(k)||null;
 async function prepareArt(){
   const keys=['bg','back','frame-negative','frame-zero','frame-low','frame-mid','frame-high',...Array.from({length:15},(_,i)=>'number-'+(i<2?'m'+(2-i):i-2))];
   for(const key of keys){
@@ -260,6 +261,61 @@ async function flyFace(scene,opts,c){
  face.style.setProperty('width',w+'px','important');face.style.setProperty('height',h+'px','important');face.style.fontSize=Math.max(10,w*.52)+'px';stage.append(face);root.append(stage);
  try{await fx.play(scene,{...opts,node:face,size:{w,h}});}finally{stage.remove();}
 }
+let stopRoundCut=null;
+const seenRoundCuts=new Set();
+function roundCut(kind,seat,scoring=null){
+ if(dead||!fx.on||fx.level<2||fxPrefs.cutscene==='off'||document.hidden||!Element.prototype.animate)return Promise.resolve(false);
+ const seenKey=kind==='summary'?(scoring?.penalty?'double':'result'):kind;
+ if(fxPrefs.cutscene==='first'&&seenRoundCuts.has(seenKey))return Promise.resolve(false);
+ stopRoundCut?.();seenRoundCuts.add(seenKey);
+ const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el;};
+ const overlay=make('div','sk-round-cut'),stage=make('div','sk-cut-stage'),heading=make('div','sk-cut-heading',kind==='declare'?'마지막 턴!':'ROUND '+s.round+' 정산'),actor=make('div','sk-cut-actor'),message=make('div','sk-cut-message'),nameTag=make('div','sk-cut-name',name(seat));
+ const av=ctx.avatar?.(seat,160),src=av?.style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)?.[1],reaction=ctx.standingAvatars?.reactionArt?.(seat);
+ const portrait=src||reaction?make('img','sk-cut-portrait'):make('span','sk-cut-initial',av?.textContent||name(seat).slice(0,1));
+ if(portrait.tagName==='IMG'){portrait.src=src||reaction;portrait.alt='';}
+ actor.append(portrait);stage.append(heading,nameTag,actor,message);
+ const list=make('div','sk-cut-list'),stamp=make('div','sk-cut-stamp'),total=make('div','sk-cut-total');
+ const number=(v,size=42)=>ctx.numbers?.render?.(String(v),{tier:'hero',image:true,effect:true,size,semanticRole:'delta'})||make('span','',String(v));
+ const rows=[];
+ if(kind==='declare'){message.textContent='모든 카드 공개 완료 · 나머지 한 번씩!';ctx.standingAvatars?.set(seat,1);}
+ else{
+  const order=players.map(p=>p.seat).filter(i=>i!==seat).concat(seat);
+  for(const i of order){const row=make('div','sk-cut-row'),v=make('b','sk-cut-value');v.append(number(scoring.raw[i],26));row.append(make('span','',name(i)),v);list.append(row);rows.push({row,i,v});}
+  stage.append(list,stamp,total);
+  if(scoring.penalty){stamp.append(make('span','','×'),number(2,78));total.append(number(scoring.raw[seat],38),make('span','',' × 2 = '),number(scoring.points[seat],54),make('small','','점'));message.textContent='최저점 도전';}
+  else{const best=Math.min(...scoring.points);message.textContent='라운드 점수 공개';const winners=players.map(p=>p.seat).filter(i=>scoring.points[i]===best);total.append(make('span','',winners.map(name).join(' · ')+' 최저점 '),number(best,48),make('small','','점'));}
+ }
+ overlay.append(stage);overlay.setAttribute('aria-hidden','true');(document.fullscreenElement||document.body).append(overlay);
+ const release=fx.ownPortal?.(overlay),anims=[],timers=[];let stopped=false,resolve;
+ const done=new Promise(r=>resolve=r),speed=Math.max(.5,Math.min(2,fx.speed||1)),ms=Math.max(kind==='declare'?1050:2500,(kind==='declare'?1450:scoring.penalty?3500:2850)/speed);
+ const cleanup=()=>{if(stopped)return;stopped=true;timers.forEach(clearTimeout);for(const a of anims)try{a.cancel()}catch{};release?.();overlay.remove();document.removeEventListener('visibilitychange',hidden);document.removeEventListener('keydown',key);if(stopRoundCut===cleanup)stopRoundCut=null;resolve(true);};
+ const hidden=()=>{if(document.hidden)cleanup()},key=ev=>{if(ev.key==='Escape')cleanup()};stopRoundCut=cleanup;
+ overlay.addEventListener('pointerdown',ev=>{ev.stopPropagation();cleanup()},{once:true});document.addEventListener('visibilitychange',hidden);document.addEventListener('keydown',key);
+ const anim=(el,frames,duration)=>{const a=el.animate(frames,{duration,fill:'both',easing:'ease-out'});anims.push(a);return a;},at=(t,fn)=>timers.push(setTimeout(()=>{if(!stopped&&!dead)fn();},ms*t));
+ anim(overlay,[{opacity:0},{opacity:1,offset:.09},{opacity:1,offset:.94},{opacity:0}],ms);
+ if(kind==='declare'){
+  anim(actor,[{transform:'translateY(35px) scale(.65)',opacity:0},{transform:'translateY(0) scale(1.08)',opacity:1,offset:.24},{transform:'scale(1)',offset:.42},{transform:'scale(1)'}],ms);
+  fx.sfx?.('alert');
+ }else{
+  for(let j=0;j<rows.length;j++)at(.12+j*(.42/Math.max(1,rows.length-1)),()=>{const {row}=rows[j];row.classList.add('sk-cut-revealed');anim(row,[{opacity:0,transform:'translateX(-18px)'},{opacity:1,transform:'translateX(0)'}],180);});
+  at(.61,()=>{
+    if(scoring.penalty){
+      if(portrait.tagName==='IMG'&&reaction)portrait.src=reaction;
+      ctx.standingAvatars?.set(seat,3);stage.classList.add('sk-cut-bad');message.textContent='최저점 실패! 점수 두 배';
+      stamp.classList.add('sk-cut-visible');anim(stamp,[{transform:'translate(-50%,-180%) scale(1.8)',opacity:0},{transform:'translate(-50%,0) scale(1)',opacity:1,offset:.72},{transform:'translate(-50%,0) scale(1)'}],ms*.15);
+      at(.72,()=>{anim(actor,[{transform:'scale(1)'},{transform:'scale(1.2,.24)',offset:.32},{transform:'scale(1.08,.48) rotate(-6deg)'}],ms*.22);fx.sfx?.('hit.heavy');fx.buzz?.(28);const row=rows.find(x=>x.i===seat);if(row){row.v.replaceChildren(number(scoring.points[seat],28));row.row.classList.add('sk-cut-penalty');}});
+    }else{
+      const best=Math.min(...scoring.points),win=scoring.points[seat]===best;
+      message.textContent=win?'종료 선언 성공!':'라운드 최저점 확정';
+      if(win)ctx.standingAvatars?.set(seat,1);stage.classList.add('sk-cut-good');fx.sfx?.('res.gain');
+      if(win)anim(actor,[{transform:'scale(1)'},{transform:'translateY(-18px) scale(1.1)',offset:.4},{transform:'scale(1)'}],ms*.24);
+    }
+    total.classList.add('sk-cut-visible');anim(total,[{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1)'}],260);
+  });
+ }
+ at(1,cleanup);
+ return done;
+}
 async function celebrateColumn(seat,c,final=false){
  const slots=colIds(c.col).map(i=>q(`[data-board="${seat}"] [data-i="${i}"]`)).filter(Boolean);if(slots.length!==3)return;
  const eventId='sk:'+s.seq+':column:'+seat+':'+c.col+(final?':final':'');
@@ -293,10 +349,12 @@ async function present(m,seat,prevPhase,prevFin,from,heldRect){
   }
   if(dead)return;
   if(last?.cleared?.length&&prevPhase==='held')for(const c of last.cleared){await celebrateColumn(seat,c);if(dead)return;}
-  if(s.finisher!==null&&prevFin===null)await fx.play('alert',{el:q(`[data-board="${s.finisher}"]`),text:'마지막 턴'});
+  if(s.finisher!==null&&prevFin===null){if(!await roundCut('declare',s.finisher))await fx.play('alert',{el:q(`[data-board="${s.finisher}"]`),text:'마지막 턴'});}
   if(s.phase==='summary'){
    const finalClears=s.scoring?.finalClears||[];
    for(let j=0;j<finalClears.length&&!dead;j+=3)await Promise.all(finalClears.slice(j,j+3).map(c=>celebrateColumn(c.seat,c,true)));
+   if(dead)return;
+   if(s.scoring&&await roundCut('summary',s.scoring.finisher,s.scoring))return;
    if(dead)return;
    await fx.play('roundEnd',{text:`ROUND ${s.round} 종료`});
    for(let i=0;i<s.n;i++){const n=s.scoring?.points?.[i];if(n){const at=q(`[data-board="${i}"] .sk-points [data-ba-major]`);const popup=ctx.numberMotion?.popup?.(at,n,{art:true,size:i===me?38:26});if(!popup)fx.float?.(at,(n>0?'+':'')+n,{size:i===me?30:22,color:n>0?'#ffb1a2':'#bdeba5'});void fx.play('cardAction',{el:at,kind:n>0?'penalty':'reward',sound:false,power:1,eventId:'sk:'+s.seq+':score:'+i});}}
@@ -353,7 +411,7 @@ const dragMaster=BoardDrag.mount(root,{
  commit:(t,a,{signal})=>{if(t.id!==s.held||!dragTargets().some(m=>m.i===a.i))return false;const before=s.seq||0,send=()=>perform({type:'swap',i:a.i}).catch(e=>console.error('Skyjo drag',e));if(guest)return BoardDrag.confirmView(net,()=>{send();return waiting;},v=>v.seq===before+1&&v.event?.type==='swap'&&v.event.seat===me&&v.event.i===a.i,signal);send();return (s.seq||0)!==before}
 });
  if(guest)offs.push(BoardDrag.watchRecovery(net,dragMaster));
-body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);if(busy){b.textContent=paused?'AI 재개':'AI 정지';b.setAttribute('aria-pressed',String(paused));}else{show();if(!paused)schedule();}return;}if(busy||waiting)return;if(b.hasAttribute('data-next')){if(s.over){if(!ended){ended=true;fx.play(result(s).ranking.find(p=>p.seat===me).rank===1?'win':'lose',{el:q('.sk-me')});ctx.finish(guest&&endRes?endRes:result(s));}}else if(!guest)perform({type:'next'});return;}if(lost||s.seat!==me)return;if(b.dataset.mode){flip=b.dataset.mode==='flip';show();return;}const m=b.dataset.pile?{type:b.dataset.pile}:{type:s.phase==='setup'?'initial':flip?'flip':'swap',i:Number(b.dataset.i)};if(legalMoves(s).some(a=>a.type===m.type&&a.i===m.i))perform(m);});show();if(host)net.publish(s);schedule();prepareArt().catch(()=>{});const cardUi=attachCardUiPreset(root,'skyjo',{defaultPreset:2,css:SK_PARTY_CSS+SK_FINISH_CSS+SK_COMPACT_BOARDS_CSS+SK_TOP_RIVALS_CSS});return {destroy(){dead=true;portraitObserver.disconnect();fx.releaseScope?.();cardUi.dispose();dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);container.replaceChildren();for(const url of ownedUrls)URL.revokeObjectURL(url);ownedUrls.clear();artCache.clear();}};}
+body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||dead)return;if(b.hasAttribute('data-pause')){if(guest)return;paused=!paused;clearTimeout(timer);if(busy){b.textContent=paused?'AI 재개':'AI 정지';b.setAttribute('aria-pressed',String(paused));}else{show();if(!paused)schedule();}return;}if(busy||waiting)return;if(b.hasAttribute('data-next')){if(s.over){if(!ended){ended=true;fx.play(result(s).ranking.find(p=>p.seat===me).rank===1?'win':'lose',{el:q('.sk-me')});ctx.finish(guest&&endRes?endRes:result(s));}}else if(!guest)perform({type:'next'});return;}if(lost||s.seat!==me)return;if(b.dataset.mode){flip=b.dataset.mode==='flip';show();return;}const m=b.dataset.pile?{type:b.dataset.pile}:{type:s.phase==='setup'?'initial':flip?'flip':'swap',i:Number(b.dataset.i)};if(legalMoves(s).some(a=>a.type===m.type&&a.i===m.i))perform(m);});show();if(host)net.publish(s);schedule();prepareArt().catch(()=>{});const cardUi=attachCardUiPreset(root,'skyjo',{defaultPreset:2,css:SK_PARTY_CSS+SK_FINISH_CSS+SK_COMPACT_BOARDS_CSS+SK_TOP_RIVALS_CSS});return {destroy(){dead=true;stopRoundCut?.();portraitObserver.disconnect();fx.releaseScope?.();cardUi.dispose();dragMaster.destroy();offs.forEach(f=>{try{f()}catch{}});clearTimeout(timer);container.replaceChildren();for(const url of ownedUrls)URL.revokeObjectURL(url);ownedUrls.clear();artCache.clear();}};}
 
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,remoteMoveOK};
 
@@ -523,4 +581,25 @@ const SK_TOP_RIVALS_CSS=`
   .g-skyjo.g-skyjo[data-count] .sk-person .sk-avatar{height:34px!important}
  }
 }
+`;
+
+const SK_ROUND_CUT_CSS=`
+.sk-round-cut{position:fixed;inset:0;z-index:13000;display:grid;place-items:center;background:#071b25ed;touch-action:none;overflow:hidden;color:#ffeed1;font-family:var(--fk,system-ui,sans-serif)}
+.sk-cut-stage{position:relative;width:min(94vw,650px);max-height:94dvh;display:grid;justify-items:center;gap:6px;padding:12px 14px 16px;background:radial-gradient(ellipse at 50% 32%,#2f756b77,transparent 65%);border-radius:18px;isolation:isolate}
+.sk-cut-heading{font-size:clamp(24px,6vw,46px);font-weight:900;text-shadow:0 3px 8px #000;color:#ffe39b}
+.sk-cut-name{font-weight:800;font-size:clamp(15px,4vw,24px)}
+.sk-cut-actor{width:min(36vw,200px);height:min(23dvh,200px);display:grid;place-items:center;transform-origin:50% 95%;background:transparent;border:0}
+.sk-cut-portrait{width:100%;height:100%;object-fit:contain;object-position:center bottom;background:none;border:0}
+.sk-cut-initial{font-size:clamp(44px,12vw,100px);font-weight:900;color:#ffe1a1}
+.sk-cut-message{font-weight:800;font-size:clamp(13px,3.7vw,22px);text-align:center}
+.sk-cut-list{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.sk-cut-row{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:3px 7px;min-width:0;min-height:30px;border-radius:5px;background:#d8ffed17;opacity:0}
+.sk-cut-row>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(11px,3vw,18px)}
+.sk-cut-row.sk-cut-revealed{opacity:1}
+.sk-cut-row.sk-cut-penalty{background:#a43130b0;color:#ffd8c7}
+.sk-cut-stamp{position:absolute;top:25%;left:50%;display:none;align-items:center;z-index:4;color:#ffce9b;font-size:64px;font-weight:900;text-shadow:0 4px 0 #811a10,0 0 16px #ff4c21;filter:drop-shadow(0 4px 6px #0008);pointer-events:none}
+.sk-cut-total{display:none;justify-content:center;align-items:center;gap:5px;min-height:54px;white-space:normal;text-align:center;color:#fff1ac;font-weight:900;font-size:clamp(13px,3.4vw,23px)}
+.sk-cut-stamp.sk-cut-visible,.sk-cut-total.sk-cut-visible{display:flex}
+.sk-cut-bad{background:radial-gradient(ellipse at 50% 32%,#bf2b2866,transparent 75%)}
+.sk-cut-good{background:radial-gradient(ellipse at 50% 32%,#dcb85a70,transparent 75%)}
 `;
