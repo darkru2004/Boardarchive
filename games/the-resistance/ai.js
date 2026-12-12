@@ -1,7 +1,7 @@
 // Baseline AI. Only the acting seat's projected view may enter the policy.
 // No private host state, pending ballots, opponent roles, or runtime LLM.
 // A future PSY KIT adapter can replace suspicion or choose a legal move.
-import {currentSeat,viewFor} from './the-resistance-rules.js';
+import {currentSeat,viewFor} from './rules.js';
 
 const spyCounts={5:2,6:2,7:3,8:3,9:3,10:4};
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));

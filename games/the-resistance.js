@@ -1,5 +1,5 @@
-import {newGame,currentSeat,isOver,legalMoves,applyMove,viewFor,result} from '../core/the-resistance-rules.js';
-import {botChoose} from '../core/the-resistance-ai.js';
+import {newGame,currentSeat,isOver,legalMoves,applyMove,viewFor,result} from './the-resistance/rules.js';
+import {botChoose} from './the-resistance/ai.js';
 import {createCardKit} from '../src/card-kit.js';
 import {modal} from '../src/ui.js';
 

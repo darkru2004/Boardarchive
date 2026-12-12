@@ -1,5 +1,5 @@
-import * as engine from '../core/the-resistance-rules.js';
-import * as ai from '../core/the-resistance-ai.js';
+import * as engine from '../games/the-resistance/rules.js';
+import * as ai from '../games/the-resistance/ai.js';
 import {makeRng} from '../core/rng.js';
 function checks(engine,ai,makeRng){
  const {newGame,currentSeat,isOver,legalMoves,applyMove,viewFor}=engine;
