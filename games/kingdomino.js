@@ -873,7 +873,6 @@ const game = {
       return {x:p.x-r.left,y:p.y-r.top};
     }
     dragMaster=BoardDrag.mount(root,{
-      ...BoardDrag.recoveryOptions(net),
       selector:'[data-kd-drag]', enabled:canDrag, revision:dragRevision, anchor:'center',touchLift:24,controlSelector:'[data-a="rot"]',
       source:node=>{
         const id=Number(node.dataset.kdDrag);
@@ -900,17 +899,15 @@ const game = {
         const c=camera.snapshot(),v=BoardSpace.edgeVelocity(a,c.viewportWidth,c.viewportHeight);
         if(v.x||v.y){camera.pan(v.x*dt,v.y*dt);paintCamera();}
       },
-      commit:(data,t,{signal})=>{
+      commit:(data,t)=>{
         const m=exactMove(t);
         if(!m||!canDrag())return false;
-        const before=s,seat=humanSeat,id=data.id,cs=cellsOf(m);
-        const send=()=>{step(seat,m,'human');return guest?waiting:s.last?.kind==='place'&&s.last?.seat===seat&&s.last?.id===id;};
-        if(guest)return BoardDrag.confirmView(net,send,v=>v?.last?.kind==='place'&&v.last.seat===seat&&v.last.id===id&&cs.every(i=>v.last.cells?.includes(i))&&v.boards?.[seat]?.n===before.boards[seat].n+2,signal);
-        return send();
+        dragDir=m.d;
+        selectCell(cellsOf(m)[0],m);
+        return true;
       },
       end:(data,res)=>{if(!res.ok&&res.reason!=='stale'&&res.reason!=='destroy'&&data.rev===dragRevision())dragDir=data.oldDir;clearDragPreview();const rot=dock.querySelector('[data-a="rot"]');if(rot)rot.disabled=!!ui.opts[ui.k]&&ui.opts.length<2;}
     });
-    if(guest)offs.push(BoardDrag.watchRecovery(net,dragMaster));
     let standingTurn=null;
     function draw() {
       if (!s) return;
@@ -968,10 +965,10 @@ const game = {
           const bt = el('button', 'kd-go warn', '타일 버리기'); bt.dataset.a = 'discard'; buttonIcon(bt,'icon-warning');
           dock.append(pv, txt, bt); return;
         }
-        if (!m) txt.append(el('b', '', '타일을 끌어 놓거나 빛나는 칸을 누르세요'), el('small', '', '끌어 놓으면 확정 · 터치는 방향 선택 후 놓기'));
+        if (!m) txt.append(el('b', '', '타일을 끌어 놓거나 빛나는 칸을 누르세요'), el('small', '', '배치 미리보기 · 회전 후 놓기로 확정'));
         else {
           const diff = after.total - now.total;
-          txt.append(el('b', '', `${diff > 0 ? '+' + diff : diff === 0 ? '+0' : diff}점  →  합계 ${after.total}점`), el('small', '', ui.opts.length > 1 ? `방향 ${ui.k + 1} / ${ui.opts.length} · 회전으로 바꾸기` : '이 칸은 이 방향만 가능'));
+          txt.append(el('b', '', `${diff > 0 ? '+' + diff : diff === 0 ? '+0' : diff}점  →  합계 ${after.total}점`), el('small', '', ui.opts.length > 1 ? `방향 ${ui.k + 1} / ${ui.opts.length} · 회전 후 놓기` : '이 칸은 이 방향만 가능 · 놓기로 확정'));
         }
         const rot = el('button', 'kd-sbtn kd-rot', ctx.ui?.theme?'회전':'⟳ 회전'); rot.dataset.a = 'rot'; buttonIcon(rot,'icon-restart'); rot.disabled = !!m && ui.opts.length < 2;
         const ok = el('button', 'kd-go', '놓기'); ok.dataset.a = 'place'; buttonIcon(ok,'icon-check'); ok.disabled = !m;
