@@ -54,7 +54,7 @@ function mount(container,ctx){
  const me=ctx.players.find(p=>p.human)?.seat??0;
  const person=i=>i===me?'플레이어':nm(i);
  const s=ctx.resumeState?clone(ctx.resumeState):newGame({players:ctx.players,rng:ctx.rng});
- let dead=false,finished=false,paused=false,fast=false,timer=null,revision=0,selected=[],showRole=false,popup=null,error='',lastSeq=-1,notes=[],activeNote=null,noteUntil=0,replyPending=null;
+ let dead=false,finished=false,paused=false,fast=false,timer=null,revision=0,selected=[],showRole=false,popup=null,error='',lastSeq=-1,notes=[],activeNote=null,noteUntil=0,replyPending=null,botReplyPending=null;
  const fx=ctx.fx?.scope?.(root);
  const background=ctx.artAt?.('bg')?.[0]||ctx.art?.('bg')?.[0];if(background)root.style.backgroundImage='url('+JSON.stringify(background)+')';
  const body=el('div','rs-body');root.append(body);
@@ -92,7 +92,7 @@ function mount(container,ctx){
  const claimId=c=>'claim-'+c.round+'-'+c.attempt+'-'+c.speaker+(c.replyTo===undefined?'':'-reply');
  function claimEvent(c){
   const claims=publicClaims(s),at=claims.findIndex(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.speaker);
-  const counter=claims.slice(0,at<0?claims.length:at).some(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.target&&x.target===c.speaker&&x.kind==='suspect');
+  const counter=claims.slice(0,at<0?claims.length:at).some(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.target&&[x.target,x.partner].includes(c.speaker)&&x.kind==='suspect');
   const m=s.missions.filter(x=>x.round<c.round&&x.team.includes(c.target)).at(-1);
   if(c.kind==='suspect')return counter?'claim.counter':m&&!m.success?'claim.failed_member':'claim.suspect';
   return m?.success?'claim.success_member':'claim.defend';
@@ -176,6 +176,7 @@ function mount(container,ctx){
   const prior=currentClaims().slice(0,-1),same=prior.filter(x=>x.target===c.target&&x.kind==='suspect').length;
   showNotes([{seat,text:speechText(c),target:c.replyTo??(c.partner!==undefined?null:c.target)}]);
   if(seat===me)replyPending=c;
+  else if(!fast&&c.partner!==undefined&&!prior.some(x=>x.speaker!==me&&x.partner!==undefined))botReplyPending=c;
   if(c.replyTo!==undefined){draw();save();return true;}
   // Additional remarks are presentation, not extra evidence or hidden ballot announcements.
   if(seat!==me&&c.partner===undefined&&!fast&&kind==='suspect'&&bot(target)&&!prior.some(x=>x.speaker===target))showNotes([note(target,'psy.deny',claimId(c),seat)]);
@@ -190,7 +191,7 @@ function mount(container,ctx){
   for(let i=0;i<s.n;i++)if(i!==me){const b=button(nm(i),()=>{const j=chosen.indexOf(i);if(j>=0)chosen.splice(j,1);else if(chosen.length<2)chosen.push(i);b.classList.toggle('picked',chosen.includes(i));submit.disabled=chosen.length!==2;});list.append(b);}
   box.append(submit,closeButton());openPopup(box);
  }
- function startVote(){if(dead||paused||!showRole||replyPending||!closeDiscussion(s))return;clearTimeout(timer);draw();save();pump();}
+ function startVote(){if(dead||paused||!showRole||replyPending||!closeDiscussion(s))return;clearTimeout(timer);botReplyPending=null;draw();save();pump();}
  function selectSeat(i){
   if(!mine()||s.phase!=='team'){openSeat(i);return;}
   if(selected.includes(i))selected=selected.filter(x=>x!==i);else if(selected.length<view().teamSize)selected=[...selected,i].sort((a,b)=>a-b);
@@ -286,13 +287,13 @@ function mount(container,ctx){
   draw();if(isOver(s))return;
   if(discussionOpen(s)){
    const claims=currentClaims();
-   if(replyPending){const original=replyPending,order=[original.target,original.partner,...Array.from({length:s.n},(_,i)=>(s.leader+i)%s.n)];const speaker=order.find(i=>bot(i)&&!claims.some(c=>c.speaker===i&&c.replyTo!==undefined));replyPending=null;
+   if(replyPending||botReplyPending){const original=replyPending||botReplyPending,order=[original.target,original.partner,...Array.from({length:s.n},(_,i)=>(s.leader+i)%s.n)];const speaker=order.find(i=>bot(i)&&i!==original.speaker&&!claims.some(c=>c.speaker===i&&c.replyTo!==undefined));if(replyPending)replyPending=null;else botReplyPending=null;
     if(speaker!==undefined){const v=discussionView(s,viewFor(s,speaker)),p=ctx.players[speaker],reply=planReply(v,original,observe(v,p?.traits||{}));if(reply){speak(speaker,reply.target,reply.kind,reply);pump();return;}}
    }
    const botCount=claims.filter(c=>c.speaker!==me&&c.replyTo===undefined).length,limit=Math.min(s.n-1,fast?3:Math.max(4,Math.ceil((s.n-1)*.65)));
    if(botCount>=limit)return;
-   const accused=claims.at(-1)?.target;
-   const order=[accused,...Array.from({length:s.n},(_,i)=>(s.leader+i)%s.n)];
+   const latest=claims.at(-1);
+   const order=[latest?.target,latest?.partner,...Array.from({length:s.n},(_,i)=>(s.leader+i)%s.n)];
    const speaker=order.find(i=>Number.isInteger(i)&&i!==me&&!claims.some(c=>c.speaker===i&&c.replyTo===undefined));if(speaker===undefined)return;
    const seq=s.seq;timer=setTimeout(()=>{if(dead||paused||s.seq!==seq||!discussionOpen(s))return;const p=ctx.players[speaker],v=discussionView(s,viewFor(s,speaker));const ob=observe(v,p?.traits||{}),wantTheory=(botCount===1||botCount===3)&&!claims.some(c=>c.partner!==undefined&&c.speaker===speaker);const c=wantTheory?planTheory(v,p?.traits||{},ob,ctx.rng):planClaim(v,p?.traits||{},ob,ctx.rng);if(c)speak(speaker,c.target,c.kind,c.partner===undefined?{}:{partner:c.partner});pump();},ctx.delay?.(fast?100:950)??950);return;
   }
