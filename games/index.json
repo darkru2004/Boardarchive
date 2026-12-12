@@ -10187,14 +10187,14 @@
       "id": "the-resistance",
       "file": "the-resistance.js",
       "name": "더 레지스탕스",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "compatVersion": 1,
       "players": {
         "min": 5,
         "max": 10
       },
       "minutes": 30,
-      "desc": "비밀 진영을 배정받고 원정대를 선정해 찬반 투표와 임무를 수행하는 심리전. 기본 AI 싱글 플레이.",
+      "desc": "비밀 진영과 원정대 투표·임무, 실제 판단에 영향을 주는 의심과 옹호 토론을 포함한 싱글 심리전.",
       "theme": {
         "accent": "#c9ad65",
         "table": "#293b4c",
