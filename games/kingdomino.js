@@ -2,6 +2,7 @@
 // 점수 = 같은 지형으로 이어진 땅의 칸 수 × 그 땅의 왕관 수. 규칙은 이 파일의 엔진이 전담하고, 봇은 합법 수 안에서만 고른다.
 // 지형 그림은 전부 이 파일 안에서 새로 그린 SVG다(원작 그림을 쓰지 않음).
 
+import { attachCardUiPreset } from '../src/card-ui-presets.js';
 import { BoardSpace } from '../core/board-space.js';
 import { fxPrefs } from '../src/fx.js';
 import { BoardDrag } from '../src/board-drag.js';
@@ -1211,7 +1212,8 @@ const game = {
       // 손님 연결의 첫 화면 제한 시간 전에 규칙 선택 대기 상태부터 보낸다.
       if (host) net.publish({ setup: true, n });
     }
-    return { destroy() { dead = true; stopKingdomCut?.(); fx.releaseScope?.(); dragMaster?.destroy(); gestures.destroy(); mapResize.disconnect(); offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(x => x.remove()); } };
+    const cardUi=attachCardUiPreset(root,'kingdomino',{defaultPreset:2,css:KD_FRAMELESS_CSS});
+    return { destroy() { dead = true; cardUi.dispose(); stopKingdomCut?.(); fx.releaseScope?.(); dragMaster?.destroy(); gestures.destroy(); mapResize.disconnect(); offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(x => x.remove()); } };
   }
 };
 export default game;
@@ -1624,4 +1626,23 @@ const KD_POLISH_CSS=`
 .kd-final-counter small{font-size:20px}
 .kd-final-winner{min-height:1.5em;text-align:center;font-weight:800;color:#ffe5a0;font-size:clamp(16px,5vw,28px)}
 .kd-final-reveal .kd-final-map{box-shadow:0 0 36px #ffd16aaa}
+`;
+
+// UI 2: local frameless composition; native tile SVG and interaction geometry stay intact.
+const KD_FRAMELESS_CSS=`
+.g-kd.g-kd[data-card-ui-preset="2"]:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){border:0!important;border-image:none!important;box-shadow:none!important;border-radius:0!important}
+.g-kd.g-kd[data-card-ui-preset="2"]:not([data-ba-live-bg]):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background-image:var(--kd-board-bg,radial-gradient(120% 90% at 50% 30%,var(--tb),var(--tb2)))!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important}
+.g-kd.g-kd[data-card-ui-preset="2"] :is(.kd-top,.kd-draft,.kd-mine,.kd-opp,.kd-dock,.kd-fold,.kd-mini,.kd-board):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important;border:0!important;border-image:none!important;border-radius:0!important;box-shadow:none!important;outline:none!important}
+.g-kd.g-kd[data-card-ui-preset="2"] :is(.kd-top,.kd-draft,.kd-mine,.kd-opp,.kd-dock,.kd-fold):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+.g-kd.g-kd[data-card-ui-preset="2"] :is(.kd-top,.kd-draft,.kd-mine,.kd-opp,.kd-dock,.kd-fold):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after{content:none!important;display:none!important}
+.g-kd.g-kd[data-card-ui-preset="2"] :is(.kd-round,.kd-turn-state,.kd-badges,.kd-lbl,.kd-dmsg,.kd-dtxt,.kd-mname,.kd-oi,.kd-fold>summary){color:#fff5df!important;text-shadow:0 1px 3px #000,0 0 5px #000,0 0 2px #000}
+.g-kd.g-kd[data-card-ui-preset="2"] :is(.kd-mscore,.kd-deck,.kd-turn-state)[data-ui-role]:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#14232766!important;border:0!important;box-shadow:none!important;border-image:none!important;color:#ffe8a1!important}
+.g-kd.g-kd[data-card-ui-preset="2"] .kd-turn-state.active{color:#ffe09b!important}
+.g-kd.g-kd[data-card-ui-preset="2"] .kd-opp.turn .kd-oi,.g-kd.g-kd[data-card-ui-preset="2"] .kd-mine.turn .kd-mname{color:#ffe09b!important;text-shadow:0 0 8px #ffcc72,0 2px 4px #000}
+.g-kd.g-kd[data-card-ui-preset="2"] .kd-map-view .kd-slot,.g-kd.g-kd[data-card-ui-preset="2"] .kd-mini .kd-slot{fill:#101c2340;stroke:#fff8dc30;stroke-width:1.5}
+.g-kd.g-kd[data-card-ui-preset="2"] .kd-map-view .kd-slot.off{fill:#00000010;stroke:none}
+.g-kd.g-kd[data-card-ui-preset="2"] :is(.kd-map-view,.kd-mini) .kd-edge{stroke:#211b16bb;stroke-width:3}
+.g-kd.g-kd[data-card-ui-preset="2"] :is(.kd-map-view,.kd-mini) .kd-svg{filter:drop-shadow(0 2px 2px #0005)}
+.g-kd.g-kd[data-card-ui-preset="2"] .kd-map-view .kd-hl{fill:#ffe7a533;stroke:#fff2b0;stroke-width:4}
+.g-kd.g-kd[data-card-ui-preset="2"] .kd-map-tools button{background:#18272cbb;color:#fff1d0;border:0;box-shadow:0 1px 4px #0006}
 `;
