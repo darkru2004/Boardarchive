@@ -35,6 +35,11 @@ export function legalBets(s,seat){
   if(canPlace({...a,tokenId:token.id,spotId:spot.id}))out.push({type:"bet",seat,tokenId:token.id,spotId:spot.id});
  }return out;
 }
+// No acceleration while ANY legal placement remains, including VIP exceptions.
+export function raceSpeed(s){
+ if(s.phase!=="race"||Math.max(...Object.values(s.race.positions))>=13)return 1;
+ return s.players.some(p=>legalBets(s,p.seat).length>0)?1:3;
+}
 export function legalVip(s,seat){
  return s.phase==="vip"&&s.players[seat]?s.players[seat].offer.map(c=>({type:"vip",seat,cardId:c.id})):[];
 }
@@ -50,10 +55,15 @@ function dealVip(s,rng){
 function settle(s){
  const spots=spotsFor(s),summary=[];
  for(const p of s.players){
-  const scoreBefore=p.score,awards=vipRaceAwards(p.vip.filter(c=>c.kind!=="snake-boxcars"),s.race,p.accounts);
+  const scoreAtSettlement=p.score,scoreBefore=p.raceStartScore??p.score;
+  const liveBonus=scoreAtSettlement-scoreBefore;
+  const awardCards=p.vip.filter(c=>c.kind!=="snake-boxcars").map(c=>({id:c.id,kind:c.kind,delta:vipRaceAwards([c],s.race,p.accounts)}));
+  const awards=awardCards.reduce((sum,c)=>sum+c.delta,0);
   const settled=settleBets({race:s.race,spots,bets:s.bets,seat:p.seat,tokens:betTokens(s.players.length,p.vip),vip:p.vip,score:p.score+awards});
   p.score=settled.score;
-  summary.push({seat:p.seat,scoreBefore,score:p.score,awards,results:settled.results});
+  const results=settled.results.map(b=>({...b,spot:spots.find(a=>a.id===b.spotId),token:betTokens(s.players.length,p.vip).find(t=>t.id===b.tokenId)}));
+  const floorAdjustment=p.score-(scoreAtSettlement+awards+results.reduce((sum,b)=>sum+b.delta,0));
+  summary.push({seat:p.seat,scoreBefore,scoreAtSettlement,score:p.score,awards,awardCards,liveBonus,floorAdjustment,complete:p.raceStartScore!==undefined,results});
  }
  s.history.push({round:s.round,positions:{...s.race.positions},winner:s.race.winner,rolls:s.race.rolls,bets:s.bets.length,summary});
  s.phase="result";
@@ -62,7 +72,7 @@ export function transition(s,action,rng){
  const n=copy(s),a=action;
  switch(a.type){
  case "start":
-  if(n.phase!=="ready")throw new Error("Not ready");n.phase="race";break;
+  if(n.phase!=="ready")throw new Error("Not ready");for(const p of n.players)p.raceStartScore=p.score;n.phase="race";break;
  case "bet":{
   if(n.phase!=="race")throw new Error("Not racing");
   const v=args(n,a.seat,a.tokenId,a.spotId);if(!v)throw new Error("Invalid seat");
@@ -97,7 +107,7 @@ export function transition(s,action,rng){
 }
 function nextRace(s){
  s.round++;s.phase="ready";s.race=newRace();s.bets=[];
- for(const p of s.players)p.accounts={};
+ for(const p of s.players){p.accounts={};delete p.raceStartScore;}
  reveal(s);
 }
 export function publicView(s,seat){
