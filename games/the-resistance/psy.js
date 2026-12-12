@@ -79,10 +79,19 @@ export function socialModel(v,model,level,traits={}){
  if(v.role==='spy')return {...model,social:signal};
  // Preserve impossible worlds and certain roles. Speech is bounded soft evidence.
  if(model.worlds){
-  const pairs=actualClaims(v).filter(c=>c.kind==='suspect'&&c.partner!==undefined&&c.speaker!==v.seat&&v.round-c.round<=1);
+  const opinions=actualClaims(v);
+  // Overdefending someone after two independent public warnings is weak
+  // evidence of a link. Attacking a heavily exposed seat is cheap for either side.
+  const links=[];
+  if(level>=7)for(const [index,c] of opinions.entries()){
+   if(c.kind!=='defend'||v.round-c.round>1||c.speaker===v.seat||c.target===v.seat)continue;
+   const witnesses=new Set(opinions.slice(0,index).filter(p=>p.kind==='suspect'&&p.speaker!==c.speaker&&p.round===c.round&&p.attempt===c.attempt&&[p.target,p.partner].includes(c.target)).map(p=>p.speaker));
+   if(witnesses.size>=2)links.push((1<<c.speaker)|(1<<c.target));
+  }
+  const pairs=opinions.filter(c=>c.kind==='suspect'&&c.partner!==undefined&&c.speaker!==v.seat&&v.round-c.round<=1);
   const worlds=model.worlds.map(x=>{let delta=0;for(let i=0;i<v.n;i++)if(x.mask&(1<<i))delta+=signal.adjustment[i];
    let pair=0;for(const c of pairs)if((x.mask&(1<<c.target))&&(x.mask&(1<<c.partner)))pair+=signal.credibility[c.speaker]*(1-.65*model.probabilities[c.speaker])*(c.round===v.round?.35:.12);
-   return {mask:x.mask,w:x.w*Math.exp(delta+Math.min(.65,pair))};});
+   return {mask:x.mask,w:x.w*Math.exp(delta+Math.min(.65,pair)+Math.min(.21,links.filter(mask=>(mask&x.mask)===mask).length*.07))};});
   const sum=worlds.reduce((a,x)=>a+x.w,0),p=Array(v.n).fill(0);
   if(sum>0){for(const x of worlds){x.w/=sum;for(let i=0;i<v.n;i++)if(x.mask&(1<<i))p[i]+=x.w;}return {worlds,probabilities:p,social:signal};}
  }
@@ -100,11 +109,20 @@ export function planClaim(v,traits,observation,rng){
  const incoming=current.filter(c=>[c.target,c.partner].includes(v.seat)&&c.kind==='suspect').at(-1);
  // Respond to a real accusation without disclosing one's actual role.
  if(incoming&&rng.chance(.35+aggression*.035))return {target:incoming.speaker,kind:'suspect'};
+ const trail=(v.claims||[]).filter(c=>c.speaker===v.seat && c.replyTo===undefined);
  const values=others.map(i=>{
   let suspect,defend;
   if(v.role==='spy'){
    suspect=(known(i)?-.2:.7)+(v.team.includes(i)?.15:0)+signal.heat[i]*.08;
    defend=(known(i)?.55:.35)+(v.team.includes(i)?.22:0);
+   // A spy can sustain a public cover story across proposals; a failed mission
+   // involving its subject gives a credible occasion to abandon it.
+   const last=trail.findLast(c=>c.target===i || c.partner===i);
+   const intervening=last && v.missions.some(m=>m.round>=last.round && m.team.includes(i) && m.fails);
+   if(l>=6 && last && !intervening){
+    if(last.kind==='suspect')suspect+=.10+bluff*.012;
+    else defend+=.10+(traits?.patience??5)*.012;
+   }
    if(known(i)&&signal.heat[i]>=1.5&&l>=7)suspect=.85+bluff*.025; // distance from exposed ally
   }else{
    suspect=p[i]+(v.team.includes(i)?.12:0);
