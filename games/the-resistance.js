@@ -340,6 +340,31 @@ const CSS=`
 .g-resistance .rs-discussion-hint{font-size:10px;max-width:82px;color:#d8e5f1}.g-resistance .rs-actions,.g-resistance .rs-controls{display:flex;gap:4px;align-items:center;min-width:0}.g-resistance .rs-btn[data-ui-role]{flex:1;min-width:0;min-height:40px;padding:4px!important;font-size:12px;border-radius:6px;white-space:normal;color:inherit;background:#314459;border:1px solid #71859b;cursor:pointer}.g-resistance .rs-btn[data-ui-role=button-primary]{background:#2d6494}.g-resistance .rs-btn[data-ui-role=button-danger]{background:#883a43}.g-resistance .rs-btn:disabled{opacity:.45;cursor:default}.g-resistance .rs-controls .rs-btn{min-height:34px;font-size:10px}.g-resistance .rs-wait{flex:1;text-align:center;min-height:35px;display:grid;place-items:center}
 .rs-popup{max-height:75dvh;overflow:auto}.rs-popup p{margin:5px 0;font-size:13px}.rs-history-row{padding:8px;border-bottom:1px solid #8885}
 @media(orientation:landscape){.g-resistance .rs-body{grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) minmax(80px,1fr) auto auto auto;gap:5px}.g-resistance .rs-top{grid-column:1/-1}.g-resistance .rs-grid{grid-column:1;grid-row:2/6;grid-template-columns:repeat(5,minmax(0,1fr))!important}.g-resistance .rs-center{grid-column:2;grid-row:2}.g-resistance .rs-chat{grid-column:2;grid-row:3}.g-resistance .rs-bottom{grid-column:2;grid-row:4}.g-resistance .rs-actions{grid-column:2;grid-row:5}.g-resistance .rs-controls{grid-column:1/-1;grid-row:6}.g-resistance .rs-avatar{width:min(100%,110px)}}
+
+/* Keep all track sizes independent of speech, card visibility and accumulated history.
+   The archive host has no definite height; a percentage alone resolves to auto. */
+.g-resistance{height:calc(100dvh - 14px - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 14px - env(safe-area-inset-bottom,0px));min-width:0;contain:size}
+.g-resistance .rs-body{height:100%;min-width:0;overflow:hidden;grid-template-rows:auto minmax(0,1fr) 56px minmax(0,.85fr) 112px 46px 38px}
+.g-resistance .rs-grid{min-height:0;min-width:0;contain:size;overflow:hidden}
+.g-resistance .rs-seat[data-ui-role]{min-height:0;height:100%;max-height:100%;box-sizing:border-box;overflow:hidden}
+.g-resistance .rs-avatar{min-height:0;max-height:100%;min-width:0;contain:size}
+.g-resistance .rs-bubble{bottom:auto;top:3px;left:3px;right:3px;max-height:calc(100% - 6px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.g-resistance .rs-center[data-ui-role]{height:100%;box-sizing:border-box;overflow:hidden;min-width:0}
+.g-resistance .rs-status{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:18px}
+.g-resistance .rs-talk{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:15px;height:30px;min-height:30px;overflow:hidden}
+.g-resistance .rs-chat{contain:size;height:100%;box-sizing:border-box}
+.g-resistance .rs-chat-title{flex:0 0 auto}
+.g-resistance .rs-chat-list{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overflow-anchor:none}
+.g-resistance .rs-bottom,.g-resistance .rs-actions,.g-resistance .rs-controls{min-height:0;overflow:hidden}
+.g-resistance .rs-actions .rs-btn{max-height:46px}.g-resistance .rs-controls .rs-btn{max-height:38px}
+@media(orientation:landscape){
+ .g-resistance .rs-body{grid-template-rows:auto 56px minmax(0,1fr) 112px 46px 38px}
+}
+@media(orientation:portrait) and (max-height:650px){
+ .g-resistance .rs-body{grid-template-rows:auto minmax(0,1fr) 48px minmax(0,.65fr) 96px 44px 36px}
+ .g-resistance .rs-talk{-webkit-line-clamp:1;height:15px;min-height:15px}
+}
+
 `;
 const game={meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,viewFor,result,mount};
 export {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,viewFor,result,mount,cardSnapshot,tokenSnapshot};
