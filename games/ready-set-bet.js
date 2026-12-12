@@ -25,6 +25,9 @@ export function mount(container,ctx){
  const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const role=(n,id)=>{ctx.ui?.role?.(n,id);return n;};
  const root=el("section","g-rsb"),style=el("style");style.textContent=CSS;
+ const art=(group,index=0)=>ctx.artAt?.(group)?.[index]||null;
+ const paint=(node,url)=>{if(url){node.style.backgroundImage=`url(${JSON.stringify(url)})`;node.style.backgroundSize="100% 100%";}};
+ paint(root,art("bg"));
  const links=["card-kit.css","card-hand.css","card-zones.css","card-adapters.css","token-engine.css","board-interaction.css"].map(name=>{const l=el("link");l.rel="stylesheet";l.href=new URL("../src/"+name,import.meta.url).href;return l;});
  container.append(...links,style,root);
  let s=ctx.resumeState?.botSeed!==undefined&&ctx.resumeState.players?.length===ctx.players.length?JSON.parse(JSON.stringify(ctx.resumeState)):newGame({players:ctx.players,rng:ctx.rng});
@@ -48,9 +51,9 @@ export function mount(container,ctx){
   const row=el("div","rsb-lane"),label=el("b","rsb-horse-label"),track=el("div","rsb-track");label.append(el("span","rsb-horse-no",h.label),el("span","rsb-horse-name",h.name));label.title=h.label+" "+h.name;
   label.style.background=HORSE_COLORS[h.color];const cells=[];
   for(let j=0;j<=15;j++){const c=el("div","rsb-cell");if(j===10)c.classList.add("rsb-redline");if(j===15)c.classList.add("rsb-finish");anchor("horse-"+h.id+"-"+j,c);track.append(c);cells.push(c);}
-  row.append(label,track);race.append(row);horseNodes.set(h.id,cells);
+  paint(track,art("track"));row.append(label,track);race.append(row);horseNodes.set(h.id,cells);
  }
- const vipZone=el("div","rsb-vip-zone");board.append(vipZone);const normalTab=button("일반",()=>setTab("normal")),specialTab=button("특수·상대 순위",()=>setTab("special")),vipTab=button("내 VIP",()=>setTab("vip"));tabs.append(normalTab,specialTab,vipTab);
+ const vipZone=el("div","rsb-vip-zone");board.append(vipZone);paint(board,art("felt"));const normalTab=button("일반",()=>setTab("normal")),specialTab=button("특수·상대 순위",()=>setTab("special")),vipTab=button("내 VIP",()=>setTab("vip"));tabs.append(normalTab,specialTab,vipTab);
  function setTab(v){tab=v;normal.hidden=v!=="normal";special.hidden=v!=="special";vipZone.hidden=v!=="vip";vipTab.classList.toggle("rsb-on",v==="vip");normalTab.classList.toggle("rsb-on",v==="normal");specialTab.classList.toggle("rsb-on",v==="special");kit?.refreshLayout();}
  function makeSpot(a,parent){
   const b=el("button","rsb-spot"),label=el("span","rsb-spot-label",a.kind==="show"||a.kind==="place"||a.kind==="win"?"×"+a.multiplier:desc(a)+" ×"+a.multiplier),loss=el("small","rsb-loss",a.loss?"−"+a.loss:""),chip=anchor("spot-"+a.id,el("span","rsb-chip-anchor"));
@@ -75,8 +78,8 @@ export function mount(container,ctx){
   for(const t of owned){const b=el("button","rsb-token"),a=anchor("tray-"+t.id,el("span","rsb-chip-anchor"));b.type="button";b.dataset.token=t.id;b.title="토큰 "+t.value;b.append(a);b.onclick=()=>{if(b.disabled)return;chosen=chosen===t.id?null:t.id;render(false);};tray.append(b);trayNodes.set(t.id,b);}
   boardKey=key;
  }
- const tokenDefs=[...HORSES.map(h=>({type:"horse-"+h.id,kind:"miniature",label:h.label+" "+h.name,size:12,artKey:"horse-"+h.id,material:"wood",fallback:{shape:"pawn",color:HORSE_COLORS[h.color],glyph:h.label}})),...s.players.flatMap(p=>[2,3,4,5,6,7].map(v=>({type:"chip-"+p.seat+"-"+v,kind:"chip",label:p.name+" "+v,size:23,artKey:"bet-chip-"+v,material:"plastic",fallback:{shape:"circle",color:COLORS[p.seat],glyph:String(v)}})))];
- try{tokens=ctx.tokens?.mount?.(root,{definitions:tokenDefs,resolveAnchor:l=>anchors.get(l.zoneId),resolveArt:(id)=>id.startsWith("horse-")?ctx.artAt?.("horses")?.[HORSES.findIndex(h=>"horse-"+h.id===id)]:null,onDiagnostic:code=>console.warn("RSB token",code)})||null;}catch(e){console.warn("RSB tokens",e);}
+ const tokenDefs=[...HORSES.map(h=>({type:"horse-"+h.id,kind:"miniature",label:h.label+" "+h.name,size:12,artKey:"horse-"+h.id,material:"wood",fallback:{shape:"pawn",color:HORSE_COLORS[h.color],glyph:h.label}})),...s.players.flatMap(p=>[2,3,4,5,6,7].map(v=>({type:"chip-"+p.seat+"-"+v,kind:"chip",label:p.name+" "+v,size:23,artKey:"token-chip-casino",tint:"resource",material:"plastic",fallback:{shape:"circle",color:COLORS[p.seat],glyph:String(v)}})))];
+ try{tokens=ctx.tokens?.mount?.(root,{definitions:tokenDefs,resolveAnchor:l=>anchors.get(l.zoneId),resolveArt:(id)=>id.startsWith("horse-")?art("horses",["blue","orange","red","black"].indexOf(HORSES.find(h=>"horse-"+h.id===id)?.color)):null,onDiagnostic:code=>console.warn("RSB token",code)})||null;}catch(e){console.warn("RSB tokens",e);}
  function syncTokens(){
   const zones=[],entries=[];const add=(z,t)=>{zones.push({id:z,layout:"single"});if(t)entries.push({...t,quantity:1,visibility:"public",location:{zoneId:z,slot:0},interactive:false});};
   for(const h of HORSES)add("horse-"+h.id+"-"+s.race.positions[h.id],{id:"horse-"+h.id,type:"horse-"+h.id});
@@ -85,13 +88,16 @@ export function mount(container,ctx){
   for(const [id] of spotNodes){const bs=s.bets.filter(b=>b.spotId===id);if(!bs.length)continue;const z="spot-"+id;zones.push({id:z,layout:"compact"});bs.forEach((b,i)=>{const t=betTokens(s.players.length,s.players[b.seat].vip).find(t=>t.id===b.tokenId);if(t)entries.push({id:"chip-"+b.seat+"-"+t.id,type:"chip-"+b.seat+"-"+t.value,quantity:1,owner:b.seat,visibility:"public",location:{zoneId:z,slot:i},interactive:false});});}
   let ok=false;try{ok=!!tokens?.setView({revision:++tokenRevision,zones,tokens:entries},{animate:false})?.applied;}catch(e){console.warn(e);}
   for(const n of anchors.values())n.querySelectorAll(".rsb-token-fallback").forEach(x=>x.remove());
+  for(const n of anchors.values())n.querySelectorAll(".rsb-chip-value").forEach(x=>x.remove());
+  if(ok)for(const t of entries){if(!t.type.startsWith("chip-"))continue;const n=anchors.get(t.location.zoneId);if(n){const x=el("span","rsb-chip-value",t.type.split("-").at(-1));n.append(x);}}
   if(!ok)for(const t of entries){const n=anchors.get(t.location.zoneId),d=tokenDefs.find(d=>d.type===t.type);if(n&&d){const x=el("span","rsb-token-fallback",d.fallback.glyph);x.style.background=d.fallback.color;n.append(x);}}
  }
  const allCards=[...PROP_CARDS.map(c=>({...c,kind:"prop"})),...EXOTIC_CARDS.map(c=>({...c,kind:"exotic"})),...VIP_CARDS];
  const cardName=c=>c.kind==="prop"?desc(c):c.kind==="exotic"?EXOTIC_LABEL[c.id]:VIP_LABEL[c.kind];
  const cardBody=c=>c.kind==="prop"?hName(c.horse)+" > "+c.opponents.map(hName).join("·")+" / "+points(c):c.kind==="exotic"?EXOTIC_DESC[c.id]+" · "+points(c):vipText(c);
  const definitions=allCards.map(c=>({id:c.id,label:cardName(c),aspect:{width:5,height:7},renderer:"custom",material:"glare"}));
- const factories=Object.fromEntries(allCards.map(c=>[c.id,()=>{const n=el("div","rsb-card-face");n.append(el("b","",cardName(c)),el("span","",cardBody(c)));return n;}]));
+ const vipKinds=["complimentary","snake-boxcars","favorite","side-bet","high-roller","bold","last-minute","piggyback","extra-token"];const vipFrames=[0,1,2,3,4,3,5,6,7];
+ const factories=Object.fromEntries(allCards.map(c=>[c.id,()=>{const n=el("div","rsb-card-face");const vi=vipKinds.indexOf(c.kind),ei=EXOTIC_CARDS.findIndex(x=>x.id===c.id);const frame=c.kind==="prop"?art("prop-frame"):c.kind==="exotic"?art("exotic-frame"):art("vip-frame",vipFrames[vi]);if(frame){paint(n,frame);n.classList.add(c.kind==="prop"||c.kind==="exotic"?"rsb-dark-card":"rsb-vip-card");}n.append(el("b","",cardName(c)));const icon=c.kind==="exotic"?art("exotic-icon",ei):vi>=0?art("vip-icon",vi):null;if(icon){const img=el("img","rsb-card-icon");img.src=icon;img.alt="";n.append(img);}n.append(el("span","",cardBody(c)));return n;}]));
  const kit=createCardKit({root,definitions,factories,numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx,fxOwner:"game",onIntent(intent){
   if(intent.type!=="activate")return;const id=intent.cardIds[0];
   if(intent.zoneId==="offer")commit({type:"vip",seat:human,cardId:id});
@@ -224,6 +230,8 @@ body.immersive .g-rsb{height:calc(100dvh - 14px - env(safe-area-inset-top) - env
 .g-rsb .rsb-matrix .rsb-loss{font-size:8px}
 @media(min-width:900px){.g-rsb .rsb-lane{grid-template-columns:138px minmax(0,1fr)}.g-rsb .rsb-matrix{grid-template-columns:138px repeat(7,minmax(0,1fr))}.g-rsb .rsb-horse-name,.g-rsb .rsb-horse-label .rsb-horse-name{font-size:12px}.g-rsb .rsb-horse-label{font-size:10px}.g-rsb .rsb-matrix .rsb-spot{flex-direction:row;gap:5px}.g-rsb .rsb-matrix .rsb-spot-label{font-size:18px}.g-rsb .rsb-matrix .rsb-loss{font-size:12px}}
 @media(max-height:550px) and (orientation:landscape){.g-rsb .rsb-board-horse{flex-direction:row;gap:3px}.g-rsb .rsb-matrix .rsb-spot{flex-direction:row;gap:2px}.g-rsb .rsb-matrix .rsb-spot-label{font-size:10px}.g-rsb .rsb-horse-name{font-size:8px}}
+
+.g-rsb{background-position:center;background-repeat:no-repeat}.g-rsb .rsb-board{background-position:center;background-size:cover}.g-rsb .rsb-card-face.rsb-dark-card{color:#fff1ca;padding:8%}.g-rsb .rsb-card-face.rsb-vip-card{padding:10%;color:#243a2d}.g-rsb .rsb-card-icon{display:block;width:42%;height:28%;object-fit:contain;margin:0 auto;min-height:0}.g-rsb .rsb-chip-value{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:11px;text-shadow:0 1px 2px #000,0 0 3px #000;pointer-events:none;z-index:2}.g-rsb .rsb-chip-anchor:has(.ba-token-fallback:not([hidden])) .rsb-chip-value{display:none}.g-rsb .rsb-spot{background-color:#234d3bd9}.g-rsb .rsb-track{background-size:100% 100%}
 
 `;
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount};
