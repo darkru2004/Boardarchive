@@ -118,7 +118,7 @@ function mount(container,ctx){
  function voteNotes(h){
   const id='vote-'+h.round+'-'+h.attempt,seat=bot(h.leader)?h.leader:firstBot();
   const key=!h.approved&&h.attempt===4?'team.four_rejections':h.approved?'team.approved':'team.rejected';
-  const notes=[note(seat,key,id)];
+  const notes=[note(key==='team.four_rejections'?seat:h.leader,key,id)];
   // Compare only fully revealed votes with actual public claims on this proposal.
   const candidates=publicClaims(s).filter(c=>c.round===h.round&&c.attempt===h.attempt&&h.team.includes(c.target)).map(c=>{
    const conflict=c.kind==='suspect'?h.votes[c.speaker]:!h.votes[c.speaker];
