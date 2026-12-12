@@ -53,8 +53,8 @@ export function drawFrame(image,info,anchor=info.anchor,canvas=document.createEl
   c.drawImage(image,g.x,g.y,info.w*g.scale,info.h*g.scale);return canvas;
 }
 export function loadFrameImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src;});}
-export function framedSource(id,mood,src){const hit=cache.get(key(id,mood));return hit?.source===src&&hit.url?hit.url:src;}
-export function frameReady(id,mood,src){const hit=cache.get(key(id,mood));return hit?.source===src&&!!hit.url;}
+export function framedSource(id,mood,src){const hit=cache.get(key(id,mood));return hit?.source===src&&hit?.url?hit.url:src;}
+export function frameReady(id,mood,src){const hit=cache.get(key(id,mood));return hit?.source===src&&!!hit?.url;}
 export function prepareFrame(id,mood,src){
   if(typeof document==='undefined'||typeof Image==='undefined'||typeof src!=='string'||!src.startsWith('data:image/'))return Promise.resolve(src);
   const k=key(id,mood),old=cache.get(k);if(old?.source===src)return old.promise;

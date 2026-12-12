@@ -1,0 +1,35 @@
+from pathlib import Path
+import subprocess,sys,time
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parent.parent
+server=subprocess.Popen([sys.executable,'-m','http.server','8194','--bind','127.0.0.1'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+try:
+ time.sleep(1)
+ with sync_playwright() as p:
+  b=p.chromium.launch(headless=True,args=['--no-sandbox'])
+  page=b.new_page(viewport={'width':390,'height':844})
+  page.route('https://fonts.googleapis.com/**',lambda r:r.fulfill(status=200,body=''))
+  page.route('https://fonts.gstatic.com/**',lambda r:r.fulfill(status=200,body=''))
+  errors=[]
+  page.on('pageerror',lambda e:errors.append(str(e)))
+  page.goto('http://127.0.0.1:8194/?fast=1')
+  page.wait_for_selector('#allGrid .gcard',timeout=20000)
+  outcome=page.evaluate("""async()=>{
+    try {
+     const app=window.__ba, entry=app.games.find(g=>g.id==='the-resistance');
+     const {launchGame}=await import('/src/host.js');
+     const bots=app.characters.filter(c=>c.status!=='retired').slice(0,4);
+     const seats=[{seat:0,human:true},...bots.map((c,i)=>({seat:i+1,human:false,characterId:c.id}))];
+     await launchGame(app,entry,seats,'normal');
+     return {ok:true,root:!!document.querySelector('.g-resistance')};
+    } catch(e){return {ok:false,message:e.message,stack:e.stack};}
+  }""")
+  print('RESISTANCE_LAUNCH',outcome,flush=True)
+  assert outcome.get('ok') and outcome.get('root'),outcome
+  page.get_by_role('button',name='내 역할 공개').click()
+  page.wait_for_timeout(200)
+  print('AFTER_ROLE',page.locator('.rs-status').inner_text(),errors,flush=True)
+  assert not errors,errors
+  b.close()
+finally:
+ server.terminate();server.wait(timeout=10)
