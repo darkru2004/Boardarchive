@@ -1,0 +1,81 @@
+// Resistance-specific PSY prototype. Public structured claims are opinions, not facts.
+// The core rules remain unchanged; this ledger contains only public discussion.
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const validSeat=(n,i)=>Number.isInteger(i)&&i>=0&&i<n;
+export const proposalKey=v=>v.round+':'+(v.rejections+1);
+export function publicClaims(s){
+ return (Array.isArray(s.psy?.claims)?s.psy.claims:[]).filter(c=>c&&validSeat(s.n,c.speaker)&&validSeat(s.n,c.target)&&c.speaker!==c.target&&['suspect','defend'].includes(c.kind)&&Number.isInteger(c.round)&&c.round>=0&&c.round<5&&Number.isInteger(c.attempt)&&c.attempt>=1&&c.attempt<=5).map(c=>({speaker:c.speaker,target:c.target,kind:c.kind,round:c.round,attempt:c.attempt}));
+}
+export function discussionOpen(s){return s.phase==='vote'&&s.cursor===0&&s.psy?.closed!==proposalKey(s);}
+export function recordClaim(s,speaker,target,kind){
+ if(!discussionOpen(s)||!validSeat(s.n,speaker)||!validSeat(s.n,target)||speaker===target||!['suspect','defend'].includes(kind))return null;
+ const claims=publicClaims(s),attempt=s.rejections+1;
+ if(claims.some(c=>c.round===s.round&&c.attempt===attempt&&c.speaker===speaker))return null;
+ const claim={speaker,target,kind,round:s.round,attempt};
+ s.psy={closed:s.psy?.closed??null,claims:[...claims,claim]};return claim;
+}
+export function closeDiscussion(s){if(!discussionOpen(s))return false;s.psy={closed:proposalKey(s),claims:publicClaims(s)};return true;}
+export function discussionView(s,v){return {...v,claims:publicClaims(s)};}
+function actualClaims(v){return (v.claims||[]).filter(c=>c.round<v.round||c.round===v.round&&c.attempt<=v.rejections+1||v.history.some(h=>h.round===c.round&&h.attempt===c.attempt));}
+export function socialSignals(v,probabilities,level){
+ const all=actualClaims(v),current=all.filter(c=>c.round===v.round&&c.attempt===v.rejections+1&&v.phase==='vote');
+ const credibility=Array(v.n).fill(1),heat=Array(v.n).fill(0),adjustment=Array(v.n).fill(0);
+ // Compare claims to later public votes, not to actual concealed roles. Contradiction
+ // is weak evidence: team rejection can have many other causes.
+ for(const c of all){
+  const h=v.history.find(h=>h.round===c.round&&h.attempt===c.attempt);
+  if(!h||!h.team.includes(c.target))continue;
+  const conflict=(c.kind==='suspect'&&h.votes[c.speaker])||(c.kind==='defend'&&!h.votes[c.speaker]);
+  if(conflict)credibility[c.speaker]=Math.max(.35,credibility[c.speaker]-.14);
+ }
+ const recent=all.filter(c=>v.round-c.round<=1);
+ for(const c of recent){
+  const sign=c.kind==='suspect'?1:-1;
+  const decay=current.includes(c)?1:.35;
+  heat[c.target]+=sign*decay;
+  if(c.speaker===v.seat)continue;
+  const reliability=credibility[c.speaker]*(1-.65*(probabilities[c.speaker]??.5));
+  adjustment[c.target]+=sign*reliability*decay;
+ }
+ const strength=level<=2?.12:level<=4?.25:level<=6?.38:level<=8?.53:.65;
+ return {credibility,heat:heat.map(x=>clamp(x,-3,3)),adjustment:adjustment.map(x=>clamp(x*strength,-.85,.85))};
+}
+export function socialModel(v,model,level){
+ if(!v.claims?.length)return model;
+ const signal=socialSignals(v,model.probabilities,level);
+ if(v.role==='spy')return {...model,social:signal};
+ // Preserve impossible worlds and certain roles. Speech is bounded soft evidence.
+ if(model.worlds){
+  const worlds=model.worlds.map(x=>{let delta=0;for(let i=0;i<v.n;i++)if(x.mask&(1<<i))delta+=signal.adjustment[i];return {mask:x.mask,w:x.w*Math.exp(delta)};});
+  const sum=worlds.reduce((a,x)=>a+x.w,0),p=Array(v.n).fill(0);
+  if(sum>0){for(const x of worlds){x.w/=sum;for(let i=0;i<v.n;i++)if(x.mask&(1<<i))p[i]+=x.w;}return {worlds,probabilities:p,social:signal};}
+ }
+ const probabilities=model.probabilities.map((p,i)=>p<=0||p>=1?p:1/(1+Math.exp(-Math.log(p/(1-p))-signal.adjustment[i])));
+ return {...model,probabilities,social:signal};
+}
+export function planClaim(v,traits,observation,rng){
+ if(v.phase!=='vote')return null;
+ const current=(v.claims||[]).filter(c=>c.round===v.round&&c.attempt===v.rejections+1);
+ if(current.some(c=>c.speaker===v.seat))return null;
+ const p=observation.suspicion,others=Array.from({length:v.n},(_,i)=>i).filter(i=>i!==v.seat);
+ const l=observation.level,bluff=Number(traits?.bluff??5),risk=Number(traits?.risk??5),aggression=Number(traits?.aggression??5);
+ const known=i=>v.knownSpies.includes(i);
+ const signal=socialSignals(v,p,l);
+ const incoming=current.filter(c=>c.target===v.seat&&c.kind==='suspect').at(-1);
+ // Respond to a real accusation without disclosing one's actual role.
+ if(incoming&&rng.chance(.35+aggression*.035))return {target:incoming.speaker,kind:'suspect'};
+ const values=others.map(i=>{
+  let suspect,defend;
+  if(v.role==='spy'){
+   suspect=(known(i)?-.2:.7)+(v.team.includes(i)?.15:0)+signal.heat[i]*.08;
+   defend=(known(i)?.55:.35)+(v.team.includes(i)?.22:0);
+   if(known(i)&&signal.heat[i]>=1.5&&l>=7)suspect=.85+bluff*.025; // distance from exposed ally
+  }else{
+   suspect=p[i]+(v.team.includes(i)?.12:0);
+   defend=1-p[i]+(v.team.includes(i)?.1:0);
+  }
+  return [{target:i,kind:'suspect',score:suspect+(aggression-5)*.035+(rng.next()-.5)*.22},{target:i,kind:'defend',score:defend+(risk-5)*.02+(rng.next()-.5)*.22}];
+ }).flat().sort((a,b)=>b.score-a.score);
+ return values[0]?{target:values[0].target,kind:values[0].kind}:null;
+}
+export function claimText(c,name){return c.kind==='suspect'?name(c.target)+' 쪽이 의심스러워. 이번 원정대는 신중하게 보자.':name(c.target)+' 쪽은 지금은 믿어볼 만해.';}

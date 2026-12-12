@@ -2,6 +2,7 @@
 // No private host state, pending ballots, opponent roles, or runtime LLM.
 // A future PSY KIT adapter can replace suspicion or choose a legal move.
 import {currentSeat,viewFor} from './rules.js';
+import {socialModel,discussionView} from './psy.js';
 
 const spyCounts={5:2,6:2,7:3,8:3,9:3,10:4};
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
@@ -69,7 +70,7 @@ function infer(v,l){
  return {probabilities,worlds};
 }
 export function observe(v,traits={}){
- const l=level(traits);return {seat:v.seat,role:v.role,level:l,suspicion:infer(v,l).probabilities,publicHistory:copy(v.history),missions:copy(v.missions)};
+ const l=level(traits);return {seat:v.seat,role:v.role,level:l,suspicion:socialModel(v,infer(v,l),l).probabilities,publicHistory:copy(v.history),missions:copy(v.missions)};
 }
 function teamRisk(team,threshold,model,l){
  const mask=maskOf(team);
@@ -92,6 +93,7 @@ function chooseBaseline(v,traits,rng,model){
    if(l>=4)score-=Math.max(0,k-threshold)*(0.06+bluff*0.008);
    if(l>=7&&k<threshold&&successes===2)score-=0.4;
    if(l>=8&&successes<2&&failures<2)score+=team.includes(v.seat)?0.03:0;
+   if(l>=5&&model.social)score-=team.reduce((a,i)=>a+Math.max(0,model.social.heat[i]),0)*(.025+bluff*.004);
    return score;
   }
   let score=-teamRisk(team,threshold,model,l);
@@ -113,6 +115,7 @@ function chooseBaseline(v,traits,rng,model){
    approve=k>=threshold;
    // Vary visible voting, especially when no immediate victory is at stake.
    if(l>=6&&successes<2&&failures<2&&rng.chance((bluff+patience)*0.009))approve=!approve;
+   if(l>=6&&model.social&&v.rejections<3&&successes<2&&failures<2&&k>=threshold&&model.social.heat[v.seat]>=1.5&&rng.chance(bluff*.035))approve=false;
   }else{
    const danger=teamRisk(v.team,threshold,model,l);
    const tolerance=clamp(0.52+(risk-5)*0.035+(v.rejections*0.085)-(l>=7&&successes===2?0.10:0),0.2,0.93);
@@ -147,7 +150,7 @@ function chooseBaseline(v,traits,rng,model){
 export function chooseFromView(v,traits,rng,{psychology}={}){
  if(!v||v.currentSeat!==v.seat||!v.legalMoves?.length)throw Error('no acting seat');
  if(traits?.random)return {move:rng.pick(v.legalMoves),reason:'random'};
- const l=level(traits),model=infer(v,l);
+ const l=level(traits),model=socialModel(v,infer(v,l),l);
  if(typeof psychology?.choose==='function'){
   try{
    const choice=psychology.choose({view:copy(v),traits:copy(traits||{}),observation:{seat:v.seat,role:v.role,level:l,suspicion:model.probabilities.slice()},rng});
@@ -158,5 +161,5 @@ export function chooseFromView(v,traits,rng,{psychology}={}){
  return chooseBaseline(v,traits,rng,model);
 }
 export function botChoose(state,traits,rng,options={}){
- return chooseFromView(viewFor(state,currentSeat(state)),traits,rng,options);
+ return chooseFromView(discussionView(state,viewFor(state,currentSeat(state))),traits,rng,options);
 }
