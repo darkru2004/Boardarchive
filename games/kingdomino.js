@@ -3,6 +3,7 @@
 // 지형 그림은 전부 이 파일 안에서 새로 그린 SVG다(원작 그림을 쓰지 않음).
 
 import { BoardSpace } from '../core/board-space.js';
+import { fxPrefs } from '../src/fx.js';
 import { BoardDrag } from '../src/board-drag.js';
 
 // ---------- 타일 마스터 (48장) : [지형A, 왕관A, 지형B, 왕관B] ----------
@@ -545,7 +546,7 @@ const game = {
       for(let i=0;i<c;i++) out += '<use href="#kd-art-crown" x="' + (4+i*27) + '" y="2" width="27" height="27"/>';
       return out + '</g>';
     };
-    container.innerHTML = `<style>${CSS}${MOBILE_KINGDOMINO_CSS}${KINGDOMINO_INTERACTION_CSS}</style>
+    container.innerHTML = `<style>${CSS}${MOBILE_KINGDOMINO_CSS}${KINGDOMINO_INTERACTION_CSS}${KD_POLISH_CSS}</style>
       <div class="g-kd" data-ui-role="panel-screen" style="--acc:${th.accent || '#e3b341'};--tb:${th.table || '#2f5d7c'};--tb2:${th.table2 || '#1a3447'}">
         ${defs}
         <div class="kd-setup" data-ui-role="panel-modal"></div>
@@ -918,7 +919,7 @@ const game = {
       if (turnKey!==dragTurn) {dragTurn=turnKey;dragDir=0;}
       const turn = s.over ? -1 : seatNow(s), mine = turn === humanSeat && !waiting && !lost, b = s.boards[humanSeat];
       const now = scoreBoard(b, s.size, s.opts);
-      q('.kd-round').textContent = s.over ? '게임 종료' : `라운드 ${s.round} / ${s.rounds} · 남은 타일 ${s.deck.length}장`;
+      q('.kd-round').textContent = s.over ? '게임 종료' : `라운드 ${s.round} / ${s.rounds}`;
       q('.kd-turn-state').textContent=s.over?'정산':mine?'내 차례':waiting?'응답 대기':lost?'연결 끊김':nameOf(turn)+'의 차례';
       q('.kd-turn-state').classList.toggle('active',mine);
       drawSelf(turn);
@@ -964,14 +965,14 @@ const game = {
           const bt = el('button', 'kd-go warn', '타일 버리기'); bt.dataset.a = 'discard'; buttonIcon(bt,'icon-warning');
           dock.append(pv, txt, bt); return;
         }
-        if (!m) txt.append(el('b', '', '타일을 끌거나 빛나는 칸을 누르세요'), el('small', '', '회전으로 방향 선택 · 놓기 버튼으로 확정'));
+        if (!m) txt.append(el('b', '', '타일을 끌어 놓거나 빛나는 칸을 누르세요'), el('small', '', '배치 미리보기 · 회전 후 놓기로 확정'));
         else {
           const diff = after.total - now.total;
-          txt.append(el('b', '', `${diff > 0 ? '+' + diff : diff === 0 ? '+0' : diff}점  →  합계 ${after.total}점`), el('small', '', ui.opts.length > 1 ? `방향 ${ui.k + 1} / ${ui.opts.length} · 회전으로 바꾸기` : '이 칸은 이 방향만 가능'));
+          txt.append(el('b', '', `${diff > 0 ? '+' + diff : diff === 0 ? '+0' : diff}점  →  합계 ${after.total}점`), el('small', '', ui.opts.length > 1 ? `방향 ${ui.k + 1} / ${ui.opts.length} · 회전 후 놓기` : '이 칸은 이 방향만 가능 · 놓기로 확정'));
         }
         const rot = el('button', 'kd-sbtn kd-rot', ctx.ui?.theme?'회전':'⟳ 회전'); rot.dataset.a = 'rot'; buttonIcon(rot,'icon-restart'); rot.disabled = !!m && ui.opts.length < 2;
         const ok = el('button', 'kd-go', '놓기'); ok.dataset.a = 'place'; buttonIcon(ok,'icon-check'); ok.disabled = !m;
-        dock.append(pv, txt, rot, ok);
+        dock.append(pv, txt, rot);if(m)dock.append(ok);
       } else {
         const txt = el('div', 'kd-dtxt');
         if (ui.pick < 0) { txt.append(el('b', '', '다음 줄에서 가져올 타일을 누르세요'), el('small', '', s.deck.length ? '번호가 낮을수록 다음 라운드에 먼저 합니다.' : '마지막 줄입니다. 순서는 상관없어요.')); dock.append(txt); return; }
@@ -982,7 +983,7 @@ const game = {
         txt.append(el('b', '', `${id}번 · ${ta === tb ? TNAME[ta] : TNAME[ta] + ' + ' + TNAME[tb]}`),
           el('small', ms.length ? '' : 'bad', ms.length ? `지금 왕국 기준 최대 +${best}점 · 다음 순서 ${ui.pick + 1}번째` : '⚠ 지금 왕국에는 놓을 자리가 없어요'));
         const ok = el('button', 'kd-go', '이 타일 선택'); ok.dataset.a = 'pick'; buttonIcon(ok,'icon-check');
-        dock.append(pv, txt, ok);
+        dock.append(txt, ok);
       }
     }
 
@@ -1111,6 +1112,35 @@ const game = {
       const close = el('button', 'kd-go', '닫기'); close.dataset.a = 'close'; buttonIcon(close,'icon-close');
       openOv(kingdomPanel(seat, seat === humanSeat ? '내 왕국' : null), close);
     }
+    let stopKingdomCut=null;
+    async function kingdomCut(res){
+      if(dead||!fx.on||fx.level<2||fxPrefs.cutscene==='off'||document.hidden||!Element.prototype.animate)return false;
+      const seat=humanSeat,b=s.boards[seat],d=scoreBoard(b,s.size,s.opts),v=viewOf(b,false),W=2*s.size-1;
+      const overlay=el('div','kd-final-cut'),stage=el('div','kd-final-stage'),heading=el('h2','','왕국 완성!'),map=el('div','kd-final-map'),caption=el('div','kd-final-caption','영토 점수 계산'),counter=el('div','kd-final-counter'),winner=el('div','kd-final-winner');
+      map.innerHTML=boardSvg(b,seat,{});const svg=map.querySelector('svg'),ns='http://www.w3.org/2000/svg',hi=document.createElementNS(ns,'g');hi.setAttribute('class','kd-final-highlight');svg.append(hi);
+      const score=val=>{counter.replaceChildren(ctx.numbers?.render?.(String(val),{tier:'hero',image:true,effect:true,size:56,semanticRole:'delta'})||el('span','',String(val)),el('small','','점'));};
+      score(0);stage.append(heading,map,caption,counter,winner);overlay.append(stage);overlay.setAttribute('aria-hidden','true');(document.fullscreenElement||document.body).append(overlay);
+      const remove=fx.ownPortal?.(overlay),anims=[],clock=[];let stopped=false,resolve;
+      const done=new Promise(r=>resolve=r);
+      const cleanup=()=>{if(stopped)return;stopped=true;clock.forEach(clearTimeout);for(const a of anims)try{a.cancel()}catch{};remove?.();overlay.remove();document.removeEventListener('visibilitychange',hidden);document.removeEventListener('keydown',key);if(stopKingdomCut===cleanup)stopKingdomCut=null;resolve(true);};
+      const hidden=()=>{if(document.hidden)cleanup()},key=e=>{if(e.key==='Escape')cleanup()};stopKingdomCut=cleanup;overlay.addEventListener('pointerdown',e=>{e.stopPropagation();cleanup()},{once:true});document.addEventListener('visibilitychange',hidden);document.addEventListener('keydown',key);
+      const animate=(node,frames,ms)=>{const a=node.animate(frames,{duration:ms,fill:'both',easing:'ease-out'});anims.push(a);return a;};
+      const at=(ms,fn)=>clock.push(setTimeout(()=>{if(!stopped&&!dead)fn();},ms));
+      const steps=d.terrs.filter(t=>t.pts>0).map(t=>({label:TNAME[t.t]+' '+t.size+'칸 × 왕관 '+t.crowns,pts:t.pts,cells:t.cells}));
+      const castle=(s.size-1)*W+s.size-1;
+      if(d.mk)steps.push({label:'중앙 왕국 달성!',pts:d.mk,cells:[castle]});
+      if(d.harmony)steps.push({label:'조화 달성!',pts:d.harmony,cells:b.g.flatMap((k,i)=>k?[i]:[])});
+      const gap=Math.max(230,Math.min(520,2800/Math.max(1,steps.length)))/(fx.speed||1),end=600+steps.length*gap,ms=end+1250;
+      animate(overlay,[{opacity:0},{opacity:1,offset:.08},{opacity:1,offset:.95},{opacity:0}],ms);
+      animate(map,[{transform:'scale(.76)',opacity:0},{transform:'scale(1.02)',opacity:1,offset:.65},{transform:'scale(1)',opacity:1}],530);
+      let running=0;
+      steps.forEach((t,i)=>at(550+i*gap,()=>{
+        hi.replaceChildren();for(const cell of t.cells){const x=cell%W-v.x0,y=Math.floor(cell/W)-v.y0;if(x<0||y<0||x>=v.cols||y>=v.rows)continue;const r=document.createElementNS(ns,'rect');r.setAttribute('x',x*100+3);r.setAttribute('y',y*100+3);r.setAttribute('width','94');r.setAttribute('height','94');r.setAttribute('rx','8');hi.append(r);}
+        running+=t.pts;caption.textContent=t.label+'  +'+t.pts+'점';score(running);animate(counter,[{transform:'scale(.86)'},{transform:'scale(1.13)',offset:.45},{transform:'scale(1)'}],Math.min(gap,270));
+      }));
+      at(end,()=>{hi.replaceChildren();caption.textContent='최종 점수';score(d.total);const win=res.ranking.find(r=>r.seat===seat)?.rank===1;winner.textContent=win?'승리!':nameOf(res.ranking[0].seat)+' 승리 · '+res.ranking[0].score+'점';stage.classList.add('kd-final-reveal');fx.sfx?.(win?'win.sting':'res.loss');animate(counter,[{transform:'scale(.85)'},{transform:'scale(1.18)',offset:.35},{transform:'scale(1)'}],450);});
+      at(ms,cleanup);return done;
+    }
     function finish() {
       if (finished) return; finished = true;
       const res = guest && endRes ? endRes : self.result(s), best = res.ranking[0].score, last = res.ranking[res.ranking.length - 1];
@@ -1118,15 +1148,15 @@ const game = {
       if (host) net.end(res);
       res.ranking.forEach(r => { if (guest || ctx.players[r.seat].human || ctx.players[r.seat].remote) return; if (r.rank === 1) say(r.seat, 'win'); else if (r.seat === last.seat) say(r.seat, 'lose'); });
       log(res.ranking[0].seat === humanSeat ? `당신의 승리! ${best}점` : `${nameOf(res.ranking[0].seat)} 승리 · ${best}점`);
-      later(() => { const won = res.ranking.find(r => r.seat === humanSeat).rank === 1; fx.play(won ? 'win' : 'lose', {el:seatBox(humanSeat),board:root,text:won?'왕국 완성!':'왕국 완성',sub:'최종 정산'}); }, 500);
-      later(() => {
+      const revealResult=()=>{if(dead)return;
         const title = el('h3', 'kd-ft', res.ranking.find(r => r.seat === humanSeat).rank === 1 ? '왕국 완성 — 승리!' : '왕국 완성');
         const rows = res.ranking.map(r => { const w = el('div', 'kd-fr' + (r.rank === 1 ? ' first' : '')); w.append(el('i', '', `${r.rank}위`), kingdomPanel(r.seat, r.seat === humanSeat ? '내 왕국' : null)); return w; });
         const done = el('button', 'kd-go kd-finish', guest ? '마치기' : '기록 저장하고 마치기'); done.dataset.a = 'finish'; buttonIcon(done,'icon-check');
         const resultGrid=el('div','kd-result-grid');resultGrid.append(...rows);
         openOv(title, resultGrid, done);
         ov._res = res;
-      }, ctx.delay(1400));
+      };
+      later(()=>{Promise.resolve(kingdomCut(res)).catch(()=>false).then(shown=>{if(dead)return;if(shown)revealResult();else{const won=res.ranking.find(r=>r.seat===humanSeat).rank===1;Promise.resolve(fx.play(won?'win':'lose',{el:seatBox(humanSeat),board:root,text:won?'왕국 완성!':'왕국 완성',sub:'최종 정산'})).catch(()=>{}).then(revealResult);}});},ctx.delay(500));
     }
 
     // ----- 입력 -----
@@ -1181,7 +1211,7 @@ const game = {
       // 손님 연결의 첫 화면 제한 시간 전에 규칙 선택 대기 상태부터 보낸다.
       if (host) net.publish({ setup: true, n });
     }
-    return { destroy() { dead = true; dragMaster?.destroy(); gestures.destroy(); mapResize.disconnect(); offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(x => x.remove()); } };
+    return { destroy() { dead = true; stopKingdomCut?.(); fx.releaseScope?.(); dragMaster?.destroy(); gestures.destroy(); mapResize.disconnect(); offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(x => x.remove()); } };
   }
 };
 export default game;
@@ -1559,4 +1589,39 @@ const KINGDOMINO_INTERACTION_CSS = `
 .g-kd.g-kd [data-kd-drag]{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .g-kd.g-kd [data-kd-drag].ba-drag-source{opacity:.5;cursor:grabbing}
 .g-kd.g-kd .kd-drag-preview{opacity:.83;pointer-events:none}
+`;
+
+const KD_POLISH_CSS=`
+@media(max-width:700px) and (orientation:portrait){
+ .g-kd.g-kd .kd-opp[data-ui-role]:not(#_):not(#_){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:3px;align-items:center;padding:3px!important;min-width:0}
+ .g-kd.g-kd .kd-opps.n1 .kd-opp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .g-kd.g-kd .kd-oh,.g-kd.g-kd .kd-opps.n1 .kd-oh{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;min-width:0}
+ .g-kd.g-kd .kd-oh .kd-av[data-ui-role]:not(#_):not(#_),.g-kd.g-kd .kd-self-av[data-ui-role]:not(#_):not(#_){display:grid;width:clamp(34px,10vw,48px)!important;height:clamp(40px,12vw,56px)!important;flex:none;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+ .g-kd.g-kd .kd-oh .kd-av>.av,.g-kd.g-kd .kd-self-av>.av{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;background-size:contain!important;background-position:center bottom!important;background-color:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+ .g-kd.g-kd .kd-oi{text-align:center;width:100%;line-height:1.08}
+ .g-kd.g-kd .kd-oi b{font-size:11px}
+ .g-kd.g-kd .kd-oi span{font-size:14px}
+ .g-kd.g-kd .kd-mini,.g-kd.g-kd .kd-opps.n1 .kd-mini{width:100%;max-width:100px;min-width:0;margin:0 auto}
+ .g-kd.g-kd .kd-opps.n1 .kd-mini{max-width:110px}
+ .g-kd.g-kd .kd-dock[data-ui-role]:not(#_):not(#_){min-height:44px;padding:3px!important;flex-wrap:nowrap;gap:4px}
+ .g-kd.g-kd .kd-dock .kd-dtxt{flex:1 1 0;min-width:0}
+ .g-kd.g-kd .kd-dock .kd-dtxt b{font-size:12px}
+ .g-kd.g-kd .kd-dock .kd-dtxt small{font-size:10px;line-height:1.2}
+ .g-kd.g-kd .kd-dock button[data-ui-role]:not(#_):not(#_){min-width:0;padding:3px 7px!important;white-space:nowrap;font-size:12px}
+ .g-kd.g-kd .kd-prev:not([hidden]){margin-bottom:5px}
+ .g-kd.g-kd .kd-next:not([hidden]){margin-bottom:3px}
+}
+.kd-final-cut{position:fixed;inset:0;z-index:13000;background:#12241aee;display:grid;place-items:center;overflow:hidden;touch-action:none;color:#ffebbb;font-family:var(--fk,system-ui,sans-serif)}
+.kd-final-stage{width:min(94vw,650px);display:grid;justify-items:center;gap:8px;padding:12px;max-height:94dvh;background:radial-gradient(ellipse,#a3773055,transparent 75%)}
+.kd-final-stage h2{font-size:clamp(24px,6vw,44px);margin:0;color:#ffe3a2;text-shadow:0 3px 8px #000}
+.kd-final-map{width:min(76vw,46dvh,390px);aspect-ratio:1;background:#e9dfc4;padding:3px;border-radius:7px;box-shadow:0 0 28px #e8bd6a55}
+.kd-final-map .kd-svg{display:block;width:100%;height:100%}
+.kd-final-map .kd-slot{fill:#0001;stroke:#0002;stroke-width:2}
+.kd-final-map .kd-edge{fill:none;stroke:#1d1508;stroke-width:5}
+.kd-final-highlight{pointer-events:none;fill:#ffdf6338;stroke:#ffe678;stroke-width:7;filter:drop-shadow(0 0 4px #ffa12e)}
+.kd-final-caption{text-align:center;font-weight:800;font-size:clamp(14px,4vw,24px);min-height:1.5em}
+.kd-final-counter{display:flex;align-items:baseline;justify-content:center;color:#ffe399;font-size:54px;font-weight:900;line-height:1.1;text-shadow:0 2px 6px #000}
+.kd-final-counter small{font-size:20px}
+.kd-final-winner{min-height:1.5em;text-align:center;font-weight:800;color:#ffe5a0;font-size:clamp(16px,5vw,28px)}
+.kd-final-reveal .kd-final-map{box-shadow:0 0 36px #ffd16aaa}
 `;

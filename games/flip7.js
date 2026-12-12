@@ -108,7 +108,7 @@ function mount(container,ctx){
 .g-flip7 .f7-floating-speech .f7-line{font-size:inherit;line-height:inherit}
 @media(min-width:1000px){.g-flip7 .f7-log.f7-dialogue-log{block-size:100px;min-block-size:100px;max-block-size:100px}}
 `;
- style.textContent+=MOBILE_FLIP7_CSS+FLIP7_TABLE_REFERENCE_CSS+FLIP7_OPEN_ART_CSS+FLIP7_VIEWPORT_CSS+FLIP7_ROUND_SURFACE_CSS+FLIP7_DECK_ART_CSS+FLIP7_PRESET_ONE_CSS;
+ style.textContent+=MOBILE_FLIP7_CSS+FLIP7_TABLE_REFERENCE_CSS+FLIP7_OPEN_ART_CSS+FLIP7_VIEWPORT_CSS+FLIP7_ROUND_SURFACE_CSS+FLIP7_DECK_ART_CSS+FLIP7_PRESET_ONE_CSS+FLIP7_TABLET_CSS;
  const panel=document.createElement("div");panel.className="f7-panel";root.append(panel);
  const v3=ctx.themeV3?.numbers?createFlip7V3View(root,panel,ctx.themeV3):null;
  const fx=ctx.fx?ctx.fx.scope(root):new Proxy({}, {get:(_,k)=>k==="rect"?()=>null:k==="material"||k==="lock"?()=>()=>{}:()=>Promise.resolve()});
@@ -135,13 +135,13 @@ function mount(container,ctx){
   const digits=val.split("").map(d=>image(op[d]?"op-"+op[d]:"digit-"+d,"f7-glyph")||esc(d)).join("");
   return '<span class="f7-card '+(big?'f7-latest ':'')+(special?'f7-special ':'')+(c.k==="m"?'f7-mod ':'')+(frame?'f7-has-frame ':'')+'" data-id="'+c.id+'" data-v="'+c.v+'" title="'+esc(text)+'" data-skin="card">'+(frame?'<img class="f7-frame" src="'+esc(frame)+'" alt="" draggable="false">':"")+(c.k==="a"?ic||'<b>'+esc(text)+'</b>':'<span class="f7-digits">'+digits+'</span>'+ (special?(ic||'<small>'+esc(text)+'</small>'):""))+'</span>';
  }
- function seatShell(i){const p=players[i];return '<section data-ui-role="panel-player" class="f7-seat '+(i===human?'f7-mine':'')+'" data-seat="'+i+'" data-skin="panel"><span class="f7-seat-watermark" aria-hidden="true"></span><div class="f7-head"><span data-ui-role="avatar-frame" class="f7-avatar" data-avatar="'+i+'"></span><div class="f7-who"><b>'+esc(name(i))+'</b><small class="f7-status"></small></div><strong data-ui-role="counter-score" class="f7-total"></strong></div><div class="f7-progress"><i></i></div><div class="f7-cards"></div><div class="f7-stat"></div></section>'}
+ function seatShell(i){const p=players[i];return '<section data-ui-role="panel-player" class="f7-seat '+(i===human?'f7-mine':'')+'" data-seat="'+i+'" data-skin="panel"><span class="f7-seat-watermark" aria-hidden="true"></span><div class="f7-head"><span data-ui-role="avatar-frame" class="f7-avatar" data-avatar="'+i+'"></span><div class="f7-who"><b>'+esc(name(i))+'</b><small class="f7-status"></small></div><strong data-ui-role="counter-score" class="f7-total"></strong></div><div class="f7-progress"><i></i></div><div class="f7-cards"></div><div class="f7-stat"></div><div class="f7-tablet-info" aria-label="공개 점수 현황"></div></section>'}
  function initBoard(){
   root.classList.toggle("f7-vengeance",s.mode!=="base");
   root.dataset.f7Opponents=String(players.length-1);
   const bg=art(modeKey("bg"))||art("bg");root.classList.toggle("f7-has-bg",!!bg);root.style.backgroundImage=bg?'url("'+bg.replace(/["\\\n\r]/g,"")+'")':'';
   const back=art(modeKey("back"))||art("back");
-  panel.innerHTML='<div class="f7-top"><b>'+esc(MODES[s.mode])+'</b><span class="f7-round"></span><span class="f7-remain"></span></div><div class="f7-opponents">'+players.filter(p=>p.seat!==human).map(p=>seatShell(p.seat)).join("")+'</div><div data-ui-role="panel-standard" class="f7-middle"><div class="f7-deck-zone"><div class="f7-pile" data-skin="card">'+(back?'<img class="f7-frame" src="'+esc(back)+'" alt="" draggable="false">':"F7")+'</div><small>덱</small><div class="f7-reveal" hidden><div class="f7-last"></div></div></div><div class="f7-message"><div data-ui-role="bubble-speech" class="f7-speech f7-floating-speech" role="status" aria-live="polite" hidden><b class="f7-speaker"></b><span class="f7-line"></span></div><small class="f7-decision"></small></div></div><div class="f7-collection" role="status" aria-label="숫자 카드 수"><span>FLIP 7 · 숫자 카드</span><div class="f7-collection-track" aria-hidden="true">'+Array.from({length:7},()=>'<i></i>').join('')+'</div><b class="f7-collection-count">0 / 7</b></div>'+seatShell(human)+'<div class="f7-actionwrap"></div><details data-ui-role="panel-log" class="f7-log f7-dialogue-log" data-skin="panel" '+(matchMedia("(max-width:700px) and (orientation:portrait)").matches?"":"open")+'><summary>진행 기록</summary><div class="f7-history" tabindex="0" aria-label="플레이 기록"></div></details>';
+  panel.innerHTML='<div class="f7-top"><b>'+esc(MODES[s.mode])+'</b><span class="f7-round"></span><span class="f7-remain"></span></div><div class="f7-opponents">'+players.filter(p=>p.seat!==human).map(p=>seatShell(p.seat)).join("")+'</div><div data-ui-role="panel-standard" class="f7-middle"><div class="f7-deck-zone"><div class="f7-pile" data-skin="card">'+(back?'<img class="f7-frame" src="'+esc(back)+'" alt="" draggable="false">':"F7")+'</div><small>덱</small><div class="f7-reveal" hidden><div class="f7-last"></div></div></div><div class="f7-message"><div data-ui-role="bubble-speech" class="f7-speech f7-floating-speech" role="status" aria-live="polite" hidden><b class="f7-speaker"></b><span class="f7-line"></span></div><small class="f7-decision"></small></div></div><div class="f7-collection" role="status" aria-label="숫자 카드 수"><span>FLIP 7 · 숫자 카드</span><div class="f7-collection-track" aria-hidden="true">'+Array.from({length:7},()=>'<i></i>').join('')+'</div><b class="f7-collection-count">0 / 7</b></div>'+seatShell(human)+'<div class="f7-actionwrap"></div><details data-ui-role="panel-log" class="f7-log f7-dialogue-log" data-skin="panel" '+(matchMedia("(max-width:700px) and (orientation:portrait)").matches?"":"open")+'><summary>진행 기록</summary><div class="f7-history" tabindex="0" aria-label="플레이 기록"></div></details><section class="f7-tablet-log" aria-label="공개 진행 기록"><b>진행 기록</b><div class="f7-tablet-history" tabindex="0"></div></section>';
   for(const x of panel.querySelectorAll("[data-avatar]")){const i=+x.dataset.avatar,a=ctx.avatar?.(i,44);if(a)x.append(a);else{x.textContent=players[i]?.initial||"AI";x.style.background=players[i]?.color||"#536f62"}}
   v3?.board();latestKey="";revealCard=null;actionsKey="";
  }
@@ -171,7 +171,7 @@ function mount(container,ctx){
   for(const p of s.players){const prev=standingStatuses.get(p.seat);if(prev!==p.status){standingStatuses.set(p.seat,p.status);if(p.status==='bust')ctx.standingAvatars?.set(p.seat,3);else if(p.status==='stay')ctx.standingAvatars?.set(p.seat,1);}}
   if(v3)v3.header(s.round,guest?s.deckCount:s.deck.length);else{setText(".f7-round","ROUND "+s.round+" · 200점");setText(".f7-remain",(guest?s.deckCount:s.deck.length)+"장 남음");}
   for(let i=0;i<s.players.length;i++){const p=s.players[i],x=el('[data-seat="'+i+'"]'),v=F7.score(p,s.mode),n=F7.count(p);
-   syncSeatWatermark(x);
+   syncSeatWatermark(x);const extra=x.querySelector('.f7-tablet-info');if(extra){const rank=1+s.players.filter(o=>o.total>p.total).length;const txt='현재 '+rank+'위 · '+(p.total>=200?'목표 달성':'목표까지 '+(200-p.total)+'점')+' · 공개 카드 '+p.cards.length+'장';if(extra.textContent!==txt)extra.textContent=txt;}
    x.querySelector(".f7-who b").textContent=name(i);x.classList.toggle("f7-active",s.pending?.i===i);x.querySelector(".f7-avatar").dataset.uiRole=s.pending?.i===i?"avatar-active":"avatar-inactive";x.classList.toggle("f7-bust",p.status==="bust");x.classList.toggle("f7-stayed",p.status==="stay");
    x.querySelector(".f7-status").textContent=(i===s.dealer?"D · ":"")+({active:"진행 중",stay:s.mode==="base"?"점수 확보":"멈춤 · 공격 가능",bust:"BUST"}[p.status])+((s.disconnectedSeats?.includes(i)||s.disconnected===i)?" · AI 인계":person(i)&&i!==human?" · 멀티플레이":"");
    const totalNode=x.querySelector(".f7-total");if(v3)v3.total(totalNode,i,p.total);else if(ctx.numberMotion)ctx.numberMotion.bind(totalNode,"f7-total-"+i,p.total,{tier:"hero",semanticRole:"score-total",minDigits:3,suffix:" / 200",duration:480});else totalNode.textContent=p.total+" / 200";x.querySelector(".f7-progress i").style.width=Math.max(0,Math.min(100,p.total/2))+"%";
@@ -192,7 +192,7 @@ function mount(container,ctx){
   if(talking!==undefined){setText(".f7-speaker",name(talking));setText(".f7-line",speech[talking]);bubble.title=name(talking)+" : "+speech[talking];}
   else{setText(".f7-speaker","");setText(".f7-line","");bubble.removeAttribute("title");}
   const a=actionHTML();if(a!==actionsKey){actionsKey=a;el(".f7-actionwrap").innerHTML=a}
-  const log=[...speechLog.slice(0,4),...s.log.slice(0,12)].slice(0,12).map(t=>'<div>'+esc(t)+'</div>').join("");const history=el(".f7-history");if(history.innerHTML!==log)history.innerHTML=log;
+  const log=[...speechLog.slice(0,4),...s.log.slice(0,12)].slice(0,12).map(t=>'<div>'+esc(t)+'</div>').join("");const extended=el('.f7-tablet-history');if(extended){const more=s.log.slice(0,30).map(t=>'<div>'+esc(t)+'</div>').join('');if(extended.innerHTML!==more)extended.innerHTML=more;}const history=el(".f7-history");if(history.innerHTML!==log)history.innerHTML=log;
    v3?.refresh();
  }
  // Dialogue selection and network notes are unchanged; the latest active line overlays the existing central message area.
@@ -251,16 +251,54 @@ function mount(container,ctx){
    await action('blast',anchor,'BUST!',{power:3});
    if(!dead)await scene('cutscene',{eventId:'f7:'+eventId+':bust-reaction',key:'flip7-bust',reaction:true,style:'fire',title:'BUST!',sub:name(i),line:voiced&&speech[i]?speech[i]:'앗, 터졌다!',...(img?{img}:{card:av||anchor})});
   }
-  else if(e.type==="flip")await action('reward',seat.querySelector('.f7-stat')||anchor,'FLIP 7!',{power:3,color:['#ffd76a','#fff4d0']});
+  else if(e.type==="flip"){
+   // Only a confirmed public FLIP 7 event celebrates; no replay on static reconnect.
+   const p=players[i],id=p?.human?(p.profileBadge?.avatarCharacterId??p.avatarCharacterId):p?.characterId;
+   const happy=!p?.remote&&id?ctx.standingArt?.(id)?.[1]:null;
+   ctx.standingAvatars?.set(i,1);
+   const av=seat.querySelector('.f7-avatar .av')||seat.querySelector('.f7-avatar'),bg=av?.style.backgroundImage;
+   const fallback=bg?.startsWith('url(')?bg.slice(4,-1).replace(/^['"]|['"]$/g,''):null;
+   const portrait=happy||fallback,spot=seat.querySelector('.f7-stat')||anchor;
+   const eid='f7:'+eventId+':flip-success',gold=['#ffe187','#fff4d0','#e5a63b','#ffffff'];
+   fx.sfx?.('win.sting',{eventId:eid,priority:'high'});
+   if(fx.on){
+    fx.ring?.(spot,{color:'#ffd76a',power:1.5});
+    fx.burst?.(spot,{kind:'star',color:gold,n:18,spread:105,dur:720});
+    if(fx.level>=2)fx.burst?.(seat,{kind:'confetti',color:gold,n:24,spread:150,dur:850});
+   }
+   await action('reward',spot,'FLIP 7!',{power:1.5,color:'#ffd76a',sound:false});
+   if(!dead&&fx.on&&fx.level>=2){
+    // Local art slot: compose the success emblem with the actual actor, not a fixed illustration.
+    const badge=art('flip-success');let img=portrait;
+    if(badge&&portrait){
+     const load=async src=>{const im=new Image();im.src=src;await im.decode();return im;};
+     let timeout;try{
+      const images=await Promise.race([Promise.all([load(portrait),load(badge)]),new Promise(resolve=>{timeout=setTimeout(()=>resolve(null),600);})]);
+      if(images&&!dead){const [person,mark]=images,cv=document.createElement('canvas');cv.width=640;cv.height=820;const g=cv.getContext('2d');
+       const scale=Math.min(640/person.naturalWidth,650/person.naturalHeight),w=person.naturalWidth*scale,h=person.naturalHeight*scale;
+       g.drawImage(person,(640-w)/2,Math.max(0,650-h),w,h);
+       const mw=620,mh=mw*mark.naturalHeight/mark.naturalWidth;
+       g.drawImage(mark,(640-mw)/2,820-mh,mw,mh);img=cv.toDataURL('image/webp',.90);
+      }
+     }catch{}finally{clearTimeout(timeout);}
+    }
+    if(!dead)await scene('cutscene',{eventId:eid+':cut',key:'flip7-success',reaction:true,style:'light',title:'FLIP 7!',sub:name(i),line:voiced&&speech[i]?speech[i]:'일곱 장 성공!',...(img?{img}:{card:av||anchor})});
+   }
+  }
   else if(e.type==="block")await action('shield',anchor,'두 번째 기회!',{color:'#8fd6ff'});
   else if(e.type==="action"){
    // The event card is public. Never use a later event's face as the flying card.
-   if(Number.isInteger(e.target)&&e.card){const type=e.card.t,src=el(".f7-last .f7-card")||el(".f7-last");const ghost=card(e.card,true);
+   if(Number.isInteger(e.target)&&e.card){const type=e.card.t;
+    // Freeze the actual visible face at its rendered size. A detached card HTML
+    // ghost misses the reveal container's responsive sizing and crops its art.
+    const face=el(".f7-last .f7-card"),rect=face?.getBoundingClientRect();
+    const src=face?.isConnected&&face.dataset.id===String(e.card.id)&&rect?.width>0&&rect?.height>0?face:null;
     if(type==="chance")await scene("heal",{el:to,power:2});
     else if(type==="freeze")await scene("block",{to,text:"동결",color:"#8fd6ff"});
-    else if(["one","three","four"].includes(type))await scene("hit",{to,from:src,node:ghost,power:1});
+    else if(["one","three","four"].includes(type))await scene("hit",{to,...(src?{from:src,node:src}:{}),power:1});
     else if(e.card.k==="m")await scene(e.card.v<0||type==="div"?"loss":"powerUp",{el:to,power:1});
-    else await scene("play",{from:src,to,node:ghost,power:1});
+    else if(src)await scene("play",{from:src,to,node:src,power:1});
+    else await scene("reveal",{els:[to],power:1});
    }else await scene("reveal",{els:[seat.querySelector(".f7-cards .f7-card:last-child")||seat.querySelector(".f7-head")].filter(Boolean),power:1});
   }
   else if(e.type==="loss")await action('break',anchor,'카드 초기화',{power:2});
@@ -572,10 +610,11 @@ const FLIP7_ROUND_SURFACE_CSS=`
 /* P2.3: deck-first public presentation and a low-opacity participant watermark. */
 const FLIP7_DECK_ART_CSS=`
 .g-flip7.g-flip7 .f7-seat .f7-seat-watermark{position:absolute;inset:1px 1px 1px auto;width:68%;border-radius:inherit;background-position:center;background-size:contain;background-repeat:no-repeat;opacity:.20;pointer-events:none;mask-image:linear-gradient(90deg,transparent 0%,#000 34%,#000 100%);z-index:0}
-/* Standing frame eye anchor is x=.5, y=.34 (core/character-framing.js).
-   145% image height with top alignment puts the eyes at ~49% of the seat height.
-   Center within the watermark region, rather than pinning the image's edge. */
-.g-flip7.g-flip7 .f7-seat .f7-seat-watermark.f7-watermark-standing{background-size:auto 145%;background-position:center top}
+/* Flip7-only watermark framing: lift eyes into the upper-middle of the panel.
+   The common 3:4 frame has eye y=.34, with up to .11 downward nudge.
+   At 130% height and 35% vertical alignment, eyes sit at 34–48% of the panel.
+   Keep the same horizontal anchor for wide, narrow and local seats. */
+.g-flip7.g-flip7 .f7-seat .f7-seat-watermark.f7-watermark-standing{background-size:auto 130%;background-position:50% 35%}
 .g-flip7.g-flip7 .f7-mine .f7-seat-watermark{width:56%}
 @media(max-width:700px) and (orientation:portrait){
  .g-flip7.g-flip7:is([data-f7-opponents="3"],[data-f7-opponents="5"]) .f7-opponents .f7-seat .f7-seat-watermark{width:100%;mask-image:linear-gradient(90deg,transparent 0%,#000 30%,#000 100%)}
@@ -615,5 +654,46 @@ const FLIP7_PRESET_ONE_CSS=`
  .g-flip7.g-flip7[data-card-ui-preset="1"][data-f7-opponents="1"] .f7-opponents{grid-template-columns:1fr}
  .g-flip7.g-flip7[data-card-ui-preset="1"][data-f7-opponents="5"] .f7-opponents{grid-template-columns:repeat(3,minmax(0,1fr))}
  .g-flip7.g-flip7[data-card-ui-preset="1"][data-f7-opponents="5"] .f7-middle{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)}
+}
+`;
+
+// User-authorized S1 tablet layout; public cards retain the same nodes and art.
+const FLIP7_TABLET_CSS=`
+.g-flip7 .f7-tablet-info,.g-flip7 .f7-tablet-log{display:none}
+@media (min-width:700px) and (orientation:portrait), (min-width:760px) and (min-height:520px) and (orientation:landscape){
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-tablet-info{display:block;color:#fff2d6;font-size:clamp(10px,1.12vw,15px);line-height:1.25;padding:2px 0;overflow-wrap:anywhere}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-panel:has(.f7-round){display:grid!important;gap:7px!important;min-width:0;align-items:stretch}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-opponents{display:grid!important;grid-area:opp;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-height:0;min-width:0;overflow:auto;align-content:start}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_)[data-f7-opponents="1"] .f7-opponents{grid-template-columns:minmax(0,1fr)}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-opponents>.f7-seat:nth-child(n){display:grid!important;grid-area:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;grid-template-areas:"head" "cards" "stat" "extra";min-width:0;min-height:0;gap:3px;padding:5px!important;align-items:start}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-seat .f7-tablet-info{grid-area:extra;min-width:0}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-seat .f7-head{grid-area:head}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-seat .f7-stat{grid-area:stat;display:flex;flex-wrap:wrap;gap:3px 7px;font-size:clamp(11px,1.25vw,16px)!important}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-opponents .f7-stat .f7-v3-stat:nth-child(3){display:flex}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-seat .f7-cards{grid-area:cards;display:grid!important;grid-template-columns:repeat(var(--f7-cols,5),minmax(0,1fr));gap:3px;min-height:0;align-content:start;overflow:visible}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-opponents .f7-cards>.f7-card{width:100%!important;max-width:58px;min-width:0;aspect-ratio:5/7;height:auto;font-size:clamp(13px,2vw,24px)}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-mine{display:grid;grid-area:mine;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "cards" "stat" "extra";gap:4px;min-height:0}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-mine .f7-cards>.f7-card{width:100%!important;max-width:104px;min-width:0;height:auto;aspect-ratio:5/7}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-seat .f7-progress{display:none}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-top{grid-area:top}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-middle{grid-area:mid;min-height:0!important;min-width:0;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;justify-items:center;gap:6px}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-middle>.f7-message{grid-column:2;min-width:0}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-middle .f7-deck-zone{grid-column:1;min-height:0}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-collection{grid-area:collection}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-actionwrap{grid-area:actions;position:relative;min-height:48px;max-height:100%;overflow:auto;overscroll-behavior:contain}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-log.f7-dialogue-log{grid-area:log;min-height:0;min-block-size:0;max-block-size:100%;block-size:100%}
+}
+@media (min-width:700px) and (orientation:portrait){
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-panel:has(.f7-round){grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "opp" "mid" "collection" "mine" "actions" "log";grid-template-rows:auto minmax(0,1.1fr) minmax(84px,.55fr) auto auto auto minmax(54px,.35fr);min-height:calc(100dvh - 30px)}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_):is([data-f7-opponents="3"],[data-f7-opponents="5"]) .f7-opponents{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:760px) and (min-height:520px) and (orientation:landscape){
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-panel:has(.f7-round){grid-template-columns:minmax(280px,1.15fr) minmax(0,1.45fr) minmax(130px,.52fr);grid-template-areas:"top top top" "opp mid log" "opp collection log" "opp mine log" "opp actions log";grid-template-rows:auto minmax(100px,1fr) auto minmax(0,1fr) minmax(50px,auto);height:calc(100dvh - 25px);min-height:0!important;max-height:none}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-log.f7-dialogue-log{display:none}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-tablet-log{display:flex;grid-area:log;flex-direction:column;gap:6px;min-width:0;min-height:0;padding:8px;border-radius:9px;background:#10283490;color:#fff2d6;overflow:hidden}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-tablet-log>b{font-size:clamp(12px,1.25vw,17px)}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-tablet-history{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;font-size:clamp(11px,1.1vw,15px);line-height:1.45;overflow-wrap:anywhere}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-tablet-history>div{padding:3px 0;border-bottom:1px solid #ffffff17}
+ .g-flip7.g-flip7:not(#_):not(#_):not(#_):not(#_):not(#_) .f7-mine .f7-cards{overflow:auto;overscroll-behavior:contain}
 }
 `;

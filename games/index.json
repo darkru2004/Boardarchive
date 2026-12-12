@@ -2869,6 +2869,14 @@
             "h": 256,
             "max": 1,
             "hint": "투명 심볼 PNG"
+          },
+          {
+            "id": "flip-success",
+            "label": "플립7 성공 컷인",
+            "w": 625,
+            "h": 310,
+            "max": 1,
+            "hint": "캐릭터 없는 성공 문양 · 실제 성공자와 합성"
           }
         ]
       },
@@ -3289,6 +3297,14 @@
             "h": 1080,
             "max": 1,
             "hint": "테이블 배경 그림(어둡게 덮어 카드가 잘 보이게 해요)."
+          },
+          {
+            "id": "bull-charge",
+            "label": "황소 돌진 컷씬",
+            "w": 900,
+            "h": 600,
+            "max": 1,
+            "hint": "투명 PNG · 벌점 회수 전용 황소"
           }
         ]
       },
@@ -7973,6 +7989,202 @@
         "checked": "2026-12-06",
         "ratingSource": "https://games.delusions.de/games/421006",
         "weightSource": "https://boardgamegeek.com/boardgame/421006"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "chapter-illustration",
+            "label": "장별 카드 일러스트",
+            "w": 600,
+            "h": 600,
+            "max": 69,
+            "hint": "고정 ID 순서: ch1-01 / ch1-02 / ch1-03 / ch1-04 / ch1-05 / ch1-06 / ch1-07 / ch1-08 / ch1-09 / ch1-10 / ch1-11 / ch1-12 / ch1-13 / ch1-14 / ch1-15 / ch1-16 / ch1-17 / ch1-18 / ch1-19 / ch1-20 / ch1-21 / ch1-22 / ch1-23 / ch2-01 / ch2-02 / ch2-03 / ch2-04 / ch2-05 / ch2-06 / ch2-07 / ch2-08 / ch2-09 / ch2-10 / ch2-11 / ch2-12 / ch2-13 / ch2-14 / ch2-15 / ch2-16 / ch2-17 / ch2-18 / ch2-19 / ch2-20 / ch2-21 / ch2-22 / ch2-23 / ch3-01 / ch3-02 / ch3-03 / ch3-04 / ch3-05 / ch3-06 / ch3-07 / ch3-08 / ch3-09 / ch3-10 / ch3-11 / ch3-12 / ch3-13 / ch3-14 / ch3-15 / ch3-16 / ch3-17 / ch3-18 / ch3-19 / ch3-20 / ch3-21 / ch3-22 / ch3-23"
+          },
+          {
+            "id": "chapter-frame",
+            "label": "카드 프레임",
+            "w": 500,
+            "h": 700,
+            "max": 6,
+            "hint": "고정 ID 순서: green / blue / yellow / grey / red / purple"
+          },
+          {
+            "id": "chapter-back",
+            "label": "장별 뒷면",
+            "w": 500,
+            "h": 700,
+            "max": 3,
+            "hint": "고정 ID 순서: 1 / 2 / 3"
+          },
+          {
+            "id": "landmark-illustration",
+            "label": "주요 장소",
+            "w": 700,
+            "h": 400,
+            "max": 7,
+            "hint": "고정 ID 순서: barad-dur / bree / erebor / grey-havens / helms-deep / isengard / minas-tirith"
+          },
+          {
+            "id": "landmark-frame",
+            "label": "장소 프레임",
+            "w": 700,
+            "h": 490,
+            "max": 1,
+            "hint": "고정 ID 순서: common"
+          },
+          {
+            "id": "alliance-token",
+            "label": "종족 동맹 토큰",
+            "w": 256,
+            "h": 256,
+            "max": 18,
+            "hint": "고정 ID 순서: elves-1 / elves-2 / elves-3 / dwarves-1 / dwarves-2 / dwarves-3 / hobbits-1 / hobbits-2 / hobbits-3 / humans-1 / humans-2 / humans-3 / ents-1 / ents-2 / ents-3 / wizards-1 / wizards-2 / wizards-3"
+          },
+          {
+            "id": "race",
+            "label": "종족 심볼",
+            "w": 192,
+            "h": 192,
+            "max": 6,
+            "hint": "고정 ID 순서: elves / ents / hobbits / humans / dwarves / wizards"
+          },
+          {
+            "id": "skill",
+            "label": "기술 심볼",
+            "w": 192,
+            "h": 192,
+            "max": 5,
+            "hint": "고정 ID 순서: ruse / strength / courage / knowledge / leadership"
+          },
+          {
+            "id": "chain",
+            "label": "연계 심볼",
+            "w": 192,
+            "h": 192,
+            "max": 17,
+            "hint": "고정 ID 순서: harp / anvil / pot / horseshoe / fish / pouch / horse / crossbow / helmet / sword / acorn / scroll / campfire / bedroll / chest / armor / axe"
+          },
+          {
+            "id": "effect",
+            "label": "효과 심볼",
+            "w": 192,
+            "h": 192,
+            "max": 9,
+            "hint": "고정 ID 순서: race_symbol / ring_advance / coins / produce_skills / place_units / produce_skill_choice / opponent_loses_coin / move_units / remove_enemy_unit"
+          },
+          {
+            "id": "map",
+            "label": "가운데땅 지도",
+            "w": 1540,
+            "h": 980,
+            "max": 1,
+            "hint": "고정 ID 순서: common"
+          },
+          {
+            "id": "army",
+            "label": "병력",
+            "w": 256,
+            "h": 256,
+            "max": 2,
+            "hint": "고정 ID 순서: 0 / 1"
+          },
+          {
+            "id": "fortress",
+            "label": "요새",
+            "w": 256,
+            "h": 256,
+            "max": 2,
+            "hint": "고정 ID 순서: 0 / 1"
+          },
+          {
+            "id": "ring-pawn",
+            "label": "반지 추격 말",
+            "w": 256,
+            "h": 256,
+            "max": 2,
+            "hint": "고정 ID 순서: 0 / 1"
+          },
+          {
+            "id": "ring-track",
+            "label": "반지 추격 트랙",
+            "w": 1400,
+            "h": 140,
+            "max": 1,
+            "hint": "고정 ID 순서: common"
+          },
+          {
+            "id": "coin",
+            "label": "주화",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "고정 ID 순서: common"
+          },
+          {
+            "id": "scene-portrait",
+            "label": "세로 배경",
+            "w": 900,
+            "h": 1600,
+            "max": 1,
+            "hint": "고정 ID 순서: common"
+          },
+          {
+            "id": "scene-landscape",
+            "label": "가로 배경",
+            "w": 1600,
+            "h": 900,
+            "max": 1,
+            "hint": "고정 ID 순서: common"
+          },
+          {
+            "id": "cover",
+            "label": "세로 대문",
+            "w": 900,
+            "h": 1600,
+            "max": 1,
+            "hint": "고정 ID 순서: common"
+          },
+          {
+            "id": "cover-landscape",
+            "label": "가로 대문",
+            "w": 1600,
+            "h": 900,
+            "max": 1,
+            "hint": "고정 ID 순서: common"
+          },
+          {
+            "id": "ally-illustration",
+            "label": "동맹 인물",
+            "w": 600,
+            "h": 600,
+            "max": 14,
+            "hint": "고정 ID 순서: tom-bombadil / goldberry / elrond / arwen / boromir / lobelia-sackville-baggins / faramir / witch-king / shelob / uruk-hai-chief / balrog / warg / cave-troll / grima"
+          },
+          {
+            "id": "ally-frame",
+            "label": "동맹 프레임",
+            "w": 500,
+            "h": 700,
+            "max": 2,
+            "hint": "고정 ID 순서: 0 / 1"
+          },
+          {
+            "id": "ally-back",
+            "label": "동맹 뒷면",
+            "w": 500,
+            "h": 700,
+            "max": 2,
+            "hint": "고정 ID 순서: 0 / 1"
+          },
+          {
+            "id": "power",
+            "label": "힘 토큰",
+            "w": 256,
+            "h": 256,
+            "max": 1,
+            "hint": "고정 ID 순서: common"
+          }
+        ]
       }
     },
     {
@@ -8725,6 +8937,9 @@
       "name": "로보 77",
       "version": "0.1.2",
       "compatVersion": 1,
+      "net": {
+        "guests": 1
+      },
       "players": {
         "min": 2,
         "max": 8
@@ -9853,6 +10068,120 @@
         "set-collection",
         "family"
       ]
+    },
+    {
+      "id": "ready-set-bet",
+      "file": "ready-set-bet.js",
+      "name": "레디 셋 벳",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 8
+      },
+      "minutes": 30,
+      "desc": "9마리 경주마의 실시간 경주를 관찰하며 한정된 토큰을 배치하는 포인트 경쟁. 자동 경주 진행, 기본판 4경주.",
+      "theme": {
+        "accent": "#e8bc67",
+        "table": "#254e3a",
+        "table2": "#18352a",
+        "glyph": "♞"
+      },
+      "wide": true,
+      "immersive": true,
+      "category": "dice",
+      "tags": [
+        "real-time",
+        "betting",
+        "family"
+      ],
+      "bgg": {
+        "id": 351040,
+        "weight": 1.34,
+        "checked": "2026-12-12",
+        "basis": "original"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "horses",
+            "label": "경주마 미플: 파랑·주황·빨강·검정",
+            "w": 256,
+            "h": 256,
+            "max": 4
+          },
+          {
+            "id": "prop-frame",
+            "label": "상대 순위 프레임",
+            "w": 500,
+            "h": 700,
+            "max": 1
+          },
+          {
+            "id": "exotic-frame",
+            "label": "특수 결승 프레임",
+            "w": 500,
+            "h": 700,
+            "max": 1
+          },
+          {
+            "id": "vip-frame",
+            "label": "VIP 프레임: 녹·주황·파랑·보라·노랑·갈색·빨강·검정",
+            "w": 500,
+            "h": 700,
+            "max": 8
+          },
+          {
+            "id": "back",
+            "label": "카드 뒷면: 상대 순위·특수 결승·VIP",
+            "w": 500,
+            "h": 700,
+            "max": 3
+          },
+          {
+            "id": "vip-icon",
+            "label": "VIP 효과 심볼",
+            "w": 256,
+            "h": 256,
+            "max": 9
+          },
+          {
+            "id": "exotic-icon",
+            "label": "특수 결승 심볼",
+            "w": 256,
+            "h": 256,
+            "max": 5
+          },
+          {
+            "id": "track",
+            "label": "경주판 모래",
+            "w": 1200,
+            "h": 300,
+            "max": 1
+          },
+          {
+            "id": "felt",
+            "label": "배당판 펠트",
+            "w": 500,
+            "h": 700,
+            "max": 1
+          },
+          {
+            "id": "bg",
+            "label": "경마장 배경",
+            "w": 900,
+            "h": 1950,
+            "max": 1
+          },
+          {
+            "id": "cover",
+            "label": "게임 대문",
+            "w": 750,
+            "h": 1000,
+            "max": 1
+          }
+        ]
+      }
     }
   ],
   "archivedGames": [
