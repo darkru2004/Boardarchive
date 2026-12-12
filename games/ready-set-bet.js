@@ -3,7 +3,7 @@ import {createCardKit} from "../src/card-kit.js";
 import {createDicePresenter} from "../src/dice-presenter.js";
 import {HORSES,PROP_CARDS,EXOTIC_CARDS,VIP_CARDS} from "./ready-set-bet-data.mjs";
 import {betTokens,ranking} from "./ready-set-bet-rules.mjs";
-import {transition,spotsFor,legalBets,publicView,result,raceSpeed} from "./ready-set-bet-game.mjs";
+import {transition,spotsFor,legalBets,publicView,result} from "./ready-set-bet-game.mjs";
 import {chooseBet,chooseVip} from "./ready-set-bet-ai.mjs";
 import {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,botRng} from "./ready-set-bet-adapter.mjs";
 
@@ -18,6 +18,8 @@ const EXOTIC_DESC={"tight-race":"모든 말 6칸 이상","late-start":"2마리 �
 const vipText=c=>({complimentary:"즉시 보너스 포인트","snake-boxcars":"합계 2·12마다 +1",favorite:hName(c.horse)+" 이동마다 +1, 이퀴녹스 우승 시 소멸","side-bet":(c.horses||[]).map(hName).join("·")+" 순위 보너스","high-roller":"우승 칸 색상별 추가 배율",bold:"성공 +2 / 실패 -1","last-minute":"마감 이후에도 배치",piggyback:c.value+" 토큰으로 점유 칸 이용","extra-token":c.value+" 토큰 / 추가 손실 "+c.extraLoss+(c.waiveSpotLoss?" / 칸 손실 면제":"")}[c.kind]||"");
 const desc=a=>a.kind==="prop"?hLabel(a.horse)+" > "+a.opponents.map(hLabel).join("·"):a.kind==="exotic"?EXOTIC_LABEL[a.cardId||a.id]:a.kind==="color"?({blue:"파랑",orange:"주황",red:"빨강"}[a.color]||a.color)+" 우승":a.kind==="rank-worse"?"이퀴녹스 5위 이하":hFull(a.horse)+" "+({win:"우승",place:"2위 이내",show:"3위 이내"}[a.kind]||"");
 const points=a=>"×"+a.multiplier+(a.loss?" / −"+a.loss:"");
+// Keep presentation compatible with cached older rule modules.
+const raceSpeed=s=>s.phase==="race"&&Math.max(...Object.values(s.race.positions))<13&&!s.players.some(p=>legalBets(s,p.seat).length>0)?3:1;
 export {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result};
 
 export function mount(container,ctx){
@@ -25,7 +27,7 @@ export function mount(container,ctx){
  const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const role=(n,id)=>{ctx.ui?.role?.(n,id);return n;};
  const root=el("section","g-rsb"),style=el("style");style.textContent=CSS;
- const art=(group,index=0)=>ctx.artAt?.(group)?.[index]||ctx.art?.(group)?.[index]||null;
+ const art=(group,index=0)=>{try{const v=ctx.artAt?.(group)?.[index];return typeof v==="string"&&v.length?v:null;}catch(e){console.warn("RSB optional art",group,e);return null;}};
  const paint=(node,url)=>{if(url){node.style.backgroundImage=`url(${JSON.stringify(url)})`;node.style.backgroundSize="100% 100%";}};
  paint(root,art("bg"));
  const links=["card-kit.css","card-hand.css","card-zones.css","card-adapters.css","token-engine.css","board-interaction.css"].map(name=>{const l=el("link");l.rel="stylesheet";l.href=new URL("../src/"+name,import.meta.url).href;return l;});
@@ -109,8 +111,8 @@ export function mount(container,ctx){
    if(chipArt||numberArt)node.classList.add("rsb-art-number");
    visual.append(label);
   }
-  if(ok){const byId=new Map(entries.map(t=>[t.id,t]));for(const n of anchors.values())for(const node of n.querySelectorAll(".ba-token")){if(!node.closest(".rsb-chip-anchor"))continue;const t=byId.get(node.dataset.tokenId);if(!t||!t.type.startsWith("chip-"))continue;decorateChip(node,t,node.querySelector(".ba-token-visual")||node);}}
-  if(!ok)for(const t of entries){const n=anchors.get(t.location.zoneId),d=tokenDefs.find(d=>d.type===t.type);if(n&&d){const x=el("span","rsb-token-fallback",d.fallback.glyph);x.style.backgroundColor=d.fallback.color;n.append(x);if(t.type.startsWith("chip-")){if(chipArt||art("chip-number",Number(d.fallback.glyph)-1))x.textContent="";decorateChip(x,t);}}}
+  if(ok){const byId=new Map(entries.map(t=>[t.id,t]));for(const n of anchors.values())for(const node of n.querySelectorAll(".ba-token")){if(!node.closest(".rsb-chip-anchor"))continue;const t=byId.get(node.dataset.tokenId);if(!t||!t.type.startsWith("chip-"))continue;try{decorateChip(node,t,node.querySelector(".ba-token-visual")||node);}catch(e){console.warn("RSB chip decoration",e);node.classList.remove("rsb-art-number","rsb-premium-chip");}}}
+  if(!ok)for(const t of entries){const n=anchors.get(t.location.zoneId),d=tokenDefs.find(d=>d.type===t.type);if(n&&d){const x=el("span","rsb-token-fallback",d.fallback.glyph);x.style.backgroundColor=d.fallback.color;n.append(x);if(t.type.startsWith("chip-")){try{decorateChip(x,t);if(chipArt||art("chip-number",Number(d.fallback.glyph)-1)){for(const n of [...x.childNodes])if(n.nodeType===3)n.remove();}}catch(e){x.textContent=d.fallback.glyph;console.warn("RSB fallback chip",e);}}}}
  }
  const allCards=[...PROP_CARDS.map(c=>({...c,kind:"prop"})),...EXOTIC_CARDS.map(c=>({...c,kind:"exotic"})),...VIP_CARDS];
  const cardName=c=>c.kind==="prop"?desc(c):c.kind==="exotic"?EXOTIC_LABEL[c.id]:VIP_LABEL[c.kind];
