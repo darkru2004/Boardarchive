@@ -1,6 +1,6 @@
 {
- "build": "b302b72161",
- "at": "2026-12-12 11:38",
+ "build": "8da0378bbf",
+ "at": "2026-12-12 11:41",
  "files": [
   "./",
   "README.md",
@@ -83,8 +83,6 @@
   "core/sounds.json",
   "core/stats.js",
   "core/storage.js",
-  "core/the-resistance-ai.js",
-  "core/the-resistance-rules.js",
   "core/theme-assignment.js",
   "core/theme-engine.js",
   "core/theme-master.js",
@@ -236,6 +234,8 @@
   "games/suzume-jong.js",
   "games/the-game.js",
   "games/the-resistance.js",
+  "games/the-resistance/ai.js",
+  "games/the-resistance/rules.js",
   "games/thirteen-clues.js",
   "games/ticket-to-ride.js",
   "games/tiny-towns-ai.mjs",
