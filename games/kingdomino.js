@@ -547,7 +547,7 @@ const game = {
       for(let i=0;i<c;i++) out += '<use href="#kd-art-crown" x="' + (4+i*27) + '" y="2" width="27" height="27"/>';
       return out + '</g>';
     };
-    container.innerHTML = `<style>${CSS}${MOBILE_KINGDOMINO_CSS}${KINGDOMINO_INTERACTION_CSS}${KD_POLISH_CSS}</style>
+    container.innerHTML = `<style>${CSS}${MOBILE_KINGDOMINO_CSS}${KINGDOMINO_INTERACTION_CSS}${KD_POLISH_CSS}${KD_TERRITORY_CSS}</style>
       <div class="g-kd" data-ui-role="panel-screen" style="--acc:${th.accent || '#e3b341'};--tb:${th.table || '#2f5d7c'};--tb2:${th.table2 || '#1a3447'}">
         ${defs}
         <div class="kd-setup" data-ui-role="panel-modal"></div>
@@ -583,6 +583,7 @@ const game = {
     if (backArt) root.style.setProperty('--kd-back', 'url("' + backArt + '")');
     const oppBox = q('.kd-opps'), prevBox = q('.kd-prev'), nextBox = q('.kd-next'), boardBox = q('.kd-board'), dock = q('.kd-dock'), logBox = q('.kd-log');
     const mapView = q('.kd-map-view'), mapTools = q('.kd-map-tools');
+    let inspectedCell=null;
     let camera = null, mapFrame = null, mapManual = false, dragMaster = null, dragDir = 0, dragTurn = '';
     let legalKey = '', legalCache = [];
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text;
@@ -620,6 +621,8 @@ const game = {
       const bd = boardOf(seat); if (!bd) return;
       if (discard) { fx.fly({ from: srcR, to: bd, node: srcNode, size: srcR && { w: srcR.w, h: srcR.h }, dur: 420, spin: 40, scale: 0.4, fade: true }).then(() => { fx.sfx('bad'); fx.shake(seatBox(seat)); fx.float(bd, '버림', { color: '#ff9b8a' }); }); return; }
       const cells = bd.querySelectorAll('.kd-new'), tgt = fx.union(cells) || fx.rect(bd);
+      const placed=s.last?.kind==='place'&&s.last.seat===seat?s.last.cells.slice():[];
+      const regions=gain>=15&&placed.length?scoreBoard(s.boards[seat],s.size,s.opts).terrs.filter(t=>t.pts>0&&t.cells.some(i=>placed.includes(i))):[];
       const sc = srcR && tgt ? Math.max(0.25, Math.min(1.2, Math.max(tgt.w, tgt.h) / Math.max(srcR.w, srcR.h))) : 0.5;
       fx.sfx('card');
       fx.fly({ from: srcR, to: tgt, node: srcNode, size: srcR && { w: srcR.w, h: srcR.h }, dur: 430, arc: 0.25, spin: -10, scale: sc }).then(() => {
@@ -628,7 +631,8 @@ const game = {
         if(anchor.length){fx.sfx('tile.place');for(const cell of anchor){void fx.play('cardAction',{el:cell,kind:'tileJoin',sound:false,power:1});}}
         else if(tgt)void fx.play('cardAction',{el:tgt,kind:'tileJoin',power:1});
         if (gain !== 0 && !ctx.numberMotion?.popup?.(bd, gain, {art:true,size:gain>=8?38:26})) fx.float(tgt, `${gain >= 0 ? '+' : ''}${gain}`, { color: gain >= 8 ? '#ffd76a' : gain > 0 ? '#bfe9b5' : '#d9d9d9', size: gain >= 8 ? 26 : 19 });
-        if (gain >= 8 && tgt) fx.play('cardAction', {el:tgt,kind:'territory',power:2,sound:false});
+        if(regions.length&&fx.on&&fx.level>=2)territoryBurst(seat,regions);
+        else if (gain >= 8 && tgt) fx.play('cardAction', {el:tgt,kind:'territory',power:2,sound:false});
       });
     }
     // 새 줄이 깔릴 때: 타일이 한 장씩 뒤집혀 '파라락'
@@ -727,7 +731,7 @@ const game = {
           if (!ku) edges += `M${px} ${py}h100`;
         }
         if (ghostAt[i] != null) { const gk = ghostAt[i]; ghost += `<g class="kd-ghost"><use href="#kd-c${gk & 7}${gk >> 5}" x="${px}" y="${py}" width="100" height="100"/>${renderCrowns((gk >> 3) & 3, px, py)}<rect x="${px + 3}" y="${py + 3}" width="94" height="94" rx="6" class="kd-gr"/></g>`; }
-        if (o.tap && feas) taps += `<rect x="${px}" y="${py}" width="100" height="100" fill="transparent" data-i="${i}"/>`;
+        if ((o.tap && feas)||(o.play&&k)) taps += `<rect x="${px}" y="${py}" width="100" height="100" fill="transparent" data-i="${i}"/>`;
       }
       return `<svg viewBox="-4 -4 ${v.cols * 100 + 8} ${v.rows * 100 + 8}" class="kd-svg" ${o.play ? `style="--kd-ratio:${(v.cols*100+8)/(v.rows*100+8)}"` : ''}>${slots}${cells}<g pointer-events="none">${seams}</g>${crowns}<path d="${edges}" class="kd-edge"/>${hl}${ghost}${taps}</svg>`;
     }
@@ -815,6 +819,52 @@ const game = {
       mapView.innerHTML = markup;
       mapView.querySelector('.kd-svg').setAttribute('preserveAspectRatio','none');
       paintCamera();
+      refreshTerritoryInfo();
+    }
+    function territoryMarks(regions,v,W,cls,showCrowns=false,b=null){
+      const ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g');g.setAttribute('class',cls);g.setAttribute('pointer-events','none');g.setAttribute('aria-hidden','true');
+      for(const t of regions){
+        const set=new Set(t.cells);let edges='';
+        for(const i of t.cells){
+          const x=i%W,y=Math.floor(i/W),px=(x-v.x0)*100,py=(y-v.y0)*100;
+          if(x<v.x0||y<v.y0||x>=v.x0+v.cols||y>=v.y0+v.rows)continue;
+          const r=document.createElementNS(ns,'rect');r.setAttribute('x',px);r.setAttribute('y',py);r.setAttribute('width',100);r.setAttribute('height',100);r.setAttribute('class','kd-region-fill');g.append(r);
+          if(y===0||!set.has(i-W))edges+='M'+px+' '+py+'h100';
+          if(y===W-1||!set.has(i+W))edges+='M'+px+' '+(py+100)+'h100';
+          if(x===0||!set.has(i-1))edges+='M'+px+' '+py+'v100';
+          if(x===W-1||!set.has(i+1))edges+='M'+(px+100)+' '+py+'v100';
+          if(showCrowns&&b){const count=(b.g[i]>>3)&3;if(count){const icon=document.createElementNS(ns,'g');icon.setAttribute('class','kd-region-crown');icon.innerHTML=renderCrowns(count,px,py);g.append(icon);}}
+        }
+        const path=document.createElementNS(ns,'path');path.setAttribute('d',edges);path.setAttribute('class','kd-region-outline');g.append(path);
+      }
+      return g;
+    }
+    function clearTerritoryInfo(){
+      inspectedCell=null;boardBox.querySelector('.kd-territory-info')?.remove();mapView.querySelector('.kd-region-inspect')?.remove();
+    }
+    function refreshTerritoryInfo(){
+      mapView.querySelector('.kd-region-inspect')?.remove();
+      if(inspectedCell===null||!s||!mapFrame)return;
+      const b=s.boards[humanSeat],t=scoreBoard(b,s.size,s.opts).terrs.find(t=>t.cells.includes(inspectedCell));
+      if(!t){clearTerritoryInfo();return;}
+      const svg=mapView.querySelector('.kd-svg');if(!svg)return;
+      svg.append(territoryMarks([t],mapFrame,2*s.size-1,'kd-region-inspect'));
+      let pop=boardBox.querySelector('.kd-territory-info');
+      if(!pop){pop=el('div','kd-territory-info');pop.setAttribute('role','status');const close=el('button','kd-territory-close','×');close.type='button';close.setAttribute('aria-label','영토 점수 닫기');close.onclick=e=>{e.stopPropagation();clearTerritoryInfo();};pop.append(el('div','kd-territory-text'),close);boardBox.append(pop);}
+      const txt=pop.querySelector('.kd-territory-text');txt.replaceChildren(el('b','',TNAME[t.t]+' · '+t.pts+'점'),el('small','',t.size+'칸 × 왕관 '+t.crowns+'개'+(t.crowns?'':' · 왕관이 없어 0점')));
+    }
+    function territoryTap(i){
+      if(!s||!ov.hidden||dragMaster?.active)return;
+      const k=s.boards[humanSeat]?.g[i];
+      if(k){if((k&7)===CASTLE||inspectedCell===i){clearTerritoryInfo();return;}inspectedCell=i;refreshTerritoryInfo();return;}
+      clearTerritoryInfo();selectCell(i);
+    }
+    function territoryBurst(seat,regions){
+      if(dead||!s)return;
+      const b=s.boards[seat],svg=(seat===humanSeat?mapView:boardOf(seat))?.querySelector('.kd-svg');
+      if(!svg)return;const v=seat===humanSeat?mapFrame:viewOf(b,false);if(!v)return;
+      const mark=territoryMarks(regions,v,2*s.size-1,'kd-region-burst',true,b);svg.append(mark);
+      later(()=>mark.remove(),1000);
     }
     function changeCamera() { if (!camera) return; mapManual = camera.snapshot().zoom > 1.001; paintCamera(); }
     const gestures = BoardSpace.bindGestures(mapView, {
@@ -825,7 +875,7 @@ const game = {
       onTap:p=>{
         if (!camera || !s) return;
         const W=2*s.size-1, c=BoardSpace.cellAt(camera.screenToWorld(p.x,p.y),{size:100});
-        if (c.x>=0 && c.y>=0 && c.x<W && c.y<W) selectCell(c.y*W+c.x);
+        if (c.x>=0 && c.y>=0 && c.x<W && c.y<W) territoryTap(c.y*W+c.x);else clearTerritoryInfo();
       }
     });
     const mapResize = new ResizeObserver(()=>{
@@ -880,7 +930,7 @@ const game = {
         if (!canDrag() || id!==s.prev[s.step].id) return null;
         return {id,d:ui.opts[ui.k]?.d??dragDir,label:id+'번 타일',oldDir:dragDir,rev:dragRevision()};
       },
-      begin:()=>{if(!canDrag())return false;const rot=dock.querySelector('[data-a="rot"]');if(rot)rot.disabled=false;return true;},
+      begin:()=>{if(!canDrag())return false;clearTerritoryInfo();const rot=dock.querySelector('[data-a="rot"]');if(rot)rot.disabled=false;return true;},
       presentation:()=>({scale:1.025,tilt:0}),
       ghost:data=>{const g=el('div','');g.style.cssText='width:100%;height:100%';g.innerHTML=pairSvg(data.id,data.d);g.firstElementChild.style.cssText='display:block;width:100%;height:100%';return g;},
       ghostSize:data=>{const z=(camera?.snapshot().scale||.5)*100;return {width:z*(data.d%2?1:2),height:z*(data.d%2?2:1)};},
@@ -991,6 +1041,7 @@ const game = {
     // ----- 진행 -----
     function step(seat, move, reason) {
       if (dead || !s || s.over || seatNow(s) !== seat) return;
+      if(seat===humanSeat)clearTerritoryInfo();
       if (guest) {
         if (!waiting && !lost && seat === humanSeat && remoteMoveOK(s, seat, move)) {
           waiting = true;
@@ -1176,7 +1227,7 @@ const game = {
     // Programmatic/keyboard activation only. Pointer taps are owned by BoardSpace.
     mapView.onclick = e => {
       if (e.detail!==0) return;
-      const t=e.target.closest('[data-i]');if(t)selectCell(+t.dataset.i);
+      const t=e.target.closest('[data-i]');if(t)territoryTap(+t.dataset.i);
     };
     nextBox.onclick = e => {
       const t = e.target.closest('.kd-tile.free'); if (!t || !s || s.over || waiting || lost || seatNow(s) !== humanSeat || s.phase !== 'pick') return;
@@ -1661,4 +1712,21 @@ const KD_GLASS_SEATS_CSS=`
  .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n3 .kd-mini{max-width:120px;padding:0}
  .g-kd.g-kd[data-card-ui-preset="2"] .kd-oh .kd-av[data-ui-role]:not(#_):not(#_){width:clamp(36px,10.5vw,52px)!important;height:clamp(44px,13vw,61px)!important;max-width:100%!important}
 }
+`;
+
+const KD_TERRITORY_CSS=`
+.g-kd .kd-territory-info{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;max-width:calc(100% - 12px);padding:5px 7px 5px 10px;border-radius:9px;background:#14232bed;color:#ffedb9;box-shadow:0 2px 8px #0007;pointer-events:none}
+.g-kd .kd-territory-text{display:grid;gap:2px;min-width:0;white-space:nowrap}
+.g-kd .kd-territory-text b{font-size:16px;line-height:1.2;color:#ffde84}
+.g-kd .kd-territory-text small{font-size:11px;line-height:1.2}
+.g-kd .kd-territory-close{pointer-events:auto;min-width:34px;min-height:40px;padding:0;border:0;background:transparent;color:#fff4d2;font-size:24px}
+.kd-region-inspect .kd-region-fill{fill:#ffe06a2b}
+.kd-region-inspect .kd-region-outline{fill:none;stroke:#ffe998;stroke-width:5;stroke-linejoin:round;filter:drop-shadow(0 0 3px #ffc54d)}
+.kd-region-burst .kd-region-fill{fill:#ffe975;animation:kdTerritoryGlow .92s ease-out both}
+.kd-region-burst .kd-region-outline{fill:none;stroke:#ffe080;stroke-width:8;stroke-linejoin:round;filter:drop-shadow(0 0 7px #ffcb37);animation:kdTerritoryOutline .92s ease-out both}
+.kd-region-burst .kd-region-crown{animation:kdTerritoryCrown .92s cubic-bezier(.1,.65,.2,1) both}
+@keyframes kdTerritoryGlow{0%{opacity:0}24%{opacity:.64}55%{opacity:.28}100%{opacity:0}}
+@keyframes kdTerritoryOutline{0%{opacity:0;stroke-width:2}24%{opacity:1;stroke-width:10}100%{opacity:0;stroke-width:3}}
+@keyframes kdTerritoryCrown{0%{opacity:0;transform:translateY(12px)}26%{opacity:1;transform:translateY(-25px)}72%{opacity:.85;transform:translateY(-35px)}100%{opacity:0;transform:translateY(-46px)}}
+@media(prefers-reduced-motion:reduce){.kd-region-burst{display:none}}
 `;
