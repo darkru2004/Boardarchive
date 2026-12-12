@@ -118,9 +118,15 @@ function chooseBaseline(v,traits,rng,model){
    if(l>=6&&model.social&&v.rejections<3&&successes<2&&failures<2&&k>=threshold&&model.social.heat[v.seat]>=1.5&&rng.chance(bluff*.035))approve=false;
   }else{
    const danger=teamRisk(v.team,threshold,model,l);
-   const tolerance=clamp(0.52+(risk-5)*0.035+(v.rejections*0.085)-(l>=7&&successes===2?0.10:0),0.2,0.93);
-   approve=danger+(rng.next()-.5)*noise<=tolerance;
-   if(v.leader===v.seat)approve=true;
+   const tolerance=clamp((l>=5?.33:.48)+(risk-5)*0.035+(v.rejections*0.085)-(l>=7&&successes===2?0.10:0),0.2,0.93);
+   // A public argument can change both belief and willingness to take the risk.
+   // The speaker's own declared stance creates soft commitment, not a forced vote.
+   const claims=(v.claims||[]).filter(c=>c.round===v.round&&c.attempt===v.rejections+1&&c.speaker===v.seat&&[c.target,c.partner].some(i=>v.team.includes(i)));
+   const commitment=claims.reduce((n,c)=>n+(c.kind==='suspect'?1:-1),0);
+   const pressure=model.social?clamp(v.team.reduce((n,i)=>n+model.social.adjustment[i],0)*.10,-.18,.18):0;
+   const stance=clamp(commitment*(l>=5?.13:.07),-.20,.20);
+   approve=danger+pressure+stance+(rng.next()-.5)*noise<=tolerance;
+   if(v.leader===v.seat&&(!model.social||l<5||danger+pressure+stance<tolerance+.08))approve=true;
   }
   return {move:moves.find(m=>m.approve===approve),reason:approve?'approve':'reject'};
  }

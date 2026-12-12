@@ -4,14 +4,18 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const validSeat=(n,i)=>Number.isInteger(i)&&i>=0&&i<n;
 export const proposalKey=v=>v.round+':'+(v.rejections+1);
 export function publicClaims(s){
- return (Array.isArray(s.psy?.claims)?s.psy.claims:[]).filter(c=>c&&validSeat(s.n,c.speaker)&&validSeat(s.n,c.target)&&c.speaker!==c.target&&['suspect','defend'].includes(c.kind)&&Number.isInteger(c.round)&&c.round>=0&&c.round<5&&Number.isInteger(c.attempt)&&c.attempt>=1&&c.attempt<=5).map(c=>({speaker:c.speaker,target:c.target,kind:c.kind,round:c.round,attempt:c.attempt}));
+ return (Array.isArray(s.psy?.claims)?s.psy.claims:[]).filter(c=>c&&validSeat(s.n,c.speaker)&&validSeat(s.n,c.target)&&c.speaker!==c.target&&['suspect','defend'].includes(c.kind)&&Number.isInteger(c.round)&&c.round>=0&&c.round<5&&Number.isInteger(c.attempt)&&c.attempt>=1&&c.attempt<=5).map(c=>({speaker:c.speaker,target:c.target,kind:c.kind,round:c.round,attempt:c.attempt,...(c.kind==='suspect'&&validSeat(s.n,c.partner)&&c.partner!==c.speaker&&c.partner!==c.target?{partner:c.partner}:{}),...(validSeat(s.n,c.replyTo)&&c.replyTo!==c.speaker?{replyTo:c.replyTo}:{})}));
 }
 export function discussionOpen(s){return s.phase==='vote'&&s.cursor===0&&s.psy?.closed!==proposalKey(s);}
-export function recordClaim(s,speaker,target,kind){
+export function recordClaim(s,speaker,target,kind,extra={}){
  if(!discussionOpen(s)||!validSeat(s.n,speaker)||!validSeat(s.n,target)||speaker===target||!['suspect','defend'].includes(kind))return null;
  const claims=publicClaims(s),attempt=s.rejections+1;
- if(claims.some(c=>c.round===s.round&&c.attempt===attempt&&c.speaker===speaker))return null;
- const claim={speaker,target,kind,round:s.round,attempt};
+ const current=claims.filter(c=>c.round===s.round&&c.attempt===attempt);
+ const reply=extra.replyTo!==undefined, pair=extra.partner!==undefined;
+ if(pair&&(kind!=='suspect'||!validSeat(s.n,extra.partner)||extra.partner===speaker||extra.partner===target))return null;
+ if(reply&&(!validSeat(s.n,extra.replyTo)||extra.replyTo===speaker||!current.some(c=>c.speaker===extra.replyTo&&c.replyTo===undefined)))return null;
+ if(current.some(c=>c.speaker===speaker&&(reply?c.replyTo!==undefined:c.replyTo===undefined)))return null;
+ const claim={speaker,target,kind,round:s.round,attempt,...(pair?{partner:extra.partner}:{}),...(reply?{replyTo:extra.replyTo}:{})};
  s.psy={closed:s.psy?.closed??null,claims:[...claims,claim]};return claim;
 }
 export function closeDiscussion(s){if(!discussionOpen(s))return false;s.psy={closed:proposalKey(s),claims:publicClaims(s)};return true;}
@@ -24,7 +28,7 @@ export function socialSignals(v,probabilities,level){
  // is weak evidence: team rejection can have many other causes.
  for(const c of all){
   const h=v.history.find(h=>h.round===c.round&&h.attempt===c.attempt);
-  if(!h||!h.team.includes(c.target))continue;
+  if(!h||![c.target,c.partner].some(i=>h.team.includes(i)))continue;
   const conflict=(c.kind==='suspect'&&h.votes[c.speaker])||(c.kind==='defend'&&!h.votes[c.speaker]);
   if(conflict)credibility[c.speaker]=Math.max(.35,credibility[c.speaker]-.14);
  }
@@ -32,13 +36,14 @@ export function socialSignals(v,probabilities,level){
  for(const c of recent){
   const sign=c.kind==='suspect'?1:-1;
   const decay=current.includes(c)?1:.35;
-  heat[c.target]+=sign*decay;
+  const targets=c.partner===undefined?[c.target]:[c.target,c.partner],weight=c.replyTo===undefined?1:.85;
+  for(const i of targets)heat[i]+=sign*decay*weight;
   if(c.speaker===v.seat)continue;
   const reliability=credibility[c.speaker]*(1-.65*(probabilities[c.speaker]??.5));
-  adjustment[c.target]+=sign*reliability*decay;
+  for(const i of targets)adjustment[i]+=sign*reliability*decay*weight/(targets.length===2?1.35:1);
  }
- const strength=level<=2?.12:level<=4?.25:level<=6?.38:level<=8?.53:.65;
- return {credibility,heat:heat.map(x=>clamp(x,-3,3)),adjustment:adjustment.map(x=>clamp(x*strength,-.85,.85))};
+ const strength=level<=2?.16:level<=4?.34:level<=6?.58:level<=8?.78:.95;
+ return {credibility,heat:heat.map(x=>clamp(x,-3,3)),adjustment:adjustment.map(x=>clamp(x*strength,-1.15,1.15))};
 }
 export function socialModel(v,model,level){
  if(!v.claims?.length)return model;
@@ -46,7 +51,9 @@ export function socialModel(v,model,level){
  if(v.role==='spy')return {...model,social:signal};
  // Preserve impossible worlds and certain roles. Speech is bounded soft evidence.
  if(model.worlds){
-  const worlds=model.worlds.map(x=>{let delta=0;for(let i=0;i<v.n;i++)if(x.mask&(1<<i))delta+=signal.adjustment[i];return {mask:x.mask,w:x.w*Math.exp(delta)};});
+  const worlds=model.worlds.map(x=>{let delta=0;for(let i=0;i<v.n;i++)if(x.mask&(1<<i))delta+=signal.adjustment[i];
+   let pair=0;for(const c of actualClaims(v))if(c.kind==='suspect'&&c.partner!==undefined&&c.speaker!==v.seat&&v.round-c.round<=1&&(x.mask&(1<<c.target))&&(x.mask&(1<<c.partner)))pair+=signal.credibility[c.speaker]*(1-.65*model.probabilities[c.speaker])*(c.round===v.round?.35:.12);
+   return {mask:x.mask,w:x.w*Math.exp(delta+Math.min(.65,pair))};});
   const sum=worlds.reduce((a,x)=>a+x.w,0),p=Array(v.n).fill(0);
   if(sum>0){for(const x of worlds){x.w/=sum;for(let i=0;i<v.n;i++)if(x.mask&(1<<i))p[i]+=x.w;}return {worlds,probabilities:p,social:signal};}
  }
@@ -56,12 +63,12 @@ export function socialModel(v,model,level){
 export function planClaim(v,traits,observation,rng){
  if(v.phase!=='vote')return null;
  const current=(v.claims||[]).filter(c=>c.round===v.round&&c.attempt===v.rejections+1);
- if(current.some(c=>c.speaker===v.seat))return null;
+ if(current.some(c=>c.speaker===v.seat&&c.replyTo===undefined))return null;
  const p=observation.suspicion,others=Array.from({length:v.n},(_,i)=>i).filter(i=>i!==v.seat);
  const l=observation.level,bluff=Number(traits?.bluff??5),risk=Number(traits?.risk??5),aggression=Number(traits?.aggression??5);
  const known=i=>v.knownSpies.includes(i);
  const signal=socialSignals(v,p,l);
- const incoming=current.filter(c=>c.target===v.seat&&c.kind==='suspect').at(-1);
+ const incoming=current.filter(c=>[c.target,c.partner].includes(v.seat)&&c.kind==='suspect').at(-1);
  // Respond to a real accusation without disclosing one's actual role.
  if(incoming&&rng.chance(.35+aggression*.035))return {target:incoming.speaker,kind:'suspect'};
  const values=others.map(i=>{
@@ -79,9 +86,56 @@ export function planClaim(v,traits,observation,rng){
  return values[0]?{target:values[0].target,kind:values[0].kind}:null;
 }
 export function claimText(c,name,claims=[],missions=[]){
- const target=name(c.target),at=claims.findIndex(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.speaker),prior=claims.slice(0,at<0?claims.length:at).find(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.target&&x.target===c.speaker&&x.kind==='suspect');
+ const target=name(c.target),at=claims.findIndex(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.speaker&&x.replyTo===c.replyTo),prior=claims.slice(0,at<0?claims.length:at).find(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.target&&[x.target,x.partner].includes(c.speaker)&&x.kind==='suspect');
  const priorMission=missions.filter(m=>m.round<c.round&&m.team.includes(c.target)).at(-1);
  if(c.kind==='suspect'){if(prior)return target+'의 의심에는 동의 못 해. 오히려 그쪽을 확인해야겠어.';if(priorMission&&!priorMission.success)return target+'도 실패한 임무에 있었어. 아직 의심스러워.';return target+' 쪽이 의심스러워. 이번 원정대는 신중하게 보자.';}
  if(priorMission?.success)return target+'은 성공한 임무에 있었지. 지금은 믿어볼 만해.';
  return target+' 쪽은 지금은 믿어볼 만해. 너무 몰아가지 말자.';
+}
+
+ // A public theory is an opinion about two seats, never a private role revelation.
+export function planTheory(v,traits,observation,rng){
+ if(v.phase!=='vote'||(v.claims||[]).some(c=>c.round===v.round&&c.attempt===v.rejections+1&&c.speaker===v.seat&&c.replyTo===undefined))return null;
+ const others=Array.from({length:v.n},(_,i)=>i).filter(i=>i!==v.seat);
+ const publicScore=i=>v.missions.reduce((n,m)=>n+(m.team.includes(i)?m.fails?0.7*m.fails/m.team.length:-.12:0),0)+v.history.reduce((n,h)=>n+(h.team.includes(i)&&h.approved?.07:0),0);
+ const pairs=[];
+ for(let a=0;a<others.length;a++)for(let b=a+1;b<others.length;b++){
+  const i=others[a],j=others[b],shared=v.missions.some(m=>m.fails>0&&m.team.includes(i)&&m.team.includes(j));
+  let score=publicScore(i)+publicScore(j)+(shared?.25:0);
+  if(v.role==='resistance')score+=(observation.suspicion[i]+observation.suspicion[j])*1.15;
+  else score+=(!v.knownSpies.includes(i)?.35:0)+(!v.knownSpies.includes(j)?.35:0); // plausible misdirection, not certainty
+  score+=(rng.next()-.5)*.25;
+  pairs.push({target:i,partner:j,kind:'suspect',score});
+ }
+ pairs.sort((a,b)=>b.score-a.score);return pairs[0]||null;
+}
+export function planReply(v,claim,observation){
+ if(!claim||claim.speaker===v.seat||v.phase!=='vote'||(v.claims||[]).some(c=>c.round===v.round&&c.attempt===v.rejections+1&&c.speaker===v.seat&&c.replyTo!==undefined))return null;
+ const accused=[claim.target,claim.partner].includes(v.seat);
+ if(accused&&claim.kind==='suspect')return {target:claim.speaker,kind:'suspect',replyTo:claim.speaker};
+ const targets=[claim.target,claim.partner].filter(i=>validSeat(v.n,i)&&i!==v.seat&&i!==claim.speaker);
+ if(!targets.length)return {target:claim.speaker,kind:'defend',replyTo:claim.speaker};
+ const target=targets.sort((a,b)=>observation.suspicion[b]-observation.suspicion[a])[0];
+ const suspect=v.role==='spy'?!v.knownSpies.includes(target):observation.suspicion[target]>=.48;
+ return {target,kind:suspect?'suspect':'defend',replyTo:claim.speaker};
+}
+export function theoryText(c,name,v){
+ const a=name(c.target),b=name(c.partner),both=a+'·'+b;
+ const old=v.missions.filter(m=>m.round<c.round);
+ const shared=old.filter(m=>m.fails>0&&m.team.includes(c.target)&&m.team.includes(c.partner)).at(-1);
+ if(shared)return (shared.round+1)+'차에 실패 카드 '+shared.fails+'장, '+both+' 둘 다 참가했어. 나는 이 두 사람의 조합이 수상해. 둘 다 스파이일 가능성도 봐야 해.';
+ const x=old.filter(m=>m.fails>0&&m.team.includes(c.target)).at(-1),y=old.filter(m=>m.fails>0&&m.team.includes(c.partner)).at(-1);
+ if(x&&y)return a+'은 '+(x.round+1)+'차, '+b+'은 '+(y.round+1)+'차 실패 카드가 나온 임무에 있었어. 둘이 스파이라는 가설을 세워볼게.';
+ const h=v.history.filter(h=>h.round<c.round||h.round===c.round&&h.attempt<c.attempt).filter(h=>h.votes[c.target]&&h.votes[c.partner]).at(-1);
+ if(h)return (h.round+1)+'차 '+h.attempt+'번째 제안에 '+both+' 둘 다 찬성했지. 우연일 수도 있지만 두 사람을 같이 의심해볼래.';
+ return '아직 확실한 근거는 없어. 내 첫 가설은 '+both+'이야. 다음 투표와 임무로 확인하자.';
+}
+export function replyText(c,name,claims){
+ const prior=claims.find(x=>x.speaker===c.replyTo&&x.round===c.round&&x.attempt===c.attempt&&x.replyTo===undefined);
+ const target=name(c.target);
+ if(!prior)return claimText(c,name,claims);
+ if(c.target===c.replyTo&&c.kind==='suspect')return '나를 의심한다고? '+target+'의 판단에도 의문이 있어. 그렇게 판단한 건 납득하기 어려워.';
+ if(c.kind==='suspect'&&prior.partner!==undefined&&[prior.target,prior.partner].includes(c.target))return '그 가설 중 '+target+'에 대한 의심에는 동의해. 다른 한 사람은 조금 더 지켜보자.';
+ if(c.kind==='suspect')return (prior.kind==='suspect'?'그 의견에 일리가 있어. ':'나는 그 의견에 반대해. ')+target+'도 의심해야 한다고 봐.';
+ return (prior.kind==='defend'?'그 의견에 동의해. ':'나는 그 의견과 달라. ')+target+'은 아직 배제할 근거가 부족해.';
 }
