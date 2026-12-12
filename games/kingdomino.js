@@ -1212,7 +1212,7 @@ const game = {
       // 손님 연결의 첫 화면 제한 시간 전에 규칙 선택 대기 상태부터 보낸다.
       if (host) net.publish({ setup: true, n });
     }
-    const cardUi=attachCardUiPreset(root,'kingdomino',{defaultPreset:2,css:KD_FRAMELESS_CSS});
+    const cardUi=attachCardUiPreset(root,'kingdomino',{defaultPreset:2,css:KD_FRAMELESS_CSS+KD_GLASS_SEATS_CSS});
     return { destroy() { dead = true; cardUi.dispose(); stopKingdomCut?.(); fx.releaseScope?.(); dragMaster?.destroy(); gestures.destroy(); mapResize.disconnect(); offs.forEach(f => { try { f(); } catch {} }); timers.forEach(clearTimeout); timers.clear(); container.querySelectorAll('.fx-layer').forEach(x => x.remove()); } };
   }
 };
@@ -1645,4 +1645,18 @@ const KD_FRAMELESS_CSS=`
 .g-kd.g-kd[data-card-ui-preset="2"] :is(.kd-map-view,.kd-mini) .kd-svg{filter:drop-shadow(0 2px 2px #0005)}
 .g-kd.g-kd[data-card-ui-preset="2"] .kd-map-view .kd-hl{fill:#ffe7a533;stroke:#fff2b0;stroke-width:4}
 .g-kd.g-kd[data-card-ui-preset="2"] .kd-map-tools button{background:#18272cbb;color:#fff1d0;border:0;box-shadow:0 1px 4px #0006}
+`;
+
+// UI2 only: shallow translucent raised player surfaces, no opaque board mat.
+const KD_GLASS_SEATS_CSS=`
+.g-kd.g-kd[data-card-ui-preset="2"] :is(.kd-mine,.kd-opp):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(155deg,#ffffff1c 0%,#ffffff09 25%,#132b3029 68%,#07181f40 100%)!important;border-radius:10px!important;box-shadow:inset 0 1px 1px #ffffff38,inset 0 -1px 2px #00000022,0 2px 0 #091b232c,0 3px 6px #00000025!important}
+.g-kd.g-kd[data-card-ui-preset="2"] :is(.kd-mine,.kd-opp).turn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(155deg,#ffe7a126,#ffffff0c 27%,#10282d24 68%,#09191f35)!important;box-shadow:inset 0 1px 2px #ffe6a966,inset 0 -1px 2px #0002,0 2px 0 #091b232c,0 3px 6px #0003!important}
+@media(max-width:700px) and (orientation:portrait){
+ .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n1 .kd-mini{max-width:122px}
+ .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n2 .kd-opp{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}
+ .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n2 .kd-mini{max-width:112px}
+ .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n3 .kd-opp{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr)}
+ .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n3 .kd-mini{max-width:110px}
+ .g-kd.g-kd[data-card-ui-preset="2"] .kd-oh .kd-av[data-ui-role]:not(#_):not(#_){width:clamp(36px,10.5vw,52px)!important;height:clamp(44px,13vw,61px)!important;max-width:100%!important}
+}
 `;
