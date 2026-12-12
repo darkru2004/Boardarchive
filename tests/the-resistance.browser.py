@@ -29,6 +29,21 @@ try:
   page.get_by_role('button',name='내 역할 공개').click()
   page.wait_for_timeout(200)
   print('AFTER_ROLE',page.locator('.rs-status').inner_text(),errors,flush=True)
+  if '원정대 선정' in page.locator('.rs-status').inner_text() and '나 원정대' in page.locator('.rs-status').inner_text():
+   page.locator('.rs-seat').nth(0).click()
+   page.locator('.rs-seat').nth(1).click()
+   page.locator('.rs-actions button').filter(has_text='원정대 확정').click()
+  page.get_by_role('button',name='전체 추리 발표').wait_for(timeout=15000)
+  page.get_by_role('button',name='전체 추리 발표').click()
+  page.locator('.rs-theory-pick button').nth(0).click()
+  page.locator('.rs-theory-pick button').nth(1).click()
+  page.get_by_role('button',name='두 사람 의심 발표').click()
+  page.wait_for_function("""()=>{const rows=[...document.querySelectorAll('.rs-chat-row')];const i=rows.findIndex(x=>x.dataset.speaker==='0'&&x.textContent.includes('나 → 전체'));return i>=0&&rows.slice(i+1).some(x=>x.dataset.speaker!=='0'&&x.textContent.includes('→ 나'));}""",timeout=15000)
+  page.get_by_role('button',name='토론 종료 · 투표 시작').click()
+  page.locator('.rs-actions button').filter(has_text='찬성').wait_for(timeout=15000)
+  page.locator('.rs-actions button').filter(has_text='찬성').click()
+  page.wait_for_function("""()=>[...document.querySelectorAll('.rs-chat-row')].some(x=>x.dataset.speaker!=='0'&&x.textContent.includes('플레이어')&&x.textContent.includes('찬성했네'))""",timeout=15000)
+  print('SOCIAL_LOG_AND_REPLY',page.locator('.rs-chat-row').count(),errors,flush=True)
   assert not errors,errors
   b.close()
 finally:
