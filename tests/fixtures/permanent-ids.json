@@ -62,7 +62,8 @@
   "uno-no-mercy",
   "uno-spin",
   "uno-golf",
-  "the-resistance"
+  "the-resistance",
+  "ready-set-bet"
  ],
  "characters": [
   "rapi",
@@ -714,7 +715,8 @@
   "six-nimmt": {
    "cards": 104,
    "back": 1,
-   "bg": 1
+   "bg": 1,
+   "bull-charge": 1
   },
   "point-salad": {
    "frame-veg": 1,
@@ -1477,6 +1479,19 @@
    "team": 1,
    "mission-success": 1,
    "mission-fail": 1
+  },
+  "ready-set-bet": {
+   "horses": 4,
+   "prop-frame": 1,
+   "exotic-frame": 1,
+   "vip-frame": 8,
+   "back": 3,
+   "vip-icon": 9,
+   "exotic-icon": 5,
+   "track": 1,
+   "felt": 1,
+   "bg": 1,
+   "cover": 1
   }
  },
  "text": {
@@ -1598,6 +1613,7 @@
   "uno-no-mercy": 1,
   "uno-spin": 1,
   "uno-golf": 1,
-  "the-resistance": 1
+  "the-resistance": 1,
+  "ready-set-bet": 1
  }
 }
