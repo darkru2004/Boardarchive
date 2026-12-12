@@ -1521,7 +1521,9 @@
    "track": 1,
    "felt": 1,
    "bg": 1,
-   "cover": 1
+   "cover": 1,
+   "bet-chip": 1,
+   "chip-number": 7
   }
  },
  "text": {
