@@ -1,6 +1,6 @@
 {
- "build": "85e8e6d133",
- "at": "2026-12-12 11:49",
+ "build": "5200e26f88",
+ "at": "2026-12-12 12:25",
  "files": [
   "./",
   "README.md",
@@ -235,6 +235,7 @@
   "games/the-game.js",
   "games/the-resistance.js",
   "games/the-resistance/ai.js",
+  "games/the-resistance/psy.js",
   "games/the-resistance/rules.js",
   "games/thirteen-clues.js",
   "games/ticket-to-ride.js",

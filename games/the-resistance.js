@@ -1,9 +1,10 @@
 import {newGame,currentSeat,isOver,legalMoves,applyMove,viewFor,result} from './the-resistance/rules.js';
-import {botChoose} from './the-resistance/ai.js';
+import {botChoose,observe} from './the-resistance/ai.js';
+import {discussionOpen,recordClaim,closeDiscussion,discussionView,planClaim,claimText,publicClaims} from './the-resistance/psy.js';
 import {createCardKit} from '../src/card-kit.js';
 import {modal} from '../src/ui.js';
 
-const meta={id:'the-resistance',name:'더 레지스탕스',version:'0.1.0',compatVersion:1,players:{min:5,max:10},minutes:30,autosave:{schema:1}};
+const meta={id:'the-resistance',name:'더 레지스탕스',version:'0.2.0',compatVersion:1,players:{min:5,max:10},minutes:30,autosave:{schema:1}};
 const clone=x=>JSON.parse(JSON.stringify(x));
 const labels={resistance:'저항군',spy:'스파이',approve:'찬성',reject:'반대',success:'성공',fail:'실패'};
 const colors={resistance:'#295b8a',spy:'#8b303d',approve:'#315b89',reject:'#8b303d',success:'#295b8a',fail:'#8b303d'};
@@ -79,7 +80,12 @@ function mount(container,ctx){
  const display=ctx.dialogue?.createDisplay?.({readMs:ctx.readMs,onChange:(seat,line)=>{if(!dead&&seats[seat])seats[seat].bubble.textContent=line||'';}});
  const say=(seat,key,eventId)=>{if(ctx.players[seat]?.human)return;const line=ctx.dialogue?.say?.(seat,key,{eventId});if(line)display?.show(seat,line);};
  const view=()=>viewFor(s,me);
- const mine=()=>!dead&&!finished&&!paused&&showRole&&!isOver(s)&&currentSeat(s)===me;
+ const mine=()=>!dead&&!finished&&!paused&&showRole&&!isOver(s)&&!discussionOpen(s)&&currentSeat(s)===me;
+ const currentClaims=()=>publicClaims(s).filter(c=>c.round===s.round&&c.attempt===s.rejections+1);
+ const speechText=c=>claimText(c,nm,publicClaims(s),s.missions);
+ function speak(seat,target,kind){const c=recordClaim(s,seat,target,kind);if(!c)return false;display?.show(seat,speechText(c));draw();save();return true;}
+ function humanSpeak(target,kind){if(dead||paused||!showRole||!discussionOpen(s))return;popup?.close();if(speak(me,target,kind))pump();}
+ function startVote(){if(dead||paused||!showRole||!closeDiscussion(s))return;clearTimeout(timer);draw();save();pump();}
  function selectSeat(i){
   if(!mine()||s.phase!=='team'){openSeat(i);return;}
   if(selected.includes(i))selected=selected.filter(x=>x!==i);else if(selected.length<view().teamSize)selected=[...selected,i].sort((a,b)=>a-b);
@@ -92,13 +98,16 @@ function mount(container,ctx){
   if(showRole&&(i===me||v.knownSpies.includes(i)||v.revealedRoles))box.append(el('p','',labels[v.revealedRoles?.[i]||(i===me?v.role:'spy')]));
   box.append(el('p','',v.leader===i?'현재 대장':'참가자'),el('p','','원정대 참여 '+v.missions.filter(m=>m.team.includes(i)).length+'회'));
   for(const h of v.history.slice(-8).reverse())box.append(el('p','',(h.round+1)+'차 · '+(h.votes[i]?'찬성':'반대')+' · '+(h.approved?'가결':'부결')));
+  if(showRole&&!paused&&discussionOpen(s)&&i!==me&&!currentClaims().some(c=>c.speaker===me)){box.append(button('이 사람 의심하기',()=>humanSpeak(i,'suspect'),'danger'),button('이 사람 옹호하기',()=>humanSpeak(i,'defend'),'primary'));}
   box.append(closeButton());openPopup(box);
  }
  function history(){
   const v=view(),box=el('div','rs-popup');box.append(el('h3','','공개 기록'));
+  if(discussionOpen(s)){const active=el('section','rs-history-row');active.append(el('b','','현재 토론'));for(const c of currentClaims())active.append(el('p','',nm(c.speaker)+': '+speechText(c)));box.append(active);}
   if(!v.history.length)box.append(el('p','','아직 공개된 투표가 없어.'));
   for(const h of v.history.slice().reverse()){
    const item=el('section','rs-history-row');item.append(el('b','',(h.round+1)+'차 / '+h.attempt+'번째 제안 · '+(h.approved?'가결':'부결')),el('p','','대장 '+nm(h.leader)+' · 원정대 '+h.team.map(nm).join(', ')),el('p','','찬성: '+h.votes.flatMap((x,i)=>x?[nm(i)]:[]).join(', ')),el('p','','반대: '+h.votes.flatMap((x,i)=>!x?[nm(i)]:[]).join(', ')));
+   for(const c of publicClaims(s).filter(c=>c.round===h.round&&c.attempt===h.attempt))item.append(el('p','',nm(c.speaker)+': '+speechText(c)));
    const m=h.approved&&v.missions.find(x=>x.round===h.round);if(m)item.append(el('p','',(m.success?'임무 성공':'임무 실패')+' · 실패 카드 '+m.fails+'장'));
    box.append(item);
   }
@@ -125,12 +134,15 @@ function mount(container,ctx){
   if(!showRole)status.textContent='비밀 역할을 확인하세요';
   else if(v.winner)status.textContent=labels[v.winner]+' 승리!';
   else if(v.phase==='team')status.textContent=(v.round+1)+'차 임무 · '+nm(v.leader)+' 원정대 선정 '+(local?selected.length+'/':'')+v.teamSize+'명';
+  else if(discussionOpen(s))status.textContent='토론 · 원정대를 믿을 수 있을까?';
   else if(v.phase==='vote')status.textContent='원정대 찬반 투표 · '+v.submitted+'/'+v.n+'명 제출';
   else status.textContent='비밀 임무 수행 · '+v.submitted+'/'+v.team.length+'명 제출';
   talk.textContent=error||(v.phase==='mission'?'임무 카드는 모두 낼 때까지 비공개':m&&v.phase==='team'?'직전 임무 '+(m.success?'성공':'실패')+' · 실패 카드 '+m.fails+'장':last?'직전 투표 '+(last.approved?'가결':'부결')+' · 찬성 '+last.votes.filter(Boolean).length+'명':'원정대 선정과 투표를 보고 상대를 판단하세요.');
+  if(showRole&&discussionOpen(s)){const c=currentClaims().at(-1);talk.textContent=c?nm(c.speaker)+': '+speechText(c):'캐릭터를 터치해 의심하거나 옹호할 수 있어.';}
   actions.replaceChildren();controls.replaceChildren();
   if(!showRole){actions.append(button('내 역할 공개',()=>{showRole=true;draw();pump();},'primary'));}
   else if(v.winner){actions.append(button('결과 및 기록',finish,'primary'));}
+  else if(discussionOpen(s)){const b=button('토론 종료 · 투표 시작',startVote,'primary');b.disabled=paused;actions.append(b);if(!currentClaims().some(c=>c.speaker===me))actions.append(el('small','rs-discussion-hint','캐릭터 터치 → 발언'));}
   else if(local&&v.phase==='team'){
    const b=button('원정대 확정 '+selected.length+'/'+v.teamSize,()=>{if(selected.length===v.teamSize)act({type:'team',team:selected.slice()});},'primary');b.disabled=selected.length!==v.teamSize;actions.append(b);
   }else if(local&&v.phase==='vote'){actions.append(button('찬성',()=>submitChoice('approve'),'primary'),button('반대',()=>submitChoice('reject'),'danger'));}
@@ -140,13 +152,13 @@ function mount(container,ctx){
   if(!v.winner&&showRole){controls.append(button(paused?'AI 재개':'AI 정지',()=>{paused=!paused;draw();pump();}),button(fast?'보통 속도':'빠르게',()=>{fast=!fast;draw();pump();}));}
   // Presentation revisions are independent from authoritative sequence.
   const rev=revision++;
-  cards.setView(cardSnapshot(v,rev,showRole));choiceZone.hidden=!(local&&(v.phase==='vote'||v.phase==='mission'));
+  cards.setView(cardSnapshot(discussionOpen(s)?{...v,currentSeat:-1}:v,rev,showRole));choiceZone.hidden=!(local&&(v.phase==='vote'||v.phase==='mission'));
   if(token)token.setView(tokenSnapshot(v,rev,selected),{animate:false});
   else for(let i=0;i<v.n;i++){seats[i].leader.textContent=i===v.leader?'장':'';seats[i].team.textContent=chosen.includes(i)?'✓':'';}
   roleZone.classList.toggle('rs-hidden-role',!showRole);
  }
  function act(m){
-  if(dead||finished||isOver(s))return;
+  if(dead||finished||isOver(s)||discussionOpen(s))return;
   const before=s.phase,actor=currentSeat(s),hist=s.history.length,missions=s.missions.length;
   try{applyMove(s,m,ctx.rng);}catch(e){error='선택 오류: '+e.message;paused=true;draw();return;}
   selected=[];draw();save();
@@ -157,7 +169,16 @@ function mount(container,ctx){
   pump();
  }
  function pump(){
-  clearTimeout(timer);timer=null;if(dead||finished||paused||!showRole||isOver(s)||currentSeat(s)===me)return;
+  clearTimeout(timer);timer=null;if(dead||finished||paused||!showRole||isOver(s))return;
+  if(discussionOpen(s)){
+   const claims=currentClaims(),botCount=claims.filter(c=>c.speaker!==me).length,limit=claims.some(c=>c.speaker===me)?3:2;
+   if(botCount>=limit)return;
+   const accused=claims.at(-1)?.target;
+   const order=[accused,...Array.from({length:s.n},(_,i)=>(s.leader+i)%s.n)];
+   const speaker=order.find(i=>Number.isInteger(i)&&i!==me&&!claims.some(c=>c.speaker===i));if(speaker===undefined)return;
+   const seq=s.seq;timer=setTimeout(()=>{if(dead||paused||s.seq!==seq||!discussionOpen(s))return;const p=ctx.players[speaker],v=discussionView(s,viewFor(s,speaker));const c=planClaim(v,p?.traits||{},observe(v,p?.traits||{}),ctx.rng);if(c)speak(speaker,c.target,c.kind);pump();},ctx.delay?.(fast?80:900)??900);return;
+  }
+  if(currentSeat(s)===me)return;
   const seq=s.seq,seat=currentSeat(s),ms=fast?65:s.phase==='team'?850:250;
   timer=setTimeout(()=>{if(dead||finished||paused||s.seq!==seq||currentSeat(s)!==seat)return;try{const p=ctx.players[seat];act(botChoose(s,p?.traits||{},ctx.rng,{seat}).move);}catch(e){paused=true;error='AI 중단: '+e.message;draw();}},ctx.delay?.(ms)??ms);
  }
@@ -182,7 +203,7 @@ const CSS=`
 .g-resistance .rs-seat-marker .ba-token{transform-origin:top right}.g-resistance .rs-bubble{position:absolute;z-index:8;bottom:100%;left:0;right:0;padding:4px!important;font-size:11px;pointer-events:none;background:#e4e8ee;color:#17202b;overflow-wrap:anywhere;border-radius:6px}.g-resistance .rs-bubble:empty{display:none}
 .g-resistance .rs-center[data-ui-role]{min-height:0;padding:5px!important;background:#1b2938d9;border:1px solid #657587;border-radius:7px}.g-resistance .rs-status{font-weight:700;font-size:13px}.g-resistance .rs-talk{font-size:11px;color:#ccd8e4;line-height:1.25;min-height:14px}
 .g-resistance .rs-bottom{display:grid;grid-template-columns:minmax(70px,1fr) minmax(0,2fr);gap:4px;align-items:center;min-height:0}.g-resistance .rs-role-zone,.g-resistance .rs-choice-zone{min-width:0;max-height:112px;overflow:hidden}.g-resistance .ba-card-zone-header{font-size:10px}.g-resistance .ba-card-zone-count{display:none}.g-resistance .rs-hidden-role{opacity:.8}
-.g-resistance .rs-actions,.g-resistance .rs-controls{display:flex;gap:4px;align-items:center;min-width:0}.g-resistance .rs-btn[data-ui-role]{flex:1;min-width:0;min-height:40px;padding:4px!important;font-size:12px;border-radius:6px;white-space:normal;color:inherit;background:#314459;border:1px solid #71859b;cursor:pointer}.g-resistance .rs-btn[data-ui-role=button-primary]{background:#2d6494}.g-resistance .rs-btn[data-ui-role=button-danger]{background:#883a43}.g-resistance .rs-btn:disabled{opacity:.45;cursor:default}.g-resistance .rs-controls .rs-btn{min-height:34px;font-size:10px}.g-resistance .rs-wait{flex:1;text-align:center;min-height:35px;display:grid;place-items:center}
+.g-resistance .rs-discussion-hint{font-size:10px;max-width:82px;color:#d8e5f1}.g-resistance .rs-actions,.g-resistance .rs-controls{display:flex;gap:4px;align-items:center;min-width:0}.g-resistance .rs-btn[data-ui-role]{flex:1;min-width:0;min-height:40px;padding:4px!important;font-size:12px;border-radius:6px;white-space:normal;color:inherit;background:#314459;border:1px solid #71859b;cursor:pointer}.g-resistance .rs-btn[data-ui-role=button-primary]{background:#2d6494}.g-resistance .rs-btn[data-ui-role=button-danger]{background:#883a43}.g-resistance .rs-btn:disabled{opacity:.45;cursor:default}.g-resistance .rs-controls .rs-btn{min-height:34px;font-size:10px}.g-resistance .rs-wait{flex:1;text-align:center;min-height:35px;display:grid;place-items:center}
 .rs-popup{max-height:75dvh;overflow:auto}.rs-popup p{margin:5px 0;font-size:13px}.rs-history-row{padding:8px;border-bottom:1px solid #8885}
 @media(orientation:landscape){.g-resistance .rs-body{grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;gap:5px}.g-resistance .rs-top{grid-column:1/-1}.g-resistance .rs-grid{grid-column:1;grid-row:2/5;grid-template-columns:repeat(5,minmax(0,1fr))!important}.g-resistance .rs-center{grid-column:2;grid-row:2}.g-resistance .rs-bottom{grid-column:2;grid-row:3}.g-resistance .rs-actions{grid-column:2;grid-row:4}.g-resistance .rs-controls{grid-column:1/-1;grid-row:5}.g-resistance .rs-avatar{width:min(100%,110px)}}
 `;
