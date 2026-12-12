@@ -55,7 +55,7 @@ await test('fresh sessions do not share history/cooldowns/dedupe',()=>{const a=m
 await test('legacy common lines for every roster member',()=>{for(const c of roster.characters){const d=makeDialogue({gameId:'nothanks',players:[{seat:0,characterId:c.id}],lookup,random:()=>0});
  for(const key of ['start','good','bad','overtaken','block','win','lose'])assert.ok(d.legacy(0,key),c.id+' '+key);}});
 await test('pack loader opt-in and safe offline or invalid fallback',async()=>{let calls=0;
- const fetcher=async path=>{calls++;assert.equal(path,'data/dialogue/games/flip7.json');return {ok:true,json:async()=>pack};};
+ const fetcher=async path=>{calls++;assert.equal(path,'games/dialogue/flip7.json');return {ok:true,json:async()=>pack};};
  assert.equal(await loadDialoguePack({id:'flip7'},ids,fetcher),null);assert.equal(calls,0);
  assert.deepEqual(await loadDialoguePack({id:'flip7',dialoguePack:true},ids,fetcher),pack);
  assert.equal(await loadDialoguePack({id:'flip7',dialoguePack:true},ids,async()=>{throw Error('offline')}),null);
@@ -63,7 +63,7 @@ await test('pack loader opt-in and safe offline or invalid fallback',async()=>{l
 await test('high priority protects against immediate normal overwrite',()=>{const {d,tick}=make();assert.ok(d.say(2,'end.win',{eventId:'win'}));assert.equal(d.say(1,'draw.hit',{eventId:'next'}),null);tick(1200);assert.ok(d.say(1,'draw.hit',{eventId:'next'}));});
 await test('backward clock resets cooldown but not already spoken IDs',()=>{let t=9000;const d=makeDialogue({gameId:'flip7',players,lookup,pack,random:()=>0,now:()=>t});assert.ok(d.say(1,'draw.hit',{eventId:1}));t=100;assert.equal(d.say(1,'draw.hit',{eventId:1}),null);assert.ok(d.say(1,'draw.hit',{eventId:2}));});
 await test('session disposal disables both APIs and removes pending display timers',()=>{const {d}=make();let callbacks=[],cancelled=[],changes=[];const display=d.createDisplay({onChange:(...x)=>changes.push(x),setTimer:cb=>(callbacks.push(cb),callbacks.length),clearTimer:id=>cancelled.push(id)});display.show(1,'first');display.show(1,'second');assert.equal(display.get(1),'second');callbacks[0]();assert.equal(display.get(1),'second');callbacks[1]();assert.equal(display.get(1),null);display.show(2,'third');d.dispose();d.dispose();callbacks[2]();assert.equal(display.get(2),null);assert.equal(display.show(1,'late'),false);assert.equal(d.say(1,'end.win'),null);assert.equal(d.legacy(1,'start'),null);assert.deepEqual(changes,[[1,'first'],[1,'second'],[1,null],[2,'third']]);assert.ok(cancelled.includes(3));});
-await test('all registered dialogue packs valid for current roster',()=>{const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games;let total=0;for(const g of games.filter(g=>g.dialoguePack)){const p=JSON.parse(readFileSync(new URL('../data/dialogue/games/'+g.id+'.json',import.meta.url)));assert.deepEqual(validateDialoguePack(p,g.id,ids),[],g.id);total+=Object.keys(p.events).length;}assert.ok(total>0);console.log('registered events',total,'roster',ids.length);});
+await test('all registered dialogue packs valid for current roster',()=>{const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games;let total=0;for(const g of games.filter(g=>g.dialoguePack)){const p=JSON.parse(readFileSync(new URL('../games/dialogue/'+g.id+'.json',import.meta.url)));assert.deepEqual(validateDialoguePack(p,g.id,ids),[],g.id);total+=Object.keys(p.events).length;}assert.ok(total>0);console.log('registered events',total,'roster',ids.length);});
 console.log('Dialogue v2: '+count+' checks passed');
 
 import { cpSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -90,7 +90,7 @@ await test('name-first registration installs a synthetic character across the li
   const profile={archetype:'시험',voice:'시험',play:'시험',emotion:'시험',address:'시험',contrast:'시험',targetAddress:{},avoid:['가','나','다'],motifs:['라','마']};
   const bundle={schemaVersion:1,stamp:order.stamp,character:c,profile,gameLines:{},legacyLines:{}},priorPacks={};
   for(const g of order.games){
-   if(g.registeredPack){priorPacks[g.id]=read('data/dialogue/games/'+g.id+'.json');bundle.gameLines[g.id]=Object.fromEntries(Object.entries(g.events).map(([k,e])=>[k,lines(k,e.minLines)]));}
+   if(g.registeredPack){priorPacks[g.id]=read('games/dialogue/'+g.id+'.json');bundle.gameLines[g.id]=Object.fromEntries(Object.entries(g.events).map(([k,e])=>[k,lines(k,e.minLines)]));}
    if(g.legacyKeys.length)bundle.legacyLines[g.id]=Object.fromEntries(g.legacyKeys.map(k=>[k,lines(k,2)]));
   }
   const path=join(temp,'bundle.json');writeFileSync(path,JSON.stringify(bundle));const checked=jsonRun('check',path);
@@ -104,7 +104,7 @@ await test('name-first registration installs a synthetic character across the li
   const parsed=parseCharacters(after);assert.deepEqual(parsed.errors,[]);
   const lookup=makeLookup(parsed.characters);
   for(const g of order.games){
-   const pack=g.registeredPack?read('data/dialogue/games/'+g.id+'.json'):null;
+   const pack=g.registeredPack?read('games/dialogue/'+g.id+'.json'):null;
    if(pack){
     assert.deepEqual(validateDialoguePack(pack,g.id,parsed.characters.map(c=>c.id)),[]);
     for(const [k,e] of Object.entries(pack.events)){

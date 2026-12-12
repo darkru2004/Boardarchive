@@ -19,7 +19,7 @@ const write=(p,v)=>writeFileSync(join(root,p),JSON.stringify(v,null,2)+'\n');
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const minFor=(e,s)=>s?.minLines||Math.max(1,Math.min(2,...Object.values(e.lines||{}).map(a=>a.length)));
 const rosterPath='data/characters.json',profilePath='data/dialogue/profiles.json';
-const packPath=id=>'data/dialogue/games/'+id+'.json';
+const packPath=id=>'games/dialogue/'+id+'.json';
 const specPath=id=>'tools/dialogue-events/'+id+'.json';
 function getState(){
  const roster=read(rosterPath),master=read(profilePath),catalog=read('games/index.json');

@@ -36,7 +36,7 @@ export function validateDialoguePack(pack, gameId, characterIds) {
 export async function loadDialoguePack(entry, characterIds, fetcher=globalThis.fetch){
   if(entry?.dialoguePack!==true||!ID.test(entry.id)||typeof fetcher!=='function')return null;
   try{
-    const r=await fetcher('data/dialogue/games/'+entry.id+'.json');
+    const r=await fetcher('games/dialogue/'+entry.id+'.json');
     if(!r.ok)return null;
     const pack=await r.json();
     return validateDialoguePack(pack,entry.id,characterIds).length?null:pack;

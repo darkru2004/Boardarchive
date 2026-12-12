@@ -10,7 +10,7 @@ const put=(p,o)=>{mkdirSync(dirname(p),{recursive:true});writeFileSync(p,JSON.st
 const roster=read(join(root,'data/characters.json')),master=read(join(root,'data/dialogue/profiles.json')),catalog=read(join(root,'games/index.json'));
 const [cmd,id,arg,extra]=process.argv.slice(2);
 const game=g=>catalog.games.find(x=>x.id===g);
-const live=g=>join(root,'data/dialogue/games',g+'.json');
+const live=g=>join(root,'games/dialogue',g+'.json');
 const specPath=g=>join(root,'tools/dialogue-events',g+'.json');
 const summary=a=>({general:a.general,pairLines:a.pairLines,total:a.general+a.pairLines,unique:a.unique,covered:a.covered,expected:a.expected,gaps:a.missing.length,errors:a.errors.length,warnings:a.warnings.length});
 function loadSpec(g){const s=read(specPath(g));if(s.gameId!==g)throw Error('wrong spec gameId');return verifySpec(s,roster,master);}
