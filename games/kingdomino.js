@@ -1649,14 +1649,16 @@ const KD_FRAMELESS_CSS=`
 
 // UI2 only: shallow translucent raised player surfaces, no opaque board mat.
 const KD_GLASS_SEATS_CSS=`
-.g-kd.g-kd[data-card-ui-preset="2"] :is(.kd-mine,.kd-opp):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(155deg,#ffffff1c 0%,#ffffff09 25%,#132b3029 68%,#07181f40 100%)!important;border-radius:10px!important;box-shadow:inset 0 1px 1px #ffffff38,inset 0 -1px 2px #00000022,0 2px 0 #091b232c,0 3px 6px #00000025!important}
-.g-kd.g-kd[data-card-ui-preset="2"] :is(.kd-mine,.kd-opp).turn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(155deg,#ffe7a126,#ffffff0c 27%,#10282d24 68%,#09191f35)!important;box-shadow:inset 0 1px 2px #ffe6a966,inset 0 -1px 2px #0002,0 2px 0 #091b232c,0 3px 6px #0003!important}
+.g-kd.g-kd[data-card-ui-preset="2"] :is(.kd-mine,.kd-opp):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(165deg,#ffffff4a 0%,#ffffff27 12%,#ffffff15 35%,#14272e30 65%,#07131b66 100%)!important;border:0!important;border-radius:12px!important;box-shadow:inset 0 2px 1px #ffffff69,inset 0 -3px 3px #00000035,inset 1px 0 1px #ffffff20,0 3px 0 #07131b66,0 5px 9px #0000004d!important}
+.g-kd.g-kd[data-card-ui-preset="2"] :is(.kd-mine,.kd-opp).turn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(165deg,#ffe7a15e 0%,#fff1cf30 12%,#ffffff16 35%,#14272e30 65%,#07131b66 100%)!important;box-shadow:inset 0 2px 2px #ffe6a9bb,inset 0 -3px 3px #00000035,0 3px 0 #07131b66,0 5px 9px #0000004d!important}
 @media(max-width:700px) and (orientation:portrait){
- .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n1 .kd-mini{max-width:122px}
- .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n2 .kd-opp{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}
- .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n2 .kd-mini{max-width:112px}
- .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n3 .kd-opp{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr)}
- .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n3 .kd-mini{max-width:110px}
+ .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps{gap:6px}
+ .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n1 .kd-opp[data-ui-role]:not(#_):not(#_){grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+ .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n1 .kd-mini{max-width:132px}
+ .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n2 .kd-opp[data-ui-role]:not(#_):not(#_){grid-template-columns:minmax(0,1fr) minmax(0,1.85fr)}
+ .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n2 .kd-mini{max-width:124px}
+ .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n3 .kd-opp[data-ui-role]:not(#_):not(#_){grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:2px}
+ .g-kd.g-kd[data-card-ui-preset="2"] .kd-opps.n3 .kd-mini{max-width:120px;padding:0}
  .g-kd.g-kd[data-card-ui-preset="2"] .kd-oh .kd-av[data-ui-role]:not(#_):not(#_){width:clamp(36px,10.5vw,52px)!important;height:clamp(44px,13vw,61px)!important;max-width:100%!important}
 }
 `;
