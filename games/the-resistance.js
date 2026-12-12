@@ -85,9 +85,9 @@ function mount(container,ctx){
  const reading=()=>!!activeNote||notes.length>0;
  const mine=()=>!dead&&!finished&&!paused&&!reading()&&showRole&&!isOver(s)&&!discussionOpen(s)&&currentSeat(s)===me;
  const currentClaims=()=>publicClaims(s).filter(c=>c.round===s.round&&c.attempt===s.rejections+1);
+ if(discussionOpen(s)&&!currentClaims().some(c=>c.replyTo===me))replyPending=currentClaims().find(c=>c.speaker===me&&c.replyTo===undefined)||null;
  const bot=i=>!!ctx.players[i]&&!ctx.players[i].human&&!ctx.players[i].remote;
  const firstBot=(excluded=[])=>ctx.players.find(p=>bot(p.seat)&&!excluded.includes(p.seat))?.seat;
- const targetText=(line,target)=>target===undefined?line:'['+nm(target)+'] '+line;
  const renderLine=(seat,key,eventId,target)=>bot(seat)?ctx.dialogue?.render?.(seat,key,{eventId,...(target===undefined?{}:{targetSeat:target})}):null;
  const claimId=c=>'claim-'+c.round+'-'+c.attempt+'-'+c.speaker+(c.replyTo===undefined?'':'-reply');
  function claimEvent(c){
@@ -98,6 +98,7 @@ function mount(container,ctx){
   return m?.success?'claim.success_member':'claim.defend';
  }
  const speechText=c=>{
+  if(c.speaker===me)return c.partner!==undefined?person(c.target)+'·'+person(c.partner)+' 두 사람이 스파이 같아.':person(c.target)+(c.kind==='suspect'?'을 의심해.':'을 옹호해.');
   if(c.partner!==undefined)return theoryText(c,person,view());
   if(c.replyTo!==undefined)return replyText(c,person,publicClaims(s));
   const line=renderLine(c.speaker,claimEvent(c),claimId(c),c.target);
@@ -143,12 +144,12 @@ function mount(container,ctx){
   const key=!h.approved&&h.attempt===4?'team.four_rejections':h.approved?'team.approved':'team.rejected';
   const notes=[note(seat,key,id)];
   // Compare only fully revealed votes with actual public claims on this proposal.
-  const candidates=publicClaims(s).filter(c=>c.round===h.round&&c.attempt===h.attempt&&h.team.includes(c.target)).map(c=>{
+  const candidates=publicClaims(s).filter(c=>c.round===h.round&&c.attempt===h.attempt&&[c.target,c.partner].some(i=>h.team.includes(i))).map(c=>{
    const conflict=c.kind==='suspect'?h.votes[c.speaker]:!h.votes[c.speaker];
    return {c,conflict,key:conflict?(c.kind==='suspect'?'psy.vote_conflict_suspect':'psy.vote_conflict_defend'):'psy.vote_consistent'};
   }).sort((a,b)=>Number(b.conflict)-Number(a.conflict));
   const human=candidates.find(x=>x.c.speaker===me);
-  if(human){const observer=firstBot([seat]);if(observer!==undefined)notes.push({seat:observer,target:me,text:person(me)+'은 '+person(human.c.target)+(human.c.kind==='suspect'?'을 의심했는데 ':'을 옹호했는데 ')+(h.votes[me]?'찬성':'반대')+'했네. '+(human.conflict?'발언과 투표가 어긋난 이유가 궁금해.':'발언과 이번 투표는 일치해.')});}
+  if(human){const observer=firstBot([seat]);if(observer!==undefined)notes.push({seat:observer,target:me,text:person(me)+'은 '+[human.c.target,human.c.partner].filter(i=>i!==undefined).map(person).join('·')+(human.c.kind==='suspect'?'을 의심했는데 ':'을 옹호했는데 ')+(h.votes[me]?'찬성':'반대')+'했네. '+(human.conflict?'발언과 투표가 어긋난 이유가 궁금해.':'발언과 이번 투표는 일치해.')});}
   else {const observer=firstBot([seat]);if(observer!==undefined)notes.push({seat:observer,target:me,text:person(me)+'은 이번 원정대에 '+(h.votes[me]?'찬성':'반대')+'했네. '+(h.approved?'임무 결과와 함께 기억해 둘게.':'다음 제안에서 어떤 사람을 고르는지 보겠어.')});}
   const observed=candidates.find(x=>x.c.speaker!==me&&firstBot([seat,x.c.speaker])!==undefined);
   if(observed)notes.push(note(firstBot([seat,observed.c.speaker]),observed.key,id,observed.c.speaker));
