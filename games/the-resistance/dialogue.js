@@ -6,11 +6,11 @@ export function theoryDialogue(c,missions,history,name){
  const a=name(c.target),b=name(c.partner),both=a+'·'+b;
  const old=missions.filter(m=>m.round<c.round);
  const shared=old.filter(m=>m.fails>0&&m.team.includes(c.target)&&m.team.includes(c.partner)).at(-1);
- if(shared)return {key:'theory.shared_failure',prefix:(shared.round+1)+'차 임무: 실패 카드 '+shared.fails+'장, '+both+' 모두 참가.'};
+ if(shared)return {key:'theory.shared_failure',prefix:'두 사람 의심 가설 · '+(shared.round+1)+'차 임무: 실패 카드 '+shared.fails+'장, '+both+' 모두 참가.'};
  const x=old.filter(m=>m.fails>0&&m.team.includes(c.target)).at(-1),y=old.filter(m=>m.fails>0&&m.team.includes(c.partner)).at(-1);
- if(x&&y)return {key:'theory.separate_failure',prefix:a+': '+(x.round+1)+'차 실패 카드 '+x.fails+'장 / '+b+': '+(y.round+1)+'차 실패 카드 '+y.fails+'장 (각각 참가).'};
+ if(x&&y)return {key:'theory.separate_failure',prefix:'두 사람 의심 가설 · '+a+': '+(x.round+1)+'차 실패 카드 '+x.fails+'장 / '+b+': '+(y.round+1)+'차 실패 카드 '+y.fails+'장 (각각 참가).'};
  const h=history.filter(h=>earlier(h,c)&&h.votes[c.target]&&h.votes[c.partner]).at(-1);
- if(h)return {key:'theory.shared_vote',prefix:(h.round+1)+'차 '+h.attempt+'번째 제안: '+both+' 모두 찬성.'};
+ if(h)return {key:'theory.shared_vote',prefix:'두 사람 의심 가설 · '+(h.round+1)+'차 '+h.attempt+'번째 제안: '+both+' 모두 찬성.'};
  return {key:'theory.initial',prefix:'의심 가설: '+both+'.'};
 }
 export function replyDialogue(c,claims,name){
@@ -18,7 +18,7 @@ export function replyDialogue(c,claims,name){
  if(!prior)return {key:c.kind==='suspect'?'claim.suspect':'claim.defend',type:'unlinked',prefix:'대상: '+name(c.target)+'.'};
  const accused=prior.kind==='suspect'&&targets(prior).includes(c.speaker);
  const shares=targets(prior).includes(c.target);
- if(accused&&c.target===prior.speaker&&c.kind==='suspect')return {key:'claim.counter',type:'counter',prefix:'반론 · '+name(c.target)+'.'};
+ if(accused&&c.target===prior.speaker&&c.kind==='suspect')return {key:'claim.counter',type:'counter',prefix:'반론 및 역의심 · '+name(c.target)+'.'};
  if(c.kind==='suspect'&&prior.kind==='suspect'&&prior.partner!==undefined&&shares)return {key:'reply.partial',type:'partial',prefix:'부분 동의 · '+name(c.target)+'.'};
  if(c.kind==='suspect')return {key:'claim.suspect',type:shares&&prior.kind==='suspect'?'suspect_agree':'suspect_new',prefix:(shares&&prior.kind==='suspect'?'의심 동의':'의심 의견')+' · '+name(c.target)+'.'};
  return {key:'claim.defend',type:shares&&prior.kind==='defend'?'defend_agree':'defend_disagree',prefix:(shares&&prior.kind==='defend'?'옹호 동의':'옹호 의견')+' · '+name(c.target)+'.'};
