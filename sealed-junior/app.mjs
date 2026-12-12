@@ -31,7 +31,7 @@ const a=[['별등 찾기',owns(s,21)||owns(s,22)||owns(s,27)],['별등 고치기
 $('progress').innerHTML=a.map(([t,v])=>`<span class="${v?'done':''}">${v?'✓':'○'} ${t}</span>`).join('');
 }
 function render(){
-clock();progress();$('room').textContent=s.started?C[s.room][1]:'별빛 축제';
+clock();progress();document.body.dataset.room=String(s.room);$('room').textContent=s.started?C[s.room][1]:'별빛 축제';
 $('message').textContent=msg;$('goal').textContent=s.started&&!s.ending?objective():'';
 $('goal').hidden=!s.started||!!s.ending;$('controls').hidden=!s.started||!!s.ending;$('progress').hidden=!s.started||!!s.ending;
 if(!s.started){$('maincard').innerHTML=`<article class="card intro"><small>SEALED JUNIOR · 꼬마 탐정</small><h1>사라진 별등</h1><div class="art">${card(1,false)}</div><div class="story"><p>오늘은 별빛 축제! 나는 축제의 꼬마 대장이야.</p><p>그런데 축제에 꼭 필요한 별등이 사라졌어. 마을 친구들과 함께 별등을 찾아 축제를 시작하자!</p><p class="gentle">시간 제한 없이 천천히 조사해도 돼. 틀려도 다시 도전할 수 있어.</p></div><div class="actions">${b('조사 시작','start','','primary')}</div></article>`;return;}
