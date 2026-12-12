@@ -79,7 +79,7 @@ export function planClaim(v,traits,observation,rng){
  return values[0]?{target:values[0].target,kind:values[0].kind}:null;
 }
 export function claimText(c,name,claims=[],missions=[]){
- const target=name(c.target),prior=claims.find(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.target&&x.target===c.speaker&&x.kind==='suspect');
+ const target=name(c.target),at=claims.findIndex(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.speaker),prior=claims.slice(0,at<0?claims.length:at).find(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.target&&x.target===c.speaker&&x.kind==='suspect');
  const priorMission=missions.filter(m=>m.round<c.round&&m.team.includes(c.target)).at(-1);
  if(c.kind==='suspect'){if(prior)return target+'의 의심에는 동의 못 해. 오히려 그쪽을 확인해야겠어.';if(priorMission&&!priorMission.success)return target+'도 실패한 임무에 있었어. 아직 의심스러워.';return target+' 쪽이 의심스러워. 이번 원정대는 신중하게 보자.';}
  if(priorMission?.success)return target+'은 성공한 임무에 있었지. 지금은 믿어볼 만해.';
