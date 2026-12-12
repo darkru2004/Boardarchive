@@ -25,7 +25,7 @@ export function mount(container,ctx){
  const el=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const role=(n,id)=>{ctx.ui?.role?.(n,id);return n;};
  const root=el("section","g-rsb"),style=el("style");style.textContent=CSS;
- const art=(group,index=0)=>ctx.artAt?.(group)?.[index]||null;
+ const art=(group,index=0)=>ctx.artAt?.(group)?.[index]||ctx.art?.(group)?.[index]||null;
  const paint=(node,url)=>{if(url){node.style.backgroundImage=`url(${JSON.stringify(url)})`;node.style.backgroundSize="100% 100%";}};
  paint(root,art("bg"));
  const links=["card-kit.css","card-hand.css","card-zones.css","card-adapters.css","token-engine.css","board-interaction.css"].map(name=>{const l=el("link");l.rel="stylesheet";l.href=new URL("../src/"+name,import.meta.url).href;return l;});
@@ -88,8 +88,8 @@ export function mount(container,ctx){
   for(const t of owned){const b=el("button","rsb-token"),a=anchor("tray-"+t.id,el("span","rsb-chip-anchor"));b.type="button";b.dataset.token=t.id;b.title="토큰 "+t.value;b.append(a);b.onclick=()=>{if(b.disabled)return;chosen=chosen===t.id?null:t.id;render(false);};tray.append(b);trayNodes.set(t.id,b);}
   boardKey=key;
  }
- const tokenDefs=[...HORSES.map(h=>({type:"horse-"+h.id,kind:"miniature",label:h.label+" "+h.name,size:12,artKey:"horse-"+h.id,material:"wood",fallback:{shape:"pawn",color:HORSE_COLORS[h.color],glyph:h.label}})),...s.players.flatMap(p=>[2,3,4,5,6,7].map(v=>({type:"chip-"+p.seat+"-"+v,kind:"chip",label:p.name+" "+v,size:23,artKey:"token-chip-casino",tint:art("bet-chip")?"none":"resource",material:"plastic",fallback:{shape:"circle",color:COLORS[p.seat],glyph:String(v)}})))];
- try{tokens=ctx.tokens?.mount?.(root,{definitions:tokenDefs,resolveAnchor:l=>anchors.get(l.zoneId),resolveArt:(id)=>id.startsWith("horse-")?art("horses",["blue","orange","red","black"].indexOf(HORSES.find(h=>"horse-"+h.id===id)?.color)):id==="token-chip-casino"?art("bet-chip"):null,onDiagnostic:code=>console.warn("RSB token",code)})||null;}catch(e){console.warn("RSB tokens",e);}
+ const tokenDefs=[...HORSES.map(h=>({type:"horse-"+h.id,kind:"miniature",label:h.label+" "+h.name,size:12,artKey:"horse-"+h.id,material:"wood",fallback:{shape:"pawn",color:HORSE_COLORS[h.color],glyph:h.label}})),...s.players.flatMap(p=>[2,3,4,5,6,7].map(v=>({type:"chip-"+p.seat+"-"+v,kind:"chip",label:p.name+" "+v,size:23,artKey:art("bet-chip")?"bet-chip":"token-chip-casino",tint:art("bet-chip")?"none":"resource",material:"plastic",fallback:{shape:"circle",color:COLORS[p.seat],glyph:String(v)}})))];
+ try{tokens=ctx.tokens?.mount?.(root,{definitions:tokenDefs,resolveAnchor:l=>anchors.get(l.zoneId),resolveArt:(id)=>id.startsWith("horse-")?art("horses",["blue","orange","red","black"].indexOf(HORSES.find(h=>"horse-"+h.id===id)?.color)):id==="bet-chip"||id==="token-chip-casino"?art("bet-chip"):null,onDiagnostic:code=>console.warn("RSB token",code)})||null;}catch(e){console.warn("RSB tokens",e);}
  function syncTokens(){
   const zones=[],entries=[];const add=(z,t)=>{zones.push({id:z,layout:"single"});if(t)entries.push({...t,quantity:1,visibility:"public",location:{zoneId:z,slot:0},interactive:false});};
   for(const h of HORSES)add("horse-"+h.id+"-"+s.race.positions[h.id],{id:"horse-"+h.id,type:"horse-"+h.id});
@@ -99,8 +99,18 @@ export function mount(container,ctx){
   let ok=false;try{ok=!!tokens?.setView({revision:++tokenRevision,zones,tokens:entries},{animate:false})?.applied;}catch(e){console.warn(e);}
   for(const n of anchors.values())n.querySelectorAll(".rsb-token-fallback").forEach(x=>x.remove());
   for(const n of anchors.values())n.querySelectorAll(".rsb-chip-value").forEach(x=>x.remove());
-  if(ok){const byId=new Map(entries.map(t=>[t.id,t]));for(const n of anchors.values())for(const node of n.querySelectorAll(".ba-token")){if(!node.closest(".rsb-chip-anchor"))continue;const t=byId.get(node.dataset.tokenId);if(!t||!t.type.startsWith("chip-"))continue;const value=Number(t.type.split("-").at(-1)),numberArt=art("chip-number",value-1);node.classList.toggle("rsb-premium-chip",!!art("bet-chip"));node.style.setProperty("--rsb-chip-owner",COLORS[t.owner]);const label=el("span","rsb-chip-value");if(numberArt){const img=el("img","rsb-chip-number");img.src=numberArt;img.alt=String(value);img.draggable=false;img.onerror=()=>{label.textContent=String(value);};label.append(img);}else label.textContent=String(value);node.append(label);}}
-  if(!ok)for(const t of entries){const n=anchors.get(t.location.zoneId),d=tokenDefs.find(d=>d.type===t.type);if(n&&d){const x=el("span","rsb-token-fallback",d.fallback.glyph);x.style.background=d.fallback.color;n.append(x);}}
+  const chipArt=art("bet-chip");
+  function decorateChip(node,t,visual=node){
+   const value=Number(t.type.split("-").at(-1)),numberArt=art("chip-number",value-1);
+   node.classList.toggle("rsb-premium-chip",!!chipArt);node.style.setProperty("--rsb-chip-owner",COLORS[t.owner]);
+   if(chipArt){visual.style.backgroundImage="url("+JSON.stringify(chipArt)+")";visual.classList.add("rsb-premium-face");}
+   const label=el("span","rsb-chip-value");
+   if(numberArt){const img=el("img","rsb-chip-number");img.alt=String(value);img.draggable=false;img.onerror=()=>{label.textContent=String(value);};img.src=numberArt;label.append(img);}else label.textContent=String(value);
+   if(chipArt||numberArt)node.classList.add("rsb-art-number");
+   visual.append(label);
+  }
+  if(ok){const byId=new Map(entries.map(t=>[t.id,t]));for(const n of anchors.values())for(const node of n.querySelectorAll(".ba-token")){if(!node.closest(".rsb-chip-anchor"))continue;const t=byId.get(node.dataset.tokenId);if(!t||!t.type.startsWith("chip-"))continue;decorateChip(node,t,node.querySelector(".ba-token-visual")||node);}}
+  if(!ok)for(const t of entries){const n=anchors.get(t.location.zoneId),d=tokenDefs.find(d=>d.type===t.type);if(n&&d){const x=el("span","rsb-token-fallback",d.fallback.glyph);x.style.backgroundColor=d.fallback.color;n.append(x);if(t.type.startsWith("chip-")){if(chipArt||art("chip-number",Number(d.fallback.glyph)-1))x.textContent="";decorateChip(x,t);}}}
  }
  const allCards=[...PROP_CARDS.map(c=>({...c,kind:"prop"})),...EXOTIC_CARDS.map(c=>({...c,kind:"exotic"})),...VIP_CARDS];
  const cardName=c=>c.kind==="prop"?desc(c):c.kind==="exotic"?EXOTIC_LABEL[c.id]:VIP_LABEL[c.kind];
@@ -291,6 +301,16 @@ body.immersive .g-rsb{height:calc(100dvh - 14px - env(safe-area-inset-top) - env
 .g-rsb .rsb-horse-title{font-size:18px;border-bottom:3px solid;padding:5px}.g-rsb .rsb-horse-close{min-height:32px}
 
 .g-rsb .rsb-premium-chip .ba-token-image{border-radius:50%;border:2px solid var(--rsb-chip-owner);box-sizing:border-box;object-fit:contain}.g-rsb .rsb-premium-chip .rsb-chip-value{color:#18130b;text-shadow:none}.g-rsb .rsb-chip-number{width:58%;height:58%;object-fit:contain;pointer-events:none}.g-rsb .rsb-premium-chip .ba-token-owner{display:none}
+
+/* Game-local art is authoritative even when the SDK image falls back. */
+.g-rsb .rsb-premium-face{position:relative;background-size:100% 100%;background-position:center;background-repeat:no-repeat;border-radius:50%;box-shadow:inset 0 0 0 2px var(--rsb-chip-owner);color:#15110a}
+.g-rsb .rsb-premium-face>.ba-token-image,.g-rsb .rsb-premium-face>.ba-token-fallback{visibility:hidden!important}
+.g-rsb .rsb-art-number .rsb-chip-value{display:grid!important;position:absolute;inset:0;place-items:center;z-index:3;color:#15110a;text-shadow:none}
+.g-rsb .rsb-art-number:not(.rsb-premium-chip) .ba-token-fallback{font-size:0}
+.g-rsb .rsb-chip-number{width:58%;height:58%;max-width:100%;max-height:100%;object-fit:contain}
+.g-rsb .rsb-token .ba-token{width:100%!important;height:100%!important;display:grid;place-items:center}
+.g-rsb .rsb-token .ba-token-piece,.g-rsb .rsb-token .ba-token-visual{width:100%!important;height:100%!important;left:0!important;top:0!important}
+.g-rsb .rsb-token-fallback.rsb-premium-chip{border:2px solid var(--rsb-chip-owner);background-color:transparent!important}
 
 `;
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount};
