@@ -117,5 +117,11 @@ export function publicView(s,seat){
 }
 export function result(s){
  const scores=s.players.map(p=>p.score);
- return {ranking:s.players.map(p=>({seat:p.seat,rank:1+scores.filter(v=>v>p.score).length,score:p.score})),summary:"4경주 · "+Math.max(...scores)+"점",detail:{rounds:s.history}};
+ // Keep the complete settlement in the campaign state, not the bounded archive record.
+ const rounds=s.history.map(h=>({round:h.round,winner:h.winner,rolls:h.rolls,bets:h.bets,
+  positions:h.positions,summary:h.summary.map(p=>({seat:p.seat,scoreBefore:p.scoreBefore,score:p.score,awards:p.awards,
+   won:p.results.filter(b=>b.won).length,lost:p.results.filter(b=>!b.won).length}))}));
+ const detail={rounds};
+ return {ranking:s.players.map(p=>({seat:p.seat,rank:1+scores.filter(v=>v>p.score).length,score:p.score})),summary:"4경주 · "+Math.max(...scores)+"점",
+  detail:JSON.stringify(detail).length<=4000?detail:{rounds:rounds.map(h=>({round:h.round,winner:h.winner,scores:h.summary.map(p=>p.score)}))}};
 }

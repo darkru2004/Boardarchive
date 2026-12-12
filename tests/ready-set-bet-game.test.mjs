@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createGame,transition,legalBets,legalVip,publicView,result,spotsFor} from "../games/ready-set-bet-game.mjs";
+import {buildRecord,saveRecord} from "../core/records.js";
 import {chooseBet,chooseVip} from "../games/ready-set-bet-ai.mjs";
 function seeded(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);}
 function play(n,seed,options={}){
@@ -47,4 +48,15 @@ test("public view masks future deck and other VIP offers",()=>{
  const v=publicView(s,0);
  assert.equal(v.players[0].offer.length,2);assert.equal(v.players[1].offer.length,0);
  assert.equal("vipDeck" in v,false);assert.equal("propDeck" in v,false);
+});
+
+test("finished race history fits shared record storage for 2–8 seats",async()=>{
+ for(let n=2;n<=8;n++){
+  const s=play(n,730+n),seats=s.players.map(p=>({seat:p.seat,human:p.seat===0,characterId:p.seat===0?null:"bot-"+p.seat}));
+  const before=JSON.stringify(s.history),r=result(s);
+  const rec=buildRecord({game:{id:"ready-set-bet",version:"0.1.0"},seats,result:r});
+  assert.ok(JSON.stringify(rec.detail).length<=4000);assert.equal(rec.detail.rounds.length,4);
+  assert.deepEqual(rec.players.map(p=>p.score),s.players.map(p=>p.score));assert.equal(JSON.stringify(s.history),before);
+  let saved;await saveRecord({put:async(store,key,value)=>{assert.equal(store,"records");saved=value;}},rec);assert.equal(saved.id,rec.id);
+ }
 });

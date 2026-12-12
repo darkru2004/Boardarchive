@@ -175,8 +175,8 @@ export function mount(container,ctx){
   for(const [id,b] of trayNodes){b.disabled=!usable.has(id);b.classList.toggle("rsb-picked",chosen===id);}
   msg.textContent=paused?"일시정지":s.phase==="race"?(chosen?"배치할 칸을 선택":(speed===3?"베팅 종료 · 3배속":legal.length?"토큰을 선택하거나 드래그":"베팅 종료")+(moveMessage?" · "+moveMessage:"")):"경주 결과와 VIP는 자동 진행에 맞춰 표시";
   action.hidden=s.phase!=="ready";action.textContent="경주 출발";
-  modal.hidden=!["vip","result"].includes(s.phase);modalCards.hidden=s.phase!=="vip";modalButton.hidden=s.phase!=="result";
-  if(s.phase==="result"){const last=s.history.at(-1);modalTitle.textContent=hFull(last.winner)+" 우승";renderSettlement(last);modalButton.textContent=s.round===4?"최종 결과":"다음 경주";}
+  modal.hidden=!["vip","result","over"].includes(s.phase);modalCards.hidden=s.phase!=="vip";modalButton.hidden=!["result","over"].includes(s.phase);
+  if(s.phase==="result"||s.phase==="over"){const last=s.history.at(-1);modalTitle.textContent=hFull(last.winner)+" 우승";renderSettlement(last);modalButton.textContent=s.phase==="over"?"최종 기록 저장":s.round===4?"최종 결과":"다음 경주";}
   if(s.phase==="vip"){modalTitle.textContent="VIP 1장 선택";modalDetail.textContent=s.players[human].offer.length?"다음 경주부터 적용":"다른 참가자 선택 중";}
   setTab(tab);syncTokens();syncDice(animate);
  }
@@ -209,7 +209,7 @@ export function mount(container,ctx){
   if(s.phase==="over"){finished=true;clearTimers();ctx.finish?.(result(s));return true;}
   schedule();return true;
  }
- action.onclick=()=>commit({type:"start"});modalButton.onclick=()=>commit({type:"continue"});
+ action.onclick=()=>commit({type:"start"});modalButton.onclick=()=>{if(s.phase==="over"){if(!dead&&!finished){finished=true;clearTimers();ctx.finish?.(result(s));}}else commit({type:"continue"});};
  pause.onclick=()=>{paused=!paused;clearTimers();render(false);schedule();};
  function visibility(){clearTimers();if(!doc.hidden)schedule();}
  doc.addEventListener("visibilitychange",visibility);render(false);schedule();
