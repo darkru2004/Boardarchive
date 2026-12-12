@@ -303,14 +303,14 @@ function roundCut(kind,seat,scoring=null){
       if(portrait.tagName==='IMG'&&reaction)portrait.src=reaction;
       ctx.standingAvatars?.set(seat,3);stage.classList.add('sk-cut-bad');message.textContent='최저점 실패! 점수 두 배';
       stamp.classList.add('sk-cut-visible');anim(stamp,[{transform:'translate(-50%,-180%) scale(1.8)',opacity:0},{transform:'translate(-50%,0) scale(1)',opacity:1,offset:.72},{transform:'translate(-50%,0) scale(1)'}],ms*.15);
-      at(.72,()=>{anim(actor,[{transform:'scale(1)'},{transform:'scale(1.2,.24)',offset:.32},{transform:'scale(1.08,.48) rotate(-6deg)'}],ms*.22);fx.sfx?.('hit.heavy');fx.buzz?.(28);const row=rows.find(x=>x.i===seat);if(row){row.v.replaceChildren(number(scoring.points[seat],28));row.row.classList.add('sk-cut-penalty');}});
+      at(.11,()=>{anim(actor,[{transform:'scale(1)'},{transform:'scale(1.2,.24)',offset:.32},{transform:'scale(1.08,.48) rotate(-6deg)'}],ms*.22);fx.sfx?.('hit.heavy');fx.buzz?.(28);const row=rows.find(x=>x.i===seat);if(row){row.v.replaceChildren(number(scoring.points[seat],28));row.row.classList.add('sk-cut-penalty');}total.classList.add('sk-cut-visible');anim(total,[{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1)'}],260);});
     }else{
       const best=Math.min(...scoring.points),win=scoring.points[seat]===best;
       message.textContent=win?'종료 선언 성공!':'라운드 최저점 확정';
       if(win)ctx.standingAvatars?.set(seat,1);stage.classList.add('sk-cut-good');fx.sfx?.('res.gain');
       if(win)anim(actor,[{transform:'scale(1)'},{transform:'translateY(-18px) scale(1.1)',offset:.4},{transform:'scale(1)'}],ms*.24);
     }
-    total.classList.add('sk-cut-visible');anim(total,[{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1)'}],260);
+    if(!scoring.penalty){total.classList.add('sk-cut-visible');anim(total,[{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1)'}],260);}
   });
  }
  at(1,cleanup);
