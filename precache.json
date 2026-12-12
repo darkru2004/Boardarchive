@@ -1,6 +1,6 @@
 {
- "build": "f617eafc7b",
- "at": "2026-12-12 20:47",
+ "build": "0387518b83",
+ "at": "2026-12-12 21:02",
  "files": [
   "./",
   "README.md",
@@ -236,6 +236,7 @@
   "games/the-game.js",
   "games/the-resistance.js",
   "games/the-resistance/ai.js",
+  "games/the-resistance/dialogue.js",
   "games/the-resistance/psy.js",
   "games/the-resistance/rules.js",
   "games/thirteen-clues.js",
