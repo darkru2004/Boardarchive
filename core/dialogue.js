@@ -117,7 +117,22 @@ export function makeDialogue({gameId,players,lookup,pack=null,random=Math.random
     return {...display,dispose(){display.dispose();displays.delete(display)}};
   };
   const dispose=()=>{if(disposed)return;disposed=true;history.clear();spokenAt.clear();seen.clear();for(const d of displays)d.dispose();displays.clear();};
-  return {legacy,say,createDisplay,dispose};
+  // Read-only public transcript lookup. No RNG, cooldown, history or game-state mutation.
+  // A stable event ID selects the same variant across redraws and resumed games.
+  function render(seat,key,options={}){
+    const p=player(seat),e=own(pack?.events,key);
+    if(disposed||!isBot(p)||!e||!obj(options))return null;
+    const target=options.targetSeat===undefined?null:player(options.targetSeat);
+    if(options.targetSeat!==undefined&&(!target||target.seat===seat))return null;
+    if(e.target==='required'&&!target||e.target==='none'&&target)return null;
+    const pool=strings(own(e.lines,p.characterId));
+    if(!pool.length)return null;
+    const seed=JSON.stringify([gameId,seat,p.characterId,key,options.eventId??'',options.targetSeat??null]);
+    let hash=2166136261;
+    for(let i=0;i<seed.length;i++)hash=Math.imul(hash^seed.charCodeAt(i),16777619);
+    return pool[(hash>>>0)%pool.length];
+  }
+  return {legacy,say,render,createDisplay,dispose};
 }
 
 // Reading time is shared by host and guest; does not change dialogue selection.
