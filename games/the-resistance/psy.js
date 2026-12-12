@@ -68,7 +68,7 @@ export function planClaim(v,traits,observation,rng){
  const l=observation.level,bluff=Number(traits?.bluff??5),risk=Number(traits?.risk??5),aggression=Number(traits?.aggression??5);
  const known=i=>v.knownSpies.includes(i);
  const signal=socialSignals(v,p,l);
- const incoming=current.filter(c=>c.target===v.seat&&c.kind==='suspect').at(-1);
+ const incoming=current.filter(c=>[c.target,c.partner].includes(v.seat)&&c.kind==='suspect').at(-1);
  // Respond to a real accusation without disclosing one's actual role.
  if(incoming&&rng.chance(.35+aggression*.035))return {target:incoming.speaker,kind:'suspect'};
  const values=others.map(i=>{
@@ -86,7 +86,7 @@ export function planClaim(v,traits,observation,rng){
  return values[0]?{target:values[0].target,kind:values[0].kind}:null;
 }
 export function claimText(c,name,claims=[],missions=[]){
- const target=name(c.target),at=claims.findIndex(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.speaker&&x.replyTo===c.replyTo),prior=claims.slice(0,at<0?claims.length:at).find(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.target&&x.target===c.speaker&&x.kind==='suspect');
+ const target=name(c.target),at=claims.findIndex(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.speaker&&x.replyTo===c.replyTo),prior=claims.slice(0,at<0?claims.length:at).find(x=>x.round===c.round&&x.attempt===c.attempt&&x.speaker===c.target&&[x.target,x.partner].includes(c.speaker)&&x.kind==='suspect');
  const priorMission=missions.filter(m=>m.round<c.round&&m.team.includes(c.target)).at(-1);
  if(c.kind==='suspect'){if(prior)return target+'의 의심에는 동의 못 해. 오히려 그쪽을 확인해야겠어.';if(priorMission&&!priorMission.success)return target+'도 실패한 임무에 있었어. 아직 의심스러워.';return target+' 쪽이 의심스러워. 이번 원정대는 신중하게 보자.';}
  if(priorMission?.success)return target+'은 성공한 임무에 있었지. 지금은 믿어볼 만해.';
@@ -135,6 +135,7 @@ export function replyText(c,name,claims){
  const target=name(c.target);
  if(!prior)return claimText(c,name,claims);
  if(c.target===c.replyTo&&c.kind==='suspect')return '나를 의심한다고? '+target+'의 판단에도 의문이 있어. 그렇게 판단한 건 납득하기 어려워.';
+ if(c.kind==='suspect'&&prior.partner!==undefined&&[prior.target,prior.partner].includes(c.target))return '그 가설 중 '+target+'에 대한 의심에는 동의해. 다른 한 사람은 조금 더 지켜보자.';
  if(c.kind==='suspect')return (prior.kind==='suspect'?'그 의견에 일리가 있어. ':'나는 그 의견에 반대해. ')+target+'도 의심해야 한다고 봐.';
  return (prior.kind==='defend'?'그 의견에 동의해. ':'나는 그 의견과 달라. ')+target+'은 아직 배제할 근거가 부족해.';
 }
