@@ -34,6 +34,9 @@ try:
    page.locator('.rs-seat').nth(1).click()
    page.locator('.rs-actions button').filter(has_text='원정대 확정').click()
   page.get_by_role('button',name='전체 추리 발표').wait_for(timeout=15000)
+  # The chat log must not resize any seat even with many long messages.
+  sizes=page.evaluate("""()=>{const r=document.querySelector('.g-resistance'),g=r.querySelector('.rs-grid'),l=r.querySelector('.rs-chat-list'),t=r.querySelector('.rs-talk');const snap=()=>[r,g,...g.querySelectorAll('.rs-seat'),...g.querySelectorAll('.rs-avatar'),l].map(e=>[e.clientWidth,e.clientHeight]);const before=snap(),old=t.textContent,rows=[];for(let i=0;i<100;i++){const n=document.createElement('div');n.className='rs-chat-row';n.textContent='긴 대화 내용 '.repeat(30);l.append(n);rows.push(n);}t.textContent='매우 긴 공개 추리 발언 '.repeat(30);const after=snap(),scroll=l.scrollHeight>l.clientHeight;rows.forEach(n=>n.remove());t.textContent=old;return {before,after,scroll};}""")
+  assert sizes['before']==sizes['after'] and sizes['scroll'],sizes
   page.get_by_role('button',name='전체 추리 발표').click()
   page.locator('.rs-theory-pick button').nth(0).click()
   page.locator('.rs-theory-pick button').nth(1).click()
