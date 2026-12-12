@@ -70,7 +70,13 @@ function infer(v,l){
  return {probabilities,worlds};
 }
 export function observe(v,traits={}){
- const l=level(traits);return {seat:v.seat,role:v.role,level:l,suspicion:socialModel(v,infer(v,l),l).probabilities,publicHistory:copy(v.history),missions:copy(v.missions)};
+ const l=level(traits),model=socialModel(v,infer(v,l),l,traits);
+ const pairs=Array.from({length:v.n},()=>Array(v.n).fill(0));
+ if(model.worlds)for(const {mask,w} of model.worlds){
+  const seats=Array.from({length:v.n},(_,i)=>i).filter(i=>has(mask,i));
+  for(const i of seats)for(const j of seats)if(i!==j)pairs[i][j]+=w;
+ }
+ return {seat:v.seat,role:v.role,level:l,suspicion:model.probabilities,pairs:model.worlds?pairs:null,publicHistory:copy(v.history),missions:copy(v.missions)};
 }
 function teamRisk(team,threshold,model,l){
  const mask=maskOf(team);
@@ -86,6 +92,21 @@ function chooseBaseline(v,traits,rng,model){
  const threshold=v.failThreshold;
  const noise=(11-l)*0.012;
  const known=team=>team.filter(i=>v.knownSpies.includes(i)).length;
+ // Expected information from testing ONE member of a competing pair.
+ // Repeating a lineup provides less ability to distinguish those hypotheses.
+ const previous=v.history.at(-1);
+ const hypotheses=(v.claims||[]).filter(c=>c.partner!==undefined && v.round-c.round<=1);
+ const hypothesis=hypotheses.filter(c=>c.speaker===v.seat).at(-1) || hypotheses.at(-1);
+ function probe(team){
+  if(l<3 || successes===2 || failures===2)return 0;
+  const split=hypothesis && team.includes(hypothesis.target)!==team.includes(hypothesis.partner);
+  const fresh=team.filter(i=>i!==v.seat&&!v.missions.some(m=>m.team.includes(i))).length/team.length;
+  const repeat=previous&&!previous.approved&&previous.team.every(i=>team.includes(i))&&previous.team.length===team.length;
+  const request=(v.exchanges||[]).findLast(q=>q.answer==='test' && v.round-q.round<=1);
+  return ((split&&l>=5?.13:0)+fresh*.045-(repeat?.09:0)+(request&&team.includes(request.target)?.045:0))*(.55+risk*.09);
+ }
+ const cover=spy && l>=6 && successes<2 && failures<2;
+ const publicHeat=i=>v.missions.reduce((n,m)=>n+(m.team.includes(i)?m.fails/m.team.length:0),0)+(model.social?.heat[i]||0)*.2;
  const teamScore=team=>{
   if(spy){
    const k=known(team);
@@ -94,9 +115,13 @@ function chooseBaseline(v,traits,rng,model){
    if(l>=7&&k<threshold&&successes===2)score-=0.4;
    if(l>=8&&successes<2&&failures<2)score+=team.includes(v.seat)?0.03:0;
    if(l>=5&&model.social)score-=team.reduce((a,i)=>a+Math.max(0,model.social.heat[i]),0)*(.025+bluff*.004);
+   if(cover){
+    const exposed=team.filter(i=>v.knownSpies.includes(i)).reduce((n,i)=>n+publicHeat(i),0);
+    score-=exposed*(.08+bluff*.015);
+   }
    return score;
   }
-  let score=-teamRisk(team,threshold,model,l);
+  let score=-teamRisk(team,threshold,model,l)+probe(team);
   if(l>=4)score+=team.includes(v.seat)?0.08:0;
   if(l>=8&&successes===2)score-=0.25*teamRisk(team,threshold,model,l);
   if(l>=10)score-=0.035*team.reduce((a,i)=>a+model.probabilities[i],0);
@@ -114,11 +139,20 @@ function chooseBaseline(v,traits,rng,model){
    const k=known(v.team);
    approve=k>=threshold;
    // Vary visible voting, especially when no immediate victory is at stake.
-   if(l>=6&&successes<2&&failures<2&&rng.chance((bluff+patience)*0.009))approve=!approve;
+   if(cover && !approve && !v.missions.length)approve=rng.chance(.28+patience*.035);
+   else if(cover && rng.chance((bluff+patience)*.009))approve=!approve;
    if(l>=6&&model.social&&v.rejections<3&&successes<2&&failures<2&&k>=threshold&&model.social.heat[v.seat]>=1.5&&rng.chance(bluff*.035))approve=false;
   }else{
    const danger=teamRisk(v.team,threshold,model,l);
-   const tolerance=clamp((l>=5?.33:.48)+(risk-5)*0.035+(v.rejections*0.085)-(l>=7&&successes===2?0.10:0),0.2,0.93);
+   let tolerance=clamp((l>=5?.33:.48)+(risk-5)*0.035+(v.rejections*0.085)-(l>=7&&successes===2?0.10:0),0.2,0.93);
+   // Compare the opening lineup with an unknown lineup of the same size.
+   // Team contamination by itself is commonplace, especially at seven seats.
+   if(!v.missions.length){
+    let clean=1;for(let j=0;j<v.team.length;j++)clean*=(v.n-spyCounts[v.n]-j)/(v.n-j);
+    const contrast=!v.team.includes(v.seat)&&patience>=7?.045:0;
+    tolerance=clamp(1-clean+.055+(risk-5)*.035+v.rejections*.045-contrast,.44,.94);
+   }
+   tolerance+=probe(v.team);
    // A public argument can change both belief and willingness to take the risk.
    // The speaker's own declared stance creates soft commitment, not a forced vote.
    const claims=(v.claims||[]).filter(c=>c.round===v.round&&c.attempt===v.rejections+1&&c.speaker===v.seat&&[c.target,c.partner].some(i=>v.team.includes(i)));
@@ -143,8 +177,11 @@ function chooseBaseline(v,traits,rng,model){
   else if(l===4)fail=true;
   else {
    fail=order.slice(0,threshold).includes(v.seat);
-   if(fail&&l>=7&&threshold===1&&k===1&&v.round===0&&successes<2&&failures<2)
-    fail=!rng.chance(clamp(0.035+bluff*.025+patience*.01-aggression*.008,0,0.35));
+   if(fail && cover && threshold===1 && k===1 && l>=7){
+    const vouched=(v.claims||[]).some(c=>c.kind==='defend' && c.target===v.seat && c.speaker!==v.seat);
+    const chance=clamp(.09+bluff*.032+patience*.018-aggression*.012+(vouched?.08:0)-v.round*.12,0,.55);
+    fail=!rng.chance(chance);
+   }
   }
   return {move:moves.find(m=>m.fail===fail),reason:fail?'sabotage':'cover-or-success'};
  }
@@ -156,7 +193,7 @@ function chooseBaseline(v,traits,rng,model){
 export function chooseFromView(v,traits,rng,{psychology}={}){
  if(!v||v.currentSeat!==v.seat||!v.legalMoves?.length)throw Error('no acting seat');
  if(traits?.random)return {move:rng.pick(v.legalMoves),reason:'random'};
- const l=level(traits),model=socialModel(v,infer(v,l),l);
+ const l=level(traits),model=socialModel(v,infer(v,l),l,traits);
  if(typeof psychology?.choose==='function'){
   try{
    const choice=psychology.choose({view:copy(v),traits:copy(traits||{}),observation:{seat:v.seat,role:v.role,level:l,suspicion:model.probabilities.slice()},rng});
