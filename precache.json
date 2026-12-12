@@ -1,6 +1,6 @@
 {
- "build": "f90dc11815",
- "at": "2026-12-12 03:18",
+ "build": "ddaefffed8",
+ "at": "2026-12-12 03:25",
  "files": [
   "./",
   "README.md",
@@ -209,6 +209,12 @@
   "games/railroad-ink-ai.js",
   "games/railroad-ink-engine.js",
   "games/railroad-ink.js",
+  "games/ready-set-bet-adapter.mjs",
+  "games/ready-set-bet-ai.mjs",
+  "games/ready-set-bet-data.mjs",
+  "games/ready-set-bet-game.mjs",
+  "games/ready-set-bet-rules.mjs",
+  "games/ready-set-bet.js",
   "games/regicide-inferno.js",
   "games/regicide.js",
   "games/sealed.js",

@@ -10068,6 +10068,120 @@
         "set-collection",
         "family"
       ]
+    },
+    {
+      "id": "ready-set-bet",
+      "file": "ready-set-bet.js",
+      "name": "레디 셋 벳",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 8
+      },
+      "minutes": 30,
+      "desc": "9마리 경주마의 실시간 경주를 관찰하며 한정된 토큰을 배치하는 포인트 경쟁. 자동 경주 진행, 기본판 4경주.",
+      "theme": {
+        "accent": "#e8bc67",
+        "table": "#254e3a",
+        "table2": "#18352a",
+        "glyph": "♞"
+      },
+      "wide": true,
+      "immersive": true,
+      "category": "dice",
+      "tags": [
+        "real-time",
+        "betting",
+        "family"
+      ],
+      "bgg": {
+        "id": 351040,
+        "weight": 1.34,
+        "checked": "2026-12-12",
+        "basis": "original"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "horses",
+            "label": "경주마 미플: 파랑·주황·빨강·검정",
+            "w": 256,
+            "h": 256,
+            "max": 4
+          },
+          {
+            "id": "prop-frame",
+            "label": "상대 순위 프레임",
+            "w": 500,
+            "h": 700,
+            "max": 1
+          },
+          {
+            "id": "exotic-frame",
+            "label": "특수 결승 프레임",
+            "w": 500,
+            "h": 700,
+            "max": 1
+          },
+          {
+            "id": "vip-frame",
+            "label": "VIP 프레임: 녹·주황·파랑·보라·노랑·갈색·빨강·검정",
+            "w": 500,
+            "h": 700,
+            "max": 8
+          },
+          {
+            "id": "back",
+            "label": "카드 뒷면: 상대 순위·특수 결승·VIP",
+            "w": 500,
+            "h": 700,
+            "max": 3
+          },
+          {
+            "id": "vip-icon",
+            "label": "VIP 효과 심볼",
+            "w": 256,
+            "h": 256,
+            "max": 9
+          },
+          {
+            "id": "exotic-icon",
+            "label": "특수 결승 심볼",
+            "w": 256,
+            "h": 256,
+            "max": 5
+          },
+          {
+            "id": "track",
+            "label": "경주판 모래",
+            "w": 1200,
+            "h": 300,
+            "max": 1
+          },
+          {
+            "id": "felt",
+            "label": "배당판 펠트",
+            "w": 500,
+            "h": 700,
+            "max": 1
+          },
+          {
+            "id": "bg",
+            "label": "경마장 배경",
+            "w": 900,
+            "h": 1950,
+            "max": 1
+          },
+          {
+            "id": "cover",
+            "label": "게임 대문",
+            "w": 750,
+            "h": 1000,
+            "max": 1
+          }
+        ]
+      }
     }
   ],
   "archivedGames": [
