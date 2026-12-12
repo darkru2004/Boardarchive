@@ -1,6 +1,6 @@
 {
- "build": "cc0ee794c0",
- "at": "2026-12-12 00:25",
+ "build": "dfff100b6e",
+ "at": "2026-12-12 01:08",
  "files": [
   "./",
   "README.md",
@@ -263,6 +263,11 @@
   "manifest.webmanifest",
   "multiplayer-lab/README.md",
   "multiplayer-lab/index.html",
+  "sealed-junior/app.mjs",
+  "sealed-junior/art.mjs",
+  "sealed-junior/engine.mjs",
+  "sealed-junior/index.html",
+  "sealed-junior/style.css",
   "sealed-preview-02/index.html",
   "sealed-preview/index.html",
   "src/achievementview.js",
