@@ -53,9 +53,16 @@ export function drawFrame(image,info,anchor=info.anchor,canvas=document.createEl
   c.drawImage(image,g.x,g.y,info.w*g.scale,info.h*g.scale);return canvas;
 }
 export function loadFrameImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src;});}
-export function framedSource(id,mood,src){const hit=cache.get(key(id,mood));return hit?.source===src&&hit?.url?hit.url:src;}
+// V3 personal art is already framed once at asset preparation. Preserve it exactly;
+// stale per-character legacy calibration applies only to older art.
+export function isNormalizedStanding(src){
+  if(typeof src!=='string'||!src.startsWith('data:image/webp;base64,'))return false;
+  try{return atob(src.slice(-344)).includes('BA-STANDING-NORMALIZED-V3');}catch{return false;}
+}
+export function framedSource(id,mood,src){if(isNormalizedStanding(src))return src;const hit=cache.get(key(id,mood));return hit?.source===src&&hit?.url?hit.url:src;}
 export function frameReady(id,mood,src){const hit=cache.get(key(id,mood));return hit?.source===src&&!!hit?.url;}
 export function prepareFrame(id,mood,src){
+  if(isNormalizedStanding(src))return Promise.resolve(src);
   if(typeof document==='undefined'||typeof Image==='undefined'||typeof src!=='string'||!src.startsWith('data:image/'))return Promise.resolve(src);
   const k=key(id,mood),old=cache.get(k);if(old?.source===src)return old.promise;
   const entry={source:src,url:null,promise:null};cache.set(k,entry);
