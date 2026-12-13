@@ -63,7 +63,8 @@
   "uno-spin",
   "uno-golf",
   "the-resistance",
-  "ready-set-bet"
+  "ready-set-bet",
+  "fox-in-the-forest-duet"
  ],
  "characters": [
   "rapi",
@@ -1646,6 +1647,7 @@
   "uno-spin": 1,
   "uno-golf": 1,
   "the-resistance": 1,
-  "ready-set-bet": 1
+  "ready-set-bet": 1,
+  "fox-in-the-forest-duet": 1
  }
 }

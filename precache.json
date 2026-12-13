@@ -1,6 +1,6 @@
 {
- "build": "112f583ad6",
- "at": "2026-12-12 22:48",
+ "build": "155ca00270",
+ "at": "2026-12-13 22:21",
  "files": [
   "./",
   "README.md",
@@ -127,6 +127,7 @@
   "games/dialogue/embalming-girl.json",
   "games/dialogue/flash-point.json",
   "games/dialogue/flip7.json",
+  "games/dialogue/fox-in-the-forest-duet.json",
   "games/dialogue/las-vegas.json",
   "games/dialogue/machi-koro-2.json",
   "games/dialogue/nothanks.json",
@@ -173,6 +174,8 @@
   "games/for-northwood-scenarios.js",
   "games/for-northwood.js",
   "games/forage.js",
+  "games/fox-in-the-forest-duet-engine.js",
+  "games/fox-in-the-forest-duet.js",
   "games/friday.js",
   "games/grove.js",
   "games/index.json",
