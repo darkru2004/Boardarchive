@@ -272,6 +272,7 @@ export function normalizeThemeId(id){return typeof id==='string'?(Object.hasOwn(
 export const RECOMMENDED=freezeDeep({
  'ono-99':'retro','lobo-77':'casino',dos:'retro',
  'for-northwood':'nature',
+ 'fox-in-the-forest-duet':'nature',
  'food-chain-island':'nature',
  'palm-island':'nature',
  'railroad-ink':'industrial',
