@@ -250,6 +250,15 @@ function gameCard(app, g, i, st, compact = false, resume = false, onOpen = null)
 
 
 export function setupPanel(app, entry, count, holder) {
+  if (entry.id === 'fox-in-the-forest-duet') {
+    const seats = [{seat:0,human:true,characterId:null},{seat:1,human:false,characterId:'erwin'}];
+    const box=h('div',{class:'paper taped',id:'setup'},h('h3',{},'숲속의 여우 듀엣 · 협력 검증'),
+      h('div',{class:'muted'},'기본 A면 · 사람 1명 + 엘빈 스미스 Lv.10 고정'),
+      h('div',{class:'seats'},...seats.map(s=>h('div',{class:'th seat'+(s.human?' me':'')},avatar(app,s.characterId,58,s.human?activeBadge(app.familyProfiles):null),s.human?'나':'엘빈 스미스'))),
+      h('div',{class:'row'},h('button',{class:'btn small',id:'btnRec',onclick:()=>{location.hash='#/records/'+entry.id;}},'기록'),h('button',{class:'btn go grow',id:'btnStart',onclick:()=>launchGame(app,entry,seats,null).catch(e=>toast('실행 오류: '+e.message))},'시작')));
+    holder.replaceChildren(box);box.scrollIntoView({behavior:'smooth',block:'nearest'});resumeNote(app,entry,holder,box);return;
+  }
+
   const rng = makeRng();
   const maxN = Math.min(entry.players.max, activeOnly(app.characters).length + 1);
   let diff = (() => { try { const d = localStorage.getItem('ba_diff'); return DIFFICULTIES.includes(d) ? d : 'random'; } catch { return 'random'; } })();
