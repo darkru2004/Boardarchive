@@ -10319,6 +10319,41 @@
           }
         ]
       }
+    },
+    {
+      "id": "fox-in-the-forest-duet",
+      "file": "fox-in-the-forest-duet.js",
+      "name": "숲속의 여우 듀엣",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 2
+      },
+      "minutes": 30,
+      "mode": "coop",
+      "desc": "엘빈 스미스와 함께 보석을 모으는 2인 협력 트릭테이킹 기술 검증판. A면 기본 난이도.",
+      "theme": {
+        "accent": "#e8c278",
+        "table": "#335940",
+        "table2": "#20392e",
+        "glyph": "◆"
+      },
+      "wide": true,
+      "immersive": true,
+      "category": "card",
+      "tags": [
+        "trick-taking",
+        "cooperative"
+      ],
+      "bgg": {
+        "id": 288169,
+        "rating": 7,
+        "weight": 1.77,
+        "checked": "2026-12-14",
+        "basis": "original"
+      },
+      "dialoguePack": true
     }
   ],
   "archivedGames": [
