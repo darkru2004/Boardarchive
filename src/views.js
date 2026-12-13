@@ -1,5 +1,6 @@
 import {openCharacterFraming,openCharacterExchange} from './character-framing-ui.js';
 import {characterPortrait} from '../core/character-standing.js';
+import {isNormalizedStanding} from '../core/character-framing.js';
 import {familyProfileButton} from './family-profile-ui.js';
 import {loadFamily,activeBadge} from '../core/family-profile.js';
 import { gameActivity, matchesGame, matchesPlayers, orderedGames, pinnedGames, ARCHIVE_CATEGORIES, matchesCategory, categoryGroups, catalogEntries, catalogRecords, catalogPins, catalogModes, catalogLaunch, playerRecommendation, bestPlayerCounts, preferredPlayerCount, playerFilterCount } from '../core/archive-catalog.js';
@@ -382,6 +383,14 @@ export async function dexView(app, root) {
   } });
   const profileArt=characterPortrait(app.portraits,sel.id);
   const heroAv = avatar(app, sel.id, 'css');
+  // The square V3 album portrait is an authored image, not a runtime crop of a standing sprite.
+  const dexAvatar=c=>{
+    const src=app.portraits.get('profile-v3:'+c.id);
+    const standing=app.portraits.get('standing:'+c.id+':neutral');
+    if(!isNormalizedStanding(standing)||typeof src!=='string'||!/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(src))return avatar(app,c.id,62);
+    const node=h('div',{class:'av',style:`width:62px;height:62px;--c:${c.color};background-size:100% 100%;background-position:center;background-repeat:no-repeat`});
+    node.style.backgroundImage=`url("${src}")`;return node;
+  };
   root.append(h('div', { class: 'dexstage' },
     h('div', { class: 'pol sel hero', style: 'cursor:default' },
       h('div', { class: 'no' }, rank), h('div', { class: 'st' }, rivals.length ? `RIVAL · ${rivals.join(', ')}` : ''),
@@ -393,13 +402,13 @@ export async function dexView(app, root) {
     line ? h('div', { class: 'paper taped quote' }, line, h('em', {}, sel.lines.win ? '이겼을 때' : '시작할 때')) : null,
     ornament(80, 'left:44%;top:300px'), ...bubbles([['82%', '70px', 14], ['87%', '52px', 8], ['4%', '300px', 10]])));
   root.append(h('div', { class: 'row', style: 'justify-content:center;margin:6px 0 18px' },
-    profileArt?.standing ? h('button',{class:'btn small',onclick:()=>openCharacterFraming(app,sel)},'캐릭터 위치·크기 보정') : null,
+    profileArt?.standing && !isNormalizedStanding(profileArt.src) ? h('button',{class:'btn small',onclick:()=>openCharacterFraming(app,sel)},'캐릭터 위치·크기 보정') : null,
     h('button',{class:'btn small',onclick:()=>openCharacterExchange(app)},'캐릭터 JSON 관리'),
     h('button', { class: 'btn go small', onclick: () => input.click() }, profileArt?.standing?'예비 초상화 설정':app.portraits.has(sel.id) ? '초상화 바꾸기' : '초상화 넣기'),
     app.portraits.has(sel.id) ? h('button', { class: 'btn small', onclick: async () => { await app.storage.del('portraits', sel.id); app.portraits.delete(sel.id); toast('초상화를 지웠어요'); app.render(); } }, profileArt?.standing?'예비 초상화 지우기':'지우기') : null, input));
   root.append(h('div', { class: 'thumbs', style: 'background:#00000026;padding:14px 8px 10px' }, ...app.characters.map(c =>
     h('button', { class: 'th dex' + (c.id === sel.id ? ' on' : ''), 'data-id': c.id, onclick: () => { app.dexSel = c.id; app.render(); } },
-      avatar(app, c.id, 62), c.name.split(' ').pop(), h('small', {}, c.status === 'retired' ? '퇴역' : profiles[c.id].played ? `${profiles[c.id].played}전 · ${profiles[c.id].experience.label}` : '미대면')))));
+      dexAvatar(c), c.name.split(' ').pop(), h('small', {}, c.status === 'retired' ? '퇴역' : profiles[c.id].played ? `${profiles[c.id].played}전 · ${profiles[c.id].experience.label}` : '미대면')))));
   root.append(relationshipPanel(app, sel, profile, club));
   root.append(masteryPanel(app, profile));
   root.append(aptitudePanel(app, sel.id, aptitude));
