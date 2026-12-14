@@ -79,12 +79,14 @@ function mount(container,ctx){
 `;style.textContent+="[data-ui-theme] .g-azul .az-panel[data-ui-role]:not(#_):not(#_){min-width:0;padding:8px}\n[data-ui-theme] .g-azul .az-head [data-avatar][data-ui-role]{width:34px;height:34px;display:grid;place-items:center;padding:3px;position:relative;flex:none;border-radius:50%;overflow:visible}\n[data-ui-theme] .g-azul .az-head [data-avatar]>.av{width:100%!important;height:100%!important;min-width:0;min-height:0;border-radius:50%;overflow:hidden}\n[data-ui-theme] .g-azul .az-score[data-ui-role]:not(#_):not(#_){color:var(--uik-light);padding:2px 5px;min-height:26px;flex:none}\n[data-ui-theme] .g-azul .az-speech[data-ui-role]:not(#_):not(#_){padding:4px 6px;overflow-wrap:anywhere}\n[data-ui-theme] .g-azul .az-speech:empty{display:none}\n[data-ui-theme] .g-azul .az-button[data-ui-role]:not(#_):not(#_){min-height:44px;padding:6px 10px}\n[data-ui-theme] .g-azul .az-expand[data-ui-role]:not(#_):not(#_){min-height:28px;min-width:36px;padding:3px 4px;font-size:11px}\n@media(max-width:700px){[data-ui-theme] .g-azul .az-panel[data-ui-role]:not(#_):not(#_){padding:5px}[data-ui-theme] .g-azul .az-opps .az-head [data-avatar][data-ui-role]{width:24px;height:24px;padding:2px}[data-ui-theme] .g-azul .az-opps .az-score[data-ui-role]:not(#_):not(#_){font-size:16px;padding:1px 3px;min-height:20px}}";style.textContent+=MOBILE_PORTRAIT_CSS+DUEL_UI_CSS;root.append(style);
  const q=sel=>root.querySelector(sel),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const duel=ctx.players.length===2;const net=ctx.net||null,host=net?.role==='host',guest=net?.role==='guest',offs=[],remote=seat=>host&&net.isRemote(seat);const me=ctx.players.findIndex(p=>p.human),humanSeat=guest?net.seat:me<0?0:me;
- let s=null,selection=null,timer=null,dead=false,finished=false,expanded=-1,speech='',waiting=false,disconnected=!!(guest&&net.lost),lastRev=-1,finishing=false;const fx=ctx.fx?.scope?.(root);function effect(scene,opts={}){try{return Promise.resolve(fx?.play?.(scene,opts)).catch(()=>{});}catch{return Promise.resolve();}}
+ let s=null,selection=null,timer=null,dead=false,finished=false,expanded=-1,speech='',waiting=false,disconnected=!!(guest&&net.lost),lastRev=-1,finishing=false,speechTimer=null,speechSeat=null,scoreSeat=null;const fx=ctx.fx?.scope?.(root);function effect(scene,opts={}){try{return Promise.resolve(fx?.play?.(scene,opts)).catch(()=>{});}catch{return Promise.resolve();}}
  const art=(group,i=0)=>{const slots=ctx.artAt?.(group);return (Array.isArray(slots)?slots[i]:ctx.art?.(group)?.[i])??null;};
  const imgs=Array.from({length:5},(_,i)=>art('tile',i));
  function setImg(el,url){if(el&&url)el.style.backgroundImage='url('+JSON.stringify(url)+')';}
  setImg(root,art('bg'));
  const playerName=i=>ctx.players[i]?.name??(i===humanSeat?'나':'AI '+i);
+ function showSpeech(seat,line){speechSeat=seat;speech=String(line||'');clearTimeout(speechTimer);syncSpeech();if(speech)speechTimer=setTimeout(()=>{if(dead)return;speech='';speechSeat=null;syncSpeech();},ctx.readMs?.(speech)??3500);}
+ function syncSpeech(){const el=q('.az-speech');if(!el)return;el.textContent=speech?(duel?speech:playerName(speechSeat)+' · '+speech):'';el.hidden=!speech;}
  const human=()=>!!s&&!dead&&!finished&&!finishing&&!waiting&&!disconnected&&s.turn===humanSeat&&s.phase!=='end';
  function tile(c,extra='',attr='',button=false){const tag=button?'button':'span',cl=c===-1?'az-empty':c===-2?'az-marker':(c===1||c===4?'az-dark':'')+(imgs[c]?' az-art':'');return `<${tag} ${button?'type="button"':''} class="az-tile ${cl} ${extra}" ${c>=0?`style="--tilecolor:${colors[c]}" data-tile="${c}"`:''} ${attr} ${button?`aria-label="${c===-2?'선공 마커':names[c]??'빈 칸'}"`:''}>${c===-2?'1':c<0?'':glyph[c]}</${tag}>`;}
  function legalDraft(row){return human()&&selection&&E.legal(s).some(a=>a.type==='draft'&&a.src===selection.src&&a.color===selection.color&&a.row===row);}
@@ -94,12 +96,15 @@ function mount(container,ctx){
  right+=`<div class="az-wallrow">${b.wall[r].map((c,k)=>{const ghost=c<0&&s.mode==='classic',ok=isWall&&acts.some(a=>a.row===r&&a.col===k);return tile(ghost?(k-r+5)%5:c,(ghost?'az-ghost ':'')+(ok?'az-valid':''),`data-wall="${r},${k}" data-seat="${i}" ${ok?'':'disabled'}`,true)}).join('')}</div>`;}
  const floor=Array.from({length:7},(_,k)=>`<div class="az-floorcell">-${E.P[k+1]-E.P[k]}${tile(b.floor[k]??-1)}</div>`).join('');
  const bonus=E.bonuses(b),isExpanded=expanded===i;
+ const lastScore=duel?s.events.slice().reverse().find(e=>e.player===i&&(e.type==='wall'||e.type==='penalty'&&e.loss>0)):null;
+ const delta=lastScore?(lastScore.type==='wall'?'+'+lastScore.points:'−'+lastScore.loss):'';
+ const score=duel?`<button type="button" class="az-score-open" data-score="${i}" aria-label="${esc(playerName(i))} 점수 상세"><span class="az-score" data-ui-role="counter-score">${b.score}</span><small>점수 상세</small></button>`:`<span class="az-score" data-ui-role="counter-score">${b.score}</span>`;
  const name=`<span class="az-name">${esc(playerName(i))}${s.nextStart===i?' · ①':''}</span>`;
- const person=duel&&!own?`<span class="az-person">${name}<span class="az-speech" data-ui-role="bubble-speech" aria-live="polite"></span></span>`:name;
- return `<section class="az-board ${s.turn===i?'az-active':''} ${isExpanded?'az-expanded':''}" data-board="${i}"><header class="az-head"><span data-ui-role="${s.turn===i?'avatar-active':'avatar-inactive'}" data-avatar="${i}"></span>${person}<span class="az-score" data-ui-role="counter-score">${b.score}</span>${own||duel?'':`<button class="az-expand" data-ui-role="button-secondary" data-expand="${i}" aria-expanded="${isExpanded}">${isExpanded?'접기':'상세'}</button>`}</header><div class="az-grid"><div class="az-col">${left}</div><div class="az-col">${right}</div></div>${duel?'':`<div class="az-compact">${b.wall.flat().map(c=>tile(c)).join('')}</div>`}<div class="az-floor ${own&&legalDraft(-1)?'az-valid':''}" data-row="-1" data-seat="${i}" role="button" tabindex="${own&&legalDraft(-1)?0:-1}" aria-label="바닥 감점 줄">${floor}</div><div class="az-info"><span>가로 ${bonus.rows}/5 · 세로 ${bonus.cols}/5</span><span>색상 ${bonus.colors}/5 · 감점 −${E.P[b.floor.length]}</span></div>${own&&isWall&&acts.length===1&&acts[0].col===-1?'<button class="az-button" data-ui-role="button-primary" data-blocked>배치 불가 · 바닥으로</button>':''}</section>`;
+ const person=duel?`<span class="az-person">${name}<span class="az-seat-state">${s.phase!=='end'&&s.turn===i?'● 현재 차례':own?'내 작업판':'상대 작업판'}${delta?' · 최근 '+delta+'점':''}</span>${own?'':'<span class="az-speech" data-ui-role="bubble-speech" aria-live="polite" hidden></span>'}</span>`:name;
+ return `<section class="az-board ${s.turn===i?'az-active':''} ${isExpanded?'az-expanded':''}" data-board="${i}"><header class="az-head">${duel?'<span class="az-watermark" aria-hidden="true"></span>':''}<span data-ui-role="${s.turn===i?'avatar-active':'avatar-inactive'}" data-avatar="${i}"></span>${person}${score}${own||duel?'':`<button class="az-expand" data-ui-role="button-secondary" data-expand="${i}" aria-expanded="${isExpanded}">${isExpanded?'접기':'상세'}</button>`}</header><div class="az-grid"><div class="az-col">${left}</div><div class="az-col">${right}</div></div>${duel?'':`<div class="az-compact">${b.wall.flat().map(c=>tile(c)).join('')}</div>`}<div class="az-floor ${own&&legalDraft(-1)?'az-valid':''}" data-row="-1" data-seat="${i}" role="button" tabindex="${own&&legalDraft(-1)?0:-1}" aria-label="바닥 감점 줄">${floor}</div><div class="az-info"><span>가로 ${bonus.rows}/5 · 세로 ${bonus.cols}/5</span><span>색상 ${bonus.colors}/5 · 감점 −${E.P[b.floor.length]}</span></div>${own&&isWall&&acts.length===1&&acts[0].col===-1?'<button class="az-button" data-ui-role="button-primary" data-blocked>배치 불가 · 바닥으로</button>':''}</section>`;
  }
  let standingTurn=null;function render(){if(!s)return;const turn=s.phase==='end'?null:s.turn;if(turn!==standingTurn){if(standingTurn!==null)ctx.standingAvatars?.set(standingTurn,0);standingTurn=turn;if(turn!==null)ctx.standingAvatars?.set(turn,2);}const market=q('.az-factories'),center=q('.az-center-tiles'),mine=q('.az-me-body'),opps=q('.az-opps');
- q('.az-status').textContent=s.phase==='end'?'게임 종료':`ROUND ${s.round} · ${playerName(s.turn)} · ${s.phase==='wall'?'벽면 배치':'타일 선택'}`;
+ q('.az-status').textContent=s.phase==='end'?'게임 종료':`R${s.round} · ${s.turn===humanSeat?'내 차례':playerName(s.turn)} · ${s.phase==='wall'?'벽면 배치':'타일 선택'}`;
  const supply=q('.az-supply');supply.replaceChildren(document.createTextNode(s.mode==='classic'?'기본판':'회색 벽면'));
  const supplyItem=(group,label,count)=>{const item=document.createElement('span');item.style.whiteSpace='nowrap';item.append(document.createTextNode(' · '));const url=art(group);if(typeof url==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(url)){const image=document.createElement('img');image.src=url;image.alt='';image.draggable=false;image.style.cssText='width:1em;height:1em;object-fit:contain;vertical-align:-.1em;margin-right:2px';image.addEventListener('error',()=>image.remove(),{once:true});item.append(image);}item.append(document.createTextNode(label+' '+count));supply.append(item);};
  supplyItem('bag','주머니',s.bagCount??s.bag?.length??0);supplyItem('discard','폐기',s.discardCount??s.discard?.length??0);if(net)supply.append(document.createTextNode(' · 멀티플레이'));
@@ -108,44 +113,53 @@ function mount(container,ctx){
  center.innerHTML=(s.marker?tile(-2):'')+marketTiles(-1,s.center);
  mine.innerHTML=board(s.players[humanSeat],humanSeat);
  opps.style.setProperty('--az-opponents',s.n-1);opps.innerHTML=s.players.map((b,i)=>i===humanSeat?'':board(b,i)).join('');
- q('.az-speech').textContent=speech;
- if(ctx.numberMotion)s.players.forEach((b,i)=>{const slot=root.querySelector('[data-board="'+i+'"] .az-score');if(slot)ctx.numberMotion.bind(slot,'az-score-'+i,b.score,{tier:'hero',semanticRole:'score-total',size:23,minDigits:3,duration:360});});
- root.querySelectorAll('[data-avatar]').forEach(el=>{try{const a=ctx.avatar?.(+el.dataset.avatar,ctx.ui?.theme?'css':duel?42:28);if(a?.nodeType)el.append(a);}catch{}});
+ syncSpeech();
+ if(ctx.numberMotion)s.players.forEach((b,i)=>{const slot=root.querySelector('[data-board="'+i+'"] .az-score');if(slot)ctx.numberMotion.bind(slot,'az-score-'+i,b.score,{tier:'hero',semanticRole:'score-total',size:duel?26:23,minDigits:duel?1:3,duration:360});});
+ root.querySelectorAll('[data-avatar]').forEach(el=>{try{const a=ctx.avatar?.(+el.dataset.avatar,ctx.ui?.theme?'css':duel?64:28);if(a?.nodeType){el.append(a);if(duel){const mark=el.closest('.az-head')?.querySelector('.az-watermark');if(mark&&a.style.backgroundImage){mark.style.backgroundImage=a.style.backgroundImage;mark.classList.toggle('az-standing-mark',a.matches('.ba-profile-standing,[data-ba-standing]'));}}}}catch{}});
  root.querySelectorAll('[data-tile]').forEach(el=>{const u=imgs[+el.dataset.tile];if(u)el.style.setProperty('--tileimg','url('+JSON.stringify(u)+')');});
  root.querySelectorAll('.az-factory').forEach(el=>setImg(el,art('factory')));root.querySelectorAll('.az-board').forEach(el=>setImg(el,art('board')));root.querySelectorAll('.az-empty').forEach(el=>setImg(el,art('slot')));
  root.querySelectorAll('.az-marker').forEach(el=>setImg(el,art('first-player')));
- q('.az-log').textContent='';for(const ev of s.events.slice(-12).reverse()){const el=document.createElement('div');el.textContent=ev.type==='draft'?`${playerName(ev.player)} · ${names[ev.color]} ${ev.n}개 → ${ev.row<0?'바닥':ev.row+1+'줄'}`:ev.type==='wall'?`${playerName(ev.player)} · 벽면 +${ev.points}점`:ev.type==='penalty'?`${playerName(ev.player)} · 감점 ${ev.loss}`:ev.type==='round'?`라운드 ${ev.round}`:ev.type==='blocked'?`${playerName(ev.player)} · 배치 불가`:'게임 종료';q('.az-log').append(el);}
+ if(duel)syncSelection();if(scoreSeat!==null)renderScore();
+ q('.az-log').textContent='';for(const ev of s.events.slice(duel?-36:-12).reverse()){const el=document.createElement('div');el.textContent=ev.type==='draft'?`${playerName(ev.player)} · ${names[ev.color]} ${ev.n}개 → ${ev.row<0?'바닥':ev.row+1+'줄'}`:ev.type==='wall'?`${playerName(ev.player)} · ${ev.row+1}행 ${names[ev.color]} 벽면 +${ev.points}점`:ev.type==='penalty'?`${playerName(ev.player)} · 바닥 −${ev.loss}점${ev.raw!==ev.loss?' (원래 −'+ev.raw+'점)':''}`:ev.type==='round'?`라운드 ${ev.round}`:ev.type==='blocked'?`${playerName(ev.player)} · 배치 불가`:'게임 종료';q('.az-log').append(el);}
  }
+ function syncSelection(){if(!duel||!s)return;const hint=q('.az-hint'),cancel=q('[data-cancel-selection]');const valid=human()&&s.phase==='draft'&&selection;root.classList.toggle('az-choosing',!!valid);if(cancel)cancel.hidden=!valid;for(const el of root.querySelectorAll('[data-row][data-preview]'))el.removeAttribute('data-preview');if(!valid)return;const n=(selection.src<0?s.center:s.factories[selection.src])?.[selection.color]||0,b=s.players[humanSeat];if(hint)hint.textContent=names[selection.color]+' '+n+'개 · 놓을 줄 선택';for(const el of root.querySelectorAll('.az-me [data-row].az-valid')){const r=+el.dataset.row,used=r<0?0:Math.min(n,r+1-b.lines[r].n),extra=n-used;el.dataset.preview=(r<0?'바닥 '+n:used+'개'+(extra?' · 초과 '+extra:''));}}
+ function renderScore(){const b=s?.players[scoreSeat],dialog=q('.az-score-dialog');if(!b||!dialog)return;const bonus=E.bonuses(b),all=s.events||[],complete=!guest||(s.eventCount??all.length)<=all.length;let round=complete?1:null;const groups=[];let g={round,rows:[],gain:0,loss:0};for(const e of all){if(e.type==='round'){if(g.rows.length)groups.push(g);round=e.round;g={round,rows:[],gain:0,loss:0};continue;}if(e.player!==scoreSeat)continue;if(e.type==='wall'){g.gain+=e.points;g.rows.push(`<div><span>${e.row+1}행 · ${names[e.color]} 타일 연결</span><b>+${e.points}</b></div>`);}else if(e.type==='penalty'){g.loss+=e.loss;g.rows.push(`<div><span>바닥 감점${e.raw!==e.loss?' (0점 하한 적용)':''}</span><b>−${e.loss}</b></div>`);}}if(g.rows.length)groups.push(g);dialog.querySelector('.az-score-title').textContent=playerName(scoreSeat)+' · 점수 상세';dialog.querySelector('.az-score-detail').innerHTML=`<div class="az-score-total"><span>현재 점수</span><strong>${b.score}</strong></div><div class="az-score-note">현재 바닥 감점 예정 −${E.P[b.floor.length]}점 (최종 점수는 0점 미만이 되지 않음)</div><div class="az-score-bonus"><b>${s.phase==='end'?'최종 보너스':'현재 완성 기준 종료 보너스 (미반영)'}</b><div>가로 ${bonus.rows} × 2 = ${bonus.rows*2}</div><div>세로 ${bonus.cols} × 7 = ${bonus.cols*7}</div><div>색상 ${bonus.colors} × 10 = ${bonus.colors*10}</div><strong>합계 +${bonus.total}점</strong></div>${complete?'':'<p>연결 참가자는 최근 공개된 득점 기록만 표시합니다.</p>'}${groups.reverse().map(g=>`<section class="az-score-round"><h4>${g.round?'라운드 '+g.round:'최근 공개 기록'} · +${g.gain} / −${g.loss}</h4>${g.rows.join('')}</section>`).join('')||'<p>아직 벽면 득점 기록이 없습니다.</p>'}`;}
  function save(){if(!net&&s&&!finished&&s.phase!=='end')ctx.autosave?.(clone(s));}
  function target(seat){return q('[data-board="'+seat+'"]');}
- function sourceFor(a,seat){if(!a)return null;const el=a.type==='draft'?q('[data-src="'+a.src+'"][data-color="'+a.color+'"]'):q('[data-board="'+seat+'"] [data-row="'+a.row+'"] .az-tile:not(.az-empty)');if(!el||!el.getBoundingClientRect().width)return null;try{return {from:fx?.rect?.(el),node:el.cloneNode(true)};}catch{return null;}}
- function present(events,before,source){if(!events.length)return;const main=events.find(e=>['draft','wall','blocked'].includes(e.type));if(main){let board=target(main.player),to=main.type==='wall'?board?.querySelector('[data-wall="'+main.row+','+main.col+'"]'):board?.querySelector('[data-row="'+(main.type==='blocked'?-1:main.row)+'"]');if(to?.getBoundingClientRect().width){const cell=to.matches('.az-tile')?to:to.querySelector('.az-tile:not(.az-empty)')||to;if(source?.from&&source.node&&cell.matches('.az-tile')){const to=fx?.rect?.(cell),w=to?.w;if(to&&w>0)Promise.resolve(fx?.fly?.({from:source.from,to,node:source.node,size:{w,h:to.h},dur:310,arc:.12,spin:0,hide:false,land:false,trail:false})).catch(()=>{}).then(()=>{if(!dead&&cell.isConnected)effect('cardAction',{el:cell,kind:main.type==='blocked'?'ceramicCrack':'tileJoin',power:1});});}else effect('cardAction',{el:cell,kind:main.type==='blocked'?'ceramicCrack':'tileJoin',power:1});}if(main.type==='wall'&&main.points)effect('score',{el:board?.querySelector('.az-score'),amount:main.points,power:1});if(main.type==='draft'&&main.n>main.used){try{const floor=board?.querySelector('.az-floor');if(floor?.getBoundingClientRect().width){const tiles=[...floor.querySelectorAll('.az-tile:not(.az-empty)')].slice(-(main.n-main.used));for(const el of tiles)void effect('cardAction',{el,kind:'ceramicCrack',sound:false,power:1});fx?.float?.(floor,'초과 '+(main.n-main.used)+'개',{size:16,color:'#d8a494'});}}catch{}}}
- for(const e of events){if(e.type==='penalty'&&e.loss>0)effect('loss',{el:target(e.player)?.querySelector('.az-score'),amount:e.loss});if(e.type==='round')effect('roundEnd',{text:'라운드 '+(e.round-1)+' 종료',sub:'ROUND '+e.round});}
+ function sourceFor(a,seat){if(!a)return null;const sel=a.type==='draft'?'[data-src="'+a.src+'"][data-color="'+a.color+'"]':'[data-board="'+seat+'"] [data-row="'+a.row+'"] .az-tile:not(.az-empty)';const nodes=[...root.querySelectorAll(sel)].filter(el=>el.getBoundingClientRect().width);try{return nodes.map(el=>{const node=el.cloneNode(true),r=el.getBoundingClientRect();node.style.setProperty('--az-tile',r.width+'px');node.style.width=r.width+'px';node.style.height=r.height+'px';return {from:fx?.rect?.(el),node}}).filter(x=>x.from)}catch{return null}}
+ function present(events,before,source){if(!events.length)return;const main=events.find(e=>['draft','wall','blocked'].includes(e.type));
+ function land(el,kind,src,index){if(!el?.isConnected||!el.getBoundingClientRect().width)return;const hit=()=>{if(!dead&&el.isConnected)effect('cardAction',{el,kind,sound:index===0,power:1});};if(src?.from&&src.node&&fx?.fly){const rect=fx.rect?.(el);if(rect?.w>0){Promise.resolve(fx.fly({from:src.from,to:el,node:src.node,size:{w:rect.w,h:rect.h},dur:280,arc:.08,spin:0,hide:true,land:false,trail:false})).catch(()=>{}).then(hit);return;}}hit();}
+ if(main){const b=target(main.player),old=before?.players?.[main.player],now=s.players[main.player];if(main.type==='draft'&&b&&now){let placed=[];if(main.row>=0&&now.lines[main.row].color===main.color){const added=Math.max(0,now.lines[main.row].n-(old?.lines?.[main.row]?.n??0));placed=[...b.querySelectorAll('[data-row="'+main.row+'"] .az-tile:not(.az-empty)')].slice(0,Math.min(main.used,added));}
+ const floor=b.querySelector('.az-floor'),start=old?.floor?.length??0,newFloor=[...floor.querySelectorAll('.az-floorcell .az-tile')].slice(start,now.floor.length).filter(el=>+el.dataset.tile===main.color);
+ const limit=6;placed.forEach((el,i)=>land(el,'tileJoin',i<limit?source?.[i]:null,i));newFloor.forEach((el,i)=>land(el,'ceramicCrack',i+placed.length<limit?source?.[main.used+i]:null,i));
+ if(main.n>main.used&&floor?.getBoundingClientRect().width)try{fx?.float?.(floor,'초과 '+(main.n-main.used)+'개',{size:16,color:'#d8a494'});}catch{}
+ }else if(main.type==='wall'){const el=b?.querySelector('[data-wall="'+main.row+','+main.col+'"]');land(el,main.points>1?'scoreChain':'tileJoin',source?.[0],0);}else if(main.type==='blocked'){const floor=b?.querySelector('.az-floor');if(floor)effect('cardAction',{el:floor,kind:'ceramicCrack',power:1});}}
+ for(const e of events){if(e.type==='wall'&&e.points)effect('score',{el:target(e.player)?.querySelector('.az-score'),amount:e.points,power:1});if(e.type==='penalty'&&e.loss>0)effect('loss',{el:target(e.player)?.querySelector('.az-score'),amount:e.loss});if(e.type==='round')effect('roundEnd',{text:'라운드 '+(e.round-1)+' 종료',sub:'ROUND '+e.round});}
  if(s.phase!=='end'&&s.turn!==before?.turn&&s.turn===humanSeat)effect('turnStart',{el:target(humanSeat),mine:true});
  }
  function finishGame(r){if(dead||finished||finishing||!r)return;finishing=true;clearTimeout(timer);selection=null;ctx.standingAvatars?.finish(r);render();if(!net)ctx.clearAutosave?.();if(host)net.end(r);const won=r.ranking.some(x=>x.seat===humanSeat&&x.rank===1);const score=target(humanSeat)?.querySelector('.az-score');Promise.resolve(effect(won?'win':'lose',{el:score,board:target(humanSeat)})).then(()=>{if(dead||finished)return;finished=true;ctx.finish?.(r);});}
- function apply(a,reason,fromRemote=false,ai=false){
+ function apply(a,reason,fromRemote=false,ai=false,motionPresented=false){
  if(dead||finished||finishing||!s)return false;
  if(guest){if(!human()||!remoteMoveOK(s,humanSeat,a))return false;waiting=true;selection=null;render();if(!net.move(a)){waiting=false;render();q('.az-hint').textContent='행동 전송 실패 · 다시 선택하세요.';return false;}return true;}
  const seat=s.turn;if(fromRemote?!remote(seat):ai?(seat===humanSeat||remote(seat)):!human())return false;
  if(!remoteMoveOK(s,seat,a))return false;
- const prev=s.events.length,before={turn:s.turn},source=sourceFor(a,seat),next=clone(s);E.apply(next,a);E.validate(next);s=next;selection=null;const events=s.events.slice(prev);
- if(ai&&!ctx.players[seat]?.remote){const ev=events.find(e=>e.type==='draft'||e.type==='wall');let key=reason==='block'?'block':ev?.type==='wall'&&ev.points>=5?'good':ev?.type==='draft'&&ev.n-ev.used>=2?'bad':null;if(key){const line=ctx.say?.(seat,key);if(typeof line==='string'&&line){speech=playerName(seat)+' · '+line;if(host)net.note('say',{seat,line});}}}
+ const prev=s.events.length,before=s,source=motionPresented?null:sourceFor(a,seat),next=clone(s);E.apply(next,a);E.validate(next);s=next;selection=null;const events=s.events.slice(prev);
+ if(ai&&!ctx.players[seat]?.remote){const ev=events.find(e=>e.type==='draft'||e.type==='wall');let key=reason==='block'?'block':ev?.type==='wall'&&ev.points>=5?'good':ev?.type==='draft'&&ev.n-ev.used>=2?'bad':null;if(key){const line=ctx.say?.(seat,key);if(typeof line==='string'&&line){showSpeech(seat,line);if(host)net.note('say',{seat,line});}}}
  render();present(events,before,source);save();if(host)net.publish(s);schedule();return true;}
  function schedule(){clearTimeout(timer);if(dead||finished||finishing||!s||guest)return;if(s.phase==='end'){finishGame(result(s));return;}const acts=E.legal(s),seat=s.turn;if(remote(seat))return;if(human()&&!(s.phase==='wall'&&acts.length===1))return;timer=setTimeout(()=>{if(dead||finished||finishing||s.turn!==seat||remote(seat))return;if(human())apply(acts[0]);else{const p=ctx.players[seat]??{};const b=botChoose(s,p.traits??{},ctx.rng,p);apply(b.move,b.reason,false,true);}},ctx.delay?.(human()?240:550)??550);}
- function choose(src,color){if(!human()||s.phase!=='draft'||!(src===-1?s.center:s.factories[src])?.[color])return false;selection={src,color};render();try{fx?.sfx?.('ui.tap');}catch{}return true;}
- function place(row){if(!legalDraft(row))return false;return apply({type:'draft',...selection,row});}
+ function choose(src,color){if(!human()||s.phase!=='draft'||!(src===-1?s.center:s.factories[src])?.[color])return false;selection=duel&&selection?.src===src&&selection?.color===color?null:{src,color};render();try{fx?.sfx?.('ui.tap');}catch{}return true;}
+ function place(row,motionPresented=false){if(!legalDraft(row))return false;return apply({type:'draft',...selection,row},null,false,false,motionPresented);}
  function start(mode){if(guest||s)return;clearTimeout(timer);s=newGame({players:ctx.players,rng:ctx.rng,mode});speech='';selection=null;render();save();if(host)net.publish(s);if(human())effect('turnStart',{el:target(humanSeat),mine:true});schedule();}
- const shell=()=>`<div class="az-top">${duel?'':'<div class="az-brand">AZUL</div>'}<div class="az-status" role="status"></div><small class="az-supply"></small>${duel?'<button class="az-log-open" data-ui-role="button-secondary" data-log-open>기록</button>':''}</div><div class="az-table"><section class="az-me az-panel">${duel?'':'<div class="az-label">내 작업판</div>'}<div class="az-me-body"></div><div class="az-hint"></div></section><section class="az-market az-panel">${duel?'':'<div class="az-label">타일 공장</div>'}<div class="az-factories"></div><div class="az-center"><div class="az-label">중앙 시장</div><div class="az-tiles az-center-tiles"></div></div>${duel?'':'<div class="az-speech" data-ui-role="bubble-speech" aria-live="polite"></div>'}</section><div class="az-opps"></div></div>${duel?'<dialog class="az-log-dialog" aria-label="진행 기록"><header><strong>진행 기록</strong><button class="az-button" data-ui-role="button-secondary" data-log-close>닫기</button></header><div class="az-log"></div></dialog>':'<section class="az-panel"><div class="az-label">진행 기록</div><div class="az-log"></div></section>'}`;
+ const shell=()=>`<div class="az-top"><div class="az-status" role="status"></div><small class="az-supply"></small>${duel?'<button class="az-log-open" data-ui-role="button-secondary" data-log-open>기록</button><div class="az-actionbar"><div class="az-hint" aria-live="polite"></div><button type="button" data-ui-role="button-secondary" data-cancel-selection hidden>취소</button></div>':''}</div><div class="az-table"><section class="az-me az-panel">${duel?'':'<div class="az-label">내 작업판</div>'}<div class="az-me-body"></div>${duel?'':'<div class="az-hint"></div>'}</section><section class="az-market az-panel">${duel?'':'<div class="az-label">타일 공장</div>'}<div class="az-factories"></div><div class="az-center"><div class="az-label">중앙 시장</div><div class="az-tiles az-center-tiles"></div></div>${duel?'':'<div class="az-speech" data-ui-role="bubble-speech" aria-live="polite"></div>'}</section><div class="az-opps"></div></div>${duel?'<dialog class="az-log-dialog" data-ui-role="panel-modal" aria-label="진행 기록"><header><strong>진행 기록</strong><button class="az-button" data-ui-role="button-secondary" data-log-close>닫기</button></header><div class="az-log"></div></dialog><dialog class="az-score-dialog" data-ui-role="panel-modal" aria-label="점수 상세"><header><strong class="az-score-title"></strong><button class="az-button" data-ui-role="button-secondary" data-score-close>닫기</button></header><div class="az-score-detail"></div></dialog>':'<section class="az-panel"><div class="az-label">진행 기록</div><div class="az-log"></div></section>'}`;
  const content=document.createElement('div');content.style.display='contents';root.append(content);
- function setupShell(){root.classList.toggle('az-duel',duel);content.innerHTML=shell();for(const el of root.querySelectorAll('.az-panel'))ctx.ui?.role?.(el,'panel-standard');}
- const click=e=>{if(dragMaster.dragging)return;if(e.target.closest('[data-log-open]')){q('.az-log-dialog')?.showModal();return;}if(e.target.closest('[data-log-close]')){q('.az-log-dialog')?.close();return;}const mode=e.target.closest('[data-mode]');if(mode){if(!guest&&!s){setupShell();start(mode.dataset.mode);}return;}const ex=e.target.closest('[data-expand]');if(ex){expanded=expanded===+ex.dataset.expand?-1:+ex.dataset.expand;render();return;}if(!human())return;const t=e.target.closest('[data-src]');if(t&&!t.disabled){choose(+t.dataset.src,+t.dataset.color);return;}const w=e.target.closest('[data-wall]');if(w&&+w.dataset.seat===humanSeat&&!w.disabled){const [row,col]=w.dataset.wall.split(',').map(Number);apply({type:'wall',row,col});return;}const b=e.target.closest('[data-row]');if(b&&+b.dataset.seat===humanSeat)place(+b.dataset.row);if(e.target.closest('[data-blocked]'))apply(E.legal(s)[0]);};
+ function setupShell(){root.classList.toggle('az-duel',duel);content.innerHTML=shell();q('.az-score-dialog')?.addEventListener('close',()=>{scoreSeat=null;});for(const el of root.querySelectorAll('.az-panel'))ctx.ui?.role?.(el,'panel-standard');}
+ const click=e=>{if(dragMaster.dragging)return;if(e.target.closest('[data-log-open]')){q('.az-log-dialog')?.showModal();return;}if(e.target.closest('[data-log-close]')){q('.az-log-dialog')?.close();return;}const scoreButton=e.target.closest('[data-score]');if(scoreButton&&s){scoreSeat=+scoreButton.dataset.score;renderScore();q('.az-score-dialog')?.showModal();return;}if(e.target.closest('[data-score-close]')){q('.az-score-dialog')?.close();scoreSeat=null;return;}if(e.target.closest('[data-cancel-selection]')){if(human()){selection=null;render();}return;}const mode=e.target.closest('[data-mode]');if(mode){if(!guest&&!s){setupShell();start(mode.dataset.mode);}return;}const ex=e.target.closest('[data-expand]');if(ex){expanded=expanded===+ex.dataset.expand?-1:+ex.dataset.expand;render();return;}if(!human())return;const t=e.target.closest('[data-src]');if(t&&!t.disabled){choose(+t.dataset.src,+t.dataset.color);return;}const w=e.target.closest('[data-wall]');if(w&&+w.dataset.seat===humanSeat&&!w.disabled){const [row,col]=w.dataset.wall.split(',').map(Number);apply({type:'wall',row,col});return;}const b=e.target.closest('[data-row]');if(b&&+b.dataset.seat===humanSeat)place(+b.dataset.row);if(e.target.closest('[data-blocked]'))apply(E.legal(s)[0]);};
  const key=e=>{const b=e.target.closest('[data-row]');if(b&&+b.dataset.seat===humanSeat&&e.target===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();place(+b.dataset.row);}};
  const dragAllowed=()=>human()&&s.phase==='draft';
  function draftTargets(t){return dragAllowed()?E.legal(s).filter(a=>a.type==='draft'&&a.src===t.src&&a.color===t.color).map(a=>({row:a.row})):[]}
- function selectForDrag(t){selection={src:t.src,color:t.color};for(const el of root.querySelectorAll('[data-src]'))el.classList.toggle('az-selected',+el.dataset.src===t.src&&+el.dataset.color===t.color);const legal=new Set(draftTargets(t).map(a=>a.row));for(const el of root.querySelectorAll('[data-row]')){const ok=+el.dataset.seat===humanSeat&&legal.has(+el.dataset.row);el.classList.toggle('az-valid',ok);el.tabIndex=ok?0:-1}q('.az-hint').textContent='강조된 패턴 줄 또는 바닥에 놓기';}
+ function selectForDrag(t){selection={src:t.src,color:t.color};for(const el of root.querySelectorAll('[data-src]'))el.classList.toggle('az-selected',+el.dataset.src===t.src&&+el.dataset.color===t.color);const legal=new Set(draftTargets(t).map(a=>a.row));for(const el of root.querySelectorAll('[data-row]')){const ok=+el.dataset.seat===humanSeat&&legal.has(+el.dataset.row);el.classList.toggle('az-valid',ok);el.tabIndex=ok?0:-1}q('.az-hint').textContent='강조된 패턴 줄 또는 바닥에 놓기';syncSelection();}
  const dragMaster=BoardDrag.mount(root,{
-  selector:'[data-src][data-color]',enabled:dragAllowed,revision:()=>s,anchor:'center',touchLift:26,
+  selector:'[data-src][data-color]',enabled:dragAllowed,revision:()=>s,anchor:'center',touchLift:26,threshold:8,presentation:(t,a)=>({opacity:a?.ok ? .96 : .70,scale:1,tilt:0}),
   source:n=>{const src=+n.dataset.src,color=+n.dataset.color,count=(src<0?s.center:s.factories[src])?.[color];return count?{src,color,count,old:selection,label:names[color]+' '+count+'개'}:null},
   begin:t=>{if(!draftTargets(t).length)return false;selectForDrag(t);return true},
   ghost:t=>{const n=document.createElement('div');n.style.cssText='display:grid;grid-template-columns:repeat('+Math.min(t.count,4)+',1fr);gap:2px;width:100%;height:100%;align-content:center';for(let i=0;i<t.count;i++){const k=document.createElement('span');k.style.cssText='aspect-ratio:1;display:grid;place-items:center;border-radius:12%;border:1px solid #26342d;background:'+colors[t.color]+';box-shadow:inset 0 1px 2px #fff7;color:white;font-weight:bold';if(imgs[t.color]){k.style.backgroundImage='url('+JSON.stringify(imgs[t.color])+')';k.style.backgroundSize='100% 100%'}else k.textContent=glyph[t.color];n.append(k)}return n},
@@ -153,7 +167,7 @@ function mount(container,ctx){
   target:p=>{const n=BoardDrag.hitDOM(root,p,'[data-row]');return n&&+n.dataset.seat===humanSeat?{row:+n.dataset.row}:null},
   targets:draftTargets,key:a=>String(a.row),validate:(t,a)=>draftTargets(t).some(m=>m.row===a.row),
   preview:(t,a,v)=>{for(const n of root.querySelectorAll('[data-row]'))n.classList.toggle('az-drop',!!a&&v.ok&&+n.dataset.seat===humanSeat&&+n.dataset.row===a.row)},
-  commit:(t,a)=>{if(!draftTargets(t).some(m=>m.row===a.row))return false;selection={src:t.src,color:t.color};if(guest){render();root.querySelector('[data-seat="'+humanSeat+'"][data-row="'+a.row+'"]')?.classList.add('az-drop');q('.az-hint').textContent='놓을 줄을 다시 누르면 방장에게 전송합니다.';return true}return place(a.row)},
+  commit:(t,a,info)=>{if(!draftTargets(t).some(m=>m.row===a.row))return false;selection={src:t.src,color:t.color};if(guest){render();root.querySelector('[data-seat="'+humanSeat+'"][data-row="'+a.row+'"]')?.classList.add('az-drop');q('.az-hint').textContent='놓을 줄을 다시 누르면 방장에게 전송합니다.';return true}return place(a.row,!!info?.motionPresented)},
   end:(t,res)=>{if(!dead&&!res.ok&&res.reason!=='stale'){selection=t.old;render()}}
  });
  root.addEventListener('click',click);root.addEventListener('keydown',key);
@@ -161,9 +175,9 @@ function mount(container,ctx){
  function cancelInteraction(){dragMaster.cancel();selection=null;}
  function receiveView(v,rev){if(dead||finished||finishing||!v||!Number.isInteger(rev)||rev<lastRev)return;if(rev===lastRev)return;const before=s,delta=before?Math.max(0,v.eventCount-before.eventCount):0,events=delta?v.events.slice(-delta):[],a=events.find(x=>x.type==='draft'||x.type==='wall'||x.type==='blocked'),source=a?sourceFor(a.type==='blocked'?{type:'wall',row:a.row}:a,a.player):null;cancelInteraction();lastRev=rev;s=v;waiting=false;render();if(before)present(events,before,source);}
  if(host){offs.push(net.onMove((seat,a)=>remote(seat)&&remoteMoveOK(s,seat,a)&&apply(a,null,true)),net.on('lost',()=>{if(s&&!dead&&!finished){cancelInteraction();render();schedule();}}));}
- if(guest){setupShell();offs.push(net.on('view',receiveView),net.on('reject',()=>{waiting=false;cancelInteraction();if(s){render();q('.az-hint').textContent='행동이 거절됐어. 다시 선택하세요.';}net.sync?.();}),net.on('note',(type,d)=>{if(type==='say'&&d&&typeof d.line==='string'){speech=playerName(d.seat)+' · '+d.line;if(q('.az-speech'))q('.az-speech').textContent=speech;}}),net.on('end',finishGame),net.on('lost',()=>{disconnected=true;waiting=false;cancelInteraction();if(s)render();else q('.az-status').textContent='방장과 연결이 끊겼어요.';}));if(net.view)receiveView(net.view,net.rev);else q('.az-status').textContent='방장 화면을 기다리는 중…';}
+ if(guest){setupShell();offs.push(net.on('view',receiveView),net.on('reject',()=>{waiting=false;cancelInteraction();if(s){render();q('.az-hint').textContent='행동이 거절됐어. 다시 선택하세요.';}net.sync?.();}),net.on('note',(type,d)=>{if(type==='say'&&d&&typeof d.line==='string'){showSpeech(d.seat,d.line);}}),net.on('end',finishGame),net.on('lost',()=>{disconnected=true;waiting=false;cancelInteraction();if(s)render();else q('.az-status').textContent='방장과 연결이 끊겼어요.';}));if(net.view)receiveView(net.view,net.rev);else q('.az-status').textContent='방장 화면을 기다리는 중…';}
  else if(s){setupShell();render();schedule();}else content.innerHTML='<section class="az-setup az-panel" data-ui-role="panel-standard"><div class="az-brand">AZUL</div><p>플레이할 벽면을 선택하세요.</p><button class="az-button" data-ui-role="button-primary" data-mode="classic">기본판</button><button class="az-button" data-ui-role="button-primary" data-mode="gray">회색 벽면</button><p>회색 벽면은 가로·세로 색상 중복이 금지됩니다.</p></section>';
- return {destroy(){dead=true;offs.forEach(off=>off());clearTimeout(timer);cancelInteraction();try{fx?.skip?.();fx?.destroy?.();}catch{}dragMaster.destroy();root.remove();}};
+ return {destroy(){dead=true;offs.forEach(off=>off());clearTimeout(timer);clearTimeout(speechTimer);cancelInteraction();try{fx?.skip?.();fx?.destroy?.();}catch{}dragMaster.destroy();root.remove();}};
 }
 return {meta,newGame,currentSeat:s=>s.turn,isOver:s=>s.phase==='end',legalMoves:E.legal,applyMove:(s,a)=>{try{E.apply(s,a);E.validate(s);return true;}catch{return false;}},botChoose,result,mount,viewFor,remoteMoveOK,engine:E};
 }
@@ -172,29 +186,29 @@ const mod=makeAzul(E,AI); export default mod;
 // MOBILE UI RESET stage 6: native portrait only.
 const MOBILE_PORTRAIT_CSS = `
 @media(max-width:700px) and (orientation:portrait){
-.g-azul.g-azul{box-sizing:border-box;display:flex;flex-direction:column;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:4px;gap:4px}
-.g-azul.g-azul .az-top{padding:3px 43px 3px 3px;min-height:34px;gap:4px}
-.g-azul.g-azul .az-table{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
-.g-azul.g-azul .az-panel{padding:4px!important;min-width:0}
-.g-azul.g-azul .az-opps{gap:3px}
-.g-azul.g-azul .az-opps .az-board:not(.az-expanded){padding:3px;--az-tile:clamp(9px,2.5vw,14px)}
-.g-azul.g-azul .az-opps .az-head{margin:0 0 2px;gap:2px}
-.g-azul.g-azul .az-market{position:relative;overflow:visible}
-.g-azul.g-azul .az-factories{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
-.g-azul.g-azul .az-factory{--az-tile:clamp(17px,5.3vw,28px);min-height:0}
-.g-azul.g-azul .az-factory .az-tiles{gap:2px}
-.g-azul.g-azul .az-center{margin-top:3px;padding:3px;min-height:0;--az-tile:clamp(20px,6vw,30px)}
-.g-azul.g-azul .az-center .az-tiles{gap:3px}
-.g-azul.g-azul .az-label{margin:0 0 3px;font-size:11px}
-.g-azul.g-azul .az-speech{position:absolute!important;inset:auto 3px calc(100% - 2px) 3px!important;min-height:0!important;max-height:4.2em;z-index:25!important;pointer-events:none!important;overflow:hidden;background:#f2e1bf;color:#33281d;padding:4px!important;border-radius:6px}
-.g-azul.g-azul .az-speech:empty{display:none!important}
-.g-azul.g-azul .az-me{flex:1;display:flex;flex-direction:column;justify-content:center}
-.g-azul.g-azul .az-me .az-board{padding:4px}
-.g-azul.g-azul .az-me .az-grid{--az-tile:clamp(20px,calc((100cqw - 40px)/10),36px);gap:4px}
-.g-azul.g-azul .az-me .az-floor{margin-top:4px;padding:2px;gap:3px}
-.g-azul.g-azul .az-me .az-head{margin-bottom:4px;gap:4px}
-.g-azul.g-azul .az-button{min-height:44px}
-.g-azul.g-azul .az-log{max-height:42px;overflow:auto}
+.g-azul.g-azul:not(.az-duel){box-sizing:border-box;display:flex;flex-direction:column;min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:4px;gap:4px}
+.g-azul.g-azul:not(.az-duel) .az-top{padding:3px 43px 3px 3px;min-height:34px;gap:4px}
+.g-azul.g-azul:not(.az-duel) .az-table{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.g-azul.g-azul:not(.az-duel) .az-panel{padding:4px!important;min-width:0}
+.g-azul.g-azul:not(.az-duel) .az-opps{gap:3px}
+.g-azul.g-azul:not(.az-duel) .az-opps .az-board:not(.az-expanded){padding:3px;--az-tile:clamp(9px,2.5vw,14px)}
+.g-azul.g-azul:not(.az-duel) .az-opps .az-head{margin:0 0 2px;gap:2px}
+.g-azul.g-azul:not(.az-duel) .az-market{position:relative;overflow:visible}
+.g-azul.g-azul:not(.az-duel) .az-factories{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.g-azul.g-azul:not(.az-duel) .az-factory{--az-tile:clamp(17px,5.3vw,28px);min-height:0}
+.g-azul.g-azul:not(.az-duel) .az-factory .az-tiles{gap:2px}
+.g-azul.g-azul:not(.az-duel) .az-center{margin-top:3px;padding:3px;min-height:0;--az-tile:clamp(20px,6vw,30px)}
+.g-azul.g-azul:not(.az-duel) .az-center .az-tiles{gap:3px}
+.g-azul.g-azul:not(.az-duel) .az-label{margin:0 0 3px;font-size:11px}
+.g-azul.g-azul:not(.az-duel) .az-speech{position:absolute!important;inset:auto 3px calc(100% - 2px) 3px!important;min-height:0!important;max-height:4.2em;z-index:25!important;pointer-events:none!important;overflow:hidden;background:#f2e1bf;color:#33281d;padding:4px!important;border-radius:6px}
+.g-azul.g-azul:not(.az-duel) .az-speech:empty{display:none!important}
+.g-azul.g-azul:not(.az-duel) .az-me{flex:1;display:flex;flex-direction:column;justify-content:center}
+.g-azul.g-azul:not(.az-duel) .az-me .az-board{padding:4px}
+.g-azul.g-azul:not(.az-duel) .az-me .az-grid{--az-tile:clamp(20px,calc((100cqw - 40px)/10),36px);gap:4px}
+.g-azul.g-azul:not(.az-duel) .az-me .az-floor{margin-top:4px;padding:2px;gap:3px}
+.g-azul.g-azul:not(.az-duel) .az-me .az-head{margin-bottom:4px;gap:4px}
+.g-azul.g-azul:not(.az-duel) .az-button{min-height:44px}
+.g-azul.g-azul:not(.az-duel) .az-log{max-height:42px;overflow:auto}
 }
 `;
 
@@ -203,73 +217,87 @@ const MOBILE_PORTRAIT_CSS = `
 // multi-seat compact/expand path. All rule and drag/FX anchors remain intact.
 const DUEL_UI_CSS = `
 .g-azul.az-duel{
- --az-duel-tile:clamp(18px,min(calc((100vw - 380px)/20),calc((100dvh - 155px)/6)),52px);
- --az-market-tile:clamp(20px,3vw,42px);
- display:flex;flex-direction:column;gap:6px;padding:6px;min-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ --az-duel-tile:clamp(16px,min(calc((100vw - 270px)/20),calc((100dvh - 180px)/6)),52px);
+ --az-market-tile:clamp(13px,min(calc((100vw - 90px)/31),calc((100dvh - 130px)/10)),42px);
+ box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:5px;min-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ font-family:var(--ufk,var(--fk,system-ui,sans-serif));
 }
-.g-azul.az-duel .az-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:2px 43px 4px 4px;min-height:0;border:0;align-items:center}
-.g-azul.az-duel .az-status{font-size:13px;line-height:1.25;grid-column:1;grid-row:1;min-width:0}
-.g-azul.az-duel .az-supply{font-size:10px;line-height:1.25;grid-column:1;grid-row:2}
-.g-azul.az-duel .az-log-open{grid-column:2;grid-row:1/3;min-height:36px;min-width:44px;padding:4px 8px;border:0;border-radius:7px;background:#2d5359;color:#fff4d7;font-weight:700}
-.g-azul.az-duel .az-table{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(158px,.72fr) minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.g-azul.az-duel .az-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 6px;padding:2px 43px 2px 4px;min-height:0;border:0;align-items:center}
+.g-azul.az-duel .az-status{font-size:14px;line-height:1.25;grid-column:1;grid-row:1}
+.g-azul.az-duel .az-supply{font-size:11px;line-height:1.25;grid-column:1;grid-row:2}
+.g-azul.az-duel .az-log-open{grid-column:2;grid-row:1/3;min-height:44px;min-width:44px;padding:3px 8px;border:0;border-radius:8px;background:#315659;color:#fff3dd;font-weight:800}
+.g-azul.az-duel .az-actionbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:44px}
+.g-azul.az-duel .az-hint{font:700 11px/1.2 system-ui;margin:0;min-height:0;color:#ffe8b7}
+.g-azul.az-duel .az-actionbar button{min-height:44px;min-width:44px;font-size:11px}
+.g-azul.az-duel .az-actionbar button[hidden]{display:none!important}
+.g-azul.az-duel .az-table{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.66fr) minmax(0,1fr);gap:7px;align-items:center;min-width:0}
 .g-azul.az-duel .az-me{grid-column:1;grid-row:1;order:unset;display:flex;flex-direction:column;justify-content:center}
 .g-azul.az-duel .az-market{grid-column:2;grid-row:1;order:unset}
 .g-azul.az-duel .az-opps{grid-column:3;grid-row:1;order:unset;display:block;min-width:0;width:100%}
-.g-azul.az-duel .az-panel{padding:2px!important;border:0;background:transparent;box-shadow:none;min-width:0}
-.g-azul.az-duel .az-board{padding:6px;min-width:0;overflow:visible}
-.g-azul.az-duel .az-grid,.g-azul.az-duel .az-floor,
-.g-azul.az-duel .az-opps .az-board:not(.az-expanded) .az-grid,
-.g-azul.az-duel .az-opps .az-board:not(.az-expanded) .az-floor{
- --az-tile:min(var(--az-duel-tile),calc((100cqw - 34px)/10));
-}
+.g-azul.az-duel .az-panel[data-ui-role]{padding:0!important;border:0!important;background:none;box-shadow:none;min-width:0}
+.g-azul.az-duel .az-board{container-type:inline-size;padding:5px;min-width:0;overflow:visible;border:0;border-radius:11px;background-color:#e7deca;box-shadow:0 4px 0 #736953,0 6px 10px #0003}
+.g-azul.az-duel .az-board.az-active{outline:2px solid #e4c57b;outline-offset:0;box-shadow:0 3px 0 #aa8a4c,0 0 12px #edc36c52}
+.g-azul.az-duel .az-grid,.g-azul.az-duel .az-floor,.g-azul.az-duel .az-opps .az-board:not(.az-expanded) .az-grid,.g-azul.az-duel .az-opps .az-board:not(.az-expanded) .az-floor{--az-tile:min(var(--az-duel-tile),calc((100cqw - 24px)/10))}
 .g-azul.az-duel .az-grid,.g-azul.az-duel .az-opps .az-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
 .g-azul.az-duel .az-col{gap:2px}
-.g-azul.az-duel .az-line,.g-azul.az-duel .az-wallrow{gap:2px;min-height:var(--az-tile);padding:0}
-.g-azul.az-duel .az-opps .az-floor,.g-azul.az-duel .az-floor{display:flex;gap:3px;margin-top:4px;padding:2px;align-items:end}
+.g-azul.az-duel .az-line,.g-azul.az-duel .az-wallrow{position:relative;gap:1px;min-height:var(--az-tile);padding:0;border:0}
+.g-azul.az-duel .az-tile{border-radius:10%}
+.g-azul.az-duel .az-tile.az-ghost{opacity:.35}
+.g-azul.az-duel .az-tile.az-selected{outline:2px solid #ffdc83;outline-offset:1px;transform:translateY(-1px);z-index:2}
+.g-azul.az-duel .az-valid{outline:2px solid #238d69!important;background-color:#80bf8b42}
+.g-azul.az-duel [data-preview]::after{content:attr(data-preview);position:absolute;left:2px;bottom:0;z-index:3;font:700 10px/1.2 system-ui;color:#fff;background:#245e48;border-radius:3px;padding:1px 3px;pointer-events:none;max-width:100%;width:max-content;white-space:nowrap}
+.g-azul.az-duel .az-opps .az-floor,.g-azul.az-duel .az-floor{position:relative;display:flex;gap:2px;margin-top:3px;padding:0;align-items:end}
 .g-azul.az-duel .az-floorcell{font-size:10px;line-height:1.1}
-.g-azul.az-duel .az-opps .az-info,.g-azul.az-duel .az-info{display:flex;flex-wrap:wrap;font:700 10px/1.25 system-ui;margin-top:3px;gap:2px 6px}
+.g-azul.az-duel .az-opps .az-info,.g-azul.az-duel .az-info{display:flex;flex-wrap:wrap;font:700 10px/1.2 system-ui;margin-top:3px;gap:2px 6px}
 .g-azul.az-duel .az-compact,.g-azul.az-duel .az-expand{display:none}
-.g-azul.az-duel .az-head,.g-azul.az-duel .az-opps .az-head{display:flex;flex-wrap:nowrap;gap:7px;margin:0 0 4px;min-height:43px}
+.g-azul.az-duel .az-head,.g-azul.az-duel .az-opps .az-head{isolation:isolate;position:relative;display:flex;align-items:center;flex-wrap:nowrap;gap:6px;margin:0 0 3px;padding:2px 4px;min-height:64px;height:64px;border:0;border-radius:8px;background:linear-gradient(135deg,#d4dece,#c3d1c8);overflow:hidden}
+.g-azul.az-duel .az-active .az-head{background:linear-gradient(135deg,#e4dfb8,#cad7bd)}
+.g-azul.az-duel .az-watermark{position:absolute;z-index:-1;inset:0 0 0 28%;background-size:auto 145%;background-position:center 25%;background-repeat:no-repeat;opacity:.2;pointer-events:none}
+.g-azul.az-duel .az-watermark:not(.az-standing-mark){background-size:contain;background-position:center}
+.g-azul.az-duel .az-active .az-watermark{opacity:.26}
 .g-azul.az-duel .az-person{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
-.g-azul.az-duel .az-name,.g-azul.az-duel .az-opps .az-name{font-size:14px;line-height:1.2}
-.g-azul.az-duel .az-person .az-speech,.g-azul.az-duel .az-person .az-speech:empty{
- display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;position:static!important;inset:auto!important;
- overflow:hidden;pointer-events:none;min-height:0!important;height:2.4em;max-height:2.4em;padding:0!important;border:0;box-shadow:none;background:transparent;color:#344b4d;font:11px/1.2 system-ui;overflow-wrap:anywhere
-}
-.g-azul.az-duel .az-score,.g-azul.az-duel .az-opps .az-score{font-size:24px;flex:none}
-.g-azul.az-duel .az-head [data-avatar][data-ui-role]{width:43px;height:45px;padding:0;border-radius:0;flex:none}
-.g-azul.az-duel .az-head [data-avatar]>.av.ba-profile-standing{border-radius:0!important;overflow:visible!important}
-.g-azul.az-duel .az-factories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;justify-items:center}
-.g-azul.az-duel .az-factory{--az-tile:var(--az-market-tile);width:100%;max-width:calc(2*var(--az-market-tile) + 22px);min-height:0;aspect-ratio:1}
+.g-azul.az-duel .az-name,.g-azul.az-duel .az-opps .az-name{font-size:15px;font-weight:800;line-height:1.15}
+.g-azul.az-duel .az-seat-state{font:700 10px/1.2 system-ui;color:#34584c}
+.g-azul.az-duel .az-person .az-speech{position:static!important;inset:auto!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;pointer-events:none;height:2.4em;max-height:2.4em;padding:0!important;border:0;box-shadow:none;background:transparent;color:#25413d;font:11px/1.2 system-ui;overflow-wrap:anywhere}
+.g-azul.az-duel .az-person .az-speech[hidden]{display:none!important}
+.g-azul.az-duel .az-score-open{display:flex;flex-direction:column;justify-content:center;align-items:center;flex:none;min-width:48px;min-height:44px;padding:2px 5px;border:0;border-radius:6px;background:#ffffff40;color:#244e51;cursor:pointer}
+.g-azul.az-duel .az-score-open small{font:700 9px/1 system-ui}
+.g-azul.az-duel .az-score,.g-azul.az-duel .az-opps .az-score{font-size:26px;flex:none}
+.g-azul.az-duel .az-head [data-avatar][data-ui-role], [data-ui-theme] .g-azul.az-duel .az-head [data-avatar][data-ui-role]{width:58px;height:62px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;flex:none}
+.g-azul.az-duel .az-head [data-avatar]>.av.ba-profile-standing,.g-azul.az-duel .az-head [data-avatar]>.av[data-ba-standing]{width:100%!important;height:100%!important;border-radius:0!important;overflow:visible!important;background-position:center bottom!important;background-repeat:no-repeat!important}
+.g-azul.az-duel .az-factories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;justify-items:center}
+.g-azul.az-duel .az-factory{--az-tile:var(--az-market-tile);width:100%;max-width:calc(2*var(--az-market-tile) + 14px);min-height:0;aspect-ratio:1;border:0;box-shadow:0 3px 4px #0004}
 .g-azul.az-duel .az-factory .az-tiles{gap:2px}
 .g-azul.az-duel .az-factory small{bottom:1px;font-size:8px}
-.g-azul.az-duel .az-center{--az-tile:var(--az-market-tile);padding:4px;margin-top:5px;min-height:0;border-radius:8px}
-.g-azul.az-duel .az-center .az-tiles{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-content:center;min-height:calc(4*var(--az-market-tile) + 9px)}
-.g-azul.az-duel .az-center .az-label{font:700 10px/1.2 system-ui;margin:0 0 3px}
-.g-azul.az-duel .az-hint{font:700 11px/1.25 system-ui;min-height:2.5em;margin:3px 0 0;padding:0 3px;display:flex;align-items:center}
-.g-azul.az-duel .az-log-dialog{width:min(90vw,440px);max-height:min(70dvh,560px);padding:12px;border:0;border-radius:12px;background:#efe1c4;color:#233a40}
-.g-azul.az-duel .az-log-dialog::backdrop{background:#0008}
-.g-azul.az-duel .az-log-dialog header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.g-azul.az-duel .az-log-dialog .az-log{max-height:50dvh;overflow:auto}
-[data-ui-theme] .g-azul.az-duel .az-head [data-avatar][data-ui-role]{width:43px;height:45px;padding:0}
-[data-ui-theme] .g-azul.az-duel .az-score[data-ui-role]:not(#_):not(#_){font-size:24px;min-height:28px}
-@media(orientation:portrait),(max-width:760px){
- .g-azul.az-duel{
- --az-duel-tile:clamp(16px,min(calc((100vw - 54px)/10),calc((100dvh - 344px)/16)),48px);
- --az-market-tile:clamp(16px,min(calc((100vw - 92px)/10),calc((100dvh - 344px)/16)),34px);
- padding:4px;gap:4px
- }
+.g-azul.az-duel .az-center{--az-tile:var(--az-market-tile);padding:3px;margin-top:4px;min-height:0;border:0;border-radius:8px;background:#122c3250}
+.g-azul.az-duel .az-center .az-tiles{display:grid;grid-template-columns:repeat(6,var(--az-market-tile));grid-template-rows:repeat(3,var(--az-market-tile));justify-content:center;align-content:center;gap:2px}
+.g-azul.az-duel .az-center .az-label{font:700 10px/1.2 system-ui;margin:0 0 2px}
+.g-azul.az-duel .az-log-dialog,.g-azul.az-duel .az-score-dialog{box-sizing:border-box;width:min(94vw,460px);max-height:min(80dvh,640px);padding:12px;border:0;border-radius:12px;background:#efe8d6;color:#233a40}
+.g-azul.az-duel dialog::backdrop{background:#0008}
+.g-azul.az-duel dialog header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+.g-azul.az-duel dialog .az-log,.g-azul.az-duel .az-score-detail{max-height:62dvh;overflow:auto;overscroll-behavior:contain}
+.g-azul.az-duel .az-score-detail{font:14px/1.4 system-ui;color:inherit}
+.g-azul.az-duel .az-score-total{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:#80808018}
+.g-azul.az-duel .az-score-total strong{font-size:28px}
+.g-azul.az-duel .az-score-note{padding:8px 0;color:inherit;font-size:12px}
+.g-azul.az-duel .az-score-bonus,.g-azul.az-duel .az-score-round{padding:8px;border-top:1px solid #8885}
+.g-azul.az-duel .az-score-round h4{font-size:13px;margin:0 0 4px}
+.g-azul.az-duel .az-score-round div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+[data-ui-theme] .g-azul.az-duel .az-score[data-ui-role]:not(#_):not(#_){font-size:26px;min-height:26px}
+@media(orientation:portrait),(max-width:620px){
+ .g-azul.az-duel{--az-duel-tile:clamp(15px,min(calc((100vw - 39px)/10),calc((100dvh - 330px)/16)),48px);--az-market-tile:clamp(15px,min(calc((100vw - 66px)/10),var(--az-duel-tile)),34px);padding:4px;gap:3px}
  .g-azul.az-duel .az-table{display:flex;flex-direction:column;justify-content:space-evenly;align-items:stretch;gap:4px}
  .g-azul.az-duel .az-opps{order:0;flex:none}
  .g-azul.az-duel .az-market{order:1;flex:none}
  .g-azul.az-duel .az-me{order:2;flex:none}
  .g-azul.az-duel .az-board{max-width:660px;margin-inline:auto;padding:4px}
- .g-azul.az-duel .az-grid,.g-azul.az-duel .az-opps .az-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;--az-tile:min(var(--az-duel-tile),calc((100cqw - 34px)/10))}
- .g-azul.az-duel .az-floor,.g-azul.az-duel .az-opps .az-floor{--az-tile:min(var(--az-duel-tile),calc((100cqw - 34px)/10));margin-top:3px;padding:0 2px}
- .g-azul.az-duel .az-head,.g-azul.az-duel .az-opps .az-head{margin:0 0 3px;min-height:40px}
  .g-azul.az-duel .az-factories{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;max-width:660px;margin-inline:auto}
  .g-azul.az-duel .az-center{max-width:660px;margin:3px auto 0}
- .g-azul.az-duel .az-center .az-tiles{display:grid;grid-template-columns:repeat(8,var(--az-market-tile));grid-template-rows:repeat(2,var(--az-market-tile));justify-content:center;align-content:center;gap:3px;min-height:calc(2*var(--az-market-tile) + 3px)}
- .g-azul.az-duel .az-hint{max-width:660px;width:100%;margin:2px auto 0}
+ .g-azul.az-duel .az-center .az-tiles{grid-template-columns:repeat(8,var(--az-market-tile));grid-template-rows:repeat(2,var(--az-market-tile))}
+}
+@media(max-height:720px) and (orientation:portrait){
+ .g-azul.az-duel .az-head,.g-azul.az-duel .az-opps .az-head{height:54px;min-height:54px}
+ .g-azul.az-duel .az-head [data-avatar][data-ui-role],[data-ui-theme] .g-azul.az-duel .az-head [data-avatar][data-ui-role]{height:52px;width:48px}
+ .g-azul.az-duel{--az-duel-tile:clamp(14px,min(calc((100vw - 39px)/10),calc((100dvh - 304px)/16)),40px)}
 }
 `;
