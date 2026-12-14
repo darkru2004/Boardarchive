@@ -244,7 +244,7 @@ const DUEL_UI_CSS = `
 .g-azul.az-duel .az-factory .az-tiles{gap:2px}
 .g-azul.az-duel .az-factory small{bottom:1px;font-size:8px}
 .g-azul.az-duel .az-center{--az-tile:var(--az-market-tile);padding:4px;margin-top:5px;min-height:0;border-radius:8px}
-.g-azul.az-duel .az-center .az-tiles{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-content:center;min-height:calc(2*var(--az-market-tile) + 3px)}
+.g-azul.az-duel .az-center .az-tiles{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-content:center;min-height:calc(4*var(--az-market-tile) + 9px)}
 .g-azul.az-duel .az-center .az-label{font:700 10px/1.2 system-ui;margin:0 0 3px}
 .g-azul.az-duel .az-hint{font:700 11px/1.25 system-ui;min-height:2.5em;margin:3px 0 0;padding:0 3px;display:flex;align-items:center}
 .g-azul.az-duel .az-log-dialog{width:min(90vw,440px);max-height:min(70dvh,560px);padding:12px;border:0;border-radius:12px;background:#efe1c4;color:#233a40}
@@ -255,8 +255,8 @@ const DUEL_UI_CSS = `
 [data-ui-theme] .g-azul.az-duel .az-score[data-ui-role]:not(#_):not(#_){font-size:24px;min-height:28px}
 @media(orientation:portrait),(max-width:760px){
  .g-azul.az-duel{
- --az-duel-tile:clamp(16px,min(calc((100vw - 54px)/10),calc((100dvh - 310px)/12)),48px);
- --az-market-tile:clamp(16px,min(calc((100vw - 92px)/10),calc((100dvh - 310px)/13)),34px);
+ --az-duel-tile:clamp(16px,min(calc((100vw - 54px)/10),calc((100dvh - 344px)/16)),48px);
+ --az-market-tile:clamp(16px,min(calc((100vw - 92px)/10),calc((100dvh - 344px)/16)),34px);
  padding:4px;gap:4px
  }
  .g-azul.az-duel .az-table{display:flex;flex-direction:column;justify-content:space-evenly;align-items:stretch;gap:4px}
@@ -269,7 +269,7 @@ const DUEL_UI_CSS = `
  .g-azul.az-duel .az-head,.g-azul.az-duel .az-opps .az-head{margin:0 0 3px;min-height:40px}
  .g-azul.az-duel .az-factories{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;max-width:660px;margin-inline:auto}
  .g-azul.az-duel .az-center{max-width:660px;margin:3px auto 0}
- .g-azul.az-duel .az-center .az-tiles{display:grid;grid-template-columns:repeat(8,var(--az-market-tile));grid-template-rows:repeat(2,var(--az-market-tile));justify-content:center;align-content:center;gap:3px}
+ .g-azul.az-duel .az-center .az-tiles{display:grid;grid-template-columns:repeat(8,var(--az-market-tile));grid-template-rows:repeat(2,var(--az-market-tile));justify-content:center;align-content:center;gap:3px;min-height:calc(2*var(--az-market-tile) + 3px)}
  .g-azul.az-duel .az-hint{max-width:660px;width:100%;margin:2px auto 0}
 }
 `;
