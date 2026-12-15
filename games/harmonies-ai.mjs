@@ -1,7 +1,12 @@
 import {CARDS} from './harmonies-data.mjs';
-import {CELLS,NEIGHBORS,legalMoves,canPlace,score,canSettle} from './harmonies-rules.mjs';
-const coords=new Map(CELLS.map((c,i)=>[c.join(','),i]));
-const patterns=CARDS.map(c=>CELLS.map(([q,r],i)=>Array.from({length:6},(_,rot)=>c.pattern.map(([a,b,stack])=>{for(let k=0;k<rot;k++)[a,b]=[-b,a+b];return [coords.get([q+a,r+b].join(',')),stack]})).filter(p=>p.every(([i])=>i!==undefined))));
+import {geometryOf,legalMoves,canPlace,score,canSettle} from './harmonies-rules.mjs';
+import {orientations} from './harmonies-expansions.mjs';
+const patternCache=new Map();
+function patternsFor(board){
+ const {cells,index}=geometryOf(board);
+ if(!patternCache.has(cells))patternCache.set(cells,CARDS.map(c=>cells.map(([q,r])=>orientations(c.pattern,!!c.mirror).map(p=>p.map(([a,b,stack])=>[index.get([q+a,r+b].join(',')),stack])).filter(p=>p.every(([i])=>i!==undefined)))));
+ return patternCache.get(cells);
+}
 const top=a=>a.at(-1)||0;
 function deficit(stack,target,locked){
  if(target[0]===0){if(stack.length===2&&top(stack)===6&&[2,3,6].includes(stack[0]))return 0;if(locked)return Infinity;if(!stack.length)return 2;return stack.length===1&&[2,3,6].includes(stack[0])?1:Infinity;}
@@ -10,8 +15,8 @@ function deficit(stack,target,locked){
  return target.length-stack.length;
 }
 function opportunity(p,id,limit=2){
- let best=[];
- for(let i=0;i<CELLS.length;i++)if(p.cubes[i]===null){
+ let best=[];const patterns=patternsFor(p.board);
+ for(let i=0;i<p.board.length;i++)if(p.cubes[i]===null){
   let d=Infinity;
   for(const pat of patterns[id][i]){let n=0;for(const [j,stack] of pat){n+=deficit(p.board[j],stack,p.cubes[j]!==null);if(n>=d)break;}d=Math.min(d,n);}
   if(Number.isFinite(d))best.push(d);
@@ -26,11 +31,11 @@ function potential(p,id,placed=0,limit=2){
 function boardValue(p,side,lv,traits){
  let v=score(p,side);
  if(lv>=3){
-  for(let i=0;i<23;i++){const st=p.board[i],t=top(st);if(p.cubes[i]!==null)continue;
+  for(let i=0;i<p.board.length;i++){const st=p.board[i],t=top(st);if(p.cubes[i]!==null)continue;
    if(t===3)v+=st.length===2?2.1:1.1;
-   if(t===2&&!NEIGHBORS[i].some(j=>top(p.board[j])===2))v+=st.length*.65;
+   if(t===2&&!geometryOf(p.board).neighbors[i].some(j=>top(p.board[j])===2))v+=st.length*.65;
    if(t===6&&st.length===1)v+=.9;
-   if(lv>=4&&t===5&&!NEIGHBORS[i].some(j=>top(p.board[j])===5))v+=.8;
+   if(lv>=4&&t===5&&!geometryOf(p.board).neighbors[i].some(j=>top(p.board[j])===5))v+=.8;
   }
  }
  if(lv>=4){const limit=lv>=9?3:lv>=6?2:1;const weight=(lv>=8?1.0:lv>=6?.83:.65)*(0.85+(traits.patience??5)*.03);for(const c of p.cards)if(c.placed<CARDS[c.id].points.length)v+=weight*potential(p,c.id,c.placed,limit);}
@@ -46,7 +51,7 @@ function search(p,colors,side,lv,traits){
  const width=lv>=10?5:lv>=9?3:lv>=8?2:1;
  let beam=[{p,colors,v:0}];
  while(beam[0]?.colors.length){
-  const out=[];for(const node of beam)for(const c of new Set(node.colors))for(let i=0;i<23;i++)if(canPlace(node.p,c,i)){
+  const out=[];for(const node of beam)for(const c of new Set(node.colors))for(let i=0;i<p.board.length;i++)if(canPlace(node.p,c,i)){
    const q=copy(node.p);q.board[i].push(c);const left=node.colors.slice();left.splice(left.indexOf(c),1);out.push({p:q,colors:left,v:evaluate(q,side,lv,traits)});
   }
   if(!out.length)return -1e6;
@@ -74,7 +79,7 @@ export function botChoose(s,traits={},rng){
   let best=take[0],value=-Infinity;
   for(const m of take){const colors=s.market[m.slot];let v;
    if(lv<=3)v=colors.reduce((a,c)=>a+({1:1.2,2:1.5,3:.8,4:1.8,5:1.2,6:.7}[c]||0),0)+colors.filter(c=>p.board.some((_,i)=>canPlace(p,c,i)&&p.board[i].length)).length*(lv===3?.6:.2);
-   else if(lv<=5)v=colors.reduce((a,c)=>{let b=-Infinity;for(let i=0;i<23;i++)if(canPlace(p,c,i)){let q=copy(p);q.board[i].push(c);b=Math.max(b,evaluate(q,s.side,lv,traits)-base)}return a+b;},0);
+   else if(lv<=5)v=colors.reduce((a,c)=>{let b=-Infinity;for(let i=0;i<p.board.length;i++)if(canPlace(p,c,i)){let q=copy(p);q.board[i].push(c);b=Math.max(b,evaluate(q,s.side,lv,traits)-base)}return a+b;},0);
    else v=search(p,colors,s.side,lv,traits)-base;
    if(lv>=7){const rival=s.players.filter((_,i)=>i!==s.active);v+=.05*(traits.aggression??5)*colors.reduce((a,c)=>a+rival.filter(r=>r.board.some(st=>c===4&&top(st)===3||c===2&&top(st)===2)).length,0);}
    if(v>value){best=m;value=v;}
