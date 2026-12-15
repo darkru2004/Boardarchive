@@ -80,7 +80,7 @@ export function mount(container,ctx){
  head.append(btn('점수',scorePanel));boardLabel.textContent='내 보드';
  let coords=[],builtSide=null;
  function ensureBoard(side){
-  if(builtSide===side)return;builtSide=side;coords=geometryFor(side).cells;world.replaceChildren();cells.length=0;anchors.clear();
+  if(builtSide===side)return;builtSide=side;coords=geometryFor(side).cells;for(const n of cells)n.remove();cells.length=0;anchors.clear();
  for(let i=0;i<coords.length;i++){const [x,y]=xy(coords[i]),n=btn('',()=>{},'hm-cell');n.style.left=x+'px';n.style.top=y+'px';n.dataset.cell=String(i);n.append(e('div','hm-hex'));n.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();chooseCell(i);}};for(let j=0;j<4;j++){const a=e('div','hm-anchor');a.style.marginTop=(14-j*10)+'px';a.dataset.cube=String(j===3);a.hidden=true;n.append(a);anchors.set(i+':'+j,a);}world.append(n);cells.push(n);}
   const points=coords.map(xy),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs)-49,y=Math.min(...ys)-49;
   camera.setBounds({x,y,width:Math.max(...xs)-x+49,height:Math.max(...ys)-y+49},{preserveScale:false});camera.reset();drawCamera();
