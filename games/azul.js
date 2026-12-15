@@ -49,12 +49,12 @@ const newGame=({players,rng,mode='classic'})=>E.create(players.length,mode,Math.
 function scoreLedger(s,seat){
  const b=s.players[seat],events=s.events||[],bonus=E.bonuses(b),applied=b.bonus||0;
  let round=1,gain=0,loss=0,raw=0,placed=0,rows=[],group={round,gain:0,loss:0,raw:0,tiles:[]};
- const flush=()=>{if(group.tiles.length||group.raw||group.loss)rows.push(group);};
+ const flush=()=>{if(group.tiles.length||group.raw||group.loss||group.settled)rows.push(group);};
  for(const e of events){
   if(e.type==='round'){flush();round=e.round;group={round,gain:0,loss:0,raw:0,tiles:[]};continue;}
   if(e.player!==seat)continue;
   if(e.type==='wall'){gain+=e.points;placed++;group.gain+=e.points;group.tiles.push({row:e.row,color:e.color,points:e.points});}
-  if(e.type==='penalty'){raw+=e.raw;loss+=e.loss;group.raw+=e.raw;group.loss+=e.loss;}
+  if(e.type==='penalty'){raw+=e.raw;loss+=e.loss;group.raw+=e.raw;group.loss+=e.loss;group.settled=true;}
  }
  flush();
  const complete=(s.eventCount??events.length)===events.length&&placed===b.placed&&raw===b.penalties&&gain-loss+applied===b.score;
@@ -87,7 +87,7 @@ function mount(container,ctx){
  const style=document.createElement('style');style.textContent=AZUL_TABLE_CSS;root.append(style);
  const q=sel=>root.querySelector(sel),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const duel=ctx.players.length===2;const net=ctx.net||null,host=net?.role==='host',guest=net?.role==='guest',offs=[],remote=seat=>host&&net.isRemote(seat);const me=ctx.players.findIndex(p=>p.human),humanSeat=guest?net.seat:me<0?0:me;
- let s=null,selection=null,timer=null,dead=false,finished=false,expanded=-1,speech='',waiting=false,disconnected=!!(guest&&net.lost),lastRev=-1,finishing=false,speechTimer=null,speechSeat=null,scoreSeat=null,detailSeat=null;const fx=ctx.fx?.scope?.(root);function effect(scene,opts={}){try{return Promise.resolve(fx?.play?.(scene,opts)).catch(()=>{});}catch{return Promise.resolve();}}
+ let s=null,selection=null,timer=null,dead=false,finished=false,expanded=-1,speech='',waiting=false,disconnected=!!(guest&&net.lost),lastRev=-1,finishing=false,speechTimer=null,speechSeat=null,scoreSeat=null,detailSeat=null,publicHistory=[];const fx=ctx.fx?.scope?.(root);function effect(scene,opts={}){try{return Promise.resolve(fx?.play?.(scene,opts)).catch(()=>{});}catch{return Promise.resolve();}}
  const art=(group,i=0)=>{const slots=ctx.artAt?.(group);return (Array.isArray(slots)?slots[i]:ctx.art?.(group)?.[i])??null;};
  const imgs=Array.from({length:5},(_,i)=>art('tile',i));
  function setImg(el,url){if(el&&url)el.style.backgroundImage='url('+JSON.stringify(url)+')';}
@@ -132,7 +132,7 @@ function mount(container,ctx){
  q('.az-log').textContent='';for(const ev of s.events.slice(-36).reverse()){const el=document.createElement('div');el.textContent=ev.type==='draft'?`${playerName(ev.player)} · ${names[ev.color]} ${ev.n}개 → ${ev.row<0?'바닥':ev.row+1+'줄'}`:ev.type==='wall'?`${playerName(ev.player)} · ${ev.row+1}행 ${names[ev.color]} 벽면 +${ev.points}점`:ev.type==='penalty'?`${playerName(ev.player)} · 바닥 −${ev.loss}점${ev.raw!==ev.loss?' (원래 −'+ev.raw+'점)':''}`:ev.type==='round'?`라운드 ${ev.round}`:ev.type==='blocked'?`${playerName(ev.player)} · 배치 불가`:'게임 종료';q('.az-log').append(el);}
  }
  function syncSelection(){if(!s)return;const hint=q('.az-hint'),cancel=q('[data-cancel-selection]'),preview=q('.az-preview-line');const valid=human()&&s.phase==='draft'&&selection;root.classList.toggle('az-choosing',!!valid);if(cancel)cancel.hidden=!valid;if(preview)preview.textContent='';if(!valid)return;const n=(selection.src<0?s.center:s.factories[selection.src])?.[selection.color]||0,b=s.players[humanSeat],labels=[];if(hint)hint.textContent=names[selection.color]+' '+n+'개 · 놓을 줄 선택';for(const el of root.querySelectorAll('.az-me [data-row].az-valid')){const r=+el.dataset.row,used=r<0?0:Math.min(n,r+1-b.lines[r].n),extra=n-used;const label=r<0?'바닥 '+n:(r+1)+'줄 '+used+(extra?'(+'+extra+'↓)':'');labels.push(label);el.title=label;}if(preview)preview.textContent=labels.join(' · ');}
- function renderScore(){const b=s?.players[scoreSeat],dialog=q('.az-score-dialog');if(!b||!dialog)return;const l=scoreLedger(s,scoreSeat),v=l.bonus;
+ function renderScore(){const b=s?.players[scoreSeat],dialog=q('.az-score-dialog');if(!b||!dialog)return;const audit=guest?{...s,events:publicHistory}:s,l=scoreLedger(audit,scoreSeat),v=l.bonus;
  const item=(label,value)=>`<div class="az-ledger-row"><span>${label}</span><b>${value}</b></div>`;
  const equation=l.complete?item('벽면 배치 누적 득점','+'+l.gain)+item('실제 바닥 감점','−'+l.loss):item('보너스 전 순득점',l.net+'점');
  dialog.querySelector('.az-score-title').textContent=playerName(scoreSeat)+' · 점수 구성';
@@ -189,7 +189,7 @@ function mount(container,ctx){
  root.addEventListener('click',click);root.addEventListener('keydown',key);
  if(!net&&ctx.resumeState){try{s=clone(ctx.resumeState);E.validate(s);if(s.n!==ctx.players.length||s.phase==='end')s=null;}catch{s=null;}}
  function cancelInteraction(){dragMaster.cancel();selection=null;}
- function receiveView(v,rev){if(dead||finished||finishing||!v||!Number.isInteger(rev)||rev<lastRev)return;if(rev===lastRev)return;const before=s,delta=before?Math.max(0,v.eventCount-before.eventCount):0,events=delta?v.events.slice(-delta):[],a=events.find(x=>x.type==='draft'||x.type==='wall'||x.type==='blocked'),source=a?sourceFor(a.type==='blocked'?{type:'wall',row:a.row}:a,a.player):null;cancelInteraction();lastRev=rev;s=v;waiting=false;render();if(before)present(events,before,source);}
+ function receiveView(v,rev){if(dead||finished||finishing||!v||!Number.isInteger(rev)||rev<lastRev)return;if(rev===lastRev)return;const before=s,delta=before?Math.max(0,v.eventCount-before.eventCount):0,events=delta?v.events.slice(-delta):[],a=events.find(x=>x.type==='draft'||x.type==='wall'||x.type==='blocked'),source=a?sourceFor(a.type==='blocked'?{type:'wall',row:a.row}:a,a.player):null;cancelInteraction();lastRev=rev;const count=v.eventCount??v.events.length,start=count-v.events.length;if(start===0)publicHistory=v.events.slice();else if(start<=publicHistory.length&&publicHistory.length<=count)publicHistory=publicHistory.slice(0,start).concat(v.events);else publicHistory=[];s=v;waiting=false;render();if(before)present(events,before,source);}
  if(host){offs.push(net.onMove((seat,a)=>remote(seat)&&remoteMoveOK(s,seat,a)&&apply(a,null,true)),net.on('lost',()=>{if(s&&!dead&&!finished){cancelInteraction();render();schedule();}}));}
  if(guest){setupShell();offs.push(net.on('view',receiveView),net.on('reject',()=>{waiting=false;cancelInteraction();if(s){render();q('.az-hint').textContent='행동이 거절됐어. 다시 선택하세요.';}net.sync?.();}),net.on('note',(type,d)=>{if(type==='say'&&d&&typeof d.line==='string'){showSpeech(d.seat,d.line);}}),net.on('end',finishGame),net.on('lost',()=>{disconnected=true;waiting=false;cancelInteraction();if(s)render();else q('.az-status').textContent='방장과 연결이 끊겼어요.';}));if(net.view)receiveView(net.view,net.rev);else q('.az-status').textContent='방장 화면을 기다리는 중…';}
  else if(s){setupShell();render();schedule();}else content.innerHTML='<section class="az-setup az-panel" data-ui-role="panel-standard"><div class="az-brand">AZUL</div><p>플레이할 벽면을 선택하세요.</p><button class="az-button" data-ui-role="button-primary" data-mode="classic">기본판</button><button class="az-button" data-ui-role="button-primary" data-mode="gray">회색 벽면</button><p>회색 벽면은 가로·세로 색상 중복이 금지됩니다.</p></section>';
