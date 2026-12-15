@@ -11,6 +11,14 @@ export function difficultyPool(pool, difficulty, botsNeeded, gameId, rng) {
   const sk = c => traitsFor(c, gameId).skill;
   const sorted = rng.shuffle(pool).sort((a, b) => sk(a) - sk(b));   // 동점은 무작위
   const size = Math.min(pool.length, Math.max(botsNeeded, Math.ceil(pool.length / 3)));
+  // Azul C2: the enlarged roster must not push intermediate bots into the introductory table.
+  // Use actual character levels, not a global change or a runtime skill override.
+  if (gameId === 'azul') {
+    const band = difficulty === 'easy' ? sorted.filter(c => sk(c) <= 3)
+      : difficulty === 'normal' ? sorted.filter(c => sk(c) >= 4 && sk(c) <= 7)
+      : difficulty === 'hard' ? sorted.filter(c => sk(c) >= 8) : [];
+    if (band.length >= botsNeeded) return band;
+  }
   const start = difficulty === 'easy' ? 0 : difficulty === 'hard' ? pool.length - size : Math.floor((pool.length - size) / 2);
   return sorted.slice(start, start + size);
 }
