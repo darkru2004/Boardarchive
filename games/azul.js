@@ -80,7 +80,7 @@ function botChoose(s,t={},rng,opts={}){
  if(t.random)return {move:acts[Math.floor(rand(rng)*acts.length)],reason:'random'};
  if(acts.length===1)return {move:acts[0],reason:v.phase==='wall'?'wall':'forced'};
  const blend=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
- const connect=blend(skill,2,5),plan=blend(skill,4,8),denyWeight=blend(skill,5,9),look=blend(skill,7,10);
+ const connect=blend(skill,2,6),plan=blend(skill,4,8),denyWeight=blend(skill,5,9),look=blend(skill,7,10);
  const supply=w=>{const a=w.center.slice();for(const f of w.factories)for(let c=0;c<5;c++)a[c]+=f[c];return a;};
  function wallQuality(b,r,c,k,mode){
   const wall=b.wall.map(row=>row.slice());wall[r][k]=c;
@@ -101,8 +101,9 @@ function botChoose(s,t={},rng,opts={}){
    for(const k of E.columns({...board,wall},r,c,w.mode))val=Math.max(val,wallQuality({...board,wall},r,c,k,w.mode));cache.set(key,val);return val;};
   const denial=(c,n)=>{const key=c*101+n;if(demands.has(key))return demands.get(key);let best=0;for(let i=0;i<w.n;i++){if(i===w.turn)continue;const o=w.players[i];let q=0;for(let r=0;r<5;r++)if(E.eligible(o,r,c)){const need=r+1-o.lines[r].n;const ks=E.columns(o,r,c,w.mode);if(ks.length)q=Math.max(q,Math.min(n,need)/need*(1+Math.max(...ks.map(k=>E.scoreAt(o.wall,r,k))))*(n>=need?1:.5));}const weight=traits?(t.targetMode==='leader'&&o.score===leader?1.35:1)*(opts.rivalSeats?.includes(i)?1.15:1):1;best+=q*weight;}best/=w.n-1;demands.set(key,best);return best;};
   return E.legal(w).map(a=>{const n=(a.src<0?w.center:w.factories[a.src])[a.color],marker=a.src<0&&w.marker?1:0,r=a.row,c=a.color,need=r<0?0:r+1-board.lines[r].n,used=Math.min(n,need),spill=n-used,left=need-used;
-   let q=0;if(r>=0){const l=board.lines[r],easy=used*.65+(left===0?3:0)+(l.n?.35:0),remaining=avail[c]-n,prob=left===0?1:Math.min(.84,.12+remaining/(left*(w.n+.5))),val=value(r,c),smart=(used/need)*Math.max(.2,val)*(.55+.45*prob)+used*.22+(left===0?1.6:0)+(l.n?.42:0)-(left>remaining?.8:0);
-    q=easy*(1-connect)+smart*connect; if(skill>=8)q=q*.45+AI.normal(w,a,avail,true)*.55;
+   let q=0;if(r>=0){const l=board.lines[r],easy=used*.55+(left===0?3:0)+(l.n?.35:0),remaining=avail[c]-n,prob=left===0?1:Math.min(.84,.12+remaining/(left*(w.n+.5))),val=value(r,c),smart=(used/need)*Math.max(.2,val)*(.55+.45*prob)+used*.22+(left===0?1.6:0)+(l.n?.42:0)-(left>remaining?.8:0);
+    q=easy*(1-connect)+smart*connect; // Beginners prefer a completed row over an uncertain investment.
+    if(skill<4&&r>0&&left>0)q-=.75*(4-skill); if(skill>=8)q=q*.45+AI.normal(w,a,avail,true)*.55;
     if(plan&&left===0&&board.wall[r].filter(x=>x>=0).length===4){const ours=board.score+E.bonuses(board).total+Math.max(1,val)+2,others=Math.max(...opp.map(o=>o.score+E.bonuses(o).total));q+=plan*(ours>=others?1.7:-2.0);}
    }
    const raw=E.P[Math.min(7,board.floor.length+spill+marker)]-E.P[board.floor.length];q-=(raw*(1.4-.23*connect)+spill*.23)*(skill>=8&&r>=0?.45:1);q+=marker*(.15+.95*plan)*(skill>=8&&r>=0?.45:1);
