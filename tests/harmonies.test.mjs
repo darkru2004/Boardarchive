@@ -48,3 +48,23 @@ for(let n=1;n<=4;n++)for(const side of ['A','B'])for(const spirits of [false,tru
  games++;actions+=steps;
 }
 console.log('Harmonies P0:',games,'games,',actions,'actions; rotation, scoring, conservation and deterministic setup passed');
+
+import {botChoose} from '../games/harmonies-ai.mjs';
+import {viewFor,remoteMoveOK} from '../games/harmonies.js';
+let aiGames=0;
+for(let n=1;n<=4;n++){
+ const rng=rngFor(n+10);let state=newGame({players:players(n),rng,options:{side:n%2?'A':'B',spirits:true}});
+ let steps=0;
+ while(!isOver(state)&&steps++<1000){
+  const seat=state.seats[state.active],view=viewFor(state,seat);
+  assert(view.bag.every(x=>x===null));assert(view.deck.every(x=>x===null));
+  assert(view.players.every(p=>p.seat===seat||p.spiritOffer.every(x=>x===null)));
+  assert.deepEqual(view.players[state.active].spiritOffer,state.players[state.active].spiritOffer);
+  const move=botChoose(state,{skill:n+2},rng).move;
+  assert(remoteMoveOK(state,seat,move));assert(!remoteMoveOK(state,-1,move));
+  applyMove(state,move);
+  if(steps%10===0)state=JSON.parse(JSON.stringify(state));
+ }
+ assert(isOver(state));assert.equal(result(state).detail.length,n);aiGames++;
+}
+console.log('Harmonies AI/save/network projection:',aiGames,'games');
