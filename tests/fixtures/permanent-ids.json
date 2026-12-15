@@ -64,7 +64,8 @@
   "uno-golf",
   "the-resistance",
   "ready-set-bet",
-  "fox-in-the-forest-duet"
+  "fox-in-the-forest-duet",
+  "harmonies"
  ],
  "characters": [
   "rapi",
@@ -1525,6 +1526,13 @@
    "cover": 1,
    "bet-chip": 1,
    "chip-number": 7
+  },
+  "harmonies": {
+   "animal": 42,
+   "land": 6,
+   "cube": 2,
+   "bg": 1,
+   "cover": 1
   }
  },
  "text": {
@@ -1648,6 +1656,7 @@
   "uno-golf": 1,
   "the-resistance": 1,
   "ready-set-bet": 1,
-  "fox-in-the-forest-duet": 1
+  "fox-in-the-forest-duet": 1,
+  "harmonies": 1
  }
 }
