@@ -1533,7 +1533,11 @@
   },
   "faraway": {
    "region": 68,
-   "sanctuary": 45
+   "sanctuary": 45,
+   "region-expansion": 9,
+   "sanctuary-expansion": 8,
+   "spirit": 13,
+   "meteor": 15
   }
  },
  "text": {
