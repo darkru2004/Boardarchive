@@ -363,15 +363,16 @@ async function resumeNote(app, entry, holder, setupBox) {
 // ================= 도감: 캐릭터 셀렉트 =================
 export async function dexView(app, root) {
   const [recs, aptitude] = await Promise.all([listRecords(app.storage), getAptitude(app)]);
-  const profiles = characterExperience(recs, app.characters);
-  const club = clubRelationships(profiles, app.characters);
-  const met = app.characters.filter(c => profiles[c.id].played > 0).length;
-  root.append(top('캐릭터 도감', 'BOARD GAME CLUB', `<b>${met}</b> / ${app.characters.length}<br>MET`));
-  if (!app.characters.length) { root.append(h('div', { class: 'paper' }, '캐릭터 데이터가 없습니다.')); return; }
-  const sel = app.characters.find(c => c.id === app.dexSel) || app.characters[0];
+  const roster = activeOnly(app.characters);
+  const profiles = characterExperience(recs, roster);
+  const club = clubRelationships(profiles, roster);
+  const met = roster.filter(c => profiles[c.id].played > 0).length;
+  root.append(top('캐릭터 도감', 'BOARD GAME CLUB', `<b>${met}</b> / ${roster.length}<br>MET`));
+  if (!roster.length) { root.append(h('div', { class: 'paper' }, '캐릭터 데이터가 없습니다.')); return; }
+  const sel = roster.find(c => c.id === app.dexSel) || roster[0];
   const profile = profiles[sel.id];
   const rank = sel.traits.skill >= 9 ? 'S' : sel.traits.skill >= 7 ? 'A' : 'B';
-  const rivals = sel.relations.filter(r => r.type === 'rival').map(r => app.lookup(r.id).name.split(' ').pop());
+  const rivals = sel.relations.filter(r => r.type === 'rival' && roster.some(c => c.id === r.id)).map(r => app.lookup(r.id).name.split(' ').pop());
   const line = (sel.lines.win || sel.lines.start || [])[0];
   const input = h('input', { type: 'file', accept: 'image/*', style: 'display:none', id: 'portraitFile', onchange: async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -406,9 +407,9 @@ export async function dexView(app, root) {
     h('button',{class:'btn small',onclick:()=>openCharacterExchange(app)},'캐릭터 JSON 관리'),
     h('button', { class: 'btn go small', onclick: () => input.click() }, profileArt?.standing?'예비 초상화 설정':app.portraits.has(sel.id) ? '초상화 바꾸기' : '초상화 넣기'),
     app.portraits.has(sel.id) ? h('button', { class: 'btn small', onclick: async () => { await app.storage.del('portraits', sel.id); app.portraits.delete(sel.id); toast('초상화를 지웠어요'); app.render(); } }, profileArt?.standing?'예비 초상화 지우기':'지우기') : null, input));
-  root.append(h('div', { class: 'thumbs', style: 'background:#00000026;padding:14px 8px 10px' }, ...app.characters.map(c =>
+  root.append(h('div', { class: 'thumbs', style: 'background:#00000026;padding:14px 8px 10px' }, ...roster.map(c =>
     h('button', { class: 'th dex' + (c.id === sel.id ? ' on' : ''), 'data-id': c.id, onclick: () => { app.dexSel = c.id; app.render(); } },
-      dexAvatar(c), c.name.split(' ').pop(), h('small', {}, c.status === 'retired' ? '퇴역' : profiles[c.id].played ? `${profiles[c.id].played}전 · ${profiles[c.id].experience.label}` : '미대면')))));
+      dexAvatar(c), c.name.split(' ').pop(), h('small', {}, profiles[c.id].played ? `${profiles[c.id].played}전 · ${profiles[c.id].experience.label}` : '미대면')))));
   root.append(relationshipPanel(app, sel, profile, club));
   root.append(masteryPanel(app, profile));
   root.append(aptitudePanel(app, sel.id, aptitude));
@@ -650,7 +651,7 @@ export async function settingsView(app, root) {
   P.data.append(h('div', { class: 'paper', style: '--r:-.3deg' },
     h('h3', {}, '앱 정보'),
     h('div', { class: 'muted' }, `앱 v${APP_VERSION} · 기록 형식 v${SCHEMA.record} · 백업 형식 v${SCHEMA.backup}`),
-    h('div', { class: 'muted' }, `캐릭터 ${app.characters.length}명 (데이터 v${app.charactersVersion ?? '-'}) · 게임 ${app.games.length}개`),
+    h('div', { class: 'muted' }, `캐릭터 ${activeOnly(app.characters).length}명 (데이터 v${app.charactersVersion ?? '-'}) · 게임 ${app.games.length}개`),
     app.charErrors.length ? h('div', { class: 'muted', style: 'margin-top:8px;color:var(--danger)' }, `캐릭터 데이터 경고 ${app.charErrors.length}건: ${app.charErrors[0]}`) : null));
 
   P.data.append(h('div', { class: 'paper', style: '--r:.4deg' },

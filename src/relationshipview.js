@@ -10,7 +10,7 @@ function selectCharacter(app,id,label,extra=null){
 export function relationshipPanel(app,character,profile,club){
  const r=relationshipProfile(profile),b=r.bond,v=r.rival,p=r.partner;
  const labels=[['가장 친숙한 멤버',club.familiar,club.familiar?.bond.label],['대표 라이벌',club.rival,club.rival?.rival.label],['대표 협동 파트너',club.partner,club.partner?.partner.label]];
- const known=new Map(app.characters.map(c=>[c.id,c]));
+ const known=new Map(app.characters.filter(c=>c.status!=='retired').map(c=>[c.id,c]));
  const fixed=(character.relations||[]).filter(x=>known.has(x.id));
  const relationRow=(x)=>selectCharacter(app,x.id,known.get(x.id).name,typeName[x.type]||x.type);
  return h('section',{class:'paper dex-relationships','aria-label':'클럽 관계'},
