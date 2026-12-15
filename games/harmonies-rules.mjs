@@ -123,5 +123,5 @@ export function result(s){
  const sorted=scores.slice().sort((a,b)=>b.score-a.score||b.animals-a.animals);
  const ranking=sorted.map((r,i)=>({seat:r.seat,score:r.score,rank:1+sorted.findIndex(x=>x.score===r.score&&x.animals===r.animals)}));
  let suns;if(s.solo){const p=s.players[0],spirit=p.cards.find(c=>CARDS[c.id].spirit);suns=[40,70,90,110,130,140,150,160].filter(x=>scores[0].score>=x).length+(s.side==='A'?1:0)+(!spirit?2:[32,33,36,37,40].includes(spirit.id)?1:0);}
- return {ranking,scores,summary:'하모니즈 정산',...(s.solo?{mode:'solo',suns}:{})};
+ return {ranking,scores,detail:scores.map(x=>({seat:x.seat,score:x.score,...x.detail,animalCount:x.animals})),summary:'하모니즈 정산',...(s.solo?{mode:'solo',suns}:{})};
 }
