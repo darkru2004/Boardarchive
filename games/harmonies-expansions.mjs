@@ -3,8 +3,9 @@
 // C layout transcribed from official diagram: 26 spaces; central hole (3,0).
 const build=(columns)=>Object.freeze(columns.flatMap((ys,q)=>ys.map(y=>Object.freeze([q,(y-q)/2]))));
 export const C_CELLS=build([[2,4,6],[1,3,5,7],[0,2,4,6],[-1,1,5,7],[0,2,4,6],[1,3,5,7],[2,4,6]]);
-// D preliminary transcription (25 spaces); ordinary mask is not yet approved for play.
+// D: 25 spaces. Ordinary mask transcribed from official diagram p.9; the secondary review's count disagrees, so D is not yet exposed in setup.
 export const D_CELLS=build([[2,4],[1,3,5],[2,4,6],[1,3,5,7],[2,4,6],[1,3,5,7],[0,2,4,6],[1,3]]);
+export const D_ORDINARY=Object.freeze(D_CELLS.flatMap(([q,r],i)=>[[0,1],[0,2],[1,0],[1,2],[6,-3],[7,-3],[7,-2]].some(([a,b])=>a===q&&b===r)?[i]:[]));
 const dirs=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
 export function makeGeometry(cells){
  const index=new Map(cells.map((p,i)=>[p.join(','),i]));
