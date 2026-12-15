@@ -1,5 +1,5 @@
 import {CARDS,COLORS} from './harmonies-data.mjs';
-import {CELLS,score,scoreDetails,newGame,legalMoves,applyMove,currentSeat,isOver,result} from './harmonies-rules.mjs';
+import {geometryFor,score,scoreDetails,newGame,legalMoves,applyMove,currentSeat,isOver,result} from './harmonies-rules.mjs';
 import {botChoose} from './harmonies-ai.mjs';
 import {BoardSpace} from '../core/board-space.js';
 import {BoardDrag} from '../src/board-drag.js';
@@ -75,15 +75,22 @@ export function mount(container,ctx){
  function showCard(id,placed=0,move=null){const c=CARDS[id],p=open(names[id]);const big=e('div','hm-large');big.append(renderCard(id,placed));p.append(big,e('p','',c.spirit?spiritHints[id-32]:'누적 점수: '+c.points.join(' / ')),e('p','','주황 테두리가 동물 큐브를 놓는 자리야. 회전은 가능하고 반사는 불가. 높이와 색이 정확히 일치해야 해.'));
   if(move&&legal().some(m=>same(m,move)))p.append(btn('선택',()=>{overlay.hidden=true;act(move)}));
  }
- function scorePanel(){if(!s)return;const p=s.players[watch],d=scoreDetails(p,s.side),box=open((playerInfo(p.seat)?.name??'플레이어')+' · '+score(p,s.side)+'점');for(const [k,v] of Object.entries(d))box.append(detailRow(scoreNames[k],v+'점'));box.append(e('p','','빈칸 '+p.board.filter(x=>!x.length).length+' / 23 · 동물 '+p.cubes.filter(c=>c!==null&&!CARDS[c].spirit).length+'마리'));}
+ function scorePanel(){if(!s)return;const p=s.players[watch],d=scoreDetails(p,s.side),box=open((playerInfo(p.seat)?.name??'플레이어')+' · '+score(p,s.side)+'점');for(const [k,v] of Object.entries(d))box.append(detailRow(scoreNames[k],v+'점'));box.append(e('p','','빈칸 '+p.board.filter(x=>!x.length).length+' / '+p.board.length+' · 동물 '+p.cubes.filter(c=>c!==null&&!CARDS[c].spirit).length+'마리'));}
  const detailRow=(label,value)=>{const row=e('div','hm-detail-row');row.append(e('span','',label),e('b','',value));return row};
  head.append(btn('점수',scorePanel));boardLabel.textContent='내 보드';
- for(let i=0;i<CELLS.length;i++){const [x,y]=xy(CELLS[i]),n=btn('',()=>{},'hm-cell');n.style.left=x+'px';n.style.top=y+'px';n.dataset.cell=String(i);n.append(e('div','hm-hex'));n.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();chooseCell(i);}};for(let j=0;j<4;j++){const a=e('div','hm-anchor');a.style.marginTop=(14-j*10)+'px';a.dataset.cube=String(j===3);a.hidden=true;n.append(a);anchors.set(i+':'+j,a);}world.append(n);cells.push(n);}
+ let coords=[],builtSide=null;
+ function ensureBoard(side){
+  if(builtSide===side)return;builtSide=side;coords=geometryFor(side).cells;world.replaceChildren();cells.length=0;anchors.clear();
+ for(let i=0;i<coords.length;i++){const [x,y]=xy(coords[i]),n=btn('',()=>{},'hm-cell');n.style.left=x+'px';n.style.top=y+'px';n.dataset.cell=String(i);n.append(e('div','hm-hex'));n.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();chooseCell(i);}};for(let j=0;j<4;j++){const a=e('div','hm-anchor');a.style.marginTop=(14-j*10)+'px';a.dataset.cube=String(j===3);a.hidden=true;n.append(a);anchors.set(i+':'+j,a);}world.append(n);cells.push(n);}
+  const points=coords.map(xy),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs)-49,y=Math.min(...ys)-49;
+  camera.setBounds({x,y,width:Math.max(...xs)-x+49,height:Math.max(...ys)-y+49},{preserveScale:false});camera.reset();drawCamera();
+ }
+
  const camera=BoardSpace.createCamera({bounds:{x:-49,y:-49,width:362,height:410},viewportWidth:320,viewportHeight:320,maxZoom:3,padding:5});
  const drawCamera=()=>{const c=camera.snapshot();world.style.transform='translate('+(c.viewportWidth/2-c.x*c.scale)+'px,'+(c.viewportHeight/2-c.y*c.scale)+'px) scale('+c.scale+')'};
  const resize=()=>{if(board.clientWidth&&board.clientHeight){camera.resize(board.clientWidth,board.clientHeight);drawCamera()}};
  const ro=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;ro?.observe(board);
- const hit=p=>{const rect=board.getBoundingClientRect();if(!BoardDrag.inside(p,rect))return null;const w=camera.screenToWorld(p.x-rect.left,p.y-rect.top);let best=null,d=Infinity;CELLS.forEach((c,i)=>{const [x,y]=xy(c),a=Math.hypot(w.x-x,w.y-y);if(a<d&&a<43){best=i;d=a}});return best};
+ const hit=p=>{const rect=board.getBoundingClientRect();if(!BoardDrag.inside(p,rect))return null;const w=camera.screenToWorld(p.x-rect.left,p.y-rect.top);let best=null,d=Infinity;coords.forEach((c,i)=>{const [x,y]=xy(c),a=Math.hypot(w.x-x,w.y-y);if(a<d&&a<43){best=i;d=a}});return best};
  tools.addEventListener('pointerdown',ev=>ev.stopPropagation());
  const gestures=BoardSpace.bindGestures(board,camera,{enabled:()=>!drag?.active,onChange:drawCamera,onTap:p=>{const rect=board.getBoundingClientRect(),i=hit({x:p.x+rect.left,y:p.y+rect.top});if(i!==null)chooseCell(i)}});
  for(const [t,fn] of [['−',()=>camera.zoomAt(camera.snapshot().zoom/1.35)],['+',()=>camera.zoomAt(camera.snapshot().zoom*1.35)],['전체',()=>camera.reset()]])tools.append(btn(t,()=>{fn();drawCamera()}));
@@ -94,7 +101,7 @@ export function mount(container,ctx){
  function chooseCell(i){const m=selectedMove(i);if(m)act(m);}
  function renderBoard(){
   const p=s.players[watch],ts=[];boardLabel.textContent=(watch===me()?'내 보드':(playerInfo(p.seat)?.name??'상대')+' 보드')+' · '+score(p,s.side)+'점';
-  for(let i=0;i<23;i++){const st=p.board[i],cube=p.cubes[i],n=cells[i];n.dataset.legal=String(!!selectedMove(i));n.dataset.locked=String(cube!==null);n.setAttribute('aria-label',(i+1)+'번 칸 '+st.map(c=>labels[c]).join(' ') +(cube!==null?' '+names[cube]:''));
+  for(let i=0;i<p.board.length;i++){const st=p.board[i],cube=p.cubes[i],n=cells[i];n.dataset.legal=String(!!selectedMove(i));n.dataset.locked=String(cube!==null);n.setAttribute('aria-label',(i+1)+'번 칸 '+st.map(c=>labels[c]).join(' ') +(cube!==null?' '+names[cube]:''));
    for(let j=0;j<4;j++){const a=anchors.get(i+':'+j),visible=j===3?cube!==null:j<st.length;a.hidden=!visible;if(j===3)a.style.marginTop=(14-st.length*10)+'px';if(!visible)continue;
     const type=j===3?(CARDS[cube].spirit?'spirit':'cube'):'land'+st[j];ts.push({id:'b'+watch+'-'+i+'-'+j,type,quantity:1,location:{boardId:'harmonies',anchorId:i+':'+j},visibility:'public',interactive:false});}
   }
@@ -114,7 +121,7 @@ export function mount(container,ctx){
  }
  function refreshSelection(){renderBoard();for(const w of held.querySelectorAll('.hm-card')){const b=w.querySelector('[data-id]');w.dataset.sel=String(sel?.type==='settle'&&+b?.dataset.id===sel.id);}for(const b of pending.querySelectorAll('[data-color]'))b.dataset.sel=String(sel?.type==='place'&&+b.dataset.color===sel.color);}
  function render(){
-  if(dead||!s)return;rev++;seats.replaceChildren();market.replaceChildren();pending.replaceChildren();actions.replaceChildren();
+  if(dead||!s)return;ensureBoard(s.side);rev++;seats.replaceChildren();market.replaceChildren();pending.replaceChildren();actions.replaceChildren();
   s.players.forEach((p,i)=>{const info=playerInfo(p.seat),b=btn('',()=>{watch=i;sel=null;render()},'hm-seat');b.dataset.watch=String(watch===i);b.dataset.active=String(s.active===i&&!s.over);const a=ctx.avatar?.(p.seat,22);if(a?.nodeType)b.append(a);b.append(e('span','',p.seat===mySeat?'나':info?.name??'AI'),e('b','',score(p,s.side)+'점'));seats.append(b)});
   const ls=legal();s.market.forEach((g,slot)=>{const b=btn('',()=>act({type:'take',slot}),'hm-group');b.disabled=!ls.some(m=>m.type==='take'&&m.slot===slot);g.forEach(c=>b.append(dot(c)));if(!g.length)b.textContent='·';b.setAttribute('aria-label',g.map(c=>labels[c]).join(' '));market.append(b);});
   for(const c of new Set(s.pending)){const b=btn('',()=>{sel={type:'place',color:c};refreshSelection()},'hm-pick');b.append(dot(c),doc.createTextNode('×'+s.pending.filter(x=>x===c).length));b.disabled=!ls.some(m=>m.type==='place'&&m.color===c);b.dataset.drag='place';b.dataset.color=String(c);pending.append(b);}
@@ -141,7 +148,7 @@ export function mount(container,ctx){
  function schedule(){clearTimeout(timer);timer=null;if(dead||guest||!s||s.over)return;const seat=currentSeat(s),p=playerInfo(seat);if(seat===mySeat||host&&net.isRemote(seat))return;timer=setTimeout(()=>{timer=null;if(dead||guest||s.over||currentSeat(s)!==seat||host&&net.isRemote(seat))return;try{const choice=botChoose(s,p?.traits??{},ctx.rng);act(choice.move,true,choice.reason)}catch(err){status.textContent='AI 오류: '+err.message;}},ctx.delay?.(160)??160);}
  let drag=BoardDrag.mount(root,{selector:'[data-drag]',enabled:human,revision:()=>rev,source:n=>n.dataset.drag==='place'?{type:'place',color:+n.dataset.color}:{type:'settle',id:+n.dataset.id},target:p=>hit(p),validate:(d,i)=>i!==null&&!!selectedMove(i,d),ghost:d=>d.type==='place'?dot(d.color):e('div','hm-fallback-token','◆'),ghostSize:()=>({width:44,height:44}),preview:(_d,i,v)=>{cells.forEach((n,j)=>n.classList.toggle('hm-hover',j===i&&v.ok))},commit:(d,i)=>{const m=selectedMove(i,d);return m?act(m,false,'',true):false},end:()=>cells.forEach(n=>n.classList.remove('hm-hover')),touchLift:8});
  function start(options){if(guest)return;s=newGame({players,rng:ctx.rng,options});watch=me();setup.hidden=true;layout.hidden=false;render();camera.reset();drawCamera();save();schedule()}
- function setupUI(){setup.replaceChildren(e('h3','','하모니즈'),e('p','','보드 면과 자연의 정령을 선택해.'));const select=e('select');for(const side of ['A','B']){const o=e('option','',side==='A'?'A면 · 강':'B면 · 섬');o.value=side;select.append(o)}const lab=e('label'),check=e('input');check.type='checkbox';lab.append(check,doc.createTextNode(' 자연의 정령'));setup.append(select,lab,btn('시작',()=>start({side:select.value,spirits:check.checked})))}
+ function setupUI(){setup.replaceChildren(e('h3','','하모니즈'),e('p','','보드 면과 자연의 정령을 선택해.'));const select=e('select');for(const side of ['A','B','C']){const o=e('option','',side==='A'?'A면 · 강':side==='B'?'B면 · 섬':'C면 · 다양성 (Crescendo)');o.value=side;select.append(o)}const lab=e('label'),check=e('input');check.type='checkbox';lab.append(check,doc.createTextNode(' 자연의 정령'));setup.append(select,lab,btn('시작',()=>start({side:select.value,spirits:check.checked})))}
  function receive(v,r){if(dead||!v||r<lastNet)return;waiting=false;lost=false;if(r===lastNet){if(s)render();return;}lastNet=r;ack?.resolve(true);ack=null;if(drag.needsSync)drag.reconcile();if(v.setup){setup.hidden=false;layout.hidden=true;setup.textContent='방장이 게임을 준비 중';return;}s=v;watch=me();sel=null;setup.hidden=true;layout.hidden=false;render();if(s.over)finish();}
  if(host){offs.push(net.onMove((seat,m)=>{if(dead||!net.isRemote(seat)||!remoteMoveOK(s,seat,m))return false;return act(m,false,'',false,true)}),net.on('lost',schedule),net.on('restored',schedule));}
  if(guest){offs.push(net.on('view',receive),net.on('reject',()=>{waiting=false;ack?.resolve(false);ack=null;if(s)render()}),net.on('end',r=>{endRes=r;finish()}),net.on('lost',()=>{lost=true;waiting=false;ack?.reject(new Error('connection lost'));ack=null;if(s)render()}),net.on('restored',()=>{lost=false;if(s)render()}),net.on('note',(type,d)=>{if(type==='say'&&d?.text){speech.textContent=(playerInfo(d.seat)?.name??'AI')+' · '+String(d.text).slice(0,200);speech.hidden=false;clearTimeout(speechTimer);speechTimer=setTimeout(()=>speech.hidden=true,2200)}}));endRes=net.result;receive(net.view,net.rev);}
