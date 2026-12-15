@@ -18,7 +18,9 @@ try:
   assert page.locator('#nav a').count()==4
   ids=page.eval_on_selector_all('#allGrid .gcard','els => els.map(e=>e.dataset.id)')
   expected=page.evaluate("window.__ba.games.filter(g=>g.variantOf!=='uno').map(g=>g.id)")
-  assert page.evaluate("window.__ba.games.filter(g=>g.variantOf==='uno').every(g=>g.id==='uno-expansion')")
+  # UNO family now has five registered variants, all hidden behind its single archive card.
+  variants=page.evaluate("window.__ba.games.filter(g=>g.variantOf==='uno').map(g=>g.id)")
+  assert sorted(variants)==sorted(['uno-expansion','uno-all-wild','uno-no-mercy','uno-spin','uno-golf']),variants
   assert len(ids)==len(set(ids)) and sorted(ids)==sorted(expected),(ids,expected)
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
