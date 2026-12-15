@@ -45,7 +45,22 @@ const meta={id:'azul',name:'아줄',version:'0.3.1',players:{min:2,max:4},minute
 const names=['파랑','노랑','빨강','검정','흰색'],glyph=['●','✿','◆','✦','✚'],colors=['#166d9e','#dba72c','#b94040','#30343c','#e5eee9'];
 const rand=r=>typeof r==='function'?r():r?.next?.()??Math.random(),clone=s=>JSON.parse(JSON.stringify(s));
 const newGame=({players,rng,mode='classic'})=>E.create(players.length,mode,Math.floor(rand(rng)*4294967296),0);
-const result=s=>({ranking:s.players.map((b,seat)=>({seat,score:b.score,rank:1+s.players.filter(o=>o.score>b.score||(o.score===b.score&&E.bonuses(o).rows>E.bonuses(b).rows)).length})),summary:s.players.map(b=>b.score).join(' : '),detail:{mode:s.mode,round:s.round,penalties:s.players.map(b=>b.penalties),bonuses:s.players.map(b=>b.bonus)}});
+// Read-only score audit. Actual floor deductions are not the raw penalty total.
+function scoreLedger(s,seat){
+ const b=s.players[seat],events=s.events||[],bonus=E.bonuses(b),applied=b.bonus||0;
+ let round=1,gain=0,loss=0,raw=0,placed=0,rows=[],group={round,gain:0,loss:0,raw:0,tiles:[]};
+ const flush=()=>{if(group.tiles.length||group.raw||group.loss)rows.push(group);};
+ for(const e of events){
+  if(e.type==='round'){flush();round=e.round;group={round,gain:0,loss:0,raw:0,tiles:[]};continue;}
+  if(e.player!==seat)continue;
+  if(e.type==='wall'){gain+=e.points;placed++;group.gain+=e.points;group.tiles.push({row:e.row,color:e.color,points:e.points});}
+  if(e.type==='penalty'){raw+=e.raw;loss+=e.loss;group.raw+=e.raw;group.loss+=e.loss;}
+ }
+ flush();
+ const complete=(s.eventCount??events.length)===events.length&&placed===b.placed&&raw===b.penalties&&gain-loss+applied===b.score;
+ return {seat,score:b.score,complete,gain:complete?gain:null,loss:complete?loss:null,raw:b.penalties,net:b.score-applied,bonus:{rows:bonus.rows,cols:bonus.cols,colors:bonus.colors,total:bonus.total,applied},pending:E.P[b.floor.length],ended:s.phase==='end',rounds:complete?rows:[]};
+}
+const result=s=>({ranking:s.players.map((b,seat)=>({seat,score:b.score,rank:1+s.players.filter(o=>o.score>b.score||(o.score===b.score&&E.bonuses(o).rows>E.bonuses(b).rows)).length})),summary:s.players.map(b=>b.score).join(' : '),detail:{mode:s.mode,round:s.round,penalties:s.players.map(b=>b.penalties),bonuses:s.players.map(b=>b.bonus),scoreLedger:s.players.map((b,i)=>scoreLedger(s,i))}});
 const same=(a,b)=>a.type===b.type&&(a.type==='wall'?a.row===b.row&&a.col===b.col:a.src===b.src&&a.color===b.color&&a.row===b.row);
 function botChoose(s,t={},rng,opts={}){
  const v=E.publicView(s),acts=E.legal(v),skill=t.skill??5,agg=(t.aggression??5)/10,risk=(t.risk??5)/10,pat=(t.patience??5)/10,level=skill>=7?'hard':skill<=3?'easy':'normal';
@@ -91,7 +106,7 @@ function mount(container,ctx){
  const bonus=E.bonuses(b),isExpanded=expanded===i;
  const lastScore=duel?s.events.slice().reverse().find(e=>e.player===i&&(e.type==='wall'||e.type==='penalty'&&e.loss>0)):null;
  const delta=lastScore?(lastScore.type==='wall'?'+'+lastScore.points:'−'+lastScore.loss):'';
- const score=`<button type="button" class="az-score-open" data-score="${i}" aria-label="${esc(playerName(i))} 점수 상세"><span class="az-score">${b.score}</span></button>`;
+ const score=`<button type="button" class="az-score-open" data-score="${i}" aria-label="${esc(playerName(i))} 점수 구성 보기" title="점수 구성 보기"><span class="az-score">${b.score}</span><span class="az-score-caption">점수</span></button>`;
  const name=`<span class="az-name" title="${esc(playerName(i))}">${esc(playerName(i))}${s.nextStart===i?' · ①':''}</span>`;
  const person=`<span class="az-person">${name}<span class="az-seat-state">${s.phase!=='end'&&s.turn===i?'● 차례':own?'내 작업판':'−'+E.P[b.floor.length]}${delta?' · '+delta:''}</span>${own?'':`<span class="az-speech" data-speaker="${i}" aria-live="polite" hidden></span>`}</span>`;
  return `<section class="az-board ${s.turn===i?'az-active':''} ${isExpanded?'az-expanded':''}" data-board="${i}"><header class="az-head"><span class="az-watermark" aria-hidden="true"></span><span data-ui-role="${s.turn===i?'avatar-active':'avatar-inactive'}" data-avatar="${i}"></span>${person}${score}</header><div class="az-grid"><div class="az-col">${left}</div><div class="az-col">${right}</div></div> ${duel||own?'':`<button type="button" class="az-compact" data-expand="${i}" aria-label="${esc(playerName(i))} 작업판 상세"><span class="az-mini-wall">${b.wall.flatMap((row,r)=>row.map((c,k)=>tile(c<0&&s.mode==='classic'?(k-r+5)%5:c,c<0&&s.mode==='classic'?'az-ghost':''))).join('')}</span><span class="az-mini-lines">${b.lines.map((l,r)=>`<span class="az-mini-line" style="--mini-color:${l.n?colors[l.color]:'#ffffff18'}" aria-label="${r+1}줄 ${l.n}개">${l.n}/${r+1}</span>`).join('')}</span><span class="az-detail-caption">작업판 보기 ›</span></button>`}<div class="az-foot"><div class="az-floor ${own&&legalDraft(-1)?'az-valid':''}" data-row="-1" data-seat="${i}" role="button" tabindex="${own&&legalDraft(-1)?0:-1}" aria-label="바닥 감점 줄">${floor}</div><div class="az-info"><span>가로 ${bonus.rows} · 세로 ${bonus.cols} · 색상 ${bonus.colors}</span><span>감점 −${E.P[b.floor.length]}</span></div></div>${own&&isWall&&acts.length===1&&acts[0].col===-1?'<button class="az-button" data-ui-role="button-primary" data-blocked>배치 불가 · 바닥으로</button>':''}</section>`;
@@ -117,7 +132,11 @@ function mount(container,ctx){
  q('.az-log').textContent='';for(const ev of s.events.slice(-36).reverse()){const el=document.createElement('div');el.textContent=ev.type==='draft'?`${playerName(ev.player)} · ${names[ev.color]} ${ev.n}개 → ${ev.row<0?'바닥':ev.row+1+'줄'}`:ev.type==='wall'?`${playerName(ev.player)} · ${ev.row+1}행 ${names[ev.color]} 벽면 +${ev.points}점`:ev.type==='penalty'?`${playerName(ev.player)} · 바닥 −${ev.loss}점${ev.raw!==ev.loss?' (원래 −'+ev.raw+'점)':''}`:ev.type==='round'?`라운드 ${ev.round}`:ev.type==='blocked'?`${playerName(ev.player)} · 배치 불가`:'게임 종료';q('.az-log').append(el);}
  }
  function syncSelection(){if(!s)return;const hint=q('.az-hint'),cancel=q('[data-cancel-selection]'),preview=q('.az-preview-line');const valid=human()&&s.phase==='draft'&&selection;root.classList.toggle('az-choosing',!!valid);if(cancel)cancel.hidden=!valid;if(preview)preview.textContent='';if(!valid)return;const n=(selection.src<0?s.center:s.factories[selection.src])?.[selection.color]||0,b=s.players[humanSeat],labels=[];if(hint)hint.textContent=names[selection.color]+' '+n+'개 · 놓을 줄 선택';for(const el of root.querySelectorAll('.az-me [data-row].az-valid')){const r=+el.dataset.row,used=r<0?0:Math.min(n,r+1-b.lines[r].n),extra=n-used;const label=r<0?'바닥 '+n:(r+1)+'줄 '+used+(extra?'(+'+extra+'↓)':'');labels.push(label);el.title=label;}if(preview)preview.textContent=labels.join(' · ');}
- function renderScore(){const b=s?.players[scoreSeat],dialog=q('.az-score-dialog');if(!b||!dialog)return;const bonus=E.bonuses(b),all=s.events||[],complete=!guest||(s.eventCount??all.length)<=all.length;let round=complete?1:null;const groups=[];let g={round,rows:[],gain:0,loss:0};for(const e of all){if(e.type==='round'){if(g.rows.length)groups.push(g);round=e.round;g={round,rows:[],gain:0,loss:0};continue;}if(e.player!==scoreSeat)continue;if(e.type==='wall'){g.gain+=e.points;g.rows.push(`<div><span>${e.row+1}행 · ${names[e.color]} 타일 연결</span><b>+${e.points}</b></div>`);}else if(e.type==='penalty'){g.loss+=e.loss;g.rows.push(`<div><span>바닥 감점${e.raw!==e.loss?' (0점 하한 적용)':''}</span><b>−${e.loss}</b></div>`);}}if(g.rows.length)groups.push(g);dialog.querySelector('.az-score-title').textContent=playerName(scoreSeat)+' · 점수 상세';dialog.querySelector('.az-score-detail').innerHTML=`<div class="az-score-total"><span>현재 점수</span><strong>${b.score}</strong></div><div class="az-score-note">현재 바닥 감점 예정 −${E.P[b.floor.length]}점 (최종 점수는 0점 미만이 되지 않음)</div><div class="az-score-bonus"><b>${s.phase==='end'?'최종 보너스':'현재 완성 기준 종료 보너스 (미반영)'}</b><div>가로 ${bonus.rows} × 2 = ${bonus.rows*2}</div><div>세로 ${bonus.cols} × 7 = ${bonus.cols*7}</div><div>색상 ${bonus.colors} × 10 = ${bonus.colors*10}</div><strong>합계 +${bonus.total}점</strong></div>${complete?'':'<p>연결 참가자는 최근 공개된 득점 기록만 표시합니다.</p>'}${groups.reverse().map(g=>`<section class="az-score-round"><h4>${g.round?'라운드 '+g.round:'최근 공개 기록'} · +${g.gain} / −${g.loss}</h4>${g.rows.join('')}</section>`).join('')||'<p>아직 벽면 득점 기록이 없습니다.</p>'}`;}
+ function renderScore(){const b=s?.players[scoreSeat],dialog=q('.az-score-dialog');if(!b||!dialog)return;const l=scoreLedger(s,scoreSeat),v=l.bonus;
+ const item=(label,value)=>`<div class="az-ledger-row"><span>${label}</span><b>${value}</b></div>`;
+ const equation=l.complete?item('벽면 배치 누적 득점','+'+l.gain)+item('실제 바닥 감점','−'+l.loss):item('보너스 전 순득점',l.net+'점');
+ dialog.querySelector('.az-score-title').textContent=playerName(scoreSeat)+' · 점수 구성';
+ dialog.querySelector('.az-score-detail').innerHTML=`<div class="az-score-total"><span>${l.ended?'최종':'현재'} 점수</span><strong>${l.score}점</strong></div><section class="az-score-bonus">${equation}${item('반영된 종료 보너스','+'+v.applied)}${item('합계',l.score+'점')}${l.complete&&l.raw!==l.loss?'<small>바닥 원래 감점 −'+l.raw+'점 중 0점 하한으로 실제 −'+l.loss+'점 반영</small>':''}${l.complete?'':'<small>이전 득점 내역이 일부 누락되어 순득점만 표시합니다.</small>'}</section>${l.ended?'':`<div class="az-score-note">아직 반영되지 않은 바닥 감점: −${l.pending}점<br>라운드 정산 시 적용 (점수는 0점 미만 불가)</div>`}<section class="az-score-bonus"><b>${l.ended?'확정 종료 보너스':'현재 완성 기준 종료 보너스 · 미반영'}</b>${item('가로 '+v.rows+'줄 × 2','+'+v.rows*2)}${item('세로 '+v.cols+'줄 × 7','+'+v.cols*7)}${item('같은 색 '+v.colors+'종 × 10','+'+v.colors*10)}${item('합계','+'+v.total+'점')}</section>${l.rounds.slice().reverse().map(g=>`<section class="az-score-round"><h4>라운드 ${g.round} · 순득점 ${g.gain-g.loss>=0?'+':''}${g.gain-g.loss}점</h4>${g.tiles.map(t=>item((t.row+1)+'행 · '+names[t.color]+' 타일','+'+t.points)).join('')}${item('벽면 소계','+'+g.gain)}${item('바닥 실제 감점','−'+g.loss)}${g.raw!==g.loss?'<small>원래 감점 −'+g.raw+'점</small>':''}</section>`).join('')||'<p>표시할 라운드별 득점이 없습니다.</p>'}`;}
  function save(){if(!net&&s&&!finished&&s.phase!=='end')ctx.autosave?.(clone(s));}
  function target(seat){return q('[data-board="'+seat+'"]');}
  function sourceFor(a,seat){if(!a)return null;const sel=a.type==='draft'?'[data-src="'+a.src+'"][data-color="'+a.color+'"]':'[data-board="'+seat+'"] [data-row="'+a.row+'"] .az-tile:not(.az-empty)';const nodes=[...root.querySelectorAll(sel)].filter(el=>el.getBoundingClientRect().width);try{return nodes.map(el=>{const node=el.cloneNode(true),r=el.getBoundingClientRect();node.style.setProperty('--az-tile',r.width+'px');node.style.width=r.width+'px';node.style.height=r.height+'px';return {from:fx?.rect?.(el),node}}).filter(x=>x.from)}catch{return null}}
@@ -176,7 +195,7 @@ function mount(container,ctx){
  else if(s){setupShell();render();schedule();}else content.innerHTML='<section class="az-setup az-panel" data-ui-role="panel-standard"><div class="az-brand">AZUL</div><p>플레이할 벽면을 선택하세요.</p><button class="az-button" data-ui-role="button-primary" data-mode="classic">기본판</button><button class="az-button" data-ui-role="button-primary" data-mode="gray">회색 벽면</button><p>회색 벽면은 가로·세로 색상 중복이 금지됩니다.</p></section>';
  return {destroy(){dead=true;fitObserver?.disconnect();const win=root.ownerDocument?.defaultView;win?.removeEventListener('resize',fitTable);win?.visualViewport?.removeEventListener('resize',fitTable);offs.forEach(off=>off());clearTimeout(timer);clearTimeout(speechTimer);cancelInteraction();try{fx?.skip?.();fx?.destroy?.();}catch{}dragMaster.destroy();root.remove();}};
 }
-return {meta,newGame,currentSeat:s=>s.turn,isOver:s=>s.phase==='end',legalMoves:E.legal,applyMove:(s,a)=>{try{E.apply(s,a);E.validate(s);return true;}catch{return false;}},botChoose,result,mount,viewFor,remoteMoveOK,engine:E};
+return {meta,newGame,currentSeat:s=>s.turn,isOver:s=>s.phase==='end',legalMoves:E.legal,applyMove:(s,a)=>{try{E.apply(s,a);E.validate(s);return true;}catch{return false;}},botChoose,result,mount,viewFor,remoteMoveOK,scoreLedger,engine:E};
 }
 const mod=makeAzul(E,AI); export default mod;
 
@@ -413,4 +432,10 @@ const AZUL_TABLE_CSS = `
  .g-azul .az-actionbar,.g-azul.az-duel .az-actionbar{min-height:44px}
  .g-azul .az-actionbar button,.g-azul.az-duel .az-actionbar button{min-height:44px;height:44px}
 }
+
+.g-azul .az-score-caption{font:700 9px/10px system-ui;color:#e2e9df;white-space:nowrap}
+.g-azul .az-score-open{grid-template-rows:1fr 10px;min-height:36px}
+.g-azul .az-ledger-row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-variant-numeric:tabular-nums}
+.g-azul .az-score-bonus small,.g-azul .az-score-round small{display:block;color:inherit;opacity:.8;font-size:11px}
+@media(orientation:portrait),(max-width:620px){.g-azul:not(.az-duel) .az-opps .az-score-caption{display:none}.g-azul:not(.az-duel) .az-opps .az-score-open{grid-template-rows:1fr;min-height:24px}}
 `;
