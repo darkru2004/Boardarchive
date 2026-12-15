@@ -168,6 +168,7 @@
   "games/exploding-kittens.js",
   "games/faraway-ai.mjs",
   "games/faraway-catalog.mjs",
+  "games/faraway-expansion-kit.mjs",
   "games/faraway-rules.mjs",
   "games/faraway.js",
   "games/flash-point.js",

@@ -5,7 +5,7 @@ import {createCardKit} from '../src/card-kit.js';
 import {BoardDrag} from '../src/board-drag.js';
 import {attachCardUiPreset,paintCardUiPortrait} from '../src/card-ui-presets.js';
 import {makeRng} from '../core/rng.js';
-const meta={id:'faraway',name:'파라웨이',version:'0.2.0',compatVersion:2,net:{guests:1,multiGuests:3},players:{min:2,max:7},minutes:25,autosave:{schema:1}};
+const meta={id:'faraway',name:'파라웨이',version:'0.2.0',compatVersion:2,players:{min:2,max:7},minutes:25,autosave:{schema:1}};
 const E=createFarawayRules(catalog),botChoose=createFarawayAI(E,catalog);
 const {newGame,currentSeat,isOver,legalMoves,applyMove,result,viewFor}=E;
 const names={red:'적색',green:'녹색',blue:'청색',yellow:'황색',colorless:'신비의 안식처',stone:'광석',chimera:'생물',thistle:'식물',night:'밤',clue:'단서',wonderSet:'자원 3종 세트',colorSet:'지역 4색 세트'};
