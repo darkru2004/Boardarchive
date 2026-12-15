@@ -10360,7 +10360,7 @@
       "file": "faraway.js",
       "name": "파라웨이",
       "version": "0.2.0",
-      "compatVersion": 2,
+      "compatVersion": 1,
       "players": {
         "min": 2,
         "max": 7
