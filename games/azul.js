@@ -244,8 +244,8 @@ const AZUL_TABLE_CSS = `
 }
 .g-azul .az-tile.az-dark{color:#343323}
 .g-azul .az-tile.az-art{background-image:var(--tileimg);color:transparent}
-.g-azul .az-tile.az-empty{background-color:#f4eed21b;background-image:none;box-shadow:inset 0 0 0 1px #f4eed234;color:transparent}
-.g-azul .az-tile.az-ghost{opacity:.40;box-shadow:none}
+.g-azul .az-tile.az-empty{background-color:#f4eed21b;background-image:none;box-shadow:inset 0 0 0 1px #f4eed234;color:transparent;opacity:.26;filter:saturate(.65)}
+.g-azul .az-tile.az-ghost{opacity:.33;filter:saturate(.84);box-shadow:none}
 .g-azul .az-tile.az-marker{background-color:#f1e7c8;color:#252b25}
 .g-azul .az-tile.az-selected{outline:2px solid #ffdf8e;outline-offset:1px;z-index:1}
 .g-azul .az-tile[data-src]{touch-action:none}
@@ -424,7 +424,10 @@ const AZUL_TABLE_CSS = `
 
 .g-azul .az-market-speech{font:700 10px/12px system-ui;min-height:24px;max-height:24px;overflow:hidden;overflow-wrap:anywhere;color:#ffedc2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .g-azul:not(.az-duel) .az-opps .az-speech{display:none!important}
-.g-azul .az-tile.az-ghost{opacity:.48}
+/* Empty pattern/floor slots and printed wall guides are never scored tiles.
+   A legal wall destination retains a clear highlight even though it is empty. */
+.g-azul .az-tile.az-valid:is(.az-empty,.az-ghost){opacity:.68;outline-color:#a5f5bd!important;outline-width:2px!important}
+.g-azul .az-tile:not(.az-empty):not(.az-ghost){opacity:1}
 .g-azul .az-score-open:focus-visible,.g-azul .az-compact:focus-visible{outline:2px solid #ffe09c;outline-offset:1px}
 @media(orientation:portrait),(max-width:620px){
  .g-azul:not(.az-duel){--az-board-unit:clamp(14px,min(calc((var(--az-fit-w) - 50px)/10),calc((var(--az-fit-h) - 410px)/13.9)),36px);--az-market-unit:clamp(11px,min(calc((var(--az-fit-w) - 70px)/10),calc(var(--az-board-unit)*.8)),27px);--az-mini-unit:clamp(9px,calc(var(--az-board-unit)*.45),18px)}
