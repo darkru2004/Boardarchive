@@ -75,22 +75,47 @@ function recordDetail(s){
 const result=s=>({ranking:s.players.map((b,seat)=>({seat,score:b.score,rank:1+s.players.filter(o=>o.score>b.score||(o.score===b.score&&E.bonuses(o).rows>E.bonuses(b).rows)).length})),summary:s.players.map(b=>b.score).join(' : '),detail:recordDetail(s)});
 const same=(a,b)=>a.type===b.type&&(a.type==='wall'?a.row===b.row&&a.col===b.col:a.src===b.src&&a.color===b.color&&a.row===b.row);
 function botChoose(s,t={},rng,opts={}){
- const v=E.publicView(s),acts=E.legal(v),skill=t.skill??5,agg=(t.aggression??5)/10,risk=(t.risk??5)/10,pat=(t.patience??5)/10,level=skill>=7?'hard':skill<=3?'easy':'normal';
+ const v=E.publicView(s),acts=E.legal(v),skill=Math.max(1,Math.min(10,t.skill??5)),agg=(t.aggression??5)/10,risk=(t.risk??5)/10,pat=(t.patience??5)/10;
  if(!acts.length)return {move:null,reason:'none'};
- const base=AI.choose(v,level,()=>rand(rng));
- if(v.phase==='wall'||acts.length===1)return {move:base,reason:'wall'};
- const avail=v.center.slice();v.factories.forEach(f=>f.forEach((n,c)=>avail[c]+=n));
- const b=v.players[v.turn],leaders=Math.max(...v.players.filter((_,i)=>i!==v.turn).map(p=>p.score));
- let best=base,bestVal=-Infinity,why='plan';
- for(const m of acts){
-  const n=(m.src<0?v.center:v.factories[m.src])[m.color],need=m.row<0?0:m.row+1-b.lines[m.row].n,used=Math.min(n,need),spill=n-used;
-  let deny=0;for(let i=0;i<v.n;i++){if(i===v.turn)continue;const o=v.players[i];let demand=0;for(let r=0;r<5;r++)if(E.eligible(o,r,m.color))demand=Math.max(demand,Math.min(n,r+1-o.lines[r].n)+(o.lines[r].n?.6:0));const w=(t.targetMode==='leader'&&o.score===leaders?1.5:1)*(opts.rivalSeats?.includes(i)?1.25:1)*(opts.allySeats?.includes(i)?.8:1);deny+=demand*w;}
-  deny/=v.n-1;
-  const core=level==='easy'?AI.easy(v,m):AI.normal(v,m,avail,level==='hard');
-  const q=core+(same(m,base)?(level==='hard'?2.5:1.05):0)+(.38+.8*agg)*deny*.35+(risk-.5)*spill*.65+(pat-.5)*(used===need&&need>0?-.35:used*.5)+(pat-.5)*.12*(b.lines[m.row]?.n>0?1:0)+(rand(rng)-.5)*(11-skill)*.045;
-  if(q>bestVal){bestVal=q;best=m;why=spill>0?'risk':agg>.65&&deny>2?'block':need===used?'complete':'plan';}
+ if(t.random)return {move:acts[Math.floor(rand(rng)*acts.length)],reason:'random'};
+ if(acts.length===1)return {move:acts[0],reason:v.phase==='wall'?'wall':'forced'};
+ const blend=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
+ const connect=blend(skill,2,5),plan=blend(skill,4,8),denyWeight=blend(skill,5,9),look=blend(skill,7,10);
+ const supply=w=>{const a=w.center.slice();for(const f of w.factories)for(let c=0;c<5;c++)a[c]+=f[c];return a;};
+ function wallQuality(b,r,c,k,mode){
+  const wall=b.wall.map(row=>row.slice());wall[r][k]=c;
+  const row=wall[r].filter(x=>x>=0).length,col=wall.filter(x=>x[k]>=0).length,color=wall.filter(x=>x.includes(c)).length;
+  const near=([[0,1],[0,-1],[1,0],[-1,0]]).filter(([dr,dc])=>wall[r+dr]?.[k+dc]===-1).length;
+  return E.scoreAt(wall,r,k)+plan*(.12*near+.13*(row*row-(row-1)**2)+.26*(col*col-(col-1)**2)+.30*(color*color-(color-1)**2));
  }
- return {move:best,reason:why};
+ const b=v.players[v.turn];
+ if(v.phase==='wall'){
+  let best=acts[0],bv=-Infinity;
+  for(const a of acts){if(a.col<0)continue;const r=a.row,c=b.lines[r].color;let q=E.scoreAt(b.wall,r,a.col)*( .5+.5*connect)+plan*(wallQuality(b,r,c,a.col,v.mode)-E.scoreAt(b.wall,r,a.col));
+   if(plan){const wall=b.wall.map(x=>x.slice());wall[r][a.col]=c;for(let j=r+1;j<5;j++){const l=b.lines[j];if(l.n){const cs=E.columns({...b,wall},j,l.color,v.mode);q+=plan*(cs.length?.22*Math.max(...cs.map(k=>E.scoreAt(wall,j,k))):-l.n*.8);}}}
+   if(q>bv){bv=q;best=a;}
+  }return {move:best,reason:'wall'};
+ }
+ function ranked(w,traits=false){const board=w.players[w.turn],avail=supply(w),total=E.sum(avail),opp=w.players.filter((_,i)=>i!==w.turn),leader=Math.max(...opp.map(o=>o.score)),cache=new Map(),demands=new Map();
+  const value=(r,c)=>{const key=r*5+c;if(cache.has(key))return cache.get(key);let val=-2;const wall=board.wall.map(x=>x.slice());if(plan&&w.mode==='classic')for(let j=0;j<r;j++){const l=board.lines[j];if(l.n===j+1){const ks=E.columns({...board,wall},j,l.color,w.mode);if(ks.length)wall[j][ks[0]]=l.color;}}
+   for(const k of E.columns({...board,wall},r,c,w.mode))val=Math.max(val,wallQuality({...board,wall},r,c,k,w.mode));cache.set(key,val);return val;};
+  const denial=(c,n)=>{const key=c*101+n;if(demands.has(key))return demands.get(key);let best=0;for(let i=0;i<w.n;i++){if(i===w.turn)continue;const o=w.players[i];let q=0;for(let r=0;r<5;r++)if(E.eligible(o,r,c)){const need=r+1-o.lines[r].n;const ks=E.columns(o,r,c,w.mode);if(ks.length)q=Math.max(q,Math.min(n,need)/need*(1+Math.max(...ks.map(k=>E.scoreAt(o.wall,r,k))))*(n>=need?1:.5));}const weight=traits?(t.targetMode==='leader'&&o.score===leader?1.35:1)*(opts.rivalSeats?.includes(i)?1.15:1):1;best+=q*weight;}best/=w.n-1;demands.set(key,best);return best;};
+  return E.legal(w).map(a=>{const n=(a.src<0?w.center:w.factories[a.src])[a.color],marker=a.src<0&&w.marker?1:0,r=a.row,c=a.color,need=r<0?0:r+1-board.lines[r].n,used=Math.min(n,need),spill=n-used,left=need-used;
+   let q=0;if(r>=0){const l=board.lines[r],easy=used*.65+(left===0?3:0)+(l.n?.35:0),remaining=avail[c]-n,prob=left===0?1:Math.min(.84,.12+remaining/(left*(w.n+.5))),val=value(r,c),smart=(used/need)*Math.max(.2,val)*(.55+.45*prob)+used*.22+(left===0?1.6:0)+(l.n?.42:0)-(left>remaining?.8:0);
+    q=easy*(1-connect)+smart*connect;
+    if(plan&&left===0&&board.wall[r].filter(x=>x>=0).length===4){const ours=board.score+E.bonuses(board).total+Math.max(1,val)+2,others=Math.max(...opp.map(o=>o.score+E.bonuses(o).total));q+=plan*(ours>=others?1.7:-2.0);}
+   }
+   const raw=E.P[Math.min(7,board.floor.length+spill+marker)]-E.P[board.floor.length];q-=raw*(1.4-.23*connect)+spill*.23;q+=marker*(.15+.95*plan);
+   if(denyWeight)q+=denyWeight*(.15+.10*(traits?agg:.5))*denial(c,n);
+   if(traits)q+=(risk-.5)*spill*.28+(pat-.5)*(left===0&&need>0?-.14:used*.15);
+   return {a,v:q,used,need,spill};}).sort((a,b)=>b.v-a.v);
+ }
+ const ranks=ranked(v,true);let best=ranks[0],bestVal=-Infinity;
+ if(look>0){const width=Math.min(ranks.length,Math.round(2+look*(v.n===2?5:3))),late=E.sum(supply(v))<=12;
+  for(const item of ranks.slice(0,width)){let w=AI.sim(v,item.a),opp=0;for(let i=0;i<v.n-1;i++){const rr=ranked(w);if(!rr.length)break;opp+=rr[0].v;w=AI.sim(w,rr[0].a);}const own=w.turn===v.turn?(ranked(w)[0]?.v??0):0,q=item.v+look*((late?.62:.36)*own-(v.n===2?.65:.30)*opp/(v.n-1));if(q>bestVal){bestVal=q;best=item;}}
+ }
+ const equivalent=ranks.filter(x=>Math.abs(x.v-best.v)<1e-9);if(!look&&equivalent.length>1)best=equivalent[Math.floor(rand(rng)*equivalent.length)];
+ return {move:best.a,reason:best.spill?'risk':denyWeight>.4&&agg>.65?'block':best.used===best.need?'complete':'plan'};
 }
 function viewFor(s,seat){return {...E.publicView(s),events:s.events.slice(-24),eventCount:s.events.length};}
 function remoteMoveOK(s,seat,a){if(!s||s.phase==='end'||s.turn!==seat||!a||typeof a!=='object'||Array.isArray(a))return false;const keys=Object.keys(a).sort().join(',');if(a.type==='draft'){if(keys!=='color,row,src,type'||![a.src,a.color,a.row].every(Number.isInteger))return false;}else if(a.type==='wall'){if(keys!=='col,row,type'||![a.row,a.col].every(Number.isInteger))return false;}else return false;return E.legal(s).some(m=>same(m,a));}
