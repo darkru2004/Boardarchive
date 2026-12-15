@@ -60,7 +60,19 @@ function scoreLedger(s,seat){
  const complete=(s.eventCount??events.length)===events.length&&placed===b.placed&&raw===b.penalties&&gain-loss+applied===b.score;
  return {seat,score:b.score,complete,gain:complete?gain:null,loss:complete?loss:null,raw:b.penalties,net:b.score-applied,bonus:{rows:bonus.rows,cols:bonus.cols,colors:bonus.colors,total:bonus.total,applied},pending:E.P[b.floor.length],ended:s.phase==='end',rounds:complete?rows:[]};
 }
-const result=s=>({ranking:s.players.map((b,seat)=>({seat,score:b.score,rank:1+s.players.filter(o=>o.score>b.score||(o.score===b.score&&E.bonuses(o).rows>E.bonuses(b).rows)).length})),summary:s.players.map(b=>b.score).join(' : '),detail:{mode:s.mode,round:s.round,penalties:s.players.map(b=>b.penalties),bonuses:s.players.map(b=>b.bonus),scoreLedger:s.players.map((b,i)=>scoreLedger(s,i))}});
+// Persist compact, versioned round tuples instead of repeating object keys for every tile.
+// All aggregate values remain exact, even if an unusually long match needs history pruning.
+function recordDetail(s){
+ const scoreLedgerRows=s.players.map((b,i)=>{const l=scoreLedger(s,i);return {...l,rounds:l.rounds.map(g=>[g.round,g.gain,g.loss,g.raw,g.tiles.map(t=>[t.row,t.color,t.points])])};});
+ const d={mode:s.mode,round:s.round,penalties:s.players.map(b=>b.penalties),bonuses:s.players.map(b=>b.bonus),ledgerVersion:1,scoreLedger:scoreLedgerRows};
+ while(JSON.stringify(d).length>3900){
+  const oldest=scoreLedgerRows.filter(l=>l.rounds.length).sort((a,b)=>a.rounds[0][0]-b.rounds[0][0]||a.seat-b.seat)[0];
+  if(!oldest)break;
+  oldest.rounds.shift();oldest.omittedRounds=(oldest.omittedRounds||0)+1;
+ }
+ return d;
+}
+const result=s=>({ranking:s.players.map((b,seat)=>({seat,score:b.score,rank:1+s.players.filter(o=>o.score>b.score||(o.score===b.score&&E.bonuses(o).rows>E.bonuses(b).rows)).length})),summary:s.players.map(b=>b.score).join(' : '),detail:recordDetail(s)});
 const same=(a,b)=>a.type===b.type&&(a.type==='wall'?a.row===b.row&&a.col===b.col:a.src===b.src&&a.color===b.color&&a.row===b.row);
 function botChoose(s,t={},rng,opts={}){
  const v=E.publicView(s),acts=E.legal(v),skill=t.skill??5,agg=(t.aggression??5)/10,risk=(t.risk??5)/10,pat=(t.patience??5)/10,level=skill>=7?'hard':skill<=3?'easy':'normal';
@@ -150,7 +162,7 @@ function mount(container,ctx){
  for(const e of events){if(e.type==='wall'&&e.points)effect('score',{el:target(e.player)?.querySelector('.az-score'),amount:e.points,power:1});if(e.type==='penalty'&&e.loss>0)effect('loss',{el:target(e.player)?.querySelector('.az-score'),amount:e.loss});if(e.type==='round')effect('roundEnd',{text:'라운드 '+(e.round-1)+' 종료',sub:'ROUND '+e.round});}
  if(s.phase!=='end'&&s.turn!==before?.turn&&s.turn===humanSeat)effect('turnStart',{el:target(humanSeat),mine:true});
  }
- function finishGame(r){if(dead||finished||finishing||!r)return;finishing=true;clearTimeout(timer);selection=null;ctx.standingAvatars?.finish(r);render();if(!net)ctx.clearAutosave?.();if(host)net.end(r);const won=r.ranking.some(x=>x.seat===humanSeat&&x.rank===1);const score=target(humanSeat)?.querySelector('.az-score');Promise.resolve(effect(won?'win':'lose',{el:score,board:target(humanSeat)})).then(()=>{if(dead||finished)return;finished=true;ctx.finish?.(r);});}
+ function finishGame(r){if(dead||finished||finishing||!r)return;finishing=true;clearTimeout(timer);selection=null;ctx.standingAvatars?.finish(r);render();/* Host deletes autosave only after record persistence succeeds. */if(host)net.end(r);const won=r.ranking.some(x=>x.seat===humanSeat&&x.rank===1);const score=target(humanSeat)?.querySelector('.az-score');Promise.resolve(effect(won?'win':'lose',{el:score,board:target(humanSeat)})).then(()=>{if(dead||finished)return;finished=true;ctx.finish?.(r);});}
  function apply(a,reason,fromRemote=false,ai=false,motionPresented=false){
  if(dead||finished||finishing||!s)return false;
  if(guest){if(!human()||!remoteMoveOK(s,humanSeat,a))return false;waiting=true;selection=null;render();if(!net.move(a)){waiting=false;render();q('.az-hint').textContent='행동 전송 실패 · 다시 선택하세요.';return false;}return true;}
