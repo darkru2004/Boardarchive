@@ -1,6 +1,6 @@
 {
- "build": "3c6ead6e29",
- "at": "2026-12-15 02:32",
+ "build": "5e7c986c76",
+ "at": "2026-12-15 03:28",
  "files": [
   "./",
   "README.md",
@@ -178,6 +178,10 @@
   "games/fox-in-the-forest-duet.js",
   "games/friday.js",
   "games/grove.js",
+  "games/harmonies-ai.mjs",
+  "games/harmonies-data.mjs",
+  "games/harmonies-rules.mjs",
+  "games/harmonies.js",
   "games/index.json",
   "games/kingdomino.js",
   "games/labyrinth.js",
