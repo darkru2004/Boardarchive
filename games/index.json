@@ -10354,6 +10354,62 @@
         "basis": "original"
       },
       "dialoguePack": true
+    },
+    {
+      "id": "faraway",
+      "file": "faraway.js",
+      "name": "파라웨이",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 2,
+        "max": 6
+      },
+      "minutes": 25,
+      "desc": "8장의 지역을 탐험하고 성소를 발견한 뒤 역순으로 명성을 정산하는 카드 전략 게임.",
+      "theme": {
+        "accent": "#e9c77f",
+        "table": "#375c4c",
+        "table2": "#243d35",
+        "glyph": "✧"
+      },
+      "wide": true,
+      "immersive": true,
+      "category": "card",
+      "tags": [
+        "drafting",
+        "set-collection",
+        "family"
+      ],
+      "bgg": {
+        "id": 385761,
+        "rating": 7.58,
+        "weight": 1.95,
+        "checked": "2026-12-15",
+        "basis": "original",
+        "ratingSource": "https://dragonslair.se/en/products/faraway",
+        "weightSource": "https://boardgamegeek.com/boardgame/385761"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "region",
+            "label": "지역 카드 완성형 1~68",
+            "w": 1000,
+            "h": 1000,
+            "max": 68,
+            "hint": "원작 순서 고정 · 숫자/아이콘 포함"
+          },
+          {
+            "id": "sanctuary",
+            "label": "성소 카드 완성형 1~45",
+            "w": 500,
+            "h": 700,
+            "max": 45,
+            "hint": "원작 순서 고정 · 비율 최종 아트 확인"
+          }
+        ]
+      }
     }
   ],
   "archivedGames": [
