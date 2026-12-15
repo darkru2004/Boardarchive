@@ -64,7 +64,8 @@
   "uno-golf",
   "the-resistance",
   "ready-set-bet",
-  "fox-in-the-forest-duet"
+  "fox-in-the-forest-duet",
+  "faraway"
  ],
  "characters": [
   "rapi",
@@ -1525,6 +1526,10 @@
    "cover": 1,
    "bet-chip": 1,
    "chip-number": 7
+  },
+  "faraway": {
+   "region": 68,
+   "sanctuary": 45
   }
  },
  "text": {
@@ -1648,6 +1653,7 @@
   "uno-golf": 1,
   "the-resistance": 1,
   "ready-set-bet": 1,
-  "fox-in-the-forest-duet": 1
+  "fox-in-the-forest-duet": 1,
+  "faraway": 1
  }
 }
