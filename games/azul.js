@@ -102,11 +102,11 @@ function botChoose(s,t={},rng,opts={}){
   const denial=(c,n)=>{const key=c*101+n;if(demands.has(key))return demands.get(key);let best=0;for(let i=0;i<w.n;i++){if(i===w.turn)continue;const o=w.players[i];let q=0;for(let r=0;r<5;r++)if(E.eligible(o,r,c)){const need=r+1-o.lines[r].n;const ks=E.columns(o,r,c,w.mode);if(ks.length)q=Math.max(q,Math.min(n,need)/need*(1+Math.max(...ks.map(k=>E.scoreAt(o.wall,r,k))))*(n>=need?1:.5));}const weight=traits?(t.targetMode==='leader'&&o.score===leader?1.35:1)*(opts.rivalSeats?.includes(i)?1.15:1):1;best+=q*weight;}best/=w.n-1;demands.set(key,best);return best;};
   return E.legal(w).map(a=>{const n=(a.src<0?w.center:w.factories[a.src])[a.color],marker=a.src<0&&w.marker?1:0,r=a.row,c=a.color,need=r<0?0:r+1-board.lines[r].n,used=Math.min(n,need),spill=n-used,left=need-used;
    let q=0;if(r>=0){const l=board.lines[r],easy=used*.65+(left===0?3:0)+(l.n?.35:0),remaining=avail[c]-n,prob=left===0?1:Math.min(.84,.12+remaining/(left*(w.n+.5))),val=value(r,c),smart=(used/need)*Math.max(.2,val)*(.55+.45*prob)+used*.22+(left===0?1.6:0)+(l.n?.42:0)-(left>remaining?.8:0);
-    q=easy*(1-connect)+smart*connect;
+    q=easy*(1-connect)+smart*connect; if(skill>=8)q=q*.45+AI.normal(w,a,avail,true)*.55;
     if(plan&&left===0&&board.wall[r].filter(x=>x>=0).length===4){const ours=board.score+E.bonuses(board).total+Math.max(1,val)+2,others=Math.max(...opp.map(o=>o.score+E.bonuses(o).total));q+=plan*(ours>=others?1.7:-2.0);}
    }
-   const raw=E.P[Math.min(7,board.floor.length+spill+marker)]-E.P[board.floor.length];q-=raw*(1.4-.23*connect)+spill*.23;q+=marker*(.15+.95*plan);
-   if(denyWeight)q+=denyWeight*(.15+.10*(traits?agg:.5))*denial(c,n);
+   const raw=E.P[Math.min(7,board.floor.length+spill+marker)]-E.P[board.floor.length];q-=(raw*(1.4-.23*connect)+spill*.23)*(skill>=8&&r>=0?.45:1);q+=marker*(.15+.95*plan)*(skill>=8&&r>=0?.45:1);
+   if(denyWeight)q+=denyWeight*(.08+.05*(traits?agg:.5))*denial(c,n);
    if(traits)q+=(risk-.5)*spill*.28+(pat-.5)*(left===0&&need>0?-.14:used*.15);
    return {a,v:q,used,need,spill};}).sort((a,b)=>b.v-a.v);
  }
