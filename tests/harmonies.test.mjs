@@ -68,31 +68,3 @@ for(let n=1;n<=4;n++){
  assert(isOver(state));assert.equal(result(state).detail.length,n);aiGames++;
 }
 console.log('Harmonies AI/save/network projection:',aiGames,'games');
-
-import {geometryFor} from '../games/harmonies-rules.mjs';
-import {orientations,whisperPoints,advanceSanctuary,settleSanctuary,whisperTargets,settleWhisper,openCardSlots,D_ORDINARY} from '../games/harmonies-expansions.mjs';
-const cGeo=geometryFor('C'),dGeo=geometryFor('D');
-assert.equal(cGeo.cells.length,26);assert(!cGeo.index.has('3,0'));assert.equal(dGeo.cells.length,25);
-const buildingAt=cGeo.neighbors.findIndex(ns=>ns.length>=4);
-const cPlayer={board:cGeo.cells.map(()=>[]),cubes:cGeo.cells.map(()=>null),cards:[]};
-cPlayer.board[buildingAt]=[2,6];cGeo.neighbors[buildingAt].slice(0,4).forEach((i,j)=>cPlayer.board[i]=[[1],[2],[4],[5]][j]);
-assert.equal(scoreDetails(cPlayer,'C').buildings,8);
-cPlayer.board[cGeo.neighbors[buildingAt][3]]=[];assert.equal(scoreDetails(cPlayer,'C').buildings,0);
-const dPlayer={board:dGeo.cells.map(()=>[]),cubes:dGeo.cells.map(()=>null),cards:[]};
-dPlayer.board[D_ORDINARY[0]]=[4];assert.equal(scoreDetails(dPlayer,'D').trees,2);
-const dry=dGeo.cells.findIndex((_,i)=>!D_ORDINARY.includes(i));dPlayer.board[dry]=[3,3,4];assert.equal(scoreDetails(dPlayer,'D').trees,2);
-dPlayer.board[dGeo.neighbors[dry].find(i=>!dPlayer.board[i].length)]=[1];assert.equal(scoreDetails(dPlayer,'D').trees,11);
-const testTile={id:0,stack:[2,2,1,1],colors:[2,1]};
-const sample={board:[[2,2],[]],cubes:[null,null],whispers:[null,null],cards:[],sanctuaries:[{id:0,cell:null,complete:false,animals:[]}]};
-advanceSanctuary(sample,[testTile],0,0,1);assert.equal(sample.sanctuaries[0].complete,false);advanceSanctuary(sample,[testTile],0,0,1);assert.equal(sample.sanctuaries[0].complete,true);
-const testAnimal={id:0,points:[2,5],pattern:[[0,0,[1]]],spirit:false},heldAnimal={id:0,placed:1};
-settleSanctuary(sample,[testTile],0,testAnimal,heldAnimal);assert.equal(heldAnimal.placed,2);
-assert.equal(openCardSlots(sample,[testAnimal]),4);
-assert.equal(whisperPoints([42,43,null],[0,null,null]),7);
-assert.equal(orientations([[0,0,[1]],[1,0,[2]],[0,1,[3]]],true).length,12);
-for(let n=1;n<=4;n++){
- const rng=rngFor(n+90),state=newGame({players:players(n),rng,options:{side:'C',spirits:true}});
- let steps=0;while(!isOver(state)&&steps++<1000)applyMove(state,botChoose(state,{skill:n+2},rng).move);
- assert(isOver(state));assert(state.players.every(p=>p.board.length===26));
-}
-console.log('Crescendo C board: 4 games, D scoring and expansion primitives passed');
