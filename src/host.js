@@ -289,7 +289,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
 function azulResultLedger(entry,detail,players,localSeat){
   if(entry.id!=='azul'||!Array.isArray(detail?.scoreLedger))return null;
   const line=(label,value)=>h('div',{style:'display:flex;justify-content:space-between;gap:10px;font-size:12px;line-height:1.5;padding:2px 0'},h('span',{},label),h('b',{style:'font-variant-numeric:tabular-nums;white-space:nowrap'},value));
-  const localFirst=detail.scoreLedger.slice().sort((a,b)=>Number(b.seat===localSeat)-Number(a.seat===localSeat)||a.seat-b.seat);
+  const localFirst=detail.scoreLedger.map(l=>detail.ledgerVersion===1?{...l,rounds:(l.rounds||[]).map(([round,gain,loss,raw,tiles])=>({round,gain,loss,raw,tiles:tiles.map(([row,color,points])=>({row,color,points}))}))}:l).sort((a,b)=>Number(b.seat===localSeat)-Number(a.seat===localSeat)||a.seat-b.seat);
   return h('section',{style:'margin-top:12px;padding:10px;border:0;border-radius:10px;background:#80808012'},
     h('b',{style:'font-size:14px'},'최종 점수 구성'),
     ...localFirst.map(l=>{
@@ -306,6 +306,7 @@ function azulResultLedger(entry,detail,players,localSeat){
         line('종료 보너스 합계','+'+v.applied),
         h('div',{style:'margin-top:4px;padding:4px 6px;background:#80808015;border-radius:5px'},line('최종 합계',l.score+'점')),
         l.complete&&l.rounds?.length?h('details',{style:'margin-top:5px'},h('summary',{style:'cursor:pointer;font-size:12px'},'라운드별 득점 내역'),...l.rounds.map(g=>h('div',{style:'padding:4px 0'},line('R'+g.round+' · 벽면 +'+g.gain+' / 바닥 −'+g.loss,(g.gain-g.loss>=0?'+':'')+(g.gain-g.loss)+'점'),...g.tiles.map(t=>line('  '+(t.row+1)+'행 · '+(['파랑','노랑','빨강','검정','흰색'][t.color]||'타일'),'+'+t.points))))):null,
+        l.omittedRounds?h('small',{},'저장 용량 제한으로 초기 '+l.omittedRounds+'개 라운드 상세만 생략했습니다. 누적 득점·감점·보너스는 모두 포함됩니다.'):null,
         !l.complete?h('small',{},'일부 이전 득점 기록이 없어 순득점만 표시합니다.'):null);
     }));
 }
