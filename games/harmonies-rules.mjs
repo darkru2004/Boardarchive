@@ -1,12 +1,12 @@
 import {CARDS,TOKEN_COUNTS} from './harmonies-data.mjs';
-import {C_CELLS,makeGeometry,orientations} from './harmonies-expansions.mjs';
+import {C_CELLS,D_CELLS,D_ORDINARY,irrigationMask,makeGeometry,orientations} from './harmonies-expansions.mjs';
 
 // Flat-top axial coordinates, 5/4/5/4/5 columns. State contains only JSON values.
 export const CELLS=Object.freeze(Array.from({length:5},(_,q)=>Array.from({length:q%2?4:5},(_,y)=>Object.freeze([q,y-Math.floor(q/2)]))).flat());
-const baseGeometry=makeGeometry(CELLS),cGeometry=makeGeometry(C_CELLS);
+const baseGeometry=makeGeometry(CELLS),cGeometry=makeGeometry(C_CELLS),dGeometry=makeGeometry(D_CELLS);
 export const NEIGHBORS=baseGeometry.neighbors;
-export const geometryFor=side=>side==='C'?cGeometry:baseGeometry;
-export const geometryOf=board=>board.length===C_CELLS.length?cGeometry:baseGeometry;
+export const geometryFor=side=>side==='C'?cGeometry:side==='D'?dGeometry:baseGeometry;
+export const geometryOf=board=>board.length===C_CELLS.length?cGeometry:board.length===D_CELLS.length?dGeometry:baseGeometry;
 const top=s=>s.at(-1)||0;
 const eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 const building=s=>s.length===2&&s[1]===6&&[2,3,6].includes(s[0]);
@@ -50,8 +50,8 @@ export function scoreDetails(p,side='A'){
  const b=p.board,{cells,neighbors}=geometryOf(b),group=ids=>groups(ids,neighbors),t=b.map(top),where=color=>t.flatMap((v,i)=>v===color?[i]:[]);
  const trees=where(4),mountains=where(2),fields=group(where(5)),water=where(1),buildings=b.flatMap((s,i)=>building(s)?[i]:[]);
  const height=i=>[0,1,3,7][b[i].length];
- const len=riverLength(water,neighbors);
- const d={trees:trees.reduce((n,i)=>n+height(i),0),mountains:mountains.reduce((n,i)=>n+(neighbors[i].some(j=>t[j]===2)?height(i):0),0),fields:5*fields.filter(g=>g.length>=2).length,buildings:(side==='C'?8:5)*buildings.filter(i=>new Set(neighbors[i].map(j=>t[j]).filter(Boolean)).size>=(side==='C'?4:3)).length,water:side==='B'?5*group(cells.map((_,i)=>i).filter(i=>t[i]!==1)).length:[0,0,2,5,8,11,15][Math.min(6,len)]+4*Math.max(0,len-6),animals:p.cards.reduce((n,c)=>n+(CARDS[c.id].spirit?0:CARDS[c.id].points[c.placed-1]||0),0),spirits:0};
+ const len=riverLength(water,neighbors),wet=side==='D'?irrigationMask(b,neighbors,D_ORDINARY):null;
+ const d={trees:trees.reduce((n,i)=>n+(wet?(wet[i]?[0,2,4,9][b[i].length]:0):height(i)),0),mountains:mountains.reduce((n,i)=>n+(neighbors[i].some(j=>t[j]===2)?height(i):0),0),fields:(wet?6:5)*fields.filter(g=>g.length>=2&&(!wet||g.some(i=>wet[i]))).length,buildings:(side==='C'?8:5)*buildings.filter(i=>new Set(neighbors[i].map(j=>t[j]).filter(Boolean)).size>=(side==='C'?4:3)).length,water:side==='B'?5*group(cells.map((_,i)=>i).filter(i=>t[i]!==1)).length:[0,0,2,5,8,11,15][Math.min(6,len)]+4*Math.max(0,len-6),animals:p.cards.reduce((n,c)=>n+(CARDS[c.id].spirit?0:CARDS[c.id].points[c.placed-1]||0),0),spirits:0};
  const spirit=p.cards.find(c=>CARDS[c.id].spirit&&c.placed);
  if(spirit){const sum=(a,f)=>a.reduce((n,i)=>n+f(i),0);switch(spirit.id){
  case 32:d.spirits=sum(fields,g=>g.length>=3?10:2);break;
