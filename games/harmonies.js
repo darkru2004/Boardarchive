@@ -1,0 +1,150 @@
+import {CARDS,COLORS} from './harmonies-data.mjs';
+import {CELLS,score,scoreDetails,newGame,legalMoves,applyMove,currentSeat,isOver,result} from './harmonies-rules.mjs';
+import {botChoose} from './harmonies-ai.mjs';
+import {BoardSpace} from '../core/board-space.js';
+import {BoardDrag} from '../src/board-drag.js';
+import {createCardRenderer} from '../src/card-renderer.js';
+
+export const meta={id:'harmonies',name:'하모니즈',version:'0.1.0',compatVersion:1,players:{min:1,max:4},minutes:30,autosave:{schema:1},net:{guests:1,multiGuests:3}};
+export {newGame,legalMoves,applyMove,currentSeat,isOver,result,botChoose};
+const clone=s=>JSON.parse(JSON.stringify(s));
+const same=(a,b)=>!!b&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>a[k]===b[k]);
+export function viewFor(s,seat){
+ if(s.setup)return {setup:true,n:s.n,humanSeat:seat};
+ const v=clone(s);v.humanSeat=seat;v.bag=v.bag.map(()=>null);v.deck=v.deck.map(()=>null);
+ for(const p of v.players)if(p.seat!==seat)p.spiritOffer=p.spiritOffer.map(()=>null);
+ return v;
+}
+export function remoteMoveOK(s,seat,m){return !!s&&!s.setup&&!s.over&&currentSeat(s)===seat&&legalMoves(s).some(x=>same(x,m));}
+
+const names=['악어','가오리','하마','수달','개구리','오리','홍학','도마뱀','생쥐','공작','다람쥐','고슴도치','벌','곰','토끼','큰부리새','개','코알라','늑대','물총새','펭귄','박쥐','사막여우','북극곰','독수리','미어캣','까마귀','라마','왜가리','너구리','무당벌레','흑표범','사자 정령','나비 정령','사슴 정령','올빼미 정령','큰까마귀 정령','황새 정령','숫양 정령','마멋 정령','잠자리 정령','거북 정령'];
+const icons=['🐊','🐟','🦛','🦦','🐸','🦆','🦩','🦎','🐭','🦚','🐿️','🦔','🐝','🐻','🐇','🐦','🐕','🐨','🐺','🐦','🐧','🦇','🦊','🐻‍❄️','🦅','🦫','🐦‍⬛','🦙','🐦','🦝','🐞','🐈‍⬛','🦁','🦋','🦌','🦉','🐦‍⬛','🐦','🐏','🦫','🪰','🐢'];
+const colors=['#b9ae8b','#4698ca','#92999d','#9b613c','#5a9e50','#e5bf48','#b85448'];
+const labels=['기초','물','산','나무 줄기','나뭇잎','들판','건물'];
+const spiritHints=['들판 무리 1~2칸 2점, 3칸 이상 10점','들판 무리마다 5점','높이 2~3 나무당 4점','높이 1~2 나무 3점, 높이 3 나무 1점','건물 무리마다 4점','건물 2개 이상 무리마다 6점','높이 2~3 산당 4점','높이 1~2 산 3점, 높이 3 산 1점','물 2칸 이상 무리마다 7점','물 한 칸당 2점'];
+const scoreNames={trees:'나무',mountains:'산',fields:'들판',buildings:'건물',water:'물',animals:'동물',spirits:'정령'};
+const xy=([q,r])=>[q*66,(r+q/2)*76];
+const CSS=`
+.g-harmonies{box-sizing:border-box;position:relative;isolation:isolate;display:flex;flex-direction:column;width:100%;height:calc(100dvh - 12px);min-height:400px;overflow:hidden;padding:6px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));color:#f5f0dc;background:var(--hm-bg,#253f35) center/cover;font:14px/1.25 var(--fk,system-ui)}
+.g-harmonies *{box-sizing:border-box}.g-harmonies [hidden]{display:none!important}
+.g-harmonies button{font:inherit;color:inherit;cursor:pointer;min-height:36px;border:0;border-radius:8px;background:#eaf0dc1b;padding:4px 7px;touch-action:manipulation}
+.g-harmonies button:disabled{opacity:.36;cursor:default}.g-harmonies button:focus-visible{outline:2px solid #f7d782}
+.g-harmonies .hm-layout{display:grid;grid-template-rows:auto auto minmax(130px,1fr) auto auto;gap:5px;flex:1;min-height:0}
+.g-harmonies .hm-head{display:flex;align-items:center;gap:4px;padding-right:36px;min-width:0}
+.g-harmonies .hm-seats{display:flex;flex:1;gap:4px;min-width:0}.g-harmonies .hm-seat{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:3px;padding:4px;overflow:hidden}.g-harmonies .hm-seat span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.g-harmonies .hm-seat[data-active=true]{background:#d9b86f44}.g-harmonies .hm-seat[data-watch=true]{box-shadow:inset 0 -2px #e6d28b}
+.g-harmonies .hm-cards{display:flex;gap:5px;min-width:0;overflow-x:auto;align-items:stretch;scrollbar-width:none;padding:2px}.g-harmonies .hm-cards::-webkit-scrollbar{display:none}
+.g-harmonies .hm-card{flex:0 0 clamp(56px,15.5vw,90px);padding:0;background:transparent;position:relative;display:flex;flex-direction:column;align-items:stretch;gap:2px}.g-harmonies .hm-card[data-sel=true]{outline:2px solid #f2d487;outline-offset:-1px}.g-harmonies .hm-card .ba-card{width:100%;aspect-ratio:5/7;position:relative;border-radius:6px;overflow:hidden}.g-harmonies .hm-card .ba-card-body{position:absolute;inset:0}.g-harmonies .hm-face{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(#f4edda,#d3dbb6);color:#23372c;padding:3px;border-radius:5px;overflow:hidden}.g-harmonies .hm-animal{font-size:clamp(17px,4vw,27px);text-align:center;line-height:1.1}.g-harmonies .hm-name{font-size:clamp(9px,2vw,12px);font-weight:bold;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.g-harmonies .hm-track{font-size:9px;text-align:center;white-space:nowrap}.g-harmonies .hm-action{font-size:11px;min-height:26px;padding:2px}
+.g-harmonies .hm-pattern{position:relative;flex:1;min-height:22px;overflow:hidden}.g-harmonies .hm-mini{position:absolute;width:21%;aspect-ratio:1;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:1px;flex-direction:column-reverse}.g-harmonies .hm-mini i{display:block;width:80%;height:5px;border-radius:50%;box-shadow:0 1px 1px #0005}.g-harmonies .hm-mini[data-target=true]{outline:2px solid #ee8538;border-radius:50%}
+.g-harmonies .hm-board{position:relative;overflow:hidden;min-height:0;touch-action:none;background:#ffffff08;border-radius:12px}.g-harmonies .hm-world{position:absolute;width:0;height:0;transform-origin:0 0}.g-harmonies .hm-cell{position:absolute;width:85px;height:76px;transform:translate(-50%,-50%);padding:0;background:transparent;touch-action:none}.g-harmonies .hm-hex{position:absolute;inset:2px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:#c4c4a42b;pointer-events:none}.g-harmonies .hm-cell[data-legal=true] .hm-hex{background:#e9d99e66}.g-harmonies .hm-cell[data-locked=true] .hm-hex{background:#bacb9f2e}.g-harmonies .hm-cell.hm-hover .hm-hex{background:#f6ce7bba}
+.g-harmonies .hm-anchor{position:absolute;width:49px;height:49px;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;display:grid;place-items:center}.g-harmonies .hm-anchor[data-cube=true]{width:24px;height:24px}.g-harmonies .hm-fallback-token{width:39px;height:29px;border-radius:50%;box-shadow:0 5px 0 #0004,inset 0 2px 2px #fff4;display:grid;place-items:center;font-size:12px}.g-harmonies .hm-anchor[data-cube=true] .hm-fallback-token{width:23px;height:23px;border-radius:4px;box-shadow:0 3px 0 #0006}
+.g-harmonies .hm-board-tools{position:absolute;bottom:4px;right:4px;display:flex;gap:4px}.g-harmonies .hm-board-tools button{background:#193229c9;min-width:38px}.g-harmonies .hm-board-label{position:absolute;top:5px;left:8px;pointer-events:none;font-size:12px;background:#19322999;border-radius:6px;padding:4px}
+.g-harmonies .hm-bottom{display:flex;flex-direction:column;gap:3px}.g-harmonies .hm-market,.g-harmonies .hm-pending{display:flex;gap:4px;justify-content:center;align-items:center}.g-harmonies .hm-group{display:flex;gap:2px;align-items:center;justify-content:center;flex:1;min-width:0;background:#e9f1d518;padding:4px;min-height:40px}.g-harmonies .hm-token{display:inline-grid;place-items:center;width:clamp(17px,5vw,26px);height:clamp(17px,5vw,26px);border-radius:50%;box-shadow:inset 0 2px 2px #fff5,0 3px 0 #0005;color:#fff;font-size:10px;text-shadow:0 1px 1px #000;flex:none}.g-harmonies .hm-pick{min-height:42px;min-width:44px}.g-harmonies .hm-pick[data-sel=true]{outline:2px solid #f3dc91}
+.g-harmonies .hm-actions{display:flex;gap:4px;align-items:center;min-width:0}.g-harmonies .hm-status{flex:1;font-size:12px}.g-harmonies .hm-end{background:#a9be7d!important;color:#203520!important;min-height:44px;font-weight:bold!important}
+.g-harmonies .hm-overlay{position:absolute;inset:0;display:grid;place-items:center;z-index:20;background:#0d211ac2;padding:10px}.g-harmonies .hm-dialog{width:min(420px,100%);max-height:94%;overflow:auto;padding:16px;border-radius:14px;background:#29483a;box-shadow:0 12px 40px #0006;display:grid;gap:8px}.g-harmonies .hm-dialog h3{margin:0}.g-harmonies .hm-detail-row{display:flex;justify-content:space-between;gap:12px;padding:3px}.g-harmonies .hm-large{width:160px;margin:auto}.g-harmonies .hm-large .ba-card{width:160px;aspect-ratio:5/7;position:relative}.g-harmonies .hm-large .hm-name{font-size:15px}.g-harmonies .hm-large .hm-track{font-size:13px}.g-harmonies .hm-large .hm-mini i{height:9px}.g-harmonies .hm-large .hm-animal{font-size:48px}
+.g-harmonies .hm-setup{margin:auto;width:min(350px,94%);display:grid;gap:12px;padding:16px;background:#eaf0dc13;border-radius:12px}.g-harmonies .hm-speech{position:absolute;z-index:12;top:45px;left:12px;right:12px;margin:auto;width:max-content;max-width:85%;padding:7px 12px;border-radius:9px;background:#182b22ed;pointer-events:none;font-size:12px}
+@media(orientation:landscape) and (min-width:680px){.g-harmonies .hm-layout{grid-template-columns:minmax(140px,1fr) minmax(260px,2.5fr) minmax(140px,1fr);grid-template-rows:auto minmax(0,1fr) auto}.g-harmonies .hm-head{grid-column:1/-1}.g-harmonies .hm-market-cards{grid-column:1;grid-row:2}.g-harmonies .hm-board{grid-column:2;grid-row:2}.g-harmonies .hm-held{grid-column:3;grid-row:2}.g-harmonies .hm-bottom{grid-column:1/-1;grid-row:3}.g-harmonies .hm-cards{align-content:start;align-items:start;flex-wrap:wrap;overflow:auto}.g-harmonies .hm-card{flex:0 0 clamp(60px,7vw,100px)}}
+`;
+export function mount(container,ctx){
+ const doc=container.ownerDocument,root=doc.createElement('section');root.className='g-harmonies';container.append(root);
+ const e=(tag,cls='',text)=>{const n=doc.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n};
+ const btn=(text,fn,cls='')=>{const b=e('button',cls,text);b.type='button';b.onclick=fn;return b};
+ const style=e('style');style.textContent=CSS;root.append(style);
+ const art=(g,n=1)=>(ctx.artAt?.(g)??ctx.art?.(g)??[])[n-1]??null;
+ const bg=art('bg');if(bg&&/^data:image\//.test(bg))root.style.setProperty('--hm-bg','url("'+bg+'")');
+ const fx=ctx.fx?.scope?.(root)||ctx.fx,net=ctx.net,host=net?.role==='host',guest=net?.role==='guest',players=ctx.players;
+ const mySeat=guest?net.seat:(players.find(p=>p.human)?.seat??players[0]?.seat??0);
+ let s=guest?null:ctx.resumeState?clone(ctx.resumeState):null,watch=0,sel=null,dead=false,waiting=false,lost=!!net?.lost,finished=false,timer=null,speechTimer=null,rev=0,tokenRev=0,lastNet=-1,endRes=null,event=0;
+ const offs=[],handles=[],cells=[],anchors=new Map(),board=e('div','hm-board'),world=e('div','hm-world'),layout=e('div','hm-layout'),setup=e('div','hm-setup'),head=e('div','hm-head'),seats=e('div','hm-seats'),marketCards=e('div','hm-cards hm-market-cards'),held=e('div','hm-cards hm-held'),bottom=e('div','hm-bottom'),market=e('div','hm-market'),pending=e('div','hm-pending'),actions=e('div','hm-actions'),status=e('div','hm-status'),boardLabel=e('div','hm-board-label'),tools=e('div','hm-board-tools'),overlay=e('div','hm-overlay'),dialog=e('div','hm-dialog'),speech=e('div','hm-speech');
+ root.append(setup,layout,overlay,speech);layout.append(head,marketCards,board,held,bottom);head.append(seats);bottom.append(market,pending,actions);board.append(world,boardLabel,tools);overlay.append(dialog);overlay.hidden=true;speech.hidden=true;layout.hidden=true;
+ const playerInfo=seat=>players.find((p,i)=>(p.seat??i)===seat);
+ const me=()=>s?.seats.indexOf(mySeat)??-1;
+ const human=()=>!!s&&!s.over&&!dead&&!waiting&&!lost&&currentSeat(s)===mySeat&&watch===me();
+ const legal=()=>human()?legalMoves(s):[];
+ const open=(title,close=true)=>{dialog.replaceChildren(e('h3','',title));if(close)dialog.append(btn('닫기',()=>{overlay.hidden=true}));overlay.hidden=false;return dialog;};
+ const dot=(color)=>{const n=e('span','hm-token',labels[color].slice(0,1));n.style.backgroundColor=colors[color];n.title=labels[color];return n;};
+ function face(c,placed=0){
+  const n=e('div','hm-face'),a=e('div','hm-animal',icons[c.id]),im=art('animal',c.id+1);
+  if(im&&/^data:image\//.test(im)){const img=e('img');img.src=im;img.alt='';img.style.cssText='width:100%;height:100%;max-height:48px;object-fit:contain';a.replaceChildren(img);}
+  n.append(a,e('div','hm-name',names[c.id]));
+  const pat=e('div','hm-pattern'),pts=c.pattern.map(([q,r])=>xy([q,r])),minX=Math.min(...pts.map(p=>p[0])),maxX=Math.max(...pts.map(p=>p[0])),minY=Math.min(...pts.map(p=>p[1])),maxY=Math.max(...pts.map(p=>p[1]));
+  c.pattern.forEach(([q,r,st],i)=>{const x=e('div','hm-mini');x.style.left=(50+(pts[i][0]-(maxX+minX)/2)*58/Math.max(76,maxX-minX,maxY-minY))+'%';x.style.top=(50+(pts[i][1]-(maxY+minY)/2)*58/Math.max(76,maxX-minX,maxY-minY))+'%';x.dataset.target=String(q===0&&r===0);st.forEach(v=>{const t=e('i');t.style.backgroundColor=colors[v];x.append(t)});pat.append(x);});
+  n.append(pat,e('div','hm-track',c.spirit?(placed?'정령 활성':'정령'):(placed?c.points[placed-1]+'점 · ':'')+c.points.slice(placed).join('·')));return n;
+ }
+ const renderer=createCardRenderer({document:doc,definitions:CARDS.map(c=>({id:'a'+c.id,aspect:{width:5,height:7},renderer:'custom',label:names[c.id],fallback:{label:names[c.id],color:'#e5e8c8'}})),factories:Object.fromEntries(CARDS.map(c=>['a'+c.id,(_d,v)=>face(c,v.data?.placed??0)]))});
+ const renderCard=(id,placed=0)=>{const h=renderer.render({id:'a'+id,face:'front',definitionId:'a'+id,data:{placed}});handles.push(h);return h.element};
+ function showCard(id,placed=0,move=null){const c=CARDS[id],p=open(names[id]);const big=e('div','hm-large');big.append(renderCard(id,placed));p.append(big,e('p','',c.spirit?spiritHints[id-32]:'누적 점수: '+c.points.join(' / ')),e('p','','주황 테두리가 동물 큐브를 놓는 자리야. 회전은 가능하고 반사는 불가. 높이와 색이 정확히 일치해야 해.'));
+  if(move&&legal().some(m=>same(m,move)))p.append(btn('선택',()=>{overlay.hidden=true;act(move)}));
+ }
+ function scorePanel(){if(!s)return;const p=s.players[watch],d=scoreDetails(p,s.side),box=open((playerInfo(p.seat)?.name??'플레이어')+' · '+score(p,s.side)+'점');for(const [k,v] of Object.entries(d))box.append(detailRow(scoreNames[k],v+'점'));box.append(e('p','','빈칸 '+p.board.filter(x=>!x.length).length+' / 23 · 동물 '+p.cubes.filter(c=>c!==null&&!CARDS[c].spirit).length+'마리'));}
+ const detailRow=(label,value)=>{const row=e('div','hm-detail-row');row.append(e('span','',label),e('b','',value));return row};
+ head.append(btn('점수',scorePanel));boardLabel.textContent='내 보드';
+ for(let i=0;i<CELLS.length;i++){const [x,y]=xy(CELLS[i]),n=btn('',()=>{},'hm-cell');n.style.left=x+'px';n.style.top=y+'px';n.dataset.cell=String(i);n.append(e('div','hm-hex'));n.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();chooseCell(i);}};for(let j=0;j<4;j++){const a=e('div','hm-anchor');a.style.marginTop=(14-j*10)+'px';a.dataset.cube=String(j===3);a.hidden=true;n.append(a);anchors.set(i+':'+j,a);}world.append(n);cells.push(n);}
+ const camera=BoardSpace.createCamera({bounds:{x:-49,y:-49,width:362,height:410},viewportWidth:320,viewportHeight:320,maxZoom:3,padding:5});
+ const drawCamera=()=>{const c=camera.snapshot();world.style.transform='translate('+(c.viewportWidth/2-c.x*c.scale)+'px,'+(c.viewportHeight/2-c.y*c.scale)+'px) scale('+c.scale+')'};
+ const resize=()=>{if(board.clientWidth&&board.clientHeight){camera.resize(board.clientWidth,board.clientHeight);drawCamera()}};
+ const ro=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;ro?.observe(board);
+ const hit=p=>{const rect=board.getBoundingClientRect();if(!BoardDrag.inside(p,rect))return null;const w=camera.screenToWorld(p.x-rect.left,p.y-rect.top);let best=null,d=Infinity;CELLS.forEach((c,i)=>{const [x,y]=xy(c),a=Math.hypot(w.x-x,w.y-y);if(a<d&&a<43){best=i;d=a}});return best};
+ const gestures=BoardSpace.bindGestures(board,camera,{enabled:()=>!drag?.active,onChange:drawCamera,onTap:p=>{const rect=board.getBoundingClientRect(),i=hit({x:p.x+rect.left,y:p.y+rect.top});if(i!==null)chooseCell(i)}});
+ for(const [t,fn] of [['−',()=>camera.zoomAt(camera.snapshot().zoom/1.35)],['+',()=>camera.zoomAt(camera.snapshot().zoom*1.35)],['전체',()=>camera.reset()]])tools.append(btn(t,()=>{fn();drawCamera()}));
+ let tokens=null;
+ const tokenDefs=COLORS.slice(1).map((_,i)=>({type:'land'+(i+1),kind:'resource',label:labels[i+1],material:'wood',size:44,artKey:'land'+(i+1),fallback:{shape:'circle',color:colors[i+1],glyph:labels[i+1].slice(0,1)}})).concat([{type:'cube',kind:'marker',label:'동물 큐브',size:22,material:'wood',artKey:'cube',fallback:{shape:'square',color:'#ed9a3e',glyph:'•'}},{type:'spirit',kind:'marker',label:'정령 큐브',size:22,material:'wood',artKey:'spirit',fallback:{shape:'square',color:'#eee3ad',glyph:'✦'}}]);
+ if(ctx.tokens?.mount)tokens=ctx.tokens.mount(world,{definitions:tokenDefs,resolveAnchor:l=>anchors.get(l.anchorId),resolveArt:id=>id.startsWith('land')?art('land',+id.slice(4)):art('cube',id==='spirit'?2:1),fxOwner:'game'});
+ function selectedMove(cell,selection=sel){return selection?legal().find(m=>m.type===selection.type&&m.cell===cell&&(m.type==='place'?m.color===selection.color:m.id===selection.id)):null}
+ function chooseCell(i){const m=selectedMove(i);if(m)act(m);}
+ function renderBoard(){
+  const p=s.players[watch],ts=[];boardLabel.textContent=(watch===me()?'내 보드':(playerInfo(p.seat)?.name??'상대')+' 보드')+' · '+score(p,s.side)+'점';
+  for(let i=0;i<23;i++){const st=p.board[i],cube=p.cubes[i],n=cells[i];n.dataset.legal=String(!!selectedMove(i));n.dataset.locked=String(cube!==null);n.setAttribute('aria-label',(i+1)+'번 칸 '+st.map(c=>labels[c]).join(' ') +(cube!==null?' '+names[cube]:''));
+   for(let j=0;j<4;j++){const a=anchors.get(i+':'+j),visible=j===3?cube!==null:j<st.length;a.hidden=!visible;if(j===3)a.style.marginTop=(14-st.length*10)+'px';if(!visible)continue;
+    const type=j===3?(CARDS[cube].spirit?'spirit':'cube'):'land'+st[j];ts.push({id:'b'+watch+'-'+i+'-'+j,type,quantity:1,location:{boardId:'harmonies',anchorId:i+':'+j},visibility:'public',interactive:false});}
+  }
+  const applied=tokens?.setView({revision:++tokenRev,zones:[],tokens:ts},{animate:false})?.applied;
+  if(!applied){for(const a of anchors.values())a.replaceChildren();for(const t of ts){const a=anchors.get(t.location.anchorId),n=e('div','hm-fallback-token',t.type.startsWith('land')?labels[+t.type.slice(4)].slice(0,1):'•');n.style.backgroundColor=t.type.startsWith('land')?colors[+t.type.slice(4)]:'#eea14b';a.append(n)}}
+ }
+ function renderCards(){
+  for(const h of handles.splice(0))h.dispose();marketCards.replaceChildren();held.replaceChildren();
+  const p=s.players[watch],mine=watch===me(),ls=legal();
+  const card=(dest,id,placed,mode,move)=>{const wrap=e('div','hm-card'),b=btn('',()=>showCard(id,placed,mode==='draft'||mode==='spirit'?move:null));b.style.cssText='padding:0;background:transparent;min-height:0';b.append(renderCard(id,placed));wrap.append(b);wrap.dataset.sel=String(sel?.type==='settle'&&sel.id===id);
+   if(mode==='draft'||mode==='spirit'){const a=btn(mode==='draft'?'가져오기':'선택',()=>act(move),'hm-action');a.disabled=!ls.some(m=>same(m,move));wrap.append(a);}
+   if(mode==='held'&&mine){const a=btn(placed>=CARDS[id].points.length?'완료':placed+'/'+CARDS[id].points.length+' 배치',()=>{sel={type:'settle',id};refreshSelection()},'hm-action');a.disabled=!ls.some(m=>m.type==='settle'&&m.id===id);a.dataset.drag='settle';a.dataset.id=String(id);wrap.append(a);}
+   dest.append(wrap);};
+  s.display.forEach((id,slot)=>{if(id!==null)card(marketCards,id,0,'draft',{type:'draft',slot})});
+  if(mine&&p.spiritOffer.length)p.spiritOffer.filter(id=>id!==null).forEach(id=>card(held,id,0,'spirit',{type:'spirit',id}));else p.cards.forEach(c=>card(held,c.id,c.placed,'held'));
+  if(!held.childElementCount)held.append(e('small','','보유 동물 없음'));
+ }
+ function refreshSelection(){renderBoard();for(const w of held.querySelectorAll('.hm-card')){const b=w.querySelector('[data-id]');w.dataset.sel=String(sel?.type==='settle'&&+b?.dataset.id===sel.id);}for(const b of pending.querySelectorAll('[data-color]'))b.dataset.sel=String(sel?.type==='place'&&+b.dataset.color===sel.color);}
+ function render(){
+  if(dead||!s)return;rev++;seats.replaceChildren();market.replaceChildren();pending.replaceChildren();actions.replaceChildren();
+  s.players.forEach((p,i)=>{const info=playerInfo(p.seat),b=btn('',()=>{watch=i;sel=null;render()},'hm-seat');b.dataset.watch=String(watch===i);b.dataset.active=String(s.active===i&&!s.over);const a=ctx.avatar?.(p.seat,22);if(a?.nodeType)b.append(a);b.append(e('span','',p.seat===mySeat?'나':info?.name??'AI'),e('b','',score(p,s.side)+'점'));seats.append(b)});
+  const ls=legal();s.market.forEach((g,slot)=>{const b=btn('',()=>act({type:'take',slot}),'hm-group');b.disabled=!ls.some(m=>m.type==='take'&&m.slot===slot);g.forEach(c=>b.append(dot(c)));if(!g.length)b.textContent='·';b.setAttribute('aria-label',g.map(c=>labels[c]).join(' '));market.append(b);});
+  for(const c of new Set(s.pending)){const b=btn('',()=>{sel={type:'place',color:c};refreshSelection()},'hm-pick');b.append(dot(c),doc.createTextNode('×'+s.pending.filter(x=>x===c).length));b.disabled=!ls.some(m=>m.type==='place'&&m.color===c);b.dataset.drag='place';b.dataset.color=String(c);pending.append(b);}
+  status.textContent=s.over?'게임 종료':waiting?'상대 응답 대기':lost?'연결 끊김':(s.finalRound?'마지막 ':'')+s.round+'라운드 · '+(currentSeat(s)===mySeat?'내 차례':playerInfo(currentSeat(s))?.name??'상대')+(s.pending.length?' · 남은 토큰 '+s.pending.length:'');
+  actions.append(status);
+  if(watch!==me())actions.append(btn('내 보드',()=>{watch=me();sel=null;render()}));
+  if(ls.some(m=>m.type==='discard')){const b=btn('카드 버리기',()=>{const d=open('버릴 카드 선택');for(const m of ls.filter(m=>m.type==='discard'))d.append(btn(names[s.display[m.slot]],()=>{overlay.hidden=true;act(m)}));});actions.append(b)}
+  const end=btn('턴 종료',()=>act({type:'end'}),'hm-end');end.disabled=!ls.some(m=>m.type==='end');ctx.ui?.role?.(end,'button-primary');actions.append(end);
+  if(s.pending.length&&human()&&(!sel||sel.type==='place'&&!s.pending.includes(sel.color)))sel={type:'place',color:s.pending[0]};
+  renderCards();refreshSelection();ctx.standingAvatars?.set(currentSeat(s),s.over?0:2);resize();
+ }
+ function speak(seat,reason){const line=ctx.dialogue?.say?.(seat,'round.complete',{eventId:'hm:'+event,fallback:'good'})||reason;if(!line)return;speech.textContent=(playerInfo(seat)?.name??'AI')+' · '+line;speech.hidden=false;clearTimeout(speechTimer);speechTimer=setTimeout(()=>speech.hidden=true,ctx.readMs?.(line)??2200);if(host)net.note?.('say',{seat,text:line});}
+ function save(){if(guest)return;if(host)net.publish(s);else if(!s.over)ctx.autosave?.(clone(s))}
+ function finish(){if(dead||finished||!s?.over||guest&&!endRes)return;finished=true;const r=endRes??result(s);ctx.standingAvatars?.finish(r);const p=open('최종 점수',false);for(const x of r.ranking){p.append(detailRow(x.rank+'위 · '+(playerInfo(x.seat)?.name??'플레이어'),x.score+'점'));const d=r.scores?.find(a=>a.seat===x.seat)?.detail;if(d)p.append(e('small','',Object.entries(d).map(([k,v])=>scoreNames[k]+' '+v).join(' · ')))}if(r.suns!==undefined)p.append(detailRow('태양',r.suns+'개'));const done=btn('결과 기록',()=>{done.disabled=true;ctx.finish?.(r)});p.append(done);if(host)net.end(r);}
+ function act(m,isBot=false,reason='',dragged=false,remote=false){
+  if(dead||!s||s.over||(!isBot&&!remote&&!human())||!legalMoves(s).some(x=>same(x,m)))return false;
+  if(guest){waiting=true;sel=null;const ok=net.move(m);if(!ok)waiting=false;render();return !!ok;}
+  clearTimeout(timer);timer=null;const seat=currentSeat(s),actor=s.active,before=score(s.players[actor],s.side);
+  applyMove(s,m,ctx.rng);event++;const after=score(s.players[actor],s.side);sel=null;
+  if(s.active!==actor)watch=me();render();save();
+  if(m.type==='place'||m.type==='settle'){const target=watch===actor?cells[m.cell]:seats.children[actor];if(target){void fx?.play?.('cardAction',{el:target,kind:m.type==='settle'?'wildLanding':'territory',sound:false,eventId:'hm:'+event});fx?.sfx?.(m.type==='place'?'tile.place':'place');}if(after!==before)ctx.numberMotion?.popup?.(seats.children[actor],after-before,{art:true,kind:'score'});}
+  if(isBot&&m.type==='end')speak(seat,reason);if(s.over)finish();else schedule();return true;
+ }
+ function schedule(){clearTimeout(timer);timer=null;if(dead||guest||!s||s.over)return;const seat=currentSeat(s),p=playerInfo(seat);if(seat===mySeat||host&&net.isRemote(seat))return;timer=setTimeout(()=>{timer=null;if(dead||guest||s.over||currentSeat(s)!==seat||host&&net.isRemote(seat))return;try{const choice=botChoose(s,p?.traits??{},ctx.rng);act(choice.move,true,choice.reason)}catch(err){status.textContent='AI 오류: '+err.message;}},ctx.delay?.(160)??160);}
+ let drag=BoardDrag.mount(root,{selector:'[data-drag]',enabled:human,revision:()=>rev,source:n=>n.dataset.drag==='place'?{type:'place',color:+n.dataset.color}:{type:'settle',id:+n.dataset.id},target:p=>hit(p),validate:(d,i)=>i!==null&&!!selectedMove(i,d),ghost:d=>d.type==='place'?dot(d.color):e('div','hm-fallback-token','◆'),ghostSize:()=>({width:44,height:44}),preview:(_d,i,v)=>{cells.forEach((n,j)=>n.classList.toggle('hm-hover',j===i&&v.ok))},commit:(d,i)=>{const m=selectedMove(i,d);return !!m&&act(m,false,'',true)},end:()=>cells.forEach(n=>n.classList.remove('hm-hover')),touchLift:8});
+ function start(options){if(guest)return;s=newGame({players,rng:ctx.rng,options});watch=me();setup.hidden=true;layout.hidden=false;render();camera.reset();drawCamera();save();schedule()}
+ function setupUI(){setup.replaceChildren(e('h3','','하모니즈'),e('p','','보드 면과 자연의 정령을 선택해.'));const select=e('select');for(const side of ['A','B']){const o=e('option','',side==='A'?'A면 · 강':'B면 · 섬');o.value=side;select.append(o)}const lab=e('label'),check=e('input');check.type='checkbox';lab.append(check,doc.createTextNode(' 자연의 정령'));setup.append(select,lab,btn('시작',()=>start({side:select.value,spirits:check.checked})))}
+ function receive(v,r){if(dead||!v||r<lastNet)return;waiting=false;lost=false;if(r===lastNet){if(s)render();return;}lastNet=r;if(v.setup){setup.hidden=false;layout.hidden=true;setup.textContent='방장이 게임을 준비 중';return;}s=v;watch=me();sel=null;setup.hidden=true;layout.hidden=false;render();if(s.over)finish();}
+ if(host){offs.push(net.onMove((seat,m)=>{if(dead||!net.isRemote(seat)||!remoteMoveOK(s,seat,m))return false;return act(m,false,'',false,true)}),net.on('lost',schedule),net.on('restored',schedule));}
+ if(guest){offs.push(net.on('view',receive),net.on('reject',()=>{waiting=false;if(s)render()}),net.on('end',r=>{endRes=r;finish()}),net.on('lost',()=>{lost=true;waiting=false;if(s)render()}),net.on('restored',()=>{lost=false;if(s)render()}),net.on('note',(type,d)=>{if(type==='say'&&d?.text){speech.textContent=(playerInfo(d.seat)?.name??'AI')+' · '+String(d.text).slice(0,200);speech.hidden=false;clearTimeout(speechTimer);speechTimer=setTimeout(()=>speech.hidden=true,2200)}}));endRes=net.result;receive(net.view,net.rev);}
+ else if(s){watch=me();setup.hidden=true;layout.hidden=false;render();save();if(s.over)finish();else schedule()}else{setupUI();if(host)net.publish({setup:true,n:players.length})}
+ return {destroy(){dead=true;clearTimeout(timer);clearTimeout(speechTimer);for(const off of offs)try{off?.()}catch{}ro?.disconnect();gestures.destroy();drag.destroy();tokens?.destroy();renderer.dispose();fx?.cancel?.();root.remove()}};
+}
+export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,remoteMoveOK};
