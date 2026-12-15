@@ -284,6 +284,31 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   if(!mod.meta.managesBgm) bgm.play('main').catch(() => {});   // 'main' 칸에 파일이 있을 때만 반복 재생
 }
 
+// Azul-only result presentation. The existing optional game detail is stored
+// unchanged by the record and network layers; all other games keep their UI.
+function azulResultLedger(entry,detail,players,localSeat){
+  if(entry.id!=='azul'||!Array.isArray(detail?.scoreLedger))return null;
+  const line=(label,value)=>h('div',{style:'display:flex;justify-content:space-between;gap:10px;font-size:12px;line-height:1.5;padding:2px 0'},h('span',{},label),h('b',{style:'font-variant-numeric:tabular-nums;white-space:nowrap'},value));
+  const localFirst=detail.scoreLedger.slice().sort((a,b)=>Number(b.seat===localSeat)-Number(a.seat===localSeat)||a.seat-b.seat);
+  return h('section',{style:'margin-top:12px;padding:10px;border:0;border-radius:10px;background:#80808012'},
+    h('b',{style:'font-size:14px'},'최종 점수 구성'),
+    ...localFirst.map(l=>{
+      const p=players.find(x=>x.seat===l.seat),v=l.bonus||{},own=l.seat===localSeat;
+      const label=own?'나':(p?.name||'상대 '+(l.seat+1));
+      return h('details',{open:own,style:'padding:8px 0;border-bottom:1px solid #8883'},
+        h('summary',{style:'cursor:pointer;font-weight:800;font-size:13px;line-height:1.5'},label+' · '+l.score+'점'),
+        l.complete?line('벽면 배치 누적 득점','+'+l.gain):line('보너스 전 순득점',l.net+'점'),
+        l.complete?line('실제 바닥 감점','−'+l.loss):null,
+        l.complete&&l.raw!==l.loss?h('small',{style:'font-size:10px;opacity:.8'},'원래 감점 −'+l.raw+'점 (0점 하한 반영)'):null,
+        line('가로 '+v.rows+'줄 × 2','+'+v.rows*2),
+        line('세로 '+v.cols+'줄 × 7','+'+v.cols*7),
+        line('같은 색 '+v.colors+'종 × 10','+'+v.colors*10),
+        line('종료 보너스 합계','+'+v.applied),
+        h('div',{style:'margin-top:4px;padding:4px 6px;background:#80808015;border-radius:5px'},line('최종 합계',l.score+'점')),
+        l.complete&&l.rounds?.length?h('details',{style:'margin-top:5px'},h('summary',{style:'cursor:pointer;font-size:12px'},'라운드별 득점 내역'),...l.rounds.map(g=>h('div',{style:'padding:4px 0'},line('R'+g.round+' · 벽면 +'+g.gain+' / 바닥 −'+g.loss,(g.gain-g.loss>=0?'+':'')+(g.gain-g.loss)+'점'),...g.tiles.map(t=>line('  '+(t.row+1)+'행 · '+(['파랑','노랑','빨강','검정','흰색'][t.color]||'타일'),'+'+t.points))))):null,
+        !l.complete?h('small',{},'일부 이전 득점 기록이 없어 순득점만 표시합니다.'):null);
+    }));
+}
 function showResult(app, entry, seats, rec, fresh, { again, home }) {
   const sorted = rec.players.slice().sort((a, b) => a.rank - b.rank || a.seat - b.seat);
   const me = rec.players.find(p => p.human);
@@ -297,6 +322,7 @@ function showResult(app, entry, seats, rec, fresh, { again, home }) {
       h('div', { class: 'r' }, coop ? '·' : p.rank), p.remote ? (p.substituteId?avatar(app,p.substituteId,38):avatar(app, null, 38, badgeOf(p)||{ color: REMOTE_COLOR, initial: String(p.name || '손').slice(0, 1) })) : avatar(app, p.characterId, 38, badgeOf(p)),
       h('div', { class: 'grow' }, p.human ? (badgeOf(p)?.name||'나') : p.remote ? `${p.name || '손님'} (참가자)${p.substituteName?' → '+p.substituteName+' 대타':''}` : app.lookup(p.characterId).name),
       h('div', { style: 'font-family:var(--fd);font-size:18px' }, !coop && p.score != null ? `${p.score}` : ''))),
+    azulResultLedger(entry,rec.detail,seats,me?.seat),
     rec.clubCup ? h('div',{class:'paper',style:'margin-top:12px'},'클럽컵 '+rec.clubCup.season+' · '+rec.clubCup.round+'라운드 기록 저장') : null,
     fresh.length ? h('div', { class: 'paper taped', style: 'margin-top:16px;--r:-1deg;background:#efece4' }, '업적 달성 · ' + fresh.map(a => app.achievementDefs.find(d => d.id === a.id).name).join(', ')) : null,
     h('div', { class: 'row', style: 'margin-top:16px' },
@@ -397,6 +423,7 @@ function showGuestResult(app, entry, players, result, home) {
     ...rows.map(r => { const p = players[r.seat] || { name: '?' }; return h('div', { class: 'rank-row' + (r.rank === 1 ? ' first' : '') },
       h('div', { class: 'r' }, coop ? '·' : r.rank), p.characterId ? avatar(app, p.characterId, 38) : avatar(app, null, 38, p.human&&!p.profileBadge ? null : p),
       h('div', { class: 'grow' }, p.human ? (p.profileBadge?.name||'나') : p.name), h('div', { style: 'font-family:var(--fd);font-size:18px' }, r.score != null ? `${r.score}` : '')); }),
+    azulResultLedger(entry,result?.detail,players,me?.seat),
     h('div', { class: 'muted', style: 'margin-top:10px' }, '기존 통합 기록은 방장 기기에 남고, 지원되는 연결에서는 개인 전적도 저장됩니다.'),
     h('div', { class: 'row', style: 'margin-top:16px' }, h('button', { class: 'btn go grow', id: 'btnGuestHome', onclick: () => { m.close(); home(); } }, '홈으로', h('small', {}, 'HOME')))
   ]);
