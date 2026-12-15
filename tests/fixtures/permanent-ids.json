@@ -1529,7 +1529,10 @@
   },
   "faraway": {
    "region": 68,
-   "sanctuary": 45
+   "sanctuary": 45,
+   "region-expansion": 9,
+   "sanctuary-expansion": 8,
+   "spirit": 13
   }
  },
  "text": {
@@ -1654,6 +1657,6 @@
   "the-resistance": 1,
   "ready-set-bet": 1,
   "fox-in-the-forest-duet": 1,
-  "faraway": 1
+  "faraway": 2
  }
 }

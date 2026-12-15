@@ -10359,14 +10359,14 @@
       "id": "faraway",
       "file": "faraway.js",
       "name": "파라웨이",
-      "version": "0.1.0",
-      "compatVersion": 1,
+      "version": "0.2.0",
+      "compatVersion": 2,
       "players": {
         "min": 2,
-        "max": 6
+        "max": 7
       },
       "minutes": 25,
-      "desc": "8장의 지역을 탐험하고 성소를 발견한 뒤 역순으로 명성을 정산하는 카드 전략 게임.",
+      "desc": "8장의 지역과 성소를 역순으로 정산. 기본판·지하 세계 확장 및 고급 시작 변형 지원.",
       "theme": {
         "accent": "#e9c77f",
         "table": "#375c4c",
@@ -10407,8 +10407,36 @@
             "h": 700,
             "max": 45,
             "hint": "원작 순서 고정 · 비율 최종 아트 확인"
+          },
+          {
+            "id": "region-expansion",
+            "label": "지하 세계 지역 0,69~76",
+            "w": 1000,
+            "h": 1000,
+            "max": 9,
+            "hint": "슬롯 순서 0,69,70,71,72,73,74,75,76"
+          },
+          {
+            "id": "sanctuary-expansion",
+            "label": "지하 세계 성소 46~53",
+            "w": 430,
+            "h": 670,
+            "max": 8,
+            "hint": "슬롯 1~8 = ID 46~53"
+          },
+          {
+            "id": "spirit",
+            "label": "장막 너머 정령 13종 (미구현 예약)",
+            "w": 500,
+            "h": 700,
+            "max": 13,
+            "hint": "실물 번호 및 비율 확인 후 사용"
           }
         ]
+      },
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
       }
     }
   ],
