@@ -1,6 +1,7 @@
 // ================= 기록: 캐릭터별 통계 + 게임별 기록 페이지 =================
 import { gameActivity, matchesGame, orderedGames } from '../core/archive-catalog.js';
-import { h, avatar, modal, fmtDate, pct } from './ui.js';
+import { h, avatar, modal, fmtDate, pct, downloadJson } from './ui.js';
+import { OFFICIAL_FROM, OFFICIAL_UNLOCKS, officialRecords, preseasonRecords, careerFrom, combined } from '../core/career.js';
 import { DIFFICULTIES, DIFF_LABEL } from '../core/seating.js';
 import { listRecords } from '../core/records.js';
 import { filterByDifficulty, overall, gameStats, characterStats, botStats, coopStats, isCoop, humanWon, computeAchievements } from '../core/stats.js';
@@ -35,12 +36,16 @@ export function charDetail(app, id, bs, cs, gname) {
 
 // ---------- 기록 탭: 게임 목록 · 캐릭터별 통계 · 업적 ----------
 export async function recordsView(app, root) {
-  const recs = await listRecords(app.storage);
+  const raw = await listRecords(app.storage), recs = officialRecords(raw);
   const fdiff = getDiff(), frecs = filterByDifficulty(recs, fdiff);
   const ALL = app.allGames || app.games;
   const gname = id => plainName((ALL.find(g => g.id === id) || { name: `(없는 게임 ${id})` }).name);
-  root.append(top('플레이 기록', 'RECORD & ACHIEVEMENTS', `총 <b>${recs.length}</b>판`));
+  root.append(top('공식 플레이 기록', 'OFFICIAL ARCHIVE', `일반 <b>${recs.length}</b>판`));
   root.append(h('a',{class:'paper cl-entry',href:'#/records/super-league'},h('div',{},h('small',{},'SUPER LEAGUE'),h('b',{},'슈퍼리그'),h('span',{},'50인 통합 순위 · 동시 AI 경기 · 챔피언십')),h('strong',{},'›')));
+
+  root.append(h('a',{class:'paper cl-entry',href:'#/records/career'},h('div',{},h('small',{},'CAREER'),h('b',{},'나와 캐릭터 50인 커리어'),h('span',{},'일반 실전 + 공식 슈퍼리그 · 협력/솔로 별도')),h('strong',{},'›')));
+  root.append(h('a',{class:'paper cl-entry',href:'#/records/preseason'},h('div',{},h('small',{},'LEGACY'),h('b',{},'프리시즌 아카이브'),h('span',{},preseasonRecords(raw).length+'판 · 공식 통계에서 제외')),h('strong',{},'›')));
+  root.append(h('p',{class:'muted'},'아래 게임별·캐릭터별·업적 통계는 공식 일반 경기 기준입니다. 슈퍼리그 통산 성적은 커리어에서 확인하세요.'));
 
   // 게임별 기록으로 가는 길
   const gs=gameStats(recs),cs0=coopStats(recs).byGame,activity=gameActivity(recs);
@@ -92,19 +97,21 @@ export async function recordsView(app, root) {
 
   // Historical achievements are also permanently recorded when the collection is opened.
   const comp = computeAchievements(recs, app.achievementDefs, achCtx(app));
-  const {sticky} = await persistUnlocks(app.storage,comp);
+  const {sticky} = await persistUnlocks(app.storage,comp,OFFICIAL_UNLOCKS);
   root.append(h('h2', {}, 'Stamps', h('small', {}, '업적 시스템 2.0')),achievementPanel(app,comp,sticky));
 }
 
 // ---------- 게임별 기록 페이지 (#/records/<게임id>) ----------
 export async function gameRecordsView(app, root, gameId) {
+  if(gameId==='career')return careerView(app,root);
+  if(gameId==='preseason')return preseasonView(app,root);
   if(gameId==='super-league')return (await import('./super-leagueview.js')).superLeagueView(app,root);
   // Retired competition: old bookmarks open the unified competition instead.
   if(gameId==='club-league')return (await import('./super-leagueview.js')).superLeagueView(app,root);
   const entry = (app.allGames || app.games).find(g => g.id === gameId);
   const back = h('button', { class: 'btn small', id: 'recBack', style: 'margin:6px 0', onclick: () => { location.hash = '#/records'; } }, '← 기록 목록');
   if (!entry) { root.append(top('Record', '기록', ''), back, h('div', { class: 'banner' }, '없는 게임이에요: ' + gameId)); return; }
-  const recsAll = await listRecords(app.storage);
+  const recsAll = officialRecords(await listRecords(app.storage));
   const all = recsAll.filter(r => r.gameId === gameId);
   const comp = all.filter(r => !isCoop(r)), coop = all.filter(isCoop);
   const gname = id => plainName(((app.allGames || app.games).find(g => g.id === id) || { name: id }).name);
@@ -150,7 +157,7 @@ export async function gameRecordsView(app, root, gameId) {
 
   // Game-specific achievements (both legacy and v2).
   const comps = computeAchievements(recsAll, app.achievementDefs, achCtx(app));
-  const {sticky} = await persistUnlocks(app.storage,comps);
+  const {sticky} = await persistUnlocks(app.storage,comps,OFFICIAL_UNLOCKS);
   if(comps.some(a=>a.gameId===gameId))root.append(h('h2', {}, 'Stamps', h('small', {}, '이 게임 업적')),achievementPanel(app,comps,sticky,{gameId}));
 
   // 최근 20판
@@ -163,4 +170,44 @@ export async function gameRecordsView(app, root, gameId) {
       h('div', { class: 'grow' }, `${r.players.length}인${r.difficulty ? ' · ' + (DIFF_LABEL[r.difficulty] || r.difficulty) : ''}${sc != null ? ` · ${sc}점` : ''}`), h('div', { class: 'muted' }, fmtDate(r.at)),
       h('b', { style: `font-family:var(--fd);font-size:18px;${win ? 'color:var(--blue2)' : ''}` }, res));
   })));
+}
+
+async function careerView(app,root){
+ const {listSeasons,finalRows}=await import('../core/super-league.js');
+ const [records,seasons]=await Promise.all([listRecords(app.storage),listSeasons(app.storage)]);
+ const data=careerFrom(records,seasons,app.characters,s=>finalRows(s)[0]?.id);
+ const names=new Map((app.allGames||app.games).map(g=>[g.id,g.name]));
+ const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(1);
+ const rate=n=>n==null?'—':pct(n);
+ const cells=r=>{const v=combined(r);return [r.ordinary.played,r.league.played,fmt(v.wins),rate(v.winRate),r.championships];};
+ const detail=r=>{
+  const v=combined(r);
+  const m=modal(h('div',{},
+   h('h3',{},r.name+' · 공식 커리어'),
+   h('p',{},v.played+'판 · '+fmt(v.wins)+'승(공동 1위 분할) · '+rate(v.winRate)),
+   h('p',{},'협력 '+r.coop.wins+'/'+r.coop.played+' 클리어 · 솔로/역할 '+r.solo.played+'판 · 우승 '+r.championships+'회'),
+   h('div',{class:'cl-scroll'},h('table',{class:'cl-table'},h('thead',{},th('종목','일반','리그','승','승률','우승')),
+     h('tbody',{},...Object.entries(r.byGame).map(([id,g])=>h('tr',{},h('td',{},names.get(id)||id),...cells(g).map(x=>h('td',{class:'n'},x))))))),
+   h('button',{class:'btn go',onclick:()=>m.close()},'닫기')));
+ };
+ root.append(top('공식 커리어','CAREER · GENERAL & SUPER LEAGUE',''),h('a',{class:'btn small',href:'#/records'},'← 기록'),
+  h('p',{class:'muted'},'일반 경쟁 '+data.counts.ordinary+'판 · 슈퍼리그 '+data.counts.league+'판 · 협력 '+data.counts.coop+'판 · 솔로/역할 '+data.counts.solo+'판 · 완료 시즌 '+data.counts.completeSeasons+'개'),
+  h('div',{class:'paper cl-scroll'},h('table',{class:'cl-table'},h('thead',{},th('캐릭터','일반','리그','승','승률','우승')),
+   h('tbody',{},...data.rows.map(r=>h('tr',{class:r.id==='@human'?'cl-me':'',onclick:()=>detail(r)},h('td',{},h('button',{class:'btn small',onclick:e=>{e.stopPropagation();detail(r);}},r.name)),...cells(r).map(x=>h('td',{class:'n'},x))))))),
+  h('p',{class:'muted'},'기록 없는 캐릭터도 포함. 협력/솔로는 경쟁 승률에 섞지 않으며 동률 1위는 승리를 나눕니다. 정규리그·결선과 실제 일반 경기만 집계하고 공식 랭킹은 별도입니다.'));
+}
+async function preseasonView(app,root){
+ const {listSeasons}=await import('../core/super-league.js');
+ const {seasonClasses}=await import('../core/career.js');
+ const raw=await listRecords(app.storage),records=preseasonRecords(raw),seasons=await listSeasons(app.storage),classes=seasonClasses(seasons);
+ const legacySeasons=seasons.filter(s=>classes.get(s.id)!=='official');
+ const allUnlocks=(await app.storage.get('settings','unlocked'))||{};
+ const unlocked=Object.fromEntries(Object.entries(allUnlocks).filter(([,at])=>Date.parse(at)<Date.parse(OFFICIAL_FROM)));
+ const counts=new Map();for(const r of records)counts.set(r.gameId,(counts.get(r.gameId)||0)+1);
+ const names=new Map((app.allGames||app.games).map(g=>[g.id,g.name]));
+ root.append(top('프리시즌 아카이브','READ-ONLY LEGACY',''),h('a',{class:'btn small',href:'#/records'},'← 기록'),
+  h('section',{class:'paper cl-section'},h('h3',{},'개발 기간 기록'),h('p',{},records.length+'판 · 이전 업적 '+Object.keys(unlocked).length+'개 · 비공식 시즌 '+legacySeasons.length+'개'),
+   h('p',{class:'muted'},'공식 기준: 2026-12-16 14:19:01 KST. 이전 일반 기록 및 폐지된 컵은 보존하지만 공식 통계에 넣지 않습니다. 최초 완료 인간 참가 아줄 시즌은 공식으로 인정합니다.'),
+   h('button',{class:'btn go',onclick:()=>downloadJson({format:'boardarchive-preseason',v:1,officialFrom:OFFICIAL_FROM,records,unlocked,seasons:legacySeasons},'boardarchive-preseason.json')},'프리시즌 JSON 내보내기'),
+   ...[...counts.entries()].map(([id,n])=>h('p',{},(names.get(id)||id)+' · '+n+'판'))));
 }
