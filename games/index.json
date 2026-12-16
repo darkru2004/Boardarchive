@@ -10324,7 +10324,7 @@
       "id": "fox-in-the-forest-duet",
       "file": "fox-in-the-forest-duet.js",
       "name": "숲속의 여우 듀엣",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "compatVersion": 1,
       "players": {
         "min": 2,
