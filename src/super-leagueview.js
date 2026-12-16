@@ -1,15 +1,15 @@
 import {h,avatar,modal,toast,fmtDate,downloadJson} from './ui.js';
 import {uuid} from '../core/schema.js';
-import {eligibleGames,SL_GAMES,HUMAN,createSeason,listSeasons,putSeason,seasonSession,checkSeasonGame,loadLeagueGame,makeLeagueRng,leagueSeats,stageOf,standings,semifinalRows,finalRows,humanFixture,pendingFixtures,currentFixtures,labelOf} from '../core/super-league.js';
+import {eligibleGames,SL_GAMES,HUMAN,createSeason,listSeasons,putSeason,seasonSession,checkSeasonGame,loadLeagueGame,loadSeason,makeLeagueRng,leagueSeats,stageOf,standings,semifinalRows,finalRows,humanFixture,pendingFixtures,currentFixtures,labelOf} from '../core/super-league.js';
 import {launchGame} from './host.js';
 const stageName={league:'정규리그',semi:'준결승',final:'결승',complete:'시즌 종료'};
 const route='#/records/super-league';
 const head=(title,value)=>h('div',{class:'cl-stat'},h('small',{},title),h('strong',{},value));
 const point=x=>Number.isInteger(x)?String(x):x.toFixed(1);
 function roundName(r){return r<=10?'MD '+r:r<=12?'준결승 '+(r-10)+'차전':r<=14?'결승 '+(r-12)+'차전':'완료';}
-function matchRows(s,round,progress={}){
+function matchRows(s,round,progress={},liveMatchId=null){
  return s.matches.filter(m=>m.round===round).map(m=>h('article',{class:'cl-fixture'+(m.result?' done':m.ids.includes(HUMAN)?' next':'')},
-  h('div',{class:'cl-heading'},h('b',{},'테이블 '+m.table+(m.ids.includes(HUMAN)?' · 내 경기':'')),h('span',{},m.result?'종료':progress[m.id]!=null?'진행 중':'대기')),
+  h('div',{class:'cl-heading'},h('b',{},'테이블 '+m.table+(m.ids.includes(HUMAN)?' · 내 경기':'')),h('span',{},m.result?'종료':(m.id===liveMatchId||progress[m.id]!=null)?'진행 중':'대기')),
   ...m.ids.map((id,seat)=>{const r=m.result?.ranking.find(p=>p.seat===seat);return h('div',{style:'display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 0;'+(id===HUMAN?'font-weight:800;':'')},h('span',{},(seat+1)+' · '+labelOf(s,id)),h('b',{},r?r.rank+'위'+(r.score==null?'':' · '+r.score+'점'):'—'));}),
   h('small',{},m.result?.summary||(progress[m.id]!=null?progress[m.id]+'행동 처리':'결과 확정 전'))));
 }
@@ -42,27 +42,27 @@ function runBots(session,entry,onProgress){
 }
 export async function superLeagueView(app,root){
  const games=eligibleGames(app.games),content=h('div',{class:'cl-content super-league'}),roundPanel=h('div',{});let history=await listSeasons(app.storage);
- let session=null,busy=false,ctl=null,liveModal=null,liveBody=null,liveButton=null,liveRound=0,progress={},selectedRound=0,notice='',stopped=false;
+ let session=null,busy=false,ctl=null,liveModal=null,liveBody=null,liveButton=null,liveRound=0,progress={},selectedRound=0,notice='',stopped=false,drained=Promise.resolve(),liveMatchId=null;
  const setNotice=e=>{notice=String(e?.message||e);toast(notice);};
  const open=s=>{session=seasonSession(app.storage,s,changed);selectedRound=Math.min(14,s.round);progress={};notice='';render();};
  function changed(s){if(selectedRound===s.round-1)selectedRound=Math.min(14,s.round);history=[s,...history.filter(x=>x.id!==s.id)].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));if(root.isConnected)render();refreshLive();}
  function refreshLive(){
   const s=session?.state;if(!s||!liveRound)return;const ms=s.matches.filter(m=>m.round===liveRound),done=ms.filter(m=>m.result).length;
   if(liveButton)liveButton.textContent='슈퍼리그 · '+done+'/'+ms.length+' 완료';
-  if(liveBody?.isConnected){const me=standings(s).find(r=>r.id===HUMAN);liveBody.replaceChildren(h('p',{},roundName(liveRound)+' · '+done+'/'+ms.length+' 경기 종료'+(me?' · 내 정규리그 '+me.rank+'위':'')),h('div',{class:'cl-fixtures'},...matchRows(s,liveRound,progress)),notice?h('p',{class:'cl-note'},notice):null);}
+  if(liveBody?.isConnected){const me=standings(s).find(r=>r.id===HUMAN);liveBody.replaceChildren(h('p',{},roundName(liveRound)+' · '+done+'/'+ms.length+' 경기 종료'+(me?' · 내 정규리그 '+me.rank+'위':'')),h('div',{class:'cl-fixtures'},...matchRows(s,liveRound,progress,liveMatchId)),notice?h('p',{class:'cl-note'},notice):null);}
  }
  function showLive(){if(liveModal)liveModal.close();liveBody=h('div',{});liveModal=modal([h('h3',{},'동시 경기 현황'),liveBody,h('button',{class:'btn go',onclick:()=>liveModal?.close()},'닫기')],{onClose:()=>{liveModal=null;liveBody=null;}});refreshLive();}
  function updateProgress(jobs){progress=Object.fromEntries(jobs.map(x=>[x.id,x.steps]));if(root.isConnected&&session){const s=session.state;roundPanel.replaceChildren(...matchRows(s,selectedRound,progress));}refreshLive();}
- function stop(){stopped=true;ctl?.stop();ctl=null;liveModal?.close();liveButton=null;}
+ function stop(){stopped=true;const old=ctl;old?.stop();ctl=null;liveModal?.close();liveButton=null;drained=Promise.resolve(old?.promise).catch(()=>{}).then(()=>session?.drain());return drained;}
  async function botsOnly(entry){
   const cleanup=()=>stop();app.activeGameCleanup=cleanup;stopped=false;busy=true;render();
   try{while(!stopped&&session.state.round<=14&&!humanFixture(session.state)){progress={};ctl=runBots(session,entry,updateProgress);if(!await ctl.promise)break;ctl=null;}}
   catch(e){setNotice(e);}finally{ctl=null;busy=false;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;if(root.isConnected)render();}
  }
  async function play(entry){
-  if(busy)return;checkSeasonGame(session.state,entry);const m=humanFixture(session.state);
+  if(busy)return;const latest=await loadSeason(app.storage,session.state.id);if(!latest)throw Error('시즌 저장 없음');session=seasonSession(app.storage,latest,changed);checkSeasonGame(session.state,entry);const m=humanFixture(session.state);
   if(!m)return botsOnly(entry);
-  busy=true;stopped=false;notice='';progress={};liveRound=m.round;render();
+  busy=true;stopped=false;notice='';progress={};liveRound=m.round;liveMatchId=m.id;render();
   try{
    const s=session.state,cp=s.checkpoint?.matchId===m.id?s.checkpoint:null;
    if(cp){const mod=await loadLeagueGame(entry);if(mod.isOver(cp.state)){await session.settle(m.id,mod.result(cp.state),{source:'human'});busy=false;render();return;}}
@@ -70,9 +70,9 @@ export async function superLeagueView(app,root){
    const superMatch={season:s,match:m,rng,resumeState:cp?.state||null,
     save:(state,rngState)=>session.saveCheckpoint(m.id,state,rngState),
     settle:result=>session.settle(m.id,result,{source:'human'}),
-    stop,showStatus:showLive,bindStatus:el=>{liveButton=el;refreshLive();}};
+    stop,drain:()=>drained,showStatus:showLive,bindStatus:el=>{liveButton=el;refreshLive();}};
    await launchGame(app,entry,leagueSeats(m),null,null,null,null,superMatch);
-   if(stopped||!document.body.classList.contains('playing')){busy=false;return;}
+   if(stopped||!document.body.classList.contains('playing')||session.state.round!==m.round){busy=false;return;}
    ctl=runBots(session,entry,updateProgress);
    ctl.promise.catch(e=>{setNotice(e);refreshLive();});
   }catch(e){stop();setNotice(e);busy=false;if(root.isConnected)render();else app.render().catch(()=>{});}
@@ -100,7 +100,7 @@ export async function superLeagueView(app,root){
   roundPanel.className='cl-fixtures';roundPanel.replaceChildren(...matchRows(s,selectedRound,progress));
   content.replaceChildren(setup,
    h('section',{class:'paper cl-section'},h('div',{class:'cl-heading'},h('div',{},h('small',{},'SUPER LEAGUE · V1'),h('h3',{},s.gameName)),h('b',{},stageName[stage])),
-    h('div',{class:'cl-stats'},head('대회 진행',done+'/110'),head('현재 라운드',roundName(s.round)),head('내 순위',me?me.rank+'위':'봇 전용'),head('내 경기',me?me.played+'/8':'—')),
+    h('div',{class:'cl-stats'},head('대회 진행',done+'/110'),head('현재 라운드',roundName(s.round)),head('내 순위',me?me.rank+'위':'봇 전용'),head('내 정규리그 경기',me?me.played+'/8':'—')),
     h('div',{class:'cl-progress',role:'progressbar','aria-valuemin':0,'aria-valuemax':110,'aria-valuenow':done},h('i',{style:'width:'+done/110*100+'%'})),
     s.round>=11?h('p',{},'정규리그 우승 · '+labelOf(s,regular[0].id)):null,action,
     m?h('p',{},'내 상대 · '+m.ids.filter(id=>id!==HUMAN).map(id=>labelOf(s,id)).join(' · ')):null,
