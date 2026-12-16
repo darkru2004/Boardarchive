@@ -1,6 +1,6 @@
 {
- "build": "b88cdcdf09",
- "at": "2026-12-16 00:59",
+ "build": "711220187d",
+ "at": "2026-12-16 01:02",
  "files": [
   "./",
   "README.md",
@@ -83,8 +83,6 @@
   "core/sounds.json",
   "core/stats.js",
   "core/storage.js",
-  "core/super-league-worker.js",
-  "core/super-league.js",
   "core/theme-assignment.js",
   "core/theme-engine.js",
   "core/theme-master.js",
@@ -361,7 +359,6 @@
   "src/skin.js",
   "src/sounds.js",
   "src/style.css",
-  "src/super-leagueview.js",
   "src/theme-adapter.css",
   "src/theme-adapter.js",
   "src/theme-host.css",
