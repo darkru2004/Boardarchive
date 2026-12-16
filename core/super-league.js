@@ -111,9 +111,9 @@ export const loadSeason=(storage,id)=>storage.get('settings',SL_KEY+id);
 export async function putSeason(storage,s){await storage.put('settings',SL_KEY+s.id,s);return s;}
 export function seasonSession(storage,initial,onChange=()=>{}){
  let state=initial,tail=Promise.resolve();
- const transact=fn=>{const work=async()=>{const latest=await loadSeason(storage,state.id);if(!latest)throw Error('시즌 저장 없음');const draft=structuredClone(latest);if(fn(draft)===false){state=latest;onChange(state);return state;}await putSeason(storage,draft);state=draft;onChange(state);return state;};
+ const transact=fn=>{const work=async()=>{const latest=await loadSeason(storage,state.id);if(!latest)throw Error('시즌 저장 없음');const draft=structuredClone(latest);if(fn(draft)===false){state=latest;try{onChange(state);}catch(e){console.warn('슈퍼리그 화면 갱신 실패',e);}return state;}await putSeason(storage,draft);state=draft;try{onChange(state);}catch(e){console.warn('슈퍼리그 화면 갱신 실패',e);}return state;};
  const job=tail.then(()=>globalThis.navigator?.locks?.request?globalThis.navigator.locks.request(SL_KEY+state.id,work):work());tail=job.catch(()=>{});return job;};
- return {get state(){return state;},settle:(id,result,opts)=>transact(s=>acceptResult(s,id,result,opts)),saveCheckpoint:(matchId,gameState,rngState)=>{const cp=structuredClone(gameState);return transact(s=>{const m=humanFixture(s);if(m?.id!==matchId)return false;s.checkpoint={matchId,state:cp,rngState:rngState>>>0};return true;});}};
+ return {get state(){return state;},drain:()=>tail,settle:(id,result,opts)=>transact(s=>acceptResult(s,id,result,opts)),saveCheckpoint:(matchId,gameState,rngState)=>{const cp=structuredClone(gameState);return transact(s=>{const m=humanFixture(s);if(m?.id!==matchId)return false;s.checkpoint={matchId,state:cp,rngState:rngState>>>0};return true;});}};
 }
 // Reuse actual game module and common character/ally pipeline. Strict runner: no fallback/fake results.
 export function createBotJob(mod,season,match){
