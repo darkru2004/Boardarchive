@@ -149,6 +149,20 @@ const CSS=`
 .g-harmonies .hm-face>.hm-animal,.g-harmonies .hm-face>.hm-name,.g-harmonies .hm-face>.hm-pattern,.g-harmonies .hm-face>.hm-track{grid-column:1;width:100%;max-width:100%;justify-self:stretch;min-width:0}
 .g-harmonies .hm-face>.hm-track>span{flex:1 1 0;min-width:0}
 
+/* Installed frame art overlays the illustration; the lower data rows stay above it. */
+.g-harmonies .hm-face[data-frame=true]{padding:0;border:0;box-shadow:none;grid-template-rows:minmax(0,45fr) minmax(0,10fr) minmax(0,31fr) minmax(0,14fr);background:none;border-radius:inherit}
+.g-harmonies .hm-face[data-frame=true]>.hm-frame-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:1;pointer-events:none}
+.g-harmonies .hm-face[data-frame=true]>.hm-animal{border:0;border-radius:0;background:none;z-index:0}
+.g-harmonies .hm-face[data-frame=true]>.hm-name,.g-harmonies .hm-face[data-frame=true]>.hm-pattern,.g-harmonies .hm-face[data-frame=true]>.hm-track{background:none;border:0;z-index:2}
+.g-harmonies .hm-face[data-frame=true]>.hm-name{padding-inline:15%;font-size:clamp(7px,10.5cqw,20px)}
+.g-harmonies .hm-face[data-frame=true]>.hm-pattern{padding:0;position:relative}
+.g-harmonies .hm-face[data-frame=true]>.hm-pattern svg{inset:6% 11%;width:78%;height:88%}
+.g-harmonies .hm-face[data-frame=true]>.hm-track{padding:0 9%}
+.g-harmonies .hm-face[data-frame=true]>.hm-track span{border:0}
+.g-harmonies .hm-face[data-frame=true]>.hm-track span[data-placed=true]{background:#4c8054b8;border-radius:5px}
+.g-harmonies .hm-deck{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;color:#fff9e9;font-size:11px}
+.g-harmonies .hm-deck img{width:16px;height:22px;object-fit:contain;border-radius:2px}
+
 `;
 export function mount(container,ctx){
  const doc=container.ownerDocument,root=doc.createElement('section');root.className='g-harmonies';container.append(root);
@@ -192,7 +206,7 @@ export function mount(container,ctx){
   }
   pat.append(svg);const track=e('div','hm-track');
   if(c.spirit)track.append(e('span','',placed?'정령 활성':'정령'));else c.points.forEach((v,i)=>{const t=e('span','',String(v));t.dataset.placed=String(i<placed);track.append(t)});
-  n.append(pat,track);return n;
+  n.append(pat,track);const frame=tokenImage('frame',c.spirit?2:1);if(frame){n.dataset.frame='true';frame.className='hm-frame-art';n.append(frame)}return n;
  }
  const renderer=createCardRenderer({document:doc,definitions:CARDS.map(c=>({id:'a'+c.id,aspect:{width:5,height:7},renderer:'custom',label:names[c.id],fallback:{label:names[c.id],color:'#e5e8c8'}})),factories:Object.fromEntries(CARDS.map(c=>['a'+c.id,(_d,v)=>face(c,v.data?.placed??0)]))});
  const renderCard=(id,placed=0)=>{const h=renderer.render({id:'a'+id,face:'front',definitionId:'a'+id,data:{placed}});handles.push(h);return h.element};
@@ -202,7 +216,7 @@ export function mount(container,ctx){
  }
  function scorePanel(){if(!s)return;const p=s.players[watch],d=scoreDetails(p,s.side),box=open((playerInfo(p.seat)?.name??'플레이어')+' · '+score(p,s.side)+'점');for(const [k,v] of Object.entries(d))box.append(detailRow(scoreNames[k],v+'점'));box.append(e('p','','빈칸 '+p.board.filter(x=>!x.length).length+' / 23 · 동물 '+p.cubes.filter(c=>c!==null&&!CARDS[c].spirit).length+'마리'));}
  const detailRow=(label,value)=>{const row=e('div','hm-detail-row');row.append(e('span','',label),e('b','',value));return row};
- head.append(btn('점수',scorePanel));boardLabel.textContent='내 보드';
+ const deckBadge=e('span','hm-deck');head.append(deckBadge,btn('점수',scorePanel));boardLabel.textContent='내 보드';
  for(let i=0;i<CELLS.length;i++){const [x,y]=xy(CELLS[i]),n=btn('',()=>{},'hm-cell');n.style.left=x+'px';n.style.top=y+'px';n.dataset.cell=String(i);n.style.zIndex=String(Math.round(y/2)+1);n.append(e('div','hm-hex'));n.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();chooseCell(i);}};for(let j=0;j<4;j++){const a=e('div','hm-anchor');a.style.top='calc(50% + '+(8-j*14)+'px)';a.style.zIndex=String(j+1);a.dataset.cube=String(j===3);a.hidden=true;n.append(a);anchors.set(i+':'+j,a);}world.append(n);cells.push(n);}
  const camera=BoardSpace.createCamera({bounds:{x:-46,y:-75,width:356,height:423},viewportWidth:320,viewportHeight:320,maxZoom:3,padding:5});
  const drawCamera=()=>{const c=camera.snapshot();world.style.transform='translate('+(c.viewportWidth/2-c.x*c.scale)+'px,'+(c.viewportHeight/2-c.y*c.scale)+'px) scale('+c.scale+')'};
@@ -239,7 +253,7 @@ export function mount(container,ctx){
  }
  function refreshSelection(){renderBoard();for(const w of held.querySelectorAll('.hm-card')){const b=w.querySelector('[data-id]');w.dataset.sel=String(sel?.type==='settle'&&+b?.dataset.id===sel.id);}for(const b of pending.querySelectorAll('[data-color]'))b.dataset.sel=String(sel?.type==='place'&&+b.dataset.color===sel.color);}
  function render(){
-  if(dead||!s)return;rev++;seats.replaceChildren();market.replaceChildren();pending.replaceChildren();actions.replaceChildren();
+  if(dead||!s)return;rev++;deckBadge.replaceChildren();const back=tokenImage('back',1);if(back)deckBadge.append(back);deckBadge.append(doc.createTextNode(String(s.deck.length)));deckBadge.title='남은 동물 카드';seats.replaceChildren();market.replaceChildren();pending.replaceChildren();actions.replaceChildren();
   s.players.forEach((p,i)=>{const info=playerInfo(p.seat),b=btn('',()=>{watch=i;sel=null;render()},'hm-seat');b.dataset.watch=String(watch===i);b.dataset.active=String(s.active===i&&!s.over);const a=ctx.avatar?.(p.seat,22);if(a?.nodeType)b.append(a);b.append(e('span','',p.seat===mySeat?'나':info?.name??'AI'),e('b','',score(p,s.side)+'점'));seats.append(b)});
   const ls=legal();s.market.forEach((g,slot)=>{const b=btn('',()=>act({type:'take',slot}),'hm-group');b.disabled=!ls.some(m=>m.type==='take'&&m.slot===slot);g.forEach(c=>b.append(dot(c)));if(!g.length)b.textContent='·';b.setAttribute('aria-label',g.map(c=>labels[c]).join(' '));market.append(b);});
   for(const c of new Set(s.pending)){const b=btn('',()=>{sel={type:'place',color:c};refreshSelection()},'hm-pick');b.append(dot(c),doc.createTextNode('×'+s.pending.filter(x=>x===c).length));b.disabled=!ls.some(m=>m.type==='place'&&m.color===c);b.dataset.drag='place';b.dataset.color=String(c);pending.append(b);}
