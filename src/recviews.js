@@ -47,6 +47,8 @@ export async function recordsView(app, root) {
   root.append(h('a',{class:'paper cl-entry',href:'#/records/preseason'},h('div',{},h('small',{},'LEGACY'),h('b',{},'프리시즌 아카이브'),h('span',{},preseasonRecords(raw).length+'판 · 공식 통계에서 제외')),h('strong',{},'›')));
   root.append(h('p',{class:'muted'},'아래 게임별·캐릭터별·업적 통계는 공식 일반 경기 기준입니다. 슈퍼리그 통산 성적은 커리어에서 확인하세요.'));
 
+  root.append(h('div',{class:'row wrap'},h('a',{class:'btn go',href:'#/records/rankings'},'공식 랭킹'),h('a',{class:'btn',href:'#/records/honors'},'명예의 전당')));
+
   // 게임별 기록으로 가는 길
   const gs=gameStats(recs),cs0=coopStats(recs).byGame,activity=gameActivity(recs);
   const active=new Set(app.games.map(g=>g.id));
@@ -103,6 +105,8 @@ export async function recordsView(app, root) {
 
 // ---------- 게임별 기록 페이지 (#/records/<게임id>) ----------
 export async function gameRecordsView(app, root, gameId) {
+  if(gameId==='rankings')return (await import('./careerview.js')).rankingsView(app,root,top,th);
+  if(gameId==='honors')return (await import('./careerview.js')).honorsView(app,root,top,th);
   if(gameId==='career')return (await import('./careerview.js')).careerView(app,root,top,th);
   if(gameId==='preseason')return (await import('./careerview.js')).preseasonView(app,root,top);
   if(gameId==='super-league')return (await import('./super-leagueview.js')).superLeagueView(app,root);
