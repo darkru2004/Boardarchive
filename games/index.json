@@ -10470,6 +10470,88 @@
           }
         ]
       }
+    },
+    {
+      "id": "harmonies",
+      "file": "harmonies.js",
+      "name": "하모니즈",
+      "version": "0.1.0",
+      "compatVersion": 1,
+      "players": {
+        "min": 1,
+        "max": 4
+      },
+      "minutes": 30,
+      "desc": "토큰을 쌓아 지형과 동물 서식지를 완성하는 공간 퍼즐. A/B면, 솔로, 자연의 정령.",
+      "theme": {
+        "accent": "#d5c174",
+        "table": "#3c624b",
+        "table2": "#253f35",
+        "glyph": "⬡"
+      },
+      "wide": true,
+      "immersive": true,
+      "net": {
+        "guests": 1,
+        "multiGuests": 3
+      },
+      "category": "spatial",
+      "tags": [
+        "pattern-building",
+        "nature",
+        "tile-placement"
+      ],
+      "bgg": {
+        "id": 414317,
+        "rating": 8,
+        "weight": 2.01,
+        "basis": "base",
+        "checked": "2026-12-15",
+        "ratingSource": "https://boardgamegeek.com/boardgame/414317",
+        "weightSource": "https://boardgamegeek.com/boardgame/414317"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "animal",
+            "label": "동물·자연의 정령 일러스트",
+            "w": 800,
+            "h": 800,
+            "max": 42,
+            "hint": "카드 ID+1 순서. 숫자·문자·프레임 제외."
+          },
+          {
+            "id": "land",
+            "label": "지형 원목 토큰",
+            "w": 512,
+            "h": 512,
+            "max": 6,
+            "hint": "물·산·나무 줄기·나뭇잎·들판·건물 순서. 투명 배경."
+          },
+          {
+            "id": "cube",
+            "label": "동물·정령 큐브",
+            "w": 256,
+            "h": 256,
+            "max": 2,
+            "hint": "동물 주황·정령 연한 금색 순서."
+          },
+          {
+            "id": "bg",
+            "label": "게임 전용 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1
+          },
+          {
+            "id": "cover",
+            "label": "아카이브 대문",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          }
+        ]
+      }
     }
   ],
   "archivedGames": [
