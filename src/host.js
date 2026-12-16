@@ -24,6 +24,7 @@ import { buildRecord, saveRecordAndClearCampaign, listRecords } from '../core/re
 import { computeAchievements } from '../core/stats.js';
 import {persistUnlocks} from '../core/achievements-v2.js';
 import {cupTagValid,cupSlot,cupProgress,seasonOf} from '../core/league.js';
+import {checkSeasonGame,humanFixture,leagueSeats,normalizeResult,SL_GAMES} from '../core/super-league.js';
 import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core/storage.js';
 
 // 이어하기(자동 저장) 슬롯 이름. meta.autosave가 있는 게임만 쓴다. 판이 끝나면 지운다.
@@ -134,7 +135,13 @@ export const hasRemote = seats => Array.isArray(seats) && seats.some(s => s.remo
 export const netReady = mod => !!(mod && mod.meta && mod.meta.net && typeof mod.viewFor === 'function');
 
 // net: Wi-Fi 방장일 때 { guests:[{seat, link}] } (src/netroom.js가 연결해서 넘긴다)
-export async function launchGame(app, entry, seats, difficulty = null, resume = null, net = null, cup = null) {
+export async function launchGame(app, entry, seats, difficulty = null, resume = null, net = null, cup = null, superMatch = null) {
+  if(superMatch){
+    if(cup||net||resume||difficulty!==null)throw Error('슈퍼리그 전용 실행 조건 불일치');
+    checkSeasonGame(superMatch.season,entry);
+    const m=humanFixture(superMatch.season);
+    if(!m||m.id!==superMatch.match.id||JSON.stringify(seats)!==JSON.stringify(leagueSeats(m)))throw Error('슈퍼리그 대진 불일치');
+  }
   if(cup){
     if(net||difficulty!=='normal'||entry.retired||seats.length<entry.players.min||seats.length>entry.players.max||!cupTagValid(cup,entry.id,seats)||cup.season!==seasonOf()||seats.some(s=>!s.human&&!app.characters.some(c=>c.id===s.characterId&&c.status!=='retired')))throw Error('클럽컵 참가 조건이 달라졌어요');
     if(cupProgress(await listRecords(app.storage),cup.season).next?.round!==cup.round)throw Error('이미 완료했거나 순서가 다른 라운드입니다');
@@ -152,7 +159,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   const identity=localFamilyIdentity(app.familyProfiles);
   if(identity)seats=seats.map(s=>s.human?{...s,familyRole:identity.role,name:identity.name,profileBadge:profileBadge(identity)}:s);
   const familyMatch=newFamilyMatch(seats);
-  const players = buildPlayers(seats, app.characters, entry.id).map(p => {
+  const players = buildPlayers(seats, superMatch?superMatch.season.roster:app.characters, entry.id).map(p => {
     const badge=profileBadge(seats.find(s=>s.seat===p.seat)?.profileBadge)||(p.human?activeBadge(app.familyProfiles):null);
     if(badge&&(p.human||p.remote))return {...p,...badge,profileBadge:badge};
     const c = p.human ? { color: '#2a7de1', initial: '나' } : p.remote ? { color: REMOTE_COLOR, initial: String(p.name || '손').slice(0, 1) } : app.lookup(p.characterId);
@@ -191,7 +198,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
       netHost.checkLinks();for(const g of reconnectGuests){const current=onlineRoom.getPeer(g.slot);if(current?.ready&&current!==g.link)tryRestore(g.slot,current);}
     }else netHost.checkLinks();
   }
-  const auto = !!mod.meta.autosave && !netHost;   // Wi-Fi 판은 이어하기 저장 안 함(손님이 다시 없을 수 있음)
+  const auto = !!mod.meta.autosave && !netHost && (!superMatch||SL_GAMES[entry.id].resume);   // Wi-Fi 판은 이어하기 저장 안 함(손님이 다시 없을 수 있음)
   const exitBtn = h('button', { class: 'btn small', onclick: () => {
     if (!confirmExit) { confirmExit = true; exitBtn.textContent = auto ? '정말 나갈까요? (이어하기 가능)' : '정말 나갈까요? (기록 안 남음)'; setTimeout(() => { confirmExit = false; exitBtn.textContent = '나가기'; }, 3000); return; }
     leave();
@@ -202,12 +209,19 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   layoutMenuMount=root.querySelector('.gamebar .row');
   const bgm = makeBgm(app, entry.id);
   loadScope(app, entry.id).catch(() => {});   // 이 게임의 소리 파일을 미리 풀어 둔다(공용은 앱 시작 때 풀어 둠)
-  const cleanup = () => { if(leaving)return;leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;playMenu?.dispose();stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
-  const leave=()=>{cleanup();return app.goHome()};
+  const cleanup = () => { if(leaving)return;leaving=true;finished=true;superMatch?.stop();if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;playMenu?.dispose();stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
+  const leave=()=>{cleanup();if(superMatch){if(location.hash==='#/records/super-league')return app.render();location.hash='#/records/super-league';return;}return app.goHome()};
 
   let strings = {}; try { strings = await loadText(app.storage, entry.id); } catch { /* 없으면 대체 문장 */ }
   const dialoguePack = await loadDialoguePack(entry, app.characters.map(c => c.id));
   const dialogue = makeDialogue({ gameId: entry.id, players, lookup: id => app.lookup(id), pack: dialoguePack });
+  // League-only seeded RNG and checkpoint. Normal games retain their original runtime.
+  const matchRng=superMatch?.rng||makeRng();
+  let matchState=superMatch?.resumeState||null,checkpointWarning=false;
+  if(superMatch&&auto&&!matchState){
+    matchState=mod.newGame({players,options:{},rng:matchRng,mode:'classic'});
+    await superMatch.save(matchState,matchRng.snapshot());
+  }
   const ctx = {
     gameId: entry.id,
     ...(['uno-expansion','uno-no-mercy','uno-spin'].includes(entry.id)&&entry.unoFamilyOptions?{unoFamilyOptions:JSON.parse(JSON.stringify(entry.unoFamilyOptions))}:{}),
@@ -222,7 +236,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     kit: { dieSvg, ornament, bubbles },
     bgm,                                      // BGM 재생기(실행기가 알아서 틀어 주므로 게임은 보통 쓰지 않는다)
     fx: makeFx({ fast: app.fast, game: entry.id }),           // 공통 이펙트(움직임·소리·진동). 게임에서 ctx.fx.scope(게임루트)로 사용
-    rng: makeRng(),
+    rng: matchRng,
     avatar: (seat, size) => trackedAvatar(app,players,seat,size,standing),
     net: netHost,                             // Wi-Fi 방장일 때만(core/netplay.js makeNetHost). 혼자 하는 판은 null
     standingAvatars:standing,
@@ -233,11 +247,11 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     say: (seat,key)=>{const line=dialogue.legacy(seat,key);standing.event(seat,key);return line;},
     dialogue: { say: (seat,key,options)=>{const line=dialogue.say(seat,key,options);standing.event(seat,key);return line;}, render: dialogue.render, createDisplay: dialogue.createDisplay, dispose: dialogue.dispose },           // v2: 공개 이벤트 + 대상 + 발언 정책
     // 이어하기: 게임이 수를 둘 때마다 상태를 저장하고(autosave), 다음에 '이어하기'로 열면 resumeState로 돌려준다
-    resumeState: resume && resume.data ? resume.data.state : null,
-    autosave: auto ? (state => { if (!finished) saveCampaign(app.storage, { gameId: entry.id, slot: autoSlot, gameVersion: mod.meta.version, compatVersion, saveSchema: mod.meta.autosave.schema || 1, data: { state, seats, difficulty, ...(cup?{clubCup:cup}:{}) } }).catch(() => {}); }) : null,
+    resumeState: superMatch?matchState:(resume && resume.data ? resume.data.state : null),
+    autosave: superMatch?(auto?(state=>{if(!finished)superMatch.save(state,matchRng.snapshot()).catch(e=>{if(!checkpointWarning){checkpointWarning=true;toast('슈퍼리그 중간 저장 실패: '+e.message);}});}):null):auto ? (state => { if (!finished) saveCampaign(app.storage, { gameId: entry.id, slot: autoSlot, gameVersion: mod.meta.version, compatVersion, saveSchema: mod.meta.autosave.schema || 1, data: { state, seats, difficulty, ...(cup?{clubCup:cup}:{}) } }).catch(() => {}); }) : null,
     // Legacy game finish hooks call clearAutosave before the result is persisted.
     // Defer that deletion to finish; explicit discard is only for a rejected save.
-    clearAutosave: auto ? (({discard = false} = {}) => discard ? deleteCampaign(app.storage, entry.id, autoSlot).catch(() => {}) : Promise.resolve()) : null,
+    clearAutosave: superMatch?(auto?(()=>Promise.resolve()):null):auto ? (({discard = false} = {}) => discard ? deleteCampaign(app.storage, entry.id, autoSlot).catch(() => {}) : Promise.resolve()) : null,
     campaign: {
       load: slot => loadCampaign(app.storage, entry.id, slot),
       save: (slot, data, saveSchema = 1) => saveCampaign(app.storage, { gameId: entry.id, slot, gameVersion: mod.meta.version, compatVersion, saveSchema, data })
@@ -245,6 +259,23 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
     async finish(result) {
       if (finished) return; finished = true;stopReconnect();standing.finish(result);
       if (netHost) netHost.end(result);         // 손님도 결과 화면으로(게임이 먼저 보냈으면 그대로)
+      if(superMatch){
+        // The league owns its result transaction and does not pollute ordinary records/achievements.
+        const complete=async()=>{
+          try{
+            const safe=normalizeResult(result);
+            await superMatch.settle(safe);
+            if(leaving)return;
+            const rec={mode:'solo',players:seats.map(s=>({...s,...safe.ranking.find(r=>r.seat===s.seat)})),summary:safe.summary,detail:result.detail,superLeague:true};
+            bgm.play(rec.players.find(p=>p.human)?.rank===1?'win':'lose').catch(()=>{});
+            ctx.layout?.dispose();showResult(app,entry,seats,rec,[],{again:leave,home:leave});
+          }catch(e){
+            if(leaving)return;
+            const retry=modal([h('h3',{},'슈퍼리그 결과 저장 실패'),h('p',{},String(e.message||e)),h('button',{class:'btn go',onclick:()=>{retry.close();void complete();}},'결과 저장 재시도'),h('button',{class:'btn',onclick:()=>{retry.close();leave();}},'리그로 돌아가기')]);
+          }
+        };
+        await complete();return;
+      }
       let rec;
       try {
         rec = buildRecord({ game: mod.meta, seats, result, difficulty, takeovers: replacements?.history||[] });
@@ -271,6 +302,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   ctx.immersive = !!entry.immersive;
   if (entry.immersive) document.body.classList.add('immersive');
   playMenu=mountArchivePlayMenu({exitBtn,bgmBtn});
+  if(superMatch){const status=h('button',{onclick:()=>superMatch.showStatus()},'슈퍼리그 동시 경기');playMenu.panel.append(status);superMatch.bindStatus(status);}
   ctx.toggleFullscreen=playMenu.toggleFullscreen;
   if(entry.immersive)layoutMenuMount=playMenu.panel;
   if(!await attachGamePresentation({app,entry,root:gameRoot,ctx,isCurrent:()=>!leaving&&app.activeGameCleanup===cleanup,allowSpecial:!cup}))return;
@@ -327,8 +359,8 @@ function showResult(app, entry, seats, rec, fresh, { again, home }) {
     rec.clubCup ? h('div',{class:'paper',style:'margin-top:12px'},'클럽컵 '+rec.clubCup.season+' · '+rec.clubCup.round+'라운드 기록 저장') : null,
     fresh.length ? h('div', { class: 'paper taped', style: 'margin-top:16px;--r:-1deg;background:#efece4' }, '업적 달성 · ' + fresh.map(a => app.achievementDefs.find(d => d.id === a.id).name).join(', ')) : null,
     h('div', { class: 'row', style: 'margin-top:16px' },
-      h('button', { class: 'btn go grow', onclick: () => { m.close(); again(); } }, rec.clubCup?'컵 대회로':'한 판 더', h('small', {}, rec.clubCup?'CLUB CUP':'AGAIN')),
-      h('button', { class: 'btn grow', onclick: () => { m.close(); home(); } }, '홈으로', h('small', {}, 'HOME')))
+      h('button', { class: 'btn go grow', onclick: () => { m.close(); again(); } }, rec.superLeague?'슈퍼리그로':rec.clubCup?'컵 대회로':'한 판 더', h('small', {}, rec.superLeague?'SUPER LEAGUE':rec.clubCup?'CLUB CUP':'AGAIN')),
+      h('button', { class: 'btn grow', onclick: () => { m.close(); home(); } }, rec.superLeague?'리그 현황':'홈으로', h('small', {}, rec.superLeague?'LEAGUE':'HOME')))
   ];
   const m = modal(body);
   if (entry.theme && entry.theme.accent) m.el.firstChild.style.borderTop = `5px solid ${entry.theme.accent}`;
