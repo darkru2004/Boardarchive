@@ -89,6 +89,62 @@ const CSS=`
  .g-harmonies .hm-card-dialog .hm-detail-note,.g-harmonies .hm-card-dialog .hm-detail-select{grid-column:2}
 }
 
+
+/* Harmonies visual finish: explicit card regions and local wood-stack projection. */
+.g-harmonies .hm-layout{gap:6px;grid-template-rows:auto auto minmax(100px,1fr) auto auto}
+.g-harmonies .hm-market-cards{gap:4px;padding:2px 2px 4px;justify-content:space-between}
+.g-harmonies .hm-market-cards .hm-card{flex:0 0 calc((100% - 16px)/5);min-width:0;max-width:140px}
+.g-harmonies .hm-card{gap:0;min-width:0}
+.g-harmonies .hm-card>button:first-child{width:100%;display:block;border-radius:7px;padding:0!important;min-height:0!important}
+.g-harmonies .hm-card .ba-card,.g-harmonies .hm-large .ba-card{display:block;position:relative;width:100%;aspect-ratio:5/7;overflow:hidden;border-radius:7%;box-shadow:0 2px 5px #10251d99}
+.g-harmonies .hm-card .ba-card-body,.g-harmonies .hm-large .ba-card-body{inset:0;left:0;top:0;width:100%;height:100%;transform:none;border-radius:inherit}
+.g-harmonies .hm-face{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,43fr) minmax(0,10fr) minmax(0,35fr) minmax(0,12fr);min-width:0;min-height:0;padding:3%;gap:0;border:1px solid #9c8050;border-radius:inherit;background:linear-gradient(125deg,#fff7dd,#e5d8b6 70%,#f5ead1);box-shadow:inset 0 0 0 1px #fff2c8;overflow:hidden}
+.g-harmonies .hm-face[data-spirit=true]{background:linear-gradient(125deg,#fff6c5,#d9bd76 70%,#fff1c7);border-color:#a17b38}
+.g-harmonies .hm-animal{display:block;position:relative;min-width:0;min-height:0;border-radius:5px 5px 0 0;border:1px solid #8e9a73;overflow:hidden;background:#c8d4b0}
+.g-harmonies .hm-animal img{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center 46%}
+.g-harmonies .hm-name,.g-harmonies .hm-large .hm-name{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;background:#e4e5c6;color:#24412d;font-size:clamp(7px,11cqw,22px);line-height:1;padding:0 1px;border:1px solid #a6ac89;border-top:0;white-space:nowrap}
+.g-harmonies .hm-pattern{display:block;position:relative;min-width:0;min-height:0;height:100%;width:100%;padding:0;overflow:hidden;background:radial-gradient(ellipse at center,#fffdf0,#f1e7cc);border-left:1px solid #b6aa89;border-right:1px solid #b6aa89}
+.g-harmonies .hm-pattern svg{position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;overflow:hidden}
+.g-harmonies .hm-track,.g-harmonies .hm-large .hm-track{display:flex;align-items:stretch;justify-content:space-evenly;min-width:0;min-height:0;gap:1px;padding:0;background:#e6d9b8;border:1px solid #b6aa89;border-radius:0 0 4px 4px;font-size:clamp(7px,10.5cqw,19px);line-height:1;font-weight:800;color:#354732}
+.g-harmonies .hm-track span{display:grid;place-items:center;border:0;border-right:1px solid #b6aa8988;min-width:0}
+.g-harmonies .hm-track span:last-child{border-right:0}
+.g-harmonies .hm-track span[data-placed=true]{background:#518254;color:#fffbe7}
+.g-harmonies .hm-action{margin-top:2px;border:1px solid #c2c89944!important;border-radius:5px;min-height:26px;font-size:11px}
+.g-harmonies .hm-held{min-height:22px;gap:5px;align-items:center;padding:3px 4px;background:#172f2366;border-radius:8px}
+.g-harmonies .hm-held .hm-card{flex:0 0 clamp(65px,18vw,105px)}
+.g-harmonies .hm-held small{padding:4px 8px;color:#f5efda}
+.g-harmonies .hm-board{background:radial-gradient(ellipse,#8caa6e99,#36533ad9);border:1px solid #dfd5a180;box-shadow:inset 0 0 16px #152d2455}
+.g-harmonies .hm-hex{inset:1px;background:#6f8052;filter:none}
+.g-harmonies .hm-hex::after{content:'';position:absolute;inset:3px;clip-path:inherit;background:linear-gradient(145deg,#eee9c7,#d4d6ac);box-shadow:inset 0 0 8px #71845355}
+.g-harmonies .hm-cell[data-legal=true] .hm-hex{background:#d1a33c}
+.g-harmonies .hm-cell[data-legal=true] .hm-hex::after{background:linear-gradient(145deg,#fff3b2,#e6ce80)}
+.g-harmonies .hm-cell[data-locked=true] .hm-hex::after{background:linear-gradient(145deg,#dbdfb6,#b3c498)}
+.g-harmonies .hm-cell.hm-hover .hm-hex::after{background:#ffe49e}
+.g-harmonies .hm-cell{overflow:visible;isolation:isolate}
+.g-harmonies .hm-anchor{width:59px;height:59px;top:50%;margin-top:0;overflow:visible}
+.g-harmonies .hm-anchor[data-cube=true]{width:29px;height:29px}
+.g-harmonies .hm-anchor .ba-token-visual{filter:drop-shadow(0 2px 1px #1a211f45)}
+.g-harmonies .hm-anchor .hm-fallback-token{width:49px;height:37px;box-shadow:0 7px 0 #0004,inset 0 2px 2px #fff4}
+.g-harmonies .hm-anchor .hm-fallback-token img{width:100%;height:100%;object-fit:contain}
+.g-harmonies .hm-anchor[data-cube=true] .hm-fallback-token{width:26px;height:26px}
+.g-harmonies .hm-board-label,.g-harmonies .hm-board-tools{z-index:3}
+.g-harmonies .hm-market{gap:3px}
+.g-harmonies .hm-group{padding:3px 1px;gap:0;min-width:0;border-radius:7px;min-height:40px}
+.g-harmonies .hm-group .hm-token{width:min(5.7vw,24px);height:min(5.7vw,24px);flex:0 1 24px;min-width:0}
+.g-harmonies .hm-group:disabled{opacity:1;background:#e9f0d009;border-color:#e1edce18}
+.g-harmonies .hm-group:disabled .hm-token{opacity:.78}
+.g-harmonies .hm-group:not(:disabled){border-color:#e4d79999;background:#c1d29e28}
+.g-harmonies .hm-group:not(:disabled):active{background:#e7d08a55}
+.g-harmonies .hm-pending:empty{display:none}
+.g-harmonies .hm-pending .hm-pick{display:flex;align-items:center;gap:3px;background:#2c543b;min-height:40px}
+.g-harmonies .hm-large{width:min(300px,80vw,43dvh)}
+@media(orientation:landscape) and (min-width:680px){
+ .g-harmonies .hm-layout{grid-template-rows:auto minmax(0,1fr) auto}
+ .g-harmonies .hm-market-cards{justify-content:flex-start;align-content:start}
+ .g-harmonies .hm-market-cards .hm-card,.g-harmonies .hm-held .hm-card{flex:0 0 clamp(60px,7vw,105px)}
+ .g-harmonies .hm-large{width:min(225px,42dvh)}
+}
+
 `;
 export function mount(container,ctx){
  const doc=container.ownerDocument,root=doc.createElement('section');root.className='g-harmonies';container.append(root);
@@ -113,17 +169,22 @@ export function mount(container,ctx){
  const dot=(color)=>{const n=e('span','hm-token');n.title=labels[color];n.setAttribute('aria-label',labels[color]);const img=tokenImage('land',color);if(img)n.append(img);else{n.dataset.fallback='true';n.style.setProperty('--token-color',colors[color]);n.textContent=labels[color].slice(0,1)}return n;};
  function face(c,placed=0){
   const n=e('div','hm-face'),a=e('div','hm-animal',icons[c.id]),im=tokenImage('animal',c.id+1);if(im)a.replaceChildren(im);
-  n.append(a,e('div','hm-name',names[c.id]));
+  n.dataset.spirit=String(c.spirit);n.append(a,e('div','hm-name',names[c.id]));
   const pat=e('div','hm-pattern'),ns='http://www.w3.org/2000/svg',node=(tag,attrs={})=>{const el=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el;};
-  const pts=c.pattern.map(([q,r,st])=>({q,r,st,x:q*35,y:(r+q/2)*40})),minX=Math.min(...pts.map(p=>p.x))-23,maxX=Math.max(...pts.map(p=>p.x))+23,minY=Math.min(...pts.map(p=>p.y-(p.st.length-1)*8))-24,maxY=Math.max(...pts.map(p=>p.y))+20;
-  const svg=node('svg',{viewBox:[minX,minY,maxX-minX,maxY-minY].join(' '),preserveAspectRatio:'xMidYMid meet','aria-hidden':'true'});
+  // Fit all stacks and target rings in a dedicated vector view box, never in the score row.
+  const step=12,rad=22,pts=c.pattern.map(([q,r,st])=>({q,r,st,x:q*43,y:(r+q/2)*33}));
+  const minX=Math.min(...pts.map(p=>p.x))-rad-4,maxX=Math.max(...pts.map(p=>p.x))+rad+4,minY=Math.min(...pts.map(p=>p.y-(p.st.length-1)*step))-rad-4,maxY=Math.max(...pts.map(p=>p.y))+rad+4;
+  const svg=node('svg',{viewBox:[minX,minY,maxX-minX,maxY-minY].join(' '),preserveAspectRatio:'xMidYMid meet','aria-hidden':'true',width:'100%',height:'100%'});
   for(const p of [...pts].sort((a,b)=>a.y-b.y||a.x-b.x)){
+   const target=p.q===0&&p.r===0,topY=p.y-(p.st.length-1)*step;
+   if(target)svg.append(node('ellipse',{cx:p.x,cy:p.y+5,rx:22,ry:16,fill:'#efb35d22',stroke:'#d78529','stroke-width':2.6}));
    for(const [j,v] of p.st.entries()){
-    const y=p.y-j*8,src=v>0?art('land',v):null;
-    if(src&&/^data:image\//.test(src))svg.append(node('image',{href:src,x:p.x-17,y:y-17,width:34,height:34,preserveAspectRatio:'xMidYMid meet'}));
-    else {svg.append(node('ellipse',{cx:p.x,cy:y+3,rx:15,ry:8,fill:colors[v],stroke:'#5b684b','stroke-width':1}));if(v===0){const t=node('text',{x:p.x,y:y+6,'font-size':10,'font-weight':800,'text-anchor':'middle',fill:'#26382c'});t.textContent='?';svg.append(t)}}
+    const y=p.y-j*step,src=v>0?art('land',v):null;
+    if(src&&/^data:image\//.test(src))svg.append(node('image',{href:src,x:p.x-20,y:y-20,width:40,height:40,preserveAspectRatio:'xMidYMid meet'}));
+    else if(v===0){svg.append(node('ellipse',{cx:p.x,cy:y+6,rx:17,ry:9,fill:'#b9ae8b',stroke:'#786e57','stroke-width':1.2,'stroke-dasharray':'3 2'}));}
+    else {svg.append(node('ellipse',{cx:p.x,cy:y+5,rx:17,ry:10,fill:colors[v],stroke:'#465742','stroke-width':1}));}
    }
-   if(p.q===0&&p.r===0){const y=p.y-(p.st.length-1)*8;svg.append(node('ellipse',{cx:p.x,cy:y,rx:19,ry:16,fill:'none',stroke:'#ed8b27','stroke-width':2.7}));}
+   if(target){svg.append(node('ellipse',{cx:p.x,cy:topY-1,rx:21,ry:15,fill:'none',stroke:'#e38526','stroke-width':2.7}));}
   }
   pat.append(svg);const track=e('div','hm-track');
   if(c.spirit)track.append(e('span','',placed?'정령 활성':'정령'));else c.points.forEach((v,i)=>{const t=e('span','',String(v));t.dataset.placed=String(i<placed);track.append(t)});
@@ -132,14 +193,14 @@ export function mount(container,ctx){
  const renderer=createCardRenderer({document:doc,definitions:CARDS.map(c=>({id:'a'+c.id,aspect:{width:5,height:7},renderer:'custom',label:names[c.id],fallback:{label:names[c.id],color:'#e5e8c8'}})),factories:Object.fromEntries(CARDS.map(c=>['a'+c.id,(_d,v)=>face(c,v.data?.placed??0)]))});
  const renderCard=(id,placed=0)=>{const h=renderer.render({id:'a'+id,face:'front',definitionId:'a'+id,data:{placed}});handles.push(h);return h.element};
  function showCard(id,placed=0,move=null){const c=CARDS[id],p=open(names[id]);p.classList.add('hm-card-dialog');const big=e('div','hm-large');modalCard=renderer.render({id:'a'+id,face:'front',definitionId:'a'+id,data:{placed}});big.append(modalCard.element);
-  p.append(big,e('p','hm-detail-note',c.spirit?spiritHints[id-32]:'누적 점수 · '+c.points.join(' / ')),e('p','hm-detail-note','주황 테두리 = 큐브를 놓을 칸. 표시된 지형의 색과 높이를 맞추세요. 회전 가능, 반사 불가.'+(c.pattern.some(x=>x[2].includes(0))?' ?는 건물의 기초 토큰입니다.':'')));
+  p.append(big,e('p','hm-detail-note',c.spirit?spiritHints[id-32]:'누적 점수 · '+c.points.join(' / ')),e('p','hm-detail-note','주황 테두리 = 큐브를 놓을 칸. 표시된 지형의 색과 높이를 맞추세요. 회전 가능, 반사 불가.'+(c.pattern.some(x=>x[2].includes(0))?' 점선 토큰은 산·나무 줄기·건물 중 하나인 기초입니다.':'')));
   if(move&&legal().some(m=>same(m,move)))p.append(btn(move.type==='draft'?'가져오기':'선택',()=>{closeOverlay();act(move)},'hm-detail-select'));
  }
  function scorePanel(){if(!s)return;const p=s.players[watch],d=scoreDetails(p,s.side),box=open((playerInfo(p.seat)?.name??'플레이어')+' · '+score(p,s.side)+'점');for(const [k,v] of Object.entries(d))box.append(detailRow(scoreNames[k],v+'점'));box.append(e('p','','빈칸 '+p.board.filter(x=>!x.length).length+' / 23 · 동물 '+p.cubes.filter(c=>c!==null&&!CARDS[c].spirit).length+'마리'));}
  const detailRow=(label,value)=>{const row=e('div','hm-detail-row');row.append(e('span','',label),e('b','',value));return row};
  head.append(btn('점수',scorePanel));boardLabel.textContent='내 보드';
- for(let i=0;i<CELLS.length;i++){const [x,y]=xy(CELLS[i]),n=btn('',()=>{},'hm-cell');n.style.left=x+'px';n.style.top=y+'px';n.dataset.cell=String(i);n.append(e('div','hm-hex'));n.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();chooseCell(i);}};for(let j=0;j<4;j++){const a=e('div','hm-anchor');a.style.marginTop=(14-j*10)+'px';a.dataset.cube=String(j===3);a.hidden=true;n.append(a);anchors.set(i+':'+j,a);}world.append(n);cells.push(n);}
- const camera=BoardSpace.createCamera({bounds:{x:-49,y:-49,width:362,height:410},viewportWidth:320,viewportHeight:320,maxZoom:3,padding:5});
+ for(let i=0;i<CELLS.length;i++){const [x,y]=xy(CELLS[i]),n=btn('',()=>{},'hm-cell');n.style.left=x+'px';n.style.top=y+'px';n.dataset.cell=String(i);n.style.zIndex=String(Math.round(y/2)+1);n.append(e('div','hm-hex'));n.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();chooseCell(i);}};for(let j=0;j<4;j++){const a=e('div','hm-anchor');a.style.top='calc(50% + '+(8-j*14)+'px)';a.style.zIndex=String(j+1);a.dataset.cube=String(j===3);a.hidden=true;n.append(a);anchors.set(i+':'+j,a);}world.append(n);cells.push(n);}
+ const camera=BoardSpace.createCamera({bounds:{x:-46,y:-75,width:356,height:423},viewportWidth:320,viewportHeight:320,maxZoom:3,padding:5});
  const drawCamera=()=>{const c=camera.snapshot();world.style.transform='translate('+(c.viewportWidth/2-c.x*c.scale)+'px,'+(c.viewportHeight/2-c.y*c.scale)+'px) scale('+c.scale+')'};
  const resize=()=>{if(board.clientWidth&&board.clientHeight){camera.resize(board.clientWidth,board.clientHeight);drawCamera()}};
  const ro=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;ro?.observe(board);
@@ -148,18 +209,18 @@ export function mount(container,ctx){
  const gestures=BoardSpace.bindGestures(board,camera,{enabled:()=>!drag?.active,onChange:drawCamera,onTap:p=>{const rect=board.getBoundingClientRect(),i=hit({x:p.x+rect.left,y:p.y+rect.top});if(i!==null)chooseCell(i)}});
  for(const [t,fn] of [['−',()=>camera.zoomAt(camera.snapshot().zoom/1.35)],['+',()=>camera.zoomAt(camera.snapshot().zoom*1.35)],['전체',()=>camera.reset()]])tools.append(btn(t,()=>{fn();drawCamera()}));
  let tokens=null;
- const tokenDefs=COLORS.slice(1).map((_,i)=>({type:'land'+(i+1),kind:'resource',label:labels[i+1],material:'wood',size:44,artKey:'land'+(i+1),fallback:{shape:'circle',color:colors[i+1],glyph:labels[i+1].slice(0,1)}})).concat([{type:'cube',kind:'marker',label:'동물 큐브',size:22,material:'wood',artKey:'cube',fallback:{shape:'square',color:'#ed9a3e',glyph:'•'}},{type:'spirit',kind:'marker',label:'정령 큐브',size:22,material:'wood',artKey:'spirit',fallback:{shape:'square',color:'#eee3ad',glyph:'✦'}}]);
+ const tokenDefs=COLORS.slice(1).map((_,i)=>({type:'land'+(i+1),kind:'resource',label:labels[i+1],material:'wood',size:54,artKey:'land'+(i+1),fallback:{shape:'circle',color:colors[i+1],glyph:labels[i+1].slice(0,1)}})).concat([{type:'cube',kind:'marker',label:'동물 큐브',size:22,material:'wood',artKey:'cube',fallback:{shape:'square',color:'#ed9a3e',glyph:'•'}},{type:'spirit',kind:'marker',label:'정령 큐브',size:22,material:'wood',artKey:'spirit',fallback:{shape:'square',color:'#eee3ad',glyph:'✦'}}]);
  if(ctx.tokens?.mount)tokens=ctx.tokens.mount(world,{definitions:tokenDefs,resolveAnchor:l=>anchors.get(l.anchorId),resolveArt:id=>id.startsWith('land')?art('land',+id.slice(4)):art('cube',id==='spirit'?2:1),fxOwner:'game'});
  function selectedMove(cell,selection=sel){return selection?legal().find(m=>m.type===selection.type&&m.cell===cell&&(m.type==='place'?m.color===selection.color:m.id===selection.id)):null}
  function chooseCell(i){const m=selectedMove(i);if(m)act(m);}
  function renderBoard(){
   const p=s.players[watch],ts=[];boardLabel.textContent=(watch===me()?'내 보드':(playerInfo(p.seat)?.name??'상대')+' 보드')+' · '+score(p,s.side)+'점';
   for(let i=0;i<23;i++){const st=p.board[i],cube=p.cubes[i],n=cells[i];n.dataset.legal=String(!!selectedMove(i));n.dataset.locked=String(cube!==null);n.setAttribute('aria-label',(i+1)+'번 칸 '+st.map(c=>labels[c]).join(' ') +(cube!==null?' '+names[cube]:''));
-   for(let j=0;j<4;j++){const a=anchors.get(i+':'+j),visible=j===3?cube!==null:j<st.length;a.hidden=!visible;if(j===3)a.style.marginTop=(14-st.length*10)+'px';if(!visible)continue;
+   for(let j=0;j<4;j++){const a=anchors.get(i+':'+j),visible=j===3?cube!==null:j<st.length;a.hidden=!visible;if(j===3)a.style.top='calc(50% + '+(8-(st.length-1)*14-21)+'px)';if(!visible)continue;
     const type=j===3?(CARDS[cube].spirit?'spirit':'cube'):'land'+st[j];ts.push({id:'b'+watch+'-'+i+'-'+j,type,quantity:1,location:{boardId:'harmonies',anchorId:i+':'+j},visibility:'public',interactive:false});}
   }
   const applied=tokens?.setView({revision:++tokenRev,zones:[],tokens:ts},{animate:false})?.applied;
-  if(!applied){for(const a of anchors.values())a.replaceChildren();for(const t of ts){const a=anchors.get(t.location.anchorId),n=e('div','hm-fallback-token',t.type.startsWith('land')?labels[+t.type.slice(4)].slice(0,1):'•');n.style.backgroundColor=t.type.startsWith('land')?colors[+t.type.slice(4)]:'#eea14b';a.append(n)}}
+  if(!applied){for(const a of anchors.values())a.replaceChildren();for(const t of ts){const a=anchors.get(t.location.anchorId),n=e('div','hm-fallback-token',t.type.startsWith('land')?labels[+t.type.slice(4)].slice(0,1):'•');const land=t.type.startsWith('land'),img=tokenImage(land?'land':'cube',land?+t.type.slice(4):t.type==='spirit'?2:1);if(img){n.replaceChildren(img);n.style.cssText='background:none;box-shadow:none'}else n.style.backgroundColor=land?colors[+t.type.slice(4)]:'#eea14b';a.append(n)}}
  }
  function renderCards(){
   for(const h of handles.splice(0))h.dispose();marketCards.replaceChildren();held.replaceChildren();
