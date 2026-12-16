@@ -106,9 +106,9 @@ function mount(container,ctx){
  const viewport=createViewport({root:board,onError:e=>console.warn('Faraway viewport',e)}),layout=createLayout({root:board,gameId:'faraway',preset:'hand',viewport,zones:layoutZones,preferences:{density:'compact'},profile:{primary:'board',main:['board','inventory'],top:[],bottom:[],order:['board','inventory','market','hand'],growSide:'hand',forceStack:false,allowPortraitSplit:false,mainRatio:.59},onError:e=>console.warn('Faraway layout',e)});
  for(const [id,node] of Object.entries({board:areas.path,inventory:areas.shrines,market:areas.market,hand:areas.hand}))layout.registerZone(id,node);
  let lastBudget='';
- function budget(v){if(!v||dead)return;const wide=v.width>v.height,portrait=root.clientHeight>=root.clientWidth;const split=!portrait&&wide&&v.width>=320,usable=Math.max(split?64:128,Math.floor(v.height)-(split?4:12));let b,inv,m,h;
+ function budget(v){if(!v||dead)return;const wide=v.width>v.height,portrait=root.clientHeight>=root.clientWidth;const split=!portrait&&wide&&v.width>=304,usable=Math.max(split?64:128,Math.floor(v.height)-(split?4:12));let b,inv,m,h;
  if(split){b=Math.floor(usable*.72);inv=usable-b;m=Math.floor(usable*.56);h=usable-m;}else{const largeMarket=players.length>5;b=Math.floor(usable*(largeMarket?.36:.40));inv=Math.floor(usable*.14);m=Math.floor(usable*(largeMarket?.28:.22));h=usable-b-inv-m;}
- const spec={board:b,inventory:inv,market:m,hand:h};const key=JSON.stringify(spec);if(key===lastBudget)return;lastBudget=key;for(const [id,height] of Object.entries(spec))layout.updateZone(id,{minHeight:Math.max(32,height),preferredHeight:Math.max(32,height)});}
+ const spec={board:b,inventory:inv,market:m,hand:h};const key=JSON.stringify([spec,portrait,Math.floor(v.width)]);if(key===lastBudget)return;lastBudget=key;for(const [id,height] of Object.entries(spec))layout.updateZone(id,{minWidth:id==='board'&&portrait?Math.floor(v.width):100,minHeight:Math.max(32,height),preferredHeight:Math.max(32,height)});}
  const offBudget=viewport.subscribe(budget);budget(viewport.getSnapshot());
  const offLayout=layout.subscribe(e=>{if(e.type==='after-layout'&&!dead){sync();kit.refreshLayout();}});
  const win=d.defaultView;
