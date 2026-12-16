@@ -163,6 +163,9 @@ const CSS=`
 .g-harmonies .hm-deck{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;color:#fff9e9;font-size:11px}
 .g-harmonies .hm-deck img{width:16px;height:22px;object-fit:contain;border-radius:2px}
 
+.g-harmonies .hm-undo{flex:0 0 auto;min-height:40px;background:#3c5c43!important;border:1px solid #e5d3a677!important;color:#fff5d9;font-weight:700;white-space:nowrap}
+.g-harmonies .hm-undo:active{background:#6a8051!important}
+
 `;
 export function mount(container,ctx){
  const doc=container.ownerDocument,root=doc.createElement('section');root.className='g-harmonies';container.append(root);
@@ -252,13 +255,32 @@ export function mount(container,ctx){
   if(!held.childElementCount)held.append(e('small','','보유 동물 없음'));
  }
  function refreshSelection(){renderBoard();for(const w of held.querySelectorAll('.hm-card')){const b=w.querySelector('[data-id]');w.dataset.sel=String(sel?.type==='settle'&&+b?.dataset.id===sel.id);}for(const b of pending.querySelectorAll('[data-color]'))b.dataset.sel=String(sel?.type==='place'&&+b.dataset.color===sel.color);}
+ // Offline placement history is optional local UI metadata; no new network moves or rule/AI changes.
+ function terrainHistory(){
+  const h=s?.uiTerrainUndo;
+  return !net&&h&&h.turn===s.turns&&h.seat===currentSeat(s)&&Array.isArray(h.steps)?h:null;
+ }
+ function terrainUndoKind(){
+  if(!human()||net||!s.taken||!s.pending.length)return null;
+  const h=terrainHistory();if(!h)return null;
+  const p=s.players[s.active],last=h.steps.at(-1);
+  if(last){const st=p.board[last.cell];return st?.length===last.height&&st.at(-1)===last.color&&p.cubes[last.cell]===null?'place':null;}
+  return Number.isInteger(h.slot)&&s.pending.length===3&&s.market[h.slot]?.length===0?'take':null;
+ }
+ function undoTerrain(){
+  const kind=terrainUndoKind();if(!kind)return;
+  const h=terrainHistory(),p=s.players[s.active];
+  if(kind==='place'){const last=h.steps.pop();p.board[last.cell].pop();s.pending.splice(Math.min(last.pendingIndex,s.pending.length),0,last.color);sel={type:'place',color:last.color};}
+  else{s.market[h.slot]=s.pending.slice();s.pending=[];s.taken=false;sel=null;delete s.uiTerrainUndo;}
+  render();save();
+ }
  function render(){
   if(dead||!s)return;rev++;deckBadge.replaceChildren();const back=tokenImage('back',1);if(back)deckBadge.append(back);deckBadge.append(doc.createTextNode(String(s.deck.length)));deckBadge.title='남은 동물 카드';seats.replaceChildren();market.replaceChildren();pending.replaceChildren();actions.replaceChildren();
   s.players.forEach((p,i)=>{const info=playerInfo(p.seat),b=btn('',()=>{watch=i;sel=null;render()},'hm-seat');b.dataset.watch=String(watch===i);b.dataset.active=String(s.active===i&&!s.over);const a=ctx.avatar?.(p.seat,22);if(a?.nodeType)b.append(a);b.append(e('span','',p.seat===mySeat?'나':info?.name??'AI'),e('b','',score(p,s.side)+'점'));seats.append(b)});
   const ls=legal();s.market.forEach((g,slot)=>{const b=btn('',()=>act({type:'take',slot}),'hm-group');b.disabled=!ls.some(m=>m.type==='take'&&m.slot===slot);g.forEach(c=>b.append(dot(c)));if(!g.length)b.textContent='·';b.setAttribute('aria-label',g.map(c=>labels[c]).join(' '));market.append(b);});
   for(const c of new Set(s.pending)){const b=btn('',()=>{sel={type:'place',color:c};refreshSelection()},'hm-pick');b.append(dot(c),doc.createTextNode('×'+s.pending.filter(x=>x===c).length));b.disabled=!ls.some(m=>m.type==='place'&&m.color===c);b.dataset.drag='place';b.dataset.color=String(c);pending.append(b);}
   status.textContent=s.over?'게임 종료':waiting?'상대 응답 대기':lost?'연결 끊김':(s.finalRound?'마지막 ':'')+s.round+'라운드 · '+(currentSeat(s)===mySeat?'내 차례':playerInfo(currentSeat(s))?.name??'상대')+(s.pending.length?' · 남은 토큰 '+s.pending.length:'');
-  actions.append(status);
+  actions.append(status);const undoKind=terrainUndoKind();if(undoKind)actions.append(btn(undoKind==='take'?'↶ 선택 취소':'↶ 배치 취소',undoTerrain,'hm-undo'));
   if(watch!==me())actions.append(btn('내 보드',()=>{watch=me();sel=null;render()}));
   if(ls.some(m=>m.type==='discard')){const b=btn('카드 버리기',()=>{const d=open('버릴 카드 선택');for(const m of ls.filter(m=>m.type==='discard'))d.append(btn(names[s.display[m.slot]],()=>{closeOverlay();act(m)}));});actions.append(b)}
   const end=btn('턴 종료',()=>act({type:'end'}),'hm-end');end.disabled=!ls.some(m=>m.type==='end');ctx.ui?.role?.(end,'button-primary');actions.append(end);
@@ -272,7 +294,14 @@ export function mount(container,ctx){
   if(dead||!s||s.over||(!isBot&&!remote&&!human())||!legalMoves(s).some(x=>same(x,m)))return false;
   if(guest){waiting=true;sel=null;let promise=null;if(dragged)promise=new Promise((resolve,reject)=>{ack={resolve,reject}});const ok=net.move(m);if(!ok){waiting=false;ack?.resolve(false);ack=null;}render();return promise??!!ok;}
   clearTimeout(timer);timer=null;const seat=currentSeat(s),actor=s.active,before=score(s.players[actor],s.side);
-  applyMove(s,m,ctx.rng);event++;const after=score(s.players[actor],s.side);sel=null;
+  const localUndo=!net&&!isBot&&!remote&&seat===mySeat;
+  const pendingIndex=localUndo&&m.type==='place'?s.pending.indexOf(m.color):-1;
+  const oldHistory=localUndo?terrainHistory():null;
+  applyMove(s,m,ctx.rng);
+  if(localUndo&&m.type==='take')s.uiTerrainUndo={turn:s.turns,seat,slot:m.slot,steps:[]};
+  else if(localUndo&&m.type==='place'&&s.pending.length){const h=oldHistory??{turn:s.turns,seat,slot:null,steps:[]};h.steps.push({cell:m.cell,color:m.color,pendingIndex,height:s.players[actor].board[m.cell].length});s.uiTerrainUndo=h;}
+  else if(m.type==='settle'||m.type==='place'||m.type==='end'||m.type==='discard'||m.type==='take')delete s.uiTerrainUndo;
+  event++;const after=score(s.players[actor],s.side);sel=null;
   if(s.active!==actor)watch=me();render();save();
   if(m.type==='place'||m.type==='settle'){const target=watch===actor?cells[m.cell]:seats.children[actor];if(target){void fx?.play?.('cardAction',{el:target,kind:m.type==='settle'?'wildLanding':'territory',sound:false,eventId:'hm:'+event});fx?.sfx?.(m.type==='place'?'tile.place':'place');}if(after!==before)ctx.numberMotion?.popup?.(seats.children[actor],after-before,{art:true,kind:'score'});}
   if(isBot&&m.type==='end')speak(seat,reason);if(s.over)finish();else schedule();return true;
