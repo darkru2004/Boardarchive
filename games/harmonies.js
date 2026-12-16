@@ -98,7 +98,7 @@ const CSS=`
 .g-harmonies .hm-card>button:first-child{width:100%;display:block;border-radius:7px;padding:0!important;min-height:0!important}
 .g-harmonies .hm-card .ba-card,.g-harmonies .hm-large .ba-card{display:block;position:relative;width:100%;aspect-ratio:5/7;overflow:hidden;border-radius:7%;box-shadow:0 2px 5px #10251d99}
 .g-harmonies .hm-card .ba-card-body,.g-harmonies .hm-large .ba-card-body{inset:0;left:0;top:0;width:100%;height:100%;transform:none;border-radius:inherit}
-.g-harmonies .hm-face{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,43fr) minmax(0,10fr) minmax(0,35fr) minmax(0,12fr);min-width:0;min-height:0;padding:3%;gap:0;border:1px solid #9c8050;border-radius:inherit;background:linear-gradient(125deg,#fff7dd,#e5d8b6 70%,#f5ead1);box-shadow:inset 0 0 0 1px #fff2c8;overflow:hidden}
+.g-harmonies .hm-face{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,43fr) minmax(0,10fr) minmax(0,35fr) minmax(0,12fr);justify-content:stretch;justify-items:stretch;align-content:stretch;align-items:stretch;width:100%;height:100%;min-width:0;min-height:0;padding:3%;gap:0;border:1px solid #9c8050;border-radius:inherit;background:linear-gradient(125deg,#fff7dd,#e5d8b6 70%,#f5ead1);box-shadow:inset 0 0 0 1px #fff2c8;overflow:hidden}
 .g-harmonies .hm-face[data-spirit=true]{background:linear-gradient(125deg,#fff6c5,#d9bd76 70%,#fff1c7);border-color:#a17b38}
 .g-harmonies .hm-animal{display:block;position:relative;min-width:0;min-height:0;border-radius:5px 5px 0 0;border:1px solid #8e9a73;overflow:hidden;background:#c8d4b0}
 .g-harmonies .hm-animal img{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center 46%}
@@ -144,6 +144,10 @@ const CSS=`
  .g-harmonies .hm-market-cards .hm-card,.g-harmonies .hm-held .hm-card{flex:0 0 clamp(60px,7vw,105px)}
  .g-harmonies .hm-large{width:min(225px,42dvh)}
 }
+
+/* The former flex justify-content:space-between survived the grid conversion and shrink-wrapped the implicit column. All four rows must span the full card. */
+.g-harmonies .hm-face>.hm-animal,.g-harmonies .hm-face>.hm-name,.g-harmonies .hm-face>.hm-pattern,.g-harmonies .hm-face>.hm-track{grid-column:1;width:100%;max-width:100%;justify-self:stretch;min-width:0}
+.g-harmonies .hm-face>.hm-track>span{flex:1 1 0;min-width:0}
 
 `;
 export function mount(container,ctx){
