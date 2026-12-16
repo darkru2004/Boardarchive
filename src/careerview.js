@@ -41,3 +41,33 @@ export async function preseasonView(app,root,top){
    h('button',{class:'btn go',onclick:()=>downloadJson({format:'boardarchive-preseason',v:1,officialFrom:OFFICIAL_FROM,records,unlocked,seasons:legacySeasons},'boardarchive-preseason.json')},'프리시즌 JSON 내보내기'),
    ...[...counts.entries()].map(([id,n])=>h('p',{},(names.get(id)||id)+' · '+n+'판'))));
 }
+
+export async function rankingsView(app,root,top,th){
+ const engine=await import('../core/super-league.js');
+ const {competitionHistory}=await import('../core/career-projection.js');
+ const data=competitionHistory(await engine.listSeasons(app.storage),app.characters,engine);
+ const names=new Map(app.characters.map(c=>[c.id,c.name]));names.set('@human','나');
+ const titles=new Map((app.allGames||app.games).map(g=>[g.id,g.name]));
+ const panel=h('div',{}),sel=h('select',{'aria-label':'랭킹 종목',onchange:draw},h('option',{value:''},'종합 랭킹'),...[...data.disciplines.keys()].map(id=>h('option',{value:id},titles.get(id)||id)));
+ const pct1=n=>n==null?'—':(n*100).toFixed(1)+'%',num=n=>n==null?'—':n.toFixed(1);
+ function draw(){
+  const total=!sel.value,rows=total?data.overall:data.disciplines.get(sel.value)||[];
+  panel.replaceChildren(h('p',{class:'muted'},total?'종목별 점수의 동일 가중 평균. 2종 미만은 잠정 순위.':'해당 종목 공식 정규리그 8경기 이상부터 순위 등록.'),
+   h('div',{class:'paper cl-scroll'},h('table',{class:'cl-table'},h('thead',{},th('순위','선수','경기',total?'종목':'승률','점수')),
+    h('tbody',{},...rows.map(r=>h('tr',{class:r.id==='@human'?'cl-me':''},h('td',{},r.rank==null?'—':String(r.rank)+(total&&r.provisional?'*':'')),h('td',{},names.get(r.id)||r.id),h('td',{class:'n'},r.played),h('td',{class:'n'},total?r.titles:pct1(r.winRate)),h('td',{class:'n'},num(r.score))))))));
+ }
+ root.append(top('공식 랭킹','SUPER LEAGUE RANKINGS',''),h('a',{class:'btn small',href:'#/records'},'← 기록'),sel,panel,h('p',{class:'muted'},'완료된 공식 시즌의 정규리그만 사용. 승점 3·2·1·0을 0~100으로 환산한 경기 평균이며 동률 평균 처리. 결선·일반·연습·프리시즌 제외. 동점은 승률, 이후 공동 순위. * 종합 잠정.'));
+ draw();
+}
+export async function honorsView(app,root,top,th){
+ const engine=await import('../core/super-league.js');
+ const {competitionHistory}=await import('../core/career-projection.js');
+ const data=competitionHistory(await engine.listSeasons(app.storage),app.characters,engine),names=new Map(app.characters.map(c=>[c.id,c.name]));names.set('@human','나');
+ const name=id=>names.get(id)||id,titles=new Map((app.allGames||app.games).map(g=>[g.id,g.name])),counts=new Map();
+ for(const x of data.honors)counts.set(x.champion,(counts.get(x.champion)||0)+1);
+ const numbered=data.honors.slice().reverse(),no=new Map();for(const x of numbered){const n=(no.get(x.gameId)||0)+1;no.set(x.gameId,n);x.number=n;}
+ root.append(top('명예의 전당','SUPER LEAGUE HALL OF FAME',''),h('a',{class:'btn small',href:'#/records'},'← 기록'),
+  h('section',{class:'paper cl-section'},h('h3',{},'최다 우승'),...([...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([id,n])=>h('div',{class:'row'},h('b',{class:'grow'},name(id)),h('span',{},n+'회'))))),
+  h('h2',{},'역대 시즌'),...data.honors.map(x=>h('section',{class:'paper cl-section'},h('h3',{},(titles.get(x.gameId)||x.gameName||x.gameId)+' 시즌 '+x.number),h('small',{},String(x.completedAt).slice(0,10)),h('p',{},'챔피언 · '+name(x.champion)),h('p',{},'준우승 · '+name(x.runnerUp)+' / 3위 · '+name(x.third)),h('p',{},'정규리그 1위 · '+name(x.regularWinner)),h('div',{class:'cl-scroll'},h('table',{class:'cl-table'},h('thead',{},th('순위','선수','결선 승점')),h('tbody',{},...x.finalists.map(f=>h('tr',{},h('td',{},f.rank),h('td',{},name(f.id)),h('td',{class:'n'},f.points)))))))),
+  data.honors.length?null:h('p',{class:'muted'},'완료된 공식 시즌이 없습니다.'));
+}
