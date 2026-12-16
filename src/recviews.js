@@ -41,6 +41,7 @@ export async function recordsView(app, root) {
   const ALL = app.allGames || app.games;
   const gname = id => plainName((ALL.find(g => g.id === id) || { name: `(없는 게임 ${id})` }).name);
   root.append(top('플레이 기록', 'RECORD & ACHIEVEMENTS', `총 <b>${recs.length}</b>판`));
+  root.append(h('a',{class:'paper cl-entry',href:'#/records/super-league'},h('div',{},h('small',{},'SUPER LEAGUE'),h('b',{},'슈퍼리그'),h('span',{},'50인 통합 순위 · 동시 AI 경기 · 챔피언십')),h('strong',{},'›')));
   root.append(h('a',{class:'paper cl-entry',href:'#/records/club-league'},h('div',{},h('small',{},'MONTHLY CLUB'),h('b',{},'클럽 리그 & 종합 컵'),h('span',{},'시즌 순위 · 지정 대진 10라운드')),h('strong',{},'›')));
 
   // 게임별 기록으로 가는 길
@@ -99,6 +100,7 @@ export async function recordsView(app, root) {
 
 // ---------- 게임별 기록 페이지 (#/records/<게임id>) ----------
 export async function gameRecordsView(app, root, gameId) {
+  if(gameId==='super-league')return (await import('./super-leagueview.js')).superLeagueView(app,root);
   if(gameId==='club-league')return clubLeagueView(app,root);
   const entry = (app.allGames || app.games).find(g => g.id === gameId);
   const back = h('button', { class: 'btn small', id: 'recBack', style: 'margin:6px 0', onclick: () => { location.hash = '#/records'; } }, '← 기록 목록');

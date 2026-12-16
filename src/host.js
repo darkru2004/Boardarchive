@@ -3,7 +3,7 @@ import {prepareCharacterFrames} from '../core/character-framing.js';
 import {diceSpeedFor} from '../core/presentation-options.js';
 import {newFamilyMatch,saveFamilyEntry} from '../core/family-ledger.js';
 import {activeBadge,profileBadge,localFamilyIdentity} from '../core/family-profile.js';
-// 게임 실행기: 게임 모듈을 불러와 ctx를 만들어 주고, 끝나면 기록 저장·업적 판정·결과 화면을 처리한다.
+
 import { makeRng } from '../core/rng.js';
 import { artList, artSlots } from './art.js';
 import { commonStandingArt, createStandingAvatars } from '../core/character-standing.js';
@@ -26,13 +26,10 @@ import {persistUnlocks} from '../core/achievements-v2.js';
 import {cupTagValid,cupSlot,cupProgress,seasonOf} from '../core/league.js';
 import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core/storage.js';
 
-// 이어하기(자동 저장) 슬롯 이름. meta.autosave가 있는 게임만 쓴다. 판이 끝나면 지운다.
 export const AUTO_SLOT = 'auto';
 // Presentation lifetimes are separate from the rule engine and network session.
 function disposePresentation(ctx){for(const item of [ctx?.liveBackground,ctx?.standingAvatars,ctx?.dialogue,ctx?.tokens,ctx?.layout,ctx?.fx,ctx?.numberMotion,ctx?.numbers,ctx?.ui,ctx?.themeV3]){try{item?.dispose?.();}catch(error){console.warn('Presentation cleanup failed',error);}}}
 
-// One shared presentation intake for solo, host and guest. The legacy base kit
-// remains the compatibility API for game-owned controls, installed skins and OFF.
 async function attachGamePresentation({app,entry,root,ctx,isCurrent,allowSpecial=true}){
   const motionOptions={enabled:()=>!app.fast&&fxPrefs.motion&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,speed:()=>fxPrefs.speed};
   const master=await prepareMasterTrial({app,entry,root,network:!!ctx.net});
@@ -53,8 +50,6 @@ async function attachGamePresentation({app,entry,root,ctx,isCurrent,allowSpecial
   return true;
 }
 
-// Mobile UI Reset: one fullscreen target and menu for local, host and guest play.
-// Keep game-specific immersive/layout flags independent of the browser fullscreen state.
 function mountArchivePlayMenu({exitBtn,bgmBtn=null}) {
   const doc=document, target=doc.documentElement;
   let disposed=false;
@@ -107,8 +102,6 @@ export async function unlockNew(app) {
   return (await persistUnlocks(app.storage,comp)).fresh;
 }
 
-// 멀티플레이 참가자 자리가 있는 판인지
-// Mark generated portraits so games that cache DOM nodes can replace them on a handoff.
 function trackedAvatar(app,players,seat,size,standing=null){
   const p=players[seat];
   const node=p?.human?avatar(app,null,size,p.profileBadge||p.avatarCharacterId?p:null):p?.characterId?avatar(app,p.characterId,size):avatar(app,null,size,p);
@@ -130,11 +123,17 @@ function refreshPortraits(app,players,root,seat,standing=null){
   }
 }
 export const hasRemote = seats => Array.isArray(seats) && seats.some(s => s.remote);
-// 게임 모듈이 멀티플레이을 지원하는지(meta.net + viewFor)
+
 export const netReady = mod => !!(mod && mod.meta && mod.meta.net && typeof mod.viewFor === 'function');
 
-// net: Wi-Fi 방장일 때 { guests:[{seat, link}] } (src/netroom.js가 연결해서 넘긴다)
-export async function launchGame(app, entry, seats, difficulty = null, resume = null, net = null, cup = null) {
+export async function launchGame(app, entry, seats, difficulty = null, resume = null, net = null, cup = null, superMatch = null) {
+  const league=superMatch?await import('../core/super-league.js'):null;
+  if(superMatch){
+    if(cup||net||resume||difficulty!==null)throw Error('슈퍼리그 전용 실행 조건 불일치');
+    league.checkSeasonGame(superMatch.season,entry);
+    const m=league.humanFixture(superMatch.season);
+    if(!m||m.id!==superMatch.match.id||JSON.stringify(seats)!==JSON.stringify(league.leagueSeats(m)))throw Error('슈퍼리그 대진 불일치');
+  }
   if(cup){
     if(net||difficulty!=='normal'||entry.retired||seats.length<entry.players.min||seats.length>entry.players.max||!cupTagValid(cup,entry.id,seats)||cup.season!==seasonOf()||seats.some(s=>!s.human&&!app.characters.some(c=>c.id===s.characterId&&c.status!=='retired')))throw Error('클럽컵 참가 조건이 달라졌어요');
     if(cupProgress(await listRecords(app.storage),cup.season).next?.round!==cup.round)throw Error('이미 완료했거나 순서가 다른 라운드입니다');
@@ -143,22 +142,22 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   const autoSlot=cup?cupSlot(cup):AUTO_SLOT;
   const mod = (await import(`../games/${entry.file}`)).default;
   if (mod.meta.id !== entry.id) throw new Error('게임 파일의 id가 목록과 다릅니다');
-  if (resume) { const rc = canResume(resume, entry); if (!rc.ok) throw new Error(rc.message || '이 저장은 이어할 수 없어요'); }   // 규칙이 바뀐 옛 저장은 열지 않는다
+  if (resume) { const rc = canResume(resume, entry); if (!rc.ok) throw new Error(rc.message || '이 저장은 이어할 수 없어요'); } 
   const compatVersion = compatOf(entry);
-  randomAware(mod);   // 무작위 캐릭터(윤서 등)는 모든 게임에서 합법 수 중 아무거나
+  randomAware(mod); 
   if (net && !netReady(mod)) throw new Error('이 게임은 아직 멀티플레이을 지원하지 않아요');
   if (hasRemote(seats) && !net) throw new Error('멀티플레이 참가자이 연결되지 않았어요');
   if(app.loadGameArt&&!await app.loadGameArt(entry.id))throw Error('게임 그림 불러오기가 취소됐어요');
   const identity=localFamilyIdentity(app.familyProfiles);
   if(identity)seats=seats.map(s=>s.human?{...s,familyRole:identity.role,name:identity.name,profileBadge:profileBadge(identity)}:s);
   const familyMatch=newFamilyMatch(seats);
-  const players = buildPlayers(seats, app.characters, entry.id).map(p => {
+  const players = buildPlayers(seats, superMatch?superMatch.season.roster:app.characters, entry.id).map(p => {
     const badge=profileBadge(seats.find(s=>s.seat===p.seat)?.profileBadge)||(p.human?activeBadge(app.familyProfiles):null);
     if(badge&&(p.human||p.remote))return {...p,...badge,profileBadge:badge};
     const c = p.human ? { color: '#2a7de1', initial: '나' } : p.remote ? { color: REMOTE_COLOR, initial: String(p.name || '손').slice(0, 1) } : app.lookup(p.characterId);
     return { ...p, color: c.color, initial: c.initial };
   });
-  // Wi-Fi 방장 세션: 손님에게는 그 자리에서 보이는 것만(viewFor) 보낸다. 방장 자신은 손님 화면에 '방장'으로 보인다.
+
   const diceSpeed=diceSpeedFor(app.presentationPrefs);
   const reconnectGuests=net?net.guests.map(g=>({...g,resumeToken:reconnectSecret()})):[];
   const netHost = net ? makeNetHost({ guests: reconnectGuests, viewFor: (st, seat) => mod.viewFor(st, seat), compat: compatInfo(entry),familyMatch,options:{diceSpeed},
@@ -191,7 +190,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
       netHost.checkLinks();for(const g of reconnectGuests){const current=onlineRoom.getPeer(g.slot);if(current?.ready&&current!==g.link)tryRestore(g.slot,current);}
     }else netHost.checkLinks();
   }
-  const auto = !!mod.meta.autosave && !netHost;   // Wi-Fi 판은 이어하기 저장 안 함(손님이 다시 없을 수 있음)
+  const auto = !!mod.meta.autosave && !netHost && (!superMatch||league.SL_GAMES[entry.id].resume); 
   const exitBtn = h('button', { class: 'btn small', onclick: () => {
     if (!confirmExit) { confirmExit = true; exitBtn.textContent = auto ? '정말 나갈까요? (이어하기 가능)' : '정말 나갈까요? (기록 안 남음)'; setTimeout(() => { confirmExit = false; exitBtn.textContent = '나가기'; }, 3000); return; }
     leave();
@@ -201,50 +200,74 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
 
   layoutMenuMount=root.querySelector('.gamebar .row');
   const bgm = makeBgm(app, entry.id);
-  loadScope(app, entry.id).catch(() => {});   // 이 게임의 소리 파일을 미리 풀어 둔다(공용은 앱 시작 때 풀어 둠)
-  const cleanup = () => { if(leaving)return;leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;playMenu?.dispose();stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
-  const leave=()=>{cleanup();return app.goHome()};
+  loadScope(app, entry.id).catch(() => {}); 
+  const cleanup = () => { if(leaving)return;leaving=true;finished=true;superMatch?.stop();if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;playMenu?.dispose();stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
+  const leave=async()=>{cleanup();if(superMatch){await superMatch.drain();if(location.hash==='#/records/super-league')return app.render();location.hash='#/records/super-league';return;}return app.goHome()};
 
   let strings = {}; try { strings = await loadText(app.storage, entry.id); } catch { /* 없으면 대체 문장 */ }
   const dialoguePack = await loadDialoguePack(entry, app.characters.map(c => c.id));
   const dialogue = makeDialogue({ gameId: entry.id, players, lookup: id => app.lookup(id), pack: dialoguePack });
+  // League-only seeded RNG and checkpoint. Normal games retain their original runtime.
+  const matchRng=superMatch?.rng||makeRng();
+  let matchState=superMatch?.resumeState||null,checkpointWarning=false;
+  if(superMatch&&auto&&!matchState){
+    matchState=mod.newGame({players,options:{},rng:matchRng,mode:'classic'});
+    await superMatch.save(matchState,matchRng.snapshot());
+  }
   const ctx = {
     gameId: entry.id,
     ...(['uno-expansion','uno-no-mercy','uno-spin'].includes(entry.id)&&entry.unoFamilyOptions?{unoFamilyOptions:JSON.parse(JSON.stringify(entry.unoFamilyOptions))}:{}),
     ...(entry.id==='splendor'&&Number.isInteger(entry.splendorExpansionMask)?{splendorExpansionMask:entry.splendorExpansionMask&15}:{}),
     diceSpeed,
-    compat: compatInfo(entry),                // 대전 호환 정보 {gameId, version, compatVersion, protocolVersion} — 멀티플레이 세션에 그대로 넘긴다
+    compat: compatInfo(entry),              
     players,
-    delay: ms => (app.fast ? 5 : ms),         // 자동 테스트(?fast=1)에서만 빠르게
-    // 대사를 읽을 시간: 글자 수에 비례(짧은 대사 약 3.5초, 긴 대사 최대 7.5초). 진행 속도와는 별개.
+    delay: ms => (app.fast ? 5 : ms),       
+
     readMs: text => dialogueReadMs(text,{fast:app.fast,speed:fxPrefs.dialogueSpeed}),
-    theme: entry.theme || null,               // games/index.json의 theme (포인트 색 등)
+    theme: entry.theme || null,             
     kit: { dieSvg, ornament, bubbles },
-    bgm,                                      // BGM 재생기(실행기가 알아서 틀어 주므로 게임은 보통 쓰지 않는다)
-    fx: makeFx({ fast: app.fast, game: entry.id }),           // 공통 이펙트(움직임·소리·진동). 게임에서 ctx.fx.scope(게임루트)로 사용
-    rng: makeRng(),
+    bgm,                                    
+    fx: makeFx({ fast: app.fast, game: entry.id }),         
+    rng: matchRng,
     avatar: (seat, size) => trackedAvatar(app,players,seat,size,standing),
-    net: netHost,                             // Wi-Fi 방장일 때만(core/netplay.js makeNetHost). 혼자 하는 판은 null
+    net: netHost,                           
     standingAvatars:standing,
     standingArt: id => commonStandingArt(app.portraits,id),
-    art: group => artList(app, entry.id, group),   // 사용자가 올린 일러스트 주소 배열(없으면 [])
-    artAt: group => artSlots(app, entry.id, group),   // 번호 그대로(빈 칸 null): artAt('cards')[n-1] = n번 그림. 100장 넘는 그룹·일부만 넣은 경우용
-    text: textFor(strings),                   // 원작 문구(자산 JSON): ctx.text('키', '직접 쓴 요약') — 없으면 요약을 그대로
+    art: group => artList(app, entry.id, group), 
+    artAt: group => artSlots(app, entry.id, group), 
+    text: textFor(strings),                 
     say: (seat,key)=>{const line=dialogue.legacy(seat,key);standing.event(seat,key);return line;},
-    dialogue: { say: (seat,key,options)=>{const line=dialogue.say(seat,key,options);standing.event(seat,key);return line;}, render: dialogue.render, createDisplay: dialogue.createDisplay, dispose: dialogue.dispose },           // v2: 공개 이벤트 + 대상 + 발언 정책
-    // 이어하기: 게임이 수를 둘 때마다 상태를 저장하고(autosave), 다음에 '이어하기'로 열면 resumeState로 돌려준다
-    resumeState: resume && resume.data ? resume.data.state : null,
-    autosave: auto ? (state => { if (!finished) saveCampaign(app.storage, { gameId: entry.id, slot: autoSlot, gameVersion: mod.meta.version, compatVersion, saveSchema: mod.meta.autosave.schema || 1, data: { state, seats, difficulty, ...(cup?{clubCup:cup}:{}) } }).catch(() => {}); }) : null,
+    dialogue: { say: (seat,key,options)=>{const line=dialogue.say(seat,key,options);standing.event(seat,key);return line;}, render: dialogue.render, createDisplay: dialogue.createDisplay, dispose: dialogue.dispose },         
+
+    resumeState: superMatch?matchState:(resume && resume.data ? resume.data.state : null),
+    autosave: superMatch?(auto?(state=>{if(!finished)superMatch.save(state,matchRng.snapshot()).catch(e=>{if(!checkpointWarning){checkpointWarning=true;toast('슈퍼리그 중간 저장 실패: '+e.message);}});}):null):auto ? (state => { if (!finished) saveCampaign(app.storage, { gameId: entry.id, slot: autoSlot, gameVersion: mod.meta.version, compatVersion, saveSchema: mod.meta.autosave.schema || 1, data: { state, seats, difficulty, ...(cup?{clubCup:cup}:{}) } }).catch(() => {}); }) : null,
     // Legacy game finish hooks call clearAutosave before the result is persisted.
     // Defer that deletion to finish; explicit discard is only for a rejected save.
-    clearAutosave: auto ? (({discard = false} = {}) => discard ? deleteCampaign(app.storage, entry.id, autoSlot).catch(() => {}) : Promise.resolve()) : null,
+    clearAutosave: superMatch?(auto?(()=>Promise.resolve()):null):auto ? (({discard = false} = {}) => discard ? deleteCampaign(app.storage, entry.id, autoSlot).catch(() => {}) : Promise.resolve()) : null,
     campaign: {
       load: slot => loadCampaign(app.storage, entry.id, slot),
       save: (slot, data, saveSchema = 1) => saveCampaign(app.storage, { gameId: entry.id, slot, gameVersion: mod.meta.version, compatVersion, saveSchema, data })
     },
     async finish(result) {
       if (finished) return; finished = true;stopReconnect();standing.finish(result);
-      if (netHost) netHost.end(result);         // 손님도 결과 화면으로(게임이 먼저 보냈으면 그대로)
+      if (netHost) netHost.end(result);       
+      if(superMatch){
+        // The league owns its result transaction and does not pollute ordinary records/achievements.
+        const complete=async()=>{
+          try{
+            const safe=league.normalizeResult(result);
+            await superMatch.settle(safe);
+            if(leaving)return;
+            const rec={mode:'solo',players:seats.map(s=>({...s,...safe.ranking.find(r=>r.seat===s.seat)})),summary:safe.summary,detail:result.detail,superLeague:true};
+            bgm.play(rec.players.find(p=>p.human)?.rank===1?'win':'lose').catch(()=>{});
+            ctx.layout?.dispose();showResult(app,entry,seats,rec,[],{again:leave,home:leave});
+          }catch(e){
+            if(leaving)return;
+            const retry=modal([h('h3',{},'슈퍼리그 결과 저장 실패'),h('p',{},String(e.message||e)),h('button',{class:'btn go',onclick:()=>{retry.close();void complete();}},'결과 저장 재시도'),h('button',{class:'btn',onclick:()=>{retry.close();leave();}},'리그로 돌아가기')]);
+          }
+        };
+        await complete();return;
+      }
       let rec;
       try {
         rec = buildRecord({ game: mod.meta, seats, result, difficulty, takeovers: replacements?.history||[] });
@@ -259,7 +282,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
       let fresh = [];
       try { fresh = await unlockNew(app); } catch (error) { toast('업적 갱신 실패: '+error.message); }
       if(leaving)return;
-      { const me = rec.players.find(p => p.human), won = rec.mode === 'coop' ? rec.outcome === 'win' : !!me && me.rank === 1; bgm.play(won ? 'win' : 'lose').catch(() => {}); }   // 승리·패배 곡이 있으면 한 번 들려준다(없으면 BGM 그대로)
+      { const me = rec.players.find(p => p.human), won = rec.mode === 'coop' ? rec.outcome === 'win' : !!me && me.rank === 1; bgm.play(won ? 'win' : 'lose').catch(() => {}); } 
       ctx.layout?.dispose();
       showResult(app, entry, seats, rec, fresh, { again: async () => { await leave(); if(cup)location.hash='#/records/club-league';else app.startSetup(entry, seats.length); }, home: leave });
     }
@@ -267,10 +290,11 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   app.activeGameCleanup?.();app.activeGameCleanup=cleanup;
   app.view.replaceChildren(root);
   document.body.classList.add('playing');
-  if (entry.wide) document.body.classList.add('wide');            // games/index.json의 wide:true — 앱 폭 제한(600px)을 풀고 화면 전체를 쓴다
+  if (entry.wide) document.body.classList.add('wide');          
   ctx.immersive = !!entry.immersive;
   if (entry.immersive) document.body.classList.add('immersive');
   playMenu=mountArchivePlayMenu({exitBtn,bgmBtn});
+  if(superMatch){const status=h('button',{onclick:()=>superMatch.showStatus()},'슈퍼리그 동시 경기');playMenu.panel.append(status);superMatch.bindStatus(status);}
   ctx.toggleFullscreen=playMenu.toggleFullscreen;
   if(entry.immersive)layoutMenuMount=playMenu.panel;
   if(!await attachGamePresentation({app,entry,root:gameRoot,ctx,isCurrent:()=>!leaving&&app.activeGameCleanup===cleanup,allowSpecial:!cup}))return;
@@ -281,11 +305,9 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   if(!leaving&&!finished&&app.activeGameCleanup===cleanup){try{ctx.liveBackground=attachLiveBackground({app,entry,host:gameRoot,menu:playMenu});}catch(error){console.warn('Live background skipped',error)}}
   if(!leaving&&!finished&&app.activeGameCleanup===cleanup){try{ctx.layout=attachArchiveLayout({entry,host:gameRoot,menuMount:layoutMenuMount,network:!!netHost});}catch(error){console.warn('Layout integration skipped',error)}}
   (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has) { bgmBtn.hidden = false; bgmBtn.textContent = bgmPrefs.on ? '♪ 켜짐' : '♪ 꺼짐'; } }).catch(() => {});
-  if(!mod.meta.managesBgm) bgm.play('main').catch(() => {});   // 'main' 칸에 파일이 있을 때만 반복 재생
+  if(!mod.meta.managesBgm) bgm.play('main').catch(() => {}); 
 }
 
-// Azul-only result presentation. The existing optional game detail is stored
-// unchanged by the record and network layers; all other games keep their UI.
 function azulResultLedger(entry,detail,players,localSeat){
   if(entry.id!=='azul'||!Array.isArray(detail?.scoreLedger))return null;
   const line=(label,value)=>h('div',{style:'display:flex;justify-content:space-between;gap:10px;font-size:12px;line-height:1.5;padding:2px 0'},h('span',{},label),h('b',{style:'font-variant-numeric:tabular-nums;white-space:nowrap'},value));
@@ -327,16 +349,14 @@ function showResult(app, entry, seats, rec, fresh, { again, home }) {
     rec.clubCup ? h('div',{class:'paper',style:'margin-top:12px'},'클럽컵 '+rec.clubCup.season+' · '+rec.clubCup.round+'라운드 기록 저장') : null,
     fresh.length ? h('div', { class: 'paper taped', style: 'margin-top:16px;--r:-1deg;background:#efece4' }, '업적 달성 · ' + fresh.map(a => app.achievementDefs.find(d => d.id === a.id).name).join(', ')) : null,
     h('div', { class: 'row', style: 'margin-top:16px' },
-      h('button', { class: 'btn go grow', onclick: () => { m.close(); again(); } }, rec.clubCup?'컵 대회로':'한 판 더', h('small', {}, rec.clubCup?'CLUB CUP':'AGAIN')),
-      h('button', { class: 'btn grow', onclick: () => { m.close(); home(); } }, '홈으로', h('small', {}, 'HOME')))
+      h('button', { class: 'btn go grow', onclick: () => { m.close(); again(); } }, rec.superLeague?'슈퍼리그로':rec.clubCup?'컵 대회로':'한 판 더', h('small', {}, rec.superLeague?'SUPER LEAGUE':rec.clubCup?'CLUB CUP':'AGAIN')),
+      h('button', { class: 'btn grow', onclick: () => { m.close(); home(); } }, rec.superLeague?'리그 현황':'홈으로', h('small', {}, rec.superLeague?'LEAGUE':'HOME')))
   ];
   const m = modal(body);
   if (entry.theme && entry.theme.accent) m.el.firstChild.style.borderTop = `5px solid ${entry.theme.accent}`;
   toast('기록이 저장되었습니다');
 }
 
-// 멀티플레이 참가자으로 게임 열기(아카이브 쪽). session: makeNetGuest(시작 정보 받은 뒤), link: 연결(나갈 때 닫음).
-// 손님은 기록·업적을 남기지 않는다(방장 쪽에 남음). 결과는 방장이 보낸 순위로 보여 준다.
 export async function launchGuestGame(app, entry, session, link = null, identity = localFamilyIdentity(app.familyProfiles)) {
   const mod = (await import(`../games/${entry.file}`)).default;
   if (mod.meta.id !== entry.id) throw new Error('게임 파일의 id가 목록과 다릅니다');
