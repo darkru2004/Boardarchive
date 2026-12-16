@@ -42,6 +42,34 @@ function mount(container,ctx){
 .g-fox-duet .fd-table{grid-column:2;grid-row:2/5;min-height:110px}.g-fox-duet .fd-status{grid-column:1;grid-row:5}.g-fox-duet .fd-actions{grid-column:1;grid-row:6;align-self:start}.g-fox-duet .fd-hand{grid-column:2;grid-row:5/7;align-self:start}
 }
 @media(orientation:landscape) and (min-width:1000px) and (min-height:600px){.g-fox-duet{--fd-card:85px;gap:8px;padding:10px;grid-template-rows:65px 32px 20px 115px auto auto}.g-fox-duet .fd-board{grid-template-rows:repeat(3,48px)}}
+
+/* CardKit is not globally linked by index.html. Scope its geometry contract to Duet. */
+.g-fox-duet .ba-card-hand{position:relative!important;width:100%;min-width:0;box-sizing:border-box;overflow:auto;overscroll-behavior:contain}
+.g-fox-duet .ba-card-hand-content{position:relative!important;min-width:100%;isolation:isolate}
+.g-fox-duet .ba-card-hand-item{position:absolute!important;display:block;box-sizing:border-box;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;min-height:0!important;min-width:0!important;max-width:none!important;overflow:visible;transform:none!important;color:inherit}
+.g-fox-duet button.ba-card-hand-item{cursor:pointer;appearance:none;touch-action:manipulation}
+.g-fox-duet .ba-card{position:relative;display:block;box-sizing:border-box;isolation:isolate;min-width:0;container-type:inline-size;aspect-ratio:var(--ba-card-ratio,.7142857)}
+.g-fox-duet .ba-card-hand-item>.ba-card{position:absolute!important;left:50%!important;top:50%!important;pointer-events:none;margin:0!important}
+.g-fox-duet .ba-card-body{position:absolute!important;left:50%;top:50%;width:var(--ba-card-inner-w,100%);height:var(--ba-card-inner-h,100%);transform:translate(-50%,-50%) rotate(var(--ba-card-rotation,0deg));box-sizing:border-box;border-radius:7%;overflow:hidden;isolation:isolate;background:var(--ba-card-color,#f4ebd8);color:#20252a}
+.g-fox-duet .ba-card-fallback{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-weight:700}
+.g-fox-duet .ba-card-fallback[hidden]{display:none!important}
+.g-fox-duet .ba-card-hand-item:focus-visible{outline:3px solid #f0b84e;outline-offset:-3px}
+.g-fox-duet .ba-card-hand-item[data-fd-legal="false"]{opacity:.65}
+.g-fox-duet .ba-card-inspector{position:fixed;inset:0;margin:auto;width:min(94vw,420px);max-height:90dvh;overflow:auto;background:#1d3026;color:#fff;border-radius:12px;padding:12px}
+.g-fox-duet .ba-card-inspector::backdrop{background:#000a}
+.g-fox-duet .ba-card-inspector-panel{display:flex;flex-direction:column;align-items:center;gap:8px}
+.g-fox-duet .ba-card-inspector-card{width:min(100%,260px,calc(65dvh * var(--ba-card-ratio,.7142857)))}
+.g-fox-duet .ba-card-inspector-close{min-height:44px}
+.g-fox-duet .fd-hud,.g-fox-duet .fd-directions,.g-fox-duet .fd-status,.g-fox-duet .ba-card-zone-header,.g-fox-duet .ba-card-zone-empty,.g-fox-duet .fd-cell{color:#f4f1df!important;text-shadow:0 1px 2px #101b13}
+.g-fox-duet .fd-hud strong{color:#ffe2a0!important}
+.g-fox-duet .fd-cell>small,.g-fox-duet .fd-count{color:#fff6da!important;opacity:1}
+.g-fox-duet .fd-status{background:#182f26aa;border-radius:5px}
+.g-fox-duet .fd-cardzone .ba-card-zone-body{height:calc(100% - 18px)}
+.g-fox-duet .fd-table{min-height:140px;max-height:190px}
+.g-fox-duet .fd-hand .ba-card-zone-body{height:calc(100% - 18px)}
+.g-fox-duet .fd-hand .ba-card-hand{overflow:visible}
+.g-fox-duet .fd-hand .ba-card-zone-header{font-weight:700}
+@media(max-width:700px) and (orientation:portrait){.g-fox-duet{grid-template-rows:56px 30px 17px auto minmax(140px,auto) 26px 46px auto;align-content:start;--fd-card:clamp(38px,calc((100vw - 40px)/6),76px);--fd-hand-h:calc(var(--fd-card)*2.8 + 28px)}}
 </style>
 <div class="fd-top" data-ui-role="panel-player"><div class="fd-avatar"></div><div class="fd-ai-info"><strong>엘빈 스미스 · Lv.10</strong><span class="fd-ai-count"></span><span class="fd-line" role="status"></span></div><button class="fd-help" data-ui-role="button-secondary">규칙</button></div>
 <div class="fd-hud" data-ui-role="panel-status"><span>라운드 <strong data-fd="round"></strong>/3</span><span>남은 보석 <strong data-fd="gems"></strong></span><span>숲 토큰 <strong data-fd="forest"></strong></span><span>트릭 <strong data-fd="trick"></strong>/11</span></div>
