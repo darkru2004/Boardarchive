@@ -210,7 +210,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   const bgm = makeBgm(app, entry.id);
   loadScope(app, entry.id).catch(() => {});   // 이 게임의 소리 파일을 미리 풀어 둔다(공용은 앱 시작 때 풀어 둠)
   const cleanup = () => { if(leaving)return;leaving=true;finished=true;superMatch?.stop();if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;playMenu?.dispose();stopReconnect();bgm.destroy(); if (netHost) netHost.close(); if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end();}catch{}onlineRoom.close();} try { if (instance && instance.destroy) instance.destroy(); } finally { disposePresentation(ctx); } document.body.classList.remove('playing'); };
-  const leave=()=>{cleanup();if(superMatch){if(location.hash==='#/records/super-league')return app.render();location.hash='#/records/super-league';return;}return app.goHome()};
+  const leave=async()=>{cleanup();if(superMatch){await superMatch.drain();if(location.hash==='#/records/super-league')return app.render();location.hash='#/records/super-league';return;}return app.goHome()};
 
   let strings = {}; try { strings = await loadText(app.storage, entry.id); } catch { /* 없으면 대체 문장 */ }
   const dialoguePack = await loadDialoguePack(entry, app.characters.map(c => c.id));
