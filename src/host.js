@@ -23,6 +23,7 @@ import { buildPlayers, randomAware, createTakeoverManager } from '../core/runner
 import { buildRecord, saveRecordAndClearCampaign, listRecords } from '../core/records.js';
 import { computeAchievements } from '../core/stats.js';
 import {persistUnlocks} from '../core/achievements-v2.js';
+import {OFFICIAL_UNLOCKS,officialRecords} from '../core/career.js';
 import {cupTagValid,cupSlot,cupProgress,seasonOf} from '../core/league.js';
 import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core/storage.js';
 
@@ -98,8 +99,10 @@ export const achCtx = app => ({ activeIds: activeOnly(app.characters).map(c => c
 
 export async function unlockNew(app) {
   const recs = await listRecords(app.storage);
-  const comp = computeAchievements(recs, app.achievementDefs, achCtx(app));
-  return (await persistUnlocks(app.storage,comp)).fresh;
+  const ctx=achCtx(app);
+  // Keep existing gameplay badges and legacy unlocks intact; official notifications use the new ledger.
+  await persistUnlocks(app.storage,computeAchievements(recs,app.achievementDefs,ctx));
+  return (await persistUnlocks(app.storage,computeAchievements(officialRecords(recs),app.achievementDefs,ctx),OFFICIAL_UNLOCKS)).fresh;
 }
 
 function trackedAvatar(app,players,seat,size,standing=null){
