@@ -10359,7 +10359,7 @@
       "id": "faraway",
       "file": "faraway.js",
       "name": "파라웨이",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -10439,6 +10439,34 @@
             "h": 1000,
             "max": 15,
             "hint": "실물 번호 매핑 확정 전에는 등록 보류"
+          },
+          {
+            "id": "back",
+            "label": "지역 뒷면",
+            "w": 1000,
+            "h": 1000,
+            "max": 1
+          },
+          {
+            "id": "sanctuary-back",
+            "label": "성소 뒷면",
+            "w": 430,
+            "h": 670,
+            "max": 1
+          },
+          {
+            "id": "bg",
+            "label": "인게임 배경",
+            "w": 1280,
+            "h": 1280,
+            "max": 1
+          },
+          {
+            "id": "cover",
+            "label": "대문",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
           }
         ]
       }

@@ -1,5 +1,5 @@
 // Numerical mechanics, no artwork or original prose. Candidate source: https://github.com/Maximus220/faraway-cardgame/blob/master/class/cards.ts
-// Base corrections: https://bodoge.hoobby.net/games/faraway/strategies/49360 ; https://tabletopscoring.com/games/faraway/ . #55 discrepancy unresolved; expansion transcription provisional.
+// Base corrections: https://bodoge.hoobby.net/games/faraway/strategies/49360 ; https://tabletopscoring.com/games/faraway/ . #55 printed card checked against tile055.jpg; expansion transcription provisional.
 // MIT License
 // 
 // Copyright (c) 2025 Maxime
@@ -78,7 +78,7 @@ const regionRows=[
 [0,0,0,0,0,3,0,0,["chimera",4]],
 [3,0,0,1,0,0,0,2,["red",4]],
 [1,0,0,1,0,0,0,2,["clue",4]],
-[2,2,1,0,0,0,1,2,["thistle",3]],
+[2,2,1,0,0,0,1,2,["stone",3]],
 [3,0,0,0,1,1,2,0,["blue",4]],
 [0,0,0,0,0,0,0,3,["stone",4]],
 [1,2,0,0,0,0,3,0,["clue",3]],
