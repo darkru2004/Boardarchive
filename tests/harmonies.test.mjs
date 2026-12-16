@@ -65,6 +65,6 @@ for(let n=1;n<=4;n++){
   applyMove(state,move);
   if(steps%10===0)state=JSON.parse(JSON.stringify(state));
  }
- assert(isOver(state));assert.equal(result(state).detail.length,n);aiGames++;
+ assert(isOver(state));assert.equal(result(state).detail.players.length,n);assert(JSON.stringify(result(state).detail).length<=4000);assert(!Array.isArray(result(state).detail));aiGames++;
 }
 console.log('Harmonies AI/save/network projection:',aiGames,'games');

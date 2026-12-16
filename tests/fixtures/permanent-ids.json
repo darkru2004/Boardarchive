@@ -1549,7 +1549,9 @@
    "land": 6,
    "cube": 2,
    "bg": 1,
-   "cover": 1
+   "cover": 1,
+   "frame": 2,
+   "back": 1
   }
  },
  "text": {
