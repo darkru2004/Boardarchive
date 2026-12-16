@@ -3,7 +3,7 @@
 // Movement values: https://kuribodo.com/bga_thefoxintheforestduet/
 // Blocked plus locations replenish at nearest uncovered space (explicit implementation interpretation).
 function makeEngine(){
-const meta={id:"fox-in-the-forest-duet",name:"숲속의 여우 듀엣",version:"0.1.0",players:{min:2,max:2},minutes:30,autosave:{schema:1}};
+const meta={id:"fox-in-the-forest-duet",name:"숲속의 여우 듀엣",version:"0.1.1",players:{min:2,max:2},minutes:30,autosave:{schema:1}};
 const ERWIN="erwin", SUITS=["비둘기","장미","별"], PAWS=[0,0,3,2,1,1,2,0,2,0,3], ALL=Array.from({length:30},(_,i)=>i);
 const rank=c=>c%10+1,suit=c=>Math.floor(c/10),paws=c=>PAWS[rank(c)], label=c=>`${SUITS[suit(c)]} ${rank(c)}`;
 const sum=a=>a.reduce((x,y)=>x+y,0), copy=x=>JSON.parse(JSON.stringify(x));
