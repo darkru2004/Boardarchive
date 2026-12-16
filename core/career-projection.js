@@ -61,3 +61,41 @@ export function careerFrom(records,seasons,characters,championOf=()=>null){
  }
  return {rows:[...rows.values()],counts,classes};
 }
+
+/** Only finished official seasons contribute to rankings. Finals are honors, not extra rating samples. */
+export const RANK_MIN_GAMES=8;
+export function competitionHistory(seasons,characters,engine){
+ const classes=seasonClasses(seasons),ids=[human,...characters.filter(c=>c.status!=='retired').map(c=>c.id)];
+ const seen=new Set(),byGame=new Map(),honors=[],all=new Map(ids.map(id=>[id,[]]));
+ for(const s of seasons.slice().sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt)||a.id.localeCompare(b.id))){
+  if(classes.get(s.id)!=='official'||s.round!==15||seen.has(s.id)||!Array.isArray(s.matches)||s.matches.length!==110)continue;
+  try{
+   const regular=s.matches.filter(m=>m.round<=10),semi=s.matches.filter(m=>m.round>=11&&m.round<=12),final=s.matches.filter(m=>m.round>=13);
+   if(regular.length!==100||semi.length!==8||final.length!==2||new Set(s.matches.map(m=>m.id)).size!==110||s.matches.some(m=>!m.result||!Array.isArray(m.ids)||m.ids.length!==4||new Set(m.ids).size!==4||!Array.isArray(m.result.ranking)||m.result.ranking.length!==4||!ranksOK(m.result.ranking)))continue;
+   engine.verifyFixtures(s.pots,regular);
+   const reg=engine.standings(s),groups=engine.semifinalGroups(s),semis=engine.semifinalRows(s),finalists=semis.map(g=>g[0].id);
+   const same=(a,b)=>a.length===b.length&&a.every(id=>b.includes(id));
+   if(semi.some(m=>!same(m.ids,groups[m.table-1]||[]))||!final.every(m=>same(m.ids,finalists)))continue;
+   const finals=engine.finalRows(s);if(finals.length!==4||!finals[0]?.id)continue;
+   seen.add(s.id);
+   const rows=byGame.get(s.gameId)||new Map(ids.map(id=>[id,stat()]));byGame.set(s.gameId,rows);
+   for(const m of regular){
+    const players=m.result.ranking;for(const p of players){const b=rows.get(m.ids[p.seat]);if(b)updateRank(b,players,p);}
+   }
+   honors.push({seasonId:s.id,gameId:s.gameId,gameName:s.gameName,completedAt:s.completedAt||s.createdAt,champion:finals[0].id,runnerUp:finals[1].id,third:finals[2].id,regularWinner:reg[0].id,finalists:finals.map(x=>({id:x.id,rank:x.rank,points:x.points}))});
+  }catch(e){console.warn('공식 랭킹 시즌 제외',s.id,e.message);}
+ }
+ // Shared score and win-rate ties share rank. Unqualified participants remain visible without rank.
+ function rank(rows){
+  rows.sort((a,b)=>(b.score??-1)-(a.score??-1)||(b.winRate??-1)-(a.winRate??-1)||b.played-a.played||a.id.localeCompare(b.id));
+  let prev=null;return rows.map((r,i)=>{const tied=prev&&r.score!==null&&Math.abs(r.score-prev.score)<1e-9&&Math.abs(r.winRate-prev.winRate)<1e-9;const out={...r,rank:r.score===null?null:tied?prev.rank:i+1};prev=out;return out;});
+ }
+ const disciplines=new Map();
+ for(const [gid,stats] of byGame){
+  const rows=rank([...stats].map(([id,b])=>({id,played:b.played,score:b.played>=RANK_MIN_GAMES?100*b.normalizedSum/b.played:null,winRate:b.played?b.wins/b.played:null})));
+  disciplines.set(gid,rows);
+  for(const row of rows)if(row.score!==null)all.get(row.id)?.push({...row,gameId:gid});
+ }
+ const overall=rank([...all].map(([id,rs])=>({id,played:rs.reduce((n,r)=>n+r.played,0),titles:rs.length,score:rs.length?rs.reduce((n,r)=>n+r.score,0)/rs.length:null,winRate:rs.length?rs.reduce((n,r)=>n+r.winRate,0)/rs.length:null,provisional:rs.length<2})));
+ return {disciplines,overall,honors:honors.reverse()};
+}
