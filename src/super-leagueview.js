@@ -1,5 +1,6 @@
 import {h,avatar,modal,toast,fmtDate,downloadJson} from './ui.js';
 import {uuid} from '../core/schema.js';
+import {seasonClasses} from '../core/career.js';
 import {eligibleGames,SL_GAMES,HUMAN,createSeason,listSeasons,putSeason,seasonSession,checkSeasonGame,loadLeagueGame,loadSeason,makeLeagueRng,leagueSeats,stageOf,standings,semifinalRows,finalRows,humanFixture,pendingFixtures,currentFixtures,labelOf} from '../core/super-league.js';
 import {launchGame} from './host.js';
 const stageName={league:'정규리그',semi:'준결승',final:'결승',complete:'시즌 종료'};
@@ -77,18 +78,20 @@ export async function superLeagueView(app,root){
    ctl.promise.catch(e=>{setNotice(e);refreshLive();});
   }catch(e){stop();setNotice(e);busy=false;if(root.isConnected)render();else app.render().catch(()=>{});}
  }
- async function makeNew(gameId,human){
+ async function makeNew(gameId,human,recordClass){
   if(busy)return;busy=true;try{
    const entry=games.find(g=>g.id===gameId);if(!entry)throw Error('종목 선택 필요');
-   const prior=history.find(s=>s.gameId===gameId&&s.round===15);
+   const classes=seasonClasses(history),prior=history.find(s=>s.gameId===gameId&&s.round===15&&classes.get(s.id)==='official');
    const seed=globalThis.crypto.getRandomValues(new Uint32Array(1))[0],s=createSeason({id:uuid(),entry,characters:app.characters,human,seed,prior});
+   s.recordClass=recordClass==='practice'?'practice':'official';
    await putSeason(app.storage,s);history.unshift(s);busy=false;open(s);
   }catch(e){busy=false;setNotice(e);render();}
  }
  function render(){
   const s=session?.state,gameSelect=h('select',{'aria-label':'4인 추천 종목'},...games.map(g=>h('option',{value:g.id},g.name))),humanSelect=h('select',{'aria-label':'참가 방식'},h('option',{value:'human'},'나 + 봇 49명'),h('option',{value:'bots'},'봇 50명'));
-  const historySelect=h('select',{'aria-label':'시즌 선택',onchange:e=>{const next=history.find(x=>x.id===e.target.value);if(next&&!busy)open(next);},disabled:busy},h('option',{value:'',selected:!s,disabled:true},'시즌 선택'),...history.map(x=>h('option',{value:x.id,selected:x.id===s?.id},x.gameName+' · '+fmtDate(x.createdAt)+(x.round===15?' · 완료':' · '+roundName(x.round)))));
-  const setup=h('section',{class:'paper cl-section'},h('div',{class:'cl-heading'},h('h3',{},'새 시즌'),h('span',{},'50인 · 4인전')),h('div',{class:'row wrap'},gameSelect,humanSelect,h('button',{class:'btn go',disabled:busy||!games.length,onclick:()=>makeNew(gameSelect.value,humanSelect.value==='human')},'시즌 생성')),h('p',{class:'cl-note'},'BGG 4인 추천 확인 + 기본판 AI 대전 검증 종목만 표시. 인간 참가 시 중위 시드 1명을 대체합니다.'),history.length?h('div',{class:'row'},historySelect,h('button',{class:'btn small',disabled:busy||!s,onclick:()=>downloadJson(session.state,'super-league-'+session.state.id+'.json')},'시즌 JSON')):null);
+  const classes=seasonClasses(history),recordSelect=h('select',{'aria-label':'기록 구분'},h('option',{value:'official'},'공식 시즌'),h('option',{value:'practice'},'연습 시즌 (통산 제외)'));
+  const historySelect=h('select',{'aria-label':'시즌 선택',onchange:e=>{const next=history.find(x=>x.id===e.target.value);if(next&&!busy)open(next);},disabled:busy},h('option',{value:'',selected:!s,disabled:true},'시즌 선택'),...history.map(x=>h('option',{value:x.id,selected:x.id===s?.id},x.gameName+' · '+({official:'공식',practice:'연습',preseason:'프리시즌'}[classes.get(x.id)]||'미분류')+' · '+fmtDate(x.createdAt)+(x.round===15?' · 완료':' · '+roundName(x.round)))));
+  const setup=h('section',{class:'paper cl-section'},h('div',{class:'cl-heading'},h('h3',{},'새 시즌'),h('span',{},'50인 · 4인전')),h('div',{class:'row wrap'},gameSelect,humanSelect,recordSelect,h('button',{class:'btn go',disabled:busy||!games.length,onclick:()=>makeNew(gameSelect.value,humanSelect.value==='human',recordSelect.value)},'시즌 생성')),h('p',{class:'cl-note'},'BGG 4인 추천 확인 + 기본판 AI 대전 검증 종목만 표시. 인간 참가 시 중위 시드 1명을 대체합니다.'),history.length?h('div',{class:'row'},historySelect,h('button',{class:'btn small',disabled:busy||!s,onclick:()=>downloadJson(session.state,'super-league-'+session.state.id+'.json')},'시즌 JSON')):null);
   if(!s){content.replaceChildren(setup,notice?h('p',{class:'cl-note'},notice):null);return;}
   const entry=games.find(g=>g.id===s.gameId);let compatible=true;try{checkSeasonGame(s,entry);}catch{compatible=false;}
   const done=s.matches.filter(m=>m.result).length,regular=standings(s),me=regular.find(r=>r.id===HUMAN),m=humanFixture(s),stage=stageOf(s.round),final=finalRows(s),champ=s.round===15?final[0]:null;
@@ -111,7 +114,7 @@ export async function superLeagueView(app,root){
    finish,
    h('section',{class:'paper cl-section'},h('div',{class:'cl-heading'},h('h3',{},'통합 순위 · 50명'),h('span',{},'상위 16명 진출')),table(app,s,regular,true),h('p',{class:'cl-note'},'정규리그 8경기, 서로 다른 상대 24명, 좌석별 2회. 승점 3·2·1·0 (동률 평균). 동점: 승리→상대 승점 합→2위→시드. 결선 동점은 정규리그 순위 우선. 결선 좌석은 2칸 교대.')),
    h('details',{class:'paper cl-section'},h('summary',{},'시드 / 포트 확인'),h('p',{},s.seedBasis==='previous'?'직전 완료 시즌 순위 우선':'첫 시즌 게임별 실력 시드'),...s.pots.map((p,i)=>h('p',{},'POT '+(i+1)+' · '+p.map(id=>labelOf(s,id)).join(' · ')))),
-   h('p',{class:'cl-note'},'모든 AI 경기는 실제 게임 엔진을 사용합니다. 다른 화면으로 이동하면 진행 중인 자동 경기만 중단되며 동일 시드로 재개합니다. 슈퍼리그 전용 로컬 기록은 일반 전적·업적과 분리됩니다.'));
+   h('p',{class:'cl-note'},'모든 AI 경기는 실제 게임 엔진을 사용합니다. 다른 화면으로 이동하면 진행 중인 자동 경기만 중단되며 동일 시드로 재개합니다. 공식 슈퍼리그 결과는 커리어에 집계됩니다. 연습·프리시즌 및 일반 업적은 별도 관리합니다.'));
  }
  root.append(h('div',{class:'top'},h('div',{class:'brand'},'슈퍼리그',h('small',{},'BOARD ARCHIVE SUPER LEAGUE'))),h('a',{class:'btn small',href:'#/records'},'← 기록'),content);
  if(history.length)open(history[0]);else render();
