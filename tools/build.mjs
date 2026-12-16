@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(fileURLToPath(import.meta.url), '..', '..');
 const SKIP = new Set(['tests', 'tools', 'docs', 'node_modules', 'precache.json', 'sw.js', '.git']);
 const out = [], lazyTextures = [];
+const optionalLeague = new Set(['core/super-league.js','core/super-league-worker.js','src/super-leagueview.js']);
 (function walk(d) {
   for (const n of readdirSync(d)) {
     if (SKIP.has(n) || n.startsWith('.')) continue;
@@ -13,7 +14,7 @@ const out = [], lazyTextures = [];
     // UI WebP and shared table textures load on first use; textures still contribute to the release fingerprint.
     const rel=relative(root,p).split('\\').join('/');
     if (rel==='assets/ui') continue;
-    if (statSync(p).isDirectory()) walk(p); else (rel.startsWith('assets/common/backgrounds/')?lazyTextures:out).push(rel);
+    if (statSync(p).isDirectory()) walk(p); else (rel.startsWith('assets/common/backgrounds/')||optionalLeague.has(rel)?lazyTextures:out).push(rel);
   }
 })(root);
 out.sort();lazyTextures.sort();
