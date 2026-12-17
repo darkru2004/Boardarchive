@@ -1561,7 +1561,14 @@
    "bg": 1,
    "cover": 1,
    "frame": 2,
-   "back": 1
+   "back": 1,
+   "bg-light": 1,
+   "tray": 1,
+   "hex": 1,
+   "land-v2": 6,
+   "cube-v2": 2,
+   "panel": 1,
+   "button": 2
   }
  },
  "text": {
