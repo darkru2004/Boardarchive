@@ -1,6 +1,6 @@
 {
- "build": "6d169d8ae7",
- "at": "2026-12-17 00:27",
+ "build": "76ae24b1f0",
+ "at": "2026-12-17 00:47",
  "files": [
   "./",
   "README.md",
@@ -129,6 +129,7 @@
   "games/dialogue/flash-point.json",
   "games/dialogue/flip7.json",
   "games/dialogue/fox-in-the-forest-duet.json",
+  "games/dialogue/harmonies.json",
   "games/dialogue/las-vegas.json",
   "games/dialogue/machi-koro-2.json",
   "games/dialogue/nothanks.json",
