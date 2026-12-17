@@ -18,7 +18,7 @@ export async function careerView(app,root,top,th){
    h('p',{},v.played+'판 · '+fmt(v.wins)+'승(공동 1위 분할) · '+rate(v.winRate)),
    h('p',{},'협력 '+r.coop.wins+'/'+r.coop.played+' 클리어 · 솔로/역할 '+r.solo.played+'판 · 우승 '+r.championships+'회'),
    h('div',{class:'cl-scroll'},h('table',{class:'cl-table'},h('thead',{},th('종목','일반','리그','승','승률','우승')),
-     h('tbody',{},...Object.entries(r.byGame).map(([id,g])=>h('tr',{},h('td',{},names.get(id)||id),...cells(g).map(x=>h('td',{class:'n'},x))))))),
+     h('tbody',{},...Object.entries(r.byGame).map(([id,g])=>h('tr',{},h('td',{},names.get(id)||(id==='mixed'?'종합 대회':id)),...cells(g).map(x=>h('td',{class:'n'},x))))))),
    h('button',{class:'btn go',onclick:()=>m.close()},'닫기')));
  };
  root.append(top('공식 커리어','CAREER · GENERAL & SUPER LEAGUE',''),h('a',{class:'btn small',href:'#/records'},'← 기록'),
@@ -65,7 +65,7 @@ export async function honorsView(app,root,top,th){
  const data=competitionHistory(await engine.listSeasons(app.storage),app.characters,engine),names=new Map(app.characters.map(c=>[c.id,c.name]));names.set('@human','나');
  const name=id=>names.get(id)||id,titles=new Map((app.allGames||app.games).map(g=>[g.id,g.name])),counts=new Map();
  for(const x of data.honors)counts.set(x.champion,(counts.get(x.champion)||0)+1);
- const numbered=data.honors.slice().reverse(),no=new Map();for(const x of numbered){const n=(no.get(x.gameId)||0)+1;no.set(x.gameId,n);x.number=n;}
+ const numbered=data.honors.slice().reverse(),no=new Map();for(const x of numbered){const n=(no.get(x.seriesId)||0)+1;no.set(x.seriesId,n);x.number=n;}
  root.append(top('명예의 전당','SUPER LEAGUE HALL OF FAME',''),h('a',{class:'btn small',href:'#/records'},'← 기록'),
   h('section',{class:'paper cl-section'},h('h3',{},'최다 우승'),...([...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([id,n])=>h('div',{class:'row'},h('b',{class:'grow'},name(id)),h('span',{},n+'회'))))),
   h('h2',{},'역대 시즌'),...data.honors.map(x=>h('section',{class:'paper cl-section'},h('h3',{},(titles.get(x.gameId)||x.gameName||x.gameId)+' 시즌 '+x.number),h('small',{},String(x.completedAt).slice(0,10)),h('p',{},'챔피언 · '+name(x.champion)),h('p',{},'준우승 · '+name(x.runnerUp)+' / 3위 · '+name(x.third)),h('p',{},'정규리그 1위 · '+name(x.regularWinner)),h('div',{class:'cl-scroll'},h('table',{class:'cl-table'},h('thead',{},th('순위','선수','결선 승점')),h('tbody',{},...x.finalists.map(f=>h('tr',{},h('td',{},f.rank),h('td',{},name(f.id)),h('td',{class:'n'},f.points)))))))),

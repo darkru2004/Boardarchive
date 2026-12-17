@@ -8,7 +8,7 @@ const characters=Array.from({length:50},(_,i)=>({id:'c-'+i,name:'C'+i}));
 const seedOrder=['@human',...characters.slice(0,49).map(c=>c.id)];
 const pots=Array.from({length:5},(_,i)=>seedOrder.slice(i*10,i*10+10));
 function season(id,gameId,recordClass='official',createdAt='2026-12-17T00:00:00Z'){
- const s={id,gameId,createdAt,recordClass,seed:123,human:true,pots,seedOrder,round:1,matches:engine.leagueFixtures(pots,123)};
+ const s={v:1,id:id.padEnd(8,'0'),gameId,gameFile:engine.SL_GAMES[gameId].file,gameVersion:'1',compatVersion:1,createdAt,recordClass,seed:123,human:true,omitted:'c-49',roster:characters,pots,seedOrder,round:1,matches:engine.leagueFixtures(pots,123)};
  while(s.round<=14){
   for(const m of s.matches.filter(m=>m.round===s.round)){
    const order=m.ids.slice().sort((a,b)=>seedOrder.indexOf(a)-seedOrder.indexOf(b));
@@ -50,4 +50,11 @@ test('pairwise comparisons separate league and ordinary, exclude practice and du
  assert.equal(me.reduce((n,x)=>n+x.win+x.draw+x.loss,0),36);
  const pair=data.find(x=>x.a==='@human'&&x.b==='c-0'&&x.source==='ordinary');assert.equal(pair.win,1);
  assert.equal(data.find(x=>x.a==='c-0'&&x.b==='@human'&&x.source==='ordinary').loss,1);
+});
+
+test('invalid local season cannot pollute career or pairwise history',()=>{
+ const s=season('broken-1','azul');s.matches[0].ids.reverse();
+ assert.equal(careerFrom([],[s],characters).counts.league,0);
+ assert.equal(headToHead([],[s],characters).length,0);
+ assert.equal(competitionHistory([s],characters,engine).honors.length,0);
 });

@@ -53,7 +53,7 @@ test('actual module imports and headless games in all enabled titles',async()=>{
 test('two-title mixed competition gives every entrant one game per title and seat',()=>{
  const entries=games.filter(g=>['azul','skyjo'].includes(g.id));
  for(let i=1;i<=40;i++){
-  const s=createMixedSeason({id:'mixed-'+i,entries,characters,human:i%2===0,seed:i});
+  const s=createMixedSeason({id:'mixed-test-'+i,entries,characters,human:i%2===0,seed:i});
   assert(verifyMixedFixtures(s.pots,s.matches,s.disciplines.map(g=>g.id)));
   for(;s.round<15;)for(const m of pendingFixtures(s))acceptResult(s,m.id,ranking,{source:m.ids.includes(HUMAN)?'human':'bot'});
   assert.equal(s.matches.length,110);assert.equal(new Set(s.matches.filter(m=>m.round>=13).map(m=>m.gameId)).size,2);
@@ -71,4 +71,16 @@ test('season import preserves current results and advances only matching histori
  assert.equal((await restoreSeasonBackup(storage,validateSeasonBackup([conflict]))).conflict,1);
  assert.deepEqual(await loadSeason(storage,s.id),s);
  const broken=structuredClone(s);broken.matches[0].ids.reverse();assert.throws(()=>validateSeasonBackup([broken]));
+});
+
+test('restore checkpoint without rolling back local human progress',async()=>{
+ const storage=createMemoryStorage(),s=createSeason({id:'restore-human-checkpoint',entry:azul,characters,human:true,seed:9});
+ while(!humanFixture(s))for(const m of pendingFixtures(s))acceptResult(s,m.id,ranking);
+ const m=humanFixture(s),base=structuredClone(s);await putSeason(storage,base);
+ s.checkpoint={matchId:m.id,state:{turn:5},rngState:17};
+ assert.equal((await restoreSeasonBackup(storage,validateSeasonBackup([s]))).advanced,1);
+ const progressed=structuredClone(s);progressed.checkpoint={matchId:m.id,state:{turn:2},rngState:9};
+ const other=pendingFixtures(progressed).find(x=>x.id!==m.id);acceptResult(progressed,other.id,ranking);
+ assert.equal((await restoreSeasonBackup(storage,validateSeasonBackup([progressed]))).advanced,1);
+ assert.equal((await loadSeason(storage,s.id)).checkpoint.state.turn,5);
 });

@@ -170,8 +170,9 @@ export function validateSeasonBackup(input){
   seen.add(s.id);
   const roster=new Set(s.roster.map(c=>c.id)),ids=s.pots.flat();
   if(ids.length!==50||new Set(ids).size!==50||s.seedOrder.some(id=>!ids.includes(id))||new Set(s.seedOrder).size!==50||ids.some(id=>id!==HUMAN&&!roster.has(id))||ids.includes(HUMAN)!==!!s.human)bad();
-  if(s.disciplines){if(s.disciplines.length!==2||new Set(s.disciplines.map(g=>g.id)).size!==2||s.disciplines.some(g=>!SL_GAMES[g.id]||g.file!==SL_GAMES[g.id].file||!Array.isArray(s.disciplineRosters?.[g.id])||s.disciplineRosters[g.id].length!==50||new Set(s.disciplineRosters[g.id].map(c=>c.id)).size!==50||s.disciplineRosters[g.id].some(c=>!roster.has(c.id))))bad();}
-  else if(!SL_GAMES[s.gameId]||s.gameFile!==SL_GAMES[s.gameId].file)bad();
+  if(s.disciplines){if(s.gameId!=='mixed'||!Array.isArray(s.disciplines)||s.disciplines.length!==2||new Set(s.disciplines.map(g=>g.id)).size!==2||s.disciplines.some(g=>!Object.hasOwn(SL_GAMES,g.id)||g.file!==SL_GAMES[g.id].file||!Array.isArray(s.disciplineRosters?.[g.id])||s.disciplineRosters[g.id].length!==50||new Set(s.disciplineRosters[g.id].map(c=>c.id)).size!==50||s.disciplineRosters[g.id].some(c=>!roster.has(c.id))))bad();}
+  else if(!Object.hasOwn(SL_GAMES,s.gameId)||s.gameFile!==SL_GAMES[s.gameId].file)bad();
+  if(typeof s.human!=='boolean'||s.human&&(!roster.has(s.omitted)||ids.includes(s.omitted))||!s.human&&s.omitted!=null)bad();
   const draft={...s,round:1,checkpoint:null,matches:s.disciplines?mixedFixtures(s.pots,s.seed,s.disciplines.map(g=>g.id)):leagueFixtures(s.pots,s.seed)};
   const supplied=new Map(s.matches.map(m=>[m.id,m]));if(supplied.size!==s.matches.length)bad();
   for(let round=1;round<=14;round++){
@@ -182,7 +183,7 @@ export function validateSeasonBackup(input){
   }
   if(draft.round!==s.round||draft.matches.length!==s.matches.length||draft.matches.some(m=>!supplied.has(m.id)||!!m.result!==!!supplied.get(m.id).result))bad();
   if(s.round===15&&!Number.isFinite(Date.parse(s.completedAt)))bad();
-  if(s.checkpoint&&(humanFixture(s)?.id!==s.checkpoint.matchId||!s.checkpoint.state||!Number.isInteger(s.checkpoint.rngState)||s.checkpoint.rngState<0||s.checkpoint.rngState>4294967295))bad();
+  if(s.checkpoint&&(humanFixture(s)?.id!==s.checkpoint.matchId||!SL_GAMES[matchGameId(s,humanFixture(s))]?.resume||!s.checkpoint.state||!Number.isInteger(s.checkpoint.rngState)||s.checkpoint.rngState<0||s.checkpoint.rngState>4294967295))bad();
   return s;
  });
 }
@@ -196,9 +197,14 @@ export async function restoreSeasonBackup(storage,seasons){
    if(immutable(current)!==immutable(incoming)){result.conflict++;return;}
    const old=current.matches.filter(m=>m.result),next=new Map(incoming.matches.filter(m=>m.result).map(m=>[m.id,m]));
    if(old.some(m=>next.has(m.id)&&JSON.stringify(m.result.ranking)!==JSON.stringify(next.get(m.id).result.ranking))){result.conflict++;return;}
-   if(next.size>old.length&&old.every(m=>next.has(m.id))){await putSeason(storage,incoming);result.advanced++;}
-   else if(next.size&&[...next.keys()].some(id=>!old.some(m=>m.id===id)))result.conflict++;
-   else result.kept++;
+   if(next.size>old.length&&old.every(m=>next.has(m.id))){
+    const merged=structuredClone(incoming);
+    if(current.checkpoint&&humanFixture(merged)?.id===current.checkpoint.matchId)merged.checkpoint=structuredClone(current.checkpoint);
+    await putSeason(storage,merged);result.advanced++;
+   }else if(next.size&&[...next.keys()].some(id=>!old.some(m=>m.id===id)))result.conflict++;
+   else if(next.size===old.length&&!current.checkpoint&&incoming.checkpoint&&humanFixture(current)?.id===incoming.checkpoint.matchId){
+    await putSeason(storage,{...current,checkpoint:structuredClone(incoming.checkpoint)});result.advanced++;
+   }else result.kept++;
   };
   if(globalThis.navigator?.locks?.request)await globalThis.navigator.locks.request(SL_KEY+incoming.id,work);else await work();
  }

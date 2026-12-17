@@ -74,7 +74,7 @@ export async function importBackup(storage, input, { mode = 'merge', migrations,
   const existing = new Set((await storage.all('records')).map(x => x.key));
   for (const r of good) {
     if (existing.has(r.id)) { summary.records.skipped++; continue; }
-    await storage.put('records', r.id, r); summary.records.added++;
+    await storage.put('records', r.id, r); existing.add(r.id); summary.records.added++;
   }
   const mergeNewer = async (store, items, counts) => {
     for (const [key, v] of Object.entries(items || {})) {

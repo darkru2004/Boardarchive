@@ -1,5 +1,12 @@
 import {officialRecords,seasonClasses} from './career.js';
+import {validateSeasonBackup} from './super-league.js';
 
+// Use one integrity contract for storage, restored seasons and all official projections.
+function validOfficialSeasons(seasons){
+ const classes=seasonClasses(seasons),seen=new Set(),valid=[];
+ for(const s of seasons){if(!s||classes.get(s.id)!=='official'||seen.has(s.id))continue;try{valid.push(validateSeasonBackup([s])[0]);seen.add(s.id);}catch(e){console.warn('공식 시즌 집계 제외',e.message);}}
+ return valid;
+}
 const human='@human';
 const stat=()=>({played:0,wins:0,rankSum:0,normalizedSum:0});
 const coopStat=()=>({played:0,wins:0});
@@ -44,8 +51,8 @@ export function careerFrom(records,seasons,characters,championOf=()=>null){
   record(r.gameId,r.players,source,r.outcome);
  }
  const seenSeasons=new Set();
- for(const s of seasons){
-  if(classes.get(s.id)!=='official'||seenSeasons.has(s.id)||!Array.isArray(s.matches))continue;
+ for(const s of validOfficialSeasons(seasons)){
+  if(seenSeasons.has(s.id))continue;
   seenSeasons.add(s.id);counts.officialSeasons++;
   let accepted=0;const roster=new Set(s.seedOrder||[]);
   for(const m of s.matches){
@@ -67,7 +74,7 @@ export const RANK_MIN_GAMES=8;
 export function competitionHistory(seasons,characters,engine){
  const classes=seasonClasses(seasons),ids=[human,...characters.filter(c=>c.status!=='retired').map(c=>c.id)];
  const seen=new Set(),byGame=new Map(),honors=[],all=new Map(ids.map(id=>[id,[]]));
- for(const s of seasons.slice().sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt)||a.id.localeCompare(b.id))){
+ for(const s of validOfficialSeasons(seasons).sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt)||a.id.localeCompare(b.id))){
   if(classes.get(s.id)!=='official'||s.round!==15||seen.has(s.id)||!Array.isArray(s.matches)||s.matches.length!==110)continue;
   try{
    const regular=s.matches.filter(m=>m.round<=10),semi=s.matches.filter(m=>m.round>=11&&m.round<=12),final=s.matches.filter(m=>m.round>=13);
@@ -82,7 +89,7 @@ export function competitionHistory(seasons,characters,engine){
     const gid=m.gameId||s.gameId,rows=byGame.get(gid)||new Map(ids.map(id=>[id,stat()]));byGame.set(gid,rows);
     const players=m.result.ranking;for(const p of players){const b=rows.get(m.ids[p.seat]);if(b)updateRank(b,players,p);}
    }
-   honors.push({seasonId:s.id,gameId:s.gameId,gameName:s.gameName,completedAt:s.completedAt||s.createdAt,champion:finals[0].id,runnerUp:finals[1].id,third:finals[2].id,regularWinner:reg[0].id,finalists:finals.map(x=>({id:x.id,rank:x.rank,points:x.points}))});
+   honors.push({seasonId:s.id,gameId:s.gameId,seriesId:s.disciplines?'mixed:'+s.disciplines.map(g=>g.id).sort().join('+'):s.gameId,gameName:s.gameName,completedAt:s.completedAt||s.createdAt,champion:finals[0].id,runnerUp:finals[1].id,third:finals[2].id,regularWinner:reg[0].id,finalists:finals.map(x=>({id:x.id,rank:x.rank,points:x.points}))});
   }catch(e){console.warn('공식 랭킹 시즌 제외',s.id,e.message);}
  }
  // Shared score and win-rate ties share rank. Unqualified participants remain visible without rank.
@@ -102,7 +109,7 @@ export function competitionHistory(seasons,characters,engine){
 
 // Pairwise comparison is by finishing rank, not just first-place wins.
 export function headToHead(records,seasons,characters){
- const known=new Set([human,...characters.filter(c=>c.status!=='retired').map(c=>c.id)]),rows=new Map(),seen=new Set(),classes=seasonClasses(seasons);
+ const known=new Set([human,...characters.filter(c=>c.status!=='retired').map(c=>c.id)]),rows=new Map(),seen=new Set();
  function add(key,gid,players,source){
   if(seen.has(key)||!ranksOK(players))return;seen.add(key);
   const participants=players.map(p=>({id:playerId(p),rank:p.rank})).filter(p=>known.has(p.id));
@@ -113,6 +120,6 @@ export function headToHead(records,seasons,characters){
   }
  }
  for(const r of officialRecords(records))if(r.mode!=='coop'&&r.gameId!=='embalming-girl'&&r.players.length>=2)add('r:'+r.id,r.gameId,r.players,'ordinary');
- for(const s of seasons)if(classes.get(s.id)==='official')for(const m of s.matches||[])if(m.result&&m.ids?.length===4&&new Set(m.ids).size===4&&m.ids.every(id=>s.seedOrder?.includes(id))&&m.result.ranking?.length===4&&m.ids.includes(human)===(m.result.source==='human'))add('s:'+s.id+':'+m.id,m.gameId||s.gameId,m.result.ranking.map(p=>({...p,human:m.ids[p.seat]===human,characterId:m.ids[p.seat]===human?null:m.ids[p.seat]})),'league');
+ for(const s of validOfficialSeasons(seasons))for(const m of s.matches||[])if(m.result&&m.ids?.length===4&&new Set(m.ids).size===4&&m.ids.every(id=>s.seedOrder?.includes(id))&&m.result.ranking?.length===4&&m.ids.includes(human)===(m.result.source==='human'))add('s:'+s.id+':'+m.id,m.gameId||s.gameId,m.result.ranking.map(p=>({...p,human:m.ids[p.seat]===human,characterId:m.ids[p.seat]===human?null:m.ids[p.seat]})),'league');
  return [...rows.values()];
 }
