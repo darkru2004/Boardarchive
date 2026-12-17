@@ -1295,7 +1295,9 @@
    "dialogue-frame": 4,
    "suit": 4,
    "fief": 8,
-   "back": 1
+   "back": 1,
+   "background": 1,
+   "dialogue-number": 9
   },
   "tiny-towns": {
    "building-art": 70,
