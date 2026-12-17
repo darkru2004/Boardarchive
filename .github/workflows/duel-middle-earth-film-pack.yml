@@ -1,0 +1,23 @@
+name: Duel Middle Earth personal art package
+on:
+  push:
+    branches: ['art/duel-middle-earth-film-pack']
+    paths: ['.github/workflows/duel-middle-earth-film-pack.yml','tools/package-duel-middle-earth-film.py']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - run: python tools/package-duel-middle-earth-film.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: duel-middle-earth-film-pack
+          path: film-output/
+          retention-days: 1
