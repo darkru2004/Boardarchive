@@ -1,6 +1,6 @@
 {
- "build": "31a4ac2838",
- "at": "2026-12-16 11:48",
+ "build": "6d169d8ae7",
+ "at": "2026-12-17 00:27",
  "files": [
   "./",
   "README.md",
@@ -40,6 +40,7 @@
   "core/card-interaction.js",
   "core/card-layout.js",
   "core/card-zones.js",
+  "core/career.js",
   "core/character-framing.js",
   "core/character-standing.js",
   "core/characters.js",
