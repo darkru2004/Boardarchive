@@ -41,3 +41,23 @@ test('campaign deletion tombstone stops synced save resurrection',async()=>{
  const a=createMemoryStorage(),b=createMemoryStorage(),d=drive(),save={gameId:'azul',slot:'auto',gameVersion:'1',saveSchema:1,updatedAt:'2026-12-17T00:00:00Z',data:{state:{turn:1}}};
  await a.put('campaigns','azul:auto',save);await syncData(a,d,{accountId:'same'});await syncData(b,d,{accountId:'same'});await a.del('campaigns','azul:auto');await syncData(a,d,{accountId:'same'});await syncData(b,d,{accountId:'same'});assert.equal(await b.get('campaigns','azul:auto'),undefined);
 });
+
+test('separate concurrent snapshots are both retained until next merge',async()=>{
+ const a=createMemoryStorage(),b=createMemoryStorage(),d=drive();
+ await a.put('records','record-0001',record('record-0001'));await b.put('records','record-0002',record('record-0002'));
+ const gate=[];let initial=0;const list=d.list;
+ d.list=async kind=>{const rows=await list(kind);if(kind==='data'&&initial++<2)await new Promise(resolve=>{gate.push(resolve);if(gate.length===2)gate.forEach(fn=>fn());});return rows;};
+ await Promise.all([syncData(a,d,{accountId:'same'}),syncData(b,d,{accountId:'same'})]);
+ assert.equal((await d.list('data')).length,2);assert.equal(d.retired.length,0);
+ await syncData(a,d,{accountId:'same'});assert.equal((await d.list('data')).length,1);assert.equal((await a.keys('records')).length,2);
+});
+test('same campaign can advance sequentially, divergent saves stop without deletion',async()=>{
+ const a=createMemoryStorage(),b=createMemoryStorage(),d=drive(),save={gameId:'azul',slot:'auto',gameVersion:'1',saveSchema:1,updatedAt:'2026-12-17T00:00:00Z',data:{state:{turn:1}}};
+ await a.put('campaigns','azul:auto',save);await syncData(a,d,{accountId:'same'});await syncData(b,d,{accountId:'same'});
+ const next={...save,updatedAt:'2026-12-17T00:01:00Z',data:{state:{turn:2}}};
+ await a.put('campaigns','azul:auto',next);await syncData(a,d,{accountId:'same'});await syncData(b,d,{accountId:'same'});
+ assert.deepEqual(await b.get('campaigns','azul:auto'),next);
+ const a3={...next,updatedAt:'2026-12-17T00:02:00Z',data:{state:{turn:3}}},b3={...next,updatedAt:'2026-12-17T00:03:00Z',data:{state:{turn:99}}};
+ await a.put('campaigns','azul:auto',a3);await b.put('campaigns','azul:auto',b3);await syncData(a,d,{accountId:'same'});
+ const before=d.retired.length;await assert.rejects(syncData(b,d,{accountId:'same'}),/충돌/);assert.equal(d.retired.length,before);assert.deepEqual(await b.get('campaigns','azul:auto'),b3);
+});

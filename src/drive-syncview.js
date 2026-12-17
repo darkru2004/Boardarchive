@@ -42,7 +42,9 @@ export async function openDriveSync(app){
  };
  const disconnect=button('연결 해제',()=>{if(running)return;session=null;owner=null;client=null;status.textContent='연결 해제 · Drive 파일은 유지됩니다.';refresh();});
  const panel=h('div',{},h('h3',{},'Google Drive 동기화'),h('p',{class:'muted'},'처음 한 번 같은 웹 OAuth Client ID를 입력하고 두 기기에서 같은 Google 계정을 연결하세요. 백업은 종류별 최신 1개를 목표로 유지합니다.'),id,h('div',{class:'row wrap'},connect,disconnect),h('hr',{}),h('div',{class:'row wrap'},button('전체 동기화',()=>run(['data','assets']),'btn go'),button('데이터 동기화',()=>run(['data'])),button('아트 동기화',()=>run(['assets']))),progress,status,last,h('p',{class:'muted'},'앱이 만든 Drive 파일만 접근. 원본은 로컬에도 보존됩니다. 같은 저장 슬롯을 두 기기에서 동시에 플레이하지 마세요. 대용량 아트는 Wi-Fi 권장. 자동 백그라운드 동기화는 아직 미지원.'),h('a',{href:'https://console.cloud.google.com/apis/credentials',target:'_blank',rel:'noopener noreferrer'},'Google Cloud OAuth 설정'));
- modal(panel,{title:'Drive 동기화'});
+ const dialog=modal(panel);
+ const close=h('button',{class:'btn',type:'button',onclick:()=>{if(!running)dialog.close();}},'닫기');panel.append(close);buttons.push(close);
+ dialog.el.addEventListener('click',e=>{if(running&&e.target===dialog.el){e.stopImmediatePropagation();e.preventDefault();}},true);
  if(running){status.textContent='다른 동기화가 진행 중입니다.';return;}
  connect.disabled=true;try{await prepareGoogleIdentity();status.textContent=connected()?'연결: '+(owner.emailAddress||owner.displayName||'Google 계정'):'Google 연결을 눌러 시작하세요.';}catch(e){status.textContent=e.message;}finally{connect.disabled=false;}
  await refresh();
