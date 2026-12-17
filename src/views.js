@@ -525,6 +525,7 @@ export async function settingsView(app, root) {
   }
 
   P.assets.prepend(assetCard(app, plainName));
+  P.data.append(h('div',{class:'paper',id:'driveSyncCard'},h('h3',{},'Google Drive 동기화'),h('p',{class:'muted'},'기록과 이미지의 최신 백업을 두 기기에서 공유합니다.'),h('button',{class:'btn go',onclick:async e=>{const b=e.currentTarget;b.disabled=true;try{await (await import('./drive-syncview.js')).openDriveSync(app);}catch(err){toast('Drive 동기화: '+err.message);}finally{b.disabled=false;}}},'Drive 동기화 열기')));
   P.data.append(h('div', { class: 'paper taped', id: 'backupCard', style: '--r:-.6deg' },
     h('h3', {}, '① 데이터 백업', h('small', { style: 'margin-left:8px' }, '기록')),
     h('div', { class: 'muted', style: 'margin-bottom:10px' }, `기록 ${recs.length}판 · 개인 프로필·전적 · 업적 · 이어하기 저장. 이미지·폰트·BGM은 들어가지 않아요(아래 ②③). 마지막 백업 ${meta.lastAt ? fmtDate(meta.lastAt) : '없음'}`),
