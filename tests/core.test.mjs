@@ -41,7 +41,7 @@ function rec(game, seats, ranks, at, gv = '0.1.0') {
 const SEATS = [{ seat: 0, human: true, characterId: null }, { seat: 1, human: false, characterId: 'rapi' }, { seat: 2, human: false, characterId: 'edel' }];
 
 // ============ 캐릭터 데이터 ============
-await test('캐릭터 데이터', 'characters.json이 오류 없이 읽히고 20명이 있다(기존 17명 + 결속 밴드 3명, id 중복 없음)', () => { eq(realErrs, []); eq(REAL.map(c => c.id), ['rapi', 'edel', 'yuno', 'yukiteru', 'scarlet', 'frieren', 'fern', 'stark', 'levi', 'eren', 'mikasa', 'erwin', 'shinchan', 'chiikawa', 'hachiware', 'usagi', 'yunseo', 'hitori', 'ryo', 'kita']); });
+await test('캐릭터 데이터', 'characters.json 오류 없음, 활성 50명, 기존 캐릭터 ID 유지, 중복 없음', () => { eq(realErrs, []); eq(REAL.filter(c=>c.status!=='retired').length,50);eq(new Set(REAL.map(c=>c.id)).size,REAL.length);assert(['rapi','edel','yuno','yukiteru','scarlet','frieren','fern','stark','levi','eren','mikasa','erwin','shinchan','chiikawa','hachiware','usagi','yunseo','hitori','ryo','kita'].every(id=>REAL.some(c=>c.id===id)),'기존 캐릭터 ID 누락'); });
 await test('캐릭터 데이터', '쉬움 캐릭터 5명: 실력 1~3 · 윤서만 무작위(random) — 윤서는 게임의 봇 두뇌 대신 합법 수 중 아무거나 고르고, 다른 캐릭터는 그대로', () => {
   const L = makeLookup(REAL); const easy = ['shinchan', 'chiikawa', 'hachiware', 'usagi', 'yunseo'];
   for (const id of easy) { const t = L(id).traits; assert(t.skill <= 3, `${id} 실력 ${t.skill}`); eq(!!t.random, id === 'yunseo', id); }
@@ -54,7 +54,7 @@ await test('캐릭터 데이터', '쉬움 캐릭터 5명: 실력 1~3 · 윤서�
   const counts = {}; for (let g = 0; g < 300; g++) for (const s of drawSeats({ characters: REAL, count: 4, rng, difficulty: 'easy', gameId: 'splendor' })) if (!s.human) counts[s.characterId] = (counts[s.characterId] || 0) + 1;
   const easyShare = easy.reduce((a, id) => a + (counts[id] || 0), 0) / Object.values(counts).reduce((a, b) => a + b, 0);
   // 20명에서 하위 1/3은 7자리: 전용 쉬움 5명이 균등 추첨되는 기대 비율은 5/7.
-  const expectedEasyShare = easy.length / Math.max(easy.length, Math.ceil(REAL.length / 3), 3);
+  const expectedEasyShare = easy.length / Math.max(easy.length, Math.ceil(REAL.filter(c=>c.status!=='retired').length / 3), 3);
   assert(Math.abs(easyShare - expectedEasyShare) <= 0.08, `쉬움 캐릭터 비율 ${(easyShare * 100).toFixed(0)}% (기대 ${(expectedEasyShare * 100).toFixed(0)}%)`);
 });
 await test('캐릭터 데이터', '지정한 성향 수치가 그대로 들어 있다 (라피 8/4/2/9/2, 에델 9/8/6/5/7, 유노 6/9/9/3/5)', () => {
@@ -63,9 +63,9 @@ await test('캐릭터 데이터', '지정한 성향 수치가 그대로 들어 �
   eq([t('edel').skill, t('edel').aggression, t('edel').risk, t('edel').patience, t('edel').bluff, t('edel').targetMode], [9, 8, 6, 5, 7, 'leader']);
   eq([t('yuno').skill, t('yuno').aggression, t('yuno').risk, t('yuno').patience, t('yuno').bluff, t('yuno').targetMode], [6, 9, 9, 3, 5, 'human']);
 });
-await test('캐릭터 데이터', '20명 기본 실력이 1~10 전 구간에 분포하고 기존 쉬움 5명은 그대로 유지된다', () => {
-  const counts = Array.from({ length: 10 }, (_, i) => REAL.filter(c => c.traits.skill === i + 1).length);
-  eq(counts, [1, 2, 2, 2, 2, 2, 2, 3, 2, 2]);
+await test('캐릭터 데이터', '활성 50명 기본 실력이 1~10 전 구간에 분포하고 기존 쉬움 5명은 그대로 유지된다', () => {
+  const counts = Array.from({ length: 10 }, (_, i) => REAL.filter(c => c.status!=='retired'&&c.traits.skill === i + 1).length);
+  eq(counts.reduce((a,b)=>a+b,0),50);assert(counts.every(n=>n>0),'활성 난이도 구간 누락');
 });
 await test('캐릭터 데이터', '모든 캐릭터에 대사집 7종(시작·칭찬·실수·추월·견제·승리·패배)이 있다', () => {
   for (const c of REAL) for (const k of ['start', 'good', 'bad', 'overtaken', 'block', 'win', 'lose']) assert(c.lines[k] && c.lines[k].length >= 1, `${c.id}.${k} 없음`);
@@ -112,12 +112,12 @@ await test('좌석 랜덤', '고정(pinned) 캐릭터는 반드시 앉는다', (
 });
 await test('자리 뽑기', '난이도: 쉬움은 실력 하위, 어려움은 상위, 보통은 중간 구간에서만 앉는다 (봇 수준은 그대로)', () => {
   const rng = makeRng(31), sk = id => traitsFor(REAL.find(c => c.id === id), 'nothanks').skill;
-  const ranked = REAL.slice().sort((a, b) => traitsFor(a, 'nothanks').skill - traitsFor(b, 'nothanks').skill);
+  const ranked = REAL.filter(c=>c.status!=='retired').sort((a, b) => traitsFor(a, 'nothanks').skill - traitsFor(b, 'nothanks').skill);
   const avg = d => { let t = 0, n = 0; for (let i = 0; i < 300; i++) for (const s of drawSeats({ characters: REAL, count: 4, rng, difficulty: d, gameId: 'nothanks' })) if (!s.human) { t += sk(s.characterId); n++; } return t / n; };
   const e = avg('easy'), m = avg('normal'), h = avg('hard'), r = avg('random');
   assert(e < m && m < h, `쉬움 ${e.toFixed(1)} < 보통 ${m.toFixed(1)} < 어려움 ${h.toFixed(1)}`);
   assert(e < r && r < h, '무작위는 그 사이');
-  const cut = traitsFor(ranked[Math.max(6, Math.ceil(REAL.length / 3)) - 1], 'nothanks').skill;   // 동점은 구간 경계를 넘나들 수 있어 실력 값으로 비교
+  const cut = traitsFor(ranked[Math.max(6, Math.ceil(ranked.length / 3)) - 1], 'nothanks').skill;   // 동점은 구간 경계를 넘나들 수 있어 실력 값으로 비교
   for (let i = 0; i < 100; i++) assert(drawSeats({ characters: REAL, count: 7, rng, difficulty: 'easy', gameId: 'nothanks' }).every(s => s.human || sk(s.characterId) <= cut), '쉬움 7인이 하위 구간을 벗어남');
   for (const d of ['easy', 'normal', 'hard']) assert(drawSeats({ characters: REAL, count: 7, rng, difficulty: d, gameId: 'nothanks' }).length === 7);
 });
@@ -633,9 +633,11 @@ await test('노땡스', '게임별 대사(gameTweaks)를 추가해도 공통 대
 // ============ 배포 파일 점검 ============
 await test('배포 파일', 'precache.json이 최신이다 (파일을 추가했다면 node tools/build.mjs 재실행 필요)', () => {
   const listed = new Set(readJson('precache.json').files); const SKIP = new Set(['tests', 'tools', 'docs', 'node_modules', 'precache.json', 'sw.js']);
+  const optional=new Set(['core/super-league.js','core/super-league-worker.js','src/super-leagueview.js','core/career-projection.js','src/careerview.js']);
   const actual = [];
   (function walk(d) { for (const n of readdirSync(d)) { if (SKIP.has(n) || n.startsWith('.')) continue; const p = join(d, n); if(['assets/ui','assets/common/backgrounds'].includes(relative(ROOT,p).split('\\').join('/')))continue; statSync(p).isDirectory() ? walk(p) : actual.push(relative(ROOT, p).split('\\').join('/')); } })(ROOT);
-  const missing = actual.filter(f => !listed.has(f)); assert(!missing.length, '목록에 빠짐: ' + missing.join(', '));
+  const missing = actual.filter(f => !listed.has(f)&&!optional.has(f));
+  assert([...optional].every(f=>actual.includes(f)&&!listed.has(f)),'주문형 리그 모듈 누락 또는 초기 캐시 혼입'); assert(!missing.length, '목록에 빠짐: ' + missing.join(', '));
   const extra=[...listed].filter(f=>f!=='./'&&!actual.includes(f));assert(!extra.length,'오래된 목록: '+extra.join(', '));
   for(const g of gamesIndex.games)assert(listed.has('games/'+g.file),`${g.id}: offline module missing`);
 });

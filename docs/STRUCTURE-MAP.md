@@ -6,6 +6,8 @@
 |---|---|
 | games/index.json, games/ | 등록·게임별 규칙/AI/화면·자산 슬롯 |
 | core/runner.js, core/schema.js, core/compat.js, core/storage.js | 실행·저장 계약 |
+| core/records.js, core/career.js, core/career-projection.js, core/backup.js | 일반·프리시즌·공식 커리어 집계/백업 |
+| core/super-league.js, core/super-league-worker.js, src/super-leagueview.js, src/careerview.js, src/recviews.js | 슈퍼리그·공식 랭킹·명예·상대 전적 (V2 배포 후보, [현행 계약](PLAYER-SYSTEMS.md)) |
 | src/app.js, src/host.js, src/netguest.js | 아카이브/호스트/게스트 |
 | core/netplay.js, core/online-link.js, src/netroom.js | 연결 계층 |
 | src/card-kit.js, src/token-host.js, src/board-drag.js, src/dice-presenter.js | 공용 표현·입력 |
