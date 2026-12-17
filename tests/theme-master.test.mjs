@@ -135,8 +135,10 @@ test('persisted master OFF and per-game OFF prevent V4 in default and explicit t
 
 test('all connected registry entries use the same default decision on both presentation paths',async()=>{
  const {MASTER_NETWORK_DEFAULT}=await import('../src/theme-master-bridge.js');
- const ids=registry.filter(g=>!g.retired&&!g.test&&g.net?.guests>=1&&MASTER_TRIAL_GAMES.includes(g.id)).map(g=>g.id).sort();
+ const ids=registry.filter(g=>!g.retired&&!g.test&&g.net?.guests>=1&&MASTER_TRIAL_GAMES.includes(g.id)&&g.id!=='lobo-77'&&!usesNativePresentation(g)).map(g=>g.id).sort();
  assert.deepEqual([...MASTER_NETWORK_DEFAULT].sort(),ids);
+ // Frozen LOBO77 deliberately retains its pre-V4 network renderer.
+ assert.equal(MASTER_NETWORK_DEFAULT.includes('lobo-77'),false);
  const root={ownerDocument:{defaultView:{location:{search:''},localStorage:{getItem:()=>null}}}};
  const app={games:registry,storage:{get:async()=>undefined,put:async()=>{throw Error('unexpected write')}},uiKitPrefs:{default:'auto',games:{}}};
  for(const id of ids){
