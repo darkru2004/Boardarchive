@@ -5,7 +5,7 @@ import {defaultMasterPrefs,readMasterPreferences,chooseMasterTheme,enableMaster,
 const registry=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games;
 const resolve=(gameId,settings={},extra={})=>resolveMaster({gameId,registry,settings,...extra});
 test('registry recommendations use a single profile and preserve game-owned geometry',()=>{
- for(const g of registry.filter(g=>!g.retired&&!g.test&&RECOMMENDED[g.id]&&g.id!=='mint-delivery')){
+ for(const g of registry.filter(g=>!usesNativePresentation(g)&&!g.retired&&!g.test&&RECOMMENDED[g.id]&&g.id!=='mint-delivery')){
   const c=resolve(g.id);
   assert.equal(c.themeId,RECOMMENDED[g.id],g.id);
   assert.equal(c.mode,'v4');
@@ -83,7 +83,7 @@ test('default and explicit routing read only, honor OFF and preserve unverified 
 });
 
 import {commonBackground,MASTER_TEXTURES} from '../core/theme-master.js';
-import {THEME_IDS} from '../core/theme-spec.js';
+import {THEME_IDS,usesNativePresentation} from '../core/theme-spec.js';
 test('all ten shared WebP textures are reused with procedural fallback and no geometry',()=>{
  const ids=new Set(Object.values(MASTER_TEXTURES).flatMap(x=>[x.table,x.ui]));assert.equal(ids.size,10);
  for(const id of ids){const bytes=readFileSync(new URL('../assets/common/backgrounds/'+id+'.webp',import.meta.url));assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');}
@@ -107,7 +107,7 @@ test('all ten V4 finishes are complete, distinct, and have readable palette cont
 });
 test('registry assignment separates recommended from tested and held games',()=>{
  const rows=masterAssignmentRows(registry,MASTER_TRIAL_GAMES);
- assert.equal(rows.length,registry.length);assert.equal(rows.filter(r=>r.status==='trial').length,MASTER_TRIAL_GAMES.length);
+ assert.equal(rows.length,registry.length);assert.equal(rows.filter(r=>r.status==='trial').length,registry.filter(g=>!usesNativePresentation(g)&&MASTER_TRIAL_GAMES.includes(g.id)).length);
  for(const row of rows){if(row.status!=='hold')assert.ok(row.themeId);if(row.status==='trial')assert.ok(MASTER_TRIAL_GAMES.includes(row.gameId));}
  assert.equal(rows.find(r=>r.gameId==='mint-delivery').status,'hold');
  assert.equal(rows.find(r=>r.gameId==='agentdecker').status,'hold');
@@ -224,3 +224,15 @@ test('Surface V1.1 expands the existing image rim without changing geometry',()=
 });
 
 test('Surface V1.2 sidewall follows semantic face colour',()=>{for(const [role,token] of [['button-normal','surface'],['button-primary','accent'],['button-danger','danger'],['bubble-speech','bubble']]){const p=surfaceProfile('classic',role);assert.ok(p.vars['--surface-rest'].includes('--te-'+token));assert.ok(p.vars['--surface-rest'].includes('color-mix'));assert.ok(p.vars['--surface-radius']);}assert.equal(surfaceProfile('classic','button-primary').vars['--surface-press-y'],'4px');});
+
+test('native ignores global and diagnostic themes without writing settings',async()=>{
+ const {masterRequest}=await import('../src/theme-master-bridge.js');
+ const root={ownerDocument:{defaultView:{location:{search:'?themeV4=classic'},localStorage:{getItem:()=>null}}}};
+ const app={games:[],storage:{get:async()=>{throw Error('native must not read theme settings')},put:async()=>{throw Error('must not write')}}};
+ for(const entry of [{id:'future-title'},{id:'azul',presentationMode:'native'}]){
+  const settings={v4:chooseMasterTheme(defaultMasterPrefs(),{scope:'all',value:'classic'})};
+  const c=resolveMaster({gameId:entry.id,registry:[entry],settings});
+  assert.equal(c.mode,'legacy');assert.equal(c.components.ui.reason,'native');
+  for(const network of [false,true]){assert.equal(masterRequest({entry,root,network}),null);assert.equal(await prepareMasterTrial({app,entry,root,network}),null);}
+ }
+});

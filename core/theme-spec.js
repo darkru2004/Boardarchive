@@ -291,6 +291,11 @@ export const RECOMMENDED=freezeDeep({
  onirim:'fantasy','regicide-inferno':'fantasy',labyrinth:'fantasy',draftosaurus:'nature','cant-stop':'nature',bohnanza:'nature','point-salad':'nature',orchard:'nature',grove:'nature',forage:'nature',ohanami:'nature',maquis:'vintage',friday:'vintage'
 });
 export const AUTO_EXCLUDED=Object.freeze(['loveletter','regicide','qoc','agentdecker','carcassonne']);
+// Legacy theme coverage is closed to new IDs. Explicit native allows individual migration.
+export function usesNativePresentation(entry){
+ const id=entry?.id;
+ return entry?.presentationMode==='native'||(typeof id==='string'&&!Object.hasOwn(RECOMMENDED,id)&&!AUTO_EXCLUDED.includes(id));
+}
 // Geometry is theme-independent. Units px unless stated. Local game layout may override.
 export const ROLE_GEOMETRY=freezeDeep({
  'button-normal':{kind:'button',minHeight:44,minWidth:44,padX:10,padY:6,border:2},

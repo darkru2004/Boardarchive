@@ -1,6 +1,6 @@
 import {isFramelessRole} from '../core/ui-surface.js';
 // Host intake: explicitly selected local pilot only. No migration/storage writes.
-import {THEME_IDS,AUTO_EXCLUDED,THEME_PREF_KEY,RECOMMENDED,THEME_PROFILES} from '../core/theme-spec.js';
+import {THEME_IDS,AUTO_EXCLUDED,THEME_PREF_KEY,RECOMMENDED,THEME_PROFILES,usesNativePresentation} from '../core/theme-spec.js';
 import {automaticThemePlan,automaticPilotChoice,automaticThemeRow,AUTO_RENDER_HOLD} from '../core/theme-assignment.js';
 import {defaultThemePrefs,setThemePreference} from '../core/theme-engine.js';
 import {themeFor as legacyUiTheme,resolveKitAsset,resolveKitButtonState,isolatedLegacySkin,ROLE_IDS} from '../core/ui-kit.js';
@@ -32,7 +32,7 @@ export function writePilot(value,storage=globalThis.localStorage){
 export function pilotEligible(app,id){
  // No retrofit of retired/AUTO-excluded games or sandboxed iframe geometry.
  const entry=app.games?.find(g=>g.id===id&&!g.retired&&!g.test);
- return !!entry&&safeId(id)&&!AUTO_EXCLUDED.includes(id)&&!AUTO_RENDER_HOLD.includes(id)&&
+ return !!entry&&!usesNativePresentation(entry)&&safeId(id)&&!AUTO_EXCLUDED.includes(id)&&!AUTO_RENDER_HOLD.includes(id)&&
   (!!legacyUiTheme(app.uiKitPrefs,id)||!!automaticThemeRow(entry,app.uiKitPrefs).themeId);
 }
 export function hasLegacyUserSkin(app,id){
@@ -70,6 +70,7 @@ function loadLink(doc){
  return {ready,dispose(){settle(false);link.remove()}};
 }
 export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,choice=readPilot(),master:resolved}){
+ if(usesNativePresentation(entry))return null;
  const route={entry,root,network:!!ctx.net};
  const master=resolved===undefined?await prepareMasterTrial({app,...route}):resolved;
  if(!master&&masterRequest(route))return null;
@@ -160,7 +161,7 @@ export function themePilotCard(app){
  let plan=automaticThemePlan(registry,app.uiKitPrefs);
  const refresh=()=>{plan=automaticThemePlan(registry,app.uiKitPrefs);auto.disabled=!plan.eligible;const p=readPilot();status.textContent=p?.mode==='auto'?'자동 배정 시험 ON · 최대 '+plan.eligible+'종 · 다음 입장부터 적용':p?'시험 ON · '+p.gameId+' / '+p.themeId.toUpperCase()+' · 다음 입장부터 적용':'시험 OFF · 기존 디자인 사용';const open=preview.open;preview.replaceChildren(...assignmentRows());preview.open=open;};
  const auto=h('button',{type:'button',class:'btn small go',id:'themeV2AutoEnable',disabled:!plan.eligible,onclick:()=>{try{writePilot({version:1,mode:'auto'});refresh()}catch(e){status.textContent=e.message}}},'자동 배정 시험 적용');
- const reasons={recommended:'시험 가능',excluded:'자동 제외',inactive:'비활성', 'user-off':'사용자 OFF','user-choice':'사용자 지정 유지','invalid-choice':'설정 확인 필요','renderer-hold':'iframe 검수 대기','legacy-layout-hold':'레이아웃 검수 대기',unregistered:'미배정'};
+ const reasons={recommended:'시험 가능',excluded:'자동 제외',inactive:'비활성', 'user-off':'사용자 OFF','user-choice':'사용자 지정 유지','invalid-choice':'설정 확인 필요','renderer-hold':'iframe 검수 대기','legacy-layout-hold':'레이아웃 검수 대기',unregistered:'미배정',native:'게임 고유 UI'};
  const names=new Map(registry.map(g=>[g.id,g.name]));
  const assignmentRows=()=>[h('summary',{},'자동 배정표 · '+plan.recommended+'/'+plan.total+'종 추천 · '+plan.eligible+'종 시험 가능'),...plan.rows.map(r=>h('div',{class:'row wrap','data-theme-assignment':r.gameId,style:'gap:8px;padding:4px 0;border-bottom:1px dashed #0002'},h('span',{class:'grow'},names.get(r.gameId)),h('small',{},(r.recommended?.toUpperCase()||'OFF')+' · '+(reasons[r.reason]||'확인 필요'))))];
  const preview=h('details',{id:'themeV2Assignment'},...assignmentRows());

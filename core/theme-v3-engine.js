@@ -1,6 +1,6 @@
 // Theme Master V3 Stage 3. Pure decision layer; no DOM, storage writes or engine imports.
 import {VERSION,DOMAINS,PROFILES,RECOMMENDED,TYPE,NUMERIC_ROLES,GEOMETRY} from './theme-v3-spec.js';
-import {normalizeThemeId,AUTO_EXCLUDED,LEGACY_ALIASES} from './theme-spec.js';
+import {normalizeThemeId,AUTO_EXCLUDED,LEGACY_ALIASES,usesNativePresentation} from './theme-spec.js';
 import {ROLES,ICONS,normalizeKitRecord,kitKey,themeKey,iconKey} from './ui-kit.js';
 import {numberMode} from './presentation-options.js';
 const own=(o,k)=>o!=null&&Object.hasOwn(o,k);
@@ -103,11 +103,12 @@ function selected(p,id,domain,rec){
 export function resolveThemeContext({gameId,registry,settings={},fontPrefs={},presentationPrefs={}}={}){
  const projection=projectPreferences(settings);
  const entry=Array.isArray(registry)&&idOK(gameId)?registry.find(g=>g?.id===gameId):null;
- const rec=entry&&own(RECOMMENDED,gameId)?RECOMMENDED[gameId]:null;
+ const rec=entry&&!usesNativePresentation(entry)&&own(RECOMMENDED,gameId)?RECOMMENDED[gameId]:null;
  const p=projection.prefs;
  let reason=null;
  if(!entry)reason='unregistered';
  else if(entry.retired||entry.test)reason='inactive';
+ else if(usesNativePresentation(entry))reason='native';
  else if(HOLD.includes(gameId))reason='renderer-hold';
  else if(AUTO_EXCLUDED.includes(gameId))reason='excluded';
  else if(!p)reason=projection.source;

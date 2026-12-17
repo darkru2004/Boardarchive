@@ -8,7 +8,7 @@ import {contractCheck,simulate,buildPlayers} from '../core/runner.js';
 import {makeRng} from '../core/rng.js';
 import {drawSeats} from '../core/seating.js';
 import {isDeepStrictEqual} from 'node:util';
-import {THEME_IDS,RECOMMENDED,AUTO_EXCLUDED} from '../core/theme-spec.js';
+import {THEME_IDS,RECOMMENDED,AUTO_EXCLUDED,usesNativePresentation} from '../core/theme-spec.js';
 
 export function newActiveEntries(previous,current){
  const old=new Map(previous.map(g=>[g.id,g]));
@@ -21,7 +21,8 @@ export function registryErrors(games){
   ids.add(g.id);
   if(typeof g.file!=='string'||!/^[a-z0-9][a-z0-9-]*\.js$/.test(g.file))errors.push(g.id+': invalid entry file');
   if(!Number.isInteger(g.compatVersion)||g.compatVersion<1)errors.push(g.id+': invalid compatVersion');
-  if(!g.retired&&!g.test&&!AUTO_EXCLUDED.includes(g.id)&&!THEME_IDS.includes(RECOMMENDED[g.id]))errors.push(g.id+': no valid recommended theme');
+  if(g.presentationMode!=null&&g.presentationMode!=='native')errors.push(g.id+': invalid presentationMode');
+  if(!g.retired&&!g.test&&!usesNativePresentation(g)&&!AUTO_EXCLUDED.includes(g.id)&&!THEME_IDS.includes(RECOMMENDED[g.id]))errors.push(g.id+': no valid legacy recommended theme');
  }
  return errors;
 }
