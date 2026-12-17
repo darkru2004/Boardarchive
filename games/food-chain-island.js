@@ -129,6 +129,33 @@ const css=`
  .g-food-chain-island .fci-footer{grid-row:4;grid-column:1/-1}
 }
 
+
+/* Island-local finish: existing repository art, not a second theme engine.
+   Explicit installed role images retain ownership. No global theme edits. */
+.g-food-chain-island[data-island-art="true"] .fci-hud:not([data-te-paint="image"]),
+.g-food-chain-island[data-island-art="true"] .fci-status:not([data-te-paint="image"]){
+ background-color:#174f55!important;
+ background-image:linear-gradient(150deg,#2b7883df,#12494de6 68%,#103d43ef),var(--fci-felt)!important;
+ background-size:auto,240px auto!important;
+ color:#fff1d2!important;border-color:#d1ba83!important;
+ box-shadow:inset 0 1px #e0f1db38,0 2px 4px #15353855!important;
+}
+.g-food-chain-island[data-island-art="true"] .fci-hud{position:relative;isolation:isolate}
+.g-food-chain-island[data-island-art="true"] .fci-hud::before{content:"";position:absolute;inset:2px auto auto 2px;width:clamp(23px,7cqw,42px);aspect-ratio:1;background:var(--fci-corner) left top/contain no-repeat;opacity:.88;pointer-events:none;z-index:-1}
+.g-food-chain-island[data-island-art="true"] :is(.fci-footer,.fci-actions,.fci-camera-tools) button:not([data-te-paint="image"]){
+ background-color:#99653a!important;
+ background-image:linear-gradient(180deg,#6b360b20,#6b360b9e),var(--fci-wood)!important;
+ background-size:auto,220px auto!important;background-position:center!important;
+ border:1px solid #d4ab76!important;color:#fff5dc!important;
+ text-shadow:0 1px 2px #4e2d15;
+ box-shadow:inset 0 2px #fff2cd42,inset 0 -3px #47250f60,0 2px 3px #34200f55!important;
+}
+.g-food-chain-island[data-island-art="true"] :is(.fci-footer,.fci-actions,.fci-camera-tools) button:not([data-te-paint="image"]):active:not(:disabled){background-image:linear-gradient(#54270d80,#54270db0),var(--fci-wood)!important;box-shadow:inset 0 2px 5px #46230e88!important;transform:translateY(1px)}
+.g-food-chain-island[data-island-art="true"] :is(.fci-footer,.fci-actions,.fci-camera-tools) button:disabled{filter:saturate(.5);opacity:.48}
+.g-food-chain-island .fci-icon{display:inline-grid;place-items:center;flex:none;width:1.35em;height:1.35em;vertical-align:middle;background-size:contain;background-position:center;background-repeat:no-repeat}
+.g-food-chain-island[data-island-art="true"] .fci-icon[data-ui-icon]:not([data-te-paint="image"]){background-image:var(--fci-icon-image)!important;color:transparent!important;background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important}
+.g-food-chain-island .fci-footer button,.g-food-chain-island .fci-camera-tools button,.g-food-chain-island .fci-actions button{display:inline-flex;align-items:center;justify-content:center;gap:3px}
+
 `;
 export function mount(container,ctx){
  const doc=container.ownerDocument,root=doc.createElement('section');root.className='g-food-chain-island';const sheets=['card-kit.css','card-hand.css','card-zones.css','card-adapters.css'].map(name=>{const l=doc.createElement('link');l.rel='stylesheet';l.href=new URL('../src/'+name,import.meta.url).href;return l});container.append(root);
@@ -139,6 +166,21 @@ export function mount(container,ctx){
  const q=x=>root.querySelector(x),grid=q('.fci-grid'),board=q('.fci-board'),modal=q('.fci-dialog'),sheet=q('.fci-sheet');
  const fx=ctx.fx?.scope?.(root),art=indexedArt(ctx,'animal',18),frames=indexedArt(ctx,'frame',1),habitats=indexedArt(ctx,'habitat',4),badges=indexedArt(ctx,'number-badge',16),island=indexedArt(ctx,'bg',1);
  if(island[0]){root.dataset.islandArt='true';root.style.background='url("'+island[0]+'") center / cover no-repeat #166e7d';}
+ const commonArt=path=>'url("'+new URL('../assets/'+path,import.meta.url).href+'")';
+ root.style.setProperty('--fci-wood',commonArt('common/backgrounds/wood_oak.webp'));
+ root.style.setProperty('--fci-felt',commonArt('common/backgrounds/felt_navy.webp'));
+ root.style.setProperty('--fci-corner',commonArt('ui/v4-p2/corner-nature.webp'));
+ if(island[0]){
+  const specs=[['undo','undo','되돌리기'],['help','help','규칙 보기'],['setup','restart','다시 하기'],['menu','menu',''],['inspect','eye','능력'],['mapzoom','expand',''],['mapfit','collapse',''],['mapexpand','next','']];
+  for(const [action,id,label] of specs){
+   const button=q('[data-action="'+action+'"]');if(!button)continue;
+   const glyph=ctx.ui?.icon?.('icon-'+id);
+   if(!glyph)continue;
+   glyph.classList.add('fci-icon');glyph.style.setProperty('--fci-icon-image',commonArt('ui/rc1/common/icon-'+id+'.webp'));
+   button.replaceChildren(glyph);if(label)button.append(doc.createTextNode(label));
+  }
+ }
+
  const habitatFor=[1,1,1,2,2,1,1,2,1,1,1,1,1,4,2,3,4,4];
  const artLayer=(id,group,slot,rect,fit='contain')=>({id,kind:'art',art:{group,slot},rect,fit});
  const names=[...animals,'고래','상어'],details=[...abilities,'동물 더미 하나를 원하는 빈칸으로 이동','인접한 낮은 숫자의 먹잇감 포식 · 기존 포식 제약 무시'];
