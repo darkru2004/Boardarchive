@@ -224,6 +224,56 @@ const CSS=`
 @media(orientation:landscape) and (min-width:680px){.g-harmonies .hm-layout{grid-template-columns:minmax(120px,1fr) minmax(240px,2.7fr) minmax(115px,1fr);grid-template-rows:auto minmax(0,1fr) auto}.g-harmonies .hm-seat{min-height:58px}.g-harmonies .hm-portrait,.g-harmonies .hm-portrait>.av{min-height:58px}.g-harmonies .hm-market-cards,.g-harmonies .hm-market-cards:has(>.hm-card:nth-child(3):last-child){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;overflow-y:auto;height:100%;max-height:100%}.g-harmonies .hm-held{height:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;overflow-y:auto;overflow-x:hidden}.g-harmonies .hm-held .hm-card{width:100%;max-width:120px}.g-harmonies .hm-bottom{display:grid;grid-template-columns:minmax(180px,1fr) auto minmax(160px,1fr);align-items:center}.g-harmonies .hm-actions{justify-content:flex-end}.g-harmonies .ba-card-inspector-card{width:min(160px,36dvh)}}
 @media(orientation:landscape) and (min-height:620px){.g-harmonies .hm-seat{min-height:100px}.g-harmonies .hm-portrait,.g-harmonies .hm-portrait>.av{min-height:100px}.g-harmonies .hm-market-cards .hm-card{max-width:130px;justify-self:center}.g-harmonies .hm-held .hm-card{max-width:130px;justify-self:center}}
 
+
+/* Board-first mobile layout: host has auto height, never resolve the game against 100%. */
+.g-harmonies{height:calc(100dvh - 10px - env(safe-area-inset-bottom,0px));min-height:0;max-height:none;flex:none;padding:4px;--hm-held-h:clamp(99px,15dvh,132px)}
+.g-harmonies .hm-layout{height:100%;min-height:0;min-width:0;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:4px;align-content:stretch}
+.g-harmonies .hm-head{padding:3px 35px 3px 3px!important;min-height:0}
+.g-harmonies .hm-seat{min-height:64px}
+.g-harmonies .hm-portrait,.g-harmonies .hm-portrait>.av{min-height:64px}
+.g-harmonies .hm-market-cards{padding:0 1px 2px;gap:3px;align-items:start;min-height:0}
+.g-harmonies .hm-market-cards>.hm-card{max-width:min(100%,calc((100dvh * .20 - 34px)*5/7));justify-self:center}
+.g-harmonies .hm-action{min-height:32px;padding:2px;margin-top:2px}
+.g-harmonies .hm-board-frame{min-height:0;min-width:0;display:grid;grid-template-rows:32px minmax(0,1fr);overflow:hidden;border-radius:10px;border:1px solid #dfd5a180;background:radial-gradient(ellipse,#8caa6e99,#36533ad9);box-shadow:inset 0 0 16px #152d2455}
+.g-harmonies .hm-board{height:100%;min-height:0;min-width:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.g-harmonies .hm-board-bar{min-height:0;display:flex;align-items:center;justify-content:space-between;padding:1px 4px;gap:4px;background:#19382d77}
+.g-harmonies .hm-board-label{position:static;background:none;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.g-harmonies .hm-board-tools{position:static;display:flex;gap:3px;flex:none}
+.g-harmonies .hm-board-tools button{min-height:28px!important;height:28px;min-width:36px;padding:1px 5px!important;border-width:0!important;border-image-width:0!important;font-size:11px}
+.g-harmonies .hm-held{height:var(--hm-held-h);min-height:0;padding:2px 3px;gap:4px;align-items:start}
+.g-harmonies .hm-held[data-empty=true]{height:0;min-height:0;padding:0;border:0;overflow:hidden;background:none}
+.g-harmonies .hm-held[data-empty=true]::before{content:none}
+.g-harmonies .hm-held .hm-card{flex:0 0 calc((var(--hm-held-h) - 38px)*5/7);max-width:none}
+.g-harmonies .hm-bottom{display:grid;grid-template-rows:44px auto;gap:3px;padding:3px!important;min-height:0;align-content:start}
+.g-harmonies .hm-market{min-width:0;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.g-harmonies .hm-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;align-content:center;gap:0;min-width:0;min-height:44px;height:44px;padding:1px!important}
+.g-harmonies .hm-group:not(:has(.hm-tray-anchor)){display:flex;align-items:center;justify-content:center}
+.g-harmonies .hm-tray-anchor{width:100%;height:26px;min-width:0;align-self:center;justify-self:center;position:relative;display:block}
+.g-harmonies .hm-tray-anchor>.ba-token{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0}
+.g-harmonies .hm-pending{min-height:0;gap:3px}
+.g-harmonies .hm-pending:empty{display:none!important}
+.g-harmonies .hm-pending:not(:empty){min-height:44px}
+.g-harmonies .hm-pending .hm-pick{min-height:44px;padding:2px 5px}
+.g-harmonies .hm-pick .hm-tray-anchor{width:23px;flex:0 0 23px}
+.g-harmonies .hm-actions{min-height:44px;gap:3px}
+.g-harmonies .hm-end,.g-harmonies .hm-undo{min-height:44px!important;padding:4px 7px!important}
+@media(orientation:portrait) and (min-width:650px){
+ .g-harmonies{--hm-held-h:clamp(120px,15dvh,160px)}
+ .g-harmonies .hm-seat,.g-harmonies .hm-portrait,.g-harmonies .hm-portrait>.av{min-height:85px}
+ .g-harmonies .hm-market-cards>.hm-card{max-width:min(135px,calc((100dvh * .20 - 34px)*5/7))}
+}
+@media(orientation:landscape) and (min-width:680px){
+ .g-harmonies .hm-layout{grid-template-columns:minmax(105px,1fr) minmax(0,3.2fr) minmax(105px,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+ .g-harmonies .hm-board-frame{grid-column:2;grid-row:2;grid-template-rows:32px minmax(0,1fr)}
+ .g-harmonies .hm-market-cards{grid-column:1;grid-row:2;overflow:auto;align-content:start;height:100%;max-height:none}
+ .g-harmonies .hm-market-cards>.hm-card{max-width:120px;width:100%}
+ .g-harmonies .hm-held,.g-harmonies .hm-held[data-empty=true]{grid-column:3;grid-row:2;height:100%;min-height:0;overflow:auto;align-content:start}
+ .g-harmonies .hm-held .hm-card{width:100%;max-width:120px}
+ .g-harmonies .hm-bottom{grid-template-columns:minmax(0,1fr) auto minmax(140px,auto);grid-template-rows:44px;align-items:center}
+ .g-harmonies .hm-pending:empty{display:block!important;width:0;height:0}
+ .g-harmonies .hm-market{grid-column:1}.g-harmonies .hm-pending{grid-column:2}.g-harmonies .hm-actions{grid-column:3}
+}
+
 `;
 export function mount(container,ctx){
  const doc=container.ownerDocument,root=doc.createElement('section');root.className='g-harmonies';container.append(root);
@@ -235,8 +285,8 @@ export function mount(container,ctx){
  const fx=ctx.fx?.scope?.(root)||ctx.fx,net=ctx.net,host=net?.role==='host',guest=net?.role==='guest',players=ctx.players;
  const mySeat=guest?net.seat:(players.find(p=>p.human)?.seat??players[0]?.seat??0);
  let s=guest?null:ctx.resumeState?clone(ctx.resumeState):null,watch=0,sel=null,dead=false,waiting=false,lost=!!net?.lost,finished=false,timer=null,speechTimer=null,rev=0,tokenRev=0,lastNet=-1,endRes=null,event=0,ack=null,standingSeat=null,overlayClosable=true,cardRev=0;
- const offs=[],cardSlots=new Map(),seatNodes=new Map(),trayAnchors=new Map(),trayPieces=[],cells=[],anchors=new Map(),board=e('div','hm-board'),world=e('div','hm-world'),layout=e('div','hm-layout'),setup=e('div','hm-setup'),head=e('div','hm-head'),seats=e('div','hm-seats'),marketCards=e('div','hm-cards hm-market-cards'),held=e('div','hm-cards hm-held'),bottom=e('div','hm-bottom'),market=e('div','hm-market'),pending=e('div','hm-pending'),actions=e('div','hm-actions'),status=e('div','hm-status'),boardLabel=e('div','hm-board-label'),tools=e('div','hm-board-tools'),overlay=e('div','hm-overlay'),dialog=e('div','hm-dialog'),speech=e('div','hm-speech');
- root.append(setup,layout,overlay,speech);layout.append(head,marketCards,board,held,bottom);head.append(seats);bottom.append(market,pending,actions);for(const [n,r] of [[setup,'panel-standard'],[head,'panel-standard'],[bottom,'panel-standard'],[dialog,'panel-modal'],[speech,'bubble-speech']])ctx.ui?.role?.(n,r);board.append(world,boardLabel,tools);overlay.append(dialog);overlay.hidden=true;speech.hidden=true;layout.hidden=true;
+ const offs=[],cardSlots=new Map(),seatNodes=new Map(),trayAnchors=new Map(),trayPieces=[],cells=[],anchors=new Map(),boardFrame=e('div','hm-board-frame'),boardBar=e('div','hm-board-bar'),board=e('div','hm-board'),world=e('div','hm-world'),layout=e('div','hm-layout'),setup=e('div','hm-setup'),head=e('div','hm-head'),seats=e('div','hm-seats'),marketCards=e('div','hm-cards hm-market-cards'),held=e('div','hm-cards hm-held'),bottom=e('div','hm-bottom'),market=e('div','hm-market'),pending=e('div','hm-pending'),actions=e('div','hm-actions'),status=e('div','hm-status'),boardLabel=e('div','hm-board-label'),tools=e('div','hm-board-tools'),overlay=e('div','hm-overlay'),dialog=e('div','hm-dialog'),speech=e('div','hm-speech');
+ root.append(setup,layout,overlay,speech);layout.append(head,marketCards,boardFrame,held,bottom);head.append(seats);bottom.append(market,pending,actions);for(const [n,r] of [[setup,'panel-standard'],[head,'panel-standard'],[bottom,'panel-standard'],[dialog,'panel-modal'],[speech,'bubble-speech']])ctx.ui?.role?.(n,r);boardFrame.append(boardBar,board);boardBar.append(boardLabel,tools);board.append(world);overlay.append(dialog);overlay.hidden=true;speech.hidden=true;layout.hidden=true;
  const playerInfo=seat=>players.find((p,i)=>(p.seat??i)===seat);
  const me=()=>s?.seats.indexOf(mySeat)??-1;
  const human=()=>!!s&&!s.over&&!dead&&!waiting&&!lost&&currentSeat(s)===mySeat&&watch===me();
