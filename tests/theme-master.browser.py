@@ -29,7 +29,7 @@ try:
         browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
         for gid,selector,minimum in cases:
             context=browser.new_context(viewport={'width':390,'height':844})
-            page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda m:warnings.append(m.text) if m.type in ('warning','error') else None)
             try:
                 page.goto(url)
                 page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
@@ -62,7 +62,8 @@ try:
                 page.evaluate('window.__ba.activeGameCleanup?.()')
                 assert page.locator('[data-ba-theme-master="4"]').count()==0
             except Exception as e:
-                fail.append({'game':gid,'error':str(e),'pageerrors':errors});print('FAIL',gid,str(e),errors,flush=True)
+                fail.append({'game':gid,'error':str(e),'pageerrors':errors});print('FAIL',gid,repr(e),errors,'console',warnings[-12:],flush=True)
+                print('THEME_SCOPE_PROBE',gid,page.evaluate("""()=>{const roots=[document,...[...document.querySelectorAll('*')].map(e=>e.shadowRoot).filter(Boolean)];return roots.flatMap(r=>[...r.querySelectorAll('[data-ba-theme-master],[data-ba-theme-v2],[data-score] [data-number-role]')].map(e=>({tag:e.tagName,master:e.dataset.baThemeMaster,id:e.dataset.baThemeId,number:e.dataset.numberTheme}))).slice(0,40)}"""),flush=True)
                 page.screenshot(path=f'/tmp/theme-master-v4/{gid}-failure.png',full_page=True)
             finally:context.close()
         context=browser.new_context(viewport={'width':390,'height':844})
@@ -85,15 +86,17 @@ try:
         page.evaluate('window.__ba.activeGameCleanup?.()')
         print('PASS V4 explicit settings save / reload on default URL and legacy settings unchanged',flush=True)
         page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id=nothanks]')
-        page.evaluate("""async()=>{let p=await __ba.storage.get('settings','themeMasterV4Prefs');p.components.all.font='vintage';p.components.all.number='classic';await __ba.storage.put('settings','themeMasterV4Prefs',p)}""")
+        page.evaluate("""async()=>{let p=await __ba.storage.get('settings','themeMasterV4Prefs');p.components.all.ui='vintage';p.components.all.font='vintage';p.components.all.number='classic';await __ba.storage.put('settings','themeMasterV4Prefs',p)}""")
         page.click('#nav a[data-tab=settings]');page.click('[data-st=deco]')
         expect(page.locator('#themeV4Save')).to_be_enabled()
         for sel in ['#themeV4Trial','#presentationCard','#themeV2PilotCard']:assert page.locator(sel).count()==1
+        page.locator('#themeV4Scope').select_option('all')
         page.locator('#themeV4Pins').locator('..').evaluate('e=>e.open=true')
-        page.click('[data-v4-clear-pin=font]')
+        assert page.locator('[data-v4-clear-pin=font],[data-v4-clear-pin=number]').count()==0
+        page.click('[data-v4-clear-pin=ui]')
         expect(page.locator('#themeV4Status')).to_contain_text('해제 완료')
         prefs_after=page.evaluate('__ba.storage.get("settings","themeMasterV4Prefs")')
-        assert prefs_after['components']['all']=={'number':'classic'},prefs_after
+        assert prefs_after['components']['all']=={'font':'vintage','number':'classic'},prefs_after
         assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys[:-1])
         # All profiles render an actual preview using the same palette.
         for tid in ['classic','casino','retro','casual','mystery','modern','industrial','fantasy','nature','vintage']:
@@ -166,7 +169,9 @@ try:
                     expect(page.locator('.mk-start > button.mk-primary[data-te-role=button-primary]').first).to_be_visible()
                     page.locator('.mk-start > button.mk-primary').first.click()
                     expect(page.locator('.mk-head > button[data-te-role=button-secondary]').first).to_be_visible()
-                    assert page.locator('.mk-card[data-te-role],.mk-seat[data-te-role]').count()==0
+                    assert page.locator('.mk-card[data-te-role]').count()==0
+                    expect(page.locator('.mk-seat[data-te-role=panel-player]').first).to_be_attached()
+                    assert page.locator('.mk-seat[data-te-role]:not([data-te-role=panel-player])').count()==0
                 assert page.locator('[data-v3-scope]').count()==0
                 assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 assert not errors,errors
@@ -176,7 +181,7 @@ try:
                 page.evaluate('window.__ba.activeGameCleanup?.()')
                 assert page.locator('[data-ba-theme-master="4"]').count()==0
             except Exception as e:
-                fail.append({'entry':gid,'error':str(e),'pageerrors':errors});print('FAIL entry',gid,str(e),errors,flush=True)
+                fail.append({'entry':gid,'error':str(e),'pageerrors':errors});print('FAIL entry',gid,repr(e),errors,flush=True)
                 page.screenshot(path=f'/tmp/theme-master-v4/entry-{gid}-failure.png',full_page=True)
             finally:context.close()
         # V4 role maps: select real base mode first, then inspect live controls and unpainted components.
@@ -185,7 +190,7 @@ try:
             'las-vegas':('.lv-setup > button','.lv-top > button','.lv-casino,.lv-note,.lv-box-token'),
             'suzume-jong':('.sj-panel > button.sj-primary','.sj-head > button','.ba-tile-v1__body'),
             'yahtzee':(None,'button.yz-roll','.yz-die,.yz-score'),
-            'draftosaurus':('.d-setup > button','button.d-confirm','.d-slot,.d-label,.d-player'),
+            'draftosaurus':('.d-setup > button','button.d-confirm','.d-slot,.d-label'),
             'cascadia':('.ca-setup-grid > button','.ca-top > button','.ca-market-tile,.ca-market-animal,.ca-card-mini,.ca-hex'),
             'cant-stop':('.cs-setup > button.cs-primary','.cs-top > button','.cs-board,.cs-dice'),
             '7-wonders-duel':(None,'.duel-status > button','.duel-card'),
@@ -207,7 +212,10 @@ try:
                     choice.click()
                 live=page.locator(control).first
                 expect(live).to_have_attribute('data-te-theme',theme,timeout=20000)
-                assert page.locator(','.join(sel+'[data-te-role]' for sel in protected.split(','))).count()==0
+                assert page.locator(','.join(sel+'[data-te-role]' for sel in protected.split(','))).count()==0,(gid,protected)
+                if gid=='draftosaurus':
+                    expect(page.locator('.d-player[data-te-role=panel-player]').first).to_be_attached()
+                    assert page.locator('.d-player[data-te-role]:not([data-te-role=panel-player])').count()==0
                 assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 assert not errors,errors
                 page.screenshot(path=f'/tmp/theme-master-v4/special-{gid}.png',full_page=True)
@@ -215,7 +223,7 @@ try:
                 page.evaluate('window.__ba.activeGameCleanup?.()')
                 assert page.locator('[data-ba-theme-master="4"]').count()==0
             except Exception as e:
-                fail.append({'special':gid,'error':str(e),'pageerrors':errors});print('FAIL special',gid,str(e),errors,flush=True)
+                fail.append({'special':gid,'error':str(e),'pageerrors':errors});print('FAIL special',gid,repr(e),errors,flush=True)
                 page.screenshot(path=f'/tmp/theme-master-v4/special-{gid}-failure.png',full_page=True)
             finally:context.close()
         # Flip7 keeps its existing specialized view: V4 is the sole decision, V3 is only its renderer.

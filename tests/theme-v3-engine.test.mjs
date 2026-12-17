@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DOMAINS,PROFILES,THEME_IDS,RECOMMENDED,NUMERIC_ROLES,TYPE} from '../core/theme-v3-spec.js';
 import {defaultPrefs,normalizePrefs,setPreference,setEnabled,projectPreferences,resolveThemeContext,profile,roleDomain,resolveRole,resolveNumeric,resolveMedia,describeContext} from '../core/theme-v3-engine.js';
+import {usesNativePresentation} from '../core/theme-spec.js';
 const registry=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games;
 const ctx=(gameId='flip7',settings={},extra={})=>resolveThemeContext({gameId,registry,settings,...extra});
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++};const ok=(v)=>{assert.ok(v);n++};
-ok(registry.filter(g=>!g.retired&&!g.test&&!['agentdecker'].includes(g.id)).every(g=>THEME_IDS.includes(RECOMMENDED[g.id])));
+ok(registry.filter(g=>!usesNativePresentation(g)&&!g.retired&&!g.test&&!['agentdecker'].includes(g.id)).every(g=>THEME_IDS.includes(RECOMMENDED[g.id])));
 for(const g of registry){
- const c=ctx(g.id),expected=g.retired||g.test||['agentdecker','mint-delivery'].includes(g.id)?null:RECOMMENDED[g.id];
- eq(c.recommended,RECOMMENDED[g.id]??null);
+ const c=ctx(g.id),expected=usesNativePresentation(g)||g.retired||g.test||['agentdecker','mint-delivery'].includes(g.id)?null:RECOMMENDED[g.id];
+ eq(c.recommended,usesNativePresentation(g)?null:RECOMMENDED[g.id]??null);
  for(const d of DOMAINS){eq(c.components[d].themeId,expected??null);eq(profile(c,d)?.id,expected??undefined)}
  ok(Object.isFrozen(c));ok(Object.isFrozen(c.components));
 }
@@ -38,7 +39,8 @@ eq(ctx('fake',{v3:setPreference(base,{value:'casino'})}).mode,'legacy');
 eq(ctx('mint-delivery',{v3:setPreference(base,{value:'casino'})}).mode,'legacy');
 eq(ctx('agentdecker',{v3:setPreference(base,{value:'casino'})}).mode,'legacy');
 let future=resolveThemeContext({gameId:'new-game',registry:[{id:'new-game'}]});eq(future.mode,'legacy');
-future=resolveThemeContext({gameId:'new-game',registry:[{id:'new-game'}],settings:{v3:setPreference(base,{value:'modern'})}});eq(future.components.ui.themeId,'modern');
+future=resolveThemeContext({gameId:'new-game',registry:[{id:'new-game'}],settings:{v3:setPreference(base,{value:'modern'})}});eq(future.components.ui.themeId,null);eq(future.mode,'legacy');
+const migrated=resolveThemeContext({gameId:'azul',registry:[{id:'azul',presentationMode:'native'}],settings:{v3:setPreference(base,{value:'modern'})}});eq(migrated.mode,'legacy');eq(migrated.components.ui.reason,'native');
 for(const bad of [null,{}, {...base,schemaVersion:4},{...base,enabled:'true'},{...base,default:'garbage'},{...base,games:{constructor:'casino'}},{...base,components:{all:{number:'auto'},games:{}}}]){
  eq(normalizePrefs(bad),null);eq(ctx('flip7',{v3:bad}).mode,'legacy');
 }

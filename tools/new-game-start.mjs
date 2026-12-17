@@ -7,7 +7,7 @@ const engines=[
  ['token','토큰·자원','ctx.tokens.mount / createTokenEffects','games/for-northwood.js; games/machi-koro-2.js'],
  ['dice','주사위','createDicePresenter','games/railroad-ink.js; games/machi-koro-2.js'],
  ['drag','드래그·슬라이딩','BoardDrag.mount / BoardSlide','games/tiny-towns-preview.mjs; games/railroad-ink.js'],
- ['theme','테마 V4·UI','RECOMMENDED / V4 대상 / ctx.ui.role','docs/THEME-STANDARD.md; games/for-northwood.js'],
+ ['theme','고유 UI·공용 버튼/폰트','presentationMode: native / ctx.ui.role / ctx.ui.button','docs/THEME-STANDARD.md; games/for-northwood.js'],
  ['fx','FX','ctx.fx.scope / play','games/food-chain-island.js'],
  ['sfx','SFX','fx.sfx','games/for-northwood.js'],
  ['number','숫자 모션','ctx.numberMotion.popup','games/railroad-ink.js'],
@@ -27,6 +27,7 @@ if(!id||! /^[a-z0-9][a-z0-9-]*$/.test(id)){
  console.log('edition/rule sources/approval/player modes: TODO');
  console.log('| 엔진 | 착수 결정·행동·API·사유 | 구현 결과 |\n|---|---|---|');
  for(const [,name,api,ref] of engines)console.log('| '+name+' | TODO: '+api+'; 참고 '+ref+' | 미확인 |');
+ console.log('게임 고유 UI: registry presentationMode=native / 완성 화면 시안 1장 / 승인 대기 없음');
  console.log('모바일 세로 UI: TODO / 아트 없이 플레이: TODO / 실제 배포 SHA: 미확인');
 }else{
  // Output is a module template, not a playable game. Do not register until rules and UI are implemented.

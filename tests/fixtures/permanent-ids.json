@@ -1282,14 +1282,14 @@
    "cover": 1
   },
   "palm-island": {
-      "cover": 1,
-      "building": 32,
-      "frame": 1,
-      "resource": 3,
-      "action": 3,
-      "back": 1,
-      "bg": 1
-    },
+   "cover": 1,
+   "building": 32,
+   "frame": 1,
+   "resource": 3,
+   "action": 3,
+   "back": 1,
+   "bg": 1
+  },
   "food-chain-island": {
    "frame": 1,
    "animal": 18,

@@ -10,6 +10,7 @@ import { commonStandingArt, createStandingAvatars } from '../core/character-stan
 import { loadText, textFor } from '../core/assets.js';
 import { compatInfo, compatOf, canResume } from '../core/compat.js';
 import { applyFonts } from './fontkit.js';
+import {usesNativePresentation} from '../core/theme-spec.js';
 import { applySkins } from './skin.js';
 import { createUiKit } from './ui-kit.js';
 import { attachThemePilot } from './theme-host.js';
@@ -32,17 +33,18 @@ function disposePresentation(ctx){for(const item of [ctx?.liveBackground,ctx?.st
 
 async function attachGamePresentation({app,entry,root,ctx,isCurrent,allowSpecial=true}){
   const motionOptions={enabled:()=>!app.fast&&fxPrefs.motion&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,speed:()=>fxPrefs.speed};
-  const master=await prepareMasterTrial({app,entry,root,network:!!ctx.net});
+  const native=usesNativePresentation(entry);
+  const master=native?null:await prepareMasterTrial({app,entry,root,network:!!ctx.net});
   if(!isCurrent())return false;
-  const special=allowSpecial&&await attachFlip7V3Pilot({app,entry,root,ctx,isCurrent,motionOptions,master});
+  const special=!native&&allowSpecial&&await attachFlip7V3Pilot({app,entry,root,ctx,isCurrent,motionOptions,master});
   if(!isCurrent())return false;
   if(!special){
-    applySkins(app,entry.id,root);
+    if(!native)applySkins(app,entry.id,root);
     await applyFonts(app,entry.id,root);
     if(!isCurrent())return false;
-    ctx.ui=createUiKit(app,entry.id,root);
+    ctx.ui=createUiKit(app,entry.id,root,native?{theme:null}:{});
     ctx.numbers=createNumberKit(app,entry.id);
-    await attachThemePilot({app,entry,root,ctx,isCurrent,master});
+    if(!native)await attachThemePilot({app,entry,root,ctx,isCurrent,master});
     if(!isCurrent())return false;
     ctx.numberMotion=createNumberMotion(ctx.numbers,{root,...motionOptions});
   }

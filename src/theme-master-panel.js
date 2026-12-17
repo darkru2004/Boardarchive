@@ -2,9 +2,9 @@ import {h} from './ui.js';
 import {surfaceProfile} from '../core/ui-surface.js';
 import {readMasterInputs,saveMasterChoice,MASTER_TRIAL_GAMES,MASTER_NETWORK_DEFAULT} from './theme-master-bridge.js';
 import {readMasterPreferences,commonBackground,masterAssignmentRows,PROFILES,RECOMMENDED,masterFinish,masterTypography} from '../core/theme-master.js';
-import {THEME_IDS} from '../core/theme-spec.js';
+import {THEME_IDS,usesNativePresentation} from '../core/theme-spec.js';
 export function masterSettingsCard(app){
- const scope=h('select',{id:'themeV4Scope','aria-label':'V4 설정 범위'},h('option',{value:'all'},'적용 게임 전체'),...(app.games||[]).filter(g=>MASTER_TRIAL_GAMES.includes(g.id)).map(g=>h('option',{value:g.id},g.name)));
+ const scope=h('select',{id:'themeV4Scope','aria-label':'V4 설정 범위'},h('option',{value:'all'},'적용 게임 전체'),...(app.games||[]).filter(g=>!usesNativePresentation(g)&&MASTER_TRIAL_GAMES.includes(g.id)).map(g=>h('option',{value:g.id},g.name)));
  const choice=h('select',{id:'themeV4Choice','aria-label':'V4 테마'},h('option',{value:'auto'},'자동 추천'),h('option',{value:'off'},'기존 디자인'),...THEME_IDS.map(id=>h('option',{value:id},PROFILES[id].label)));
  const status=h('p',{id:'themeV4Status',class:'muted',role:'status'},'설정 확인 중');
  const sample=h('div',{id:'themeV4Material',style:'padding:10px;border-radius:8px;margin:6px 0'});
@@ -54,5 +54,5 @@ export function masterSettingsCard(app){
  const save=h('button',{id:'themeV4Save',type:'button',class:'btn small go',disabled:true,onclick:async()=>{if(busy)return;busy=true;save.disabled=true;try{prefs=await saveMasterChoice(app,{scope:scope.value,value:choice.value});status.textContent='V4 설정 저장 완료 · 다음 입장부터 적용';sync()}catch(e){status.textContent=e.message}finally{busy=false;save.disabled=false;showPins()}}},'설정 저장');
  scope.addEventListener('change',sync);choice.addEventListener('change',preview);
  (async()=>{try{const p=readMasterPreferences(await readMasterInputs(app));if(!p.prefs)throw Error('기존 설정 확인 필요');prefs=p.prefs;busy=false;sync();status.textContent='기존 설정 출처: '+p.source+' · 다음 입장부터 적용';busy=false;save.disabled=false}catch(e){status.textContent=e.message}})();
- return h('div',{class:'paper',id:'themeV4Trial'},h('h3',{},'THEME MASTER V4'),h('p',{class:'muted'},'일반 대전 '+MASTER_TRIAL_GAMES.length+'종 · 연결 대전 '+MASTER_NETWORK_DEFAULT.length+'종 기본 적용. 테마 하나로 UI·재질·본문·제목·정적 숫자를 선택합니다. 숫자 FX는 플레이/연출 담당입니다. 기존 자산·설정은 보존합니다.'),h('div',{class:'row wrap'},scope,choice,save),sample,status,h('details',{},h('summary',{},'기존 컴포넌트 지정 관리'),h('p',{class:'muted'},'지정한 항목만 해제합니다. 설치된 이미지·폰트와 다른 범위의 설정은 보존합니다.'),pins),assignment,h('details',{},h('summary',{},'호환·비교 실행'),h('p',{class:'muted'},'아래 링크는 저장값을 바꾸지 않는 진단용입니다.'),h('div',{class:'row wrap'},h('a',{class:'btn small',href:'?themeV4=classic'},'CLASSIC 비교'),h('a',{class:'btn small',href:'?themeV4=auto'},'추천 비교'),h('a',{class:'btn small',href:'?themeV4=off'},'기존 디자인 비교'))));
+ return h('div',{class:'paper',id:'themeV4Trial'},h('h3',{},'THEME MASTER V4 · 기존 게임 호환'),h('p',{class:'muted'},'일반 대전 '+MASTER_TRIAL_GAMES.length+'종 · 연결 대전 '+MASTER_NETWORK_DEFAULT.length+'종 기존 호환 대상. 신규 고유 UI에는 적용하지 않습니다. 테마 하나로 UI·재질·본문·제목·정적 숫자를 선택합니다. 숫자 FX는 플레이/연출 담당입니다. 기존 자산·설정은 보존합니다.'),h('div',{class:'row wrap'},scope,choice,save),sample,status,h('details',{},h('summary',{},'기존 컴포넌트 지정 관리'),h('p',{class:'muted'},'지정한 항목만 해제합니다. 설치된 이미지·폰트와 다른 범위의 설정은 보존합니다.'),pins),assignment,h('details',{},h('summary',{},'호환·비교 실행'),h('p',{class:'muted'},'아래 링크는 저장값을 바꾸지 않는 진단용입니다.'),h('div',{class:'row wrap'},h('a',{class:'btn small',href:'?themeV4=classic'},'CLASSIC 비교'),h('a',{class:'btn small',href:'?themeV4=auto'},'추천 비교'),h('a',{class:'btn small',href:'?themeV4=off'},'기존 디자인 비교'))));
 }
