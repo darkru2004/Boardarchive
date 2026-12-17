@@ -16,7 +16,7 @@ jobs:
         env:
           BA_CORE_SLICE: base
         run: |
-          node --experimental-default-type=module --test tests/core.test.mjs tests/assets.test.mjs tests/family-backup.test.mjs tests/family-profile.test.mjs tests/family-ledger.test.mjs tests/compat.test.mjs tests/multiplayer.test.mjs tests/netplay.test.mjs tests/reconnect.test.mjs tests/takeover.test.mjs tests/reset-netplay.test.mjs tests/online-integrated.test.mjs tests/online-lobby.test.mjs tests/sdk-connectivity-registry.test.mjs tests/ek-relay.test.mjs tests/art-residency.test.mjs tests/lightweight-audio.test.mjs tests/lightweight-cache.test.mjs tests/sounds.test.mjs tests/sound-scope-cache.test.mjs tests/reset-integrated-lifecycle.test.mjs tests/reset-presentation.test.mjs
+          node --experimental-default-type=module --test tests/drive-sync.test.mjs tests/core.test.mjs tests/assets.test.mjs tests/family-backup.test.mjs tests/family-profile.test.mjs tests/family-ledger.test.mjs tests/compat.test.mjs tests/multiplayer.test.mjs tests/netplay.test.mjs tests/reconnect.test.mjs tests/takeover.test.mjs tests/reset-netplay.test.mjs tests/online-integrated.test.mjs tests/online-lobby.test.mjs tests/sdk-connectivity-registry.test.mjs tests/ek-relay.test.mjs tests/art-residency.test.mjs tests/lightweight-audio.test.mjs tests/lightweight-cache.test.mjs tests/sounds.test.mjs tests/sound-scope-cache.test.mjs tests/reset-integrated-lifecycle.test.mjs tests/reset-presentation.test.mjs
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15

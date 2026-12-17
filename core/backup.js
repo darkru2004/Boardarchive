@@ -70,7 +70,7 @@ export async function importBackup(storage, input, { mode = 'merge', migrations,
   const existing = new Set((await storage.all('records')).map(x => x.key));
   for (const r of good) {
     if (existing.has(r.id)) { summary.records.skipped++; continue; }
-    await storage.put('records', r.id, r); summary.records.added++;
+    await storage.put('records', r.id, r); existing.add(r.id); summary.records.added++;
   }
   const mergeNewer = async (store, items, counts) => {
     for (const [key, v] of Object.entries(items || {})) {
@@ -164,7 +164,7 @@ export async function importImages(storage, obj) {
 // Read a legacy image JSON one property at a time. No file.text() or
 // aggregate JSON.parse(), even for files above the engine's string limit.
 // First pass validates the entire syntax and format before any storage writes.
-async function scanImageBackup(file,{onImage=async()=>{},onFonts=async()=>{},onProgress=()=>{}}={}){
+export async function scanImageBackup(file,{onImage=async()=>{},onFonts=async()=>{},onProgress=()=>{}}={}){
  const reader=file.stream().getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
  let buf='',pos=0,ended=false,bytes=0,count=0,format=null,schema=null,hasData=false,hasPortraits=false;
  const bad=()=>new Error('이미지 백업 JSON이 손상되었거나 끝까지 다운로드되지 않았어요.');

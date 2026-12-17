@@ -635,7 +635,9 @@ await test('배포 파일', 'precache.json이 최신이다 (파일을 추가했�
   const listed = new Set(readJson('precache.json').files); const SKIP = new Set(['tests', 'tools', 'docs', 'node_modules', 'precache.json', 'sw.js']);
   const actual = [];
   (function walk(d) { for (const n of readdirSync(d)) { if (SKIP.has(n) || n.startsWith('.')) continue; const p = join(d, n); if(['assets/ui','assets/common/backgrounds'].includes(relative(ROOT,p).split('\\').join('/')))continue; statSync(p).isDirectory() ? walk(p) : actual.push(relative(ROOT, p).split('\\').join('/')); } })(ROOT);
-  const missing = actual.filter(f => !listed.has(f)); assert(!missing.length, '목록에 빠짐: ' + missing.join(', '));
+  const lazy=new Set(['core/super-league.js','core/super-league-worker.js','src/super-leagueview.js','core/drive-sync.js','core/drive-transport.js','core/drive-hash.js','src/drive-syncview.js']);
+  assert([...lazy].every(f=>actual.includes(f)&&!listed.has(f)),'주문형 모듈 계약');
+  const missing = actual.filter(f => !listed.has(f)&&!lazy.has(f)); assert(!missing.length, '목록에 빠짐: ' + missing.join(', '));
   const extra=[...listed].filter(f=>f!=='./'&&!actual.includes(f));assert(!extra.length,'오래된 목록: '+extra.join(', '));
   for(const g of gamesIndex.games)assert(listed.has('games/'+g.file),`${g.id}: offline module missing`);
 });

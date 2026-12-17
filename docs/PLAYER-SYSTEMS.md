@@ -12,3 +12,12 @@
 - [CHARACTER-RELATIONSHIPS](https://github.com/darkru2004/Boardarchive/blob/6b74d2f0415636a6aebc781757e09473f452f342/docs/CHARACTER-RELATIONSHIPS.md)
 - [CLUB-LEAGUE](https://github.com/darkru2004/Boardarchive/blob/6b74d2f0415636a6aebc781757e09473f452f342/docs/CLUB-LEAGUE.md)
 - [FAMILY-PROFILES](https://github.com/darkru2004/Boardarchive/blob/6b74d2f0415636a6aebc781757e09473f452f342/docs/FAMILY-PROFILES.md)
+
+
+## Google Drive 기기 간 동기화 V1 (2026-12-17)
+- 설정 → 데이터 관리 → Drive 동기화. 공용 웹 OAuth Client ID 기본값 내장(필요시 기기별 변경 가능). 동일 Google 계정 사용. Google Cloud에서 Drive API 활성화, OAuth 웹 클라이언트 승인된 JavaScript 원본 `https://darkru2004.github.io`, 동의 화면/테스트 사용자 설정. Client ID만 입력; 비밀키·리프레시 토큰 금지. 액세스 토큰은 메모리에서만 보유. GIS 및 drive.file 최소 범위.
+- BoardArchive 폴더 data.json(기록·캠페인·업적·가족·즐겨찾기·슈퍼리그), assets.json(이미지·아트·폰트) 독립 관리. BGM/기기 UI/토큰 미포함. 기존 로컬/수동 JSON 백업 유지.
+- 앱 자체 appProperties로 표시한 파일만 조회·정리. 읽은 기존 파일을 병합하고 새 파일의 크기와 SHA-256을 Drive 메타데이터와 검증한 뒤 이전 버전만 휴지통 이동. 성공 전 삭제 금지. 동시 실행에서 서로 보지 못한 후보 파일은 보존 후 다음 동기화에서 병합. 정상 상태 2개 파일, 충돌/실패/정리 지연 시 일시적으로 더 남을 수 있음. 영구 삭제 금지.
+- 경기 ID 중복/상이한 확정 결과 차단. 슈퍼리그 검증 및 전진 결과만 병합; 분기/상이한 인간 체크포인트는 중단. 캠페인은 마지막 확인된 공통 저장을 기준으로 한쪽만 진행한 경우 갱신, 두 기기의 서로 다른 진행은 충돌. 슈퍼리그 중간 저장 역시 공통 체크포인트 기준. 확인된 삭제 버전은 tombstone으로 재생성 방지. 가족 역할별 기존 병합 계약, 별명/활성 프로필 현재 기기 기준. 즐겨찾기 합집합. 이미지 삭제 전파하지 않음.
+- 기존 스트리밍 이미지 JSON 재사용, 슬롯별 해시와 수정일 비교, 같은 시각 다른 이미지는 중단. 이미지·폰트 설치 후 검증. 8MiB 재개 업로드, 세션 내 제한 재시도. 앱 종료/인증 만료 후 자동 재개 보장 없음. 변경 없는 확인된 파일 재다운로드 생략. 첫 동기화 및 변경 시 큰 파일 전체 전송 가능. 모바일 메모리·저장 공간 실기 검증 필요.
+- V1 사용자 직접 실행(전체/데이터/아트). 실시간·백그라운드 자동 동기화 미구현. 실제 OAuth·두 기기·대용량 전송 확인 후 검토. 데이터 안전 검사 통과 전 운영 반영 금지.
