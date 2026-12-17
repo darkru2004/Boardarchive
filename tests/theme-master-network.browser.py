@@ -125,144 +125,7 @@ def flip_settlement(page):
     }))""")
     values=[]
     for row in rows:
-        delta=re.search(r'([+-]?\d+)\s*
-    seats=page.locator('.f7-seat').evaluate_all("""a=>a.map(e=>[e.dataset.seat,e.querySelector('.f7-total')?.innerText||''])""")
-    totals={int(i):int(re.search(r'-?\d+',txt).group()) for i,txt in seats}
-    assert len(values)==len(totals) and sorted(v[1] for v in values)==sorted(totals.values()),('settlement totals not equal to seat totals',values,totals)
-    return {'rows':values,'seats':totals}
-def act_flip(page):
-    # Prefer STAY when legal, to exercise both humans and settle in bounded time.
-    b=page.locator('.f7-actionwrap button[data-m="1"]:not([disabled])')
-    if b.count() and b.first.is_visible():b.first.click(timeout=3000);return True
-    b=page.locator('.f7-actionwrap button[data-m]:not([disabled]),.f7-actionwrap button[data-first]:not([disabled])')
-    if b.count() and b.first.is_visible():b.first.click(timeout=3000);return True
-    return False
-def clean(page):
-    try:
-        page.evaluate('window.__ba?.activeGameCleanup?.()')
-        if page.locator('#onlineSheet').count():
-            b=page.locator('#onlineSheet').get_by_role('button',name='취소',exact=True)
-            if b.count():b.click(timeout=2000)
-    except Exception:pass
-
-try:
-    if not LIVE:
-        srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT),'--bind','127.0.0.1'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        relay=subprocess.Popen(['node',str(ROOT/'tests/fixtures/fake-ntfy.mjs')],env={**os.environ,'PORT':str(RELAY)},stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        time.sleep(1.2)
-    with sync_playwright() as p:
-        browser=p.chromium.launch(headless=True,args=['--no-sandbox','--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns'])
-        diagnose=os.environ.get('THEME_FLIP7_DIAG')=='1'
-        scenarios=[('flip7','casino','industrial',False),('flip7','casino','industrial',True)] if diagnose else [('uno','retro','classic',True)]
-        if COHORT:
-            cc,cp,ce=open_page(browser,{'width':390,'height':844'})
-            try: assigned=cp.evaluate("async()=>[...(await import('./src/theme-master-bridge.js')).MASTER_NETWORK_DEFAULT]")
-            finally:cc.close()
-            assert len(assigned)==len(set(assigned)) and all(gid in REGISTRY for gid in assigned),assigned
-            scenarios=[(gid,'classic','industrial',True) for gid in assigned]
-            print('V4_COHORT_SCOPE',len(assigned),'not assigned',sorted(set(REGISTRY)-set(assigned)),flush=True)
-        failures=[]
-        for gid,host_theme,guest_theme,v4 in scenarios:
-            query='&themeV4=off' if gid=='flip7' and not v4 else ''
-            hc,h,he=open_page(browser,{'width':1280,'height':800},query)
-            gc,g,ge=open_page(browser,{'width':390,'height':844},query)
-            try:
-                g.evaluate("""async ([gid,theme])=>{const m=await import('./src/theme-master-bridge.js');await m.saveMasterChoice(__ba,{scope:gid,value:theme});}""",[gid,guest_theme])
-                if COHORT:
-                    h.evaluate("""async gid=>{const m=await import('./src/theme-master-bridge.js');await m.saveMasterChoice(__ba,{scope:gid,value:'classic'})}""",gid)
-                before=[prefs(h),prefs(g)]
-                setup(h,g,gid)
-                if COHORT:
-                    g.wait_for_function("window.__themeWs?.views.some(v=>!v.lobby)" if LIVE else "window.__themeRtc?.views>0",timeout=30000)
-                    for page,theme in [(h,host_theme),(g,guest_theme)]:
-                        expect(page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first).to_be_attached(timeout=20000)
-                        selector='[data-v3-theme="'+theme+'"]' if gid=='flip7' else '[data-te-theme="'+theme+'"]'
-                        expect(page.locator(selector+':visible').first).to_be_visible(timeout=20000)
-                        assert not page.locator('[data-ba-theme-master="4"][data-ba-theme-id]:not([data-ba-theme-id="'+theme+'"])').count(), 'mixed theme ownership'
-                    assert before==[prefs(h),prefs(g)],'settings changed'
-                    assert not he and not ge,(he,ge)
-                    if LIVE:
-                        for page in (h,g):
-                            w=page.evaluate('window.__themeWs')
-                            assert not w['closes'] and not w['errors'],w
-                    print('PASS V4_COHORT',gid,'live Worker' if LIVE else 'local WebRTC',flush=True)
-                    continue
-                for page,theme in [(h,host_theme),(g,guest_theme)]:
-                    if not v4:
-                        assert page.locator('[data-ba-theme-master="4"]').count()==0
-                        continue
-                    expect(page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first).to_be_attached(timeout=15000)
-                    if gid=='flip7':
-                        score=page.locator('.f7-seat [data-v3-number-role=score-total]')
-                        expect(score.first).to_have_attribute('data-number-mode','text')
-                        assert score.count()>=3
-                        assert page.locator('[data-v3-theme="'+theme+'"]').count()>0
-                        assert page.locator('[data-ba-theme-v2]').count()==0
-                        assert page.locator('.f7-card[data-v3-owner],.f7-pile[data-v3-owner]').count()==0
-                    else:
-                        expect(page.locator('.g-uno [data-te-theme="'+theme+'"]').first).to_be_attached()
-                        assert page.locator('[data-v3-scope]').count()==0
-                moves=[0,0]
-                done=False
-                for i in range(5000 if gid=='uno' and LIVE else 2000 if gid=='uno' else 1800):
-                    if gid=='uno':
-                        finished=all(x.locator('.g-uno [data-a=finish]').count() for x in (h,g))
-                        if finished:done=True;break
-                        act=act_uno
-                    else:
-                        # The host must not advance a settlement before the guest receives it.
-                        if h.locator('.f7-actionwrap .f7-endtable').count():
-                            # Compare settlement text keyed by player name, independent of theme rendering.
-                            g.wait_for_selector('.f7-actionwrap .f7-endtable',timeout=60000)
-                            a=flip_settlement(h);b=flip_settlement(g)
-                            assert a==b,('settlement totals differ',a,b)
-                            if all(moves):done=True;break
-                            # A forced or bot-only round may end without both humans acting.
-                            next_button=h.locator('.f7-actionwrap button[data-m]:not([disabled])')
-                            assert next_button.count(),'match ended without both human actions'
-                            next_button.first.click()
-                            g.wait_for_selector('.f7-actionwrap .f7-endtable',state='detached',timeout=30000)
-                            continue
-                        act=act_flip
-                    for j,page in enumerate((h,g)):
-                        if act(page):moves[j]+=1
-                    h.wait_for_timeout(30 if gid=='uno' else 90)
-                assert done and all(moves),(gid,'both sides must act and reach settlement',moves)
-                if gid=='flip7':
-                    a=flip_settlement(h);b=flip_settlement(g)
-                    assert a['rows'] and a==b,('settlement totals differ',a,b)
-                    if LIVE:
-                        for page in (h,g):
-                            transport=page.evaluate('window.__themeWs')
-                            assert not transport['closes'] and not transport['errors'],transport
-                        assert any(v.get('between') and not v.get('busy') for v in g.evaluate('window.__themeWs.views')),'settled authoritative view absent'
-                else:
-                    assert g.locator('.g-uno .un-opp [data-id]').count()==0
-                    if LIVE:
-                        for page in (h,g):
-                            transport=page.evaluate('window.__themeWs')
-                            assert not transport['closes'] and not transport['errors'],transport
-                assert before==[prefs(h),prefs(g)],'settings changed during play'
-                assert not he and not ge,'page errors'
-                print('PASS connected',gid,'V4' if v4 else 'legacy','live Worker' if LIVE else 'local WebRTC','moves',moves,flush=True)
-                if diagnose and LIVE:print('FLIP7_TRANSPORT_OK',str([h.evaluate('window.__themeWs||null'),g.evaluate('window.__themeWs||null')]),flush=True)
-            except Exception as exc:
-                if COHORT:
-                    failure={'game':gid,'error':str(exc)[:500],'pageErrors':[he,ge]}
-                    failures.append(failure);print('V4_COHORT_FAIL',str(failure),flush=True)
-                    continue
-                if not diagnose:raise
-                state=lambda page:page.evaluate("""()=>({action:document.querySelector('.f7-actionwrap')?.innerText,round:document.querySelector('.f7-round')?.innerText,remaining:document.querySelector('.f7-remain')?.innerText,totals:[...document.querySelectorAll('.f7-total')].map(e=>e.innerText),decision:document.querySelector('.f7-decision')?.innerText})""")
-                failure={'v4':v4,'error':str(exc)[:500],'host':state(h),'guest':state(g),'pageErrors':[he,ge],'transport':[h.evaluate('window.__themeWs||null'),g.evaluate('window.__themeWs||null')]}
-                failures.append(failure);print('FLIP7_DIAG_FAIL',str(failure),flush=True)
-            finally:
-                clean(h);clean(g);hc.close();gc.close()
-        browser.close()
-        if failures:raise AssertionError('Theme network failures: '+str(len(failures)))
-finally:
-    if relay:relay.terminate();relay.wait(timeout=10)
-    if srv:srv.terminate();srv.wait(timeout=10)
-,row['delta'])
+        delta=re.search(r'([+-]?\d+)\s*$',row['delta'])
         total=re.fullmatch(r'\s*(-?\d+)\s*점\s*',row['total'])
         assert delta and total,('invalid settlement markup',row)
         values.append((int(delta.group(1)),int(total.group(1))))
@@ -270,6 +133,7 @@ finally:
     values.sort()
     seats=page.locator('.f7-seat').evaluate_all("""a=>a.map(e=>[e.dataset.seat,e.querySelector('.f7-total')?.innerText||''])""")
     totals={int(i):int(re.search(r'-?\d+',txt).group()) for i,txt in seats}
+    assert len(values)==len(totals) and sorted(v[1] for v in values)==sorted(totals.values()),('settlement totals not equal to seat totals',values,totals)
     return {'rows':values,'seats':totals}
 def act_flip(page):
     # Prefer STAY when legal, to exercise both humans and settle in bounded time.
