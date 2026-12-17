@@ -29,7 +29,7 @@ try:
         browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
         for gid,selector,minimum in cases:
             context=browser.new_context(viewport={'width':390,'height':844})
-            page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda m:warnings.append(m.text) if m.type in ('warning','error') else None)
             try:
                 page.goto(url)
                 page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
@@ -62,7 +62,7 @@ try:
                 page.evaluate('window.__ba.activeGameCleanup?.()')
                 assert page.locator('[data-ba-theme-master="4"]').count()==0
             except Exception as e:
-                fail.append({'game':gid,'error':str(e),'pageerrors':errors});print('FAIL',gid,str(e),errors,flush=True)
+                fail.append({'game':gid,'error':str(e),'pageerrors':errors});print('FAIL',gid,str(e),errors,'console',warnings[-12:],flush=True)
                 page.screenshot(path=f'/tmp/theme-master-v4/{gid}-failure.png',full_page=True)
             finally:context.close()
         context=browser.new_context(viewport={'width':390,'height':844})
@@ -85,15 +85,17 @@ try:
         page.evaluate('window.__ba.activeGameCleanup?.()')
         print('PASS V4 explicit settings save / reload on default URL and legacy settings unchanged',flush=True)
         page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id=nothanks]')
-        page.evaluate("""async()=>{let p=await __ba.storage.get('settings','themeMasterV4Prefs');p.components.all.font='vintage';p.components.all.number='classic';await __ba.storage.put('settings','themeMasterV4Prefs',p)}""")
+        page.evaluate("""async()=>{let p=await __ba.storage.get('settings','themeMasterV4Prefs');p.components.all.ui='vintage';p.components.all.font='vintage';p.components.all.number='classic';await __ba.storage.put('settings','themeMasterV4Prefs',p)}""")
         page.click('#nav a[data-tab=settings]');page.click('[data-st=deco]')
         expect(page.locator('#themeV4Save')).to_be_enabled()
         for sel in ['#themeV4Trial','#presentationCard','#themeV2PilotCard']:assert page.locator(sel).count()==1
+        page.locator('#themeV4Scope').select_option('all')
         page.locator('#themeV4Pins').locator('..').evaluate('e=>e.open=true')
-        page.click('[data-v4-clear-pin=font]')
+        assert page.locator('[data-v4-clear-pin=font],[data-v4-clear-pin=number]').count()==0
+        page.click('[data-v4-clear-pin=ui]')
         expect(page.locator('#themeV4Status')).to_contain_text('해제 완료')
         prefs_after=page.evaluate('__ba.storage.get("settings","themeMasterV4Prefs")')
-        assert prefs_after['components']['all']=={'number':'classic'},prefs_after
+        assert prefs_after['components']['all']=={'font':'vintage','number':'classic'},prefs_after
         assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys[:-1])
         # All profiles render an actual preview using the same palette.
         for tid in ['classic','casino','retro','casual','mystery','modern','industrial','fantasy','nature','vintage']:

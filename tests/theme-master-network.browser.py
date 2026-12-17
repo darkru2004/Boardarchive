@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright, expect, TimeoutError as Playwri
 ROOT=Path(__file__).resolve().parent.parent
 LIVE=os.environ.get('THEME_NETWORK_LIVE')=='1'
 COHORT=os.environ.get('THEME_NETWORK_COHORT')=='1'
-REGISTRY={g['id']:g for g in json.loads((ROOT/'games/index.json').read_text())['games'] if g.get('net',{}).get('guests',0)>=1 and not g.get('retired') and not g.get('test') and g['id'] not in ('project-l','mint-delivery')}
+REGISTRY={g['id']:g for g in json.loads((ROOT/'games/index.json').read_text())['games'] if g.get('net',{}).get('guests',0)>=1 and not g.get('retired') and not g.get('test')}
 PORT=8158
 RELAY=8202
 BASE='https://darkru2004.github.io/Boardarchive/' if LIVE else f'http://127.0.0.1:{PORT}/'
@@ -118,10 +118,21 @@ def act_uno_once(page):
     return False
 def flip_settlement(page):
     # Names are perspective-dependent. Compare scores and stable seat IDs.
-    rows=page.locator('.f7-endtable > div').all_text_contents()
-    values=sorted(tuple(int(n) for n in re.findall(r'[+\-]?\d+',row)[-2:]) for row in rows)
+    rows=page.locator('.f7-endtable > div').evaluate_all("""rows=>rows.map(row=>({
+      delta:[...row.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(''),
+      total:row.querySelector('b')?.textContent||''
+    }))""")
+    values=[]
+    for row in rows:
+        delta=re.search(r'([+-]?\d+)\s*$',row['delta'])
+        total=re.fullmatch(r'\s*(-?\d+)\s*점\s*',row['total'])
+        assert delta and total,('invalid settlement markup',row)
+        values.append((int(delta.group(1)),int(total.group(1))))
+    assert values,'settlement rows absent'
+    values.sort()
     seats=page.locator('.f7-seat').evaluate_all("""a=>a.map(e=>[e.dataset.seat,e.querySelector('.f7-total')?.innerText||''])""")
     totals={int(i):int(re.search(r'-?\d+',txt).group()) for i,txt in seats}
+    assert len(values)==len(totals) and sorted(v[1] for v in values)==sorted(totals.values()),('settlement differs from seats',values,totals)
     return {'rows':values,'seats':totals}
 def act_flip(page):
     # Prefer STAY when legal, to exercise both humans and settle in bounded time.
@@ -147,7 +158,15 @@ try:
         browser=p.chromium.launch(headless=True,args=['--no-sandbox','--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns'])
         diagnose=os.environ.get('THEME_FLIP7_DIAG')=='1'
         scenarios=[('flip7','casino','industrial',False),('flip7','casino','industrial',True)] if diagnose else [('uno','retro','classic',True)]
-        if COHORT:scenarios=[(gid,'classic','industrial',True) for gid in REGISTRY]
+        if COHORT:
+            cc,cp,ce=open_page(browser,{'width':390,'height':844})
+            try:
+                assigned=cp.evaluate("""async()=>{const m=await import('./src/theme-master-bridge.js');const s=await import('./core/theme-spec.js');return m.MASTER_NETWORK_DEFAULT.filter(id=>!s.usesNativePresentation((__ba.allGames||__ba.games).find(g=>g.id===id)))}""")
+            finally:
+                cc.close()
+            assert len(assigned)==len(set(assigned)) and all(gid in REGISTRY for gid in assigned),assigned
+            scenarios=[(gid,'classic','industrial',True) for gid in assigned]
+            print('V4_COHORT_SCOPE',len(assigned),'legacy or native outside V4',sorted(set(REGISTRY)-set(assigned)),flush=True)
         failures=[]
         for gid,host_theme,guest_theme,v4 in scenarios:
             query='&themeV4=off' if gid=='flip7' and not v4 else ''

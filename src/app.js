@@ -39,7 +39,8 @@ let archiveFx=null,archiveButtonFX=null,archiveFxGeneration=0;
 async function refreshArchiveButtonFX(app){
  const generation=++archiveFxGeneration;
  try{
-  const rows=await app.storage.getMany('portraits',ARCHIVE_FX_GROUPS.map(g=>'art:uno:'+g+':01'));
+  const keys=ARCHIVE_FX_GROUPS.map(g=>'art:uno:'+g+':01').filter(k=>app.portraits.has(k));
+  const rows=keys.length?await app.storage.getMany('portraits',keys):[];
   if(generation!==archiveFxGeneration)return;
   const art=new Map(rows.filter(r=>isSafePortrait(r.value?.dataUrl)).map(r=>[r.key,r.value.dataUrl]));
   archiveButtonFX?.dispose();archiveButtonFX=null;
