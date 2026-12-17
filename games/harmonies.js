@@ -491,7 +491,7 @@ export function mount(container,ctx){
    c.points.forEach((v,i)=>{
     const t=e('span','hm-score-value'),img=e('img','hm-score-symbol');t.dataset.placed=String(i<placed);
     t.setAttribute('aria-label',v+'점 · '+(i<placed?'획득':'미획득'));
-    img.src=new URL('../assets/harmonies/card-scores/'+v+'.png',import.meta.url).href;
+    img.src=new URL('./harmonies-assets/card-scores/'+v+'.png',import.meta.url).href;
     img.alt=String(v);img.draggable=false;img.width=240;img.height=192;t.append(img);track.append(t);
    });
   }
