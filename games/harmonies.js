@@ -313,6 +313,120 @@ const CSS=`
  .g-harmonies .hm-bottom{grid-column:1/-1;grid-row:4}
 }
 
+
+/* Harmonies nature finish: fixed regions, independent art and placement feedback. */
+.g-harmonies.g-harmonies{font-family:system-ui,"Noto Sans KR","Malgun Gothic",sans-serif;--hm-market-h:clamp(100px,calc((100vw - 35px)*.28 + 36px),20dvh);--hm-held-h:clamp(76px,12dvh,116px);--hm-tray-h:clamp(96px,13dvh,118px)}
+.g-harmonies .hm-layout{gap:3px}
+.g-harmonies .hm-market-cards,.g-harmonies .hm-held{position:relative;padding-top:19px;border-top:1px solid #a7b68a65}
+.g-harmonies .hm-market-cards::before,.g-harmonies .hm-held::before,.g-harmonies .hm-held[data-empty=true]::before,.g-harmonies .hm-tray-dock::before{position:absolute;inset:0 auto auto 3px;display:block;line-height:16px;height:16px;padding:0 6px;border-radius:0 0 5px 5px;background:#e6d7ae;color:#405437;font-size:10px;font-weight:750;pointer-events:none;z-index:1}
+.g-harmonies .hm-market-cards::before{content:'동물 카드 시장'}
+.g-harmonies .hm-held::before,.g-harmonies .hm-held[data-empty=true]::before{content:'보유 동물'}
+.g-harmonies .hm-market-cards>.hm-card{max-width:min(100%,calc((var(--hm-market-h) - 43px)*5/7))}
+.g-harmonies .hm-held .hm-card{flex-basis:calc((var(--hm-held-h) - 42px)*5/7)}
+.g-harmonies .hm-card .hm-action{font-weight:650}
+.g-harmonies .hm-card .hm-action:disabled{opacity:.58}
+.g-harmonies .hm-tray-dock{padding-top:16px;grid-template:minmax(0,1fr) 39px / minmax(0,1fr);gap:2px;border-top:1px solid #a7b68a65}
+.g-harmonies .hm-tray-dock::before{content:'중앙 토큰'}
+.g-harmonies .hm-market{grid-area:1/1;gap:4px;max-width:520px;width:100%;justify-self:center}
+.g-harmonies .hm-tray-dock[data-pending=true] .hm-market{visibility:visible;pointer-events:auto}
+.g-harmonies .hm-group{width:min(100%,58px);height:100%;max-height:58px;aspect-ratio:1;align-self:center}
+.g-harmonies .hm-group .hm-tray-anchor{width:23px;height:23px}
+.g-harmonies.g-harmonies .hm-group:disabled:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){opacity:.78}
+.g-harmonies .hm-group:empty{opacity:.4!important}
+.g-harmonies .hm-pending,.g-harmonies .hm-pending:empty{display:flex!important;grid-area:2/1;min-height:0;height:100%;gap:4px}
+.g-harmonies .hm-pending::before{content:'배치할 토큰';font-size:10px;font-weight:750;color:#526346;white-space:nowrap;margin-right:2px}
+.g-harmonies .hm-pending:empty::after{content:'받침대에서 토큰 3개 선택';font-size:11px;color:#6b785e}
+.g-harmonies .hm-pick{min-height:35px;height:35px;padding:2px 6px!important;min-width:44px;font-weight:650}
+.g-harmonies .hm-pick[data-sel=true]{outline:2px solid #6a934b;outline-offset:-2px}
+.g-harmonies .hm-board-frame{grid-template-rows:26px minmax(0,1fr)}
+.g-harmonies .hm-board-bar{border-top:1px solid #a7b68a65}
+.g-harmonies .hm-board-label{background:#e6d7ae99;border-radius:0 0 5px 5px;font-size:12px;padding:3px 7px}
+.g-harmonies .hm-board{background:radial-gradient(ellipse at center,#bed49a38,transparent 72%);border-radius:10px}
+.g-harmonies .hm-cell .hm-hex,.g-harmonies .hm-cell[data-legal=true] .hm-hex,.g-harmonies .hm-cell[data-locked=true] .hm-hex,.g-harmonies .hm-cell.hm-hover .hm-hex{background:transparent!important;clip-path:none}
+.g-harmonies[data-hex-art=true] .hm-cell .hm-hex::before{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.g-harmonies .hm-cell[data-legal=true] .hm-hex::after,.g-harmonies .hm-cell[data-locked=true] .hm-hex::after,.g-harmonies .hm-cell.hm-hover .hm-hex::after{background:linear-gradient(145deg,#dce9ae,#afc67f)}
+.g-harmonies[data-hex-art=true] .hm-cell[data-legal=true] .hm-hex::after,.g-harmonies[data-hex-art=true] .hm-cell[data-locked=true] .hm-hex::after,.g-harmonies[data-hex-art=true] .hm-cell.hm-hover .hm-hex::after{background:transparent}
+.g-harmonies .hm-board[data-selecting=true] .hm-cell[data-legal=false] .hm-hex{filter:brightness(.86) saturate(.8) drop-shadow(0 2px 1px #59472b30)}
+.g-harmonies .hm-cell[data-legal=true] .hm-hex::after{background:linear-gradient(145deg,#dce9ae,#afc67f)}
+.g-harmonies[data-hex-art=true] .hm-cell[data-legal=true] .hm-hex::after{background:transparent}
+.g-harmonies .hm-cell[data-legal=true] .hm-hex{filter:drop-shadow(0 0 1.5px #fff7b1) drop-shadow(0 2px 1px #59472b30)}
+.g-harmonies .hm-cell[data-legal=true] .hm-hex::before{filter:brightness(1.04)}
+.g-harmonies .hm-cell.hm-hover .hm-hex{filter:brightness(1.22) drop-shadow(0 0 2px #f2d76c)!important}
+.g-harmonies .hm-anchor .ba-token-visual{filter:drop-shadow(0 3px 1px #47362165)}
+.g-harmonies.g-harmonies .hm-held:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(180deg,#f4e5c473,#eee0b940)!important;border-radius:8px 8px 0 0!important}
+.g-harmonies.g-harmonies .hm-bottom:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){border-radius:0 0 8px 8px!important}
+.g-harmonies .hm-status{font-size:11px;font-weight:600}
+.g-harmonies .hm-end,.g-harmonies .hm-undo{font-weight:750}
+@media(orientation:portrait) and (min-width:650px){
+ .g-harmonies.g-harmonies{--hm-market-h:clamp(125px,18dvh,195px);--hm-held-h:clamp(100px,12dvh,145px)}
+ .g-harmonies .hm-market-cards>.hm-card{max-width:min(135px,calc((var(--hm-market-h) - 43px)*5/7))}
+}
+@media(orientation:landscape) and (min-width:680px){
+ .g-harmonies.g-harmonies{--hm-tray-h:clamp(53px,13dvh,74px)}
+ .g-harmonies .hm-tray-dock{width:min(100%,840px);grid-template:minmax(0,1fr) / minmax(0,1.2fr) minmax(0,1fr);gap:8px;padding-top:13px}
+ .g-harmonies .hm-pending,.g-harmonies .hm-pending:empty{grid-area:1/2;flex-wrap:nowrap}
+ .g-harmonies .hm-market-cards>.hm-card{max-width:120px}
+ .g-harmonies .hm-held .hm-card{width:100%;max-width:120px}
+}
+
+
+/* CardKit inspector uses the same full 5:7 face as the market; explicit block
+   size avoids collapsed absolutely-positioned faces in modal/theme layouts. */
+.g-harmonies .hm-animal{background:#dce3c9;isolation:isolate}
+.g-harmonies .hm-face[data-frame=true]>.hm-animal{background:#dce3c9}
+.g-harmonies .hm-animal::before{content:'';position:absolute;inset:-5px;background:var(--hm-animal-art,none) center/cover no-repeat;filter:blur(5px);opacity:.55;z-index:0;pointer-events:none}
+.g-harmonies .hm-animal img{inset:4% 5%;width:90%;height:92%;max-width:none;max-height:none;object-fit:contain;object-position:center;z-index:1}
+.g-harmonies .ba-card-inspector-panel{display:flex!important;flex-direction:column!important;align-items:center!important;gap:7px;min-width:0}
+.g-harmonies .ba-card-inspector-panel>.ba-card-inspector-card{position:relative!important;display:block!important;flex:0 0 auto!important;width:min(72vw,300px,36dvh)!important;height:min(100.8vw,420px,50.4dvh)!important;min-height:min(100.8vw,420px,50.4dvh)!important;aspect-ratio:5/7;overflow:hidden;border-radius:7%;box-shadow:0 5px 15px #283b3250;container-type:inline-size}
+.g-harmonies .ba-card-inspector-card>.ba-card-body{position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;transform:none!important}
+.g-harmonies .ba-card-inspector-close{align-self:flex-end!important;min-height:36px!important;min-width:46px!important;padding:4px 8px!important}
+.g-harmonies .ba-card-inspector-panel>.hm-detail-note{width:100%;font-size:12px;line-height:1.4;margin:0;padding:5px 8px}
+.g-harmonies .ba-card-inspector-panel>.hm-detail-select{width:100%}
+@media(orientation:landscape) and (min-width:680px){
+ .g-harmonies .ba-card-inspector-panel>.ba-card-inspector-card{width:min(220px,36dvh)!important;height:min(308px,50.4dvh)!important;min-height:min(308px,50.4dvh)!important}
+}
+
+
+/* Final composition: keep the physical pieces, give the landscape a shared visual base. */
+.g-harmonies .hm-board{background:radial-gradient(ellipse at 50% 50%,#bfd69c45 0%,#d4e4b525 52%,transparent 76%)}
+.g-harmonies .hm-cell .hm-hex{filter:drop-shadow(0 3px 1px #6e573344)}
+.g-harmonies .hm-cell[data-occupied=false] .hm-hex::before{filter:saturate(.83) brightness(1.04)}
+.g-harmonies .hm-cell[data-occupied=true] .hm-hex::before{filter:saturate(1.06)}
+.g-harmonies .hm-cell .hm-placement-mark{position:absolute;inset:2px 2px 6px;pointer-events:none;z-index:1;opacity:0;background:#fff5ae;clip-path:polygon(evenodd,25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%,25% 0,27% 6%,7% 50%,27% 94%,73% 94%,93% 50%,73% 6%,27% 6%);filter:none}
+.g-harmonies .hm-cell[data-legal=true] .hm-placement-mark{opacity:.8}
+.g-harmonies .hm-cell.hm-hover .hm-placement-mark{opacity:1;background:#fffdf0}
+.g-harmonies .hm-anchor .ba-token-visual{filter:drop-shadow(0 3px 1px #45362570)}
+.g-harmonies .hm-anchor[data-cube=true] .ba-token-visual{filter:drop-shadow(0 2px 1px #382a1877)}
+.g-harmonies .hm-anchor[data-cube=false] .hm-fallback-token{width:57px;height:46px}
+.g-harmonies .hm-tray-dock[data-stage=placed] .hm-pending:empty::after{content:'토큰 배치 완료'}
+.g-harmonies .hm-tray-dock[data-stage=waiting] .hm-pending:empty::after{content:'상대 차례 또는 대기 중'}
+.g-harmonies .hm-group[data-empty=true]{opacity:.42!important}
+.g-harmonies .hm-card[data-empty=true] .hm-card-mount{border-color:#a6b48b66}
+.g-harmonies .hm-status{font-variant-numeric:tabular-nums}
+.g-harmonies .hm-end:disabled{opacity:.48}
+.g-harmonies .hm-undo:disabled{opacity:.45}
+@media(orientation:portrait),(max-width:679px){
+ .g-harmonies.g-harmonies{--hm-held-h:clamp(112px,15dvh,144px);--hm-tray-h:clamp(88px,12dvh,108px)}
+ .g-harmonies .hm-layout{grid-template-columns:minmax(0,1.6fr) minmax(124px,1fr);grid-template-rows:var(--hm-head-h) var(--hm-market-h) var(--hm-tray-h) minmax(0,1fr) var(--hm-held-h);column-gap:0;row-gap:3px}
+ .g-harmonies :is(.hm-head,.hm-market-cards,.hm-tray-dock,.hm-board-frame){grid-column:1/-1}
+ .g-harmonies .hm-held,.g-harmonies .hm-held[data-empty=true]{grid-row:5;grid-column:1;align-items:start;padding:19px 3px 3px;gap:5px;flex-wrap:nowrap}
+ .g-harmonies .hm-held .hm-card{flex:0 0 clamp(48px,calc((var(--hm-held-h) - 42px)*5/7),78px);max-width:none}
+ .g-harmonies.g-harmonies .hm-held:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(150deg,#f4e7c7c7,#e9dbb6aa)!important;border-radius:9px 0 0 9px!important}
+ .g-harmonies.g-harmonies .hm-bottom:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){grid-column:2;grid-row:5;border-radius:0 9px 9px 0!important;background:linear-gradient(150deg,#f4e7c7c7,#e9dbb6aa)!important;border-left:1px solid #c0aa7555!important;padding:5px!important}
+ .g-harmonies .hm-actions{display:flex;flex-wrap:wrap;align-content:center;justify-content:flex-end;gap:4px;height:100%;overflow-y:auto}
+ .g-harmonies .hm-status{flex:0 0 100%;text-align:center;font-size:11px;line-height:1.25;padding:4px 2px;background:#f9f4e1b0;border-radius:6px}
+ .g-harmonies .hm-actions button{flex:1 1 45%;min-width:0;min-height:32px!important;height:auto;padding:4px 3px!important;font-size:clamp(10px,2.8vw,13px);white-space:normal;line-height:1.2}
+ .g-harmonies .hm-actions .hm-end{min-height:38px!important}
+ .g-harmonies .hm-market-cards{justify-self:stretch}
+ .g-harmonies .hm-tray-dock{grid-template:minmax(0,1fr) 35px / minmax(0,1fr)}
+ .g-harmonies .hm-group{max-height:52px}
+ .g-harmonies .hm-pick{height:33px;min-height:33px}
+}
+@media(orientation:portrait) and (min-width:650px){
+ .g-harmonies.g-harmonies{--hm-held-h:clamp(130px,15dvh,180px)}
+ .g-harmonies .hm-held .hm-card{flex-basis:clamp(66px,calc((var(--hm-held-h) - 42px)*5/7),105px)}
+}
+
 `;
 export function mount(container,ctx){
  const doc=container.ownerDocument,root=doc.createElement('section');root.className='g-harmonies';container.append(root);
@@ -338,7 +452,7 @@ export function mount(container,ctx){
  const tokenImage=(group,num)=>{const src=group==='land'?terrainArt(num):group==='cube'?cubeArt(num):art(group,num);if(!src||!/^data:image\//.test(src))return null;const img=e('img');img.src=src;img.alt='';img.draggable=false;return img;};
  const dot=(color)=>{const n=e('span','hm-token');n.title=labels[color];n.setAttribute('aria-label',labels[color]);const img=tokenImage('land',color);if(img)n.append(img);else{n.dataset.fallback='true';n.style.setProperty('--token-color',colors[color]);n.textContent=labels[color].slice(0,1)}return n;};
  function face(c,placed=0){
-  const n=e('div','hm-face'),a=e('div','hm-animal',icons[c.id]),im=tokenImage('animal',c.id+1);if(im)a.replaceChildren(im);
+  const n=e('div','hm-face'),a=e('div','hm-animal',icons[c.id]),im=tokenImage('animal',c.id+1);if(im){a.replaceChildren(im);a.style.setProperty('--hm-animal-art','url("'+im.src+'")');}
   n.dataset.spirit=String(c.spirit);n.append(a,e('div','hm-name',names[c.id]));
   const pat=e('div','hm-pattern'),ns='http://www.w3.org/2000/svg',node=(tag,attrs={})=>{const el=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el;};
   // Fit all stacks and target rings in a dedicated vector view box, never in the score row.
@@ -366,13 +480,13 @@ export function mount(container,ctx){
   const c=CARDS[rec.id],p=root.querySelector('.ba-card-inspector[open] .ba-card-inspector-panel');if(!p)return;
   ctx.ui?.role?.(p.parentElement,'panel-modal');ctx.ui?.role?.(p.querySelector('.ba-card-inspector-close'),'button-secondary');
   p.append(e('p','hm-detail-note',c.spirit?spiritHints[rec.id-32]:'누적 점수 · '+c.points.join(' / ')),e('p','hm-detail-note','주황 테두리 = 큐브를 놓을 칸. 회전 가능, 반사 불가.'+(c.pattern.some(x=>x[2].includes(0))?' 점선 토큰은 산·나무 줄기·건물 중 하나인 기초입니다.':'')));
-  if(rec.move&&legal().some(m=>same(m,rec.move))){const action=btn(rec.mode==='draft'?'가져오기':'선택',()=>{cardKit.closeInspector();act(rec.move)},'hm-detail-select');ctx.ui?.role?.(action,'button-primary');p.append(action);}
+  if(rec.move&&legal().some(m=>same(m,rec.move))){const action=btn(rec.mode==='draft'?'가져오기':'선택',()=>{cardKit.closeInspector();act(rec.move)},'hm-detail-select');ctx.ui?.role?.(action,'button-primary');p.append(action);}else if(rec.mode==='held'&&legal().some(m=>m.type==='settle'&&m.id===rec.id)){const action=btn('배치할 동물 선택',()=>{cardKit.closeInspector();sel={type:'settle',id:rec.id};refreshSelection()},'hm-detail-select');ctx.ui?.role?.(action,'button-primary');p.append(action);}
  }
  function scorePanel(){if(!s)return;const p=s.players[watch],d=scoreDetails(p,s.side),box=open((playerInfo(p.seat)?.name??'플레이어')+' · '+score(p,s.side)+'점');for(const [k,v] of Object.entries(d))box.append(detailRow(scoreNames[k],v+'점'));box.append(e('p','','빈칸 '+p.board.filter(x=>!x.length).length+' / 23 · 동물 '+p.cubes.filter(c=>c!==null&&!CARDS[c].spirit).length+'마리'));}
  const detailRow=(label,value)=>{const row=e('div','hm-detail-row');row.append(e('span','',label),e('b','',value));return row};
  const deckBadge=e('span','hm-deck');const scoreBtn=btn('점수',scorePanel,'hm-score-button');ctx.ui?.role?.(scoreBtn,'button-secondary');head.append(deckBadge,scoreBtn);boardLabel.textContent='내 보드';
- for(let i=0;i<CELLS.length;i++){const [x,y]=xy(CELLS[i]),n=btn('',()=>{},'hm-cell');n.style.left=x+'px';n.style.top=y+'px';n.dataset.cell=String(i);n.style.zIndex=String(Math.round(y/2)+1);n.append(e('div','hm-hex'));n.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();chooseCell(i);}};for(let j=0;j<4;j++){const a=e('div','hm-anchor');a.style.top='calc(50% + '+(8-j*14)+'px)';a.style.zIndex=String(j+1);a.dataset.cube=String(j===3);a.hidden=true;n.append(a);anchors.set(i+':'+j,a);}world.append(n);cells.push(n);}
- const camera=BoardSpace.createCamera({bounds:{x:-46,y:-75,width:356,height:423},viewportWidth:320,viewportHeight:320,maxZoom:3,padding:5});
+ for(let i=0;i<CELLS.length;i++){const [x,y]=xy(CELLS[i]),n=btn('',()=>{},'hm-cell');n.style.left=x+'px';n.style.top=y+'px';n.dataset.cell=String(i);n.style.zIndex=String(Math.round(y/2)+1);n.append(e('div','hm-hex'),e('span','hm-placement-mark'));n.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();chooseCell(i);}};for(let j=0;j<4;j++){const a=e('div','hm-anchor');a.style.top='calc(50% + '+(9-j*17)+'px)';a.style.zIndex=String(j+1);a.dataset.cube=String(j===3);a.hidden=true;n.append(a);anchors.set(i+':'+j,a);}world.append(n);cells.push(n);}
+ const camera=BoardSpace.createCamera({bounds:{x:-44,y:-62,width:352,height:405},viewportWidth:320,viewportHeight:320,maxZoom:3,padding:5});
  const drawCamera=()=>{const c=camera.snapshot();world.style.transform='translate('+(c.viewportWidth/2-c.x*c.scale)+'px,'+(c.viewportHeight/2-c.y*c.scale)+'px) scale('+c.scale+')'};
  const resize=()=>{const w=board.clientWidth,h=board.clientHeight,c=camera.snapshot();if(w&&h&&(w!==c.viewportWidth||h!==c.viewportHeight)){camera.resize(w,h);drawCamera()}};
  const ro=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;ro?.observe(board);
@@ -381,16 +495,16 @@ export function mount(container,ctx){
  const gestures=BoardSpace.bindGestures(board,camera,{enabled:()=>!drag?.active,onChange:drawCamera,onTap:p=>{const rect=board.getBoundingClientRect(),i=hit({x:p.x+rect.left,y:p.y+rect.top});if(i!==null)chooseCell(i)}});
  for(const [t,fn] of [['−',()=>camera.zoomAt(camera.snapshot().zoom/1.35)],['+',()=>camera.zoomAt(camera.snapshot().zoom*1.35)],['전체',()=>camera.reset()]]){const control=btn(t,()=>{fn();drawCamera()});ctx.ui?.role?.(control,'button-secondary');tools.append(control)};
  let tokens=null;
- const tokenDefs=COLORS.slice(1).map((_,i)=>({type:'land'+(i+1),kind:'resource',label:labels[i+1],material:'wood',size:54,artKey:'land'+(i+1),fallback:{shape:'circle',color:colors[i+1],glyph:labels[i+1].slice(0,1)}})).concat([{type:'cube',kind:'marker',label:'동물 큐브',size:27,material:'wood',artKey:'cube',fallback:{shape:'square',color:'#ed9a3e',glyph:'•'}},{type:'spirit',kind:'marker',label:'정령 큐브',size:27,material:'wood',artKey:'spirit',fallback:{shape:'square',color:'#eee3ad',glyph:'✦'}}]);
+ const tokenDefs=COLORS.slice(1).map((_,i)=>({type:'land'+(i+1),kind:'resource',label:labels[i+1],material:'wood',size:62,artKey:'land'+(i+1),fallback:{shape:'circle',color:colors[i+1],glyph:labels[i+1].slice(0,1)}})).concat([{type:'cube',kind:'marker',label:'동물 큐브',size:27,material:'wood',artKey:'cube',fallback:{shape:'square',color:'#ed9a3e',glyph:'•'}},{type:'spirit',kind:'marker',label:'정령 큐브',size:27,material:'wood',artKey:'spirit',fallback:{shape:'square',color:'#eee3ad',glyph:'✦'}}]);
  const trayDefs=COLORS.slice(1).map((_,i)=>({type:'small'+(i+1),kind:'resource',label:labels[i+1],material:'wood',size:23,artKey:'land'+(i+1),fallback:{shape:'circle',color:colors[i+1],glyph:labels[i+1].slice(0,1)}}));
  if(ctx.tokens?.mount)tokens=ctx.tokens.mount(root,{definitions:tokenDefs.concat(trayDefs),resolveAnchor:l=>anchors.get(l.anchorId)||trayAnchors.get(l.anchorId),resolveArt:id=>id.startsWith('land')?terrainArt(+id.slice(4)):cubeArt(id==='spirit'?2:1),fxOwner:'game'});
  function trayPiece(parent,key,color){const anchor=e('span','hm-tray-anchor');anchor.title=labels[color];parent.append(anchor);trayAnchors.set(key,anchor);trayPieces.push({id:'tray-'+key,type:'small'+color,quantity:1,location:{boardId:'harmonies',anchorId:key},visibility:'public',interactive:false});}
  function selectedMove(cell,selection=sel){return selection?legal().find(m=>m.type===selection.type&&m.cell===cell&&(m.type==='place'?m.color===selection.color:m.id===selection.id)):null}
  function chooseCell(i){const m=selectedMove(i);if(m)act(m);}
  function renderBoard(){
-  const p=s.players[watch],ts=[];boardLabel.textContent=(watch===me()?'내 보드':(playerInfo(p.seat)?.name??'상대')+' 보드')+' · '+score(p,s.side)+'점';
-  for(let i=0;i<23;i++){const st=p.board[i],cube=p.cubes[i],n=cells[i];n.dataset.legal=String(!!selectedMove(i));n.dataset.locked=String(cube!==null);n.setAttribute('aria-label',(i+1)+'번 칸 '+st.map(c=>labels[c]).join(' ') +(cube!==null?' '+names[cube]:''));
-   for(let j=0;j<4;j++){const a=anchors.get(i+':'+j),visible=j===3?cube!==null:j<st.length;a.hidden=!visible;if(j===3)a.style.top='calc(50% + '+(8-(st.length-1)*14-21)+'px)';if(!visible)continue;
+  const p=s.players[watch],ts=[];board.dataset.selecting=String(!!sel&&human());boardLabel.textContent=(watch===me()?'내 보드':(playerInfo(p.seat)?.name??'상대')+' 보드')+' · '+score(p,s.side)+'점';
+  for(let i=0;i<23;i++){const st=p.board[i],cube=p.cubes[i],n=cells[i];n.dataset.occupied=String(st.length>0);n.dataset.legal=String(!!selectedMove(i));n.dataset.locked=String(cube!==null);n.setAttribute('aria-label',(i+1)+'번 칸 '+st.map(c=>labels[c]).join(' ') +(cube!==null?' '+names[cube]:''));
+   for(let j=0;j<4;j++){const a=anchors.get(i+':'+j),visible=j===3?cube!==null:j<st.length;a.hidden=!visible;if(j===3)a.style.top='calc(50% + '+(9-(st.length-1)*17-24)+'px)';if(!visible)continue;
     const type=j===3?(CARDS[cube].spirit?'spirit':'cube'):'land'+st[j];ts.push({id:'b'+watch+'-'+i+'-'+j,type,quantity:1,location:{boardId:'harmonies',anchorId:i+':'+j},visibility:'public',interactive:false});}
   }
   const applied=tokens?.setView({revision:++tokenRev,zones:[],tokens:ts.concat(trayPieces)},{animate:false})?.applied;
@@ -437,20 +551,20 @@ export function mount(container,ctx){
   render();save();
  }
  function render(){
-  if(dead||!s)return;rev++;deckBadge.replaceChildren();const back=tokenImage('back',1);if(back)deckBadge.append(back);deckBadge.append(doc.createTextNode(String(s.deck.length)));deckBadge.title='남은 동물 카드';market.replaceChildren();pending.replaceChildren();actions.replaceChildren();trayDock.dataset.pending=String(s.pending.length>0);trayAnchors.clear();trayPieces.length=0;
+  if(dead||!s)return;rev++;deckBadge.replaceChildren();const back=tokenImage('back',1);if(back)deckBadge.append(back);deckBadge.append(doc.createTextNode(String(s.deck.length)));deckBadge.title='남은 동물 카드';market.replaceChildren();pending.replaceChildren();actions.replaceChildren();trayDock.dataset.pending=String(s.pending.length>0);trayDock.dataset.stage=!human()?'waiting':s.taken&&!s.pending.length?'placed':'choose';trayAnchors.clear();trayPieces.length=0;
   s.players.forEach((p,i)=>{
    let r=seatNodes.get(p.seat);
    if(!r){const b=btn('',()=>{watch=s.seats.indexOf(p.seat);sel=null;render()},'hm-seat'),portrait=e('div','hm-portrait'),info=e('div','hm-seat-info'),name=e('span','hm-seat-name'),total=e('b','hm-seat-score'),sub=e('small','hm-seat-sub');const avatar=ctx.avatar?.(p.seat,'css');if(avatar?.nodeType)portrait.append(avatar);info.append(name,total,sub);b.append(portrait,info);ctx.ui?.role?.(b,'panel-player');ctx.ui?.role?.(total,'counter-score');seats.append(b);r={b,name,total,sub};seatNodes.set(p.seat,r);}
    const {b,name,total,sub}=r;b.dataset.watch=String(watch===i);b.dataset.active=String(s.active===i&&!s.over);name.textContent=p.seat===mySeat?'나':playerInfo(p.seat)?.name??'AI';const v=score(p,s.side);if(ctx.numberMotion?.bind)ctx.numberMotion.bind(total,'hm-score-'+p.seat,v,{tier:'standard',semanticRole:'score-total',minDigits:3,suffix:'점',popup:false});else total.textContent=v+'점';sub.textContent=p.cubes.filter(c=>c!==null).length+'마리 · '+p.board.filter(c=>!c.length).length+'칸';b.setAttribute('aria-label',name.textContent+' 보드 '+v+'점');
   });
-  const ls=legal();s.market.forEach((g,slot)=>{const b=btn('',()=>act({type:'take',slot}),'hm-group');b.disabled=!ls.some(m=>m.type==='take'&&m.slot===slot);g.forEach((c,j)=>trayPiece(b,'m'+slot+'-'+j,c));b.setAttribute('aria-label',g.map(c=>labels[c]).join(' '));market.append(b);});
+  const ls=legal();s.market.forEach((g,slot)=>{const b=btn('',()=>act({type:'take',slot}),'hm-group');b.disabled=!ls.some(m=>m.type==='take'&&m.slot===slot);b.dataset.empty=String(!g.length);g.forEach((c,j)=>trayPiece(b,'m'+slot+'-'+j,c));b.setAttribute('aria-label',g.map(c=>labels[c]).join(' '));market.append(b);});
   for(const c of new Set(s.pending)){const b=btn('',()=>{sel={type:'place',color:c};refreshSelection()},'hm-pick');trayPiece(b,'p'+c,c);b.append(doc.createTextNode('×'+s.pending.filter(x=>x===c).length));b.disabled=!ls.some(m=>m.type==='place'&&m.color===c);b.dataset.drag='place';b.dataset.color=String(c);pending.append(b);}
   status.textContent=s.over?'게임 종료':waiting?'상대 응답 대기':lost?'연결 끊김':(s.finalRound?'마지막 ':'')+s.round+'라운드 · '+(currentSeat(s)===mySeat?'내 차례':playerInfo(currentSeat(s))?.name??'상대')+(s.pending.length?' · 남은 토큰 '+s.pending.length:'');
   actions.append(status);const undoKind=terrainUndoKind();if(undoKind){const u=btn(undoKind==='take'?'↶ 선택 취소':'↶ 배치 취소',undoTerrain,'hm-undo');ctx.ui?.role?.(u,'button-secondary');actions.append(u)}
   if(watch!==me())actions.append(btn('내 보드',()=>{watch=me();sel=null;render()}));
   if(ls.some(m=>m.type==='discard')){const b=btn('카드 버리기',()=>{const d=open('버릴 카드 선택');for(const m of ls.filter(m=>m.type==='discard'))d.append(btn(names[s.display[m.slot]],()=>{closeOverlay();act(m)}));});actions.append(b)}
   const end=btn('턴 종료',()=>act({type:'end'}),'hm-end');end.disabled=!ls.some(m=>m.type==='end');ctx.ui?.role?.(end,'button-primary');actions.append(end);
-  if(s.pending.length&&human()&&(!sel||sel.type==='place'&&!s.pending.includes(sel.color)))sel={type:'place',color:s.pending[0]};
+  if(s.pending.length&&human()&&(!sel||sel.type==='place'&&!ls.some(m=>m.type==='place'&&m.color===sel.color))){const first=ls.find(m=>m.type==='place');sel=first?{type:'place',color:first.color}:null;}
   renderCards();refreshSelection();const active=s.over?null:currentSeat(s);if(active!==standingSeat){if(standingSeat!==null)ctx.standingAvatars?.set(standingSeat,0);if(active!==null)ctx.standingAvatars?.set(active,2);standingSeat=active;}resize();
  }
  function speak(seat,key='round.complete',fallback='good'){const line=ctx.dialogue?.say?.(seat,key,{eventId:'hm:'+event,fallback});if(!line)return;speech.textContent=(playerInfo(seat)?.name??'AI')+' · '+line;speech.hidden=false;clearTimeout(speechTimer);speechTimer=setTimeout(()=>speech.hidden=true,ctx.readMs?.(line)??2200);if(host)net.note?.('say',{seat,text:line});}
