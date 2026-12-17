@@ -369,6 +369,23 @@ const CSS=`
  .g-harmonies .hm-held .hm-card{width:100%;max-width:120px}
 }
 
+
+/* CardKit inspector uses the same full 5:7 face as the market; explicit block
+   size avoids collapsed absolutely-positioned faces in modal/theme layouts. */
+.g-harmonies .hm-animal{background:#dce3c9;isolation:isolate}
+.g-harmonies .hm-face[data-frame=true]>.hm-animal{background:#dce3c9}
+.g-harmonies .hm-animal::before{content:'';position:absolute;inset:-5px;background:var(--hm-animal-art,none) center/cover no-repeat;filter:blur(5px);opacity:.55;z-index:0;pointer-events:none}
+.g-harmonies .hm-animal img{inset:4% 5%;width:90%;height:92%;max-width:none;max-height:none;object-fit:contain;object-position:center;z-index:1}
+.g-harmonies .ba-card-inspector-panel{display:flex!important;flex-direction:column!important;align-items:center!important;gap:7px;min-width:0}
+.g-harmonies .ba-card-inspector-panel>.ba-card-inspector-card{position:relative!important;display:block!important;flex:0 0 auto!important;width:min(72vw,300px,36dvh)!important;height:min(100.8vw,420px,50.4dvh)!important;min-height:min(100.8vw,420px,50.4dvh)!important;aspect-ratio:5/7;overflow:hidden;border-radius:7%;box-shadow:0 5px 15px #283b3250;container-type:inline-size}
+.g-harmonies .ba-card-inspector-card>.ba-card-body{position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;transform:none!important}
+.g-harmonies .ba-card-inspector-close{align-self:flex-end!important;min-height:36px!important;min-width:46px!important;padding:4px 8px!important}
+.g-harmonies .ba-card-inspector-panel>.hm-detail-note{width:100%;font-size:12px;line-height:1.4;margin:0;padding:5px 8px}
+.g-harmonies .ba-card-inspector-panel>.hm-detail-select{width:100%}
+@media(orientation:landscape) and (min-width:680px){
+ .g-harmonies .ba-card-inspector-panel>.ba-card-inspector-card{width:min(220px,36dvh)!important;height:min(308px,50.4dvh)!important;min-height:min(308px,50.4dvh)!important}
+}
+
 `;
 export function mount(container,ctx){
  const doc=container.ownerDocument,root=doc.createElement('section');root.className='g-harmonies';container.append(root);
@@ -394,7 +411,7 @@ export function mount(container,ctx){
  const tokenImage=(group,num)=>{const src=group==='land'?terrainArt(num):group==='cube'?cubeArt(num):art(group,num);if(!src||!/^data:image\//.test(src))return null;const img=e('img');img.src=src;img.alt='';img.draggable=false;return img;};
  const dot=(color)=>{const n=e('span','hm-token');n.title=labels[color];n.setAttribute('aria-label',labels[color]);const img=tokenImage('land',color);if(img)n.append(img);else{n.dataset.fallback='true';n.style.setProperty('--token-color',colors[color]);n.textContent=labels[color].slice(0,1)}return n;};
  function face(c,placed=0){
-  const n=e('div','hm-face'),a=e('div','hm-animal',icons[c.id]),im=tokenImage('animal',c.id+1);if(im)a.replaceChildren(im);
+  const n=e('div','hm-face'),a=e('div','hm-animal',icons[c.id]),im=tokenImage('animal',c.id+1);if(im){a.replaceChildren(im);a.style.setProperty('--hm-animal-art','url("'+im.src+'")');}
   n.dataset.spirit=String(c.spirit);n.append(a,e('div','hm-name',names[c.id]));
   const pat=e('div','hm-pattern'),ns='http://www.w3.org/2000/svg',node=(tag,attrs={})=>{const el=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el;};
   // Fit all stacks and target rings in a dedicated vector view box, never in the score row.
