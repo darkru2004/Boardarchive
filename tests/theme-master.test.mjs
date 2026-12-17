@@ -133,10 +133,15 @@ test('persisted master OFF and per-game OFF prevent V4 in default and explicit t
  assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root}),null);
 });
 
-test('all connected registry entries use the same default decision on both presentation paths',async()=>{
- const {MASTER_NETWORK_DEFAULT}=await import('../src/theme-master-bridge.js');
- const ids=registry.filter(g=>!g.retired&&!g.test&&g.net?.guests>=1&&MASTER_TRIAL_GAMES.includes(g.id)).map(g=>g.id).sort();
- assert.deepEqual([...MASTER_NETWORK_DEFAULT].sort(),ids);
+test('connected registry explicitly distinguishes V4 network assignment and existing non-V4 presentation',async()=>{
+ const {MASTER_NETWORK_DEFAULT,masterRequest}=await import('../src/theme-master-bridge.js');
+ const connected=registry.filter(g=>!g.retired&&!g.test&&g.net?.guests>=1).map(g=>g.id).sort();
+ const ids=[...MASTER_NETWORK_DEFAULT].sort();
+ // Connection support does not authorize presentation changes, especially frozen LOBO 77.
+ const pending=['faraway','lobo-77','mint-delivery','project-l','uno-all-wild','uno-expansion','uno-golf','uno-no-mercy','uno-spin'].sort();
+ assert.equal(new Set(ids).size,ids.length);
+ assert(ids.every(id=>connected.includes(id)&&MASTER_TRIAL_GAMES.includes(id)));
+ assert.deepEqual(connected.filter(id=>!ids.includes(id)),pending);
  const root={ownerDocument:{defaultView:{location:{search:''},localStorage:{getItem:()=>null}}}};
  const app={games:registry,storage:{get:async()=>undefined,put:async()=>{throw Error('unexpected write')}},uiKitPrefs:{default:'auto',games:{}}};
  for(const id of ids){
@@ -144,6 +149,7 @@ test('all connected registry entries use the same default decision on both prese
   const b=await prepareMasterTrial({app,entry:{id},root,network:true});
   assert.deepEqual(b,a,id);
  }
+ for(const id of pending){assert.equal(masterRequest({entry:{id},root,network:true}),null,id);assert.equal(await prepareMasterTrial({app,entry:{id},root,network:true}),null,id);}
 });
 
 test('saved V4 ignores damaged legacy pilot and no longer reads old decisions',async()=>{

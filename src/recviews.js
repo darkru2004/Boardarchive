@@ -1,13 +1,13 @@
 // ================= 기록: 캐릭터별 통계 + 게임별 기록 페이지 =================
 import { gameActivity, matchesGame, orderedGames } from '../core/archive-catalog.js';
 import { h, avatar, modal, fmtDate, pct } from './ui.js';
+import { OFFICIAL_UNLOCKS, officialRecords, preseasonRecords } from '../core/career.js';
 import { DIFFICULTIES, DIFF_LABEL } from '../core/seating.js';
 import { listRecords } from '../core/records.js';
 import { filterByDifficulty, overall, gameStats, characterStats, botStats, coopStats, isCoop, humanWon, computeAchievements } from '../core/stats.js';
 import { achCtx } from './host.js';
 import {persistUnlocks} from '../core/achievements-v2.js';
 import {achievementPanel} from './achievementview.js';
-import {clubLeagueView} from './leagueview.js';
 
 const plainName = n => n.replace(/\s*\(.*\)\s*$/, '');
 const top = (title, sub, recHtml) => {
@@ -36,13 +36,18 @@ export function charDetail(app, id, bs, cs, gname) {
 
 // ---------- 기록 탭: 게임 목록 · 캐릭터별 통계 · 업적 ----------
 export async function recordsView(app, root) {
-  const recs = await listRecords(app.storage);
+  const raw = await listRecords(app.storage), recs = officialRecords(raw);
   const fdiff = getDiff(), frecs = filterByDifficulty(recs, fdiff);
   const ALL = app.allGames || app.games;
   const gname = id => plainName((ALL.find(g => g.id === id) || { name: `(없는 게임 ${id})` }).name);
-  root.append(top('플레이 기록', 'RECORD & ACHIEVEMENTS', `총 <b>${recs.length}</b>판`));
+  root.append(top('공식 플레이 기록', 'OFFICIAL ARCHIVE', `일반 <b>${recs.length}</b>판`));
   root.append(h('a',{class:'paper cl-entry',href:'#/records/super-league'},h('div',{},h('small',{},'SUPER LEAGUE'),h('b',{},'슈퍼리그'),h('span',{},'50인 통합 순위 · 동시 AI 경기 · 챔피언십')),h('strong',{},'›')));
-  root.append(h('a',{class:'paper cl-entry',href:'#/records/club-league'},h('div',{},h('small',{},'MONTHLY CLUB'),h('b',{},'클럽 리그 & 종합 컵'),h('span',{},'시즌 순위 · 지정 대진 10라운드')),h('strong',{},'›')));
+
+  root.append(h('a',{class:'paper cl-entry',href:'#/records/career'},h('div',{},h('small',{},'CAREER'),h('b',{},'나와 캐릭터 50인 커리어'),h('span',{},'일반 실전 + 공식 슈퍼리그 · 협력/솔로 별도')),h('strong',{},'›')));
+  root.append(h('a',{class:'paper cl-entry',href:'#/records/preseason'},h('div',{},h('small',{},'LEGACY'),h('b',{},'프리시즌 아카이브'),h('span',{},preseasonRecords(raw).length+'판 · 공식 통계에서 제외')),h('strong',{},'›')));
+  root.append(h('p',{class:'muted'},'아래 게임별·캐릭터별·업적 통계는 공식 일반 경기 기준입니다. 슈퍼리그 통산 성적은 커리어에서 확인하세요.'));
+
+  root.append(h('div',{class:'row wrap'},h('a',{class:'btn go',href:'#/records/rankings'},'공식 랭킹'),h('a',{class:'btn',href:'#/records/honors'},'명예의 전당'),h('a',{class:'btn',href:'#/records/opponents'},'상대 전적')));
 
   // 게임별 기록으로 가는 길
   const gs=gameStats(recs),cs0=coopStats(recs).byGame,activity=gameActivity(recs);
@@ -94,18 +99,24 @@ export async function recordsView(app, root) {
 
   // Historical achievements are also permanently recorded when the collection is opened.
   const comp = computeAchievements(recs, app.achievementDefs, achCtx(app));
-  const {sticky} = await persistUnlocks(app.storage,comp);
+  const {sticky} = await persistUnlocks(app.storage,comp,OFFICIAL_UNLOCKS);
   root.append(h('h2', {}, 'Stamps', h('small', {}, '업적 시스템 2.0')),achievementPanel(app,comp,sticky));
 }
 
 // ---------- 게임별 기록 페이지 (#/records/<게임id>) ----------
 export async function gameRecordsView(app, root, gameId) {
+  if(gameId==='opponents')return (await import('./careerview.js')).opponentsView(app,root,top,th);
+  if(gameId==='rankings')return (await import('./careerview.js')).rankingsView(app,root,top,th);
+  if(gameId==='honors')return (await import('./careerview.js')).honorsView(app,root,top,th);
+  if(gameId==='career')return (await import('./careerview.js')).careerView(app,root,top,th);
+  if(gameId==='preseason')return (await import('./careerview.js')).preseasonView(app,root,top);
   if(gameId==='super-league')return (await import('./super-leagueview.js')).superLeagueView(app,root);
-  if(gameId==='club-league')return clubLeagueView(app,root);
+  // Retired competition: old bookmarks open the unified competition instead.
+  if(gameId==='club-league')return (await import('./super-leagueview.js')).superLeagueView(app,root);
   const entry = (app.allGames || app.games).find(g => g.id === gameId);
   const back = h('button', { class: 'btn small', id: 'recBack', style: 'margin:6px 0', onclick: () => { location.hash = '#/records'; } }, '← 기록 목록');
   if (!entry) { root.append(top('Record', '기록', ''), back, h('div', { class: 'banner' }, '없는 게임이에요: ' + gameId)); return; }
-  const recsAll = await listRecords(app.storage);
+  const recsAll = officialRecords(await listRecords(app.storage));
   const all = recsAll.filter(r => r.gameId === gameId);
   const comp = all.filter(r => !isCoop(r)), coop = all.filter(isCoop);
   const gname = id => plainName(((app.allGames || app.games).find(g => g.id === id) || { name: id }).name);
@@ -151,7 +162,7 @@ export async function gameRecordsView(app, root, gameId) {
 
   // Game-specific achievements (both legacy and v2).
   const comps = computeAchievements(recsAll, app.achievementDefs, achCtx(app));
-  const {sticky} = await persistUnlocks(app.storage,comps);
+  const {sticky} = await persistUnlocks(app.storage,comps,OFFICIAL_UNLOCKS);
   if(comps.some(a=>a.gameId===gameId))root.append(h('h2', {}, 'Stamps', h('small', {}, '이 게임 업적')),achievementPanel(app,comps,sticky,{gameId}));
 
   // 최근 20판
@@ -165,3 +176,4 @@ export async function gameRecordsView(app, root, gameId) {
       h('b', { style: `font-family:var(--fd);font-size:18px;${win ? 'color:var(--blue2)' : ''}` }, res));
   })));
 }
+

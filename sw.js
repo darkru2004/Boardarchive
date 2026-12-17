@@ -13,7 +13,7 @@ async function pruneCache(cache, files) {
     const relative=u.pathname.slice(scope.pathname.length);
     const probe=relative==='precache.json'&&!!u.search;
     const obsolete=/^(games|src|core|data|assets|icons)\//.test(relative)&&
-      !relative.startsWith('assets/ui/')&&!relative.startsWith('assets/common/backgrounds/')&&!['core/super-league.js','core/super-league-worker.js','src/super-leagueview.js'].includes(relative)&&!live.has(u.pathname);
+      !relative.startsWith('assets/ui/')&&!relative.startsWith('assets/common/backgrounds/')&&!['core/super-league.js','core/super-league-worker.js','src/super-leagueview.js','core/career-projection.js','src/careerview.js'].includes(relative)&&!live.has(u.pathname);
     if(probe||obsolete)await cache.delete(req);
   }
 }

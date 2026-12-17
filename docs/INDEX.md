@@ -34,6 +34,7 @@
 | 연출·숫자 | [FX-GUIDE](FX-GUIDE.md), [NUMBER-KIT](NUMBER-KIT.md) |
 | 캐릭터·AI | [AI-QUALITY](AI-QUALITY.md), [DIALOGUE-GUIDE](DIALOGUE-GUIDE.md), [PLAYER-SYSTEMS](PLAYER-SYSTEMS.md) |
 | 아카이브·성능 | [SDK](SDK-1.0-DEVELOPMENT.md), [THEME-STANDARD](THEME-STANDARD.md) |
+| 슈퍼리그·기록·커리어 | [PLAYER-SYSTEMS](PLAYER-SYSTEMS.md), [STRUCTURE-MAP](STRUCTURE-MAP.md) |
 | 문서·릴리스 | 이 인덱스, [SDK-RELEASE-GATE](SDK-RELEASE-GATE.md), [HISTORY](HISTORY.md) |
 
 모든 작업방은 변경 전 최신 main과 담당 문서를 확인한다. 동시 작업의 최신 문단을 보존하고, 기존 규정 변경 시 구형 문구를 대체한다. 폐기 경로를 다시 생성하지 않는다. 배포 정책은 릴리스 게이트를 단일 기준으로 사용한다.

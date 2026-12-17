@@ -7,7 +7,7 @@ import {exportFamilyBackup,validateFamilyBackup,importFamilyBackup} from './fami
 export const BACKUP_FORMAT = 'boardarchive-backup';
 // 초상화는 이미지 data URL만 허용(화면에 그대로 쓰이므로 형식 검사)
 export const isSafePortrait = u => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
-const PORTABLE_SETTINGS = ['unlocked']; // 기기마다 다른 값(마지막 백업 시각 등)은 백업에 넣지 않는다
+const PORTABLE_SETTINGS = ['unlocked','unlocked.official.v1']; // 기기마다 다른 값(마지막 백업 시각 등)은 백업에 넣지 않는다
 
 const fontPart = async storage => { const f = await exportFonts(storage); return Object.keys(f.fonts).length || Object.keys(f.prefs).length ? { fonts: f } : {}; };
 // images:false = 이미지·폰트를 뺀 '데이터 백업'(기록·캠페인·업적). 기본(true)은 예전과 같은 통째 백업.
@@ -20,10 +20,12 @@ export async function exportBackup(storage, { images = true } = {}) {
   const settings = {};
   for (const k of PORTABLE_SETTINGS) { const v = await storage.get('settings', k); if (v !== undefined) settings[k] = v; }
   const family=await exportFamilyBackup(storage);
+  const seasonKeys=(await storage.keys('settings')).filter(k=>typeof k==='string'&&k.startsWith('superLeague.v1.'));
+  const superLeague=(await storage.getMany('settings',seasonKeys)).map(x=>x.value).filter(s=>s?.v===1);
   return {
     format: BACKUP_FORMAT, schemaVersion: SCHEMA.backup, appVersion: APP_VERSION,
     exportedAt: new Date().toISOString(),
-    data: { records, portraits, campaigns, settings, ...(family?{family}:{}), ...(images ? await fontPart(storage) : {}) }
+    data: { records, portraits, campaigns, settings, ...(family?{family}:{}), ...(superLeague.length?{superLeague}:{}), ...(images ? await fontPart(storage) : {}) }
   };
 }
 
@@ -57,6 +59,8 @@ export async function importBackup(storage, input, { mode = 'merge', migrations,
   if (!d || !Array.isArray(d.records)) throw new Error('백업 내용이 손상되었습니다 (records 없음)');
   // Validate optional family data before any destructive replace operations.
   const family=d.family==null?null:validateFamilyBackup(d.family);
+  const league=d.superLeague==null?null:await import('./super-league.js');
+  const seasons=league?league.validateSeasonBackup(d.superLeague):[];
   const good = [], invalid = [];
   for (const r of d.records) (validateRecord(r).length ? invalid : good).push(r);
 
@@ -70,7 +74,7 @@ export async function importBackup(storage, input, { mode = 'merge', migrations,
   const existing = new Set((await storage.all('records')).map(x => x.key));
   for (const r of good) {
     if (existing.has(r.id)) { summary.records.skipped++; continue; }
-    await storage.put('records', r.id, r); summary.records.added++;
+    await storage.put('records', r.id, r); existing.add(r.id); summary.records.added++;
   }
   const mergeNewer = async (store, items, counts) => {
     for (const [key, v] of Object.entries(items || {})) {
@@ -89,6 +93,9 @@ export async function importBackup(storage, input, { mode = 'merge', migrations,
     if (!(id in curU) || at < curU[id]) { if (!(id in curU)) summary.unlocked.added++; curU[id] = at; }
   }
   await storage.put('settings', 'unlocked', curU);
+  const official=d.settings?.['unlocked.official.v1'];
+  if(official&&typeof official==='object'&&!Array.isArray(official)){const merged={...((await storage.get('settings','unlocked.official.v1'))||{})};for(const [id,at] of Object.entries(official))if(typeof at==='string'&&Number.isFinite(Date.parse(at))&&(!Object.hasOwn(merged,id)||at<merged[id]))Object.defineProperty(merged,id,{value:at,enumerable:true,writable:true,configurable:true});await storage.put('settings','unlocked.official.v1',merged);}
+  if(league)summary.superLeague=await league.restoreSeasonBackup(storage,seasons);
   if (family) summary.family=await importFamilyBackup(storage,family,{mode});
   if (d.fonts) summary.fonts = await importFonts(storage, d.fonts);
   return summary;
