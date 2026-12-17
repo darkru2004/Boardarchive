@@ -10473,6 +10473,7 @@
     },
     {
       "id": "harmonies",
+      "dialoguePack": true,
       "file": "harmonies.js",
       "name": "하모니즈",
       "version": "0.1.0",
