@@ -119,6 +119,16 @@ try:
     return {installed:boot.installed,cycles:200,peak,resident:a.artResidency().resident};
   }""")
   assert stress=={'installed':2002,'cycles':200,'peak':20,'resident':0},stress
+  # Installed archive FX are an explicit two-slot exception, not bulk game-art hydration.
+  page.evaluate("""async()=>{
+    const a=__ba,dataUrl=(await a.storage.get('portraits','art:uno:fixture:01')).dataUrl;
+    await a.storage.put('portraits','art:uno:ui-click-flash:01',{dataUrl});
+    await a.storage.put('portraits','art:uno:ui-confirm-ring:01',{dataUrl});
+    __light.artReads=[];await a.loadPortraits();
+  }""")
+  page.wait_for_function("__light.artReads.length>=2")
+  assert sorted(page.evaluate('__light.artReads'))==['art:uno:ui-click-flash:01','art:uno:ui-confirm-ring:01']
+  assert page.evaluate('__ba.artResidency().resident')==0
   assert not errors,errors
   print('LIGHTWEIGHT_PHASE2 '+json.dumps(report))
   print('LIGHTWEIGHT_STRESS '+json.dumps(stress))
