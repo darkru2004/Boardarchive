@@ -49,8 +49,8 @@ const css=`
 .g-food-chain-island .ba-card-layer:nth-child(3):has(+.ba-card-layer img){visibility:hidden}
 .g-food-chain-island .ba-card-layer:nth-child(6){font:900 clamp(12px,23cqw,80px)/1 var(--fd,sans-serif)}
 .g-food-chain-island .ba-card-layer:nth-child(6):has(+.ba-card-layer img){visibility:hidden}
-.g-food-chain-island .ba-card-layer:nth-child(8){font-size:clamp(9px,15cqw,44px)}
-.g-food-chain-island .ba-card-layer:nth-child(9){font-size:clamp(8px,11.5cqw,32px)}
+.g-food-chain-island .ba-card-layer:nth-child(8){font-size:clamp(9px,13cqw,44px)}
+.g-food-chain-island .ba-card-layer:nth-child(9){font-size:clamp(9px,13cqw,32px);padding:1px}
 .g-food-chain-island .ba-card-layer:nth-child(10){display:none}
 .g-food-chain-island .ba-card-inspector-card .ba-card-layer:nth-child(9){display:none}
 .g-food-chain-island .ba-card-inspector-card .ba-card-layer:nth-child(10){display:grid;font-size:clamp(12px,8cqw,26px)}
@@ -149,7 +149,7 @@ export function mount(container,ctx){
   artLayer('animal','animal',n+1,[.07,.205,.86,.45]),
   artLayer('frame','frame',1,[0,0,1,1]),
   ...(n<16?[{id:'number',kind:'number',value:n,rect:[.045,.025,.28,.20],color:'#20372d'},artLayer('badge','number-badge',n+1,[.035,.025,.31,.22])]:[textLayer('number','',[.045,.025,.28,.20]),textLayer('badge','',[.035,.025,.31,.22])]),
-  textLayer('name',name,[.065,.676,.87,.115]),textLayer('short',n<16?short[n]:details[n],[.065,.805,.87,.15]),textLayer('detail',details[n],[.065,.79,.87,.18])
+  textLayer('name',name,n<16?[.36,.025,.59,.15]:[.07,.025,.86,.15]),textLayer('short',n<16?short[n]:details[n],[.07,.68,.86,.27]),textLayer('detail',details[n],[.07,.68,.86,.27])
  ]}));
  const resolveArt=ref=>({animal:art,frame:frames,habitat:habitats,'number-badge':badges,bg:island}[ref.group]?.[ref.slot-1]??null);
  const onError=e=>console.warn('Food Chain Island card presentation',e);
@@ -190,7 +190,7 @@ export function mount(container,ctx){
   const [ax,ay]=xy(a),p=camera.worldToScreen(ax*DX+CW/2,ay*DY+CW*.7);
   const defs=doc.createElementNS(ns,'defs'),marker=doc.createElementNS(ns,'marker'),tip=doc.createElementNS(ns,'path');
   for(const [k,v] of Object.entries({id:'fci-arrow-head',markerWidth:6,markerHeight:6,refX:5,refY:3,orient:'auto'}))marker.setAttribute(k,v);tip.setAttribute('d','M0 0 L6 3 L0 6 Z');tip.setAttribute('fill','#fff0a5');marker.append(tip);defs.append(marker);arrows.append(defs);
-  for(const k of cells.keys()){if(k===a)continue;const m=candidate(a,k);if(!m||!['eat','shark','move','whaleMove','swap'].includes(m.kind))continue;const [x,y]=xy(k),t=camera.worldToScreen(x*DX+CW/2,y*DY+CW*.7),dx=t.x-p.x,dy=t.y-p.y;const l=doc.createElementNS(ns,'line');
+  for(const k of cells.keys()){if(k===a)continue;const m=candidate(a,k);if(!m||!['eat','shark'].includes(m.kind))continue;const [x,y]=xy(k),t=camera.worldToScreen(x*DX+CW/2,y*DY+CW*.7),dx=t.x-p.x,dy=t.y-p.y;const l=doc.createElementNS(ns,'line');
    for(const [key,val] of Object.entries({x1:p.x+dx*.36,y1:p.y+dy*.36,x2:p.x+dx*.64,y2:p.y+dy*.64,stroke:'#fff0a5','stroke-width':3,'stroke-linecap':'round','marker-end':'url(#fci-arrow-head)'}))l.setAttribute(key,val);arrows.append(l);
   }
  }
