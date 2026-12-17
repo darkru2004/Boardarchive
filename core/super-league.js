@@ -57,14 +57,41 @@ export function createSeason({id,entry,characters,human=false,seed,prior=null,at
  const pots=Array.from({length:5},(_,i)=>rng.shuffle(order.slice(i*10,i*10+10)));
  return {v:1,id,gameId:entry.id,gameFile:entry.file,gameName:entry.name,gameVersion:entry.version,compatVersion:entry.compatVersion??1,createdAt:at,seed:seed>>>0,human,omitted,roster,pots,seedOrder:order,seedBasis:previous?'previous':'skill',round:1,matches:leagueFixtures(pots,seed),checkpoint:null};
 }
+// Mixed V1: fixed table parity and seat permutations, each player plays each title four times,
+ // once in each seat. Opponents and regular schedule retain all V1 invariants.
+const MIX_SEATS=[[0,1,2,3],[0,1,2,3],[0,1,2,3],[0,1,2,3],[1,2,3,0],[1,0,2,3],[1,2,0,3],[3,0,2,1],[3,0,2,1],[0,1,2,3]];
+export const matchGameId=(s,m)=>m?.gameId||s.gameId;
+export const matchRoster=(s,m)=>s.disciplineRosters?.[matchGameId(s,m)]||s.roster;
+export function mixedFixtures(pots,seed,ids){
+ if(ids.length!==2||new Set(ids).size!==2)throw Error('서로 다른 두 종목 필요');
+ const matches=leagueFixtures(pots,seed).map(m=>({...m,gameId:ids[(m.table-1)%2],ids:MIX_SEATS[m.table-1].map(i=>m.ids[i])}));
+ verifyMixedFixtures(pots,matches,ids);return matches;
+}
+export function verifyMixedFixtures(pots,matches,ids){
+ verifyFixtures(pots,matches);
+ const rows=new Map(pots.flat().map(id=>[id,ids.map(()=>[0,0,0,0])]));
+ for(const m of matches){const i=ids.indexOf(m.gameId);if(i<0)throw Error('혼합 종목 오류');m.ids.forEach((id,seat)=>rows.get(id)[i][seat]++);}
+ if([...rows.values()].some(g=>g.some(seats=>seats.some(n=>n!==1))))throw Error('종목/좌석 불균형');return true;
+}
+export function createMixedSeason({id,entries,characters,human=false,seed,at=new Date().toISOString()}){
+ if(entries.length!==2||new Set(entries.map(g=>g.id)).size!==2||eligibleGames(entries).length!==2)throw Error('서로 다른 검증 종목 2개 필요');
+ const ordered=entries.slice().sort((a,b)=>a.id.localeCompare(b.id));
+ const cards=characters.map(c=>({...c,traits:{...c.traits,skill:ordered.reduce((n,g)=>n+traitsFor(c,g.id).skill,0)/2},gameTweaks:{}}));
+ const s=createSeason({id,entry:ordered[0],characters:cards,human,seed,at});
+ s.gameId='mixed';s.gameName='종합 · '+ordered.map(g=>g.name).join(' / ');s.gameFile='';s.gameVersion='mixed-v1';s.compatVersion=1;
+ s.disciplines=ordered.map(g=>({id:g.id,file:g.file,name:g.name,version:g.version,compatVersion:g.compatVersion??1}));
+ s.disciplineRosters=Object.fromEntries(ordered.map(g=>[g.id,characters.filter(c=>c.status!=='retired').map(c=>({id:c.id,name:c.name,color:c.color,initial:c.initial,status:'active',traits:traitsFor(c,g.id),relations:structuredClone(c.relations||[]),gameTweaks:{}}))]));
+ s.matches=mixedFixtures(s.pots,s.seed,s.disciplines.map(g=>g.id));return s;
+}
 export const stageOf=r=>r<=10?'league':r<=12?'semi':r<=14?'final':'complete';
 export const currentFixtures=s=>s.matches.filter(m=>m.round===s.round);
 export const pendingFixtures=s=>currentFixtures(s).filter(m=>!m.result);
 export const humanFixture=s=>pendingFixtures(s).find(m=>m.ids.includes(HUMAN))||null;
 export const leagueSeats=m=>m.ids.map((id,seat)=>({seat,human:id===HUMAN,characterId:id===HUMAN?null:id}));
 export const labelOf=(s,id)=>id===HUMAN?'나':s.roster.find(c=>c.id===id)?.name||id;
-export function checkSeasonGame(s,entry){
- if(!entry||!eligibleGames([entry]).length||entry.id!==s.gameId||entry.file!==s.gameFile||entry.version!==s.gameVersion||(entry.compatVersion??1)!==s.compatVersion)throw Error('종목 버전이 변경되었습니다. 기존 시즌은 열람만 가능');
+export function checkSeasonGame(s,entry,m=null){
+ const saved=s.disciplines?s.disciplines.find(g=>g.id===(m?matchGameId(s,m):entry?.id)):{id:s.gameId,file:s.gameFile,version:s.gameVersion,compatVersion:s.compatVersion};
+ if(!entry||!saved||!eligibleGames([entry]).length||entry.id!==saved.id||entry.file!==saved.file||entry.version!==saved.version||(entry.compatVersion??1)!==saved.compatVersion)throw Error('종목 버전이 변경되었습니다. 기존 시즌은 열람만 가능');
  return true;
 }
 export function normalizeResult(result){
@@ -87,7 +114,7 @@ export function semifinalGroups(s){
 export function semifinalRows(s){const reg=standings(s).map(x=>x.id);return semifinalGroups(s).map(g=>standings(s,s.matches.filter(m=>m.round>=11&&m.round<=12&&m.ids.every(id=>g.includes(id))),g,reg));}
 export function finalRows(s){const m=s.matches.filter(m=>m.round>=13);return m.length?standings(s,m,m[0].ids,standings(s).map(x=>x.id)):[];}
 function addPair(s,groups,start){
- groups.forEach((g,i)=>{const offset=(s.seed+i)%4,ids=g.map((_,j)=>g[(j+offset)%4]);s.matches.push(fixture(s.seed,start,i+1,ids),fixture(s.seed,start+1,i+1,ids.map((_,j)=>ids[(j+2)%4])));});
+ groups.forEach((g,i)=>{const offset=(s.seed+i)%4,ids=g.map((_,j)=>g[(j+offset)%4]);const a=fixture(s.seed,start,i+1,ids),b=fixture(s.seed,start+1,i+1,ids.map((_,j)=>ids[(j+2)%4]));if(s.disciplines){a.gameId=s.disciplines[0].id;b.gameId=s.disciplines[1].id;}s.matches.push(a,b);});
 }
 export function advanceSeason(s){
  if(s.round>14||currentFixtures(s).length===0||pendingFixtures(s).length)return false;
@@ -118,7 +145,7 @@ export function seasonSession(storage,initial,onChange=()=>{}){
 // Reuse actual game module and common character/ally pipeline. Strict runner: no fallback/fake results.
 export function createBotJob(mod,season,match){
  if(match.ids.includes(HUMAN)||match.result)throw Error('자동 처리 불가 대진');
- const players=buildPlayers(leagueSeats(match),season.roster,season.gameId),rng=makeLeagueRng(match.seed);
+ const players=buildPlayers(leagueSeats(match),matchRoster(season,match),matchGameId(season,match)),rng=makeLeagueRng(match.seed);
  const state=mod.newGame({players,options:{},rng,mode:'classic'});return {match,players,rng,state,steps:0};
 }
 export function stepBotJob(mod,job,limit=24){
@@ -130,4 +157,48 @@ export function stepBotJob(mod,job,limit=24){
   if(mod.applyMove(job.state,a,job.rng)===false)throw Error('행동 적용 실패 '+job.match.id);
  }
  return mod.isOver(job.state)?normalizeResult(mod.result(job.state)):null;
+}
+
+ // Validate imported seasons by replaying actual fixture construction and result acceptance.
+export function validateSeasonBackup(input){
+ if(!Array.isArray(input)||input.length>10000)throw Error('슈퍼리그 백업 형식 오류');
+ const seen=new Set();return input.map(original=>{
+  const s=structuredClone(original),bad=()=>{throw Error('슈퍼리그 시즌 백업 손상');};
+  if(!s||s.v!==1||typeof s.id!=='string'||! /^[a-zA-Z0-9-]{8,100}$/.test(s.id)||seen.has(s.id)||!Number.isFinite(Date.parse(s.createdAt))||!Number.isInteger(s.seed)||s.seed<0||s.seed>4294967295||!Number.isInteger(s.round)||s.round<1||s.round>15||!Array.isArray(s.matches)||!Array.isArray(s.roster)||s.roster.length!==50||new Set(s.roster.map(c=>c.id)).size!==50||!Array.isArray(s.seedOrder)||s.seedOrder.length!==50||!Array.isArray(s.pots)||s.pots.length!==5)bad();
+  seen.add(s.id);
+  const roster=new Set(s.roster.map(c=>c.id)),ids=s.pots.flat();
+  if(ids.length!==50||new Set(ids).size!==50||s.seedOrder.some(id=>!ids.includes(id))||new Set(s.seedOrder).size!==50||ids.some(id=>id!==HUMAN&&!roster.has(id))||ids.includes(HUMAN)!==!!s.human)bad();
+  if(s.disciplines){if(s.disciplines.length!==2||new Set(s.disciplines.map(g=>g.id)).size!==2||s.disciplines.some(g=>!SL_GAMES[g.id]||g.file!==SL_GAMES[g.id].file||!Array.isArray(s.disciplineRosters?.[g.id])||s.disciplineRosters[g.id].length!==50||new Set(s.disciplineRosters[g.id].map(c=>c.id)).size!==50||s.disciplineRosters[g.id].some(c=>!roster.has(c.id))))bad();}
+  else if(!SL_GAMES[s.gameId]||s.gameFile!==SL_GAMES[s.gameId].file)bad();
+  const draft={...s,round:1,checkpoint:null,matches:s.disciplines?mixedFixtures(s.pots,s.seed,s.disciplines.map(g=>g.id)):leagueFixtures(s.pots,s.seed)};
+  const supplied=new Map(s.matches.map(m=>[m.id,m]));if(supplied.size!==s.matches.length)bad();
+  for(let round=1;round<=14;round++){
+   const ms=draft.matches.filter(m=>m.round===round);if(!ms.length)break;
+   for(const m of ms){const got=supplied.get(m.id);if(!got||got.round!==m.round||got.table!==m.table||got.seed!==m.seed||got.gameId!==m.gameId||JSON.stringify(got.ids)!==JSON.stringify(m.ids))bad();
+    if(got.result){if(draft.round!==round||!['human','bot'].includes(got.result.source))bad();acceptResult(draft,m.id,got.result,{source:got.result.source,steps:got.result.steps});}}
+   if(draft.round===round)break;
+  }
+  if(draft.round!==s.round||draft.matches.length!==s.matches.length||draft.matches.some(m=>!supplied.has(m.id)||!!m.result!==!!supplied.get(m.id).result))bad();
+  if(s.round===15&&!Number.isFinite(Date.parse(s.completedAt)))bad();
+  if(s.checkpoint&&(humanFixture(s)?.id!==s.checkpoint.matchId||!s.checkpoint.state||!Number.isInteger(s.checkpoint.rngState)||s.checkpoint.rngState<0||s.checkpoint.rngState>4294967295))bad();
+  return s;
+ });
+}
+export async function restoreSeasonBackup(storage,seasons){
+ const result={added:0,advanced:0,kept:0,conflict:0};
+ for(const incoming of seasons){
+  const work=async()=>{
+   const current=await loadSeason(storage,incoming.id);
+   if(!current){await putSeason(storage,incoming);result.added++;return;}
+   const immutable=s=>JSON.stringify([s.gameId,s.gameFile,s.gameVersion,s.compatVersion,s.createdAt,s.seed,s.human,s.omitted,s.roster,s.pots,s.seedOrder,s.disciplines,s.disciplineRosters,s.recordClass]);
+   if(immutable(current)!==immutable(incoming)){result.conflict++;return;}
+   const old=current.matches.filter(m=>m.result),next=new Map(incoming.matches.filter(m=>m.result).map(m=>[m.id,m]));
+   if(old.some(m=>next.has(m.id)&&JSON.stringify(m.result.ranking)!==JSON.stringify(next.get(m.id).result.ranking))){result.conflict++;return;}
+   if(next.size>old.length&&old.every(m=>next.has(m.id))){await putSeason(storage,incoming);result.advanced++;}
+   else if(next.size&&[...next.keys()].some(id=>!old.some(m=>m.id===id)))result.conflict++;
+   else result.kept++;
+  };
+  if(globalThis.navigator?.locks?.request)await globalThis.navigator.locks.request(SL_KEY+incoming.id,work);else await work();
+ }
+ return result;
 }

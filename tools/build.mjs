@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(fileURLToPath(import.meta.url), '..', '..');
 const SKIP = new Set(['tests', 'tools', 'docs', 'node_modules', 'precache.json', 'sw.js', '.git']);
 const out = [], lazyTextures = [];
-const optionalLeague = new Set(['core/super-league.js','core/super-league-worker.js','src/super-leagueview.js']);
+const optionalLeague = new Set(['core/super-league.js','core/super-league-worker.js','src/super-leagueview.js','core/career-projection.js','src/careerview.js']);
 (function walk(d) {
   for (const n of readdirSync(d)) {
     if (SKIP.has(n) || n.startsWith('.')) continue;

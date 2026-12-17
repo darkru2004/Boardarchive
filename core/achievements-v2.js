@@ -52,11 +52,11 @@ export function computeAchievementsV2(records,defs,ctx={}){
 }
 // Serialize writes from the result screen and records screen on the same storage object.
 const writes=new WeakMap();
-export function persistUnlocks(storage,computed){
+export function persistUnlocks(storage,computed,key='unlocked'){
  const work=(writes.get(storage)||Promise.resolve()).catch(()=>{}).then(async()=>{
-  const sticky={...((await storage.get('settings','unlocked'))||{})},fresh=[];
+  const sticky={...((await storage.get('settings',key))||{})},fresh=[];
   for(const a of computed)if(a.unlocked&&!Object.hasOwn(sticky,a.id)){sticky[a.id]=a.at;fresh.push(a);}
-  if(fresh.length)await storage.put('settings','unlocked',sticky);
+  if(fresh.length)await storage.put('settings',key,sticky);
   return {sticky,fresh};
  });
  writes.set(storage,work);return work;

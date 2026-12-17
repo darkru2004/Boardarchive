@@ -23,6 +23,7 @@ import { buildPlayers, randomAware, createTakeoverManager } from '../core/runner
 import { buildRecord, saveRecordAndClearCampaign, listRecords } from '../core/records.js';
 import { computeAchievements } from '../core/stats.js';
 import {persistUnlocks} from '../core/achievements-v2.js';
+import {OFFICIAL_UNLOCKS,officialRecords} from '../core/career.js';
 import {cupTagValid,cupSlot,cupProgress,seasonOf} from '../core/league.js';
 import { campaignKey, saveCampaign, loadCampaign, deleteCampaign } from '../core/storage.js';
 
@@ -98,8 +99,10 @@ export const achCtx = app => ({ activeIds: activeOnly(app.characters).map(c => c
 
 export async function unlockNew(app) {
   const recs = await listRecords(app.storage);
-  const comp = computeAchievements(recs, app.achievementDefs, achCtx(app));
-  return (await persistUnlocks(app.storage,comp)).fresh;
+  const ctx=achCtx(app);
+  // Keep existing gameplay badges and legacy unlocks intact; official notifications use the new ledger.
+  await persistUnlocks(app.storage,computeAchievements(recs,app.achievementDefs,ctx));
+  return (await persistUnlocks(app.storage,computeAchievements(officialRecords(recs),app.achievementDefs,ctx),OFFICIAL_UNLOCKS)).fresh;
 }
 
 function trackedAvatar(app,players,seat,size,standing=null){
@@ -130,7 +133,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   const league=superMatch?await import('../core/super-league.js'):null;
   if(superMatch){
     if(cup||net||resume||difficulty!==null)throw Error('슈퍼리그 전용 실행 조건 불일치');
-    league.checkSeasonGame(superMatch.season,entry);
+    league.checkSeasonGame(superMatch.season,entry,superMatch.match);
     const m=league.humanFixture(superMatch.season);
     if(!m||m.id!==superMatch.match.id||JSON.stringify(seats)!==JSON.stringify(league.leagueSeats(m)))throw Error('슈퍼리그 대진 불일치');
   }
@@ -151,7 +154,7 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   const identity=localFamilyIdentity(app.familyProfiles);
   if(identity)seats=seats.map(s=>s.human?{...s,familyRole:identity.role,name:identity.name,profileBadge:profileBadge(identity)}:s);
   const familyMatch=newFamilyMatch(seats);
-  const players = buildPlayers(seats, superMatch?superMatch.season.roster:app.characters, entry.id).map(p => {
+  const players = buildPlayers(seats, superMatch?league.matchRoster(superMatch.season,superMatch.match):app.characters, entry.id).map(p => {
     const badge=profileBadge(seats.find(s=>s.seat===p.seat)?.profileBadge)||(p.human?activeBadge(app.familyProfiles):null);
     if(badge&&(p.human||p.remote))return {...p,...badge,profileBadge:badge};
     const c = p.human ? { color: '#2a7de1', initial: '나' } : p.remote ? { color: REMOTE_COLOR, initial: String(p.name || '손').slice(0, 1) } : app.lookup(p.characterId);
