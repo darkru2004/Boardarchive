@@ -5,7 +5,7 @@ import {CELLS,score,scoreDetails,newGame,legalMoves,applyMove,currentSeat,isOver
 import {botChoose} from './harmonies-ai.mjs';
 import {BoardSpace} from '../core/board-space.js';
 import {BoardDrag} from '../src/board-drag.js';
-import {createCardRenderer} from '../src/card-renderer.js';
+import {createCardKit} from '../src/card-kit.js';
 
 export const meta={id:'harmonies',name:'하모니즈',version:'0.1.0',compatVersion:1,players:{min:1,max:4},minutes:30,autosave:{schema:1},net:{guests:1,multiGuests:3}};
 export {newGame,legalMoves,applyMove,currentSeat,isOver,result,botChoose};
@@ -166,6 +166,64 @@ const CSS=`
 .g-harmonies .hm-undo{flex:0 0 auto;min-height:40px;background:#3c5c43!important;border:1px solid #e5d3a677!important;color:#fff5d9;font-weight:700;white-space:nowrap}
 .g-harmonies .hm-undo:active{background:#6a8051!important}
 
+
+/* P1–P4: fixed game-owned layout, shared CardKit/TokenKit/standing/number roles. */
+.g-harmonies{height:100%;min-height:0;max-height:100dvh;flex:1}
+.g-harmonies .hm-layout{grid-template-rows:auto auto minmax(84px,1fr) auto auto;gap:5px}
+.g-harmonies .hm-head{padding:3px 36px 3px 3px;align-items:center}
+.g-harmonies .hm-seats{gap:4px;align-items:stretch}
+.g-harmonies .hm-seat{position:relative;display:grid;grid-template-columns:minmax(35px,44%) minmax(0,1fr);min-height:75px;padding:0 3px 0 0;gap:2px;border:0;overflow:hidden;background:#183c2d9c;isolation:isolate;text-align:left}
+.g-harmonies .hm-seat[data-active=true]{background:#a9b97544;box-shadow:inset 0 -2px #e9d08a}
+.g-harmonies .hm-portrait{height:100%;min-height:75px;width:100%;align-self:end;display:grid;place-items:end center;overflow:hidden;pointer-events:none}
+.g-harmonies .hm-portrait>.av{width:100%;height:100%;min-height:75px;background-position:center bottom;font-size:16px}
+.g-harmonies .hm-portrait>.av:is([data-ba-standing],.ba-profile-standing){background-color:transparent!important;background-size:contain!important;background-position:center bottom!important;background-repeat:no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;filter:drop-shadow(0 2px 2px #0006)}
+.g-harmonies .hm-seat[data-active=true] .hm-portrait>.av:is([data-ba-standing],.ba-profile-standing){filter:drop-shadow(0 0 4px #e9da9c88)}
+.g-harmonies .hm-seat-info{display:grid;gap:2px;align-content:center;min-width:0;z-index:1}
+.g-harmonies .hm-seat-name{font-size:11px!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.15;max-height:2.3em}
+.g-harmonies .hm-seat-score{font-size:17px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.g-harmonies .hm-seat-sub{font-size:9px;color:#e3e6cd;white-space:nowrap}
+.g-harmonies .hm-score-button{min-width:42px;min-height:44px;padding:4px}
+.g-harmonies .hm-deck{flex-direction:column;gap:1px}
+.g-harmonies .hm-deck img{width:18px;height:25px}
+.g-harmonies .hm-cards{overflow-y:hidden;overflow-x:auto;align-items:start}
+.g-harmonies .hm-market-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:2px}
+.g-harmonies .hm-market-cards .hm-card{width:100%;max-width:none;min-width:0;min-height:0}
+.g-harmonies .hm-market-cards:has(>.hm-card:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr));justify-content:center}
+.g-harmonies .hm-market-cards:has(>.hm-card:nth-child(3):last-child) .hm-card{max-width:110px;justify-self:center}
+.g-harmonies .hm-card-mount{width:100%;aspect-ratio:5/7;min-width:0;position:relative}
+.g-harmonies .hm-card-mount .ba-card-zone-header,.g-harmonies .hm-card-mount .ba-card-zone-empty{display:none!important}
+.g-harmonies .hm-card-mount .ba-card-zone,.g-harmonies .hm-card-mount .ba-card-zone-body,.g-harmonies .hm-card-mount .ba-card-zone-hand,.g-harmonies .hm-card-mount .ba-card-hand{width:100%;min-width:0;height:100%;overflow:hidden}
+.g-harmonies .hm-card-mount .ba-card-hand-item{padding:0!important;border:0!important;background:none!important;min-height:0;min-width:0;border-radius:0}
+.g-harmonies .hm-card-mount .ba-card-hand-item>.ba-card{position:absolute;left:50%;top:50%;margin:0}
+.g-harmonies .hm-card[data-empty=true] .hm-card-mount{border:1px dashed #e9e4bf44;border-radius:7px;background:#18352a44}
+.g-harmonies .hm-card .ba-card-body,.g-harmonies .ba-card-inspector-card .ba-card-body{left:50%;top:50%;width:100%;height:100%;inset:auto;transform:translate(-50%,-50%);left:50%;top:50%;border-radius:7%}
+.g-harmonies .hm-card .ba-card-hand-selected>.ba-card{margin-top:0}
+.g-harmonies .hm-action{min-height:36px;padding:2px;font-size:11px}
+.g-harmonies .hm-held{height:clamp(104px,16.8vh,168px);min-height:0;align-items:start;position:relative;gap:5px;overflow-x:auto;overflow-y:hidden}
+.g-harmonies .hm-held .hm-card{flex:0 0 clamp(52px,calc((16.8vh - 42px)*.714),94px);max-width:none}
+.g-harmonies .hm-held[data-empty=true]::before{content:'보유 동물 카드';position:absolute;inset:0;display:grid;place-items:center;color:#dce4cc99;font-size:11px;pointer-events:none}
+.g-harmonies .hm-board{min-height:84px}
+.g-harmonies .hm-board-tools button{min-height:44px}
+.g-harmonies .hm-group{min-height:44px}
+.g-harmonies .hm-pending{min-height:44px;justify-content:center}
+.g-harmonies .hm-pending:empty{display:flex}
+.g-harmonies .hm-tray-anchor{position:relative;display:inline-block;width:clamp(15px,5vw,23px);height:24px;flex:none;pointer-events:none}
+.g-harmonies .hm-tray-anchor>.ba-token{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.g-harmonies .hm-tray-anchor>.hm-token{width:100%;height:100%}
+.g-harmonies .hm-status{min-width:0;font-size:11px;white-space:normal}
+.g-harmonies .hm-end,.g-harmonies .hm-undo{min-height:44px}
+.g-harmonies .ba-card-inspector{width:min(94vw,420px);max-height:94dvh;background:#203c30;color:#fff7dc;padding:12px;border:1px solid #d7c59466;border-radius:14px}
+.g-harmonies .ba-card-inspector-panel{gap:8px;align-items:stretch}
+.g-harmonies .ba-card-inspector-card{width:min(100%,280px,calc(51dvh * 5 / 7));align-self:center;container-type:inline-size}
+.g-harmonies .ba-card-inspector-close{align-self:flex-end;min-height:44px}
+.g-harmonies .ba-card-inspector-panel p{font-size:13px;margin:0}
+.g-harmonies .ba-card-inspector-panel .hm-detail-select{min-height:44px}
+.g-harmonies .hm-speech{top:78px;max-width:90%;z-index:12;pointer-events:none}
+@media(max-width:420px){.g-harmonies .hm-seat-sub{display:none}.g-harmonies .hm-seat{grid-template-columns:minmax(23px,43%) minmax(0,1fr)}.g-harmonies .hm-seat-score{font-size:15px}.g-harmonies .hm-seat-name{font-size:10px!important}.g-harmonies .hm-action{font-size:10px}}
+@media(min-width:650px) and (orientation:portrait){.g-harmonies .hm-head{padding-right:46px}.g-harmonies .hm-seat{min-height:105px}.g-harmonies .hm-portrait,.g-harmonies .hm-portrait>.av{min-height:105px}.g-harmonies .hm-market-cards{max-width:900px;width:100%;justify-self:center}.g-harmonies .hm-market-cards .hm-card{max-width:130px;justify-self:center}.g-harmonies .hm-held .hm-card{flex-basis:100px}.g-harmonies .hm-held{height:184px}}
+@media(orientation:landscape) and (min-width:680px){.g-harmonies .hm-layout{grid-template-columns:minmax(120px,1fr) minmax(240px,2.7fr) minmax(115px,1fr);grid-template-rows:auto minmax(0,1fr) auto}.g-harmonies .hm-seat{min-height:58px}.g-harmonies .hm-portrait,.g-harmonies .hm-portrait>.av{min-height:58px}.g-harmonies .hm-market-cards,.g-harmonies .hm-market-cards:has(>.hm-card:nth-child(3):last-child){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;overflow-y:auto;height:100%;max-height:100%}.g-harmonies .hm-held{height:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;overflow-y:auto;overflow-x:hidden}.g-harmonies .hm-held .hm-card{width:100%;max-width:120px}.g-harmonies .hm-bottom{display:grid;grid-template-columns:minmax(180px,1fr) auto minmax(160px,1fr);align-items:center}.g-harmonies .hm-actions{justify-content:flex-end}.g-harmonies .ba-card-inspector-card{width:min(160px,36dvh)}}
+@media(orientation:landscape) and (min-height:620px){.g-harmonies .hm-seat{min-height:100px}.g-harmonies .hm-portrait,.g-harmonies .hm-portrait>.av{min-height:100px}.g-harmonies .hm-market-cards .hm-card{max-width:130px;justify-self:center}.g-harmonies .hm-held .hm-card{max-width:130px;justify-self:center}}
+
 `;
 export function mount(container,ctx){
  const doc=container.ownerDocument,root=doc.createElement('section');root.className='g-harmonies';container.append(root);
@@ -176,16 +234,16 @@ export function mount(container,ctx){
  const bg=art('bg');if(bg&&/^data:image\//.test(bg))root.style.setProperty('--hm-bg','url("'+bg+'")');
  const fx=ctx.fx?.scope?.(root)||ctx.fx,net=ctx.net,host=net?.role==='host',guest=net?.role==='guest',players=ctx.players;
  const mySeat=guest?net.seat:(players.find(p=>p.human)?.seat??players[0]?.seat??0);
- let s=guest?null:ctx.resumeState?clone(ctx.resumeState):null,watch=0,sel=null,dead=false,waiting=false,lost=!!net?.lost,finished=false,timer=null,speechTimer=null,rev=0,tokenRev=0,lastNet=-1,endRes=null,event=0,ack=null,standingSeat=null,modalCard=null,overlayClosable=true;
- const offs=[],handles=[],cells=[],anchors=new Map(),board=e('div','hm-board'),world=e('div','hm-world'),layout=e('div','hm-layout'),setup=e('div','hm-setup'),head=e('div','hm-head'),seats=e('div','hm-seats'),marketCards=e('div','hm-cards hm-market-cards'),held=e('div','hm-cards hm-held'),bottom=e('div','hm-bottom'),market=e('div','hm-market'),pending=e('div','hm-pending'),actions=e('div','hm-actions'),status=e('div','hm-status'),boardLabel=e('div','hm-board-label'),tools=e('div','hm-board-tools'),overlay=e('div','hm-overlay'),dialog=e('div','hm-dialog'),speech=e('div','hm-speech');
- root.append(setup,layout,overlay,speech);layout.append(head,marketCards,board,held,bottom);head.append(seats);bottom.append(market,pending,actions);board.append(world,boardLabel,tools);overlay.append(dialog);overlay.hidden=true;speech.hidden=true;layout.hidden=true;
+ let s=guest?null:ctx.resumeState?clone(ctx.resumeState):null,watch=0,sel=null,dead=false,waiting=false,lost=!!net?.lost,finished=false,timer=null,speechTimer=null,rev=0,tokenRev=0,lastNet=-1,endRes=null,event=0,ack=null,standingSeat=null,overlayClosable=true,cardRev=0;
+ const offs=[],cardSlots=new Map(),seatNodes=new Map(),trayAnchors=new Map(),trayPieces=[],cells=[],anchors=new Map(),board=e('div','hm-board'),world=e('div','hm-world'),layout=e('div','hm-layout'),setup=e('div','hm-setup'),head=e('div','hm-head'),seats=e('div','hm-seats'),marketCards=e('div','hm-cards hm-market-cards'),held=e('div','hm-cards hm-held'),bottom=e('div','hm-bottom'),market=e('div','hm-market'),pending=e('div','hm-pending'),actions=e('div','hm-actions'),status=e('div','hm-status'),boardLabel=e('div','hm-board-label'),tools=e('div','hm-board-tools'),overlay=e('div','hm-overlay'),dialog=e('div','hm-dialog'),speech=e('div','hm-speech');
+ root.append(setup,layout,overlay,speech);layout.append(head,marketCards,board,held,bottom);head.append(seats);bottom.append(market,pending,actions);for(const [n,r] of [[setup,'panel-standard'],[head,'panel-standard'],[bottom,'panel-standard'],[dialog,'panel-modal'],[speech,'bubble-speech']])ctx.ui?.role?.(n,r);board.append(world,boardLabel,tools);overlay.append(dialog);overlay.hidden=true;speech.hidden=true;layout.hidden=true;
  const playerInfo=seat=>players.find((p,i)=>(p.seat??i)===seat);
  const me=()=>s?.seats.indexOf(mySeat)??-1;
  const human=()=>!!s&&!s.over&&!dead&&!waiting&&!lost&&currentSeat(s)===mySeat&&watch===me();
  const legal=()=>human()?legalMoves(s):[];
- const closeOverlay=()=>{overlay.hidden=true;modalCard?.dispose();modalCard=null;};
+ const closeOverlay=()=>{overlay.hidden=true;};
  overlay.addEventListener('click',ev=>{if(ev.target===overlay&&overlayClosable)closeOverlay()});
- const open=(title,close=true)=>{modalCard?.dispose();modalCard=null;overlayClosable=close;dialog.classList.remove('hm-card-dialog');const header=e('div','hm-dialog-head');header.append(e('h3','',title));if(close){const b=btn('×',closeOverlay,'hm-close');b.setAttribute('aria-label','닫기');header.append(b)}dialog.replaceChildren(header);overlay.hidden=false;return dialog;};
+ const open=(title,close=true)=>{cardKit.closeInspector();overlayClosable=close;dialog.classList.remove('hm-card-dialog');const header=e('div','hm-dialog-head');header.append(e('h3','',title));if(close){const b=btn('×',closeOverlay,'hm-close');b.setAttribute('aria-label','닫기');ctx.ui?.role?.(b,'button-secondary');header.append(b)}dialog.replaceChildren(header);overlay.hidden=false;return dialog;};
  const tokenImage=(group,num)=>{const src=art(group,num);if(!src||!/^data:image\//.test(src))return null;const img=e('img');img.src=src;img.alt='';img.draggable=false;return img;};
  const dot=(color)=>{const n=e('span','hm-token');n.title=labels[color];n.setAttribute('aria-label',labels[color]);const img=tokenImage('land',color);if(img)n.append(img);else{n.dataset.fallback='true';n.style.setProperty('--token-color',colors[color]);n.textContent=labels[color].slice(0,1)}return n;};
  function face(c,placed=0){
@@ -211,15 +269,17 @@ export function mount(container,ctx){
   if(c.spirit)track.append(e('span','',placed?'정령 활성':'정령'));else c.points.forEach((v,i)=>{const t=e('span','',String(v));t.dataset.placed=String(i<placed);track.append(t)});
   n.append(pat,track);const frame=tokenImage('frame',c.spirit?2:1);if(frame){n.dataset.frame='true';frame.className='hm-frame-art';n.append(frame)}return n;
  }
- const renderer=createCardRenderer({document:doc,definitions:CARDS.map(c=>({id:'a'+c.id,aspect:{width:5,height:7},renderer:'custom',label:names[c.id],fallback:{label:names[c.id],color:'#e5e8c8'}})),factories:Object.fromEntries(CARDS.map(c=>['a'+c.id,(_d,v)=>face(c,v.data?.placed??0)]))});
- const renderCard=(id,placed=0)=>{const h=renderer.render({id:'a'+id,face:'front',definitionId:'a'+id,data:{placed}});handles.push(h);return h.element};
- function showCard(id,placed=0,move=null){const c=CARDS[id],p=open(names[id]);p.classList.add('hm-card-dialog');const big=e('div','hm-large');modalCard=renderer.render({id:'a'+id,face:'front',definitionId:'a'+id,data:{placed}});big.append(modalCard.element);
-  p.append(big,e('p','hm-detail-note',c.spirit?spiritHints[id-32]:'누적 점수 · '+c.points.join(' / ')),e('p','hm-detail-note','주황 테두리 = 큐브를 놓을 칸. 표시된 지형의 색과 높이를 맞추세요. 회전 가능, 반사 불가.'+(c.pattern.some(x=>x[2].includes(0))?' 점선 토큰은 산·나무 줄기·건물 중 하나인 기초입니다.':'')));
-  if(move&&legal().some(m=>same(m,move)))p.append(btn(move.type==='draft'?'가져오기':'선택',()=>{closeOverlay();act(move)},'hm-detail-select'));
+ const cardKit=createCardKit({root,definitions:CARDS.map(c=>({id:'a'+c.id,aspect:{width:5,height:7},renderer:'custom',label:names[c.id],fallback:{label:names[c.id],color:'#e5e8c8'}})),backs:[{id:'common',aspect:{width:5,height:7},art:{group:'back',slot:1},color:'#274a36'}],resolveArt:ref=>art(ref.group,ref.slot),numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx,fxOwner:'game',factories:Object.fromEntries(CARDS.map(c=>['a'+c.id,(_d,v)=>face(c,v.data?.placed??0)])),onIntent(intent){if(intent.type==='activate')showCard(intent.zoneId,intent.cardIds[0]);},onError:err=>console.warn('Harmonies card kit',err)});
+ function showCard(zone,id){
+  const rec=cardSlots.get(zone);if(!rec||rec.id==null||id!=='a'+rec.id||!cardKit.inspect(zone,id))return;
+  const c=CARDS[rec.id],p=root.querySelector('.ba-card-inspector[open] .ba-card-inspector-panel');if(!p)return;
+  ctx.ui?.role?.(p.parentElement,'panel-modal');ctx.ui?.role?.(p.querySelector('.ba-card-inspector-close'),'button-secondary');
+  p.append(e('p','hm-detail-note',c.spirit?spiritHints[rec.id-32]:'누적 점수 · '+c.points.join(' / ')),e('p','hm-detail-note','주황 테두리 = 큐브를 놓을 칸. 회전 가능, 반사 불가.'+(c.pattern.some(x=>x[2].includes(0))?' 점선 토큰은 산·나무 줄기·건물 중 하나인 기초입니다.':'')));
+  if(rec.move&&legal().some(m=>same(m,rec.move))){const action=btn(rec.mode==='draft'?'가져오기':'선택',()=>{cardKit.closeInspector();act(rec.move)},'hm-detail-select');ctx.ui?.role?.(action,'button-primary');p.append(action);}
  }
  function scorePanel(){if(!s)return;const p=s.players[watch],d=scoreDetails(p,s.side),box=open((playerInfo(p.seat)?.name??'플레이어')+' · '+score(p,s.side)+'점');for(const [k,v] of Object.entries(d))box.append(detailRow(scoreNames[k],v+'점'));box.append(e('p','','빈칸 '+p.board.filter(x=>!x.length).length+' / 23 · 동물 '+p.cubes.filter(c=>c!==null&&!CARDS[c].spirit).length+'마리'));}
  const detailRow=(label,value)=>{const row=e('div','hm-detail-row');row.append(e('span','',label),e('b','',value));return row};
- const deckBadge=e('span','hm-deck');head.append(deckBadge,btn('점수',scorePanel));boardLabel.textContent='내 보드';
+ const deckBadge=e('span','hm-deck');const scoreBtn=btn('점수',scorePanel,'hm-score-button');ctx.ui?.role?.(scoreBtn,'button-secondary');head.append(deckBadge,scoreBtn);boardLabel.textContent='내 보드';
  for(let i=0;i<CELLS.length;i++){const [x,y]=xy(CELLS[i]),n=btn('',()=>{},'hm-cell');n.style.left=x+'px';n.style.top=y+'px';n.dataset.cell=String(i);n.style.zIndex=String(Math.round(y/2)+1);n.append(e('div','hm-hex'));n.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();chooseCell(i);}};for(let j=0;j<4;j++){const a=e('div','hm-anchor');a.style.top='calc(50% + '+(8-j*14)+'px)';a.style.zIndex=String(j+1);a.dataset.cube=String(j===3);a.hidden=true;n.append(a);anchors.set(i+':'+j,a);}world.append(n);cells.push(n);}
  const camera=BoardSpace.createCamera({bounds:{x:-46,y:-75,width:356,height:423},viewportWidth:320,viewportHeight:320,maxZoom:3,padding:5});
  const drawCamera=()=>{const c=camera.snapshot();world.style.transform='translate('+(c.viewportWidth/2-c.x*c.scale)+'px,'+(c.viewportHeight/2-c.y*c.scale)+'px) scale('+c.scale+')'};
@@ -228,10 +288,12 @@ export function mount(container,ctx){
  const hit=p=>{const rect=board.getBoundingClientRect();if(!BoardDrag.inside(p,rect))return null;const w=camera.screenToWorld(p.x-rect.left,p.y-rect.top);let best=null,d=Infinity;CELLS.forEach((c,i)=>{const [x,y]=xy(c),a=Math.hypot(w.x-x,w.y-y);if(a<d&&a<43){best=i;d=a}});return best};
  tools.addEventListener('pointerdown',ev=>ev.stopPropagation());
  const gestures=BoardSpace.bindGestures(board,camera,{enabled:()=>!drag?.active,onChange:drawCamera,onTap:p=>{const rect=board.getBoundingClientRect(),i=hit({x:p.x+rect.left,y:p.y+rect.top});if(i!==null)chooseCell(i)}});
- for(const [t,fn] of [['−',()=>camera.zoomAt(camera.snapshot().zoom/1.35)],['+',()=>camera.zoomAt(camera.snapshot().zoom*1.35)],['전체',()=>camera.reset()]])tools.append(btn(t,()=>{fn();drawCamera()}));
+ for(const [t,fn] of [['−',()=>camera.zoomAt(camera.snapshot().zoom/1.35)],['+',()=>camera.zoomAt(camera.snapshot().zoom*1.35)],['전체',()=>camera.reset()]]){const control=btn(t,()=>{fn();drawCamera()});ctx.ui?.role?.(control,'button-secondary');tools.append(control)};
  let tokens=null;
- const tokenDefs=COLORS.slice(1).map((_,i)=>({type:'land'+(i+1),kind:'resource',label:labels[i+1],material:'wood',size:54,artKey:'land'+(i+1),fallback:{shape:'circle',color:colors[i+1],glyph:labels[i+1].slice(0,1)}})).concat([{type:'cube',kind:'marker',label:'동물 큐브',size:22,material:'wood',artKey:'cube',fallback:{shape:'square',color:'#ed9a3e',glyph:'•'}},{type:'spirit',kind:'marker',label:'정령 큐브',size:22,material:'wood',artKey:'spirit',fallback:{shape:'square',color:'#eee3ad',glyph:'✦'}}]);
- if(ctx.tokens?.mount)tokens=ctx.tokens.mount(world,{definitions:tokenDefs,resolveAnchor:l=>anchors.get(l.anchorId),resolveArt:id=>id.startsWith('land')?art('land',+id.slice(4)):art('cube',id==='spirit'?2:1),fxOwner:'game'});
+ const tokenDefs=COLORS.slice(1).map((_,i)=>({type:'land'+(i+1),kind:'resource',label:labels[i+1],material:'wood',size:54,artKey:'land'+(i+1),fallback:{shape:'circle',color:colors[i+1],glyph:labels[i+1].slice(0,1)}})).concat([{type:'cube',kind:'marker',label:'동물 큐브',size:27,material:'wood',artKey:'cube',fallback:{shape:'square',color:'#ed9a3e',glyph:'•'}},{type:'spirit',kind:'marker',label:'정령 큐브',size:27,material:'wood',artKey:'spirit',fallback:{shape:'square',color:'#eee3ad',glyph:'✦'}}]);
+ const trayDefs=COLORS.slice(1).map((_,i)=>({type:'small'+(i+1),kind:'resource',label:labels[i+1],material:'wood',size:23,artKey:'land'+(i+1),fallback:{shape:'circle',color:colors[i+1],glyph:labels[i+1].slice(0,1)}}));
+ if(ctx.tokens?.mount)tokens=ctx.tokens.mount(root,{definitions:tokenDefs.concat(trayDefs),resolveAnchor:l=>anchors.get(l.anchorId)||trayAnchors.get(l.anchorId),resolveArt:id=>id.startsWith('land')?art('land',+id.slice(4)):art('cube',id==='spirit'?2:1),fxOwner:'game'});
+ function trayPiece(parent,key,color){const anchor=e('span','hm-tray-anchor');anchor.title=labels[color];parent.append(anchor);trayAnchors.set(key,anchor);trayPieces.push({id:'tray-'+key,type:'small'+color,quantity:1,location:{boardId:'harmonies',anchorId:key},visibility:'public',interactive:false});}
  function selectedMove(cell,selection=sel){return selection?legal().find(m=>m.type===selection.type&&m.cell===cell&&(m.type==='place'?m.color===selection.color:m.id===selection.id)):null}
  function chooseCell(i){const m=selectedMove(i);if(m)act(m);}
  function renderBoard(){
@@ -240,21 +302,30 @@ export function mount(container,ctx){
    for(let j=0;j<4;j++){const a=anchors.get(i+':'+j),visible=j===3?cube!==null:j<st.length;a.hidden=!visible;if(j===3)a.style.top='calc(50% + '+(8-(st.length-1)*14-21)+'px)';if(!visible)continue;
     const type=j===3?(CARDS[cube].spirit?'spirit':'cube'):'land'+st[j];ts.push({id:'b'+watch+'-'+i+'-'+j,type,quantity:1,location:{boardId:'harmonies',anchorId:i+':'+j},visibility:'public',interactive:false});}
   }
-  const applied=tokens?.setView({revision:++tokenRev,zones:[],tokens:ts},{animate:false})?.applied;
-  if(!applied){for(const a of anchors.values())a.replaceChildren();for(const t of ts){const a=anchors.get(t.location.anchorId),n=e('div','hm-fallback-token',t.type.startsWith('land')?labels[+t.type.slice(4)].slice(0,1):'•');const land=t.type.startsWith('land'),img=tokenImage(land?'land':'cube',land?+t.type.slice(4):t.type==='spirit'?2:1);if(img){n.replaceChildren(img);n.style.cssText='background:none;box-shadow:none'}else n.style.backgroundColor=land?colors[+t.type.slice(4)]:'#eea14b';a.append(n)}}
+  const applied=tokens?.setView({revision:++tokenRev,zones:[],tokens:ts.concat(trayPieces)},{animate:false})?.applied;
+  if(!applied){for(const a of anchors.values())a.replaceChildren();for(const t of ts){const a=anchors.get(t.location.anchorId),n=e('div','hm-fallback-token',t.type.startsWith('land')?labels[+t.type.slice(4)].slice(0,1):'•');const land=t.type.startsWith('land'),img=tokenImage(land?'land':'cube',land?+t.type.slice(4):t.type==='spirit'?2:1);if(img){n.replaceChildren(img);n.style.cssText='background:none;box-shadow:none'}else n.style.backgroundColor=land?colors[+t.type.slice(4)]:'#eea14b';a.append(n)}for(const t of trayPieces){const a=trayAnchors.get(t.location.anchorId);a.replaceChildren(dot(+t.type.slice(5)))}}
  }
  function renderCards(){
-  for(const h of handles.splice(0))h.dispose();marketCards.replaceChildren();held.replaceChildren();
-  const p=s.players[watch],mine=watch===me(),ls=legal();
-  const card=(dest,id,placed,mode,move)=>{const wrap=e('div','hm-card'),b=btn('',()=>showCard(id,placed,mode==='draft'||mode==='spirit'?move:null));b.style.cssText='padding:0;background:transparent;min-height:0';b.append(renderCard(id,placed));wrap.append(b);wrap.dataset.sel=String(sel?.type==='settle'&&sel.id===id);
-   if(mode==='draft'||mode==='spirit'){const a=btn(mode==='draft'?'가져오기':'선택',()=>act(move),'hm-action');a.disabled=!ls.some(m=>same(m,move));wrap.append(a);}
-   if(mode==='held'&&mine){const a=btn(placed>=CARDS[id].points.length?'완료':placed+'/'+CARDS[id].points.length+' 배치',()=>{sel={type:'settle',id};refreshSelection()},'hm-action');a.disabled=!ls.some(m=>m.type==='settle'&&m.id===id);a.dataset.drag='settle';a.dataset.id=String(id);wrap.append(a);}
-   dest.append(wrap);};
-  s.display.forEach((id,slot)=>{if(id!==null)card(marketCards,id,0,'draft',{type:'draft',slot})});
-  if(mine&&p.spiritOffer.length)p.spiritOffer.filter(id=>id!==null).forEach(id=>card(held,id,0,'spirit',{type:'spirit',id}));else p.cards.forEach(c=>card(held,c.id,c.placed,'held'));
-  if(!held.childElementCount)held.append(e('small','','보유 동물 없음'));
+  const p=s.players[watch],mine=watch===me(),ls=legal(),wanted=new Set(),zones=[];
+  function slot(dest,key,id,placed,mode,move){
+   wanted.add(key);let rec=cardSlots.get(key);
+   if(!rec){const wrap=e('div','hm-card'),mount=e('div','hm-card-mount'),action=btn('',()=>{const r=cardSlots.get(key);if(!r||r.id==null)return;if(r.mode==='held'){sel={type:'settle',id:r.id};refreshSelection()}else if(r.move)act(r.move)},'hm-action');wrap.append(mount,action);dest.append(wrap);rec={wrap,mount,action,handle:cardKit.mountZone(mount,{id:key})};cardSlots.set(key,rec);}
+   Object.assign(rec,{id,placed,mode,move});
+   const {wrap,action}=rec;wrap.dataset.empty=String(id===null);wrap.dataset.sel=String(sel?.type==='settle'&&sel.id===id);
+   action.hidden=id===null||mode==='held'&&!mine;action.disabled=id===null||(mode==='held'?!ls.some(m=>m.type==='settle'&&m.id===id):!ls.some(m=>same(m,move)));
+   action.textContent=id===null?'':mode==='draft'?'가져오기':mode==='spirit'?'선택':placed>=CARDS[id].points.length?'완료':placed+'/'+CARDS[id].points.length+' 배치';
+   if(id!==null&&mode==='held'&&mine){action.dataset.drag='settle';action.dataset.id=String(id);}else{delete action.dataset.drag;delete action.dataset.id;}
+   if(wrap.parentElement!==dest)dest.append(wrap);
+   zones.push({id:key,role:mode==='draft'?'market':'collection',layout:'row',order:'locked',selection:'single',inspect:'front',minCardPx:32,preferredCardPx:180,gap:0,padding:0,lift:0,cards:id===null?[]:[{id:'a'+id,face:'front',definitionId:'a'+id,selectable:true,data:{placed}}]});
+  }
+  s.display.forEach((id,i)=>slot(marketCards,'market-'+i,id,0,'draft',{type:'draft',slot:i}));
+  if(mine&&p.spiritOffer.length)p.spiritOffer.filter(id=>id!==null).forEach(id=>slot(held,'held-'+id,id,0,'spirit',{type:'spirit',id}));else p.cards.forEach(c=>slot(held,'held-'+c.id,c.id,c.placed,'held',null));
+  for(const [key,r] of cardSlots)if(!wanted.has(key)){r.handle.dispose();r.wrap.remove();cardSlots.delete(key)}
+  held.dataset.empty=String(![...wanted].some(k=>k.startsWith('held-')));
+  if(!cardKit.setView({revision:++cardRev,zones}))console.warn('Harmonies card projection rejected');
+  cardKit.refreshLayout();
  }
- function refreshSelection(){renderBoard();for(const w of held.querySelectorAll('.hm-card')){const b=w.querySelector('[data-id]');w.dataset.sel=String(sel?.type==='settle'&&+b?.dataset.id===sel.id);}for(const b of pending.querySelectorAll('[data-color]'))b.dataset.sel=String(sel?.type==='place'&&+b.dataset.color===sel.color);}
+ function refreshSelection(){renderBoard();for(const [key,r] of cardSlots){const selected=r.mode==='held'&&sel?.type==='settle'&&sel.id===r.id;r.wrap.dataset.sel=String(selected);cardKit.setSelection(key,selected?['a'+r.id]:[]);}for(const b of pending.querySelectorAll('[data-color]'))b.dataset.sel=String(sel?.type==='place'&&+b.dataset.color===sel.color);}
  // Offline placement history is optional local UI metadata; no new network moves or rule/AI changes.
  function terrainHistory(){
   const h=s?.uiTerrainUndo;
@@ -275,21 +346,25 @@ export function mount(container,ctx){
   render();save();
  }
  function render(){
-  if(dead||!s)return;rev++;deckBadge.replaceChildren();const back=tokenImage('back',1);if(back)deckBadge.append(back);deckBadge.append(doc.createTextNode(String(s.deck.length)));deckBadge.title='남은 동물 카드';seats.replaceChildren();market.replaceChildren();pending.replaceChildren();actions.replaceChildren();
-  s.players.forEach((p,i)=>{const info=playerInfo(p.seat),b=btn('',()=>{watch=i;sel=null;render()},'hm-seat');b.dataset.watch=String(watch===i);b.dataset.active=String(s.active===i&&!s.over);const a=ctx.avatar?.(p.seat,22);if(a?.nodeType)b.append(a);b.append(e('span','',p.seat===mySeat?'나':info?.name??'AI'),e('b','',score(p,s.side)+'점'));seats.append(b)});
-  const ls=legal();s.market.forEach((g,slot)=>{const b=btn('',()=>act({type:'take',slot}),'hm-group');b.disabled=!ls.some(m=>m.type==='take'&&m.slot===slot);g.forEach(c=>b.append(dot(c)));if(!g.length)b.textContent='·';b.setAttribute('aria-label',g.map(c=>labels[c]).join(' '));market.append(b);});
-  for(const c of new Set(s.pending)){const b=btn('',()=>{sel={type:'place',color:c};refreshSelection()},'hm-pick');b.append(dot(c),doc.createTextNode('×'+s.pending.filter(x=>x===c).length));b.disabled=!ls.some(m=>m.type==='place'&&m.color===c);b.dataset.drag='place';b.dataset.color=String(c);pending.append(b);}
+  if(dead||!s)return;rev++;deckBadge.replaceChildren();const back=tokenImage('back',1);if(back)deckBadge.append(back);deckBadge.append(doc.createTextNode(String(s.deck.length)));deckBadge.title='남은 동물 카드';market.replaceChildren();pending.replaceChildren();actions.replaceChildren();trayAnchors.clear();trayPieces.length=0;
+  s.players.forEach((p,i)=>{
+   let r=seatNodes.get(p.seat);
+   if(!r){const b=btn('',()=>{watch=s.seats.indexOf(p.seat);sel=null;render()},'hm-seat'),portrait=e('div','hm-portrait'),info=e('div','hm-seat-info'),name=e('span','hm-seat-name'),total=e('b','hm-seat-score'),sub=e('small','hm-seat-sub');const avatar=ctx.avatar?.(p.seat,'css');if(avatar?.nodeType)portrait.append(avatar);info.append(name,total,sub);b.append(portrait,info);ctx.ui?.role?.(b,'panel-player');ctx.ui?.role?.(total,'counter-score');seats.append(b);r={b,name,total,sub};seatNodes.set(p.seat,r);}
+   const {b,name,total,sub}=r;b.dataset.watch=String(watch===i);b.dataset.active=String(s.active===i&&!s.over);name.textContent=p.seat===mySeat?'나':playerInfo(p.seat)?.name??'AI';const v=score(p,s.side);if(ctx.numberMotion?.bind)ctx.numberMotion.bind(total,'hm-score-'+p.seat,v,{tier:'standard',semanticRole:'score-total',minDigits:3,suffix:'점',popup:false});else total.textContent=v+'점';sub.textContent=p.cubes.filter(c=>c!==null).length+'마리 · '+p.board.filter(c=>!c.length).length+'칸';b.setAttribute('aria-label',name.textContent+' 보드 '+v+'점');
+  });
+  const ls=legal();s.market.forEach((g,slot)=>{const b=btn('',()=>act({type:'take',slot}),'hm-group');b.disabled=!ls.some(m=>m.type==='take'&&m.slot===slot);g.forEach((c,j)=>trayPiece(b,'m'+slot+'-'+j,c));if(!g.length)b.textContent='·';b.setAttribute('aria-label',g.map(c=>labels[c]).join(' '));market.append(b);});
+  for(const c of new Set(s.pending)){const b=btn('',()=>{sel={type:'place',color:c};refreshSelection()},'hm-pick');trayPiece(b,'p'+c,c);b.append(doc.createTextNode('×'+s.pending.filter(x=>x===c).length));b.disabled=!ls.some(m=>m.type==='place'&&m.color===c);b.dataset.drag='place';b.dataset.color=String(c);pending.append(b);}
   status.textContent=s.over?'게임 종료':waiting?'상대 응답 대기':lost?'연결 끊김':(s.finalRound?'마지막 ':'')+s.round+'라운드 · '+(currentSeat(s)===mySeat?'내 차례':playerInfo(currentSeat(s))?.name??'상대')+(s.pending.length?' · 남은 토큰 '+s.pending.length:'');
-  actions.append(status);const undoKind=terrainUndoKind();if(undoKind)actions.append(btn(undoKind==='take'?'↶ 선택 취소':'↶ 배치 취소',undoTerrain,'hm-undo'));
+  actions.append(status);const undoKind=terrainUndoKind();if(undoKind){const u=btn(undoKind==='take'?'↶ 선택 취소':'↶ 배치 취소',undoTerrain,'hm-undo');ctx.ui?.role?.(u,'button-secondary');actions.append(u)}
   if(watch!==me())actions.append(btn('내 보드',()=>{watch=me();sel=null;render()}));
   if(ls.some(m=>m.type==='discard')){const b=btn('카드 버리기',()=>{const d=open('버릴 카드 선택');for(const m of ls.filter(m=>m.type==='discard'))d.append(btn(names[s.display[m.slot]],()=>{closeOverlay();act(m)}));});actions.append(b)}
   const end=btn('턴 종료',()=>act({type:'end'}),'hm-end');end.disabled=!ls.some(m=>m.type==='end');ctx.ui?.role?.(end,'button-primary');actions.append(end);
   if(s.pending.length&&human()&&(!sel||sel.type==='place'&&!s.pending.includes(sel.color)))sel={type:'place',color:s.pending[0]};
   renderCards();refreshSelection();const active=s.over?null:currentSeat(s);if(active!==standingSeat){if(standingSeat!==null)ctx.standingAvatars?.set(standingSeat,0);if(active!==null)ctx.standingAvatars?.set(active,2);standingSeat=active;}resize();
  }
- function speak(seat,reason){const line=ctx.dialogue?.say?.(seat,'round.complete',{eventId:'hm:'+event,fallback:'good'})||reason;if(!line)return;speech.textContent=(playerInfo(seat)?.name??'AI')+' · '+line;speech.hidden=false;clearTimeout(speechTimer);speechTimer=setTimeout(()=>speech.hidden=true,ctx.readMs?.(line)??2200);if(host)net.note?.('say',{seat,text:line});}
+ function speak(seat,key='round.complete',fallback='good'){const line=ctx.dialogue?.say?.(seat,key,{eventId:'hm:'+event,fallback});if(!line)return;speech.textContent=(playerInfo(seat)?.name??'AI')+' · '+line;speech.hidden=false;clearTimeout(speechTimer);speechTimer=setTimeout(()=>speech.hidden=true,ctx.readMs?.(line)??2200);if(host)net.note?.('say',{seat,text:line});}
  function save(){if(guest)return;if(host)net.publish(s);else if(!s.over)ctx.autosave?.(clone(s))}
- function finish(){if(dead||finished||!s?.over||guest&&!endRes)return;finished=true;const r=endRes??result(s);ctx.standingAvatars?.finish(r);const p=open('최종 점수',false);for(const x of r.ranking){p.append(detailRow(x.rank+'위 · '+(playerInfo(x.seat)?.name??'플레이어'),x.score+'점'));const d=r.scores?.find(a=>a.seat===x.seat)?.detail;if(d)p.append(e('small','',Object.entries(d).map(([k,v])=>scoreNames[k]+' '+v).join(' · ')))}if(r.suns!==undefined)p.append(detailRow('태양',r.suns+'개'));const done=btn('결과 기록',()=>{done.disabled=true;ctx.finish?.(r)});p.append(done);if(host)net.end(r);}
+ function finish(){if(dead||finished||!s?.over||guest&&!endRes)return;finished=true;const r=endRes??result(s);ctx.standingAvatars?.finish(r);const p=open('최종 점수',false);for(const x of r.ranking){p.append(detailRow(x.rank+'위 · '+(playerInfo(x.seat)?.name??'플레이어'),x.score+'점'));const d=r.scores?.find(a=>a.seat===x.seat)?.detail;if(d)p.append(e('small','',Object.entries(d).map(([k,v])=>scoreNames[k]+' '+v).join(' · ')))}if(r.suns!==undefined)p.append(detailRow('태양',r.suns+'개'));const done=btn('결과 기록',()=>{done.disabled=true;ctx.finish?.(r)});ctx.ui?.role?.(done,'button-primary');p.append(done);if(host)net.end(r);}
  function act(m,isBot=false,reason='',dragged=false,remote=false){
   if(dead||!s||s.over||(!isBot&&!remote&&!human())||!legalMoves(s).some(x=>same(x,m)))return false;
   if(guest){waiting=true;sel=null;let promise=null;if(dragged)promise=new Promise((resolve,reject)=>{ack={resolve,reject}});const ok=net.move(m);if(!ok){waiting=false;ack?.resolve(false);ack=null;}render();return promise??!!ok;}
@@ -302,18 +377,18 @@ export function mount(container,ctx){
   else if(localUndo&&m.type==='place'&&s.pending.length){const h=oldHistory??{turn:s.turns,seat,slot:null,steps:[]};h.steps.push({cell:m.cell,color:m.color,pendingIndex,height:s.players[actor].board[m.cell].length});s.uiTerrainUndo=h;}
   else if(m.type==='settle'||m.type==='place'||m.type==='end'||m.type==='discard'||m.type==='take')delete s.uiTerrainUndo;
   event++;const after=score(s.players[actor],s.side);sel=null;
-  if(s.active!==actor)watch=me();render();save();
-  if(m.type==='place'||m.type==='settle'){const target=watch===actor?cells[m.cell]:seats.children[actor];if(target){void fx?.play?.('cardAction',{el:target,kind:m.type==='settle'?'wildLanding':'territory',sound:false,eventId:'hm:'+event});fx?.sfx?.(m.type==='place'?'tile.place':'place');}if(after!==before)ctx.numberMotion?.popup?.(seats.children[actor],after-before,{art:true,kind:'score'});}
-  if(isBot&&m.type==='end')speak(seat,reason);if(s.over)finish();else schedule();return true;
+  if(s.active!==actor)watch=me();render();save();if(m.type==='draft'||m.type==='spirit')fx?.sfx?.('card.draw',{eventId:'hm:draw:'+event});
+  if(m.type==='place'||m.type==='settle'){const target=watch===actor?cells[m.cell]:seats.children[actor];if(target){if(watch===actor)void fx?.play?.('nature',{el:target,kind:m.type==='settle'?'life':(['','ripple','stone','earth','leaf','petal','earth'][m.color]||'grass'),power:m.type==='settle'?1.2:.8,eventId:'hm:nature:'+event});fx?.sfx?.(m.type==='place'?'tile.place':'place',{eventId:'hm:'+event});}if(after!==before)ctx.numberMotion?.popup?.(seats.children[actor],after-before,{art:true,kind:'score'});}
+  if(m.type==='settle'){ctx.standingAvatars?.set(seat,1);if(isBot)speak(seat,'habitat.complete','good');}else if(isBot&&m.type==='end')speak(seat,'round.complete','start');if(s.over)finish();else schedule();return true;
  }
  function schedule(){clearTimeout(timer);timer=null;if(dead||guest||!s||s.over)return;const seat=currentSeat(s),p=playerInfo(seat);if(seat===mySeat||host&&net.isRemote(seat))return;timer=setTimeout(()=>{timer=null;if(dead||guest||s.over||currentSeat(s)!==seat||host&&net.isRemote(seat))return;try{const choice=botChoose(s,p?.traits??{},ctx.rng);act(choice.move,true,choice.reason)}catch(err){status.textContent='AI 오류: '+err.message;}},ctx.delay?.(160)??160);}
  let drag=BoardDrag.mount(root,{selector:'[data-drag]',enabled:human,revision:()=>rev,source:n=>n.dataset.drag==='place'?{type:'place',color:+n.dataset.color}:{type:'settle',id:+n.dataset.id},target:p=>hit(p),validate:(d,i)=>i!==null&&!!selectedMove(i,d),ghost:d=>d.type==='place'?dot(d.color):e('div','hm-fallback-token','◆'),ghostSize:()=>({width:44,height:44}),preview:(_d,i,v)=>{cells.forEach((n,j)=>n.classList.toggle('hm-hover',j===i&&v.ok))},commit:(d,i)=>{const m=selectedMove(i,d);return m?act(m,false,'',true):false},end:()=>cells.forEach(n=>n.classList.remove('hm-hover')),touchLift:8});
  function start(options){if(guest)return;s=newGame({players,rng:ctx.rng,options});watch=me();setup.hidden=true;layout.hidden=false;render();camera.reset();drawCamera();save();schedule()}
- function setupUI(){setup.replaceChildren(e('h3','','하모니즈'),e('p','','보드 면과 자연의 정령을 선택해.'));const select=e('select');for(const side of ['A','B']){const o=e('option','',side==='A'?'A면 · 강':'B면 · 섬');o.value=side;select.append(o)}const lab=e('label'),check=e('input');check.type='checkbox';lab.append(check,doc.createTextNode(' 자연의 정령'));setup.append(select,lab,btn('시작',()=>start({side:select.value,spirits:check.checked})))}
+ function setupUI(){setup.replaceChildren(e('h3','','하모니즈'),e('p','','보드 면과 자연의 정령을 선택해.'));const select=e('select');for(const side of ['A','B']){const o=e('option','',side==='A'?'A면 · 강':'B면 · 섬');o.value=side;select.append(o)}const lab=e('label'),check=e('input');check.type='checkbox';lab.append(check,doc.createTextNode(' 자연의 정령'));const startBtn=btn('시작',()=>start({side:select.value,spirits:check.checked}));ctx.ui?.role?.(startBtn,'button-primary');setup.append(select,lab,startBtn)}
  function receive(v,r){if(dead||!v||r<lastNet)return;waiting=false;lost=false;if(r===lastNet){if(s)render();return;}lastNet=r;ack?.resolve(true);ack=null;if(drag.needsSync)drag.reconcile();if(v.setup){setup.hidden=false;layout.hidden=true;setup.textContent='방장이 게임을 준비 중';return;}s=v;watch=me();sel=null;setup.hidden=true;layout.hidden=false;render();if(s.over)finish();}
  if(host){offs.push(net.onMove((seat,m)=>{if(dead||!net.isRemote(seat)||!remoteMoveOK(s,seat,m))return false;return act(m,false,'',false,true)}),net.on('lost',schedule),net.on('restored',schedule));}
  if(guest){offs.push(net.on('view',receive),net.on('reject',()=>{waiting=false;ack?.resolve(false);ack=null;if(s)render()}),net.on('end',r=>{endRes=r;finish()}),net.on('lost',()=>{lost=true;waiting=false;ack?.reject(new Error('connection lost'));ack=null;if(s)render()}),net.on('restored',()=>{lost=false;if(s)render()}),net.on('note',(type,d)=>{if(type==='say'&&d?.text){speech.textContent=(playerInfo(d.seat)?.name??'AI')+' · '+String(d.text).slice(0,200);speech.hidden=false;clearTimeout(speechTimer);speechTimer=setTimeout(()=>speech.hidden=true,2200)}}));endRes=net.result;receive(net.view,net.rev);}
  else if(s){watch=me();setup.hidden=true;layout.hidden=false;render();save();if(s.over)finish();else schedule()}else{setupUI();if(host)net.publish({setup:true,n:players.length})}
- return {destroy(){dead=true;ack?.resolve(false);ack=null;clearTimeout(timer);clearTimeout(speechTimer);for(const off of offs)try{off?.()}catch{}ro?.disconnect();gestures.destroy();drag.destroy();tokens?.destroy();modalCard?.dispose();renderer.dispose();fx?.cancel?.();root.remove()}};
+ return {destroy(){dead=true;ack?.resolve(false);ack=null;clearTimeout(timer);clearTimeout(speechTimer);for(const off of offs)try{off?.()}catch{}ro?.disconnect();gestures.destroy();drag.destroy();tokens?.destroy();cardKit.dispose();fx?.cancel?.();root.remove()}};
 }
 export default {meta,newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result,mount,viewFor,remoteMoveOK};
