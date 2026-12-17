@@ -13,13 +13,16 @@ test('new active and reactivated games require intake',()=>{
  const next=[{id:'a'},{id:'b'},{id:'c'},{id:'d'},{id:'e',retired:true},{id:'f',test:true}];
  assert.deepEqual(newActiveEntries(old,next).map(g=>g.id),['b','c','d']);
 });
-test('duplicate ID, unsafe entry, absent compat and theme fail',()=>{
- const g={id:'brand-new-game-fixture',file:'../bad.js',compatVersion:0};
+test('duplicate ID, unsafe entry, absent compat and invalid presentation mode fail',()=>{
+ const g={id:'brand-new-game-fixture',file:'../bad.js',compatVersion:0,presentationMode:'invalid'};
  const errors=registryErrors([g,g]);
  assert.ok(errors.some(e=>e.includes('duplicate')));
  assert.ok(errors.some(e=>e.includes('invalid entry file')));
  assert.ok(errors.some(e=>e.includes('invalid compatVersion')));
- assert.ok(errors.some(e=>e.includes('recommended theme')));
+ assert.ok(errors.some(e=>e.includes('invalid presentationMode')));
+ const valid={id:'brand-new-game-fixture',file:'brand-new-game-fixture.js',compatVersion:1};
+ assert.deepEqual(registryErrors([valid]),[]);
+ assert.deepEqual(registryErrors([{...valid,presentationMode:'native'}]),[]);
 });
 
 test('presentation changes remain fast; storage, protocol, host and worker changes use high-risk checks',()=>{
