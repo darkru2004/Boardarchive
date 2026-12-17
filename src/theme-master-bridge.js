@@ -3,7 +3,7 @@ import {resolveMaster,readMasterPreferences,chooseMasterTheme,enableMaster,clear
 import {THEME_PREF_KEY,THEME_SPEC_VERSION,THEME_COMPONENTS,THEME_IDS} from '../core/theme-spec.js';
 import {PREF_KEY as V3_KEY} from '../core/theme-v3-engine.js';
 import {loadPrefs} from '../core/fonts.js';
-export const MASTER_TRIAL_GAMES=Object.freeze(['nothanks','splendor','patchwork','qwirkle','skyjo','lama','six-nimmt','sushigo','azul','bohnanza','ohanami','kingdomino','regicide-inferno','sprawlopolis','friday','maquis','exploding-kittens','uno','the-game','point-salad','thirteen-clues','sealed','flash-point','embalming-girl','onirim','qwixx','orchard','grove','forage','ticket-to-ride','flip7','labyrinth','las-vegas','suzume-jong','yahtzee','draftosaurus','cascadia','cant-stop','7-wonders-duel','duel-middle-earth','machi-koro-2','railroad-ink','palm-island','food-chain-island','for-northwood','fox-in-the-forest-duet','tiny-towns','ono-99','lobo-77','dos']);
+export const MASTER_TRIAL_GAMES=Object.freeze(['nothanks','splendor','patchwork','qwirkle','skyjo','lama','six-nimmt','sushigo','azul','bohnanza','ohanami','kingdomino','regicide-inferno','sprawlopolis','friday','maquis','exploding-kittens','uno','the-game','point-salad','thirteen-clues','sealed','flash-point','embalming-girl','onirim','qwixx','orchard','grove','forage','ticket-to-ride','flip7','labyrinth','las-vegas','suzume-jong','yahtzee','draftosaurus','cascadia','cant-stop','7-wonders-duel','duel-middle-earth','machi-koro-2','railroad-ink','palm-island','food-chain-island','for-northwood','fox-in-the-forest-duet','tiny-towns','ono-99','lobo-77','dos','harmonies']);
 export function rendererPrefs(context){
  if(context?.mode!=='v4'||!context.themeId||DOMAINS.some(d=>context.components[d]?.owner!=='v4'))return null;
  return {schemaVersion:THEME_SPEC_VERSION,default:context.themeId,games:{},components:{all:Object.fromEntries(THEME_COMPONENTS.map(d=>[d,context.components[d].themeId])),games:{}}};
@@ -19,7 +19,7 @@ export async function readMasterInputs(app,storage=globalThis.localStorage){
  return {v3,v2:await app.storage.get('settings',THEME_PREF_KEY),legacyUi:app.uiKitPrefs,pilot:raw==null?undefined:JSON.parse(raw)};
 }
 // Explicit cohort: registry contract checks that every supported connected title is covered.
-export const MASTER_NETWORK_DEFAULT=Object.freeze(["nothanks","kingdomino","splendor","sprawlopolis","exploding-kittens","uno","the-game","sushigo","flip7","skyjo","lama","six-nimmt","point-salad","thirteen-clues","flash-point","embalming-girl","qwixx","patchwork","bohnanza","azul","ticket-to-ride","ohanami","qwirkle","labyrinth","las-vegas","suzume-jong","yahtzee","draftosaurus","7-wonders-duel","duel-middle-earth","cascadia","cant-stop","machi-koro-2","railroad-ink"]);
+export const MASTER_NETWORK_DEFAULT=Object.freeze(["nothanks","kingdomino","splendor","sprawlopolis","exploding-kittens","uno","the-game","sushigo","flip7","skyjo","lama","six-nimmt","point-salad","thirteen-clues","flash-point","embalming-girl","qwixx","patchwork","bohnanza","azul","ticket-to-ride","ohanami","qwirkle","labyrinth","las-vegas","suzume-jong","yahtzee","draftosaurus","7-wonders-duel","duel-middle-earth","cascadia","cant-stop","machi-koro-2","railroad-ink","harmonies"]);
 export function masterRequest({entry,root,network=false}){
  if(!MASTER_TRIAL_GAMES.includes(entry.id))return null;
  const query=new URLSearchParams(root.ownerDocument.defaultView.location.search);
