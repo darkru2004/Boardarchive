@@ -226,72 +226,91 @@ const CSS=`
 
 
 
-/* Stable geometry. Only viewport changes may resize the board; state changes never do.
-   Board, card collection, token selection and HUD have permanent row/column budgets. */
-.g-harmonies{height:calc(100dvh - 10px - env(safe-area-inset-bottom,0px));min-height:0;max-height:none;flex:none;padding:4px;--hm-head-h:clamp(56px,8.4dvh,78px);--hm-market-h:clamp(88px,calc((100vw - 38px)*.28 + 29px),19.8dvh);--hm-held-h:clamp(72px,12.5dvh,110px);--hm-bottom-h:91px}
-.g-harmonies .hm-layout{height:100%;min-height:0;min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--hm-head-h) var(--hm-market-h) minmax(0,1fr) var(--hm-held-h) var(--hm-bottom-h);gap:4px;align-content:stretch}
-.g-harmonies .hm-head{padding:2px 35px 2px 3px!important;min-height:0;overflow:hidden;align-items:center}
-.g-harmonies .hm-seats{height:100%;min-height:0;align-items:stretch}
-.g-harmonies .hm-seat{height:100%;min-height:0;grid-template-columns:minmax(22px,44%) minmax(0,1fr);padding:0 3px 0 0!important}
+
+/* Nature redesign H14–H20. Geometry is viewport-only; art and state never resize a region. */
+.g-harmonies.g-harmonies{height:calc(100dvh - 10px - env(safe-area-inset-bottom,0px));min-height:0;max-height:none;flex:none;padding:4px;--hm-head-h:clamp(52px,8.2dvh,78px);--hm-market-h:clamp(88px,calc((100vw - 35px)*.28 + 27px),19dvh);--hm-tray-h:clamp(52px,8.2dvh,72px);--hm-held-h:clamp(76px,12dvh,110px);--hm-ctrl-h:43px;background:var(--hm-light-bg,linear-gradient(150deg,#f9f5e6,#e4edcf)) center/cover!important;color:#30482f;font-family:var(--fk,system-ui)}
+.g-harmonies .hm-layout{height:100%;min-height:0;min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--hm-head-h) var(--hm-market-h) var(--hm-tray-h) minmax(0,1fr) var(--hm-held-h) var(--hm-ctrl-h);gap:4px;align-content:stretch}
+.g-harmonies .hm-head{grid-row:1;display:flex;padding:2px 35px 2px 3px!important;min-height:0;overflow:hidden;align-items:center}
+.g-harmonies .hm-seats{height:100%;min-height:0;align-items:stretch;gap:3px}
+.g-harmonies .hm-seat{height:100%;min-height:0;grid-template-columns:minmax(20px,43%) minmax(0,1fr);padding:0 2px 0 0!important}
 .g-harmonies .hm-portrait,.g-harmonies .hm-portrait>.av{height:100%;min-height:0}
-.g-harmonies .hm-seat-info{min-height:0}
-.g-harmonies .hm-seat-score{line-height:1.1}
-.g-harmonies .hm-market-cards{padding:0 1px 2px;gap:3px;align-items:start;min-height:0;overflow:hidden;height:100%}
-.g-harmonies .hm-market-cards>.hm-card{width:100%;max-width:min(100%,calc((var(--hm-market-h) - 30px)*5/7));justify-self:center}
-.g-harmonies .hm-action{min-height:28px;height:28px;padding:1px;margin-top:2px}
-.g-harmonies .hm-board-frame{min-height:0;min-width:0;display:grid;grid-template-rows:30px minmax(0,1fr);overflow:hidden;border-radius:9px;border:1px solid #e8e7c536;background:#172c2440;box-shadow:inset 0 1px 2px #ffffff16}
-.g-harmonies .hm-board{height:100%;min-height:0;min-width:0;border:0;border-radius:0;background:transparent;box-shadow:none}
-.g-harmonies .hm-board-bar{min-height:0;display:flex;align-items:center;justify-content:space-between;padding:1px 4px;gap:4px;background:#17382c24}
-.g-harmonies .hm-board-label{position:static;background:none;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.g-harmonies .hm-board-tools{position:static;display:flex;gap:3px;flex:none}
-.g-harmonies .hm-board-tools button{min-height:27px!important;height:27px;min-width:32px;padding:1px 5px!important;font-size:11px}
-.g-harmonies .hm-held,.g-harmonies .hm-held[data-empty=true]{height:100%;min-height:0;padding:2px 3px;gap:4px;align-items:start;overflow-x:auto;overflow-y:hidden;background:#152e241f;border:1px solid #d7e2bd20;border-radius:8px}
-.g-harmonies .hm-held[data-empty=true]::before{content:'보유 동물 카드';color:#f5f0dc88;font-size:11px}
-.g-harmonies .hm-held .hm-card{flex:0 0 calc((var(--hm-held-h) - 34px)*5/7);max-width:none}
-.g-harmonies .hm-bottom{height:100%;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:42px 42px;gap:3px;padding:2px!important;align-content:center;overflow:hidden}
-.g-harmonies .hm-market,.g-harmonies .hm-pending{grid-column:1;grid-row:1;min-width:0;min-height:0;height:42px}
-.g-harmonies .hm-market{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
-.g-harmonies .hm-bottom:has(.hm-pending:not(:empty)) .hm-market{visibility:hidden;pointer-events:none}
-.g-harmonies .hm-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;align-content:center;gap:0;min-width:0;min-height:42px;height:42px;padding:2px!important;overflow:hidden}
-.g-harmonies .hm-group:not(:has(.hm-tray-anchor)){display:flex;align-items:center;justify-content:center}
-.g-harmonies .hm-tray-anchor{width:100%;height:26px;min-width:0;align-self:center;justify-self:center;position:relative;display:block}
-.g-harmonies .hm-tray-anchor>.ba-token{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:var(--ba-token-size,23px)!important;height:var(--ba-token-size,23px)!important;margin:0!important}
-.g-harmonies .hm-tray-anchor .ba-token-piece{left:0!important;top:0!important}
-.g-harmonies .hm-anchor>.ba-token{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:var(--ba-token-size,54px);height:var(--ba-token-size,54px)}
-.g-harmonies .hm-anchor>.ba-token .ba-token-piece{left:0;top:0}
-.g-harmonies .hm-pending{gap:4px;align-items:center;justify-content:center}
+.g-harmonies .hm-seat-info{min-height:0;gap:1px}
+.g-harmonies .hm-seat-score{line-height:1.1;font-size:16px}
+.g-harmonies .hm-seat-name{font-size:11px!important}
+.g-harmonies .hm-deck{color:#41533a}
+.g-harmonies .hm-market-cards{grid-row:2;display:grid;padding:0 1px;gap:3px;align-items:start;min-height:0;overflow:hidden;height:100%;grid-template-columns:repeat(5,minmax(0,1fr))}
+.g-harmonies .hm-market-cards>.hm-card{width:100%;max-width:min(100%,calc((var(--hm-market-h) - 25px)*5/7));justify-self:center}
+.g-harmonies .hm-card-mount{aspect-ratio:5/7}
+.g-harmonies .hm-action{min-height:23px;height:23px;padding:1px;margin-top:1px;font-size:10px}
+.g-harmonies .hm-card[data-empty=true] .hm-card-mount{background:#d6c69f20;border:1px dashed #a6b48b66}
+.g-harmonies .hm-tray-dock{grid-row:3;position:relative;min-width:0;min-height:0;display:grid;grid-template:100% / minmax(0,1fr);align-items:center}
+.g-harmonies .hm-market,.g-harmonies .hm-pending{grid-area:1/1;min-width:0;min-height:0;height:100%;margin:0}
+.g-harmonies .hm-market{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;align-items:center}
+.g-harmonies .hm-tray-dock[data-pending=true] .hm-market{visibility:hidden;pointer-events:none}
+.g-harmonies .hm-group{position:relative;display:block;width:min(100%,var(--hm-tray-h));height:100%;min-height:0;min-width:0;padding:0!important;justify-self:center;overflow:visible}
+.g-harmonies .hm-group .hm-tray-anchor{position:absolute;display:block;width:23px;height:23px;transform:translate(-50%,-50%);pointer-events:none}
+.g-harmonies .hm-group .hm-tray-anchor:nth-child(1){left:50%;top:29%}
+.g-harmonies .hm-group .hm-tray-anchor:nth-child(2){left:30%;top:65%}
+.g-harmonies .hm-group .hm-tray-anchor:nth-child(3){left:70%;top:65%}
+.g-harmonies .hm-group:empty::before{content:''}
+.g-harmonies .hm-tray-anchor>.ba-token,.g-harmonies .hm-anchor>.ba-token{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:var(--ba-token-size,23px)!important;height:var(--ba-token-size,23px)!important;margin:0!important;pointer-events:none}
+.g-harmonies :is(.hm-tray-anchor,.hm-anchor) .ba-token-piece{left:0!important;top:0!important}
+.g-harmonies .hm-pending{gap:5px;align-items:center;justify-content:center}
 .g-harmonies .hm-pending:empty{display:none!important}
-.g-harmonies .hm-pending .hm-pick{min-height:40px;height:40px;padding:2px 6px}
-.g-harmonies .hm-pick .hm-tray-anchor{width:23px;flex:0 0 23px}
-.g-harmonies .hm-actions{grid-column:1;grid-row:2;min-height:0;height:42px;gap:3px}
-.g-harmonies .hm-end,.g-harmonies .hm-undo{min-height:40px!important;height:40px;padding:3px 7px!important}
-/* Open-table finish, matching approved UNO/Flip7 shallow translucent surfaces.
-   Keep semantic roles, font/number engine, and standing art, but prevent opaque legacy paint on these game-owned slots. */
-.g-harmonies.g-harmonies :is(.hm-head,.hm-bottom,.hm-seat,.hm-seat-score,.hm-board-frame,.hm-held,.hm-group):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background-image:none!important;border-image:none!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:8px!important}
-.g-harmonies.g-harmonies :is(.hm-head,.hm-bottom):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#142c2638!important}
-.g-harmonies.g-harmonies .hm-seat:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(150deg,#ffffff17,#142b3029 54%,#09171c40)!important;box-shadow:inset 0 1px 1px #ffffff25,0 2px 3px #0002!important}
-.g-harmonies.g-harmonies .hm-seat[data-active=true]:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(150deg,#e4e4a52f,#173d2740)!important;box-shadow:inset 0 -2px #f2d58a!important}
-.g-harmonies.g-harmonies .hm-seat-score:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important;padding:0!important}
-.g-harmonies.g-harmonies .hm-board-frame:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#1b382c35!important}
-.g-harmonies.g-harmonies .hm-held:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#19392a26!important}
-.g-harmonies.g-harmonies .hm-group:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#f7f5d71b!important;box-shadow:inset 0 0 0 1px #f1ead63b!important}
-.g-harmonies.g-harmonies :is(.hm-score-button,.hm-board-tools button,.hm-action,.hm-undo,.hm-end,.hm-pick):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#204333aa!important;background-image:none!important;border:0!important;border-image:none!important;color:#fff5dc!important;box-shadow:inset 0 1px 1px #ffffff28,0 2px 2px #13271d40!important;border-radius:6px!important}
-.g-harmonies.g-harmonies .hm-end:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#c3d79acc!important;color:#253d25!important}
-.g-harmonies.g-harmonies :is(.hm-head,.hm-bottom,.hm-seat,.hm-seat-score,.hm-group,.hm-board-tools button,.hm-score-button,.hm-end,.hm-undo,.hm-pick):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,.g-harmonies.g-harmonies :is(.hm-head,.hm-bottom,.hm-seat,.hm-seat-score,.hm-group,.hm-board-tools button,.hm-score-button,.hm-end,.hm-undo,.hm-pick):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after{background-image:none!important;border-image:none!important;box-shadow:none!important}
-@media(orientation:portrait) and (min-width:650px){
- .g-harmonies{--hm-head-h:84px;--hm-market-h:clamp(130px,19.8dvh,210px);--hm-held-h:clamp(96px,12.5dvh,145px)}
- .g-harmonies .hm-market-cards>.hm-card{max-width:min(135px,calc((var(--hm-market-h) - 30px)*5/7))}
-}
+.g-harmonies .hm-pick{display:flex;align-items:center;justify-content:center;gap:4px;min-height:42px;height:42px;padding:2px 8px!important}
+.g-harmonies .hm-pick .hm-tray-anchor{position:relative;width:23px;height:23px;flex:0 0 23px}
+.g-harmonies .hm-board-frame{grid-row:4;min-height:0;min-width:0;display:grid;grid-template-rows:27px minmax(0,1fr);overflow:hidden;background:none}
+.g-harmonies .hm-board{height:100%;min-height:0;min-width:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.g-harmonies .hm-board-bar{min-height:0;display:flex;align-items:center;justify-content:space-between;padding:0 3px;gap:4px;background:none}
+.g-harmonies .hm-board-label{position:static;background:none;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:700;color:#405437}
+.g-harmonies .hm-board-tools{position:static;display:flex;gap:3px;flex:none}
+.g-harmonies .hm-board-tools button{min-height:25px!important;height:25px;min-width:30px;padding:1px 5px!important;font-size:11px}
+.g-harmonies .hm-cell{width:85px;height:76px;background:none!important;border:0!important;box-shadow:none!important;overflow:visible}
+.g-harmonies .hm-hex{inset:0;clip-path:none;background:none;filter:drop-shadow(0 2px 1px #59472b30)}
+.g-harmonies .hm-hex::before{content:'';position:absolute;inset:0;clip-path:polygon(25% 0,75% 0,100% 47%,100% 53%,75% 100%,25% 100%,0 53%,0 47%);background:#9c8654}
+.g-harmonies .hm-hex::after{content:'';position:absolute;inset:0 0 5px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:linear-gradient(145deg,#dce9ae,#afc67f);box-shadow:none}
+.g-harmonies[data-hex-art=true] .hm-hex::before{clip-path:none;background:var(--hm-hex-art) center/100% 100% no-repeat}
+.g-harmonies[data-hex-art=true] .hm-hex::after{background:none}
+.g-harmonies .hm-cell[data-legal=true] .hm-hex::after{background:#fff5a876}
+.g-harmonies .hm-cell[data-locked=true] .hm-hex::after{background:#405b3018}
+.g-harmonies .hm-cell.hm-hover .hm-hex::after{background:#ffe185a6}
+.g-harmonies .hm-anchor .ba-token-visual{filter:drop-shadow(0 2px 1px #513b2b55)}
+.g-harmonies .hm-held,.g-harmonies .hm-held[data-empty=true]{grid-row:5;height:100%;min-height:0;padding:2px 3px;gap:4px;align-items:start;overflow-x:auto;overflow-y:hidden}
+.g-harmonies .hm-held[data-empty=true]::before{content:'보유 동물 카드';color:#6c795d;font-size:11px}
+.g-harmonies .hm-held .hm-card{flex:0 0 calc((var(--hm-held-h) - 28px)*5/7);max-width:none}
+.g-harmonies .hm-bottom{grid-row:6;height:100%;min-height:0;display:flex;justify-content:center;padding:0 2px!important;overflow:hidden}
+.g-harmonies .hm-actions{width:100%;min-height:0;height:100%;gap:3px}
+.g-harmonies .hm-status{color:#405437;font-size:11px}
+.g-harmonies .hm-end,.g-harmonies .hm-undo{min-height:38px!important;height:38px;padding:3px 8px!important}
+.g-harmonies .hm-overlay{background:#263b3077}
+.g-harmonies .hm-dialog,.g-harmonies .ba-card-inspector{color:#354b31}
+.g-harmonies .hm-detail-note{background:#dce7c155;color:#405437}
+.g-harmonies .hm-speech{color:#405437;top:calc(var(--hm-head-h) + 5px)}
+/* Keep shared semantic roles and motion. Harmonies owns its installed paint, not generic dark wood. */
+.g-harmonies.g-harmonies :is(.hm-head,.hm-bottom,.hm-seat,.hm-seat-score,.hm-board-frame,.hm-held,.hm-group,.hm-dialog,.ba-card-inspector,.hm-setup,.hm-speech):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background-image:none!important;border-image:none!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:8px!important;color:#354b31!important}
+.g-harmonies.g-harmonies :is(.hm-head,.hm-bottom):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#f8f2e1b0 var(--hm-panel-art,none) center/100% 100% no-repeat!important}
+.g-harmonies.g-harmonies .hm-seat:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#fffaf038!important}
+.g-harmonies.g-harmonies .hm-seat[data-active=true]:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#dbe8bd88!important;box-shadow:inset 0 -2px #86a459!important}
+.g-harmonies.g-harmonies .hm-seat-score:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:none!important;padding:0!important}
+.g-harmonies.g-harmonies :is(.hm-board-frame,.hm-held):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:none!important}
+.g-harmonies.g-harmonies .hm-group:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:var(--hm-tray-art,radial-gradient(ellipse at 50% 43%,#f4e4c1 0 56%,#c6a779 58% 66%,transparent 68%)) center/100% 100% no-repeat!important}
+.g-harmonies.g-harmonies .hm-group:disabled:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){opacity:.7}
+.g-harmonies.g-harmonies :is(.hm-dialog,.ba-card-inspector,.hm-setup,.hm-speech):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#f9f3e3!important;box-shadow:0 4px 20px #40543733!important}
+.g-harmonies.g-harmonies :is(.hm-score-button,.hm-board-tools button,.hm-action,.hm-undo,.hm-end,.hm-pick,.hm-detail-select,.hm-close,.ba-card-inspector-close,.hm-setup button,.hm-actions button,.hm-dialog button):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#eee1bb var(--hm-button-normal,none) center/100% 100% no-repeat!important;border:0!important;border-image:none!important;color:#405437!important;box-shadow:0 1px 2px #5b513322!important;border-radius:7px!important}
+.g-harmonies.g-harmonies :is(.hm-end,.hm-detail-select,.hm-pick[data-sel=true],.hm-setup button):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#c5d89e var(--hm-button-primary,none) center/100% 100% no-repeat!important;color:#30482f!important}
+.g-harmonies.g-harmonies :is(.hm-head,.hm-bottom,.hm-seat,.hm-seat-score,.hm-group,.hm-board-tools button,.hm-score-button,.hm-end,.hm-undo,.hm-pick,.hm-dialog,.ba-card-inspector):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,.g-harmonies.g-harmonies :is(.hm-head,.hm-bottom,.hm-seat,.hm-seat-score,.hm-group,.hm-board-tools button,.hm-score-button,.hm-end,.hm-undo,.hm-pick,.hm-dialog,.ba-card-inspector):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after{background-image:none!important;border-image:none!important;box-shadow:none!important}
+@media(orientation:portrait) and (min-width:650px){.g-harmonies{--hm-head-h:84px;--hm-market-h:clamp(120px,19dvh,200px);--hm-held-h:clamp(90px,12dvh,145px)}.g-harmonies .hm-market-cards>.hm-card{max-width:min(135px,calc((var(--hm-market-h) - 25px)*5/7))}}
 @media(orientation:landscape) and (min-width:680px){
- .g-harmonies{--hm-head-h:clamp(48px,11dvh,85px);--hm-bottom-h:48px}
- .g-harmonies .hm-layout{grid-template-columns:minmax(105px,1fr) minmax(0,3.2fr) minmax(105px,1fr);grid-template-rows:var(--hm-head-h) minmax(0,1fr) var(--hm-bottom-h)}
- .g-harmonies .hm-board-frame{grid-column:2;grid-row:2}
- .g-harmonies .hm-market-cards{grid-column:1;grid-row:2;overflow:auto;align-content:start;height:100%;max-height:none}
+ .g-harmonies{--hm-head-h:clamp(45px,11dvh,80px);--hm-tray-h:clamp(48px,12dvh,70px);--hm-ctrl-h:43px}
+ .g-harmonies .hm-layout{grid-template-columns:minmax(100px,1fr) minmax(0,3.2fr) minmax(100px,1fr);grid-template-rows:var(--hm-head-h) minmax(0,1fr) var(--hm-tray-h) var(--hm-ctrl-h)}
+ .g-harmonies .hm-head{grid-column:1/-1;grid-row:1}
+ .g-harmonies .hm-market-cards,.g-harmonies .hm-market-cards:has(>.hm-card:nth-child(3):last-child){grid-column:1;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));overflow:auto;align-content:start;height:100%;max-height:none}
  .g-harmonies .hm-market-cards>.hm-card{max-width:120px;width:100%}
+ .g-harmonies .hm-board-frame{grid-column:2;grid-row:2}
  .g-harmonies .hm-held,.g-harmonies .hm-held[data-empty=true]{grid-column:3;grid-row:2;height:100%;min-height:0;overflow:auto;align-content:start}
  .g-harmonies .hm-held .hm-card{width:100%;max-width:120px}
- .g-harmonies .hm-bottom{grid-template-columns:minmax(0,1fr) minmax(150px,32%);grid-template-rows:42px;align-items:center}
- .g-harmonies .hm-actions{grid-column:2;grid-row:1}
+ .g-harmonies .hm-tray-dock{grid-column:1/-1;grid-row:3;width:min(100%,520px);justify-self:center}
+ .g-harmonies .hm-bottom{grid-column:1/-1;grid-row:4}
 }
 
 `;
@@ -301,12 +320,14 @@ export function mount(container,ctx){
  const btn=(text,fn,cls='')=>{const b=e('button',cls,text);b.type='button';b.onclick=fn;return b};
  const style=e('style');style.textContent=CSS;root.append(style);
  const art=(g,n=1)=>(ctx.artAt?.(g)??ctx.art?.(g)??[])[n-1]??null;
- const bg=art('bg');if(bg&&/^data:image\//.test(bg))root.style.setProperty('--hm-bg','url("'+bg+'")');
+ const terrainArt=n=>art('land-v2',n)||art('land',n),cubeArt=n=>art('cube-v2',n)||art('cube',n);
+ const useArt=(key,group,n=1)=>{const url=art(group,n);if(url&&/^data:image\//.test(url)){root.style.setProperty(key,'url("'+url+'")');return true}return false};
+ useArt('--hm-light-bg','bg-light');useArt('--hm-tray-art','tray');root.dataset.hexArt=String(useArt('--hm-hex-art','hex'));useArt('--hm-panel-art','panel');useArt('--hm-button-normal','button',1);useArt('--hm-button-primary','button',2);
  const fx=ctx.fx?.scope?.(root)||ctx.fx,net=ctx.net,host=net?.role==='host',guest=net?.role==='guest',players=ctx.players;
  const mySeat=guest?net.seat:(players.find(p=>p.human)?.seat??players[0]?.seat??0);
  let s=guest?null:ctx.resumeState?clone(ctx.resumeState):null,watch=0,sel=null,dead=false,waiting=false,lost=!!net?.lost,finished=false,timer=null,speechTimer=null,rev=0,tokenRev=0,lastNet=-1,endRes=null,event=0,ack=null,standingSeat=null,overlayClosable=true,cardRev=0;
- const offs=[],cardSlots=new Map(),seatNodes=new Map(),trayAnchors=new Map(),trayPieces=[],cells=[],anchors=new Map(),boardFrame=e('div','hm-board-frame'),boardBar=e('div','hm-board-bar'),board=e('div','hm-board'),world=e('div','hm-world'),layout=e('div','hm-layout'),setup=e('div','hm-setup'),head=e('div','hm-head'),seats=e('div','hm-seats'),marketCards=e('div','hm-cards hm-market-cards'),held=e('div','hm-cards hm-held'),bottom=e('div','hm-bottom'),market=e('div','hm-market'),pending=e('div','hm-pending'),actions=e('div','hm-actions'),status=e('div','hm-status'),boardLabel=e('div','hm-board-label'),tools=e('div','hm-board-tools'),overlay=e('div','hm-overlay'),dialog=e('div','hm-dialog'),speech=e('div','hm-speech');
- root.append(setup,layout,overlay,speech);layout.append(head,marketCards,boardFrame,held,bottom);head.append(seats);bottom.append(market,pending,actions);for(const [n,r] of [[setup,'panel-standard'],[head,'panel-standard'],[bottom,'panel-standard'],[dialog,'panel-modal'],[speech,'bubble-speech']])ctx.ui?.role?.(n,r);boardFrame.append(boardBar,board);boardBar.append(boardLabel,tools);board.append(world);overlay.append(dialog);overlay.hidden=true;speech.hidden=true;layout.hidden=true;
+ const offs=[],cardSlots=new Map(),seatNodes=new Map(),trayAnchors=new Map(),trayPieces=[],cells=[],anchors=new Map(),boardFrame=e('div','hm-board-frame'),boardBar=e('div','hm-board-bar'),board=e('div','hm-board'),world=e('div','hm-world'),layout=e('div','hm-layout'),setup=e('div','hm-setup'),head=e('div','hm-head'),seats=e('div','hm-seats'),marketCards=e('div','hm-cards hm-market-cards'),held=e('div','hm-cards hm-held'),trayDock=e('div','hm-tray-dock'),bottom=e('div','hm-bottom'),market=e('div','hm-market'),pending=e('div','hm-pending'),actions=e('div','hm-actions'),status=e('div','hm-status'),boardLabel=e('div','hm-board-label'),tools=e('div','hm-board-tools'),overlay=e('div','hm-overlay'),dialog=e('div','hm-dialog'),speech=e('div','hm-speech');
+ root.append(setup,layout,overlay,speech);layout.append(head,marketCards,trayDock,boardFrame,held,bottom);head.append(seats);trayDock.append(market,pending);bottom.append(actions);for(const [n,r] of [[setup,'panel-standard'],[head,'panel-standard'],[bottom,'panel-standard'],[dialog,'panel-modal'],[speech,'bubble-speech']])ctx.ui?.role?.(n,r);boardFrame.append(boardBar,board);boardBar.append(boardLabel,tools);board.append(world);overlay.append(dialog);overlay.hidden=true;speech.hidden=true;layout.hidden=true;
  const playerInfo=seat=>players.find((p,i)=>(p.seat??i)===seat);
  const me=()=>s?.seats.indexOf(mySeat)??-1;
  const human=()=>!!s&&!s.over&&!dead&&!waiting&&!lost&&currentSeat(s)===mySeat&&watch===me();
@@ -314,7 +335,7 @@ export function mount(container,ctx){
  const closeOverlay=()=>{overlay.hidden=true;};
  overlay.addEventListener('click',ev=>{if(ev.target===overlay&&overlayClosable)closeOverlay()});
  const open=(title,close=true)=>{cardKit.closeInspector();overlayClosable=close;dialog.classList.remove('hm-card-dialog');const header=e('div','hm-dialog-head');header.append(e('h3','',title));if(close){const b=btn('×',closeOverlay,'hm-close');b.setAttribute('aria-label','닫기');ctx.ui?.role?.(b,'button-secondary');header.append(b)}dialog.replaceChildren(header);overlay.hidden=false;return dialog;};
- const tokenImage=(group,num)=>{const src=art(group,num);if(!src||!/^data:image\//.test(src))return null;const img=e('img');img.src=src;img.alt='';img.draggable=false;return img;};
+ const tokenImage=(group,num)=>{const src=group==='land'?terrainArt(num):group==='cube'?cubeArt(num):art(group,num);if(!src||!/^data:image\//.test(src))return null;const img=e('img');img.src=src;img.alt='';img.draggable=false;return img;};
  const dot=(color)=>{const n=e('span','hm-token');n.title=labels[color];n.setAttribute('aria-label',labels[color]);const img=tokenImage('land',color);if(img)n.append(img);else{n.dataset.fallback='true';n.style.setProperty('--token-color',colors[color]);n.textContent=labels[color].slice(0,1)}return n;};
  function face(c,placed=0){
   const n=e('div','hm-face'),a=e('div','hm-animal',icons[c.id]),im=tokenImage('animal',c.id+1);if(im)a.replaceChildren(im);
@@ -328,7 +349,7 @@ export function mount(container,ctx){
    const target=p.q===0&&p.r===0,topY=p.y-(p.st.length-1)*step;
    if(target)svg.append(node('ellipse',{cx:p.x,cy:p.y+5,rx:22,ry:16,fill:'#efb35d22',stroke:'#d78529','stroke-width':2.6}));
    for(const [j,v] of p.st.entries()){
-    const y=p.y-j*step,src=v>0?art('land',v):null;
+    const y=p.y-j*step,src=v>0?terrainArt(v):null;
     if(src&&/^data:image\//.test(src))svg.append(node('image',{href:src,x:p.x-20,y:y-20,width:40,height:40,preserveAspectRatio:'xMidYMid meet'}));
     else if(v===0){svg.append(node('ellipse',{cx:p.x,cy:y+6,rx:17,ry:9,fill:'#b9ae8b',stroke:'#786e57','stroke-width':1.2,'stroke-dasharray':'3 2'}));}
     else {svg.append(node('ellipse',{cx:p.x,cy:y+5,rx:17,ry:10,fill:colors[v],stroke:'#465742','stroke-width':1}));}
@@ -353,7 +374,7 @@ export function mount(container,ctx){
  for(let i=0;i<CELLS.length;i++){const [x,y]=xy(CELLS[i]),n=btn('',()=>{},'hm-cell');n.style.left=x+'px';n.style.top=y+'px';n.dataset.cell=String(i);n.style.zIndex=String(Math.round(y/2)+1);n.append(e('div','hm-hex'));n.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();chooseCell(i);}};for(let j=0;j<4;j++){const a=e('div','hm-anchor');a.style.top='calc(50% + '+(8-j*14)+'px)';a.style.zIndex=String(j+1);a.dataset.cube=String(j===3);a.hidden=true;n.append(a);anchors.set(i+':'+j,a);}world.append(n);cells.push(n);}
  const camera=BoardSpace.createCamera({bounds:{x:-46,y:-75,width:356,height:423},viewportWidth:320,viewportHeight:320,maxZoom:3,padding:5});
  const drawCamera=()=>{const c=camera.snapshot();world.style.transform='translate('+(c.viewportWidth/2-c.x*c.scale)+'px,'+(c.viewportHeight/2-c.y*c.scale)+'px) scale('+c.scale+')'};
- const resize=()=>{if(board.clientWidth&&board.clientHeight){camera.resize(board.clientWidth,board.clientHeight);drawCamera()}};
+ const resize=()=>{const w=board.clientWidth,h=board.clientHeight,c=camera.snapshot();if(w&&h&&(w!==c.viewportWidth||h!==c.viewportHeight)){camera.resize(w,h);drawCamera()}};
  const ro=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;ro?.observe(board);
  const hit=p=>{const rect=board.getBoundingClientRect();if(!BoardDrag.inside(p,rect))return null;const w=camera.screenToWorld(p.x-rect.left,p.y-rect.top);let best=null,d=Infinity;CELLS.forEach((c,i)=>{const [x,y]=xy(c),a=Math.hypot(w.x-x,w.y-y);if(a<d&&a<43){best=i;d=a}});return best};
  tools.addEventListener('pointerdown',ev=>ev.stopPropagation());
@@ -362,7 +383,7 @@ export function mount(container,ctx){
  let tokens=null;
  const tokenDefs=COLORS.slice(1).map((_,i)=>({type:'land'+(i+1),kind:'resource',label:labels[i+1],material:'wood',size:54,artKey:'land'+(i+1),fallback:{shape:'circle',color:colors[i+1],glyph:labels[i+1].slice(0,1)}})).concat([{type:'cube',kind:'marker',label:'동물 큐브',size:27,material:'wood',artKey:'cube',fallback:{shape:'square',color:'#ed9a3e',glyph:'•'}},{type:'spirit',kind:'marker',label:'정령 큐브',size:27,material:'wood',artKey:'spirit',fallback:{shape:'square',color:'#eee3ad',glyph:'✦'}}]);
  const trayDefs=COLORS.slice(1).map((_,i)=>({type:'small'+(i+1),kind:'resource',label:labels[i+1],material:'wood',size:23,artKey:'land'+(i+1),fallback:{shape:'circle',color:colors[i+1],glyph:labels[i+1].slice(0,1)}}));
- if(ctx.tokens?.mount)tokens=ctx.tokens.mount(root,{definitions:tokenDefs.concat(trayDefs),resolveAnchor:l=>anchors.get(l.anchorId)||trayAnchors.get(l.anchorId),resolveArt:id=>id.startsWith('land')?art('land',+id.slice(4)):art('cube',id==='spirit'?2:1),fxOwner:'game'});
+ if(ctx.tokens?.mount)tokens=ctx.tokens.mount(root,{definitions:tokenDefs.concat(trayDefs),resolveAnchor:l=>anchors.get(l.anchorId)||trayAnchors.get(l.anchorId),resolveArt:id=>id.startsWith('land')?terrainArt(+id.slice(4)):cubeArt(id==='spirit'?2:1),fxOwner:'game'});
  function trayPiece(parent,key,color){const anchor=e('span','hm-tray-anchor');anchor.title=labels[color];parent.append(anchor);trayAnchors.set(key,anchor);trayPieces.push({id:'tray-'+key,type:'small'+color,quantity:1,location:{boardId:'harmonies',anchorId:key},visibility:'public',interactive:false});}
  function selectedMove(cell,selection=sel){return selection?legal().find(m=>m.type===selection.type&&m.cell===cell&&(m.type==='place'?m.color===selection.color:m.id===selection.id)):null}
  function chooseCell(i){const m=selectedMove(i);if(m)act(m);}
@@ -416,13 +437,13 @@ export function mount(container,ctx){
   render();save();
  }
  function render(){
-  if(dead||!s)return;rev++;deckBadge.replaceChildren();const back=tokenImage('back',1);if(back)deckBadge.append(back);deckBadge.append(doc.createTextNode(String(s.deck.length)));deckBadge.title='남은 동물 카드';market.replaceChildren();pending.replaceChildren();actions.replaceChildren();trayAnchors.clear();trayPieces.length=0;
+  if(dead||!s)return;rev++;deckBadge.replaceChildren();const back=tokenImage('back',1);if(back)deckBadge.append(back);deckBadge.append(doc.createTextNode(String(s.deck.length)));deckBadge.title='남은 동물 카드';market.replaceChildren();pending.replaceChildren();actions.replaceChildren();trayDock.dataset.pending=String(s.pending.length>0);trayAnchors.clear();trayPieces.length=0;
   s.players.forEach((p,i)=>{
    let r=seatNodes.get(p.seat);
    if(!r){const b=btn('',()=>{watch=s.seats.indexOf(p.seat);sel=null;render()},'hm-seat'),portrait=e('div','hm-portrait'),info=e('div','hm-seat-info'),name=e('span','hm-seat-name'),total=e('b','hm-seat-score'),sub=e('small','hm-seat-sub');const avatar=ctx.avatar?.(p.seat,'css');if(avatar?.nodeType)portrait.append(avatar);info.append(name,total,sub);b.append(portrait,info);ctx.ui?.role?.(b,'panel-player');ctx.ui?.role?.(total,'counter-score');seats.append(b);r={b,name,total,sub};seatNodes.set(p.seat,r);}
    const {b,name,total,sub}=r;b.dataset.watch=String(watch===i);b.dataset.active=String(s.active===i&&!s.over);name.textContent=p.seat===mySeat?'나':playerInfo(p.seat)?.name??'AI';const v=score(p,s.side);if(ctx.numberMotion?.bind)ctx.numberMotion.bind(total,'hm-score-'+p.seat,v,{tier:'standard',semanticRole:'score-total',minDigits:3,suffix:'점',popup:false});else total.textContent=v+'점';sub.textContent=p.cubes.filter(c=>c!==null).length+'마리 · '+p.board.filter(c=>!c.length).length+'칸';b.setAttribute('aria-label',name.textContent+' 보드 '+v+'점');
   });
-  const ls=legal();s.market.forEach((g,slot)=>{const b=btn('',()=>act({type:'take',slot}),'hm-group');b.disabled=!ls.some(m=>m.type==='take'&&m.slot===slot);g.forEach((c,j)=>trayPiece(b,'m'+slot+'-'+j,c));if(!g.length)b.textContent='·';b.setAttribute('aria-label',g.map(c=>labels[c]).join(' '));market.append(b);});
+  const ls=legal();s.market.forEach((g,slot)=>{const b=btn('',()=>act({type:'take',slot}),'hm-group');b.disabled=!ls.some(m=>m.type==='take'&&m.slot===slot);g.forEach((c,j)=>trayPiece(b,'m'+slot+'-'+j,c));b.setAttribute('aria-label',g.map(c=>labels[c]).join(' '));market.append(b);});
   for(const c of new Set(s.pending)){const b=btn('',()=>{sel={type:'place',color:c};refreshSelection()},'hm-pick');trayPiece(b,'p'+c,c);b.append(doc.createTextNode('×'+s.pending.filter(x=>x===c).length));b.disabled=!ls.some(m=>m.type==='place'&&m.color===c);b.dataset.drag='place';b.dataset.color=String(c);pending.append(b);}
   status.textContent=s.over?'게임 종료':waiting?'상대 응답 대기':lost?'연결 끊김':(s.finalRound?'마지막 ':'')+s.round+'라운드 · '+(currentSeat(s)===mySeat?'내 차례':playerInfo(currentSeat(s))?.name??'상대')+(s.pending.length?' · 남은 토큰 '+s.pending.length:'');
   actions.append(status);const undoKind=terrainUndoKind();if(undoKind){const u=btn(undoKind==='take'?'↶ 선택 취소':'↶ 배치 취소',undoTerrain,'hm-undo');ctx.ui?.role?.(u,'button-secondary');actions.append(u)}
