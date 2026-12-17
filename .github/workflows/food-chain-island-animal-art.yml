@@ -1,0 +1,59 @@
+name: Food Chain Island animal art package
+on:
+  push:
+    branches: ['art/food-chain-island-animal-pack']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow cairosvg
+      - name: Package 18 public clipart slots
+        run: |
+          python - <<'PY'
+          import base64, io, json, pathlib, urllib.request, concurrent.futures, hashlib
+          import cairosvg
+          from PIL import Image, ImageOps, ImageDraw
+          sources = [('plant',28782),('ant',353908),('spider',334227),('mouse',182718),('lizard',353833),('rat',341351),('bat',257287),('snake',204488),('raccoon',3037),('fox',279046),('lynx',190315),('wolf',177421),('tiger',325212),('crocodile',176425),('lion',301417),('polar-bear',169961),('whale',257334),('shark',354305)]
+          out=pathlib.Path('fci-output');out.mkdir(exist_ok=True)
+          def get(pair):
+              name,id=pair
+              errors=[]
+              for url in (f'https://openclipart.org/image/800px/{id}',f'https://openclipart.org/image/2000px/{id}',f'https://openclipart.org/download/{id}'):
+                  try:
+                      req=urllib.request.Request(url,headers={'User-Agent':'BoardArchive art package (https://github.com/darkru2004/Boardarchive)'})
+                      with urllib.request.urlopen(req,timeout=25) as f: data=f.read(15000000)
+                      try: im=Image.open(io.BytesIO(data)).convert('RGBA')
+                      except Exception: im=Image.open(io.BytesIO(cairosvg.svg2png(bytestring=data,output_width=1000,output_height=1000))).convert('RGBA')
+                      box=im.getchannel('A').getbbox()
+                      if not box or min(im.size)<40: raise ValueError('invalid source')
+                      im=ImageOps.contain(im.crop(box),(630,630),Image.Resampling.LANCZOS)
+                      canvas=Image.new('RGBA',(700,700));canvas.alpha_composite(im,((700-im.width)//2,(700-im.height)//2))
+                      buf=io.BytesIO();canvas.save(buf,'PNG',optimize=True);raw=buf.getvalue()
+                      print(name,id,len(raw),flush=True)
+                      return raw,canvas,{'name':name,'source':f'https://openclipart.org/detail/{id}','sha256':hashlib.sha256(raw).hexdigest()}
+                  except Exception as e: errors.append(str(e))
+              raise RuntimeError(f'{name} {id}: {errors}')
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex: results=list(ex.map(get,sources))
+          assert len(results)==18 and len({r[2]['sha256'] for r in results})==18
+          art={'animal':['data:image/png;base64,'+base64.b64encode(r[0]).decode() for r in results]}
+          pack={'format':'boardarchive-assets','schemaVersion':1,'gameId':'food-chain-island','assetVersion':'animal-public-clipart-v1','art':art}
+          (out/'boardarchive-assets-food-chain-island-animals.json').write_text(json.dumps(pack,separators=(',',':')))
+          (out/'sources.json').write_text(json.dumps([dict(r[2],slot=i+1) for i,r in enumerate(results)],indent=2))
+          preview=Image.new('RGB',(1080,570),'#e7dfbd');draw=ImageDraw.Draw(preview)
+          for i,(_,im,meta) in enumerate(results):
+              thumb=ImageOps.contain(im,(164,164));x=i%6*180;y=i//6*190;preview.paste(thumb,(x+8,y),thumb);draw.text((x+8,y+165),str(i+1)+' '+meta['name'],fill='#20372d')
+          preview.save(out/'preview.png')
+          print('Verified 18 distinct PNG slots')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: food-chain-island-animals
+          path: fci-output/
+          retention-days: 7
