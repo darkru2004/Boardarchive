@@ -428,6 +428,20 @@ const CSS=`
  .g-harmonies .hm-held .hm-card{flex-basis:clamp(66px,calc((var(--hm-held-h) - 42px)*5/7),105px)}
 }
 
+
+/* Harmonies-only score art. Equal canvases and uniform slots preserve the glyph
+   height for single and double digits without changing the card/frame layout. */
+.g-harmonies .hm-track[data-score-track=true]>.hm-score-value{position:relative;flex:1 1 0;min-width:0;min-height:0;overflow:hidden}
+.g-harmonies .hm-track .hm-score-symbol{position:absolute;z-index:1;inset:0;display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;pointer-events:none}
+.g-harmonies .hm-track .hm-score-value[data-placed=true]>.hm-score-symbol{filter:brightness(0) invert(1)}
+.g-harmonies .hm-face[data-frame=true]>.hm-track[data-score-track=true]{padding-inline:6%}
+.g-harmonies .hm-face[data-frame=true]>.hm-track>.hm-score-value[data-placed=true]{background:none}
+.g-harmonies .hm-face[data-frame=true]>.hm-track>.hm-score-value[data-placed=true]::before{content:'';position:absolute;inset:5% 0 8%;background:#4c8054d9;border-radius:4px}
+@media(orientation:portrait) and (max-width:649px){
+ .g-harmonies.g-harmonies{--hm-held-h:clamp(132px,17dvh,160px)}
+ .g-harmonies .hm-held .hm-card{flex-basis:clamp(60px,calc((var(--hm-held-h) - 42px)*5/7),92px)}
+}
+
 `;
 export function mount(container,ctx){
  const doc=container.ownerDocument,root=doc.createElement('section');root.className='g-harmonies';container.append(root);
@@ -472,7 +486,15 @@ export function mount(container,ctx){
      }
   const target=pts.find(p=>p.q===0&&p.r===0);if(target)svg.append(node('ellipse',{cx:target.x,cy:target.y-(target.st.length-1)*step-1,rx:21,ry:15,fill:'none',stroke:'#e38526','stroke-width':2.7}));
   pat.append(svg);const track=e('div','hm-track');
-  if(c.spirit)track.append(e('span','',placed?'정령 활성':'정령'));else c.points.forEach((v,i)=>{const t=e('span','',String(v));t.dataset.placed=String(i<placed);track.append(t)});
+  if(c.spirit)track.append(e('span','',placed?'정령 활성':'정령'));else{
+   track.dataset.scoreTrack='true';
+   c.points.forEach((v,i)=>{
+    const t=e('span','hm-score-value'),img=e('img','hm-score-symbol');t.dataset.placed=String(i<placed);
+    t.setAttribute('aria-label',v+'점 · '+(i<placed?'획득':'미획득'));
+    img.src=new URL('./harmonies-assets/card-scores/'+v+'.png',import.meta.url).href;
+    img.alt=String(v);img.draggable=false;img.width=240;img.height=192;t.append(img);track.append(t);
+   });
+  }
   n.append(pat,track);const frame=tokenImage('frame',c.spirit?2:1);if(frame){n.dataset.frame='true';frame.className='hm-frame-art';n.append(frame)}return n;
  }
  const cardKit=createCardKit({root,definitions:CARDS.map(c=>({id:'a'+c.id,aspect:{width:5,height:7},renderer:'custom',label:names[c.id],fallback:{label:names[c.id],color:'#e5e8c8'}})),backs:[{id:'common',aspect:{width:5,height:7},art:{group:'back',slot:1},color:'#274a36'}],resolveArt:ref=>art(ref.group,ref.slot),numbers:ctx.numbers,numberMotion:ctx.numberMotion,fx,fxOwner:'game',factories:Object.fromEntries(CARDS.map(c=>['a'+c.id,(_d,v)=>face(c,v.data?.placed??0)])),onIntent(intent){if(intent.type==='activate')showCard(intent.zoneId,intent.cardIds[0]);},onError:err=>console.warn('Harmonies card kit',err)});
@@ -480,7 +502,8 @@ export function mount(container,ctx){
   const rec=cardSlots.get(zone);if(!rec||rec.id==null||id!=='a'+rec.id||!cardKit.inspect(zone,id))return;
   const c=CARDS[rec.id],p=root.querySelector('.ba-card-inspector[open] .ba-card-inspector-panel');if(!p)return;
   ctx.ui?.role?.(p.parentElement,'panel-modal');ctx.ui?.role?.(p.querySelector('.ba-card-inspector-close'),'button-secondary');
-  p.append(e('p','hm-detail-note',c.spirit?spiritHints[rec.id-32]:'누적 점수 · '+c.points.join(' / ')),e('p','hm-detail-note','주황 테두리 = 큐브를 놓을 칸. 회전 가능, 반사 불가.'+(c.pattern.some(x=>x[2].includes(0))?' 점선 토큰은 산·나무 줄기·건물 중 하나인 기초입니다.':'')));
+  if(c.spirit)p.append(e('p','hm-detail-note',spiritHints[rec.id-32]));
+  p.append(e('p','hm-detail-note','주황 테두리 = 큐브를 놓을 칸. 회전 가능, 반사 불가.'+(c.pattern.some(x=>x[2].includes(0))?' 점선 토큰은 산·나무 줄기·건물 중 하나인 기초입니다.':'')));
   if(rec.move&&legal().some(m=>same(m,rec.move))){const action=btn(rec.mode==='draft'?'가져오기':'선택',()=>{cardKit.closeInspector();act(rec.move)},'hm-detail-select');ctx.ui?.role?.(action,'button-primary');p.append(action);}else if(rec.mode==='held'&&legal().some(m=>m.type==='settle'&&m.id===rec.id)){const action=btn('배치할 동물 선택',()=>{cardKit.closeInspector();sel={type:'settle',id:rec.id};refreshSelection()},'hm-detail-select');ctx.ui?.role?.(action,'button-primary');p.append(action);}
  }
  function scorePanel(){if(!s)return;const p=s.players[watch],d=scoreDetails(p,s.side),box=open((playerInfo(p.seat)?.name??'플레이어')+' · '+score(p,s.side)+'점');for(const [k,v] of Object.entries(d))box.append(detailRow(scoreNames[k],v+'점'));box.append(e('p','','빈칸 '+p.board.filter(x=>!x.length).length+' / 23 · 동물 '+p.cubes.filter(c=>c!==null&&!CARDS[c].spirit).length+'마리'));}
