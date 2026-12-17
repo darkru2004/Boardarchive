@@ -113,6 +113,6 @@ export function headToHead(records,seasons,characters){
   }
  }
  for(const r of officialRecords(records))if(r.mode!=='coop'&&r.gameId!=='embalming-girl'&&r.players.length>=2)add('r:'+r.id,r.gameId,r.players,'ordinary');
- for(const s of seasons)if(classes.get(s.id)==='official')for(const m of s.matches||[])if(m.result&&m.ids?.length===4&&m.result.ranking?.length===4)add('s:'+s.id+':'+m.id,m.gameId||s.gameId,m.result.ranking.map(p=>({...p,human:m.ids[p.seat]===human,characterId:m.ids[p.seat]===human?null:m.ids[p.seat]})),'league');
+ for(const s of seasons)if(classes.get(s.id)==='official')for(const m of s.matches||[])if(m.result&&m.ids?.length===4&&new Set(m.ids).size===4&&m.ids.every(id=>s.seedOrder?.includes(id))&&m.result.ranking?.length===4&&m.ids.includes(human)===(m.result.source==='human'))add('s:'+s.id+':'+m.id,m.gameId||s.gameId,m.result.ranking.map(p=>({...p,human:m.ids[p.seat]===human,characterId:m.ids[p.seat]===human?null:m.ids[p.seat]})),'league');
  return [...rows.values()];
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as engine from '../core/super-league.js';
 import {OFFICIAL_FROM,officialRecords,preseasonRecords,seasonClasses} from '../core/career.js';
-import {careerFrom,competitionHistory} from '../core/career-projection.js';
+import {careerFrom,competitionHistory,headToHead} from '../core/career-projection.js';
 
 const characters=Array.from({length:50},(_,i)=>({id:'c-'+i,name:'C'+i}));
 const seedOrder=['@human',...characters.slice(0,49).map(c=>c.id)];
@@ -40,4 +40,14 @@ test('only valid completed official regular seasons rate players; finals are hon
  assert.equal(data.overall.find(x=>x.id==='c-49').rank,null);
  assert.equal(competitionHistory([a],characters,engine).overall[0].provisional,true);
  assert(data.honors.every(h=>h.champion==='@human'));
+});
+
+test('pairwise comparisons separate league and ordinary, exclude practice and duplicates',()=>{
+ const s=season('first-id','azul','official','2026-12-16T02:43:11Z'),p=season('practice-id','azul','practice');
+ const r=record('new-0001',OFFICIAL_FROM);
+ const data=headToHead([r,r],[s,s,p],characters);
+ const me=data.filter(x=>x.a==='@human'&&x.source==='league');
+ assert.equal(me.reduce((n,x)=>n+x.win+x.draw+x.loss,0),36);
+ const pair=data.find(x=>x.a==='@human'&&x.b==='c-0'&&x.source==='ordinary');assert.equal(pair.win,1);
+ assert.equal(data.find(x=>x.a==='c-0'&&x.b==='@human'&&x.source==='ordinary').loss,1);
 });

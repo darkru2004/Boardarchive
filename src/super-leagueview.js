@@ -1,7 +1,7 @@
 import {h,avatar,modal,toast,fmtDate,downloadJson} from './ui.js';
 import {uuid} from '../core/schema.js';
 import {seasonClasses} from '../core/career.js';
-import {eligibleGames,SL_GAMES,HUMAN,createSeason,createMixedSeason,matchGameId,listSeasons,putSeason,seasonSession,checkSeasonGame,loadLeagueGame,loadSeason,makeLeagueRng,leagueSeats,stageOf,standings,semifinalRows,finalRows,humanFixture,pendingFixtures,currentFixtures,labelOf} from '../core/super-league.js';
+import {eligibleGames,SL_GAMES,HUMAN,createSeason,createMixedSeason,matchGameId,validateSeasonBackup,restoreSeasonBackup,listSeasons,putSeason,seasonSession,checkSeasonGame,loadLeagueGame,loadSeason,makeLeagueRng,leagueSeats,stageOf,standings,semifinalRows,finalRows,humanFixture,pendingFixtures,currentFixtures,labelOf} from '../core/super-league.js';
 import {launchGame} from './host.js';
 const stageName={league:'정규리그',semi:'준결승',final:'결승',complete:'시즌 종료'};
 const route='#/records/super-league';
@@ -37,7 +37,7 @@ function runBots(session,entries,onProgress){
    else if(m.type==='done')finish(true);
    else if(m.type==='error')finish(false,new Error(m.message));
   };
-  worker.postMessage({entries:entries.map(({id,file,version,compatVersion})=>({id,file,version,compatVersion,players:{min:4,max:4}})),season:session.state,matches:jobs});
+  worker.postMessage({entries:entries.map(({id,file,version,compatVersion,players,mode})=>({id,file,version,compatVersion,players,mode})),season:session.state,matches:jobs});
  }catch(e){finish(false,e);}
  return {promise,stop(){finish(false);}};
 }
@@ -79,6 +79,17 @@ export async function superLeagueView(app,root){
    ctl.promise.catch(e=>{setNotice(e);refreshLive();});
   }catch(e){stop();setNotice(e);busy=false;if(root.isConnected)render();else app.render().catch(()=>{});}
  }
+ async function importSeason(file){
+  if(!file||busy)return;busy=true;
+  try{
+   const obj=JSON.parse(await file.text());
+   const seasons=validateSeasonBackup(Array.isArray(obj)?obj:obj?.data?.superLeague||[obj]);
+   const result=await restoreSeasonBackup(app.storage,seasons);
+   history=await listSeasons(app.storage);busy=false;
+   if(history.length)open(history.find(s=>s.id===seasons[0]?.id)||history[0]);else render();
+   toast('시즌 가져오기 · 추가 '+result.added+' · 갱신 '+result.advanced+' · 보존 '+result.kept+' · 충돌 '+result.conflict);
+  }catch(e){busy=false;setNotice(e);render();}
+ }
  async function makeNew(gameId,secondId,human,recordClass){
   if(busy)return;busy=true;try{
    const entry=games.find(g=>g.id===gameId);if(!entry)throw Error('종목 선택 필요');
@@ -94,7 +105,7 @@ export async function superLeagueView(app,root){
   const secondSelect=h('select',{'aria-label':'종합 리그 두 번째 종목'},h('option',{value:''},'단일 종목'),...games.map(g=>h('option',{value:g.id},'종합 + '+g.name)));
   const classes=seasonClasses(history),recordSelect=h('select',{'aria-label':'기록 구분'},h('option',{value:'official'},'공식 시즌'),h('option',{value:'practice'},'연습 시즌 (통산 제외)'));
   const historySelect=h('select',{'aria-label':'시즌 선택',onchange:e=>{const next=history.find(x=>x.id===e.target.value);if(next&&!busy)open(next);},disabled:busy},h('option',{value:'',selected:!s,disabled:true},'시즌 선택'),...history.map(x=>h('option',{value:x.id,selected:x.id===s?.id},x.gameName+' · '+({official:'공식',practice:'연습',preseason:'프리시즌'}[classes.get(x.id)]||'미분류')+' · '+fmtDate(x.createdAt)+(x.round===15?' · 완료':' · '+roundName(x.round)))));
-  const setup=h('section',{class:'paper cl-section'},h('div',{class:'cl-heading'},h('h3',{},'새 시즌'),h('span',{},'50인 · 4인전')),h('div',{class:'row wrap'},gameSelect,secondSelect,humanSelect,recordSelect,h('button',{class:'btn go',disabled:busy||!games.length,onclick:()=>makeNew(gameSelect.value,secondSelect.value,humanSelect.value==='human',recordSelect.value)},'시즌 생성')),h('p',{class:'cl-note'},'단일 또는 2종목 종합. 종합 정규리그는 각 4판, 종목별 좌석 1회씩. 결선은 각 종목 1판. 인간 참가 시 중위 시드 1명을 대체합니다.'),history.length?h('div',{class:'row'},historySelect,h('button',{class:'btn small',disabled:busy||!s,onclick:()=>downloadJson(session.state,'super-league-'+session.state.id+'.json')},'시즌 JSON')):null);
+  const setup=h('section',{class:'paper cl-section'},h('div',{class:'cl-heading'},h('h3',{},'새 시즌'),h('span',{},'50인 · 4인전')),h('div',{class:'row wrap'},gameSelect,secondSelect,humanSelect,recordSelect,h('button',{class:'btn go',disabled:busy||!games.length,onclick:()=>makeNew(gameSelect.value,secondSelect.value,humanSelect.value==='human',recordSelect.value)},'시즌 생성')),h('p',{class:'cl-note'},'단일 또는 2종목 종합. 종합 정규리그는 각 4판, 종목별 좌석 1회씩. 결선은 각 종목 1판. 인간 참가 시 중위 시드 1명을 대체합니다.'),h('label',{class:'btn small'},'시즌 JSON 가져오기',h('input',{type:'file',accept:'.json,application/json',disabled:busy,style:'max-width:180px',onchange:e=>importSeason(e.target.files[0])})),history.length?h('div',{class:'row'},historySelect,h('button',{class:'btn small',disabled:busy||!s,onclick:()=>downloadJson(session.state,'super-league-'+session.state.id+'.json')},'시즌 JSON')):null);
   if(!s){content.replaceChildren(setup,notice?h('p',{class:'cl-note'},notice):null);return;}
   const entries=(s.disciplines?.map(g=>g.id)||[s.gameId]).map(id=>games.find(g=>g.id===id));let compatible=true;try{for(const e of entries)checkSeasonGame(s,e);}catch{compatible=false;}
   const done=s.matches.filter(m=>m.result).length,regular=standings(s),me=regular.find(r=>r.id===HUMAN),m=humanFixture(s),stage=stageOf(s.round),final=finalRows(s),champ=s.round===15?final[0]:null;

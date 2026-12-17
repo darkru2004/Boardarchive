@@ -20,7 +20,8 @@ export async function exportBackup(storage, { images = true } = {}) {
   const settings = {};
   for (const k of PORTABLE_SETTINGS) { const v = await storage.get('settings', k); if (v !== undefined) settings[k] = v; }
   const family=await exportFamilyBackup(storage);
-  const superLeague=await (await import('./super-league.js')).listSeasons(storage);
+  const seasonKeys=(await storage.keys('settings')).filter(k=>typeof k==='string'&&k.startsWith('superLeague.v1.'));
+  const superLeague=(await storage.getMany('settings',seasonKeys)).map(x=>x.value).filter(s=>s?.v===1);
   return {
     format: BACKUP_FORMAT, schemaVersion: SCHEMA.backup, appVersion: APP_VERSION,
     exportedAt: new Date().toISOString(),

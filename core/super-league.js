@@ -13,7 +13,9 @@ export const SL_GAMES=Object.freeze({
  'six-nimmt':{file:'6-nimmt.js',bgg:432,recommended:[3,4,5,6,7,8,9,10],resume:false},
  flip7:{file:'flip7.js',bgg:420087,recommended:[3,4,5,6,7,8,9],resume:true},
  lama:{file:'lama.js',bgg:266083,recommended:[3,4,5,6],resume:true},
- 'point-salad':{file:'point-salad.js',bgg:274960,recommended:[2,3,4,5,6],resume:true}
+ 'point-salad':{file:'point-salad.js',bgg:274960,recommended:[2,3,4,5,6],resume:true},
+ ohanami:{file:'ohanami.js',bgg:270314,recommended:[2,3,4],resume:false},
+ nothanks:{file:'nothanks-revival.js',bgg:12942,recommended:[3,4,5,6,7],resume:false}
 });
 export const eligibleGames=games=>games.filter(g=>!g.retired&&!g.test&&g.mode!=='coop'&&g.players?.min<=4&&g.players?.max>=4&&SL_GAMES[g.id]?.file===g.file&&SL_GAMES[g.id].recommended.includes(4));
 export async function loadLeagueGame(entry){
