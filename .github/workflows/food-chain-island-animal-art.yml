@@ -20,7 +20,7 @@ jobs:
           import base64, io, json, pathlib, urllib.request, concurrent.futures, hashlib
           import cairosvg
           from PIL import Image, ImageOps, ImageDraw
-          sources = [('plant',28782),('ant',353908),('spider',334227),('mouse',182718),('lizard',353833),('rat',341351),('bat',257287),('snake',204488),('raccoon',3037),('fox',279046),('lynx',190315),('wolf',177421),('tiger',325212),('crocodile',176425),('lion',301417),('polar-bear',169961),('whale',257334),('shark',354305)]
+          sources = [('plant',28782),('ant',353908),('spider',334227),('mouse',182718),('lizard',353833),('rat',355085),('bat',257287),('snake',204488),('raccoon',3037),('fox',279046),('lynx',355316),('wolf',177421),('tiger',325212),('crocodile',354313),('lion',301417),('polar-bear',169961),('whale',257334),('shark',354305)]
           out=pathlib.Path('fci-output');out.mkdir(exist_ok=True)
           def get(pair):
               name,id=pair
