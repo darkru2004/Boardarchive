@@ -1293,7 +1293,10 @@
   "food-chain-island": {
    "frame": 1,
    "animal": 18,
-   "cover": 1
+   "cover": 1,
+   "bg": 1,
+   "number-badge": 16,
+   "habitat": 4
   },
   "for-northwood": {
    "character": 24,
