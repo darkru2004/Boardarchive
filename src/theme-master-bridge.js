@@ -1,4 +1,3 @@
-// V4 rollout bridge. One decision, existing role renderer; not a second paint layer.
 import {resolveMaster,readMasterPreferences,chooseMasterTheme,enableMaster,clearCompatibilityPin,PREF_KEY,DOMAINS,masterFontPrefs} from '../core/theme-master.js';
 import {THEME_PREF_KEY,THEME_SPEC_VERSION,THEME_COMPONENTS,THEME_IDS,usesNativePresentation} from '../core/theme-spec.js';
 import {PREF_KEY as V3_KEY} from '../core/theme-v3-engine.js';
@@ -10,22 +9,18 @@ export function rendererPrefs(context){
 }
 export async function readMasterInputs(app,storage=globalThis.localStorage){
  const v4=await app.storage.get('settings',PREF_KEY);
- // A present V4 record is the sole source of truth, including malformed V4.
- // Legacy storage is consulted only when there is no V4 record.
  if(v4!==undefined)return {v4};
  const v3=await app.storage.get('settings',V3_KEY);
  if(v3!==undefined)return {v3};
  const raw=storage?.getItem('ba_theme_v2_pilot');
  return {v3,v2:await app.storage.get('settings',THEME_PREF_KEY),legacyUi:app.uiKitPrefs,pilot:raw==null?undefined:JSON.parse(raw)};
 }
-// Explicit cohort: registry contract checks that every supported connected title is covered.
 export const MASTER_NETWORK_DEFAULT=Object.freeze(["nothanks","kingdomino","splendor","sprawlopolis","exploding-kittens","uno","the-game","sushigo","flip7","skyjo","lama","six-nimmt","point-salad","thirteen-clues","flash-point","embalming-girl","qwixx","patchwork","bohnanza","azul","ticket-to-ride","ohanami","qwirkle","labyrinth","las-vegas","suzume-jong","yahtzee","draftosaurus","7-wonders-duel","duel-middle-earth","cascadia","cant-stop","machi-koro-2","railroad-ink","harmonies"]);
 export function masterRequest({entry,root,network=false}){
  if(usesNativePresentation(entry)||!MASTER_TRIAL_GAMES.includes(entry.id))return null;
  const query=new URLSearchParams(root.ownerDocument.defaultView.location.search);
  const requested=query.get('themeV4');
  if(requested!==null)return requested==='auto'||requested==='saved'||THEME_IDS.includes(requested)?requested:null;
- // Keep explicit old-engine diagnostic links working, including Flip7 V3 OFF.
  if(query.has('themeV3'))return null;
  return !network||MASTER_NETWORK_DEFAULT.includes(entry.id)?'saved':null;
 }
@@ -37,7 +32,6 @@ export async function prepareMasterTrial({app,entry,root,network=false}){
   if(!projection.prefs)return null;
   const input={gameId:entry.id,registry:app.allGames||app.games,fontPrefs:await loadPrefs(app.storage),presentationPrefs:app.presentationPrefs};
   let context=resolveMaster({...input,settings});
-  // No preview over an explicit OFF, excluded game or partial domain opt-out.
   if(!rendererPrefs(context))return null;
   if(requested!=='saved'){
    const prefs=chooseMasterTheme(projection.prefs,{scope:entry.id,value:requested});
@@ -48,7 +42,6 @@ export async function prepareMasterTrial({app,entry,root,network=false}){
  }catch(error){console.warn('V4 trial settings unavailable',error);return null}
 }
 
-// Explicit user edit only; old settings and asset records are never rewritten.
 export async function saveMasterChoice(app,{scope='all',value,enabled=true,clearDomain}={}){
  if(scope!=='all'&&(!MASTER_TRIAL_GAMES.includes(scope)||usesNativePresentation((app.allGames||app.games||[]).find(g=>g.id===scope))))throw Error('시험 대상이 아닙니다.');
  const projection=readMasterPreferences(await readMasterInputs(app));
@@ -56,7 +49,6 @@ export async function saveMasterChoice(app,{scope='all',value,enabled=true,clear
  let prefs=projection.prefs;
  if(value!==undefined)prefs=chooseMasterTheme(prefs,{scope,value});
  if(clearDomain!==undefined)prefs=clearCompatibilityPin(prefs,{scope,domain:clearDomain});
- // Pin-only edits must not silently re-enable an explicitly disabled master.
  if(clearDomain===undefined||value!==undefined)prefs=enableMaster(prefs,enabled);
  await app.storage.put('settings',PREF_KEY,prefs);
  return prefs;

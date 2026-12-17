@@ -1,5 +1,3 @@
-// THEME ENGINE V2 — stage 2 contract. Not used by production renderers yet.
-// Only presentation tokens; never mutate game state or semantic game colors.
 const freezeDeep=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.values(o).forEach(freezeDeep);Object.freeze(o)}return o};
 export const THEME_SPEC_VERSION=2;
 export const THEME_PROFILES=freezeDeep({
@@ -267,7 +265,6 @@ export const THEME_PROFILES=freezeDeep({
 export const THEME_IDS=Object.freeze(Object.keys(THEME_PROFILES));
 export const THEME_FAMILIES=freezeDeep({ornate:['classic','casino','mystery','fantasy','vintage'],minimal:['modern','industrial'],playful:['retro','casual','nature']});
 export const LEGACY_ALIASES=Object.freeze({tactical:'industrial',mystic:'mystery',farm:'nature'});
-// Aliases are read-only lookup candidates, NOT a storage migration.
 export function normalizeThemeId(id){return typeof id==='string'?(Object.hasOwn(THEME_PROFILES,id)?id:Object.hasOwn(LEGACY_ALIASES,id)?LEGACY_ALIASES[id]:null):null}
 export const RECOMMENDED=freezeDeep({
  'ono-99':'retro','lobo-77':'casino',dos:'retro',
@@ -291,12 +288,10 @@ export const RECOMMENDED=freezeDeep({
  onirim:'fantasy','regicide-inferno':'fantasy',labyrinth:'fantasy',draftosaurus:'nature','cant-stop':'nature',bohnanza:'nature','point-salad':'nature',orchard:'nature',grove:'nature',forage:'nature',ohanami:'nature',maquis:'vintage',friday:'vintage'
 });
 export const AUTO_EXCLUDED=Object.freeze(['loveletter','regicide','qoc','agentdecker','carcassonne']);
-// Legacy theme coverage is closed to new IDs. Explicit native allows individual migration.
 export function usesNativePresentation(entry){
  const id=entry?.id;
  return entry?.presentationMode==='native'||(typeof id==='string'&&!Object.hasOwn(RECOMMENDED,id)&&!AUTO_EXCLUDED.includes(id));
 }
-// Geometry is theme-independent. Units px unless stated. Local game layout may override.
 export const ROLE_GEOMETRY=freezeDeep({
  'button-normal':{kind:'button',minHeight:44,minWidth:44,padX:10,padY:6,border:2},
  'button-primary':{kind:'button',minHeight:44,minWidth:44,padX:10,padY:6,border:2},
@@ -323,5 +318,4 @@ export const ROLE_GEOMETRY=freezeDeep({
 export const THEME_COMPONENTS=Object.freeze(['ui','font','number','icon','background','dice','avatar','bubble']);
 export const THEME_PREF_KEY='themeEnginePrefs';
 export const PREVIEW_WIDTHS=Object.freeze([390,1280,1920,3840]);
-// CSS variables for isolated preview; production adapter is stage 4+.
 export function paletteVars(id){const t=THEME_PROFILES[normalizeThemeId(id)||'classic'];return Object.fromEntries(Object.entries(t.palette).map(([k,v])=>['--te-'+k.replace(/[A-Z]/g,s=>'-'+s.toLowerCase()),v]))}

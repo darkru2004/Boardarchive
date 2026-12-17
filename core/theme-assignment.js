@@ -1,9 +1,7 @@
-// Stage 8: registry-driven automatic recommendation, never mutates preferences or game data.
 import {THEME_IDS,RECOMMENDED,AUTO_EXCLUDED,normalizeThemeId,usesNativePresentation} from './theme-spec.js';
 
 const own=(o,k)=>o!=null&&Object.hasOwn(o,k);
 const validId=id=>typeof id==='string'&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(id)&&!['constructor','prototype','all'].includes(id);
-// Recommendation and renderer readiness are separate concepts.
 export const AUTO_RENDER_HOLD=Object.freeze(['mint-delivery']);
 export function automaticThemeRow(game,legacyPrefs){
  const id=game?.id;
@@ -17,7 +15,6 @@ export function automaticThemeRow(game,legacyPrefs){
  else if(requested==='off'){reason='user-off';themeId=null}
  else if(requested!=='auto'){reason=normalizeThemeId(requested)?'user-choice':'invalid-choice';themeId=null}
  else if(AUTO_RENDER_HOLD.includes(id)){reason='renderer-hold';themeId=null}
- // Native V2 games need no legacy CLASSIC opt-in. Explicit OFF/choice above still wins.
  return {gameId:id,recommended,themeId,reason,requested,explicit:requested!=='auto'};
 }
 export function automaticThemePlan(games,legacyPrefs){

@@ -1,4 +1,3 @@
-// Theme Master V3 Stage 3. Pure decision layer; no DOM, storage writes or engine imports.
 import {VERSION,DOMAINS,PROFILES,RECOMMENDED,TYPE,NUMERIC_ROLES,GEOMETRY} from './theme-v3-spec.js';
 import {normalizeThemeId,AUTO_EXCLUDED,LEGACY_ALIASES,usesNativePresentation} from './theme-spec.js';
 import {ROLES,ICONS,normalizeKitRecord,kitKey,themeKey,iconKey} from './ui-kit.js';
@@ -15,7 +14,6 @@ const choice=(v,allowAuto=true)=>v==='off'||(allowAuto&&v==='auto')?v:normalizeT
 export const defaultPrefs=()=>({schemaVersion:VERSION,enabled:true,default:'auto',games:{},components:{all:{},games:{}}});
 function clean(raw,version){
  if(!object(raw)||raw.schemaVersion!==version)return null;
- // Never coerce an invalid stored decision into AUTO.
  if(version===VERSION&&typeof raw.enabled!=='boolean')return null;
  if(!choice(raw.default))return null;
  if(!object(raw.games)||!object(raw.components)||!object(raw.components.all)||!object(raw.components.games))return null;
@@ -54,7 +52,6 @@ export function setEnabled(raw,enabled){
  const p=normalizePrefs(raw);if(!p||typeof enabled!=='boolean')throw Error('invalid master toggle');p.enabled=enabled;return p;
 }
 const uiDomains=['ui','icon','avatar','bubble'];
-// Read-only compatibility projection. Existing V2 pins are not guessed to be auto-generated.
 export function projectPreferences({v3,v2,legacyUi,pilot}={}){
  if(v3!==undefined){
   const p=normalizePrefs(v3);return p?{status:'ready',source:'v3',prefs:p,review:[]}:{status:'blocked',source:'invalid-v3',prefs:null,review:['V3 settings require review']};
@@ -71,23 +68,18 @@ export function projectPreferences({v3,v2,legacyUi,pilot}={}){
   const d=legacyUi.default??'auto',games=legacyUi.games??{};
   if(!choice(d)||!object(games))return {status:'blocked',source:'invalid-legacy',prefs:null,review:['Malformed legacy UI selection']};
   for(const [id,v] of Object.entries(games))if(!idOK(id)||!choice(v))return {status:'blocked',source:'invalid-legacy',prefs:null,review:['Malformed legacy game selection']};
-  // Preserve old explicit UI selection as UI-related domain choices, not unrelated numeric/font pins.
-  // Per-game auto must bypass global legacy UI choice on all four domains.
   if(d!=='auto')for(const k of uiDomains)p.components.all[k]=choice(d);
   for(const [id,v] of Object.entries(games)){
    if(v==='auto'){
     if(d!=='auto'){
-     // A per-game AUTO overrides global legacy UI only; choose the registry result for those domains.
      const t=get(RECOMMENDED,id)||'off';p.components.games[id]=Object.fromEntries(uiDomains.map(k=>[k,t]));
     }
    }else p.components.games[id]=Object.fromEntries(uiDomains.map(k=>[k,choice(v)]));
   }
-  // Old UI OFF disabled pilot entirely; retain that behavior until an explicit V3 choice.
   if(d==='off')p.default='off';
   for(const [id,v] of Object.entries(games))if(v==='off')p.games[id]='off';else if(d==='off')p.games[id]='auto';
  }
  if(pilot?.version===1&&idOK(pilot.gameId)&&normalizeThemeId(pilot.themeId)){
-  // A deliberately selected single-game pilot is an explicit game-wide override.
   const id=pilot.gameId;
   if(p.games[id]!=='off'&&p.default!=='off'){p.games[id]=normalizeThemeId(pilot.themeId);delete p.components.games[id]}
  }
@@ -113,7 +105,6 @@ export function resolveThemeContext({gameId,registry,settings={},fontPrefs={},pr
  else if(AUTO_EXCLUDED.includes(gameId))reason='excluded';
  else if(!p)reason=projection.source;
  else if(!p.enabled)reason='master-off';
- // Registered future games with no recommendation stay original unless explicitly assigned.
  const components=Object.fromEntries(DOMAINS.map(d=>[d,reason?{themeId:null,requested:null,scope:null,reason,owner:'legacy'}:selected(p,gameId,d,rec)]));
  const c=components.font,number=components.number;
  const original=get(get(fontPrefs,'_all'),'mode')==='original';
@@ -146,7 +137,6 @@ export function resolveRole(ctx,role,{records,builtins,allowLegacySlots=false}={
  const domain=roleDomain(role);if(!domain)return freeze({owner:'none',source:'unknown-role'});
  const p=profile(ctx,domain);if(!p)return freeze({owner:'legacy',source:'delegated',role});
  const def=ROLES[role],keys=[];
- // panel-table is a new role; compatible assets come from panel-standard only when no exact role exists.
  const assetRole=role==='panel-table'?'panel-standard':role;
  const d=ROLES[assetRole];
  if(d){
@@ -162,7 +152,6 @@ export function resolveRole(ctx,role,{records,builtins,allowLegacySlots=false}={
  }
  const key=d?themeKey(p.id,assetRole):iconKey(role),b=get(builtins,key);
  if(object(b)&&typeof b.url==='string'&&/^assets\/ui\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/.test(b.url)&&(d||p.id==='classic')){
-  // Copy trusted scalar fields; no caller object is frozen or retained.
   return freeze({owner:'v3',mode:'builtin',role,themeId:p.id,source:'selected-theme-builtin',key,record:{url:b.url,...(Array.isArray(b.slices)?{slices:b.slices.slice(0,4).map(Number)}:{}),...(Number.isFinite(b.d)?{d:b.d}:{})}});
  }
  return freeze({owner:'v3',mode:'procedural',role,themeId:p.id,source:'profile-fallback',palette:p.palette,finish:p.finish});
