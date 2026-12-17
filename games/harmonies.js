@@ -371,11 +371,12 @@ const CSS=`
 
 
 /* CardKit inspector uses the same full 5:7 face as the market; explicit block
-   size avoids collapsed absolutely-positioned faces in modal/theme layouts. */
+   size avoids collapsed absolutely-positioned faces in modal/theme layouts.
+   Full-bleed top-aligned illustrations preserve the head area without blurred sidebars. */
 .g-harmonies .hm-animal{background:#dce3c9;isolation:isolate}
 .g-harmonies .hm-face[data-frame=true]>.hm-animal{background:#dce3c9}
-.g-harmonies .hm-animal::before{content:'';position:absolute;inset:-5px;background:var(--hm-animal-art,none) center/cover no-repeat;filter:blur(5px);opacity:.55;z-index:0;pointer-events:none}
-.g-harmonies .hm-animal img{inset:4% 5%;width:90%;height:92%;max-width:none;max-height:none;object-fit:contain;object-position:center;z-index:1}
+.g-harmonies .hm-animal::before{content:none}
+.g-harmonies .hm-animal img{inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:center top;z-index:1}
 .g-harmonies .ba-card-inspector-panel{display:flex!important;flex-direction:column!important;align-items:center!important;gap:7px;min-width:0}
 .g-harmonies .ba-card-inspector-panel>.ba-card-inspector-card{position:relative!important;display:block!important;flex:0 0 auto!important;width:min(72vw,300px,36dvh)!important;height:min(100.8vw,420px,50.4dvh)!important;min-height:min(100.8vw,420px,50.4dvh)!important;aspect-ratio:5/7;overflow:hidden;border-radius:7%;box-shadow:0 5px 15px #283b3250;container-type:inline-size}
 .g-harmonies .ba-card-inspector-card>.ba-card-body{position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important;transform:none!important}
@@ -452,15 +453,15 @@ export function mount(container,ctx){
  const tokenImage=(group,num)=>{const src=group==='land'?terrainArt(num):group==='cube'?cubeArt(num):art(group,num);if(!src||!/^data:image\//.test(src))return null;const img=e('img');img.src=src;img.alt='';img.draggable=false;return img;};
  const dot=(color)=>{const n=e('span','hm-token');n.title=labels[color];n.setAttribute('aria-label',labels[color]);const img=tokenImage('land',color);if(img)n.append(img);else{n.dataset.fallback='true';n.style.setProperty('--token-color',colors[color]);n.textContent=labels[color].slice(0,1)}return n;};
  function face(c,placed=0){
-  const n=e('div','hm-face'),a=e('div','hm-animal',icons[c.id]),im=tokenImage('animal',c.id+1);if(im){a.replaceChildren(im);a.style.setProperty('--hm-animal-art','url("'+im.src+'")');}
+  const n=e('div','hm-face'),a=e('div','hm-animal',icons[c.id]),im=tokenImage('animal',c.id+1);if(im)a.replaceChildren(im);
   n.dataset.spirit=String(c.spirit);n.append(a,e('div','hm-name',names[c.id]));
   const pat=e('div','hm-pattern'),ns='http://www.w3.org/2000/svg',node=(tag,attrs={})=>{const el=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el;};
   // Fit all stacks and target rings in a dedicated vector view box, never in the score row.
-  const step=12,rad=22,pts=c.pattern.map(([q,r,st])=>({q,r,st,x:q*43,y:(r+q/2)*33}));
+  const step=12,rad=22,pts=c.pattern.map(([q,r,st])=>({q,r,st,x:q*54,y:(r+q/2)*64}));
   const minX=Math.min(...pts.map(p=>p.x))-rad-4,maxX=Math.max(...pts.map(p=>p.x))+rad+4,minY=Math.min(...pts.map(p=>p.y-(p.st.length-1)*step))-rad-4,maxY=Math.max(...pts.map(p=>p.y))+rad+4;
   const svg=node('svg',{viewBox:[minX,minY,maxX-minX,maxY-minY].join(' '),preserveAspectRatio:'xMidYMid meet','aria-hidden':'true',width:'100%',height:'100%'});
   for(const p of [...pts].sort((a,b)=>a.y-b.y||a.x-b.x)){
-   const target=p.q===0&&p.r===0,topY=p.y-(p.st.length-1)*step;
+   const target=p.q===0&&p.r===0;
    if(target)svg.append(node('ellipse',{cx:p.x,cy:p.y+5,rx:22,ry:16,fill:'#efb35d22',stroke:'#d78529','stroke-width':2.6}));
    for(const [j,v] of p.st.entries()){
     const y=p.y-j*step,src=v>0?terrainArt(v):null;
@@ -468,8 +469,8 @@ export function mount(container,ctx){
     else if(v===0){svg.append(node('ellipse',{cx:p.x,cy:y+6,rx:17,ry:9,fill:'#b9ae8b',stroke:'#786e57','stroke-width':1.2,'stroke-dasharray':'3 2'}));}
     else {svg.append(node('ellipse',{cx:p.x,cy:y+5,rx:17,ry:10,fill:colors[v],stroke:'#465742','stroke-width':1}));}
    }
-   if(target){svg.append(node('ellipse',{cx:p.x,cy:topY-1,rx:21,ry:15,fill:'none',stroke:'#e38526','stroke-width':2.7}));}
-  }
+     }
+  const target=pts.find(p=>p.q===0&&p.r===0);if(target)svg.append(node('ellipse',{cx:target.x,cy:target.y-(target.st.length-1)*step-1,rx:21,ry:15,fill:'none',stroke:'#e38526','stroke-width':2.7}));
   pat.append(svg);const track=e('div','hm-track');
   if(c.spirit)track.append(e('span','',placed?'정령 활성':'정령'));else c.points.forEach((v,i)=>{const t=e('span','',String(v));t.dataset.placed=String(i<placed);track.append(t)});
   n.append(pat,track);const frame=tokenImage('frame',c.spirit?2:1);if(frame){n.dataset.frame='true';frame.className='hm-frame-art';n.append(frame)}return n;
