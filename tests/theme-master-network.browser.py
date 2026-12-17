@@ -160,7 +160,7 @@ try:
         diagnose=os.environ.get('THEME_FLIP7_DIAG')=='1'
         scenarios=[('flip7','casino','industrial',False),('flip7','casino','industrial',True)] if diagnose else [('uno','retro','classic',True)]
         if COHORT:
-            cc,cp,ce=open_page(browser,{'width':390,'height':844'})
+            cc,cp,ce=open_page(browser,{'width':390,'height':844})
             try: assigned=cp.evaluate("async()=>[...(await import('./src/theme-master-bridge.js')).MASTER_NETWORK_DEFAULT]")
             finally:cc.close()
             assert len(assigned)==len(set(assigned)) and all(gid in REGISTRY for gid in assigned),assigned
