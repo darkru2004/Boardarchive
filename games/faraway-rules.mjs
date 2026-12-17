@@ -18,6 +18,30 @@ export function createFarawayRules(catalog){
  function reveal(s){const n=s.players.length;for(let i=0;i<n;i++){const id=s.pending[i];s.hands[i].splice(s.hands[i].indexOf(id),1);s.paths[i].push(id);}s.order=Array.from({length:n},(_,i)=>i).sort((a,b)=>s.pending[a]-s.pending[b]);for(const i of s.order){const p=s.paths[i];if(p.length>1&&p.at(-1)>p.at(-2)){const c=counts([...p.map(id=>regions[id]),...s.shrines[i].map(id=>sanctuaries[id])]);s.offers[i]=s.shrineDeck.splice(0,Math.min(s.shrineDeck.length,1+c.clue));}}s.last={type:"reveal",round:s.round,played:s.pending.slice(),order:s.order.slice()};s.pending.fill(null);s.cursor=-1;advance(s);}
  function applyMove(s,m,rng){if(!legalMoves(s).some(x=>x.type===m?.type&&x.id===m?.id))throw Error("Illegal move");const i=s.next,id=m.id;s.revision++;if(m.type==="setup"){setup(s,id);return;}if(m.type==="opening"){s.hands[i].splice(s.hands[i].indexOf(id),1);s.openingReturns.push(id);if(s.hands[i].length===3){if(i+1<s.players.length)s.next++;else{s.deck.push(...s.openingReturns);s.openingReturns=[];if(rng)s.deck=shuffled(s.deck,rng);s.market=s.deck.splice(0,s.players.length+1);s.next=0;s.phase="play";}}return;}if(m.type==="play"){s.pending[i]=id;if(i+1<s.players.length)s.next++;else reveal(s);return;}if(m.type==="draft"){s.market.splice(s.market.indexOf(id),1);s.hands[i].push(id);s.last={type:"draft",seat:i,id};if(s.offers[i].length)s.phase="sanctuary";else advance(s);return;}s.shrines[i].push(id);s.shrineDeck.push(...s.offers[i].filter(x=>x!==id));s.offers[i]=[];s.last={type:"sanctuary",seat:i,id};advance(s);}
  function result(s){const details=s.paths.map((p,i)=>score(p,s.shrines[i]));const rows=details.map((d,seat)=>({seat,score:d.total,lowest:Math.min(...s.paths[seat])})).sort((a,b)=>b.score-a.score||a.lowest-b.lowest);return {ranking:rows.map((r,i)=>({...r,rank:i+1})),summary:"역순 탐험 명성 정산",detail:{players:details}};}
- function viewFor(s,seat){return {players:copy(s.players),hands:s.hands.map((h,i)=>i===seat?h.slice():h.map(()=>null)),offers:s.offers.map((h,i)=>i===seat?h.slice():h.map(()=>null)),paths:copy(s.paths),shrines:copy(s.shrines),market:s.market.slice(),deckCount:s.deck.length,expansion:!!s.expansion,advanced:!!s.advanced,shrineDeckCount:s.shrineDeck.length,round:s.round,phase:s.phase,next:s.next,order:s.order.slice(),over:s.over,revision:s.revision,last:copy(s.last),submitted:s.phase==="play"&&s.pending[seat]!==null};}
+ function viewFor(s,seat){return {players:copy(s.players),hands:s.hands.map((h,i)=>i===seat?h.slice():h.map(()=>null)),offers:s.offers.map((h,i)=>i===seat?h.slice():h.map(()=>null)),paths:copy(s.paths),shrines:copy(s.shrines),market:s.market.slice(),deckCount:s.deck.length,expansion:!!s.expansion,advanced:!!s.advanced,shrineDeckCount:s.shrineDeck.length,round:s.round,phase:s.phase,next:s.next,order:s.order.slice(),over:s.over,revision:s.revision,last:copy(s.last),readySeats:s.phase==='play'?(s.netReadySeats??s.pending.flatMap((x,i)=>x===null?[]:[i])).slice():[],submitted:s.phase==='play'&&(s.netReadySeats?s.netReadySeats.includes(seat):s.pending[seat]!==null)};}
  return {newGame,currentSeat,isOver,legalMoves,applyMove,result,viewFor,score,counts,evaluate};
+}
+
+// Host-only simultaneous region commitments. Rule state remains untouched until all seats submit.
+// Only public seat numbers are attached to the network snapshot; card choices never leave this closure.
+export function createFarawayOnline(E){
+ const choices=new Map();let epoch=null;
+ const key=s=>s.phase==='play'&&!s.over?s.round+':'+s.revision:null;
+ function reset(s){const k=key(s);if(k!==epoch){choices.clear();epoch=k;}return k!==null;}
+ function ready(s){reset(s);return [...choices.keys()].sort((a,b)=>a-b);}
+ function snapshot(s){return {...s,netReadySeats:ready(s)};}
+ function legal(s,seat,m){
+  if(s.over||!Number.isInteger(seat)||seat<0||seat>=s.players.length||!m||Object.keys(m).some(k=>!['type','id','revision'].includes(k))||m.revision!==s.revision||!Number.isInteger(m.id))return null;
+  if(s.phase==='play'){reset(s);return !choices.has(seat)&&m.type==='play'&&s.hands[seat].includes(m.id)?{type:'play',id:m.id}:null;}
+  return s.next===seat?E.legalMoves(s).find(x=>x.type===m.type&&x.id===m.id)||null:null;
+ }
+ function submit(s,seat,m){if(s.phase!=='play')return false;const a=legal(s,seat,m);if(!a)return false;choices.set(seat,a);return true;}
+ function complete(s,rng){
+  if(!reset(s)||choices.size!==s.players.length)return false;
+  const moves=s.players.map((_,i)=>choices.get(i));
+  // Validate the entire batch before committing, then preserve the original reveal order.
+  if(moves.some((m,i)=>m?.type!=='play'||!s.hands[i].includes(m.id))||s.next!==0||s.pending.some(x=>x!==null))throw Error('Invalid simultaneous batch');
+  for(const m of moves)E.applyMove(s,m,rng);choices.clear();epoch=null;return true;
+ }
+ return {ready,snapshot,legal,submit,complete};
 }

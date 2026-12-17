@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "gameId": "harmonies",
+  "status": "adopted",
+  "events": {
+    "habitat.complete": {
+      "target": "none",
+      "priority": "high",
+      "meaning": "실제 서식지에 큐브 배치 성공",
+      "trigger": "act: settle",
+      "publicFacts": [
+        "실제 서식지에 큐브 배치 성공"
+      ],
+      "forbidden": [
+        "숨은 덱·상대 비공개 정보",
+        "실제 실행되지 않은 판단·확률 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    },
+    "round.complete": {
+      "target": "none",
+      "priority": "ambient",
+      "meaning": "실제 자기 턴 종료",
+      "trigger": "act: end",
+      "publicFacts": [
+        "실제 자기 턴 종료"
+      ],
+      "forbidden": [
+        "숨은 덱·상대 비공개 정보",
+        "실제 실행되지 않은 판단·확률 단정"
+      ],
+      "minLines": 1,
+      "pairs": []
+    }
+  }
+}
