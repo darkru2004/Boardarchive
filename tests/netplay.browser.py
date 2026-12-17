@@ -85,7 +85,9 @@ with sync_playwright() as pw:
         assert host.locator(f"{G} .un-opp").count() == 2 and guest.locator(f"{G} .un-opp").count() == 2, "3인: 상대 2"
         names = guest.inner_text(f"{G} .un-opps")
         assert "방장" in names, "손님 화면에 방장 이름: " + names
-        assert "손님" in host.inner_text(f"{G} .un-opps"), "방장 화면에 손님 이름"
+        host_names=host.inner_text(f"{G} .un-opps")
+        # Seat editor uses the current anonymous participant label, not the historical guest label.
+        assert re.search(r'(참가자|손님)\s*1(?:\D|$)',host_names), "방장 화면에 참가자 1 이름: " + host_names
         assert "로컬 참가자" in guest.inner_text(".gamebar") or guest.locator(".gmenu").count(), "손님 표시"
     check("방 만들기 → 6자리 번호 → 손님이 번호로 참가 → 두 화면 모두 시작", t_connect)
     def t_hidden():
@@ -125,7 +127,10 @@ with sync_playwright() as pw:
     def t_leave():
         room = make_room(host, 2); join(guest, room)
         host.wait_for_selector(f"{G} .un-hand [data-id]:visible", timeout=30000); guest.wait_for_selector(f"{G} .un-hand [data-id]:visible", timeout=30000)
-        guest.evaluate("document.querySelector('.gmenu .gp button:last-child') ? (document.querySelector('.gmenu .gp button:last-child').click(), document.querySelector('.gmenu .gp button:last-child').click()) : null")
+        menu=guest.locator('.archive-play-menu')
+        menu.get_by_role('button',name='게임 메뉴',exact=True).click()
+        menu.get_by_role('button',name='나가기',exact=True).click()
+        menu.get_by_role('button',name=re.compile('정말 나갈까요')).click()
         for _ in range(100):
             if guest.locator("#btnJoin").count(): break
             guest.wait_for_timeout(50)
