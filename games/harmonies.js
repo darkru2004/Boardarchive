@@ -313,6 +313,62 @@ const CSS=`
  .g-harmonies .hm-bottom{grid-column:1/-1;grid-row:4}
 }
 
+
+/* Harmonies nature finish: fixed regions, independent art and placement feedback. */
+.g-harmonies.g-harmonies{font-family:system-ui,"Noto Sans KR","Malgun Gothic",sans-serif;--hm-market-h:clamp(100px,calc((100vw - 35px)*.28 + 36px),20dvh);--hm-held-h:clamp(76px,12dvh,116px);--hm-tray-h:clamp(96px,13dvh,118px)}
+.g-harmonies .hm-layout{gap:3px}
+.g-harmonies .hm-market-cards,.g-harmonies .hm-held{position:relative;padding-top:19px;border-top:1px solid #a7b68a65}
+.g-harmonies .hm-market-cards::before,.g-harmonies .hm-held::before,.g-harmonies .hm-held[data-empty=true]::before,.g-harmonies .hm-tray-dock::before{position:absolute;inset:0 auto auto 3px;display:block;line-height:16px;height:16px;padding:0 6px;border-radius:0 0 5px 5px;background:#e6d7ae;color:#405437;font-size:10px;font-weight:750;pointer-events:none;z-index:1}
+.g-harmonies .hm-market-cards::before{content:'동물 카드 시장'}
+.g-harmonies .hm-held::before,.g-harmonies .hm-held[data-empty=true]::before{content:'보유 동물'}
+.g-harmonies .hm-market-cards>.hm-card{max-width:min(100%,calc((var(--hm-market-h) - 43px)*5/7))}
+.g-harmonies .hm-held .hm-card{flex-basis:calc((var(--hm-held-h) - 42px)*5/7)}
+.g-harmonies .hm-card .hm-action{font-weight:650}
+.g-harmonies .hm-card .hm-action:disabled{opacity:.58}
+.g-harmonies .hm-tray-dock{padding-top:16px;grid-template:minmax(0,1fr) 39px / minmax(0,1fr);gap:2px;border-top:1px solid #a7b68a65}
+.g-harmonies .hm-tray-dock::before{content:'중앙 토큰'}
+.g-harmonies .hm-market{grid-area:1/1;gap:4px;max-width:520px;width:100%;justify-self:center}
+.g-harmonies .hm-tray-dock[data-pending=true] .hm-market{visibility:visible;pointer-events:auto}
+.g-harmonies .hm-group{width:min(100%,58px);height:100%;max-height:58px;aspect-ratio:1;align-self:center}
+.g-harmonies .hm-group .hm-tray-anchor{width:23px;height:23px}
+.g-harmonies.g-harmonies .hm-group:disabled:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){opacity:.78}
+.g-harmonies .hm-group:empty{opacity:.4!important}
+.g-harmonies .hm-pending,.g-harmonies .hm-pending:empty{display:flex!important;grid-area:2/1;min-height:0;height:100%;gap:4px}
+.g-harmonies .hm-pending::before{content:'배치할 토큰';font-size:10px;font-weight:750;color:#526346;white-space:nowrap;margin-right:2px}
+.g-harmonies .hm-pending:empty::after{content:'받침대에서 토큰 3개 선택';font-size:11px;color:#6b785e}
+.g-harmonies .hm-pick{min-height:35px;height:35px;padding:2px 6px!important;min-width:44px;font-weight:650}
+.g-harmonies .hm-pick[data-sel=true]{outline:2px solid #6a934b;outline-offset:-2px}
+.g-harmonies .hm-board-frame{grid-template-rows:26px minmax(0,1fr)}
+.g-harmonies .hm-board-bar{border-top:1px solid #a7b68a65}
+.g-harmonies .hm-board-label{background:#e6d7ae99;border-radius:0 0 5px 5px;font-size:12px;padding:3px 7px}
+.g-harmonies .hm-board{background:radial-gradient(ellipse at center,#bed49a38,transparent 72%);border-radius:10px}
+.g-harmonies .hm-cell .hm-hex,.g-harmonies .hm-cell[data-legal=true] .hm-hex,.g-harmonies .hm-cell[data-locked=true] .hm-hex,.g-harmonies .hm-cell.hm-hover .hm-hex{background:transparent!important;clip-path:none}
+.g-harmonies[data-hex-art=true] .hm-cell .hm-hex::before{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.g-harmonies .hm-cell[data-legal=true] .hm-hex::after,.g-harmonies .hm-cell[data-locked=true] .hm-hex::after,.g-harmonies .hm-cell.hm-hover .hm-hex::after{background:linear-gradient(145deg,#dce9ae,#afc67f)}
+.g-harmonies[data-hex-art=true] .hm-cell[data-legal=true] .hm-hex::after,.g-harmonies[data-hex-art=true] .hm-cell[data-locked=true] .hm-hex::after,.g-harmonies[data-hex-art=true] .hm-cell.hm-hover .hm-hex::after{background:transparent}
+.g-harmonies .hm-board[data-selecting=true] .hm-cell[data-legal=false] .hm-hex{filter:brightness(.86) saturate(.8) drop-shadow(0 2px 1px #59472b30)}
+.g-harmonies .hm-cell[data-legal=true] .hm-hex::after{background:linear-gradient(145deg,#dce9ae,#afc67f)}
+.g-harmonies[data-hex-art=true] .hm-cell[data-legal=true] .hm-hex::after{background:transparent}
+.g-harmonies .hm-cell[data-legal=true] .hm-hex{filter:drop-shadow(0 0 1.5px #fff7b1) drop-shadow(0 2px 1px #59472b30)}
+.g-harmonies .hm-cell[data-legal=true] .hm-hex::before{filter:brightness(1.04)}
+.g-harmonies .hm-cell.hm-hover .hm-hex{filter:brightness(1.22) drop-shadow(0 0 2px #f2d76c)!important}
+.g-harmonies .hm-anchor .ba-token-visual{filter:drop-shadow(0 3px 1px #47362165)}
+.g-harmonies.g-harmonies .hm-held:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(180deg,#f4e5c473,#eee0b940)!important;border-radius:8px 8px 0 0!important}
+.g-harmonies.g-harmonies .hm-bottom:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){border-radius:0 0 8px 8px!important}
+.g-harmonies .hm-status{font-size:11px;font-weight:600}
+.g-harmonies .hm-end,.g-harmonies .hm-undo{font-weight:750}
+@media(orientation:portrait) and (min-width:650px){
+ .g-harmonies.g-harmonies{--hm-market-h:clamp(125px,18dvh,195px);--hm-held-h:clamp(100px,12dvh,145px)}
+ .g-harmonies .hm-market-cards>.hm-card{max-width:min(135px,calc((var(--hm-market-h) - 43px)*5/7))}
+}
+@media(orientation:landscape) and (min-width:680px){
+ .g-harmonies.g-harmonies{--hm-tray-h:clamp(53px,13dvh,74px)}
+ .g-harmonies .hm-tray-dock{width:min(100%,840px);grid-template:minmax(0,1fr) / minmax(0,1.2fr) minmax(0,1fr);gap:8px;padding-top:13px}
+ .g-harmonies .hm-pending,.g-harmonies .hm-pending:empty{grid-area:1/2;flex-wrap:nowrap}
+ .g-harmonies .hm-market-cards>.hm-card{max-width:120px}
+ .g-harmonies .hm-held .hm-card{width:100%;max-width:120px}
+}
+
 `;
 export function mount(container,ctx){
  const doc=container.ownerDocument,root=doc.createElement('section');root.className='g-harmonies';container.append(root);
@@ -372,7 +428,7 @@ export function mount(container,ctx){
  const detailRow=(label,value)=>{const row=e('div','hm-detail-row');row.append(e('span','',label),e('b','',value));return row};
  const deckBadge=e('span','hm-deck');const scoreBtn=btn('점수',scorePanel,'hm-score-button');ctx.ui?.role?.(scoreBtn,'button-secondary');head.append(deckBadge,scoreBtn);boardLabel.textContent='내 보드';
  for(let i=0;i<CELLS.length;i++){const [x,y]=xy(CELLS[i]),n=btn('',()=>{},'hm-cell');n.style.left=x+'px';n.style.top=y+'px';n.dataset.cell=String(i);n.style.zIndex=String(Math.round(y/2)+1);n.append(e('div','hm-hex'));n.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();chooseCell(i);}};for(let j=0;j<4;j++){const a=e('div','hm-anchor');a.style.top='calc(50% + '+(8-j*14)+'px)';a.style.zIndex=String(j+1);a.dataset.cube=String(j===3);a.hidden=true;n.append(a);anchors.set(i+':'+j,a);}world.append(n);cells.push(n);}
- const camera=BoardSpace.createCamera({bounds:{x:-46,y:-75,width:356,height:423},viewportWidth:320,viewportHeight:320,maxZoom:3,padding:5});
+ const camera=BoardSpace.createCamera({bounds:{x:-45,y:-55,width:354,height:400},viewportWidth:320,viewportHeight:320,maxZoom:3,padding:5});
  const drawCamera=()=>{const c=camera.snapshot();world.style.transform='translate('+(c.viewportWidth/2-c.x*c.scale)+'px,'+(c.viewportHeight/2-c.y*c.scale)+'px) scale('+c.scale+')'};
  const resize=()=>{const w=board.clientWidth,h=board.clientHeight,c=camera.snapshot();if(w&&h&&(w!==c.viewportWidth||h!==c.viewportHeight)){camera.resize(w,h);drawCamera()}};
  const ro=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;ro?.observe(board);
@@ -388,7 +444,7 @@ export function mount(container,ctx){
  function selectedMove(cell,selection=sel){return selection?legal().find(m=>m.type===selection.type&&m.cell===cell&&(m.type==='place'?m.color===selection.color:m.id===selection.id)):null}
  function chooseCell(i){const m=selectedMove(i);if(m)act(m);}
  function renderBoard(){
-  const p=s.players[watch],ts=[];boardLabel.textContent=(watch===me()?'내 보드':(playerInfo(p.seat)?.name??'상대')+' 보드')+' · '+score(p,s.side)+'점';
+  const p=s.players[watch],ts=[];board.dataset.selecting=String(!!sel&&human());boardLabel.textContent=(watch===me()?'내 보드':(playerInfo(p.seat)?.name??'상대')+' 보드')+' · '+score(p,s.side)+'점';
   for(let i=0;i<23;i++){const st=p.board[i],cube=p.cubes[i],n=cells[i];n.dataset.legal=String(!!selectedMove(i));n.dataset.locked=String(cube!==null);n.setAttribute('aria-label',(i+1)+'번 칸 '+st.map(c=>labels[c]).join(' ') +(cube!==null?' '+names[cube]:''));
    for(let j=0;j<4;j++){const a=anchors.get(i+':'+j),visible=j===3?cube!==null:j<st.length;a.hidden=!visible;if(j===3)a.style.top='calc(50% + '+(8-(st.length-1)*14-21)+'px)';if(!visible)continue;
     const type=j===3?(CARDS[cube].spirit?'spirit':'cube'):'land'+st[j];ts.push({id:'b'+watch+'-'+i+'-'+j,type,quantity:1,location:{boardId:'harmonies',anchorId:i+':'+j},visibility:'public',interactive:false});}
