@@ -1,8 +1,8 @@
-import {exportBackup,importBackup,migrateBackup,parseBackup,exportImageBackupParts,scanImageBackup,importLargeImageBackup,isSafePortrait} from './backup.js';
+import {exportBackup,importBackup,migrateBackup,parseBackup,exportImageBackupParts,scanImageBackup,isSafePortrait} from './backup.js';
 import {validateRecord,SCHEMA} from './schema.js';
 import {validateFamilyBackup} from './family-ledger.js';
 import {isStoredArtKey} from './art-slot.js';
-import {isSafeFont} from './fonts.js';
+import {isSafeFont,importFonts} from './fonts.js';
 import {hashBlob} from './drive-hash.js';
 const META='driveSync.v1',LEAGUE='superLeague.v1.',UNLOCKS=['unlocked','unlocked.official.v1'];
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -137,11 +137,29 @@ export async function syncData(storage,transport,{accountId='',onProgress=()=>{}
 }
 const artKey=k=>keyOK(k)&&(/^[a-z0-9:-]{2,80}$/.test(k)||isStoredArtKey(k));
 const fontKey=k=>/^[a-z0-9]{2,24}$/.test(k);
+// Old asset packages contain epoch numbers, numeric strings, or non-date labels.
+function artTime(value){
+ if(typeof value==='string'&&dateOK(value)&&!/^\d+$/.test(value))return value;
+ const n=typeof value==='number'?value:typeof value==='string'&&/^\d{10,13}$/.test(value)?Number(value):NaN;
+ if(!Number.isFinite(n)||n<0)return '';
+ const ms=n>=1e9&&n<1e11?n*1000:n;
+ const d=new Date(ms);return Number.isFinite(d.getTime())?d.toISOString():'';
+}
+const timeRank=at=>at?Date.parse(at):-Infinity;
 function newer(index,k,v,hash){
- const old=index.get(k),at=v.updatedAt||'';
- if(at&&!dateOK(at))throw Error('아트 수정일 오류: '+k);
- if(old&&old.at===at&&old.hash!==hash)conflict('아트 '+k);
- if(!old||at>old.at)index.set(k,{at,hash});
+ const old=index.get(k),at=artTime(v.updatedAt),rank=timeRank(at);
+ if(old&&timeRank(old.at)===rank&&old.hash!==hash)conflict('아트 '+k);
+ if(!old||rank>timeRank(old.at))index.set(k,{at,hash});
+}
+async function installDriveArt(storage,blob,onProgress){
+ const install=async(store,key,v)=>{
+  const cur=await storage.get(store,key);
+  if(!cur||timeRank(artTime(v.updatedAt))>timeRank(artTime(cur.updatedAt)))await storage.put(store,key,v);
+  else if(timeRank(artTime(v.updatedAt))===timeRank(artTime(cur.updatedAt))&&await sha(v)!==await sha(cur))conflict('아트 '+key);
+ };
+ await scanImageBackup(blob,{onImage:(key,v)=>install('portraits',key,v),
+  onFonts:async data=>{for(const [id,v] of Object.entries(data.fonts))await install('settings','font:'+id,v);await importFonts(storage,{fonts:{},prefs:data.prefs});},
+  onProgress:(n,t)=>onProgress('아트 설치',n,t)});
 }
 async function artIndex(storage,onProgress){
  const index=new Map(),keys=(await storage.keys('portraits')).slice().sort();
@@ -167,15 +185,15 @@ export async function syncAssets(storage,transport,{accountId='',onProgress=()=>
  const local=await artIndex(storage,onProgress),localSig=await artSignature(local),old=await transport.list('assets');
  if(old.length===1&&old[0].id===meta.id&&old[0].version===meta.version&&localSig===meta.signature)return {id:meta.id,remaining:1,retained:0,changed:false,skipped:true,count:local.index.size};
  const blobs=[],merged=new Map(local.index);
- const covered=old.length===1&&old[0].id===meta.id&&old[0].version===meta.version&&Array.isArray(meta.index)&&meta.index.every(([k,v])=>{const now=local.index.get(k);return now&&(now.at>v.at||now.at===v.at&&now.hash===v.hash);})&&Object.keys(meta.prefs||{}).every(k=>Object.hasOwn(local.prefs,k));
+ const covered=old.length===1&&old[0].id===meta.id&&old[0].version===meta.version&&Array.isArray(meta.index)&&meta.index.every(([k,v])=>{const now=local.index.get(k);return now&&(timeRank(now.at)>timeRank(v.at)||timeRank(now.at)===timeRank(v.at)&&now.hash===v.hash);})&&Object.keys(meta.prefs||{}).every(k=>Object.hasOwn(local.prefs,k));
  for(const file of covered?[]:old){
   const blob=await transport.read(file),signature=await inspectArt(blob,merged,onProgress);
   if(file.appProperties?.baSignature!==signature)throw Error('Drive 아트 내용 지문 불일치');
   blobs.push({file,blob,signature});
  }
- for(const {blob} of blobs){const r=await importLargeImageBackup(storage,blob,{onProgress:p=>onProgress('아트 설치 '+p.stage,p.read,p.total)});if(r.invalid||r.fonts?.invalid)throw Error('이미지 설치 오류. 이전 백업 유지.');}
+ for(const {blob} of blobs)await installDriveArt(storage,blob,onProgress);
  const installed=await artIndex(storage,onProgress);
- for(const [k,v] of merged){const actual=installed.index.get(k);if(!actual||actual.at<v.at||actual.at===v.at&&actual.hash!==v.hash)throw Error('아트 설치 결과 불일치: '+k);}
+ for(const [k,v] of merged){const actual=installed.index.get(k);if(!actual||timeRank(actual.at)<timeRank(v.at)||timeRank(actual.at)===timeRank(v.at)&&actual.hash!==v.hash)throw Error('아트 설치 결과 불일치: '+k);}
  const signature=await artSignature(installed);let keep=blobs.find(x=>x.signature===signature)?.file;
  if(!keep){
   let part;for await(const x of exportImageBackupParts(storage,{split:false,onProgress:(n,t)=>onProgress('아트 패키징',n,t)}))part=x;

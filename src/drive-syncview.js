@@ -34,12 +34,12 @@ export async function openDriveSync(app){
   busy(true);
   const work=async()=>{
    const transport=createDriveTransport(session,{onProgress:report}),results=[];
-   for(const kind of kinds){const r=await (kind==='data'?syncData:syncAssets)(app.storage,transport,{accountId:owner.permissionId,onProgress:report});results.push(kind==='data'?'기록 '+r.records+'판 · 시즌 '+r.seasons+'개':'아트 '+r.count+'개'+(r.skipped?' (변경 없음)':''));if(r.remaining>1||r.retained)results.push('이전/동시 저장 보존: 다음 동기화에서 재확인');}
+   for(const kind of kinds){const r=await (kind==='data'?syncData:syncAssets)(app.storage,transport,{accountId:owner.permissionId,onProgress:report});results.push(kind==='data'?'기록 '+r.records+'판 · 시즌 '+r.seasons+'개':'아트 '+r.count+'개'+(r.skipped?' (변경 없음)':''));if(r.remaining>1||r.retained)results.push('이전/동시 저장 보존: 다음 동기화에서 재확인');await refresh();}
    app.familyProfiles=await loadFamily(app.storage);await app.loadPortraits();await loadUiKitPrefs(app);await applyAlbumFonts(app);
    progress.value=progress.max;status.textContent='동기화 완료 · '+results.join(' / ');await refresh();toast('Drive 동기화 완료');
   };
   try{if(globalThis.navigator?.locks?.request)await navigator.locks.request('ba.drive-sync.v1',work);else await work();}
-  catch(e){status.textContent=e.message+' · 이전 백업은 검증 성공분 외 보존(일부 로컬 복원은 완료됐을 수 있음)';}
+  catch(e){status.textContent=e.message+' · 이전 백업은 검증 성공분 외 보존(일부 로컬 복원은 완료됐을 수 있음)';await refresh();}
   finally{busy(false);}
  };
  const disconnect=button('연결 해제',()=>{if(running)return;session=null;owner=null;client=null;status.textContent='연결 해제 · Drive 파일은 유지됩니다.';refresh();});

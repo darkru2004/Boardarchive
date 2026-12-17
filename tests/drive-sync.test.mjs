@@ -61,3 +61,16 @@ test('same campaign can advance sequentially, divergent saves stop without delet
  await a.put('campaigns','azul:auto',a3);await b.put('campaigns','azul:auto',b3);await syncData(a,d,{accountId:'same'});
  const before=d.retired.length;await assert.rejects(syncData(b,d,{accountId:'same'}),/충돌/);assert.equal(d.retired.length,before);assert.deepEqual(await b.get('campaigns','azul:auto'),b3);
 });
+
+test('legacy art dates survive upload and restore; numeric dates compare with ISO',async()=>{
+ const a=createMemoryStorage(),b=createMemoryStorage(),d=drive(),slot='art:regicide-inferno:back:01';
+ const img={dataUrl:'data:image/png;base64,YQ==',updatedAt:'legacy-import'};
+ const num={dataUrl:'data:image/png;base64,Yg==',updatedAt:1765929600000};
+ const newer={dataUrl:'data:image/png;base64,Yw==',updatedAt:'2026-12-17T00:00:00Z'};
+ await a.put('portraits',slot,img);await a.put('portraits','art:azul:card:01',num);
+ await b.put('portraits','art:azul:card:01',newer);
+ await syncAssets(a,d,{accountId:'same'});await syncAssets(b,d,{accountId:'same'});await syncAssets(a,d,{accountId:'same'});
+ assert.deepEqual(await b.get('portraits',slot),img);
+ assert.deepEqual(await a.get('portraits','art:azul:card:01'),newer);
+ assert.equal((await d.list('assets')).length,1);
+});
