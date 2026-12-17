@@ -225,53 +225,73 @@ const CSS=`
 @media(orientation:landscape) and (min-height:620px){.g-harmonies .hm-seat{min-height:100px}.g-harmonies .hm-portrait,.g-harmonies .hm-portrait>.av{min-height:100px}.g-harmonies .hm-market-cards .hm-card{max-width:130px;justify-self:center}.g-harmonies .hm-held .hm-card{max-width:130px;justify-self:center}}
 
 
-/* Board-first mobile layout: host has auto height, never resolve the game against 100%. */
-.g-harmonies{height:calc(100dvh - 10px - env(safe-area-inset-bottom,0px));min-height:0;max-height:none;flex:none;padding:4px;--hm-held-h:clamp(99px,15dvh,132px)}
-.g-harmonies .hm-layout{height:100%;min-height:0;min-width:0;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:4px;align-content:stretch}
-.g-harmonies .hm-head{padding:3px 35px 3px 3px!important;min-height:0}
-.g-harmonies .hm-seat{min-height:64px}
-.g-harmonies .hm-portrait,.g-harmonies .hm-portrait>.av{min-height:64px}
-.g-harmonies .hm-market-cards{padding:0 1px 2px;gap:3px;align-items:start;min-height:0}
-.g-harmonies .hm-market-cards>.hm-card{max-width:min(100%,calc((100dvh * .20 - 34px)*5/7));justify-self:center}
-.g-harmonies .hm-action{min-height:32px;padding:2px;margin-top:2px}
-.g-harmonies .hm-board-frame{min-height:0;min-width:0;display:grid;grid-template-rows:32px minmax(0,1fr);overflow:hidden;border-radius:10px;border:1px solid #dfd5a180;background:radial-gradient(ellipse,#8caa6e99,#36533ad9);box-shadow:inset 0 0 16px #152d2455}
+
+/* Stable geometry. Only viewport changes may resize the board; state changes never do.
+   Board, card collection, token selection and HUD have permanent row/column budgets. */
+.g-harmonies{height:calc(100dvh - 10px - env(safe-area-inset-bottom,0px));min-height:0;max-height:none;flex:none;padding:4px;--hm-head-h:clamp(56px,8.4dvh,78px);--hm-market-h:clamp(88px,calc((100vw - 38px)*.28 + 29px),19.8dvh);--hm-held-h:clamp(72px,12.5dvh,110px);--hm-bottom-h:91px}
+.g-harmonies .hm-layout{height:100%;min-height:0;min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--hm-head-h) var(--hm-market-h) minmax(0,1fr) var(--hm-held-h) var(--hm-bottom-h);gap:4px;align-content:stretch}
+.g-harmonies .hm-head{padding:2px 35px 2px 3px!important;min-height:0;overflow:hidden;align-items:center}
+.g-harmonies .hm-seats{height:100%;min-height:0;align-items:stretch}
+.g-harmonies .hm-seat{height:100%;min-height:0;grid-template-columns:minmax(22px,44%) minmax(0,1fr);padding:0 3px 0 0!important}
+.g-harmonies .hm-portrait,.g-harmonies .hm-portrait>.av{height:100%;min-height:0}
+.g-harmonies .hm-seat-info{min-height:0}
+.g-harmonies .hm-seat-score{line-height:1.1}
+.g-harmonies .hm-market-cards{padding:0 1px 2px;gap:3px;align-items:start;min-height:0;overflow:hidden;height:100%}
+.g-harmonies .hm-market-cards>.hm-card{width:100%;max-width:min(100%,calc((var(--hm-market-h) - 30px)*5/7));justify-self:center}
+.g-harmonies .hm-action{min-height:28px;height:28px;padding:1px;margin-top:2px}
+.g-harmonies .hm-board-frame{min-height:0;min-width:0;display:grid;grid-template-rows:30px minmax(0,1fr);overflow:hidden;border-radius:9px;border:1px solid #e8e7c536;background:#172c2440;box-shadow:inset 0 1px 2px #ffffff16}
 .g-harmonies .hm-board{height:100%;min-height:0;min-width:0;border:0;border-radius:0;background:transparent;box-shadow:none}
-.g-harmonies .hm-board-bar{min-height:0;display:flex;align-items:center;justify-content:space-between;padding:1px 4px;gap:4px;background:#19382d77}
+.g-harmonies .hm-board-bar{min-height:0;display:flex;align-items:center;justify-content:space-between;padding:1px 4px;gap:4px;background:#17382c24}
 .g-harmonies .hm-board-label{position:static;background:none;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .g-harmonies .hm-board-tools{position:static;display:flex;gap:3px;flex:none}
-.g-harmonies .hm-board-tools button{min-height:28px!important;height:28px;min-width:36px;padding:1px 5px!important;border-width:0!important;border-image-width:0!important;font-size:11px}
-.g-harmonies .hm-held{height:var(--hm-held-h);min-height:0;padding:2px 3px;gap:4px;align-items:start}
-.g-harmonies .hm-held[data-empty=true]{height:0;min-height:0;padding:0;border:0;overflow:hidden;background:none}
-.g-harmonies .hm-held[data-empty=true]::before{content:none}
-.g-harmonies .hm-held .hm-card{flex:0 0 calc((var(--hm-held-h) - 38px)*5/7);max-width:none}
-.g-harmonies .hm-bottom{display:grid;grid-template-rows:44px auto;gap:3px;padding:3px!important;min-height:0;align-content:start}
-.g-harmonies .hm-market{min-width:0;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
-.g-harmonies .hm-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;align-content:center;gap:0;min-width:0;min-height:44px;height:44px;padding:1px!important}
+.g-harmonies .hm-board-tools button{min-height:27px!important;height:27px;min-width:32px;padding:1px 5px!important;font-size:11px}
+.g-harmonies .hm-held,.g-harmonies .hm-held[data-empty=true]{height:100%;min-height:0;padding:2px 3px;gap:4px;align-items:start;overflow-x:auto;overflow-y:hidden;background:#152e241f;border:1px solid #d7e2bd20;border-radius:8px}
+.g-harmonies .hm-held[data-empty=true]::before{content:'보유 동물 카드';color:#f5f0dc88;font-size:11px}
+.g-harmonies .hm-held .hm-card{flex:0 0 calc((var(--hm-held-h) - 34px)*5/7);max-width:none}
+.g-harmonies .hm-bottom{height:100%;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:42px 42px;gap:3px;padding:2px!important;align-content:center;overflow:hidden}
+.g-harmonies .hm-market,.g-harmonies .hm-pending{grid-column:1;grid-row:1;min-width:0;min-height:0;height:42px}
+.g-harmonies .hm-market{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.g-harmonies .hm-bottom:has(.hm-pending:not(:empty)) .hm-market{visibility:hidden;pointer-events:none}
+.g-harmonies .hm-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;align-content:center;gap:0;min-width:0;min-height:42px;height:42px;padding:2px!important;overflow:hidden}
 .g-harmonies .hm-group:not(:has(.hm-tray-anchor)){display:flex;align-items:center;justify-content:center}
 .g-harmonies .hm-tray-anchor{width:100%;height:26px;min-width:0;align-self:center;justify-self:center;position:relative;display:block}
-.g-harmonies .hm-tray-anchor>.ba-token{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0}
-.g-harmonies .hm-pending{min-height:0;gap:3px}
+.g-harmonies .hm-tray-anchor>.ba-token{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:var(--ba-token-size,23px)!important;height:var(--ba-token-size,23px)!important;margin:0!important}
+.g-harmonies .hm-tray-anchor .ba-token-piece{left:0!important;top:0!important}
+.g-harmonies .hm-anchor>.ba-token{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:var(--ba-token-size,54px);height:var(--ba-token-size,54px)}
+.g-harmonies .hm-anchor>.ba-token .ba-token-piece{left:0;top:0}
+.g-harmonies .hm-pending{gap:4px;align-items:center;justify-content:center}
 .g-harmonies .hm-pending:empty{display:none!important}
-.g-harmonies .hm-pending:not(:empty){min-height:44px}
-.g-harmonies .hm-pending .hm-pick{min-height:44px;padding:2px 5px}
+.g-harmonies .hm-pending .hm-pick{min-height:40px;height:40px;padding:2px 6px}
 .g-harmonies .hm-pick .hm-tray-anchor{width:23px;flex:0 0 23px}
-.g-harmonies .hm-actions{min-height:44px;gap:3px}
-.g-harmonies .hm-end,.g-harmonies .hm-undo{min-height:44px!important;padding:4px 7px!important}
+.g-harmonies .hm-actions{grid-column:1;grid-row:2;min-height:0;height:42px;gap:3px}
+.g-harmonies .hm-end,.g-harmonies .hm-undo{min-height:40px!important;height:40px;padding:3px 7px!important}
+/* Open-table finish, matching approved UNO/Flip7 shallow translucent surfaces.
+   Keep semantic roles, font/number engine, and standing art, but prevent opaque legacy paint on these game-owned slots. */
+.g-harmonies.g-harmonies :is(.hm-head,.hm-bottom,.hm-seat,.hm-seat-score,.hm-board-frame,.hm-held,.hm-group):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background-image:none!important;border-image:none!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:8px!important}
+.g-harmonies.g-harmonies :is(.hm-head,.hm-bottom):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#142c2638!important}
+.g-harmonies.g-harmonies .hm-seat:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(150deg,#ffffff17,#142b3029 54%,#09171c40)!important;box-shadow:inset 0 1px 1px #ffffff25,0 2px 3px #0002!important}
+.g-harmonies.g-harmonies .hm-seat[data-active=true]:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(150deg,#e4e4a52f,#173d2740)!important;box-shadow:inset 0 -2px #f2d58a!important}
+.g-harmonies.g-harmonies .hm-seat-score:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:transparent!important;padding:0!important}
+.g-harmonies.g-harmonies .hm-board-frame:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#1b382c35!important}
+.g-harmonies.g-harmonies .hm-held:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#19392a26!important}
+.g-harmonies.g-harmonies .hm-group:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#f7f5d71b!important;box-shadow:inset 0 0 0 1px #f1ead63b!important}
+.g-harmonies.g-harmonies :is(.hm-score-button,.hm-board-tools button,.hm-action,.hm-undo,.hm-end,.hm-pick):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#204333aa!important;background-image:none!important;border:0!important;border-image:none!important;color:#fff5dc!important;box-shadow:inset 0 1px 1px #ffffff28,0 2px 2px #13271d40!important;border-radius:6px!important}
+.g-harmonies.g-harmonies .hm-end:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){background:#c3d79acc!important;color:#253d25!important}
+.g-harmonies.g-harmonies :is(.hm-head,.hm-bottom,.hm-seat,.hm-seat-score,.hm-group,.hm-board-tools button,.hm-score-button,.hm-end,.hm-undo,.hm-pick):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,.g-harmonies.g-harmonies :is(.hm-head,.hm-bottom,.hm-seat,.hm-seat-score,.hm-group,.hm-board-tools button,.hm-score-button,.hm-end,.hm-undo,.hm-pick):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after{background-image:none!important;border-image:none!important;box-shadow:none!important}
 @media(orientation:portrait) and (min-width:650px){
- .g-harmonies{--hm-held-h:clamp(120px,15dvh,160px)}
- .g-harmonies .hm-seat,.g-harmonies .hm-portrait,.g-harmonies .hm-portrait>.av{min-height:85px}
- .g-harmonies .hm-market-cards>.hm-card{max-width:min(135px,calc((100dvh * .20 - 34px)*5/7))}
+ .g-harmonies{--hm-head-h:84px;--hm-market-h:clamp(130px,19.8dvh,210px);--hm-held-h:clamp(96px,12.5dvh,145px)}
+ .g-harmonies .hm-market-cards>.hm-card{max-width:min(135px,calc((var(--hm-market-h) - 30px)*5/7))}
 }
 @media(orientation:landscape) and (min-width:680px){
- .g-harmonies .hm-layout{grid-template-columns:minmax(105px,1fr) minmax(0,3.2fr) minmax(105px,1fr);grid-template-rows:auto minmax(0,1fr) auto}
- .g-harmonies .hm-board-frame{grid-column:2;grid-row:2;grid-template-rows:32px minmax(0,1fr)}
+ .g-harmonies{--hm-head-h:clamp(48px,11dvh,85px);--hm-bottom-h:48px}
+ .g-harmonies .hm-layout{grid-template-columns:minmax(105px,1fr) minmax(0,3.2fr) minmax(105px,1fr);grid-template-rows:var(--hm-head-h) minmax(0,1fr) var(--hm-bottom-h)}
+ .g-harmonies .hm-board-frame{grid-column:2;grid-row:2}
  .g-harmonies .hm-market-cards{grid-column:1;grid-row:2;overflow:auto;align-content:start;height:100%;max-height:none}
  .g-harmonies .hm-market-cards>.hm-card{max-width:120px;width:100%}
  .g-harmonies .hm-held,.g-harmonies .hm-held[data-empty=true]{grid-column:3;grid-row:2;height:100%;min-height:0;overflow:auto;align-content:start}
  .g-harmonies .hm-held .hm-card{width:100%;max-width:120px}
- .g-harmonies .hm-bottom{grid-template-columns:minmax(0,1fr) auto minmax(140px,auto);grid-template-rows:44px;align-items:center}
- .g-harmonies .hm-pending:empty{display:block!important;width:0;height:0}
- .g-harmonies .hm-market{grid-column:1}.g-harmonies .hm-pending{grid-column:2}.g-harmonies .hm-actions{grid-column:3}
+ .g-harmonies .hm-bottom{grid-template-columns:minmax(0,1fr) minmax(150px,32%);grid-template-rows:42px;align-items:center}
+ .g-harmonies .hm-actions{grid-column:2;grid-row:1}
 }
 
 `;
