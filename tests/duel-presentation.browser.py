@@ -31,7 +31,10 @@ with sync_playwright() as p:
                     wonder.click()
                     page.locator('dialog[open]').get_by_role('button',name='닫기',exact=True).click()
             assert page.locator('.duel-token-anchor .ba-token').count()>0
-            if gid=='duel-middle-earth':assert page.locator('.duel-map .bm-main').count()==1
+            if gid=='duel-middle-earth':
+                assert page.locator('.duel-map .middle-map-routes').count()==1
+                assert page.locator('.duel-map [data-duel-region]').count()==7
+                assert page.locator('.duel-map .middle-region').count()==7
             else:assert page.locator('.duel-military-cell').count()==19
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
             if gid=='7-wonders-duel' and w<701:
