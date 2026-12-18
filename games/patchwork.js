@@ -27,8 +27,32 @@ if(a.kind!=='buy'||!Number.isInteger(a.id))return false;let j=s.market.indexOf(a
 function result(s){let a=score(s,0),b=score(s,1),w=a===b?s.firstEnd:a>b?0:1;return {ranking:[0,1].map(seat=>({seat,rank:seat===w?1:2,score:score(s,seat)})),summary:`${a} : ${b}`,detail:{empty:s.players.map(p=>81-p.area),income:s.players.map(p=>p.income),bonus:s.bonus}}}
 const neighbors=b=>(((b&~L)>>1n)|((b&~R)<<1n)|(b>>9n)|(b<<9n))&FULL;
 function spatial(b){let e=FULL^b;return .13*count(b&EDGE)-.18*count(neighbors(b)&e)-2.1*count(e&~neighbors(e))}
+function highChoose(s,t,rng,skill){
+const p=s.players[s.turn],opp=s.players[1-s.turn],b=board(p),remain=PAY.filter(k=>k>p.time).length,pat=(t.patience??5)/10,agg=(t.aggression??5)/10,risk=(t.risk??5)/10;
+const shape=m=>{let e=FULL^m;return .15*count(m&EDGE)-.23*count(neighbors(m)&e)-2.8*count(e&~neighbors(e));};
+const bonus=m=>{if(s.bonus>=0)return 0;let n=49;for(let w of windows)n=Math.min(n,49-count(m&w));return n===0?7:Math.max(0,6-n)*.35;};
+const base=shape(b)+bonus(b);let best=-Infinity,chosen=null,reason='high-pass';
+const rank=(a,v,r)=>{v+=(rand(rng)-.5)*(11-skill)*.025;if(v>best){best=v;chosen=a;reason=r}};
+if(s.pending){for(const q of tiles[33].placements)if(!(q.mask&b))rank(leather(q),shape(b|q.mask)+bonus(b|q.mask),'high-leather');return {move:chosen,reason}}
+const dpass=Math.min(END,opp.time+1)-p.time,lp=s.leather.filter(k=>p.time<k&&k<=p.time+dpass).length;
+const timeW=1,early=1.7,space=0.55;
+rank({kind:'pass'},(dpass+2*lp)/Math.pow(dpass,timeW)+(p.cash<3&&p.time<38?.45:0),'high-pass');
+for(const [j,id] of s.market.slice(0,3).entries()){
+const tile=tiles[id];if(tile.cost>p.cash)continue;const d=Math.min(tile.time,END-p.time),pay=PAY.filter(k=>p.time<k&&k<=p.time+d).length,leathers=s.leather.filter(k=>p.time<k&&k<=p.time+d).length;
+const net=2*tile.area-tile.cost+tile.income*remain+2*leathers;
+const cash=p.cash-tile.cost+pay*(p.income+tile.income);
+const econ=net/Math.pow(d,timeW)+(p.time<25?tile.income*(early+.2*(pat-.5)):0)+(p.time+d<=opp.time?.45+.2*agg:0)-(cash<2&&p.time<36?.5*(1.5-risk):0);
+const options=tile.placements.filter(q=>!(q.mask&b));if(!options.length)continue;
+const cand=options.map(q=>({q,nb:b|q.mask,v:shape(b|q.mask)+bonus(b|q.mask)-base})).sort((a,b)=>b.v-a.v);
+const market=s.market.slice(j+1).concat(s.market.slice(0,j)),next=market.slice(0,3);
+for(const {q,nb,v} of cand.slice(0,skill>=9?8:5)){let future=0,fit=0;for(const nid of next){const nt=tiles[nid];let n=0;for(const x of nt.placements)if(!(x.mask&nb)){n++;if(n>=8)break;}if(n){fit+=Math.min(1,n/4);if(nt.cost<=cash)future=Math.max(future,(2*nt.area-nt.cost+nt.income*Math.max(0,remain-pay))/Math.pow(nt.time,timeW));}}
+const end=p.time+d===END,actual=2*tile.area-tile.cost+tile.income*pay+2*leathers+bonus(nb)-bonus(b);
+const late=p.time>=48&&end?actual-dpass-2*lp:0;
+rank(buy(id,q),econ+v*space+.14*fit+.12*future+(p.time>=48&&end?late*.45:0),'high-fit');}
+}return {move:chosen,reason};}
 function botChoose(s,t={},rng){let p=s.players[s.turn],opp=s.players[1-s.turn],b=board(p),skill=Math.max(1,Math.min(10,t.skill??5)),pat=(t.patience??5)/10,risk=(t.risk??5)/10,agg=(t.aggression??5)/10;
 if(t.random){let m=legalMoves(s);return {move:m[Math.floor(rand(rng)*m.length)],reason:'random'}}
+if(skill>=7)return highChoose(s,t,rng,skill);
 const base=spatial(b),remain=PAY.filter(k=>k>p.time).length,sp=.35+.045*skill+.22*pat,noise=(11-skill)*.105, areaW=1.82+.28*risk, incomeW=.79+.32*pat, timeW=.73+.19*agg;
 let best=-Infinity,chosen=null,reason='pass';
 function rank(a,v,r){v+=(rand(rng)-.5)*noise;if(v>best){best=v;chosen=a;reason=r}}
