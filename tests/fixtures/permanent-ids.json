@@ -901,7 +901,8 @@
    "button": 1,
    "quilt": 1,
    "wood": 1,
-   "stitch": 1
+   "stitch": 1,
+   "market-pad": 1
   },
   "orchard": {
    "tile": 3,
