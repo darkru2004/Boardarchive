@@ -216,7 +216,10 @@ def main():
                         for x in page.locator(".pw-patches .pw-patch").all():
                             assert x.bounding_box()["height"]>=70, "market piece shrank"
                         assert page.locator(".pw-me .pw-cell").count()==81
-                        assert page.locator(".pw-market .pw-track .pw-step").count()==54
+                        assert abs(board.bounding_box()["width"]-board.bounding_box()["height"])<=2
+                        assert page.locator(".pw-market").bounding_box()["y"]>=board.bounding_box()["y"]+board.bounding_box()["height"]-2
+                        assert page.locator(".pw-me .pw-cell:not(.pw-filled)").first.evaluate("(e)=>getComputedStyle(e).boxShadow!=='none'"), "missing-art fallback grid invisible"
+                        assert page.locator(".pw-timeline .pw-track .pw-step").count()==54
                         page.get_by_role("button",name="기록·규칙").click()
                         dialog=page.get_by_role("dialog",name="게임 기록 및 규칙")
                         assert dialog.is_visible() and dialog.get_by_text("게임 기록",exact=True).is_visible()
