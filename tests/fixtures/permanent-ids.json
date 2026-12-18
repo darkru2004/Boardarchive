@@ -897,7 +897,11 @@
   "patchwork": {
    "fabric": 12,
    "leather": 1,
-   "bg": 1
+   "bg": 1,
+   "button": 1,
+   "quilt": 1,
+   "wood": 1,
+   "stitch": 1
   },
   "orchard": {
    "tile": 3,
