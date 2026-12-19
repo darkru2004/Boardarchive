@@ -31,9 +31,9 @@ function transformCells(cells,rotation=0,flip=false){if(!Array.isArray(cells)||!
 function tileAt(cells,anchor,rotation=0,flip=false){return transformCells(cells,rotation,flip).map(c=>({...c,x:c.x+anchor.x,y:c.y+anchor.y}));}
 function cellBounds(cells,margin=0){if(!cells.length)return{x:-margin,y:-margin,width:1+2*margin,height:1+2*margin};const xs=cells.map(c=>c.x),ys=cells.map(c=>c.y),x=Math.min(...xs)-margin,y=Math.min(...ys)-margin;return{x,y,width:Math.max(...xs)-x+1+margin,height:Math.max(...ys)-y+1+margin};}
 function edgeVelocity(p,w,h,margin=36,speed=380){const v=(n,m)=>n<margin?speed*clamp((margin-n)/margin,0,1):n>m-margin?-speed*clamp((n-m+margin)/margin,0,1):0;return{x:v(p.x,w),y:v(p.y,h)};}
-function bindGestures(el,camera,{onChange=()=>{},onTap=()=>{},onManual=()=>{},enabled=()=>true}={}){
+function bindGestures(el,camera,{onChange=()=>{},onTap=()=>{},onManual=()=>{},enabled=()=>true,localPoint=null}={}){
  const ab=new AbortController(),ps=new Map();let gesture=null;const listen=(t,n,f,o={})=>t.addEventListener(n,f,{...o,signal:ab.signal});
- const local=e=>{const r=el.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
+ const local=e=>{if(localPoint)return localPoint(e);const r=el.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
  function pair(){const [a,b]=ps.values();return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};}
  listen(el,'pointerdown',e=>{if(e.button!==0||ps.size>=2||!enabled()||(!ps.size&&e.isPrimary===false))return;onManual();const p=local(e);ps.set(e.pointerId,p);try{el.setPointerCapture(e.pointerId);}catch{}gesture=ps.size===1?{start:p,moved:false}:{moved:true};});
  function cancelGesture(){const ids=[...ps.keys()];ps.clear();gesture=null;for(const id of ids)try{el.releasePointerCapture(id);}catch{}}
