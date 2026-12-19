@@ -991,7 +991,15 @@
    "edition-europe": 1,
    "edition-nordic": 1,
    "edition-first-journey": 1,
-   "bg": 1
+   "bg": 1,
+   "ui-action-normal": 1,
+   "ui-action-accent": 1,
+   "ui-hud-score": 1,
+   "ui-hud-train": 1,
+   "ui-hud-cards": 1,
+   "ui-hud-ticket": 1,
+   "ui-table-bg": 1,
+   "ui-title-logo": 1
   },
   "sprawlopolis": {
    "zone-r": 3,
@@ -1288,14 +1296,14 @@
    "cover": 1
   },
   "palm-island": {
-      "cover": 1,
-      "building": 32,
-      "frame": 1,
-      "resource": 3,
-      "action": 3,
-      "back": 1,
-      "bg": 1
-    },
+   "cover": 1,
+   "building": 32,
+   "frame": 1,
+   "resource": 3,
+   "action": 3,
+   "back": 1,
+   "bg": 1
+  },
   "food-chain-island": {
    "frame": 1,
    "animal": 18,
