@@ -6254,7 +6254,7 @@
       "id": "ticket-to-ride",
       "file": "ticket-to-ride.js",
       "name": "티켓 투 라이드 컬렉션",
-      "version": "0.10.7",
+      "version": "0.10.8",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -6614,6 +6614,153 @@
             "label": "전용 타이틀 로고",
             "w": 1600,
             "h": 400,
+            "max": 1
+          },
+          {
+            "id": "nordic-bg",
+            "label": "북유럽 설원 배경",
+            "w": 900,
+            "h": 2000,
+            "max": 1
+          },
+          {
+            "id": "nordic-title",
+            "label": "북유럽 타이틀",
+            "w": 1600,
+            "h": 400,
+            "max": 1
+          },
+          {
+            "id": "nordic-panel",
+            "label": "북유럽 얼음 패널",
+            "w": 1024,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "nordic-action-normal",
+            "label": "북유럽 일반 버튼",
+            "w": 1200,
+            "h": 300,
+            "max": 1
+          },
+          {
+            "id": "nordic-action-accent",
+            "label": "북유럽 강조 버튼",
+            "w": 1200,
+            "h": 300,
+            "max": 1
+          },
+          {
+            "id": "nordic-button-draw",
+            "label": "북유럽 카드 뽑기",
+            "w": 1200,
+            "h": 300,
+            "max": 1
+          },
+          {
+            "id": "nordic-button-build",
+            "label": "북유럽 노선 건설",
+            "w": 1200,
+            "h": 300,
+            "max": 1
+          },
+          {
+            "id": "nordic-button-tickets-draw",
+            "label": "북유럽 목적지 뽑기",
+            "w": 1200,
+            "h": 300,
+            "max": 1
+          },
+          {
+            "id": "nordic-button-tickets-view",
+            "label": "북유럽 목적지 보기",
+            "w": 1200,
+            "h": 300,
+            "max": 1
+          },
+          {
+            "id": "nordic-button-confirm",
+            "label": "북유럽 건설 확정",
+            "w": 1200,
+            "h": 300,
+            "max": 1
+          },
+          {
+            "id": "nordic-button-cancel",
+            "label": "북유럽 취소",
+            "w": 1200,
+            "h": 300,
+            "max": 1
+          },
+          {
+            "id": "nordic-traincard-red",
+            "label": "북유럽 열차 카드 red",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "nordic-traincard-blue",
+            "label": "북유럽 열차 카드 blue",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "nordic-traincard-green",
+            "label": "북유럽 열차 카드 green",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "nordic-traincard-yellow",
+            "label": "북유럽 열차 카드 yellow",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "nordic-traincard-orange",
+            "label": "북유럽 열차 카드 orange",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "nordic-traincard-purple",
+            "label": "북유럽 열차 카드 purple",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "nordic-traincard-white",
+            "label": "북유럽 열차 카드 white",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "nordic-traincard-black",
+            "label": "북유럽 열차 카드 black",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "nordic-traincard-wild",
+            "label": "북유럽 열차 카드 wild",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "nordic-back-train",
+            "label": "북유럽 열차 카드 뒷면",
+            "w": 1000,
+            "h": 1400,
             "max": 1
           }
         ]
