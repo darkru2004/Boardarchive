@@ -6254,7 +6254,7 @@
       "id": "ticket-to-ride",
       "file": "ticket-to-ride.js",
       "name": "티켓 투 라이드 컬렉션",
-      "version": "0.10.8",
+      "version": "0.10.9",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -6761,6 +6761,20 @@
             "label": "북유럽 열차 카드 뒷면",
             "w": 1000,
             "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "nordic-frame-ticket",
+            "label": "북유럽 목적지 카드 앞면",
+            "w": 1536,
+            "h": 1024,
+            "max": 1
+          },
+          {
+            "id": "nordic-back-ticket",
+            "label": "북유럽 목적지 카드 뒷면",
+            "w": 1536,
+            "h": 1024,
             "max": 1
           }
         ]
