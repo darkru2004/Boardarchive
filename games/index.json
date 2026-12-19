@@ -6254,7 +6254,7 @@
       "id": "ticket-to-ride",
       "file": "ticket-to-ride.js",
       "name": "티켓 투 라이드 컬렉션",
-      "version": "0.10.12",
+      "version": "0.10.13",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -6776,6 +6776,38 @@
             "w": 1536,
             "h": 1024,
             "max": 1
+          },
+          {
+            "id": "nordic-scene-bg",
+            "label": "북유럽 겨울 풍경·월넛 통합 배경",
+            "w": 1080,
+            "h": 1920,
+            "max": 1,
+            "hint": "세로 9:16 · 하단 목재 테이블 포함 · 기존 nordic-bg 대체 우선 적용"
+          },
+          {
+            "id": "nordic-market-tray",
+            "label": "북유럽 공개 열차 카드 목재 받침대",
+            "w": 1800,
+            "h": 300,
+            "max": 1,
+            "hint": "가로 6:1 · 덱과 공개 카드 5장 · 외부 투명 · 카드 없음"
+          },
+          {
+            "id": "nordic-ticket-mat",
+            "label": "북유럽 목적지 티켓 가죽 받침대",
+            "w": 1500,
+            "h": 300,
+            "max": 1,
+            "hint": "가로 5:1 · 버건디 가죽 · 외부 투명 · 슬롯 없음"
+          },
+          {
+            "id": "nordic-hand-rack",
+            "label": "북유럽 보유 열차 카드 목재 거치대",
+            "w": 1200,
+            "h": 300,
+            "max": 1,
+            "hint": "가로 4:1 · 연속 홈 · 외부 투명 · 카드 없음"
           }
         ]
       },
