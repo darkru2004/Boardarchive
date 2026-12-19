@@ -8,7 +8,7 @@ const html=(tag,cls,parent,text)=>{const n=document.createElement(tag);if(cls)n.
 const pathOf=pts=>pts.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' ');
 
 function mountBoardMap(container, options){
-const {width,height,background,onSelect=()=>{},onCamera=()=>{},gestureEnabled=()=>true,compactRail=false}=options;
+const {width,height,background,onSelect=()=>{},onCamera=()=>{},gestureEnabled=()=>true,compactRail=false,alignTop=()=>false}=options;
 const root=html('div','bm-root',container),stage=html('div','bm-stage',root);
 const svg=sv('svg',{class:'bm-main',tabindex:0,role:'region','aria-label':'철도 지도. 드래그, 핀치, 휠로 조작. 화살표, +, -, Home 지원.'},stage);
 const world=sv('g',{},svg);sv('rect',{width,height,fill:'#e4dcc0'},world);
@@ -18,7 +18,7 @@ const routes=sv('g',{'pointer-events':'none'},world),cities=sv('g',{'pointer-eve
 const mini=sv('svg',{class:'bm-mini',viewBox:`0 0 ${width} ${height}`,tabindex:0,role:'button','aria-label':'미니맵. 터치하여 위치 이동'},stage);
 sv('rect',{width,height,fill:'#e4dcc0'},mini);const miniData=sv('g',{'pointer-events':'none'},mini),miniView=sv('rect',{fill:'#fff','fill-opacity':.24,stroke:'#a63d24','stroke-width':'2','vector-effect':'non-scaling-stroke','pointer-events':'none'},mini);
 const choices=html('div','bm-choices',stage);choices.hidden=true;
-const camera=BoardSpace.createCamera({width,height,viewportWidth:Math.max(1,stage.clientWidth),viewportHeight:Math.max(1,stage.clientHeight),maxZoom:5,padding:compactRail?4:12});
+const camera=BoardSpace.createCamera({width,height,viewportWidth:Math.max(1,stage.clientWidth),viewportHeight:Math.max(1,stage.clientHeight),maxZoom:5,padding:compactRail?4:12,alignTop});
 const ab=new AbortController();const listen=(t,n,f,opt={})=>t.addEventListener(n,f,{...opt,signal:ab.signal});
 let data=[],entries=[],filter='all',frame=0,anim=0,dead=false,chosen=null;
 const visible=d=>!d.hidden&&(d.kind!=='route'||(filter==='all'||filter==='available'&&d.eligible||filter==='mine'&&d.mine));
