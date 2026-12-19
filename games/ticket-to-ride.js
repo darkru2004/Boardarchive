@@ -1869,6 +1869,14 @@ style.textContent+=`
 `;
 /* Map-first revision: local override of shared presentation sizing, not shared game rules. */
 style.textContent+=`
+.g-ticket-to-ride .bm-main rect[fill="#f7efda"]{opacity:.08}
+.g-ticket-to-ride .bm-main path[stroke="#443c30"]{stroke-width:.65}
+.g-ticket-to-ride .bm-main circle[r="5.5"]{r:3.3px}
+.g-ticket-to-ride .bm-main circle[r="6.7"]{r:5px}
+.g-ticket-to-ride .bm-main > g:last-child rect[fill="#fff4db"]{fill-opacity:0;stroke:none}
+.g-ticket-to-ride .bm-main > g:last-child text{paint-order:stroke;stroke:#fff4db;stroke-width:1.8;stroke-linejoin:round;font-family:system-ui,sans-serif}
+.g-ticket-to-ride .bm-main path[stroke="#ffdc67"]{stroke-width:6}
+
 .g-ticket-to-ride.g-ticket-to-ride .card.has-art img{inset:2% -4%;width:108%;height:96%;object-fit:cover;object-position:center;filter:none}
 .g-ticket-to-ride.g-ticket-to-ride .card.has-art .card-label{display:none!important}
 .g-ticket-to-ride.g-ticket-to-ride .card:not(.has-art) .card-label{inset:25% 3% auto;max-width:none;font-size:clamp(10px,17cqw,15px);text-align:center}
