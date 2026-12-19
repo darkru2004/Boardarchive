@@ -1020,7 +1020,9 @@
    "nordic-traincard-white": 1,
    "nordic-traincard-black": 1,
    "nordic-traincard-wild": 1,
-   "nordic-back-train": 1
+   "nordic-back-train": 1,
+   "nordic-frame-ticket": 1,
+   "nordic-back-ticket": 1
   },
   "sprawlopolis": {
    "zone-r": 3,
