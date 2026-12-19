@@ -3,18 +3,19 @@ const BoardSpace = (function spaceFactory(){'use strict';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const finite=(...a)=>a.every(Number.isFinite);
 function checkedBounds(b){if(!b||!finite(b.x,b.y,b.width,b.height)||b.width<=0||b.height<=0)throw RangeError('Invalid bounds');return {...b};}
-function createCamera({width,height,bounds,viewportWidth,viewportHeight,maxZoom=8,padding=12}){
+function createCamera({width,height,bounds,viewportWidth,viewportHeight,maxZoom=8,padding=12,alignTop=()=>false}){
  let b=checkedBounds(bounds||{x:0,y:0,width,height}),vw=viewportWidth,vh=viewportHeight;
  if(!finite(vw,vh,maxZoom,padding)||vw<=0||vh<=0||maxZoom<1||padding<0)throw RangeError('Invalid viewport');
  let x=b.x+b.width/2,y=b.y+b.height/2,k=fit();
  function fit(){return Math.min(Math.max(1,vw-2*padding)/b.width,Math.max(1,vh-2*padding)/b.height);}
- function limit(){const sx=vw/(2*k),sy=vh/(2*k);x=sx>=b.width/2?b.x+b.width/2:clamp(x,b.x+sx,b.x+b.width-sx);y=sy>=b.height/2?b.y+b.height/2:clamp(y,b.y+sy,b.y+b.height-sy);}
+ function limit(){const sx=vw/(2*k),sy=vh/(2*k);x=sx>=b.width/2?b.x+b.width/2:clamp(x,b.x+sx,b.x+b.width-sx);y=sy>=b.height/2?(alignTop()?b.y+sy-padding/k:b.y+b.height/2):clamp(y,b.y+sy,b.y+b.height-sy);}
  function snap(){const z=k/fit();return {x,y,scale:k,zoom:z,level:z<1.55?0:z<2.6?1:2,viewportWidth:vw,viewportHeight:vh,bounds:{...b}};}
  function screenToWorld(px,py){return{x:x+(px-vw/2)/k,y:y+(py-vh/2)/k};}
  function worldToScreen(wx,wy){return{x:vw/2+(wx-x)*k,y:vh/2+(wy-y)*k};}
  function setScale(scale){k=clamp(scale,fit(),fit()*maxZoom);}
  function focus(wx,wy,z=k/fit()){if(!finite(wx,wy,z))return snap();x=wx;y=wy;setScale(z*fit());limit();return snap();}
  function zoomAt(z,px=vw/2,py=vh/2,fromX=px,fromY=py){if(!finite(z,px,py,fromX,fromY))return snap();let a=screenToWorld(fromX,fromY);setScale(z*fit());x=a.x-(px-vw/2)/k;y=a.y-(py-vh/2)/k;limit();return snap();}
+ limit();
  return {snapshot:snap,screenToWorld,worldToScreen,focus,zoomAt,
  focusScale(wx,wy,scale){return focus(wx,wy,scale/fit());},
  pan(dx,dy){if(finite(dx,dy)){x-=dx/k;y-=dy/k;limit();}return snap();},
