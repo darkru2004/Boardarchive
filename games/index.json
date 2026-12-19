@@ -6254,7 +6254,7 @@
       "id": "ticket-to-ride",
       "file": "ticket-to-ride.js",
       "name": "티켓 투 라이드 컬렉션",
-      "version": "0.10.3",
+      "version": "0.10.4",
       "compatVersion": 1,
       "players": {
         "min": 2,
@@ -6309,7 +6309,7 @@
             "w": 1400,
             "h": 1000,
             "max": 1,
-            "hint": "가로형 7:5 · 기존 세로형 아트는 가로 UI에서 fallback"
+            "hint": "기존 백업 호환용 보존 슬롯 · 완성형 열차 카드에는 합성하지 않음"
           },
           {
             "id": "frame-ticket",
@@ -6338,65 +6338,74 @@
           {
             "id": "traincard-red",
             "label": "열차 카드 red",
-            "w": 1024,
-            "h": 1024,
-            "max": 1
+            "w": 1400,
+            "h": 1000,
+            "max": 1,
+            "hint": "가로형 7:5 완성형 카드 전면 · 프레임 포함"
           },
           {
             "id": "traincard-blue",
             "label": "열차 카드 blue",
-            "w": 1024,
-            "h": 1024,
-            "max": 1
+            "w": 1400,
+            "h": 1000,
+            "max": 1,
+            "hint": "가로형 7:5 완성형 카드 전면 · 프레임 포함"
           },
           {
             "id": "traincard-green",
             "label": "열차 카드 green",
-            "w": 1024,
-            "h": 1024,
-            "max": 1
+            "w": 1400,
+            "h": 1000,
+            "max": 1,
+            "hint": "가로형 7:5 완성형 카드 전면 · 프레임 포함"
           },
           {
             "id": "traincard-yellow",
             "label": "열차 카드 yellow",
-            "w": 1024,
-            "h": 1024,
-            "max": 1
+            "w": 1400,
+            "h": 1000,
+            "max": 1,
+            "hint": "가로형 7:5 완성형 카드 전면 · 프레임 포함"
           },
           {
             "id": "traincard-orange",
             "label": "열차 카드 orange",
-            "w": 1024,
-            "h": 1024,
-            "max": 1
+            "w": 1400,
+            "h": 1000,
+            "max": 1,
+            "hint": "가로형 7:5 완성형 카드 전면 · 프레임 포함"
           },
           {
             "id": "traincard-purple",
             "label": "열차 카드 purple",
-            "w": 1024,
-            "h": 1024,
-            "max": 1
+            "w": 1400,
+            "h": 1000,
+            "max": 1,
+            "hint": "가로형 7:5 완성형 카드 전면 · 프레임 포함"
           },
           {
             "id": "traincard-white",
             "label": "열차 카드 white",
-            "w": 1024,
-            "h": 1024,
-            "max": 1
+            "w": 1400,
+            "h": 1000,
+            "max": 1,
+            "hint": "가로형 7:5 완성형 카드 전면 · 프레임 포함"
           },
           {
             "id": "traincard-black",
             "label": "열차 카드 black",
-            "w": 1024,
-            "h": 1024,
-            "max": 1
+            "w": 1400,
+            "h": 1000,
+            "max": 1,
+            "hint": "가로형 7:5 완성형 카드 전면 · 프레임 포함"
           },
           {
             "id": "traincard-wild",
             "label": "열차 카드 wild",
-            "w": 1024,
-            "h": 1024,
-            "max": 1
+            "w": 1400,
+            "h": 1000,
+            "max": 1,
+            "hint": "가로형 7:5 완성형 카드 전면 · 프레임 포함"
           },
           {
             "id": "piece-train-red",
