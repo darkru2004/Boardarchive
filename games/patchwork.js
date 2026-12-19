@@ -50,8 +50,32 @@ const end=p.time+d===END,actual=2*tile.area-tile.cost+tile.income*pay+2*leathers
 const late=p.time>=48&&end?actual-dpass-2*lp:0;
 rank(buy(id,q),econ+v*space+.14*fit+.12*future+(p.time>=48&&end?late*.45:0),'high-fit');}
 }return {move:chosen,reason};}
+// Bounded perfect-information search. Never mutates the live game.
+function expertChoose(s,t,rng,skill){
+ const seat=s.turn,deep=skill>=10?5:4,shapeCache=new Map(),fitCache=new Map();
+ const shape=m=>{let v=shapeCache.get(m);if(v!==undefined)return v;const e=FULL^m;let missing=49;for(const w of windows)missing=Math.min(missing,49-count(m&w));v={space:.14*count(m&EDGE)-.24*count(neighbors(m)&e)-2.5*count(e&~neighbors(e)),missing};shapeCache.set(m,v);return v;};
+ const val=(g,i)=>{let p=g.players[i],left=END-p.time;if(!left)return score(g,i);let q=shape(board(p)),pay=PAY.filter(k=>k>p.time).length;
+ return score(g,i)+p.income*pay+left*(1.55+.014*left)+q.space*Math.min(1,left/8)+(g.bonus<0?Math.max(0,8-q.missing)*.5:0)-Math.max(0,4-p.cash)*Math.min(1,left/15)*.9;
+ };
+ const ev=g=>{let d=val(g,seat)-val(g,1-seat);return g.done?d+(d===0?(g.firstEnd===seat?.01:-.01):0):d;};
+ const fits=(m,id,bonus)=>{let key=m+':'+id+':'+bonus;if(fitCache.has(key))return fitCache.get(key);let list=[];for(const q of tiles[id].placements){if(q.mask&m)continue;let v=shape(m|q.mask),r=v.space+(bonus?(v.missing===0?7:Math.max(0,8-v.missing)*.5):0);list.push({q,r});}list.sort((a,b)=>b.r-a.r);let out=[];for(const item of list){if(out.some(x=>count(x.q.mask^item.q.mask)<=2))continue;out.push(item);if(out.length>=3)break;}fitCache.set(key,out);return out;};
+ const candidates=(g,root)=>{let p=g.players[g.turn],m=board(p),a=[];if(g.pending){for(const {q} of fits(m,33,g.bonus<0).slice(0,root?3:1))a.push(leather(q));}else{a.push({kind:'pass'});for(const id of g.market.slice(0,3)){if(tiles[id].cost>p.cash)continue;for(const {q} of fits(m,id,g.bonus<0).slice(0,root?3:1))a.push(buy(id,q));}}return a;};
+ const child=(g,a)=>{let n={...g,players:g.players.map(p=>({...p,grid:p.grid.slice()})),logs:[],market:g.market.slice(),leather:g.leather.slice()};return applyMove(n,a)?n:null;};
+ let nodes=0;const limit=skill>=10?360:180;
+ const ordered=(g,root)=>candidates(g,root).map(a=>({a,n:child(g,a)})).filter(x=>x.n).map(x=>({...x,v:ev(x.n)})).sort((a,b)=>(g.turn===seat?b.v-a.v:a.v-b.v));
+ const solve=(g,d,alpha,beta)=>{nodes++;if(d<=0||g.done||nodes>=limit)return ev(g);let max=g.turn===seat,best=max?-Infinity:Infinity;const list=ordered(g,false);if(!list.length)return ev(g);for(const x of list){let v=solve(x.n,d-1,alpha,beta);if(max){best=Math.max(best,v);alpha=Math.max(alpha,best);}else{best=Math.min(best,v);beta=Math.min(beta,best);}if(alpha>=beta)break;}return best;};
+ const list=ordered(s,true);if(!list.length)return highChoose(s,t,rng,skill);
+ // Complete shallow search first, then refine only leading alternatives.
+ let scored=list.map(x=>({...x,value:solve(x.n,2,-Infinity,Infinity)})).sort((a,b)=>b.value-a.value);
+ let best=scored[0],top=scored.slice(0,skill>=10?5:4);nodes=0;let depth=deep-1;
+ for(const x of top){x.refined=solve(x.n,depth,-Infinity,Infinity);}
+ // Fixed depth across finalists; use shallow results if node budget was reached.
+ if(nodes<limit)best=top.sort((a,b)=>b.refined-a.refined)[0];
+ return {move:best.a,reason:'expert-search'};
+}
 function botChoose(s,t={},rng){let p=s.players[s.turn],opp=s.players[1-s.turn],b=board(p),skill=Math.max(1,Math.min(10,t.skill??5)),pat=(t.patience??5)/10,risk=(t.risk??5)/10,agg=(t.aggression??5)/10;
 if(t.random){let m=legalMoves(s);return {move:m[Math.floor(rand(rng)*m.length)],reason:'random'}}
+if(skill>=9)return expertChoose(s,t,rng,skill);
 if(skill>=7)return highChoose(s,t,rng,skill);
 const base=spatial(b),remain=PAY.filter(k=>k>p.time).length,sp=.35+.045*skill+.22*pat,noise=(11-skill)*.105, areaW=1.82+.28*risk, incomeW=.79+.32*pat, timeW=.73+.19*agg;
 let best=-Infinity,chosen=null,reason='pass';
