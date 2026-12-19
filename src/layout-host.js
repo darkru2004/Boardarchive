@@ -1,7 +1,7 @@
 // Production bridge. Local presentation only; original game modules stay untouched.
 import {canUseManagedLayout,getLayoutPolicy} from './layout-policy.js';
 import {attachLayoutPilot} from './layout-game-adapters.js';
-export const APPROVED_LAYOUT_IDS=Object.freeze(['patchwork','flash-point','azul','uno','ticket-to-ride','splendor','project-l','six-nimmt','kingdomino','maquis','mint-delivery']);
+export const APPROVED_LAYOUT_IDS=Object.freeze(['patchwork','flash-point','azul','uno','splendor','project-l','six-nimmt','kingdomino','maquis','mint-delivery']);
 export function attachArchiveLayout({entry,host,menuMount,network=false,onError=console.warn}={}){
  if(network||entry?.retired||!host||!menuMount||!canUseManagedLayout(entry?.id,APPROVED_LAYOUT_IDS))return null;
  const doc=host.ownerDocument,win=doc.defaultView,id=entry.id,policy=getLayoutPolicy(id);
