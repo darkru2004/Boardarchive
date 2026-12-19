@@ -8,7 +8,7 @@ const html=(tag,cls,parent,text)=>{const n=document.createElement(tag);if(cls)n.
 const pathOf=pts=>pts.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' ');
 
 function mountBoardMap(container, options){
-const {width,height,background,onSelect=()=>{},onCamera=()=>{},gestureEnabled=()=>true,compactRail=false,alignTop=()=>false}=options;
+const {width,height,background,onSelect=()=>{},onCamera=()=>{},gestureEnabled=()=>true,compactRail=false,alignTop=()=>false,fillViewport=()=>false}=options;
 const root=html('div','bm-root',container),stage=html('div','bm-stage',root);
 const svg=sv('svg',{class:'bm-main',tabindex:0,role:'region','aria-label':'철도 지도. 드래그, 핀치, 휠로 조작. 화살표, +, -, Home 지원.'},stage);
 const world=sv('g',{},svg);sv('rect',{width,height,fill:'#e4dcc0'},world);
@@ -18,11 +18,12 @@ const routes=sv('g',{'pointer-events':'none'},world),cities=sv('g',{'pointer-eve
 const mini=sv('svg',{class:'bm-mini',viewBox:`0 0 ${width} ${height}`,tabindex:0,role:'button','aria-label':'미니맵. 터치하여 위치 이동'},stage);
 sv('rect',{width,height,fill:'#e4dcc0'},mini);const miniData=sv('g',{'pointer-events':'none'},mini),miniView=sv('rect',{fill:'#fff','fill-opacity':.24,stroke:'#a63d24','stroke-width':'2','vector-effect':'non-scaling-stroke','pointer-events':'none'},mini);
 const choices=html('div','bm-choices',stage);choices.hidden=true;
-const camera=BoardSpace.createCamera({width,height,viewportWidth:Math.max(1,stage.clientWidth),viewportHeight:Math.max(1,stage.clientHeight),maxZoom:5,padding:compactRail?4:12,alignTop});
+const viewport=()=>{const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);return [w,fillViewport()?w*height/width:h]};
+const camera=BoardSpace.createCamera({width,height,viewportWidth:viewport()[0],viewportHeight:viewport()[1],maxZoom:5,padding:compactRail?4:12,alignTop});
 const ab=new AbortController();const listen=(t,n,f,opt={})=>t.addEventListener(n,f,{...opt,signal:ab.signal});
 let data=[],entries=[],filter='all',frame=0,anim=0,dead=false,chosen=null;
 const visible=d=>!d.hidden&&(d.kind!=='route'||(filter==='all'||filter==='available'&&d.eligible||filter==='mine'&&d.mine));
-function update(){frame=0;if(dead)return;const s=camera.snapshot(),k=s.scale;svg.setAttribute('viewBox',`0 0 ${s.viewportWidth} ${s.viewportHeight}`);world.setAttribute('transform',`translate(${s.viewportWidth/2-s.x*k} ${s.viewportHeight/2-s.y*k}) scale(${k})`);const placed=[];
+function update(){frame=0;if(dead)return;const s=camera.snapshot(),k=s.scale;svg.setAttribute('preserveAspectRatio',fillViewport()?'none':'xMidYMid meet');svg.setAttribute('viewBox',`0 0 ${s.viewportWidth} ${s.viewportHeight}`);world.setAttribute('transform',`translate(${s.viewportWidth/2-s.x*k} ${s.viewportHeight/2-s.y*k}) scale(${k})`);const placed=[];
 for(const e of entries){const d=e.d,show=visible(d);e.g.style.display=show?'':'none';e.mini.style.display=show?'':'none';
 if(d.kind==='route'){
 const detail=show&&d.slots?.length&&(compactRail||((s.level>=1||s.viewportWidth>=900)&&d.slots.some(q=>Math.min(q.sw,q.sh)*k>=3.1)));
@@ -63,11 +64,11 @@ let ranked=all.map(d=>({d,dist:dist(d)})).sort((a,b)=>a.dist-b.dist);const close
 let c=ranked.filter(a=>a.dist<=Math.min(22,close+9)).map(a=>a.d);
 showChoices(c);}
 
-const gestures=BoardSpace.bindGestures(svg,camera,{enabled:gestureEnabled,onChange:invalidate,onTap:tap,onManual:stop});
+const gestures=BoardSpace.bindGestures(svg,camera,{enabled:gestureEnabled,localPoint:e=>{const r=svg.getBoundingClientRect(),m=svg.getScreenCTM();if(fillViewport()&&m)return new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return {x:e.clientX-r.left,y:e.clientY-r.top}},onChange:invalidate,onTap:tap,onManual:stop});
 function zoomBy(f){stop();camera.zoomAt(camera.snapshot().zoom*f);invalidate();}function reset(){stop();chosen=null;camera.reset();invalidate();}
 listen(svg,'keydown',e=>{if(!gestureEnabled())return;const keys={ArrowLeft:[45,0],ArrowRight:[-45,0],ArrowUp:[0,45],ArrowDown:[0,-45]};if(keys[e.key]){stop();camera.pan(...keys[e.key]);invalidate();}else if(e.key==='+'||e.key==='=')zoomBy(1.3);else if(e.key==='-')zoomBy(1/1.3);else if(e.key==='Home')reset();else return;e.preventDefault();});
 listen(mini,'pointerdown',e=>{if(!gestureEnabled())return;stop();const m=mini.getScreenCTM();if(!m)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());camera.focus(p.x,p.y);invalidate();});listen(mini,'keydown',e=>{if(!gestureEnabled())return;if(e.key==='Enter'||e.key===' '){e.preventDefault();reset();}});
-const ro=new ResizeObserver(()=>{if(stage.clientWidth&&stage.clientHeight){camera.resize(stage.clientWidth,stage.clientHeight);invalidate();}});ro.observe(stage);
+const ro=new ResizeObserver(()=>{if(stage.clientWidth&&stage.clientHeight){camera.resize(...viewport());invalidate();}});ro.observe(stage);
 setData(options.items||[]);
 return {root,setData,reset,focus,focusPoints,zoomBy,hitTest(p,ids){const r=svg.getBoundingClientRect(),matrix=svg.getScreenCTM();if(!matrix||p.x<r.left||p.x>r.right||p.y<r.top||p.y>r.bottom)return [];const local=new DOMPoint(p.x,p.y).matrixTransform(matrix.inverse()),s=camera.snapshot(),wp=camera.screenToWorld(local.x,local.y),allowed=ids?new Set(ids):null;return hitCandidates(data.filter(d=>visible(d)&&(!allowed||allowed.has(d.id))),wp,s.scale*Math.hypot(matrix.a,matrix.b),22);},chooseCandidates(ids,accept=()=>true){const allowed=new Set(ids);return showChoices(data.filter(d=>allowed.has(d.id)&&visible(d)&&!d.disabled&&accept(d.id)),accept);},select(id){choose(data.find(d=>d.id===id));},setFilter(v){filter=v;choices.hidden=true;invalidate();},getCamera:camera.snapshot,destroy(){dead=true;gestures.destroy();ab.abort();ro.disconnect();stop();if(frame)cancelAnimationFrame(frame);root.remove();}};
 }
