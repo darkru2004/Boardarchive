@@ -2,6 +2,7 @@
 import fs from 'fs';
 import uno, { cardSVG, cardWithArt } from '../games/uno.js';
 import { makeRng } from '../core/rng.js';
+import { unoGlyphMarkup } from '../src/uno-family-art.js';
 import { contractCheck } from '../core/runner.js';
 import { test, assert, eq, throws, report } from './harness.mjs';
 const CH = JSON.parse(fs.readFileSync(new URL('../data/characters.json', import.meta.url), 'utf8')).characters;
@@ -118,10 +119,12 @@ await test(G, '봇은 남의 손패·덱 순서를 보지 않는다(같은 공�
   }
 });
 await test(G, '실력 → 두뇌: 2~3 쉬움 · 4~7 보통 · 8 이상 어려움', () => { eq([2, 3, 5, 7, 8, 10].map(k => levelOf({ skill: k })), ['easy', 'easy', 'normal', 'normal', 'hard', 'hard']); });
-await test(G, '레트로 자산 슬롯 22개 · 그림 없는 경우 기본 SVG · 일부 자산과 54종 카드 합성', () => {
+await test(G, '레트로 자산 슬롯 26개 · 기존 카드 합성 및 숫자 기호 검사', () => {
   const u = 'data:image/png;base64,AA==';
   const slots = entry.art.groups.map(g => g.id);
-  eq(slots.length, 22); eq(new Set(slots).size, 22);
+  const expected = ['bg', ...['red','yellow','green','blue','wild'].map(c=>'frame-'+c), ...Array.from({length:10},(_,i)=>'num-'+i), 'num-plus', 'num-times', ...['skip','reverse','draw2','wild','wild4'].map(k=>'icon-'+k), 'ui-click-flash', 'ui-confirm-ring', 'back'];
+  eq(slots.length, 26); eq(new Set(slots).size, 26);
+  eq(slots.slice().sort(), expected.slice().sort()); assert(entry.art.groups.every(g=>g.max===1));
   const art = Object.fromEntries(slots.map(k => [k, u]));
   for (const c of CARDS) {
     eq(cardWithArt(c.id), cardSVG(c.id));
@@ -130,6 +133,12 @@ await test(G, '레트로 자산 슬롯 22개 · 그림 없는 경우 기본 SVG 
     assert(cardWithArt(c.id, { ['frame-' + (c.color || 'wild')]: u }).includes('<image '));
     assert(cardWithArt(c.id, { [(isNaN(+c.kind) ? 'icon-' : 'num-') + c.kind]: u }).includes('<image '));
   }
+  const plus = 'data:image/png;base64,AAE=', times = 'data:image/png;base64,AAI=';
+  for(const kind of ['draw2','wild4']) {
+    const id = CARDS.find(c=>c.kind===kind).id;
+    assert(cardWithArt(id, {'num-plus':plus}).includes('href="'+plus+'"'));
+  }
+  assert(unoGlyphMarkup('×2',0,0,100,100,key=>key==='num-times'?times:null).includes('href="'+times+'"'));
   eq(cardWithArt(null), cardSVG(null));
   assert(cardWithArt(null, art).includes('<image '));
 });
