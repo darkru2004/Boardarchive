@@ -29,6 +29,7 @@ try:
             page.locator('#map.bm-main').wait_for()
             page.locator('#keep').click()
             page.locator('#ticketDialog').wait_for(state='hidden')
+            page.locator('.ttr-map-tools summary').click()
             page.locator('#plus').click()
             page.wait_for_function("parseInt(document.querySelector('#zoomlabel').textContent)>100")
             page.locator('.bm-mini').wait_for()
@@ -38,6 +39,7 @@ try:
             page.locator('#bm-direct').select_option(index=1)
             page.locator('#actionDialog').wait_for()
             page.locator('#actionClose').click()
+            page.locator('.ttr-map-tools summary').click()
             page.locator('#bm-filter').select_option('mine')
             assert page.locator('#bm-direct option').count()==1
             page.evaluate("window.mounted.destroy()")

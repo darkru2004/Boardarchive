@@ -41,17 +41,20 @@ const silent=makeFx({fast:true});silent.sfx('ui.tap');await silent.play('turnSta
 SoundHook.play=prev;SoundHook.stopSfx=stop;SoundHook.stopVoice=voice;
 console.log('FX/SFX contracts: '+games.length+' active modules, '+n+' literal sound calls, '+Object.keys(SCENES).length+' scene definitions, explicit event dedupe and per-session ownership passed');
 
+// Current shared FX adapters: verify the actual event calls (not unrelated
+// string literals left in rules). The upgraded cardAction scenes replace
+// old generic loss/place/powerUp calls while preserving their semantic effects.
 const legacyCoverage={
- 'kingdomino.js':['place','reveal'],
- 'splendor.js':['score'],
- 'sprawlopolis.js':['loss','score'],
- 'friday.js':['heal','loss','powerUp'],
- 'agentdecker.js':['powerUp','alert'],
- 'maquis.js':['place','gain','powerUp']
+ 'kingdomino.js':[/fx\.sfx\('tile\.place'\)/,/fx\.play\('cardAction',\s*\{[^}]*kind:'tileJoin'/,/fx\.play\('reveal'/],
+ 'splendor.js':[/numberMotion\?\.popup\?\.\(at,amount/,/fx\.glow\(at/],
+ 'sprawlopolis.js':[/fx\.play\('cardAction',\s*\{[^}]*kind:L\.gain<0\?'penalty':'scoreChain'/],
+ 'friday.js':[/fx\.play\(e\.d>0\?'heal':'loss'/,/fx\.play\('cardAction',\s*\{[^}]*kind:e\.k==='use'\?'equipmentLock':'charge'/],
+ 'agentdecker.js':[/fx\.play\('cardAction',\s*\{[^}]*kind:'equipmentLock'/,/fx\.play\('cardAction',\s*\{[^}]*kind:'alarmSweep'/],
+ 'maquis.js':[/fx\.play\('cardAction',\s*\{[^}]*kind:e\.k==='arrest'\?'alarmSweep':'patrolSweep'/,/fx\.play\('gain'/,/fx\.play\('cardAction',\s*\{[^}]*kind:'seal'/]
 };
 for(const [file,events] of Object.entries(legacyCoverage)){
  const s=readFileSync(new URL('../games/'+(games.find(e=>e.file.split('/').pop()===file)?.file??file),import.meta.url),'utf8');
- for(const name of events){assert.ok(SCENES[name],name+' scene missing');assert.ok(s.includes("'"+name+"'"),file+' '+name+' event missing');}
+ for(const event of events)assert.match(s,event,file+' shared FX integration missing');
  assert.match(s,/fx\??\.play\s*\(/,file+' common scene adapter missing');
  assert.match(s,/'win'\s*:\s*'lose'/,file+' terminal scene missing');
 }

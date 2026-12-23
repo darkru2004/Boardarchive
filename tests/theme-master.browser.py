@@ -29,7 +29,7 @@ try:
         browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
         for gid,selector,minimum in cases:
             context=browser.new_context(viewport={'width':390,'height':844})
-            page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if e.type in ('warning','error') else None)
             try:
                 page.goto(url)
                 page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
@@ -62,7 +62,7 @@ try:
                 page.evaluate('window.__ba.activeGameCleanup?.()')
                 assert page.locator('[data-ba-theme-master="4"]').count()==0
             except Exception as e:
-                fail.append({'game':gid,'error':str(e),'pageerrors':errors});print('FAIL',gid,str(e),errors,flush=True)
+                fail.append({'game':gid,'error':str(e),'pageerrors':errors});print('FAIL',gid,str(e),errors,'console',warnings,'theme scopes',page.locator('[data-ba-theme-master],[data-ba-theme-v2],[data-te-theme]').evaluate_all("a=>a.slice(0,12).map(e=>[e.tagName,e.dataset.baThemeMaster,e.dataset.baThemeId,e.dataset.teTheme])"),flush=True)
                 page.screenshot(path=f'/tmp/theme-master-v4/{gid}-failure.png',full_page=True)
             finally:context.close()
         context=browser.new_context(viewport={'width':390,'height':844})
@@ -85,15 +85,16 @@ try:
         page.evaluate('window.__ba.activeGameCleanup?.()')
         print('PASS V4 explicit settings save / reload on default URL and legacy settings unchanged',flush=True)
         page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id=nothanks]')
-        page.evaluate("""async()=>{let p=await __ba.storage.get('settings','themeMasterV4Prefs');p.components.all.font='vintage';p.components.all.number='classic';await __ba.storage.put('settings','themeMasterV4Prefs',p)}""")
+        page.evaluate("""async()=>{let p=await __ba.storage.get('settings','themeMasterV4Prefs');p.components.all.background='vintage';p.components.all.font='vintage';p.components.all.number='classic';await __ba.storage.put('settings','themeMasterV4Prefs',p)}""")
         page.click('#nav a[data-tab=settings]');page.click('[data-st=deco]')
         expect(page.locator('#themeV4Save')).to_be_enabled()
         for sel in ['#themeV4Trial','#presentationCard','#themeV2PilotCard']:assert page.locator(sel).count()==1
         page.locator('#themeV4Pins').locator('..').evaluate('e=>e.open=true')
-        page.click('[data-v4-clear-pin=font]')
+        assert page.locator('[data-v4-clear-pin=font],[data-v4-clear-pin=number]').count()==0
+        page.click('[data-v4-clear-pin=background]')
         expect(page.locator('#themeV4Status')).to_contain_text('해제 완료')
         prefs_after=page.evaluate('__ba.storage.get("settings","themeMasterV4Prefs")')
-        assert prefs_after['components']['all']=={'number':'classic'},prefs_after
+        assert prefs_after['components']['all']=={'font':'vintage','number':'classic'},prefs_after
         assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys[:-1])
         # All profiles render an actual preview using the same palette.
         for tid in ['classic','casino','retro','casual','mystery','modern','industrial','fantasy','nature','vintage']:
@@ -118,7 +119,7 @@ try:
         # All ten profiles in the real game host, including procedural fallback and geometry.
         for theme in ['classic','casino','retro','casual','mystery','modern','industrial','fantasy','nature','vintage']:
             context=browser.new_context(viewport={'width':390,'height':844})
-            page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if e.type in ('warning','error') else None)
             try:
                 page.goto(url+'&themeV4='+theme);page.wait_for_selector('#allGrid .gcard[data-id=nothanks]')
                 page.click('#allGrid .gcard[data-id=nothanks]');page.wait_for_selector('#btnStart');page.click('#btnStart')
@@ -152,7 +153,7 @@ try:
         additional=["kingdomino","regicide-inferno","sprawlopolis","friday","maquis","exploding-kittens","uno","the-game","point-salad","thirteen-clues","sealed","flash-point","embalming-girl","onirim","qwixx","orchard","grove","forage","ticket-to-ride","machi-koro-2","railroad-ink","palm-island","food-chain-island","for-northwood","tiny-towns"]
         for gid in additional:
             context=browser.new_context(viewport={'width':390,'height':844})
-            page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if e.type in ('warning','error') else None)
             try:
                 page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
@@ -193,7 +194,7 @@ try:
         }
         for gid,(start,control,protected) in specials.items():
             context=browser.new_context(viewport={'width':390,'height':844})
-            page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if e.type in ('warning','error') else None)
             try:
                 page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
@@ -221,7 +222,7 @@ try:
         # Flip7 keeps its existing specialized view: V4 is the sole decision, V3 is only its renderer.
         for query,theme in [('','casino'),('themeV4=industrial','industrial'),('themeV3=casino','casino')]:
             context=browser.new_context(viewport={'width':390,'height':844})
-            page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if e.type in ('warning','error') else None)
             try:
                 page.goto(url+'&'+query);page.wait_for_selector('#allGrid .gcard[data-id=flip7]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)

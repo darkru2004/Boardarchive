@@ -150,8 +150,8 @@ function mount(container,ctx){
   if(lost)return '<div class="f7-prompt">방장과 연결이 끊겼어.</div>';
   if(waiting)return '<div class="f7-prompt">방장 응답 기다리는 중…</div>';
   if(guest&&(s.netBusy||guestPlaying))return '<div class="f7-prompt">카드 처리 중…</div>';
-  if(s.between&&guest)return '<div class="f7-round-summary"><div class="f7-banner">라운드 종료 · 방장이 다음 라운드를 시작해</div><div class="f7-endtable">'+s.players.slice().sort((a,b)=>b.total-a.total).map(p=>'<div>'+esc(name(p.seat))+' · '+(p.last>=0?"+":"")+p.last+'<b>'+p.total+'점</b></div>') .join("")+'</div></div>';
-  if(s.over||s.between)return '<div class="f7-round-summary"><div class="f7-banner">'+(s.over?"게임 종료":"라운드 종료")+'</div><div class="f7-endtable">'+s.players.slice().sort((a,b)=>b.total-a.total).map(p=>'<div>'+esc(name(p.seat))+' · '+(p.last>=0?"+":"")+p.last+'<b>'+p.total+'점</b></div>').join("")+'</div></div>'+(s.over?"":'<button data-ui-role="button-primary" class="f7-primary f7-next-round" data-m="0" data-skin="button" '+(busy?"disabled":"")+'>'+(busy?"정산 중…":"다음 라운드")+'</button>');
+  if(s.between&&guest)return '<div class="f7-round-summary"><div class="f7-banner">라운드 종료 · 방장이 다음 라운드를 시작해</div><div class="f7-endtable">'+s.players.slice().sort((a,b)=>b.total-a.total).map(p=>'<div data-settlement-seat="'+p.seat+'"><span class="f7-round-earned">'+esc(name(p.seat))+' · '+(p.last>=0?"+":"")+p.last+'</span><b>'+p.total+'점</b></div>') .join("")+'</div></div>';
+  if(s.over||s.between)return '<div class="f7-round-summary"><div class="f7-banner">'+(s.over?"게임 종료":"라운드 종료")+'</div><div class="f7-endtable">'+s.players.slice().sort((a,b)=>b.total-a.total).map(p=>'<div data-settlement-seat="'+p.seat+'"><span class="f7-round-earned">'+esc(name(p.seat))+' · '+(p.last>=0?"+":"")+p.last+'</span><b>'+p.total+'점</b></div>').join("")+'</div></div>'+(s.over?"":'<button data-ui-role="button-primary" class="f7-primary f7-next-round" data-m="0" data-skin="button" '+(busy?"disabled":"")+'>'+(busy?"정산 중…":"다음 라운드")+'</button>');
   const q=s.pending;if(!q||q.i!==human||busy)return '<div class="f7-prompt">'+(q&&q.i!==human?esc(name(q.i))+" 생각 중…":"카드 처리 중…")+'</div>';
   const ms=legalMoves(s);if(q.t==="turn")return '<div class="f7-actions f7-turn-actions"><button data-ui-role="button-primary" class="f7-primary" data-m="0" data-skin="button">한 장 더 <small>HIT</small></button><button data-ui-role="button-secondary" data-m="1" data-skin="button" '+(ms.length<2?"disabled":"")+'>멈춤 <small>STAY</small></button></div>'+(ms.length<2?'<small>THE ZERO · 반드시 HIT</small>':"");
   if(q.t==="swap"&&first===null){const ids=[...new Set(ms.flatMap(m=>[m.id,m.id2]))];return '<div class="f7-prompt">교환할 첫 번째 카드 선택</div><div class="f7-actions">'+ids.map(id=>{const p=s.players.find(p=>p.cards.some(c=>c.id===id));return '<button data-ui-role="button-secondary" data-first="'+id+'">'+esc(name(p.seat)+" · "+F7.label(p.cards.find(c=>c.id===id)))+'</button>'}).join("")+'</div>'}
@@ -564,7 +564,8 @@ const FLIP7_VIEWPORT_CSS=`
  .g-flip7.g-flip7 .f7-middle :is(.f7-pile,.f7-latest){width:clamp(34px,10vw,60px);font-size:18px}
  .g-flip7.g-flip7 .f7-middle>.f7-message{min-height:0}
  .g-flip7.g-flip7 .f7-middle .f7-decision{font-size:11px!important;line-height:1.15!important;block-size:2.3em!important;min-height:0!important;max-height:2.3em!important}
- .g-flip7.g-flip7 .f7-middle .f7-floating-speech{max-height:52px!important;inset:auto 0 calc(100% + 3px) auto!important;width:min(240px,80vw)}
+ .g-flip7.g-flip7 .f7-middle .f7-message{position:static!important}
+ .g-flip7.g-flip7 .f7-middle .f7-floating-speech{max-height:26px!important;inset:3px 4px auto auto!important;width:min(240px,calc(100% - 8px));max-width:calc(100% - 8px)!important;-webkit-line-clamp:1}
  .g-flip7.g-flip7[data-f7-opponents="5"] .f7-middle{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:2px}
  .g-flip7.g-flip7[data-f7-opponents="5"] .f7-middle>.f7-message{grid-column:1/-1;width:100%;text-align:center}
  .g-flip7.g-flip7[data-f7-opponents="5"] .f7-middle :is(.f7-pile,.f7-latest){width:clamp(30px,8vw,48px)}
