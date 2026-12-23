@@ -175,10 +175,19 @@ try:
                     if gid=='ticket-to-ride':
                         # Both seats choose their initial destination tickets before
                         # the modal releases pointer access to the map controls.
-                        for page in (h,g):
-                            expect(page.locator('#ticketDialog #keep')).to_be_enabled(timeout=30000)
-                            page.locator('#ticketDialog #keep').click()
-                            expect(page.locator('#ticketDialog')).to_be_hidden(timeout=30000)
+                        # The initial seat can be the guest; follow the active
+                        # modal rather than assuming the host always goes first.
+                        remaining=[h,g]
+                        deadline=time.monotonic()+30
+                        while remaining and time.monotonic()<deadline:
+                            for page in remaining[:]:
+                                keep=page.locator('#ticketDialog[open] #keep')
+                                if keep.is_visible() and keep.is_enabled():
+                                    keep.click(timeout=10000)
+                                    expect(page.locator('#ticketDialog')).to_be_hidden(timeout=15000)
+                                    remaining.remove(page)
+                            if remaining:remaining[0].wait_for_timeout(100)
+                        assert not remaining,'initial destination ticket selection did not complete for both seats'
                     for page,theme in [(h,host_theme),(g,guest_theme)]:
                         if not supported:
                             assert page.locator('[data-ba-theme-master="4"]').count()==0,gid
