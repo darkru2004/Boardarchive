@@ -1022,7 +1022,11 @@
    "nordic-traincard-wild": 1,
    "nordic-back-train": 1,
    "nordic-frame-ticket": 1,
-   "nordic-back-ticket": 1
+   "nordic-back-ticket": 1,
+   "nordic-scene-bg": 1,
+   "nordic-market-tray": 1,
+   "nordic-ticket-mat": 1,
+   "nordic-hand-rack": 1
   },
   "sprawlopolis": {
    "zone-r": 3,
