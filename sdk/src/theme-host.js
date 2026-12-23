@@ -65,7 +65,7 @@ function linkFor(parent,doc){
 function loadLink(doc){
  const link=doc.createElement('link');link.rel='stylesheet';link.href=cssURL;
  let timer,settle;
- const ready=new Promise(resolve=>{settle=ok=>{clearTimeout(timer);link.onload=link.onerror=null;resolve(ok)};link.onload=()=>settle(true);link.onerror=()=>settle(false);timer=setTimeout(()=>settle(false),3500)});
+ const ready=new Promise(resolve=>{settle=ok=>{clearTimeout(timer);link.onload=link.onerror=null;resolve(ok)};link.onload=()=>settle(true);link.onerror=()=>settle(false);timer=setTimeout(()=>settle(false),12000)});
  doc.head.append(link);
  return {ready,dispose(){settle(false);link.remove()}};
 }
@@ -105,7 +105,7 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
   if(!prefs)return null;
   const [{createThemeAdapter,createThemeImagePool},{createThemeMediaAdapter}]=await Promise.all([import('./theme-adapter.js'),import('./theme-media-adapter.js')]);
   if(!isCurrent())return null;
-  link=loadLink(doc);if(!await link.ready||!isCurrent()){dispose();return null}
+  link=loadLink(doc);if(!await link.ready){console.warn('Theme stylesheet unavailable for',entry.id);dispose();return null}if(!isCurrent()){dispose();return null}
   const pool=createThemeImagePool();
   // Only an explicitly installed per-game legacy state may keep its old painter.
   const preserve=role=>preserveLegacyRole(app,entry.id,role)&&(!master||!isFramelessRole(role)||resolveKitAsset(app.skinRecs,entry.id,legacyUiTheme(app.uiKitPrefs,entry.id),role,{legacyOverrides:!isolatedLegacySkin(entry.id)})?.key?.startsWith('skin:'+entry.id+':'));
@@ -113,7 +113,7 @@ export async function attachThemePilot({app,entry,root,ctx,isCurrent=()=>true,ch
   // root was already attached by Stage 4; scope() obtains the same disposer.
   scope(root);
   const result=await adapter.ready;
-  if(!result?.number?.kit||!isCurrent()){dispose();return null}
+  if(!result?.number?.kit){console.warn('Theme number adapter unavailable for',entry.id);dispose();return null}if(!isCurrent()){dispose();return null}
   media=createThemeMediaAdapter({design:adapter.design,app,presentationAdapter:adapter,pool});
   // Do not load/paint CLASSIC frame assets underneath V2. Only a legacy
   // button with explicitly installed alternate states keeps legacy ownership.

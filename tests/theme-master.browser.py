@@ -35,6 +35,9 @@ try:
                 page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
                 theme=page.evaluate("""async id=>{const m=await import('/sdk/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
+                if gid=='bohnanza':
+                    decision=page.evaluate("""async id=>{const m=await import('/sdk/src/theme-master-bridge.js');const x=await m.prepareMasterTrial({app:__ba,entry:{id},root:document.documentElement});return x?.context?.themeId??null}""",gid)
+                    assert decision==theme,('Bohnanza live default decision',decision,theme,before)
                 page.evaluate("""theme=>{const c=document.createElement('canvas');c.width=800;c.height=960;const x=c.getContext('2d');x.fillStyle='#ffff00';x.fillRect(0,0,800,960);__ba.portraits.set('number:'+theme+':atlas',c.toDataURL());}""",theme)
                 page.click('#allGrid .gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart')
                 if gid=='nothanks' and page.locator("button[data-n='3']").count():page.locator("button[data-n='3']").click()
@@ -167,7 +170,9 @@ try:
                     expect(page.locator('.mk-start > button.mk-primary[data-te-role=button-primary]').first).to_be_visible()
                     page.locator('.mk-start > button.mk-primary').first.click()
                     expect(page.locator('.mk-head > button[data-te-role=button-secondary]').first).to_be_visible()
-                    assert page.locator('.mk-card[data-te-role],.mk-seat[data-te-role]').count()==0
+                    assert page.locator('.mk-card[data-te-role]').count()==0
+                    assert page.locator('.mk-seat').count()>0
+                    assert page.locator('.mk-seat[data-te-role=panel-player][data-te-theme='+theme+']').count()==page.locator('.mk-seat').count()
                 assert page.locator('[data-v3-scope]').count()==0
                 assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 assert not errors,errors
@@ -186,7 +191,7 @@ try:
             'las-vegas':('.lv-setup > button','.lv-top > button','.lv-casino,.lv-note,.lv-box-token'),
             'suzume-jong':('.sj-panel > button.sj-primary','.sj-head > button','.ba-tile-v1__body'),
             'yahtzee':(None,'button.yz-roll','.yz-die,.yz-score'),
-            'draftosaurus':('.d-setup > button','button.d-confirm','.d-slot,.d-label,.d-player'),
+            'draftosaurus':('.d-setup > button','button.d-confirm','.d-slot,.d-label'),
             'cascadia':('.ca-setup-grid > button','.ca-top > button','.ca-market-tile,.ca-market-animal,.ca-card-mini,.ca-hex'),
             'cant-stop':('.cs-setup > button.cs-primary','.cs-top > button','.cs-board,.cs-dice'),
             '7-wonders-duel':(None,'.duel-status > button','.duel-card'),
@@ -209,6 +214,9 @@ try:
                 live=page.locator(control).first
                 expect(live).to_have_attribute('data-te-theme',theme,timeout=20000)
                 assert page.locator(','.join(sel+'[data-te-role]' for sel in protected.split(','))).count()==0
+                if gid=='draftosaurus':
+                    assert page.locator('button.d-player').count()>0
+                    assert page.locator('button.d-player[data-te-role=panel-player][data-te-theme='+theme+']').count()==page.locator('button.d-player').count()
                 assert before==page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 assert not errors,errors
                 page.screenshot(path=f'/tmp/theme-master-v4/special-{gid}.png',full_page=True)

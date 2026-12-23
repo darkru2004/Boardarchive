@@ -58,8 +58,14 @@ def open_page(browser,viewport,query=''):
     p.goto(BASE+('?' if LIVE else '?fast=1')+query);p.wait_for_selector('#allGrid .gcard')
     return c,p,errors
 def setup(host,guest,gid,theme_supported=True):
-    host.locator('#allGrid .gcard[data-id="'+gid+'"]').click()
+    parent=REGISTRY[gid].get('variantOf') or gid
+    host.locator('#allGrid .gcard[data-id="'+parent+'"]').click()
     host.wait_for_selector('#setup .seat')
+    if parent!=gid:
+        mode=host.locator('#unoSetupMode [data-uno-mode="'+gid+'"]')
+        mode.click()
+        expect(host.locator('#unoSetupMode [data-uno-mode="'+gid+'"]')).to_have_attribute('aria-pressed','true')
+        host.wait_for_selector('#setup .seat')
     n=max(2,REGISTRY[gid]['players']['min']) if COHORT else 3
     host.locator(f"button[data-n='{n}']").click()
     host.click('#btnHostNet')
@@ -89,6 +95,7 @@ def setup(host,guest,gid,theme_supported=True):
         starts={'flip7':'.g-flip7 [data-mode=base]','the-game':'.tg-setup [data-mode=base]','azul':'.az-setup [data-mode=classic]','qwixx':'.qx-mode-grid button','ticket-to-ride':'.g-ticket-to-ride #start','draftosaurus':'.d-setup > button','cascadia':'.ca-setup-grid > button','cant-stop':'.cs-setup > button.cs-primary','labyrinth':'button[data-start=quick]','las-vegas':'.lv-setup > button','suzume-jong':'.sj-panel > button.sj-primary','sprawlopolis':'button[data-a=begin]','machi-koro-2':'.mk-start > button.mk-primary'}
         if gid in starts:host.locator(starts[gid]).first.click(timeout=30000)
         if gid=='flash-point':host.get_by_role('button',name='출동 시작',exact=True).click(timeout=30000)
+        if gid=='lobo-77':host.get_by_role('button',name='클래식 · 최후의 생존자',exact=True).click(timeout=30000)
         return
     if gid=='flip7':
         host.locator('.g-flip7 [data-mode=base]').click(timeout=30000)
