@@ -16,10 +16,10 @@
 [GAME-STATUS §0](GAME-STATUS.md#0-사용자-완성-선언-및-s1-동결-현행-2026-12-11)의 동결 목록을 모든 작업 전 확인한다. 현재 로보77·오노99·플립7·라마·젝스님트·킹도미노는 S2급 대격변 사용자 승인 전 모든 직접·간접 수정 대상에서 제외한다.
 
 ## 필독 — 신규 게임 착수 순서
-[SDK 신규 개발 표준](../sdk/docs/SDK-1.0-DEVELOPMENT.md) → [체크리스트](../sdk/docs/SDK-NEW-GAME-CHECKLIST.md) → [상세 규칙](AI-GAME-RULES.md) → [릴리스 게이트](SDK-RELEASE-GATE.md). 착수표는 실제 코드 작성 전 작성하고 동일 PR에 결과를 갱신한다. 사용자 최신 지시와 실제 코드/테스트가 과거 문서보다 우선. 기존 게임 규칙·AI·프로토콜·저장·자산 ID 보호.
+[SDK 신규 개발 표준](../sdk/docs/SDK-1.0-DEVELOPMENT.md) → [체크리스트](../sdk/docs/SDK-NEW-GAME-CHECKLIST.md) → [상세 규칙](AI-GAME-RULES.md) → [릴리스 게이트](SDK-RELEASE-GATE.md). **2026-12-24 선완성·후병합:** 게임 선정·100% 구현 검토·모바일 이미지 목표 시안·독립 HTML·기능 엔진·전용 아트·최종 사용자 승인 후 병합. 공용 테마/배경/시각 UI 폐기. 코드와 아트 JSON 분리; 기존 게임 보호.
 
 ## 공용 배경
-[공지 #155](https://github.com/darkru2004/Boardarchive/issues/155). 신규 일반 배경 재제작/복제 금지, 기존 배경 유지, 전용 게임판·지도·시나리오 장소 예외. `sdk/assets/common/backgrounds/`의 기존 WebP 10종을 V4 질감 합성에 재사용; 기존 아트 우선, 미설치 또는 디코딩 실패 시 CSS fallback. ID: `wood_walnut`, `wood_oak`, `wood_mahogany`, `felt_green`, `felt_burgundy`, `felt_navy`, `leather_brown`, `leather_black`, `linen_beige`, `parchment`.
+2026-12-24 신규 개발 공용 배경/테마/UI 정책 폐기. 각 게임별 목표 시안과 전용 배경을 제작한다. 기존 공용 에셋 및 설정은 호환용으로 남기며 코드 정리는 별도 작업. 과거 [공지 #155](https://github.com/darkru2004/Boardarchive/issues/155)는 역사 기록으로만 참조.
 
 ## 담당별 편집 위치
 
