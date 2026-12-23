@@ -33,7 +33,6 @@ function disposePresentation(ctx){for(const item of [ctx?.liveBackground,ctx?.st
 async function attachGamePresentation({app,entry,root,ctx,isCurrent,allowSpecial=true}){
   const motionOptions={enabled:()=>!app.fast&&fxPrefs.motion&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,speed:()=>fxPrefs.speed};
   const master=await prepareMasterTrial({app,entry,root,network:!!ctx.net});
-  if(app.fast&&entry.id==='bohnanza')console.info('BA_THEME_DIAG prepare',JSON.stringify({id:entry.id,network:!!ctx.net,theme:master?.context?.themeId??null,settings:app.uiKitPrefs}));
   if(!isCurrent())return false;
   const special=allowSpecial&&await attachFlip7V3Pilot({app,entry,root,ctx,isCurrent,motionOptions,master});
   if(!isCurrent())return false;
@@ -44,7 +43,6 @@ async function attachGamePresentation({app,entry,root,ctx,isCurrent,allowSpecial
     ctx.ui=createUiKit(app,entry.id,root);
     ctx.numbers=createNumberKit(app,entry.id);
     await attachThemePilot({app,entry,root,ctx,isCurrent,master});
-    if(app.fast&&entry.id==='bohnanza')console.info('BA_THEME_DIAG attached',JSON.stringify({theme:ctx.themeMaster?.themeId??null,scope:root.getAttribute('data-ba-theme-master'),current:isCurrent()}));
     if(!isCurrent())return false;
     ctx.numberMotion=createNumberMotion(ctx.numbers,{root,...motionOptions});
   }
@@ -304,7 +302,6 @@ export async function launchGame(app, entry, seats, difficulty = null, resume = 
   if(leaving||app.activeGameCleanup!==cleanup)return;
   ctx.tokens = createTokenHost({app,ctx,root:gameRoot,preferences:()=>({motion:!app.fast&&fxPrefs.motion,quality:fxPrefs.level<2?'low':'normal',speed:1})});
   try { instance = mod.mount(gameRoot, ctx); try{ctx.themePilot?.afterMount()}catch(error){console.warn('Theme V2 background skipped',error)} } catch (error) { leaving=true;finished=true;if(app.activeGameCleanup===cleanup)app.activeGameCleanup=null;playMenu?.dispose();stopReconnect();bgm.destroy();netHost?.close('mount-failed');if(onlineRoom){try{if(onlineRoom.ready)onlineRoom.end()}catch{}onlineRoom.close()}disposePresentation(ctx);document.body.classList.remove('playing','wide','immersive');throw error; }
-  if(app.fast&&entry.id==='bohnanza')console.info('BA_THEME_DIAG mounted',JSON.stringify({theme:ctx.themeMaster?.themeId??null,scope:gameRoot.getAttribute('data-ba-theme-master'),leaving,finished}));
   if(!leaving&&!finished&&app.activeGameCleanup===cleanup){try{ctx.liveBackground=attachLiveBackground({app,entry,host:gameRoot,menu:playMenu});}catch(error){console.warn('Live background skipped',error)}}
   if(!leaving&&!finished&&app.activeGameCleanup===cleanup){try{ctx.layout=attachArchiveLayout({entry,host:gameRoot,menuMount:layoutMenuMount,network:!!netHost});}catch(error){console.warn('Layout integration skipped',error)}}
   (mod.meta.managesBgm ? bgm.hasAny() : bgm.has()).then(has => { if (has) { bgmBtn.hidden = false; bgmBtn.textContent = bgmPrefs.on ? '♪ 켜짐' : '♪ 꺼짐'; } }).catch(() => {});
