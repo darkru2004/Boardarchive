@@ -58,7 +58,7 @@ function onArchiveButtonClick(e){
  archiveButtonFX.play(el,kind,e);
 }
 
-// Archive shell is independent from the game theme adapter; reuse its surface profile.
+// Reuse the shared surface profile for the archive shell.
 function archiveSurface(node){
  const profile=surfaceProfile('classic','button-normal');
  node.setAttribute('data-archive-surface','on');
@@ -74,7 +74,7 @@ const app = {
     if(!rows)return;
     applyArchiveArt(app);
     await loadSkins(app, rows);
-    // Non-blocking refresh, including immediately after asset import.
+    // Non-blocking after import.
     void refreshArchiveButtonFX(app);
   },
   async loadGameArt(id){
@@ -88,7 +88,7 @@ const app = {
     return loadGameArt(app,id);
   },
   artResidency(){return artResidency(app);},
-  // 주소에 #/가 없을 때(처음 연 직후) hash를 바꾸면 hashchange가 한 번 더 그려 직후에 연 자리 뽑기 패널을 지웠다 → 그 그리기가 끝날 때까지 기다린다
+  // Wait for hashchange render before opening setup.
   goHome() {
     if (location.hash === '#/') return app.render();
     return new Promise(res => { addEventListener('hashchange', () => setTimeout(res, 0), { once: true }); location.hash = '#/'; }).then(() => app.lastRender);
@@ -101,8 +101,7 @@ const app = {
     setupPanel(app, entry, count, holder);
   },
   async render() {
-    // Only the newest route render may replace the live screen. Slow storage reads
-    // from the previous route must not remove controls from the current route.
+    // Prevent stale async route renders.
     const generation = app.renderGeneration = (app.renderGeneration || 0) + 1;
     const route = location.hash;
     try{app.activeGameCleanup?.()}catch(error){console.warn('Game cleanup failed',error)}
@@ -114,7 +113,7 @@ const app = {
     document.querySelectorAll('.gmenu').forEach(e => e.remove());
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     const [tab, sub] = (route.replace('#/', '') || 'home').split('/');
-    app.tab = ['fxlab','uilab'].includes(tab) ? 'settings' : ['home', 'dex', 'records', 'settings'].includes(tab) ? tab : 'home';   // 연출 시험장은 설정 아래 화면
+    app.tab = ['fxlab','uilab'].includes(tab) ? 'settings' : ['home', 'dex', 'records', 'settings'].includes(tab) ? tab : 'home';
     root.classList.add('archive-'+app.tab);
     if(tab==='fxlab')root.classList.add('archive-fxlab');
     if(tab==='uilab')root.classList.add('archive-uilab');
@@ -155,15 +154,15 @@ async function boot() {
     app.characters = parsed.characters; app.charErrors = parsed.errors; app.charactersVersion = parsed.dataVersion;
     app.lookup = makeLookup(app.characters);
     app.achievementDefs = ach.achievements;
-    // 개발 중단 게임(retired)은 앱에서 숨긴다. 기록 탭에서만 "개발 중단"으로 남는다. 테스트·점검용으로 localStorage ba_showretired=1이면 다 보인다.
+    // Retired games are hidden unless ba_showretired=1.
     const showRetired = (() => { try { return localStorage.getItem('ba_showretired') === '1'; } catch { return false; } })();
-    // Permanently withdrawn games are not registered for play. Keep historical metadata for records and regression-only diagnostics.
+    // Preserve archived game metadata for records.
     app.allGames = [...games.games, ...(games.archivedGames || [])];
     app.games = showRetired ? app.allGames : games.games.filter(g => !g.retired);
     app.soundCatalog = sounds; initSounds(app);
-    try { await migrateBgm(app.storage); } catch { /* 옛 BGM 이전 실패는 무시(다음 시작에 다시 시도) */ }
+    try { await migrateBgm(app.storage); } catch { /* retry on next boot */ }
     loadScope(app, 'all').catch(() => {});
-    try { await applyAlbumFonts(app); } catch { /* 폰트 실패는 기본 서체로 */ }
+    try { await applyAlbumFonts(app); } catch { /* system font fallback */ }
     if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch { /* 무시 */ } }
   } catch (e) {
     app.view.replaceChildren(h('div', { class: 'banner' }, '앱을 시작하지 못했습니다: ' + e.message));
@@ -171,17 +170,16 @@ async function boot() {
   }
   document.addEventListener('click',onArchiveButtonClick,true);
   window.addEventListener('hashchange', () => { app.lastRender = app.render(); });
-  window.__ba = app;                          // 자동 테스트·점검용
+  window.__ba = app; // diagnostics
   try { await app.render(); } finally { loading?.remove(); }
   const invite=parseInvite(location.href);
   if(invite){const u=new URL(location.href);u.searchParams.delete('online');u.searchParams.delete('game');history.replaceState(null,'',u.href);openOnlineJoin(app,invite);}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('sw.js').then(reg => { app.swReg = reg; reg.update().catch(() => {}); }).catch(() => { /* 미리보기 환경 등에서는 실패해도 앱은 동작 */ });
+    navigator.serviceWorker.register('sw.js').then(reg => { app.swReg = reg; reg.update().catch(() => {}); }).catch(() => { /* preview fallback */ });
   }
   watchUpdates(app);
 }
-// 새 버전 알림: 시작할 때의 build 지문을 기억해 두고, 앱으로 돌아올 때(폰에서 다시 열 때)마다 서버 것과 비교한다.
-// 폰 앱(홈 화면 설치)은 닫지 않고 뒤로 보내 두면 옛 화면이 그대로 남아 있어서, 바뀌었으면 위에 "새로고침" 띠를 띄운다.
+// Compare release fingerprint on resume to notify installed PWA users.
 async function readBuild() {
   try { const r = await fetch('precache.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; const j = await r.json(); return j.build ? { build: j.build, at: j.at } : null; } catch { return null; }
 }
