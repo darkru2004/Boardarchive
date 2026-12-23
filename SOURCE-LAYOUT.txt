@@ -1,0 +1,22 @@
+Board Archive — organized source checkpoint
+Baseline main: 8a6650172888241370bcabe63a2fae5a76e64cee
+
+This is a NON-DEPLOYING source layout checkpoint. It deliberately keeps all
+original code bytes unchanged, including relative runtime paths. Do not serve
+this tree directly or merge it into branch-source GitHub Pages main yet.
+The archive runtime is materialized using:
+
+    python3 tools/materialize-runtime.py /path/to/new-runtime --verify-baseline
+
+Run tests and the HTTP server in that materialized directory. After editing
+existing source files, omit --verify-baseline to reconstruct the runtime.
+New files must be registered in source-layout.json before materialization.
+The map gives the canonical source path and the old runtime path of each file.
+
+    python3 tools/export-sdk.py /path/to/BA-SDK.zip
+
+SDK imports among core/ and src/ retain their original relative contracts.
+The SDK does not include the archive host, game code, or game-owned assets.
+Run a game using the actual archive host or an explicit integration adapter;
+the SDK is an engine library, not a standalone playable web application.
+SDK documents may reference other operational docs which are in the full source.
