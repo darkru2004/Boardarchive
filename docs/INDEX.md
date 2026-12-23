@@ -1,5 +1,8 @@
 # BOARD ARCHIVE — 현행 문서 인덱스
 
+**현행 2026-12-24:** [신규 게임 개발 표준 V2.0](../sdk/docs/SDK-1.0-DEVELOPMENT.md) 적용. 목표 시안 → 독립 HTML → 전용 아트 및 최종 검수 → 사용자 승인 → 병합·등록·JSON 설치 확인. 공용 디자인 폐기, 기능 엔진 및 기존 게임 보호.
+
+
 2026-12-06. 109개에서 28개로 통합. 현재 게임 수와 지원 상태는 [GAME-STATUS](GAME-STATUS.md) 및 최신 registry 확인. 단계별 보고서와 통폐합 원문 87개는 [HISTORY](HISTORY.md)에 보존.
 
 ## 문서 유지관리 최종 규칙 (2026-12-06 사용자 확정)
@@ -19,7 +22,7 @@
 [SDK 신규 개발 표준](../sdk/docs/SDK-1.0-DEVELOPMENT.md) → [체크리스트](../sdk/docs/SDK-NEW-GAME-CHECKLIST.md) → [상세 규칙](AI-GAME-RULES.md) → [릴리스 게이트](SDK-RELEASE-GATE.md). 착수표는 실제 코드 작성 전 작성하고 동일 PR에 결과를 갱신한다. 사용자 최신 지시와 실제 코드/테스트가 과거 문서보다 우선. 기존 게임 규칙·AI·프로토콜·저장·자산 ID 보호.
 
 ## 공용 배경
-[공지 #155](https://github.com/darkru2004/Boardarchive/issues/155). 신규 일반 배경 재제작/복제 금지, 기존 배경 유지, 전용 게임판·지도·시나리오 장소 예외. `sdk/assets/common/backgrounds/`의 기존 WebP 10종을 V4 질감 합성에 재사용; 기존 아트 우선, 미설치 또는 디코딩 실패 시 CSS fallback. ID: `wood_walnut`, `wood_oak`, `wood_mahogany`, `felt_green`, `felt_burgundy`, `felt_navy`, `leather_brown`, `leather_black`, `linen_beige`, `parchment`.
+신규 공용 배경 정책 폐기. 기존 자산과 런타임은 호환용으로 보존하며 신규 게임은 전용 배경을 사용한다.
 
 ## 담당별 편집 위치
 
