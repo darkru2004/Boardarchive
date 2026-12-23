@@ -172,6 +172,13 @@ try:
                 setup(h,g,gid,supported)
                 if COHORT:
                     g.wait_for_function("window.__themeWs?.views.some(v=>!v.lobby)" if LIVE else "window.__themeRtc?.views>0",timeout=30000)
+                    if gid=='ticket-to-ride':
+                        # Both seats choose their initial destination tickets before
+                        # the modal releases pointer access to the map controls.
+                        for page in (h,g):
+                            expect(page.locator('#ticketDialog #keep')).to_be_enabled(timeout=30000)
+                            page.locator('#ticketDialog #keep').click()
+                            expect(page.locator('#ticketDialog')).to_be_hidden(timeout=30000)
                     for page,theme in [(h,host_theme),(g,guest_theme)]:
                         if not supported:
                             assert page.locator('[data-ba-theme-master="4"]').count()==0,gid

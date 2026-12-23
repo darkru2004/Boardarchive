@@ -29,7 +29,7 @@ try:
         browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
         for gid,selector,minimum in cases:
             context=browser.new_context(viewport={'width':390,'height':844})
-            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if e.type in ('warning','error') else None)
+            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if (e.type in ('warning','error') or e.text.startswith('BA_THEME_DIAG')) else None)
             try:
                 page.goto(url)
                 page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
@@ -122,7 +122,7 @@ try:
         # All ten profiles in the real game host, including procedural fallback and geometry.
         for theme in ['classic','casino','retro','casual','mystery','modern','industrial','fantasy','nature','vintage']:
             context=browser.new_context(viewport={'width':390,'height':844})
-            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if e.type in ('warning','error') else None)
+            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if (e.type in ('warning','error') or e.text.startswith('BA_THEME_DIAG')) else None)
             try:
                 page.goto(url+'&themeV4='+theme);page.wait_for_selector('#allGrid .gcard[data-id=nothanks]')
                 page.click('#allGrid .gcard[data-id=nothanks]');page.wait_for_selector('#btnStart');page.click('#btnStart')
@@ -156,7 +156,7 @@ try:
         additional=["kingdomino","regicide-inferno","sprawlopolis","friday","maquis","exploding-kittens","uno","the-game","point-salad","thirteen-clues","sealed","flash-point","embalming-girl","onirim","qwixx","orchard","grove","forage","ticket-to-ride","machi-koro-2","railroad-ink","palm-island","food-chain-island","for-northwood","tiny-towns"]
         for gid in additional:
             context=browser.new_context(viewport={'width':390,'height':844})
-            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if e.type in ('warning','error') else None)
+            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if (e.type in ('warning','error') or e.text.startswith('BA_THEME_DIAG')) else None)
             try:
                 page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
@@ -199,7 +199,7 @@ try:
         }
         for gid,(start,control,protected) in specials.items():
             context=browser.new_context(viewport={'width':390,'height':844})
-            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if e.type in ('warning','error') else None)
+            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if (e.type in ('warning','error') or e.text.startswith('BA_THEME_DIAG')) else None)
             try:
                 page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
@@ -230,7 +230,7 @@ try:
         # Flip7 keeps its existing specialized view: V4 is the sole decision, V3 is only its renderer.
         for query,theme in [('','casino'),('themeV4=industrial','industrial'),('themeV3=casino','casino')]:
             context=browser.new_context(viewport={'width':390,'height':844})
-            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if e.type in ('warning','error') else None)
+            page=context.new_page();errors=[];warnings=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:warnings.append(e.text) if (e.type in ('warning','error') or e.text.startswith('BA_THEME_DIAG')) else None)
             try:
                 page.goto(url+'&'+query);page.wait_for_selector('#allGrid .gcard[data-id=flip7]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)

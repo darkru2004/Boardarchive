@@ -65,7 +65,7 @@ function linkFor(parent,doc){
 function loadLink(doc){
  const link=doc.createElement('link');link.rel='stylesheet';link.href=cssURL;
  let timer,settle;
- const ready=new Promise(resolve=>{settle=ok=>{clearTimeout(timer);link.onload=link.onerror=null;resolve(ok)};link.onload=()=>settle(true);link.onerror=()=>settle(false);timer=setTimeout(()=>settle(false),12000)});
+ const ready=new Promise(resolve=>{settle=ok=>{clearTimeout(timer);link.onload=link.onerror=null;resolve(ok)};link.onload=()=>settle(true);link.onerror=()=>settle(false);timer=setTimeout(()=>settle(false),3500)});
  doc.head.append(link);
  return {ready,dispose(){settle(false);link.remove()}};
 }
