@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeRng} from '../core/rng.js';
-import {CATS,score,offers,totals,newGame,isOver,currentSeat,legalMoves,applyMove,result,botChoose,viewFor} from '../games/yahtzee-engine.js';
-import game from '../games/yahtzee.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {CATS,score,offers,totals,newGame,isOver,currentSeat,legalMoves,applyMove,result,botChoose,viewFor} from '../games/yahtzee/yahtzee-engine.js';
+import game from '../games/yahtzee/yahtzee.js';
 const init=n=>newGame({players:Array.from({length:n},(_,seat)=>({seat}))});
 test('classic scoring and joker restrictions',()=>{
  assert.equal(score([5,5,5,5,5],'yahtzee'),50);

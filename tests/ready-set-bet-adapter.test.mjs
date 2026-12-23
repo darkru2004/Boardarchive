@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {makeRng} from "../core/rng.js";
-import {newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result} from "../games/ready-set-bet-adapter.mjs";
+import {makeRng} from "../sdk/core/rng.js";
+import {newGame,currentSeat,isOver,legalMoves,applyMove,botChoose,result} from "../games/ready-set-bet/ready-set-bet-adapter.mjs";
 test("shared runner contract: 2–8 seats complete four races with legal moves",()=>{
  for(let n=2;n<=8;n++){
   const rng=makeRng(900+n),s=newGame({players:Array.from({length:n},(_,i)=>({name:"P"+i,seat:i})),rng});

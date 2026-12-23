@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {characterExperience,experienceLevel} from '../core/mastery.js';
-import {masteryPanel} from '../src/masteryview.js';
+import {characterExperience,experienceLevel} from '../platform/core/mastery.js';
+import {masteryPanel} from '../platform/src/masteryview.js';
 const chars=[{id:'levi'},{id:'fern'},{id:'yunseo'}];
 const row=(i,gameId,rank=1,extra={})=>({v:1,id:'record-'+i,at:new Date(Date.UTC(2026,0,1+i)).toISOString(),gameId,gameVersion:'1.0',mode:'solo',players:[{seat:0,human:true,characterId:null,rank:rank===1?2:1},{seat:1,human:false,characterId:'levi',rank}],...extra});
 const a=row(1,'uno'),b=row(2,'uno',2),c=row(3,'uno'),d=row(4,'uno'),e=row(5,'uno',1,{players:[{seat:0,human:true,characterId:null,rank:1},{seat:1,human:false,characterId:'levi',rank:1}]});

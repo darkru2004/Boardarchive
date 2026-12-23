@@ -1,4 +1,4 @@
-import {scoring,enabledCards} from '../games/cascadia-scoring.mjs';
+import {scoring,enabledCards} from '../games/cascadia/cascadia-scoring.mjs';
 function fixtures(scoring,enabled){
  let checks=0;const assert=(x,m)=>{if(!x)throw Error(m);checks++};
  const defs={1:{habitats:["forest","prairie"]},2:{habitats:["river","mountain"]},3:{habitats:["wetland"]}},edges=(id,r)=>Array.from({length:6},(_,d)=>defs[id].habitats[(d+r)%2]||defs[id].habitats[0]);

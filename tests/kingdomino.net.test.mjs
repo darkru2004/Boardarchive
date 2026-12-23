@@ -1,8 +1,8 @@
 // 킹도미노 정식 Wi-Fi: 공개 뷰, 수 검증, 대기 화면, 종료, 손님 이탈.
 import assert from 'node:assert/strict';
-import kd from '../games/kingdomino.js';
-import { makeRng } from '../core/rng.js';
-import { makeNetHost, makeNetGuest, memoryLinkPair } from '../core/netplay.js';
+import kd from '../games/kingdomino/kingdomino.js';
+import { makeRng } from '../sdk/core/rng.js';
+import { makeNetHost, makeNetGuest, memoryLinkPair } from '../sdk/core/netplay.js';
 
 const cases = [{ n: 2, duel: false }, { n: 2, duel: true }, { n: 3 }, { n: 4 }];
 let games = 0, moves = 0, rejects = 0;

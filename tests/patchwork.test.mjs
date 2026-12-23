@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import mod from '../games/patchwork.js';
-import {makeRng} from '../core/rng.js';
-const chars=JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url))).characters;
+import mod from '../games/patchwork/patchwork.js';
+import {makeRng} from '../sdk/core/rng.js';
+const chars=JSON.parse(readFileSync(new URL('../sdk/data/characters.json',import.meta.url))).characters;
 const entry=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games.find(x=>x.id==='patchwork');
 assert.equal(entry.version,mod.meta.version);
 assert.deepEqual(entry.players,mod.meta.players);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import * as k from '../src/number-kit.js';
+import * as k from '../sdk/src/number-kit.js';
 import {readFileSync} from 'node:fs';
 let passed=0;
 const check=(value,label)=>{assert.ok(value,label);passed++;};

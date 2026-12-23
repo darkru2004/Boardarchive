@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     ctx.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"), lambda r: r.fulfill(status=200, body="", content_type="text/css"))
     page = ctx.new_page(); page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
     page.goto(BASE + "#/settings"); page.wait_for_selector("#soundCard", state="attached"); page.evaluate(SPY)
-    FX = "async (a) => { const m = await import('/src/fx.js'); const s = await import('/src/sounds.js'); window.__fx = m.makeFx({ game: a.game }); return true; }"
+    FX = "async (a) => { const m = await import('/sdk/src/fx.js'); const s = await import('/sdk/src/sounds.js'); window.__fx = m.makeFx({ game: a.game }); return true; }"
     def open_mgr(sel="#soundAll"):
         page.click('[data-st=assets]'); page.locator('#soundManagerCard details').evaluate('e=>e.open=true'); page.click(sel); page.wait_for_selector("#soundManager")
     def slot_input(sid): return f".snd-slot[data-s='{sid}'] input[type=file]"
@@ -52,9 +52,9 @@ with sync_playwright() as pw:
         assert all(fl[i] != fl[i + 1] for i in range(len(fl) - 1)), ("같은 변형이 연달아 나옴", fl)
     check("변형 2개를 번갈아 재생(연달아 같은 것 없음)", variants)
     def fallback():
-        r = page.evaluate("async () => { const f = await import('/src/fx.js'); return f.SoundHook.play(null, 'card.draw', null); }")
+        r = page.evaluate("async () => { const f = await import('/sdk/src/fx.js'); return f.SoundHook.play(null, 'card.draw', null); }")
         assert r == {"synth": "pick"} or (isinstance(r, dict) and r.get("synth") == "pick"), r
-        assert page.evaluate("import('/src/fx.js').then(f => f.SoundHook.play(null, 'no.such.slot', null))") is None
+        assert page.evaluate("import('/sdk/src/fx.js').then(f => f.SoundHook.play(null, 'no.such.slot', null))") is None
     check("파일이 없으면 칸에 적힌 합성음으로(없는 칸은 건드리지 않음)", fallback)
     def game_scope():
         page.goto(BASE + "#/settings"); page.wait_for_selector("#soundCard", state="attached"); page.evaluate(SPY)
@@ -109,19 +109,19 @@ with sync_playwright() as pw:
         open_mgr(); page.click("details[data-g=bgm] summary"); page.set_input_files(slot_input("bgm.main"), BGM); page.wait_for_selector(".snd-slot[data-s='bgm.main'][data-n='1']"); close_mgr()
         page.goto(BASE); page.wait_for_selector(".gcard[data-id=regicide-inferno]"); page.click(".gcard[data-id=regicide-inferno]"); page.wait_for_selector("#btnStart"); page.click("#btnStart")
         page.wait_for_selector(".g-regicide-inferno .ri-hand .ri-card"); page.wait_for_timeout(1500)
-        st = "async () => { const m = await import('/src/bgm.js'); const b = m.lastBgm; return { slot: b.slot, n: b.trackCount, playing: b.playing, vol: b.volume }; }"
+        st = "async () => { const m = await import('/sdk/src/bgm.js'); const b = m.lastBgm; return { slot: b.slot, n: b.trackCount, playing: b.playing, vol: b.volume }; }"
         s = page.evaluate(st); assert s["slot"] == "main" and s["playing"], s
-        page.evaluate("import('/src/bgm.js').then(m => m.lastBgm.play('mage'))"); page.wait_for_timeout(300)
+        page.evaluate("import('/sdk/src/bgm.js').then(m => m.lastBgm.play('mage'))"); page.wait_for_timeout(300)
         mid = page.evaluate(st); assert mid["n"] == 2, ("전환 중에는 두 곡이 겹침", mid)
         page.wait_for_timeout(1700); s = page.evaluate(st); assert s["slot"] == "mage" and s["n"] == 1 and s["playing"], ("전환 뒤 옛 곡은 정리", s)
-        r = page.evaluate("import('/src/bgm.js').then(m => m.lastBgm.play('nope'))"); assert r is False and page.evaluate(st)["slot"] == "mage", "없는 칸은 곡을 바꾸지 않음"
+        r = page.evaluate("import('/sdk/src/bgm.js').then(m => m.lastBgm.play('nope'))"); assert r is False and page.evaluate(st)["slot"] == "mage", "없는 칸은 곡을 바꾸지 않음"
     check("BGM: 게임 전용 곡으로 크로스페이드 전환, 없는 칸은 유지", bgm_switch)
     def ducking():
-        base = page.evaluate("import('/src/bgm.js').then(m => m.lastBgm.volume)")
-        page.evaluate("window.__fx = null; import('/src/fx.js').then(m => { window.__fx = m.makeFx({ game: 'regicide-inferno' }); window.__say = window.__fx.say('vo.kalannar.enter'); })")
-        page.wait_for_timeout(450); low = page.evaluate("import('/src/bgm.js').then(m => m.lastBgm.volume)")
+        base = page.evaluate("import('/sdk/src/bgm.js').then(m => m.lastBgm.volume)")
+        page.evaluate("window.__fx = null; import('/sdk/src/fx.js').then(m => { window.__fx = m.makeFx({ game: 'regicide-inferno' }); window.__say = window.__fx.say('vo.kalannar.enter'); })")
+        page.wait_for_timeout(450); low = page.evaluate("import('/sdk/src/bgm.js').then(m => m.lastBgm.volume)")
         assert low < base * 0.6, ("목소리 동안 BGM이 줄어야 함", base, low)
-        page.wait_for_timeout(1400); back = page.evaluate("import('/src/bgm.js').then(m => m.lastBgm.volume)")
+        page.wait_for_timeout(1400); back = page.evaluate("import('/sdk/src/bgm.js').then(m => m.lastBgm.volume)")
         assert back > base * 0.9, ("목소리가 끝나면 원래대로", base, back)
     check("목소리가 나는 동안 BGM이 줄었다가 돌아옴(덕킹)", ducking)
     def migrate():

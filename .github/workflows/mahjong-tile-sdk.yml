@@ -4,10 +4,10 @@ on:
     branches: ['sdk/mahjong-tile-kit']
   pull_request:
     paths:
-      - 'core/tile-model.js'
-      - 'src/tile-kit.js'
+      - 'sdk/core/tile-model.js'
+      - 'sdk/src/tile-kit.js'
       - 'tests/tile-kit*'
-      - 'docs/TILE-ENGINE.md'
+      - 'sdk/docs/TILE-ENGINE.md'
       - '.github/workflows/mahjong-tile-sdk.yml'
 permissions:
   contents: read

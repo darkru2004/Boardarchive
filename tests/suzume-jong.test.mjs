@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeRng} from '../core/rng.js';
-import * as R from '../games/suzume-jong-rules.js';
-import {botChoose,evaluateDiscard} from '../games/suzume-jong-ai.js';
+import {makeRng} from '../sdk/core/rng.js';
+import * as R from '../games/suzume-jong/suzume-jong-rules.js';
+import {botChoose,evaluateDiscard} from '../games/suzume-jong/suzume-jong-ai.js';
 const t=(type,copy=0)=>(type-1)*4+copy;
 test('physical inventory and bonuses',()=>{
  const deck=R.allTiles();assert.equal(deck.length,44);assert.equal(deck.filter(R.isRed).length,13);

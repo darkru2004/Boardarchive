@@ -1,5 +1,5 @@
 import * as engine from '../games/the-resistance/rules.js';
-import {makeRng} from '../core/rng.js';
+import {makeRng} from '../sdk/core/rng.js';
 function runChecks(engine,makeRng){
  const {newGame,currentSeat,isOver,legalMoves,applyMove,viewFor,result}=engine;
  function assert(ok,msg){if(!ok)throw Error(msg);}

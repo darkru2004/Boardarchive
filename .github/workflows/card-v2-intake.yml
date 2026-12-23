@@ -31,7 +31,7 @@ jobs:
           node-version: '22'
       - name: Card syntax, privacy, layout and compatibility
         run: |
-          for f in src/card-*.js core/card-*.js; do node --experimental-default-type=module --check "$f"; done
+          for f in sdk/src/card-*.js sdk/core/card-*.js; do node --experimental-default-type=module --check "$f"; done
           node --experimental-default-type=module --test tests/card-engine.test.mjs tests/card-zones.test.mjs tests/card-layout.test.mjs tests/card-adapters.test.mjs tests/assets.test.mjs tests/compat.test.mjs
           node tools/permanent-ids.mjs
       - uses: actions/setup-python@v5

@@ -16,9 +16,9 @@ try:
     document.body.replaceChildren();document.body.style.margin='0';
     localStorage.setItem('ba_fx','1');localStorage.setItem('ba_fxlv','2');localStorage.setItem('ba_fxspd','1');
     localStorage.setItem('ba_sfx','0');localStorage.setItem('ba_haptic','0');
-    const {default:uno,CARDS}=await import('/games/uno.js');
-    const {makeFx}=await import('/src/fx.js');
-    const {makeRng}=await import('/core/rng.js');
+    const {default:uno,CARDS}=await import('/games/uno-family/uno.js');
+    const {makeFx}=await import('/sdk/src/fx.js');
+    const {makeRng}=await import('/sdk/core/rng.js');
     const outer=document.createElement('div');outer.style.cssText='transform:translate(0,0);overflow:hidden;position:relative;width:100%;height:100vh';document.body.append(outer);
     const root=document.createElement('div');outer.append(root);
     const players=[{human:true,name:'나'},{human:false,name:'AI',traits:{skill:5}}],rng=makeRng(1);

@@ -15,9 +15,9 @@ try:
             p.goto(f'http://127.0.0.1:{PORT}/tests/')
             result=p.evaluate("""async () => {
               document.body.replaceChildren();
-              const link=document.createElement('link');link.rel='stylesheet';link.href='/src/card-kit.css';document.head.append(link);await new Promise((r,j)=>{link.onload=r;link.onerror=j});
-              const {createCardRenderer}=await import('/src/card-renderer.js');
-              const {createCardInspector}=await import('/src/card-inspector.js');
+              const link=document.createElement('link');link.rel='stylesheet';link.href='/sdk/src/card-kit.css';document.head.append(link);await new Promise((r,j)=>{link.onload=r;link.onerror=j});
+              const {createCardRenderer}=await import('/sdk/src/card-renderer.js');
+              const {createCardInspector}=await import('/sdk/src/card-inspector.js');
               const checks=[];const check=(ok,name)=>{if(!ok)throw Error(name);checks.push(name)};
               const root=document.createElement('main');root.style.width='120px';document.body.append(root);
               const data='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jG1sAAAAASUVORK5CYII=';

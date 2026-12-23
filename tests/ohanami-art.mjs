@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {makeDefinitions,artSlotsFor,kind,deck,scorePreview,points} from '../games/ohanami.js';
-import {cardDefinition} from '../core/card-engine.js';
+import {makeDefinitions,artSlotsFor,kind,deck,scorePreview,points} from '../games/ohanami/ohanami.js';
+import {cardDefinition} from '../sdk/core/card-engine.js';
 const entry=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url),'utf8')).games.find(g=>g.id==='ohanami');
 assert.equal(entry.art.groups.reduce((a,g)=>a+g.max,0),46);
 const all=makeDefinitions(()=>true).map(cardDefinition),fallback=makeDefinitions().map(cardDefinition);

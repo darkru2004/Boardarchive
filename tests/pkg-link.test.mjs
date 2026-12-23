@@ -1,10 +1,10 @@
-// 패키지 게임 연결 원본(src/pkg-link.js) 시험: 우노·폭발 고양이 중계가 같은 코드로 돌고, 방 번호 연결 전에 첫 인사(호환 정보)를 비교한다.
+// 패키지 게임 연결 원본(sdk/src/pkg-link.js) 시험: 우노·폭발 고양이 중계가 같은 코드로 돌고, 방 번호 연결 전에 첫 인사(호환 정보)를 비교한다.
 // 가짜 ntfy 서버 + 가짜 iframe(postMessage)로 방장·참가자 앱 두 개를 흉내 낸다.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { createRelay, attachBridge, helloCheck, LINKS } from "../src/pkg-link.js";
-import { createRelay as ekRelay } from "../src/ek-relay.js";
-import { compatInfo } from "../core/compat.js";
+import { createRelay, attachBridge, helloCheck, LINKS } from "../sdk/src/pkg-link.js";
+import { createRelay as ekRelay } from "../games/exploding-kittens/ek-relay.js";
+import { compatInfo } from "../sdk/core/compat.js";
 const PORT = 8198;
 const srv = spawn(process.execPath, [new URL("./fixtures/fake-ntfy.mjs", import.meta.url).pathname], { env: { ...process.env, PORT: String(PORT) }, stdio: "ignore" });
 await new Promise(r => setTimeout(r, 600));

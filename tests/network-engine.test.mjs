@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createNetwork,restoreNetwork} from '../core/network-engine.js';
+import {createNetwork,restoreNetwork} from '../sdk/core/network-engine.js';
 function runTests(create,restore,assert) {
  let count=0;const t=(name,f)=>{f();count++};
  const make=()=>{const g=create();for(const k of ['a','b','c','d']){g.addNode({id:k});g.addPort({id:k,node:k})}return g};

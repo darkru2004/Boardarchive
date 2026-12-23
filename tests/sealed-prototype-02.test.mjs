@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-const html=readFileSync(new URL('../sealed-preview-02/index.html',import.meta.url),'utf8');
+const html=readFileSync(new URL('../games/sealed/scenarios/2317/index.html',import.meta.url),'utf8');
 const code=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(code);
 const model=code.slice(0,code.indexOf('function ui()'));

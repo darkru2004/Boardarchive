@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import seven from '../games/7-wonders-duel.js';
-import middle from '../games/duel-middle-earth.js';
-import {makeRng} from '../core/rng.js';
+import seven from '../games/duel-family/7-wonders-duel.js';
+import middle from '../games/duel-family/duel-middle-earth.js';
+import {makeRng} from '../sdk/core/rng.js';
 const clone=s=>JSON.parse(JSON.stringify(s));
 for(const game of [seven,middle])test(game.meta.id+' release audit',()=>{
  const totals={games:0,actions:0,restores:0,invalid:0,privacy:0,pending:0,winReasons:{}};

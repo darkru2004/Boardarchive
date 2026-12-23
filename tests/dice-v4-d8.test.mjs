@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {DiceWorldV4,planDiceV4,packDiceV4Plan} from '../core/dice-v4-lab.js';
-import {rotate,topFace} from '../core/dice.js';
+import {DiceWorldV4,planDiceV4,packDiceV4Plan} from '../sdk/core/dice-v4-lab.js';
+import {rotate,topFace} from '../sdk/core/dice.js';
 const close=(a,b,t=1e-7)=>Math.abs(a-b)<t;
 const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 const run=(specs,opts={})=>{const plan=planDiceV4(specs,opts),packed=packDiceV4Plan(plan),w=new DiceWorldV4(specs,{...opts,preparedPlan:packed});w.advance(3);assert(w.done);return {w,plan}};

@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeRng} from '../core/rng.js';
+import {makeRng} from '../sdk/core/rng.js';
 import {readFileSync} from 'node:fs';
-import mint from '../games/mint-delivery.js';
-import beans from '../games/bohnanza.js';
-import eg from '../games/embalming-girl.js';
-import {createMintEngine} from '../games/mint-delivery-engine.js';
-import {decision} from '../games/bohnanza-network.js';
+import mint from '../games/mint-delivery/mint-delivery.js';
+import beans from '../games/bohnanza/bohnanza.js';
+import eg from '../games/embalming-girl/embalming-girl.js';
+import {createMintEngine} from '../games/mint-delivery/mint-delivery-engine.js';
+import {decision} from '../games/bohnanza/bohnanza-network.js';
 const players=n=>Array.from({length:n},(_,seat)=>({seat,name:'P'+seat,human:seat===0,remote:seat>0,traits:{skill:5}}));
 test('Mint existing frame and native engine core parity',()=>{
- const file=readFileSync(new URL('../games/mint-delivery.js',import.meta.url),'utf8');
+ const file=readFileSync(new URL('../games/mint-delivery/mint-delivery.js',import.meta.url),'utf8');
  const h=JSON.parse(file.match(/const HTML=(.*);\n/)[1]),script=h.split('<script>')[1];
  const core=script.slice(0,script.indexOf("if(typeof module!=='undefined')module.exports="));
  assert.ok(createMintEngine.toString().includes(core));

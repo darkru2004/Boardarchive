@@ -3,7 +3,7 @@ on:
   push:
     branches: ['sealed/last-request-preview']
   pull_request:
-    paths: ['sealed-preview/**','tests/sealed-last-request*','.github/workflows/sealed-last-request.yml']
+    paths: ['games/sealed/scenarios/last-request/**','tests/sealed-last-request*','.github/workflows/sealed-last-request.yml']
 permissions:
   contents: read
 jobs:
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: SEALED-last-request
-          path: sealed-preview/index.html
+          path: games/sealed/scenarios/last-request/index.html
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

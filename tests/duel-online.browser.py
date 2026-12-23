@@ -7,8 +7,8 @@ with sync_playwright() as p:
   page.route('**/duel-online-fixture.html',lambda r:r.fulfill(content_type='text/html',body='<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}main{min-width:0}</style><main id="host"></main><main id="guest"></main>'))
   page.goto('http://127.0.0.1:8000/duel-online-fixture.html')
   page.evaluate("""async gid=>{
-   const {default:game}=await import('./games/'+gid+'.js');const {makeRng}=await import('./core/rng.js');
-   const {makeNetHost,makeNetGuest,memoryLinkPair}=await import('./core/netplay.js');
+   const {default:game}=await import('./games/'+((await (await fetch('./games/index.json')).json()).games.find(e=>e.id===gid||e.file.split('/').pop()===gid+'.js').file));const {makeRng}=await import('./sdk/core/rng.js');
+   const {makeNetHost,makeNetGuest,memoryLinkPair}=await import('./sdk/core/netplay.js');
    const [h,g]=memoryLinkPair();const hp=[{seat:0,human:true,name:'Host'},{seat:1,remote:true,name:'Guest'}],gp=[{seat:0,remote:true,name:'Host'},{seat:1,human:true,name:'Guest'}];
    const host=makeNetHost({guests:[{seat:1,link:h}],players:hp,viewFor:game.viewFor,compat:null}),guest=makeNetGuest({link:g,compat:null});
    window.host=host;window.guest=guest;window.instances=[];

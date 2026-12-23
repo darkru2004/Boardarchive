@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mountNetworkRenderer} from '../src/network-renderer.js';
+import {mountNetworkRenderer} from '../sdk/src/network-renderer.js';
 function runMountTests(mount,assert){
   let count=0;const t=(name,f)=>{try{f();count++}catch(e){throw Error(name+': '+e.message)}};
   function fake(){

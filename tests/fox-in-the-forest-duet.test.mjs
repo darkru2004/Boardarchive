@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import E from '../games/fox-in-the-forest-duet-engine.js';
-import {makeRng} from '../core/rng.js';
+import E from '../games/fox-in-the-forest-duet/fox-in-the-forest-duet-engine.js';
+import {makeRng} from '../sdk/core/rng.js';
 test('seeded complete cooperative games conserve cards and gems, and hide private information',()=>{
  for(let seed=1;seed<=200;seed++){
   const rng=makeRng(seed), bots=[makeRng(seed+1000),makeRng(seed+2000)],s=E.newGame({rng});

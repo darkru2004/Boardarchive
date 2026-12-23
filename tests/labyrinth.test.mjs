@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import game,{HOME,plan,choose,referenceChoose,aiProfile,perceive} from '../games/labyrinth.js';
+import game,{HOME,plan,choose,referenceChoose,aiProfile,perceive} from '../games/labyrinth/labyrinth.js';
 function rng(seed){let x=seed>>>0;const int=n=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return Math.floor(x/4294967296*n);};return {int,shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){let j=int(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}};}
 const make=(n,seed,junior=false)=>game.newGame({players:Array.from({length:n},(_,seat)=>({seat,human:seat===0})),options:{junior},rng:rng(seed)});
 function check(s){const ts=[...s.board.flat(),s.spare];assert.equal(ts.length,50);assert.equal(new Set(ts.map(t=>t.id)).size,50);assert.equal(ts.filter(t=>t.fixed).length,16);assert.equal(new Set(ts.filter(t=>t.treasure!==null).map(t=>t.treasure)).size,24);assert.equal(new Set(s.pieces.flatMap(p=>[...p.goals,...p.found])).size,24);for(let y=0;y<7;y+=2)for(let x=0;x<7;x+=2)assert(s.board[y][x].fixed);for(const p of s.pieces)assert(p.x>=0&&p.x<7&&p.y>=0&&p.y<7);assert.deepEqual(JSON.parse(JSON.stringify(s)),s);}

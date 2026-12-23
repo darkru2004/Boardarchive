@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createMemoryStorage} from '../core/storage.js';
-import {THEME_PREF_KEY,AUTO_EXCLUDED} from '../core/theme-spec.js';
-import {resolveDesign,resolveRoleAsset} from '../core/theme-engine.js';
-import {themeKey} from '../core/ui-kit.js';
-import {MIGRATION_BACKUP_KEY,SNAPSHOT_KEYS,snapshotFromValues,readThemeSnapshot,planThemeMigration,prepareThemeActivation,prepareThemeRollback,migrationParity} from '../core/theme-migration.js';
+import {createMemoryStorage} from '../sdk/core/storage.js';
+import {THEME_PREF_KEY,AUTO_EXCLUDED} from '../sdk/core/theme-spec.js';
+import {resolveDesign,resolveRoleAsset} from '../sdk/core/theme-engine.js';
+import {themeKey} from '../sdk/core/ui-kit.js';
+import {MIGRATION_BACKUP_KEY,SNAPSHOT_KEYS,snapshotFromValues,readThemeSnapshot,planThemeMigration,prepareThemeActivation,prepareThemeRollback,migrationParity} from '../sdk/core/theme-migration.js';
 const ids=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games.map(g=>g.id);
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++};const ok=v=>{assert.ok(v);n++};
 for(const global of ['auto','off','classic','casual','modern','tactical','mystic']){

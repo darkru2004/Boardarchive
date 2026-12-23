@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import game from '../games/yahtzee.js';
-import {makeRng} from '../core/rng.js';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
-import {validateDialoguePack} from '../core/dialogue.js';
+import game from '../games/yahtzee/yahtzee.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
+import {validateDialoguePack} from '../sdk/core/dialogue.js';
 import {auditPack,verifySpec} from '../tools/dialogue-authoring.mjs';
 const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url)));
 test('registered pack: 20 characters, all eight public events, 180 authored lines',()=>{
- const pack=read('data/dialogue/games/yahtzee.json'),roster=read('data/characters.json'),master=read('data/dialogue/profiles.json'),spec=verifySpec(read('tools/dialogue-events/yahtzee.json'),roster,master);
+ const pack=read('games/yahtzee/dialogue/yahtzee.json'),roster=read('sdk/data/characters.json'),master=read('sdk/data/dialogue/profiles.json'),spec=verifySpec(read('tools/dialogue-events/yahtzee.json'),roster,master);
  assert.deepEqual(validateDialoguePack(pack,'yahtzee',roster.characters.map(p=>p.id)),[]);
  const audit=auditPack(pack,roster,spec);assert.deepEqual(audit.errors,[]);assert.deepEqual(audit.missing,[]);assert.equal(audit.general,180);
  assert.equal(read('games/index.json').games.find(g=>g.id==='yahtzee').dialoguePack,true);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {leaders,decisions,chooseSoloCard,leaderExtraTurn} from '../games/duel/data/seven-solo-data.mjs';
-import data from '../games/duel/data/seven-wonders-data.mjs';
+import {leaders,decisions,chooseSoloCard,leaderExtraTurn} from '../games/duel-family/shared/data/seven-solo-data.mjs';
+import data from '../games/duel-family/shared/data/seven-wonders-data.mjs';
 assert.equal(Object.keys(leaders).length,5);assert.equal(decisions.length,12);assert.equal(new Set(decisions.map(d=>d.id)).size,12);
 assert(Object.values(leaders).every(l=>l.progress.every(p=>data.progressTokens.some(t=>t.id===p))));
 assert.deepEqual(leaders.aristotle.progress,['law','mathematics']);

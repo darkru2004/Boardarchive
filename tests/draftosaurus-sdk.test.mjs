@@ -1,9 +1,9 @@
-import core from '../core/draftosaurus-rules.js';
-import ai from '../core/draftosaurus-ai.js';
-import * as pres from '../core/draftosaurus-presentation.js';
-import {tokenModel} from '../core/token-model.js';
-import {makeStatic,topFace} from '../core/dice.js';
-import {BoardSpace} from '../core/board-space.js';
+import core from '../games/draftosaurus/draftosaurus-rules.js';
+import ai from '../games/draftosaurus/draftosaurus-ai.js';
+import * as pres from '../games/draftosaurus/draftosaurus-presentation.js';
+import {tokenModel} from '../sdk/core/token-model.js';
+import {makeStatic,topFace} from '../sdk/core/dice.js';
+import {BoardSpace} from '../sdk/core/board-space.js';
 const run=(core,ai,pres,tokenModel,dice,BoardSpace,perCase=12)=>{
  const fail=(v,msg)=>{if(!v)throw Error(msg)};
  let games=0,actions=0,tokenChecks=0,privacyChecks=0,dieChecks=0;

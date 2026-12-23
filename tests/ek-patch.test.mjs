@@ -1,10 +1,10 @@
-// 폭발 고양이 연결 보강 패치(src/ek-patch.js)의 코드 줄이기·QR 만들기 단위 시험. 브라우저 없이 실행.
+// 폭발 고양이 연결 보강 패치(games/exploding-kittens/ek-patch.js)의 코드 줄이기·QR 만들기 단위 시험. 브라우저 없이 실행.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 const G = { btoa, atob, TextEncoder, TextDecoder, console, Math, JSON, parent: null };
 G.globalThis = G;
-vm.runInNewContext(fs.readFileSync(new URL("../src/ek-patch.js", import.meta.url), "utf8"), G);
+vm.runInNewContext(fs.readFileSync(new URL("../games/exploding-kittens/ek-patch.js", import.meta.url), "utf8"), G);
 const { compact, expand, qr, PREFIX } = G.__EK_PATCH;
 const SDP = ["v=0","o=- 1 2 IN IP4 127.0.0.1","s=-","t=0 0","a=group:BUNDLE 0","m=application 9 UDP/DTLS/SCTP webrtc-datachannel","c=IN IP4 0.0.0.0",
   "a=candidate:1 1 udp 2113937151 192.168.0.12 54321 typ host","a=candidate:2 1 udp 2113937151 fe80::1 54322 typ host",

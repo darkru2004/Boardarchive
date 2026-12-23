@@ -18,8 +18,8 @@ try:
             page.evaluate("""async () => {
               document.body.innerHTML='<main id="app"></main>';
               document.body.style.margin='0';
-              const {default:g}=await import('/games/ticket-to-ride.js');
-              const {makeRng}=await import('/core/rng.js');
+              const {default:g}=await import('/games/ticket-to-ride/ticket-to-ride.js');
+              const {makeRng}=await import('/sdk/core/rng.js');
               const players=[{seat:0,human:true,name:'나'},{seat:1,human:false,name:'AI',traits:{skill:3}}];
               const ctx={players,rng:makeRng(123),art:()=>[],delay:()=>10,finish:()=>{},autosave:()=>{},clearAutosave:()=>{}};
               window.mounted=g.mount(document.querySelector('#app'),ctx);
@@ -29,6 +29,7 @@ try:
             page.locator('#map.bm-main').wait_for()
             page.locator('#keep').click()
             page.locator('#ticketDialog').wait_for(state='hidden')
+            page.locator('.ttr-map-tools summary').click()
             page.locator('#plus').click()
             page.wait_for_function("parseInt(document.querySelector('#zoomlabel').textContent)>100")
             page.locator('.bm-mini').wait_for()
@@ -38,13 +39,14 @@ try:
             page.locator('#bm-direct').select_option(index=1)
             page.locator('#actionDialog').wait_for()
             page.locator('#actionClose').click()
+            page.locator('.ttr-map-tools summary').click()
             page.locator('#bm-filter').select_option('mine')
             assert page.locator('#bm-direct option').count()==1
             page.evaluate("window.mounted.destroy()")
             assert page.locator('.bm-root').count()==0
             page.evaluate("""async () => {
-              const {default:g}=await import('/games/the-game.js');
-              const {makeRng}=await import('/core/rng.js');
+              const {default:g}=await import('/games/the-game/the-game.js');
+              const {makeRng}=await import('/sdk/core/rng.js');
               const players=[{seat:0,human:true,name:'나'}],rng=makeRng(123);
               const s=g.newGame({players,rng});
               window.legal=g.legalMoves(s).find(m=>m.kind==='play');
@@ -71,9 +73,9 @@ try:
             # Real guest pointer path with a deterministic in-memory host.
             # A sent move stays pending until the host applies it; rejection changes no cards.
             page.evaluate("""async () => {
-              const {default:g}=await import('/games/the-game.js');
-              const {makeRng}=await import('/core/rng.js');
-              const {makeNetHost,makeNetGuest,memoryLinkPair}=await import('/core/netplay.js');
+              const {default:g}=await import('/games/the-game/the-game.js');
+              const {makeRng}=await import('/sdk/core/rng.js');
+              const {makeNetHost,makeNetGuest,memoryLinkPair}=await import('/sdk/core/netplay.js');
               const players=[{seat:0,human:true,name:'방장'},{seat:1,human:false,remote:true,name:'손님'}],rng=makeRng(321);
               const s=g.newGame({players,rng});s.turn=1;
               const [a,b]=memoryLinkPair();
@@ -118,7 +120,7 @@ try:
             page.evaluate("window.mounted.destroy();window.fixture.close()")
             assert page.locator('.ba-drag-ghost').count()==0
             # Overlapping routes require an explicit choice; stale candidates cannot select.
-            page.evaluate("""async()=>{const {mountBoardMap}=await import('/src/board-space-map.js');
+            page.evaluate("""async()=>{const {mountBoardMap}=await import('/sdk/src/board-space-map.js');
               const app=document.querySelector('#app');app.replaceChildren();app.style.cssText='height:340px;width:100%';
               const route=(id,y)=>({id,kind:'route',label:id,points:[{x:10,y},{x:90,y}],color:'#aa8833',eligible:true});
               const items=[route('route-a',49),route('route-b',51),{...route('blocked',50),disabled:true}];

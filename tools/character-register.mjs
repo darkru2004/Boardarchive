@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {dialoguePackPath} from '../sdk/core/dialogue.js';
 // Character onboarding: name -> authoring order -> validated append-only registration.
 // No runtime AI, new game rules, existing character mutations or new dialogue hooks.
 import {readFileSync,writeFileSync,existsSync} from 'node:fs';
@@ -6,8 +7,8 @@ import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {validateCharacter,LINE_KEYS,ID_RE} from '../core/schema.js';
-import {validateDialoguePack} from '../core/dialogue.js';
+import {validateCharacter,LINE_KEYS,ID_RE} from '../sdk/core/schema.js';
+import {validateDialoguePack} from '../sdk/core/dialogue.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const read=p=>JSON.parse(readFileSync(join(root,p),'utf8'));
 const exists=p=>existsSync(join(root,p));
@@ -18,8 +19,8 @@ const clean=s=>String(s||'').normalize('NFC').trim();
 const write=(p,v)=>writeFileSync(join(root,p),JSON.stringify(v,null,2)+'\n');
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const minFor=(e,s)=>s?.minLines||Math.max(1,Math.min(2,...Object.values(e.lines||{}).map(a=>a.length)));
-const rosterPath='data/characters.json',profilePath='data/dialogue/profiles.json';
-const packPath=id=>'games/dialogue/'+id+'.json';
+const rosterPath='sdk/data/characters.json',profilePath='sdk/data/dialogue/profiles.json';
+const packPath=id=>dialoguePackPath(id);
 const specPath=id=>'tools/dialogue-events/'+id+'.json';
 function getState(){
  const roster=read(rosterPath),master=read(profilePath),catalog=read('games/index.json');
@@ -48,7 +49,7 @@ function plan(name,id,state){
   // Shared UNO adapter calls ctx.say for draw/UNO/win, with common good/bad keys.
   // Resolve the actual shared presenter instead of treating thin variant wrappers as missing.
   const family=/from ['"]\.\/uno-family-game\.js['"]/.test(src);
-  const familySource=family&&exists('src/uno-family-ui.js')?readFileSync(join(root,'src/uno-family-ui.js'),'utf8'):'';
+  const familySource=family&&exists('games/uno-family/uno-family-ui.js')?readFileSync(join(root,'games/uno-family/uno-family-ui.js'),'utf8'):'';
   const familyKeys=familySource.includes("ctx.say?.(e.seat,e.k==='draw'?'bad':'good')")?['bad','good']:[];
   const legacy=[...new Set([...legacyKeys,...direct.filter(k=>!LINE_KEYS.includes(k)),...familyKeys])].sort();
   const events=Object.fromEntries(Object.entries(pack?.events||{}).map(([key,e])=>{

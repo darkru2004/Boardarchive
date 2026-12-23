@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newFamily,validateFamily,saveFamily,loadFamily,activeBadge,profileBadge,attachFamilyBadges,wireFamilyProfile} from '../core/family-profile.js';
-import {createMemoryStorage} from '../core/storage.js';
-import {guestPlayers} from '../src/netguest.js';
+import {newFamily,validateFamily,saveFamily,loadFamily,activeBadge,profileBadge,attachFamilyBadges,wireFamilyProfile} from '../sdk/core/family-profile.js';
+import {createMemoryStorage} from '../sdk/core/storage.js';
+import {guestPlayers} from '../platform/src/netguest.js';
 test('two independent profiles persist and switch without touching records',async()=>{
  const storage=createMemoryStorage();await storage.put('records','old',{keep:true});
  assert.equal(await loadFamily(storage),null);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {CARDS,TOKEN_COUNTS} from '../games/harmonies-data.mjs';
-import {CELLS,NEIGHBORS,newGame,legalMoves,applyMove,isOver,result,canPlace,habitatMatches,scoreDetails,riverLength} from '../games/harmonies-rules.mjs';
+import {CARDS,TOKEN_COUNTS} from '../games/harmonies/harmonies-data.mjs';
+import {CELLS,NEIGHBORS,newGame,legalMoves,applyMove,isOver,result,canPlace,habitatMatches,scoreDetails,riverLength} from '../games/harmonies/harmonies-rules.mjs';
 const rngFor=seed=>({next:()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296});
 const players=n=>Array.from({length:n},(_,seat)=>({seat}));
 const blank=()=>({board:CELLS.map(()=>[]),cubes:CELLS.map(()=>null),cards:[]});
@@ -49,8 +49,8 @@ for(let n=1;n<=4;n++)for(const side of ['A','B'])for(const spirits of [false,tru
 }
 console.log('Harmonies P0:',games,'games,',actions,'actions; rotation, scoring, conservation and deterministic setup passed');
 
-import {botChoose} from '../games/harmonies-ai.mjs';
-import {viewFor,remoteMoveOK} from '../games/harmonies.js';
+import {botChoose} from '../games/harmonies/harmonies-ai.mjs';
+import {viewFor,remoteMoveOK} from '../games/harmonies/harmonies.js';
 let aiGames=0;
 for(let n=1;n<=4;n++){
  const rng=rngFor(n+10);let state=newGame({players:players(n),rng,options:{side:n%2?'A':'B',spirits:true}});

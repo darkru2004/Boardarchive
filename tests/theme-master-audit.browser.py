@@ -17,14 +17,14 @@ try:
         browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
         page=browser.new_page()
         page.goto(base);page.wait_for_selector('#allGrid .gcard')
-        ids=page.evaluate("""async()=>[...(await import('/src/theme-master-bridge.js')).MASTER_TRIAL_GAMES]""")
+        ids=page.evaluate("""async()=>[...(await import('/sdk/src/theme-master-bridge.js')).MASTER_TRIAL_GAMES]""")
         # Isolated real DOM adapter test: score-only mutation batches must not rescan.
         perf=page.evaluate("""async()=>{
-          const {createThemeAdapter}=await import('/src/theme-adapter.js');
-          const {masterRoleMap}=await import('/src/theme-master-roles.js');
-          const {defaultThemePrefs,setThemePreference}=await import('/core/theme-engine.js');
+          const {createThemeAdapter}=await import('/sdk/src/theme-adapter.js');
+          const {masterRoleMap}=await import('/sdk/src/theme-master-roles.js');
+          const {defaultThemePrefs,setThemePreference}=await import('/sdk/core/theme-engine.js');
           const root=document.createElement('section');root.dataset.baThemeMaster='4';root.dataset.baThemeV2='pilot';document.body.append(root);
-          const style=document.createElement('link');style.rel='stylesheet';style.href='/src/theme-host.css';document.head.append(style);await new Promise((ok,bad)=>{style.onload=ok;style.onerror=bad});
+          const style=document.createElement('link');style.rel='stylesheet';style.href='/sdk/src/theme-host.css';document.head.append(style);await new Promise((ok,bad)=>{style.onload=ok;style.onerror=bad});
           root.innerHTML='<div class="g-labyrinth"><button class="lb-rotate" style="width:120px;height:44px">rotate</button><span id="metricScore">0</span><div id="metricChild"></div></div>';
           const orig=root.querySelectorAll.bind(root);let scans=0;root.querySelectorAll=(...args)=>{scans++;return orig(...args)};
           const btn=root.querySelector('button'),score=root.querySelector('#metricScore'),child=root.querySelector('#metricChild');
@@ -66,7 +66,7 @@ try:
                         page.locator(starts[gid]).first.click(timeout=10000)
                     if version=='v4' and gid!='flip7':
                         expect(page.locator('[data-te-role]:visible').first).to_be_visible(timeout=15000)
-                    mapped=page.evaluate("""async id=>(await import('/src/theme-master-roles.js')).masterRoleMap(id).selector""",gid)
+                    mapped=page.evaluate("""async id=>(await import('/sdk/src/theme-master-roles.js')).masterRoleMap(id).selector""",gid)
                     # Same semantic control selector on both engines; avoid counting newly mapped buttons only on V4.
                     if version=='legacy':
                         expect(page.locator((','.join(s+':visible' for s in mapped.split(','))+',' if mapped else '')+'[data-ui-role]:visible,[data-v3-role]:visible').first).to_be_visible(timeout=15000)

@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import seven from '../games/7-wonders-duel.js';
-import middle from '../games/duel-middle-earth.js';
-import {characterIds,profileFor,policyFor} from '../games/duel/ai/character.mjs';
-const chars=JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url))).characters.filter(x=>x.status!=='retired');
-assert.deepEqual([...characterIds].sort(),chars.map(c=>c.id).sort());
+import seven from '../games/duel-family/7-wonders-duel.js';
+import middle from '../games/duel-family/duel-middle-earth.js';
+import {characterIds,profileFor,policyFor} from '../games/duel-family/shared/ai/character.mjs';
+const chars=JSON.parse(readFileSync(new URL('../sdk/data/characters.json',import.meta.url))).characters.filter(x=>x.status!=='retired');
+// The original 20 local profiles stay fixed; newly registered characters
+// participate in every simulation with the explicit balanced fallback.
+assert.equal(characterIds.length,20);
+assert.equal(new Set(characterIds).size,characterIds.length);
+const allIds=JSON.parse(readFileSync(new URL('../sdk/data/characters.json',import.meta.url))).characters.map(c=>c.id);
+for(const id of characterIds)assert(allIds.includes(id),id);
+for(const c of chars)if(!characterIds.includes(c.id)){assert.equal(profileFor('seven',c.id),'balanced',c.id);assert.equal(profileFor('middle',c.id),'balanced',c.id);}
 function rng(seed){let n=seed>>>0;return {next:()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;}};}
 assert(policyFor({skill:2}).marginScale>policyFor({skill:10}).marginScale);
 assert.equal(policyFor({skill:2}).level,'easy');assert.equal(policyFor({skill:10}).level,'normal');

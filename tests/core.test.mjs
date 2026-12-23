@@ -6,25 +6,25 @@ import {parseCoreSlice,coreCase,shardOwns} from '../tools/sdk-native-plan.mjs';
 const slice=parseCoreSlice(process.env.BA_CORE_SLICE);
 let ntOrdinal=0;
 const test=(group,name,fn)=>coreCase(group,name,group==='노땡스'?ntOrdinal++:0,slice)?runTest(group,name,fn):Promise.resolve();
-import { makeRng } from '../core/rng.js';
-import { SCHEMA, validateCharacter, validateRecord, normTraits } from '../core/schema.js';
-import { parseCharacters, makeLookup, traitsFor, activeOnly, linesFor, pairLinesFor } from '../core/characters.js';
-import { drawSeats, rivalSeatsFor } from '../core/seating.js';
-import { buildRecord, saveRecord, listRecords } from '../core/records.js';
-import { filterByDifficulty, overall, gameStats, characterStats, botStats, coopStats, computeAchievements } from '../core/stats.js';
-import { createMemoryStorage, ensureDataSchema, saveCampaign, loadCampaign } from '../core/storage.js';
-import { listFonts, saveFont, deleteFont, loadPrefs, savePref, exportFonts, importFonts, isSafeFont } from '../core/fonts.js';
-import { exportBackup, importBackup, migrateBackup, parseBackup, exportImages, parseImages, importImages } from '../core/backup.js';
-import { simulate, contractCheck, buildPlayers, runBotGame } from '../core/runner.js';
+import { makeRng } from '../sdk/core/rng.js';
+import { SCHEMA, validateCharacter, validateRecord, normTraits } from '../sdk/core/schema.js';
+import { parseCharacters, makeLookup, traitsFor, activeOnly, linesFor, pairLinesFor } from '../sdk/core/characters.js';
+import { drawSeats, rivalSeatsFor } from '../sdk/core/seating.js';
+import { buildRecord, saveRecord, listRecords } from '../sdk/core/records.js';
+import { filterByDifficulty, overall, gameStats, characterStats, botStats, coopStats, computeAchievements } from '../platform/core/stats.js';
+import { createMemoryStorage, ensureDataSchema, saveCampaign, loadCampaign } from '../sdk/core/storage.js';
+import { listFonts, saveFont, deleteFont, loadPrefs, savePref, exportFonts, importFonts, isSafeFont } from '../sdk/core/fonts.js';
+import { exportBackup, importBackup, migrateBackup, parseBackup, exportImages, parseImages, importImages } from '../sdk/core/backup.js';
+import { simulate, contractCheck, buildPlayers, runBotGame } from '../sdk/core/runner.js';
 import stopTest from './fixtures/stop-test.js';
-import nothanks from '../games/nothanks.js';
+import nothanks from '../games/nothanks/nothanks.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = p => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
-const charsJson = readJson('data/characters.json');
+const charsJson = readJson('sdk/data/characters.json');
 const { characters: REAL, errors: realErrs } = parseCharacters(charsJson);
 const STD = REAL.filter(c => !(c.tags || []).includes('쉬움'));   // 봇 행동·쏠림 검사용: 일부러 약한 '쉬움' 캐릭터(짱구·치이카와 3인·윤서)는 뺀다
-const achDefs = readJson('data/achievements.json').achievements;
+const achDefs = readJson('platform/data/achievements.json').achievements;
 const gamesIndex = readJson('games/index.json');
 
 function synth(n) {
@@ -192,7 +192,7 @@ await test('기록·통계', '업적(확장): 게임별 연승·어려움 승리
   assert(!a.g.unlocked && a.g.progress === 1, '모든 게임 1등 (g2 미달성)'); assert(a.h.unlocked, '하루 2판');
   eq(a.a.group, '기타');
 });
-await test('기록·통계', '업적 정의(data/achievements.json): id 중복 없음, 종류·필수 값이 올바르고 게임/캐릭터 id가 실제로 있다', () => {
+await test('기록·통계', '업적 정의(platform/data/achievements.json): id 중복 없음, 종류·필수 값이 올바르고 게임/캐릭터 id가 실제로 있다', () => {
   const ids = new Set(), types = new Set(['games_played', 'wins', 'win_streak', 'last_streak', 'wins_with_players', 'wins_difficulty', 'wins_distinct_games', 'beat_character', 'beat_distinct', 'games_tried', 'met_all_characters', 'play_days', 'day_games', 'coop_played', 'coop_wins', 'coop_streak', 'coop_wins_difficulty', 'coop_with_character', 'coop_distinct_mates', 'v2-complete', 'v2-success', 'v2-streak', 'v2-distinct', 'v2-char-count', 'v2-char-games', 'v2-bond', 'v2-rival', 'v2-partner', 'v2-game-mastery', 'v2-comeback', 'v2-hard-win', 'v2-no-hint']);
   const gids = [...gamesIndex.games, ...(gamesIndex.archivedGames || [])].map(g => g.id), cids = REAL.map(c => c.id);
   for (const d of achDefs) {
@@ -634,8 +634,8 @@ await test('노땡스', '게임별 대사(gameTweaks)를 추가해도 공통 대
 await test('배포 파일', 'precache.json이 최신이다 (파일을 추가했다면 node tools/build.mjs 재실행 필요)', () => {
   const listed = new Set(readJson('precache.json').files); const SKIP = new Set(['tests', 'tools', 'docs', 'node_modules', 'precache.json', 'sw.js']);
   const actual = [];
-  (function walk(d) { for (const n of readdirSync(d)) { if (SKIP.has(n) || n.startsWith('.')) continue; const p = join(d, n); if(['assets/ui','assets/common/backgrounds'].includes(relative(ROOT,p).split('\\').join('/')))continue; statSync(p).isDirectory() ? walk(p) : actual.push(relative(ROOT, p).split('\\').join('/')); } })(ROOT);
-  const lazy=new Set(['core/super-league.js','core/super-league-worker.js','src/super-leagueview.js','core/drive-sync.js','core/drive-transport.js','core/drive-hash.js','src/drive-syncview.js']);
+  (function walk(d) { for (const n of readdirSync(d)) { if (SKIP.has(n) || n.startsWith('.')) continue; const p = join(d, n); if(['sdk/assets/ui','sdk/assets/common/backgrounds'].includes(relative(ROOT,p).split('\\').join('/')))continue; statSync(p).isDirectory() ? walk(p) : actual.push(relative(ROOT, p).split('\\').join('/')); } })(ROOT);
+  const lazy=new Set(['platform/core/super-league.js','platform/core/super-league-worker.js','platform/src/super-leagueview.js','platform/core/drive-sync.js','platform/core/drive-transport.js','platform/core/drive-hash.js','platform/src/drive-syncview.js']);
   assert([...lazy].every(f=>actual.includes(f)&&!listed.has(f)),'주문형 모듈 계약');
   const missing = actual.filter(f => !listed.has(f)&&!lazy.has(f)); assert(!missing.length, '목록에 빠짐: ' + missing.join(', '));
   const extra=[...listed].filter(f=>f!=='./'&&!actual.includes(f));assert(!extra.length,'오래된 목록: '+extra.join(', '));
@@ -647,7 +647,7 @@ await test('배포 파일', 'index.html·매니페스트가 가리키는 파일�
   for (const i of readJson('manifest.webmanifest').icons) assert(existsSync(join(ROOT, i.src)), `아이콘 없음: ${i.src}`);
 });
 await test('배포 파일', '모든 경로가 상대 경로다 (하위 폴더에 올려도 동작: 절대경로 "/..." 사용 없음)', () => {
-  for (const f of ['index.html', 'sw.js', 'src/app.js', 'src/host.js', 'src/views.js']) {
+  for (const f of ['index.html', 'sw.js', 'platform/src/app.js', 'platform/src/host.js', 'platform/src/views.js']) {
     const t = readFileSync(join(ROOT, f), 'utf8');
     assert(!/(?:src|href)="\/[^/]/.test(t) && !/fetch\(\s*['"`]\//.test(t) && !/from\s+['"]\//.test(t), `${f}에 절대경로 사용`);
   }

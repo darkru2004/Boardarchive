@@ -12,7 +12,7 @@ try:
         b=p.chromium.launch(headless=True,args=['--no-sandbox'])
         page=b.new_page(viewport={'width':390,'height':844})
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-        page.goto(f'http://127.0.0.1:{srv.server_port}/theme-lab-v3/renderers.html')
+        page.goto(f'http://127.0.0.1:{srv.server_port}/labs/theme-v3/renderers.html')
         page.wait_for_function('window.lab?.initial')
         page.evaluate('lab.initial')
         page.evaluate("""() => {let c=document.createElement('canvas');c.width=800;c.height=960;let x=c.getContext('2d');x.fillStyle='#e6c77d';x.font='bold 100px sans-serif';['0','1','2','3','4','5','6','7','8','9','+','−','×','÷','=','%',':','/','.',','].forEach((v,i)=>x.fillText(v,i%5*160+30,Math.floor(i/5)*240+140));lab.app.portraits.set('number:casino:atlas',c.toDataURL());c.width=c.height=32;x=c.getContext('2d');x.fillStyle='#426c50';x.fillRect(0,0,32,32);lab.app.skinRecs.set('skin:all:panel-standard',{dataUrl:c.toDataURL(),d:6,slices:[20,20,20,20]});lab.app.skinRecs.set('skin:theme-classic:button-primary',{dataUrl:c.toDataURL()});lab.app.skinRecs.set('skin:flip7:bubble-speech',{dataUrl:'data:image/png;base64,AAAA'});lab.app.portraits.set('char',c.toDataURL())}""")
@@ -60,7 +60,7 @@ try:
         page.screenshot(path='/tmp/theme-v3-renderers/industrial-actual.png',full_page=True)
         page.evaluate("lab.start('casino',{},null,{numberDefault:'text'})")
         assert page.locator('#delta [data-number-mode=text]').count()==1
-        page.evaluate("""async()=>{const {resolveThemeContext}=await import('/core/theme-v3-engine.js');const {createV3Session}=await import('/src/theme-v3-renderers.js');const e=document.createElement('div');e.dataset.uiTheme='classic';document.body.append(e);let rejected=false;const s=createV3Session({context:resolveThemeContext({gameId:'flip7',registry:[{id:'flip7'}]})});try{s.attachScope(e)}catch{rejected=true}s.dispose();e.remove();if(!rejected)throw Error('legacy double owner accepted')}""")
+        page.evaluate("""async()=>{const {resolveThemeContext}=await import('/sdk/core/theme-v3-engine.js');const {createV3Session}=await import('/sdk/src/theme-v3-renderers.js');const e=document.createElement('div');e.dataset.uiTheme='classic';document.body.append(e);let rejected=false;const s=createV3Session({context:resolveThemeContext({gameId:'flip7',registry:[{id:'flip7'}]})});try{s.attachScope(e)}catch{rejected=true}s.dispose();e.remove();if(!rejected)throw Error('legacy double owner accepted')}""")
         page.evaluate("lab.dispose()")
         assert page.locator('[data-v3-owner], [data-v3-scope], [data-v3-media]').count()==0
         assert page.locator('.ba-dice-presenter').count()==0

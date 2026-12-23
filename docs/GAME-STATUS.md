@@ -131,7 +131,7 @@ FX는 호출 방식에 관계없이 직접 호출 확인 시 🟩. SFX 직접 �
 
 조회 시 열린 14개 PR. 운영 배포 및 실기 전수 확인과 구분한다.
 
-근거: [등록부](../games/index.json) · [지도/드래그](BOARD-INTERACTION-ENGINE.md) · [SDK 표준](SDK-1.0-DEVELOPMENT.md) · [연결 표준](MULTIPLAYER-STANDARD.md) · [배포 게이트](SDK-RELEASE-GATE.md).
+근거: [등록부](../games/index.json) · [지도/드래그](../sdk/docs/BOARD-INTERACTION-ENGINE.md) · [SDK 표준](../sdk/docs/SDK-1.0-DEVELOPMENT.md) · [연결 표준](../sdk/docs/MULTIPLAYER-STANDARD.md) · [배포 게이트](SDK-RELEASE-GATE.md).
 
 ## 2. 제작 현황 매트릭스 — 50개 (등록 45·미등록 5)
 

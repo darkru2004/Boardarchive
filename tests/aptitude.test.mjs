@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {aptitudeRows} from '../core/aptitude.js';
-import {getAptitude,aptitudePanel} from '../src/aptitudeview.js';
+import {aptitudeRows} from '../platform/core/aptitude.js';
+import {getAptitude,aptitudePanel} from '../platform/src/aptitudeview.js';
 const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
-const snapshot=read('data/aptitude.json'),catalog=read('games/index.json').games,roster=read('data/characters.json');
+const snapshot=read('platform/data/aptitude.json'),catalog=read('games/index.json').games,roster=read('sdk/data/characters.json');
 const expected=catalog.filter(g=>!g.retired&&g.mode!=='coop'&&g.players.max>1).length;
 for(const c of roster.characters.filter(c=>c.status!=='retired')){
  const rows=aptitudeRows(snapshot,catalog,c.id,roster.dataVersion),ready=rows.filter(x=>x.status==='measured');

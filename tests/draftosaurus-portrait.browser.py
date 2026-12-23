@@ -5,11 +5,11 @@ with sync_playwright() as p:
         page=browser.new_page(viewport={'width':w,'height':h})
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
-        page.route("**/draft-test-host.html",lambda r:r.fulfill(content_type="text/html",body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="src/token-engine.css"><link rel="stylesheet" href="src/board-interaction.css"><style>body{margin:0}</style><main id="host"></main>'))
+        page.route("**/draft-test-host.html",lambda r:r.fulfill(content_type="text/html",body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="sdk/src/token-engine.css"><link rel="stylesheet" href="sdk/src/board-interaction.css"><style>body{margin:0}</style><main id="host"></main>'))
         page.goto('http://127.0.0.1:8000/draft-test-host.html')
         page.evaluate("""async n=>{
-          const {default:game}=await import('./games/draftosaurus.js');
-          const {default:core}=await import('./core/draftosaurus-rules.js');
+          const {default:game}=await import('./games/draftosaurus/draftosaurus.js');
+          const {default:core}=await import('./games/draftosaurus/draftosaurus-rules.js');
           const c=document.createElement('canvas');c.width=1200;c.height=1800;const cx=c.getContext('2d');cx.fillStyle='#8eac4e';cx.fillRect(0,0,1200,1800);const url=c.toDataURL();
           const players=Array.from({length:n},(_,seat)=>({seat,human:seat===0,name:seat?'AI':'나',traits:{}}));
           window.instance=game.mount(document.querySelector('#host'),{players,rng:{next:()=>.25},resumeState:core.newGame({count:n,seed:23,firstSeat:0}),delay:()=>25,art:id=>id==='board-summer'?[url]:[],autosave:x=>window.saved=x,say:()=>null,finish:x=>window.finished=x});

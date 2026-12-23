@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {rules} from '../games/cascadia-rules.mjs';
-import {ai} from '../games/cascadia-ai.mjs';
-import {challenges} from '../games/cascadia-challenges.mjs';
+import {rules} from '../games/cascadia/cascadia-rules.mjs';
+import {ai} from '../games/cascadia/cascadia-ai.mjs';
+import {challenges} from '../games/cascadia/cascadia-challenges.mjs';
 const rngFor=seed=>({next(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}});
 let games=0,turns=0;
 for(let r=1;r<=10;r++)for(let n=2;n<=4;n++)for(let seed=1;seed<=2;seed++){

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {dialoguePackPath} from '../sdk/core/dialogue.js';
 // CLI: all output drafts live outside runtime data until an explicit publish step.
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {join,resolve,dirname} from 'node:path';
@@ -7,10 +8,10 @@ import {activeCharacters,eligible,verifySpec,emptyPack,auditPack,makeOrders,merg
 const root=fileURLToPath(new URL('../',import.meta.url));
 const read=p=>JSON.parse(readFileSync(p,'utf8'));
 const put=(p,o)=>{mkdirSync(dirname(p),{recursive:true});writeFileSync(p,JSON.stringify(o,null,2)+'\n');};
-const roster=read(join(root,'data/characters.json')),master=read(join(root,'data/dialogue/profiles.json')),catalog=read(join(root,'games/index.json'));
+const roster=read(join(root,'sdk/data/characters.json')),master=read(join(root,'sdk/data/dialogue/profiles.json')),catalog=read(join(root,'games/index.json'));
 const [cmd,id,arg,extra]=process.argv.slice(2);
 const game=g=>catalog.games.find(x=>x.id===g);
-const live=g=>join(root,'games/dialogue',g+'.json');
+const live=g=>join(root,dialoguePackPath(g));
 const specPath=g=>join(root,'tools/dialogue-events',g+'.json');
 const summary=a=>({general:a.general,pairLines:a.pairLines,total:a.general+a.pairLines,unique:a.unique,covered:a.covered,expected:a.expected,gaps:a.missing.length,errors:a.errors.length,warnings:a.warnings.length});
 function loadSpec(g){const s=read(specPath(g));if(s.gameId!==g)throw Error('wrong spec gameId');return verifySpec(s,roster,master);}

@@ -16,11 +16,11 @@ try:
    page.goto(url+'/docs/SUZUME-JONG-DEVELOPMENT.md')
    page.evaluate("""async ({n,installed})=>{
      document.body.replaceChildren();document.body.style.margin='0';
-     const {default:mod}=await import('/games/suzume-jong.js');
-     const {makeRng}=await import('/core/rng.js');
-     const {makeDialogue}=await import('/core/dialogue.js');
-     const roster=(await (await fetch('/data/characters.json')).json()).characters;
-     const pack=await (await fetch('/data/dialogue/games/suzume-jong.json')).json();
+     const {default:mod}=await import('/games/suzume-jong/suzume-jong.js');
+     const {makeRng}=await import('/sdk/core/rng.js');
+     const {makeDialogue}=await import('/sdk/core/dialogue.js');
+     const roster=(await (await fetch('/sdk/data/characters.json')).json()).characters;
+     const pack=await (await fetch('/games/suzume-jong/dialogue/suzume-jong.json')).json();
      const players=Array.from({length:n},(_,i)=>({seat:i,human:i===0,characterId:i===0?null:roster[i-1].id,name:i===0?'나':roster[i-1].name,traits:i===0?{}:roster[i-1].traits}));
      const dialogue=makeDialogue({gameId:mod.meta.id,players,lookup:id=>roster.find(c=>c.id===id),pack,random:()=>0,now:()=>performance.now()});
      window.events=[];window.finished=null;window.scatterSeen=new Map();window.scatterAngles=new Set();window.zoomSizes=new Map();window.zoomDrops=0;
@@ -69,7 +69,7 @@ try:
    page.goto(url+'/docs/SUZUME-JONG-DEVELOPMENT.md')
    page.evaluate("""async ({mode,installed})=>{
     document.body.replaceChildren();document.body.style.margin='0';localStorage.setItem('ba_fx','1');localStorage.setItem('ba_fxlv','3');localStorage.setItem('ba_cut','all');
-    const {default:mod}=await import('/games/suzume-jong.js');const {makeRng}=await import('/core/rng.js');
+    const {default:mod}=await import('/games/suzume-jong/suzume-jong.js');const {makeRng}=await import('/sdk/core/rng.js');
     const rng=makeRng(17),own=mode==='yakuman'?[0,1,2,32,33]:[0,4,8,20,21],draw=mode==='yakuman'?34:22,dora=mode==='yakuman'?28:23;
     const other=mode==='ron'?[draw,12,13,16,17]:[12,13,16,17,24],take=mode==='ron'?25:draw;
     const used=[...own,...other,take,dora];const deck=[...own,...other,...Array.from({length:44},(_,i)=>i).filter(i=>!used.includes(i)),take,dora];
@@ -84,7 +84,7 @@ try:
     assert cut.locator('.sj-cut-fx').count()==len(slots)
     assert page.evaluate("document.querySelector('.sj-modal').inert")
     page.wait_for_function("document.querySelector('.sj-cut-img')?.naturalWidth>0")
-    assert page.evaluate("document.querySelector('.sj-cut-fx').style.getPropertyValue('--sj-mask').includes('/assets/suzume-jong/fx/')")
+    assert page.evaluate("document.querySelector('.sj-cut-fx').style.getPropertyValue('--sj-mask').includes('/games/suzume-jong/assets/fx/')")
     cut.get_by_role('button',name='건너뛰기').click()
     cut.wait_for(state='detached')
     assert page.evaluate("!document.querySelector('.sj-modal').inert")

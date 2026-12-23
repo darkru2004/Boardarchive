@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createMemoryStorage} from '../core/storage.js';
-import {listScope,listAll,migrateBgm} from '../core/sounds.js';
+import {createMemoryStorage} from '../sdk/core/storage.js';
+import {listScope,listAll,migrateBgm} from '../sdk/core/sounds.js';
 test('sound reads only requested scope and excludes BGM for effect decoding',async()=>{
  const st=createMemoryStorage(),blob=new Blob(['fixture']);
  for(const key of ['snd:all:ui.tap','snd:all:bgm.main','snd:uno:card.draw','snd:splendor:card.draw','other'])await st.put('settings',key,{files:[{blob}]});

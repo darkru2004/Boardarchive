@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 const root=fileURLToPath(new URL('../',import.meta.url)),read=p=>JSON.parse(readFileSync(join(root,p),'utf8'));
 const gitSha=p=>{const b=readFileSync(join(root,p));return createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');};
 const indexPath=process.argv[2];if(!indexPath||!indexPath.startsWith('tools/ai-reports/')||!resolve(root,indexPath).startsWith(resolve(root,'tools/ai-reports')+'/'))throw Error('Usage: node tools/export-aptitude.mjs tools/ai-reports/<index>.json');
-const index=read(indexPath),roster=read('data/characters.json'),catalog=read('games/index.json'),charactersSha=gitSha('data/characters.json'),ids=roster.characters.filter(c=>c.status!=='retired').map(c=>c.id);
+const index=read(indexPath),roster=read('sdk/data/characters.json'),catalog=read('games/index.json'),charactersSha=gitSha('sdk/data/characters.json'),ids=roster.characters.filter(c=>c.status!=='retired').map(c=>c.id);
 const games={};
 for(const e of catalog.games.filter(g=>!g.retired&&g.mode!=='coop'&&g.players.max>1)){
  const row=index.games.find(g=>g.gameId===e.id);
@@ -22,5 +22,5 @@ for(const e of catalog.games.filter(g=>!g.retired&&g.mode!=='coop'&&g.players.ma
  }catch(e){games[e.id]={...base,status:'stale'};console.warn('Skipped '+e.message);}
 }
 const snapshot={schemaVersion:1,asOf:new Date().toISOString().slice(0,10),dataVersion:roster.dataVersion,charactersSha,sourceIndex:indexPath,method:'rank-percentile',games};
-writeFileSync(join(root,'data/aptitude.json'),JSON.stringify(snapshot,null,2)+'\n');
+writeFileSync(join(root,'platform/data/aptitude.json'),JSON.stringify(snapshot,null,2)+'\n');
 console.log(Object.entries(games).map(([id,g])=>id+': '+g.status).join('\n'));

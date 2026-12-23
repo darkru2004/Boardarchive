@@ -9,11 +9,11 @@ with sync_playwright() as pw:
         page=browser.new_page(viewport={"width":width,"height":height})
         errors=[]
         page.on("pageerror",lambda error:errors.append(str(error)))
-        page.route("**/draft-test-host.html",lambda route:route.fulfill(content_type="text/html",body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="src/token-engine.css"><link rel="stylesheet" href="src/board-interaction.css"><style>body{margin:0;background:#183c2a}</style><main id="host"></main>'))
+        page.route("**/draft-test-host.html",lambda route:route.fulfill(content_type="text/html",body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="sdk/src/token-engine.css"><link rel="stylesheet" href="sdk/src/board-interaction.css"><style>body{margin:0;background:#183c2a}</style><main id="host"></main>'))
         page.goto(base+"/draft-test-host.html")
         page.evaluate("""async opts=>{
-          const {default:game}=await import('./games/draftosaurus.js');
-          const {default:core}=await import('./core/draftosaurus-rules.js');
+          const {default:game}=await import('./games/draftosaurus/draftosaurus.js');
+          const {default:core}=await import('./games/draftosaurus/draftosaurus-rules.js');
           const players=Array.from({length:opts.count},(_,seat)=>({seat,human:seat===0,name:seat?'AI '+seat:'나',traits:{}}));
           const s=core.newGame({...opts,seed:17,firstSeat:0});
           const rng={next:()=>0.25};
@@ -65,11 +65,11 @@ with sync_playwright() as pw:
     page=browser.new_page(viewport={"width":412,"height":915})
     errors=[]
     page.on("pageerror",lambda error:errors.append(str(error)))
-    page.route("**/draft-test-host.html",lambda route:route.fulfill(content_type="text/html",body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="src/token-engine.css"><link rel="stylesheet" href="src/board-interaction.css"><style>body{margin:0}</style><main id="host"></main>'))
+    page.route("**/draft-test-host.html",lambda route:route.fulfill(content_type="text/html",body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="sdk/src/token-engine.css"><link rel="stylesheet" href="sdk/src/board-interaction.css"><style>body{margin:0}</style><main id="host"></main>'))
     page.goto(base+"/draft-test-host.html")
     page.evaluate("""async()=>{
-      const {default:game}=await import('./games/draftosaurus.js');
-      const {default:core}=await import('./core/draftosaurus-rules.js');
+      const {default:game}=await import('./games/draftosaurus/draftosaurus.js');
+      const {default:core}=await import('./games/draftosaurus/draftosaurus-rules.js');
       const s=core.newGame({count:2,series:true,seed:18});
       while(s.turn<11){const p=s.pending.findIndex(x=>!x);if(!core.submit(s,p,core.choices(s,p).find(a=>a.area==='river'),s.turn))throw Error('fixture');}
       const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jHioAAAAASUVORK5CYII=';

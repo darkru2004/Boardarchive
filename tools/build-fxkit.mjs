@@ -1,4 +1,4 @@
-// 연출 엔진 이식용 묶음(fx-kit/ + fx-kit.zip)을 만든다. 앱의 src/fx.js, src/fxscenes.js를 그대로 복사하므로 앱과 어긋나지 않는다.
+// 연출 엔진 이식용 묶음(fx-kit/ + fx-kit.zip)을 만든다. 앱의 sdk/src/fx.js, src/fxscenes.js를 그대로 복사하므로 앱과 어긋나지 않는다.
 // node tools/build-fxkit.mjs [출력 폴더]
 import { mkdirSync, copyFileSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,8 +7,8 @@ import { execFileSync } from 'node:child_process';
 const root = join(fileURLToPath(import.meta.url), '..', '..');
 const out = process.argv[2] || join(root, 'fx-kit');
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
-copyFileSync(join(root, 'src/fx.js'), join(out, 'fx.js'));
-copyFileSync(join(root, 'src/fxscenes.js'), join(out, 'fxscenes.js'));
+copyFileSync(join(root, 'sdk/src/fx.js'), join(out, 'fx.js'));
+copyFileSync(join(root, 'sdk/src/fxscenes.js'), join(out, 'fxscenes.js'));
 copyFileSync(join(root, 'tools/fxkit/README.md'), join(out, 'README.md'));
 execFileSync('node', [join(root, 'tools/build-fxlab.mjs'), join(out, 'demo.html')], { stdio: 'inherit' });
 writeFileSync(join(out, 'example.html'), `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FX Kit 예제</title>

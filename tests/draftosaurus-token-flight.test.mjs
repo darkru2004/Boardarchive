@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import core from '../core/draftosaurus-rules.js';
-import {tokenSnapshot,draftTokenEvents} from '../core/draftosaurus-presentation.js';
-import {tokenModel,planTokenEvents} from '../core/token-model.js';
+import core from '../games/draftosaurus/draftosaurus-rules.js';
+import {tokenSnapshot,draftTokenEvents} from '../games/draftosaurus/draftosaurus-presentation.js';
+import {tokenModel,planTokenEvents} from '../sdk/core/token-model.js';
 const defs=tokenModel.definitions(core.types.map(type=>({type,kind:'miniature'})));
 const snap=(v,rev,shown=0)=>tokenSnapshot(v,0,shown,rev,true);
 test('confirmed placement flies exactly the selected public token, no replay',()=>{

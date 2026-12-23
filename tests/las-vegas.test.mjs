@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as E from '../games/las-vegas-engine.js';
-import {makeRng} from '../core/rng.js';
+import * as E from '../games/las-vegas/las-vegas-engine.js';
+import {makeRng} from '../sdk/core/rng.js';
 const players=n=>Array.from({length:n},(_,seat)=>({seat}));
 const make=(n,mode='classic',seed=1)=>{const rng=makeRng(seed);return {s:E.newGame({players:players(n),options:{mode},rng}),rng};};
 test('54 unique notes and official distribution',()=>{const b=E.banknotes();assert.equal(b.length,54);assert.equal(new Set(b.map(x=>x.id)).size,54);assert.deepEqual(Array.from({length:9},(_,i)=>b.filter(x=>x.value===(i+1)*10000).length),[6,8,8,6,6,5,5,5,5]);});

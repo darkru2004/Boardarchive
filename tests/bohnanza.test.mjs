@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game,{createBohnanzaRules} from '../games/bohnanza.js';
+import game,{createBohnanzaRules} from '../games/bohnanza/bohnanza.js';
 const B=createBohnanzaRules();
 assert.equal(game.meta.id,'bohnanza');
 function play(n,seed){

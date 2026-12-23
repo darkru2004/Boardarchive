@@ -1,6 +1,6 @@
 // S4 Splendor baseline: full level-pair matrix, equal deck seeds and seat rotation.
-import sp from '../games/splendor.js';
-import { makeRng } from '../core/rng.js';
+import sp from '../games/splendor/splendor.js';
+import { makeRng } from '../sdk/core/rng.js';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const N=Number(process.argv[2]??40), seed=Number(process.argv[3]??92000);
@@ -36,5 +36,5 @@ for(let lo=2;lo<10;lo++){
 }
 const hash=path=>createHash('sha256').update(readFileSync(new URL(path,import.meta.url))).digest('hex');
 const failures=matrix.reduce((a,r)=>a+r.row.reduce((b,x)=>b+x.errors,0),0);
-console.log(JSON.stringify({gameId:'splendor',mode:'base',players:2,source:hash('../games/splendor.js'),rngSource:hash('../core/rng.js'),gamesPerPair:N,seed,total:N*36,failures,matrix},null,2));
+console.log(JSON.stringify({gameId:'splendor',mode:'base',players:2,source:hash('../games/splendor/splendor.js'),rngSource:hash('../sdk/core/rng.js'),gamesPerPair:N,seed,total:N*36,failures,matrix},null,2));
 if(failures)process.exitCode=1;

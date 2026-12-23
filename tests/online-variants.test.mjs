@@ -1,10 +1,10 @@
 // Run: node --experimental-default-type=module tests/online-variants.test.mjs
 import assert from 'node:assert/strict';
-import {makeRng} from '../core/rng.js';
+import {makeRng} from '../sdk/core/rng.js';
 const configs=[['the-game',['fire','extreme','expert','expert-hard']],['flip7',['vengeance','brutal']],['qwixx',['color','number','big','doubleA','doubleB','bonusA','bonusB','steps','chain','xchange']],['azul',['gray']]];
 let games=0,moves=0,views=0;
 for(const [id,modes] of configs){
- const m=(await import('../games/'+id+'.js')).default;
+ const m=(await import('../games/'+id+'/'+id+'.js')).default;
  for(const mode of modes)for(let seed=0;seed<3;seed++){
   const rng=makeRng(426+seed),players=Array.from({length:4},(_,seat)=>({seat,human:seat===0,remote:seat!==0,name:'P'+seat,traits:{skill:5}}));
   const s=m.newGame({players,rng,mode,options:{mode:mode==='expert-hard'?'expert':mode,hard:mode==='expert-hard'}});

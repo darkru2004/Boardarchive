@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import core from '../core/draftosaurus-rules.js';
-import {onlineView,hydrateOnlineView,acceptOnlineMove,createDraftPublisher} from '../core/draftosaurus-online.js';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
+import core from '../games/draftosaurus/draftosaurus-rules.js';
+import {onlineView,hydrateOnlineView,acceptOnlineMove,createDraftPublisher} from '../games/draftosaurus/draftosaurus-online.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
 const tick=async()=>{for(let i=0;i<15;i++)await Promise.resolve()};
 test('compact private projections and deterministic action indices in every mode',()=>{
  let checked=0,max=0;

@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
-const roster = read('../data/characters.json');
-const master = read('../data/dialogue/profiles.json');
+const roster = read('../sdk/data/characters.json');
+const master = read('../sdk/data/dialogue/profiles.json');
 const ids = roster.characters.map(c => c.id);
 assert.equal(master.schemaVersion, 1);
 assert.equal(master.runtimeStatus, 'authoring-only');

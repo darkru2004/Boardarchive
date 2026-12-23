@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createMemoryStorage} from '../core/storage.js';
-import {newFamily,saveFamily,loadFamily,localFamilyIdentity} from '../core/family-profile.js';
-import {newFamilyMatch,saveFamilyEntry,listFamilyEntries,familyProgress,familyStats,validateFamilyRow} from '../core/family-ledger.js';
-import {exportBackup,importBackup} from '../core/backup.js';
+import {createMemoryStorage} from '../sdk/core/storage.js';
+import {newFamily,saveFamily,loadFamily,localFamilyIdentity} from '../sdk/core/family-profile.js';
+import {newFamilyMatch,saveFamilyEntry,listFamilyEntries,familyProgress,familyStats,validateFamilyRow} from '../sdk/core/family-ledger.js';
+import {exportBackup,importBackup} from '../sdk/core/backup.js';
 async function fixture(){
  const storage=createMemoryStorage(),family=newFamily();await saveFamily(storage,family);
  const identity=localFamilyIdentity(family);

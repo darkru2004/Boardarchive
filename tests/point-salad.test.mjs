@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import game, {deck,points,remaining} from '../games/point-salad.js';
-import {makeRng} from '../core/rng.js';
-import {contractCheck} from '../core/runner.js';
+import game, {deck,points,remaining} from '../games/point-salad/point-salad.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {contractCheck} from '../sdk/core/runner.js';
 import {readFileSync} from 'node:fs';
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
 assert.equal(deck.length,108);
@@ -23,6 +23,6 @@ for(let n=2;n<=6;n++)for(let seed=1;seed<=5;seed++){
  assert.equal(remaining(s),0);assert.equal(game.result(s).ranking.length,n);
 }
 const entry=read('../games/index.json').games.find(x=>x.id===game.meta.id);
-const characters=read('../data/characters.json').characters;
+const characters=read('../sdk/data/characters.json').characters;
 const check=contractCheck(game,entry,characters,{games:Number(process.env.GAMES||200)});
 console.log(JSON.stringify(check,null,2));assert.equal(check.ok,true,check.problems.join('; '));

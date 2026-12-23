@@ -19,14 +19,14 @@ jobs:
       - run: node --experimental-default-type=module tests/theme-v3-engine.test.mjs
       - run: node --experimental-default-type=module tests/number-motion.test.mjs
       - run: |
-          node --experimental-default-type=module --check games/flip7.js
-          node --experimental-default-type=module --check src/flip7-v3-view.js
-          node --experimental-default-type=module --check src/host.js
-          node --experimental-default-type=module --check src/theme-v3-flip7-host.js
+          node --experimental-default-type=module --check games/flip7/flip7.js
+          node --experimental-default-type=module --check games/flip7/flip7-v3-view.js
+          node --experimental-default-type=module --check platform/src/host.js
+          node --experimental-default-type=module --check games/flip7/theme-v3-flip7-host.js
           python - <<'PY'
           import subprocess
           old=subprocess.check_output(['git','show','a119e6bc719ea5a608df48c60f0bc42ee5b1d3f4:games/flip7.js'],text=True)
-          new=open('games/flip7.js').read()
+          new=open('games/flip7/flip7.js').read()
           assert old[old.index('const F7='):old.index('const CSS7=')]==new[new.index('const F7='):new.index('const CSS7=')]
           assert old[old.index('function viewFor'):old.index('function mount')]==new[new.index('function viewFor'):new.index('function mount')]
           print('Flip7 engine, meta, rules, AI, result and network view byte-identical')

@@ -1,5 +1,5 @@
-import mod from '../games/6-nimmt.js';
-import { makeRng } from '../core/rng.js';
+import mod from '../games/six-nimmt/6-nimmt.js';
+import { makeRng } from '../sdk/core/rng.js';
 
 const assert=(v,msg)=>{if(!v)throw Error(msg)};
 const eq=(a,b,msg)=>assert(JSON.stringify(a)===JSON.stringify(b),msg+': '+JSON.stringify(a)+' != '+JSON.stringify(b));

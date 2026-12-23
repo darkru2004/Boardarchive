@@ -1,7 +1,7 @@
 // Run: node --experimental-default-type=module tests/four-player-games.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeRng } from '../core/rng.js';
+import { makeRng } from '../sdk/core/rng.js';
 const {games}=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url)));
 let gamesPlayed=0,moves=0,projections=0;
 const mIsOver=s=>s.phase==='over';

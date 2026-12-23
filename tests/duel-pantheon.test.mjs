@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSeven,createSevenPantheon,seven,sevenScore,sevenCost,pantheonDefinitions} from '../games/duel/games/seven.mjs';
+import {createSeven,createSevenPantheon,seven,sevenScore,sevenCost,pantheonDefinitions} from '../games/duel-family/shared/games/seven.mjs';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const act=(s,a)=>{const r=seven.dispatch(s,{seat:seven.actor(s),revision:s.revision,action:a});assert.ok(r.ok,r.error);return r.state;};
 const choose=(s,option)=>act(s,{kind:'choose',option});

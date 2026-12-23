@@ -15,8 +15,8 @@ try:
             page.goto(f'http://127.0.0.1:{PORT}/tests/')
             result=page.evaluate("""async ({n})=>{
               document.body.replaceChildren();document.body.style.margin='0';
-              for(const path of ['/src/card-kit.css','/src/card-hand.css']){const l=document.createElement('link');l.rel='stylesheet';l.href=path;document.head.append(l);await new Promise((r,j)=>{l.onload=r;l.onerror=j});}
-              const game=await import('/games/ohanami.js'),{makeFx}=await import('/src/fx.js'),{makeRng}=await import('/core/rng.js'),{createNumberKit}=await import('/src/number-kit.js'),{createNumberMotion}=await import('/src/number-motion.js');
+              for(const path of ['/sdk/src/card-kit.css','/sdk/src/card-hand.css']){const l=document.createElement('link');l.rel='stylesheet';l.href=path;document.head.append(l);await new Promise((r,j)=>{l.onload=r;l.onerror=j});}
+              const game=await import('/games/ohanami/ohanami.js'),{makeFx}=await import('/sdk/src/fx.js'),{makeRng}=await import('/sdk/core/rng.js'),{createNumberKit}=await import('/sdk/src/number-kit.js'),{createNumberMotion}=await import('/sdk/src/number-motion.js');
               const root=document.createElement('main');document.body.append(root);const calls=[];let end=null,checks=0;
               const check=(v,m)=>{if(!v)throw Error(m);checks++};
               const fx=makeFx({fast:true,game:'ohanami'}),numbers=createNumberKit({portraits:new Map()},'ohanami'),motion=createNumberMotion(numbers,{root,enabled:()=>false});

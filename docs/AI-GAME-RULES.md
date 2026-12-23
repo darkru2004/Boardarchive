@@ -1,6 +1,6 @@
 # 보드 아카이브 — AI로 게임 만들 때 지켜야 할 점 (2026-12-05 통합 안내)
 
-신규 개발 시작: [SDK 개발 표준](SDK-1.0-DEVELOPMENT.md) · [신규 게임 체크리스트](SDK-NEW-GAME-CHECKLIST.md). 아래 최신 사용자 확정 지침을 우선 적용한다.
+신규 개발 시작: [SDK 개발 표준](../sdk/docs/SDK-1.0-DEVELOPMENT.md) · [신규 게임 체크리스트](../sdk/docs/SDK-NEW-GAME-CHECKLIST.md). 아래 최신 사용자 확정 지침을 우선 적용한다.
 
 **사용자 확정 S1 동결 (2026-12-11):** [GAME-STATUS §0](GAME-STATUS.md#0-사용자-완성-선언-및-s1-동결-현행-2026-12-11) 우선. 로보77(`lobo-77`)·오노99(`ono-99`)·플립7(`flip7`)·라마(`lama`)는 S2급 대격변 사용자 승인 전 규칙·AI·UI·아트 및 모든 공용/공유 코드 변경의 영향에서 제외한다. 기존 정기 검사는 유지, 결함 발견 시 보고만 한다.
 
@@ -17,13 +17,13 @@
 
 **최우선 공통 공지 — 첫 구현부터 공용 엔진 사용 및 선구현·후개선 (2026-12-17 사용자 재확정):** 공용 엔진은 참고 자료가 아니라 Board Archive의 기본 구현체다. 규칙·AI 설계와 함께 해당 기믹의 실제 공용 API 및 최신 main 참고 게임을 확인하고, 첫 코드부터 화면·입력·연출에 연결한다. 적용 가능한 기능을 자체 DOM/이동/드래그/토큰/주사위/점수 FX 등으로 먼저 만든 뒤 사용자 지적 후 공용 엔진으로 재작성하는 방식은 금지한다. 신규 게임과 승인된 기존 게임 개선 모두 적용. 개발자가 먼저 실제 사용 여부를 확인하고 근거를 PR에 남긴다. 사용자가 엔진 누락을 발견하고 재지시하게 만들지 않는다. import·빈 호출·대체 fallback만으로 적용 완료 처리 금지. 해당 기능 자체가 없으면 N/A, 실제 지원 부족은 구체적 기능·API·사유와 담당 엔진 마스터 개선 요청을 남긴다. 고유 규칙·레이아웃 및 기존 저장·연결·영구 ID·S1 동결 보호는 유지한다.
  
-**UI는 만들고 고친다.** 처음부터 공용 엔진 기반의 사용 가능한 모바일 세로 화면을 구현해 최소 안전 절차 후 배포하고, 사용자 플레이·캡처와 후검수로 게임별 레이아웃을 개선한다. 시안 반복·별도 UI 승인 대기·완벽한 초기 UI를 이유로 개발을 지연하지 않는다. 첫 버전부터 모든 합법 행동과 핵심 정보에 접근 가능해야 한다. 최신 [UI 표준](THEME-STANDARD.md), [SDK](SDK-1.0-DEVELOPMENT.md), [체크리스트](SDK-NEW-GAME-CHECKLIST.md)를 따른다. 추가 배포 차단 검사 금지.
+**UI는 만들고 고친다.** 처음부터 공용 엔진 기반의 사용 가능한 모바일 세로 화면을 구현해 최소 안전 절차 후 배포하고, 사용자 플레이·캡처와 후검수로 게임별 레이아웃을 개선한다. 시안 반복·별도 UI 승인 대기·완벽한 초기 UI를 이유로 개발을 지연하지 않는다. 첫 버전부터 모든 합법 행동과 핵심 정보에 접근 가능해야 한다. 최신 [UI 표준](../sdk/docs/THEME-STANDARD.md), [SDK](../sdk/docs/SDK-1.0-DEVELOPMENT.md), [체크리스트](../sdk/docs/SDK-NEW-GAME-CHECKLIST.md)를 따른다. 추가 배포 차단 검사 금지.
  
-**아트는 확보 가능한 기존 자료부터 사용한다.** 직접 신규 제작하기 전에 기존 공용 자산·인터넷의 적합한 자료를 확인한다. 실제 파일 확보·가공·JSON 조립 요청에는 스플렌더의 GitHub Actions 패키징 방식([ART-STANDARD](ART-STANDARD.md#인터넷-아트-실제-확보--스플렌더-표준))을 우선 사용한다. 검색 결과 표시를 파일 확보로 오인하지 않고, 사용자에게 일일이 다운로드·재업로드·JSON 조립을 시키지 않는다. 공개 저장소/Pages/공개 접근 가능한 아티팩트에 재배포 불가 자료를 올리지 않는 규칙은 유지한다. 개발 순서: **공용 엔진 선정·연결 → 규칙·AI 및 플레이 가능한 UI·연출 구현 → 운영 배포 → 실사용 UI 개선 및 기존 자료 우선 아트 확보·합성·설치 → 필요한 수정 재배포.** 규칙·AI와 엔진/UI 구현은 상호 연결해 진행하며 아트 확보·설계는 병행 가능하다. 아트 없이도 플레이 가능해야 한다.
+**아트는 확보 가능한 기존 자료부터 사용한다.** 직접 신규 제작하기 전에 기존 공용 자산·인터넷의 적합한 자료를 확인한다. 실제 파일 확보·가공·JSON 조립 요청에는 스플렌더의 GitHub Actions 패키징 방식([ART-STANDARD](../sdk/docs/ART-STANDARD.md#인터넷-아트-실제-확보--스플렌더-표준))을 우선 사용한다. 검색 결과 표시를 파일 확보로 오인하지 않고, 사용자에게 일일이 다운로드·재업로드·JSON 조립을 시키지 않는다. 공개 저장소/Pages/공개 접근 가능한 아티팩트에 재배포 불가 자료를 올리지 않는 규칙은 유지한다. 개발 순서: **공용 엔진 선정·연결 → 규칙·AI 및 플레이 가능한 UI·연출 구현 → 운영 배포 → 실사용 UI 개선 및 기존 자료 우선 아트 확보·합성·설치 → 필요한 수정 재배포.** 규칙·AI와 엔진/UI 구현은 상호 연결해 진행하며 아트 확보·설계는 병행 가능하다. 아트 없이도 플레이 가능해야 한다.
 
 **공통 응답 지침 (2026-12-06):** 모든 개발·검수·아트·시스템·총괄 채팅방은 필요한 정보만 간결하게 전달한다. 불필요한 인사, 반복 설명, 진행 예고, 장황한 배경, 형식적인 마무리 및 불필요한 확인 질문은 생략한다. 다만 작업 결과, 진행 상태, 핵심 수치, 남은 작업, 오류·위험·제약, 검수 근거, 사용자 판단이 필요한 사항은 생략하지 않는다. 필요한 상세 설명·코드·주문서·인수인계서는 충분한 분량으로 제공한다. 간결함을 이유로 필수 정보를 누락하거나 미완료를 완료로 보고하지 않는다.
 
-> **신규 게임 첫 진입점 (SDK 1.0)**: [SDK-1.0-DEVELOPMENT.md](SDK-1.0-DEVELOPMENT.md)를 먼저 읽고 [SDK-NEW-GAME-CHECKLIST.md](SDK-NEW-GAME-CHECKLIST.md)를 PR에 작성한다. 최신 사용자 지시·통합 표준은 아래 과거 단계별 실험/연결/테마 설명에 우선한다. 상세 규칙 및 기존 호환 계약은 계속 유지한다.
+> **신규 게임 첫 진입점 (SDK 1.0)**: [SDK-1.0-DEVELOPMENT.md](../sdk/docs/SDK-1.0-DEVELOPMENT.md)를 먼저 읽고 [SDK-NEW-GAME-CHECKLIST.md](../sdk/docs/SDK-NEW-GAME-CHECKLIST.md)를 PR에 작성한다. 최신 사용자 지시·통합 표준은 아래 과거 단계별 실험/연결/테마 설명에 우선한다. 상세 규칙 및 기존 호환 계약은 계속 유지한다.
 >
 **이 문서를 쓰는 법:** 신규 게임은 SDK 0~7장과 착수표부터 읽고 최신 API 및 참고 구현을 확인한 뒤 실제 코드를 작성한다. 이 문서는 상세 계약을 확인하는 보조 표준이며 과거 단계별 기록이 현행 기준을 대체하지 않는다.
 
@@ -42,7 +42,7 @@
 
 ## 1. 사용자와 일하는 방식
 - 개인용·비공개 목적. 같이 할 사람이 없어서 못 하던 보드게임을 **AI 봇과 혼자** 즐기는 것이 목표.
-- 사용자는 폰(갤럭시 S25 울트라)에서 직접 플레이해 보고 **캡처로 문제를 알려 준다.** 연출 품질과 모바일 성능을 함께 검증한다. 공용 렌더 예산은 [SDK-1.0-DEVELOPMENT.md](SDK-1.0-DEVELOPMENT.md)를 따른다.
+- 사용자는 폰(갤럭시 S25 울트라)에서 직접 플레이해 보고 **캡처로 문제를 알려 준다.** 연출 품질과 모바일 성능을 함께 검증한다. 공용 렌더 예산은 [SDK-1.0-DEVELOPMENT.md](../sdk/docs/SDK-1.0-DEVELOPMENT.md)를 따른다.
 - 보고는 짧게, 의견도 함께. 큰 방향 전환은 **먼저 제안으로 묻는다.**
 - 밸런스는 AI 몫이다. 봇 시뮬은 **이상치 탐지용**, 최종 판단은 사람 체감. **과튜닝 금지.**
 - 긴 작업(시뮬 등)이 이상하게 오래 걸리면 기다리지 말고 **중간에 원인을 찾아 고친다.**
@@ -55,14 +55,14 @@
 | 무엇 | 어디에 | 비고 |
 |---|---|---|
 | **게임 코드**(규칙·봇·화면) | Boardarchive GitHub `games/<id>.js` | 정식 게임 1개 = 파일 1개 + `games/index.json` 한 줄 + `tests/<id>.test.mjs` |
-| **공통 실행부**(캐릭터·기록·업적·공용 UI·FX·SFX) | Boardarchive GitHub `core/`·`src/` | 규격 그대로 유지 |
+| **공통 실행부**(캐릭터·기록·업적·공용 UI·FX·SFX) | Boardarchive GitHub `sdk/core/`·`sdk/src/` | 규격 그대로 유지 |
 | **자산**(그림·음원·원작 문구) | **자산 JSON** — 기기마다 한 번 가져오기 | 저장소에 올리지 않음 |
 | ~~리본(게스트 앱)~~ | **2026-12-01 분리**: 리본은 보드게임을 하지 않는다. 손님 기기에도 보드 아카이브를 깔고 아카이브끼리 Wi-Fi | 리본 쪽 코드·lock 삭제됨(리본 `63fc5f0`) |
 
 1. **게임 코드는 JSON에 넣지 않는다.** 코드는 항상 GitHub에 직접 저장한다(테스트·수정·되돌리기).
 2. **자산 JSON에는 순수 자산만**: 이미지·음원·원작 카드 문구(번역 포함). 실행 코드 금지.
    - 나누는 단위: **게임별 자산 JSON 1개 + 공용 소리 팩 1개**(한 파일로 몰지 않는다 — 폰에서 너무 커짐).
-   - 형식(**구현됨 2026-12-01, `core/assets.js`**): `{ format:"boardarchive-assets", schemaVersion:1, gameId:"<게임 id>"|"all", assetVersion, art:{ "<그룹>":[dataUrl|null…] }, sound:{ "<칸id>":[dataUrl…] | {gain, files:[{name, dataUrl}]} }, text?:{ "<키>":"문구" }, images?:{ "game:<id>"|초상화·UI 틀 키: dataUrl } }`. `art` 배열 순서 = 그림 번호(1, 2, 3…, `null`은 빈 칸). 공용 파일(`gameId:"all"`)은 공용 소리 칸·캐릭터 초상화·UI 틀·폰트.
+   - 형식(**구현됨 2026-12-01, `sdk/core/assets.js`**): `{ format:"boardarchive-assets", schemaVersion:1, gameId:"<게임 id>"|"all", assetVersion, art:{ "<그룹>":[dataUrl|null…] }, sound:{ "<칸id>":[dataUrl…] | {gain, files:[{name, dataUrl}]} }, text?:{ "<키>":"문구" }, images?:{ "game:<id>"|초상화·UI 틀 키: dataUrl } }`. `art` 배열 순서 = 그림 번호(1, 2, 3…, `null`은 빈 칸). 공용 파일(`gameId:"all"`)은 공용 소리 칸·캐릭터 초상화·UI 틀·폰트.
    - 가져오기는 설정 > 데이터 > **④ 자산 JSON**(또는 이미지·소리 팩 가져오기 버튼). 옛 형식 3종(이미지 JSON·소리 팩 zip/JSON·예전 BGM JSON)도 같은 입구로 계속 읽는다.
    - 원작 문구: 게임이 `games/index.json`에 `text:{ keys:["card.m.01", …] }`로 키를 선언하고, 화면에서는 `ctx.text('card.m.01', '우리가 쓴 요약')` — 자산이 없으면 요약이 나온다.
 3. **자산 JSON이 없어도 모든 게임이 기본 그래픽(SVG/CSS)·합성음으로 정상 실행**되어야 한다. 원작 문구가 없으면 규칙 요약(오리지널 문장)이나 숫자만 보여 준다.
@@ -76,7 +76,7 @@
    - Boardarchive의 **특정 버전(커밋/태그)을 고정**해서 가져온다(같은 APK가 항상 똑같이 만들어지게).
    - 오프라인 실행 지원(APK 안에 코드 포함).
    - 아카이브 웹과 리본의 배포 시점이 다를 수 있으므로, 대전 시작 전에 양쪽의 호환성을 확인한다. 게임 ID가 같고 대전 호환 버전 및 통신 규격 버전이 일치할 때만 대전을 허용한다. 서로 다르면 필요한 쪽에 업데이트 안내를 표시하고 시작을 막는다.
-   - **게임 버전(`version`) / 대전 호환 버전(`compatVersion`) / 통신 규격 버전(`protocolVersion`) / 자산 규격 버전(`schemaVersion`)을 독립 관리**한다. 전체 게임 버전도 교환해 진단에 활용하되 UI·그래픽·사운드·연출 등 상태·합법 수·동기화에 영향 없는 수정만으로 대전을 차단하지 않는다. 규칙·행동·동기화 상태의 비호환 변경은 `compatVersion`, 메시지 형식의 비호환 변경은 `protocolVersion`을 올린다. **구현됨(2026-12-01, `core/compat.js`)**: `compatVersion`은 `games/index.json`의 모든 게임에 필수(정수 ≥1, 올리기만 가능 — 영구 목록이 검사), `protocolVersion`은 앱 전체에 하나(`PROTOCOL_VERSION`, 게임별로 두지 않음). Wi-Fi 세션(`core/multiplayer.js`)에 `compat: ctx.compat`을 주면 연결 직후 서로 `hello`를 보내 확인하고, 맞을 때만 상태를 보낸다. `hello` 모양은 영구(`{v, kind:"hello", payload:{app, gameId, version, compatVersion, protocolVersion}}`, 필드 추가만)라서 통신 규격이 달라도 읽혀 "누가 업데이트할지"를 알려 준다. 이어하기 저장에도 `compatVersion`을 적어 두고, 다르면 이어하기 대신 "지우고 새로 시작"을 안내한다.
+   - **게임 버전(`version`) / 대전 호환 버전(`compatVersion`) / 통신 규격 버전(`protocolVersion`) / 자산 규격 버전(`schemaVersion`)을 독립 관리**한다. 전체 게임 버전도 교환해 진단에 활용하되 UI·그래픽·사운드·연출 등 상태·합법 수·동기화에 영향 없는 수정만으로 대전을 차단하지 않는다. 규칙·행동·동기화 상태의 비호환 변경은 `compatVersion`, 메시지 형식의 비호환 변경은 `protocolVersion`을 올린다. **구현됨(2026-12-01, `sdk/core/compat.js`)**: `compatVersion`은 `games/index.json`의 모든 게임에 필수(정수 ≥1, 올리기만 가능 — 영구 목록이 검사), `protocolVersion`은 앱 전체에 하나(`PROTOCOL_VERSION`, 게임별로 두지 않음). Wi-Fi 세션(`sdk/core/multiplayer.js`)에 `compat: ctx.compat`을 주면 연결 직후 서로 `hello`를 보내 확인하고, 맞을 때만 상태를 보낸다. `hello` 모양은 영구(`{v, kind:"hello", payload:{app, gameId, version, compatVersion, protocolVersion}}`, 필드 추가만)라서 통신 규격이 달라도 읽혀 "누가 업데이트할지"를 알려 준다. 이어하기 저장에도 `compatVersion`을 적어 두고, 다르면 이어하기 대신 "지우고 새로 시작"을 안내한다.
    - **언제 `compatVersion`을 올리나**: 규칙·합법 수·`state` 모양·`applyMove`에 들어가는 행동 모양이 예전 판과 맞지 않게 바뀔 때(옛 이어하기 저장도 못 열게 됨). 그림·소리·연출·문구·봇 말투만 바꿨으면 `version`만 올린다. 올렸으면 `node tools/permanent-ids.mjs --add`.
 7. **원작 보호**: 공개 저장소에 원작 이미지·음원·보호되는 원작 데이터를 올리지 않는다.
    - 코드에 둬도 되는 것: 규칙 동작, 숫자(비용·점수·장수), 효과를 계산하는 로직, 우리가 새로 쓴 짧은 설명.
@@ -86,7 +86,7 @@
 
 ### 기존 통짜 HTML 패키지 (폭발 고양이 v0.8 · 우노 v1.0) — 옛 방식
 - 지금은 `{ schema, gameId, version, html }` 패키지를 SHA-256 고정값으로 검증해 sandbox iframe에서 실행한다(캐릭터·기록·업적 연결 없음).
-- **새 게임에 이 방식을 쓰지 않는다.** 두 게임은 2026-12-01 정식 게임(`games/exploding-kittens.js`·`games/uno.js`)으로 옮겼고, 패키지는 **Wi-Fi 대전 전용**으로만 남아 있다(홈 카드 "… Wi-Fi"). 정식 게임에 Wi-Fi 대전이 붙으면 지운다.
+- **새 게임에 이 방식을 쓰지 않는다.** 두 게임은 2026-12-01 정식 게임(`games/exploding-kittens/exploding-kittens.js`·`games/uno-family/uno.js`)으로 옮겼고, 패키지는 **Wi-Fi 대전 전용**으로만 남아 있다(홈 카드 "… Wi-Fi"). 정식 게임에 Wi-Fi 대전이 붙으면 지운다.
 
 ---
 
@@ -122,7 +122,7 @@ export default {
 - 이어하기: `meta.autosave`가 있으면 수를 둘 때마다 자동 저장된다.
 - 기록 보드: `result().detail`(JSON, 4000자 이하)에 요약을 담고 `recordBoards`를 구현하면 기록 페이지에 게임 전용 보드가 생긴다(본보기: 킹도미노).
 
-### 통과 조건 (`core/runner.js contractCheck`)
+### 통과 조건 (`sdk/core/runner.js contractCheck`)
 - 인원별 200판 **오류 0 · 불법 수 0 · 시드 재현 · JSON 저장 가능 · 목록/메타 일치 · theme 색 형식(#rrggbb)**.
 - 승률·자리 편향은 경고로 보고.
 - 제작 환경에 `ctx.fx`가 없어도 게임이 정상 동작해야 한다(9장의 대역 한 줄).
@@ -149,17 +149,17 @@ export default {
 
 ## 6. 캐릭터 규칙
 - **공용 AI 품질검사**: 신규/AI 개편 게임은 `docs/AI-QUALITY.md` 및 `tools/measure-ai.mjs` 참고. 실측 적성은 관측 전용이며 캐릭터 원본이나 AI 실력에 자동 반영 금지. 경쟁·협동·솔로 구분, 표본과 실패 보고. 기존 회귀 검사도 유지.
-- **신규/확장 대사 팩 제작 파이프라인 필수**: `docs/DIALOGUE-GUIDE.md`의 제작 절차, `tools/dialogue-events/<gameId>.json` 명세, `node tools/dialogue.mjs plan/merge/check` 사용. AI가 문장을 직접 창작하고 도구는 분량·누락·병합·검수만 담당. 순수 솔로 제외, 수량 강제 금지. 실제 의미 검수 및 게임 연결 확인 후 게시.
-- **대사 제작 마스터 (필수)**: 먼저 `data/dialogue/profiles.json`와 `data/characters.json`을 읽는다. 20인의 연기 지침(말투, 행동 해석, 감정, 상대 호칭, 금지 표현, 모티프, 유사 캐릭터 구별)은 마스터에서 관리한다. 기존 traits·relations·lines·gameTweaks·withLines가 런타임 원본이며 프로필은 제작용이다. 임의로 성격·실력·관계·호칭을 수정하지 않는다.
+- **신규/확장 대사 팩 제작 파이프라인 필수**: `sdk/docs/DIALOGUE-GUIDE.md`의 제작 절차, `tools/dialogue-events/<gameId>.json` 명세, `node tools/dialogue.mjs plan/merge/check` 사용. AI가 문장을 직접 창작하고 도구는 분량·누락·병합·검수만 담당. 순수 솔로 제외, 수량 강제 금지. 실제 의미 검수 및 게임 연결 확인 후 게시.
+- **대사 제작 마스터 (필수)**: 먼저 `sdk/data/dialogue/profiles.json`와 `sdk/data/characters.json`을 읽는다. 20인의 연기 지침(말투, 행동 해석, 감정, 상대 호칭, 금지 표현, 모티프, 유사 캐릭터 구별)은 마스터에서 관리한다. 기존 traits·relations·lines·gameTweaks·withLines가 런타임 원본이며 프로필은 제작용이다. 임의로 성격·실력·관계·호칭을 수정하지 않는다.
 - 게임별 신규 대사는 실제 공개 이벤트와 발언자·대상이 일치해야 한다. 동석만으로 특정 상대가 공격받았다고 가정하지 않는다. 숨은 패·미래 결과·계산하지 않은 확률·의도를 발언하지 않는다. 윤서의 무작위 행동에 전략적 이유를 붙이지 않는다.
-- 대사 작성: 한국어, 8~35자 권장(40자 목표, 짧은 감탄사 허용), 아동 친화, 원작 문장 복제 금지. 모티프와 말버릇은 강제 반복하지 않는다. 기존 대사를 보존한다. 공용 엔진 2.0은 연결 완료. 신규 게임/대사 개편 시 `docs/DIALOGUE-GUIDE.md` 규격의 팩과 `ctx.dialogue.say`를 사용한다. 기존 게임은 `ctx.say` 호환 유지. 플립 7·노땡스에 시범 팩 적용 완료. 나머지 게임은 순차 적용.
+- 대사 작성: 한국어, 8~35자 권장(40자 목표, 짧은 감탄사 허용), 아동 친화, 원작 문장 복제 금지. 모티프와 말버릇은 강제 반복하지 않는다. 기존 대사를 보존한다. 공용 엔진 2.0은 연결 완료. 신규 게임/대사 개편 시 `sdk/docs/DIALOGUE-GUIDE.md` 규격의 팩과 `ctx.dialogue.say`를 사용한다. 기존 게임은 `ctx.say` 호환 유지. 플립 7·노땡스에 시범 팩 적용 완료. 나머지 게임은 순차 적용.
 - QA: `node tools/check-dialogue-profiles.mjs`로 마스터와 캐릭터 명단 일치 검사. 대사의 실제 캐릭터성은 추가 의미 검수 필요.
 - **캐릭터는 사용자가 직접 이름을 불러 준 것만 만든다.** AI가 임의로 만들지 않는다(예전에 21명 임의 생성 → 전부 삭제).
 - 성향·말투는 AI가 **검색으로 조사**해 만든다. **원작 대사를 그대로 옮기지 않고 말투만 살려** 새로 쓴다.
 - 같은 작품이라도 연관이 있으면 **가볍게** 돕는 상호작용(트롤 수준 금지), 연관이 적으면 없어도 됨.
-- 데이터는 `data/characters.json`(id 영구, 재사용 금지). 초상화는 사용자가 앱 도감에서 직접 올린다(AI가 그리지 않음).
+- 데이터는 `sdk/data/characters.json`(id 영구, 재사용 금지). 초상화는 사용자가 앱 도감에서 직접 올린다(AI가 그리지 않음).
 - **솔로 게임에는 기본적으로 캐릭터가 나오지 않는다.**
-- **쉬움 캐릭터**(2026-12-01): 짱구·치이카와·하치와레·우사기(실력 2~3, 태그 `쉬움`) + **윤서**(`traits.random:true` = 무작위 행동). 무작위 캐릭터는 공통 코어(`core/runner.js randomAware`)가 게임의 `botChoose` 대신 합법 수 중 아무거나 고른다 → **게임은 따로 할 일 없음**(단, 봇 두뇌는 반드시 모듈 객체의 `botChoose`를 통해 부를 것). 승률 쏠림 검사는 `쉬움` 태그 캐릭터를 빼고 돌린다.
+- **쉬움 캐릭터**(2026-12-01): 짱구·치이카와·하치와레·우사기(실력 2~3, 태그 `쉬움`) + **윤서**(`traits.random:true` = 무작위 행동). 무작위 캐릭터는 공통 코어(`sdk/core/runner.js randomAware`)가 게임의 `botChoose` 대신 합법 수 중 아무거나 고른다 → **게임은 따로 할 일 없음**(단, 봇 두뇌는 반드시 모듈 객체의 `botChoose`를 통해 부를 것). 승률 쏠림 검사는 `쉬움` 태그 캐릭터를 빼고 돌린다.
 - 대사: 봇 행동은 빠르게, 말풍선은 `ctx.readMs(text)`만큼(3.5~7.5초) 머문다. 로그에도 남긴다.
 
 ---
@@ -188,7 +188,7 @@ export default {
 - 그림 숫자 팩을 실제 설치한 테스트 상태와 미설치, 텍스트만 상태를 모두 검증한다. 단순 API 호출이나 CI 성공을 실제 그림 출력 확인으로 보고하지 않는다. 실제 기기 검증과 브라우저 검증은 구분한다.
 
 ### 7-B. 신규 등록 시 테마·숫자 계약 (2026-12-05)
-- 신규 활성 게임을 `games/index.json`에 추가할 때 `core/theme-spec.js`의 RECOMMENDED에 기존 10종 중 적합한 테마를 함께 등록한다. 엔진 미지원 사유가 있을 때는 명시적 제외/보류 정책을 기록한다. 게임 수 상수 하드코딩 금지.
+- 신규 활성 게임을 `games/index.json`에 추가할 때 `sdk/core/theme-spec.js`의 RECOMMENDED에 기존 10종 중 적합한 테마를 함께 등록한다. 엔진 미지원 사유가 있을 때는 명시적 제외/보류 정책을 기록한다. 게임 수 상수 하드코딩 금지.
 - 숫자 테마 기본값은 RECOMMENDED를 공유하며, 기존 호환 예외는 보존한다. V2/V3는 실제 선택된 테마의 숫자 팩을 사용한다. 기존 legacy CLASSIC 목록에 신규 게임을 추가하는 것을 테마 자동 배정 조건으로 강제하지 않는다.
 - 주요 점수·자원은 7-A의 semanticRole을 명시한다. 예: `ctx.numberMotion?.bind(score,'score-'+seat,value,{tier:'standard',semanticRole:'score-total',minDigits:3})`. 숫자 엔진이 없을 때 원래 텍스트 표시를 유지한다.
 - 필수 등록·테마 배정 계약은 intake에서, 일반 변경의 해당 게임 브라우저 및 숫자 표현 검사는 배포 후 `tests/theme-assignment.test.mjs`, `tests/theme-v3-engine.test.mjs`, `tests/number-kit.test.mjs` 등 기존 검사를 활용하여 배정 누락·정적 폰트·FX 숫자 이미지·텍스트 fallback을 확인한다. 실제 팩 설치 상태는 설정의 그림 숫자 팩 검사에서 확인한다.
@@ -214,7 +214,7 @@ export default {
 - 게임판 배경 이미지도 사용자가 직접 올릴 수 있게.
 - UI 틀(테두리 스킨): 요소에 `data-skin="panel|button|card|bar"` 속성만 달면 된다(CSS 수정 불필요). 카드에는 `position:relative`.
 
-## 9. 연출(이펙트) — `fx.play` 장면 한 줄 (**상세 규격: `docs/FX-GUIDE.md`**)
+## 9. 연출(이펙트) — `fx.play` 장면 한 줄 (**상세 규격: `sdk/docs/FX-GUIDE.md`**)
 - 목표 수준: **마블스냅급**(모으기 → 터뜨리기 → 가라앉히기, 히트스톱, 화면 흔들림, 컷씬, 카드 재질, 빛 효과).
 - 게임은 **"무슨 일이 일어났는지"만** 말한다: `fx.play('hit', { from, to: 적, amount: 3 })`. 움직임·입자·WebGL 빛·소리(공용 소리 칸 id)·진동은 아카이브가 붙인다. 장면 25종: `deal draw play place move discard shuffle reveal gain loss score heal powerUp combo hit crit block eliminate alert impact turnStart roundEnd win lose cutscene`.
 - 게임 파일에서 `fx.js`를 **import하지 않는다.** 항상 이 한 줄로 받는다(제작방·자동 대전에서도 죽지 않게):
@@ -242,12 +242,12 @@ export default {
 
 ## 12. 멀티플레이 2.0 (최신 표준)
 
-**신규·기존 게임 이식은 [MULTIPLAYER-STANDARD.md](MULTIPLAYER-STANDARD.md)를 반드시 먼저 읽는다.** 이 문서의 과거 Wi-Fi 1:1/리본 관련 내용은 역사적 기록이다. 현재 공용 온라인·로컬 연결, 최대 인간 4명, 좌석별 정보 보호, AI 대타·재접속 계약을 적용한다. 게임은 자체 전송 코드를 만들지 않고 meta.net/viewFor/ctx.net 계약에 집중한다. 실기기 검증 미완료 항목은 완료로 표시하지 않는다.
+**신규·기존 게임 이식은 [MULTIPLAYER-STANDARD.md](../sdk/docs/MULTIPLAYER-STANDARD.md)를 반드시 먼저 읽는다.** 이 문서의 과거 Wi-Fi 1:1/리본 관련 내용은 역사적 기록이다. 현재 공용 온라인·로컬 연결, 최대 인간 4명, 좌석별 정보 보호, AI 대타·재접속 계약을 적용한다. 게임은 자체 전송 코드를 만들지 않고 meta.net/viewFor/ctx.net 계약에 집중한다. 실기기 검증 미완료 항목은 완료로 표시하지 않는다.
 
 ---
 
 ## 13. 테스트·배포 체크리스트
-1. 배포 전: 문법·빌드·영구 ID·저장/연결 호환·충돌 등 최소 안전 확인만 선행한다. 배포 후: 일반 변경의 Chromium 기본 부팅 및 변경 대상의 단위/실제 동작 집중 검사와 `node tests/core.test.mjs`, 전체 게임별 검사와 브라우저 테스트(`python3 tests/browser.test.py`, 한 판 끝까지). 공용 intake의 assets/compat 및 보호 규칙은 유지한다. 신규 게임 인원별 1판 smoke 및 기본 저장/시드 계약만 선행하고 인원별 200판 정밀 계약은 배포 후 실행한다. 저장·프로토콜·신규 연결 등 고위험 변경의 영향 안전 검사는 선행한다.
+1. 배포 전: 문법·빌드·영구 ID·저장/연결 호환·충돌 등 최소 안전 확인만 선행한다. 배포 후: 일반 변경의 Chromium 기본 부팅 및 변경 대상의 단위/실제 동작 집중 검사와 `node tests/core.test.mjs`, 전체 게임별 검사와 브라우저 테스트(`python3 tests/browser.test.py`, 한 판 끝까지). 공용 intake의 sdk/assets/compat 및 보호 규칙은 유지한다. 신규 게임 인원별 1판 smoke 및 기본 저장/시드 계약만 선행하고 인원별 200판 정밀 계약은 배포 후 실행한다. 저장·프로토콜·신규 연결 등 고위험 변경의 영향 안전 검사는 선행한다.
    - 브라우저 테스트는 **한 번에 하나만** 돌린다(동시에 돌리면 서로 망가짐).
    - `/tmp/portrait-test.png`, `/tmp/frame-test.png`(아무 PNG)가 필요. 소리 브라우저 테스트는 `/tmp/snd_a.wav`(0.31초)·`snd_b.wav`(0.43초)·`snd_v.wav`·`snd_mage.wav`·`test_bgm.wav`(아무 길이, ffmpeg sine으로 만들면 됨).
 2. `node tools/build.mjs` (오프라인 파일 목록 `precache.json` 갱신).
@@ -269,16 +269,16 @@ export default {
 - **노땡스 v2.1.0 부활**: 칩 기회비용·공개정보 몬테카를로·캐릭터별 상대 예측·엔드게임 역산, fx.play 연결, 아트 준비. 구 v1.9 비교용 보존.
 - **개발 중단(숨김, 코드 보관)**: 레지사이드 · 러브레터 · 퀘스트 오버 커피
 - **단독 프로젝트**: 검과 패(궨트 RPG, 저장소 `darkru2004/Gwent`) · 언매치드 · 재의 문(Ashgate)
-- 연출 엔진 v2 4단계 완료: 소리 체계 · 컷씬 · **장면 묶음 `fx.play`(25종)** · 카드 재질 · WebGL 빛 효과. 규격은 `docs/FX-GUIDE.md`.
+- 연출 엔진 v2 4단계 완료: 소리 체계 · 컷씬 · **장면 묶음 `fx.play`(25종)** · 카드 재질 · WebGL 빛 효과. 규격은 `sdk/docs/FX-GUIDE.md`.
 - **개인용 패키지(Wi-Fi 대전 전용)**: 폭발 고양이 v0.8 · 우노 v1.0(방 번호 Wi-Fi 대전). 혼자 하는 판은 정식 게임으로.
-- **앞으로(2026-12-01 결정)**: 코드는 GitHub, 그림·소리·원작 문구는 게임별 자산 JSON(2장). 리본은 빌드 때 Boardarchive 코드를 가져다 씀. 우노·폭발 고양이는 공통 구조 완성 후 이식. 진행 상황은 `docs/HANDOFF.md`, 파일 위치·의존 관계는 `docs/STRUCTURE-MAP.md`, 연출 가져다 쓰는 법은 `docs/FX-ANNOUNCE.md`.
+- **앞으로(2026-12-01 결정)**: 코드는 GitHub, 그림·소리·원작 문구는 게임별 자산 JSON(2장). 리본은 빌드 때 Boardarchive 코드를 가져다 씀. 우노·폭발 고양이는 공통 구조 완성 후 이식. 진행 상황은 `docs/HANDOFF.md`, 파일 위치·의존 관계는 `docs/STRUCTURE-MAP.md`, 연출 가져다 쓰는 법은 `sdk/docs/FX-ANNOUNCE.md`.
 - **알려진 어긋남**: 기존 게임 11개는 아직 `fx.play`를 쓰지 않는다(새 게임은 처음부터 `fx.play`). (리본은 2026-12-01부터 복사본 대신 고정 커밋의 Boardarchive 파일을 그대로 씀 — 리본 `boardarchive.lock.json`.) 자세한 표는 `docs/STRUCTURE-MAP.md`.
 - 아카이브 자체(업적 등)는 나중에 크게 개편 예정.
 
 
 ## 공용 UI 적용 작업지시서 (현행 링크)
 
-과거 CLASSIC 단계별 작업 규격 및 게임별 안전 계약은 [THEME-STANDARD.md](THEME-STANDARD.md)에 통합했다. 현재 테마 배정·화면은 최신 사용자 지시와 실제 소스를 기준으로 판단한다.
+과거 CLASSIC 단계별 작업 규격 및 게임별 안전 계약은 [THEME-STANDARD.md](../sdk/docs/THEME-STANDARD.md)에 통합했다. 현재 테마 배정·화면은 최신 사용자 지시와 실제 소스를 기준으로 판단한다.
 
 
 
@@ -289,4 +289,4 @@ export default {
 
 
 ## 현행 문서 진입점
-[INDEX.md](INDEX.md) 및 [아트 표준](ART-STANDARD.md), [테마·UI](THEME-STANDARD.md). 과거 문서는 고정 기록 [HISTORY.md](HISTORY.md) 참조. 신규 MD는 사용자 명시 승인 없이 생성하지 않는다.
+[INDEX.md](INDEX.md) 및 [아트 표준](../sdk/docs/ART-STANDARD.md), [테마·UI](../sdk/docs/THEME-STANDARD.md). 과거 문서는 고정 기록 [HISTORY.md](HISTORY.md) 참조. 신규 MD는 사용자 명시 승인 없이 생성하지 않는다.

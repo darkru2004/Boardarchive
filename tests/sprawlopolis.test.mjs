@@ -1,13 +1,13 @@
 // 스프롤로폴리스 고정 테스트: 규칙(준비·놓기·도로·블록 점수·카드 넘기기·솔로) · 점수 조건 · 협력 결과 · 봇 · 클리어율 · 확장 구조.
 import fs from 'fs';
-import sp, { SETS, cellsOf, scoreOf, targetOf } from '../games/sprawlopolis.js';
-import { makeRng } from '../core/rng.js';
-import { contractCheck, simulate } from '../core/runner.js';
-import { drawSeats } from '../core/seating.js';
-import { buildRecord } from '../core/records.js';
-import { validateRecord } from '../core/schema.js';
+import sp, { SETS, cellsOf, scoreOf, targetOf } from '../games/sprawlopolis/sprawlopolis.js';
+import { makeRng } from '../sdk/core/rng.js';
+import { contractCheck, simulate } from '../sdk/core/runner.js';
+import { drawSeats } from '../sdk/core/seating.js';
+import { buildRecord } from '../sdk/core/records.js';
+import { validateRecord } from '../sdk/core/schema.js';
 import { test, assert, eq, throws, report } from './harness.mjs';
-const CH = JSON.parse(fs.readFileSync(new URL('../data/characters.json', import.meta.url), 'utf8')).characters;
+const CH = JSON.parse(fs.readFileSync(new URL('../sdk/data/characters.json', import.meta.url), 'utf8')).characters;
 const entry = JSON.parse(fs.readFileSync(new URL('../games/index.json', import.meta.url), 'utf8')).games.find(g => g.id === 'sprawlopolis');
 const T = sp._t, G = '스프롤로폴리스';
 const P = n => Array.from({ length: n }, (_, i) => ({ seat: i, human: i === 0, characterId: null }));

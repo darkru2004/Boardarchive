@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeRng } from '../core/rng.js';
-import { parseCharacters } from '../core/characters.js';
-import { buildPlayers,createTakeoverManager } from '../core/runner.js';
-import { makeNetHost,makeNetGuest,memoryLinkPair } from '../core/netplay.js';
-import { buildRecord } from '../core/records.js';
-import { validateRecord } from '../core/schema.js';
-import { guestPlayers,applyGuestTakeover } from '../src/netguest.js';
-const characters=parseCharacters(JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url)))).characters;
+import { makeRng } from '../sdk/core/rng.js';
+import { parseCharacters } from '../sdk/core/characters.js';
+import { buildPlayers,createTakeoverManager } from '../sdk/core/runner.js';
+import { makeNetHost,makeNetGuest,memoryLinkPair } from '../sdk/core/netplay.js';
+import { buildRecord } from '../sdk/core/records.js';
+import { validateRecord } from '../sdk/core/schema.js';
+import { guestPlayers,applyGuestTakeover } from '../platform/src/netguest.js';
+const characters=parseCharacters(JSON.parse(readFileSync(new URL('../sdk/data/characters.json',import.meta.url)))).characters;
 const makeSeats=n=>Array.from({length:n},(_,seat)=>seat===0?{seat,human:true,characterId:null}:{seat,human:false,remote:true,name:'손님 '+seat,characterId:null});
 const pause=async()=>{for(let i=0;i<60;i++)await Promise.resolve()};
 {

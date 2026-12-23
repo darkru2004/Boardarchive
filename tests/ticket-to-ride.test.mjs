@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import game,{TTRCore as C,TTR_MAPS as maps,validMaps} from '../games/ticket-to-ride.js';
+import game,{TTRCore as C,TTR_MAPS as maps,validMaps} from '../games/ticket-to-ride/ticket-to-ride.js';
 import fs from 'node:fs';
 function rng(seed){let x=seed>>>0;let next=()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);return {next,int:n=>Math.floor(next()*n),pick:a=>a[Math.floor(next()*a.length)]}}
 const traits=[[8,4,2,9],[9,8,6,5],[6,9,9,3],[4,2,3,5],[7,5,7,6],[9,3,4,10],[8,4,3,7],[4,3,5,4],[10,7,4,6],[5,8,9,2],[8,5,3,7],[10,4,9,6],[2,6,9,1],[2,1,2,6],[3,3,6,4],[3,8,10,0],[1,5,5,5],[6,1,2,8],[7,5,6,7],[5,4,5,5]].map(([skill,aggression,risk,patience],i)=>({skill,aggression,risk,patience,random:i===16}));

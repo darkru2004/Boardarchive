@@ -1,6 +1,6 @@
 // Quests Over Coffee 규칙 테스트 — 손으로 만든 장면 + 봇 대량 플레이(불변식·종료·클리어율)
-import mod, { QUESTS, ITEMS, ENVS, SHOPS, card, legalMoves, applyMove, botChoose, result, scoreOf, gradeOf, boardPossible, helpCost, shopCost, outcomeOf, analysisOf, _internal as I } from '../games/qoc.js';
-import { makeRng } from '../core/rng.js';
+import mod, { QUESTS, ITEMS, ENVS, SHOPS, card, legalMoves, applyMove, botChoose, result, scoreOf, gradeOf, boardPossible, helpCost, shopCost, outcomeOf, analysisOf, _internal as I } from '../games/_archived/qoc/qoc.js';
+import { makeRng } from '../sdk/core/rng.js';
 let pass = 0, fail = 0;
 const t = (name, cond) => { if (cond) pass++; else { fail++; console.log('  ✗ ' + name); } };
 const rng = makeRng(5);

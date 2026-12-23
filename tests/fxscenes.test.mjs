@@ -1,12 +1,12 @@
 // 공용 장면 묶음(fx.play) 규격 점검 — 노드에서 돈다(화면 없이 규격만).
 import { readFileSync } from 'node:fs';
-import { SCENES, SCENE_NAMES, SCENE_ALIAS, SCENE_DOC, fromBag } from '../src/fxscenes.js';
-import { SYNTH_ALIAS, SFX_NAMES, NOFX } from '../src/fx.js';
+import { SCENES, SCENE_NAMES, SCENE_ALIAS, SCENE_DOC, fromBag } from '../sdk/src/fxscenes.js';
+import { SYNTH_ALIAS, SFX_NAMES, NOFX } from '../sdk/src/fx.js';
 let ok = 0, n = 0;
 const t = (name, fn) => { n++; try { fn(); ok++; console.log('  ✅ ' + name); } catch (e) { console.log('  ❌ ' + name + ' → ' + e.message); } };
 const assert = (c, m) => { if (!c) throw new Error(m || 'assert'); };
-const sounds = JSON.parse(readFileSync(new URL('../core/sounds.json', import.meta.url), 'utf8')).slots;
-const src = readFileSync(new URL('../src/fxscenes.js', import.meta.url), 'utf8');
+const sounds = JSON.parse(readFileSync(new URL('../sdk/core/sounds.json', import.meta.url), 'utf8')).slots;
+const src = readFileSync(new URL('../sdk/src/fxscenes.js', import.meta.url), 'utf8');
 
 t('장면이 20개 이상이고 모든 장면에 설명(SCENE_DOC)이 있다', () => {
   assert(SCENE_NAMES.length >= 20, SCENE_NAMES.length);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import rules,{layouts} from '../games/food-chain-island-rules.js';
-import {makeRng} from '../core/rng.js';
+import rules,{layouts} from '../games/food-chain-island/food-chain-island-rules.js';
+import {makeRng} from '../sdk/core/rng.js';
 test('200 seeded base games terminate without illegal actions or lost cards',()=>{
  for(let seed=1;seed<=200;seed++){
   const rng=makeRng(seed);let s=rules.newGame({rng}),steps=0;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as E from '../games/railroad-ink-engine.js';
-import * as G from '../games/railroad-ink.js';
+import * as E from '../games/railroad-ink/railroad-ink-engine.js';
+import * as G from '../games/railroad-ink/railroad-ink.js';
 function seeded(seed=1){return {next(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}}}
 test('official board, routes and score',()=>{
  assert.equal(Object.keys(E.ROUTES).length,15);

@@ -14,8 +14,8 @@ try:
         page.route('**/__dice_fixture__',lambda route:route.fulfill(status=200,content_type='text/html',body='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><main id="root"></main>'))
         page.goto(f'http://127.0.0.1:{srv.server_port}/__dice_fixture__')
         page.evaluate("""async()=>{
-          const {default:game}=await import('/games/qwixx.js');
-          const {makeRng}=await import('/core/rng.js');
+          const {default:game}=await import('/games/qwixx/qwixx.js');
+          const {makeRng}=await import('/sdk/core/rng.js');
           const rng=makeRng(8),players=[{seat:0,human:true,name:'나'},{seat:1,name:'AI',traits:{skill:5}}];
           const s=game.newGame({players,rng,options:{mode:'base'}});s.active=0;s.cursor=0;
           window.qx={saved:null};
@@ -31,8 +31,8 @@ try:
         assert page.locator('.ba-dice-presenter canvas').count()==1
         page.evaluate('window.qx.handle.destroy()')
         report=page.evaluate("""async()=>{
-          const {createDicePresenter,flashSpecs,qwixxSpecs}=await import('/src/dice-presenter.js');
-          const {DiceCanvas}=await import('/src/dice.js');
+          const {createDicePresenter,flashSpecs,qwixxSpecs}=await import('/sdk/src/dice-presenter.js');
+          const {DiceCanvas}=await import('/sdk/src/dice.js');
           const assert=(v,m)=>{if(!v)throw Error(m)};
           const root=document.querySelector('#root');root.replaceChildren();
           const fallback=document.createElement('div');root.append(fallback);
@@ -53,7 +53,7 @@ try:
           assert(canvas.dataset.dicePlanner==='worker','large worker');
           assert(dice.world.width===10.8&&dice.world.height===5.8,'large tray dimensions');
           const bytes=+canvas.dataset.dicePlanBytes;assert(bytes===187*12*7*8,'packed bytes');dice.dispose();
-          const {createVegasDice}=await import('/games/las-vegas-dice.js');
+          const {createVegasDice}=await import('/games/las-vegas/las-vegas-dice.js');
           const vegas=createVegasDice({ctx:{diceSpeed:2,themeMaster:{mode:'v4',components:{dice:{owner:'v4',themeId:'fantasy'}}}}});
           vegas.attach(next,big,{key:'theme-static'});
           const themed=root.querySelector('.lv-dice-canvas');assert(themed.dataset.diceSurface==='leather'&&themed.dataset.diceMaterial==='crystal','Vegas V4 finish');vegas.destroy();

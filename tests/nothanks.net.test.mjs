@@ -1,8 +1,8 @@
 // 3~7인 각 160판: 칩/덱 보호, 합법 수, 오래된 요청, 이탈 및 최종 점수.
 import assert from 'node:assert/strict';
-import nt from '../games/nothanks-revival.js';
-import {makeRng} from '../core/rng.js';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
+import nt from '../games/nothanks/nothanks-revival.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 let games=0,moves=0,rejects=0,forced=0,passes=0,takes=0,hidden=0,drop=0,stale=0;
 for(let n=3;n<=7;n++)for(let seed=0;seed<160;seed++){

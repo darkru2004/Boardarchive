@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createGame,transition,legalBets,legalVip,publicView,result,spotsFor} from "../games/ready-set-bet-game.mjs";
-import {buildRecord,saveRecord} from "../core/records.js";
-import {chooseBet,chooseVip} from "../games/ready-set-bet-ai.mjs";
+import {createGame,transition,legalBets,legalVip,publicView,result,spotsFor} from "../games/ready-set-bet/ready-set-bet-game.mjs";
+import {buildRecord,saveRecord} from "../sdk/core/records.js";
+import {chooseBet,chooseVip} from "../games/ready-set-bet/ready-set-bet-ai.mjs";
 function seeded(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);}
 function play(n,seed,options={}){
  const rng=seeded(seed),bots=seeded(seed+123456);

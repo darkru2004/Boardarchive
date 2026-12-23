@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {SUPPORTED_SCENARIOS, newGame,legalMoves,applyMove,isOver,assertState,active,roster,legalResponses,wins,result} from '../games/for-northwood-engine.js';
+import {SUPPORTED_SCENARIOS, newGame,legalMoves,applyMove,isOver,assertState,active,roster,legalResponses,wins,result} from '../games/for-northwood/for-northwood-engine.js';
 
 function seeded(seed){let x=seed>>>0;return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}}
 const all=Array.from({length:32},(_,i)=>i);

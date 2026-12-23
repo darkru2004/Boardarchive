@@ -8,7 +8,7 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 server = ThreadingHTTPServer(('127.0.0.1', 0), Quiet)
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/theme-lab-v2/lab.html'
+url = f'http://127.0.0.1:{server.server_port}/labs/theme-v2/lab.html'
 try:
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=['--no-sandbox'])

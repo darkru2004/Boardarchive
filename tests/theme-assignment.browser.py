@@ -33,7 +33,7 @@ try:
         expect(page.locator('#themeV2PilotStatus')).to_contain_text('자동 배정 시험 ON')
         registry=page.evaluate('(__ba.allGames||__ba.games).map(g=>({id:g.id,retired:!!g.retired,test:!!g.test}))')
         # Count actual registered recommendations separately from eligible renderers.
-        spec=page.evaluate("""async()=>{const s=await import('/core/theme-spec.js'),a=await import('/core/theme-assignment.js');return {recommended:s.RECOMMENDED,excluded:s.AUTO_EXCLUDED,hold:a.AUTO_RENDER_HOLD}}""")
+        spec=page.evaluate("""async()=>{const s=await import('/sdk/core/theme-spec.js'),a=await import('/sdk/core/theme-assignment.js');return {recommended:s.RECOMMENDED,excluded:s.AUTO_EXCLUDED,hold:a.AUTO_RENDER_HOLD}}""")
         recommended=[g for g in registry if g['id'] in spec['recommended']]
         eligible=[g for g in recommended if not g['retired'] and not g['test'] and g['id'] not in spec['excluded'] and g['id'] not in spec['hold']]
         expect(page.locator('#themeV2Assignment summary')).to_contain_text(f'{len(recommended)}/{len(registry)}종 추천')

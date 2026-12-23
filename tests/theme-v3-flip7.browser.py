@@ -28,13 +28,13 @@ try:
             page.evaluate("window.__ba.activeGameCleanup?.()")
             assert page.locator('[data-v3-scope]').count()==0
         def inspect(theme,w):
-            result=page.evaluate("""() => {const r=document.querySelector('.g-flip7'),q=s=>[...r.querySelectorAll(s)],cs=e=>getComputedStyle(e),v=q('[data-v3-number-role=score-total]'),stats=q('[data-v3-number-role=score-round]');return {seats:q('.f7-seat').length,total:v.map(e=>[e.textContent,cs(e).fontSize,cs(e).fontWeight,cs(e).fontFamily,e.dataset.numberMode]),round:stats.map(e=>cs(e).fontSize),target:q('[data-v3-number-role=score-target]').map(e=>cs(e).fontSize),deck:q('[data-v3-number-role=deck-remaining]').map(e=>e.textContent),projected:q('[data-v3-number-role=score-projected]').map(e=>cs(e).fontSize),over:r.scrollWidth>r.clientWidth+2,clipped:q('.f7-total,.f7-v3-stat,.f7-actionwrap button').filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+2).map(e=>e.textContent),buttons:q('.f7-actionwrap button').filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect().height),theme:q('[data-v3-owner=v3]').map(e=>e.dataset.v3Theme),cardTheme:q('.f7-card[data-v3-owner],.f7-pile[data-v3-owner]').length,legacy:!!r.closest('[data-ui-theme],[data-ba-theme-v2],[data-skins]'),panel:cs(r.querySelector('.f7-seat')).backgroundColor}}""")
+            result=page.evaluate("""() => {const r=document.querySelector('.g-flip7'),q=s=>[...r.querySelectorAll(s)],cs=e=>getComputedStyle(e),v=q('[data-v3-number-role=score-total]'),stats=q('[data-v3-number-role=score-round]');return {seats:q('.f7-seat').length,total:v.map(e=>[e.textContent,cs(e).fontSize,cs(e).fontWeight,cs(e).fontFamily,e.dataset.numberMode]),round:stats.map(e=>cs(e).fontSize),target:q('.f7-round [data-v3-number-role=objective]').map(e=>[e.textContent,cs(e).fontSize,e.dataset.numberMode]),deck:q('[data-v3-number-role=deck-remaining]').map(e=>e.textContent),projected:q('[data-v3-number-role=score-projected]').map(e=>cs(e).fontSize),over:r.scrollWidth>r.clientWidth+2,clipped:q('.f7-total,.f7-v3-stat,.f7-actionwrap button').filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+2).map(e=>e.textContent),buttons:q('.f7-actionwrap button').filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect().height),theme:q('[data-v3-owner=v3]').map(e=>e.dataset.v3Theme),cardTheme:q('.f7-card[data-v3-owner],.f7-pile[data-v3-owner]').length,legacy:!!r.closest('[data-ui-theme],[data-ba-theme-v2],[data-skins]'),panel:cs(r.querySelector('.f7-seat')).backgroundColor}}""")
             assert result['seats']>=3,result
             assert len(result['total'])==result['seats'],result
             assert all(x[1:]==result['total'][0][1:] for x in result['total']),result
             assert result['total'][0][1:3]==['24px','800'] and result['total'][0][4]=='text',result
             assert result['round']==['16px']*result['seats'],result
-            assert result['target']==['14px']*result['seats'],result
+            assert result['target']==[['200','14px','text']],result
             assert len(result['deck'])==1 and result['deck'][0].isdigit(),result
             assert result['projected']==['16px']*result['seats'],result
             assert not result['over'] and not result['clipped'],(theme,w,result)
@@ -99,7 +99,7 @@ try:
         assert total.count()>=3
         assert total.count()==page.locator('[data-v3-number-role=score-total][data-number-mode=text]').count()
         assert rnd.count()==page.locator('[data-v3-number-role=score-round][data-number-mode=text]').count()
-        assert page.locator('[data-v3-number-role=score-target][data-number-mode=atlas],[data-v3-number-role=deck-remaining][data-number-mode=atlas]').count()==0
+        assert page.locator('[data-v3-number-role=objective][data-number-mode=atlas],[data-v3-number-role=deck-remaining][data-number-mode=atlas]').count()==0
         assert all(v.strip().lstrip('-').isdigit() for v in total.all_text_contents()),total.all_text_contents()
         page.screenshot(path='/tmp/theme-v3-flip7/installed-atlas.png',full_page=True)
         leave()
@@ -123,8 +123,8 @@ try:
         page.goto(f'http://127.0.0.1:{srv.server_port}/precache.json')
         page.set_content('<meta name="viewport" content="width=device-width, initial-scale=1"><main id="fixture"></main>')
         page.evaluate("""async () => {
-            const {default:game}=await import('/games/flip7.js');
-            const {makeRng}=await import('/core/rng.js');
+            const {default:game}=await import('/games/flip7/flip7.js');
+            const {makeRng}=await import('/sdk/core/rng.js');
             const players=Array.from({length:4},(_,seat)=>({seat,human:seat===0,characterId:'test-'+seat,name:seat?'캐릭터 '+seat:'나',initial:'A',color:'#547267'}));
             window.fixture=game.mount(document.querySelector('#fixture'),{players,rng:makeRng(1),art:()=>[],say:()=> '긴 인사말입니다. '.repeat(20),readMs:()=>1600,delay:()=>60000,autosave:()=>{}});
         }""")

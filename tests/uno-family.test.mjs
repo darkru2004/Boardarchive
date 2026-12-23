@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import expansion from '../games/uno-expansion.js';
-import {makeRng} from '../core/rng.js';
-import {runBotGame} from '../core/runner.js';
-import {CLASSIC_PACKS,FAMILY_DECKS,SPIN_REFERENCE,MERCY_EXPANSION,MERCY_COINS,assembleClassic,assembleMercy,assertConservation} from '../games/uno-family-decks.js';
-import {newAllWild,allWildMoves,applyAllWild,allWildView,checkAllWild,chooseAllWild,allWildResult} from '../games/uno-all-wild-rules.js';
+import expansion from '../games/uno-family/uno-expansion.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {runBotGame} from '../sdk/core/runner.js';
+import {CLASSIC_PACKS,FAMILY_DECKS,SPIN_REFERENCE,MERCY_EXPANSION,MERCY_COINS,assembleClassic,assembleMercy,assertConservation} from '../games/uno-family/uno-family-decks.js';
+import {newAllWild,allWildMoves,applyAllWild,allWildView,checkAllWild,chooseAllWild,allWildResult} from '../games/uno-family/uno-all-wild-rules.js';
 const rngFor=(seed)=>{let x=seed;const next=()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);return {next,pick:a=>a[Math.floor(next()*a.length)],shuffle:a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(next()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}};};
 test('family catalog sizes and all classic subsets',()=>{
  const base=Array.from({length:108},(_,id)=>({id})), keys=Object.keys(CLASSIC_PACKS);

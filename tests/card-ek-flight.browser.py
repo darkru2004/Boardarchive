@@ -14,7 +14,7 @@ try:
    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
    page.goto(f'http://127.0.0.1:{PORT}/tests/')
    result=page.evaluate("""async()=>{
-    const game=(await import('/games/exploding-kittens.js')).default,{makeFx}=await import('/src/fx.js'),{makeRng}=await import('/core/rng.js');
+    const game=(await import('/games/exploding-kittens/exploding-kittens.js')).default,{makeFx}=await import('/sdk/src/fx.js'),{makeRng}=await import('/sdk/core/rng.js');
     localStorage.setItem('ba_fx','1');localStorage.setItem('ba_fxlv','3');localStorage.setItem('ba_fxspd','1');localStorage.setItem('ba_sfx','0');
     document.body.replaceChildren();document.body.style.margin='0';
     const shell=document.createElement('div');shell.style.cssText='transform:translate(0px,0px);contain:layout;max-width:100%;';document.body.append(shell);

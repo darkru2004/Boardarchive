@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Board Archive · Network Renderer Lab</title>
-<link rel="stylesheet" href="../src/network-renderer.css">
+<link rel="stylesheet" href="../sdk/src/network-renderer.css">
 <style>
 body{font:16px system-ui,sans-serif;background:#19232c;color:#edf3f7;margin:0;padding:20px}main{max-width:900px;margin:auto}svg{width:100%;height:auto;background:#293744;border-radius:12px;display:block}button,select{font:inherit;padding:10px;border-radius:6px;margin:4px;background:#eef1f5;color:#17212b}p{line-height:1.5}label{display:inline-block;margin:5px}
 </style></head><body><main><h1>Network Renderer Lab</h1><p>교차는 독립된 배관, 흰 점은 명시적으로 연결된 분기점. 선을 선택해 상태를 확인할 수 있어.</p>
@@ -10,7 +10,7 @@ body{font:16px system-ui,sans-serif;background:#19232c;color:#edf3f7;margin:0;pa
 <svg id="board" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" aria-label="연결망 시연"><g fill="#91a3b2" font-size="12"><text x="30" y="32">독립 교차</text><text x="340" y="32">명시적 합류</text></g><path d="M300 20V340" stroke="#516371" stroke-dasharray="5 8"/></svg>
 <p id="status" aria-live="polite">연결망 선택 대기</p></main>
 <script type="module">
-import {mountNetworkRenderer} from '../src/network-renderer.js';
+import {mountNetworkRenderer} from '../sdk/src/network-renderer.js';
 const by=id=>document.getElementById(id);let selected=null;
 const renderer=mountNetworkRenderer(by('board'),{onSelect:id=>{selected=id;by('status').textContent='선택: '+id;draw()}});
 const base=[

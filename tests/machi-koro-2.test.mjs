@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cards,C,newGame,legalMoves,applyMove,botChoose,isOver,price,viewFor,remoteMoveOK,settlement} from '../games/machi-koro-2-engine.js';
+import {cards,C,newGame,legalMoves,applyMove,botChoose,isOver,price,viewFor,remoteMoveOK,settlement} from '../games/machi-koro-2/machi-koro-2-engine.js';
 const rngFor=(seed)=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 const game=(n=3,promo=false)=>newGame({players:Array.from({length:n},(_,seat)=>({seat})),options:{promo},rng:rngFor(123)});
 const inventory=s=>{const counts={};const add=(id,n=1)=>counts[id]=(counts[id]||0)+n;for(const d of s.decks)for(const id of d)add(id);for(const m of s.market)for(const [id,n] of Object.entries(m))add(id,n);for(const p of s.players){for(const [id,n] of Object.entries(p.city))add(id,n);for(const id of p.landmarks)add(id)}return counts};

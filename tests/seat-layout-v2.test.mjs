@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {layoutSeats,swapGameSeats,humanAdjacency,canSeparateHumans} from '../core/seating.js';
-import {makeRng} from '../core/rng.js';
-import {mapGuests} from '../core/online-lobby.js';
+import {layoutSeats,swapGameSeats,humanAdjacency,canSeparateHumans} from '../sdk/core/seating.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {mapGuests} from '../sdk/core/online-lobby.js';
 const rng=makeRng(12345);
 let samples=0;
 for(let n=2;n<=10;n++)for(let h=2;h<=Math.min(4,n);h++){

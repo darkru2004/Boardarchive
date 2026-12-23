@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {characterExperience} from '../core/mastery.js';
-import {familiarity,rivalry,partnership,relationshipProfile,clubRelationships} from '../core/relationships.js';
-import {relationshipPanel} from '../src/relationshipview.js';
+import {characterExperience} from '../platform/core/mastery.js';
+import {familiarity,rivalry,partnership,relationshipProfile,clubRelationships} from '../platform/core/relationships.js';
+import {relationshipPanel} from '../platform/src/relationshipview.js';
 const chars=[{id:'levi',name:'리바이',initial:'리',color:'#555555',relations:[{id:'fern',type:'friend'}]},{id:'fern',name:'페른',initial:'페',color:'#777777',relations:[]},{id:'yunseo',name:'윤서',initial:'윤',color:'#999999',relations:[]},{id:'retired-bot',name:'퇴역',status:'retired',relations:[]}];
 const rec=(i,id,kind,win,gameId)=>({v:1,id:'record-'+i,at:new Date(Date.UTC(2026,0,1+i)).toISOString(),gameId:gameId||(kind==='coop'?'flash-point':kind==='role'?'embalming-girl':'uno'),gameVersion:'1',mode:kind==='coop'?'coop':'solo',...(kind==='coop'?{outcome:win?'win':'lose'}:{}),players:[{seat:0,human:true,characterId:null,rank:kind==='coop'?(win?1:2):win?1:2},{seat:1,human:false,characterId:id,rank:kind==='coop'?(win?1:2):win?2:1}]});
 const records=Array.from({length:12},(_,i)=>rec(i,'levi','competitive',i%2===0));

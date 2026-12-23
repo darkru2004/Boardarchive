@@ -1,11 +1,11 @@
 // 프라이데이 고정 테스트: 카드 데이터(룰북 수치) · 준비(레벨 1~4) · 싸움(이기기/지기/희생/파괴) · 능력 12종 · 노화 효과 · 더미 순환 · 단계 진행 · 해적 특수 5종 · 점수 · 규격.
 import fs from 'fs';
-import fr, { START_DEFS, AGING_DEFS, HAZARDS, PIRATES, evalFight, scoreOf } from '../games/friday.js';
-import { makeRng } from '../core/rng.js';
-import { contractCheck } from '../core/runner.js';
-import { buildRecord } from '../core/records.js';
+import fr, { START_DEFS, AGING_DEFS, HAZARDS, PIRATES, evalFight, scoreOf } from '../games/friday/friday.js';
+import { makeRng } from '../sdk/core/rng.js';
+import { contractCheck } from '../sdk/core/runner.js';
+import { buildRecord } from '../sdk/core/records.js';
 import { test, assert, eq, report } from './harness.mjs';
-const CH = JSON.parse(fs.readFileSync(new URL('../data/characters.json', import.meta.url), 'utf8')).characters;
+const CH = JSON.parse(fs.readFileSync(new URL('../sdk/data/characters.json', import.meta.url), 'utf8')).characters;
 const entry = JSON.parse(fs.readFileSync(new URL('../games/index.json', import.meta.url), 'utf8')).games.find(g => g.id === 'friday');
 const G = '프라이데이', P1 = [{ seat: 0, human: true, characterId: null }];
 const fresh = (level = 1, seed = 1) => fr.newGame({ players: P1, options: { level }, rng: makeRng(seed) });

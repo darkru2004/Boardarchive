@@ -1,4 +1,4 @@
-import {makeRng} from '../core/rng.js';
+import {makeRng} from '../sdk/core/rng.js';
 import * as rules from '../games/the-resistance/rules.js';
 import * as newAI from '../games/the-resistance/ai.js';
 import {resolve} from 'node:path';

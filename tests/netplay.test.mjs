@@ -1,19 +1,19 @@
-// 정식 게임 Wi-Fi 대전 공통 기반 시험: 손님 자리(좌석·기록·통계) · 방장/손님 세션(core/netplay.js) · 우노 숨은 정보(viewFor)
+// 정식 게임 Wi-Fi 대전 공통 기반 시험: 손님 자리(좌석·기록·통계) · 방장/손님 세션(sdk/core/netplay.js) · 우노 숨은 정보(viewFor)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { makeNetHost, makeNetGuest, memoryLinkPair } from "../core/netplay.js";
-import { drawSeats } from "../core/seating.js";
-import { buildPlayers } from "../core/runner.js";
-import { buildRecord } from "../core/records.js";
-import { validateRecord } from "../core/schema.js";
-import { characterStats, computeAchievements } from "../core/stats.js";
-import { compatInfo } from "../core/compat.js";
-import { makeRng } from "../core/rng.js";
-import { guestPlayers } from "../src/netguest.js";
-import uno from "../games/uno.js";
+import { makeNetHost, makeNetGuest, memoryLinkPair } from "../sdk/core/netplay.js";
+import { drawSeats } from "../sdk/core/seating.js";
+import { buildPlayers } from "../sdk/core/runner.js";
+import { buildRecord } from "../sdk/core/records.js";
+import { validateRecord } from "../sdk/core/schema.js";
+import { characterStats, computeAchievements } from "../platform/core/stats.js";
+import { compatInfo } from "../sdk/core/compat.js";
+import { makeRng } from "../sdk/core/rng.js";
+import { guestPlayers } from "../platform/src/netguest.js";
+import uno from "../games/uno-family/uno.js";
 
-const chars = JSON.parse(readFileSync(new URL("../data/characters.json", import.meta.url))).characters
-  ?? JSON.parse(readFileSync(new URL("../data/characters.json", import.meta.url)));
+const chars = JSON.parse(readFileSync(new URL("../sdk/data/characters.json", import.meta.url))).characters
+  ?? JSON.parse(readFileSync(new URL("../sdk/data/characters.json", import.meta.url)));
 const games = JSON.parse(readFileSync(new URL("../games/index.json", import.meta.url)));
 const list = Array.isArray(games) ? games : games.games;
 const unoEntry = list.find(g => g.id === "uno");
@@ -47,7 +47,7 @@ await ok("기록: 손님 자리가 있는 판은 형식 통과 + net 표시, 캐
   assert.deepEqual(validateRecord(rec), []); assert.equal(rec.net, true);
   const g = rec.players.find(p => p.remote); assert.equal(g.characterId, null); assert.equal(g.name, "손님");
   const st = characterStats([rec]); assert.ok(!("null" in st) && !(null in st));
-  computeAchievements([rec], JSON.parse(readFileSync(new URL("../data/achievements.json", import.meta.url))).achievements ?? JSON.parse(readFileSync(new URL("../data/achievements.json", import.meta.url))), { activeIds: chars.map(c => c.id), gameIds: ["uno"] });
+  computeAchievements([rec], JSON.parse(readFileSync(new URL("../platform/data/achievements.json", import.meta.url))).achievements ?? JSON.parse(readFileSync(new URL("../platform/data/achievements.json", import.meta.url))), { activeIds: chars.map(c => c.id), gameIds: ["uno"] });
   assert.ok(validateRecord({ ...rec, players: rec.players.map(p => p.remote ? { ...p, characterId: "x" } : p) }).length > 0);
 });
 

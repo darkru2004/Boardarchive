@@ -16,7 +16,7 @@ try:
         page=browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce")
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
-        page.goto(f"http://127.0.0.1:{port}/token-lab/")
+        page.goto(f"http://127.0.0.1:{port}/labs/token/")
         page.wait_for_function("document.querySelector('#revision').textContent==='0' && document.querySelectorAll('[data-token-id]').length>0")
         assert page.locator("#privacy-result").inner_text().startswith("PASS")
         page.wait_for_function("document.querySelector(\"#art-status\").textContent.includes(\"/ 27\")")

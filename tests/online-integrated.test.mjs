@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {createOnlineRoom,joinOnlineRoom,resumeOnlineRoom,ONLINE_URL} from '../core/online-link.js';
-import {makeNetHost,makeNetGuest} from '../core/netplay.js';
+import {createOnlineRoom,joinOnlineRoom,resumeOnlineRoom,ONLINE_URL} from '../sdk/core/online-link.js';
+import {makeNetHost,makeNetGuest} from '../sdk/core/netplay.js';
 export async function run(assert){
   const tickets=new Map(),requests=[];let serial=0,r;
   const tok=()=>String(++serial).padStart(64,'0'),response=(x,status=200)=>({ok:status<400,status,json:async()=>x});

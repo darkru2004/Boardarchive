@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import mod,{game} from '../games/onirim.js';
-import {makeRng} from '../core/rng.js';
+import mod,{game} from '../games/onirim/onirim.js';
+import {makeRng} from '../sdk/core/rng.js';
 const E=["book","glyphs","dreamcatchers","towers","premonitions","crossroads","oniverse"];
 let count=0,steps=0,wins=0;
 for(let mask=0;mask<128;mask++)for(let j=0;j<8;j++){

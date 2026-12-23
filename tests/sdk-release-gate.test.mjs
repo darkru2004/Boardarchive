@@ -23,8 +23,8 @@ test('duplicate ID, unsafe entry, absent compat and theme fail',()=>{
 });
 
 test('presentation changes remain fast; storage, protocol, host and worker changes use high-risk checks',()=>{
- assert.deepEqual(highRiskPaths(['src/style.css','games/flip7.js','docs/AI-GAME-RULES.md','docs/MULTIPLAYER-STANDARD.md','docs/ONLINE-INTEGRATED.md','docs/ONLINE-REGRESSION.md','src/number-kit.js']),[]);
- const risky=['core/storage.js','core/backup.js','core/compat.js','core/netplay.js','src/host.js','src/netguest.js','workers/multiplayer.js','sw.js','games/foo/protocol.js','docs/protocol.json'];
+ assert.deepEqual(highRiskPaths(['platform/src/style.css','games/flip7/flip7.js','docs/AI-GAME-RULES.md','sdk/docs/MULTIPLAYER-STANDARD.md','docs/ONLINE-INTEGRATED.md','docs/ONLINE-REGRESSION.md','sdk/src/number-kit.js']),[]);
+ const risky=['sdk/core/storage.js','sdk/core/backup.js','sdk/core/compat.js','sdk/core/netplay.js','platform/src/host.js','platform/src/netguest.js','workers/multiplayer.js','sw.js','games/foo/protocol.js','docs/protocol.json'];
  assert.deepEqual(highRiskPaths(risky),risky);
  assert.deepEqual(changedCompatibility([{id:'a',compatVersion:1,net:true}],[{id:'a',compatVersion:2,net:true}]),['a']);
  assert.deepEqual(changedCompatibility([{id:'a',compatVersion:1,net:true}],[{id:'a',compatVersion:1,net:true,name:'renamed'}]),[]);
@@ -89,14 +89,14 @@ test('fast release defers scoped ordinary browser QA until exact deployment and 
 import {classify,focusTests,connectivityFocus,diceFocus,onlyNewThemeRecommendations} from '../tools/sdk-release-scope.mjs';
 test('FAST RELEASE V2 uses conservative lanes and never treats control/runtime as docs',()=>{
  const m=path=>({status:'M',path}),c=(...paths)=>classify(paths.map(m));
- assert.equal(c('docs/AI-GAME-RULES.md','docs/MULTIPLAYER-STANDARD.md'),'docs');
- assert.equal(c('src/style.css','precache.json'),'visual');
- assert.equal(c('assets/ui/wood.webp','precache.json'),'visual');
- for(const path of ['README.md','docs/protocol.json','tools/docs-policy.json','tools/sdk-intake.mjs','.github/workflows/sdk-release.yml','src/app.js','src/host.js','core/storage.js','games/uno.js','games/index.json','sw.js','tests/sdk-release-gate.test.mjs','precache.json','unknown.txt'])assert.equal(c('docs/INDEX.md',path),'runtime',path);
- assert.equal(classify([m('src/style.css'),{status:'D',path:'src/old.css'}]),'runtime');
+ assert.equal(c('docs/AI-GAME-RULES.md','sdk/docs/MULTIPLAYER-STANDARD.md'),'docs');
+ assert.equal(c('platform/src/style.css','precache.json'),'visual');
+ assert.equal(c('sdk/assets/ui/wood.webp','precache.json'),'visual');
+ for(const path of ['README.md','docs/protocol.json','tools/docs-policy.json','tools/sdk-intake.mjs','.github/workflows/sdk-release.yml','platform/src/app.js','platform/src/host.js','sdk/core/storage.js','games/uno-family/uno.js','games/index.json','sw.js','tests/sdk-release-gate.test.mjs','precache.json','unknown.txt'])assert.equal(c('docs/INDEX.md',path),'runtime',path);
+ assert.equal(classify([m('platform/src/style.css'),{status:'D',path:'src/old.css'}]),'runtime');
  assert.equal(classify([m('docs/INDEX.md')],{manual:true}),'runtime');
  assert.equal(classify([]),'runtime');
- assert.deepEqual(focusTests([m('games/6-nimmt.js'),m('games/duel/presentation.mjs')],[{id:'six-nimmt',file:'6-nimmt.js'},{id:'7-wonders-duel',file:'7-wonders-duel.js'}],['tests/six-nimmt.test.mjs','tests/duel.browser.py','tests/uno.test.mjs']),['tests/duel.browser.py','tests/six-nimmt.test.mjs']);
+ assert.deepEqual(focusTests([m('games/six-nimmt/6-nimmt.js'),m('games/duel-family/shared/presentation.mjs')],[{id:'six-nimmt',file:'6-nimmt.js'},{id:'7-wonders-duel',file:'7-wonders-duel.js'}],['tests/six-nimmt.test.mjs','tests/duel.browser.py','tests/uno.test.mjs']),['tests/duel.browser.py','tests/six-nimmt.test.mjs']);
 });
 test('ordinary pushes do not fan out full regression; scheduled full uses deployed SHA',()=>{
  const w=readFileSync(new URL('../.github/workflows/sdk-release.yml',import.meta.url),'utf8');
@@ -115,15 +115,15 @@ test('ordinary pushes do not fan out full regression; scheduled full uses deploy
 test('new offline registrations skip unrelated scopes but actual network and shared theme changes do not',()=>{
  const m=path=>({status:'M',path}),old=[{id:'uno',file:'uno.js',net:{guests:1},players:{min:2,max:4},compatVersion:1}];
  const next=[...old,{id:'tiny-fixture',file:'tiny-fixture.js',players:{min:1,max:6},compatVersion:1}];
- const changes=[m('games/index.json'),m('core/theme-spec.js'),{status:'A',path:'games/tiny-fixture.js'}];
+ const changes=[m('games/index.json'),m('sdk/core/theme-spec.js'),{status:'A',path:'games/tiny-fixture.js'}];
  const before="export const RECOMMENDED=freezeDeep({\n uno:'retro',\n});\nexport const OTHER=1;\n";
  const after=before.replace(" uno:'retro',"," 'tiny-fixture':'nature',\n uno:'retro',");
  assert.equal(connectivityFocus(changes,old,next),false);
  assert.equal(onlyNewThemeRecommendations(before,after,old,next),true);
  assert.equal(diceFocus(changes,old,next,before,after),false);
  assert.equal(diceFocus(changes,old,next,before,after.replace('OTHER=1','OTHER=2')),true);
- assert.equal(diceFocus([...changes,m('src/dice.js')],old,next,before,after),true);
- assert.equal(connectivityFocus([...changes,m('core/netplay.js')],old,next),true);
+ assert.equal(diceFocus([...changes,m('sdk/src/dice.js')],old,next,before,after),true);
+ assert.equal(connectivityFocus([...changes,m('sdk/core/netplay.js')],old,next),true);
  const connected=next.map(g=>g.id==='tiny-fixture'?{...g,net:{guests:1}}:g);
  assert.equal(connectivityFocus(changes,old,connected),true);
  assert.deepEqual(connectionContractChanges(old,connected),['tiny-fixture']);
@@ -175,12 +175,12 @@ test('V4 quality scopes ignore workflow churn and registry display metadata, pre
  assert.ok(Object.values(scopes(['.github/workflows/sdk-connectivity.yml','tools/sdk-release-scope.mjs'])).every(v=>v===false));
  assert.equal(scopes(['games/index.json'],[{...a[0],name:'new'}]).connectivity_qa,false);
  assert.equal(scopes(['games/index.json'],[{...a[0],net:{guests:2}}]).connectivity_qa,true);
- assert.equal(scopes(['games/thirteen-clues.js']).connectivity_qa,true);
- assert.equal(scopes(['games/duel/presentation.mjs']).duel_qa,true);
- assert.equal(scopes(['games/uno.js']).card_qa,true);
- assert.equal(scopes(['games/ohanami.js']).ohanami_qa,true);
- assert.equal(scopes(['src/dice.js']).dice_qa,true);
- assert.equal(scopes(['src/board-drag.js']).board_qa,true);
+ assert.equal(scopes(['games/thirteen-clues/thirteen-clues.js']).connectivity_qa,true);
+ assert.equal(scopes(['games/duel-family/shared/presentation.mjs']).duel_qa,true);
+ assert.equal(scopes(['games/uno-family/uno.js']).card_qa,true);
+ assert.equal(scopes(['games/ohanami/ohanami.js']).ohanami_qa,true);
+ assert.equal(scopes(['sdk/src/dice.js']).dice_qa,true);
+ assert.equal(scopes(['sdk/src/board-drag.js']).board_qa,true);
 });
 
 // Ordinary runtime releases must never wait for Chromium. Preserve high-risk safety.

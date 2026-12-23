@@ -1,10 +1,10 @@
 // 레지사이드 고정 테스트: 공식 규칙(준비·내기 조합·무늬 힘·면역·격파·반격·광대·패배) · 협력 결과 · 봇이 하면 안 되는 실수 · 클리어율.
 import fs from 'fs';
-import rg, { playMoves, val, su, rk } from '../games/regicide.js';
-import { makeRng } from '../core/rng.js';
-import { contractCheck, simulate } from '../core/runner.js';
+import rg, { playMoves, val, su, rk } from '../games/_archived/regicide/regicide.js';
+import { makeRng } from '../sdk/core/rng.js';
+import { contractCheck, simulate } from '../sdk/core/runner.js';
 import { test, assert, eq, throws, report } from './harness.mjs';
-const CH = JSON.parse(fs.readFileSync(new URL('../data/characters.json', import.meta.url), 'utf8')).characters;
+const CH = JSON.parse(fs.readFileSync(new URL('../sdk/data/characters.json', import.meta.url), 'utf8')).characters;
 const entry = JSON.parse(fs.readFileSync(new URL('../games/index.json', import.meta.url), 'utf8')).archivedGames.find(g => g.id === 'regicide');
 const G = '레지사이드';
 const P = n => Array.from({ length: n }, (_, i) => ({ seat: i, human: i === 0, characterId: null }));

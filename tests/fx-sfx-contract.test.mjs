@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {makeFx,SoundHook,fxPrefs,SFX_NAMES,SYNTH_ALIAS} from '../src/fx.js';
-import {SCENES,SCENE_ALIAS} from '../src/fxscenes.js';
-import {slotsFor,findSlot} from '../core/sounds.js';
-const common=JSON.parse(readFileSync(new URL('../core/sounds.json',import.meta.url)));
+import {makeFx,SoundHook,fxPrefs,SFX_NAMES,SYNTH_ALIAS} from '../sdk/src/fx.js';
+import {SCENES,SCENE_ALIAS} from '../sdk/src/fxscenes.js';
+import {slotsFor,findSlot} from '../sdk/core/sounds.js';
+const common=JSON.parse(readFileSync(new URL('../sdk/core/sounds.json',import.meta.url)));
 const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games.filter(g=>!g.retired&&!g.test);
 for(const s of common.slots.filter(s=>s.kind==='sfx'))assert.deepEqual(SYNTH_ALIAS[s.id],[s.synth,s.pitch||1]);
-const lit=new Set([...readFileSync(new URL('../src/fxscenes.js',import.meta.url),'utf8').matchAll(/fx\.sfx\(\s*['"]([^'"]+)['"]/g)].map(m=>m[1]));
+const lit=new Set([...readFileSync(new URL('../sdk/src/fxscenes.js',import.meta.url),'utf8').matchAll(/fx\.sfx\(\s*['"]([^'"]+)['"]/g)].map(m=>m[1]));
 for(const id of [...lit,'hit.light','hit.heavy'])assert.equal(findSlot(slotsFor(common,null),id)?.kind,'sfx');
 let n=0;
 for(const g of games){
@@ -41,20 +41,23 @@ const silent=makeFx({fast:true});silent.sfx('ui.tap');await silent.play('turnSta
 SoundHook.play=prev;SoundHook.stopSfx=stop;SoundHook.stopVoice=voice;
 console.log('FX/SFX contracts: '+games.length+' active modules, '+n+' literal sound calls, '+Object.keys(SCENES).length+' scene definitions, explicit event dedupe and per-session ownership passed');
 
+// Current shared FX adapters: verify the actual event calls (not unrelated
+// string literals left in rules). The upgraded cardAction scenes replace
+// old generic loss/place/powerUp calls while preserving their semantic effects.
 const legacyCoverage={
- 'kingdomino.js':['place','reveal'],
- 'splendor.js':['score'],
- 'sprawlopolis.js':['loss','score'],
- 'friday.js':['heal','loss','powerUp'],
- 'agentdecker.js':['powerUp','alert'],
- 'maquis.js':['place','gain','powerUp']
+ 'kingdomino.js':[/fx\.sfx\('tile\.place'\)/,/fx\.play\('cardAction',\s*\{[^}]*kind:'tileJoin'/,/fx\.play\('reveal'/],
+ 'splendor.js':[/numberMotion\?\.popup\?\.\(at,amount/,/fx\.glow\(at/],
+ 'sprawlopolis.js':[/fx\.play\('cardAction',\s*\{[^}]*kind:L\.gain<0\?'penalty':'scoreChain'/],
+ 'friday.js':[/fx\.play\(e\.d>0\?'heal':'loss'/,/fx\.play\('cardAction',\s*\{[^}]*kind:e\.k==='use'\?'equipmentLock':'charge'/],
+ 'agentdecker.js':[/fx\.play\('cardAction',\s*\{[^}]*kind:'equipmentLock'/,/fx\.play\('cardAction',\s*\{[^}]*kind:'alarmSweep'/],
+ 'maquis.js':[/fx\.play\('cardAction',\s*\{[^}]*kind:e\.k==='arrest'\?'alarmSweep':'patrolSweep'/,/fx\.play\('gain'/,/fx\.play\('cardAction',\s*\{[^}]*kind:'seal'/]
 };
 for(const [file,events] of Object.entries(legacyCoverage)){
- const s=readFileSync(new URL('../games/'+file,import.meta.url),'utf8');
- for(const name of events){assert.ok(SCENES[name],name+' scene missing');assert.ok(s.includes("'"+name+"'"),file+' '+name+' event missing');}
+ const s=readFileSync(new URL('../games/'+(games.find(e=>e.file.split('/').pop()===file)?.file??file),import.meta.url),'utf8');
+ for(const event of events)assert.match(s,event,file+' shared FX integration missing');
  assert.match(s,/fx\??\.play\s*\(/,file+' common scene adapter missing');
  assert.match(s,/'win'\s*:\s*'lose'/,file+' terminal scene missing');
 }
-const kd=readFileSync(new URL('../games/kingdomino.js',import.meta.url),'utf8');
+const kd=readFileSync(new URL('../games/kingdomino/kingdomino.js',import.meta.url),'utf8');
 assert.match(kd,/numberMotion\?\.popup\?\.\(bd, gain/,'Kingdomino shared score popup missing');assert.match(kd,/fx\.float\(tgt, `\$\{gain/,'Kingdomino score fallback missing');
 console.log('FX master: six legacy integration source contracts passed (static only)');

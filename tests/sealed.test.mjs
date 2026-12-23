@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import game,{validate,restore,themeFor,artRef,artURL,EXTRA_CASES,initial as makeState,createAdultLock,verifyAdultLock,validAdultLock,isDocumentCard,mountTable,frameHole,recipeRequiresOrder,recipeMatches,taskText} from '../games/sealed.js';
+import game,{validate,restore,themeFor,artRef,artURL,EXTRA_CASES,initial as makeState,createAdultLock,verifyAdultLock,validAdultLock,isDocumentCard,mountTable,frameHole,recipeRequiresOrder,recipeMatches,taskText} from '../games/sealed/sealed.js';
 const initial=game.newGame();
 const checked=validate(initial.scenario);
 assert.equal(checked.ok,true);assert.equal(checked.states,49);assert.equal(checked.reachedCards,40);assert.equal(checked.dead,0);

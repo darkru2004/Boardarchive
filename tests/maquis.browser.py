@@ -9,7 +9,7 @@ def check(name, fn):
     try: fn(); results.append((name, True, ""))
     except Exception as e: results.append((name, False, str(e)[:300]))
 RNG = "const R={next:Math.random,int:k=>Math.floor(Math.random()*k),pick:a=>a[Math.floor(Math.random()*a.length)],shuffle(a){const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}};"
-DRIVE = "async (stopAt) => {const mod=(await import('/games/maquis.js')).default; const r=document.querySelector('.g-maquis')._mq;" + RNG + """
+DRIVE = "async (stopAt) => {const mod=(await import('/games/maquis/maquis.js')).default; const r=document.querySelector('.g-maquis')._mq;" + RNG + """
   let n=0; while(!r.s.over && n<600 && (stopAt==null||n<stopAt)){ const c=mod.botChoose(r.s,{},R); r.run(c.move); await new Promise(z=>setTimeout(z,8)); n++; }
   return {n, over:r.s.over, turn:r.s.turn}}"""
 try:
@@ -39,7 +39,7 @@ try:
             page.click(".g-maquis [data-do='ov:patrol']"); page.wait_for_selector(".g-maquis .mq-clip"); page.keyboard.press("Escape")
         check("규칙·옵션·순찰 카드 창이 열리고 닫힌다", overlays)
         def to_action():
-            page.evaluate("async()=>{const mod=(await import('/games/maquis.js')).default; const r=document.querySelector('.g-maquis')._mq;" + RNG + " while(r.s.phase==='place'){const c=mod.botChoose(r.s,{},R); r.run(c.move); await new Promise(z=>setTimeout(z,8));}}")
+            page.evaluate("async()=>{const mod=(await import('/games/maquis/maquis.js')).default; const r=document.querySelector('.g-maquis')._mq;" + RNG + " while(r.s.phase==='place'){const c=mod.botChoose(r.s,{},R); r.run(c.move); await new Promise(z=>setTimeout(z,8));}}")
             page.wait_for_timeout(200)
             loc = page.evaluate("Object.keys(document.querySelector('.g-maquis')._mq.s.occ).find(k=>document.querySelector('.g-maquis')._mq.s.occ[k].t==='r')")
             page.locator(f".g-maquis .mq-hot[data-loc={loc}]").click(); page.wait_for_selector(".g-maquis .mq-pop [data-do^='retrieve']")

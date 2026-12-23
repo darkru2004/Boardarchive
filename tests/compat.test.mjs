@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, assert, eq, report } from './harness.mjs';
-import { PROTOCOL_VERSION, compatInfo, compatOf, isHello, checkCompat, canResume, validateCompatFields, compatRegressions } from '../core/compat.js';
-import { LanLink, makeHostSession, makeGuestSession } from '../core/multiplayer.js';
+import { PROTOCOL_VERSION, compatInfo, compatOf, isHello, checkCompat, canResume, validateCompatFields, compatRegressions } from '../sdk/core/compat.js';
+import { LanLink, makeHostSession, makeGuestSession } from '../sdk/core/multiplayer.js';
 import { currentIds, diffIds, readSnapshot } from '../tools/permanent-ids.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');

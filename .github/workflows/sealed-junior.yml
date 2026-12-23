@@ -2,7 +2,7 @@ name: SEALED Junior playtest
 on:
   push:
     branches: [main]
-    paths: ['sealed-junior/**','tests/sealed-junior*']
+    paths: ['games/sealed/junior/**','tests/sealed-junior*']
   workflow_dispatch:
 permissions:
   contents: read

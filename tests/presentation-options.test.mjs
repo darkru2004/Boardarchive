@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizePresentationPrefs,numberMode,setNumberMode,setThemeBgm,bgmScopes,assetInventory,loadPresentationPrefs,savePresentationPrefs} from '../core/presentation-options.js';
-import {createNumberKit,themeFor} from '../src/number-kit.js';
+import {normalizePresentationPrefs,numberMode,setNumberMode,setThemeBgm,bgmScopes,assetInventory,loadPresentationPrefs,savePresentationPrefs} from '../sdk/core/presentation-options.js';
+import {createNumberKit,themeFor} from '../sdk/src/number-kit.js';
 test('defaults preserve automatic number and legacy BGM policy',()=>{const p=normalizePresentationPrefs(null);assert.equal(numberMode(p,'uno'),'auto');assert.deepEqual(bgmScopes(p,'uno','retro','bgm.main',['skyjo']),['uno','all']);assert.equal(themeFor('ticket-to-ride'),'vintage')});
 test('game number exceptions do not overwrite inherited global policy',()=>{let p=setNumberMode({},'all','text');p=setNumberMode(p,'uno','auto');assert.equal(numberMode(p,'uno'),'auto');assert.equal(numberMode(p,'skyjo'),'text');p=setNumberMode(p,'uno','inherit');assert.equal(numberMode(p,'uno'),'text')});
 test('theme BGM only main, known game, protected SEALED, no duplicates',()=>{const p=setThemeBgm({},'mystery','the-game');assert.deepEqual(bgmScopes(p,'thirteen-clues','mystery','bgm.main',['the-game']),['thirteen-clues','the-game','all']);assert.deepEqual(bgmScopes(p,'sealed','mystery','bgm.main',['the-game']),['sealed','all']);assert.deepEqual(bgmScopes(p,'thirteen-clues','mystery','bgm.win',['the-game']),['thirteen-clues','all']);assert.deepEqual(bgmScopes(p,'the-game','mystery','bgm.main',['the-game']),['the-game','all']);assert.deepEqual(bgmScopes(p,'thirteen-clues','mystery','bgm.main',[]),['thirteen-clues','all']);assert.deepEqual(bgmScopes(setThemeBgm(p,'mystery','sealed'),'thirteen-clues','mystery','bgm.main',['sealed']),['thirteen-clues','all'])});
@@ -9,9 +9,9 @@ test('asset inventory counts known installed groups only',()=>{const g=[{id:'uno
 test('text-only numbers never decode atlas and remain usable',async()=>{let decodes=0;const app={presentationPrefs:setNumberMode({},'all','text'),portraits:new Map([['number:retro:atlas','data:image/png;base64,AAAA']])};class Img{constructor(){decodes++}}const kit=createNumberKit(app,'uno',{ImageClass:Img,document:{}});assert.equal(await kit.ready(),false);assert.equal(decodes,0);assert.equal(kit.theme,'retro');kit.dispose()});
 test('save new options without changing legacy storage keys',async()=>{const data=new Map([['uiKitPrefs',{default:'off'}],['fontPrefs',{uno:{body:'x'}}]]),app={storage:{get:async(_,k)=>data.get(k),put:async(_,k,v)=>data.set(k,v)}};await loadPresentationPrefs(app);await savePresentationPrefs(app,setNumberMode(app.presentationPrefs,'all','text'));assert.deepEqual(data.get('uiKitPrefs'),{default:'off'});assert.deepEqual(data.get('fontPrefs'),{uno:{body:'x'}});assert.equal(numberMode(await loadPresentationPrefs(app),'uno'),'text')});
 
-import {DICE_SPEEDS,diceSpeedFor,normalizeDiceSpeed} from '../core/presentation-options.js';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
-import {guestCtx,guestPlayers} from '../src/netguest.js';
+import {DICE_SPEEDS,diceSpeedFor,normalizeDiceSpeed} from '../sdk/core/presentation-options.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
+import {guestCtx,guestPlayers} from '../platform/src/netguest.js';
 test('dice speed persists, other preferences preserved, invalid values safe',async()=>{
  const data=new Map(),app={storage:{get:async(_,k)=>data.get(k),put:async(_,k,v)=>data.set(k,v)}};
  for(const speed of DICE_SPEEDS){await savePresentationPrefs(app,{numberDefault:'text',bgmThemes:{classic:'uno'},diceSpeed:speed});const p=await loadPresentationPrefs(app);assert.equal(p.diceSpeed,speed);assert.equal(diceSpeedFor(p),speed);assert.equal(setNumberMode(p,'uno','auto').diceSpeed,speed);assert.equal(setThemeBgm(p,'classic','skyjo').diceSpeed,speed)}

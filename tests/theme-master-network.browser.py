@@ -57,9 +57,15 @@ def open_page(browser,viewport,query=''):
     # Real Worker diagnosis must use the production timing, not 5ms bot delays.
     p.goto(BASE+('?' if LIVE else '?fast=1')+query);p.wait_for_selector('#allGrid .gcard')
     return c,p,errors
-def setup(host,guest,gid):
-    host.locator('#allGrid .gcard[data-id="'+gid+'"]').click()
+def setup(host,guest,gid,theme_supported=True):
+    parent=REGISTRY[gid].get('variantOf') or gid
+    host.locator('#allGrid .gcard[data-id="'+parent+'"]').click()
     host.wait_for_selector('#setup .seat')
+    if parent!=gid:
+        mode=host.locator('#unoSetupMode [data-uno-mode="'+gid+'"]')
+        mode.click()
+        expect(host.locator('#unoSetupMode [data-uno-mode="'+gid+'"]')).to_have_attribute('aria-pressed','true')
+        host.wait_for_selector('#setup .seat')
     n=max(2,REGISTRY[gid]['players']['min']) if COHORT else 3
     host.locator(f"button[data-n='{n}']").click()
     host.click('#btnHostNet')
@@ -85,10 +91,11 @@ def setup(host,guest,gid):
         host.click('#netLocalStart',timeout=30000)
     if COHORT:
         # The actual Archive host chooses any required default-mode screen.
-        expect(host.locator('[data-ba-theme-master="4"]').first).to_be_attached(timeout=30000)
+        if theme_supported:expect(host.locator('[data-ba-theme-master="4"]').first).to_be_attached(timeout=30000)
         starts={'flip7':'.g-flip7 [data-mode=base]','the-game':'.tg-setup [data-mode=base]','azul':'.az-setup [data-mode=classic]','qwixx':'.qx-mode-grid button','ticket-to-ride':'.g-ticket-to-ride #start','draftosaurus':'.d-setup > button','cascadia':'.ca-setup-grid > button','cant-stop':'.cs-setup > button.cs-primary','labyrinth':'button[data-start=quick]','las-vegas':'.lv-setup > button','suzume-jong':'.sj-panel > button.sj-primary','sprawlopolis':'button[data-a=begin]','machi-koro-2':'.mk-start > button.mk-primary'}
         if gid in starts:host.locator(starts[gid]).first.click(timeout=30000)
         if gid=='flash-point':host.get_by_role('button',name='출동 시작',exact=True).click(timeout=30000)
+        if gid=='lobo-77':host.get_by_role('button',name='클래식 · 최후의 생존자',exact=True).click(timeout=30000)
         return
     if gid=='flip7':
         host.locator('.g-flip7 [data-mode=base]').click(timeout=30000)
@@ -118,8 +125,10 @@ def act_uno_once(page):
     return False
 def flip_settlement(page):
     # Names are perspective-dependent. Compare scores and stable seat IDs.
-    rows=page.locator('.f7-endtable > div').all_text_contents()
-    values=sorted(tuple(int(n) for n in re.findall(r'[+\-]?\d+',row)[-2:]) for row in rows)
+    rows=page.locator('.f7-endtable > div').evaluate_all("""a=>a.map(e=>[e.dataset.settlementSeat,e.querySelector('.f7-round-earned').innerText,e.querySelector('b').innerText])""")
+    # A nickname can contain digits, and V4 renders number glyphs twice in
+    # textContent (visible glyph + accessible label). Read visible role-specific text.
+    values=sorted((int(seat),int(re.search(r'[+\-]\d+\s*$',earned).group()),int(re.search(r'-?\d+',total).group())) for seat,earned,total in rows)
     seats=page.locator('.f7-seat').evaluate_all("""a=>a.map(e=>[e.dataset.seat,e.querySelector('.f7-total')?.innerText||''])""")
     totals={int(i):int(re.search(r'-?\d+',txt).group()) for i,txt in seats}
     return {'rows':values,'seats':totals}
@@ -154,15 +163,39 @@ try:
             hc,h,he=open_page(browser,{'width':1280,'height':800},query)
             gc,g,ge=open_page(browser,{'width':390,'height':844},query)
             try:
-                g.evaluate("""async ([gid,theme])=>{const m=await import('./src/theme-master-bridge.js');await m.saveMasterChoice(__ba,{scope:gid,value:theme});}""",[gid,guest_theme])
-                if COHORT:
-                    h.evaluate("""async gid=>{const m=await import('./src/theme-master-bridge.js');await m.saveMasterChoice(__ba,{scope:gid,value:'classic'})}""",gid)
+                supported=g.evaluate("""async id=>(await import('./sdk/src/theme-master-bridge.js')).MASTER_TRIAL_GAMES.includes(id)""",gid)
+                if supported:g.evaluate("""async ([gid,theme])=>{const m=await import('./sdk/src/theme-master-bridge.js');await m.saveMasterChoice(__ba,{scope:gid,value:theme});}""",[gid,guest_theme])
+                else:assert COHORT,gid
+                if COHORT and supported:
+                    h.evaluate("""async gid=>{const m=await import('./sdk/src/theme-master-bridge.js');await m.saveMasterChoice(__ba,{scope:gid,value:'classic'})}""",gid)
                 before=[prefs(h),prefs(g)]
-                setup(h,g,gid)
+                setup(h,g,gid,supported)
                 if COHORT:
                     g.wait_for_function("window.__themeWs?.views.some(v=>!v.lobby)" if LIVE else "window.__themeRtc?.views>0",timeout=30000)
+                    if gid=='ticket-to-ride':
+                        # Both seats choose their initial destination tickets before
+                        # the modal releases pointer access to the map controls.
+                        # The initial seat can be the guest; follow the active
+                        # modal rather than assuming the host always goes first.
+                        remaining=[h,g]
+                        deadline=time.monotonic()+30
+                        while remaining and time.monotonic()<deadline:
+                            for page in remaining[:]:
+                                keep=page.locator('#ticketDialog[open] #keep')
+                                if keep.is_visible() and keep.is_enabled():
+                                    keep.click(timeout=10000)
+                                    expect(page.locator('#ticketDialog')).to_be_hidden(timeout=15000)
+                                    remaining.remove(page)
+                            if remaining:remaining[0].wait_for_timeout(100)
+                        assert not remaining,'initial destination ticket selection did not complete for both seats'
                     for page,theme in [(h,host_theme),(g,guest_theme)]:
+                        if not supported:
+                            assert page.locator('[data-ba-theme-master="4"]').count()==0,gid
+                            continue
                         expect(page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first).to_be_attached(timeout=20000)
+                        # Ticket to Ride intentionally puts the shared-painted map
+                        # controls behind an accessible disclosure.
+                        if gid=='ticket-to-ride':page.locator('.ttr-map-tools summary').click()
                         selector='[data-v3-theme="'+theme+'"]' if gid=='flip7' else '[data-te-theme="'+theme+'"]'
                         expect(page.locator(selector+':visible').first).to_be_visible(timeout=20000)
                         assert not page.locator('[data-ba-theme-master="4"][data-ba-theme-id]:not([data-ba-theme-id="'+theme+'"])').count(), 'mixed theme ownership'

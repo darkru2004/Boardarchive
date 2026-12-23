@@ -13,7 +13,7 @@ try:
   page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(f'http://127.0.0.1:{PORT}/tests/')
   result=page.evaluate("""async()=>{
-   const {reconcileVisibleCardNodes:r}=await import('/src/card-hand.js');
+   const {reconcileVisibleCardNodes:r}=await import('/sdk/src/card-hand.js');
    const hand=document.createElement('div');document.body.append(hand);
    const opts={key:v=>v.id,create:v=>{const b=document.createElement('button');b.textContent=v.label;return b},update:(b,v)=>b.disabled=!!v.disabled,empty:()=>document.createElement('small')};
    const a={id:'a',label:'visible A'},b={id:'b',label:'visible B'},c={id:'c',label:'visible C'};

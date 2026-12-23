@@ -9,7 +9,7 @@ def check(name, fn):
     try: fn(); results.append((name, True, ""))
     except Exception as e: results.append((name, False, str(e)[:300]))
 DRIVE = """async (stopAt) => {
-  const mod = (await import('/games/qoc.js')).default;
+  const mod = (await import('/games/_archived/qoc/qoc.js')).default;
   const root = document.querySelector('.g-qoc').parentElement._qoc; let n = 0;
   const rr = {next:Math.random,int:k=>Math.floor(Math.random()*k),pick:a=>a[Math.floor(Math.random()*a.length)],shuffle:a=>a.slice()};
   while (!root.state.over && n < 400 && (stopAt == null || n < stopAt)) { const m = mod.botChoose(root.state, {}, rr).move; root.run(m); n++; }

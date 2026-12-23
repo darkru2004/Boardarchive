@@ -10,8 +10,8 @@ GAMES_N = len(GAMES)
 GAME_VERSIONS = {g['id']:g['version'] for g in GAMES}
 NT_VERSION = GAME_VERSIONS['nothanks']
 NT_COMPAT = next(g.get('compatVersion',1) for g in GAMES if g['id']=='nothanks')
-CHARACTERS = json.load(open(os.path.join(ROOT, 'data', 'characters.json'), encoding='utf-8'))['characters']
-ACHIEVEMENTS = json.load(open(os.path.join(ROOT, 'data', 'achievements.json'), encoding='utf-8'))['achievements']
+CHARACTERS = json.load(open(os.path.join(ROOT, 'sdk', 'data', 'characters.json'), encoding='utf-8'))['characters']
+ACHIEVEMENTS = json.load(open(os.path.join(ROOT, 'platform', 'data', 'achievements.json'), encoding='utf-8'))['achievements']
 # Generate actual valid PNGs locally; CI must never depend on manual /tmp uploads.
 FIXTURES = tempfile.TemporaryDirectory(prefix='ba-browser-')
 PORTRAIT = os.path.join(FIXTURES.name,'portrait.png')
@@ -98,7 +98,7 @@ try:
             def complete_catalog():
                 page.wait_for_selector("#allGrid .gcard[data-id=nothanks]")
                 ids = page.eval_on_selector_all("#allGrid .gcard", "els => els.map(e => e.dataset.id)")
-                expected = page.evaluate("""async () => {const {categoryGroups}=await import('/core/archive-catalog.js');return categoryGroups(window.__ba.games.filter(g=>g.variantOf!=='uno').map((g,i)=>({g,i}))).flatMap(group=>group.rows.map(o=>o.g.id));}""")
+                expected = page.evaluate("""async () => {const {categoryGroups}=await import('/platform/core/archive-catalog.js');return categoryGroups(window.__ba.games.filter(g=>g.variantOf!=='uno').map((g,i)=>({g,i}))).flatMap(group=>group.rows.map(o=>o.g.id));}""")
                 assert ids == expected and len(ids)==len(set(ids)), (ids,expected)
                 assert "stop-test" not in ids
                 assert set(page.eval_on_selector_all("#favGrid .gcard", "els => els.map(e => e.dataset.id)")).issubset(ids)
@@ -186,7 +186,7 @@ try:
             page.screenshot(path=f"{SHOTS}/7-dex.png")
     
             # ---------- 백업 → 다른 기기에서 복원 ----------
-            page.evaluate("import('./core/storage.js').then(m => m.saveCampaign(window.__ba.storage, {gameId:'legacy-x', slot:1, gameVersion:'1.0.0', data:{chapter:4}}))")
+            page.evaluate("import('./sdk/core/storage.js').then(m => m.saveCampaign(window.__ba.storage, {gameId:'legacy-x', slot:1, gameVersion:'1.0.0', data:{chapter:4}}))")
             page.click("#nav a[data-tab=settings]"); page.click("#settabs [data-st=data]"); page.wait_for_selector("#btnExport")
             with page.expect_download() as dl: page.click("#btnExport")
             bpath = os.path.join(tempfile.gettempdir(), "ba-backup.json"); dl.value.save_as(bpath)
@@ -742,7 +742,7 @@ try:
             # ---------- 협력 게임 기록: 경쟁 기록과 따로 보이는지 (새 저장공간) ----------
             ctx3 = br.new_context(viewport={"width": 390, "height": 844}); ctx3.add_init_script("try{localStorage.setItem('ba_showretired','1')}catch(e){}"); p3 = ctx3.new_page(); watch_page(p3)
             p3.goto(BASE + "?fast=1"); p3.wait_for_selector("#nav a")
-            p3.evaluate("""import('./core/records.js').then(async m => { const st = window.__ba.storage;
+            p3.evaluate("""import('./sdk/core/records.js').then(async m => { const st = window.__ba.storage;
               for (const [won, sc] of [[true, 12], [false, 3], [true, 15]]) await m.saveRecord(st, m.buildRecord({ game: { id: 'nothanks', version: '1.9.0' }, at: new Date(), result: { coop: { won, score: sc }, summary: '시험' },
                 seats: [{ seat: 0, human: true }, { seat: 1, human: false, characterId: 'rapi' }, { seat: 2, human: false, characterId: 'edel' }] })); })""")
             def coop_view():
@@ -761,7 +761,7 @@ try:
             # ---------- 난이도 필터 / 홈 자주 하는 게임 / 타이틀 이미지 ----------
             ctx4 = br.new_context(viewport={"width": 390, "height": 844}); ctx4.add_init_script("try{localStorage.setItem('ba_showretired','1')}catch(e){}"); p4 = ctx4.new_page(); watch_page(p4)
             p4.goto(BASE + "?fast=1"); p4.wait_for_selector("#nav a")
-            p4.evaluate("""import('./core/records.js').then(async m => { const st = window.__ba.storage;
+            p4.evaluate("""import('./sdk/core/records.js').then(async m => { const st = window.__ba.storage;
               for (const [d, rk] of [['easy', 1], ['easy', 1], ['hard', 2]]) await m.saveRecord(st, m.buildRecord({ game: { id: 'nothanks', version: '1.9.0' }, at: new Date(), difficulty: d,
                 result: { ranking: [{ seat: 0, rank: rk, score: 1 }, { seat: 1, rank: rk === 1 ? 2 : 1, score: 1 }], summary: '시험' },
                 seats: [{ seat: 0, human: true }, { seat: 1, human: false, characterId: 'rapi' }] })); })""")
@@ -846,7 +846,7 @@ try:
                 p4.wait_for_function("""()=>{const i=document.querySelector('#favGrid .gcard[data-id=nothanks] img.archive-cover-image');return i?.complete&&i.naturalWidth>0}""")
                 src=img.get_attribute("src")
                 assert src.startswith("data:image/jpeg"), src[:80]
-                bk = p4.evaluate("import('./core/backup.js').then(m => m.exportBackup(window.__ba.storage)).then(b => Object.keys(b.data.portraits))")
+                bk = p4.evaluate("import('./sdk/core/backup.js').then(m => m.exportBackup(window.__ba.storage)).then(b => Object.keys(b.data.portraits))")
                 assert "game:nothanks" in bk, bk
             check("타이틀 이미지", "설정에서 게임 타이틀 이미지를 올리면 홈 카드에 나오고 백업 파일에도 들어간다", cover_img)
             def game_page():
@@ -865,7 +865,7 @@ try:
             check("게임별 기록", "기록 탭의 게임 목록과 게임 화면의 '기록' 버튼으로 그 게임만의 기록 페이지(전적·인원별·캐릭터별·최근 판)가 열린다", game_page)
             def kd_board():
                 p4.goto(BASE + "?fast=1"); p4.wait_for_selector("#nav a")
-                p4.evaluate("""import('./core/records.js').then(async m => { const st = window.__ba.storage;
+                p4.evaluate("""import('./sdk/core/records.js').then(async m => { const st = window.__ba.storage;
                   const mk = (sc, det) => m.buildRecord({ game: { id: 'kingdomino', version: '1.1.0' }, at: new Date(), seats: [{ seat: 0, human: true }, { seat: 1, human: false, characterId: 'rapi' }],
                     result: { ranking: [{ seat: 0, rank: 1, score: sc }, { seat: 1, rank: 2, score: sc - 3 }], summary: '시험', detail: det } });
                   const det = { size: 5, k: [{ seat: 0, w: 3, h: 2, c: '110170120031404150', total: 40, crowns: 4, big: 3 }, { seat: 1, w: 1, h: 1, c: '70', total: 1, crowns: 0, big: 1 }] };

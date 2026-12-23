@@ -1,8 +1,8 @@
 // 정식 Wi-Fi: 2~4인 각 200판, 비공개 정보/다른 좌석 입력/무효화/이탈 검증.
 import assert from 'node:assert/strict';
-import ek from '../games/exploding-kittens.js';
-import { makeRng } from '../core/rng.js';
-import { makeNetHost, makeNetGuest, memoryLinkPair } from '../core/netplay.js';
+import ek from '../games/exploding-kittens/exploding-kittens.js';
+import { makeRng } from '../sdk/core/rng.js';
+import { makeNetHost, makeNetGuest, memoryLinkPair } from '../sdk/core/netplay.js';
 const traits={skill:7,aggression:7,risk:5,patience:7};
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 let games=0,moves=0,rejects=0,hidden=0,drop=0,phases={},events={},offturn=0;

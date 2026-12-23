@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import api,{newGame,legalMoves,applyMove,botChoose,seeded,viewFor,infer} from '../games/thirteen-clues.js';
+import api,{newGame,legalMoves,applyMove,botChoose,seeded,viewFor,infer} from '../games/thirteen-clues/thirteen-clues.js';
 for(let n=2;n<=6;n++){
  const rng=seeded(342+n),s=newGame({players:Array.from({length:n},(_,seat)=>({seat,human:false})),options:{secret:n>2},rng});let steps=0;
  while(!api.isOver(s)&&steps<350){

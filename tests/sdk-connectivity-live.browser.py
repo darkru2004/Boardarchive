@@ -13,7 +13,7 @@ with sync_playwright() as p:
         path=urlsplit(route.request.url).path.removeprefix('/Boardarchive/')
         if path=='__sdk_online_test__':
             route.fulfill(status=200,content_type='text/html',body='<html><body>SDK live test</body></html>')
-        elif path.startswith('core/') and path.endswith('.js'):
+        elif path.startswith('sdk/core/') and path.endswith('.js'):
             src=(ROOT/path).resolve()
             if src.is_relative_to(ROOT/'core') and src.is_file():
                 route.fulfill(status=200,content_type='text/javascript',body=src.read_text())
@@ -22,8 +22,8 @@ with sync_playwright() as p:
     page.route(BASE+'**',fixture)
     page.goto(BASE+'__sdk_online_test__')
     report=page.evaluate("""async()=>{
-      const {createOnlineRoom,joinOnlineRoom,resumeOnlineRoom,ONLINE_URL}=await import('./core/online-link.js');
-      const {makeNetHost,makeNetGuest}=await import('./core/netplay.js');
+      const {createOnlineRoom,joinOnlineRoom,resumeOnlineRoom,ONLINE_URL}=await import('./sdk/core/online-link.js');
+      const {makeNetHost,makeNetGuest}=await import('./sdk/core/netplay.js');
       const assert=(x,m)=>{if(!x)throw Error(m)};
       const wait=async(pred,label)=>{const end=Date.now()+15000;while(Date.now()<end){if(pred())return;await new Promise(r=>setTimeout(r,50))}throw Error('timeout: '+label)};
       const opts={timeout:15000};

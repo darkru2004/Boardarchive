@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createMemoryStorage} from '../core/storage.js';
-import {newFamily,localFamilyIdentity,wireFamilyProfile,attachFamilyBadges} from '../core/family-profile.js';
-import {newFamilyMatch,saveFamilyEntry,listFamilyEntries,familyStats} from '../core/family-ledger.js';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
+import {createMemoryStorage} from '../sdk/core/storage.js';
+import {newFamily,localFamilyIdentity,wireFamilyProfile,attachFamilyBadges} from '../sdk/core/family-profile.js';
+import {newFamilyMatch,saveFamilyEntry,listFamilyEntries,familyStats} from '../sdk/core/family-ledger.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
 const tick=()=>new Promise(r=>setTimeout(r,0));
 const family=newFamily(),parent=localFamilyIdentity(family),child=localFamilyIdentity({...family,activeId:family.profiles[1].id});
 const seats=attachFamilyBadges([{seat:0,human:true,characterId:null},{seat:1,remote:true,guest:0,characterId:null}],parent,[wireFamilyProfile(child)]);

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {makeRng} from '../core/rng.js';
-import {buildPlayers} from '../core/runner.js';
-import mod from '../games/flip7.js';
-const roster=JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url),'utf8')).characters.filter(c=>c.status!=='retired');
+import {makeRng} from '../sdk/core/rng.js';
+import {buildPlayers} from '../sdk/core/runner.js';
+import mod from '../games/flip7/flip7.js';
+const roster=JSON.parse(readFileSync(new URL('../sdk/data/characters.json',import.meta.url),'utf8')).characters.filter(c=>c.status!=='retired');
 const index=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url),'utf8')).games.find(g=>g.id===mod.meta.id);
 assert.equal(index.version,mod.meta.version);assert.deepEqual(index.players,mod.meta.players);
 const games=Number(process.env.FLIP7_GAMES||200);

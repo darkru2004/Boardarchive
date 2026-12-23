@@ -1,3 +1,4 @@
+import {legacyPath} from './layout-paths.mjs';
 // Conservative release lanes. Only tracked docs/ Markdown and existing static
 // presentation files may use fast paths; unknown/control/deleted runtime files fail closed.
 import {execFileSync} from 'node:child_process';
@@ -5,8 +6,8 @@ import {pathToFileURL} from 'node:url';
 import {readFileSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
 
-const isDoc=p=>/^docs\/[^\0]+\.md$/i.test(p);
-const isVisual=p=>/^(?:src|games)\/[^\0]+\.css$/i.test(p)||/^assets\/[^\0]+\.(?:png|jpe?g|webp|gif|avif|svg)$/i.test(p);
+const isDoc=path=>{const p=legacyPath(path);return /^docs\/[^\0]+\.md$/i.test(p)};
+const isVisual=path=>{const p=legacyPath(path);return /^(?:src|games)\/[^\0]+\.css$/i.test(p)||/^assets\/[^\0]+\.(?:png|jpe?g|webp|gif|avif|svg)$/i.test(p)};
 export function classify(changes,{manual=false}={}){
  if(manual||!changes.length)return 'runtime';
  if(changes.every(x=>isDoc(x.path)&&['A','M','D'].includes(x.status)))return 'docs';
@@ -25,13 +26,14 @@ export function changesSince(base){
 }
 export function focusTests(changes,entries,files){
  const prefixes=new Set(),changed=new Set(changes.map(x=>x.path));
- for(const {path} of changes){
+ for(const {path:sourcePath} of changes){
+  const path=legacyPath(sourcePath);
   if(!path.startsWith('games/'))continue;
   const part=path.slice(6).split('/')[0].replace(/\.(?:m?js|css|json)$/i,'');
   if(part==='index')continue;
   prefixes.add(part);
   for(const e of entries){
-   const entry=e.file?.replace(/\.js$/,'');
+   const entry=e.file?.split('/').pop()?.replace(/\.js$/,'');
    if(part===entry||part===e.id||part.startsWith(e.id+'-')||part.startsWith(entry+'-')){
     prefixes.add(e.id);if(entry)prefixes.add(entry);
    }
@@ -47,7 +49,7 @@ const netPath=p=>/^(?:core\/(?:netplay|multiplayer|online-[^/]+|compat)\.js|src\
 const dicePath=p=>/^(?:games\/(?:las-vegas[^/]*|flash-point|qwixx)\.js|src\/(?:dice|dice-fx|dice-presenter)\.js|core\/dice-v4-[^/]*\.js|tests\/(?:dice-finish\.test\.mjs|dice-v4-d8\.test\.mjs|dice-p1\.browser\.py|dice-lifecycle\.test\.mjs|las-vegas[^/]*)|data\/dialogue\/games\/las-vegas\.json|\.github\/workflows\/las-vegas\.yml|tools\/sdk-release-scope\.mjs)$/.test(p);
 const activeNet=entries=>entries.filter(g=>g.net&&!g.retired&&!g.test).map(g=>({id:g.id,file:g.file,players:g.players,net:g.net,compatVersion:g.compatVersion})).sort((a,b)=>a.id.localeCompare(b.id));
 export function connectivityFocus(changes,previous,current){
- if(changes.some(x=>netPath(x.path)))return true;
+ if(changes.some(x=>netPath(legacyPath(x.path))))return true;
  // A change to a connected entry (including removal/capacity) must retain coverage.
  return changes.some(x=>x.path==='games/index.json')&&!isDeepStrictEqual(activeNet(previous),activeNet(current));
 }
@@ -68,8 +70,8 @@ export function onlyNewThemeRecommendations(before,after,previous,current){
  return seen.size>0&&after.slice(0,start+header.length)+filtered+after.slice(end+1)===before;
 }
 export function diceFocus(changes,previous,current,before,after){
- if(changes.some(x=>dicePath(x.path)))return true;
- return changes.some(x=>x.path==='core/theme-spec.js')&&!onlyNewThemeRecommendations(before,after,previous,current);
+ if(changes.some(x=>dicePath(legacyPath(x.path))))return true;
+ return changes.some(x=>legacyPath(x.path)==='core/theme-spec.js')&&!onlyNewThemeRecommendations(before,after,previous,current);
 }
 
 
@@ -85,7 +87,7 @@ const qualityPaths={
 };
 export function specializedQualityScopes(changes,previous,current,before,after){
  const actual=changes.filter(({path})=>!path.startsWith('.github/workflows/')&&path!=='tools/sdk-release-scope.mjs');
- return {...Object.fromEntries(Object.entries(qualityPaths).map(([key,re])=>[key,actual.some(x=>re.test(x.path))])),
+ return {...Object.fromEntries(Object.entries(qualityPaths).map(([key,re])=>[key,actual.some(x=>re.test(legacyPath(x.path)))])),
  connectivity_qa:connectivityFocus(actual,previous,current),
  dice_qa:diceFocus(actual,previous,current,before,after)};
 }
@@ -101,7 +103,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const a=[...old.games,...(old.archivedGames||[])],b=[...now.games,...(now.archivedGames||[])];
   if(mode==='--connectivity')console.log(connectivityFocus(changes,a,b));
   else {
-   const before=execFileSync('git',['show',base+':core/theme-spec.js'],{encoding:'utf8'}),after=readFileSync('core/theme-spec.js','utf8');
+   let before;try{before=execFileSync('git',['show',base+':sdk/core/theme-spec.js'],{encoding:'utf8',stdio:['ignore','pipe','ignore']})}catch{before=execFileSync('git',['show',base+':core/theme-spec.js'],{encoding:'utf8'})}const after=readFileSync('sdk/core/theme-spec.js','utf8');
    console.log(mode==='--quality'?JSON.stringify(specializedQualityScopes(changes,a,b,before,after)):diceFocus(changes,a,b,before,after));
   }
  }else console.log(classify(changes,{manual:mode==='--manual'}));

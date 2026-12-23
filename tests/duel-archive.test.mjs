@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import seven from '../games/7-wonders-duel.js';
-import middle from '../games/duel-middle-earth.js';
+import seven from '../games/duel-family/7-wonders-duel.js';
+import middle from '../games/duel-family/duel-middle-earth.js';
 function rng(seed){let s=seed>>>0;const next=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};return {next,int:n=>Math.floor(next()*n),pick:a=>a[Math.floor(next()*a.length)]};}
 const profiles=['balanced','builder','aggressor','collector','tactician','opportunist'];
 const players=[{seat:0,human:true},{seat:1,human:false,characterId:'fixture'}];

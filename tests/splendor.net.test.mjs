@@ -1,8 +1,8 @@
 // 정식 Wi-Fi: 2~4인 각 200판, 비공개 예약/덱/행동/종료/이탈 검증.
 import assert from 'node:assert/strict';
-import sp from '../games/splendor.js';
-import { makeRng } from '../core/rng.js';
-import { makeNetHost, makeNetGuest, memoryLinkPair } from '../core/netplay.js';
+import sp from '../games/splendor/splendor.js';
+import { makeRng } from '../sdk/core/rng.js';
+import { makeNetHost, makeNetGuest, memoryLinkPair } from '../sdk/core/netplay.js';
 const traits = { skill: 5, aggression: 5, risk: 5, patience: 5, bluff: 3, targetMode: 'none' };
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 let games=0, moves=0, rejects=0, hidden=0, disc=0, noble=0, drop=0;

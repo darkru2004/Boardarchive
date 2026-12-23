@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {HORSES,PROP_CARDS,EXOTIC_CARDS,VIP_CARDS} from "../games/ready-set-bet-data.mjs";
-import {newRace,advanceRace,ranking,spotWins,betTokens,canPlace,placeBet,betOutcome,settleBets,rollVip,vipRaceAwards} from "../games/ready-set-bet-rules.mjs";
+import {HORSES,PROP_CARDS,EXOTIC_CARDS,VIP_CARDS} from "../games/ready-set-bet/ready-set-bet-data.mjs";
+import {newRace,advanceRace,ranking,spotWins,betTokens,canPlace,placeBet,betOutcome,settleBets,rollVip,vipRaceAwards} from "../games/ready-set-bet/ready-set-bet-rules.mjs";
 
 test("deck inventory and provenance",()=>{
  assert.equal(HORSES.length,9);

@@ -18,7 +18,7 @@ try:
    page.route("**/__p3_fixture__",lambda route:route.fulfill(content_type="text/html",body='<meta name="viewport" content="width=device-width,initial-scale=1"><main id="host"></main>'))
    page.goto(base+"/__p3_fixture__")
    page.evaluate("""async title=>{
-    const g=(await import('/games/'+title+'.js')).default,{makeRng}=await import('/core/rng.js'),{makeNetHost,makeNetGuest,memoryLinkPair}=await import('/core/netplay.js');
+    const g=(await import('/games/'+((await (await fetch('/games/index.json')).json()).games.find(e=>e.id===title||e.file.split('/').pop()===title+'.js').file))).default,{makeRng}=await import('/sdk/core/rng.js'),{makeNetHost,makeNetGuest,memoryLinkPair}=await import('/sdk/core/netplay.js');
     const players=[0,1,2,3].map(seat=>({seat,human:seat===0,remote:seat!==0,name:'P'+seat,traits:{skill:5},color:'#aabbcc'}));
     const pairs=[1,2,3].map(()=>memoryLinkPair()),host=makeNetHost({guests:pairs.map(([link],i)=>({seat:i+1,link})),players,viewFor:g.viewFor,compat:null}),guests=pairs.map(([,link])=>makeNetGuest({link,compat:null}));
     const ctx={rng:makeRng(38),options:{},delay:()=>50,avatar:()=>document.createElement('span'),say:()=>null,finish:()=>{}};

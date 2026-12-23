@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSeven,createSevenAgora,createSevenCombined,seven,sevenCost,sevenScore} from '../games/duel/games/seven.mjs';
-import {agoraDefinitions,controller,controlCount} from '../games/duel/games/agora.mjs';
-import {agoraLayouts,availableSlots,takeCard,draftView,createAgoraDraft} from '../games/duel/core/draft.mjs';
+import {createSeven,createSevenAgora,createSevenCombined,seven,sevenCost,sevenScore} from '../games/duel-family/shared/games/seven.mjs';
+import {agoraDefinitions,controller,controlCount} from '../games/duel-family/shared/games/agora.mjs';
+import {agoraLayouts,availableSlots,takeCard,draftView,createAgoraDraft} from '../games/duel-family/shared/core/draft.mjs';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const legal=s=>seven.legalActions(s,seven.actor(s));
 const act=(s,a)=>{const r=seven.dispatch(s,{seat:seven.actor(s),revision:s.revision,action:a});assert.ok(r.ok,r.error);return r.state;};

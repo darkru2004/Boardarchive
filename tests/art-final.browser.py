@@ -14,7 +14,7 @@ try:
   page.goto(f'http://127.0.0.1:{PORT}/?fast=1')
   page.wait_for_selector('#allGrid')
   result=page.evaluate("""async()=>{
-    const {fileToGameArt}=await import('./src/art.js');
+    const {fileToGameArt}=await import('./sdk/src/art.js');
     const cv=document.createElement('canvas');cv.width=40;cv.height=20;
     const ctx=cv.getContext('2d');ctx.fillStyle='#ff0000';ctx.fillRect(10,5,20,10);
     const file=async(name,type)=>new File([await new Promise(r=>cv.toBlob(r,type))],name,{type});

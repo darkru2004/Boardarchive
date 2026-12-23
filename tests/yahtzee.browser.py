@@ -125,7 +125,7 @@ try:
         page.wait_for_function("document.querySelector('.yz-physics').dataset.diceSpeed==='2'")
         page.wait_for_function("document.querySelector('.yz-die')&&!document.querySelector('.yz-die').disabled",timeout=2500)
         results=page.evaluate("""async()=>{
-          const {DiceCanvas}=await import('./src/dice.js');
+          const {DiceCanvas}=await import('./sdk/src/dice.js');
           const result=[];
           for(const engine of ['v4','legacy']) for(const speed of [.5,2]){
             const c=document.createElement('canvas');c.style.cssText='position:fixed;width:320px;height:180px;top:0;left:0';document.body.append(c);

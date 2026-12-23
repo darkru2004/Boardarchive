@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import game from '../games/cant-stop.js';
-import {makeRng} from '../core/rng.js';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
+import game from '../games/cant-stop/cant-stop.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
 for(const mode of ['classic','highway'])for(const n of [2,3,4]){
  test(mode+' '+n+' seats: actual host/guest, stale and foreign moves, reconnect',()=>{
   const players=Array.from({length:n},(_,seat)=>({seat,name:'P'+seat,human:seat===0,remote:seat>0})),rng=makeRng(n*173+mode.length),state=game.newGame({players,options:{mode},rng});

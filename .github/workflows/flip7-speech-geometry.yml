@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --experimental-default-type=module --check games/flip7.js
+      - run: node --experimental-default-type=module --check games/flip7/flip7.js
       - name: Focused Flip7 rules regression
         env:
           FLIP7_GAMES: '12'

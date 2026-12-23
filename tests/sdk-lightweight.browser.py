@@ -25,7 +25,7 @@ try:
   page.wait_for_selector('#allGrid .gcard')
   assert page.evaluate('window.__light.portraitReads')==0
   assert page.evaluate('window.__light.keyReads')==1
-  assert page.evaluate("""!performance.getEntriesByType('resource').some(x=>x.name.includes('/src/ui-lab.js'))""")
+  assert page.evaluate("""!performance.getEntriesByType('resource').some(x=>x.name.includes('/platform/src/ui-lab.js'))""")
   report=page.evaluate("""async()=>{
     const app=window.__ba,canvas=document.createElement('canvas');canvas.width=48;canvas.height=38;
     canvas.getContext('2d').fillRect(0,0,48,38);const dataUrl=canvas.toDataURL('image/png');
@@ -68,7 +68,7 @@ try:
    assert page.evaluate("!__ba.activeGameCleanup && __ba.artResidency().resident===0")
    assert page.locator('.gmenu,.fx-canvas').count()==0
   skin=page.evaluate("""async()=>{
-    const {fileToSkin}=await import('/src/skin.js');
+    const {fileToSkin}=await import('/sdk/src/skin.js');
     const canvas=document.createElement('canvas');canvas.width=canvas.height=16;
     canvas.getContext('2d').fillRect(0,0,16,16);
     const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
@@ -79,7 +79,7 @@ try:
   }""")
   assert skin=={'count':1,'png':True},skin
   # Settings and backups must still expose cold installed slots.
-  result=page.evaluate("""async()=>{const a=__ba,{exportBackup}=await import('/core/backup.js');const b=await exportBackup(a.storage);return {uno:typeof b.data.portraits['art:uno:fixture:01'].dataUrl==='string',other:typeof b.data.portraits['art:splendor:fixture:01'].dataUrl==='string'}}""")
+  result=page.evaluate("""async()=>{const a=__ba,{exportBackup}=await import('/sdk/core/backup.js');const b=await exportBackup(a.storage);return {uno:typeof b.data.portraits['art:uno:fixture:01'].dataUrl==='string',other:typeof b.data.portraits['art:splendor:fixture:01'].dataUrl==='string'}}""")
   assert result=={'uno':True,'other':True},result
   # Actual catalog UI with 100 in-memory entries; never register fake games on disk.
   catalog=page.evaluate("""async()=>{
@@ -103,7 +103,7 @@ try:
   print('LIGHTWEIGHT_CATALOG_100 '+json.dumps(catalog))
   # Stress the key-only index with 2,000 slots across 100 synthetic games.
   stress=page.evaluate("""async()=>{
-    const a=__ba,{releaseGameArt}=await import('/core/art-residency.js');
+    const a=__ba,{releaseGameArt}=await import('/sdk/core/art-residency.js');
     const dataUrl=(await a.storage.get('portraits','art:uno:fixture:01')).dataUrl;
     const ids=Array.from({length:100},(_,i)=>'stress-'+i);
     await Promise.all(ids.flatMap(id=>Array.from({length:20},(_,j)=>a.storage.put('portraits','art:'+id+':cards:'+String(j+1).padStart(2,'0'),{dataUrl}))));

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {makeRng} from '../core/rng.js';
-import game from '../games/qwirkle.js';
+import {makeRng} from '../sdk/core/rng.js';
+import game from '../games/qwirkle/qwirkle.js';
 const fixture=(board,hand)=>({board,hands:[hand,[]],seats:[0,1],seat:0,bag:[],scores:[0,0],over:false,opening:1,turn:0,passes:0});
 assert.equal(game.evaluate(fixture({'0,0':0,'1,0':1,'3,0':3,'4,0':4},[2,5]),[{x:2,y:0,id:2},{x:5,y:0,id:5}]).score,12);
 assert.equal(game.evaluate(fixture({'0,0':0,'1,0':1,'2,-1':8},[2]),[{x:2,y:0,id:2}]).score,5);
@@ -40,6 +40,6 @@ console.log('Qwirkle: 6 focused cases, '+games+' seeded games, '+turns+' turns')
  const rng=makeRng(41),s=game.newGame({players:[0,1,2,3].map(seat=>({seat})),rng}),seat=s.seat,m=game.legalMoves(s)[0];
  assert.ok(game.remoteMoveOK(s,seat,m));assert.equal(game.remoteMoveOK(s,(seat+1)%4,m),false);
  assert.equal(game.remoteMoveOK(s,seat,{t:"place",placements:[{x:0,y:0,id:999}]}),false);
- const {guestState}=await import('../games/qwirkle.js');const v=game.viewFor(s,seat),g=guestState(v,seat);
+ const {guestState}=await import('../games/qwirkle/qwirkle.js');const v=game.viewFor(s,seat),g=guestState(v,seat);
  assert.deepEqual(g.hands[seat],s.hands[seat]);assert.ok(g.hands.filter((_,i)=>i!==seat).flat().every(x=>x===null));assert.ok(g.bag.every(x=>x===null));assert.deepEqual(game.legalMoves(g),game.legalMoves(s));
 }

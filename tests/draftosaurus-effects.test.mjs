@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import core from '../core/draftosaurus-rules.js';
-import {draftEffects,playDraftEffects} from '../core/draftosaurus-effects.js';
+import core from '../games/draftosaurus/draftosaurus-rules.js';
+import {draftEffects,playDraftEffects} from '../games/draftosaurus/draftosaurus-effects.js';
 const snapshot=(s)=>core.viewFor(s,0);
 test('resolved river placement only, no duplicate on same turn or season change',()=>{
  const s=core.newGame({count:2,seed:13});const before=snapshot(s);

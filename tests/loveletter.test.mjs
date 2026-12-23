@@ -1,11 +1,11 @@
 // 러브레터 고정 테스트: 규격 검사 + "멍청이 장면"(숫자만 보는 봇이 하는 실수)을 측정해 기준선 아래로 내려가지 않게 고정한다.
 import fs from 'fs';
-import ll from '../games/loveletter.js';
-import { makeRng } from '../core/rng.js';
-import { contractCheck, simulate, buildPlayers } from '../core/runner.js';
-import { drawSeats } from '../core/seating.js';
+import ll from '../games/_archived/loveletter/loveletter.js';
+import { makeRng } from '../sdk/core/rng.js';
+import { contractCheck, simulate, buildPlayers } from '../sdk/core/runner.js';
+import { drawSeats } from '../sdk/core/seating.js';
 import { test, assert, eq, report } from './harness.mjs';
-const raw = JSON.parse(fs.readFileSync(new URL('../data/characters.json', import.meta.url), 'utf8'));
+const raw = JSON.parse(fs.readFileSync(new URL('../sdk/data/characters.json', import.meta.url), 'utf8'));
 const CH = raw.characters || raw;
 const STD = CH.filter(c => !(c.tags || []).includes('쉬움'));   // 쏠림 검사는 일부러 약한 '쉬움' 캐릭터(짱구·치이카와 3인·윤서)를 뺀 명단으로
 const entry = JSON.parse(fs.readFileSync(new URL('../games/index.json', import.meta.url), 'utf8')).archivedGames.find(g => g.id === 'loveletter');

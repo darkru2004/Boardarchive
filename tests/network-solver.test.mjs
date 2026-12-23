@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import {validateFlow} from '../core/network-flow.js';
-import {createNetwork} from '../core/network-engine.js';
-import {createGridRouting,createFreeRouting} from '../core/network-routing.js';
-import {createNetworkEditor} from '../core/network-editor.js';
-import {solveNetworkFlow,findNetworkRouteCandidates,rankNetworkEdits} from '../core/network-solver.js';
+import {validateFlow} from '../sdk/core/network-flow.js';
+import {createNetwork} from '../sdk/core/network-engine.js';
+import {createGridRouting,createFreeRouting} from '../sdk/core/network-routing.js';
+import {createNetworkEditor} from '../sdk/core/network-editor.js';
+import {solveNetworkFlow,findNetworkRouteCandidates,rankNetworkEdits} from '../sdk/core/network-solver.js';
 function runSolverTests(create,grid,free,editor,solve,paths,rank,assert){
  let n=0;const t=(name,f)=>{try{f();n++}catch(e){throw Error(name+': '+e.message)}};
  const make=(links,nodes=[])=>{const g=create();for(const id of new Set([...nodes,...links.flatMap(l=>[l[1],l[2]])]))g.addNode({id});for(const [id,a,b,cap=5,cost=1,res='r'] of links){g.addPort({id:id+'o',node:a,resource:res,direction:'out',capacity:cap});g.addPort({id:id+'i',node:b,resource:res,direction:'in',capacity:cap});g.connect({id,from:id+'o',to:id+'i',cost})}return g};

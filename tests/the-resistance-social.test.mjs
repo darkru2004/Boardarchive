@@ -1,7 +1,7 @@
 import * as rules from '../games/the-resistance/rules.js';
 import * as ai from '../games/the-resistance/ai.js';
 import * as psy from '../games/the-resistance/psy.js';
-import {makeRng} from '../core/rng.js';
+import {makeRng} from '../sdk/core/rng.js';
 function exercise(rules,ai,psy,makeRng,old=null){
  const assert=(b,m)=>{if(!b)throw Error(m)};
  const stats={games:0,actions:0,theories:0,replies:0,votes:0,changedVotes:0,priorChangedVotes:0,teams:0,changedTeams:0,priorChangedTeams:0,replySensitiveVotes:0,replyVotes:0,wins:{resistance:0,spy:0}};

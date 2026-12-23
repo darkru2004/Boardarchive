@@ -12,7 +12,7 @@ try:
   page=browser.new_page(viewport={'width':390,'height':844})
   page.goto(f'http://127.0.0.1:{server.server_port}/')
   result=page.evaluate("""async () => {
-   const {createTileKit}=await import('/src/tile-kit.js');
+   const {createTileKit}=await import('/sdk/src/tile-kit.js');
    const root=document.createElement('div');root.style.cssText='position:fixed;inset:0;z-index:99999;background:#154b35';document.body.append(root);
    const a=document.createElement('div'),b=document.createElement('div');root.append(a,b);
    const anchors={hand:a,discard:b}, intents=[],impacts=[];

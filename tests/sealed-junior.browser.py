@@ -6,7 +6,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self,*a,**k): super().__init__(*a,directory=str(root),**k)
 server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
-url=f"http://127.0.0.1:{server.server_port}/sealed-junior/"
+url=f"http://127.0.0.1:{server.server_port}/games/sealed/junior/"
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch()

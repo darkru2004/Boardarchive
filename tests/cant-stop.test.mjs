@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as E from '../games/cant-stop-engine.js';
-import {makeRng} from '../core/rng.js';
+import * as E from '../games/cant-stop/cant-stop-engine.js';
+import {makeRng} from '../sdk/core/rng.js';
 function setup(n=2,options={},seed=1){const rng=makeRng(seed);return {s:E.newGame({players:Array.from({length:n},(_,seat)=>({seat})),options,rng}),rng};}
 test('board has 83 steps and all 3 pairings',()=>{assert.equal(E.columns.reduce((a,n)=>a+E.height(n),0),83);assert.deepEqual(E.pairings([1,4,5,6]),[[5,11],[6,10],[7,9]]);});
 test('must use both sums where possible; third runner conflict allows either',()=>{const {s}=setup();s.phase='choose';s.dice=[1,4,5,6];assert.deepEqual(E.legalMoves(s).map(m=>m.sums),[[5,11],[6,10],[7,9]]);s.active={2:1,3:1};assert.deepEqual(E.legalMoves(s).map(m=>m.sums),[[5],[11],[6],[10],[7],[9]]);});
@@ -12,7 +12,7 @@ for(const [n,options] of [[2,{}],[3,{}],[4,{}],[5,{mode:'extended'}],[6,{mode:'e
  test(JSON.stringify([n,options])+' seeded simulations',()=>{for(let seed=1;seed<=1250;seed++){const {s,rng}=setup(n,options,seed);let steps=0;while(!E.isOver(s)){assert.ok(++steps<10000);const m=E.botChoose(s,{skill:1+seed%10,risk:1+(seed+s.seat)%10},rng).move;assert.ok(E.legalMoves(s).some(x=>JSON.stringify(x)===JSON.stringify(m)));E.applyMove(s,m,rng);assert.ok(Object.keys(s.active).length<=3);}assert.ok(s.claimed.filter(x=>x===s.winner).length>=s.target);}});
 }
 
-import {highwayTiles,lateral} from '../games/cant-stop-highway.js';
+import {highwayTiles,lateral} from '../games/cant-stop/cant-stop-highway.js';
 test('72 tiles, unique IDs, all non-summit spaces filled',()=>{const {s}=setup(2,{mode:'highway'});assert.equal(highwayTiles().length,72);assert.equal(new Set(highwayTiles().map(t=>t.id)).size,72);assert.equal(Object.keys(s.highway.tiles).length,72);assert.equal(Object.values(E.viewFor(s).highway.tiles).every(t=>!t.kind),true);assert.deepEqual(lateral(7,1,-1),{n:6,p:0});assert.deepEqual(lateral(2,2,-1),{n:12,p:2});});
 test('hazard failure preserves saved position; successful hazard removes tile',()=>{for(const ok of [false,true]){const {s,rng}=setup(2,{mode:'highway'});const seat=s.seat;s.progress[seat][7]=1;s.active={7:2};s.phase='decide';s.highway.tiles={'7:2':{id:'haz',kind:'hazard',faceUp:false}};E.applyMove(s,{type:'stop'},rng);E.applyMove(s,{type:'resolve',index:0},rng);E.applyMove(s,{type:'hazard-roll'},{int:()=>0});s.dice=ok?[1,6,1,1]:[1,1,1,1];E.applyMove(s,{type:'hazard-check'},rng);E.applyMove(s,{type:'bank'},rng);assert.equal(s.progress[seat][7],ok?2:1);assert.equal(!!s.highway.tiles['7:2'],!ok);}});
 test('movement loops terminate at repeated space',()=>{const {s,rng}=setup(2,{mode:'highway'});const seat=s.seat;s.active={7:2};s.phase='decide';s.highway.tiles={'7:2':{kind:'fast',value:1},'7:3':{kind:'delay',value:-1}};E.applyMove(s,{type:'stop'},rng);E.applyMove(s,{type:'resolve',index:0},rng);E.applyMove(s,{type:'bank'},rng);assert.equal(s.progress[seat][7],2);});

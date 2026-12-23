@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mountTokenEngine,safeArt} from '../src/token-engine.js';
+import {mountTokenEngine,safeArt} from '../sdk/src/token-engine.js';
 function runRendererTests(renderer,check){
  const NS='http://www.w3.org/2000/svg';
  class N{

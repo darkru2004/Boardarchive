@@ -141,7 +141,7 @@ with sync_playwright() as pw:
         # 손님 앱의 우노 규칙 버전을 2로 바꿔서 참가 → 막혀야 함
         room = make_room(host, 2)
         guest.evaluate("""async () => {
-          const m = await import('./src/netroom.js');
+          const m = await import('./platform/src/netroom.js');
           const games = await (await fetch('games/index.json')).json();
           const list = (Array.isArray(games) ? games : games.games).map(g => g.id === 'uno' ? { ...g, compatVersion: g.compatVersion+1 } : g);
           try { await m.joinRoom({ win: window, room: '%s', games: list }); window.__joinErr = 'joined'; } catch (e) { window.__joinErr = e.message; }
@@ -159,7 +159,7 @@ with sync_playwright() as pw:
     def t_missing():
         room = make_room(host, 2)
         guest.evaluate("""async () => {
-          const m = await import('./src/netroom.js');
+          const m = await import('./platform/src/netroom.js');
           const games = await (await fetch('games/index.json')).json();
           try { await m.joinRoom({ win: window, room: '%s', games: Array.isArray(games) ? games : games.games, app: 'ribbon', has: g => g.id !== 'uno' }); window.__joinErr = 'joined'; } catch (e) { window.__joinErr = e.message; }
         }""" % room)

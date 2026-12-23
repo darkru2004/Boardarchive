@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import seven from '../games/7-wonders-duel.js';
-import middle from '../games/duel-middle-earth.js';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
-import {makeRng} from '../core/rng.js';
+import seven from '../games/duel-family/7-wonders-duel.js';
+import middle from '../games/duel-family/duel-middle-earth.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
+import {makeRng} from '../sdk/core/rng.js';
 const tick=async()=>{for(let i=0;i<20;i++)await Promise.resolve()};
 const players=[{seat:0,human:true,name:'방장'},{seat:1,remote:true,name:'손님'}];
 for(const game of [seven,middle])test(game.meta.id+' private online matches',async()=>{

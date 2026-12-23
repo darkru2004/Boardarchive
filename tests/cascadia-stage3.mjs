@@ -1,6 +1,6 @@
-import {rules} from '../games/cascadia-rules.mjs';
-import {challenges} from '../games/cascadia-challenges.mjs';
-import {data} from '../games/cascadia-data.mjs';
+import {rules} from '../games/cascadia/cascadia-rules.mjs';
+import {challenges} from '../games/cascadia/cascadia-challenges.mjs';
+import {data} from '../games/cascadia/cascadia-data.mjs';
 function testStage3(rules,challenges,data){
  const assert=(v,m)=>{if(!v)throw Error(m)},rngFor=seed=>({next(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}});
  let games=0,turns=0,checks=0;const test=(v,m)=>{assert(v,m);checks++};

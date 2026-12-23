@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {createGridRouting,createFreeRouting,createRouter} from '../core/network-routing.js';
-import {projectNetworkRoute,networkPath,buildNetworkScene,networkSceneSVG} from '../core/network-renderer.js';
+import {createGridRouting,createFreeRouting,createRouter} from '../sdk/core/network-routing.js';
+import {projectNetworkRoute,networkPath,buildNetworkScene,networkSceneSVG} from '../sdk/core/network-renderer.js';
 function runRendererTests(project,path,scene,svg,grid,free,router,assert){
  let count=0;const t=(n,f)=>{try{f();count++}catch(e){throw Error(n+': '+e.message)}};
  const route=(id='a',extra={})=>({id,points:[[0,0],[40,0],[40,40]],...extra});

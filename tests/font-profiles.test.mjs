@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FONT_ALL,ALBUM_ID,fontThemeScope,fontCandidates,savePref,saveFontMode,deleteFont,importFonts,exportFonts,autoFontEnabled} from '../core/fonts.js';
-import {FONT_PROFILES,fontThemeFor,resolveFonts,applyFonts,forgetFace} from '../src/fontkit.js';
+import {FONT_ALL,ALBUM_ID,fontThemeScope,fontCandidates,savePref,saveFontMode,deleteFont,importFonts,exportFonts,autoFontEnabled} from '../sdk/core/fonts.js';
+import {FONT_PROFILES,fontThemeFor,resolveFonts,applyFonts,forgetFace} from '../sdk/src/fontkit.js';
 import {readFileSync} from 'node:fs';
-import {createMemoryStorage} from '../core/storage.js';
+import {createMemoryStorage} from '../sdk/core/storage.js';
 const storage=()=>createMemoryStorage();
 const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url),'utf8')).games.filter(g=>!g.retired);
 test('active games have font profiles',()=>{for(const g of games)assert.ok(FONT_PROFILES[fontThemeFor(g.id)]);assert.equal(fontThemeFor('ticket-to-ride'),'vintage')});

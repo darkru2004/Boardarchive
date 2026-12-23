@@ -1,7 +1,7 @@
 import {chooseExpansionMove} from './expansion-ai.js';
 // Standalone expansion engine; not yet mounted in the archive UI or network protocol.
 // Rule/data gates in stage 02 still apply; classic engine remains untouched.
-import {CARDS,NOBLES} from '../splendor.js';
+import {CARDS,NOBLES} from './splendor.js';
 import {ORIENT,CITIES,POSTS,checkMask,hasModule,makeRegistry,chooseCities} from './expansion-data.js';
 import {COLORS,sum,bonuses,coloredCounts,prestige,eligibleCities,postChoices,nobleChoices,hasPost,accessible,releaseHolds,publicCards,holdChoices,applyHold,conquestTargets,copyChoices,makeOwned,paymentPlans,applyPayment,rankExpansion} from './expansion-rules.js';
 // Lazy construction avoids a module initialization cycle with the classic mount.

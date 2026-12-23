@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cardAspect,cardRect,cardArtRef,cardFit,cardRotation,cardDefinition,cardBack,cardView,cardGeometry,safeCardArt,indexCards} from '../core/card-engine.js';
+import {cardAspect,cardRect,cardArtRef,cardFit,cardRotation,cardDefinition,cardBack,cardView,cardGeometry,safeCardArt,indexCards} from '../sdk/core/card-engine.js';
 function runPureTests(assert){
  let count=0;const t=(fn)=>{fn();count++;};
  t(()=>assert.equal(cardAspect().width,5));

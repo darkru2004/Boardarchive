@@ -11,11 +11,11 @@ try:
         b=p.chromium.launch(headless=True,args=['--no-sandbox'])
         page=b.new_page(viewport={'width':412,'height':915},device_scale_factor=3,has_touch=True,is_mobile=True)
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-        page.goto(f'http://127.0.0.1:{srv.server_port}/core/sounds.json')
+        page.goto(f'http://127.0.0.1:{srv.server_port}/sdk/core/sounds.json')
         page.set_content('<div id="root" style="width:380px;height:700px;position:relative"><canvas style="width:360px;height:200px"></canvas><div id="target" style="width:60px;height:60px"></div></div>')
         report=page.evaluate("""async()=>{
-          const {DiceCanvas}=await import('/src/dice.js');
-          const {makeFx,fxPrefs}=await import('/src/fx.js');
+          const {DiceCanvas}=await import('/sdk/src/dice.js');
+          const {makeFx,fxPrefs}=await import('/sdk/src/fx.js');
           const assert=(x,msg)=>{if(!x)throw Error(msg)};
           const c=document.querySelector('canvas'),d=new DiceCanvas(c,{reducedMotion:false});
           const spec=Array.from({length:6},(_,id)=>({id,result:id+1,style:'pips'}));

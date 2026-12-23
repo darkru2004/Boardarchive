@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DiceCanvas} from '../src/dice.js';
-import {createUiKit,uiKitCacheStats} from '../src/ui-kit.js';
+import {DiceCanvas} from '../sdk/src/dice.js';
+import {createUiKit,uiKitCacheStats} from '../sdk/src/ui-kit.js';
 const specs=[{id:0,type:'d6',result:4},{id:1,type:'d6',result:2}];
 function renderer(reducedMotion=false){return Object.assign(Object.create(DiceCanvas.prototype),{disposed:false,active:null,frame:0,world:null,surface:'felt',reducedMotion,canvas:{dataset:{}},diceSpeed:1,fps:60,draw(){},observer:{disconnect(){}}});}
 async function withFrames(fn){const oldR=globalThis.requestAnimationFrame,oldC=globalThis.cancelAnimationFrame;let next=0,queue=new Map();globalThis.requestAnimationFrame=f=>{queue.set(++next,f);return next};globalThis.cancelAnimationFrame=id=>queue.delete(id);const frame=t=>{const batch=[...queue.values()];queue.clear();for(const f of batch)f(t)};try{await fn(frame,queue)}finally{globalThis.requestAnimationFrame=oldR;globalThis.cancelAnimationFrame=oldC}}

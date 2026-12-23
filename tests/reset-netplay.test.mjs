@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
 const tick=async()=>{for(let i=0;i<40;i++)await Promise.resolve()};
 function setup(project=(s,seat)=>({hand:s.hands[seat]})){const pairs=[1,2,3].map(()=>memoryLinkPair());const players=[0,1,2,3].map(seat=>({seat,name:'P'+seat,remote:true}));const host=makeNetHost({guests:pairs.map(([link],i)=>({seat:i+1,link,resumeToken:String(i+1).repeat(32)})),players,compat:null,viewFor:project});const clients=pairs.map(([,link])=>makeNetGuest({link,compat:null}));return {host,clients,pairs};}
 const state={hands:[[0],[11],[22],[33]]};

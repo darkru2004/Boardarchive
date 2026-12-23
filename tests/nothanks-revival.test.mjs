@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import game,{seeded,startChips,cardScore,marginal,chipBurden} from '../games/nothanks-revival.js';
+import game,{seeded,startChips,cardScore,marginal,chipBurden} from '../games/nothanks/nothanks-revival.js';
 import fs from 'node:fs';
 const entry=JSON.parse(fs.readFileSync(new URL('../games/index.json',import.meta.url))).games.find(g=>g.id==='nothanks');
 assert.equal(entry.version,game.meta.version);
-assert.equal(entry.file,'nothanks-revival.js');
+assert.equal(entry.file,'nothanks/nothanks-revival.js');
 assert.equal(entry.retired,false);
 assert.equal(cardScore([24,25,26]),24);
 assert.equal(marginal([24,26],25),-26);
@@ -11,7 +11,7 @@ for(let n=3;n<=7;n++){
  assert.equal(chipBurden(4,0,n),-4);
  assert.ok(chipBurden(0,23,n)-chipBurden(1,23,n)>chipBurden(6,23,n)-chipBurden(7,23,n));
 }
-const raw=JSON.parse(fs.readFileSync(new URL('../data/characters.json',import.meta.url))).characters.filter(c=>c.status!=='retired');
+const raw=JSON.parse(fs.readFileSync(new URL('../sdk/data/characters.json',import.meta.url))).characters.filter(c=>c.status!=='retired');
 function table(n,r){
  const picked=r.shuffle(raw).slice(0,n);
  return picked.map((p,i)=>({human:false,characterId:p.id,traits:{...p.traits,...p.gameTweaks?.nothanks?.traits},allySeats:picked.flatMap((q,j)=>(p.relations||[]).filter(x=>x.id===q.id&&x.type==='ally').map(x=>({seat:j,strength:x.strength||1}))),rivalSeats:picked.flatMap((q,j)=>(p.relations||[]).some(x=>x.id===q.id&&x.type==='rival')?[j]:[])}));

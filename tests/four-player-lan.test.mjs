@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { makeNetHost, makeNetGuest, memoryLinkPair } from '../core/netplay.js';
-import { drawSeats } from '../core/seating.js';
-import { makeRng } from '../core/rng.js';
-import { hostGroup, slotLink } from '../src/netroom.js';
+import { makeNetHost, makeNetGuest, memoryLinkPair } from '../sdk/core/netplay.js';
+import { drawSeats } from '../sdk/core/seating.js';
+import { makeRng } from '../sdk/core/rng.js';
+import { hostGroup, slotLink } from '../platform/src/netroom.js';
 import { webcrypto } from 'node:crypto';
 const tick = () => new Promise(r => setTimeout(r, 10));
 const slots = [1,2,3];

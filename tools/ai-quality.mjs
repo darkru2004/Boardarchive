@@ -1,6 +1,6 @@
 // Offline QA only. No feedback into character traits or game rules.
-import {makeRng} from '../core/rng.js';
-import {buildPlayers,randomAware} from '../core/runner.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {buildPlayers,randomAware} from '../sdk/core/runner.js';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const canonical=x=>x===null||typeof x!=='object'?JSON.stringify(x):Array.isArray(x)?'['+x.map(canonical).join(',')+']':'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}';
 const check=(v,msg)=>{if(!v)throw Error(msg)};

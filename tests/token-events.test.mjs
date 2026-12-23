@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {tokenModel,planTokenEvents} from '../core/token-model.js';
+import {tokenModel,planTokenEvents} from '../sdk/core/token-model.js';
 function eventTests(model,planTokenEvents,check){
  const defs=model.definitions([{type:'ruby',kind:'chip'}]),zones=[{id:'a'},{id:'b'}];
  const t=(id,quantity,zoneId)=>({id,type:'ruby',quantity,visibility:'public',location:{zoneId}});

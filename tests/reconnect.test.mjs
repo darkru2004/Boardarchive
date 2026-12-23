@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeRng } from '../core/rng.js';
-import { parseCharacters } from '../core/characters.js';
-import { buildPlayers,createTakeoverManager } from '../core/runner.js';
-import { makeNetHost,makeNetGuest,memoryLinkPair } from '../core/netplay.js';
-import { guestPlayers,applyGuestTakeover,applyGuestRestore } from '../src/netguest.js';
-import sushi from '../games/sushigo.js';
-const characters=parseCharacters(JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url)))).characters;
+import { makeRng } from '../sdk/core/rng.js';
+import { parseCharacters } from '../sdk/core/characters.js';
+import { buildPlayers,createTakeoverManager } from '../sdk/core/runner.js';
+import { makeNetHost,makeNetGuest,memoryLinkPair } from '../sdk/core/netplay.js';
+import { guestPlayers,applyGuestTakeover,applyGuestRestore } from '../platform/src/netguest.js';
+import sushi from '../games/sushigo/sushigo.js';
+const characters=parseCharacters(JSON.parse(readFileSync(new URL('../sdk/data/characters.json',import.meta.url)))).characters;
 const pause=async()=>{for(let i=0;i<80;i++)await Promise.resolve()};
 const seats=Array.from({length:4},(_,seat)=>seat===0?{seat,human:true,characterId:null}:{seat,human:false,remote:true,name:'손님 '+seat,characterId:null});
 const players=buildPlayers(seats,characters,'uno'),manager=createTakeoverManager({players,seats,characters,gameId:'uno',rng:makeRng(91)});
@@ -42,7 +42,7 @@ console.log('reconnect core PASS');
 
 // Recovered LAN private signaling regression from retired PR #19; no production relay calls.
 import { webcrypto } from 'node:crypto';
-import { hostReconnect,joinReconnect,reconnectSecret } from '../src/netroom.js';
+import { hostReconnect,joinReconnect,reconnectSecret } from '../platform/src/netroom.js';
 {
 const win={crypto:webcrypto},entry={id:'uno'},token=reconnectSecret(win),seen=new Set(),ctl=new AbortController();
 const topics=new Map(),waiters=new Map(),offers=new Map();

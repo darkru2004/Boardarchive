@@ -9,14 +9,14 @@ def check(name, fn):
     try: fn(); results.append((name, True, ""))
     except Exception as e: results.append((name, False, str(e)[:300]))
 DRIVE = """async (stopAt) => {
-  const mod = (await import('/games/regicide-inferno.js')).default;
+  const mod = (await import('/games/regicide-inferno/regicide-inferno.js')).default;
   const root = document.querySelector('.g-regicide-inferno').parentElement._ri; let n = 0;
   const rr = {next:Math.random,int:k=>Math.floor(Math.random()*k),pick:a=>a[Math.floor(Math.random()*a.length)],shuffle:a=>a.slice()};
   while (!root.state.over && n < 600 && (stopAt == null || n < stopAt)) { const m = mod.botChoose(JSON.parse(JSON.stringify(root.state)), {}, rr).move; root.run(m); n++; }
   return {n, over: root.state.over};
 }"""
 TO_DMG = """async () => {
-  const mod = (await import('/games/regicide-inferno.js')).default;
+  const mod = (await import('/games/regicide-inferno/regicide-inferno.js')).default;
   const root = document.querySelector('.g-regicide-inferno').parentElement._ri; let n = 0;
   const rr = {next:Math.random,int:k=>Math.floor(Math.random()*k),pick:a=>a[Math.floor(Math.random()*a.length)],shuffle:a=>a.slice()};
   while (!root.state.over && n < 300 && !(root.state.phase === 'dmg' && root.state.need > 0)) { const m = mod.botChoose(JSON.parse(JSON.stringify(root.state)), {}, rr).move; root.run(m); n++; }

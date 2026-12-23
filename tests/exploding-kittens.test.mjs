@@ -1,10 +1,10 @@
 // 폭발 고양이 고정 테스트: 카드 구성(v0.8 패키지와 같음) · 규칙 · 무효화 사슬 · 숨은 정보 · 봇 장면 · 200판 규격.
 import fs from 'fs';
-import ek from '../games/exploding-kittens.js';
-import { makeRng } from '../core/rng.js';
-import { contractCheck } from '../core/runner.js';
+import ek from '../games/exploding-kittens/exploding-kittens.js';
+import { makeRng } from '../sdk/core/rng.js';
+import { contractCheck } from '../sdk/core/runner.js';
 import { test, assert, eq, throws, report } from './harness.mjs';
-const CH = JSON.parse(fs.readFileSync(new URL('../data/characters.json', import.meta.url), 'utf8')).characters;
+const CH = JSON.parse(fs.readFileSync(new URL('../sdk/data/characters.json', import.meta.url), 'utf8')).characters;
 const entry = JSON.parse(fs.readFileSync(new URL('../games/index.json', import.meta.url), 'utf8')).games.find(g => g.id === 'exploding-kittens');
 const { TYPES, fullDeck, typeOf, profileOf } = ek._t;
 const G = '폭발 고양이';

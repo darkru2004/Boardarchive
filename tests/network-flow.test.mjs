@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {createGridRouting,createRouter} from '../core/network-routing.js';
-import {createNetwork} from '../core/network-engine.js';
-import {validateFlow} from '../core/network-flow.js';
+import {createGridRouting,createRouter} from '../sdk/core/network-routing.js';
+import {createNetwork} from '../sdk/core/network-engine.js';
+import {validateFlow} from '../sdk/core/network-flow.js';
 function runFlowTests(create,validate,assert){
  let count=0;const t=(n,f)=>{try{f();count++}catch(e){throw Error(n+': '+e.message)}};
  const g=(links,nodes=[])=>{const a=create();for(const id of new Set([...nodes,...links.flatMap(l=>[l[1],l[2]])]))a.addNode({id});for(const [id,from,to,resource='r',capacity=100,directed=true] of links){a.addPort({id:id+':a',node:from,direction:directed?'out':'both',resource,capacity});a.addPort({id:id+':b',node:to,direction:directed?'in':'both',resource,capacity});a.connect({id,from:id+':a',to:id+':b',resource,capacity,directed})}return a};

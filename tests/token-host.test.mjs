@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {TOKEN_ART_IDS,tokenArt} from '../src/token-art.js';
-import {createTokenHost} from '../src/token-host.js';
+import {TOKEN_ART_IDS,tokenArt} from '../sdk/src/token-art.js';
+import {createTokenHost} from '../sdk/src/token-host.js';
 function runHostTests(check){
  const good='data:image/png;base64,AAAA',p=new Map([[tokenArt.key('token-chip-plastic'),good],['art:token-engine:token-base-round:01','javascript:alert(1)']]);
  check('27 known IDs',TOKEN_ART_IDS.length===27&&new Set(TOKEN_ART_IDS).size===27);

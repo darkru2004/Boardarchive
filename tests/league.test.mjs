@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import {seasonOf,cupFixture,cupTagValid,cupSlot,competitionRecord,rankPoints,leagueStandings,cupProgress,availableSeasons,CUP_RULE} from '../core/league.js';
+import {seasonOf,cupFixture,cupTagValid,cupSlot,competitionRecord,rankPoints,leagueStandings,cupProgress,availableSeasons,CUP_RULE} from '../platform/core/league.js';
 import {readFileSync} from 'node:fs';
 const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
-const chars=read('data/characters.json').characters,cat=read('games/index.json').games;
+const chars=read('sdk/data/characters.json').characters,cat=read('games/index.json').games;
 const season='2026-12';
 assert.equal(seasonOf('2026-11-30T14:59:59Z'),'2026-11');
 assert.equal(seasonOf('2026-11-30T15:00:00Z'),season);
