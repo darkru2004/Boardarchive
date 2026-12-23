@@ -27,7 +27,7 @@ export function createFamilyGame(kind){
   meta:{id:c.id,name:c.name,version:'0.1.0',compatVersion:1,players:{min:2,max:c.max},minutes:c.minutes,campaign:null,autosave:{schema:1},net:{guests:1,multiGuests:3}},
   rulesText:c.text,
   newGame({players,rng,options={}}){
-   const opts=kind==='classic'&&options.packs===undefined?{...options,packs:['stack']}:options;
+   const opts=kind==='classic'&&options.packs===undefined?{...options,packs:players.length<=6?['stack']:['reverse']}:options;
    const s=c.init({players,rng,...opts});s.family=kind;s.rev=0;return s;
   },
   currentSeat:s=>s.turn,isOver:s=>s.phase==='over',
