@@ -3,6 +3,7 @@
 2026-12-06 문서 통합. main 53ce6d6d74의 sdk/core/card-engine.js, card-layout.js, card-zones.js, card-interaction.js 및 sdk/src/card-kit.js, renderer/hand/inspector/adapters 존재와 createCardKit 공개 API를 확인했다. 아래 Stage 02 설계는 역사적 계약이며, 제안 경로·미구현·병합 보류 상태는 현행 증거가 아니다. 실제 구현과 최신 SDK/사용자 규칙을 우선한다.
 
 ## 현재 사용 계약
+- **2026-12-24 신규 카드 표현:** 앞뒤 각 면을 고정 문구/수치/기호/테두리를 포함한 완성 이미지로 렌더한다. 런타임 텍스트/숫자/프레임 합성 금지; 카드 클릭 시 해당 이미지 전체 확대가 기본. 선택 표시·상태 입력·접근성은 카드 외부 기능/연출로 유지. 무자산 fallback 및 기존 게임 렌더러와 ID는 보호. 공용 엔진은 레이아웃 기능·입력·선택·확대·이동 FX를 제공하며 시각 테마를 강제하지 않는다.
 - createCardKit({root,definitions,backs,resolveArt,numbers,numberMotion,fx,fxOwner,allowDrop,factories,onIntent,onError}); mountZone, setView, inspect, connectInput, openPublicList, closeInspector, setSelection, setSort, getAnchor, getView, refreshLayout, cancel, stats, dispose. 게임의 실제 합법수/상태/AI/네트워크·숨은 정보는 게임 소유. FX 기본 소유자는 game; card opt-in과 중복 금지. allowDrop 기본 거부, 승인된 의도만 처리.
 - 공개 스냅샷 전체 사전 검증; 중복 ID/비공개 정보/잘못된 geometry 거부. 오래된 revision 무시, 최초/fullSync/gap은 FX 재생 금지. count-only는 공개 뒷면과 공개 수량만, unknown은 ?; top/list는 제공된 공개 데이터만. 정렬 잠금/선택/확대 권한 및 가려진 카드 접근성 유지. 원본 비율, 영구 자산 ID, 사용자 설치 그림 보존. 카드 자체를 공용 버튼 프레임으로 덮지 않는다.
 - renderer/hand/layout/zones/inspector/adapters와 해당 scoped CSS를 owning document/ShadowRoot에서 사용. 입력 adapter는 실제 권한과 revision 검사, pointer/click 충돌 방지, 해제 계약 준수. 공용 drag API를 확인해 연결하고 별도 제스처 엔진을 중복 제작하지 않는다. FX/숫자/자산 lease는 소유한 범위만 정리, 애니메이션이 게임 규칙 진행을 막지 않는다. 정적 HUD 숫자는 폰트, FX 숫자만 공용 이미지 후보(원본 카드 아트 보존). 실제 구현의 세부 파라미터/예산은 소스 우선.
@@ -10,7 +11,7 @@
 
 ## 카드 UI 프리셋 — 사용자 지정 (2026-12-11)
 
-신규 카드게임 UI 설계 및 기존 UI 개선 시 다음 **두 가지 실게임 레퍼런스 프리셋**을 사용한다. 기준 스냅샷: main `7767dfc0742443d79bd4922b41c7cca9806688fe`. 이 분류는 UI 레이아웃·시각 연출의 설계 기준이다. 사용자 추가 승인으로 4개 기준 게임 및 A·B그룹 16종에서만 플레이 중 ☰ 메뉴의 카드 UI 1/2 전환을 지원한다. 기존 `sdk/src/layout-presets.js`의 ID 및 테마 설정은 변경하지 않는다.
+이 절은 기존 게임의 사용자 지정 프리셋 호환 기록이다. 신규 개발에 프리셋 선택/복제/시각 강제 적용 금지. 기준 품질은 티켓 투 라이드 북유럽판의 이미지 기반 모바일 완성도로 하되 각 게임은 독립적인 목표 시안을 제작한다. 기존 4개 기준 및 A·B그룹 16종의 설정/ID는 보존한다.
 
 | 프리셋 | 기준 게임 | 설계 방향 |
 |---|---|---|
@@ -18,7 +19,7 @@
 | 카드 UI 프리셋 2 | 로보77 (`lobo-77`), 오노99 (`ono-99`), 플립7 (`flip7`) | 현재 파티게임형 UI. 반투명 입체 캐릭터 패널 및 옅은 초상화, 중앙 플레이 공간 강조, 인원별 배치, 카드 가독성·숫자/상태 연출을 해당 게임에 맞게 참고. |
 
 - 프리셋 1 기준 소스: [우노](../../games/uno-family/uno.js). 프리셋 2 기준 소스: [로보77·오노99 공용 화면](../../games/_shared/compact-cards/presentation.js), [플립7](../../games/flip7/flip7.js), [플립7 뷰](../../games/flip7/flip7-v3-view.js).
-- 프리셋은 기존 실게임 UI를 기준으로 선택하는 설계 레퍼런스이며 화면 복제나 일괄 통일이 아니다. 신규 게임 착수표에 선택한 프리셋과 변형 사유를 기록한다. 게임별 규칙·카드 배치·공개 정보·조작·AI·네트워크 및 사용자 설치 자산은 그대로 보존한다.
+- 프리셋은 기존 게임의 호환 및 기능 참고용이다. 신규 게임 착수표는 독자 목표 시안을 기록하며 기존 프리셋 선택을 요구하지 않는다.
 - 숫자 숨김/페이드아웃, 생명칩, 빠른 종료, 컷씬 조건 등은 각 게임의 고유 규칙·사용자 승인에 따른다. 프리셋 2라는 이유만으로 다른 게임에 강제 적용하지 않는다.
 - 모바일 세로 한 화면, 불필요한 테두리·빈 공간 최소화, PC/태블릿 대응은 공통 기준. 기존 게임 재분류·UI 교체 또는 프리셋 3 신설은 별도 사용자 지시로 진행한다.
 

@@ -10,7 +10,7 @@
 - 이탈은 ctx.net.on('lost',seat), 복귀는 ctx.net.on('restored',seat). core/runner.js의 createTakeoverManager로 실제 캐릭터 AI가 같은 runtime player 객체를 이어받는다. 게임 상태 유지, AI 확정 행동 보존, 이전 예약 AI·입력 제거, 복귀 시 isRemote로 다시 판단. 필요한 경우 net.refreshState(state), 화면 갱신과 schedule 재호출. 여러 참가자 동시 이탈·재접속 테스트. 손님 재접속은 공용 실행기에서 처리하며 개별 서버 호출 금지.
 - 결과/기록은 방장 기기, 원래 참가자 remote 기록과 대타 이력 유지. 멀티플레이 자동 저장 미지원. 방장 재연결/새로고침 복구는 미구현, 지원한다고 표시 금지.
 - 신규 이식 완료 조건: 싱글 회귀, 2/3/4 인간(가능한 인원)+AI, 좌석별 정보 보호, 잘못된/지연된/동시 수, 연결 종료/대타/복귀, 확장 모드, 모바일/PC UI, 최신 main 병합 및 precache 갱신. 엔진 모의검증과 실제 로컬/외부망 브라우저 실전 검증은 별도 기록. 실제 미검증 기능은 베타로 기록. 기존 tests/four-player-games.test.mjs, tests/takeover.test.mjs, tests/reconnect.test.mjs, tests/online-integrated.test.mjs를 참고한다.
-- UI: 조건부 요소는 h() 또는 배열에서 null/undefined/false 제거 후 native replaceChildren/append 호출. 데이터 누락은 공백/대체 문구로 표시, literal null/undefined 금지. 공용 모달/버튼/테마 역할 사용, 좁은 화면 가로 넘침 및 중복 모달 검증.
+- UI: 조건부 요소는 null/undefined/false 제거 후 native append; 연결 공용 준비/방 기능은 유지. 게임 내부 팝업 및 버튼은 해당 게임 전용 이미지, 동적 상태·입력/접근성은 코드. 좁은 화면 가로 넘침/중복 모달 방지. 사용자 승인 전에 지원 인원·동기화·재접속 검증.
 - 기준 현재 등록 15종: 노땡스!(4인간), 킹도미노(4인간), 스플렌더(4인간), 폭발 고양이(4인간), 우노(4인간), 더 게임(4인간), 스시고!(4인간), 플립 7(4인간), 스카이조(4인간), 라마(4인간), 젝스님트(4인간), 포인트 샐러드(4인간), 퀵스(4인간), 패치워크(2인간), 아줄(4인간). 새 게임은 목록을 최신 main에서 재조회한다. 180판 엔진 검수 및 45회 대타·복귀는 docs/ONLINE-REGRESSION.md 참조; 외부망 실기기 검증과 방장/새로고침 복구는 남아 있다.
 
 
