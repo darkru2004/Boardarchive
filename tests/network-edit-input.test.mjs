@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import {createNetwork} from '../core/network-engine.js';
-import {createGridRouting} from '../core/network-routing.js';
-import {createNetworkEditor} from '../core/network-editor.js';
-import {createNetworkEditController,mountNetworkEditInput} from '../src/network-edit-input.js';
+import {createNetwork} from '../sdk/core/network-engine.js';
+import {createGridRouting} from '../sdk/core/network-routing.js';
+import {createNetworkEditor} from '../sdk/core/network-editor.js';
+import {createNetworkEditController,mountNetworkEditInput} from '../sdk/src/network-edit-input.js';
 function runEditInputTests(create,grid,editor,controller,mount,assert){
  let count=0;const t=(n,f)=>{try{f();count++}catch(e){throw Error(n+': '+e.message)}};
  const fixture=()=>{const a=grid({width:5,height:5}),g=create();for(const [id,cell] of [['a','0,0'],['b','4,0'],['c','4,4']]){g.addNode({id,cell});g.addPort({id,node:id})}const e=editor({adapter:a,snapshot:g.snapshot()}),events=[];

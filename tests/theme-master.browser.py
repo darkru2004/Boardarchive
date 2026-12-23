@@ -33,7 +33,7 @@ try:
             try:
                 page.goto(url)
                 page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
-                theme=page.evaluate("""async id=>{const m=await import('/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
+                theme=page.evaluate("""async id=>{const m=await import('/sdk/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
                 page.evaluate("""theme=>{const c=document.createElement('canvas');c.width=800;c.height=960;const x=c.getContext('2d');x.fillStyle='#ffff00';x.fillRect(0,0,800,960);__ba.portraits.set('number:'+theme+':atlas',c.toDataURL());}""",theme)
                 page.click('#allGrid .gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart')
@@ -136,7 +136,7 @@ try:
                 assert abs(finish['w']-180)<1 and abs(finish['h']-44)<1,finish
                 if theme!='classic':assert finish['paint']=='procedural',finish
                 if finish['paint']=='procedural':
-                    assert 'assets/common/backgrounds/' in finish['bg'] and finish['blend'].replace(' ','')==finish['expectedBlend'].replace(' ',''),finish
+                    assert 'sdk/assets/common/backgrounds/' in finish['bg'] and finish['blend'].replace(' ','')==finish['expectedBlend'].replace(' ',''),finish
                 assert not errors,errors
                 for w,h in [(390,844),(430,932),(1280,800)]:
                     page.set_viewport_size({'width':w,'height':h})
@@ -156,7 +156,7 @@ try:
             try:
                 page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
-                theme=page.evaluate("""async id=>{const m=await import('/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
+                theme=page.evaluate("""async id=>{const m=await import('/sdk/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
                 page.click('#allGrid .gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart');page.click('#btnStart')
                 scope=page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first
                 expect(scope).to_be_attached(timeout=15000)
@@ -197,7 +197,7 @@ try:
             try:
                 page.goto(url);page.wait_for_selector('#allGrid .gcard[data-id="'+gid+'"]')
                 before=page.evaluate('keys=>Promise.all(keys.map(k=>__ba.storage.get("settings",k)))',keys)
-                theme=page.evaluate("""async id=>{const m=await import('/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
+                theme=page.evaluate("""async id=>{const m=await import('/sdk/core/theme-master.js');return m.RECOMMENDED[id]}""",gid)
                 page.click('#allGrid .gcard[data-id="'+gid+'"]');page.wait_for_selector('#btnStart');page.click('#btnStart')
                 scope=page.locator('[data-ba-theme-master="4"][data-ba-theme-id="'+theme+'"]').first
                 expect(scope).to_be_attached(timeout=15000)

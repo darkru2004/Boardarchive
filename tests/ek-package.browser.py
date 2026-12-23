@@ -9,7 +9,7 @@ shutil.copytree(ROOT, repo, ignore=shutil.ignore_patterns(".git", "node_modules"
 html = '<!doctype html><html lang="ko"><head lang="ko"><title>EK</title></head><body><div id="r"></div><script>document.getElementById("r").textContent="role:"+window.EK_PLATFORM_ROLE+" rtc:"+(typeof RTCPeerConnection)</script></body></html>'
 digest = hashlib.sha256(html.encode()).hexdigest()
 fake = os.path.join(tmp, "pack.json"); json.dump({"schema": "boardarchive-ek-package-v1", "version": "0.8", "gameId": "exploding-kittens", "html": html}, open(fake, "w"))
-f = os.path.join(repo, "src/ek-package.js"); s = open(f).read(); s = re.sub(r'EXPECTED_HASH="[0-9a-f]{64}"', f'EXPECTED_HASH="{digest}"', s); open(f, "w").write(s)
+f = os.path.join(repo, "games/exploding-kittens/ek-package.js"); s = open(f).read(); s = re.sub(r'EXPECTED_HASH="[0-9a-f]{64}"', f'EXPECTED_HASH="{digest}"', s); open(f, "w").write(s)
 bad = os.path.join(tmp, "bad.json"); json.dump({"schema": "boardarchive-ek-package-v1", "version": "0.8", "gameId": "exploding-kittens", "html": html + "<!--x-->"}, open(bad, "w"))
 PORT = 8181
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"], cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)

@@ -24,8 +24,8 @@ function sumTree(dir){
 }
 // Only positively identified, registered game-owned media belongs to game payload.
 export function gameAssetOwner(file){
- if(/^assets\/draftosaurus-original\/[^/]+\.webp$/.test(file)||/^assets\/draftosaurus-tokens\/[^/]+\.png$/.test(file))return 'draftosaurus';
- if(/^assets\/suzume-jong\/fx\/[^/]+\.png$/.test(file))return 'suzume-jong';
+ if(/^games\/draftosaurus\/assets\/original\/[^/]+\.webp$/.test(file)||/^games\/draftosaurus\/assets\/tokens\/[^/]+\.png$/.test(file))return 'draftosaurus';
+ if(/^games\/suzume-jong\/assets\/fx\/[^/]+\.png$/.test(file))return 'suzume-jong';
  return null;
 }
 export function measureBudget(dir=root){
@@ -43,7 +43,7 @@ export function measureBudget(dir=root){
   if(file.startsWith('games/')||owner){gameBytes+=size;if(owner)gameAssetBytes+=size;if(file!=='games/index.json')largestGameFile=Math.max(largestGameFile,size);}
   else sharedBytes+=size;
  }
- return {registered,sharedBytes,gameBytes,gameAssetBytes,registryBytes:statSync(join(dir,'games/index.json')).size,uiMediaBytes:sumTree(join(dir,'assets/ui'))+(existsSync(join(dir,'assets/common/backgrounds'))?sumTree(join(dir,'assets/common/backgrounds')):0),largestGameFile,manifestFiles:manifest.files.length,totalPrecacheBytes:sharedBytes+gameBytes};
+ return {registered,sharedBytes,gameBytes,gameAssetBytes,registryBytes:statSync(join(dir,'games/index.json')).size,uiMediaBytes:sumTree(join(dir,'sdk/assets/ui'))+(existsSync(join(dir,'sdk/assets/common/backgrounds'))?sumTree(join(dir,'sdk/assets/common/backgrounds')):0),largestGameFile,manifestFiles:manifest.files.length,totalPrecacheBytes:sharedBytes+gameBytes};
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const report=evaluateBudget(measureBudget());

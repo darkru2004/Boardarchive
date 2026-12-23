@@ -1,10 +1,10 @@
 name: SEALED prototype 02
 on:
   pull_request:
-    paths: ['sealed-preview-02/**','tests/sealed-prototype-02*','.github/workflows/sealed-prototype-02.yml']
+    paths: ['games/sealed/scenarios/2317/**','tests/sealed-prototype-02*','.github/workflows/sealed-prototype-02.yml']
   push:
     branches: ['sealed-prototype-02']
-    paths: ['sealed-preview-02/**','tests/sealed-prototype-02*','.github/workflows/sealed-prototype-02.yml']
+    paths: ['games/sealed/scenarios/2317/**','tests/sealed-prototype-02*','.github/workflows/sealed-prototype-02.yml']
 permissions:
   contents: read
 jobs:

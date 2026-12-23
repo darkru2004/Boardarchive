@@ -123,8 +123,8 @@ try:
         page.goto(f'http://127.0.0.1:{srv.server_port}/precache.json')
         page.set_content('<meta name="viewport" content="width=device-width, initial-scale=1"><main id="fixture"></main>')
         page.evaluate("""async () => {
-            const {default:game}=await import('/games/flip7.js');
-            const {makeRng}=await import('/core/rng.js');
+            const {default:game}=await import('/games/flip7/flip7.js');
+            const {makeRng}=await import('/sdk/core/rng.js');
             const players=Array.from({length:4},(_,seat)=>({seat,human:seat===0,characterId:'test-'+seat,name:seat?'캐릭터 '+seat:'나',initial:'A',color:'#547267'}));
             window.fixture=game.mount(document.querySelector('#fixture'),{players,rng:makeRng(1),art:()=>[],say:()=> '긴 인사말입니다. '.repeat(20),readMs:()=>1600,delay:()=>60000,autosave:()=>{}});
         }""")

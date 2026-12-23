@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {tokenModel} from '../core/token-model.js';
+import {tokenModel} from '../sdk/core/token-model.js';
 function runModelTests(model,check){
  const defs=model.definitions([{type:'ruby',kind:'chip',label:'루비',size:40},{type:'pawn',kind:'pawn'}]);
  const zones=[{id:'bank',layout:'vertical'}],t={id:'a',type:'ruby',quantity:7,visibility:'public',interactive:true,owner:0,location:{zoneId:'bank',slot:0}};

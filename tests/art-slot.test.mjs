@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {indexedArt,registeredArtNumber,requestedArtSlot,coverSource} from '../core/art-slot.js';
-import {artList,artSlots} from '../src/art.js';
+import {indexedArt,registeredArtNumber,requestedArtSlot,coverSource} from '../sdk/core/art-slot.js';
+import {artList,artSlots} from '../sdk/src/art.js';
 const a='data:image/png;base64,AAAA', c='data:image/png;base64,CCCC';
 test('indexed art keeps a missing middle slot and never falls back to compact art',()=>{
  const app={portraits:new Map([['art:test:tile:01',a],['art:test:tile:03',c]])};

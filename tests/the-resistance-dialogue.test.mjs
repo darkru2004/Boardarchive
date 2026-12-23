@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {validateDialoguePack} from '../core/dialogue.js';
+import {validateDialoguePack} from '../sdk/core/dialogue.js';
 import {theoryDialogue as T,replyDialogue as R,singleClaimDialogue as S,claimReaction as C,mutualDispute as M} from '../games/the-resistance/dialogue.js';
-const pack=JSON.parse(readFileSync(new URL('../games/dialogue/the-resistance.json',import.meta.url),'utf8'));
-const roster=JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url),'utf8')).characters.map(x=>x.id);
+const pack=JSON.parse(readFileSync(new URL('../games/the-resistance/dialogue/the-resistance.json',import.meta.url),'utf8'));
+const roster=JSON.parse(readFileSync(new URL('../sdk/data/characters.json',import.meta.url),'utf8')).characters.map(x=>x.id);
 assert.deepEqual(validateDialoguePack(pack,'the-resistance',roster),[]);
 assert.ok(Object.values(pack.events).every(e=>roster.every(id=>e.lines[id]?.length)));
 const name=i=>'P'+i,c={speaker:0,target:1,partner:2,round:2,attempt:1,kind:'suspect'};

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import game from '../games/the-game.js';
-import {makeRng} from '../core/rng.js';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
-import {compatInfo} from '../core/compat.js';
-import {buildRecord} from '../core/records.js';
+import game from '../games/the-game/the-game.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
+import {compatInfo} from '../sdk/core/compat.js';
+import {buildRecord} from '../sdk/core/records.js';
 const roster=n=>Array.from({length:n},(_,seat)=>({seat,human:seat===0,remote:seat===1,characterId:seat<2?null:'rapi',name:seat===0?'방장':seat===1?'손님':'봇'}));
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function checkView(s,i){const v=game.viewFor(s,i);assert.deepEqual(v.hands[i],s.hands[i]);assert(v.deck.every(x=>x===null));for(let j=0;j<s.count;j++)if(j!==i){assert.equal(v.hands[j].length,s.hands[j].length);assert(v.hands[j].every(x=>x===null))}assert.equal(v.deck.length,s.deck.length);assert.deepEqual(v.piles,s.piles);return v;}

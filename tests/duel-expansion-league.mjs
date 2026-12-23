@@ -1,11 +1,11 @@
 // Full round robin: 190 unordered character pairs, both seats, each expansion mode.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createSevenPantheon,createSevenAgora,createSevenCombined,seven} from '../games/duel/games/seven.mjs';
-import {createMiddleAllies,middle} from '../games/duel/games/middle.mjs';
-import {chooseHuman,createHumanMemory} from '../games/duel/ai/human.mjs';
-import {characterIds,profileFor} from '../games/duel/ai/character.mjs';
-const chars=JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url))).characters.filter(x=>x.status!=='retired');
+import {createSevenPantheon,createSevenAgora,createSevenCombined,seven} from '../games/duel-family/shared/games/seven.mjs';
+import {createMiddleAllies,middle} from '../games/duel-family/shared/games/middle.mjs';
+import {chooseHuman,createHumanMemory} from '../games/duel-family/shared/ai/human.mjs';
+import {characterIds,profileFor} from '../games/duel-family/shared/ai/character.mjs';
+const chars=JSON.parse(readFileSync(new URL('../sdk/data/characters.json',import.meta.url))).characters.filter(x=>x.status!=='retired');
 assert.deepEqual(chars.map(x=>x.id).sort(),[...characterIds].sort());
 const modes={pantheon:[createSevenPantheon,seven,'seven'],agora:[createSevenAgora,seven,'seven'],combined:[createSevenCombined,seven,'seven'],allies:[createMiddleAllies,middle,'middle']};
 const mode=process.argv[2];assert.ok(modes[mode],'unknown mode');

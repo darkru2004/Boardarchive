@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {THEME_IDS,RECOMMENDED,AUTO_EXCLUDED} from '../core/theme-spec.js';
-import {automaticThemePlan,automaticThemeRow,automaticPilotChoice} from '../core/theme-assignment.js';
-import {normalizePilot,readPilot,writePilot,pilotPrefs} from '../src/theme-host.js';
-import {resolveDesign} from '../core/theme-engine.js';
+import {THEME_IDS,RECOMMENDED,AUTO_EXCLUDED} from '../sdk/core/theme-spec.js';
+import {automaticThemePlan,automaticThemeRow,automaticPilotChoice} from '../sdk/core/theme-assignment.js';
+import {normalizePilot,readPilot,writePilot,pilotPrefs} from '../sdk/src/theme-host.js';
+import {resolveDesign} from '../sdk/core/theme-engine.js';
 const registry=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url)));
 const games=[...registry.games,...(registry.archivedGames||[])];
 const app={games,uiKitPrefs:{default:'auto',games:{}},skinRecs:new Map(),portraits:new Map()};

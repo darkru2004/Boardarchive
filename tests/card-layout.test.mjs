@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {layoutOptions,computeCardLayout,handViews,handOrder,reconcileHandSelection} from '../core/card-layout.js';
+import {layoutOptions,computeCardLayout,handViews,handOrder,reconcileHandSelection} from '../sdk/core/card-layout.js';
 function runLayoutTests(assert){
  let passed=0;const t=f=>{f();passed++};
  const mk=(n,a=5/7,selectable=true)=>Array.from({length:n},(_,i)=>({id:'c'+i,aspect:a,selectable}));

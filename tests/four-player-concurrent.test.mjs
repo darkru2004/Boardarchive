@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { makeNetHost, makeNetGuest, memoryLinkPair } from '../core/netplay.js';
-import { makeRng } from '../core/rng.js';
-import sushi from '../games/sushigo.js';
-import six from '../games/6-nimmt.js';
+import { makeNetHost, makeNetGuest, memoryLinkPair } from '../sdk/core/netplay.js';
+import { makeRng } from '../sdk/core/rng.js';
+import sushi from '../games/sushigo/sushigo.js';
+import six from '../games/six-nimmt/6-nimmt.js';
 const players=Array.from({length:4},(_,seat)=>({seat,human:seat===0,remote:seat!==0,name:'P'+seat}));
 const wait=async()=>{for(let i=0;i<80;i++)await Promise.resolve();};
 function sessions(viewFor){

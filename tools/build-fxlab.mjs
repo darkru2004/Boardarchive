@@ -1,4 +1,4 @@
-// 연출 시험장을 HTML 파일 하나로 뽑는다 (앱 없이 바로 열어 보기용). 앱 안 시험장과 같은 코드(src/fxscenes.js + src/fx.js + src/fxlab.js)를 쓴다.
+// 연출 시험장을 HTML 파일 하나로 뽑는다 (앱 없이 바로 열어 보기용). 앱 안 시험장과 같은 코드(sdk/src/fxscenes.js + sdk/src/fx.js + platform/src/fxlab.js)를 쓴다.
 // node tools/build-fxlab.mjs <출력 경로>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,7 +28,7 @@ const html = `<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FX Lab — 연출 시험장</title>
-<style>${read('src/style.css')}
+<style>${read('platform/src/style.css')}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:6px}
 #toast div{background:#2e2d29;color:#f3ead2;padding:8px 14px;border-radius:8px;font-size:13px}
 #view{max-width:600px;margin:0 auto;padding:8px 10px 40px}
@@ -37,19 +37,19 @@ const html = `<!DOCTYPE html>
 <script>
 ${ui}
 const { SCENES, SCENE_ALIAS, SCENE_NAMES, SCENE_DOC } = (() => {
-${strip(read('src/fxscenes.js'))}
+${strip(read('sdk/src/fxscenes.js'))}
 return { SCENES, SCENE_ALIAS, SCENE_NAMES, SCENE_DOC };
 })();
 const { makeFx, fxPrefs } = (() => {
-${strip(read('src/fx.js'))}
+${strip(read('sdk/src/fx.js'))}
 return { makeFx, fxPrefs };
 })();
 const { makeFx: makeFx1 } = (() => {
-${strip(read('src/fx1.js'))}
+${strip(read('sdk/src/fx1.js'))}
 return { makeFx };
 })();
 const { fxLabView } = (() => {
-${strip(read('src/fxlab.js'))}
+${strip(read('platform/src/fxlab.js'))}
 return { fxLabView };
 })();
 ${boot}

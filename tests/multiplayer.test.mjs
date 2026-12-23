@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {makeHostSession,makeGuestSession} from "../core/multiplayer.js";
+import {makeHostSession,makeGuestSession} from "../sdk/core/multiplayer.js";
 function mockPair(){
   const make=()=>{const handlers=new Map();return {ready:true,out:[],on(k,f){const s=handlers.get(k)||new Set();handlers.set(k,s);s.add(f);return()=>s.delete(f)},emit(k,v){for(const f of handlers.get(k)||[])f(v)},send(kind,payload){const m={v:1,kind,payload:JSON.parse(JSON.stringify(payload))};this.out.push(m);this.other.emit("message",m)}}};
   const a=make(),b=make();a.other=b;b.other=a;return[a,b];

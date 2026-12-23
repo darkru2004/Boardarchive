@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {makeRng} from '../core/rng.js';
-import {buildPlayers,contractCheck} from '../core/runner.js';
-import game,{penalty} from '../games/lama.js';
-const chars=JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url),'utf8')).characters;
+import {makeRng} from '../sdk/core/rng.js';
+import {buildPlayers,contractCheck} from '../sdk/core/runner.js';
+import game,{penalty} from '../games/lama/lama.js';
+const chars=JSON.parse(readFileSync(new URL('../sdk/data/characters.json',import.meta.url),'utf8')).characters;
 const entry=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url),'utf8')).games.find(g=>g.id==='lama');
 assert.equal(penalty([2,2,5,7,7]),17);
 const p=Array.from({length:4},(_,seat)=>({seat,human:seat===0,characterId:seat?chars[seat-1].id:null}));

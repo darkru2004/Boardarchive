@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {tokenModel,planStacks,stackLayout} from '../core/token-model.js';
+import {tokenModel,planStacks,stackLayout} from '../sdk/core/token-model.js';
 function runStackTests(model,planStacks,stackLayout,check){
  const defs=model.definitions([{type:'ruby',kind:'chip',size:40,stack:'vertical'},{type:'mint',kind:'resource',size:40}]);
  const token=(id,quantity,zoneId,slot=0)=>({id,type:'ruby',visibility:'public',quantity,location:{zoneId,slot}});

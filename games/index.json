@@ -4,7 +4,7 @@
     {
       "id": "nothanks",
       "retired": false,
-      "file": "nothanks-revival.js",
+      "file": "nothanks/nothanks-revival.js",
       "name": "노땡스!",
       "version": "2.2.3",
       "net": {
@@ -157,7 +157,7 @@
     },
     {
       "id": "kingdomino",
-      "file": "kingdomino.js",
+      "file": "kingdomino/kingdomino.js",
       "name": "킹도미노",
       "version": "1.3.1",
       "net": {
@@ -275,7 +275,7 @@
     },
     {
       "id": "splendor",
-      "file": "splendor.js",
+      "file": "splendor/splendor.js",
       "name": "스플렌더",
       "version": "2.0.0",
       "net": {
@@ -544,7 +544,7 @@
     },
     {
       "id": "regicide-inferno",
-      "file": "regicide-inferno.js",
+      "file": "regicide-inferno/regicide-inferno.js",
       "name": "레지사이드 인페르노",
       "version": "1.0.1",
       "compatVersion": 1,
@@ -1406,7 +1406,7 @@
         "guests": 1,
         "multiGuests": 3
       },
-      "file": "sprawlopolis.js",
+      "file": "sprawlopolis/sprawlopolis.js",
       "name": "스프롤로폴리스",
       "version": "2.0.1",
       "wide": true,
@@ -1482,7 +1482,7 @@
     },
     {
       "id": "friday",
-      "file": "friday.js",
+      "file": "friday/friday.js",
       "name": "프라이데이",
       "version": "1.4.1",
       "wide": true,
@@ -1624,7 +1624,7 @@
     },
     {
       "id": "agentdecker",
-      "file": "agentdecker.js",
+      "file": "agentdecker/agentdecker.js",
       "name": "에이전트 데커",
       "version": "1.0.0",
       "compatVersion": 1,
@@ -1678,7 +1678,7 @@
     },
     {
       "id": "maquis",
-      "file": "maquis.js",
+      "file": "maquis/maquis.js",
       "name": "마키 (Maquis)",
       "version": "1.0.1",
       "compatVersion": 1,
@@ -1796,7 +1796,7 @@
     },
     {
       "id": "exploding-kittens",
-      "file": "exploding-kittens.js",
+      "file": "exploding-kittens/exploding-kittens.js",
       "name": "폭발 고양이",
       "version": "1.1.1",
       "net": {
@@ -1958,7 +1958,7 @@
     },
     {
       "id": "uno",
-      "file": "uno.js",
+      "file": "uno-family/uno.js",
       "name": "우노",
       "version": "1.1.2",
       "compatVersion": 1,
@@ -2208,7 +2208,7 @@
     },
     {
       "id": "the-game",
-      "file": "the-game.js",
+      "file": "the-game/the-game.js",
       "name": "더 게임",
       "version": "0.4.1",
       "compatVersion": 1,
@@ -2450,7 +2450,7 @@
     },
     {
       "id": "sushigo",
-      "file": "sushigo.js",
+      "file": "sushigo/sushigo.js",
       "name": "스시고!",
       "version": "0.4.1",
       "net": {
@@ -2604,7 +2604,7 @@
     },
     {
       "id": "flip7",
-      "file": "flip7.js",
+      "file": "flip7/flip7.js",
       "name": "플립 7",
       "version": "0.4.2",
       "compatVersion": 1,
@@ -2903,7 +2903,7 @@
     },
     {
       "id": "skyjo",
-      "file": "skyjo.js",
+      "file": "skyjo/skyjo.js",
       "name": "스카이조",
       "version": "0.4.1",
       "net": {
@@ -3121,7 +3121,7 @@
     },
     {
       "id": "lama",
-      "file": "lama.js",
+      "file": "lama/lama.js",
       "name": "라마",
       "version": "0.4.1",
       "net": {
@@ -3251,7 +3251,7 @@
     },
     {
       "id": "six-nimmt",
-      "file": "6-nimmt.js",
+      "file": "six-nimmt/6-nimmt.js",
       "name": "젝스님트",
       "version": "1.1.1",
       "net": {
@@ -3324,7 +3324,7 @@
     },
     {
       "id": "point-salad",
-      "file": "point-salad.js",
+      "file": "point-salad/point-salad.js",
       "name": "포인트 샐러드",
       "version": "0.4.1",
       "net": {
@@ -3458,7 +3458,7 @@
         "guests": 1,
         "multiGuests": 3
       },
-      "file": "thirteen-clues.js",
+      "file": "thirteen-clues/thirteen-clues.js",
       "name": "13클루",
       "version": "0.5.1",
       "compatVersion": 1,
@@ -3533,7 +3533,7 @@
     },
     {
       "id": "sealed",
-      "file": "sealed.js",
+      "file": "sealed/sealed.js",
       "name": "SEALED",
       "version": "0.10.0",
       "compatVersion": 1,
@@ -4119,7 +4119,7 @@
         "guests": 1,
         "multiGuests": 3
       },
-      "file": "project-l.js",
+      "file": "project-l/project-l.js",
       "name": "프로젝트 L",
       "version": "0.4.7",
       "compatVersion": 1,
@@ -4273,7 +4273,7 @@
         "guests": 1,
         "multiGuests": 3
       },
-      "file": "flash-point.js",
+      "file": "flash-point/flash-point.js",
       "name": "플래시 포인트",
       "version": "0.9.5",
       "compatVersion": 1,
@@ -4379,7 +4379,7 @@
         "guests": 1,
         "multiGuests": 3
       },
-      "file": "embalming-girl.js",
+      "file": "embalming-girl/embalming-girl.js",
       "name": "차가운 그녀가 눈을 뜨기 전에",
       "version": "0.5.3",
       "dialoguePack": true,
@@ -4498,7 +4498,7 @@
     },
     {
       "id": "onirim",
-      "file": "onirim.js",
+      "file": "onirim/onirim.js",
       "name": "오니림",
       "version": "0.3.1",
       "compatVersion": 1,
@@ -4602,7 +4602,7 @@
     },
     {
       "id": "qwixx",
-      "file": "qwixx.js",
+      "file": "qwixx/qwixx.js",
       "name": "퀵스",
       "version": "0.8.3",
       "compatVersion": 4,
@@ -4894,7 +4894,7 @@
     },
     {
       "id": "patchwork",
-      "file": "patchwork.js",
+      "file": "patchwork/patchwork.js",
       "name": "패치워크",
       "version": "0.3.0",
       "compatVersion": 1,
@@ -5005,7 +5005,7 @@
         "max": 1
       },
       "minutes": 10,
-      "file": "orchard.js",
+      "file": "orchard/orchard.js",
       "compatVersion": 1,
       "wide": true,
       "immersive": true,
@@ -5068,7 +5068,7 @@
         "max": 1
       },
       "minutes": 10,
-      "file": "grove.js",
+      "file": "grove/grove.js",
       "compatVersion": 1,
       "wide": true,
       "immersive": true,
@@ -5131,7 +5131,7 @@
         "max": 1
       },
       "minutes": 10,
-      "file": "forage.js",
+      "file": "forage/forage.js",
       "compatVersion": 1,
       "wide": true,
       "immersive": true,
@@ -5191,7 +5191,7 @@
         "guests": 1,
         "multiGuests": 3
       },
-      "file": "bohnanza.js",
+      "file": "bohnanza/bohnanza.js",
       "name": "보난자",
       "version": "0.6.1",
       "compatVersion": 1,
@@ -5331,7 +5331,7 @@
     },
     {
       "id": "azul",
-      "file": "azul.js",
+      "file": "azul/azul.js",
       "name": "아줄",
       "version": "0.3.2",
       "compatVersion": 2,
@@ -5466,7 +5466,7 @@
         "multiGuests": 3
       },
       "retired": false,
-      "file": "mint-delivery.js",
+      "file": "mint-delivery/mint-delivery.js",
       "name": "민트 딜리버리",
       "version": "0.3.2",
       "compatVersion": 1,
@@ -6252,7 +6252,7 @@
     },
     {
       "id": "ticket-to-ride",
-      "file": "ticket-to-ride.js",
+      "file": "ticket-to-ride/ticket-to-ride.js",
       "name": "티켓 투 라이드 컬렉션",
       "version": "0.10.24",
       "compatVersion": 1,
@@ -6837,7 +6837,7 @@
         "guests": 1,
         "multiGuests": 3
       },
-      "file": "ohanami.js",
+      "file": "ohanami/ohanami.js",
       "name": "오하나미",
       "version": "0.2.6",
       "compatVersion": 1,
@@ -6945,7 +6945,7 @@
         "guests": 1,
         "multiGuests": 3
       },
-      "file": "qwirkle.js",
+      "file": "qwirkle/qwirkle.js",
       "name": "쿼클",
       "version": "0.3.0",
       "compatVersion": 1,
@@ -7093,7 +7093,7 @@
         "guests": 1,
         "multiGuests": 3
       },
-      "file": "labyrinth.js",
+      "file": "labyrinth/labyrinth.js",
       "name": "라비린스",
       "version": "0.2.0",
       "compatVersion": 1,
@@ -7431,7 +7431,7 @@
         "guests": 1,
         "multiGuests": 3
       },
-      "file": "las-vegas.js",
+      "file": "las-vegas/las-vegas.js",
       "name": "라스베가스",
       "version": "0.2.0",
       "compatVersion": 1,
@@ -7535,7 +7535,7 @@
         "guests": 1,
         "multiGuests": 3
       },
-      "file": "suzume-jong.js",
+      "file": "suzume-jong/suzume-jong.js",
       "name": "참새작",
       "version": "0.2.4",
       "compatVersion": 1,
@@ -7613,7 +7613,7 @@
     },
     {
       "id": "yahtzee",
-      "file": "yahtzee.js",
+      "file": "yahtzee/yahtzee.js",
       "name": "야추",
       "version": "0.1.3",
       "compatVersion": 1,
@@ -7713,7 +7713,7 @@
     },
     {
       "id": "draftosaurus",
-      "file": "draftosaurus.js",
+      "file": "draftosaurus/draftosaurus.js",
       "name": "드래프토사우루스",
       "version": "0.1.6",
       "players": {
@@ -7894,7 +7894,7 @@
     },
     {
       "id": "7-wonders-duel",
-      "file": "7-wonders-duel.js",
+      "file": "duel-family/7-wonders-duel.js",
       "name": "세븐 원더스 듀얼",
       "version": "0.14.0",
       "compatVersion": 1,
@@ -7939,7 +7939,7 @@
             "w": 600,
             "h": 600,
             "max": 73,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "wonder-illustration",
@@ -7947,7 +7947,7 @@
             "w": 700,
             "h": 400,
             "max": 12,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "building-frame",
@@ -7955,7 +7955,7 @@
             "w": 500,
             "h": 700,
             "max": 7,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "wonder-frame",
@@ -7963,7 +7963,7 @@
             "w": 700,
             "h": 490,
             "max": 1,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "resource",
@@ -7971,7 +7971,7 @@
             "w": 192,
             "h": 192,
             "max": 5,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "effect",
@@ -7979,7 +7979,7 @@
             "w": 192,
             "h": 192,
             "max": 8,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "science-candidate",
@@ -7987,7 +7987,7 @@
             "w": 192,
             "h": 192,
             "max": 7,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "chain-candidate",
@@ -7995,7 +7995,7 @@
             "w": 192,
             "h": 192,
             "max": 17,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "age-back",
@@ -8003,7 +8003,7 @@
             "w": 500,
             "h": 700,
             "max": 3,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "progress",
@@ -8011,7 +8011,7 @@
             "w": 256,
             "h": 256,
             "max": 10,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "military-pawn",
@@ -8019,7 +8019,7 @@
             "w": 256,
             "h": 256,
             "max": 1,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "military-pawn-variant",
@@ -8027,7 +8027,7 @@
             "w": 256,
             "h": 256,
             "max": 1,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "military-penalty",
@@ -8035,7 +8035,7 @@
             "w": 256,
             "h": 256,
             "max": 2,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "progress-back",
@@ -8043,7 +8043,7 @@
             "w": 256,
             "h": 256,
             "max": 1,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "coin-denomination-candidate",
@@ -8051,7 +8051,7 @@
             "w": 256,
             "h": 256,
             "max": 3,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "scene",
@@ -8059,7 +8059,7 @@
             "w": 1600,
             "h": 900,
             "max": 5,
-            "hint": "고정 ID 순서: games/duel/base-art.mjs. 임의 순서 변경 금지."
+            "hint": "고정 ID 순서: games/duel-family/shared/base-art.mjs. 임의 순서 변경 금지."
           },
           {
             "id": "solo-leader",
@@ -8266,7 +8266,7 @@
     },
     {
       "id": "duel-middle-earth",
-      "file": "duel-middle-earth.js",
+      "file": "duel-family/duel-middle-earth.js",
       "name": "반지의 제왕: 가운데땅의 대결",
       "version": "0.12.0",
       "compatVersion": 1,
@@ -8501,7 +8501,7 @@
     },
     {
       "id": "cascadia",
-      "file": "cascadia.js",
+      "file": "cascadia/cascadia.js",
       "name": "캐스캐디아",
       "version": "0.1.1",
       "net": {
@@ -8621,7 +8621,7 @@
     },
     {
       "id": "cant-stop",
-      "file": "cant-stop.js",
+      "file": "cant-stop/cant-stop.js",
       "name": "캔트 스탑",
       "version": "0.4.2",
       "compatVersion": 1,
@@ -8729,7 +8729,7 @@
     },
     {
       "id": "machi-koro-2",
-      "file": "machi-koro-2.js",
+      "file": "machi-koro-2/machi-koro-2.js",
       "name": "미니빌 2",
       "version": "0.1.0",
       "compatVersion": 1,
@@ -8822,7 +8822,7 @@
     },
     {
       "id": "railroad-ink",
-      "file": "railroad-ink.js",
+      "file": "railroad-ink/railroad-ink.js",
       "name": "레일로드 잉크",
       "version": "0.1.0",
       "compatVersion": 1,
@@ -8876,7 +8876,7 @@
     },
     {
       "id": "palm-island",
-      "file": "palm-island.js",
+      "file": "palm-island/palm-island.js",
       "name": "팜 아일랜드",
       "version": "0.1.0",
       "compatVersion": 1,
@@ -8972,7 +8972,7 @@
     },
     {
       "id": "food-chain-island",
-      "file": "food-chain-island.js",
+      "file": "food-chain-island/food-chain-island.js",
       "name": "푸드체인 아일랜드",
       "version": "0.1.0",
       "compatVersion": 1,
@@ -9059,7 +9059,7 @@
     },
     {
       "id": "for-northwood",
-      "file": "for-northwood.js",
+      "file": "for-northwood/for-northwood.js",
       "name": "포 노스우드!",
       "version": "0.3.0",
       "compatVersion": 1,
@@ -9156,7 +9156,7 @@
     },
     {
       "id": "tiny-towns",
-      "file": "tiny-towns.js",
+      "file": "tiny-towns/tiny-towns.js",
       "name": "타이니 타운",
       "version": "0.1.0",
       "compatVersion": 1,
@@ -9244,7 +9244,7 @@
     },
     {
       "id": "ono-99",
-      "file": "ono-99.js",
+      "file": "ono-99/ono-99.js",
       "name": "오노 99",
       "version": "0.1.2",
       "compatVersion": 1,
@@ -9325,7 +9325,7 @@
     },
     {
       "id": "lobo-77",
-      "file": "lobo-77.js",
+      "file": "lobo-77/lobo-77.js",
       "name": "로보 77",
       "version": "0.1.2",
       "compatVersion": 1,
@@ -9416,7 +9416,7 @@
     },
     {
       "id": "dos",
-      "file": "dos.js",
+      "file": "dos/dos.js",
       "name": "DOS",
       "version": "0.1.2",
       "compatVersion": 1,
@@ -9497,7 +9497,7 @@
     },
     {
       "id": "uno-expansion",
-      "file": "uno-expansion.js",
+      "file": "uno-family/uno-expansion.js",
       "name": "우노 확장팩",
       "version": "0.1.0",
       "compatVersion": 1,
@@ -9813,7 +9813,7 @@
     {
       "id": "uno-all-wild",
       "variantOf": "uno",
-      "file": "uno-all-wild.js",
+      "file": "uno-family/uno-all-wild.js",
       "name": "우노 올 와일드",
       "version": "0.1.0",
       "compatVersion": 1,
@@ -9944,7 +9944,7 @@
     {
       "id": "uno-no-mercy",
       "variantOf": "uno",
-      "file": "uno-no-mercy.js",
+      "file": "uno-family/uno-no-mercy.js",
       "name": "우노 데스매치",
       "version": "0.1.0",
       "compatVersion": 1,
@@ -10187,7 +10187,7 @@
     {
       "id": "uno-spin",
       "variantOf": "uno",
-      "file": "uno-spin.js",
+      "file": "uno-family/uno-spin.js",
       "name": "우노 스핀",
       "version": "0.1.0",
       "compatVersion": 1,
@@ -10342,7 +10342,7 @@
     {
       "id": "uno-golf",
       "variantOf": "uno",
-      "file": "uno-golf.js",
+      "file": "uno-family/uno-golf.js",
       "name": "우노 골프",
       "version": "0.1.0",
       "compatVersion": 1,
@@ -10463,7 +10463,7 @@
     },
     {
       "id": "ready-set-bet",
-      "file": "ready-set-bet.js",
+      "file": "ready-set-bet/ready-set-bet.js",
       "name": "레디 셋 벳",
       "version": "0.1.0",
       "compatVersion": 1,
@@ -10593,7 +10593,7 @@
     },
     {
       "id": "the-resistance",
-      "file": "the-resistance.js",
+      "file": "the-resistance/the-resistance.js",
       "name": "더 레지스탕스",
       "version": "0.4.0",
       "dialoguePack": true,
@@ -10714,7 +10714,7 @@
     },
     {
       "id": "fox-in-the-forest-duet",
-      "file": "fox-in-the-forest-duet.js",
+      "file": "fox-in-the-forest-duet/fox-in-the-forest-duet.js",
       "name": "숲속의 여우 듀엣",
       "version": "0.1.3",
       "compatVersion": 1,
@@ -10749,7 +10749,7 @@
     },
     {
       "id": "faraway",
-      "file": "faraway.js",
+      "file": "faraway/faraway.js",
       "name": "파라웨이",
       "version": "0.4.0",
       "compatVersion": 1,
@@ -10870,7 +10870,7 @@
     {
       "id": "harmonies",
       "dialoguePack": true,
-      "file": "harmonies.js",
+      "file": "harmonies/harmonies.js",
       "name": "하모니즈",
       "version": "0.1.0",
       "compatVersion": 1,
@@ -11027,7 +11027,7 @@
     {
       "id": "loveletter",
       "retired": true,
-      "file": "loveletter.js",
+      "file": "_archived/loveletter/loveletter.js",
       "name": "러브레터",
       "version": "1.2.0",
       "compatVersion": 1,
@@ -11054,7 +11054,7 @@
     {
       "id": "regicide",
       "retired": true,
-      "file": "regicide.js",
+      "file": "_archived/regicide/regicide.js",
       "name": "레지사이드",
       "version": "1.0.0",
       "compatVersion": 1,
@@ -11082,7 +11082,7 @@
     {
       "id": "qoc",
       "retired": true,
-      "file": "qoc.js",
+      "file": "_archived/qoc/qoc.js",
       "name": "Quests Over Coffee",
       "version": "1.0.0",
       "compatVersion": 1,
@@ -11148,7 +11148,7 @@
     {
       "id": "carcassonne",
       "retired": true,
-      "file": "carcassonne.js",
+      "file": "_archived/carcassonne/carcassonne.js",
       "name": "카르카손",
       "version": "0.1.0",
       "players": {

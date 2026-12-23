@@ -17,9 +17,9 @@ export function currentIds(root = ROOT) {
   const rj = p => JSON.parse(readFileSync(join(root, p), 'utf8'));
   const registry = rj('games/index.json');
   const games = [...registry.games, ...(registry.archivedGames || [])], out = { games: [], characters: [], achievements: [], sound: { all: [] }, art: {}, text: {}, compat: {} };
-  out.characters = rj('data/characters.json').characters.map(c => c.id);
-  out.achievements = rj('data/achievements.json').achievements.map(a => a.id);
-  out.sound.all = rj('core/sounds.json').slots.map(s => s.id);
+  out.characters = rj('sdk/data/characters.json').characters.map(c => c.id);
+  out.achievements = rj('platform/data/achievements.json').achievements.map(a => a.id);
+  out.sound.all = rj('sdk/core/sounds.json').slots.map(s => s.id);
   for (const g of games) {
     out.games.push(g.id);
     out.compat[g.id] = g.compatVersion != null ? g.compatVersion : 1;

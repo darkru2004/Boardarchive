@@ -7,7 +7,7 @@ test('actual release payload stays within scaling budgets',()=>{
  assert.deepEqual(r.violations,[]);
  assert.equal(r.metrics.totalPrecacheBytes,r.metrics.sharedBytes+r.metrics.gameBytes);
  const m=JSON.parse(readFileSync(new URL('../precache.json',import.meta.url)));
- const bytes=m.files.filter(f=>/^(assets\/draftosaurus-(?:original|tokens)\/|assets\/suzume-jong\/fx\/)/.test(f)).reduce((sum,f)=>sum+statSync(new URL('../'+f,import.meta.url)).size,0);
+ const bytes=m.files.filter(f=>/^(games\/draftosaurus\/assets\/(?:original|tokens)\/|games\/suzume-jong\/assets\/fx\/)/.test(f)).reduce((sum,f)=>sum+statSync(new URL('../'+f,import.meta.url)).size,0);
  assert.equal(r.metrics.gameAssetBytes,bytes);
  assert(bytes>0);
 });
@@ -23,12 +23,12 @@ test('100-game budget scales game data but never shared shell or shared UI',()=>
 });
 
 test('shared background textures are not preloaded with the shell',()=>{
- const m=JSON.parse(readFileSync(new URL('../precache.json',import.meta.url)));assert(!m.files.some(f=>f.startsWith('assets/common/backgrounds/')));
+ const m=JSON.parse(readFileSync(new URL('../precache.json',import.meta.url)));assert(!m.files.some(f=>f.startsWith('sdk/assets/common/backgrounds/')));
 });
 
 test('only explicitly owned game media can use the per-game budget',()=>{
- assert.equal(gameAssetOwner('assets/draftosaurus-original/board-summer.webp'),'draftosaurus');
- assert.equal(gameAssetOwner('assets/draftosaurus-tokens/trex.png'),'draftosaurus');
- assert.equal(gameAssetOwner('assets/suzume-jong/fx/star_07.png'),'suzume-jong');
- for(const file of ['assets/common/backgrounds/a.webp','assets/ui/a.png','assets/other-game/a.png','assets/draftosaurus-original/code.js','assets/suzume-jong/fx-next/a.png','src/app.js','core/draftosaurus-rules.js','token-lab/lab.js'])assert.equal(gameAssetOwner(file),null);
+ assert.equal(gameAssetOwner('games/draftosaurus/assets/original/board-summer.webp'),'draftosaurus');
+ assert.equal(gameAssetOwner('games/draftosaurus/assets/tokens/trex.png'),'draftosaurus');
+ assert.equal(gameAssetOwner('games/suzume-jong/assets/fx/star_07.png'),'suzume-jong');
+ for(const file of ['sdk/assets/common/backgrounds/a.webp','sdk/assets/ui/a.png','sdk/assets/other-game/a.png','games/draftosaurus/assets/original/code.js','games/suzume-jong/assets/fx-next/a.png','platform/src/app.js','games/draftosaurus/draftosaurus-rules.js','labs/token/lab.js'])assert.equal(gameAssetOwner(file),null);
 });

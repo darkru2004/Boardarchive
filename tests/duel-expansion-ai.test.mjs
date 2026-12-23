@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSevenPantheon,createSevenAgora,createSevenCombined,seven} from '../games/duel/games/seven.mjs';
-import {createMiddleAllies,middle} from '../games/duel/games/middle.mjs';
-import {chooseHuman,createHumanMemory} from '../games/duel/ai/human.mjs';
-import {characterIds,profileFor} from '../games/duel/ai/character.mjs';
+import {createSevenPantheon,createSevenAgora,createSevenCombined,seven} from '../games/duel-family/shared/games/seven.mjs';
+import {createMiddleAllies,middle} from '../games/duel-family/shared/games/middle.mjs';
+import {chooseHuman,createHumanMemory} from '../games/duel-family/shared/ai/human.mjs';
+import {characterIds,profileFor} from '../games/duel-family/shared/ai/character.mjs';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const clone=x=>JSON.parse(JSON.stringify(x));
 const modes=[['pantheon',createSevenPantheon,seven,'seven'],['agora',createSevenAgora,seven,'seven'],['combined',createSevenCombined,seven,'seven'],['allies',createMiddleAllies,middle,'middle']];

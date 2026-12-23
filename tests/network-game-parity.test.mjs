@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {createNetwork} from '../core/network-engine.js';
-import {TTRCore,TTR_MAPS} from '../games/ticket-to-ride.js';
-import {scoreOf,SETS,cellsOf} from '../games/sprawlopolis.js';
+import {createNetwork} from '../sdk/core/network-engine.js';
+import {TTRCore,TTR_MAPS} from '../games/ticket-to-ride/ticket-to-ride.js';
+import {scoreOf,SETS,cellsOf} from '../games/sprawlopolis/sprawlopolis.js';
 function runNetworkParity(create,maps,legacyConnected,scoreOf,cards,cellsOf,assert){
  let seed=72461;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n};
  let railBoards=0,railChecks=0,roadBoards=0;

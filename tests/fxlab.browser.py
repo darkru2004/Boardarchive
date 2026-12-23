@@ -83,7 +83,7 @@ try:
         check("v2: 모든 장면을 하나씩 실제로 재생해도 조각이 남지 않고 숨긴 자리도 돌아온다", lab_run_each)
         def lab_play_all_names():
             r = page.evaluate("""async () => {
-              const { makeFx } = await import('/src/fx.js'); const fx = makeFx().scope(window.__fxlab.board);
+              const { makeFx } = await import('/sdk/src/fx.js'); const fx = makeFx().scope(window.__fxlab.board);
               const names = fx.scenes, out = [];
               for (const n of names) { if (n === 'cutscene') continue; out.push([n, await fx.play(n, {})]); }   // 대상이 하나도 없어도 조용히 끝나야 한다
               const ghost = document.createElement('div');   // 화면에 없는 요소를 줘도
@@ -96,7 +96,7 @@ try:
         check("fx.play: 25개 장면이 대상이 없거나 화면 밖이어도 오류 없이 끝나고, 모르는 이름은 false", lab_play_all_names)
         def lab_play_sound_ids():
             r = page.evaluate("""async () => {
-              const m = await import('/src/fx.js'); const calls = [];
+              const m = await import('/sdk/src/fx.js'); const calls = [];
               const fx = m.makeFx({ game: 't' }).scope(window.__fxlab.board);
               const prev = m.SoundHook.play; m.SoundHook.play = (g, name) => { calls.push(name); return true; };
               const b = window.__fxlab.board, me = b.querySelector('#fxlScore'), opp = b.querySelector('.lopp');
@@ -108,12 +108,12 @@ try:
         check("fx.play 장면은 소리를 칸 id로 부른다(사용자 소리 파일이 붙는 자리)", lab_play_sound_ids)
         def lab_value_roll():
             page.evaluate("document.querySelector('#fxlScore').firstChild.data = '12'")
-            page.evaluate("window.__fxlab.board && import('/src/fx.js').then(m => m.makeFx().scope(window.__fxlab.board).play('gain', { el: document.querySelector('#fxlScore'), amount: 5, value: 17 }))")
+            page.evaluate("window.__fxlab.board && import('/sdk/src/fx.js').then(m => m.makeFx().scope(window.__fxlab.board).play('gain', { el: document.querySelector('#fxlScore'), amount: 5, value: 17 }))")
             page.wait_for_function("document.querySelector('#fxlScore').firstChild.data.trim() === '17'", timeout=3000)
         check("fx.play value: 숫자가 최종 값까지 굴러간다", lab_value_roll)
         def lab_material():
             r = page.evaluate("""async () => {
-              const { makeFx } = await import('/src/fx.js'); const fx = makeFx().scope(window.__fxlab.board);
+              const { makeFx } = await import('/sdk/src/fx.js'); const fx = makeFx().scope(window.__fxlab.board);
               const card = document.getElementById('fxlPlay'), t0 = getComputedStyle(card).transform;
               const off = fx.material(card, { kind: 'holo' });
               const r = card.getBoundingClientRect();
@@ -129,13 +129,13 @@ try:
             assert r["left"] == 0 and r["back"], f"떼어도 재질이 남음: {r}"
         check("카드 재질: 손가락 위치로 기울고 빛이 켜지며, 다시 부르면 설정만 바뀌고, 떼면 원래대로", lab_material)
         def lab_material_off():
-            r = page.evaluate("""async () => { localStorage.setItem('ba_fxlv','1'); const { makeFx } = await import('/src/fx.js'); const fx = makeFx().scope(window.__fxlab.board);
+            r = page.evaluate("""async () => { localStorage.setItem('ba_fxlv','1'); const { makeFx } = await import('/sdk/src/fx.js'); const fx = makeFx().scope(window.__fxlab.board);
               const card = document.getElementById('fxlPlay'); const off = fx.material(card, { kind: 'holo' }); const n = card.querySelectorAll('.fx-mat').length; off(); localStorage.removeItem('ba_fxlv'); return n; }""")
             assert r == 0, "세기 '줄임'인데 재질이 붙음"
         check("카드 재질: 세기 '줄임' 이하에서는 붙지 않는다", lab_material_off)
         def lab_gl():
             r = page.evaluate("""async () => {
-              const m = await import('/src/fx.js'); const fx = m.makeFx().scope(window.__fxlab.board);
+              const m = await import('/sdk/src/fx.js'); const fx = m.makeFx().scope(window.__fxlab.board);
               const p = document.getElementById('fxlPlay');
               fx.shockwave(p, { color: '#ff7a2f' }); fx.aura(p, { color: '#7ec8ff', dur: 600 }); fx.rays(p, { dur: 600 });
               await new Promise(res => setTimeout(res, 250));
@@ -196,7 +196,7 @@ try:
             assert page.locator(".fx-cut").count() == 0, "컷씬 '끔'인데 막이 나옴"
             page.wait_for_timeout(900)
             page.click("#fxlCtl [data-cut='first']")
-            r = page.evaluate("async () => { const fx = window.__fxlab.board && (await import('/src/fx.js')).makeFx().scope(window.__fxlab.board); const p1 = fx.cutscene({ title: '한 번만', key: 't:once' }); await new Promise(r => setTimeout(r, 200)); const n1 = document.querySelectorAll('.fx-cut').length; document.querySelector('.fx-cut').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true})); const a = await p1; const b = await fx.cutscene({ title: '한 번만', key: 't:once' }); return [n1, a.shown, a.skipped, b.shown]; }")
+            r = page.evaluate("async () => { const fx = window.__fxlab.board && (await import('/sdk/src/fx.js')).makeFx().scope(window.__fxlab.board); const p1 = fx.cutscene({ title: '한 번만', key: 't:once' }); await new Promise(r => setTimeout(r, 200)); const n1 = document.querySelectorAll('.fx-cut').length; document.querySelector('.fx-cut').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true})); const a = await p1; const b = await fx.cutscene({ title: '한 번만', key: 't:once' }); return [n1, a.shown, a.skipped, b.shown]; }")
             assert r == [1, True, True, False], f"'처음만'이 한 번만 보이지 않음: {r}"
             page.click("#fxlCtl [data-cut='all']"); assert page.evaluate("localStorage.getItem('ba_cut_seen')") == "[]"
             page.evaluate("localStorage.removeItem('ba_cut')")

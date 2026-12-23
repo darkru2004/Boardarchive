@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import game from '../games/skyjo.js';
-import { makeRng } from '../core/rng.js';
-import { contractCheck } from '../core/runner.js';
+import game from '../games/skyjo/skyjo.js';
+import { makeRng } from '../sdk/core/rng.js';
+import { contractCheck } from '../sdk/core/runner.js';
 const entry=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games.find(g=>g.id==='skyjo');
-const chars=JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url))).characters;
+const chars=JSON.parse(readFileSync(new URL('../sdk/data/characters.json',import.meta.url))).characters;
 const counts=Array.from({length:15},(_,i)=>i===0?5:i===2?15:10);
 function conserve(s){const hist=Array(15).fill(0);for(const v of [...s.deck,...s.discard,...s.boards.flatMap(b=>b.filter(Boolean).map(c=>c.v)),...(s.held===null?[]:[s.held])])hist[v+2]++;assert.deepEqual(hist,counts);}
 const traits={skill:8,aggression:5,risk:4,patience:7};

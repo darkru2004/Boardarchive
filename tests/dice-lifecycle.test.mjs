@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {DiceCanvas} from '../src/dice.js';
-import {topFace} from '../core/dice.js';
-import {planDiceV4} from '../core/dice-v4-lab.js';
+import {DiceCanvas} from '../sdk/src/dice.js';
+import {topFace} from '../sdk/core/dice.js';
+import {planDiceV4} from '../sdk/core/dice-v4-lab.js';
 
 const specs=Array.from({length:5},(_,id)=>({id,type:'d6',result:id+1}));
 const values=r=>r.world.dice.map(d=>d.labels[topFace(d)]);

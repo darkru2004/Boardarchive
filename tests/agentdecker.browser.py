@@ -9,7 +9,7 @@ def check(name, fn):
     try: fn(); results.append((name, True, ""))
     except Exception as e: results.append((name, False, str(e)[:300]))
 DRIVE = """async (stopAt) => {
-  const mod = (await import('/games/agentdecker.js')).default;
+  const mod = (await import('/games/agentdecker/agentdecker.js')).default;
   const root = document.querySelector('.g-ad').parentElement._ad; let n = 0;
   while (!root.state.over && n < 700 && (stopAt == null || n < stopAt)) { const m = mod.botChoose(root.state, {}, {next:Math.random,int:k=>Math.floor(Math.random()*k),pick:a=>a[Math.floor(Math.random()*a.length)],shuffle:a=>a}).move; root.run(m); n++; }
   return {n, over: root.state.over};

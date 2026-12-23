@@ -1,8 +1,8 @@
 // Wi-Fi: 2~5인 각 200판, 선택 순서 독립성, 손패·미공개 선택 보호.
 import assert from 'node:assert/strict';
-import sg from '../games/sushigo.js';
-import {makeRng} from '../core/rng.js';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
+import sg from '../games/sushigo/sushigo.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 let games=0,turns=0,picks=0,rejects=0,hidden=0,combos=0,drop=0,guestFirst=0,hostFirst=0;
 for(let n=2;n<=5;n++)for(let seed=0;seed<200;seed++){

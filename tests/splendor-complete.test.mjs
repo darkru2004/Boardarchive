@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {makeRng} from '../core/rng.js';
-import {CARDS,NOBLES} from '../games/splendor.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {CARDS,NOBLES} from '../games/splendor/splendor.js';
 import {ORIENT as TRANSCRIBED_ORIENT,CITIES as TRANSCRIBED_CITIES,POSTS as TRANSCRIBED_POSTS} from '../games/splendor/complete-rules.js';
 import {ORIENT,CITIES,POSTS,chooseCities} from '../games/splendor/expansion-data.js';
 import {coloredCounts,bonuses,makeOwned,paymentPlans,sacrificeChoices,holdChoices,applyHold,accessible,cityMet} from '../games/splendor/expansion-rules.js';
@@ -95,7 +95,7 @@ for(const x of TRANSCRIBED_POSTS)assert.deepEqual(POSTS.find(p=>p.id===x.id).req
 }
 let total=0,finished=0,maxMoves=0;const failures=[];
 const seeds=Number(process.env.SPLENDOR_SEEDS||3);
-const characters=JSON.parse(fs.readFileSync(new URL('../data/characters.json',import.meta.url),'utf8')).characters;
+const characters=JSON.parse(fs.readFileSync(new URL('../sdk/data/characters.json',import.meta.url),'utf8')).characters;
 for(let mask=0;mask<16;mask++)for(let n=2;n<=4;n++)for(let seed=1;seed<=seeds;seed++){
  const rng=makeRng(seed*100+mask*7+n),s=newExpansionGame({players:Array.from({length:n},()=>({})),rng,mask});
  total++;

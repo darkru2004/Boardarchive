@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import seven from '../games/7-wonders-duel.js';
-import middle from '../games/duel-middle-earth.js';
-import {characterIds,profileFor,policyFor} from '../games/duel/ai/character.mjs';
-const chars=JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url))).characters.filter(x=>x.status!=='retired');
+import seven from '../games/duel-family/7-wonders-duel.js';
+import middle from '../games/duel-family/duel-middle-earth.js';
+import {characterIds,profileFor,policyFor} from '../games/duel-family/shared/ai/character.mjs';
+const chars=JSON.parse(readFileSync(new URL('../sdk/data/characters.json',import.meta.url))).characters.filter(x=>x.status!=='retired');
 assert.deepEqual([...characterIds].sort(),chars.map(c=>c.id).sort());
 function rng(seed){let n=seed>>>0;return {next:()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;}};}
 assert(policyFor({skill:2}).marginScale>policyFor({skill:10}).marginScale);

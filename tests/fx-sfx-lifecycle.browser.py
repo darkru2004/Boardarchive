@@ -11,15 +11,15 @@ try:
         b=p.chromium.launch(headless=True,args=['--no-sandbox','--autoplay-policy=no-user-gesture-required'])
         page=b.new_page(viewport={'width':390,'height':844})
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-        page.goto(f'http://127.0.0.1:{srv.server_port}/core/sounds.json')
+        page.goto(f'http://127.0.0.1:{srv.server_port}/sdk/core/sounds.json')
         page.set_content('<main id="root"></main>')
         report=page.evaluate("""async()=>{
-          const {makeFx,fxPrefs,audioBus,SoundHook}=await import('/src/fx.js');
-          const {initSounds,loadScope,soundState,clearSoundCache}=await import('/src/sounds.js');
-          const {createMemoryStorage}=await import('/core/storage.js');
-          const {sndKey}=await import('/core/sounds.js');
+          const {makeFx,fxPrefs,audioBus,SoundHook}=await import('/sdk/src/fx.js');
+          const {initSounds,loadScope,soundState,clearSoundCache}=await import('/sdk/src/sounds.js');
+          const {createMemoryStorage}=await import('/sdk/core/storage.js');
+          const {sndKey}=await import('/sdk/core/sounds.js');
           const assert=(v,msg)=>{if(!v)throw Error(msg)};
-          const cat=await fetch('/core/sounds.json').then(r=>r.json());
+          const cat=await fetch('/sdk/core/sounds.json').then(r=>r.json());
           const storage=createMemoryStorage();
           const app={storage,soundCatalog:cat,allGames:[{id:'fixture',sound:{slots:[{id:'vo.test',group:'voice',kind:'voice',label:'test',line:['bad','decoded second']}]} }]};
           initSounds(app);

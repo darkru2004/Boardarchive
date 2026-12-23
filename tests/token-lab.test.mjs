@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {labModel} from '../token-lab/lab-model.js';
-import {tokenModel,planStacks,planTokenEvents} from '../core/token-model.js';
+import {labModel} from '../labs/token/lab-model.js';
+import {tokenModel,planStacks,planTokenEvents} from '../sdk/core/token-model.js';
 function runLabTests(lab,tokenModel,planStacks,planTokenEvents,check){
  const defs=tokenModel.definitions(lab.definitions),norm=s=>tokenModel.normalize(lab.snapshot(s),defs);
  let s=lab.reset(),v=norm(s);

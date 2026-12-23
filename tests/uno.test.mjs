@@ -1,11 +1,11 @@
 // 우노 고정 테스트: 카드 108장(v1.0 패키지와 같음) · 규칙(색/숫자, 행동 카드, 뽑은 카드, +4 이의 제기, UNO 적발) · 숨은 정보 · 봇 장면 · 200판 규격.
 import fs from 'fs';
-import uno, { cardSVG, cardWithArt } from '../games/uno.js';
-import { makeRng } from '../core/rng.js';
-import { unoGlyphMarkup } from '../src/uno-family-art.js';
-import { contractCheck } from '../core/runner.js';
+import uno, { cardSVG, cardWithArt } from '../games/uno-family/uno.js';
+import { makeRng } from '../sdk/core/rng.js';
+import { unoGlyphMarkup } from '../games/uno-family/uno-family-art.js';
+import { contractCheck } from '../sdk/core/runner.js';
 import { test, assert, eq, throws, report } from './harness.mjs';
-const CH = JSON.parse(fs.readFileSync(new URL('../data/characters.json', import.meta.url), 'utf8')).characters;
+const CH = JSON.parse(fs.readFileSync(new URL('../sdk/data/characters.json', import.meta.url), 'utf8')).characters;
 const entry = JSON.parse(fs.readFileSync(new URL('../games/index.json', import.meta.url), 'utf8')).games.find(g => g.id === 'uno');
 const { CARDS, honest, canCatch, levelOf, check, valueOf } = uno._t;
 const G = '우노';

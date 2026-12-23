@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {normalizeZone,normalizeSnapshot,projectZone,publicPileThickness} from '../core/card-zones.js';
+import {normalizeZone,normalizeSnapshot,projectZone,publicPileThickness} from '../sdk/core/card-zones.js';
 function runZoneTests(assert){
  let n=0;const t=f=>{f();n++},eq=(a,b)=>assert.equal(a,b);
  const c=(id,selectable=true)=>({id,face:'front',definitionId:'red',selectable});

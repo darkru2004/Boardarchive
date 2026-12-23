@@ -21,7 +21,7 @@ try:
    page.evaluate("""async ({n})=>{
     document.body.replaceChildren();document.body.style.cssText='margin:0;overflow:hidden';
     const root=document.createElement('main');document.body.append(root);
-    const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');const {mountTokenEngine}=await import('/src/token-engine.js');
+    const M=await import('/games/las-vegas/las-vegas.js');const {makeRng}=await import('/sdk/core/rng.js');const {mountTokenEngine}=await import('/sdk/src/token-engine.js');
     const players=Array.from({length:n},(_,seat)=>({seat,human:seat===0,name:seat===0?'나':'AI '+seat,traits:{skill:5,aggression:5,risk:5}}));
     window.lv={saved:null,finished:null,fx:[]};
     window.lv.handle=M.mount(root,{players,rng:makeRng(73),fast:true,developmentSpecial:true,tokens:{mount:(node,options)=>mountTokenEngine(node,options)},fx:{scope:()=>({on:false,play:async (k)=>window.lv.fx.push(k),sfx:()=>{}})},autosave:s=>window.lv.saved=s,finish:r=>window.lv.finished=r,artAt:()=>[],readMs:()=>30});
@@ -70,7 +70,7 @@ try:
   page.route("**/__lv_fixture__",lambda route:route.fulfill(status=200,content_type="text/html",body="<!doctype html><html><head></head><body></body></html>"))
   page.goto(url+"/__lv_fixture__")
   page.evaluate("""async ()=>{
-    const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');
+    const M=await import('/games/las-vegas/las-vegas.js');const {makeRng}=await import('/sdk/core/rng.js');
     const players=Array.from({length:3},(_,seat)=>({seat,human:seat===0,name:'P'+seat,traits:{skill:5}}));
     const rng=makeRng(19);const s=M.newGame({players,options:{mode:'royale',specialTiles:['A1','C1','D1']},rng});
     s.seat=0;s.phase='place';s.rolled=[{face:1,big:false}];M.applyMove(s,{type:'place',face:1},rng);
@@ -95,8 +95,8 @@ try:
   page.route("**/__lv_fixture__",lambda route:route.fulfill(status=200,content_type="text/html",body='<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"></body></html>'))
   page.goto(url+"/__lv_fixture__")
   page.evaluate("""async ()=>{
-    const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');
-    const {makeFx,fxPrefs}=await import('/src/fx.js');
+    const M=await import('/games/las-vegas/las-vegas.js');const {makeRng}=await import('/sdk/core/rng.js');
+    const {makeFx,fxPrefs}=await import('/sdk/src/fx.js');
     const rng=makeRng(19),players=[{seat:0,human:true,name:'플레이어'},{seat:1,human:false,name:'AI'}];
     const s=M.newGame({players,options:{mode:'classic'},rng});
     s.starter=0;s.seat=0;s.phase='roll';s.remaining=[{own:1,neutral:0},{own:0,neutral:0}];
@@ -126,7 +126,7 @@ try:
   page.route("**/__lv_fixture__",lambda route:route.fulfill(status=200,content_type="text/html",body='<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"></body></html>'))
   page.goto(url+"/__lv_fixture__")
   page.evaluate("""async ()=>{
-    const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');
+    const M=await import('/games/las-vegas/las-vegas.js');const {makeRng}=await import('/sdk/core/rng.js');
     const players=[{seat:0,human:true,name:'나'},{seat:1,human:false,name:'AI'}],rng=makeRng(7);
     const make=(w,h,y,t)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='gold';x.fillRect(10,y,w-20,t);return c.toDataURL()};
     const art={'casino':Array(6).fill(make(800,600,165,270)),'bill-glyph':Array(12).fill(make(240,360,20,320)),'bill-frame':Array(10).fill(make(880,400,13,373))};
@@ -156,7 +156,7 @@ try:
    page.route("**/__lv_fixture__",lambda route:route.fulfill(status=200,content_type="text/html",body='<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"></body></html>'))
    page.goto(url+"/__lv_fixture__")
    page.evaluate("""async mode=>{
-     const M=await import('/games/las-vegas.js');const {makeRng}=await import('/core/rng.js');
+     const M=await import('/games/las-vegas/las-vegas.js');const {makeRng}=await import('/sdk/core/rng.js');
      const players=[{seat:0,human:true,name:'나'},{seat:1,human:false,name:'AI'}],rng=makeRng(9);
      const s=M.newGame({players,options:{mode},rng});s.seat=0;s.phase='roll';
      window.lv={saved:s};

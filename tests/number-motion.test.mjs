@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-const src=await readFile(new URL('../src/number-motion.js',import.meta.url),'utf8');
+const src=await readFile(new URL('../sdk/src/number-motion.js',import.meta.url),'utf8');
 const k=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
 let n=0;const check=(v,m)=>{assert.ok(v,m);n++};
 let t=0,id=0,q=new Map(),listeners=new Map(),pops=[],motionOn=true;

@@ -3,12 +3,12 @@ with sync_playwright() as p:
  browser=p.chromium.launch()
  page=browser.new_page(viewport={'width':824,'height':915})
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
- page.route('**/draft-test-host.html',lambda r:r.fulfill(content_type='text/html',body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="src/token-engine.css"><link rel="stylesheet" href="src/board-interaction.css"><style>body{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}main{min-width:0}</style><main id="host"></main><main id="guest"></main>'))
+ page.route('**/draft-test-host.html',lambda r:r.fulfill(content_type='text/html',body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="sdk/src/token-engine.css"><link rel="stylesheet" href="sdk/src/board-interaction.css"><style>body{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}main{min-width:0}</style><main id="host"></main><main id="guest"></main>'))
  page.goto('http://127.0.0.1:8000/draft-test-host.html')
  page.evaluate("""async()=>{
- const {default:game}=await import('./games/draftosaurus.js');
- const {default:core}=await import('./core/draftosaurus-rules.js');
- const {makeNetHost,makeNetGuest,memoryLinkPair}=await import('./core/netplay.js');
+ const {default:game}=await import('./games/draftosaurus/draftosaurus.js');
+ const {default:core}=await import('./games/draftosaurus/draftosaurus-rules.js');
+ const {makeNetHost,makeNetGuest,memoryLinkPair}=await import('./sdk/core/netplay.js');
  const [h,g]=memoryLinkPair();const hp=[{seat:0,human:true,name:'Host'},{seat:1,remote:true,name:'Guest'}],gp=[{seat:0,remote:true,name:'Host'},{seat:1,human:true,name:'Guest'}];
  const host=makeNetHost({guests:[{seat:1,link:h}],players:hp,viewFor:game.viewFor,compat:null}),guest=makeNetGuest({link:g,compat:null});
  window.host=host;window.guest=guest;window.instances=[];

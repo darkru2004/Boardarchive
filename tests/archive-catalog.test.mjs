@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {gameActivity,matchesGame,matchesPlayers,orderedGames,pinnedGames,ARCHIVE_CATEGORIES,archiveCategory,matchesCategory,categoryGroups,catalogEntries,catalogModes,catalogLaunch,catalogRecords,catalogPins} from '../core/archive-catalog.js';
+import {gameActivity,matchesGame,matchesPlayers,orderedGames,pinnedGames,ARCHIVE_CATEGORIES,archiveCategory,matchesCategory,categoryGroups,catalogEntries,catalogModes,catalogLaunch,catalogRecords,catalogPins} from '../platform/core/archive-catalog.js';
 const g=(id,name,min,max)=>({id,name,players:{min,max}});
 const rows=[g('flip7','플립 7',3,6),g('uno','우노',2,4),g('friday','프라이데이',1,1)].map((g,i)=>({g,i}));
 const ids=r=>r.map(o=>o.g.id);

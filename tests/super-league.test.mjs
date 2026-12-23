@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parseCharacters} from '../core/characters.js';
-import {makeRng} from '../core/rng.js';
-import {createMemoryStorage} from '../core/storage.js';
-import {eligibleGames,SL_GAMES,HUMAN,createSeason,verifyFixtures,pendingFixtures,humanFixture,standings,semifinalRows,finalRows,normalizeResult,acceptResult,makeLeagueRng,putSeason,loadSeason,seasonSession,checkSeasonGame,loadLeagueGame,createBotJob,stepBotJob} from '../core/super-league.js';
+import {parseCharacters} from '../sdk/core/characters.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {createMemoryStorage} from '../sdk/core/storage.js';
+import {eligibleGames,SL_GAMES,HUMAN,createSeason,verifyFixtures,pendingFixtures,humanFixture,standings,semifinalRows,finalRows,normalizeResult,acceptResult,makeLeagueRng,putSeason,loadSeason,seasonSession,checkSeasonGame,loadLeagueGame,createBotJob,stepBotJob} from '../platform/core/super-league.js';
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
-const characters=parseCharacters(read('../data/characters.json')).characters;
+const characters=parseCharacters(read('../sdk/data/characters.json')).characters;
 const games=eligibleGames(read('../games/index.json').games),azul=games.find(g=>g.id==='azul');
 const season=(human=false,seed=1)=>createSeason({id:'test',entry:azul,characters,human,seed});
 const ranking={ranking:[{seat:0,rank:1,score:30},{seat:1,rank:2,score:22},{seat:2,rank:2,score:22},{seat:3,rank:4,score:0}]};

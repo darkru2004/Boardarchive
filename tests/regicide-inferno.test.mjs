@@ -1,10 +1,10 @@
 // 레지사이드 인페르노 고정 테스트: 한글 룰북의 준비·내기 조합·직업 능력·적 면역·반격·죽은 척하기·어릿광대·1인 규칙.
 import fs from 'fs';
-import gm, { _t, cl, rk, val, hpOf, atkOf } from '../games/regicide-inferno.js';
-import { makeRng } from '../core/rng.js';
-import { contractCheck, simulate } from '../core/runner.js';
+import gm, { _t, cl, rk, val, hpOf, atkOf } from '../games/regicide-inferno/regicide-inferno.js';
+import { makeRng } from '../sdk/core/rng.js';
+import { contractCheck, simulate } from '../sdk/core/runner.js';
 import { test, assert, eq, throws, report } from './harness.mjs';
-const CH = JSON.parse(fs.readFileSync(new URL('../data/characters.json', import.meta.url), 'utf8')).characters;
+const CH = JSON.parse(fs.readFileSync(new URL('../sdk/data/characters.json', import.meta.url), 'utf8')).characters;
 const entry = JSON.parse(fs.readFileSync(new URL('../games/index.json', import.meta.url), 'utf8')).games.find(g => g.id === 'regicide-inferno');
 const G = '레지사이드 인페르노';
 const M = 0, CL = 1, BD = 2, WR = 3, PL = 4;        // 마법사 성직자 음유시인 전사 성기사

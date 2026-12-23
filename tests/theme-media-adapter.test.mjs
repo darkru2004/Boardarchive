@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import {THEME_IDS,THEME_PROFILES} from '../core/theme-spec.js';
-import {defaultThemePrefs,setThemePreference,resolveDesign} from '../core/theme-engine.js';
-import {makeStatic,topFace} from '../core/dice.js';
-import {qwixxSpecs,flashSpecs} from '../src/dice-presenter.js';
-import {resolveDicePresentation,themeDiceSpecs,createThemeDicePresenter,createThemeMediaAdapter,createThemePortrait} from '../src/theme-media-adapter.js';
+import {THEME_IDS,THEME_PROFILES} from '../sdk/core/theme-spec.js';
+import {defaultThemePrefs,setThemePreference,resolveDesign} from '../sdk/core/theme-engine.js';
+import {makeStatic,topFace} from '../sdk/core/dice.js';
+import {qwixxSpecs,flashSpecs} from '../sdk/src/dice-presenter.js';
+import {resolveDicePresentation,themeDiceSpecs,createThemeDicePresenter,createThemeMediaAdapter,createThemePortrait} from '../sdk/src/theme-media-adapter.js';
 const design=(theme,overrides={})=>{
  let p=setThemePreference(defaultThemePrefs(),{value:theme});
  for(const [component,value] of Object.entries(overrides))p=setThemePreference(p,{component,value});
@@ -33,7 +33,7 @@ assert.equal(received[2][0].material,'ivory');assert.equal(presenter.active,true
 assert.strictEqual(themeDiceSpecs(orig,{mode:'v2',material:'wood'},{preserveMaterial:true}),orig);checks++;
 const node=()=>{const attrs=new Map(),styles=new Map();return {getAttribute:k=>attrs.get(k)??null,setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),
  style:{getPropertyValue:k=>styles.get(k)?.[0]||'',getPropertyPriority:k=>styles.get(k)?.[1]||'',setProperty:(k,v,p='')=>styles.set(k,[v,p]),removeProperty:k=>styles.delete(k)}}};
-const art='data:image/jpeg;base64,AAAA',other='assets/ui/demo.png';
+const art='data:image/jpeg;base64,AAAA',other='sdk/assets/ui/demo.png';
 let calls=[],releases=0;
 const pool={acquire(source){calls.push(source);return {url:'blob:test',ready:Promise.resolve(source!==art),release(){releases++}}},stats:()=>({})};
 const d=design('nature'),bg=node(),frame=node(),bubble=node(),app={portraits:new Map([['art:qwixx:bg:01',art]])};

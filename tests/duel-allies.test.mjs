@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createMiddle,createMiddleAllies,middle,allyDefinitions} from '../games/duel/games/middle.mjs';
-import {allyFactions,edgeAllowed,raceAllowed,landmarkAllowed} from '../games/duel/games/allies.mjs';
-import research from '../games/duel/data/expansion-research.mjs';
+import {createMiddle,createMiddleAllies,middle,allyDefinitions} from '../games/duel-family/shared/games/middle.mjs';
+import {allyFactions,edgeAllowed,raceAllowed,landmarkAllowed} from '../games/duel-family/shared/games/allies.mjs';
+import research from '../games/duel-family/shared/data/expansion-research.mjs';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const legal=s=>middle.legalActions(s,middle.actor(s));
 const act=(s,a)=>{assert.ok(a,'missing action');const r=middle.dispatch(s,{seat:middle.actor(s),revision:s.revision,action:a});assert.ok(r.ok,r.error);return r.state;};

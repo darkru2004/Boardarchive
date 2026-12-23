@@ -23,9 +23,9 @@ try:
     await_result=page.evaluate("""async id=>{
       const app=window.__ba,g=app.games.find(g=>g.id===id);
       localStorage.setItem('layout:v1:enabled:'+id,'1');
-      const {launchGame}=await import('/src/host.js');
+      const {launchGame}=await import('/platform/src/host.js');
       if(id==='project-l'){
-       const {contractData}=await import('/games/project-l.js'),d=contractData();
+       const {contractData}=await import('/games/project-l/project-l.js'),d=contractData();
        const strings=Object.fromEntries([['pieces',JSON.stringify(d.pieces)],...d.puzzles.map(p=>['puzzle.'+p.id,JSON.stringify(p)])]);
        await app.storage.put('settings','txt:project-l',{strings});
       }

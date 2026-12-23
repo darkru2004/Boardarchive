@@ -11,11 +11,11 @@ with sync_playwright() as pw:
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.route("**/qwirkle-test-host.html", lambda route: route.fulfill(
             content_type="text/html",
-            body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="src/token-engine.css"><main id="host"></main>'))
+            body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="sdk/src/token-engine.css"><main id="host"></main>'))
         page.goto(base + "/qwirkle-test-host.html")
         ids = page.evaluate("""async () => {
-            const {default:game}=await import('./games/qwirkle.js');
-            const {makeRng}=await import('./core/rng.js');
+            const {default:game}=await import('./games/qwirkle/qwirkle.js');
+            const {makeRng}=await import('./sdk/core/rng.js');
             const players=[{seat:0,human:true,name:'나'},{seat:1,human:false,name:'AI',traits:{skill:5}}];
             let s, rng;
             for(let seed=1;seed<100;seed++){
@@ -47,10 +47,10 @@ with sync_playwright() as pw:
         page.close()
     # Mounted host and three independent guest projections over actual common session messages.
     page=browser.new_page(viewport={"width":390,"height":844})
-    page.route("**/qwirkle-test-host.html",lambda route:route.fulfill(content_type="text/html",body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="src/token-engine.css"><main id="host"></main>'))
+    page.route("**/qwirkle-test-host.html",lambda route:route.fulfill(content_type="text/html",body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="sdk/src/token-engine.css"><main id="host"></main>'))
     page.goto(base+"/qwirkle-test-host.html")
     await_data=page.evaluate("""async()=>{
-      const {default:g}=await import('./games/qwirkle.js'),{makeRng}=await import('./core/rng.js'),{makeNetHost,makeNetGuest,memoryLinkPair}=await import('./core/netplay.js');
+      const {default:g}=await import('./games/qwirkle/qwirkle.js'),{makeRng}=await import('./sdk/core/rng.js'),{makeNetHost,makeNetGuest,memoryLinkPair}=await import('./sdk/core/netplay.js');
       const players=[0,1,2,3].map(seat=>({seat,human:seat===0,remote:seat!==0,name:'P'+seat,traits:{skill:5}}));
       let seed=1,s;for(;seed<100;seed++){s=g.newGame({players,rng:makeRng(seed)});if(s.seat!==0)break;}
       const pairs=[1,2,3].map(()=>memoryLinkPair()),host=makeNetHost({guests:pairs.map(([link],i)=>({seat:i+1,link})),players,viewFor:g.viewFor,compat:null}),guests=pairs.map(([,link])=>makeNetGuest({link,compat:null}));

@@ -1,8 +1,8 @@
 // Wi-Fi: 2–6 seats, face-down rules protected, legal public slot mapping, score agreement.
 import assert from 'node:assert/strict';
-import ps from '../games/point-salad.js';
-import {makeRng} from '../core/rng.js';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
+import ps from '../games/point-salad/point-salad.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 let games=0,moves=0,rejects=0,hidden=0,market=0,flips=0,points=0,vegs=0,drop=0,stale=0;
 for(let n=2;n<=6;n++)for(let seed=0;seed<160;seed++){

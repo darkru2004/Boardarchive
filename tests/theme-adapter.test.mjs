@@ -1,7 +1,7 @@
-import {THEME_IDS} from '../core/theme-spec.js';
-import {ROLE_IDS,ICONS} from '../core/ui-kit.js';
-import {defaultThemePrefs,setThemePreference,resolveDesign} from '../core/theme-engine.js';
-import {createThemeAdapter,createThemeImagePool,createThemeNumberAdapter,resolveThemeFonts,createThemeIcon,roleGeometry} from '../src/theme-adapter.js';
+import {THEME_IDS} from '../sdk/core/theme-spec.js';
+import {ROLE_IDS,ICONS} from '../sdk/core/ui-kit.js';
+import {defaultThemePrefs,setThemePreference,resolveDesign} from '../sdk/core/theme-engine.js';
+import {createThemeAdapter,createThemeImagePool,createThemeNumberAdapter,resolveThemeFonts,createThemeIcon,roleGeometry} from '../sdk/src/theme-adapter.js';
 let count=0;const ok=(v,msg)=>{if(!v)throw Error(msg);count++};const eq=(a,b,m)=>ok(JSON.stringify(a)===JSON.stringify(b),m);
 class Style{constructor(){this.values=new Map()}getPropertyValue(k){return this.values.get(k)?.[0]||''}getPropertyPriority(k){return this.values.get(k)?.[1]||''}setProperty(k,v,p=''){this.values.set(k,[v,p])}removeProperty(k){this.values.delete(k)}}
 class Node{constructor(role=null,icon=null){this.attrs=new Map();this.style=new Style();this.children=[];this.textContent='';if(role)this.setAttribute('data-ui-role',role);if(icon)this.setAttribute('data-ui-icon',icon)}getAttribute(k){return this.attrs.get(k)??null}setAttribute(k,v){this.attrs.set(k,String(v))}removeAttribute(k){this.attrs.delete(k)}querySelectorAll(){return this.children.flatMap(x=>[...(x.getAttribute('data-ui-role')||x.getAttribute('data-ui-icon')?[x]:[]),...x.querySelectorAll()])}append(x){this.children.push(x)}replaceChildren(...x){this.children=x}}
@@ -58,7 +58,7 @@ for(const id of ICONS){const icon=createThemeIcon(doc,id,'label');eq(icon.getAtt
 
 
  const imageRoot=new Node(),button=new Node('button-normal'),icon=new Node(null,'icon-home');imageRoot.append(button);imageRoot.append(icon);
- const manifest={'skin:theme-classic:button-normal':{url:'assets/ui/rc1/classic/button-normal.webp',slices:[25,15,25,15],d:10},'skin:ui-common:icon-home':{url:'assets/ui/rc1/common/icon-home.webp'}};
+ const manifest={'skin:theme-classic:button-normal':{url:'sdk/assets/ui/rc1/classic/button-normal.webp',slices:[25,15,25,15],d:10},'skin:ui-common:icon-home':{url:'sdk/assets/ui/rc1/common/icon-home.webp'}};
  const imgAdapter=createThemeAdapter({app,gameId:'nothanks',prefs:pref('classic'),root:imageRoot,builtins:manifest,observe:false,pool:makePool(),fontPrefs:{},face,numberFactory:factory,assetUrl:p=>'https://example.invalid/'+p});
  const probes=imgs.slice(-2);probes[0].fail();probes[1].succeed();await tick();eq(button.getAttribute('data-te-paint'),'procedural','builtin failure fallback');eq(icon.getAttribute('data-te-paint'),'image','builtin icon loaded');ok(icon.style.getPropertyValue('--te-art').includes('icon-home.webp'),'builtin local asset');await imgAdapter.ready;imgAdapter.dispose();eq(icon.getAttribute('data-te-paint'),null,'builtin cleanup');
  const pendingRoot=new Node(),pendingNode=new Node('button-normal');pendingRoot.append(pendingNode);

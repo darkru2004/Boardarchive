@@ -154,9 +154,9 @@ try:
             hc,h,he=open_page(browser,{'width':1280,'height':800},query)
             gc,g,ge=open_page(browser,{'width':390,'height':844},query)
             try:
-                g.evaluate("""async ([gid,theme])=>{const m=await import('./src/theme-master-bridge.js');await m.saveMasterChoice(__ba,{scope:gid,value:theme});}""",[gid,guest_theme])
+                g.evaluate("""async ([gid,theme])=>{const m=await import('./sdk/src/theme-master-bridge.js');await m.saveMasterChoice(__ba,{scope:gid,value:theme});}""",[gid,guest_theme])
                 if COHORT:
-                    h.evaluate("""async gid=>{const m=await import('./src/theme-master-bridge.js');await m.saveMasterChoice(__ba,{scope:gid,value:'classic'})}""",gid)
+                    h.evaluate("""async gid=>{const m=await import('./sdk/src/theme-master-bridge.js');await m.saveMasterChoice(__ba,{scope:gid,value:'classic'})}""",gid)
                 before=[prefs(h),prefs(g)]
                 setup(h,g,gid)
                 if COHORT:

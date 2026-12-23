@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {THEME_IDS,PROFILES,TYPE,NUMERIC_ROLES,GEOMETRY,VIEWPORTS,DOMAINS,contrastReport,cssVariables,REFERENCE} from '../core/theme-v3-spec.js';
+import {THEME_IDS,PROFILES,TYPE,NUMERIC_ROLES,GEOMETRY,VIEWPORTS,DOMAINS,contrastReport,cssVariables,REFERENCE} from '../sdk/core/theme-v3-spec.js';
 let count=0;const check=(v,m)=>{assert.ok(v,m);count++};
 check(THEME_IDS.length===10);check(DOMAINS.length===9);check(VIEWPORTS.length===5);check(GEOMETRY.buttonMin===44);check(Object.isFrozen(PROFILES.casino.fonts));
 for(const id of THEME_IDS){const p=PROFILES[id];check(p.id===id);check(p.numberAtlasKey==='number:'+id+':atlas');check(p.fontScope==='_theme:'+id);check(p.uiAssetScope==='skin:theme-'+id+':');check(p.dice.material&&p.dice.tray&&p.token.material);check(Object.keys(cssVariables(id)).length>=15);for(const r of contrastReport(id))check(r.pass,id+' '+r.role+' '+r.ratio);}

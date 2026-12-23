@@ -3,12 +3,12 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
 import { test, assert, eq, throws, report } from './harness.mjs';
-import { createMemoryStorage } from '../core/storage.js';
-import { slotsFor, findSlot, parseSoundName, putSlotFiles, listScope, delSlot, setSlotGain, migrateBgm, buildZip, readZip, crc32, exportPack, importSoundFiles, sndKey, parseSndKey, SND_MAX_FILES } from '../core/sounds.js';
-import { SFX_NAMES } from '../src/fx.js';
+import { createMemoryStorage } from '../sdk/core/storage.js';
+import { slotsFor, findSlot, parseSoundName, putSlotFiles, listScope, delSlot, setSlotGain, migrateBgm, buildZip, readZip, crc32, exportPack, importSoundFiles, sndKey, parseSndKey, SND_MAX_FILES } from '../sdk/core/sounds.js';
+import { SFX_NAMES } from '../sdk/src/fx.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const common = JSON.parse(readFileSync(join(ROOT, 'core/sounds.json'), 'utf8'));
+const common = JSON.parse(readFileSync(join(ROOT, 'sdk/core/sounds.json'), 'utf8'));
 const games = JSON.parse(readFileSync(join(ROOT, 'games/index.json'), 'utf8')).games;
 const blob = (s, type = 'audio/mpeg') => new Blob([new Uint8Array([1, 2, 3, ...Buffer.from(s)])], { type });
 const file = (name, s = name) => Object.assign(blob(s), { name });

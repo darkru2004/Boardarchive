@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import {createSevenSolo,seven,sevenScore} from '../games/duel/games/seven.mjs';
-import {leaders,decisions} from '../games/duel/data/seven-solo-data.mjs';
-import game from '../games/7-wonders-duel.js';
-import {makeRng} from '../core/rng.js';
+import {createSevenSolo,seven,sevenScore} from '../games/duel-family/shared/games/seven.mjs';
+import {leaders,decisions} from '../games/duel-family/shared/data/seven-solo-data.mjs';
+import game from '../games/duel-family/7-wonders-duel.js';
+import {makeRng} from '../sdk/core/rng.js';
 let count=0,actions=0,wins={},recycles=0;
 for(const leader of Object.keys(leaders))for(let seed=1;seed<=40;seed++){
  const human=seed%2,l=1-human;let s=createSevenSolo(seed,{leader,human});

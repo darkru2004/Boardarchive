@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {onlineGuestLimit} from '../core/online-lobby.js';
+import {onlineGuestLimit} from '../sdk/core/online-lobby.js';
 const {games}=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url)));
 test('every active registered connection game has valid engine and supported capacity',async()=>{
  const entries=games.filter(g=>g.net&&!g.retired&&!g.test);

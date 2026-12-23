@@ -4,12 +4,12 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':412,'height':915})
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.route('**/draft-test-host.html',lambda r:r.fulfill(content_type='text/html',body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="src/token-engine.css"><link rel="stylesheet" href="src/board-interaction.css"><style>body{margin:0}</style><main id="host"></main>'))
+    page.route('**/draft-test-host.html',lambda r:r.fulfill(content_type='text/html',body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="sdk/src/token-engine.css"><link rel="stylesheet" href="sdk/src/board-interaction.css"><style>body{margin:0}</style><main id="host"></main>'))
     page.goto('http://127.0.0.1:8000/draft-test-host.html')
     page.evaluate("""async()=>{
-      const {default:game}=await import('./games/draftosaurus.js');
-      const {default:core}=await import('./core/draftosaurus-rules.js');
-      const {makeFx}=await import('./src/fx.js');
+      const {default:game}=await import('./games/draftosaurus/draftosaurus.js');
+      const {default:core}=await import('./games/draftosaurus/draftosaurus-rules.js');
+      const {makeFx}=await import('./sdk/src/fx.js');
       const fx=makeFx({game:'draftosaurus'});
       window.realFx=fx;window.calls=[];
       const wrap=(api)=>new Proxy(api,{get(t,k){const v=t[k];if(k==='scope')return el=>wrap(v(el));return typeof v==='function'?(...a)=>{if(['ring','float','sfx','burst','glow','play'].includes(k))window.calls.push([k,...a.filter(x=>typeof x==='string')]);return v(...a)}:v}});

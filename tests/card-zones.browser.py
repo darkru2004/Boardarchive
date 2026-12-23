@@ -14,8 +14,8 @@ try:
    page.goto(f'http://127.0.0.1:{PORT}/tests/')
    n=page.evaluate("""async () => {
     document.body.replaceChildren();
-    for(const path of ['card-kit','card-hand','card-zones']){const l=document.createElement('link');l.rel='stylesheet';l.href='/src/'+path+'.css';document.head.append(l);await new Promise((r,j)=>{l.onload=r;l.onerror=j});}
-    const {createCardKit}=await import('/src/card-kit.js');
+    for(const path of ['card-kit','card-hand','card-zones']){const l=document.createElement('link');l.rel='stylesheet';l.href='/sdk/src/'+path+'.css';document.head.append(l);await new Promise((r,j)=>{l.onload=r;l.onerror=j});}
+    const {createCardKit}=await import('/sdk/src/card-kit.js');
     const root=document.createElement('main');document.body.append(root);const containers={};
     for(const id of ['hand','deck','discard','market']){const el=document.createElement('div');root.append(el);containers[id]=el;}
     let checks=0,intents=[];const check=(x,msg)=>{if(!x)throw Error(msg);checks++};

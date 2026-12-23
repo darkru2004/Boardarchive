@@ -1,5 +1,5 @@
 // Authoring-only helpers. No API, no runtime changes, no automatic publication.
-import {validateDialoguePack} from '../core/dialogue.js';
+import {validateDialoguePack} from '../sdk/core/dialogue.js';
 const own=(o,k)=>o&&Object.prototype.hasOwnProperty.call(o,k)?o[k]:undefined;
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const copy=x=>JSON.parse(JSON.stringify(x));

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {publicEvent} from '../games/duel/ai/public-events.mjs';
+import {publicEvent} from '../games/duel-family/shared/ai/public-events.mjs';
 const make=(kind)=>({result:null,game:kind==='seven'?{kind,military:0,players:[{cards:[],progress:[]},{cards:[],progress:[]}]}:{kind,ring:[0,0],presence:[1,1],players:[{cards:[],tokens:[]},{cards:[],tokens:[]}]}});
 for(const kind of ['seven','middle']){
  const a=make(kind),b=structuredClone(a);if(kind==='seven')b.game.military=6;else b.game.ring[0]=11;

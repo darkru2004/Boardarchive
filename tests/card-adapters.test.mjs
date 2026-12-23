@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {normalizeSnapshot} from '../core/card-zones.js';
-import {planCardIntents,planCardFX} from '../core/card-interaction.js';
-import {createCardArtPool,cardMotionView} from '../src/card-adapters.js';
+import {normalizeSnapshot} from '../sdk/core/card-zones.js';
+import {planCardIntents,planCardFX} from '../sdk/core/card-interaction.js';
+import {createCardArtPool,cardMotionView} from '../sdk/src/card-adapters.js';
 function testAdapters(assert){
  let n=0;const t=f=>{f();n++},eq=(a,b)=>assert.equal(a,b);
  const c=(id,selectable=true)=>({id,face:'front',definitionId:'a',selectable});

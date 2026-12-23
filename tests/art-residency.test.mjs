@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createMemoryStorage} from '../core/storage.js';
-import {COLD_ART,loadPortraitIndex,loadGameArt,releaseGameArt,artResidency} from '../core/art-residency.js';
-import {artSlots,artList} from '../src/art.js';
-import {assetInventory} from '../core/presentation-options.js';
+import {createMemoryStorage} from '../sdk/core/storage.js';
+import {COLD_ART,loadPortraitIndex,loadGameArt,releaseGameArt,artResidency} from '../sdk/core/art-residency.js';
+import {artSlots,artList} from '../sdk/src/art.js';
+import {assetInventory} from '../sdk/core/presentation-options.js';
 const png='data:image/png;base64,AAAA';
 async function setup(){
  const storage=createMemoryStorage(),app={storage,portraits:new Map()};

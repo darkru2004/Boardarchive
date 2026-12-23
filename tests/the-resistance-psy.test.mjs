@@ -1,7 +1,7 @@
 import * as rules from '../games/the-resistance/rules.js';
 import * as ai from '../games/the-resistance/ai.js';
 import * as psy from '../games/the-resistance/psy.js';
-import {makeRng} from '../core/rng.js';
+import {makeRng} from '../sdk/core/rng.js';
 function check(rules,ai,psy,makeRng){
  const {newGame,applyMove,currentSeat,legalMoves,isOver,viewFor}=rules;
  const {botChoose,chooseFromView,observe}=ai;

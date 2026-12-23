@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {hashBlob} from '../core/drive-hash.js';
-import {mergeDataSnapshots,syncData,syncAssets} from '../core/drive-sync.js';
-import {createMemoryStorage} from '../core/storage.js';
-import * as league from '../core/super-league.js';
-import {SCHEMA} from '../core/schema.js';
+import {hashBlob} from '../platform/core/drive-hash.js';
+import {mergeDataSnapshots,syncData,syncAssets} from '../platform/core/drive-sync.js';
+import {createMemoryStorage} from '../sdk/core/storage.js';
+import * as league from '../platform/core/super-league.js';
+import {SCHEMA} from '../sdk/core/schema.js';
 const record=id=>({v:SCHEMA.record,id,at:'2026-12-17T00:00:00Z',gameId:'azul',gameVersion:'1',players:[{seat:0,human:true,characterId:null,rank:1}]});
 const backup=records=>({format:'boardarchive-backup',schemaVersion:SCHEMA.backup,appVersion:'1',exportedAt:'2026-12-17T00:00:00Z',data:{records,portraits:{},campaigns:{},settings:{},superLeague:[]}});
 function drive(){

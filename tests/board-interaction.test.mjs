@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import {BoardSpace as S} from '../core/board-space.js';
-import {BoardSlide as L} from '../core/board-slide.js';
-import {BoardDrag as D} from '../src/board-drag.js';
-import {hitCandidates} from '../src/board-space-map.js';
-import {mountGrid} from '../src/board-space-grid.js';
+import {BoardSpace as S} from '../sdk/core/board-space.js';
+import {BoardSlide as L} from '../sdk/core/board-slide.js';
+import {BoardDrag as D} from '../sdk/src/board-drag.js';
+import {hitCandidates} from '../sdk/src/board-space-map.js';
+import {mountGrid} from '../sdk/src/board-space-grid.js';
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++},ok=x=>{assert.ok(x);n++},near=(a,b)=>ok(Math.abs(a-b)<1e-8);
 for(const [w,h] of [[360,410],[390,480],[1280,800],[1920,1080],[3840,2160]]){
  const c=S.createCamera({bounds:{x:-480,y:-480,width:960,height:960},viewportWidth:w,viewportHeight:h,maxZoom:16});

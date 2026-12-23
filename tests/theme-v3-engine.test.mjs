@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {DOMAINS,PROFILES,THEME_IDS,RECOMMENDED,NUMERIC_ROLES,TYPE} from '../core/theme-v3-spec.js';
-import {defaultPrefs,normalizePrefs,setPreference,setEnabled,projectPreferences,resolveThemeContext,profile,roleDomain,resolveRole,resolveNumeric,resolveMedia,describeContext} from '../core/theme-v3-engine.js';
+import {DOMAINS,PROFILES,THEME_IDS,RECOMMENDED,NUMERIC_ROLES,TYPE} from '../sdk/core/theme-v3-spec.js';
+import {defaultPrefs,normalizePrefs,setPreference,setEnabled,projectPreferences,resolveThemeContext,profile,roleDomain,resolveRole,resolveNumeric,resolveMedia,describeContext} from '../sdk/core/theme-v3-engine.js';
 const registry=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games;
 const ctx=(gameId='flip7',settings={},extra={})=>resolveThemeContext({gameId,registry,settings,...extra});
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++};const ok=(v)=>{assert.ok(v);n++};
@@ -61,7 +61,7 @@ eq(resolveRole(c,'button-primary',{records}).mode,'procedural');eq(resolveRole(c
 records.delete('skin:flip7:panel-player');eq(resolveRole(c,'panel-player',{records}).source,'user-global');records.delete('skin:all:panel-player');eq(resolveRole(c,'panel-player',{records}).source,'user-theme');
 eq(resolveRole(c,'icon-home',{records}).source,'user-common-icon');eq(resolveRole(c,'bad',{records}).owner,'none');eq(roleDomain('panel-table'),'ui');eq(roleDomain('avatar-active'),'avatar');eq(roleDomain('bubble-speech'),'bubble');
 ok(!Object.isFrozen(img));ok(!Object.isFrozen(img.slices));
-const builtins={'skin:theme-casino:button-primary':{url:'assets/ui/rc1/casino/button-primary.webp',d:8,slices:[20,20,20,20]},'skin:theme-classic:panel-player':{url:'assets/ui/rc1/classic/panel-player.webp'},'skin:ui-common:icon-settings':{url:'assets/ui/rc1/classic/icon-settings.webp'}};
+const builtins={'skin:theme-casino:button-primary':{url:'sdk/assets/ui/rc1/casino/button-primary.webp',d:8,slices:[20,20,20,20]},'skin:theme-classic:panel-player':{url:'sdk/assets/ui/rc1/classic/panel-player.webp'},'skin:ui-common:icon-settings':{url:'sdk/assets/ui/rc1/classic/icon-settings.webp'}};
 eq(resolveRole(c,'button-primary',{builtins}).mode,'builtin');eq(resolveRole(c,'panel-player',{builtins}).mode,'procedural');eq(resolveRole(c,'icon-settings',{builtins}).mode,'procedural');ok(!Object.isFrozen(builtins['skin:theme-casino:button-primary'].slices));
 const atlases=new Map([['number:classic:atlas',img.dataUrl],['number:casino:atlas',img.dataUrl]]);
 for(const role of ['score-total','score-round','score-final','health','attack','defense','resource'])eq(resolveNumeric(c,role,{value:126,atlasRecords:atlases,allowArt:true}).mode,'text');

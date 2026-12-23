@@ -10,7 +10,7 @@ try:
    page=browser.new_page(viewport={'width':size[0],'height':size[1]})
    errors=[]
    page.on('pageerror',lambda e:errors.append(str(e)))
-   page.goto('http://127.0.0.1:8765/sealed-preview/')
+   page.goto('http://127.0.0.1:8765/games/sealed/scenarios/last-request/')
    def draw(n):
     page.locator('#number').fill(str(n));page.locator('#draw').click()
    def act(a): page.locator('[data-act="'+a+'"]').first.click()

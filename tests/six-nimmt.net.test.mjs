@@ -1,8 +1,8 @@
 // 2~10인 각 100판: Wi-Fi 카드 비공개, 동시 선택, 줄 선택, 중복/지연/이탈.
 import assert from 'node:assert/strict';
-import sn from '../games/6-nimmt.js';
-import {makeRng} from '../core/rng.js';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
+import sn from '../games/six-nimmt/6-nimmt.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 let games=0,moves=0,rejects=0,hidden=0,forced=0,sixth=0,drop=0,rounds=0,stale=0;
 for(let n=2;n<=10;n++)for(let seed=0;seed<100;seed++){

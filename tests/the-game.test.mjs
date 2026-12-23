@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import game from '../games/the-game.js';
-import {makeRng} from '../core/rng.js';
-import {contractCheck} from '../core/runner.js';
-import {parseCharacters} from '../core/characters.js';
+import game from '../games/the-game/the-game.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {contractCheck} from '../sdk/core/runner.js';
+import {parseCharacters} from '../sdk/core/characters.js';
 const entry=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games.find(g=>g.id==='the-game');
-const chars=parseCharacters(JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url)))).characters;
+const chars=parseCharacters(JSON.parse(readFileSync(new URL('../sdk/data/characters.json',import.meta.url)))).characters;
 const players=Array.from({length:3},(_,seat)=>({seat,human:seat===0,characterId:seat?'rapi':null}));
 const rng=makeRng(123);
 const s=game.newGame({players,rng});

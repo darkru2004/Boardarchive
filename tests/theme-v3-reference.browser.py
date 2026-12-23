@@ -13,7 +13,7 @@ try:
         b=p.chromium.launch(headless=True,args=['--no-sandbox'])
         page=b.new_page(viewport={'width':390,'height':844})
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-        page.goto(f'http://127.0.0.1:{srv.server_port}/theme-lab-v3/')
+        page.goto(f'http://127.0.0.1:{srv.server_port}/labs/theme-v3/')
         page.wait_for_selector('.scene')
         ids=page.locator('#theme option').evaluate_all('(els)=>els.map(e=>e.value)')
         assert len(ids)==10

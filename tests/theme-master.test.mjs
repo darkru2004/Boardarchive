@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {defaultMasterPrefs,readMasterPreferences,chooseMasterTheme,enableMaster,clearCompatibilityPin,resolveMaster,masterProfile,numberArtPolicy,DOMAINS,RECOMMENDED} from '../core/theme-master.js';
+import {defaultMasterPrefs,readMasterPreferences,chooseMasterTheme,enableMaster,clearCompatibilityPin,resolveMaster,masterProfile,numberArtPolicy,DOMAINS,RECOMMENDED} from '../sdk/core/theme-master.js';
 const registry=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games;
 const resolve=(gameId,settings={},extra={})=>resolveMaster({gameId,registry,settings,...extra});
 test('registry recommendations use a single profile and preserve game-owned geometry',()=>{
@@ -49,8 +49,8 @@ test('static numeric text and card identities are protected even when effect is 
  assert.equal(numberArtPolicy({role:'delta',effect:true}),'font');
 });
 
-import {rendererPrefs,prepareMasterTrial,MASTER_TRIAL_GAMES,readMasterInputs,saveMasterChoice} from '../src/theme-master-bridge.js';
-import {resolveDesign} from '../core/theme-engine.js';
+import {rendererPrefs,prepareMasterTrial,MASTER_TRIAL_GAMES,readMasterInputs,saveMasterChoice} from '../sdk/src/theme-master-bridge.js';
+import {resolveDesign} from '../sdk/core/theme-engine.js';
 test('V4 bridge projects the exact decisions into a single compatible paint renderer',()=>{
  for(const gameId of MASTER_TRIAL_GAMES){
   const c=resolve(gameId,{v4:chooseMasterTheme(defaultMasterPrefs(),{scope:gameId,value:'classic'})});
@@ -82,11 +82,11 @@ test('default and explicit routing read only, honor OFF and preserve unverified 
  assert.equal(await prepareMasterTrial({app,entry:{id:'flip7'},root}),null);
 });
 
-import {commonBackground,MASTER_TEXTURES} from '../core/theme-master.js';
-import {THEME_IDS} from '../core/theme-spec.js';
+import {commonBackground,MASTER_TEXTURES} from '../sdk/core/theme-master.js';
+import {THEME_IDS} from '../sdk/core/theme-spec.js';
 test('all ten shared WebP textures are reused with procedural fallback and no geometry',()=>{
  const ids=new Set(Object.values(MASTER_TEXTURES).flatMap(x=>[x.table,x.ui]));assert.equal(ids.size,10);
- for(const id of ids){const bytes=readFileSync(new URL('../assets/common/backgrounds/'+id+'.webp',import.meta.url));assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');}
+ for(const id of ids){const bytes=readFileSync(new URL('../sdk/assets/common/backgrounds/'+id+'.webp',import.meta.url));assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');}
  for(const id of THEME_IDS){const p=commonBackground(id);assert.equal(p.themeId,id);assert.ok(p.image.includes('gradient('));assert.ok(p.image.includes('/'+p.asset));assert.ok(!p.image.includes('undefined'));assert.equal(Object.isFrozen(p),true);}
  assert.equal(commonBackground('unknown'),null);
 });
@@ -97,8 +97,8 @@ test('saved trial uses selected theme without changing old settings',async()=>{
  assert.equal((await prepareMasterTrial({app,entry:{id:'skyjo'},root})).context.themeId,'nature');
 });
 
-import {masterFinish,masterAssignmentRows} from '../core/theme-master.js';
-import {contrastReport} from '../core/theme-v3-spec.js';
+import {masterFinish,masterAssignmentRows} from '../sdk/core/theme-master.js';
+import {contrastReport} from '../sdk/core/theme-v3-spec.js';
 test('all ten V4 finishes are complete, distinct, and have readable palette contrast',()=>{
  const finishes=THEME_IDS.map(id=>masterFinish(id));
  assert.equal(new Set(finishes.map(p=>p.panel+'|'+p.button+'|'+p.radius)).size,10);
@@ -114,7 +114,7 @@ test('registry assignment separates recommended from tested and held games',()=>
  console.log('V4 registry',JSON.stringify({total:rows.length,trial:rows.filter(r=>r.status==='trial').length,pending:rows.filter(r=>r.status==='pending').length,hold:rows.filter(r=>r.status==='hold').map(r=>r.gameId),themes:Object.fromEntries(THEME_IDS.map(id=>[id,rows.filter(r=>r.recommended===id).length]))}));
 });
 
-import {masterRoleMap} from '../src/theme-master-roles.js';
+import {masterRoleMap} from '../sdk/src/theme-master-roles.js';
 test('V4 role bridges are opt-in allowlists, not blanket button painting',()=>{
  for(const id of ['labyrinth','las-vegas','suzume-jong','yahtzee','draftosaurus','cascadia','cant-stop','7-wonders-duel','duel-middle-earth','machi-koro-2','railroad-ink','palm-island','food-chain-island','for-northwood','tiny-towns']){
   const m=masterRoleMap(id);assert.ok(m.selector,id);assert.equal(m.role({matches:()=>false}),null);assert.ok(!m.selector.split(',').some(s=>s.trim()==='button')); 
@@ -134,7 +134,7 @@ test('persisted master OFF and per-game OFF prevent V4 in default and explicit t
 });
 
 test('all connected registry entries use the same default decision on both presentation paths',async()=>{
- const {MASTER_NETWORK_DEFAULT}=await import('../src/theme-master-bridge.js');
+ const {MASTER_NETWORK_DEFAULT}=await import('../sdk/src/theme-master-bridge.js');
  const ids=registry.filter(g=>!g.retired&&!g.test&&g.net?.guests>=1&&MASTER_TRIAL_GAMES.includes(g.id)).map(g=>g.id).sort();
  assert.deepEqual([...MASTER_NETWORK_DEFAULT].sort(),ids);
  const root={ownerDocument:{defaultView:{location:{search:''},localStorage:{getItem:()=>null}}}};
@@ -178,7 +178,7 @@ test('P1.2 blends visible texture for every profile with role-specific contrast 
  }
 });
 
-import {masterFrameKit,masterFrameVars,MASTER_FRAME_FAMILY} from '../core/theme-master.js';
+import {masterFrameKit,masterFrameVars,MASTER_FRAME_FAMILY} from '../sdk/core/theme-master.js';
 test('P2 frame kit maps ten profiles to 35 actual hollow WebP assets without changing permanent roles',()=>{
  const seen=new Set();
  const roles=['button-normal','button-primary','button-secondary','button-danger','panel-standard','panel-player','panel-modal','panel-log','panel-table','bubble-speech','bubble-thought','counter-score','counter-resource','counter-health','decor-bar','avatar-frame','avatar-active','avatar-inactive','decor-divider','decor-corner'];
@@ -196,7 +196,7 @@ test('P2 frame kit maps ten profiles to 35 actual hollow WebP assets without cha
  assert.equal(masterFrameKit('unknown','button-normal'),null);
 });
 
-import {masterTypography,masterFontPrefs} from '../core/theme-master.js';
+import {masterTypography,masterFontPrefs} from '../sdk/core/theme-master.js';
 test('V4 typography ignores independent old font theme and game overrides',()=>{
  const saved=readMasterPreferences({v2:{schemaVersion:2,default:'auto',games:{},components:{all:{font:'modern'},games:{friday:{font:'retro'}}}}}).prefs;
  const fonts={friday:{body:'oldgame'},_all:{body:'oldglobal',mode:'original'},'_theme:vintage':{body:'vintagefont',title:'vintagetitle'}};
@@ -208,7 +208,7 @@ test('V4 typography ignores independent old font theme and game overrides',()=>{
  assert.ok(masterRoleMap('friday').selector.includes('.fr-hud'));
 });
 
-import {surfaceProfile} from '../core/ui-surface.js';
+import {surfaceProfile} from '../sdk/core/ui-surface.js';
 test('Surface V1 is paint-only, uses existing themes and excludes game geometry',()=>{
  for(const id of THEME_IDS){
   for(const role of ['button-normal','button-primary','button-secondary','button-danger','panel-standard','panel-modal','panel-log','bubble-speech','bubble-thought','counter-score','counter-resource','counter-health']){

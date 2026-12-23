@@ -1,10 +1,10 @@
 // 스플렌더 고정 테스트: 카드 데이터(공식 목록) · 규칙 · 종료/순위 · 봇이 하면 안 되는 실수를 수치로 고정한다.
 import fs from 'fs';
-import sp from '../games/splendor.js';
-import { makeRng } from '../core/rng.js';
-import { contractCheck, simulate } from '../core/runner.js';
+import sp from '../games/splendor/splendor.js';
+import { makeRng } from '../sdk/core/rng.js';
+import { contractCheck, simulate } from '../sdk/core/runner.js';
 import { test, assert, eq, throws, report } from './harness.mjs';
-const CH = JSON.parse(fs.readFileSync(new URL('../data/characters.json', import.meta.url), 'utf8')).characters;
+const CH = JSON.parse(fs.readFileSync(new URL('../sdk/data/characters.json', import.meta.url), 'utf8')).characters;
 const STD = CH.filter(c => !(c.tags || []).includes('쉬움'));   // 쏠림 검사는 '쉬움' 캐릭터를 뺀 명단으로
 const entry = JSON.parse(fs.readFileSync(new URL('../games/index.json', import.meta.url), 'utf8')).games.find(g => g.id === 'splendor');
 const { CARDS, NOBLES, bonusOf, pointsOf, tokTotal } = sp._t;

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {computeAchievementsV2,persistUnlocks} from '../core/achievements-v2.js';
-import {computeAchievements} from '../core/stats.js';
-import {achievementPanel,achievementList} from '../src/achievementview.js';
-const defs=JSON.parse(readFileSync(new URL('../data/achievements.json',import.meta.url),'utf8')).achievements;
+import {computeAchievementsV2,persistUnlocks} from '../platform/core/achievements-v2.js';
+import {computeAchievements} from '../platform/core/stats.js';
+import {achievementPanel,achievementList} from '../platform/src/achievementview.js';
+const defs=JSON.parse(readFileSync(new URL('../platform/data/achievements.json',import.meta.url),'utf8')).achievements;
 const ctx={activeIds:['levi','fern'],gameIds:['uno','patchwork']};
 const r=(i,id='uno',win=true,opts={})=>({v:1,id:'record-'+i,at:new Date(Date.UTC(2026,0,i+1)).toISOString(),gameId:id,gameVersion:'1',mode:'solo',players:[{seat:0,human:true,characterId:null,rank:win?1:2},{seat:1,human:false,characterId:'levi',rank:win?2:1}],...opts});
 const defsFor=(...ids)=>defs.filter(a=>ids.includes(a.id));

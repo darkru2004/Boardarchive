@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {PROFILES} from '../core/theme-master.js';
-import {resolveDiceFinish,applyDiceFinish,qwixxSpecs,flashSpecs} from '../src/dice-presenter.js';
-import {makeDiceImpactV4} from '../src/dice-fx.js';
+import {PROFILES} from '../sdk/core/theme-master.js';
+import {resolveDiceFinish,applyDiceFinish,qwixxSpecs,flashSpecs} from '../sdk/src/dice-presenter.js';
+import {makeDiceImpactV4} from '../sdk/src/dice-fx.js';
 const v4=id=>({mode:'v4',components:{dice:{owner:'v4',themeId:id}}});
 const v2=id=>({mode:'v2',components:{dice:{enabled:true,themeId:id}}});
 test('one theme owner, preserve semantic dice and game tray art',()=>{

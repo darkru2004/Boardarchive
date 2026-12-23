@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import mod from '../games/patchwork.js';
-import {makeRng} from '../core/rng.js';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
-import {compatInfo} from '../core/compat.js';
+import mod from '../games/patchwork/patchwork.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
+import {compatInfo} from '../sdk/core/compat.js';
 const compat=compatInfo({...mod.meta,compatVersion:1});
 const players=[{seat:0,name:'나',human:true},{seat:1,name:'손님',remote:true}];
 let steps=0,remoteMoves=0,rejected=0,stale=0,leathers=0,losses=0;

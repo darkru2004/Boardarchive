@@ -1,6 +1,6 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-url=(Path(__file__).resolve().parents[1]/"sealed-preview-02/index.html").as_uri()
+url=(Path(__file__).resolve().parents[1]/"games/sealed/scenarios/2317/index.html").as_uri()
 with sync_playwright() as p:
     browser=p.chromium.launch()
     for width,height in [(390,844),(1440,900)]:

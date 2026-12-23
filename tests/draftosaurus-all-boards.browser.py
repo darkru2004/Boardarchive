@@ -6,11 +6,11 @@ with sync_playwright() as p:
   for w,h,side,marina,aerial,ms,as_ in [(360,800,'winter',False,False,'fork','a'),(412,915,'winter',True,True,'fork','a'),(412,915,'summer',True,True,'straight','b'),(1440,900,'winter',True,True,'straight','b')]:
     page=browser.new_page(viewport={'width':w,'height':h})
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-    page.route('**/draft-test-host.html',lambda r:r.fulfill(content_type='text/html',body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="src/token-engine.css"><link rel="stylesheet" href="src/board-interaction.css"><style>body{margin:0}</style><main id="host"></main>'))
+    page.route('**/draft-test-host.html',lambda r:r.fulfill(content_type='text/html',body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="sdk/src/token-engine.css"><link rel="stylesheet" href="sdk/src/board-interaction.css"><style>body{margin:0}</style><main id="host"></main>'))
     page.goto(BASE+'/draft-test-host.html')
     page.evaluate("""async o=>{
-      const {default:game}=await import('./games/draftosaurus.js');
-      const {default:core}=await import('./core/draftosaurus-rules.js');
+      const {default:game}=await import('./games/draftosaurus/draftosaurus.js');
+      const {default:core}=await import('./games/draftosaurus/draftosaurus-rules.js');
       const art={};for(const [k,w,h] of [['board-summer',1200,1800],['board-winter',1200,1800],['marina-fork',1800,1200],['marina-straight',1800,900],['aerial-a',1200,1600],['aerial-b',1200,1600]]){const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').fillRect(0,0,w,h);art[k]=[c.toDataURL()]}
       const players=Array.from({length:3},(_,seat)=>({seat,human:seat===0,name:seat?'AI':'나',traits:{}}));
       window.instance=game.mount(document.querySelector('#host'),{players,rng:{next:()=>.25},resumeState:core.newGame({...o,count:3,seed:23,firstSeat:0}),delay:()=>25,art:id=>art[id]||[],autosave:x=>window.saved=x,say:()=>null,finish:x=>window.finished=x});

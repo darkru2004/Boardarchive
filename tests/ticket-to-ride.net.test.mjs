@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import game,{TTRCore as C,TTR_MAPS as maps,viewFor,remoteMoveOK} from '../games/ticket-to-ride.js';
+import game,{TTRCore as C,TTR_MAPS as maps,viewFor,remoteMoveOK} from '../games/ticket-to-ride/ticket-to-ride.js';
 const stats={games:0,moves:0,views:0,invalidRejected:0,privacyChecks:0,maps:{},phases:{}};
 function rng(seed){let x=seed>>>0;let next=()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);return {next,int:n=>Math.floor(next()*n),pick:a=>a[Math.floor(next()*a.length)]}}
 function check(s,p){let v=viewFor(s,p);for(let k of ['rng','deck','discard','ticketDeck','setupHands','retiredTickets'])assert(!Object.hasOwn(v,k),k);assert.equal(v.deckCount,s.deck.length+s.discard.length);assert.deepEqual(v.players[p].hand,s.players[p].hand);assert.deepEqual(v.players[p].tickets,s.players[p].tickets);for(let i=0;i<s.players.length;i++)if(i!==p){for(let k of ['hand','tickets','completed','coast'])assert(!Object.hasOwn(v.players[i],k),k);assert.equal(v.players[i].handCount,s.players[i].hand.length)}if(p!==s.turn){assert.deepEqual(v.pending,[]);assert.deepEqual(v.moves,[])}else assert.deepEqual(v.moves,game.legalMoves(s));if(v.tunnel)assert(!Object.hasOwn(v.tunnel,'base'));if(s.phase!=='ended')assert.equal(v.result,null);stats.views++;return v;}

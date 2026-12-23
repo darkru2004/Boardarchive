@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import mod,{readData,contractData} from '../games/project-l.js';
+import mod,{readData,contractData} from '../games/project-l/project-l.js';
 const a=process.argv[2]?JSON.parse(fs.readFileSync(process.argv[2],'utf8')):null;
 const data=a?readData((k,f)=>a.text[k]??f):contractData();
 function rng(seed){return {next(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}};}

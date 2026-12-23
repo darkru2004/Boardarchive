@@ -17,7 +17,7 @@ try:
   outcome=page.evaluate("""async()=>{
     try {
      const app=window.__ba, entry=app.games.find(g=>g.id==='the-resistance');
-     const {launchGame}=await import('/src/host.js');
+     const {launchGame}=await import('/platform/src/host.js');
      const bots=app.characters.filter(c=>c.status!=='retired').slice(0,4);
      const seats=[{seat:0,human:true},...bots.map((c,i)=>({seat:i+1,human:false,characterId:c.id}))];
      await launchGame(app,entry,seats,'normal');

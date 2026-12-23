@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newDraftGame,draftLegalMoves,draftApply,autoDraftResults } from "../games/tiny-towns-turns.mjs";
-import { draftBotChoose } from "../games/tiny-towns-ai.mjs";
+import { newDraftGame,draftLegalMoves,draftApply,autoDraftResults } from "../games/tiny-towns/tiny-towns-turns.mjs";
+import { draftBotChoose } from "../games/tiny-towns/tiny-towns-ai.mjs";
 test("draft bot plays only legal moves through a solo and multiplayer game",()=>{for(const [mode,playerCount] of [["solo",1],["standard",3]]){let v=15;const rng=()=>((v=(Math.imul(v,1664525)+1013904223)>>>0)/4294967296);let s=newDraftGame({mode,playerCount,monumentEdition:mode==="solo"?"base":null,rng});let n=0;while(s.phase!=="over"&&n++<2000){const {move}=draftBotChoose(s,{skill:.7},rng);assert.ok(draftLegalMoves(s).some(m=>JSON.stringify(m)===JSON.stringify(move)));s=draftApply(s,move,rng);}assert.equal(s.phase,"over");}});
 
 test("V2 completes a supplied building rather than hoarding its recipe",()=>{const s=newDraftGame({mode:"solo",playerCount:1,rng:()=>.2});s.phase="build";s.towns[0].board[0]="W";s.towns[0].board[1]="S";const {move}=draftBotChoose(s,{skill:1,planning:1},()=>.5);assert.equal(move.kind,"build");});

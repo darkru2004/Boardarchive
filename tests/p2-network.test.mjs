@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeRng} from '../core/rng.js';
-import sj from '../games/suzume-jong.js';
-import tc from '../games/thirteen-clues.js';
-import fp from '../games/flash-point.js';
-import sp from '../games/sprawlopolis.js';
+import {makeRng} from '../sdk/core/rng.js';
+import sj from '../games/suzume-jong/suzume-jong.js';
+import tc from '../games/thirteen-clues/thirteen-clues.js';
+import fp from '../games/flash-point/flash-point.js';
+import sp from '../games/sprawlopolis/sprawlopolis.js';
 const players=n=>Array.from({length:n},(_,seat)=>({seat,human:seat===0,remote:seat!==0,name:'P'+seat,traits:{skill:5}}));
 for(const [g,options] of [[sj,{mode:'quick'}],[sj,{mode:'beginner'}],[sj,{mode:'standard'}],[tc,{secret:true}],[fp,{mode:'family'}],[fp,{mode:'expert',map:1}],[sp,{mode:'normal'}],[sp,{mode:'hard'}]])for(const n of [2,3,4])test(g.meta.id+' '+JSON.stringify(options)+' '+n+' seats projection',()=>{
  const rng=makeRng(149+n),s=g.newGame({players:players(n),options,rng});

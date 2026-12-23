@@ -15,7 +15,7 @@ try:
    page.on('pageerror',lambda e:errors.append(str(e)))
    page.goto(f'http://127.0.0.1:{PORT}/tests/cascadia-preview.html')
    page.evaluate("""async () => {
-     const [{default:m},E,{createNumberKit},{createNumberMotion},{makeFx},{createTokenHost}]=await Promise.all([import('/games/machi-koro-2.js'),import('/games/machi-koro-2-engine.js'),import('/src/number-kit.js'),import('/src/number-motion.js'),import('/src/fx.js'),import('/src/token-host.js')]);
+     const [{default:m},E,{createNumberKit},{createNumberMotion},{makeFx},{createTokenHost}]=await Promise.all([import('/games/machi-koro-2/machi-koro-2.js'),import('/games/machi-koro-2/machi-koro-2-engine.js'),import('/sdk/src/number-kit.js'),import('/sdk/src/number-motion.js'),import('/sdk/src/fx.js'),import('/sdk/src/token-host.js')]);
      document.body.replaceChildren();document.body.style.cssText='margin:0;background:#241c17;';
      const root=document.createElement('div');document.body.append(root);
      const players=[{seat:0,human:true,name:'나'},{seat:1,name:'AI',traits:{skill:5}},{seat:2,name:'AI2',traits:{skill:5}},{seat:3,name:'AI3',traits:{skill:5}}];
@@ -59,7 +59,7 @@ try:
   page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(f'http://127.0.0.1:{PORT}/tests/cascadia-preview.html')
   page.evaluate("""async () => {
-    const [{default:m},{makeNetHost,makeNetGuest,memoryLinkPair}]=await Promise.all([import('/games/machi-koro-2.js'),import('/core/netplay.js')]);
+    const [{default:m},{makeNetHost,makeNetGuest,memoryLinkPair}]=await Promise.all([import('/games/machi-koro-2/machi-koro-2.js'),import('/sdk/core/netplay.js')]);
     document.body.replaceChildren();document.body.style.cssText='margin:0;display:flex;gap:5px';
     const a=document.createElement('div'),b=document.createElement('div');a.id='host';b.id='guest';a.style.width=b.style.width='49%';document.body.append(a,b);
     const ps=[{seat:0,human:true,name:'방장'},{seat:1,remote:true,name:'손님'}],pair=memoryLinkPair();

@@ -1,8 +1,8 @@
 // QA-only adapters for games which do not share standard ranking / engine interfaces.
 // Only pass the checked-out trusted repository's Bohnanza module source. Never user input.
-import {createBohnanzaRules} from '../games/bohnanza.js';
-import {makeRng} from '../core/rng.js';
-import {buildPlayers} from '../core/runner.js';
+import {createBohnanzaRules} from '../games/bohnanza/bohnanza.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {buildPlayers} from '../sdk/core/runner.js';
 import {balancedSeats,strictGame,active} from './ai-quality.mjs';
 const check=(x,msg)=>{if(!x)throw Error(msg)};
 export function bohnanzaQa(source){

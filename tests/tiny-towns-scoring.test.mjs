@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { scoreTown,validateFeeding } from "../games/tiny-towns-scoring.mjs";
-import { startSolo,chooseSolo,startTownHall,nextTownHall,rankTowns } from "../games/tiny-towns-modes.mjs";
+import { scoreTown,validateFeeding } from "../games/tiny-towns/tiny-towns-scoring.mjs";
+import { startSolo,chooseSolo,startTownHall,nextTownHall,rankTowns } from "../games/tiny-towns/tiny-towns-modes.mjs";
 const board=entries=>{const b=Array(16).fill(null);for(const [i,k] of entries)b[i]={buildingId:k};return b;};
 test("food capacity and explicit allocation",()=>{const b=board([[0,"farm"],[1,"cottage"],[2,"cottage"],[3,"cottage"],[4,"cottage"],[5,"cottage"]]);assert.equal(validateFeeding(b,{0:[1,2,3,4]}).size,4);assert.throws(()=>validateFeeding(b,{0:[1,2,3,4,5]}));});
 test("fed cottage, well, group score, empty penalty",()=>{const b=board([[0,"farm"],[1,"cottage"],[2,"well"],[3,"tavern"],[4,"tavern"]]);assert.equal(scoreTown(b,{0:[1]}).total,-2);});

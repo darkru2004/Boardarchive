@@ -1,6 +1,6 @@
 // 마키 규칙 단위 테스트 — 손으로 만든 장면에서 배치·체포·귀환·목표·난이도를 하나씩 확인한다.
-import mod, { _internal as I, legalMoves, applyMove, PATROLS, DIFFS, TILES } from '../games/maquis.js';
-import { makeRng } from '../core/rng.js';
+import mod, { _internal as I, legalMoves, applyMove, PATROLS, DIFFS, TILES } from '../games/maquis/maquis.js';
+import { makeRng } from '../sdk/core/rng.js';
 let pass = 0, fail = 0;
 const t = (name, cond) => { if (cond) pass++; else { fail++; console.log('  ✗ ' + name); } };
 const rng = makeRng(3);

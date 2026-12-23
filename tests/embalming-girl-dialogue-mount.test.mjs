@@ -1,8 +1,8 @@
-import game,{EG} from '../games/embalming-girl.js';
-import {makeDialogue} from '../core/dialogue.js';
+import game,{EG} from '../games/embalming-girl/embalming-girl.js';
+import {makeDialogue} from '../sdk/core/dialogue.js';
 import fs from 'node:fs';
-const roster=JSON.parse(fs.readFileSync(new URL('../data/characters.json',import.meta.url),'utf8')).characters;
-const pack=JSON.parse(fs.readFileSync(new URL('../games/dialogue/embalming-girl.json',import.meta.url),'utf8'));
+const roster=JSON.parse(fs.readFileSync(new URL('../sdk/data/characters.json',import.meta.url),'utf8')).characters;
+const pack=JSON.parse(fs.readFileSync(new URL('../games/embalming-girl/dialogue/embalming-girl.json',import.meta.url),'utf8'));
 
 function testMount(load,makeDialogue,roster,pack){
 const assert=(v,m)=>{if(!v)throw Error(m)},eq=(a,b,m)=>assert(JSON.stringify(a)===JSON.stringify(b),m);

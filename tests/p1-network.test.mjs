@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeRng} from '../core/rng.js';
-import qwirkle from '../games/qwirkle.js';
-import vegas from '../games/las-vegas.js';
-import labyrinth from '../games/labyrinth.js';
-import oh from '../games/ohanami.js';
-import pl from '../games/project-l.js';
+import {makeRng} from '../sdk/core/rng.js';
+import qwirkle from '../games/qwirkle/qwirkle.js';
+import vegas from '../games/las-vegas/las-vegas.js';
+import labyrinth from '../games/labyrinth/labyrinth.js';
+import oh from '../games/ohanami/ohanami.js';
+import pl from '../games/project-l/project-l.js';
 const players=n=>Array.from({length:n},(_,seat)=>({seat,human:seat===0,remote:seat!==0,name:'P'+seat,traits:{skill:5}}));
 for(const [g,options] of [[qwirkle,{}],[vegas,{mode:'classic'}],[vegas,{mode:'classic-plus'}],[vegas,{mode:'royale'}],[vegas,{mode:'royale-special'}],[labyrinth,{quick:true,count:3}],[labyrinth,{}],[oh,{}],[pl,{}]])for(const n of [2,3,4])test(g.meta.id+' '+JSON.stringify(options)+' '+n+' seats: privacy and valid remote moves',()=>{
  const rng=makeRng(226+n),s=g.newGame({players:players(n),options,rng});

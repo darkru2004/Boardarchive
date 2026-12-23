@@ -1,7 +1,7 @@
-// 방 번호 중계(src/ek-relay.js) 시험: 가짜 ntfy 서버로 올리기·기다리기·암호화·잘못된 번호 거절을 확인한다.
+// 방 번호 중계(games/exploding-kittens/ek-relay.js) 시험: 가짜 ntfy 서버로 올리기·기다리기·암호화·잘못된 번호 거절을 확인한다.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { createRelay } from "../src/ek-relay.js";
+import { createRelay } from "../games/exploding-kittens/ek-relay.js";
 const PORT = 8197;
 const srv = spawn(process.execPath, [new URL("./fixtures/fake-ntfy.mjs", import.meta.url).pathname], { env: { ...process.env, PORT: String(PORT) }, stdio: "ignore" });
 await new Promise(r => setTimeout(r, 600));

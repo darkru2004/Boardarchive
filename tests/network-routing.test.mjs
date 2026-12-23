@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {createNetwork} from '../core/network-engine.js';
-import {createGridRouting,createFreeRouting,createRouter} from '../core/network-routing.js';
+import {createNetwork} from '../sdk/core/network-engine.js';
+import {createGridRouting,createFreeRouting,createRouter} from '../sdk/core/network-routing.js';
 function runRoutingTests(grid,free,router,assert){
  let count=0;const t=(n,f)=>{try{f();count++}catch(e){throw Error(n+': '+e.message)}};
  const g=(opts={})=>grid({width:5,height:5,...opts});

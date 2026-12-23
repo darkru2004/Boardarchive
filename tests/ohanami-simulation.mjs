@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import * as E from '../games/ohanami-engine.js';
+import * as E from '../games/ohanami/ohanami-engine.js';
 let seed=1;
 const rng={next(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}};
 assert.deepEqual(E.count([E.deck()]),{water:34,plant:35,stone:17,sakura:34});
@@ -15,7 +15,7 @@ for(let n=2;n<=4;n++){let total=0,discards=0,moves=0,wins=Array(n).fill(0);
  assert.equal(t,15*n);assert.equal(s.history.length,3);for(const p of E.result(s).ranking)if(p.rank===1)wins[p.seat]++;total+=s.scores.reduce((a,b)=>a+b,0);discards+=s.discard.length;moves+=t;}
  console.log({players:n,games:100,moves,averageScore:Math.round(total/n/100*10)/10,averageDiscards:discards/100,wins});}
 
-const roster=JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url),'utf8')).characters.filter(c=>c.status!=='retired');
+const roster=JSON.parse(readFileSync(new URL('../sdk/data/characters.json',import.meta.url),'utf8')).characters.filter(c=>c.status!=='retired');
 const profiles=Object.fromEntries(['stable','balanced','collector','counter'].map(p=>[p,roster.filter(c=>E.botProfile(c.id)===p)]));
 assert.deepEqual(Object.values(profiles).map(a=>a.length),[5,5,5,5]);
 assert.equal(E.botProfile('unknown'),'balanced');

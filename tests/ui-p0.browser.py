@@ -41,8 +41,8 @@ def open_game(page,gid,entry,base):
     if gid=="project-l":
         # Synthetic contract fixture in isolated CI storage, not original private data.
         page.evaluate("""async () => {
-          const {contractData}=await import('/games/project-l.js');
-          const {textKey}=await import('/core/assets.js');
+          const {contractData}=await import('/games/project-l/project-l.js');
+          const {textKey}=await import('/sdk/core/assets.js');
           const d=contractData(),strings={pieces:JSON.stringify(d.pieces)};
           for(const p of d.puzzles)strings['puzzle.'+p.id]=JSON.stringify(p);
           await window.__ba.storage.put('settings',textKey('project-l'),{strings});

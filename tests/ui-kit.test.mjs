@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { THEMES, ROLE_IDS, ICONS, kitManifest, isKitKey, parseKitKey, normalizeKitRecord, resolveKitAsset, resolveKitButtonState, themeFor, setThemePref, MAX_IMAGE_CHARS } from '../core/ui-kit.js';
+import { THEMES, ROLE_IDS, ICONS, kitManifest, isKitKey, parseKitKey, normalizeKitRecord, resolveKitAsset, resolveKitButtonState, themeFor, setThemePref, MAX_IMAGE_CHARS } from '../sdk/core/ui-kit.js';
 const png='data:image/png;base64,AAAA';
 const img=(n)=>({dataUrl:'data:image/png;base64,'+n});
 test('stable role counts and unique keys',()=>{assert.equal(ROLE_IDS.length,24);assert.equal(ICONS.length,24);assert.equal(new Set(THEMES.flatMap(t=>kitManifest(t).map(r=>r.key))).size,144)});
@@ -13,8 +13,8 @@ test('preferences are opt-in, scoped, and resettable',()=>{assert.equal(themeFor
 
 test('legacy button states never cross scope or override new role artwork',()=>{const r=new Map([['skin:uno:button',img('AAAA')],['skin:all:button-down',img('BBBB')]]);const a=resolveKitAsset(r,'uno','classic','button-primary');assert.equal(resolveKitButtonState(r,a,'button-primary','down'),null);r.set('skin:uno:button-down',img('CCCC'));assert.equal(resolveKitButtonState(r,a,'button-primary','down').key,'skin:uno:button-down');r.set('skin:uno:button-primary',img('DDDD'));const b=resolveKitAsset(r,'uno','classic','button-primary');assert.equal(resolveKitButtonState(r,b,'button-primary','down'),null)});
 
-import { applyUiKit, builtinUiUrl, disposeUiKit } from '../src/ui-kit.js';
-import { importAssets } from '../core/assets.js';
+import { applyUiKit, builtinUiUrl, disposeUiKit } from '../sdk/src/ui-kit.js';
+import { importAssets } from '../sdk/core/assets.js';
 function fakeRoot(){
  const attrs=new Map(),props=new Map();
  return {attrs,props,style:{setProperty:(k,v)=>props.set(k,v),removeProperty:k=>props.delete(k)},setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k)};
@@ -58,8 +58,8 @@ test('migrated games do not double apply legacy UI skins',()=>{const a=fakeRoot(
 
 test('built-in CSS image URLs are absolute and rooted outside src, including repository subpaths',()=>{
  const root=fakeRoot(),app={uiKitPrefs:{default:'classic'},skinRecs:new Map()};
- const path='assets/ui/rc1/classic/button-primary.webp';
- const expected=new URL('../'+path, new URL('../src/ui-kit.js',import.meta.url)).href;
+ const path='sdk/assets/ui/rc1/classic/button-primary.webp';
+ const expected=new URL('../'+path, new URL('../sdk/src/ui-kit.js',import.meta.url)).href;
  assert.equal(builtinUiUrl(path),expected);
  assert.ok(!expected.includes('/src/assets/'));
  try {applyUiKit(app,'kingdomino',root,{ids:['button-primary']});assert.equal(root.props.get('--uik-button-primary-img'),'url("'+expected+'")');} finally {disposeUiKit(root)}

@@ -1,6 +1,6 @@
-import {THEME_IDS,THEME_COMPONENTS,RECOMMENDED,AUTO_EXCLUDED} from '../core/theme-spec.js';
-import {ROLE_IDS,ICONS,themeFor} from '../core/ui-kit.js';
-import {defaultThemePrefs,normalizeThemePrefs,setThemePreference,resolveDesign,profileFor,componentForRole,resolveRoleAsset,resolveNumberAsset} from '../core/theme-engine.js';
+import {THEME_IDS,THEME_COMPONENTS,RECOMMENDED,AUTO_EXCLUDED} from '../sdk/core/theme-spec.js';
+import {ROLE_IDS,ICONS,themeFor} from '../sdk/core/ui-kit.js';
+import {defaultThemePrefs,normalizeThemePrefs,setThemePreference,resolveDesign,profileFor,componentForRole,resolveRoleAsset,resolveNumberAsset} from '../sdk/core/theme-engine.js';
 let count=0;
 const ok=(v,label)=>{if(!v)throw Error(label);count++};
 const eq=(a,b,label)=>ok(JSON.stringify(a)===JSON.stringify(b),label);
@@ -37,7 +37,7 @@ throws(()=>change(undefined,'classic'),'missing schema cannot edit');throws(()=>
 eq(profileFor(resolveDesign(base,'nothanks'),'dice').id,'casino','profile');ok(profileFor(resolveDesign(change(base,'off'),'nothanks'),'dice')===null,'off profile');
 for(const role of ROLE_IDS)ok(['ui','avatar','bubble'].includes(componentForRole(role)),role);for(const role of ICONS)eq(componentForRole(role),'icon',role);eq(componentForRole('__proto__'),null,'invalid role');
 const png='data:image/png;base64,AAAA',webp='data:image/webp;base64,BBBB',jpg='data:image/jpeg;base64,CCCC';
-const d=resolveDesign(change(base,'classic'),'nothanks'),role='panel-player',rec=new Map(),bi={'skin:theme-classic:panel-player':{url:'assets/ui/rc1/classic/panel-player.webp',d:10,slices:[12,12,12,12]},'skin:ui-common:icon-home':{url:'assets/ui/rc1/common/icon-home.webp'}};
+const d=resolveDesign(change(base,'classic'),'nothanks'),role='panel-player',rec=new Map(),bi={'skin:theme-classic:panel-player':{url:'sdk/assets/ui/rc1/classic/panel-player.webp',d:10,slices:[12,12,12,12]},'skin:ui-common:icon-home':{url:'sdk/assets/ui/rc1/common/icon-home.webp'}};
 const asset=(opts={})=>resolveRoleAsset(d,role,{records:rec,builtins:bi,...opts});
 eq(asset().source,'builtin','built-in');rec.set('skin:theme-classic:panel-player',{dataUrl:png});eq(asset().source,'user-theme','theme user');rec.set('skin:all:panel-player',{dataUrl:webp});eq(asset().source,'user-global','global user');rec.set('skin:nothanks:panel-player',{dataUrl:png,d:999,slices:[-1,99,18,20]});eq(asset().source,'user-game','game user');eq(asset().record.d,24,'clamped d');eq(asset().record.slices,[5,45,18,20],'clamped slices');
 const snap=JSON.stringify([...rec]);asset();eq(JSON.stringify([...rec]),snap,'asset immutable');rec.set('skin:nothanks:panel-player',{dataUrl:'javascript:alert(1)'});eq(asset().source,'user-global','invalid game record fallback');rec.set('skin:nothanks:panel',{dataUrl:jpg});eq(asset().source,'user-global','legacy opt in only');eq(asset({legacyOverrides:true}).source,'user-legacy-game','single legacy owner');

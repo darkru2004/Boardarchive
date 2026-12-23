@@ -67,10 +67,10 @@ try:
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(url)
         result=page.evaluate("""async()=>{
-          const {default:sp}=await import('/games/splendor.js');
-          const {makeRng}=await import('/core/rng.js');
-          const {makeNetHost,makeNetGuest,memoryLinkPair}=await import('/core/netplay.js');
-          const {compatInfo}=await import('/core/compat.js');
+          const {default:sp}=await import('/games/splendor/splendor.js');
+          const {makeRng}=await import('/sdk/core/rng.js');
+          const {makeNetHost,makeNetGuest,memoryLinkPair}=await import('/sdk/core/netplay.js');
+          const {compatInfo}=await import('/sdk/core/compat.js');
           const players=[{seat:0,human:true,name:'방장'},{seat:1,remote:true,name:'손님'}];
           const [a,b]=memoryLinkPair({async:false});
           const net=makeNetHost({guests:[{seat:1,link:a}],players,viewFor:sp.viewFor});

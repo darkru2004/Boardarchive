@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import core from '../core/draftosaurus-rules.js';
-import ai from '../core/draftosaurus-ai.js';
-import {validateDialoguePack} from '../core/dialogue.js';
+import core from '../games/draftosaurus/draftosaurus-rules.js';
+import ai from '../games/draftosaurus/draftosaurus-ai.js';
+import {validateDialoguePack} from '../sdk/core/dialogue.js';
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
-const manifest=read('../docs/draftosaurus-art-manifest.json'),pack=read('../data/dialogue/games/draftosaurus.json'),roster=read('../data/characters.json').characters.filter(c=>c.status==='active');
+const manifest=read('../docs/draftosaurus-art-manifest.json'),pack=read('../games/draftosaurus/dialogue/draftosaurus.json'),roster=read('../sdk/data/characters.json').characters.filter(c=>c.status==='active');
 assert.equal(manifest.id,'draftosaurus');assert.equal(manifest.art.groups.length,17);assert.equal(new Set(manifest.art.groups.map(g=>g.id)).size,17);for(const t of core.types)assert.ok(manifest.art.groups.some(g=>g.id===t));
 assert.equal(manifest.dialoguePack,true);assert.equal(roster.length,20);assert.deepEqual(validateDialoguePack(pack,'draftosaurus',roster.map(c=>c.id)),[]);
 assert.equal(Object.keys(pack.events).length,6);for(const e of Object.values(pack.events)){assert.equal(Object.keys(e.lines).length,20);for(const c of roster)assert.ok(e.lines[c.id]?.length);}

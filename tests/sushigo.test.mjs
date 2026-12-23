@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import mod,{C,makiScore,puddingScore,botChoose} from '../games/sushigo.js';
-import {makeRng} from '../core/rng.js';
-import {contractCheck} from '../core/runner.js';
+import mod,{C,makiScore,puddingScore,botChoose} from '../games/sushigo/sushigo.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {contractCheck} from '../sdk/core/runner.js';
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
 const entry=read('../games/index.json').games.find(g=>g.id===mod.meta.id);
-const chars=read('../data/characters.json').characters;
+const chars=read('../sdk/data/characters.json').characters;
 assert.deepEqual(makiScore([5,5,2]),[3,3,0]);
 assert.deepEqual(makiScore([5,2,2]),[6,1,1]);
 assert.deepEqual(puddingScore([3,0]),[6,0]);

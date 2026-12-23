@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import game,{viewFor,remoteMoveOK} from '../games/cascadia.js';
-import {rules} from '../games/cascadia-rules.mjs';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
-import {makeRng} from '../core/rng.js';
+import game,{viewFor,remoteMoveOK} from '../games/cascadia/cascadia.js';
+import {rules} from '../games/cascadia/cascadia-rules.mjs';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
+import {makeRng} from '../sdk/core/rng.js';
 let games=0,moves=0,rejects=0;
 for(const n of [2,3,4])for(const restriction of [0,5,6,7,8,9,10]){if(n===4&&restriction===7)continue;
  const rng=makeRng(n*100+restriction),players=Array.from({length:n},(_,seat)=>({seat,human:seat===0,remote:seat!==0,name:"P"+seat}));

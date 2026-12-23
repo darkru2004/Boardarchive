@@ -1,5 +1,5 @@
-import {rules} from '../games/cascadia-rules.mjs';
-import {data} from '../games/cascadia-data.mjs';
+import {rules} from '../games/cascadia/cascadia-rules.mjs';
+import {data} from '../games/cascadia/cascadia-data.mjs';
 function runTests(rules,data){
  const assert=(x,m)=>{if(!x)throw Error(m)},rngFor=seed=>({next(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}});
  assert(data.tiles.length===85&&data.starters.length===5&&data.tiles.filter(t=>t.keystone).length===25,"counts");

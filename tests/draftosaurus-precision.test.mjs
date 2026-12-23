@@ -1,4 +1,4 @@
-import core from '../core/draftosaurus-rules.js';
+import core from '../games/draftosaurus/draftosaurus-rules.js';
 const fixtures=(core)=>{
  let checks=0;const a=(x,msg)=>{if(!x)throw Error(msg);checks++};
  let s=core.newGame({count:3,aerial:true,aerialSide:'a',seed:1});s.hands[0]=['7:0'];const opt=()=>core.choices(s,0).filter(x=>x.area.startsWith('m:'));const areas=()=>[...new Set(opt().map(x=>x.area))].sort();

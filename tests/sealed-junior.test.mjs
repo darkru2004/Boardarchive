@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {engine} from '../sealed-junior/engine.mjs';
-import {artModule} from '../sealed-junior/art.mjs';
+import {engine} from '../games/sealed/junior/engine.mjs';
+import {artModule} from '../games/sealed/junior/art.mjs';
 const m=engine(),a=artModule(),r=m.test();
 assert.deepEqual([r.cards,r.places,r.endings],[36,5,2]);
 assert.ok(r.checks>=23);

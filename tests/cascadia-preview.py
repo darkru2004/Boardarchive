@@ -14,8 +14,8 @@ async def main():
             page.on("pageerror",lambda e: errors.append(str(e)))
             await page.goto("http://127.0.0.1:8765/tests/cascadia-preview.html")
             await page.evaluate("""async () => {
-                const m=await import('/games/cascadia.js');
-                const {rules}=await import('/games/cascadia-rules.mjs');
+                const m=await import('/games/cascadia/cascadia.js');
+                const {rules}=await import('/games/cascadia/cascadia-rules.mjs');
                 let seed=56;
                 const rng={next(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}};
                 const players=[{seat:0,human:true,name:'나'},{seat:1,name:'라피',characterId:'rapi'},{seat:2,name:'프리렌',characterId:'frieren'}];

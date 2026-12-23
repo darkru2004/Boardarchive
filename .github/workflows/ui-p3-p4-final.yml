@@ -13,10 +13,10 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          node --experimental-default-type=module --check games/thirteen-clues.js
-          node --experimental-default-type=module --check games/embalming-girl.js
-          node --experimental-default-type=module --check games/mint-delivery.js
-          node --experimental-default-type=module --check games/draftosaurus.js
+          node --experimental-default-type=module --check games/thirteen-clues/thirteen-clues.js
+          node --experimental-default-type=module --check games/embalming-girl/embalming-girl.js
+          node --experimental-default-type=module --check games/mint-delivery/mint-delivery.js
+          node --experimental-default-type=module --check games/draftosaurus/draftosaurus.js
           node tools/build.mjs
           node tools/build.mjs --check
           node -e 'console.log("P4_MANIFEST="+JSON.stringify(require("./precache.json")))'

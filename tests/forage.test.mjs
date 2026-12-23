@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import game, {rules, makeResult} from '../games/forage.js';
+import game, {rules, makeResult} from '../games/forage/forage.js';
 const g="forage", colors=rules.colors[g];
 assert.equal(game.meta.id,g); assert.deepEqual(game.meta.players,{min:1,max:1}); assert.equal(typeof game.mount,'function');
 const t=g==='grove'?colors[0]+'1':colors[0], card={id:1,cells:Array(6).fill(t)};

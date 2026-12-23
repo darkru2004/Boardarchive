@@ -14,9 +14,9 @@ try:
    page.goto(f'http://127.0.0.1:{PORT}/tests/')
    n=page.evaluate("""async () => {
     document.body.replaceChildren();document.body.style.margin='0';
-    for(const path of ['/src/card-kit.css','/src/card-hand.css']){const l=document.createElement('link');l.rel='stylesheet';l.href=path;document.head.append(l);await new Promise((r,j)=>{l.onload=r;l.onerror=j});}
-    const {createCardRenderer}=await import('/src/card-renderer.js');
-    const {createCardHand}=await import('/src/card-hand.js');
+    for(const path of ['/sdk/src/card-kit.css','/sdk/src/card-hand.css']){const l=document.createElement('link');l.rel='stylesheet';l.href=path;document.head.append(l);await new Promise((r,j)=>{l.onload=r;l.onerror=j});}
+    const {createCardRenderer}=await import('/sdk/src/card-renderer.js');
+    const {createCardHand}=await import('/sdk/src/card-hand.js');
     let checks=0,activated=[];const check=(x,msg)=>{if(!x)throw Error(msg);checks++};
     const root=document.createElement('main');root.style.width='100%';document.body.append(root);
     const renderer=createCardRenderer({definitions:[{id:'a',aspect:{width:5,height:7},label:'A'},{id:'b',aspect:{width:7,height:5},label:'B'},{id:'c',aspect:{width:1,height:1},label:'C'}]});

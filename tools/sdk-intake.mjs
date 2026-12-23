@@ -1,14 +1,15 @@
+import {legacyPath} from './layout-paths.mjs';
 // Strict for new active registrations; existing independent engines keep their dedicated tests.
 import {readFileSync,existsSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {join} from 'node:path';
-import {parseCharacters} from '../core/characters.js';
-import {contractCheck,simulate,buildPlayers} from '../core/runner.js';
-import {makeRng} from '../core/rng.js';
-import {drawSeats} from '../core/seating.js';
+import {parseCharacters} from '../sdk/core/characters.js';
+import {contractCheck,simulate,buildPlayers} from '../sdk/core/runner.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {drawSeats} from '../sdk/core/seating.js';
 import {isDeepStrictEqual} from 'node:util';
-import {THEME_IDS,RECOMMENDED,AUTO_EXCLUDED} from '../core/theme-spec.js';
+import {THEME_IDS,RECOMMENDED,AUTO_EXCLUDED} from '../sdk/core/theme-spec.js';
 
 export function newActiveEntries(previous,current){
  const old=new Map(previous.map(g=>[g.id,g]));
@@ -19,7 +20,7 @@ export function registryErrors(games){
  for(const g of games){
   if(typeof g.id!=='string'||!/^[a-z0-9][a-z0-9-]*$/.test(g.id)||ids.has(g.id))errors.push('invalid/duplicate game ID: '+g.id);
   ids.add(g.id);
-  if(typeof g.file!=='string'||!/^[a-z0-9][a-z0-9-]*\.js$/.test(g.file))errors.push(g.id+': invalid entry file');
+  if(typeof g.file!=='string'||!/^(?:[a-z0-9_][a-z0-9_-]*\/)*[a-z0-9][a-z0-9-]*\.js$/.test(g.file))errors.push(g.id+': invalid entry file');
   if(!Number.isInteger(g.compatVersion)||g.compatVersion<1)errors.push(g.id+': invalid compatVersion');
   if(!g.retired&&!g.test&&!AUTO_EXCLUDED.includes(g.id)&&!THEME_IDS.includes(RECOMMENDED[g.id]))errors.push(g.id+': no valid recommended theme');
  }
@@ -28,7 +29,7 @@ export function registryErrors(games){
 
 export function highRiskPaths(paths){
  const risky=/^(?:core\/(?:storage|backup|drive-sync|drive-transport|drive-hash|schema|compat|multiplayer|netplay|online-link|online-lobby|dice-sync|draftosaurus-online|runner|records|family-profile|family-ledger|theme-migration)\.js|src\/(?:app|host|netguest|netroom|netui|online-ui|family-profile-ui|assets|ek-bridge|pkg-link)\.js|(?:workers?|server|cloudflare|functions)\/|(?:wrangler[^/]*|sw\.js)$)/;
- return paths.filter(p=>!/^docs\/.*\.md$/i.test(p)&&(risky.test(p)||/(?:^|\/)(?:migration|migrations|protocol|schema|save|storage|backup|restore|netplay|multiplayer|online)(?:[./_-]|$)/i.test(p)));
+ return paths.filter(p=>!/^docs\/.*\.md$/i.test(legacyPath(p))&&(risky.test(legacyPath(p))||/(?:^|\/)(?:migration|migrations|protocol|schema|save|storage|backup|restore|netplay|multiplayer|online)(?:[./_-]|$)/i.test(p)));
 }
 export function changedCompatibility(previous,current){
  const old=new Map(previous.map(g=>[g.id,g]));
@@ -85,7 +86,7 @@ export async function runIntake({root,base,full=false}){
  for(const g of current)if(!existsSync(join(root,'games',g.file)))throw Error(g.id+': entry file missing');
  if(!base||!(/^[0-9a-f]{40}$/i.test(base)))throw Error('A valid base commit is required');
  const previous=JSON.parse(execFileSync('git',['show',base+':games/index.json'],{cwd:root,encoding:'utf8'})).games;
- const {characters,errors:charErrors}=parseCharacters(read('data/characters.json'));
+ const {characters,errors:charErrors}=parseCharacters(read('sdk/data/characters.json'));
  if(charErrors.length)throw Error('Character catalog invalid: '+charErrors.join('; '));
  const newGames=newActiveEntries(previous,current);
  for(const g of newGames){

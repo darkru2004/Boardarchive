@@ -1,7 +1,7 @@
 # FX Kit — 연출 엔진 v2 (이식용 묶음)
 
 카드·칩·타일이 날아가는 움직임, 입자, 화면 흔들림, 히트스톱, 띠, 효과음(합성), 진동을 한 번에 쓰는 공용 엔진입니다.
-**의존하는 것이 하나도 없습니다.** 파일을 프로젝트에 복사해서 `import`만 하면 됩니다. (보드 아카이브 `src/fx.js`, `src/fxscenes.js`와 같은 코드)
+**의존하는 것이 하나도 없습니다.** 파일을 프로젝트에 복사해서 `import`만 하면 됩니다. (보드 아카이브 `sdk/src/fx.js`, `sdk/src/fxscenes.js`와 같은 코드)
 
 ## 들어 있는 것
 | 파일 | 내용 |
@@ -25,7 +25,7 @@
 - 연출 층(`.fx-layer`)은 `position:fixed`라 보드 위치와 상관없이 화면에 그려집니다.
 
 ## 장면: `fx.play(이름, 옵션)` — 25종
-**전체 규격(장면 표·옵션·소리 칸·완료 조건)은 보드 아카이브 저장소 `docs/FX-GUIDE.md`** 와 같습니다. 요약:
+**전체 규격(장면 표·옵션·소리 칸·완료 조건)은 보드 아카이브 저장소 `sdk/docs/FX-GUIDE.md`** 와 같습니다. 요약:
 
 `deal draw play place move discard shuffle reveal gain loss score heal powerUp combo hit crit block eliminate alert impact turnStart roundEnd win lose cutscene`
 

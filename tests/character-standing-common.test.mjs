@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createStandingAvatars,standingEventMood,characterPortrait} from '../core/character-standing.js';
+import {createStandingAvatars,standingEventMood,characterPortrait} from '../sdk/core/character-standing.js';
 const pack=Array.from({length:5},(_,i)=>'data:image/webp;base64,'+['AAAA','BBBB','CCCC','DDDD','EEEE'][i]);
 const node=()=>({textContent:'AI',style:{},dataset:{}});
 test('shared fixed-slot portraits use public mood events and keep humans unchanged',()=>{

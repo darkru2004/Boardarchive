@@ -1,7 +1,7 @@
 // 스프롤로폴리스 봇 클리어율 보고서: 인원수·난이도별로 봇이 목표 점수를 얼마나 넘는지, 점수 조건마다 평균 몇 점인지 잰다.
 // 사용: node tools/sim-sprawlopolis.mjs [판수=300]
-import sp, { scoreOf, targetOf } from '../games/sprawlopolis.js';
-import { makeRng } from '../core/rng.js';
+import sp, { scoreOf, targetOf } from '../games/sprawlopolis/sprawlopolis.js';
+import { makeRng } from '../sdk/core/rng.js';
 const N = +process.argv[2] || 300;
 const rng = makeRng(20261115);
 const P = n => Array.from({ length: n }, (_, i) => ({ seat: i, human: i === 0, characterId: null }));

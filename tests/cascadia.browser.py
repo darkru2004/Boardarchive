@@ -10,7 +10,7 @@ async def main():
             page.on("pageerror",lambda e: errors.append(str(e)))
             await page.goto("http://127.0.0.1:8765/tests/cascadia-preview.html")
             await page.evaluate("""async () => {
-                const m=await import('/games/cascadia.js');
+                const m=await import('/games/cascadia/cascadia.js');
                 document.body.replaceChildren();
                 document.body.style.margin='0';
                 let seed=56;

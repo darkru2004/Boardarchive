@@ -3,7 +3,7 @@ on:
   push:
     branches: [game/duel-expansion-v2]
     paths:
-      - 'games/duel/**'
+      - 'games/duel-family/shared/**'
       - 'tests/duel-expansion-ui*'
       - '.github/workflows/duel-expansion-ui.yml'
   workflow_dispatch:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check games/duel/expansion-ui.mjs && node --check games/duel/archive.mjs && node --check games/duel/presentation.mjs
+      - run: node --check games/duel-family/shared/expansion-ui.mjs && node --check games/duel-family/shared/archive.mjs && node --check games/duel-family/shared/presentation.mjs
       - run: node --experimental-default-type=module --test tests/duel-expansion-ui.test.mjs tests/duel-public-events.test.mjs
   browser:
     runs-on: ubuntu-latest

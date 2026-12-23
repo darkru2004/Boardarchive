@@ -1,5 +1,5 @@
 // 에이전트 데커 규칙 단위 테스트 — 카드 효과·줄 밀기·미션 진행을 손으로 만든 장면에서 하나씩 확인한다.
-import mod, { DEF, INST, MISSIONS, legalMoves, applyMove, _internal as I } from '../games/agentdecker.js';
+import mod, { DEF, INST, MISSIONS, legalMoves, applyMove, _internal as I } from '../games/agentdecker/agentdecker.js';
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const rng = (seed = 1) => { const f = mulberry32(seed); return { next: f, int: n => Math.floor(f() * n), pick: a => a[Math.floor(f() * a.length)], shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(f() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; } }; };
 let pass = 0, fail = 0;

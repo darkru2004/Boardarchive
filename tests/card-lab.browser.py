@@ -12,7 +12,7 @@ try:
   for w,h in [(320,720),(390,844),(844,390),(1280,800),(1920,1080),(3840,2160)]:
    page=br.new_page(viewport={'width':w,'height':h},reduced_motion='reduce');errors=[]
    page.on('pageerror',lambda e:errors.append(str(e)))
-   page.goto(f'http://127.0.0.1:{PORT}/card-lab/')
+   page.goto(f'http://127.0.0.1:{PORT}/labs/card/')
    page.wait_for_function('window.cardLab && window.cardLab.revision===1')
    assert page.locator('#hand .ba-card').count()==7
    page.select_option('#quantity','104')
@@ -48,7 +48,7 @@ try:
   # Normal-motion coverage: real card visuals, no leaked identity, no stale ghosts.
   page=br.new_page(viewport={'width':390,'height':844},reduced_motion='no-preference');errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
-  page.goto(f'http://127.0.0.1:{PORT}/card-lab/')
+  page.goto(f'http://127.0.0.1:{PORT}/labs/card/')
   page.wait_for_function('window.cardLab && window.cardLab.revision===1')
   def ghost_after(action):
    return page.evaluate("""action=>{

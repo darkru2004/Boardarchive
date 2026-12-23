@@ -9,7 +9,7 @@ with sync_playwright() as p:
    page.route('**/duel-expansion-fixture.html',lambda r:r.fulfill(content_type='text/html',body='<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}main{min-width:0}</style><main></main>'))
    page.goto('http://127.0.0.1:8000/duel-expansion-fixture.html')
    page.evaluate("""async ({mode,gid})=>{
-    const {default:game}=await import('./games/'+gid+'.js');const {makeRng}=await import('./core/rng.js');
+    const {default:game}=await import('./games/'+((await (await fetch('./games/index.json')).json()).games.find(e=>e.id===gid||e.file.split('/').pop()===gid+'.js').file));const {makeRng}=await import('./sdk/core/rng.js');
     const players=[{seat:0,human:true,name:'Human'},{seat:1,human:false,name:'Bot',characterId:'rapi',traits:{skill:5}}];
     window.latest=null;window.instance=game.mount(document.querySelector('main'),{players,options:{mode},rng:makeRng(17),fast:true,delay:()=>1,autosave:s=>window.latest=s,finish:r=>window.finished=r});
    }""",{'mode':mode,'gid':gid})

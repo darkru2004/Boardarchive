@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {planDiceV4,DiceWorldV4,packDiceV4Plan} from '../core/dice-v4-lab.js';
-import {topFace,rotate} from '../core/dice.js';
+import {planDiceV4,DiceWorldV4,packDiceV4Plan} from '../sdk/core/dice-v4-lab.js';
+import {topFace,rotate} from '../sdk/core/dice.js';
 let count=0;
 for(let seed=0;seed<120;seed++){
  const specs=Array.from({length:5},(_,id)=>({id,result:1+(seed+id)%6}));

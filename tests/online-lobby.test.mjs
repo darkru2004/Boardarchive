@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {onlineGuestLimit,inviteURL,parseInvite,readySlots,mapGuests} from '../core/online-lobby.js';
+import {onlineGuestLimit,inviteURL,parseInvite,readySlots,mapGuests} from '../sdk/core/online-lobby.js';
 export function run(assert){
 const entry={id:'uno',players:{min:2,max:4},net:{guests:1}};
 assert.equal(onlineGuestLimit(entry,4),1);assert.equal(onlineGuestLimit({...entry,net:{guests:1,multiGuests:3}},4),3);assert.equal(onlineGuestLimit({...entry,net:{guests:3}},2),1);assert.equal(onlineGuestLimit(entry,5),0);assert.equal(onlineGuestLimit({...entry,retired:true},4),0);assert.equal(onlineGuestLimit({...entry,test:true},4),0);

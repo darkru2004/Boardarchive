@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check games/duel/games/seven.mjs
+      - run: node --check games/duel-family/shared/games/seven.mjs
       - run: node --experimental-default-type=module --test tests/duel-pantheon.test.mjs
   agora:
     runs-on: ubuntu-latest
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check games/duel/games/agora.mjs
+      - run: node --check games/duel-family/shared/games/agora.mjs
       - run: node --experimental-default-type=module --test tests/duel-agora.test.mjs
   combined:
     runs-on: ubuntu-latest
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check games/duel/games/allies.mjs && node --check games/duel/games/middle.mjs
+      - run: node --check games/duel-family/shared/games/allies.mjs && node --check games/duel-family/shared/games/middle.mjs
       - run: node --experimental-default-type=module --test tests/duel-allies.test.mjs
   personality:
     runs-on: ubuntu-latest

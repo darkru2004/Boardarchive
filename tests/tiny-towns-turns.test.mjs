@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { constructionChoices,applyConstruction,incomingChoices,applyIncoming,constructionEvent,eventChoices,applyEvent } from "../games/tiny-towns-effects.mjs";
-import { newDraftGame,draftLegalMoves,draftApply } from "../games/tiny-towns-turns.mjs";
+import { constructionChoices,applyConstruction,incomingChoices,applyIncoming,constructionEvent,eventChoices,applyEvent } from "../games/tiny-towns/tiny-towns-effects.mjs";
+import { newDraftGame,draftLegalMoves,draftApply } from "../games/tiny-towns/tiny-towns-turns.mjs";
 const board=()=>Array(16).fill(null);
 test("trading posts remain and cannot alone construct a building",()=>{const b=board();b[0]={buildingId:"trading-post"};b[1]="S";const moves=constructionChoices(b,{id:"well",pattern:"WS"});const m=moves.find(m=>m.target===1&&m.posts.includes(0));assert.ok(m);const n=applyConstruction(b,m);assert.equal(n[0].buildingId,"trading-post");assert.equal(n[1].buildingId,"well");b[1]={buildingId:"trading-post"};assert.equal(constructionChoices(b,{id:"well",pattern:"WS"}).length,0);});
 test("shed can be placed in any newly emptied or already empty square",()=>{const b=board();b[0]="W";b[1]="S";assert.ok(constructionChoices(b,{id:"shed",pattern:"WS"}).some(m=>m.target===15));});

@@ -1,9 +1,9 @@
 // Exercise the actual shared host/guest transport with the extended seat projection.
 import assert from 'node:assert/strict';
-import sp from '../games/splendor.js';
-import {makeRng} from '../core/rng.js';
-import {makeNetHost,makeNetGuest,memoryLinkPair} from '../core/netplay.js';
-import {compatInfo,checkCompat,canResume} from '../core/compat.js';
+import sp from '../games/splendor/splendor.js';
+import {makeRng} from '../sdk/core/rng.js';
+import {makeNetHost,makeNetGuest,memoryLinkPair} from '../sdk/core/netplay.js';
+import {compatInfo,checkCompat,canResume} from '../sdk/core/compat.js';
 import {newExpansionGame,expansionLegalMoves,expansionApplyMove,expansionInvariant,expansionBotChoose,expansionRegistry as REG,expansionResult} from '../games/splendor/expansion-engine.js';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const tr={skill:8,aggression:6,risk:4,patience:7,targetMode:'leader'};

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import sp,{splendorTokenSnapshot as snapshot,splendorTokenEvents as events,splendorTokenDefinitions as definitions} from '../games/splendor.js';
-import {tokenModel,planTokenEvents} from '../core/token-model.js';
-import {makeRng} from '../core/rng.js';
+import sp,{splendorTokenSnapshot as snapshot,splendorTokenEvents as events,splendorTokenDefinitions as definitions} from '../games/splendor/splendor.js';
+import {tokenModel,planTokenEvents} from '../sdk/core/token-model.js';
+import {makeRng} from '../sdk/core/rng.js';
 const defs=tokenModel.definitions(definitions(k=>k==='token-w'));
 assert.equal(defs.size,6);assert.equal(defs.get('gem-0').tint,'none');assert.equal(defs.get('gem-0').artKey,'token-w');assert.equal(defs.get('gem-1').artKey,'token-chip-plastic');assert.equal(defs.get('gem-5').artKey,'token-coin-metal');
 let transitions=0,transfers=0,hidden=0;

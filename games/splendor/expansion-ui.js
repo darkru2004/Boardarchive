@@ -2,7 +2,7 @@ import {CITIES,POSTS,MODULES,hasModule} from './expansion-data.js';
 import {newExpansionGame,expansionLegalMoves,expansionApplyMove,expansionInvariant,expansionBotChoose,expansionRegistry as REG,expansionResult} from './expansion-engine.js';
 import {bonuses,prestige,eligibleCities,holdsOn,sum} from './expansion-rules.js';
 import {createCompleteArt,completeCardHTML,completeNobleHTML,COMPLETE_CSS,EFFECT_LABELS} from './complete-presentation.js';
-import {NOBLES} from '../splendor.js';
+import {NOBLES} from './splendor.js';
 const NAMES=['다이아몬드','사파이어','에메랄드','루비','오닉스','금'];
 const SHORT=['흰','파','초','빨','검','금'];
 const COLORS=['#e8e5df','#287bc5','#288d55','#be3946','#33313a','#d9aa37'];

@@ -1,6 +1,6 @@
-import {rules} from '../games/cascadia-rules.mjs';
-import {ai} from '../games/cascadia-ai.mjs';
-import {enabledCards} from '../games/cascadia-scoring.mjs';
+import {rules} from '../games/cascadia/cascadia-rules.mjs';
+import {ai} from '../games/cascadia/cascadia-ai.mjs';
+import {enabledCards} from '../games/cascadia/cascadia-scoring.mjs';
 import {readFileSync} from 'node:fs';
 function testAI(rules,ai,characters,enabled){
  const assert=(x,m)=>{if(!x)throw Error(m)},rngFor=seed=>({next(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}}),records={};let games=0,turns=0,wipes=0,maxCandidates=0;
@@ -12,5 +12,5 @@ function testAI(rules,ai,characters,enabled){
  assert(Object.values(records).every(r=>r.games>0),"profile coverage");
  return {games,turns,wipes,maxCandidates,profiles:Object.keys(records).length,records};
 }
-const characters=JSON.parse(readFileSync(new URL('../data/characters.json',import.meta.url),'utf8')).characters.filter(c=>c.status!=='retired');
+const characters=JSON.parse(readFileSync(new URL('../sdk/data/characters.json',import.meta.url),'utf8')).characters.filter(c=>c.status!=='retired');
 console.log(JSON.stringify(testAI(rules,ai,characters,enabledCards)));

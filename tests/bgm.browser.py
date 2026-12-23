@@ -8,7 +8,7 @@ results, errors = [], []
 def check(name, fn):
     try: fn(); results.append((name, True, ""))
     except Exception as e: results.append((name, False, str(e)[:300]))
-STATE = "async () => { const m = await import('/src/bgm.js'); const b = m.lastBgm; return b ? {playing: b.playing, slot: b.slot} : null; }"
+STATE = "async () => { const m = await import('/sdk/src/bgm.js'); const b = m.lastBgm; return b ? {playing: b.playing, slot: b.slot} : null; }"
 with sync_playwright() as pw:
     br = pw.chromium.launch(executable_path="/usr/bin/google-chrome", headless=True, args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"])
     ctx = br.new_context(viewport={"width": 1280, "height": 800})

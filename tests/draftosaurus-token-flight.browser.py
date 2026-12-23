@@ -4,13 +4,13 @@ with sync_playwright() as p:
  for w,h in [(390,844),(915,412)]:
   page=browser.new_page(viewport={'width':w,'height':h})
   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-  page.route('**/draft-test-host.html',lambda r:r.fulfill(content_type='text/html',body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="src/token-engine.css"><link rel="stylesheet" href="src/board-interaction.css"><style>body{margin:0}</style><main id="host"></main>'))
+  page.route('**/draft-test-host.html',lambda r:r.fulfill(content_type='text/html',body='<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="sdk/src/token-engine.css"><link rel="stylesheet" href="sdk/src/board-interaction.css"><style>body{margin:0}</style><main id="host"></main>'))
   page.goto('http://127.0.0.1:8000/draft-test-host.html')
   page.evaluate("""async()=>{
-   const {default:game}=await import('./games/draftosaurus.js');
-   const {default:core}=await import('./core/draftosaurus-rules.js');
-   const {makeFx}=await import('./src/fx.js');
-   const {mountTokenEngine}=await import('./src/token-engine.js');
+   const {default:game}=await import('./games/draftosaurus/draftosaurus.js');
+   const {default:core}=await import('./games/draftosaurus/draftosaurus-rules.js');
+   const {makeFx}=await import('./sdk/src/fx.js');
+   const {mountTokenEngine}=await import('./sdk/src/token-engine.js');
    const png=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#e34130';x.fillRect(6,10,50,40);return c.toDataURL()})();
    const fx=makeFx({game:'draftosaurus'});window.realFx=fx;window.flights=[];
    const wrap=api=>new Proxy(api,{get(t,k){const v=t[k];if(k==='scope')return el=>wrap(v(el));if(k==='fly')return o=>{window.flights.push({art:o.node.getAttribute('data-flight-art'),from:o.from,to:o.to,trail:o.trail});return v(o)};return typeof v==='function'?v.bind(t):v}});

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import {validateFlow} from '../core/network-flow.js';
-import {projectNetworkRoute,buildNetworkScene,networkSceneSVG} from '../core/network-renderer.js';
-import {createNetwork} from '../core/network-engine.js';
-import {createGridRouting,createFreeRouting} from '../core/network-routing.js';
-import {createNetworkEditor} from '../core/network-editor.js';
+import {validateFlow} from '../sdk/core/network-flow.js';
+import {projectNetworkRoute,buildNetworkScene,networkSceneSVG} from '../sdk/core/network-renderer.js';
+import {createNetwork} from '../sdk/core/network-engine.js';
+import {createGridRouting,createFreeRouting} from '../sdk/core/network-routing.js';
+import {createNetworkEditor} from '../sdk/core/network-editor.js';
 function runEditorTests(create,grid,free,editor,assert){
   let count=0;const t=(n,f)=>{try{f();count++}catch(e){throw Error(n+': '+e.message)}};
   const fixture=(opts={})=>{const adapter=grid({kind:'hex',width:7,height:7}),g=create();for(const [id,cell,direction] of [['a','0,3','out'],['b','6,3','in'],['c','2,0','out'],['d','2,6','in']]){g.addNode({id,cell});g.addPort({id,node:id,direction,resource:'r'})}return {adapter,e:editor({adapter,snapshot:g.snapshot(),...opts})}};
