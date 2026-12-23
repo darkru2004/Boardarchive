@@ -8,7 +8,7 @@ import {materials,trays} from './dice.js';
 
 const own=(o,k)=>Object.hasOwn(o,k);
 const dataImage=v=>typeof v==='string'&&v.length<=16*1024*1024&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v);
-const localImage=v=>typeof v==='string'&&/^assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:webp|png|jpe?g)$/.test(v);
+const localImage=v=>typeof v==='string'&&/^(?:sdk\/assets|games\/[a-zA-Z0-9_-]+\/assets)\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:webp|png|jpe?g)$/.test(v);
 const safeGroup=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(v);
 const noOp=mode=>({mode,ready:Promise.resolve(mode),dispose(){}});
 const modeFor=(design,component)=>profileFor(design,component)?'v2':design?.mode==='legacy'?'legacy':'off';

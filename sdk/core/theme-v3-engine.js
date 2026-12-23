@@ -160,7 +160,7 @@ export function resolveRole(ctx,role,{records,builtins,allowLegacySlots=false}={
   if(record)return freeze({owner:'v3',mode:'image',role,themeId:p.id,source,key,record});
  }
  const key=d?themeKey(p.id,assetRole):iconKey(role),b=get(builtins,key);
- if(object(b)&&typeof b.url==='string'&&/^assets\/ui\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/.test(b.url)&&(d||p.id==='classic')){
+ if(object(b)&&typeof b.url==='string'&&/^sdk\/assets\/ui\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/.test(b.url)&&(d||p.id==='classic')){
   // Copy trusted scalar fields; no caller object is frozen or retained.
   return freeze({owner:'v3',mode:'builtin',role,themeId:p.id,source:'selected-theme-builtin',key,record:{url:b.url,...(Array.isArray(b.slices)?{slices:b.slices.slice(0,4).map(Number)}:{}),...(Number.isFinite(b.d)?{d:b.d}:{})}});
  }

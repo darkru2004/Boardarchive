@@ -187,7 +187,7 @@ test('P2 frame kit maps ten profiles to 35 actual hollow WebP assets without cha
   for(const role of roles){
    const kit=masterFrameKit(id,role),vars=masterFrameVars(kit);assert.ok(kit,role);assert.ok(vars['--tm-frame-normal']);
    if(kit.kind==='button')assert.deepEqual(Object.keys(kit.assets),['normal','hover','pressed','selected','disabled']);
-   for(const path of Object.values(kit.assets)){assert.match(path,/^assets\/ui\/v4-p2\/[a-z-]+\.webp$/);seen.add(path);}
+   for(const path of Object.values(kit.assets)){assert.match(path,/^sdk\/assets\/ui\/v4-p2\/[a-z-]+\.webp$/);seen.add(path);}
   }
   for(const role of ['slot-card','slot-deck','icon-home','panel-screen','not-a-role'])assert.equal(masterFrameKit(id,role),null);
  }

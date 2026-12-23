@@ -114,7 +114,7 @@ export function resolveRoleAsset(design,id,{records,builtins,legacyOverrides=fal
  }
  // Trusted built-in manifest supplied by adapter. Only exact local UI asset paths.
  const key=def?themeKey(c.themeId,id):iconKey(id),builtin=get(builtins,key);
- if(obj(builtin)&&typeof builtin.url==='string'&&/^assets\/ui\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/.test(builtin.url)){
+ if(obj(builtin)&&typeof builtin.url==='string'&&/^sdk\/assets\/ui\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/.test(builtin.url)){
   return descriptor('builtin','builtin',{key,record:{...builtin,slices:Array.isArray(builtin.slices)?[...builtin.slices]:undefined}});
  }
  return descriptor('procedural','profile-fallback',{themeId:c.themeId,role:id});
