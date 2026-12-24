@@ -13,6 +13,20 @@ import {computeAchievements} from './stats.js';
 import {persistUnlocks} from './achievements-v2.js';
 
 export const BRIDGE_VERSION=1;
+// Launch selection travels in the fragment (no cache copies or personal profile data).
+export function standaloneLaunchURL(entry,seats,difficulty,base){
+ const expected=`standalone/${entry.id}/index.html`;
+ if(entry.standaloneHtml!==expected||!DIFFICULTIES.includes(difficulty)||!Array.isArray(seats)||seats.length<entry.players.min||seats.length>entry.players.max||!seats[0]?.human||seats.some((s,i)=>s.seat!==i||s.remote||(i>0&&(s.human||!s.characterId))))throw Error('독립 게임 시작 설정 오류');
+ const u=new URL(expected,base),p=new URLSearchParams({ba_start:'1',count:String(seats.length),difficulty});
+ for(const s of seats.slice(1))p.append('character',s.characterId);
+ u.hash=p.toString();
+ return u;
+}
+export function readStandaloneLaunch(hash){
+ const p=new URLSearchParams(String(hash).replace(/^#/,'')),count=Number(p.get('count')),difficulty=p.get('difficulty'),characterIds=p.getAll('character');
+ if(p.get('ba_start')!=='1'||!Number.isInteger(count)||count<1||!DIFFICULTIES.includes(difficulty)||characterIds.length!==count-1||new Set(characterIds).size!==characterIds.length||characterIds.some(id=>!id))return null;
+ return {count,difficulty,humanSeat:0,characterIds};
+}
 const readJSON=async path=>{
  const r=await fetch(new URL(path,import.meta.url));
  if(!r.ok)throw Error('아카이브 데이터 로딩 실패: '+r.status);
@@ -42,13 +56,20 @@ function normalizeResult(result,seats,entry){
 export function createStandaloneBridge({storage,characters,games,achievements,family=null,rng=makeRng()}){
  const look=makeLookup(characters),active=activeOnly(characters);
  const ctx={activeIds:active.map(c=>c.id),gameIds:games.filter(g=>!g.test&&g.mode!=='coop'&&!g.retired).map(g=>g.id)};
- async function start({gameId,count,difficulty='random',humanSeat=0}){
+ async function start({gameId,count,difficulty='random',humanSeat=0,characterIds=null}){
   const entry=games.find(g=>g.id===gameId&&!g.retired&&!g.test&&g.standaloneHtml===`standalone/${g.id}/index.html`);
   if(!entry||!Number.isInteger(count)||count<entry.players.min||count>entry.players.max||!DIFFICULTIES.includes(difficulty)||!Number.isInteger(humanSeat)||humanSeat<0||humanSeat>=count)throw Error('독립 게임 시작 규격 오류');
-  const seats=drawSeats({characters,count,rng,difficulty,gameId});
-  const at=seats.findIndex(s=>s.human);
-  [seats[at],seats[humanSeat]]=[seats[humanSeat],seats[at]];
-  seats.forEach((s,i)=>s.seat=i);
+  let seats;
+  if(characterIds!==null){
+   if(!Array.isArray(characterIds)||characterIds.length!==count-1||new Set(characterIds).size!==characterIds.length||characterIds.some(id=>!active.some(c=>c.id===id)))throw Error('독립 게임 캐릭터 선택 오류');
+   let k=0;
+   seats=Array.from({length:count},(_,seat)=>seat===humanSeat?{seat,human:true,characterId:null}:{seat,human:false,characterId:characterIds[k++]});
+  }else{
+   seats=drawSeats({characters,count,rng,difficulty,gameId});
+   const at=seats.findIndex(s=>s.human);
+   [seats[at],seats[humanSeat]]=[seats[humanSeat],seats[at]];
+   seats.forEach((s,i)=>s.seat=i);
+  }
   const identity=localFamilyIdentity(family),badge=profileBadge(identity);
   if(identity)Object.assign(seats[humanSeat],{familyRole:identity.role});
   const familyMatch=newFamilyMatch(seats);

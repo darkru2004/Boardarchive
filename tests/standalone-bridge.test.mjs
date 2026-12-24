@@ -5,7 +5,7 @@ import {createMemoryStorage} from '../sdk/core/storage.js';
 import {parseCharacters} from '../sdk/core/characters.js';
 import {makeRng} from '../sdk/core/rng.js';
 import {buildRecord,saveRecord,listRecords} from '../sdk/core/records.js';
-import {createStandaloneBridge} from '../platform/core/standalone-bridge.js';
+import {createStandaloneBridge,standaloneLaunchURL,readStandaloneLaunch} from '../platform/core/standalone-bridge.js';
 import {listFamilyEntries} from '../sdk/core/family-ledger.js';
 const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 const characters=parseCharacters(read('sdk/data/characters.json')).characters;
@@ -43,4 +43,21 @@ test('reject unregistered game and invalid participants',async()=>{
  const b=create(createMemoryStorage());
  await assert.rejects(b.start({gameId:'azul',count:2}),/규격/);
  await assert.rejects(b.start({gameId:'century-spice-road',count:1}),/규격/);
+});
+
+test('archive setup selection round trips exactly, including difficulty and ordered AI ids',async()=>{
+ const entry=games.find(g=>g.id==='century-spice-road');
+ const ids=characters.filter(c=>c.status!=='retired').slice(0,3).map(c=>c.id);
+ const seats=[{seat:0,human:true},...ids.map((characterId,i)=>({seat:i+1,human:false,characterId}))];
+ const url=standaloneLaunchURL(entry,seats,'hard','https://example.test/Boardarchive/');
+ assert.equal(url.pathname,'/Boardarchive/standalone/century-spice-road/index.html');assert.equal(url.search,'');
+ const launch=readStandaloneLaunch(url.hash);assert.deepEqual(launch,{count:4,difficulty:'hard',humanSeat:0,characterIds:ids});
+ const storage=createMemoryStorage(),bridge=create(storage),match=await bridge.start({gameId:entry.id,...launch});
+ assert.deepEqual(match.players.slice(1).map(p=>p.characterId),ids);
+ await match.finish(result(match));const [rec]=await listRecords(storage);assert.equal(rec.difficulty,'hard');
+ assert.deepEqual(rec.players.slice(1).map(p=>p.characterId),ids);
+ assert.equal(readStandaloneLaunch(''),null);
+ assert.equal(readStandaloneLaunch('#ba_start=1&count=3&difficulty=hard&character=x&character=x'),null);
+ await assert.rejects(bridge.start({gameId:entry.id,...launch,characterIds:[ids[0],ids[0],ids[2]]}),/캐릭터/);
+ await assert.rejects(bridge.start({gameId:entry.id,...launch,characterIds:[ids[0],ids[1],'invalid']}),/캐릭터/);
 });

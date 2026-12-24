@@ -95,14 +95,6 @@ const app = {
   },
   startSetup(entry, count, holder) {
     if (app.tab !== 'home') return;
-    // Standalone deliveries own their viewport, artwork and UI. No archive mount.
-    if (entry.standaloneHtml) {
-      if (document.body.classList.contains('playing')) return;
-      const expected = `standalone/${entry.id}/index.html`;
-      if (entry.standaloneHtml !== expected) throw Error('Invalid standalone game path');
-      location.assign(new URL(entry.standaloneHtml, document.baseURI));
-      return;
-    }
     holder = holder || document.getElementById('setupHolder');
     if (!holder) return;
     if (document.body.classList.contains('playing')) return;
@@ -180,6 +172,15 @@ async function boot() {
   window.addEventListener('hashchange', () => { app.lastRender = app.render(); });
   window.__ba = app; // diagnostics
   try { await app.render(); } finally { loading?.remove(); }
+  // A standalone game can return to its archive setup without starting another match.
+  const setupURL=new URL(location.href),setupId=setupURL.searchParams.get('setup');
+  if(setupId){
+    const e=app.games.find(g=>g.id===setupId&&g.standaloneHtml&&!g.retired);
+    const raw=Number(setupURL.searchParams.get('count'));
+    setupURL.searchParams.delete('setup');setupURL.searchParams.delete('count');
+    history.replaceState(null,'',setupURL.href);
+    if(e&&app.tab==='home')app.startSetup(e,Math.max(e.players.min,Math.min(e.players.max,app.characters.filter(c=>c.status!=='retired').length+1,raw||e.players.min)));
+  }
   const invite=parseInvite(location.href);
   if(invite){const u=new URL(location.href);u.searchParams.delete('online');u.searchParams.delete('game');history.replaceState(null,'',u.href);openOnlineJoin(app,invite);}
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
