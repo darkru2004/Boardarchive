@@ -1,19 +1,209 @@
-/* Century: Spice Road (센추리: 향신료의 길) — Boardarchive SDK 1.0 정식 공용 엔진 연동판
- * 사용 공용 엔진: createCardKit (src/card-kit.js), core/card-layout.js (fan/overlap/grid),
- *                 ctx.fx.scope(root), ctx.numberMotion.popup, ctx.art 슬롯
- * 인원: 2~5인 (2~3인 점수 카드 6장 / 4~5인 5장 종료) / BGG Weight 1.80
+/* Century: Spice Road (센추리: 향신료의 길) — Board Archive 개발 표준 V2.1 독립형 모듈
+ * - 외부 공용 SDK 런타임 import/의존성 0건 (카드 레이아웃·렌더링·CSS·FX/SFX 자체 내장)
+ * - 최소 호스트 계약: ctx.artAt(group)[slot-1], ctx.standingArt(id), ctx.dialogue.say, ctx.finish({winner,ranking})
+ * - 인원: 2~5인 (2~3인 점수 카드 6장 / 4~5인 5장 종료) / BGG Weight 1.80
  */
-import { createCardKit } from '../../sdk/src/card-kit.js';
-
 export const meta = {
   id: 'century-spice-road',
   name: '센추리: 향신료의 길',
-  version: '0.2.0',
+  version: '2.1.0',
   compatVersion: 1,
   players: { min: 2, max: 5 },
   minutes: 35,
   campaign: null
 };
+
+/* ---- V2.1 내장 카드 엔진 (외부 card-kit 의존성 완전 제거) ---- */
+function createEmbeddedCardKit({ root, definitions = [], backs = [], resolveArt = () => null, onIntent = () => {}, onError = () => {} }) {
+  const defs = new Map(definitions.map(d => [d.id, d]));
+  const backMap = new Map(backs.map(b => [b.id, b]));
+  const mounted = new Map();
+  let currentView = null;
+  let disposed = false;
+
+  const computeLayout = (z, width, height) => {
+    const cards = z.cards || [];
+    const n = cards.length;
+    if (!n) return [];
+    const gap = z.gap ?? 4;
+    const pad = z.padding ?? 2;
+    const minPx = z.minCardPx ?? 32;
+    const prefPx = z.preferredCardPx ?? 80;
+    const availW = Math.max(40, width - pad * 2);
+    const availH = Math.max(40, height - pad * 2);
+    const aspect = 2 / 3;
+    const out = [];
+
+    if (z.layout === 'grid') {
+      const cols = Math.max(1, z.columns || n);
+      const cwByW = (availW - gap * (cols - 1)) / cols;
+      const cwByH = availH * aspect;
+      const cw = Math.max(minPx, Math.min(prefPx, cwByW, cwByH));
+      const ch = cw / aspect;
+      const totalW = cw * cols + gap * (cols - 1);
+      const startX = pad + Math.max(0, (availW - totalW) / 2);
+      const startY = pad + Math.max(0, (availH - ch) / 2);
+      for (let i = 0; i < n; i++) {
+        out.push({ x: startX + (i % cols) * (cw + gap), y: startY + Math.floor(i / cols) * (ch + gap), w: cw, h: ch, z: i + 1 });
+      }
+      return out;
+    }
+
+    if (z.layout === 'row') {
+      const cwByH = availH * aspect;
+      const cwByW = (availW - gap * Math.max(0, n - 1)) / n;
+      const cw = Math.max(minPx, Math.min(prefPx, Math.max(cwByW, minPx), cwByH));
+      const ch = cw / aspect;
+      const totalW = cw * n + gap * Math.max(0, n - 1);
+      const startX = totalW <= availW ? pad + (availW - totalW) / 2 : pad;
+      const startY = pad + Math.max(0, (availH - ch) / 2);
+      for (let i = 0; i < n; i++) out.push({ x: startX + i * (cw + gap), y: startY, w: cw, h: ch, z: i + 1 });
+      return out;
+    }
+
+    // overlap layout
+    const ov = z.overlap ?? 0.36;
+    const cw = Math.max(minPx, Math.min(prefPx, availH * aspect));
+    const ch = cw / aspect;
+    const step = Math.max(z.minHitPx ?? 24, cw * ov);
+    const totalW = cw + step * Math.max(0, n - 1);
+    const startX = pad + Math.max(0, (availW - totalW) / 2);
+    const startY = pad + Math.max(0, (availH - ch) / 2);
+    for (let i = 0; i < n; i++) out.push({ x: startX + i * step, y: startY, w: cw, h: ch, z: i + 1 });
+    return out;
+  };
+
+  const renderCardEl = (doc, zoneId, item, box) => {
+    const def = defs.get(item.definitionId);
+    const el = doc.createElement('button');
+    el.type = 'button';
+    el.className = `ba-card${item.selectable ? ' ba-card-selectable is-selectable' : ''}`;
+    el.dataset.cardId = item.id;
+    el.dataset.zoneId = zoneId;
+    el.style.cssText = `left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px;z-index:${box.z};`;
+
+    const body = doc.createElement('span');
+    body.className = 'ba-card-body';
+
+    if (item.face === 'back' || !def) {
+      const b = backMap.get(def?.backId) || backMap.values().next().value;
+      const bUrl = b?.art ? resolveArt(b.art) : null;
+      if (bUrl) {
+        const im = doc.createElement('img');
+        im.src = bUrl; im.alt = b.label || ''; im.className = 'ba-card-bg-img';
+        body.appendChild(im);
+      } else {
+        body.style.background = b?.color || '#4d2552';
+      }
+    } else {
+      let drewAny = false;
+      for (const l of (def.layers || [])) {
+        const [lx, ly, lw, lh] = l.rect;
+        const style = `left:${lx * 100}%;top:${ly * 100}%;width:${lw * 100}%;height:${lh * 100}%;`;
+        if (l.kind === 'art') {
+          const url = resolveArt(l.art);
+          if (!url) continue;
+          drewAny = true;
+          const wrap = doc.createElement('span');
+          wrap.className = 'ba-card-layer ba-card-layer-art';
+          wrap.style.cssText = style;
+          const im = doc.createElement('img');
+          im.src = url; im.alt = '';
+          im.style.objectFit = l.fit || 'contain';
+          wrap.appendChild(im);
+          body.appendChild(wrap);
+        } else if (l.kind === 'number') {
+          drewAny = true;
+          const wrap = doc.createElement('span');
+          wrap.className = 'ba-card-layer ba-card-layer-number';
+          wrap.style.cssText = `${style}color:${l.color || '#fff'};`;
+          wrap.textContent = String(l.value);
+          body.appendChild(wrap);
+        } else if (l.kind === 'text') {
+          drewAny = true;
+          const wrap = doc.createElement('span');
+          wrap.className = 'ba-card-layer ba-card-layer-text';
+          wrap.style.cssText = `${style}color:${l.color || '#2b1a10'};`;
+          wrap.textContent = l.text;
+          body.appendChild(wrap);
+        }
+      }
+      if (!drewAny && def.fallback) {
+        body.style.background = def.fallback.color || '#f3e5c8';
+        const fb = doc.createElement('span');
+        fb.className = 'ba-card-fallback';
+        fb.textContent = def.fallback.label || def.label || '';
+        body.appendChild(fb);
+      }
+    }
+
+    el.appendChild(body);
+    el.addEventListener('click', ev => {
+      ev.stopPropagation();
+      try { onIntent({ type: 'activate', zoneId, cardIds: [item.id] }); } catch (e) { onError(e); }
+    });
+    return el;
+  };
+
+  const renderZone = (z) => {
+    const slot = mounted.get(z.id);
+    if (!slot) return;
+    const { el, opts } = slot;
+    const doc = el.ownerDocument;
+    const w = Math.max(el.clientWidth || 320, 120);
+    const h = Math.max((typeof opts.heightLimit === 'function' ? opts.heightLimit() : el.clientHeight) || 96, 40);
+    const boxes = computeLayout(z, w, h);
+
+    let stage = el.querySelector('.ba-card-stage');
+    if (!stage) {
+      stage = doc.createElement('div');
+      stage.className = 'ba-card-stage';
+      el.appendChild(stage);
+    }
+    stage.innerHTML = '';
+
+    if (!z.cards || z.cards.length === 0) {
+      stage.style.width = '100%';
+      stage.style.height = h + 'px';
+      const emp = doc.createElement('div');
+      emp.className = 'ba-card-zone-empty';
+      emp.textContent = '카드 없음';
+      stage.appendChild(emp);
+      return;
+    }
+
+    const maxR = boxes.reduce((m, b) => Math.max(m, b.x + b.w + (z.padding ?? 2)), w);
+    stage.style.width = Math.max(w, Math.ceil(maxR)) + 'px';
+    stage.style.height = h + 'px';
+
+    for (let i = 0; i < z.cards.length; i++) {
+      stage.appendChild(renderCardEl(doc, z.id, z.cards[i], boxes[i]));
+    }
+  };
+
+  return {
+    mountZone(el, opts) {
+      if (disposed || !el || !opts?.id) return;
+      el.classList.add('ba-card-zone');
+      mounted.set(opts.id, { el, opts });
+    },
+    setView(view) {
+      if (disposed) return;
+      currentView = view;
+      for (const z of (view?.zones || [])) renderZone(z);
+    },
+    getView() { return currentView; },
+    refreshLayout() {
+      if (disposed || !currentView) return;
+      for (const z of (currentView.zones || [])) renderZone(z);
+    },
+    dispose() {
+      disposed = true;
+      mounted.clear();
+      currentView = null;
+    }
+  };
+}
 
 export const SPICES = ['y', 'r', 'g', 'b']; // 강황(노), 사프란(빨), 카다멈(초), 시나몬(갈)
 export const SPICE_INFO = {
@@ -436,10 +626,10 @@ export function applyMove(state, move) {
 
 export function result(s) {
   if (s.phase !== 'game_over') return null;
-  const ranks = s.players.map(p => ({ seat: p.seat, name: p.name, ...playerScore(p) }))
+  const ranking = s.players.map(p => ({ seat: p.seat, name: p.name, ...playerScore(p) }))
     .sort((a, b) => (b.total !== a.total ? b.total - a.total : b.seat - a.seat))
-    .map((r, idx) => ({ ...r, rank: idx + 1 }));
-  return { winner: s.winner, ranks, ranking: ranks.map(r => ({ ...r, score: r.total })) };
+    .map((r, idx) => ({ ...r, score: r.total, rank: idx + 1 }));
+  return { winner: s.winner, ranking, ranks: ranking };
 }
 
 export function viewFor(s, seat) {
@@ -484,9 +674,9 @@ function targetedUpgradePlan(spices, steps, goalCost) {
   return plan;
 }
 
-export function botChoose(s, traits) {
+export function botChoose(s) {
   const p = s.players[s.turn];
-  const tr = traits || p.traits || { skill: 5, aggression: 5, risk: 5, patience: 5 };
+  const tr = p.traits || { skill: 5, aggression: 5, risk: 5, patience: 5 };
   const goal = chooseBotGoal(s, p);
   if (s.phase === 'discard_overflow') {
     const surplus = SPICES.filter(k => p.spices[k] > (goal?.cost?.[k] || 0));
@@ -563,6 +753,28 @@ const CSR_CSS = `
   user-select: none; -webkit-user-select: none;
 }
 .g-century-spice-road * { box-sizing: border-box; }
+.g-century-spice-road .ba-card-zone { position: relative; width: 100%; height: 100%; }
+.g-century-spice-road .ba-card-stage { position: relative; margin: 0 auto; }
+.g-century-spice-road .ba-card {
+  position: absolute; padding: 0; border: none; background: transparent; cursor: pointer;
+  transform-origin: center bottom; transition: transform 140ms ease, filter 140ms ease;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.g-century-spice-road .ba-card:active { transform: translateY(-2px) scale(0.97); }
+.g-century-spice-road .ba-card-body {
+  position: relative; display: block; width: 100%; height: 100%; overflow: hidden;
+  border-radius: 9%; container-type: inline-size; background: #3b2016;
+}
+.g-century-spice-road .ba-card-bg-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.g-century-spice-road .ba-card-layer {
+  position: absolute; display: flex; align-items: center; justify-content: center;
+  pointer-events: none; line-height: 1 !important; font-weight: 900; padding: 0;
+}
+.g-century-spice-road .ba-card-layer img { width: 100%; height: 100%; display: block; }
+.g-century-spice-road .ba-card-zone-empty {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 2px; font-size: 10px; opacity: .55; color: #e8d2ad;
+}
 .g-century-spice-road .ba-card-zone-header { display: none !important; }
 .g-century-spice-road .ba-card-zone-empty { padding: 2px; font-size: 9px; opacity: .55; color: #e8d2ad; }
 .g-century-spice-road .ba-card-hand { overflow: visible !important; }
@@ -1241,6 +1453,94 @@ const CSR_CSS = `
 }
 `;
 
+
+/* ---- Embedded local FX & number motion (self-contained, no shared host engine) ---- */
+function createEmbeddedFx(root, win, doc) {
+  let released = false;
+  let on = true;
+  const timers = new Set();
+  const nodes = new Set();
+  const reduced = () => {
+    try { return !!win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
+  };
+  const play = (kind) => {
+    if (released || reduced()) return Promise.resolve();
+    const clsMap = {
+      gain: 'csr-fx-evt-gain',
+      loss: 'csr-fx-evt-loss',
+      powerUp: 'csr-fx-evt-powerup',
+      combo: 'csr-fx-evt-combo',
+      score: 'csr-fx-evt-score',
+      win: 'csr-fx-evt-win',
+    };
+    const cls = clsMap[kind];
+    if (!cls || !root) return Promise.resolve();
+    root.classList.remove(cls);
+    try { void root.offsetWidth; } catch {}
+    root.classList.add(cls);
+    const t = setTimeout(() => {
+      timers.delete(t);
+      if (!released) root.classList.remove(cls);
+    }, kind === 'win' ? 750 : 420);
+    timers.add(t);
+    return Promise.resolve();
+  };
+  const popup = (anchorEl, value) => {
+    if (released || !root || !anchorEl || value == null) return Promise.resolve();
+    const num = Number(value);
+    const text = Number.isFinite(num) ? (num >= 0 ? `+${num}` : `${num}`) : String(value);
+    try {
+      const aRect = anchorEl.getBoundingClientRect?.();
+      if (!aRect) return Promise.resolve();
+      const el = doc.createElement('div');
+      el.className = 'csr-num-popup';
+      el.textContent = text;
+      el.style.position = 'fixed';
+      el.style.left = `${aRect.left + aRect.width / 2}px`;
+      el.style.top = `${Math.max(12, aRect.top + 8)}px`;
+      el.style.transform = 'translate(-50%, 0) scale(0.9)';
+      el.style.pointerEvents = 'none';
+      el.style.zIndex = '9999';
+      el.style.fontWeight = '900';
+      el.style.fontSize = '18px';
+      el.style.color = '#ffe88a';
+      el.style.textShadow = '0 2px 6px rgba(0,0,0,0.85), 0 0 10px rgba(228,182,68,0.65)';
+      el.style.opacity = '1';
+      el.style.transition = reduced() ? 'opacity 0.2s linear' : 'transform 0.65s cubic-bezier(0.22,1,0.36,1), opacity 0.65s ease-out';
+      root.appendChild(el);
+      nodes.add(el);
+      const t1 = setTimeout(() => {
+        timers.delete(t1);
+        if (released) return;
+        el.style.transform = reduced() ? 'translate(-50%, 0)' : 'translate(-50%, -34px) scale(1.18)';
+        el.style.opacity = '0';
+      }, 16);
+      timers.add(t1);
+      const t2 = setTimeout(() => {
+        timers.delete(t2);
+        nodes.delete(el);
+        try { el.remove(); } catch {}
+      }, reduced() ? 240 : 720);
+      timers.add(t2);
+    } catch {}
+    return Promise.resolve();
+  };
+  return {
+    get on() { return on && !released; },
+    set on(v) { on = !!v; },
+    play,
+    popup,
+    rect: (el) => { try { return el?.getBoundingClientRect?.() || null; } catch { return null; } },
+    releaseScope() {
+      released = true;
+      timers.forEach(t => clearTimeout(t));
+      timers.clear();
+      nodes.forEach(n => { try { n.remove(); } catch {} });
+      nodes.clear();
+    }
+  };
+}
+
 export function mount(container, ctx = {}) {
   const doc = container.ownerDocument || document;
   const win = doc.defaultView || window;
@@ -1254,7 +1554,15 @@ export function mount(container, ctx = {}) {
   root.appendChild(styleEl);
 
   const art = (group, slot = 1) => {
-    try { return ctx.artAt?.(group)?.[slot - 1] ?? null; } catch { return null; }
+    if (!Number.isInteger(slot) || slot < 1) return null;
+    try {
+      if (typeof ctx.artAt === 'function') {
+        const arr = ctx.artAt(group);
+        return (Array.isArray(arr) ? arr[slot - 1] : null) ?? null;
+      }
+      if (typeof ctx.art === 'function') return ctx.art(group, slot) ?? null;
+    } catch {}
+    return null;
   };
 
   const bgUrl = art('bg', 1);
@@ -1280,14 +1588,7 @@ export function mount(container, ctx = {}) {
     root.style.backgroundImage = `url("${bgUrl}")`;
   }
 
-  const fx = ctx.fx
-    ? ctx.fx.scope(root)
-    : new Proxy({}, {
-        get: (_, k) => k === 'on' ? false
-          : k === 'rect' || k === 'union' ? () => null
-          : k === 'lock' || k === 'material' ? () => () => {}
-          : () => Promise.resolve()
-      });
+  const fx = createEmbeddedFx(root, win, doc);
 
   const rng = ctx.rng || defaultRng;
   const playersInput = ctx.players || [{ name: '나', isBot: false }, { name: 'AI 알리', isBot: true }];
@@ -1774,18 +2075,13 @@ export function mount(container, ctx = {}) {
     modalLayer.appendChild(bg);
   }
 
-  /* ---- Mount REAL Boardarchive createCardKit (fxOwner: 'card' drives real portal flying & fan overlap!) ---- */
-  const kit = createCardKit({
+  /* ---- Mount embedded card kit (zero external SDK / host FX dependency) ---- */
+  const kit = createEmbeddedCardKit({
     root,
     definitions,
     backs,
     resolveArt: ref => art(ref.group, ref.slot),
     factories,
-    fx,
-    fxOwner: 'card',
-    numbers: ctx.numbers,
-    numberMotion: ctx.numberMotion,
-    onError: error => console.error('Century card kit:', error),
     onIntent: intent => {
       if (intent.type !== 'activate') return;
       const z = intent.zoneId;
@@ -1867,7 +2163,8 @@ export function mount(container, ctx = {}) {
         }
       }
     }
-    if (kit.setView({ revision: ++cardRev, zones, events, fullSync: !prev || events.length === 0 })) lastZonesKey = key;
+    kit.setView({ revision: ++cardRev, zones, events, fullSync: !prev || events.length === 0 });
+    lastZonesKey = key;
   }
 
   function renderModal() {
@@ -1930,7 +2227,7 @@ export function mount(container, ctx = {}) {
     headEl.innerHTML = `<div class="csr-title">CENTURY: SPICE ROAD · 센추리: 향신료의 길</div><div class="csr-sub">${state.players.length}인 · R${state.round} · 목표 ${state.targetCards}장</div>`;
     oppsEl.classList.toggle('csr-many', state.players.length >= 4);
     oppsEl.innerHTML = state.players.filter(o => o.seat !== meSeat).map(o => {
-      const standUrl = o.standingUrl || (ctx.standingArt ? ctx.standingArt(o.characterId) : null);
+      const standUrl = (ctx.standingArt && o.characterId ? ctx.standingArt(o.characterId) : null) || o.standingUrl || (ctx.characterStanding && o.characterId ? ctx.characterStanding(o.characterId) : null);
       const initTxt = String(o.initial || o.name.slice(0, 1)).trim().slice(0, 2);
       const standHtml = standUrl
         ? `<img src="${standUrl}" alt="${o.name}" />`
@@ -2182,9 +2479,28 @@ export function mount(container, ctx = {}) {
   }
 
   function playSfx(kind) {
-    // Reuse the SDK sound slots and respect its sound setting.
-    const slots = { cube: 'res.gain', play: 'card.slide', upgrade: 'power.up', rest: 'card.shuffle', score: 'coin' };
-    if (slots[kind]) fx.sfx?.(slots[kind]);
+    try {
+      const AC = win.AudioContext || win.webkitAudioContext;
+      if (!AC || !fx.on) return;
+      if (!win.__csrAudio) win.__csrAudio = new AC();
+      const ac = win.__csrAudio;
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      const now = ac.currentTime;
+      const tone = (freq, dur, type = 'triangle', gain = 0.08, delay = 0) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, now + delay);
+        g.gain.setValueAtTime(0.001, now + delay);
+        g.gain.exponentialRampToValueAtTime(gain, now + delay + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+        o.connect(g); g.connect(ac.destination);
+        o.start(now + delay); o.stop(now + delay + dur + 0.02);
+      };
+      if (kind === 'cube') { tone(520, 0.09, 'sine', 0.07); tone(660, 0.08, 'sine', 0.05, 0.04); }
+      else if (kind === 'play') { tone(240, 0.11, 'triangle', 0.09); tone(320, 0.07, 'sine', 0.04, 0.03); }
+      else if (kind === 'upgrade') { tone(440, 0.12, 'triangle', 0.07); tone(587, 0.12, 'triangle', 0.07, 0.06); tone(784, 0.18, 'sine', 0.08, 0.12); }
+      else if (kind === 'rest') { tone(392, 0.12, 'sine', 0.06); tone(330, 0.14, 'sine', 0.05, 0.05); tone(262, 0.18, 'sine', 0.05, 0.1); }
+      else if (kind === 'score') { tone(523, 0.18, 'triangle', 0.09); tone(659, 0.18, 'triangle', 0.09, 0.07); tone(784, 0.24, 'triangle', 0.1, 0.14); tone(1047, 0.34, 'sine', 0.11, 0.21); }
+    } catch (_) {}
   }
 
   function performMove(move) {
@@ -2246,7 +2562,7 @@ export function mount(container, ctx = {}) {
       if (actor.gold > beforeGold && coinRect && targetRect) flyCoinFx(coinRect, targetRect, true);
       if (actor.silver > beforeSilver && coinRect && targetRect) flyCoinFx(coinRect, targetRect, false);
       playSfx('score');
-      if (ctx.numberMotion?.popup && targetRect) ctx.numberMotion.popup(isMe ? trayEl : oppsEl, pts, { eventId: ev?.id });
+      if (targetRect) fx.popup(isMe ? trayEl : oppsEl, pts, { eventId: ev?.id });
     } else if (move.type === 'rest') {
       if (restRect) {
         shockRing(restRect.left + restRect.width / 2, restRect.top + restRect.height / 2, '#d88aff', 4.8);
@@ -2260,9 +2576,15 @@ export function mount(container, ctx = {}) {
     }
 
     if (ev && ev.seat != null) {
-      if (ev.kind === 'score' || ev.kind === 'win') lastMood[ev.seat] = ev.kind === 'win' ? 'win' : 'good';
-      else if (ev.kind === 'gain' || ev.kind === 'powerUp') lastMood[ev.seat] = 'good';
-      else if (ev.kind === 'loss') lastMood[ev.seat] = 'bad';
+      const mKey = (ev.kind === 'win') ? 'win' : (ev.kind === 'loss') ? 'bad' : (ev.kind === 'score' || ev.kind === 'gain' || ev.kind === 'powerUp') ? 'good' : null;
+      if (mKey) {
+        lastMood[ev.seat] = mKey;
+        try {
+          const pSay = state.players[ev.seat];
+          const fb = pSay?.lines?.[mKey]?.[0] || '';
+          if (pSay?.isBot && ctx.dialogue?.say) ctx.dialogue.say(ev.seat, mKey, { eventId: ev.id, fallback: fb });
+        } catch {}
+      }
     }
     if (ev && fx.play) {
       const map = { gain: 'gain', loss: 'loss', powerUp: 'powerUp', combo: 'combo', score: 'score', win: 'win' };
@@ -2372,7 +2694,7 @@ export function mount(container, ctx = {}) {
         if (disposed) return;
         const m = botChoose(state);
         if (m) performMove(m);
-      }, ctx.delay?.(600) ?? 600);
+      }, 600);
     }
   }
 

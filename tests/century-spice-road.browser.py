@@ -27,14 +27,15 @@ try:
             page.click(f'#setup [data-n="{count}"]')
             assert page.locator('#btnHostNet').count() == 0
             page.click('#btnStart')
-            page.wait_for_selector('.g-century-spice-road .csr-z-hand .ba-card-hand-item')
+            page.wait_for_selector('.g-century-spice-road .csr-z-hand .ba-card')
             assert page.locator('.csr-opp').count() == count - 1
-            assert page.locator('.csr-z-points .ba-card-hand-item').count() == 5
-            assert page.locator('.csr-z-market .ba-card-hand-item').count() == 6
-            starter = page.locator('.csr-z-hand button[data-hand-id$="_p"]')
+            assert page.locator('.csr-z-points .ba-card').count() == 5
+            assert page.locator('.csr-z-market .ba-card').count() == 6
+            starter = page.locator('.csr-z-hand button[data-card-id$="_p"]')
             starter.wait_for()
+            page.wait_for_selector('.csr-z-hand button.is-selectable[data-card-id$="_p"]')
             starter.click()
-            page.wait_for_selector('.csr-z-played [data-hand-id$="_p"]')
+            page.wait_for_selector('.csr-z-played [data-card-id$="_p"]')
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
             assert not errors, errors
             page.close()
