@@ -20,7 +20,7 @@
 ## 3. 쓰는 세 가지 길
 
 ### A. 아카이브 게임 안에서 (가장 흔함)
-- `games/<id>.js`에서 `fx.js`를 **import하지 않는다.** `mount(container, ctx)`에서 `ctx.fx`를 받아 `ctx.fx.scope(root)`로 쓴다.
+- `games/<id>/<id>.js`에서 `fx.js`를 **import하지 않는다.** `mount(container, ctx)`에서 `ctx.fx`를 받아 `ctx.fx.scope(root)`로 쓴다.
 - `ctx.fx`가 없을 때(제작방·자동 대전) 죽지 않게 하는 대역(Proxy) 코드와 핵심 패턴(`fx.rect`로 위치 → 그리기 → `fx.play`)은 **`sdk/docs/FX-GUIDE.md` 1~2장을 그대로 복사**한다.
 - 규칙·봇은 즉시 처리하고 연출은 얹기만 한다(봇 속도를 연출 때문에 늦추지 않는다).
 
