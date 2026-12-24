@@ -11026,6 +11026,7 @@
       "id": "century-spice-road",
       "name": "센추리: 향신료의 길",
       "file": "century-spice-road/century-spice-road.js",
+      "standaloneHtml": "standalone/century-spice-road/index.html",
       "version": "2.1.0",
       "compatVersion": 1,
       "category": "engine",

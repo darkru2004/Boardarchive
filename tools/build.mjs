@@ -11,10 +11,10 @@ const optionalLeague = new Set(['platform/core/super-league.js','platform/core/s
   for (const n of readdirSync(d)) {
     if (SKIP.has(n) || n.startsWith('.')) continue;
     const p = join(d, n);
-    // UI WebP and shared table textures load on first use; textures still contribute to the release fingerprint.
+    // UI media and standalone game bundles load on first use; lazy payloads still contribute to the release fingerprint.
     const rel=relative(root,p).split('\\').join('/');
     if (rel==='sdk/assets/ui') continue;
-    if (statSync(p).isDirectory()) walk(p); else (rel.startsWith('sdk/assets/common/backgrounds/')||optionalLeague.has(rel)?lazyTextures:out).push(rel);
+    if (statSync(p).isDirectory()) walk(p); else (rel.startsWith('sdk/assets/common/backgrounds/')||rel.startsWith('standalone/')||optionalLeague.has(rel)?lazyTextures:out).push(rel);
   }
 })(root);
 out.sort();lazyTextures.sort();
