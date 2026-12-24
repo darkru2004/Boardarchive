@@ -127,6 +127,7 @@ export const hasRemote = seats => Array.isArray(seats) && seats.some(s => s.remo
 export const netReady = mod => !!(mod && mod.meta && mod.meta.net && typeof mod.viewFor === 'function');
 
 export async function launchGame(app, entry, seats, difficulty = null, resume = null, net = null, cup = null, superMatch = null) {
+  if(entry.standaloneHtml&&net)return (await import('./standalone-network.js')).launchStandaloneNetworkHost(app,entry,seats,difficulty,net);
   const league=superMatch?await import('../core/super-league.js'):null;
   if(superMatch){
     if(cup||net||resume||difficulty!==null)throw Error('슈퍼리그 전용 실행 조건 불일치');
@@ -358,6 +359,7 @@ function showResult(app, entry, seats, rec, fresh, { again, home }) {
 }
 
 export async function launchGuestGame(app, entry, session, link = null, identity = localFamilyIdentity(app.familyProfiles)) {
+  if(entry.standaloneHtml)return (await import('./standalone-network.js')).launchStandaloneNetworkGuest(app,entry,session,link,identity);
   const mod = (await import(`../../games/${entry.file}`)).default;
   if (mod.meta.id !== entry.id) throw new Error('게임 파일의 id가 목록과 다릅니다');
   if (!netReady(mod)) throw new Error('이 앱의 게임 파일은 멀티플레이을 지원하지 않아요. 앱을 업데이트해 주세요.');

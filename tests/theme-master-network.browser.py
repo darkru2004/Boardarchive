@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright, expect, TimeoutError as Playwri
 ROOT=Path(__file__).resolve().parent.parent
 LIVE=os.environ.get('THEME_NETWORK_LIVE')=='1'
 COHORT=os.environ.get('THEME_NETWORK_COHORT')=='1'
-REGISTRY={g['id']:g for g in json.loads((ROOT/'games/index.json').read_text())['games'] if g.get('net',{}).get('guests',0)>=1 and not g.get('retired') and not g.get('test') and g['id'] not in ('project-l','mint-delivery')}
+REGISTRY={g['id']:g for g in json.loads((ROOT/'games/index.json').read_text())['games'] if g.get('net',{}).get('guests',0)>=1 and not g.get('retired') and not g.get('test') and not g.get('standaloneHtml') and g['id'] not in ('project-l','mint-delivery')}
 PORT=8158
 RELAY=8202
 BASE='https://darkru2004.github.io/Boardarchive/' if LIVE else f'http://127.0.0.1:{PORT}/'

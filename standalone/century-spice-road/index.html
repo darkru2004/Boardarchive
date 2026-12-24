@@ -728,6 +728,41 @@ function viewFor(s, seat) {
   };
 }
 
+// Network contract: only the authority can mutate a complete game. Views never include deck order or other hands.
+function networkView(s, seat) {
+  return {
+    rev:s.rev, round:s.round, targetCards:s.targetCards, turn:s.turn, phase:s.phase,
+    endTriggered:s.endTriggered, winner:s.winner, goldCoins:s.goldCoins, silverCoins:s.silverCoins,
+    merchantDeck:[], pointDeck:[], market:s.market, pointMarket:s.pointMarket,
+    log:s.log.slice(-1), lastEvent:s.lastEvent,
+    players:s.players.map(p=>({seat:p.seat,name:p.name,isBot:p.isBot,characterId:p.characterId,color:p.color,initial:p.initial,
+      spices:p.spices,claimed:p.claimed,gold:p.gold,silver:p.silver,
+      hand:p.seat===seat?p.hand:[],played:p.seat===seat?p.played:[],handCount:p.hand.length,playedCount:p.played.length}))
+  };
+}
+function validNetworkMove(s, seat, m) {
+  if(!m||typeof m!=='object'||Array.isArray(m)||s.turn!==seat||isOver(s))return false;
+  const p=s.players[seat];
+  if(s.phase==='discard_overflow')return m.type==='discard_cube'&&SPICES.includes(m.spice)&&p.spices[m.spice]>0;
+  if(s.phase!=='action')return false;
+  if(m.type==='rest')return p.played.length>0;
+  if(m.type==='claim')return Number.isInteger(m.index)&&!!s.pointMarket[m.index]&&canPay(p.spices,s.pointMarket[m.index].cost);
+  if(m.type==='acquire'){
+    if(!Number.isInteger(m.index)||m.index<0||m.index>=s.market.length)return false;
+    const pay=m.pay??(m.index===0?[]:null);
+    if(!Array.isArray(pay)||pay.length!==m.index)return false;
+    const remaining=cloneSpices(p.spices);
+    return pay.every(k=>SPICES.includes(k)&&remaining[k]-->0);
+  }
+  if(m.type!=='play'||typeof m.cardId!=='string')return false;
+  const card=p.hand.find(c=>c.id===m.cardId);
+  if(!card)return false;
+  if(card.kind==='produce')return true;
+  if(card.kind==='trade')return Number.isInteger(m.times??1)&&(m.times??1)>=1&&(m.times??1)<=maxTradeTimes(p.spices,card.cost);
+  if(card.kind==='upgrade')return Array.isArray(m.plan)&&m.plan.length<=card.steps&&m.plan.every(k=>SPICES.includes(k)&&k!=='b')&&!!applyUpgradePlan(p.spices,m.plan);
+  return false;
+}
+
 function spiceDeficit(have, cost) {
   let d = 0;
   for (const k of SPICES) { const n = (cost[k] || 0) - (have[k] || 0); if (n > 0) d += n; }
@@ -1676,8 +1711,12 @@ function mount(container, ctx = {}) {
 
   const rng = ctx.rng || defaultRng;
   const playersInput = ctx.players || [{ name: '나', isBot: false }, { name: 'AI 알리', isBot: true }];
-  const state = newGame({ players: playersInput, rng });
-  const meSeat = 0;
+  const net=ctx.net||null, guest=net?.role==='guest';
+  const enrich=view=>({...view,players:view.players.map(p=>({...p,...(ctx.presentPlayer?.(p)||{})}))});
+  let state = guest ? enrich(net.view) : newGame({ players: playersInput, rng });
+  const meSeat = ctx.meSeat ?? 0;
+  let guestPending=false,netLost=false,networkEnded=false;
+  const netOff=[];
   const lastMood = {};
 
   /* ---- Build static shell (matches approved Silk Road mockup) ---- */
@@ -2018,7 +2057,7 @@ function mount(container, ctx = {}) {
       panel.className = 'csr-zoom-panel';
       panel.addEventListener('click', e => e.stopPropagation());
       const me = state.players[meSeat];
-      const myTurn = state.turn === meSeat && state.phase === 'action';
+      const myTurn = !guestPending && !netLost && state.turn === meSeat && state.phase === 'action';
       const haveTotal = totalSpices(me.spices);
 
       if (info.kind === 'market') {
@@ -2174,7 +2213,7 @@ function mount(container, ctx = {}) {
       if (intent.type !== 'activate') return;
       const z = intent.zoneId;
       const cid = intent.cardIds[0];
-      const myTurn = state.turn === meSeat && state.phase === 'action';
+      const myTurn = !guestPending && !netLost && state.turn === meSeat && state.phase === 'action';
       if (z === 'points') {
         const idx = state.pointMarket.findIndex(c => c.id === cid);
         if (idx >= 0) showCardZoom(cid, { kind: 'points', index: idx });
@@ -2211,7 +2250,7 @@ function mount(container, ctx = {}) {
 
   function syncCardZones() {
     const me = state.players[meSeat];
-    const myTurn = state.turn === meSeat && state.phase === 'action';
+    const myTurn = !guestPending && !netLost && state.turn === meSeat && state.phase === 'action';
     const zones = [
       {
         id: 'points', role: 'market', layout: 'grid', columns: 5, selection: 'single', order: 'locked', inspect: 'front',
@@ -2311,10 +2350,11 @@ function mount(container, ctx = {}) {
   }
 
   function render() {
+    root.dataset.localSeat=String(meSeat);root.dataset.turn=String(state.turn);root.dataset.phase=state.phase;
     const me = state.players[meSeat];
     headEl.innerHTML = `<div class="csr-title">CENTURY: SPICE ROAD · 센추리: 향신료의 길</div><div class="csr-sub">${state.players.length}인 · R${state.round} · 목표 ${state.targetCards}장</div>`;
     oppsEl.classList.toggle('csr-many', state.players.length >= 4);
-    oppsEl.innerHTML = state.players.slice(1).map(o => {
+    oppsEl.innerHTML = state.players.filter(o=>o.seat!==meSeat).map(o => {
       const standUrl = (ctx.standingArt && o.characterId ? ctx.standingArt(o.characterId) : null) || o.standingUrl || (ctx.characterStanding && o.characterId ? ctx.characterStanding(o.characterId) : null);
       const initTxt = String(o.initial || o.name.slice(0, 1)).trim().slice(0, 2);
       const standHtml = standUrl
@@ -2591,8 +2631,16 @@ function mount(container, ctx = {}) {
     } catch (_) {}
   }
 
-  function performMove(move) {
-    if (disposed || !move) return;
+  function performMove(move, remoteSeat=null) {
+    if (disposed || !move || netLost || networkEnded) return false;
+    if(guest){
+      if(guestPending||!validNetworkMove(state,meSeat,move))return false;
+      guestPending=true;activeModal=null;
+      if(!net.move(move)){guestPending=false;render();return false;}
+      render();return true;
+    }
+    if(net && (!validNetworkMove(state,state.turn,move)||
+       (remoteSeat!==null ? (state.turn!==remoteSeat||!net.isRemote(remoteSeat)) : net.isRemote(state.turn))))return false;
     const actor = state.players[state.turn];
     const beforeSp = cloneSpices(actor.spices);
     const beforeGold = actor.gold, beforeSilver = actor.silver;
@@ -2682,6 +2730,7 @@ function mount(container, ctx = {}) {
     void statusEl.offsetWidth;
     statusEl.classList.add('csr-flash');
     render();
+    if(net?.role==='host')net.publish(state);
     if (state.phase === 'game_over' && ctx.finish) {
       burstSparks(200, 320, '#ffe27a', 36);
       shockRing(200, 320, '#ffe27a', 7);
@@ -2689,9 +2738,10 @@ function mount(container, ctx = {}) {
       playSfx('score');
       showResultBoard();
       ctx.finish(result(state));
-      return;
+      return true;
     }
     scheduleBot();
+    return true;
   }
 
   function showResultBoard() {
@@ -2776,10 +2826,10 @@ function mount(container, ctx = {}) {
 
   function scheduleBot() {
     if (botTimer) clearTimeout(botTimer);
-    if (disposed || state.phase === 'game_over') return;
-    if (state.players[state.turn]?.isBot) {
+    if (disposed || guest || netLost || state.phase === 'game_over') return;
+    if (state.players[state.turn]?.isBot && !net?.isRemote?.(state.turn)) {
       botTimer = setTimeout(() => {
-        if (disposed) return;
+        if (disposed || guest || net?.isRemote?.(state.turn) || !state.players[state.turn]?.isBot) return;
         const m = botChoose(state);
         if (m) performMove(m);
       }, 600);
@@ -2797,12 +2847,27 @@ function mount(container, ctx = {}) {
     resizeObs.observe(root);
   }
 
+  if(guest){
+    const accept=view=>{if(disposed||networkEnded)return;state=enrich(view);guestPending=false;activeModal=null;render();if(isOver(state)&&!networkEnded){networkEnded=true;showResultBoard();}};
+    netOff.push(net.on('view',accept),net.on('reject',()=>{guestPending=false;activeModal=null;render();}),net.on('lost',()=>{if(networkEnded)return;netLost=true;guestPending=false;activeModal=null;render();statusEl.textContent='연결 끊김 · 재접속을 선택하세요.';}));
+  }else if(net){
+    netOff.push(net.onMove((seat,move)=>performMove(move,seat)===true));
+    net.publish(state);
+  }
   render();
+  if(guest&&isOver(state)){networkEnded=true;showResultBoard();}
   scheduleBot();
 
   return {
+    // Identity updates do not reset rule state or decks; pending bot timers are cancelled.
+    replacePlayer(seat,p){
+      if(!net||guest||disposed||isOver(state)||!state.players[seat])return;
+      Object.assign(state.players[seat],{name:p.name,isBot:p.isBot,characterId:p.characterId,color:p.color,initial:p.initial,traits:p.traits,lines:p.lines,standingUrl:p.standingUrl});
+      net.refreshState(state);net.publish(state);render();scheduleBot();
+    },
     destroy() {
       disposed = true;
+      netOff.forEach(f=>f());
       if (botTimer) clearTimeout(botTimer);
       resizeObs?.disconnect();
       kit.dispose();
@@ -2831,7 +2896,8 @@ let current = null;
     if(n)url.searchParams.set('count',String(n));
     location.replace(url);
   };
-  const restart = n => hosted ? openSetup(n) : boot(n);
+  let networkExit=null;
+  const restart = n => networkExit ? networkExit() : hosted ? openSetup(n) : boot(n);
 
   async function boot(n) {
     if (pendingSave || needsRetry) return;
@@ -2897,7 +2963,28 @@ let current = null;
     muted = !muted;
     ev.currentTarget.textContent = muted ? '🔇' : '🔊';
   });
-  boot(2);
+  if(window.parent!==window && location.hash==='#ba_network=1'){
+    // Same-origin isolated HTML. Archive retains only the room/session and record services.
+    window.BAStandaloneNetwork=Object.freeze({
+      version:1, viewFor:networkView,
+      mount({players,seat,net,finish,onExit,presentPlayer}){
+        if(current)current.destroy();
+        networkExit=onExit;
+        document.querySelectorAll('[data-p]').forEach(b=>b.hidden=true);
+        document.getElementById('newBtn').textContent='나가기';
+        hostLabel.textContent=net.role==='host'?'멀티플레이 · 방장':'멀티플레이 · 참가자';
+        current=mount(mountRoot,{players,meSeat:seat,net,finish,onRestart:onExit,presentPlayer,
+          artAt:g=>ART_AT[g]||[],standingArt:()=>null,dialogue:{say:()=>{}},fx:{off:muted,scope:()=>({play:()=>{},dispose:()=>{}})}});
+        return current;
+      },
+      status(message){hostLabel.textContent=String(message);},
+      setRetry(fn,label='재시도'){
+        document.getElementById('networkRetry')?.remove();
+        if(fn){const b=document.createElement('button');b.id='networkRetry';b.className='ba-hb';b.textContent=label;b.onclick=fn;document.querySelector('.ba-host-btns').prepend(b);}
+      },
+      destroy(){current?.destroy();current=null;}
+    });
+  }else boot(2);
 })();
 </script>
 </body>
