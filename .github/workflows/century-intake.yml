@@ -1,0 +1,23 @@
+name: Century intake
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'games/century-spice-road/**'
+      - 'games/index.json'
+      - 'tests/century-spice-road.*'
+      - '.github/workflows/century-intake.yml'
+permissions:
+  contents: read
+jobs:
+  host-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/century-spice-road.browser.py

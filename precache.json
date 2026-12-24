@@ -1,6 +1,6 @@
 {
- "build": "0ff1bb6cb2",
- "at": "2026-12-23 21:25",
+ "build": "72df42c88f",
+ "at": "2026-12-24 13:45",
  "files": [
   "./",
   "README.md",
@@ -28,6 +28,7 @@
   "games/cascadia/cascadia-rules.mjs",
   "games/cascadia/cascadia-scoring.mjs",
   "games/cascadia/cascadia.js",
+  "games/century-spice-road/century-spice-road.js",
   "games/dos/dos.js",
   "games/draftosaurus/assets/original/aerial-a.webp",
   "games/draftosaurus/assets/original/aerial-b.webp",
