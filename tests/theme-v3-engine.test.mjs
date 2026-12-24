@@ -5,7 +5,7 @@ import {defaultPrefs,normalizePrefs,setPreference,setEnabled,projectPreferences,
 const registry=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games;
 const ctx=(gameId='flip7',settings={},extra={})=>resolveThemeContext({gameId,registry,settings,...extra});
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++};const ok=(v)=>{assert.ok(v);n++};
-ok(registry.filter(g=>!g.retired&&!g.test&&!['agentdecker'].includes(g.id)).every(g=>THEME_IDS.includes(RECOMMENDED[g.id])));
+ok(registry.filter(g=>!g.retired&&!g.test&&!g.standaloneHtml&&!['agentdecker'].includes(g.id)).every(g=>THEME_IDS.includes(RECOMMENDED[g.id])));
 for(const g of registry){
  const c=ctx(g.id),expected=g.retired||g.test||['agentdecker','mint-delivery'].includes(g.id)?null:RECOMMENDED[g.id];
  eq(c.recommended,RECOMMENDED[g.id]??null);

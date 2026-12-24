@@ -26,6 +26,7 @@ import {loadUiKitPrefs} from '../../sdk/src/ui-kit.js';
 import {themePilotCard} from '../../sdk/src/theme-host.js';
 export { recordsView, gameRecordsView } from './recviews.js';
 import { launchGame, achCtx, AUTO_SLOT } from './host.js';
+import {standaloneLaunchURL} from '../core/standalone-bridge.js';
 import { canResume } from '../../sdk/core/compat.js';
 import { makeFx, fxPrefs } from '../../sdk/src/fx.js';
 import { fxControls } from './fxlab.js';
@@ -76,7 +77,7 @@ export async function homeView(app, root) {
   }
   let favs=getFavorites();
   // 이어하기: 저장된 판이 있는 게임(AUTO_SLOT) 모으기
-  const resumes = new Map(resumeRows.filter(([,r])=>r?.data&&Array.isArray(r.data.seats)));
+  const resumes = new Map(resumeRows.filter(([id,r])=>!app.games.find(g=>g.id===id)?.standaloneHtml&&r?.data&&Array.isArray(r.data.seats)));
   const wrap = h('div', {class:'archive-library'});
   const recentIds=new Set(order.slice(-8).map(o=>o.g.id)); // Registry append order; not a fabricated release date.
   const FILTERS = [['all','전체',()=>true],['two','2인',g=>matchesPlayers(g,'2')],['solo-only','1인 전용',g=>g.players.max===1],['family','가족 추천',g=>g.tags?.includes('family')],['quick','15분 이하',g=>Number.isFinite(g.minutes)&&g.minutes<=15],['new','최근 등록 8종',g=>recentIds.has(g.id)],['vs','경쟁',g=>g.mode!=='coop' && g.players.max>1],['coop','협력',g=>g.mode==='coop'],['solo','1인',g=>g.players.min===1],['wifi','연결',netGame],['favorite','즐겨찾기',g=>prefs.mode==='pin'?prefs.pins.includes(g.id):favs.some(o=>o.g.id===g.id)],['unplayed','미플레이',g=>!count(g.id)]];
@@ -263,7 +264,11 @@ export function setupPanel(app, entry, count, holder) {
   const rng = makeRng();
   const maxN = Math.min(entry.players.max, activeOnly(app.characters).length + 1);
   let diff = (() => { try { const d = localStorage.getItem('ba_diff'); return DIFFICULTIES.includes(d) ? d : 'random'; } catch { return 'random'; } })();
-  const draw = () => drawSeats({ characters: app.characters, count, rng, difficulty: diff, gameId: entry.id });
+  const draw = () => {
+    const next=drawSeats({ characters: app.characters, count, rng, difficulty: diff, gameId: entry.id });
+    if(entry.standaloneHtml){const i=next.findIndex(s=>s.human);[next[0],next[i]]=[next[i],next[0]];next.forEach((s,index)=>s.seat=index);}
+    return next;
+  };
   let seats = draw();
   // Each mode keeps its independent runtime/record/save/connection identity.
   const unoModes=catalogModes(app.games,'uno');
@@ -301,6 +306,14 @@ export function setupPanel(app, entry, count, holder) {
       h('button',{class:'btn small'+(splendorMask===15?' on':''),type:'button','data-sp-mode':'15','aria-pressed':String(splendorMask===15),onclick:()=>{splendorMask=15;render();}},'전체 확장')),
     h('small',{class:'muted',id:'splendorModeSummary'},splendorMask?'기본판 + '+[[1,'대도시'],[2,'교역소'],[4,'성채'],[8,'동방무역']].filter(([bit])=>splendorMask&bit).map(([,name])=>name).join(' · '):'기본판으로 시작'));
   const box = h('div', { class: 'paper taped', id: 'setup', style: '--r:.5deg' });
+  const chooseCharacter=s=>{
+    const options=activeOnly(app.characters).filter(c=>c.id===s.characterId||!seats.some(other=>other.characterId===c.id));
+    const select=h('select',{class:'archive-bgg-select','aria-label':`${s.seat+1}번 AI 캐릭터`,'data-standalone-seat':s.seat,style:'max-width:100%;min-width:0;font-size:12px',onchange:e=>{s.characterId=e.currentTarget.value;render();}},...options.map(c=>h('option',{value:c.id},c.name)));
+    select.value=s.characterId;return select;
+  };
+  const startStandalone=()=>{
+    try{location.assign(standaloneLaunchURL(entry,seats,diff,document.baseURI));}catch(e){toast('실행 오류: '+e.message);}
+  };
   const render = () => {
     const allowedMax=entry.id==='uno-expansion'&&unoChosen.has('stack')?Math.min(maxN,6):maxN;
     const recommendation=playerRecommendation(entry),best=recommendation.best.filter(n=>n<=allowedMax),recommended=recommendation.recommended.filter(n=>n<=allowedMax);
@@ -319,13 +332,13 @@ export function setupPanel(app, entry, count, holder) {
       entry.mode === 'coop' ? h('div', { class: 'muted', style: 'margin:6px 0' }, '협력 게임: 캐릭터들이 한 팀이에요. 난이도는 게임 안에서 고릅니다.') : count===1 ? null : h('div', { class: 'cnt diff' }, h('small', { style: 'margin-right:6px' }, '난이도'), ...DIFFICULTIES.map(d =>
         h('button', { class: 'btn small' + (d === diff ? ' on' : ''), 'data-d': d, onclick: () => { diff = d; try { localStorage.setItem('ba_diff', d); } catch {} seats = draw(); render(); } }, DIFF_LABEL[d]))),
       h('div', { class: 'seats', style: 'background:#00000030;padding:12px 6px 8px' }, ...seats.map(s => h('div', { class: 'th seat' + (s.human ? ' me' : '') },
-        avatar(app, s.characterId, 58, s.human?activeBadge(app.familyProfiles):null), s.human ? '나' : app.lookup(s.characterId).name.split(' ').pop(), h('small', {}, `${s.seat + 1}번 자리`)))),
-      h('div', { class: 'muted', style: 'margin-bottom:10px' }, count===1?'혼자 플레이합니다.':entry.mode === 'coop' || diff === 'random' ? '함께할 캐릭터와 자리 순서는 판마다 무작위로 정해져요. 1번 자리부터 시작합니다.' : `${DIFF_LABEL[diff]}: 이 게임에서 실력이 ${diff === 'easy' ? '낮은' : diff === 'hard' ? '높은' : '중간인'} 캐릭터들이 앉아요. (봇 수준은 그대로)`),
+        avatar(app, s.characterId, 58, s.human?activeBadge(app.familyProfiles):null), s.human ? '나' : entry.standaloneHtml ? chooseCharacter(s) : app.lookup(s.characterId).name.split(' ').pop(), h('small', {}, `${s.seat + 1}번 자리`)))),
+      h('div', { class: 'muted', style: 'margin-bottom:10px' }, count===1?'혼자 플레이합니다.':entry.standaloneHtml?'난이도로 AI를 뽑고, 캐릭터를 직접 바꿀 수도 있어요. 선택된 자리 그대로 시작합니다.':entry.mode === 'coop' || diff === 'random' ? '함께할 캐릭터와 자리 순서는 판마다 무작위로 정해져요. 1번 자리부터 시작합니다.' : `${DIFF_LABEL[diff]}: 이 게임에서 실력이 ${diff === 'easy' ? '낮은' : diff === 'hard' ? '높은' : '중간인'} 캐릭터들이 앉아요. (봇 수준은 그대로)`),
       h('div', { class: 'row' },
         h('button', { class: 'btn small', id: 'btnRec', onclick: () => { location.hash = '#/records/' + entry.id; } }, '기록', h('small', {}, 'RECORD')),
         count>1?h('button', { class: 'btn', onclick: () => { seats = draw(); render(); } }, '다시 뽑기', h('small', {}, 'SHUFFLE')):null,
-        h('button', { class: 'btn go grow', id: 'btnStart', onclick: () => launchGame(app, launchEntry(), seats, entry.mode === 'coop' ? null : diff).catch(e => toast('실행 오류: ' + e.message)) }, '시작', h('small', {}, 'START'))),
-      netGame(entry) && count >= 2 ? h('div',{class:'row archive-multi-setup'},h('button',{class:'btn grow',id:'btnHostNet',onclick:()=>openMultiplayerHost(app,launchEntry(),count,diff)},'멀티플레이 방 만들기',h('small',{},'온라인 · 로컬 / 인간 + AI'))) : null,
+        h('button', { class: 'btn go grow', id: 'btnStart', onclick: () => entry.standaloneHtml?startStandalone():launchGame(app, launchEntry(), seats, entry.mode === 'coop' ? null : diff).catch(e => toast('실행 오류: ' + e.message)) }, '시작', h('small', {}, 'START'))),
+      !entry.standaloneHtml && netGame(entry) && count >= 2 ? h('div',{class:'row archive-multi-setup'},h('button',{class:'btn grow',id:'btnHostNet',onclick:()=>openMultiplayerHost(app,launchEntry(),count,diff)},'멀티플레이 방 만들기',h('small',{},'온라인 · 로컬 / 인간 + AI'))) : null,
       // 리본을 뗀 뒤(2026-12-01) 손님도 아카이브 → 구형 패키지에 '방 참가'(손님 역할)를 같이 둔다. 패키지는 역할마다 따로 저장돼 처음 한 번 가져와야 함
       entry.id === 'exploding-kittens' && !netGame(entry) ? h('div', {class:'row',style:'margin-top:8px;gap:8px'},
         h('button',{class:'btn grow',id:'btnLegacyEk',onclick:()=>{holder.archiveLegacy=openEkPanel(holder,'host');}}, '로컬 방 만들기',h('small',{},'구형 패키지 · 정식 멀티플레이 이식 전까지')),
@@ -334,7 +347,7 @@ export function setupPanel(app, entry, count, holder) {
   render();
   holder.replaceChildren(box);
   box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  resumeNote(app, entry, holder, box);
+  if(!entry.standaloneHtml)resumeNote(app, entry, holder, box);
 }
 
 // 이어하기: 끝나지 않은 판이 저장되어 있으면 자리 뽑기 위에 쪽지로 보여 준다(새로 시작하면 덮어씀)

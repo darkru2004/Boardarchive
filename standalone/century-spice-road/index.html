@@ -2822,7 +2822,16 @@ let current = null;
   const initialLabel = hostLabel.textContent;
   let bridgePromise = null, bootGeneration = 0, pendingSave = null, needsRetry = false;
   const getBridge = () => bridgePromise ||= import('../../platform/core/standalone-bridge.js')
-    .then(m => m.openStandaloneBridge()).catch(e => { bridgePromise = null; throw e; });
+    .then(async m => ({bridge:await m.openStandaloneBridge(),launch:m.readStandaloneLaunch(location.hash)}))
+    .catch(e => { bridgePromise = null; throw e; });
+  const openSetup = n => {
+    if (pendingSave || needsRetry) return;
+    const url = new URL('../../', location.href);
+    url.searchParams.set('setup','century-spice-road');
+    if(n)url.searchParams.set('count',String(n));
+    location.replace(url);
+  };
+  const restart = n => hosted ? openSetup(n) : boot(n);
 
   async function boot(n) {
     if (pendingSave || needsRetry) return;
@@ -2831,7 +2840,10 @@ let current = null;
       errEl.style.display = 'none';
       if (current && current.destroy) current.destroy();
       current = null;
-      const session = hosted ? await (await getBridge()).start({gameId:'century-spice-road',count:n,difficulty:'random',humanSeat:0}) : null;
+      const config = hosted ? await getBridge() : null;
+      if(hosted && (!config.launch || config.launch.count<2 || config.launch.count>5)){openSetup(n);return;}
+      if(config)n=config.launch.count;
+      const session = config ? await config.bridge.start({gameId:'century-spice-road',...config.launch}) : null;
       if (gen !== bootGeneration) return;
       count = n;
       hostLabel.textContent = initialLabel;
@@ -2848,7 +2860,7 @@ let current = null;
         standingArt: () => null,
         dialogue: { say: () => {} },
         fx: { off: muted, scope: () => ({ play: () => {}, dispose: () => {} }) },
-        onRestart: () => boot(count),
+        onRestart: () => restart(count),
         finish: res => {
           if (!session) return;
           const save = async () => {
@@ -2879,8 +2891,8 @@ let current = null;
     }
   }
 
-  document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => boot(Number(b.dataset.p))));
-  document.getElementById('newBtn').addEventListener('click', () => boot(count));
+  document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => restart(Number(b.dataset.p))));
+  document.getElementById('newBtn').addEventListener('click', () => restart(count));
   document.getElementById('sndBtn').addEventListener('click', ev => {
     muted = !muted;
     ev.currentTarget.textContent = muted ? '🔇' : '🔊';

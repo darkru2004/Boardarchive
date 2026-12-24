@@ -8,7 +8,7 @@
 - UI 목표 기준은 티켓 투 라이드 북유럽판의 완성도. 모바일 우선 목표 시안을 확정하고 게임 고유 디자인·재미·규칙·AI를 완성한다. 게임별 독립성 최우선.
 - 게임 엔진, UI, CSS, 카드/타일/토큰/주사위/조작/액션/FX/SFX 및 아트는 HTML 안에 자체 소유·내장한다. 공용 UI SDK, 테마, 레이아웃, 아트 API 런타임 호출 금지. 이전 SDK는 레거시 유지보수 및 개발 참고용이다.
 - 권한 있는 전용 아트의 완성형 이미지(고정 글자 포함)를 HTML에 적용한다. 대용량일 경우 해당 게임 소유 상대 경로 파일을 별도 승인하여 제공할 수 있다. 새로운 아트 슬롯/설치 JSON은 필수가 아니다. 무단 보호 자료 및 개인 데이터 공개 배포 금지.
-- 완성 HTML은 최종 플레이 검수 후 `standalone/<game-id>/index.html`에 원형 그대로 등록한다. 아카이브의 공용 스타일/준비 화면/게임 mount로 감싸거나 JS 모듈로 변환하지 않는다. 정상 목록 실행은 해당 문서로 직접 이동한다. 뒤로 가기로 아카이브 복귀.
+- 완성 HTML은 최종 플레이 검수 후 `standalone/<game-id>/index.html`에 원형 그대로 등록한다. 게임 화면을 아카이브 공용 스타일/게임 mount로 감싸거나 JS 모듈로 변환하지 않는다. 정상 목록에서 게임을 누르면 기존 아카이브 준비 화면(인원·AI 난이도·캐릭터 배정/직접 변경·다시 뽑기)을 표시한다. 명시적으로 시작을 누른 뒤 해당 독립 HTML로 이동한다. 준비 화면은 게임 본체 밖에만 존재한다. 뒤로 가기로 아카이브 복귀.
 - 아카이브 기록·업적·캐릭터는 아래 데이터 전용 브리지 V1만 사용한다. 새 게임에서는 이를 통합하기 전까지 최종 완료로 처리하지 않는다. 지원되는 멀티플레이는 별도로 검증된 계약만 사용하며 미지원은 선언하지 않는다.
 
 ## 2. 데이터 전용 브리지 V1 (필수)
@@ -17,11 +17,20 @@
 
 ```js
 // 완성 HTML 내부. 배포 경로 standalone/<id>/index.html 기준.
-const bridge = await import('../../platform/core/standalone-bridge.js')
-  .then(m => m.openStandaloneBridge());
-const match = await bridge.start({
-  gameId: '등록된-게임-id', count: 2, difficulty: 'random', humanSeat: 0
-});
+async function beginArchiveMatch() {
+  const m = await import('../../platform/core/standalone-bridge.js');
+  const launch = m.readStandaloneLaunch(location.hash);
+  if (!launch) {
+    const setupURL = new URL('../../', location.href);
+    setupURL.searchParams.set('setup', '등록된-게임-id');
+    location.replace(setupURL);
+    return null; // 설정 없이 게임 시작 금지.
+  }
+  const bridge = await m.openStandaloneBridge();
+  return bridge.start({gameId: '등록된-게임-id', ...launch});
+}
+const match = await beginArchiveMatch();
+// match가 null이면 즉시 실행을 중단한다.
 // match.players의 실제 좌석, 이름, ID, isBot, traits, lines,
 // color, initial, standingUrl(문자열 또는 null)을 게임에 전달한다.
 // 게임이 끝났을 때만, 모든 실제 좌석의 rank와 score를 전달한다.
@@ -34,6 +43,7 @@ const ack = await match.finish({
 
 - `openStandaloneBridge()`는 같은 출처의 Archive 등록부·캐릭터·업적 및 기존 IndexedDB를 사용한다. UI, 게임 규칙, 난수, 아트 또는 FX를 렌더링하지 않는다.
 - 매 새 게임마다 `start` 1회, 게임 종료 때 해당 match의 `finish` 1회. 재시도 시 같은 match 사용; 중복 기록 방지. 중단·리셋한 판은 저장 금지. 결과가 저장될 때까지 화면 이탈/새 게임을 피하고, 실패 시 같은 결과 재시도 제공. 실패를 성공으로 표시하지 않는다.
+- 정식 실행 시 아카이브 준비 화면이 선택한 인원·난이도·순서 있는 AI 캐릭터 ID를 URL fragment로 전달한다. `readStandaloneLaunch(location.hash)`로 읽고, `bridge.start({gameId,...launch})`로 정확히 동일한 배정을 사용한다. 재추첨 금지. 설정 누락/잘못된 값은 게임 시작 없이 아카이브 설정으로 복귀하거나 명시적 오류를 표시한다. 인간은 0번 좌석으로 배정한다. 새 게임/인원 변경도 준비 화면으로 돌아간다. 게임 본체의 자체 UI와 아트·규칙은 그대로 유지한다.
 - `count`는 등록 인원 범위, `humanSeat`는 실제 인간 좌석(기본 0). `difficulty`는 easy/normal/hard/random. 캐릭터는 아카이브 활성 명단의 영구 ID 및 게임별 성향을 사용한다. AI는 받은 성향을 게임 내부에서 사용한다. 캐릭터 대사는 받은 lines를 게임 자체 UI에서 표시한다. standingUrl이 없으면 이름/이니셜 fallback. 이미지 배열을 단일 URL로 사용하지 않는다.
 - `ranking`은 각 seat마다 한 항목, rank는 1부터, score는 유한 숫자 또는 null. 협력 게임은 registry mode:coop이며 `{coop:{won:true,score:10}}` 형식. 선택 `detail`은 4000자 이하 JSON 객체. 실제 판의 결과만 제출한다.
 - 같은 gameId로 과거 전적을 이어간다. 공통·누적 업적, 숙련도·캐릭터 관계 및 활성 가족 프로필 기록은 기존 집계 로직이 처리한다. 게임 전용 업적이 필요하면 승인된 업적 정의 및 실제 결과 데이터(detail)를 전달하는 별도 변경을 요청한다. 게임에서 임의 업적 ID를 해금하거나 기록 DB를 직접 덮어쓰지 않는다.
@@ -45,8 +55,8 @@ const ack = await match.finish({
 1. 게임 선택, 전체 규칙·카드 효과·옵션·예외 구현 가능성 확인.
 2. 모바일 목표 시안 확정.
 3. 게임 엔진·AI·게임별 UI/효과·완성 아트 내장.
-4. 실제 독립 HTML로 플레이 및 개선. 브리지 연결까지 작업. 전체 규칙, 인원, 종료, 점수, AI, 입력, 모바일/태블릿/PC, 효과, 성능, 지원 연결 검수.
-5. 완성 HTML에서 브리지 미리보기/정식 실행, 이미지 누락 fallback, 1판 결과 저장 및 업적 갱신, 동일 결과 재시도/중복 방지 확인. 사용자 최종 승인 이후만 운영 등록.
+4. 실제 독립 HTML로 플레이 및 개선. 브리지 연결까지 작업. 전체 규칙, 시작 전 인원·캐릭터·난이도 선택 및 실제 동일 배정, 종료, 점수, AI, 입력, 모바일/태블릿/PC, 효과, 성능, 지원 연결 검수.
+5. 완성 HTML에서 준비 화면 → 시작 → 선택과 동일한 인원·캐릭터·난이도 → 새 게임 시 준비 화면 복귀, 브리지 미리보기/정식 실행, 이미지 누락 fallback, 1판 결과 저장 및 업적 갱신, 동일 결과 재시도/중복 방지 확인. 사용자 최종 승인 이후만 운영 등록.
 6. Gemini 제출물: 완성 HTML 한 개(필요 시 소유 파일), 등록 항목 1개, 해당 게임 browser 검수 테스트 및 자체 엔진 검수 결과. 별도 JS 변환, 아트 JSON, 공용 SDK 복제본, 전체 등록부, precache를 제출하지 않는다.
 7. 통합 담당은 최신 main 기준 파일 그대로 등록·배포. 게임 화면·아트·규칙·AI를 임의 수정하지 않는다. 등록 ID·기존 기록 보존, 검수 실패는 원인 명시 및 개발 담당과 해결.
 
