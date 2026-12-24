@@ -31,6 +31,11 @@ Gemini Canvas, 외부 에이전트 또는 별도 개발 환경에서도 V2.0의 
 - SDK 원본은 해당 SHA에서 `python3 tools/export-sdk.py BA-SDK.zip`로 추출한다. 이 ZIP은 `sdk/`만 포함한다. 실제 호스트 계약 확인용 `platform/src/host.js`, `platform/src/netguest.js`, 등록부의 대표 항목 및 선택 엔진의 정상 연동 예제는 별도로 제공한다. 공개·허가된 코드만 전달하며 개인 설치 자산·비밀·인증 정보는 포함하지 않는다.
 - Canvas/독립 HTML과 아카이브 정식 모듈은 실행 환경을 구분한다. 독립 HTML에서는 실제 SDK 또는 동일한 계약의 개발용 어댑터를 사용하고, 어댑터 사용 범위와 실제 SDK 미검증 기능을 밝힌다. 정식 제출 시 개발용 어댑터·모의 SDK·임의 CDN을 runtime 의존성으로 남기지 않는다.
 
+### Google Drive 개발 킷 및 Gemini 자체 MD 관리
+- 공식 배포용 MD/SDK/개발 스냅샷은 Google Drive의 [01. Board Archive / 06. Gemini 개발 킷](https://drive.google.com/drive/folders/1i6G78bhhWV0A0ft8QfwL0lnwV0TLteP4)에 둔다. 이곳의 기준 SHA를 먼저 확인하며 저장소 main의 원본보다 오래된 복사본으로 작업하지 않는다.
+- Gemini가 추가로 작성하는 자체 지침·작업 기록·인계·검수 MD는 Google Drive의 [Gemini MD](https://drive.google.com/drive/folders/1zOZEJgJNUHMAb-zNrhdPvX8y5TxgeamD) 폴더 안의 `Gemini-MD.md` 한 파일에 누적·갱신한다. 별도 MD가 꼭 필요한 경우에도 이 폴더에만 업로드한다. GitHub에는 신규 Gemini MD를 생성하거나 공식 28개 MD를 독단적으로 덮어쓰지 않는다. 공식 기준 변경은 사용자 승인 후 기존 담당 MD 개정으로 처리한다.
+- 공식 개발 킷은 읽기 기준, Gemini MD는 외부 개발방 작업 기록이다. Google Drive 권한이 없어 최신 기준 조회·자체 MD 업로드를 못 하면 미수행 사실을 명시하고 사용자에게 접근 또는 파일 전달을 요청한다. 업로드·동기화를 성공했다고 꾸며내지 않는다. 개인 자산·인증 정보·비밀은 킷/기록에 넣지 않는다.
+
 ### 실제 파일 위치와 API (2026-12-23 폴더 개편 이후)
 - 신규 등록 모듈: `games/<id>/<id>.js`, 순수 규칙/AI 등이 분리되면 같은 소유 폴더에 둔다. 공유 패밀리 디렉터리는 등록부의 실제 경로를 사용한다. 테스트는 `tests/<id>.test.mjs`. 예: 기본 모듈에서 `import { createCardKit } from '../../sdk/src/card-kit.js';` (기존 `../src/card-kit.js`는 폐기 경로). 실제 모든 import를 저장소 기준으로 검사한다.
 - 호스트가 전달하는 `ctx.art(group)`는 설치된 그림을 모은 배열이며 번호 누락을 압축한다. `ctx.art(group, slot)`는 단일 그림 조회 API가 아니다. 고정 번호는 `ctx.artAt?.(group)?.[slot - 1] ?? null`로 조회한다(슬롯은 1부터, 배열은 0부터). 비어 있는 슬롯은 null/fallback, 다음 그림을 당겨 쓰지 않는다. 카드 키트 `resolveArt`는 해당 슬롯의 URL 또는 null을 반환해야 한다.
