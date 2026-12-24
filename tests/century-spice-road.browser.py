@@ -25,9 +25,10 @@ try:
             page.goto(f'http://127.0.0.1:{server.server_port}/?fast=1')
             page.click('.gcard[data-id="century-spice-road"]')
             page.wait_for_url('**/standalone/century-spice-road/index.html')
-            page.locator(f'[data-p="{count}"]').click()
+            if count != 2: page.locator(f'[data-p="{count}"]').click()
             page.wait_for_selector('.g-century-spice-road .csr-z-hand .ba-card')
             assert page.locator('#errBox').is_hidden()
+            page.wait_for_function('(n) => document.querySelectorAll(".csr-opp").length === n-1', arg=count)
             assert page.locator('.csr-opp').count() == count - 1
             assert page.locator('.csr-z-points .ba-card').count() == 5
             assert page.locator('.csr-z-market .ba-card').count() == 6
@@ -41,6 +42,35 @@ try:
             page.go_back()
             page.wait_for_selector('.gcard[data-id="century-spice-road"]')
             page.close()
+        # Real browser / IndexedDB integration. Accelerate only the test's game
+        # using the delivered rule engine, then call its normal finish callback.
+        page = browser.new_page(viewport={'width':390,'height':844})
+        page.add_init_script('window.AudioContext = undefined; window.webkitAudioContext = undefined;')
+        source = (root/'standalone/century-spice-road/index.html').read_text()
+        needle = '  render();\n  scheduleBot();\n\n  return {'
+        assert source.count(needle) == 1
+        accelerated = source.replace(needle, '''  render();
+  for(let i=0;i<2500&&!isOver(state);i++){
+    const move=botChoose(state);
+    if(!move)throw Error('test game stopped');
+    applyMove(state,move);
+  }
+  if(!isOver(state))throw Error('test game did not finish');
+  showResultBoard();
+  ctx.finish(result(state));
+  return {''')
+        page.route('**/standalone/century-spice-road/index.html',lambda r:r.fulfill(status=200,content_type='text/html',body=accelerated))
+        page.goto(f'http://127.0.0.1:{server.server_port}/standalone/century-spice-road/index.html')
+        page.wait_for_function("document.querySelector('.ba-host-left').textContent.includes('전적 저장') && !document.querySelector('.ba-host-left').textContent.includes('중') && !document.querySelector('.ba-host-left').textContent.includes('실패')")
+        saved = page.evaluate('''async () => {
+          const {createIdbStorage}=await import('/sdk/core/storage.js');
+          const st=createIdbStorage(); const rows=await st.all('records');
+          const unlocks=await st.get('settings','unlocked'); await st.close();
+          return {records:rows.map(r=>r.value),unlocks};
+        }''')
+        assert len(saved['records'])==1 and saved['records'][0]['gameId']=='century-spice-road'
+        assert saved['unlocks'].get('first-game')
+        page.close()
         browser.close()
 finally:
     server.shutdown()

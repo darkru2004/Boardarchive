@@ -1,17 +1,6 @@
 # BOARD ARCHIVE
 
-**현행 2026-12-24:** [신규 게임 개발 표준 V2.0](sdk/docs/SDK-1.0-DEVELOPMENT.md) 적용. 목표 시안 → 독립 HTML → 전용 아트 및 최종 검수 → 사용자 승인 → 병합·등록·JSON 설치 확인. 공용 디자인 폐기, 기능 엔진 및 기존 게임 보호.
-
-
-[운영 사이트](https://darkru2004.github.io/Boardarchive/)
-
-## 신규 게임 개발자 필독 — 코드 작성 전
-
-1. [SDK 신규 개발 표준](sdk/docs/SDK-1.0-DEVELOPMENT.md)과 [착수·PR 체크리스트](sdk/docs/SDK-NEW-GAME-CHECKLIST.md)를 읽는다.
-2. 최신 main SHA, 원작 규칙, 대상 인원·모드 및 모바일 UI 계획을 확인하고 **공용 엔진 선정표를 실제 코드 작성 전에 작성**한다.
-3. 적용 가능한 공용 엔진을 기반으로 UI·조작·연출까지 구현한다. 같은 기능을 자체 개발하지 않는다. 미사용은 기술 사유, 지원 부족은 담당 마스터에 개선 요청. 단순 import는 완료가 아니다.
-4. Galaxy S25 Ultra 세로 전체화면 우선, 게임별 독립 레이아웃, 아트 없이 정상 플레이, 기존 게임·저장·프로토콜·영구 ID 보존.
-5. [릴리스 게이트](docs/SDK-RELEASE-GATE.md): 최종 검수 및 사용자 승인 후 병합·등록.
+**신규 개발 V2.2:** 사용자 승인된 독립 HTML(아트·UI·게임 엔진 내장)을 직접 등록하고 공용 데이터 브리지 V1로 전적·업적·캐릭터를 연결한다. 기존 게임/저장/ID 보호. [개발 표준](sdk/docs/SDK-1.0-DEVELOPMENT.md) · [체크리스트](sdk/docs/SDK-NEW-GAME-CHECKLIST.md).
 
 ## 현행 문서
 

@@ -145,7 +145,7 @@ export async function gameRecordsView(app, root, gameId) {
   // 게임 전용 기록 보드 자리 (2단계)
   const boards = h('div', { id: 'gBoards' }); root.append(boards);
   try {   // 게임 파일이 recordBoards(records, kit)를 갖고 있으면 게임 전용 기록 보드를 그린다
-    const mod = (await import(`../../games/${entry.file}`)).default;
+    const mod = entry.file ? (await import(`../../games/${entry.file}`)).default : null;
     if (mod && typeof mod.recordBoards === 'function') boards.append(...mod.recordBoards(all, { h, fmtDate, pct, modal, DIFF_LABEL }));
   } catch (e) { console.warn('게임 전용 기록 보드를 못 그림', e); }
 

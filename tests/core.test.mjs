@@ -351,6 +351,10 @@ await test('게임 모듈 규격', 'games/index.json의 모든 게임 파일이 
   for (const [index,g] of gamesIndex.games.entries()) {
     if(slice.kind==='registry'&&!shardOwns(index,slice))continue;
     console.log('Registry contract: '+g.id);
+    if(g.standaloneHtml){
+      assert(existsSync(join(ROOT,g.standaloneHtml)),g.id+': standalone HTML missing');
+      if(!g.file)continue;
+    }
     assert(existsSync(join(ROOT, 'games', g.file)), `${g.file} 없음`);
     const imported = await import(`../games/${g.file}`), m = imported.default;
     // Existing independent engines use their own rule API, not the turn-runner interface.
@@ -637,9 +641,9 @@ await test('배포 파일', 'precache.json이 최신이다 (파일을 추가했�
   (function walk(d) { for (const n of readdirSync(d)) { if (SKIP.has(n) || n.startsWith('.')) continue; const p = join(d, n); if(['sdk/assets/ui','sdk/assets/common/backgrounds'].includes(relative(ROOT,p).split('\\').join('/')))continue; statSync(p).isDirectory() ? walk(p) : actual.push(relative(ROOT, p).split('\\').join('/')); } })(ROOT);
   const lazy=new Set(['platform/core/super-league.js','platform/core/super-league-worker.js','platform/src/super-leagueview.js','platform/core/drive-sync.js','platform/core/drive-transport.js','platform/core/drive-hash.js','platform/src/drive-syncview.js']);
   assert([...lazy].every(f=>actual.includes(f)&&!listed.has(f)),'주문형 모듈 계약');
-  const missing = actual.filter(f => !listed.has(f)&&!lazy.has(f)); assert(!missing.length, '목록에 빠짐: ' + missing.join(', '));
+  const missing = actual.filter(f => !listed.has(f)&&!lazy.has(f)&&!f.startsWith('standalone/')); assert(!missing.length, '목록에 빠짐: ' + missing.join(', '));
   const extra=[...listed].filter(f=>f!=='./'&&!actual.includes(f));assert(!extra.length,'오래된 목록: '+extra.join(', '));
-  for(const g of gamesIndex.games)assert(listed.has('games/'+g.file),`${g.id}: offline module missing`);
+  for(const g of gamesIndex.games.filter(g=>g.file))assert(listed.has('games/'+g.file),`${g.id}: offline module missing`);
 });
 await test('배포 파일', 'index.html·매니페스트가 가리키는 파일이 모두 존재한다 (아이콘·스크립트·스타일)', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');

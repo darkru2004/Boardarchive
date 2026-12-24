@@ -196,3 +196,11 @@ test('V5 runtime boot is pre-deploy only for high-risk PR or gated Pages, otherw
  for(const job of [pre,post])assert.ok(job.includes('python tests/sdk-boot.browser.py'));
  assert.doesNotMatch(w.slice(w.indexOf('  gate:'),w.indexOf('  package:')),/needs\.post_boot/);
 });
+
+test('standalone registry needs no legacy SDK file or theme; network requires separate support',()=>{
+ const e={id:'new-independent',standaloneHtml:'standalone/new-independent/index.html',compatVersion:1};
+ assert.deepEqual(registryErrors([e]),[]);
+ assert(registryErrors([{...e,net:true}]).length);
+ assert(registryErrors([{...e,standaloneHtml:'../bad.html'}]).length);
+ assert.deepEqual(focusTests([{status:'M',path:e.standaloneHtml}],[e],['tests/new-independent.browser.py','tests/uno.test.mjs']),['tests/new-independent.browser.py']);
+});

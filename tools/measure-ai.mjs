@@ -16,6 +16,7 @@ if(!id||id==='list'){
  const entry=catalog.games.find(g=>g.id===id&&!g.retired);if(!entry)throw Error('unknown/retired game '+id);
  const count=countArg===undefined?Math.max(2,entry.players.min):Number(countArg),blocks=blocksArg===undefined?5:Number(blocksArg),seed=seedArg===undefined?20261204:Number(seedArg),options=optionsArg?JSON.parse(optionsArg):{};
  if(!Number.isInteger(count)||count<entry.players.min||count>entry.players.max||gameKind(entry,count)==='solo'||!Number.isInteger(blocks)||blocks<1||!Number.isInteger(seed))throw Error('invalid count/blocks/seed; solo excluded');
+ if(!entry.file)throw Error('standalone HTML: use its own AI verification harness');
  const path=join(root,'games',entry.file),mod=(await import(pathToFileURL(path).href)).default;
  if(mod?.meta?.id!==entry.id||mod?.meta?.version!==entry.version)throw Error('catalog/module mismatch');
  const special=['bohnanza','embalming-girl'].includes(id);
