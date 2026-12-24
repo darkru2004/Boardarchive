@@ -28,6 +28,7 @@ export function focusTests(changes,entries,files){
  const prefixes=new Set(),changed=new Set(changes.map(x=>x.path));
  for(const {path:sourcePath} of changes){
   const path=legacyPath(sourcePath);
+  if(path.startsWith('standalone/')){prefixes.add(path.split('/')[1]);continue;}
   if(!path.startsWith('games/'))continue;
   const part=path.slice(6).split('/')[0].replace(/\.(?:m?js|css|json)$/i,'');
   if(part==='index')continue;

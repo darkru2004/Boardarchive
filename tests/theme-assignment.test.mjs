@@ -5,7 +5,7 @@ import {automaticThemePlan,automaticThemeRow,automaticPilotChoice} from '../sdk/
 import {normalizePilot,readPilot,writePilot,pilotPrefs} from '../sdk/src/theme-host.js';
 import {resolveDesign} from '../sdk/core/theme-engine.js';
 const registry=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url)));
-const games=[...registry.games,...(registry.archivedGames||[])];
+const games=[...registry.games,...(registry.archivedGames||[])].filter(g=>g.file);
 const app={games,uiKitPrefs:{default:'auto',games:{}},skinRecs:new Map(),portraits:new Map()};
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++};const ok=v=>{assert.ok(v);n++};
 const p=automaticThemePlan(games,app.uiKitPrefs);

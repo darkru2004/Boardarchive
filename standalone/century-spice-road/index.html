@@ -2817,13 +2817,26 @@ let current = null;
   let muted = false;
   const mountRoot = document.getElementById('mountRoot');
 
-  function boot(n) {
+  const hosted = /^https?:$/.test(location.protocol) && location.pathname.endsWith('/standalone/century-spice-road/index.html');
+  const hostLabel = document.querySelector('.ba-host-left');
+  const initialLabel = hostLabel.textContent;
+  let bridgePromise = null, bootGeneration = 0, pendingSave = null, needsRetry = false;
+  const getBridge = () => bridgePromise ||= import('../../platform/core/standalone-bridge.js')
+    .then(m => m.openStandaloneBridge()).catch(e => { bridgePromise = null; throw e; });
+
+  async function boot(n) {
+    if (pendingSave || needsRetry) return;
+    const gen = ++bootGeneration;
     try {
       errEl.style.display = 'none';
-      count = n;
       if (current && current.destroy) current.destroy();
+      current = null;
+      const session = hosted ? await (await getBridge()).start({gameId:'century-spice-road',count:n,difficulty:'random',humanSeat:0}) : null;
+      if (gen !== bootGeneration) return;
+      count = n;
+      hostLabel.textContent = initialLabel;
       const pool = [...ROSTER_50].sort(() => Math.random() - 0.5);
-      const players = Array.from({ length: n }, (_, i) => i === 0
+      const players = session?.players || Array.from({ length: n }, (_, i) => i === 0
         ? { name: '나', isBot: false, color: '#a66b28', initial: '나' }
         : (() => {
             const c = pool[(i - 1) % pool.length];
@@ -2836,7 +2849,29 @@ let current = null;
         dialogue: { say: () => {} },
         fx: { off: muted, scope: () => ({ play: () => {}, dispose: () => {} }) },
         onRestart: () => boot(count),
-        finish: res => console.log('V2.1 finish ranking:', res && res.ranking)
+        finish: res => {
+          if (!session) return;
+          const save = async () => {
+            if (pendingSave) return pendingSave;
+            hostLabel.textContent = '전적 저장 중…';
+            errEl.style.display = 'none';
+            const task = session.finish(res).then(ack => {
+              needsRetry = false;
+              hostLabel.textContent = ack.unlocked.length ? `전적 저장 · 업적 ${ack.unlocked.length}개` : '전적 저장 완료';
+            }).catch(e => {
+              needsRetry = true;
+              hostLabel.textContent = '전적 저장 실패';
+              showErr('기록 저장 실패', e.message);
+              const retry = document.createElement('button');
+              retry.textContent = '기록 저장 재시도';
+              retry.onclick = () => void save();
+              errEl.appendChild(retry);
+            }).finally(() => { pendingSave = null; });
+            pendingSave = task;
+            return task;
+          };
+          void save();
+        }
       });
       document.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', Number(b.dataset.p) === n));
     } catch (e) {

@@ -1,6 +1,6 @@
 # 현행 인수인계
 
-**현행 2026-12-24:** [신규 게임 개발 표준 V2.0](../sdk/docs/SDK-1.0-DEVELOPMENT.md) 적용. 목표 시안 → 독립 HTML → 전용 아트 및 최종 검수 → 사용자 승인 → 병합·등록·JSON 설치 확인. 공용 디자인 폐기, 기능 엔진 및 기존 게임 보호.
+**현행 2026-12-25:** [신규 게임 개발 표준 V2.2](../sdk/docs/SDK-1.0-DEVELOPMENT.md). 브리지 연동 완료한 독립 HTML 원본·등록 항목·검수 결과로 인수인계한다. 공용 렌더링/아트 JSON 변환 금지.
 
 
 2026-12-06. 신규 작업은 [현행 인덱스](INDEX.md) → [SDK](../sdk/docs/SDK-1.0-DEVELOPMENT.md) → [체크리스트](../sdk/docs/SDK-NEW-GAME-CHECKLIST.md) 순서로 시작한다. 진행 상황은 [GAME-STATUS](GAME-STATUS.md), 최신 games/index.json, 해당 PR/CI/배포를 확인한다. 규칙/AI/저장/프로토콜/기존 자산 ID 보호. [현재 연결 표준](../sdk/docs/MULTIPLAYER-STANDARD.md), [릴리스 표준](SDK-RELEASE-GATE.md) 준수. 리본 연동과 과거 Wi-Fi 1:1 지침은 역사적 기록이다. 신규 인계 MD를 생성하지 않는다.
@@ -17,7 +17,7 @@
 3. 완료 작업·수정 경로·중요 구현 결정 및 보존할 계약.
 4. 검사 종류별 실제 통과/실패/미실행, 운영 배포 SHA와 성공 기록(또는 실제 장애).
 5. 미완료·오류·충돌·외부 의존성·실기 미확인 및 필요한 자산 참조/슬롯.
-6. 외부 AI 인계 시 SDK 기준 SHA, 실제 import/ctx 계약, 정식 JS 및 소유 모듈·테스트, 변경할 등록 항목 1개, 별도 아트 JSON, 독립 HTML 사용자 승인 및 미검증 항목을 [SDK 연동 V1.0](../sdk/docs/SDK-1.0-DEVELOPMENT.md)에 맞춰 첨부한다.
+6. 외부 AI 인계 시 최신 기준 SHA, 독립 HTML 원본·데이터 브리지 V1·검수 테스트·등록 항목 하나·사용자 승인 및 미검증 항목을 [V2.2](../sdk/docs/SDK-1.0-DEVELOPMENT.md)에 맞춰 첨부한다.
 7. 다음 작업 순서와 정확한 첫 단계. 완료 작업 반복 금지, 새 방 시작 시 최신 main과 문서 재확인.
 
 [기존 인계 기록 원본](https://github.com/darkru2004/Boardarchive/blob/6b74d2f0415636a6aebc781757e09473f452f342/docs/HANDOFF.md) — 역사 자료이며 현행 지시가 아니다.

@@ -20,9 +20,11 @@ export function registryErrors(games){
  for(const g of games){
   if(typeof g.id!=='string'||!/^[a-z0-9][a-z0-9-]*$/.test(g.id)||ids.has(g.id))errors.push('invalid/duplicate game ID: '+g.id);
   ids.add(g.id);
-  if(typeof g.file!=='string'||!/^(?:[a-z0-9_][a-z0-9_-]*\/)*[a-z0-9][a-z0-9-]*\.js$/.test(g.file))errors.push(g.id+': invalid entry file');
+  const standalone=typeof g.standaloneHtml==='string'&&g.standaloneHtml===`standalone/${g.id}/index.html`;
+  if(g.standaloneHtml!=null&&(!standalone||g.net))errors.push(g.id+': invalid standalone entry or unsupported network');
+  if((!standalone||g.file!=null)&&(typeof g.file!=='string'||!/^(?:[a-z0-9_][a-z0-9_-]*\/)*[a-z0-9][a-z0-9-]*\.js$/.test(g.file)))errors.push(g.id+': invalid entry file');
   if(!Number.isInteger(g.compatVersion)||g.compatVersion<1)errors.push(g.id+': invalid compatVersion');
-  if(!g.retired&&!g.test&&!AUTO_EXCLUDED.includes(g.id)&&!THEME_IDS.includes(RECOMMENDED[g.id]))errors.push(g.id+': no valid recommended theme');
+  if(!standalone&&!g.retired&&!g.test&&!AUTO_EXCLUDED.includes(g.id)&&!THEME_IDS.includes(RECOMMENDED[g.id]))errors.push(g.id+': no valid recommended theme');
  }
  return errors;
 }
@@ -83,13 +85,22 @@ export async function runIntake({root,base,full=false}){
  const current=read('games/index.json').games;
  const errors=registryErrors(current);
  if(errors.length)throw Error(errors.join('\n'));
- for(const g of current)if(!existsSync(join(root,'games',g.file)))throw Error(g.id+': entry file missing');
+ for(const g of current){
+  if(g.file&&!existsSync(join(root,'games',g.file)))throw Error(g.id+': entry file missing');
+  if(g.standaloneHtml&&!existsSync(join(root,g.standaloneHtml)))throw Error(g.id+': standalone HTML missing');
+ }
  if(!base||!(/^[0-9a-f]{40}$/i.test(base)))throw Error('A valid base commit is required');
  const previous=JSON.parse(execFileSync('git',['show',base+':games/index.json'],{cwd:root,encoding:'utf8'})).games;
  const {characters,errors:charErrors}=parseCharacters(read('sdk/data/characters.json'));
  if(charErrors.length)throw Error('Character catalog invalid: '+charErrors.join('; '));
  const newGames=newActiveEntries(previous,current);
  for(const g of newGames){
+  if(g.standaloneHtml&&!g.file){
+   // Standalone does not pretend to have a turn-runner module. Require its actual browser acceptance test.
+   if(!existsSync(join(root,'tests',g.id+'.browser.py')))throw Error(g.id+': standalone browser test missing');
+   console.log(JSON.stringify({id:g.id,phase:'standalone-intake',ok:true,requiresBrowser:true}));
+   continue;
+  }
   const familyIds=['uno-expansion','uno-all-wild','uno-no-mercy','uno-spin','uno-golf'];
   const testFile=familyIds.includes(g.id)?'uno-family-integration.test.mjs':g.id+'.test.mjs';
   if(!existsSync(join(root,'tests',testFile)))throw Error(g.id+': required tests/'+testFile+' missing');

@@ -4,7 +4,7 @@ import {makeFx,SoundHook,fxPrefs,SFX_NAMES,SYNTH_ALIAS} from '../sdk/src/fx.js';
 import {SCENES,SCENE_ALIAS} from '../sdk/src/fxscenes.js';
 import {slotsFor,findSlot} from '../sdk/core/sounds.js';
 const common=JSON.parse(readFileSync(new URL('../sdk/core/sounds.json',import.meta.url)));
-const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games.filter(g=>!g.retired&&!g.test);
+const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games.filter(g=>g.file&&!g.retired&&!g.test);
 for(const s of common.slots.filter(s=>s.kind==='sfx'))assert.deepEqual(SYNTH_ALIAS[s.id],[s.synth,s.pitch||1]);
 const lit=new Set([...readFileSync(new URL('../sdk/src/fxscenes.js',import.meta.url),'utf8').matchAll(/fx\.sfx\(\s*['"]([^'"]+)['"]/g)].map(m=>m[1]));
 for(const id of [...lit,'hit.light','hit.heavy'])assert.equal(findSlot(slotsFor(common,null),id)?.kind,'sfx');

@@ -1,6 +1,6 @@
 {
- "build": "97da4250d3",
- "at": "2026-12-24 18:06",
+ "build": "8cc17beff9",
+ "at": "2026-12-24 18:25",
  "files": [
   "./",
   "README.md",
@@ -286,6 +286,7 @@
   "platform/core/league.js",
   "platform/core/mastery.js",
   "platform/core/relationships.js",
+  "platform/core/standalone-bridge.js",
   "platform/core/stats.js",
   "platform/data/achievements.json",
   "platform/data/aptitude.json",

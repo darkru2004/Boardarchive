@@ -1,7 +1,7 @@
 // Reproducible Stage 1 static entry-source census. Read-only; no rendering or game changes.
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const games=JSON.parse(read('games/index.json')).games;
+const games=JSON.parse(read('games/index.json')).games.filter(g=>g.file);
 const seen=new Set();
 const rows=games.map(g=>{
  if(seen.has(g.id))throw Error('duplicate game '+g.id);seen.add(g.id);

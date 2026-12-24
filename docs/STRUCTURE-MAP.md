@@ -1,8 +1,10 @@
 # 현행 저장소 구조
 
-## Direct source layout (2026-12-23)
+## Direct source layout (V2.2, 2026-12-25)
+- `standalone/<id>/index.html`: 신규 독립 HTML 원본. 공용 UI를 적용하지 않는다.
+- `platform/core/standalone-bridge.js`: 전적·업적·캐릭터 데이터 브리지 V1.
 - `sdk/`: shared runtime core, UI SDK, built-in assets, shared character data and engine documentation. Extract this directory or run `python3 tools/export-sdk.py BA-SDK.zip`.
-- `platform/`: Archive host, shell, settings, records/league views and archive-specific data. SDK ZIP은 platform을 포함하지 않는다. 외부 개발자에게 실제 host/netguest 공개 계약과 등록 항목 예제를 별도로 제공한다. [외부 AI SDK 연동 V1.0](../sdk/docs/SDK-1.0-DEVELOPMENT.md) 참조.
+- `platform/`: Archive host, shell, settings, records/league views and archive-specific data. SDK ZIP은 platform을 포함하지 않는다. 외부 개발자에게 실제 host/netguest 공개 계약과 등록 항목 예제를 별도로 제공한다. [신규 독립형 개발 V2.2](../sdk/docs/SDK-1.0-DEVELOPMENT.md) 참조.
 - `games/<id>/`: owned entry modules, rules, AI, dialogue and media. Shared UNO/Duel variants use their family directories. Registry `games/index.json` uses nested paths; game IDs, art IDs and compatibility versions stay unchanged.
 - `labs/`: independent engine experiments. SEALED scenarios and Junior are under `games/sealed/`.
 - Root `index.html`, `sw.js`, `manifest.webmanifest`, `precache.json` and `.github/workflows/` remain at deployment-required paths. No materialization step.
