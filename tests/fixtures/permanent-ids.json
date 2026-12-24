@@ -66,7 +66,8 @@
   "ready-set-bet",
   "fox-in-the-forest-duet",
   "faraway",
-  "harmonies"
+  "harmonies",
+  "century-spice-road"
  ],
  "characters": [
   "rapi",
@@ -1610,6 +1611,20 @@
    "cube-v2": 2,
    "panel": 1,
    "button": 2
+  },
+  "century-spice-road": {
+   "bg": 1,
+   "runner": 1,
+   "tray": 1,
+   "point": 6,
+   "merchant": 6,
+   "cube": 4,
+   "coin": 2,
+   "back": 2,
+   "cover": 1,
+   "ui": 4,
+   "digit": 10,
+   "icon": 2
   }
  },
  "text": {
@@ -1735,6 +1750,7 @@
   "ready-set-bet": 1,
   "fox-in-the-forest-duet": 1,
   "faraway": 1,
-  "harmonies": 1
+  "harmonies": 1,
+  "century-spice-road": 1
  }
 }

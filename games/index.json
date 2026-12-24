@@ -11021,6 +11021,139 @@
           }
         ]
       }
+    },
+    {
+      "id": "century-spice-road",
+      "name": "센추리: 향신료의 길",
+      "file": "century-spice-road/century-spice-road.js",
+      "version": "0.2.0",
+      "compatVersion": 1,
+      "category": "engine",
+      "desc": "향신료 큐브 4종을 생산·업그레이드·교환하는 카드 엔진을 짜서 점수 카드를 선점하는 실크로드 최적화 레이스.",
+      "minutes": 35,
+      "players": {
+        "min": 2,
+        "max": 5
+      },
+      "tags": [
+        "engine-building",
+        "hand-management",
+        "set-collection",
+        "spice-road"
+      ],
+      "theme": {
+        "accent": "#e4b644",
+        "glyph": "◆",
+        "table": "#5c3b28",
+        "table2": "#2c1b12"
+      },
+      "bgg": {
+        "basis": "base",
+        "checked": "2026-12-23",
+        "id": 209685,
+        "rating": 7.3,
+        "ratingSource": "https://boardgamegeek.com/boardgame/209685",
+        "weight": 1.8,
+        "weightSource": "https://boardgamegeek.com/boardgame/209685"
+      },
+      "art": {
+        "groups": [
+          {
+            "id": "bg",
+            "label": "삼나무 테이블 배경",
+            "w": 1080,
+            "h": 1920,
+            "max": 1,
+            "hint": "따뜻한 황금빛 삼나무 목재 테이블 세로 배경."
+          },
+          {
+            "id": "runner",
+            "label": "실크로드 직물 러너",
+            "w": 1080,
+            "h": 900,
+            "max": 1,
+            "hint": "크림슨/인디고 기하학 카펫 러너."
+          },
+          {
+            "id": "tray",
+            "label": "10칸 자개 캐러밴 트레이",
+            "w": 1000,
+            "h": 240,
+            "max": 1,
+            "hint": "호두나무와 자개 상감 10칸 큐브 홈."
+          },
+          {
+            "id": "point",
+            "label": "점수 카드 일러스트",
+            "w": 512,
+            "h": 768,
+            "max": 6,
+            "hint": "바자르/모스크 금박 프레임 점수 카드 배경."
+          },
+          {
+            "id": "merchant",
+            "label": "상인 카드 일러스트",
+            "w": 512,
+            "h": 768,
+            "max": 6,
+            "hint": "플럼/골드 프레임 상인 거래 씬."
+          },
+          {
+            "id": "cube",
+            "label": "향신료 원목 큐브",
+            "w": 256,
+            "h": 256,
+            "max": 4,
+            "hint": "강황(노)·사프란(빨)·카다멈(초)·시나몬(갈) 순서 투명 PNG."
+          },
+          {
+            "id": "coin",
+            "label": "보너스 동전",
+            "w": 256,
+            "h": 256,
+            "max": 2,
+            "hint": "금화(+3)·은화(+1) 순서 투명 PNG."
+          },
+          {
+            "id": "back",
+            "label": "카드 뒷면",
+            "w": 512,
+            "h": 768,
+            "max": 2,
+            "hint": "상인/점수 카드 뒷면."
+          },
+          {
+            "id": "cover",
+            "label": "아카이브 대문",
+            "w": 1000,
+            "h": 1400,
+            "max": 1
+          },
+          {
+            "id": "ui",
+            "label": "UI 패널",
+            "w": 1080,
+            "h": 240,
+            "max": 4
+          },
+          {
+            "id": "digit",
+            "label": "숫자 0~9",
+            "w": 128,
+            "h": 128,
+            "max": 10
+          },
+          {
+            "id": "icon",
+            "label": "UI 아이콘",
+            "w": 256,
+            "h": 256,
+            "max": 2
+          }
+        ]
+      },
+      "immersive": true,
+      "wide": false
     }
   ],
   "archivedGames": [
