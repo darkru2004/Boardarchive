@@ -201,6 +201,7 @@ test('standalone registry needs no legacy SDK file or theme; network requires se
  const e={id:'new-independent',standaloneHtml:'standalone/new-independent/index.html',compatVersion:1};
  assert.deepEqual(registryErrors([e]),[]);
  assert(registryErrors([{...e,net:true}]).length);
+ assert.deepEqual(registryErrors([{...e,standaloneNetwork:1,net:{guests:1,multiGuests:3}}]),[]);
  assert(registryErrors([{...e,standaloneHtml:'../bad.html'}]).length);
  assert.deepEqual(focusTests([{status:'M',path:e.standaloneHtml}],[e],['tests/new-independent.browser.py','tests/uno.test.mjs']),['tests/new-independent.browser.py']);
 });

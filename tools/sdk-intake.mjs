@@ -21,7 +21,8 @@ export function registryErrors(games){
   if(typeof g.id!=='string'||!/^[a-z0-9][a-z0-9-]*$/.test(g.id)||ids.has(g.id))errors.push('invalid/duplicate game ID: '+g.id);
   ids.add(g.id);
   const standalone=typeof g.standaloneHtml==='string'&&g.standaloneHtml===`standalone/${g.id}/index.html`;
-  if(g.standaloneHtml!=null&&(!standalone||g.net))errors.push(g.id+': invalid standalone entry or unsupported network');
+  const networkOK=g.standaloneNetwork===1&&Number.isInteger(g.net?.guests)&&g.net.guests>=1&&g.net.guests<=3&&(g.net.multiGuests==null||(Number.isInteger(g.net.multiGuests)&&g.net.multiGuests>=g.net.guests&&g.net.multiGuests<=3));
+  if(g.standaloneHtml!=null&&(!standalone||(g.net&&!networkOK)))errors.push(g.id+': invalid standalone entry or unsupported network');
   if((!standalone||g.file!=null)&&(typeof g.file!=='string'||!/^(?:[a-z0-9_][a-z0-9_-]*\/)*[a-z0-9][a-z0-9-]*\.js$/.test(g.file)))errors.push(g.id+': invalid entry file');
   if(!Number.isInteger(g.compatVersion)||g.compatVersion<1)errors.push(g.id+': invalid compatVersion');
   if(!standalone&&!g.retired&&!g.test&&!AUTO_EXCLUDED.includes(g.id)&&!THEME_IDS.includes(RECOMMENDED[g.id]))errors.push(g.id+': no valid recommended theme');
@@ -88,6 +89,7 @@ export async function runIntake({root,base,full=false}){
  for(const g of current){
   if(g.file&&!existsSync(join(root,'games',g.file)))throw Error(g.id+': entry file missing');
   if(g.standaloneHtml&&!existsSync(join(root,g.standaloneHtml)))throw Error(g.id+': standalone HTML missing');
+  if(g.standaloneHtml&&g.net&&(!existsSync(join(root,'tests',g.id+'.net.browser.py'))||!existsSync(join(root,'tests',g.id+'.net.test.mjs'))))throw Error(g.id+': standalone multiplayer browser/native tests missing');
  }
  if(!base||!(/^[0-9a-f]{40}$/i.test(base)))throw Error('A valid base commit is required');
  const previous=JSON.parse(execFileSync('git',['show',base+':games/index.json'],{cwd:root,encoding:'utf8'})).games;
@@ -95,9 +97,11 @@ export async function runIntake({root,base,full=false}){
  if(charErrors.length)throw Error('Character catalog invalid: '+charErrors.join('; '));
  const newGames=newActiveEntries(previous,current);
  for(const g of newGames){
-  if(g.standaloneHtml&&!g.file){
+  if(g.standaloneHtml){
+   if(g.players?.max>=2&&!g.net)throw Error(g.id+': multiplayer required for new multiplayer-capable standalone games');
    // Standalone does not pretend to have a turn-runner module. Require its actual browser acceptance test.
    if(!existsSync(join(root,'tests',g.id+'.browser.py')))throw Error(g.id+': standalone browser test missing');
+   if(g.net&&(!existsSync(join(root,'tests',g.id+'.net.browser.py'))||!existsSync(join(root,'tests',g.id+'.net.test.mjs'))))throw Error(g.id+': standalone multiplayer browser/native tests missing');
    console.log(JSON.stringify({id:g.id,phase:'standalone-intake',ok:true,requiresBrowser:true}));
    continue;
   }

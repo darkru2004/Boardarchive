@@ -59,7 +59,7 @@ try:
         page = browser.new_page(viewport={'width':390,'height':844})
         page.add_init_script('window.AudioContext = undefined; window.webkitAudioContext = undefined;')
         source = (root/'standalone/century-spice-road/index.html').read_text()
-        needle = '  render();\n  scheduleBot();\n\n  return {'
+        needle = '  render();\n  if(guest&&isOver(state)){networkEnded=true;showResultBoard();}\n  scheduleBot();\n\n  return {'
         assert source.count(needle) == 1
         accelerated = source.replace(needle, '''  render();
   for(let i=0;i<2500&&!isOver(state);i++){

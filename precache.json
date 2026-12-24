@@ -1,6 +1,6 @@
 {
- "build": "3129fa9cea",
- "at": "2026-12-24 22:51",
+ "build": "0839e4af05",
+ "at": "2026-12-24 23:12",
  "files": [
   "./",
   "README.md",
@@ -307,6 +307,7 @@
   "platform/src/recviews.js",
   "platform/src/relationshipview.js",
   "platform/src/seat-setup.js",
+  "platform/src/standalone-network.js",
   "platform/src/style.css",
   "platform/src/theme-master-panel.js",
   "platform/src/ui-lab.js",

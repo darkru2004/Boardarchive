@@ -37,7 +37,7 @@ const pause=async()=>{for(let i=0;i<60;i++)await Promise.resolve()};
 }
 console.log('takeover common tests PASS');
 
-const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games.filter(g=>g.net);
+const games=JSON.parse(readFileSync(new URL('../games/index.json',import.meta.url))).games.filter(g=>g.net&&!g.standaloneHtml);
 for(const g of games)for(let seed=0;seed<3;seed++){
  const m=(await import('../games/'+g.file)).default,n=g.players.max===2?2:4,seats=makeSeats(n),players=buildPlayers(seats,characters,g.id),rng=makeRng(713+seed),manager=createTakeoverManager({players,seats,characters,gameId:g.id,rng:makeRng(714+seed)});
  const state=m.newGame({players,rng,options:{mode:g.id==='cascadia'?'A':g.id==='las-vegas'?'classic':g.id==='suzume-jong'?'quick':g.id==='flash-point'?'family':'base'}});let guard=0;

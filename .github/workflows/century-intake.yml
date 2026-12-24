@@ -5,6 +5,8 @@ on:
     paths:
       - 'games/century-spice-road/**'
       - 'games/index.json'
+      - 'standalone/century-spice-road/**'
+      - 'platform/src/standalone-network.js'
       - 'tests/century-spice-road.*'
       - '.github/workflows/century-intake.yml'
 permissions:
@@ -20,4 +22,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
+      - run: node --test tests/century-spice-road.net.test.mjs
       - run: python tests/century-spice-road.browser.py
+      - run: python tests/century-spice-road.net.browser.py
+      - run: BA_CENTURY_LIVE=1 python tests/century-spice-road.net.browser.py

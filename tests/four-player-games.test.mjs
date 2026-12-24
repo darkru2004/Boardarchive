@@ -34,7 +34,7 @@ function check(g,s,v,seat){
   if(g.id==='azul')assert.ok(!('bag' in v)&&!('discard' in v));
   projections++;
 }
-for(const g of games.filter(g=>g.net)){
+for(const g of games.filter(g=>g.net&&!g.standaloneHtml)){
   const m=(await import('../games/'+g.file)).default;
   const configs=g.players.max===2?[[2,2]]:[[Math.max(3,g.players.min),3],[4,4],[Math.min(g.players.max,6),4]];
   for(let a=0;a<configs.length;a++){
