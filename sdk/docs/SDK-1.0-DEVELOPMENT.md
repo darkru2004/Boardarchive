@@ -18,9 +18,34 @@
 9. 게임 전용 아트 제작 및 HTML 직접 적용.
 10. 전체 아트 적용 HTML 최종 플레이·검수.
 11. 사용자 최종 완성 승인.
-12. 아트 제거 실행 HTML 및 아카이브 호환 코드 병합.
+12. 아트 제거 실행 HTML 및 아카이브 호환 정식 코드 후보 준비·통합 검수 후 병합.
 13. 별도 아트 JSON 제공.
 14. 아카이브 등록 및 JSON 설치 후 정상 실행 확인.
+
+## 2-1. 외부 AI 개발용 SDK 연동 표준 V1.0 (2026-12-24)
+
+Gemini Canvas, 외부 에이전트 또는 별도 개발 환경에서도 V2.0의 완성·사용자 승인 기준을 동일하게 적용한다. 외부 개발자는 게임 개발과 독립 플레이 검수까지 담당하고, 아카이브 통합 담당은 최신 main 대조·검수·승인된 병합·등록을 담당한다. 개발방은 승인 전 운영 main에 등록·배포하지 않는다.
+
+### 개발 착수 전 전달할 기준 자료
+- 최신 main의 고정 커밋 SHA, 이 문서, [체크리스트](SDK-NEW-GAME-CHECKLIST.md), [구조 지도](../../docs/STRUCTURE-MAP.md), 선택한 기능 엔진 상세 MD와 실제 API 소스를 제공한다. 문서의 옛 경로·기억·추정 API보다 고정 SHA의 실제 소스가 우선이다.
+- SDK 원본은 해당 SHA에서 `python3 tools/export-sdk.py BA-SDK.zip`로 추출한다. 이 ZIP은 `sdk/`만 포함한다. 실제 호스트 계약 확인용 `platform/src/host.js`, `platform/src/netguest.js`, 등록부의 대표 항목 및 선택 엔진의 정상 연동 예제는 별도로 제공한다. 공개·허가된 코드만 전달하며 개인 설치 자산·비밀·인증 정보는 포함하지 않는다.
+- Canvas/독립 HTML과 아카이브 정식 모듈은 실행 환경을 구분한다. 독립 HTML에서는 실제 SDK 또는 동일한 계약의 개발용 어댑터를 사용하고, 어댑터 사용 범위와 실제 SDK 미검증 기능을 밝힌다. 정식 제출 시 개발용 어댑터·모의 SDK·임의 CDN을 runtime 의존성으로 남기지 않는다.
+
+### 실제 파일 위치와 API (2026-12-23 폴더 개편 이후)
+- 신규 등록 모듈: `games/<id>/<id>.js`, 순수 규칙/AI 등이 분리되면 같은 소유 폴더에 둔다. 공유 패밀리 디렉터리는 등록부의 실제 경로를 사용한다. 테스트는 `tests/<id>.test.mjs`. 예: 기본 모듈에서 `import { createCardKit } from '../../sdk/src/card-kit.js';` (기존 `../src/card-kit.js`는 폐기 경로). 실제 모든 import를 저장소 기준으로 검사한다.
+- 호스트가 전달하는 `ctx.art(group)`는 설치된 그림을 모은 배열이며 번호 누락을 압축한다. `ctx.art(group, slot)`는 단일 그림 조회 API가 아니다. 고정 번호는 `ctx.artAt?.(group)?.[slot - 1] ?? null`로 조회한다(슬롯은 1부터, 배열은 0부터). 비어 있는 슬롯은 null/fallback, 다음 그림을 당겨 쓰지 않는다. 카드 키트 `resolveArt`는 해당 슬롯의 URL 또는 null을 반환해야 한다.
+- 실제 호스트의 `ctx.standingArt(id)`, `ctx.avatar(seat,size)`, `ctx.standingAvatars`, `ctx.dialogue.say(seat,key,options)`, `ctx.fx.scope(root)`, `ctx.numberMotion` 등은 최신 소스의 계약·지원 범위를 확인한다. 존재하지 않는 메서드명이나 외부 개발용 가짜 객체를 정식 계약으로 가정하지 않는다. 캐릭터 목록은 현재 `sdk/data/characters.json`의 활성 데이터/ID를 사용한다(인원수 하드코딩 금지).
+- `meta`와 등록 항목의 id/name/version/compatVersion/players/net을 일치시킨다. `result(state)`는 공용 기록 계약의 `ranking`을 제공하며 `ctx.finish(result)` 호출 및 `mount`의 destroy를 확인한다. `ranks` 등 별도 이름만 반환하는 것은 실제 호스트/runner 계약을 충족하지 않는다. 정확한 필드와 참고 형태는 실제 SDK·호스트를 대조한다.
+- 멀티플레이는 [멀티플레이 표준](MULTIPLAYER-STANDARD.md)대로 실제 `ctx.net` 권한·좌석·viewFor·행동·재접속을 구현/검수한 범위만 표시한다. AI 5인 플레이는 인간 5인 연결의 근거가 아니며, 인간은 현 규격 최대 4명이다. 지원하지 않으면 meta/index에서 net 지원을 선언하지 않는다.
+
+### 외부 개발 최종 제출 — 통합 담당에게 전달
+1. 독립 실행 HTML(전용 아트 적용, 사용자 최종 검수본) 및 승인 기록.
+2. 아트를 분리한 정식 JS 모듈(단일 파일이면 JS 한 개, 분리했다면 해당 게임 소유 폴더의 전체 필수 파일과 테스트). 저장소 전체 복사본, 공용 SDK 수정본, 예전 등록부 전체, precache를 덮어쓰는 패키지는 제출하지 않는다.
+3. 등록 항목 하나(JSON 객체 또는 변경 요청으로 전달): `file: "<id>/<id>.js"`, 실제 meta, 모든 사용하는 art.groups의 ID/크기/최대 슬롯/번호 의미(숫자·아이콘·UI·표지·대사 등 누락 금지), 필요할 때만 실제 구현된 net/dialoguePack 등의 지원 정보. 통합 담당은 **최신 main의 games/index.json에 해당 항목만** 추가·갱신하고 타 게임 항목과 영구 ID를 보존한다. 등록용 메타데이터와 사용자 설치용 자산 JSON은 서로 다른 파일이다.
+4. 별도 `boardarchive-assets` v1 JSON(사용 가능한 모든 전용 자산, 등록 슬롯과 동일한 ID/순서, 미설치 칸 null); 사용자가 설치할 파일이지 공개 저장소 커밋 대상이 아니다.
+5. 기준 SHA, 목표 시안·승인 여부, 기능 엔진 선정표, 인원별 200판 및 실제 UI/기기/지원 연결 검수 결과·실패·미실행, 부분/무자산 실행, 필요한 아트 슬롯, 알려진 한계를 함께 보고한다.
+
+통합 담당은 최신 main과 재대조하고, 정식 SDK로 실제 mount/입력/카드·숫자·아트/캐릭터/FX/종료·기록/연결을 검사하며 [릴리스 게이트](../../docs/SDK-RELEASE-GATE.md)를 적용한다. SDK import 성공, Canvas 실행, 단위 테스트 합격, AI 자동 완주만으로 아카이브 통합 합격·배포 완료라고 하지 않는다. 불일치는 대상 게임 소유 범위에서 해결하고 공용 SDK/타 게임 변경은 별도 승인 범위로 분리한다.
 
 ## 3. 공용 시스템 정책
 - 폐기: 공용 테마·배경·버튼·패널 디자인, 공용 UI 프리셋 강제 적용 및 일괄 디자인.
@@ -48,7 +73,7 @@
 | 두꺼운 패 / 마작패 | [sdk/src/tile-kit.js](../src/tile-kit.js) createTileKit, [sdk/core/tile-model.js](../core/tile-model.js) | 앞/뒷면·두께·정렬·이동; 선택형, 비공개 패 식별자 보호. [TILE-ENGINE.md](TILE-ENGINE.md) |
 | 주사위 | [sdk/src/dice-presenter.js](../src/dice-presenter.js) createDicePresenter, [sdk/core/dice.js](../core/dice.js) | 확정된 값만 표시. 표시 RNG와 게임 RNG 분리, 첫/복원 뷰 정적 |
 | FX·SFX·BGM | [sdk/src/fx.js](../src/fx.js), [sdk/src/fxscenes.js](../src/fxscenes.js), [sdk/core/sounds.json](../core/sounds.json) | ctx.fx.scope(root), fx.play, fx.sfx, ctx.bgm. 동일 사건 중복 효과 금지 |
-| 캐릭터·대사 | [sdk/core/characters.js](../core/characters.js), [sdk/core/dialogue.js](../core/dialogue.js) | 20인 원본 유지; 경쟁/심리전에는 사건별 대사, 솔로에 무의미한 강제 적용 금지 |
+| 캐릭터·대사 | [sdk/core/characters.js](../core/characters.js), [sdk/core/dialogue.js](../core/dialogue.js) | 현행 전체 활성 캐릭터·원본 ID 및 성향 유지; 경쟁/심리전에는 사건별 대사, 솔로에 무의미한 강제 적용 금지 |
 | 연결망/물류 | [sdk/core/network-engine.js](../core/network-engine.js), [sdk/core/network-flow.js](../core/network-flow.js), [sdk/src/network-renderer.js](../src/network-renderer.js) | 그래프·노선·자원 흐름; 멀티플레이와 별개. 게임 규칙과 AI 검증 후 도입 |
 | 멀티플레이 | [sdk/core/netplay.js](../core/netplay.js), [sdk/core/online-link.js](../core/online-link.js), [platform/src/netui.js](../../platform/src/netui.js) | 지원 대상으로 승인된 게임만. 방장 권위, 좌석별 뷰, 재접속/대타 |
 | 성능·수명 | [sdk/core/render-budget.js](../core/render-budget.js), [platform/src/host.js](../../platform/src/host.js) | 공용 렌더 예산, destroy/dispose, 타이머·리스너·RAF 정리 |
@@ -56,7 +81,7 @@
 
 ### 신규 게임 시작 도구 및 실제 적용 참고 (P1)
 
-`node tools/new-game-start.mjs <game-id>`는 14개 엔진 착수표를 출력한다. 최신 원격 main과 대조한 뒤 각 항목에 실제 행동·미사용 사유를 채운다. `--module`은 규칙 모듈/화면 생명주기 시작 코드를 표준출력으로 제공한다. 파일 생성·등록·자동 적용·배포 차단은 하지 않는다. 미구현 화면은 의도적으로 실패하며 완성 게임으로 등록하면 안 된다.
+`node tools/new-game-start.mjs <game-id>`는 14개 엔진 착수표를 출력한다. 최신 원격 main과 대조한 뒤 각 항목에 실제 행동·미사용 사유를 채운다. `--module`은 규칙 모듈/화면 생명주기 시작 코드를 표준출력으로 제공한다. 파일 생성·등록·자동 적용·배포 차단은 하지 않는다. 미구현 화면은 의도적으로 실패하며 완성 게임으로 등록하면 안 된다. 도구 출력의 구형 테마 V4 참고 항목은 기존 호환용이며 신규 게임에는 공용 디자인 적용 의무로 해석하지 않는다.
 
 | 기믹 | 실제 구현에서 먼저 읽을 위치 | 필수 연결 방식 |
 |---|---|---|
@@ -73,12 +98,12 @@
 예제는 참고 구현이지 전체 품질 합격 인증이 아니다. 게임별 특수 레이아웃·원작 비율·비공개 정보·기존 계약을 유지한다. 스캐폴드는 기본 생명주기만 제공하고 규칙·AI·실제 UI를 생성하지 않는다.
 
 ## 부록: 구현 계약
-- 정식 모듈 기본: games/<id>.js, games/index.json, tests/<id>.test.mjs. 복잡한 순수 규칙은 필요한 경우 별도 모듈로 분리하되 하나의 등록 진입점을 유지한다. 새 통짜 HTML/iframe 패키지 방식 금지; 기존 예외는 그대로 유지.
-- default export: meta, newGame, currentSeat, isOver, legalMoves, applyMove, botChoose, result, mount. meta와 registry의 id/name/version/players 및 연결 지원 계약 확인. 기존 legacy net.guests와 registry multiGuests 확장 의미는 연결 표준을 따른다. result에는 ranking을 포함하고 ctx.finish(result)로 공용 기록/결과 처리. mount는 destroy 반환.
+- 정식 모듈 기본: `games/<id>/<id>.js`, `games/index.json`의 해당 항목, `tests/<id>.test.mjs`. 복잡한 순수 규칙은 필요한 경우 별도 모듈로 분리하되 하나의 등록 진입점을 유지한다. 독립 HTML은 제작·검수용 산출물이고 운영 등록은 정식 SDK 모듈로 한다. 새 통짜 HTML/iframe 등록 방식은 금지; 기존 예외는 유지.
+- default export: meta, newGame, currentSeat, isOver, legalMoves, applyMove, botChoose, result, mount; 연결 지원 시 viewFor. meta와 registry의 id/name/version/players 및 연결 지원 계약 확인. 기존 legacy net.guests와 registry multiGuests 확장 의미는 연결 표준을 따른다. result에는 ranking을 포함하고 ctx.finish(result)로 공용 기록/결과 처리. mount는 destroy 반환.
 - 규칙의 무작위는 전달받은 rng만 사용. state는 JSON 가능, UI 노드·함수·Map/Set·타이머·비공개 외부 상태 금지. AI는 legalMoves 내 선택, 불법 수 및 교착 금지. 원작 판본과 다른 부분은 명시.
 - save/autosave, compatVersion, protocolVersion, asset schemaVersion은 독립 계약이다. 화면 수정만으로 연결 버전을 올리지 않는다. 신규 compatVersion 1; 기존 저장 및 ID 변경 금지.
 - CSS는 게임 루트에 격리(.g-<id>), 공용 폰트 var(--fk)/var(--fd), data-skin/ctx.ui 적절히 사용. 공용 기능이나 설정을 덮어쓰지 않는다.
-- 모든 게임은 SDK/이미지/음원 미설치 및 효과 OFF 상태에서 플레이 가능. 임의의 CDN/외부 런타임 의존성 추가 금지.
+- 정식 게임은 현재 SDK를 사용하며 개인 이미지/음원 미설치 및 효과 OFF 상태에서도 플레이 가능. 임의의 CDN/외부 런타임 의존성 추가 금지.
 
 ## 부록: 모바일 및 아트 호환 계약
 - Galaxy S25 Ultra 모바일 세로 전체화면 최우선. 불필요한 상단 게임 제목, 중복 상태, 장식 여백 제거. 제목은 필요 정보(판본/케이스 등)와 구분. 일반 플레이 페이지 스크롤 0을 목표로 하되 필수 정보·합법 행동을 잘라 숨기지 않는다. 큰 지도/긴 손패·로그는 해당 영역에서 팬/줌/스크롤/팝업. 예외 사유 보고.
