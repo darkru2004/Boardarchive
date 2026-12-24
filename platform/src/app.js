@@ -95,6 +95,14 @@ const app = {
   },
   startSetup(entry, count, holder) {
     if (app.tab !== 'home') return;
+    // Standalone deliveries own their viewport, artwork and UI. No archive mount.
+    if (entry.standaloneHtml) {
+      if (document.body.classList.contains('playing')) return;
+      const expected = `standalone/${entry.id}/index.html`;
+      if (entry.standaloneHtml !== expected) throw Error('Invalid standalone game path');
+      location.assign(new URL(entry.standaloneHtml, document.baseURI));
+      return;
+    }
     holder = holder || document.getElementById('setupHolder');
     if (!holder) return;
     if (document.body.classList.contains('playing')) return;

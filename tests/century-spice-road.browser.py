@@ -20,26 +20,28 @@ try:
             errors = []
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Century card kit:' in m.text else None)
+            page.add_init_script('window.AudioContext = undefined; window.webkitAudioContext = undefined;')
             page.route(re.compile(r'https://fonts\.(googleapis|gstatic)\.com/.*'), lambda r: r.fulfill(status=200, body='', content_type='text/css'))
             page.goto(f'http://127.0.0.1:{server.server_port}/?fast=1')
             page.click('.gcard[data-id="century-spice-road"]')
-            page.wait_for_selector('#setup .seat')
-            page.click(f'#setup [data-n="{count}"]')
-            assert page.locator('#btnHostNet').count() == 0
-            page.click('#btnStart')
+            page.wait_for_url('**/standalone/century-spice-road/index.html')
+            page.locator(f'[data-p="{count}"]').click()
             page.wait_for_selector('.g-century-spice-road .csr-z-hand .ba-card')
+            assert page.locator('#errBox').is_hidden()
             assert page.locator('.csr-opp').count() == count - 1
             assert page.locator('.csr-z-points .ba-card').count() == 5
             assert page.locator('.csr-z-market .ba-card').count() == 6
-            starter = page.locator('.csr-z-hand button[data-card-id$="_p"]')
-            starter.wait_for()
-            page.wait_for_selector('.csr-z-hand button.is-selectable[data-card-id$="_p"]')
-            starter.click()
+            assert page.evaluate("document.querySelector('#mountRoot').getBoundingClientRect().width === innerWidth")
+            assert page.evaluate("document.querySelector('#mountRoot').getBoundingClientRect().bottom === innerHeight")
+            page.wait_for_function("Array.from(document.images).every(i => i.complete && i.naturalWidth > 0)")
+            page.locator('.csr-z-hand button.is-selectable[data-card-id$="_p"]').click()
             page.wait_for_selector('.csr-z-played [data-card-id$="_p"]')
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
             assert not errors, errors
+            page.go_back()
+            page.wait_for_selector('.gcard[data-id="century-spice-road"]')
             page.close()
         browser.close()
 finally:
     server.shutdown()
-print('Century actual archive host: 2/5 players, mobile/desktop, no-art, starter move passed')
+print('Century standalone original: 2/5 players, mobile/desktop, embedded art, full viewport, starter move and return passed')
