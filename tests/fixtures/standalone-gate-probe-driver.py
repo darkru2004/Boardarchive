@@ -11,4 +11,5 @@ def reconnect(frame,cfg):
 def play_network(frames,cfg):
     for seat in sorted(cfg['seats']):
         frame=frames[cfg['seats'].index(seat)]
-        frame.locator('#advance').click(timeout=45000)
+        expect(frame.locator('#advance')).to_have_attribute('data-seat',str(seat),timeout=30000)
+        frame.locator('#advance').click(timeout=30000)

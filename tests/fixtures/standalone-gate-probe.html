@@ -7,9 +7,9 @@ const results=n=>({ranking:Array.from({length:n},(_,seat)=>({seat,rank:seat+1,sc
 if(location.hash==='#ba_network=1'){
  window.BAStandaloneNetwork={version:1,viewFor:s=>({...s}),status:s=>{status.textContent=s},setRetry(fn){retry.hidden=!fn;retry.onclick=fn},destroy(){},mount({players,seat,net,finish}){
   let state,live=true;
-  const paint=()=>{advance.disabled=!live||!state||state.turn!==seat||state.finished};
+  const paint=()=>{advance.disabled=!live||!state||state.turn!==seat||state.finished;advance.dataset.seat=seat;advance.dataset.turn=state?.turn??-2;};
   if(net.role==='host'){
-   state={turn:0,finished:false,count:players.length};
+   state={turn:players.findIndex(p=>!p.isBot),finished:false,count:players.length};
    function step(){state.turn++;while(state.turn<players.length&&players[state.turn].isBot)state.turn++;if(state.turn>=players.length){state.finished=true;state.turn=-1;}net.publish(state);paint();if(state.finished)finish(results(players.length));}
    net.onMove((i,m)=>{if(m.type!=='next'||i!==state.turn||state.finished)return false;step();return true});
    advance.onclick=()=>{if(state.turn===seat)step()};net.publish(state);

@@ -199,6 +199,8 @@ def network(browser,base,relay_port,count,humans):
             for pg in pages[1:]:
                 pg.click('#btnJoin');pg.click('#btnJoinOnline');pg.select_option('#onlineGame',ID);pg.fill('#onlineCode',code);pg.click('#onlineJoinGo')
             h.wait_for_function(f"document.body.innerText.includes('인간 {humans}명 · AI {count-humans}명')",timeout=45000)
+            expect(h.locator('#onlineStart')).to_be_enabled(timeout=45000)
+            host_seat=int(h.locator('#netSeatPreview [data-seat]',has_text='방장').get_attribute('data-seat'))
             h.click('#onlineStart',timeout=45000)
         else:
             h.click('#btnHostLocal')
@@ -206,6 +208,8 @@ def network(browser,base,relay_port,count,humans):
             h.wait_for_selector('#netRoom',timeout=30000);code=h.inner_text('#netRoom').strip()
             for i,pg in enumerate(pages[1:],1):
                 pg.click('#btnJoin');pg.click('#btnJoinLocal');pg.fill('#netRoomInput',code);pg.select_option('#netJoinSlot',str(i));pg.click('#netJoinGo')
+            expect(h.locator('#netLocalStart')).to_be_enabled(timeout=45000)
+            host_seat=int(h.locator('#netSeatPreview [data-seat]',has_text='방장').get_attribute('data-seat'))
             h.click('#netLocalStart',timeout=45000)
         for pg in pages:
             pg.wait_for_selector('#standaloneNetworkFrame',timeout=45000)
@@ -213,7 +217,7 @@ def network(browser,base,relay_port,count,humans):
         frames=[p.frame_locator('#standaloneNetworkFrame') for p in pages]
         for pg in pages[1:]:wait_for(pg,"()=>window.__baAcceptance().in.start>0 && window.__baAcceptance().in.view>0")
         initial=[observe(pg) for pg in pages]
-        seats=[0]+[x['seats'][-1] for x in initial[1:]]
+        seats=[host_seat]+[x['seats'][-1] for x in initial[1:]]
         assert len(set(seats))==humans and all(0<=s<count for s in seats),'wrong network seats'
         cfg={'gameId':ID,'count':count,'humans':humans,'seats':seats,'mode':MODE}
         # Lose a real connection and restore via game-provided reconnect UI, without replacing its engine.
@@ -225,7 +229,8 @@ def network(browser,base,relay_port,count,humans):
         driver.play_network(frames,cfg)
         s=verify_record(h,base,cfg)
         assert sum(bool(x.get('remote')) for x in s['records'][0]['players'])==humans-1,'incorrect human/AI split'
-        assert s['records'][0]['players'][seats[1]].get('substituteId'),'host never recorded AI takeover'
+        assert next(x['seat'] for x in s['records'][0]['players'] if x['human'])==host_seat,'host actual seat mismatch'
+        assert next(x for x in s['records'][0]['players'] if x['seat']==seats[1]).get('substituteId'),'host never recorded AI takeover'
         for i,pg in enumerate(pages[1:],1):
             wait_for(pg,"()=>window.__baAcceptance().in.end>0")
             o=observe(pg)
