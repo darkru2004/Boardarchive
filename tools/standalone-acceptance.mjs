@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {isDeepStrictEqual} from 'node:util';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {currentIds,diffIds,nextSnapshot} from './permanent-ids.mjs';
 
 export const sha256=b=>createHash('sha256').update(b).digest('hex');
 const json=(root,p)=>JSON.parse(readFileSync(join(root,p),'utf8'));
@@ -105,15 +106,22 @@ export function plan(root,base){
  const paths=git(root,['diff','--name-only','--no-renames',base,'HEAD']).split('\n').filter(Boolean);
  return {entries:candidates(prior,current,paths),paths};
 }
+export function verifyPermanentSnapshot(before,after,current){
+ const diff=diffIds(before,current);
+ if(diff.missing.length||diff.shrunk.length)throw Error('Permanent ID removal or compatibility regression');
+ if(!isDeepStrictEqual(after,nextSnapshot(before,current)))throw Error('Permanent ID snapshot must be the exact additive generated result (node tools/permanent-ids.mjs --add)');
+}
 export function verifyScope(root,base,entries,paths){
  if(!entries.length)return;
- const allow=new Set(['games/index.json','precache.json',...entries.flatMap(g=>filesFor(g.id,g.players.max>=2))]);
+ const allow=new Set(['games/index.json','precache.json','tests/fixtures/permanent-ids.json',...entries.flatMap(g=>filesFor(g.id,g.players.max>=2))]);
  const extra=paths.filter(p=>!allow.has(p)&&!entries.some(g=>p.startsWith(`standalone/${g.id}/`)));
  if(extra.length)throw Error('Candidate PR may not alter platform, gate, or other games: '+extra.join(', '));
  const before=JSON.parse(git(root,['show',base+':games/index.json']));
  const after=json(root,'games/index.json');
  const ids=new Set(entries.map(g=>g.id));
  if(!isDeepStrictEqual({...before,games:before.games.filter(g=>!ids.has(g.id))},{...after,games:after.games.filter(g=>!ids.has(g.id))}))throw Error('Unrelated registry/archived entries changed');
+ const snapshot='tests/fixtures/permanent-ids.json';
+ verifyPermanentSnapshot(JSON.parse(git(root,['show',base+':'+snapshot])),json(root,snapshot),currentIds(root));
 }
 export async function run(root,base,{staticOnly=false}={}){
  const {entries,paths}=plan(root,base);

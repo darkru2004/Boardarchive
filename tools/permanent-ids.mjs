@@ -73,6 +73,10 @@ export function mergeIds(old, cur) {
   return out;
 }
 
+export function nextSnapshot(old, cur) {
+  return { _doc: '영구 ID 목록 — 추가만 가능. 사라진 id를 여기서 지우지 말 것(tools/permanent-ids.mjs --add 로만 갱신)', ...mergeIds(old, cur) };
+}
+
 export const readSnapshot = () => existsSync(SNAPSHOT) ? JSON.parse(readFileSync(SNAPSHOT, 'utf8')) : null;
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -82,8 +86,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   for (const x of d.shrunk) console.log('❌ 줄어듦  ' + x);
   for (const x of d.added) console.log('➕ 새로 생김 ' + x);
   if (process.argv.includes('--add')) {
-    const m = mergeIds(old, cur);
-    writeFileSync(SNAPSHOT, JSON.stringify({ _doc: '영구 ID 목록 — 추가만 가능. 사라진 id를 여기서 지우지 말 것(tools/permanent-ids.mjs --add 로만 갱신)', ...m }, null, 1) + '\n');
+    writeFileSync(SNAPSHOT, JSON.stringify(nextSnapshot(old, cur), null, 1) + '\n');
     console.log(`목록 저장: ${d.added.length}개 추가`);
   } else if (!d.missing.length && !d.shrunk.length && !d.added.length) console.log('변화 없음');
   if (d.missing.length || d.shrunk.length) process.exitCode = 1;

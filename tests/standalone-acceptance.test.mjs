@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {candidates,filesFor,submissionErrors,verifyTap,verifySimulationTap,sha256} from '../tools/standalone-acceptance.mjs';
+import {candidates,filesFor,submissionErrors,verifyTap,verifySimulationTap,verifyPermanentSnapshot,sha256} from '../tools/standalone-acceptance.mjs';
 const g={id:'test-gate',version:'1',players:{min:2,max:3},standaloneHtml:'standalone/test-gate/index.html',acceptanceVersion:1,standaloneNetwork:1,net:{guests:1,multiGuests:2}};
 test('new and changed accepted games are gated; untouched legacy games are not',()=>{
  assert.deepEqual(candidates([], [g],['games/index.json']),[g]);
@@ -39,4 +39,16 @@ test('missing files, stale hash, approval, failure or missing scenarios reject; 
   const errors=submissionErrors(r,g,{checkHistory:false}).join(' ');
   for(const expected of ['approval','SHA-256','jsSyntax','simulation'])assert.ok(errors.includes(expected),errors);
  }finally{rmSync(r,{recursive:true,force:true});}
+});
+
+import {nextSnapshot} from '../tools/permanent-ids.mjs';
+test('candidate permanent ID snapshot is generated exactly and may add but never remove or alter unrelated IDs',()=>{
+ const old={games:['existing'],characters:['c'],achievements:['a'],sound:{all:['s']},art:{},text:{},compat:{existing:2}};
+ const cur={...old,games:['existing','test-gate'],compat:{existing:2,'test-gate':1}};
+ const base=nextSnapshot(old,old), expected=nextSnapshot(base,cur);
+ verifyPermanentSnapshot(base,expected,cur);
+ assert.throws(()=>verifyPermanentSnapshot(base,base,cur));
+ assert.throws(()=>verifyPermanentSnapshot(base,{...expected,characters:['c','fake']},cur));
+ assert.throws(()=>verifyPermanentSnapshot(base,expected,{...cur,compat:{existing:1,'test-gate':1}}));
+ assert.throws(()=>verifyPermanentSnapshot(base,expected,{...cur,characters:[]}));
 });
