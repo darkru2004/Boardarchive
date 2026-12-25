@@ -66,6 +66,7 @@ const ack = await match.finish({
   "name": "게임 이름",
   "version": "1.0.0",
   "compatVersion": 1,
+  "acceptanceVersion": 1,
   "players": {"min": 2, "max": 4},
   "standaloneHtml": "standalone/my-original-game/index.html",
   "standaloneNetwork": 1,
