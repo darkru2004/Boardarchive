@@ -1,4 +1,4 @@
-// Developer-only, read-only scaffold. Never registers a game or writes files.
+// Legacy module developer-only, read-only scaffold. New HTML uses sdk/docs/DEVELOPMENT.md. Never registers a game or writes files.
 import {execFileSync} from 'node:child_process';
 const engines=[
  ['map','지도·격자·카메라','mountBoardMap / mountGrid / BoardSpace','games/railroad-ink/railroad-ink.js; games/food-chain-island/food-chain-island.js'],
@@ -7,13 +7,13 @@ const engines=[
  ['token','토큰·자원','ctx.tokens.mount / createTokenEffects','games/for-northwood/for-northwood.js; games/machi-koro-2/machi-koro-2.js'],
  ['dice','주사위','createDicePresenter','games/railroad-ink/railroad-ink.js; games/machi-koro-2/machi-koro-2.js'],
  ['drag','드래그·슬라이딩','BoardDrag.mount / BoardSlide','games/tiny-towns/tiny-towns-preview.mjs; games/railroad-ink/railroad-ink.js'],
- ['theme','테마 V4·UI','RECOMMENDED / V4 대상 / ctx.ui.role','sdk/docs/THEME-STANDARD.md; games/for-northwood/for-northwood.js'],
+ ['theme','테마 V4·UI','RECOMMENDED / V4 대상 / ctx.ui.role','sdk/docs/ENGINE-REFERENCE.md; games/for-northwood/for-northwood.js'],
  ['fx','FX','ctx.fx.scope / play','games/food-chain-island/food-chain-island.js'],
  ['sfx','SFX','fx.sfx','games/for-northwood/for-northwood.js'],
  ['number','숫자 모션','ctx.numberMotion.popup','games/railroad-ink/railroad-ink.js'],
  ['ai','캐릭터 AI','botChoose / legalMoves','games/railroad-ink/railroad-ink.js; games/machi-koro-2/machi-koro-2-engine.js'],
  ['dialogue','대사','ctx.dialogue.say','games/machi-koro-2/machi-koro-2.js'],
- ['net','멀티플레이','meta.net / viewFor / ctx.net','games/railroad-ink/railroad-ink.js; sdk/docs/MULTIPLAYER-STANDARD.md'],
+ ['net','멀티플레이','meta.net / viewFor / ctx.net','games/railroad-ink/railroad-ink.js; sdk/docs/INTEGRATION.md'],
  ['flow','연결망·물류','createNetwork','games/railroad-ink/railroad-ink.js']
 ];
 const args=process.argv.slice(2), id=args[0], mode=args.includes('--module')?'module':'plan';
@@ -33,7 +33,7 @@ if(!id||! /^[a-z0-9][a-z0-9-]*$/.test(id)){
  console.log([
   '// Copy into games/'+id+'/'+id+'.js after filling the engine plan. Implement rules module first.',
   "import rules from './"+id+"-rules.js';",
-  '// See sdk/docs/SDK-1.0-DEVELOPMENT.md for engine-specific recipes; add only selected imports.',
+  '// See sdk/docs/ENGINE-REFERENCE.md for engine-specific recipes; add only selected imports.',
   'export const meta = rules.meta;',
   'export function mount(container, ctx) {',
   '  const doc = container.ownerDocument;',

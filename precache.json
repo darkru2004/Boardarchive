@@ -1,6 +1,6 @@
 {
- "build": "0839e4af05",
- "at": "2026-12-24 23:12",
+ "build": "ec06332701",
+ "at": "2026-12-25 03:31",
  "files": [
   "./",
   "README.md",
@@ -258,7 +258,6 @@
   "labs/card/index.html",
   "labs/card/lab.css",
   "labs/card/lab.js",
-  "labs/multiplayer/README.md",
   "labs/multiplayer/index.html",
   "labs/theme-v2/adapter.html",
   "labs/theme-v2/adapter.js",
