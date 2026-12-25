@@ -119,7 +119,7 @@ def verify_record(page,base,cfg,host=True):
     deadline=time.monotonic()+30
     while time.monotonic()<deadline:
         s=storage(page,base)
-        if len(s['family'])==1 and (not host or len(s['records'])==1): break
+        if len(s['family'])==1 and (not host or (len(s['records'])==1 and (s['unlocked'] or ENTRY.get('mode')=='coop'))): break
         page.wait_for_timeout(200)
     assert len(s['family'])==1 and s['family'][0]['gameId']==ID and bool(s['family'][0]['network'])==(MODE!='single'), 'family record missing or duplicated'
     if not host:
@@ -130,7 +130,14 @@ def verify_record(page,base,cfg,host=True):
     assert r['gameId']==ID and len(r['players'])==cfg['count'] and bool(r.get('net'))==(MODE!='single'), 'wrong game/count/network record'
     assert sorted(p['seat'] for p in r['players'])==list(range(cfg['count'])),'wrong/duplicate seats'
     assert all(isinstance(p['rank'],int) and 1<=p['rank']<=max(2,cfg['count']) for p in r['players']), 'invalid ranks'
-    assert s['unlocked'] and s['unlocked'].get('first-game'), 'first-game achievement missing'
+    # Achievements are persisted asynchronously after ordinary/family records. The
+    # competitive first-game unlock is expected; cooperative definitions are separate.
+    expected='coop-first' if ENTRY.get('mode')=='coop' and r.get('outcome')=='win' else 'first-game' if ENTRY.get('mode')!='coop' else None
+    if expected:
+        deadline=time.monotonic()+30
+        while not (s['unlocked'] and s['unlocked'].get(expected)) and time.monotonic()<deadline:
+            page.wait_for_timeout(200);s=storage(page,base)
+        assert s['unlocked'] and s['unlocked'].get(expected), 'expected achievement missing'
     page.wait_for_timeout(500)
     assert len(storage(page,base)['records'])==1,'late duplicate record'
     return s

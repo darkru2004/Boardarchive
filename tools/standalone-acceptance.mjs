@@ -63,7 +63,7 @@ export function submissionErrors(root,entry,{base,checkHistory=true}={}){
  if(!Array.isArray(v.simulationMatrix)||!v.simulationMatrix.length)e.push('Missing simulationMatrix (players/difficulty/option/seed/games/errors)');
  else{
   const matrix=v.simulationMatrix,opts=v.supportedOptions;
-  if(!Array.isArray(opts)||!opts.length||opts.some(s=>typeof s!=='string'||!s)||new Set(opts).size!==opts.length)e.push('Declare supportedOptions (default if no variants)');
+  if(!Array.isArray(opts)||!opts.length||opts.some(s=>typeof s!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(s))||new Set(opts).size!==opts.length)e.push('Declare supportedOptions (default if no variants)');
   const difficulties=entry.players?.max>1?['easy','normal','hard','random']:['solo'];
   for(let n=entry.players.min;n<=entry.players.max;n++)for(const d of difficulties)for(const opt of Array.isArray(opts)?opts:[]){
    const row=matrix.find(r=>r.players===n&&r.difficulty===d&&r.option===opt);
@@ -83,6 +83,14 @@ function execute(cmd,args,root,timeout=300000){
 export function verifyTap(s){
  const values=Object.fromEntries([...s.matchAll(/^# (tests|pass|fail|cancelled|skipped|todo) (\d+)\s*$/gm)].map(m=>[m[1],Number(m[2])]));
  if(!values.tests||values.pass!==values.tests||['fail','cancelled','skipped','todo'].some(k=>values[k]!==0))throw Error('Node test suite empty, failed, skipped or incomplete');
+}
+export function verifySimulationTap(s,matrix){
+ verifyTap(s);
+ const passed=new Set([...s.matchAll(/^ok \d+ - (sim:[^\r\n]+)\s*$/gm)].map(m=>m[1].trim()));
+ for(const r of matrix){
+  const name=`sim:${r.players}:${r.difficulty}:${r.option}:${r.games}:${r.seed}`;
+  if(!passed.has(name))throw Error('Simulation scenario was not executed: '+name);
+ }
 }
 function checkInline(root,entry){
  // HTMLParser handles raw script text without interpreting strings as HTML attributes.
@@ -116,7 +124,7 @@ export async function run(root,base,{staticOnly=false}={}){
  for(const g of entries){
   const id=g.id;
   checkInline(root,g);
-  verifyTap(execute('node',['--test','--test-reporter=tap',`tests/${id}.sim.test.mjs`],root));
+  verifySimulationTap(execute('node',['--test','--test-reporter=tap',`tests/${id}.sim.test.mjs`],root),json(root,`tests/${id}.validation.json`).simulationMatrix);
   if(g.players.max>=2)verifyTap(execute('node',['--test','--test-reporter=tap',`tests/${id}.net.test.mjs`],root));
   if(staticOnly)continue;
   execute('python',['tools/standalone-acceptance.py',id,'single'],root,600000);

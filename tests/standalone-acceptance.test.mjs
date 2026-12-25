@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {candidates,filesFor,submissionErrors,verifyTap,sha256} from '../tools/standalone-acceptance.mjs';
+import {candidates,filesFor,submissionErrors,verifyTap,verifySimulationTap,sha256} from '../tools/standalone-acceptance.mjs';
 const g={id:'test-gate',version:'1',players:{min:2,max:3},standaloneHtml:'standalone/test-gate/index.html',acceptanceVersion:1,standaloneNetwork:1,net:{guests:1,multiGuests:2}};
 test('new and changed accepted games are gated; untouched legacy games are not',()=>{
  assert.deepEqual(candidates([], [g],['games/index.json']),[g]);
@@ -16,6 +16,9 @@ test('new and changed accepted games are gated; untouched legacy games are not',
 test('TAP must contain at least one real executed passing test and no skipped/todo',()=>{
  const good='# tests 2\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n';
  verifyTap(good);
+ const matrix=[{players:2,difficulty:'hard',option:'default',games:100,seed:123}];
+ assert.throws(()=>verifySimulationTap(good,matrix));
+ verifySimulationTap('ok 1 - sim:2:hard:default:100:123\n'+good,matrix);
  for(const bad of ['',good.replace('pass 2','pass 1'),good.replace('skipped 0','skipped 1'),good.replace('tests 2','tests 0')])assert.throws(()=>verifyTap(bad));
 });
 test('missing files, stale hash, approval, failure or missing scenarios reject; only host NOT_RUN delegated',()=>{
