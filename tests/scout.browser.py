@@ -7,14 +7,18 @@ from playwright.sync_api import expect
 def _take_turn_ui(container, seat):
     """Perform one legal human move through real DOM buttons/cards."""
     root = container.locator('#gameRoot.g-scout')
-    # Optional quick flip? Keep hand order as dealt for clean smoke flow.
     legal_range = root.get_attribute('data-legal-show-range') or ''
     if legal_range:
         start_s, end_s = legal_range.split('-')
         start_i, end_i = int(start_s), int(end_s)
-        container.locator(f'#handRail .scard[data-idx="{start_i}"]').click()
-        if end_i > start_i:
-            container.locator(f'#handRail .scard[data-idx="{end_i}"]').click()
+        # Click every card in the contiguous range right-to-left on its exposed left edge
+        # because #handRail fans cards with negative margin-left and selected cards lift with z-index: 15.
+        # data-idx lives on the button wrapper (.hand-card-btn), not on .scard.
+        for idx in range(end_i, start_i - 1, -1):
+            btn = container.locator(f'#handRail .hand-card-btn[data-idx="{idx}"]')
+            expect(btn).to_be_enabled(timeout=10000)
+            btn.scroll_into_view_if_needed()
+            btn.click(position={'x': 12, 'y': 42})
         show_btn = container.locator('#btnShow')
         expect(show_btn).to_be_enabled(timeout=10000)
         show_btn.click()
@@ -24,8 +28,10 @@ def _take_turn_ui(container, seat):
     scout_btn = container.locator('#btnScout')
     expect(scout_btn).to_be_enabled(timeout=10000)
     scout_btn.click()
-    container.locator('#activeCardsWrap .scard').first.click(timeout=10000)
-    container.locator('#handRail .insert-slot').first.click(timeout=10000)
+    container.locator('#activeCardsWrap [data-scout-side="left"]').click(timeout=10000)
+    insert_slot = container.locator('#handRail .insert-slot').first
+    insert_slot.scroll_into_view_if_needed()
+    insert_slot.click(timeout=10000)
 
 
 def play_single(page, cfg):

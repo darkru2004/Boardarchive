@@ -11,9 +11,14 @@ def _take_turn_ui(frame, seat):
     if legal_range:
         start_s, end_s = legal_range.split('-')
         start_i, end_i = int(start_s), int(end_s)
-        frame.locator(f'#handRail .scard[data-idx="{start_i}"]').click(timeout=15000)
-        if end_i > start_i:
-            frame.locator(f'#handRail .scard[data-idx="{end_i}"]').click(timeout=15000)
+        # Click every card in the contiguous range right-to-left on its exposed left edge
+        # because #handRail fans cards with negative margin-left and selected cards lift with z-index: 15.
+        # data-idx lives on the button wrapper (.hand-card-btn), not on .scard.
+        for idx in range(end_i, start_i - 1, -1):
+            btn = frame.locator(f'#handRail .hand-card-btn[data-idx="{idx}"]')
+            expect(btn).to_be_enabled(timeout=10000)
+            btn.scroll_into_view_if_needed()
+            btn.click(position={'x': 12, 'y': 42})
         show_btn = frame.locator('#btnShow')
         expect(show_btn).to_be_enabled(timeout=10000)
         show_btn.click()
@@ -22,8 +27,10 @@ def _take_turn_ui(frame, seat):
     scout_btn = frame.locator('#btnScout')
     expect(scout_btn).to_be_enabled(timeout=10000)
     scout_btn.click()
-    frame.locator('#activeCardsWrap .scard').first.click(timeout=10000)
-    frame.locator('#handRail .insert-slot').first.click(timeout=10000)
+    frame.locator('#activeCardsWrap [data-scout-side="left"]').click(timeout=10000)
+    insert_slot = frame.locator('#handRail .insert-slot').first
+    insert_slot.scroll_into_view_if_needed()
+    insert_slot.click(timeout=10000)
 
 
 def reconnect(frame, cfg):
@@ -50,7 +57,7 @@ def play_network(frames, cfg):
             next_btn = host_frame.locator('#btnNextRound')
             if next_btn.is_visible():
                 next_btn.click()
-            host_frame.locator('#gameRoot.g-scout').wait_for(timeout=10000)
+            host_frame.wait_for_timeout(150)
             continue
         turn = int(host_root.get_attribute('data-turn') or '-1')
         if turn in seat_to_frame:
@@ -58,9 +65,9 @@ def play_network(frames, cfg):
             active_root = active_frame.locator('#gameRoot.g-scout')
             expect(active_root).to_have_attribute('data-turn', str(turn), timeout=20000)
             _take_turn_ui(active_frame, turn)
-            active_frame.locator('#gameRoot.g-scout').wait_for(timeout=10000)
+            active_frame.wait_for_timeout(180)
         else:
-            host_frame.locator('#gameRoot.g-scout').wait_for(timeout=10000)
+            host_frame.wait_for_timeout(220)
 
     expect(host_frame.locator('#resultModal')).to_be_visible(timeout=30000)
     assert host_root.get_attribute('data-match-over') == '1', 'network match did not finish'
