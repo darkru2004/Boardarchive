@@ -3,15 +3,12 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 const root=new URL('../',import.meta.url);
 const read=path=>readFileSync(new URL(path,root),'utf8');
-test('canonical intake is discoverable from existing development entry points',()=>{
- for(const path of ['docs/AI-GAME-RULES.md','docs/INDEX.md']) {
-  const intro=read(path).slice(0,3000);
-  for(const target of ['SDK-1.0-DEVELOPMENT.md','SDK-NEW-GAME-CHECKLIST.md'])assert.ok(intro.includes('](../sdk/docs/'+target+')'),path+' missing '+target);
- }
- assert.ok(read('README.md').includes('docs/AI-GAME-RULES.md'));
+test('three required intake documents are discoverable from README',()=>{
+ for(const target of ['DEVELOPMENT.md','INTEGRATION.md','VALIDATION.md'])
+  assert.ok(read('README.md').includes('](sdk/docs/'+target+')'),'README missing '+target);
 });
 test('all relative links in canonical development docs exist',()=>{
- for(const path of ['sdk/docs/SDK-1.0-DEVELOPMENT.md','sdk/docs/SDK-NEW-GAME-CHECKLIST.md']){
+ for(const path of ['README.md','sdk/docs/DEVELOPMENT.md','sdk/docs/INTEGRATION.md','sdk/docs/VALIDATION.md','sdk/docs/ENGINE-REFERENCE.md']){
   for(const m of read(path).matchAll(/\]\(([^)]+)\)/g)){
    const href=m[1];if(/^https?:|^#/.test(href))continue;
    assert.ok(existsSync(new URL(href.split('#')[0],new URL(path,root))),path+' broken link '+href);

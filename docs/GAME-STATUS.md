@@ -1,6 +1,6 @@
 # 보드 아카이브 개발 현황
 
-**현행 2026-12-24:** [신규 게임 개발 표준 V2.0](../sdk/docs/SDK-1.0-DEVELOPMENT.md) 적용. 목표 시안 → 독립 HTML → 전용 아트 및 최종 검수 → 사용자 승인 → 병합·등록·JSON 설치 확인. 공용 디자인 폐기, 기능 엔진 및 기존 게임 보호.
+**현행 2026-12-25:** [신규 개발 표준 V2.4](../sdk/docs/DEVELOPMENT.md) 적용. 최종 독립 HTML·연동·기술 검수 완료 → 사용자 승인 → 원형 등록/배포. 아래 역사 기록은 보존.
 
 
 **공통 응답 지침 (2026-12-06):** 모든 개발·검수·아트·시스템·총괄 채팅방은 필요한 정보만 간결하게 전달한다. 불필요한 인사, 반복 설명, 진행 예고, 장황한 배경, 형식적인 마무리 및 불필요한 확인 질문은 생략한다. 다만 작업 결과, 진행 상태, 핵심 수치, 남은 작업, 오류·위험·제약, 검수 근거, 사용자 판단이 필요한 사항은 생략하지 않는다. 필요한 상세 설명·코드·주문서·인수인계서는 충분한 분량으로 제공한다. 간결함을 이유로 필수 정보를 누락하거나 미완료를 완료로 보고하지 않는다.
@@ -136,7 +136,7 @@ FX는 호출 방식에 관계없이 직접 호출 확인 시 🟩. SFX 직접 �
 
 조회 시 열린 14개 PR. 운영 배포 및 실기 전수 확인과 구분한다.
 
-근거: [등록부](../games/index.json) · [지도/드래그](../sdk/docs/BOARD-INTERACTION-ENGINE.md) · [SDK 표준](../sdk/docs/SDK-1.0-DEVELOPMENT.md) · [연결 표준](../sdk/docs/MULTIPLAYER-STANDARD.md) · [배포 게이트](SDK-RELEASE-GATE.md).
+근거: [등록부](../games/index.json) · [지도/드래그](https://github.com/darkru2004/Boardarchive/blob/7fa691457d1e40273a04d4e8130f470aaeddbe9c/sdk/docs/BOARD-INTERACTION-ENGINE.md) · [SDK 표준](https://github.com/darkru2004/Boardarchive/blob/7fa691457d1e40273a04d4e8130f470aaeddbe9c/sdk/docs/SDK-1.0-DEVELOPMENT.md) · [연결 표준](https://github.com/darkru2004/Boardarchive/blob/7fa691457d1e40273a04d4e8130f470aaeddbe9c/sdk/docs/MULTIPLAYER-STANDARD.md) · [배포 게이트](https://github.com/darkru2004/Boardarchive/blob/7fa691457d1e40273a04d4e8130f470aaeddbe9c/docs/SDK-RELEASE-GATE.md).
 
 ## 2. 역사적 제작 현황 매트릭스 — 2026-12-06, 50개 (등록 45·미등록 5)
 

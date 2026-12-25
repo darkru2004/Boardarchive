@@ -7,7 +7,7 @@ on:
       - 'sdk/core/tile-model.js'
       - 'sdk/src/tile-kit.js'
       - 'tests/tile-kit*'
-      - 'sdk/docs/TILE-ENGINE.md'
+      - 'sdk/docs/ENGINE-REFERENCE.md'
       - '.github/workflows/mahjong-tile-sdk.yml'
 permissions:
   contents: read
