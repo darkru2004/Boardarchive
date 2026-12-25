@@ -537,8 +537,8 @@
     animation: scoutGlow 1.15s ease-in-out infinite alternate;
   }
   @keyframes scoutGlow {
-    from { filter: brightness(1); transform: translateY(0); }
-    to { filter: brightness(1.12); transform: translateY(-3px); }
+    from { filter: brightness(1); box-shadow: 0 0 10px rgba(255,224,110,0.45); }
+    to { filter: brightness(1.12); box-shadow: 0 0 20px rgba(255,224,110,0.85); }
   }
   .scard.scoutable.picked {
     transform: translateY(-8px) scale(1.08);
@@ -751,8 +751,8 @@
     animation: slotPulse 0.9s ease-in-out infinite alternate;
   }
   @keyframes slotPulse {
-    from { background: rgba(255,224,110,0.16); transform: scaleY(0.95); }
-    to { background: rgba(255,224,110,0.34); transform: scaleY(1.02); }
+    from { background: rgba(255,224,110,0.16); box-shadow: 0 0 8px rgba(255,224,110,0.32); }
+    to { background: rgba(255,224,110,0.34); box-shadow: 0 0 18px rgba(255,224,110,0.68); }
   }
 
   /* Bottom HUD */

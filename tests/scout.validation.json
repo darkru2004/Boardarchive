@@ -5,7 +5,7 @@
   "baseCommit": "4ab049c15a7c7294d77f81122664e94cf66965fe",
   "htmlPath": "standalone/scout/index.html",
   "htmlBytes": 595963,
-  "htmlSha256": "3f6a4dab5fdcc345150987d13fc17c6d8e15496f45b1f2c1964dfa6649a5e66f",
+  "htmlSha256": "96a34218cfe9f27856bac7cea996a3ce1a06d64a10c447259c31015a405ddf96",
   "supportedPlayers": {
     "min": 2,
     "max": 5
