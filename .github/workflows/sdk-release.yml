@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 30
     outputs:
       lane: ${{ steps.lane.outputs.lane }}
+      standalone_count: ${{ steps.standalone.outputs.count }}
+      standalone_selftest: ${{ steps.standalone.outputs.selftest }}
       high_risk: ${{ steps.risk.outputs.high_risk || 'false' }}
       ui_qa: ${{ steps.scope.outputs.ui_qa }}
       card_qa: ${{ steps.scope.outputs.card_qa }}
@@ -69,6 +71,17 @@ jobs:
           name: exact-precache-repair
           path: precache.json
           retention-days: 3
+      - name: Select standalone acceptance scope
+        id: standalone
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: |
+          set -euo pipefail
+          COUNT=$(node tools/standalone-acceptance.mjs "$BASE" --plan)
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          if git diff --name-only "$BASE" HEAD | grep -Eq '^(tools/standalone-(acceptance|script-check)|tests/standalone-acceptance|tests/fixtures/standalone-gate-probe|\.github/workflows/sdk-release\.yml)'; then SELF=true; else SELF=false; fi
+          echo "selftest=$SELF" >> "$GITHUB_OUTPUT"
+          if [ "$SELF" = true ]; then node --test tests/standalone-acceptance.test.mjs; fi
       - name: Validate syntax and static performance budget
         if: steps.lane.outputs.lane != 'docs'
         env:
@@ -195,15 +208,50 @@ jobs:
     if: always() && needs.intake.result == 'success' && needs.boot.result == 'success' && needs.intake.outputs.high_risk == 'true' && needs.intake.outputs.dice_qa == 'true' && (github.event_name == 'pull_request' || needs.pages_mode.outputs.mode == 'actions')
     uses: ./.github/workflows/las-vegas.yml
 
+  standalone_acceptance:
+    name: Standalone acceptance
+    needs: [intake]
+    if: needs.intake.result == 'success' && (needs.intake.outputs.standalone_count != '0' || needs.intake.outputs.standalone_selftest == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Test common acceptance harness against actual Archive host
+        if: needs.intake.outputs.standalone_selftest == 'true'
+        run: python tests/standalone-acceptance-selftest.py
+      - name: Verify candidate without AI or source changes
+        if: needs.intake.outputs.standalone_count != '0'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then BASE=$(git rev-parse HEAD^); fi
+          node tools/standalone-acceptance.mjs "$BASE"
+
   gate:
     name: SDK release gate
     if: always()
-    needs: [intake, boot, pre_risk, pages_mode, pre_theme, pre_board, pre_duel, pre_ohanami, pre_connectivity, pre_dice]
+    needs: [intake, boot, pre_risk, pages_mode, pre_theme, pre_board, pre_duel, pre_ohanami, pre_connectivity, pre_dice, standalone_acceptance]
     runs-on: ubuntu-latest
     steps:
       - name: Require safety checks and impact-specific safety when required
         env:
           INTAKE: ${{ needs.intake.result }}
+          STANDALONE_COUNT: ${{ needs.intake.outputs.standalone_count }}
+          STANDALONE_SELFTEST: ${{ needs.intake.outputs.standalone_selftest }}
+          STANDALONE_RESULT: ${{ needs.standalone_acceptance.result }}
           BOOT: ${{ needs.boot.result }}
           LANE: ${{ needs.intake.outputs.lane }}
           RISK: ${{ needs.pre_risk.result }}
@@ -226,6 +274,7 @@ jobs:
         run: |
           echo "intake=$INTAKE boot=$BOOT highRisk=$HIGH risk=$RISK"
           test "$INTAKE" = success
+          if [ "$STANDALONE_COUNT" != 0 ] || [ "$STANDALONE_SELFTEST" = true ]; then test "$STANDALONE_RESULT" = success; else test "$STANDALONE_RESULT" = skipped; fi
           case "$LANE" in
             runtime) if [ "$HIGH" = true ] && [ "$REQUIRE_RISK" = true ]; then test "$BOOT" = success; else test "$BOOT" = skipped; fi ;;
             docs|visual) test "$BOOT" = skipped; test "$HIGH" = false ;;

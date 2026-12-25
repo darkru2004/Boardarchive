@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>CI transport probe</title>
+<button id="advance" disabled>Advance</button><button id="retry" hidden>Reconnect</button><output id="status"></output>
+<script type="module">
+const advance=document.querySelector('#advance'),retry=document.querySelector('#retry'),status=document.querySelector('#status');
+const gameId='ba-gate-probe';
+const results=n=>({ranking:Array.from({length:n},(_,seat)=>({seat,rank:seat+1,score:n-seat}))});
+if(location.hash==='#ba_network=1'){
+ window.BAStandaloneNetwork={version:1,viewFor:s=>({...s}),status:s=>{status.textContent=s},setRetry(fn){retry.hidden=!fn;retry.onclick=fn},destroy(){},mount({players,seat,net,finish}){
+  let state,live=true;
+  const paint=()=>{advance.disabled=!live||!state||state.turn!==seat||state.finished;advance.dataset.seat=seat;advance.dataset.turn=state?.turn??-2;};
+  if(net.role==='host'){
+   state={turn:players.findIndex(p=>!p.isBot),finished:false,count:players.length};
+   function step(){state.turn++;while(state.turn<players.length&&players[state.turn].isBot)state.turn++;if(state.turn>=players.length){state.finished=true;state.turn=-1;}net.publish(state);paint();if(state.finished)finish(results(players.length));}
+   net.onMove((i,m)=>{if(m.type!=='next'||i!==state.turn||state.finished)return false;step();return true});
+   advance.onclick=()=>{if(state.turn===seat)step()};net.publish(state);
+  }else{
+   state=net.view;net.on('view',v=>{state=v;paint()});advance.onclick=()=>net.move({type:'next'});net.on('end',()=>{live=false;paint()});
+  }
+  paint();return {replacePlayer(i,p){players[i]=p;paint()},destroy(){live=false;paint()}};
+ }};
+}else{
+ const m=await import('../../platform/core/standalone-bridge.js');
+ const launch=m.readStandaloneLaunch(location.hash);
+ if(!launch){location.replace('../../?setup='+gameId)}
+ else{
+  const bridge=await m.openStandaloneBridge(),match=await bridge.start({gameId,...launch});advance.disabled=false;
+  advance.onclick=async()=>{advance.disabled=true;await match.finish(results(launch.count));status.textContent='Saved'};
+ }
+}
+</script></html>
