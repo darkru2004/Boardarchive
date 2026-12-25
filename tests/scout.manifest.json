@@ -1,0 +1,16 @@
+{
+  "id": "scout",
+  "name": "스카우트",
+  "englishName": "SCOUT",
+  "version": "1.0.0",
+  "compatVersion": 1,
+  "acceptanceVersion": 1,
+  "category": "card",
+  "desc": "양면 숫자 카드의 순서를 고정한 채 쇼와 스카우트로 승부하는 그랜드 서커스 카드 게임",
+  "minutes": "15-25",
+  "tags": ["카드", "핸드관리", "셋콜렉션", "파티"],
+  "players": { "min": 2, "max": 5 },
+  "standaloneHtml": "standalone/scout/index.html",
+  "standaloneNetwork": 1,
+  "net": { "guests": 1, "multiGuests": 3 }
+}

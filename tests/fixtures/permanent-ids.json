@@ -67,7 +67,8 @@
   "fox-in-the-forest-duet",
   "faraway",
   "harmonies",
-  "century-spice-road"
+  "century-spice-road",
+  "scout"
  ],
  "characters": [
   "rapi",
@@ -1751,6 +1752,7 @@
   "fox-in-the-forest-duet": 1,
   "faraway": 1,
   "harmonies": 1,
-  "century-spice-road": 1
+  "century-spice-road": 1,
+  "scout": 1
  }
 }

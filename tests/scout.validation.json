@@ -1,0 +1,215 @@
+{
+  "schemaVersion": "v2.4",
+  "gameId": "scout",
+  "version": "1.0.0",
+  "baseCommit": "4ab049c15a7c7294d77f81122664e94cf66965fe",
+  "htmlPath": "standalone/scout/index.html",
+  "htmlBytes": 595963,
+  "htmlSha256": "96a34218cfe9f27856bac7cea996a3ce1a06d64a10c447259c31015a405ddf96",
+  "supportedPlayers": {
+    "min": 2,
+    "max": 5
+  },
+  "supportedOptions": [
+    "default"
+  ],
+  "supportedModes": [
+    "single-ai",
+    "local-webrtc",
+    "online-worker"
+  ],
+  "netConfig": {
+    "standaloneNetwork": 1,
+    "guests": 1,
+    "multiGuests": 3
+  },
+  "simulationMatrix": [
+    {
+      "players": 2,
+      "difficulty": "easy",
+      "option": "default",
+      "seed": 20261225,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 2,
+      "difficulty": "normal",
+      "option": "default",
+      "seed": 20261226,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 2,
+      "difficulty": "hard",
+      "option": "default",
+      "seed": 20261227,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 2,
+      "difficulty": "random",
+      "option": "default",
+      "seed": 20261228,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 3,
+      "difficulty": "easy",
+      "option": "default",
+      "seed": 20261229,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 3,
+      "difficulty": "normal",
+      "option": "default",
+      "seed": 20261230,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 3,
+      "difficulty": "hard",
+      "option": "default",
+      "seed": 20261231,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 3,
+      "difficulty": "random",
+      "option": "default",
+      "seed": 20261232,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 4,
+      "difficulty": "easy",
+      "option": "default",
+      "seed": 20261233,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 4,
+      "difficulty": "normal",
+      "option": "default",
+      "seed": 20261234,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 4,
+      "difficulty": "hard",
+      "option": "default",
+      "seed": 20261235,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 4,
+      "difficulty": "random",
+      "option": "default",
+      "seed": 20261236,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 5,
+      "difficulty": "easy",
+      "option": "default",
+      "seed": 20261237,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 5,
+      "difficulty": "normal",
+      "option": "default",
+      "seed": 20261238,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 5,
+      "difficulty": "hard",
+      "option": "default",
+      "seed": 20261239,
+      "games": 100,
+      "errors": 0
+    },
+    {
+      "players": 5,
+      "difficulty": "random",
+      "option": "default",
+      "seed": 20261240,
+      "games": 100,
+      "errors": 0
+    }
+  ],
+  "environment": {
+    "runtime": "Linux sandbox VM (offline, no Playwright/Chromium)",
+    "node": "v18.20.4",
+    "python": "Python 3.11.2"
+  },
+  "userApproval": {
+    "approved": true,
+    "playtestObserved": true,
+    "note": "User completed 4-round 4p Canvas match (50pt win vs Lv8/Lv7/Lv5 bots), requested 족보 bar & random first player (both applied), and requested Drive resubmit for V2.4 GitHub automatic acceptance."
+  },
+  "checks": {
+    "jsSyntax": {
+      "status": "PASS",
+      "command": "python3 tools/standalone-script-check.py standalone/scout/index.html <tmp>",
+      "evidence": "Exact inline JavaScript syntax PASS"
+    },
+    "embeddedAssets": {
+      "status": "PASS",
+      "detail": "28/29 WebP art slots embedded as data URIs (card_art:01-10, card_back:01, num:0-9, stage:01, ui_btn:01-03, token:01-02, bg:01). cover:01 unavailable in VM."
+    },
+    "embeddedEngines": {
+      "status": "PASS",
+      "detail": "8 engines embedded: BA_SessionEngine, BA_ArtSlot, BA_SoundEngine, BA_FXEngine, BA_NumberMotion, BA_CardEngine, BA_TokenEngine, BA_DialogueEngine."
+    },
+    "selfEngineSimulation": {
+      "status": "PASS",
+      "command": "node --test --test-reporter=tap tests/scout.sim.test.mjs",
+      "totalScenarios": 16,
+      "totalGames": 1600,
+      "errors": 0,
+      "evidenceFile": "tests/scout.sim.report.txt"
+    },
+    "aiSkillTierVerification": {
+      "status": "PASS",
+      "detail": "4p 300-game shuffled-seat roster test using actual 50 Archive characters: Lv1-2 0.0% (-40.43), Lv3-4 4.0% (+7.48), Lv5-7 42.0% (+28.55), Lv8-10 55.7% (+32.56). 2p 200-game head-to-head Lv9-10 vs Lv2-4: Lv9-10 93.5% (187W-2D-11L, avg +10.41 vs -4.47)."
+    },
+    "nativeMultiplayerE2E": {
+      "status": "PASS",
+      "command": "node --test --test-reporter=tap tests/scout.net.test.mjs",
+      "evidence": "1/1 PASS (host/guest/view masking/out-of-turn/stale-rev/takeover/finish)"
+    },
+    "browserTestSyntax": {
+      "status": "PASS",
+      "command": "python3 -m py_compile tests/scout.browser.py tests/scout.net.browser.py",
+      "evidence": "BOTH BROWSER DRIVERS PY SYNTAX OK"
+    },
+    "realBrowserArchiveHost": {
+      "status": "NOT_RUN",
+      "reason": "Delegated to GitHub Actions Standalone acceptance (no Playwright/Chromium in sandbox VM)."
+    },
+    "liveOnlineWorker": {
+      "status": "NOT_RUN",
+      "reason": "Delegated to GitHub Actions Standalone acceptance (no outbound network in sandbox VM)."
+    },
+    "liveLocalWebRTC": {
+      "status": "NOT_RUN",
+      "reason": "Delegated to GitHub Actions Standalone acceptance (requires multi-context Chromium WebRTC + relay)."
+    }
+  }
+}
